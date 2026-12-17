@@ -1,38 +1,15 @@
-import repo from '../../../repo.config.ts'
 import { Command } from '@bemoje/cli/Command'
-import { GATE_TASKS } from './lib/gateTasks'
 import colors from 'ansi-colors'
-import { commandOfTask } from './lib/commandOfTask'
-import { coverage } from './tasks/coverage'
-import { eslint } from './tasks/eslint'
-import { knip } from './tasks/knip'
-import { missingDependencies } from './tasks/missingDependencies'
+import { endWithExitCode } from './lib/endWithExitCode'
 import pkg from '../package.json' with { type: 'json' }
-import { platformCheck } from './tasks/platformCheck'
-import { prettier } from './tasks/prettier'
-import { readme } from './tasks/readme'
-import { test } from './tasks/test'
-import { todoTests } from './tasks/todoTests'
-import { typecheck } from './tasks/typecheck'
 
-/** The tasks that repair what they check with --fix, by name. */
-const FIXERS = GATE_TASKS.filter(({ fixable }) => {
-  return fixable !== undefined
-})
-  .map(({ name }) => {
-    return name
-  })
-  .join(', ')
-
-/**
- * The command line of devkit. Each command loads what it needs when it runs. The tasks are loaded with it: `tasks` has a command made from each.
- */
+/** The command line of devkit. Each command loads what it needs when it runs. */
 export const cli = new Command('devkit')
   .setVersion(pkg.version)
   .setSummary(pkg.description)
   .setDescription(
     'It works from the repo root, wherever in the repo it is started.',
-    'Devkit leaves out a setting of a package.json that it does not understand, with a warning, and goes on; `dk tasks platform-check` fails on it.'
+    'Devkit leaves out a setting of a package.json that it does not understand, with a warning, and goes on; `dk platform-check` fails on it.'
   )
   .setHelpSettings({ recursive: true })
   .addOption('-D, --debug', { description: 'Say when each command starts and how long it took.' })
@@ -51,6 +28,10 @@ export const cli = new Command('devkit')
       ctx.logger.debug(name, colors.dim.green('[DONE]'), colors.dim(`${seconds} s`))
     }
   })
+
+  // A tool that fails, or a check, ends the process with its exit code, and prints one line. Inside the middleware above,
+  // which tells when a command is done only if the process has no exit code.
+  .use(endWithExitCode)
 
   // config
   .addCommand('config', (cmd) => {
@@ -90,62 +71,143 @@ export const cli = new Command('devkit')
       })
   })
 
-  // tasks: `run`, and `tasks` with a command of each
-  .addCommand('run', (cmd) => {
-    return (
-      cmd
-        .addAliases('r')
-        .setGroup('Task Commands')
-        .setSummary('Run tasks, eg. eslint, test, ... or one.')
-        .setDescription(
-          `A task is skipped when nothing it reads changed since it last passed, by the record in ${repo.paths.caches.taskRecord}; --force runs it in full. The tests work on the changed files only, and those that import one. ESLint, Prettier, knip and typecheck always run on the whole repo, and the cache of each tool (in ${repo.paths.cache}) decides what there is to do; --force deletes that cache first. The others work on the whole repo, as --plan says.`,
-          'Tasks with no order between them run at the same time. A task that fails stops the run. The summary names what passed, was skipped, failed, was stopped and was not run, and what ran again; the next run does what failed or was stopped, and what changed since.',
-          `The fixers (${FIXERS}) only check, at the same time, without --fix. With it they rewrite files, Prettier last; two that each rewrite what the other reads run one after the other, and --plan warns of the first, which may have to come last. A task that read a file which a task after it then rewrote runs again in the same run, so a run that passes leaves every task having seen the files as they end (--plan names those that may). Still rewriting after 3 such rounds, the fixers undo each other: the run fails, naming them.`
-        )
-        // The first option that is none of these begins the arguments for the tool of the one task named
-        .setUnknownOptionsAsArguments()
-        .addArgument('[names...]', {
-          description:
-            "The tasks to run, and globs from the root that narrow the run to their files (a folder too): eslint 'libs/string/**'. --list names the tasks. The first option that is none of these, and every word after it, go to the tool of the one task named: test libs/array -t 'a name'. Such a run always runs, and leaves the record as it was.",
-        })
-        .addOption('-p, --plan', { description: 'Print what would run and why, and run nothing.' })
-        .addOption('-f, --force', {
-          description:
-            'Run every task in full: the record of what passed is not looked at, and eslint, prettier, knip and typecheck delete their caches first.',
-        })
-        .addOption('-x, --fix', {
-          description: 'Let each task that can repair what it checks do so. Without it, every task only checks.',
-        })
-        .addOption('-c, --concurrency <n>', { description: 'How many tasks run at once.', defaultValue: '4' })
-        .addOption('-l, --list', { description: 'List the tasks, with what each does.' })
-        .addOption('-s, --select', {
-          description: 'Pick the tasks to run in a prompt, with those named picked already.',
-        })
-        .setAction(async (names, opts, ctx) => {
-          return await (await import('./commands/run')).runAction(names, opts, ctx)
-        })
-    )
+  // checks, in the order of the gates
+  .addCommand('missing-dependencies', (cmd) => {
+    return cmd
+      .addAliases('md')
+      .setGroup('Check Commands')
+      .setSummary('Add each imported package that package.json does not list (yarn add).')
+      .setDescription('In the code of each lib and app, against its own package.json.')
+      .setAction(async (opts, ctx) => {
+        return await (await import('./commands/missing_dependencies')).fixMissingDependencies(ctx)
+      })
   })
 
-  // Each command is made from its task (`commandOfTask`): the tasks of `GATE_TASKS`, in their order
-  .addCommand('tasks', (cmd) => {
+  .addCommand('readme', (cmd) => {
     return cmd
-      .addAliases('t')
-      .setGroup('Task Commands')
-      .setSummary('Dev tasks')
+      .addAliases('r')
+      .setGroup('Check Commands')
+      .setSummary('Write each part of a README that is out of date.')
+      .setDescription('Each part of a README between its generated tags is written from the repo.')
+      .setAction(async (opts, ctx) => {
+        return await (await import('./commands/readme')).buildReadme(ctx.logger)
+      })
+  })
+
+  .addCommand('eslint', (cmd) => {
+    return cmd
+      .addAliases('l')
+      .setGroup('Check Commands')
+      .setSummary('Lint the repo with eslint, fixing what it can.')
+      .setAction(async () => {
+        return await (await import('@bemoje/monorepo/eslint')).eslint()
+      })
+  })
+
+  .addCommand('prettier', (cmd) => {
+    return cmd
+      .addAliases('prt')
+      .setGroup('Check Commands')
+      .setSummary('Format the repo with prettier, and list the files it changed.')
+      .setAction(async () => {
+        return await (await import('@bemoje/monorepo/prettier')).prettier()
+      })
+  })
+
+  .addCommand('typecheck', (cmd) => {
+    return cmd
+      .addAliases('tc')
+      .setGroup('Check Commands')
+      .setSummary('Typecheck the repo, .vue files included.')
+      .setAction(async () => {
+        return await (await import('@bemoje/monorepo/typecheck')).typecheck()
+      })
+  })
+
+  .addCommand('knip', (cmd) => {
+    return cmd
+      .addAliases('k')
+      .setGroup('Check Commands')
+      .setSummary('Find unused files, exports and dependencies with knip.')
+      .setAction(async () => {
+        return await (await import('@bemoje/monorepo/knip')).knip()
+      })
+  })
+
+  .addCommand('platform-check', (cmd) => {
+    return cmd
+      .addAliases('pfc')
+      .setGroup('Check Commands')
+      .setSummary('Check that the platform-neutral libs reach nothing of node.')
       .setDescription(
-        'A command for each task: dk tasks <task> [globs...] is dk run <task> [globs...], with the options of dk run (see its help for how a run is decided).'
+        'Fails on a lib declared neutral (see Platform in the README) that is tied to node. Warns for each lib that declares no platform.',
+        'Fails also on config that devkit reads and that other commands leave out, with a warning: a key it does not know, a value of the wrong form.',
+        'And on the files of the repo by their tags: a file git holds that is tagged temp, or that no tag of repo.config.ts takes; a path that a tag names where nothing is (unless .gitignore leaves it out, as the file of one machine), or a place of a tag that holds no file.'
       )
-      .addCommand(prettier.name, commandOfTask(prettier))
-      .addCommand(missingDependencies.name, commandOfTask(missingDependencies))
-      .addCommand(eslint.name, commandOfTask(eslint))
-      .addCommand(typecheck.name, commandOfTask(typecheck))
-      .addCommand(knip.name, commandOfTask(knip))
-      .addCommand(platformCheck.name, commandOfTask(platformCheck))
-      .addCommand(todoTests.name, commandOfTask(todoTests))
-      .addCommand(test.name, commandOfTask(test))
-      .addCommand(coverage.name, commandOfTask(coverage))
-      .addCommand(readme.name, commandOfTask(readme))
+      .setAction(async (opts, ctx) => {
+        return await (await import('./commands/platform_check')).checkPlatforms(ctx.logger)
+      })
+  })
+
+  .addCommand('todo-tests', (cmd) => {
+    return cmd
+      .addAliases('tt')
+      .setGroup('Check Commands')
+      .setSummary('Fail while a test is it.todo.')
+      .setDescription('Also test.todo and describe.todo, read from the syntax of each test file.')
+      .setAction(async (opts, ctx) => {
+        return await (await import('./commands/todo_tests')).todoTestsAction(ctx)
+      })
+  })
+
+  .addCommand('vitest-precommit', (cmd) => {
+    return cmd
+      .setGroup('Check Commands')
+      .setSummary('Run the tests that the changes since the last commit affect.')
+      .setDescription(
+        'The changed tests and those that import a changed file, directly or through others. A test that reads files of the repo without importing them names them in a line at its top, `// @reads <glob> ...`. A change to the config of the tests runs them all.'
+      )
+      .setAction(async (opts, ctx) => {
+        return await (await import('./commands/vitest')).vitestPrecommitAction(ctx)
+      })
+  })
+
+  .addCommand('vitest-prepush', (cmd) => {
+    return cmd
+      .setGroup('Check Commands')
+      .setSummary('Run the tests that the changes since the last push affect.')
+      .setDescription('Every test when the branch has no upstream. Otherwise as vitest-precommit.')
+      .setAction(async (opts, ctx) => {
+        return await (await import('./commands/vitest')).vitestPrepushAction(ctx)
+      })
+  })
+
+  .addCommand('vitest-prepublish', (cmd) => {
+    return cmd
+      .setGroup('Check Commands')
+      .setSummary('Run all the tests with coverage, and check that every file is covered in full.')
+      .setDescription('Writes the report to .dist/coverage.')
+      .setAction(async (opts, ctx) => {
+        return await (await import('./commands/vitest')).vitestPrepublishAction(ctx)
+      })
+  })
+
+  .addCommand('start-work-app', (cmd) => {
+    return cmd
+      .setGroup('Action Commands')
+      .setSummary('Start the site of the work app, and open it in the browser.')
+      .setAction(async () => {
+        return await (await import('./commands/start_work_app')).startWorkApp()
+      })
+  })
+
+  .addCommand('test-coverage-open', (cmd) => {
+    return cmd
+      .setGroup('Action Commands')
+      .setSummary('Open the coverage report of the last run with coverage.')
+      .setAction(async () => {
+        return await (await import('@bemoje/monorepo/testCoverageOpen')).testCoverageOpen()
+      })
   })
 
   .addCommand('cleanup', (cmd) => {
@@ -171,7 +233,7 @@ export const cli = new Command('devkit')
           .addAliases(['repo'])
           .setSummary('Print what repo.config.ts declares and what follows from it.')
           .setDescription(
-            'As the tasks have it: every tag with its files, the files no tag takes, the workspaces with their kind, and the files of each tool.'
+            'Every tag with its files, the files no tag takes, the workspaces with their kind, and the files of each tool.'
           )
           .addOption('-f, --files', {
             description: 'List the files, where only their number is printed without it.',

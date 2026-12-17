@@ -148,7 +148,7 @@ export async function checkPlatforms(log: ConsoleLike): Promise<void> {
 }
 
 /**
- * Every problem in the config that devkit reads, which its commands leave out with a warning: what the tasks read when
+ * Every problem in the config that devkit reads, which its commands leave out with a warning: what the commands read when
  * a run starts (`loadRepoGlobs`: the ignore files, the `@reads` lines of the tests), what TypeScript cannot check of the
  * tags (`tagProblems`: a cycle, a tag that says nothing), a name of repo.config.ts that a file which cannot import it
  * writes otherwise (`getCopiedNameProblems`), the workspaces as the root package.json lists them

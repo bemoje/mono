@@ -290,7 +290,6 @@ __metadata:
     "@bemoje/monorepo": "workspace:^"
     "@bemoje/node": "workspace:^"
     "@bemoje/object": "workspace:^"
-    "@bemoje/prompt": "workspace:^"
     "@bemoje/run": "workspace:^"
     "@bemoje/tags": "workspace:^"
     "@bemoje/tasks": "workspace:^"

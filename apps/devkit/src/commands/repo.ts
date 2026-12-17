@@ -23,8 +23,8 @@ export interface RepoOptions {
 type Context = { logger: ConsoleLike }
 
 /**
- * `dk report repo`: prints what the repo says of itself in its repo.config.ts and what follows from it, as the tasks of
- * `dk run` have it (`createRepoReport`): every tag with what it means, its definition and the number of files of the
+ * `dk report repo`: prints what the repo says of itself in its repo.config.ts and what follows from it, as devkit has it
+ * (`createRepoReport`): every tag with what it means, its definition and the number of files of the
  * repo that have it, the tags devkit provides, the placeholders, the files git holds that no tag takes, the query and
  * the config of each tool, the workspaces with their kind; and the files of each tool and those that decide its
  * result. The lists of files are counted, and listed with `files`. With `json`, the report as JSON.

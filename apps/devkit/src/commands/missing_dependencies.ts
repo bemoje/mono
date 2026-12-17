@@ -1,5 +1,4 @@
 import repo from '../../../../repo.config.ts'
-import { CheckFailedError } from '../lib/CheckFailedError'
 import type { ConsoleLike } from '@bemoje/cli/ConsoleLike'
 import type { ProgramCall } from '@bemoje/monorepo/ProgramCall'
 import { RUN_FUNCTION_OF_PACKAGE_MANAGER } from '@bemoje/monorepo/RUN_FUNCTION_OF_PACKAGE_MANAGER'
@@ -15,7 +14,7 @@ import { isTagged } from '@bemoje/tags/isTagged'
 import { toError } from '@bemoje/object/toError'
 
 /**
- * Adds the dependencies that the workspaces miss: the task `missing-dependencies`. It follows the imports of the entry
+ * Adds the dependencies that the workspaces miss: the command `missing-dependencies`. It follows the imports of the entry
  * point of each workspace in 'libs' (index.ts) and 'apps' (main.ts), every one but the playground (a workspace whose
  * package.json has the tag `playground` of repo.config.ts: tried out by hand). The config is read as every command
  * reads it: its problems are left to the commands that check it. For each dependency that a package.json does not list,
@@ -23,15 +22,9 @@ import { toError } from '@bemoje/object/toError'
  * runs in the root, one after the other, without waiting in this process; the lines it prints go to the logger (what
  * it writes to stderr to its `error`).
  *
- * @param opts.signal - When aborted, the command that runs is ended and no other starts.
- * @param opts.isFix - When false, it runs nothing.
- * @throws {Error} If a command fails, after the commands after it have run; or when it is stopped.
- * @throws {CheckFailedError} When `isFix` is false, naming every command that would add a missing dependency.
+ * @throws {Error} If a command fails, after the commands after it have run.
  */
-export async function fixMissingDependencies(
-  { signal, isFix }: { readonly signal?: AbortSignal; readonly isFix: boolean },
-  { logger }: { logger: ConsoleLike }
-) {
+export async function fixMissingDependencies({ logger }: { logger: ConsoleLike }) {
   const commands: ProgramCall[] = []
   const addCommand = (command: ProgramCall) => {
     logger.info(command.typed)
@@ -59,30 +52,15 @@ export async function fixMissingDependencies(
   if (!commands.length) {
     return
   }
-  if (!isFix) {
-    throw new CheckFailedError(
-      `Dependencies are missing. These commands add them:\n${commands
-        .map(({ typed }) => {
-          return typed
-        })
-        .join('\n')}`
-    )
-  }
-  await runCommands(commands, graph.root, signal, logger)
+  await runCommands(commands, graph.root, logger)
 }
 
 /** Runs the commands in the root, one after the other. */
-async function runCommands(
-  commands: readonly ProgramCall[],
-  root: string,
-  signal: AbortSignal | undefined,
-  logger: ConsoleLike
-) {
+async function runCommands(commands: readonly ProgramCall[], root: string, logger: ConsoleLike) {
   // A command that fails does not stop the ones after it, but it fails the whole: a dependency is still missing
   const failed: string[] = []
   const options = {
     cwd: root,
-    cancelSignal: signal,
     reject: false,
     onLine: (line, stream) => {
       return stream === 'stdout' ? logger.log(line) : logger.error(line)
@@ -92,17 +70,11 @@ async function runCommands(
     const cmd = command.typed
     try {
       const result = await RUN_FUNCTION_OF_PACKAGE_MANAGER[command.packageManager](command.args, options)
-      if (signal?.aborted) {
-        throw new Error(`Stopped before the missing dependencies were fixed, while it ran: ${cmd}`)
-      }
       if (result.failed) {
         logger.error(`${cmd} ${describeFailedRun(result)}`)
         failed.push(cmd)
       }
     } catch (error) {
-      if (signal?.aborted) {
-        throw toError(error)
-      }
       logger.error(toError(error).message)
       failed.push(cmd)
     }

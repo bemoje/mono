@@ -2,11 +2,12 @@ import { CheckFailedError } from '../lib/CheckFailedError'
 import type { ConsoleLike } from '@bemoje/cli/ConsoleLike'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
-import { findTodoTests } from '../commands/find_todo_tests'
+import { findTodoTests } from '../commands/todo_tests'
 import fs from 'fs-extra'
 import { it } from 'vitest'
 import os from 'node:os'
-import { todoTestsOf } from '../commands/find_todo_tests'
+import { todoTestsAction } from '../commands/todo_tests'
+import { todoTestsOf } from '../commands/todo_tests'
 import upath from 'upath'
 import { vi } from 'vitest'
 
@@ -67,4 +68,8 @@ describe(findTodoTests.name, () => {
       fs.removeSync(dir)
     }
   })
+})
+
+describe(todoTestsAction.name, () => {
+  it.todo('should look for it.todo in every test file of the repo globs')
 })

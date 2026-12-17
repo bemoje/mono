@@ -2,7 +2,7 @@ import { CheckFailedError } from '../lib/CheckFailedError'
 import type { Logger } from '@bemoje/node/Logger'
 import { afterAll } from 'vitest'
 import { beforeEach } from 'vitest'
-import { buildReadme } from '../commands/build_readme'
+import { buildReadme } from '../commands/readme'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import fs from 'fs-extra'
@@ -65,13 +65,12 @@ afterAll(() => {
 
 describe(buildReadme.name, () => {
   it('should leave each README that is as it is written, as Prettier formats it', async () => {
-    await buildReadme(logger as unknown as Logger, { isFix: true })
-    await buildReadme(logger as unknown as Logger, { isFix: false })
+    await buildReadme(logger as unknown as Logger)
     expect(logger.log).not.toHaveBeenCalled()
   })
 
   it('should give Prettier each README as rendered, by its path from the root, in the root, and read what it gives', async () => {
-    await buildReadme(logger as unknown as Logger, { isFix: true })
+    await buildReadme(logger as unknown as Logger)
     expect(runNpmBin).toHaveBeenCalledWith('prettier', ['--stdin-filepath', 'README.md'], {
       cwd: root,
       input: '# mono',
@@ -82,22 +81,9 @@ describe(buildReadme.name, () => {
 
   it('should write each README that is not as it is written, and name it', async () => {
     write({ 'libs/a/README.md': '# old' })
-    await buildReadme(logger as unknown as Logger, { isFix: true })
+    await buildReadme(logger as unknown as Logger)
     expect(read('libs/a/README.md')).toBe(formatted('# a'))
     expect(logger.log.mock.calls).toEqual([['libs/a/README.md']])
-  })
-
-  it('should write nothing without fix, and fail naming each README that is not as it is written, and how to write it', async () => {
-    write({ 'README.md': '# old', 'libs/a/README.md': '# old' })
-    const result = buildReadme(logger as unknown as Logger, { isFix: false })
-    await expect(result).rejects.toThrow(CheckFailedError)
-    await expect(result).rejects.toThrow(
-      'These READMEs are not as they are written, in their generated parts:\nREADME.md\nlibs/a/README.md\nWrite them with `yarn dk tasks readme --fix`, or `yarn prepush`.'
-    )
-    expect(read('README.md')).toBe('# old')
-    expect(logger.log).not.toHaveBeenCalled()
-    // Printed too: the summary of a run shows the first line of the message only
-    expect(logger.error.mock.calls).toEqual([['README.md'], ['libs/a/README.md']])
   })
 
   it('should fail with the exit code of Prettier when Prettier cannot format a README, and print its error', async () => {
@@ -108,7 +94,7 @@ describe(buildReadme.name, () => {
       stdout: '',
       stderr: '[error] oops',
     } as never)
-    const result = buildReadme(logger as unknown as Logger, { isFix: true })
+    const result = buildReadme(logger as unknown as Logger)
     await expect(result).rejects.toMatchObject({
       message: 'prettier could not format README.md (exit code 2).',
       exitCode: 2,

@@ -1,28 +1,18 @@
 import type { DependencyGraph } from '@bemoje/monorepo/DependencyGraph'
 import type { GraphDependency } from '@bemoje/monorepo/GraphDependency'
-import { Workspace } from '@bemoje/monorepo/Workspace'
-import { createDependencyGraph } from '@bemoje/monorepo/createDependencyGraph'
 import { createImportGraph } from '../lib/createImportGraph'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import fs from 'fs-extra'
+import { getDependencyGraphFull } from '@bemoje/monorepo/getDependencyGraphFull'
 import { it } from 'vitest'
 import os from 'node:os'
 import upath from 'upath'
 import { vi } from 'vitest'
 
-vi.mock('@bemoje/monorepo/createDependencyGraph', () => {
-  return { createDependencyGraph: vi.fn() }
+vi.mock('@bemoje/monorepo/getDependencyGraphFull', () => {
+  return { getDependencyGraphFull: vi.fn() }
 })
-vi.mock('@bemoje/monorepo/getWorkspaces', () => {
-  return {
-    getWorkspaces: vi.fn(() => {
-      return WORKSPACES
-    }),
-  }
-})
-
-const WORKSPACES = [new Workspace({ path: 'libs/a', root: 'C:/repo', packageJson: { name: '@x/a' } })]
 
 describe(createImportGraph.name, () => {
   const dependency = (kind: GraphDependency['kind'], resolved: string, typeOnly = false): GraphDependency => {
@@ -35,7 +25,7 @@ describe(createImportGraph.name, () => {
     }
   }
 
-  it('should map each file to the files of the repo it imports, types too, with the tests, from the root', async () => {
+  it('should map each file to the files of the repo it imports, not types, with the tests, from the root', async () => {
     const graph: DependencyGraph = {
       root: 'C:/repo',
       workspaces: [],
@@ -62,18 +52,12 @@ describe(createImportGraph.name, () => {
         ['libs/b/src/index.ts', { path: 'libs/b/src/index.ts', dependencies: [] }],
       ]),
     }
-    vi.mocked(createDependencyGraph).mockResolvedValue(graph)
+    vi.mocked(getDependencyGraphFull).mockResolvedValue(graph)
     const importGraph = await createImportGraph('C:/repo', {}, [])
-    expect(createDependencyGraph).toHaveBeenCalledWith({
-      root: 'C:/repo',
-      workspaces: WORKSPACES,
-      entries: [],
-      includeTests: true,
-      includeConfigs: true,
-    })
+    expect(getDependencyGraphFull).toHaveBeenCalledWith('C:/repo')
     expect([...importGraph]).toEqual([
       ['libs/a/src/a.test.ts', ['libs/a/src/a.ts']],
-      ['libs/a/src/a.ts', ['libs/b/src/index.ts', 'libs/a/src/T.ts']],
+      ['libs/a/src/a.ts', ['libs/b/src/index.ts']],
       ['libs/b/src/index.ts', []],
     ])
   })
@@ -84,7 +68,7 @@ describe(createImportGraph.name, () => {
       for (const file of ['libs/a/package.json', 'libs/b/package.json', 'libs/a/src/a.ts', 'notes.md']) {
         fs.outputFileSync(upath.join(root, file), '')
       }
-      vi.mocked(createDependencyGraph).mockResolvedValue({
+      vi.mocked(getDependencyGraphFull).mockResolvedValue({
         root,
         workspaces: [],
         modules: new Map([
@@ -114,23 +98,5 @@ describe(createImportGraph.name, () => {
     }
   })
 
-  it('should start from the src folder of every workspace and from the config files of code that are there', async () => {
-    const root = upath.normalize(fs.mkdtempSync(upath.join(os.tmpdir(), 'create-import-graph-')))
-    try {
-      for (const file of ['libs/a/src/a.ts', 'eslint.config.ts', 'tsup.config.ts', 'package.json']) {
-        fs.outputFileSync(upath.join(root, file), '')
-      }
-      vi.mocked(createDependencyGraph).mockClear()
-      vi.mocked(createDependencyGraph).mockResolvedValue({ root, workspaces: [], modules: new Map() })
-      const workspace = new Workspace({ path: 'libs/a', root, packageJson: { name: '@x/a' } })
-      const configFiles = ['eslint.config.ts', 'tsup.config.ts', 'package.json', 'gone.config.ts']
-      await createImportGraph(root, {}, configFiles, [workspace])
-      expect(vi.mocked(createDependencyGraph).mock.calls[0][0]).toMatchObject({
-        entries: ['libs/a/src', 'eslint.config.ts', 'tsup.config.ts'],
-        includeConfigs: true,
-      })
-    } finally {
-      fs.removeSync(root)
-    }
-  })
+  it.todo('should add an edge from each test to each file that decides the result of every test')
 })

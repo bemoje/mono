@@ -10,37 +10,22 @@ import upath from 'upath'
 /**
  * Writes the READMEs that devkit writes (`renderReadmes`): the parts of the root README.md between their generated
  * tags, and the list of the exports into the README of each lib, each as Prettier formats it, and each only when it is
- * not so already: the task `readme`.
+ * not so already: the command `readme`.
  *
  * @param log - Where it prints: each README it wrote, and its `error`.
- * @param options.isFix - When false, it writes nothing, and fails naming each README that is not as it would be
- * written.
- * @throws {CheckFailedError} Without fix, naming each README that is not as it would be written, and how to write it.
- * When prettier fails, with the exit code that prettier gave, after it has printed what prettier wrote to stderr.
+ * @throws {CheckFailedError} When prettier fails, with the exit code that prettier gave, after it has printed what
+ * prettier wrote to stderr.
  */
-export async function buildReadme(log: ConsoleLike, { isFix }: { readonly isFix: boolean }): Promise<void> {
+export async function buildReadme(log: ConsoleLike): Promise<void> {
   const root = getRepoRootDirpath()
-  const stale: string[] = []
   for (const [file, rendered] of await renderReadmes(log.warn)) {
     const filepath = upath.join(root, file)
     const current = fs.existsSync(filepath) ? await fs.readFile(filepath, 'utf8') : undefined
     const formatted = await formatAsPrettierDoes(root, file, rendered, log)
-    if (current === formatted) {
-      continue
-    }
-    stale.push(file)
-    if (isFix) {
+    if (current !== formatted) {
       await fs.outputFile(filepath, formatted)
       log.log(file)
     }
-  }
-  if (!isFix && stale.length) {
-    stale.forEach((file) => {
-      return log.error(file)
-    })
-    throw new CheckFailedError(
-      `These READMEs are not as they are written, in their generated parts:\n${stale.join('\n')}\nWrite them with \`yarn dk tasks readme --fix\`, or \`yarn prepush\`.`
-    )
   }
 }
 

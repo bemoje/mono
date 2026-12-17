@@ -1,4 +1,3 @@
-import { GATE_TASKS } from '../lib/gateTasks'
 import { cli } from '../cli'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
@@ -13,13 +12,6 @@ vi.mock('../commands/ws', () => {
 })
 
 describe('cli', () => {
-  it('should take the first option that is none of run for the tool of the task named, without --', () => {
-    const parsed = cli.parseArgv(['run', 'eslint', 'src', '--plan', '--max-warnings', '0'])
-    expect(parsed.errors).toBeUndefined()
-    expect(parsed.args).toEqual([['eslint', 'src', '--max-warnings', '0']])
-    expect(parsed.argv).toEqual(['eslint', 'src', '--plan', '--', '--max-warnings', '0'])
-  })
-
   it('should give a workspace runner the words after the workspace as they are, also an option of devkit', async () => {
     vi.spyOn(process.stderr, 'write').mockImplementation(() => {
       return true
@@ -46,11 +38,33 @@ describe('cli', () => {
     expect(cli.parseArgv(['for', 'ws']).errors).toHaveLength(1)
   })
 
-  it('should have a command under tasks for each task of GATE_TASKS, in their order, and no other', () => {
-    expect(Object.keys(cli.commands.tasks.commands)).toEqual(
-      GATE_TASKS.map(({ name }) => {
-        return name
-      })
+  it('should have a command for each check and action, and neither run nor tasks', () => {
+    const names = Object.keys(cli.commands)
+    expect(names).toEqual(
+      expect.arrayContaining([
+        'missing-dependencies',
+        'readme',
+        'eslint',
+        'prettier',
+        'typecheck',
+        'knip',
+        'platform-check',
+        'todo-tests',
+        'vitest-precommit',
+        'vitest-prepush',
+        'vitest-prepublish',
+        'start-work-app',
+        'test-coverage-open',
+      ])
     )
+    expect(names).not.toContain('run')
+    expect(names).not.toContain('tasks')
   })
+
+  it.todo(
+    'should run the function of libs/monorepo that eslint, prettier, typecheck, knip and test-coverage-open name'
+  )
+  it.todo(
+    'should run the action of each of missing-dependencies, readme, platform-check, todo-tests and start-work-app'
+  )
 })

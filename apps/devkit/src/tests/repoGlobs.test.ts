@@ -9,7 +9,7 @@ import { loadRepoGlobs } from '../lib/repoGlobs'
 import { readIgnoreFileGlobs } from '@bemoje/monorepo/readIgnoreFileGlobs'
 import { repoGlobsOf } from '../lib/repoGlobs'
 
-/** The globs of the tasks of this repo, made from its repo.config.ts and the files it names. */
+/** The globs of the commands of this repo, made from its repo.config.ts and the files it names. */
 describe(loadRepoGlobs.name, { timeout: 60_000 }, () => {
   const root = getRepoRootDirpath()
   const not = (globs: string[]) => {
@@ -29,10 +29,9 @@ describe(loadRepoGlobs.name, { timeout: 60_000 }, () => {
   })
 
   it('should give each tool the globs of its query, and as what decides its result its config, what the tags it reaches are read from, and what every tool depends on', async () => {
-    const { eslint, prettier, gitIgnored, notTests, problems, globsOf } = await loadRepoGlobs(root)
+    const { eslint, prettier, gitIgnored, problems, globsOf } = await loadRepoGlobs(root)
     expect(problems).toEqual([])
     expect(gitIgnored).toEqual(not(gitignore))
-    expect(notTests).toEqual(['!**/*.{test,spec}.ts'])
     expect(eslint.files).toEqual(['**/*.{ts,tsx,mts,cts}', '**/*.{js,mjs,cjs,jsx}', '**/*.vue', ...not(gitignore)])
     expect(eslint).toEqual({ files: eslint.files })
     expect(prettier.config).toEqual([
@@ -41,35 +40,17 @@ describe(loadRepoGlobs.name, { timeout: 60_000 }, () => {
       'repo.config.ts',
       'package.json',
       'yarn.lock',
-      ...notTests,
+      '!**/*.{test,spec}.ts',
     ])
   })
 
-  it('should give what decides the result of the checker: the config of typescript, the projects, and what every tool depends on', async () => {
-    const { typescript } = await loadRepoGlobs(root)
-    expect(typescript.config).toEqual(expect.arrayContaining(['tsconfig.json', 'repo.config.ts', 'yarn.lock']))
-  })
-
-  it('should give the tests, the coverage, the package.json of every workspace and of every lib, and the report', async () => {
-    const globs = await loadRepoGlobs(root)
-    const { tests, coverage, packageJsons, libPackageJsons, sourceFiles, libSourceFiles } = globs
+  it('should give the tests, and what decides the result of every test', async () => {
+    const { tests } = await loadRepoGlobs(root)
     expect(tests.files).toEqual(['**/*.{test,spec}.ts', '!apps/playground/**', ...not(gitignore)])
+    expect(tests.config).toEqual(
+      expect.arrayContaining(['vitest.config.ts', 'tsconfig.json', 'repo.config.ts', 'package.json', 'yarn.lock'])
+    )
     expect(tests.config).toContain('.gitignore')
-    expect(coverage[1]).toBe('!**/*.temp.*')
-    expect(packageJsons[0]).toBe('package.json')
-    expect(packageJsons[1]).toMatch(/^\{(apps\/[\w-]+,)*apps\/devkit,.*,libs\/types\}\/package\.json$/)
-    expect(libPackageJsons).toEqual([globs.tags.tags.definitions.libPackage].flat().map(String))
-    expect(libPackageJsons[0]).toMatch(/^\{libs\/array,.*\}\/package\.json$/)
-    expect(sourceFiles[0]).toMatch(/\/src\/\*\*\/\*\.\{ts,tsx,mts,cts\}$/)
-    expect(libSourceFiles[0]).toMatch(/^\{libs\/array,/)
-    // What dk cleanup writes and removes, and what it reads: the files directly in src/ and src/types/
-    expect(globs.libIndexFiles[0]).toBe('libs/array/src/{index.ts,tests/index.test.ts,index.test.ts}')
-    expect(globs.libExportFiles[0]).toBe('libs/array/src/**/*.ts')
-    expect([globs.coverageReport, globs.coverageSummary]).toEqual([
-      '.dist/coverage',
-      '.dist/coverage/coverage-summary.json',
-    ])
-    expect(globs.createdByTasks).toEqual(['.dist/coverage/**', '.dist/coverage/coverage-summary.json'])
   })
 
   // Last: it adds a problem to the globs of this repo

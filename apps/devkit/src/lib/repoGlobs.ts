@@ -1,23 +1,17 @@
 import repo from '../../../../repo.config.ts'
 import type { ConfigProblem } from '@bemoje/monorepo/ConfigProblem'
-import { LIB_INDEX_TEST_FILE } from './LIB_INDEX_TEST_FILE'
 import type { RepoProvidedTag } from '@bemoje/monorepo/RepoProvidedTag'
 import type { RepoTags } from '@bemoje/monorepo/RepoTags'
 import type { RepoToolFiles } from '@bemoje/monorepo/RepoToolFiles'
 import type { TagQuery } from '@bemoje/tags/TagQuery'
 import { filesTagged } from '@bemoje/tags/filesTagged'
 import { formatTagQuery } from '@bemoje/tags/formatTagQuery'
-import { getCoverageSummaryFilepath } from './getCoverageSummaryFilepath'
-import { getLibWorkspaces } from '@bemoje/monorepo/getLibWorkspaces'
-import { getReadmeFiles } from './getReadmeFiles'
 import { getRepoTags } from '@bemoje/monorepo/getRepoTags'
 import { globsOf as globsOfQuery } from '@bemoje/tags/globsOf'
 import { indexTags } from '@bemoje/tags/indexTags'
 import { listRepoFiles } from '@bemoje/monorepo/listRepoFiles'
 import { readTestReads } from './testReads'
 import { tagsReachedBy } from '@bemoje/tags/tagsReachedBy'
-import { testFileOf } from './testFileOf'
-import upath from 'upath'
 
 /** The files a tool works on, and the files that decide its result: globs from the root. */
 export interface ToolGlobs {
@@ -29,10 +23,10 @@ export interface ToolGlobs {
 type RepoTag = keyof typeof repo.tags | RepoProvidedTag
 
 /**
- * The globs that the tasks of devkit share, all from the root, made when a run starts: the files of each tool as the
- * tags of repo.config.ts select them (`globsOf`), with what decides every result added: the lock file (the versions installed decide every tool's result), the files that a tag devkit provides is read from
- * (.gitignore for `ignored`), where vitest's config writes the coverage report, and the files that each test declares
- * it reads.
+ * The globs that the commands of devkit share, all from the root, made when a run starts: the files of each tool as the
+ * tags of repo.config.ts select them (`globsOf`), with what decides every result added: the lock file (the versions
+ * installed decide every tool's result), the files that a tag devkit provides is read from (.gitignore for `ignored`),
+ * and the files that each test declares it reads.
  */
 export interface RepoGlobs {
   /** Its tags, and those devkit provides (`getRepoTags`). */
@@ -40,59 +34,21 @@ export interface RepoGlobs {
   /**
    * The globs of a query of the tags, as one list: those it takes, and those it leaves out with a `!` in front. Where
    * the query has no globs (`globsOf` of `@bemoje/tags`), the files it selects when the run starts, each by its path
-   * (`listRepoFiles`), with a problem: a file that a task of the run writes is not among them.
+   * (`listRepoFiles`), with a problem: a file that the run writes is not among them.
    */
   globsOf: (...query: TagQuery<RepoTag>[]) => string[]
-  /** Every config file of the repo, as globs: the tag `config`, without what .gitignore leaves out. */
-  configFiles: string[]
   /** What git ignores, as globs that exclude: the tag `ignored`, the patterns of the .gitignore of the root. */
   gitIgnored: string[]
-  /** The files ESLint may write (`--fix`); its own cache decides what it lints. */
+  /** The files ESLint lints; its own cache decides which it does. */
   eslint: Pick<ToolGlobs, 'files'>
   prettier: ToolGlobs
-  /** What decides the result of tsc: the tasks that read the code of the repo read it too. */
-  typescript: Pick<ToolGlobs, 'config'>
   /**
    * The test files, and what decides the result of every test beside them and what they import. What a single test
    * reads while it runs is declared in the test (`testReads`), so that a change there runs that test and not all.
    */
   tests: ToolGlobs
-  /** What a run with coverage counts (`tools.vitest.coverage`). */
-  coverage: string[]
   /** The tests that declare files they read without importing them, with the globs of those (`readTestReads`). */
   testReads: Record<string, string[]>
-  /** Globs that exclude the test files: the tag `test`. */
-  notTests: string[]
-  /** The package.json of the root and of every workspace: the tag `package`. */
-  packageJsons: string[]
-  /** The package.json of every lib: the tag libPackage. */
-  libPackageJsons: string[]
-  /** The source files of every lib and app: the tag `sourceTs`. */
-  sourceFiles: string[]
-  /** The source files of every lib: the tag `libSourceTs`. */
-  libSourceFiles: string[]
-  /**
-   * The index of every lib and its test in src/tests/, which `dk cleanup` writes (`workspace.entry`,
-   * `LIB_INDEX_TEST_FILE`), and the test where it was before, beside the index, which it removes.
-   */
-  libIndexFiles: string[]
-  /**
-   * The files of every lib that `dk cleanup` reads, as one glob a lib: every TypeScript file of src/ (`createLibIndexFiles`):
-   * those directly in src/ and in src/types/ are the exports of the lib, and each of the others is checked to export its
-   * own name only.
-   */
-  libExportFiles: string[]
-  /** The READMEs of the repo: the root's and every workspace's (`getReadmeFiles`). */
-  readmes: string[]
-  /** The folder of the coverage report, as the `reportsDirectory` of the vitest config names it. */
-  coverageReport: string
-  /** Its summary, which the check of the coverage and the READMEs read. */
-  coverageSummary: string
-  /**
-   * Files that a task writes and that are not in the repo before it runs: the coverage report. A glob of a task that
-   * names only such files may name no file of a fresh checkout.
-   */
-  createdByTasks: string[]
   /**
    * What devkit could not take of what it read (`ConfigProblem`), and left out: of the tags (`getRepoTags`: a
    * placeholder that is not known, a pattern of .gitignore), of a query that has no globs, and of the `@reads` lines of
@@ -105,7 +61,7 @@ export interface RepoGlobs {
 const loaded = new Map<string, RepoGlobs>()
 
 /**
- * Makes the globs of the tasks of a root from what the repo says, once for a root: what `repoGlobsOf` gives after. Git
+ * Makes the globs of the commands of a root from what the repo says, once for a root: what `repoGlobsOf` gives after. Git
  * is not asked, unless a query has no globs.
  */
 export async function loadRepoGlobs(root: string): Promise<RepoGlobs> {
@@ -118,7 +74,7 @@ export async function loadRepoGlobs(root: string): Promise<RepoGlobs> {
   const { tools } = repo
 
   // The files of the repo, tagged: only for a query that has no globs, the first time one is asked. Such a list is the
-  // files when the run starts: a file that a task writes later is not in it, so it is a problem, which a tag that says
+  // files when the run starts: a file that is written later is not in it, so it is a problem, which a tag that says
   // the files with globs takes away.
   let index: ReturnType<typeof indexTags> | undefined
   const globsOf = (...query: TagQuery<RepoTag>[]): string[] => {
@@ -179,42 +135,19 @@ export async function loadRepoGlobs(root: string): Promise<RepoGlobs> {
   }
   const gitIgnored = not(globsOf('ignored'))
   const testFiles = globsOf(...tools.vitest.tests)
-  const coverageSummary = upath.relative(root, getCoverageSummaryFilepath(root))
-  const coverageReport = upath.dirname(coverageSummary)
-  const libs = getLibWorkspaces(root)
   const testReads = await readTestReads(root, testFiles, notTests, gitIgnored)
   problems.push(...testReads.problems)
   const globs: RepoGlobs = {
     tags,
     globsOf,
-    configFiles: globsOf('config', '!ignored'),
     gitIgnored,
     eslint: { files: globsOf(...tools.eslint.files) },
     prettier: prettierGlobs(tools.prettier),
-    typescript: { config: decidedBy(tools.typescript.configuredBy, [], tools.typescript.projects) },
     tests: {
       files: testFiles,
       config: decidedBy(tools.vitest.configuredBy, [...tools.vitest.tests, ...tools.vitest.coverage]),
     },
-    coverage: globsOf(...tools.vitest.coverage),
     testReads: testReads.testReads,
-    notTests,
-    packageJsons: globsOf('package'),
-    libPackageJsons: globsOf('libPackage'),
-    sourceFiles: globsOf('sourceTs'),
-    libSourceFiles: globsOf('libSourceTs'),
-    // One glob for each lib, which names a file of it, the index, also where the others are not there yet or no more
-    libIndexFiles: libs.map((workspace) => {
-      const files = [repo.workspace.entry.lib, LIB_INDEX_TEST_FILE, testFileOf(repo.workspace.entry.lib)]
-      return `${workspace.srcDir}/{${files.join(',')}}`
-    }),
-    libExportFiles: libs.map((workspace) => {
-      return `${workspace.srcDir}/**/*.ts`
-    }),
-    readmes: getReadmeFiles(root),
-    coverageReport,
-    coverageSummary,
-    createdByTasks: [`${coverageReport}/**`, coverageSummary],
     problems,
   }
   loaded.set(root, globs)
@@ -222,14 +155,16 @@ export async function loadRepoGlobs(root: string): Promise<RepoGlobs> {
 }
 
 /**
- * The globs of the tasks of a root, made when the run started (`loadRepoGlobs`).
+ * The globs of the commands of a root, made when the run started (`loadRepoGlobs`).
  *
  * @throws {Error} When they were not made for the root.
  */
 export function repoGlobsOf(root: string): RepoGlobs {
   const globs = loaded.get(root)
   if (!globs) {
-    throw new Error(`The globs of the tasks of ${root} are made when a run starts (loadRepoGlobs), and were not.`)
+    throw new Error(
+      `The globs of the commands of ${root} are made when a run starts (loadRepoGlobs), and were not.`
+    )
   }
   return globs
 }

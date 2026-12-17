@@ -55,8 +55,6 @@ const paths = {
     prettier: `${CACHE}/prettier`,
     knip: `${CACHE}/knip`,
     vitest: `${CACHE}/vitest`,
-    /** What each task of `dk run` read when it last passed. */
-    taskRecord: `${CACHE}/tasks/record.json`,
   },
 } as const
 

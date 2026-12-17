@@ -23,7 +23,7 @@
     {
       "label": "run_vitest_file",
       "type": "shell",
-      "command": "yarn dk tasks test ${relativeFile} --force",
+      "command": "yarn vitest run ${relativeFile} --reporter=agent",
       "args": [],
       "detail": "Run vitest file (.test.ts)",
       "presentation": {
@@ -40,7 +40,7 @@
     {
       "label": "run_vitest_dir",
       "type": "shell",
-      "command": "yarn dk tasks test ${relativeFileDirname} --force",
+      "command": "yarn vitest run ${relativeFileDirname} --reporter=agent",
       "args": [],
       "detail": "Run vitest directory",
       "presentation": {

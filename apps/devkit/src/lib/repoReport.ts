@@ -36,7 +36,7 @@ export interface ReportedTag {
   files: string[]
 }
 
-/** The globs of the files of a tool as the tasks have it (`RepoGlobs`), the query of them, and the files they name. */
+/** The globs of the files of a tool as devkit has them (`RepoGlobs`), the query of them, and the files they name. */
 export interface ReportedFiles {
   /** The query of its files in repo.config.ts. */
   query: readonly TagQuery[]
@@ -53,8 +53,8 @@ export interface ReportedTool extends ReportedFiles {
 }
 
 /**
- * What a repo says of itself in its repo.config.ts, and what follows from it, each made where the tasks of `dk run`
- * make it: what `dk report repo` prints.
+ * What a repo says of itself in its repo.config.ts, and what follows from it, each made where devkit makes it: what
+ * `dk report repo` prints.
  */
 export interface RepoReport {
   root: string
@@ -67,7 +67,7 @@ export interface RepoReport {
   workspaces: ReportedWorkspace[]
   /** The tests that say what they read without importing it, with the globs of that (`RepoGlobs`). */
   testReads: Record<string, string[]>
-  /** The files of each tool, as a run of the tasks finds them. */
+  /** The files of each tool, as a run of devkit finds them. */
   tools: { eslint: ReportedFiles; prettier: ReportedTool; tests: ReportedTool }
   /** What devkit could not take of the config it read, and left out (`RepoGlobs`). */
   problems: ConfigProblem[]
@@ -92,7 +92,7 @@ export async function loadRepoIndex(root: string): Promise<TagIndex> {
 
 /**
  * Makes the report of a repo: its tags and their files (`loadRepoIndex`), the globs of `loadRepoGlobs`, and the files
- * they name, found as a run of the tasks finds them (`expandGlobs`).
+ * they name, found as a run of devkit finds them (`expandGlobs`).
  */
 export async function createRepoReport(root: string): Promise<RepoReport> {
   const globs = await loadRepoGlobs(root)

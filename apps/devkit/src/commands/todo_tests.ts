@@ -1,6 +1,9 @@
 import { CheckFailedError } from '../lib/CheckFailedError'
 import type { ConsoleLike } from '@bemoje/cli/ConsoleLike'
+import { expandGlobs } from '@bemoje/tasks/expandGlobs'
 import fs from 'fs-extra'
+import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
+import { loadRepoGlobs } from '../lib/repoGlobs'
 import ts from 'typescript'
 import upath from 'upath'
 
@@ -9,6 +12,13 @@ export type TodoTest = { readonly filepath: string; readonly line: number; reado
 
 /** The functions of vitest whose `.todo` names a test that has no body yet. */
 const TEST_FUNCTIONS: ReadonlySet<string> = new Set(['it', 'test', 'describe'])
+
+/** The command `todo-tests`: `findTodoTests` for every test file of the repo (`tests.files` of `loadRepoGlobs`). */
+export async function todoTestsAction({ logger }: { logger: ConsoleLike }): Promise<void> {
+  const root = getRepoRootDirpath()
+  const { tests } = await loadRepoGlobs(root)
+  await findTodoTests(await expandGlobs(tests.files, { root }), logger, root)
+}
 
 /**
  * Fails while a test file holds a test that is only named, and prints each: a task owes it, and the tests step of its

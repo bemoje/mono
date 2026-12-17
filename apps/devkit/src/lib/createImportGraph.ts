@@ -1,69 +1,53 @@
-import type { ImportGraph } from '@bemoje/tasks/ImportGraph'
-import type { Workspace } from '@bemoje/monorepo/Workspace'
-import { createDependencyGraph } from '@bemoje/monorepo/createDependencyGraph'
 import { expandGlobs } from '@bemoje/tasks/expandGlobs'
-import { getWorkspaceSrcDirpaths } from '@bemoje/monorepo/getWorkspaceSrcDirpaths'
-import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
+import { getDependencyGraphFull } from '@bemoje/monorepo/getDependencyGraphFull'
+import { getImportDependencyGraph } from '@bemoje/monorepo/getImportDependencyGraph'
+import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
+import { isTestFile } from '@bemoje/monorepo/isTestFile'
 import { repoGlobsOf } from './repoGlobs'
 
-/** A file of code, which the graph can follow the imports of: TypeScript and JavaScript, of any module kind. */
-const CODE = /\.[cm]?[jt]sx?$/
-
 /**
- * What each file of the repo imports of the repo, for the tasks that follow imports (`'related'`), and for the config
- * files of code of every task: a map from a file to the files it imports directly, in its own workspace and in others,
- * imports of types too (ESLint reads the types), as paths from the root with forward slashes. Made with
- * `createDependencyGraph`, the tests and the config files included, from the `src` folder of every workspace and from
- * each config file of code that repo.config.ts declares (eslint.config.ts, repo.config.ts, a tsup.config.ts): the
- * runner fingerprints such a config file by all it reaches, so that a change in a file it imports runs its tasks again.
- * A package, a built-in or an import that does not resolve is left out.
+ * What each file of the repo imports of the repo, for the selection of the tests a change affects: the import graph of
+ * `getImportDependencyGraph` over `getDependencyGraphFull` (the imports of types left out), with the edges of files that
+ * a test reads without importing them:
  *
- * A test that reads files while it runs without importing them is given an edge to each of them too, as `testReads`
- * declares them (their `// @reads` lines, read when the run started), so that a change in one of them runs that test.
+ * - each test that declares what it reads (`// @reads`, `testReads`) has an edge to each of those files;
+ * - each test has an edge to each file that decides the result of every test (`tests.config` of the repo globs:
+ * vitest.config.ts, the tsconfig files, the root package.json, the lock file, repo.config.ts), so that a change in one of
+ * them selects every test.
+ *
+ * All as paths from the root with forward slashes.
  *
  * @param root - The repo root.
  * @param testReads - The tests that read files without importing them, and globs of those files. Default: what the
  * tests declare, read when the run started (`repoGlobsOf(root).testReads`).
- * @param configFiles - The config files of the repo, as paths from the root; those of code that are there are followed.
- * Default: every config file that repo.config.ts declares (`repoGlobsOf(root).configFiles`).
- * @param workspaces - Default: the workspaces of the root (`getWorkspaces`).
+ * @param testConfigGlobs - Globs of the files that decide the result of every test. Default: `repoGlobsOf(root).tests.config`.
  */
 export async function createImportGraph(
-  root: string,
+  root: string = getRepoRootDirpath(),
   testReads: Readonly<Record<string, readonly string[]>> = repoGlobsOf(root).testReads,
-  configFiles: readonly string[] = repoGlobsOf(root).configFiles,
-  workspaces: Workspace[] = getWorkspaces(root)
-): Promise<ImportGraph> {
-  const configsOfCode = (await expandGlobs(configFiles, { root })).filter((file) => {
-    return CODE.test(file)
-  })
-  const graph = await createDependencyGraph({
-    root,
-    workspaces,
-    entries: [...getWorkspaceSrcDirpaths(workspaces), ...configsOfCode],
-    includeTests: true,
-    includeConfigs: true,
-  })
-  const importGraph = new Map(
-    [...graph.modules].map(([file, { dependencies }]) => {
-      return [
-        file,
-        dependencies
-          .filter(({ kind }) => {
-            return kind === 'local' || kind === 'workspace'
-          })
-          .map(({ resolved }) => {
-            return resolved
-          }),
-      ]
-    })
-  )
+  testConfigGlobs: readonly string[] = repoGlobsOf(root).tests.config
+): Promise<Map<string, string[]>> {
+  const importGraph = getImportDependencyGraph(await getDependencyGraphFull(root))
   for (const [testFile, globs] of Object.entries(testReads)) {
-    const imported = importGraph.get(testFile) ?? []
-    const read = (await expandGlobs(globs, { root })).filter((file) => {
-      return file !== testFile
-    })
-    importGraph.set(testFile, [...new Set([...imported, ...read])])
+    const read = await expandGlobs(globs, { root })
+    addEdges(importGraph, testFile, read)
+  }
+  const testConfigFiles = await expandGlobs(testConfigGlobs, { root })
+  for (const file of [...importGraph.keys()].filter(isTestFile)) {
+    addEdges(importGraph, file, testConfigFiles)
   }
   return importGraph
+}
+
+/** Adds an edge from the file to each of the files, but to itself. */
+function addEdges(importGraph: Map<string, string[]>, file: string, files: readonly string[]): void {
+  const imported = importGraph.get(file) ?? []
+  importGraph.set(file, [
+    ...new Set([
+      ...imported,
+      ...files.filter((other) => {
+        return other !== file
+      }),
+    ]),
+  ])
 }

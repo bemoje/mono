@@ -14,8 +14,8 @@ type CoverageEntry = {
 }
 
 /**
- * Prints each file that the last coverage run did not cover in full, as a path from the repo root: the check of the
- * task `coverage`.
+ * Prints each file that the last coverage run did not cover in full, as a path from the repo root: the check of
+ * `vitest-prepublish`.
  *
  * @param log - Where it prints: its `log` and `error`.
  * @throws {CheckFailedError} When the coverage summary is missing, or a file is not covered in full. It has printed
