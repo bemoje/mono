@@ -1,5 +1,6 @@
 import { Command } from '../Command'
 import type { Options } from '../types/Options'
+import type { RunContextOf } from '../types/RunContextOf'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { expectTypeOf } from 'vitest'
@@ -415,8 +416,35 @@ describe(`${Command.name} type inference`, () => {
   })
 
   describe('RunContextOf', () => {
-    it.todo(
-      'should give RunContextOf the args, the options with those it inherits, and the subcommands of a command'
-    )
+    it('should give RunContextOf the args, the options with those it inherits, and the subcommands of a command', () => {
+      const cli = new Command('cli')
+        .addOption('-v, --verbose')
+        .addCommand('build', (build) => {
+          return build.addArgument('<input>').addArgument('[files...]')
+        })
+        .addCommand('lint', (lint) => {
+          return lint.addOption('-x, --fix')
+        })
+        .addCommand('report', (report) => {
+          return report.addOption('-f, --format <type>').addCommand('tags', (tags) => {
+            return tags.addOption('-a, --all')
+          })
+        })
+      type Build = RunContextOf<(typeof cli.commands)['build']>
+      type Lint = RunContextOf<(typeof cli.commands)['lint']>
+      type Tags = RunContextOf<(typeof cli.commands)['report']['commands']['tags']>
+
+      expectTypeOf<Build['args']>().toEqualTypeOf<[string, string[]]>()
+      expectTypeOf<Build['opts']>().toEqualTypeOf<{ help?: boolean; verbose?: boolean }>()
+      expectTypeOf<keyof Build['cmd']['commands']>().toEqualTypeOf<never>()
+      expectTypeOf<Lint['args']>().toEqualTypeOf<[]>()
+      expectTypeOf<Lint['opts']>().toEqualTypeOf<{ help?: boolean; verbose?: boolean; fix?: boolean }>()
+      expectTypeOf<Tags['opts']>().toEqualTypeOf<{
+        help?: boolean
+        verbose?: boolean
+        format: string
+        all?: boolean
+      }>()
+    })
   })
 })

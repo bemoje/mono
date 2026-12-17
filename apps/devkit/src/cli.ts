@@ -74,7 +74,8 @@ export const cli = new Command('devkit')
       .addOption('-d, --dry-run', { description: 'Only list what would be removed.' })
       .setAction(
         async (ctx): Promise<void> => {
-          return await (await import('./commands/clear_node_modules')).clearNodeModulesAction(ctx)
+          // Not clear_node_modules.ts: knip skips every path that has "node_modules" in it
+          return await (await import('./commands/clear_modules')).clearNodeModulesAction(ctx)
         },
         { onlyCtx: true }
       )
