@@ -21,6 +21,7 @@ This mono-repo also uses various custom repo management CLI tools, scripts and a
     - [Asking the tags](#asking-the-tags)
   - [Workspaces](#workspaces)
     - [Documentation](#documentation)
+      - [README files](#readme-files)
       - [TSDoc](#tsdoc)
   - [External Dependencies](#external-dependencies)
     - [Strict Version Sync](#strict-version-sync)
@@ -160,6 +161,10 @@ Workspaces are discovered from glob patterns defined in [`package.json`](/packag
 <!-- WORKSPACES_END -->
 
 ### Documentation
+
+#### README files
+
+A README holds what a developer needs: the explanation of concepts, lists and other documentation. It leaves out details of the implementation, which go stale and which the code shows. What only an LLM needs is in [`CLAUDE.md`](/CLAUDE.md).
 
 #### TSDoc
 
