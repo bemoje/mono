@@ -45,7 +45,7 @@ const SUMMARY_OF_TYPE: Readonly<Record<WorkEventType, string>> = {
   'blocked': 'The work waits on something that is not the owner: a run, another agent, GitHub.',
   'found': 'Something outside the work at hand that someone should look at.',
   'settled': 'A thing to settle is over: a question answered, something deferred done or dropped.',
-  'decision': 'What was decided for one piece of work at one time: a thought, not a rule.',
+  'decision': 'What was decided for one piece of work at one time: not final, and not a rule.',
   'note': 'A fact from the conversation that no committed file holds.',
   'task-done':
     'A task of the plan of a piece (--work), or its review or tests (--step), finished with no commit that names it, and why.',

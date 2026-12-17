@@ -56,11 +56,11 @@ This mono-repo also uses various custom repo management CLI tools, scripts and a
 
 The [devkit](/apps/devkit) CLI is the one tool for repo management: builds, publishing, checks and fixes, reports and the READMEs. `yarn dk` lists every command with a one-line summary, and `yarn dk <command> --help` says the rest.
 
-The gates are scripts of the root `package.json`, each a `yarn dk run` with its list of tasks (`yarn dk run <tasks> --plan` says what each would do):
+The gates are scripts of the root `package.json`, each a chain of `yarn dk` commands. The commands always fix what they can: there is no `--fix`.
 
-- `yarn precommit`, before a commit, with `--fix`: the install, the cleanup, ESLint, Prettier and the typecheck. It rewrites files, so commit after it, and runs no test.
-- `yarn prepush`, before a push, with `--fix`: `precommit` and the READMEs, the search for tests that are not written yet (`it.todo`) and the tests that a change affects.
-- `yarn prepublish`, before a release, once `prepush` passes, with `--fix --force`: `prepush` and knip and the platform check, with all the tests with coverage in place of those that a change affects, every task in full. It rewrites files too.
+- `yarn precommit`, before a commit: the install, the cleanup, ESLint, Prettier, the typecheck, and the tests that the changes since the last commit affect. It rewrites files, so commit after it.
+- `yarn prepush`, before a push: `precommit` with the READMEs and the search for tests that are not written yet (`it.todo`), and the tests that the changes since the last push affect (all of them with no upstream).
+- `yarn prepublish`, before a release, once `prepush` passes: `prepush` with knip and the platform check, and all the tests with coverage.
 
 `package.json` has the exact lists.
 
@@ -68,7 +68,7 @@ The gates are scripts of the root `package.json`, each a `yarn dk run` with its 
 
 [`repo.config.ts`](/repo.config.ts) is the one place of the config of the repo: its layout (folders, files, extnames, the files of a build), the caches, the tags, the files of each tool. It is data that imports nothing at run time, so the code of devkit, `libs/monorepo` and the configs of the root import it (`import repo from '../../../repo.config.ts'`), and TypeScript checks it: a wrong name is an error, not a warning. No other workspace imports it (ESLint, `mono/repo-config`): where a lib that stands on its own has a default that this repo names too, devkit hands it the name of the config.
 
-What a file writes that cannot import it, `yarn dk tasks platform-check` holds against it, and names both:
+What a file writes that cannot import it, `yarn dk platform-check` holds against it, and names both:
 
 - `package.json`: `workspaces`, the folders of `kinds`.
 - `tsconfig.json`: what it extends, its `tsBuildInfoFile` in the cache, and the builds in `exclude`.
@@ -211,7 +211,7 @@ libs/<package-name>/
 
 A lib declares where it runs in its package.json: `"devkit": { "platform": "node" }` for node only, or `"neutral"` for anywhere, a browser too. The field is not published.
 
-`yarn dk tasks platform-check` reads from the source what ties each lib to node, and fails when a lib declared `neutral` has such a tie:
+`yarn dk platform-check` reads from the source what ties each lib to node, and fails when a lib declared `neutral` has such a tie:
 
 - one of its source files imports a node built-in, also as a type,
 - it imports a package from which a built-in is reached, as a browser bundler resolves it,
@@ -222,13 +222,13 @@ A lib that declares nothing is not there yet: it counts as node, and the check w
 
 ## Tests
 
-The 'vitest' test framework is used for unit tests. To run specific test(s), use `yarn dk tasks test <GLOB_PATTERN>` (add `--force` to run tests that passed and that no change affects)
+The 'vitest' test framework is used for unit tests. Run one test file with `yarn vitest run <file> --reporter=agent`. The gates run the tests that a change affects, found from the imports of each test (`yarn dk vitest-precommit`, `yarn dk vitest-prepush`).
 
 ### Test Coverage
 
-`yarn dk tasks coverage` runs every test with coverage and fails for a file that is not covered in full.
+`yarn dk vitest-prepublish` runs every test with coverage and fails for a file that is not covered in full.
 
-The coverage report is written to `.dist/coverage/`, next to the builds; `yarn coverage:open` opens it.
+The coverage report is written to `.dist/coverage/`, next to the builds; `yarn dk test-coverage-open` opens it.
 
 ## Style Guide
 

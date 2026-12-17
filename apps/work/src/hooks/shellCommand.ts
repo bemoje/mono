@@ -1,8 +1,8 @@
 /**
  * The `PreToolUse` hook on `Bash` and `PowerShell`: refuses a check of the gate run by itself (ESLint, the typecheck,
- * Prettier, knip, or a task of `yarn dk` but the tests), started in any of the usual ways: by its name, its path, a
+ * Prettier, knip, or a check command of `yarn dk`), started in any of the usual ways: by its name, its path, a
  * runner (`npx`, `yarn exec`, `node <path>`), a shell (`bash -c`, `pwsh -c`, `cmd /c`), in any part of a compound
- * command. `yarn dk tasks test <filepath>`, `--help` and `yarn dk run --plan` are let through, and so is a text: a quoted one of
+ * command. `yarn dk vitest-precommit`, `yarn dk vitest-prepush` and `--help` are let through, and so is a text: a quoted one of
  * several words, a heredoc, a here-string of PowerShell.
  */
 import { denyOutput } from './hookOutput'
@@ -11,8 +11,26 @@ import { toError } from '@bemoje/object/toError'
 
 /** The programs of the gate's checks, by the name of their `bin`. */
 const CHECK_PROGRAMS: ReadonlySet<string> = new Set(['eslint', 'tsc', 'vue-tsc', 'prettier', 'knip'])
-/** The tasks of `yarn dk tasks` that may run by themselves: the tests. */
-const TASKS_RUN_ALONE: ReadonlySet<string> = new Set(['test', 't'])
+/** The commands of devkit that are a check of the gate, by each name and alias, with the name that is said. */
+const DEVKIT_CHECKS: ReadonlyMap<string, string> = new Map([
+  ['missing-dependencies', 'missing-dependencies'],
+  ['md', 'missing-dependencies'],
+  ['readme', 'readme'],
+  ['r', 'readme'],
+  ['eslint', 'eslint'],
+  ['l', 'eslint'],
+  ['prettier', 'prettier'],
+  ['prt', 'prettier'],
+  ['typecheck', 'typecheck'],
+  ['tc', 'typecheck'],
+  ['knip', 'knip'],
+  ['k', 'knip'],
+  ['platform-check', 'platform-check'],
+  ['pfc', 'platform-check'],
+  ['todo-tests', 'todo-tests'],
+  ['tt', 'todo-tests'],
+  ['vitest-prepublish', 'vitest-prepublish'],
+])
 /** What starts a program named next, a shell among them: its words are passed over. */
 const RUNNERS: ReadonlySet<string> = new Set([
   'npx',
@@ -46,7 +64,7 @@ const DEVKIT_ENTRY = 'apps/devkit/src/main.ts'
 /** devkit by the script of the root. */
 const DEVKIT_SCRIPT = 'dk'
 /** The options of devkit that run nothing: they say what would run. */
-const OPTIONS_THAT_RUN_NOTHING: ReadonlySet<string> = new Set(['--help', '-h', '--plan'])
+const OPTIONS_THAT_RUN_NOTHING: ReadonlySet<string> = new Set(['--help', '-h'])
 const PARTS_PATTERN = /&&|\|\||[;|\n(){}`]|\$\(/
 /** A text a shell is given to run: `bash -c "..."`, `pwsh -NoProfile -Command '...'`, `cmd /c "..."`. */
 const SHELL_TEXT_PATTERN =
@@ -57,7 +75,7 @@ const HEREDOC_PATTERN = /<<-?\s*(['"]?)(\w+)\1[^\n]*\n[\s\S]*?\n\s*\2[ \t]*(?=\n
 const HERE_STRING_PATTERN = /@(['"])\r?\n[\s\S]*?\n\1@/g
 const QUOTED_PATTERN = /(["'])((?:(?!\1)[^\\]|\\.)*)\1/g
 const RUN_THE_GATE =
-  'run the gate, yarn precommit (yarn prepush in the tests step); yarn dk tasks test <filepath> runs one test file'
+  'run the gate, yarn precommit (yarn prepush in the tests step); yarn vitest run <filepath> --reporter=agent runs one test file'
 
 /** What the hook prints for a shell tool call: a refusal of a check run by itself, or nothing. It fails open. */
 export function onShellCommand(input: unknown): string {
@@ -160,7 +178,7 @@ function programName(program: string): string {
   return last.replace(/\.(?:c?js|mjs|cmd|ps1|exe)$/i, '')
 }
 
-/** The check `dk <words>` runs by itself: any of `dk run`, a task of `dk tasks` but the tests; none that only says. */
+/** The check `dk <words>` runs by itself, as `yarn dk <command>`: any check command; none that only says. */
 function devkitCheck(words: readonly string[]): string | undefined {
   if (
     words.some((word) => {
@@ -169,15 +187,9 @@ function devkitCheck(words: readonly string[]): string | undefined {
   ) {
     return undefined
   }
-  const [command, ...rest] = words.filter((word) => {
+  const command = words.find((word) => {
     return !word.startsWith('-')
   })
-  if (command === 'run') {
-    return 'yarn dk run'
-  }
-  // A word of another shape is a glob that narrows the run
-  const task = rest.find((word) => {
-    return /^[a-z][\w-]*$/.test(word) && !TASKS_RUN_ALONE.has(word)
-  })
-  return command === 'tasks' && task !== undefined ? `yarn dk tasks ${task}` : undefined
+  const check = command === undefined ? undefined : DEVKIT_CHECKS.get(command)
+  return check === undefined ? undefined : `yarn dk ${check}`
 }

@@ -1,6 +1,6 @@
 # @bemoje/work
 
-How work is done in this repo with Claude Code: pieces of work, typed events, the laws, and a site where the owner reads and answers. Private: not published. What Claude is told of it is in [CLAUDE.md](CLAUDE.md).
+How work is done in this repo with Claude Code: pieces of work, typed events, the laws, and a site where the owner reads and answers. Private: not published. What Claude is told of it is in [CLAUDE.md](/CLAUDE.md).
 
 ```sh
 yarn work --help          # each command: yarn work <command> --help
@@ -31,15 +31,15 @@ Claude starts each session with no memory of the ones before, so what is going o
 
 In the main checkout, which a worktree reaches too; git ignores `.work/`.
 
-- `.work/work.db`, SQLite: the events, never changed. Writing the status deletes those over for more than a week; what is open stays. A row of a type the code does not know is skipped when reading and never deleted.
-- `.work/status.md`: what a session gets at its start, made from the events (`yarn work views`, and after every command, hook and write).
-- `.work/<date>-<handle>/`: a piece's folder, moved to `.work/.done/` when the piece closes. Its papers are found in either place. It holds the log of each gate run for it, `gate-<role>.log`; `yarn gateLog` follows the newest live.
+- `.work/work.db`, SQLite: the events, never changed.
+- `.work/status.md`: what a session gets at its start, made from the events (`yarn work views`).
+- `.work/<date>-<handle>/`: a piece's folder, moved to `.work/.done/` when the piece closes. It holds the log of each gate run for it, `gate-<role>.log`; `yarn gateLog` follows the newest live.
 
 ## Events
 
 Their types and fields are one table, and every write is checked by it.
 
-- Sessions and sub agents, recorded by the hooks: `session-started`, `agent-dispatched`, `agent-joined`, `agent-reported`. An agent is at work until its `agent-reported`. One with none and no sign of life (a tool call, else its join) for 30 minutes ended without a report: the lead is told to record its `agent-reported`.
+- Sessions and sub agents, recorded by the hooks: `session-started`, `agent-dispatched`, `agent-joined`, `agent-reported`. An agent that stops with no report is noticed, and the lead records its `agent-reported`.
 - Pieces: `work-opened`, `work-closed`, `task-done`, `commit-placed`, and `gate-passed` of a gate.
 - The owner's: `awaiting-owner` (a question, numbered `Q<n>`), `question-reworded`, `deferred`, `settled`, `decision`.
 - Laws: `law-proposal`, `law-doubted`, `law-broken`. The rest: `blocked`, `found`, `note`.
@@ -67,24 +67,24 @@ The head of its plan. A review line that is not there is no. From the second tas
 
 ### Its stage
 
-Computed from the definition, the commits and the events, and kept nowhere: the first that is not done of the owner's yes to a plan of more than three tasks, each task, the Claude review, the owner review, the tests, then ready to close. The tests are done by their commit or `task-done` and a `yarn prepush` or `yarn prepublish` that passed after the stage before them ended. `yarn work` asks the owner's yes and the owner review itself, as questions; an answer that begins with "yes" approves. A plan whose head cannot be read leaves the piece with no definition.
+Computed from the definition, the commits and the events, and kept nowhere: the first that is not done of the owner's yes to a plan of more than three tasks, each task, the Claude review, the owner review, the tests, then ready to close. The tests also need a `yarn prepush` or `yarn prepublish` that passed after the stage before them. `yarn work` asks the owner's yes and the owner review itself, as questions.
 
 ### The stops
 
 Each fails open: on its own error it lets the call through.
 
 1. On `Agent`: a brief whose role is a step (`task-N`, `review`, `tests`) is refused unless the piece is at that step, a task also unless on its plan's model; a role of several tasks is refused.
-2. On `Bash` and `PowerShell`: a check of the gate run by itself (ESLint, the typecheck, Prettier, knip, a task of `yarn dk` but the tests) is refused.
-3. The task `todo-tests` of `yarn prepush` and `yarn prepublish` fails while a test is `it.todo`.
+2. On `Bash` and `PowerShell`: a check of the gate run by itself (ESLint, the typecheck, Prettier, knip, or a check command of `yarn dk`) is refused. The tests of a change run in the gates, and one test file with `yarn vitest run <file> --reporter=agent`.
+3. `yarn dk todo-tests`, which `yarn prepush` and `yarn prepublish` run, fails while a test is `it.todo`.
 4. `yarn work close` refuses a piece that is not ready to close.
 
 ## Hooks
 
 Set in [`.claude/settings.json`](/.claude/settings.json). None fails the session: an error goes to stderr.
 
-- `session-start` records the session, writes the status and prints it, with what needs the lead's attention.
+- `session-start` writes the status and prints it, with what needs the lead's attention.
 - `user-prompt-submit` settles a chat line that begins `Q<n>` as that question's answer, and tells the session what the owner did on the site. `/q` asks for the same.
-- `agent-dispatched` is the first stop, and records the dispatch; `agent-joined` the agent's ID and brief; `agent-reported` its report; `agent-started` gives it the laws; `agent-tool-call` records what it is doing and the files it changes.
+- `agent-dispatched` is the first stop; `agent-joined`, `agent-reported`, `agent-started` and `agent-tool-call` record what an agent is and does.
 - `shell-command` is the second stop.
 
 ## Laws
@@ -93,20 +93,11 @@ Set in [`.claude/settings.json`](/.claude/settings.json). None fails the session
 
 ## The site
 
-`yarn work serve` runs the site: a Vue 3 page and its API on Vite's dev server, with no build step, and a narrow layout for a small window. `yarn startWorkApp` opens it in the browser too, and starts the server again when its code changes.
-
-- Places: Inbox (what needs the owner, the pieces, what is left open: put off, blocked, found, each done or dropped there), Activity, Laws, and a page for each piece (`#/w-12`). Search or do (Ctrl+K) goes anywhere, finds words in papers, records, opens a piece.
-- `?` shows the keys sheet. To start: Ctrl+Enter is the only key that sends; `g i`, `g a`, `g l` go to Inbox, Activity, Laws; Shift+Alt+Home clears filters and selection.
+`yarn work serve` runs the site, a Vue 3 page and its API: Inbox (what needs the owner), Activity, Laws, and a page for each piece. `?` shows the keys. `yarn dk start-work-app` opens it in the browser too.
 
 ### Security
 
-What it records goes into Claude's context, so:
-
-- It listens on `127.0.0.1` only, and on no other port when its own is busy.
-- A request needs a `Host` of `127.0.0.1:<port>` or `localhost:<port>` and, when sent, an `Origin` that is the page. The API also needs the run's token, given only to the served page.
-- Its Content-Security-Policy lets the page load nothing but its own, send no form, and be framed by no page.
-- One rule decides what is listed and served. A path outside the repository, in `.git`, `.env` or `.env.*`, under `.work/` but outside its piece's folder, else ignored by git, or behind a link is named nowhere; a paper too large or not text is listed, its text not given.
-- Every write is checked: an event by the fields of its type, a law by the law book's own checks.
+What it records goes into Claude's context, so it listens on `127.0.0.1` only, checks the `Host` and `Origin` of a request and the run's token, lets the page load nothing but its own, serves only what the repository and git allow (never `.env`, `.git` or another piece's folder), and checks every write by its type.
 
 ## Tests
 

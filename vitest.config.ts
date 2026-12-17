@@ -8,7 +8,7 @@ import upath from 'upath'
 
 // The libs of the repo are TypeScript, whose files import each other without an extension: vite's loader of a config
 // leaves a package of the repo to node, which cannot load them, so tsx loads them, for this file only. The imports of
-// their types above are what the import graph of `dk run` follows: a change in them runs the tests again.
+// their types above are what the import graph that selects the tests follows: a change in them runs the tests again.
 const { getRepoTags } = (await tsImport('@bemoje/monorepo/getRepoTags', import.meta.url)) as typeof GetRepoTags
 const { globsOf } = (await tsImport('@bemoje/tags/globsOf', import.meta.url)) as typeof GlobsOf
 

@@ -52,7 +52,7 @@ const VUE_FILES = filesOf('vue')
 /** The source of the apps and the libs (the tag `sourceTs`): what the strict rules are for. */
 const SOURCE_FILES = filesOf('sourceTs')
 
-/** The playground (the tag `playground`): tried out by hand, and not part of the import graph of `dk run`. */
+/** The playground (the tag `playground`): tried out by hand, and not part of the import graph that selects the tests. */
 const PLAYGROUND_FILES = filesOf('playground')
 
 /**
@@ -101,11 +101,11 @@ const WORKSPACE_CODE_FILES = filesOf('workspace').flatMap((glob) => {
 const NO_DEFAULT_EXPORT =
   'A file of a lib exports by name, the name of the file, and has no default export: write `export function foo` or `export const foo` in foo.ts, and import it as `import { foo } from ./foo`.'
 
-/** `import()` of a computed path, which the import graph that `dk run` decides from cannot follow. */
+/** `import()` of a computed path, which the import graph that selects the tests cannot follow. */
 const COMPUTED_IMPORT = {
   selector: "ImportExpression[source.type!='Literal']",
   message:
-    'import() takes a string literal here: the import graph that `dk run` decides from cannot follow a computed path. Where it has to be computed, say why in an eslint-disable comment.',
+    'import() takes a string literal here: the import graph that selects the tests cannot follow a computed path. Where it has to be computed, say why in an eslint-disable comment.',
 }
 
 /** What ESLint leaves out: what the query of its files in repo.config.ts leaves out (`'!ignored'`, the .gitignore). */
@@ -239,9 +239,9 @@ export default defineConfig([
   },
 
   {
-    // `yarn dk run` skips a test or a lint of a file when nothing the file imports changed, and it knows what a file
-    // imports from the import graph of the repo, which sees an import() only when its argument is a string. An import
-    // of a computed path would be a file that no task looks at again when it changes.
+    // `yarn dk vitest-precommit` runs the tests that a change affects, and it knows what a file imports from the import
+    // graph of the repo, which sees an import() only when its argument is a string. An import of a computed path would
+    // be a file whose change selects no test.
     name: 'mono/import-graph',
     ignores: PLAYGROUND_FILES,
     rules: {
