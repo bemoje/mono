@@ -10,9 +10,9 @@ export function getImportDependentsGraphRecursive(
 ): Map<string, Set<string>> {
   const only = files ? new Set(files) : undefined
 
-  const getFileDependentsRecursive = (file: string): Set<string> => {
+  const getFileDependentsRecursive = (direct: ReadonlySet<string>): Set<string> => {
     const visited = new Set<string>()
-    const stack = [...(dependents.get(file) ?? new Set<string>())]
+    const stack = [...direct]
     while (stack.length > 0) {
       const current = stack.pop()!
       if (!visited.has(current)) {
@@ -25,11 +25,11 @@ export function getImportDependentsGraphRecursive(
   }
 
   const dependentsRecursive = new Map<string, Set<string>>()
-  for (const file of dependents.keys()) {
+  for (const [file, direct] of dependents) {
     if (only && !only.has(file)) {
       continue
     }
-    dependentsRecursive.set(file, getFileDependentsRecursive(file))
+    dependentsRecursive.set(file, getFileDependentsRecursive(direct))
   }
   return dependentsRecursive
 }

@@ -25,9 +25,43 @@ describe(checkRunAlone.name, () => {
     }
   })
 
-  it.todo(
-    'should name each check command of devkit or its alias as yarn dk <command>, run by yarn dk, node or yarn ts'
-  )
+  it('should name each check command of devkit or its alias as yarn dk <command>, run by yarn dk, node or yarn ts', () => {
+    const named: [string, string][] = [
+      ['missing-dependencies', 'md'],
+      ['readme', 'r'],
+      ['eslint', 'l'],
+      ['prettier', 'prt'],
+      ['typecheck', 'tc'],
+      ['knip', 'k'],
+      ['platform-check', 'pfc'],
+      ['todo-tests', 'tt'],
+      ['vitest-prepublish', 'vitest-prepublish'],
+    ]
+    const runners = [
+      (command: string) => {
+        return `yarn dk ${command}`
+      },
+      (command: string) => {
+        return `yarn dk -D ${command}`
+      },
+      (command: string) => {
+        return `node --import tsx apps/devkit/src/main.ts ${command}`
+      },
+      (command: string) => {
+        return `yarn ts apps/devkit/src/main.ts ${command}`
+      },
+      (command: string) => {
+        return `node apps\\devkit\\src\\main.ts ${command}`
+      },
+    ]
+    for (const [name, alias] of named) {
+      for (const runner of runners) {
+        for (const command of [name, alias]) {
+          expect(checkRunAlone(runner(command)), runner(command)).toBe(`yarn dk ${name}`)
+        }
+      }
+    }
+  })
 
   it('should name a check in any part of a compound command, a block or a subshell, and one a shell is given: bash -c, pwsh -Command, cmd /c', () => {
     const named: [string, string][] = [
@@ -63,9 +97,24 @@ describe(checkRunAlone.name, () => {
     }
   })
 
-  it.todo(
-    'should let through yarn dk vitest-precommit, vitest-prepush, start-work-app and test-coverage-open, and a command of devkit that is no check'
-  )
+  it('should let through yarn dk vitest-precommit, vitest-prepush, start-work-app and test-coverage-open, and a command of devkit that is no check', () => {
+    const allowed = [
+      'yarn dk vitest-precommit',
+      'yarn dk vitest-prepush',
+      'yarn dk start-work-app',
+      'yarn dk test-coverage-open',
+      'yarn dk cleanup',
+      'yarn dk report repo',
+      'yarn dk --help',
+      'yarn dk readme --help',
+      'yarn dk vitest-prepublish -h',
+      'node --import tsx apps/devkit/src/main.ts config',
+      'yarn dk',
+    ]
+    for (const command of allowed) {
+      expect(checkRunAlone(command), command).toBeUndefined()
+    }
+  })
 })
 
 describe(onShellCommand.name, () => {

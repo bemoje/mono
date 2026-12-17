@@ -4,12 +4,21 @@ import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { findTodoTests } from '../commands/todo_tests'
 import fs from 'fs-extra'
+import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
+import { loadRepoGlobs } from '../lib/repoGlobs'
 import { it } from 'vitest'
 import os from 'node:os'
 import { todoTestsAction } from '../commands/todo_tests'
 import { todoTestsOf } from '../commands/todo_tests'
 import upath from 'upath'
 import { vi } from 'vitest'
+
+vi.mock('@bemoje/monorepo/getRepoRootDirpath', () => {
+  return { getRepoRootDirpath: vi.fn() }
+})
+vi.mock('../lib/repoGlobs', () => {
+  return { loadRepoGlobs: vi.fn() }
+})
 
 describe(todoTestsOf.name, () => {
   it('should find it.todo, test.todo, describe.todo and it.concurrent.todo with their line and name', () => {
@@ -71,5 +80,24 @@ describe(findTodoTests.name, () => {
 })
 
 describe(todoTestsAction.name, () => {
-  it.todo('should look for it.todo in every test file of the repo globs')
+  it('should look for it.todo in every test file of the repo globs, and in no other file', async () => {
+    const root = upath.normalize(fs.mkdtempSync(upath.join(os.tmpdir(), 'todo-tests-action-')))
+    try {
+      fs.outputFileSync(upath.join(root, 'libs/a/src/tests/a.test.ts'), "it.todo('one')")
+      fs.outputFileSync(upath.join(root, 'libs/a/src/tests/b.test.ts'), "it('two', () => {})")
+      fs.outputFileSync(upath.join(root, 'libs/a/src/notatest.ts'), "it.todo('three')")
+      vi.mocked(getRepoRootDirpath).mockReturnValue(root)
+      vi.mocked(loadRepoGlobs).mockResolvedValue({ tests: { files: ['libs/**/*.test.ts'] } } as never)
+      const logger = { error: vi.fn() } as unknown as ConsoleLike
+      const failure = todoTestsAction({ logger })
+      await expect(failure).rejects.toBeInstanceOf(CheckFailedError)
+      await expect(failure).rejects.toThrow('1 test(s) are it.todo')
+      expect(logger.error).toHaveBeenCalledTimes(1)
+      expect(logger.error).toHaveBeenCalledWith('libs/a/src/tests/a.test.ts:1: one')
+      fs.removeSync(upath.join(root, 'libs/a/src/tests/a.test.ts'))
+      await expect(todoTestsAction({ logger })).resolves.toBeUndefined()
+    } finally {
+      fs.removeSync(root)
+    }
+  })
 })

@@ -93,7 +93,7 @@ Set in [`.claude/settings.json`](/.claude/settings.json). None fails the session
 
 ## The site
 
-`yarn work serve` runs the site, a Vue 3 page and its API: Inbox (what needs the owner), Activity, Laws, and a page for each piece. `?` shows the keys. `yarn dk start-work-app` opens it in the browser too.
+`yarn work serve` runs the site, a Vue 3 page and its API: Inbox (what needs the owner), Activity, Laws, and a page for each piece. `?` shows the keys. `yarn dk start-work-app` opens it in the browser too, and the root script `yarn startWorkApp` also restarts the server when its code changes.
 
 ### Security
 
