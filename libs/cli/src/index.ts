@@ -50,5 +50,6 @@ export type { RequiredVariadicArgumentOptions } from './types/RequiredVariadicAr
 export type { RequiredVariadicArgumentUsage } from './types/RequiredVariadicArgumentUsage'
 export type { RequiredVariadicOptionOptions } from './types/RequiredVariadicOptionOptions'
 export type { RunContext } from './types/RunContext'
+export type { RunContextAny } from './types/RunContextAny'
 export type { SubCommands } from './types/SubCommands'
 export type { SubcommandNameOf } from './types/SubcommandNameOf'

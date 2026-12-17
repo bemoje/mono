@@ -12,6 +12,7 @@ import { indexTags } from '@bemoje/tags/indexTags'
 import { listRepoFiles } from '@bemoje/monorepo/listRepoFiles'
 import { readTestReads } from './testReads'
 import { tagsReachedBy } from '@bemoje/tags/tagsReachedBy'
+import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 
 /** The files a tool works on, and the files that decide its result: globs from the root. */
 export interface ToolGlobs {
@@ -64,7 +65,7 @@ const loaded = new Map<string, RepoGlobs>()
  * Makes the globs of the commands of a root from what the repo says, once for a root: what `repoGlobsOf` gives after. Git
  * is not asked, unless a query has no globs.
  */
-export async function loadRepoGlobs(root: string): Promise<RepoGlobs> {
+export async function loadRepoGlobs(root: string = getRepoRootDirpath()): Promise<RepoGlobs> {
   const done = loaded.get(root)
   if (done) {
     return done

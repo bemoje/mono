@@ -31,8 +31,4 @@ describe(findImportedWorkspace.name, () => {
     expect(findImportedWorkspace('libs/a', workspaces)).toBeUndefined()
     expect(findImportedWorkspace('./app', workspaces)).toBeUndefined()
   })
-
-  it('should default to the workspaces of the current repo', () => {
-    expect(findImportedWorkspace('@bemoje/monorepo/getWorkspaces')?.path).toBe('libs/monorepo')
-  })
 })

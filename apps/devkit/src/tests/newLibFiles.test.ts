@@ -1,17 +1,11 @@
-// @reads tsup.config.ts
-
 import { describe } from 'vitest'
 import { expect } from 'vitest'
-import fs from 'fs-extra'
-import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { it } from 'vitest'
 import { renderIndexTsOfNewLib } from '../lib/newLibFiles'
 import { renderPackageJsonOfNewLib } from '../lib/newLibFiles'
 import { renderReadmeOfNewLib } from '../lib/newLibFiles'
 import { renderTsconfigJsonOfNewLib } from '../lib/newLibFiles'
-import { renderTsupConfigOfNewLib } from '../lib/newLibFiles'
 import { spliceReadmePart } from '../lib/spliceReadmePart'
-import upath from 'upath'
 
 describe('the files of a new lib', () => {
   describe(renderPackageJsonOfNewLib.name, () => {
@@ -30,24 +24,6 @@ describe('the files of a new lib', () => {
 
     it('should leave out the package manager of a repo that names none', () => {
       expect(JSON.parse(renderPackageJsonOfNewLib('@bemoje/new', undefined))).not.toHaveProperty('packageManager')
-    })
-  })
-
-  describe(renderTsupConfigOfNewLib.name, () => {
-    it('should spread the base of the repo, which builds ESM only', () => {
-      expect(renderTsupConfigOfNewLib()).toBe(
-        [
-          `import base from '../../tsup.config.ts'`,
-          `import { defineConfig } from 'tsup'`,
-          '',
-          '// What this lib builds differently from the base goes after it',
-          'export default defineConfig({ ...base })',
-          '',
-        ].join('\n')
-      )
-      const base = fs.readFileSync(upath.join(getRepoRootDirpath(), 'tsup.config.ts'), 'utf8')
-      expect(base).toContain(`  format: ['esm'],\n`)
-      expect(base).not.toContain('cjs')
     })
   })
 

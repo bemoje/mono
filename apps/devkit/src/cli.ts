@@ -167,9 +167,12 @@ export const cli = new Command('devkit')
       .setDescription(
         'The changed tests and those that import a changed file, directly or through others. A test that reads files of the repo without importing them names them in a line at its top, `// @reads <glob> ...`. A change to the config of the tests runs them all.'
       )
-      .setAction(async (opts, ctx) => {
-        return await (await import('./commands/vitest')).vitestPrecommitAction(ctx)
-      })
+      .setAction(
+        async (ctx) => {
+          return await (await import('./commands/vitest')).vitestPrecommitAction(ctx)
+        },
+        { onlyCtx: true }
+      )
   })
 
   .addCommand('vitest-prepush', (cmd) => {
@@ -177,9 +180,12 @@ export const cli = new Command('devkit')
       .setGroup('Check Commands')
       .setSummary('Run the tests that the changes since the last push affect.')
       .setDescription('Every test when the branch has no upstream. Otherwise as vitest-precommit.')
-      .setAction(async (opts, ctx) => {
-        return await (await import('./commands/vitest')).vitestPrepushAction(ctx)
-      })
+      .setAction(
+        async (ctx) => {
+          return await (await import('./commands/vitest')).vitestPrepushAction(ctx)
+        },
+        { onlyCtx: true }
+      )
   })
 
   .addCommand('vitest-prepublish', (cmd) => {
@@ -187,8 +193,8 @@ export const cli = new Command('devkit')
       .setGroup('Check Commands')
       .setSummary('Run all the tests with coverage, and check that every file is covered in full.')
       .setDescription('Writes the report to .dist/coverage.')
-      .setAction(async (opts, ctx) => {
-        return await (await import('./commands/vitest')).vitestPrepublishAction(ctx)
+      .setAction(async () => {
+        return await (await import('./commands/vitest')).vitestPrepublishAction()
       })
   })
 

@@ -1,14 +1,8 @@
 import { Workspace } from '../Workspace'
-import { afterAll } from 'vitest'
-import { beforeAll } from 'vitest'
-import { createFixtureRepo } from '../internal/createFixtureRepo'
 import { createTestWorkspace } from '../internal/createTestWorkspace'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
-import fs from 'fs-extra'
-import { getWorkspaces } from '../getWorkspaces'
 import { it } from 'vitest'
-import upath from 'upath'
 
 const app = (devkit: unknown) => {
   return createTestWorkspace('@fix/app', 'apps/app', { devkit })
@@ -19,15 +13,6 @@ const lib = (devkit: unknown) => {
 const string = new Workspace({ path: '/repo/libs/string', root: '/repo', packageJson: { name: '@fix/string' } })
 
 describe(Workspace.name, () => {
-  let fixture: ReturnType<typeof createFixtureRepo>
-
-  beforeAll(() => {
-    fixture = createFixtureRepo()
-  })
-  afterAll(() => {
-    return fixture.cleanup()
-  })
-
   describe('constructor', () => {
     it('should take the path, the repo root and the package.json, and read no file', () => {
       const packageJson = { name: '@fix/string', private: true }
@@ -53,38 +38,6 @@ describe(Workspace.name, () => {
     })
   })
 
-  describe(Workspace.read, () => {
-    it('should resolve a relative directory against the repo root', () => {
-      const ws = Workspace.read('libs/b', fixture.root)!
-      expect(ws).toBeInstanceOf(Workspace)
-      expect(ws.name).toBe('@fix/b')
-      expect(ws.path).toBe('libs/b')
-      expect(ws.origin).toBe('libs')
-      expect(ws.root).toBe(fixture.root)
-      expect(ws.packageJson).toEqual({ name: '@fix/b' })
-    })
-
-    it('should accept an absolute directory', () => {
-      const ws = Workspace.read(upath.join(fixture.root, 'apps/app'), fixture.root)!
-      expect(ws.name).toBe('app')
-      expect(ws.path).toBe('apps/app')
-      expect(ws.origin).toBe('apps')
-    })
-
-    it('should give no workspace, and not throw, for a folder whose package.json has no name', () => {
-      fs.outputJsonSync(upath.join(fixture.root, 'libs/nameless/package.json'), {})
-      try {
-        expect(Workspace.read('libs/nameless', fixture.root)).toBeUndefined()
-      } finally {
-        fs.removeSync(upath.join(fixture.root, 'libs/nameless'))
-      }
-    })
-
-    it('should default to the repo that contains the current working directory', () => {
-      expect(Workspace.read('libs/monorepo')!.name).toBe('@bemoje/monorepo')
-    })
-  })
-
   describe('kind', () => {
     it('should tell a lib, in libs/, from an app, in apps/', () => {
       expect(createTestWorkspace('@fix/a', 'libs/a').kind).toBe('lib')
@@ -106,16 +59,6 @@ describe(Workspace.name, () => {
       })
       expect(inRootNamedLibs.origin).toBe('libs')
       expect(inRootNamedLibs.kind).toBeUndefined()
-    })
-
-    // The kit still takes a workspace of no kind (the fixtures of the tests above), but this repo has none
-    it('should find the libs and the apps of this repo, and nothing else', () => {
-      const kinds = new Set(
-        getWorkspaces().map((ws) => {
-          return `${ws.path.split('/')[0]} ${ws.kind}`
-        })
-      )
-      expect([...kinds].sort()).toEqual(['apps app', 'libs lib'])
     })
   })
 
@@ -321,72 +264,6 @@ describe(Workspace.name, () => {
 
     it('should leave the problems of the other settings to their readers', () => {
       expect(app({ platform: 'browser', biuld: {} }).buildOptions).toEqual({ options: none, problems: [] })
-    })
-  })
-
-  describe(Workspace.prototype.files, () => {
-    it('should list all TypeScript files in src as sorted paths from the repo root', () => {
-      expect(Workspace.read('libs/a', fixture.root)!.files()).toEqual([
-        'libs/a/src/index.ts',
-        'libs/a/src/nested/self.ts',
-        'libs/a/src/one.test.ts',
-        'libs/a/src/one.ts',
-        'libs/a/src/thing.example.ts',
-        'libs/a/src/two.ts',
-      ])
-    })
-
-    it('should not list files outside src', () => {
-      const files = Workspace.read('libs/b', fixture.root)!.files()
-      expect(files.length).toBeGreaterThan(0)
-      expect(
-        files.every((filepath) => {
-          return filepath.startsWith('libs/b/src/')
-        })
-      ).toBe(true)
-    })
-
-    it('should read the disk at each call, so that a file added since is listed', () => {
-      const ws = Workspace.read('libs/b', fixture.root)!
-      const before = ws.files()
-      const added = 'libs/b/src/added.ts'
-      fs.outputFileSync(ws.absolute(added), 'export const added = 1\n')
-      try {
-        expect(ws.files()).toEqual([...before, added].sort())
-      } finally {
-        fs.removeSync(ws.absolute(added))
-      }
-    })
-
-    it('should leave out what is in node_modules or hidden, and what is not TypeScript', () => {
-      const ws = Workspace.read('libs/b', fixture.root)!
-      const before = ws.files()
-      const left = ['node_modules/x/index.ts', '.cache/y.ts', '.hidden.ts', 'notes.md']
-      for (const file of left) {
-        fs.outputFileSync(ws.absolute(upath.join(ws.srcDir, file)), '')
-      }
-      try {
-        expect(ws.files()).toEqual(before)
-      } finally {
-        for (const file of left) {
-          fs.removeSync(ws.absolute(upath.join(ws.srcDir, file.split('/')[0])))
-        }
-      }
-    })
-
-    it('should give none for a workspace without a src folder', () => {
-      expect(createTestWorkspace('@fix/none', 'libs/none').files()).toEqual([])
-    })
-  })
-
-  describe(Workspace.prototype.sourceFiles, () => {
-    it('should leave out test files and example files', () => {
-      expect(Workspace.read('libs/a', fixture.root)!.sourceFiles()).toEqual([
-        'libs/a/src/index.ts',
-        'libs/a/src/nested/self.ts',
-        'libs/a/src/one.ts',
-        'libs/a/src/two.ts',
-      ])
     })
   })
 })

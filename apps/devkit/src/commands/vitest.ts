@@ -1,5 +1,3 @@
-import type { ConsoleLike } from '@bemoje/cli/ConsoleLike'
-import { checkCoverage } from '../lib/checkCoverage'
 import { choosePathsForToolCommandLine } from '../lib/choosePathsForToolCommandLine'
 import { createImportGraph } from '../lib/createImportGraph'
 import fs from 'fs-extra'
@@ -8,13 +6,14 @@ import { getTestsDependentOnChangesSinceLastCommit } from '@bemoje/monorepo/getT
 import { getTestsDependentOnChangesSinceLastPush } from '@bemoje/monorepo/getTestsDependentOnChangesSinceLastPush'
 import { loadRepoGlobs } from '../lib/repoGlobs'
 import { runNpmBin } from '@bemoje/run/runNpmBin'
-import { toError } from '@bemoje/object/toError'
-import upath from 'upath'
+import type { RunContext } from '@bemoje/cli/RunContext'
+import type { RunContextAny } from '@bemoje/cli/RunContextAny'
+import type { DevkitGlobalOptions } from '../lib/DevkitGlobalOptions'
 
 /** The arguments of vitest for the tests a change affects, before their files. */
 const SELECTED_TESTS_ARGS = [
   '--config=vitest.config.ts',
-  `--reporter=dot`,
+  `--reporter=agent`,
   ...'--cache --fs-module-cache --fs-module-cache-path .cache/vitest/modules'.split(' '),
   '--run',
 ]
@@ -22,58 +21,49 @@ const SELECTED_TESTS_ARGS = [
 /** The arguments of vitest for every test, with coverage. */
 const ALL_TESTS_WITH_COVERAGE_ARGS = [
   '--config=vitest.config.ts', //
-  `--reporter=dot`,
+  `--reporter=agent`,
   '--run',
   '--coverage',
 ]
 
 /** `dk vitest-precommit`: runs the tests that the changes since the last commit affect. */
-export async function vitestPrecommitAction({ logger }: { logger: ConsoleLike }): Promise<void> {
-  const root = getRepoRootDirpath()
-  const imports = await importGraphOfRepo(root, logger)
-  const tests = await getTestsDependentOnChangesSinceLastCommit({ root, imports })
-  await runSelectedTests(tests, 'last commit', root, logger)
+export async function vitestPrecommitAction(ctx: RunContext<[], DevkitGlobalOptions>): Promise<void> {
+  const imports = await importGraphOfRepo(ctx)
+  const tests = await getTestsDependentOnChangesSinceLastCommit({ imports })
+  await runSelectedTests(ctx, {
+    tests,
+    since: 'last commit',
+  })
 }
 
 /**
  * `dk vitest-prepush`: runs the tests that the changes since the last push affect, or every test when the branch has
  * no upstream.
  */
-export async function vitestPrepushAction({ logger }: { logger: ConsoleLike }): Promise<void> {
-  const root = getRepoRootDirpath()
-  const imports = await importGraphOfRepo(root, logger)
-  const tests = await getTestsDependentOnChangesSinceLastPush({ root, imports })
+export async function vitestPrepushAction(ctx: RunContext<[], DevkitGlobalOptions>): Promise<void> {
+  const imports = await importGraphOfRepo(ctx)
+  const tests = await getTestsDependentOnChangesSinceLastPush({ imports })
   if (tests === undefined) {
-    logger.log('No upstream branch: every test runs.')
+    ctx.logger.log('No upstream branch: every test runs.')
   }
-  await runSelectedTests(tests, 'last push', root, logger)
+  await runSelectedTests(ctx, {
+    tests,
+    since: 'last push',
+  })
 }
 
-/**
- * `dk vitest-prepublish`: runs every test with coverage, then checks that every file is covered in full (`checkCoverage`),
- * also when vitest failed. It ends with the failure of vitest, else with that of the check.
- */
-export async function vitestPrepublishAction({ logger }: { logger: ConsoleLike }): Promise<void> {
-  const root = getRepoRootDirpath()
-  const vitestFailure = await failureOf(() => {
-    return runNpmBin('vitest', ALL_TESTS_WITH_COVERAGE_ARGS, { cwd: root, stdio: 'inherit' })
-  })
-  const coverageFailure = await failureOf(() => {
-    return checkCoverage(logger)
-  })
-  const failure = vitestFailure ?? coverageFailure
-  if (failure) {
-    throw toError(failure)
-  }
+/** `dk vitest-prepublish`: runs every test with coverage: vitest fails for each file that is not covered in full. */
+export async function vitestPrepublishAction(): Promise<void> {
+  await runNpmBin('vitest', ALL_TESTS_WITH_COVERAGE_ARGS, { cwd: getRepoRootDirpath(), stdio: 'inherit' })
 }
 
 /** The globs of the repo (their problems are warnings: `platform-check` fails on them), then the graph of its imports. */
-async function importGraphOfRepo(root: string, logger: ConsoleLike) {
-  const { problems } = await loadRepoGlobs(root)
+async function importGraphOfRepo(ctx: RunContextAny) {
+  const { problems } = await loadRepoGlobs()
   for (const { message } of problems) {
-    logger.warn(message)
+    ctx.logger.warn(message)
   }
-  return await createImportGraph(root)
+  return await createImportGraph()
 }
 
 /**
@@ -83,28 +73,20 @@ async function importGraphOfRepo(root: string, logger: ConsoleLike) {
  * @param since - What the changes are since: `last commit`.
  */
 async function runSelectedTests(
-  tests: readonly string[] | undefined,
-  since: string,
-  root: string,
-  logger: ConsoleLike
+  ctx: RunContextAny,
+  options: {
+    tests: readonly string[] | undefined
+    since: string
+  }
 ): Promise<void> {
-  const existing = tests?.filter((test) => {
-    return fs.existsSync(upath.join(root, test))
+  const existing = options.tests?.filter((test) => {
+    return fs.existsSync(test)
   })
   if (existing) {
-    logger.log(`${existing.length} test files affected by changes since ${since}`)
+    ctx.logger.log(`${existing.length} test files affected by changes since ${options.since}`)
   }
   const chosen = choosePathsForToolCommandLine(existing ?? [], existing === undefined)
   if (chosen) {
-    await runNpmBin('vitest', [...SELECTED_TESTS_ARGS, ...chosen.paths], { cwd: root, stdio: 'inherit' })
-  }
-}
-
-/** What the run throws, or undefined when it passes. */
-async function failureOf(run: () => Promise<unknown>): Promise<unknown> {
-  try {
-    await run()
-  } catch (error) {
-    return error
+    await runNpmBin('vitest', [...SELECTED_TESTS_ARGS, ...chosen.paths], { stdio: 'inherit' })
   }
 }

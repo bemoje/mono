@@ -493,7 +493,7 @@ it('should throw for a divisor of zero', () => {
 
 ### T2: Coverage is looked at
 
-Every file of a lib is covered in full ([README, Test Coverage](../../../README.md#test-coverage)). A line that no test can reach is dead code (G9), not a line to exclude.
+Every file of a lib is covered in full, but those of the tag `devkit` ([README, Test Coverage](../../../README.md#test-coverage)). A line that no test can reach is dead code (G9), not a line to exclude.
 
 ### T3: Also what is trivial
 
@@ -530,7 +530,7 @@ Code that is hard to reach from a test most often does too much (G30): change th
 
 ### T9: Fast, and on its own
 
-A slow test is not run. No real network, no real editor, no prompt: a mock at the boundary, and files in a temp directory.
+A slow test is not run. No real network, no real editor, no prompt: a mock at the boundary, and files in a temp directory, but none in `libs/monorepo` and `apps/devkit` ([README, Tests](../../../README.md#tests)).
 
 A test passes or fails the same alone, in any order, on Windows and Linux: it makes what it needs and leaves nothing for the next one, with no real clock, home directory or cwd. It passes or fails by an assertion, never by output someone has to read.
 

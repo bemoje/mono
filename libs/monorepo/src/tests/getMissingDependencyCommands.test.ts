@@ -2,13 +2,12 @@ import { createTestWorkspace } from '../internal/createTestWorkspace'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { getMissingDependencyCommands } from '../getMissingDependencyCommands'
-import { getPackageManager } from '../getPackageManager'
 import { it } from 'vitest'
+import { PACKAGE_MANAGERS } from '../internal/PACKAGE_MANAGERS'
 
 const workspace = createTestWorkspace
 
-// The package manager of this repo, yarn: those of pnpm and npm are told apart by getPackageManager's tests
-const yarn = getPackageManager()
+const yarn = PACKAGE_MANAGERS.yarn
 const typedOf = (...args: Parameters<typeof getMissingDependencyCommands>) => {
   return getMissingDependencyCommands(...args).map(({ typed }) => {
     return typed

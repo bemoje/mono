@@ -2,9 +2,7 @@ import { createTestWorkspace } from '../internal/createTestWorkspace'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { findWorkspaceContaining } from '../findWorkspaceContaining'
-import { getRepoRootDirpath } from '../getRepoRootDirpath'
 import { it } from 'vitest'
-import upath from 'upath'
 
 describe(findWorkspaceContaining.name, () => {
   const workspaces = [
@@ -51,10 +49,5 @@ describe(findWorkspaceContaining.name, () => {
   it('should return undefined for a path in no workspace', () => {
     expect(findWorkspaceContaining('README.md', workspaces)).toBeUndefined()
     expect(findWorkspaceContaining('/elsewhere/libs/a/src/one.ts', workspaces)).toBeUndefined()
-  })
-
-  it('should default to the workspaces of the current repo', () => {
-    const file = upath.join(getRepoRootDirpath(), 'libs/monorepo/src/index.ts')
-    expect(findWorkspaceContaining(file)?.name).toBe('@bemoje/monorepo')
   })
 })

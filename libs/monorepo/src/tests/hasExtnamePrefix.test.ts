@@ -57,8 +57,6 @@ describe(hasExtnamePrefix.name, () => {
     it('should match files with array of specific prefixes', () => {
       expect(hasExtnamePrefix('file.d.ts', ['d', 'example'])).toBe(true)
     })
-
-    it('should not match files when specific prefix not found', () => {})
   })
 
   describe('Path handling', () => {

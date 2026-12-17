@@ -1,11 +1,8 @@
 import { describe } from 'vitest'
 import { expect } from 'vitest'
-import fs from 'fs-extra'
-import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { it } from 'vitest'
 import { runFile } from '@bemoje/run/runFile'
 import { ts } from '../lib/ts'
-import upath from 'upath'
 import { vi } from 'vitest'
 
 vi.mock('@bemoje/run/runFile', () => {
@@ -35,9 +32,5 @@ describe(ts.name, () => {
     expect(runFile).toHaveBeenLastCalledWith('some/file.ts', [], {
       nodeOptions: ['--env-file-if-exists=.env', '--import', './apps/devkit/enablePrettyStackTrace.ts'],
     })
-  })
-
-  it('should import a file that is there, from the repo root', () => {
-    expect(fs.existsSync(upath.join(getRepoRootDirpath(), 'apps/devkit/enablePrettyStackTrace.ts'))).toBe(true)
   })
 })

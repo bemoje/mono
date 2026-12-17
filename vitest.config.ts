@@ -56,6 +56,7 @@ export default defineConfig({
     coverage: {
       enabled: false,
       thresholds: {
+        perFile: true,
         functions: 100,
         branches: 100,
         statements: 100,
@@ -66,7 +67,7 @@ export default defineConfig({
       // so the report stays whole when only the tests of a changed file run. A run that is not a watch session
       // always starts from nothing.
       cleanOnRerun: false,
-      reporter: ['html', 'json', 'json-summary', 'text-summary'],
+      reporter: ['html', 'json', 'text-summary'],
       include: coverage.include,
       exclude: coverage.exclude,
       reportsDirectory: repo.paths.coverage,

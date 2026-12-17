@@ -10,16 +10,6 @@ describe(loadDependencyCruiser.name, () => {
     return vi.doUnmock('dependency-cruiser')
   })
 
-  it('should give dependency-cruiser where it can read TypeScript', async () => {
-    const { cruise, getAvailableTranspilers } = await loadDependencyCruiser()
-    expect(cruise).toBeTypeOf('function')
-    expect(
-      getAvailableTranspilers().find(({ name }) => {
-        return name === 'typescript'
-      })?.available
-    ).toBe(true)
-  })
-
   it('should throw where dependency-cruiser cannot read TypeScript, and say what is missing', async () => {
     vi.doMock('dependency-cruiser', () => {
       return {

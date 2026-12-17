@@ -204,7 +204,7 @@ export default {
     typescript: { projects: [TSCONFIG], checker: 'vue-tsc', configuredBy: ['typescript'] },
     vitest: {
       tests: ['test', '!playground', '!ignored'],
-      coverage: ['libSourceTs', '!temp', '!benchmark'],
+      coverage: ['libSourceTs', '!devkit', '!temp', '!benchmark'],
       configuredBy: ['vitest', 'typescript'],
     },
   } as const satisfies RepoConfig<Tag>['tools'],

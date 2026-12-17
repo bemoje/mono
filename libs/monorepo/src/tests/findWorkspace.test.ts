@@ -45,8 +45,4 @@ describe(findWorkspace.name, () => {
   it('should return undefined if nothing matches', () => {
     expect(findWorkspace('nope', workspaces)).toBeUndefined()
   })
-
-  it('should default to the workspaces of the current repo', () => {
-    expect(findWorkspace('monorepo')?.name).toBe('@bemoje/monorepo')
-  })
 })

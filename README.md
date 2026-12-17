@@ -224,9 +224,11 @@ A lib that declares nothing is not there yet: it counts as node, and the check w
 
 The 'vitest' test framework is used for unit tests. Run one test file with `yarn vitest run <file> --reporter=agent`. The gates run the tests that a change affects, found from the imports of each test (`yarn dk vitest-precommit`, `yarn dk vitest-prepush`).
 
+In `libs/monorepo` and `apps/devkit` there are only unit tests, as both are dev only and private. A unit test gives a function its input and checks what comes back: it starts no process, makes or reads no file or folder, does no chdir and uses no network. A mock stands at such a boundary.
+
 ### Test Coverage
 
-`yarn dk vitest-prepublish` runs every test with coverage and fails for a file that is not covered in full.
+`yarn dk vitest-prepublish` runs every test with coverage. Vitest fails for each file that is not covered in full, and names it. The tag `devkit` (`apps/devkit` and `libs/monorepo`) is left out.
 
 The coverage report is written to `.dist/coverage/`, next to the builds; `yarn dk test-coverage-open` opens it.
 

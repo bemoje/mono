@@ -5,7 +5,6 @@ import { describe } from 'vitest'
 import { endWithExitCode } from '../lib/endWithExitCode'
 import { expect } from 'vitest'
 import { it } from 'vitest'
-import { runProgram } from '@bemoje/run/runProgram'
 import { vi } from 'vitest'
 
 describe(endWithExitCode.name, () => {
@@ -14,38 +13,6 @@ describe(endWithExitCode.name, () => {
   afterEach(() => {
     vi.clearAllMocks()
     process.exitCode = undefined
-  })
-
-  /** What a tool that exits with `code` makes `await` throw; `padding` makes its command line longer. */
-  const failureOfTool = async (code: number, padding = ''): Promise<unknown> => {
-    try {
-      await runProgram('node', ['-e', `process.exit(${code})`, ...(padding ? [padding] : [])])
-    } catch (error) {
-      return error
-    }
-    throw new Error('the tool did not fail')
-  }
-
-  it('should set the exit code of a tool that failed and print one line of its command and how it failed', async () => {
-    const failure = await failureOfTool(3)
-    await endWithExitCode(ctx, () => {
-      return Promise.reject(failure)
-    })
-    expect(process.exitCode).toBe(3)
-    expect(logger.error).toHaveBeenCalledTimes(1)
-    expect(logger.error).toHaveBeenCalledWith('node -e process.exit(3) failed with exit code 3')
-  })
-
-  it('should cut the command of a tool that failed where it is longer than 100 characters', async () => {
-    const failure = await failureOfTool(2, 'x'.repeat(200))
-    await endWithExitCode(ctx, () => {
-      return Promise.reject(failure)
-    })
-    const [line] = logger.error.mock.lastCall as [string]
-    expect(line).toBe(
-      `node -e process.exit(2) ${'x'.repeat(100 - 'node -e process.exit(2) '.length)}... failed with exit code 2`
-    )
-    expect(process.exitCode).toBe(2)
   })
 
   it('should set the exit code of a CheckFailedError and print its message', async () => {

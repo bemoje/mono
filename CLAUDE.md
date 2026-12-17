@@ -57,7 +57,7 @@ Work is done in [pieces of work](apps/work/README.md#concepts), with `yarn work`
 - **Open** one with `yarn work open --title "<short title>"`, with `--claude-review` or `--owner-review` only when it is to have one: a review is never the default. Fill in the head of the plan it writes, [the piece's definition](apps/work/README.md#its-definition). As few tasks as can be, often one: a task is split off only for another model or a scope too large for one sub agent; more than three wait for the owner's yes.
 - **Papers**: every design, spec, plan and handoff is in the piece's folder (`yarn work file --name <name>.md --work <piece>` gives the path), and nowhere else: not `docs/`, not `.claude/plans/`, whatever a skill or a tool writes to by default. A plan approved in plan mode is filed there before the work starts.
 - **Steps** run in this order. A sub agent does each but the owner review, its role the step, a task on its model:
-  1. `task-N`: the implementation, with its tests as `it.todo('should ...')` with no body. It ends with a passing `yarn precommit` and a commit.
+  1. `task-N`: the implementation, with its tests as `it.todo('should ...')` with no body. It ends with a passing `yarn precommit` and a commit. In `libs/monorepo` and `apps/devkit` only unit tests ([README, Tests](README.md#tests)).
   2. `review`, when the definition has a Claude review: once, after all the tasks, against /clean-code and the owner's instructions in this file, by a sub agent that wrote none of it, given the diff and not your opinion of it. It applies its own fixes and commits after a passing `yarn precommit`.
   3. The owner review, when the definition has one: `yarn work` asks it.
   4. `tests`: fills in every `it.todo` and passes `yarn prepush`.
