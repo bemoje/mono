@@ -11,7 +11,6 @@ import { formatRunSummary } from './formatRunSummary'
 import fs from 'fs-extra'
 import { getBuildSharedInputs } from './getBuildSharedInputs'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
-import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
 import { runWorkspaceTasks } from '@bemoje/monorepo/runWorkspaceTasks'
 import { selectWorkspaces } from '@bemoje/monorepo/selectWorkspaces'
 import upath from 'upath'
@@ -26,7 +25,6 @@ export type BuildOutcome = { status: 'built' } | { status: 'skipped'; reason: Sk
 export interface BuildContext {
   rootDirpath: string
   rootPackageJson: PackageJson
-  workspaces: Workspace[]
   /** What every build reads besides the workspaces (`getBuildSharedInputs`). */
   sharedInputs: string[]
   /** Build no matter what: not when private, but when dist is current or the version is on npm. */
@@ -138,12 +136,11 @@ export async function buildWorkspacesAction(
   { logger }: { logger: ConsoleLike }
 ): Promise<void> {
   const rootDirpath = getRepoRootDirpath()
-  const workspaces = getWorkspaces(rootDirpath)
   let selected: Workspace[]
   let concurrency: number
   try {
     concurrency = parseConcurrency(opts.concurrency)
-    selected = selectWorkspaces(selectors, workspaces)
+    selected = selectWorkspaces(selectors)
     checkBuildSelection(kind, selected)
   } catch (error) {
     logger.error(colors.red((error as Error).message))
@@ -154,7 +151,6 @@ export async function buildWorkspacesAction(
   const context: BuildContext = {
     rootDirpath,
     rootPackageJson: fs.readJsonSync(upath.join(rootDirpath, repo.paths.packageJson)),
-    workspaces,
     sharedInputs: getBuildSharedInputs(rootDirpath),
     force: !!opts.force,
   }

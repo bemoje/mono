@@ -23,16 +23,13 @@ import { readIgnoreFileGlobs } from './readIgnoreFileGlobs'
  * The tags devkit provides (`RepoProvidedTag`) are added: `ignored` the globs of the .gitignore of the root
  * (`readIgnoreFileGlobs`), `workspace`, `lib`, `app`, `private` and `published` the folders of the workspaces as globs (escaped),
  * and `root` every file that is in no workspace. Nothing here throws for what the config says.
- *
- * @param root - The repo root.
  */
 export function getRepoTags<Tag extends string>(
-  root: string,
   config: Pick<RepoConfig<Tag>, 'tags'>
 ): RepoTags<Tag | RepoProvidedTag> {
   const problems: ConfigProblem[] = []
   const file = repo.paths.repoConfig
-  const workspaces = getWorkspaces(root)
+  const workspaces = getWorkspaces()
   const folders = (filter: (ws: (typeof workspaces)[number]) => boolean) => {
     return workspaces.filter(filter).map((ws) => {
       return ws.path
@@ -95,7 +92,7 @@ export function getRepoTags<Tag extends string>(
     })
   )
 
-  const ignored = readIgnoreFileGlobs(root, repo.paths.gitignore)
+  const ignored = readIgnoreFileGlobs(repo.paths.gitignore)
   problems.push(...ignored.problems)
   // What is in the folders, as one glob: none for no folder
   const under = (dirs: readonly string[]) => {

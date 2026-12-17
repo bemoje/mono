@@ -8,7 +8,7 @@ export interface DependencyGraph {
   /** Absolute path of the repo root, with forward slashes. */
   root: string
   /** The workspaces of the repo. */
-  workspaces: Workspace[]
+  workspaces: readonly Workspace[]
   /**
    * The files of the repo that were analyzed, by their path relative to the repo root. With `followPackages`, the
    * files of the packages in node_modules too.

@@ -4,7 +4,6 @@ import type { ConfigProblem } from '@bemoje/monorepo/ConfigProblem'
 import type { ConsoleLike } from '@bemoje/cli/ConsoleLike'
 import type { LibPlatform } from '@bemoje/monorepo/LibPlatform'
 import type { NodeTie } from '@bemoje/monorepo/NodeTie'
-import type { Workspace } from '@bemoje/monorepo/Workspace'
 import { getAppBundleExternals } from '@bemoje/monorepo/getAppBundleExternals'
 import { getCopiedNameProblems } from '@bemoje/monorepo/getCopiedNameProblems'
 import { getLibNodeTies } from '@bemoje/monorepo/getLibNodeTies'
@@ -32,10 +31,10 @@ import { tagProblems } from '@bemoje/tags/tagProblems'
  */
 export async function checkPlatforms(log: ConsoleLike): Promise<void> {
   const root = getRepoRootDirpath()
-  const workspaces = getWorkspaces(root)
-  const tiesOf = await getLibNodeTies({ root, workspaces })
+  const workspaces = getWorkspaces()
+  const tiesOf = await getLibNodeTies()
 
-  const invalid = (await getConfigProblems(root, workspaces)).map((problem) => {
+  const invalid = (await getConfigProblems(root)).map((problem) => {
     return problem.message
   })
   const ofFiles = (await getFileProblems(root)).map((problem) => {
@@ -155,8 +154,9 @@ export async function checkPlatforms(log: ConsoleLike): Promise<void> {
  * (`getWorkspaceProblems`), the `devkit` field of every workspace (`Workspace.devkitSettings`), and the externals of
  * every app (`getAppBundleExternals`).
  */
-async function getConfigProblems(root: string, workspaces: Workspace[]): Promise<ConfigProblem[]> {
+async function getConfigProblems(root: string): Promise<ConfigProblem[]> {
   const { problems, tags } = await loadRepoGlobs(root)
+  const workspaces = getWorkspaces()
   return [
     ...problems,
     ...tagProblems(tags.tags).map(({ tag, message }) => {
@@ -166,8 +166,8 @@ async function getConfigProblems(root: string, workspaces: Workspace[]): Promise
         message: `${repo.paths.repoConfig}: tags.${tag}: ${message}`,
       }
     }),
-    ...getCopiedNameProblems(root, tags.tags),
-    ...getWorkspaceProblems(root),
+    ...getCopiedNameProblems(tags.tags),
+    ...getWorkspaceProblems(),
     ...workspaces.flatMap((ws) => {
       return ws.devkitSettings.problems
     }),
@@ -177,14 +177,14 @@ async function getConfigProblems(root: string, workspaces: Workspace[]): Promise
       })
       .flatMap((ws) => {
         const { bundleDependencies, external } = ws.buildOptions.options
-        return getAppBundleExternals({ workspace: ws, workspaces, bundleDependencies, external }).problems
+        return getAppBundleExternals({ workspace: ws, bundleDependencies, external }).problems
       }),
   ]
 }
 
 /** What is wrong with the files of the repo by its tags (`getRepoFileProblems`). */
 async function getFileProblems(root: string) {
-  return getRepoFileProblems(root, repo, (await loadRepoGlobs(root)).tags)
+  return getRepoFileProblems(repo, (await loadRepoGlobs(root)).tags)
 }
 
 /** The ties of a lib as lines to read: grouped by built-in, package and lib, one example chain for each package. */

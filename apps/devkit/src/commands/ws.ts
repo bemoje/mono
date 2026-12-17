@@ -3,7 +3,6 @@ import { RUN_FUNCTION_OF_PACKAGE_MANAGER } from '@bemoje/monorepo/RUN_FUNCTION_O
 import { exitCodeOfRun } from '../lib/exitCodeOfRun'
 import { getPackageManager } from '@bemoje/monorepo/getPackageManager'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
-import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
 import { selectWorkspaces } from '@bemoje/monorepo/selectWorkspaces'
 import { toWorkspaceName } from '@bemoje/monorepo/toWorkspaceName'
 
@@ -14,7 +13,7 @@ import { toWorkspaceName } from '@bemoje/monorepo/toWorkspaceName'
  */
 export async function wsAction(name: string, args: string[]) {
   const root = getRepoRootDirpath()
-  const call = getPackageManager(root).inWorkspace(toWorkspaceName(name, getWorkspaces(root)), args)
+  const call = getPackageManager(root).inWorkspace(toWorkspaceName(name), args)
   process.exitCode = exitCodeOfRun(
     await RUN_FUNCTION_OF_PACKAGE_MANAGER[call.packageManager](call.args, {
       cwd: root,
@@ -38,7 +37,7 @@ export async function wsForeachAction(selectors: string, args: string[], paralle
   const root = getRepoRootDirpath()
   let names: string[]
   try {
-    names = selectWorkspaces([selectors], getWorkspaces(root)).map((ws) => {
+    names = selectWorkspaces([selectors]).map((ws) => {
       return ws.name
     })
   } catch (error) {

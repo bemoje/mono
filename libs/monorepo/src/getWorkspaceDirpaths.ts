@@ -13,10 +13,10 @@ import { workspacePatternsOf } from './internal/workspacePatternsOf'
  * the repo, not one of its workspaces: what a pattern matches of it is left out, and `getWorkspaceProblems`
  * names that pattern (yarn makes the root a workspace by itself, so it changes nothing for yarn).
  *
- * @param root - The repo root. Defaults to the root of the repo that contains the current working directory.
  * @throws {Error} If the root package.json has no 'workspaces' field: then there is no repo to go on with.
  */
-export function getWorkspaceDirpaths(root: string = getRepoRootDirpath()): string[] {
+export function getWorkspaceDirpaths(): string[] {
+  const root = getRepoRootDirpath()
   const packageJsonPath = upath.join(root, repo.paths.packageJson)
   const packageJson = fs.readJsonSync(packageJsonPath) as PackageJson
   if (!packageJson.workspaces) {

@@ -85,7 +85,7 @@ export async function loadRepoIndex(root: string): Promise<TagIndex> {
   if (done) {
     return done
   }
-  const index = indexTags((await loadRepoGlobs(root)).tags.tags, listRepoFiles(root))
+  const index = indexTags((await loadRepoGlobs(root)).tags.tags, listRepoFiles())
   indexes.set(root, index)
   return index
 }
@@ -108,12 +108,9 @@ export async function createRepoReport(root: string): Promise<RepoReport> {
     root,
     tags,
     // Whether git holds a file is a question of its list: the files it holds, tagged
-    untagged: untaggedFiles(
-      indexTags(index.tags, listRepoFiles(root, { isHeld: true })),
-      Object.keys(RepoProvidedTag)
-    ),
+    untagged: untaggedFiles(indexTags(index.tags, listRepoFiles({ isHeld: true })), Object.keys(RepoProvidedTag)),
     placeholders: globs.tags.placeholders,
-    workspaces: workspacesOf(root),
+    workspaces: workspacesOf(),
     testReads: globs.testReads,
     tools: {
       eslint: await filesOf(globs.eslint, repo.tools.eslint.files),
@@ -156,8 +153,8 @@ export async function getReportedTags(root: string): Promise<ReportedTag[]> {
 }
 
 /** The workspaces of a repo (`getWorkspaces`), each with its kind (`Workspace.kind`), in the order of their paths. */
-export function workspacesOf(root: string): ReportedWorkspace[] {
-  return getWorkspaces(root).map((workspace) => {
+export function workspacesOf(): ReportedWorkspace[] {
+  return getWorkspaces().map((workspace) => {
     return {
       path: workspace.path,
       name: workspace.name,

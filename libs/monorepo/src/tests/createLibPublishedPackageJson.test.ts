@@ -3,7 +3,9 @@ import { Workspace } from '../Workspace'
 import { createLibPublishedPackageJson } from '../createLibPublishedPackageJson'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import { getWorkspaces } from '../getWorkspaces'
 import { it } from 'vitest'
+import { vi } from 'vitest'
 
 const workspace = (path: string, packageJson: PackageJson): Workspace => {
   return new Workspace({ path, root: '/repo', packageJson })
@@ -35,12 +37,14 @@ const a = workspace('libs/a', {
   exports: { './fnOne': './src/fnOne.ts', '.': './src/index.ts', './Thing': './src/lib/Thing.ts' },
 })
 
+vi.mock('../getWorkspaces')
+vi.mocked(getWorkspaces).mockReturnValue([a, b])
+
 describe(createLibPublishedPackageJson.name, () => {
   it('should write the published package.json from the lib and the root', () => {
     const { packageJson, unlisted } = createLibPublishedPackageJson({
       workspace: a,
       rootPackageJson: root,
-      workspaces: [a, b],
       imported: ['@fix/b', 'ext-one', 'root-dep', 'eslint'],
     })
     expect(unlisted).toEqual([])
@@ -83,7 +87,6 @@ describe(createLibPublishedPackageJson.name, () => {
     const { packageJson } = createLibPublishedPackageJson({
       workspace: b,
       rootPackageJson: { name: 'root', engines: { npm: '>=10' } },
-      workspaces: [a, b],
       imported: [],
     })
     expect(packageJson).not.toHaveProperty('engines')
@@ -93,7 +96,6 @@ describe(createLibPublishedPackageJson.name, () => {
     const { packageJson } = createLibPublishedPackageJson({
       workspace: a,
       rootPackageJson: root,
-      workspaces: [a, b],
       imported: [],
     })
     expect(Object.keys(packageJson.exports as object)).toEqual(['.', './fnOne', './Thing'])
@@ -104,7 +106,6 @@ describe(createLibPublishedPackageJson.name, () => {
     const { packageJson } = createLibPublishedPackageJson({
       workspace: b,
       rootPackageJson: root,
-      workspaces: [a, b],
       imported: [],
     })
     expect(packageJson.exports).toEqual({ '.': { types: './lib/index.d.ts', default: './lib/index.js' } })
@@ -114,7 +115,6 @@ describe(createLibPublishedPackageJson.name, () => {
     const { packageJson, unlisted } = createLibPublishedPackageJson({
       workspace: b,
       rootPackageJson: { name: 'root' },
-      workspaces: [a, b],
       imported: ['@fix/a', 'not-listed'],
     })
     expect(unlisted).toEqual(['@fix/a', 'not-listed'])

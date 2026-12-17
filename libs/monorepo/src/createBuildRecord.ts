@@ -2,8 +2,8 @@ import type { BuildRecord } from './types/BuildRecord'
 import type { Workspace } from './Workspace'
 import { findWorkspace } from './findWorkspace'
 import fs from 'fs-extra'
+import { getRepoRootDirpath } from './getRepoRootDirpath'
 import { getWorkspaceDependencyClosure } from './getWorkspaceDependencyClosure'
-import { getWorkspaces } from './getWorkspaces'
 import { runProgramSync } from '@bemoje/run/runProgramSync'
 import upath from 'upath'
 
@@ -27,25 +27,24 @@ const RECORD_FILE = '.built-at-commit'
  * @param sharedInputs - What every build reads besides the workspaces, as paths from the repo root.
  */
 export function createBuildRecord(
-  rootDirpath: string,
   workspace: Pick<Workspace, 'path' | 'distDir'>,
   builtFiles: string[],
   sharedInputs: string[]
 ): BuildRecord {
+  const root = getRepoRootDirpath()
   const distDir = workspace.distDir
   const recordFile = upath.join(distDir, RECORD_FILE)
 
   const git = (...args: string[]) => {
-    return runProgramSync('git', args, { cwd: rootDirpath }).stdout
+    return runProgramSync('git', args, { cwd: root }).stdout
   }
 
   const inputs = () => {
-    const workspaces = getWorkspaces(rootDirpath)
-    const own = findWorkspace(workspace.path, workspaces)
+    const own = findWorkspace(workspace.path)
     if (!own) {
-      throw new Error(`${workspace.path} is not a workspace of ${rootDirpath}`)
+      throw new Error(`${workspace.path} is not a workspace of ${root}`)
     }
-    const dirs = [own, ...getWorkspaceDependencyClosure(own, workspaces)].map((ws) => {
+    const dirs = [own, ...getWorkspaceDependencyClosure(own)].map((ws) => {
       return ws.path
     })
     return [...new Set(dirs), ...sharedInputs]
@@ -66,12 +65,12 @@ export function createBuildRecord(
     isCurrent() {
       if (
         ![RECORD_FILE, ...builtFiles].every((file) => {
-          return fs.existsSync(upath.join(rootDirpath, distDir, file))
+          return fs.existsSync(upath.join(root, distDir, file))
         })
       ) {
         return false
       }
-      const commit = fs.readFileSync(upath.join(rootDirpath, recordFile), 'utf8').trim()
+      const commit = fs.readFileSync(upath.join(root, recordFile), 'utf8').trim()
       if (!/^[0-9a-f]{40,64}$/.test(commit)) {
         return false
       }
@@ -88,7 +87,7 @@ export function createBuildRecord(
 
     save(commitBeforeBuild) {
       if (commitBeforeBuild && commitOfInputs() === commitBeforeBuild) {
-        fs.writeFileSync(upath.join(rootDirpath, recordFile), `${commitBeforeBuild}\n`)
+        fs.writeFileSync(upath.join(root, recordFile), `${commitBeforeBuild}\n`)
       }
     },
   }

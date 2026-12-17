@@ -35,7 +35,7 @@ export async function fixMissingDependencies({ logger }: { logger: ConsoleLike }
   const graph = await createDependencyGraph()
   const packageManager = getPackageManager(graph.root)
 
-  const isPlayground = playgroundOf(graph.root)
+  const isPlayground = playgroundOf()
 
   for (const ws of graph.workspaces) {
     if (!ws.kind || isPlayground(ws)) {
@@ -85,8 +85,8 @@ async function runCommands(commands: readonly ProgramCall[], root: string, logge
 }
 
 /** Whether a workspace is the playground, tried out by hand: its package.json has the tag `playground`. */
-function playgroundOf(root: string): (ws: { path: string }) => boolean {
-  const { tags } = getRepoTags(root, repo)
+function playgroundOf(): (ws: { path: string }) => boolean {
+  const { tags } = getRepoTags(repo)
   return (ws) => {
     return isTagged(tags, `${ws.path}/${repo.workspace.packageJson}`, 'playground')
   }

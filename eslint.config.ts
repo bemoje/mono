@@ -10,7 +10,6 @@ import { findWorkspace } from '@bemoje/monorepo/findWorkspace'
 import { formatTagQuery } from '@bemoje/tags/formatTagQuery'
 import fs from 'node:fs'
 import { getRepoTags } from '@bemoje/monorepo/getRepoTags'
-import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
 import { globalIgnores } from 'eslint/config'
 import globals from 'globals'
 import { globsOf } from '@bemoje/tags/globsOf'
@@ -25,7 +24,7 @@ import vueParser from 'vue-eslint-parser'
 // The globs are those of the tags of repo.config.ts, from the repo root. In ESLint a glob names a folder at any depth
 // only with `**/` in front: `*.ts` is the TypeScript files of the root folder alone.
 
-const tags = getRepoTags(import.meta.dirname, repo).tags
+const tags = getRepoTags(repo).tags
 
 /**
  * The globs of a query of the tags that a block of ESLint takes as its `files` or `ignores`: those it takes, when it
@@ -411,7 +410,7 @@ export default defineConfig([
  * @param name - The package name of the plugin's workspace, as it is imported.
  */
 function pluginVersionedBySource<T extends ESLint.Plugin>(plugin: T, name: string): T {
-  const workspace = findWorkspace(name, getWorkspaces(import.meta.dirname))
+  const workspace = findWorkspace(name)
   if (!workspace) {
     throw new Error(`The plugin ${name} is loaded from its source, and no workspace of the repo has that name.`)
   }

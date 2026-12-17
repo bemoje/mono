@@ -23,14 +23,11 @@ const KINDS: [ts.SymbolFlags, WorkspaceExport['kind']][] = [
  * One TypeScript program is made for all the workspaces together, which takes a second or two for a whole repo. So
  * give all the workspaces in one call. A workspace without a src/index.ts has no exports.
  *
+ * The tsconfig.json of the repo root is used if it has one.
+ *
  * @param workspaces - The exports come in the order of the workspaces, and sorted by name within each.
- * @param root - The repo root, whose tsconfig.json is used if it has one. Defaults to the root of the repo that
- * contains the current working directory.
  */
-export function getWorkspaceExports(
-  workspaces: Workspace[],
-  root: string = getRepoRootDirpath()
-): WorkspaceExport[] {
+export function getWorkspaceExports(workspaces: readonly Workspace[]): WorkspaceExport[] {
   const entryOf = (workspace: Workspace) => {
     return upath.join(workspace.srcDir, repo.workspace.entry.lib)
   }
@@ -38,7 +35,7 @@ export function getWorkspaceExports(
     return fs.existsSync(workspace.absolute(entryOf(workspace)))
   })
 
-  const tsConfigPath = upath.join(upath.resolve(root), repo.paths.tsconfig)
+  const tsConfigPath = upath.join(upath.resolve(getRepoRootDirpath()), repo.paths.tsconfig)
   const options = fs.existsSync(tsConfigPath)
     ? ts.getParsedCommandLineOfConfigFile(
         tsConfigPath,

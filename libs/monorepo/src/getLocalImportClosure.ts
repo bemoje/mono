@@ -1,16 +1,13 @@
-import type { Workspace } from './Workspace'
 import { findImportedWorkspace } from './findImportedWorkspace'
 import fs from 'fs-extra'
 import { getFileImports } from './getFileImports'
 import { getRepoRootDirpath } from './getRepoRootDirpath'
-import { getWorkspaces } from './getWorkspaces'
 import upath from 'upath'
 
 /**
  * The files of the repo that the given files load when they run, however deep, the given files among them: what they
- * import and re-export by a relative path, and of the workspaces of the repo by their package name and the `exports`
- * of their package.json (`@bemoje/monorepo/getWorkspaces`): `import`, `export ... from`, `import()` and `require()`
- * (`getFileImports`). A statement with the `type` keyword is not followed (`import type`, `export type`), as it is
+ * import and re-export by a relative path, and of the workspaces of the repo (`getWorkspaces`) by their package name
+ * and the `exports` of their package.json: `import`, `export ... from`, `import()` and `require()` (`getFileImports`). A statement with the `type` keyword is not followed (`import type`, `export type`), as it is
  * left out when the code runs, and neither is a package from outside the repo. Braces of `type` names alone are
  * followed: with `verbatimModuleSyntax` the module still runs. As paths from the repo root, sorted.
  *
@@ -18,13 +15,9 @@ import upath from 'upath'
  * program reads has to be known every time it runs.
  *
  * @param entries - Paths from the repo root, or absolute.
- * @param root - The repo root. Defaults to the root of the repo that contains the current working directory.
  */
-export function getLocalImportClosure(
-  entries: string[],
-  root: string = getRepoRootDirpath(),
-  workspaces: Workspace[] = getWorkspaces(root)
-): string[] {
+export function getLocalImportClosure(entries: string[]): string[] {
+  const root = getRepoRootDirpath()
   const seen = new Set<string>()
   const visit = (filepath: string) => {
     if (seen.has(filepath) || !fs.existsSync(filepath)) {
@@ -37,7 +30,7 @@ export function getLocalImportClosure(
       const resolved =
         specifierType === 'relative'
           ? resolveFile(upath.resolve(upath.dirname(filepath), specifier))
-          : resolveWorkspaceExport(specifier, workspaces)
+          : resolveWorkspaceExport(specifier)
       if (resolved) {
         visit(resolved)
       }
@@ -59,8 +52,8 @@ function resolveFile(base: string): string | undefined {
   })
 }
 
-function resolveWorkspaceExport(specifier: string, workspaces: Workspace[]): string | undefined {
-  const workspace = findImportedWorkspace(specifier, workspaces)
+function resolveWorkspaceExport(specifier: string): string | undefined {
+  const workspace = findImportedWorkspace(specifier)
   if (!workspace) {
     return undefined
   }

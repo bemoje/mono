@@ -10,7 +10,6 @@ import fs from 'fs-extra'
 import { getPrivateWorkspaceDependencies } from '@bemoje/monorepo/getPrivateWorkspaceDependencies'
 import { getPublishedVersion } from '@bemoje/monorepo/getPublishedVersion'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
-import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
 import os from 'node:os'
 import { parseConcurrency } from '../lib/buildWorkspaces'
 import { runChangesetCli } from '../lib/runChangesetCli'
@@ -47,7 +46,6 @@ export async function publishAction(
   { logger }: { logger: ConsoleLike }
 ): Promise<void> {
   const root = getRepoRootDirpath()
-  const workspaces = getWorkspaces(root)
   const fail = (message: string) => {
     logger.error(colors.red(message))
     process.exitCode = 1
@@ -56,7 +54,7 @@ export async function publishAction(
   let concurrency: number
   try {
     concurrency = parseConcurrency(opts.concurrency)
-    selected = selectWorkspaces(selectors, workspaces)
+    selected = selectWorkspaces(selectors)
   } catch (error) {
     return fail((error as Error).message)
   }
@@ -93,7 +91,7 @@ export async function publishAction(
         return { status: 'already on npm' }
       }
       // What the build needs installed with it has to be on npm too, and a workspace that is private never is
-      const held = getPrivateWorkspaceDependencies(built, workspaces)
+      const held = getPrivateWorkspaceDependencies(built)
       if (held.length) {
         throw new Error(
           `${name}@${version} depends on what is private, and so not on npm: ${held.join(', ')}. ${name} could not be installed. Take "private" out of the package.json of each so that it is published too, or take the dependency out.`
@@ -241,7 +239,6 @@ export async function publishAction(
         concurrency,
         dependenciesFirst: true,
         stopAfterFailure: true,
-        workspaces,
         isFailure: (failed) => {
           return failed
         },

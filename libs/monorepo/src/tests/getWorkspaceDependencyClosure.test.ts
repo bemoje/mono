@@ -2,11 +2,15 @@ import { createTestWorkspace } from '../internal/createTestWorkspace'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { getWorkspaceDependencyClosure } from '../getWorkspaceDependencyClosure'
+import { getWorkspaces } from '../getWorkspaces'
 import { it } from 'vitest'
+import { vi } from 'vitest'
 
 const workspace = (name: string, packageJson: object = {}) => {
   return createTestWorkspace(name, `libs/${name}`, packageJson)
 }
+
+vi.mock('../getWorkspaces')
 
 describe(getWorkspaceDependencyClosure.name, () => {
   const a = workspace('a', {
@@ -16,11 +20,11 @@ describe(getWorkspaceDependencyClosure.name, () => {
   const b = workspace('b', { peerDependencies: { c: 'workspace:^' } })
   const c = workspace('c', { dependencies: { b: 'workspace:^' } })
   const d = workspace('d')
-  const workspaces = [a, b, c, d]
+  vi.mocked(getWorkspaces).mockReturnValue([a, b, c, d])
 
   it('should find the workspaces a workspace depends on, however deep, each once', () => {
     expect(
-      getWorkspaceDependencyClosure(a, workspaces).map((ws) => {
+      getWorkspaceDependencyClosure(a).map((ws) => {
         return ws.name
       })
     ).toEqual(['b', 'c', 'd'])
@@ -28,7 +32,7 @@ describe(getWorkspaceDependencyClosure.name, () => {
 
   it('should count only the given fields', () => {
     expect(
-      getWorkspaceDependencyClosure(a, workspaces, ['dependencies']).map((ws) => {
+      getWorkspaceDependencyClosure(a, ['dependencies']).map((ws) => {
         return ws.name
       })
     ).toEqual(['b'])
@@ -36,10 +40,10 @@ describe(getWorkspaceDependencyClosure.name, () => {
 
   it('should hold the workspace itself only when a cycle leads back to it', () => {
     expect(
-      getWorkspaceDependencyClosure(b, workspaces).map((ws) => {
+      getWorkspaceDependencyClosure(b).map((ws) => {
         return ws.name
       })
     ).toEqual(['c', 'b'])
-    expect(getWorkspaceDependencyClosure(d, workspaces)).toEqual([])
+    expect(getWorkspaceDependencyClosure(d)).toEqual([])
   })
 })

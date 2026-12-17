@@ -11,8 +11,8 @@ const READS = /^\s*\/\/\s*@reads\b(.*)$/
  * What one test reads is a dependency of that test, declared in the test as its imports are, and no structure of the
  * repo: it is not in repo.config.ts. The import graph cannot see such a read, so the task that runs the tests reruns a
  * test when a file it declares changes only through these lines. A test reads the repo in this way by a function that
- * defaults to the repo of the current working directory (`getWorkspaces()`), by a path built from the repo root or
- * from `import.meta.dirname`, or by a child process run on the repo: search a test for those when it is written. A
+ * reads the repo of the current working directory, by a path built from the repo root or from `import.meta.dirname`,
+ * or by a child process run on the repo: search a test for those when it is written. A
  * test of this kind without the line is not run again when a file it reads changes.
  *
  * It never throws for what the lines say. Each line it cannot take as it should be is a problem (`ConfigProblem`) that

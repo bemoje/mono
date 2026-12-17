@@ -1,11 +1,7 @@
-import type { Workspace } from '../Workspace'
-
 /**
  * Options of `createDependencyGraph`.
  */
 export interface CreateDependencyGraphOptions {
-  /** The repo root. Defaults to the root of the repo that contains the current working directory. */
-  root?: string
   /**
    * The files and directories to start from. Relative paths are resolved against the repo root.
    * Everything they import is followed, also into other workspaces. Defaults to the 'src' directory of every
@@ -20,8 +16,6 @@ export interface CreateDependencyGraphOptions {
    * to false.
    */
   includeConfigs?: boolean
-  /** The workspaces of the repo. Defaults to `getWorkspaces(root)`. */
-  workspaces?: Workspace[]
   /**
    * Whether to follow imports into the packages in node_modules too. Their files are then modules of the graph,
    * without a workspace. Defaults to false.

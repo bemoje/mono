@@ -1,6 +1,7 @@
 import repo from '../../../repo.config.ts'
 import type { GraphModule } from './types/GraphModule'
 import fs from 'fs-extra'
+import { getRepoRootDirpath } from './getRepoRootDirpath'
 import { getTypesPackageName } from './getTypesPackageName'
 import { isTypesPackageName } from './isTypesPackageName'
 import { splitNodeModulesPath } from './internal/splitNodeModulesPath'
@@ -13,9 +14,9 @@ import upath from 'upath'
  * If a package ships no types of its own and its `@types/` package is installed, that is included too.
  *
  * @param modules - Modules of a dependency graph.
- * @param root - The repo root: the `root` of the dependency graph.
  */
-export function getExternalDependencyVersions(modules: GraphModule[], root: string): Record<string, string> {
+export function getExternalDependencyVersions(modules: GraphModule[]): Record<string, string> {
+  const root = getRepoRootDirpath()
   const versions: Record<string, string> = {}
 
   for (const dependency of modules.flatMap((module) => {

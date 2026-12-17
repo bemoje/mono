@@ -28,10 +28,10 @@ const BUILD = `${DEVKIT}.${'build' satisfies keyof DevkitSettings}`
 
 /**
  * A workspace of the monorepo: a folder with a package.json that has a name. Create one with
- * `Workspace.read(dirpath, root)`, or `new Workspace({ path, root, packageJson })`: neither needs another workspace.
+ * `Workspace.read(dirpath)`, or `new Workspace({ path, root, packageJson })`: neither needs another workspace.
  *
  * A member uses only the workspace's own folder and package.json, and the repo root for paths. What needs other
- * workspaces or a heavy tool stays a function that takes workspaces (`getWorkspaces`, `getWorkspaceExports`...).
+ * workspaces or a heavy tool stays a function (`getWorkspaces`, `getWorkspaceExports`...).
  * Getters read no file; methods read the disk at each call and cache nothing.
  *
  * Every path it gives is a path from the repo root, with forward slashes: `root` is its one absolute path, and
@@ -56,12 +56,12 @@ export class Workspace {
   readonly root: string
 
   /**
-   * Reads the workspace in a folder, resolved against the repo root (default: that of the cwd).
+   * Reads the workspace in a folder, resolved against the repo root (that of the cwd).
    *
    * @returns Undefined when its package.json has no name.
    */
-  static read(dirpath: string, root: string = getRepoRootDirpath()): Workspace | undefined {
-    const absoluteRoot = upath.resolve(root)
+  static read(dirpath: string): Workspace | undefined {
+    const absoluteRoot = upath.resolve(getRepoRootDirpath())
     const path = upath.relative(absoluteRoot, upath.resolve(absoluteRoot, dirpath))
     // Its devkit settings are checked where they are read (`devkitSettings`)
     const packageJson = fs.readJsonSync(

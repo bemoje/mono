@@ -11,12 +11,10 @@ import upath from 'upath'
  *
  * TypeScript reads the exports from the source, so no lib is loaded and none of their code runs. Read once for each
  * repo root.
- *
- * @param root - The repo root. Defaults to the root of the repo that contains the current working directory.
  */
 export const getLibsExports = memoize(
-  (root: string = getRepoRootDirpath()): Map<string, WorkspaceExport[]> => {
-    const libs = getLibWorkspaces(root)
+  (): Map<string, WorkspaceExport[]> => {
+    const libs = getLibWorkspaces()
 
     const dirnameOf = (workspace: { path: string }) => {
       return upath.basename(workspace.path)
@@ -26,7 +24,7 @@ export const getLibsExports = memoize(
         return [dirnameOf(lib), [] as WorkspaceExport[]]
       })
     )
-    for (const exported of getWorkspaceExports(libs, root)) {
+    for (const exported of getWorkspaceExports(libs)) {
       if (!exported.isTypeOnly && exported.name !== 'default') {
         exportsByLib.get(dirnameOf(exported.workspace))!.push(exported)
       }
@@ -34,8 +32,8 @@ export const getLibsExports = memoize(
     return exportsByLib
   },
   {
-    getCacheKey: (root: string = getRepoRootDirpath()) => {
-      return root
+    getCacheKey: () => {
+      return getRepoRootDirpath()
     },
   }
 )

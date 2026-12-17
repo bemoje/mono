@@ -2,6 +2,7 @@ import repo from '../../../../repo.config.ts'
 import type { NodeTie } from '../types/NodeTie'
 import fs from 'fs-extra'
 import { getDependencyName } from '../getDependencyName'
+import { getRepoRootDirpath } from '../getRepoRootDirpath'
 import { getTypesPackageName } from '../getTypesPackageName'
 import { splitNodeModulesPath } from './splitNodeModulesPath'
 import ts from 'typescript'
@@ -28,7 +29,6 @@ const WITHOUT_NODE: ts.CompilerOptions = {
  * typechecked by itself, in the order of their imports. A lib whose own program loads them gets a `node-types` tie
  * instead. A lib that imports a lib tied this way gets nothing here: it is tied through that lib.
  *
- * @param root - The repo root.
  * @param libs - Libs that every lib they import from is one of.
  * @param filesOf - The published source files of each lib, by path relative to the root.
  * @param importsOf - The libs each lib imports from.
@@ -36,11 +36,11 @@ const WITHOUT_NODE: ts.CompilerOptions = {
  * @throws {Error} If the compiler options are not valid, rather than trust the typecheck.
  */
 export function typecheckWithoutNode(
-  root: string,
   libs: string[],
   filesOf: Map<string, string[]>,
   importsOf: Map<string, Set<string>>
 ): Map<string, NodeTie[]> {
+  const root = getRepoRootDirpath()
   const tsConfigPath = upath.join(root, repo.paths.tsconfig)
   const { config, error } = fs.existsSync(tsConfigPath)
     ? ts.readConfigFile(tsConfigPath, ts.sys.readFile)

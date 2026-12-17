@@ -21,23 +21,21 @@ import { getTypesPackageName } from './getTypesPackageName'
  * an `@types` package that the lib or the root lists, that package too.
  *
  * @param options.workspace - The lib.
- * @param options.workspaces - The workspaces of the repo.
  * @param options.imported - The packages that the built files import (`getImportedPackageNames`).
  */
 export function createLibPublishedPackageJson(options: {
   workspace: Workspace
   rootPackageJson: PackageJson
-  workspaces: Workspace[]
   imported: string[]
 }): LibPublishedPackageJson {
-  const { workspace, rootPackageJson: root, workspaces, imported } = options
+  const { workspace, rootPackageJson: root, imported } = options
   const pkg = getPackageJsonPublishedFields(workspace.packageJson, repo.kinds.lib) as PackageJson
   const devDependencies = workspace.packageJson.devDependencies
   const peerDependencies = pkg.peerDependencies ?? {}
 
   const dependencies: Record<string, string> = Object.fromEntries(
     Object.entries(pkg.dependencies ?? {}).map(([name, range]) => {
-      return [name, getPublishedDependencyRange(name, range!, workspaces)]
+      return [name, getPublishedDependencyRange(name, range!)]
     })
   )
   const unlisted: string[] = []

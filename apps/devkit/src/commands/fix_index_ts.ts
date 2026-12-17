@@ -22,7 +22,7 @@ import upath from 'upath'
  */
 export async function fixIndexTs({ isFix }: { readonly isFix: boolean }, { logger }: { logger: ConsoleLike }) {
   const repoRoot = getRepoRootDirpath()
-  const libs = getLibWorkspaces(repoRoot)
+  const libs = getLibWorkspaces()
 
   const changedFiles: string[] = []
   const removedFiles: string[] = []

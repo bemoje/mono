@@ -2,17 +2,20 @@ import { createTestWorkspace } from '../internal/createTestWorkspace'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { getAppBundleExternals } from '../getAppBundleExternals'
+import { getWorkspaces } from '../getWorkspaces'
 import { it } from 'vitest'
+import { vi } from 'vitest'
 
 const lib = createTestWorkspace('@fix/a', 'libs/a')
 const app = createTestWorkspace('app', 'apps/app', {
   dependencies: { 'ext-one': '^1.0.0', 'ext-two': '^2.0.0', '@fix/a': 'workspace:^' },
 })
-const workspaces = [lib, app]
+vi.mock('../getWorkspaces')
+vi.mocked(getWorkspaces).mockReturnValue([lib, app])
 
 describe(getAppBundleExternals.name, () => {
   it('should leave every dependency outside, and take every workspace in', () => {
-    expect(getAppBundleExternals({ workspace: app, workspaces })).toEqual({
+    expect(getAppBundleExternals({ workspace: app })).toEqual({
       external: ['ext-one', 'ext-two'],
       noExternal: ['@fix/a', 'app'],
       problems: [],
@@ -20,9 +23,11 @@ describe(getAppBundleExternals.name, () => {
   })
 
   it('should take the dependencies in too when bundling them, all but the external ones', () => {
-    expect(
-      getAppBundleExternals({ workspace: app, workspaces, bundleDependencies: true, external: ['ext-two'] })
-    ).toEqual({ external: ['ext-two'], noExternal: ['ext-one', '@fix/a', 'app'], problems: [] })
+    expect(getAppBundleExternals({ workspace: app, bundleDependencies: true, external: ['ext-two'] })).toEqual({
+      external: ['ext-two'],
+      noExternal: ['ext-one', '@fix/a', 'app'],
+      problems: [],
+    })
   })
 
   const problem = (text: string) => {
@@ -37,7 +42,6 @@ describe(getAppBundleExternals.name, () => {
     expect(
       getAppBundleExternals({
         workspace: app,
-        workspaces,
         bundleDependencies: true,
         external: ['@fix/a', 'ext-two'],
       })
@@ -50,17 +54,15 @@ describe(getAppBundleExternals.name, () => {
 
   it('should not throw for an external that is not a dependency, with or without bundling the dependencies: it is left out, with the problem', () => {
     for (const bundleDependencies of [true, false]) {
-      expect(
-        getAppBundleExternals({ workspace: app, workspaces, bundleDependencies, external: ['not-a-dep'] })
-      ).toEqual({
-        ...getAppBundleExternals({ workspace: app, workspaces, bundleDependencies }),
+      expect(getAppBundleExternals({ workspace: app, bundleDependencies, external: ['not-a-dep'] })).toEqual({
+        ...getAppBundleExternals({ workspace: app, bundleDependencies }),
         problems: [problem('"not-a-dep" has to be listed in the dependencies of apps/app/package.json.')],
       })
     }
   })
 
   it('should take an app without dependencies', () => {
-    expect(getAppBundleExternals({ workspace: lib, workspaces })).toEqual({
+    expect(getAppBundleExternals({ workspace: lib })).toEqual({
       external: [],
       noExternal: ['@fix/a', 'app'],
       problems: [],

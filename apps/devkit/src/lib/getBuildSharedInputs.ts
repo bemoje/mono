@@ -1,5 +1,4 @@
 import repo from '../../../../repo.config.ts'
-import type { Workspace } from '@bemoje/monorepo/Workspace'
 import { findWorkspaceContaining } from '@bemoje/monorepo/findWorkspaceContaining'
 import fs from 'fs-extra'
 import { getLocalImportClosure } from '@bemoje/monorepo/getLocalImportClosure'
@@ -14,11 +13,9 @@ const BUILD_COMMANDS = ['apps/devkit/src/commands/build_lib.ts', 'apps/devkit/sr
  * The files of the repo that the build commands load when they run, as paths from the repo root: the commands
  * themselves and what they import, however deep, types apart. It follows from their imports, so it cannot drift from
  * what they do.
- *
- * @param root - The repo root.
  */
-export function getBuildCommandFiles(root: string): string[] {
-  return getLocalImportClosure(BUILD_COMMANDS, root)
+export function getBuildCommandFiles(): string[] {
+  return getLocalImportClosure(BUILD_COMMANDS)
 }
 
 /**
@@ -30,8 +27,8 @@ export function getBuildCommandFiles(root: string): string[] {
  *
  * @param root - The repo root.
  */
-export function getBuildRootConfigs(root: string, workspaces: Workspace[] = getWorkspaces(root)): string[] {
-  const built = workspaces.filter((ws) => {
+export function getBuildRootConfigs(root: string): string[] {
+  const built = getWorkspaces().filter((ws) => {
     return ws.kind
   })
   const found = new Set<string>()
@@ -54,9 +51,7 @@ export function getBuildRootConfigs(root: string, workspaces: Workspace[] = getW
   const tsupConfigs = getLocalImportClosure(
     built.map((ws) => {
       return ws.absolute(upath.join(ws.path, repo.workspace.tsupConfig))
-    }),
-    root,
-    workspaces
+    })
   )
   return [
     ...new Set([
@@ -67,7 +62,7 @@ export function getBuildRootConfigs(root: string, workspaces: Workspace[] = getW
     ]),
   ]
     .filter((file) => {
-      return !findWorkspaceContaining(file, workspaces)
+      return !findWorkspaceContaining(file)
     })
     .sort()
 }
@@ -81,7 +76,7 @@ export function getBuildRootConfigs(root: string, workspaces: Workspace[] = getW
  */
 export function getBuildSharedInputs(root: string): string[] {
   return [
-    ...getBuildCommandFiles(root),
+    ...getBuildCommandFiles(),
     ...getBuildRootConfigs(root),
     repo.paths.packageJson,
     repo.paths.lockfile,

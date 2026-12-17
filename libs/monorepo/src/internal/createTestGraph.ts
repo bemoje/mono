@@ -1,7 +1,7 @@
 import type { DependencyGraph } from '../types/DependencyGraph'
 import type { GraphDependency } from '../types/GraphDependency'
 import type { Workspace } from '../Workspace'
-import { findWorkspaceContaining } from '../findWorkspaceContaining'
+import { findInnermostWorkspace } from './findInnermostWorkspace'
 
 /**
  * Creates a dependency graph for tests from a compact description, without analyzing any files.
@@ -10,9 +10,12 @@ import { findWorkspaceContaining } from '../findWorkspaceContaining'
  * `workspace` dependency. One that starts with 'node:' becomes `builtin`, one that starts with '?' becomes
  * `unresolved`, and anything else is the name of an `external` package.
  */
-export function createTestGraph(workspaces: Workspace[], modules: Record<string, string[]>): DependencyGraph {
+export function createTestGraph(
+  workspaces: readonly Workspace[],
+  modules: Record<string, string[]>
+): DependencyGraph {
   const findWorkspace = (path: string) => {
-    return findWorkspaceContaining(path, workspaces)
+    return findInnermostWorkspace(path, workspaces)
   }
 
   const toDependency = (from: string, to: string): GraphDependency => {

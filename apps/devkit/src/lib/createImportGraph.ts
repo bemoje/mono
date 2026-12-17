@@ -27,7 +27,7 @@ export async function createImportGraph(
   testReads: Readonly<Record<string, readonly string[]>> = repoGlobsOf(root).testReads,
   testConfigGlobs: readonly string[] = repoGlobsOf(root).tests.config
 ): Promise<Map<string, string[]>> {
-  const importGraph = getImportDependencyGraph(await getDependencyGraphFull(root))
+  const importGraph = getImportDependencyGraph(await getDependencyGraphFull())
   for (const [testFile, globs] of Object.entries(testReads)) {
     const read = await expandGlobs(globs, { root })
     addEdges(importGraph, testFile, read)

@@ -7,6 +7,7 @@ import type { RepoTags } from './types/RepoTags'
 import { braceExpand } from 'minimatch'
 import { expandTagGlob } from './internal/expandTagGlob'
 import fs from 'node:fs'
+import { getRepoRootDirpath } from './getRepoRootDirpath'
 import { hasMagic } from 'glob'
 import { indexTags } from '@bemoje/tags/indexTags'
 import { isTagged } from '@bemoje/tags/isTagged'
@@ -30,17 +31,15 @@ const TEMP = 'temp'
  *
  * The files git holds are tagged here (`listRepoFiles`, `indexTags`).
  *
- * @param root - The repo root.
  * @param repoTags - The tags of the repo (`getRepoTags`).
  */
 export function getRepoFileProblems(
-  root: string,
   config: Pick<RepoConfig, 'tags'>,
   repoTags: Pick<RepoTags, 'tags' | 'placeholders'>
 ): ConfigProblem[] {
   const { tags, placeholders } = repoTags
-  const files = listRepoFiles(root)
-  const index = indexTags(tags, listRepoFiles(root, { isHeld: true }))
+  const files = listRepoFiles()
+  const index = indexTags(tags, listRepoFiles({ isHeld: true }))
   const problems: ConfigProblem[] = []
   for (const file of index.byTag.get(TEMP) ?? []) {
     problems.push({
@@ -73,7 +72,7 @@ export function getRepoFileProblems(
         return !hasMagic(path)
       })
     for (const path of named) {
-      if (!fs.existsSync(upath.join(root, path)) && !isTagged(tags, path, 'ignored')) {
+      if (!fs.existsSync(upath.join(getRepoRootDirpath(), path)) && !isTagged(tags, path, 'ignored')) {
         problems.push({
           file: repo.paths.repoConfig,
           key: `tags.${tag}`,

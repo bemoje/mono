@@ -12,12 +12,14 @@ class FailedResult {
 
 /**
  * Runs a task for each workspace in this process, up to `concurrency` at a time, and resolves when all have ended,
- * with what became of each, in the order of the workspaces. A task that fails never makes it reject.
+ * with what became of each, in the order of the workspaces.
+ * With `dependenciesFirst` the dependencies are followed through the whole repo (`getWorkspaces`), so a task also waits
+ * for a given workspace that it depends on through one that is not given. A task that fails never makes it reject.
  *
  * @throws {Error} If the workspaces depend on each other in a cycle, with `dependenciesFirst`.
  */
 export async function runWorkspaceTasks<R>(
-  workspaces: Workspace[],
+  workspaces: readonly Workspace[],
   task: (workspace: Workspace) => Promise<R>,
   options: WorkspaceTasksOptions<R> = {}
 ): Promise<WorkspaceTaskReport<R>[]> {
@@ -32,11 +34,7 @@ export async function runWorkspaceTasks<R>(
   )
   const dependenciesOf = (workspace: Workspace) => {
     return dependenciesFirst
-      ? getWorkspaceDependencyClosure(workspace, options.workspaces ?? workspaces, [
-          'dependencies',
-          'peerDependencies',
-          'optionalDependencies',
-        ])
+      ? getWorkspaceDependencyClosure(workspace, ['dependencies', 'peerDependencies', 'optionalDependencies'])
           .map((ws) => {
             return ws.name
           })

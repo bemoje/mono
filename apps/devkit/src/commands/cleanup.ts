@@ -23,7 +23,7 @@ export async function cleanupAction(ctx: { logger: ConsoleLike }) {
 }
 
 async function deleteEmptyWorkspaceFiles(root: string, logger: ConsoleLike) {
-  for (const file of getEmptyWorkspaceFiles(root)) {
+  for (const file of getEmptyWorkspaceFiles()) {
     await fs.remove(upath.join(root, file))
     logger.log(file, '(deleted)')
   }
@@ -32,7 +32,7 @@ async function deleteEmptyWorkspaceFiles(root: string, logger: ConsoleLike) {
 /** A file that git lists and that is not on disk is not among them. */
 async function replaceEmDashes(root: string, logger: ConsoleLike) {
   await forEachAsync(
-    listRepoFiles(root),
+    listRepoFiles(),
     async (file) => {
       const filepath = upath.join(root, file)
       const text = await readTextFile(filepath)

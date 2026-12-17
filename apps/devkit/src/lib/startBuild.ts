@@ -65,14 +65,13 @@ export async function skipUnneededBuild(
  * of a build that failed, when the build in .dist cannot be removed.
  */
 export async function clearForBuild(
-  rootDirpath: string,
   workspace: Workspace,
   buildRecord: BuildRecord,
   log: WorkspaceLog
 ): Promise<{ commitBeforeBuild: string | undefined } | BuildOutcome> {
   const commitBeforeBuild = buildRecord.commitOfInputs()
   try {
-    await removeWorkspaceBuild(rootDirpath, workspace)
+    await removeWorkspaceBuild(workspace)
   } catch (error) {
     log.error(colors.red((error as Error).message))
     return { status: 'failed' }

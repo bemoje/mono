@@ -70,7 +70,7 @@ export async function loadRepoGlobs(root: string = getRepoRootDirpath()): Promis
   if (done) {
     return done
   }
-  const tags = getRepoTags(root, repo)
+  const tags = getRepoTags(repo)
   const problems = [...tags.problems]
   const { tools } = repo
 
@@ -95,7 +95,7 @@ export async function loadRepoGlobs(root: string = getRepoRootDirpath()): Promis
         message: `${repo.paths.repoConfig}: devkit asks the files of ${formatTagQuery(query)} as globs, and there are none (${globs.reason}). It takes the files as they are when the run starts. Declare a tag that says them with globs.`,
       })
     }
-    index ??= indexTags(tags.tags, listRepoFiles(root))
+    index ??= indexTags(tags.tags, listRepoFiles())
     return filesTagged(index, ...query)
   }
   // The files of the tags devkit provides that a query reaches: they decide what it selects

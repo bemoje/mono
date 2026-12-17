@@ -20,15 +20,14 @@ import { getPackageJsonPublishedFields } from './getPackageJsonPublishedFields'
 export function createAppPublishedPackageJson(options: {
   workspace: Workspace
   rootPackageJson: PackageJson
-  workspaces: Workspace[]
   external: string[]
   copy?: string[]
 }): Record<string, unknown> {
-  const { workspace, rootPackageJson: root, workspaces, external, copy = [] } = options
+  const { workspace, rootPackageJson: root, external, copy = [] } = options
   const pkg = workspace.packageJson as PackageJson
   const dirname = workspace.path.split('/').at(-1)!
   const isWorkspace = (name: string) => {
-    return !!findImportedWorkspace(name, workspaces)
+    return !!findImportedWorkspace(name)
   }
   const withoutWorkspaces = (packages: Partial<Record<string, unknown>> | undefined) => {
     const kept = Object.entries(packages ?? {}).filter(([name]) => {

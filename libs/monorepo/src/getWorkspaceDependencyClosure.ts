@@ -1,5 +1,6 @@
 import type { DependencyField } from './types/DependencyField'
 import type { Workspace } from './Workspace'
+import { getWorkspaces } from './getWorkspaces'
 
 /**
  * The workspaces that a workspace depends on, however deep: the ones named in the given fields of its package.json,
@@ -10,11 +11,10 @@ import type { Workspace } from './Workspace'
  */
 export function getWorkspaceDependencyClosure(
   workspace: Workspace,
-  workspaces: Workspace[],
   fields: DependencyField[] = ['dependencies', 'devDependencies', 'peerDependencies']
 ): Workspace[] {
   const byName = new Map(
-    workspaces.map((ws) => {
+    getWorkspaces().map((ws) => {
       return [ws.name, ws]
     })
   )

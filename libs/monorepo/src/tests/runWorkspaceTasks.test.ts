@@ -2,13 +2,17 @@ import type { Workspace } from '../Workspace'
 import { createTestWorkspace } from '../internal/createTestWorkspace'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import { getWorkspaces } from '../getWorkspaces'
 import { it } from 'vitest'
 import { runWorkspaceTasks } from '../runWorkspaceTasks'
+import { vi } from 'vitest'
 
 const a = createTestWorkspace('@fix/a', 'libs/a')
 const b = createTestWorkspace('@fix/b', 'libs/b', { dependencies: { '@fix/a': 'workspace:^' } })
 const c = createTestWorkspace('@fix/c', 'libs/c', { peerDependencies: { '@fix/b': 'workspace:^' } })
 const d = createTestWorkspace('@fix/d', 'libs/d')
+vi.mock('../getWorkspaces')
+vi.mocked(getWorkspaces).mockReturnValue([a, b, c, d])
 const tick = () => {
   return new Promise((resolve) => {
     return setTimeout(resolve, 5)
@@ -94,7 +98,7 @@ describe(runWorkspaceTasks.name, () => {
 
   it('should start a workspace only when the given ones it depends on are done, however deep, when asked to', async () => {
     const { task, events } = recorder()
-    await runWorkspaceTasks([c, a], task, { dependenciesFirst: true, workspaces: [a, b, c] })
+    await runWorkspaceTasks([c, a], task, { dependenciesFirst: true })
     expect(events).toEqual(['start @fix/a', 'end @fix/a', 'start @fix/c', 'end @fix/c'])
   })
 

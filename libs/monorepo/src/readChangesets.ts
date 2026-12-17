@@ -1,15 +1,15 @@
 import repo from '../../../repo.config.ts'
 import type { ChangesetNaming } from './types/ChangesetNaming'
 import fs from 'fs-extra'
+import { getRepoRootDirpath } from './getRepoRootDirpath'
 import { runProgramSync } from '@bemoje/run/runProgramSync'
 import upath from 'upath'
 
 /**
  * The changesets in the .changeset folder of the repo, by the name of each package they name.
- *
- * @param root - The repo root.
  */
-export function readChangesets(root: string): Map<string, ChangesetNaming[]> {
+export function readChangesets(): Map<string, ChangesetNaming[]> {
+  const root = getRepoRootDirpath()
   const dir = upath.join(root, repo.paths.changesets)
   const changesets = new Map<string, ChangesetNaming[]>()
   const files = (fs.existsSync(dir) ? fs.readdirSync(dir).sort() : []).filter((file) => {

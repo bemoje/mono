@@ -1,4 +1,3 @@
-import type { Workspace } from './Workspace'
 import { findImportedWorkspace } from './findImportedWorkspace'
 
 /**
@@ -8,11 +7,11 @@ import { findImportedWorkspace } from './findImportedWorkspace'
  *
  * @throws {Error} If a `workspace:` range names a package that no workspace has the name of.
  */
-export function getPublishedDependencyRange(name: string, range: string, workspaces: Workspace[]): string {
+export function getPublishedDependencyRange(name: string, range: string): string {
   if (!range.startsWith('workspace:')) {
     return range
   }
-  const version = findImportedWorkspace(name, workspaces)?.packageJson.version
+  const version = findImportedWorkspace(name)?.packageJson.version
   if (!version) {
     throw new Error(`${name} has the range ${range}, but no workspace with a version has that name`)
   }

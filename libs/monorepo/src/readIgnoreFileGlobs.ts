@@ -1,6 +1,7 @@
 import type { ConfigProblem } from './types/ConfigProblem'
 import { convertIgnorePatternToMinimatch } from '@eslint/config-helpers'
 import fs from 'node:fs'
+import { getRepoRootDirpath } from './getRepoRootDirpath'
 import upath from 'upath'
 
 /**
@@ -16,11 +17,10 @@ import upath from 'upath'
  * no such file. It never throws for what the file says: a pattern with a leading `!` that cannot be folded so is left
  * out, which leaves out more and not less, with a problem (`ConfigProblem`) that names its line.
  *
- * @param root - The repo root.
  * @param file - The ignore file, as a path from the root.
  */
-export function readIgnoreFileGlobs(root: string, file: string): { globs: string[]; problems: ConfigProblem[] } {
-  const filepath = upath.join(root, file)
+export function readIgnoreFileGlobs(file: string): { globs: string[]; problems: ConfigProblem[] } {
+  const filepath = upath.join(getRepoRootDirpath(), file)
   if (!fs.existsSync(filepath)) {
     return { globs: [], problems: [] }
   }

@@ -1,5 +1,6 @@
 import type { Workspace } from './Workspace'
 import fs from 'node:fs'
+import { getRepoRootDirpath } from './getRepoRootDirpath'
 import upath from 'upath'
 
 /**
@@ -12,13 +13,12 @@ import upath from 'upath'
  * @throws {Error} If the folder cannot be removed (rejects).
  */
 export async function removeWorkspaceBuild(
-  rootDirpath: string,
   workspace: Pick<Workspace, 'distDir'>,
   { attempts = 5, waitMs = 500 }: { attempts?: number; waitMs?: number } = {}
 ): Promise<void> {
   const dirpath = workspace.distDir
   try {
-    await fs.promises.rm(upath.join(rootDirpath, dirpath), {
+    await fs.promises.rm(upath.join(getRepoRootDirpath(), dirpath), {
       recursive: true,
       force: true,
       maxRetries: attempts - 1,

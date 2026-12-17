@@ -8,7 +8,7 @@ const map = new DefaultMap<string, DefaultMap<string, number>>(() => {
   })
 })
 
-listRepoFiles('.', { isHeld: true }).map((file) => {
+listRepoFiles({ isHeld: true }).map((file) => {
   file = upath.normalizeSafe(file)
   const extname = upath.extname(file)
   const dirname = upath.dirname(file)

@@ -12,12 +12,9 @@ import { getWorkspaces } from './getWorkspaces'
  * findImportedWorkspace('@bemoje/string/camelCase') // libs/string
  * ```
  */
-export function findImportedWorkspace(
-  specifier: string,
-  workspaces: Workspace[] = getWorkspaces()
-): Workspace | undefined {
+export function findImportedWorkspace(specifier: string): Workspace | undefined {
   const name = getDependencyName(specifier)
-  return workspaces.find((ws) => {
+  return getWorkspaces().find((ws) => {
     return ws.name === name
   })
 }

@@ -1,14 +1,11 @@
 import type { DependencyGraph } from './types/DependencyGraph'
-import type { GetLibNodeTiesOptions } from './types/GetLibNodeTiesOptions'
 import type { NodeTie } from './types/NodeTie'
 import { createDependencyGraph } from './createDependencyGraph'
-import { getRepoRootDirpath } from './getRepoRootDirpath'
+import { getLibWorkspaces } from './getLibWorkspaces'
 import { getWorkspaceModules } from './getWorkspaceModules'
 import { getWorkspaceSrcDirpaths } from './getWorkspaceSrcDirpaths'
-import { getWorkspaces } from './getWorkspaces'
 import { splitNodeModulesPath } from './internal/splitNodeModulesPath'
 import { typecheckWithoutNode } from './internal/typecheckWithoutNode'
-import upath from 'upath'
 
 /**
  * Tells, for every lib of the repo, what ties it to node (see `NodeTie`). A lib that has no tie can be declared
@@ -28,15 +25,9 @@ import upath from 'upath'
  *
  * @returns The ties of each lib, by its name, in the order of the workspaces. An empty list: it has none.
  */
-export async function getLibNodeTies(options: GetLibNodeTiesOptions = {}): Promise<Map<string, NodeTie[]>> {
-  const root = upath.resolve(options.root ?? getRepoRootDirpath())
-  const workspaces = options.workspaces ?? getWorkspaces(root)
-  const libs = workspaces.filter((ws) => {
-    return ws.kind === 'lib'
-  })
+export async function getLibNodeTies(): Promise<Map<string, NodeTie[]>> {
+  const libs = getLibWorkspaces()
   const graph = await createDependencyGraph({
-    root,
-    workspaces,
     entries: getWorkspaceSrcDirpaths(libs),
     followPackages: true,
     resolveFor: 'browser',
@@ -121,7 +112,6 @@ export async function getLibNodeTies(options: GetLibNodeTiesOptions = {}): Promi
       return !tiedSoFar.has(lib)
     })
   const typechecked = typecheckWithoutNode(
-    root,
     untied,
     filesOf,
     new Map(

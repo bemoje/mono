@@ -53,7 +53,7 @@ export async function buildLib(
   context: BuildContext,
   log: WorkspaceLog
 ): Promise<BuildOutcome> {
-  const { rootDirpath, rootPackageJson, workspaces, sharedInputs } = context
+  const { rootDirpath, rootPackageJson, sharedInputs } = context
   const { packageJson: pkg } = workspace
   const wsDir = workspace.path
   const buildDir = workspace.buildDir
@@ -68,18 +68,18 @@ export async function buildLib(
   }
 
   // The libs of the repo depend on each other as packages do: a cycle among them cannot be published
-  const cycle = findWorkspaceDependencyCycle(workspace, workspaces)
+  const cycle = findWorkspaceDependencyCycle(workspace)
   if (cycle) {
     return fail(`The libs of the repo depend on each other in a cycle: ${cycle.join(' -> ')}`)
   }
 
-  const buildRecord = createBuildRecord(rootDirpath, workspace, getLibBuiltFiles(), sharedInputs)
+  const buildRecord = createBuildRecord(workspace, getLibBuiltFiles(), sharedInputs)
   const skip = await skipUnneededBuild('lib', workspace, context, buildRecord, log)
   if (skip) {
     return skip
   }
 
-  const cleared = await clearForBuild(rootDirpath, workspace, buildRecord, log)
+  const cleared = await clearForBuild(workspace, buildRecord, log)
   if ('status' in cleared) {
     return cleared
   }
@@ -138,7 +138,6 @@ export async function buildLib(
   const { packageJson, unlisted } = createLibPublishedPackageJson({
     workspace,
     rootPackageJson,
-    workspaces,
     imported: await getImportedPackageNames(
       codeFiles.map((file) => {
         return workspace.absolute(upath.joinSafe(buildDir, file))
@@ -216,5 +215,5 @@ export async function buildLib(
   }
 
   log.log(colors.green('✓ Build validation success'))
-  return await finishBuild(rootDirpath, workspace, buildRecord, cleared.commitBeforeBuild, log)
+  return await finishBuild(workspace, buildRecord, cleared.commitBeforeBuild, log)
 }

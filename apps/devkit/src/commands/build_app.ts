@@ -57,7 +57,7 @@ export async function buildApp(
   context: BuildContext,
   log: WorkspaceLog
 ): Promise<BuildOutcome> {
-  const { rootDirpath: repoRootDirpath, rootPackageJson, workspaces, sharedInputs } = context
+  const { rootDirpath: repoRootDirpath, rootPackageJson, sharedInputs } = context
   const wsDir = workspace.path
   const wsDirname = upath.basename(wsDir)
   const buildDir = workspace.buildDir
@@ -86,12 +86,7 @@ export async function buildApp(
     return fail('build-app needs tsup, which is not installed here: yarn add -D tsup')
   }
 
-  const buildRecord = createBuildRecord(
-    repoRootDirpath,
-    workspace,
-    getAppBuiltFiles(wsDirname, copy),
-    sharedInputs
-  )
+  const buildRecord = createBuildRecord(workspace, getAppBuiltFiles(wsDirname, copy), sharedInputs)
   const skip = await skipUnneededBuild('app', workspace, context, buildRecord, log)
   if (skip) {
     return skip
@@ -99,14 +94,13 @@ export async function buildApp(
 
   const { external, noExternal, problems } = getAppBundleExternals({
     workspace,
-    workspaces,
     bundleDependencies,
     external: wantedExternal,
   })
   problems.forEach(warn)
 
   log.log('Build started')
-  const cleared = await clearForBuild(repoRootDirpath, workspace, buildRecord, log)
+  const cleared = await clearForBuild(workspace, buildRecord, log)
   if ('status' in cleared) {
     return cleared
   }
@@ -164,7 +158,7 @@ export async function buildApp(
     `#!/usr/bin/env node\nprocess.setSourceMapsEnabled?.(true);\nawait import("./${AppBuiltFile.bundle(wsDirname)}");\n`
   )
 
-  const packageJson = createAppPublishedPackageJson({ workspace, rootPackageJson, workspaces, external, copy })
+  const packageJson = createAppPublishedPackageJson({ workspace, rootPackageJson, external, copy })
   await fs.outputFile(
     workspace.absolute(upath.joinSafe(buildDir, repo.workspace.packageJson)),
     JSON.stringify(packageJson, null, 2)
@@ -181,7 +175,6 @@ export async function buildApp(
   const bundleFilepath = upath.joinSafe(buildDir, AppBuiltFile.bundle(wsDirname))
   const { notBundled, unlisted } = getAppBundleImportProblems({
     imported: await getImportedPackageNames([AppBuiltFile.bundle(wsDirname)], workspace.absolute(buildDir)),
-    workspaces,
     packageJson: packageJson as Parameters<typeof getAppBundleImportProblems>[0]['packageJson'],
     optionalImports: optionalImport,
   })
@@ -220,5 +213,5 @@ export async function buildApp(
   }
 
   log.log(colors.green('✓ Build validation success'))
-  return await finishBuild(repoRootDirpath, workspace, buildRecord, cleared.commitBeforeBuild, log)
+  return await finishBuild(workspace, buildRecord, cleared.commitBeforeBuild, log)
 }

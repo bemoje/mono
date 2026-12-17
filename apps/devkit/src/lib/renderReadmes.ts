@@ -43,7 +43,7 @@ export async function renderReadmes(warn: (line: string) => void): Promise<Map<s
     warn(message)
   }
   putPart('TAGS', renderTags(await getReportedTags(getRepoRootDirpath())))
-  putPart('WORKSPACES', renderWorkspaces(workspacesOf(getRepoRootDirpath())))
+  putPart('WORKSPACES', renderWorkspaces(workspacesOf()))
   putPart('APPS', renderApps())
   // Last: it is made from the headings, the name of the repo in the first of them
   putPart('TOC', renderTOC(md))

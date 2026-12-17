@@ -3,7 +3,7 @@ import { getRepoTags } from '@bemoje/monorepo/getRepoTags'
 import { isTagged } from '@bemoje/tags/isTagged'
 import repo from './repo.config.ts'
 
-const { tags, placeholders } = getRepoTags(import.meta.dirname, repo)
+const { tags, placeholders } = getRepoTags(repo)
 
 export default {
   include: ['nsTypes', 'nsExports'],

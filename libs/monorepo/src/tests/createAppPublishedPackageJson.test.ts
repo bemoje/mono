@@ -3,7 +3,9 @@ import { createAppPublishedPackageJson } from '../createAppPublishedPackageJson'
 import { createTestWorkspace } from '../internal/createTestWorkspace'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import { getWorkspaces } from '../getWorkspaces'
 import { it } from 'vitest'
+import { vi } from 'vitest'
 
 const lib = createTestWorkspace('@fix/a', 'libs/a')
 const app = new Workspace({
@@ -31,12 +33,14 @@ const root = {
   license: 'MIT',
 }
 
+vi.mock('../getWorkspaces')
+
 describe(createAppPublishedPackageJson.name, () => {
   it("should publish the app's package.json with a bin, the bundle files and the external dependencies", () => {
+    vi.mocked(getWorkspaces).mockReturnValue([lib, app])
     const published = createAppPublishedPackageJson({
       workspace: app,
       rootPackageJson: root,
-      workspaces: [lib, app],
       external: ['ext-one'],
       copy: ['schema.json'],
     })
@@ -59,10 +63,10 @@ describe(createAppPublishedPackageJson.name, () => {
   })
 
   it('should publish no copied files when there are none', () => {
+    vi.mocked(getWorkspaces).mockReturnValue([])
     const published = createAppPublishedPackageJson({
       workspace: app,
       rootPackageJson: {},
-      workspaces: [],
       external: [],
     })
     expect(published.files).toEqual(['app.mjs', 'app.cjs', 'app.cjs.map'])

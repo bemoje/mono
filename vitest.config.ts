@@ -26,7 +26,7 @@ function globsOfQuery(query: typeof repo.tools.vitest.tests | typeof repo.tools.
   include: string[]
   exclude: string[]
 } {
-  const globs = globsOf(getRepoTags(getRepoRoot(), repo).tags, ...query)
+  const globs = globsOf(getRepoTags(repo).tags, ...query)
   if (!globs.ok) {
     throw new Error(`vitest.config.ts: the files of tools.vitest in repo.config.ts have no globs: ${globs.reason}`)
   }

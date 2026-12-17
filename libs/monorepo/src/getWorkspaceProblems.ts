@@ -14,10 +14,9 @@ import { workspacePatternsOf } from './internal/workspacePatternsOf'
  * 'workspaces' pattern that names the repo root, which `getWorkspaceDirpaths` leaves out, and each folder whose
  * package.json has no name, which `getWorkspaces` leaves out (`Workspace.read`). It never throws for what the files
  * say, and is empty when there are none. `platform-check` names each of them.
- *
- * @param root - The repo root. Defaults to the root of the repo that contains the current working directory.
  */
-export function getWorkspaceProblems(root: string = getRepoRootDirpath()): ConfigProblem[] {
+export function getWorkspaceProblems(): ConfigProblem[] {
+  const root = getRepoRootDirpath()
   const file = repo.paths.packageJson
   const patterns = workspacePatternsOf(fs.readJsonSync(upath.join(root, file)) as { workspaces?: unknown })
   const rootPatterns = patterns
@@ -33,9 +32,9 @@ export function getWorkspaceProblems(root: string = getRepoRootDirpath()): Confi
         message: `${file}: workspaces: "${pattern}" names the repo root, which is the repo and not one of its workspaces, so it is left out. yarn makes the root a workspace by itself: the pattern changes nothing for yarn, and can be taken out.`,
       }
     })
-  const nameless = (patterns.length ? getWorkspaceDirpaths(root) : [])
+  const nameless = (patterns.length ? getWorkspaceDirpaths() : [])
     .filter((dirpath) => {
-      return !Workspace.read(dirpath, root)
+      return !Workspace.read(dirpath)
     })
     .map((dirpath) => {
       const packageJson = `${dirpath}/${file}`

@@ -14,15 +14,14 @@ import upath from 'upath'
  * Follows the imports of the given entry points through the repo and lists what is depended on along the way.
  *
  * @param entryPoints - Files of a single workspace. Relative paths are resolved against the repo root.
- * @param options.root - The repo root. Defaults to the root of the repo that contains the current working directory.
  * @param options.graph - A dependency graph to read from. By default one is created from the entry points.
  * @throws If the entry points are not all in the same workspace, or if an import cannot be resolved.
  */
 export async function getImportsRecursively(
   entryPoints: string[],
-  options: { root?: string; graph?: DependencyGraph } = {}
+  options: { graph?: DependencyGraph } = {}
 ): Promise<ImportsRecursivelyResult> {
-  const root = upath.resolve(options.graph?.root ?? options.root ?? getRepoRootDirpath())
+  const root = upath.resolve(options.graph?.root ?? getRepoRootDirpath())
   const entries = entryPoints.map((entry) => {
     return upath.relative(root, upath.resolve(root, entry))
   })
@@ -32,7 +31,7 @@ export async function getImportsRecursively(
   if (missing) {
     throw new Error(`Entry point not found: ${missing}`)
   }
-  const graph = options.graph ?? (await createDependencyGraph({ root, entries }))
+  const graph = options.graph ?? (await createDependencyGraph({ entries }))
 
   const entryModules = entries.map((entry) => {
     const module = graph.modules.get(entry)
@@ -64,7 +63,7 @@ export async function getImportsRecursively(
   const describe = (modules: GraphModule[]): ImportedDependencies => {
     const { builtin, internal, typeOnly } = summarizeDependencies(modules)
     return {
-      external: getExternalDependencyVersions(modules, root),
+      external: getExternalDependencyVersions(modules),
       typeOnly,
       builtin,
       internal: internal.filter((name) => {

@@ -10,6 +10,7 @@ import type { Workspace } from './Workspace'
 import type { WorkspacePackageJson } from './types/WorkspacePackageJson'
 import fs from 'fs-extra'
 import { getPackageJsonPublishedFields } from './getPackageJsonPublishedFields'
+import { getRepoRootDirpath } from './getRepoRootDirpath'
 import { getWorkspaceDependencyClosure } from './getWorkspaceDependencyClosure'
 import { getWorkspaces } from './getWorkspaces'
 import { hasExtnamePrefix } from './hasExtnamePrefix'
@@ -49,10 +50,10 @@ const SHARED_ROOT_FIELDS = ['dependencies', 'devDependencies', 'repository', 'au
  * - `DOUBLE BUMP`: bumped by hand and still named in a changeset that was written before the bump, so that
  *   `changeset version` would bump it once more.
  *
- * @param root - The repo root.
  * @param options.sharedBuildFiles - What every build reads besides the workspaces, as paths from the repo root.
  */
-export function getChangesetStatus(root: string, options: { sharedBuildFiles: string[] }): ChangesetStatus {
+export function getChangesetStatus(options: { sharedBuildFiles: string[] }): ChangesetStatus {
+  const root = getRepoRootDirpath()
   const git = (...args: string[]) => {
     return runProgramSync('git', args, { cwd: root }).stdout
   }
@@ -83,13 +84,13 @@ export function getChangesetStatus(root: string, options: { sharedBuildFiles: st
     }
   }
 
-  const workspaces = getWorkspaces(root).filter((ws) => {
+  const workspaces = getWorkspaces().filter((ws) => {
     return ws.kind
   })
   const published = workspaces.filter((ws) => {
     return !ws.isPrivate
   })
-  const changesets = readChangesets(root)
+  const changesets = readChangesets()
   const problems: ConfigProblem[] = []
   const untracked = lines(
     git(
@@ -107,7 +108,7 @@ export function getChangesetStatus(root: string, options: { sharedBuildFiles: st
     const dir = workspace.path
     const pkg = workspace.packageJson
     const versionCommit = lastVersionCommit(workspace.packageJsonPath)
-    const bundledLibs = workspace.kind === 'app' ? getWorkspaceDependencyClosure(workspace, workspaces) : []
+    const bundledLibs = workspace.kind === 'app' ? getWorkspaceDependencyClosure(workspace) : []
     // Each with the slash that ends it, so that a path in it starts with it
     const srcDirOf = (ws: Workspace) => {
       return `${ws.srcDir}/`

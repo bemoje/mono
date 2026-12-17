@@ -1,5 +1,4 @@
 import type { AppBundleImportProblems } from './types/AppBundleImportProblems'
-import type { Workspace } from './Workspace'
 import { findImportedWorkspace } from './findImportedWorkspace'
 
 /**
@@ -13,13 +12,12 @@ import { findImportedWorkspace } from './findImportedWorkspace'
  */
 export function getAppBundleImportProblems(options: {
   imported: string[]
-  workspaces: Workspace[]
   packageJson: { dependencies?: Record<string, unknown>; peerDependencies?: Record<string, unknown> }
   optionalImports?: string[]
 }): AppBundleImportProblems {
-  const { imported, workspaces, packageJson, optionalImports = [] } = options
+  const { imported, packageJson, optionalImports = [] } = options
   const isWorkspace = (name: string) => {
-    return !!findImportedWorkspace(name, workspaces)
+    return !!findImportedWorkspace(name)
   }
   return {
     notBundled: imported.filter(isWorkspace),

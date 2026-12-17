@@ -51,7 +51,7 @@ describe(createImportGraph.name, () => {
     }
     vi.mocked(getDependencyGraphFull).mockResolvedValue(graph)
     const importGraph = await createImportGraph('C:/repo', {}, [])
-    expect(getDependencyGraphFull).toHaveBeenCalledWith('C:/repo')
+    expect(getDependencyGraphFull).toHaveBeenCalledWith()
     expect([...importGraph]).toEqual([
       ['libs/a/src/a.test.ts', ['libs/a/src/a.ts']],
       ['libs/a/src/a.ts', ['libs/b/src/index.ts']],

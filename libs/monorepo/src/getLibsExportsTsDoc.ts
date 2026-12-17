@@ -8,10 +8,9 @@ import upath from 'upath'
 /**
  * Every export of the libs that is there when the code runs (`getLibsExports`), with the TSDoc summary of the file
  * named after it, or else of the file that declares it.
- *
- * @param root - The repo root. Defaults to the root of the repo that contains the current working directory.
  */
-export function getLibsExportsTsDoc(root: string = getRepoRootDirpath()): LibExportTsDoc[] {
+export function getLibsExportsTsDoc(): LibExportTsDoc[] {
+  const root = getRepoRootDirpath()
   const codeOf = new Map<string, string>()
   const read = (filepath: string) => {
     const cached = codeOf.get(filepath)
@@ -23,7 +22,7 @@ export function getLibsExportsTsDoc(root: string = getRepoRootDirpath()): LibExp
     return code
   }
 
-  return [...getLibsExports(root)].flatMap(([lib, libExports]) => {
+  return [...getLibsExports()].flatMap(([lib, libExports]) => {
     return libExports.map(({ name, filepath: absoluteDeclaredIn, workspace }) => {
       const declaredIn = upath.relative(root, absoluteDeclaredIn)
       // Its own file: the one that declares it, or one of the lib that re-exports it (`export { x } from 'pkg'`)

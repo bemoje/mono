@@ -12,9 +12,7 @@ import { moveWorkspaceBuild } from '@bemoje/monorepo/moveWorkspaceBuild'
  *
  * @param commitBeforeBuild - What `buildRecord.commitOfInputs()` gave before the build wrote anything.
  */
-// eslint-disable-next-line @typescript-eslint/max-params
 export async function finishBuild(
-  rootDirpath: string,
   workspace: Workspace,
   buildRecord: BuildRecord,
   commitBeforeBuild: string | undefined,
@@ -22,7 +20,7 @@ export async function finishBuild(
 ): Promise<BuildOutcome> {
   let finishedDir: string
   try {
-    finishedDir = await moveWorkspaceBuild(rootDirpath, workspace)
+    finishedDir = await moveWorkspaceBuild(workspace)
   } catch (error) {
     log.error(colors.red((error as Error).message))
     return { status: 'failed' }

@@ -44,8 +44,8 @@ async function changesetCli(root: string, args: string[] = []): Promise<number> 
 
 /** The status of the repo: what every build reads is what the build commands load, and the configs they read. */
 function status(root: string): ChangesetStatus {
-  return getChangesetStatus(root, {
-    sharedBuildFiles: [...getBuildCommandFiles(root), ...getBuildRootConfigs(root)],
+  return getChangesetStatus({
+    sharedBuildFiles: [...getBuildCommandFiles(), ...getBuildRootConfigs(root)],
   })
 }
 
@@ -64,7 +64,7 @@ export async function changesetRebundleAction(_opts: unknown, { logger }: Ctx) {
     logger.log('No app is unreleased only because of a lib it carries. Nothing written.')
     return
   }
-  const file = writeChangeset(root, 'rebundle', names, 'patch', REBUNDLE_SUMMARY)
+  const file = writeChangeset('rebundle', names, 'patch', REBUNDLE_SUMMARY)
   logger.log(`Wrote ${file}, a patch for:\n${indented(names)}`)
 }
 
@@ -129,10 +129,10 @@ export async function changesetAddAction(
   }
 
   if (changed.length) {
-    logger.log(`Wrote ${writeChangeset(root, 'add', changed, bump, message)}`)
+    logger.log(`Wrote ${writeChangeset('add', changed, bump, message)}`)
   }
   if (bundleOnly.length) {
-    logger.log(`Wrote ${writeChangeset(root, 'rebundle', bundleOnly, 'patch', REBUNDLE_SUMMARY)}`)
+    logger.log(`Wrote ${writeChangeset('rebundle', bundleOnly, 'patch', REBUNDLE_SUMMARY)}`)
   }
   await git('add', '--all')
   if (!(await git('status', '--porcelain'))) {

@@ -145,7 +145,7 @@ The tags. Those marked (devkit) are not written in `repo.config.ts`: devkit make
 
 - `yarn dk report tags <file...>` prints the tags of each file (a path from the root; it need not be there).
 - `yarn dk report files <query...>` prints the files of a query: each word a tag, or `!tag` for the files without it, and tags joined by `+` for the files of any of them: `yarn dk report files ts !test lib`, `yarn dk report files source+config`. No word needs quotes.
-- In code, `@bemoje/tags` asks them: `getRepoTags(root, repo)` of `@bemoje/monorepo` gives the tags of the repo, `indexTags(tags, files)` tags the files once, and `filesTagged(index, 'ts', '!test', or('source', 'config'))`, `tagsOf(index, file)` and `untaggedFiles(index)` answer from it, and `isTagged(tags, file, 'test')` for any one file. `globsOf(tags, 'code', '!ignored')` gives the globs of a query as the tags write them, for a tool's config that takes globs only; for the files of two tags at once (`all`, `and`) there are none, and a tag that says them with one glob is declared (`libSourceTs`).
+- In code, `@bemoje/tags` asks them: `getRepoTags(repo)` of `@bemoje/monorepo` gives the tags of the repo, `indexTags(tags, files)` tags the files once, and `filesTagged(index, 'ts', '!test', or('source', 'config'))`, `tagsOf(index, file)` and `untaggedFiles(index)` answer from it, and `isTagged(tags, file, 'test')` for any one file. `globsOf(tags, 'code', '!ignored')` gives the globs of a query as the tags write them, for a tool's config that takes globs only; for the files of two tags at once (`all`, `and`) there are none, and a tag that says them with one glob is declared (`libSourceTs`).
 
 ## Workspaces
 

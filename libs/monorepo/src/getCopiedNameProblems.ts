@@ -1,5 +1,6 @@
 import type { ConfigProblem } from './types/ConfigProblem'
 import type { Tags } from '@bemoje/tags/Tags'
+import { getRepoRootDirpath } from './getRepoRootDirpath'
 import { getWorkspaces } from './getWorkspaces'
 import { isTagged } from '@bemoje/tags/isTagged'
 import { loadTypescript } from './internal/loadTypescript'
@@ -27,15 +28,14 @@ type Copy = { file: string; key: string; written: unknown; said: string; isSame:
  * - the tsconfig.json of each workspace: it extends that of the root;
  * - .gitignore: it leaves out the builds, the cache and the installed packages (the tag `ignored`).
  *
- * @param root - The repo root.
  * @param tags - The tags of the repo (`getRepoTags`).
  */
-export function getCopiedNameProblems(root: string, tags: Tags<string>): ConfigProblem[] {
+export function getCopiedNameProblems(tags: Tags<string>): ConfigProblem[] {
   const copies = [
-    ...copiesOfPackageJson(root),
-    ...copiesOfTsconfig(root),
-    ...copiesOfTsconfigPaths(root),
-    ...copiesOfWorkspaceTsconfigs(root),
+    ...copiesOfPackageJson(),
+    ...copiesOfTsconfig(),
+    ...copiesOfTsconfigPaths(),
+    ...copiesOfWorkspaceTsconfigs(),
     ...copiesOfGitignore(tags),
   ]
   return copies
@@ -51,9 +51,9 @@ export function getCopiedNameProblems(root: string, tags: Tags<string>): ConfigP
     })
 }
 
-function copiesOfPackageJson(root: string): Copy[] {
+function copiesOfPackageJson(): Copy[] {
   const file = repo.paths.packageJson
-  const written = readJson(root, file).workspaces
+  const written = readJson(file).workspaces
   const said = Object.values(repo.kinds).map((folder) => {
     return `${folder}/*`
   })
@@ -66,9 +66,9 @@ function copiesOfPackageJson(root: string): Copy[] {
   return [{ file, key: 'workspaces', written, said: `${JSON.stringify(said)} (kinds)`, isSame }]
 }
 
-function copiesOfTsconfig(root: string): Copy[] {
+function copiesOfTsconfig(): Copy[] {
   const file = repo.paths.tsconfig
-  const json = readJson(root, file)
+  const json = readJson(file)
   const extended = `./${repo.paths.tsconfigPaths}`
   const buildInfo = json.compilerOptions?.tsBuildInfoFile
   const exclude: unknown[] = Array.isArray(json.exclude) ? json.exclude : []
@@ -94,9 +94,9 @@ function copiesOfTsconfig(root: string): Copy[] {
   ]
 }
 
-function copiesOfTsconfigPaths(root: string): Copy[] {
+function copiesOfTsconfigPaths(): Copy[] {
   const file = repo.paths.tsconfigPaths
-  const paths = readJson(root, file).compilerOptions?.paths ?? {}
+  const paths = readJson(file).compilerOptions?.paths ?? {}
   const entry = `/${repo.workspace.src}/${repo.workspace.entry.lib}`
   return Object.entries(paths).map(([name, targets]) => {
     const target = [targets].flat()[0]
@@ -110,10 +110,10 @@ function copiesOfTsconfigPaths(root: string): Copy[] {
   })
 }
 
-function copiesOfWorkspaceTsconfigs(root: string): Copy[] {
-  return getWorkspaces(root).flatMap((ws) => {
+function copiesOfWorkspaceTsconfigs(): Copy[] {
+  return getWorkspaces().flatMap((ws) => {
     const file = upath.join(ws.path, repo.workspace.tsconfig)
-    const json = readJson(root, file)
+    const json = readJson(file)
     if (json.extends === undefined) {
       return []
     }
@@ -150,7 +150,7 @@ function copiesOfGitignore(tags: Tags<string>): Copy[] {
 }
 
 /** A JSON file of the repo, comments allowed as TypeScript allows them; empty when it is not there. */
-function readJson(root: string, file: string): JsonConfig {
+function readJson(file: string): JsonConfig {
   const ts = loadTypescript()
-  return ts.readConfigFile(upath.join(root, file), ts.sys.readFile).config as JsonConfig
+  return ts.readConfigFile(upath.join(getRepoRootDirpath(), file), ts.sys.readFile).config as JsonConfig
 }

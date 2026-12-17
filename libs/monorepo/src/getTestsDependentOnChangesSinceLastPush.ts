@@ -1,6 +1,5 @@
 import type { TestSelectionOptions } from './types/TestSelectionOptions'
 import { getChangedFilesSinceLastPush } from './getChangedFilesSinceLastPush'
-import { getRepoRootDirpath } from './getRepoRootDirpath'
 import { getTestsDependentOnFilesOfRepo } from './internal/getTestsDependentOnFilesOfRepo'
 
 /**
@@ -11,7 +10,6 @@ import { getTestsDependentOnFilesOfRepo } from './internal/getTestsDependentOnFi
 export async function getTestsDependentOnChangesSinceLastPush(
   options: TestSelectionOptions = {}
 ): Promise<string[] | undefined> {
-  const { root = getRepoRootDirpath() } = options
-  const files = await getChangedFilesSinceLastPush(root)
-  return files ? await getTestsDependentOnFilesOfRepo(files, { ...options, root }) : undefined
+  const files = await getChangedFilesSinceLastPush()
+  return files ? await getTestsDependentOnFilesOfRepo(files, options) : undefined
 }

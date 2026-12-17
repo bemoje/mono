@@ -31,8 +31,8 @@ const NODE_MODULES = `${repo.paths.nodeModules}/`
  * read from it.
  */
 export async function createDependencyGraph(options: CreateDependencyGraphOptions = {}): Promise<DependencyGraph> {
-  const root = upath.resolve(options.root ?? getRepoRootDirpath())
-  const workspaces = options.workspaces ?? getWorkspaces(root)
+  const root = upath.resolve(getRepoRootDirpath())
+  const workspaces = getWorkspaces()
   const graph: DependencyGraph = { root, workspaces, modules: new Map() }
 
   const entries = (options.entries ?? getWorkspaceSrcDirpaths(workspaces)).map((entry) => {
@@ -79,7 +79,7 @@ export async function createDependencyGraph(options: CreateDependencyGraphOption
 
   // The innermost workspace, when one is nested in another
   const findWorkspace = (filepath: string) => {
-    return findWorkspaceContaining(filepath, workspaces)
+    return findWorkspaceContaining(filepath)
   }
 
   for (const { source, coreModule, couldNotResolve, dependencies } of output.modules) {

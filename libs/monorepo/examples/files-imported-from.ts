@@ -1,14 +1,11 @@
 import { createDependencyGraph } from '../src/createDependencyGraph'
-import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 // import { filterObject } from '@bemoje/object/filterObject'
 import { getWorkspaceExports } from '../src/getWorkspaceExports'
 
 // import { mapMap } from '@bemoje/iter/mapMap'
-const repoDirpath = getRepoRootDirpath()
 const filepath = 'libs/cli/src/index.ts'
 // const filepath = 'libs/cli/src/lib/Command.ts'
 const graph = await createDependencyGraph({
-  root: repoDirpath,
   entries: [filepath],
 })
 // console.log('repoDirpath:', repoDirpath)d

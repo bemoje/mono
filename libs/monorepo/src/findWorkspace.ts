@@ -16,9 +16,10 @@ import upath from 'upath'
  * findWorkspace('C:/repo/libs/string') // by absolute path
  * ```
  */
-export function findWorkspace(query: string, workspaces: Workspace[] = getWorkspaces()): Workspace | undefined {
+export function findWorkspace(query: string): Workspace | undefined {
   // 'libs/string/', '.\libs\string\' and 'string/' are paths like any other
   const normalized = normalizeWorkspacePath(query)
+  const workspaces = getWorkspaces()
   return (
     workspaces.find((ws) => {
       return ws.name === query
