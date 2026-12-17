@@ -1,8 +1,8 @@
-import type { ConsoleLike } from '@bemoje/cli/ConsoleLike'
+import type { DevkitCommands } from '../lib/DevkitCommands'
+import type { RunContextOf } from '@bemoje/cli/RunContextOf'
 import { RUN_FUNCTION_OF_PACKAGE_MANAGER } from '@bemoje/monorepo/RUN_FUNCTION_OF_PACKAGE_MANAGER'
 import { exitCodeOfRun } from '../lib/exitCodeOfRun'
 import { getPackageManager } from '@bemoje/monorepo/getPackageManager'
-import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { selectWorkspaces } from '@bemoje/monorepo/selectWorkspaces'
 import { toWorkspaceName } from '@bemoje/monorepo/toWorkspaceName'
 
@@ -11,12 +11,12 @@ import { toWorkspaceName } from '@bemoje/monorepo/toWorkspaceName'
  * workspace, named by its directory name, its path or its package name, on the terminal of this process. The process
  * exits with the exit code of the package manager.
  */
-export async function wsAction(name: string, args: string[]) {
-  const root = getRepoRootDirpath()
-  const call = getPackageManager(root).inWorkspace(toWorkspaceName(name), args)
+export async function wsAction({
+  args: [name, command],
+}: RunContextOf<DevkitCommands['for']['commands']['workspace']>) {
+  const call = getPackageManager().inWorkspace(toWorkspaceName(name), command)
   process.exitCode = exitCodeOfRun(
     await RUN_FUNCTION_OF_PACKAGE_MANAGER[call.packageManager](call.args, {
-      cwd: root,
       stdio: 'inherit',
       reject: false,
     })
@@ -30,11 +30,16 @@ export async function wsAction(name: string, args: string[]) {
  * `string,array`, `@bemoje/devkit` or `'@bemoje/st*'` (`selectWorkspaces`). The process exits with the exit code of the
  * package manager.
  *
+ * @param ctx - Its logger prints a selection that is not valid.
  * @param parallel - Up to 10 workspaces at a time. One at a time without.
- * @param logger - Where it prints a selection that is not valid.
  */
-export async function wsForeachAction(selectors: string, args: string[], parallel: boolean, logger: ConsoleLike) {
-  const root = getRepoRootDirpath()
+export async function wsForeachAction(
+  {
+    args: [selectors, command],
+    logger,
+  }: RunContextOf<DevkitCommands['for']['commands']['workspaces-parallel' | 'workspaces-sequential']>,
+  parallel: boolean
+) {
   let names: string[]
   try {
     names = selectWorkspaces([selectors]).map((ws) => {
@@ -45,10 +50,9 @@ export async function wsForeachAction(selectors: string, args: string[], paralle
     process.exitCode = 1
     return
   }
-  const call = getPackageManager(root).inWorkspaces(names, args, { parallel })
+  const call = getPackageManager().inWorkspaces(names, command, { parallel })
   process.exitCode = exitCodeOfRun(
     await RUN_FUNCTION_OF_PACKAGE_MANAGER[call.packageManager](call.args, {
-      cwd: root,
       stdio: 'inherit',
       reject: false,
     })

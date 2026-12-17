@@ -10,6 +10,13 @@ import { vi } from 'vitest'
 vi.mock('@bemoje/monorepo/getDependencyGraphFull', () => {
   return { getDependencyGraphFull: vi.fn() }
 })
+vi.mock('@bemoje/monorepo/getRepoRootDirpath', () => {
+  return {
+    getRepoRootDirpath: vi.fn(() => {
+      return 'C:/repo'
+    }),
+  }
+})
 
 describe(createImportGraph.name, () => {
   const dependency = (kind: GraphDependency['kind'], resolved: string, typeOnly = false): GraphDependency => {
@@ -50,7 +57,7 @@ describe(createImportGraph.name, () => {
       ]),
     }
     vi.mocked(getDependencyGraphFull).mockResolvedValue(graph)
-    const importGraph = await createImportGraph('C:/repo', {}, [])
+    const importGraph = await createImportGraph({}, [])
     expect(getDependencyGraphFull).toHaveBeenCalledWith()
     expect([...importGraph]).toEqual([
       ['libs/a/src/a.test.ts', ['libs/a/src/a.ts']],

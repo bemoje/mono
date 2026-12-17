@@ -1,7 +1,9 @@
 import repo from '../../../../repo.config.ts'
-import type { ConsoleLike } from '@bemoje/cli/ConsoleLike'
+import type { DevkitCommands } from '../lib/DevkitCommands'
 import type { ProgramCall } from '@bemoje/monorepo/ProgramCall'
 import { RUN_FUNCTION_OF_PACKAGE_MANAGER } from '@bemoje/monorepo/RUN_FUNCTION_OF_PACKAGE_MANAGER'
+import type { RunContextAny } from '@bemoje/cli/RunContextAny'
+import type { RunContextOf } from '@bemoje/cli/RunContextOf'
 import type { RunPackageManagerOptions } from '@bemoje/run/RunPackageManagerOptions'
 import { createDependencyGraph } from '@bemoje/monorepo/createDependencyGraph'
 import { describeFailedRun } from '../lib/describeFailedRun'
@@ -24,7 +26,8 @@ import { toError } from '@bemoje/object/toError'
  *
  * @throws {Error} If a command fails, after the commands after it have run.
  */
-export async function fixMissingDependencies({ logger }: { logger: ConsoleLike }) {
+export async function fixMissingDependencies(ctx: RunContextOf<DevkitCommands['missing-dependencies']>) {
+  const { logger } = ctx
   const commands: ProgramCall[] = []
   const addCommand = (command: ProgramCall) => {
     logger.info(command.typed)
@@ -33,7 +36,7 @@ export async function fixMissingDependencies({ logger }: { logger: ConsoleLike }
 
   // Analyzed once for the whole repo, instead of once per workspace. Its workspaces are the ones looked at.
   const graph = await createDependencyGraph()
-  const packageManager = getPackageManager(graph.root)
+  const packageManager = getPackageManager()
 
   const isPlayground = playgroundOf()
 
@@ -52,15 +55,14 @@ export async function fixMissingDependencies({ logger }: { logger: ConsoleLike }
   if (!commands.length) {
     return
   }
-  await runCommands(commands, graph.root, logger)
+  await runCommands(commands, ctx)
 }
 
 /** Runs the commands in the root, one after the other. */
-async function runCommands(commands: readonly ProgramCall[], root: string, logger: ConsoleLike) {
+async function runCommands(commands: readonly ProgramCall[], { logger }: RunContextAny) {
   // A command that fails does not stop the ones after it, but it fails the whole: a dependency is still missing
   const failed: string[] = []
   const options = {
-    cwd: root,
     reject: false,
     onLine: (line, stream) => {
       return stream === 'stdout' ? logger.log(line) : logger.error(line)

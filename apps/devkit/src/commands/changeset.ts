@@ -17,12 +17,13 @@
  */
 import type { ChangesetStatus } from '@bemoje/monorepo/ChangesetStatus'
 import type { ChangesetStatusRow } from '@bemoje/monorepo/ChangesetStatusRow'
-import type { ConsoleLike } from '@bemoje/cli/ConsoleLike'
+import type { DevkitCommands } from '../lib/DevkitCommands'
+import type { RunContextAny } from '@bemoje/cli/RunContextAny'
+import type { RunContextOf } from '@bemoje/cli/RunContextOf'
 import { exitCodeOfRun } from '../lib/exitCodeOfRun'
 import { getBuildCommandFiles } from '../lib/getBuildSharedInputs'
 import { getBuildRootConfigs } from '../lib/getBuildSharedInputs'
 import { getChangesetStatus } from '@bemoje/monorepo/getChangesetStatus'
-import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { input } from '@inquirer/prompts'
 import { runInstall } from '@bemoje/monorepo/runInstall'
 import { runProgram } from '@bemoje/run/runProgram'
@@ -30,36 +31,36 @@ import { runChangesetCli } from '../lib/runChangesetCli'
 import { unlessCancelled } from '../lib/unlessCancelled'
 import { writeChangeset } from '@bemoje/monorepo/writeChangeset'
 
-type Ctx = { logger: ConsoleLike }
 type Bump = 'patch' | 'minor' | 'major'
 
 const BUMPS: Bump[] = ['patch', 'minor', 'major']
 const REBUNDLE_SUMMARY = 'Rebuilt with the current versions of the libraries that are bundled into it.'
 /**
- * Runs the changesets CLI in the root (`runChangesetCli`) on the terminal of this process, and gives its exit code.
+ * Runs the changesets CLI (`runChangesetCli`) on the terminal of this process, and gives its exit code.
  */
-async function changesetCli(root: string, args: string[] = []): Promise<number> {
-  return exitCodeOfRun(await runChangesetCli(args, { cwd: root, stdio: 'inherit', reject: false }))
+async function changesetCli(args: string[] = []): Promise<number> {
+  return exitCodeOfRun(await runChangesetCli(args, { stdio: 'inherit', reject: false }))
 }
 
 /** The status of the repo: what every build reads is what the build commands load, and the configs they read. */
-function status(root: string): ChangesetStatus {
+function status(): ChangesetStatus {
   return getChangesetStatus({
-    sharedBuildFiles: [...getBuildCommandFiles(), ...getBuildRootConfigs(root)],
+    sharedBuildFiles: [...getBuildCommandFiles(), ...getBuildRootConfigs()],
   })
 }
 
 /** Step 1: print the table. Exits with 1 on a DOUBLE BUMP. */
-export async function changesetStatusAction(_opts: unknown, { logger }: Ctx) {
-  if (!printStatus(status(getRepoRootDirpath()), logger)) {
+export async function changesetStatusAction(ctx: RunContextOf<DevkitCommands['changeset']['commands']['status']>) {
+  if (!printStatus(status(), ctx)) {
     process.exitCode = 1
   }
 }
 
 /** Step 2: one patch changeset for every app that is unreleased only because a lib it carries changed. */
-export async function changesetRebundleAction(_opts: unknown, { logger }: Ctx) {
-  const root = getRepoRootDirpath()
-  const names = needingChangeset(status(root)).bundleOnly
+export async function changesetRebundleAction({
+  logger,
+}: RunContextOf<DevkitCommands['changeset']['commands']['rebundle']>) {
+  const names = needingChangeset(status()).bundleOnly
   if (!names.length) {
     logger.log('No app is unreleased only because of a lib it carries. Nothing written.')
     return
@@ -75,27 +76,24 @@ export async function changesetRebundleAction(_opts: unknown, { logger }: Ctx) {
  * as the commit message. The summary is asked for when --message is left out. --bump (patch when left out) is for the
  * workspaces whose own code or dependencies changed; an app that only carries a changed lib always gets a patch.
  */
-export async function changesetAddAction(
-  opts: { all?: boolean; message?: string; bump?: string },
-  { logger }: Ctx
-) {
-  const root = getRepoRootDirpath()
+export async function changesetAddAction(ctx: RunContextOf<DevkitCommands['changeset']['commands']['add']>) {
+  const { opts, logger } = ctx
   if (!opts.all) {
     if (opts.message || opts.bump) {
       return fail(
-        logger,
+        ctx,
         'A summary and --bump go with --all. Without --all the changesets CLI asks for them itself.'
       )
     }
-    process.exitCode = await changesetCli(root)
+    process.exitCode = await changesetCli()
     return
   }
   const bump = (opts.bump ?? 'patch') as Bump
   if (!BUMPS.includes(bump)) {
-    return fail(logger, `--bump is one of ${BUMPS.join(', ')}. Got: ${opts.bump}`)
+    return fail(ctx, `--bump is one of ${BUMPS.join(', ')}. Got: ${opts.bump}`)
   }
 
-  const { changed, bundleOnly } = needingChangeset(status(root))
+  const { changed, bundleOnly } = needingChangeset(status())
   if (changed.length) {
     logger.log(`Changed, a ${bump}:\n${indented(changed)}`)
   }
@@ -103,7 +101,7 @@ export async function changesetAddAction(
     logger.log(`Only carries a changed lib, a patch:\n${indented(bundleOnly)}`)
   }
   const git = async (...args: string[]) => {
-    return (await runProgram('git', args, { cwd: root })).stdout
+    return (await runProgram('git', args)).stdout
   }
   if (!changed.length && !bundleOnly.length) {
     logger.log('No workspace needs a changeset. Nothing written.')
@@ -117,14 +115,14 @@ export async function changesetAddAction(
   if (!message) {
     if (!process.stdin.isTTY) {
       return fail(
-        logger,
+        ctx,
         'Give the summary with -m "<summary>": it goes into the changelogs and is the commit message.'
       )
     }
     const answer = input({ message: 'Summary (it goes into the changelogs and is the commit message):' })
     message = ((await unlessCancelled(answer)) ?? '').trim()
     if (!message) {
-      return fail(logger, 'No summary given. Nothing written, nothing committed.')
+      return fail(ctx, 'No summary given. Nothing written, nothing committed.')
     }
   }
 
@@ -140,36 +138,36 @@ export async function changesetAddAction(
     return
   }
   try {
-    await runProgram('git', ['commit', '-m', message], { cwd: root, stdio: 'inherit' })
+    await runProgram('git', ['commit', '-m', message], { stdio: 'inherit' })
   } catch {
-    fail(logger, 'The commit failed. What was written is still there, staged.')
+    fail(ctx, 'The commit failed. What was written is still there, staged.')
   }
 }
 
 /** Step 4: the versions that the changesets add up to. */
-export async function changesetPlanAction(_opts: unknown, _ctx: Ctx) {
-  process.exitCode = await changesetCli(getRepoRootDirpath(), ['status', '--verbose'])
+export async function changesetPlanAction() {
+  process.exitCode = await changesetCli(['status', '--verbose'])
 }
 
 /**
  * Step 5: apply the changesets, refusing on a DOUBLE BUMP, then install with the package manager of the repo. Nothing
  * is committed or published.
  */
-export async function changesetVersionAction(_opts: unknown, { logger }: Ctx) {
-  const root = getRepoRootDirpath()
-  if (!printStatus(status(root), logger)) {
+export async function changesetVersionAction(
+  ctx: RunContextOf<DevkitCommands['changeset']['commands']['version']>
+) {
+  if (!printStatus(status(), ctx)) {
     process.exitCode = 1
     return
   }
   const code =
-    (await changesetCli(root, ['version'])) ||
-    exitCodeOfRun(await runInstall({ cwd: root, stdio: 'inherit', reject: false }))
+    (await changesetCli(['version'])) || exitCodeOfRun(await runInstall({ stdio: 'inherit', reject: false }))
   if (code) {
     process.exitCode = code
     return
   }
-  await runProgram('git', ['status', '--short'], { cwd: root, stdio: 'inherit' })
-  logger.log('\nLook the changes over and commit them. Nothing is published yet.')
+  await runProgram('git', ['status', '--short'], { stdio: 'inherit' })
+  ctx.logger.log('\nLook the changes over and commit them. Nothing is published yet.')
 }
 
 /** The names of the workspaces that step 1 marks NEEDS A CHANGESET, apart by why */
@@ -196,7 +194,7 @@ function needingChangeset({ rows }: ChangesetStatus) {
 }
 
 /** Prints the table of step 1. False when it holds a DOUBLE BUMP. */
-function printStatus({ rows, unchanged, shared, problems }: ChangesetStatus, logger: ConsoleLike): boolean {
+function printStatus({ rows, unchanged, shared, problems }: ChangesetStatus, { logger }: RunContextAny): boolean {
   // What could not be read of the build settings is left out, as the build leaves it out: a warning, not a failure
   for (const problem of problems) {
     logger.warn(`warning: ${problem.message}`)
@@ -275,7 +273,7 @@ function indented(names: string[]) {
     .join('\n')
 }
 
-function fail(logger: ConsoleLike, message: string) {
+function fail({ logger }: RunContextAny, message: string) {
   logger.error(message)
   process.exitCode = 1
 }

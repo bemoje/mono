@@ -20,16 +20,16 @@ describe('cli', () => {
     expect(parsed.errors).toBeUndefined()
     expect(parsed.optionAction).toBeUndefined()
     await parsed.execute()
-    expect(wsAction).toHaveBeenLastCalledWith('string', ['add', '-D', 'vitest', '--help'])
+    expect(wsAction).toHaveBeenLastCalledWith(
+      expect.objectContaining({ args: ['string', ['add', '-D', 'vitest', '--help']] })
+    )
     await cli.parseArgv(['for', 'wsp', 'string,array', 'run', 'test', '--version']).execute()
     expect(wsForeachAction).toHaveBeenLastCalledWith(
-      'string,array',
-      ['run', 'test', '--version'],
-      true,
-      expect.anything()
+      expect.objectContaining({ args: ['string,array', ['run', 'test', '--version']] }),
+      true
     )
     await cli.parseArgv(['for', 'wss', 'libs/*']).execute()
-    expect(wsForeachAction).toHaveBeenLastCalledWith('libs/*', [], false, expect.anything())
+    expect(wsForeachAction).toHaveBeenLastCalledWith(expect.objectContaining({ args: ['libs/*', []] }), false)
     vi.restoreAllMocks()
   })
 

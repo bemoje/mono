@@ -1,11 +1,11 @@
-import type { ConsoleLike } from '@bemoje/cli/ConsoleLike'
 import repo from '../../../../repo.config.ts'
+import type { DevkitCommands } from '../lib/DevkitCommands'
 import type { RepoReport } from '../lib/repoReport'
 import type { ReportedTool } from '../lib/repoReport'
+import type { RunContextOf } from '@bemoje/cli/RunContextOf'
 import { createRepoReport } from '../lib/repoReport'
 import { filesTagged } from '@bemoje/tags/filesTagged'
 import { formatTagQuery } from '@bemoje/tags/formatTagQuery'
-import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { isTagged } from '@bemoje/tags/isTagged'
 import { loadRepoGlobs } from '../lib/repoGlobs'
 import { loadRepoIndex } from '../lib/repoReport'
@@ -20,8 +20,6 @@ export interface RepoOptions {
   json?: boolean
 }
 
-type Context = { logger: ConsoleLike }
-
 /**
  * `dk report repo`: prints what the repo says of itself in its repo.config.ts and what follows from it, as devkit has it
  * (`createRepoReport`): every tag with what it means, its definition and the number of files of the
@@ -30,8 +28,11 @@ type Context = { logger: ConsoleLike }
  * result. The lists of files are counted, and listed with `files`. With `json`, the report as JSON.
  * Each problem of the config it read is a warning first, and the report is printed all the same.
  */
-export async function repoAction(opts: RepoOptions, { logger }: Context): Promise<void> {
-  const report = await createRepoReport(getRepoRootDirpath())
+export async function repoAction({
+  opts,
+  logger,
+}: RunContextOf<DevkitCommands['report']['commands']['repo-details']>): Promise<void> {
+  const report = await createRepoReport()
   for (const { message } of report.problems) {
     logger.warn(message)
   }
@@ -48,12 +49,13 @@ export async function repoAction(opts: RepoOptions, { logger }: Context): Promis
  * `dk report tags <file...>`: prints the tags of each file, a path from the repo root, one line each. A file need not be
  * there: the tags are asked of its path. With `json`, an object of each file and its tags.
  */
-export async function repoTagsAction(
-  files: string[],
-  opts: Pick<RepoOptions, 'json'>,
-  { logger }: Context
-): Promise<void> {
-  const globs = await loadRepoGlobs(getRepoRootDirpath())
+export async function repoTagsAction({
+  args,
+  opts,
+  logger,
+}: RunContextOf<DevkitCommands['report']['commands']['tags']>): Promise<void> {
+  const [files] = args
+  const globs = await loadRepoGlobs()
   for (const { message } of globs.problems) {
     logger.warn(message)
   }
@@ -87,16 +89,16 @@ export async function repoTagsAction(
  * or `!tag`, and words joined by `+` the files of any of them (`parseTagQuery`), so nothing needs quotes. A name that
  * is no tag is a warning, and selects nothing. With `json`, the list as JSON.
  */
-export async function repoFilesAction(
-  words: string[],
-  opts: Pick<RepoOptions, 'json'>,
-  { logger }: Context
-): Promise<void> {
-  const root = getRepoRootDirpath()
-  const index = await loadRepoIndex(root)
+export async function repoFilesAction({
+  args,
+  opts,
+  logger,
+}: RunContextOf<DevkitCommands['report']['commands']['files']>): Promise<void> {
+  const [words] = args
+  const index = await loadRepoIndex()
   const { query, problems } = parseTagQuery(words, index.tags.names)
   for (const problem of [
-    ...(await loadRepoGlobs(root)).problems.map(({ message }) => {
+    ...(await loadRepoGlobs()).problems.map(({ message }) => {
       return message
     }),
     ...problems,

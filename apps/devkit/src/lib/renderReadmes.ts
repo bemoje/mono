@@ -6,7 +6,6 @@ import { arrTableToMarkdown } from '@bemoje/array/arrTableToMarkdown'
 import fs from 'fs-extra'
 import { getLibWorkspaces } from '@bemoje/monorepo/getLibWorkspaces'
 import { getLibsExportsTsDoc } from '@bemoje/monorepo/getLibsExportsTsDoc'
-import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { getReportedTags } from './repoReport'
 import { getRootPackageJson } from '@bemoje/monorepo/getRootPackageJson'
 import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
@@ -26,7 +25,7 @@ import { workspacesOf } from './repoReport'
  * @returns Each README, by its path from the root, the root's first.
  */
 export async function renderReadmes(warn: (line: string) => void): Promise<Map<string, string>> {
-  let md = await fs.readFile(upath.join(getRepoRootDirpath(), repo.paths.readme), 'utf8')
+  let md = await fs.readFile(repo.paths.readme, 'utf8')
   const putPart = (name: string, content: string) => {
     md = spliceReadmePart(md, name, content, repo.paths.readme)
   }
@@ -38,11 +37,11 @@ export async function renderReadmes(warn: (line: string) => void): Promise<Map<s
   putPart('REPO_NAME', rootPackageJson.name)
   putPart('REPO_DESCRIPTION', rootPackageJson.description)
   putPart('EXPORTED_MODULES', libsExportedModules)
-  const { problems } = await loadRepoGlobs(getRepoRootDirpath())
+  const { problems } = await loadRepoGlobs()
   for (const { message } of problems) {
     warn(message)
   }
-  putPart('TAGS', renderTags(await getReportedTags(getRepoRootDirpath())))
+  putPart('TAGS', renderTags(await getReportedTags()))
   putPart('WORKSPACES', renderWorkspaces(workspacesOf()))
   putPart('APPS', renderApps())
   // Last: it is made from the headings, the name of the repo in the first of them
@@ -93,7 +92,7 @@ async function renderLibsExportedModules(libReadmes: Map<string, string>): Promi
     libReadmes.set(
       readmePath,
       spliceReadmePart(
-        await fs.readFile(upath.join(getRepoRootDirpath(), readmePath), 'utf8'),
+        await fs.readFile(readmePath, 'utf8'),
         'EXPORTS',
         renderLibExportLines(workspace.path, libExports).join('\n'),
         readmePath

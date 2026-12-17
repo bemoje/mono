@@ -1,11 +1,11 @@
-import type { ConsoleLike } from '@bemoje/cli/ConsoleLike'
+import type { DevkitCommands } from '../lib/DevkitCommands'
+import type { RunContextAny } from '@bemoje/cli/RunContextAny'
+import type { RunContextOf } from '@bemoje/cli/RunContextOf'
 import { fixIndexTs } from './fix_index_ts'
 import { forEachAsync } from 'es-toolkit/array/forEachAsync'
 import fs from 'fs-extra'
 import { getEmptyWorkspaceFiles } from '@bemoje/monorepo/getEmptyWorkspaceFiles'
-import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { listRepoFiles } from '@bemoje/monorepo/listRepoFiles'
-import upath from 'upath'
 
 const FILES_READ_AT_ONCE = 32
 
@@ -14,34 +14,31 @@ const FILES_READ_AT_ONCE = 32
  * a hyphen in the files of the repo, and writes the index files of the libs, so that an index never exports a file that
  * was deleted before it.
  */
-export async function cleanupAction(ctx: { logger: ConsoleLike }) {
-  const { logger } = ctx
-  const root = getRepoRootDirpath()
-  await deleteEmptyWorkspaceFiles(root, logger)
-  await replaceEmDashes(root, logger)
-  await fixIndexTs({ isFix: true }, { logger })
+export async function cleanupAction(ctx: RunContextOf<DevkitCommands['cleanup']>) {
+  await deleteEmptyWorkspaceFiles(ctx)
+  await replaceEmDashes(ctx)
+  await fixIndexTs({ isFix: true }, ctx)
 }
 
-async function deleteEmptyWorkspaceFiles(root: string, logger: ConsoleLike) {
+async function deleteEmptyWorkspaceFiles({ logger }: RunContextAny) {
   for (const file of getEmptyWorkspaceFiles()) {
-    await fs.remove(upath.join(root, file))
+    await fs.remove(file)
     logger.log(file, '(deleted)')
   }
 }
 
 /** A file that git lists and that is not on disk is not among them. */
-async function replaceEmDashes(root: string, logger: ConsoleLike) {
+async function replaceEmDashes({ logger }: RunContextAny) {
   await forEachAsync(
     listRepoFiles(),
     async (file) => {
-      const filepath = upath.join(root, file)
-      const text = await readTextFile(filepath)
+      const text = await readTextFile(file)
       if (text === undefined) {
         return
       }
       const replaced = text.replaceAll(String.fromCharCode(8212), '-')
       if (replaced !== text) {
-        await fs.writeFile(filepath, replaced, 'utf8')
+        await fs.writeFile(file, replaced, 'utf8')
         logger.log(file, '(edited)')
       }
     },

@@ -148,7 +148,6 @@
     "./DependencySummary": "./src/types/DependencySummary.ts",
     "./DevkitSettings": "./src/types/DevkitSettings.ts",
     "./FileImport": "./src/types/FileImport.ts",
-    "./GetLibNodeTiesOptions": "./src/types/GetLibNodeTiesOptions.ts",
     "./GraphDependency": "./src/types/GraphDependency.ts",
     "./GraphModule": "./src/types/GraphModule.ts",
     "./ImportedDependencies": "./src/types/ImportedDependencies.ts",

@@ -1,5 +1,6 @@
 import repo from '../../../../repo.config.ts'
-import type { ConsoleLike } from '@bemoje/cli/ConsoleLike'
+import type { RunContextOf } from '@bemoje/cli/RunContextOf'
+import type { DevkitCommands } from './DevkitCommands'
 import type { PackageJson } from '@bemoje/types/PackageJson'
 import type { Workspace } from '@bemoje/monorepo/Workspace'
 import type { WorkspaceKind } from '@bemoje/monorepo/WorkspaceKind'
@@ -10,7 +11,6 @@ import { createWorkspaceLog } from './workspaceLog'
 import { formatRunSummary } from './formatRunSummary'
 import fs from 'fs-extra'
 import { getBuildSharedInputs } from './getBuildSharedInputs'
-import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { runWorkspaceTasks } from '@bemoje/monorepo/runWorkspaceTasks'
 import { selectWorkspaces } from '@bemoje/monorepo/selectWorkspaces'
 import upath from 'upath'
@@ -23,7 +23,6 @@ export type BuildOutcome = { status: 'built' } | { status: 'skipped'; reason: Sk
 
 /** What every build of a run reads alike, read once for the run. */
 export interface BuildContext {
-  rootDirpath: string
   rootPackageJson: PackageJson
   /** What every build reads besides the workspaces (`getBuildSharedInputs`). */
   sharedInputs: string[]
@@ -127,15 +126,13 @@ export function summarizeBuilds(reports: WorkspaceTaskReport<BuildOutcome>[]): s
  * stop the others. Each line that a build prints has the workspace's name in front, and a summary ends the run. The
  * process exits with 1 when a build failed, or when the selection is not right, and then nothing is built.
  */
-// eslint-disable-next-line @typescript-eslint/max-params
 export async function buildWorkspacesAction(
   kind: WorkspaceKind,
-  selectors: string[],
-  opts: BuildWorkspacesOptions,
-  build: BuildWorkspace,
-  { logger }: { logger: ConsoleLike }
+  ctx: RunContextOf<DevkitCommands['build-lib' | 'build-app']>,
+  build: BuildWorkspace
 ): Promise<void> {
-  const rootDirpath = getRepoRootDirpath()
+  const { logger, opts } = ctx
+  const [selectors] = ctx.args
   let selected: Workspace[]
   let concurrency: number
   try {
@@ -149,9 +146,8 @@ export async function buildWorkspacesAction(
   }
 
   const context: BuildContext = {
-    rootDirpath,
-    rootPackageJson: fs.readJsonSync(upath.join(rootDirpath, repo.paths.packageJson)),
-    sharedInputs: getBuildSharedInputs(rootDirpath),
+    rootPackageJson: fs.readJsonSync(repo.paths.packageJson),
+    sharedInputs: getBuildSharedInputs(),
     force: !!opts.force,
   }
   logger.log(
@@ -160,7 +156,7 @@ export async function buildWorkspacesAction(
   const reports = await runWorkspaceTasks(
     selected,
     async (workspace) => {
-      const log = createWorkspaceLog(workspace.name, logger)
+      const log = createWorkspaceLog(workspace.name, ctx)
       try {
         return await build(workspace, context, log)
       } catch (error) {

@@ -16,7 +16,7 @@
     "dk": "node --import tsx --import ./apps/devkit/enablePrettyStackTrace.ts apps/devkit/src/main.ts",
     "ts": "node --env-file-if-exists=.env --import tsx --import ./apps/devkit/enablePrettyStackTrace.ts",
     "precommit": "yarn install && yarn dk cleanup && yarn dk missing-dependencies && yarn dk eslint && yarn dk prettier && yarn dk typecheck && yarn dk vitest-precommit && yarn work gate-passed precommit",
-    "prepush": "yarn install && yarn dk cleanup && yarn dk missing-dependencies && yarn dk readme && yarn dk eslint && yarn dk prettier && yarn dk typecheck && yarn dk todo-tests && yarn dk vitest-prepush && yarn work gate-passed prepush",
+    "prepush": "yarn install && yarn dk cleanup && yarn dk missing-dependencies && yarn dk readme && yarn dk eslint && yarn dk prettier && yarn dk typecheck && yarn dk todo-tests && yarn dk knip && yarn dk platform-check && yarn dk vitest-prepush && yarn work gate-passed prepush",
     "prepublish": "yarn install --check-cache && yarn dk cleanup && yarn dk missing-dependencies && yarn dk readme && yarn dk eslint && yarn dk prettier && yarn dk typecheck && yarn dk knip && yarn dk platform-check && yarn dk todo-tests && yarn dk vitest-prepublish && yarn work gate-passed prepublish",
     "coverage:open": ".dist/coverage/index.html",
     "gateLog": "pwsh -c 'Get-ChildItem .work -Recurse -Filter gate-*.log | Sort-Object LastWriteTime | Select-Object -Last 1 | Get-Content -Wait'",

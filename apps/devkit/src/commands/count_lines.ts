@@ -1,8 +1,11 @@
-import type { ConsoleLike } from '@bemoje/cli/ConsoleLike'
+import type { DevkitCommands } from '../lib/DevkitCommands'
+import type { RunContextOf } from '@bemoje/cli/RunContextOf'
 import { formatTableForTerminal } from '@bemoje/node/formatTableForTerminal'
 import { getLinesOfCode } from '../lib/getLinesOfCode'
 
-export async function countLinesAction(_opts: unknown, { logger: log }: { logger: ConsoleLike }) {
+export async function countLinesAction({
+  logger: log,
+}: RunContextOf<DevkitCommands['report']['commands']['count-lines']>) {
   const counts = await getLinesOfCode()
   log.log(
     `\n${formatTableForTerminal(

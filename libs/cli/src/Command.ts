@@ -8,7 +8,6 @@ import type { ArgumentUsage } from './types/ArgumentUsage'
 import type { Arguments } from './types/Arguments'
 import type { BooleanOptionOptions } from './types/BooleanOptionOptions'
 import type { CamelCase } from 'type-fest'
-import type { SimplifyDeep } from 'type-fest'
 import { CommandLineError } from './CommandLineError'
 import type { ConsoleLike } from './types/ConsoleLike'
 import type { Example } from './types/Example'
@@ -727,16 +726,5 @@ export class Command<
   /** the middleware that runs for this command: that of its ancestors, the root's first, then its own */
   protected middlewareFor(): Middleware<O>[] {
     return (this.parent ? this.parent.middlewareFor() : []).concat(this.middleware)
-  }
-
-  castOptions(input: unknown) {
-    return input as unknown as O
-  }
-  castArgs(input: unknown) {
-    return input as unknown as A
-  }
-
-  castCtx(input: unknown) {
-    return input as unknown as RunContext<A, O, Subs>
   }
 }

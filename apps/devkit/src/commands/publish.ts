@@ -1,5 +1,6 @@
 import repo from '../../../../repo.config.ts'
-import type { ConsoleLike } from '@bemoje/cli/ConsoleLike'
+import type { DevkitCommands } from '../lib/DevkitCommands'
+import type { RunContextOf } from '@bemoje/cli/RunContextOf'
 import type { Workspace } from '@bemoje/monorepo/Workspace'
 import type { WorkspaceTaskReport } from '@bemoje/monorepo/WorkspaceTaskReport'
 import colors from 'ansi-colors'
@@ -40,12 +41,9 @@ type Plan = { status: 'private' } | { status: 'already on npm' } | { status: 'pu
  * one-time password, it has to be a granular access token with "Bypass 2FA". The token is never printed: npm reads it
  * from the environment through a config file that names the variable, not the value.
  */
-export async function publishAction(
-  selectors: string[],
-  opts: { dryRun?: boolean; concurrency?: string },
-  { logger }: { logger: ConsoleLike }
-): Promise<void> {
-  const root = getRepoRootDirpath()
+export async function publishAction(ctx: RunContextOf<DevkitCommands['publish']>): Promise<void> {
+  const { opts, logger } = ctx
+  const [selectors] = ctx.args
   const fail = (message: string) => {
     logger.error(colors.red(message))
     process.exitCode = 1
@@ -103,7 +101,7 @@ export async function publishAction(
   )
   for (const report of plans) {
     if (report.state === 'failed') {
-      createWorkspaceLog(report.workspace.name, logger).error(colors.red(String((report.error as Error).message)))
+      createWorkspaceLog(report.workspace.name, ctx).error(colors.red(String((report.error as Error).message)))
     }
   }
 
@@ -191,7 +189,7 @@ export async function publishAction(
     return summarize([])
   }
 
-  const pending = await getPendingVersionBumps(root)
+  const pending = await getPendingVersionBumps()
   if (pending === undefined) {
     fail('Could not tell whether version bumps are pending: `yarn run -B changeset status` failed.')
     return summarize([], 'version bumps could not be checked')
@@ -203,7 +201,7 @@ export async function publishAction(
     return summarize([], 'version bumps are pending')
   }
 
-  const envFile = upath.join(root, repo.paths.env)
+  const envFile = upath.join(getRepoRootDirpath(), repo.paths.env)
   const token = process.env.NPM_TOKEN || readEnvFileValue(envFile, 'NPM_TOKEN')
   if (!token) {
     fail(`NPM_TOKEN is not set and was not found in ${envFile}`)
@@ -217,7 +215,7 @@ export async function publishAction(
     const published = await runWorkspaceTasks(
       toPublish,
       async (workspace) => {
-        const log = createWorkspaceLog(workspace.name, logger)
+        const log = createWorkspaceLog(workspace.name, ctx)
         const spec = (planOf(workspace) as { spec: string }).spec
         log.log(`Publishing ${spec}${opts.dryRun ? ' (dry run)' : ''}`)
         const result = await runProgram(
@@ -255,11 +253,10 @@ export async function publishAction(
  * CLI. Undefined when that cannot be asked. It fails when nothing differs from the base branch and there is no
  * changeset at all: nothing is pending then.
  */
-async function getPendingVersionBumps(root: string): Promise<string[] | undefined> {
-  const statusFile = upath.join(root, repo.paths.cache, `changeset-status.${process.pid}.json`)
+async function getPendingVersionBumps(): Promise<string[] | undefined> {
+  const statusFile = upath.join(repo.paths.cache, `changeset-status.${process.pid}.json`)
   fs.ensureDirSync(upath.dirname(statusFile))
-  const { failed, all } = await runChangesetCli(['status', `--output=${upath.relative(root, statusFile)}`], {
-    cwd: root,
+  const { failed, all } = await runChangesetCli(['status', `--output=${statusFile}`], {
     reject: false,
     all: true,
   })

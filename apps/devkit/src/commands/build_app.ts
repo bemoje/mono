@@ -2,9 +2,9 @@ import repo from '../../../../repo.config.ts'
 import { AppBuiltFile } from '@bemoje/monorepo/AppBuiltFile'
 import type { BuildContext } from '../lib/buildWorkspaces'
 import type { BuildOutcome } from '../lib/buildWorkspaces'
-import type { BuildWorkspacesOptions } from '../lib/buildWorkspaces'
 import type { ConfigProblem } from '@bemoje/monorepo/ConfigProblem'
-import type { ConsoleLike } from '@bemoje/cli/ConsoleLike'
+import type { DevkitCommands } from '../lib/DevkitCommands'
+import type { RunContextOf } from '@bemoje/cli/RunContextOf'
 import type { Workspace } from '@bemoje/monorepo/Workspace'
 import type { WorkspaceLog } from '../lib/workspaceLog'
 import { buildWorkspacesAction } from '../lib/buildWorkspaces'
@@ -28,12 +28,8 @@ import { withBuildTsconfig } from '../lib/withBuildTsconfig'
 /**
  * `build-app <workspaces...>`: builds the selected apps, up to `--concurrency` at a time (`buildWorkspacesAction`).
  */
-export async function buildAppAction(
-  selectors: string[],
-  opts: BuildWorkspacesOptions,
-  ctx: { logger: ConsoleLike }
-): Promise<void> {
-  await buildWorkspacesAction('app', selectors, opts, buildApp, ctx)
+export async function buildAppAction(ctx: RunContextOf<DevkitCommands['build-app']>): Promise<void> {
+  await buildWorkspacesAction('app', ctx, buildApp)
 }
 
 /**
@@ -57,7 +53,7 @@ export async function buildApp(
   context: BuildContext,
   log: WorkspaceLog
 ): Promise<BuildOutcome> {
-  const { rootDirpath: repoRootDirpath, rootPackageJson, sharedInputs } = context
+  const { rootPackageJson, sharedInputs } = context
   const wsDir = workspace.path
   const wsDirname = upath.basename(wsDir)
   const buildDir = workspace.buildDir
@@ -201,7 +197,6 @@ export async function buildApp(
   for (const file of [AppBuiltFile.bundle(wsDirname), AppBuiltFile.bin(wsDirname)]) {
     const filepath = upath.joinSafe(buildDir, file)
     const { failed, stdout } = await runFile(workspace.absolute(filepath), ['--help'], {
-      cwd: repoRootDirpath,
       reject: false,
       onLine: (line, stream) => {
         return stream === 'stderr' && log.line(line, stream)

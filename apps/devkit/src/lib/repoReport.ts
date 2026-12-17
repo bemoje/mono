@@ -7,6 +7,7 @@ import type { ToolGlobs } from './repoGlobs'
 import type { WorkspaceKind } from '@bemoje/monorepo/WorkspaceKind'
 import { expandGlobs } from '@bemoje/tasks/expandGlobs'
 import { formatTagDefinition } from '@bemoje/tags/formatTagDefinition'
+import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
 import { indexTags } from '@bemoje/tags/indexTags'
 import { listRepoFiles } from '@bemoje/monorepo/listRepoFiles'
@@ -73,19 +74,20 @@ export interface RepoReport {
   problems: ConfigProblem[]
 }
 
-/** The files of the repo tagged (`listRepoFiles`), made once in a process for a root: what `dk report repo` asks. */
+/** The files of the repo tagged (`listRepoFiles`), made once in a process for each repo root: what `dk report repo` asks. */
 const indexes = new Map<string, TagIndex>()
 
 /**
  * The files of the repo as git sees them, each tagged with the tags of the repo (`getRepoTags`, `indexTags`), once for
- * a root: what `dk report repo`, `tags` and `files` ask.
+ * its root: what `dk report repo`, `tags` and `files` ask.
  */
-export async function loadRepoIndex(root: string): Promise<TagIndex> {
+export async function loadRepoIndex(): Promise<TagIndex> {
+  const root = getRepoRootDirpath()
   const done = indexes.get(root)
   if (done) {
     return done
   }
-  const index = indexTags((await loadRepoGlobs(root)).tags.tags, listRepoFiles())
+  const index = indexTags((await loadRepoGlobs()).tags.tags, listRepoFiles())
   indexes.set(root, index)
   return index
 }
@@ -94,16 +96,17 @@ export async function loadRepoIndex(root: string): Promise<TagIndex> {
  * Makes the report of a repo: its tags and their files (`loadRepoIndex`), the globs of `loadRepoGlobs`, and the files
  * they name, found as a run of devkit finds them (`expandGlobs`).
  */
-export async function createRepoReport(root: string): Promise<RepoReport> {
-  const globs = await loadRepoGlobs(root)
-  const index = await loadRepoIndex(root)
+export async function createRepoReport(): Promise<RepoReport> {
+  const root = getRepoRootDirpath()
+  const globs = await loadRepoGlobs()
+  const index = await loadRepoIndex()
   const filesOf = async (of: Pick<ToolGlobs, 'files'>, query: readonly TagQuery[]): Promise<ReportedFiles> => {
     return { query, globs: of, files: await expandGlobs(of.files, { root }) }
   }
   const toolOf = async (of: ToolGlobs, query: readonly TagQuery[]): Promise<ReportedTool> => {
     return { ...(await filesOf(of, query)), globs: of, config: await expandGlobs(of.config, { root }) }
   }
-  const tags = await getReportedTags(root)
+  const tags = await getReportedTags()
   return {
     root,
     tags,
@@ -125,9 +128,9 @@ export async function createRepoReport(root: string): Promise<RepoReport> {
  * Every tag of a repo, those of its repo.config.ts first, then those devkit provides, each with what it means, its
  * definition as written (or where devkit reads it from) and the files of the repo that have it (`loadRepoIndex`).
  */
-export async function getReportedTags(root: string): Promise<ReportedTag[]> {
-  const { tags } = await loadRepoGlobs(root)
-  const index = await loadRepoIndex(root)
+export async function getReportedTags(): Promise<ReportedTag[]> {
+  const { tags } = await loadRepoGlobs()
+  const index = await loadRepoIndex()
   const readFromOf = (name: string) => {
     const from = tags.readFrom[name] ?? []
     return from.length > 3 ? [from[0], 'the package.json of each workspace'] : [...from]

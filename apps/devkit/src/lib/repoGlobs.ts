@@ -58,14 +58,15 @@ export interface RepoGlobs {
   problems: ConfigProblem[]
 }
 
-/** The globs of each root, made once in a process, which is one run. */
+/** The globs of each repo root, made once in a process, which is one run. */
 const loaded = new Map<string, RepoGlobs>()
 
 /**
- * Makes the globs of the commands of a root from what the repo says, once for a root: what `repoGlobsOf` gives after. Git
+ * Makes the globs of the commands of the repo from what it says, once for its root: what `repoGlobsOf` gives after. Git
  * is not asked, unless a query has no globs.
  */
-export async function loadRepoGlobs(root: string = getRepoRootDirpath()): Promise<RepoGlobs> {
+export async function loadRepoGlobs(): Promise<RepoGlobs> {
+  const root = getRepoRootDirpath()
   const done = loaded.get(root)
   if (done) {
     return done
@@ -136,7 +137,7 @@ export async function loadRepoGlobs(root: string = getRepoRootDirpath()): Promis
   }
   const gitIgnored = not(globsOf('ignored'))
   const testFiles = globsOf(...tools.vitest.tests)
-  const testReads = await readTestReads(root, testFiles, notTests, gitIgnored)
+  const testReads = await readTestReads(testFiles, notTests, gitIgnored)
   problems.push(...testReads.problems)
   const globs: RepoGlobs = {
     tags,
@@ -156,11 +157,12 @@ export async function loadRepoGlobs(root: string = getRepoRootDirpath()): Promis
 }
 
 /**
- * The globs of the commands of a root, made when the run started (`loadRepoGlobs`).
+ * The globs of the commands of the repo, made when the run started (`loadRepoGlobs`).
  *
- * @throws {Error} When they were not made for the root.
+ * @throws {Error} When they were not made for the root of the repo.
  */
-export function repoGlobsOf(root: string): RepoGlobs {
+export function repoGlobsOf(): RepoGlobs {
+  const root = getRepoRootDirpath()
   const globs = loaded.get(root)
   if (!globs) {
     throw new Error(

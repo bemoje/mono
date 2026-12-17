@@ -1,8 +1,8 @@
 import type { ConfigProblem } from '@bemoje/monorepo/ConfigProblem'
 import { expandGlobs } from '@bemoje/tasks/expandGlobs'
 import fs from 'node:fs'
+import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { parseReadsComments } from '@bemoje/monorepo/parseReadsComments'
-import upath from 'upath'
 
 /**
  * The tests that read files of the repo while they run without importing them, each with globs from the root of the
@@ -21,15 +21,14 @@ import upath from 'upath'
  * caller prints: it never throws for what a line says.
  */
 export async function readTestReads(
-  root: string,
   testFiles: readonly string[],
   notTests: readonly string[],
   gitIgnored: readonly string[]
 ): Promise<{ testReads: Record<string, string[]>; problems: ConfigProblem[] }> {
   const testReads: Record<string, string[]> = {}
   const problems: ConfigProblem[] = []
-  for (const testFile of await expandGlobs(testFiles, { root })) {
-    const parsed = parseReadsComments(fs.readFileSync(upath.join(root, testFile), 'utf8'), testFile)
+  for (const testFile of await expandGlobs(testFiles, { root: getRepoRootDirpath() })) {
+    const parsed = parseReadsComments(fs.readFileSync(testFile, 'utf8'), testFile)
     problems.push(...parsed.problems)
     const { globs } = parsed
     if (globs.length > 0) {

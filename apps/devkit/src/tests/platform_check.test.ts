@@ -6,6 +6,7 @@ import type { NodeTie } from '@bemoje/monorepo/NodeTie'
 import { Workspace } from '@bemoje/monorepo/Workspace'
 import { afterEach } from 'vitest'
 import { checkPlatforms } from '../commands/platform_check'
+import { createRunContext } from './helpers/createRunContext'
 import { defineTags } from '@bemoje/tags/defineTags'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
@@ -121,7 +122,7 @@ describe(`${checkPlatforms.name}: what it prints`, () => {
   const run = async (workspaces: Workspace[], ties: Record<string, NodeTie[]>) => {
     vi.mocked(getWorkspaces).mockReturnValue(workspaces)
     vi.mocked(getLibNodeTies).mockResolvedValue(new Map(Object.entries(ties)))
-    const isFailed = await checkPlatforms(logger).then(
+    const isFailed = await checkPlatforms(createRunContext({ logger })).then(
       () => {
         return false
       },
@@ -241,7 +242,7 @@ describe(checkPlatforms.name, () => {
   const check = (workspaces: Workspace[], ties: Record<string, NodeTie[]>) => {
     vi.mocked(getWorkspaces).mockReturnValue(workspaces)
     vi.mocked(getLibNodeTies).mockResolvedValue(new Map(Object.entries(ties)))
-    return checkPlatforms(logger)
+    return checkPlatforms(createRunContext({ logger }))
   }
 
   it('should throw when a lib declared neutral is tied to node, and leave the exit code alone', async () => {

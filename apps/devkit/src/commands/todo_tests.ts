@@ -1,11 +1,12 @@
 import { CheckFailedError } from '../lib/CheckFailedError'
-import type { ConsoleLike } from '@bemoje/cli/ConsoleLike'
+import type { DevkitCommands } from '../lib/DevkitCommands'
+import type { RunContextAny } from '@bemoje/cli/RunContextAny'
+import type { RunContextOf } from '@bemoje/cli/RunContextOf'
 import { expandGlobs } from '@bemoje/tasks/expandGlobs'
 import fs from 'fs-extra'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { loadRepoGlobs } from '../lib/repoGlobs'
 import ts from 'typescript'
-import upath from 'upath'
 
 /** A test that is only named: `it.todo('...')`, `test.todo('...')`, `describe.todo('...')`. */
 export type TodoTest = { readonly filepath: string; readonly line: number; readonly name: string }
@@ -14,30 +15,28 @@ export type TodoTest = { readonly filepath: string; readonly line: number; reado
 const TEST_FUNCTIONS: ReadonlySet<string> = new Set(['it', 'test', 'describe'])
 
 /** The command `todo-tests`: `findTodoTests` for every test file of the repo (`tests.files` of `loadRepoGlobs`). */
-export async function todoTestsAction({ logger }: { logger: ConsoleLike }): Promise<void> {
-  const root = getRepoRootDirpath()
-  const { tests } = await loadRepoGlobs(root)
-  await findTodoTests(await expandGlobs(tests.files, { root }), logger, root)
+export async function todoTestsAction(ctx: RunContextOf<DevkitCommands['todo-tests']>): Promise<void> {
+  const { tests } = await loadRepoGlobs()
+  await findTodoTests(await expandGlobs(tests.files, { root: getRepoRootDirpath() }), ctx)
 }
 
 /**
  * Fails while a test file holds a test that is only named, and prints each: a task owes it, and the tests step of its
  * piece fills it in. Read from the syntax of the file, so a text that holds `it.todo(` is no such test.
  *
- * @param files - Test files, from `cwd`. One that is not there is skipped.
+ * @param files - Test files, from the current working directory. One that is not there is skipped.
  * @throws {CheckFailedError} Naming how many there are.
  */
-export async function findTodoTests(files: readonly string[], log: ConsoleLike, cwd: string): Promise<void> {
+export async function findTodoTests(files: readonly string[], { logger }: RunContextAny): Promise<void> {
   const found = (
     await Promise.all(
       files.map(async (filepath) => {
-        const absolute = upath.join(cwd, filepath)
-        return (await fs.pathExists(absolute)) ? todoTestsOf(filepath, await fs.readFile(absolute, 'utf8')) : []
+        return (await fs.pathExists(filepath)) ? todoTestsOf(filepath, await fs.readFile(filepath, 'utf8')) : []
       })
     )
   ).flat()
   for (const todo of found) {
-    log.error(`${todo.filepath}:${todo.line}: ${todo.name}`)
+    logger.error(`${todo.filepath}:${todo.line}: ${todo.name}`)
   }
   if (found.length > 0) {
     throw new CheckFailedError(

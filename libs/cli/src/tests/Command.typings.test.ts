@@ -413,4 +413,10 @@ describe(`${Command.name} type inference`, () => {
       expectTypeOf(cmd).toEqualTypeOf<Command<[], { help?: boolean }>>()
     })
   })
+
+  describe('RunContextOf', () => {
+    it.todo(
+      'should give RunContextOf the args, the options with those it inherits, and the subcommands of a command'
+    )
+  })
 })

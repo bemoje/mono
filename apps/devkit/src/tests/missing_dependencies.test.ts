@@ -1,6 +1,7 @@
 import type { Logger } from '@bemoje/node/Logger'
 import { Workspace } from '@bemoje/monorepo/Workspace'
 import { beforeEach } from 'vitest'
+import { createRunContext } from './helpers/createRunContext'
 import { createDependencyGraph } from '@bemoje/monorepo/createDependencyGraph'
 import { defineTags } from '@bemoje/tags/defineTags'
 import { describe } from 'vitest'
@@ -49,6 +50,7 @@ const workspaces = Object.entries(packageJsons).map(([relativePath, packageJson]
 })
 
 const logger = { info: vi.fn(), log: vi.fn(), error: vi.fn() } as unknown as Logger
+const ctx = createRunContext({ logger })
 // The commands of yarn, in the order they ran
 const executed = () => {
   return vi.mocked(runYarn).mock.calls.map(([args]) => {
@@ -90,7 +92,7 @@ describe(fixMissingDependencies.name, () => {
   })
 
   it('should add each missing dependency once: a lib of the repo as a workspace: dependency, a package with its version', async () => {
-    await fixMissingDependencies({ logger })
+    await fixMissingDependencies(ctx)
 
     expect(executed()).toEqual([
       'yarn workspace @fix/a add @fix/b@workspace:^',
@@ -102,7 +104,7 @@ describe(fixMissingDependencies.name, () => {
     const lib = packageJsons['libs/a'] as { devDependencies?: Record<string, string> }
     lib.devDependencies = { '@fix/b': 'workspace:^' }
     try {
-      await fixMissingDependencies({ logger })
+      await fixMissingDependencies(ctx)
     } finally {
       delete lib.devDependencies
     }
@@ -117,7 +119,7 @@ describe(fixMissingDependencies.name, () => {
   it('should check every lib and every app, and add a lib of the repo that an app imports as a devDependency: the app bundles it', async () => {
     vi.mocked(getImportsRecursively).mockResolvedValue({ local: { internal: ['@fix/c'], external: {} } } as never)
 
-    await fixMissingDependencies({ logger })
+    await fixMissingDependencies(ctx)
 
     expect(executed()).toEqual([
       'yarn workspace @fix/a add @fix/c@workspace:^',
@@ -128,7 +130,7 @@ describe(fixMissingDependencies.name, () => {
   it('should log a command that fails, run the ones after it, and then fail with the commands that failed', async () => {
     vi.mocked(runYarn).mockResolvedValueOnce(exits(1))
 
-    await expect(fixMissingDependencies({ logger })).rejects.toThrow(
+    await expect(fixMissingDependencies(ctx)).rejects.toThrow(
       'Could not fix the missing dependencies. These commands failed: yarn workspace @fix/a add @fix/b@workspace:^'
     )
 
@@ -141,22 +143,21 @@ describe(fixMissingDependencies.name, () => {
   it('should log a command that cannot be started at all, and fail the same way', async () => {
     vi.mocked(runYarn).mockRejectedValueOnce(new Error('spawn yarn ENOENT'))
 
-    await expect(fixMissingDependencies({ logger })).rejects.toThrow(
+    await expect(fixMissingDependencies(ctx)).rejects.toThrow(
       'These commands failed: yarn workspace @fix/a add @fix/b@workspace:^'
     )
     expect(logger.error).toHaveBeenCalledWith('spawn yarn ENOENT')
   })
 
-  it('should run each command of the package manager of the repo in the root, each word an argument', async () => {
-    await fixMissingDependencies({ logger })
+  it('should run each command of the package manager of the repo, each word an argument', async () => {
+    await fixMissingDependencies(ctx)
 
-    const [args, options] = vi.mocked(runYarn).mock.calls[1]
+    const [args] = vi.mocked(runYarn).mock.calls[1]
     expect(args).toEqual(['workspace', '@fix/a', 'add', 'ext-one@^1.0.0'])
-    expect(options).toMatchObject({ cwd: '/repo' })
   })
 
   it("should print the child's lines through the logger: what it writes to stderr as errors", async () => {
-    await fixMissingDependencies({ logger })
+    await fixMissingDependencies(ctx)
     const { onLine } = vi.mocked(runYarn).mock.calls[0][1]!
 
     onLine!('➤ YN0000: Done', 'stdout')

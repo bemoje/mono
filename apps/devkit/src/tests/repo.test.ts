@@ -1,8 +1,8 @@
-import type { ConsoleLike } from '@bemoje/cli/ConsoleLike'
 import type { RepoReport } from '../lib/repoReport'
 import { afterEach } from 'vitest'
 import { beforeEach } from 'vitest'
 import { createRepoReport } from '../lib/repoReport'
+import { createRunContext } from './helpers/createRunContext'
 import { defineTags } from '@bemoje/tags/defineTags'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
@@ -15,13 +15,6 @@ import { repoFilesAction } from '../commands/repo'
 import { repoTagsAction } from '../commands/repo'
 import { vi } from 'vitest'
 
-vi.mock('@bemoje/monorepo/getRepoRootDirpath', () => {
-  return {
-    getRepoRootDirpath: vi.fn(() => {
-      return 'C:/repo'
-    }),
-  }
-})
 vi.mock('../lib/repoReport', () => {
   return { createRepoReport: vi.fn(), loadRepoIndex: vi.fn() }
 })
@@ -87,7 +80,7 @@ const logger = {
   },
   error: vi.fn(),
   warn: vi.fn(),
-} as unknown as ConsoleLike
+}
 let printed: string[]
 beforeEach(() => {
   printed = []
@@ -102,8 +95,8 @@ afterEach(() => {
 
 describe(repoAction.name, () => {
   it('should print every tag, what devkit provides, the tools, what follows, and the number of files of each tool', async () => {
-    await repoAction({}, { logger })
-    expect(createRepoReport).toHaveBeenCalledWith('C:/repo')
+    await repoAction(createRunContext({ logger }))
+    expect(createRepoReport).toHaveBeenCalledWith()
     expect(printed).toEqual([
       'repo.config.ts of C:/repo',
       '',
@@ -144,7 +137,7 @@ describe(repoAction.name, () => {
       { file: 'libs/a/package.json', key: 'devkit.x', message: 'libs/a/package.json: devkit.x is unknown' },
     ]
     vi.mocked(createRepoReport).mockResolvedValue({ ...REPORT, problems })
-    await repoAction({}, { logger })
+    await repoAction(createRunContext({ logger }))
     expect(vi.mocked(logger.warn).mock.calls).toEqual([['libs/a/package.json: devkit.x is unknown']])
     expect(printed[0]).toBe('repo.config.ts of C:/repo')
     expect(process.exitCode).toBeUndefined()
@@ -157,12 +150,12 @@ describe(repoAction.name, () => {
         return !one.isProvided
       }),
     })
-    await repoAction({}, { logger })
+    await repoAction(createRunContext({ logger }))
     expect(printed[printed.indexOf('Tags that devkit provides') + 1]).toBe('Placeholders of a glob')
   })
 
   it('should list the files of each tag and of each tool with --files', async () => {
-    await repoAction({ files: true }, { logger })
+    await repoAction(createRunContext({ opts: { files: true }, logger }))
     expect(printed.slice(2, 10)).toEqual([
       'Tags: what each file is, and the number of files of the repo that have it',
       '  ts: 2 files, **/*.ts',
@@ -189,7 +182,7 @@ describe(repoAction.name, () => {
   })
 
   it('should print the report as JSON, with the number of files in place of the lists', async () => {
-    await repoAction({ json: true }, { logger })
+    await repoAction(createRunContext({ opts: { json: true }, logger }))
     const json = JSON.parse(printed.join('\n'))
     expect(json.workspaces).toEqual(REPORT.workspaces)
     expect(json.tags[0]).toEqual({ ...REPORT.tags[0], files: 2 })
@@ -198,7 +191,7 @@ describe(repoAction.name, () => {
   })
 
   it('should print the report as JSON with every list, with --files', async () => {
-    await repoAction({ json: true, files: true }, { logger })
+    await repoAction(createRunContext({ opts: { json: true, files: true }, logger }))
     expect(JSON.parse(printed.join('\n'))).toEqual(REPORT)
   })
 })
@@ -215,23 +208,23 @@ describe('the tags of a repo, asked', () => {
 
   describe(repoTagsAction.name, () => {
     it('should print the tags of each file, one that is not there too, after the problems of the config', async () => {
-      await repoTagsAction(['libs/a.test.ts', './new.ts', 'README.md'], {}, { logger })
+      await repoTagsAction(createRunContext({ args: [['libs/a.test.ts', './new.ts', 'README.md']], logger }))
       expect(printed).toEqual(['libs/a.test.ts   ts test lib', 'new.ts           ts', 'README.md        (no tag)'])
       expect(vi.mocked(logger.warn).mock.calls).toEqual([['repo.config.ts: tags.x is wrong']])
     })
 
     it('should print them as JSON', async () => {
-      await repoTagsAction(['b.ts'], { json: true }, { logger })
+      await repoTagsAction(createRunContext({ args: [['b.ts']], opts: { json: true }, logger }))
       expect(JSON.parse(printed.join('\n'))).toEqual({ 'b.ts': ['ts'] })
     })
   })
 
   describe(repoFilesAction.name, () => {
     it('should print the files of a query written as words, + for any of them', async () => {
-      await repoFilesAction(['ts', '!test'], {}, { logger })
+      await repoFilesAction(createRunContext({ args: [['ts', '!test']], logger }))
       expect(printed).toEqual(['libs/a.ts\nb.ts'])
       printed = []
-      await repoFilesAction(['test+lib', '!nowhere'], { json: true }, { logger })
+      await repoFilesAction(createRunContext({ args: [['test+lib', '!nowhere']], opts: { json: true }, logger }))
       expect(JSON.parse(printed.join('\n'))).toEqual(['libs/a.ts', 'libs/a.test.ts'])
       expect(vi.mocked(logger.warn).mock.calls).toContainEqual(['nowhere is no tag, so it selects nothing.'])
     })

@@ -1,14 +1,14 @@
 import repo from '../../../../repo.config.ts'
 import { CheckFailedError } from '../lib/CheckFailedError'
 import type { ConfigProblem } from '@bemoje/monorepo/ConfigProblem'
-import type { ConsoleLike } from '@bemoje/cli/ConsoleLike'
+import type { DevkitCommands } from '../lib/DevkitCommands'
 import type { LibPlatform } from '@bemoje/monorepo/LibPlatform'
 import type { NodeTie } from '@bemoje/monorepo/NodeTie'
+import type { RunContextOf } from '@bemoje/cli/RunContextOf'
 import { getAppBundleExternals } from '@bemoje/monorepo/getAppBundleExternals'
 import { getCopiedNameProblems } from '@bemoje/monorepo/getCopiedNameProblems'
 import { getLibNodeTies } from '@bemoje/monorepo/getLibNodeTies'
 import { getRepoFileProblems } from '@bemoje/monorepo/getRepoFileProblems'
-import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { getWorkspaceProblems } from '@bemoje/monorepo/getWorkspaceProblems'
 import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
 import { loadRepoGlobs } from '../lib/repoGlobs'
@@ -25,19 +25,19 @@ import { tagProblems } from '@bemoje/tags/tagProblems'
  * by their tags (`getRepoFileProblems`): a file git holds that is tagged `temp` or that no tag takes, and a file or a
  * place a tag names where nothing is.
  *
- * @param log - Where it prints: its `log`, `warn` and `error`.
+ * @param ctx - Its logger prints: its `log`, `warn` and `error`.
  * @throws {CheckFailedError} When a lib declared neutral is tied to node, the config has a problem, or a file of the
  * repo has one by its tags, after it has printed each of them. A lib that declares nothing is not there yet, and never fails the check.
  */
-export async function checkPlatforms(log: ConsoleLike): Promise<void> {
-  const root = getRepoRootDirpath()
+export async function checkPlatforms(ctx: RunContextOf<DevkitCommands['platform-check']>): Promise<void> {
+  const { logger: log } = ctx
   const workspaces = getWorkspaces()
   const tiesOf = await getLibNodeTies()
 
-  const invalid = (await getConfigProblems(root)).map((problem) => {
+  const invalid = (await getConfigProblems()).map((problem) => {
     return problem.message
   })
-  const ofFiles = (await getFileProblems(root)).map((problem) => {
+  const ofFiles = (await getFileProblems()).map((problem) => {
     return problem.message
   })
   // A lib whose declaration is not valid is in none of the lists: its problem says what is wrong
@@ -154,8 +154,8 @@ export async function checkPlatforms(log: ConsoleLike): Promise<void> {
  * (`getWorkspaceProblems`), the `devkit` field of every workspace (`Workspace.devkitSettings`), and the externals of
  * every app (`getAppBundleExternals`).
  */
-async function getConfigProblems(root: string): Promise<ConfigProblem[]> {
-  const { problems, tags } = await loadRepoGlobs(root)
+async function getConfigProblems(): Promise<ConfigProblem[]> {
+  const { problems, tags } = await loadRepoGlobs()
   const workspaces = getWorkspaces()
   return [
     ...problems,
@@ -183,8 +183,8 @@ async function getConfigProblems(root: string): Promise<ConfigProblem[]> {
 }
 
 /** What is wrong with the files of the repo by its tags (`getRepoFileProblems`). */
-async function getFileProblems(root: string) {
-  return getRepoFileProblems(repo, (await loadRepoGlobs(root)).tags)
+async function getFileProblems() {
+  return getRepoFileProblems(repo, (await loadRepoGlobs()).tags)
 }
 
 /** The ties of a lib as lines to read: grouped by built-in, package and lib, one example chain for each package. */

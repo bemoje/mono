@@ -1,8 +1,13 @@
-import type { ConsoleLike } from '@bemoje/cli/ConsoleLike'
+import type { DevkitCommands } from '../lib/DevkitCommands'
+import type { RunContextOf } from '@bemoje/cli/RunContextOf'
 import { countUniques } from '@bemoje/map/countUniques'
 import { createDependencyGraph } from '@bemoje/monorepo/createDependencyGraph'
 
-export async function importedFilesAction(n = '5000', _opts: unknown, { logger: log }: { logger: ConsoleLike }) {
+export async function importedFilesAction({
+  args,
+  logger: log,
+}: RunContextOf<DevkitCommands['report']['commands']['imported-files']>) {
+  const [n] = args
   const graph = await createDependencyGraph()
   const resolved = [...graph.modules.values()].flatMap((module) => {
     return module.dependencies

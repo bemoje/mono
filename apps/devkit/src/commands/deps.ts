@@ -1,8 +1,9 @@
-import type { ConsoleLike } from '@bemoje/cli/ConsoleLike'
+import type { DevkitCommands } from '../lib/DevkitCommands'
+import type { RunContextOf } from '@bemoje/cli/RunContextOf'
 import { createDependencyGraph } from '@bemoje/monorepo/createDependencyGraph'
 import { getWorkspaceDependencies } from '@bemoje/monorepo/getWorkspaceDependencies'
 
-export async function depsAction(_opts: object, { logger: log }: { logger: ConsoleLike }) {
+export async function depsAction({ logger: log }: RunContextOf<DevkitCommands['report']['commands']['deps']>) {
   const graph = await createDependencyGraph()
 
   for (const ws of graph.workspaces) {

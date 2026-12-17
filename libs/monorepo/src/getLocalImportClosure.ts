@@ -7,9 +7,10 @@ import upath from 'upath'
 /**
  * The files of the repo that the given files load when they run, however deep, the given files among them: what they
  * import and re-export by a relative path, and of the workspaces of the repo (`getWorkspaces`) by their package name
- * and the `exports` of their package.json: `import`, `export ... from`, `import()` and `require()` (`getFileImports`). A statement with the `type` keyword is not followed (`import type`, `export type`), as it is
- * left out when the code runs, and neither is a package from outside the repo. Braces of `type` names alone are
- * followed: with `verbatimModuleSyntax` the module still runs. As paths from the repo root, sorted.
+ * and the `exports` of their package.json: `import`, `export ... from`, `import()` and `require()` (`getFileImports`).
+ * A statement with the `type` keyword is not followed (`import type`, `export type`), as it is left out when the code
+ * runs, and neither is a package from outside the repo. Braces of `type` names alone are followed: with
+ * `verbatimModuleSyntax` the module still runs. As paths from the repo root, sorted.
  *
  * It parses each file by itself, and nothing is resolved by TypeScript or a bundler, so it is quick: for when what a
  * program reads has to be known every time it runs.

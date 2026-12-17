@@ -1,14 +1,13 @@
 import { choosePathsForToolCommandLine } from '../lib/choosePathsForToolCommandLine'
 import { createImportGraph } from '../lib/createImportGraph'
 import fs from 'fs-extra'
-import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { getTestsDependentOnChangesSinceLastCommit } from '@bemoje/monorepo/getTestsDependentOnChangesSinceLastCommit'
 import { getTestsDependentOnChangesSinceLastPush } from '@bemoje/monorepo/getTestsDependentOnChangesSinceLastPush'
 import { loadRepoGlobs } from '../lib/repoGlobs'
 import { runNpmBin } from '@bemoje/run/runNpmBin'
-import type { RunContext } from '@bemoje/cli/RunContext'
+import type { DevkitCommands } from '../lib/DevkitCommands'
 import type { RunContextAny } from '@bemoje/cli/RunContextAny'
-import type { DevkitGlobalOptions } from '../lib/DevkitGlobalOptions'
+import type { RunContextOf } from '@bemoje/cli/RunContextOf'
 
 /** The arguments of vitest for the tests a change affects, before their files. */
 const SELECTED_TESTS_ARGS = [
@@ -27,7 +26,7 @@ const ALL_TESTS_WITH_COVERAGE_ARGS = [
 ]
 
 /** `dk vitest-precommit`: runs the tests that the changes since the last commit affect. */
-export async function vitestPrecommitAction(ctx: RunContext<[], DevkitGlobalOptions>): Promise<void> {
+export async function vitestPrecommitAction(ctx: RunContextOf<DevkitCommands['vitest-precommit']>): Promise<void> {
   const imports = await importGraphOfRepo(ctx)
   const tests = await getTestsDependentOnChangesSinceLastCommit({ imports })
   await runSelectedTests(ctx, {
@@ -40,7 +39,7 @@ export async function vitestPrecommitAction(ctx: RunContext<[], DevkitGlobalOpti
  * `dk vitest-prepush`: runs the tests that the changes since the last push affect, or every test when the branch has
  * no upstream.
  */
-export async function vitestPrepushAction(ctx: RunContext<[], DevkitGlobalOptions>): Promise<void> {
+export async function vitestPrepushAction(ctx: RunContextOf<DevkitCommands['vitest-prepush']>): Promise<void> {
   const imports = await importGraphOfRepo(ctx)
   const tests = await getTestsDependentOnChangesSinceLastPush({ imports })
   if (tests === undefined) {
@@ -54,7 +53,7 @@ export async function vitestPrepushAction(ctx: RunContext<[], DevkitGlobalOption
 
 /** `dk vitest-prepublish`: runs every test with coverage: vitest fails for each file that is not covered in full. */
 export async function vitestPrepublishAction(): Promise<void> {
-  await runNpmBin('vitest', ALL_TESTS_WITH_COVERAGE_ARGS, { cwd: getRepoRootDirpath(), stdio: 'inherit' })
+  await runNpmBin('vitest', ALL_TESTS_WITH_COVERAGE_ARGS, { stdio: 'inherit' })
 }
 
 /** The globs of the repo (their problems are warnings: `platform-check` fails on them), then the graph of its imports. */

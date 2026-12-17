@@ -2,6 +2,7 @@ import repo from '../../../../repo.config.ts'
 import { findWorkspaceContaining } from '@bemoje/monorepo/findWorkspaceContaining'
 import fs from 'fs-extra'
 import { getLocalImportClosure } from '@bemoje/monorepo/getLocalImportClosure'
+import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
 import ts from 'typescript'
 import upath from 'upath'
@@ -24,10 +25,8 @@ export function getBuildCommandFiles(): string[] {
  * It follows from those files, so it is what they say: in this repo the tsconfig.json and
  * tsconfig.paths.json of the root, and the tsup.config.ts that every lib spreads. A config that is extended by
  * the name of a package is not followed: which version of it is installed is decided by the lockfile.
- *
- * @param root - The repo root.
  */
-export function getBuildRootConfigs(root: string): string[] {
+export function getBuildRootConfigs(): string[] {
   const built = getWorkspaces().filter((ws) => {
     return ws.kind
   })
@@ -53,6 +52,7 @@ export function getBuildRootConfigs(root: string): string[] {
       return ws.absolute(upath.join(ws.path, repo.workspace.tsupConfig))
     })
   )
+  const root = getRepoRootDirpath()
   return [
     ...new Set([
       ...[...found].map((file) => {
@@ -71,13 +71,11 @@ export function getBuildRootConfigs(root: string): string[] {
  * What every build reads besides the workspace and the workspaces it depends on, as paths from the repo root: the
  * files of the build commands, the config files outside the workspaces (`getBuildRootConfigs`), and what decides which
  * version of a package is installed.
- *
- * @param root - The repo root.
  */
-export function getBuildSharedInputs(root: string): string[] {
+export function getBuildSharedInputs(): string[] {
   return [
     ...getBuildCommandFiles(),
-    ...getBuildRootConfigs(root),
+    ...getBuildRootConfigs(),
     repo.paths.packageJson,
     repo.paths.lockfile,
     repo.paths.yarnrc,

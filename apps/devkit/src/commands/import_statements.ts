@@ -1,11 +1,14 @@
 import repo from '../../../../repo.config.ts'
-import type { ConsoleLike } from '@bemoje/cli/ConsoleLike'
+import type { DevkitCommands } from '../lib/DevkitCommands'
+import type { RunContextOf } from '@bemoje/cli/RunContextOf'
 import fse from 'fs-extra'
 
 /** The folder of a lib whose files export types, as the part of a path from the lib's folder. */
 const TYPES_FOLDER = `${repo.workspace.src}/${repo.workspace.types}/`
 
-export async function importStatementsAction(_opts: object, { logger }: { logger: ConsoleLike }) {
+export async function importStatementsAction({
+  logger,
+}: RunContextOf<DevkitCommands['report']['commands']['import-statements']>) {
   const lines = fse
     .globSync(`${repo.kinds.lib}/*/${repo.workspace.packageJson}`)
     .sort()

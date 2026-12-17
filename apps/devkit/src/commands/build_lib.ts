@@ -1,8 +1,8 @@
 import repo from '../../../../repo.config.ts'
 import type { BuildContext } from '../lib/buildWorkspaces'
 import type { BuildOutcome } from '../lib/buildWorkspaces'
-import type { BuildWorkspacesOptions } from '../lib/buildWorkspaces'
-import type { ConsoleLike } from '@bemoje/cli/ConsoleLike'
+import type { DevkitCommands } from '../lib/DevkitCommands'
+import type { RunContextOf } from '@bemoje/cli/RunContextOf'
 import type { Workspace } from '@bemoje/monorepo/Workspace'
 import type { WorkspaceLog } from '../lib/workspaceLog'
 import { buildWorkspacesAction } from '../lib/buildWorkspaces'
@@ -19,6 +19,7 @@ import fs from 'fs-extra'
 import { getImportedPackageNames } from '@bemoje/monorepo/getImportedPackageNames'
 import { getLibBuiltFiles } from '@bemoje/monorepo/getLibBuiltFiles'
 import { getLibBundleExternals } from '@bemoje/monorepo/getLibBundleExternals'
+import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { runNpmBin } from '@bemoje/run/runNpmBin'
 import { runProgram } from '@bemoje/run/runProgram'
 import { skipPrivateBuild } from '../lib/startBuild'
@@ -30,12 +31,8 @@ import { withBuildTsconfig } from '../lib/withBuildTsconfig'
 /**
  * `build-lib <workspaces...>`: builds the selected libs, up to `--concurrency` at a time (`buildWorkspacesAction`).
  */
-export async function buildLibAction(
-  selectors: string[],
-  opts: BuildWorkspacesOptions,
-  ctx: { logger: ConsoleLike }
-): Promise<void> {
-  await buildWorkspacesAction('lib', selectors, opts, buildLib, ctx)
+export async function buildLibAction(ctx: RunContextOf<DevkitCommands['build-lib']>): Promise<void> {
+  await buildWorkspacesAction('lib', ctx, buildLib)
 }
 
 /**
@@ -53,7 +50,7 @@ export async function buildLib(
   context: BuildContext,
   log: WorkspaceLog
 ): Promise<BuildOutcome> {
-  const { rootDirpath, rootPackageJson, sharedInputs } = context
+  const { rootPackageJson, sharedInputs } = context
   const { packageJson: pkg } = workspace
   const wsDir = workspace.path
   const buildDir = workspace.buildDir
@@ -200,7 +197,7 @@ export async function buildLib(
     const { failed, stdout } = await runProgram(process.execPath, args, {
       cwd: workspace.absolute(wsDir),
       // The source of the libs is read with the settings of the repo (decorators), not only of this lib's folder
-      env: { TSX_TSCONFIG_PATH: upath.join(rootDirpath, repo.paths.tsconfig) },
+      env: { TSX_TSCONFIG_PATH: upath.join(getRepoRootDirpath(), repo.paths.tsconfig) },
       reject: false,
       // What it writes to stdout is the answer, not something to print
       onLine: (line, stream) => {

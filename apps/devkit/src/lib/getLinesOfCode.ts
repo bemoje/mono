@@ -1,10 +1,8 @@
 import { filesTagged } from '@bemoje/tags/filesTagged'
 import fs from 'fs-extra'
-import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { isTagged } from '@bemoje/tags/isTagged'
 import { loadRepoIndex } from './repoReport'
 import strip from 'strip-comments'
-import upath from 'upath'
 
 /**
  * Calculates the total lines of code in the workspaces by category, by the tags of repo.config.ts: of the TypeScript
@@ -15,8 +13,7 @@ import upath from 'upath'
  * @throws {Error} When the repo has no repo.config.ts, with what it is for.
  */
 export async function getLinesOfCode() {
-  const root = getRepoRootDirpath()
-  const index = await loadRepoIndex(root)
+  const index = await loadRepoIndex()
   const ts = filesTagged(index, 'ts', { or: ['source', 'example'] }, '!temp', '!playground')
   const has = (file: string, ...names: string[]) => {
     return names.some((name) => {
@@ -26,24 +23,17 @@ export async function getLinesOfCode() {
   const isExample = (file: string) => {
     return has(file, 'example', 'benchmark')
   }
-  const lines = (files: string[]) => {
-    return countLines(
-      files.map((file) => {
-        return upath.join(root, file)
-      })
-    )
-  }
-  const source = lines(
+  const source = countLines(
     ts.filter((file) => {
       return !has(file, 'test') && !isExample(file)
     })
   )
-  const test = lines(
+  const test = countLines(
     ts.filter((file) => {
       return has(file, 'test')
     })
   )
-  const examples = lines(
+  const examples = countLines(
     ts.filter((file) => {
       return isExample(file)
     })
