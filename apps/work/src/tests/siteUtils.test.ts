@@ -27,11 +27,15 @@ import { emptyLawFields } from '../../site/src/utils/lawForm'
 import { markedParts } from '../../site/src/utils/paletteRank'
 import { parseLawFieldsDraft } from '../../site/src/utils/lawForm'
 import { nextChipId } from '../../site/src/utils/listChips'
+import { isTaskPlace } from '../../site/src/utils/workNames'
 import { isWorkPlace } from '../../site/src/utils/workNames'
+import { workOrTaskNameOf } from '../../site/src/utils/workNames'
+import { eventBody } from '../../site/src/utils/recordForm'
+import { subtaskProgress } from '../../site/src/utils/workLook'
 import { placeOfReference } from '../../site/src/utils/references'
 import { questionLabel } from '../../site/src/utils/questionNames'
 import { questionRowName } from '../../site/src/utils/questionNames'
-import { shortWorkName } from '../../site/src/utils/workNames'
+import { shortWorkOrTaskName } from '../../site/src/utils/workNames'
 import { progressWidth } from '../../site/src/utils/workLook'
 import { stageWords } from '../../site/src/utils/workLook'
 import { subtaskModelWords } from '../../site/src/utils/workLook'
@@ -115,11 +119,19 @@ describe(fromOldAddress.name, () => {
   })
 })
 
-describe(shortWorkName.name, () => {
+describe(shortWorkOrTaskName.name, () => {
   it("gives a work's name of its handle or of its name, and none of anything else", () => {
     const texts = ['w-12-search-index', 'w-12', 'w-0-x', 'w-12x', 'Q12', undefined]
-    expect(texts.map(shortWorkName)).toEqual(['w-12', 'w-12', '', '', '', ''])
+    expect(texts.map(shortWorkOrTaskName)).toEqual(['w-12', 'w-12', '', '', '', ''])
   })
+})
+
+describe(isTaskPlace.name, () => {
+  it.todo("should read #/t-N as a task's place and refuse t-0")
+})
+
+describe(workOrTaskNameOf.name, () => {
+  it.todo('should name a work w-N and a task t-N, and a handle of either by its short name')
 })
 
 describe(isWorkPlace.name, () => {
@@ -133,6 +145,14 @@ describe(isWorkPlace.name, () => {
       false,
     ])
   })
+})
+
+describe(eventBody.name, () => {
+  it.todo('should send the work or the task an event is of by the field of its kind')
+})
+
+describe(subtaskProgress.name, () => {
+  it.todo('should give a task no progress and no stage')
 })
 
 describe(questionRowName.name, () => {
@@ -288,6 +308,8 @@ describe(markedParts.name, () => {
 })
 
 describe(agentRunsOf.name, () => {
+  it.todo('should tie a dispatch to the join of an agent of a task, by the description the join keeps')
+
   const event = (id: string, minute: number, body: object) => {
     return storedEvent(id, `2026-12-13T10:${String(minute).padStart(2, '0')}:00Z`, body)
   }

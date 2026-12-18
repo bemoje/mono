@@ -4,7 +4,7 @@
  * pane, or its page, shown; it is kept in `localStorage`, so a reload and a new tab keep it.
  */
 import type { SiteWork } from '../../../src/server/siteFacts'
-import { workOfPlace } from '../utils/workNames'
+import { workOrTaskOfPlace } from '../utils/workNames'
 import { place } from './placeState'
 import { reactive } from 'vue'
 import { readStoredStrings } from '../utils/storage'
@@ -34,7 +34,7 @@ export function markLooked(handle: string): void {
 
 /** A work's page, shown, is looked at: again with every answer of the server, so what comes in meanwhile is seen. */
 watch([place, siteFacts], () => {
-  const work = siteFacts.value ? workOfPlace(place.value, siteFacts.value) : undefined
+  const work = siteFacts.value ? workOrTaskOfPlace(place.value, siteFacts.value) : undefined
   if (work) {
     markLooked(work.handle)
   }

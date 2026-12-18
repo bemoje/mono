@@ -8,17 +8,17 @@ import type { Place } from '../stores/placeState'
 import type { SiteFacts } from '../../../src/server/siteFacts'
 import type { SiteFound } from '../../../src/server/siteFacts'
 import type { SiteHit } from '../../../src/server/siteFacts'
-import type { SiteWork } from '../../../src/server/siteFacts'
+import type { SiteWorkOrTask } from '../../../src/server/siteFacts'
 import { workLook } from './workLook'
-import { workNameOf } from './workNames'
-import { workOfHandle } from './workNames'
+import { workOrTaskNameOf } from './workNames'
+import { workOrTaskOfHandle } from './workNames'
 import { questionName } from './questionNames'
 import { questionNumber } from './questionNames'
 import { questionRowName } from './questionNames'
 import { workAgentState } from './workLook'
 import { subtaskProgress } from './workLook'
 
-export type PaletteKind = 'work' | 'question' | 'law' | 'event' | 'paper' | 'file' | 'do'
+export type PaletteKind = 'work' | 'task' | 'question' | 'law' | 'event' | 'paper' | 'file' | 'do'
 
 /** What `Enter` does: go to a thing of a place, copy a path, or do one of the two things. */
 export type PaletteAction =
@@ -28,7 +28,7 @@ export type PaletteItem = {
   /** Unique among the items shown, and what the element's id is made of. */
   readonly id: string
   readonly kind: PaletteKind
-  /** The first column: `w-14`, `Q20`, `LAW-4`, a commit's hash, `paper`, `file`, the key of a thing to do. */
+  /** The first column: `w-14`, `t-3`, `Q20`, `LAW-4`, a commit's hash, `paper`, `file`, the key of a thing to do. */
   readonly label: string
   /** Before the text, not matched: where a paper's line is. */
   readonly lead: string
@@ -37,7 +37,7 @@ export type PaletteItem = {
   readonly note: string
   /** What waits or works: it ranks before what is closed. */
   readonly isOpen: boolean
-  /** The short name of its work, `w-14`, or none. */
+  /** The short name of its work or task, `w-14`, `t-3`, or none. */
   readonly work: string
   /** What a query may name it by exactly, small: `w-14`, `14`. */
   readonly names: readonly string[]
@@ -50,18 +50,20 @@ function paletteItem(
   return { lead: '', note: '', isOpen: false, work: '', names: [], ...made }
 }
 
-function workItem(work: SiteWork, now: number): PaletteItem {
-  const short = workNameOf(work)
+function workItem(work: SiteWorkOrTask, now: number): PaletteItem {
+  const short = workOrTaskNameOf(work)
   const look = workLook(work, workAgentState(work, now), subtaskProgress(work))
+  // A bare number names a work
+  const number = work.kind === 'work' ? [String(work.number)] : []
   return paletteItem({
-    id: `work:${short}`,
-    kind: 'work',
+    id: `${work.kind}:${short}`,
+    kind: work.kind,
     label: short,
     text: work.title,
     note: look.pill,
     isOpen: !work.closed,
     work: short,
-    names: [short, String(work.number), work.handle.toLowerCase()],
+    names: [short, ...number, work.handle.toLowerCase()],
     go: { to: short, name: '' },
   })
 }
@@ -143,7 +145,7 @@ function lawItems(facts: SiteFacts): PaletteItem[] {
 }
 
 /**
- * Everything of the site's data to go to, newest first within a kind: the works (this week's), the questions and
+ * Everything of the site's data to go to, newest first within a kind: the works and the tasks (this week's), the questions and
  * law proposals open or answered, the laws, and each other line of Activity. A question open goes to the Inbox,
  * one answered to its line in Activity.
  */
@@ -164,6 +166,9 @@ export function siteDataItems(facts: SiteFacts, rows: readonly ActivityRow[], no
     ...facts.works.toReversed().map((work) => {
       return workItem(work, now)
     }),
+    ...facts.tasks.toReversed().map((task) => {
+      return workItem(task, now)
+    }),
     ...questions,
     ...lawItems(facts),
     ...events,
@@ -176,18 +181,18 @@ function fileNameOf(path: string): string {
 
 /**
  * What the server found, in its order: a line of a paper goes to the paper in its work's page, a path to the page
- * of the work that changed it, or, when no work did, copies it. A hit of a work the data lacks is left out.
+ * of the work or task that changed it, or, when none did, copies it. A hit of one the data lacks is left out.
  */
 export function serverHitItems(found: SiteFound, facts: SiteFacts): PaletteItem[] {
   return found.hits.flatMap((hit): PaletteItem[] => {
-    const work = workOfHandle(facts, hit.work)
+    const work = workOrTaskOfHandle(facts, hit.work ?? hit.task)
     if (hit.line) {
       return work ? [paperLineItem({ path: hit.path, line: hit.line }, work)] : []
     }
-    const short = work ? workNameOf(work) : undefined
+    const short = work ? workOrTaskNameOf(work) : undefined
     return [
       paletteItem({
-        id: `file:${hit.work ?? ''}:${hit.path}`,
+        id: `file:${hit.work ?? hit.task ?? ''}:${hit.path}`,
         kind: 'file',
         label: 'file',
         text: hit.path,
@@ -202,8 +207,8 @@ export function serverHitItems(found: SiteFound, facts: SiteFacts): PaletteItem[
 /** A line of a paper the server found the words in. */
 type PaperLine = { readonly path: string; readonly line: NonNullable<SiteHit['line']> }
 
-function paperLineItem(hit: PaperLine, work: SiteWork): PaletteItem {
-  const short = workNameOf(work)
+function paperLineItem(hit: PaperLine, work: SiteWorkOrTask): PaletteItem {
+  const short = workOrTaskNameOf(work)
   return paletteItem({
     id: `paper:${hit.path}:${hit.line.n}`,
     kind: 'paper',
@@ -217,9 +222,9 @@ function paperLineItem(hit: PaperLine, work: SiteWork): PaletteItem {
 }
 
 /**
- * The two things to do, whatever the query is: record on the work in view (or on none, off a work's page), make a
- * law. `recordLabel` is what the record form says it is on: `w-14`, `none`, or nothing when it cannot be done (the
- * work is closed or the data lacks it). A page that is not live says so on each.
+ * The two things to do, whatever the query is: record on the work or task in view (or on none, off its page), make a
+ * law. `recordLabel` is what the record form says it is on: `w-14`, `t-3`, `none`, or nothing when it cannot be done
+ * (the work or task is closed or the data lacks it). A page that is not live says so on each.
  */
 export function doItems(how: {
   readonly recordLabel: string | undefined
@@ -236,7 +241,7 @@ export function doItems(how: {
             label: 'r',
             text:
               how.recordLabel === 'none'
-                ? `Record an event, on no work: ${kinds}`
+                ? `Record an event, on no work or task: ${kinds}`
                 : `Record on ${how.recordLabel}: ${kinds}`,
             go: { does: 'record' },
           }),

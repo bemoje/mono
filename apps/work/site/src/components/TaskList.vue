@@ -1,0 +1,89 @@
+<script setup lang="ts">
+/** The groups of the Tasks list, one table each; a row is an option of the shell's listbox. */
+import ListRow from './ListRow.vue'
+import { TASK_GROUPS } from '../utils/taskRows'
+import { computed } from 'vue'
+import { copyName } from '../stores/taskState'
+import { filterWords } from '../stores/taskState'
+import { goTo } from '../stores/placeState'
+import { moveBy } from '../stores/taskState'
+import { moveByGroup } from '../stores/taskState'
+import { nowMs } from '../stores/siteData'
+import { selectName } from '../stores/placeState'
+import { selectedRow } from '../stores/taskState'
+import { shortAge } from '../utils/times'
+import { shownRows } from '../stores/taskState'
+import { useListKeys } from '../composables/useListKeys'
+
+const groups = computed(() => {
+  if (shownRows.value.length === 0 && filterWords.value.trim()) {
+    return []
+  }
+  return TASK_GROUPS.map((group) => {
+    return {
+      ...group,
+      rows: shownRows.value.filter((row) => {
+        return row.group === group.id
+      }),
+    }
+  })
+})
+
+function selectedRowName(): string | undefined {
+  return selectedRow.value?.name
+}
+
+function goToSelectedTask(): boolean {
+  const name = selectedRow.value?.name
+  if (!name) {
+    return false
+  }
+  goTo(name)
+  return true
+}
+
+useListKeys({ moveBy, moveByGroup, copyName, selectedRowName }, { open: goToSelectedTask })
+</script>
+
+<template>
+  <div v-if="groups.length === 0" class="row empty">
+    <span class="meta">Nothing matches "{{ filterWords.trim() }}".</span>
+  </div>
+  <template v-for="group in groups" :key="group.id">
+    <div class="gh">
+      {{ group.title }}<span class="mono">{{ group.rows.length }}</span
+      ><span class="grow"></span><span v-if="group.note" class="note">{{ group.note }}</span>
+    </div>
+    <div v-if="group.rows.length === 0" class="row empty">
+      <span class="meta">{{ group.id === 'open' ? 'No task is open.' : 'No task was closed this week.' }}</span>
+    </div>
+    <table v-else class="g" role="presentation">
+      <colgroup>
+        <col class="k-label" />
+        <col class="k-pill" />
+        <col />
+        <col class="k-work" />
+        <col class="k-age" />
+      </colgroup>
+      <tbody>
+        <ListRow
+          v-for="row in group.rows"
+          :key="row.name"
+          :name="row.name"
+          :is-dim="row.isDim"
+          :selected-row-name="selectedRowName"
+          @select="selectName">
+          <td class="id">{{ row.name }}</td>
+          <td>
+            <span :class="['pill', `p-${row.tone}`]"><span :class="row.mark"></span>{{ row.pill }}</span>
+          </td>
+          <td class="title">
+            <div class="cut">{{ row.title }}</div>
+          </td>
+          <td class="id">{{ row.commits }}</td>
+          <td class="t">{{ shortAge(nowMs, row.at) }}</td>
+        </ListRow>
+      </tbody>
+    </table>
+  </template>
+</template>

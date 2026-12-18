@@ -16,7 +16,9 @@ import { EVENT_FIELDS } from '../events/eventFields'
 import type { EventField } from '../events/eventFields'
 import type { Law } from '../laws/lawBook'
 import type { AgentActivity } from '../agents/agentActivity'
+import type { TaskStatus } from '../status/gatherStatus'
 import type { WorkStatus } from '../status/gatherStatus'
+import type { GatePass } from '../works/gatePasses'
 import type { WorkSubtask } from '../works/workSubtasks'
 import type { RunGit } from '../git/runGit'
 import type { Settlement } from '../events/settlement'
@@ -144,8 +146,10 @@ export type SiteAgentTexts = {
 /** Where `GET /api/find?q=` found the words: in a paper's line, or in the path of a file a commit or an agent wrote. */
 export type SiteHit = {
   readonly path: string
-  /** The work of the paper, the commit or the agent; none for an agent of no work. */
+  /** The work of the paper, the commit or the agent. */
   readonly work?: string
+  /** The task of the paper, the commit or the agent. */
+  readonly task?: string
   /** In a paper: the line's number, from 1, and the line cut around the hit. */
   readonly line?: { readonly n: number; readonly text: string }
 }
@@ -153,8 +157,8 @@ export type SiteHit = {
 /** `GET /api/find?q=`: the first hits, and whether there were more. */
 export type SiteFound = { readonly hits: readonly SiteHit[]; readonly more: boolean }
 
-/** A work, open or closed this week. */
-export type SiteWork = {
+/** What a work and a task have alike on the site: the story of their agents, commits, gate passes and papers. */
+type SiteStory = {
   readonly handle: string
   readonly number: number
   readonly title: string
@@ -162,26 +166,43 @@ export type SiteWork = {
   readonly closed?: { readonly at: string; readonly outcome: 'done' | 'given-up' }
   /** Its folder, from the main checkout; it may not be there. */
   readonly folder: string
-  /** The paths of its design and plan among its papers. */
-  readonly design?: string
-  readonly plan?: string
   /** When the newest thing known of it came in: an event of it, a commit. */
   readonly newsAt: string
-  /** The subtasks of its definition; none with no definition. */
-  readonly subtasks: readonly SiteSubtask[]
   /** Newest first. */
   readonly commits: readonly SiteCommit[]
+  /** The passes of a gate run on one of its commits, or on a parent of one before it was made, oldest first. */
+  readonly gatePasses: readonly GatePass[]
   readonly agents: readonly SiteAgent[]
-  /** Its design, its plan, then the files of its folder, newest first. */
+  /** The files of its folder, newest first; a work's design and plan come first. */
   readonly papers: readonly SitePaper[]
   /** What Claude is to do about it now, most urgent first. */
   readonly forClaude: readonly string[]
+}
+
+/** A work, open or closed this week. */
+export type SiteWork = SiteStory & {
+  readonly kind: 'work'
+  /** The paths of its design and plan among its papers. */
+  readonly design?: string
+  readonly plan?: string
+  /** The subtasks of its definition; none with no definition. */
+  readonly subtasks: readonly SiteSubtask[]
   /** Its spec's subtasks, when they are a definition: `stage` says what keeps them from being one. */
   readonly definition?: SiteDefinition
   readonly stage: SiteStage
   /** What it owes next, in a line. */
   readonly owed: string
 }
+
+/** A task, open or closed this week. */
+export type SiteTask = SiteStory & {
+  readonly kind: 'task'
+  /** Why it may not close as done now, of an open task; none when it may. */
+  readonly closeRefusal?: string
+}
+
+/** A work or a task: what the console lists and gives a page. */
+export type SiteWorkOrTask = SiteWork | SiteTask
 
 /** A law of the book, standing or repealed, with what is open about it. */
 export type SiteLaw = Law & {
@@ -201,8 +222,8 @@ export type SiteFacts = {
   readonly open: SiteOpenMatters
   /** In the order opened. */
   readonly works: readonly SiteWork[]
-  /** The agents of the open tasks, until the site lists the tasks themselves. */
-  readonly agentsWithNoWork: readonly SiteAgent[]
+  /** The open tasks and those closed this week, in the order opened. */
+  readonly tasks: readonly SiteTask[]
   /** By agent. */
   readonly live: Readonly<Record<string, SiteAgentActivity>>
   /** What each agent did, by agent, the newest first: what was kept, for an agent from before they were kept its last. */
@@ -295,15 +316,35 @@ function siteSubtasks(status: WorkStatus, facts: StatusFacts, questions: readonl
   })
 }
 
-type WorkContext = {
+type StoryContext = {
   readonly facts: StatusFacts
   readonly questions: readonly SiteQuestion[]
   readonly forClaude: readonly AttentionItem[]
   readonly texts: KeptTexts
 }
 
-function siteWork(status: WorkStatus, context: WorkContext): SiteWork {
-  const { kind: _kind, ownBuilds: _own, design: _design, plan: _plan, ...work } = status.work
+/** What a work and a task have alike, of the status of either. */
+function siteStory(status: WorkStatus | TaskStatus, context: StoryContext): SiteStory {
+  const { handle, number, title, openedAt, folder, closed } = 'work' in status ? status.work : status.task
+  return {
+    handle,
+    number,
+    title,
+    openedAt,
+    ...(closed ? { closed } : {}),
+    folder,
+    newsAt: status.newsAt,
+    commits: status.commits,
+    gatePasses: status.gatePasses,
+    agents: withKeptTextFlags(status.agents, context.texts),
+    papers: status.papers.map(sitePaper),
+    forClaude: context.forClaude.flatMap((attention) => {
+      return attention.who === 'lead' && (attention.work ?? attention.task) === handle ? [attention.say] : []
+    }),
+  }
+}
+
+function siteWork(status: WorkStatus, context: StoryContext): SiteWork {
   const designAndPlan = designAndPlanOf(
     status.work,
     status.papers.map((paper) => {
@@ -311,19 +352,21 @@ function siteWork(status: WorkStatus, context: WorkContext): SiteWork {
     })
   )
   return {
-    ...work,
+    ...siteStory(status, context),
+    kind: 'work',
     ...designAndPlan,
-    newsAt: status.newsAt,
     subtasks: siteSubtasks(status, context.facts, context.questions),
-    commits: status.commits,
-    agents: withKeptTextFlags(status.agents, context.texts),
-    papers: status.papers.map(sitePaper),
-    forClaude: context.forClaude.flatMap((item) => {
-      return item.who === 'lead' && item.work === work.handle ? [item.say] : []
-    }),
     ...(status.definition ? { definition: status.definition } : {}),
     stage: status.stage,
-    owed: owedNext(status.stage, work.handle),
+    owed: owedNext(status.stage, status.work.handle),
+  }
+}
+
+function siteTask(status: TaskStatus, context: StoryContext): SiteTask {
+  return {
+    ...siteStory(status, context),
+    kind: 'task',
+    ...(status.closeRefusal === undefined ? {} : { closeRefusal: status.closeRefusal }),
   }
 }
 
@@ -379,12 +422,9 @@ export function siteFacts(mainCheckout: string, how: { readonly run: RunGit; rea
     works: facts.works.map((status) => {
       return siteWork(status, context)
     }),
-    agentsWithNoWork: withKeptTextFlags(
-      facts.tasks.flatMap((status) => {
-        return status.task.closed ? [] : status.agents
-      }),
-      texts
-    ),
+    tasks: facts.tasks.map((status) => {
+      return siteTask(status, context)
+    }),
     live,
     dids: didsOfAgents(live, readAllAgentDids(mainCheckout)),
     events: facts.events.map(siteEvent),

@@ -41,7 +41,7 @@ export function goneWords(row: InboxRow, facts: SiteFacts): string {
   if (row.thing.kind === 'agent') {
     return `${row.label} reported.`
   }
-  if (row.thing.kind === 'work') {
+  if (row.thing.kind === 'work' || row.thing.kind === 'task') {
     return `${row.label} was closed.`
   }
   return `${row.label} is no longer open.`

@@ -16,7 +16,7 @@ import { searchPapersAndFiles } from '../api/siteApi'
 import { focusList } from '../utils/focusList'
 import { serverHitItems } from '../utils/paletteItems'
 import { goTo } from './placeState'
-import { isWorkPlace } from '../utils/workNames'
+import { isWorkOrTaskPlace } from '../utils/workNames'
 import { siteDataItems } from '../utils/paletteItems'
 import { connectionLost } from './siteData'
 import { nextTick } from 'vue'
@@ -41,7 +41,7 @@ export type PaletteNarrowing = '' | Exclude<PaletteKind, 'do'>
 /** What the server is asked after a keystroke has been still this long, and for at least this many characters. */
 const SEARCH_PAUSE_MS = 250
 const SEARCH_MIN_LENGTH = 2
-/** The longest query: the server's own limit, and the longest title a work is opened with from here. */
+/** The longest query: the server's own limit. */
 export const QUERY_MAX_LENGTH = 200
 const LOCAL_ITEMS_MAX = 8
 const PAPERS_MAX = 5
@@ -49,12 +49,13 @@ const FILES_MAX = 4
 const NARROWED_ITEMS_MAX = 30
 
 /** The kinds Tab goes through, round to everything. */
-const NARROWINGS: readonly PaletteNarrowing[] = ['', 'work', 'question', 'law', 'event', 'paper', 'file']
+const NARROWINGS: readonly PaletteNarrowing[] = ['', 'work', 'task', 'question', 'law', 'event', 'paper', 'file']
 
 /** What the footer says Tab does, for each kind: `only works`. */
 export const NARROWING_WORDS: Readonly<Record<PaletteNarrowing, string>> = {
   '': 'everything',
   'work': 'works',
+  'task': 'tasks',
   'question': 'questions',
   'law': 'laws',
   'event': 'events',
@@ -91,7 +92,7 @@ export const markedPhrase = computed(() => {
 })
 
 const paletteView = computed(() => {
-  return { work: isWorkPlace(place.value) ? place.value : '' }
+  return { work: isWorkOrTaskPlace(place.value) ? place.value : '' }
 })
 
 const localItemsRanked = computed(() => {

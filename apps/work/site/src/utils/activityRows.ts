@@ -9,13 +9,13 @@
  * - An agent's run is one line from sent to reported: its `agent-dispatched`, `agent-joined` and every
  *   `agent-reported` (the hook's and the lead's), tied together as `agentRunsOf` says. The run stands at its first
  *   report, or at its dispatch while it is open.
- * - A commit is a line of its own, from the works' commits.
+ * - A commit is a line of its own, from the commits of the works and tasks.
  * - Every other event is one line. A type this file does not know is shown by its type, with its first field.
  */
 import type { SiteCommit } from '../../../src/server/siteFacts'
 import type { SiteEvent } from '../../../src/server/siteFacts'
 import type { SiteEventOf } from '../../../src/server/siteFacts'
-import type { WorkPlace } from './workNames'
+import type { WorkOrTaskPlace } from './workNames'
 import type { SiteFacts } from '../../../src/server/siteFacts'
 import type { RunEvents } from './agentRuns'
 import type { Mark } from './look'
@@ -24,9 +24,9 @@ import { agentRunsOf } from './agentRuns'
 import { agentStateAt } from '../../../src/agents/agentStatus'
 import { clockTime } from './times'
 import { localDay } from './times'
-import { workOfHandle } from './workNames'
+import { workOrTaskOfHandle } from './workNames'
 import { questionLabel } from './questionNames'
-import { shortWorkName } from './workNames'
+import { shortWorkOrTaskName } from './workNames'
 import { shortSha } from './workNames'
 import { settledHowWords } from './settlements'
 import { shortSpan } from './times'
@@ -57,10 +57,10 @@ export type ActivityRow = {
   readonly note?: string
   /** The thing in one line, whole: what the pane leads with. */
   readonly headline: string
-  /** The handle of its work, or none. */
+  /** The handle of its work or task, or none. */
   readonly workHandle: string
-  /** The name of its work, `w-12`, or none. */
-  readonly workName: WorkPlace | ''
+  /** The name of its work or task, `w-12`, `t-3`, or none. */
+  readonly workName: WorkOrTaskPlace | ''
   readonly at: string
   /** `at` in milliseconds since the epoch: what the rows are sorted by. */
   readonly atMs: number
@@ -185,7 +185,7 @@ function otherLook(pill: string, text: string, tone: Tone = 'idle'): ActivityLoo
 }
 
 function workTitle(handle: string | undefined, facts: SiteFacts): string {
-  return workOfHandle(facts, handle)?.title ?? handle ?? ''
+  return workOrTaskOfHandle(facts, handle)?.title ?? handle ?? ''
 }
 
 /** The first field of a type the table names, for a type this file does not know. */
@@ -266,7 +266,8 @@ function lookOfEvent(event: SiteEvent, facts: SiteFacts): ActivityLook {
       return otherLook('opened', event.title)
     }
     case 'task-closed': {
-      return otherLook('closed', `${event.task}, ${event.outcome === 'done' ? 'done' : 'given up'}`, 'done')
+      const text = `${workTitle(event.task, facts)}, ${event.outcome === 'done' ? 'done' : 'given up'}`
+      return otherLook('closed', text, 'done')
     }
     case 'subtask-done': {
       const subtask = event.subtask === undefined ? 'A subtask' : `Subtask ${event.subtask}`
@@ -333,7 +334,7 @@ type RowSource = {
 
 function activityRow(look: ActivityLook, source: RowSource): ActivityRow {
   const { name, at, workHandle, events, commit, run } = source
-  const workName = shortWorkName(workHandle)
+  const workName = shortWorkOrTaskName(workHandle)
   return {
     name,
     kind: look.kind,
@@ -371,7 +372,13 @@ function commitRow(commit: SiteCommit): ActivityRow {
     headline: commit.subject,
     isDim: commit.merge,
   }
-  return activityRow(look, { name: commit.sha, at: commit.at, workHandle: commit.work ?? '', events: [], commit })
+  return activityRow(look, {
+    name: commit.sha,
+    at: commit.at,
+    workHandle: commit.work ?? commit.task ?? '',
+    events: [],
+    commit,
+  })
 }
 
 function eventsOfRun(run: RunEvents): SiteEvent[] {
@@ -399,13 +406,10 @@ function runRow(run: RunEvents): ActivityRow {
   const sentAt = began ?? first?.at ?? ''
   const what = joined?.what ?? dispatched?.what ?? ''
   const role = joined?.role ?? dispatched?.role ?? (what || 'agent')
-  const workHandle =
-    joined?.work ??
-    dispatched?.work ??
-    reports.find((report) => {
-      return report.work
-    })?.work ??
-    ''
+  const owner = [joined, dispatched, ...reports].find((event) => {
+    return (event?.work ?? event?.task) !== undefined
+  })
+  const workHandle = owner?.work ?? owner?.task ?? ''
   const did = firstLine(summary?.did) || what
   const when = runTimeText({ began, endedAt: ended?.at, sentAt })
   const text = `${when}${ended && did ? `: ${did}` : ''}`
@@ -494,7 +498,7 @@ function foldedEventRow(
   return activityRow(withSettlement(base, folded.settled), {
     name: event.id,
     at: last.at,
-    workHandle: event.work ?? '',
+    workHandle: event.work ?? event.task ?? '',
     events,
   })
 }
@@ -522,8 +526,8 @@ export function activityRows(facts: SiteFacts): ActivityRow[] {
     const folded = { reworded: index.rewordedOf.get(event.id) ?? [], settled: index.settledOf.get(event.id) }
     return [foldedEventRow(event, folded, facts)]
   })
-  const commits = facts.works.flatMap((work) => {
-    return work.commits.map(commitRow)
+  const commits = [...facts.works, ...facts.tasks].flatMap((item) => {
+    return item.commits.map(commitRow)
   })
   return [...eventRows, ...runs.map(runRow), ...commits].sort((a, b) => {
     return b.atMs - a.atMs || b.name.localeCompare(a.name)
@@ -567,7 +571,7 @@ export function eventFieldsShown(
 ): { readonly name: string; readonly value: string | readonly string[] }[] {
   const fields = fieldsOfEvent(event)
   const own = Object.keys(facts.eventFields[event.type] ?? {})
-  const base = new Set(['id', 'at', 'type', 'by', 'work', 'agent', 'session'])
+  const base = new Set(['id', 'at', 'type', 'by', 'work', 'task', 'agent', 'session'])
   const extra = Object.keys(fields).filter((name) => {
     return !base.has(name) && !own.includes(name)
   })

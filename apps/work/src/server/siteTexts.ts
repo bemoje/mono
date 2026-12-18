@@ -29,6 +29,7 @@ import { questionName } from '../events/questions'
 import { readPaper } from './paperReading'
 import { readPaperFile } from '../works/paperJudging'
 import type { ShownWeek } from '../works/shownWeek'
+import type { WorkOrTask } from '../works/workOrTask'
 import { shownWeek } from '../works/shownWeek'
 
 const SEARCH_QUERY_MIN_LENGTH = 2
@@ -43,7 +44,7 @@ const AGENT_ID_MAX_LENGTH = 100
 
 type How = { readonly run: RunGit; readonly now: number }
 
-/** What a text may name: the questions, the laws and the works of this week. */
+/** What a text may name: the questions, the laws, and the works and tasks of this week. */
 function referenceTargetsOf(mainCheckout: string, week: ShownWeek): ReferenceTargets {
   const questions = week.events.flatMap((event) => {
     const name = event.type === 'awaiting-owner' ? questionName(event) : undefined
@@ -52,16 +53,21 @@ function referenceTargetsOf(mainCheckout: string, week: ShownWeek): ReferenceTar
   const laws = readLawBook(mainCheckout).laws.map((law) => {
     return `LAW-${law.number}`
   })
-  const handles = week.works.map((work) => {
-    return work.handle
+  const items = [...week.works, ...week.tasks]
+  const handles = items.map((item) => {
+    return item.handle
   })
+  const handlesByNumber = (kind: WorkOrTask['kind']) => {
+    return new Map(
+      items.flatMap((item) => {
+        return item.kind === kind ? [[item.number, item.handle] as const] : []
+      })
+    )
+  }
   return {
     ids: new Set([...questions, ...laws, ...handles]),
-    works: new Map(
-      week.works.map((work) => {
-        return [work.number, work.handle]
-      })
-    ),
+    works: handlesByNumber('work'),
+    tasks: handlesByNumber('task'),
   }
 }
 
@@ -69,7 +75,7 @@ function referenceTargetsOf(mainCheckout: string, week: ShownWeek): ReferenceTar
 export function paperTextAndHtml(mainCheckout: string, asked: string, how: How): SitePaperText {
   const week = shownWeek(mainCheckout, how)
   const text = readPaper(mainCheckout, asked, {
-    listed: listedPapers(mainCheckout, week.works, how.run),
+    listed: listedPapers(mainCheckout, [...week.works, ...week.tasks], how.run),
     run: how.run,
   })
   return { path: asked, text, html: paperHtml(path.basename(asked), text, referenceTargetsOf(mainCheckout, week)) }
@@ -118,52 +124,61 @@ function cutAround(line: string, at: number): string {
   return `${start > 0 ? '...' : ''}${cut}${start + HIT_LINE_MAX_LENGTH < line.length ? '...' : ''}`
 }
 
+/** The field of a hit that names the work or the task it is of. */
+function ownerOfHit(of: {
+  readonly kind: WorkOrTask['kind']
+  readonly handle: string
+}): Pick<SiteHit, 'work' | 'task'> {
+  return of.kind === 'work' ? { work: of.handle } : { task: of.handle }
+}
+
 /** The lines of a paper the phrase is in. */
 function hitsInPaper(paper: ListedPaper, text: string, phrase: string): SiteHit[] {
   return text.split(/\r?\n/).flatMap((line, index) => {
     const at = line.toLowerCase().indexOf(phrase)
     return at === -1
       ? []
-      : [{ path: paper.path, work: paper.work, line: { n: index + 1, text: cutAround(line, at) } }]
+      : [{ path: paper.path, ...ownerOfHit(paper), line: { n: index + 1, text: cutAround(line, at) } }]
   })
 }
 
-/** The files the commits of each work and the agents of the works changed, each once with its work. */
+/** The files the commits of each work and task and the agents of them changed, each once with its work or task. */
 function changedFilesOfWeek(mainCheckout: string, week: ShownWeek, run: RunGit): SiteHit[] {
-  const commits = readCommitsByHandle(mainCheckout, week.works, run)
-  const ofCommits = week.works.flatMap((work) => {
-    return filesOfCommits(commits.get(work.handle) ?? []).map((file) => {
-      return { path: file, work: work.handle }
+  const items = [...week.works, ...week.tasks]
+  const commits = readCommitsByHandle(mainCheckout, items, run)
+  const ofCommits = items.flatMap((item) => {
+    return filesOfCommits(commits.get(item.handle) ?? []).map((file) => {
+      return { path: file, ...ownerOfHit(item) }
     })
   })
-  const workHandleOfAgent = new Map(
-    week.works.flatMap((work) => {
-      return agentsOf(week.events, work.handle).map((agent) => {
-        return [agent.id, work.handle] as const
+  const ownerOfAgent = new Map(
+    items.flatMap((item) => {
+      return agentsOf(week.events, item.handle).map((agent) => {
+        return [agent.id, ownerOfHit(item)] as const
       })
     })
   )
   const ofAgents = Object.entries(readAllAgentActivity(mainCheckout)).flatMap(([agent, activity]) => {
-    const workHandle = workHandleOfAgent.get(agent)
+    const owner = ownerOfAgent.get(agent)
     return activity.files.map((file) => {
-      return { path: file.path, ...(workHandle ? { work: workHandle } : {}) }
+      return { path: file.path, ...owner }
     })
   })
-  const byWorkAndPath = new Map<string, SiteHit>()
+  const byOwnerAndPath = new Map<string, SiteHit>()
   for (const file of [...ofCommits, ...ofAgents]) {
-    const key = `${file.work ?? ''} ${file.path}`
-    if (!byWorkAndPath.has(key)) {
-      byWorkAndPath.set(key, file)
+    const key = `${file.work ?? ''} ${file.task ?? ''} ${file.path}`
+    if (!byOwnerAndPath.has(key)) {
+      byOwnerAndPath.set(key, file)
     }
   }
-  return [...byWorkAndPath.values()]
+  return [...byOwnerAndPath.values()]
 }
 
-/** Where the phrase of `query` is: in the papers of the newest works first, then in the paths of changed files. */
+/** Where the phrase of `query` is: in the papers of the newest works and tasks first, then in the paths of changed files. */
 export function searchPapersAndChangedFiles(mainCheckout: string, query: string, how: How): SiteFound {
   const phrase = checkedSearchPhrase(query)
   const week = shownWeek(mainCheckout, how)
-  const listed = listedPapers(mainCheckout, [...week.works].reverse(), how.run)
+  const listed = listedPapers(mainCheckout, [...week.works, ...week.tasks].reverse(), how.run)
   const hits: SiteHit[] = []
   for (const paper of listed.slice(0, SEARCH_PAPERS_MAX)) {
     const read = readPaperFile(mainCheckout, paper.path, { folder: paper.folder, run: how.run })

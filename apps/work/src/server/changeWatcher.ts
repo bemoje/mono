@@ -1,19 +1,21 @@
 /**
- * When what the site shows has changed: the database of the work, the law book, a commit, or a paper of a work it
+ * When what the site shows has changed: the database of the work, the law book, a commit, or a paper of a work or a task it
  * shows. Nothing tells a process that another wrote the database, so the server looks at the files a few times a
  * second: when one was written since, has another size, or a paper was added or removed, the site asks for its rows
- * again. The works shown are read again only when the database changed: a look is a stat of each file, and a listing
- * of each shown work's folder.
+ * again. The works and tasks shown are read again only when the database changed: a look is a stat of each file, and a listing
+ * of each shown folder.
  */
 import { LAWS_TEXT_FILE } from '../laws/lawsText'
 import { LAW_BOOK_FILE } from '../laws/lawBookFile'
 import { DATABASE_FILE } from '../database/database'
-import type { Work } from '../works/works'
+import type { WorkOrTask } from '../works/workOrTask'
 import fs from 'node:fs'
 import { isFileSystemError } from '../fileSystemError'
 import { paperPathsOf } from '../works/papers'
 import path from 'node:path'
+import { locatedTask } from '../works/workFolders'
 import { locatedWork } from '../works/workFolders'
+import { tasksOf } from '../tasks/tasks'
 import { worksOf } from '../works/works'
 import { readEvents } from '../database/eventsTable'
 import { toError } from '@bemoje/object/toError'
@@ -55,19 +57,19 @@ export function changeListenerOf(mainCheckout: string): ListenForChanges {
   }
 }
 
-/** Calls `onChange` each time the watched files or the papers of the shown works have changed, until the returned function is called. */
+/** Calls `onChange` each time the watched files or the papers of the shown works and tasks have changed, until the returned function is called. */
 function watchForChanges(mainCheckout: string, onChange: () => void): () => void {
-  let works = worksShown(mainCheckout)
+  let shown = shownIn(mainCheckout)
   let lastSeen = {
     watchedFiles: fingerprint(mainCheckout, WATCHED_FILES),
-    papers: fingerprint(mainCheckout, paperPathsOfWorks(mainCheckout, works)),
+    papers: fingerprint(mainCheckout, paperPathsOfShown(mainCheckout, shown)),
   }
   const timer = setInterval(() => {
     const watchedFiles = fingerprint(mainCheckout, WATCHED_FILES)
     if (watchedFiles !== lastSeen.watchedFiles) {
-      works = worksShown(mainCheckout)
+      shown = shownIn(mainCheckout)
     }
-    const seen = { watchedFiles, papers: fingerprint(mainCheckout, paperPathsOfWorks(mainCheckout, works)) }
+    const seen = { watchedFiles, papers: fingerprint(mainCheckout, paperPathsOfShown(mainCheckout, shown)) }
     if (seen.watchedFiles !== lastSeen.watchedFiles || seen.papers !== lastSeen.papers) {
       lastSeen = seen
       onChange()
@@ -78,18 +80,24 @@ function watchForChanges(mainCheckout: string, onChange: () => void): () => void
   }
 }
 
-/** The works the site shows, open or closed this week, each with its folder where it is now: found with no git, as often as the database changes. */
-function worksShown(mainCheckout: string): Work[] {
-  return worksOf(withoutLongClosed(readEvents(mainCheckout), Date.now())).map((work) => {
-    return locatedWork(mainCheckout, work)
-  })
+/** The works and tasks the site shows, open or closed this week, each with its folder where it is now: found with no git, as often as the database changes. */
+function shownIn(mainCheckout: string): WorkOrTask[] {
+  const events = withoutLongClosed(readEvents(mainCheckout), Date.now())
+  return [
+    ...worksOf(events).map((work) => {
+      return locatedWork(mainCheckout, work)
+    }),
+    ...tasksOf(events).map((task) => {
+      return locatedTask(mainCheckout, task)
+    }),
+  ]
 }
 
-/** The paths of the papers of `works`; none when a folder cannot be listed (one moved while it was), which the next look finds. */
-function paperPathsOfWorks(mainCheckout: string, works: readonly Work[]): string[] {
+/** The paths of the papers of `shown`; none when a folder cannot be listed (one moved while it was), which the next look finds. */
+function paperPathsOfShown(mainCheckout: string, shown: readonly WorkOrTask[]): string[] {
   try {
-    return works.flatMap((work) => {
-      return paperPathsOf(mainCheckout, work)
+    return shown.flatMap((item) => {
+      return paperPathsOf(mainCheckout, item)
     })
   } catch (error) {
     if (isFileSystemError(error)) {
@@ -113,7 +121,7 @@ function fingerprint(mainCheckout: string, files: readonly string[]): string {
 }
 
 /**
- * Whether a file is a gate's log, `gate-<role>.log` in a work's folder: written many times a second while a gate runs,
+ * Whether a file is a gate's log, `gate-<role>.log` in a work's or a task's folder: written many times a second while a gate runs,
  * and not shown live, so only its coming and going counts as a change.
  */
 function isGateLog(file: string): boolean {

@@ -10,6 +10,7 @@ import type { SiteSettlementRefusal } from './siteFacts'
 import type { WrittenEvent } from '../events/writtenEvent'
 import type { RecordingContext } from '../commands/recordingContext'
 import { CLOSE_OUTCOMES } from '../events/writtenEvent'
+import type { CloseOutcome } from '../events/writtenEvent'
 import { agentTextsAndHtml } from './siteTexts'
 import { appendEvents } from '../database/eventsTable'
 import { checkedLawDraft } from '../laws/lawBookFile'
@@ -19,7 +20,11 @@ import { searchPapersAndChangedFiles } from './siteTexts'
 import { isObject } from '@bemoje/is/isObject'
 import { refreshStatus } from '../status/statusFile'
 import { namedBy } from '../works/workOrTask'
+import type { WorkOrTask } from '../works/workOrTask'
+import { closeRefusalOf } from '../commands/closeCommands'
+import { requireOneOpenTask } from '../tasks/tasks'
 import { requireOneOpenWork } from '../works/works'
+import { tasksOf } from '../tasks/tasks'
 import { checkedEvent } from '../events/eventFields'
 import { openMatters } from '../events/openMatters'
 import { paperTextAndHtml } from './siteTexts'
@@ -139,10 +144,13 @@ function settlementCheck(fields: Fields, context: ApiContext): (held: readonly W
   }
 }
 
-/** The owner records an event on the site: its type and its fields, and the open work it belongs to by any name. */
+/**
+ * The owner records an event on the site: its type and its fields, and the open work or the open task it belongs to by
+ * any name, never both.
+ */
 function recordOwnerEvent(body: Fields, context: ApiContext): unknown {
   // Who wrote it and a question's number are never the site's to say
-  const { work, by: _by, q: _q, ...fields } = body
+  const { work, task, by: _by, q: _q, ...fields } = body
   const isSiteType = SITE_EVENT_TYPES.some((type) => {
     return type === fields.type
   })
@@ -150,24 +158,33 @@ function recordOwnerEvent(body: Fields, context: ApiContext): unknown {
     throw new Error(`"${String(fields.type)}" is not recorded on the site (${SITE_EVENT_TYPES.join(', ')})`)
   }
   const check = fields.type === 'settled' ? settlementCheck(fields, context) : undefined
-  const handle =
-    typeof work === 'string' && work
-      ? requireOneOpenWork(worksOf(readEvents(context.mainCheckout)), work).handle
-      : undefined
-  const event = checkedEvent({ ...fields, by: 'owner', ...(handle ? { work: handle } : {}) })
+  const events = readEvents(context.mainCheckout)
+  const workHandle =
+    typeof work === 'string' && work ? requireOneOpenWork(worksOf(events), work).handle : undefined
+  const taskHandle =
+    typeof task === 'string' && task ? requireOneOpenTask(tasksOf(events), task).handle : undefined
+  const event = checkedEvent({
+    ...fields,
+    by: 'owner',
+    ...(workHandle ? { work: workHandle } : {}),
+    ...(taskHandle ? { task: taskHandle } : {}),
+  })
   return appendEvents(context.mainCheckout, [event], { ...(check ? { check } : {}) })
 }
 
 /**
- * The handle of the one work, open or closed, that `word` names, so that a close of one closed is refused as settled;
- * else of the one open work it names.
+ * The handle of the one of `items`, open or closed, that `word` names, so that a close of one closed is refused as
+ * settled; else of the one open it names.
  *
- * @throws {Error} When it names no open work, or several.
+ * @throws {Error} When it names no open one, or several.
  */
-function workHandleNamedBy(word: string, events: readonly WrittenEvent[]): string {
-  const works = worksOf(events)
-  const [only, ...others] = namedBy(works, word)
-  return only && others.length === 0 ? only.handle : requireOneOpenWork(works, word).handle
+function handleNamedBy<Item extends WorkOrTask>(
+  items: readonly Item[],
+  word: string,
+  requireOneOpen: (items: readonly Item[], word: string) => Item
+): string {
+  const [only, ...others] = namedBy(items, word)
+  return only && others.length === 0 ? only.handle : requireOneOpen(items, word).handle
 }
 
 /** What a work's command records the owner's write with: it reads every event, so it is made only for that write. */
@@ -175,8 +192,8 @@ function ownerRecordingContext(context: ApiContext): RecordingContext {
   return { mainCheckout: context.mainCheckout, events: readEvents(context.mainCheckout), by: 'owner' }
 }
 
-/** Closes a work, done or given up: answered with the work where its folder is now. */
-function closeWorkForOwner(body: Fields, context: ApiContext): unknown {
+/** The outcome a body asks for. Throws when it is none of `CLOSE_OUTCOMES`. */
+function requiredOutcome(body: Fields): CloseOutcome {
   const asked = requiredText(body, 'outcome')
   const outcome = CLOSE_OUTCOMES.find((one) => {
     return one === asked
@@ -184,9 +201,35 @@ function closeWorkForOwner(body: Fields, context: ApiContext): unknown {
   if (!outcome) {
     throw new Error(`outcome is "${asked}", not ${CLOSE_OUTCOMES.join(' or ')}`)
   }
-  const handle = workHandleNamedBy(requiredText(body, 'work'), readEvents(context.mainCheckout))
+  return outcome
+}
+
+/** Closes a work, done or given up: answered with the work where its folder is now. The owner decides at any stage. */
+function closeWorkForOwner(body: Fields, context: ApiContext): unknown {
+  const outcome = requiredOutcome(body)
+  const events = readEvents(context.mainCheckout)
+  const handle = handleNamedBy(worksOf(events), requiredText(body, 'work'), requireOneOpenWork)
   const closed = closeWorkOrTask(ownerRecordingContext(context), { name: handle, outcome })
   return closed.kind === 'work' ? shownWork(context.mainCheckout, closed, context.run) : closed
+}
+
+/**
+ * Closes a task, done or given up: answered with the task where its folder is now. As done it is refused as the
+ * command is, while an agent of it runs or its newest commit has no gate pass; as given up it closes anyway.
+ */
+function closeTaskForOwner(body: Fields, context: ApiContext): unknown {
+  const outcome = requiredOutcome(body)
+  const handle = handleNamedBy(
+    tasksOf(readEvents(context.mainCheckout)),
+    requiredText(body, 'task'),
+    requireOneOpenTask
+  )
+  const recording = ownerRecordingContext(context)
+  const refusal = outcome === 'done' ? closeRefusalOf(recording, handle, context.run) : undefined
+  if (refusal) {
+    throw new Error(`${refusal.handle} is not done: ${refusal.why}. Given up closes it all the same`)
+  }
+  return closeWorkOrTask(recording, { name: handle, outcome })
 }
 
 /** What the site gives back of a law change: the book saved, and why its event was not recorded when it was not. */
@@ -343,6 +386,7 @@ const ROUTES: Readonly<Record<string, Route>> = {
   'POST /api/answer': answerQuestion,
   'POST /api/events': recordOwnerEvent,
   'POST /api/work/close': closeWorkForOwner,
+  'POST /api/task/close': closeTaskForOwner,
   'POST /api/laws/new': newLaw,
   'POST /api/laws/change': changeLaw,
   'POST /api/laws/repeal': repealLaw,

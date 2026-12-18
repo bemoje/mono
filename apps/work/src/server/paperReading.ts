@@ -1,26 +1,31 @@
 /**
- * Which paper the site gives, by a path the browser sent. It is only looked up among the papers of the works
+ * Which paper the site gives, by a path the browser sent. It is only looked up among the papers of the works and tasks
  * `/api/site` lists, never joined to a folder, so a path that is none of them is refused alike, whether a file is
  * there or not. A listed one is read by the rule that also decides what `/api/site` lists (../works/paperJudging.ts).
  */
 import type { RunGit } from '../git/runGit'
-import type { Work } from '../works/works'
+import type { WorkOrTask } from '../works/workOrTask'
 import { hiddenPaperReason } from '../works/paperJudging'
 import { paperPathsOf } from '../works/papers'
 import { readPaperFile } from '../works/paperJudging'
 
 /** The answer to a path that is no paper listed: the same whether it is recorded and hidden, or unknown. */
-const NO_PAPER = 'no paper of a work of this week has this path'
+const NO_PAPER = 'no paper of a work or task of this week has this path'
 
-/** A paper of a work that is not hidden, with the work and its folder. */
-export type ListedPaper = { readonly path: string; readonly work: string; readonly folder: string }
+/** A paper of a work or a task that is not hidden, with whose it is and its folder. */
+export type ListedPaper = {
+  readonly path: string
+  readonly kind: WorkOrTask['kind']
+  readonly handle: string
+  readonly folder: string
+}
 
-/** The papers of `works` that are not hidden, as `/api/site` lists them, each with its work. */
-export function listedPapers(mainCheckout: string, works: readonly Work[], run: RunGit): ListedPaper[] {
-  return works.flatMap((work) => {
-    return paperPathsOf(mainCheckout, work).flatMap((file) => {
-      const isHidden = hiddenPaperReason(mainCheckout, file, { folder: work.folder, run }) !== undefined
-      return isHidden ? [] : [{ path: file, work: work.handle, folder: work.folder }]
+/** The papers of `items` that are not hidden, as `/api/site` lists them, each with its work or task. */
+export function listedPapers(mainCheckout: string, items: readonly WorkOrTask[], run: RunGit): ListedPaper[] {
+  return items.flatMap((item) => {
+    return paperPathsOf(mainCheckout, item).flatMap((file) => {
+      const isHidden = hiddenPaperReason(mainCheckout, file, { folder: item.folder, run }) !== undefined
+      return isHidden ? [] : [{ path: file, kind: item.kind, handle: item.handle, folder: item.folder }]
     })
   })
 }

@@ -19,14 +19,18 @@ import WorkHead from './components/WorkHead.vue'
 import WorkKeyHints from './components/WorkKeyHints.vue'
 import WorkList from './components/WorkList.vue'
 import WorkPagePane from './components/WorkPagePane.vue'
-import type { WorkPlace } from './utils/workNames'
+import TaskKeyHints from './components/TaskKeyHints.vue'
+import TaskList from './components/TaskList.vue'
+import TaskPane from './components/TaskPane.vue'
+import TaskTools from './components/TaskTools.vue'
+import type { WorkOrTaskPlace } from './utils/workNames'
 import type { Place } from './stores/placeState'
 import RecordPane from './components/RecordPane.vue'
 import { closeOverlay } from './stores/placeState'
 import { computed } from 'vue'
 import { followChanges } from './api/changeStream'
 import { goTo } from './stores/placeState'
-import { isWorkPlace } from './utils/workNames'
+import { isWorkOrTaskPlace } from './utils/workNames'
 import { needsYouCount } from './stores/siteData'
 import { onMounted } from 'vue'
 import { onUnmounted } from 'vue'
@@ -53,9 +57,10 @@ type PlaceViews = {
   readonly keys: Component
 }
 
-/** The views of each place; every work's page has the same. */
-const VIEWS_OF_PLACE: Readonly<Record<Exclude<Place, WorkPlace> | 'work', PlaceViews>> = {
+/** The views of each place; the page of every work and every task has the same. */
+const VIEWS_OF_PLACE: Readonly<Record<Exclude<Place, WorkOrTaskPlace> | 'work', PlaceViews>> = {
   inbox: { tools: InboxChips, list: InboxList, pane: InboxPane, keys: InboxKeyHints },
+  tasks: { tools: TaskTools, list: TaskList, pane: TaskPane, keys: TaskKeyHints },
   activity: { tools: ActivityChips, list: ActivityList, pane: ActivityRowPane, keys: ActivityKeyHints },
   laws: { tools: LawChips, list: LawList, pane: LawPane, keys: LawKeyHints },
   work: { head: WorkHead, list: WorkList, pane: WorkPagePane, keys: WorkKeyHints },
@@ -64,12 +69,15 @@ const VIEWS_OF_PLACE: Readonly<Record<Exclude<Place, WorkPlace> | 'work', PlaceV
 const stops: (() => void)[] = []
 
 const views = computed(() => {
-  return VIEWS_OF_PLACE[isWorkPlace(place.value) ? 'work' : place.value]
+  return VIEWS_OF_PLACE[isWorkOrTaskPlace(place.value) ? 'work' : place.value]
 })
 
 useKeys('everywhere', {
   goInbox: () => {
     goTo('inbox')
+  },
+  goTasks: () => {
+    goTo('tasks')
   },
   goActivity: () => {
     goTo('activity')

@@ -1,5 +1,5 @@
 /**
- * Activity as the owner sees it: the log's rows, narrowed by a chip, a work and the words after `/`, and the one
+ * Activity as the owner sees it: the log's rows, narrowed by a chip, a work or task and the words after `/`, and the one
  * selected. The data comes from `siteData`, the selection lives in the address (`placeState`). The chips' counts are
  * of everything; what is narrowed is only what is listed.
  */
@@ -29,7 +29,7 @@ export const CHIPS: readonly ListChip<ActivityChip>[] = [
   { id: 'note', label: 'Notes, finds' },
 ]
 
-/** The work filter's value for the lines of no work. */
+/** The work filter's value for the lines of no work or task. */
 export const NO_WORK_FILTER = '-'
 
 const { copied, failed, copy } = useCopy()
@@ -53,7 +53,7 @@ export const filterWords = computed(() => {
   return filters.activity?.words ?? ''
 })
 
-/** The work Activity is narrowed to: its handle, `NO_WORK_FILTER`, or none for every work. */
+/** The work or task Activity is narrowed to: its handle, `NO_WORK_FILTER`, or none for every one. */
 export const workFilter = computed(() => {
   return filters.activity?.work ?? ''
 })
@@ -129,7 +129,7 @@ export function setChip(id: ActivityChip): void {
   filter.chip = id
 }
 
-/** Narrows the log to the lines of a work: its handle, `NO_WORK_FILTER`, or none for every work. */
+/** Narrows the log to the lines of a work or task: its handle, `NO_WORK_FILTER`, or none for every one. */
 export function setWorkFilter(handle: string): void {
   const filter = (filters.activity ??= {})
   filter.work = handle

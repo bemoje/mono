@@ -1,15 +1,20 @@
 <script setup lang="ts">
-/** The head of a work's page: its name, title, state, subtasks done, stage, what it owes next, and what the owner does with it. */
+/**
+ * The head of the page of a work or a task: its name, title, state and what the owner does with it; a work's subtasks
+ * done, stage and what it owes next; a task's why it cannot close yet.
+ */
 import KeyCap from './KeyCap.vue'
 import { openCloseForm } from '../stores/workPageState'
 import { computed } from 'vue'
 import { nowMs } from '../stores/siteData'
 import { openRecordForm } from '../stores/recordState'
 import { workInView } from '../stores/workPageState'
+import { designInView } from '../stores/workPageState'
+import { planInView } from '../stores/workPageState'
 import { NO_DEFINITION_WORDS } from '../utils/workLook'
 import { workLook } from '../utils/workLook'
 import { stageWords } from '../utils/workLook'
-import { workNameOf } from '../utils/workNames'
+import { workOrTaskNameOf } from '../utils/workNames'
 import { workAgentState } from '../utils/workLook'
 import { subtaskProgress } from '../utils/workLook'
 import { progressWidth } from '../utils/workLook'
@@ -28,7 +33,7 @@ const workLookNow = computed(() => {
 
 const stage = computed(() => {
   const work = workInView.value
-  if (!work || work.closed) {
+  if (work?.kind !== 'work' || work.closed) {
     return undefined
   }
   return {
@@ -37,11 +42,17 @@ const stage = computed(() => {
     isDefined: work.definition !== undefined,
   }
 })
+
+/** Why an open task may not close as done yet. */
+const closeRefusal = computed(() => {
+  const task = workInView.value
+  return task?.kind === 'task' && !task.closed ? task.closeRefusal : undefined
+})
 </script>
 
 <template>
   <div v-if="workInView && workLookNow" class="phead">
-    <span class="ref">{{ workNameOf(workInView) }}</span>
+    <span class="ref">{{ workOrTaskNameOf(workInView) }}</span>
     <h1 class="h1">{{ workInView.title }}</h1>
     <span :class="['pill', `p-${workLookNow.tone}`]"
       ><span :class="workLookNow.mark"></span>{{ workLookNow.pill }}</span
@@ -50,14 +61,16 @@ const stage = computed(() => {
       <span class="bar"><i :style="{ width: progressWidth(progress) }"></i></span>
       <span class="meta mono">{{ progress.done }} of {{ progress.all }}</span>
     </span>
-    <span v-else class="meta">no plan yet</span>
+    <span v-else-if="workInView.kind === 'work'" class="meta">no subtasks yet</span>
     <span class="grow"></span>
-    <button class="btn gh" type="button" :disabled="!workInView.design" @click="showPaper(workInView.design)">
-      Design <KeyCap scope="work" action="design" />
-    </button>
-    <button class="btn gh" type="button" :disabled="!workInView.plan" @click="showPaper(workInView.plan)">
-      Plan <KeyCap scope="work" action="plan" />
-    </button>
+    <template v-if="workInView.kind === 'work'">
+      <button class="btn gh" type="button" :disabled="!designInView" @click="showPaper(designInView)">
+        Design <KeyCap scope="work" action="design" />
+      </button>
+      <button class="btn gh" type="button" :disabled="!planInView" @click="showPaper(planInView)">
+        Plan <KeyCap scope="work" action="plan" />
+      </button>
+    </template>
     <template v-if="!workInView.closed">
       <button class="btn" type="button" @click="openRecordForm">
         Record <KeyCap scope="everywhere" action="record" />
@@ -70,6 +83,9 @@ const stage = computed(() => {
       <p><b>Stage</b> {{ stage.words }}</p>
       <p class="ink2">Owes next: {{ stage.owed }}</p>
       <p v-if="!stage.isDefined" class="ink2">{{ NO_DEFINITION_WORDS }}</p>
+    </div>
+    <div v-else-if="closeRefusal" class="pstage">
+      <p class="ink2">Cannot close as done yet: {{ closeRefusal }}.</p>
     </div>
   </div>
 </template>

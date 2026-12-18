@@ -1,6 +1,6 @@
 /**
- * A work's page as the owner sees it: its subtasks, its story and its papers as rows, the selected one (the top row
- * while the address names none the page shows), and the moves between them. The data comes from `siteData`, the
+ * The page of a work or a task as the owner sees it: a work's subtasks, the story and the papers as rows, the selected
+ * one (the top row while the address names none the page shows), and the moves between them. The data comes from `siteData`, the
  * selection lives in the address (`placeState`) by the row's name, so a row that comes in leaves it where it was.
  */
 import type { WorkRow } from '../utils/workRows'
@@ -12,8 +12,8 @@ import { place } from './placeState'
 import { rowCursor } from '../utils/rowCursor'
 import { selectName } from './placeState'
 import { selectedName } from './placeState'
-import { isWorkPlace } from '../utils/workNames'
-import { workOfPlace } from '../utils/workNames'
+import { isWorkOrTaskPlace } from '../utils/workNames'
+import { workOrTaskOfPlace } from '../utils/workNames'
 import { shortSha } from '../utils/workNames'
 import { siteFacts } from './siteData'
 import { paperRows } from '../utils/workRows'
@@ -26,27 +26,38 @@ const { copied, failed, copy } = useCopy()
 /** What `y` copied, for a moment; and that the browser refused it, for a few seconds. */
 export { copied, failed as copyFailed }
 
-/** The work in view; none while the address names one the data lacks. */
+/** The work or task in view; none while the address names one the data lacks. */
 export const workInView = computed(() => {
-  return siteFacts.value ? workOfPlace(place.value, siteFacts.value) : undefined
+  return siteFacts.value ? workOrTaskOfPlace(place.value, siteFacts.value) : undefined
 })
 
-/** The address names a work the data does not hold: closed long ago, or never there. */
+/** The address names a work or a task the data does not hold: closed long ago, or never there. */
 export const isWorkMissing = computed(() => {
-  return Boolean(siteFacts.value) && isWorkPlace(place.value) && !workInView.value
+  return Boolean(siteFacts.value) && isWorkOrTaskPlace(place.value) && !workInView.value
 })
 
-/** The rows of the subtasks of the work in view. */
+/** The design of the work in view: a task has none. */
+export const designInView = computed(() => {
+  const item = workInView.value
+  return item?.kind === 'work' ? item.design : undefined
+})
+/** The plan of the work in view: a task has none. */
+export const planInView = computed(() => {
+  const item = workInView.value
+  return item?.kind === 'work' ? item.plan : undefined
+})
+
+/** The rows of the subtasks of the work in view; none for a task. */
 export const subtaskRowsInView = computed(() => {
   return workInView.value ? subtaskRows(workInView.value) : []
 })
 
-/** The rows of the story of the work in view, newest first. */
+/** The rows of the story of the work or task in view, newest first. */
 export const storyRowsInView = computed(() => {
   return workInView.value && siteFacts.value ? storyRows(workInView.value, siteFacts.value, nowMs.value) : []
 })
 
-/** The rows of the papers of the work in view. */
+/** The rows of the papers of the work or task in view. */
 export const paperRowsInView = computed(() => {
   return workInView.value ? paperRows(workInView.value) : []
 })
@@ -102,7 +113,7 @@ export function goToSection(section: WorkSection): boolean {
   return true
 }
 
-/** Shows a paper of the work, by its path: its design (`d`) or its plan (`p`). */
+/** Shows a paper of the work or task, by its path: a work's design (`d`) or its plan (`p`). */
 export function showPaper(path: string | undefined): boolean {
   if (!path || path === selectedName.value) {
     return false
@@ -139,7 +150,7 @@ export function copyPath(): void {
   }
 }
 
-/** Opens the form that closes the work in view (`Shift C`) in the pane; the owner chooses done or given up there. */
+/** Opens the form that closes the work or task in view (`Shift C`) in the pane; the owner chooses done or given up there. */
 export function openCloseForm(): boolean {
   if (!workInView.value || workInView.value.closed) {
     return false

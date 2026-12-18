@@ -5,7 +5,7 @@ import { computed } from 'vue'
 import { keyLabelOf } from '../utils/keyLabels'
 import { matterDetailOf } from '../utils/matterDetails'
 import { nowMs } from '../stores/siteData'
-import { workOfPlace } from '../utils/workNames'
+import { workOrTaskOfPlace } from '../utils/workNames'
 import { siteFacts } from '../stores/siteData'
 
 /**
@@ -21,7 +21,7 @@ const detail = computed(() => {
 })
 
 const work = computed(() => {
-  return siteFacts.value ? workOfPlace(props.row.workName, siteFacts.value) : undefined
+  return siteFacts.value ? workOrTaskOfPlace(props.row.workName, siteFacts.value) : undefined
 })
 </script>
 
@@ -38,7 +38,7 @@ const work = computed(() => {
     <hr class="sep" />
     <dl class="dl">
       <template v-if="work">
-        <dt>Work</dt>
+        <dt>{{ work.kind === 'work' ? 'Work' : 'Task' }}</dt>
         <dd>
           <span class="ref">{{ row.workName }}</span> {{ work.title }}
         </dd>

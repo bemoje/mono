@@ -19,7 +19,7 @@ import { moveBy } from '../stores/inboxState'
 import { moveByGroup } from '../stores/inboxState'
 import { moveToNextNeed } from '../stores/inboxState'
 import { nowMs } from '../stores/siteData'
-import { workNameOf } from '../utils/workNames'
+import { workOrTaskNameOf } from '../utils/workNames'
 import { progressWidth } from '../utils/workLook'
 import { shownRows } from '../stores/inboxState'
 import { siteFacts } from '../stores/siteData'
@@ -69,10 +69,10 @@ function selectedRowName(): string | undefined {
 
 function goToSelectedWork(): boolean {
   const thing = selectedRow.value?.thing
-  if (thing?.kind !== 'work') {
+  if (thing?.kind !== 'work' && thing?.kind !== 'task') {
     return false
   }
-  goTo(workNameOf(thing.work))
+  goTo(workOrTaskNameOf(thing.kind === 'work' ? thing.work : thing.task))
   return true
 }
 

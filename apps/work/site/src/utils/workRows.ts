@@ -1,9 +1,11 @@
 /**
- * A work's page as rows: its subtasks; its story: events, commits and agent runs in one list, newest first, with
- * what Claude is to do about the work on top; and its papers. Pure: the same facts and time give the same rows in the same order.
+ * The page of a work or a task as rows: a work's subtasks; the story: events, commits, gate passes and agent runs in
+ * one list, newest first, with what Claude is to do about it on top; and its papers. Pure: the same facts and time
+ * give the same rows in the same order.
  *
  * An agent's dispatch, join and report are one row, its run. A commit that carries a subtask is one row of the story,
  * and the subtask's row names it. An event that only says what another row says (`commit-placed`, `settled`) is no row.
+ * A gate pass is a row of the story of the work or task whose commit it ran on (`gatePasses` of the facts).
  */
 import type { SiteAgent } from '../../../src/server/siteFacts'
 import type { SiteCommit } from '../../../src/server/siteFacts'
@@ -12,9 +14,11 @@ import type { SiteEventOf } from '../../../src/server/siteFacts'
 import type { SiteFacts } from '../../../src/server/siteFacts'
 import type { SitePaper } from '../../../src/server/siteFacts'
 import type { SiteWork } from '../../../src/server/siteFacts'
+import type { SiteWorkOrTask } from '../../../src/server/siteFacts'
 import type { SiteSubtask } from '../../../src/server/siteFacts'
 import type { Mark } from './look'
 import type { Tone } from './look'
+import { SPEC_FILE_NAME } from '../../../src/works/workNames'
 import { countOf } from './countOf'
 import { questionName } from './questionNames'
 import { settledHowWords } from './settlements'
@@ -186,15 +190,27 @@ const LOOK_OF_EVENT: {
   'commit-placed': () => {
     return undefined
   },
-  // Of no work: a gate passes on the whole tree
-  'gate-passed': () => {
-    return undefined
+  // Of no work or task by itself: its row is made of a work's or a task's `gatePasses`
+  'gate-passed': (event) => {
+    return {
+      pill: 'gate passed',
+      tone: 'done',
+      mark: 'dot',
+      mono: shortSha(event.head),
+      title: `yarn ${event.gate}`,
+      ...(event.branch ? { note: event.branch } : {}),
+    }
   },
 }
 
 function monoOfQuestion(event: SiteEvent): Pick<StoryLook, 'mono'> {
   const mono = questionName(event)
   return mono === undefined ? {} : { mono }
+}
+
+/** The handle of the work or task an event is of. */
+function ownerOf(event: SiteEvent | undefined): string | undefined {
+  return event?.work ?? event?.task
 }
 
 function oneLine(text: string): string {
@@ -237,15 +253,17 @@ function subtaskRow(subtask: SiteSubtask, work: SiteWork): WorkRow {
   }
 }
 
-/** The subtasks of the work's plan, one row each, in the plan's order; none with no plan. */
-export function subtaskRows(work: SiteWork): WorkRow[] {
-  return work.subtasks.map((subtask) => {
-    return subtaskRow(subtask, work)
-  })
+/** The subtasks of the work's definition, one row each, in its order; none with no definition, and none for a task. */
+export function subtaskRows(item: SiteWorkOrTask): WorkRow[] {
+  return item.kind === 'task'
+    ? []
+    : item.subtasks.map((subtask) => {
+        return subtaskRow(subtask, item)
+      })
 }
 
-/** The papers of the work the rule lets be named, one row each, in the order the data lists them. */
-export function paperRows(work: SiteWork): WorkRow[] {
+/** The papers of the work or task the rule lets be named, one row each, in the order the data lists them. */
+export function paperRows(work: SiteWorkOrTask): WorkRow[] {
   return work.papers.map((paper) => {
     return {
       name: paper.path,
@@ -264,11 +282,19 @@ export function paperRows(work: SiteWork): WorkRow[] {
   })
 }
 
-function paperKindOf(paper: SitePaper, work: SiteWork): string {
-  if (paper.path === work.design) {
+const GATE_LOG_NAME_PATTERN = /^gate-.*\.log$/
+
+function paperKindOf(paper: SitePaper, work: SiteWorkOrTask): string {
+  if (work.kind === 'work' && paper.path === work.design) {
     return 'design'
   }
-  return paper.path === work.plan ? 'plan' : 'paper'
+  if (work.kind === 'work' && paper.path === work.plan) {
+    return 'plan'
+  }
+  if (GATE_LOG_NAME_PATTERN.test(paper.name)) {
+    return 'gate log'
+  }
+  return paper.name === SPEC_FILE_NAME ? 'spec' : 'paper'
 }
 
 const KILOBYTE = 1024
@@ -278,11 +304,9 @@ export function paperSizeWords(bytes: number): string {
   return bytes < KILOBYTE ? `${bytes} bytes` : `${Math.round(bytes / KILOBYTE)} KB`
 }
 
-/** What the work's empty list of subtasks says: that it has no plan yet, or a plan with no subtask line yet; and where its design is. */
-export function noSubtasksWords(work: Pick<SiteWork, 'design' | 'plan'>): string {
-  const why = work.plan
-    ? 'The plan has no "### Task N:" line yet: its subtasks come from those lines.'
-    : 'No plan yet: its subtasks come from the plan, a "### Task N:" line each.'
+/** What the work's empty list of subtasks says: that its spec has no subtask line yet; and where its design is. */
+export function noSubtasksWords(work: Pick<SiteWork, 'design'>): string {
+  const why = 'No subtasks yet: they come from the "### Subtask N: <title> (<kind>, <model>)" lines of its spec.'
   return work.design ? `${why} Its design is under Design (d).` : why
 }
 
@@ -313,8 +337,8 @@ function eventRow(event: SiteEvent, lookups: SettledLookups): WorkRow | undefine
     : undefined
 }
 
-function commitRow(commit: SiteCommit, work: SiteWork): WorkRow {
-  const hasPlan = work.subtasks.length > 0
+function commitRow(commit: SiteCommit, item: SiteWorkOrTask): WorkRow {
+  const hasPlan = subtasksOf(item).length > 0
   const isUnplaced = commit.subtask === undefined && !commit.merge
   return storyRow({
     name: commit.sha,
@@ -333,6 +357,11 @@ function commitRow(commit: SiteCommit, work: SiteWork): WorkRow {
     isDim: hasPlan && isUnplaced,
     thing: { kind: 'commit', commit },
   })
+}
+
+/** The subtasks of a work's definition; a task has none. */
+function subtasksOf(item: SiteWorkOrTask): readonly SiteSubtask[] {
+  return item.kind === 'task' ? [] : item.subtasks
 }
 
 /** An agent of the work, and the dispatch that sent it when one is known. */
@@ -361,8 +390,8 @@ function runRow(run: AgentOfRun, facts: SiteFacts, now: number): SortableRow {
     : { row, pin: PIN.rest, atMs: Date.parse(at), rank: RANK.run, seq: 0 }
 }
 
-/** The runs of the work's agents (`agentRunsOf`); a dispatch nothing answered yet is a run of its own, `sent`. */
-function runRows(work: SiteWork, facts: SiteFacts, now: number): SortableRow[] {
+/** The runs of the agents of a work or a task (`agentRunsOf`); a dispatch nothing answered yet is a run of its own, `sent`. */
+function runRows(work: SiteWorkOrTask, facts: SiteFacts, now: number): SortableRow[] {
   const runs = agentRunsOf(facts.events)
   const dispatchOfAgent = new Map(
     runs.flatMap((run) => {
@@ -374,7 +403,7 @@ function runRows(work: SiteWork, facts: SiteFacts, now: number): SortableRow[] {
   })
   const sent = runs
     .flatMap((run) => {
-      const isAlone = !run.joined && run.reports.length === 0 && run.dispatched?.work === work.handle
+      const isAlone = !run.joined && run.reports.length === 0 && ownerOf(run.dispatched) === work.handle
       return isAlone && run.dispatched ? [run.dispatched] : []
     })
     .map((one): SortableRow => {
@@ -428,10 +457,16 @@ function byStoryOrder(a: SortableRow, b: SortableRow): number {
  *
  * @param now - Milliseconds since the epoch.
  */
-export function storyRows(work: SiteWork, facts: SiteFacts, now: number): WorkRow[] {
+export function storyRows(work: SiteWorkOrTask, facts: SiteFacts, now: number): WorkRow[] {
   const lookups = settledLookupsOf(facts)
+  const passes = new Set(
+    work.gatePasses.map((pass) => {
+      return pass.id
+    })
+  )
   const events = facts.events.flatMap((event, index): SortableRow[] => {
-    const row = event.work === work.handle ? eventRow(event, lookups) : undefined
+    const isOfWork = ownerOf(event) === work.handle || passes.has(event.id)
+    const row = isOfWork ? eventRow(event, lookups) : undefined
     return row ? [{ row, pin: PIN.rest, atMs: Date.parse(event.at), rank: RANK.event, seq: index }] : []
   })
   const commits = work.commits.map((commit, index): SortableRow => {
@@ -462,8 +497,8 @@ export function storyRows(work: SiteWork, facts: SiteFacts, now: number): WorkRo
     })
 }
 
-/** The names of every row of a work's page, its subtasks and its story: what the address may select. */
-export function workRowNames(work: SiteWork, facts: SiteFacts): string[] {
+/** The names of every row of a work's or a task's page, its subtasks and its story: what the address may select. */
+export function workRowNames(work: SiteWorkOrTask, facts: SiteFacts): string[] {
   // The names are of the things, not of the time: any time gives them
   return [...subtaskRows(work), ...storyRows(work, facts, 0)].map((row) => {
     return row.name

@@ -1,5 +1,5 @@
 /** The old site's addresses (`#tab/row/dialog`) and where each now goes. */
-import { shortWorkName } from './workNames'
+import { shortWorkOrTaskName } from './workNames'
 
 const OLD_ADDRESS = /^#(now|waiting|decisions|laws|timeline)(?:\/([^/]*).*)?$/
 const TASK_ROW_ADDRESS = /^(#\/w-[1-9]\d*)\/task-(\d+)$/
@@ -13,7 +13,7 @@ const PLACE_OF_TAB: Readonly<Record<string, string>> = {
 
 /** A row of Now: a work by its handle goes to its page. */
 function nowAddress(row: string): string {
-  const work = shortWorkName(row)
+  const work = shortWorkOrTaskName(row)
   return work ? `#/${work}` : `#/inbox/${row}`
 }
 

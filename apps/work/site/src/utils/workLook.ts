@@ -1,6 +1,6 @@
-/** What a work's mark in the top bar and its row say: an agent running, one that ended without a report, or none. */
+/** What the mark and the row of a work or a task say: an agent running, one that ended without a report, or none. */
 import type { SiteFacts } from '../../../src/server/siteFacts'
-import type { SiteWork } from '../../../src/server/siteFacts'
+import type { SiteWorkOrTask } from '../../../src/server/siteFacts'
 import type { SiteSubtask } from '../../../src/server/siteFacts'
 import type { Mark } from './look'
 import type { Tone } from './look'
@@ -16,7 +16,7 @@ export type SubtaskProgress = { readonly done: number; readonly all: number }
  *
  * @param now - Milliseconds since the epoch.
  */
-export function workAgentState(work: SiteWork, now: number): WorkAgentState {
+export function workAgentState(work: SiteWorkOrTask, now: number): WorkAgentState {
   const states = work.agents.map((agent) => {
     return agentStateAt(agent, now)
   })
@@ -32,7 +32,7 @@ export function workAgentState(work: SiteWork, now: number): WorkAgentState {
  * @param now - Milliseconds since the epoch.
  */
 export function workMarkNow(
-  work: SiteWork,
+  work: SiteWorkOrTask,
   facts: SiteFacts | undefined,
   now: number
 ): { readonly mark: Mark; readonly toneClass: string } {
@@ -44,7 +44,7 @@ export function workMarkNow(
  *
  * @param now - Milliseconds since the epoch.
  */
-export function workAgentsWords(work: SiteWork, now: number): string {
+export function workAgentsWords(work: SiteWorkOrTask, now: number): string {
   const states = work.agents.map((agent) => {
     return agentStateAt(agent, now)
   })
@@ -72,9 +72,9 @@ function workMark(state: WorkAgentState): { readonly mark: Mark; readonly toneCl
   return { mark: state === 'idle' ? 'ring' : 'dot', toneClass: `c-${TONE_OF_STATE[state]}` }
 }
 
-/** Subtasks done of all; none when the work has no plan. */
-export function subtaskProgress(work: SiteWork): SubtaskProgress | undefined {
-  return work.subtasks.length === 0
+/** Subtasks done of all; none for a task, and for a work with no definition. */
+export function subtaskProgress(work: SiteWorkOrTask): SubtaskProgress | undefined {
+  return work.kind === 'task' || work.subtasks.length === 0
     ? undefined
     : {
         done: work.subtasks.filter((subtask) => {
@@ -95,7 +95,7 @@ export function progressWidth(progress: SubtaskProgress | undefined): string {
  * @param progress - Its subtasks done of all (`subtaskProgress`); none when it has no plan.
  */
 export function workLook(
-  work: SiteWork,
+  work: SiteWorkOrTask,
   state: WorkAgentState,
   progress: SubtaskProgress | undefined
 ): { readonly pill: string; readonly tone: Tone; readonly mark: Mark } {
@@ -116,7 +116,10 @@ export function workLook(
  * A work's stage in the words of its row: `its plan`, `subtask 2` (its count of subtasks done stands beside), `your
  * review`, `ready to close`; none once closed.
  */
-export function stageWords(work: SiteWork): string {
+export function stageWords(work: SiteWorkOrTask): string {
+  if (work.kind === 'task') {
+    return ''
+  }
   const { stage } = work
   switch (stage.kind) {
     case 'no-definition': {

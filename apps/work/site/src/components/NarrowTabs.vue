@@ -1,16 +1,17 @@
 <script setup lang="ts">
 /**
- * The tabs of a narrow window: Inbox, Activity, Laws, and Works, which lists the open works the wide top bar
+ * The tabs of a narrow window: Inbox, Tasks, Activity, Laws, and Works, which lists the open works the wide top bar
  * shows as tabs. Hidden by the stylesheet while the window is wide.
  */
 import { computed } from 'vue'
 import { hasLawInDoubt } from '../stores/siteData'
 import { hrefOf } from '../stores/placeState'
+import { isTaskPlace } from '../utils/workNames'
 import { isWorkPlace } from '../utils/workNames'
 import { needsYouCount } from '../stores/siteData'
 import { nowMs } from '../stores/siteData'
 import { workMarkNow } from '../utils/workLook'
-import { workNameOf } from '../utils/workNames'
+import { workOrTaskNameOf } from '../utils/workNames'
 import { place } from '../stores/placeState'
 import { ref } from 'vue'
 import { siteFacts } from '../stores/siteData'
@@ -21,7 +22,7 @@ const isWorkListOpen = ref(false)
 const openWorks = computed(() => {
   return (siteFacts.value?.works ?? []).flatMap((work) => {
     const look = workMarkNow(work, siteFacts.value, nowMs.value)
-    return work.closed ? [] : [{ work, name: workNameOf(work), look }]
+    return work.closed ? [] : [{ work, name: workOrTaskNameOf(work), look }]
   })
 })
 
@@ -45,6 +46,7 @@ watch(place, closeWorkList)
     <a :class="tabClass(place === 'inbox')" :href="hrefOf('inbox')">
       Inbox<span v-if="needsYouCount" class="n c-attn">{{ needsYouCount }}</span>
     </a>
+    <a :class="tabClass(place === 'tasks' || isTaskPlace(place))" :href="hrefOf('tasks')">Tasks</a>
     <a :class="tabClass(place === 'activity')" :href="hrefOf('activity')">Activity</a>
     <a :class="tabClass(place === 'laws')" :href="hrefOf('laws')">
       Laws<span v-if="hasLawInDoubt" class="dot c-doubt" aria-label="a law in doubt"></span>

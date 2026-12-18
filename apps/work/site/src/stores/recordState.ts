@@ -1,17 +1,18 @@
 /**
- * The form that records an event, in the pane: on the work in view, or on none. What is typed is a draft of the
- * form of that work and kind, kept for the session; only Ctrl Enter sends it, through `writeState` like every write.
+ * The form that records an event, in the pane: on the work or task in view, or on none. What is typed is a draft of the
+ * form of that work or task and kind, kept for the session; only Ctrl Enter sends it, through `writeState` like every write.
  */
 import type { FormName } from './placeState'
 import type { RecordField } from '../utils/recordForm'
 import { computed } from 'vue'
 import { drafts } from './draftState'
+import type { EventOwner } from '../utils/recordForm'
 import { eventBody } from '../utils/recordForm'
 import { recordFieldsOf } from '../utils/recordForm'
 import { focusList } from '../utils/focusList'
 import { areRequiredFieldsFilled } from '../utils/recordForm'
-import { isWorkPlace } from '../utils/workNames'
-import { workNameOf } from '../utils/workNames'
+import { isWorkOrTaskPlace } from '../utils/workNames'
+import { workOrTaskNameOf } from '../utils/workNames'
 import { recordKindsOf } from '../utils/recordForm'
 import { openFormName } from './placeState'
 import { workInView } from './workPageState'
@@ -28,19 +29,19 @@ import { watch } from 'vue'
 const NO_WORK_LABEL = 'none'
 const RECORD_FORM = 'record' satisfies FormName
 
-/** What the event is of: `w-12` and the work's handle, or none. */
-type RecordTarget = { readonly label: string; readonly handle?: string }
+/** What the event is of: `w-12` or `t-3` and the handle of the work or task, or none. */
+type RecordTarget = { readonly label: string; readonly owner?: EventOwner }
 
 /**
- * What an event recorded now is of: off a work's page, no work; on one, the work when it is open. Undefined on the
- * page of a work that is closed or that the data lacks: nothing is recorded there.
+ * What an event recorded now is of: off the page of a work or a task, none; on one, it when it is open. Undefined on
+ * the page of one that is closed or that the data lacks: nothing is recorded there.
  */
 export const recordTarget = computed((): RecordTarget | undefined => {
-  if (!isWorkPlace(place.value)) {
+  if (!isWorkOrTaskPlace(place.value)) {
     return { label: NO_WORK_LABEL }
   }
   const open = workInView.value && !workInView.value.closed ? workInView.value : undefined
-  return open ? { label: workNameOf(open), handle: open.handle } : undefined
+  return open ? { label: workOrTaskNameOf(open), owner: { kind: open.kind, handle: open.handle } } : undefined
 })
 
 /** What the form is named by: the start of its drafts' names, and its write's and its refusal's. */
@@ -128,7 +129,7 @@ function dismissRecordRefusals(): void {
   }
 }
 
-/** Opens the form on the work in view; false when that work is closed or the data lacks it, or a write is under way. */
+/** Opens the form on the work or task in view; false when it is closed or the data lacks it, or a write is under way. */
 export function openRecordForm(): boolean {
   if (!recordTarget.value || !siteFacts.value || writeUnderWay.value) {
     return false
@@ -144,7 +145,7 @@ export function closeRecordForm(): void {
   focusList()
 }
 
-/** Closes the form and drops everything typed in it for this work, whatever the kind. */
+/** Closes the form and drops everything typed in it for this work or task, whatever the kind. */
 export function discardRecordForm(): void {
   for (const name of Object.keys(drafts)) {
     if (name.startsWith(`${recordFormName.value}/`)) {
@@ -161,9 +162,9 @@ export async function sendRecordForm(): Promise<void> {
   if (!on || !chosen || !canSendRecord.value) {
     return
   }
-  const body = eventBody(chosen.type, { fields: recordFields.value, texts: fieldTexts.value }, on.handle)
+  const body = eventBody(chosen.type, { fields: recordFields.value, texts: fieldTexts.value }, on.owner)
   const keys = recordFields.value.map(draftKeyOf)
-  const words = `${chosen.title.toLowerCase()}${on.handle ? ` on ${on.label}` : ''}`
+  const words = `${chosen.title.toLowerCase()}${on.owner ? ` on ${on.label}` : ''}`
   if (
     await sendWrite({ name: recordFormName.value, label: words, kind: 'record' }, { path: '/api/events', body })
   ) {
@@ -174,7 +175,7 @@ export async function sendRecordForm(): Promise<void> {
   }
 }
 
-/** The form is of a work, or of none: it ends when the owner goes to another work, or the work is closed. */
+/** The form is of a work or a task, or of none: it ends when the owner goes to another, or it is closed. */
 watch(
   () => {
     return recordTarget.value?.label

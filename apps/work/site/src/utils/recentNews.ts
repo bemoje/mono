@@ -2,7 +2,7 @@
 import type { SiteAgent } from '../../../src/server/siteFacts'
 import type { SiteEventOf } from '../../../src/server/siteFacts'
 import type { SiteFacts } from '../../../src/server/siteFacts'
-import { shortWorkName } from './workNames'
+import { shortWorkOrTaskName } from './workNames'
 
 /** The last question the owner answered: its number and when. */
 export function lastAnswered(facts: SiteFacts): { readonly q: number; readonly at: string } | undefined {
@@ -25,20 +25,17 @@ function askedEventOf(id: string, facts: SiteFacts): SiteEventOf<'awaiting-owner
   return event?.type === 'awaiting-owner' ? event : undefined
 }
 
-/** The agent that reported last, with the short name of its work, `w-14`, or none. */
+/** The agent that reported last, with the short name of its work or task, `w-14`, `t-3`. */
 export function lastReported(facts: SiteFacts): { readonly agent: SiteAgent; readonly work: string } | undefined {
-  const all = [
-    ...facts.works.flatMap((work) => {
-      return work.agents.map((agent) => {
-        return { agent, work: shortWorkName(work.handle) }
+  const all = [...facts.works, ...facts.tasks]
+    .flatMap((item) => {
+      return item.agents.map((agent) => {
+        return { agent, work: shortWorkOrTaskName(item.handle) }
       })
-    }),
-    ...facts.agentsWithNoWork.map((agent) => {
-      return { agent, work: '' }
-    }),
-  ].filter(({ agent }) => {
-    return agent.reportedAt !== undefined
-  })
+    })
+    .filter(({ agent }) => {
+      return agent.reportedAt !== undefined
+    })
   return all.sort((a, b) => {
     return (b.agent.reportedAt ?? '').localeCompare(a.agent.reportedAt ?? '')
   })[0]

@@ -15,8 +15,8 @@ import { fetchAgentTexts } from '../api/siteApi'
 import { agentStateAt } from '../../../src/agents/agentStatus'
 import { lineTotals } from '../utils/fileChanges'
 import { nowMs } from '../stores/siteData'
-import { workNameOf } from '../utils/workNames'
-import { workOfHandle } from '../utils/workNames'
+import { workOrTaskNameOf } from '../utils/workNames'
+import { workOrTaskOfHandle } from '../utils/workNames'
 import { siteFacts } from '../stores/siteData'
 import { shownDids } from '../utils/agentDids'
 import { useCopy } from '../composables/useCopy'
@@ -24,10 +24,10 @@ import { useKeys } from '../composables/useKeys'
 import { useLoaded } from '../composables/useLoaded'
 
 /**
- * A sub agent in the pane, in the Inbox and on a work's page: what it does now and did last, its files with their
+ * A sub agent in the pane, in the Inbox and on the page of a work or a task: what it does now and did last, its files with their
  * numbers, its commits, or that it ended without a report; and on Enter its brief and its whole report, fetched once then.
  * The page keys this by the agent's id, so another agent is another pane, and an answer that comes late has nowhere
- * to show. A click on a file copies its path. `workHandle` is the work it works for, given where the page is not that work's.
+ * to show. A click on a file copies its path. `workHandle` is the work or task it works for, given where the page is not that one's.
  */
 const props = defineProps<{ agent: SiteAgent; workHandle?: string }>()
 
@@ -39,7 +39,7 @@ const { copied, failed: copyFailed, copy } = useCopy()
 const isShowingAllDids = ref(false)
 
 const work = computed(() => {
-  return props.workHandle && siteFacts.value ? workOfHandle(siteFacts.value, props.workHandle) : undefined
+  return props.workHandle && siteFacts.value ? workOrTaskOfHandle(siteFacts.value, props.workHandle) : undefined
 })
 
 const live = computed(() => {
@@ -145,9 +145,9 @@ useKeys('list', { open: loadTexts })
       <span><b>It ended without a report.</b> Its last sign was at {{ whenWords(nowMs, agent.lastSignAt) }}.</span>
     </div>
     <div v-if="work" class="col field">
-      <span class="lbl">Work</span>
+      <span class="lbl">{{ work.kind === 'work' ? 'Work' : 'Task' }}</span>
       <p>
-        <span class="ref">{{ workNameOf(work) }}</span> {{ work.title }}
+        <span class="ref">{{ workOrTaskNameOf(work) }}</span> {{ work.title }}
       </p>
     </div>
     <div v-if="state === 'reported'" class="col field">

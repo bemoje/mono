@@ -5,10 +5,10 @@ import { clockTime } from '../utils/times'
 import { computed } from 'vue'
 import { keyLabelOf } from '../utils/keyLabels'
 import { nowMs } from '../stores/siteData'
-import { workNameOf } from '../utils/workNames'
-import { workOfHandle } from '../utils/workNames'
+import { workOrTaskNameOf } from '../utils/workNames'
+import { workOrTaskOfHandle } from '../utils/workNames'
 import { questionLabel } from '../utils/questionNames'
-import { shortWorkName } from '../utils/workNames'
+import { shortWorkOrTaskName } from '../utils/workNames'
 import { siteFacts } from '../stores/siteData'
 import { whoWords } from '../utils/settlements'
 
@@ -26,21 +26,22 @@ const label = computed(() => {
 })
 
 const work = computed(() => {
-  return siteFacts.value ? workOfHandle(siteFacts.value, asked.value.work) : undefined
+  return siteFacts.value ? workOrTaskOfHandle(siteFacts.value, asked.value.work ?? asked.value.task) : undefined
 })
 
 const kindWords = computed(() => {
-  const { holdsUp, kind, work: handle } = asked.value
+  const { holdsUp, kind } = asked.value
+  const handle = asked.value.work ?? asked.value.task
   if (!holdsUp) {
     return kind === 'action' ? 'you do' : 'decide'
   }
   const subtask = props.question.holdsUpSubtask === undefined ? '' : `, subtask ${props.question.holdsUpSubtask}`
-  return `${['holds up', shortWorkName(handle)].filter(Boolean).join(' ')}${subtask}`
+  return `${['holds up', shortWorkOrTaskName(handle)].filter(Boolean).join(' ')}${subtask}`
 })
 
 const holdsUpWords = computed(() => {
   const n = props.question.holdsUpSubtask
-  const subtask = work.value?.subtasks.find((one) => {
+  const subtask = (work.value?.kind === 'work' ? work.value.subtasks : []).find((one) => {
     return one.n === n
   })
   return subtask ? `Subtask ${subtask.n}: ${subtask.title}` : asked.value.holdsUp
@@ -60,9 +61,9 @@ const holdsUpWords = computed(() => {
     <hr class="sep" />
     <dl class="dl">
       <template v-if="work">
-        <dt>Work</dt>
+        <dt>{{ work.kind === 'work' ? 'Work' : 'Task' }}</dt>
         <dd>
-          <span class="ref">{{ workNameOf(work) }}</span> {{ work.title }}
+          <span class="ref">{{ workOrTaskNameOf(work) }}</span> {{ work.title }}
         </dd>
       </template>
       <template v-if="asked.holdsUp">

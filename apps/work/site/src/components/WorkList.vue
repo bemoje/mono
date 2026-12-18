@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** A work's list: its subtasks, its story, then its papers, rows of the shell's listbox. */
+/** The list of a work or a task: a work's subtasks, the story, then the papers, rows of the shell's listbox. */
 import KeyCap from './KeyCap.vue'
 import ListRow from './ListRow.vue'
 import type { WorkRow } from '../utils/workRows'
@@ -15,7 +15,10 @@ import { moveBySection } from '../stores/workPageState'
 import { noSubtasksWords } from '../utils/workRows'
 import { nowMs } from '../stores/siteData'
 import { workInView } from '../stores/workPageState'
+import { designInView } from '../stores/workPageState'
+import { planInView } from '../stores/workPageState'
 import { place } from '../stores/placeState'
+import { isTaskPlace } from '../utils/workNames'
 import { subtaskProgress } from '../utils/workLook'
 import { hrefOf } from '../stores/placeState'
 import { selectName } from '../stores/placeState'
@@ -29,25 +32,32 @@ import { useKeys } from '../composables/useKeys'
 import { useListKeys } from '../composables/useListKeys'
 
 const sections = computed(() => {
-  const progress = workInView.value ? subtaskProgress(workInView.value) : undefined
+  const item = workInView.value
+  const progress = item ? subtaskProgress(item) : undefined
+  const subtasks =
+    item?.kind === 'work'
+      ? [
+          {
+            id: 'subtasks',
+            title: 'Subtasks',
+            count: progress ? `${progress.done} of ${progress.all}` : '0',
+            keyAction: 'subtasks' as const,
+            rows: subtaskRowsInView.value,
+            note: '',
+            none: noSubtasksWords(item),
+          },
+        ]
+      : []
   return [
-    {
-      id: 'subtasks',
-      title: 'Subtasks',
-      count: progress ? `${progress.done} of ${progress.all}` : '0',
-      keyAction: 'subtasks' as const,
-      rows: subtaskRowsInView.value,
-      note: '',
-      none: workInView.value ? noSubtasksWords(workInView.value) : '',
-    },
+    ...subtasks,
     {
       id: 'story',
       title: 'Story',
       count: String(storyRowsInView.value.length),
       keyAction: 'story' as const,
       rows: storyRowsInView.value,
-      note: 'events, commits and agents, newest first',
-      none: 'Nothing has happened on this work yet.',
+      note: 'events, commits, gate passes and agents, newest first',
+      none: `Nothing has happened on this ${item?.kind ?? 'work'} yet.`,
     },
     {
       id: 'papers',
@@ -55,7 +65,10 @@ const sections = computed(() => {
       count: String(paperRowsInView.value.length),
       keyAction: undefined,
       rows: paperRowsInView.value,
-      note: 'design, plan and the files of its folder, the newest first',
+      note:
+        item?.kind === 'task'
+          ? 'the files of its folder, gate logs among them, the newest first'
+          : 'spec, design, plan and the files of its folder, gate logs among them, the newest first',
       none: 'No paper yet.',
     },
   ]
@@ -92,10 +105,10 @@ useKeys('work', {
     return goToSection('story')
   },
   design: () => {
-    return showPaper(workInView.value?.design)
+    return showPaper(designInView.value)
   },
   plan: () => {
-    return showPaper(workInView.value?.plan)
+    return showPaper(planInView.value)
   },
   closeWork: openCloseForm,
 })
@@ -106,7 +119,8 @@ useKeys('work', {
   <div v-else-if="isWorkMissing" class="col missing">
     <p class="h2">{{ place }} is not here.</p>
     <p class="ink2">
-      The data holds no work by that number: it was closed more than a week ago, or it was never opened.
+      The data holds no {{ isTaskPlace(place) ? 'task' : 'work' }} by that number: it was closed more than a week
+      ago, or it was never opened.
     </p>
     <div>
       <a class="btn" :href="hrefOf('inbox')">Back to the Inbox <KeyCap scope="everywhere" action="goInbox" /></a>

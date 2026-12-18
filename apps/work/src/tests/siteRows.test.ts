@@ -22,6 +22,7 @@ import { answerableOf } from '../../site/src/utils/answerable'
 import { goneWords } from '../../site/src/utils/settlements'
 import { matterDetailOf } from '../../site/src/utils/matterDetails'
 import { inboxRows } from '../../site/src/utils/inboxRows'
+import { taskRows } from '../../site/src/utils/taskRows'
 import { lawRows } from '../../site/src/utils/lawRows'
 import { proposalLawLabel } from '../../site/src/utils/lawRows'
 import { readEvents } from '../database/eventsTable'
@@ -44,6 +45,9 @@ const factsAt = (now = NOW_MS) => {
 }
 
 describe(inboxRows.name, () => {
+  it.todo('should show the open tasks in the Inbox')
+  it.todo('should list the agents of the open tasks among those running, each with the name of its task')
+
   it('lists the groups as INBOX_GROUPS orders them: Needs you by what holds work up first, Works, Running, Left open oldest first', () => {
     writeScenario(repo.path)
     const rows = inboxRows(factsAt(), NOW_MS)
@@ -266,14 +270,15 @@ describe(activityRows.name, () => {
   })
 })
 
+describe(taskRows.name, () => {
+  it.todo('should list open tasks and those closed in the week, newest first')
+  it.todo('should show a closed task dim and a task with a commit by its count of commits')
+})
+
 describe(noSubtasksWords.name, () => {
-  it('says there is no plan, or no subtask line in the plan, and where the design is when there is one', () => {
-    expect(noSubtasksWords({})).toMatch(/^No plan yet: .*line each\.$/)
-    expect(noSubtasksWords({ plan: 'p.md' })).toMatch(/^The plan has no .*lines\.$/)
-    expect(noSubtasksWords({ plan: 'p.md', design: 'd.md' })).toMatch(
-      /lines\. Its design is under Design \(d\)\.$/
-    )
-    expect(noSubtasksWords({ design: 'd.md' })).toMatch(/^No plan yet: .*Design \(d\)\.$/)
+  it('says there are no subtasks yet and where they come from, and where the design is when there is one', () => {
+    expect(noSubtasksWords({})).toMatch(/^No subtasks yet: .*lines of its spec\.$/)
+    expect(noSubtasksWords({ design: 'd.md' })).toMatch(/lines of its spec\. Its design is under Design \(d\)\.$/)
   })
 })
 
@@ -311,6 +316,9 @@ describe(paperRows.name, () => {
 })
 
 describe(storyRows.name, () => {
+  it.todo("should make a task's story of its agents, commits, gate passes and events")
+  it.todo('should show the gate passes of a work in its story and a gate log among its papers')
+
   it("gives an agent's run the dispatch that sent it", () => {
     const work = 'w-1-site'
     writeEvents(

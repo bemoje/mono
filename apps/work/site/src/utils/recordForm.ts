@@ -120,19 +120,22 @@ export function areRequiredFieldsFilled(
   })
 }
 
+/** The work or the task an event is of, by its handle. */
+export type EventOwner = { readonly kind: 'work' | 'task'; readonly handle: string }
+
 /**
- * The body of `POST /api/events`: the type, the fields that hold something, and the work (by its handle) when the
- * event is of one. Who wrote it is the server's to say.
+ * The body of `POST /api/events`: the type, the fields that hold something, and the work or task (by its handle) when
+ * the event is of one. Who wrote it is the server's to say.
  */
 export function eventBody(
   type: string,
   form: { readonly fields: readonly RecordField[]; readonly texts: Readonly<Record<string, string>> },
-  workHandle: string | undefined
+  owner: EventOwner | undefined
 ): Record<string, unknown> {
   const { fields, texts } = form
   const sent = fields.flatMap((field): [string, unknown][] => {
     const value = sentValueOf(field, texts[field.name] ?? '')
     return value === undefined ? [] : [[field.name, value]]
   })
-  return { type, ...Object.fromEntries(sent), ...(workHandle ? { work: workHandle } : {}) }
+  return { type, ...Object.fromEntries(sent), ...(owner ? { [owner.kind]: owner.handle } : {}) }
 }

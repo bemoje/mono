@@ -25,13 +25,32 @@ import { workNameLines } from './workCommands'
 import { worksOf } from '../works/works'
 
 /**
- * Throws unless the open work or task `name` names may close as done: a work once every subtask of its definition is
- * done, a task when no agent of it runs and its newest commit has a gate pass (../status/gatherStatus.ts).
+ * Throws unless the open work or task `name` names may close as done (`closeRefusalOf`).
  *
  * @throws {Error} Saying what it owes, and that `--given-up` closes it all the same; or when `name` names no open work
  *   or task, or several.
  */
 export function requireMayClose(context: RecordingContext, name: string | undefined, run: RunGit = runGit): void {
+  const refusal = closeRefusalOf(context, name, run)
+  if (refusal) {
+    throw new Error(
+      `${refusal.handle} is not done: ${refusal.why}. yarn work close --given-up closes it all the same`
+    )
+  }
+}
+
+/**
+ * Why the open work or task `name` names may not close as done, and its handle; none when it may. A work may once every
+ * subtask of its definition is done, a task when no agent of it runs and its newest commit has a gate pass
+ * (../status/gatherStatus.ts).
+ *
+ * @throws {Error} When `name` names no open work or task, or several.
+ */
+export function closeRefusalOf(
+  context: RecordingContext,
+  name: string | undefined,
+  run: RunGit = runGit
+): { readonly handle: string; readonly why: string } | undefined {
   const { handle, kind } = requireToClose(context.events, name)
   // No laws: they decide nothing of a close, and a broken law book does not stop this
   const facts = gatherStatus(context.mainCheckout, { run, laws: [] })
@@ -46,9 +65,7 @@ export function requireMayClose(context: RecordingContext, name: string | undefi
       : facts.tasks.find((one) => {
           return one.task.handle === handle
         })?.closeRefusal
-  if (why !== undefined) {
-    throw new Error(`${handle} is not done: ${why}. yarn work close --given-up closes it all the same`)
-  }
+  return why === undefined ? undefined : { handle, why }
 }
 
 /** Why a work at `stage` may not close: what it owes; none when it is ready. */

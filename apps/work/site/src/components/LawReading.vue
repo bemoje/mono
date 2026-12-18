@@ -17,7 +17,7 @@ import { openLawForm } from '../stores/lawFormState'
 import { questionRowName } from '../utils/questionNames'
 import { receipts } from '../stores/writeState'
 import { selectName } from '../stores/placeState'
-import { shortWorkName } from '../utils/workNames'
+import { shortWorkOrTaskName } from '../utils/workNames'
 import { siteFacts } from '../stores/siteData'
 import { useKeys } from '../composables/useKeys'
 import { whoWords } from '../utils/settlements'
@@ -74,8 +74,12 @@ function situationWhat(name: string): string {
   return siteFacts.value?.situations[name]?.what ?? name
 }
 
-function raisedByWords(event: { readonly by: string; readonly work?: string | undefined }): string {
-  const work = shortWorkName(event.work)
+function raisedByWords(event: {
+  readonly by: string
+  readonly work?: string | undefined
+  readonly task?: string | undefined
+}): string {
+  const work = shortWorkOrTaskName(event.work ?? event.task)
   return `Raised by ${whoWords(event.by)}${work ? ` of ${work}` : ''}.`
 }
 

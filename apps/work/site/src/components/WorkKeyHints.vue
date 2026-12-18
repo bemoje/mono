@@ -11,8 +11,13 @@ import { selectedAgent } from '../stores/workPageState'
   <template v-if="workInView">
     <CopyHint :copied="copied" :failed="copyFailed" />
     <span><KeyCap scope="list" action="next" /> <KeyCap scope="list" action="previous" /> move</span>
-    <span><KeyCap scope="work" action="subtasks" /> subtasks <KeyCap scope="work" action="story" /> story</span>
-    <span><KeyCap scope="work" action="design" /> design <KeyCap scope="work" action="plan" /> plan</span>
+    <span v-if="workInView.kind === 'work'"
+      ><KeyCap scope="work" action="subtasks" /> subtasks <KeyCap scope="work" action="story" /> story</span
+    >
+    <span v-else><KeyCap scope="work" action="story" /> story</span>
+    <span v-if="workInView.kind === 'work'"
+      ><KeyCap scope="work" action="design" /> design <KeyCap scope="work" action="plan" /> plan</span
+    >
     <span v-if="selectedAgent"><KeyCap scope="list" action="open" /> brief and report</span>
     <span v-if="!workInView.closed"><KeyCap scope="everywhere" action="record" /> record</span>
     <span v-if="!workInView.closed"><KeyCap scope="work" action="closeWork" /> close</span>

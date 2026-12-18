@@ -3,22 +3,23 @@ import KeyCap from './KeyCap.vue'
 import { computed } from 'vue'
 import { hasLawInDoubt } from '../stores/siteData'
 import { hasNews } from '../stores/lookedState'
+import { isTaskPlace } from '../utils/workNames'
 import { hrefOf } from '../stores/placeState'
 import { needsYouCount } from '../stores/siteData'
 import { nowMs } from '../stores/siteData'
 import { openPalette } from '../stores/paletteState'
 import { workMarkNow } from '../utils/workLook'
-import { workNameOf } from '../utils/workNames'
+import { workOrTaskNameOf } from '../utils/workNames'
 import { showOverlay } from '../stores/placeState'
 import { siteFacts } from '../stores/siteData'
 
-/** Where the owner is: `inbox`, `activity`, `laws` or a work as `w-12`. */
+/** Where the owner is: `inbox`, `tasks`, `activity`, `laws`, or a work as `w-12` or a task as `t-3`. */
 const props = defineProps<{ place: string }>()
 
 /** The open works with news since the owner looked, and the one in view; the Works group of the Inbox lists all. */
 const tabbedWorks = computed(() => {
   return (siteFacts.value?.works ?? []).flatMap((work) => {
-    const name = workNameOf(work)
+    const name = workOrTaskNameOf(work)
     const isTabbed = !work.closed && (hasNews(work) || name === props.place)
     return isTabbed ? [{ work, name, look: workMarkNow(work, siteFacts.value, nowMs.value) }] : []
   })
@@ -37,6 +38,7 @@ function tabClass(isOn: boolean): string {
     <a :class="tabClass(place === 'inbox')" :href="hrefOf('inbox')">
       Inbox<span v-if="needsYouCount" class="n c-attn">{{ needsYouCount }}</span>
     </a>
+    <a :class="tabClass(place === 'tasks' || isTaskPlace(place))" :href="hrefOf('tasks')">Tasks</a>
     <a :class="tabClass(place === 'activity')" :href="hrefOf('activity')">Activity</a>
     <a :class="tabClass(place === 'laws')" :href="hrefOf('laws')">
       Laws<span v-if="hasLawInDoubt" class="dot c-doubt" aria-label="a law in doubt"></span>

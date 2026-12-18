@@ -4,27 +4,39 @@
  */
 import MarkdownIt from 'markdown-it'
 
-/** What a reference in a text may name: ids, and the works by their number. */
+/** What a reference in a text may name: ids, and the works and tasks by their number. */
 export type ReferenceTargets = {
   readonly ids: ReadonlySet<string>
-  /** A work's id by its number. */
+  /** A work's handle by its number. */
   readonly works: ReadonlyMap<number, string>
+  /** A task's handle by its number. */
+  readonly tasks: ReadonlyMap<number, string>
 }
 
 const MARKDOWN = new MarkdownIt({ html: false, linkify: true })
 
-/** A name a text may link: `Q12`, `LAW-3`, a work's handle or `w-7`; not inside a path or a longer name. */
-const REFERENCE_PATTERN = /(?<![\w./-])(Q\d+|LAW-\d+|w-\d+(?:-[a-z0-9]+)*)(?![\w./-]*[\w/-])/g
+/** A name a text may link: `Q12`, `LAW-3`, a handle of a work or a task or its `w-7`, `t-7`; not inside a path or a longer name. */
+const REFERENCE_PATTERN = /(?<![\w./-])(Q\d+|LAW-\d+|[wt]-\d+(?:-[a-z0-9]+)*)(?![\w./-]*[\w/-])/g
 
 function escapeHtml(text: string): string {
   return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
 }
 
-/** `text` with what it names made into links that jump to it (`data-ref`): `Q12`, `LAW-3`, a work's handle and `w-7`. */
+/** What a name stands for: a short name of a work or a task gives its handle; any other name is its own id. */
+function referencedId(name: string, targets: ReferenceTargets): string | undefined {
+  const short = /^([wt])-(\d+)$/.exec(name)
+  if (!short) {
+    return name
+  }
+  const handles = short[1] === 'w' ? targets.works : targets.tasks
+  return handles.get(Number(short[2]))
+}
+
+/** `text` with what it names made into links that jump to it (`data-ref`): `Q12`, `LAW-3`, a handle and `w-7`, `t-7`. */
 function linkReferencesInText(text: string, targets: ReferenceTargets): string {
   // Not inside a path or a longer name: `.work/2026-12-12-w-46-x/notes.md` names a file, not the work
   return text.replaceAll(REFERENCE_PATTERN, (name: string) => {
-    const id = /^w-\d+$/.test(name) ? targets.works.get(Number(name.slice('w-'.length))) : name
+    const id = referencedId(name, targets)
     return id && targets.ids.has(id) ? `<a href="#" data-ref="${escapeHtml(id)}">${name}</a>` : name
   })
 }

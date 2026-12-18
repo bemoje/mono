@@ -79,7 +79,7 @@ describe('GET endpoints', () => {
     }
     const hidden = ['.env', '../x', 'C:\\Windows\\win.ini', '.work/work.db', '.git/config', 'a/../.env', 'a\0b']
     for (const file of hidden) {
-      expect(await errorOf(file), file).toBe('no paper of a work of this week has this path')
+      expect(await errorOf(file), file).toBe('no paper of a work or task of this week has this path')
     }
     expect(await errorOf(`${WORK_FOLDER}/big.txt`)).toContain('larger than 256 KB')
     expect(await errorOf(`${WORK_FOLDER}/bin.dat`)).toContain('is not text')
@@ -124,7 +124,7 @@ describe('GET endpoints', () => {
       const refused = await api('GET', '/api/paper', { path: file })
       expect(refused, file).toEqual({
         status: 400,
-        body: { error: 'no paper of a work of this week has this path' },
+        body: { error: 'no paper of a work or task of this week has this path' },
       })
     }
   })
@@ -187,6 +187,11 @@ describe('GET endpoints', () => {
       more: false,
     })
   })
+
+  it.todo('should give the tasks, open and closed this week, with their gate passes in /api/site')
+  it.todo("should serve a task's gate log and refuse a path in another folder")
+  it.todo('should link t-N in a paper only to a task there is')
+  it.todo('should find a word in the papers and the changed files of a task')
 
   it('answers 404 for a path that is no endpoint', async () => {
     expect((await api('GET', '/api/nothing')).status).toBe(404)
@@ -255,6 +260,11 @@ describe('POST endpoints', () => {
     expect(closed).toMatchObject({ status: 200, body: { folder: folder.replace('.work/', '.work/.done/') } })
     expect(await post('/api/work/close', close)).toBe(409)
   })
+
+  it.todo('should close a task by POST /api/task/close')
+  it.todo('should refuse POST /api/task/close while an agent of it runs')
+  it.todo('should refuse POST /api/task/close as done on a commit no gate pass covers, and close it given up')
+  it.todo('should record an event on a task and refuse one on a work and a task')
 
   it('should answer POST /api/work/open, which is gone, 404', async () => {
     expect(await post('/api/work/open', { title: 'Laws page' })).toBe(404)

@@ -57,7 +57,7 @@ export const SHEET_COLUMNS = [
   [{ scope: 'everywhere', title: 'Everywhere' }],
   [
     { scope: 'list', title: 'In a list' },
-    { scope: 'work', title: "On a work's page" },
+    { scope: 'work', title: "On a work's or task's page" },
     { scope: 'splitter', title: "On the pane's border, a stop of Tab" },
   ],
   [
@@ -149,20 +149,21 @@ function checkedKeyRows<const Rows extends readonly KeyRow[]>(
 export const KEY_ROWS = checkedKeyRows([
   {
     scope: 'everywhere',
-    words: 'Search or do: go anywhere, find in papers, record, open a work',
+    words: 'Search or do: go anywhere, find in papers, record, open a work or a task',
     keys: [{ chord: 'Ctrl+K', action: 'search', claims: true, inField: true }],
   },
   { scope: 'everywhere', words: 'Inbox', keys: [{ chord: 'g i', action: 'goInbox' }] },
+  { scope: 'everywhere', words: 'Tasks', keys: [{ chord: 'g t', action: 'goTasks' }] },
   { scope: 'everywhere', words: 'Activity', keys: [{ chord: 'g a', action: 'goActivity' }] },
   { scope: 'everywhere', words: 'Laws', keys: [{ chord: 'g l', action: 'goLaws' }] },
   {
     scope: 'everywhere',
     words: 'A work: Ctrl K, showing only works',
-    keys: [{ chord: 'g p', action: 'goWork' }],
+    keys: [{ chord: 'g w', action: 'goWork' }],
   },
   {
     scope: 'everywhere',
-    words: 'Record an event, on the work in view',
+    words: 'Record an event, on the work or task in view',
     keys: [{ chord: 'r', action: 'record' }],
   },
   { scope: 'everywhere', words: 'These keys', keys: [{ chord: '?', action: 'keys' }] },
@@ -198,7 +199,7 @@ export const KEY_ROWS = checkedKeyRows([
   { scope: 'list', words: 'Into the pane, and back', keys: [{ chord: 'Tab', action: 'tab', native: true }] },
   {
     scope: 'list',
-    words: "Open: a work's page, a paper in the pane",
+    words: "Open: a work's or task's page, a paper in the pane",
     keys: [{ chord: 'Enter', action: 'open' }],
   },
   { scope: 'list', words: 'Filter the list as you type', keys: [{ chord: '/', action: 'filter', claims: true }] },
@@ -216,13 +217,13 @@ export const KEY_ROWS = checkedKeyRows([
   },
   { scope: 'list', words: 'Jump to the next thing that needs you', keys: [{ chord: 'u', action: 'nextNeed' }] },
 
-  { scope: 'work', words: 'Subtasks', keys: [{ chord: 't', action: 'subtasks' }] },
+  { scope: 'work', words: 'Subtasks, of a work', keys: [{ chord: 't', action: 'subtasks' }] },
   { scope: 'work', words: 'Story', keys: [{ chord: 's', action: 'story' }] },
-  { scope: 'work', words: 'Its design in the pane', keys: [{ chord: 'd', action: 'design' }] },
-  { scope: 'work', words: 'Its plan in the pane', keys: [{ chord: 'p', action: 'plan' }] },
+  { scope: 'work', words: 'Its design in the pane, of a work', keys: [{ chord: 'd', action: 'design' }] },
+  { scope: 'work', words: 'Its plan in the pane, of a work', keys: [{ chord: 'p', action: 'plan' }] },
   {
     scope: 'work',
-    words: 'Close the work: asks done or given up',
+    words: 'Close the work or task: asks done or given up',
     keys: [{ chord: 'Shift+C', action: 'closeWork' }],
   },
 

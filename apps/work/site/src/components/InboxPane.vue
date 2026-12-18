@@ -2,7 +2,7 @@
 /**
  * What the selected row of the Inbox shows, by its kind. A question and a law proposal are answered in the pane
  * (`AnswerForm`), a thing left open, a doubt and a breach are settled by `MatterActions`; an agent has its own pane,
- * `AgentPane`. When the selected thing went away, the pane says what became of it first, and keeps the owner's unsent
+ * `AgentPane`; a work or a task is read in `WorkSummary`. When the selected thing went away, the pane says what became of it first, and keeps the owner's unsent
  * draft of it in sight.
  */
 import AgentPane from './AgentPane.vue'
@@ -76,7 +76,8 @@ function copyGoneDraft(): void {
     :key="selectedRow.thing.agent.id"
     :agent="selectedRow.thing.agent"
     :work-handle="selectedRow.thing.work" />
-  <WorkSummary v-else-if="selectedRow?.thing.kind === 'work'" :work="selectedRow.thing.work" />
+  <WorkSummary v-else-if="selectedRow?.thing.kind === 'work'" :item="selectedRow.thing.work" />
+  <WorkSummary v-else-if="selectedRow?.thing.kind === 'task'" :item="selectedRow.thing.task" />
   <MatterPane v-else-if="selectedRow" :row="selectedRow">
     <template #actions>
       <AnswerForm v-if="answerable" :key="answerable.name" :thing="answerable" />

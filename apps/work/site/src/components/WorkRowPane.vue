@@ -15,7 +15,7 @@ import { timeText } from '../utils/times'
 import { whoWords } from '../utils/settlements'
 
 /**
- * What a row of a work's page that is no agent and no paper says in the pane: a subtask (its commits, what
+ * What a row of the page of a work or a task that is no agent and no paper says in the pane: a subtask (its commits, what
  * holds it up), a commit (its subtask, its files, where to read it), an event (its fields, by its own names, as Activity
  * says them), what is for Claude, and an agent's dispatch that nobody has joined yet.
  */
@@ -42,6 +42,12 @@ const dispatch = computed(() => {
   return sent?.type === 'agent-dispatched' ? sent : undefined
 })
 
+/** The subtasks of the work in view; a task has none. */
+const subtasksInView = computed(() => {
+  const item = workInView.value
+  return item?.kind === 'work' ? item.subtasks : []
+})
+
 /** The commits that carry the subtask, as the work holds them. */
 const subtaskCommits = computed(() => {
   return (subtask.value?.commits ?? []).flatMap((sha) => {
@@ -52,10 +58,10 @@ const subtaskCommits = computed(() => {
   })
 })
 
-/** The subtask a commit names: none named, none by its own word, or one of the plan. */
+/** The subtask a commit names: none named, none by its own word, or one of the definition. */
 const commitSubtask = computed(() => {
   const named = commit.value?.subtask
-  const title = workInView.value?.subtasks.find((one) => {
+  const title = subtasksInView.value.find((one) => {
     return one.n === named
   })?.title
   return { n: typeof named === 'number' ? named : undefined, title, isNoneBySaying: named === 'none' }
@@ -120,7 +126,7 @@ function goToQuestion(n: number): void {
       </div>
     </template>
     <template v-else-if="commit">
-      <div class="col field">
+      <div v-if="workInView?.kind === 'work'" class="col field">
         <span class="lbl">Subtask</span>
         <p v-if="commitSubtask.n !== undefined">
           <button class="link" type="button" @click="selectName(`subtask-${commitSubtask.n}`)">
@@ -154,6 +160,6 @@ function goToQuestion(n: number): void {
       <p class="meta">No agent has joined yet. It was sent as the {{ dispatch.role ?? 'agent' }}.</p>
       <p class="ink2 text">{{ dispatch.what }}</p>
     </template>
-    <p v-else class="meta">What Claude does next about the work; it is not yours to do.</p>
+    <p v-else class="meta">What Claude does next about it; it is not yours to do.</p>
   </div>
 </template>

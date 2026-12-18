@@ -2,7 +2,7 @@
 import { countOf } from '../utils/countOf'
 import { DIGITS } from '../utils/keyTable'
 import KeyCap from './KeyCap.vue'
-import type { SiteWork } from '../../../src/server/siteFacts'
+import type { SiteWorkOrTask } from '../../../src/server/siteFacts'
 import WriteBanner from './WriteBanner.vue'
 import { computed } from 'vue'
 import { connectionLost } from '../stores/siteData'
@@ -13,7 +13,7 @@ import { isWriteUnderWay } from '../stores/writeState'
 import { keyLabelOf } from '../utils/keyLabels'
 import { onBeforeUnmount } from 'vue'
 import { openFormName } from '../stores/placeState'
-import { workNameOf } from '../utils/workNames'
+import { workOrTaskNameOf } from '../utils/workNames'
 import { place } from '../stores/placeState'
 import { ref } from 'vue'
 import { refusals } from '../stores/writeState'
@@ -22,11 +22,13 @@ import { useKeys } from '../composables/useKeys'
 import { watch } from 'vue'
 
 /**
- * Closing a work, in the pane: the owner chooses how it ends (`1` done, `2` given up) and `Ctrl Enter` sends. Nothing
- * is sent by the choice. The write is the console's one way of writing (`writeState`): the form is locked while it is
- * under way, and a refusal stays in it, with who and when when the work was closed before, until Esc dismisses it.
+ * Closing a work or a task, in the pane: the owner chooses how it ends (`1` done, `2` given up) and `Ctrl Enter`
+ * sends. Nothing is sent by the choice. The write is the console's one way of writing (`writeState`): the form is
+ * locked while it is under way, and a refusal stays in it, with who and when when it was closed before, until Esc
+ * dismisses it. A task is refused as done while an agent of it runs or its newest commit has no gate pass: given up
+ * closes it all the same.
  */
-const props = defineProps<{ work: SiteWork }>()
+const props = defineProps<{ item: SiteWorkOrTask }>()
 
 type Outcome = 'done' | 'given-up'
 const OUTCOMES: readonly {
@@ -35,7 +37,7 @@ const OUTCOMES: readonly {
   readonly title: string
   readonly says: string
 }[] = [
-  { id: 'done', key: DIGITS[0], title: 'Done', says: 'The work is finished.' },
+  { id: 'done', key: DIGITS[0], title: 'Done', says: 'It is finished.' },
   { id: 'given-up', key: DIGITS[1], title: 'Given up', says: 'It stops here, and nothing more is done on it.' },
 ]
 
@@ -43,13 +45,13 @@ const SEND_KEY = keyLabelOf('form', 'send')
 
 const outcome = ref<Outcome>()
 
-const workName = computed(() => {
-  return workNameOf(props.work)
+const itemName = computed(() => {
+  return workOrTaskNameOf(props.item)
 })
 
 /** What the write, and its refusal, are named by. */
 const writeName = computed(() => {
-  return `close/${workName.value}`
+  return `close/${itemName.value}`
 })
 
 const refusal = computed(() => {
@@ -64,10 +66,19 @@ const canSend = computed(() => {
   return Boolean(outcome.value) && !isAnyWriteUnderWay.value && !connectionLost.value
 })
 
+const subtasks = computed(() => {
+  return props.item.kind === 'work' ? props.item.subtasks : []
+})
+
 const notDoneCount = computed(() => {
-  return props.work.subtasks.filter((subtask) => {
+  return subtasks.value.filter((subtask) => {
     return subtask.state !== 'done'
   }).length
+})
+
+/** Why a task may not close as done yet; none for a work, which the owner may close at any stage. */
+const closeRefusal = computed(() => {
+  return props.item.kind === 'task' ? props.item.closeRefusal : undefined
 })
 
 function chooseOutcome(chord: string): boolean {
@@ -85,9 +96,13 @@ async function sendClose(): Promise<boolean> {
   if (!outcome.value || !canSend.value) {
     return false
   }
-  const target = { name: writeName.value, label: workName.value, kind: 'close' } as const
-  const body = { work: props.work.handle, outcome: outcome.value }
-  if (await sendWrite(target, { path: '/api/work/close', body })) {
+  const target = { name: writeName.value, label: itemName.value, kind: 'close' } as const
+  const { item } = props
+  const [path, body] =
+    item.kind === 'task'
+      ? (['/api/task/close', { task: item.handle, outcome: outcome.value }] as const)
+      : (['/api/work/close', { work: item.handle, outcome: outcome.value }] as const)
+  if (await sendWrite(target, { path, body })) {
     openFormName.value = ''
   }
   return true
@@ -125,7 +140,7 @@ useKeys(
   }
 )
 
-/** The form is of this work: it ends with the place, and when the page is left. */
+/** The form is of this work or task: it ends with the place, and when the page is left. */
 watch(place, closeForm)
 onBeforeUnmount(() => {
   dismissRefusal(writeName.value)
@@ -137,12 +152,12 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="ph">
-    <b>Close</b><span class="ref">{{ workName }}</span
+    <b>Close</b><span class="ref">{{ itemName }}</span
     ><KeyCap class="push" scope="form" action="close" />
   </div>
   <div class="pb">
     <WriteBanner :refusal="refusal" kept="Your choice is kept." @dismiss="dismissRefusal(writeName)" />
-    <p class="q">How does {{ work.title }} end?</p>
+    <p class="q">How does {{ item.title }} end?</p>
     <div class="col opts" role="radiogroup" aria-label="How it ends">
       <button
         v-for="one in OUTCOMES"
@@ -160,14 +175,17 @@ onBeforeUnmount(() => {
       </button>
     </div>
     <p v-if="outcome === 'done' && notDoneCount" class="meta">
-      {{ notDoneCount }} of {{ countOf(work.subtasks.length, 'subtask') }}
-      {{ work.subtasks.length === 1 ? 'is' : 'are' }} not done.
+      {{ notDoneCount }} of {{ countOf(subtasks.length, 'subtask') }}
+      {{ subtasks.length === 1 ? 'is' : 'are' }} not done.
+    </p>
+    <p v-if="outcome === 'done' && closeRefusal" class="meta">
+      It cannot close as done yet: {{ closeRefusal }}. Given up closes it all the same.
     </p>
     <p v-if="!outcome" class="meta">Choose one: nothing is sent until you press {{ SEND_KEY }}.</p>
   </div>
   <div class="pf">
     <button class="btn pri" type="button" :disabled="!canSend" @click="sendClose">
-      {{ isThisWriteUnderWay ? 'Closing' : `Close ${workName}` }} <KeyCap scope="form" action="send" />
+      {{ isThisWriteUnderWay ? 'Closing' : `Close ${itemName}` }} <KeyCap scope="form" action="send" />
     </button>
     <button class="btn gh" type="button" :disabled="isThisWriteUnderWay" @click="closeForm">
       Cancel <KeyCap scope="form" action="close" />
