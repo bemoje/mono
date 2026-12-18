@@ -28,6 +28,7 @@
     "@bemoje/run": "workspace:^",
     "@bemoje/tags": "workspace:^",
     "@bemoje/tasks": "workspace:^",
+    "@bemoje/terminal": "workspace:^",
     "@bemoje/types": "workspace:^",
     "@types/fs-extra": "^11.0.4",
     "@types/node": "^24.19.4",

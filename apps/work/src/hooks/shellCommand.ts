@@ -2,7 +2,7 @@
  * The `PreToolUse` hook on `Bash` and `PowerShell`: refuses a check of the gate run by itself (ESLint, the typecheck,
  * Prettier, knip, or a check command of `yarn dk`), started in any of the usual ways: by its name, its path, a
  * runner (`npx`, `yarn exec`, `node <path>`), a shell (`bash -c`, `pwsh -c`, `cmd /c`), in any part of a compound
- * command. `yarn dk vitest-precommit`, `yarn dk vitest-prepush` and `--help` are let through, and so is a text: a quoted one of
+ * command. `yarn dk vitest precommit`, `yarn dk vitest prepush` and `--help` are let through, and so is a text: a quoted one of
  * several words, a heredoc, a here-string of PowerShell.
  */
 import { denyOutput } from './hookOutput'
@@ -14,13 +14,13 @@ const CHECK_PROGRAMS: ReadonlySet<string> = new Set(['eslint', 'tsc', 'vue-tsc',
 /** The commands of devkit that are a check of the gate, by each name and alias, with the name that is said. */
 const DEVKIT_CHECKS: ReadonlyMap<string, string> = new Map([
   ['missing-dependencies', 'missing-dependencies'],
-  ['md', 'missing-dependencies'],
+  ['msdp', 'missing-dependencies'],
   ['readme', 'readme'],
-  ['r', 'readme'],
+  ['rm', 'readme'],
   ['eslint', 'eslint'],
   ['l', 'eslint'],
   ['prettier', 'prettier'],
-  ['prt', 'prettier'],
+  ['pte', 'prettier'],
   ['typecheck', 'typecheck'],
   ['tc', 'typecheck'],
   ['knip', 'knip'],
@@ -28,9 +28,11 @@ const DEVKIT_CHECKS: ReadonlyMap<string, string> = new Map([
   ['platform-check', 'platform-check'],
   ['pfc', 'platform-check'],
   ['todo-tests', 'todo-tests'],
-  ['tt', 'todo-tests'],
-  ['vitest-prepublish', 'vitest-prepublish'],
+  ['tdt', 'todo-tests'],
 ])
+/** The command `vitest` of devkit, by its name and alias, and its subcommand that is a check, by its name and alias. */
+const DEVKIT_VITEST: ReadonlySet<string> = new Set(['vitest', 't'])
+const DEVKIT_VITEST_CHECKS: ReadonlySet<string> = new Set(['prepublish', 'ppl'])
 /** What starts a program named next, a shell among them: its words are passed over. */
 const RUNNERS: ReadonlySet<string> = new Set([
   'npx',
@@ -187,9 +189,14 @@ function devkitCheck(words: readonly string[]): string | undefined {
   ) {
     return undefined
   }
-  const command = words.find((word) => {
+  const [command, subcommand] = words.filter((word) => {
     return !word.startsWith('-')
   })
+  if (command !== undefined && DEVKIT_VITEST.has(command)) {
+    return subcommand !== undefined && DEVKIT_VITEST_CHECKS.has(subcommand)
+      ? 'yarn dk vitest prepublish'
+      : undefined
+  }
   const check = command === undefined ? undefined : DEVKIT_CHECKS.get(command)
   return check === undefined ? undefined : `yarn dk ${check}`
 }

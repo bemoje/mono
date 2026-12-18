@@ -26,7 +26,7 @@ export interface IHelp {
    */
   visibleCommands(cmd?: ICommand): ICommand[]
   /**
-   * Get the help group heading of a subcommand.
+   * Get the help group heading of a subcommand: `Commands`, or its group in start case ending in `Commands`.
    */
   commandGroup(sub: ICommand): string
   /**
@@ -133,7 +133,7 @@ export interface IHelp {
    */
   displayWidth(str: string): number
   /**
-   * Style the title for displaying in the help. Called with 'Usage:', 'Options:', etc.
+   * Style the title for displaying in the help. Called with 'Usage:', 'Options', 'Commands', etc.
    */
   styleTitle(str: string): string
   /**

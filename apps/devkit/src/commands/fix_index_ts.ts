@@ -2,7 +2,6 @@ import repo from '../../../../repo.config.ts'
 import { CheckFailedError } from '../lib/CheckFailedError'
 import type { ConfigProblem } from '@bemoje/monorepo/ConfigProblem'
 import type { RunContextAny } from '@bemoje/cli/RunContextAny'
-import { LIB_INDEX_TEST_FILE } from '../lib/LIB_INDEX_TEST_FILE'
 import { createLibIndexFiles } from '@bemoje/monorepo/createLibIndexFiles'
 import fs from 'fs-extra'
 import { getLibWorkspaces } from '@bemoje/monorepo/getLibWorkspaces'
@@ -22,7 +21,6 @@ import upath from 'upath'
  */
 export async function fixIndexTs({ isFix }: { readonly isFix: boolean }, { logger }: RunContextAny) {
   const libs = getLibWorkspaces()
-
   const changedFiles: string[] = []
   const removedFiles: string[] = []
   const allProblems: ConfigProblem[] = []
@@ -49,9 +47,15 @@ export async function fixIndexTs({ isFix }: { readonly isFix: boolean }, { logge
       await outputFileIfChanged(workspace.absolute(upath.joinSafe(srcDir, repo.workspace.entry.lib)), indexTs, {
         isFix,
       }),
-      await outputFileIfChanged(workspace.absolute(upath.joinSafe(srcDir, LIB_INDEX_TEST_FILE)), indexTestTs, {
-        isFix,
-      }),
+      await outputFileIfChanged(
+        workspace.absolute(
+          upath.joinSafe(srcDir, `${repo.workspace.tests}/${testFileOf(repo.workspace.entry.lib)}`)
+        ),
+        indexTestTs,
+        {
+          isFix,
+        }
+      ),
     ]
     const written = changed
       .filter((fp) => {

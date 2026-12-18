@@ -2,6 +2,7 @@ import { Command } from '@bemoje/cli/Command'
 import colors from 'ansi-colors'
 import { endWithExitCode } from './lib/endWithExitCode'
 import pkg from '../package.json' with { type: 'json' }
+import { findCommand } from '@bemoje/cli/findCommand'
 
 /** The command line of devkit. Each command loads what it needs when it runs. */
 export const cli = new Command('devkit')
@@ -18,10 +19,10 @@ export const cli = new Command('devkit')
   // that is wrong: a middleware runs around the action of a command only.
   .use(async (ctx, next) => {
     const name = colors.dim.cyan([...ctx.path, ctx.name].join(' '))
-    const started = performance.now()
     if (ctx.opts.debug && ctx.cmd.summary) {
       ctx.logger.debug(name, colors.dim.gray('[START]'))
     }
+    const started = performance.now()
     await next()
     if (ctx.opts.debug && !process.exitCode) {
       const seconds = ((performance.now() - started) / 1000).toFixed(1)
@@ -34,11 +35,12 @@ export const cli = new Command('devkit')
   .use(endWithExitCode)
 
   // config
-  .addCommand('config', (cmd) => {
+  .addCommand('cfg | config', (cmd) => {
     return cmd
-      .addAliases('cfg')
-      .setSummary('Open repo.config.ts in the editor.')
-      .setDescription('It holds the config of the repo.')
+      .setDescription(
+        'Open repo.config.ts in the editor.', //
+        'It holds the config of the repo.'
+      )
       .setAction(
         async (ctx): Promise<void> => {
           return await (await import('./commands/config')).configAction(ctx)
@@ -47,11 +49,37 @@ export const cli = new Command('devkit')
       )
   })
 
+  .addCommand('r | run', (cmd) => {
+    return (
+      cmd
+        .setSummary('Run multiple commands.')
+        .addArgument('<commands...>', { description: 'The commands to run.' })
+        // .setUnknownOptionsAsArguments(true)
+        .setAction(
+          async (ctx): Promise<void> => {
+            const commands = ctx.args.flat()
+            for (const c of commands) {
+              const [_name, ...args] = c.split(' ')
+              const cmd = findCommand(cli, _name)!
+              const parent = cmd.parent
+              const name = cmd.name
+              const parsed = cli.parseArgv([name, ...args])
+              const started = performance.now()
+              cmd.parent = undefined // skip error handling middleware inherited from parent
+              await parsed.execute()
+              cmd.parent = parent // restore the original parent after execution
+              const seconds = ((performance.now() - started) / 1000).toFixed(1)
+              ctx.logger.log(name, colors.dim.green('[DONE]'), colors.dim(`${seconds} s`))
+            }
+          },
+          { onlyCtx: true }
+        )
+    )
+  })
+
   // dev
-  .addCommand('create-libs-workspace', (cmd) => {
+  .addCommand('clw | create-libs-workspace', (cmd) => {
     return cmd
-      .addAliases('clw')
-      .setGroup('Action Commands')
       .setSummary('Create a new library in the libs folder.')
       .addArgument('<workspace>', { description: 'The name of the library to create.' })
       .addOption('-y, --yes', { description: 'Skip confirmation.' })
@@ -66,12 +94,11 @@ export const cli = new Command('devkit')
       )
   })
 
-  .addCommand('clear-node-modules', (cmd) => {
+  .addCommand('cnm | clear-node-modules', (cmd) => {
     return cmd
-      .addAliases('cnm')
-      .setGroup('Action Commands')
       .setSummary('Remove node_modules, lock file, .dist, coverage, .cache, yarn cache. Then installs again.')
       .addOption('-d, --dry-run', { description: 'Only list what would be removed.' })
+      .addOption('-y, --yes', { description: 'Skip confirmation.' })
       .setAction(
         async (ctx): Promise<void> => {
           // Not clear_node_modules.ts: knip skips every path that has "node_modules" in it
@@ -82,10 +109,9 @@ export const cli = new Command('devkit')
   })
 
   // checks, in the order of the gates
-  .addCommand('missing-dependencies', (cmd) => {
+  .addCommand('msdp | missing-dependencies', (cmd) => {
     return cmd
-      .addAliases('md')
-      .setGroup('Check Commands')
+      .setGroup('Gate')
       .setSummary('Add each imported package that package.json does not list (yarn add).')
       .setDescription('In the code of each lib and app, against its own package.json.')
       .setAction(
@@ -96,10 +122,9 @@ export const cli = new Command('devkit')
       )
   })
 
-  .addCommand('readme', (cmd) => {
+  .addCommand('rm | readme', (cmd) => {
     return cmd
-      .addAliases('r')
-      .setGroup('Check Commands')
+      .setGroup('Gate')
       .setSummary('Write each part of a README that is out of date.')
       .setDescription('Each part of a README between its generated tags is written from the repo.')
       .setAction(
@@ -110,50 +135,46 @@ export const cli = new Command('devkit')
       )
   })
 
-  .addCommand('eslint', (cmd) => {
+  .addCommand('l | eslint', (cmd) => {
     return cmd
-      .addAliases('l')
-      .setGroup('Check Commands')
+      .setGroup('Gate')
       .setSummary('Lint the repo with eslint, fixing what it can.')
       .setAction(async () => {
         return await (await import('@bemoje/monorepo/eslint')).eslint()
       })
   })
 
-  .addCommand('prettier', (cmd) => {
+  .addCommand('pte | prettier', (cmd) => {
     return cmd
-      .addAliases('prt')
-      .setGroup('Check Commands')
+
+      .setGroup('Gate')
       .setSummary('Format the repo with prettier, and list the files it changed.')
       .setAction(async () => {
         return await (await import('@bemoje/monorepo/prettier')).prettier()
       })
   })
 
-  .addCommand('typecheck', (cmd) => {
+  .addCommand('tc | typecheck', (cmd) => {
     return cmd
-      .addAliases('tc')
-      .setGroup('Check Commands')
+      .setGroup('Gate')
       .setSummary('Typecheck the repo, .vue files included.')
       .setAction(async () => {
         return await (await import('@bemoje/monorepo/typecheck')).typecheck()
       })
   })
 
-  .addCommand('knip', (cmd) => {
+  .addCommand('k | knip', (cmd) => {
     return cmd
-      .addAliases('k')
-      .setGroup('Check Commands')
+      .setGroup('Gate')
       .setSummary('Find unused files, exports and dependencies with knip.')
       .setAction(async () => {
         return await (await import('@bemoje/monorepo/knip')).knip()
       })
   })
 
-  .addCommand('platform-check', (cmd) => {
+  .addCommand('pfc | platform-check', (cmd) => {
     return cmd
-      .addAliases('pfc')
-      .setGroup('Check Commands')
+      .setGroup('Gate')
       .setSummary('Check that the platform-neutral libs reach nothing of node.')
       .setDescription(
         'Fails on a lib declared neutral (see Platform in the README) that is tied to node. Warns for each lib that declares no platform.',
@@ -168,10 +189,9 @@ export const cli = new Command('devkit')
       )
   })
 
-  .addCommand('todo-tests', (cmd) => {
+  .addCommand('tdt | todo-tests', (cmd) => {
     return cmd
-      .addAliases('tt')
-      .setGroup('Check Commands')
+      .setGroup('Gate')
       .setSummary('Fail while a test is it.todo.')
       .setDescription('Also test.todo and describe.todo, read from the syntax of each test file.')
       .setAction(
@@ -182,65 +202,71 @@ export const cli = new Command('devkit')
       )
   })
 
-  .addCommand('vitest-precommit', (cmd) => {
+  .addCommand('t | vitest', (cmd) => {
     return cmd
-      .setGroup('Check Commands')
-      .setSummary('Run the tests that the changes since the last commit affect.')
-      .setDescription(
-        'The changed tests and those that import a changed file, directly or through others. A test that reads files of the repo without importing them names them in a line at its top, `// @reads <glob> ...`. A change to the config of the tests runs them all.'
-      )
-      .setAction(
-        async (ctx): Promise<void> => {
-          return await (await import('./commands/vitest')).vitestPrecommitAction(ctx)
-        },
-        { onlyCtx: true }
-      )
-  })
+      .setGroup('Gate')
 
-  .addCommand('vitest-prepush', (cmd) => {
-    return cmd
-      .setGroup('Check Commands')
-      .setSummary('Run the tests that the changes since the last push affect.')
-      .setDescription('Every test when the branch has no upstream. Otherwise as vitest-precommit.')
-      .setAction(
-        async (ctx): Promise<void> => {
-          return await (await import('./commands/vitest')).vitestPrepushAction(ctx)
-        },
-        { onlyCtx: true }
-      )
-  })
+      .addCommand('r | run', (cmd) => {
+        return cmd
+          .setSummary('Run selected test files')
+          .addArgument('[files...]', { description: 'Specific test files to run.' })
+          .setAction(
+            async (ctx): Promise<void> => {
+              return await (await import('./commands/vitest')).vitestRunAction(ctx)
+            },
+            { onlyCtx: true }
+          )
+      })
+      .addCommand('pcm | precommit', (cmd) => {
+        return cmd
+          .setSummary('Run the tests that the changes since the last commit affect.')
+          .setDescription(
+            'The changed tests and those that import a changed file, directly or through others. A test that reads files of the repo without importing them names them in a line at its top, `// @reads <glob> ...`. A change to the config of the tests runs them all.'
+          )
+          .setAction(
+            async (ctx): Promise<void> => {
+              return await (await import('./commands/vitest')).vitestPrecommitAction(ctx)
+            },
+            { onlyCtx: true }
+          )
+      })
 
-  .addCommand('vitest-prepublish', (cmd) => {
-    return cmd
-      .setGroup('Check Commands')
-      .setSummary('Run all the tests with coverage, and check that every file is covered in full.')
-      .setDescription('Writes the report to .dist/coverage.')
-      .setAction(async () => {
-        return await (await import('./commands/vitest')).vitestPrepublishAction()
+      .addCommand('pp | prepush', (cmd) => {
+        return cmd
+          .setSummary('Run the tests that the changes since the last push affect.')
+          .setDescription('Every test when the branch has no upstream. Otherwise as vitest precommit.')
+          .setAction(
+            async (ctx): Promise<void> => {
+              return await (await import('./commands/vitest')).vitestPrepushAction(ctx)
+            },
+            { onlyCtx: true }
+          )
+      })
+
+      .addCommand('ppl | prepublish', (cmd) => {
+        return cmd
+          .setSummary('Run all the tests with coverage, and check that every file is covered in full.')
+          .setDescription('Writes the report to .dist/coverage.')
+          .setAction(async () => {
+            return await (await import('./commands/vitest')).vitestPrepublishAction()
+          })
       })
   })
 
-  .addCommand('start-work-app', (cmd) => {
-    return cmd
-      .setGroup('Action Commands')
-      .setSummary('Start the site of the work app, and open it in the browser.')
-      .setAction(async () => {
-        return await (await import('./commands/start_work_app')).startWorkApp()
-      })
+  .addCommand('swa | start-work-app', (cmd) => {
+    return cmd.setSummary('Start the site of the work app, and open it in the browser.').setAction(async () => {
+      return await (await import('./commands/start_work_app')).startWorkApp()
+    })
   })
 
-  .addCommand('test-coverage-open', (cmd) => {
-    return cmd
-      .setGroup('Action Commands')
-      .setSummary('Open the coverage report of the last run with coverage.')
-      .setAction(async () => {
-        return await (await import('@bemoje/monorepo/testCoverageOpen')).testCoverageOpen()
-      })
+  .addCommand('tco | test-coverage-open', (cmd) => {
+    return cmd.setSummary('Open the coverage report of the last run with coverage.').setAction(async () => {
+      return await (await import('@bemoje/monorepo/testCoverageOpen')).testCoverageOpen()
+    })
   })
 
-  .addCommand('cleanup', (cmd) => {
+  .addCommand('cu | cleanup', (cmd) => {
     return cmd //
-      .addAliases('cl')
       .setSummary('Run repo quick cleanup jobs')
       .setAction(
         async (ctx): Promise<void> => {
@@ -251,16 +277,14 @@ export const cli = new Command('devkit')
   })
 
   // reports
-  .addCommand('report', (reports) => {
+  .addCommand('rp | report', (reports) => {
     return reports
-      .addAliases('rp')
-      .setGroup('Report Commands')
+      .setGroup('Report')
       .setSummary('Print a report on the repo: its config, files, imports, exports or lines of code.')
-      .addCommand('repo-details', (cmd) => {
+      .addCommand('dt | details', (cmd) => {
         return cmd
-          .addAliases(['repo'])
-          .setSummary('Print what repo.config.ts declares and what follows from it.')
           .setDescription(
+            'Print what repo.config.ts declares and what follows from it.',
             'Every tag with its files, the files no tag takes, the workspaces with their kind, and the files of each tool.'
           )
           .addOption('-f, --files', {
@@ -274,9 +298,8 @@ export const cli = new Command('devkit')
             { onlyCtx: true }
           )
       })
-      .addCommand('tags', (cmd) => {
+      .addCommand('t | tags', (cmd) => {
         return cmd
-          .addAliases('t')
           .setSummary('Print the tags of each file, a path from the repo root.')
           .addArgument('<files...>', { description: 'Paths from the repo root. A file need not be there.' })
           .addOption('-j, --json', { description: 'Print it as JSON.' })
@@ -287,9 +310,8 @@ export const cli = new Command('devkit')
             { onlyCtx: true }
           )
       })
-      .addCommand('files', (cmd) => {
+      .addCommand('f | files', (cmd) => {
         return cmd
-          .addAliases('f')
           .setSummary('Print the files of the repo that a query of tags selects.')
           .setDescription('ts !test lib, and source+config for either. No word needs quotes.')
           .addArgument('<query...>', {
@@ -304,9 +326,8 @@ export const cli = new Command('devkit')
           )
       })
 
-      .addCommand('import-statements', (cmd) => {
+      .addCommand('ipsm | import-statements', (cmd) => {
         return cmd
-          .addAliases('is')
           .setSummary('Print an import statement for each value export of every lib, by its package name.')
           .setAction(
             async (ctx): Promise<void> => {
@@ -316,9 +337,8 @@ export const cli = new Command('devkit')
           )
       })
 
-      .addCommand('imported-files', (cmd) => {
+      .addCommand('fptf | imported-files', (cmd) => {
         return cmd
-          .addAliases('if')
           .setSummary('List the most imported files across the repo.')
           .addArgument('[n]', { description: 'Print top n most frequent import statements', defaultValue: '5000' })
           .setAction(
@@ -328,9 +348,8 @@ export const cli = new Command('devkit')
             { onlyCtx: true }
           )
       })
-      .addCommand('deps-for', (cmd) => {
+      .addCommand('df | deps-for', (cmd) => {
         return cmd
-          .addAliases('df')
           .setSummary('List imports recursively for specified entry points.')
           .addArgument('[paths...]', { description: 'Entry points to analyze' })
           .setAction(
@@ -341,9 +360,8 @@ export const cli = new Command('devkit')
           )
       })
 
-      .addCommand('deps', (cmd) => {
+      .addCommand('d | deps', (cmd) => {
         return cmd
-          .addAliases('d')
           .setSummary('List all imported internal and external dependencies for each workspace.')
           .setAction(
             async (ctx): Promise<void> => {
@@ -353,48 +371,37 @@ export const cli = new Command('devkit')
           )
       })
 
-      .addCommand('node-deps', (cmd) => {
-        return cmd
-          .addAliases('nd')
-          .setSummary('List all imported built-in node dependencies for each workspace.')
-          .setAction(
-            async (ctx): Promise<void> => {
-              return await (await import('./commands/node_deps')).nodeDepsAction(ctx)
-            },
-            { onlyCtx: true }
-          )
+      .addCommand('nd | node-deps', (cmd) => {
+        return cmd.setSummary('List all imported built-in node dependencies for each workspace.').setAction(
+          async (ctx): Promise<void> => {
+            return await (await import('./commands/node_deps')).nodeDepsAction(ctx)
+          },
+          { onlyCtx: true }
+        )
       })
 
-      .addCommand('count-lines', (cmd) => {
-        return cmd
-          .addAliases('cl')
-          .setSummary('Count lines of code in the repo.')
-          .setAction(
-            async (ctx): Promise<void> => {
-              return await (await import('./commands/count_lines')).countLinesAction(ctx)
-            },
-            { onlyCtx: true }
-          )
+      .addCommand('cl | count-lines', (cmd) => {
+        return cmd.setSummary('Count lines of code in the repo.').setAction(
+          async (ctx): Promise<void> => {
+            return await (await import('./commands/count_lines')).countLinesAction(ctx)
+          },
+          { onlyCtx: true }
+        )
       })
 
-      .addCommand('lib-exports', (cmd) => {
-        return cmd
-          .addAliases('le')
-          .setSummary('List all available modules and their exports from the libs directory.')
-          .setAction(
-            async (ctx): Promise<void> => {
-              return await (await import('./commands/lib_exports')).libExportsAction(ctx)
-            },
-            { onlyCtx: true }
-          )
+      .addCommand('lep | lib-exports', (cmd) => {
+        return cmd.setSummary('List all available modules and their exports from the libs directory.').setAction(
+          async (ctx): Promise<void> => {
+            return await (await import('./commands/lib_exports')).libExportsAction(ctx)
+          },
+          { onlyCtx: true }
+        )
       })
   })
 
   // build and publish
-  .addCommand('build-lib', (cmd) => {
+  .addCommand('bl | build-lib', (cmd) => {
     return cmd
-      .addAliases('bl')
-      .setGroup('Action Commands')
       .setSummary('Build each selected lib in its dist folder.')
       .setDescription(
         'ESM only, in one file with its declaration file and source map. Checked with publint and attw, and that the file loads by import and by require().',
@@ -418,10 +425,8 @@ export const cli = new Command('devkit')
       )
   })
 
-  .addCommand('build-app', (cmd) => {
+  .addCommand('ba | build-app', (cmd) => {
     return cmd
-      .addAliases('ba')
-      .setGroup('Action Commands')
       .setSummary('Build each selected app into one bundle in its dist folder.')
       .setDescription(
         'As the "devkit": { "build": ... } field of its package.json says.',
@@ -444,10 +449,8 @@ export const cli = new Command('devkit')
       )
   })
 
-  .addCommand('publish', (cmd) => {
+  .addCommand('pub | publish', (cmd) => {
     return cmd
-      .addAliases('pub')
-      .setGroup('Action Commands')
       .setSummary('Publish each selected workspace to npm, each after those it depends on.')
       .setDescription(
         'The builds in .dist, which build-lib and build-app make. A version that npm has is left alone.'
@@ -467,10 +470,8 @@ export const cli = new Command('devkit')
 
   // workspace runners: the words after the workspace go to the package manager of the repo as they are, also an option
   // that devkit knows (`ws string add -D vitest`)
-  .addCommand('for', (cmd) => {
+  .addCommand('f | for', (cmd) => {
     return cmd
-      .addAliases('f') //
-      .setGroup('Workspace Commands')
       .setSummary('Workspace actions')
       .addCommand('workspace', (cmd) => {
         return cmd
@@ -488,9 +489,8 @@ export const cli = new Command('devkit')
             { onlyCtx: true }
           )
       })
-      .addCommand('workspaces-parallel', (cmd) => {
+      .addCommand('wsp | workspaces-parallel', (cmd) => {
         return cmd
-          .addAliases(['wsp'])
           .setSummary('Run a command of the package manager in the selected workspaces, in parallel.')
           .setDescription('Up to 10 at a time, in topological order.')
           .addArgument('<workspaces>', {
@@ -508,9 +508,8 @@ export const cli = new Command('devkit')
             { onlyCtx: true }
           )
       })
-      .addCommand('workspaces-sequential', (cmd) => {
+      .addCommand('wss | workspaces-sequential', (cmd) => {
         return cmd
-          .addAliases(['wss'])
           .setSummary('Run a command of the package manager in the selected workspaces, one at a time.')
           .setDescription('In topological order.')
           .addArgument('<workspaces>', {
@@ -530,36 +529,28 @@ export const cli = new Command('devkit')
       })
   })
 
-  .addCommand('changeset', (cmd) => {
+  .addCommand('ch | changeset', (cmd) => {
     return cmd
-      .addAliases('ch')
-      .setGroup('Changeset Commands')
+      .setGroup('Changeset')
       .setSummary('From a change to a new version on npm, one step per command.')
-      .addCommand('status', (sub) => {
-        return sub
-          .addAliases('s')
-          .setSummary('1. What is unreleased, what has a changeset, what would go wrong.')
-          .setAction(
-            async (ctx): Promise<void> => {
-              return (await import('./commands/changeset')).changesetStatusAction(ctx)
-            },
-            { onlyCtx: true }
-          )
+      .addCommand('s | status', (sub) => {
+        return sub.setSummary('1. What is unreleased, what has a changeset, what would go wrong.').setAction(
+          async (ctx): Promise<void> => {
+            return (await import('./commands/changeset')).changesetStatusAction(ctx)
+          },
+          { onlyCtx: true }
+        )
       })
-      .addCommand('rebundle', (sub) => {
-        return sub
-          .addAliases('rb')
-          .setSummary('2. Write the changeset for the apps that only carry a changed lib.')
-          .setAction(
-            async (ctx): Promise<void> => {
-              return (await import('./commands/changeset')).changesetRebundleAction(ctx)
-            },
-            { onlyCtx: true }
-          )
+      .addCommand('rb | rebundle', (sub) => {
+        return sub.setSummary('2. Write the changeset for the apps that only carry a changed lib.').setAction(
+          async (ctx): Promise<void> => {
+            return (await import('./commands/changeset')).changesetRebundleAction(ctx)
+          },
+          { onlyCtx: true }
+        )
       })
-      .addCommand('add', (sub) => {
+      .addCommand('a | add', (sub) => {
         return sub
-          .addAliases('a')
           .setSummary('3. Write a changeset.')
           .setDescription('With --all: one for every workspace that needs one, then stage and commit everything.')
           .addOption('-a, --all', {
@@ -579,17 +570,13 @@ export const cli = new Command('devkit')
             { onlyCtx: true }
           )
       })
-      .addCommand('plan', (sub) => {
-        return sub
-          .addAliases('p')
-          .setSummary('4. The versions that the changesets add up to.')
-          .setAction(async () => {
-            return (await import('./commands/changeset')).changesetPlanAction()
-          })
+      .addCommand('p | plan', (sub) => {
+        return sub.setSummary('4. The versions that the changesets add up to.').setAction(async () => {
+          return (await import('./commands/changeset')).changesetPlanAction()
+        })
       })
-      .addCommand('version', (sub) => {
+      .addCommand('v | version', (sub) => {
         return sub
-          .addAliases('v')
           .setSummary('5. Apply them: bump versions, write CHANGELOG.md, delete the changesets.')
           .setDescription('Refuses on a DOUBLE BUMP.')
           .setAction(
@@ -598,28 +585,5 @@ export const cli = new Command('devkit')
             },
             { onlyCtx: true }
           )
-      })
-  })
-
-  .addCommand('wow', (cmd) => {
-    return cmd
-      .addAliases('w')
-      .setSummary('Wow!')
-      .setHidden(true)
-      .addCommand('such-command', (cmd) => {
-        return cmd
-          .addArgument('<name>', { description: 'Your name' })
-          .addArgument('[city]', { description: 'City name', choices: ['Herning', 'Ikast', 'Aarhus'] })
-          .addOption('-a, --age [int]', { description: 'The persons age' })
-          .addOption('-f, --friends [names...]', { description: 'Names of friends' })
-          .setSummary('Such command!')
-          .setAction((arg1, arg, opts, ctx) => {
-            ctx.logger.log('Wow such command!', { arg1, arg2: arg, opts })
-          })
-      })
-      .addCommand('many-commands', (cmd) => {
-        return cmd.setSummary('Many commands!').setAction((opts, ctx) => {
-          ctx.logger.log('Wow many commands!')
-        })
       })
   })

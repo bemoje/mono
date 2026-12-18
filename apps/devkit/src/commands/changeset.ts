@@ -273,7 +273,7 @@ function indented(names: string[]) {
     .join('\n')
 }
 
-function fail({ logger }: RunContextAny, message: string) {
-  logger.error(message)
+function fail(ctx: RunContextAny, message: string) {
+  ctx.logger.error(message)
   process.exitCode = 1
 }

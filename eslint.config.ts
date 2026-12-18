@@ -238,7 +238,7 @@ export default defineConfig([
   },
 
   {
-    // `yarn dk vitest-precommit` runs the tests that a change affects, and it knows what a file imports from the import
+    // `yarn dk vitest precommit` runs the tests that a change affects, and it knows what a file imports from the import
     // graph of the repo, which sees an import() only when its argument is a string. An import of a computed path would
     // be a file whose change selects no test.
     name: 'mono/import-graph',

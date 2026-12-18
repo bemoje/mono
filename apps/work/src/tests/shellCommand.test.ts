@@ -27,15 +27,15 @@ describe(checkRunAlone.name, () => {
 
   it('should name each check command of devkit or its alias as yarn dk <command>, run by yarn dk, node or yarn ts', () => {
     const named: [string, string][] = [
-      ['missing-dependencies', 'md'],
-      ['readme', 'r'],
+      ['missing-dependencies', 'msdp'],
+      ['readme', 'rm'],
       ['eslint', 'l'],
-      ['prettier', 'prt'],
+      ['prettier', 'pte'],
       ['typecheck', 'tc'],
       ['knip', 'k'],
       ['platform-check', 'pfc'],
-      ['todo-tests', 'tt'],
-      ['vitest-prepublish', 'vitest-prepublish'],
+      ['todo-tests', 'tdt'],
+      ['vitest prepublish', 't ppl'],
     ]
     const runners = [
       (command: string) => {
@@ -65,7 +65,7 @@ describe(checkRunAlone.name, () => {
 
   it('should name a check in any part of a compound command, a block or a subshell, and one a shell is given: bash -c, pwsh -Command, cmd /c', () => {
     const named: [string, string][] = [
-      ['yarn dk vitest-prepush && eslint .', 'eslint'],
+      ['yarn dk vitest prepush && eslint .', 'eslint'],
       ['echo x; prettier --check .', 'prettier'],
       ['echo x | knip', 'knip'],
       ['(cd apps && tsc)', 'tsc'],
@@ -97,17 +97,21 @@ describe(checkRunAlone.name, () => {
     }
   })
 
-  it('should let through yarn dk vitest-precommit, vitest-prepush, start-work-app and test-coverage-open, and a command of devkit that is no check', () => {
+  it('should let through yarn dk vitest precommit, vitest prepush, start-work-app and test-coverage-open, and a command of devkit that is no check', () => {
     const allowed = [
-      'yarn dk vitest-precommit',
-      'yarn dk vitest-prepush',
+      'yarn dk vitest precommit',
+      'yarn dk vitest prepush',
+      'yarn dk t pcm',
+      'yarn dk t pp',
+      'yarn dk vitest run apps/work/src/tests/a.test.ts',
       'yarn dk start-work-app',
       'yarn dk test-coverage-open',
       'yarn dk cleanup',
-      'yarn dk report repo',
+      'yarn dk report details',
       'yarn dk --help',
       'yarn dk readme --help',
-      'yarn dk vitest-prepublish -h',
+      'yarn dk vitest prepublish -h',
+      'yarn dk t ppl --help',
       'node --import tsx apps/devkit/src/main.ts config',
       'yarn dk',
     ]
@@ -129,7 +133,7 @@ describe(onShellCommand.name, () => {
     expect(output).toMatchObject({ hookEventName: 'PreToolUse', permissionDecision: 'deny' })
     expect(output.permissionDecisionReason).toContain('eslint is a check of the gate, not run by itself')
     expect(output.permissionDecisionReason).toContain('run the gate')
-    expect(onShellCommand(toolInputOf('yarn dk vitest-prepush'))).toBe('')
+    expect(onShellCommand(toolInputOf('yarn dk vitest prepush'))).toBe('')
     expect(onShellCommand(toolInputOf(undefined))).toBe('')
     expect(onShellCommand({})).toBe('')
     expect(onShellCommand('not an object')).toBe('')

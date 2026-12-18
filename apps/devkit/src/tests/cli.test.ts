@@ -1,14 +1,27 @@
+import { CheckFailedError } from '../lib/CheckFailedError'
+import { afterEach } from 'vitest'
+import { beforeEach } from 'vitest'
+import { cleanupAction } from '../commands/cleanup'
 import { cli } from '../cli'
 import { describe } from 'vitest'
+import { findCommand } from '@bemoje/cli/findCommand'
 import { expect } from 'vitest'
 import { it } from 'vitest'
+import { stripVTControlCharacters } from 'node:util'
 import { vi } from 'vitest'
+import { vitestPrecommitAction } from '../commands/vitest'
 import { wsAction } from '../commands/ws'
 import { wsForeachAction } from '../commands/ws'
 
 // The package manager is not started here: what is tested is the words each workspace runner gives it
 vi.mock('../commands/ws', () => {
   return { wsAction: vi.fn(), wsForeachAction: vi.fn() }
+})
+vi.mock('../commands/cleanup', () => {
+  return { cleanupAction: vi.fn() }
+})
+vi.mock('../commands/vitest', () => {
+  return { vitestPrecommitAction: vi.fn() }
 })
 
 describe('cli', () => {
@@ -40,7 +53,7 @@ describe('cli', () => {
     expect(cli.parseArgv(['for', 'ws']).errors).toHaveLength(1)
   })
 
-  it('should have a command for each check and action, and neither run nor tasks', () => {
+  it('should have a command for each check and action, vitest with its subcommands, and no tasks', () => {
     const names = Object.keys(cli.commands)
     expect(names).toEqual(
       expect.arrayContaining([
@@ -52,14 +65,100 @@ describe('cli', () => {
         'knip',
         'platform-check',
         'todo-tests',
-        'vitest-precommit',
-        'vitest-prepush',
-        'vitest-prepublish',
+        'vitest',
         'start-work-app',
         'test-coverage-open',
+        'run',
       ])
     )
-    expect(names).not.toContain('run')
     expect(names).not.toContain('tasks')
+    expect(Object.keys(cli.commands.vitest.commands).sort()).toEqual(['precommit', 'prepublish', 'prepush', 'run'])
+  })
+
+  it('should call each command by its short alias too, as the gates and the shell hook of the work app name them', () => {
+    const aliasesOf: Record<string, string> = {
+      msdp: 'missing-dependencies',
+      rm: 'readme',
+      l: 'eslint',
+      pte: 'prettier',
+      tc: 'typecheck',
+      k: 'knip',
+      pfc: 'platform-check',
+      tdt: 'todo-tests',
+      t: 'vitest',
+      r: 'run',
+      cfg: 'config',
+      cu: 'cleanup',
+      cnm: 'clear-node-modules',
+      rp: 'report',
+    }
+    for (const [alias, name] of Object.entries(aliasesOf)) {
+      expect(findCommand(cli, alias)?.name, alias).toBe(name)
+    }
+    const vitestAliases: Record<string, string> = { pcm: 'precommit', pp: 'prepush', ppl: 'prepublish', r: 'run' }
+    for (const [alias, name] of Object.entries(vitestAliases)) {
+      expect(findCommand(cli.commands.vitest, alias)?.name, alias).toBe(name)
+    }
+    expect(findCommand(cli.commands.report, 'dt')?.name).toBe('details')
+  })
+
+  it('should group the checks of the gate as Gate Commands in the help, and the rest under Commands', () => {
+    const help = stripVTControlCharacters(cli.renderHelp())
+    const lines = help.split('\n')
+    const gate = lines.slice(lines.indexOf('Gate Commands'))
+    expect(gate.join('\n')).toMatch(/eslint[\s\S]*knip[\s\S]*typecheck/)
+    expect(lines).toContain('Commands')
+    expect(lines).toContain('Changeset Commands')
+    expect(lines).toContain('Report Commands')
+  })
+
+  describe('run', () => {
+    const order: string[] = []
+
+    beforeEach(() => {
+      order.length = 0
+      vi.mocked(cleanupAction).mockImplementation(async () => {
+        order.push('cleanup')
+      })
+      vi.mocked(vitestPrecommitAction).mockImplementation(async () => {
+        order.push('vitest precommit')
+      })
+      vi.spyOn(console, 'log').mockImplementation(() => {})
+    })
+
+    afterEach(() => {
+      vi.restoreAllMocks()
+      process.exitCode = undefined
+    })
+
+    it('should run the commands in order, a command with a subcommand given as one word, and say when each is done', async () => {
+      await cli.parseArgv(['run', 'cleanup', 'vitest precommit']).execute()
+      expect(order).toEqual(['cleanup', 'vitest precommit'])
+      expect(
+        vi.mocked(console.log).mock.calls.map(([name, done]) => {
+          return [name, done]
+        })
+      ).toEqual([
+        ['cleanup', expect.stringContaining('DONE')],
+        ['vitest', expect.stringContaining('DONE')],
+      ])
+      expect(process.exitCode).toBeUndefined()
+    })
+
+    it('should find a command by its alias, and give each its place under the root back', async () => {
+      await cli.parseArgv(['r', 'cu']).execute()
+      expect(order).toEqual(['cleanup'])
+      expect(cli.commands.cleanup.parent).toBe(cli)
+    })
+
+    it('should stop at the first command that fails, and end with its exit code', async () => {
+      vi.mocked(vitestPrecommitAction).mockRejectedValue(new CheckFailedError('not green', 3))
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      await cli.parseArgv(['run', 'vitest precommit', 'cleanup']).execute()
+      expect(order).toEqual([])
+      expect(process.exitCode).toBe(3)
+      // run does not put the failed command back: the process ends there, and this test has to
+      Reflect.set(cli.commands.vitest, 'parent', cli)
+    })
   })
 })

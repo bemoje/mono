@@ -147,7 +147,7 @@ describe(Help.name, () => {
       const root = tree().extendHelp((help) => {
         return (help.recursive = true)
       })
-      const commands = root.renderHelp({ noColor: true }).split('Commands:\n')[1].split('\n').slice(0, 4)
+      const commands = root.renderHelp({ noColor: true }).split('Commands\n')[1].split('\n').slice(0, 4)
       expect(commands).toEqual([
         '      | beta [opts]        beta',
         '  s   | sub [opts]         sub',
@@ -182,7 +182,38 @@ describe(Help.name, () => {
         .filter((line) => {
           return /^\S/.test(line)
         })
-      expect(headings.slice(-2)).toEqual(['Z', 'Commands:'])
+      expect(headings.slice(-2)).toEqual(['Z Commands', 'Commands'])
+    })
+  })
+
+  describe(Help.prototype.commandGroup.name, () => {
+    it('should be Commands for a command with no group, and the group in start case ending in Commands for one with', () => {
+      const help = new Help(mockCmd())
+      const heading = (group?: string) => {
+        return help.commandGroup(mockCmd({ name: 'x', group }))
+      }
+      expect(heading()).toBe('Commands')
+      expect(heading('gate')).toBe('Gate Commands')
+      expect(heading('Dev:')).toBe('Dev Commands')
+      expect(heading('my-checks')).toBe('My Checks Commands')
+      expect(heading('Check Commands')).toBe('Check Commands')
+    })
+  })
+
+  describe('the heading of an option group', () => {
+    it('should be Options for an option with no group, and the group in start case ending in Options for one with', () => {
+      const headings = (...groups: (string | undefined)[]) => {
+        const options = groups.map((group, i) => {
+          return mockOption({ name: `o${i}`, long: `o${i}`, flags: `--o${i}`, group })
+        })
+        return stripVTControlCharacters(new Help(mockCmd({ options })).render())
+          .split('\n')
+          .filter((line) => {
+            return line.endsWith('Options')
+          })
+      }
+      expect(headings(undefined)).toEqual(['Options'])
+      expect(headings('network', 'Logging Options')).toEqual(['Network Options', 'Logging Options'])
     })
   })
 
@@ -863,9 +894,9 @@ describe(Help.name, () => {
       })
       const help = new Help(cmd)
       const output = help.render()
-      expect(output).toContain('Arguments:')
-      expect(output).toContain('Options:')
-      expect(output).toContain('Commands:')
+      expect(stripVTControlCharacters(output).split('\n')).toEqual(
+        expect.arrayContaining(['Arguments', 'Options', 'Commands'])
+      )
     })
 
     it('should render with option groups', () => {
@@ -877,7 +908,7 @@ describe(Help.name, () => {
             long: 'verbose',
             name: 'verbose',
             flags: '-v, --verbose',
-            group: 'Debug:',
+            group: 'Debug',
             description: 'Verbose',
           }),
           mockOption({
@@ -885,28 +916,29 @@ describe(Help.name, () => {
             long: 'quiet',
             name: 'quiet',
             flags: '-q, --quiet',
-            group: 'Debug:',
+            group: 'Debug',
             description: 'Quiet',
           }),
         ],
       })
       const help = new Help(cmd)
       const output = help.render()
-      expect(output).toContain('Debug:')
+      expect(stripVTControlCharacters(output).split('\n')).toContain('Debug Options')
     })
 
     it('should render with command groups', () => {
       const cmd = mockCmd({
         name: 'app',
         commands: {
-          serve: mockCmd({ name: 'serve', summary: 'Start server', group: 'Dev:' }),
-          build: mockCmd({ name: 'build', summary: 'Build project', group: 'Build:' }),
+          serve: mockCmd({ name: 'serve', summary: 'Start server', group: 'Dev' }),
+          build: mockCmd({ name: 'build', summary: 'Build project', group: 'Build' }),
         },
       })
       const help = new Help(cmd)
       const output = help.render()
-      expect(output).toContain('Dev:')
-      expect(output).toContain('Build:')
+      expect(stripVTControlCharacters(output).split('\n')).toEqual(
+        expect.arrayContaining(['Dev Commands', 'Build Commands'])
+      )
     })
   })
 
@@ -953,15 +985,15 @@ describe(Help.name, () => {
           })
           .addExample('-v', 'Verbosely.')
       ).render()
-      expect(output.indexOf('Examples:')).toBeGreaterThan(output.indexOf('Commands:'))
+      expect(output.indexOf('Examples')).toBeGreaterThan(output.indexOf('Commands'))
       expect(output.trimEnd().split('\n').slice(-2)).toEqual([
-        C.yellow('Examples:'),
+        C.yellow('Examples'),
         `  ${'app -v'}  ${C.gray('Verbosely.')}`,
       ])
     })
 
     it('should line up what they do, in a column after the longest command line', () => {
-      expect(tree().renderHelp({ noColor: true }).split('Examples:\n')[1]).toBe(
+      expect(tree().renderHelp({ noColor: true }).split('Examples\n')[1]).toBe(
         [
           '  app -v               Verbosely.',
           '  app serve --port 80  Serves on 80.',
@@ -977,7 +1009,7 @@ describe(Help.name, () => {
         new Command('app').addExample('-v', 'one two three four five six seven eight nine ten')
       )
       help.helpWidth = 52
-      expect(stripVTControlCharacters(help.render()).split('Examples:\n')[1]).toBe(
+      expect(stripVTControlCharacters(help.render()).split('Examples\n')[1]).toBe(
         ['  app -v  one two three four five six seven eight', '          nine ten', ''].join('\n')
       )
     })
@@ -989,7 +1021,7 @@ describe(Help.name, () => {
             return serve
           })
         ).render()
-      ).not.toContain('Examples:')
+      ).not.toContain('Examples')
     })
   })
 

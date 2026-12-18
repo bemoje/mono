@@ -55,7 +55,7 @@ export interface ReportedTool extends ReportedFiles {
 
 /**
  * What a repo says of itself in its repo.config.ts, and what follows from it, each made where devkit makes it: what
- * `dk report repo` prints.
+ * `dk report details` prints.
  */
 export interface RepoReport {
   root: string
@@ -74,12 +74,12 @@ export interface RepoReport {
   problems: ConfigProblem[]
 }
 
-/** The files of the repo tagged (`listRepoFiles`), made once in a process for each repo root: what `dk report repo` asks. */
+/** The files of the repo tagged (`listRepoFiles`), made once in a process for each repo root: what `dk report details` asks. */
 const indexes = new Map<string, TagIndex>()
 
 /**
  * The files of the repo as git sees them, each tagged with the tags of the repo (`getRepoTags`, `indexTags`), once for
- * its root: what `dk report repo`, `tags` and `files` ask.
+ * its root: what `dk report details`, `tags` and `files` ask.
  */
 export async function loadRepoIndex(): Promise<TagIndex> {
   const root = getRepoRootDirpath()

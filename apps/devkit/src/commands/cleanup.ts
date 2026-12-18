@@ -20,15 +20,15 @@ export async function cleanupAction(ctx: RunContextOf<DevkitCommands['cleanup']>
   await fixIndexTs({ isFix: true }, ctx)
 }
 
-async function deleteEmptyWorkspaceFiles({ logger }: RunContextAny) {
+async function deleteEmptyWorkspaceFiles(ctx: RunContextAny) {
   for (const file of getEmptyWorkspaceFiles()) {
     await fs.remove(file)
-    logger.log(file, '(deleted)')
+    ctx.logger.log(file, '(deleted)')
   }
 }
 
 /** A file that git lists and that is not on disk is not among them. */
-async function replaceEmDashes({ logger }: RunContextAny) {
+async function replaceEmDashes(ctx: RunContextAny) {
   await forEachAsync(
     listRepoFiles(),
     async (file) => {
@@ -39,7 +39,7 @@ async function replaceEmDashes({ logger }: RunContextAny) {
       const replaced = text.replaceAll(String.fromCharCode(8212), '-')
       if (replaced !== text) {
         await fs.writeFile(file, replaced, 'utf8')
-        logger.log(file, '(edited)')
+        ctx.logger.log(file, '(edited)')
       }
     },
     { concurrency: FILES_READ_AT_ONCE }

@@ -56,7 +56,7 @@ This mono-repo also uses various custom repo management CLI tools, scripts and a
 
 The [devkit](/apps/devkit) CLI is the one tool for repo management: builds, publishing, checks and fixes, reports and the READMEs. `yarn dk` lists every command with a one-line summary, and `yarn dk <command> --help` says the rest.
 
-The gates are scripts of the root `package.json`, each a chain of `yarn dk` commands. The commands always fix what they can: there is no `--fix`.
+The gates are scripts of the root `package.json`, each a chain of `yarn dk` commands (`yarn dk run` runs several in one process). The commands always fix what they can: there is no `--fix`.
 
 - `yarn precommit`, before a commit: the install, the cleanup, ESLint, Prettier, the typecheck, and the tests that the changes since the last commit affect. It rewrites files, so commit after it.
 - `yarn prepush`, before a push: `precommit` with the READMEs, the search for tests that are not written yet (`it.todo`), knip and the platform check, and the tests that the changes since the last push affect (all of them with no upstream).
@@ -222,13 +222,13 @@ A lib that declares nothing is not there yet: it counts as node, and the check w
 
 ## Tests
 
-The 'vitest' test framework is used for unit tests. Run one test file with `yarn vitest run <file> --reporter=agent`. The gates run the tests that a change affects, found from the imports of each test (`yarn dk vitest-precommit`, `yarn dk vitest-prepush`).
+The 'vitest' test framework is used for unit tests. Run one test file with `yarn vitest run <file> --reporter=agent`. The gates run the tests that a change affects, found from the imports of each test (`yarn dk vitest precommit`, `yarn dk vitest prepush`).
 
 In `libs/monorepo` and `apps/devkit` there are only unit tests, as both are dev only and private. A unit test gives a function its input and checks what comes back: it starts no process, makes or reads no file or folder, does no chdir and uses no network. A mock stands at such a boundary.
 
 ### Test Coverage
 
-`yarn dk vitest-prepublish` runs every test with coverage. Vitest fails for each file that is not covered in full, and names it. The tag `devkit` (`apps/devkit` and `libs/monorepo`) is left out.
+`yarn dk vitest prepublish` runs every test with coverage. Vitest fails for each file that is not covered in full, and names it. The tag `devkit` (`apps/devkit` and `libs/monorepo`) is left out.
 
 The coverage report is written to `.dist/coverage/`, next to the builds; `yarn dk test-coverage-open` opens it.
 

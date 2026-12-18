@@ -15,9 +15,9 @@
     "work": "node --import tsx apps/work/src/main.ts",
     "dk": "node --import tsx --import ./apps/devkit/enablePrettyStackTrace.ts apps/devkit/src/main.ts",
     "ts": "node --env-file-if-exists=.env --import tsx --import ./apps/devkit/enablePrettyStackTrace.ts",
-    "precommit": "yarn install && yarn dk cleanup && yarn dk missing-dependencies && yarn dk eslint && yarn dk prettier && yarn dk typecheck && yarn dk vitest-precommit && yarn work gate-passed precommit",
-    "prepush": "yarn install && yarn dk cleanup && yarn dk missing-dependencies && yarn dk readme && yarn dk eslint && yarn dk prettier && yarn dk typecheck && yarn dk todo-tests && yarn dk knip && yarn dk platform-check && yarn dk vitest-prepush && yarn work gate-passed prepush",
-    "prepublish": "yarn install --check-cache && yarn dk cleanup && yarn dk missing-dependencies && yarn dk readme && yarn dk eslint && yarn dk prettier && yarn dk typecheck && yarn dk knip && yarn dk platform-check && yarn dk todo-tests && yarn dk vitest-prepublish && yarn work gate-passed prepublish",
+    "precommit": "yarn install && yarn dk run cleanup missing-dependencies eslint prettier typecheck 'vitest precommit' && yarn work gate-passed precommit",
+    "prepush": "yarn install && yarn dk cleanup && yarn dk missing-dependencies && yarn dk readme && yarn dk eslint && yarn dk prettier && yarn dk typecheck && yarn dk todo-tests && yarn dk knip && yarn dk platform-check && yarn dk vitest prepush && yarn work gate-passed prepush",
+    "prepublish": "yarn install --check-cache && yarn dk cleanup && yarn dk missing-dependencies && yarn dk readme && yarn dk eslint && yarn dk prettier && yarn dk typecheck && yarn dk knip && yarn dk platform-check && yarn dk todo-tests && yarn dk vitest prepublish && yarn work gate-passed prepublish",
     "coverage:open": ".dist/coverage/index.html",
     "gateLog": "pwsh -c 'Get-ChildItem .work -Recurse -Filter gate-*.log | Sort-Object LastWriteTime | Select-Object -Last 1 | Get-Content -Wait'",
     "startWorkApp": "pwsh -c 'rundll32.exe url.dll,FileProtocolHandler http://127.0.0.1:5917/' && node --watch --import tsx apps/work/src/main.ts serve"

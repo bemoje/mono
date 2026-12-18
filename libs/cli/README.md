@@ -168,13 +168,13 @@ const cmd = new Command('tool').addOption('-x, --experimental', {
 })
 ```
 
-**Grouped options** appear under custom headings in help:
+**Grouped options** appear under custom headings in help: the group in start case, ending in `Options` (`Network Options`). A group of commands (`setGroup`) is `<Group> Commands`; the rest are under `Options` and `Commands`.
 
 ```ts
 const cmd = new Command('server')
-  .addOption('-p, --port <n>', { description: 'Port number', group: 'Network:' })
-  .addOption('-H, --host [addr]', { description: 'Host address', group: 'Network:' })
-  .addOption('-v, --verbose', { description: 'Verbose logging', group: 'Logging:' })
+  .addOption('-p, --port <n>', { description: 'Port number', group: 'Network' })
+  .addOption('-H, --host [addr]', { description: 'Host address', group: 'Network' })
+  .addOption('-v, --verbose', { description: 'Verbose logging', group: 'Logging' })
 ```
 
 **Negatable flags** - any boolean option can be negated with `--no-<name>` (an option that takes a value cannot, and a boolean flag takes no value: `--color=false` is an error):
@@ -403,16 +403,16 @@ cli.extendHelp((help) => {
 
 The `Help` class exposes many styleable and overridable methods for full control over the output format:
 
-| Method                      | Purpose                                       |
-| --------------------------- | --------------------------------------------- |
-| `styleTitle(str)`           | Style section headings ("Usage:", "Options:") |
-| `styleUsage(str)`           | Style the usage line                          |
-| `styleOptionTerm(str)`      | Style option flags                            |
-| `styleSubcommandTerm(str)`  | Style subcommand entries                      |
-| `styleArgumentTerm(str)`    | Style argument entries                        |
-| `styleDescriptionText(str)` | Base style for all descriptions               |
-| `formatItem(term, w, desc)` | Format a term/description pair with padding   |
-| `boxWrap(str, width)`       | Wrap text at whitespace to fit width          |
+| Method                      | Purpose                                      |
+| --------------------------- | -------------------------------------------- |
+| `styleTitle(str)`           | Style section headings ("Usage:", "Options") |
+| `styleUsage(str)`           | Style the usage line                         |
+| `styleOptionTerm(str)`      | Style option flags                           |
+| `styleSubcommandTerm(str)`  | Style subcommand entries                     |
+| `styleArgumentTerm(str)`    | Style argument entries                       |
+| `styleDescriptionText(str)` | Base style for all descriptions              |
+| `formatItem(term, w, desc)` | Format a term/description pair with padding  |
+| `boxWrap(str, width)`       | Wrap text at whitespace to fit width         |
 
 ### Type Safety
 

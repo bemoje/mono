@@ -1,3 +1,5 @@
+import { startCase } from 'es-toolkit/string'
+import { strEnsureEndsWith } from '@bemoje/string/strEnsureEndsWith'
 import type { Argument } from './types/Argument'
 import C from 'ansi-colors'
 import type { Example } from './types/Example'
@@ -81,7 +83,9 @@ export class Help implements IHelp {
   }
 
   commandGroup(sub: ICommand): string {
-    return sub.group || 'Commands:'
+    return sub.group == null
+      ? 'Commands'
+      : strEnsureEndsWith(startCase(sub.group ?? ' Commands'), ' Commands').trim()
   }
 
   withDescendants(sub: ICommand): ICommand[] {
@@ -546,13 +550,15 @@ function argumentLines(help: Help, termWidth: number): string[] {
     const term = help.styleArgumentTerm(help.argumentTerm(argument))
     return help.formatItem(term, termWidth, help.styleArgumentDescription(help.argumentDescription(argument)))
   })
-  return help.formatItemList('Arguments:', items)
+  return help.formatItemList('Arguments', items)
 }
 
 /** The lists of the options, one for each group, under its heading */
 function optionLines(help: Help, cmd: ICommand, termWidth: number): string[] {
   const groups = help.groupItems(getCommandOptions(cmd), help.visibleOptions(), (option) => {
-    return option.group ?? 'Options:'
+    return option.group == null
+      ? 'Options'
+      : strEnsureEndsWith(startCase(option.group ?? ' Options'), ' Options').trim()
   })
   return [...groups].flatMap(([group, options]) => {
     const items = options.map((option) => {
@@ -597,5 +603,5 @@ function exampleLines(help: Help): string[] {
   const items = examples.map(({ term, description }) => {
     return help.formatItem(term, termWidth, description)
   })
-  return help.formatItemList('Examples:', items)
+  return help.formatItemList('Examples', items)
 }

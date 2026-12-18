@@ -13,7 +13,7 @@ import { parseTagQuery } from '@bemoje/tags/parseTagQuery'
 import upath from 'upath'
 
 /**
- * `dk report repo`: prints what the repo says of itself in its repo.config.ts and what follows from it, as devkit has it
+ * `dk report details`: prints what the repo says of itself in its repo.config.ts and what follows from it, as devkit has it
  * (`createRepoReport`): every tag with what it means, its definition and the number of files of the
  * repo that have it, the tags devkit provides, the placeholders, the files git holds that no tag takes, the query and
  * the config of each tool, the workspaces with their kind; and the files of each tool and those that decide its
@@ -23,7 +23,7 @@ import upath from 'upath'
 export async function repoAction({
   opts,
   logger,
-}: RunContextOf<DevkitCommands['report']['commands']['repo-details']>): Promise<void> {
+}: RunContextOf<DevkitCommands['report']['commands']['details']>): Promise<void> {
   const report = await createRepoReport()
   for (const { message } of report.problems) {
     logger.warn(message)
