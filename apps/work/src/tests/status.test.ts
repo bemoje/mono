@@ -204,7 +204,7 @@ describe('an agent that ended without a report', () => {
     expect(valuesOf(endedItems(), 'key')).toEqual(['ended:a2'])
   })
 
-  it.todo('should give the lead the line for an agent of a task too')
+  it.skip('should give the lead the line for an agent of a task too')
 
   it('should drop the line once an agent-reported of the agent is recorded', () => {
     openWorkWithPlan()
@@ -398,5 +398,5 @@ describe('the stage in the status and in what needs attention', () => {
 })
 
 describe('the open tasks in the status', () => {
-  it.todo('should list the open tasks and why one cannot close')
+  it.skip('should list the open tasks and why one cannot close')
 })

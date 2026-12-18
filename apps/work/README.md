@@ -105,7 +105,7 @@ Set in [`.claude/settings.json`](/.claude/settings.json). None fails the session
 
 - `session-start` writes the status and prints it, with what needs the lead's attention and the open tasks.
 - `user-prompt-submit` settles a chat line that begins `Q<n>` as that question's answer, and tells the session what the owner did on the site. `/q` asks for the same.
-- `agent-dispatched` is the first stop. A brief that names no open work or task gets a task, titled by its description, and the brief is rewritten to begin `Task: <handle>`; the call is permitted as it would be with no hook. `agent-joined`, `agent-reported`, `agent-started` and `agent-tool-call` record what an agent is and does, each by its work or task.
+- `agent-dispatched` is the first stop. A brief that names no open work or task gets a task, titled by its description, and the brief is rewritten to begin `Task: <handle>`; the call is given the permission decision `allow`. `agent-joined`, `agent-reported`, `agent-started` and `agent-tool-call` record what an agent is and does, each by its work or task.
 - `shell-command` is the second stop.
 
 ## Laws

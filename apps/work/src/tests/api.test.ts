@@ -188,11 +188,11 @@ describe('GET endpoints', () => {
     })
   })
 
-  it.todo('should give the tasks, open and closed this week, with their gate passes in /api/site')
-  it.todo("should serve a task's gate log and refuse a path in another folder")
-  it.todo('should link t-N in a paper only to a task there is')
-  it.todo('should find a word in the papers and the changed files of a task')
-  it.todo("should give the path of a work's spec in /api/site, and none for an old work")
+  it.skip('should give the tasks, open and closed this week, with their gate passes in /api/site')
+  it.skip("should serve a task's gate log and refuse a path in another folder")
+  it.skip('should link t-N in a paper only to a task there is')
+  it.skip('should find a word in the papers and the changed files of a task')
+  it.skip("should give the path of a work's spec in /api/site, and none for an old work")
 
   it('answers 404 for a path that is no endpoint', async () => {
     expect((await api('GET', '/api/nothing')).status).toBe(404)
@@ -262,10 +262,10 @@ describe('POST endpoints', () => {
     expect(await post('/api/work/close', close)).toBe(409)
   })
 
-  it.todo('should close a task by POST /api/task/close')
-  it.todo('should refuse POST /api/task/close while an agent of it runs')
-  it.todo('should refuse POST /api/task/close as done on a commit no gate pass covers, and close it given up')
-  it.todo('should record an event on a task and refuse one on a work and a task')
+  it.skip('should close a task by POST /api/task/close')
+  it.skip('should refuse POST /api/task/close while an agent of it runs')
+  it.skip('should refuse POST /api/task/close as done on a commit no gate pass covers, and close it given up')
+  it.skip('should record an event on a task and refuse one on a work and a task')
 
   it('should answer POST /api/work/open, which is gone, 404', async () => {
     expect(await post('/api/work/open', { title: 'Laws page' })).toBe(404)

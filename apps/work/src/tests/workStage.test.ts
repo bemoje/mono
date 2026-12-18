@@ -110,9 +110,9 @@ describe(workStage.name, () => {
     expect(stageOf([first, changes, again, settled('q-2', 'yes')])).toMatchObject({ subtask: { n: 4 } })
   })
 
-  it.todo('should be at the plan only for a work of more than one build')
-  it.todo('should count a gate as done only by a pass after the subtask before it')
-  it.todo('should count a gate as done only by a pass on the newest commit of the work or on its parent before it')
+  it.skip('should be at the plan only for a work of more than one build')
+  it.skip('should count a gate as done only by a pass after the subtask before it')
+  it.skip('should count a gate as done only by a pass on the newest commit of the work or on its parent before it')
 })
 
 describe(owedNext.name, () => {
@@ -127,10 +127,10 @@ describe(owedNext.name, () => {
     expect(owed({ kind: 'closed' })).toBe('nothing: it is closed')
   })
 
-  it.todo(
+  it.skip(
     'should say for each kind of subtask its brief line, its commit line and its model, or what else does it'
   )
-  it.todo('should say the brief line of the plan')
+  it.skip('should say the brief line of the plan')
 })
 
 describe(approvalOf.name, () => {

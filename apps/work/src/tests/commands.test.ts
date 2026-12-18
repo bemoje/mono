@@ -117,7 +117,7 @@ describe(eventOfOptions.name, () => {
     expect(eventFromOptions('commit-placed', placed, run)).toMatchObject({ commit: '01'.repeat(20) })
   })
 
-  it.todo('should take --task of an open task, and refuse --work and --task together')
+  it.skip('should take --task of an open task, and refuse --work and --task together')
 })
 
 describe(addEventCommands.name, () => {
@@ -175,18 +175,18 @@ describe(recordEvent.name, () => {
 })
 
 describe(writeNewSpec.name, () => {
-  it.todo("should print a new spec's path and refuse one that exists")
+  it.skip("should print a new spec's path and refuse one that exists")
 })
 
 describe(openWorkFromSpec.name, () => {
-  it.todo('should open a work from a valid spec and move it to spec.md')
-  it.todo('should refuse a spec whose definition has problems, saying each, and take no number')
-  it.todo('should take the open back when the spec cannot be moved')
-  it.todo('should leave no folder of its own when the spec cannot be moved')
+  it.skip('should open a work from a valid spec and move it to spec.md')
+  it.skip('should refuse a spec whose definition has problems, saying each, and take no number')
+  it.skip('should take the open back when the spec cannot be moved')
+  it.skip('should leave no folder of its own when the spec cannot be moved')
 })
 
 describe(openTask.name, () => {
-  it.todo('should open a task with its own counter and folder')
+  it.skip('should open a task with its own counter and folder')
 })
 
 describe(makePaperFolderAndPath.name, () => {
@@ -214,7 +214,7 @@ describe(closeWorkOrTask.name, () => {
     expect(shownNamedBy(context(), undefined)).toEqual([])
   })
 
-  it.todo('should close a task given up and move its folder')
+  it.skip('should close a task given up and move its folder')
 })
 
 /** A git whose checkout's top is `top`, and whose common .git is the temp repo's. */
@@ -259,6 +259,6 @@ describe(requireMayClose.name, () => {
     expect(messageOf(requireMayClose, context(), 'w-1', allDone)).toBe('')
   })
 
-  it.todo('should refuse to close a task while an agent of it runs')
-  it.todo('should refuse to close a task whose newest commit no gate pass covers')
+  it.skip('should refuse to close a task while an agent of it runs')
+  it.skip('should refuse to close a task whose newest commit no gate pass covers')
 })

@@ -49,7 +49,7 @@ describe(namedBy.name, () => {
     expect(valuesOf(namedBy(works, 'SITE'), 'number')).toEqual([12])
   })
 
-  it.todo('should name a task by t-N, and never a task by a bare number')
+  it.skip('should name a task by t-N, and never a task by a bare number')
 })
 
 describe(requireOneOpenWork.name, () => {

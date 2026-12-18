@@ -151,13 +151,13 @@ describe(onAgentDispatched.name, () => {
     expect(valuesOf(readEvents(repo.path), 'type')).toEqual(['work-opened', 'agent-dispatched'])
   })
 
-  it.todo('should open a task for a brief that names neither and begin the brief with its line')
-  it.todo('should open a task for a brief that names a work or a task that is not open, and say so')
-  it.todo('should give two agents dispatched at once two tasks')
-  it.todo('should start the agent unchanged when opening its task fails')
-  it.todo('should rewrite the brief with no permission decision, so the call is permitted as with no hook')
-  it.todo('should go by the first line that names a work or a task, so a rewritten brief is of its new task')
-  it.todo('should give a task a title of one line when its description has several')
+  it.skip('should open a task for a brief that names neither and begin the brief with its line')
+  it.skip('should open a task for a brief that names a work or a task that is not open, and say so')
+  it.skip('should give two agents dispatched at once two tasks')
+  it.skip('should start the agent unchanged when opening its task fails')
+  it.skip('should rewrite the brief with the permission decision allow')
+  it.skip('should go by the first line that names a work or a task, so a rewritten brief is of its new task')
+  it.skip('should give a task a title of one line when its description has several')
 })
 
 describe(onAgentJoined.name, () => {
@@ -167,13 +167,13 @@ describe(onAgentJoined.name, () => {
     expect(readAgentTexts(repo.path, 'a1')).toMatchObject({ brief: brief.prompt })
   })
 
-  it.todo("should tie a joined agent to its task by its brief, else by its dispatch's call")
-  it.todo('should close the task the hook opened when its foreground agent reported before it joined')
+  it.skip("should tie a joined agent to its task by its brief, else by its dispatch's call")
+  it.skip('should close the task the hook opened when its foreground agent reported before it joined')
 })
 
 describe(onAgentReported.name, () => {
-  it.todo('should close the task the hook opened when its agent reports and it has no commit')
-  it.todo('should leave open a task with a commit, and one the lead opened')
+  it.skip('should close the task the hook opened when its agent reports and it has no commit')
+  it.skip('should leave open a task with a commit, and one the lead opened')
 
   it('records the report and keeps the whole of it', () => {
     writeEvents(repo.path, WRITTEN_AT, hookEvent('agent-joined', { work: 'w-3-x', agent: 'a1', role: 'builder' }))

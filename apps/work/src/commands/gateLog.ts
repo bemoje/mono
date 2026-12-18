@@ -14,7 +14,7 @@ const DONE_FOLDER_NAME = '.done'
  */
 const TAIL_LENGTH = 256
 /** What it says once while there is no gate log. */
-export const NO_GATE_LOG_WORDS = `No gate log under ${STATE_FOLDER}/ yet: waiting for the first.`
+const NO_GATE_LOG_WORDS = `No gate log under ${STATE_FOLDER}/ yet: waiting for the first.`
 
 type Followed = {
   path: string
@@ -32,7 +32,7 @@ export type GateLogFollower = {
 }
 
 /** The newest `gate-*.log` at any depth under `.work/` of `mainCheckout` by modified time, the greater path on a tie. */
-export function newestGateLog(mainCheckout: string): string | undefined {
+function newestGateLog(mainCheckout: string): string | undefined {
   const root = path.join(mainCheckout, STATE_FOLDER)
   if (!fs.existsSync(root)) {
     return undefined

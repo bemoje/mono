@@ -127,11 +127,11 @@ describe(shortWorkOrTaskName.name, () => {
 })
 
 describe(isTaskPlace.name, () => {
-  it.todo("should read #/t-N as a task's place and refuse t-0")
+  it.skip("should read #/t-N as a task's place and refuse t-0")
 })
 
 describe(workOrTaskNameOf.name, () => {
-  it.todo('should name a work w-N and a task t-N, and a handle of either by its short name')
+  it.skip('should name a work w-N and a task t-N, and a handle of either by its short name')
 })
 
 describe(isWorkPlace.name, () => {
@@ -148,11 +148,11 @@ describe(isWorkPlace.name, () => {
 })
 
 describe(eventBody.name, () => {
-  it.todo('should send the work or the task an event is of by the field of its kind')
+  it.skip('should send the work or the task an event is of by the field of its kind')
 })
 
 describe(subtaskProgress.name, () => {
-  it.todo('should give a task no progress and no stage')
+  it.skip('should give a task no progress and no stage')
 })
 
 describe(questionRowName.name, () => {
@@ -308,7 +308,7 @@ describe(markedParts.name, () => {
 })
 
 describe(agentRunsOf.name, () => {
-  it.todo('should tie a dispatch to the join of an agent of a task, by the description the join keeps')
+  it.skip('should tie a dispatch to the join of an agent of a task, by the description the join keeps')
 
   const event = (id: string, minute: number, body: object) => {
     return storedEvent(id, `2026-12-13T10:${String(minute).padStart(2, '0')}:00Z`, body)

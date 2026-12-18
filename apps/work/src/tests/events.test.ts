@@ -60,7 +60,7 @@ describe(checkedEvent.name, () => {
     }
   })
 
-  it.todo('should refuse an event that names a work and a task')
+  it.skip('should refuse an event that names a work and a task')
 
   it('should refuse an awaiting-owner without its question or options, and take a question-reworded with neither', () => {
     const asked = { type: 'awaiting-owner', by: 'lead', question: 'Q?', options: ['a'] }
@@ -219,7 +219,7 @@ describe(withoutLongClosed.name, () => {
     expect(valuesOf(withoutLongClosed(events, now), 'id')).toEqual(['3', '6'])
   })
 
-  it.todo("should drop a task's events a week after it closed")
+  it.skip("should drop a task's events a week after it closed")
 })
 
 describe(answersToRecord.name, () => {

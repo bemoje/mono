@@ -131,7 +131,7 @@ describe(takeNumber.name, () => {
     expect(takeNumber(repo.path, 'work')).toBe(10)
   })
 
-  it.todo('should count the tasks apart from the works, above the numbers of their task-opened')
+  it.skip('should count the tasks apart from the works, above the numbers of their task-opened')
 })
 
 describe(saveAgentActivityAndPrune.name, () => {

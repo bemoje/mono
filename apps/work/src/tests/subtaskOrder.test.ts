@@ -50,7 +50,7 @@ describe(subtaskRefusal.name, () => {
     expect(refusalOf({ kind: 'several' }, { kind: 'subtask', subtask: first }, 'opus')).toBe(refusal)
   })
 
-  it.todo('should refuse the first build until the plan is there')
-  it.todo('should refuse a subtask out of order or on another model')
-  it.todo('should never refuse the plan, and always refuse a sub agent for an owner review or a gate')
+  it.skip('should refuse the first build until the plan is there')
+  it.skip('should refuse a subtask out of order or on another model')
+  it.skip('should never refuse the plan, and always refuse a sub agent for an owner review or a gate')
 })
