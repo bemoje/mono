@@ -81,6 +81,10 @@ describe(checkRunAlone.name, () => {
     }
   })
 
+  it.todo('should name a check in the words of yarn dk run or r, also in a quoted word, single or double quoted')
+
+  it.todo('should let through yarn dk run with no check in it, and with --help')
+
   it('should let through the gates piped to tee, --help, and a command or a text that only names a check', () => {
     const allowed = [
       'set -o pipefail; yarn prepush 2>&1 | tee .work/x/gate-tests.log | tail -25',

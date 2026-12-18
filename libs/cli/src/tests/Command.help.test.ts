@@ -126,8 +126,8 @@ describe(Command.name, () => {
       root.extendHelp((help) => {
         help.usageDisplayOptionsAs = '[options]'
       })
-      expect(root.renderHelp({ noColor: true }).split('\n')[0]).toBe('Usage: e [cmd] [options]')
-      expect(sub.renderHelp({ noColor: true }).split('\n')[0]).toBe('Usage: e sub [options]')
+      expect(root.renderHelp({ noColor: true }).split('\n')[0]).toBe('Usage e [cmd] [options]')
+      expect(sub.renderHelp({ noColor: true }).split('\n')[0]).toBe('Usage e sub [options]')
     })
 
     it('should let a later setting win, and that of a subcommand over that of its parent', () => {
@@ -151,8 +151,8 @@ describe(Command.name, () => {
       const root = new Command('e')
       const sub = root.addCommand('sub').commands.sub
       expect(root.setHelpSettings({ usageDisplayOptionsAs: '[options]' })).toBe(root)
-      expect(root.renderHelp({ noColor: true }).split('\n')[0]).toBe('Usage: e [cmd] [options]')
-      expect(sub.renderHelp({ noColor: true }).split('\n')[0]).toBe('Usage: e sub [options]')
+      expect(root.renderHelp({ noColor: true }).split('\n')[0]).toBe('Usage e [cmd] [options]')
+      expect(sub.renderHelp({ noColor: true }).split('\n')[0]).toBe('Usage e sub [options]')
     })
 
     it('should come after the extensions added before it, and before those added after it', () => {
@@ -164,11 +164,11 @@ describe(Command.name, () => {
           help.usageDisplayOptionsAs = '[first]'
         })
         .setHelpSettings({ usageDisplayOptionsAs: '[second]' })
-      expect(root.renderHelp({ noColor: true }).split('\n')[0]).toBe('USAGE: e [second]')
+      expect(root.renderHelp({ noColor: true }).split('\n')[0]).toBe('USAGE e [second]')
       root.extendHelp((help) => {
         help.usageDisplayOptionsAs = '[third]'
       })
-      expect(root.renderHelp({ noColor: true }).split('\n')[0]).toBe('USAGE: e [third]')
+      expect(root.renderHelp({ noColor: true }).split('\n')[0]).toBe('USAGE e [third]')
     })
   })
 

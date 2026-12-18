@@ -83,9 +83,7 @@ export class Help implements IHelp {
   }
 
   commandGroup(sub: ICommand): string {
-    return sub.group == null
-      ? 'Commands'
-      : strEnsureEndsWith(startCase(sub.group ?? ' Commands'), ' Commands').trim()
+    return sub.group == null ? 'Commands' : strEnsureEndsWith(startCase(sub.group), ' Commands').trim()
   }
 
   withDescendants(sub: ICommand): ICommand[] {
@@ -443,7 +441,7 @@ export class Help implements IHelp {
   render(): string {
     const termWidth = this.padWidth()
     return [
-      `${this.styleTitle('Usage:')} ${this.styleUsage(this.commandUsage())}`,
+      `${this.styleTitle('Usage')} ${this.styleUsage(this.commandUsage())}`,
       '',
       ...descriptionLines(this),
       ...argumentLines(this, termWidth),
@@ -556,9 +554,7 @@ function argumentLines(help: Help, termWidth: number): string[] {
 /** The lists of the options, one for each group, under its heading */
 function optionLines(help: Help, cmd: ICommand, termWidth: number): string[] {
   const groups = help.groupItems(getCommandOptions(cmd), help.visibleOptions(), (option) => {
-    return option.group == null
-      ? 'Options'
-      : strEnsureEndsWith(startCase(option.group ?? ' Options'), ' Options').trim()
+    return option.group == null ? 'Options' : strEnsureEndsWith(startCase(option.group), ' Options').trim()
   })
   return [...groups].flatMap(([group, options]) => {
     const items = options.map((option) => {

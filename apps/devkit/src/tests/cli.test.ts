@@ -140,10 +140,16 @@ describe('cli', () => {
         })
       ).toEqual([
         ['cleanup', expect.stringContaining('DONE')],
-        ['vitest', expect.stringContaining('DONE')],
+        ['vitest precommit', expect.stringContaining('DONE')],
       ])
       expect(process.exitCode).toBeUndefined()
     })
+
+    it.todo('should keep a quoted argument with a space as one argument of the command it is given to')
+
+    it.todo('should fail with Unknown command, exit code 1, before it runs any command of the list')
+
+    it.todo('should give the command its place under the root back when the command throws')
 
     it('should find a command by its alias, and give each its place under the root back', async () => {
       await cli.parseArgv(['r', 'cu']).execute()

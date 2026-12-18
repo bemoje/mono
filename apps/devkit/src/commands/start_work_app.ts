@@ -1,13 +1,15 @@
 import net from 'net'
 import { openFileWin32 } from '@bemoje/monorepo/openFileWin32'
 import { ts } from '../lib/ts'
+import { setTimeout as wait } from 'node:timers/promises'
 
 /** Starts the site of the work app and opens it in the browser once it listens. */
 export async function startWorkApp(port: number = 5917) {
   return await Promise.all([
     ts('apps/work/src/main.ts', `serve --port ${port}`.split(' '), { stderr: 'inherit', stdout: 'inherit' }),
-    waitUntilListening(port).then(() => {
-      return openFileWin32(`http://127.0.0.1:${port}/`)
+    waitUntilListening(port).then(async () => {
+      await wait(1000)
+      return await openFileWin32(`http://127.0.0.1:${port}/`)
     }),
   ])
 

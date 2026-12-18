@@ -74,7 +74,7 @@ Computed from the definition, the commits and the events, and kept nowhere: the 
 Each fails open: on its own error it lets the call through.
 
 1. On `Agent`: a brief whose role is a step (`task-N`, `review`, `tests`) is refused unless the piece is at that step, a task also unless on its plan's model; a role of several tasks is refused.
-2. On `Bash` and `PowerShell`: a check of the gate run by itself (ESLint, the typecheck, Prettier, knip, or a check command of `yarn dk`) is refused. The tests of a change run in the gates, and one test file with `yarn vitest run <file> --reporter=agent`.
+2. On `Bash` and `PowerShell`: a check of the gate run by itself (ESLint, the typecheck, Prettier, knip, or a check command of `yarn dk`, also one in `yarn dk run`) is refused. The tests of a change run in the gates, and one test file with `yarn vitest run <file> --reporter=agent`.
 3. `yarn dk todo-tests`, which `yarn prepush` and `yarn prepublish` run, fails while a test is `it.todo`.
 4. `yarn work close` refuses a piece that is not ready to close.
 

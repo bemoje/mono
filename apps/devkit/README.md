@@ -14,7 +14,7 @@ In the repo, devkit runs from its source with `yarn dk <command>`, from any fold
   "devkit": { "build": { "bundleDependencies": true, "external": ["typescript"], "optionalImport": ["tsup"], "copy": ["schema.json"] } }
   ```
 
-- Every command has a short alias, shown by `yarn dk --help`. `run <commands...>` runs several in one process, in order, and stops at the first that fails: `yarn dk run eslint prettier 'vitest precommit'`. `vitest run <files...>` runs selected test files.
+- Every command has a short alias, shown by `yarn dk --help`. `run <commands...>` runs several in one process, in order, and stops at the first that fails: `yarn dk run eslint prettier 'vitest precommit'`. A command of more words is one quoted word, split as a shell does, so `'vitest run "a b.test.ts"'` keeps its space; a command that is unknown fails before any runs. `vitest run <files...>` runs selected test files.
 - `for ws`, `for wsp` and `for wss` run a yarn command in one or in the selected workspaces. Every word after the workspace goes to yarn as it is.
 - Each check is a command: `missing-dependencies`, `readme`, `eslint`, `prettier`, `typecheck`, `knip`, `platform-check`, `todo-tests` and `vitest precommit`, `vitest prepush` and `vitest prepublish`. They take no options and always fix what they can. A tool that fails ends the process with its own exit code. The gates are the scripts `precommit`, `prepush` and `prepublish` of the root package.json, each a chain of these commands: the order of the chain is the order of the checks.
 - `clear-node-modules` lists what it removes and asks before it does, unless `--yes`.

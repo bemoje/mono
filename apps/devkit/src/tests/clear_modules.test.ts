@@ -48,6 +48,7 @@ vi.mock('@bemoje/monorepo/RUN_FUNCTION_OF_PACKAGE_MANAGER', () => {
 })
 
 describe(clearNodeModulesAction.name, () => {
+  const isTTYBefore = Object.getOwnPropertyDescriptor(process.stdin, 'isTTY')
   const logger = { info: vi.fn() }
   const run = vi.mocked(RUN_FUNCTION_OF_PACKAGE_MANAGER.yarn)
   const actionWith = (opts: { dryRun?: boolean; yes?: boolean }) => {
@@ -55,12 +56,18 @@ describe(clearNodeModulesAction.name, () => {
   }
 
   beforeEach(() => {
+    Object.defineProperty(process.stdin, 'isTTY', { value: true, configurable: true })
     vi.mocked(glob).mockResolvedValue(['node_modules', 'libs/a/node_modules'] as never)
     vi.spyOn(fs, 'rmSync').mockImplementation(() => {})
     run.mockResolvedValue({ failed: false } as never)
   })
 
   afterEach(() => {
+    if (isTTYBefore) {
+      Object.defineProperty(process.stdin, 'isTTY', isTTYBefore)
+    } else {
+      Reflect.deleteProperty(process.stdin, 'isTTY')
+    }
     vi.restoreAllMocks()
     vi.clearAllMocks()
   })
@@ -92,6 +99,8 @@ describe(clearNodeModulesAction.name, () => {
       })
     ).toEqual([['cache', 'clean'], ['install']])
   })
+
+  it.todo('should fail with a message that says to pass -y, and remove nothing, when stdin is not a terminal')
 
   it('should not ask with yes', async () => {
     await actionWith({ yes: true })

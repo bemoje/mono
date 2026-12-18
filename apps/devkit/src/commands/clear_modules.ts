@@ -1,5 +1,6 @@
 import { confirmPrompt } from '@bemoje/terminal/confirmPrompt'
 import repo from '../../../../repo.config.ts'
+import { CheckFailedError } from '../lib/CheckFailedError'
 import type { DevkitCommands } from '../lib/DevkitCommands'
 import type { RunContextOf } from '@bemoje/cli/RunContextOf'
 import { RUN_FUNCTION_OF_PACKAGE_MANAGER } from '@bemoje/monorepo/RUN_FUNCTION_OF_PACKAGE_MANAGER'
@@ -16,6 +17,7 @@ import upath from 'upath'
  * the package manager of the repo (`getPackageManager`) and installs everything again. It lists what it will remove and
  * asks first, unless `yes`; with `dryRun` it only lists.
  *
+ * @throws {CheckFailedError} When it has to ask and stdin is no terminal: it removes nothing.
  * @throws {Error} When the package manager fails to clear its cache or to install.
  */
 export async function clearNodeModulesAction({
@@ -54,8 +56,13 @@ export async function clearNodeModulesAction({
     return
   }
 
-  if (!opts.yes && !(await confirmPrompt('Are you sure you want to delete the listed paths?'))) {
-    return
+  if (!opts.yes) {
+    if (!process.stdin.isTTY) {
+      throw new CheckFailedError('There is no terminal to ask in: pass -y to delete the listed paths.')
+    }
+    if (!(await confirmPrompt('Are you sure you want to delete the listed paths?'))) {
+      return
+    }
   }
 
   for (const p of paths) {

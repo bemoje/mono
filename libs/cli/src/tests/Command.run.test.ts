@@ -146,7 +146,7 @@ describe(`${Command.name} run`, () => {
       const cmd = new Command('c').setVersion('1.0.0')
       await cmd.parseArgv(['--version', '--help']).execute()
       expect(log).toHaveBeenCalledTimes(1)
-      expect(String(log.mock.calls[0][0])).toContain('Usage:')
+      expect(String(log.mock.calls[0][0])).toContain('Usage')
     })
   })
 
@@ -217,7 +217,7 @@ describe(`${Command.name} run`, () => {
       const cmd = new Command('m').use(mw)
       expect(await cmd.parseArgv([]).execute()).toBeUndefined()
       expect(mw).toHaveBeenCalledTimes(1)
-      expect(String(log.mock.calls[0][0])).toContain('Usage:')
+      expect(String(log.mock.calls[0][0])).toContain('Usage')
     })
 
     it('should throw at a second call of next()', async () => {

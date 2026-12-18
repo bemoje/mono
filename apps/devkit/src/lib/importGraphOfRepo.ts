@@ -1,4 +1,4 @@
-import type { RunContextAny } from 'libs/cli/src/types/RunContextAny'
+import type { RunContextAny } from '@bemoje/cli/RunContextAny'
 import { createImportGraph } from './createImportGraph'
 import { loadRepoGlobs } from './repoGlobs'
 

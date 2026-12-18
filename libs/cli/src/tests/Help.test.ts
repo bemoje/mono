@@ -871,7 +871,7 @@ describe(Help.name, () => {
     it('should render minimal command', () => {
       const help = new Help(mockCmd({ name: 'app', description: '' }))
       const output = help.render()
-      expect(output).toContain('Usage:')
+      expect(output).toContain('Usage')
       expect(output).toContain('app')
     })
 

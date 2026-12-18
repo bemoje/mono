@@ -133,7 +133,7 @@ export interface IHelp {
    */
   displayWidth(str: string): number
   /**
-   * Style the title for displaying in the help. Called with 'Usage:', 'Options', 'Commands', etc.
+   * Style the title for displaying in the help. Called with 'Usage', 'Options', 'Commands', etc.
    */
   styleTitle(str: string): string
   /**

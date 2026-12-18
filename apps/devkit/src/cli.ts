@@ -2,7 +2,6 @@ import { Command } from '@bemoje/cli/Command'
 import colors from 'ansi-colors'
 import { endWithExitCode } from './lib/endWithExitCode'
 import pkg from '../package.json' with { type: 'json' }
-import { findCommand } from '@bemoje/cli/findCommand'
 
 /** The command line of devkit. Each command loads what it needs when it runs. */
 export const cli = new Command('devkit')
@@ -50,31 +49,18 @@ export const cli = new Command('devkit')
   })
 
   .addCommand('r | run', (cmd) => {
-    return (
-      cmd
-        .setSummary('Run multiple commands.')
-        .addArgument('<commands...>', { description: 'The commands to run.' })
-        // .setUnknownOptionsAsArguments(true)
-        .setAction(
-          async (ctx): Promise<void> => {
-            const commands = ctx.args.flat()
-            for (const c of commands) {
-              const [_name, ...args] = c.split(' ')
-              const cmd = findCommand(cli, _name)!
-              const parent = cmd.parent
-              const name = cmd.name
-              const parsed = cli.parseArgv([name, ...args])
-              const started = performance.now()
-              cmd.parent = undefined // skip error handling middleware inherited from parent
-              await parsed.execute()
-              cmd.parent = parent // restore the original parent after execution
-              const seconds = ((performance.now() - started) / 1000).toFixed(1)
-              ctx.logger.log(name, colors.dim.green('[DONE]'), colors.dim(`${seconds} s`))
-            }
-          },
-          { onlyCtx: true }
-        )
-    )
+    return cmd
+      .setSummary('Run several commands in one process, in order, and stop at the first that fails.')
+      .setDescription(
+        "Each command is one word of the command line, in quotes when it has more: eslint 'vitest precommit'."
+      )
+      .addArgument('<commands...>', { description: 'The commands to run, each with its arguments.' })
+      .setAction(
+        async (ctx): Promise<void> => {
+          await (await import('./lib/runCommands')).runCommands(cli, ctx.args.flat(), ctx.logger)
+        },
+        { onlyCtx: true }
+      )
   })
 
   // dev
@@ -205,7 +191,7 @@ export const cli = new Command('devkit')
   .addCommand('t | vitest', (cmd) => {
     return cmd
       .setGroup('Gate')
-
+      .setSummary('Run the tests: those a change affects, all of them with coverage, or selected files.')
       .addCommand('r | run', (cmd) => {
         return cmd
           .setSummary('Run selected test files')

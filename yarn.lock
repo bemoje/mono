@@ -305,6 +305,7 @@ __metadata:
     fs-extra: "npm:^11.4.1"
     glob: "npm:^15.0.0"
     published-stacktrace: "https://registry.npmjs.org/@bemoje/stacktrace/-/stacktrace-4.0.0.tgz"
+    string-argv: "npm:^0.4.0"
     strip-comments: "npm:^2.0.1"
     tsup: "npm:^8.5.1"
     typescript: "npm:^6.0.3"

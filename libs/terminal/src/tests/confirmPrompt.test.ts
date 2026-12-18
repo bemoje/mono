@@ -16,10 +16,14 @@ vi.mock('readline', () => {
 const mockedReadline = vi.mocked(readline)
 
 describe(confirmPrompt.name, () => {
-  let mockRl: { question: ReturnType<typeof vi.fn>; close: ReturnType<typeof vi.fn> }
+  let mockRl: {
+    question: ReturnType<typeof vi.fn>
+    close: ReturnType<typeof vi.fn>
+    once: ReturnType<typeof vi.fn>
+  }
 
   beforeEach(() => {
-    mockRl = { question: vi.fn(), close: vi.fn() }
+    mockRl = { question: vi.fn(), close: vi.fn(), once: vi.fn() }
     mockedReadline.createInterface.mockReturnValue(mockRl as any)
   })
 
@@ -180,6 +184,8 @@ describe(confirmPrompt.name, () => {
       expect(result).toBe(false)
     })
   })
+
+  it.todo('should reject when stdin ends before an answer')
 
   describe('edge cases', () => {
     it('should handle multiple consecutive prompts', async () => {

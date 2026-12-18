@@ -2,8 +2,9 @@
  * The `PreToolUse` hook on `Bash` and `PowerShell`: refuses a check of the gate run by itself (ESLint, the typecheck,
  * Prettier, knip, or a check command of `yarn dk`), started in any of the usual ways: by its name, its path, a
  * runner (`npx`, `yarn exec`, `node <path>`), a shell (`bash -c`, `pwsh -c`, `cmd /c`), in any part of a compound
- * command. `yarn dk vitest precommit`, `yarn dk vitest prepush` and `--help` are let through, and so is a text: a quoted one of
- * several words, a heredoc, a here-string of PowerShell.
+ * command, and `yarn dk run <command>...` that has one of them in it, also in a quoted word (`'vitest prepublish'`).
+ * `yarn dk vitest precommit`, `yarn dk vitest prepush` and `--help` are let through, and so is a text: a quoted one
+ * of several words, a heredoc, a here-string of PowerShell.
  */
 import { denyOutput } from './hookOutput'
 import { isObject } from '@bemoje/is/isObject'
@@ -33,6 +34,10 @@ const DEVKIT_CHECKS: ReadonlyMap<string, string> = new Map([
 /** The command `vitest` of devkit, by its name and alias, and its subcommand that is a check, by its name and alias. */
 const DEVKIT_VITEST: ReadonlySet<string> = new Set(['vitest', 't'])
 const DEVKIT_VITEST_CHECKS: ReadonlySet<string> = new Set(['prepublish', 'ppl'])
+/** The command `run` of devkit, by its name and alias: it runs the commands that are its words. */
+const DEVKIT_RUN: ReadonlySet<string> = new Set(['run', 'r'])
+/** Stands for the space inside a quoted word, so that the word stays one through the split into words. */
+const QUOTED_SPACE = '\u0000'
 /** What starts a program named next, a shell among them: its words are passed over. */
 const RUNNERS: ReadonlySet<string> = new Set([
   'npx',
@@ -76,6 +81,8 @@ const CMD_SWITCH_PATTERN = /^\/[ck]$/i
 const HEREDOC_PATTERN = /<<-?\s*(['"]?)(\w+)\1[^\n]*\n[\s\S]*?\n\s*\2[ \t]*(?=\n|$)/g
 const HERE_STRING_PATTERN = /@(['"])\r?\n[\s\S]*?\n\1@/g
 const QUOTED_PATTERN = /(["'])((?:(?!\1)[^\\]|\\.)*)\1/g
+/** What a quoted word may hold to be kept: a path, a name, words of a command with a space between them. */
+const PLAIN_WORDS_PATTERN = /^[\w./\\:@ -]*$/
 const RUN_THE_GATE =
   'run the gate, yarn precommit (yarn prepush in the tests step); yarn vitest run <filepath> --reporter=agent runs one test file'
 
@@ -109,13 +116,13 @@ export function checkRunAlone(command: string): string | undefined {
   return undefined
 }
 
-/** The command with each text that is no word made `_`, and the quotes of a word taken off. */
+/** The command with each text that is no word made `_`, and the quotes of a word taken off, its spaces kept as one. */
 function withoutTexts(command: string): string {
   return command
     .replaceAll(HEREDOC_PATTERN, '_')
     .replaceAll(HERE_STRING_PATTERN, '_')
     .replaceAll(QUOTED_PATTERN, (_quoted, _quote, inner: string) => {
-      return /^[\w./\\:@-]*$/.test(inner) ? inner : '_'
+      return PLAIN_WORDS_PATTERN.test(inner) ? inner.replaceAll(' ', QUOTED_SPACE) : '_'
     })
 }
 
@@ -192,6 +199,9 @@ function devkitCheck(words: readonly string[]): string | undefined {
   const [command, subcommand] = words.filter((word) => {
     return !word.startsWith('-')
   })
+  if (command !== undefined && DEVKIT_RUN.has(command)) {
+    return checkOfRun(words.slice(words.indexOf(command) + 1))
+  }
   if (command !== undefined && DEVKIT_VITEST.has(command)) {
     return subcommand !== undefined && DEVKIT_VITEST_CHECKS.has(subcommand)
       ? 'yarn dk vitest prepublish'
@@ -199,4 +209,15 @@ function devkitCheck(words: readonly string[]): string | undefined {
   }
   const check = command === undefined ? undefined : DEVKIT_CHECKS.get(command)
   return check === undefined ? undefined : `yarn dk ${check}`
+}
+
+/** The first check among the commands of `dk run`, each a word that may hold several: `'vitest prepublish'`. */
+function checkOfRun(words: readonly string[]): string | undefined {
+  for (const word of words) {
+    const check = devkitCheck(word.split(QUOTED_SPACE))
+    if (check) {
+      return check
+    }
+  }
+  return undefined
 }
