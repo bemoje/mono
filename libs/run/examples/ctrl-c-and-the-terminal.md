@@ -2,11 +2,11 @@
 
 When the person presses Ctrl+C, the terminal decides who is told. The option `ctrlC` lets you choose, as far as the system allows. Every example assumes that what it calls is imported from `@bemoje/run`.
 
-| `ctrlC` | Who gets Ctrl+C | The default for a child that |
-| --- | --- | --- |
-| `'child'` | the child; this process waits for it to end | reads the terminal (`stdin: 'inherit'`) |
-| `'both'` | both; this process ends, and the child's tree with it | only writes to it (`stdout` or `stderr: 'inherit'`) |
-| `'parent'` | this process only | does not touch it |
+| `ctrlC`    | Who gets Ctrl+C                                       | The default for a child that                        |
+| ---------- | ----------------------------------------------------- | --------------------------------------------------- |
+| `'child'`  | the child; this process waits for it to end           | reads the terminal (`stdin: 'inherit'`)             |
+| `'both'`   | both; this process ends, and the child's tree with it | only writes to it (`stdout` or `stderr: 'inherit'`) |
+| `'parent'` | this process only                                     | does not touch it                                   |
 
 ## A tool that has its own Ctrl+C
 
