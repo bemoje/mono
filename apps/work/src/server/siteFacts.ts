@@ -30,6 +30,7 @@ import type { Situation } from '../laws/lawBook'
 import type { WrittenEvent } from '../events/writtenEvent'
 import { attentionOf } from '../status/attention'
 import { designAndPlanOf } from '../works/papers'
+import { specOf } from '../works/papers'
 import { gatherStatus } from '../status/gatherStatus'
 import type { TextFlags } from '../database/agentTextsTable'
 import { keptTextFlagsByAgent } from '../database/agentTextsTable'
@@ -182,7 +183,8 @@ type SiteStory = {
 /** A work, open or closed this week. */
 export type SiteWork = SiteStory & {
   readonly kind: 'work'
-  /** The paths of its design and plan among its papers. */
+  /** The paths of its spec, design and plan among its papers: an old work has no spec. */
+  readonly spec?: string
   readonly design?: string
   readonly plan?: string
   /** The subtasks of its definition; none with no definition. */
@@ -345,16 +347,15 @@ function siteStory(status: WorkStatus | TaskStatus, context: StoryContext): Site
 }
 
 function siteWork(status: WorkStatus, context: StoryContext): SiteWork {
-  const designAndPlan = designAndPlanOf(
-    status.work,
-    status.papers.map((paper) => {
-      return paper.path
-    })
-  )
+  const paths = status.papers.map((paper) => {
+    return paper.path
+  })
+  const spec = specOf(status.work, paths)
   return {
     ...siteStory(status, context),
     kind: 'work',
-    ...designAndPlan,
+    ...(spec ? { spec } : {}),
+    ...designAndPlanOf(status.work, paths),
     subtasks: siteSubtasks(status, context.facts, context.questions),
     ...(status.definition ? { definition: status.definition } : {}),
     stage: status.stage,

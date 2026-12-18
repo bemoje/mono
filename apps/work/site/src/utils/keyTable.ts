@@ -219,6 +219,7 @@ export const KEY_ROWS = checkedKeyRows([
 
   { scope: 'work', words: 'Subtasks, of a work', keys: [{ chord: 't', action: 'subtasks' }] },
   { scope: 'work', words: 'Story', keys: [{ chord: 's', action: 'story' }] },
+  { scope: 'work', words: 'Its spec in the pane, of a work', keys: [{ chord: 'e', action: 'spec' }] },
   { scope: 'work', words: 'Its design in the pane, of a work', keys: [{ chord: 'd', action: 'design' }] },
   { scope: 'work', words: 'Its plan in the pane, of a work', keys: [{ chord: 'p', action: 'plan' }] },
   {

@@ -318,6 +318,7 @@ describe(paperRows.name, () => {
 describe(storyRows.name, () => {
   it.todo("should make a task's story of its agents, commits, gate passes and events")
   it.todo('should show the gate passes of a work in its story and a gate log among its papers')
+  it.todo('should name the spec of a work a spec among its papers')
 
   it("gives an agent's run the dispatch that sent it", () => {
     const work = 'w-1-site'

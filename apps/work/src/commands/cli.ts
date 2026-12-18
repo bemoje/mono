@@ -23,6 +23,8 @@ import { shownWork } from '../works/papers'
 import { recordingContextIn } from './recordingContext'
 import { wholeNumberOfOption } from './wholeNumberOption'
 import { writeNewSpec } from './workCommands'
+import { followGateLogs } from './gateLog'
+import { findMainCheckout } from '../git/mainCheckout'
 
 const DEFAULT_SITE_PORT = 5917
 
@@ -132,6 +134,18 @@ export const cli = new Command('work')
           // The gate passed: a pass that cannot be recorded does not fail it
           console.error(`The pass of ${String(gate)} is not recorded: ${toError(error).message}`)
         }
+      })
+  })
+
+  .addCommand('gate-log', (cmd) => {
+    return cmd
+      .setSummary(
+        'Print the newest gate log under .work/ and follow it as it grows, and a newer one when it starts. Until Ctrl+C.'
+      )
+      .setAction(() => {
+        followGateLogs(findMainCheckout(process.cwd(), runGit), (text) => {
+          process.stdout.write(text)
+        })
       })
   })
 

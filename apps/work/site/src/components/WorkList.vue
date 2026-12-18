@@ -16,6 +16,7 @@ import { noSubtasksWords } from '../utils/workRows'
 import { nowMs } from '../stores/siteData'
 import { workInView } from '../stores/workPageState'
 import { designInView } from '../stores/workPageState'
+import { specInView } from '../stores/workPageState'
 import { planInView } from '../stores/workPageState'
 import { place } from '../stores/placeState'
 import { isTaskPlace } from '../utils/workNames'
@@ -103,6 +104,9 @@ useKeys('work', {
   },
   story: () => {
     return goToSection('story')
+  },
+  spec: () => {
+    return showPaper(specInView.value)
   },
   design: () => {
     return showPaper(designInView.value)

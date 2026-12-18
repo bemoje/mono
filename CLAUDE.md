@@ -50,26 +50,20 @@ You will not remember a law: read them here whenever one may apply, and use one 
 
 @.claude/laws.md
 
-## Pieces of work
+## Works and tasks
 
-Work is done in [pieces of work](apps/work/README.md#concepts), with `yarn work`.
+A change to files git holds is a [task or a work](apps/work/README.md#concepts), made with `yarn work`: [/task](.claude/commands/task.md) and [/work](.claude/commands/work.md) say how. When neither was typed, the lead decides:
 
-- **Open** one with `yarn work open --title "<short title>"`, with `--claude-review` or `--owner-review` only when it is to have one: a review is never the default. Fill in the head of the plan it writes, [the piece's definition](apps/work/README.md#its-definition). As few tasks as can be, often one: a task is split off only for another model or a scope too large for one sub agent; more than three wait for the owner's yes.
-- **Papers**: every design, spec, plan and handoff is in the piece's folder (`yarn work file --name <name>.md --work <piece>` gives the path), and nowhere else: not `docs/`, not `.claude/plans/`, whatever a skill or a tool writes to by default. A plan approved in plan mode is filed there before the work starts.
-- **Steps** run in this order. A sub agent does each but the owner review, its role the step, a task on its model:
-  1. `task-N`: the implementation, with its tests as `it.todo('should ...')` with no body. It ends with a passing `yarn precommit` and a commit. In `libs/monorepo` and `apps/devkit` only unit tests ([README, Tests](README.md#tests)).
-  2. `review`, when the definition has a Claude review: once, after all the tasks, against /clean-code and the owner's instructions in this file, by a sub agent that wrote none of it, given the diff and not your opinion of it. It applies its own fixes and commits after a passing `yarn precommit`.
-  3. The owner review, when the definition has one: `yarn work` asks it.
-  4. `tests`: fills in every `it.todo` and passes `yarn prepush`.
-  5. The check in a browser (an agent opening the site and trying things by hand), when there is something to see: all of it here, as one check, also in a spec or plan. No task opens a browser: a task is verified by the gate and by what a shell can run (a command, `curl` against a route).
-  6. `yarn work close`.
-- **Names**: a commit of a piece and the brief of each of its sub agents carry [its names](apps/work/README.md#works). A step with nothing to commit is `yarn work event task-done`.
+- **A task** when one sub agent can do it in one commit and nothing in it is the owner's to decide: it is done right away. **A work** otherwise: it starts with its spec, written by the owner and the lead together in the conversation.
+- **Neither**: conversation, and an edit to a spec, design or plan or to a file git does not hold. The lead does it, with no sub agent.
+- **Papers**: every design, spec, plan and handoff is in the folder of its work (`yarn work file --name <name>.md --work <work>` gives the path; a spec not yet opened is made by `yarn work spec`), and nowhere else: not `docs/`, not `.claude/plans/`, whatever a skill or a tool writes to by default. A plan approved in plan mode is filed there before the work starts.
+- **Names**: a commit and the brief of each sub agent of a work or a task carry [its names](apps/work/README.md#names). A subtask that commits nothing is `yarn work event subtask-done`.
 - **Questions**: a question, an open concern or a decision that is the owner's is recorded as a [question](apps/work/README.md#concepts) (`yarn work event awaiting-owner`), and is written in your message as `Q<n>`. A thing only the owner can do is one of kind `action`.
 - **Events**: record what only the conversation knows with `yarn work event`; the [status](apps/work/README.md#concepts) is made from them. Keep no state in a file of your own, and do not record what is running or the state of git: the hooks and git know.
-- **Left open**: something put off, by the owner's "later" or by you, or still to do with no piece, is a `deferred` event. When the attention line says that something left open (`deferred`, `blocked`, `found`) is old, check each against the repo and settle what is over (`yarn work event settled --event <id>`).
+- **Left open**: something put off, by the owner's "later" or by you, or still to do with no work or task, is a `deferred` event. When the attention line says that something left open (`deferred`, `blocked`, `found`) is old, check each against the repo and settle what is over (`yarn work event settled --event <id>`).
 
 ## Gates
 
 - Do not run checks (eg. lint, typecheck) by themselves: run a gate ([what each runs](README.md#scripts)). `yarn precommit` before a commit. `yarn prepush` before a git push (replaces precommit). `yarn prepublish` only in `/release`.
 - When a gate fails, read what it wrote; do not run the gate again to see the error.
-- A gate run writes its whole output to a log in the folder of the piece of work it is run for, the same file for a role every time (`lead`, or the sub agent's role): `set -o pipefail; yarn precommit 2>&1 | tee .work/<the piece's folder>/gate-<role>.log | tail -15`. Never a folder under `.work/` that is not a piece of work. When the work has no piece, no log file: run the gate plainly and read what it prints.
+- A gate run writes its whole output to a log in the folder of the work or task it is run for, the same file for a role every time (`lead`, or the sub agent's role): `set -o pipefail; yarn precommit 2>&1 | tee <main checkout>/.work/<its folder>/gate-<role>.log | tail -15`. Never a folder under `.work/` that is not a work or a task. `yarn work gate-log` follows the newest log live.

@@ -19,7 +19,7 @@
     "prepush": "yarn install && yarn dk run cleanup missing-dependencies readme eslint prettier typecheck todo-tests knip platform-check 'vitest prepush' && yarn work gate-passed prepush",
     "prepublish": "yarn install --check-cache && yarn dk run cleanup missing-dependencies readme eslint prettier typecheck knip platform-check todo-tests 'vitest prepublish' && yarn work gate-passed prepublish",
     "coverage:open": ".dist/coverage/index.html",
-    "gateLog": "pwsh -c 'Get-ChildItem .work -Recurse -Filter gate-*.log | Sort-Object LastWriteTime | Select-Object -Last 1 | Get-Content -Wait'",
+    "gateLog": "yarn work gate-log",
     "startWorkApp": "yarn dk start-work-app"
   },
   "devDependencies": {

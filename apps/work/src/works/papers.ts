@@ -9,6 +9,7 @@ import fs from 'node:fs'
 import { hiddenPaperReason } from './paperJudging'
 import path from 'node:path'
 import { locatedWork } from './workFolders'
+import { SPEC_FILE_NAME } from './workNames'
 
 /** A paper of a work or a task that is not hidden. */
 export type Paper = {
@@ -83,4 +84,10 @@ export function designAndPlanOf(
   const design = work.design ?? newestOfKind('design')
   const plan = work.plan ?? newestOfKind('plan')
   return { ...(design ? { design } : {}), ...(plan ? { plan } : {}) }
+}
+
+/** The path of a work's spec among `paths`; none for an old work that has none. */
+export function specOf(work: Work, paths: readonly string[]): string | undefined {
+  const spec = `${work.folder}/${SPEC_FILE_NAME}`
+  return paths.includes(spec) ? spec : undefined
 }

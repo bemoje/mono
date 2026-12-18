@@ -25,8 +25,6 @@ export default {
       // `dk build-lib` starts publint and attw (the bin of @arethetypeswrong/cli) from node_modules: nothing imports
       // them and no script names them.
       ignoreDependencies: ['vue-tsc', 'publint', '@arethetypeswrong/cli'],
-      // The script gateLog starts PowerShell, a program of the machine, not a package.
-      ignoreBinaries: ['pwsh'],
     },
 
     [`${repo.kinds.app}/*`]: {

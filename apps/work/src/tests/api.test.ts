@@ -192,6 +192,7 @@ describe('GET endpoints', () => {
   it.todo("should serve a task's gate log and refuse a path in another folder")
   it.todo('should link t-N in a paper only to a task there is')
   it.todo('should find a word in the papers and the changed files of a task')
+  it.todo("should give the path of a work's spec in /api/site, and none for an old work")
 
   it('answers 404 for a path that is no endpoint', async () => {
     expect((await api('GET', '/api/nothing')).status).toBe(404)

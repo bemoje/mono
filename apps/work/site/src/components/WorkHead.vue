@@ -10,6 +10,7 @@ import { nowMs } from '../stores/siteData'
 import { openRecordForm } from '../stores/recordState'
 import { workInView } from '../stores/workPageState'
 import { designInView } from '../stores/workPageState'
+import { specInView } from '../stores/workPageState'
 import { planInView } from '../stores/workPageState'
 import { NO_DEFINITION_WORDS } from '../utils/workLook'
 import { workLook } from '../utils/workLook'
@@ -64,6 +65,9 @@ const closeRefusal = computed(() => {
     <span v-else-if="workInView.kind === 'work'" class="meta">no subtasks yet</span>
     <span class="grow"></span>
     <template v-if="workInView.kind === 'work'">
+      <button class="btn gh" type="button" :disabled="!specInView" @click="showPaper(specInView)">
+        Spec <KeyCap scope="work" action="spec" />
+      </button>
       <button class="btn gh" type="button" :disabled="!designInView" @click="showPaper(designInView)">
         Design <KeyCap scope="work" action="design" />
       </button>

@@ -23,4 +23,4 @@ Then, report:
 
 ---
 
-Lastly, for each agent that has finished, record what it did and what is still needed from it (`yarn work event agent-reported --work <work> --agent <its ID> --did "..." --needs "..."`), then say where the status is. Just say: `status: .work/status.md, and the site (yarn work serve): http://127.0.0.1:5917`
+Lastly, for each agent that has finished, record what it did and what is still needed from it (`yarn work event agent-reported --work <work> --agent <its ID> --did "..." --needs "..."`, `--task <task>` for an agent of a task), then say where the status is. Just say: `status: .work/status.md, and the site (yarn work serve): http://127.0.0.1:5917`

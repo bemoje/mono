@@ -1,31 +1,42 @@
 # @bemoje/work
 
-How work is done in this repo with Claude Code: works, typed events, the laws, and a site where the owner reads and answers. Private: not published. What Claude is told of it is in [CLAUDE.md](/CLAUDE.md).
+How work is done in this repo with Claude Code: works, tasks, typed events, the laws, and a site where the owner reads and answers. Private: not published. What Claude is told of it is in [CLAUDE.md](/CLAUDE.md), and in the commands [/work](/.claude/commands/work.md) and [/task](/.claude/commands/task.md).
 
 ```sh
 yarn work --help          # each command: yarn work <command> --help
 yarn work serve           # the site, http://127.0.0.1:5917 (--port for another)
+yarn work gate-log        # the newest gate log, followed live (also: yarn gateLog)
 ```
 
 ## Concepts
 
 Claude starts each session with no memory of the ones before, so what is going on is kept outside it, in `.work/` of the main checkout, by `yarn work`.
 
-- **Work**: one thing to be done, opened with a short title. Its [names](#works) tie each commit, sub agent and paper to what it was for.
-- **Paper**: a design, spec, plan, handoff or note of a work, a file in its folder. The head of its plan is the work's [definition](#its-definition): its subtasks, each on a model, and whether it has a Claude review and an owner review.
-- **Subtask**: a numbered subtask, the Claude review, the owner review or the tests, in that order, as far as the definition has them.
-- **Stage**: the first subtask of a work not done, [computed each time](#its-stage) and kept nowhere. [The stops](#the-stops) refuse what is out of order, and say what the work owes next.
+- **Work**: one thing to be done that needs a spec. It has [subtasks](#its-definition), a [stage](#its-stage) and its own branch and worktree.
+- **Subtask**: one unit of a work, done by one sub agent or one gate run: a build, the Claude review, the owner review, the tests, a gate, a check in a browser.
+- **Task**: a thing done right away, with no spec, that belongs to no work: one sub agent, on `dev`, with no subtasks, no stage and no review. [See Tasks](#tasks).
+- **Paper**: a spec, design, plan, handoff, note or gate log, a file in the folder of a work or a task.
 - **Event**: a typed record, never changed once written. It outlives the session; the status and the site are made from the events.
-- **Status**: `.work/status.md`, printed when a session starts, and the site (`yarn work serve`), where the owner reads, answers and records.
+- **Status**: `.work/status.md`, printed when a session starts, and the site, where the owner reads, answers and records.
 - **Question**: a matter that is the owner's, recorded with a number `Q<n>`, so it waits, not lost, until the owner answers in the chat or on the site.
+
+## Names
+
+Names tie each commit, sub agent and paper to what it was for.
+
+- A work: the handle `w-7-laws` and its folder `.work/2026-12-12-w-7-laws/`. A commit of it ends with `Work: w-7-laws` and `Subtask: N` for its subtask; a commit with no `Subtask:` line gets its subtask, or none, by `commit-placed`. A sub agent's brief begins `Work: w-7-laws.subtask-N`, or `Work: w-7-laws.plan` for its plan. A subtask that commits nothing is done by a `subtask-done` event.
+- A task: the handle `t-3-fix-typo` (its own counter) and its folder `.work/2026-12-12-t-3-fix-typo/`. A commit of it ends with `Task: t-3-fix-typo`; a sub agent's brief begins with that line.
+- An event names its work with `--work` and its task with `--task`, never both.
 
 ## Commands
 
-- `open --title "..."` opens a work, writes its plan with the head to fill in, and prints its names. `--claude-review` and `--owner-review` give it those subtasks; `--tasks` names which of the plan's subtasks are its own.
-- `close` closes it once it is ready to close; `--given-up` closes it whatever its stage.
-- `find [word]` prints the open works, or those a word names. `file --name <name>` prints the path of a new paper in a work's folder.
+- `spec --title "..."` writes a new spec, `.work/specs/<slug>.md`, with the lines of its subtasks to fill in, and prints its path.
+- `open --spec <file>` opens a work from a spec whose subtasks are a [definition](#its-definition): the spec moves into the work's folder as `spec.md`, its names are printed. It is the only way to open a work.
+- `task --title "..."` opens a task and prints its names.
+- `close [name]` closes a work or a task, by any of its names, once it may; `--given-up` closes it whatever it owes.
+- `find [word]` prints the open works and tasks, or those a word names. `file --name <name>` prints the path of a new paper in a work's folder.
 - `event <type>` records an event by hand, an option for each of its fields.
-- `gate-passed <gate>` is run by the gate scripts of the root `package.json`. `views` writes the status file again. `serve` runs the site. `laws` writes `.claude/laws.md`.
+- `gate-passed <gate>` is run by the gate scripts of the root `package.json`. `gate-log` prints the newest gate log and follows it until Ctrl+C; a newer one is followed when it starts. `views` writes the status file again. `serve` runs the site. `laws` writes `.claude/laws.md`.
 
 ## State
 
@@ -33,58 +44,68 @@ In the main checkout, which a worktree reaches too; git ignores `.work/`.
 
 - `.work/work.db`, SQLite: the events, never changed.
 - `.work/status.md`: what a session gets at its start, made from the events (`yarn work views`).
-- `.work/<date>-<handle>/`: a work's folder, moved to `.work/.done/` when the work closes. It holds the log of each gate run for it, `gate-<role>.log`; `yarn gateLog` follows the newest live.
+- `.work/specs/`: specs not yet opened.
+- `.work/<date>-<handle>/`: the folder of a work or a task, moved to `.work/.done/` when it closes. It holds its papers and the log of each gate run for it, `gate-<role>.log`.
+
+A work's worktree is `.claude/worktrees/<handle>`, on a branch of the same name; `/work` gives the git commands, `yarn work` makes none.
 
 ## Events
 
 Their types and fields are one table, and every write is checked by it.
 
 - Sessions and sub agents, recorded by the hooks: `session-started`, `agent-dispatched`, `agent-joined`, `agent-reported`. An agent that stops with no report is noticed, and the lead records its `agent-reported`.
-- Works: `work-opened`, `work-closed`, `task-done`, `commit-placed`, and `gate-passed` of a gate.
+- Works and tasks: `work-opened`, `work-closed`, `task-opened`, `task-closed`, `subtask-done`, `commit-placed`, and `gate-passed` of a gate. Opening and closing are done by their commands, not by `event`.
 - The owner's: `awaiting-owner` (a question, numbered `Q<n>`), `question-reworded`, `deferred`, `settled`, `decision`.
 - Laws: `law-proposal`, `law-doubted`, `law-broken`. The rest: `blocked`, `found`, `note`.
 
+A gate pass counts for a work or a task when it ran on its newest commit or that commit's parent: a pass on another branch counts for neither.
+
 ## Works
 
-A work is a label on the branch at hand. Its names:
-
-- the handle `w-7-laws`, and its folder `.work/2026-12-12-w-7-laws/`;
-- a commit of it ends with `Work: w-7-laws`, and `Task: N`, `Task: review` or `Task: tests` for its subtask. A subtask is also done by a `task-done` event; a commit with no `Task:` line gets its subtask, or none, by `commit-placed`;
-- a sub agent's brief begins with `Work: w-7-laws.<role>`. While the agent is running, a role `task-2` or `tasks-1-3` shows those subtasks running.
+A work is a label on a branch. It starts with its spec, written by the owner and the lead together; the owner's yes comes before `open --spec`, and `yarn work` does not check it.
 
 ### Its definition
 
-The head of its plan. A review line that is not there is no. From the second subtask on, a subtask says why it is one of its own: `split: model` or `split: scope`.
+The head of its spec: its subtasks in order, one line each.
 
 ```md
-- Claude review: yes
-- Owner review: yes
+### Subtask 1: <title> (build, <model>)
 
-### Task 1: <title> (<model>)
+### Subtask 2: <title> (review, <model>)
 
-### Task 2: <title> (<model>, split: model)
+### Subtask 3: <title> (tests, <model>)
+
+### Subtask 4: <title> (gate: yarn prepush)
 ```
+
+The kinds are `build`, `review`, `owner-review`, `tests`, `gate` and `browser-check`. A definition is one or more builds, the review, an `owner-review` if there is one, the tests, a `gate: yarn prepush`, and a `browser-check` if there is one, in that order. `owner-review` and `gate` take no model, the rest do. `open --spec` names every problem it finds.
+
+A work of one build has no plan: its builder designs it. A work of more than one build has a plan, by a sub agent of role `plan`, into its folder, of what more than one subtask depends on.
 
 ### Its stage
 
-Computed from the definition, the commits and the events, and kept nowhere: the first that is not done of the owner's yes to a plan of more than three subtasks, each subtask, the Claude review, the owner review, the tests, then ready to close. The tests also need a `yarn prepush` or `yarn prepublish` that passed after the subtask before them. `yarn work` asks the owner's yes and the owner review itself, as questions.
+Computed from the definition, the commits and the events, and kept nowhere: the first that is not done of the plan (when it has one), each subtask in order, then ready to close. A build, review, tests or browser check is done by a commit with its `Subtask:` line or a `subtask-done`; the owner review by the owner's approval, which `yarn work` asks as a question; a gate by a pass of its gate after the subtask before it.
 
 ### The stops
 
 Each fails open: on its own error it lets the call through.
 
-1. On `Agent`: a brief whose role is a subtask (`task-N`, `review`, `tests`) is refused unless the work is at that subtask, a numbered one also unless on its plan's model; a role of several subtasks is refused.
+1. On `Agent`: a brief whose role is a subtask (`subtask-N`) is refused unless the work is at that subtask and the model is its definition's; the first build of a work with a plan is refused until the plan is there; a role of several subtasks is refused.
 2. On `Bash` and `PowerShell`: a check of the gate run by itself (ESLint, the typecheck, Prettier, knip, or a check command of `yarn dk`, also one in `yarn dk run`) is refused. The tests of a change run in the gates, and one test file with `yarn vitest run <file> --reporter=agent`.
 3. `yarn dk todo-tests`, which `yarn prepush` and `yarn prepublish` run, fails while a test is `it.todo`.
 4. `yarn work close` refuses a work that is not ready to close.
+
+## Tasks
+
+A task runs on `dev`, with no worktree. It is closed once no agent of it is running and its newest commit has a gate pass; `--given-up` closes it anyway. A task the hook opened closes by itself when its agent reports and the task has no commit.
 
 ## Hooks
 
 Set in [`.claude/settings.json`](/.claude/settings.json). None fails the session: an error goes to stderr.
 
-- `session-start` writes the status and prints it, with what needs the lead's attention.
+- `session-start` writes the status and prints it, with what needs the lead's attention and the open tasks.
 - `user-prompt-submit` settles a chat line that begins `Q<n>` as that question's answer, and tells the session what the owner did on the site. `/q` asks for the same.
-- `agent-dispatched` is the first stop; `agent-joined`, `agent-reported`, `agent-started` and `agent-tool-call` record what an agent is and does.
+- `agent-dispatched` is the first stop. A brief that names no open work or task gets a task, titled by its description, and the brief is rewritten to begin `Task: <handle>`. `agent-joined`, `agent-reported`, `agent-started` and `agent-tool-call` record what an agent is and does, each by its work or task.
 - `shell-command` is the second stop.
 
 ## Laws
@@ -93,11 +114,11 @@ Set in [`.claude/settings.json`](/.claude/settings.json). None fails the session
 
 ## The site
 
-`yarn work serve` runs the site, a Vue 3 page and its API: Inbox (what needs the owner), Activity, Laws, and a page for each work. `?` shows the keys. `yarn dk start-work-app` opens it in the browser too, and the root script `yarn startWorkApp` also restarts the server when its code changes.
+`yarn work serve` runs the site, a Vue 3 page and its API: the Inbox (what needs the owner, the open works and tasks, what is running, what is left open), the Tasks list (open, and closed this week), Activity, Laws, and a page for each work (`#/w-7`) and task (`#/t-3`). `?` shows the keys. A work's page has its subtasks, story and papers, and the buttons Spec, Design and Plan; a task's page has its story and papers. Both record events and close. `yarn dk start-work-app` opens it in the browser too, and the root script `yarn startWorkApp` also restarts the server when its code changes.
 
 ### Security
 
-What it records goes into Claude's context, so it listens on `127.0.0.1` only, checks the `Host` and `Origin` of a request and the run's token, lets the page load nothing but its own, serves only what the repository and git allow (never `.env`, `.git` or another work's folder), and checks every write by its type.
+What it records goes into Claude's context, so it listens on `127.0.0.1` only, checks the `Host` and `Origin` of a request and the run's token, lets the page load nothing but its own, serves only what the repository and git allow (never `.env`, `.git` or another work's or task's folder), and checks every write by its type.
 
 ## Tests
 

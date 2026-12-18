@@ -36,6 +36,11 @@ export const isWorkMissing = computed(() => {
   return Boolean(siteFacts.value) && isWorkOrTaskPlace(place.value) && !workInView.value
 })
 
+/** The spec of the work in view: a task has none, nor has an old work. */
+export const specInView = computed(() => {
+  const item = workInView.value
+  return item?.kind === 'work' ? item.spec : undefined
+})
 /** The design of the work in view: a task has none. */
 export const designInView = computed(() => {
   const item = workInView.value
@@ -76,7 +81,7 @@ export const selectedRow = computed(() => {
   )
 })
 
-/** The paper of the selected row, when it is a paper: its design, its plan or another. */
+/** The paper of the selected row, when it is a paper: its spec, design, plan or another. */
 export const paperInView = computed(() => {
   const thing = selectedRow.value?.thing
   return thing?.kind === 'paper' ? thing.paper : undefined
@@ -113,7 +118,7 @@ export function goToSection(section: WorkSection): boolean {
   return true
 }
 
-/** Shows a paper of the work or task, by its path: a work's design (`d`) or its plan (`p`). */
+/** Shows a paper of the work or task, by its path: a work's spec (`e`), design (`d`) or plan (`p`). */
 export function showPaper(path: string | undefined): boolean {
   if (!path || path === selectedName.value) {
     return false
