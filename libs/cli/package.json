@@ -93,7 +93,6 @@
     "./RequiredVariadicArgumentUsage": "./src/types/RequiredVariadicArgumentUsage.ts",
     "./RequiredVariadicOptionOptions": "./src/types/RequiredVariadicOptionOptions.ts",
     "./RunContext": "./src/types/RunContext.ts",
-    "./RunContextAny": "./src/types/RunContextAny.ts",
     "./RunContextOf": "./src/types/RunContextOf.ts",
     "./SubCommands": "./src/types/SubCommands.ts",
     "./SubcommandNameOf": "./src/types/SubcommandNameOf.ts"

@@ -24,10 +24,7 @@ export default {
   bracketSpacing: true,
   tabWidth: 2,
   useTabs: false,
-  proseWrap: 'never',
-  overrides: [
-    { files: ['*.jsonc', '*.json'], options: { trailingComma: 'none', printWidth: 80 } },
-    { files: ['*.md'], options: { proseWrap: 'never' } },
-  ],
+  proseWrap: 'preserve',
+  overrides: [{ files: ['*.jsonc', '*.json'], options: { trailingComma: 'none', printWidth: 80 } }],
   plugins: ['prettier-plugin-powershell'],
 } satisfies StrictConfig

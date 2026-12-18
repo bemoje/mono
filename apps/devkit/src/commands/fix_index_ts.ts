@@ -1,7 +1,7 @@
 import repo from '../../../../repo.config.ts'
 import { CheckFailedError } from '../lib/CheckFailedError'
 import type { ConfigProblem } from '@bemoje/monorepo/ConfigProblem'
-import type { RunContextAny } from '@bemoje/cli/RunContextAny'
+import type { RunContext } from '@bemoje/cli/RunContext'
 import { createLibIndexFiles } from '@bemoje/monorepo/createLibIndexFiles'
 import fs from 'fs-extra'
 import { getLibWorkspaces } from '@bemoje/monorepo/getLibWorkspaces'
@@ -19,7 +19,7 @@ import upath from 'upath'
  * @throws {Error} For what breaks the rule of what a lib exports.
  * @throws {CheckFailedError} When `isFix` is false, naming that and every file it would write or remove.
  */
-export async function fixIndexTs({ isFix }: { readonly isFix: boolean }, { logger }: RunContextAny) {
+export async function fixIndexTs({ isFix }: { readonly isFix: boolean }, { logger }: RunContext) {
   const libs = getLibWorkspaces()
   const changedFiles: string[] = []
   const removedFiles: string[] = []

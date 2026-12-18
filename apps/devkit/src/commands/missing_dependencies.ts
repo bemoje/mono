@@ -2,7 +2,7 @@ import repo from '../../../../repo.config.ts'
 import type { DevkitCommands } from '../lib/DevkitCommands'
 import type { ProgramCall } from '@bemoje/monorepo/ProgramCall'
 import { RUN_FUNCTION_OF_PACKAGE_MANAGER } from '@bemoje/monorepo/RUN_FUNCTION_OF_PACKAGE_MANAGER'
-import type { RunContextAny } from '@bemoje/cli/RunContextAny'
+import type { RunContext } from '@bemoje/cli/RunContext'
 import type { RunContextOf } from '@bemoje/cli/RunContextOf'
 import type { RunPackageManagerOptions } from '@bemoje/run/RunPackageManagerOptions'
 import { createDependencyGraph } from '@bemoje/monorepo/createDependencyGraph'
@@ -59,7 +59,7 @@ export async function fixMissingDependencies(ctx: RunContextOf<DevkitCommands['m
 }
 
 /** Runs the commands in the root, one after the other. */
-async function runCommands(commands: readonly ProgramCall[], { logger }: RunContextAny) {
+async function runCommands(commands: readonly ProgramCall[], { logger }: RunContext) {
   // A command that fails does not stop the ones after it, but it fails the whole: a dependency is still missing
   const failed: string[] = []
   const options = {

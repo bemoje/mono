@@ -1,12 +1,14 @@
 import type { Arguments } from './Arguments'
 import type { Command } from '../Command'
 import type { ConsoleLike } from './ConsoleLike'
+import type { ICommand } from './ICommand'
 import type { Options } from './Options'
 import type { SubCommands } from './SubCommands'
 
 /**
  * What an action, the action of an option and a middleware are given of the run they are part of: the command that matched,
- * what was parsed for it, and a logger.
+ * what was parsed for it, and a logger. The context of any command is a `RunContext`, so a function that takes one takes
+ * the context of every command.
  */
 export type RunContext<
   A extends Arguments = Arguments,
@@ -25,8 +27,8 @@ export type RunContext<
   opts: O
   /** the validation errors. Only the action of an option can be given any */
   errors?: string[]
-  /** the command that matched */
-  cmd: Command<A, O, Subs>
+  /** the command that matched, as it is read (`ICommand`), with its subcommands typed and its help */
+  cmd: Omit<ICommand, 'commands'> & { commands: Subs; renderHelp: Command['renderHelp'] }
   /** what the command logs with: the logger of `setLogger` of it or of the nearest ancestor that has one, or `console` */
   logger: ConsoleLike
 }

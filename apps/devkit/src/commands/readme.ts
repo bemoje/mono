@@ -1,7 +1,7 @@
 import { CheckFailedError } from '../lib/CheckFailedError'
 import type { DevkitCommands } from '../lib/DevkitCommands'
 import type { RunContextOf } from '@bemoje/cli/RunContextOf'
-import type { RunContextAny } from '@bemoje/cli/RunContextAny'
+import type { RunContext } from '@bemoje/cli/RunContext'
 import { exitCodeOfRun } from '../lib/exitCodeOfRun'
 import fs from 'fs-extra'
 import { renderReadmes } from '../lib/renderReadmes'
@@ -34,7 +34,7 @@ export async function buildReadme(ctx: RunContextOf<DevkitCommands['readme']>): 
  *
  * @throws {CheckFailedError} When prettier fails, with its exit code, after printing what it wrote to stderr.
  */
-async function formatAsPrettierDoes(file: string, text: string, { logger }: RunContextAny): Promise<string> {
+async function formatAsPrettierDoes(file: string, text: string, { logger }: RunContext): Promise<string> {
   const result = await runNpmBin('prettier', ['--stdin-filepath', file], {
     input: text,
     stripFinalNewline: false,

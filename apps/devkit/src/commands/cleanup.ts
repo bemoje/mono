@@ -1,5 +1,5 @@
 import type { DevkitCommands } from '../lib/DevkitCommands'
-import type { RunContextAny } from '@bemoje/cli/RunContextAny'
+import type { RunContext } from '@bemoje/cli/RunContext'
 import type { RunContextOf } from '@bemoje/cli/RunContextOf'
 import { fixIndexTs } from './fix_index_ts'
 import { forEachAsync } from 'es-toolkit/array/forEachAsync'
@@ -20,7 +20,7 @@ export async function cleanupAction(ctx: RunContextOf<DevkitCommands['cleanup']>
   await fixIndexTs({ isFix: true }, ctx)
 }
 
-async function deleteEmptyWorkspaceFiles(ctx: RunContextAny) {
+async function deleteEmptyWorkspaceFiles(ctx: RunContext) {
   for (const file of getEmptyWorkspaceFiles()) {
     await fs.remove(file)
     ctx.logger.log(file, '(deleted)')
@@ -28,7 +28,7 @@ async function deleteEmptyWorkspaceFiles(ctx: RunContextAny) {
 }
 
 /** A file that git lists and that is not on disk is not among them. */
-async function replaceEmDashes(ctx: RunContextAny) {
+async function replaceEmDashes(ctx: RunContext) {
   await forEachAsync(
     listRepoFiles(),
     async (file) => {

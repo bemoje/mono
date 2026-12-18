@@ -1,6 +1,6 @@
 import { CheckFailedError } from '../lib/CheckFailedError'
 import type { DevkitCommands } from '../lib/DevkitCommands'
-import type { RunContextAny } from '@bemoje/cli/RunContextAny'
+import type { RunContext } from '@bemoje/cli/RunContext'
 import type { RunContextOf } from '@bemoje/cli/RunContextOf'
 import { expandGlobs } from '@bemoje/tasks/expandGlobs'
 import fs from 'fs-extra'
@@ -27,7 +27,7 @@ export async function todoTestsAction(ctx: RunContextOf<DevkitCommands['todo-tes
  * @param files - Test files, from the current working directory. One that is not there is skipped.
  * @throws {CheckFailedError} Naming how many there are.
  */
-export async function findTodoTests(files: readonly string[], { logger }: RunContextAny): Promise<void> {
+export async function findTodoTests(files: readonly string[], { logger }: RunContext): Promise<void> {
   const found = (
     await Promise.all(
       files.map(async (filepath) => {

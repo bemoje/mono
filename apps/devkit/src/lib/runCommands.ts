@@ -1,7 +1,7 @@
 import { CheckFailedError } from './CheckFailedError'
 import type { Command } from '@bemoje/cli/Command'
 import { CommandLineError } from '@bemoje/cli/CommandLineError'
-import type { RunContextAny } from '@bemoje/cli/RunContextAny'
+import type { RunContext } from '@bemoje/cli/RunContext'
 import colors from 'ansi-colors'
 import { findCommand } from '@bemoje/cli/findCommand'
 import stringArgv from 'string-argv'
@@ -17,11 +17,7 @@ type AnyCommand = Command<any, any, any>
  * @throws {CheckFailedError} When a line names no command of `cli`.
  * @throws {CommandLineError} When a line is not valid for its command.
  */
-export async function runCommands(
-  cli: AnyCommand,
-  lines: string[],
-  logger: RunContextAny['logger']
-): Promise<void> {
+export async function runCommands(cli: AnyCommand, lines: string[], logger: RunContext['logger']): Promise<void> {
   const prepared = lines.map((line) => {
     return prepare(cli, line)
   })

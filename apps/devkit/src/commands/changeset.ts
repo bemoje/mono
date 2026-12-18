@@ -18,7 +18,7 @@
 import type { ChangesetStatus } from '@bemoje/monorepo/ChangesetStatus'
 import type { ChangesetStatusRow } from '@bemoje/monorepo/ChangesetStatusRow'
 import type { DevkitCommands } from '../lib/DevkitCommands'
-import type { RunContextAny } from '@bemoje/cli/RunContextAny'
+import type { RunContext } from '@bemoje/cli/RunContext'
 import type { RunContextOf } from '@bemoje/cli/RunContextOf'
 import { exitCodeOfRun } from '../lib/exitCodeOfRun'
 import { getBuildCommandFiles } from '../lib/getBuildSharedInputs'
@@ -194,7 +194,7 @@ function needingChangeset({ rows }: ChangesetStatus) {
 }
 
 /** Prints the table of step 1. False when it holds a DOUBLE BUMP. */
-function printStatus({ rows, unchanged, shared, problems }: ChangesetStatus, { logger }: RunContextAny): boolean {
+function printStatus({ rows, unchanged, shared, problems }: ChangesetStatus, { logger }: RunContext): boolean {
   // What could not be read of the build settings is left out, as the build leaves it out: a warning, not a failure
   for (const problem of problems) {
     logger.warn(`warning: ${problem.message}`)
@@ -273,7 +273,7 @@ function indented(names: string[]) {
     .join('\n')
 }
 
-function fail(ctx: RunContextAny, message: string) {
+function fail(ctx: RunContext, message: string) {
   ctx.logger.error(message)
   process.exitCode = 1
 }
