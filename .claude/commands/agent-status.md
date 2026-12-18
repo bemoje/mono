@@ -4,7 +4,7 @@ description: Check background tasks or sub agent status/progress and verify not 
 
 Check whether any background tasks or any agents are stuck. Check ALL of these, not only the agents:
 
-1. **Every background shell of this session**, the ones the "background tasks" panel lists, including old ones started before a compaction or by an agent that has since finished. Do not go by memory of what you started: list the processes. On Windows, one command does it: every `bash.exe`, `sh.exe`, `sleep.exe`, `grep.exe`, `tail.exe` and `node.exe` with its age, its parent and its command line (`Get-CimInstance Win32_Process`).
+1. **Every background shell of this session**, the ones the "background tasks" panel lists, including old ones started before a compaction or by an agent that has since finished. Do not go by memory of what you started: list the processes. On Windows, one command does it: every `bash.exe`, `sh.exe`, `sleep.exe`, `grep.exe`, `tail.exe` and `node.exe` with its age, its parent and its command line (`Get-CimInstance Win32_Process`). A shell whose parent is `claude.exe` and that is older than a few minutes is a background task, whatever its command line shows: the line holds only the harness's wrapper, not the command it runs, and one that never ran anything has no child and no CPU time.
 2. **Every running agent**: its worktree when it has one (files changed, time of the last edit, last commit) and the processes running in it.
 3. **Orphans**: shell or filter processes whose parent is gone.
 
