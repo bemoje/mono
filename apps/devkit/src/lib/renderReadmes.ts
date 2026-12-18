@@ -2,7 +2,7 @@ import repo from '../../../../repo.config.ts'
 import type { ReportedTag } from './repoReport'
 import type { ReportedWorkspace } from './repoReport'
 import type { WorkspaceKind } from '@bemoje/monorepo/WorkspaceKind'
-import { arrTableToMarkdown } from '@bemoje/array/arrTableToMarkdown'
+import { cli } from '../cli'
 import fs from 'fs-extra'
 import { getLibWorkspaces } from '@bemoje/monorepo/getLibWorkspaces'
 import { getLibsExportsTsDoc } from '@bemoje/monorepo/getLibsExportsTsDoc'
@@ -10,6 +10,7 @@ import { getReportedTags } from './repoReport'
 import { getRootPackageJson } from '@bemoje/monorepo/getRootPackageJson'
 import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
 import { loadRepoGlobs } from './repoGlobs'
+import { renderCommandList } from './renderCommandList'
 import { renderLibExportLines } from './renderLibExportLines'
 import { spliceReadmePart } from './spliceReadmePart'
 import upath from 'upath'
@@ -21,7 +22,7 @@ import { workspacesOf } from './repoReport'
  * tags. Before Prettier formats them.
  *
  * @param warn - Is given each problem of repo.config.ts (`loadRepoGlobs`), one line each: what it cannot take is left
- * out of the tables.
+ * out of the lists.
  * @returns Each README, by its path from the root, the root's first.
  */
 export async function renderReadmes(warn: (line: string) => void): Promise<Map<string, string>> {
@@ -43,6 +44,7 @@ export async function renderReadmes(warn: (line: string) => void): Promise<Map<s
   }
   putPart('TAGS', renderTags(await getReportedTags()))
   putPart('WORKSPACES', renderWorkspaces(workspacesOf()))
+  putPart('DEVKIT_COMMANDS', renderCommandList(cli))
   putPart('APPS', renderApps())
   // Last: it is made from the headings, the name of the repo in the first of them
   putPart('TOC', renderTOC(md))
@@ -103,62 +105,66 @@ async function renderLibsExportedModules(libReadmes: Map<string, string>): Promi
 }
 
 /**
- * The table of the tags: those of repo.config.ts, then those devkit provides, each with what it means, its definition
- * (as written, or the globs devkit made, with the files it made them from). No count of files: the README would change
- * with every file added.
+ * The list of the tags: those of repo.config.ts, then those devkit provides, each with what it means, and the globs
+ * of its definition nested below it, as written. Of a tag devkit provides: where it makes it from, and no globs, made
+ * from the files of the repo. No count of files: the README would change with every file added.
  */
 function renderTags(tags: ReportedTag[]): string {
-  return arrTableToMarkdown([
-    ['Tag', 'What it is', 'Definition'],
-    ...tags.map((tag) => {
-      return [`\`${tag.name}\``, `${byDevkit(tag)}${tag.what ?? ''}`, `\`${tag.definition}\``]
-    }),
-  ])
+  return tags
+    .flatMap((tag) => {
+      const what = tag.what ? `: ${tag.what}` : ''
+      const globs = tag.isProvided ? [] : partsOfDefinition(tag.definition)
+      return [
+        `- \`${tag.name}\`${byDevkit(tag)}${what}`,
+        ...globs.map((glob) => {
+          return `  - \`${glob}\``
+        }),
+      ]
+    })
+    .join('\n')
 }
 
-/** `(devkit, from .gitignore) `: that devkit provides the tag, and where it makes it from. */
+/** The globs of a definition as `formatTagDefinition` says it, then each of its `any:`, `all:` and `not:`. */
+function partsOfDefinition(definition: string): string[] {
+  return definition.split(/ (?=(?:any|all|not): )/).flatMap((part) => {
+    return /^(?:any|all|not): /.test(part) ? [part] : part.split(' ')
+  })
+}
+
+/** ` (devkit, from .gitignore)`: that devkit provides the tag, and where it makes it from. */
 function byDevkit({ isProvided, readFrom }: ReportedTag): string {
-  return isProvided
-    ? `(devkit${
-        readFrom.length
-          ? `, from ${readFrom
-              .map((file) => {
-                return `\`${file}\``
-              })
-              .join(' and ')}`
-          : ''
-      }) `
-    : ''
+  if (!isProvided) {
+    return ''
+  }
+  const from = readFrom
+    .map((file) => {
+      return file.includes(' ') ? file : `\`${file}\``
+    })
+    .join(' and ')
+  return ` (devkit${from ? `, from ${from}` : ''})`
 }
 
-/** The table of the workspaces by their kind, with the folder of each kind, and those of no kind last. */
+/** The list of the workspaces, an item for each kind: its folder, then the workspaces in it. Those of no kind last. */
 function renderWorkspaces(workspaces: ReportedWorkspace[]): string {
   const kinds = [...(Object.keys(repo.kinds) as WorkspaceKind[]), null]
-  return arrTableToMarkdown([
-    ['Kind', 'Workspaces'],
-    ...kinds
-      .map((kind) => {
-        return [
-          kind ?? 'no kind',
-          workspaces.filter((workspace) => {
-            return workspace.kind === kind
-          }),
-        ] as const
+  return kinds
+    .map((kind) => {
+      const ofKind = workspaces.filter((workspace) => {
+        return workspace.kind === kind
       })
-      .filter(([, ofKind]) => {
-        return ofKind.length > 0
+      const folder = kind && repo.kinds[kind]
+      const names = ofKind.map(({ path }) => {
+        return folder ? upath.relative(folder, path) : `\`${path}\``
       })
-      .map(([kind, ofKind]) => {
-        return [
-          kind,
-          ofKind
-            .map(({ path }) => {
-              return `\`${path}\``
-            })
-            .join(', '),
-        ]
-      }),
-  ])
+      return { head: kind ? `${kind} (\`${folder}/\`)` : 'no kind', names }
+    })
+    .filter(({ names }) => {
+      return names.length > 0
+    })
+    .map(({ head, names }) => {
+      return `- ${head}: ${names.join(', ')}`
+    })
+    .join('\n')
 }
 
 /** The list of the apps, each with the description of its package.json. */

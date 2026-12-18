@@ -20,7 +20,6 @@
     "upath": "^3.0.8"
   },
   "devDependencies": {
-    "@bemoje/array": "workspace:^",
     "@bemoje/cli": "workspace:^",
     "@bemoje/map": "workspace:^",
     "@bemoje/monorepo": "workspace:^",

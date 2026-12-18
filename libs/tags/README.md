@@ -1,5 +1,16 @@
 # @bemoje/tags
 
+## Use
+
+```ts
+const index = indexTags(tags, paths) // each path tagged once
+filesTagged(index, 'ts', '!test', or('source', 'config'))
+tagsOf(index, 'src/a.ts')
+untaggedFiles(index)
+isTagged(tags, 'src/a.ts', 'test') // one path, no index
+globsOf(tags, 'code', '!ignored') // a query as globs, for a tool that takes globs only
+```
+
 ## Exports
 
 <!-- EXPORTS_START generated, overwritten -->

@@ -285,7 +285,6 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@bemoje/devkit@workspace:apps/devkit"
   dependencies:
-    "@bemoje/array": "workspace:^"
     "@bemoje/cli": "workspace:^"
     "@bemoje/map": "workspace:^"
     "@bemoje/monorepo": "workspace:^"

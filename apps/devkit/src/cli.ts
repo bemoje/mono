@@ -299,7 +299,9 @@ export const cli = new Command('devkit')
       .addCommand('f | files', (cmd) => {
         return cmd
           .setSummary('Print the files of the repo that a query of tags selects.')
-          .setDescription('ts !test lib, and source+config for either. No word needs quotes.')
+          .setDescription(
+            '`ts !test lib` is the files of ts and lib that are not test. `source+config` is those of either. No word needs quotes.'
+          )
           .addArgument('<query...>', {
             description: 'Each word a tag or !tag; tags joined by + for any of them.',
           })
