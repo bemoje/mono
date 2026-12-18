@@ -19,6 +19,7 @@
     "node_modules/": true,
     ".cache/": true,
     "yarn.lock": true,
+    "**/CHANGELOG.md": true,
     "LICENSE": true
   },
   "files.watcherExclude": {
@@ -26,7 +27,6 @@
   },
   "git.detectWorktrees": false,
   "files.exclude": {
-    ".yarn/": true,
     ".claude/worktrees/": false,
     ".git/": true,
     "LICENSE": true
