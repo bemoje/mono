@@ -3,11 +3,25 @@ import { isObject } from '@bemoje/is/isObject'
 import { standingLawsMarkdown } from '../laws/lawsText'
 
 /** The hooks of Claude Code whose output adds context to the model's. */
-type ContextHookEventName = 'SessionStart' | 'UserPromptSubmit' | 'PreToolUse' | 'SubagentStart'
+type ContextHookEventName = 'SessionStart' | 'UserPromptSubmit' | 'SubagentStart'
 
 /** What a hook of Claude Code prints to add `text` to the model's context beside the event `hookEventName`. */
 export function additionalContextOutput(hookEventName: ContextHookEventName, text: string): string {
   return `${JSON.stringify({ hookSpecificOutput: { hookEventName, additionalContext: text } })}\n`
+}
+
+/**
+ * What a `PreToolUse` hook prints to let the tool call run with `updatedInput` in place of its whole input, and to add
+ * `text` to the model's context. Claude Code takes `updatedInput` only with `permissionDecision` allow or ask.
+ */
+export function allowWithInputOutput(updatedInput: Readonly<Record<string, unknown>>, text: string): string {
+  const output = {
+    hookEventName: 'PreToolUse',
+    permissionDecision: 'allow',
+    updatedInput,
+    additionalContext: text,
+  }
+  return `${JSON.stringify({ hookSpecificOutput: output })}\n`
 }
 
 /** What a `PreToolUse` hook prints to refuse the tool call: Claude is given `reason`. */

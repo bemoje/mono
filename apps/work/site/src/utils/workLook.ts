@@ -113,29 +113,20 @@ export function workLook(
 }
 
 /**
- * A work's stage in the words of its row: `subtask 2` (its count of subtasks done stands beside), `review`, `your review`,
- * `tests`, `ready to close`; none once closed.
+ * A work's stage in the words of its row: `its plan`, `subtask 2` (its count of subtasks done stands beside), `your
+ * review`, `ready to close`; none once closed.
  */
 export function stageWords(work: SiteWork): string {
   const { stage } = work
   switch (stage.kind) {
     case 'no-definition': {
-      return work.plan ? 'no definition' : 'no plan yet'
+      return 'no definition'
     }
-    case 'plan-approval': {
-      return 'your yes to the plan'
+    case 'plan': {
+      return 'its plan'
     }
     case 'subtask': {
-      return `subtask ${stage.subtask.n}`
-    }
-    case 'review': {
-      return 'review'
-    }
-    case 'owner-review': {
-      return 'your review'
-    }
-    case 'tests': {
-      return 'tests'
+      return stage.subtask.kind === 'owner-review' ? 'your review' : `subtask ${stage.subtask.n}`
     }
     case 'ready-to-close': {
       return 'ready to close'
@@ -146,24 +137,14 @@ export function stageWords(work: SiteWork): string {
   }
 }
 
-/** The reviews a work's definition has, in words; none when it has no definition. */
-export function reviewWords(work: SiteWork): string {
-  const { definition } = work
-  if (!definition) {
-    return ''
-  }
-  const reviews = [definition.claudeReview ? 'Claude review' : '', definition.ownerReview ? 'your review' : '']
-  return reviews.filter(Boolean).join(' and ') || 'none'
-}
-
-/** What a work with no definition is to do: fill in the head of its plan. */
+/** What a work with no definition is to do: its spec's subtasks made one. */
 export const NO_DEFINITION_WORDS =
-  'Fill in the head of its plan: a "### Task N: <title> (<model>)" line for each subtask, and "- Claude review: yes" or "- Owner review: yes" for a review it has.'
+  'Its spec gives its subtasks: a "### Subtask N: <title> (<kind>, <model>)" line for each, at least build, review, tests and "(gate: yarn prepush)", in that order.'
 
-/** A subtask's model, and its split reason from the second subtask on, as the plan's head says them. */
+/** A subtask's model, or the gate it runs, as its definition says them. */
 export function subtaskModelWords(subtask: SiteSubtask): string {
-  if (!subtask.model) {
-    return ''
+  if (subtask.gate) {
+    return `gate: yarn ${subtask.gate}`
   }
-  return subtask.split ? `${subtask.model}, split: ${subtask.split}` : subtask.model
+  return subtask.model ?? ''
 }

@@ -1,15 +1,16 @@
 /**
- * A work's papers: the paths they may be at, its design and plan among them, and the work with no design or plan
- * that is hidden. Which path is a paper and its text: ./paperJudging.ts.
+ * The papers of a work or a task: the paths they may be at, a work's spec, design and plan among them, and the work
+ * with no design or plan that is hidden. Which path is a paper and its text: ./paperJudging.ts.
  */
 import type { Work } from './works'
+import type { WorkOrTask } from './workOrTask'
 import type { RunGit } from '../git/runGit'
 import fs from 'node:fs'
 import { hiddenPaperReason } from './paperJudging'
 import path from 'node:path'
 import { locatedWork } from './workFolders'
 
-/** A paper of a work that is not hidden. */
+/** A paper of a work or a task that is not hidden. */
 export type Paper = {
   readonly name: string
   /** From the main checkout. */
@@ -34,15 +35,19 @@ export function shownWork(mainCheckout: string, work: Work, run: RunGit): Work {
   return { ...rest, ...(isShown(design) ? { design } : {}), ...(isShown(plan) ? { plan } : {}) }
 }
 
-/** The paths a work's papers may be at: its design and its plan, then the files of its folder, the newest first. */
-export function paperPathsOf(mainCheckout: string, work: Work): string[] {
-  const named = [work.design, work.plan].filter((file) => {
+/**
+ * The paths the papers of a work or task may be at: a work's design and its plan, then the files of its folder, the
+ * newest first.
+ */
+export function paperPathsOf(mainCheckout: string, item: WorkOrTask): string[] {
+  const named = item.kind === 'work' ? [item.design, item.plan] : []
+  const files = named.filter((file) => {
     return file !== undefined
   })
-  return [...new Set([...named, ...filesOfFolder(mainCheckout, work.folder)])]
+  return [...new Set([...files, ...filesOfFolder(mainCheckout, item.folder)])]
 }
 
-/** The files under a work's folder, from the main checkout with `/`, the newest name first; none when it is not there. */
+/** The files under the folder of a work or task, from the main checkout with `/`, the newest name first; none when it is not there. */
 function filesOfFolder(mainCheckout: string, folder: string): string[] {
   const dirpath = path.join(mainCheckout, folder)
   if (!fs.existsSync(dirpath)) {

@@ -40,7 +40,7 @@ export type AgentStatus = {
   readonly did?: string
 }
 
-/** An agent's row of `live`, as `agentsOfWork` needs it: when it was written, and its worktree while it is there. */
+/** An agent's row of `live`, as `agentsOf` needs it: when it was written, and its worktree while it is there. */
 export type LastSignOfLife = (
   agent: string
 ) => (Pick<AgentStatus, 'worktree'> & { readonly at: string }) | undefined
@@ -60,32 +60,17 @@ export function agentStateAt(agent: Pick<AgentStatus, 'lastSignAt' | 'reportedAt
   return isSentOn && !isSilent ? 'running' : 'reported'
 }
 
-/** The agents of a work, by its `agent-joined` events, with their last report and sign of life. */
-export function agentsOfWork(
+/**
+ * The agents of a work or a task, by its handle, by their `agent-joined` events, with their last report and sign of
+ * life.
+ */
+export function agentsOf(
   events: readonly WrittenEvent[],
   handle: string,
   lastSignOfLife: LastSignOfLife = noSignOfLife
 ): AgentStatus[] {
-  return agentsJoinedTo(events, handle, lastSignOfLife)
-}
-
-/** No agent has a row of `live`: only the events say what each did. */
-function noSignOfLife(): undefined {
-  return
-}
-
-/** The agents whose brief named no work, as `agentsOfWork` gives those of a work. */
-export function agentsWithNoWork(events: readonly WrittenEvent[], lastSignOfLife: LastSignOfLife): AgentStatus[] {
-  return agentsJoinedTo(events, undefined, lastSignOfLife)
-}
-
-function agentsJoinedTo(
-  events: readonly WrittenEvent[],
-  handle: string | undefined,
-  lastSignOfLife: LastSignOfLife
-): AgentStatus[] {
   return events.flatMap((event) => {
-    if (event.type !== 'agent-joined' || event.work !== handle || !event.agent) {
+    if (event.type !== 'agent-joined' || !event.agent || (event.work !== handle && event.task !== handle)) {
       return []
     }
     // Anywhere in the events: a foreground agent's PostToolUse (agent-joined) comes after its SubagentStop
@@ -105,4 +90,9 @@ function agentsJoinedTo(
       },
     ]
   })
+}
+
+/** No agent has a row of `live`: only the events say what each did. */
+function noSignOfLife(): undefined {
+  return
 }

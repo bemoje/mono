@@ -1,12 +1,14 @@
 /**
- * Everything there is about the work, gathered once: the events, each work with
- * its papers, its commits and its plan's subtasks, its agents, and the citations of laws that do not stand. ./statusText.ts
- * makes it into `.work/status.md` (./statusFile.ts runs it), ../server/siteFacts.ts into what the console shows.
+ * Everything there is about the work, gathered once: the events, each work and task with its papers, its commits, its
+ * gate passes and its agents, a work's subtasks and stage, and the citations of laws that do not stand.
+ * ./statusText.ts makes it into `.work/status.md` (./statusFile.ts runs it), ../server/siteFacts.ts into what the
+ * console shows.
  *
- * - A work's commits are those whose message names it (`Work: <handle>`), on any branch.
- * - Which agents are running, of a work and of none: ../agents/agentStatus.ts.
- * - A work's last news is the newest of its events and of its commits.
- * - Its definition is the head of its plan, its stage what it owes next (../works/workStage.ts).
+ * - The commits of a work or task are those whose message names it (`Work: <handle>`, `Task: <handle>`), on any branch.
+ * - Which agents are running: ../agents/agentStatus.ts.
+ * - Its last news is the newest of its events and of its commits.
+ * - A work's definition is in its spec (an old work's in its plan's head), its stage what it owes next
+ *   (../works/workStage.ts).
  */
 import type { AgentStatus } from '../agents/agentStatus'
 import type { LastSignOfLife } from '../agents/agentStatus'
@@ -14,50 +16,70 @@ import type { Law } from '../laws/lawBook'
 import type { RunGit } from '../git/runGit'
 import type { Paper } from '../works/papers'
 import type { Commit } from '../works/commits'
+import type { DefinitionReading } from '../works/workDefinition'
+import type { GatePass } from '../works/gatePasses'
+import { SHORT_SHA_LENGTH } from '../works/commits'
+import { SPEC_FILE_NAME } from '../works/workNames'
+import type { Task } from '../tasks/tasks'
 import type { WorkSubtask } from '../works/workSubtasks'
 import type { WrittenEvent } from '../events/writtenEvent'
 import type { Work } from '../works/works'
 import type { WorkDefinition } from '../works/workDefinition'
+import type { WorkOrTask } from '../works/workOrTask'
 import type { WorkStage } from '../works/workStage'
 import { agentStateAt } from '../agents/agentStatus'
-import { agentsOfWork } from '../agents/agentStatus'
-import { agentsWithNoWork } from '../agents/agentStatus'
+import { agentsOf } from '../agents/agentStatus'
 import { filesOfCommits } from '../works/commits'
 import { commitsWithNoSubtask } from '../works/commits'
 import { designAndPlanOf } from '../works/papers'
+import { doneTimes } from '../works/workStage'
+import { gatePassesOf } from '../works/gatePasses'
 import { paperPathsOf } from '../works/papers'
 import { paperCitationProblems } from '../laws/lawCitations'
 import fs from 'node:fs'
 import path from 'node:path'
+import { passOnNewestCommit } from '../works/gatePasses'
 import { workStage } from '../works/workStage'
 import { workSubtasks } from '../works/workSubtasks'
-import { planSubtasks } from '../works/planSubtasks'
 import { readAllAgentActivity } from '../database/liveTable'
-import { readCommitsByWork } from '../works/commits'
+import { readCommitsByHandle } from '../works/commits'
 import { readDefinition } from '../works/workDefinition'
-import { withOwnSubtasks } from '../works/workDefinition'
+import { readOldDefinition } from '../works/oldForms'
 import { isHiddenPaper } from '../works/paperJudging'
 import { readPaperFile } from '../works/paperJudging'
+import { withOldStepsNumbered } from '../works/oldForms'
 import { withPlacedSubtasks } from '../works/commits'
 import { shownWeek } from '../works/shownWeek'
 
-export type WorkStatus = {
-  readonly work: Work
+/** What a work and a task have alike in the status. */
+type CommonStatus = {
   readonly agents: readonly AgentStatus[]
-  readonly subtasks: readonly WorkSubtask[]
-  /** The commits that name it, newest first, with the subtask a `commit-placed` gives one. */
+  /** The commits that name it, newest first; a work's with the subtask a `commit-placed` gives one. */
   readonly commits: readonly Commit[]
-  /** Those of them that should name a subtask of its plan and do not. */
-  readonly commitsWithNoSubtask: readonly Commit[]
+  /** The gate passes run on one of its commits, or on its parent before it was made (../works/gatePasses.ts). */
+  readonly gatePasses: readonly GatePass[]
   /** Its design, its plan and every file of its folder, newest first. */
   readonly papers: readonly Paper[]
   /** When the newest thing known about it came in: an event of it, a commit that names it. */
   readonly newsAt: string
   /** The files its commits changed, each once (a merge's are left out). */
   readonly files: readonly string[]
-  /** The head of its plan, when it is one: the stage says what keeps it from being one. */
+}
+
+export type WorkStatus = CommonStatus & {
+  readonly work: Work
+  readonly subtasks: readonly WorkSubtask[]
+  /** Its commits that should name a subtask of its definition and do not. */
+  readonly commitsWithNoSubtask: readonly Commit[]
+  /** Its spec's subtasks, when they are a definition: the stage says what keeps them from being one. */
   readonly definition?: WorkDefinition
   readonly stage: WorkStage
+}
+
+export type TaskStatus = CommonStatus & {
+  readonly task: Task
+  /** Why it may not close as done now, of an open task; none when it may. */
+  readonly closeRefusal?: string
 }
 
 export type StatusFacts = {
@@ -69,25 +91,199 @@ export type StatusFacts = {
   readonly laws: readonly Law[]
   readonly events: readonly WrittenEvent[]
   readonly works: readonly WorkStatus[]
-  readonly agentsWithNoWork: readonly AgentStatus[]
+  /** The open tasks, and those closed in the week. */
+  readonly tasks: readonly TaskStatus[]
   /** Citations, in the papers of the open works, of a law that does not stand. */
   readonly staleCitations: readonly string[]
 }
 
-/** The repository on GitHub as the origin's address names it, `owner/name`. */
-function githubRepoOf(mainCheckout: string, run: RunGit): string | undefined {
-  try {
-    const url = run(['remote', 'get-url', 'origin'], mainCheckout).trim()
-    return /github\.com[:/]([^/\s]+\/[^/\s]+?)(?:\.git)?$/.exec(url)?.[1]
-  } catch {
-    return undefined
+/** What gathering the status of each work or task needs. */
+type Gathering = {
+  readonly mainCheckout: string
+  readonly events: readonly WrittenEvent[]
+  readonly commitsByHandle: ReadonlyMap<string, readonly Commit[]>
+  readonly lastSignOfLife: LastSignOfLife
+  readonly run: RunGit
+  /** Milliseconds since 1970. */
+  readonly now: number
+}
+
+/**
+ * Everything there is, gathered once: what the status file and the site are made of.
+ *
+ * @param how.now - Milliseconds since 1970.
+ */
+export function gatherStatus(
+  mainCheckout: string,
+  how: { readonly run: RunGit; readonly laws: readonly Law[]; readonly now?: number }
+): StatusFacts {
+  const now = how.now ?? Date.now()
+  const week = shownWeek(mainCheckout, { run: how.run, now })
+  const gathering: Gathering = {
+    mainCheckout,
+    events: week.events,
+    commitsByHandle: readCommitsByHandle(mainCheckout, [...week.works, ...week.tasks], how.run),
+    lastSignOfLife: lastSignsOfLife(mainCheckout),
+    run: how.run,
+    now,
+  }
+  const works = week.works.map((work) => {
+    return gatherWorkStatus(work, gathering)
+  })
+  const repo = githubRepoOf(mainCheckout, how.run)
+  return {
+    madeAt: new Date(now).toISOString(),
+    root: path.resolve(mainCheckout).replaceAll('\\', '/'),
+    ...(repo ? { repo } : {}),
+    laws: how.laws,
+    events: week.events,
+    works,
+    tasks: week.tasks.map((task) => {
+      return gatherTaskStatus(task, gathering)
+    }),
+    staleCitations: staleCitationsOf(works, how.laws),
   }
 }
 
-/** A work's papers: its design and its plan, then the files of its folder; none that is hidden. */
-function readPapers(mainCheckout: string, work: Work, run: RunGit): Paper[] {
-  return paperPathsOf(mainCheckout, work).flatMap((file) => {
-    const paper = readPaperFile(mainCheckout, file, { folder: work.folder, run })
+/** A work with its agents, subtasks, commits, gate passes, papers and stage. */
+function gatherWorkStatus(work: Work, gathering: Gathering): WorkStatus {
+  const { events, mainCheckout } = gathering
+  const ownEvents = events.filter((event) => {
+    return event.work === work.handle
+  })
+  const papers = readPapers(mainCheckout, work, gathering.run)
+  const reading = definitionOf(papers, work)
+  const definition = reading && 'definition' in reading ? reading.definition : undefined
+  const placed = withPlacedSubtasks(gathering.commitsByHandle.get(work.handle) ?? [], ownEvents)
+  const evidence = {
+    handle: work.handle,
+    ...withOldStepsNumbered({ handle: work.handle, commits: placed, events }, definition),
+  }
+  const { commits } = evidence
+  const agents = agentsOf(events, work.handle, gathering.lastSignOfLife)
+  const runningRoles = agents.flatMap((agent) => {
+    return agentStateAt(agent, gathering.now) === 'running' ? [agent.role] : []
+  })
+  const subtasks = definition
+    ? workSubtasks(definition, { done: doneTimes(definition, evidence), commits, runningRoles })
+    : []
+  const hasPlan = designAndPlanOf(work, pathsOf(papers)).plan !== undefined
+  return {
+    ...commonStatus({ ownEvents, commits, agents, papers, openedAt: work.openedAt }, events),
+    work,
+    subtasks,
+    // Only a work with a definition has subtasks for a commit to name
+    commitsWithNoSubtask: subtasks.length > 0 ? commitsWithNoSubtask(commits) : [],
+    ...(definition ? { definition } : {}),
+    stage: workStage({ ...evidence, isClosed: work.closed !== undefined, reading, hasPlan }),
+  }
+}
+
+/** A task with its agents, commits, gate passes and papers, and why it may not close yet. */
+function gatherTaskStatus(task: Task, gathering: Gathering): TaskStatus {
+  const { events } = gathering
+  const ownEvents = events.filter((event) => {
+    return event.task === task.handle
+  })
+  const commits = gathering.commitsByHandle.get(task.handle) ?? []
+  const agents = agentsOf(events, task.handle, gathering.lastSignOfLife)
+  const papers = readPapers(gathering.mainCheckout, task, gathering.run)
+  const why = task.closed ? undefined : taskCloseRefusal({ task, agents, commits, events }, gathering.now)
+  return {
+    ...commonStatus({ ownEvents, commits, agents, papers, openedAt: task.openedAt }, events),
+    task,
+    ...(why === undefined ? {} : { closeRefusal: why }),
+  }
+}
+
+/** What a work and a task have alike in the status, of their own events, commits, agents and papers. */
+function commonStatus(
+  own: {
+    readonly ownEvents: readonly WrittenEvent[]
+    readonly commits: readonly Commit[]
+    readonly agents: readonly AgentStatus[]
+    readonly papers: readonly Paper[]
+    readonly openedAt: string
+  },
+  events: readonly WrittenEvent[]
+): CommonStatus {
+  const { commits } = own
+  const times: [string, ...string[]] = [
+    own.openedAt,
+    ...own.ownEvents.map((event) => {
+      return event.at
+    }),
+    ...commits.map((commit) => {
+      return commit.at
+    }),
+  ]
+  return {
+    agents: own.agents,
+    commits,
+    gatePasses: gatePassesOf(commits, events),
+    papers: own.papers,
+    newsAt: newestTimestampOf(times),
+    files: filesOfCommits(commits),
+  }
+}
+
+/**
+ * Why an open task may not close as done at `now`: an agent of it is running, or its newest commit has no pass of a
+ * gate on it or just before it since it was opened; none when it may.
+ *
+ * @param now - Milliseconds since 1970.
+ */
+function taskCloseRefusal(
+  of: {
+    readonly task: Task
+    readonly agents: readonly AgentStatus[]
+    readonly commits: readonly Commit[]
+    readonly events: readonly WrittenEvent[]
+  },
+  now: number
+): string | undefined {
+  const running = of.agents.flatMap((agent) => {
+    return agentStateAt(agent, now) === 'running' ? [`${agent.role} ${agent.id}`] : []
+  })
+  if (running.length > 0) {
+    return `its agent ${running.join(', ')} is running: close it once its agent reported`
+  }
+  const [newest] = of.commits
+  const asked = { gate: 'precommit', since: of.task.openedAt } as const
+  if (newest && !passOnNewestCommit(of.commits, of.events, asked)) {
+    const sha = newest.sha.slice(0, SHORT_SHA_LENGTH)
+    return `its newest commit ${sha} has no yarn precommit or yarn prepush that passed on it or just before it`
+  }
+  return undefined
+}
+
+/** A work's definition: its spec's, else its old plan's head (../works/oldForms.ts); none when it has neither. */
+function definitionOf(papers: readonly Paper[], work: Work): DefinitionReading | undefined {
+  const spec = papers.find((paper) => {
+    return paper.path === `${work.folder}/${SPEC_FILE_NAME}`
+  })
+  if (spec) {
+    return spec.text === undefined
+      ? { problems: [`its ${SPEC_FILE_NAME} ${spec.unreadable ?? 'cannot be read'}`] }
+      : readDefinition(spec.text)
+  }
+  const planPath = designAndPlanOf(work, pathsOf(papers)).plan
+  const plan = papers.find((paper) => {
+    return paper.path === planPath
+  })?.text
+  return plan === undefined ? undefined : readOldDefinition(plan, work.ownBuilds)
+}
+
+function pathsOf(papers: readonly Paper[]): string[] {
+  return papers.map((paper) => {
+    return paper.path
+  })
+}
+
+/** The papers of a work or task: a work's design and plan, then the files of its folder; none that is hidden. */
+function readPapers(mainCheckout: string, item: WorkOrTask, run: RunGit): Paper[] {
+  return paperPathsOf(mainCheckout, item).flatMap((file) => {
+    const paper = readPaperFile(mainCheckout, file, { folder: item.folder, run })
     if (isHiddenPaper(paper)) {
       return []
     }
@@ -100,19 +296,6 @@ function readPapers(mainCheckout: string, work: Work, run: RunGit): Paper[] {
       },
     ]
   })
-}
-
-/** The text of a work's plan; none when it has no plan that can be read. */
-function planTextOf(papers: readonly Paper[], work: Work): string | undefined {
-  const { plan: planPath } = designAndPlanOf(
-    work,
-    papers.map((paper) => {
-      return paper.path
-    })
-  )
-  return papers.find((paper) => {
-    return paper.path === planPath
-  })?.text
 }
 
 /** Each agent's row of `live`: when it was written, and its worktree while that folder is there. */
@@ -128,65 +311,6 @@ function lastSignsOfLife(mainCheckout: string): LastSignOfLife {
   }
 }
 
-/**
- * A work with its agents, subtasks, commits, papers and stage.
- *
- * @param how.now - Milliseconds since 1970.
- */
-function gatherWorkStatus(
-  mainCheckout: string,
-  work: Work,
-  how: {
-    readonly events: readonly WrittenEvent[]
-    readonly commits: readonly Commit[]
-    readonly lastSignOfLife: LastSignOfLife
-    readonly run: RunGit
-    readonly now: number
-  }
-): WorkStatus {
-  const { events, run } = how
-  const ownEvents = events.filter((event) => {
-    return event.work === work.handle
-  })
-  const commits = withPlacedSubtasks(how.commits, ownEvents)
-  const agents = agentsOfWork(events, work.handle, how.lastSignOfLife)
-  const papers = readPapers(mainCheckout, work, run)
-  const runningRoles = agents.flatMap((agent) => {
-    return agentStateAt(agent, how.now) === 'running' ? [agent.role] : []
-  })
-  const plan = planTextOf(papers, work)
-  const subtasks =
-    plan === undefined
-      ? []
-      : workSubtasks(
-          { subtasks: planSubtasks(plan), own: work.tasks },
-          { commits, events: ownEvents, runningRoles }
-        )
-  const reading = plan === undefined ? undefined : withOwnSubtasks(readDefinition(plan), work.tasks)
-  const news: [string, ...string[]] = [
-    work.openedAt,
-    ...ownEvents.map((event) => {
-      return event.at
-    }),
-    ...commits.map((commit) => {
-      return commit.at
-    }),
-  ]
-  return {
-    work,
-    agents,
-    subtasks,
-    commits,
-    // Only a work with a plan has subtasks for a commit to name
-    commitsWithNoSubtask: subtasks.length > 0 ? commitsWithNoSubtask(commits) : [],
-    papers,
-    newsAt: newestTimestampOf(news),
-    files: filesOfCommits(commits),
-    ...(reading && 'definition' in reading ? { definition: reading.definition } : {}),
-    stage: workStage({ work: work.handle, isClosed: work.closed !== undefined, reading, commits, events }),
-  }
-}
-
 /** The newest of ISO times of one shape, which sort as texts. */
 function newestTimestampOf(times: readonly [string, ...string[]]): string {
   return times.reduce((newest, time) => {
@@ -194,47 +318,26 @@ function newestTimestampOf(times: readonly [string, ...string[]]): string {
   })
 }
 
-/**
- * Everything there is, gathered once: what the status file and the site are made of.
- *
- * @param how.now - Milliseconds since 1970.
- */
-export function gatherStatus(
-  mainCheckout: string,
-  how: { readonly run: RunGit; readonly laws: readonly Law[]; readonly now?: number }
-): StatusFacts {
-  const now = how.now ?? Date.now()
-  const { events, works: shownWorks } = shownWeek(mainCheckout, { run: how.run, now })
-  const commits = readCommitsByWork(mainCheckout, shownWorks, how.run)
-  const lastSignOfLife = lastSignsOfLife(mainCheckout)
-  const works = shownWorks.map((work) => {
-    return gatherWorkStatus(mainCheckout, work, {
-      events,
-      commits: commits.get(work.handle) ?? [],
-      lastSignOfLife,
-      run: how.run,
-      now,
-    })
-  })
-  const repo = githubRepoOf(mainCheckout, how.run)
+/** The citations of a law that does not stand in the papers of the open works. */
+function staleCitationsOf(works: readonly WorkStatus[], laws: readonly Law[]): string[] {
   // Not a closed work's papers: they are history, cited what stood when they were written, and nobody edits them
   const openPapers = works.flatMap((one) => {
     return one.work.closed ? [] : one.papers
   })
-  const staleCitations = paperCitationProblems(
+  return paperCitationProblems(
     openPapers.flatMap((paper) => {
       return paper.text === undefined ? [] : [{ file: paper.path, text: paper.text }]
     }),
-    how.laws
+    laws
   )
-  return {
-    madeAt: new Date(now).toISOString(),
-    root: path.resolve(mainCheckout).replaceAll('\\', '/'),
-    ...(repo ? { repo } : {}),
-    laws: how.laws,
-    events,
-    works,
-    agentsWithNoWork: agentsWithNoWork(events, lastSignOfLife),
-    staleCitations,
+}
+
+/** The repository on GitHub as the origin's address names it, `owner/name`. */
+function githubRepoOf(mainCheckout: string, run: RunGit): string | undefined {
+  try {
+    const url = run(['remote', 'get-url', 'origin'], mainCheckout).trim()
+    return /github\.com[:/]([^/\s]+\/[^/\s]+?)(?:\.git)?$/.exec(url)?.[1]
+  } catch {
+    return undefined
   }
 }

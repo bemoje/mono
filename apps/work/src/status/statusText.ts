@@ -1,11 +1,14 @@
 /**
- * The status text, `.work/status.md`: short enough to print at every session's start. Its four sections: the laws
- * proposed, doubted or broken (first, taken whole); what waits on the owner; the works (the open ones, and a
- * count of those closed in the last week); what is left open, oldest first: put off, blocked and found, each with the
- * id that `yarn work event settled --event` takes. Each section has its share of `MAX_STATUS_CHARACTERS`, so the text is cut inside sections and never loses
- * one, and a cut list says how many the site has.
+ * The status text, `.work/status.md`: short enough to print at every session's start. Its five sections: the laws
+ * proposed, doubted or broken (first, taken whole); what waits on the owner; the works (the open ones, and a count of
+ * those closed in the last week); the open tasks, and why one cannot close yet; what is left open, oldest first: put
+ * off, blocked and found, each with the id that `yarn work event settled --event` takes. Each section has its share of
+ * `MAX_STATUS_CHARACTERS`, so the text is cut inside sections and never loses one, and a cut list says how many the
+ * site has.
  */
 import type { AgentState } from '../agents/agentStatus'
+import type { AgentStatus } from '../agents/agentStatus'
+import type { TaskStatus } from './gatherStatus'
 import type { WorkStatus } from './gatherStatus'
 import type { StatusFacts } from './gatherStatus'
 import type { WrittenEvent } from '../events/writtenEvent'
@@ -59,10 +62,16 @@ export function statusText(facts: StatusFacts): string {
   return fitSectionsToRoom(`# Work status (made ${facts.madeAt}; ${SITE})`, statusSections(facts))
 }
 
-/** The four sections, in the order they are written, each with all its items. */
+/** The five sections, in the order they are written, each with all its items. */
 function statusSections(facts: StatusFacts): Section[] {
   const open = openMatters(facts.events, facts.laws)
-  return [lawsSection(open), waitingSection(facts, open), worksSection(facts), leftOpenSection(open)]
+  return [
+    lawsSection(open),
+    waitingSection(facts, open),
+    worksSection(facts),
+    tasksSection(facts),
+    leftOpenSection(open),
+  ]
 }
 
 function lawsSection(open: readonly WrittenEvent[]): Section {
@@ -147,9 +156,6 @@ function worksSection(facts: StatusFacts): Section {
   })
   const closedCount = facts.works.length - openWorks.length
   const now = Date.parse(facts.madeAt)
-  const runningWithNoWork = facts.agentsWithNoWork.filter((agent) => {
-    return agentStateAt(agent, now) === 'running'
-  }).length
   return {
     heading: '## Works',
     items: [
@@ -157,7 +163,6 @@ function worksSection(facts: StatusFacts): Section {
         return workLine(status, now)
       }),
       ...(closedCount ? [`- ${closedCount} closed in the last week, listed on ${SITE}`] : []),
-      ...(runningWithNoWork ? [`- ${runningWithNoWork} agent(s) with no work running`] : []),
     ],
     after: [],
     none: '(none open)',
@@ -171,19 +176,54 @@ function worksSection(facts: StatusFacts): Section {
  */
 function workLine(status: WorkStatus, now: number): string {
   const { work } = status
-  const agents = status.agents.map((agent) => {
-    return `${agent.role} ${AGENT_STATE_WORDS[agentStateAt(agent, now)]}`
-  })
   const done = status.subtasks.filter((subtask) => {
     return subtask.state === 'done'
   }).length
   const facts = [
-    ...(agents.length > 0 ? [`agents: ${agents.join(', ')}`] : []),
+    ...agentsFact(status.agents, now),
     ...(status.subtasks.length > 0 ? [`subtasks ${done} of ${status.subtasks.length} done`] : []),
     ...(status.commits.length > 0 ? [`commits ${status.commits.length}`] : []),
   ]
   const said = facts.length > 0 ? ` (${facts.join('; ')})` : ''
   return `- ${work.handle}: ${work.title}${said}. Next: ${owedNext(status.stage, work.handle)}`
+}
+
+/** The agents and the state of each, as one fact of a line; none when there are none. */
+function agentsFact(agents: readonly AgentStatus[], now: number): string[] {
+  const states = agents.map((agent) => {
+    return `${agent.role} ${AGENT_STATE_WORDS[agentStateAt(agent, now)]}`
+  })
+  return states.length > 0 ? [`agents: ${states.join(', ')}`] : []
+}
+
+function tasksSection(facts: StatusFacts): Section {
+  const now = Date.parse(facts.madeAt)
+  return {
+    heading: '## Tasks',
+    items: facts.tasks.flatMap((status) => {
+      return status.task.closed ? [] : [taskLine(status, now)]
+    }),
+    after: [],
+    none: '(none open)',
+  }
+}
+
+/**
+ * One open task in one line, with whether it can close.
+ *
+ * @param now - Milliseconds since 1970: when the facts were gathered.
+ */
+function taskLine(status: TaskStatus, now: number): string {
+  const { task } = status
+  const facts = [
+    ...agentsFact(status.agents, now),
+    ...(status.commits.length > 0 ? [`commits ${status.commits.length}`] : []),
+  ]
+  const said = facts.length > 0 ? ` (${facts.join('; ')})` : ''
+  const next = status.closeRefusal
+    ? `It cannot close yet: ${status.closeRefusal}`
+    : `Next: yarn work close ${task.handle}`
+  return `- ${task.handle}: ${task.title}${said}. ${next}`
 }
 
 function leftOpenSection(open: readonly WrittenEvent[]): Section {

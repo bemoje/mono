@@ -3,7 +3,8 @@
  * later event. Only what is long over is deleted (`deleteEventsClosedLongAgo`).
  *
  * A row of a type of event the code does not know is read as none, and left in the database: the database is shared
- * by every checkout, and one of older code must not delete what newer code wrote.
+ * by every checkout, and one of older code must not delete what newer code wrote. A row of an old form is read in its
+ * new form (../works/oldForms.ts), and left as it is.
  *
  * A question to the owner (`awaiting-owner`, `law-proposal`) gets its number from a counter (./countersTable.ts),
  * above every number the events hold, and never one used before.
@@ -14,6 +15,7 @@ import { QUESTION_COUNTER } from './countersTable'
 import type { WrittenEvent } from '../events/writtenEvent'
 import { checkedEvent } from '../events/eventFields'
 import { databaseExists } from './database'
+import { eventInNewForm } from '../works/oldForms'
 import { inWriteTransaction } from './database'
 import { isEventType } from '../events/eventFields'
 import { isUnnumberedQuestion } from '../events/questions'
@@ -51,9 +53,9 @@ export function lastEventSeq(db: DatabaseSync): number {
   return Number(db.prepare('SELECT COALESCE(MAX(seq), 0) AS top FROM events').get()?.top ?? 0)
 }
 
-/** The event a row holds, or none when the code does not know its type. */
+/** The event a row holds, an old one in its new form, or none when the code does not know its type. */
 function parseEventRow(row: Record<string, unknown>): WrittenEvent[] {
-  const body: unknown = JSON.parse(String(row.body))
+  const body = eventInNewForm(JSON.parse(String(row.body)))
   // The cast holds because `appendEvents` writes a body only after `checkedEvent` passed it, and its type is known
   return isEventType(typeOfBody(body)) ? [body as WrittenEvent] : []
 }

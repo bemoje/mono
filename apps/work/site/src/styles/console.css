@@ -783,7 +783,7 @@ button.link {
   outline-offset: -2px;
 }
 
-/* A native modal dialog over a scrim: the keys (?) and Open a work (n) */
+/* A native modal dialog over a scrim: the keys (?) and Search or do (Ctrl K) */
 .dlg {
   max-height: calc(100dvh - 48px);
   padding: 0;

@@ -58,7 +58,7 @@ describe(inboxRows.name, () => {
       rows.find((row) => {
         return row.group === 'works'
       })?.progress
-    ).toEqual({ done: 0, all: 2 })
+    ).toEqual({ done: 0, all: 4 })
   })
 
   it('should list every open put-off, blocked and found thing in Left open, oldest first, and count none of them as waiting on the owner', () => {
@@ -133,7 +133,7 @@ describe(inboxRows.name, () => {
     writeEvents(
       repo.path,
       '2026-12-13T11:00:00Z',
-      newEvent('agent-joined', { by: 'hook', agent: 'a3', role: 'explorer' })
+      newEvent('agent-joined', { by: 'hook', work: 'w-1-site', agent: 'a3', role: 'explorer' })
     )
     // the owner interrupted it in the middle of a call: its row still has `doing`
     const doing = { what: 'running the tests', since: lastSignAt }
@@ -495,56 +495,52 @@ describe(answerableOf.name, () => {
 })
 
 describe(siteFacts.name, () => {
-  it('should give each work its definition, its stage and what it owes, and each subtask its title without its model, its model and split reason', () => {
+  it('should give each work its definition, its stage and what it owes, and each subtask its title without its model, its kind and its model or gate', () => {
     writeEvents(repo.path, '2026-12-13T12:00:00Z', newEvent('work-opened', { work: 'w-1-site', title: 'site' }))
     writeFileIn(repo.path, '.work/2026-12-13-w-1-site/1-plan.md', PLAN)
-    writeEvents(repo.path, '2026-12-13T12:01:00Z', newEvent('work-opened', { work: 'w-2-bare', title: 'bare' }))
-    writeFileIn(repo.path, '.work/2026-12-13-w-2-bare/1-plan.md', '### Task 1: Only\n')
-    const [site, bare] = factsAt().works
+    const [site] = factsAt().works
     expect(site?.definition).toEqual({
-      claudeReview: false,
-      ownerReview: false,
       subtasks: [
-        { n: 1, title: 'First', model: 'opus' },
-        { n: 2, title: 'Second', model: 'sonnet', split: 'scope' },
+        { n: 1, title: 'First', kind: 'build', model: 'opus' },
+        { n: 2, title: 'Second', kind: 'build', model: 'sonnet' },
+        { n: 3, title: 'Tests', kind: 'tests' },
+        { n: 4, title: 'Gate', kind: 'gate', gate: 'prepush' },
       ],
     })
     expect(site?.stage).toMatchObject({ kind: 'subtask', subtask: { n: 1 } })
-    expect(site?.owed).toBe('subtask 1, First: a sub agent on opus whose brief begins Work: w-1-site.task-1')
+    expect(site?.owed).toContain(
+      'subtask 1 (build), First: a sub agent on opus whose brief begins Work: w-1-site.subtask-1'
+    )
     expect(
-      site?.subtasks.map(({ title, model, split }) => {
-        return { title, model, split }
+      site?.subtasks.map(({ title, kind, model, gate }) => {
+        return { title, kind, model, gate }
       })
     ).toEqual([
-      { title: 'First', model: 'opus', split: undefined },
-      { title: 'Second', model: 'sonnet', split: 'scope' },
+      { title: 'First', kind: 'build', model: 'opus', gate: undefined },
+      { title: 'Second', kind: 'build', model: 'sonnet', gate: undefined },
+      { title: 'Tests', kind: 'tests', model: undefined, gate: undefined },
+      { title: 'Gate', kind: 'gate', model: undefined, gate: 'prepush' },
     ])
-    expect(bare?.definition).toBeUndefined()
-    expect(bare?.stage.kind).toBe('no-definition')
-    expect(bare?.owed).toContain('a definition, the head of its plan')
-    expect(
-      bare?.subtasks.map(({ title, model }) => {
-        return { title, model }
-      })
-    ).toEqual([{ title: 'Only', model: undefined }])
   })
+
+  it.todo('should give each work the definition of its spec.md before an old plan')
 })
 
 describe('the stage of a work in the Works group of the Inbox, and the model of a subtask on its page', () => {
-  it('should give a work row its stage beside its progress, none once closed, and a subtask row its model and split reason as its note', () => {
+  it('should give a work row its stage beside its progress, none once closed, and a subtask row its model or gate as its note', () => {
     writeEvents(repo.path, '2026-12-13T12:00:00Z', newEvent('work-opened', { work: 'w-1-site', title: 'site' }))
     writeFileIn(repo.path, '.work/2026-12-13-w-1-site/1-plan.md', PLAN)
     const row = inboxRows(factsAt(), NOW_MS).find((one) => {
       return one.group === 'works'
     })
-    expect([row?.stage, row?.progress]).toEqual(['subtask 1', { done: 0, all: 2 }])
+    expect([row?.stage, row?.progress]).toEqual(['subtask 1', { done: 0, all: 4 }])
     // there is one: the work has a plan
     const open = factsAt().works[0]!
     expect(
       subtaskRows(open).map((subtask) => {
         return subtask.note
       })
-    ).toEqual(['opus', 'sonnet, split: scope'])
+    ).toEqual(['opus', 'sonnet', undefined, 'gate: yarn prepush'])
     writeEvents(
       repo.path,
       '2026-12-13T12:10:00Z',

@@ -1,7 +1,7 @@
 /**
  * What Search or do (Ctrl K) offers, as plain items: the things of the site's data to go to, what the server found
  * in papers and in paths, and what can be done. Pure: the same data gives the same items, and none is made of the
- * query (that is `paletteRank`'s); only the title "Open a work called ..." is made of what was typed.
+ * query (that is `paletteRank`'s).
  */
 import type { ActivityRow } from './activityRows'
 import type { Place } from '../stores/placeState'
@@ -20,11 +20,9 @@ import { subtaskProgress } from './workLook'
 
 export type PaletteKind = 'work' | 'question' | 'law' | 'event' | 'paper' | 'file' | 'do'
 
-/** What `Enter` does: go to a thing of a place, copy a path, or do one of the three things. */
+/** What `Enter` does: go to a thing of a place, copy a path, or do one of the two things. */
 export type PaletteAction =
-  | { readonly to: Place; readonly name: string }
-  | { readonly copy: string }
-  | { readonly does: 'record' | 'open' | 'law' }
+  { readonly to: Place; readonly name: string } | { readonly copy: string } | { readonly does: 'record' | 'law' }
 
 export type PaletteItem = {
   /** Unique among the items shown, and what the element's id is made of. */
@@ -219,13 +217,12 @@ function paperLineItem(hit: PaperLine, work: SiteWork): PaletteItem {
 }
 
 /**
- * The three things to do, whatever the query is: record on the work in view (or on none, off a work's page), open
- * a work called what was typed, make a law. `recordLabel` is what the record form says it is on: `w-14`, `none`, or
- * nothing when it cannot be done (the work is closed or the data lacks it). A page that is not live says so on each.
+ * The two things to do, whatever the query is: record on the work in view (or on none, off a work's page), make a
+ * law. `recordLabel` is what the record form says it is on: `w-14`, `none`, or nothing when it cannot be done (the
+ * work is closed or the data lacks it). A page that is not live says so on each.
  */
 export function doItems(how: {
   readonly recordLabel: string | undefined
-  readonly typed: string
   readonly isConnectionLost: boolean
 }): PaletteItem[] {
   const kinds = 'a decision, a note, put off, blocked, found'
@@ -245,13 +242,6 @@ export function doItems(how: {
           }),
         ]
       : []),
-    paletteItem({
-      id: 'do:open',
-      kind: 'do',
-      label: 'n',
-      text: how.typed ? `Open a work called "${how.typed}"` : 'Open a work',
-      go: { does: 'open' },
-    }),
     paletteItem({ id: 'do:law', kind: 'do', label: 'm', text: 'Make a law', go: { does: 'law' } }),
   ]
   return things.map((one) => {

@@ -245,19 +245,19 @@ describe('POST endpoints', () => {
     expect(readEvents(repo.path).at(-1)).toMatchObject({ type: 'note', text: 'kept' })
   })
 
-  it('/api/work/open and /api/work/close open and close a work, answered with its folder where it is now; a second close is 409', async () => {
-    // The cast holds because /api/work/open answers the work, which has its folder
-    const opened = (await api('POST', '/api/work/open', { title: 'Laws page' })).body as { folder: string }
-    expect(opened).toMatchObject({ handle: 'w-1-laws-page' })
-    writeFileIn(repo.path, `${opened.folder}/a.md`, 'a')
+  it('/api/work/close closes a work, answered with its folder where it is now; a second close is 409', async () => {
+    writeEvents(repo.path, OPENED_AT, newEvent('work-opened', { work: 'w-1-laws-page', title: 'Laws page' }))
+    const folder = '.work/2026-12-13-w-1-laws-page'
+    writeFileIn(repo.path, `${folder}/a.md`, 'a')
     const close = { work: 'w-1', outcome: 'done' }
     expect(await post('/api/work/close', { ...close, outcome: 'maybe' })).toBe(400)
     const closed = await api('POST', '/api/work/close', close)
-    expect(closed).toMatchObject({
-      status: 200,
-      body: { folder: opened.folder.replace('.work/', '.work/.done/') },
-    })
+    expect(closed).toMatchObject({ status: 200, body: { folder: folder.replace('.work/', '.work/.done/') } })
     expect(await post('/api/work/close', close)).toBe(409)
+  })
+
+  it('should answer POST /api/work/open, which is gone, 404', async () => {
+    expect(await post('/api/work/open', { title: 'Laws page' })).toBe(404)
   })
 
   it('/api/laws/new, change, situation and repeal save the book; a repealed law is refused 409, a draft missing a field 400 naming the field', async () => {
@@ -279,18 +279,5 @@ describe('POST endpoints', () => {
     const book = readLawBook(repo.path)
     expect(book.laws.at(-1)).toMatchObject({ number: 3, law: 'Be kinder.', repealed: { why: 'too kind' } })
     expect(book.whens).toHaveProperty('WAITING')
-  })
-})
-
-describe('POST /api/work/open', () => {
-  it('should write the plan with a subtask line to fill in and no review line, and answer the work with it', async () => {
-    // The cast holds because /api/work/open answers the work, which has its plan
-    const { body } = await api('POST', '/api/work/open', { title: 'Laws page' })
-    const { plan } = body as { plan: string }
-    expect(plan).toMatch(/^\.work\/\d{4}-\d\d-\d\d-w-1-laws-page\/\d+-plan\.md$/)
-    const text = fs.readFileSync(path.join(repo.path, plan), 'utf8')
-    expect(text).toContain('# Laws page')
-    expect(text).toContain('### Task 1: <title> (<model>)')
-    expect(text).not.toMatch(/review/i)
   })
 })

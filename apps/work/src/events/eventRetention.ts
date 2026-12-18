@@ -7,7 +7,7 @@ const KEPT_AFTER_OVER_MS = daysToMs(7)
 
 /**
  * What the hooks record of a session and of an agent, and the gates of their passing: of use while it is new, and with
- * no work nothing ever closes it.
+ * no work or task nothing ever closes it.
  */
 const HOOK_RECORD_TYPES: ReadonlySet<EventType> = new Set([
   'session-started',
@@ -21,8 +21,8 @@ const HOOK_RECORD_TYPES: ReadonlySet<EventType> = new Set([
  * `events` without what is over for more than a week before `now`: only what is open is kept at hand. A thing to
  * settle that is still open stays, however old. Left out:
  *
- * - the events of a work closed that long ago, and the settling of a thing of it;
- * - of the events that name no work (nothing closes them): what the hooks record once it is that old, and a thing
+ * - the events of a work or a task closed that long ago, and the settling of a thing of it;
+ * - of the events that name neither (nothing closes them): what the hooks record once it is that old, and a thing
  *   settled that long ago with its settling.
  *
  * @param now - Milliseconds since 1970.
@@ -31,7 +31,7 @@ export function withoutLongClosed(events: readonly WrittenEvent[], now: number):
   const isOlderThanAWeek = (event: WrittenEvent) => {
     return now - Date.parse(event.at) > KEPT_AFTER_OVER_MS
   }
-  const closed = worksClosedLongAgo(events, isOlderThanAWeek)
+  const closed = closedLongAgo(events, isOlderThanAWeek)
   const byId = new Map(
     events.map((event) => {
       return [event.id, event]
@@ -39,32 +39,38 @@ export function withoutLongClosed(events: readonly WrittenEvent[], now: number):
   )
   const settledLongAgo = idsSettledLongAgo(events, { byId, isOlderThanAWeek })
   return events.filter((event) => {
-    if (event.work) {
-      return !closed.has(event.work)
+    const owner = ownerOf(event)
+    if (owner) {
+      return !closed.has(owner)
     }
     if (HOOK_RECORD_TYPES.has(event.type)) {
       return !isOlderThanAWeek(event)
     }
-    if (event.type === 'settled' && closed.has(byId.get(event.event)?.work ?? '')) {
-      return false
-    }
-    return !settledLongAgo.has(event.id)
+    const settledOwner = event.type === 'settled' ? ownerOf(byId.get(event.event)) : undefined
+    return settledOwner && closed.has(settledOwner) ? false : !settledLongAgo.has(event.id)
   })
 }
 
-/** The handles of the works closed long ago. */
-function worksClosedLongAgo(
+/** The handle of the work or task an event is of; none of an event of neither. */
+function ownerOf(event: WrittenEvent | undefined): string | undefined {
+  return event?.work ?? event?.task
+}
+
+/** The handles of the works and tasks closed long ago. */
+function closedLongAgo(
   events: readonly WrittenEvent[],
   isOlderThanAWeek: (event: WrittenEvent) => boolean
 ): Set<string> {
   return new Set(
     events.flatMap((event) => {
-      return event.type === 'work-closed' && event.work && isOlderThanAWeek(event) ? [event.work] : []
+      const isClose = event.type === 'work-closed' || event.type === 'task-closed'
+      const owner = ownerOf(event)
+      return isClose && owner && isOlderThanAWeek(event) ? [owner] : []
     })
   )
 }
 
-/** The ids of what was settled long ago and of its settling: they go together, when neither names a work. */
+/** The ids of what was settled long ago and of its settling: they go together, when neither names a work or task. */
 function idsSettledLongAgo(
   events: readonly WrittenEvent[],
   context: {
@@ -74,10 +80,10 @@ function idsSettledLongAgo(
 ): Set<string> {
   return new Set(
     events.flatMap((event) => {
-      if (event.type !== 'settled' || event.work || !context.isOlderThanAWeek(event)) {
+      if (event.type !== 'settled' || ownerOf(event) || !context.isOlderThanAWeek(event)) {
         return []
       }
-      return context.byId.get(event.event)?.work ? [] : [event.id, event.event]
+      return ownerOf(context.byId.get(event.event)) ? [] : [event.id, event.event]
     })
   )
 }

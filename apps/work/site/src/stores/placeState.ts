@@ -34,8 +34,8 @@ export type ListFilter = { chip?: string; words?: string; work?: string }
 /** A form the pane shows instead of the selected thing: recording an event, closing a work, a law's. */
 export type FormName = 'record' | 'close' | 'law-make' | 'law-change' | 'law-repeal' | 'situation'
 
-/** An overlay over the page: the keys, Open a work, or Search or do. */
-export type OverlayName = 'keys' | 'open' | 'search'
+/** An overlay over the page: the keys, or Search or do. */
+export type OverlayName = 'keys' | 'search'
 
 type Address = { readonly place: Place; readonly name: string }
 

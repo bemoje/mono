@@ -13,15 +13,15 @@ import { CLOSE_OUTCOMES } from '../events/writtenEvent'
 import { agentTextsAndHtml } from './siteTexts'
 import { appendEvents } from '../database/eventsTable'
 import { checkedLawDraft } from '../laws/lawBookFile'
-import { closeWork } from '../commands/workCommands'
+import { closeWorkOrTask } from '../commands/closeCommands'
 import { dayOf } from '../events/dayOf'
 import { searchPapersAndChangedFiles } from './siteTexts'
 import { isObject } from '@bemoje/is/isObject'
 import { refreshStatus } from '../status/statusFile'
+import { namedBy } from '../works/workOrTask'
 import { requireOneOpenWork } from '../works/works'
 import { checkedEvent } from '../events/eventFields'
 import { openMatters } from '../events/openMatters'
-import { openWorkWithPlan } from '../commands/workCommands'
 import { paperTextAndHtml } from './siteTexts'
 import { worksOf } from '../works/works'
 import { findQuestion } from '../events/questions'
@@ -158,14 +158,21 @@ function recordOwnerEvent(body: Fields, context: ApiContext): unknown {
   return appendEvents(context.mainCheckout, [event], { ...(check ? { check } : {}) })
 }
 
+/**
+ * The handle of the one work, open or closed, that `word` names, so that a close of one closed is refused as settled;
+ * else of the one open work it names.
+ *
+ * @throws {Error} When it names no open work, or several.
+ */
+function workHandleNamedBy(word: string, events: readonly WrittenEvent[]): string {
+  const works = worksOf(events)
+  const [only, ...others] = namedBy(works, word)
+  return only && others.length === 0 ? only.handle : requireOneOpenWork(works, word).handle
+}
+
 /** What a work's command records the owner's write with: it reads every event, so it is made only for that write. */
 function ownerRecordingContext(context: ApiContext): RecordingContext {
   return { mainCheckout: context.mainCheckout, events: readEvents(context.mainCheckout), by: 'owner' }
-}
-
-/** Opens a work by its title: its plan is written with the head to fill in, no review given. */
-function openWorkForOwner(body: Fields, context: ApiContext): unknown {
-  return openWorkWithPlan(ownerRecordingContext(context), { title: requiredText(body, 'title') })
 }
 
 /** Closes a work, done or given up: answered with the work where its folder is now. */
@@ -177,11 +184,9 @@ function closeWorkForOwner(body: Fields, context: ApiContext): unknown {
   if (!outcome) {
     throw new Error(`outcome is "${asked}", not ${CLOSE_OUTCOMES.join(' or ')}`)
   }
-  return shownWork(
-    context.mainCheckout,
-    closeWork(ownerRecordingContext(context), requiredText(body, 'work'), outcome),
-    context.run
-  )
+  const handle = workHandleNamedBy(requiredText(body, 'work'), readEvents(context.mainCheckout))
+  const closed = closeWorkOrTask(ownerRecordingContext(context), { name: handle, outcome })
+  return closed.kind === 'work' ? shownWork(context.mainCheckout, closed, context.run) : closed
 }
 
 /** What the site gives back of a law change: the book saved, and why its event was not recorded when it was not. */
@@ -337,7 +342,6 @@ const ROUTES: Readonly<Record<string, Route>> = {
   },
   'POST /api/answer': answerQuestion,
   'POST /api/events': recordOwnerEvent,
-  'POST /api/work/open': openWorkForOwner,
   'POST /api/work/close': closeWorkForOwner,
   'POST /api/laws/new': newLaw,
   'POST /api/laws/change': changeLaw,

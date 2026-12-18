@@ -1,14 +1,18 @@
 import { Command } from '@bemoje/cli/Command'
 import { STATUS_FILE } from '../status/statusFile'
+import { SPEC_FILE_NAME } from '../works/workNames'
 import { addEventCommands } from './eventCommands'
-import { closeWork } from './workCommands'
-import { shownWorksNamedBy } from './workCommands'
+import { closeWorkOrTask } from './closeCommands'
 import { refreshStatus } from '../status/statusFile'
 import { makePaperFolderAndPath } from './workCommands'
-import { openWorkWithPlan } from './workCommands'
+import { nameLinesOf } from './closeCommands'
+import { openTask } from './taskCommands'
+import { openWorkFromSpec } from './workCommands'
 import { workNameLines } from './workCommands'
 import { recordGatePassed } from './gatePassed'
-import { requireReadyToClose } from './workCommands'
+import { requireMayClose } from './closeCommands'
+import { shownNamedBy } from './closeCommands'
+import { taskNameLines } from './taskCommands'
 import { toError } from '@bemoje/object/toError'
 import { refreshStatusAndPrintAttention } from './statusAfterCommand'
 import pkg from '../../package.json' with { type: 'json' }
@@ -18,61 +22,89 @@ import { saveLawBook } from '../laws/saveLawBook'
 import { shownWork } from '../works/papers'
 import { recordingContextIn } from './recordingContext'
 import { wholeNumberOfOption } from './wholeNumberOption'
+import { writeNewSpec } from './workCommands'
 
 const DEFAULT_SITE_PORT = 5917
 
-/** The command line of work: works, events, the status file, the site and the laws. */
+/** The command line of work: works and tasks, events, the status file, the site and the laws. */
 export const cli = new Command('work')
   .setVersion(pkg.version)
   .setSummary(pkg.description)
   .setHelpSettings({ sortSubcommands: false })
 
+  .addCommand('spec', (cmd) => {
+    return cmd
+      .setSummary(
+        'Write a new spec of a work, .work/specs/<slug>.md, with the lines of its subtasks to fill in, and print its path. The owner and the lead write it; yarn work open --spec opens its work once the owner said yes.'
+      )
+      .addOption('--title <title>', { description: 'A short title: the work is named by it.' })
+      .setAction((opts) => {
+        console.log(writeNewSpec(recordingContextIn().mainCheckout, opts.title))
+      })
+  })
+
   .addCommand('open', (cmd) => {
     return cmd
       .setSummary(
-        'Open a work, write its plan with the head to fill in, and print its names: its handle, its folder, its plan, the line a commit ends with.'
+        "Open a work from its spec: its subtasks must be a definition. The spec moves into the work's folder as spec.md; its names are printed."
       )
-      .addOption('--title <title>', { description: 'A short title: the handle is made of it, and never changes.' })
-      .addOption('--subtasks [numbers...]', {
-        description: "Which of the plan's subtasks are its own; all when none.",
+      .addOption('--spec <file>', {
+        description: 'The spec, as yarn work spec wrote it and the owner approved it.',
       })
-      .addOption('--claude-review', {
-        description: 'It is reviewed by Claude after its subtasks. None unless given.',
-      })
-      .addOption('--owner-review', { description: 'The owner reviews it after its subtasks. None unless given.' })
       .setAction((opts) => {
         const context = recordingContextIn()
-        const work = openWorkWithPlan(context, opts)
-        console.log(workNameLines(work).join('\n'))
+        const work = openWorkFromSpec(context, opts.spec)
+        console.log([...workNameLines(work), `  spec: ${work.folder}/${SPEC_FILE_NAME}`].join('\n'))
+        refreshStatusAndPrintAttention(context.mainCheckout)
+      })
+  })
+
+  .addCommand('task', (cmd) => {
+    return cmd
+      .setSummary(
+        'Open a task: a thing done right away, with no spec, of no work. Its folder is made; its names are printed.'
+      )
+      .addOption('--title <title>', { description: 'A short title: the handle is made of it, and never changes.' })
+      .setAction((opts) => {
+        const context = recordingContextIn()
+        console.log(taskNameLines(openTask(context, { title: opts.title })).join('\n'))
         refreshStatusAndPrintAttention(context.mainCheckout)
       })
   })
 
   .addCommand('close', (cmd) => {
     return cmd
-      .setSummary('Close a work: as done once every stage of its definition is, or as given up.')
-      .addOption('--work [work]', { description: 'The work, by any of its names. Not needed when one is open.' })
+      .setSummary(
+        'Close a work or a task: as done, a work once every subtask of its definition is, a task once no agent of it runs and a gate passed on its newest commit; or as given up.'
+      )
+      .addArgument('[name]', {
+        description:
+          'The work or task, by any of its names (a bare number names a work). Not needed when one is open.',
+      })
       .addOption('--given-up', { description: 'It was given up, not done: it closes whatever its stage.' })
-      .setAction((opts) => {
+      .setAction((name, opts) => {
         const context = recordingContextIn()
+        // An argument that is left out is not undefined
+        const named = typeof name === 'string' ? name : undefined
         const outcome = opts.givenUp ? 'given-up' : 'done'
         if (outcome === 'done') {
-          requireReadyToClose(context, opts.work)
+          requireMayClose(context, named)
         }
-        const work = shownWork(context.mainCheckout, closeWork(context, opts.work, outcome), runGit)
-        console.log(workNameLines(work).join('\n'))
+        const closed = closeWorkOrTask(context, { name: named, outcome })
+        const shown = closed.kind === 'work' ? shownWork(context.mainCheckout, closed, runGit) : closed
+        console.log(nameLinesOf(shown).join('\n'))
         refreshStatusAndPrintAttention(context.mainCheckout)
       })
   })
 
   .addCommand('find', (cmd) => {
     return cmd
-      .setSummary('Print the open works, or those a word names, with all their names.')
-      .addArgument('[word]', { description: 'A number (7, w-7), a handle, or a part of a title.' })
+      .setSummary('Print the open works and tasks, or those a word names, with all their names.')
+      .addArgument('[word]', { description: 'A number (7, w-7, t-7), a handle, or a part of a title.' })
       .setAction((word) => {
         // An argument that is left out is not undefined
-        const found = shownWorksNamedBy(recordingContextIn(), typeof word === 'string' ? word : undefined)
-        console.log(found.length > 0 ? found.flatMap(workNameLines).join('\n') : 'No work is named.')
+        const found = shownNamedBy(recordingContextIn(), typeof word === 'string' ? word : undefined)
+        console.log(found.length > 0 ? found.flatMap(nameLinesOf).join('\n') : 'No work or task is named.')
         process.exitCode = found.length > 0 ? 0 : 1
       })
   })

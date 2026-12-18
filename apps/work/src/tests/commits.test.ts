@@ -12,8 +12,8 @@ import { withPlacedSubtasks } from '../works/commits'
 describe(commitsOfLog.name, () => {
   it('reads the Work and Subtask lines as whole lines of the body, and the files and merges', () => {
     const log = gitSaying([
-      { subject: 'a', body: 'text\nWork: w-1-x\nTask: 3\nCo-Authored-By: me', files: ['a.ts', 'b.ts'] },
-      { subject: 'b', body: 'about Task: 4 in a sentence\nTask: none\nWork: w-2-y', parents: 2 },
+      { subject: 'a', body: 'text\nWork: w-1-x\nSubtask: 3\nCo-Authored-By: me', files: ['a.ts', 'b.ts'] },
+      { subject: 'b', body: 'about Subtask: 4 in a sentence\nSubtask: none\nWork: w-2-y', parents: 2 },
       { subject: 'c' },
     ])(['log'], '')
     const [one, two, three] = commitsOfLog(log)
@@ -39,14 +39,19 @@ describe(withPlacedSubtasks.name, () => {
   })
 })
 
-describe('the Task line of a later subtask', () => {
-  it('should read Task: review and Task: tests, in any case, as the later subtasks they name', () => {
+describe('the old Task line of a later subtask', () => {
+  it('should read an old Task: review and Task: tests, in any case, as the old step its work numbers', () => {
     const log = gitSaying([
       { subject: 'a', body: 'Work: w-1-x\nTask: review' },
       { subject: 'b', body: 'Work: w-1-x\nTASK: Tests' },
       { subject: 'c', body: 'Work: w-1-x\nTask: reviewed' },
       { subject: 'd', body: 'Work: w-1-x\nTask: 2\nTask: tests' },
     ])(['log'], '')
-    expect(valuesOf(commitsOfLog(log), 'subtask')).toEqual(['review', 'tests', undefined, 'tests'])
+    expect(valuesOf(commitsOfLog(log), 'oldStep')).toEqual(['review', 'tests', undefined, 'tests'])
   })
+})
+
+describe('the commits of a task, and the gate passes of a commit', () => {
+  it.todo("should read Task: <handle> as a task's commit and Subtask: N as a subtask's")
+  it.todo('should tie a gate pass to the commit it ran before or on')
 })

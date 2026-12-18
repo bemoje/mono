@@ -2,7 +2,6 @@
  * One table, `EVENT_FIELDS`, says each type's fields and which are required: the type of each event follows from it
  * (./writtenEvent.ts), `checkedEvent` reads it, and so do the options of `yarn work event` (../commands/eventCommands.ts).
  */
-import { LATER_SUBTASKS } from './writtenEvent'
 import { EVENT_WRITERS } from './writtenEvent'
 import { GATES } from './writtenEvent'
 import type { NewEvent } from './writtenEvent'
@@ -40,6 +39,8 @@ const BASE_FIELDS = {
   by: { kind: 'text', required: true, values: EVENT_WRITERS },
   /** The work's handle. */
   work: OPTIONAL_TEXT,
+  /** The task's handle: an event is of a work or of a task, never of both. */
+  task: OPTIONAL_TEXT,
   /** The agent's ID, as Claude Code gives it. */
   agent: OPTIONAL_TEXT,
   session: OPTIONAL_TEXT,
@@ -69,21 +70,21 @@ export const REWORDABLE_FIELDS: readonly (keyof typeof QUESTION_PARTS)[] = keysO
 /** Each type's own fields, and which are required: the one table, of the narrowest type, for ./writtenEvent.ts. */
 const FIELDS_OF_TYPE = {
   'session-started': { how: REQUIRED_TEXT },
-  'work-opened': {
-    title: REQUIRED_TEXT,
-    /** Which of the plan's subtasks are its own; all of them when none are said. */
-    tasks: { kind: 'numbers' },
-  },
+  'work-opened': { title: REQUIRED_TEXT },
+  'task-opened': { task: REQUIRED_TEXT, title: REQUIRED_TEXT },
   'agent-dispatched': {
     what: REQUIRED_TEXT,
     role: OPTIONAL_TEXT,
     /** The kind of agent, as Claude Code names it (`general-purpose`, `Explore`). */
     kind: OPTIONAL_TEXT,
     model: OPTIONAL_TEXT,
+    /** Claude Code's ID of the `Agent` call (`tool_use_id`): the agent's join finds its work or task by it. */
+    call: OPTIONAL_TEXT,
   },
   'agent-joined': { role: REQUIRED_TEXT, what: OPTIONAL_TEXT },
   'agent-reported': { did: REQUIRED_TEXT, needs: OPTIONAL_TEXT, kind: OPTIONAL_TEXT },
   'work-closed': { outcome: { kind: 'text', required: true, values: CLOSE_OUTCOMES } },
+  'task-closed': { task: REQUIRED_TEXT, outcome: { kind: 'text', required: true, values: CLOSE_OUTCOMES } },
   // Its question and options are required. A key written again after the spread keeps the spread's place, so the
   // command's options keep their order
   'awaiting-owner': {
@@ -124,15 +125,13 @@ const FIELDS_OF_TYPE = {
     why: REQUIRED_TEXT,
   },
   'note': { text: REQUIRED_TEXT },
-  /** A subtask of the work's plan, or a later subtask, finished with no commit that names it: one of `task`, `step`. */
-  'task-done': {
-    work: REQUIRED_TEXT,
-    task: OPTIONAL_NUMBER,
-    step: { kind: 'text', values: LATER_SUBTASKS },
-    why: REQUIRED_TEXT,
-  },
-  /** A commit of the work with no `Task:` line: it carries `task`, or no subtask when none is given. */
-  'commit-placed': { work: REQUIRED_TEXT, commit: REQUIRED_TEXT, task: OPTIONAL_NUMBER },
+  /**
+   * A subtask of the work's definition finished with no commit that names it. `yarn work event` requires `subtask`;
+   * an old one may name its subtask by `step` instead (../works/oldForms.ts).
+   */
+  'subtask-done': { work: REQUIRED_TEXT, subtask: OPTIONAL_NUMBER, why: REQUIRED_TEXT },
+  /** A commit of the work with no `Subtask:` line: it carries `subtask`, or no subtask when none is given. */
+  'commit-placed': { work: REQUIRED_TEXT, commit: REQUIRED_TEXT, subtask: OPTIONAL_NUMBER },
   /** A gate passed on the working tree: the gate's script records it (`yarn work gate-passed`), with what git says. */
   'gate-passed': {
     gate: { kind: 'text', required: true, values: GATES },
@@ -156,7 +155,10 @@ export function isEventType(type: unknown): type is EventType {
   return typeof type === 'string' && Object.hasOwn(EVENT_FIELDS, type)
 }
 
-/** `input` as an event to write, or a throw that names the type and the field that is missing, unknown or of the wrong kind. */
+/**
+ * `input` as an event to write, or a throw that names the type and the field that is missing, unknown or of the wrong
+ * kind, or says that it names both a work and a task.
+ */
 export function checkedEvent(input: unknown): NewEvent {
   if (!isObject(input)) {
     throw new Error('an event is an object')
@@ -183,6 +185,9 @@ export function checkedEvent(input: unknown): NewEvent {
     if (problem) {
       throw new Error(`${type}: ${key} ${problem}`)
     }
+  }
+  if (input.work !== undefined && input.task !== undefined) {
+    throw new Error(`${type}: it names a work and a task, and an event is of one of them`)
   }
   // The cast holds because NewEvent is made from this table (./writtenEvent.ts), and each field was checked against it
   return input as unknown as NewEvent

@@ -262,11 +262,18 @@ function lookOfEvent(event: SiteEvent, facts: SiteFacts): ActivityLook {
       const text = `${workTitle(event.work, facts)}, ${event.outcome === 'done' ? 'done' : 'given up'}`
       return otherLook('closed', text, 'done')
     }
-    case 'task-done': {
-      return otherLook('subtask', `Subtask ${event.task} done: ${event.why}`, 'done')
+    case 'task-opened': {
+      return otherLook('opened', event.title)
+    }
+    case 'task-closed': {
+      return otherLook('closed', `${event.task}, ${event.outcome === 'done' ? 'done' : 'given up'}`, 'done')
+    }
+    case 'subtask-done': {
+      const subtask = event.subtask === undefined ? 'A subtask' : `Subtask ${event.subtask}`
+      return otherLook('subtask', `${subtask} done: ${event.why}`, 'done')
     }
     case 'commit-placed': {
-      const subtask = event.task === undefined ? 'no subtask' : `subtask ${event.task}`
+      const subtask = event.subtask === undefined ? 'no subtask' : `subtask ${event.subtask}`
       return otherLook('placed', `${shortSha(event.commit)} placed on ${subtask}`)
     }
     case 'session-started': {

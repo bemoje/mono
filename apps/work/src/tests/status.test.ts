@@ -1,9 +1,8 @@
-import { BLANK_SUBTASK_HEADING } from '../works/planSubtasks'
 import { SILENT_END_MS } from '../agents/agentStatus'
 import { LAW_BOOK } from './helpers/fixtures'
 import type { LoggedCommit } from './helpers/fixtures'
 import { agentStateAt } from '../agents/agentStatus'
-import { agentsOfWork } from '../agents/agentStatus'
+import { agentsOf } from '../agents/agentStatus'
 import { attentionLines } from '../status/attention'
 import { attentionOf } from '../status/attention'
 import { describe } from 'vitest'
@@ -45,14 +44,14 @@ const joined = storedEvent('1', '2026-12-12T10:00:00Z', {
 const report = { type: 'agent-reported', work: 'w', agent: 'a1', did: 'done' }
 const reported = storedEvent('2', '2026-12-12T10:05:00Z', report)
 
-describe(agentsOfWork.name, () => {
+describe(agentsOf.name, () => {
   it('gives an agent its report, even one before its joining, and its last sign: its row of live, else its join', () => {
-    expect(agentsOfWork([joined], 'w')[0]).toMatchObject({ id: 'a1', lastSignAt: joined.at })
-    expect(agentsOfWork([reported, joined], 'w')[0]).toMatchObject({ reportedAt: reported.at, did: 'done' })
+    expect(agentsOf([joined], 'w')[0]).toMatchObject({ id: 'a1', lastSignAt: joined.at })
+    expect(agentsOf([reported, joined], 'w')[0]).toMatchObject({ reportedAt: reported.at, did: 'done' })
     const live = () => {
       return { at: '2026-12-12T10:09:00Z', worktree: '.claude/worktrees/x' }
     }
-    expect(agentsOfWork([joined], 'w', live)[0]).toMatchObject({
+    expect(agentsOf([joined], 'w', live)[0]).toMatchObject({
       lastSignAt: live().at,
       worktree: live().worktree,
     })
@@ -81,7 +80,7 @@ describe(agentStateAt.name, () => {
   it('should count the silence from its row of live and not from its join, on both sides of SILENT_END_MS', () => {
     const rowAt = new Date(Date.parse(joined.at) + SILENT_END_MS).toISOString()
     // there is one: the join is of the work
-    const agent = agentsOfWork([joined], 'w', () => {
+    const agent = agentsOf([joined], 'w', () => {
       return { at: rowAt }
     })[0]!
     const rowMs = Date.parse(rowAt)
@@ -95,12 +94,12 @@ describe(agentStateAt.name, () => {
   it('should make an ended agent running again on a new sign of life', () => {
     const now = Date.parse(joined.at) + SILENT_END_MS + 60_000
     // there is one: the join is of the work
-    const silent = agentsOfWork([joined], 'w')[0]!
+    const silent = agentsOf([joined], 'w')[0]!
     const signOfLife = () => {
       return { at: new Date(now - 1000).toISOString() }
     }
     // there is one: the join is of the work
-    const revived = agentsOfWork([joined], 'w', signOfLife)[0]!
+    const revived = agentsOf([joined], 'w', signOfLife)[0]!
     expect([agentStateAt(silent, now), agentStateAt(revived, now)]).toEqual(['ended', 'running'])
   })
 
@@ -126,7 +125,7 @@ describe(gatherStatus.name, () => {
     openWorkWithPlan()
     // there is one: openWorkWithPlan opens it
     const work = gathered([COMMIT, { subject: 'two', body: 'Work: w-3-site' }]).works[0]!
-    expect(valuesOf(work.subtasks, 'state')).toEqual(['done', 'todo'])
+    expect(valuesOf(work.subtasks, 'state')).toEqual(['done', 'todo', 'todo', 'todo'])
     expect(valuesOf(work.commits, 'subject')).toEqual(['one', 'two'])
     expect(valuesOf(work.commitsWithNoSubtask, 'subject')).toEqual(['two'])
     expect([work.files, valuesOf(work.papers, 'name')]).toEqual([['a.ts'], ['1-plan.md']])
@@ -138,16 +137,16 @@ describe(gatherStatus.name, () => {
     expect([failing.works.length, failing.repo]).toEqual([1, undefined])
   })
 
-  it('should count the placeholder line of a blank plan as no subtask', () => {
+  it('should count the placeholder line of an old blank plan as no subtask', () => {
     writeEvents(repo.path, '2026-12-12T10:00:00Z', newEvent('work-opened', { work: 'w-3-site', title: 'site' }))
-    writeFileIn(repo.path, `${WORK_FOLDER}/1-plan.md`, `# site\n\n${BLANK_SUBTASK_HEADING}\n`)
+    writeFileIn(repo.path, `${WORK_FOLDER}/1-plan.md`, '# site\n\n### Task 1: <title> (<model>)\n')
     // there is one: the event opens it
     expect(gathered().works[0]?.subtasks).toEqual([])
   })
 })
 
 describe(attentionOf.name, () => {
-  it('names a work whose subtasks are all done, a commit with no Subtask line, a stale citation, an owner thing open a day', () => {
+  it('names a commit with no Subtask line, a stale citation, an owner thing open a day', () => {
     writeEvents(
       repo.path,
       '2026-12-10T10:00:00Z',
@@ -156,13 +155,13 @@ describe(attentionOf.name, () => {
     openWorkWithPlan()
     const done = { subject: 'two', body: 'Work: w-3-site\nTask: 2' }
     const items = attentionOf(gathered([COMMIT, done, { subject: 'loose', body: 'Work: w-3-site' }]), NOW_MS)
-    expect(valuesOf(items, 'who')).toEqual(['lead', 'lead', 'lead', 'owner'])
+    expect(valuesOf(items, 'who')).toEqual(['lead', 'lead', 'owner'])
     expect(
       valuesOf(items, 'key').map((key) => {
         return String(key).split(':')[0]
       })
-    ).toEqual(['close', 'no-task', 'cite', 'settle'])
-    expect(items[1]?.say).toMatch(/^commit 0303030 \("loose"\).* --commit 0303030 /)
+    ).toEqual(['no-subtask', 'cite', 'settle'])
+    expect(items[0]?.say).toMatch(/^commit 0303030 \("loose"\).* --commit 0303030 /)
     expect(items.at(-1)?.say).toContain('Q1, open since 2026-12-10: Ship?')
   })
 })
@@ -205,25 +204,16 @@ describe('an agent that ended without a report', () => {
     expect(valuesOf(endedItems(), 'key')).toEqual(['ended:a2'])
   })
 
-  it('should give the lead the line for an agent with no work too', () => {
-    joinAgent('a2', 'explorer')
-    const [item, ...others] = endedItems()
-    expect(others).toEqual([])
-    expect(item).toMatchObject({ who: 'lead', key: 'ended:a2' })
-    expect(item).not.toHaveProperty('work')
-    expect(item?.say).toMatch(/^the explorer a2 ended without a report \(its last sign 2026-12-13T10:00 UTC\)/)
-  })
+  it.todo('should give the lead the line for an agent of a task too')
 
   it('should drop the line once an agent-reported of the agent is recorded', () => {
     openWorkWithPlan()
     joinAgent('a1', 'builder', 'w-3-site')
-    joinAgent('a2', 'explorer')
-    expect(valuesOf(endedItems(), 'key')).toEqual(['ended:a1', 'ended:a2'])
+    expect(valuesOf(endedItems(), 'key')).toEqual(['ended:a1'])
     writeEvents(
       repo.path,
       '2026-12-13T11:30:00Z',
-      newEvent('agent-reported', { work: 'w-3-site', agent: 'a1', did: 'built' }),
-      newEvent('agent-reported', { agent: 'a2', did: 'looked' })
+      newEvent('agent-reported', { work: 'w-3-site', agent: 'a1', did: 'built' })
     )
     expect(endedItems()).toEqual([])
   })
@@ -245,15 +235,10 @@ describe('an agent that ended without a report', () => {
     expect(item?.say).not.toContain('worktree')
   })
 
-  it('should say in the status that it ended without a report, and count only the agents with no work that are running', () => {
+  it('should say in the status that it ended without a report', () => {
     openWorkWithPlan()
     joinAgent('a1', 'builder', 'w-3-site')
-    joinAgent('a2', 'explorer')
-    joinAgent('a3', 'planner', undefined, '2026-12-13T11:50:00Z')
-    const text = statusText(gathered())
-    expect(text).toContain('agents: builder ended without a report')
-    expect(text).toContain('- 1 agent(s) with no work running')
-    expect(text).not.toContain('2 agent(s)')
+    expect(statusText(gathered())).toContain('agents: builder ended without a report')
   })
 })
 
@@ -270,7 +255,7 @@ describe(statusText.name, () => {
     )
     const text = statusText(gathered([COMMIT]))
     expect(text.indexOf('Loud one?')).toBeLessThan(text.indexOf('Quiet one?'))
-    expect(text).toContain('- w-3-site: site (subtasks 1 of 2 done; commits 1)')
+    expect(text).toContain('- w-3-site: site (subtasks 1 of 4 done; commits 1)')
     expect(text).toMatch(/^- 2026-12-12 \d+-[0-9a-f]{8} put off: later thing \(until 2026-12-30\)$/m)
     expect(text).not.toContain('What comes next')
   })
@@ -379,7 +364,7 @@ describe('the stage in the status and in what needs attention', () => {
     return { subject: `subtask ${subtask}`, body: `Work: w-3-site\nTask: ${subtask}` }
   }
 
-  it('should end the line of an open work with what it owes next, and say it once a stage in what needs attention', () => {
+  it('should end the line of an open work with what it owes next, and say once in what needs attention that it is to be closed', () => {
     writeEvents(repo.path, '2026-12-12T10:00:00Z', newEvent('work-opened', { work: 'w-3-site', title: 'site' }))
     writeFileIn(repo.path, `${WORK_FOLDER}/1-plan.md`, PLAN)
     const line = (facts = gathered()) => {
@@ -389,27 +374,29 @@ describe('the stage in the status and in what needs attention', () => {
           return one.startsWith('- w-3-site:')
         })
     }
-    expect(line()).toBe(
-      '- w-3-site: site (subtasks 0 of 2 done). Next: subtask 1, First: a sub agent on opus whose brief begins Work: w-3-site.task-1'
+    expect(line()).toContain(
+      '- w-3-site: site (subtasks 0 of 4 done). Next: subtask 1 (build), First: a sub agent on opus whose brief begins Work: w-3-site.subtask-1'
     )
     const attention = (commits: LoggedCommit[]) => {
       return attentionOf(gathered(commits), NOW_MS).filter((item) => {
         return item.key.startsWith('close:')
       })
     }
-    expect(attention([subtaskCommit(1)])).toEqual([])
+    const allDone = [subtaskCommit('tests'), subtaskCommit(1), subtaskCommit(2)]
+    expect(line(gathered(allDone))).toContain(
+      '. Next: subtask 4 (gate), Gate: yarn prepush passing on its newest commit'
+    )
+    expect(attention(allDone)).toEqual([])
 
-    const subtasksDone = [subtaskCommit(1), subtaskCommit(2)]
-    expect(line(gathered(subtasksDone))).toMatch(/\. Next: the tests: every it\.todo filled in/)
-    const [atTests] = attention(subtasksDone)
-    expect(atTests).toMatchObject({ who: 'lead', key: 'close:w-3-site:tests', work: 'w-3-site' })
-    expect(atTests?.say).toContain('every subtask of w-3-site is done and it is still open; next: the tests')
-
-    writeEvents(repo.path, '2026-12-13T10:00:00Z', newEvent('gate-passed', { gate: 'prepush', head: 'abc' }))
-    const allDone = [...subtasksDone, subtaskCommit('tests')]
-    expect(line(gathered(allDone))).toMatch(/\. Next: to be closed: yarn work close --work w-3-site$/)
+    const onNewest = { gate: 'prepush', head: '01'.repeat(20) }
+    writeEvents(repo.path, '2026-12-13T10:00:00Z', newEvent('gate-passed', onNewest))
+    expect(line(gathered(allDone))).toMatch(/\. Next: to be closed: yarn work close w-3-site$/)
     const [atClose] = attention(allDone)
-    expect(atClose).toMatchObject({ key: 'close:w-3-site:ready-to-close' })
-    expect(atClose?.say).toContain('next: to be closed: yarn work close --work w-3-site')
+    expect(atClose).toMatchObject({ key: 'close:w-3-site:ready-to-close', work: 'w-3-site' })
+    expect(atClose?.say).toContain('next: to be closed: yarn work close w-3-site')
   })
+})
+
+describe('the open tasks in the status', () => {
+  it.todo('should list the open tasks and why one cannot close')
 })

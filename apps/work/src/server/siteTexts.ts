@@ -16,8 +16,8 @@ import type { SiteHit } from './siteFacts'
 import type { SitePaperText } from './siteFacts'
 import type { SiteText } from './siteFacts'
 import { markdownHtml } from './markdownHtml'
-import { agentsOfWork } from '../agents/agentStatus'
-import { readCommitsByWork } from '../works/commits'
+import { agentsOf } from '../agents/agentStatus'
+import { readCommitsByHandle } from '../works/commits'
 import { filesOfCommits } from '../works/commits'
 import { listedPapers } from './paperReading'
 import { paperHtml } from './markdownHtml'
@@ -130,7 +130,7 @@ function hitsInPaper(paper: ListedPaper, text: string, phrase: string): SiteHit[
 
 /** The files the commits of each work and the agents of the works changed, each once with its work. */
 function changedFilesOfWeek(mainCheckout: string, week: ShownWeek, run: RunGit): SiteHit[] {
-  const commits = readCommitsByWork(mainCheckout, week.works, run)
+  const commits = readCommitsByHandle(mainCheckout, week.works, run)
   const ofCommits = week.works.flatMap((work) => {
     return filesOfCommits(commits.get(work.handle) ?? []).map((file) => {
       return { path: file, work: work.handle }
@@ -138,7 +138,7 @@ function changedFilesOfWeek(mainCheckout: string, week: ShownWeek, run: RunGit):
   })
   const workHandleOfAgent = new Map(
     week.works.flatMap((work) => {
-      return agentsOfWork(week.events, work.handle).map((agent) => {
+      return agentsOf(week.events, work.handle).map((agent) => {
         return [agent.id, work.handle] as const
       })
     })

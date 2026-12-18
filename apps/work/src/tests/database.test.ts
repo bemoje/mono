@@ -10,7 +10,6 @@ import { gitSaying } from './helpers/fixtures'
 import { newEvent } from './helpers/fixtures'
 import { refreshStatus } from '../status/statusFile'
 import { withDatabase } from '../database/database'
-import { peekWorkNumber } from '../database/workNumbers'
 import { DIDS_KEPT_PER_AGENT } from '../database/agentDidsTable'
 import { readAllAgentDids } from '../database/agentDidsTable'
 import { saveAgentDid } from '../database/agentDidsTable'
@@ -18,7 +17,7 @@ import { readAllAgentActivity } from '../database/liveTable'
 import { readEvents } from '../database/eventsTable'
 import { saveAgentActivityAndPrune } from '../database/liveTable'
 import { takeOwnerEventsUntold } from '../database/toldTable'
-import { takeWorkNumber } from '../database/workNumbers'
+import { takeNumber } from '../database/handleNumbers'
 import { useTempRepo } from './helpers/tempRepo'
 import { valuesOf } from './helpers/assertions'
 import { writeEvents } from './helpers/tempRepo'
@@ -125,12 +124,14 @@ describe(takeOwnerEventsUntold.name, () => {
   })
 })
 
-describe(takeWorkNumber.name, () => {
+describe(takeNumber.name, () => {
   it('counts up from one, never gives a number twice, and goes on from the highest the events hold', () => {
-    expect([peekWorkNumber(repo.path), takeWorkNumber(repo.path), takeWorkNumber(repo.path)]).toEqual([1, 1, 2])
+    expect([takeNumber(repo.path, 'work'), takeNumber(repo.path, 'work')]).toEqual([1, 2])
     writeEvents(repo.path, WRITTEN_AT, newEvent('work-opened', { work: 'w-9-x', title: 'x' }))
-    expect([peekWorkNumber(repo.path), takeWorkNumber(repo.path)]).toEqual([10, 10])
+    expect(takeNumber(repo.path, 'work')).toBe(10)
   })
+
+  it.todo('should count the tasks apart from the works, above the numbers of their task-opened')
 })
 
 describe(saveAgentActivityAndPrune.name, () => {

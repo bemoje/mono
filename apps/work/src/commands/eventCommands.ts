@@ -17,7 +17,9 @@ import { appendEvents } from '../database/eventsTable'
 import { checkedEvent } from '../events/eventFields'
 import { gatherStatus } from '../status/gatherStatus'
 import { lawsHoldingIn } from '../laws/lawReminders'
+import { requireOneOpenTask } from '../tasks/tasks'
 import { requireOneOpenWork } from '../works/works'
+import { tasksOf } from '../tasks/tasks'
 import { worksOf } from '../works/works'
 import { refreshStatusAndPrintAttention } from './statusAfterCommand'
 import { findQuestion } from '../events/questions'
@@ -32,9 +34,11 @@ import { recordingContextIn } from './recordingContext'
 const SUMMARY_OF_TYPE: Readonly<Record<EventType, string>> = {
   'session-started': 'A session started (the SessionStart hook records it).',
   'work-opened': 'A work was opened (yarn work open records it).',
+  'task-opened': 'A task was opened (yarn work task, or the dispatch hook for an agent of no work, records it).',
   'work-closed': 'A work ended (yarn work close records it).',
+  'task-closed': 'A task ended (yarn work close records it).',
   'agent-dispatched': 'A sub agent was started (a hook records it).',
-  'agent-joined': "A sub agent's ID, tied to the work its brief names (a hook records it).",
+  'agent-joined': "A sub agent's ID, tied to the work or task it is of (a hook records it).",
   'agent-reported': 'What a sub agent did, and what is still needed from it (a hook records its last message).',
   'awaiting-owner': "A question or decision that is the owner's. It gets its number, Q<n>.",
   'question-reworded': 'A question said anew, in part or in whole, keeping its number.',
@@ -47,10 +51,9 @@ const SUMMARY_OF_TYPE: Readonly<Record<EventType, string>> = {
   'settled': 'A thing to settle is over: a question answered, something deferred done or dropped.',
   'decision': 'What was decided for one work at one time: not final, and not a rule.',
   'note': 'A fact from the conversation that no committed file holds.',
-  'task-done':
-    'A subtask of the plan of a work (--work), or its review or tests (--step), finished with no commit that names it, and why.',
+  'subtask-done': 'A subtask of a work (--work) finished with no commit that names it, and why.',
   'commit-placed':
-    'A commit of a work (--work) with no Task: line carries --task, or no subtask when none is given.',
+    'A commit of a work (--work) with no Subtask: line carries --subtask, or no subtask when none is given.',
   'gate-passed': 'A gate passed (yarn work gate-passed records it, run by the gate itself).',
 }
 
@@ -73,18 +76,26 @@ const HELP_OF_FIELD: Readonly<Record<string, string>> = {
   done: 'What was done about it.',
   where: 'Where it is: a file, a command, a part of the repo.',
   on: 'What it waits on.',
-  task: 'The number of a subtask of the plan of the work.',
-  step: 'A later subtask: review or tests.',
+  subtask: 'The number of a subtask of the definition of the work.',
   commit: `A commit of the work: its sha, or the first ${SHORT_SHA_LENGTH} or more characters of it.`,
 }
 
 /**
  * The fields no option of their own gives: a question's number is given when the event is written, the work by
- * --work, and an approval only `yarn work` asks for.
+ * --work and the task by --task, and an approval only `yarn work` asks for.
  */
-const FIELDS_WITHOUT_OPTION: ReadonlySet<string> = new Set(['q', 'work', 'approval'])
-/** The types only their own writer records, with what it knows: no command records one by hand. */
-const TYPES_NOT_BY_HAND: ReadonlySet<EventType> = new Set(['gate-passed'])
+const FIELDS_WITHOUT_OPTION: ReadonlySet<string> = new Set(['q', 'work', 'task', 'approval'])
+/**
+ * The types only their own writer records, with what it knows: no command records one by hand. A work or task opened
+ * or closed by hand would have no number taken, or its folder not moved.
+ */
+const TYPES_NOT_BY_HAND: ReadonlySet<EventType> = new Set([
+  'gate-passed',
+  'work-opened',
+  'work-closed',
+  'task-opened',
+  'task-closed',
+])
 
 const kebabCase = (field: string) => {
   return field.replaceAll(/[A-Z]/g, (letter) => {
@@ -163,7 +174,7 @@ function requireSubtaskOfWork(status: WorkStatus, subtask: number): void {
   })
   if (!numbers.includes(subtask)) {
     throw new WorkCheckProblem(
-      `subtask ${subtask} is no subtask of ${status.work.handle} (${numbers.join(', ') || 'it has no plan'})`
+      `subtask ${subtask} is no subtask of ${status.work.handle} (${numbers.join(', ') || 'it has no definition'})`
     )
   }
 }
@@ -173,7 +184,7 @@ const FULL_SHA_LENGTH = 40
 /** A sha, or its first `SHORT_SHA_LENGTH` or more characters. */
 const SHA_PREFIX_PATTERN = new RegExp(`^[\\da-f]{${SHORT_SHA_LENGTH},${FULL_SHA_LENGTH}}$`, 'i')
 
-/** The whole sha of the commit of the work that `commit` begins, when its message has no `Task:` line. */
+/** The whole sha of the commit of the work that `commit` begins, when its message has no `Subtask:` line. */
 function fullShaOfWorkCommit(status: WorkStatus, commit: string): string {
   const { handle } = status.work
   if (!SHA_PREFIX_PATTERN.test(commit)) {
@@ -192,17 +203,33 @@ function fullShaOfWorkCommit(status: WorkStatus, commit: string): string {
     throw new WorkCheckProblem(`commit ${commit} begins more than one commit of ${handle}: give more of it`)
   }
   if (found.subtask !== undefined && !found.placed) {
-    throw new WorkCheckProblem(`commit ${commit} has a Task: line of its own`)
+    throw new WorkCheckProblem(`commit ${commit} has a Subtask: line of its own`)
   }
   return found.sha
 }
 
+/** Throws unless `subtask` is one a `subtask-done` may mark: not done yet, and done by a sub agent. */
+function requireSubtaskToMark(status: WorkStatus, subtask: number): void {
+  const marked = status.subtasks.find((one) => {
+    return one.n === subtask
+  })
+  if (marked?.state === 'done') {
+    throw new WorkCheckProblem(`subtask ${subtask} of ${status.work.handle} is done already`)
+  }
+  if (marked?.kind === 'owner-review') {
+    throw new WorkCheckProblem(`subtask ${subtask} is the owner's review: it is done by the owner's yes`)
+  }
+  if (marked?.kind === 'gate') {
+    throw new WorkCheckProblem(`subtask ${subtask} is a gate: it is done by a pass of the gate`)
+  }
+}
+
 /**
- * A `task-done` or `commit-placed` checked against its work as the status sees it: a subtask of its plan not done yet
- * or a later subtask, a commit of it with no `Task:` line, given then by its whole sha. Any other event as it is.
+ * A `subtask-done` or `commit-placed` checked against its work as the status sees it: a subtask of its definition not
+ * done yet, a commit of it with no `Subtask:` line, given then by its whole sha. Any other event as it is.
  */
 function checkedOnWork(event: NewEvent, mainCheckout: string, run: RunGit): NewEvent {
-  if (event.type !== 'task-done' && event.type !== 'commit-placed') {
+  if (event.type !== 'subtask-done' && event.type !== 'commit-placed') {
     return event
   }
   // No laws: they decide nothing of a work's subtasks and commits, and a broken law book does not stop this
@@ -213,24 +240,16 @@ function checkedOnWork(event: NewEvent, mainCheckout: string, run: RunGit): NewE
     throw new Error(`${event.type}: ${event.work} is no work`)
   }
   try {
-    if (event.task !== undefined) {
-      requireSubtaskOfWork(status, event.task)
+    if (event.subtask !== undefined) {
+      requireSubtaskOfWork(status, event.subtask)
     }
     if (event.type === 'commit-placed') {
       return { ...event, commit: fullShaOfWorkCommit(status, event.commit) }
     }
-    if ((event.task === undefined) === (event.step === undefined)) {
-      throw new WorkCheckProblem('it names a subtask (--task) or a later subtask (--step), one of them')
+    if (event.subtask === undefined) {
+      throw new WorkCheckProblem('it names its subtask: --subtask N')
     }
-    if (event.step !== undefined) {
-      return event
-    }
-    const isDone = status.subtasks.some((subtask) => {
-      return subtask.n === event.task && subtask.state === 'done'
-    })
-    if (isDone) {
-      throw new WorkCheckProblem(`subtask ${event.task} of ${event.work} is done already`)
-    }
+    requireSubtaskToMark(status, event.subtask)
     return event
   } catch (error) {
     if (error instanceof WorkCheckProblem) {
@@ -242,10 +261,10 @@ function checkedOnWork(event: NewEvent, mainCheckout: string, run: RunGit): NewE
 
 /**
  * The event the options of `yarn work event <type>` ask for: one option a field of the type, named as the field,
- * with `--work` (an open work, by any of its names) and `--agent`.
+ * with `--work` (an open work, by any of its names), `--task` (an open task, likewise) and `--agent`.
  *
- * @throws {Error} When a value is of the wrong kind, a required field is missing, `--work` names no open work, or a
- *   subtask or a commit is none of its work (`checkedOnWork`).
+ * @throws {Error} When a value is of the wrong kind, a required field is missing, `--work` names no open work or
+ *   `--task` no open task, both are given, or a subtask or a commit is none of its work (`checkedOnWork`).
  */
 export function eventOfOptions(
   asked: { readonly type: EventType; readonly options: Readonly<Record<string, unknown>> },
@@ -253,12 +272,15 @@ export function eventOfOptions(
   run: RunGit = runGit
 ): NewEvent {
   const { type, options } = asked
-  const handle =
+  const work =
     typeof options.work === 'string' ? requireOneOpenWork(worksOf(context.events), options.work).handle : undefined
+  const task =
+    typeof options.task === 'string' ? requireOneOpenTask(tasksOf(context.events), options.task).handle : undefined
   const event: Record<string, unknown> = {
     type,
     by: context.by,
-    ...(handle ? { work: handle } : {}),
+    ...(work ? { work } : {}),
+    ...(task ? { task } : {}),
     ...(typeof options.agent === 'string' ? { agent: options.agent } : {}),
   }
   for (const [field, spec] of Object.entries(EVENT_FIELDS[type])) {
@@ -292,6 +314,7 @@ function commandOfEventType(type: EventType) {
     cmd
       .setSummary(SUMMARY_OF_TYPE[type])
       .addOption('--work [work]', { description: 'The open work it belongs to, by any of its names.' })
+      .addOption('--task [task]', { description: 'The open task it belongs to, by any of its names.' })
       .addOption('--agent [id]', { description: 'The sub agent it is about, by its ID as Claude Code gives it.' })
     for (const [field, spec] of Object.entries(EVENT_FIELDS[type])) {
       if (!FIELDS_WITHOUT_OPTION.has(field)) {

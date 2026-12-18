@@ -33,7 +33,6 @@ import { questionLabel } from '../../site/src/utils/questionNames'
 import { questionRowName } from '../../site/src/utils/questionNames'
 import { shortWorkName } from '../../site/src/utils/workNames'
 import { progressWidth } from '../../site/src/utils/workLook'
-import { reviewWords } from '../../site/src/utils/workLook'
 import { stageWords } from '../../site/src/utils/workLook'
 import { subtaskModelWords } from '../../site/src/utils/workLook'
 import { rankItems } from '../../site/src/utils/paletteRank'
@@ -454,64 +453,36 @@ describe(shownDids.name, () => {
   })
 })
 
-/** A work with only what the words read: its stage, plan and definition. */
-const workWith = (fields: Pick<SiteWork, 'stage'> & Partial<Pick<SiteWork, 'plan' | 'definition'>>): SiteWork => {
-  // The cast holds because the words read only these three fields
+/** A work with only what the words read: its stage. */
+const workWith = (fields: Pick<SiteWork, 'stage'>): SiteWork => {
+  // The cast holds because the words read only its stage
   return fields as SiteWork
-}
-const FIRST_SUBTASK = { n: 1, title: 'A', model: 'opus' } as const
-const SECOND_SUBTASK = { n: 2, title: 'B', model: 'sonnet', split: 'scope' } as const
-const reviewsOf = (claudeReview: boolean, ownerReview: boolean) => {
-  return { claudeReview, ownerReview, subtasks: [FIRST_SUBTASK, SECOND_SUBTASK] }
 }
 
 describe(stageWords.name, () => {
-  it('should say subtask N, its number in the plan, also when the work owns only some subtasks, the words of each other stage, no plan yet or no definition, and nothing once closed', () => {
-    const definition = reviewsOf(false, false)
-    const words = (stage: SiteWork['stage'], more: Partial<SiteWork> = {}) => {
-      return stageWords(workWith({ stage, definition, ...more }))
+  it('should say subtask N, your review for an owner review, its plan, no definition, ready to close, and nothing once closed', () => {
+    const words = (stage: SiteWork['stage']) => {
+      return stageWords(workWith({ stage }))
     }
-    expect(words({ kind: 'subtask', subtask: SECOND_SUBTASK })).toBe('subtask 2')
-    const ownsTheSecondOnly = { ...definition, subtasks: [SECOND_SUBTASK] }
-    expect(words({ kind: 'subtask', subtask: SECOND_SUBTASK }, { definition: ownsTheSecondOnly })).toBe(
+    expect(words({ kind: 'subtask', subtask: { n: 2, title: 'B', kind: 'review', model: 'opus' } })).toBe(
       'subtask 2'
     )
-    expect(words({ kind: 'plan-approval' })).toBe('your yes to the plan')
-    expect(words({ kind: 'review' })).toBe('review')
-    expect(words({ kind: 'owner-review' })).toBe('your review')
-    expect(words({ kind: 'tests' })).toBe('tests')
+    expect(words({ kind: 'subtask', subtask: { n: 3, title: 'C', kind: 'owner-review' } })).toBe('your review')
+    expect(words({ kind: 'plan' })).toBe('its plan')
     expect(words({ kind: 'ready-to-close' })).toBe('ready to close')
-    expect(words({ kind: 'no-definition', problems: ['x'] }, { plan: '.work/p/1-plan.md' })).toBe('no definition')
-    expect(words({ kind: 'no-definition', problems: ['x'] })).toBe('no plan yet')
+    expect(words({ kind: 'no-definition', problems: ['x'] })).toBe('no definition')
     expect(words({ kind: 'closed' })).toBe('')
   })
 })
 
-describe(reviewWords.name, () => {
-  it('should say the reviews a definition has, none, and nothing with no definition', () => {
-    const words = (claude: boolean, owner: boolean) => {
-      return reviewWords(workWith({ stage: { kind: 'tests' }, definition: reviewsOf(claude, owner) }))
-    }
-    expect([words(true, true), words(true, false), words(false, true), words(false, false)]).toEqual([
-      'Claude review and your review',
-      'Claude review',
-      'your review',
-      'none',
-    ])
-    expect(reviewWords(workWith({ stage: { kind: 'closed' } }))).toBe('')
-  })
-})
-
 describe(subtaskModelWords.name, () => {
-  it('should say the model alone for the first subtask, with its split reason from the second on, and nothing for a subtask with no model', () => {
-    // The cast holds because the words read only the model and the split reason
+  it('should say the model, the gate of a gate, and nothing for a subtask with neither', () => {
+    // The cast holds because the words read only the model and the gate
     const subtask = (fields: object) => {
       return fields as SiteSubtask
     }
     expect(subtaskModelWords(subtask({ model: 'opus' }))).toBe('opus')
-    expect(subtaskModelWords(subtask({ model: 'sonnet', split: 'scope' }))).toBe('sonnet, split: scope')
-    expect(subtaskModelWords(subtask({ model: 'haiku', split: 'model' }))).toBe('haiku, split: model')
-    expect(subtaskModelWords(subtask({ split: 'model' }))).toBe('')
+    expect(subtaskModelWords(subtask({ gate: 'prepush' }))).toBe('gate: yarn prepush')
     expect(subtaskModelWords(subtask({}))).toBe('')
   })
 })

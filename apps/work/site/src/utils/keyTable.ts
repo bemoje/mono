@@ -165,7 +165,6 @@ export const KEY_ROWS = checkedKeyRows([
     words: 'Record an event, on the work in view',
     keys: [{ chord: 'r', action: 'record' }],
   },
-  { scope: 'everywhere', words: 'Open a new work', keys: [{ chord: 'n', action: 'openWork' }] },
   { scope: 'everywhere', words: 'These keys', keys: [{ chord: '?', action: 'keys' }] },
   {
     scope: 'everywhere',
@@ -289,7 +288,7 @@ export const KEY_ROWS = checkedKeyRows([
     ],
   },
 
-  // An overlay (the keys, Search or do, Open a work): the rows of Esc, ?, the arrows, Enter and Tab draw them
+  // An overlay (the keys, Search or do): the rows of Esc, ?, the arrows, Enter and Tab draw them
   {
     scope: 'overlay',
     words: 'Close it',
@@ -307,11 +306,6 @@ export const KEY_ROWS = checkedKeyRows([
       { chord: 'Enter', action: 'open', inField: true },
       { chord: 'Tab', action: 'narrow', inField: true },
     ],
-  },
-  {
-    scope: 'overlay',
-    words: 'Send it (Open a work)',
-    keys: [{ chord: 'Ctrl+Enter', action: 'send', sends: true, inField: true }],
   },
 
   // A form in the pane (record, a law): the rows of Answering draw them

@@ -1,7 +1,6 @@
 /**
- * The owner's yes that a work's definition asks for: to a plan of more than three subtasks, and its owner review. Each is
- * a question `yarn work` records by itself (../status/approvalQuestions.ts), marked with its `approval`; its newest one
- * decides. An answer that begins with "yes" approves; any other leaves it refused until it is asked again.
+ * The owner's yes that a work's definition asks for: its owner review. It is a question `yarn work` records by itself
+ * (../status/approvalQuestions.ts), marked with its `approval`; its newest one decides. An answer that begins with "yes" approves; any other leaves it refused until it is asked again.
  */
 import type { OwnerApproval } from '../events/writtenEvent'
 import type { WrittenEvent } from '../events/writtenEvent'

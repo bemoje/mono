@@ -1,154 +1,150 @@
 /**
- * A work's definition: the head of its plan paper. Two lines may say its reviews, `- Claude review: yes|no` and
- * `- Owner review: yes|no`: a line not there is no; each subtask's heading says its model, `### Task N: <title> (<model>)`, and from the second
- * subtask on why it is a subtask of its own, `(<model>, split: model)` or `(<model>, split: scope)`.
+ * A work's definition: the subtasks its spec names, in order, each in a line `### Subtask N: <title> (<kind>, <model>)`,
+ * an owner review `(owner-review)` and a gate `(gate: yarn <gate>)` with no model. A definition is at least one build,
+ * then a review, then the tests, then a `yarn prepush`; an owner review may follow the review, a browser check the gate.
  */
-import type { PlanSubtask } from './planSubtasks'
-import { BLANK_SUBTASK_HEADING } from './planSubtasks'
-import { linesOutsideFences } from './planSubtasks'
-import { planSubtasks } from './planSubtasks'
+import type { DefinitionLine } from './definitionLines'
+import { GATES } from '../events/writtenEvent'
+import type { Gate } from '../events/writtenEvent'
+import { definitionLines } from './definitionLines'
 
-/** Why a subtask is not part of the one before: another model suits it, or the scope is too large for one sub agent. */
-const SPLIT_REASONS = ['model', 'scope'] as const
-type SplitReason = (typeof SPLIT_REASONS)[number]
+/** What a subtask is: who does it, and how it is done. */
+const SUBTASK_KINDS = ['build', 'review', 'owner-review', 'tests', 'gate', 'browser-check'] as const
+export type SubtaskKind = (typeof SUBTASK_KINDS)[number]
 
 export type DefinedSubtask = {
   readonly n: number
-  /** Its heading's title, without the model. */
+  /** Its line's title, without what is in parentheses. */
   readonly title: string
-  readonly model: string
-  /** None of the first subtask. */
-  readonly split?: SplitReason
+  readonly kind: SubtaskKind
+  /** The model of its sub agent; none of an owner review and a gate, which no sub agent does. */
+  readonly model?: string
+  /** The gate a `gate` runs. */
+  readonly gate?: Gate
 }
 
-export type WorkDefinition = {
-  readonly claudeReview: boolean
-  readonly ownerReview: boolean
-  readonly subtasks: readonly DefinedSubtask[]
-}
+export type WorkDefinition = { readonly subtasks: readonly DefinedSubtask[] }
 
-/** A plan's definition, or what keeps its head from being one. */
+/** A spec's definition, or what keeps it from being one. */
 export type DefinitionReading = { readonly definition: WorkDefinition } | { readonly problems: readonly string[] }
 
 type Reading<T> = { readonly value: T } | { readonly problem: string }
 
-const MODEL_PATTERN = /^[a-z][\w.-]*$/
-/** A title that ends in what is in parentheses. */
-const TITLE_AND_PARENTHESES_PATTERN = /^(.*?)\s*\(([^()]*)\)$/
-const SPLIT_PATTERN = /^split:\s*(.*)$/
+/** The lines a new spec holds for its subtasks, to fill in: the least a definition is. */
+export const BLANK_SUBTASK_LINES = [
+  '### Subtask 1: <title> (build, <model>)',
+  '### Subtask 2: <title> (review, <model>)',
+  '### Subtask 3: <title> (tests, <model>)',
+  '### Subtask 4: <title> (gate: yarn prepush)',
+] as const
 
-/** The definition the head of a plan's text gives, or every problem of it, each in one line that says the form. */
-export function readDefinition(plan: string): DefinitionReading {
-  const lines = linesOutsideFences(plan)
-  const claudeReview = reviewOf(lines, 'Claude')
-  const ownerReview = reviewOf(lines, 'Owner')
-  const headings = planSubtasks(plan)
-  const subtasks = headings.map(definedSubtaskOf)
-  const numbering = numberingProblem(headings)
+/** The kinds a sub agent does, on the model its line names. */
+const KINDS_WITH_MODEL: ReadonlySet<string> = new Set(['build', 'review', 'tests', 'browser-check'])
+const MODEL_PATTERN = /^[a-z][\w.-]*$/
+/** A title that ends in what is in parentheses: the title may hold none. */
+const TITLE_AND_PARENTHESES_PATTERN = /^([^()]*?)\s*\(([^()]*)\)$/
+const GATE_KIND_PATTERN = /^gate:\s*(.*)$/
+const BLANK_TITLE = '<title>'
+/** The kinds of a definition in their order, each as `kindsInOrder` writes it. */
+const ORDER_PATTERN = /^(?:build, )+review, (?:owner-review, )?tests, gate: yarn prepush(?:, browser-check)?$/
+const ORDER_FORM = 'build..., review, [owner-review], tests, gate: yarn prepush, [browser-check]'
+
+/** The definition a spec's text gives, or every problem of it, each in one line that says the form. */
+export function readDefinition(spec: string): DefinitionReading {
+  const lines = definitionLines(spec)
+  const readings = lines.map(definedSubtaskOf)
+  const subtasks = readings.flatMap((reading) => {
+    return 'value' in reading ? [reading.value] : []
+  })
   const problems = [
-    ...[claudeReview, ownerReview, ...subtasks].flatMap((reading) => {
+    ...readings.flatMap((reading) => {
       return 'problem' in reading ? [reading.problem] : []
     }),
-    ...(numbering ? [numbering] : []),
+    ...numberingProblems(lines),
+    ...(subtasks.length === readings.length ? orderProblems(subtasks) : []),
   ]
-  // The two reviews are named apart from the problems so that their values are known to be there
-  if (problems.length > 0 || 'problem' in claudeReview || 'problem' in ownerReview) {
-    return { problems }
-  }
-  return {
-    definition: {
-      claudeReview: claudeReview.value,
-      ownerReview: ownerReview.value,
-      subtasks: subtasks.flatMap((subtask) => {
-        return 'value' in subtask ? [subtask.value] : []
-      }),
-    },
-  }
+  return problems.length > 0 ? { problems } : { definition: { subtasks } }
 }
 
-/**
- * A work's definition with only its own subtasks, when it has some of its plan's (`yarn work open --subtasks`), as the status
- * counts them; all of them when none are said.
- */
-export function withOwnSubtasks(
-  reading: DefinitionReading,
-  own: readonly number[] | undefined
-): DefinitionReading {
-  if ('problems' in reading || !own?.length) {
-    return reading
+/** A subtask's line read: its title, kind, and model or gate. */
+function definedSubtaskOf(line: DefinitionLine): Reading<DefinedSubtask> {
+  const [, title = line.rest, inParentheses = ''] = TITLE_AND_PARENTHESES_PATTERN.exec(line.rest) ?? []
+  if (!title.trim() || title.includes(BLANK_TITLE)) {
+    return { problem: `subtask ${line.n} has no title: "${BLANK_TITLE}" is to be filled in` }
   }
-  const subtasks = reading.definition.subtasks.filter((subtask) => {
-    return own.includes(subtask.n)
-  })
-  return subtasks.length > 0
-    ? { definition: { ...reading.definition, subtasks } }
-    : { problems: [`its own subtasks, ${own.join(', ')}, are none of its plan's`] }
-}
-
-/** Whether the line `- <who> review: yes|no` says yes; the first such line counts, and none says no. */
-function reviewOf(lines: readonly string[], who: 'Claude' | 'Owner'): Reading<boolean> {
-  const pattern = new RegExp(`^- ${who} review:\\s*(.*?)\\s*$`, 'i')
-  const said = lines
-    .map((line) => {
-      return pattern.exec(line)?.[1]
-    })
-    .find((value) => {
-      return value !== undefined
-    })
-  const answer = (said ?? 'no').toLowerCase()
-  return answer === 'yes' || answer === 'no'
-    ? { value: answer === 'yes' }
-    : { problem: `"- ${who} review:" says "${said}", not yes or no` }
-}
-
-/** A subtask heading's title, model and split reason; the first subtask has none, every other one must. */
-function definedSubtaskOf(subtask: PlanSubtask): Reading<DefinedSubtask> {
-  const [, title = '', inParentheses = ''] = TITLE_AND_PARENTHESES_PATTERN.exec(subtask.title) ?? []
-  const [model = '', ...rest] = inParentheses.split(',').map((part) => {
+  const [kind = '', model, ...rest] = inParentheses.split(',').map((part) => {
     return part.trim()
   })
-  if (!MODEL_PATTERN.test(model)) {
-    const form = subtask.n === 1 ? '(<model>)' : '(<model>, split: model|scope)'
-    return { problem: `subtask ${subtask.n} has no model: its line ends ${form}` }
+  const gate = GATE_KIND_PATTERN.exec(kind)?.[1]
+  if (gate !== undefined) {
+    return gateSubtaskOf({ n: line.n, title, gate, hasModel: model !== undefined })
   }
-  const split = splitOf(rest.join(','))
-  if (subtask.n === 1) {
-    return split === undefined
-      ? { value: { n: 1, title, model } }
-      : { problem: 'subtask 1 is no split: "(<model>)"' }
+  if (kind === 'owner-review') {
+    return model === undefined
+      ? { value: { n: line.n, title, kind } }
+      : { problem: `subtask ${line.n} (owner-review) takes no model` }
   }
-  if (split === undefined) {
-    return {
-      problem: `subtask ${subtask.n} says no split: "(<model>, split: model)" or "(<model>, split: scope)"`,
-    }
+  if (!isKindWithModel(kind)) {
+    return { problem: `subtask ${line.n}: "${kind}" is no kind: ${SUBTASK_KINDS.join(', ')}` }
   }
-  return isSplitReason(split)
-    ? { value: { n: subtask.n, title, model, split } }
-    : { problem: `subtask ${subtask.n}'s split is "${split}", not model or scope` }
+  if (model === undefined || rest.length > 0 || !MODEL_PATTERN.test(model)) {
+    return { problem: `subtask ${line.n} (${kind}) has no model: its line ends (${kind}, <model>)` }
+  }
+  return { value: { n: line.n, title, kind, model } }
 }
 
-/** What `split: <reason>` says, or none when it is not there. */
-function splitOf(text: string): string | undefined {
-  return text ? (SPLIT_PATTERN.exec(text)?.[1]?.trim() ?? text) : undefined
+function isKindWithModel(kind: string): kind is Exclude<SubtaskKind, 'owner-review' | 'gate'> {
+  return KINDS_WITH_MODEL.has(kind)
 }
 
-function isSplitReason(word: string): word is SplitReason {
-  return (SPLIT_REASONS as readonly string[]).includes(word)
-}
-
-/** A problem when the plan has no subtask, or its subtasks are not numbered 1, 2, 3 in order. */
-function numberingProblem(subtasks: readonly PlanSubtask[]): string | undefined {
-  if (subtasks.length === 0) {
-    return `no subtask: "${BLANK_SUBTASK_HEADING}"`
-  }
-  const isInOrder = subtasks.every((subtask, i) => {
-    return subtask.n === i + 1
+/** A gate's subtask: `yarn <gate>`, one of `GATES`, and no model. */
+function gateSubtaskOf(line: {
+  readonly n: number
+  readonly title: string
+  readonly gate: string
+  readonly hasModel: boolean
+}): Reading<DefinedSubtask> {
+  const { n, title } = line
+  const gate = GATES.find((one) => {
+    return `yarn ${one}` === line.gate
   })
-  return isInOrder
-    ? undefined
-    : `the subtasks are numbered ${subtasks
-        .map((subtask) => {
-          return subtask.n
-        })
-        .join(', ')}, not 1 to ${subtasks.length} in order`
+  if (!gate) {
+    const named = GATES.map((one) => {
+      return `yarn ${one}`
+    })
+    const choices = `${named.slice(0, -1).join(', ')} or ${named.at(-1)}`
+    return { problem: `subtask ${n}: gate names "${line.gate}", not ${choices}` }
+  }
+  return line.hasModel
+    ? { problem: `subtask ${n} (gate) takes no model` }
+    : { value: { n, title, kind: 'gate', gate } }
+}
+
+/** A problem when there is no subtask, or the subtasks are not numbered 1, 2, 3 in order. */
+function numberingProblems(lines: readonly DefinitionLine[]): string[] {
+  if (lines.length === 0) {
+    return [`no subtask: "${BLANK_SUBTASK_LINES[0]}"`]
+  }
+  const numbers = lines.map((line) => {
+    return line.n
+  })
+  const isInOrder = numbers.every((n, i) => {
+    return n === i + 1
+  })
+  return isInOrder ? [] : [`the subtasks are numbered ${numbers.join(', ')}, not 1 to ${numbers.length} in order`]
+}
+
+/** A problem when the kinds are not in the order of a definition. */
+function orderProblems(subtasks: readonly DefinedSubtask[]): string[] {
+  const kinds = kindsInOrder(subtasks)
+  return ORDER_PATTERN.test(kinds) ? [] : [`the subtasks are ${kinds}: a definition is ${ORDER_FORM}`]
+}
+
+/** The kinds of the subtasks in their order, a gate with what it runs: `build, review, tests, gate: yarn prepush`. */
+function kindsInOrder(subtasks: readonly DefinedSubtask[]): string {
+  return subtasks
+    .map((subtask) => {
+      return subtask.gate ? `gate: yarn ${subtask.gate}` : subtask.kind
+    })
+    .join(', ')
 }

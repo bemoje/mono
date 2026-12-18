@@ -15,7 +15,7 @@ import { timeText } from '../utils/times'
 import { whoWords } from '../utils/settlements'
 
 /**
- * What a row of a work's page that is no agent and no paper says in the pane: a subtask (its steps, its commits, what
+ * What a row of a work's page that is no agent and no paper says in the pane: a subtask (its commits, what
  * holds it up), a commit (its subtask, its files, where to read it), an event (its fields, by its own names, as Activity
  * says them), what is for Claude, and an agent's dispatch that nobody has joined yet.
  */
@@ -117,12 +117,6 @@ function goToQuestion(n: number): void {
           <button class="link mono" type="button" @click="selectName(one.sha)">{{ shortSha(one.sha) }}</button>
           {{ one.subject }} <span class="meta">{{ timeText(nowMs, one.at, 'short') }}</span>
         </p>
-      </div>
-      <div v-if="subtask.steps.length" class="col field">
-        <span class="lbl">Steps</span>
-        <ol class="list-values">
-          <li v-for="(step, at) in subtask.steps" :key="at" class="ink2 text">{{ step }}</li>
-        </ol>
       </div>
     </template>
     <template v-else-if="commit">

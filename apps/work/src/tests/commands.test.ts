@@ -1,5 +1,3 @@
-import { openWorkWithPlan } from '../commands/workCommands'
-import { requireReadyToClose } from '../commands/workCommands'
 import { Command } from '@bemoje/cli/Command'
 import { LAW_BOOK } from './helpers/fixtures'
 import type { RunGit } from '../git/runGit'
@@ -7,11 +5,12 @@ import { AlreadySettledError } from '../events/settlement'
 import { addEventCommands } from '../commands/eventCommands'
 import type { RecordingContext } from '../commands/recordingContext'
 import type { EventType } from '../events/writtenEvent'
-import { closeWork } from '../commands/workCommands'
+import type { Work } from '../works/works'
+import { closeWorkOrTask } from '../commands/closeCommands'
 import { describe } from 'vitest'
 import { eventOfOptions } from '../commands/eventCommands'
 import { expect } from 'vitest'
-import { shownWorksNamedBy } from '../commands/workCommands'
+import { shownNamedBy } from '../commands/closeCommands'
 import fs from 'node:fs'
 import { gitSaying } from './helpers/fixtures'
 import { it } from 'vitest'
@@ -20,17 +19,20 @@ import { findCommand } from '@bemoje/cli/findCommand'
 import { findMainCheckout } from '../git/mainCheckout'
 import { messageOf } from './helpers/assertions'
 import { makePaperFolderAndPath } from '../commands/workCommands'
-import { openWork } from '../commands/workCommands'
-import { planSubtasks } from '../works/planSubtasks'
+import { openTask } from '../commands/taskCommands'
+import { openWorkFromSpec } from '../commands/workCommands'
 import path from 'node:path'
 import { readEvents } from '../database/eventsTable'
 import { recordEvent } from '../commands/eventCommands'
+import { requireMayClose } from '../commands/closeCommands'
 import { saveLawBook } from '../laws/saveLawBook'
 import { useTempRepo } from './helpers/tempRepo'
 import { recordingContextIn } from '../commands/recordingContext'
 import { wholeNumberOfOption } from '../commands/wholeNumberOption'
+import { worksOf } from '../works/works'
 import { writeEvents } from './helpers/tempRepo'
 import { writeFileIn } from './helpers/tempRepo'
+import { writeNewSpec } from '../commands/workCommands'
 
 const repo = useTempRepo()
 const context = (by: RecordingContext['by'] = 'lead'): RecordingContext => {
@@ -38,6 +40,24 @@ const context = (by: RecordingContext['by'] = 'lead'): RecordingContext => {
 }
 const eventFromOptions = (type: EventType, opts: Record<string, unknown>, run: RunGit = gitSaying()) => {
   return eventOfOptions({ type, options: opts }, context(), run)
+}
+const SPEC = [
+  '# site',
+  '### Subtask 1: A (build, opus)',
+  '### Subtask 2: B (review, opus)',
+  '### Subtask 3: C (tests, sonnet)',
+  '### Subtask 4: D (gate: yarn prepush)',
+].join('\n')
+/** Opens the work w-1-site as its opening records it, with `spec` in its folder when one is given. */
+const openSite = (spec?: string): Work => {
+  // there is one: the event opens it
+  const work = worksOf(
+    writeEvents(repo.path, '2026-12-12T10:00:00Z', newEvent('work-opened', { work: 'w-1-site', title: 'site' }))
+  )[0]!
+  if (spec !== undefined) {
+    writeFileIn(repo.path, `${work.folder}/spec.md`, spec)
+  }
+  return work
 }
 
 describe(eventOfOptions.name, () => {
@@ -75,26 +95,29 @@ describe(eventOfOptions.name, () => {
     expect(messageOf(eventFromOptions, 'question-reworded', { of: 'Q2', question: 'x' })).toContain('no question')
   })
 
-  it('refuses a task-done or commit-placed of a subtask or a commit its work has not, and gives a commit by its whole sha', () => {
-    const { folder } = openWork(context(), { title: 'site' })
-    writeFileIn(repo.path, `${folder}/1-plan.md`, '### Task 1: A\n### Task 2: B\n')
+  it('refuses a subtask-done or commit-placed of a subtask or a commit its work has not, and gives a commit by its whole sha', () => {
+    openSite(SPEC)
     const run = gitSaying([
       { subject: 'a', body: 'Work: w-1-site' },
-      { subject: 'b', body: 'Work: w-1-site\nTask: 1' },
+      { subject: 'b', body: 'Work: w-1-site\nSubtask: 1' },
     ])
     const cases: [EventType, Record<string, unknown>, string][] = [
-      ['task-done', { task: 3, why: 'y' }, 'subtask 3 is no subtask of w-1-site (1, 2)'],
-      ['task-done', { task: 1, why: 'y' }, 'done already'],
-      ['commit-placed', { commit: '0202020' }, 'has a Task: line of its own'],
+      ['subtask-done', { subtask: 9, why: 'y' }, 'subtask 9 is no subtask of w-1-site (1, 2, 3, 4)'],
+      ['subtask-done', { subtask: 1, why: 'y' }, 'done already'],
+      ['subtask-done', { why: 'y' }, 'it names its subtask: --subtask N'],
+      ['subtask-done', { subtask: 4, why: 'y' }, 'subtask 4 is a gate: it is done by a pass of the gate'],
+      ['commit-placed', { commit: '0202020' }, 'has a Subtask: line of its own'],
       ['commit-placed', { commit: '9999999' }, 'is no commit of w-1-site'],
       ['commit-placed', { commit: 'xyz' }, 'not a sha'],
     ]
     for (const [type, opts, message] of cases) {
       expect(messageOf(eventFromOptions, type, { work: 'w-1-site', ...opts }, run)).toContain(message)
     }
-    const placed = { work: 'w-1-site', commit: '0101010', task: 2 }
+    const placed = { work: 'w-1-site', commit: '0101010', subtask: 2 }
     expect(eventFromOptions('commit-placed', placed, run)).toMatchObject({ commit: '01'.repeat(20) })
   })
+
+  it.todo('should take --task of an open task, and refuse --work and --task together')
 })
 
 describe(addEventCommands.name, () => {
@@ -103,7 +126,7 @@ describe(addEventCommands.name, () => {
     const optionsOf = (type: string) => {
       // There is one: every type of event has a command
       return findCommand(event, type)!.options.filter((option) => {
-        return option.long !== 'work' && option.long !== 'agent'
+        return option.long !== 'work' && option.long !== 'task' && option.long !== 'agent'
       })
     }
     const parts = ['question', 'options', 'says', 'pick', 'kind', 'why', 'how', 'holds-up']
@@ -151,40 +174,46 @@ describe(recordEvent.name, () => {
   })
 })
 
-describe(openWork.name, () => {
-  it('gives each work the next number, and takes no number for a title that names nothing', () => {
-    const opened = openWork(context(), { title: 'Laws page', tasks: ['1,2', '4'] })
-    expect(opened).toMatchObject({ handle: 'w-1-laws-page', tasks: [1, 2, 4] })
-    expect(messageOf(openWork, context(), { title: '!!!' })).toContain('no letter or digit')
-    expect(messageOf(openWork, context(), { title: 'x', tasks: ['a'] })).toContain('not "a"')
-    expect(openWork(context(), { title: 'Next' }).number).toBe(2)
-  })
+describe(writeNewSpec.name, () => {
+  it.todo("should print a new spec's path and refuse one that exists")
+})
+
+describe(openWorkFromSpec.name, () => {
+  it.todo('should open a work from a valid spec and move it to spec.md')
+  it.todo('should refuse a spec whose definition has problems, saying each, and take no number')
+  it.todo('should take the open back when the spec cannot be moved')
+})
+
+describe(openTask.name, () => {
+  it.todo('should open a task with its own counter and folder')
 })
 
 describe(makePaperFolderAndPath.name, () => {
   it('puts a paper in the folder of the open work, named by the time and its name made into words', () => {
-    openWork(context(), { title: 'site' })
+    openSite()
     const paper = makePaperFolderAndPath(context(), { name: 'my notes.md', now: 5 })
     expect(paper).toMatch(/^\.work\/\d{4}-\d\d-\d\d-w-1-site\/5-my-notes\.md$/)
   })
 })
 
-describe(closeWork.name, () => {
+describe(closeWorkOrTask.name, () => {
   it('closes the one open work, moves its folder and gives it where it is now, and throws AlreadySettledError for a work closed before', () => {
-    const { folder } = openWork(context(), { title: 'site' })
+    const { folder } = openSite()
     writeFileIn(repo.path, `${folder}/5-my-notes.md`, 'n')
     const done = `.work/.done/${path.basename(folder)}`
-    expect(closeWork(context(), undefined, 'done')).toMatchObject({
+    expect(closeWorkOrTask(context(), { name: undefined, outcome: 'done' })).toMatchObject({
       handle: 'w-1-site',
       folder: done,
       closed: { outcome: 'done' },
     })
     expect(fs.existsSync(path.join(repo.path, done, '5-my-notes.md'))).toBe(true)
     expect(() => {
-      return closeWork(context(), 'w-1', 'done')
+      return closeWorkOrTask(context(), { name: 'w-1', outcome: 'done' })
     }).toThrow(AlreadySettledError)
-    expect(shownWorksNamedBy(context(), undefined)).toEqual([])
+    expect(shownNamedBy(context(), undefined)).toEqual([])
   })
+
+  it.todo('should close a task given up and move its folder')
 })
 
 /** A git whose checkout's top is `top`, and whose common .git is the temp repo's. */
@@ -210,69 +239,25 @@ describe(recordingContextIn.name, () => {
   })
 })
 
-describe(openWorkWithPlan.name, () => {
-  it('should open the work and write its plan with a subtask line to fill in and a review line only for each review given, and give the work with it', () => {
-    const planOf = (work: { plan?: string }) => {
-      // there is one: openWorkWithPlan gives the work its plan
-      return fs.readFileSync(path.join(repo.path, work.plan!), 'utf8')
-    }
-    const none = openWorkWithPlan(context(), { title: 'Plain' })
-    expect(none).toMatchObject({ handle: 'w-1-plain', plan: expect.stringContaining('.work/') })
-    expect(planOf(none)).toBe('# Plain\n\n### Task 1: <title> (<model>)\n')
-    expect(planSubtasks(planOf(none))).toEqual([])
-    const claude = planOf(openWorkWithPlan(context(), { title: 'Claude', claudeReview: true }))
-    expect(claude).toContain('- Claude review: yes\n')
-    expect(claude).not.toContain('Owner')
-    const owner = planOf(openWorkWithPlan(context(), { title: 'Owner', ownerReview: true }))
-    expect(owner).toContain('- Owner review: yes\n')
-    expect(owner).not.toContain('Claude')
-    const both = planOf(openWorkWithPlan(context(), { title: 'Both', claudeReview: true, ownerReview: true }))
-    expect(both).toContain('- Claude review: yes\n- Owner review: yes\n\n### Task 1')
-  })
-
-  it('should write no plan when the title names nothing, as no work is opened', () => {
-    expect(messageOf(openWorkWithPlan, context(), { title: '!!!' })).toContain('no letter or digit')
-    expect(readEvents(repo.path)).toEqual([])
-    expect(fs.existsSync(path.join(repo.path, '.work'))).toBe(false)
-  })
-})
-
-describe(requireReadyToClose.name, () => {
-  const subtasksPlan = '### Task 1: A (opus)\n'
-
+describe(requireMayClose.name, () => {
   it('should let a work that is ready to close through, and refuse any other, one with no definition too, saying what it owes and that --given-up closes it', () => {
-    const work = openWork(context(), { title: 'site' })
-    const noPlan = messageOf(requireReadyToClose, context(), 'w-1', gitSaying())
-    expect(noPlan).toContain('w-1-site is not done; it owes a definition')
-    expect(noPlan).toContain('yarn work close --given-up closes it all the same')
-    writeFileIn(repo.path, `${work.folder}/1-plan.md`, subtasksPlan)
-    expect(messageOf(requireReadyToClose, context(), 'w-1', gitSaying())).toContain('it owes subtask 1, A')
-    const subtasksDone = gitSaying([{ subject: 'a', body: 'Work: w-1-site\nTask: 1' }])
-    expect(messageOf(requireReadyToClose, context(), 'w-1', subtasksDone)).toContain('it owes the tests')
-    const passed = newEvent('gate-passed', { gate: 'prepush', head: 'abc' })
-    const testsDone = gitSaying([
-      { subject: 'a', body: 'Work: w-1-site\nTask: 1' },
-      { subject: 'b', body: 'Work: w-1-site\nTask: tests' },
+    const work = openSite()
+    const noSpec = messageOf(requireMayClose, context(), 'w-1', gitSaying())
+    expect(noSpec).toContain('w-1-site is not done: it owes a definition')
+    expect(noSpec).toContain('yarn work close --given-up closes it all the same')
+    writeFileIn(repo.path, `${work.folder}/spec.md`, SPEC)
+    expect(messageOf(requireMayClose, context(), 'w-1', gitSaying())).toContain('it owes subtask 1 (build), A')
+    const allDone = gitSaying([
+      { subject: 'c', body: 'Work: w-1-site\nSubtask: 3' },
+      { subject: 'b', body: 'Work: w-1-site\nSubtask: 2' },
+      { subject: 'a', body: 'Work: w-1-site\nSubtask: 1' },
     ])
-    writeEvents(repo.path, '2026-12-13T10:00:00Z', passed)
-    expect(messageOf(requireReadyToClose, context(), 'w-1', testsDone)).toBe('')
+    expect(messageOf(requireMayClose, context(), 'w-1', allDone)).toContain('it owes subtask 4 (gate)')
+    const onNewest = newEvent('gate-passed', { gate: 'prepush', head: '01'.repeat(20) })
+    writeEvents(repo.path, '2026-12-13T10:00:00Z', onNewest)
+    expect(messageOf(requireMayClose, context(), 'w-1', allDone)).toBe('')
   })
-})
 
-describe('task-done of a later subtask', () => {
-  it('should take a task-done with --step review or --step tests, and refuse one with both --task and --step or neither', () => {
-    const { folder } = openWork(context(), { title: 'site' })
-    writeFileIn(repo.path, `${folder}/1-plan.md`, '### Task 1: A (opus)\n')
-    const done = (opts: Record<string, unknown>) => {
-      return eventFromOptions('task-done', { work: 'w-1-site', why: 'nothing to change', ...opts })
-    }
-    expect(done({ step: 'review' })).toMatchObject({ type: 'task-done', step: 'review' })
-    expect(done({ step: 'tests' })).toMatchObject({ step: 'tests' })
-    expect(done({ task: 1 })).toMatchObject({ task: 1 })
-    expect(messageOf(done, { step: 'review', task: 1 })).toContain(
-      'it names a subtask (--task) or a later subtask (--step), one of them'
-    )
-    expect(messageOf(done, {})).toContain('it names a subtask (--task) or a later subtask (--step), one of them')
-    expect(messageOf(done, { step: 'closing' })).toContain('step')
-  })
+  it.todo('should refuse to close a task while an agent of it runs')
+  it.todo('should refuse to close a task whose newest commit no gate pass covers')
 })

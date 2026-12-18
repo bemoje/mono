@@ -5,9 +5,11 @@ import type { DatabaseSync } from 'node:sqlite'
 export const QUESTION_COUNTER = 'question'
 /** The counter of the works: stored as `work`, its name from before works were called so. */
 export const WORK_COUNTER = 'work'
+/** The counter of the tasks. */
+export const TASK_COUNTER = 'task'
 
 /** The number the counter `name` gives next, or `atLeast` when that is higher; nothing is taken. */
-export function peekCounter(db: DatabaseSync, name: string, atLeast: number): number {
+function peekCounter(db: DatabaseSync, name: string, atLeast: number): number {
   const row = db.prepare('SELECT next FROM counters WHERE name = ?').get(name)
   return Math.max(typeof row?.next === 'number' ? row.next : 1, atLeast)
 }

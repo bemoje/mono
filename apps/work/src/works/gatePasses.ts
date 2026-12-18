@@ -1,0 +1,52 @@
+/**
+ * Which gate passes are of a work or a task. A `gate-passed` names no work: it ran on a commit, its `head`. It is of a
+ * work or task when it ran on one of its commits, or on that commit's first parent before the commit was made (a gate
+ * runs on the working tree, before the commit). A pass on another branch is of none of them.
+ */
+import type { Commit } from './commits'
+import { GATES } from '../events/writtenEvent'
+import type { Gate } from '../events/writtenEvent'
+import type { WrittenEvent } from '../events/writtenEvent'
+
+export type GatePass = Extract<WrittenEvent, { readonly type: 'gate-passed' }>
+
+/** The passes of a work or a task, as the module's head says, oldest first. */
+export function gatePassesOf(commits: readonly Commit[], events: readonly WrittenEvent[]): GatePass[] {
+  return events.filter((event): event is GatePass => {
+    return (
+      event.type === 'gate-passed' &&
+      commits.some((commit) => {
+        return isPassOf(event, commit)
+      })
+    )
+  })
+}
+
+/**
+ * The newest pass of a gate that runs `gate`, or more, on the newest of `commits` or before it on its parent, after
+ * `since` (ISO); none when there is none.
+ *
+ * @param commits - Newest first.
+ */
+export function passOnNewestCommit(
+  commits: readonly Commit[],
+  events: readonly WrittenEvent[],
+  asked: { readonly gate: Gate; readonly since: string }
+): GatePass | undefined {
+  const [newest] = commits
+  return newest === undefined
+    ? undefined
+    : gatePassesOf([newest], events).findLast((pass) => {
+        return runsAtLeast(pass.gate, asked.gate) && pass.at > asked.since
+      })
+}
+
+/** Whether the pass ran on the commit, or on its first parent before it was made. */
+function isPassOf(pass: GatePass, commit: Commit): boolean {
+  return pass.head === commit.sha || (pass.head === commit.parent && pass.at <= commit.at)
+}
+
+/** Whether `passed` runs what `asked` runs: a gate runs what the gates before it in `GATES` run. */
+function runsAtLeast(passed: Gate, asked: Gate): boolean {
+  return GATES.indexOf(passed) >= GATES.indexOf(asked)
+}

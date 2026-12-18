@@ -7,25 +7,24 @@ import type { BaseFields } from './eventFields'
 import type { EventField } from './eventFields'
 import type { EventFields } from './eventFields'
 import type { FieldsOfType } from './eventFields'
+import type { OldStep } from '../works/oldForms'
 
 /** Who records an event: a hook, Claude in the main checkout, a sub agent in a worktree of its own, the owner on the site. */
 export const EVENT_WRITERS = ['hook', 'lead', 'agent', 'owner'] as const
 /** What a question is: a choice, or something only the owner can do or confirm. */
 export const QUESTION_KINDS = ['decision', 'action'] as const
-/** How a work may end. */
+/** How a work or a task may end. */
 export const CLOSE_OUTCOMES = ['done', 'given-up'] as const
 export type CloseOutcome = (typeof CLOSE_OUTCOMES)[number]
 /** How a `settled` says a thing ended. */
 export const SETTLED_HOWS = ['answered', 'done', 'dropped', 'made-a-law', 'refused'] as const
 export type SettledHow = (typeof SETTLED_HOWS)[number]
-/** The subtasks of a work after its numbered ones that a commit's `Task:` line or a `task-done` may name. */
-export const LATER_SUBTASKS = ['review', 'tests'] as const
-export type LaterSubtask = (typeof LATER_SUBTASKS)[number]
-/** What an owner's yes that `yarn work` asks for by itself approves: a plan of many subtasks, or the work done in it. */
-export const OWNER_APPROVALS = ['plan', 'review'] as const
+/** What an owner's yes that `yarn work` asks for by itself approves: the work done in a work, its owner review. */
+export const OWNER_APPROVALS = ['review'] as const
 export type OwnerApproval = (typeof OWNER_APPROVALS)[number]
-/** The gates whose pass is recorded. */
+/** The gates whose pass is recorded, each running what the one before it runs, and more. */
 export const GATES = ['precommit', 'prepush', 'prepublish'] as const
+export type Gate = (typeof GATES)[number]
 
 export type EventType = keyof FieldsOfType
 
@@ -52,12 +51,15 @@ interface Stamp {
 }
 
 /**
- * By hand, as the table cannot say it: fields an old event holds that no new one may have. A `work-opened`'s design
- * and plan, as paths from the main checkout: a new work's are in its folder.
+ * By hand, as the table cannot say it: fields an old event holds that no new one may have (../works/oldForms.ts). A
+ * `work-opened`'s design and plan, as paths from the main checkout, and which of its plan's builds were its own; a
+ * `subtask-done`'s later subtask, named by a word.
  */
 type OldFieldsOf<Type extends EventType> = Type extends 'work-opened'
-  ? { readonly design?: string; readonly plan?: string }
-  : unknown
+  ? { readonly design?: string; readonly plan?: string; readonly tasks?: readonly number[] }
+  : Type extends 'subtask-done'
+    ? { readonly step?: OldStep }
+    : unknown
 
 /** The values of `Fields`, as an object: a required field's always there, an optional one's may be missing. */
 type ValuesOf<Fields extends EventFields> = Readonly<

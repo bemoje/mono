@@ -15,7 +15,6 @@ import LawChips from './components/LawChips.vue'
 import LawKeyHints from './components/LawKeyHints.vue'
 import LawList from './components/LawList.vue'
 import LawPane from './components/LawPane.vue'
-import OpenWorkDialog from './components/OpenWorkDialog.vue'
 import WorkHead from './components/WorkHead.vue'
 import WorkKeyHints from './components/WorkKeyHints.vue'
 import WorkList from './components/WorkList.vue'
@@ -88,9 +87,6 @@ useKeys('everywhere', {
     openPalette('work')
   },
   record: openRecordForm,
-  openWork: () => {
-    showOverlay('open')
-  },
 })
 
 watchEffect(() => {
@@ -132,7 +128,6 @@ function reloadPage(): void {
     <template #keys><component :is="views.keys" /></template>
     <template #overlay>
       <KeysSheet v-if="overlay === 'keys'" @close="closeOverlay" />
-      <OpenWorkDialog v-else-if="overlay === 'open'" @close="closeOverlay" />
       <CommandPalette v-else-if="overlay === 'search'" @close="closeOverlay" />
     </template>
   </ConsoleShell>

@@ -8,7 +8,6 @@ import { openRecordForm } from '../stores/recordState'
 import { workInView } from '../stores/workPageState'
 import { NO_DEFINITION_WORDS } from '../utils/workLook'
 import { workLook } from '../utils/workLook'
-import { reviewWords } from '../utils/workLook'
 import { stageWords } from '../utils/workLook'
 import { workNameOf } from '../utils/workNames'
 import { workAgentState } from '../utils/workLook'
@@ -35,7 +34,6 @@ const stage = computed(() => {
   return {
     words: stageWords(work),
     owed: work.owed,
-    reviews: reviewWords(work),
     isDefined: work.definition !== undefined,
   }
 })
@@ -69,9 +67,7 @@ const stage = computed(() => {
       </button>
     </template>
     <div v-if="stage" class="pstage">
-      <p>
-        <b>Stage</b> {{ stage.words }}<span v-if="stage.reviews" class="meta">, reviews: {{ stage.reviews }}</span>
-      </p>
+      <p><b>Stage</b> {{ stage.words }}</p>
       <p class="ink2">Owes next: {{ stage.owed }}</p>
       <p v-if="!stage.isDefined" class="ink2">{{ NO_DEFINITION_WORDS }}</p>
     </div>

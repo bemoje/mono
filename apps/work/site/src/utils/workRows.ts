@@ -121,6 +121,12 @@ const LOOK_OF_EVENT: {
   'work-closed': (event) => {
     return { pill: 'closed', tone: 'done', title: event.outcome === 'done' ? 'done' : 'given up' }
   },
+  'task-opened': (event) => {
+    return { pill: 'opened', title: event.title }
+  },
+  'task-closed': (event) => {
+    return { pill: 'closed', tone: 'done', title: event.outcome === 'done' ? 'done' : 'given up' }
+  },
   'awaiting-owner': (event, { open, settledHow }) => {
     const isOpen = open.has(event.id)
     return {
@@ -167,8 +173,8 @@ const LOOK_OF_EVENT: {
   'note': (event) => {
     return { pill: 'note', title: event.text }
   },
-  'task-done': (event) => {
-    const done = event.task === undefined ? (event.step ?? '') : `subtask ${event.task}`
+  'subtask-done': (event) => {
+    const done = event.subtask === undefined ? 'a subtask' : `subtask ${event.subtask}`
     return {
       pill: 'subtask done',
       tone: 'done',
@@ -222,7 +228,7 @@ function subtaskRow(subtask: SiteSubtask, work: SiteWork): WorkRow {
     label: String(subtask.n),
     ...subtaskPill(subtask),
     title: subtask.title,
-    ...(subtask.model ? { note: subtaskModelWords(subtask) } : {}),
+    ...(subtaskModelWords(subtask) ? { note: subtaskModelWords(subtask) } : {}),
     meta,
     ...(at ? { at } : {}),
     isNow: false,

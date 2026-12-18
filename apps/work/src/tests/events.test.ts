@@ -60,6 +60,8 @@ describe(checkedEvent.name, () => {
     }
   })
 
+  it.todo('should refuse an event that names a work and a task')
+
   it('should refuse an awaiting-owner without its question or options, and take a question-reworded with neither', () => {
     const asked = { type: 'awaiting-owner', by: 'lead', question: 'Q?', options: ['a'] }
     expect(messageOf(checkedEvent, asked)).toBe('')
@@ -82,26 +84,28 @@ describe('the types of events, made from EVENT_FIELDS (expectTypeOf)', () => {
       readonly by: 'hook' | 'lead' | 'agent' | 'owner'
       readonly text: string
       readonly work?: string
+      readonly task?: string
       readonly agent?: string
       readonly session?: string
     }>()
   })
 
-  it('should type a text that names its values as one of them, a list as a readonly array, and the work of a task-done or commit-placed as required', () => {
+  it('should type a text that names its values as one of them, a list as a readonly array, and the work of a subtask-done or commit-placed as required', () => {
     expectTypeOf<NewEventOf<'work-closed'>['outcome']>().toEqualTypeOf<'done' | 'given-up'>()
     expectTypeOf<NewEventOf<'awaiting-owner'>['kind']>().toEqualTypeOf<'decision' | 'action' | undefined>()
     expectTypeOf<NewEventOf<'awaiting-owner'>['options']>().toEqualTypeOf<readonly string[]>()
-    expectTypeOf<NewEventOf<'work-opened'>['tasks']>().toEqualTypeOf<readonly number[] | undefined>()
-    expectTypeOf<NewEventOf<'task-done'>['work']>().toEqualTypeOf<string>()
+    expectTypeOf<NewEventOf<'subtask-done'>['work']>().toEqualTypeOf<string>()
     expectTypeOf<NewEventOf<'commit-placed'>['work']>().toEqualTypeOf<string>()
     expectTypeOf<NewEventOf<'note'>['work']>().toEqualTypeOf<string | undefined>()
   })
 
-  it('should give a design and a plan to a WrittenEvent of work-opened, and not to a NewEvent of it', () => {
+  it('should give a design, a plan and own builds to a WrittenEvent of work-opened, and not to a NewEvent of it', () => {
     expectTypeOf<WrittenEventOf<'work-opened'>['design']>().toEqualTypeOf<string | undefined>()
     expectTypeOf<WrittenEventOf<'work-opened'>['plan']>().toEqualTypeOf<string | undefined>()
+    expectTypeOf<WrittenEventOf<'work-opened'>['tasks']>().toEqualTypeOf<readonly number[] | undefined>()
     expectTypeOf<NewEventOf<'work-opened'>>().not.toHaveProperty('design')
     expectTypeOf<NewEventOf<'work-opened'>>().not.toHaveProperty('plan')
+    expectTypeOf<NewEventOf<'work-opened'>>().not.toHaveProperty('tasks')
     expectTypeOf<WrittenEventOf<'note'>>().not.toHaveProperty('design')
   })
 })
@@ -214,6 +218,8 @@ describe(withoutLongClosed.name, () => {
     ]
     expect(valuesOf(withoutLongClosed(events, now), 'id')).toEqual(['3', '6'])
   })
+
+  it.todo("should drop a task's events a week after it closed")
 })
 
 describe(answersToRecord.name, () => {
