@@ -33,8 +33,6 @@
   },
   "editor.formatOnSave": true,
   "workbench.settings.showAISearchToggle": true,
-  "prettier.prettierPath": ".yarn/sdks/prettier/index.cjs",
-  "eslint.nodePath": ".yarn/sdks",
   "types-autoinstaller.useYarn": true,
   "markdown-preview-enhanced.previewTheme": "github-light.css",
   "json.schemas": [
