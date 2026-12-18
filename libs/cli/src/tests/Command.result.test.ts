@@ -92,6 +92,32 @@ describe(`${Command.name} action result`, () => {
     expect(logger?.error).toBeTypeOf('function')
   })
 
+  it('should call a function action as a method of its command, which is also the cmd of the context', async () => {
+    const seen: unknown[] = []
+    const cli = new Command('app')
+    cli.addCommand('sub').commands.sub.setAction(function (this: unknown, _opts, ctx) {
+      seen.push(this, ctx.cmd)
+    })
+    const sub = cli.commands.sub
+    await cli.parseArgv(['sub']).execute()
+    expect(seen).toHaveLength(2)
+    expect(seen[0]).toBe(sub)
+    expect(seen[1]).toBe(sub)
+  })
+
+  it('should run the middleware of the command that matched with the same cmd in its context', async () => {
+    const cmd = new Command('tool').setAction(() => {
+      return 'ran'
+    })
+    let cmdSeen: unknown
+    cmd.use(async (ctx, next) => {
+      cmdSeen = ctx.cmd
+      return await next()
+    })
+    expect(await cmd.parseArgv([]).execute()).toBe('ran')
+    expect(cmdSeen).toBe(cmd)
+  })
+
   it('should give undefined when the command has no action', async () => {
     const execute = new Command('bare').parseArgv([]).execute
     expectTypeOf(execute).returns.toEqualTypeOf<Promise<unknown>>()
