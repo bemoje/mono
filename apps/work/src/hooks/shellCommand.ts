@@ -13,7 +13,7 @@ import { toError } from '@bemoje/object/toError'
 /** The programs of the gate's checks, by the name of their `bin`. */
 const CHECK_PROGRAMS: ReadonlySet<string> = new Set(['eslint', 'tsc', 'vue-tsc', 'prettier', 'knip'])
 /** The commands of devkit that are a check of the gate, by each name and alias, with the name that is said. */
-const DEVKIT_CHECKS: ReadonlyMap<string, string> = new Map([
+export const DEVKIT_CHECKS: ReadonlyMap<string, string> = new Map([
   ['missing-dependencies', 'missing-dependencies'],
   ['msdp', 'missing-dependencies'],
   ['readme', 'readme'],
