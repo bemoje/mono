@@ -1,7 +1,7 @@
 import type { PaletteItem } from '../../site/src/utils/paletteItems'
 import type { SiteFacts } from '../server/siteFacts'
-import type { SitePiece } from '../server/siteFacts'
-import type { SiteTask } from '../server/siteFacts'
+import type { SiteWork } from '../server/siteFacts'
+import type { SiteSubtask } from '../server/siteFacts'
 import { agentTitle } from '../../site/src/utils/agentLook'
 import { DESCRIPTION_MAX_LENGTH } from '../agents/agentHookEvents'
 import { shownDids } from '../../site/src/utils/agentDids'
@@ -27,20 +27,20 @@ import { emptyLawFields } from '../../site/src/utils/lawForm'
 import { markedParts } from '../../site/src/utils/paletteRank'
 import { parseLawFieldsDraft } from '../../site/src/utils/lawForm'
 import { nextChipId } from '../../site/src/utils/listChips'
-import { isPiecePlace } from '../../site/src/utils/pieceNames'
+import { isWorkPlace } from '../../site/src/utils/workNames'
 import { placeOfReference } from '../../site/src/utils/references'
 import { questionLabel } from '../../site/src/utils/questionNames'
 import { questionRowName } from '../../site/src/utils/questionNames'
-import { shortPieceName } from '../../site/src/utils/pieceNames'
-import { progressWidth } from '../../site/src/utils/pieceLook'
-import { reviewWords } from '../../site/src/utils/pieceLook'
-import { stageWords } from '../../site/src/utils/pieceLook'
-import { taskModelWords } from '../../site/src/utils/pieceLook'
+import { shortWorkName } from '../../site/src/utils/workNames'
+import { progressWidth } from '../../site/src/utils/workLook'
+import { reviewWords } from '../../site/src/utils/workLook'
+import { stageWords } from '../../site/src/utils/workLook'
+import { subtaskModelWords } from '../../site/src/utils/workLook'
 import { rankItems } from '../../site/src/utils/paletteRank'
 import { shortSpan } from '../../site/src/utils/times'
 import { timeText } from '../../site/src/utils/times'
 import { ApiError } from '../../site/src/api/ApiError'
-import { REQUEST_TIMEOUT_MS } from '../../site/src/api/workApi'
+import { REQUEST_TIMEOUT_MS } from '../../site/src/api/siteApi'
 import { answerText } from '../../site/src/utils/answerable'
 import { connectionLossWords } from '../../site/src/utils/refusals'
 import { lineTotals } from '../../site/src/utils/fileChanges'
@@ -116,16 +116,16 @@ describe(fromOldAddress.name, () => {
   })
 })
 
-describe(shortPieceName.name, () => {
-  it("gives a piece's name of its handle or of its name, and none of anything else", () => {
+describe(shortWorkName.name, () => {
+  it("gives a work's name of its handle or of its name, and none of anything else", () => {
     const texts = ['w-12-search-index', 'w-12', 'w-0-x', 'w-12x', 'Q12', undefined]
-    expect(texts.map(shortPieceName)).toEqual(['w-12', 'w-12', '', '', '', ''])
+    expect(texts.map(shortWorkName)).toEqual(['w-12', 'w-12', '', '', '', ''])
   })
 })
 
-describe(isPiecePlace.name, () => {
-  it("takes w- and a number of up to six digits as a piece's page, and nothing else", () => {
-    expect(['w-1', 'w-999999', 'w-1000000', 'w-01', 'w-12-x', 'inbox'].map(isPiecePlace)).toEqual([
+describe(isWorkPlace.name, () => {
+  it("takes w- and a number of up to six digits as a work's page, and nothing else", () => {
+    expect(['w-1', 'w-999999', 'w-1000000', 'w-01', 'w-12-x', 'inbox'].map(isWorkPlace)).toEqual([
       true,
       true,
       false,
@@ -147,7 +147,7 @@ describe(questionRowName.name, () => {
 })
 
 describe(placeOfReference.name, () => {
-  it('sends Q21 to the Inbox, LAW-4 to Laws and w-12-slug to the piece, and nothing for a name that is none', () => {
+  it('sends Q21 to the Inbox, LAW-4 to Laws and w-12-slug to the work, and nothing for a name that is none', () => {
     expect(placeOfReference('Q21')).toEqual({ place: 'inbox', name: 'Q21' })
     expect(placeOfReference('LAW-4')).toEqual({ place: 'laws', name: 'LAW-4' })
     expect(placeOfReference('w-12-slug')).toEqual({ place: 'w-12', name: '' })
@@ -224,7 +224,7 @@ describe(lineTotals.name, () => {
 })
 
 describe(progressWidth.name, () => {
-  it('gives the share of tasks done as a whole percent, and 0% with no plan', () => {
+  it('gives the share of subtasks done as a whole percent, and 0% with no plan', () => {
     expect([progressWidth({ done: 1, all: 3 }), progressWidth({ done: 2, all: 2 })]).toEqual(['33%', '100%'])
     expect(progressWidth(undefined)).toBe('0%')
   })
@@ -237,7 +237,7 @@ const testItem = (made: Partial<PaletteItem> & Pick<PaletteItem, 'id' | 'kind'>)
     text: '',
     note: '',
     isOpen: false,
-    piece: '',
+    work: '',
     names: [],
     go: { copy: '' },
     ...made,
@@ -246,15 +246,15 @@ const testItem = (made: Partial<PaletteItem> & Pick<PaletteItem, 'id' | 'kind'>)
 
 describe(rankItems.name, () => {
   const items = [
-    testItem({ id: 'inside', kind: 'piece', text: 'the quiet page', isOpen: true }),
+    testItem({ id: 'inside', kind: 'work', text: 'the quiet page', isOpen: true }),
     testItem({ id: 'law', kind: 'law', text: 'quiet now' }),
     testItem({ id: 'exact', kind: 'question', label: 'Q21', names: ['q21', '21'], text: 'quiet' }),
     testItem({ id: 'closed', kind: 'question', text: 'quiet closed' }),
-    testItem({ id: 'view', kind: 'event', text: 'quiet event', piece: 'w-2' }),
+    testItem({ id: 'view', kind: 'event', text: 'quiet event', work: 'w-2' }),
     testItem({ id: 'within', kind: 'question', text: 'unquiet' }),
   ]
-  const ranked = (query: string, piece = '') => {
-    return rankItems(items, query, { piece }).map((one) => {
+  const ranked = (query: string, work = '') => {
+    return rankItems(items, query, { work }).map((one) => {
       return one.id
     })
   }
@@ -264,13 +264,13 @@ describe(rankItems.name, () => {
     expect(ranked('quiet').join()).toBe('inside,exact,closed,law,view,within')
   })
 
-  it('puts the piece in view first among equals, drops an item lacking a word, takes the query as text', () => {
+  it('puts the work in view first among equals, drops an item lacking a word, takes the query as text', () => {
     expect(ranked('quiet', 'w-2').slice(0, 2)).toEqual(['inside', 'view'])
     expect(ranked('quiet closed')).toEqual(['closed'])
     expect([ranked('.*'), ranked('(')]).toEqual([[], []])
   })
 
-  it('offers only the open pieces and questions for a query with nothing in it', () => {
+  it('offers only the open works and questions for a query with nothing in it', () => {
     expect(ranked('')).toEqual(['inside'])
   })
 })
@@ -335,7 +335,7 @@ describe(agentRunsOf.name, () => {
 })
 
 describe(agentTitle.name, () => {
-  it('says what an agent at work does now, else what it did last, else its brief; of a reported one its report', () => {
+  it('says what an agent running does now, else what it did last, else its brief; of a reported one its report', () => {
     const agent = {
       id: 'a1',
       role: 'r',
@@ -454,28 +454,28 @@ describe(shownDids.name, () => {
   })
 })
 
-/** A piece with only what the words read: its stage, plan and definition. */
-const pieceWith = (
-  fields: Pick<SitePiece, 'stage'> & Partial<Pick<SitePiece, 'plan' | 'definition'>>
-): SitePiece => {
+/** A work with only what the words read: its stage, plan and definition. */
+const workWith = (fields: Pick<SiteWork, 'stage'> & Partial<Pick<SiteWork, 'plan' | 'definition'>>): SiteWork => {
   // The cast holds because the words read only these three fields
-  return fields as SitePiece
+  return fields as SiteWork
 }
-const FIRST_TASK = { n: 1, title: 'A', model: 'opus' } as const
-const SECOND_TASK = { n: 2, title: 'B', model: 'sonnet', split: 'scope' } as const
+const FIRST_SUBTASK = { n: 1, title: 'A', model: 'opus' } as const
+const SECOND_SUBTASK = { n: 2, title: 'B', model: 'sonnet', split: 'scope' } as const
 const reviewsOf = (claudeReview: boolean, ownerReview: boolean) => {
-  return { claudeReview, ownerReview, tasks: [FIRST_TASK, SECOND_TASK] }
+  return { claudeReview, ownerReview, subtasks: [FIRST_SUBTASK, SECOND_SUBTASK] }
 }
 
 describe(stageWords.name, () => {
-  it('should say task N, its number in the plan, also when the piece owns only some tasks, the words of each other stage, no plan yet or no definition, and nothing once closed', () => {
+  it('should say subtask N, its number in the plan, also when the work owns only some subtasks, the words of each other stage, no plan yet or no definition, and nothing once closed', () => {
     const definition = reviewsOf(false, false)
-    const words = (stage: SitePiece['stage'], more: Partial<SitePiece> = {}) => {
-      return stageWords(pieceWith({ stage, definition, ...more }))
+    const words = (stage: SiteWork['stage'], more: Partial<SiteWork> = {}) => {
+      return stageWords(workWith({ stage, definition, ...more }))
     }
-    expect(words({ kind: 'task', task: SECOND_TASK })).toBe('task 2')
-    const ownsTheSecondOnly = { ...definition, tasks: [SECOND_TASK] }
-    expect(words({ kind: 'task', task: SECOND_TASK }, { definition: ownsTheSecondOnly })).toBe('task 2')
+    expect(words({ kind: 'subtask', subtask: SECOND_SUBTASK })).toBe('subtask 2')
+    const ownsTheSecondOnly = { ...definition, subtasks: [SECOND_SUBTASK] }
+    expect(words({ kind: 'subtask', subtask: SECOND_SUBTASK }, { definition: ownsTheSecondOnly })).toBe(
+      'subtask 2'
+    )
     expect(words({ kind: 'plan-approval' })).toBe('your yes to the plan')
     expect(words({ kind: 'review' })).toBe('review')
     expect(words({ kind: 'owner-review' })).toBe('your review')
@@ -490,7 +490,7 @@ describe(stageWords.name, () => {
 describe(reviewWords.name, () => {
   it('should say the reviews a definition has, none, and nothing with no definition', () => {
     const words = (claude: boolean, owner: boolean) => {
-      return reviewWords(pieceWith({ stage: { kind: 'tests' }, definition: reviewsOf(claude, owner) }))
+      return reviewWords(workWith({ stage: { kind: 'tests' }, definition: reviewsOf(claude, owner) }))
     }
     expect([words(true, true), words(true, false), words(false, true), words(false, false)]).toEqual([
       'Claude review and your review',
@@ -498,20 +498,20 @@ describe(reviewWords.name, () => {
       'your review',
       'none',
     ])
-    expect(reviewWords(pieceWith({ stage: { kind: 'closed' } }))).toBe('')
+    expect(reviewWords(workWith({ stage: { kind: 'closed' } }))).toBe('')
   })
 })
 
-describe(taskModelWords.name, () => {
-  it('should say the model alone for the first task, with its split reason from the second on, and nothing for a task with no model', () => {
+describe(subtaskModelWords.name, () => {
+  it('should say the model alone for the first subtask, with its split reason from the second on, and nothing for a subtask with no model', () => {
     // The cast holds because the words read only the model and the split reason
-    const task = (fields: object) => {
-      return fields as SiteTask
+    const subtask = (fields: object) => {
+      return fields as SiteSubtask
     }
-    expect(taskModelWords(task({ model: 'opus' }))).toBe('opus')
-    expect(taskModelWords(task({ model: 'sonnet', split: 'scope' }))).toBe('sonnet, split: scope')
-    expect(taskModelWords(task({ model: 'haiku', split: 'model' }))).toBe('haiku, split: model')
-    expect(taskModelWords(task({ split: 'model' }))).toBe('')
-    expect(taskModelWords(task({}))).toBe('')
+    expect(subtaskModelWords(subtask({ model: 'opus' }))).toBe('opus')
+    expect(subtaskModelWords(subtask({ model: 'sonnet', split: 'scope' }))).toBe('sonnet, split: scope')
+    expect(subtaskModelWords(subtask({ model: 'haiku', split: 'model' }))).toBe('haiku, split: model')
+    expect(subtaskModelWords(subtask({ split: 'model' }))).toBe('')
+    expect(subtaskModelWords(subtask({}))).toBe('')
   })
 })

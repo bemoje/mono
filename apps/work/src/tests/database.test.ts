@@ -10,7 +10,7 @@ import { gitSaying } from './helpers/fixtures'
 import { newEvent } from './helpers/fixtures'
 import { refreshStatus } from '../status/statusFile'
 import { withDatabase } from '../database/database'
-import { peekPieceNumber } from '../database/pieceNumbers'
+import { peekWorkNumber } from '../database/workNumbers'
 import { DIDS_KEPT_PER_AGENT } from '../database/agentDidsTable'
 import { readAllAgentDids } from '../database/agentDidsTable'
 import { saveAgentDid } from '../database/agentDidsTable'
@@ -18,7 +18,7 @@ import { readAllAgentActivity } from '../database/liveTable'
 import { readEvents } from '../database/eventsTable'
 import { saveAgentActivityAndPrune } from '../database/liveTable'
 import { takeOwnerEventsUntold } from '../database/toldTable'
-import { takePieceNumber } from '../database/pieceNumbers'
+import { takeWorkNumber } from '../database/workNumbers'
 import { useTempRepo } from './helpers/tempRepo'
 import { valuesOf } from './helpers/assertions'
 import { writeEvents } from './helpers/tempRepo'
@@ -75,7 +75,7 @@ describe(appendEvents.name, () => {
 })
 
 describe(deleteEventsClosedLongAgo.name, () => {
-  it('removes the events of a piece closed over a week ago, and keeps the rest', () => {
+  it('removes the events of a work closed over a week ago, and keeps the rest', () => {
     writeEvents(repo.path, WRITTEN_AT, newEvent('work-opened', { work: 'w-1-a', title: 'a' }))
     const closed = newEvent('work-closed', { work: 'w-1-a', outcome: 'done' })
     writeEvents(repo.path, WRITTEN_AT, closed, note('keep'))
@@ -125,11 +125,11 @@ describe(takeOwnerEventsUntold.name, () => {
   })
 })
 
-describe(takePieceNumber.name, () => {
+describe(takeWorkNumber.name, () => {
   it('counts up from one, never gives a number twice, and goes on from the highest the events hold', () => {
-    expect([peekPieceNumber(repo.path), takePieceNumber(repo.path), takePieceNumber(repo.path)]).toEqual([1, 1, 2])
+    expect([peekWorkNumber(repo.path), takeWorkNumber(repo.path), takeWorkNumber(repo.path)]).toEqual([1, 1, 2])
     writeEvents(repo.path, WRITTEN_AT, newEvent('work-opened', { work: 'w-9-x', title: 'x' }))
-    expect([peekPieceNumber(repo.path), takePieceNumber(repo.path)]).toEqual([10, 10])
+    expect([peekWorkNumber(repo.path), takeWorkNumber(repo.path)]).toEqual([10, 10])
   })
 })
 

@@ -19,8 +19,8 @@ import { moveBy } from '../stores/inboxState'
 import { moveByGroup } from '../stores/inboxState'
 import { moveToNextNeed } from '../stores/inboxState'
 import { nowMs } from '../stores/siteData'
-import { pieceNameOf } from '../utils/pieceNames'
-import { progressWidth } from '../utils/pieceLook'
+import { workNameOf } from '../utils/workNames'
+import { progressWidth } from '../utils/workLook'
 import { shownRows } from '../stores/inboxState'
 import { siteFacts } from '../stores/siteData'
 import { useListKeys } from '../composables/useListKeys'
@@ -54,31 +54,31 @@ const lastReportedAgent = computed(() => {
   return siteFacts.value ? lastReported(siteFacts.value) : undefined
 })
 
-const noAgentAtWorkWords = computed(() => {
+const noAgentRunningWords = computed(() => {
   const last = lastReportedAgent.value
   if (!last?.agent.reportedAt) {
-    return 'No agent is at work.'
+    return 'No agent is running.'
   }
-  const ofPiece = last.piece ? ` of ${last.piece}` : ''
-  return `No agent is at work. The ${last.agent.role}${ofPiece} reported ${ago(nowMs.value, last.agent.reportedAt)}.`
+  const ofWork = last.work ? ` of ${last.work}` : ''
+  return `No agent is running. The ${last.agent.role}${ofWork} reported ${ago(nowMs.value, last.agent.reportedAt)}.`
 })
 
 function selectedRowName(): string | undefined {
   return selectedRow.value?.name
 }
 
-function goToSelectedPiece(): boolean {
+function goToSelectedWork(): boolean {
   const thing = selectedRow.value?.thing
-  if (thing?.kind !== 'piece') {
+  if (thing?.kind !== 'work') {
     return false
   }
-  goTo(pieceNameOf(thing.piece))
+  goTo(workNameOf(thing.work))
   return true
 }
 
 useListKeys(
   { moveBy, moveByGroup, copyName, selectedRowName },
-  { nextNeed: moveToNextNeed, open: goToSelectedPiece }
+  { nextNeed: moveToNextNeed, open: goToSelectedWork }
 )
 </script>
 
@@ -114,15 +114,15 @@ useListKeys(
         >A new one shows here at once, and the tab's title says "(1) Work".
       </span>
     </div>
-    <div v-else-if="group.id === 'work' && group.count === 0" class="row empty">
-      <span class="meta">{{ noAgentAtWorkWords }}</span>
+    <div v-else-if="group.id === 'running' && group.count === 0" class="row empty">
+      <span class="meta">{{ noAgentRunningWords }}</span>
     </div>
     <table v-if="group.rows.length" class="g" role="presentation">
       <colgroup>
         <col class="k-label" />
         <col class="k-pill" />
         <col />
-        <col class="k-piece" />
+        <col class="k-work" />
         <col class="k-age" />
       </colgroup>
       <tbody>
@@ -138,7 +138,7 @@ useListKeys(
             <span :class="['pill', `p-${row.tone}`]"><span :class="row.mark"></span>{{ row.pill }}</span>
           </td>
           <td class="title">
-            <div v-if="row.progress || row.thing.kind === 'piece'" class="row">
+            <div v-if="row.progress || row.thing.kind === 'work'" class="row">
               <span class="cut">{{ row.title }}</span>
               <template v-if="row.progress">
                 <span class="bar"><i :style="{ width: progressWidth(row.progress) }"></i></span>
@@ -154,7 +154,7 @@ useListKeys(
               >
             </div>
           </td>
-          <td class="id">{{ row.pieceName }}</td>
+          <td class="id">{{ row.workName }}</td>
           <td class="t">{{ shortAge(nowMs, row.at) }}</td>
         </ListRow>
       </tbody>

@@ -11,13 +11,13 @@ import { whenWords } from './times'
 
 /** An agent's pill and tone, by its state. */
 export const AGENT_LOOK: Readonly<Record<AgentState, { readonly pill: string; readonly tone: Tone }>> = {
-  'at-work': { pill: 'at work', tone: 'run' },
-  'reported': { pill: 'reported', tone: 'done' },
-  'ended': { pill: 'no report', tone: 'quiet' },
+  running: { pill: 'running', tone: 'run' },
+  reported: { pill: 'reported', tone: 'done' },
+  ended: { pill: 'no report', tone: 'quiet' },
 }
 
 /**
- * What an agent is about: at work, what it does now, else what it did last; reported, its report; ended, that it ended
+ * What an agent is about: running, what it does now, else what it did last; reported, its report; ended, that it ended
  * without a report, its last sign and what it was doing.
  *
  * @param now - Milliseconds since the epoch.

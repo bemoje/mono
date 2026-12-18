@@ -9,9 +9,9 @@
  * above every number the events hold, and never one used before.
  */
 import type { DatabaseSync } from 'node:sqlite'
-import type { NewWorkEvent } from '../events/workEvent'
+import type { NewEvent } from '../events/writtenEvent'
 import { QUESTION_COUNTER } from './countersTable'
-import type { WorkEvent } from '../events/workEvent'
+import type { WrittenEvent } from '../events/writtenEvent'
 import { checkedEvent } from '../events/eventFields'
 import { databaseExists } from './database'
 import { inWriteTransaction } from './database'
@@ -29,17 +29,17 @@ const ID_START_BELOW = 0xf0_00_00_00
 const ID_DIGITS = 8
 
 /** Every event of the main checkout, oldest first. A checkout with no database holds none. */
-export function readEvents(mainCheckout: string): WorkEvent[] {
+export function readEvents(mainCheckout: string): WrittenEvent[] {
   return databaseExists(mainCheckout) ? withDatabase(mainCheckout, selectEvents) : []
 }
 
 /** Every event the open database holds, oldest first. */
-export function selectEvents(db: DatabaseSync): WorkEvent[] {
+export function selectEvents(db: DatabaseSync): WrittenEvent[] {
   return db.prepare('SELECT body FROM events ORDER BY seq').all().flatMap(parseEventRow)
 }
 
 /** The events the owner wrote after the row `seq`, oldest first. */
-export function selectOwnerEventsAfter(db: DatabaseSync, seq: number): WorkEvent[] {
+export function selectOwnerEventsAfter(db: DatabaseSync, seq: number): WrittenEvent[] {
   return db
     .prepare("SELECT body FROM events WHERE seq > ? AND json_extract(body, '$.by') = 'owner' ORDER BY seq")
     .all(seq)
@@ -52,10 +52,10 @@ export function lastEventSeq(db: DatabaseSync): number {
 }
 
 /** The event a row holds, or none when the code does not know its type. */
-function parseEventRow(row: Record<string, unknown>): WorkEvent[] {
+function parseEventRow(row: Record<string, unknown>): WrittenEvent[] {
   const body: unknown = JSON.parse(String(row.body))
   // The cast holds because `appendEvents` writes a body only after `checkedEvent` passed it, and its type is known
-  return isEventType(typeOfBody(body)) ? [body as WorkEvent] : []
+  return isEventType(typeOfBody(body)) ? [body as WrittenEvent] : []
 }
 
 function typeOfBody(body: unknown): unknown {
@@ -74,9 +74,9 @@ function typeOfBody(body: unknown): unknown {
  */
 export function appendEvents(
   mainCheckout: string,
-  events: readonly NewWorkEvent[],
-  how: { now?: number; check?: (held: readonly WorkEvent[]) => void; whenWritten?: () => void } = {}
-): WorkEvent[] {
+  events: readonly NewEvent[],
+  how: { now?: number; check?: (held: readonly WrittenEvent[]) => void; whenWritten?: () => void } = {}
+): WrittenEvent[] {
   const made = checkAndStamp(events, how.now ?? Date.now())
   return withDatabase(mainCheckout, (db) => {
     return inWriteTransaction(db, () => {
@@ -93,7 +93,7 @@ export function appendEvents(
 }
 
 /** `events` checked and given their time and their ids: `<milliseconds since 1970>-<8 hex digits>`, in order, never the same twice. */
-function checkAndStamp(events: readonly NewWorkEvent[], now: number): WorkEvent[] {
+function checkAndStamp(events: readonly NewEvent[], now: number): WrittenEvent[] {
   const checked = events.map((event) => {
     return checkedEvent(event)
   })
@@ -102,12 +102,12 @@ function checkAndStamp(events: readonly NewWorkEvent[], now: number): WorkEvent[
   return checked.map((event, i) => {
     const id = `${Math.floor(now)}-${(start + i).toString(16).padStart(ID_DIGITS, '0')}`
     // The cast holds because the id and the time are what a new event lacks of a written one
-    return { id, at, ...event } as WorkEvent
+    return { id, at, ...event } as WrittenEvent
   })
 }
 
 /** Gives each question of `events` that has none its number: taken from the counter, above every number the events hold. */
-function numberNewQuestions(db: DatabaseSync, events: readonly WorkEvent[]): WorkEvent[] {
+function numberNewQuestions(db: DatabaseSync, events: readonly WrittenEvent[]): WrittenEvent[] {
   const count = events.filter(isUnnumberedQuestion).length
   if (count === 0) {
     return [...events]
@@ -118,7 +118,7 @@ function numberNewQuestions(db: DatabaseSync, events: readonly WorkEvent[]): Wor
   let next = takeCounterNumbers(db, QUESTION_COUNTER, { count, atLeast: Math.max(0, ...used) + 1 })
   return events.map((event) => {
     // The cast holds because only a question, whose type has `q`, is given one
-    return isUnnumberedQuestion(event) ? ({ ...event, q: next++ } as WorkEvent) : event
+    return isUnnumberedQuestion(event) ? ({ ...event, q: next++ } as WrittenEvent) : event
   })
 }
 

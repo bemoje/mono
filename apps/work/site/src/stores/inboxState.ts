@@ -84,7 +84,7 @@ export const filterWords = computed(() => {
 
 function isShown(row: InboxRow): boolean {
   const needle = filterWords.value.trim().toLowerCase()
-  const text = `${row.label} ${row.pill} ${row.title} ${row.pieceName}`.toLowerCase()
+  const text = `${row.label} ${row.pill} ${row.title} ${row.workName}`.toLowerCase()
   return (!activeChip.value || row.group === activeChip.value) && text.includes(needle)
 }
 
@@ -233,9 +233,9 @@ watch(allRows, (rows, before) => {
   }
 })
 
-/** A piece's summary, shown, is looked at: the top bar then leaves its news out until something new comes in. */
+/** A work's summary, shown, is looked at: the top bar then leaves its news out until something new comes in. */
 watch([selectedRow, siteFacts], () => {
-  if (place.value === 'inbox' && selectedRow.value?.thing.kind === 'piece') {
-    markLooked(selectedRow.value.thing.piece.handle)
+  if (place.value === 'inbox' && selectedRow.value?.thing.kind === 'work') {
+    markLooked(selectedRow.value.thing.work.handle)
   }
 })

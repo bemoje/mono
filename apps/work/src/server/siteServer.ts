@@ -86,7 +86,7 @@ function streamChanges(listen: ListenForChanges, request: IncomingMessage, respo
 }
 
 /** The part of the server that is the work's own: the guard in front of everything, the API, and the token in the page. */
-function workApiPlugin(mainCheckout: string, served: { port: number; token: string; run: RunGit }): Plugin {
+function siteApiPlugin(mainCheckout: string, served: { port: number; token: string; run: RunGit }): Plugin {
   const hosts = localHosts(served.port)
   const listen = changeListenerOf(mainCheckout)
   const answer = async (request: IncomingMessage, response: ServerResponse, url: URL): Promise<void> => {
@@ -159,7 +159,7 @@ export async function startSiteServer(
       strictPort: true,
       headers: { 'content-security-policy': contentSecurityPolicy(nonce) },
     },
-    plugins: [vue(), workApiPlugin(mainCheckout, { port: how.port, token, run: how.run })],
+    plugins: [vue(), siteApiPlugin(mainCheckout, { port: how.port, token, run: how.run })],
   })
   await server.listen()
   return {

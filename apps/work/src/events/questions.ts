@@ -1,27 +1,27 @@
 /** The questions to the owner (`awaiting-owner`, `law-proposal`): their numbers and names, and how one reads as reworded. */
 import { REWORDABLE_FIELDS } from './eventFields'
-import type { WorkEvent } from './workEvent'
-import type { WorkEventType } from './workEvent'
+import type { WrittenEvent } from './writtenEvent'
+import type { EventType } from './writtenEvent'
 
 /** A question to the owner. */
-type Question = Extract<WorkEvent, { readonly type: 'awaiting-owner' | 'law-proposal' }>
-type Settled = Extract<WorkEvent, { readonly type: 'settled' }>
-type Asked = Extract<WorkEvent, { readonly type: 'awaiting-owner' }>
-type Rewording = Extract<WorkEvent, { readonly type: 'question-reworded' }>
+type Question = Extract<WrittenEvent, { readonly type: 'awaiting-owner' | 'law-proposal' }>
+type Settled = Extract<WrittenEvent, { readonly type: 'settled' }>
+type Asked = Extract<WrittenEvent, { readonly type: 'awaiting-owner' }>
+type Rewording = Extract<WrittenEvent, { readonly type: 'question-reworded' }>
 
 /** The types that are questions to the owner, and get a number. */
-const QUESTION_TYPES: ReadonlySet<WorkEventType> = new Set(['awaiting-owner', 'law-proposal'])
+const QUESTION_TYPES: ReadonlySet<EventType> = new Set(['awaiting-owner', 'law-proposal'])
 
 /** A question's name, `Q12`: a `Q`, in any case, and its number. */
 const QUESTION_NAME_PATTERN = /^Q(\d+)$/i
 
 /** The number of a question to the owner, when it has one. */
-export function questionNumber(event: WorkEvent): number | undefined {
+export function questionNumber(event: WrittenEvent): number | undefined {
   return 'q' in event ? event.q : undefined
 }
 
 /** The name of a question to the owner, `Q12`, when it has a number. */
-export function questionName(event: WorkEvent): string | undefined {
+export function questionName(event: WrittenEvent): string | undefined {
   const number = questionNumber(event)
   return number === undefined ? undefined : `Q${number}`
 }
@@ -33,17 +33,17 @@ export function questionNumberOfName(name: string): number | undefined {
 }
 
 /** Whether an event is a question to the owner that has no number yet: it gets one when it is written. */
-export function isUnnumberedQuestion(event: WorkEvent): boolean {
+export function isUnnumberedQuestion(event: WrittenEvent): boolean {
   return isQuestion(event) && questionNumber(event) === undefined
 }
 
-function isQuestion(event: WorkEvent): event is Question {
+function isQuestion(event: WrittenEvent): event is Question {
   return QUESTION_TYPES.has(event.type)
 }
 
 /** The question with the number `number`, and the event that settled it if one did. */
 export function findQuestion(
-  events: readonly WorkEvent[],
+  events: readonly WrittenEvent[],
   number: number
 ): { event: Question; settled?: Settled } | undefined {
   const event = events.find((one): one is Question => {
@@ -59,12 +59,12 @@ export function findQuestion(
 }
 
 /** What a question asks: an `awaiting-owner`'s question as reworded, a `law-proposal`'s text. */
-export function questionTextOf(events: readonly WorkEvent[], question: Question): string {
+export function questionTextOf(events: readonly WrittenEvent[], question: Question): string {
   return question.type === 'awaiting-owner' ? questionAsReworded(events, question).question : question.text
 }
 
 /** A question as reworded: its own words, with what each `question-reworded` of it said anew laid over them, the newest last. */
-export function questionAsReworded<T extends Asked>(events: readonly WorkEvent[], asked: T): T {
+export function questionAsReworded<T extends Asked>(events: readonly WrittenEvent[], asked: T): T {
   let reworded: T = asked
   for (const event of events) {
     if (!isRewordingOf(event, asked)) {
@@ -86,14 +86,14 @@ export function questionAsReworded<T extends Asked>(events: readonly WorkEvent[]
 }
 
 /** The last `question-reworded` of a question, or none. */
-export function lastRewording(events: readonly WorkEvent[], asked: Asked): Rewording | undefined {
+export function lastRewording(events: readonly WrittenEvent[], asked: Asked): Rewording | undefined {
   return events.findLast((event) => {
     return isRewordingOf(event, asked)
   })
 }
 
 /** Whether an event says a question anew: it names it (`of`) by its name, in any case. */
-function isRewordingOf(event: WorkEvent, asked: Asked): event is Rewording {
+function isRewordingOf(event: WrittenEvent, asked: Asked): event is Rewording {
   return (
     asked.q !== undefined && event.type === 'question-reworded' && event.of.trim().toLowerCase() === `q${asked.q}`
   )

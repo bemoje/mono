@@ -1,6 +1,6 @@
 /** Where a command runs: the main checkout, its events, and who records. */
 import type { RunGit } from '../git/runGit'
-import type { WorkEvent } from '../events/workEvent'
+import type { WrittenEvent } from '../events/writtenEvent'
 import { findMainCheckout } from '../git/mainCheckout'
 import { isSamePath } from '../isSamePath'
 import { readEvents } from '../database/eventsTable'
@@ -9,7 +9,7 @@ import { runGit } from '../git/runGit'
 export type RecordingContext = {
   /** The main checkout: where the events and the status file are. */
   readonly mainCheckout: string
-  readonly events: readonly WorkEvent[]
+  readonly events: readonly WrittenEvent[]
   /** Who records from here: the lead in the main checkout, an agent in a worktree of its own, the owner on the site. */
   readonly by: 'lead' | 'agent' | 'owner'
 }

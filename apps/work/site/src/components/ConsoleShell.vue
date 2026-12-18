@@ -16,7 +16,7 @@ import { usePaneWidth } from '../composables/usePaneWidth'
 import { useTemplateRef } from 'vue'
 
 /**
- * The frame of every place: the top bar, a list and a pane, the status bar. The places fill `head` (a piece's),
+ * The frame of every place: the top bar, a list and a pane, the status bar. The places fill `head` (a work's),
  * `tools`, `list`, `pane` and `keys`; an overlay goes in `overlay`. The list's rows are one stop of Tab, a
  * listbox: a row is an `option` with the id `rowElementId` gives its name and `aria-selected`, and the selected one is
  * the active descendant. In a narrow window the list and the pane are screens of their own: a row chosen by touch or

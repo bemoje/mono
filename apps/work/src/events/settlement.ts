@@ -1,13 +1,13 @@
-import type { PieceOutcome } from './workEvent'
-import type { SettledHow } from './workEvent'
-import type { WorkEvent } from './workEvent'
+import type { CloseOutcome } from './writtenEvent'
+import type { SettledHow } from './writtenEvent'
+import type { WrittenEvent } from './writtenEvent'
 
 /** What settled a thing: when, who, how, and the answer when there was one. */
 export type Settlement = {
   readonly at: string
-  readonly by: WorkEvent['by']
-  /** As a `settled` says it, as a piece closed (`done`, `given-up`), or `repealed` (a law). */
-  readonly how: SettledHow | PieceOutcome | 'repealed'
+  readonly by: WrittenEvent['by']
+  /** As a `settled` says it, as a work closed (`done`, `given-up`), or `repealed` (a law). */
+  readonly how: SettledHow | CloseOutcome | 'repealed'
   readonly answer?: string
 }
 
@@ -26,7 +26,7 @@ export class AlreadySettledError extends Error {
  *
  * @throws {TypeError} For an event of another type.
  */
-export function settlementOf(event: WorkEvent): Settlement {
+export function settlementOf(event: WrittenEvent): Settlement {
   const { at, by } = event
   if (event.type === 'work-closed') {
     return { at, by, how: event.outcome }

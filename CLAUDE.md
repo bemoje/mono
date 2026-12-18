@@ -63,7 +63,7 @@ Work is done in [pieces of work](apps/work/README.md#concepts), with `yarn work`
   4. `tests`: fills in every `it.todo` and passes `yarn prepush`.
   5. The check in a browser (an agent opening the site and trying things by hand), when there is something to see: all of it here, as one check, also in a spec or plan. No task opens a browser: a task is verified by the gate and by what a shell can run (a command, `curl` against a route).
   6. `yarn work close`.
-- **Names**: a commit of a piece and the brief of each of its sub agents carry [its names](apps/work/README.md#pieces-of-work). A step with nothing to commit is `yarn work event task-done`.
+- **Names**: a commit of a piece and the brief of each of its sub agents carry [its names](apps/work/README.md#works). A step with nothing to commit is `yarn work event task-done`.
 - **Questions**: a question, an open concern or a decision that is the owner's is recorded as a [question](apps/work/README.md#concepts) (`yarn work event awaiting-owner`), and is written in your message as `Q<n>`. A thing only the owner can do is one of kind `action`.
 - **Events**: record what only the conversation knows with `yarn work event`; the [status](apps/work/README.md#concepts) is made from them. Keep no state in a file of your own, and do not record what is running or the state of git: the hooks and git know.
 - **Left open**: something put off, by the owner's "later" or by you, or still to do with no piece, is a `deferred` event. When the attention line says that something left open (`deferred`, `blocked`, `found`) is old, check each against the repo and settle what is over (`yarn work event settled --event <id>`).

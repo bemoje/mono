@@ -2,12 +2,12 @@ import { EVENT_FIELDS } from '../events/eventFields'
 import type { BaseFields } from '../events/eventFields'
 import type { FieldsOfType } from '../events/eventFields'
 import { REWORDABLE_FIELDS } from '../events/eventFields'
-import type { NewWorkEvent } from '../events/workEvent'
-import type { WorkEventType } from '../events/workEvent'
+import type { NewEvent } from '../events/writtenEvent'
+import type { EventType } from '../events/writtenEvent'
 import { WRITTEN_AT } from './helpers/fixtures'
 import { answersToRecord } from '../events/ownerAnswers'
 import { LAW_BOOK } from './helpers/fixtures'
-import type { WorkEvent } from '../events/workEvent'
+import type { WrittenEvent } from '../events/writtenEvent'
 import { answerLinesOf } from '../events/ownerAnswers'
 import { checkedEvent } from '../events/eventFields'
 import { describe } from 'vitest'
@@ -70,12 +70,12 @@ describe(checkedEvent.name, () => {
 })
 
 describe('the types of events, made from EVENT_FIELDS (expectTypeOf)', () => {
-  type NewEventOf<Type extends WorkEventType> = Extract<NewWorkEvent, { readonly type: Type }>
-  type WrittenEventOf<Type extends WorkEventType> = Extract<WorkEvent, { readonly type: Type }>
+  type NewEventOf<Type extends EventType> = Extract<NewEvent, { readonly type: Type }>
+  type WrittenEventOf<Type extends EventType> = Extract<WrittenEvent, { readonly type: Type }>
 
-  it('should give each type of NewWorkEvent the fields of EVENT_FIELDS and by, required where the table says', () => {
-    type FieldNames = { [Type in WorkEventType]: keyof NewEventOf<Type> }
-    type NamesInTable = { [Type in WorkEventType]: 'type' | keyof BaseFields | keyof FieldsOfType[Type] }
+  it('should give each type of NewEvent the fields of EVENT_FIELDS and by, required where the table says', () => {
+    type FieldNames = { [Type in EventType]: keyof NewEventOf<Type> }
+    type NamesInTable = { [Type in EventType]: 'type' | keyof BaseFields | keyof FieldsOfType[Type] }
     expectTypeOf<FieldNames>().toEqualTypeOf<NamesInTable>()
     expectTypeOf<NewEventOf<'note'>>().toEqualTypeOf<{
       readonly type: 'note'
@@ -97,7 +97,7 @@ describe('the types of events, made from EVENT_FIELDS (expectTypeOf)', () => {
     expectTypeOf<NewEventOf<'note'>['work']>().toEqualTypeOf<string | undefined>()
   })
 
-  it('should give a design and a plan to a WorkEvent of work-opened, and not to a NewWorkEvent of it', () => {
+  it('should give a design and a plan to a WrittenEvent of work-opened, and not to a NewEvent of it', () => {
     expectTypeOf<WrittenEventOf<'work-opened'>['design']>().toEqualTypeOf<string | undefined>()
     expectTypeOf<WrittenEventOf<'work-opened'>['plan']>().toEqualTypeOf<string | undefined>()
     expectTypeOf<NewEventOf<'work-opened'>>().not.toHaveProperty('design')
@@ -170,7 +170,7 @@ describe(questionAsReworded.name, () => {
     }
     const events = [asked, reworded({ question: 'Which now?' }), reworded({ options: ['x'], pick: 'x' })]
     // The cast holds because the event above is an awaiting-owner, which storedEvent does not say
-    const now = questionAsReworded(events, asked as WorkEvent & { type: 'awaiting-owner' })
+    const now = questionAsReworded(events, asked as WrittenEvent & { type: 'awaiting-owner' })
     expect(now).toMatchObject({ question: 'Which now?', options: ['x'], pick: 'x' })
     expect(now.says).toBeUndefined()
   })
@@ -189,7 +189,7 @@ describe(questionAsReworded.name, () => {
     }
     const reworded = storedEvent('b', WRITTEN_AT, { type: 'question-reworded', by: 'agent', of: 'Q7', ...parts })
     // The cast holds because the event above is an awaiting-owner, which storedEvent does not say
-    const now = questionAsReworded([asked, reworded], asked as WorkEvent & { type: 'awaiting-owner' })
+    const now = questionAsReworded([asked, reworded], asked as WrittenEvent & { type: 'awaiting-owner' })
     expect(now).toMatchObject(parts)
     expect(now).toMatchObject({ id: 'a', by: 'lead', q: 7 })
     expect(now).not.toHaveProperty('of')
@@ -199,7 +199,7 @@ describe(questionAsReworded.name, () => {
 describe(withoutLongClosed.name, () => {
   const now = Date.parse('2026-12-20T00:00:00Z')
 
-  it('drops a piece closed over a week ago, old sessions, settled things of no piece; keeps what is open', () => {
+  it('drops a work closed over a week ago, old sessions, settled things of no work; keeps what is open', () => {
     const closed = (id: string, work: string, at: string) => {
       return storedEvent(id, at, { type: 'work-closed', work })
     }

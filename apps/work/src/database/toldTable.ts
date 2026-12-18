@@ -4,7 +4,7 @@
  * in the write that saves one.
  */
 import type { DatabaseSync } from 'node:sqlite'
-import type { WorkEvent } from '../events/workEvent'
+import type { WrittenEvent } from '../events/writtenEvent'
 import { databaseExists } from './database'
 import { daysToMs } from '@bemoje/date/daysToMs'
 import { inWriteTransaction } from './database'
@@ -35,7 +35,7 @@ export function markSessionToldUntilNow(mainCheckout: string, session: string, n
  *
  * @param now - Milliseconds since 1970.
  */
-export function takeOwnerEventsUntold(mainCheckout: string, session: string, now = Date.now()): WorkEvent[] {
+export function takeOwnerEventsUntold(mainCheckout: string, session: string, now = Date.now()): WrittenEvent[] {
   if (!databaseExists(mainCheckout)) {
     return []
   }

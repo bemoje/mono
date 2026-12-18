@@ -5,7 +5,7 @@ import { computed } from 'vue'
 import { keyLabelOf } from '../utils/keyLabels'
 import { matterDetailOf } from '../utils/matterDetails'
 import { nowMs } from '../stores/siteData'
-import { pieceOfPlace } from '../utils/pieceNames'
+import { workOfPlace } from '../utils/workNames'
 import { siteFacts } from '../stores/siteData'
 
 /**
@@ -20,8 +20,8 @@ const detail = computed(() => {
   return matterDetailOf(props.row, siteFacts.value)
 })
 
-const piece = computed(() => {
-  return siteFacts.value ? pieceOfPlace(props.row.pieceName, siteFacts.value) : undefined
+const work = computed(() => {
+  return siteFacts.value ? workOfPlace(props.row.workName, siteFacts.value) : undefined
 })
 </script>
 
@@ -37,10 +37,10 @@ const piece = computed(() => {
     <slot name="actions"></slot>
     <hr class="sep" />
     <dl class="dl">
-      <template v-if="piece">
-        <dt>Piece</dt>
+      <template v-if="work">
+        <dt>Work</dt>
         <dd>
-          <span class="ref">{{ row.pieceName }}</span> {{ piece.title }}
+          <span class="ref">{{ row.workName }}</span> {{ work.title }}
         </dd>
       </template>
       <template v-for="[name, value] in detail.facts" :key="name">

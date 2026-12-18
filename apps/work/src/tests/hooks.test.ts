@@ -1,4 +1,4 @@
-import type { NewWorkEvent } from '../events/workEvent'
+import type { NewEvent } from '../events/writtenEvent'
 import { afterEach } from 'vitest'
 import { onAgentDispatched } from '../hooks/agentHooks'
 import { onAgentJoined } from '../hooks/agentHooks'
@@ -50,7 +50,7 @@ afterEach(() => {
 const questionEvent = (text: string) => {
   return newEvent('awaiting-owner', { question: text, options: ['a', 'b'] })
 }
-const hookEvent = (type: NewWorkEvent['type'], body: object) => {
+const hookEvent = (type: NewEvent['type'], body: object) => {
   return newEvent(type, { by: 'hook', ...body })
 }
 const additionalContextOf = (printed: string): string => {
@@ -128,14 +128,14 @@ describe(onUserPromptSubmit.name, () => {
 const brief = { prompt: 'Work: w-3-x.builder\nDo it', description: 'build' }
 
 describe(dispatchOf.name, () => {
-  it('records the piece, role, kind and model of an open piece, and says when it is not open', () => {
+  it('records the work, role, kind and model of an open work, and says when it is not open', () => {
     const input = { ...brief, subagent_type: 'general-purpose', model: 'opus' }
     expect(dispatchOf(input, ['w-3-x']).event).toMatchObject({
       work: 'w-3-x',
       role: 'builder',
       kind: 'general-purpose',
     })
-    expect(dispatchOf(input, []).say).toContain('no open piece')
+    expect(dispatchOf(input, []).say).toContain('no open work')
     expect(dispatchOf({ prompt: 'First line\nsecond' }, []).event).toMatchObject({ what: 'First line' })
   })
 })
@@ -230,12 +230,12 @@ describe(onAgentToolCall.name, () => {
   })
 })
 
-describe('onAgentDispatched, the stop of a step out of order', () => {
+describe('onAgentDispatched, the stop of a subtask out of order', () => {
   const PLAN = '### Task 1: A (opus)\n### Task 2: B (sonnet, split: scope)'
-  const stepBrief = (role: string, model = 'opus') => {
+  const subtaskBrief = (role: string, model = 'opus') => {
     return { tool_input: { prompt: `Work: w-3-x.${role}\nDo it`, description: 'build', model } }
   }
-  const openPiece = () => {
+  const openWork = () => {
     writeEvents(repo.path, WRITTEN_AT, newEvent('work-opened', { work: 'w-3-x', title: 'x' }))
     writeFileIn(repo.path, '.work/2026-12-01-w-3-x/1-plan.md', PLAN)
   }
@@ -243,26 +243,26 @@ describe('onAgentDispatched, the stop of a step out of order', () => {
     return valuesOf(readEvents(repo.path), 'type')
   }
 
-  it('should refuse a step out of order by the JSON of a PreToolUse deny, and record no dispatch then', () => {
-    openPiece()
-    const printed = onAgentDispatched(stepBrief('task-2', 'sonnet'), repo.path, git)
+  it('should refuse a subtask out of order by the JSON of a PreToolUse deny, and record no dispatch then', () => {
+    openWork()
+    const printed = onAgentDispatched(subtaskBrief('task-2', 'sonnet'), repo.path, git)
     // The cast holds because a refusal prints this shape
     const { hookSpecificOutput } = JSON.parse(printed) as { hookSpecificOutput: Record<string, string> }
     expect(hookSpecificOutput).toMatchObject({ hookEventName: 'PreToolUse', permissionDecision: 'deny' })
     expect(hookSpecificOutput.permissionDecisionReason).toContain('w-3-x is not at task-2 now')
     expect(typesWritten()).toEqual(['work-opened'])
-    expect(onAgentDispatched(stepBrief('task-1', 'sonnet'), repo.path, git)).toContain('runs on opus')
+    expect(onAgentDispatched(subtaskBrief('task-1', 'sonnet'), repo.path, git)).toContain('runs on opus')
     expect(typesWritten()).toEqual(['work-opened'])
-    expect(onAgentDispatched(stepBrief('task-1'), repo.path, git)).toBe('')
+    expect(onAgentDispatched(subtaskBrief('task-1'), repo.path, git)).toBe('')
     expect(typesWritten()).toEqual(['work-opened', 'agent-dispatched'])
   })
 
-  it('should let a brief with no Work line, a role that is no step, and a piece that is not open start as before', () => {
-    openPiece()
+  it('should let a brief with no Work line, a role that is no subtask, and a work that is not open start as before', () => {
+    openWork()
     onAgentDispatched({ tool_input: { prompt: 'Do it', description: 'build' } }, repo.path, git)
-    onAgentDispatched(stepBrief('builder'), repo.path, git)
+    onAgentDispatched(subtaskBrief('builder'), repo.path, git)
     writeEvents(repo.path, WRITTEN_AT, newEvent('work-closed', { work: 'w-3-x', outcome: 'done' }))
-    onAgentDispatched(stepBrief('task-2', 'sonnet'), repo.path, git)
+    onAgentDispatched(subtaskBrief('task-2', 'sonnet'), repo.path, git)
     expect(typesWritten()).toEqual([
       'work-opened',
       'agent-dispatched',
@@ -271,12 +271,12 @@ describe('onAgentDispatched, the stop of a step out of order', () => {
       'agent-dispatched',
     ])
     const unknown = { tool_input: { prompt: 'Work: w-9-none.task-2\nDo it', description: 'build' } }
-    expect(onAgentDispatched(unknown, repo.path, git)).toContain('no open piece')
+    expect(onAgentDispatched(unknown, repo.path, git)).toContain('no open work')
     expect(typesWritten()).toHaveLength(6)
   })
 
   it('should let the agent start, record its dispatch and say so on stderr when the check throws', () => {
-    openPiece()
+    openWork()
     let reads = 0
     // The first read of the brief is the check's own: it throws, and the dispatch reads it again
     const tool_input = {
@@ -292,7 +292,7 @@ describe('onAgentDispatched, the stop of a step out of order', () => {
     const stderr = vi.spyOn(process.stderr, 'write').mockReturnValue(true)
     try {
       expect(onAgentDispatched({ tool_input }, repo.path, git)).toBe('')
-      expect(stderr).toHaveBeenCalledWith('The check of the step of a sub agent failed, so it starts: boom\n')
+      expect(stderr).toHaveBeenCalledWith('The check of the subtask of a sub agent failed, so it starts: boom\n')
     } finally {
       stderr.mockRestore()
     }

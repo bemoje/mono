@@ -45,7 +45,7 @@ function selectedRowName(): string | undefined {
       </div>
       <div v-if="isTwoLines" class="cut meta">{{ row.note }}</div>
     </td>
-    <td class="id">{{ row.pieceName }}</td>
+    <td class="id">{{ row.workName }}</td>
     <td class="t">{{ shortAge(nowMs, row.at) }}</td>
   </ListRow>
 </template>

@@ -1,6 +1,6 @@
 /**
- * The form that records an event, in the pane: on the piece in view, or on none. What is typed is a draft of the
- * form of that piece and kind, kept for the session; only Ctrl Enter sends it, through `writeState` like every write.
+ * The form that records an event, in the pane: on the work in view, or on none. What is typed is a draft of the
+ * form of that work and kind, kept for the session; only Ctrl Enter sends it, through `writeState` like every write.
  */
 import type { FormName } from './placeState'
 import type { RecordField } from '../utils/recordForm'
@@ -10,11 +10,11 @@ import { eventBody } from '../utils/recordForm'
 import { recordFieldsOf } from '../utils/recordForm'
 import { focusList } from '../utils/focusList'
 import { areRequiredFieldsFilled } from '../utils/recordForm'
-import { isPiecePlace } from '../utils/pieceNames'
-import { pieceNameOf } from '../utils/pieceNames'
+import { isWorkPlace } from '../utils/workNames'
+import { workNameOf } from '../utils/workNames'
 import { recordKindsOf } from '../utils/recordForm'
 import { openFormName } from './placeState'
-import { pieceInView } from './piecePageState'
+import { workInView } from './workPageState'
 import { place } from './placeState'
 import { refusals } from './writeState'
 import { sendWrite } from './writeState'
@@ -25,22 +25,22 @@ import { siteFacts } from './siteData'
 import { startTextOf } from '../utils/recordForm'
 import { watch } from 'vue'
 
-const NO_PIECE_LABEL = 'none'
+const NO_WORK_LABEL = 'none'
 const RECORD_FORM = 'record' satisfies FormName
 
-/** What the event is of: `w-12` and the piece's handle, or none. */
+/** What the event is of: `w-12` and the work's handle, or none. */
 type RecordTarget = { readonly label: string; readonly handle?: string }
 
 /**
- * What an event recorded now is of: off a piece's page, no piece; on one, the piece when it is open. Undefined on the
- * page of a piece that is closed or that the data lacks: nothing is recorded there.
+ * What an event recorded now is of: off a work's page, no work; on one, the work when it is open. Undefined on the
+ * page of a work that is closed or that the data lacks: nothing is recorded there.
  */
 export const recordTarget = computed((): RecordTarget | undefined => {
-  if (!isPiecePlace(place.value)) {
-    return { label: NO_PIECE_LABEL }
+  if (!isWorkPlace(place.value)) {
+    return { label: NO_WORK_LABEL }
   }
-  const open = pieceInView.value && !pieceInView.value.closed ? pieceInView.value : undefined
-  return open ? { label: pieceNameOf(open), handle: open.handle } : undefined
+  const open = workInView.value && !workInView.value.closed ? workInView.value : undefined
+  return open ? { label: workNameOf(open), handle: open.handle } : undefined
 })
 
 /** What the form is named by: the start of its drafts' names, and its write's and its refusal's. */
@@ -53,7 +53,7 @@ export const recordKinds = computed(() => {
   return recordKindsOf(siteFacts.value?.eventFields ?? {})
 })
 
-/** The kind chosen for this piece: the draft's, else the first. */
+/** The kind chosen for this work: the draft's, else the first. */
 export const chosenKind = computed(() => {
   const kept = drafts[`${recordFormName.value}/kind`]
   return (
@@ -128,7 +128,7 @@ function dismissRecordRefusals(): void {
   }
 }
 
-/** Opens the form on the piece in view; false when that piece is closed or the data lacks it, or a write is under way. */
+/** Opens the form on the work in view; false when that work is closed or the data lacks it, or a write is under way. */
 export function openRecordForm(): boolean {
   if (!recordTarget.value || !siteFacts.value || writeUnderWay.value) {
     return false
@@ -144,7 +144,7 @@ export function closeRecordForm(): void {
   focusList()
 }
 
-/** Closes the form and drops everything typed in it for this piece, whatever the kind. */
+/** Closes the form and drops everything typed in it for this work, whatever the kind. */
 export function discardRecordForm(): void {
   for (const name of Object.keys(drafts)) {
     if (name.startsWith(`${recordFormName.value}/`)) {
@@ -174,7 +174,7 @@ export async function sendRecordForm(): Promise<void> {
   }
 }
 
-/** The form is of a piece, or of none: it ends when the owner goes to another piece, or the piece is closed. */
+/** The form is of a work, or of none: it ends when the owner goes to another work, or the work is closed. */
 watch(
   () => {
     return recordTarget.value?.label

@@ -10,13 +10,13 @@ import { gitSaying } from './helpers/fixtures'
 import { it } from 'vitest'
 import { newEvent } from './helpers/fixtures'
 import { valuesOf } from './helpers/assertions'
-import { noTasksWords } from '../../site/src/utils/pieceRows'
-import { paperRows } from '../../site/src/utils/pieceRows'
-import { storyRows } from '../../site/src/utils/pieceRows'
-import { stageWords } from '../../site/src/utils/pieceLook'
-import { taskRows } from '../../site/src/utils/pieceRows'
-import { pieceAgentState } from '../../site/src/utils/pieceLook'
-import { pieceAgentsWords } from '../../site/src/utils/pieceLook'
+import { noSubtasksWords } from '../../site/src/utils/workRows'
+import { paperRows } from '../../site/src/utils/workRows'
+import { storyRows } from '../../site/src/utils/workRows'
+import { stageWords } from '../../site/src/utils/workLook'
+import { subtaskRows } from '../../site/src/utils/workRows'
+import { workAgentState } from '../../site/src/utils/workLook'
+import { workAgentsWords } from '../../site/src/utils/workLook'
 import { rowAsNow } from '../../site/src/utils/activityRows'
 import { answerableOf } from '../../site/src/utils/answerable'
 import { goneWords } from '../../site/src/utils/settlements'
@@ -44,19 +44,19 @@ const factsAt = (now = NOW_MS) => {
 }
 
 describe(inboxRows.name, () => {
-  it('lists the groups as INBOX_GROUPS orders them: Needs you by what holds work up first, Pieces, At work, Left open oldest first', () => {
+  it('lists the groups as INBOX_GROUPS orders them: Needs you by what holds work up first, Works, Running, Left open oldest first', () => {
     writeScenario(repo.path)
     const rows = inboxRows(factsAt(), NOW_MS)
     const described = rows.map((row) => {
       return withoutId(`${row.group}:${row.name}:${row.pill}`)
     })
     expect(described.join()).toBe(
-      'needs:Q1:holds up,needs:Q2:you do,needs:Q3:new law?,pieces:w-1:running,work:a1:at work,left:id:put off'
+      'needs:Q1:holds up,needs:Q2:you do,needs:Q3:new law?,works:w-1:running,running:a1:running,left:id:put off'
     )
     expect(valuesOf(rows, 'needsYou')).toEqual([true, true, true, false, false, false])
     expect(
       rows.find((row) => {
-        return row.group === 'pieces'
+        return row.group === 'works'
       })?.progress
     ).toEqual({ done: 0, all: 2 })
   })
@@ -127,7 +127,7 @@ describe(inboxRows.name, () => {
     ).toBe('no report')
   })
 
-  it('should list an agent that ended without a report in At work after those at work, its title saying so, with its last sign and what it was doing', () => {
+  it('should list an agent that ended without a report in Running after those running, its title saying so, with its last sign and what it was doing', () => {
     writeScenario(repo.path)
     const lastSignAt = '2026-12-13T11:10:00Z'
     writeEvents(
@@ -140,7 +140,7 @@ describe(inboxRows.name, () => {
     const activity = { at: lastSignAt, worktree: '', start: 'abc', commits: 0, files: [], doing }
     saveAgentActivityAndPrune(repo.path, { agent: 'a3', activity }, NOW_MS)
     const rows = inboxRows(factsAt(), NOW_MS).filter((row) => {
-      return row.group === 'work'
+      return row.group === 'running'
     })
     expect(valuesOf(rows, 'name')).toEqual(['a1', 'a3'])
     expect(rows[1]).toMatchObject({ pill: 'no report', tone: 'quiet', at: lastSignAt })
@@ -149,27 +149,27 @@ describe(inboxRows.name, () => {
     )
     expect(rows[1]?.title).not.toMatch(/now/i)
     expect(rows[1]).not.toHaveProperty('changes')
-    expect(rows[0]?.pill).toBe('at work')
+    expect(rows[0]?.pill).toBe('running')
   })
 })
 
-describe(pieceAgentState.name, () => {
-  it('is at work while an agent showed a sign of life within SILENT_END_MS, ended after, and idle with no agent', () => {
+describe(workAgentState.name, () => {
+  it('is running while an agent showed a sign of life within SILENT_END_MS, ended after, and idle with no agent', () => {
     writeScenario(repo.path)
     const facts = factsAt(TWO_HOURS_LATER_MS)
-    // there is one: the scenario opens one piece
-    const piece = facts.pieces[0]!
-    expect(pieceAgentState(piece, NOW_MS)).toBe('run')
-    expect(pieceAgentState(piece, TWO_HOURS_LATER_MS)).toBe('ended')
-    expect(pieceAgentState({ ...piece, agents: [] }, NOW_MS)).toBe('idle')
+    // there is one: the scenario opens one work
+    const work = facts.works[0]!
+    expect(workAgentState(work, NOW_MS)).toBe('run')
+    expect(workAgentState(work, TWO_HOURS_LATER_MS)).toBe('ended')
+    expect(workAgentState({ ...work, agents: [] }, NOW_MS)).toBe('idle')
   })
 })
 
-describe(pieceAgentsWords.name, () => {
-  const piece = () => {
+describe(workAgentsWords.name, () => {
+  const work = () => {
     writeScenario(repo.path)
-    // there is one: the scenario opens one piece
-    return factsAt().pieces[0]!
+    // there is one: the scenario opens one work
+    return factsAt().works[0]!
   }
   const SIGN_AT = '2026-12-13T12:00:00Z'
   const SIGN_MS = Date.parse(SIGN_AT)
@@ -177,21 +177,21 @@ describe(pieceAgentsWords.name, () => {
     return { id, role: 'r', joinedAt: SIGN_AT, lastSignAt: SIGN_AT, hasBrief: false, hasReport: false, ...fields }
   }
   const wordsOf = (agents: readonly SiteAgent[], now: number) => {
-    return pieceAgentsWords({ ...piece(), agents }, now)
+    return workAgentsWords({ ...work(), agents }, now)
   }
 
-  it('should count the agents of a piece, and of them those at work and those that ended without a report', () => {
+  it('should count the agents of a work, and of them those running and those that ended without a report', () => {
     const reportedAgent = agent('a3', { reportedAt: '2026-12-13T12:05:00Z' })
     const silent = agent('a2', { lastSignAt: '2026-12-13T09:00:00Z' })
     expect(wordsOf([], SIGN_MS)).toBe('none')
     expect(wordsOf([reportedAgent], SIGN_MS)).toBe('1, all reported')
-    expect(wordsOf([agent('a1'), reportedAgent], SIGN_MS)).toBe('2, 1 at work')
+    expect(wordsOf([agent('a1'), reportedAgent], SIGN_MS)).toBe('2, 1 running')
     expect(wordsOf([silent, reportedAgent], SIGN_MS)).toBe('2, 1 ended without a report')
-    expect(wordsOf([agent('a1'), silent, reportedAgent], SIGN_MS)).toBe('3, 1 at work, 1 ended without a report')
+    expect(wordsOf([agent('a1'), silent, reportedAgent], SIGN_MS)).toBe('3, 1 running, 1 ended without a report')
   })
 
-  it('should say at work for an agent silent for exactly SILENT_END_MS, and ended a millisecond after', () => {
-    expect(wordsOf([agent('a1')], SIGN_MS + SILENT_END_MS)).toBe('1, 1 at work')
+  it('should say running for an agent silent for exactly SILENT_END_MS, and ended a millisecond after', () => {
+    expect(wordsOf([agent('a1')], SIGN_MS + SILENT_END_MS)).toBe('1, 1 running')
     expect(wordsOf([agent('a1')], SIGN_MS + SILENT_END_MS + 1)).toBe('1, 1 ended without a report')
   })
 })
@@ -210,7 +210,7 @@ describe(rowAsNow.name, () => {
   it('should say of an open run with no sign of life for longer than SILENT_END_MS that it ended without a report', () => {
     const { facts, row, sentMs } = openRun()
     const sent = clockTime(row.run!.sentAt)
-    expect(rowAsNow(row, facts, sentMs + SILENT_END_MS)).toEqual({ tone: row.tone, text: `sent ${sent}, at work` })
+    expect(rowAsNow(row, facts, sentMs + SILENT_END_MS)).toEqual({ tone: row.tone, text: `sent ${sent}, running` })
     expect(rowAsNow(row, facts, sentMs + SILENT_END_MS + 1)).toEqual({
       tone: 'quiet',
       text: `sent ${sent}, ended without a report, its last sign ${sent}`,
@@ -224,7 +224,7 @@ describe(rowAsNow.name, () => {
     saveAgentActivityAndPrune(repo.path, { agent: 'a1', activity }, NOW_MS)
     const facts = factsAt()
     const signMs = Date.parse(signAt)
-    expect(rowAsNow(row, facts, signMs + SILENT_END_MS).text).toMatch(/, at work$/)
+    expect(rowAsNow(row, facts, signMs + SILENT_END_MS).text).toMatch(/, running$/)
     expect(rowAsNow(row, facts, signMs + SILENT_END_MS + 1).text).toContain(`its last sign ${clockTime(signAt)}`)
     expect(rowAsNow(row, undefined, signMs + 10 * SILENT_END_MS)).toEqual({ tone: row.tone, text: row.text })
     const reportedRow = activityRows(facts).find((one) => {
@@ -266,12 +266,14 @@ describe(activityRows.name, () => {
   })
 })
 
-describe(noTasksWords.name, () => {
-  it('says there is no plan, or no task line in the plan, and where the design is when there is one', () => {
-    expect(noTasksWords({})).toMatch(/^No plan yet: .*line each\.$/)
-    expect(noTasksWords({ plan: 'p.md' })).toMatch(/^The plan has no .*lines\.$/)
-    expect(noTasksWords({ plan: 'p.md', design: 'd.md' })).toMatch(/lines\. Its design is under Design \(d\)\.$/)
-    expect(noTasksWords({ design: 'd.md' })).toMatch(/^No plan yet: .*Design \(d\)\.$/)
+describe(noSubtasksWords.name, () => {
+  it('says there is no plan, or no subtask line in the plan, and where the design is when there is one', () => {
+    expect(noSubtasksWords({})).toMatch(/^No plan yet: .*line each\.$/)
+    expect(noSubtasksWords({ plan: 'p.md' })).toMatch(/^The plan has no .*lines\.$/)
+    expect(noSubtasksWords({ plan: 'p.md', design: 'd.md' })).toMatch(
+      /lines\. Its design is under Design \(d\)\.$/
+    )
+    expect(noSubtasksWords({ design: 'd.md' })).toMatch(/^No plan yet: .*Design \(d\)\.$/)
   })
 })
 
@@ -296,8 +298,8 @@ describe(paperRows.name, () => {
     writeFileIn(repo.path, '.work/2026-12-13-w-1-site/2-notes.md', 'hi')
     writeFileIn(repo.path, '.work/2026-12-13-w-1-site/3-pic.png', '\0x')
     const facts = factsAt()
-    // there is one: the scenario opens one piece
-    const described = paperRows(facts.pieces[0]!).map((row) => {
+    // there is one: the scenario opens one work
+    const described = paperRows(facts.works[0]!).map((row) => {
       return `${row.pill}:${row.title}:${row.meta}:${row.note ?? ''}`
     })
     expect(described).toEqual([
@@ -318,14 +320,14 @@ describe(storyRows.name, () => {
     )
     writeScenario(repo.path)
     const facts = factsAt()
-    // there is one: the scenario opens one piece
-    const run = storyRows(facts.pieces[0]!, facts, NOW_MS).find((row) => {
+    // there is one: the scenario opens one work
+    const run = storyRows(facts.works[0]!, facts, NOW_MS).find((row) => {
       return row.name === 'a1'
     })
     expect(run?.thing).toMatchObject({ kind: 'run', dispatch: { type: 'agent-dispatched', what: 'build' } })
   })
 
-  it('should show an agent that ended without a report as no report, by its last sign, not pinned as at work', () => {
+  it('should show an agent that ended without a report as no report, by its last sign, not pinned as running', () => {
     writeScenario(repo.path)
     const work = 'w-1-site'
     const lastSignAt = '2026-12-13T12:20:00Z'
@@ -342,8 +344,8 @@ describe(storyRows.name, () => {
       newEvent('agent-joined', { work, by: 'hook', agent: 'a4', role: 'tester' })
     )
     const facts = factsAt(TWO_HOURS_LATER_MS)
-    // there is one: the scenario opens one piece
-    const rows = storyRows(facts.pieces[0]!, facts, TWO_HOURS_LATER_MS)
+    // there is one: the scenario opens one work
+    const rows = storyRows(facts.works[0]!, facts, TWO_HOURS_LATER_MS)
     const indexOf = (isRow: (row: (typeof rows)[number]) => boolean) => {
       return rows.findIndex(isRow)
     }
@@ -355,7 +357,7 @@ describe(storyRows.name, () => {
       ]
     expect(ended).toMatchObject({ pill: 'no report', tone: 'quiet', isNow: false, at: lastSignAt })
     expect(ended).not.toHaveProperty('since')
-    expect(rows[0]).toMatchObject({ name: 'a4', pill: 'at work', isNow: true })
+    expect(rows[0]).toMatchObject({ name: 'a4', pill: 'running', isNow: true })
     const foundIndex = indexOf((row) => {
       return row.thing.kind === 'event' && row.thing.event.type === 'found'
     })
@@ -378,9 +380,9 @@ describe(storyRows.name, () => {
     )
     writeEvents(repo.path, '2026-12-13T12:06:00Z', newEvent('settled', { event: made?.id, how: 'made-a-law' }))
     const facts = factsAt()
-    // there is one: the scenario opens one piece
+    // there is one: the scenario opens one work
     const metaOf = (id: string | undefined) => {
-      return storyRows(facts.pieces[0]!, facts, NOW_MS).find((row) => {
+      return storyRows(facts.works[0]!, facts, NOW_MS).find((row) => {
         return row.thing.kind === 'event' && row.thing.event.id === id
       })?.meta
     }
@@ -389,11 +391,11 @@ describe(storyRows.name, () => {
 })
 
 describe(goneWords.name, () => {
-  it('says how a row that left the Inbox was settled, when and by whom, and that a piece was closed', () => {
+  it('says how a row that left the Inbox was settled, when and by whom, and that a work was closed', () => {
     writeScenario(repo.path)
     const facts = factsAt()
-    // there are both: the scenario asks the question and opens the piece
-    const [question, piece] = [inboxRows(facts, NOW_MS)[0]!, inboxRows(facts, NOW_MS)[3]!]
+    // there are both: the scenario asks the question and opens the work
+    const [question, work] = [inboxRows(facts, NOW_MS)[0]!, inboxRows(facts, NOW_MS)[3]!]
     const event = facts.open.questions[0]?.asked.id
     writeEvents(
       repo.path,
@@ -401,7 +403,7 @@ describe(goneWords.name, () => {
       newEvent('settled', { by: 'owner', event, how: 'made-a-law', answer: 'yes' })
     )
     expect(goneWords(question, factsAt())).toMatch(/^Q1 was made into a law at \d\d:\d\d by you: yes\.$/)
-    expect(goneWords(piece, factsAt())).toBe('w-1 was closed.')
+    expect(goneWords(work, factsAt())).toBe('w-1 was closed.')
   })
 })
 
@@ -493,24 +495,24 @@ describe(answerableOf.name, () => {
 })
 
 describe(siteFacts.name, () => {
-  it('should give each piece its definition, its stage and what it owes, and each task its title without its model, its model and split reason', () => {
+  it('should give each work its definition, its stage and what it owes, and each subtask its title without its model, its model and split reason', () => {
     writeEvents(repo.path, '2026-12-13T12:00:00Z', newEvent('work-opened', { work: 'w-1-site', title: 'site' }))
     writeFileIn(repo.path, '.work/2026-12-13-w-1-site/1-plan.md', PLAN)
     writeEvents(repo.path, '2026-12-13T12:01:00Z', newEvent('work-opened', { work: 'w-2-bare', title: 'bare' }))
     writeFileIn(repo.path, '.work/2026-12-13-w-2-bare/1-plan.md', '### Task 1: Only\n')
-    const [site, bare] = factsAt().pieces
+    const [site, bare] = factsAt().works
     expect(site?.definition).toEqual({
       claudeReview: false,
       ownerReview: false,
-      tasks: [
+      subtasks: [
         { n: 1, title: 'First', model: 'opus' },
         { n: 2, title: 'Second', model: 'sonnet', split: 'scope' },
       ],
     })
-    expect(site?.stage).toMatchObject({ kind: 'task', task: { n: 1 } })
-    expect(site?.owed).toBe('task 1, First: a sub agent on opus whose brief begins Work: w-1-site.task-1')
+    expect(site?.stage).toMatchObject({ kind: 'subtask', subtask: { n: 1 } })
+    expect(site?.owed).toBe('subtask 1, First: a sub agent on opus whose brief begins Work: w-1-site.task-1')
     expect(
-      site?.tasks.map(({ title, model, split }) => {
+      site?.subtasks.map(({ title, model, split }) => {
         return { title, model, split }
       })
     ).toEqual([
@@ -521,26 +523,26 @@ describe(siteFacts.name, () => {
     expect(bare?.stage.kind).toBe('no-definition')
     expect(bare?.owed).toContain('a definition, the head of its plan')
     expect(
-      bare?.tasks.map(({ title, model }) => {
+      bare?.subtasks.map(({ title, model }) => {
         return { title, model }
       })
     ).toEqual([{ title: 'Only', model: undefined }])
   })
 })
 
-describe('the stage of a piece in the Pieces group of the Inbox, and the model of a task on its page', () => {
-  it('should give a piece row its stage beside its progress, none once closed, and a task row its model and split reason as its note', () => {
+describe('the stage of a work in the Works group of the Inbox, and the model of a subtask on its page', () => {
+  it('should give a work row its stage beside its progress, none once closed, and a subtask row its model and split reason as its note', () => {
     writeEvents(repo.path, '2026-12-13T12:00:00Z', newEvent('work-opened', { work: 'w-1-site', title: 'site' }))
     writeFileIn(repo.path, '.work/2026-12-13-w-1-site/1-plan.md', PLAN)
     const row = inboxRows(factsAt(), NOW_MS).find((one) => {
-      return one.group === 'pieces'
+      return one.group === 'works'
     })
-    expect([row?.stage, row?.progress]).toEqual(['task 1', { done: 0, all: 2 }])
-    // there is one: the piece has a plan
-    const open = factsAt().pieces[0]!
+    expect([row?.stage, row?.progress]).toEqual(['subtask 1', { done: 0, all: 2 }])
+    // there is one: the work has a plan
+    const open = factsAt().works[0]!
     expect(
-      taskRows(open).map((task) => {
-        return task.note
+      subtaskRows(open).map((subtask) => {
+        return subtask.note
       })
     ).toEqual(['opus', 'sonnet, split: scope'])
     writeEvents(
@@ -548,11 +550,11 @@ describe('the stage of a piece in the Pieces group of the Inbox, and the model o
       '2026-12-13T12:10:00Z',
       newEvent('work-closed', { work: 'w-1-site', outcome: 'given-up' })
     )
-    const closed = factsAt().pieces[0]!
+    const closed = factsAt().works[0]!
     expect(stageWords(closed)).toBe('')
     expect(
       inboxRows(factsAt(), NOW_MS).filter((one) => {
-        return one.group === 'pieces'
+        return one.group === 'works'
       })
     ).toEqual([])
   })

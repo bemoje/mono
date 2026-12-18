@@ -1,4 +1,4 @@
-import type { WorkEvent } from '../events/workEvent'
+import type { WrittenEvent } from '../events/writtenEvent'
 import { questionTextOf } from '../events/questions'
 import { questionName } from '../events/questions'
 import { readEvents } from '../database/eventsTable'
@@ -16,7 +16,7 @@ function shortened(text: string): string {
 }
 
 /** What a thing to settle is, in short. */
-function matterSummary(event: WorkEvent, events: readonly WorkEvent[]): string {
+function matterSummary(event: WrittenEvent, events: readonly WrittenEvent[]): string {
   switch (event.type) {
     case 'awaiting-owner':
     case 'law-proposal': {
@@ -43,7 +43,7 @@ function matterSummary(event: WorkEvent, events: readonly WorkEvent[]): string {
   }
 }
 
-function recordedSummary(event: WorkEvent): string {
+function recordedSummary(event: WrittenEvent): string {
   switch (event.type) {
     case 'decision': {
       return `${shortened(event.what)} (${shortened(event.why)})`
@@ -66,7 +66,7 @@ function recordedSummary(event: WorkEvent): string {
   }
 }
 
-function ownerDoingLine(event: WorkEvent, events: readonly WorkEvent[]): string {
+function ownerDoingLine(event: WrittenEvent, events: readonly WrittenEvent[]): string {
   switch (event.type) {
     case 'settled': {
       const asked = events.find((one) => {
@@ -79,10 +79,10 @@ function ownerDoingLine(event: WorkEvent, events: readonly WorkEvent[]): string 
       return `${asked ? matterSummary(asked, events) : event.event}: settled as ${event.how}`
     }
     case 'work-opened': {
-      return `Piece opened: ${event.work ?? ''}: ${shortened(event.title)}`
+      return `Work opened: ${event.work ?? ''}: ${shortened(event.title)}`
     }
     case 'work-closed': {
-      return `Piece closed: ${event.work ?? ''} (${event.outcome})`
+      return `Work closed: ${event.work ?? ''} (${event.outcome})`
     }
     default: {
       return `Recorded ${event.type}: ${recordedSummary(event)}`.trimEnd()

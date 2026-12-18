@@ -2,19 +2,19 @@
  * What needs attention: a short list of what someone must do now, each saying who and
  * what, made from what ./gatherStatus.ts gathered.
  *
- * An item is said to its reader and nowhere else: the page shows the owner none of them, but with the piece of work one
+ * An item is said to its reader and nowhere else: the page shows the owner none of them, but with the work one
  * belongs to. At most `MAX_LINES_PER_READER` lines are printed to one reader, the most urgent first.
  */
 import type { AgentStatus } from '../agents/agentStatus'
-import type { PieceStatus } from './gatherStatus'
+import type { WorkStatus } from './gatherStatus'
 import type { StatusFacts } from './gatherStatus'
-import type { WorkEvent } from '../events/workEvent'
-import { SHORT_SHA_LENGTH } from '../pieces/commits'
+import type { WrittenEvent } from '../events/writtenEvent'
+import { SHORT_SHA_LENGTH } from '../works/commits'
 import { agentStateAt } from '../agents/agentStatus'
 import { dayOf } from '../events/dayOf'
 import { daysToMs } from '@bemoje/date/daysToMs'
 import { openMatters } from '../events/openMatters'
-import { owedNext } from '../pieces/pieceStage'
+import { owedNext } from '../works/workStage'
 import { questionName } from '../events/questions'
 
 export type AttentionItem = {
@@ -33,7 +33,7 @@ const RANK_OF_KIND = {
   readyToClose: 1,
   unansweredReport: 1,
   endedWithoutReport: 1,
-  commitWithNoTask: 2,
+  commitWithNoSubtask: 2,
   staleCitation: 3,
   longOpen: 4,
   leftOpen: 5,
@@ -49,7 +49,7 @@ const MINUTE_LENGTH = '2026-12-15T20:25'.length
 const MAX_LINES_PER_READER = 10
 
 /** What the hooks record by themselves: no answer to an agent's report. */
-const TYPES_THAT_DO_NOT_ANSWER_A_REPORT: ReadonlySet<WorkEvent['type']> = new Set([
+const TYPES_THAT_DO_NOT_ANSWER_A_REPORT: ReadonlySet<WrittenEvent['type']> = new Set([
   'agent-reported',
   // An agent-joined may land after the report it belongs to
   'agent-joined',
@@ -57,38 +57,38 @@ const TYPES_THAT_DO_NOT_ANSWER_A_REPORT: ReadonlySet<WorkEvent['type']> = new Se
 ])
 
 /** The things left open until someone settles them. */
-const LEFT_OPEN_TYPES: ReadonlySet<WorkEvent['type']> = new Set(['deferred', 'blocked', 'found'])
+const LEFT_OPEN_TYPES: ReadonlySet<WrittenEvent['type']> = new Set(['deferred', 'blocked', 'found'])
 
-/** The commits of an open piece with a plan that name no task of it. */
-function commitsWithNoTaskItems(status: PieceStatus): AttentionItem[] {
-  const work = status.piece.handle
-  return status.commitsWithNoTask.map((commit) => {
+/** The commits of an open work with a plan that name no subtask of it. */
+function commitsWithNoSubtaskItems(status: WorkStatus): AttentionItem[] {
+  const work = status.work.handle
+  return status.commitsWithNoSubtask.map((commit) => {
     const shortSha = commit.sha.slice(0, SHORT_SHA_LENGTH)
     return {
       who: 'lead',
       say: `commit ${shortSha} ("${commit.subject}") of ${work} has no Task: line: place it with yarn work event commit-placed --work ${work} --commit ${shortSha} [--task N]`,
       key: `no-task:${commit.sha}`,
       work,
-      rank: RANK_OF_KIND.commitWithNoTask,
+      rank: RANK_OF_KIND.commitWithNoSubtask,
     }
   })
 }
 
-/** An open piece whose plan's tasks are all done: what it owes on its way to be closed, said once a stage. */
-function readyToCloseItems(status: PieceStatus): AttentionItem[] {
-  const work = status.piece.handle
-  const isEveryTaskDone =
-    status.tasks.length > 0 &&
-    status.tasks.every((task) => {
-      return task.state === 'done'
+/** An open work whose plan's subtasks are all done: what it owes on its way to be closed, said once a stage. */
+function readyToCloseItems(status: WorkStatus): AttentionItem[] {
+  const work = status.work.handle
+  const isEverySubtaskDone =
+    status.subtasks.length > 0 &&
+    status.subtasks.every((subtask) => {
+      return subtask.state === 'done'
     })
-  if (!isEveryTaskDone) {
+  if (!isEverySubtaskDone) {
     return []
   }
   return [
     {
       who: 'lead',
-      say: `every task of ${work} is done and it is still open; next: ${owedNext(status.stage, work)}`,
+      say: `every subtask of ${work} is done and it is still open; next: ${owedNext(status.stage, work)}`,
       key: `close:${work}:${status.stage.kind}`,
       work,
       rank: RANK_OF_KIND.readyToClose,
@@ -97,8 +97,8 @@ function readyToCloseItems(status: PieceStatus): AttentionItem[] {
 }
 
 /**
- * An agent reported, and nothing of its piece followed: its last report alone (an agent that stops while it waits on
- * work of its own reports at every stop), while its piece is open and the agent is not at work again.
+ * An agent reported, and nothing of its work followed: its last report alone (an agent that stops while it waits on
+ * work of its own reports at every stop), while its work is open and the agent is not running again.
  *
  * @param now - Milliseconds since 1970.
  */
@@ -106,29 +106,29 @@ function unansweredReportItems(facts: StatusFacts, now: number): AttentionItem[]
   const { events } = facts
   const lastReportOfAgent = new Map<
     string,
-    { readonly report: WorkEvent; readonly work: string; readonly index: number }
+    { readonly report: WrittenEvent; readonly work: string; readonly index: number }
   >()
   events.forEach((event, index) => {
     if (event.type === 'agent-reported' && event.work) {
-      const agentOfPiece = `${event.work} ${event.agent ?? event.id}`
-      lastReportOfAgent.set(agentOfPiece, { report: event, work: event.work, index })
+      const agentOfWork = `${event.work} ${event.agent ?? event.id}`
+      lastReportOfAgent.set(agentOfWork, { report: event, work: event.work, index })
     }
   })
-  return [...lastReportOfAgent].flatMap(([agentOfPiece, { report, work, index }]): AttentionItem[] => {
-    const status = facts.pieces.find((one) => {
-      return one.piece.handle === work
+  return [...lastReportOfAgent].flatMap(([agentOfWork, { report, work, index }]): AttentionItem[] => {
+    const status = facts.works.find((one) => {
+      return one.work.handle === work
     })
-    if (!status || status.piece.closed) {
+    if (!status || status.work.closed) {
       return []
     }
     const agent = status.agents.find((one) => {
       return one.id === report.agent
     })
-    const isAtWorkAgain = agent !== undefined && agentStateAt(agent, now) === 'at-work'
+    const isRunningAgain = agent !== undefined && agentStateAt(agent, now) === 'running'
     const isAnswered = events.slice(index + 1).some((later) => {
       return later.work === work && !TYPES_THAT_DO_NOT_ANSWER_A_REPORT.has(later.type)
     })
-    if (isAtWorkAgain || isAnswered) {
+    if (isRunningAgain || isAnswered) {
       return []
     }
     const name = [agent?.role ?? 'agent', report.agent].filter(Boolean).join(' ')
@@ -136,7 +136,7 @@ function unansweredReportItems(facts: StatusFacts, now: number): AttentionItem[]
       {
         who: 'lead',
         say: `the ${name} of ${work} has reported: read its report, and record what follows`,
-        key: `reported:${agentOfPiece}`,
+        key: `reported:${agentOfWork}`,
         work,
         rank: RANK_OF_KIND.unansweredReport,
       },
@@ -145,23 +145,23 @@ function unansweredReportItems(facts: StatusFacts, now: number): AttentionItem[]
 }
 
 /**
- * An agent of an open piece, or of none, that ended without a report, until a report of it is recorded: its last sign,
+ * An agent of an open work, or of none, that ended without a report, until a report of it is recorded: its last sign,
  * its worktree while it is there, and the command that records what it did.
  *
  * @param now - Milliseconds since 1970.
  */
 function endedWithoutReportItems(facts: StatusFacts, now: number): AttentionItem[] {
-  const ofOpenPieces = facts.pieces.flatMap((status) => {
-    return status.piece.closed
+  const ofOpenWorks = facts.works.flatMap((status) => {
+    return status.work.closed
       ? []
       : status.agents.map((agent) => {
-          return { agent, work: status.piece.handle }
+          return { agent, work: status.work.handle }
         })
   })
-  const ofNoPiece = facts.agentsWithNoPiece.map((agent) => {
+  const ofNoWork = facts.agentsWithNoWork.map((agent) => {
     return { agent, work: undefined }
   })
-  return [...ofOpenPieces, ...ofNoPiece].flatMap(({ agent, work }): AttentionItem[] => {
+  return [...ofOpenWorks, ...ofNoWork].flatMap(({ agent, work }): AttentionItem[] => {
     if (agentStateAt(agent, now) !== 'ended') {
       return []
     }
@@ -178,13 +178,13 @@ function endedWithoutReportItems(facts: StatusFacts, now: number): AttentionItem
 }
 
 function endedWithoutReportText(agent: AgentStatus, work: string | undefined): string {
-  const ofPiece = work ? ` of ${work}` : ''
+  const ofWork = work ? ` of ${work}` : ''
   const lastSign = `${agent.lastSignAt.slice(0, MINUTE_LENGTH)} UTC`
   const worktree = agent.worktree ? `, its worktree ${agent.worktree}` : ''
-  return `the ${agent.role} ${agent.id}${ofPiece} ended without a report (its last sign ${lastSign}${worktree}): find what it did, and record it with yarn work event agent-reported --agent ${agent.id} --did ... --needs ...`
+  return `the ${agent.role} ${agent.id}${ofWork} ended without a report (its last sign ${lastSign}${worktree}): find what it did, and record it with yarn work event agent-reported --agent ${agent.id} --did ... --needs ...`
 }
 
-/** A paper of an open piece that cites a law that does not stand. */
+/** A paper of an open work that cites a law that does not stand. */
 function staleCitationItems(facts: StatusFacts): AttentionItem[] {
   return facts.staleCitations.map((citation) => {
     return {
@@ -197,7 +197,7 @@ function staleCitationItems(facts: StatusFacts): AttentionItem[] {
 }
 
 /** What a thing that is the owner's to settle says; nothing of a thing that is not the owner's. */
-function ownersMatterText(matter: WorkEvent): string | undefined {
+function ownersMatterText(matter: WrittenEvent): string | undefined {
   switch (matter.type) {
     case 'awaiting-owner': {
       return matter.question
@@ -259,12 +259,12 @@ function leftOpenItems(facts: StatusFacts, now: number): AttentionItem[] {
 
 /** Everything that needs doing now, by whom, the most urgent first, each thing once. */
 export function attentionOf(facts: StatusFacts, now: number): AttentionItem[] {
-  const openPieces = facts.pieces.filter((status) => {
-    return !status.piece.closed
+  const openWorks = facts.works.filter((status) => {
+    return !status.work.closed
   })
   const items = [
-    ...openPieces.flatMap((status) => {
-      return [...commitsWithNoTaskItems(status), ...readyToCloseItems(status)]
+    ...openWorks.flatMap((status) => {
+      return [...commitsWithNoSubtaskItems(status), ...readyToCloseItems(status)]
     }),
     ...unansweredReportItems(facts, now),
     ...endedWithoutReportItems(facts, now),

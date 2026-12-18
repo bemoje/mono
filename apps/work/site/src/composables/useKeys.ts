@@ -5,7 +5,7 @@
  *
  * Which scope has a press:
  * - An open overlay is the only scope: the page behind it is inert. Otherwise the scopes are tried in the order of
- *   `KEY_SCOPES`, the first in front: form, answering, selectedThing, piece, splitter, list, everywhere.
+ *   `KEY_SCOPES`, the first in front: form, answering, selectedThing, work, splitter, list, everywhere.
  * - In a field only the keys marked `inField` are tried; on a held key's repeat only those that move.
  * - The first handler that does not return `false` acts, and the press ends there, its default prevented. When none
  *   acts, the browser has it, but for a key the console claims (Ctrl K, `/`) outside a field, and Ctrl K in one.

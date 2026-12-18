@@ -3,7 +3,7 @@
  */
 import type { AttentionItem } from './attention'
 import type { RunGit } from '../git/runGit'
-import { WORK_FOLDER } from '../workFolder'
+import { STATE_FOLDER } from '../stateFolder'
 import { askDueApprovals } from './approvalQuestions'
 import { attentionOf } from './attention'
 import { deleteEventsClosedLongAgo } from '../database/eventsTable'
@@ -14,7 +14,7 @@ import path from 'node:path'
 import { statusText } from './statusText'
 
 /** The status file, from the root of the main checkout. */
-export const STATUS_FILE = `${WORK_FOLDER}/status.md`
+export const STATUS_FILE = `${STATE_FOLDER}/status.md`
 
 /** Writes `text` to `file` whole: a temporary name first, then put in place. */
 function writeFileAtomically(file: string, text: string): void {

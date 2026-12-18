@@ -15,19 +15,19 @@ import LawChips from './components/LawChips.vue'
 import LawKeyHints from './components/LawKeyHints.vue'
 import LawList from './components/LawList.vue'
 import LawPane from './components/LawPane.vue'
-import OpenPieceDialog from './components/OpenPieceDialog.vue'
-import PieceHead from './components/PieceHead.vue'
-import PieceKeyHints from './components/PieceKeyHints.vue'
-import PieceList from './components/PieceList.vue'
-import PiecePagePane from './components/PiecePagePane.vue'
-import type { PiecePlace } from './utils/pieceNames'
+import OpenWorkDialog from './components/OpenWorkDialog.vue'
+import WorkHead from './components/WorkHead.vue'
+import WorkKeyHints from './components/WorkKeyHints.vue'
+import WorkList from './components/WorkList.vue'
+import WorkPagePane from './components/WorkPagePane.vue'
+import type { WorkPlace } from './utils/workNames'
 import type { Place } from './stores/placeState'
 import RecordPane from './components/RecordPane.vue'
 import { closeOverlay } from './stores/placeState'
 import { computed } from 'vue'
 import { followChanges } from './api/changeStream'
 import { goTo } from './stores/placeState'
-import { isPiecePlace } from './utils/pieceNames'
+import { isWorkPlace } from './utils/workNames'
 import { needsYouCount } from './stores/siteData'
 import { onMounted } from 'vue'
 import { onUnmounted } from 'vue'
@@ -54,18 +54,18 @@ type PlaceViews = {
   readonly keys: Component
 }
 
-/** The views of each place; every piece's page has the same. */
-const VIEWS_OF_PLACE: Readonly<Record<Exclude<Place, PiecePlace> | 'piece', PlaceViews>> = {
+/** The views of each place; every work's page has the same. */
+const VIEWS_OF_PLACE: Readonly<Record<Exclude<Place, WorkPlace> | 'work', PlaceViews>> = {
   inbox: { tools: InboxChips, list: InboxList, pane: InboxPane, keys: InboxKeyHints },
   activity: { tools: ActivityChips, list: ActivityList, pane: ActivityRowPane, keys: ActivityKeyHints },
   laws: { tools: LawChips, list: LawList, pane: LawPane, keys: LawKeyHints },
-  piece: { head: PieceHead, list: PieceList, pane: PiecePagePane, keys: PieceKeyHints },
+  work: { head: WorkHead, list: WorkList, pane: WorkPagePane, keys: WorkKeyHints },
 }
 
 const stops: (() => void)[] = []
 
 const views = computed(() => {
-  return VIEWS_OF_PLACE[isPiecePlace(place.value) ? 'piece' : place.value]
+  return VIEWS_OF_PLACE[isWorkPlace(place.value) ? 'work' : place.value]
 })
 
 useKeys('everywhere', {
@@ -84,11 +84,11 @@ useKeys('everywhere', {
   search: () => {
     openPalette()
   },
-  goPiece: () => {
-    openPalette('piece')
+  goWork: () => {
+    openPalette('work')
   },
   record: openRecordForm,
-  openPiece: () => {
+  openWork: () => {
     showOverlay('open')
   },
 })
@@ -132,7 +132,7 @@ function reloadPage(): void {
     <template #keys><component :is="views.keys" /></template>
     <template #overlay>
       <KeysSheet v-if="overlay === 'keys'" @close="closeOverlay" />
-      <OpenPieceDialog v-else-if="overlay === 'open'" @close="closeOverlay" />
+      <OpenWorkDialog v-else-if="overlay === 'open'" @close="closeOverlay" />
       <CommandPalette v-else-if="overlay === 'search'" @close="closeOverlay" />
     </template>
   </ConsoleShell>

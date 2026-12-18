@@ -1,5 +1,5 @@
-import type { NewWorkEvent } from '../../events/workEvent'
-import type { WorkEvent } from '../../events/workEvent'
+import type { NewEvent } from '../../events/writtenEvent'
+import type { WrittenEvent } from '../../events/writtenEvent'
 import { afterEach } from 'vitest'
 import { appendEvents } from '../../database/eventsTable'
 import { beforeEach } from 'vitest'
@@ -31,7 +31,7 @@ export function useTempRepo(): { readonly path: string } {
 }
 
 /** Writes events into the database of `mainCheckout` at the ISO time `at`, as the commands do. */
-export function writeEvents(mainCheckout: string, at: string, ...events: NewWorkEvent[]): WorkEvent[] {
+export function writeEvents(mainCheckout: string, at: string, ...events: NewEvent[]): WrittenEvent[] {
   return appendEvents(mainCheckout, events, { now: Date.parse(at) })
 }
 
@@ -41,7 +41,7 @@ export function writeFileIn(mainCheckout: string, file: string, text: string): v
   fs.writeFileSync(path.join(mainCheckout, file), text)
 }
 
-/** A scenario for the site: an open piece with a plan, questions, a proposal, a put-off, two agents. */
+/** A scenario for the site: an open work with a plan, questions, a proposal, a put-off, two agents. */
 export function writeScenario(mainCheckout: string): void {
   const work = 'w-1-site'
   writeEvents(mainCheckout, '2026-12-13T12:00:00Z', newEvent('work-opened', { work, title: 'site' }))
@@ -50,7 +50,7 @@ export function writeScenario(mainCheckout: string): void {
   writeEvents(
     mainCheckout,
     '2026-12-13T12:10:00Z',
-    newEvent('awaiting-owner', { work, question: 'Build it?', options, holdsUp: 'task 2' }),
+    newEvent('awaiting-owner', { work, question: 'Build it?', options, holdsUp: 'subtask 2' }),
     newEvent('awaiting-owner', { question: 'Click it', options, kind: 'action' }),
     newEvent('law-proposal', { change: 'new', text: 'No sleeping', reason: 'r' }),
     newEvent('deferred', { what: 'later', until: '2026-12-30' }),

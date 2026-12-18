@@ -24,7 +24,7 @@ import { useTemplateRef } from 'vue'
 
 /**
  * Recording an event, in the pane: a kind (`1` to `5`, while no field has the focus), the fields of that kind as
- * the site's data gives them, and Ctrl Enter, which alone sends. What is typed is a draft of this piece and kind;
+ * the site's data gives them, and Ctrl Enter, which alone sends. What is typed is a draft of this work and kind;
  * a refusal keeps it all. The focus starts on the chosen kind, so the number keys work from the first press.
  */
 const kindRow = useTemplateRef<HTMLElement>('kindRow')
@@ -73,7 +73,7 @@ onMounted(focusChosenKind)
 <template>
   <FormFrame
     title="Record"
-    :subtitle="recordTarget?.handle ? 'on' : 'on no piece'"
+    :subtitle="recordTarget?.handle ? 'on' : 'on no work'"
     :send-label="sendLabel"
     sending-label="Recording"
     :can-send="canSendRecord"

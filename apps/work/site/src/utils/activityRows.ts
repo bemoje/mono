@@ -9,13 +9,13 @@
  * - An agent's run is one line from sent to reported: its `agent-dispatched`, `agent-joined` and every
  *   `agent-reported` (the hook's and the lead's), tied together as `agentRunsOf` says. The run stands at its first
  *   report, or at its dispatch while it is open.
- * - A commit is a line of its own, from the pieces' commits.
+ * - A commit is a line of its own, from the works' commits.
  * - Every other event is one line. A type this file does not know is shown by its type, with its first field.
  */
 import type { SiteCommit } from '../../../src/server/siteFacts'
 import type { SiteEvent } from '../../../src/server/siteFacts'
 import type { SiteEventOf } from '../../../src/server/siteFacts'
-import type { PiecePlace } from './pieceNames'
+import type { WorkPlace } from './workNames'
 import type { SiteFacts } from '../../../src/server/siteFacts'
 import type { RunEvents } from './agentRuns'
 import type { Mark } from './look'
@@ -24,10 +24,10 @@ import { agentRunsOf } from './agentRuns'
 import { agentStateAt } from '../../../src/agents/agentStatus'
 import { clockTime } from './times'
 import { localDay } from './times'
-import { pieceOfHandle } from './pieceNames'
+import { workOfHandle } from './workNames'
 import { questionLabel } from './questionNames'
-import { shortPieceName } from './pieceNames'
-import { shortSha } from './pieceNames'
+import { shortWorkName } from './workNames'
+import { shortSha } from './workNames'
 import { settledHowWords } from './settlements'
 import { shortSpan } from './times'
 
@@ -57,10 +57,10 @@ export type ActivityRow = {
   readonly note?: string
   /** The thing in one line, whole: what the pane leads with. */
   readonly headline: string
-  /** The handle of its piece, or none. */
-  readonly pieceHandle: string
-  /** The name of its piece, `w-12`, or none. */
-  readonly pieceName: PiecePlace | ''
+  /** The handle of its work, or none. */
+  readonly workHandle: string
+  /** The name of its work, `w-12`, or none. */
+  readonly workName: WorkPlace | ''
   readonly at: string
   /** `at` in milliseconds since the epoch: what the rows are sorted by. */
   readonly atMs: number
@@ -184,8 +184,8 @@ function otherLook(pill: string, text: string, tone: Tone = 'idle'): ActivityLoo
   return { kind: 'other', tone, mark: '', pill, text, headline: text }
 }
 
-function pieceTitle(handle: string | undefined, facts: SiteFacts): string {
-  return pieceOfHandle(facts, handle)?.title ?? handle ?? ''
+function workTitle(handle: string | undefined, facts: SiteFacts): string {
+  return workOfHandle(facts, handle)?.title ?? handle ?? ''
 }
 
 /** The first field of a type the table names, for a type this file does not know. */
@@ -259,15 +259,15 @@ function lookOfEvent(event: SiteEvent, facts: SiteFacts): ActivityLook {
       return otherLook('opened', event.title)
     }
     case 'work-closed': {
-      const text = `${pieceTitle(event.work, facts)}, ${event.outcome === 'done' ? 'done' : 'given up'}`
+      const text = `${workTitle(event.work, facts)}, ${event.outcome === 'done' ? 'done' : 'given up'}`
       return otherLook('closed', text, 'done')
     }
     case 'task-done': {
-      return otherLook('task', `Task ${event.task} done: ${event.why}`, 'done')
+      return otherLook('subtask', `Subtask ${event.task} done: ${event.why}`, 'done')
     }
     case 'commit-placed': {
-      const task = event.task === undefined ? 'no task' : `task ${event.task}`
-      return otherLook('placed', `${shortSha(event.commit)} placed on ${task}`)
+      const subtask = event.task === undefined ? 'no subtask' : `subtask ${event.task}`
+      return otherLook('placed', `${shortSha(event.commit)} placed on ${subtask}`)
     }
     case 'session-started': {
       return { ...otherLook('session', `A session began: ${event.how}`), kind: 'agent', isDim: true }
@@ -314,19 +314,19 @@ function searchTextOf(parts: readonly unknown[]): string {
     .slice(0, SEARCH_TEXT_MAX_LENGTH)
 }
 
-/** What a row is made of besides its look: its name, its time, its piece, and the events, commit or run behind it. */
+/** What a row is made of besides its look: its name, its time, its work, and the events, commit or run behind it. */
 type RowSource = {
   readonly name: string
   readonly at: string
-  readonly pieceHandle: string
+  readonly workHandle: string
   readonly events: readonly SiteEvent[]
   readonly commit?: SiteCommit
   readonly run?: AgentRun
 }
 
 function activityRow(look: ActivityLook, source: RowSource): ActivityRow {
-  const { name, at, pieceHandle, events, commit, run } = source
-  const pieceName = shortPieceName(pieceHandle)
+  const { name, at, workHandle, events, commit, run } = source
+  const workName = shortWorkName(workHandle)
   return {
     name,
     kind: look.kind,
@@ -338,8 +338,8 @@ function activityRow(look: ActivityLook, source: RowSource): ActivityRow {
     text: look.text,
     ...(look.note ? { note: look.note } : {}),
     headline: look.headline,
-    pieceHandle,
-    pieceName,
+    workHandle,
+    workName,
     at,
     atMs: Date.parse(at),
     day: localDay(at),
@@ -347,12 +347,12 @@ function activityRow(look: ActivityLook, source: RowSource): ActivityRow {
     events,
     ...(commit ? { commit } : {}),
     ...(run ? { run } : {}),
-    search: searchTextOf([look.lead, look.pill, pieceName, pieceHandle, events, commit, look.text, look.note]),
+    search: searchTextOf([look.lead, look.pill, workName, workHandle, events, commit, look.text, look.note]),
   }
 }
 
 function commitRow(commit: SiteCommit): ActivityRow {
-  const task = typeof commit.task === 'number' ? `task ${commit.task}` : undefined
+  const subtask = typeof commit.subtask === 'number' ? `subtask ${commit.subtask}` : undefined
   const look: ActivityLook = {
     kind: 'commit',
     tone: 'idle',
@@ -360,11 +360,11 @@ function commitRow(commit: SiteCommit): ActivityRow {
     pill: 'commit',
     lead: shortSha(commit.sha),
     text: commit.subject,
-    ...(task ? { note: task } : {}),
+    ...(subtask ? { note: subtask } : {}),
     headline: commit.subject,
     isDim: commit.merge,
   }
-  return activityRow(look, { name: commit.sha, at: commit.at, pieceHandle: commit.work ?? '', events: [], commit })
+  return activityRow(look, { name: commit.sha, at: commit.at, workHandle: commit.work ?? '', events: [], commit })
 }
 
 function eventsOfRun(run: RunEvents): SiteEvent[] {
@@ -392,7 +392,7 @@ function runRow(run: RunEvents): ActivityRow {
   const sentAt = began ?? first?.at ?? ''
   const what = joined?.what ?? dispatched?.what ?? ''
   const role = joined?.role ?? dispatched?.role ?? (what || 'agent')
-  const pieceHandle =
+  const workHandle =
     joined?.work ??
     dispatched?.work ??
     reports.find((report) => {
@@ -414,7 +414,7 @@ function runRow(run: RunEvents): ActivityRow {
   return activityRow(look, {
     name: first?.id ?? '',
     at: ended?.at ?? sentAt,
-    pieceHandle,
+    workHandle,
     events,
     run: {
       role,
@@ -442,7 +442,7 @@ function runTimeText(times: {
 }
 
 /**
- * A row as it reads now: an open run is at work, or ended without a report at its last sign (its activity's time, else
+ * A row as it reads now: an open run is running, or ended without a report at its last sign (its activity's time, else
  * when it was sent). As it was made while the facts are not there yet.
  *
  * @param now - Milliseconds since the epoch.
@@ -462,7 +462,7 @@ export function rowAsNow(
         tone: 'quiet',
         text: `sent ${clockTime(run.sentAt)}, ended without a report, its last sign ${clockTime(sign)}`,
       }
-    : { tone: row.tone, text: `sent ${clockTime(run.sentAt)}, at work` }
+    : { tone: row.tone, text: `sent ${clockTime(run.sentAt)}, running` }
 }
 
 /** The key a question is found by, small: `q12`; none for another event, or a question with no number. */
@@ -487,7 +487,7 @@ function foldedEventRow(
   return activityRow(withSettlement(base, folded.settled), {
     name: event.id,
     at: last.at,
-    pieceHandle: event.work ?? '',
+    workHandle: event.work ?? '',
     events,
   })
 }
@@ -515,8 +515,8 @@ export function activityRows(facts: SiteFacts): ActivityRow[] {
     const folded = { reworded: index.rewordedOf.get(event.id) ?? [], settled: index.settledOf.get(event.id) }
     return [foldedEventRow(event, folded, facts)]
   })
-  const commits = facts.pieces.flatMap((piece) => {
-    return piece.commits.map(commitRow)
+  const commits = facts.works.flatMap((work) => {
+    return work.commits.map(commitRow)
   })
   return [...eventRows, ...runs.map(runRow), ...commits].sort((a, b) => {
     return b.atMs - a.atMs || b.name.localeCompare(a.name)

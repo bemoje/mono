@@ -1,27 +1,27 @@
 <script setup lang="ts">
 /**
- * The tabs of a narrow window: Inbox, Activity, Laws, and Pieces, which lists the open pieces the wide top bar
+ * The tabs of a narrow window: Inbox, Activity, Laws, and Works, which lists the open works the wide top bar
  * shows as tabs. Hidden by the stylesheet while the window is wide.
  */
 import { computed } from 'vue'
 import { hasLawInDoubt } from '../stores/siteData'
 import { hrefOf } from '../stores/placeState'
-import { isPiecePlace } from '../utils/pieceNames'
+import { isWorkPlace } from '../utils/workNames'
 import { needsYouCount } from '../stores/siteData'
 import { nowMs } from '../stores/siteData'
-import { pieceMarkNow } from '../utils/pieceLook'
-import { pieceNameOf } from '../utils/pieceNames'
+import { workMarkNow } from '../utils/workLook'
+import { workNameOf } from '../utils/workNames'
 import { place } from '../stores/placeState'
 import { ref } from 'vue'
 import { siteFacts } from '../stores/siteData'
 import { watch } from 'vue'
 
-const isPieceListOpen = ref(false)
+const isWorkListOpen = ref(false)
 
-const openPieces = computed(() => {
-  return (siteFacts.value?.pieces ?? []).flatMap((piece) => {
-    const look = pieceMarkNow(piece, siteFacts.value, nowMs.value)
-    return piece.closed ? [] : [{ piece, name: pieceNameOf(piece), look }]
+const openWorks = computed(() => {
+  return (siteFacts.value?.works ?? []).flatMap((work) => {
+    const look = workMarkNow(work, siteFacts.value, nowMs.value)
+    return work.closed ? [] : [{ work, name: workNameOf(work), look }]
   })
 })
 
@@ -29,15 +29,15 @@ function tabClass(isOn: boolean): string {
   return isOn ? 'tab on' : 'tab'
 }
 
-function togglePieceList(): void {
-  isPieceListOpen.value = !isPieceListOpen.value
+function toggleWorkList(): void {
+  isWorkListOpen.value = !isWorkListOpen.value
 }
 
-function closePieceList(): void {
-  isPieceListOpen.value = false
+function closeWorkList(): void {
+  isWorkListOpen.value = false
 }
 
-watch(place, closePieceList)
+watch(place, closeWorkList)
 </script>
 
 <template>
@@ -50,22 +50,22 @@ watch(place, closePieceList)
       Laws<span v-if="hasLawInDoubt" class="dot c-doubt" aria-label="a law in doubt"></span>
     </a>
     <button
-      :class="tabClass(isPiecePlace(place) || isPieceListOpen)"
+      :class="tabClass(isWorkPlace(place) || isWorkListOpen)"
       type="button"
-      aria-controls="narrow-pieces"
-      :aria-expanded="isPieceListOpen"
-      @click="togglePieceList">
-      Pieces
+      aria-controls="narrow-works"
+      :aria-expanded="isWorkListOpen"
+      @click="toggleWorkList">
+      Works
     </button>
   </nav>
-  <ul v-if="isPieceListOpen" id="narrow-pieces" class="npieces" @click="closePieceList">
-    <li v-for="tab in openPieces" :key="tab.piece.handle">
+  <ul v-if="isWorkListOpen" id="narrow-works" class="nworks" @click="closeWorkList">
+    <li v-for="tab in openWorks" :key="tab.work.handle">
       <a :class="tabClass(place === tab.name)" :href="hrefOf(tab.name)">
         <span :class="[tab.look.mark, tab.look.toneClass]"></span>
         <span class="mono">{{ tab.name }}</span>
-        <span class="cut">{{ tab.piece.title }}</span>
+        <span class="cut">{{ tab.work.title }}</span>
       </a>
     </li>
-    <li v-if="openPieces.length === 0" class="meta">No piece is open.</li>
+    <li v-if="openWorks.length === 0" class="meta">No work is open.</li>
   </ul>
 </template>

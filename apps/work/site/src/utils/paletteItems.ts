@@ -1,24 +1,24 @@
 /**
  * What Search or do (Ctrl K) offers, as plain items: the things of the site's data to go to, what the server found
  * in papers and in paths, and what can be done. Pure: the same data gives the same items, and none is made of the
- * query (that is `paletteRank`'s); only the title "Open a piece called ..." is made of what was typed.
+ * query (that is `paletteRank`'s); only the title "Open a work called ..." is made of what was typed.
  */
 import type { ActivityRow } from './activityRows'
 import type { Place } from '../stores/placeState'
 import type { SiteFacts } from '../../../src/server/siteFacts'
 import type { SiteFound } from '../../../src/server/siteFacts'
 import type { SiteHit } from '../../../src/server/siteFacts'
-import type { SitePiece } from '../../../src/server/siteFacts'
-import { pieceLook } from './pieceLook'
-import { pieceNameOf } from './pieceNames'
-import { pieceOfHandle } from './pieceNames'
+import type { SiteWork } from '../../../src/server/siteFacts'
+import { workLook } from './workLook'
+import { workNameOf } from './workNames'
+import { workOfHandle } from './workNames'
 import { questionName } from './questionNames'
 import { questionNumber } from './questionNames'
 import { questionRowName } from './questionNames'
-import { pieceAgentState } from './pieceLook'
-import { taskProgress } from './pieceLook'
+import { workAgentState } from './workLook'
+import { subtaskProgress } from './workLook'
 
-export type PaletteKind = 'piece' | 'question' | 'law' | 'event' | 'paper' | 'file' | 'do'
+export type PaletteKind = 'work' | 'question' | 'law' | 'event' | 'paper' | 'file' | 'do'
 
 /** What `Enter` does: go to a thing of a place, copy a path, or do one of the three things. */
 export type PaletteAction =
@@ -39,8 +39,8 @@ export type PaletteItem = {
   readonly note: string
   /** What waits or works: it ranks before what is closed. */
   readonly isOpen: boolean
-  /** The short name of its piece, `w-14`, or none. */
-  readonly piece: string
+  /** The short name of its work, `w-14`, or none. */
+  readonly work: string
   /** What a query may name it by exactly, small: `w-14`, `14`. */
   readonly names: readonly string[]
   readonly go: PaletteAction
@@ -49,21 +49,21 @@ export type PaletteItem = {
 function paletteItem(
   made: Partial<PaletteItem> & Pick<PaletteItem, 'id' | 'kind' | 'label' | 'text' | 'go'>
 ): PaletteItem {
-  return { lead: '', note: '', isOpen: false, piece: '', names: [], ...made }
+  return { lead: '', note: '', isOpen: false, work: '', names: [], ...made }
 }
 
-function pieceItem(piece: SitePiece, now: number): PaletteItem {
-  const short = pieceNameOf(piece)
-  const look = pieceLook(piece, pieceAgentState(piece, now), taskProgress(piece))
+function workItem(work: SiteWork, now: number): PaletteItem {
+  const short = workNameOf(work)
+  const look = workLook(work, workAgentState(work, now), subtaskProgress(work))
   return paletteItem({
-    id: `piece:${short}`,
-    kind: 'piece',
+    id: `work:${short}`,
+    kind: 'work',
     label: short,
-    text: piece.title,
+    text: work.title,
     note: look.pill,
-    isOpen: !piece.closed,
-    piece: short,
-    names: [short, String(piece.number), piece.handle.toLowerCase()],
+    isOpen: !work.closed,
+    work: short,
+    names: [short, String(work.number), work.handle.toLowerCase()],
     go: { to: short, name: '' },
   })
 }
@@ -95,7 +95,7 @@ function questionItem(row: ActivityRow, open: ReadonlySet<string>): PaletteItem 
     text: row.kind === 'question' ? (row.note ?? row.text) : row.headline,
     note: isOpen ? row.pill : row.kind === 'question' ? row.text : 'answered',
     isOpen,
-    piece: row.pieceName,
+    work: row.workName,
     names: name ? [name.toLowerCase(), String(questionNumber(asked))] : [],
     go: isOpen ? { to: 'inbox', name: inboxName } : { to: 'activity', name: row.name },
   })
@@ -111,7 +111,7 @@ function eventItem(row: ActivityRow, open: ReadonlySet<string>): PaletteItem {
     isOpen: row.events.some((event) => {
       return open.has(event.id)
     }),
-    piece: row.pieceName,
+    work: row.workName,
     go: { to: 'activity', name: row.name },
   })
 }
@@ -145,7 +145,7 @@ function lawItems(facts: SiteFacts): PaletteItem[] {
 }
 
 /**
- * Everything of the site's data to go to, newest first within a kind: the pieces (this week's), the questions and
+ * Everything of the site's data to go to, newest first within a kind: the works (this week's), the questions and
  * law proposals open or answered, the laws, and each other line of Activity. A question open goes to the Inbox,
  * one answered to its line in Activity.
  */
@@ -163,8 +163,8 @@ export function siteDataItems(facts: SiteFacts, rows: readonly ActivityRow[], no
     }
   }
   return [
-    ...facts.pieces.toReversed().map((piece) => {
-      return pieceItem(piece, now)
+    ...facts.works.toReversed().map((work) => {
+      return workItem(work, now)
     }),
     ...questions,
     ...lawItems(facts),
@@ -177,24 +177,24 @@ function fileNameOf(path: string): string {
 }
 
 /**
- * What the server found, in its order: a line of a paper goes to the paper in its piece's page, a path to the page
- * of the piece that changed it, or, when no piece did, copies it. A hit of a piece the data lacks is left out.
+ * What the server found, in its order: a line of a paper goes to the paper in its work's page, a path to the page
+ * of the work that changed it, or, when no work did, copies it. A hit of a work the data lacks is left out.
  */
 export function serverHitItems(found: SiteFound, facts: SiteFacts): PaletteItem[] {
   return found.hits.flatMap((hit): PaletteItem[] => {
-    const piece = pieceOfHandle(facts, hit.work)
+    const work = workOfHandle(facts, hit.work)
     if (hit.line) {
-      return piece ? [paperLineItem({ path: hit.path, line: hit.line }, piece)] : []
+      return work ? [paperLineItem({ path: hit.path, line: hit.line }, work)] : []
     }
-    const short = piece ? pieceNameOf(piece) : undefined
+    const short = work ? workNameOf(work) : undefined
     return [
       paletteItem({
         id: `file:${hit.work ?? ''}:${hit.path}`,
         kind: 'file',
         label: 'file',
         text: hit.path,
-        note: short ? `changed in ${short}` : 'of no piece: Enter copies the path',
-        piece: short ?? '',
+        note: short ? `changed in ${short}` : 'of no work: Enter copies the path',
+        work: short ?? '',
         go: short ? { to: short, name: '' } : { copy: hit.path },
       }),
     ]
@@ -204,8 +204,8 @@ export function serverHitItems(found: SiteFound, facts: SiteFacts): PaletteItem[
 /** A line of a paper the server found the words in. */
 type PaperLine = { readonly path: string; readonly line: NonNullable<SiteHit['line']> }
 
-function paperLineItem(hit: PaperLine, piece: SitePiece): PaletteItem {
-  const short = pieceNameOf(piece)
+function paperLineItem(hit: PaperLine, work: SiteWork): PaletteItem {
+  const short = workNameOf(work)
   return paletteItem({
     id: `paper:${hit.path}:${hit.line.n}`,
     kind: 'paper',
@@ -213,15 +213,15 @@ function paperLineItem(hit: PaperLine, piece: SitePiece): PaletteItem {
     lead: `${short} / ${fileNameOf(hit.path)}: `,
     text: `"${hit.line.text.trim()}"`,
     note: `line ${hit.line.n}`,
-    piece: short,
+    work: short,
     go: { to: short, name: hit.path },
   })
 }
 
 /**
- * The three things to do, whatever the query is: record on the piece in view (or on none, off a piece's page), open
- * a piece called what was typed, make a law. `recordLabel` is what the record form says it is on: `w-14`, `none`, or
- * nothing when it cannot be done (the piece is closed or the data lacks it). A page that is not live says so on each.
+ * The three things to do, whatever the query is: record on the work in view (or on none, off a work's page), open
+ * a work called what was typed, make a law. `recordLabel` is what the record form says it is on: `w-14`, `none`, or
+ * nothing when it cannot be done (the work is closed or the data lacks it). A page that is not live says so on each.
  */
 export function doItems(how: {
   readonly recordLabel: string | undefined
@@ -239,7 +239,7 @@ export function doItems(how: {
             label: 'r',
             text:
               how.recordLabel === 'none'
-                ? `Record an event, on no piece: ${kinds}`
+                ? `Record an event, on no work: ${kinds}`
                 : `Record on ${how.recordLabel}: ${kinds}`,
             go: { does: 'record' },
           }),
@@ -249,7 +249,7 @@ export function doItems(how: {
       id: 'do:open',
       kind: 'do',
       label: 'n',
-      text: how.typed ? `Open a piece called "${how.typed}"` : 'Open a piece',
+      text: how.typed ? `Open a work called "${how.typed}"` : 'Open a work',
       go: { does: 'open' },
     }),
     paletteItem({ id: 'do:law', kind: 'do', label: 'm', text: 'Make a law', go: { does: 'law' } }),

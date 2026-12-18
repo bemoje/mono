@@ -1,14 +1,14 @@
-import { PAPER_MAX_BYTES } from '../pieces/paperJudging'
+import { PAPER_MAX_BYTES } from '../works/paperJudging'
 import type { RunGit } from '../git/runGit'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import fs from 'node:fs'
-import { isHiddenPaper } from '../pieces/paperJudging'
+import { isHiddenPaper } from '../works/paperJudging'
 import { it } from 'vitest'
 import { messageOf } from './helpers/assertions'
 import os from 'node:os'
 import path from 'node:path'
-import { readPaperFile } from '../pieces/paperJudging'
+import { readPaperFile } from '../works/paperJudging'
 import { runProgramSync } from '@bemoje/run/runProgramSync'
 import { useTempRepo } from './helpers/tempRepo'
 import { vi } from 'vitest'
@@ -28,7 +28,7 @@ describe(readPaperFile.name, () => {
     return readPaperFile(repo.path, file, { folder, run })
   }
 
-  it("hides a path outside the repository, in git's folder, of secrets, in .work outside its piece's folder, behind a link, or ignored by git", () => {
+  it("hides a path outside the repository, in git's folder, of secrets, in .work outside its work's folder, behind a link, or ignored by git", () => {
     writeFileIn(repo.path, 'docs/a.md', 'doc')
     writeFileIn(repo.path, `${folder}/a.md`, 'paper')
     fs.symlinkSync(path.join(repo.path, 'docs'), path.join(repo.path, folder, 'linked'), 'junction')
@@ -39,7 +39,7 @@ describe(readPaperFile.name, () => {
     const outsideReason = 'is not a file inside the repository'
     const gitReason = "is in git's own folder"
     const secretsReason = 'is a file of secrets'
-    const folderReason = "but not in its piece's folder"
+    const folderReason = "but not in its work's folder"
     const refused: [string, string][] = [
       ['../x.md', outsideReason],
       [path.resolve(os.tmpdir(), 'elsewhere.md'), outsideReason],

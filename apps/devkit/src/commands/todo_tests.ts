@@ -21,8 +21,8 @@ export async function todoTestsAction(ctx: RunContextOf<DevkitCommands['todo-tes
 }
 
 /**
- * Fails while a test file holds a test that is only named, and prints each: a task owes it, and the tests step of its
- * piece fills it in. Read from the syntax of the file, so a text that holds `it.todo(` is no such test.
+ * Fails while a test file holds a test that is only named, and prints each: a subtask owes it, and the tests
+ * subtask of its work fills it in. Read from the syntax of the file, so a text that holds `it.todo(` is no such test.
  *
  * @param files - Test files, from the current working directory. One that is not there is skipped.
  * @throws {CheckFailedError} Naming how many there are.
@@ -40,7 +40,7 @@ export async function findTodoTests(files: readonly string[], { logger }: RunCon
   }
   if (found.length > 0) {
     throw new CheckFailedError(
-      `${found.length} test(s) are it.todo: fill them in, as the tests step of a piece does`
+      `${found.length} test(s) are it.todo: fill them in, as the tests subtask of a work does`
     )
   }
 }

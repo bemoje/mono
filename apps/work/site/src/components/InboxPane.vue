@@ -9,7 +9,7 @@ import AgentPane from './AgentPane.vue'
 import AnswerForm from './AnswerForm.vue'
 import MatterActions from './MatterActions.vue'
 import MatterPane from './MatterPane.vue'
-import PieceSummary from './PieceSummary.vue'
+import WorkSummary from './WorkSummary.vue'
 import ProposalYesNote from './ProposalYesNote.vue'
 import QuestionPane from './QuestionPane.vue'
 import { answerDraftKey } from '../stores/draftState'
@@ -75,8 +75,8 @@ function copyGoneDraft(): void {
     v-else-if="selectedRow?.thing.kind === 'agent'"
     :key="selectedRow.thing.agent.id"
     :agent="selectedRow.thing.agent"
-    :piece-handle="selectedRow.thing.work" />
-  <PieceSummary v-else-if="selectedRow?.thing.kind === 'piece'" :piece="selectedRow.thing.piece" />
+    :work-handle="selectedRow.thing.work" />
+  <WorkSummary v-else-if="selectedRow?.thing.kind === 'work'" :work="selectedRow.thing.work" />
   <MatterPane v-else-if="selectedRow" :row="selectedRow">
     <template #actions>
       <AnswerForm v-if="answerable" :key="answerable.name" :thing="answerable" />

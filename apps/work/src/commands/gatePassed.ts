@@ -1,7 +1,7 @@
-/** `yarn work gate-passed <gate>`: what a gate's script runs once the gate passed, so that the stage of a piece knows it. */
+/** `yarn work gate-passed <gate>`: what a gate's script runs once the gate passed, so that the stage of a work knows it. */
 import type { RecordingContext } from './recordingContext'
 import type { RunGit } from '../git/runGit'
-import type { WorkEvent } from '../events/workEvent'
+import type { WrittenEvent } from '../events/writtenEvent'
 import { appendEvents } from '../database/eventsTable'
 import { checkedEvent } from '../events/eventFields'
 import { runGit } from '../git/runGit'
@@ -11,7 +11,7 @@ import { runGit } from '../git/runGit'
  *
  * @throws {Error} When git cannot say HEAD, or `gate` is no gate (`checkedEvent`).
  */
-export function recordGatePassed(context: RecordingContext, gate: string, run: RunGit = runGit): WorkEvent {
+export function recordGatePassed(context: RecordingContext, gate: string, run: RunGit = runGit): WrittenEvent {
   const cwd = process.cwd()
   const head = run(['rev-parse', 'HEAD'], cwd).trim()
   const branch = run(['branch', '--show-current'], cwd).trim()

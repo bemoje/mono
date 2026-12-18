@@ -84,7 +84,7 @@ const QUOTED_PATTERN = /(["'])((?:(?!\1)[^\\]|\\.)*)\1/g
 /** What a quoted word may hold to be kept: a path, a name, words of a command with a space between them. */
 const PLAIN_WORDS_PATTERN = /^[\w./\\:@ -]*$/
 const RUN_THE_GATE =
-  'run the gate, yarn precommit (yarn prepush in the tests step); yarn vitest run <filepath> --reporter=agent runs one test file'
+  'run the gate, yarn precommit (yarn prepush in the tests subtask); yarn vitest run <filepath> --reporter=agent runs one test file'
 
 /** What the hook prints for a shell tool call: a refusal of a check run by itself, or nothing. It fails open. */
 export function onShellCommand(input: unknown): string {

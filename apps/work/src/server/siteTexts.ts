@@ -16,9 +16,9 @@ import type { SiteHit } from './siteFacts'
 import type { SitePaperText } from './siteFacts'
 import type { SiteText } from './siteFacts'
 import { markdownHtml } from './markdownHtml'
-import { agentsOfPiece } from '../agents/agentStatus'
-import { readCommitsByPiece } from '../pieces/commits'
-import { filesOfCommits } from '../pieces/commits'
+import { agentsOfWork } from '../agents/agentStatus'
+import { readCommitsByWork } from '../works/commits'
+import { filesOfCommits } from '../works/commits'
 import { listedPapers } from './paperReading'
 import { paperHtml } from './markdownHtml'
 import path from 'node:path'
@@ -27,9 +27,9 @@ import { readAllAgentActivity } from '../database/liveTable'
 import { readLawBook } from '../laws/lawBookFile'
 import { questionName } from '../events/questions'
 import { readPaper } from './paperReading'
-import { readPaperFile } from '../pieces/paperJudging'
-import type { WeekOfWork } from '../pieces/weekOfWork'
-import { weekOfWork } from '../pieces/weekOfWork'
+import { readPaperFile } from '../works/paperJudging'
+import type { ShownWeek } from '../works/shownWeek'
+import { shownWeek } from '../works/shownWeek'
 
 const SEARCH_QUERY_MIN_LENGTH = 2
 const SEARCH_QUERY_MAX_LENGTH = 200
@@ -43,8 +43,8 @@ const AGENT_ID_MAX_LENGTH = 100
 
 type How = { readonly run: RunGit; readonly now: number }
 
-/** What a text may name: the questions, the laws and the pieces of this week. */
-function referenceTargetsOf(mainCheckout: string, week: WeekOfWork): ReferenceTargets {
+/** What a text may name: the questions, the laws and the works of this week. */
+function referenceTargetsOf(mainCheckout: string, week: ShownWeek): ReferenceTargets {
   const questions = week.events.flatMap((event) => {
     const name = event.type === 'awaiting-owner' ? questionName(event) : undefined
     return name === undefined ? [] : [name]
@@ -52,14 +52,14 @@ function referenceTargetsOf(mainCheckout: string, week: WeekOfWork): ReferenceTa
   const laws = readLawBook(mainCheckout).laws.map((law) => {
     return `LAW-${law.number}`
   })
-  const handles = week.pieces.map((piece) => {
-    return piece.handle
+  const handles = week.works.map((work) => {
+    return work.handle
   })
   return {
     ids: new Set([...questions, ...laws, ...handles]),
-    pieces: new Map(
-      week.pieces.map((piece) => {
-        return [piece.number, piece.handle]
+    works: new Map(
+      week.works.map((work) => {
+        return [work.number, work.handle]
       })
     ),
   }
@@ -67,9 +67,9 @@ function referenceTargetsOf(mainCheckout: string, week: WeekOfWork): ReferenceTa
 
 /** A paper's text, by the path `/api/site` lists it at. */
 export function paperTextAndHtml(mainCheckout: string, asked: string, how: How): SitePaperText {
-  const week = weekOfWork(mainCheckout, how)
+  const week = shownWeek(mainCheckout, how)
   const text = readPaper(mainCheckout, asked, {
-    listed: listedPapers(mainCheckout, week.pieces, how.run),
+    listed: listedPapers(mainCheckout, week.works, how.run),
     run: how.run,
   })
   return { path: asked, text, html: paperHtml(path.basename(asked), text, referenceTargetsOf(mainCheckout, week)) }
@@ -85,7 +85,7 @@ export function agentTextsAndHtml(mainCheckout: string, id: string, how: How): S
   if (!kept) {
     throw new Error('no brief or report is kept of an agent of this ID')
   }
-  const targets = referenceTargetsOf(mainCheckout, weekOfWork(mainCheckout, how))
+  const targets = referenceTargetsOf(mainCheckout, shownWeek(mainCheckout, how))
   const asHtml = (text: string): SiteText => {
     return { text, html: markdownHtml(text, targets) }
   }
@@ -128,42 +128,42 @@ function hitsInPaper(paper: ListedPaper, text: string, phrase: string): SiteHit[
   })
 }
 
-/** The files the commits of each piece and the agents of the pieces changed, each once with its piece. */
-function changedFilesOfWeek(mainCheckout: string, week: WeekOfWork, run: RunGit): SiteHit[] {
-  const commits = readCommitsByPiece(mainCheckout, week.pieces, run)
-  const ofCommits = week.pieces.flatMap((piece) => {
-    return filesOfCommits(commits.get(piece.handle) ?? []).map((file) => {
-      return { path: file, work: piece.handle }
+/** The files the commits of each work and the agents of the works changed, each once with its work. */
+function changedFilesOfWeek(mainCheckout: string, week: ShownWeek, run: RunGit): SiteHit[] {
+  const commits = readCommitsByWork(mainCheckout, week.works, run)
+  const ofCommits = week.works.flatMap((work) => {
+    return filesOfCommits(commits.get(work.handle) ?? []).map((file) => {
+      return { path: file, work: work.handle }
     })
   })
-  const pieceHandleOfAgent = new Map(
-    week.pieces.flatMap((piece) => {
-      return agentsOfPiece(week.events, piece.handle).map((agent) => {
-        return [agent.id, piece.handle] as const
+  const workHandleOfAgent = new Map(
+    week.works.flatMap((work) => {
+      return agentsOfWork(week.events, work.handle).map((agent) => {
+        return [agent.id, work.handle] as const
       })
     })
   )
   const ofAgents = Object.entries(readAllAgentActivity(mainCheckout)).flatMap(([agent, activity]) => {
-    const pieceHandle = pieceHandleOfAgent.get(agent)
+    const workHandle = workHandleOfAgent.get(agent)
     return activity.files.map((file) => {
-      return { path: file.path, ...(pieceHandle ? { work: pieceHandle } : {}) }
+      return { path: file.path, ...(workHandle ? { work: workHandle } : {}) }
     })
   })
-  const byPieceAndPath = new Map<string, SiteHit>()
+  const byWorkAndPath = new Map<string, SiteHit>()
   for (const file of [...ofCommits, ...ofAgents]) {
     const key = `${file.work ?? ''} ${file.path}`
-    if (!byPieceAndPath.has(key)) {
-      byPieceAndPath.set(key, file)
+    if (!byWorkAndPath.has(key)) {
+      byWorkAndPath.set(key, file)
     }
   }
-  return [...byPieceAndPath.values()]
+  return [...byWorkAndPath.values()]
 }
 
-/** Where the phrase of `query` is: in the papers of the newest pieces first, then in the paths of changed files. */
+/** Where the phrase of `query` is: in the papers of the newest works first, then in the paths of changed files. */
 export function searchPapersAndChangedFiles(mainCheckout: string, query: string, how: How): SiteFound {
   const phrase = checkedSearchPhrase(query)
-  const week = weekOfWork(mainCheckout, how)
-  const listed = listedPapers(mainCheckout, [...week.pieces].reverse(), how.run)
+  const week = shownWeek(mainCheckout, how)
+  const listed = listedPapers(mainCheckout, [...week.works].reverse(), how.run)
   const hits: SiteHit[] = []
   for (const paper of listed.slice(0, SEARCH_PAPERS_MAX)) {
     const read = readPaperFile(mainCheckout, paper.path, { folder: paper.folder, run: how.run })

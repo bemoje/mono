@@ -9,7 +9,7 @@ import { selectedRow } from '../stores/activityState'
 <template>
   <CopyHint :copied="copied" :failed="copyFailed" />
   <span><KeyCap scope="list" action="next" /> <KeyCap scope="list" action="previous" /> move</span>
-  <span v-if="selectedRow?.pieceName"><KeyCap scope="list" action="open" /> its piece</span>
+  <span v-if="selectedRow?.workName"><KeyCap scope="list" action="open" /> its work</span>
   <span><KeyCap scope="list" action="nextChip" /> next filter</span>
   <span><KeyCap scope="list" action="filter" /> find</span>
   <span><KeyCap scope="everywhere" action="keys" /> all keys</span>

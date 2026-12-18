@@ -1,5 +1,5 @@
 /**
- * Activity as the owner sees it: the log's rows, narrowed by a chip, a piece and the words after `/`, and the one
+ * Activity as the owner sees it: the log's rows, narrowed by a chip, a work and the words after `/`, and the one
  * selected. The data comes from `siteData`, the selection lives in the address (`placeState`). The chips' counts are
  * of everything; what is narrowed is only what is listed.
  */
@@ -29,8 +29,8 @@ export const CHIPS: readonly ListChip<ActivityChip>[] = [
   { id: 'note', label: 'Notes, finds' },
 ]
 
-/** The piece filter's value for the lines of no piece. */
-export const NO_PIECE_FILTER = '-'
+/** The work filter's value for the lines of no work. */
+export const NO_WORK_FILTER = '-'
 
 const { copied, failed, copy } = useCopy()
 
@@ -53,9 +53,9 @@ export const filterWords = computed(() => {
   return filters.activity?.words ?? ''
 })
 
-/** The piece Activity is narrowed to: its handle, `NO_PIECE_FILTER`, or none for every piece. */
-export const pieceFilter = computed(() => {
-  return filters.activity?.piece ?? ''
+/** The work Activity is narrowed to: its handle, `NO_WORK_FILTER`, or none for every work. */
+export const workFilter = computed(() => {
+  return filters.activity?.work ?? ''
 })
 
 const rowByNameOrEventId = computed(() => {
@@ -73,13 +73,13 @@ const rowByNameOrEventId = computed(() => {
 
 function isShown(row: ActivityRow): boolean {
   const needle = filterWords.value.trim().toLowerCase()
-  const isOfPiece =
-    !pieceFilter.value ||
-    (pieceFilter.value === NO_PIECE_FILTER ? !row.pieceHandle : row.pieceHandle === pieceFilter.value)
-  return (!activeChip.value || row.kind === activeChip.value) && isOfPiece && row.search.includes(needle)
+  const isOfWork =
+    !workFilter.value ||
+    (workFilter.value === NO_WORK_FILTER ? !row.workHandle : row.workHandle === workFilter.value)
+  return (!activeChip.value || row.kind === activeChip.value) && isOfWork && row.search.includes(needle)
 }
 
-/** The rows the chip, the piece and the words leave. */
+/** The rows the chip, the work and the words leave. */
 export const shownRows = computed(() => {
   return allRows.value.filter(isShown)
 })
@@ -129,10 +129,10 @@ export function setChip(id: ActivityChip): void {
   filter.chip = id
 }
 
-/** Narrows the log to the lines of a piece: its handle, `NO_PIECE_FILTER`, or none for every piece. */
-export function setPieceFilter(handle: string): void {
+/** Narrows the log to the lines of a work: its handle, `NO_WORK_FILTER`, or none for every work. */
+export function setWorkFilter(handle: string): void {
   const filter = (filters.activity ??= {})
-  filter.piece = handle
+  filter.work = handle
 }
 
 /** Narrows the log to the lines with these words. */

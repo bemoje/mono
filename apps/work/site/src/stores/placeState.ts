@@ -4,18 +4,18 @@
  * in the pane, the overlay, and what Shift Alt Home clears. What the address says is data: a place or a name counts only when the site's data holds
  * it.
  */
-import type { PiecePlace } from '../utils/pieceNames'
+import type { WorkPlace } from '../utils/workNames'
 import type { SiteFacts } from '../../../src/server/siteFacts'
 import { computed } from 'vue'
 import { fromOldAddress } from '../utils/oldAddress'
-import { isPiecePlace } from '../utils/pieceNames'
-import { pieceOfPlace } from '../utils/pieceNames'
+import { isWorkPlace } from '../utils/workNames'
+import { workOfPlace } from '../utils/workNames'
 import { questionRowName } from '../utils/questionNames'
 import { proposalsOf } from '../utils/lawRows'
 import { reactive } from 'vue'
 import { ref } from 'vue'
 import { inboxRowNames } from '../utils/inboxRows'
-import { pieceRowNames } from '../utils/pieceRows'
+import { workRowNames } from '../utils/workRows'
 import { toError } from '@bemoje/object/toError'
 import { shallowRef } from 'vue'
 import { siteFacts } from './siteData'
@@ -25,22 +25,22 @@ const FIXED_PLACES = ['inbox', 'activity', 'laws'] as const
 const ADDRESS_NAME_MAX_LENGTH = 400
 const CONTROL_CHARACTERS = /\p{Cc}/u
 
-/** A place: the Inbox, Activity, Laws, or a piece's page by its number. */
-export type Place = (typeof FIXED_PLACES)[number] | PiecePlace
+/** A place: the Inbox, Activity, Laws, or a work's page by its number. */
+export type Place = (typeof FIXED_PLACES)[number] | WorkPlace
 
-/** What a list is narrowed by: its chip, the words typed after `/`, and a piece (Activity). */
-export type ListFilter = { chip?: string; words?: string; piece?: string }
+/** What a list is narrowed by: its chip, the words typed after `/`, and a work (Activity). */
+export type ListFilter = { chip?: string; words?: string; work?: string }
 
-/** A form the pane shows instead of the selected thing: recording an event, closing a piece, a law's. */
+/** A form the pane shows instead of the selected thing: recording an event, closing a work, a law's. */
 export type FormName = 'record' | 'close' | 'law-make' | 'law-change' | 'law-repeal' | 'situation'
 
-/** An overlay over the page: the keys, Open a piece, or Search or do. */
+/** An overlay over the page: the keys, Open a work, or Search or do. */
 export type OverlayName = 'keys' | 'open' | 'search'
 
 type Address = { readonly place: Place; readonly name: string }
 
 function isPlace(text: string): text is Place {
-  return (FIXED_PLACES as readonly string[]).includes(text) || isPiecePlace(text)
+  return (FIXED_PLACES as readonly string[]).includes(text) || isWorkPlace(text)
 }
 
 function decodedOrEmpty(text: string): string {
@@ -71,15 +71,15 @@ function hashOfAddress(address: Address): string {
 
 /**
  * The names a place's rows go by: `Q21`, an event's id, an agent's id, `w-12`,
- * `LAW-4` (and a law proposal's `Q19`, answered or not), a commit's sha, `task-3`, a paper's path.
+ * `LAW-4` (and a law proposal's `Q19`, answered or not), a commit's sha, `subtask-3`, a paper's path.
  */
 function rowNamesIn(place: Place, facts: SiteFacts): Set<string> {
   if (place === 'inbox') {
     return new Set(inboxRowNames(facts))
   }
   if (place === 'activity') {
-    const commits = facts.pieces.flatMap((piece) => {
-      return piece.commits.map((commit) => {
+    const commits = facts.works.flatMap((work) => {
+      return work.commits.map((commit) => {
         return commit.sha
       })
     })
@@ -98,17 +98,17 @@ function rowNamesIn(place: Place, facts: SiteFacts): Set<string> {
       ...proposalsOf(facts).map(questionRowName),
     ])
   }
-  const piece = pieceOfPlace(place, facts)
-  const papers = (piece?.papers ?? []).map((paper) => {
+  const work = workOfPlace(place, facts)
+  const papers = (work?.papers ?? []).map((paper) => {
     return paper.path
   })
-  return new Set(piece ? [...pieceRowNames(piece, facts), ...papers] : [])
+  return new Set(work ? [...workRowNames(work, facts), ...papers] : [])
 }
 
 /** The address as it was read: not yet matched against the site's data. */
 const address = shallowRef<Address>(parseAddress(location.hash))
 
-/** Where the owner is, as the address says: a piece the site's data does not hold is named still, and its page says so. */
+/** Where the owner is, as the address says: a work the site's data does not hold is named still, and its page says so. */
 export const place = computed<Place>(() => {
   return address.value.place
 })

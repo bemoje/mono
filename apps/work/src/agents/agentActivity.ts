@@ -1,5 +1,5 @@
 /**
- * What the agents at work are doing, for the site: which files each has changed and what it did
+ * What the agents running are doing, for the site: which files each has changed and what it did
  * last, as its row of the table `live` (../database/liveTable.ts) holds it.
  *
  * - An agent's row is written only by the hook that runs for that agent's own tool calls (../hooks/agentToolCall.ts).

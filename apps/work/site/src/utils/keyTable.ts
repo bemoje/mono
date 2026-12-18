@@ -12,7 +12,7 @@ export const KEY_SCOPES = [
   'form',
   'answering',
   'selectedThing',
-  'piece',
+  'work',
   'splitter',
   'list',
   'everywhere',
@@ -57,7 +57,7 @@ export const SHEET_COLUMNS = [
   [{ scope: 'everywhere', title: 'Everywhere' }],
   [
     { scope: 'list', title: 'In a list' },
-    { scope: 'piece', title: "On a piece's page" },
+    { scope: 'work', title: "On a work's page" },
     { scope: 'splitter', title: "On the pane's border, a stop of Tab" },
   ],
   [
@@ -149,7 +149,7 @@ function checkedKeyRows<const Rows extends readonly KeyRow[]>(
 export const KEY_ROWS = checkedKeyRows([
   {
     scope: 'everywhere',
-    words: 'Search or do: go anywhere, find in papers, record, open a piece',
+    words: 'Search or do: go anywhere, find in papers, record, open a work',
     keys: [{ chord: 'Ctrl+K', action: 'search', claims: true, inField: true }],
   },
   { scope: 'everywhere', words: 'Inbox', keys: [{ chord: 'g i', action: 'goInbox' }] },
@@ -157,15 +157,15 @@ export const KEY_ROWS = checkedKeyRows([
   { scope: 'everywhere', words: 'Laws', keys: [{ chord: 'g l', action: 'goLaws' }] },
   {
     scope: 'everywhere',
-    words: 'A piece: Ctrl K, showing only pieces',
-    keys: [{ chord: 'g p', action: 'goPiece' }],
+    words: 'A work: Ctrl K, showing only works',
+    keys: [{ chord: 'g p', action: 'goWork' }],
   },
   {
     scope: 'everywhere',
-    words: 'Record an event, on the piece in view',
+    words: 'Record an event, on the work in view',
     keys: [{ chord: 'r', action: 'record' }],
   },
-  { scope: 'everywhere', words: 'Open a new piece', keys: [{ chord: 'n', action: 'openPiece' }] },
+  { scope: 'everywhere', words: 'Open a new work', keys: [{ chord: 'n', action: 'openWork' }] },
   { scope: 'everywhere', words: 'These keys', keys: [{ chord: '?', action: 'keys' }] },
   {
     scope: 'everywhere',
@@ -199,7 +199,7 @@ export const KEY_ROWS = checkedKeyRows([
   { scope: 'list', words: 'Into the pane, and back', keys: [{ chord: 'Tab', action: 'tab', native: true }] },
   {
     scope: 'list',
-    words: "Open: a piece's page, a paper in the pane",
+    words: "Open: a work's page, a paper in the pane",
     keys: [{ chord: 'Enter', action: 'open' }],
   },
   { scope: 'list', words: 'Filter the list as you type', keys: [{ chord: '/', action: 'filter', claims: true }] },
@@ -217,14 +217,14 @@ export const KEY_ROWS = checkedKeyRows([
   },
   { scope: 'list', words: 'Jump to the next thing that needs you', keys: [{ chord: 'u', action: 'nextNeed' }] },
 
-  { scope: 'piece', words: 'Tasks', keys: [{ chord: 't', action: 'tasks' }] },
-  { scope: 'piece', words: 'Story', keys: [{ chord: 's', action: 'story' }] },
-  { scope: 'piece', words: 'Its design in the pane', keys: [{ chord: 'd', action: 'design' }] },
-  { scope: 'piece', words: 'Its plan in the pane', keys: [{ chord: 'p', action: 'plan' }] },
+  { scope: 'work', words: 'Subtasks', keys: [{ chord: 't', action: 'subtasks' }] },
+  { scope: 'work', words: 'Story', keys: [{ chord: 's', action: 'story' }] },
+  { scope: 'work', words: 'Its design in the pane', keys: [{ chord: 'd', action: 'design' }] },
+  { scope: 'work', words: 'Its plan in the pane', keys: [{ chord: 'p', action: 'plan' }] },
   {
-    scope: 'piece',
-    words: 'Close the piece: asks done or given up',
-    keys: [{ chord: 'Shift+C', action: 'closePiece' }],
+    scope: 'work',
+    words: 'Close the work: asks done or given up',
+    keys: [{ chord: 'Shift+C', action: 'closeWork' }],
   },
 
   {
@@ -289,7 +289,7 @@ export const KEY_ROWS = checkedKeyRows([
     ],
   },
 
-  // An overlay (the keys, Search or do, Open a piece): the rows of Esc, ?, the arrows, Enter and Tab draw them
+  // An overlay (the keys, Search or do, Open a work): the rows of Esc, ?, the arrows, Enter and Tab draw them
   {
     scope: 'overlay',
     words: 'Close it',
@@ -310,7 +310,7 @@ export const KEY_ROWS = checkedKeyRows([
   },
   {
     scope: 'overlay',
-    words: 'Send it (Open a piece)',
+    words: 'Send it (Open a work)',
     keys: [{ chord: 'Ctrl+Enter', action: 'send', sends: true, inField: true }],
   },
 

@@ -11,12 +11,12 @@ import { clockTime } from '../utils/times'
 import { whenWords } from '../utils/times'
 import { computed } from 'vue'
 import { ref } from 'vue'
-import { fetchAgentTexts } from '../api/workApi'
+import { fetchAgentTexts } from '../api/siteApi'
 import { agentStateAt } from '../../../src/agents/agentStatus'
 import { lineTotals } from '../utils/fileChanges'
 import { nowMs } from '../stores/siteData'
-import { pieceNameOf } from '../utils/pieceNames'
-import { pieceOfHandle } from '../utils/pieceNames'
+import { workNameOf } from '../utils/workNames'
+import { workOfHandle } from '../utils/workNames'
 import { siteFacts } from '../stores/siteData'
 import { shownDids } from '../utils/agentDids'
 import { useCopy } from '../composables/useCopy'
@@ -24,12 +24,12 @@ import { useKeys } from '../composables/useKeys'
 import { useLoaded } from '../composables/useLoaded'
 
 /**
- * A sub agent in the pane, in the Inbox and on a piece's page: what it does now and did last, its files with their
+ * A sub agent in the pane, in the Inbox and on a work's page: what it does now and did last, its files with their
  * numbers, its commits, or that it ended without a report; and on Enter its brief and its whole report, fetched once then.
  * The page keys this by the agent's id, so another agent is another pane, and an answer that comes late has nowhere
- * to show. A click on a file copies its path. `pieceHandle` is the piece it works for, given where the page is not that piece's.
+ * to show. A click on a file copies its path. `workHandle` is the work it works for, given where the page is not that work's.
  */
-const props = defineProps<{ agent: SiteAgent; pieceHandle?: string }>()
+const props = defineProps<{ agent: SiteAgent; workHandle?: string }>()
 
 const PARTS = ['brief', 'report'] as const
 const ABSOLUTE_PATH = /^([A-Za-z]:|\/)/
@@ -38,15 +38,15 @@ const { loaded, load } = useLoaded<SiteAgentTexts>()
 const { copied, failed: copyFailed, copy } = useCopy()
 const isShowingAllDids = ref(false)
 
-const piece = computed(() => {
-  return props.pieceHandle && siteFacts.value ? pieceOfHandle(siteFacts.value, props.pieceHandle) : undefined
+const work = computed(() => {
+  return props.workHandle && siteFacts.value ? workOfHandle(siteFacts.value, props.workHandle) : undefined
 })
 
 const live = computed(() => {
   return siteFacts.value?.live[props.agent.id]
 })
 
-const DOT_CLASSES = { 'at-work': 'c-run pulse', 'reported': 'c-done', 'ended': 'c-quiet' } as const
+const DOT_CLASSES = { running: 'c-run pulse', reported: 'c-done', ended: 'c-quiet' } as const
 
 const state = computed(() => {
   return agentStateAt(props.agent, nowMs.value)
@@ -144,10 +144,10 @@ useKeys('list', { open: loadTexts })
     <div v-if="state === 'ended'" class="banner p-quiet" role="status">
       <span><b>It ended without a report.</b> Its last sign was at {{ whenWords(nowMs, agent.lastSignAt) }}.</span>
     </div>
-    <div v-if="piece" class="col field">
-      <span class="lbl">Piece</span>
+    <div v-if="work" class="col field">
+      <span class="lbl">Work</span>
       <p>
-        <span class="ref">{{ pieceNameOf(piece) }}</span> {{ piece.title }}
+        <span class="ref">{{ workNameOf(work) }}</span> {{ work.title }}
       </p>
     </div>
     <div v-if="state === 'reported'" class="col field">
@@ -241,7 +241,7 @@ useKeys('list', { open: loadTexts })
           <button class="btn" type="button" @click="loadTexts">
             Open {{ keptTextsWords }} <KeyCap scope="list" action="open" />
           </button>
-          <template v-if="!agent.hasReport && state === 'at-work'"> Its report comes when it stops.</template>
+          <template v-if="!agent.hasReport && state === 'running'"> Its report comes when it stops.</template>
         </p>
       </template>
       <p v-else-if="loaded.state === 'loading'" class="meta" role="status">Loading.</p>

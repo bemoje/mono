@@ -17,8 +17,8 @@ watch(drafts, () => {
   writeStored('sessionStorage', DRAFTS_STORAGE_KEY, JSON.stringify(drafts))
 })
 
-/** The draft that is the title of the piece the Open a piece form opens: Search or do fills it. */
-export const OPEN_PIECE_DRAFT = 'open/piece'
+/** The draft that is the title of the work the Open a work form opens: Search or do fills it. */
+export const OPEN_WORK_DRAFT = 'open/work'
 
 /** The key of the words of an answer to the row named `name` (`Q21`). */
 export function answerDraftKey(name: string): string {

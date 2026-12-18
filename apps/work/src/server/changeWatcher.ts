@@ -1,20 +1,20 @@
 /**
- * When what the site shows has changed: the database of the work, the law book, a commit, or a paper of a piece it
+ * When what the site shows has changed: the database of the work, the law book, a commit, or a paper of a work it
  * shows. Nothing tells a process that another wrote the database, so the server looks at the files a few times a
  * second: when one was written since, has another size, or a paper was added or removed, the site asks for its rows
- * again. The pieces shown are read again only when the database changed: a look is a stat of each file, and a listing
- * of each shown piece's folder.
+ * again. The works shown are read again only when the database changed: a look is a stat of each file, and a listing
+ * of each shown work's folder.
  */
 import { LAWS_TEXT_FILE } from '../laws/lawsText'
 import { LAW_BOOK_FILE } from '../laws/lawBookFile'
-import { WORK_DATABASE_FILE } from '../database/database'
-import type { Piece } from '../pieces/pieces'
+import { DATABASE_FILE } from '../database/database'
+import type { Work } from '../works/works'
 import fs from 'node:fs'
 import { isFileSystemError } from '../fileSystemError'
-import { paperPathsOf } from '../pieces/papers'
+import { paperPathsOf } from '../works/papers'
 import path from 'node:path'
-import { locatedPiece } from '../pieces/pieceFolders'
-import { piecesOf } from '../pieces/pieces'
+import { locatedWork } from '../works/workFolders'
+import { worksOf } from '../works/works'
 import { readEvents } from '../database/eventsTable'
 import { toError } from '@bemoje/object/toError'
 import { withoutLongClosed } from '../events/eventRetention'
@@ -25,13 +25,7 @@ const LOOK_EVERY_MS = 500
 const GATE_LOG_NAME_PATTERN = /^gate-.*\.log$/
 
 /** The files whose change changes what the site shows: the database with its write-ahead log, the laws, git's log of commits. */
-const WATCHED_FILES = [
-  WORK_DATABASE_FILE,
-  `${WORK_DATABASE_FILE}-wal`,
-  LAW_BOOK_FILE,
-  LAWS_TEXT_FILE,
-  '.git/logs/HEAD',
-]
+const WATCHED_FILES = [DATABASE_FILE, `${DATABASE_FILE}-wal`, LAW_BOOK_FILE, LAWS_TEXT_FILE, '.git/logs/HEAD']
 
 /** Listens for changes: calls `onChange` at each, and gives how to stop listening. */
 export type ListenForChanges = (onChange: () => void) => () => void
@@ -61,19 +55,19 @@ export function changeListenerOf(mainCheckout: string): ListenForChanges {
   }
 }
 
-/** Calls `onChange` each time the watched files or the papers of the shown pieces have changed, until the returned function is called. */
+/** Calls `onChange` each time the watched files or the papers of the shown works have changed, until the returned function is called. */
 function watchForChanges(mainCheckout: string, onChange: () => void): () => void {
-  let pieces = piecesShown(mainCheckout)
+  let works = worksShown(mainCheckout)
   let lastSeen = {
     watchedFiles: fingerprint(mainCheckout, WATCHED_FILES),
-    papers: fingerprint(mainCheckout, paperPathsOfPieces(mainCheckout, pieces)),
+    papers: fingerprint(mainCheckout, paperPathsOfWorks(mainCheckout, works)),
   }
   const timer = setInterval(() => {
     const watchedFiles = fingerprint(mainCheckout, WATCHED_FILES)
     if (watchedFiles !== lastSeen.watchedFiles) {
-      pieces = piecesShown(mainCheckout)
+      works = worksShown(mainCheckout)
     }
-    const seen = { watchedFiles, papers: fingerprint(mainCheckout, paperPathsOfPieces(mainCheckout, pieces)) }
+    const seen = { watchedFiles, papers: fingerprint(mainCheckout, paperPathsOfWorks(mainCheckout, works)) }
     if (seen.watchedFiles !== lastSeen.watchedFiles || seen.papers !== lastSeen.papers) {
       lastSeen = seen
       onChange()
@@ -84,18 +78,18 @@ function watchForChanges(mainCheckout: string, onChange: () => void): () => void
   }
 }
 
-/** The pieces the site shows, open or closed this week, each with its folder where it is now: found with no git, as often as the database changes. */
-function piecesShown(mainCheckout: string): Piece[] {
-  return piecesOf(withoutLongClosed(readEvents(mainCheckout), Date.now())).map((piece) => {
-    return locatedPiece(mainCheckout, piece)
+/** The works the site shows, open or closed this week, each with its folder where it is now: found with no git, as often as the database changes. */
+function worksShown(mainCheckout: string): Work[] {
+  return worksOf(withoutLongClosed(readEvents(mainCheckout), Date.now())).map((work) => {
+    return locatedWork(mainCheckout, work)
   })
 }
 
-/** The paths of the papers of `pieces`; none when a folder cannot be listed (one moved while it was), which the next look finds. */
-function paperPathsOfPieces(mainCheckout: string, pieces: readonly Piece[]): string[] {
+/** The paths of the papers of `works`; none when a folder cannot be listed (one moved while it was), which the next look finds. */
+function paperPathsOfWorks(mainCheckout: string, works: readonly Work[]): string[] {
   try {
-    return pieces.flatMap((piece) => {
-      return paperPathsOf(mainCheckout, piece)
+    return works.flatMap((work) => {
+      return paperPathsOf(mainCheckout, work)
     })
   } catch (error) {
     if (isFileSystemError(error)) {
@@ -119,7 +113,7 @@ function fingerprint(mainCheckout: string, files: readonly string[]): string {
 }
 
 /**
- * Whether a file is a gate's log, `gate-<role>.log` in a piece's folder: written many times a second while a gate runs,
+ * Whether a file is a gate's log, `gate-<role>.log` in a work's folder: written many times a second while a gate runs,
  * and not shown live, so only its coming and going counts as a change.
  */
 function isGateLog(file: string): boolean {

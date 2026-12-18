@@ -1,18 +1,18 @@
 /**
  * The status text, `.work/status.md`: short enough to print at every session's start. Its four sections: the laws
- * proposed, doubted or broken (first, taken whole); what waits on the owner; the pieces of work (the open ones, and a
+ * proposed, doubted or broken (first, taken whole); what waits on the owner; the works (the open ones, and a
  * count of those closed in the last week); what is left open, oldest first: put off, blocked and found, each with the
  * id that `yarn work event settled --event` takes. Each section has its share of `MAX_STATUS_CHARACTERS`, so the text is cut inside sections and never loses
  * one, and a cut list says how many the site has.
  */
 import type { AgentState } from '../agents/agentStatus'
-import type { PieceStatus } from './gatherStatus'
+import type { WorkStatus } from './gatherStatus'
 import type { StatusFacts } from './gatherStatus'
-import type { WorkEvent } from '../events/workEvent'
+import type { WrittenEvent } from '../events/writtenEvent'
 import { agentStateAt } from '../agents/agentStatus'
 import { dayOf } from '../events/dayOf'
 import { openMatters } from '../events/openMatters'
-import { owedNext } from '../pieces/pieceStage'
+import { owedNext } from '../works/workStage'
 import { questionAsReworded } from '../events/questions'
 import { questionName } from '../events/questions'
 import { shortenedText } from '../shortenedText'
@@ -33,12 +33,12 @@ const CUT_NOTICE_RESERVE = 150
 const CUT_NOTICE_MARGIN = 120
 const SITE = 'the site: yarn work serve'
 const AGENT_STATE_WORDS: Readonly<Record<AgentState, string>> = {
-  'at-work': 'at work',
-  'reported': 'reported',
-  'ended': 'ended without a report',
+  running: 'running',
+  reported: 'reported',
+  ended: 'ended without a report',
 }
 
-type Asked = Extract<WorkEvent, { readonly type: 'awaiting-owner' }>
+type Asked = Extract<WrittenEvent, { readonly type: 'awaiting-owner' }>
 
 /** One section: its heading, the items the budget cuts, lines always shown after them, and what it says of none. */
 type Section = {
@@ -62,10 +62,10 @@ export function statusText(facts: StatusFacts): string {
 /** The four sections, in the order they are written, each with all its items. */
 function statusSections(facts: StatusFacts): Section[] {
   const open = openMatters(facts.events, facts.laws)
-  return [lawsSection(open), waitingSection(facts, open), piecesSection(facts), leftOpenSection(open)]
+  return [lawsSection(open), waitingSection(facts, open), worksSection(facts), leftOpenSection(open)]
 }
 
-function lawsSection(open: readonly WorkEvent[]): Section {
+function lawsSection(open: readonly WrittenEvent[]): Section {
   return {
     heading: '## Laws proposed, doubted or broken',
     items: linesOf(open, lawLine),
@@ -76,7 +76,7 @@ function lawsSection(open: readonly WorkEvent[]): Section {
 }
 
 /** The lines `lineOf` gives of `events`, those it gives none of left out. */
-function linesOf(events: readonly WorkEvent[], lineOf: (event: WorkEvent) => string | undefined): string[] {
+function linesOf(events: readonly WrittenEvent[], lineOf: (event: WrittenEvent) => string | undefined): string[] {
   return events.flatMap((event) => {
     const line = lineOf(event)
     return line === undefined ? [] : [line]
@@ -84,7 +84,7 @@ function linesOf(events: readonly WorkEvent[], lineOf: (event: WorkEvent) => str
 }
 
 /** The line of a law proposed, doubted or broken; none of another event. */
-function lawLine(event: WorkEvent): string | undefined {
+function lawLine(event: WrittenEvent): string | undefined {
   switch (event.type) {
     case 'law-proposal': {
       const ofLaw = event.law ? ` of LAW-${event.law}` : ''
@@ -102,7 +102,7 @@ function lawLine(event: WorkEvent): string | undefined {
   }
 }
 
-function waitingSection(facts: StatusFacts, open: readonly WorkEvent[]): Section {
+function waitingSection(facts: StatusFacts, open: readonly WrittenEvent[]): Section {
   const asked = open.flatMap((event) => {
     return event.type === 'awaiting-owner' ? [questionAsReworded(facts.events, event)] : []
   })
@@ -141,23 +141,23 @@ function questionLine(event: Asked): string {
   return `- ${name}: ${event.question}${options}`
 }
 
-function piecesSection(facts: StatusFacts): Section {
-  const openPieces = facts.pieces.filter((one) => {
-    return !one.piece.closed
+function worksSection(facts: StatusFacts): Section {
+  const openWorks = facts.works.filter((one) => {
+    return !one.work.closed
   })
-  const closedCount = facts.pieces.length - openPieces.length
+  const closedCount = facts.works.length - openWorks.length
   const now = Date.parse(facts.madeAt)
-  const atWorkWithNoPiece = facts.agentsWithNoPiece.filter((agent) => {
-    return agentStateAt(agent, now) === 'at-work'
+  const runningWithNoWork = facts.agentsWithNoWork.filter((agent) => {
+    return agentStateAt(agent, now) === 'running'
   }).length
   return {
-    heading: '## Pieces of work',
+    heading: '## Works',
     items: [
-      ...openPieces.map((status) => {
-        return pieceLine(status, now)
+      ...openWorks.map((status) => {
+        return workLine(status, now)
       }),
       ...(closedCount ? [`- ${closedCount} closed in the last week, listed on ${SITE}`] : []),
-      ...(atWorkWithNoPiece ? [`- ${atWorkWithNoPiece} agent(s) with no piece of work at work`] : []),
+      ...(runningWithNoWork ? [`- ${runningWithNoWork} agent(s) with no work running`] : []),
     ],
     after: [],
     none: '(none open)',
@@ -165,33 +165,33 @@ function piecesSection(facts: StatusFacts): Section {
 }
 
 /**
- * One open piece of work in one line, with what it owes next.
+ * One open work in one line, with what it owes next.
  *
  * @param now - Milliseconds since 1970: when the facts were gathered.
  */
-function pieceLine(status: PieceStatus, now: number): string {
-  const { piece } = status
+function workLine(status: WorkStatus, now: number): string {
+  const { work } = status
   const agents = status.agents.map((agent) => {
     return `${agent.role} ${AGENT_STATE_WORDS[agentStateAt(agent, now)]}`
   })
-  const done = status.tasks.filter((task) => {
-    return task.state === 'done'
+  const done = status.subtasks.filter((subtask) => {
+    return subtask.state === 'done'
   }).length
   const facts = [
     ...(agents.length > 0 ? [`agents: ${agents.join(', ')}`] : []),
-    ...(status.tasks.length > 0 ? [`tasks ${done} of ${status.tasks.length} done`] : []),
+    ...(status.subtasks.length > 0 ? [`subtasks ${done} of ${status.subtasks.length} done`] : []),
     ...(status.commits.length > 0 ? [`commits ${status.commits.length}`] : []),
   ]
   const said = facts.length > 0 ? ` (${facts.join('; ')})` : ''
-  return `- ${piece.handle}: ${piece.title}${said}. Next: ${owedNext(status.stage, piece.handle)}`
+  return `- ${work.handle}: ${work.title}${said}. Next: ${owedNext(status.stage, work.handle)}`
 }
 
-function leftOpenSection(open: readonly WorkEvent[]): Section {
+function leftOpenSection(open: readonly WrittenEvent[]): Section {
   return { heading: '## Left open', items: linesOf(open, leftOpenLine), after: [], none: '(none)' }
 }
 
 /** The line of a thing put off, blocked or found: its date, the id `settled --event` takes, and what it is; none of another event. */
-function leftOpenLine(event: WorkEvent): string | undefined {
+function leftOpenLine(event: WrittenEvent): string | undefined {
   const head = `- ${dayOf(event.at)} ${event.id}`
   switch (event.type) {
     case 'deferred': {

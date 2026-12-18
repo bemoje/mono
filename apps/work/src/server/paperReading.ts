@@ -1,26 +1,26 @@
 /**
- * Which paper the site gives, by a path the browser sent. It is only looked up among the papers of the pieces
+ * Which paper the site gives, by a path the browser sent. It is only looked up among the papers of the works
  * `/api/site` lists, never joined to a folder, so a path that is none of them is refused alike, whether a file is
- * there or not. A listed one is read by the rule that also decides what `/api/site` lists (../pieces/paperJudging.ts).
+ * there or not. A listed one is read by the rule that also decides what `/api/site` lists (../works/paperJudging.ts).
  */
 import type { RunGit } from '../git/runGit'
-import type { Piece } from '../pieces/pieces'
-import { hiddenPaperReason } from '../pieces/paperJudging'
-import { paperPathsOf } from '../pieces/papers'
-import { readPaperFile } from '../pieces/paperJudging'
+import type { Work } from '../works/works'
+import { hiddenPaperReason } from '../works/paperJudging'
+import { paperPathsOf } from '../works/papers'
+import { readPaperFile } from '../works/paperJudging'
 
 /** The answer to a path that is no paper listed: the same whether it is recorded and hidden, or unknown. */
-const NO_PAPER = 'no paper of a piece of this week has this path'
+const NO_PAPER = 'no paper of a work of this week has this path'
 
-/** A paper of a piece that is not hidden, with the piece and its folder. */
+/** A paper of a work that is not hidden, with the work and its folder. */
 export type ListedPaper = { readonly path: string; readonly work: string; readonly folder: string }
 
-/** The papers of `pieces` that are not hidden, as `/api/site` lists them, each with its piece. */
-export function listedPapers(mainCheckout: string, pieces: readonly Piece[], run: RunGit): ListedPaper[] {
-  return pieces.flatMap((piece) => {
-    return paperPathsOf(mainCheckout, piece).flatMap((file) => {
-      const isHidden = hiddenPaperReason(mainCheckout, file, { folder: piece.folder, run }) !== undefined
-      return isHidden ? [] : [{ path: file, work: piece.handle, folder: piece.folder }]
+/** The papers of `works` that are not hidden, as `/api/site` lists them, each with its work. */
+export function listedPapers(mainCheckout: string, works: readonly Work[], run: RunGit): ListedPaper[] {
+  return works.flatMap((work) => {
+    return paperPathsOf(mainCheckout, work).flatMap((file) => {
+      const isHidden = hiddenPaperReason(mainCheckout, file, { folder: work.folder, run }) !== undefined
+      return isHidden ? [] : [{ path: file, work: work.handle, folder: work.folder }]
     })
   })
 }

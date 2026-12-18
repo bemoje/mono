@@ -1,6 +1,6 @@
 /** Why a request to the server failed, as the site says it. */
 import { ApiError } from './ApiError'
-import { REQUEST_TIMEOUT_MS } from './workApi'
+import { REQUEST_TIMEOUT_MS } from './siteApi'
 
 const SECOND_MS = 1000
 

@@ -2,9 +2,9 @@
  * The runs of sub agents: each agent's dispatch, join and reports tied together. Pure.
  *
  * - A join and the reports of the same agent's ID are one run.
- * - A dispatch has no ID. It is the run of the newest join after it, of the same piece, that kept its description
+ * - A dispatch has no ID. It is the run of the newest join after it, of the same work, that kept its description
  *   (`agent-joined` keeps it trimmed and cut to `DESCRIPTION_MAX_LENGTH`); a join that kept none, of its role.
- * - The reports of an agent that never joined answer the oldest dispatch before them, of the same piece and of their
+ * - The reports of an agent that never joined answer the oldest dispatch before them, of the same work and of their
  *   kind of agent (one with no kind is of any), each dispatch once.
  * - A dispatch nothing answers is a run of its own.
  */
@@ -23,7 +23,7 @@ export type RunEvents = {
   readonly reports: readonly Report[]
 }
 
-/** As `agent-joined` names an agent of a piece that names no role. */
+/** As `agent-joined` names an agent of a work that names no role. */
 const DEFAULT_ROLE = 'agent'
 
 /** Every run, its join's first, then of reports with no join, then of a dispatch alone; each in the events' order. */
@@ -69,11 +69,11 @@ function matchDispatchesToJoins(
 }
 
 function dispatchMatching(join: Join): (dispatch: Dispatch) => boolean {
-  // A join of a piece keeps the description as `what`; a join of no piece keeps it as its role
+  // A join of a work keeps the description as `what`; a join of no work keeps it as its role
   const kept = join.work ? join.what : join.role
   return (dispatch) => {
     const isOfJoin = kept ? dispatchText(dispatch) === kept : (dispatch.role ?? DEFAULT_ROLE) === join.role
-    return dispatch.at <= join.at && isSamePiece(dispatch.work, join.work) && isOfJoin
+    return dispatch.at <= join.at && isSameWork(dispatch.work, join.work) && isOfJoin
   }
 }
 
@@ -82,7 +82,7 @@ function dispatchText(dispatch: Dispatch): string {
   return dispatch.what.trim().slice(0, DESCRIPTION_MAX_LENGTH)
 }
 
-function isSamePiece(a: string | undefined, b: string | undefined): boolean {
+function isSameWork(a: string | undefined, b: string | undefined): boolean {
   return (a ?? '') === (b ?? '')
 }
 
@@ -145,7 +145,7 @@ function runsOfUnjoinedReports(groups: readonly Report[][], dispatches: readonly
 
 function isAnsweredBy(dispatch: Dispatch, report: Report): boolean {
   const isOfItsKind = !dispatch.kind || !report.kind || dispatch.kind === report.kind
-  return dispatch.at <= report.at && isSamePiece(dispatch.work, report.work) && isOfItsKind
+  return dispatch.at <= report.at && isSameWork(dispatch.work, report.work) && isOfItsKind
 }
 
 function unansweredDispatches(dispatches: readonly Dispatch[], runs: readonly RunEvents[]): RunEvents[] {

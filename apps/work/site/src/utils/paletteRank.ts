@@ -5,8 +5,8 @@
 import type { PaletteItem } from './paletteItems'
 import type { PaletteKind } from './paletteItems'
 
-/** The piece in view: its short name `w-14`, or none. */
-export type PaletteView = { readonly piece: string }
+/** The work in view: its short name `w-14`, or none. */
+export type PaletteView = { readonly work: string }
 
 /** A part of a text, and whether it is where a word was found. */
 export type MarkedPart = { readonly text: string; readonly isMatch: boolean }
@@ -17,7 +17,7 @@ const TIER_STARTS = 1
 const TIER_INSIDE = 2
 const TIER_ANY = 3
 const KIND_ORDER: Readonly<Record<PaletteKind, number>> = {
-  piece: 0,
+  work: 0,
   question: 1,
   law: 2,
   event: 3,
@@ -26,7 +26,7 @@ const KIND_ORDER: Readonly<Record<PaletteKind, number>> = {
   do: 6,
 }
 /** With nothing typed only what is open of these kinds is offered. */
-const KINDS_OFFERED_WITH_NO_QUERY = new Set<PaletteKind>(['piece', 'question'])
+const KINDS_OFFERED_WITH_NO_QUERY = new Set<PaletteKind>(['work', 'question'])
 
 /** The words of a query: small, apart by white space, the first eight. */
 export function queryWords(query: string): string[] {
@@ -57,7 +57,7 @@ function tierOfItem(item: PaletteItem, words: readonly string[]): number | undef
   if (words.length === 1 && item.names.includes(words[0] ?? '')) {
     return TIER_EXACT
   }
-  const text = `${item.label} ${item.text} ${item.note} ${item.piece}`.toLowerCase()
+  const text = `${item.label} ${item.text} ${item.note} ${item.work}`.toLowerCase()
   let worst = words.length === 0 ? TIER_ANY : TIER_EXACT
   for (const word of words) {
     const tier = tierOfWord(text, word)
@@ -73,15 +73,15 @@ function tierOfItem(item: PaletteItem, words: readonly string[]): number | undef
  * The items that hold every word of the query, in this order, and for a tie in the order they came in (the sort is
  * stable): first an item the query names exactly (`Q21`, `q21`, `21`, `w-12`, `LAW-4`: a number or a handle, alone);
  * then one with each word at the start of a word of it (`w-1` starts `w-14`); then one with a word only inside;
- * and within each of these what is open before what is closed, then what is of the piece in view, then the kind
- * (piece, question, law, event, paper, file, thing to do). With nothing typed: the open pieces and open questions.
+ * and within each of these what is open before what is closed, then what is of the work in view, then the kind
+ * (work, question, law, event, paper, file, thing to do). With nothing typed: the open works and open questions.
  *
- * @param view - Where the owner is: an item of the piece in view ranks before an equal one of another.
+ * @param view - Where the owner is: an item of the work in view ranks before an equal one of another.
  */
 export function rankItems(items: readonly PaletteItem[], query: string, view: PaletteView): PaletteItem[] {
   const words = queryWords(query)
   const inViewScore = (one: PaletteItem): number => {
-    return Number(view.piece !== '' && one.piece === view.piece)
+    return Number(view.work !== '' && one.work === view.work)
   }
   const ranked = items.flatMap((one) => {
     const tier = tierOfItem(one, words)

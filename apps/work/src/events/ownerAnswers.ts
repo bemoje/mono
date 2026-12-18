@@ -3,8 +3,8 @@
  * question. The `UserPromptSubmit` hook (../hooks/userPromptSubmit.ts) records what `answersToRecord` gives and tells
  * the lead.
  */
-import type { NewWorkEvent } from './workEvent'
-import type { WorkEvent } from './workEvent'
+import type { NewEvent } from './writtenEvent'
+import type { WrittenEvent } from './writtenEvent'
 import { dayOf } from './dayOf'
 import { findQuestion } from './questions'
 import { questionTextOf } from './questions'
@@ -16,9 +16,9 @@ type AnswerLine = { readonly q: number; readonly answer: string }
 /** The events to record for a message of the owner's, and what to tell the lead: each answered question settled, a number nobody asked or one settled before said and not guessed at. */
 export function answersToRecord(
   message: string,
-  events: readonly WorkEvent[]
-): { events: NewWorkEvent[]; say: string } {
-  const settledEvents: NewWorkEvent[] = []
+  events: readonly WrittenEvent[]
+): { events: NewEvent[]; say: string } {
+  const settledEvents: NewEvent[] = []
   const toldLines: string[] = []
   const answeredNumbers = new Set<number>()
   for (const line of answerLinesOf(message)) {
@@ -38,9 +38,9 @@ export function answersToRecord(
 
 /** What one answer comes to: the `settled` to record when it settles its question, and the line to tell the lead. */
 function outcomeOfAnswer(
-  events: readonly WorkEvent[],
+  events: readonly WrittenEvent[],
   { q, answer }: AnswerLine
-): { event?: NewWorkEvent; line: string } {
+): { event?: NewEvent; line: string } {
   const asked = findQuestion(events, q)
   if (!asked) {
     return {

@@ -121,18 +121,18 @@ export function areRequiredFieldsFilled(
 }
 
 /**
- * The body of `POST /api/events`: the type, the fields that hold something, and the piece (by its handle) when the
+ * The body of `POST /api/events`: the type, the fields that hold something, and the work (by its handle) when the
  * event is of one. Who wrote it is the server's to say.
  */
 export function eventBody(
   type: string,
   form: { readonly fields: readonly RecordField[]; readonly texts: Readonly<Record<string, string>> },
-  pieceHandle: string | undefined
+  workHandle: string | undefined
 ): Record<string, unknown> {
   const { fields, texts } = form
   const sent = fields.flatMap((field): [string, unknown][] => {
     const value = sentValueOf(field, texts[field.name] ?? '')
     return value === undefined ? [] : [[field.name, value]]
   })
-  return { type, ...Object.fromEntries(sent), ...(pieceHandle ? { work: pieceHandle } : {}) }
+  return { type, ...Object.fromEntries(sent), ...(workHandle ? { work: workHandle } : {}) }
 }

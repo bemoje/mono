@@ -6,10 +6,10 @@ import { selectedRow as inboxSelectedRow } from './inboxState'
 import { shownRows as inboxShownRows } from './inboxState'
 import { selectedRow as lawSelectedRow } from './lawState'
 import { shownRows as lawShownRows } from './lawState'
-import { selectedRow as pieceSelectedRow } from './piecePageState'
+import { selectedRow as workSelectedRow } from './workPageState'
 import { place } from './placeState'
-import { storyRowsInView } from './piecePageState'
-import { taskRowsInView } from './piecePageState'
+import { storyRowsInView } from './workPageState'
+import { subtaskRowsInView } from './workPageState'
 
 /** Where Back goes: the name of the list. */
 export const backLabel = computed(() => {
@@ -37,6 +37,6 @@ export const selectedPosition = computed(() => {
     case 'laws':
       return positionIn(lawShownRows.value, lawSelectedRow.value)
     default:
-      return positionIn([...taskRowsInView.value, ...storyRowsInView.value], pieceSelectedRow.value)
+      return positionIn([...subtaskRowsInView.value, ...storyRowsInView.value], workSelectedRow.value)
   }
 })

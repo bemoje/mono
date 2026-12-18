@@ -1,34 +1,34 @@
 import type { Law } from '../../laws/lawBook'
 import type { LawBook } from '../../laws/lawBook'
-import type { NewWorkEvent } from '../../events/workEvent'
-import type { PieceCommit } from '../../pieces/commits'
+import type { NewEvent } from '../../events/writtenEvent'
+import type { Commit } from '../../works/commits'
 import type { RunGit } from '../../git/runGit'
-import type { WorkEvent } from '../../events/workEvent'
-import { LOG_FIELD_SEPARATOR } from '../../pieces/commits'
-import { LOG_RECORD_SEPARATOR } from '../../pieces/commits'
+import type { WrittenEvent } from '../../events/writtenEvent'
+import { LOG_FIELD_SEPARATOR } from '../../works/commits'
+import { LOG_RECORD_SEPARATOR } from '../../works/commits'
 
 /** When the events of a test were written, where the time does not matter. */
 export const WRITTEN_AT = '2026-12-01T10:00:00Z'
 
 /** An event to write: its type and fields, by the lead unless `by` says otherwise. */
-export function newEvent(type: NewWorkEvent['type'], body: object = {}): NewWorkEvent {
+export function newEvent(type: NewEvent['type'], body: object = {}): NewEvent {
   // The cast holds because the fields are checked when the event is written (checkedEvent)
-  return { type, by: 'lead', ...body } as NewWorkEvent
+  return { type, by: 'lead', ...body } as NewEvent
 }
 
 /** An event as written, with no database. */
-export function storedEvent(id: string, at: string, body: object): WorkEvent {
+export function storedEvent(id: string, at: string, body: object): WrittenEvent {
   // The cast holds because nothing checks a stored event here: a test may make one that a new event could not be
-  return { id, at, by: 'lead', ...body } as WorkEvent
+  return { id, at, by: 'lead', ...body } as WrittenEvent
 }
 
-/** A commit of a piece, with its task when it names one. */
-export function pieceCommit(sha: string, task?: PieceCommit['task'], files: readonly string[] = []): PieceCommit {
+/** A commit of a work, with its subtask when it names one. */
+export function workCommit(sha: string, subtask?: Commit['subtask'], files: readonly string[] = []): Commit {
   return {
     sha,
     subject: 's',
     at: WRITTEN_AT,
-    ...(task === undefined ? {} : { task }),
+    ...(subtask === undefined ? {} : { subtask }),
     files: [...files],
     merge: false,
   }

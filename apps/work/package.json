@@ -1,6 +1,6 @@
 {
   "name": "@bemoje/work",
-  "description": "How work is done in this repo with Claude Code: laws, pieces of work, typed events, and their status as a text and as a page.",
+  "description": "How work is done in this repo with Claude Code: laws, works, typed events, and their status as a text and as a page.",
   "version": "0.0.1",
   "packageManager": "yarn@4.19.0",
   "type": "module",

@@ -11,7 +11,7 @@ import { whoWords } from './settlements'
 /** Why a write did not go through, in the words the pane gives it. */
 export type Refusal = { readonly head: string; readonly reason: string }
 
-/** What the server is asked: a question is answered, a thing settled, a piece closed or opened, an event recorded. */
+/** What the server is asked: a question is answered, a thing settled, a work closed or opened, an event recorded. */
 export type WriteKind = 'answer' | 'settle' | 'close' | 'open' | 'record'
 
 /** A write that failed: what the owner calls it (`Q21`), and what it asked. */

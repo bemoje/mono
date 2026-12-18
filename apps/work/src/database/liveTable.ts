@@ -1,5 +1,5 @@
 /**
- * The table `live`: what each agent at work is doing, one row an agent (../agents/agentActivity.ts makes it). It changes
+ * The table `live`: what each agent running is doing, one row an agent (../agents/agentActivity.ts makes it). It changes
  * every few seconds, far more often than an event is recorded, so it has a table of its own. An agent's row is written
  * only by the hook that runs for that agent's own tool calls (../hooks/agentToolCall.ts). A row not written for a
  * week goes, and with it the agent's texts (./agentTextsTable.ts) and what it did (./agentDidsTable.ts).
@@ -25,7 +25,7 @@ export function readAgentActivity(mainCheckout: string, agent: string): AgentAct
   })
 }
 
-/** Every agent's row, by agent: what the site shows of the agents at work. */
+/** Every agent's row, by agent: what the site shows of the agents running. */
 export function readAllAgentActivity(mainCheckout: string): Record<string, AgentActivity> {
   if (!databaseExists(mainCheckout)) {
     return {}

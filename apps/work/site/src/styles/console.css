@@ -751,7 +751,7 @@ button.link {
   background: var(--line);
 }
 
-.pieces {
+.works {
   display: flex;
   gap: 2px;
   align-items: center;
@@ -783,7 +783,7 @@ button.link {
   outline-offset: -2px;
 }
 
-/* A native modal dialog over a scrim: the keys (?) and Open a piece (n) */
+/* A native modal dialog over a scrim: the keys (?) and Open a work (n) */
 .dlg {
   max-height: calc(100dvh - 48px);
   padding: 0;
@@ -876,7 +876,7 @@ button.link {
   width: 132px;
 }
 
-.g col.k-piece {
+.g col.k-work {
   width: 72px;
 }
 
@@ -965,7 +965,7 @@ div.gh .note {
   cursor: default;
 }
 
-/* Activity (Task 12): a day's heading, the piece chip that holds a native select, a record's fields */
+/* Activity (Task 12): a day's heading, the work chip that holds a native select, a record's fields */
 div.gh .when {
   font-weight: 400;
   text-transform: none;
@@ -1029,7 +1029,7 @@ div.gh .when {
   margin-top: 6px;
 }
 
-/* A piece's page: its head, and the columns of its tasks and its story */
+/* A work's page: its head, and the columns of its subtasks and its story */
 .phead {
   display: flex;
   flex: none;
@@ -1138,7 +1138,7 @@ div.gh .when {
   white-space: normal;
 }
 
-/* A piece's pane (Task 11 of w-3): an agent's files and texts, a paper */
+/* A work's pane (Task 11 of w-3): an agent's files and texts, a paper */
 .agent-files {
   font-size: 12px;
 }
@@ -1289,7 +1289,7 @@ div.gh .when {
   border-top: 1px solid var(--line);
 }
 
-/* Recording an event and opening a piece (Task 14 of w-3) */
+/* Recording an event and opening a work (Task 14 of w-3) */
 .dlg.ask {
   width: min(640px, calc(100vw - 48px));
   margin-top: 96px;
@@ -1409,7 +1409,7 @@ div.gh .when {
 
 /* A narrow window, below 900 px (Task 16 of w-3): the list, then the pane as a screen of its own */
 .ntabs,
-.npieces,
+.nworks,
 .nbar {
   display: none;
 }
@@ -1429,7 +1429,7 @@ div.gh .when {
 
   .top .tab,
   .top .vsep,
-  .top .pieces,
+  .top .works,
   .btn.keys {
     display: none;
   }
@@ -1474,7 +1474,7 @@ div.gh .when {
     background: var(--sunk);
   }
 
-  .npieces {
+  .nworks {
     display: block;
     flex: none;
     max-height: 40dvh;
@@ -1486,11 +1486,11 @@ div.gh .when {
     border-bottom: 1px solid var(--line);
   }
 
-  .npieces .tab {
+  .nworks .tab {
     gap: 10px;
   }
 
-  .npieces .meta {
+  .nworks .meta {
     padding: 10px 6px;
   }
 
@@ -1564,7 +1564,7 @@ div.gh .when {
     flex: 1;
   }
 
-  /* The rows of every list: id, title and age on a line, the pill and the piece under */
+  /* The rows of every list: id, title and age on a line, the pill and the work under */
   .tools {
     height: auto;
     flex: none;

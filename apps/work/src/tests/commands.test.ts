@@ -1,17 +1,17 @@
-import { openPieceWithPlan } from '../commands/pieceCommands'
-import { requireReadyToClose } from '../commands/pieceCommands'
+import { openWorkWithPlan } from '../commands/workCommands'
+import { requireReadyToClose } from '../commands/workCommands'
 import { Command } from '@bemoje/cli/Command'
 import { LAW_BOOK } from './helpers/fixtures'
 import type { RunGit } from '../git/runGit'
 import { AlreadySettledError } from '../events/settlement'
 import { addEventCommands } from '../commands/eventCommands'
 import type { RecordingContext } from '../commands/recordingContext'
-import type { WorkEventType } from '../events/workEvent'
-import { closePiece } from '../commands/pieceCommands'
+import type { EventType } from '../events/writtenEvent'
+import { closeWork } from '../commands/workCommands'
 import { describe } from 'vitest'
 import { eventOfOptions } from '../commands/eventCommands'
 import { expect } from 'vitest'
-import { shownPiecesNamedBy } from '../commands/pieceCommands'
+import { shownWorksNamedBy } from '../commands/workCommands'
 import fs from 'node:fs'
 import { gitSaying } from './helpers/fixtures'
 import { it } from 'vitest'
@@ -19,9 +19,9 @@ import { newEvent } from './helpers/fixtures'
 import { findCommand } from '@bemoje/cli/findCommand'
 import { findMainCheckout } from '../git/mainCheckout'
 import { messageOf } from './helpers/assertions'
-import { makePaperFolderAndPath } from '../commands/pieceCommands'
-import { openPiece } from '../commands/pieceCommands'
-import { planTasks } from '../pieces/planTasks'
+import { makePaperFolderAndPath } from '../commands/workCommands'
+import { openWork } from '../commands/workCommands'
+import { planSubtasks } from '../works/planSubtasks'
 import path from 'node:path'
 import { readEvents } from '../database/eventsTable'
 import { recordEvent } from '../commands/eventCommands'
@@ -36,7 +36,7 @@ const repo = useTempRepo()
 const context = (by: RecordingContext['by'] = 'lead'): RecordingContext => {
   return { mainCheckout: repo.path, events: readEvents(repo.path), by }
 }
-const eventFromOptions = (type: WorkEventType, opts: Record<string, unknown>, run: RunGit = gitSaying()) => {
+const eventFromOptions = (type: EventType, opts: Record<string, unknown>, run: RunGit = gitSaying()) => {
   return eventOfOptions({ type, options: opts }, context(), run)
 }
 
@@ -75,15 +75,15 @@ describe(eventOfOptions.name, () => {
     expect(messageOf(eventFromOptions, 'question-reworded', { of: 'Q2', question: 'x' })).toContain('no question')
   })
 
-  it('refuses a task-done or commit-placed of a task or a commit its piece has not, and gives a commit by its whole sha', () => {
-    const { folder } = openPiece(context(), { title: 'site' })
+  it('refuses a task-done or commit-placed of a subtask or a commit its work has not, and gives a commit by its whole sha', () => {
+    const { folder } = openWork(context(), { title: 'site' })
     writeFileIn(repo.path, `${folder}/1-plan.md`, '### Task 1: A\n### Task 2: B\n')
     const run = gitSaying([
       { subject: 'a', body: 'Work: w-1-site' },
       { subject: 'b', body: 'Work: w-1-site\nTask: 1' },
     ])
-    const cases: [WorkEventType, Record<string, unknown>, string][] = [
-      ['task-done', { task: 3, why: 'y' }, 'task 3 is no task of w-1-site (1, 2)'],
+    const cases: [EventType, Record<string, unknown>, string][] = [
+      ['task-done', { task: 3, why: 'y' }, 'subtask 3 is no subtask of w-1-site (1, 2)'],
       ['task-done', { task: 1, why: 'y' }, 'done already'],
       ['commit-placed', { commit: '0202020' }, 'has a Task: line of its own'],
       ['commit-placed', { commit: '9999999' }, 'is no commit of w-1-site'],
@@ -151,39 +151,39 @@ describe(recordEvent.name, () => {
   })
 })
 
-describe(openPiece.name, () => {
-  it('gives each piece the next number, and takes no number for a title that names nothing', () => {
-    const opened = openPiece(context(), { title: 'Laws page', tasks: ['1,2', '4'] })
+describe(openWork.name, () => {
+  it('gives each work the next number, and takes no number for a title that names nothing', () => {
+    const opened = openWork(context(), { title: 'Laws page', tasks: ['1,2', '4'] })
     expect(opened).toMatchObject({ handle: 'w-1-laws-page', tasks: [1, 2, 4] })
-    expect(messageOf(openPiece, context(), { title: '!!!' })).toContain('no letter or digit')
-    expect(messageOf(openPiece, context(), { title: 'x', tasks: ['a'] })).toContain('not "a"')
-    expect(openPiece(context(), { title: 'Next' }).number).toBe(2)
+    expect(messageOf(openWork, context(), { title: '!!!' })).toContain('no letter or digit')
+    expect(messageOf(openWork, context(), { title: 'x', tasks: ['a'] })).toContain('not "a"')
+    expect(openWork(context(), { title: 'Next' }).number).toBe(2)
   })
 })
 
 describe(makePaperFolderAndPath.name, () => {
-  it('puts a paper in the folder of the open piece, named by the time and its name made into words', () => {
-    openPiece(context(), { title: 'site' })
+  it('puts a paper in the folder of the open work, named by the time and its name made into words', () => {
+    openWork(context(), { title: 'site' })
     const paper = makePaperFolderAndPath(context(), { name: 'my notes.md', now: 5 })
     expect(paper).toMatch(/^\.work\/\d{4}-\d\d-\d\d-w-1-site\/5-my-notes\.md$/)
   })
 })
 
-describe(closePiece.name, () => {
-  it('closes the one open piece, moves its folder and gives it where it is now, and throws AlreadySettledError for a piece closed before', () => {
-    const { folder } = openPiece(context(), { title: 'site' })
+describe(closeWork.name, () => {
+  it('closes the one open work, moves its folder and gives it where it is now, and throws AlreadySettledError for a work closed before', () => {
+    const { folder } = openWork(context(), { title: 'site' })
     writeFileIn(repo.path, `${folder}/5-my-notes.md`, 'n')
     const done = `.work/.done/${path.basename(folder)}`
-    expect(closePiece(context(), undefined, 'done')).toMatchObject({
+    expect(closeWork(context(), undefined, 'done')).toMatchObject({
       handle: 'w-1-site',
       folder: done,
       closed: { outcome: 'done' },
     })
     expect(fs.existsSync(path.join(repo.path, done, '5-my-notes.md'))).toBe(true)
     expect(() => {
-      return closePiece(context(), 'w-1', 'done')
+      return closeWork(context(), 'w-1', 'done')
     }).toThrow(AlreadySettledError)
-    expect(shownPiecesNamedBy(context(), undefined)).toEqual([])
+    expect(shownWorksNamedBy(context(), undefined)).toEqual([])
   })
 })
 
@@ -210,45 +210,45 @@ describe(recordingContextIn.name, () => {
   })
 })
 
-describe(openPieceWithPlan.name, () => {
-  it('should open the piece and write its plan with a task line to fill in and a review line only for each review given, and give the piece with it', () => {
-    const planOf = (piece: { plan?: string }) => {
-      // there is one: openPieceWithPlan gives the piece its plan
-      return fs.readFileSync(path.join(repo.path, piece.plan!), 'utf8')
+describe(openWorkWithPlan.name, () => {
+  it('should open the work and write its plan with a subtask line to fill in and a review line only for each review given, and give the work with it', () => {
+    const planOf = (work: { plan?: string }) => {
+      // there is one: openWorkWithPlan gives the work its plan
+      return fs.readFileSync(path.join(repo.path, work.plan!), 'utf8')
     }
-    const none = openPieceWithPlan(context(), { title: 'Plain' })
+    const none = openWorkWithPlan(context(), { title: 'Plain' })
     expect(none).toMatchObject({ handle: 'w-1-plain', plan: expect.stringContaining('.work/') })
     expect(planOf(none)).toBe('# Plain\n\n### Task 1: <title> (<model>)\n')
-    expect(planTasks(planOf(none))).toEqual([])
-    const claude = planOf(openPieceWithPlan(context(), { title: 'Claude', claudeReview: true }))
+    expect(planSubtasks(planOf(none))).toEqual([])
+    const claude = planOf(openWorkWithPlan(context(), { title: 'Claude', claudeReview: true }))
     expect(claude).toContain('- Claude review: yes\n')
     expect(claude).not.toContain('Owner')
-    const owner = planOf(openPieceWithPlan(context(), { title: 'Owner', ownerReview: true }))
+    const owner = planOf(openWorkWithPlan(context(), { title: 'Owner', ownerReview: true }))
     expect(owner).toContain('- Owner review: yes\n')
     expect(owner).not.toContain('Claude')
-    const both = planOf(openPieceWithPlan(context(), { title: 'Both', claudeReview: true, ownerReview: true }))
+    const both = planOf(openWorkWithPlan(context(), { title: 'Both', claudeReview: true, ownerReview: true }))
     expect(both).toContain('- Claude review: yes\n- Owner review: yes\n\n### Task 1')
   })
 
-  it('should write no plan when the title names nothing, as no piece is opened', () => {
-    expect(messageOf(openPieceWithPlan, context(), { title: '!!!' })).toContain('no letter or digit')
+  it('should write no plan when the title names nothing, as no work is opened', () => {
+    expect(messageOf(openWorkWithPlan, context(), { title: '!!!' })).toContain('no letter or digit')
     expect(readEvents(repo.path)).toEqual([])
     expect(fs.existsSync(path.join(repo.path, '.work'))).toBe(false)
   })
 })
 
 describe(requireReadyToClose.name, () => {
-  const tasksPlan = '### Task 1: A (opus)\n'
+  const subtasksPlan = '### Task 1: A (opus)\n'
 
-  it('should let a piece that is ready to close through, and refuse any other, one with no definition too, saying what it owes and that --given-up closes it', () => {
-    const piece = openPiece(context(), { title: 'site' })
+  it('should let a work that is ready to close through, and refuse any other, one with no definition too, saying what it owes and that --given-up closes it', () => {
+    const work = openWork(context(), { title: 'site' })
     const noPlan = messageOf(requireReadyToClose, context(), 'w-1', gitSaying())
     expect(noPlan).toContain('w-1-site is not done; it owes a definition')
     expect(noPlan).toContain('yarn work close --given-up closes it all the same')
-    writeFileIn(repo.path, `${piece.folder}/1-plan.md`, tasksPlan)
-    expect(messageOf(requireReadyToClose, context(), 'w-1', gitSaying())).toContain('it owes task 1, A')
-    const tasksDone = gitSaying([{ subject: 'a', body: 'Work: w-1-site\nTask: 1' }])
-    expect(messageOf(requireReadyToClose, context(), 'w-1', tasksDone)).toContain('it owes the tests')
+    writeFileIn(repo.path, `${work.folder}/1-plan.md`, subtasksPlan)
+    expect(messageOf(requireReadyToClose, context(), 'w-1', gitSaying())).toContain('it owes subtask 1, A')
+    const subtasksDone = gitSaying([{ subject: 'a', body: 'Work: w-1-site\nTask: 1' }])
+    expect(messageOf(requireReadyToClose, context(), 'w-1', subtasksDone)).toContain('it owes the tests')
     const passed = newEvent('gate-passed', { gate: 'prepush', head: 'abc' })
     const testsDone = gitSaying([
       { subject: 'a', body: 'Work: w-1-site\nTask: 1' },
@@ -259,9 +259,9 @@ describe(requireReadyToClose.name, () => {
   })
 })
 
-describe('task-done of a step', () => {
+describe('task-done of a later subtask', () => {
   it('should take a task-done with --step review or --step tests, and refuse one with both --task and --step or neither', () => {
-    const { folder } = openPiece(context(), { title: 'site' })
+    const { folder } = openWork(context(), { title: 'site' })
     writeFileIn(repo.path, `${folder}/1-plan.md`, '### Task 1: A (opus)\n')
     const done = (opts: Record<string, unknown>) => {
       return eventFromOptions('task-done', { work: 'w-1-site', why: 'nothing to change', ...opts })
@@ -270,9 +270,9 @@ describe('task-done of a step', () => {
     expect(done({ step: 'tests' })).toMatchObject({ step: 'tests' })
     expect(done({ task: 1 })).toMatchObject({ task: 1 })
     expect(messageOf(done, { step: 'review', task: 1 })).toContain(
-      'it names a task (--task) or a step (--step), one of them'
+      'it names a subtask (--task) or a later subtask (--step), one of them'
     )
-    expect(messageOf(done, {})).toContain('it names a task (--task) or a step (--step), one of them')
+    expect(messageOf(done, {})).toContain('it names a subtask (--task) or a later subtask (--step), one of them')
     expect(messageOf(done, { step: 'closing' })).toContain('step')
   })
 })

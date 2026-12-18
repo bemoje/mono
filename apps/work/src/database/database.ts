@@ -5,13 +5,13 @@
  * one transaction. Only this folder opens it: one file a table.
  */
 import { DatabaseSync } from 'node:sqlite'
-import { WORK_FOLDER } from '../workFolder'
+import { STATE_FOLDER } from '../stateFolder'
 import fs from 'node:fs'
 import path from 'node:path'
 import { toError } from '@bemoje/object/toError'
 
 /** The database file, relative to the main checkout. */
-export const WORK_DATABASE_FILE = `${WORK_FOLDER}/work.db`
+export const DATABASE_FILE = `${STATE_FOLDER}/work.db`
 
 const BUSY_TIMEOUT_MS = 5000
 
@@ -51,7 +51,7 @@ const CREATE_TABLES = `
 
 /** Whether the main checkout has a database yet: a reader makes none. */
 export function databaseExists(mainCheckout: string): boolean {
-  return fs.existsSync(path.join(mainCheckout, WORK_DATABASE_FILE))
+  return fs.existsSync(path.join(mainCheckout, DATABASE_FILE))
 }
 
 /**
@@ -59,8 +59,8 @@ export function databaseExists(mainCheckout: string): boolean {
  * they are not there.
  */
 export function withDatabase<T>(mainCheckout: string, work: (db: DatabaseSync) => T): T {
-  fs.mkdirSync(path.join(mainCheckout, WORK_FOLDER), { recursive: true })
-  const db = new DatabaseSync(path.join(mainCheckout, WORK_DATABASE_FILE))
+  fs.mkdirSync(path.join(mainCheckout, STATE_FOLDER), { recursive: true })
+  const db = new DatabaseSync(path.join(mainCheckout, DATABASE_FILE))
   try {
     db.exec(`PRAGMA busy_timeout = ${BUSY_TIMEOUT_MS}; PRAGMA journal_mode = WAL;`)
     db.exec(CREATE_TABLES)

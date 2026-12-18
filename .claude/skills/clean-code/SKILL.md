@@ -503,7 +503,7 @@ A test of a default or of a plain getter says what is meant, and fails when that
 
 `it.skip` hides what is not decided. Answer it: fix the test or delete it. One that must stay skipped says why in its name.
 
-An `it.todo` is how a task says which tests it owes. The tests step of its piece fills in every one: none is left when the piece closes ([the stops](../../../apps/work/README.md#the-stops)).
+An `it.todo` is how a subtask says which tests it owes. The tests subtask of its work fills in every one: none is left when the work closes ([the stops](../../../apps/work/README.md#the-stops)).
 
 ### T5: The boundaries
 

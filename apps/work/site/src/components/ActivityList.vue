@@ -45,16 +45,16 @@ function selectedRowName(): string | undefined {
   return selectedRow.value?.name
 }
 
-function goToSelectedPiece(): boolean {
-  const piece = selectedRow.value?.pieceName
-  if (!piece) {
+function goToSelectedWork(): boolean {
+  const work = selectedRow.value?.workName
+  if (!work) {
     return false
   }
-  goTo(piece)
+  goTo(work)
   return true
 }
 
-useListKeys({ moveBy, moveByGroup, copyName, selectedRowName }, { open: goToSelectedPiece })
+useListKeys({ moveBy, moveByGroup, copyName, selectedRowName }, { open: goToSelectedWork })
 
 watch([namedRow, selectedName, selectedRow], pinSelection, { immediate: true })
 </script>
@@ -75,7 +75,7 @@ watch([namedRow, selectedName, selectedRow], pinSelection, { immediate: true })
         <col class="k-label" />
         <col class="k-pill" />
         <col />
-        <col class="k-piece" />
+        <col class="k-work" />
         <col class="k-age" />
       </colgroup>
       <tbody>

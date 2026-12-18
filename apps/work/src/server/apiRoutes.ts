@@ -7,23 +7,23 @@ import type { RunGit } from '../git/runGit'
 import { SITE_EVENT_TYPES } from './siteFacts'
 import { AlreadySettledError } from '../events/settlement'
 import type { SiteSettlementRefusal } from './siteFacts'
-import type { WorkEvent } from '../events/workEvent'
+import type { WrittenEvent } from '../events/writtenEvent'
 import type { RecordingContext } from '../commands/recordingContext'
-import { PIECE_OUTCOMES } from '../events/workEvent'
+import { CLOSE_OUTCOMES } from '../events/writtenEvent'
 import { agentTextsAndHtml } from './siteTexts'
 import { appendEvents } from '../database/eventsTable'
 import { checkedLawDraft } from '../laws/lawBookFile'
-import { closePiece } from '../commands/pieceCommands'
+import { closeWork } from '../commands/workCommands'
 import { dayOf } from '../events/dayOf'
 import { searchPapersAndChangedFiles } from './siteTexts'
 import { isObject } from '@bemoje/is/isObject'
 import { refreshStatus } from '../status/statusFile'
-import { requireOneOpenPiece } from '../pieces/pieces'
+import { requireOneOpenWork } from '../works/works'
 import { checkedEvent } from '../events/eventFields'
 import { openMatters } from '../events/openMatters'
-import { openPieceWithPlan } from '../commands/pieceCommands'
+import { openWorkWithPlan } from '../commands/workCommands'
 import { paperTextAndHtml } from './siteTexts'
-import { piecesOf } from '../pieces/pieces'
+import { worksOf } from '../works/works'
 import { findQuestion } from '../events/questions'
 import { questionNumberOfName } from '../events/questions'
 import { readEvents } from '../database/eventsTable'
@@ -34,7 +34,7 @@ import { siteFacts } from './siteFacts'
 import { withChangedLaw } from '../laws/lawEdits'
 import { withNewLaw } from '../laws/lawEdits'
 import { withRepealedLaw } from '../laws/lawEdits'
-import { shownPiece } from '../pieces/papers'
+import { shownWork } from '../works/papers'
 import { withSituation } from '../laws/lawEdits'
 import { RepealedLawError } from '../laws/lawEdits'
 import type { Settlement } from '../events/settlement'
@@ -102,7 +102,7 @@ function answerQuestion(body: Fields, context: ApiContext): unknown {
 }
 
 /** The question `name` names (`Q12`), open. Throws when none has its number, or it is settled already. */
-function requireOpenQuestion(events: readonly WorkEvent[], name: string): WorkEvent {
+function requireOpenQuestion(events: readonly WrittenEvent[], name: string): WrittenEvent {
   const number = questionNumberOfName(name)
   const asked = number === undefined ? undefined : findQuestion(events, number)
   if (!asked) {
@@ -118,7 +118,7 @@ function requireOpenQuestion(events: readonly WorkEvent[], name: string): WorkEv
  * The check of a `settled` the owner records, as done or dropped: a question is answered (`answerQuestion`). It
  * throws unless the thing it names is still open when it is written.
  */
-function settlementCheck(fields: Fields, context: ApiContext): (held: readonly WorkEvent[]) => void {
+function settlementCheck(fields: Fields, context: ApiContext): (held: readonly WrittenEvent[]) => void {
   if (fields.how !== 'done' && fields.how !== 'dropped') {
     throw new Error('settled: how is done or dropped; a question is answered')
   }
@@ -139,7 +139,7 @@ function settlementCheck(fields: Fields, context: ApiContext): (held: readonly W
   }
 }
 
-/** The owner records an event on the site: its type and its fields, and the open piece it belongs to by any name. */
+/** The owner records an event on the site: its type and its fields, and the open work it belongs to by any name. */
 function recordOwnerEvent(body: Fields, context: ApiContext): unknown {
   // Who wrote it and a question's number are never the site's to say
   const { work, by: _by, q: _q, ...fields } = body
@@ -152,34 +152,34 @@ function recordOwnerEvent(body: Fields, context: ApiContext): unknown {
   const check = fields.type === 'settled' ? settlementCheck(fields, context) : undefined
   const handle =
     typeof work === 'string' && work
-      ? requireOneOpenPiece(piecesOf(readEvents(context.mainCheckout)), work).handle
+      ? requireOneOpenWork(worksOf(readEvents(context.mainCheckout)), work).handle
       : undefined
   const event = checkedEvent({ ...fields, by: 'owner', ...(handle ? { work: handle } : {}) })
   return appendEvents(context.mainCheckout, [event], { ...(check ? { check } : {}) })
 }
 
-/** What a piece's command records the owner's write with: it reads every event, so it is made only for that write. */
+/** What a work's command records the owner's write with: it reads every event, so it is made only for that write. */
 function ownerRecordingContext(context: ApiContext): RecordingContext {
   return { mainCheckout: context.mainCheckout, events: readEvents(context.mainCheckout), by: 'owner' }
 }
 
-/** Opens a piece by its title: its plan is written with the head to fill in, no review given. */
-function openPieceForOwner(body: Fields, context: ApiContext): unknown {
-  return openPieceWithPlan(ownerRecordingContext(context), { title: requiredText(body, 'title') })
+/** Opens a work by its title: its plan is written with the head to fill in, no review given. */
+function openWorkForOwner(body: Fields, context: ApiContext): unknown {
+  return openWorkWithPlan(ownerRecordingContext(context), { title: requiredText(body, 'title') })
 }
 
-/** Closes a piece, done or given up: answered with the piece where its folder is now. */
-function closePieceForOwner(body: Fields, context: ApiContext): unknown {
+/** Closes a work, done or given up: answered with the work where its folder is now. */
+function closeWorkForOwner(body: Fields, context: ApiContext): unknown {
   const asked = requiredText(body, 'outcome')
-  const outcome = PIECE_OUTCOMES.find((one) => {
+  const outcome = CLOSE_OUTCOMES.find((one) => {
     return one === asked
   })
   if (!outcome) {
-    throw new Error(`outcome is "${asked}", not ${PIECE_OUTCOMES.join(' or ')}`)
+    throw new Error(`outcome is "${asked}", not ${CLOSE_OUTCOMES.join(' or ')}`)
   }
-  return shownPiece(
+  return shownWork(
     context.mainCheckout,
-    closePiece(ownerRecordingContext(context), requiredText(body, 'work'), outcome),
+    closeWork(ownerRecordingContext(context), requiredText(body, 'work'), outcome),
     context.run
   )
 }
@@ -337,8 +337,8 @@ const ROUTES: Readonly<Record<string, Route>> = {
   },
   'POST /api/answer': answerQuestion,
   'POST /api/events': recordOwnerEvent,
-  'POST /api/work/open': openPieceForOwner,
-  'POST /api/work/close': closePieceForOwner,
+  'POST /api/work/open': openWorkForOwner,
+  'POST /api/work/close': closeWorkForOwner,
   'POST /api/laws/new': newLaw,
   'POST /api/laws/change': changeLaw,
   'POST /api/laws/repeal': repealLaw,

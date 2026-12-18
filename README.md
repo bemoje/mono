@@ -48,7 +48,7 @@ This mono-repo also uses various custom repo management CLI tools, scripts and a
 - [linkedin-resume](/apps/linkedin-resume/README.md) - A CLI tool to generate a LinkedIn resume in PDF, HTML, and Markdown formats.
 - [pkg-runner](/apps/pkg-runner/README.md) - A CLI tool to run npm/yarn scripts with an interactive prompt to select which script(s) to run.
 - [playground](/apps/playground/README.md) - Scratch/dev workspace for experimentation.
-- [work](/apps/work/README.md) - How work is done in this repo with Claude Code: laws, pieces of work, typed events, and their status as a text and as a page.
+- [work](/apps/work/README.md) - How work is done in this repo with Claude Code: laws, works, typed events, and their status as a text and as a page.
 
 <!-- APPS_END -->
 

@@ -17,7 +17,7 @@ import { openLawForm } from '../stores/lawFormState'
 import { questionRowName } from '../utils/questionNames'
 import { receipts } from '../stores/writeState'
 import { selectName } from '../stores/placeState'
-import { shortPieceName } from '../utils/pieceNames'
+import { shortWorkName } from '../utils/workNames'
 import { siteFacts } from '../stores/siteData'
 import { useKeys } from '../composables/useKeys'
 import { whoWords } from '../utils/settlements'
@@ -75,8 +75,8 @@ function situationWhat(name: string): string {
 }
 
 function raisedByWords(event: { readonly by: string; readonly work?: string | undefined }): string {
-  const piece = shortPieceName(event.work)
-  return `Raised by ${whoWords(event.by)}${piece ? ` of ${piece}` : ''}.`
+  const work = shortWorkName(event.work)
+  return `Raised by ${whoWords(event.by)}${work ? ` of ${work}` : ''}.`
 }
 
 /** Puts the form of a standing law in the pane: a change or a repeal of it. */

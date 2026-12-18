@@ -5,7 +5,7 @@
 import { isRequestFailure } from './requestFailure'
 import { isRestartedStatus } from './ApiError'
 import { toError } from '@bemoje/object/toError'
-import { requestWithToken } from './workApi'
+import { requestWithToken } from './siteApi'
 
 export type ChangeHandlers = {
   /** What the site shows may have changed: a change, or the stream ended or came back, so changes were missed. */

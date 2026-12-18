@@ -1,14 +1,14 @@
 /**
- * Which agents are at work, and how each ended. Time decides it, here alone (`agentStateAt`), for the status, what
+ * Which agents are running, and how each ended. Time decides it, here alone (`agentStateAt`), for the status, what
  * needs attention and the site:
  *
- * - An agent is at work from its `agent-joined` until an `agent-reported` of it comes: its report.
+ * - An agent is running from its `agent-joined` until an `agent-reported` of it comes: its report.
  * - One with no report and no sign of life for `SILENT_END_MS` has ended without a report. Its sign of life is its row
- *   of the table `live` (../database/liveTable.ts), else its join. A new sign makes it at work again.
+ *   of the table `live` (../database/liveTable.ts), else its join. A new sign makes it running again.
  * - A sign of life well after its report is its own work again: it was sent on, and no event says so. Fallen silent
  *   again, it is reported again.
  */
-import type { WorkEvent } from '../events/workEvent'
+import type { WrittenEvent } from '../events/writtenEvent'
 import { minutesToMs } from '@bemoje/date/minutesToMs'
 
 /**
@@ -17,13 +17,13 @@ import { minutesToMs } from '@bemoje/date/minutesToMs'
  */
 const RESUMED_AFTER_MS = minutesToMs(2)
 /**
- * An agent with no sign of life for this long is no longer at work: a tool call lasts 10 minutes at most, and an agent
+ * An agent with no sign of life for this long is no longer running: a tool call lasts 10 minutes at most, and an agent
  * that waits on its own background work has reported.
  */
 export const SILENT_END_MS = minutesToMs(30)
 
-/** At work; reported (its last report is its last word); or ended without a report. */
-export type AgentState = 'at-work' | 'reported' | 'ended'
+/** Running; reported (its last report is its last word); or ended without a report. */
+export type AgentState = 'running' | 'reported' | 'ended'
 
 export type AgentStatus = {
   readonly id: string
@@ -40,7 +40,7 @@ export type AgentStatus = {
   readonly did?: string
 }
 
-/** An agent's row of `live`, as `agentsOfPiece` needs it: when it was written, and its worktree while it is there. */
+/** An agent's row of `live`, as `agentsOfWork` needs it: when it was written, and its worktree while it is there. */
 export type LastSignOfLife = (
   agent: string
 ) => (Pick<AgentStatus, 'worktree'> & { readonly at: string }) | undefined
@@ -54,15 +54,15 @@ export function agentStateAt(agent: Pick<AgentStatus, 'lastSignAt' | 'reportedAt
   const signMs = Date.parse(agent.lastSignAt)
   const isSilent = now - signMs > SILENT_END_MS
   if (agent.reportedAt === undefined) {
-    return isSilent ? 'ended' : 'at-work'
+    return isSilent ? 'ended' : 'running'
   }
   const isSentOn = signMs - Date.parse(agent.reportedAt) > RESUMED_AFTER_MS
-  return isSentOn && !isSilent ? 'at-work' : 'reported'
+  return isSentOn && !isSilent ? 'running' : 'reported'
 }
 
-/** The agents of a piece, by its `agent-joined` events, with their last report and sign of life. */
-export function agentsOfPiece(
-  events: readonly WorkEvent[],
+/** The agents of a work, by its `agent-joined` events, with their last report and sign of life. */
+export function agentsOfWork(
+  events: readonly WrittenEvent[],
   handle: string,
   lastSignOfLife: LastSignOfLife = noSignOfLife
 ): AgentStatus[] {
@@ -74,13 +74,13 @@ function noSignOfLife(): undefined {
   return
 }
 
-/** The agents whose brief named no piece, as `agentsOfPiece` gives those of a piece. */
-export function agentsWithNoPiece(events: readonly WorkEvent[], lastSignOfLife: LastSignOfLife): AgentStatus[] {
+/** The agents whose brief named no work, as `agentsOfWork` gives those of a work. */
+export function agentsWithNoWork(events: readonly WrittenEvent[], lastSignOfLife: LastSignOfLife): AgentStatus[] {
   return agentsJoinedTo(events, undefined, lastSignOfLife)
 }
 
 function agentsJoinedTo(
-  events: readonly WorkEvent[],
+  events: readonly WrittenEvent[],
   handle: string | undefined,
   lastSignOfLife: LastSignOfLife
 ): AgentStatus[] {

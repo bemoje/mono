@@ -1,5 +1,5 @@
-import type { WorkEvent } from './workEvent'
-import type { WorkEventType } from './workEvent'
+import type { WrittenEvent } from './writtenEvent'
+import type { EventType } from './writtenEvent'
 import { daysToMs } from '@bemoje/date/daysToMs'
 
 /** What is over for longer than this is left out. */
@@ -7,9 +7,9 @@ const KEPT_AFTER_OVER_MS = daysToMs(7)
 
 /**
  * What the hooks record of a session and of an agent, and the gates of their passing: of use while it is new, and with
- * no piece of work nothing ever closes it.
+ * no work nothing ever closes it.
  */
-const HOOK_RECORD_TYPES: ReadonlySet<WorkEventType> = new Set([
+const HOOK_RECORD_TYPES: ReadonlySet<EventType> = new Set([
   'session-started',
   'agent-dispatched',
   'agent-joined',
@@ -21,17 +21,17 @@ const HOOK_RECORD_TYPES: ReadonlySet<WorkEventType> = new Set([
  * `events` without what is over for more than a week before `now`: only what is open is kept at hand. A thing to
  * settle that is still open stays, however old. Left out:
  *
- * - the events of a piece closed that long ago, and the settling of a thing of it;
- * - of the events that name no piece (nothing closes them): what the hooks record once it is that old, and a thing
+ * - the events of a work closed that long ago, and the settling of a thing of it;
+ * - of the events that name no work (nothing closes them): what the hooks record once it is that old, and a thing
  *   settled that long ago with its settling.
  *
  * @param now - Milliseconds since 1970.
  */
-export function withoutLongClosed(events: readonly WorkEvent[], now: number): WorkEvent[] {
-  const isOlderThanAWeek = (event: WorkEvent) => {
+export function withoutLongClosed(events: readonly WrittenEvent[], now: number): WrittenEvent[] {
+  const isOlderThanAWeek = (event: WrittenEvent) => {
     return now - Date.parse(event.at) > KEPT_AFTER_OVER_MS
   }
-  const closed = piecesClosedLongAgo(events, isOlderThanAWeek)
+  const closed = worksClosedLongAgo(events, isOlderThanAWeek)
   const byId = new Map(
     events.map((event) => {
       return [event.id, event]
@@ -52,10 +52,10 @@ export function withoutLongClosed(events: readonly WorkEvent[], now: number): Wo
   })
 }
 
-/** The handles of the pieces closed long ago. */
-function piecesClosedLongAgo(
-  events: readonly WorkEvent[],
-  isOlderThanAWeek: (event: WorkEvent) => boolean
+/** The handles of the works closed long ago. */
+function worksClosedLongAgo(
+  events: readonly WrittenEvent[],
+  isOlderThanAWeek: (event: WrittenEvent) => boolean
 ): Set<string> {
   return new Set(
     events.flatMap((event) => {
@@ -64,12 +64,12 @@ function piecesClosedLongAgo(
   )
 }
 
-/** The ids of what was settled long ago and of its settling: they go together, when neither names a piece. */
+/** The ids of what was settled long ago and of its settling: they go together, when neither names a work. */
 function idsSettledLongAgo(
-  events: readonly WorkEvent[],
+  events: readonly WrittenEvent[],
   context: {
-    readonly byId: ReadonlyMap<string, WorkEvent>
-    readonly isOlderThanAWeek: (event: WorkEvent) => boolean
+    readonly byId: ReadonlyMap<string, WrittenEvent>
+    readonly isOlderThanAWeek: (event: WrittenEvent) => boolean
   }
 ): Set<string> {
   return new Set(

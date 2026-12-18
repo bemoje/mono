@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * What the selected line of Activity is, whole: its words, its fields by their own names, who recorded it, when, for
- * which piece, its id; and, for a line made of several events (a run, a question and its answer), each event behind it.
+ * which work, its id; and, for a line made of several events (a run, a question and its answer), each event behind it.
  */
 import CommitFiles from './CommitFiles.vue'
 import EventFields from './EventFields.vue'
@@ -12,7 +12,7 @@ import { selectedRow } from '../stores/activityState'
 import { eventFieldsShown } from '../utils/activityRows'
 import { keyLabelOf } from '../utils/keyLabels'
 import { nowMs } from '../stores/siteData'
-import { pieceOfHandle } from '../utils/pieceNames'
+import { workOfHandle } from '../utils/workNames'
 import { rowAsNow } from '../utils/activityRows'
 import { siteFacts } from '../stores/siteData'
 import { whenWords } from '../utils/times'
@@ -24,8 +24,8 @@ const looks = computed(() => {
   return selectedRow.value ? rowAsNow(selectedRow.value, siteFacts.value, nowMs.value) : undefined
 })
 
-const piece = computed(() => {
-  return siteFacts.value ? pieceOfHandle(siteFacts.value, selectedRow.value?.pieceHandle) : undefined
+const work = computed(() => {
+  return siteFacts.value ? workOfHandle(siteFacts.value, selectedRow.value?.workHandle) : undefined
 })
 
 const firstEvent = computed(() => {
@@ -59,12 +59,14 @@ const ownFields = computed(() => {
     : []
 })
 
-const taskWords = computed(() => {
-  const task = selectedRow.value?.commit?.task
-  if (task === undefined) {
+const subtaskWords = computed(() => {
+  const subtask = selectedRow.value?.commit?.subtask
+  if (subtask === undefined) {
     return 'none named'
   }
-  return task === 'none' ? 'none' : `${task}${selectedRow.value?.commit?.placed ? ' (placed by an event)' : ''}`
+  return subtask === 'none'
+    ? 'none'
+    : `${subtask}${selectedRow.value?.commit?.placed ? ' (placed by an event)' : ''}`
 })
 </script>
 
@@ -76,7 +78,7 @@ const taskWords = computed(() => {
         ><span v-if="selectedRow.mark" :class="selectedRow.mark"></span>{{ selectedRow.pill }}</span
       >
       <span class="meta">{{ metaWords }}</span>
-      <span v-if="selectedRow.pieceName" class="ref push">{{ selectedRow.pieceName }}</span>
+      <span v-if="selectedRow.workName" class="ref push">{{ selectedRow.workName }}</span>
     </div>
     <div class="pb">
       <p class="q">{{ selectedRow.headline }}</p>
@@ -100,17 +102,17 @@ const taskWords = computed(() => {
             {{ clockTime(selectedRow.commit.at) }}
             <span v-if="selectedRow.commit.merge" class="meta">a merge</span>
           </dd>
-          <dt>Task</dt>
-          <dd>{{ taskWords }}</dd>
+          <dt>Subtask</dt>
+          <dd>{{ subtaskWords }}</dd>
         </template>
         <template v-else-if="firstEvent">
           <dt>Recorded</dt>
           <dd>{{ clockTime(firstEvent.at) }} by {{ whoWords(firstEvent.by) }}</dd>
         </template>
-        <template v-if="selectedRow.pieceHandle">
-          <dt>Piece</dt>
+        <template v-if="selectedRow.workHandle">
+          <dt>Work</dt>
           <dd>
-            <span class="ref">{{ selectedRow.pieceName }}</span> {{ piece?.title }}
+            <span class="ref">{{ selectedRow.workName }}</span> {{ work?.title }}
           </dd>
         </template>
         <template v-if="selectedRow.run?.agent">

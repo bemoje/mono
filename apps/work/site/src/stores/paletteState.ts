@@ -5,7 +5,7 @@
  * older). The palette sends nothing else: what it does opens a form, and the owner sends from there.
  * What was typed is no draft: the box starts empty each time it opens.
  */
-import { OPEN_PIECE_DRAFT } from './draftState'
+import { OPEN_WORK_DRAFT } from './draftState'
 import type { PaletteItem } from '../utils/paletteItems'
 import type { PaletteKind } from '../utils/paletteItems'
 import type { SiteFound } from '../../../src/server/siteFacts'
@@ -14,11 +14,11 @@ import { computed } from 'vue'
 import { doItems } from '../utils/paletteItems'
 import { drafts } from './draftState'
 import { failureWords } from '../api/requestFailure'
-import { searchPapersAndFiles } from '../api/workApi'
+import { searchPapersAndFiles } from '../api/siteApi'
 import { focusList } from '../utils/focusList'
 import { serverHitItems } from '../utils/paletteItems'
 import { goTo } from './placeState'
-import { isPiecePlace } from '../utils/pieceNames'
+import { isWorkPlace } from '../utils/workNames'
 import { siteDataItems } from '../utils/paletteItems'
 import { connectionLost } from './siteData'
 import { nextTick } from 'vue'
@@ -43,7 +43,7 @@ export type PaletteNarrowing = '' | Exclude<PaletteKind, 'do'>
 /** What the server is asked after a keystroke has been still this long, and for at least this many characters. */
 const SEARCH_PAUSE_MS = 250
 const SEARCH_MIN_LENGTH = 2
-/** The longest query: the server's own limit, and the longest title a piece is opened with from here. */
+/** The longest query: the server's own limit, and the longest title a work is opened with from here. */
 export const QUERY_MAX_LENGTH = 200
 const LOCAL_ITEMS_MAX = 8
 const PAPERS_MAX = 5
@@ -51,12 +51,12 @@ const FILES_MAX = 4
 const NARROWED_ITEMS_MAX = 30
 
 /** The kinds Tab goes through, round to everything. */
-const NARROWINGS: readonly PaletteNarrowing[] = ['', 'piece', 'question', 'law', 'event', 'paper', 'file']
+const NARROWINGS: readonly PaletteNarrowing[] = ['', 'work', 'question', 'law', 'event', 'paper', 'file']
 
-/** What the footer says Tab does, for each kind: `only pieces`. */
+/** What the footer says Tab does, for each kind: `only works`. */
 export const NARROWING_WORDS: Readonly<Record<PaletteNarrowing, string>> = {
   '': 'everything',
-  'piece': 'pieces',
+  'work': 'works',
   'question': 'questions',
   'law': 'laws',
   'event': 'events',
@@ -93,7 +93,7 @@ export const markedPhrase = computed(() => {
 })
 
 const paletteView = computed(() => {
-  return { piece: isPiecePlace(place.value) ? place.value : '' }
+  return { work: isWorkPlace(place.value) ? place.value : '' }
 })
 
 const localItemsRanked = computed(() => {
@@ -249,7 +249,7 @@ const nextNarrowing = computed((): PaletteNarrowing => {
   return NARROWINGS[(NARROWINGS.indexOf(paletteNarrowing.value) + 1) % NARROWINGS.length] ?? ''
 })
 
-/** What the footer says the next Tab does: `only pieces`. */
+/** What the footer says the next Tab does: `only works`. */
 export const nextNarrowingWords = computed(() => {
   return nextNarrowing.value ? `only ${NARROWING_WORDS[nextNarrowing.value]}` : 'show everything'
 })
@@ -292,10 +292,10 @@ async function copyPathAndClose(path: string): Promise<void> {
   }
 }
 
-/** The title is handed to the Open a piece form as its draft. */
-function openPieceFormWithTitle(): void {
+/** The title is handed to the Open a work form as its draft. */
+function openWorkFormWithTitle(): void {
   if (trimmedQuery.value) {
-    drafts[OPEN_PIECE_DRAFT] = trimmedQuery.value
+    drafts[OPEN_WORK_DRAFT] = trimmedQuery.value
   }
   overlay.value = 'open'
 }
@@ -321,7 +321,7 @@ export function runItem(one: PaletteItem): void {
     overlay.value = ''
     openRecordForm()
   } else if (go.does === 'open') {
-    openPieceFormWithTitle()
+    openWorkFormWithTitle()
   } else {
     void openMakeLawForm()
   }

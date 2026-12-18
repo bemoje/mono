@@ -1,24 +1,24 @@
 <script setup lang="ts">
-/** The chips of Activity (by kind; only Decisions is counted), the piece to narrow to, and `/` to find words in the log. */
+/** The chips of Activity (by kind; only Decisions is counted), the work to narrow to, and `/` to find words in the log. */
 import type { ActivityChip } from '../stores/activityState'
 import { CHIPS } from '../stores/activityState'
 import ChipBar from './ChipBar.vue'
 import FilterField from './FilterField.vue'
-import { NO_PIECE_FILTER } from '../stores/activityState'
+import { NO_WORK_FILTER } from '../stores/activityState'
 import { activeChip } from '../stores/activityState'
 import { computed } from 'vue'
 import { chipCounts } from '../stores/activityState'
-import { pieceFilter } from '../stores/activityState'
-import { pieceNameOf } from '../utils/pieceNames'
+import { workFilter } from '../stores/activityState'
+import { workNameOf } from '../utils/workNames'
 import { setChip } from '../stores/activityState'
-import { setPieceFilter } from '../stores/activityState'
+import { setWorkFilter } from '../stores/activityState'
 import { setWords } from '../stores/activityState'
 import { siteFacts } from '../stores/siteData'
 import { filterWords } from '../stores/activityState'
 
-const pieces = computed(() => {
-  return (siteFacts.value?.pieces ?? []).map((one) => {
-    return { handle: one.handle, label: `${pieceNameOf(one)} ${one.title}` }
+const works = computed(() => {
+  return (siteFacts.value?.works ?? []).map((one) => {
+    return { handle: one.handle, label: `${workNameOf(one)} ${one.title}` }
   })
 })
 
@@ -26,9 +26,9 @@ function countClassOf(id: ActivityChip): string | undefined {
   return id === 'decision' ? 'mono c-idle' : undefined
 }
 
-function pickPiece(event: Event): void {
+function pickWork(event: Event): void {
   // The cast holds because the listener is the select's own
-  setPieceFilter((event.target as HTMLSelectElement).value)
+  setWorkFilter((event.target as HTMLSelectElement).value)
 }
 </script>
 
@@ -41,11 +41,11 @@ function pickPiece(event: Event): void {
       :count-class-of="countClassOf"
       @choose="setChip" />
     <span class="grow"></span>
-    <span :class="['chip pick', { on: pieceFilter }]">
-      <select aria-label="Show one piece" :value="pieceFilter" @change="pickPiece">
-        <option value="">Every piece</option>
-        <option v-for="each in pieces" :key="each.handle" :value="each.handle">{{ each.label }}</option>
-        <option :value="NO_PIECE_FILTER">No piece</option>
+    <span :class="['chip pick', { on: workFilter }]">
+      <select aria-label="Show one work" :value="workFilter" @change="pickWork">
+        <option value="">Every work</option>
+        <option v-for="each in works" :key="each.handle" :value="each.handle">{{ each.label }}</option>
+        <option :value="NO_WORK_FILTER">No work</option>
       </select>
       <span aria-hidden="true">&#9662;</span>
     </span>

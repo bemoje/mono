@@ -1,7 +1,8 @@
 /** The old site's addresses (`#tab/row/dialog`) and where each now goes. */
-import { shortPieceName } from './pieceNames'
+import { shortWorkName } from './workNames'
 
 const OLD_ADDRESS = /^#(now|waiting|decisions|laws|timeline)(?:\/([^/]*).*)?$/
+const TASK_ROW_ADDRESS = /^(#\/w-[1-9]\d*)\/task-(\d+)$/
 const PLACE_OF_TAB: Readonly<Record<string, string>> = {
   now: 'inbox',
   waiting: 'inbox',
@@ -10,10 +11,10 @@ const PLACE_OF_TAB: Readonly<Record<string, string>> = {
   timeline: 'activity',
 }
 
-/** A row of Now: a piece by its handle goes to its page. */
+/** A row of Now: a work by its handle goes to its page. */
 function nowAddress(row: string): string {
-  const piece = shortPieceName(row)
-  return piece ? `#/${piece}` : `#/inbox/${row}`
+  const work = shortWorkName(row)
+  return work ? `#/${work}` : `#/inbox/${row}`
 }
 
 function newAddress(tab: string, row: string): string {
@@ -24,8 +25,11 @@ function newAddress(tab: string, row: string): string {
   return tab === 'now' ? nowAddress(row) : `#/${place}/${row}`
 }
 
-/** The new address of an old one (`#now/w-3-x`, `#waiting/Q21`, `#laws/LAW-4`), its dialog dropped; any other as it is. */
+/**
+ * The new address of an old one (`#now/w-3-x`, `#waiting/Q21`, `#laws/LAW-4`), its dialog dropped; any other as it is.
+ * A subtask's row was named `task-N` (`#/w-3/task-2`).
+ */
 export function fromOldAddress(hash: string): string {
   const [, tab, row = ''] = OLD_ADDRESS.exec(hash) ?? []
-  return tab ? newAddress(tab, row) : hash
+  return tab ? newAddress(tab, row) : hash.replace(TASK_ROW_ADDRESS, '$1/subtask-$2')
 }

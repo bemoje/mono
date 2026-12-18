@@ -6,34 +6,34 @@
  *   value of the environment is in it, but in what an event's own words say.
  * - A paper is named with its size, never its text; an agent says only whether its brief and report are kept.
  * - Its size is bounded by what ../events/eventRetention.ts `withoutLongClosed` keeps, about a week of work: a closed
- *   piece goes with its events, commits and papers a week after it closed, an agent's activity a week after it was
- *   last written. Only decisions and notes of no piece, and what is still open, stay longer.
+ *   work goes with its events, commits and papers a week after it closed, an agent's activity a week after it was
+ *   last written. Only decisions and notes of no work, and what is still open, stay longer.
  */
 import type { AgentStatus } from '../agents/agentStatus'
 import type { AttentionItem } from '../status/attention'
-import type { Paper } from '../pieces/papers'
+import type { Paper } from '../works/papers'
 import { EVENT_FIELDS } from '../events/eventFields'
 import type { EventField } from '../events/eventFields'
 import type { Law } from '../laws/lawBook'
 import type { AgentActivity } from '../agents/agentActivity'
-import type { PieceStatus } from '../status/gatherStatus'
+import type { WorkStatus } from '../status/gatherStatus'
 import type { RunGit } from '../git/runGit'
 import type { Settlement } from '../events/settlement'
 import type { StatusFacts } from '../status/gatherStatus'
-import type { PieceCommit } from '../pieces/commits'
-import type { DefinedTask } from '../pieces/pieceDefinition'
-import type { PieceDefinition } from '../pieces/pieceDefinition'
-import type { PieceStage } from '../pieces/pieceStage'
+import type { Commit } from '../works/commits'
+import type { DefinedSubtask } from '../works/workDefinition'
+import type { WorkDefinition } from '../works/workDefinition'
+import type { WorkStage } from '../works/workStage'
 import type { Situation } from '../laws/lawBook'
-import type { WorkEvent } from '../events/workEvent'
+import type { WrittenEvent } from '../events/writtenEvent'
 import { attentionOf } from '../status/attention'
-import { designAndPlanOf } from '../pieces/papers'
+import { designAndPlanOf } from '../works/papers'
 import { gatherStatus } from '../status/gatherStatus'
 import type { TextFlags } from '../database/agentTextsTable'
 import { keptTextFlagsByAgent } from '../database/agentTextsTable'
-import { peekPieceNumber } from '../database/pieceNumbers'
+import { peekWorkNumber } from '../database/workNumbers'
 import { openMatters } from '../events/openMatters'
-import { owedNext } from '../pieces/pieceStage'
+import { owedNext } from '../works/workStage'
 import path from 'node:path'
 import { lastRewording } from '../events/questions'
 import { questionAsReworded } from '../events/questions'
@@ -41,13 +41,13 @@ import { readAllAgentActivity } from '../database/liveTable'
 import { readAllAgentDids } from '../database/agentDidsTable'
 import type { AgentDid } from '../database/agentDidsTable'
 import { readLawBook } from '../laws/lawBookFile'
-import { taskNamedIn } from '../pieces/taskNamedIn'
+import { subtaskNamedIn } from '../works/subtaskNamedIn'
 
-/** An event as it was recorded, oldest first: Activity and a piece's story are made of them. */
-export type SiteEvent = WorkEvent
+/** An event as it was recorded, oldest first: Activity and a work's story are made of them. */
+export type SiteEvent = WrittenEvent
 export type SiteEventOf<Type extends SiteEvent['type']> = Extract<SiteEvent, { readonly type: Type }>
-/** A commit that names a piece (`Work:`), with the task its `Task:` line or a `commit-placed` gives it. */
-export type SiteCommit = PieceCommit
+/** A commit that names a work (`Work:`), with the subtask its `Task:` line or a `commit-placed` gives it. */
+export type SiteCommit = Commit
 /** What an agent is doing, its files and commits, as the hook around its tool calls last wrote it. */
 type SiteAgentActivity = AgentActivity
 /** A field of a type of event the owner records: the form for it is drawn from it. */
@@ -65,8 +65,8 @@ export type SiteQuestion = {
   readonly asked: SiteEventOf<'awaiting-owner'>
   /** When it was last said anew. */
   readonly rewordedAt?: string
-  /** The task of its piece's plan its `holdsUp` names, by the rule of ../pieces/taskNamedIn.ts. */
-  readonly holdsUpTask?: number
+  /** The subtask of its work's plan its `holdsUp` names, by the rule of ../works/subtaskNamedIn.ts. */
+  readonly holdsUpSubtask?: number
 }
 
 /** What is open until a `settled` names it, by kind. */
@@ -81,15 +81,15 @@ type SiteOpenMatters = {
   readonly found: readonly SiteEventOf<'found'>[]
 }
 
-/** A task of a piece's plan. */
-export type SiteTask = {
+/** A subtask of a work's plan. */
+export type SiteSubtask = {
   readonly n: number
   /** Without its model, when the plan's head defines it. */
   readonly title: string
   /** The model and the split reason the plan's head gives it. */
   readonly model?: string
-  readonly split?: DefinedTask['split']
-  /** As ../pieces/pieceTasks.ts `pieceTasks` decides it. */
+  readonly split?: DefinedSubtask['split']
+  /** As ../works/workSubtasks.ts `workSubtasks` decides it. */
   readonly state: 'done' | 'now' | 'todo'
   readonly steps: readonly string[]
   /** The commits that carry it, by hash, newest first. */
@@ -108,8 +108,8 @@ export type SiteAgent = AgentStatus & {
 }
 
 /**
- * A file of a piece's folder, or its design or plan: named, never with its text (`GET /api/paper` gives that). A
- * hidden one is not listed: one rule decides this and what `GET /api/paper` serves (../pieces/paperJudging.ts).
+ * A file of a work's folder, or its design or plan: named, never with its text (`GET /api/paper` gives that). A
+ * hidden one is not listed: one rule decides this and what `GET /api/paper` serves (../works/paperJudging.ts).
  */
 export type SitePaper = {
   readonly name: string
@@ -121,10 +121,10 @@ export type SitePaper = {
   readonly unreadable?: string
 }
 
-/** A piece's definition: its reviews and each task's model and split reason (../pieces/pieceDefinition.ts). */
-export type SiteDefinition = PieceDefinition
-/** Where a piece stands (../pieces/pieceStage.ts). */
-export type SiteStage = PieceStage
+/** A work's definition: its reviews and each subtask's model and split reason (../works/workDefinition.ts). */
+export type SiteDefinition = WorkDefinition
+/** Where a work stands (../works/workStage.ts). */
+export type SiteStage = WorkStage
 
 /** A text as it is, and as HTML: Markdown made by markdown-it with raw HTML off, what it names made links. */
 export type SiteText = { readonly text: string; readonly html: string }
@@ -144,7 +144,7 @@ export type SiteAgentTexts = {
 /** Where `GET /api/find?q=` found the words: in a paper's line, or in the path of a file a commit or an agent wrote. */
 export type SiteHit = {
   readonly path: string
-  /** The piece of the paper, the commit or the agent; none for an agent of no piece. */
+  /** The work of the paper, the commit or the agent; none for an agent of no work. */
   readonly work?: string
   /** In a paper: the line's number, from 1, and the line cut around the hit. */
   readonly line?: { readonly n: number; readonly text: string }
@@ -153,8 +153,8 @@ export type SiteHit = {
 /** `GET /api/find?q=`: the first hits, and whether there were more. */
 export type SiteFound = { readonly hits: readonly SiteHit[]; readonly more: boolean }
 
-/** A piece of work, open or closed this week. */
-export type SitePiece = {
+/** A work, open or closed this week. */
+export type SiteWork = {
   readonly handle: string
   readonly number: number
   readonly title: string
@@ -167,8 +167,8 @@ export type SitePiece = {
   readonly plan?: string
   /** When the newest thing known of it came in: an event of it, a commit. */
   readonly newsAt: string
-  /** Its own tasks of its plan; none with no plan. */
-  readonly tasks: readonly SiteTask[]
+  /** Its own subtasks of its plan; none with no plan. */
+  readonly subtasks: readonly SiteSubtask[]
   /** Newest first. */
   readonly commits: readonly SiteCommit[]
   readonly agents: readonly SiteAgent[]
@@ -200,9 +200,9 @@ export type SiteFacts = {
   readonly repo?: string
   readonly open: SiteOpenMatters
   /** In the order opened. */
-  readonly pieces: readonly SitePiece[]
-  readonly nextPieceNumber: number
-  readonly agentsWithNoPiece: readonly SiteAgent[]
+  readonly works: readonly SiteWork[]
+  readonly nextWorkNumber: number
+  readonly agentsWithNoWork: readonly SiteAgent[]
   /** By agent. */
   readonly live: Readonly<Record<string, SiteAgentActivity>>
   /** What each agent did, by agent, the newest first: what was kept, for an agent from before they were kept its last. */
@@ -227,14 +227,14 @@ function withKeptTextFlags(agents: readonly AgentStatus[], texts: KeptTexts): Si
 function siteQuestionOf(asked: SiteEventOf<'awaiting-owner'>, facts: StatusFacts): SiteQuestion {
   const reworded = lastRewording(facts.events, asked)
   const asReworded = questionAsReworded(facts.events, asked)
-  const tasks = facts.pieces.find((one) => {
-    return one.piece.handle === asked.work
-  })?.tasks
-  const holdsUpTask = asReworded.holdsUp && tasks ? taskNamedIn(asReworded.holdsUp, tasks) : undefined
+  const subtasks = facts.works.find((one) => {
+    return one.work.handle === asked.work
+  })?.subtasks
+  const holdsUpSubtask = asReworded.holdsUp && subtasks ? subtaskNamedIn(asReworded.holdsUp, subtasks) : undefined
   return {
     asked: asReworded,
     ...(reworded ? { rewordedAt: reworded.at } : {}),
-    ...(holdsUpTask === undefined ? {} : { holdsUpTask }),
+    ...(holdsUpSubtask === undefined ? {} : { holdsUpSubtask }),
   }
 }
 
@@ -268,28 +268,28 @@ function sitePaper(paper: Paper): SitePaper {
   }
 }
 
-function siteTasks(status: PieceStatus, facts: StatusFacts, questions: readonly SiteQuestion[]): SiteTask[] {
-  const { handle } = status.piece
-  return status.tasks.map((task) => {
+function siteSubtasks(status: WorkStatus, facts: StatusFacts, questions: readonly SiteQuestion[]): SiteSubtask[] {
+  const { handle } = status.work
+  return status.subtasks.map((subtask) => {
     const markedDone = facts.events.findLast((event): event is SiteEventOf<'task-done'> => {
-      return event.type === 'task-done' && event.work === handle && event.task === task.n
+      return event.type === 'task-done' && event.work === handle && event.task === subtask.n
     })
     const commits = status.commits.flatMap((commit) => {
-      return commit.task === task.n ? [commit.sha] : []
+      return commit.subtask === subtask.n ? [commit.sha] : []
     })
-    const waitsOn = questions.flatMap(({ asked, holdsUpTask }) => {
-      return asked.work === handle && holdsUpTask === task.n && asked.q !== undefined ? [asked.q] : []
+    const waitsOn = questions.flatMap(({ asked, holdsUpSubtask }) => {
+      return asked.work === handle && holdsUpSubtask === subtask.n && asked.q !== undefined ? [asked.q] : []
     })
-    const defined = status.definition?.tasks.find((one) => {
-      return one.n === task.n
+    const defined = status.definition?.subtasks.find((one) => {
+      return one.n === subtask.n
     })
     return {
-      n: task.n,
-      title: defined?.title ?? task.title,
+      n: subtask.n,
+      title: defined?.title ?? subtask.title,
       ...(defined ? { model: defined.model } : {}),
       ...(defined?.split ? { split: defined.split } : {}),
-      state: task.state,
-      steps: task.steps,
+      state: subtask.state,
+      steps: subtask.steps,
       commits,
       ...(markedDone ? { markedDone } : {}),
       waitsOn,
@@ -297,35 +297,35 @@ function siteTasks(status: PieceStatus, facts: StatusFacts, questions: readonly 
   })
 }
 
-type PieceContext = {
+type WorkContext = {
   readonly facts: StatusFacts
   readonly questions: readonly SiteQuestion[]
   readonly forClaude: readonly AttentionItem[]
   readonly texts: KeptTexts
 }
 
-function sitePiece(status: PieceStatus, context: PieceContext): SitePiece {
-  const { tasks: _own, design: _design, plan: _plan, ...piece } = status.piece
+function siteWork(status: WorkStatus, context: WorkContext): SiteWork {
+  const { tasks: _own, design: _design, plan: _plan, ...work } = status.work
   const designAndPlan = designAndPlanOf(
-    status.piece,
+    status.work,
     status.papers.map((paper) => {
       return paper.path
     })
   )
   return {
-    ...piece,
+    ...work,
     ...designAndPlan,
     newsAt: status.newsAt,
-    tasks: siteTasks(status, context.facts, context.questions),
+    subtasks: siteSubtasks(status, context.facts, context.questions),
     commits: status.commits,
     agents: withKeptTextFlags(status.agents, context.texts),
     papers: status.papers.map(sitePaper),
     forClaude: context.forClaude.flatMap((item) => {
-      return item.who === 'lead' && item.work === piece.handle ? [item.say] : []
+      return item.who === 'lead' && item.work === work.handle ? [item.say] : []
     }),
     ...(status.definition ? { definition: status.definition } : {}),
     stage: status.stage,
-    owed: owedNext(status.stage, piece.handle),
+    owed: owedNext(status.stage, work.handle),
   }
 }
 
@@ -352,8 +352,8 @@ function didsOfAgents(
   return { ...kept, ...Object.fromEntries(fromRows) }
 }
 
-/** An event as the site gets it: an old `work-opened` without its design and plan, which its piece gives if shown. */
-function siteEvent(event: WorkEvent): SiteEvent {
+/** An event as the site gets it: an old `work-opened` without its design and plan, which its work gives if shown. */
+function siteEvent(event: WrittenEvent): SiteEvent {
   if (event.type !== 'work-opened') {
     return event
   }
@@ -375,11 +375,11 @@ export function siteFacts(mainCheckout: string, how: { readonly run: RunGit; rea
     repoName: path.basename(path.resolve(mainCheckout)),
     ...(facts.repo ? { repo: facts.repo } : {}),
     open,
-    pieces: facts.pieces.map((status) => {
-      return sitePiece(status, context)
+    works: facts.works.map((status) => {
+      return siteWork(status, context)
     }),
-    nextPieceNumber: peekPieceNumber(mainCheckout),
-    agentsWithNoPiece: withKeptTextFlags(facts.agentsWithNoPiece, texts),
+    nextWorkNumber: peekWorkNumber(mainCheckout),
+    agentsWithNoWork: withKeptTextFlags(facts.agentsWithNoWork, texts),
     live,
     dids: didsOfAgents(live, readAllAgentDids(mainCheckout)),
     events: facts.events.map(siteEvent),

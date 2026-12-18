@@ -13,9 +13,9 @@ import { writeEvents } from './helpers/tempRepo'
 import { writeFileIn } from './helpers/tempRepo'
 
 const repo = useTempRepo()
-const PIECE_FOLDER = '.work/2026-12-13-w-1-site'
-const PLAN = `${PIECE_FOLDER}/1-plan.md`
-/** When the piece was opened: on the day its folder is named by, from UTC-10 to UTC+13. */
+const WORK_FOLDER = '.work/2026-12-13-w-1-site'
+const PLAN = `${WORK_FOLDER}/1-plan.md`
+/** When the work was opened: on the day its folder is named by, from UTC-10 to UTC+13. */
 const OPENED_AT = '2026-12-13T10:00:00Z'
 
 describe(changeListenerOf.name, () => {
@@ -71,7 +71,7 @@ describe(changeListenerOf.name, () => {
     writeEvents(repo.path, OPENED_AT, newEvent('work-opened', { work: 'w-1-site', title: 'site' }))
     const changed = vi.fn()
     const stop = changeListenerOf(repo.path)(changed)
-    const log = `${PIECE_FOLDER}/gate-small-fixes.log`
+    const log = `${WORK_FOLDER}/gate-small-fixes.log`
     const counts = ['started', 'started\npassed (1)'].map((text) => {
       writeFileIn(repo.path, log, text)
       vi.advanceTimersByTime(500)
@@ -81,7 +81,7 @@ describe(changeListenerOf.name, () => {
     expect(counts).toEqual([1, 1])
   })
 
-  it('tells when a paper of a piece the site shows is added, changed or removed, not one of a folder of no piece', () => {
+  it('tells when a paper of a work the site shows is added, changed or removed, not one of a folder of no work', () => {
     writeEvents(repo.path, OPENED_AT, newEvent('work-opened', { work: 'w-1-site', title: 'site' }))
     const changed = vi.fn()
     const stop = changeListenerOf(repo.path)(changed)

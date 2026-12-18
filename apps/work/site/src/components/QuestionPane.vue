@@ -5,10 +5,10 @@ import { clockTime } from '../utils/times'
 import { computed } from 'vue'
 import { keyLabelOf } from '../utils/keyLabels'
 import { nowMs } from '../stores/siteData'
-import { pieceNameOf } from '../utils/pieceNames'
-import { pieceOfHandle } from '../utils/pieceNames'
+import { workNameOf } from '../utils/workNames'
+import { workOfHandle } from '../utils/workNames'
 import { questionLabel } from '../utils/questionNames'
-import { shortPieceName } from '../utils/pieceNames'
+import { shortWorkName } from '../utils/workNames'
 import { siteFacts } from '../stores/siteData'
 import { whoWords } from '../utils/settlements'
 
@@ -25,25 +25,25 @@ const label = computed(() => {
   return questionLabel(asked.value)
 })
 
-const piece = computed(() => {
-  return siteFacts.value ? pieceOfHandle(siteFacts.value, asked.value.work) : undefined
+const work = computed(() => {
+  return siteFacts.value ? workOfHandle(siteFacts.value, asked.value.work) : undefined
 })
 
 const kindWords = computed(() => {
-  const { holdsUp, kind, work } = asked.value
+  const { holdsUp, kind, work: handle } = asked.value
   if (!holdsUp) {
     return kind === 'action' ? 'you do' : 'decide'
   }
-  const task = props.question.holdsUpTask === undefined ? '' : `, task ${props.question.holdsUpTask}`
-  return `${['holds up', shortPieceName(work)].filter(Boolean).join(' ')}${task}`
+  const subtask = props.question.holdsUpSubtask === undefined ? '' : `, subtask ${props.question.holdsUpSubtask}`
+  return `${['holds up', shortWorkName(handle)].filter(Boolean).join(' ')}${subtask}`
 })
 
 const holdsUpWords = computed(() => {
-  const n = props.question.holdsUpTask
-  const task = piece.value?.tasks.find((one) => {
+  const n = props.question.holdsUpSubtask
+  const subtask = work.value?.subtasks.find((one) => {
     return one.n === n
   })
-  return task ? `Task ${task.n}: ${task.title}` : asked.value.holdsUp
+  return subtask ? `Subtask ${subtask.n}: ${subtask.title}` : asked.value.holdsUp
 })
 </script>
 
@@ -59,10 +59,10 @@ const holdsUpWords = computed(() => {
     <slot name="answer"></slot>
     <hr class="sep" />
     <dl class="dl">
-      <template v-if="piece">
-        <dt>Piece</dt>
+      <template v-if="work">
+        <dt>Work</dt>
         <dd>
-          <span class="ref">{{ pieceNameOf(piece) }}</span> {{ piece.title }}
+          <span class="ref">{{ workNameOf(work) }}</span> {{ work.title }}
         </dd>
       </template>
       <template v-if="asked.holdsUp">
