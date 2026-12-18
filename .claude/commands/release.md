@@ -23,7 +23,7 @@ Started on `dev`, before step 1: commit as `.claude/commands/commit.md` says, th
 10. `git diff` of the `package.json` and `CHANGELOG.md` files that step 9 changed: each version and entry is what is meant to go to npm. Not: stop, and say which.
 11. `git add --all`, then `git commit -m "chore: version packages"`: it needs no changeset of its own. Then `yarn dk changeset status` must list no workspace.
 12. `git push`. Refused: stop, never force it.
-13. Check once more that the branch is `main`. Not `main`: stop. Then, each only when the one before succeeded: `yarn dk build-lib 'libs/*'`, `yarn dk build-app 'apps/*'`, `yarn dk publish 'libs/*'`, `yarn dk publish 'apps/*'`.
+13. Check once more that the branch is `main`. Not `main`: stop. Then, each only when the one before succeeded: `yarn dk build --all`, `yarn dk publish 'libs/*'`, `yarn dk publish 'apps/*'`.
 14. After a failure, running them again is safe: what is already on npm is skipped. A fix that changes a file goes back through steps 4 to 12 before building again. Never raise a version by hand to get past it.
 15. npm refuses the token (401, 403, a one-time password): stop, and say which packages were published and which were not.
 16. `git checkout dev`, `git merge main`, `git push`: then `git log dev..main --oneline` prints nothing. Report what was published as `name@version`, the commits, the branches pushed, and which branch is checked out. After a stop, say which branch is checked out and do not switch.

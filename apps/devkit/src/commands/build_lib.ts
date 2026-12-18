@@ -1,11 +1,8 @@
 import repo from '../../../../repo.config.ts'
 import type { BuildContext } from '../lib/buildWorkspaces'
 import type { BuildOutcome } from '../lib/buildWorkspaces'
-import type { DevkitCommands } from '../lib/DevkitCommands'
-import type { RunContextOf } from '@bemoje/cli/RunContextOf'
 import type { Workspace } from '@bemoje/monorepo/Workspace'
 import type { WorkspaceLog } from '../lib/workspaceLog'
-import { buildWorkspacesAction } from '../lib/buildWorkspaces'
 import { builtinModules } from 'node:module'
 import { checkWithPublint } from '../lib/checkWithPublint'
 import { clearForBuild } from '../lib/startBuild'
@@ -27,13 +24,6 @@ import { skipUnneededBuild } from '../lib/startBuild'
 import { stripReadmeLinks } from '@bemoje/monorepo/stripReadmeLinks'
 import upath from 'upath'
 import { withBuildTsconfig } from '../lib/withBuildTsconfig'
-
-/**
- * `build-lib <workspaces...>`: builds the selected libs, up to `--concurrency` at a time (`buildWorkspacesAction`).
- */
-export async function buildLibAction(ctx: RunContextOf<DevkitCommands['build-lib']>): Promise<void> {
-  await buildWorkspacesAction('lib', ctx, buildLib)
-}
 
 /**
  * Builds a lib into its dist folder with tsup: the code in dist/lib, as ESM only with a declaration file and a source

@@ -8,7 +8,7 @@ Development utilities for the monorepo: builds, publishing, changesets, the tool
 
 In the repo, devkit runs from its source with `yarn dk <command>`, from any folder of the repo: it works from the repo root. No workspace has scripts of its own. `yarn dk --help` lists every command, and `yarn dk <command> --help` says the rest.
 
-- `build-lib <workspaces...>` and `build-app <workspaces...>` build the selected workspaces, and `publish <workspaces...>` publishes them to npm. A build is made and checked in the workspace's dist folder; one that passed is moved to `.dist/libs/<dirname>` or `.dist/apps/<dirname>` in the repo root, and `publish` publishes it from there. A workspace is named by its directory name, its path from the repo root, its package name or a glob over any of them, also comma-separated: `yarn dk build-lib string,array`, `yarn dk build-app 'apps/*'`. They run in one process, up to `--concurrency` at a time (10), with the workspace's name in front of each line, and end with a summary. How an app is built is in its package.json:
+- `build [workspaces...]` builds the selected libs and apps, and `publish <workspaces...>` publishes them to npm. `--all`, `--all-libs` and `--all-apps` select every lib and app, every lib, every app; they add to the workspaces named. A build is made and checked in the workspace's dist folder; one that passed is moved to `.dist/libs/<dirname>` or `.dist/apps/<dirname>` in the repo root, and `publish` publishes it from there. A workspace is named by its directory name, its path from the repo root, its package name or a glob over any of them, also comma-separated: `yarn dk build string,array`, `yarn dk build 'apps/*' --all-libs`. They run in one process, up to `--concurrency` at a time (10), with the workspace's name in front of each line, and end with a summary. How an app is built is in its package.json:
 
   ```json
   "devkit": { "build": { "bundleDependencies": true, "external": ["typescript"], "optionalImport": ["tsup"], "copy": ["schema.json"] } }
@@ -18,7 +18,7 @@ In the repo, devkit runs from its source with `yarn dk <command>`, from any fold
 - `for ws`, `for wsp` and `for wss` run a yarn command in one or in the selected workspaces. Every word after the workspace goes to yarn as it is.
 - Each check is a command: `missing-dependencies`, `readme`, `eslint`, `prettier`, `typecheck`, `knip`, `platform-check`, `todo-tests` and `vitest precommit`, `vitest prepush` and `vitest prepublish`. They take no options and always fix what they can. A tool that fails ends the process with its own exit code. The gates are the scripts `precommit`, `prepush` and `prepublish` of the root package.json, each a chain of these commands: the order of the chain is the order of the checks.
 - `clear-node-modules` lists what it removes and asks before it does, unless `--yes`.
-- `start-work-app` starts the site of the work app, and `test-coverage-open` opens the coverage report.
+- `start-work-app` starts the site of the work app, and `vitest open-coverage` opens the coverage report.
 
 ## License
 

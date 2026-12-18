@@ -230,7 +230,7 @@ In `libs/monorepo` and `apps/devkit` there are only unit tests, as both are dev 
 
 `yarn dk vitest prepublish` runs every test with coverage. Vitest fails for each file that is not covered in full, and names it. The tag `devkit` (`apps/devkit` and `libs/monorepo`) is left out.
 
-The coverage report is written to `.dist/coverage/`, next to the builds; `yarn dk test-coverage-open` opens it.
+The coverage report is written to `.dist/coverage/`, next to the builds; `yarn dk vitest open-coverage` opens it.
 
 ## Style Guide
 

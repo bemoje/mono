@@ -22,7 +22,7 @@ export default {
   workspaces: {
     '.': {
       // The `typecheck` of `@bemoje/monorepo` starts vue-tsc when `tools.typescript.checker` of repo.config.ts is 'vue-tsc', and
-      // `dk build-lib` starts publint and attw (the bin of @arethetypeswrong/cli) from node_modules: nothing imports
+      // `dk build` starts publint and attw (the bin of @arethetypeswrong/cli) from node_modules: nothing imports
       // them and no script names them.
       ignoreDependencies: ['vue-tsc', 'publint', '@arethetypeswrong/cli'],
     },

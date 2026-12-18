@@ -6,8 +6,8 @@ import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'
 
-/** What the hook lets through of `yarn dk vitest`: it is the gates' own way to run the tests. */
-const LET_THROUGH_OF_VITEST = ['run', 'precommit', 'prepush']
+/** What the hook lets through of `yarn dk vitest`: it is the gates' own way to run the tests, and `open-coverage` only opens a report. */
+const LET_THROUGH_OF_VITEST = ['run', 'precommit', 'prepush', 'open-coverage']
 
 const GATE_COMMANDS = Object.values(cli.commands).filter((command) => {
   return command.group === 'Gate'

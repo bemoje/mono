@@ -3,11 +3,8 @@ import { AppBuiltFile } from '@bemoje/monorepo/AppBuiltFile'
 import type { BuildContext } from '../lib/buildWorkspaces'
 import type { BuildOutcome } from '../lib/buildWorkspaces'
 import type { ConfigProblem } from '@bemoje/monorepo/ConfigProblem'
-import type { DevkitCommands } from '../lib/DevkitCommands'
-import type { RunContextOf } from '@bemoje/cli/RunContextOf'
 import type { Workspace } from '@bemoje/monorepo/Workspace'
 import type { WorkspaceLog } from '../lib/workspaceLog'
-import { buildWorkspacesAction } from '../lib/buildWorkspaces'
 import { checkWithPublint } from '../lib/checkWithPublint'
 import { clearForBuild } from '../lib/startBuild'
 import colors from 'ansi-colors'
@@ -24,13 +21,6 @@ import { skipPrivateBuild } from '../lib/startBuild'
 import { skipUnneededBuild } from '../lib/startBuild'
 import upath from 'upath'
 import { withBuildTsconfig } from '../lib/withBuildTsconfig'
-
-/**
- * `build-app <workspaces...>`: builds the selected apps, up to `--concurrency` at a time (`buildWorkspacesAction`).
- */
-export async function buildAppAction(ctx: RunContextOf<DevkitCommands['build-app']>): Promise<void> {
-  await buildWorkspacesAction('app', ctx, buildApp)
-}
 
 /**
  * Builds an app into its dist folder: one CommonJS bundle of src/main.ts, its source map, the file that the bin of
@@ -79,7 +69,7 @@ export async function buildApp(
   try {
     tsup = await import('tsup')
   } catch {
-    return fail('build-app needs tsup, which is not installed here: yarn add -D tsup')
+    return fail('build needs tsup, which is not installed here: yarn add -D tsup')
   }
 
   const buildRecord = createBuildRecord(workspace, getAppBuiltFiles(wsDirname, copy), sharedInputs)

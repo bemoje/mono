@@ -128,7 +128,7 @@ describe(checkRunAlone.name, () => {
     }
   })
 
-  it('should let through yarn dk vitest precommit, vitest prepush, start-work-app and test-coverage-open, and a command of devkit that is no check', () => {
+  it('should let through yarn dk vitest precommit, vitest prepush, start-work-app and vitest open-coverage, and a command of devkit that is no check', () => {
     const allowed = [
       'yarn dk vitest precommit',
       'yarn dk vitest prepush',
@@ -136,7 +136,8 @@ describe(checkRunAlone.name, () => {
       'yarn dk t pp',
       'yarn dk vitest run apps/work/src/tests/a.test.ts',
       'yarn dk start-work-app',
-      'yarn dk test-coverage-open',
+      'yarn dk vitest open-coverage',
+      'yarn dk t oc',
       'yarn dk cleanup',
       'yarn dk report details',
       'yarn dk --help',

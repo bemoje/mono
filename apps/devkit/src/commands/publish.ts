@@ -24,8 +24,8 @@ import util from 'node:util'
 type Plan = { status: 'private' } | { status: 'already on npm' } | { status: 'publish'; spec: string }
 
 /**
- * `publish <workspaces...>`: publishes the finished build of each selected workspace, in .dist (`build-lib` and
- * `build-app` put it there), to npm, authenticating with NPM_TOKEN, in this process, up to `--concurrency` at a time
+ * `publish <workspaces...>`: publishes the finished build of each selected workspace, in .dist (`build` puts it
+ * there), to npm, authenticating with NPM_TOKEN, in this process, up to `--concurrency` at a time
  * (10), each only when the selected workspaces it depends on are published. After a failure nothing new is started. A
  * summary ends the run: published, already on npm, private, failed, not started. The process exits with 1 when
  * anything failed or was not started.

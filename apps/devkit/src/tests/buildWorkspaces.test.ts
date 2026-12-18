@@ -1,10 +1,10 @@
 import type { BuildOutcome } from '../lib/buildWorkspaces'
 import { Workspace } from '@bemoje/monorepo/Workspace'
-import { checkBuildSelection } from '../lib/buildWorkspaces'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'
 import { parseConcurrency } from '../lib/buildWorkspaces'
+import { selectBuilds } from '../lib/buildWorkspaces'
 import { runWorkspaceTasks } from '@bemoje/monorepo/runWorkspaceTasks'
 import { summarizeBuilds } from '../lib/buildWorkspaces'
 
@@ -17,31 +17,42 @@ const cli = workspace('@fix/cli', 'libs/cli')
 const devkit = workspace('@fix/devkit', 'apps/devkit')
 const scripts = workspace('scripts', 'scripts')
 
-describe(checkBuildSelection.name, () => {
-  it('should take workspaces of the kind that the command builds', () => {
-    expect(() => {
-      return checkBuildSelection('lib', [array, string])
-    }).not.toThrow()
-    expect(() => {
-      return checkBuildSelection('app', [devkit])
-    }).not.toThrow()
+const NOTHING = 'Nothing is selected to build: pass workspaces, or --all, --all-libs or --all-apps.'
+const every = [array, cli, string, devkit, scripts]
+
+describe(selectBuilds.name, () => {
+  it('should select the workspaces that were named, in the order of all of them, whatever their kind', () => {
+    expect(selectBuilds(every, [devkit, array], {})).toEqual([array, devkit])
   })
 
-  it('should refuse a workspace of the other kind, and say which command builds it', () => {
-    expect(() => {
-      return checkBuildSelection('lib', [array, devkit])
-    }).toThrow('apps/devkit is not a lib: build it with yarn dk build-app devkit')
-    expect(() => {
-      return checkBuildSelection('app', [devkit, array, string])
-    }).toThrow(
-      'libs/array is not an app: build it with yarn dk build-lib array\nlibs/string is not an app: build it with yarn dk build-lib string'
-    )
+  it('should select every lib and app with all, and not a workspace that is neither', () => {
+    expect(selectBuilds(every, [], { all: true })).toEqual([array, cli, string, devkit])
   })
 
-  it('should refuse a workspace that is neither a lib nor an app', () => {
+  it('should select every lib with allLibs, and every app with allApps', () => {
+    expect(selectBuilds(every, [], { allLibs: true })).toEqual([array, cli, string])
+    expect(selectBuilds(every, [], { allApps: true })).toEqual([devkit])
+    expect(selectBuilds(every, [], { allLibs: true, allApps: true })).toEqual([array, cli, string, devkit])
+  })
+
+  it('should add the options to the named workspaces, each once', () => {
+    expect(selectBuilds(every, [devkit, scripts, array], { allLibs: true })).toEqual([
+      array,
+      cli,
+      string,
+      devkit,
+      scripts,
+    ])
+    expect(selectBuilds(every, [array], { all: true, allLibs: true })).toEqual([array, cli, string, devkit])
+  })
+
+  it('should refuse a selection of nothing, and say what to pass', () => {
     expect(() => {
-      return checkBuildSelection('lib', [scripts])
-    }).toThrow('scripts is neither a lib nor an app: it is not built')
+      return selectBuilds(every, [], {})
+    }).toThrow(NOTHING)
+    expect(() => {
+      return selectBuilds([devkit], [], { allLibs: true })
+    }).toThrow(NOTHING)
   })
 })
 

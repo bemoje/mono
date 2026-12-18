@@ -237,17 +237,17 @@ export const cli = new Command('devkit')
             return await (await import('./commands/vitest')).vitestPrepublishAction()
           })
       })
+
+      .addCommand('oc | open-coverage', (cmd) => {
+        return cmd.setSummary('Open the coverage report of the last run with coverage.').setAction(async () => {
+          return await (await import('@bemoje/monorepo/testCoverageOpen')).testCoverageOpen()
+        })
+      })
   })
 
   .addCommand('swa | start-work-app', (cmd) => {
     return cmd.setSummary('Start the site of the work app, and open it in the browser.').setAction(async () => {
       return await (await import('./commands/start_work_app')).startWorkApp()
-    })
-  })
-
-  .addCommand('tco | test-coverage-open', (cmd) => {
-    return cmd.setSummary('Open the coverage report of the last run with coverage.').setAction(async () => {
-      return await (await import('@bemoje/monorepo/testCoverageOpen')).testCoverageOpen()
     })
   })
 
@@ -386,50 +386,30 @@ export const cli = new Command('devkit')
   })
 
   // build and publish
-  .addCommand('bl | build-lib', (cmd) => {
+  .addCommand('b | build', (cmd) => {
     return cmd
-      .setSummary('Build each selected lib in its dist folder.')
+      .setSummary('Build each selected lib and app in its dist folder.')
       .setDescription(
-        'ESM only, in one file with its declaration file and source map. Checked with publint and attw, and that the file loads by import and by require().',
-        "Made and checked in the lib's dist folder. A build that passed is moved to .dist/libs/<dirname>; one that failed stays in dist, to be looked at.",
-        "The published package.json exports the lib and the subpaths that the exports of the lib's package.json name (dk cleanup writes them), and no other. Each is the whole lib: what makes a program small is its bundler, which leaves out what the program does not use. The build fails on what would stop that."
+        "Made and checked in the workspace's dist folder. A build that passed is moved to .dist/libs/<dirname> or .dist/apps/<dirname>; one that failed stays in dist, to be looked at.",
+        'A lib is ESM only, in one file with its declaration file and source map. Checked with publint and attw, and that the file loads by import and by require(). Its published package.json exports the lib and the subpaths that the exports of its package.json name (dk cleanup writes them), and no other.',
+        'An app is one bundle, as the "devkit": { "build": ... } field of its package.json says. Checked with publint, and that the bundle and its bin run.',
+        'The selectors and the options add up.'
       )
-      .addArgument('<workspaces...>', {
+      .addArgument('[workspaces...]', {
         description:
           "Directory names, paths, package names or globs over them, also comma-separated (in quotes: PowerShell takes a comma for a list): string, libs/string, @bemoje/string, 'libs/*'.",
       })
+      .addOption('-a, --all', { description: 'Every lib and every app.' })
+      .addOption('-L, --all-libs', { description: 'Every lib.' })
+      .addOption('-A, --all-apps', { description: 'Every app.' })
       .addOption('-f, --force', {
         description:
-          'Build even when the build in .dist is current, or the version is on npm (CI). A private lib is never built.',
+          'Build even when the build in .dist is current, or the version is on npm (CI). A private workspace is never built.',
       })
       .addOption('-c, --concurrency [n]', { description: 'How many builds run at once.', defaultValue: '10' })
       .setAction(
         async (ctx): Promise<void> => {
-          return await (await import('./commands/build_lib')).buildLibAction(ctx)
-        },
-        { onlyCtx: true }
-      )
-  })
-
-  .addCommand('ba | build-app', (cmd) => {
-    return cmd
-      .setSummary('Build each selected app into one bundle in its dist folder.')
-      .setDescription(
-        'As the "devkit": { "build": ... } field of its package.json says.',
-        "Made and checked in the app's dist folder. A build that passed is moved to .dist/apps/<dirname>; one that failed stays in dist, to be looked at."
-      )
-      .addArgument('<workspaces...>', {
-        description:
-          "Directory names, paths, package names or globs over them, also comma-separated (in quotes: PowerShell takes a comma for a list): devkit, apps/devkit, @bemoje/devkit, 'apps/*'.",
-      })
-      .addOption('-f, --force', {
-        description:
-          'Build even when the build in .dist is current, or the version is on npm (CI). A private app is never built.',
-      })
-      .addOption('-c, --concurrency [n]', { description: 'How many builds run at once.', defaultValue: '10' })
-      .setAction(
-        async (ctx): Promise<void> => {
-          return await (await import('./commands/build_app')).buildAppAction(ctx)
+          return await (await import('./commands/build')).buildAction(ctx)
         },
         { onlyCtx: true }
       )
@@ -438,9 +418,7 @@ export const cli = new Command('devkit')
   .addCommand('pub | publish', (cmd) => {
     return cmd
       .setSummary('Publish each selected workspace to npm, each after those it depends on.')
-      .setDescription(
-        'The builds in .dist, which build-lib and build-app make. A version that npm has is left alone.'
-      )
+      .setDescription('The builds in .dist, which build makes. A version that npm has is left alone.')
       .addArgument('<workspaces...>', {
         description: "Directory names, paths, package names or globs over them, also comma-separated: 'libs/*'.",
       })

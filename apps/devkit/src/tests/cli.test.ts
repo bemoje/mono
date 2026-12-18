@@ -67,12 +67,21 @@ describe('cli', () => {
         'todo-tests',
         'vitest',
         'start-work-app',
-        'test-coverage-open',
+        'build',
         'run',
       ])
     )
     expect(names).not.toContain('tasks')
-    expect(Object.keys(cli.commands.vitest.commands).sort()).toEqual(['precommit', 'prepublish', 'prepush', 'run'])
+    expect(names).not.toContain('build-lib')
+    expect(names).not.toContain('build-app')
+    expect(names).not.toContain('test-coverage-open')
+    expect(Object.keys(cli.commands.vitest.commands).sort()).toEqual([
+      'open-coverage',
+      'precommit',
+      'prepublish',
+      'prepush',
+      'run',
+    ])
   })
 
   it('should call each command by its short alias too, as the gates and the shell hook of the work app name them', () => {
@@ -91,11 +100,18 @@ describe('cli', () => {
       cu: 'cleanup',
       cnm: 'clear-node-modules',
       rp: 'report',
+      b: 'build',
     }
     for (const [alias, name] of Object.entries(aliasesOf)) {
       expect(findCommand(cli, alias)?.name, alias).toBe(name)
     }
-    const vitestAliases: Record<string, string> = { pcm: 'precommit', pp: 'prepush', ppl: 'prepublish', r: 'run' }
+    const vitestAliases: Record<string, string> = {
+      pcm: 'precommit',
+      pp: 'prepush',
+      ppl: 'prepublish',
+      r: 'run',
+      oc: 'open-coverage',
+    }
     for (const [alias, name] of Object.entries(vitestAliases)) {
       expect(findCommand(cli.commands.vitest, alias)?.name, alias).toBe(name)
     }

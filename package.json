@@ -18,7 +18,6 @@
     "precommit": "yarn install && yarn dk run cleanup missing-dependencies eslint prettier typecheck 'vitest precommit' && yarn work gate-passed precommit",
     "prepush": "yarn install && yarn dk run cleanup missing-dependencies readme eslint prettier typecheck knip platform-check 'vitest prepush' && yarn work gate-passed prepush",
     "prepublish": "yarn install --check-cache && yarn dk run cleanup missing-dependencies readme eslint prettier typecheck knip platform-check todo-tests 'vitest prepublish' && yarn work gate-passed prepublish",
-    "coverage:open": ".dist/coverage/index.html",
     "gateLog": "yarn work gate-log",
     "startWorkApp": "yarn dk start-work-app"
   },

@@ -1,19 +1,9 @@
-import repo from '../../../../repo.config.ts'
-import type { RunContextOf } from '@bemoje/cli/RunContextOf'
-import type { DevkitCommands } from './DevkitCommands'
 import type { PackageJson } from '@bemoje/types/PackageJson'
 import type { Workspace } from '@bemoje/monorepo/Workspace'
 import type { WorkspaceKind } from '@bemoje/monorepo/WorkspaceKind'
 import type { WorkspaceLog } from './workspaceLog'
 import type { WorkspaceTaskReport } from '@bemoje/monorepo/WorkspaceTaskReport'
-import colors from 'ansi-colors'
-import { createWorkspaceLog } from './workspaceLog'
 import { formatRunSummary } from './formatRunSummary'
-import fs from 'fs-extra'
-import { getBuildSharedInputs } from './getBuildSharedInputs'
-import { runWorkspaceTasks } from '@bemoje/monorepo/runWorkspaceTasks'
-import { selectWorkspaces } from '@bemoje/monorepo/selectWorkspaces'
-import upath from 'upath'
 
 /** Why a build was left out. */
 export type SkipReason = 'dist is current' | 'private' | 'version already on npm'
@@ -30,38 +20,45 @@ export interface BuildContext {
   force: boolean
 }
 
-/** What builds one workspace of a kind: `build-lib` or `build-app`. */
+/** What builds one workspace: `buildLib` or `buildApp`. */
 export type BuildWorkspace = (
   workspace: Workspace,
   context: BuildContext,
   log: WorkspaceLog
 ) => Promise<BuildOutcome>
 
-// The command that builds each kind of workspace, and the word for more than one: the name of its folder
-const KINDS: Record<WorkspaceKind, { command: string; plural: string }> = {
-  lib: { command: 'build-lib', plural: repo.kinds.lib },
-  app: { command: 'build-app', plural: repo.kinds.app },
+/** What `yarn dk build` selects besides the workspaces it is given: every lib and app, every lib, every app. */
+export interface BuildKindOptions {
+  all?: boolean
+  allLibs?: boolean
+  allApps?: boolean
 }
 
 /**
- * Checks that every selected workspace is of the kind that the command builds, before anything is built.
+ * The workspaces to build, in the order of `everyWorkspace`: those that were named, and every lib and app that the
+ * options ask for.
  *
- * @throws {Error} If one is not: the message says which command builds it.
+ * @throws {Error} If nothing is selected.
  */
-export function checkBuildSelection(kind: WorkspaceKind, selected: Workspace[]): void {
-  const problems = selected
-    .filter((ws) => {
-      return ws.kind !== kind
-    })
-    .map((ws) => {
-      const other = ws.kind
-      return other
-        ? `${ws.path} is not ${kind === 'app' ? 'an app' : 'a lib'}: build it with yarn dk ${KINDS[other].command} ${upath.basename(ws.path)}`
-        : `${ws.path} is neither a lib nor an app: it is not built`
-    })
-  if (problems.length) {
-    throw new Error(problems.join('\n'))
+export function selectBuilds(
+  everyWorkspace: readonly Workspace[],
+  named: readonly Workspace[],
+  options: BuildKindOptions
+): Workspace[] {
+  const kinds = new Set<WorkspaceKind>()
+  if (options.all || options.allLibs) {
+    kinds.add('lib')
   }
+  if (options.all || options.allApps) {
+    kinds.add('app')
+  }
+  const selected = everyWorkspace.filter((ws) => {
+    return named.includes(ws) || (ws.kind !== undefined && kinds.has(ws.kind))
+  })
+  if (!selected.length) {
+    throw new Error('Nothing is selected to build: pass workspaces, or --all, --all-libs or --all-apps.')
+  }
+  return selected
 }
 
 /** The number of builds at a time that `--concurrency` asks for: a whole number from 1. */
@@ -112,68 +109,4 @@ export function summarizeBuilds(reports: WorkspaceTaskReport<BuildOutcome>[]): s
       }),
     ],
   ])
-}
-
-/**
- * Builds the selected workspaces of a kind in this process, up to `--concurrency` at a time (10), in no particular
- * order: a build reads the workspaces it depends on from their source, not from their dist. One that fails does not
- * stop the others. Each line that a build prints has the workspace's name in front, and a summary ends the run. The
- * process exits with 1 when a build failed, or when the selection is not right, and then nothing is built.
- */
-export async function buildWorkspacesAction(
-  kind: WorkspaceKind,
-  ctx: RunContextOf<DevkitCommands['build-lib' | 'build-app']>,
-  build: BuildWorkspace
-): Promise<void> {
-  const { logger, opts } = ctx
-  const [selectors] = ctx.args
-  let selected: Workspace[]
-  let concurrency: number
-  try {
-    concurrency = parseConcurrency(opts.concurrency)
-    selected = selectWorkspaces(selectors)
-    checkBuildSelection(kind, selected)
-  } catch (error) {
-    logger.error(colors.red((error as Error).message))
-    process.exitCode = 1
-    return
-  }
-
-  const context: BuildContext = {
-    rootPackageJson: fs.readJsonSync(repo.paths.packageJson),
-    sharedInputs: getBuildSharedInputs(),
-    force: !!opts.force,
-  }
-  logger.log(
-    `Building ${selected.length} ${selected.length === 1 ? kind : KINDS[kind].plural}, up to ${concurrency} at a time`
-  )
-  const reports = await runWorkspaceTasks(
-    selected,
-    async (workspace) => {
-      const log = createWorkspaceLog(workspace.name, ctx)
-      try {
-        return await build(workspace, context, log)
-      } catch (error) {
-        log.error(colors.red(error instanceof Error ? (error.stack ?? error.message) : String(error)))
-        return { status: 'failed' } as const
-      }
-    },
-    {
-      concurrency,
-      isFailure: (outcome) => {
-        return outcome.status === 'failed'
-      },
-    }
-  )
-
-  const failed = reports.some((report) => {
-    return report.state !== 'done'
-  })
-  logger.log('')
-  for (const line of summarizeBuilds(reports)) {
-    logger.log(line.startsWith('failed') || line.startsWith('not started') ? colors.red(line) : line)
-  }
-  if (failed) {
-    process.exitCode = 1
-  }
 }
