@@ -32,21 +32,30 @@ export function briefOf(toolInput: unknown): string | undefined {
   return isObject(toolInput) ? nonEmptyText(toolInput.prompt) : undefined
 }
 
-/** What an `Agent` call is sent to do: its `description`, else its brief's first line, short. */
+/** What an `Agent` call is sent to do, in one short line: its `description`, else its brief's first line. */
 export function descriptionOf(toolInput: unknown): string {
   const input = isObject(toolInput) ? toolInput : {}
-  const firstLine = briefOf(input)?.split(/\r?\n/)[0]?.trim()
-  return (nonEmptyText(input.description)?.trim() ?? firstLine ?? '').slice(0, DESCRIPTION_MAX_LENGTH)
+  const firstLine = briefOf(input)?.split(/\r?\n/)[0]
+  const description = nonEmptyText(input.description) ?? firstLine ?? ''
+  return description.replaceAll(/\s+/g, ' ').trim().slice(0, DESCRIPTION_MAX_LENGTH)
 }
 
-/** What a brief's lines name: its `Work:` line's work and role, else its `Task:` line's task; none when neither. */
+/**
+ * What a brief names by its first line `Work: <handle>.<role>` or `Task: <handle>`: the dispatch hook puts a task's
+ * line first, before one the brief had. None when it has neither.
+ */
 export function ownerNamedIn(brief: string): AgentOwner | undefined {
-  const work = workLineOf(brief)
-  if (work) {
-    return { work: work.handle, ...(work.role ? { role: work.role } : {}) }
+  for (const line of brief.split(/\r?\n/)) {
+    const work = workLineOf(line)
+    if (work) {
+      return { work: work.handle, ...(work.role ? { role: work.role } : {}) }
+    }
+    const task = taskLineOf(line)
+    if (task !== undefined) {
+      return { task }
+    }
   }
-  const task = taskLineOf(brief)
-  return task === undefined ? undefined : { task }
+  return undefined
 }
 
 /**

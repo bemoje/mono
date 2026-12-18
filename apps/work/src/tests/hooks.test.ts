@@ -155,6 +155,9 @@ describe(onAgentDispatched.name, () => {
   it.todo('should open a task for a brief that names a work or a task that is not open, and say so')
   it.todo('should give two agents dispatched at once two tasks')
   it.todo('should start the agent unchanged when opening its task fails')
+  it.todo('should rewrite the brief with no permission decision, so the call is permitted as with no hook')
+  it.todo('should go by the first line that names a work or a task, so a rewritten brief is of its new task')
+  it.todo('should give a task a title of one line when its description has several')
 })
 
 describe(onAgentJoined.name, () => {
@@ -165,6 +168,7 @@ describe(onAgentJoined.name, () => {
   })
 
   it.todo("should tie a joined agent to its task by its brief, else by its dispatch's call")
+  it.todo('should close the task the hook opened when its foreground agent reported before it joined')
 })
 
 describe(onAgentReported.name, () => {

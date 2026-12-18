@@ -25,7 +25,12 @@ const NAME_OR_HANDLE_PATTERN = /^([wt]-[1-9]\d*)(?:-[a-z0-9]+)*$/
 
 /** The name of a work or a task: `w-12`, `t-3`. */
 export function workOrTaskNameOf(item: Pick<SiteWorkOrTask, 'kind' | 'number'>): WorkOrTaskPlace {
-  return item.kind === 'task' ? `t-${item.number}` : `w-${item.number}`
+  return item.kind === 'task' ? taskNameOf(item) : `w-${item.number}`
+}
+
+/** The name of a task: `t-3`. */
+export function taskNameOf(task: Pick<SiteWorkOrTask, 'number'>): TaskPlace {
+  return `t-${task.number}`
 }
 
 /** Whether a place is a work's page. */

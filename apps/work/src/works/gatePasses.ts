@@ -5,10 +5,13 @@
  */
 import type { Commit } from './commits'
 import { GATES } from '../events/writtenEvent'
+import { secondsToMs } from '@bemoje/date/secondsToMs'
 import type { Gate } from '../events/writtenEvent'
 import type { WrittenEvent } from '../events/writtenEvent'
 
 export type GatePass = Extract<WrittenEvent, { readonly type: 'gate-passed' }>
+
+const SECOND_MS = secondsToMs(1)
 
 /** The passes of a work or a task, as the module's head says, oldest first. */
 export function gatePassesOf(commits: readonly Commit[], events: readonly WrittenEvent[]): GatePass[] {
@@ -41,9 +44,19 @@ export function passOnNewestCommit(
       })
 }
 
-/** Whether the pass ran on the commit, or on its first parent before it was made. */
+/**
+ * Whether the pass ran on the commit, or on its first parent before it was made: at the second, as git keeps a commit's
+ * time, so a commit made in the second its gate passed counts.
+ */
 function isPassOf(pass: GatePass, commit: Commit): boolean {
-  return pass.head === commit.sha || (pass.head === commit.parent && pass.at <= commit.at)
+  return (
+    pass.head === commit.sha || (pass.head === commit.parent && wholeSecondOf(pass.at) <= Date.parse(commit.at))
+  )
+}
+
+/** An ISO time cut to its whole second, in milliseconds since 1970. */
+function wholeSecondOf(at: string): number {
+  return Math.floor(Date.parse(at) / SECOND_MS) * SECOND_MS
 }
 
 /** Whether `passed` runs what `asked` runs: a gate runs what the gates before it in `GATES` run. */

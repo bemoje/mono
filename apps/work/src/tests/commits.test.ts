@@ -54,4 +54,5 @@ describe('the old Task line of a later subtask', () => {
 describe('the commits of a task, and the gate passes of a commit', () => {
   it.todo("should read Task: <handle> as a task's commit and Subtask: N as a subtask's")
   it.todo('should tie a gate pass to the commit it ran before or on')
+  it.todo('should tie a gate pass on the parent to a commit made in the same second after it')
 })

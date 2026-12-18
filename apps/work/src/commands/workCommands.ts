@@ -117,18 +117,26 @@ function readSpecText(spec: string): string {
 
 /**
  * Moves the spec into the new work's folder, as `spec.md`, the folder made. Gives the way back: the spec where it was,
- * and the folder gone when it was made here.
+ * and the folder gone when it was made here. A move that fails leaves no folder it made.
  */
 function moveSpecIntoFolder(spec: string, folder: string): () => void {
   const isNewFolder = !fs.existsSync(folder)
   const moved = path.join(folder, SPEC_FILE_NAME)
-  fs.mkdirSync(folder, { recursive: true })
-  fs.renameSync(spec, moved)
-  return () => {
-    fs.renameSync(moved, spec)
+  const removeNewFolder = () => {
     if (isNewFolder) {
       fs.rmdirSync(folder)
     }
+  }
+  fs.mkdirSync(folder, { recursive: true })
+  try {
+    fs.renameSync(spec, moved)
+  } catch (error) {
+    removeNewFolder()
+    throw toError(error)
+  }
+  return () => {
+    fs.renameSync(moved, spec)
+    removeNewFolder()
   }
 }
 

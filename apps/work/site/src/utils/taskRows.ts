@@ -10,7 +10,7 @@ import type { Tone } from './look'
 import { countOf } from './countOf'
 import { workAgentState } from './workLook'
 import { workLook } from './workLook'
-import { workOrTaskNameOf } from './workNames'
+import { taskNameOf } from './workNames'
 
 export type TaskGroup = 'open' | 'closed'
 
@@ -40,8 +40,7 @@ export type TaskRow = {
 function taskRow(task: SiteTask, now: number): TaskRow {
   const { pill, tone, mark } = workLook(task, workAgentState(task, now), undefined)
   return {
-    // The name of a task is `t-` and its number
-    name: workOrTaskNameOf(task) as TaskPlace,
+    name: taskNameOf(task),
     group: task.closed ? 'closed' : 'open',
     tone,
     mark,

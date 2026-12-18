@@ -11,16 +11,12 @@ export function additionalContextOutput(hookEventName: ContextHookEventName, tex
 }
 
 /**
- * What a `PreToolUse` hook prints to let the tool call run with `updatedInput` in place of its whole input, and to add
- * `text` to the model's context. Claude Code takes `updatedInput` only with `permissionDecision` allow or ask.
+ * What a `PreToolUse` hook prints to run the tool call with `updatedInput` in place of its whole input, and to add
+ * `text` to the model's context. It gives no `permissionDecision`: the call is permitted as it would be with no hook
+ * (an `allow` would skip a prompt or a review of auto mode).
  */
-export function allowWithInputOutput(updatedInput: Readonly<Record<string, unknown>>, text: string): string {
-  const output = {
-    hookEventName: 'PreToolUse',
-    permissionDecision: 'allow',
-    updatedInput,
-    additionalContext: text,
-  }
+export function rewrittenInputOutput(updatedInput: Readonly<Record<string, unknown>>, text: string): string {
+  const output = { hookEventName: 'PreToolUse', updatedInput, additionalContext: text }
   return `${JSON.stringify({ hookSpecificOutput: output })}\n`
 }
 

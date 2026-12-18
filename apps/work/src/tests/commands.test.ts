@@ -182,6 +182,7 @@ describe(openWorkFromSpec.name, () => {
   it.todo('should open a work from a valid spec and move it to spec.md')
   it.todo('should refuse a spec whose definition has problems, saying each, and take no number')
   it.todo('should take the open back when the spec cannot be moved')
+  it.todo('should leave no folder of its own when the spec cannot be moved')
 })
 
 describe(openTask.name, () => {

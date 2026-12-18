@@ -9,7 +9,6 @@ import type { RunGit } from '../git/runGit'
 import type { Task } from '../tasks/tasks'
 import type { WrittenEvent } from '../events/writtenEvent'
 import { agentStartedOutput } from './hookOutput'
-import { allowWithInputOutput } from './hookOutput'
 import { appendEvents } from '../database/eventsTable'
 import { briefOf } from '../agents/agentHookEvents'
 import { closeWorkOrTask } from '../commands/closeCommands'
@@ -26,6 +25,7 @@ import { readEvents } from '../database/eventsTable'
 import { readLawBook } from '../laws/lawBookFile'
 import { refreshStatus } from '../status/statusFile'
 import { reportedEventOf } from '../agents/agentHookEvents'
+import { rewrittenInputOutput } from './hookOutput'
 import { runGit } from '../git/runGit'
 import { saveAgentText } from '../database/agentTextsTable'
 import { stringField } from './hookInput'
@@ -34,7 +34,6 @@ import { subtaskRefusal } from '../works/subtaskOrder'
 import { tasksOf } from '../tasks/tasks'
 import { titleSlug } from '../works/workNames'
 import { toError } from '@bemoje/object/toError'
-import { workLineOf } from '../works/workNames'
 import { worksOf } from '../works/works'
 
 /** The title of a task opened for an agent whose description has no letter or digit to name it by. */
@@ -89,7 +88,7 @@ function openTaskForAgent(
       },
     })
     const updatedInput = { ...toolInput, prompt: `Task: ${task.handle}\n\n${briefOf(toolInput) ?? ''}` }
-    return allowWithInputOutput(updatedInput, taskOpenedNotice(task, dispatch.named))
+    return rewrittenInputOutput(updatedInput, taskOpenedNotice(task, dispatch.named))
   } catch (error) {
     process.stderr.write(`No task was opened for the agent, so it starts as it is: ${toError(error).message}\n`)
     return ''
@@ -112,13 +111,13 @@ function taskOpenedNotice(task: Task, named: AgentOwner | undefined): string {
  */
 function subtaskRefusalOf(toolInput: unknown, mainCheckout: string, run: RunGit): string | undefined {
   try {
-    const named = workLineOf(briefOf(toolInput) ?? '')
-    if (named?.role === undefined) {
+    const named = ownerNamedIn(briefOf(toolInput) ?? '')
+    if (!named || !('work' in named) || named.role === undefined) {
       return undefined
     }
     // No laws: they decide nothing of a work's stage, and a broken law book does not stop this
     const status = gatherStatus(mainCheckout, { run, laws: [] }).works.find((one) => {
-      return one.work.handle === named.handle && !one.work.closed
+      return one.work.handle === named.work && !one.work.closed
     })
     const subtask = status && subtaskOfRole(named.role, status.definition)
     if (!status || !subtask) {
@@ -126,7 +125,7 @@ function subtaskRefusalOf(toolInput: unknown, mainCheckout: string, run: RunGit)
     }
     const model = isObject(toolInput) && typeof toolInput.model === 'string' ? toolInput.model : undefined
     const work = {
-      handle: named.handle,
+      handle: named.work,
       stage: status.stage,
       ...(status.definition ? { definition: status.definition } : {}),
     }
@@ -141,9 +140,10 @@ function subtaskRefusalOf(toolInput: unknown, mainCheckout: string, run: RunGit)
 
 /**
  * The `PostToolUse` hook on `Agent`: records `agent-joined` when the response gives an ID, of the work or task of its
- * dispatch (by the call's ID), and keeps the brief.
+ * dispatch (by the call's ID), and keeps the brief. A foreground agent joins after its report: then it is the join that
+ * closes the task the hook opened for it when it has no commit.
  */
-export function onAgentJoined(input: unknown, mainCheckout: string): string {
+export function onAgentJoined(input: unknown, mainCheckout: string, run: RunGit = runGit): string {
   if (!isObject(input)) {
     return ''
   }
@@ -152,7 +152,8 @@ export function onAgentJoined(input: unknown, mainCheckout: string): string {
     toolResponse: input.tool_response,
     id: stringField(input, 'tool_use_id'),
   }
-  const event = joinedEventOf(call, readEvents(mainCheckout))
+  const events = readEvents(mainCheckout)
+  const event = joinedEventOf(call, events)
   if (!event?.agent) {
     return ''
   }
@@ -160,6 +161,13 @@ export function onAgentJoined(input: unknown, mainCheckout: string): string {
   const brief = briefOf(call.toolInput)
   if (brief) {
     saveAgentText(mainCheckout, { agent: event.agent, kind: 'brief', text: brief })
+  }
+  const hasReported = events.some((other) => {
+    return other.type === 'agent-reported' && other.agent === event.agent
+  })
+  if (hasReported && event.task !== undefined) {
+    closeOpenedTaskWithNoCommit(mainCheckout, event.task, run)
+    refreshStatusQuietly(mainCheckout, run)
   }
   return ''
 }
@@ -179,12 +187,16 @@ export function onAgentReported(input: unknown, mainCheckout: string, run: RunGi
     saveAgentText(mainCheckout, { agent: event.agent, kind: 'report', text: report })
   }
   closeOpenedTaskWithNoCommit(mainCheckout, event.task, run)
+  refreshStatusQuietly(mainCheckout, run)
+  return ''
+}
+
+function refreshStatusQuietly(mainCheckout: string, run: RunGit): void {
   try {
     refreshStatus(mainCheckout, run)
   } catch {
     // Made again by the next command or hook
   }
-  return ''
 }
 
 /**
