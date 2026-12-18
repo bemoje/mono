@@ -100,7 +100,13 @@ describe(clearNodeModulesAction.name, () => {
     ).toEqual([['cache', 'clean'], ['install']])
   })
 
-  it.todo('should fail with a message that says to pass -y, and remove nothing, when stdin is not a terminal')
+  it('should fail with a message that says to pass -y, and remove nothing, when stdin is not a terminal', async () => {
+    Object.defineProperty(process.stdin, 'isTTY', { value: undefined, configurable: true })
+    await expect(actionWith({})).rejects.toThrow('pass -y')
+    expect(confirmPrompt).not.toHaveBeenCalled()
+    expect(fs.rmSync).not.toHaveBeenCalled()
+    expect(run).not.toHaveBeenCalled()
+  })
 
   it('should not ask with yes', async () => {
     await actionWith({ yes: true })

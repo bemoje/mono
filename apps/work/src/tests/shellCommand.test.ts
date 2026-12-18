@@ -81,9 +81,36 @@ describe(checkRunAlone.name, () => {
     }
   })
 
-  it.todo('should name a check in the words of yarn dk run or r, also in a quoted word, single or double quoted')
+  it('should name a check in the words of yarn dk run or r, also in a quoted word, single or double quoted', () => {
+    const named: [string, string][] = [
+      ['yarn dk run eslint', 'yarn dk eslint'],
+      ['yarn dk r cleanup typecheck', 'yarn dk typecheck'],
+      ["yarn dk run cleanup 'vitest prepublish'", 'yarn dk vitest prepublish'],
+      ['yarn dk r cleanup "t ppl"', 'yarn dk vitest prepublish'],
+      ['yarn dk run cleanup "knip" readme', 'yarn dk knip'],
+      ['yarn ts apps/devkit/src/main.ts run cleanup prettier', 'yarn dk prettier'],
+      ["echo x && yarn dk run 'vitest prepublish'", 'yarn dk vitest prepublish'],
+    ]
+    for (const [command, check] of named) {
+      expect(checkRunAlone(command), command).toBe(check)
+    }
+  })
 
-  it.todo('should let through yarn dk run with no check in it, and with --help')
+  it('should let through yarn dk run with no check in it, and with --help', () => {
+    const allowed = [
+      'yarn dk run cleanup',
+      "yarn dk run cleanup 'vitest precommit' 'vitest prepush'",
+      'yarn dk r cu "t pcm"',
+      "yarn dk run 'vitest run apps/work/src/tests/a.test.ts'",
+      'yarn dk run --help',
+      'yarn dk r -h',
+      'yarn dk run eslint --help',
+      'yarn dk run',
+    ]
+    for (const command of allowed) {
+      expect(checkRunAlone(command), command).toBeUndefined()
+    }
+  })
 
   it('should let through the gates piped to tee, --help, and a command or a text that only names a check', () => {
     const allowed = [

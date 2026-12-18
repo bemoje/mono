@@ -185,7 +185,13 @@ describe(confirmPrompt.name, () => {
     })
   })
 
-  it.todo('should reject when stdin ends before an answer')
+  it('should reject when stdin ends before an answer', async () => {
+    const answer = confirmPrompt('Continue?')
+    const [event, onClose] = mockRl.once.mock.calls[0] ?? []
+    expect(event).toBe('close')
+    onClose()
+    await expect(answer).rejects.toThrow('No answer to "Continue?": stdin ended.')
+  })
 
   describe('edge cases', () => {
     it('should handle multiple consecutive prompts', async () => {

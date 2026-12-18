@@ -145,11 +145,36 @@ describe('cli', () => {
       expect(process.exitCode).toBeUndefined()
     })
 
-    it.todo('should keep a quoted argument with a space as one argument of the command it is given to')
+    it('should keep a quoted argument with a space as one argument of the command it is given to', async () => {
+      await cli.parseArgv(['run', 'for ws string \'add "two words" x\'', 'for ws string "a b" c']).execute()
+      expect(
+        vi.mocked(wsAction).mock.calls.map(([ctx]) => {
+          return ctx.args
+        })
+      ).toEqual([
+        ['string', ['add "two words" x']],
+        ['string', ['a b', 'c']],
+      ])
+    })
 
-    it.todo('should fail with Unknown command, exit code 1, before it runs any command of the list')
+    it('should fail with Unknown command, exit code 1, before it runs any command of the list', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      await cli.parseArgv(['run', 'cleanup', 'nope now']).execute()
+      expect(order).toEqual([])
+      expect(process.exitCode).toBe(1)
+      expect(
+        vi.mocked(console.error).mock.calls.some((call) => {
+          return stripVTControlCharacters(call.join(' ')).includes('Unknown command: nope')
+        })
+      ).toBe(true)
+    })
 
-    it.todo('should give the command its place under the root back when the command throws')
+    it('should give the command its place under the root back when the command throws', async () => {
+      vi.mocked(vitestPrecommitAction).mockRejectedValue(new CheckFailedError('not green', 3))
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      await cli.parseArgv(['run', 'vitest precommit']).execute()
+      expect(cli.commands.vitest.parent).toBe(cli)
+    })
 
     it('should find a command by its alias, and give each its place under the root back', async () => {
       await cli.parseArgv(['r', 'cu']).execute()
@@ -163,8 +188,6 @@ describe('cli', () => {
       await cli.parseArgv(['run', 'vitest precommit', 'cleanup']).execute()
       expect(order).toEqual([])
       expect(process.exitCode).toBe(3)
-      // run does not put the failed command back: the process ends there, and this test has to
-      Reflect.set(cli.commands.vitest, 'parent', cli)
     })
   })
 })
