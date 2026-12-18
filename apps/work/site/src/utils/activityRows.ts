@@ -277,6 +277,9 @@ function lookOfEvent(event: SiteEvent, facts: SiteFacts): ActivityLook {
       const subtask = event.subtask === undefined ? 'no subtask' : `subtask ${event.subtask}`
       return otherLook('placed', `${shortSha(event.commit)} placed on ${subtask}`)
     }
+    case 'gate-passed': {
+      return otherLook('gate passed', `yarn ${event.gate} on ${shortSha(event.head)}`, 'done')
+    }
     case 'session-started': {
       return { ...otherLook('session', `A session began: ${event.how}`), kind: 'agent', isDim: true }
     }

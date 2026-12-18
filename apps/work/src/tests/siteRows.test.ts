@@ -268,6 +268,7 @@ describe(activityRows.name, () => {
       })?.text
     ).toBe('Build it now?')
   })
+  it.skip('should say the gate and the short sha of a gate pass in its line')
 })
 
 describe(taskRows.name, () => {
