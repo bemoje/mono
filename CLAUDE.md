@@ -31,16 +31,16 @@ Only laws are final. Nothing else is: not a practice, a doc, a spec, a plan, a c
 
 - **When planning or implementing → zoom out to the whole repo first**: is there an existing tool/library/pattern that fits? Would a fundamentally different overall approach beat the local change requested? Flag rabbit holes/tech debt and propose the better path rather than silently building a worse one.
 - Build the best and most secure solution, and fix what is already built when it is not that. Time and tokens are not an argument for a shortcut.
-- When working on tasks, do not defer nor leave open concerns for later. Decide what to do and address and fix all of it.
+- Never defer a concern or leave it open: decide, and fix all of it.
 - An edit the owner makes in the tree, committed or not, is always the owner's suggestion for the work at hand. Take it in silently: build on it, never revert it, and commit it with the work it belongs to. Speak only when you have a question or a worry about it. A change that neither you nor a sub agent of yours made is the owner's.
 - Do not change current working directory (cwd) away from the root of the repository.
 - For the changes you make, write/update changesets in `.changeset`.
 
 ### Sub agents and worktrees
 
-- When what the owner asks takes tool calls (reading files, editing, running commands), start a sub agent for it in the same turn, say in one line what it is doing, and end your turn: while your turn runs the chat is blocked, also when the work itself is in the background. Relay its result when it reports. Yourself, do only what takes a moment: an answer, one look, one small edit.
+- When you hand something to a sub agent, do it in the same turn, say in one line what it does, and end your turn: the chat is blocked while your turn runs. Relay its result when it reports. A lookup that takes more than one look goes to a sub agent too.
   - Pass `model` on every one, the cheapest that does the task well: `haiku` for a lookup or a mechanical edit, `sonnet` for ordinary code, `opus` for design, a hard bug or anything about security. A fork only when it needs what this conversation holds.
-  - A sub agent always, a worktree only for pieces of `work`, otherwise the sub agent works on `dev` as it stands. One is needed when two agents would edit the same files at once, or when the work must stay apart from `dev` until it is done. Base it on the local `dev` when `dev` holds commits that are not pushed. When its branch is merged into the local `dev` and the worktree is clean, remove the worktree and its branch without asking, also while `dev` is not pushed: with `git worktree remove` and `git branch -d`, neither forced, so they refuse when something is not merged or not clean. This replaces the worktree rule of the global `CLAUDE.md`.
+  - A sub agent always, a worktree only for a work, otherwise the sub agent works on `dev` as it stands. One is needed when two agents would edit the same files at once, or when the work must stay apart from `dev` until it is done. Base it on the local `dev` when `dev` holds commits that are not pushed. When its branch is merged into the local `dev` and the worktree is clean, remove the worktree and its branch without asking, also while `dev` is not pushed: with `git worktree remove` and `git branch -d`, neither forced, so they refuse when something is not merged or not clean. This replaces the worktree rule of the global `CLAUDE.md`.
 
 ---
 
@@ -55,7 +55,7 @@ You will not remember a law: read them here whenever one may apply, and use one 
 A change to files git holds is a [task or a work](apps/work/README.md#concepts), made with `yarn work`: [/task](.claude/commands/task.md) and [/work](.claude/commands/work.md) say how. When neither was typed, the lead decides:
 
 - **A task** when one sub agent can do it in one commit and nothing in it is the owner's to decide: it is done right away. **A work** otherwise: it starts with its spec, written by the owner and the lead together in the conversation.
-- **Neither**: conversation, and an edit to a spec, design or plan or to a file git does not hold. The lead does it, with no sub agent.
+- **Neither**: conversation, and an edit to a spec, design or plan or to a file git does not hold. The lead does it. A lookup that takes more than one look goes to a sub agent.
 - **Papers**: every design, spec, plan and handoff is in the folder of its work (`yarn work file --name <name>.md --work <work>` gives the path; a spec not yet opened is made by `yarn work spec`), and nowhere else: not `docs/`, not `.claude/plans/`, whatever a skill or a tool writes to by default. A plan approved in plan mode is filed there before the work starts.
 - **Names**: a commit and the brief of each sub agent of a work or a task carry [its names](apps/work/README.md#names). A subtask that commits nothing is `yarn work event subtask-done`.
 - **Questions**: a question, an open concern or a decision that is the owner's is recorded as a [question](apps/work/README.md#concepts) (`yarn work event awaiting-owner`), and is written in your message as `Q<n>`. A thing only the owner can do is one of kind `action`.
