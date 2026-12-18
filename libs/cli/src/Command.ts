@@ -162,6 +162,13 @@ function assertOptionNamesAreFree(option: Option, others: Option[]): void {
   }
 }
 
+/** the options added to the commands below the command */
+function optionsBelow(command: ICommand): Option[] {
+  return valuesOf(command.commands).flatMap((sub) => {
+    return [...sub.options, ...optionsBelow(sub)]
+  })
+}
+
 /** An action as the command calls it, with the arguments, the options and the context: it gives `fn` the context. */
 function withContextLast<Ctx>(fn: (ctx: Ctx) => unknown): (...argsOptsAndCtx: unknown[]) => unknown {
   return (...argsOptsAndCtx) => {
@@ -441,7 +448,7 @@ export class Command<
       return !option.builtin
     }
     const inherited = getCommandOptions(this).filter(isOfUser)
-    for (const own of [...made.options, ...made.optionsBelow()].filter(isOfUser)) {
+    for (const own of [...made.options, ...optionsBelow(made)].filter(isOfUser)) {
       const hasNameOfOwn = (o: Option) => {
         return o.long === own.long || (own.short !== undefined && o.short === own.short)
       }
@@ -557,18 +564,11 @@ export class Command<
   addOption<Long extends string>(flags: OptionUsage<Long>, opts: Partial<OptionOptions> = {}) {
     const option = createOption(flags, opts)
     const optionsAbove = this.parent ? getCommandOptions(this.parent) : []
-    assertOptionNamesAreFree(option, [...optionsAbove, ...this.options, ...this.optionsBelow()])
+    assertOptionNamesAreFree(option, [...optionsAbove, ...this.options, ...optionsBelow(this)])
     // A built-in of this command gives way to it. For one of an ancestor, `getCommandOptions` does the same when the
     // options of this command are asked for.
     this.options = withAddedOption(this.options, option)
     return this as never
-  }
-
-  /** the options added to the commands below this one */
-  protected optionsBelow(): Option[] {
-    return Object.values(this.commands).flatMap((sub) => {
-      return [...sub.options, ...sub.optionsBelow()]
-    })
   }
 
   /** adds a built-in option, with its action if any; it goes without its short flag when an option already has that */
@@ -652,7 +652,7 @@ export class Command<
     const optionAction = findOptionAction(line)
     const logger = this.logger
     const execute = () => {
-      return this.runParsed({ ...data, logger } as unknown as RunContext, optionAction?.action)
+      return this.runParsed({ ...data, logger } as unknown as RunContext<A, O, Subs>, optionAction?.action)
     }
 
     return { ...data, optionAction, execute } as unknown as Result
@@ -681,7 +681,7 @@ export class Command<
    * the action of the command inside its middleware. A middleware that ends the run before the action gives
    * undefined, and a command line that is not valid rejects.
    */
-  protected async runParsed(ctx: RunContext, optionAction?: OptionActionHandler): Promise<unknown> {
+  protected async runParsed(ctx: RunContext<A, O, Subs>, optionAction?: OptionActionHandler): Promise<unknown> {
     // an option with an action (--help) runs in place of the command, also for an invalid command line
     if (optionAction) {
       return await optionAction(ctx)
@@ -691,9 +691,8 @@ export class Command<
       throw new CommandLineError(ctx.errors)
     }
     // a command without an action, as one that only groups subcommands, shows its help
-    const { cmd } = ctx
-    return await runMiddleware(cmd.middlewareFor(), ctx, async () => {
-      return cmd.action ? await cmd.action(...ctx.args, ctx.opts as never, ctx as never) : printHelp(ctx)
+    return await runMiddleware(this.middlewareFor(), ctx, async () => {
+      return this.action ? await this.action(...ctx.args, ctx.opts, ctx) : printHelp(ctx)
     })
   }
 

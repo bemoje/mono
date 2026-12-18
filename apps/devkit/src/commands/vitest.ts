@@ -4,7 +4,7 @@ import { getTestsDependentOnChangesSinceLastCommit } from '@bemoje/monorepo/getT
 import { getTestsDependentOnChangesSinceLastPush } from '@bemoje/monorepo/getTestsDependentOnChangesSinceLastPush'
 import { runNpmBin } from '@bemoje/run/runNpmBin'
 import type { DevkitCommands } from '../lib/DevkitCommands'
-import type { RunContextAny } from '@bemoje/cli/RunContextAny'
+import type { RunContext } from '@bemoje/cli/RunContext'
 import type { RunContextOf } from '@bemoje/cli/RunContextOf'
 
 /** `dk vitest`: runs selected test files. */
@@ -69,7 +69,7 @@ export async function vitestPrepushAction(
  * @param since - What the changes are since: `last commit`.
  */
 async function runSelectedTests(
-  ctx: RunContextAny,
+  ctx: RunContext,
   options: {
     tests: readonly string[] | undefined
     since?: string

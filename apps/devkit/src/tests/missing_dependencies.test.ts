@@ -50,7 +50,7 @@ const workspaces = Object.entries(packageJsons).map(([relativePath, packageJson]
 })
 
 const logger = { info: vi.fn(), log: vi.fn(), error: vi.fn() } as unknown as Logger
-const ctx = createRunContext({ logger })
+const ctx = createRunContext<Parameters<typeof fixMissingDependencies>[0]>({ logger })
 // The commands of yarn, in the order they ran
 const executed = () => {
   return vi.mocked(runYarn).mock.calls.map(([args]) => {

@@ -1,5 +1,7 @@
+import type { Argument } from '../types/Argument'
 import { Command } from '../Command'
 import type { Options } from '../types/Options'
+import type { RunContext } from '../types/RunContext'
 import type { RunContextOf } from '../types/RunContextOf'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
@@ -445,6 +447,63 @@ describe(`${Command.name} type inference`, () => {
         format: string
         all?: boolean
       }>()
+    })
+
+    it('should give RunContextOf the context of a command that has subcommands', () => {
+      const cli = new Command('cli').addOption('-v, --verbose').addCommand('report', (report) => {
+        return report.addOption('-f, --format <type>').addCommand('tags', (tags) => {
+          return tags.addOption('-a, --all')
+        })
+      })
+      type Root = RunContextOf<typeof cli>
+      type Report = RunContextOf<(typeof cli.commands)['report']>
+
+      expectTypeOf<Root['opts']>().toEqualTypeOf<{ help?: boolean; verbose?: boolean }>()
+      expectTypeOf<keyof Root['cmd']['commands']>().toEqualTypeOf<'report'>()
+      expectTypeOf<Report['args']>().toEqualTypeOf<[]>()
+      expectTypeOf<Report['opts']>().toEqualTypeOf<{ help?: boolean; verbose?: boolean; format: string }>()
+      expectTypeOf<keyof Report['cmd']['commands']>().toEqualTypeOf<'tags'>()
+    })
+  })
+
+  describe('RunContext', () => {
+    it('should take the context of a command with arguments, options and subcommands of its own', () => {
+      const cli = new Command('cli').addOption('-v, --verbose').addCommand('report', (report) => {
+        return report.addOption('-f, --format <type>').addCommand('tags', (tags) => {
+          return tags.addArgument('<files...>').addOption('-a, --all')
+        })
+      })
+      type Tags = (typeof cli.commands)['report']['commands']['tags']
+
+      expectTypeOf<RunContextOf<typeof cli>>().toExtend<RunContext>()
+      expectTypeOf<RunContextOf<(typeof cli.commands)['report']>>().toExtend<RunContext>()
+      expectTypeOf<RunContextOf<Tags>>().toExtend<RunContext>()
+    })
+
+    it('should take the context of a command that has an action', () => {
+      const cli = new Command('cli').addOption('-v, --verbose').addCommand('build', (build) => {
+        return build
+          .addArgument('[files...]')
+          .addOption('-o, --out <dir>')
+          .setAction(
+            async (ctx) => {
+              return await Promise.resolve(ctx.args.length)
+            },
+            { onlyCtx: true }
+          )
+      })
+
+      expectTypeOf<RunContextOf<(typeof cli.commands)['build']>>().toExtend<RunContext>()
+    })
+
+    it('should take the context an action is given', () => {
+      new Command('test')
+        .addArgument('<input>')
+        .addOption('-f, --fix')
+        .setAction((_input, _opts, ctx) => {
+          expectTypeOf(ctx).toExtend<RunContext>()
+          expectTypeOf(ctx.cmd.arguments).toEqualTypeOf<Argument[]>()
+        })
     })
   })
 })

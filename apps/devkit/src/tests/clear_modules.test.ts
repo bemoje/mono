@@ -52,7 +52,7 @@ describe(clearNodeModulesAction.name, () => {
   const logger = { info: vi.fn() }
   const run = vi.mocked(RUN_FUNCTION_OF_PACKAGE_MANAGER.yarn)
   const actionWith = (opts: { dryRun?: boolean; yes?: boolean }) => {
-    return clearNodeModulesAction(createRunContext({ opts, logger }) as never)
+    return clearNodeModulesAction(createRunContext({ opts, logger }))
   }
 
   beforeEach(() => {

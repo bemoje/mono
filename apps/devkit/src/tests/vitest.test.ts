@@ -1,4 +1,4 @@
-import type { RunContextAny } from '@bemoje/cli/RunContextAny'
+import type { RunContext } from '@bemoje/cli/RunContext'
 import { afterEach } from 'vitest'
 import { createRunContext } from './helpers/createRunContext'
 import { describe } from 'vitest'
@@ -43,8 +43,8 @@ const SELECTED = [
 
 describe('the actions of dk vitest', () => {
   const logger = { log: vi.fn() }
-  const ctxOf = (...files: string[]) => {
-    return createRunContext({ args: [files], logger }) as RunContextAny
+  const ctxOf = <Ctx extends RunContext>(...files: string[]) => {
+    return createRunContext<Ctx>({ args: [files], logger })
   }
 
   afterEach(() => {
