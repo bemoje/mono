@@ -5,6 +5,7 @@ import colors from 'ansi-colors'
 import fs from 'fs-extra'
 import { getTestsDependentOnChangesSinceLastCommit } from '@bemoje/monorepo/getTestsDependentOnChangesSinceLastCommit'
 import { getTestsDependentOnChangesSinceLastPush } from '@bemoje/monorepo/getTestsDependentOnChangesSinceLastPush'
+import { onlyTestsOfRepo } from '../lib/onlyTestsOfRepo'
 import { runNpmBin } from '@bemoje/run/runNpmBin'
 import { toError } from '@bemoje/object/toError'
 import repo from '../../../../repo.config.ts'
@@ -46,7 +47,7 @@ export async function vitestPrecommitAction(
 ): Promise<void> {
   const { importGraphOfRepo } = await import('../lib/importGraphOfRepo')
   const imports = await importGraphOfRepo(ctx)
-  const tests = await getTestsDependentOnChangesSinceLastCommit({ imports })
+  const tests = await onlyTestsOfRepo(await getTestsDependentOnChangesSinceLastCommit({ imports }))
   await runSelectedTests(ctx, {
     tests,
     since: 'last commit',
@@ -63,7 +64,8 @@ export async function vitestPrepushAction(
 ): Promise<void> {
   const { importGraphOfRepo } = await import('../lib/importGraphOfRepo')
   const imports = await importGraphOfRepo(ctx)
-  const tests = await getTestsDependentOnChangesSinceLastPush({ imports })
+  const selected = await getTestsDependentOnChangesSinceLastPush({ imports })
+  const tests = selected && (await onlyTestsOfRepo(selected))
   if (tests === undefined) {
     ctx.logger.log('No upstream branch: every test runs.')
   }

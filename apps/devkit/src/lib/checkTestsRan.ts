@@ -1,9 +1,8 @@
 import { CheckFailedError } from './CheckFailedError'
-import { expandGlobs } from '@bemoje/tasks/expandGlobs'
 import fs from 'fs-extra'
 import { findTestFilesNotRun } from './findTestFilesNotRun'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
-import { loadRepoGlobs } from './repoGlobs'
+import { testFilesOfRepo } from './testFilesOfRepo'
 import { toError } from '@bemoje/object/toError'
 
 const MAX_NAMED = 10
@@ -18,7 +17,7 @@ const MAX_NAMED = 10
  */
 export async function checkTestsRan(reportFile: string, tests: readonly string[] | undefined): Promise<void> {
   const root = getRepoRootDirpath()
-  const expected = tests ?? (await expandGlobs((await loadRepoGlobs()).tests.files, { root }))
+  const expected = tests ?? (await testFilesOfRepo())
   let missing: string[]
   try {
     missing = findTestFilesNotRun(expected, await fs.readFile(reportFile, 'utf8'), root)

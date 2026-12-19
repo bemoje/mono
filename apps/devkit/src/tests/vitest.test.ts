@@ -13,6 +13,7 @@ import { getTestsDependentOnChangesSinceLastPush } from '@bemoje/monorepo/getTes
 import { importGraphOfRepo } from '../lib/importGraphOfRepo'
 import { it } from 'vitest'
 import { runNpmBin } from '@bemoje/run/runNpmBin'
+import { testFilesOfRepo } from '../lib/testFilesOfRepo'
 import { vi } from 'vitest'
 import { vitestPrecommitAction } from '../commands/vitest'
 import { vitestPrepublishAction } from '../commands/vitest'
@@ -33,6 +34,9 @@ vi.mock('../lib/importGraphOfRepo', () => {
 })
 vi.mock('../lib/checkTestsRan', () => {
   return { checkTestsRan: vi.fn() }
+})
+vi.mock('../lib/testFilesOfRepo', () => {
+  return { testFilesOfRepo: vi.fn() }
 })
 vi.mock('fs-extra', () => {
   return { default: { existsSync: vi.fn(), remove: vi.fn() } }
@@ -67,6 +71,10 @@ describe('the actions of dk vitest', () => {
 
   beforeEach(() => {
     colors.enabled = false
+  })
+
+  beforeEach(() => {
+    vi.mocked(testFilesOfRepo).mockResolvedValue(['a.test.ts', 'b.test.ts', 'gone.test.ts'])
   })
 
   afterEach(() => {
@@ -116,6 +124,20 @@ describe('the actions of dk vitest', () => {
       await vitestPrecommitAction(ctxOf({ debug: true }))
       expect(getTestsDependentOnChangesSinceLastCommit).toHaveBeenCalledWith({ imports })
       expect(logger.debug).toHaveBeenCalledWith('1 test files affected by changes since last commit')
+    })
+
+    it('should select no test that is not a test of the repo, and count only the repo tests', async () => {
+      vi.mocked(getTestsDependentOnChangesSinceLastCommit).mockResolvedValue([
+        'a.test.ts',
+        'apps/playground/src/p.test.ts',
+        'ignored/i.test.ts',
+        'b.test.ts',
+      ])
+      vi.mocked(fs.existsSync).mockReturnValue(true)
+      await vitestPrecommitAction(ctxOf({ debug: true }))
+      expect(logger.debug).toHaveBeenCalledWith('2 test files affected by changes since last commit')
+      expect(runNpmBin).toHaveBeenCalledWith('vitest', [...SELECTED, 'a.test.ts', 'b.test.ts', ...REPORT], LIVE)
+      expect(checkTestsRan).toHaveBeenCalledWith(REPORT_FILE, ['a.test.ts', 'b.test.ts'])
     })
 
     it('should not hold what vitest prints with --debug, and still check that the tests ran', async () => {
@@ -232,6 +254,17 @@ describe('the actions of dk vitest', () => {
       await vitestPrepushAction(ctxOf({ debug: true }))
       expect(logger.debug).toHaveBeenCalledWith('1 test files affected by changes since last push')
       expect(runNpmBin).toHaveBeenCalledWith('vitest', [...SELECTED, 'a.test.ts', ...REPORT], LIVE)
+    })
+
+    it('should select no test that is not a test of the repo', async () => {
+      vi.mocked(getTestsDependentOnChangesSinceLastPush).mockResolvedValue([
+        'a.test.ts',
+        'apps/playground/src/p.test.ts',
+      ])
+      vi.mocked(fs.existsSync).mockReturnValue(true)
+      await vitestPrepushAction(ctxOf({ debug: true }))
+      expect(logger.debug).toHaveBeenCalledWith('1 test files affected by changes since last push')
+      expect(checkTestsRan).toHaveBeenCalledWith(REPORT_FILE, ['a.test.ts'])
     })
 
     it('should run every test, with no file named, when the branch has no upstream', async () => {
