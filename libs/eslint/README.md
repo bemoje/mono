@@ -8,14 +8,14 @@ Custom ESLint plugin and rule utilities for consistent code style in TypeScript 
 
 <!-- EXPORTS_START generated, overwritten -->
 
-- [**bemojePlugin**](./src/bemojePlugin.ts): The one plugin object that every ready-made config entry of this package registers, under the name `bemoje`. ESLint accepts the same plugin name in several config entries only when it is the same object each time, so the entries share this one. A rule's full name is `bemoje/<rule>`, for an `eslint-disable` comment.
+- [**bemojePlugin**](./src/bemojePlugin.ts): The one plugin object that every ready-made config entry of this package registers, under the name `bemoje`. ESLint accepts the same plugin name in several config entries only when it is the same object each time, so the entries share this one. A rule's full name is `bemoje/<rule>`, for an `eslint-disable` comment. `meta.version` is the version of this package.
+- [**bemojeRecommended**](./src/bemojeRecommended.ts): The recommended ESLint flat config entry, for any project with no setting: `no-blank-line-between-comment-and-declaration` and `no-self-imports` as errors, `no-bare-rethrow` as a warning. The other rules need something first: see the README.
 - [**createRule**](./src/createRule.ts): Helper to create an ESLint rule with a consistent format.
 - [**enforceNoBareRethrow**](./src/enforceNoBareRethrow.ts): A ready-made ESLint flat config entry that turns the rule `no-bare-rethrow` on as an error: a caught value is thrown on as an Error, not as it is. Put it in the list a config file exports, with no plugin to register and no rule name to type.
 - [**enforceNoBlankLineBetweenCommentAndDeclaration**](./src/enforceNoBlankLineBetweenCommentAndDeclaration.ts): A ready-made ESLint flat config entry that turns the rule `no-blank-line-between-comment-and-declaration` on as an error: a block comment over several lines has no blank line between it and the code right after it. Put it in the list a config file exports, with no plugin to register and no rule name to type.
 - [**enforceNoIndexImports**](./src/enforceNoIndexImports.ts): A ready-made ESLint flat config entry that turns the rule `no-index-imports` on as an error: a name imported from a workspace package comes from the subpath of its file, not from the package's index. Put it in the list a config file exports, with no plugin to register and no rule name to type.
 - [**enforceNoSelfImports**](./src/enforceNoSelfImports.ts): A ready-made ESLint flat config entry that turns the rule `no-self-imports` on as an error: a file imports its own package by a relative path, not by the package's name. Put it in the list a config file exports, with no plugin to register and no rule name to type.
 - [**enforceSplitImports**](./src/enforceSplitImports.ts): A ready-made ESLint flat config entry that turns the rule `split-imports` on as an error: one import declaration per imported name. Put it in the list a config file exports, with no plugin to register and no rule name to type.
-- [**eslintPluginBemoje**](./src/eslintPluginBemoje.ts): ESLint plugin for Bemoje projects.
 - [**noBareRethrow**](./src/noBareRethrow.ts): Disallow throwing a caught value on as it is, as it may be no Error: the parameter of a `catch` clause, or the first parameter of a rejection handler written in place (the first argument of `.catch()`, the second of `.then()`), whatever its name, also through `as`, `!` or `satisfies` and as a branch of `?:`, `??` or `||`. A name is resolved by its scope, so an inner function's own parameter of the same name is not one. An alias, a parameter written to and a handler declared elsewhere are not followed.
 - [**noBlankLineBetweenCommentAndDeclaration**](./src/noBlankLineBetweenCommentAndDeclaration.ts): Enforce no blank lines between block comments and the next declaration. A file's header, the comment that nothing comes before, is left alone.
 - [**noIndexImports**](./src/noIndexImports.ts): Require a name imported from a workspace package to come from the subpath of the file that exports it, not from the package's index: `import { filterObject } from '@bemoje/object'` becomes `import { filterObject } from '@bemoje/object/filterObject'`. The index loads every file of the package; the subpath loads one. The subpaths are the `exports` of the package's package.json that point at one file.
@@ -34,62 +34,66 @@ npm install --save-dev @bemoje/eslint
 
 ## Features
 
-- Custom ESLint plugin with a recommended config
-- Auto-fixable rules for consistent whitespace formatting
-- Built on `@typescript-eslint/utils` for TypeScript-aware linting
-- ESM flat config compatible
+- ESLint rules for TypeScript projects, written with `@typescript-eslint/utils`
+- One plugin object, `bemojePlugin`, that every ready-made config entry shares
+- A recommended config, and a ready-made config entry for each rule that fits any file
+- Auto-fixable rules where the fix is certain
+- ESM flat config
 
 ## Usage
 
-### One rule at a time
+Every way in registers the same plugin under the name `bemoje`: a rule's full name, for an `eslint-disable` comment, is `bemoje/<rule>`.
 
-Each rule has a ready-made config entry. Import the ones you want and put them in the list: there is no plugin to register and no rule name to type.
+### Recommended
 
 ```js
 // eslint.config.mjs
-import { enforceNoBareRethrow } from '@bemoje/eslint'
-import { enforceNoBlankLineBetweenCommentAndDeclaration } from '@bemoje/eslint'
-import { enforceNoIndexImports } from '@bemoje/eslint'
-import { enforceNoSelfImports } from '@bemoje/eslint'
-import { enforceSplitImports } from '@bemoje/eslint'
+import { bemojeRecommended } from '@bemoje/eslint'
 
-export default [
-  enforceSplitImports,
-  enforceNoBlankLineBetweenCommentAndDeclaration,
-  enforceNoIndexImports,
-  enforceNoSelfImports,
-  enforceNoBareRethrow,
-]
+export default [bemojeRecommended]
+```
+
+### One rule at a time
+
+Each rule that fits any file has a ready-made config entry that turns it on as an error. Import the ones you want and put them in the list: there is no plugin to register and no rule name to type.
+
+```js
+// eslint.config.mjs
+import { enforceNoBareRethrow, enforceSplitImports } from '@bemoje/eslint'
+
+export default [enforceSplitImports, enforceNoBareRethrow]
 ```
 
 The entries fit ESLint's own config type, so a typed `eslint.config.ts` (`const config: Linter.Config[] = [...]`) takes them with no cast.
 
-A rule's full name, for an `eslint-disable` comment, is `bemoje/<rule>`: `bemoje/split-imports`, `bemoje/no-blank-line-between-comment-and-declaration`, `bemoje/no-index-imports`, `bemoje/no-self-imports`, `bemoje/no-bare-rethrow`, `bemoje/one-named-export`, `bemoje/unique-export-names`.
+### By hand
 
-### Plugin Setup (Flat Config)
+Register `bemojePlugin` for a rule's options, or to limit it to `files`:
 
 ```js
 // eslint.config.mjs
-import { eslintPluginBemoje } from '@bemoje/eslint'
+import { bemojePlugin } from '@bemoje/eslint'
 
 export default [
   {
-    plugins: { 'eslint-plugin-bemoje': eslintPluginBemoje() },
-    rules: { 'eslint-plugin-bemoje/no-blank-line-between-comment-and-declaration': 'error' },
+    files: ['src/**/*.ts'],
+    plugins: { bemoje: bemojePlugin },
+    rules: { 'bemoje/one-named-export': ['error', { matchFilename: false }] },
   },
 ]
 ```
 
-### Using the Recommended Config
+### The rules in the recommended config
 
-```js
-import { eslintPluginBemoje } from '@bemoje/eslint'
-
-const plugin = eslintPluginBemoje()
-const { plugins, rules } = plugin.configs.recommended
-
-export default [{ plugins, rules }]
-```
+| Rule                                            | Recommended | Ready-made entry                                 | What it needs first                                                        |
+| ----------------------------------------------- | ----------- | ------------------------------------------------ | -------------------------------------------------------------------------- |
+| `no-blank-line-between-comment-and-declaration` | error       | `enforceNoBlankLineBetweenCommentAndDeclaration` |                                                                            |
+| `no-self-imports`                               | error       | `enforceNoSelfImports`                           |                                                                            |
+| `no-bare-rethrow`                               | warn        | `enforceNoBareRethrow` (error)                   |                                                                            |
+| `split-imports`                                 | no          | `enforceSplitImports`                            | It contradicts ESLint's `no-duplicate-imports` and `import/no-duplicates`. |
+| `no-index-imports`                              | no          | `enforceNoIndexImports`                          | It does nothing without workspace packages whose `exports` list subpaths.  |
+| `one-named-export`                              | no          | none                                             | A choice of files: set `files` on the config entry.                        |
+| `unique-export-names`                           | no          | none                                             | The option `files` (globs), and Node 22.14 or newer.                       |
 
 ## Rules
 

@@ -39,20 +39,19 @@
   "exports": {
     ".": "./src/index.ts",
     "./bemojePlugin": "./src/bemojePlugin.ts",
+    "./bemojeRecommended": "./src/bemojeRecommended.ts",
     "./createRule": "./src/createRule.ts",
     "./enforceNoBareRethrow": "./src/enforceNoBareRethrow.ts",
     "./enforceNoBlankLineBetweenCommentAndDeclaration": "./src/enforceNoBlankLineBetweenCommentAndDeclaration.ts",
     "./enforceNoIndexImports": "./src/enforceNoIndexImports.ts",
     "./enforceNoSelfImports": "./src/enforceNoSelfImports.ts",
     "./enforceSplitImports": "./src/enforceSplitImports.ts",
-    "./eslintPluginBemoje": "./src/eslintPluginBemoje.ts",
     "./noBareRethrow": "./src/noBareRethrow.ts",
     "./noBlankLineBetweenCommentAndDeclaration": "./src/noBlankLineBetweenCommentAndDeclaration.ts",
     "./noIndexImports": "./src/noIndexImports.ts",
     "./noSelfImports": "./src/noSelfImports.ts",
     "./oneNamedExport": "./src/oneNamedExport.ts",
     "./splitImports": "./src/splitImports.ts",
-    "./uniqueExportNames": "./src/uniqueExportNames.ts",
-    "./EslintPluginBemoje": "./src/types/EslintPluginBemoje.ts"
+    "./uniqueExportNames": "./src/uniqueExportNames.ts"
   }
 }

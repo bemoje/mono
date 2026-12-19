@@ -1,5 +1,6 @@
 import type { ESLint } from 'eslint'
 import type { Rule } from 'eslint'
+import pkg from '../package.json' with { type: 'json' }
 import { noBareRethrow } from './noBareRethrow'
 import { noBlankLineBetweenCommentAndDeclaration } from './noBlankLineBetweenCommentAndDeclaration'
 import { noIndexImports } from './noIndexImports'
@@ -24,10 +25,11 @@ const rules = {
 /**
  * The one plugin object that every ready-made config entry of this package registers, under the name `bemoje`.
  * ESLint accepts the same plugin name in several config entries only when it is the same object each time, so the
- * entries share this one. A rule's full name is `bemoje/<rule>`, for an `eslint-disable` comment.
+ * entries share this one. A rule's full name is `bemoje/<rule>`, for an `eslint-disable` comment. `meta.version` is the
+ * version of this package.
  */
 export const bemojePlugin = {
-  meta: { name: '@bemoje/eslint' },
+  meta: { name: '@bemoje/eslint', version: pkg.version },
   // The one cast of this package. A rule written with typescript-eslint is not ESLint's rule type, only in its types,
   // never in what runs: its `create` asks for typescript-eslint's rule context, which names members that ESLint's
   // context type does not (`parserOptions`, `parserPath`, `getAncestors`, ...), and its `meta.defaultOptions` is a
