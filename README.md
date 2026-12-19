@@ -78,6 +78,7 @@ The gates run their checks with `yarn dk run`: in one process, in order, stoppin
 - `run` - Run several commands in one process, in order, and stop at the first that fails.
 - `create-libs-workspace` - Create a new library in the libs folder.
 - `clear-node-modules` - Remove node_modules, lock file, .dist, coverage, .cache, yarn cache. Then installs again.
+- `cleanup` - Run repo quick cleanup jobs
 - `missing-dependencies` - Add each imported package that package.json does not list (yarn add).
 - `readme` - Write each part of a README that is out of date.
 - `clear-caches` - Delete the cache folder of the repo.
@@ -94,7 +95,6 @@ The gates run their checks with `yarn dk run`: in one process, in order, stoppin
   - `prepublish` - Run all the tests with coverage, and check that every file is covered in full.
   - `open-coverage` - Open the coverage report of the last run with coverage.
 - `start-work-app` - Start the site of the work app, and open it in the browser.
-- `cleanup` - Run repo quick cleanup jobs
 - `report` - Print a report on the repo: its config, files, imports, exports or lines of code.
   - `details` - Print what repo.config.ts declares and what follows from it.
   - `tags` - Print the tags of each file, a path from the repo root.
