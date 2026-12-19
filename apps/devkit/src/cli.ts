@@ -161,7 +161,9 @@ export const cli = new Command('devkit')
   .addCommand('pfc | platform-check', (cmd) => {
     return cmd
       .setGroup('Gate')
-      .setSummary('Check that the platform-neutral libs reach nothing of node.')
+      .setSummary(
+        'Check that the platform-neutral libs reach nothing of node, and that the files that cannot import repo.config.ts agree with it.'
+      )
       .setDescription(
         'Fails on a lib declared neutral (see Platform in the README) that is tied to node. Warns for each lib that declares no platform.',
         'Fails also on config that devkit reads and that other commands leave out, with a warning: a key it does not know, a value of the wrong form.',
