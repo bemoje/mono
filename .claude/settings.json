@@ -50,16 +50,6 @@
         "hooks": [
           {
             "type": "command",
-            "command": "cd \"$CLAUDE_PROJECT_DIR\" && [ -d node_modules/tsx ] && input=$(cat) && case \"$input\" in *eslint*|*tsc*|*prettier*|*knip*|*dk*|*devkit*) printf '%s' \"$input\" | node --import tsx apps/work/src/hook.ts shell-command ;; esac || true",
-            "timeout": 60
-          }
-        ]
-      },
-      {
-        "matcher": "Bash|PowerShell",
-        "hooks": [
-          {
-            "type": "command",
             "command": "cd \"$CLAUDE_PROJECT_DIR\" && [ -d node_modules/tsx ] && input=$(cat) && case \"$input\" in *'\"agent_id\"'*) printf '%s' \"$input\" | node --import tsx apps/work/src/hook.ts agent-tool-call ;; esac || true",
             "timeout": 60,
             "async": true

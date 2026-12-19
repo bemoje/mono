@@ -55,7 +55,7 @@ describe('cli', () => {
     ])
   })
 
-  it('should call each command by its short alias too, as the gates and the shell hook of the work app name them', () => {
+  it('should call each command by its short alias too, as the gates name them', () => {
     const aliasesOf: Record<string, string> = {
       msdp: 'missing-dependencies',
       rm: 'readme',

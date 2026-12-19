@@ -1,5 +1,3 @@
-import { DEVKIT_CHECKS } from '../hooks/shellCommand'
-import { checkRunAlone } from '../hooks/shellCommand'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import fs from 'node:fs'
@@ -32,34 +30,6 @@ describe('the wiring of the hooks', () => {
           return command.includes(`apps/work/src/hook.ts ${name}`)
         }),
         name
-      ).toBe(true)
-    }
-  })
-
-  it('should match each check program with the shell filter', () => {
-    const filter = commands.find((command) => {
-      return command.includes('hook.ts shell-command')
-    })!
-    const patterns = [...filter.matchAll(/\*([^*|)]+)\*/g)].map(([, word]) => {
-      return word
-    })
-    const checkCommands = [
-      ...['eslint', 'tsc', 'vue-tsc', 'prettier', 'knip'].map((program) => {
-        return `npx ${program} .`
-      }),
-      ...[...DEVKIT_CHECKS.keys()].map((check) => {
-        return `yarn dk ${check}`
-      }),
-      'yarn dk vitest prepublish',
-      'node --import tsx apps/devkit/src/main.ts eslint',
-    ]
-    for (const command of checkCommands) {
-      expect(checkRunAlone(command), command).toBeDefined()
-      expect(
-        patterns.some((word) => {
-          return command.includes(word)
-        }),
-        command
       ).toBe(true)
     }
   })
