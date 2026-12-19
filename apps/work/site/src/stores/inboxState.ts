@@ -10,7 +10,6 @@ import { computed } from 'vue'
 import { filters } from './placeState'
 import { consumeLastWrite } from './writeState'
 import { goneWords } from '../utils/settlements'
-import { markLooked } from './lookedState'
 import { nowMs } from './siteData'
 import { place } from './placeState'
 import { reactive } from 'vue'
@@ -84,7 +83,8 @@ export const filterWords = computed(() => {
 
 function isShown(row: InboxRow): boolean {
   const needle = filterWords.value.trim().toLowerCase()
-  const text = `${row.label} ${row.pill} ${row.title} ${row.workName}`.toLowerCase()
+  const text =
+    `${row.label} ${row.pill} ${row.title} ${row.workName} ${row.role ?? ''} ${row.detail ?? ''}`.toLowerCase()
   return (!activeChip.value || row.group === activeChip.value) && text.includes(needle)
 }
 
@@ -186,7 +186,7 @@ export function setWords(typed: string): void {
   filter.words = typed
 }
 
-/** Copies the selected row's name: `Q21`, `LAW-5`, `w-12`. */
+/** Copies the selected row's name: `Q21`, `LAW-5`, `t-3`. */
 export function copyName(): boolean {
   const row = selectedRow.value
   if (row) {
@@ -230,12 +230,5 @@ watch(allRows, (rows, before) => {
   const next = neighbourOf(was.name, before.filter(isShown), shownRows.value)
   if (next) {
     selectName(next.name)
-  }
-})
-
-/** A work's summary, shown, is looked at: the top bar then leaves its news out until something new comes in. */
-watch([selectedRow, siteFacts], () => {
-  if (place.value === 'inbox' && selectedRow.value?.thing.kind === 'work') {
-    markLooked(selectedRow.value.thing.work.handle)
   }
 })

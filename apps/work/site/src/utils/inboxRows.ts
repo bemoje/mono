@@ -1,42 +1,33 @@
 /**
- * The Inbox as rows: what waits on the owner, the open works, the open tasks, who is running or ended without a
- * report, and what is left open (put off, blocked, found), each row one thing of the site's data with the words of its columns. Pure: the
- * same facts and time give the same rows.
+ * The Inbox as rows: what waits on the owner, who is running or ended without a report, and what is left open (put
+ * off, blocked, found), each row one thing of the site's data with the words of its columns. Pure: the same facts and
+ * time give the same rows.
  */
 import type { SiteAgent } from '../../../src/server/siteFacts'
 import type { SiteEventOf } from '../../../src/server/siteFacts'
 import type { SiteFacts } from '../../../src/server/siteFacts'
-import type { SiteTask } from '../../../src/server/siteFacts'
-import type { SiteWork } from '../../../src/server/siteFacts'
-import type { SiteWorkOrTask } from '../../../src/server/siteFacts'
 import type { SiteQuestion } from '../../../src/server/siteFacts'
+import type { SiteWorkOrTask } from '../../../src/server/siteFacts'
 import type { WorkOrTaskPlace } from './workNames'
-import type { SubtaskProgress } from './workLook'
 import type { ListChip } from './listChips'
 import type { Mark } from './look'
 import type { Tone } from './look'
-import { workLook } from './workLook'
-import { stageWords } from './workLook'
-import { subtaskProgress } from './workLook'
 import { AGENT_LOOK } from './agentLook'
 import { agentStateAt } from '../../../src/agents/agentStatus'
 import { agentTitle } from './agentLook'
-import { workAgentState } from './workLook'
-import { workOrTaskNameOf } from './workNames'
 import { questionLabel } from './questionNames'
 import { questionRowName } from './questionNames'
 import { shortWorkOrTaskName } from './workNames'
+import { workOrTaskNameOf } from './workNames'
 import { lineTotals } from './fileChanges'
 import { shortenedText } from '../../../src/shortenedText'
 
-export type InboxGroup = 'works' | 'tasks' | 'running' | 'needs' | 'left'
+export type InboxGroup = 'running' | 'needs' | 'left'
 
 /** The groups of the Inbox, in the order the list shows them and the keys move through them. */
 export const INBOX_GROUPS: readonly { readonly id: InboxGroup; readonly title: string; readonly note?: string }[] =
   [
     { id: 'needs', title: 'Needs you', note: 'what holds work up first' },
-    { id: 'works', title: 'Works' },
-    { id: 'tasks', title: 'Tasks', note: 'the open ones' },
     { id: 'running', title: 'Running', note: 'and those that ended without a report' },
     { id: 'left', title: 'Left open', note: 'put off, blocked, found: oldest first' },
   ]
@@ -62,21 +53,19 @@ export type InboxThing =
   | { readonly kind: 'doubt'; readonly event: SiteEventOf<'law-doubted'> }
   | { readonly kind: 'breach'; readonly event: SiteEventOf<'law-broken'> }
   | { readonly kind: 'leftOpen'; readonly event: LeftOpenEvent }
-  | { readonly kind: 'agent'; readonly agent: SiteAgent; readonly work?: string }
-  | { readonly kind: 'work'; readonly work: SiteWork }
-  | { readonly kind: 'task'; readonly task: SiteTask }
+  | { readonly kind: 'agent'; readonly agent: SiteAgent; readonly work: string }
 
 export type InboxRow = {
-  /** What the address and the aria ids go by: `Q21`, an event's id, an agent's id, `w-12`, `t-3`. */
+  /** What the address and the aria ids go by: `Q21`, an event's id, an agent's id. */
   readonly name: string
-  /** What the first column says, and `y` copies: `Q21`, `LAW-5`, `builder`, `w-12`, `t-3`, `1`. */
+  /** What the first column says, and `y` copies: `Q21`, `LAW-5`, `t-3`, the name of an agent's work or task, `1`. */
   readonly label: string
   readonly group: InboxGroup
   readonly tone: Tone
   readonly mark: Mark
   readonly pill: string
   readonly title: string
-  /** The name of its work or task, `w-12`, `t-3`, or none. */
+  /** The name of its work or task, `w-12`, `t-3`, or none; an agent's has it as its label. */
   readonly workName: WorkOrTaskPlace | ''
   /** The handle of its work or task, or none. */
   readonly workHandle: string
@@ -88,10 +77,10 @@ export type InboxRow = {
   readonly needsYou: boolean
   /** An agent's files, as its activity counts them. */
   readonly changes?: { readonly files: number; readonly plus: number; readonly minus: number }
-  /** A work's subtasks done of all; none with no plan. */
-  readonly progress?: SubtaskProgress
-  /** A work's stage in a few words: `subtask 2 of 3`, `your review`. */
-  readonly stage?: string
+  /** An agent of a work: its role, `subtask-2`. */
+  readonly role?: string
+  /** What an agent does, said after its work's or task's title. */
+  readonly detail?: string
   readonly thing: InboxThing
 }
 
@@ -233,41 +222,38 @@ function leftOpenRows(facts: SiteFacts): RowDraft[] {
 }
 
 function runningRows(facts: SiteFacts, now: number): RowDraft[] {
-  const open = [...facts.works, ...facts.tasks].filter((item) => {
-    return !item.closed
-  })
-  return open
-    .flatMap((item) => {
-      return item.agents.map((agent): AgentOfWork => {
-        return { agent, work: item.handle }
-      })
+  return [...facts.works, ...facts.tasks]
+    .filter((item) => {
+      return !item.closed
     })
-    .flatMap((ofWork) => {
-      return agentStateAt(ofWork.agent, now) === 'reported' ? [] : [agentRow(ofWork, facts, now)]
+    .flatMap((item) => {
+      return item.agents.flatMap((agent) => {
+        return agentStateAt(agent, now) === 'reported' ? [] : [agentRow(agent, item, facts, now)]
+      })
     })
     .sort(byRankThenNewest)
 }
 
-/** An agent, and the handle of its work or task. */
-type AgentOfWork = { readonly agent: SiteAgent; readonly work: string }
-
-function agentRow(ofWork: AgentOfWork, facts: SiteFacts, now: number): RowDraft {
-  const { agent, work } = ofWork
+/** An agent is one row with its work or task: its name, its title, then what the agent does. */
+function agentRow(agent: SiteAgent, item: SiteWorkOrTask, facts: SiteFacts, now: number): RowDraft {
   const state = agentStateAt(agent, now)
   const isRunning = state === 'running'
   const changes = isRunning ? agentChanges(facts, agent) : undefined
   return {
     name: agent.id,
-    label: agent.role,
+    label: workOrTaskNameOf(item),
     group: 'running',
     ...AGENT_LOOK[state],
     mark: 'dot',
-    title: agentTitle(agent, facts, now),
-    ...workOfRow(work),
+    title: item.title,
+    detail: agentTitle(agent, facts, now),
+    ...(item.kind === 'work' ? { role: agent.role } : {}),
+    workName: '',
+    workHandle: item.handle,
     at: agent.lastSignAt,
     ...(changes ? { changes } : {}),
     rank: isRunning ? 0 : 1,
-    thing: { kind: 'agent', agent, work },
+    thing: { kind: 'agent', agent, work: item.handle },
   }
 }
 
@@ -276,44 +262,7 @@ function agentChanges(facts: SiteFacts, agent: SiteAgent): InboxRow['changes'] {
   return files.length === 0 ? undefined : { files: files.length, ...lineTotals(files) }
 }
 
-/** The open works or tasks of one kind, as rows of their group. */
-function openRowsOfKind(kind: SiteWorkOrTask['kind']): (facts: SiteFacts, now: number) => RowDraft[] {
-  return (facts, now) => {
-    return [...facts.works, ...facts.tasks]
-      .filter((item) => {
-        return item.kind === kind && !item.closed
-      })
-      .map((item) => {
-        return workOrTaskRow(item, now)
-      })
-  }
-}
-
-function workOrTaskRow(item: SiteWorkOrTask, now: number): RowDraft {
-  const state = workAgentState(item, now)
-  const progress = subtaskProgress(item)
-  const { pill, tone, mark } = workLook(item, state, progress)
-  const name = workOrTaskNameOf(item)
-  return {
-    name,
-    label: name,
-    group: item.kind === 'work' ? 'works' : 'tasks',
-    tone,
-    mark,
-    pill,
-    title: item.title,
-    workName: '',
-    workHandle: item.handle,
-    at: item.newsAt,
-    ...(progress ? { progress } : {}),
-    ...(item.kind === 'work' ? { stage: stageWords(item) } : {}),
-    thing: item.kind === 'work' ? { kind: 'work', work: item } : { kind: 'task', task: item },
-  }
-}
-
 const ROWS_OF_GROUP: Readonly<Record<InboxGroup, (facts: SiteFacts, now: number) => RowDraft[]>> = {
-  works: openRowsOfKind('work'),
-  tasks: openRowsOfKind('task'),
   running: runningRows,
   needs: needsRows,
   left: leftOpenRows,

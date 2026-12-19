@@ -1,6 +1,6 @@
 /**
  * Where the owner is: the place and the selected thing, kept in the address after `#` (`#/inbox/Q21`, `#/w-12`,
- * `#/t-3`, `#/tasks/t-3`, `#/activity/<event id>`, `#/laws/LAW-4`) so a reload and the back button keep them; the lists' filters, the form open
+ * `#/t-3`, `#/tasks/t-3`, `#/works/w-12`, `#/activity/<event id>`, `#/laws/LAW-4`) so a reload and the back button keep them; the lists' filters, the form open
  * in the pane, the overlay, and what Shift Alt Home clears. What the address says is data: a place or a name counts only when the site's data holds
  * it.
  */
@@ -15,18 +15,18 @@ import { proposalsOf } from '../utils/lawRows'
 import { reactive } from 'vue'
 import { ref } from 'vue'
 import { inboxRowNames } from '../utils/inboxRows'
-import { taskRowNames } from '../utils/taskRows'
+import { rosterRowNames } from '../utils/rosterRows'
 import { workRowNames } from '../utils/workRows'
 import { toError } from '@bemoje/object/toError'
 import { shallowRef } from 'vue'
 import { siteFacts } from './siteData'
 import { watch } from 'vue'
 
-const FIXED_PLACES = ['inbox', 'tasks', 'activity', 'laws'] as const
+const FIXED_PLACES = ['inbox', 'tasks', 'works', 'activity', 'laws'] as const
 const ADDRESS_NAME_MAX_LENGTH = 400
 const CONTROL_CHARACTERS = /\p{Cc}/u
 
-/** A place: the Inbox, Tasks, Activity, Laws, or the page of a work or a task by its number. */
+/** A place: the Inbox, Tasks, Works, Activity, Laws, or the page of a work or a task by its number. */
 export type Place = (typeof FIXED_PLACES)[number] | WorkOrTaskPlace
 
 /** What a list is narrowed by: its chip, the words typed after `/`, and a work (Activity). */
@@ -79,7 +79,10 @@ function rowNamesIn(place: Place, facts: SiteFacts): Set<string> {
     return new Set(inboxRowNames(facts))
   }
   if (place === 'tasks') {
-    return new Set(taskRowNames(facts))
+    return new Set(rosterRowNames(facts, 'task'))
+  }
+  if (place === 'works') {
+    return new Set(rosterRowNames(facts, 'work'))
   }
   if (place === 'activity') {
     const commits = [...facts.works, ...facts.tasks].flatMap((item) => {
@@ -127,7 +130,7 @@ export const selectedName = computed(() => {
   return named === place.value && knownNames.value.has(name) ? name : ''
 })
 
-/** Each list's filter, by place (`inbox`, `tasks`, `activity`, `laws`). */
+/** Each list's filter, by place (`inbox`, `tasks`, `works`, `activity`, `laws`). */
 export const filters = reactive<Record<string, ListFilter>>({})
 
 /** The form open in the pane; none when the pane shows the selected thing. */

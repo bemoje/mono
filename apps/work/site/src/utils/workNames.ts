@@ -29,7 +29,7 @@ export function workOrTaskNameOf(item: Pick<SiteWorkOrTask, 'kind' | 'number'>):
 }
 
 /** The name of a task: `t-3`. */
-export function taskNameOf(task: Pick<SiteWorkOrTask, 'number'>): TaskPlace {
+function taskNameOf(task: Pick<SiteWorkOrTask, 'number'>): TaskPlace {
   return `t-${task.number}`
 }
 

@@ -34,7 +34,7 @@ const isConfirming = computed(() => {
 <template>
   <CopyHint :copied="copied" :failed="copyFailed" />
   <span><KeyCap scope="list" action="next" /> <KeyCap scope="list" action="previous" /> move</span>
-  <span v-if="kind === 'work' || kind === 'task'"><KeyCap scope="list" action="open" /> its story</span>
+  <span v-if="kind === 'agent'"><KeyCap scope="list" action="openWork" /> its page</span>
   <template v-if="answerable">
     <span v-if="optionCount === 1"
       ><span class="kbd">{{ DIGITS[0] }}</span> choose</span

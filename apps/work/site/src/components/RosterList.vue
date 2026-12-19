@@ -1,25 +1,27 @@
 <script setup lang="ts">
-/** The groups of the Tasks list, one table each; a row is an option of the shell's listbox. */
+/** The groups of the Tasks list and of the Works list, one table each; a row is an option of the shell's listbox. */
 import ListRow from './ListRow.vue'
-import { TASK_GROUPS } from '../utils/taskRows'
+import { ROSTER_GROUPS } from '../utils/rosterRows'
 import { computed } from 'vue'
-import { copyName } from '../stores/taskState'
-import { filterWords } from '../stores/taskState'
+import { copyName } from '../stores/rosterState'
+import { filterWords } from '../stores/rosterState'
 import { goTo } from '../stores/placeState'
-import { moveBy } from '../stores/taskState'
-import { moveByGroup } from '../stores/taskState'
+import { kindInView } from '../stores/rosterState'
+import { moveBy } from '../stores/rosterState'
+import { moveByGroup } from '../stores/rosterState'
 import { nowMs } from '../stores/siteData'
+import { progressWidth } from '../utils/workLook'
 import { selectName } from '../stores/placeState'
-import { selectedRow } from '../stores/taskState'
+import { selectedRow } from '../stores/rosterState'
 import { shortAge } from '../utils/times'
-import { shownRows } from '../stores/taskState'
+import { shownRows } from '../stores/rosterState'
 import { useListKeys } from '../composables/useListKeys'
 
 const groups = computed(() => {
   if (shownRows.value.length === 0 && filterWords.value.trim()) {
     return []
   }
-  return TASK_GROUPS.map((group) => {
+  return ROSTER_GROUPS.map((group) => {
     return {
       ...group,
       rows: shownRows.value.filter((row) => {
@@ -33,7 +35,7 @@ function selectedRowName(): string | undefined {
   return selectedRow.value?.name
 }
 
-function goToSelectedTask(): boolean {
+function goToSelectedRow(): boolean {
   const name = selectedRow.value?.name
   if (!name) {
     return false
@@ -42,7 +44,7 @@ function goToSelectedTask(): boolean {
   return true
 }
 
-useListKeys({ moveBy, moveByGroup, copyName, selectedRowName }, { open: goToSelectedTask })
+useListKeys({ moveBy, moveByGroup, copyName, selectedRowName }, { open: goToSelectedRow })
 </script>
 
 <template>
@@ -55,7 +57,9 @@ useListKeys({ moveBy, moveByGroup, copyName, selectedRowName }, { open: goToSele
       ><span class="grow"></span><span v-if="group.note" class="note">{{ group.note }}</span>
     </div>
     <div v-if="group.rows.length === 0" class="row empty">
-      <span class="meta">{{ group.id === 'open' ? 'No task is open.' : 'No task was closed this week.' }}</span>
+      <span class="meta">{{
+        group.id === 'open' ? `No ${kindInView} is open.` : `No ${kindInView} was closed this week.`
+      }}</span>
     </div>
     <table v-else class="g" role="presentation">
       <colgroup>
@@ -78,7 +82,14 @@ useListKeys({ moveBy, moveByGroup, copyName, selectedRowName }, { open: goToSele
             <span :class="['pill', `p-${row.tone}`]"><span :class="row.mark"></span>{{ row.pill }}</span>
           </td>
           <td class="title">
-            <div class="cut">{{ row.title }}</div>
+            <div class="row">
+              <span class="cut">{{ row.title }}</span>
+              <template v-if="row.progress">
+                <span class="bar"><i :style="{ width: progressWidth(row.progress) }"></i></span>
+                <span class="meta mono">{{ row.progress.done }}/{{ row.progress.all }}</span>
+              </template>
+              <span v-if="row.stage" class="meta">{{ row.stage }}</span>
+            </div>
           </td>
           <td class="id">{{ row.commits }}</td>
           <td class="t">{{ shortAge(nowMs, row.at) }}</td>
