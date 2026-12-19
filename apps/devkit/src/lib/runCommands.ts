@@ -15,14 +15,20 @@ type AnyCommand = Command<any, any, any>
  * with its subcommand and arguments, split as a shell does: a quoted argument with a space is one argument. Every line
  * is parsed before the first runs, so a command that is unknown or a line that is wrong fails the whole.
  * Each step gives an `[OK]` line when done, the run a `[PASS]` line ([withStartLine](./withStartLine.ts) says what a terminal shows).
+ * With `debug` each step is run as if `--debug` were on its line, and it adds no start and done line of its own.
  *
  * @throws {CheckFailedError} When a line names no command of `cli`.
  * @throws {CommandLineError} When a line is not valid for its command.
  */
-export async function runCommands(cli: AnyCommand, lines: string[], logger: RunContext['logger']): Promise<void> {
+export async function runCommands(
+  cli: AnyCommand,
+  lines: string[],
+  logger: RunContext['logger'],
+  debug = false
+): Promise<void> {
   const startedTotal = performance.now()
   const prepared = lines.map((line) => {
-    return prepare(cli, line)
+    return prepare(cli, line, debug)
   })
   for (const { line, command, parsed } of prepared) {
     const started = performance.now()
@@ -38,13 +44,13 @@ function took(since: number) {
   return [colors.gray(((performance.now() - since) / 1000).toFixed(1)), colors.gray('s')]
 }
 
-function prepare(cli: AnyCommand, line: string) {
+function prepare(cli: AnyCommand, line: string, debug: boolean) {
   const [name = '', ...args] = stringArgv(line)
   const command = findCommand<AnyCommand>(cli, name)
   if (!command) {
     throw new CheckFailedError(`Unknown command: ${name}`)
   }
-  const parsed = cli.parseArgv([command.name, ...args])
+  const parsed = cli.parseArgv([command.name, ...(debug ? ['--debug'] : []), ...args])
   if (parsed.errors) {
     throw new CommandLineError(parsed.errors)
   }

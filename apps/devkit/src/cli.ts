@@ -57,7 +57,9 @@ export const cli = new Command('devkit')
       .addArgument('<commands...>', { description: 'The commands to run, each with its arguments.' })
       .setAction(
         async (ctx): Promise<void> => {
-          await (await import('./lib/runCommands')).runCommands(cli, ctx.args.flat(), ctx.logger)
+          await (
+            await import('./lib/runCommands')
+          ).runCommands(cli, ctx.args.flat(), ctx.logger, Boolean(ctx.opts.debug))
         },
         { onlyCtx: true }
       )

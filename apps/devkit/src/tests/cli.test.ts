@@ -124,6 +124,33 @@ describe('cli', () => {
       expect(process.exitCode).toBeUndefined()
     })
 
+    it('should with --debug give each command the option, once even when its line has it, and print no start line of its own', async () => {
+      const debugs: unknown[] = []
+      vi.mocked(cleanupAction).mockImplementation(async (ctx) => {
+        debugs.push(ctx.opts.debug)
+      })
+      vi.mocked(vitestPrecommitAction).mockImplementation(async (ctx) => {
+        debugs.push(ctx.opts.debug)
+      })
+      vi.spyOn(console, 'debug').mockImplementation(() => {})
+      await cli.parseArgv(['run', '--debug', 'cleanup', 'vitest precommit --debug']).execute()
+      expect(debugs).toEqual([true, true])
+      expect(
+        vi.mocked(console.debug).mock.calls.map((call) => {
+          return stripVTControlCharacters(call.join(' '))
+        })
+      ).toEqual([expect.stringContaining('run [START]'), expect.stringContaining('run [DONE]')])
+    })
+
+    it('should without --debug give no command the option', async () => {
+      const debugs: unknown[] = []
+      vi.mocked(cleanupAction).mockImplementation(async (ctx) => {
+        debugs.push(ctx.opts.debug)
+      })
+      await cli.parseArgv(['run', 'cleanup']).execute()
+      expect(debugs).toEqual([undefined])
+    })
+
     it('should keep a quoted argument with a space as one argument of the command it is given to', async () => {
       await cli.parseArgv(['run', 'for ws string \'add "two words" x\'', 'for ws string "a b" c']).execute()
       expect(

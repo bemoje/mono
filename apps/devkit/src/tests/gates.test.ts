@@ -61,9 +61,9 @@ describe('the gates of scripts/', () => {
       'vitest prepush',
     ])
     expect(partsOf('prepublish').steps).toEqual([
+      'clear-caches',
       ...cleanChecks,
       'readme',
-      'clear-caches',
       ...checks,
       'knip',
       'platform-check',
@@ -93,7 +93,7 @@ describe('the gates of scripts/', () => {
     for (const gate of GATES) {
       expect(linesOf(gate)[0], gate).toBe('set -euo pipefail')
       const { lines, start } = partsOf(gate)
-      expect(lines[start], gate).toBe('held yarn dk run \\')
+      expect(lines[start], gate).toBe('held yarn dk run $debug \\')
     }
   })
 
@@ -166,8 +166,25 @@ describe('scripts/flags.sh', () => {
   it('should fail with a usage line on an argument it does not know', () => {
     expect(run(['-x'], 'echo after')).toEqual({
       stdout: '',
-      stderr: 'usage: yarn gate [-q | --quiet] [--no-color]\n',
+      stderr: 'usage: yarn gate [-q | --quiet] [--no-color] [--debug]\n',
       code: 2,
+    })
+  })
+
+  it.each([
+    [[], ''],
+    [['--debug'], '--debug'],
+    [['-q', '--debug', '--no-color'], '--debug'],
+    [['--no-color', '-q'], ''],
+  ])('should with %j set debug to "%s"', (flags, expected) => {
+    expect(run(flags, 'echo "[$debug]"').stdout).toBe(`[${expected}]\n`)
+  })
+
+  it('should with -q and --debug still hold what the command prints', () => {
+    expect(run(['--debug', '-q'], `${noisy}0; echo "[$debug]"`)).toEqual({
+      stdout: '[--debug]\n',
+      stderr: 'err\n',
+      code: 0,
     })
   })
 
