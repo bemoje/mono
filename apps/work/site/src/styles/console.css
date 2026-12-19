@@ -1409,7 +1409,6 @@ div.gh .when {
 
 /* A narrow window, below 900 px (Task 16 of w-3): the list, then the pane as a screen of its own */
 .ntabs,
-.nworks,
 .nbar {
   display: none;
 }
@@ -1472,26 +1471,6 @@ div.gh .when {
 
   .ntabs .tab.on {
     background: var(--sunk);
-  }
-
-  .nworks {
-    display: block;
-    flex: none;
-    max-height: 40dvh;
-    padding: 4px 8px;
-    margin: 0;
-    overflow: auto;
-    list-style: none;
-    background: var(--panel);
-    border-bottom: 1px solid var(--line);
-  }
-
-  .nworks .tab {
-    gap: 10px;
-  }
-
-  .nworks .meta {
-    padding: 10px 6px;
   }
 
   /* One screen at a time: the list, or the pane of the thing chosen in it */

@@ -113,7 +113,7 @@ Set in [`.claude/settings.json`](/.claude/settings.json). None fails the session
 
 ## The site
 
-`yarn work serve` runs the site, a Vue 3 page and its API: the Inbox (what needs the owner, the open works and tasks, what is running, what is left open), the Tasks list (open, and closed this week), Activity, Laws, and a page for each work (`#/w-7`) and task (`#/t-3`). `?` shows the keys. A work's page has its subtasks, story and papers, and the buttons Spec, Design and Plan; a task's page has its story and papers. Both record events and close. `yarn dk start-work-app` opens it in the browser too, and the root script `yarn startWorkApp` also restarts the server when its code changes.
+`yarn work serve` runs the site, a Vue 3 page and its API: the Inbox (what needs the owner, what is running, what is left open; a running agent is one row with its work or task, and `o` opens its page), the Tasks and Works lists (`g t`, `g o`: open, and closed this week; the tabs count those open), Activity, Laws, and a page for each work (`#/w-7`) and task (`#/t-3`). `?` shows the keys. A work's page has its subtasks, story and papers, and the buttons Spec, Design and Plan; a task's page has its story and papers. Both record events and close. `yarn dk start-work-app` opens it in the browser too, and the root script `yarn startWorkApp` also restarts the server when its code changes.
 
 ### Security
 

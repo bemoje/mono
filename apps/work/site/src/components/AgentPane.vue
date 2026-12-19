@@ -12,6 +12,7 @@ import { whenWords } from '../utils/times'
 import { computed } from 'vue'
 import { ref } from 'vue'
 import { fetchAgentTexts } from '../api/siteApi'
+import { goTo } from '../stores/placeState'
 import { agentStateAt } from '../../../src/agents/agentStatus'
 import { lineTotals } from '../utils/fileChanges'
 import { nowMs } from '../stores/siteData'
@@ -130,7 +131,16 @@ function loadTexts(): boolean {
   return true
 }
 
-useKeys('list', { open: loadTexts })
+/** Its work's or task's page; declined where the page already is that one's. */
+function openWork(): boolean {
+  if (!work.value) {
+    return false
+  }
+  goTo(workOrTaskNameOf(work.value))
+  return true
+}
+
+useKeys('list', { open: loadTexts, openWork })
 </script>
 
 <template>
@@ -148,6 +158,11 @@ useKeys('list', { open: loadTexts })
       <span class="lbl">{{ work.kind === 'work' ? 'Work' : 'Task' }}</span>
       <p>
         <span class="ref">{{ workOrTaskNameOf(work) }}</span> {{ work.title }}
+      </p>
+      <p>
+        <button class="btn" type="button" @click="openWork">
+          Its page <KeyCap scope="list" action="openWork" />
+        </button>
       </p>
     </div>
     <div v-if="state === 'reported'" class="col field">

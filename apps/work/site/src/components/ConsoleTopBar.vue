@@ -4,19 +4,22 @@ import { computed } from 'vue'
 import { hasLawInDoubt } from '../stores/siteData'
 import { hasNews } from '../stores/lookedState'
 import { isTaskPlace } from '../utils/workNames'
+import { isWorkPlace } from '../utils/workNames'
 import { hrefOf } from '../stores/placeState'
 import { needsYouCount } from '../stores/siteData'
 import { nowMs } from '../stores/siteData'
+import { openTaskCount } from '../stores/siteData'
+import { openWorkCount } from '../stores/siteData'
 import { openPalette } from '../stores/paletteState'
 import { workMarkNow } from '../utils/workLook'
 import { workOrTaskNameOf } from '../utils/workNames'
 import { showOverlay } from '../stores/placeState'
 import { siteFacts } from '../stores/siteData'
 
-/** Where the owner is: `inbox`, `tasks`, `activity`, `laws`, or a work as `w-12` or a task as `t-3`. */
+/** Where the owner is: `inbox`, `tasks`, `works`, `activity`, `laws`, or a work as `w-12` or a task as `t-3`. */
 const props = defineProps<{ place: string }>()
 
-/** The open works with news since the owner looked, and the one in view; the Works group of the Inbox lists all. */
+/** The open works with news since the owner looked, and the one in view; the Works tab lists all. */
 const tabbedWorks = computed(() => {
   return (siteFacts.value?.works ?? []).flatMap((work) => {
     const name = workOrTaskNameOf(work)
@@ -38,7 +41,12 @@ function tabClass(isOn: boolean): string {
     <a :class="tabClass(place === 'inbox')" :href="hrefOf('inbox')">
       Inbox<span v-if="needsYouCount" class="n c-attn">{{ needsYouCount }}</span>
     </a>
-    <a :class="tabClass(place === 'tasks' || isTaskPlace(place))" :href="hrefOf('tasks')">Tasks</a>
+    <a :class="tabClass(place === 'tasks' || isTaskPlace(place))" :href="hrefOf('tasks')">
+      Tasks<span v-if="openTaskCount" class="n">{{ openTaskCount }}</span>
+    </a>
+    <a :class="tabClass(place === 'works' || isWorkPlace(place))" :href="hrefOf('works')">
+      Works<span v-if="openWorkCount" class="n">{{ openWorkCount }}</span>
+    </a>
     <a :class="tabClass(place === 'activity')" :href="hrefOf('activity')">Activity</a>
     <a :class="tabClass(place === 'laws')" :href="hrefOf('laws')">
       Laws<span v-if="hasLawInDoubt" class="dot c-doubt" aria-label="a law in doubt"></span>

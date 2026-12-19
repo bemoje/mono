@@ -39,10 +39,7 @@ export function goneWords(row: InboxRow, facts: SiteFacts): string {
     return `${row.label} was ${settledHowWords(settled.how)} at ${clockTime(settled.at)} by ${whoWords(settled.by)}${answer}.`
   }
   if (row.thing.kind === 'agent') {
-    return `${row.label} reported.`
-  }
-  if (row.thing.kind === 'work' || row.thing.kind === 'task') {
-    return `${row.label} was closed.`
+    return `The ${row.thing.agent.role} of ${row.label} reported.`
   }
   return `${row.label} is no longer open.`
 }

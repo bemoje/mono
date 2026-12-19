@@ -25,6 +25,20 @@ export const needsYouCount = computed(() => {
   return open ? open.questions.length + open.proposals.length + open.doubts.length + open.breaches.length : 0
 })
 
+/** How many tasks are open: the Tasks tab says so. */
+export const openTaskCount = computed(() => {
+  return (siteFacts.value?.tasks ?? []).filter((task) => {
+    return !task.closed
+  }).length
+})
+
+/** How many works are open: the Works tab says so. */
+export const openWorkCount = computed(() => {
+  return (siteFacts.value?.works ?? []).filter((work) => {
+    return !work.closed
+  }).length
+})
+
 /** Whether a law is in doubt: the top bar marks Laws. */
 export const hasLawInDoubt = computed(() => {
   return (siteFacts.value?.open.doubts.length ?? 0) > 0

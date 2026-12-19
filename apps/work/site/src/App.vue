@@ -19,10 +19,10 @@ import WorkHead from './components/WorkHead.vue'
 import WorkKeyHints from './components/WorkKeyHints.vue'
 import WorkList from './components/WorkList.vue'
 import WorkPagePane from './components/WorkPagePane.vue'
-import TaskKeyHints from './components/TaskKeyHints.vue'
-import TaskList from './components/TaskList.vue'
-import TaskPane from './components/TaskPane.vue'
-import TaskTools from './components/TaskTools.vue'
+import RosterKeyHints from './components/RosterKeyHints.vue'
+import RosterList from './components/RosterList.vue'
+import RosterPane from './components/RosterPane.vue'
+import RosterTools from './components/RosterTools.vue'
 import type { WorkOrTaskPlace } from './utils/workNames'
 import type { Place } from './stores/placeState'
 import RecordPane from './components/RecordPane.vue'
@@ -60,7 +60,8 @@ type PlaceViews = {
 /** The views of each place; the page of every work and every task has the same. */
 const VIEWS_OF_PLACE: Readonly<Record<Exclude<Place, WorkOrTaskPlace> | 'work', PlaceViews>> = {
   inbox: { tools: InboxChips, list: InboxList, pane: InboxPane, keys: InboxKeyHints },
-  tasks: { tools: TaskTools, list: TaskList, pane: TaskPane, keys: TaskKeyHints },
+  tasks: { tools: RosterTools, list: RosterList, pane: RosterPane, keys: RosterKeyHints },
+  works: { tools: RosterTools, list: RosterList, pane: RosterPane, keys: RosterKeyHints },
   activity: { tools: ActivityChips, list: ActivityList, pane: ActivityRowPane, keys: ActivityKeyHints },
   laws: { tools: LawChips, list: LawList, pane: LawPane, keys: LawKeyHints },
   work: { head: WorkHead, list: WorkList, pane: WorkPagePane, keys: WorkKeyHints },
@@ -78,6 +79,9 @@ useKeys('everywhere', {
   },
   goTasks: () => {
     goTo('tasks')
+  },
+  goWorks: () => {
+    goTo('works')
   },
   goActivity: () => {
     goTo('activity')

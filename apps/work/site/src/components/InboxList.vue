@@ -12,15 +12,12 @@ import { selectRowAndClearGone } from '../stores/inboxState'
 import { computed } from 'vue'
 import { copyName } from '../stores/inboxState'
 import { selectedRow } from '../stores/inboxState'
-import { goTo } from '../stores/placeState'
 import { lastAnswered } from '../utils/recentNews'
 import { lastReported } from '../utils/recentNews'
 import { moveBy } from '../stores/inboxState'
 import { moveByGroup } from '../stores/inboxState'
 import { moveToNextNeed } from '../stores/inboxState'
 import { nowMs } from '../stores/siteData'
-import { workOrTaskNameOf } from '../utils/workNames'
-import { progressWidth } from '../utils/workLook'
 import { shownRows } from '../stores/inboxState'
 import { siteFacts } from '../stores/siteData'
 import { useListKeys } from '../composables/useListKeys'
@@ -67,19 +64,7 @@ function selectedRowName(): string | undefined {
   return selectedRow.value?.name
 }
 
-function goToSelectedWork(): boolean {
-  const thing = selectedRow.value?.thing
-  if (thing?.kind !== 'work' && thing?.kind !== 'task') {
-    return false
-  }
-  goTo(workOrTaskNameOf(thing.kind === 'work' ? thing.work : thing.task))
-  return true
-}
-
-useListKeys(
-  { moveBy, moveByGroup, copyName, selectedRowName },
-  { nextNeed: moveToNextNeed, open: goToSelectedWork }
-)
+useListKeys({ moveBy, moveByGroup, copyName, selectedRowName }, { nextNeed: moveToNextNeed })
 </script>
 
 <template>
@@ -138,21 +123,16 @@ useListKeys(
             <span :class="['pill', `p-${row.tone}`]"><span :class="row.mark"></span>{{ row.pill }}</span>
           </td>
           <td class="title">
-            <div v-if="row.progress || row.thing.kind === 'work'" class="row">
+            <div v-if="row.detail" class="row">
               <span class="cut">{{ row.title }}</span>
-              <template v-if="row.progress">
-                <span class="bar"><i :style="{ width: progressWidth(row.progress) }"></i></span>
-                <span class="meta mono">{{ row.progress.done }}/{{ row.progress.all }}</span>
-              </template>
-              <span v-if="row.stage" class="meta">{{ row.stage }}</span>
-            </div>
-            <div v-else class="cut">
-              {{ row.title }}
-              <span v-if="row.changes" class="meta"
+              <span v-if="row.role" class="meta mono cut">{{ row.role }}</span>
+              <span class="meta cut">{{ row.detail }}</span>
+              <span v-if="row.changes" class="meta keep"
                 >{{ countOf(row.changes.files, 'file') }} <span class="c-done">+{{ row.changes.plus }}</span
                 >{{ ' ' }}<span class="c-err">&minus;{{ row.changes.minus }}</span></span
               >
             </div>
+            <div v-else class="cut">{{ row.title }}</div>
           </td>
           <td class="id">{{ row.workName }}</td>
           <td class="t">{{ shortAge(nowMs, row.at) }}</td>

@@ -154,6 +154,7 @@ export const KEY_ROWS = checkedKeyRows([
   },
   { scope: 'everywhere', words: 'Inbox', keys: [{ chord: 'g i', action: 'goInbox' }] },
   { scope: 'everywhere', words: 'Tasks', keys: [{ chord: 'g t', action: 'goTasks' }] },
+  { scope: 'everywhere', words: 'Works', keys: [{ chord: 'g o', action: 'goWorks' }] },
   { scope: 'everywhere', words: 'Activity', keys: [{ chord: 'g a', action: 'goActivity' }] },
   { scope: 'everywhere', words: 'Laws', keys: [{ chord: 'g l', action: 'goLaws' }] },
   {
@@ -216,6 +217,7 @@ export const KEY_ROWS = checkedKeyRows([
     keys: [{ chord: 'y', action: 'copy' }],
   },
   { scope: 'list', words: 'Jump to the next thing that needs you', keys: [{ chord: 'u', action: 'nextNeed' }] },
+  { scope: 'list', words: "Open an agent's work or task: its page", keys: [{ chord: 'o', action: 'openWork' }] },
 
   { scope: 'work', words: 'Subtasks, of a work', keys: [{ chord: 't', action: 'subtasks' }] },
   { scope: 'work', words: 'Story', keys: [{ chord: 's', action: 'story' }] },
