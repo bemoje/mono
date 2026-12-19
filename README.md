@@ -6,8 +6,6 @@ TypeScript utility libraries monorepo. Libraries are published to npm under the 
 
 <!-- REPO_DESCRIPTION_END -->
 
-This mono-repo also uses various custom repo management CLI tools, scripts and automated tasks.
-
 ## Table of Contents
 
 <!-- TOC_START generated, overwritten -->
@@ -139,10 +137,6 @@ These files cannot import `repo.config.ts`, so `yarn dk platform-check` checks t
 A file is rarely one thing: `Command.example.test.ts` is an example and a test, and the `tsconfig.json` of a lib is a config file, TypeScript's, in a workspace that is a lib. [`repo.config.ts`](/repo.config.ts) says what each file is by tags, and a file has every tag that takes it, so a question is a combination of them: `ts !test lib`.
 
 A tag is a glob, a list of globs, or an object of `files` (a glob or a list of them), `any`, `all` and `not` (other tags) and `what` (what it means). A list of globs is read in order, as `.gitignore` is: each glob that matches decides, a later one over an earlier one, and a glob with `!` in front takes the file out again (`['.changeset/*.md', '!.changeset/README.md']`). A tag has the files of its globs and of the tags of its `any` (every file, when it has neither), of those only the ones that every tag of its `all` has, and none that a tag of its `not` has. In a glob, `<workspace>` stands for the folders of the workspaces, and `<lib>` and `<app>` for those of a lib and of an app. The tags marked (devkit) below are made by devkit from the files they name (their globs are not listed here), and can be named as any other. Every file that git holds is to have a tag of `repo.config.ts`.
-
-- An example file is `*.example.*`, anywhere; the folder of examples is `examples/`, directly in a workspace's folder, beside `src/`. Both are the tag `example`.
-- A test is `*.test.ts` or `*.spec.ts`: the tag `test`.
-- A temp file is `*.temp.*`: it can be deleted at any time with no harm, and is never in git.
 
 The tags:
 

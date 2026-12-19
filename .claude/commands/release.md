@@ -9,7 +9,7 @@ Follow it where it differs from the steps, except for the branch: nothing writte
 
 A published version cannot be taken back, so nothing is built or published before everything is committed and pushed: what goes to npm is exactly what is pushed.
 
-Started on `dev`, before step 1: commit as `.claude/commands/commit.md` says, then `git push`, and `git status --short` and `git log origin/dev..dev --oneline` must both print nothing. Only then `git checkout main`, then `git merge dev`. A refusal or a conflict: stop, never force the push, and say which branch is checked out.
+Started on `dev`, before step 1: commit and push as [/push](push.md) says, its gate included, and `git status --short` and `git log origin/dev..dev --oneline` must both print nothing. Only then `git checkout main`, then `git merge dev`. A refusal or a conflict: stop, never force the push, and say which branch is checked out.
 
 1. `git branch --show-current` must print `main`. On any other branch or a detached HEAD: stop. No other switch of branch or merge than the ones written here.
 2. `git fetch`. Behind upstream: stop.
