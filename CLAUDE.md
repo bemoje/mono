@@ -64,6 +64,6 @@ A change to files git holds is a [task or a work](apps/work/README.md#concepts),
 
 ## Gates
 
-- Do not run checks (eg. lint, typecheck) by themselves: run a gate ([what each runs](README.md#scripts)). `yarn precommit` before a commit. `yarn prepush` before a git push (replaces precommit). `yarn prepublish` only in `/release`.
+- Do not run checks (eg. lint, typecheck) by themselves: run a gate ([what each runs](README.md#scripts)). `yarn precommit` before a commit. `yarn prepush` before a git push (replaces precommit; [/push](.claude/commands/push.md)). `yarn prepublish` only in `/release`.
 - When a gate fails, read what it wrote; do not run the gate again to see the error.
 - A gate run writes its whole output to a log in the folder of the work or task it is run for, the same file for a role every time (`lead`, or the sub agent's role): `set -o pipefail; yarn precommit 2>&1 | tee <main checkout>/.work/<its folder>/gate-<role>.log | tail -15`. Never a folder under `.work/` that is not a work or a task. `yarn work gate-log` follows the newest log live.
