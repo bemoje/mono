@@ -2,15 +2,18 @@
 # `-q` or `--quiet` makes `held <command>` keep what the command prints on stdout, and print it only when the command
 # fails; without it `held` only runs the command. What goes to stderr is never held.
 # `--no-color` makes everything the gate runs print plain, on a terminal too.
+# `--debug` sets `$debug`, which the gate puts after `yarn dk run`: every step prints in full what it holds.
 
 quiet=false
 no_color=false
+debug=
 for arg in "$@"; do
   case "$arg" in
     -q | --quiet) quiet=true ;;
     --no-color) no_color=true ;;
+    --debug) debug=--debug ;;
     *)
-      echo "usage: yarn $(basename "$0" .sh) [-q | --quiet] [--no-color]" >&2
+      echo "usage: yarn $(basename "$0" .sh) [-q | --quiet] [--no-color] [--debug]" >&2
       exit 2
       ;;
   esac

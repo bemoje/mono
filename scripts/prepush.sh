@@ -3,7 +3,7 @@ set -euo pipefail
 source "$(dirname "$0")/flags.sh" "$@"
 
 held yarn install
-held yarn dk run \
+held yarn dk run $debug \
   cleanup \
   missing-dependencies \
   constraints \
