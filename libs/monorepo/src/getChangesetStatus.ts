@@ -63,7 +63,8 @@ const SHARED_ROOT_FIELDS = ['dependencies', 'devDependencies', 'repository', 'au
  * - `DOUBLE BUMP`: bumped by hand and still named in a changeset that was written before the bump, so that
  *   `changeset version` would bump it once more.
  *
- * A changeset that names a private workspace is never applied by `changeset version`: each such name is in `privateNamed`.
+ * A changeset that names a private workspace is never applied by `changeset version`: each such name is in
+ * `privateNamed`. One that names no workspace makes it throw: each such name is in `unknownNamed`.
  *
  * @param options.sharedBuildFiles - What every build reads besides the workspaces, as paths from the repo root.
  */
@@ -275,6 +276,7 @@ export function getChangesetStatus(options: { sharedBuildFiles: string[] }): Cha
     unchanged,
     releasedAt,
     privateNamed: privateNamedIn(changesets),
+    unknownNamed: unknownNamedIn(changesets),
     ...(shared ? { shared } : {}),
     problems,
   }
@@ -282,12 +284,39 @@ export function getChangesetStatus(options: { sharedBuildFiles: string[] }): Cha
 
 /** The private workspaces that the changesets name, by name. */
 function privateNamedIn(changesets: Map<string, ChangesetNaming[]>): ChangesetStatus['privateNamed'] {
-  return getWorkspaces()
-    .filter((ws) => {
-      return ws.isPrivate && changesets.has(ws.name)
+  const names = new Set(
+    getWorkspaces()
+      .filter((ws) => {
+        return ws.isPrivate
+      })
+      .map((ws) => {
+        return ws.name
+      })
+  )
+  return namedBy(changesets, (name) => {
+    return names.has(name)
+  })
+}
+
+/** The names in the changesets that no workspace has, by name. */
+function unknownNamedIn(changesets: Map<string, ChangesetNaming[]>): ChangesetStatus['unknownNamed'] {
+  const names = new Set(
+    getWorkspaces().map((ws) => {
+      return ws.name
     })
-    .map((ws) => {
-      return { name: ws.name, changesets: changesets.get(ws.name) ?? [] }
+  )
+  return namedBy(changesets, (name) => {
+    return !names.has(name)
+  })
+}
+
+function namedBy(changesets: Map<string, ChangesetNaming[]>, keep: (name: string) => boolean) {
+  return [...changesets]
+    .filter(([name]) => {
+      return keep(name)
+    })
+    .map(([name, named]) => {
+      return { name, changesets: named }
     })
     .sort((a, b) => {
       return a.name < b.name ? -1 : 1

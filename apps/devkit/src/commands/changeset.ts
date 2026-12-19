@@ -12,7 +12,8 @@
  * their changelogs. The names are the package names, the same in the repo and on npm ('@bemoje/string',
  * '@bemoje/devkit'). A version is bumped by a changeset or by hand, never both: `changeset version` adds its bump to
  * whatever version is in package.json. Step 1 reports that as DOUBLE BUMP and step 5 refuses to run while there is one.
- * A private workspace gets no changeset: the changesets CLI never applies it, so step 1 fails on one and step 5 refuses.
+ * A private workspace gets no changeset: the changesets CLI never applies it. A name no workspace has makes it throw.
+ * Step 1 fails on either and step 5 refuses.
  *
  * A change that alters nothing that is built or published (a renamed import in a build config) needs no version. `seen`
  * writes a mark to .changeset/seen.json: the files, the hash of each one's content and why. Step 1 then says `ok: seen`,
@@ -62,7 +63,7 @@ function status(): ChangesetStatus {
   })
 }
 
-/** Step 1: print the table. Exits with 1 on a DOUBLE BUMP or a changeset that names a private workspace. */
+/** Step 1: print the table. Exits with 1 on a DOUBLE BUMP or a changeset that names a private or unknown workspace. */
 export async function changesetStatusAction(ctx: RunContextOf<DevkitCommands['changeset']['commands']['status']>) {
   if (!printStatus(status(), ctx)) {
     process.exitCode = 1
@@ -220,7 +221,7 @@ export async function changesetPlanAction() {
 }
 
 /**
- * Step 5: apply the changesets, refusing on a DOUBLE BUMP or a private workspace in a changeset, then install with the package manager of the repo, and remove
+ * Step 5: apply the changesets, refusing on a DOUBLE BUMP or a private or unknown workspace in a changeset, then install with the package manager of the repo, and remove
  * the marks of what is released and the dead ones (`pruneSeenMarks`). Nothing is committed or published.
  */
 export async function changesetVersionAction(
@@ -273,9 +274,9 @@ function needingChangeset({ rows }: ChangesetStatus) {
   }
 }
 
-/** Prints the table of step 1. False when it holds a DOUBLE BUMP or a changeset that names a private workspace. */
+/** Prints the table of step 1. False when it holds a DOUBLE BUMP or a changeset that names a private or unknown workspace. */
 function printStatus(
-  { rows, unchanged, shared, problems, privateNamed }: ChangesetStatus,
+  { rows, unchanged, shared, problems, privateNamed, unknownNamed }: ChangesetStatus,
   { logger }: RunContext
 ): boolean {
   // What could not be read of the build settings is left out, as the build leaves it out: a warning, not a failure
@@ -302,17 +303,37 @@ function printStatus(
       '\nDOUBLE BUMP: `changeset version` would bump these once more. Take the package out of the changeset it is named\nin (delete the file if that leaves it empty), or set its version back and let the changeset bump it.'
     )
   }
-  if (privateNamed.length) {
-    const lines = privateNamed.flatMap(({ name, changesets }) => {
-      return changesets.map((cs) => {
-        return `${cs.file} names ${name}`
-      })
-    })
-    logger.log(
-      `\nPRIVATE IN A CHANGESET: a private workspace gets none, \`changeset version\` never applies it.\n${indented(lines)}\nTake the package out of the changeset (delete the file if that leaves it empty).`
-    )
+  printNamed(
+    logger,
+    'PRIVATE IN A CHANGESET: a private workspace gets none, `changeset version` never applies it.',
+    privateNamed,
+    'Take the package out of the changeset (delete the file if that leaves it empty).'
+  )
+  printNamed(
+    logger,
+    'UNKNOWN IN A CHANGESET: no workspace has that name, `changeset version` throws on it.',
+    unknownNamed,
+    'Correct the name, or take it out of the changeset (delete the file if that leaves it empty).'
+  )
+  return !doubleBump && !privateNamed.length && !unknownNamed.length
+}
+
+/** Prints what a changeset names that `changeset version` cannot apply: the file and the name, then what to do. */
+function printNamed(
+  logger: RunContext['logger'],
+  headline: string,
+  named: ChangesetStatus['privateNamed'],
+  fix: string
+) {
+  if (!named.length) {
+    return
   }
-  return !doubleBump && !privateNamed.length
+  const lines = named.flatMap(({ name, changesets }) => {
+    return changesets.map((cs) => {
+      return `${cs.file} names ${name}`
+    })
+  })
+  logger.log(`\n${headline}\n${indented(lines)}\n${fix}`)
 }
 
 /** The words that go with the verdict of a row */

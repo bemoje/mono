@@ -59,18 +59,24 @@ const privateNamed: ChangesetStatus['privateNamed'] = [
   { name: '@fix/p', changesets: [{ file: 'two.md', bump: 'minor', added: 'c2' }] },
 ]
 
-function statusWith(rows: ChangesetStatus['rows'], named: ChangesetStatus['privateNamed'] = []) {
+const unknownNamed: ChangesetStatus['unknownNamed'] = [
+  { name: '@fix/typo', changesets: [{ file: 'three.md', bump: 'patch', added: 'c3' }] },
+]
+
+function statusWith(rows: ChangesetStatus['rows'], named: Partial<ChangesetStatus> = {}) {
   vi.mocked(getChangesetStatus).mockReturnValue({
     rows,
     unchanged: 0,
     releasedAt: {},
-    privateNamed: named,
+    privateNamed: [],
+    unknownNamed: [],
     problems: [],
+    ...named,
   })
   return { log: vi.fn(), warn: vi.fn(), error: vi.fn() }
 }
 
-function versionWith(rows: ChangesetStatus['rows'], named?: ChangesetStatus['privateNamed']) {
+function versionWith(rows: ChangesetStatus['rows'], named?: Partial<ChangesetStatus>) {
   const logger = statusWith(rows, named)
   return changesetVersionAction(createRunContext<Parameters<typeof changesetVersionAction>[0]>({ logger }))
 }
@@ -94,7 +100,14 @@ describe(changesetVersionAction.name, () => {
   })
 
   it('should refuse on a changeset that names a private workspace without running changeset version', async () => {
-    await versionWith([], privateNamed)
+    await versionWith([], { privateNamed })
+    expect(process.exitCode).toBe(1)
+    expect(runChangesetCli).not.toHaveBeenCalled()
+    expect(runInstall).not.toHaveBeenCalled()
+  })
+
+  it('should refuse on a changeset that names no workspace without running changeset version', async () => {
+    await versionWith([], { unknownNamed })
     expect(process.exitCode).toBe(1)
     expect(runChangesetCli).not.toHaveBeenCalled()
     expect(runInstall).not.toHaveBeenCalled()
@@ -124,13 +137,20 @@ describe(changesetStatusAction.name, () => {
   })
 
   it('should fail and name the changeset file and the private workspace it names', async () => {
-    const logger = statusWith([], privateNamed)
+    const logger = statusWith([], { privateNamed })
     await changesetStatusAction(createRunContext<Parameters<typeof changesetStatusAction>[0]>({ logger }))
     expect(process.exitCode).toBe(1)
     expect(logger.log).toHaveBeenCalledWith(expect.stringContaining('two.md names @fix/p'))
   })
 
-  it('should pass when no changeset names a private workspace', async () => {
+  it('should fail and name the changeset file and the name that no workspace has', async () => {
+    const logger = statusWith([], { unknownNamed })
+    await changesetStatusAction(createRunContext<Parameters<typeof changesetStatusAction>[0]>({ logger }))
+    expect(process.exitCode).toBe(1)
+    expect(logger.log).toHaveBeenCalledWith(expect.stringContaining('three.md names @fix/typo'))
+  })
+
+  it('should pass when no changeset names a private workspace or one that no workspace has', async () => {
     const logger = statusWith([])
     await changesetStatusAction(createRunContext<Parameters<typeof changesetStatusAction>[0]>({ logger }))
     expect(process.exitCode).toBeUndefined()

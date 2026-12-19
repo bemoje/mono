@@ -578,7 +578,7 @@ export const cli = new Command('devkit')
       .addCommand('v | version', (sub) => {
         return sub
           .setSummary('5. Apply them: bump versions, write CHANGELOG.md, delete the changesets.')
-          .setDescription('Refuses on a DOUBLE BUMP or a private workspace in a changeset.')
+          .setDescription('Refuses on a DOUBLE BUMP or a private or unknown workspace in a changeset.')
           .setAction(
             async (ctx): Promise<void> => {
               return (await import('./commands/changeset')).changesetVersionAction(ctx)

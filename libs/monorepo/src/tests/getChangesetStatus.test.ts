@@ -106,4 +106,23 @@ describe(getChangesetStatus.name, () => {
       { name: '@fix/p', changesets: named },
     ])
   })
+
+  it('should list a name in a changeset that no workspace has, and no other', () => {
+    const named: ChangesetNaming[] = [{ file: 'one.md', bump: 'patch', added: CHANGESET_COMMIT }]
+    vi.mocked(getWorkspaces).mockReturnValue([
+      createTestWorkspace('@fix/a', 'libs/a', { version: '1.0.0' }),
+      createTestWorkspace('@fix/p', 'libs/p', { private: true }),
+    ])
+    vi.mocked(readChangesets).mockReturnValue(
+      new Map([
+        ['@fix/a', named],
+        ['@fix/p', named],
+        ['@fix/typo', named],
+      ])
+    )
+    vi.mocked(runProgramSync).mockReturnValue({ stdout: '' } as never)
+    expect(getChangesetStatus({ sharedBuildFiles: [] }).unknownNamed).toEqual([
+      { name: '@fix/typo', changesets: named },
+    ])
+  })
 })

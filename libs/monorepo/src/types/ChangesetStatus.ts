@@ -10,6 +10,8 @@ export interface ChangesetStatus {
   unchanged: number
   /** The private workspaces that a changeset names, with the changesets: they are never applied, so each is a failure. */
   privateNamed: { name: string; changesets: ChangesetNaming[] }[]
+  /** The names in the changesets that no workspace has, with the changesets: `changeset version` throws on each. */
+  unknownNamed: ChangesetStatus['privateNamed']
   /**
    * What every build reads that changed since the last release, which is the commit that last changed the version of
    * any workspace: no workspace is listed for it. Undefined when nothing did.
