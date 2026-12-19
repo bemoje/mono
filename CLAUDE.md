@@ -52,7 +52,7 @@ You will not remember a law: read them here whenever one may apply, and use one 
 
 ## Works and tasks
 
-A change to files git holds is a [task or a work](apps/work/README.md#concepts), made with `yarn work`: [/task](.claude/commands/task.md) and [/work](.claude/commands/work.md) say how. When neither was typed, the lead decides:
+A change to files git holds is a [task or a work](apps/work/README.md#concepts), made with `yarn work`: [/task](.claude/commands/task.md) and [/work](.claude/commands/work.md) say how. The lead makes it itself, with no task or work, only when the owner types [/do](.claude/commands/do.md). When none of them was typed, the lead decides between a task and a work:
 
 - **A task** when one sub agent can do it in one commit and nothing in it is the owner's to decide: it is done right away, but not while the owner is still talking the thing through. **A work** otherwise: it starts with its spec, written by the owner and the lead together in the conversation.
 - **Neither**: conversation, and an edit to a spec, design or plan or to a file git does not hold. The lead does it, and so what `/commit`, `/push` and `/release` write themselves: changesets, what a gate rewrote, version bumps.

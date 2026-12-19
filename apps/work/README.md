@@ -1,6 +1,6 @@
 # @bemoje/work
 
-How work is done in this repo with Claude Code: works, tasks, typed events, the laws, and a site where the owner reads and answers. Private: not published. What Claude is told of it is in [CLAUDE.md](/CLAUDE.md), and in the commands [/work](/.claude/commands/work.md) and [/task](/.claude/commands/task.md).
+How work is done in this repo with Claude Code: works, tasks, typed events, the laws, and a site where the owner reads and answers. Private: not published. What Claude is told of it is in [CLAUDE.md](/CLAUDE.md), and in the commands [/work](/.claude/commands/work.md) and [/task](/.claude/commands/task.md); [/do](/.claude/commands/do.md) makes a change with neither.
 
 ```sh
 yarn work --help          # each command: yarn work <command> --help
