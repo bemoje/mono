@@ -1,6 +1,6 @@
 import { Workspace } from '../Workspace'
 import { createAppPublishedPackageJson } from '../createAppPublishedPackageJson'
-import { createTestWorkspace } from '../internal/createTestWorkspace'
+import { createTestWorkspace } from './helpers/createTestWorkspace'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { getWorkspaces } from '../getWorkspaces'

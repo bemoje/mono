@@ -1,4 +1,4 @@
-import { Workspace } from '../Workspace'
+import { Workspace } from '../../Workspace'
 
 /**
  * Creates a workspace in the repo root '/repo' for tests, without touching the file system.

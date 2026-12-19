@@ -1,5 +1,5 @@
 import type { ChangesetNaming } from '../types/ChangesetNaming'
-import { createTestWorkspace } from '../internal/createTestWorkspace'
+import { createTestWorkspace } from './helpers/createTestWorkspace'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { getChangesetStatus } from '../getChangesetStatus'

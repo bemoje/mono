@@ -1,5 +1,5 @@
-import { createTestGraph } from '../internal/createTestGraph'
-import { createTestWorkspace } from '../internal/createTestWorkspace'
+import { createTestGraph } from './helpers/createTestGraph'
+import { createTestWorkspace } from './helpers/createTestWorkspace'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'

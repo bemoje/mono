@@ -1,7 +1,7 @@
-import type { DependencyGraph } from '../types/DependencyGraph'
-import type { GraphDependency } from '../types/GraphDependency'
-import type { Workspace } from '../Workspace'
-import { findInnermostWorkspace } from './findInnermostWorkspace'
+import type { DependencyGraph } from '../../types/DependencyGraph'
+import type { GraphDependency } from '../../types/GraphDependency'
+import type { Workspace } from '../../Workspace'
+import { findInnermostWorkspace } from '../../internal/findInnermostWorkspace'
 
 /**
  * Creates a dependency graph for tests from a compact description, without analyzing any files.

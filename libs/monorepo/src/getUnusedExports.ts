@@ -13,6 +13,7 @@ import { getRepoTags } from './getRepoTags'
 import { getUnusedExportsWorkspaces } from './getUnusedExportsWorkspaces'
 import fs from 'fs-extra'
 import { getWorkspaces } from './getWorkspaces'
+import { withUrlLoads } from './internal/withUrlLoads'
 import { globSync } from 'glob'
 import { indexTags } from '@bemoje/tags/indexTags'
 import path from 'node:path'
@@ -21,7 +22,8 @@ import upath from 'upath'
 
 /**
  * The exports of libs, and the files of libs and apps, that nothing uses (`findUnusedExports`), read from the repo: the
- * import graph with tests, examples and config files (and the folders of the entries that knip.config.ts declares), and
+ * import graph with tests, examples and config files (and the folders of the entries that knip.config.ts declares) and
+ * an edge to each file that a file loads by `new URL('<path>', import.meta.url)` (a worker), and
  * the files of each lib as `createLibIndexFiles` knows them. Used without being imported: the entry of an app, a
  * side-effect entry of a lib (`getLibSideEffectEntries`, no export), the entries that knip.config.ts declares for the
  * workspace, and a file that a package.json or a script names by its path. Every workspace gives an entry, also one with
@@ -38,18 +40,20 @@ export async function getUnusedExports(
       return [workspace, getEntries(workspace)]
     })
   )
-  const graph = await getDependencyGraphFull({
-    includeExamples: true,
-    entries: [...entriesOf].flatMap(([workspace, entries]) => {
-      return entries
-        .map((file) => {
-          return upath.dirname(file)
-        })
-        .filter((dir) => {
-          return !dir.startsWith(`${workspace.srcDir}`)
-        })
-    }),
-  })
+  const graph = withUrlLoads(
+    await getDependencyGraphFull({
+      includeExamples: true,
+      entries: [...entriesOf].flatMap(([workspace, entries]) => {
+        return entries
+          .map((file) => {
+            return upath.dirname(file)
+          })
+          .filter((dir) => {
+            return !dir.startsWith(`${workspace.srcDir}`)
+          })
+      }),
+    })
+  )
   const index = indexTags(getRepoTags(repo).tags, graph.modules.keys())
   const importsOf = new Map<string, ReturnType<typeof getFileImports>>()
   return findUnusedExports({
