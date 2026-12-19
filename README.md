@@ -61,7 +61,7 @@ The scripts of the root `package.json`:
 - `yarn ts <file>`: run a TypeScript file, with `.env` loaded.
 - `yarn precommit`, before a commit: the install, the cleanup, missing dependencies, ESLint, Prettier, the typecheck, and the tests that the changes since the last commit affect. It rewrites files, so commit after it.
 - `yarn prepush`, before a push: `precommit` with the READMEs, knip, the platform check and the search for tests that are not written yet (`it.todo`), and the tests that the changes since the last push affect (all of them with no upstream).
-- `yarn prepublish`, before a release, once `prepush` passes: `prepush` with the caches cleared, the install with the lockfile frozen (`--immutable`), and all the tests, with coverage.
+- `yarn prepublish`, before a release, once `prepush` passes: `prepush` with the caches cleared and all the tests, with coverage.
 - `yarn gateLog`: follow the newest gate log live.
 - `yarn startWorkApp`: start the site of the work app, and open it in the browser.
 
