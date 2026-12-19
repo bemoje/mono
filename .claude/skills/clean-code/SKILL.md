@@ -530,7 +530,7 @@ Code that is hard to reach from a test most often does too much (G30): change th
 
 ### T9: Fast, and on its own
 
-A slow test is not run. No real network, no real editor, no prompt: a mock at the boundary, and files in a temp directory, but none in `libs/monorepo`, `apps/devkit` and `apps/work` ([README, Tests](../../../README.md#tests)).
+A slow test is not run. No real network, no real editor, no prompt: a mock at the boundary, and files in a temp directory, but none in `libs/monorepo` and `apps/devkit` ([README, Tests](../../../README.md#tests)).
 
 A test passes or fails the same alone, in any order, on Windows and Linux: it makes what it needs and leaves nothing for the next one, with no real clock, home directory or cwd. It passes or fails by an assertion, never by output someone has to read.
 

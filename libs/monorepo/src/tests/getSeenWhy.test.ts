@@ -1,6 +1,6 @@
 import { describe } from 'vitest'
 import { expect } from 'vitest'
-import { getSeenWhy } from './getSeenWhy'
+import { getSeenWhy } from '../getSeenWhy'
 import { it } from 'vitest'
 
 const hashes: Record<string, string> = { 'a.ts': 'h1', 'b.ts': 'h2' }

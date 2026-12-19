@@ -335,7 +335,7 @@ The 'vitest' test framework is used for unit tests. Run one test file with `yarn
 1. A test is written where important logic, if wrong, could cause a bug that is overlooked and then becomes a real problem for the published packages, or a bug that is really hard to find.
 2. The code of the gates, of the build and of the release pipeline is tested, so we know it works as expected. So is what says the repo config is correct.
 3. Nothing else is: not a trivial helper, not formatting or wording, not the look of a page, not a report, and not a test that only repeats the implementation.
-4. A test is a unit test: it gives a function its input and checks what comes back, and starts no process, uses no network and makes no file or folder. A mock stands at such a boundary. Reading the repo's own config files (`package.json`, `repo.config.ts`) is allowed.
+4. A test is a unit test: it gives a function its input and checks what comes back, and starts no process and uses no network. A mock stands at such a boundary. In `libs/monorepo` and `apps/devkit` it makes no file or folder either; in `apps/work` it may make a temp folder, as its events are a file. Reading the repo's own config files (`package.json`, `repo.config.ts`) is allowed.
 5. A gate is tested by unit tests of the logic of each of its steps, and by one test that reads `package.json` and checks that each gate names its steps in order and records its own pass. No test runs a whole gate.
 
 ### Test Coverage

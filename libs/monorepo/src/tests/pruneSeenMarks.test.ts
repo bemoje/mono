@@ -1,7 +1,7 @@
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'
-import { pruneSeenMarks } from './pruneSeenMarks'
+import { pruneSeenMarks } from '../pruneSeenMarks'
 
 describe(pruneSeenMarks.name, () => {
   it('should keep the marks of the release a workspace is at, and drop those of an older one or of a release in the making', () => {
