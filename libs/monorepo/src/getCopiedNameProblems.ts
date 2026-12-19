@@ -1,5 +1,6 @@
 import type { ConfigProblem } from './types/ConfigProblem'
 import type { Tags } from '@bemoje/tags/Tags'
+import fs from 'fs-extra'
 import { getRepoRootDirpath } from './getRepoRootDirpath'
 import { getWorkspaces } from './getWorkspaces'
 import { isTagged } from '@bemoje/tags/isTagged'
@@ -26,7 +27,8 @@ type Copy = { file: string; key: string; written: unknown; said: string; isSame:
  * - tsconfig.json: it extends tsconfig.paths.json, keeps its build info in the cache, and leaves out the builds;
  * - tsconfig.paths.json: the path of each lib is its entry file;
  * - the tsconfig.json of each workspace: it extends that of the root;
- * - .gitignore: it leaves out the builds, the cache and the installed packages (the tag `ignored`).
+ * - .gitignore: it leaves out the builds, the cache and the installed packages (the tag `ignored`);
+ * - yarn.config.cjs: it loads yarn.config.ts, the rules of yarn constraints.
  *
  * @param tags - The tags of the repo (`getRepoTags`).
  */
@@ -37,6 +39,7 @@ export function getCopiedNameProblems(tags: Tags<string>): ConfigProblem[] {
     ...copiesOfTsconfigPaths(),
     ...copiesOfWorkspaceTsconfigs(),
     ...copiesOfGitignore(tags),
+    ...copiesOfYarnConfigLoader(),
   ]
   return copies
     .filter(({ isSame }) => {
@@ -147,6 +150,15 @@ function copiesOfGitignore(tags: Tags<string>): Copy[] {
       isSame: isTagged(tags, `${folder}/any`, 'ignored'),
     }
   })
+}
+
+function copiesOfYarnConfigLoader(): Copy[] {
+  const file = repo.paths.yarnConfigLoader
+  const written = fs.readFileSync(upath.join(getRepoRootDirpath(), file), 'utf8')
+  const said = `require('./${repo.paths.yarnConfig}')`
+  return [
+    { file, key: 'require', written: written.trim().split('\n').at(-1), said, isSame: written.includes(said) },
+  ]
 }
 
 /** A JSON file of the repo, comments allowed as TypeScript allows them; empty when it is not there. */

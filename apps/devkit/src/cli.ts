@@ -121,6 +121,23 @@ export const cli = new Command('devkit')
       )
   })
 
+  .addCommand('cs | constraints', (cmd) => {
+    return cmd
+      .setGroup('Gate')
+      .setSummary(
+        'Bring every workspace to the highest range of a package that any workspace declares (yarn constraints --fix).'
+      )
+      .setDescription(
+        'The rules are in yarn.config.ts: the playground follows and never leads, peer ranges are left alone. It says which ranges it changed, and installs after a change. Fails for what it cannot mend.'
+      )
+      .setAction(
+        async (ctx): Promise<void> => {
+          return await (await import('./commands/constraints')).constraintsAction(ctx)
+        },
+        { onlyCtx: true }
+      )
+  })
+
   .addCommand('rm | readme', (cmd) => {
     return cmd
       .setGroup('Gate')

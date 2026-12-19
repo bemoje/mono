@@ -60,7 +60,7 @@ The scripts of the root `package.json`:
 - `yarn dk`: [devkit](/apps/devkit), the one tool for repo management: builds, publishing, checks and fixes, reports and the READMEs.
 - `yarn work`: works and tasks with Claude Code ([work](/apps/work)).
 - `yarn bfind`: fast file path and content search ([bfind](/apps/bfind)).
-- `yarn precommit`, before a commit: the cleanup, missing dependencies, ESLint, Prettier, the typecheck, and the tests that the changes since the last commit affect. It rewrites files, so commit after it.
+- `yarn precommit`, before a commit: the cleanup, missing dependencies, constraints, ESLint, Prettier, the typecheck, and the tests that the changes since the last commit affect. It rewrites files, so commit after it.
 - `yarn prepush`, before a push: `precommit` with the install, the READMEs, knip, the platform check and the search for tests that are not written yet (`it.todo`), and the tests that the changes since the last push affect (all of them with no upstream).
 - `yarn prepublish`, before a release, once `prepush` passes: `prepush` with the caches cleared and all the tests, with coverage.
 - `yarn gateLog`: follow the newest gate log live.
@@ -80,6 +80,7 @@ The gates run their checks with `yarn dk run`: in one process, in order, stoppin
 - `clear-node-modules` - Remove node_modules, lock file, .dist, coverage, .cache, yarn cache. Then installs again.
 - `cleanup` - Run repo quick cleanup jobs
 - `missing-dependencies` - Add each imported package that package.json does not list (yarn add).
+- `constraints` - Bring every workspace to the highest range of a package that any workspace declares (yarn constraints --fix).
 - `readme` - Write each part of a README that is out of date.
 - `clear-caches` - Delete the cache folder of the repo.
 - `eslint` - Lint the repo with eslint, fixing what it can.
@@ -125,7 +126,7 @@ The gates run their checks with `yarn dk run`: in one process, in order, stoppin
 
 ## Config
 
-[`repo.config.ts`](/repo.config.ts) is the one place of the config of the repo: its layout (folders, files, extnames, the files of a build), the caches, the tags, the files of each tool. It is data that imports nothing at run time, so the code of devkit, `libs/monorepo` and the configs of the root import it (`import repo from '../../../repo.config.ts'`), and TypeScript checks it: a wrong name is an error, not a warning. No other workspace imports it (ESLint, `mono/repo-config`): where a lib that stands on its own has a default that this repo names too, devkit hands it the name of the config.
+[`repo.config.ts`](/repo.config.ts) is the one place of the config of the repo: its layout (folders, files, extnames, the files of a build), the caches, the tags, the files of each tool. It is data that imports nothing at run time, so the code of devkit, `libs/monorepo` and the configs of the root that are TypeScript import it (`import repo from '../../../repo.config.ts'`), and TypeScript checks it: a wrong name is an error, not a warning. No other workspace imports it (ESLint, `mono/repo-config`): where a lib that stands on its own has a default that this repo names too, devkit hands it the name of the config.
 
 These files cannot import `repo.config.ts`, so `yarn dk platform-check` checks them against it and names both on a mismatch:
 
@@ -134,6 +135,7 @@ These files cannot import `repo.config.ts`, so `yarn dk platform-check` checks t
 - `tsconfig.paths.json`: the entry file of each lib.
 - The `tsconfig.json` of each workspace: it extends that of the root.
 - `.gitignore`: the builds, the cache and the installed packages.
+- `yarn.config.cjs`: it loads `yarn.config.ts` and nothing else. Yarn reads no TypeScript config, so it is the one config that is not TypeScript; `yarn.config.ts` imports `repo.config.ts` itself, as node loads it plainly.
 
 ### Tags
 
@@ -208,6 +210,8 @@ The tags:
   - `repo.config.ts`
 - `yarn`
   - `.yarnrc.yml`
+  - `yarn.config.cjs`
+  - `yarn.config.ts`
   - `.env.yarn`
   - `.yarn/patches/*.patch`
 - `git`
@@ -321,7 +325,9 @@ In order to have as few dependencies as possible, this repo attempts to avoid ha
 
 ### Strict Version Sync
 
-All dependencies should use the same version across all workspaces. This is not checked yet: [issue #29](https://github.com/bemoje/mono/issues/29).
+Every workspace, the root included, declares for a package the highest range that any workspace declares for it. The playground follows and never leads: it is no source, and is set to that range, lowered too. Peer ranges and `workspace:` ranges are left alone.
+
+The rules are in `yarn.config.ts` (`yarn constraints`). The gates run them with `yarn constraints --fix` (`dk constraints`): it writes the ranges, says which, and installs. It fails for what it cannot mend, such as two forms of one version (`^1.2.0`, `~1.2.0`): make them one by hand.
 
 ### Introducing New Dependencies
 

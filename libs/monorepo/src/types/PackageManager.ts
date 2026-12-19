@@ -46,4 +46,9 @@ export interface PackageManager {
   ageGate(): ProgramCall
   /** The minutes of one unit of what `ageGate` prints. */
   readonly ageGateUnitMinutes: number
+  /**
+   * Checks the rules of the repo over its package.json files, failing when one is broken. With `fix` it writes what it
+   * can, and fails for what is left. None when it has no such check.
+   */
+  constraints(options?: { fix?: boolean }): ProgramCall | undefined
 }

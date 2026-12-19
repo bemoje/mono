@@ -1,0 +1,83 @@
+import type { DependencyRange } from '@bemoje/monorepo/DependencyRange'
+import { afterEach } from 'vitest'
+import { constraintsAction } from '../commands/constraints'
+import { createRunContext } from './helpers/createRunContext'
+import { describe } from 'vitest'
+import { expect } from 'vitest'
+import { getDependencyRanges } from '@bemoje/monorepo/getDependencyRanges'
+import { it } from 'vitest'
+import { runConstraints } from '@bemoje/monorepo/runConstraints'
+import { runInstall } from '@bemoje/monorepo/runInstall'
+import { vi } from 'vitest'
+
+vi.mock('@bemoje/monorepo/runConstraints')
+vi.mock('@bemoje/monorepo/runInstall')
+vi.mock('@bemoje/monorepo/getDependencyRanges')
+
+const range = (workspace: string, range: string): DependencyRange => {
+  return { workspace, field: 'dependencies', name: 'x', range }
+}
+const ok = { failed: false, exitCode: 0 } as never
+const failed = (exitCode: number) => {
+  return { failed: true, exitCode } as never
+}
+
+async function run() {
+  const logger = { log: vi.fn() }
+  await constraintsAction(createRunContext<Parameters<typeof constraintsAction>[0]>({ logger }))
+  return logger.log.mock.calls.flat().join('\n')
+}
+
+describe(constraintsAction.name, () => {
+  afterEach(() => {
+    vi.resetAllMocks()
+    process.exitCode = undefined
+  })
+
+  it('should fix, install nothing and pass when no range changed', async () => {
+    vi.mocked(getDependencyRanges).mockReturnValue([range('a', '^1.0.0')])
+    vi.mocked(runConstraints).mockResolvedValue(ok)
+    expect(await run()).toBe('')
+    expect(runConstraints).toHaveBeenCalledExactlyOnceWith({ fix: true, stdio: 'inherit', reject: false })
+    expect(runInstall).not.toHaveBeenCalled()
+    expect(process.exitCode).toBe(0)
+  })
+
+  it('should name each package that got a new range and where, then install', async () => {
+    vi.mocked(getDependencyRanges)
+      .mockReturnValueOnce([range('a', '^1.0.0'), range('b', '^2.0.0'), range('c', '^2.0.0')])
+      .mockReturnValueOnce([range('a', '^2.0.0'), range('b', '^2.0.0'), range('c', '^2.0.0')])
+    vi.mocked(runConstraints).mockResolvedValue(ok)
+    vi.mocked(runInstall).mockResolvedValue(ok)
+    expect(await run()).toBe('Constraints changed 1 package:\n  x -> ^2.0.0: a (^1.0.0)')
+    expect(runInstall).toHaveBeenCalledOnce()
+    expect(process.exitCode).toBe(0)
+  })
+
+  it('should fail with the exit code of the install', async () => {
+    vi.mocked(getDependencyRanges)
+      .mockReturnValueOnce([range('a', '^1.0.0')])
+      .mockReturnValueOnce([range('a', '^2.0.0')])
+    vi.mocked(runConstraints).mockResolvedValue(ok)
+    vi.mocked(runInstall).mockResolvedValue(failed(3))
+    await run()
+    expect(process.exitCode).toBe(3)
+  })
+
+  it('should fail, and install nothing, when a rule is left that the fix cannot mend', async () => {
+    vi.mocked(getDependencyRanges)
+      .mockReturnValueOnce([range('a', '^1.0.0')])
+      .mockReturnValueOnce([range('a', '^2.0.0')])
+    vi.mocked(runConstraints).mockResolvedValue(failed(1))
+    await run()
+    expect(process.exitCode).toBe(1)
+    expect(runInstall).not.toHaveBeenCalled()
+  })
+
+  it('should say so and pass when the package manager has no constraints', async () => {
+    vi.mocked(getDependencyRanges).mockReturnValue([])
+    vi.mocked(runConstraints).mockResolvedValue(undefined)
+    expect(await run()).toContain('no constraints')
+    expect(process.exitCode).toBeUndefined()
+  })
+})

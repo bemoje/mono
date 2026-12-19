@@ -1,9 +1,9 @@
 import type { Join } from 'type-fest'
 import type { RepoConfig } from '@bemoje/monorepo/RepoConfig'
 
-// The one place of the config of this repo. It imports nothing at run time, so every config of a tool and the code of
-// devkit can import it: `import repo from '<path to the root>/repo.config.ts'`. What a file that cannot import it writes
-// of it is checked by platform-check (README, Config).
+// The one place of the config of this repo. It imports nothing at run time, so every config of a tool that is TypeScript
+// and the code of devkit can import it: `import repo from '<path to the root>/repo.config.ts'`. What a file that cannot
+// import it (the JSON files, and yarn.config.cjs) writes of it is checked by platform-check (README, Config).
 
 const CACHE = '.cache'
 const DIST = '.dist'
@@ -41,6 +41,10 @@ const paths = {
   repoConfig: 'repo.config.ts',
   gitignore: '.gitignore',
   yarnrc: '.yarnrc.yml',
+  /** The rules of `yarn constraints`: TypeScript, which node loads without tsx (erasable types, no import of the repo's packages). */
+  yarnConfig: 'yarn.config.ts',
+  /** The only config that is not TypeScript, because yarn reads no other: it loads `yarnConfig` and holds nothing else. */
+  yarnConfigLoader: 'yarn.config.cjs',
   lockfile: 'yarn.lock',
   /** The patches of dependencies that yarn applies at install, made with `yarn patch`. */
   yarnPatches: '.yarn/patches',
@@ -161,7 +165,7 @@ const tags = {
   // whose config a file is
   package: [PACKAGE_JSON, `<workspace>/${PACKAGE_JSON}`],
   repo: paths.repoConfig,
-  yarn: [paths.yarnrc, '.env.yarn', `${paths.yarnPatches}/*.patch`],
+  yarn: [paths.yarnrc, paths.yarnConfigLoader, paths.yarnConfig, '.env.yarn', `${paths.yarnPatches}/*.patch`],
   git: ['.gitattributes', paths.gitignore],
   typescript: [TSCONFIG, paths.tsconfigPaths, `<workspace>/${TSCONFIG}`],
   eslint: 'eslint.config.ts',

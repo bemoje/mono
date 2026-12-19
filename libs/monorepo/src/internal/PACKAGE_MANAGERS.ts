@@ -52,6 +52,9 @@ const yarn: PackageManager = {
     return callOf('yarn', ['config', 'get', 'npmMinimalAgeGate'])
   },
   ageGateUnitMinutes: 1,
+  constraints: ({ fix } = {}) => {
+    return callOf('yarn', ['constraints', ...(fix ? ['--fix'] : [])])
+  },
 }
 
 const pnpm: PackageManager = {
@@ -88,6 +91,9 @@ const pnpm: PackageManager = {
     return callOf('pnpm', ['config', 'get', 'minimumReleaseAge'])
   },
   ageGateUnitMinutes: 1,
+  constraints: () => {
+    return
+  },
 }
 
 const npm: PackageManager = {
@@ -123,6 +129,9 @@ const npm: PackageManager = {
     return callOf('npm', ['config', 'get', 'min-release-age'])
   },
   ageGateUnitMinutes: MINUTES_OF_A_DAY,
+  constraints: () => {
+    return
+  },
 }
 
 /** Each package manager that devkit can start, by its name (`PackageManager`). */
