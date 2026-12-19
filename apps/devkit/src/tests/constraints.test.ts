@@ -64,10 +64,19 @@ describe(constraintsAction.name, () => {
     expect(process.exitCode).toBe(3)
   })
 
-  it('should fail, and install nothing, when a rule is left that the fix cannot mend', async () => {
+  it('should install after a change, and then fail, when a rule is left that the fix cannot mend', async () => {
     vi.mocked(getDependencyRanges)
       .mockReturnValueOnce([range('a', '^1.0.0')])
       .mockReturnValueOnce([range('a', '^2.0.0')])
+    vi.mocked(runConstraints).mockResolvedValue(failed(1))
+    vi.mocked(runInstall).mockResolvedValue(ok)
+    await run()
+    expect(runInstall).toHaveBeenCalledOnce()
+    expect(process.exitCode).toBe(1)
+  })
+
+  it('should fail, and install nothing, when a rule is left and no range changed', async () => {
+    vi.mocked(getDependencyRanges).mockReturnValue([range('a', '^1.0.0')])
     vi.mocked(runConstraints).mockResolvedValue(failed(1))
     await run()
     expect(process.exitCode).toBe(1)

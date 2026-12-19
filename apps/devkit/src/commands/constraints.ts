@@ -8,8 +8,8 @@ import { runInstall } from '@bemoje/monorepo/runInstall'
 
 /**
  * Brings every workspace to the range that the rules of the repo want (`yarn constraints --fix`), and says which
- * ranges it changed. After a change the install runs, so that the lock file and the installed packages follow. Fails
- * when a rule is broken that the fix cannot mend.
+ * ranges it changed. After a change the install runs, so that the lock file and the installed packages follow, also when a
+ * rule is left. Fails when a rule is broken that the fix cannot mend.
  */
 export async function constraintsAction({ logger }: RunContextOf<DevkitCommands['constraints']>): Promise<void> {
   const before = getDependencyRanges()
@@ -25,8 +25,9 @@ export async function constraintsAction({ logger }: RunContextOf<DevkitCommands[
       return logger.log(`  ${line}`)
     })
   }
-  const code = exitCodeOfRun(result) || (lines.length ? exitCodeOfRun(await install()) : 0)
-  process.exitCode = code
+  // Also when a rule is left: the manifests and the lock file never leave this step apart
+  const installed = lines.length ? exitCodeOfRun(await install()) : 0
+  process.exitCode = exitCodeOfRun(result) || installed
 }
 
 async function install() {
