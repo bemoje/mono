@@ -29,7 +29,7 @@ export async function runCommands(cli: AnyCommand, lines: string[], logger: RunC
     await withStartLine(line, () => {
       return executeWithoutParent(command, parsed)
     })
-    logger.log(colors.cyan(line), colors.green('[OK]'), ...took(started))
+    logger.log(line, colors.dim.green('[OK]'), ...took(started))
   }
   logger.log(colors.green('[PASS]'), ...took(startedTotal))
 }

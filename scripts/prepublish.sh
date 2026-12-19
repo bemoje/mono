@@ -1,8 +1,9 @@
 # Before a release: prepush with the caches cleared and all the tests, with coverage.
 set -euo pipefail
+source "$(dirname "$0")/flags.sh" "$@"
 
-yarn install --check-cache
-yarn dk run \
+held yarn install --check-cache
+held yarn dk run \
   cleanup \
   missing-dependencies \
   constraints \

@@ -160,7 +160,7 @@ const tags = {
   schema: { files: '**/*.schema.json', what: 'a JSON schema' },
   gate: {
     files: `${paths.scripts}/*.sh`,
-    what: 'a gate: the steps of `yarn precommit`, `prepush` or `prepublish`, one a line',
+    what: 'a gate: the steps of `yarn precommit`, `prepush` or `prepublish`, one a line; or `flags.sh`, which they source',
   },
   lockfile: { files: paths.lockfile, what: 'the versions installed, written by yarn' },
   patch: {

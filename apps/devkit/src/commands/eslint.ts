@@ -12,7 +12,7 @@ export async function eslintAction(ctx: RunContextOf<DevkitCommands['eslint']>):
   if (summary.output) {
     ctx.logger.log(summary.output)
   }
-  ctx.logger.log(`${summary.linted} of ${summary.files} files linted: the others came out clean as they are now`)
+  ctx.logger.log(`${summary.linted} of ${summary.files} files linted.`)
   if (summary.errorCount) {
     throw new CheckFailedError(
       `ESLint found ${summary.errorCount === 1 ? 'an error' : `${summary.errorCount} errors`}.`

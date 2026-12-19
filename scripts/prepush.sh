@@ -1,8 +1,9 @@
 # Before a push: precommit with the install, the READMEs, knip, the platform check and the unwritten tests.
 set -euo pipefail
+source "$(dirname "$0")/flags.sh" "$@"
 
-yarn install
-yarn dk run \
+held yarn install
+held yarn dk run \
   cleanup \
   missing-dependencies \
   constraints \

@@ -65,7 +65,7 @@ The scripts of the root `package.json`:
 - `yarn gateLog`: follow the newest gate log live.
 - `yarn startWorkApp`: start the site of the work app, and open it in the browser.
 
-The gates are the bash scripts of `scripts/` (`precommit.sh`, `prepush.sh`, `prepublish.sh`), one step a line: they need bash, which Git for Windows gives. They run their checks with `yarn dk run`: in one process, in order, stopping at the first that fails. The commands fix what they can: there is no `--fix`. The scripts have the exact lists.
+The gates are the bash scripts of `scripts/` (`precommit.sh`, `prepush.sh`, `prepublish.sh`), one step a line: they need bash, which Git for Windows gives. They run their checks with `yarn dk run`: in one process, in order, stopping at the first that fails. The commands fix what they can: there is no `--fix`. The scripts have the exact lists. With `-q` after the gate's name (`yarn precommit -q`) a gate holds the stdout of its steps and prints it only when the gate fails, and exits with the code of the failing step: a passing gate prints just `gate passed: ...`. Without it everything is shown as it happens. With `--no-color` they print no color, on a terminal too. `scripts/flags.sh` is what the three share.
 
 `eslint` lints a file again when anything that can alter its result changed since it last came out with no message: its content, a file it imports however deep (imports of types too) or the package.json of their workspace, a file of the same name, or a global input (the lint config and what it imports, a tsconfig, the lockfile, a global declaration), which lints every file. A file with a message is linted every run. The stamps are in `.cache/eslint/`.
 
@@ -201,7 +201,7 @@ The tags:
   - `.claude/commands/*.md`
 - `schema`: a JSON schema
   - `**/*.schema.json`
-- `gate`: a gate: the steps of `yarn precommit`, `prepush` or `prepublish`, one a line
+- `gate`: a gate: the steps of `yarn precommit`, `prepush` or `prepublish`, one a line; or `flags.sh`, which they source
   - `scripts/*.sh`
 - `lockfile`: the versions installed, written by yarn
   - `yarn.lock`

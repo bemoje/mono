@@ -22,7 +22,7 @@ A work needs a spec ([concepts](../../apps/work/README.md#concepts)). Run `yarn 
    - `gate`: you run it yourself in the worktree.
    - `browser-check`: a sub agent opens the site and tries things by hand, all as one check. No other subtask opens a browser.
    - A subtask that commits nothing: `yarn work event subtask-done --work <h> --subtask N --why "..."`.
-8. **Gate**, in the worktree, logged to the work's folder in the main checkout: `(cd <worktree> && set -o pipefail; yarn precommit 2>&1 | tee <main checkout>/.work/<folder>/gate-<role>.log | tail -15)`; `yarn prepush` for the gate subtask. The role is `lead` or `subtask-N`.
+8. **Gate**, in the worktree, logged to the work's folder in the main checkout: `(cd <worktree> && set -o pipefail; yarn precommit --no-color 2>&1 | tee <main checkout>/.work/<folder>/gate-<role>.log | tail -15)`; `yarn prepush` for the gate subtask. The role is `lead` or `subtask-N`.
 9. **All done**: if `dev` moved, `git merge dev` in the worktree, `yarn install`, `yarn prepush`. Then `git merge <h>` in the main checkout. Then, branch merged and worktree clean, `git worktree remove .claude/worktrees/<h>` and `git branch -d <h>`, neither forced; when they refuse, ask. Do not push unless the owner asks.
 10. `yarn work close <h>`. Report what was built and each question that still waits.
 

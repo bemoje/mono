@@ -22,10 +22,7 @@ describe(eslintAction.name, () => {
   it('should print what ESLint reported and how many files were linted, and pass without an error', async () => {
     vi.mocked(eslint).mockResolvedValue({ files: 9, linted: 2, output: 'a.ts: 1 warning', errorCount: 0 })
     await eslintAction(createRunContext({ logger }))
-    expect(logger.log.mock.calls).toEqual([
-      ['a.ts: 1 warning'],
-      ['2 of 9 files linted: the others came out clean as they are now'],
-    ])
+    expect(logger.log.mock.calls).toEqual([['a.ts: 1 warning'], ['2 of 9 files linted.']])
   })
 
   it('should fail when ESLint found an error', async () => {

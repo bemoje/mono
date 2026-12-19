@@ -70,7 +70,7 @@ describe(runCommands.name, () => {
     colors.enabled = colorsEnabled
   })
 
-  it('should without a terminal print no START line, no escape code, an OK line a step and the PASS line', async () => {
+  it('should without a terminal print no STARTED line, no escape code, an OK line a step and the PASS line', async () => {
     setTerminal(false)
     await runCommands(cli, ['quiet', 'loud'], logger)
     expect(
@@ -81,11 +81,11 @@ describe(runCommands.name, () => {
     expect(written.join('')).not.toContain(ESC)
   })
 
-  it('should on a terminal print START without a line break, then erase it, then OK, when the step is silent', async () => {
+  it('should on a terminal print STARTED without a line break, then erase it, then OK, when the step is silent', async () => {
     setTerminal(true)
     await runCommands(cli, ['quiet'], logger)
     expect(written).toEqual([
-      `${colors.cyan('quiet')} ${colors.green('[START]')}`,
+      expect.stringMatching(/quiet.*\[STARTED\]/),
       `${ESC}[1G`,
       `${ESC}[2K`,
       expect.stringContaining('[OK]'),
@@ -95,11 +95,19 @@ describe(runCommands.name, () => {
     expect(written[0]).not.toContain('\n')
   })
 
+  it('should on a terminal turn the STARTED line of each of three silent steps in a row into its OK line, with no empty line left', async () => {
+    setTerminal(true)
+    await runCommands(cli, ['quiet', 'quiet', 'quiet'], logger)
+    const erased = [`${ESC}[1G`, `${ESC}[2K`]
+    const silentStep = [expect.stringContaining('[STARTED]'), ...erased, expect.stringContaining('[OK]')]
+    expect(written).toEqual([...silentStep, ...silentStep, ...silentStep, expect.stringContaining('[PASS]')])
+  })
+
   it('should on a terminal put a line break before the first output of a step, erase nothing and print OK below', async () => {
     setTerminal(true)
     await runCommands(cli, ['loud'], logger)
     expect(written).toEqual([
-      expect.stringContaining('[START]'),
+      expect.stringContaining('[STARTED]'),
       '\n',
       'line 1\n',
       'line 2',
@@ -113,7 +121,7 @@ describe(runCommands.name, () => {
     setTerminal(true)
     const writes = [process.stdout.write, process.stderr.write]
     await expect(runCommands(cli, ['fail'], logger)).rejects.toThrow('boom')
-    expect(written).toEqual([expect.stringContaining('[START]'), '\n'])
+    expect(written).toEqual([expect.stringContaining('[STARTED]'), '\n'])
     expect([process.stdout.write, process.stderr.write]).toEqual(writes)
   })
 
@@ -121,7 +129,7 @@ describe(runCommands.name, () => {
     setTerminal(true)
     const writes = [process.stdout.write, process.stderr.write]
     await expect(runCommands(cli, ['partial'], logger)).rejects.toThrow('boom')
-    expect(written).toEqual([expect.stringContaining('[START]'), '\n', 'partial', '\n'])
+    expect(written).toEqual([expect.stringContaining('[STARTED]'), '\n', 'partial', '\n'])
     expect([process.stdout.write, process.stderr.write]).toEqual(writes)
   })
 })
