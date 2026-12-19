@@ -294,7 +294,7 @@ libs/<package-name>/
     ├── *.ts              # The exported values: one export a file, named as the file
     ├── types/*.ts        # The exported types: one export a file, named as the file
     ├── tests/            # The test of the index (auto-generated), index.test.ts
-    ├── <folder>/**/*.ts  # Internal to the lib: any other folder of src/ is no export
+    ├── <folder>/**/*.ts  # Internal to the lib: any other folder of src/ is no export, but a file that sideEffects names
     └── **/*.test.ts      # Test files (Vitest)
 ```
 
@@ -358,7 +358,8 @@ The coverage report is written to `.dist/coverage/`, next to the builds; `yarn d
 - **exports**: Every file of a lib, public or internal, exports exactly one name, the name of the file, by name and never as a default export: `export function foo` in `foo.ts`, imported as `import { foo } from './foo'`. A type or helper that is not the name of the file is not exported from it. ESLint fails on a default export in `libs/*/src`, and `yarn dk cleanup` on any other export beside the name of the file.
 - **public API files**: A file directly in `src/` or `src/types/` is public facing: a value (function, class, const, enum) in `src/`, a type (interface, type alias) in `src/types/`. `yarn dk cleanup` fails on a file that breaks this, or that exports nothing.
 - **PascalCase naming exception**: Functions that are constructor-like (return other functions, often validators) should use PascalCase naming to indicate their constructor semantics, e.g., `IsLength()`, `IsFileExt()`.
-- **internal files**: A file in a folder of `src/` other than `types/` (such as `src/internal/`) is internal to the lib and exports one name, the name of the file, or nothing. Helpers, utils, internal types and other internal objects stay in the file they are used in and are not exported, unless:
+- **internal files**: A file in a folder of `src/` other than `types/` (such as `src/internal/`) is internal to the lib and exports one name, the name of the file, or nothing.
+- **side-effect entries**: A file that is loaded for what it does, and exports nothing, is an internal file that the `sideEffects` of the lib's package.json names: `"sideEffects": ["./src/internal/enable.ts"]`. `yarn dk cleanup` exports it by the name of the file (`@bemoje/stacktrace/enable`), and the build makes it a file of its own that takes the lib from the index, so the lib loads once. Helpers, utils, internal types and other internal objects stay in the file they are used in and are not exported, unless:
   - If used in multiple files, move it to a new file of its own in such a folder (an internal type in the folder of the file it came from, never in `src/types/`, which is public), named as it and exporting it by name. `src/index.ts` does not re-export it.
   - If internal helpers need unit testing (should not be the case as it indicates bad untestable design), either refactor to more testable design or otherwise move it to a new file in such a folder, export it by name and create test file matching that filename.
 

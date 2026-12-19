@@ -1,9 +1,11 @@
 import repo from '../../../repo.config.ts'
 import type { ConfigProblem } from './types/ConfigProblem'
 import type { LibIndexFiles } from './types/LibIndexFiles'
+import type { LibSideEffectEntry } from './types/LibSideEffectEntry'
 import { NOT_PUBLISHED_PREFIXES } from './internal/NOT_PUBLISHED_PREFIXES'
 import type { Workspace } from './Workspace'
 import fs from 'fs-extra'
+import { getLibSideEffectEntries } from './getLibSideEffectEntries'
 import { hasExtnamePrefix } from './hasExtnamePrefix'
 import { readTopLevelExports } from './internal/readTopLevelExports'
 import upath from 'upath'
@@ -60,6 +62,9 @@ const INDEX_TEST_TS = [
  * as a type only. That kind is what the file exports, and not its folder, so that the index of a lib with a misplaced
  * file still loads. A file that breaks the rule is a problem; it is still in the index when it exports its own name,
  * and is not when it does not, as there is nothing to name. Every file is in the `exports`.
+ *
+ * So is each side-effect entry (`getLibSideEffectEntries`), by the name of its file: a file in a folder of src/ other
+ * than types/ that exports nothing, as it is loaded for what it does. Anything else is a problem.
  */
 export function createLibIndexFiles(workspace: Workspace): LibIndexFiles {
   const srcDir = workspace.srcDir
@@ -117,20 +122,28 @@ export function createLibIndexFiles(workspace: Workspace): LibIndexFiles {
   }
 
   problems.push(...findInternalFileProblems(workspace))
+  const sideEffectEntries = getLibSideEffectEntries(workspace.packageJson)
+  problems.push(...findSideEffectEntryProblems(workspace, sideEffectEntries))
 
-  // An entry of the exports is the name of a file without its folder: a name in both folders is one entry
+  // An entry of the exports is the name of a file without its folder: a name of two files is one entry
   const packageJson = workspace.packageJsonPath
-  for (const [name, same] of Map.groupBy(files, (file) => {
+  const named = [
+    ...files,
+    ...sideEffectEntries.map(({ name, source }) => {
+      return { name, fromRoot: upath.joinSafe(workspace.path, source) }
+    }),
+  ]
+  for (const [name, same] of Map.groupBy(named, (file) => {
     return file.name
   })) {
     if (same.length > 1) {
-      const [value, type] = same.map((file) => {
+      const paths = same.map((file) => {
         return file.fromRoot
       })
       problems.push({
         file: packageJson,
         key: `exports["./${name}"]`,
-        message: `${packageJson}: exports: "./${name}" is the name of two files, ${value} and ${type}, and stands for the last of them only. Give each file of a lib a name of its own.`,
+        message: `${packageJson}: exports: "./${name}" is the name of ${paths.join(' and ')}, and stands for the last of them only. Give each file of a lib a name of its own.`,
       })
     }
   }
@@ -158,6 +171,11 @@ export function createLibIndexFiles(workspace: Workspace): LibIndexFiles {
       ...Object.fromEntries(
         files.map((file) => {
           return [`./${file.name}`, `./${repo.workspace.src}/${file.path}.ts`]
+        })
+      ),
+      ...Object.fromEntries(
+        sideEffectEntries.map(({ name, source }) => {
+          return [`./${name}`, source]
         })
       ),
     },
@@ -212,4 +230,34 @@ function findInternalFileProblems(workspace: Workspace): ConfigProblem[] {
       const message = `${file}: a file of a lib exports one name, the name of the file (${name}), and nothing else. It exports ${extra.join(', ')}${exported.names.has(name) ? ' beside it' : `, and not ${name}`}. ${ONE_NAME_FIX}`
       return [{ file, key: 'export', message }]
     })
+}
+
+/**
+ * The problems of the side-effect entries of a lib: each is a file in a folder of src/ other than types/, and exports
+ * nothing.
+ */
+function findSideEffectEntryProblems(workspace: Workspace, entries: LibSideEffectEntry[]): ConfigProblem[] {
+  const srcPath = workspace.absolute(workspace.srcDir)
+  return entries.flatMap(({ name, source }) => {
+    const file = upath.joinSafe(workspace.path, source)
+    const path = workspace.absolute(file)
+    const folder = upath.dirname(upath.relative(srcPath, path))
+    const what = `${workspace.packageJsonPath}: sideEffects names ${source}, which is exported as ${workspace.name}/${name} and built by itself, to be loaded for what it does:`
+    if (folder === '.' || folder === repo.workspace.types || folder.startsWith('..') || !path.endsWith('.ts')) {
+      return [
+        {
+          file,
+          key: 'sideEffects',
+          message: `${what} it is a .ts file in a folder of src/ other than types/, such as src/internal/.`,
+        },
+      ]
+    }
+    if (!fs.existsSync(path)) {
+      return [{ file, key: 'sideEffects', message: `${what} there is no such file.` }]
+    }
+    const found = listExports(readTopLevelExports(fs.readFileSync(path, 'utf8')))
+    return found.length
+      ? [{ file, key: 'export', message: `${what} it exports nothing, but exports ${found.join(', ')}.` }]
+      : []
+  })
 }

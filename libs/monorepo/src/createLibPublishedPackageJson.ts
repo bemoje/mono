@@ -2,6 +2,7 @@ import repo from '../../../repo.config.ts'
 import type { LibPublishedPackageJson } from './types/LibPublishedPackageJson'
 import type { PackageJson } from '@bemoje/types/PackageJson'
 import type { Workspace } from './Workspace'
+import { getLibSideEffectEntries } from './getLibSideEffectEntries'
 import { getPackageJsonPublishedFields } from './getPackageJsonPublishedFields'
 import { getPublishedDependencyRange } from './getPublishedDependencyRange'
 import { getTypesPackageName } from './getTypesPackageName'
@@ -14,7 +15,9 @@ import { getTypesPackageName } from './getTypesPackageName'
  *
  * It exports the package itself and the subpaths that the `exports` of the lib's package.json name (`<name>/<fn>`,
  * which `dk cleanup` writes, one for each file of the lib), and no other: the same names resolve from npm as in the
- * repo. Each of them is the whole package, since the lib is built into one file.
+ * repo. Each of them is the whole package, since the lib is built into one file, but a side-effect entry
+ * (`getLibSideEffectEntries`): it is its own built file, which imports the index, and the `sideEffects` of the
+ * package names it.
  *
  * The dependencies are those of the lib's package.json, a lib of the repo with the range its `workspace:` range
  * stands for, and what the built files import from the root's dependencies. Of each dependency whose types are in
@@ -62,6 +65,12 @@ export function createLibPublishedPackageJson(options: {
   // under the `require` condition, which `default` matches and `import` does not
   const exportDef = { types: `./${repo.libBuild.types}`, default: `./${repo.libBuild.code}` }
   const node = root.engines?.node
+  const sideEffectEntries = getLibSideEffectEntries(pkg)
+  const entryExports: Record<string, typeof exportDef> = Object.fromEntries(
+    sideEffectEntries.map(({ name, code, types }) => {
+      return [`./${name}`, { types: `./${types}`, default: `./${code}` }]
+    })
+  )
 
   return {
     unlisted,
@@ -70,7 +79,11 @@ export function createLibPublishedPackageJson(options: {
       version: pkg.version,
       description: pkg.description,
       type: 'module',
-      sideEffects: pkg.sideEffects,
+      sideEffects: sideEffectEntries.length
+        ? sideEffectEntries.map(({ code }) => {
+            return `./${code}`
+          })
+        : pkg.sideEffects,
       publishConfig: { access: 'public' },
       dependencies,
       ...(Object.keys(peerDependencies).length ? { peerDependencies } : {}),
@@ -79,12 +92,17 @@ export function createLibPublishedPackageJson(options: {
       ...(node ? { engines: { node } } : {}),
       main: exportDef.default,
       types: exportDef.types,
-      files: Object.values(repo.libBuild).map((file) => {
+      files: [
+        ...Object.values(repo.libBuild),
+        ...sideEffectEntries.flatMap(({ code, types, sourceMap }) => {
+          return [code, types, sourceMap]
+        }),
+      ].map((file) => {
         return `./${file}`
       }),
       exports: Object.fromEntries(
         ['.', ...Object.keys(pkg.exports ?? {})].map((subpath) => {
-          return [subpath, exportDef]
+          return [subpath, entryExports[subpath] ?? exportDef]
         })
       ),
       repository: { ...(root.repository as object), directory: workspace.path },

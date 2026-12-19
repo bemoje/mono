@@ -409,7 +409,7 @@ export const cli = new Command('devkit')
       .setSummary('Build each selected lib and app in its dist folder.')
       .setDescription(
         "Made and checked in the workspace's dist folder. A build that passed is moved to .dist/libs/<dirname> or .dist/apps/<dirname>; one that failed stays in dist, to be looked at.",
-        'A lib is ESM only, in one file with its declaration file and source map. Checked with publint and attw, and that the file loads by import and by require(). Its published package.json exports the lib and the subpaths that the exports of its package.json name (dk cleanup writes them), and no other.',
+        'A lib is ESM only, in one file with its declaration file and source map, and a file of its own for each module that the sideEffects of its package.json names, which takes the lib from the first. Checked with publint and attw, and that the files load by import and the first by require(). Its published package.json exports the lib and the subpaths that the exports of its package.json name (dk cleanup writes them), and no other.',
         'An app is one bundle, as the "devkit": { "build": ... } field of its package.json says. Checked with publint, and that the bundle and its bin run.',
         'The selectors and the options add up.'
       )

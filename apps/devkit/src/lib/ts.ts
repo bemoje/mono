@@ -7,7 +7,7 @@ export async function ts(filepath: string, args: string[] = [], options: Paramet
     nodeOptions: [
       '--env-file-if-exists=.env',
       '--import',
-      './apps/devkit/enablePrettyStackTrace.ts',
+      '@bemoje/stacktrace/enable',
       ...(options.nodeOptions ?? []), //
     ],
   })

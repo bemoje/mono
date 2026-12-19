@@ -47,6 +47,12 @@ enablePrettyStackTrace()
 // All uncaught exceptions will now be printed with color-formatted stack traces
 ```
 
+Or for a whole program, without changing its code: `@bemoje/stacktrace/enable` calls it when it is loaded.
+
+```bash
+node --import @bemoje/stacktrace/enable main.js
+```
+
 ### Options
 
 ```ts

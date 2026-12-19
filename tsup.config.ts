@@ -1,15 +1,15 @@
 import type { Options } from 'tsup'
+import { createSideEffectEntryPlugin } from './libs/monorepo/src/createSideEffectEntryPlugin.ts'
 import path from 'node:path'
 import repo from './repo.config.ts'
 
-const ENTRY = `${repo.workspace.src}/${repo.workspace.entry.lib}`
-
 /**
  * What every lib is built with. A lib's tsup.config.ts spreads this and adds only what it builds differently:
- * `defineConfig({ ...base, platform: 'neutral' })`. The paths are from the lib's folder, where dk build runs tsup.
+ * `defineConfig({ ...base, platform: 'neutral' })`. The paths are from the lib's folder, where dk build runs tsup. The
+ * entries are not here: dk build names them, the index and the side-effect entries of the lib
+ * (`getLibSideEffectEntries`), and builds a declaration file of each.
  */
 const base: Options = {
-  entry: [ENTRY],
   splitting: false,
   bundle: true,
   skipNodeModulesBundle: true,
@@ -18,9 +18,9 @@ const base: Options = {
   tsconfig: repo.workspace.tsconfig,
   target: 'esnext',
   format: ['esm'],
-  dts: ENTRY,
   outDir: path.posix.join(repo.workspace.build, path.posix.dirname(repo.libBuild.code)),
   removeNodeProtocol: false,
+  esbuildPlugins: [createSideEffectEntryPlugin(path.resolve(repo.workspace.src))],
 }
 
 export default base

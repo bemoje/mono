@@ -122,4 +122,30 @@ describe(createLibPublishedPackageJson.name, () => {
     expect(packageJson).not.toHaveProperty('peerDependencies')
     expect(packageJson).not.toHaveProperty('peerDependenciesMeta')
   })
+
+  it('should publish each side-effect entry as its own file, which sideEffects names', () => {
+    const lib = workspace('libs/c', {
+      name: '@fix/c',
+      version: '1.0.0',
+      sideEffects: ['./src/internal/enable.ts'],
+      exports: { '.': './src/index.ts', './fn': './src/fn.ts', './enable': './src/internal/enable.ts' },
+    })
+    const { packageJson } = createLibPublishedPackageJson({ workspace: lib, rootPackageJson: root, imported: [] })
+    expect(packageJson).toMatchObject({
+      sideEffects: ['./lib/enable.js'],
+      files: [
+        './lib/index.js',
+        './lib/index.d.ts',
+        './lib/index.js.map',
+        './lib/enable.js',
+        './lib/enable.d.ts',
+        './lib/enable.js.map',
+      ],
+      exports: {
+        '.': { types: './lib/index.d.ts', default: './lib/index.js' },
+        './fn': { types: './lib/index.d.ts', default: './lib/index.js' },
+        './enable': { types: './lib/enable.d.ts', default: './lib/enable.js' },
+      },
+    })
+  })
 })

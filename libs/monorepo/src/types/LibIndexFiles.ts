@@ -10,7 +10,10 @@ export interface LibIndexFiles {
   indexTs: string
   /** The content of src/tests/index.test.ts: a test that every export of the index loads. */
   indexTestTs: string
-  /** The `exports` of the lib's package.json: the index, and each file of src/ and of src/types/ by its own name. */
+  /**
+   * The `exports` of the lib's package.json: the index, each file of src/ and of src/types/ by its own name, and each
+   * side-effect entry (`getLibSideEffectEntries`) by its own name.
+   */
   exports: Record<string, string>
   /**
    * What breaks the rule of what a lib exports: a file that is not one export named as the file, a value in

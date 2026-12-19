@@ -20,11 +20,12 @@ export function getBuildCommandFiles(): string[] {
 }
 
 /**
- * The config files outside the workspaces that the builds read, as paths from the repo root, sorted: what the
- * tsconfig.json of each lib and app extends, however deep, and what the tsup config of each lib imports.
- * It follows from those files, so it is what they say: in this repo the tsconfig.json and
- * tsconfig.paths.json of the root, and the tsup.config.ts that every lib spreads. A config that is extended by
- * the name of a package is not followed: which version of it is installed is decided by the lockfile.
+ * The config files that the builds read besides those of the workspace, as paths from the repo root, sorted: what the
+ * tsconfig.json of each lib and app extends outside the workspaces, however deep, and what the tsup config of each lib
+ * imports, a file of a workspace too. It follows from those files, so it is what they say: in this repo the
+ * tsconfig.json and tsconfig.paths.json of the root, the tsup.config.ts that every lib spreads, and the esbuild plugin
+ * it imports from libs/monorepo. A config that is extended by the name of a package is not followed: which version of
+ * it is installed is decided by the lockfile.
  */
 export function getBuildRootConfigs(): string[] {
   const built = getWorkspaces().filter((ws) => {
@@ -47,29 +48,26 @@ export function getBuildRootConfigs(): string[] {
   for (const ws of built) {
     followExtends(ws.absolute(upath.join(ws.path, repo.workspace.tsconfig)))
   }
-  const tsupConfigs = getLocalImportClosure(
-    built.map((ws) => {
-      return ws.absolute(upath.join(ws.path, repo.workspace.tsupConfig))
-    })
-  )
+  const ownTsupConfigs = built.map((ws) => {
+    return upath.join(ws.path, repo.workspace.tsupConfig)
+  })
+  const tsupImports = getLocalImportClosure(ownTsupConfigs).filter((file) => {
+    return !ownTsupConfigs.includes(file)
+  })
   const root = getRepoRootDirpath()
-  return [
-    ...new Set([
-      ...[...found].map((file) => {
-        return upath.relative(root, file)
-      }),
-      ...tsupConfigs,
-    ]),
-  ]
+  const tsconfigs = [...found]
+    .map((file) => {
+      return upath.relative(root, file)
+    })
     .filter((file) => {
       return !findWorkspaceContaining(file)
     })
-    .sort()
+  return [...new Set([...tsconfigs, ...tsupImports])].sort()
 }
 
 /**
  * What every build reads besides the workspace and the workspaces it depends on, as paths from the repo root: the
- * files of the build commands, the config files outside the workspaces (`getBuildRootConfigs`), and what decides which
+ * files of the build commands, the config files of the builds (`getBuildRootConfigs`), and what decides which
  * version of a package is installed.
  */
 export function getBuildSharedInputs(): string[] {

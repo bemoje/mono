@@ -12,9 +12,8 @@ vi.mock('fs-extra', () => {
 })
 
 const SRC = '/repo/libs/lib/src'
-const workspace = createTestWorkspace('@fix/lib', 'libs/lib')
 
-function indexOfLib(filesInSrc: Record<string, string>) {
+function indexOfLib(filesInSrc: Record<string, string>, packageJson: object = {}) {
   const files = Object.fromEntries(
     Object.entries(filesInSrc).map(([path, content]) => {
       return [`${SRC}/${path}`, content]
@@ -45,7 +44,7 @@ function indexOfLib(filesInSrc: Record<string, string>) {
   vi.mocked(fs.readFileSync).mockImplementation(((path: string) => {
     return files[path]
   }) as never)
-  return createLibIndexFiles(workspace)
+  return createLibIndexFiles(createTestWorkspace('@fix/lib', 'libs/lib', packageJson))
 }
 
 describe(createLibIndexFiles.name, () => {
@@ -74,5 +73,49 @@ describe(createLibIndexFiles.name, () => {
   it('should report a default export as a problem', () => {
     const { problems } = indexOfLib({ 'foo.ts': 'export default function foo() {}' })
     expect(problems).toMatchObject([{ file: 'libs/lib/src/foo.ts', key: 'export' }])
+  })
+
+  describe('side-effect entries', () => {
+    const enable = { sideEffects: ['./src/internal/enable.ts'] }
+
+    it('should export each file that sideEffects names by its name, after the files', () => {
+      const { exports, indexTs, problems } = indexOfLib(
+        { 'foo.ts': 'export function foo() {}', 'internal/enable.ts': "import { foo } from '../foo'\nfoo()" },
+        enable
+      )
+      expect(exports).toEqual({
+        '.': './src/index.ts',
+        './foo': './src/foo.ts',
+        './enable': './src/internal/enable.ts',
+      })
+      expect(indexTs).toBe("export { foo } from './foo'\n")
+      expect(problems).toEqual([])
+    })
+
+    it('should report a file that exports something', () => {
+      const { problems } = indexOfLib({ 'internal/enable.ts': 'export function enable() {}' }, enable)
+      expect(problems).toMatchObject([{ file: 'libs/lib/src/internal/enable.ts', key: 'export' }])
+    })
+
+    it('should report a file that is not in a folder of src other than types, or is not there', () => {
+      for (const source of [
+        './src/enable.ts',
+        './src/types/enable.ts',
+        './enable.ts',
+        './src/internal/enable.js',
+      ]) {
+        const { problems } = indexOfLib({}, { sideEffects: [source] })
+        expect(problems).toMatchObject([{ key: 'sideEffects' }])
+      }
+      expect(indexOfLib({}, enable).problems).toMatchObject([{ key: 'sideEffects', message: /no such file/ }])
+    })
+
+    it('should report a name that is also the name of an export', () => {
+      const { problems } = indexOfLib(
+        { 'enable.ts': 'export function enable() {}', 'internal/enable.ts': '' },
+        enable
+      )
+      expect(problems).toMatchObject([{ file: 'libs/lib/package.json', key: 'exports["./enable"]' }])
+    })
   })
 })

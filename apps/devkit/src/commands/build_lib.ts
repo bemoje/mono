@@ -16,6 +16,7 @@ import fs from 'fs-extra'
 import { getImportedPackageNames } from '@bemoje/monorepo/getImportedPackageNames'
 import { getLibBuiltFiles } from '@bemoje/monorepo/getLibBuiltFiles'
 import { getLibBundleExternals } from '@bemoje/monorepo/getLibBundleExternals'
+import { getLibSideEffectEntries } from '@bemoje/monorepo/getLibSideEffectEntries'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { runNpmBin } from '@bemoje/run/runNpmBin'
 import { runProgram } from '@bemoje/run/runProgram'
@@ -60,7 +61,8 @@ export async function buildLib(
     return fail(`The libs of the repo depend on each other in a cycle: ${cycle.join(' -> ')}`)
   }
 
-  const buildRecord = createBuildRecord(workspace, getLibBuiltFiles(), sharedInputs)
+  const sideEffectEntries = getLibSideEffectEntries(pkg)
+  const buildRecord = createBuildRecord(workspace, getLibBuiltFiles(pkg), sharedInputs)
   const skip = await skipUnneededBuild('lib', workspace, context, buildRecord, log)
   if (skip) {
     return skip
@@ -85,6 +87,16 @@ export async function buildLib(
   ].map((dep) => {
     return `--external=${dep}`
   })
+  // The index, and each side-effect entry, which the plugin of the base tsup config lets import the lib only from it
+  const entryArgs = [
+    {
+      name: upath.basename(repo.libBuild.code, '.js'),
+      source: upath.join(repo.workspace.src, repo.workspace.entry.lib),
+    },
+    ...sideEffectEntries,
+  ].map(({ name, source }) => {
+    return `--entry.${name}=${source}`
+  })
   // tsup gets a tsconfig without the paths of the repo: it bundles whatever a path names, before it looks at what is
   // external, so with them every lib of the repo that this one imports would be bundled into it. Without them a lib
   // of the repo is found where yarn installs it, and stays out.
@@ -101,6 +113,7 @@ export async function buildLib(
           repo.workspace.tsupConfig,
           '--tsconfig',
           tsconfig,
+          ...entryArgs,
           ...externalArgs,
         ],
         { cwd: workspace.absolute(wsDir), reject: false, onLine: log.line }
@@ -121,7 +134,13 @@ export async function buildLib(
     )
   }
 
-  const codeFiles = [repo.libBuild.code, repo.libBuild.types]
+  const codeFiles = [
+    repo.libBuild.code,
+    repo.libBuild.types,
+    ...sideEffectEntries.map(({ code }) => {
+      return code
+    }),
+  ]
   const { packageJson, unlisted } = createLibPublishedPackageJson({
     workspace,
     rootPackageJson,
@@ -169,10 +188,13 @@ export async function buildLib(
   // its source here, so tsx is there to load TypeScript: how the published package loads its siblings from npm is not
   // something this repo can run. For require() it is tsx/esm, without the hooks of tsx for CommonJS: those would
   // compile the file to CommonJS themselves, and node's own require() of an ES module would not be what is checked.
-  // That it is, the module namespace that require() returns tells.
+  // That it is, the module namespace that require() returns tells. Each side-effect entry is loaded by import too.
   const workspaceRelativeCode = `./${upath.relative(wsDir, codeFilepath)}`
+  const entryImports = sideEffectEntries.flatMap(({ code }) => {
+    return ['--import', `./${upath.relative(wsDir, upath.joinSafe(buildDir, code))}`]
+  })
   for (const [how, args] of [
-    ['import', ['--import', 'tsx', '--import', workspaceRelativeCode, '-e', "console.log('OK')"]],
+    ['import', ['--import', 'tsx', '--import', workspaceRelativeCode, ...entryImports, '-e', "console.log('OK')"]],
     [
       'require()',
       [

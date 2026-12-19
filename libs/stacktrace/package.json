@@ -3,7 +3,9 @@
   "version": "4.0.2",
   "packageManager": "yarn@4.19.0",
   "module": "src/index.ts",
-  "sideEffects": false,
+  "sideEffects": [
+    "./src/internal/enable.ts"
+  ],
   "publishConfig": {
     "access": "public"
   },
@@ -24,6 +26,7 @@
     "typescript"
   ],
   "devDependencies": {
+    "@bemoje/run": "workspace:^",
     "tsup": "^8.5.1"
   },
   "dependencies": {
@@ -35,6 +38,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./enablePrettyStackTrace": "./src/enablePrettyStackTrace.ts",
-    "./prettyStackTrace": "./src/prettyStackTrace.ts"
+    "./prettyStackTrace": "./src/prettyStackTrace.ts",
+    "./enable": "./src/internal/enable.ts"
   }
 }

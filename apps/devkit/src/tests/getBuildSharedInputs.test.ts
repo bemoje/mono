@@ -43,7 +43,7 @@ vi.mock('@bemoje/monorepo/getRepoRootDirpath', () => {
 vi.mock('@bemoje/monorepo/getWorkspaces')
 
 describe(getBuildSharedInputs.name, () => {
-  it('should include the build commands, the root tsconfigs, package.json and the lockfile', () => {
+  it('should include the build commands, the root tsconfigs, what the tsup configs import, package.json and the lockfile', () => {
     vi.mocked(getWorkspaces).mockReturnValue([
       new Workspace({ path: 'libs/a', root: '/repo', packageJson: { name: '@fix/a' } }),
     ])
@@ -52,11 +52,12 @@ describe(getBuildSharedInputs.name, () => {
         return file.includes('build_lib')
       })
         ? ['apps/devkit/src/commands/build_lib.ts', 'apps/devkit/src/lib/startBuild.ts']
-        : ['tsup.config.ts']
+        : ['libs/a/tsup.config.ts', 'libs/monorepo/src/createSideEffectEntryPlugin.ts', 'tsup.config.ts']
     })
     expect(getBuildSharedInputs()).toEqual([
       'apps/devkit/src/commands/build_lib.ts',
       'apps/devkit/src/lib/startBuild.ts',
+      'libs/monorepo/src/createSideEffectEntryPlugin.ts',
       'tsconfig.json',
       'tsconfig.paths.json',
       'tsup.config.ts',
