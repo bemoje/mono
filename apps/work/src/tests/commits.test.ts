@@ -4,6 +4,7 @@ import { commitsOfLog } from '../works/commits'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'
+import { gatePassesOf } from '../works/gatePasses'
 import { gitSaying } from './helpers/fixtures'
 import { storedEvent } from './helpers/fixtures'
 import { valuesOf } from './helpers/assertions'
@@ -40,7 +41,36 @@ describe(withPlacedSubtasks.name, () => {
 })
 
 describe('the commits of a task, and the gate passes of a commit', () => {
-  it.todo("should read Task: <handle> as a task's commit and Subtask: N as a subtask's")
-  it.todo('should tie a gate pass to the commit it ran before or on')
-  it.todo('should tie a gate pass on the parent to a commit made in the same second after it')
+  const PARENT = 'p'.repeat(40)
+  const [commit] = commitsOfLog(gitSaying([{ subject: 'a', body: 'Work: w-1-x' }])(['log'], ''))
+  const passAt = (at: string, head: string) => {
+    return storedEvent('e', at, { type: 'gate-passed', gate: 'precommit', head })
+  }
+  const heads = (...passes: ReturnType<typeof passAt>[]) => {
+    return valuesOf(gatePassesOf([commit!], passes), 'head')
+  }
+
+  it("should read Task: <handle> as a task's commit and Subtask: N as a subtask's", () => {
+    const log = gitSaying([
+      { subject: 'a', body: 'Task: t-3-fix' },
+      { subject: 'b', body: 'Work: w-1-x\nSubtask: 2' },
+    ])(['log'], '')
+    const [task, subtask] = commitsOfLog(log)
+    expect(task).toMatchObject({ task: 't-3-fix' })
+    expect(task?.work).toBeUndefined()
+    expect(subtask).toMatchObject({ work: 'w-1-x', subtask: 2 })
+  })
+
+  it('should tie a gate pass to the commit it ran before or on', () => {
+    expect(heads(passAt('2026-12-12T09:00:00Z', PARENT), passAt('2026-12-12T09:30:00Z', commit!.sha))).toEqual([
+      PARENT,
+      commit!.sha,
+    ])
+    expect(heads(passAt('2026-12-12T09:00:00Z', 'f'.repeat(40)))).toEqual([])
+  })
+
+  it('should tie a gate pass on the parent to a commit made in the same second after it', () => {
+    expect(heads(passAt('2026-12-12T10:00:00.500Z', PARENT))).toEqual([PARENT])
+    expect(heads(passAt('2026-12-12T10:00:01.000Z', PARENT))).toEqual([])
+  })
 })

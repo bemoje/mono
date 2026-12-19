@@ -130,7 +130,17 @@ describe('GET endpoints', () => {
     expect((await api('GET', '/api/find', { q: 'made_up' })).body).toMatchObject({ hits: [] })
   })
 
-  it.todo("should serve a task's gate log and refuse a path in another folder")
+  it("/api/paper serves a task's gate log, and refuses a gate log in a folder that is no task's", async () => {
+    writeEvents(repo.path, OPENED_AT, newEvent('task-opened', { task: 't-1-fix', title: 'fix' }))
+    const log = '.work/2026-12-13-t-1-fix/gate-lead.log'
+    writeFileIn(repo.path, log, 'prepush passed\n')
+    writeFileIn(repo.path, '.work/2026-12-13-other/gate-lead.log', 'prepush passed\n')
+    expect((await api('GET', '/api/paper', { path: log })).body).toMatchObject({ text: 'prepush passed\n' })
+    expect(await api('GET', '/api/paper', { path: '.work/2026-12-13-other/gate-lead.log' })).toEqual({
+      status: 400,
+      body: { error: 'no paper of a work or task of this week has this path' },
+    })
+  })
 })
 
 describe('POST endpoints', () => {

@@ -116,6 +116,7 @@ The gates run their checks with `yarn dk run`: in one process, in order, stoppin
   - `status` - 1. What is unreleased, what has a changeset, what would go wrong.
   - `rebundle` - 2. Write the changeset for the apps that only carry a changed lib.
   - `add` - 3. Write a changeset.
+  - `seen` - 3. Mark changes that alter nothing that is built or published as seen: no changeset.
   - `plan` - 4. The versions that the changesets add up to.
   - `version` - 5. Apply them: bump versions, write CHANGELOG.md, delete the changesets.
 

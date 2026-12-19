@@ -111,5 +111,11 @@ describe(takeNumber.name, () => {
     expect(takeNumber(repo.path, 'work')).toBe(10)
   })
 
-  it.todo('should count the tasks apart from the works, above the numbers of their task-opened')
+  it('should count the tasks apart from the works, above the numbers of their task-opened', () => {
+    writeEvents(repo.path, WRITTEN_AT, newEvent('work-opened', { work: 'w-4-x', title: 'x' }))
+    expect(takeNumber(repo.path, 'task')).toBe(1)
+    writeEvents(repo.path, WRITTEN_AT, newEvent('task-opened', { task: 't-7-y', title: 'y' }))
+    expect(takeNumber(repo.path, 'task')).toBe(8)
+    expect(takeNumber(repo.path, 'work')).toBe(5)
+  })
 })

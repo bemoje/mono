@@ -109,9 +109,43 @@ describe(workStage.name, () => {
     expect(stageOf([first, changes, again, settled('q-2', 'yes')])).toMatchObject({ subtask: { n: 4 } })
   })
 
-  it.todo('should be at the plan only for a work of more than one build')
-  it.todo('should count a gate as done only by a pass after the subtask before it')
-  it.todo('should count a gate as done only by a pass on the newest commit of the work or on its parent before it')
+  it('should be at the plan only for a work of more than one build', () => {
+    expect(workStage(evidenceOf(specOf(2))).kind).toBe('plan')
+    expect(workStage(evidenceOf(specOf(2), { hasPlan: true }))).toMatchObject({
+      kind: 'subtask',
+      subtask: { n: 1 },
+    })
+    expect(workStage(evidenceOf(specOf(1))).kind).toBe('subtask')
+  })
+
+  describe('at its gate', () => {
+    const MIDDLE = '2026-12-01T11:00:00.000Z'
+    const AFTER = '2026-12-01T13:00:00.000Z'
+    const passOn = (head: string, at: string) => {
+      return eventOf('gate-passed', at, { gate: 'prepush', head })
+    }
+    const stageAtGate = (commits: Commit[], ...events: WrittenEvent[]) => {
+      return workStage(evidenceOf(specOf(1), { commits, events })).kind
+    }
+    const newestFirst = [commitOf(3, LATE), commitOf(2), commitOf(1)]
+
+    it('should count a gate as done only by a pass after the subtask before it', () => {
+      expect(stageAtGate(newestFirst, passOn('c3', EARLY))).toBe('subtask')
+      expect(stageAtGate(newestFirst, passOn('c3', AFTER))).toBe('ready-to-close')
+    })
+
+    it('should count a gate as done only by a pass on the newest commit of the work or on its parent before it', () => {
+      const withParent = [
+        { ...workCommit('c4', 'none'), at: LATE, parent: 'p4' },
+        commitOf(3),
+        commitOf(2),
+        commitOf(1),
+      ]
+      expect(stageAtGate(withParent, passOn('c3', AFTER))).toBe('subtask')
+      expect(stageAtGate(withParent, passOn('p4', MIDDLE))).toBe('ready-to-close')
+      expect(stageAtGate(withParent, passOn('c4', AFTER))).toBe('ready-to-close')
+    })
+  })
 })
 
 describe(approvalOf.name, () => {

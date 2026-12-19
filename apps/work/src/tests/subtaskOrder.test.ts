@@ -50,6 +50,28 @@ describe(subtaskRefusal.name, () => {
     expect(refusalOf({ kind: 'several' }, { kind: 'subtask', subtask: first }, 'opus')).toBe(refusal)
   })
 
-  it.todo('should refuse the first build until the plan is there')
-  it.todo('should never refuse the plan, and always refuse a sub agent for an owner review or a gate')
+  it('should refuse the first build until the plan is there', () => {
+    const build = { kind: 'subtask', n: 1 } as const
+    expect(refusalOf(build, { kind: 'plan' }, 'opus')).toContain('is not at subtask 1 now: it owes a plan')
+    expect(refusalOf(build, { kind: 'subtask', subtask: first }, 'opus')).toBeUndefined()
+  })
+
+  it('should never refuse the plan, and always refuse a sub agent for an owner review or a gate', () => {
+    const ownerReview: DefinedSubtask = { n: 3, title: 'Three', kind: 'owner-review' }
+    const gate: DefinedSubtask = { n: 4, title: 'Four', kind: 'gate', gate: 'prepush' }
+    const work = { handle: WORK, definition: { subtasks: [first, second, ownerReview, gate] } }
+    for (const stage of [
+      { kind: 'plan' },
+      { kind: 'subtask', subtask: ownerReview },
+      { kind: 'closed' },
+    ] as const) {
+      expect(subtaskRefusal({ kind: 'plan' }, {}, { ...work, stage })).toBeUndefined()
+    }
+    for (const subtask of [ownerReview, gate]) {
+      const stage: WorkStage = { kind: 'subtask', subtask }
+      expect(subtaskRefusal({ kind: 'subtask', n: subtask.n }, { model: 'opus' }, { ...work, stage })).toContain(
+        `subtask ${subtask.n} of ${WORK} is done by no sub agent`
+      )
+    }
+  })
 })

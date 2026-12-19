@@ -1,9 +1,96 @@
+import type { ChangesetStatus } from '@bemoje/monorepo/ChangesetStatus'
+import type { ChangesetStatusRow } from '@bemoje/monorepo/ChangesetStatusRow'
+import { afterEach } from 'vitest'
 import { changesetVersionAction } from '../commands/changeset'
+import { createRunContext } from './helpers/createRunContext'
 import { describe } from 'vitest'
+import { expect } from 'vitest'
+import { getChangesetStatus } from '@bemoje/monorepo/getChangesetStatus'
 import { it } from 'vitest'
+import { runChangesetCli } from '../lib/runChangesetCli'
+import { runInstall } from '@bemoje/monorepo/runInstall'
+import { vi } from 'vitest'
+import { writeSeenMarks } from '@bemoje/monorepo/writeSeenMarks'
+
+vi.mock('@bemoje/monorepo/getChangesetStatus')
+vi.mock('@bemoje/monorepo/readSeenMarks', () => {
+  return {
+    readSeenMarks: () => {
+      return {}
+    },
+  }
+})
+vi.mock('@bemoje/monorepo/runInstall')
+vi.mock('@bemoje/monorepo/writeSeenMarks')
+vi.mock('@bemoje/run/runProgram')
+vi.mock('../lib/getBuildSharedInputs', () => {
+  return {
+    getBuildCommandFiles: () => {
+      return []
+    },
+    getBuildRootConfigs: () => {
+      return []
+    },
+  }
+})
+vi.mock('../lib/runChangesetCli')
+
+const unreleased = {
+  versionCommit: 'r1',
+  ownSrc: [],
+  ownFiles: [],
+  packageFields: [],
+  changedFiles: [],
+  bundled: [],
+}
+const doubleBump: ChangesetStatusRow = {
+  name: '@fix/a',
+  version: '1.1.0',
+  verdict: 'DOUBLE BUMP',
+  unreleased,
+  changesets: [],
+  bumpedAfter: [{ file: 'one.md', bump: 'patch', added: 'c1' }],
+  bumpedFrom: '1.0.0',
+  bundleOnly: false,
+}
+
+function versionWith(rows: ChangesetStatus['rows']) {
+  vi.mocked(getChangesetStatus).mockReturnValue({ rows, unchanged: 0, releasedAt: {}, problems: [] })
+  const logger = { log: vi.fn(), warn: vi.fn(), error: vi.fn() }
+  return changesetVersionAction(createRunContext<Parameters<typeof changesetVersionAction>[0]>({ logger }))
+}
+
+const failedWith = (exitCode: number) => {
+  return { failed: true, exitCode } as never
+}
+const passed = { failed: false } as never
 
 describe(changesetVersionAction.name, () => {
-  it.todo('should refuse on a DOUBLE BUMP without running changeset version')
-  it.todo('should set the exit code from the changeset CLI')
-  it.todo('should set the exit code from the install')
+  afterEach(() => {
+    vi.resetAllMocks()
+    process.exitCode = undefined
+  })
+
+  it('should refuse on a DOUBLE BUMP without running changeset version', async () => {
+    await versionWith([doubleBump])
+    expect(process.exitCode).toBe(1)
+    expect(runChangesetCli).not.toHaveBeenCalled()
+    expect(runInstall).not.toHaveBeenCalled()
+  })
+
+  it('should set the exit code from the changeset CLI', async () => {
+    vi.mocked(runChangesetCli).mockResolvedValue(failedWith(3))
+    await versionWith([])
+    expect(process.exitCode).toBe(3)
+    expect(runInstall).not.toHaveBeenCalled()
+    expect(writeSeenMarks).not.toHaveBeenCalled()
+  })
+
+  it('should set the exit code from the install', async () => {
+    vi.mocked(runChangesetCli).mockResolvedValue(passed)
+    vi.mocked(runInstall).mockResolvedValue(failedWith(2))
+    await versionWith([])
+    expect(process.exitCode).toBe(2)
+    expect(writeSeenMarks).not.toHaveBeenCalled()
+  })
 })

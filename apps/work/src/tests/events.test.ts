@@ -38,7 +38,11 @@ describe(checkedEvent.name, () => {
     }
   })
 
-  it.todo('should refuse an event that names a work and a task')
+  it('should refuse an event that names a work and a task', () => {
+    const note = { type: 'note', by: 'lead', text: 'a' }
+    expect(messageOf(checkedEvent, { ...note, work: 'w-1-a', task: 't-1-b' })).toContain('names a work and a task')
+    expect(messageOf(checkedEvent, { ...note, task: 't-1-b' })).toBe('')
+  })
 
   it('should refuse an awaiting-owner without its question or options, and take a question-reworded with neither', () => {
     const asked = { type: 'awaiting-owner', by: 'lead', question: 'Q?', options: ['a'] }
@@ -68,7 +72,15 @@ describe(withoutLongClosed.name, () => {
     expect(valuesOf(withoutLongClosed(events, now), 'id')).toEqual(['3', '6'])
   })
 
-  it.todo("should drop a task's events a week after it closed")
+  it("should drop a task's events a week after it closed", () => {
+    const events = [
+      storedEvent('1', WRITTEN_AT, { type: 'task-opened', task: 't-1-a' }),
+      storedEvent('2', '2026-12-05T00:00:00Z', { type: 'task-closed', task: 't-1-a' }),
+      storedEvent('3', WRITTEN_AT, { type: 'task-opened', task: 't-2-b' }),
+      storedEvent('4', '2026-12-19T00:00:00Z', { type: 'task-closed', task: 't-2-b' }),
+    ]
+    expect(valuesOf(withoutLongClosed(events, now), 'id')).toEqual(['3', '4'])
+  })
 })
 
 describe(answersToRecord.name, () => {

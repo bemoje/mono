@@ -34,7 +34,7 @@ function twoDigits(n: number): string {
  *
  * @param now - Milliseconds since the epoch.
  */
-export function age(now: number, iso: string): string {
+function age(now: number, iso: string): string {
   const then = Date.parse(iso)
   if (Number.isNaN(then)) {
     return ''

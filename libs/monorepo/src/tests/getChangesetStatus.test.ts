@@ -1,10 +1,90 @@
-import { getChangesetStatus } from '../getChangesetStatus'
+import type { ChangesetNaming } from '../types/ChangesetNaming'
+import { createTestWorkspace } from '../internal/createTestWorkspace'
 import { describe } from 'vitest'
+import { expect } from 'vitest'
+import { getChangesetStatus } from '../getChangesetStatus'
+import { getSeenWhy } from '../getSeenWhy'
+import { getWorkspaces } from '../getWorkspaces'
 import { it } from 'vitest'
+import { readChangesets } from '../readChangesets'
+import { runProgramSync } from '@bemoje/run/runProgramSync'
+import { vi } from 'vitest'
+
+vi.mock('fs-extra', () => {
+  return {
+    default: {
+      readJsonSync: () => {
+        return {}
+      },
+    },
+  }
+})
+vi.mock('@bemoje/run/runProgramSync')
+vi.mock('../getRepoRootDirpath', () => {
+  return {
+    getRepoRootDirpath: () => {
+      return '/repo'
+    },
+  }
+})
+vi.mock('../getSeenWhy')
+vi.mock('../getWorkspaces')
+vi.mock('../readChangesets')
+vi.mock('../readSeenMarks', () => {
+  return {
+    readSeenMarks: () => {
+      return {}
+    },
+  }
+})
+
+const RELEASE = 'release-commit'
+const CHANGESET_COMMIT = 'changeset-commit'
+const SRC_FILE = 'libs/a/src/a.ts'
+const WORKSPACE_NAME = '@fix/a'
+
+function verdictOf(state: { versionNow?: string; changeset?: boolean; seen?: boolean }) {
+  const { versionNow = '1.0.0', changeset = false, seen = false } = state
+  vi.mocked(getWorkspaces).mockReturnValue([
+    createTestWorkspace(WORKSPACE_NAME, 'libs/a', { version: versionNow }),
+  ])
+  const named: ChangesetNaming[] = [{ file: 'one.md', bump: 'patch', added: CHANGESET_COMMIT }]
+  vi.mocked(readChangesets).mockReturnValue(new Map(changeset ? [[WORKSPACE_NAME, named]] : []))
+  vi.mocked(getSeenWhy).mockReturnValue(seen ? 'same build' : undefined)
+  vi.mocked(runProgramSync).mockImplementation(((_program: string, [command]: string[]) => {
+    if (command === 'merge-base') {
+      throw new Error('the changeset was added after the release')
+    }
+    const stdout = {
+      log: RELEASE,
+      diff: SRC_FILE,
+      show: JSON.stringify({ name: WORKSPACE_NAME, version: '1.0.0' }),
+    }[command]
+    return { stdout: stdout ?? '' }
+  }) as never)
+  return getChangesetStatus({ sharedBuildFiles: [] }).rows.map((row) => {
+    return row.verdict
+  })
+}
 
 describe(getChangesetStatus.name, () => {
-  it.todo('should say NEEDS A CHANGESET for a workspace changed since its last release with no changeset')
-  it.todo('should say ok: changeset for a workspace changed with a changeset')
-  it.todo('should say ok: bumped by hand for a workspace whose version was raised by hand')
-  it.todo('should say DOUBLE BUMP for a workspace with a changeset and a version raised by hand')
+  it('should say NEEDS A CHANGESET for a workspace changed since its last release with no changeset', () => {
+    expect(verdictOf({})).toEqual(['NEEDS A CHANGESET'])
+  })
+
+  it('should say ok: changeset for a workspace changed with a changeset', () => {
+    expect(verdictOf({ changeset: true })).toEqual(['ok: changeset'])
+  })
+
+  it('should say ok: bumped by hand for a workspace whose version was raised by hand', () => {
+    expect(verdictOf({ versionNow: '1.1.0' })).toEqual(['ok: bumped by hand'])
+  })
+
+  it('should say DOUBLE BUMP for a workspace with a changeset and a version raised by hand', () => {
+    expect(verdictOf({ versionNow: '1.1.0', changeset: true })).toEqual(['DOUBLE BUMP'])
+  })
+
+  it('should say ok: seen for a workspace whose changed files a mark covers', () => {
+    expect(verdictOf({ seen: true })).toEqual(['ok: seen'])
+  })
 })

@@ -35,5 +35,20 @@ describe(skipUnneededBuild.name, () => {
     const outcome = await skipUnneededBuild(kind, workspace, { force: false }, notCurrent, log)
     expect(outcome).toEqual({ status: 'skipped', reason: 'version already on npm' })
   })
-  it.todo('should skip a build only when it is current and not forced')
+
+  it('should skip a build only when it is current and not forced', async () => {
+    vi.stubEnv('CI', '')
+    const log = { log: vi.fn() } as unknown as WorkspaceLog
+    const current = {
+      isCurrent: () => {
+        return true
+      },
+    } as unknown as BuildRecord
+    expect(await skipUnneededBuild('lib', workspace, { force: false }, current, log)).toEqual({
+      status: 'skipped',
+      reason: 'dist is current',
+    })
+    expect(await skipUnneededBuild('lib', workspace, { force: true }, current, log)).toBeUndefined()
+    expect(await skipUnneededBuild('lib', workspace, { force: false }, notCurrent, log)).toBeUndefined()
+  })
 })

@@ -2,13 +2,16 @@ import type { RunGit } from '../git/runGit'
 import { AlreadySettledError } from '../events/settlement'
 import type { RecordingContext } from '../commands/recordingContext'
 import type { EventType } from '../events/writtenEvent'
+import type { NewEvent } from '../events/writtenEvent'
 import type { Work } from '../works/works'
 import { closeWorkOrTask } from '../commands/closeCommands'
+import { afterEach } from 'vitest'
 import { describe } from 'vitest'
 import { eventOfOptions } from '../commands/eventCommands'
 import { expect } from 'vitest'
 import { shownNamedBy } from '../commands/closeCommands'
 import fs from 'node:fs'
+import { folderOfHandle } from '../works/workNames'
 import { gitSaying } from './helpers/fixtures'
 import { it } from 'vitest'
 import { newEvent } from './helpers/fixtures'
@@ -20,11 +23,15 @@ import { readEvents } from '../database/eventsTable'
 import { requireMayClose } from '../commands/closeCommands'
 import { useTempRepo } from './helpers/tempRepo'
 import { recordingContextIn } from '../commands/recordingContext'
+import { vi } from 'vitest'
 import { worksOf } from '../works/works'
 import { writeEvents } from './helpers/tempRepo'
 import { writeFileIn } from './helpers/tempRepo'
 
 const repo = useTempRepo()
+afterEach(() => {
+  vi.restoreAllMocks()
+})
 const context = (by: RecordingContext['by'] = 'lead'): RecordingContext => {
   return { mainCheckout: repo.path, events: readEvents(repo.path), by }
 }
@@ -91,9 +98,40 @@ describe(eventOfOptions.name, () => {
 })
 
 describe(openWorkFromSpec.name, () => {
-  it.todo('should open a work from a valid spec and move it to spec.md')
-  it.todo('should refuse a spec whose definition has problems, saying each, and take no number')
-  it.todo('should take the open back when the spec cannot be moved')
+  const SPEC_FILE = '.work/specs/site.md'
+
+  it('should open a work from a valid spec and move it to spec.md', () => {
+    writeFileIn(repo.path, SPEC_FILE, SPEC)
+    const work = openWorkFromSpec(context(), path.join(repo.path, SPEC_FILE))
+    expect(work).toMatchObject({ handle: 'w-1-site', title: 'site' })
+    expect(fs.readFileSync(path.join(repo.path, work.folder, 'spec.md'), 'utf8')).toBe(SPEC)
+    expect(fs.existsSync(path.join(repo.path, SPEC_FILE))).toBe(false)
+  })
+
+  it('should refuse a spec whose definition has problems, saying each, and take no number', () => {
+    writeFileIn(
+      repo.path,
+      SPEC_FILE,
+      ['# site', '### Subtask 1: A (build, opus)', '### Subtask 3: B (tests)'].join('\n')
+    )
+    const message = messageOf(openWorkFromSpec, context(), path.join(repo.path, SPEC_FILE))
+    expect(message).toContain('defines no work')
+    expect(message.split('\n- ').length).toBeGreaterThan(2)
+    writeFileIn(repo.path, SPEC_FILE, SPEC)
+    expect(openWorkFromSpec(context(), path.join(repo.path, SPEC_FILE)).handle).toBe('w-1-site')
+  })
+
+  it('should take the open back when the spec cannot be moved', () => {
+    writeFileIn(repo.path, SPEC_FILE, SPEC)
+    vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-12-12T10:00:00Z'))
+    // A folder where the spec is to go makes the move fail
+    fs.mkdirSync(path.join(repo.path, folderOfHandle('2026-12-12T10:00:00.000Z', 'w-1-site'), 'spec.md'), {
+      recursive: true,
+    })
+    expect(messageOf(openWorkFromSpec, context(), path.join(repo.path, SPEC_FILE))).not.toBe('')
+    expect(readEvents(repo.path)).toEqual([])
+    expect(fs.existsSync(path.join(repo.path, SPEC_FILE))).toBe(true)
+  })
 })
 
 describe(closeWorkOrTask.name, () => {
@@ -156,6 +194,29 @@ describe(requireMayClose.name, () => {
     expect(messageOf(requireMayClose, context(), 'w-1', allDone)).toBe('')
   })
 
-  it.todo('should refuse to close a task while an agent of it runs')
-  it.todo('should refuse to close a task whose newest commit no gate pass covers')
+  describe('of a task', () => {
+    const openTask = (...events: NewEvent[]) => {
+      const now = new Date().toISOString()
+      writeEvents(repo.path, now, newEvent('task-opened', { task: 't-1-fix', title: 'fix' }), ...events)
+    }
+
+    it('should refuse to close a task while an agent of it runs', () => {
+      openTask(newEvent('agent-joined', { task: 't-1-fix', agent: 'a1', role: 'build' }))
+      expect(messageOf(requireMayClose, context(), 't-1', gitSaying())).toContain('its agent build a1 is running')
+    })
+
+    it('should refuse to close a task whose newest commit no gate pass covers', () => {
+      openTask()
+      const committed = gitSaying([{ subject: 'fix', body: 'Task: t-1-fix' }])
+      expect(messageOf(requireMayClose, context(), 't-1', committed)).toContain(
+        'has no yarn precommit or yarn prepush'
+      )
+      writeEvents(
+        repo.path,
+        new Date().toISOString(),
+        newEvent('gate-passed', { gate: 'precommit', head: '01'.repeat(20) })
+      )
+      expect(messageOf(requireMayClose, context(), 't-1', committed)).toBe('')
+    })
+  })
 })

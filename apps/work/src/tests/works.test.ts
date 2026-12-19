@@ -7,6 +7,7 @@ import { messageOf } from './helpers/assertions'
 import { moveFolderToDone } from '../works/workFolders'
 import path from 'node:path'
 import { valuesOf } from './helpers/assertions'
+import { tasksOf } from '../tasks/tasks'
 import { worksOf } from '../works/works'
 import { storedEvent } from './helpers/fixtures'
 import { useTempRepo } from './helpers/tempRepo'
@@ -47,7 +48,12 @@ describe(namedBy.name, () => {
     expect(valuesOf(namedBy(works, 'SITE'), 'number')).toEqual([12])
   })
 
-  it.todo('should name a task by t-N, and never a task by a bare number')
+  it('should name a task by t-N, and never a task by a bare number', () => {
+    const [task] = tasksOf([storedEvent('t', OPENED_AT, { type: 'task-opened', task: 't-1-fix', title: 'fix' })])
+    const items = [works[0]!, task!]
+    expect(valuesOf(namedBy(items, 't-1'), 'handle')).toEqual(['t-1-fix'])
+    expect(valuesOf(namedBy(items, '1'), 'handle')).toEqual(['w-1-alpha'])
+  })
 })
 
 describe(moveFolderToDone.name, () => {
