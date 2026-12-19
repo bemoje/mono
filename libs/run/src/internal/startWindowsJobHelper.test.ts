@@ -1,6 +1,7 @@
 import { WINDOWS_JOB_HELPER_SCRIPT } from './WINDOWS_JOB_HELPER_SCRIPT'
 import { afterEach } from 'vitest'
 import cp from 'node:child_process'
+import crypto from 'node:crypto'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import fs from 'node:fs'
@@ -226,9 +227,9 @@ describe.runIf(isWindows)(startWindowsJobHelper.name, () => {
   })
 
   it('should leave no status file when this process exits, also one never read', { timeout: 30_000 }, async () => {
-    const now = Date.now()
-    const statusFile = path.join(os.tmpdir(), `bemoje-run-job-helper-${process.pid}-${now}`)
-    vi.spyOn(Date, 'now').mockReturnValueOnce(now)
+    const uuid = crypto.randomUUID()
+    const statusFile = path.join(os.tmpdir(), `bemoje-run-job-helper-${uuid}`)
+    vi.spyOn(crypto, 'randomUUID').mockReturnValueOnce(uuid)
     const once = vi.spyOn(process, 'once')
     startWindowsJobHelper(`${WRITE_READY}\nStart-Sleep 5`)
     const removeOnExit = once.mock.calls.find(([event]) => {
@@ -243,6 +244,39 @@ describe.runIf(isWindows)(startWindowsJobHelper.name, () => {
     ).toBe(true)
     removeOnExit()
     expect(fs.existsSync(statusFile)).toBe(false)
+  })
+
+  it('should give each helper its own status file, named by a random UUID', { timeout: 30_000 }, () => {
+    const base = fs.mkdtempSync(path.join(os.tmpdir(), 'job-helper-status-'))
+    vi.spyOn(process, 'once').mockImplementation(() => {
+      return process
+    })
+    try {
+      const [first, second] = [path.join(base, 'first'), path.join(base, 'second')]
+      const writesItsStatusFile = (file: string) => {
+        return `${writeWhole(file, '$env:BEMOJE_RUN_JOB_HELPER_STATUS')}\n${WRITE_READY}\nStart-Sleep 5`
+      }
+      const helpers = [
+        startWindowsJobHelper(writesItsStatusFile(first)),
+        startWindowsJobHelper(writesItsStatusFile(second)),
+      ]
+      expect(
+        helpers.map((helper) => {
+          return helper.waitWhileStarting(10_000)
+        })
+      ).toEqual(['ready', 'ready'])
+      const names = [first, second].map((file) => {
+        return path.basename(fs.readFileSync(file, 'utf8').trim())
+      })
+      const uuid = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
+      expect(names[0]).not.toBe(names[1])
+      names.forEach((name) => {
+        return expect(name).toMatch(new RegExp(`^bemoje-run-job-helper-${uuid}$`))
+      })
+    } finally {
+      vi.restoreAllMocks()
+      fs.rmSync(base, { recursive: true, force: true })
+    }
   })
 
   it('should find Windows PowerShell without SystemRoot', () => {

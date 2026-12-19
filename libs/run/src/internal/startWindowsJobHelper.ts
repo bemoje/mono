@@ -1,5 +1,6 @@
 import { WINDOWS_JOB_HELPER_SCRIPT } from './WINDOWS_JOB_HELPER_SCRIPT'
 import cp from 'node:child_process'
+import crypto from 'node:crypto'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -27,7 +28,7 @@ export function startWindowsJobHelper(script = WINDOWS_JOB_HELPER_SCRIPT): {
   canAsk: () => boolean
   ask: (pid: number, startedAtMs: number) => boolean
 } {
-  const statusFile = path.join(os.tmpdir(), `bemoje-run-job-helper-${process.pid}-${Date.now()}`)
+  const statusFile = path.join(os.tmpdir(), `bemoje-run-job-helper-${crypto.randomUUID()}`)
   const { SystemRoot = 'C:\\Windows' } = process.env
   const helper = cp.spawn(
     path.win32.join(SystemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe'),
