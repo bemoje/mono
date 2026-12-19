@@ -46,7 +46,7 @@
     "prettier-plugin-powershell": "^2.2.1",
     "publint": "^0.3.25",
     "semver": "^7.8.6",
-    "tsup": "^8.5.1",
+    "tsup": "^9.0.0",
     "tsx": "^4.23.15",
     "type-fest": "^6.0.3",
     "typescript": "^6.0.3",
@@ -59,8 +59,7 @@
   },
   "resolutions": {
     "tar": "^8.0.2",
-    "esbuild@npm:^0.27.0": "^0.28.2",
-    "tsup@npm:^8.5.1": "patch:tsup@npm%3A8.5.1#~/.yarn/patches/tsup-npm-8.5.1-41f4f7d59b.patch"
+    "tsup@npm:^9.0.0": "patch:tsup@npm%3A9.0.0#~/.yarn/patches/tsup-npm-9.0.0-9e23402a4f.patch"
   },
   "license": "MIT",
   "author": {

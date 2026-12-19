@@ -25,28 +25,28 @@ import { valuesArray } from './valuesArray'
 // symbol as `inspect.custom` of node's util module, which is not imported, so that this also loads outside node.
 const INSPECT: unique symbol = Symbol.for('nodejs.util.inspect.custom')
 
-declare module './ExtMap' {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  export interface ExtMap<K = any, V = any> extends Map<K, V> {
-    load(entries: Iterable<[K, V]>): this
-    sort(compare: (a: [K, V], b: [K, V]) => number): this
-    sortByKeys(compare: (a: K, b: K) => number): this
-    sortByValues(compare: (a: V, b: V) => number): this
-    reverse(): this
-    update(key: K, update: (value: V | undefined, key: K, map: this) => V): this
-    getOrDefault(key: K, factory: (key: K, map: this) => V): V
-    keysArray(): K[]
-    valuesArray(): V[]
-    entriesArray(): [K, V][]
-    toMap(): Map<K, V>
-    toObject<K extends string, V>(): Record<K, V>
-    toObject<K, V>(): Record<Extract<K, PropertyKey> | string, V>
-    reduce<R>(reducer: (accumulator: R, value: V, key: K) => R, initialValue: R): R
-    map<NewK, NewV>(mapper: (value: V, key: K) => [NewK, NewV]): ExtMap<NewK, NewV>
-    mapKeys<NewK>(mapper: (key: K, value: V) => NewK): ExtMap<NewK, V>
-    mapValues<NewV>(mapper: (value: V, key: K) => NewV): ExtMap<K, NewV>
-    filter(predicate: (value: V, key: K) => boolean): ExtMap<K, V>
-  }
+// The methods that the class defines on its prototype. Merged into the class here, not by augmenting a module: the
+// built declaration file has no module of that name to augment.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export interface ExtMap<K = any, V = any> extends Map<K, V> {
+  load(entries: Iterable<[K, V]>): this
+  sort(compare: (a: [K, V], b: [K, V]) => number): this
+  sortByKeys(compare: (a: K, b: K) => number): this
+  sortByValues(compare: (a: V, b: V) => number): this
+  reverse(): this
+  update(key: K, update: (value: V | undefined, key: K, map: this) => V): this
+  getOrDefault(key: K, factory: (key: K, map: this) => V): V
+  keysArray(): K[]
+  valuesArray(): V[]
+  entriesArray(): [K, V][]
+  toMap(): Map<K, V>
+  toObject<K extends string, V>(): Record<K, V>
+  toObject<K, V>(): Record<Extract<K, PropertyKey> | string, V>
+  reduce<R>(reducer: (accumulator: R, value: V, key: K) => R, initialValue: R): R
+  map<NewK, NewV>(mapper: (value: V, key: K) => [NewK, NewV]): ExtMap<NewK, NewV>
+  mapKeys<NewK>(mapper: (key: K, value: V) => NewK): ExtMap<NewK, V>
+  mapValues<NewV>(mapper: (value: V, key: K) => NewV): ExtMap<K, NewV>
+  filter(predicate: (value: V, key: K) => boolean): ExtMap<K, V>
 }
 
 /**
@@ -76,7 +76,7 @@ declare module './ExtMap' {
  *   .load(filter(([k, v]) => v > 5, extMap))
  * ```
  */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-declaration-merging
 export class ExtMap<K = any, V = any> extends Map<K, V> {
   constructor(iterable?: Iterable<readonly [K, V]> | null | undefined)
   constructor(obj?: Record<Extract<K, PropertyKey>, V>)

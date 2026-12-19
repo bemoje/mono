@@ -1,0 +1,27 @@
+diff --git a/dist/index.js b/dist/index.js
+index 74f7a60c31cfc2f90ad90ab3137751b31a342b46..109983071bc3166f28d54e212620774c64a78359 100644
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -943,7 +943,7 @@ var treeShakingPlugin = ({
+         interop: "auto",
+         format: this.format,
+         file: info.path,
+-        sourcemap: !!this.options.sourcemap,
++        sourcemap: this.options.sourcemap ? "hidden" : false,
+         compact: !!this.options.minify,
+         name
+       });
+diff --git a/dist/rollup.js b/dist/rollup.js
+index 114ded6aee9ebcb36fa569ab2bc40e265a2ed658..0c0ce6fbb39b5abf55be52c447194ab8b9cb1db9 100644
+--- a/dist/rollup.js
++++ b/dist/rollup.js
+@@ -9513,7 +9513,8 @@ declare const ${defaultExport}: {`,
+         };
+       } else if (ts2.sys.fileExists(fileName)) {
+         if (programs.length > 0 && DTS_EXTENSIONS.test(fileName)) {
+-          const shouldBundleExternal = resolvedOptions.includeExternal.length > 0 || resolvedOptions.respectExternal;
++          // tsup resolves what it bundles itself (--dts-resolve): a program for each .d.ts of a package runs out of memory
++          const shouldBundleExternal = true;
+           if (shouldBundleExternal) {
+             return { code };
+           }

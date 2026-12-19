@@ -14,8 +14,7 @@
     // of a config asks. Allowed because nothing is emitted from here.
     "allowImportingTsExtensions": true,
     // TypeScript 6 refuses baseUrl unless told that the deprecation is known; TypeScript 7 will not have it at all.
-    // It stays for now: tsup 8 needs it to find the workspace libs (paths) when it writes a lib's declaration file,
-    // and tsup 9, which does not, runs out of memory on that same build.
+    // It stays for now: without it TypeScript cannot name the types of execa that a few functions infer (TS2883).
     "baseUrl": "./",
     "ignoreDeprecations": "6.0",
     // TypeScript 6 no longer takes in every @types package by itself: node's types are named here.

@@ -23,7 +23,7 @@
   "devDependencies": {
     "date-fns": "^4.4.0",
     "es-toolkit": "^1.53.2",
-    "tsup": "^8.5.1"
+    "tsup": "^9.0.0"
   },
   "dependencies": {
     "@bemoje/string": "workspace:^"

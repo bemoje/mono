@@ -27,7 +27,7 @@
   ],
   "devDependencies": {
     "@bemoje/run": "workspace:^",
-    "tsup": "^8.5.1"
+    "tsup": "^9.0.0"
   },
   "dependencies": {
     "@bemoje/node": "workspace:^",

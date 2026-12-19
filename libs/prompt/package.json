@@ -22,7 +22,7 @@
   },
   "devDependencies": {
     "@inquirer/testing": "^4.0.0",
-    "tsup": "^8.5.1"
+    "tsup": "^9.0.0"
   },
   "keywords": [
     "prompt",

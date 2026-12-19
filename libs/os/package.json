@@ -23,7 +23,7 @@
   "devDependencies": {
     "@types/command-exists": "^1.2.3",
     "@types/fs-extra": "^11.0.4",
-    "tsup": "^8.5.1"
+    "tsup": "^9.0.0"
   },
   "dependencies": {
     "@bemoje/run": "workspace:^",

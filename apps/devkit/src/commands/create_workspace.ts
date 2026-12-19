@@ -32,7 +32,7 @@ export async function createLibsWorkspaceAction(ctx: RunContextOf<DevkitCommands
   const tsconfigJsonPath = upath.join(lib.path, repo.workspace.tsconfig)
   const indexTsPath = upath.join(lib.srcDir, repo.workspace.entry.lib)
 
-  const { packageManager } = fs.readJsonSync(repo.paths.packageJson)
+  const rootPackageJson = fs.readJsonSync(repo.paths.packageJson)
 
   // The path of the lib in tsconfig.paths.json, and its files
   const tsconfigPaths = repo.paths.tsconfigPaths
@@ -41,7 +41,7 @@ export async function createLibsWorkspaceAction(ctx: RunContextOf<DevkitCommands
   const outputs: [string, string][] = [
     [tsconfigPaths, `${JSON.stringify(tsconfigBasePathsJson, null, 2)}\n`],
     [tsupConfigPath, renderTsupConfigOfNewLib()],
-    [packageJsonPath, renderPackageJsonOfNewLib(scopedLibraryName, packageManager)],
+    [packageJsonPath, renderPackageJsonOfNewLib(scopedLibraryName, rootPackageJson)],
     [readmeMdPath, renderReadmeOfNewLib(scopedLibraryName)],
     [tsconfigJsonPath, renderTsconfigJsonOfNewLib()],
     [indexTsPath, renderIndexTsOfNewLib()],
