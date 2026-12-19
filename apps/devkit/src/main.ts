@@ -1,3 +1,4 @@
+import { applyColorRule } from './lib/applyColorRule'
 import { cli } from './cli'
 import { enterRepoRoot } from './lib/enterRepoRoot'
 import { runCli } from '@bemoje/cli/runCli'
@@ -7,6 +8,7 @@ import { runCli } from '@bemoje/cli/runCli'
  * version.
  */
 async function main() {
+  applyColorRule()
   // The commands read and write by paths from the repo root, so that is where they run, wherever in the repo devkit
   // is started
   const repoRoot = enterRepoRoot()

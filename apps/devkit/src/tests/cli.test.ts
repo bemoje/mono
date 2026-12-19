@@ -114,11 +114,12 @@ describe('cli', () => {
       expect(order).toEqual(['cleanup', 'vitest precommit'])
       expect(
         vi.mocked(console.log).mock.calls.map(([name, done]) => {
-          return [name, done]
+          return [stripVTControlCharacters(name), done]
         })
       ).toEqual([
-        ['cleanup', expect.stringContaining('DONE')],
-        ['vitest precommit', expect.stringContaining('DONE')],
+        ['cleanup', expect.stringContaining('OK')],
+        ['vitest precommit', expect.stringContaining('OK')],
+        [expect.stringContaining('PASS'), expect.any(String)],
       ])
       expect(process.exitCode).toBeUndefined()
     })
