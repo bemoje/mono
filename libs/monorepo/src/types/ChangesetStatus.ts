@@ -1,3 +1,4 @@
+import type { ChangesetNaming } from './ChangesetNaming'
 import type { ChangesetStatusRow } from './ChangesetStatusRow'
 import type { ConfigProblem } from './ConfigProblem'
 
@@ -7,6 +8,8 @@ export interface ChangesetStatus {
   rows: ChangesetStatusRow[]
   /** How many published workspaces have nothing unreleased. */
   unchanged: number
+  /** The private workspaces that a changeset names, with the changesets: they are never applied, so each is a failure. */
+  privateNamed: { name: string; changesets: ChangesetNaming[] }[]
   /**
    * What every build reads that changed since the last release, which is the commit that last changed the version of
    * any workspace: no workspace is listed for it. Undefined when nothing did.

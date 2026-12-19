@@ -19,7 +19,7 @@ Started on `dev`, before step 1: commit and push as [/push](push.md) says, its g
 6. Fix the cause, not the check: no disabled rule, skipped test, lowered threshold or ignore entry. A fix that would change what a published function does: stop and ask. It cannot be made to pass: stop, nothing is versioned, pushed or published.
 7. Commit what the gates changed, again as commit.md says.
 8. `yarn dk changeset status`: every `ok: changeset` is a waiting bump. A waiting `major` that you chose yourself in this run: ask before applying.
-9. `yarn dk changeset version`, left out when no bump waits (a version bumped by hand is still published). It refuses on a `DOUBLE BUMP`: stop and show the lines.
+9. `yarn dk changeset version`, left out when no bump waits (a version bumped by hand is still published). It refuses on a `DOUBLE BUMP` or `PRIVATE IN A CHANGESET`: stop and show the lines.
 10. `git diff` of the `package.json` and `CHANGELOG.md` files that step 9 changed: each version and entry is what is meant to go to npm. Not: stop, and say which.
 11. `git add --all`, then `git commit -m "chore: version packages"`: it needs no changeset of its own. Then `yarn dk changeset status` must list no workspace but those that are `ok: seen`.
 12. `git push`. Refused: stop, never force it.

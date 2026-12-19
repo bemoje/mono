@@ -87,4 +87,23 @@ describe(getChangesetStatus.name, () => {
   it('should say ok: seen for a workspace whose changed files a mark covers', () => {
     expect(verdictOf({ seen: true })).toEqual(['ok: seen'])
   })
+
+  it('should list a private workspace that a changeset names, and no other', () => {
+    const named: ChangesetNaming[] = [{ file: 'one.md', bump: 'minor', added: CHANGESET_COMMIT }]
+    vi.mocked(getWorkspaces).mockReturnValue([
+      createTestWorkspace('@fix/a', 'libs/a', { version: '1.0.0' }),
+      createTestWorkspace('@fix/p', 'libs/p', { private: true }),
+      createTestWorkspace('@fix/q', 'libs/q', { private: true }),
+    ])
+    vi.mocked(readChangesets).mockReturnValue(
+      new Map([
+        ['@fix/a', named],
+        ['@fix/p', named],
+      ])
+    )
+    vi.mocked(runProgramSync).mockReturnValue({ stdout: '' } as never)
+    expect(getChangesetStatus({ sharedBuildFiles: [] }).privateNamed).toEqual([
+      { name: '@fix/p', changesets: named },
+    ])
+  })
 })

@@ -1,6 +1,7 @@
 import type { ChangesetStatus } from '@bemoje/monorepo/ChangesetStatus'
 import type { ChangesetStatusRow } from '@bemoje/monorepo/ChangesetStatusRow'
 import { afterEach } from 'vitest'
+import { changesetStatusAction } from '../commands/changeset'
 import { changesetVersionAction } from '../commands/changeset'
 import { createRunContext } from './helpers/createRunContext'
 import { describe } from 'vitest'
@@ -54,9 +55,23 @@ const doubleBump: ChangesetStatusRow = {
   bundleOnly: false,
 }
 
-function versionWith(rows: ChangesetStatus['rows']) {
-  vi.mocked(getChangesetStatus).mockReturnValue({ rows, unchanged: 0, releasedAt: {}, problems: [] })
-  const logger = { log: vi.fn(), warn: vi.fn(), error: vi.fn() }
+const privateNamed: ChangesetStatus['privateNamed'] = [
+  { name: '@fix/p', changesets: [{ file: 'two.md', bump: 'minor', added: 'c2' }] },
+]
+
+function statusWith(rows: ChangesetStatus['rows'], named: ChangesetStatus['privateNamed'] = []) {
+  vi.mocked(getChangesetStatus).mockReturnValue({
+    rows,
+    unchanged: 0,
+    releasedAt: {},
+    privateNamed: named,
+    problems: [],
+  })
+  return { log: vi.fn(), warn: vi.fn(), error: vi.fn() }
+}
+
+function versionWith(rows: ChangesetStatus['rows'], named?: ChangesetStatus['privateNamed']) {
+  const logger = statusWith(rows, named)
   return changesetVersionAction(createRunContext<Parameters<typeof changesetVersionAction>[0]>({ logger }))
 }
 
@@ -78,6 +93,13 @@ describe(changesetVersionAction.name, () => {
     expect(runInstall).not.toHaveBeenCalled()
   })
 
+  it('should refuse on a changeset that names a private workspace without running changeset version', async () => {
+    await versionWith([], privateNamed)
+    expect(process.exitCode).toBe(1)
+    expect(runChangesetCli).not.toHaveBeenCalled()
+    expect(runInstall).not.toHaveBeenCalled()
+  })
+
   it('should set the exit code from the changeset CLI', async () => {
     vi.mocked(runChangesetCli).mockResolvedValue(failedWith(3))
     await versionWith([])
@@ -92,5 +114,25 @@ describe(changesetVersionAction.name, () => {
     await versionWith([])
     expect(process.exitCode).toBe(2)
     expect(writeSeenMarks).not.toHaveBeenCalled()
+  })
+})
+
+describe(changesetStatusAction.name, () => {
+  afterEach(() => {
+    vi.resetAllMocks()
+    process.exitCode = undefined
+  })
+
+  it('should fail and name the changeset file and the private workspace it names', async () => {
+    const logger = statusWith([], privateNamed)
+    await changesetStatusAction(createRunContext<Parameters<typeof changesetStatusAction>[0]>({ logger }))
+    expect(process.exitCode).toBe(1)
+    expect(logger.log).toHaveBeenCalledWith(expect.stringContaining('two.md names @fix/p'))
+  })
+
+  it('should pass when no changeset names a private workspace', async () => {
+    const logger = statusWith([])
+    await changesetStatusAction(createRunContext<Parameters<typeof changesetStatusAction>[0]>({ logger }))
+    expect(process.exitCode).toBeUndefined()
   })
 })

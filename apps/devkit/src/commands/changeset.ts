@@ -12,6 +12,7 @@
  * their changelogs. The names are the package names, the same in the repo and on npm ('@bemoje/string',
  * '@bemoje/devkit'). A version is bumped by a changeset or by hand, never both: `changeset version` adds its bump to
  * whatever version is in package.json. Step 1 reports that as DOUBLE BUMP and step 5 refuses to run while there is one.
+ * A private workspace gets no changeset: the changesets CLI never applies it, so step 1 fails on one and step 5 refuses.
  *
  * A change that alters nothing that is built or published (a renamed import in a build config) needs no version. `seen`
  * writes a mark to .changeset/seen.json: the files, the hash of each one's content and why. Step 1 then says `ok: seen`,
@@ -61,7 +62,7 @@ function status(): ChangesetStatus {
   })
 }
 
-/** Step 1: print the table. Exits with 1 on a DOUBLE BUMP. */
+/** Step 1: print the table. Exits with 1 on a DOUBLE BUMP or a changeset that names a private workspace. */
 export async function changesetStatusAction(ctx: RunContextOf<DevkitCommands['changeset']['commands']['status']>) {
   if (!printStatus(status(), ctx)) {
     process.exitCode = 1
@@ -219,7 +220,7 @@ export async function changesetPlanAction() {
 }
 
 /**
- * Step 5: apply the changesets, refusing on a DOUBLE BUMP, then install with the package manager of the repo, and remove
+ * Step 5: apply the changesets, refusing on a DOUBLE BUMP or a private workspace in a changeset, then install with the package manager of the repo, and remove
  * the marks of what is released and the dead ones (`pruneSeenMarks`). Nothing is committed or published.
  */
 export async function changesetVersionAction(
@@ -272,8 +273,11 @@ function needingChangeset({ rows }: ChangesetStatus) {
   }
 }
 
-/** Prints the table of step 1. False when it holds a DOUBLE BUMP. */
-function printStatus({ rows, unchanged, shared, problems }: ChangesetStatus, { logger }: RunContext): boolean {
+/** Prints the table of step 1. False when it holds a DOUBLE BUMP or a changeset that names a private workspace. */
+function printStatus(
+  { rows, unchanged, shared, problems, privateNamed }: ChangesetStatus,
+  { logger }: RunContext
+): boolean {
   // What could not be read of the build settings is left out, as the build leaves it out: a warning, not a failure
   for (const problem of problems) {
     logger.warn(`warning: ${problem.message}`)
@@ -290,17 +294,25 @@ function printStatus({ rows, unchanged, shared, problems }: ChangesetStatus, { l
     )
   }
 
-  if (
-    rows.some((row) => {
-      return row.verdict === 'DOUBLE BUMP'
-    })
-  ) {
+  const doubleBump = rows.some((row) => {
+    return row.verdict === 'DOUBLE BUMP'
+  })
+  if (doubleBump) {
     logger.log(
       '\nDOUBLE BUMP: `changeset version` would bump these once more. Take the package out of the changeset it is named\nin (delete the file if that leaves it empty), or set its version back and let the changeset bump it.'
     )
-    return false
   }
-  return true
+  if (privateNamed.length) {
+    const lines = privateNamed.flatMap(({ name, changesets }) => {
+      return changesets.map((cs) => {
+        return `${cs.file} names ${name}`
+      })
+    })
+    logger.log(
+      `\nPRIVATE IN A CHANGESET: a private workspace gets none, \`changeset version\` never applies it.\n${indented(lines)}\nTake the package out of the changeset (delete the file if that leaves it empty).`
+    )
+  }
+  return !doubleBump && !privateNamed.length
 }
 
 /** The words that go with the verdict of a row */

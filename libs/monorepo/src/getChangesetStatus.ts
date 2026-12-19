@@ -1,4 +1,5 @@
 import repo from '../../../repo.config.ts'
+import type { ChangesetNaming } from './types/ChangesetNaming'
 import type { ChangesetStatus } from './types/ChangesetStatus'
 import type { ChangesetStatusRow } from './types/ChangesetStatusRow'
 import type { ChangesetVerdict } from './types/ChangesetVerdict'
@@ -61,6 +62,8 @@ const SHARED_ROOT_FIELDS = ['dependencies', 'devDependencies', 'repository', 'au
  *   against the release it is at (`getSeenWhy`). A mark never counts for a changeset or a bump by hand.
  * - `DOUBLE BUMP`: bumped by hand and still named in a changeset that was written before the bump, so that
  *   `changeset version` would bump it once more.
+ *
+ * A changeset that names a private workspace is never applied by `changeset version`: each such name is in `privateNamed`.
  *
  * @param options.sharedBuildFiles - What every build reads besides the workspaces, as paths from the repo root.
  */
@@ -267,7 +270,28 @@ export function getChangesetStatus(options: { sharedBuildFiles: string[] }): Cha
     shared = changed.length ? { commit, changed } : undefined
   }
 
-  return { rows, unchanged, releasedAt, ...(shared ? { shared } : {}), problems }
+  return {
+    rows,
+    unchanged,
+    releasedAt,
+    privateNamed: privateNamedIn(changesets),
+    ...(shared ? { shared } : {}),
+    problems,
+  }
+}
+
+/** The private workspaces that the changesets name, by name. */
+function privateNamedIn(changesets: Map<string, ChangesetNaming[]>): ChangesetStatus['privateNamed'] {
+  return getWorkspaces()
+    .filter((ws) => {
+      return ws.isPrivate && changesets.has(ws.name)
+    })
+    .map((ws) => {
+      return { name: ws.name, changesets: changesets.get(ws.name) ?? [] }
+    })
+    .sort((a, b) => {
+      return a.name < b.name ? -1 : 1
+    })
 }
 
 /**
