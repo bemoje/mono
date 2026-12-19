@@ -1,5 +1,5 @@
 ---
-description: From dev or main. Merge dev into main, commit, pass the two gates, apply the changesets, push, build and publish to npm from main, then bring dev up
+description: From dev or main. Merge dev into main, fix the Dependabot alerts, commit, pass the two gates, apply the changesets, push, build and publish to npm from main, then bring dev up
 argument-hint: '[what to do differently]'
 ---
 
@@ -14,16 +14,18 @@ Started on `dev`, before step 1: commit and push as [/push](push.md) says, its g
 1. `git branch --show-current` must print `main`. On any other branch or a detached HEAD: stop. No other switch of branch or merge than the ones written here.
 2. `git fetch`. Behind upstream: stop.
 3. The npm token: `NPM_TOKEN` is set in the environment, or `.env` has a line starting with `NPM_TOKEN=`. Check it without reading or printing the value. Missing: stop.
-4. Commit as `.claude/commands/commit.md` says, changesets included.
-5. `yarn prepush`, then `yarn prepublish`. After a fix, run both again from the start.
-6. Fix the cause, not the check: no disabled rule, skipped test, lowered threshold or ignore entry. A fix that would change what a published function does: stop and ask. It cannot be made to pass: stop, nothing is versioned, pushed or published.
-7. Commit what the gates changed, again as commit.md says.
-8. `yarn dk changeset status`: every `ok: changeset` is a waiting bump. A waiting `major` that you chose yourself in this run: ask before applying.
-9. `yarn dk changeset version`, left out when no bump waits (a version bumped by hand is still published). It refuses on a `DOUBLE BUMP` or `PRIVATE IN A CHANGESET`: stop and show the lines.
-10. `git diff` of the `package.json` and `CHANGELOG.md` files that step 9 changed: each version and entry is what is meant to go to npm. Not: stop, and say which.
-11. `git add --all`, then `git commit -m "chore: version packages"`: it needs no changeset of its own. Then `yarn dk changeset status` must list no workspace but those that are `ok: seen`.
-12. `git push`. Refused: stop, never force it.
-13. Check once more that the branch is `main`. Not `main`: stop. Then, each only when the one before succeeded: `yarn dk build --all`, `yarn dk publish 'libs/*'`, `yarn dk publish 'apps/*'`.
-14. After a failure, running them again is safe: what is already on npm is skipped. A fix that changes a file goes back through steps 4 to 12 before building again. Never raise a version by hand to get past it.
-15. npm refuses the token (401, 403, a one-time password): stop, and say which packages were published and which were not.
-16. `git checkout dev`, `git merge main`, `git push`: then `git log dev..main --oneline` prints nothing. Report what was published as `name@version`, the commits, the branches pushed, and which branch is checked out. After a stop, say which branch is checked out and do not switch.
+4. Open Dependabot alerts: `gh api 'repos/{owner}/{repo}/dependabot/alerts?state=open' --paginate --jq '.[] | "#\(.number) \(.security_vulnerability.severity) \(.security_vulnerability.package.name) \(.security_vulnerability.vulnerable_version_range) -> \(.security_vulnerability.first_patched_version.identifier // "none")"'`. It fails: stop. Keep the list. GitHub reads the alerts from `main`, so each stays open until the push of step 13. Fix each in the tree: `yarn why <package>` shows the versions in use, and the package is raised with `yarn up <package>` (or `yarn up -R <package>`), or with a `resolutions` entry in the root `package.json` when a dependent holds it back, until no version in the vulnerable range is left. No patched version, or it cannot be raised: stop and ask.
+5. Commit as `.claude/commands/commit.md` says, changesets included.
+6. `yarn prepush`, then `yarn prepublish`. After a fix, run both again from the start.
+7. Fix the cause, not the check: no disabled rule, skipped test, lowered threshold or ignore entry. A fix that would change what a published function does: stop and ask. It cannot be made to pass: stop, nothing is versioned, pushed or published.
+8. Commit what the gates changed, again as commit.md says.
+9. `yarn dk changeset status`: every `ok: changeset` is a waiting bump. A waiting `major` that you chose yourself in this run: ask before applying.
+10. `yarn dk changeset version`, left out when no bump waits (a version bumped by hand is still published). It refuses on a `DOUBLE BUMP` or `PRIVATE IN A CHANGESET`: stop and show the lines.
+11. `git diff` of the `package.json` and `CHANGELOG.md` files that step 10 changed: each version and entry is what is meant to go to npm. Not: stop, and say which.
+12. `git add --all`, then `git commit -m "chore: version packages"`: it needs no changeset of its own. Then `yarn dk changeset status` must list no workspace but those that are `ok: seen`.
+13. `git push`. Refused: stop, never force it.
+14. List the open alerts again as in step 4: every alert of the first list must be gone. GitHub reads the push first, so look again every 30 seconds for up to five minutes before calling one still open. Still open: stop, and say which.
+15. Check once more that the branch is `main`. Not `main`: stop. Then, each only when the one before succeeded: `yarn dk build --all`, `yarn dk publish 'libs/*'`, `yarn dk publish 'apps/*'`.
+16. After a failure, running them again is safe: what is already on npm is skipped. A fix that changes a file goes back through steps 5 to 14 before building again. Never raise a version by hand to get past it.
+17. npm refuses the token (401, 403, a one-time password): stop, and say which packages were published and which were not.
+18. `git checkout dev`, `git merge main`, `git push`: then `git log dev..main --oneline` prints nothing. Report what was published as `name@version`, the alerts that were closed, the commits, the branches pushed, and which branch is checked out. After a stop, say which branch is checked out and do not switch.
