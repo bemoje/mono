@@ -66,7 +66,7 @@ The scripts of the root `package.json`:
 - `yarn gateLog`: follow the newest gate log live.
 - `yarn startWorkApp`: start the site of the work app, and open it in the browser.
 
-The gates run their checks with `yarn dk run`: in one process, in order, stopping at the first that fails. The commands fix what they can: there is no `--fix`. `package.json` has the exact lists.
+The gates are the bash scripts of `scripts/` (`precommit.sh`, `prepush.sh`, `prepublish.sh`), one step a line: they need bash, which Git for Windows gives. They run their checks with `yarn dk run`: in one process, in order, stopping at the first that fails. The commands fix what they can: there is no `--fix`. The scripts have the exact lists.
 
 ### Devkit commands
 
@@ -199,6 +199,8 @@ The tags:
   - `.claude/commands/*.md`
 - `schema`: a JSON schema
   - `**/*.schema.json`
+- `gate`: a gate: the steps of `yarn precommit`, `prepush` or `prepublish`, one a line
+  - `scripts/*.sh`
 - `lockfile`: the versions installed, written by yarn
   - `yarn.lock`
 - `patch`: a patch of a dependency that yarn applies at install (`yarn patch`): byte-exact, never formatted

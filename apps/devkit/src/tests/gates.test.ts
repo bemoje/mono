@@ -9,19 +9,34 @@ import upath from 'upath'
 
 const GATES = ['precommit', 'prepush', 'prepublish'] as const
 
-const scripts: Record<string, string> = fs.readJsonSync(upath.join(getRepoRootDirpath(), 'package.json')).scripts
+const root = getRepoRootDirpath()
+
+const scripts: Record<string, string> = fs.readJsonSync(upath.join(root, 'package.json')).scripts
+
+function linesOf(gate: string) {
+  return fs
+    .readFileSync(upath.join(root, 'scripts', `${gate}.sh`), 'utf8')
+    .split('\n')
+    .filter((line) => {
+      return line.trim() && !line.startsWith('#')
+    })
+}
 
 function partsOf(gate: string) {
-  const parts = scripts[gate].split(' && ')
-  const passes = parts.at(-1)
-  const run = parts.at(-2)!
-  const steps = run
-    .replace('yarn dk run ', '')
-    .match(/'[^']*'|\S+/g)!
+  const lines = linesOf(gate)
+  const start = lines.findIndex((line) => {
+    return line.startsWith('yarn dk run')
+  })
+  const passes = lines.at(-1)
+  const steps = lines
+    .slice(start + 1, -1)
+    .map((line) => {
+      return line.trim().replace(/ \\$/, '')
+    })
     .map((step) => {
       return step.replaceAll("'", '')
     })
-  return { steps, passes }
+  return { steps, passes, lines, start }
 }
 
 function stepsWithoutVitest(gate: string) {
@@ -30,7 +45,7 @@ function stepsWithoutVitest(gate: string) {
   })
 }
 
-describe('the gates of package.json', () => {
+describe('the gates of scripts/', () => {
   it('should name the steps of precommit, prepush and prepublish in order', () => {
     const cleanChecks = ['cleanup', 'missing-dependencies', 'constraints']
     const checks = ['eslint', 'prettier', 'typecheck']
@@ -64,6 +79,20 @@ describe('the gates of package.json', () => {
         expect(command, `${gate}: ${step}`).toBeDefined()
         expect(!subcommand || findCommand(command!, subcommand), `${gate}: ${step}`).toBeTruthy()
       }
+    }
+  })
+
+  it('should be run by the script of the same name in package.json', () => {
+    for (const gate of GATES) {
+      expect(scripts[gate]).toBe(`bash scripts/${gate}.sh`)
+    }
+  })
+
+  it('should stop at a failing step, and not have a step on the line of yarn dk run', () => {
+    for (const gate of GATES) {
+      expect(linesOf(gate)[0], gate).toBe('set -euo pipefail')
+      const { lines, start } = partsOf(gate)
+      expect(lines[start], gate).toBe('yarn dk run \\')
     }
   })
 

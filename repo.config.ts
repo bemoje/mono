@@ -48,6 +48,8 @@ const paths = {
   lockfile: 'yarn.lock',
   /** The patches of dependencies that yarn applies at install, made with `yarn patch`. */
   yarnPatches: '.yarn/patches',
+  /** The gates, one bash script each: `yarn precommit`, `yarn prepush` and `yarn prepublish` run them. */
+  scripts: 'scripts',
   /** The secrets of this machine, as the npm token: never in git. */
   env: '.env',
   nodeModules: 'node_modules',
@@ -156,6 +158,10 @@ const tags = {
   },
   prompt: { files: '.claude/commands/*.md', what: 'the prompt of a slash command of Claude Code' },
   schema: { files: '**/*.schema.json', what: 'a JSON schema' },
+  gate: {
+    files: `${paths.scripts}/*.sh`,
+    what: 'a gate: the steps of `yarn precommit`, `prepush` or `prepublish`, one a line',
+  },
   lockfile: { files: paths.lockfile, what: 'the versions installed, written by yarn' },
   patch: {
     files: `${paths.yarnPatches}/*.patch`,

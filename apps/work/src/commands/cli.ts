@@ -126,7 +126,7 @@ export const cli = new Command('work')
 
   .addCommand('gate-passed', (cmd) => {
     return cmd
-      .setSummary('Record that a gate passed, with what git says: the gate scripts of package.json run it.')
+      .setSummary('Record that a gate passed, with what git says: the gate scripts of scripts/ run it.')
       .addArgument('<gate>', { description: 'precommit, prepush or prepublish.' })
       .setAction((gate) => {
         try {

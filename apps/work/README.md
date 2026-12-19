@@ -36,7 +36,7 @@ Names tie each commit, sub agent and paper to what it was for.
 - `close [name]` closes a work or a task, by any of its names, once it may; `--given-up` closes it whatever it owes.
 - `find [word]` prints the open works and tasks, or those a word names. `file --name <name>` prints the path of a new paper in a work's folder.
 - `event <type>` records an event by hand, an option for each of its fields.
-- `gate-passed <gate>` is run by the gate scripts of the root `package.json`, and prints `gate passed: <gate> on <short sha>` once it has recorded the pass, so a passing run's log ends with it. `gate-log` prints the newest gate log and follows it until Ctrl+C; a newer one is followed when it starts. `views` writes the status file again. `serve` runs the site. `laws` writes `.claude/laws.md`.
+- `gate-passed <gate>` is run by the gate scripts of `scripts/`, and prints `gate passed: <gate> on <short sha>` once it has recorded the pass, so a passing run's log ends with it. `gate-log` prints the newest gate log and follows it until Ctrl+C; a newer one is followed when it starts. `views` writes the status file again. `serve` runs the site. `laws` writes `.claude/laws.md`.
 
 ## State
 
