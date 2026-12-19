@@ -42,6 +42,8 @@ const paths = {
   gitignore: '.gitignore',
   yarnrc: '.yarnrc.yml',
   lockfile: 'yarn.lock',
+  /** The patches of dependencies that yarn applies at install, made with `yarn patch`. */
+  yarnPatches: '.yarn/patches',
   /** The secrets of this machine, as the npm token: never in git. */
   env: '.env',
   nodeModules: 'node_modules',
@@ -151,11 +153,15 @@ const tags = {
   prompt: { files: '.claude/commands/*.md', what: 'the prompt of a slash command of Claude Code' },
   schema: { files: '**/*.schema.json', what: 'a JSON schema' },
   lockfile: { files: paths.lockfile, what: 'the versions installed, written by yarn' },
+  patch: {
+    files: `${paths.yarnPatches}/*.patch`,
+    what: 'a patch of a dependency that yarn applies at install (`yarn patch`): byte-exact, never formatted',
+  },
 
   // whose config a file is
   package: [PACKAGE_JSON, `<workspace>/${PACKAGE_JSON}`],
   repo: paths.repoConfig,
-  yarn: [paths.yarnrc, '.env.yarn'],
+  yarn: [paths.yarnrc, '.env.yarn', `${paths.yarnPatches}/*.patch`],
   git: ['.gitattributes', paths.gitignore],
   typescript: [TSCONFIG, paths.tsconfigPaths, `<workspace>/${TSCONFIG}`],
   eslint: 'eslint.config.ts',

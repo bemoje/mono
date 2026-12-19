@@ -199,6 +199,8 @@ The tags:
   - `**/*.schema.json`
 - `lockfile`: the versions installed, written by yarn
   - `yarn.lock`
+- `patch`: a patch of a dependency that yarn applies at install (`yarn patch`): byte-exact, never formatted
+  - `.yarn/patches/*.patch`
 - `package`
   - `package.json`
   - `<workspace>/package.json`
@@ -207,6 +209,7 @@ The tags:
 - `yarn`
   - `.yarnrc.yml`
   - `.env.yarn`
+  - `.yarn/patches/*.patch`
 - `git`
   - `.gitattributes`
   - `.gitignore`
