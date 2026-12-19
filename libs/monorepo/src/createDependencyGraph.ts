@@ -25,7 +25,7 @@ const NODE_MODULES = `${repo.paths.nodeModules}/`
  * repo root and the 'exports' of package.json files. Files with a semantic extname prefix (example files, benchmarks,
  * declarations etc.) are left out, and so are test files unless `includeTests` is set and config files unless
  * `includeConfigs` is. Packages in node_modules
- * are not followed, unless `followPackages` is set.
+ * are not followed, unless `followPackages` is set. The string of a `tsImport('<specifier>')` call is an import too.
  *
  * Analyzing a whole repo takes around a second, so create the graph once and pass it to the functions that
  * read from it.
@@ -59,6 +59,7 @@ export async function createDependencyGraph(options: CreateDependencyGraphOption
     {
       baseDir: root,
       tsPreCompilationDeps: true,
+      exoticRequireStrings: ['tsImport'],
       ...(!options.followPackages && { doNotFollow: { path: [NODE_MODULES] } }),
       // Only the repo's own files are excluded: packages often resolve to a file in 'dist' or to a '.d.ts' file.
       exclude: {

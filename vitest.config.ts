@@ -7,8 +7,9 @@ import { tsImport } from 'tsx/esm/api'
 import upath from 'upath'
 
 // The libs of the repo are TypeScript, whose files import each other without an extension: vite's loader of a config
-// leaves a package of the repo to node, which cannot load them, so tsx loads them, for this file only. The imports of
-// their types above are what the import graph that selects the tests follows: a change in them runs the tests again.
+// leaves a package of the repo to node, which cannot load them, so tsx loads them, for this file only. The import graph
+// that selects the tests follows each `tsImport('<specifier>')` as an import (`createDependencyGraph`), so a change in
+// them, or in what they import, runs every test. The imports of their types above are only for the casts.
 const { getRepoTags } = (await tsImport('@bemoje/monorepo/getRepoTags', import.meta.url)) as typeof GetRepoTags
 const { globsOf } = (await tsImport('@bemoje/tags/globsOf', import.meta.url)) as typeof GlobsOf
 
@@ -63,7 +64,7 @@ export default defineConfig({
         lines: 100,
       },
 
-      // In a watch session (`yarn test-watch --coverage`) the coverage of the tests that are not run again is kept,
+      // In a watch session (`yarn vitest --coverage`) the coverage of the tests that are not run again is kept,
       // so the report stays whole when only the tests of a changed file run. A run that is not a watch session
       // always starts from nothing.
       cleanOnRerun: false,
