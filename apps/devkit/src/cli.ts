@@ -121,6 +121,18 @@ export const cli = new Command('devkit')
       )
   })
 
+  .addCommand('cc | clear-caches', (cmd) => {
+    return cmd
+      .setGroup('Gate')
+      .setSummary('Delete the cache folder of the repo.')
+      .setDescription(
+        'The caches of eslint, knip, prettier, tsc and vitest in it are made again by the next gate.'
+      )
+      .setAction(async () => {
+        return await (await import('./commands/clear_caches')).clearCachesAction()
+      })
+  })
+
   .addCommand('l | eslint', (cmd) => {
     return cmd
       .setGroup('Gate')

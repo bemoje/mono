@@ -39,11 +39,13 @@ describe('the gates of package.json', () => {
       ...checks,
       'knip',
       'platform-check',
+      'todo-tests',
       'vitest prepush',
     ])
     expect(partsOf('prepublish').steps).toEqual([
       ...cleanChecks,
       'readme',
+      'clear-caches',
       ...checks,
       'knip',
       'platform-check',
