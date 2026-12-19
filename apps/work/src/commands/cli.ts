@@ -9,6 +9,7 @@ import { nameLinesOf } from './closeCommands'
 import { openTask } from './taskCommands'
 import { openWorkFromSpec } from './workCommands'
 import { workNameLines } from './workCommands'
+import { gatePassedLine } from './gatePassed'
 import { recordGatePassed } from './gatePassed'
 import { requireMayClose } from './closeCommands'
 import { shownNamedBy } from './closeCommands'
@@ -129,7 +130,7 @@ export const cli = new Command('work')
       .addArgument('<gate>', { description: 'precommit, prepush or prepublish.' })
       .setAction((gate) => {
         try {
-          recordGatePassed(recordingContextIn(), String(gate))
+          console.log(gatePassedLine(recordGatePassed(recordingContextIn(), String(gate))))
         } catch (error) {
           // The gate passed: a pass that cannot be recorded does not fail it
           console.error(`The pass of ${String(gate)} is not recorded: ${toError(error).message}`)

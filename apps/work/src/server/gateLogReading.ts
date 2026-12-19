@@ -11,6 +11,7 @@ import { DONE_FOLDER_NAME } from '../commands/gateLog'
 import { TAIL_LENGTH } from '../commands/gateLog'
 import { bytesAdded } from '../commands/gateLog'
 import { isSameLogMoved } from '../commands/gateLog'
+import { isGatePassedLine } from '../commands/gatePassed'
 import { isWrittenAnew } from '../commands/gateLog'
 import { modifiedAt } from '../commands/gateLog'
 import { newestGateLog } from '../commands/gateLog'
@@ -25,8 +26,6 @@ import { STATE_FOLDER } from '../stateFolder'
 const CHUNK_MAX_BYTES = 256 * 1024
 /** How much of the end of the log is looked at for its pass. */
 const END_LOOKED_AT_BYTES = 512
-/** The line the last check of every gate leaves when it is done (`yarn dk run ... 'vitest <gate>'`). */
-const LAST_CHECK_DONE = /^vitest \S+ \[DONE\] /
 /** The folder of a work or a task: its date and its handle. */
 const FOLDER_PATTERN = /^\d{4}-\d{2}-\d{2}-([wt]-[1-9]\d*(?:-[a-z0-9]+)*)$/
 const ROLE_PATTERN = /^gate-(.*)\.log$/
@@ -105,7 +104,7 @@ function wholeBytes(bytes: Buffer): Buffer {
   return isCut ? characters.subarray(0, escapeAt) : characters
 }
 
-/** Whether the last line the log has is the one the last check of a gate leaves. */
+/** Whether the last line the log has is the one `yarn work gate-passed` prints. */
 function isPassed(file: string): boolean {
   const size = sizeOf(file) ?? 0
   const end = readBytes(file, Math.max(0, size - END_LOOKED_AT_BYTES), size)?.toString('utf8') ?? ''
@@ -115,7 +114,7 @@ function isPassed(file: string): boolean {
       return line.trim()
     })
     .findLast(Boolean)
-  return lastLine !== undefined && LAST_CHECK_DONE.test(lastLine)
+  return lastLine !== undefined && isGatePassedLine(lastLine)
 }
 
 /** Who ran the gate, as the path tells: the handle of the folder it is in, when named by one, and the role. */

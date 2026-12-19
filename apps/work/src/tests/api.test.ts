@@ -158,9 +158,9 @@ describe('GET /api/gate-log', () => {
     writeFileIn(repo.path, '.env', 'SECRET=1')
     const first = await logOf()
     expect(first).toMatchObject({ handle: 't-1-fix', role: 'task', text: 'one\n', isAnew: true, isPassed: false })
-    fs.appendFileSync(path.join(repo.path, LOG), 'two\n\u001B[32mvitest precommit [DONE]\u001B[39m 1.2 s\n')
+    fs.appendFileSync(path.join(repo.path, LOG), 'two\n\u001B[32mgate passed: precommit on 3d851f4\u001B[39m\n')
     expect(await logOf({ point: first.point })).toMatchObject({
-      text: 'two\nvitest precommit [DONE] 1.2 s\n',
+      text: 'two\ngate passed: precommit on 3d851f4\n',
       isAnew: false,
       isPassed: true,
     })

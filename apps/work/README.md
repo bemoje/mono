@@ -36,7 +36,7 @@ Names tie each commit, sub agent and paper to what it was for.
 - `close [name]` closes a work or a task, by any of its names, once it may; `--given-up` closes it whatever it owes.
 - `find [word]` prints the open works and tasks, or those a word names. `file --name <name>` prints the path of a new paper in a work's folder.
 - `event <type>` records an event by hand, an option for each of its fields.
-- `gate-passed <gate>` is run by the gate scripts of the root `package.json`. `gate-log` prints the newest gate log and follows it until Ctrl+C; a newer one is followed when it starts. `views` writes the status file again. `serve` runs the site. `laws` writes `.claude/laws.md`.
+- `gate-passed <gate>` is run by the gate scripts of the root `package.json`, and prints `gate passed: <gate> on <short sha>` once it has recorded the pass, so a passing run's log ends with it. `gate-log` prints the newest gate log and follows it until Ctrl+C; a newer one is followed when it starts. `views` writes the status file again. `serve` runs the site. `laws` writes `.claude/laws.md`.
 
 ## State
 
@@ -115,7 +115,7 @@ Set in [`.claude/settings.json`](/.claude/settings.json). None fails the session
 
 `yarn work serve` runs the site, a Vue 3 page and its API: the Inbox (what needs the owner, the open works and tasks, what is running, what is left open), the Tasks list (open, and closed this week), Activity, Laws, and a page for each work (`#/w-7`) and task (`#/t-3`). `?` shows the keys. A work's page has its subtasks, story and papers, and the buttons Spec, Design and Plan; a task's page has its story and papers. Both record events and close. `yarn dk start-work-app` opens it in the browser too, and the root script `yarn startWorkApp` also restarts the server when its code changes.
 
-The top bar's button Watch gate log (`g g`) opens the newest gate log, live, under a heading with the work or task that runs it, its role, and `passed` (the last line is a gate's last check done) or when it was last written. It asks `GET /api/gate-log?point=` every 250 ms only while it is open; the server finds the newest log itself, reads from the `point` its last answer gave, keeps nothing between requests, and opens no path a request names. The page keeps the last 400,000 characters.
+The top bar's button Watch gate log (`g g`) opens the newest gate log, live, under a heading with the work or task that runs it, its role, and `passed` (the log's last line is that `gate-passed` line) or when it was last written. It asks `GET /api/gate-log?point=` every 250 ms only while it is open; the server finds the newest log itself, reads from the `point` its last answer gave, keeps nothing between requests, and opens no path a request names. The page keeps the last 400,000 characters.
 
 ### Security
 

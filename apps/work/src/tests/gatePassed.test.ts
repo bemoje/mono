@@ -4,6 +4,8 @@ import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'
 import { readEvents } from '../database/eventsTable'
+import { gatePassedLine } from '../commands/gatePassed'
+import { isGatePassedLine } from '../commands/gatePassed'
 import { recordGatePassed } from '../commands/gatePassed'
 import { useTempRepo } from './helpers/tempRepo'
 
@@ -31,6 +33,8 @@ describe(recordGatePassed.name, () => {
     expect(detached).toMatchObject({ gate: 'precommit', head: 'def456' })
     expect(detached).not.toHaveProperty('branch')
     expect(readEvents(repo.path)).toEqual([event, detached])
+    expect(gatePassedLine(event)).toBe('gate passed: prepush on abc123')
+    expect(isGatePassedLine(gatePassedLine(event))).toBe(true)
   })
 
   it('should throw for a word that is no gate, and when git cannot say HEAD', () => {
