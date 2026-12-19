@@ -57,7 +57,8 @@
   },
   "resolutions": {
     "tar": "^8.0.2",
-    "esbuild@npm:^0.27.0": "^0.28.2"
+    "esbuild@npm:^0.27.0": "^0.28.2",
+    "tsup@npm:^8.5.1": "patch:tsup@npm%3A8.5.1#~/.yarn/patches/tsup-npm-8.5.1-41f4f7d59b.patch"
   },
   "license": "MIT",
   "author": {
