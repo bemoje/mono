@@ -12,6 +12,8 @@ export interface ChangesetStatus {
    * any workspace: no workspace is listed for it. Undefined when nothing did.
    */
   shared?: { commit: string; changed: string[] }
+  /** The commit of the last release of every published workspace, by name ('' when it has none). */
+  releasedAt: Record<string, string>
   /** What could not be read of the build settings of the published workspaces, left out (Workspace.buildOptions). */
   problems: ConfigProblem[]
 }

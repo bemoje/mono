@@ -1,0 +1,254 @@
+{
+  "@bemoje/array": [
+    {
+      "since": "971492a367f31e0b25ac452994cfaaf33099e24c",
+      "files": {
+        "libs/array/tsup.config.ts": "b7418d55c099f353c5105a0b941d345f80991f71ed835a24e03a90a0aba096b5"
+      },
+      "why": "The tsup.config.ts imports the root config by its new name (tsup.config.ts, was tsup.config.base.ts); the build is the same."
+    }
+  ],
+  "@bemoje/cli-config": [
+    {
+      "since": "fb86a758445800bdd938fe72a0836699e9ecc1a6",
+      "files": {
+        "libs/cli-config/tsup.config.ts": "b7418d55c099f353c5105a0b941d345f80991f71ed835a24e03a90a0aba096b5"
+      },
+      "why": "The tsup.config.ts imports the root config by its new name (tsup.config.ts, was tsup.config.base.ts); the build is the same."
+    }
+  ],
+  "@bemoje/composition": [
+    {
+      "since": "971492a367f31e0b25ac452994cfaaf33099e24c",
+      "files": {
+        "libs/composition/tsup.config.ts": "b7418d55c099f353c5105a0b941d345f80991f71ed835a24e03a90a0aba096b5"
+      },
+      "why": "The tsup.config.ts imports the root config by its new name (tsup.config.ts, was tsup.config.base.ts); the build is the same."
+    }
+  ],
+  "@bemoje/config": [
+    {
+      "since": "fb86a758445800bdd938fe72a0836699e9ecc1a6",
+      "files": {
+        "libs/config/tsup.config.ts": "b7418d55c099f353c5105a0b941d345f80991f71ed835a24e03a90a0aba096b5"
+      },
+      "why": "The tsup.config.ts imports the root config by its new name (tsup.config.ts, was tsup.config.base.ts); the build is the same."
+    }
+  ],
+  "@bemoje/crypto": [
+    {
+      "since": "fb86a758445800bdd938fe72a0836699e9ecc1a6",
+      "files": {
+        "libs/crypto/tsup.config.ts": "b7418d55c099f353c5105a0b941d345f80991f71ed835a24e03a90a0aba096b5"
+      },
+      "why": "The tsup.config.ts imports the root config by its new name (tsup.config.ts, was tsup.config.base.ts); the build is the same."
+    }
+  ],
+  "@bemoje/date": [
+    {
+      "since": "fb86a758445800bdd938fe72a0836699e9ecc1a6",
+      "files": {
+        "libs/date/tsup.config.ts": "b7418d55c099f353c5105a0b941d345f80991f71ed835a24e03a90a0aba096b5"
+      },
+      "why": "The tsup.config.ts imports the root config by its new name (tsup.config.ts, was tsup.config.base.ts); the build is the same."
+    }
+  ],
+  "@bemoje/decorators": [
+    {
+      "since": "971492a367f31e0b25ac452994cfaaf33099e24c",
+      "files": {
+        "libs/decorators/tsup.config.ts": "b7418d55c099f353c5105a0b941d345f80991f71ed835a24e03a90a0aba096b5"
+      },
+      "why": "The tsup.config.ts imports the root config by its new name (tsup.config.ts, was tsup.config.base.ts); the build is the same."
+    }
+  ],
+  "@bemoje/eslint": [
+    {
+      "since": "971492a367f31e0b25ac452994cfaaf33099e24c",
+      "files": {
+        "libs/eslint/tsup.config.ts": "b7418d55c099f353c5105a0b941d345f80991f71ed835a24e03a90a0aba096b5"
+      },
+      "why": "The tsup.config.ts imports the root config by its new name (tsup.config.ts, was tsup.config.base.ts); the build is the same."
+    }
+  ],
+  "@bemoje/fn": [
+    {
+      "since": "971492a367f31e0b25ac452994cfaaf33099e24c",
+      "files": {
+        "libs/fn/tsup.config.ts": "b7418d55c099f353c5105a0b941d345f80991f71ed835a24e03a90a0aba096b5"
+      },
+      "why": "The tsup.config.ts imports the root config by its new name (tsup.config.ts, was tsup.config.base.ts); the build is the same."
+    }
+  ],
+  "@bemoje/fs": [
+    {
+      "since": "fb86a758445800bdd938fe72a0836699e9ecc1a6",
+      "files": {
+        "libs/fs/tsup.config.ts": "b7418d55c099f353c5105a0b941d345f80991f71ed835a24e03a90a0aba096b5"
+      },
+      "why": "The tsup.config.ts imports the root config by its new name (tsup.config.ts, was tsup.config.base.ts); the build is the same."
+    }
+  ],
+  "@bemoje/is": [
+    {
+      "since": "971492a367f31e0b25ac452994cfaaf33099e24c",
+      "files": {
+        "libs/is/tsup.config.ts": "b7418d55c099f353c5105a0b941d345f80991f71ed835a24e03a90a0aba096b5"
+      },
+      "why": "The tsup.config.ts imports the root config by its new name (tsup.config.ts, was tsup.config.base.ts); the build is the same."
+    }
+  ],
+  "@bemoje/iter": [
+    {
+      "since": "fb86a758445800bdd938fe72a0836699e9ecc1a6",
+      "files": {
+        "libs/iter/tsup.config.ts": "b7418d55c099f353c5105a0b941d345f80991f71ed835a24e03a90a0aba096b5"
+      },
+      "why": "The tsup.config.ts imports the root config by its new name (tsup.config.ts, was tsup.config.base.ts); the build is the same."
+    }
+  ],
+  "@bemoje/map": [
+    {
+      "since": "971492a367f31e0b25ac452994cfaaf33099e24c",
+      "files": {
+        "libs/map/tsup.config.ts": "b7418d55c099f353c5105a0b941d345f80991f71ed835a24e03a90a0aba096b5"
+      },
+      "why": "The tsup.config.ts imports the root config by its new name (tsup.config.ts, was tsup.config.base.ts); the build is the same."
+    }
+  ],
+  "@bemoje/node": [
+    {
+      "since": "fb86a758445800bdd938fe72a0836699e9ecc1a6",
+      "files": {
+        "libs/node/tsup.config.ts": "b7418d55c099f353c5105a0b941d345f80991f71ed835a24e03a90a0aba096b5"
+      },
+      "why": "The tsup.config.ts imports the root config by its new name (tsup.config.ts, was tsup.config.base.ts); the build is the same."
+    }
+  ],
+  "@bemoje/number": [
+    {
+      "since": "fb86a758445800bdd938fe72a0836699e9ecc1a6",
+      "files": {
+        "libs/number/tsup.config.ts": "b7418d55c099f353c5105a0b941d345f80991f71ed835a24e03a90a0aba096b5"
+      },
+      "why": "The tsup.config.ts imports the root config by its new name (tsup.config.ts, was tsup.config.base.ts); the build is the same."
+    }
+  ],
+  "@bemoje/object": [
+    {
+      "since": "971492a367f31e0b25ac452994cfaaf33099e24c",
+      "files": {
+        "libs/object/tsup.config.ts": "b7418d55c099f353c5105a0b941d345f80991f71ed835a24e03a90a0aba096b5"
+      },
+      "why": "The tsup.config.ts imports the root config by its new name (tsup.config.ts, was tsup.config.base.ts); the build is the same."
+    }
+  ],
+  "@bemoje/os": [
+    {
+      "since": "fb86a758445800bdd938fe72a0836699e9ecc1a6",
+      "files": {
+        "libs/os/tsup.config.ts": "b7418d55c099f353c5105a0b941d345f80991f71ed835a24e03a90a0aba096b5"
+      },
+      "why": "The tsup.config.ts imports the root config by its new name (tsup.config.ts, was tsup.config.base.ts); the build is the same."
+    }
+  ],
+  "@bemoje/path": [
+    {
+      "since": "fb86a758445800bdd938fe72a0836699e9ecc1a6",
+      "files": {
+        "libs/path/tsup.config.ts": "b7418d55c099f353c5105a0b941d345f80991f71ed835a24e03a90a0aba096b5"
+      },
+      "why": "The tsup.config.ts imports the root config by its new name (tsup.config.ts, was tsup.config.base.ts); the build is the same."
+    }
+  ],
+  "@bemoje/profiler": [
+    {
+      "since": "971492a367f31e0b25ac452994cfaaf33099e24c",
+      "files": {
+        "libs/profiler/tsup.config.ts": "b7418d55c099f353c5105a0b941d345f80991f71ed835a24e03a90a0aba096b5"
+      },
+      "why": "The tsup.config.ts imports the root config by its new name (tsup.config.ts, was tsup.config.base.ts); the build is the same."
+    }
+  ],
+  "@bemoje/prompt": [
+    {
+      "since": "fb86a758445800bdd938fe72a0836699e9ecc1a6",
+      "files": {
+        "libs/prompt/tsup.config.ts": "b7418d55c099f353c5105a0b941d345f80991f71ed835a24e03a90a0aba096b5"
+      },
+      "why": "The tsup.config.ts imports the root config by its new name (tsup.config.ts, was tsup.config.base.ts); the build is the same."
+    }
+  ],
+  "@bemoje/queue": [
+    {
+      "since": "fb86a758445800bdd938fe72a0836699e9ecc1a6",
+      "files": {
+        "libs/queue/tsup.config.ts": "b7418d55c099f353c5105a0b941d345f80991f71ed835a24e03a90a0aba096b5"
+      },
+      "why": "The tsup.config.ts imports the root config by its new name (tsup.config.ts, was tsup.config.base.ts); the build is the same."
+    }
+  ],
+  "@bemoje/regex": [
+    {
+      "since": "fb86a758445800bdd938fe72a0836699e9ecc1a6",
+      "files": {
+        "libs/regex/tsup.config.ts": "b7418d55c099f353c5105a0b941d345f80991f71ed835a24e03a90a0aba096b5"
+      },
+      "why": "The tsup.config.ts imports the root config by its new name (tsup.config.ts, was tsup.config.base.ts); the build is the same."
+    }
+  ],
+  "@bemoje/stacktrace": [
+    {
+      "since": "fb86a758445800bdd938fe72a0836699e9ecc1a6",
+      "files": {
+        "libs/stacktrace/tsup.config.ts": "b7418d55c099f353c5105a0b941d345f80991f71ed835a24e03a90a0aba096b5"
+      },
+      "why": "The tsup.config.ts imports the root config by its new name (tsup.config.ts, was tsup.config.base.ts); the build is the same."
+    }
+  ],
+  "@bemoje/string": [
+    {
+      "since": "fb86a758445800bdd938fe72a0836699e9ecc1a6",
+      "files": {
+        "libs/string/tsup.config.ts": "b7418d55c099f353c5105a0b941d345f80991f71ed835a24e03a90a0aba096b5"
+      },
+      "why": "The tsup.config.ts imports the root config by its new name (tsup.config.ts, was tsup.config.base.ts); the build is the same."
+    }
+  ],
+  "@bemoje/table": [
+    {
+      "since": "fb86a758445800bdd938fe72a0836699e9ecc1a6",
+      "files": {
+        "libs/table/tsup.config.ts": "b7418d55c099f353c5105a0b941d345f80991f71ed835a24e03a90a0aba096b5"
+      },
+      "why": "The tsup.config.ts imports the root config by its new name (tsup.config.ts, was tsup.config.base.ts); the build is the same."
+    }
+  ],
+  "@bemoje/template": [
+    {
+      "since": "fb86a758445800bdd938fe72a0836699e9ecc1a6",
+      "files": {
+        "libs/template/tsup.config.ts": "b7418d55c099f353c5105a0b941d345f80991f71ed835a24e03a90a0aba096b5"
+      },
+      "why": "The tsup.config.ts imports the root config by its new name (tsup.config.ts, was tsup.config.base.ts); the build is the same."
+    }
+  ],
+  "@bemoje/tschema": [
+    {
+      "since": "fb86a758445800bdd938fe72a0836699e9ecc1a6",
+      "files": {
+        "libs/tschema/tsup.config.ts": "b7418d55c099f353c5105a0b941d345f80991f71ed835a24e03a90a0aba096b5"
+      },
+      "why": "The tsup.config.ts imports the root config by its new name (tsup.config.ts, was tsup.config.base.ts); the build is the same."
+    }
+  ],
+  "@bemoje/types": [
+    {
+      "since": "971492a367f31e0b25ac452994cfaaf33099e24c",
+      "files": {
+        "libs/types/tsup.config.ts": "b7418d55c099f353c5105a0b941d345f80991f71ed835a24e03a90a0aba096b5"
+      },
+      "why": "The tsup.config.ts imports the root config by its new name (tsup.config.ts, was tsup.config.base.ts); the build is the same."
+    }
+  ]
+}

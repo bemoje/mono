@@ -9,16 +9,26 @@ import type { UnreleasedChanges } from './types/UnreleasedChanges'
 import type { Workspace } from './Workspace'
 import type { WorkspacePackageJson } from './types/WorkspacePackageJson'
 import fs from 'fs-extra'
+import { getChangesetVerdict } from './internal/getChangesetVerdict'
 import { getPackageJsonPublishedFields } from './getPackageJsonPublishedFields'
 import { getRepoRootDirpath } from './getRepoRootDirpath'
+import { getSeenWhy } from './getSeenWhy'
 import { getWorkspaceDependencyClosure } from './getWorkspaceDependencyClosure'
 import { getWorkspaces } from './getWorkspaces'
 import { hasExtnamePrefix } from './hasExtnamePrefix'
+import { hashOfFile } from './hashOfFile'
 import { readChangesets } from './readChangesets'
+import { readSeenMarks } from './readSeenMarks'
 import { runProgramSync } from '@bemoje/run/runProgramSync'
 import upath from 'upath'
 
-const ORDER: ChangesetVerdict[] = ['DOUBLE BUMP', 'NEEDS A CHANGESET', 'ok: bumped by hand', 'ok: changeset']
+const ORDER: ChangesetVerdict[] = [
+  'DOUBLE BUMP',
+  'NEEDS A CHANGESET',
+  'ok: bumped by hand',
+  'ok: changeset',
+  'ok: seen',
+]
 const EMPTY_TREE = '4b825dc642cb6eb9a060e54bf8d69288fbee4904'
 // The line of a package.json that a release changes
 const VERSION_LINE = String.raw`^\s*"version":`
@@ -47,6 +57,8 @@ const SHARED_ROOT_FIELDS = ['dependencies', 'devDependencies', 'repository', 'au
  * - `NEEDS A CHANGESET`: something unreleased, and no changeset names it.
  * - `ok: changeset`: a changeset names it.
  * - `ok: bumped by hand`: its version in package.json is not the committed one.
+ * - `ok: seen`: only files changed, and each is named in a mark of `changeset seen` with the content it has now, made
+ *   against the release it is at (`getSeenWhy`). A mark never counts for a changeset or a bump by hand.
  * - `DOUBLE BUMP`: bumped by hand and still named in a changeset that was written before the bump, so that
  *   `changeset version` would bump it once more.
  *
@@ -91,6 +103,7 @@ export function getChangesetStatus(options: { sharedBuildFiles: string[] }): Cha
     return !ws.isPrivate
   })
   const changesets = readChangesets()
+  const seenMarks = readSeenMarks()
   const problems: ConfigProblem[] = []
   const untracked = lines(
     git(
@@ -161,18 +174,19 @@ export function getChangesetStatus(options: { sharedBuildFiles: string[] }): Cha
     })
 
     const released = versionCommit ? packageJsonAt(versionCommit, dir) : undefined
+    const ownSrc = changedSrc.filter((file) => {
+      return file.startsWith(srcDirs[0])
+    })
+    const ownFilesFromRoot = changed.filter((file) => {
+      return buildFiles.includes(file)
+    })
     return {
       versionCommit,
-      ownSrc: changedSrc.filter((file) => {
-        return file.startsWith(srcDirs[0])
+      ownSrc,
+      ownFiles: ownFilesFromRoot.map((file) => {
+        return file.slice(dir.length + 1)
       }),
-      ownFiles: changed
-        .filter((file) => {
-          return buildFiles.includes(file)
-        })
-        .map((file) => {
-          return file.slice(dir.length + 1)
-        }),
+      changedFiles: [...ownSrc, ...ownFilesFromRoot],
       packageFields: released
         ? changedFields(builtFields(workspace.origin, released), builtFields(workspace.origin, pkg))
         : [],
@@ -181,10 +195,12 @@ export function getChangesetStatus(options: { sharedBuildFiles: string[] }): Cha
   }
 
   const rows: ChangesetStatusRow[] = []
+  const releasedAt: Record<string, string> = {}
   let unchanged = 0
   for (const workspace of published) {
     const pkg = workspace.packageJson
     const unreleased = findUnreleased(workspace)
+    releasedAt[workspace.name] = unreleased.versionCommit
     const named = changesets.get(workspace.name) ?? []
     const committed = packageJsonAt('HEAD', workspace.path)
     const bumpedFrom = committed && committed.version !== pkg.version ? committed.version : undefined
@@ -196,15 +212,17 @@ export function getChangesetStatus(options: { sharedBuildFiles: string[] }): Cha
       )
     })
     const own = unreleased.ownSrc.length + unreleased.ownFiles.length + unreleased.packageFields.length
-    const verdict: ChangesetVerdict | undefined = bumpedAfter.length
-      ? 'DOUBLE BUMP'
-      : named.length
-        ? 'ok: changeset'
-        : bumpedFrom === undefined
-          ? own || unreleased.bundled.length
-            ? 'NEEDS A CHANGESET'
-            : undefined
-          : 'ok: bumped by hand'
+    const onlyFiles = !unreleased.packageFields.length && !unreleased.bundled.length
+    const seen = onlyFiles
+      ? getSeenWhy(unreleased.changedFiles, seenMarks[workspace.name] ?? [], versionCommit, hashOfFile)
+      : undefined
+    const verdict = getChangesetVerdict({
+      doubleBump: bumpedAfter.length > 0,
+      named: named.length > 0,
+      bumpedByHand: bumpedFrom !== undefined,
+      unreleased: own > 0 || unreleased.bundled.length > 0,
+      seen: seen !== undefined,
+    })
     if (!verdict) {
       unchanged++
       continue
@@ -217,6 +235,7 @@ export function getChangesetStatus(options: { sharedBuildFiles: string[] }): Cha
       changesets: named,
       bumpedAfter,
       ...(bumpedFrom === undefined ? {} : { bumpedFrom }),
+      ...(seen === undefined ? {} : { seen }),
       bundleOnly: !own && unreleased.bundled.length > 0,
     })
   }
@@ -248,7 +267,7 @@ export function getChangesetStatus(options: { sharedBuildFiles: string[] }): Cha
     shared = changed.length ? { commit, changed } : undefined
   }
 
-  return { rows, unchanged, ...(shared ? { shared } : {}), problems }
+  return { rows, unchanged, releasedAt, ...(shared ? { shared } : {}), problems }
 }
 
 /**

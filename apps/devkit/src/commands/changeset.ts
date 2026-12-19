@@ -4,6 +4,7 @@
  *   status    1. what is unreleased, what has a changeset, what would go wrong
  *   rebundle  2. write the changeset for apps that only carry a changed lib
  *   add       3. write a changeset (the changesets CLI asks which packages, which bump, and a summary)
+ *   seen      3. or mark changed files as seen: they alter nothing that is built or published, no changeset
  *   plan      4. the versions that the changesets add up to
  *   version   5. apply them: bump versions, write CHANGELOG.md, delete the changesets
  *
@@ -11,6 +12,11 @@
  * their changelogs. The names are the package names, the same in the repo and on npm ('@bemoje/string',
  * '@bemoje/devkit'). A version is bumped by a changeset or by hand, never both: `changeset version` adds its bump to
  * whatever version is in package.json. Step 1 reports that as DOUBLE BUMP and step 5 refuses to run while there is one.
+ *
+ * A change that alters nothing that is built or published (a renamed import in a build config) needs no version. `seen`
+ * writes a mark to .changeset/seen.json: the files, the hash of each one's content and why. Step 1 then says `ok: seen`,
+ * until a file changes again or a release is made: a mark never covers more than what was seen. Step 5 removes the
+ * marks of what it releases.
  *
  * What comes after step 5 (commit, push, build, publish) is the /release command (.claude/commands/release.md). The
  * logic is in @bemoje/monorepo (getChangesetStatus): this file writes the sentences.
@@ -24,12 +30,18 @@ import { exitCodeOfRun } from '../lib/exitCodeOfRun'
 import { getBuildCommandFiles } from '../lib/getBuildSharedInputs'
 import { getBuildRootConfigs } from '../lib/getBuildSharedInputs'
 import { getChangesetStatus } from '@bemoje/monorepo/getChangesetStatus'
+import { getSeenWhy } from '@bemoje/monorepo/getSeenWhy'
+import { hashOfFile } from '@bemoje/monorepo/hashOfFile'
 import { input } from '@inquirer/prompts'
+import { pruneSeenMarks } from '@bemoje/monorepo/pruneSeenMarks'
+import { readSeenMarks } from '@bemoje/monorepo/readSeenMarks'
 import { runInstall } from '@bemoje/monorepo/runInstall'
 import { runProgram } from '@bemoje/run/runProgram'
 import { runChangesetCli } from '../lib/runChangesetCli'
+import { selectWorkspaces } from '@bemoje/monorepo/selectWorkspaces'
 import { unlessCancelled } from '../lib/unlessCancelled'
 import { writeChangeset } from '@bemoje/monorepo/writeChangeset'
+import { writeSeenMarks } from '@bemoje/monorepo/writeSeenMarks'
 
 type Bump = 'patch' | 'minor' | 'major'
 
@@ -144,28 +156,95 @@ export async function changesetAddAction(ctx: RunContextOf<DevkitCommands['chang
   }
 }
 
+/**
+ * Step 3, for a change that alters nothing: marks what is uncovered of the files of the selected workspaces as seen, with
+ * why. All or nothing: a workspace that does not need a changeset, or whose package.json or a carried lib changed too
+ * (a mark holds files), refuses the whole run.
+ */
+export async function changesetSeenAction(ctx: RunContextOf<DevkitCommands['changeset']['commands']['seen']>) {
+  const [selectors] = ctx.args
+  const why = ctx.opts.why.trim()
+  if (!why || why.includes('\n')) {
+    return fail(ctx, '--why is one line: why the change alters nothing that is built or published.')
+  }
+  let names: string[]
+  try {
+    names = selectWorkspaces(selectors).map((ws) => {
+      return ws.name
+    })
+  } catch (error) {
+    return fail(ctx, (error as Error).message)
+  }
+  const { rows, releasedAt } = status()
+  const marks = readSeenMarks()
+  const refusals: string[] = []
+  const marked: string[] = []
+  for (const name of names) {
+    const row = rows.find((candidate) => {
+      return candidate.name === name
+    })
+    if (row?.verdict !== 'NEEDS A CHANGESET') {
+      refusals.push(`${name}: ${row ? row.verdict : 'nothing unreleased'}, nothing to mark`)
+      continue
+    }
+    const { versionCommit, changedFiles, packageFields, bundled } = row.unreleased
+    if (packageFields.length || bundled.length) {
+      refusals.push(
+        `${name}: package.json or a carried lib changed too, which a mark does not hold: write a changeset`
+      )
+      continue
+    }
+    const files = Object.fromEntries(
+      changedFiles
+        .filter((file) => {
+          return !getSeenWhy([file], marks[name] ?? [], versionCommit, hashOfFile)
+        })
+        .map((file) => {
+          return [file, hashOfFile(file)]
+        })
+    )
+    marks[name] = [...(marks[name] ?? []), { since: versionCommit, files, why }]
+    marked.push(`${name} (${Object.keys(files).length} file${Object.keys(files).length === 1 ? '' : 's'})`)
+  }
+  if (refusals.length) {
+    return fail(ctx, `Nothing marked.\n${indented(refusals)}`)
+  }
+  writeSeenMarks(pruneSeenMarks(marks, releasedAt, []))
+  ctx.logger.log(`Marked as seen, because: ${why}\n${indented(marked)}`)
+}
+
 /** Step 4: the versions that the changesets add up to. */
 export async function changesetPlanAction() {
   process.exitCode = await changesetCli(['status', '--verbose'])
 }
 
 /**
- * Step 5: apply the changesets, refusing on a DOUBLE BUMP, then install with the package manager of the repo. Nothing
- * is committed or published.
+ * Step 5: apply the changesets, refusing on a DOUBLE BUMP, then install with the package manager of the repo, and remove
+ * the marks of what is released and the dead ones (`pruneSeenMarks`). Nothing is committed or published.
  */
 export async function changesetVersionAction(
   ctx: RunContextOf<DevkitCommands['changeset']['commands']['version']>
 ) {
-  if (!printStatus(status(), ctx)) {
+  const current = status()
+  if (!printStatus(current, ctx)) {
     process.exitCode = 1
     return
   }
+  const released = current.rows
+    .filter((row) => {
+      return row.verdict === 'ok: changeset' || row.verdict === 'ok: bumped by hand'
+    })
+    .map((row) => {
+      return row.name
+    })
+  const marks = pruneSeenMarks(readSeenMarks(), current.releasedAt, released)
   const code =
     (await changesetCli(['version'])) || exitCodeOfRun(await runInstall({ stdio: 'inherit', reject: false }))
   if (code) {
     process.exitCode = code
     return
   }
+  writeSeenMarks(marks)
   await runProgram('git', ['status', '--short'], { stdio: 'inherit' })
   ctx.logger.log('\nLook the changes over and commit them. Nothing is published yet.')
 }
@@ -243,6 +322,9 @@ function detailOf(row: ChangesetStatusRow): string {
     }
     case 'ok: bumped by hand': {
       return handBump
+    }
+    case 'ok: seen': {
+      return row.seen ?? ''
     }
     default: {
       const { ownSrc, ownFiles, packageFields, bundled } = row.unreleased
