@@ -55,7 +55,7 @@ Their types and fields are one table, and every write is checked by it.
 
 - Sessions and sub agents, recorded by the hooks: `session-started`, `agent-dispatched`, `agent-joined`, `agent-reported`. An agent that stops with no report is noticed, and the lead records its `agent-reported`.
 - Works and tasks: `work-opened`, `work-closed`, `task-opened`, `task-closed`, `subtask-done`, `commit-placed`, and `gate-passed` of a gate. Opening and closing are done by their commands, not by `event`.
-- The owner's: `awaiting-owner` (a question, numbered `Q<n>`), `question-reworded`, `deferred`, `settled`, `decision`.
+- The owner's: `awaiting-owner` (a question, numbered `Q<n>`; when none other waits, `event` prints a line to prompt the owner to confirm they saw it), `question-reworded`, `deferred`, `settled`, `decision`.
 - Laws: `law-proposal`, `law-doubted`, `law-broken`. The rest: `blocked`, `found`, `note`.
 
 A gate pass counts for a work or a task when it ran on its newest commit or that commit's parent: a pass on another branch counts for neither.

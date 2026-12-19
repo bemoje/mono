@@ -536,6 +536,24 @@ export const cli = new Command('devkit')
             { onlyCtx: true }
           )
       })
+      .addCommand('se | seen', (sub) => {
+        return sub
+          .setSummary('3. Mark changes that alter nothing that is built or published as seen: no changeset.')
+          .setDescription(
+            'Marks the changed files of the workspaces, as they are now, in .changeset/seen.json. A file that changes again needs a changeset.'
+          )
+          .addArgument('<workspaces...>', {
+            description:
+              "Directory names, paths, package names or globs over them: string, libs/string, 'libs/*'.",
+          })
+          .addOption('-w, --why <why>', { description: 'One line: why the change alters nothing.' })
+          .setAction(
+            async (ctx): Promise<void> => {
+              return (await import('./commands/changeset')).changesetSeenAction(ctx)
+            },
+            { onlyCtx: true }
+          )
+      })
       .addCommand('p | plan', (sub) => {
         return sub.setSummary('4. The versions that the changesets add up to.').setAction(async () => {
           return (await import('./commands/changeset')).changesetPlanAction()

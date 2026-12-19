@@ -17,6 +17,7 @@ import { appendEvents } from '../database/eventsTable'
 import { checkedEvent } from '../events/eventFields'
 import { gatherStatus } from '../status/gatherStatus'
 import { lawsHoldingIn } from '../laws/lawReminders'
+import { openMatters } from '../events/openMatters'
 import { requireOneOpenTask } from '../tasks/tasks'
 import { requireOneOpenWork } from '../works/works'
 import { tasksOf } from '../tasks/tasks'
@@ -295,16 +296,31 @@ export function eventOfOptions(
   return checkedOnWork(checkedEvent(event), context.mainCheckout, run)
 }
 
+/** Whether the events leave a question (`awaiting-owner`) waiting on the owner: the status's list of them. */
+function isOwnerWaiting(events: readonly WrittenEvent[]): boolean {
+  return openMatters(events, []).some((one) => {
+    return one.type === 'awaiting-owner'
+  })
+}
+
 /**
- * Records the event, and gives the lines to print: its id, with `Q<n>` for a question, then the laws of its situation.
+ * Records the event, and gives the lines to print: its id, with `Q<n>` for a question, then for a question that finds
+ * none other waiting a line to prompt the owner, then the laws of its situation.
  */
 function recordEvent(context: RecordingContext, event: NewEvent): string[] {
+  const isFirstWaiting = event.type === 'awaiting-owner' && !isOwnerWaiting(context.events)
   // One event was given, so one is written
   const written = appendEvents(context.mainCheckout, [event])[0]!
   const number = 'q' in written ? written.q : undefined
   const when = SITUATION_OF_EVENT_TYPE[written.type]
   const laws = when ? lawsHoldingIn(when, readLawBook(context.mainCheckout)) : ''
-  return [`${written.id}${number === undefined ? '' : ` Q${number}`}`, ...(laws ? [laws] : [])]
+  return [
+    `${written.id}${number === undefined ? '' : ` Q${number}`}`,
+    ...(isFirstWaiting
+      ? [`Nothing else waits on the owner: prompt them now to confirm they saw Q${number}.`]
+      : []),
+    ...(laws ? [laws] : []),
+  ]
 }
 
 /** The command of one type of event, as `addCommand` takes it after the type's name. */
