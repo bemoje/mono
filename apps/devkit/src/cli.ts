@@ -272,6 +272,21 @@ export const cli = new Command('devkit')
       })
   })
 
+  .addCommand('od | outdated', (cmd) => {
+    return cmd
+      .setSummary('List the dependencies of every workspace that have a newer version, by npm outdated.')
+      .setDescription(
+        'One row a package, in two groups: in range (raising it changes only the lock file) and beyond the range (it rewrites a package.json). No version younger than the age gate of the package manager is listed.',
+        'Exits with 0 when the listing worked, whether or not something is outdated.'
+      )
+      .setAction(
+        async (ctx): Promise<void> => {
+          return await (await import('./commands/outdated')).outdatedAction(ctx)
+        },
+        { onlyCtx: true }
+      )
+  })
+
   .addCommand('swa | start-work-app', (cmd) => {
     return cmd.setSummary('Start the site of the work app, and open it in the browser.').setAction(async () => {
       return await (await import('./commands/start_work_app')).startWorkApp()

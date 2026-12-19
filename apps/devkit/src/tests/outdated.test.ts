@@ -1,0 +1,57 @@
+import type { OutdatedDependency } from '@bemoje/monorepo/OutdatedDependency'
+import { afterEach } from 'vitest'
+import { createRunContext } from './helpers/createRunContext'
+import { describe } from 'vitest'
+import { expect } from 'vitest'
+import { getOutdatedDependencies } from '@bemoje/monorepo/getOutdatedDependencies'
+import { it } from 'vitest'
+import { outdatedAction } from '../commands/outdated'
+import { vi } from 'vitest'
+
+vi.mock('@bemoje/monorepo/getOutdatedDependencies')
+
+const both: OutdatedDependency = {
+  name: '@fix/both',
+  installed: '1.0.0',
+  wanted: '1.1.0',
+  latest: '2.0.0',
+  dependents: 3,
+  isPublishedDependency: true,
+  isInRange: true,
+  isBeyondRange: true,
+}
+
+async function run() {
+  const logger = { log: vi.fn(), error: vi.fn() }
+  await outdatedAction(createRunContext<Parameters<typeof outdatedAction>[0]>({ logger }))
+  return logger.log.mock.calls.flat().join('\n')
+}
+
+describe(outdatedAction.name, () => {
+  afterEach(() => {
+    vi.resetAllMocks()
+    process.exitCode = undefined
+  })
+
+  it('should list a package with a step in range and one beyond it in both groups, and pass', async () => {
+    vi.mocked(getOutdatedDependencies).mockResolvedValue({ ageGateMinutes: 10_080, dependencies: [both] })
+    const printed = await run()
+    expect(printed).toContain('younger than 7 days')
+    const [inRange, beyond] = printed.split('Beyond the range')
+    expect(inRange).toMatch(/@fix\/both +1\.0\.0 +1\.1\.0 +2\.0\.0 +3 +yes/)
+    expect(beyond).toMatch(/@fix\/both +1\.0\.0 +1\.1\.0 +2\.0\.0 +3 +yes/)
+    expect(process.exitCode).toBeUndefined()
+  })
+
+  it('should pass when nothing is outdated', async () => {
+    vi.mocked(getOutdatedDependencies).mockResolvedValue({ ageGateMinutes: 90, dependencies: [] })
+    expect(await run()).toContain('younger than 90 minutes')
+    expect(process.exitCode).toBeUndefined()
+  })
+
+  it('should fail when npm cannot be asked', async () => {
+    vi.mocked(getOutdatedDependencies).mockRejectedValue(new Error('Could not ask npm'))
+    await run()
+    expect(process.exitCode).toBe(1)
+  })
+})

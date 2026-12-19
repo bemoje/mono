@@ -11,7 +11,11 @@ import { startWindowsJobHelper } from './startWindowsJobHelper'
 import { vi } from 'vitest'
 
 const isWindows = process.platform === 'win32'
-const WRITE_READY = 'Set-Content -LiteralPath $env:BEMOJE_RUN_JOB_HELPER_STATUS -Value ready'
+/** PowerShell that writes a file as the helper does: whole and closed once it is there, else removing it fails. */
+const writeWhole = (file: string, value: string) => {
+  return `Set-Content -LiteralPath "${file}.part" -Value "${value}"; Move-Item -LiteralPath "${file}.part" -Destination "${file}" -Force`
+}
+const WRITE_READY = writeWhole('$env:BEMOJE_RUN_JOB_HELPER_STATUS', 'ready')
 const started: cp.ChildProcess[] = []
 const isAlive = (pid: number) => {
   try {
@@ -123,24 +127,28 @@ describe.runIf(isWindows)(startWindowsJobHelper.name, () => {
     { timeout: 30_000 },
     async () => {
       const lines = path.join(os.tmpdir(), `bemoje-run-ask-lines-${process.pid}-${Date.now()}`)
-      const writesLines = (ready: string) => {
-        return `Set-Content -LiteralPath $env:BEMOJE_RUN_JOB_HELPER_STATUS -Value '${ready}'\nwhile ($null -ne ($line = [Console]::In.ReadLine())) { Add-Content -LiteralPath '${lines}' -Value $line }`
+      const [linesOfNotTaken, linesOfTaken] = [`${lines}-0`, `${lines}-1`]
+      // Each time all lines so far, joined by a space
+      const writesLines = (ready: string, file: string) => {
+        return `${writeWhole('$env:BEMOJE_RUN_JOB_HELPER_STATUS', ready)}\n$sent = @()\nwhile ($null -ne ($line = [Console]::In.ReadLine())) { $sent += $line; ${writeWhole(file, '$sent')} }`
       }
       try {
-        const notTaken = startWindowsJobHelper(writesLines('ready 0'))
+        const notTaken = startWindowsJobHelper(writesLines('ready 0', linesOfNotTaken))
         expect(notTaken.ask(7, 100)).toBe(false)
         expect(notTaken.waitWhileStarting(10_000)).toBe('ready')
         expect([notTaken.canAsk(), notTaken.ask(7, 100)]).toEqual([false, false])
-        const taken = startWindowsJobHelper(writesLines('ready 1'))
+        const taken = startWindowsJobHelper(writesLines('ready 1', linesOfTaken))
         expect(taken.waitWhileStarting(10_000)).toBe('ready')
         expect([taken.canAsk(), taken.ask(7, 100)]).toEqual([true, true])
         expect(
           await waitUntil(() => {
-            return fs.existsSync(lines) && fs.readFileSync(lines, 'utf8').trim() === 'ask 7 100'
+            return fs.existsSync(linesOfTaken) && fs.readFileSync(linesOfTaken, 'utf8').trim() === 'ask 7 100'
           })
         ).toBe(true)
+        expect(fs.existsSync(linesOfNotTaken)).toBe(false)
       } finally {
-        fs.rmSync(lines, { force: true })
+        fs.rmSync(linesOfNotTaken, { force: true })
+        fs.rmSync(linesOfTaken, { force: true })
       }
     }
   )

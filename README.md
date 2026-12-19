@@ -94,6 +94,7 @@ The gates run their checks with `yarn dk run`: in one process, in order, stoppin
   - `prepush` - Run the tests that the changes since the last push affect.
   - `prepublish` - Run all the tests with coverage, and check that every file is covered in full.
   - `open-coverage` - Open the coverage report of the last run with coverage.
+- `outdated` - List the dependencies of every workspace that have a newer version, by npm outdated.
 - `start-work-app` - Start the site of the work app, and open it in the browser.
 - `report` - Print a report on the repo: its config, files, imports, exports or lines of code.
   - `details` - Print what repo.config.ts declares and what follows from it.
