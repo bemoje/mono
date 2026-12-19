@@ -1,5 +1,11 @@
 # @bemoje/profiler
 
+## 4.0.5
+
+### Patch Changes
+
+- eab5150: The internal modules no longer import each other in a circle: `Profiler.enabled` is kept in a small module that `Profiler` and the wrapped functions both read. Nothing changes for a user.
+
 ## 4.0.4
 
 ### Patch Changes

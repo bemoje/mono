@@ -1,5 +1,11 @@
 # pkg-runner
 
+## 1.1.12
+
+### Patch Changes
+
+- 5eb7cbc: Rebuilt with the current versions of the libraries that are bundled into it.
+
 ## 1.1.11
 
 ### Patch Changes

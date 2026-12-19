@@ -1,5 +1,12 @@
 # linkedin-resume
 
+## 1.2.9
+
+### Patch Changes
+
+- 6c9e66a: It runs on puppeteer 26, which downloads a newer Chrome (159) the next time it is installed. Scraping and the PDF are unchanged.
+- de7685f: Rebuilt with the current versions of the libraries that are bundled into it.
+
 ## 1.2.8
 
 ### Patch Changes

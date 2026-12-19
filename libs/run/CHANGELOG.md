@@ -1,5 +1,11 @@
 # @bemoje/run
 
+## 0.2.3
+
+### Patch Changes
+
+- 5eb7cbc: The temporary file the Windows job helper reports its status in is named by a random UUID, so it cannot be guessed or shared by two helpers.
+
 ## 0.2.2
 
 ### Patch Changes
