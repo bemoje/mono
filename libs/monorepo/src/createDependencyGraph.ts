@@ -22,9 +22,9 @@ const NODE_MODULES = `${repo.paths.nodeModules}/`
  * Analyzes which files import what, using dependency-cruiser, and returns it as a graph of plain data.
  *
  * Imports are resolved the same way the repo's TypeScript code is: with the 'paths' of the tsconfig.json in the
- * repo root and the 'exports' of package.json files. Files with a semantic extname prefix (example files, benchmarks,
- * declarations etc.) are left out, and so are test files unless `includeTests` is set and config files unless
- * `includeConfigs` is. Packages in node_modules
+ * repo root and the 'exports' of package.json files. Files with a semantic extname prefix (declarations, and example
+ * files, benchmarks and temp files unless `includeExamples` is set) are left out, and so are test files unless
+ * `includeTests` is set and config files unless `includeConfigs` is. Packages in node_modules
  * are not followed, unless `followPackages` is set. The string of a `tsImport('<specifier>')` call is an import too.
  *
  * Analyzing a whole repo takes around a second, so create the graph once and pass it to the functions that
@@ -42,9 +42,10 @@ export async function createDependencyGraph(options: CreateDependencyGraphOption
     return graph
   }
 
-  const { tests, config, ...others } = repo.extnamePrefixes
+  const { tests, config, declaration, ...sides } = repo.extnamePrefixes
   const excludedPrefixes = [
-    ...Object.values(others),
+    declaration,
+    ...(options.includeExamples ? [] : Object.values(sides)),
     ...(options.includeTests ? [] : tests),
     ...(options.includeConfigs ? [] : [config]),
   ]

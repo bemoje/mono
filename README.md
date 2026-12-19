@@ -106,6 +106,7 @@ The gates are the bash scripts of `scripts/` (`precommit.sh`, `prepush.sh`, `pre
   - `deps` - List all imported internal and external dependencies for each workspace.
   - `node-deps` - List all imported built-in node dependencies for each workspace.
   - `count-lines` - Count lines of code in the repo.
+  - `unused-exports` - List the exports of libs that no file imports, and the files of libs and apps that only their own tests use.
   - `lib-exports` - List all available modules and their exports from the libs directory.
 - `build` - Build each selected lib and app in its dist folder.
 - `publish` - Publish each selected workspace to npm, each after those it depends on.

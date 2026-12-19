@@ -425,6 +425,30 @@ export const cli = new Command('devkit')
         )
       })
 
+      .addCommand('ue | unused-exports', (cmd) => {
+        return cmd
+          .setSummary(
+            'List the exports of libs that no file imports, and the files of libs and apps that only their own tests use.'
+          )
+          .setDescription(
+            'An export is a file of src/ or src/types/ of a lib. It is used by a file that imports it by its subpath, through the index of the lib, or by a relative path, a type-only import included. A test of another workspace is a use. Not a use: the index, and the tests, examples and benchmarks of the workspace itself, and the playground.',
+            'Three groups: exports imported by nothing, exports imported only inside their own lib, and dead files: the internal files of a lib and any file of an app that nothing imports but its own tests, with every file only dead files use. A published lib may export something for users outside this repo, so a line of an export there is a question; a dead file is dead all the same.',
+            'Not reported: the entry of an app, the entries of the workspace in knip.config.ts, a side-effect entry of a lib, and a file that a package.json or a script names by its path.',
+            'A report: exits with 0 whatever it finds.'
+          )
+          .addArgument('[workspace]', {
+            description:
+              'A lib or app by its directory name, its path or its package name. Default: every lib and app but the playground.',
+          })
+          .addOption('-j, --json', { description: 'Print it as JSON.' })
+          .setAction(
+            async (ctx): Promise<void> => {
+              return await (await import('./commands/unused_exports')).unusedExportsAction(ctx)
+            },
+            { onlyCtx: true }
+          )
+      })
+
       .addCommand('lep | lib-exports', (cmd) => {
         return cmd.setSummary('List all available modules and their exports from the libs directory.').setAction(
           async (ctx): Promise<void> => {

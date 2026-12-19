@@ -1,0 +1,124 @@
+import type { UnusedExports } from '@bemoje/monorepo/UnusedExports'
+import { afterEach } from 'vitest'
+import { createRunContext } from './helpers/createRunContext'
+import { describe } from 'vitest'
+import { expect } from 'vitest'
+import { getUnusedExports } from '@bemoje/monorepo/getUnusedExports'
+import { it } from 'vitest'
+import { stripVTControlCharacters } from 'node:util'
+import { unusedExportsAction } from '../commands/unused_exports'
+import { vi } from 'vitest'
+import { findWorkspace } from '@bemoje/monorepo/findWorkspace'
+
+vi.mock('@bemoje/monorepo/getUnusedExports')
+
+const exported = (name: string) => {
+  return { name, file: `libs/array/src/${name}.ts`, kind: 'value' as const }
+}
+const found = (name: string, extra: Partial<UnusedExports> = {}): UnusedExports => {
+  return {
+    workspace: findWorkspace(name)!,
+    exportCount: 10,
+    unused: [],
+    onlyInsideLib: [],
+    deadFiles: [],
+    ...extra,
+  }
+}
+
+async function run(args: unknown[], opts: object = {}) {
+  const logger = { log: vi.fn(), error: vi.fn() }
+  await unusedExportsAction(createRunContext<Parameters<typeof unusedExportsAction>[0]>({ args, opts, logger }))
+  return {
+    printed: stripVTControlCharacters(logger.log.mock.calls.flat().join('\n')),
+    errors: logger.error.mock.calls.flat().join('\n'),
+  }
+}
+
+describe(unusedExportsAction.name, () => {
+  afterEach(() => {
+    vi.resetAllMocks()
+    process.exitCode = undefined
+  })
+
+  it('should print the three groups of a lib, whether it is published, and the counts, and exit with 0', async () => {
+    vi.mocked(getUnusedExports).mockResolvedValue([
+      found('array', {
+        unused: [exported('arrSwap')],
+        onlyInsideLib: [exported('arrFirst')],
+        deadFiles: ['libs/array/src/internal/dead.ts'],
+      }),
+      found('monorepo', { exportCount: 4 }),
+    ])
+    const { printed } = await run([undefined])
+    expect(printed).toContain('@bemoje/array (published; 2 of 10 exports)')
+    expect(printed).toMatch(
+      /Imported by nothing but its own tests and the index:\s+arrSwap libs\/array\/src\/arrSwap\.ts/
+    )
+    expect(printed).toMatch(/Imported only inside its own lib:\s+arrFirst/)
+    expect(printed).toMatch(/dead code, for a published lib too\):\s+libs\/array\/src\/internal\/dead\.ts/)
+    expect(printed).toContain('a question, not a verdict')
+    expect(printed).not.toContain('@bemoje/monorepo')
+    expect(printed).toMatch(
+      /^1 of \d+ libs and apps have something to show: 1 exports imported by nothing, 1 imported only inside their own lib, of 10 exports; 1 dead files\.$/m
+    )
+    expect(process.exitCode).toBeUndefined()
+  })
+
+  it('should call a private lib private, and give a lib by its name only that lib', async () => {
+    vi.mocked(getUnusedExports).mockResolvedValue([found('monorepo', { unused: [exported('x')] })])
+    const { printed } = await run(['monorepo'])
+    expect(printed).toContain('(private; 1 of 10 exports)')
+    expect(vi.mocked(getUnusedExports).mock.calls[0][0]).toEqual([findWorkspace('monorepo')])
+    expect(printed).not.toContain('A line of a published lib')
+  })
+
+  it('should print the report as JSON', async () => {
+    vi.mocked(getUnusedExports).mockResolvedValue([found('array', { unused: [exported('arrSwap')] })])
+    const { printed } = await run([undefined], { json: true })
+    expect(JSON.parse(printed)).toEqual([
+      {
+        workspace: '@bemoje/array',
+        path: 'libs/array',
+        kind: 'lib',
+        published: true,
+        exportCount: 10,
+        imported_by_nothing: [exported('arrSwap')],
+        imported_only_inside_its_lib: [],
+        dead_files: [],
+      },
+    ])
+  })
+
+  it('should print the dead files of an app, which has no exports', async () => {
+    vi.mocked(getUnusedExports).mockResolvedValue([
+      found('work', { exportCount: 0, deadFiles: ['apps/work/src/dead.ts'] }),
+    ])
+    const { printed } = await run(['work'])
+    expect(printed).toContain('@bemoje/work (app, private)')
+    expect(printed).toMatch(/Files that nothing uses but its own tests \(dead code\):\s+apps\/work\/src\/dead\.ts/)
+    expect(printed).not.toContain('exports)')
+  })
+
+  it('should say so when nothing is found', async () => {
+    vi.mocked(getUnusedExports).mockResolvedValue([found('array')])
+    const { printed } = await run([undefined])
+    expect(printed).toMatch(/^0 of \d+ libs and apps have something to show: 0 exports imported by nothing/m)
+    expect(process.exitCode).toBeUndefined()
+  })
+
+  it('should fail for a name that is no lib, and name the libs', async () => {
+    const { errors } = await run(['nolib'])
+    expect(errors).toContain('nolib is no lib or app. They are: @bemoje/')
+    expect(errors).toContain('@bemoje/work')
+    expect(errors).not.toContain('@bemoje/playground')
+    expect(process.exitCode).toBe(1)
+    expect(getUnusedExports).not.toHaveBeenCalled()
+  })
+
+  it('should fail for the playground, which is no workspace of the report', async () => {
+    const { errors } = await run(['playground'])
+    expect(errors).toContain('playground is no lib or app')
+    expect(process.exitCode).toBe(1)
+  })
+})

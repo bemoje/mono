@@ -11,6 +11,11 @@ export interface CreateDependencyGraphOptions {
   /** Whether to include test files (`extnamePrefixes.tests` of repo.config.ts). Defaults to false. */
   includeTests?: boolean
   /**
+   * Whether to include the example, benchmark and temp files (`extnamePrefixes` of repo.config.ts), which are in the
+   * folders it starts from, or are given in `entries` (an `examples` folder is in no src folder). Defaults to false.
+   */
+  includeExamples?: boolean
+  /**
    * Whether to include the files named as config (*.config.*), which a config of code
    * is (eslint.config.ts), with what they import: give them in `entries` too, as they are in no src folder. Defaults
    * to false.

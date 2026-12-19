@@ -87,6 +87,7 @@ describe('cli', () => {
       expect(findCommand(cli.commands.vitest, alias)?.name, alias).toBe(name)
     }
     expect(findCommand(cli.commands.report, 'dt')?.name).toBe('details')
+    expect(findCommand(cli.commands.report, 'ue')?.name).toBe('unused-exports')
   })
 
   describe('run', () => {
