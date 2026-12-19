@@ -12,7 +12,6 @@
   ],
   "scripts": {
     "ts": "node --import tsx --import @bemoje/stacktrace/enable",
-    "ts:env": "yarn ts --env-file-if-exists=.env",
     "dk": "yarn ts apps/devkit/src/main.ts",
     "work": "node --import tsx apps/work/src/main.ts",
     "bfind": "yarn ts apps/bfind/src/main.ts",

@@ -56,7 +56,6 @@ TypeScript utility libraries monorepo. Libraries are published to npm under the 
 The scripts of the root `package.json`:
 
 - `yarn ts <file>`: run a TypeScript file.
-- `yarn ts:env <file>`: run a TypeScript file, with `.env` loaded.
 - `yarn dk`: [devkit](/apps/devkit), the one tool for repo management: builds, publishing, checks and fixes, reports and the READMEs.
 - `yarn work`: works and tasks with Claude Code ([work](/apps/work)).
 - `yarn bfind`: fast file path and content search ([bfind](/apps/bfind)).
