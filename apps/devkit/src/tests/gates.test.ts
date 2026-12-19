@@ -12,7 +12,9 @@ const GATES = ['precommit', 'prepush', 'prepublish'] as const
 const scripts: Record<string, string> = fs.readJsonSync(upath.join(getRepoRootDirpath(), 'package.json')).scripts
 
 function partsOf(gate: string) {
-  const [, run, passes] = scripts[gate].split(' && ')
+  const parts = scripts[gate].split(' && ')
+  const passes = parts.at(-1)
+  const run = parts.at(-2)!
   const steps = run
     .replace('yarn dk run ', '')
     .match(/'[^']*'|\S+/g)!
