@@ -22,11 +22,10 @@ const NODE_MODULES = `${repo.paths.nodeModules}/`
  * Analyzes which files import what, using dependency-cruiser, and returns it as a graph of plain data.
  *
  * Imports are resolved the same way the repo's TypeScript code is: with the 'paths' of the tsconfig.json in the
- * repo root and the 'exports' of package.json files. Files with a semantic extname prefix (declarations, and example
- * files, benchmarks and temp files unless `includeExamples` is set) are left out, and so are test files unless
- * `includeTests` is set and config files unless `includeConfigs` is; `includeEveryPrefix` leaves out none of them.
- * Packages in node_modules
- * are not followed, unless `followPackages` is set. The string of a `tsImport('<specifier>')` call is an import too.
+ * repo root and the 'exports' of package.json files. Files with a semantic extname prefix are left out
+ * (`getExcludedPrefixes`): declarations always, example, benchmark and temp files unless `includeExamples` is set, test files
+ * unless `includeTests` is set and config files unless `includeConfigs` is; `includeEveryPrefix` leaves out none of
+ * them. Packages in node_modules are not followed, unless `followPackages` is set. The string of a `tsImport('<specifier>')` call is an import too.
  *
  * Analyzing a whole repo takes around a second, so create the graph once and pass it to the functions that
  * read from it.
@@ -43,15 +42,7 @@ export async function createDependencyGraph(options: CreateDependencyGraphOption
     return graph
   }
 
-  const { tests, config, declaration, ...sides } = repo.extnamePrefixes
-  const excludedPrefixes = options.includeEveryPrefix
-    ? []
-    : [
-        declaration,
-        ...(options.includeExamples ? [] : Object.values(sides)),
-        ...(options.includeTests ? [] : tests),
-        ...(options.includeConfigs ? [] : [config]),
-      ]
+  const excludedPrefixes = getExcludedPrefixes(options)
   const tsConfigPath = upath.join(root, repo.paths.tsconfig)
   const hasTsConfig = fs.existsSync(tsConfigPath)
 
@@ -108,6 +99,20 @@ export async function createDependencyGraph(options: CreateDependencyGraphOption
   }
 
   return graph
+}
+
+/** The extname prefixes of the files that the graph leaves out, by the options. */
+function getExcludedPrefixes(options: CreateDependencyGraphOptions): string[] {
+  if (options.includeEveryPrefix) {
+    return []
+  }
+  const { tests, config, declaration, ...sides } = repo.extnamePrefixes
+  return [
+    declaration,
+    ...(options.includeExamples ? [] : Object.values(sides)),
+    ...(options.includeTests ? [] : tests),
+    ...(options.includeConfigs ? [] : [config]),
+  ]
 }
 
 function toGraphDependency(
