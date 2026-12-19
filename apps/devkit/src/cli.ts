@@ -95,6 +95,19 @@ export const cli = new Command('devkit')
   })
 
   // checks, in the order of the gates
+
+  .addCommand('cu | cleanup', (cmd) => {
+    return cmd //
+      .setSummary('Run repo quick cleanup jobs')
+      .setGroup('Gate')
+      .setAction(
+        async (ctx): Promise<void> => {
+          return await (await import('./commands/cleanup')).cleanupAction(ctx)
+        },
+        { onlyCtx: true }
+      )
+  })
+
   .addCommand('msdp | missing-dependencies', (cmd) => {
     return cmd
       .setGroup('Gate')
@@ -263,17 +276,6 @@ export const cli = new Command('devkit')
     return cmd.setSummary('Start the site of the work app, and open it in the browser.').setAction(async () => {
       return await (await import('./commands/start_work_app')).startWorkApp()
     })
-  })
-
-  .addCommand('cu | cleanup', (cmd) => {
-    return cmd //
-      .setSummary('Run repo quick cleanup jobs')
-      .setAction(
-        async (ctx): Promise<void> => {
-          return await (await import('./commands/cleanup')).cleanupAction(ctx)
-        },
-        { onlyCtx: true }
-      )
   })
 
   // reports
