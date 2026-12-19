@@ -7,7 +7,8 @@ import { workerData } from 'node:worker_threads'
 import { parentPort } from 'node:worker_threads'
 
 const { cwd, files } = workerData as { cwd: string; files: string[] }
-const eslint = new ESLint({ cwd, fix: true })
+// A file deleted since it was chosen is not linted, and so not stored as clean
+const eslint = new ESLint({ cwd, fix: true, errorOnUnmatchedPattern: false })
 const results = await eslint.lintFiles(files)
 await ESLint.outputFixes(results)
 const formatter = await eslint.loadFormatter('stylish')

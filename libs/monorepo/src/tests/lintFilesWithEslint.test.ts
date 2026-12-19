@@ -12,8 +12,8 @@ vi.mock('node:worker_threads', () => {
   return { Worker: vi.fn() }
 })
 
-/** Makes the next worker send the message, or fail with the error. */
-function nextWorker(event: 'message' | 'error', value: unknown): void {
+/** Makes the next worker send the message, fail with the error, or stop with the exit code. */
+function nextWorker(event: 'message' | 'error' | 'exit', value: unknown): void {
   vi.mocked(Worker).mockImplementationOnce(function (this: EventEmitter) {
     const worker = new EventEmitter()
     queueMicrotask(() => {
@@ -40,5 +40,10 @@ describe(lintFilesWithEslint.name, () => {
   it('should fail with the error of the worker, as when the config of ESLint does not load', async () => {
     nextWorker('error', new Error('config'))
     await expect(lintFilesWithEslint(['a.ts'])).rejects.toThrow('config')
+  })
+
+  it('should fail when the worker stops without a report', async () => {
+    nextWorker('exit', 0)
+    await expect(lintFilesWithEslint(['a.ts'])).rejects.toThrow('code 0 and no report')
   })
 })

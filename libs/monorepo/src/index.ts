@@ -1,4 +1,5 @@
 export { AppBuiltFile } from './AppBuiltFile'
+export { DELETED_FILE_HASH } from './DELETED_FILE_HASH'
 export { LINT_CACHE_FILE } from './LINT_CACHE_FILE'
 export { RUN_FUNCTION_OF_PACKAGE_MANAGER } from './RUN_FUNCTION_OF_PACKAGE_MANAGER'
 export { RepoProvidedTag } from './RepoProvidedTag'

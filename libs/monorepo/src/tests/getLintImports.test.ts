@@ -2,6 +2,7 @@ import type { DependencyGraph } from '../types/DependencyGraph'
 import type { GraphDependency } from '../types/GraphDependency'
 import type { LintImports } from '../types/LintImports'
 import type { Workspace } from '../Workspace'
+import { DELETED_FILE_HASH } from '../DELETED_FILE_HASH'
 import { afterEach } from 'vitest'
 import { createDependencyGraph } from '../createDependencyGraph'
 import { describe } from 'vitest'
@@ -44,6 +45,13 @@ function dependency(resolved: string, kind: GraphDependency['kind'] = 'local'): 
 
 const hashOf = (file: string) => {
   return `${file}@1`
+}
+
+/** The hash of each file as `hashOfFile` gives it, with the files given gone. */
+function hashOfWithout(...gone: string[]): (file: string) => string {
+  return (file) => {
+    return gone.includes(file) ? DELETED_FILE_HASH : hashOf(file)
+  }
 }
 
 /** What a run with the SCOPE stores, when no file changed since. */
@@ -131,5 +139,51 @@ describe(getLintImports.name, () => {
     expect(vi.mocked(createDependencyGraph).mock.calls.at(-1)).toEqual([
       { entries: SCOPE.files, includeEveryPrefix: true },
     ])
+  })
+
+  it('should read every file again where a file the last run linted is gone, and keep no hash of it', async () => {
+    vi.mocked(createDependencyGraph).mockResolvedValue(
+      graphOf({ 'libs/a/app.ts': [dependency('./util', 'unresolved')] })
+    )
+    const scope = { ...SCOPE, files: ['libs/a/app.ts'], repoFiles: ['libs/a/app.ts', 'libs/a/package.json'] }
+    const read = await getLintImports(scope, hashOfWithout('libs/a/util.ts'), CACHED)
+    expect(createDependencyGraph).toHaveBeenCalledExactlyOnceWith({
+      entries: scope.files,
+      includeEveryPrefix: true,
+    })
+    expect(read.unknown).toEqual(['libs/a/app.ts'])
+    expect(Object.keys(read.hashes)).toEqual(scope.repoFiles)
+  })
+
+  it('should read every file again where a file that only the imports of the last run name is gone', async () => {
+    vi.mocked(createDependencyGraph).mockResolvedValue(graphOf({}))
+    const cached = { ...CACHED, imports: { ...IMPORTS, 'libs/a/app.ts': ['libs/a/data.json'] } }
+    await getLintImports(SCOPE, hashOfWithout('libs/a/data.json'), {
+      ...cached,
+      hashes: { ...cached.hashes, 'libs/a/data.json': hashOf('libs/a/data.json') },
+    })
+    expect(createDependencyGraph).toHaveBeenCalledExactlyOnceWith({
+      entries: SCOPE.files,
+      includeEveryPrefix: true,
+    })
+  })
+
+  it('should read every file again where a file was renamed', async () => {
+    vi.mocked(createDependencyGraph).mockResolvedValue(graphOf({}))
+    const renamed = (file: string) => {
+      return file.replace('util', 'helper')
+    }
+    const scope = { ...SCOPE, files: SCOPE.files.map(renamed), repoFiles: SCOPE.repoFiles.map(renamed) }
+    await getLintImports(scope, hashOfWithout('libs/a/util.ts'), CACHED)
+    expect(createDependencyGraph).toHaveBeenCalledExactlyOnceWith({
+      entries: scope.files,
+      includeEveryPrefix: true,
+    })
+  })
+
+  it('should keep the imports where a file that decides how imports resolve is still not there', async () => {
+    const scope = { ...SCOPE, resolving: [...SCOPE.resolving, 'node_modules/.yarn-state.yml'] }
+    await getLintImports(scope, hashOfWithout('node_modules/.yarn-state.yml'), CACHED)
+    expect(createDependencyGraph).not.toHaveBeenCalled()
   })
 })

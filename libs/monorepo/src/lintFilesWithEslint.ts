@@ -17,5 +17,8 @@ export async function lintFilesWithEslint(files: readonly string[]): Promise<Esl
   return await new Promise((resolve, reject) => {
     worker.once('message', resolve)
     worker.once('error', reject)
+    worker.once('exit', (code) => {
+      reject(new Error(`The ESLint worker stopped with code ${code} and no report.`))
+    })
   })
 }

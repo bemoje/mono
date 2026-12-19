@@ -1,6 +1,7 @@
 import type { DependencyGraph } from './types/DependencyGraph'
 import type { LintImports } from './types/LintImports'
 import type { LintImportsScope } from './types/LintImportsScope'
+import { DELETED_FILE_HASH } from './DELETED_FILE_HASH'
 import { createDependencyGraph } from './createDependencyGraph'
 import { getImportDependencyGraph } from './getImportDependencyGraph'
 import repo from '../../../repo.config.ts'
@@ -10,8 +11,9 @@ import upath from 'upath'
  * What each file the linter lints imports of the repo, imports of types included, read by dependency-cruiser
  * (`createDependencyGraph`), with an edge from each file to the package.json of its workspace, which
  * `bemoje/no-self-imports` and `bemoje/no-index-imports` read. Those of the last run are kept, and only the files that
- * changed since are read again. All are read again where a file was added or removed, where a file that decides how an
- * import resolves changed (`resolving`), and where a changed file imports one the last run did not know.
+ * changed since are read again. All are read again where a file was added or removed (one the last run read or found
+ * imported included), where a file that decides how an import resolves changed (`resolving`), and where a changed file
+ * imports one the last run did not know.
  *
  * @param hashOf - The hash of the content of a file (`hashOfFile`).
  * @param cached - The imports of the last run.
@@ -24,7 +26,7 @@ export async function getLintImports(
   if (!cached) {
     return await readAll(scope, hashOf)
   }
-  const sources = sourcesOf(scope, cached.imports)
+  const sources = sourcesOf(scope, cached.imports, hashOf)
   const isSameSources =
     sources.length === Object.keys(cached.hashes).length &&
     sources.every((file) => {
@@ -46,13 +48,21 @@ export async function getLintImports(
   }
   const updated = await readChanged(changed, scope, cached)
   return updated
-    ? { ...updated, hashes: hashesOf(sourcesOf(scope, updated.imports), hashOf) }
+    ? { ...updated, hashes: hashesOf(sourcesOf(scope, updated.imports, hashOf), hashOf) }
     : await readAll(scope, hashOf)
 }
 
-/** Every file of the repo and of the graph, and those that decide how an import resolves, sorted. */
-function sourcesOf(scope: LintImportsScope, imports: LintImports['imports']): string[] {
-  return [...new Set([...scope.repoFiles, ...scope.resolving, ...modulesOf(imports)])].sort()
+/** Every file of the repo and of the graph, and those that decide how an import resolves, that is there, sorted. */
+function sourcesOf(
+  scope: LintImportsScope,
+  imports: LintImports['imports'],
+  hashOf: (file: string) => string
+): string[] {
+  return [...new Set([...scope.repoFiles, ...scope.resolving, ...modulesOf(imports)])]
+    .filter((file) => {
+      return hashOf(file) !== DELETED_FILE_HASH
+    })
+    .sort()
 }
 
 function modulesOf(imports: LintImports['imports']): string[] {
@@ -65,7 +75,7 @@ async function readAll(scope: LintImportsScope, hashOf: (file: string) => string
   return {
     imports,
     unknown: unknownOf(graph, [...new Set([...scope.files, ...graph.modules.keys()])]),
-    hashes: hashesOf(sourcesOf(scope, imports), hashOf),
+    hashes: hashesOf(sourcesOf(scope, imports, hashOf), hashOf),
   }
 }
 

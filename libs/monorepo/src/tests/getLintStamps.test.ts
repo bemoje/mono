@@ -47,6 +47,41 @@ function chosenAfterChangeOf(graph: LintGraph, ...changed: string[]): string[] {
   return chooseFilesToLint(stamps, stored)
 }
 
+/** The files chosen with the graph as it is after files were removed, with the stamps of GRAPH stored. */
+function chosenAfterRemovalOf(after: LintGraph): string[] {
+  const stampsOf = (graph: LintGraph) => {
+    return getLintStamps(graph, String)
+  }
+  const stored = Object.fromEntries(
+    [...stampsOf(GRAPH).files].map(([file, { stamp }]) => {
+      return [file, stamp]
+    })
+  )
+  return chooseFilesToLint(stampsOf(after), stored)
+}
+
+/** GRAPH without the files, as `getLintGraph` reads it once they are gone. */
+function withoutFiles(...gone: string[]): LintGraph {
+  const isThere = (file: string) => {
+    return !gone.includes(file)
+  }
+  return {
+    ...GRAPH,
+    files: GRAPH.files.filter(isThere),
+    imports: Object.fromEntries(
+      Object.entries(GRAPH.imports)
+        .filter(([file]) => {
+          return isThere(file)
+        })
+        .map(([file, imported]) => {
+          return [file, imported.filter(isThere)]
+        })
+    ),
+    global: GRAPH.global.filter(isThere),
+    repoFiles: GRAPH.repoFiles.filter(isThere),
+  }
+}
+
 describe(getLintStamps.name, () => {
   it('should choose nothing when nothing changed', () => {
     expect(chosenAfterChangeOf(GRAPH)).toEqual([])
@@ -72,6 +107,14 @@ describe(getLintStamps.name, () => {
   it('should choose a file whose imports on the way are not all known when any file of the repo changed', () => {
     const graph = { ...GRAPH, unknown: ['types.ts'] }
     expect(chosenAfterChangeOf(graph, 'README.md')).toEqual(['app.ts', 'util.ts', 'types.ts'])
+  })
+
+  it('should choose the files that imported a file that is gone, now with an import that does not resolve', () => {
+    expect(chosenAfterRemovalOf({ ...withoutFiles('util.ts'), unknown: ['app.ts'] })).toEqual(['app.ts'])
+  })
+
+  it('should choose every file when a global file is gone', () => {
+    expect(chosenAfterRemovalOf(withoutFiles('tsconfig.json'))).toEqual(GRAPH.files)
   })
 
   it('should choose a file when a file of the same name is added in another folder', () => {

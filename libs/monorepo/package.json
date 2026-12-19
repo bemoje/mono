@@ -50,6 +50,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./AppBuiltFile": "./src/AppBuiltFile.ts",
+    "./DELETED_FILE_HASH": "./src/DELETED_FILE_HASH.ts",
     "./LINT_CACHE_FILE": "./src/LINT_CACHE_FILE.ts",
     "./RUN_FUNCTION_OF_PACKAGE_MANAGER": "./src/RUN_FUNCTION_OF_PACKAGE_MANAGER.ts",
     "./RepoProvidedTag": "./src/RepoProvidedTag.ts",
