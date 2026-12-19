@@ -24,12 +24,12 @@ This mono-repo also uses various custom repo management CLI tools, scripts and a
     - [Documentation](#documentation)
       - [README files](#readme-files)
       - [TSDoc](#tsdoc)
-  - [External Dependencies](#external-dependencies)
-    - [Strict Version Sync](#strict-version-sync)
-    - [Introducing New Dependencies](#introducing-new-dependencies)
     - [libs](#libs)
       - [Directory Structure](#directory-structure)
       - [Platform](#platform)
+  - [External Dependencies](#external-dependencies)
+    - [Strict Version Sync](#strict-version-sync)
+    - [Introducing New Dependencies](#introducing-new-dependencies)
   - [Tests](#tests)
     - [Test Coverage](#test-coverage)
   - [Style Guide](#style-guide)
@@ -85,7 +85,7 @@ The gates run their checks with `yarn dk run`: in one process, in order, stoppin
 - `prettier` - Format the repo with prettier, and list the files it changed.
 - `typecheck` - Typecheck the repo, .vue files included.
 - `knip` - Find unused files, exports and dependencies with knip.
-- `platform-check` - Check that the platform-neutral libs reach nothing of node.
+- `platform-check` - Check that the platform-neutral libs reach nothing of node, and that the files that cannot import repo.config.ts agree with it.
 - `todo-tests` - Fail while a test is it.todo.
 - `vitest` - Run the tests: those a change affects, all of them with coverage, or selected files.
   - `run` - Run selected test files
@@ -126,7 +126,7 @@ The gates run their checks with `yarn dk run`: in one process, in order, stoppin
 
 [`repo.config.ts`](/repo.config.ts) is the one place of the config of the repo: its layout (folders, files, extnames, the files of a build), the caches, the tags, the files of each tool. It is data that imports nothing at run time, so the code of devkit, `libs/monorepo` and the configs of the root import it (`import repo from '../../../repo.config.ts'`), and TypeScript checks it: a wrong name is an error, not a warning. No other workspace imports it (ESLint, `mono/repo-config`): where a lib that stands on its own has a default that this repo names too, devkit hands it the name of the config.
 
-What a file writes that cannot import it, `yarn dk platform-check` holds against it, and names both:
+These files cannot import `repo.config.ts`, so `yarn dk platform-check` checks them against it and names both on a mismatch:
 
 - `package.json`: `workspaces`, the folders of `kinds`.
 - `tsconfig.json`: what it extends, its `tsBuildInfoFile` in the cache, and the builds in `exclude`.
@@ -279,21 +279,9 @@ A README holds what a developer needs: the explanation of concepts, lists and ot
 - **Assume IDE**: Assume that the docs are to be read inside an IDE, so do not describe things that are obviously apparent from the code or that can be inferred from the type system (like params) or more easily seen with common IDE features (like references to other files.).
 - **`@examples`**: Assume reader is a skilled programmer. Omit examples if usage is obvious. May be pseudo code. Intended for understanding, eg. a function interface in 1-2 seconds. More elaborate examples are welcome, but should be in the test file, see [Test Patterns](#test-patterns).
 
-## External Dependencies
-
-In order to have as few dependencies as possible, this repo attempts to avoid having multiple dependencies that do the same thing.
-
-### Strict Version Sync
-
-All dependencies should use the same version across all workspaces. This is neither checked nor enforced, but will be soon: [issue #29](https://github.com/bemoje/mono/issues/29).
-
-### Introducing New Dependencies
-
-Before introducing a new dependency, check if if one of the library packages already provides the functionality you need.
-
 ### libs
 
-Workspaces in the [`libs/`](/libs/) directory may have additional directories/files but the directories and files shown below are those that are required in every workspace.
+Workspaces in the [`libs/`](/libs/) directory may have additional directories/files but the directories and files shown below are those that are required in every workspace, but for `CHANGELOG.md`, which a workspace gets at its first release (`libs/tasks` has none yet).
 
 #### Directory Structure
 
@@ -327,6 +315,18 @@ A lib declares where it runs in its package.json: `"devkit": { "platform": "node
 
 A lib that declares nothing is not there yet: it counts as node, and the check warns with what ties it to node, or that it can be declared `neutral`. It never fails the check.
 
+## External Dependencies
+
+In order to have as few dependencies as possible, this repo attempts to avoid having multiple dependencies that do the same thing.
+
+### Strict Version Sync
+
+All dependencies should use the same version across all workspaces. This is not checked yet: [issue #29](https://github.com/bemoje/mono/issues/29).
+
+### Introducing New Dependencies
+
+Before introducing a new dependency, check if one of the library packages already provides the functionality you need.
+
 ## Tests
 
 The 'vitest' test framework is used for unit tests. Run one test file with `yarn vitest run <file> --reporter=agent`. The gates run the tests that a change affects, found from the imports of each test (`yarn dk vitest precommit`, `yarn dk vitest prepush`).
@@ -351,7 +351,7 @@ The coverage report is written to `.dist/coverage/`, next to the builds; `yarn d
 
 - **types**: Use `type` for simple type definitions and structs that describe the shape/structure of data.
 - **interfaces**: Use `interface` for actual interfaces that are implemented by classes or similar and are important programmer instructions/contracts, usually to enforce a design pattern.
-  - These must be public facing named exports and each should have their own file.
+  - These must be named exports and each should have their own file: in `src/types/` when public facing, otherwise in an internal folder.
   - These should have good TSDOC documentation, eg. its purpose, what problem it solves, what it enforces, how to use it.
   - Mention any used design patterns by NAME, eg. "This interface is used to enforce the Factory design pattern".
 
@@ -364,7 +364,7 @@ The coverage report is written to `.dist/coverage/`, next to the builds; `yarn d
 - **PascalCase naming exception**: Functions that are constructor-like (return other functions, often validators) should use PascalCase naming to indicate their constructor semantics, e.g., `IsLength()`, `IsFileExt()`.
 - **internal files**: A file in a folder of `src/` other than `types/` (such as `src/internal/`) is internal to the lib and exports one name, the name of the file, or nothing. Helpers, utils, internal types and other internal objects stay in the file they are used in and are not exported, unless:
   - If used in multiple files, move it to a new file of its own in such a folder (an internal type in the folder of the file it came from, never in `src/types/`, which is public), named as it and exporting it by name. `src/index.ts` does not re-export it.
-  - If internal helpers need unit testing (should not be be the case as it indicated bad untestable design), either refactor to more testable design or otherwise move it to a new file in such a folder, export it by name and create test file matching that filename.
+  - If internal helpers need unit testing (should not be the case as it indicates bad untestable design), either refactor to more testable design or otherwise move it to a new file in such a folder, export it by name and create test file matching that filename.
 
 **Example `libs/` directory refactoring**
 
@@ -399,7 +399,7 @@ export type Options = { verbose: boolean }
 
 ```typescript
 import { describe, expect, it } from 'vitest'
-import { assert } from 'node:assert' // use node-native assert for example code
+import assert from 'node:assert' // use node-native assert for example code
 import { functionToTest } from './functionToTest'
 
 describe(
