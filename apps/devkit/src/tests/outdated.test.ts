@@ -19,6 +19,7 @@ const both: OutdatedDependency = {
   isPublishedDependency: true,
   isInRange: true,
   isBeyondRange: true,
+  held: undefined,
 }
 
 async function run() {
@@ -40,6 +41,23 @@ describe(outdatedAction.name, () => {
     const [inRange, beyond] = printed.split('Beyond the range')
     expect(inRange).toMatch(/@fix\/both +1\.0\.0 +1\.1\.0 +2\.0\.0 +3 +yes/)
     expect(beyond).toMatch(/@fix\/both +1\.0\.0 +1\.1\.0 +2\.0\.0 +3 +yes/)
+    expect(process.exitCode).toBeUndefined()
+  })
+
+  it('should list a held package in the held group with why, and in no other when nothing else is offered', async () => {
+    const held = {
+      ...both,
+      name: '@fix/held',
+      isInRange: false,
+      isBeyondRange: false,
+      held: 'held below 25: the repo runs Node 24',
+    }
+    vi.mocked(getOutdatedDependencies).mockResolvedValue({ ageGateMinutes: 90, dependencies: [held] })
+    const [offered, heldGroup] = (await run()).split('Held')
+    expect(offered).not.toContain('@fix/held')
+    expect(heldGroup).toMatch(
+      /@fix\/held +1\.0\.0 +1\.1\.0 +2\.0\.0 +3 +yes +held below 25: the repo runs Node 24/
+    )
     expect(process.exitCode).toBeUndefined()
   })
 

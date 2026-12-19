@@ -1,10 +1,12 @@
 import type { DependencyRange } from '@bemoje/monorepo/DependencyRange'
 import { afterEach } from 'vitest'
+import { beforeEach } from 'vitest'
 import { constraintsAction } from '../commands/constraints'
 import { createRunContext } from './helpers/createRunContext'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { getDependencyRanges } from '@bemoje/monorepo/getDependencyRanges'
+import { getHeldRangeWarnings } from '@bemoje/monorepo/getHeldRangeWarnings'
 import { it } from 'vitest'
 import { runConstraints } from '@bemoje/monorepo/runConstraints'
 import { runInstall } from '@bemoje/monorepo/runInstall'
@@ -13,6 +15,7 @@ import { vi } from 'vitest'
 vi.mock('@bemoje/monorepo/runConstraints')
 vi.mock('@bemoje/monorepo/runInstall')
 vi.mock('@bemoje/monorepo/getDependencyRanges')
+vi.mock('@bemoje/monorepo/getHeldRangeWarnings')
 
 const range = (workspace: string, range: string): DependencyRange => {
   return { workspace, field: 'dependencies', name: 'x', range }
@@ -22,13 +25,20 @@ const failed = (exitCode: number) => {
   return { failed: true, exitCode } as never
 }
 
+let warned: string[] = []
+
 async function run() {
-  const logger = { log: vi.fn() }
+  const logger = { log: vi.fn(), warn: vi.fn() }
   await constraintsAction(createRunContext<Parameters<typeof constraintsAction>[0]>({ logger }))
+  warned = logger.warn.mock.calls.flat()
   return logger.log.mock.calls.flat().join('\n')
 }
 
 describe(constraintsAction.name, () => {
+  beforeEach(() => {
+    vi.mocked(getHeldRangeWarnings).mockReturnValue([])
+  })
+
   afterEach(() => {
     vi.resetAllMocks()
     process.exitCode = undefined
@@ -88,5 +98,25 @@ describe(constraintsAction.name, () => {
     vi.mocked(runConstraints).mockResolvedValue(undefined)
     expect(await run()).toContain('no constraints')
     expect(process.exitCode).toBeUndefined()
+  })
+
+  it('should warn on stderr for a held package past its hold, in the ranges after the fix, and keep the exit code', async () => {
+    vi.mocked(getDependencyRanges)
+      .mockReturnValueOnce([range('a', '^1.0.0')])
+      .mockReturnValueOnce([range('a', '^1.0.0')])
+    vi.mocked(getHeldRangeWarnings).mockReturnValue(['a: x ^1.0.0 is at or past the hold below 1: why'])
+    vi.mocked(runConstraints).mockResolvedValue(ok)
+    await run()
+    expect(getHeldRangeWarnings).toHaveBeenCalledExactlyOnceWith([range('a', '^1.0.0')])
+    expect(warned).toEqual(['warning: a: x ^1.0.0 is at or past the hold below 1: why'])
+    expect(process.exitCode).toBe(0)
+  })
+
+  it('should warn of nothing when the held packages are declared below their bounds', async () => {
+    vi.mocked(getDependencyRanges).mockReturnValue([range('a', '^1.0.0')])
+    vi.mocked(getHeldRangeWarnings).mockReturnValue([])
+    vi.mocked(runConstraints).mockResolvedValue(ok)
+    await run()
+    expect(warned).toEqual([])
   })
 })

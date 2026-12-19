@@ -214,6 +214,9 @@ export default {
   kinds,
   libBuild,
   tags: tags satisfies RepoConfig<Tag>['tags'],
+  holds: {
+    '@types/node': { below: '25', why: 'the repo runs Node 24 (engines)' },
+  } as const satisfies RepoConfig['holds'],
   tools: {
     eslint: { files: ['code', '!ignored'] },
     prettier: { files: ['formatted', '!ignored'] },

@@ -2,6 +2,7 @@ import { PACKAGE_MANAGER_LOCKFILES } from '@bemoje/run/PACKAGE_MANAGER_LOCKFILES
 import type { PackageManager } from '../types/PackageManager'
 import type { PackageManagerName } from '../types/PackageManagerName'
 import type { ProgramCall } from '../types/ProgramCall'
+import { parseYarnLockfilePeers } from './parseYarnLockfilePeers'
 
 /** A package manager with its arguments, as its function of `@bemoje/run` starts it and as it is typed. */
 function callOf(name: PackageManagerName, args: readonly string[]): ProgramCall {
@@ -55,6 +56,7 @@ const yarn: PackageManager = {
   constraints: ({ fix } = {}) => {
     return callOf('yarn', ['constraints', ...(fix ? ['--fix'] : [])])
   },
+  lockedPeers: parseYarnLockfilePeers,
 }
 
 const pnpm: PackageManager = {
@@ -94,6 +96,9 @@ const pnpm: PackageManager = {
   constraints: () => {
     return
   },
+  lockedPeers: () => {
+    return
+  },
 }
 
 const npm: PackageManager = {
@@ -130,6 +135,9 @@ const npm: PackageManager = {
   },
   ageGateUnitMinutes: MINUTES_OF_A_DAY,
   constraints: () => {
+    return
+  },
+  lockedPeers: () => {
     return
   },
 }

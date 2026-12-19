@@ -1,8 +1,14 @@
+import repo from '../../../repo.config.ts'
+import type { DependencyHold } from './types/DependencyHold'
+import type { LockedPeer } from './types/LockedPeer'
 import type { OutdatedDependencies } from './types/OutdatedDependencies'
 import type { OutdatedDependency } from './types/OutdatedDependency'
 import { RUN_FUNCTION_OF_PACKAGE_MANAGER } from './RUN_FUNCTION_OF_PACKAGE_MANAGER'
 import { getPackageManager } from './getPackageManager'
+import { getPatchedPackages } from './internal/getPatchedPackages'
+import { getRootPackageJson } from './getRootPackageJson'
 import { getWorkspaces } from './getWorkspaces'
+import { readLockedPeers } from './readLockedPeers'
 import { runProgram } from '@bemoje/run/runProgram'
 import semver from 'semver'
 
@@ -14,6 +20,13 @@ type NpmOutdatedRow = {
   readonly dependent: string
 }
 
+/** What keeps a version from being offered: the holds of the repo, the packages a patch pins, and the locked peers. */
+type Rules = {
+  readonly holds: Readonly<Record<string, DependencyHold>>
+  readonly patched: Readonly<Record<string, string>>
+  readonly peers: readonly LockedPeer[]
+}
+
 const MS_OF_A_MINUTE = 60_000
 
 /**
@@ -21,20 +34,34 @@ const MS_OF_A_MINUTE = 60_000
  * finds in what is installed, one entry a package. A version younger than the age gate of the package manager of the
  * repo is passed over, as that package manager passes it over.
  *
+ * A version is not offered when it is ruled out: by a hold (`holds` of repo.config.ts, the versions at or past its
+ * bound), because the package is pinned by a `patch:` of the `resolutions` of the root package.json (every version), or
+ * because an installed package declares a peer range that it is not in. A newer version that is not ruled out is still
+ * offered. Only the versions npm names are judged, `wanted` and `latest`: when `latest` is ruled out, a version between
+ * the range and it is not looked for. A package with a version that is ruled out has the reason in `held`.
+ *
+ * @param holds - The holds. Defaults to those of repo.config.ts.
  * @throws {Error} If the age gate cannot be read, or npm cannot be asked (no network, npm down).
  */
-export async function getOutdatedDependencies(): Promise<OutdatedDependencies> {
+export async function getOutdatedDependencies(
+  holds: Readonly<Record<string, DependencyHold>> = repo.holds
+): Promise<OutdatedDependencies> {
   const ageGateMinutes = await readAgeGateMinutes()
   const rowsByName = await readNpmOutdated(new Date(Date.now() - ageGateMinutes * MS_OF_A_MINUTE))
   const publishedNames = getPublishedDependencyNames()
+  const rules: Rules = {
+    holds,
+    patched: getPatchedPackages((await getRootPackageJson()).resolutions),
+    peers: (await readLockedPeers()) ?? [],
+  }
   const dependencies = Object.keys(rowsByName)
     .sort()
     .flatMap((name) => {
       const rows = [rowsByName[name]].flat().filter(hasVersions)
-      return rows.length ? [toDependency(name, rows, publishedNames)] : []
+      return rows.length ? [toDependency(name, rows, publishedNames, rules)] : []
     })
     .filter((dependency) => {
-      return dependency.isInRange || dependency.isBeyondRange
+      return dependency.isInRange || dependency.isBeyondRange || dependency.held !== undefined
     })
   return { ageGateMinutes, dependencies }
 }
@@ -96,13 +123,29 @@ function hasVersions(row: NpmOutdatedRow): boolean {
 function toDependency(
   name: string,
   rows: readonly NpmOutdatedRow[],
-  publishedNames: ReadonlySet<string>
+  publishedNames: ReadonlySet<string>,
+  rules: Rules
 ): OutdatedDependency {
   const installed = rows
     .flatMap((row) => {
       return row.current ?? []
     })
     .sort(semver.compare)
+  // Not installed: an install of what is wanted is a step within the range
+  const inRangeSteps = rows.filter((row) => {
+    return !row.current || semver.gt(row.wanted, row.current)
+  })
+  const beyondSteps = rows.filter((row) => {
+    return semver.gt(row.latest, row.wanted)
+  })
+  const reasons = [
+    ...inRangeSteps.map((row) => {
+      return ruledOut(name, row.wanted, rules)
+    }),
+    ...beyondSteps.map((row) => {
+      return ruledOut(name, row.latest, rules)
+    }),
+  ]
   return {
     name,
     installed: installed[0],
@@ -122,14 +165,47 @@ function toDependency(
       })
     ).size,
     isPublishedDependency: publishedNames.has(name),
-    // Not installed: an install of what is wanted is a step within the range
-    isInRange: rows.some((row) => {
-      return !row.current || semver.gt(row.wanted, row.current)
+    isInRange: inRangeSteps.some((row) => {
+      return !ruledOut(name, row.wanted, rules)
     }),
-    isBeyondRange: rows.some((row) => {
-      return semver.gt(row.latest, row.wanted)
+    isBeyondRange: beyondSteps.some((row) => {
+      return !ruledOut(name, row.latest, rules)
     }),
+    held: reasons.find(Boolean),
   }
+}
+
+/** Why a version of a package is not offered, or undefined when it is. */
+function ruledOut(name: string, version: string, rules: Rules): string | undefined {
+  const patch = rules.patched[name]
+  if (patch) {
+    return `patched by ${patch}`
+  }
+  const hold = rules.holds[name]
+  if (hold && semver.gte(version, semver.coerce(hold.below) ?? hold.below)) {
+    return `held below ${hold.below}: ${hold.why}`
+  }
+  const forbidden = Map.groupBy(
+    rules.peers.filter((peer) => {
+      return peer.peer === name && semver.validRange(peer.range) && !semver.satisfies(version, peer.range)
+    }),
+    (peer) => {
+      return peer.range
+    }
+  )
+  return forbidden.size ? `forbidden by ${[...forbidden].map(describeForbidders).join(', ')}` : undefined
+}
+
+/** The first package of a range, by name, and how many others have the same range: `a +2 (^1.0.0)`. */
+function describeForbidders([range, peers]: [string, LockedPeer[]]): string {
+  const [first, ...others] = [
+    ...new Set(
+      peers.map((peer) => {
+        return peer.package
+      })
+    ),
+  ].sort()
+  return `${first}${others.length ? ` +${others.length}` : ''} (${range})`
 }
 
 function highest(versions: readonly string[]): string {

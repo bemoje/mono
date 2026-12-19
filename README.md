@@ -27,6 +27,7 @@ TypeScript utility libraries monorepo. Libraries are published to npm under the 
       - [Platform](#platform)
   - [External Dependencies](#external-dependencies)
     - [Strict Version Sync](#strict-version-sync)
+    - [Holds](#holds)
     - [Introducing New Dependencies](#introducing-new-dependencies)
   - [Tests](#tests)
     - [Test Coverage](#test-coverage)
@@ -332,6 +333,10 @@ In order to have as few dependencies as possible, this repo attempts to avoid ha
 Every workspace, the root included, declares for a package the highest range that any workspace declares for it. The playground follows and never leads: it is no source, and is set to that range, lowered too. Peer ranges and `workspace:` ranges are left alone.
 
 The rules are in `yarn.config.ts` (`yarn constraints`). The gates run them with `yarn constraints --fix` (`dk constraints`): it writes the ranges, says which, and installs. It fails for what it cannot mend, such as two forms of one version (`^1.2.0`, `~1.2.0`): make them one by hand.
+
+### Holds
+
+A dependency that is not raised past a version is an entry of `holds` in `repo.config.ts`: its name, the bound (`below`) and why. A package that a `patch:` of the root `resolutions` pins is held without an entry. `yarn dk outdated` lists a held package, and one that the peer range of an installed package forbids (read from `yarn.lock`), in its own group, "Held", with why; a newer version below the bound is still offered. `yarn dk constraints` warns, on stderr, for a workspace that declares a held package with a range that starts at or past the bound. It is advice: no gate fails because of a hold.
 
 ### Introducing New Dependencies
 

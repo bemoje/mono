@@ -8,7 +8,8 @@ const MINUTES_OF_A_DAY = 1440
 
 /**
  * Prints the outdated dependencies of every workspace (`getOutdatedDependencies`), one row a package, in two groups: in
- * range, and beyond the range. A package with a step of each kind is in both. Exits with 1 when npm cannot be asked.
+ * range, and beyond the range, and a third, held: those with a version that is not offered, with why. A package with a
+ * step of each kind is in both. Exits with 1 when npm cannot be asked.
  */
 export async function outdatedAction({ logger }: RunContextOf<DevkitCommands['outdated']>) {
   let outdated
@@ -35,6 +36,14 @@ export async function outdatedAction({ logger }: RunContextOf<DevkitCommands['ou
       return dependency.isBeyondRange
     })
   )
+  printGroup(
+    logger,
+    'Held: a newer version is not offered, and is not touched.',
+    dependencies.filter((dependency) => {
+      return dependency.held !== undefined
+    }),
+    true
+  )
 }
 
 function durationOf(minutes: number): string {
@@ -44,15 +53,17 @@ function durationOf(minutes: number): string {
 function printGroup(
   logger: RunContextOf<DevkitCommands['outdated']>['logger'],
   title: string,
-  dependencies: readonly OutdatedDependency[]
+  dependencies: readonly OutdatedDependency[],
+  isHeld = false
 ) {
+  const header = isHeld ? [...HEADER, 'held'] : HEADER
   logger.log(`\n${title}`)
   if (!dependencies.length) {
     logger.log('  none')
     return
   }
   const rows = [
-    HEADER,
+    header,
     ...dependencies.map((dependency) => {
       return [
         dependency.name,
@@ -61,10 +72,11 @@ function printGroup(
         dependency.latest,
         String(dependency.dependents),
         dependency.isPublishedDependency ? 'yes' : '',
+        ...(isHeld ? [dependency.held ?? ''] : []),
       ]
     }),
   ]
-  const widths = HEADER.map((_, column) => {
+  const widths = header.map((_, column) => {
     return Math.max(
       ...rows.map((row) => {
         return row[column].length

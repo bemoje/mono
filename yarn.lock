@@ -414,6 +414,7 @@ __metadata:
     type-fest: "npm:^6.0.3"
     typescript: "npm:^6.0.3"
     upath: "npm:^3.0.8"
+    yaml: "npm:^2.9.1"
   languageName: unknown
   linkType: soft
 

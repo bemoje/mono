@@ -6,8 +6,10 @@ import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { getOutdatedDependencies } from '../getOutdatedDependencies'
 import { getPackageManager } from '../getPackageManager'
+import { getRootPackageJson } from '../getRootPackageJson'
 import { getWorkspaces } from '../getWorkspaces'
 import { it } from 'vitest'
+import { readLockedPeers } from '../readLockedPeers'
 import { runProgram } from '@bemoje/run/runProgram'
 import { vi } from 'vitest'
 
@@ -19,6 +21,8 @@ vi.mock('../RUN_FUNCTION_OF_PACKAGE_MANAGER', () => {
 })
 vi.mock('../getPackageManager')
 vi.mock('../getWorkspaces')
+vi.mock('../getRootPackageJson')
+vi.mock('../readLockedPeers')
 
 const NOW = new Date('2026-12-19T12:00:00.000Z')
 const SEVEN_DAYS_BEFORE = '2026-12-12T12:00:00.000Z'
@@ -39,6 +43,8 @@ describe(getOutdatedDependencies.name, () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(NOW)
     vi.mocked(getPackageManager).mockReturnValue(PACKAGE_MANAGERS.yarn)
+    vi.mocked(getRootPackageJson).mockResolvedValue({})
+    vi.mocked(readLockedPeers).mockResolvedValue([])
     vi.mocked(getWorkspaces).mockReturnValue([
       { isPrivate: false, packageJson: { dependencies: { lib: '^1.0.0' }, devDependencies: { dev: '^1.0.0' } } },
       { isPrivate: true, packageJson: { dependencies: { app: '^1.0.0' } } },
@@ -80,6 +86,7 @@ describe(getOutdatedDependencies.name, () => {
         isPublishedDependency: false,
         isInRange: false,
         isBeyondRange: true,
+        held: undefined,
       },
       {
         name: 'both',
@@ -158,6 +165,81 @@ describe(getOutdatedDependencies.name, () => {
     vi.mocked(RUN_FUNCTION_OF_PACKAGE_MANAGER.npm).mockResolvedValueOnce({ failed: false, stdout: '2' } as never)
     npmSays('{}', 0)
     expect((await getOutdatedDependencies()).ageGateMinutes).toBe(2880)
+  })
+
+  describe('a version that is ruled out', () => {
+    const typescriptEslint = { package: 'typescript-eslint', peer: 'ts', range: '>=4.8.4 <6.1.0' }
+
+    it('should be held by a hold from its bound on, and a newer version below the bound still offered', async () => {
+      gateSays('0')
+      npmSays({ node: row('24.1.0', '24.2.0', '26.0.0'), nodeTwo: row('24.1.0', '24.1.0', '26.0.0') })
+      const holds = { node: { below: '25', why: 'the repo runs Node 24' }, nodeTwo: { below: '27', why: 'x' } }
+      const [node, nodeTwo] = (await getOutdatedDependencies(holds)).dependencies
+      expect(node).toMatchObject({
+        isInRange: true,
+        isBeyondRange: false,
+        held: 'held below 25: the repo runs Node 24',
+      })
+      expect(nodeTwo).toMatchObject({ isInRange: false, isBeyondRange: true, held: undefined })
+    })
+
+    it('should hold the version in range too when the bound is at or below it', async () => {
+      gateSays('0')
+      npmSays({ x: row('1.0.0', '2.1.0', '2.1.0') })
+      const [x] = (await getOutdatedDependencies({ x: { below: '2', why: 'w' } })).dependencies
+      expect(x).toMatchObject({ isInRange: false, isBeyondRange: false, held: 'held below 2: w' })
+    })
+
+    it('should be held by a patch in the resolutions of the root, every version of it', async () => {
+      gateSays('0')
+      vi.mocked(getRootPackageJson).mockResolvedValue({
+        resolutions: { 'tsup@npm:^9.0.0': 'patch:tsup@npm%3A9.0.0#~/.yarn/patches/tsup.patch', 'tar': '^8.0.2' },
+      })
+      npmSays({ tsup: row('9.0.0', '9.0.1', '10.0.0'), tar: row('8.0.0', '8.0.2', '8.0.2') })
+      const [tar, tsup] = (await getOutdatedDependencies({})).dependencies
+      expect(tar).toMatchObject({ name: 'tar', isInRange: true, held: undefined })
+      expect(tsup).toMatchObject({
+        name: 'tsup',
+        isInRange: false,
+        isBeyondRange: false,
+        held: 'patched by .yarn/patches/tsup.patch',
+      })
+    })
+
+    it('should be held when an installed package has a peer range that it is not in, and name who', async () => {
+      gateSays('0')
+      vi.mocked(readLockedPeers).mockResolvedValue([
+        typescriptEslint,
+        { ...typescriptEslint, package: 'a-plugin' },
+        { ...typescriptEslint, package: 'a-plugin' },
+        { package: 'p', peer: 'ts', range: '>=7.1' },
+        { package: 'q', peer: 'ts', range: 'workspace:*' },
+      ])
+      npmSays({ ts: row('6.0.3', '6.0.3', '7.0.2') })
+      const [ts] = (await getOutdatedDependencies({})).dependencies
+      expect(ts).toMatchObject({
+        isInRange: false,
+        isBeyondRange: false,
+        held: 'forbidden by a-plugin +1 (>=4.8.4 <6.1.0), p (>=7.1)',
+      })
+    })
+
+    it('should leave a version that every peer range takes in offered', async () => {
+      gateSays('0')
+      vi.mocked(readLockedPeers).mockResolvedValue([{ package: 'p', peer: 'ts', range: '>=5' }])
+      npmSays({ ts: row('6.0.3', '6.0.3', '7.0.2') })
+      expect((await getOutdatedDependencies({})).dependencies[0]).toMatchObject({
+        isBeyondRange: true,
+        held: undefined,
+      })
+    })
+
+    it('should read no peers from a package manager that cannot read its lock file', async () => {
+      gateSays('0')
+      vi.mocked(readLockedPeers).mockResolvedValue(undefined)
+      npmSays({ ts: row('6.0.3', '6.0.3', '7.0.2') })
+      expect((await getOutdatedDependencies({})).dependencies[0]).toMatchObject({ held: undefined })
+    })
   })
 
   it('should throw when the gate cannot be read, and not ask npm', async () => {

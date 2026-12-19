@@ -130,7 +130,7 @@ export const cli = new Command('devkit')
         'Bring every workspace to the highest range of a package that any workspace declares (yarn constraints --fix).'
       )
       .setDescription(
-        'The rules are in yarn.config.ts: the playground follows and never leads, peer ranges are left alone. It says which ranges it changed, and installs after a change. Fails for what it cannot mend.'
+        'The rules are in yarn.config.ts: the playground follows and never leads, peer ranges are left alone. It says which ranges it changed, and installs after a change. Fails for what it cannot mend. Warns, and does not fail, for a held package (`holds` of repo.config.ts) declared past its bound.'
       )
       .setAction(
         async (ctx): Promise<void> => {
@@ -304,7 +304,7 @@ export const cli = new Command('devkit')
     return cmd
       .setSummary('List the dependencies of every workspace that have a newer version, by npm outdated.')
       .setDescription(
-        'One row a package, in two groups: in range (raising it changes only the lock file) and beyond the range (it rewrites a package.json). No version younger than the age gate of the package manager is listed.',
+        'One row a package, in three groups: in range (raising it changes only the lock file), beyond the range (it rewrites a package.json) and held (a newer version is not offered: a hold of repo.config.ts, a patch that pins the package, or a peer range of an installed package that forbids it, with why). No version younger than the age gate of the package manager is listed.',
         'Exits with 0 when the listing worked, whether or not something is outdated.'
       )
       .setAction(

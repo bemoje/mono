@@ -1,3 +1,4 @@
+import type { LockedPeer } from './LockedPeer'
 import type { PackageManagerName } from './PackageManagerName'
 import type { ProgramCall } from './ProgramCall'
 
@@ -51,4 +52,9 @@ export interface PackageManager {
    * can, and fails for what is left. None when it has no such check.
    */
   constraints(options?: { fix?: boolean }): ProgramCall | undefined
+  /**
+   * The peer dependencies that the packages in the text of its lock file declare, a workspace of the repo left out. None
+   * when it cannot read its lock file.
+   */
+  lockedPeers(lockfile: string): readonly LockedPeer[] | undefined
 }

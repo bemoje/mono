@@ -29,7 +29,8 @@
     "mnemonist": "^0.40.8",
     "semver": "^7.8.6",
     "typescript": "^6.0.3",
-    "upath": "^3.0.8"
+    "upath": "^3.0.8",
+    "yaml": "^2.9.1"
   },
   "description": "Monorepo workspace management, package discovery, and TypeScript code processing utilities.",
   "keywords": [
@@ -82,6 +83,7 @@
     "./getEmptyWorkspaceFiles": "./src/getEmptyWorkspaceFiles.ts",
     "./getExternalDependencyVersions": "./src/getExternalDependencyVersions.ts",
     "./getFileImports": "./src/getFileImports.ts",
+    "./getHeldRangeWarnings": "./src/getHeldRangeWarnings.ts",
     "./getImportDependencyGraph": "./src/getImportDependencyGraph.ts",
     "./getImportDependentsGraph": "./src/getImportDependentsGraph.ts",
     "./getImportDependentsGraphRecursive": "./src/getImportDependentsGraphRecursive.ts",
@@ -146,6 +148,7 @@
     "./readChangesets": "./src/readChangesets.ts",
     "./readIgnoreFileGlobs": "./src/readIgnoreFileGlobs.ts",
     "./readLintCache": "./src/readLintCache.ts",
+    "./readLockedPeers": "./src/readLockedPeers.ts",
     "./readSeenMarks": "./src/readSeenMarks.ts",
     "./removeWorkspaceBuild": "./src/removeWorkspaceBuild.ts",
     "./runConstraints": "./src/runConstraints.ts",
@@ -174,6 +177,7 @@
     "./CreateDependencyGraphOptions": "./src/types/CreateDependencyGraphOptions.ts",
     "./DependencyField": "./src/types/DependencyField.ts",
     "./DependencyGraph": "./src/types/DependencyGraph.ts",
+    "./DependencyHold": "./src/types/DependencyHold.ts",
     "./DependencyKind": "./src/types/DependencyKind.ts",
     "./DependencyRange": "./src/types/DependencyRange.ts",
     "./DependencySummary": "./src/types/DependencySummary.ts",
@@ -199,6 +203,7 @@
     "./LintStamp": "./src/types/LintStamp.ts",
     "./LintStamps": "./src/types/LintStamps.ts",
     "./LintSummary": "./src/types/LintSummary.ts",
+    "./LockedPeer": "./src/types/LockedPeer.ts",
     "./NodeTie": "./src/types/NodeTie.ts",
     "./OutdatedDependencies": "./src/types/OutdatedDependencies.ts",
     "./OutdatedDependency": "./src/types/OutdatedDependency.ts",

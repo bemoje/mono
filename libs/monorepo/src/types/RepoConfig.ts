@@ -1,3 +1,4 @@
+import type { DependencyHold } from './DependencyHold'
 import type { RepoProvidedTag } from '../RepoProvidedTag'
 import type { RepoToolFiles } from './RepoToolFiles'
 import type { TagDefinition } from '@bemoje/tags/TagDefinition'
@@ -19,6 +20,11 @@ export type RepoConfig<Tag extends string = string> = {
    * (`RepoProvidedTag`) can be named as these can. Every file that git holds is to have a tag (`platform-check`).
    */
   readonly tags: { readonly [Name in Tag]: TagDefinition<NoInfer<Tag> | RepoProvidedTag> }
+  /**
+   * The dependencies that are not raised to a version, by package name: written by hand, with a reason each. A package
+   * that a `patch:` resolution of the root package.json pins is held without an entry.
+   */
+  readonly holds: Readonly<Record<string, DependencyHold>>
   readonly tools: {
     readonly eslint: RepoToolFiles<NoInfer<Tag> | RepoProvidedTag>
     readonly prettier: RepoToolFiles<NoInfer<Tag> | RepoProvidedTag>

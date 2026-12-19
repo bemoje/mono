@@ -14,8 +14,13 @@ export type OutdatedDependency = {
   readonly dependents: number
   /** Whether a published workspace lists it under `dependencies`: a user of that package installs it. */
   readonly isPublishedDependency: boolean
-  /** Whether a newer version is within the range: raising it changes only the lock file. */
+  /** Whether a newer version that is not held is within the range: raising it changes only the lock file. */
   readonly isInRange: boolean
-  /** Whether a newer version is beyond the range: raising it rewrites a package.json. */
+  /** Whether a newer version that is not held is beyond the range: raising it rewrites a package.json. */
   readonly isBeyondRange: boolean
+  /**
+   * Why a newer version is not offered: a hold of repo.config.ts, the patch that pins the package, or the installed
+   * packages whose peer range the version is not in. Undefined when every newer version is offered.
+   */
+  readonly held: string | undefined
 }
