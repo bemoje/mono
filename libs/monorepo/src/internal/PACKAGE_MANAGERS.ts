@@ -8,6 +8,9 @@ function callOf(name: PackageManagerName, args: readonly string[]): ProgramCall 
   return { packageManager: name, args: [...args], typed: [name, ...args].join(' ') }
 }
 
+// npm sets its age gate in days
+const MINUTES_OF_A_DAY = 1440
+
 const dev = (isDev: boolean | undefined, flag: string) => {
   return isDev ? [flag] : []
 }
@@ -45,6 +48,10 @@ const yarn: PackageManager = {
   remove: (workspace, names) => {
     return callOf('yarn', ['workspace', workspace, 'remove', ...names])
   },
+  ageGate: () => {
+    return callOf('yarn', ['config', 'get', 'npmMinimalAgeGate'])
+  },
+  ageGateUnitMinutes: 1,
 }
 
 const pnpm: PackageManager = {
@@ -77,6 +84,10 @@ const pnpm: PackageManager = {
   remove: (workspace, names) => {
     return callOf('pnpm', ['--filter', workspace, 'remove', ...names])
   },
+  ageGate: () => {
+    return callOf('pnpm', ['config', 'get', 'minimumReleaseAge'])
+  },
+  ageGateUnitMinutes: 1,
 }
 
 const npm: PackageManager = {
@@ -108,6 +119,10 @@ const npm: PackageManager = {
   remove: (workspace, names) => {
     return callOf('npm', ['uninstall', ...names, '--workspace', workspace])
   },
+  ageGate: () => {
+    return callOf('npm', ['config', 'get', 'min-release-age'])
+  },
+  ageGateUnitMinutes: MINUTES_OF_A_DAY,
 }
 
 /** Each package manager that devkit can start, by its name (`PackageManager`). */

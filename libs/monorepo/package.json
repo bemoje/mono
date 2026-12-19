@@ -25,6 +25,7 @@
     "glob": "^15.0.0",
     "minimatch": "^11.0.10",
     "mnemonist": "^0.40.8",
+    "semver": "^7.8.6",
     "typescript": "^6.0.3",
     "upath": "^3.0.8"
   },
@@ -40,6 +41,7 @@
   ],
   "devDependencies": {
     "@types/fs-extra": "^11.0.4",
+    "@types/semver": "^7.7.1",
     "tsup": "^8.5.1",
     "type-fest": "^6.0.3"
   },
@@ -86,6 +88,7 @@
     "./getLocalImportClosure": "./src/getLocalImportClosure.ts",
     "./getMissingDependencyCommands": "./src/getMissingDependencyCommands.ts",
     "./getNamedExportTsDocSummary": "./src/getNamedExportTsDocSummary.ts",
+    "./getOutdatedDependencies": "./src/getOutdatedDependencies.ts",
     "./getPackageJsonPublishedFields": "./src/getPackageJsonPublishedFields.ts",
     "./getPackageManager": "./src/getPackageManager.ts",
     "./getPrivateWorkspaceDependencies": "./src/getPrivateWorkspaceDependencies.ts",
@@ -164,6 +167,8 @@
     "./LibPlatform": "./src/types/LibPlatform.ts",
     "./LibPublishedPackageJson": "./src/types/LibPublishedPackageJson.ts",
     "./NodeTie": "./src/types/NodeTie.ts",
+    "./OutdatedDependencies": "./src/types/OutdatedDependencies.ts",
+    "./OutdatedDependency": "./src/types/OutdatedDependency.ts",
     "./PackageManager": "./src/types/PackageManager.ts",
     "./PackageManagerName": "./src/types/PackageManagerName.ts",
     "./ProgramCall": "./src/types/ProgramCall.ts",

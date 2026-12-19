@@ -40,4 +40,10 @@ export interface PackageManager {
   add(workspace: string, specs: readonly string[], options?: { dev?: boolean }): ProgramCall
   /** Removes packages from the dependencies and devDependencies of a workspace. */
   remove(workspace: string, names: readonly string[]): ProgramCall
+  /**
+   * Prints its age gate: it installs no version younger than that, in `ageGateUnitMinutes`. No number when none is set.
+   */
+  ageGate(): ProgramCall
+  /** The minutes of one unit of what `ageGate` prints. */
+  readonly ageGateUnitMinutes: number
 }
