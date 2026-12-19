@@ -4,6 +4,7 @@
  */
 import type { SiteAgentTexts } from '../../../src/server/siteFacts'
 import type { SiteFacts } from '../../../src/server/siteFacts'
+import type { SiteGateLog } from '../../../src/server/siteFacts'
 import type { SiteFound } from '../../../src/server/siteFacts'
 import type { SitePaperText } from '../../../src/server/siteFacts'
 import { TOKEN_HEADER } from '../../../src/server/tokenHeader'
@@ -51,6 +52,12 @@ export async function fetchAgentTexts(id: string, signal: AbortSignal): Promise<
 /** Where words stand in the papers and in the paths of changed files: `GET /api/find`, given up when `signal` aborts. */
 export async function searchPapersAndFiles(words: string, signal: AbortSignal): Promise<SiteFound> {
   return jsonOrThrow<SiteFound>(await timedRequest(`/api/find?q=${encodeURIComponent(words)}`, { signal }))
+}
+
+/** The newest gate log from where the last answer got to: `GET /api/gate-log`; the first time from its start. */
+export async function fetchGateLog(point: string | undefined, signal: AbortSignal): Promise<SiteGateLog> {
+  const query = point === undefined ? '' : `?point=${encodeURIComponent(point)}`
+  return jsonOrThrow<SiteGateLog>(await timedRequest(`/api/gate-log${query}`, { signal }))
 }
 
 /** A write of the owner's. Throws an `ApiError` with the server's reason when it refused. */

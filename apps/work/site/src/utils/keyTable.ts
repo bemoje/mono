@@ -166,6 +166,11 @@ export const KEY_ROWS = checkedKeyRows([
     words: 'Record an event, on the work or task in view',
     keys: [{ chord: 'r', action: 'record' }],
   },
+  {
+    scope: 'everywhere',
+    words: 'Watch gate log: the newest, live while open',
+    keys: [{ chord: 'g g', action: 'watchGateLog' }],
+  },
   { scope: 'everywhere', words: 'These keys', keys: [{ chord: '?', action: 'keys' }] },
   {
     scope: 'everywhere',

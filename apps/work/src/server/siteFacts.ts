@@ -158,6 +158,30 @@ export type SiteHit = {
 /** `GET /api/find?q=`: the first hits, and whether there were more. */
 export type SiteFound = { readonly hits: readonly SiteHit[]; readonly more: boolean }
 
+/**
+ * `GET /api/gate-log?point=`: the newest gate log from `point`, the one the last answer gave; none the first time. Its
+ * `text` goes after what the page has, or replaces it when `isAnew`.
+ */
+export type SiteGateLog =
+  | { readonly isFound: false }
+  | {
+      readonly isFound: true
+      /** Where the log is, from the main checkout. */
+      readonly path: string
+      /** The handle of the work or task whose folder holds it, when the folder is named by one. */
+      readonly handle?: string
+      /** What ran the gate: `task`, `lead`, `subtask-2`. */
+      readonly role: string
+      /** When it was last written, in milliseconds since the epoch. */
+      readonly modifiedAt: number
+      /** Whether its last line is the pass of a gate: its last check done. */
+      readonly isPassed: boolean
+      readonly text: string
+      readonly isAnew: boolean
+      /** What the next request gives back. */
+      readonly point: string
+    }
+
 /** What a work and a task have alike on the site: the story of their agents, commits, gate passes and papers. */
 type SiteStory = {
   readonly handle: string

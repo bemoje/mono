@@ -4,6 +4,7 @@ import ActivityKeyHints from './components/ActivityKeyHints.vue'
 import ActivityList from './components/ActivityList.vue'
 import ActivityRowPane from './components/ActivityRowPane.vue'
 import CommandPalette from './components/CommandPalette.vue'
+import GateLogPane from './components/GateLogPane.vue'
 import type { Component } from 'vue'
 import ConsoleShell from './components/ConsoleShell.vue'
 import InboxChips from './components/InboxChips.vue'
@@ -88,6 +89,9 @@ useKeys('everywhere', {
   keys: () => {
     showOverlay('keys')
   },
+  watchGateLog: () => {
+    showOverlay('gate-log')
+  },
   search: () => {
     openPalette()
   },
@@ -137,6 +141,7 @@ function reloadPage(): void {
     <template #overlay>
       <KeysSheet v-if="overlay === 'keys'" @close="closeOverlay" />
       <CommandPalette v-else-if="overlay === 'search'" @close="closeOverlay" />
+      <GateLogPane v-else-if="overlay === 'gate-log'" @close="closeOverlay" />
     </template>
   </ConsoleShell>
 </template>

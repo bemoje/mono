@@ -7,22 +7,26 @@ import { STATE_FOLDER } from '../stateFolder'
 const GATE_LOG_PATTERN = /^gate-.*\.log$/
 const POLL_MILLISECONDS = 250
 /** The folder under `.work/` a closed work's or task's folder moves to, with its logs. */
-const DONE_FOLDER_NAME = '.done'
+export const DONE_FOLDER_NAME = '.done'
 /**
  * How many of the last bytes printed are read again at each look: other bytes there mean that the log was written
  * anew, also when the new run has grown past the old one's size since the last look.
  */
-const TAIL_LENGTH = 256
+export const TAIL_LENGTH = 256
 /** What it says once while there is no gate log. */
 const NO_GATE_LOG_WORDS = `No gate log under ${STATE_FOLDER}/ yet: waiting for the first.`
 
-type Followed = {
+/** Where a read of a log stopped: how far it got, and the last bytes it got, to know the log again. */
+export type ReadPoint = {
+  offset: number
+  /** The last bytes read, up to `TAIL_LENGTH`. */
+  tail: Buffer
+}
+
+type Followed = ReadPoint & {
   path: string
   /** Its modified time when last looked at. */
   modified: number
-  offset: number
-  /** The last bytes printed, up to `TAIL_LENGTH`. */
-  tail: Buffer
   decoder: StringDecoder
 }
 
@@ -32,7 +36,7 @@ export type GateLogFollower = {
 }
 
 /** The newest `gate-*.log` at any depth under `.work/` of `mainCheckout` by modified time, the greater path on a tie. */
-function newestGateLog(mainCheckout: string): string | undefined {
+export function newestGateLog(mainCheckout: string): string | undefined {
   const root = path.join(mainCheckout, STATE_FOLDER)
   if (!fs.existsSync(root)) {
     return undefined
@@ -85,7 +89,7 @@ function gateLogFollower(mainCheckout: string): GateLogFollower {
         return undefined
       }
     }
-    return isWrittenAnew(followed) ? startFollowing(newest, ' started again') : ''
+    return isWrittenAnew(followed.path, followed) ? startFollowing(newest, ' started again') : ''
   }
 
   return {
@@ -124,8 +128,7 @@ export function followGateLogs(mainCheckout: string, write: (text: string) => vo
 
 /** What was added to the log since the last look, decoded; the followed state moved past it. */
 function textAdded(log: Followed): string {
-  const size = sizeOf(log.path)
-  const bytes = size === undefined || size <= log.offset ? undefined : readBytes(log.path, log.offset, size)
+  const bytes = bytesAdded(log.path, log.offset)
   log.modified = modifiedAt(log.path) ?? log.modified
   if (!bytes || bytes.length === 0) {
     return ''
@@ -135,21 +138,29 @@ function textAdded(log: Followed): string {
   return log.decoder.write(bytes)
 }
 
-/** Whether the log was written anew since the last look: it is shorter, or the last bytes printed are not there. */
-function isWrittenAnew(log: Followed): boolean {
-  const size = sizeOf(log.path)
+/**
+ * The bytes added to `file` after `offset`, at most `limit` of them; none when it is not longer or cannot be read.
+ */
+export function bytesAdded(file: string, offset: number, limit = Infinity): Buffer | undefined {
+  const size = sizeOf(file)
+  return size === undefined || size <= offset ? undefined : readBytes(file, offset, Math.min(size, offset + limit))
+}
+
+/** Whether `file` was written anew since `point`: it is shorter, or the last bytes read are not there. */
+export function isWrittenAnew(file: string, point: ReadPoint): boolean {
+  const size = sizeOf(file)
   if (size === undefined) {
     return false
   }
-  if (size < log.offset) {
+  if (size < point.offset) {
     return true
   }
-  const there = readBytes(log.path, log.offset - log.tail.length, log.offset)
-  return there !== undefined && !there.equals(log.tail)
+  const there = readBytes(file, point.offset - point.tail.length, point.offset)
+  return there !== undefined && !there.equals(point.tail)
 }
 
 /** Whether `to` is the log `from`, its folder moved under `.work/.done/`. */
-function isSameLogMoved(root: string, from: string, to: string): boolean {
+export function isSameLogMoved(root: string, from: string, to: string): boolean {
   const inDone = path.join(root, DONE_FOLDER_NAME)
   return path.relative(inDone, to) === path.relative(root, from)
 }
@@ -158,11 +169,13 @@ function utf8(): StringDecoder {
   return new StringDecoder('utf8')
 }
 
-function shownPath(mainCheckout: string, file: string): string {
+/** `file` as the logs are named to the reader: from `mainCheckout`, with forward slashes. */
+export function shownPath(mainCheckout: string, file: string): string {
   return path.relative(mainCheckout, file).replaceAll('\\', '/')
 }
 
-function modifiedAt(file: string): number | undefined {
+/** When `file` was last written, in milliseconds; none when it cannot be read. */
+export function modifiedAt(file: string): number | undefined {
   try {
     return fs.statSync(file).mtimeMs
   } catch {
@@ -171,7 +184,8 @@ function modifiedAt(file: string): number | undefined {
   }
 }
 
-function sizeOf(file: string): number | undefined {
+/** The size of `file` in bytes; none when it cannot be read. */
+export function sizeOf(file: string): number | undefined {
   try {
     return fs.statSync(file).size
   } catch {
@@ -180,7 +194,7 @@ function sizeOf(file: string): number | undefined {
 }
 
 /** The bytes of `file` from `from` up to `to`, fewer when it is shorter; none when it cannot be read. */
-function readBytes(file: string, from: number, to: number): Buffer | undefined {
+export function readBytes(file: string, from: number, to: number): Buffer | undefined {
   const bytes = Buffer.alloc(to - from)
   let descriptor: number | undefined
   try {

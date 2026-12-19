@@ -2,13 +2,16 @@ import { LAW_BOOK } from './helpers/fixtures'
 import { PAPER_MAX_BYTES } from '../works/paperJudging'
 import type { RunGit } from '../git/runGit'
 import { answerApiRequest } from '../server/apiRoutes'
+import type { SiteGateLog } from '../server/siteFacts'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { gitSaying } from './helpers/fixtures'
+import fs from 'node:fs'
 import { it } from 'vitest'
 import { newEvent } from './helpers/fixtures'
 import { valuesOf } from './helpers/assertions'
 import { readEvents } from '../database/eventsTable'
+import path from 'node:path'
 import { saveLawBook } from '../laws/saveLawBook'
 import { useTempRepo } from './helpers/tempRepo'
 import { withDatabase } from '../database/database'
@@ -139,6 +142,40 @@ describe('GET endpoints', () => {
     expect(await api('GET', '/api/paper', { path: '.work/2026-12-13-other/gate-lead.log' })).toEqual({
       status: 400,
       body: { error: 'no paper of a work or task of this week has this path' },
+    })
+  })
+})
+
+describe('GET /api/gate-log', () => {
+  const LOG = '.work/2026-12-13-t-1-fix/gate-task.log'
+  const logOf = async (fields: Record<string, unknown> = {}) => {
+    // The cast holds because the route answers a found log in these tests
+    return (await api('GET', '/api/gate-log', fields)).body as Extract<SiteGateLog, { isFound: true }>
+  }
+
+  it('gives the new text of the newest gate log after the point it gave, and opens no path a request names', async () => {
+    writeFileIn(repo.path, LOG, 'one\n')
+    writeFileIn(repo.path, '.env', 'SECRET=1')
+    const first = await logOf()
+    expect(first).toMatchObject({ handle: 't-1-fix', role: 'task', text: 'one\n', isAnew: true, isPassed: false })
+    fs.appendFileSync(path.join(repo.path, LOG), 'two\n\u001B[32mvitest precommit [DONE]\u001B[39m 1.2 s\n')
+    expect(await logOf({ point: first.point })).toMatchObject({
+      text: 'two\nvitest precommit [DONE] 1.2 s\n',
+      isAnew: false,
+      isPassed: true,
+    })
+    const forged = { log: '.env', offset: 3, tail: Buffer.from('SEC').toString('base64') }
+    const named = [
+      { path: '.env' },
+      { file: '../.env', log: '.env' },
+      { point: Buffer.from(JSON.stringify(forged)).toString('base64url') },
+    ]
+    for (const fields of named) {
+      expect(await logOf(fields), JSON.stringify(fields)).toMatchObject({ path: LOG, isAnew: true })
+    }
+    expect(await api('GET', '/api/gate-log', { point: 'not a point' })).toEqual({
+      status: 400,
+      body: { error: 'point is not one this server gave' },
     })
   })
 })

@@ -1,0 +1,67 @@
+import { describe } from 'vitest'
+import { expect } from 'vitest'
+import fs from 'node:fs'
+import { gateLogAfter } from '../server/gateLogReading'
+import { it } from 'vitest'
+import path from 'node:path'
+import type { SiteGateLog } from '../server/siteFacts'
+import { useTempRepo } from './helpers/tempRepo'
+import { writeFileIn } from './helpers/tempRepo'
+
+const repo = useTempRepo()
+const LOG = '.work/2026-12-13-t-1-fix/gate-task.log'
+
+function foundAfter(point?: string): Extract<SiteGateLog, { isFound: true }> {
+  const found = gateLogAfter(repo.path, point)
+  if (!found.isFound) {
+    throw new Error('no gate log found')
+  }
+  return found
+}
+
+function appendToLog(bytes: string | Buffer, file = LOG): void {
+  fs.appendFileSync(path.join(repo.path, file), bytes)
+}
+
+describe('gateLogAfter', () => {
+  it('says there is no gate log, then starts over at a log written anew, shorter or not, and at a newer log', () => {
+    expect(gateLogAfter(repo.path, undefined)).toEqual({ isFound: false })
+    writeFileIn(repo.path, LOG, 'old run, first\nold run, second\n')
+    const first = foundAfter()
+    writeFileIn(repo.path, LOG, 'new run\n')
+    expect(foundAfter(first.point)).toMatchObject({ text: 'new run\n', isAnew: true })
+    const second = foundAfter()
+    writeFileIn(repo.path, LOG, 'a new run that is longer than the old\n')
+    expect(foundAfter(second.point)).toMatchObject({
+      text: 'a new run that is longer than the old\n',
+      isAnew: true,
+    })
+    const third = foundAfter()
+    const other = '.work/2026-12-14-w-2-site/gate-lead.log'
+    writeFileIn(repo.path, other, 'lead\n')
+    fs.utimesSync(path.join(repo.path, other), new Date(), new Date(Date.now() + 5000))
+    expect(foundAfter(third.point)).toMatchObject({
+      handle: 'w-2-site',
+      role: 'lead',
+      text: 'lead\n',
+      isAnew: true,
+    })
+  })
+
+  it('follows a log whose folder moved to .done, and waits for the rest of a character or a code cut by a read', () => {
+    writeFileIn(repo.path, LOG, 'a\u001B[3')
+    const cut = foundAfter()
+    expect(cut.text).toBe('a')
+    appendToLog('1mred\u001B[0m ')
+    const whole = foundAfter(cut.point)
+    expect(whole.text).toBe('red ')
+    appendToLog(Buffer.from('é').subarray(0, 1))
+    const half = foundAfter(whole.point)
+    expect(half.text).toBe('')
+    appendToLog(Buffer.from('é').subarray(1))
+    const moved = '.work/.done/2026-12-13-t-1-fix/gate-task.log'
+    fs.mkdirSync(path.dirname(path.join(repo.path, moved)), { recursive: true })
+    fs.renameSync(path.join(repo.path, LOG), path.join(repo.path, moved))
+    expect(foundAfter(half.point)).toMatchObject({ text: 'é', isAnew: false, handle: 't-1-fix' })
+  })
+})

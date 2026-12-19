@@ -12,6 +12,7 @@ import type { RecordingContext } from '../commands/recordingContext'
 import { CLOSE_OUTCOMES } from '../events/writtenEvent'
 import type { CloseOutcome } from '../events/writtenEvent'
 import { agentTextsAndHtml } from './siteTexts'
+import { gateLogAfter } from './gateLogReading'
 import { appendEvents } from '../database/eventsTable'
 import { checkedLawDraft } from '../laws/lawBookFile'
 import { closeWorkOrTask } from '../commands/closeCommands'
@@ -382,6 +383,9 @@ const ROUTES: Readonly<Record<string, Route>> = {
   },
   'GET /api/find': (query, context) => {
     return searchPapersAndChangedFiles(context.mainCheckout, requiredText(query, 'q'), context)
+  },
+  'GET /api/gate-log': (query, context) => {
+    return gateLogAfter(context.mainCheckout, typeof query.point === 'string' ? query.point : undefined)
   },
   'POST /api/answer': answerQuestion,
   'POST /api/events': recordOwnerEvent,

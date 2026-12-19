@@ -74,6 +74,9 @@ function tabClass(isOn: boolean): string {
       <span class="grow">Search or do</span>
       <KeyCap scope="everywhere" action="search" />
     </button>
+    <button class="btn gh" type="button" aria-keyshortcuts="g g" @click="showOverlay('gate-log')">
+      Watch gate log <KeyCap scope="everywhere" action="watchGateLog" />
+    </button>
     <button class="btn gh keys" type="button" aria-label="Keys" aria-keyshortcuts="?" @click="showOverlay('keys')">
       <KeyCap scope="everywhere" action="keys" />
     </button>

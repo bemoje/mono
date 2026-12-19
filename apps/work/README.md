@@ -115,6 +115,8 @@ Set in [`.claude/settings.json`](/.claude/settings.json). None fails the session
 
 `yarn work serve` runs the site, a Vue 3 page and its API: the Inbox (what needs the owner, the open works and tasks, what is running, what is left open), the Tasks list (open, and closed this week), Activity, Laws, and a page for each work (`#/w-7`) and task (`#/t-3`). `?` shows the keys. A work's page has its subtasks, story and papers, and the buttons Spec, Design and Plan; a task's page has its story and papers. Both record events and close. `yarn dk start-work-app` opens it in the browser too, and the root script `yarn startWorkApp` also restarts the server when its code changes.
 
+The top bar's button Watch gate log (`g g`) opens the newest gate log, live, under a heading with the work or task that runs it, its role, and `passed` (the last line is a gate's last check done) or when it was last written. It asks `GET /api/gate-log?point=` every 250 ms only while it is open; the server finds the newest log itself, reads from the `point` its last answer gave, keeps nothing between requests, and opens no path a request names. The page keeps the last 400,000 characters.
+
 ### Security
 
 What it records goes into Claude's context, so it listens on `127.0.0.1` only, checks the `Host` and `Origin` of a request and the run's token, lets the page load nothing but its own, serves only what the repository and git allow (never `.env`, `.git` or another work's or task's folder), and checks every write by its type.

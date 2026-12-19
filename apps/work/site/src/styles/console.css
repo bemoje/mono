@@ -1307,6 +1307,29 @@ div.gh .when {
   gap: 12px;
 }
 
+/* Watch gate log, g g */
+.dlg.gatelog[open] {
+  display: flex;
+  flex-direction: column;
+  width: min(1100px, calc(100vw - 48px));
+  height: calc(100dvh - 96px);
+}
+
+.gatelog-note {
+  margin: 12px 18px;
+}
+
+.gatelog-text {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  padding: 12px 18px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--sunk);
+}
+
 /* Search or do, Ctrl K */
 .dlg.pal {
   width: min(640px, calc(100vw - 48px));
