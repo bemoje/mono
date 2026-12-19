@@ -37,7 +37,7 @@ export function createAppPublishedPackageJson(options: {
   }
   return {
     ...getPackageJsonPublishedFields(pkg, repo.kinds.app),
-    bin: { [dirname]: `./${AppBuiltFile.bin(dirname)}` },
+    bin: { [dirname]: AppBuiltFile.bin(dirname) },
     main: `./${AppBuiltFile.bundle(dirname)}`,
     module: `./${AppBuiltFile.bin(dirname)}`,
     files: [AppBuiltFile.bin(dirname), AppBuiltFile.bundle(dirname), AppBuiltFile.sourceMap(dirname), ...copy],

@@ -50,7 +50,7 @@ describe(createAppPublishedPackageJson.name, () => {
       description: 'An app.',
       type: 'module',
       preferGlobal: true,
-      bin: { app: './app.mjs' },
+      bin: { app: 'app.mjs' },
       main: './app.cjs',
       module: './app.mjs',
       files: ['app.mjs', 'app.cjs', 'app.cjs.map', 'schema.json'],
