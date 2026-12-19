@@ -138,4 +138,14 @@ describe('gate-passed', () => {
     ]
     expect(valuesOf(withoutLongClosed(events, now), 'id')).toEqual(['2', '3'])
   })
+
+  it('should keep an old gate-passed while a work or task opened before it is open, and drop it once that is closed', () => {
+    const now = Date.parse('2026-12-20T00:00:00Z')
+    const opened = storedEvent('1', '2026-12-01T00:00:00Z', { type: 'task-opened', task: 't-1-a', title: 'a' })
+    const passed = storedEvent('2', '2026-12-05T00:00:00Z', { type: 'gate-passed', gate: 'prepush', head: 'abc' })
+    const before = storedEvent('3', '2026-11-30T00:00:00Z', { type: 'gate-passed', gate: 'prepush', head: 'abc' })
+    const closed = storedEvent('4', '2026-12-10T00:00:00Z', { type: 'task-closed', task: 't-1-a' })
+    expect(valuesOf(withoutLongClosed([opened, passed, before], now), 'id')).toEqual(['1', '2'])
+    expect(valuesOf(withoutLongClosed([opened, passed, before, closed], now), 'id')).toEqual([])
+  })
 })

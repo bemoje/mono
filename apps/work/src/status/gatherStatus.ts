@@ -220,7 +220,7 @@ function commonStatus(
   return {
     agents: own.agents,
     commits,
-    gatePasses: gatePassesOf(commits, events),
+    gatePasses: gatePassesOf(commits, events, own.openedAt),
     papers: own.papers,
     newsAt: newestTimestampOf(times),
     files: filesOfCommits(commits),

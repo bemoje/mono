@@ -27,7 +27,7 @@ const KIND_ORDER: Readonly<Record<PaletteKind, number>> = {
   do: 7,
 }
 /** With nothing typed only what is open of these kinds is offered. */
-const KINDS_OFFERED_WITH_NO_QUERY = new Set<PaletteKind>(['work', 'question'])
+const KINDS_OFFERED_WITH_NO_QUERY = new Set<PaletteKind>(['work', 'task', 'question'])
 
 /** The words of a query: small, apart by white space, the first eight. */
 export function queryWords(query: string): string[] {
@@ -75,7 +75,7 @@ function tierOfItem(item: PaletteItem, words: readonly string[]): number | undef
  * stable): first an item the query names exactly (`Q21`, `q21`, `21`, `w-12`, `LAW-4`: a number or a handle, alone);
  * then one with each word at the start of a word of it (`w-1` starts `w-14`); then one with a word only inside;
  * and within each of these what is open before what is closed, then what is of the work or task in view, then the
- * kind (work, task, question, law, event, paper, file, thing to do). With nothing typed: the open works and open questions.
+ * kind (work, task, question, law, event, paper, file, thing to do). With nothing typed: the open works, tasks and questions.
  *
  * @param view - Where the owner is: an item of the work or task in view ranks before an equal one of another.
  */

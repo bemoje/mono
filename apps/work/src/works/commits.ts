@@ -59,6 +59,8 @@ export type Commit = {
   readonly placed?: true
   readonly files: readonly string[]
   readonly merge: boolean
+  /** The merge commits that have it as first parent (a `git merge dev` made in its worktree): none a child commit. */
+  readonly merges?: readonly string[]
 }
 
 /** The commits that name a work or a task, newest first, by its handle; none when git does not say. */
@@ -78,19 +80,35 @@ export function readCommitsByHandle(
     })
     .sort()[0]
   let logged: string
+  let loggedMerges: string
   try {
     const greps = ['--grep=^Work: w-[0-9]', '--grep=^Task: t-[0-9]']
-    logged = run([...COMMIT_LOG_ARGS, '--all', `--since=${oldest}`, ...greps], mainCheckout)
+    const since = [...COMMIT_LOG_ARGS, '--all', `--since=${oldest}`]
+    logged = run([...since, ...greps], mainCheckout)
+    loggedMerges = run([...since, '--merges'], mainCheckout)
   } catch {
     return byHandle
   }
+  const mergesOf = mergesByFirstParent(commitsOfLog(loggedMerges))
   for (const commit of commitsOfLog(logged)) {
     const handle = commit.work ?? commit.task
+    const merges = mergesOf.get(commit.sha)
     if (handle) {
-      byHandle.set(handle, [...(byHandle.get(handle) ?? []), commit])
+      byHandle.set(handle, [...(byHandle.get(handle) ?? []), merges ? { ...commit, merges } : commit])
     }
   }
   return byHandle
+}
+
+/** The shas of the merge commits among `commits`, by the sha of the first parent of each; an ordinary commit is none. */
+function mergesByFirstParent(commits: readonly Commit[]): Map<string, string[]> {
+  const byParent = new Map<string, string[]>()
+  for (const commit of commits) {
+    if (commit.merge && commit.parent) {
+      byParent.set(commit.parent, [...(byParent.get(commit.parent) ?? []), commit.sha])
+    }
+  }
+  return byParent
 }
 
 /** The files the commits changed, each once, sorted; a merge changes none of its own. */

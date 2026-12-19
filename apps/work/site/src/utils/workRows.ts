@@ -243,6 +243,7 @@ function subtaskRow(subtask: SiteSubtask, work: SiteWork): WorkRow {
     section: 'subtasks',
     label: String(subtask.n),
     ...subtaskPill(subtask),
+    mono: subtask.kind,
     title: subtask.title,
     ...(subtaskModelWords(subtask) ? { note: subtaskModelWords(subtask) } : {}),
     meta,

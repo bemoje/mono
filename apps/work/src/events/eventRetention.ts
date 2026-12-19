@@ -23,7 +23,8 @@ const HOOK_RECORD_TYPES: ReadonlySet<EventType> = new Set([
  *
  * - the events of a work or a task closed that long ago, and the settling of a thing of it;
  * - of the events that name neither (nothing closes them): what the hooks record once it is that old, and a thing
- *   settled that long ago with its settling.
+ *   settled that long ago with its settling. A `gate-passed` names no work, so it stays while a work or task opened
+ *   before it is still open: it may be of that one.
  *
  * @param now - Milliseconds since 1970.
  */
@@ -38,10 +39,19 @@ export function withoutLongClosed(events: readonly WrittenEvent[], now: number):
     })
   )
   const settledLongAgo = idsSettledLongAgo(events, { byId, isOlderThanAWeek })
+  const openedTimes = openedTimesOfOpen(events)
   return events.filter((event) => {
     const owner = ownerOf(event)
     if (owner) {
       return !closed.has(owner)
+    }
+    if (event.type === 'gate-passed') {
+      return (
+        !isOlderThanAWeek(event) ||
+        openedTimes.some((openedAt) => {
+          return openedAt <= Date.parse(event.at)
+        })
+      )
     }
     if (HOOK_RECORD_TYPES.has(event.type)) {
       return !isOlderThanAWeek(event)
@@ -54,6 +64,21 @@ export function withoutLongClosed(events: readonly WrittenEvent[], now: number):
 /** The handle of the work or task an event is of; none of an event of neither. */
 function ownerOf(event: WrittenEvent | undefined): string | undefined {
   return event?.work ?? event?.task
+}
+
+/** When the works and tasks not closed were opened, in milliseconds since 1970. */
+function openedTimesOfOpen(events: readonly WrittenEvent[]): number[] {
+  const closedOwners = new Set(
+    events.flatMap((event) => {
+      const owner = ownerOf(event)
+      return (event.type === 'work-closed' || event.type === 'task-closed') && owner ? [owner] : []
+    })
+  )
+  return events.flatMap((event) => {
+    const owner = ownerOf(event)
+    const isOpening = event.type === 'work-opened' || event.type === 'task-opened'
+    return isOpening && owner && !closedOwners.has(owner) ? [Date.parse(event.at)] : []
+  })
 }
 
 /** The handles of the works and tasks closed long ago. */

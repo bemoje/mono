@@ -1,7 +1,8 @@
 /**
  * Which gate passes are of a work or a task. A `gate-passed` names no work: it ran on a commit, its `head`. It is of a
- * work or task when it ran on one of its commits, or on that commit's first parent before the commit was made (a gate
- * runs on the working tree, before the commit). A pass on another branch is of none of them.
+ * work or task when it ran on one of its commits, on a merge commit of that commit (`Commit.merges`), or on that
+ * commit's first parent before the commit was made (a gate runs on the working tree, before the commit). A pass on
+ * another branch, or on a later ordinary commit, is of none of them.
  */
 import type { Commit } from './commits'
 import { GATES } from '../events/writtenEvent'
@@ -13,11 +14,16 @@ export type GatePass = Extract<WrittenEvent, { readonly type: 'gate-passed' }>
 
 const SECOND_MS = secondsToMs(1)
 
-/** The passes of a work or a task, as the module's head says, oldest first. */
-export function gatePassesOf(commits: readonly Commit[], events: readonly WrittenEvent[]): GatePass[] {
+/**
+ * The passes of a work or a task, as the module's head says, oldest first.
+ *
+ * @param since - ISO; only passes after it.
+ */
+export function gatePassesOf(commits: readonly Commit[], events: readonly WrittenEvent[], since = ''): GatePass[] {
   return events.filter((event): event is GatePass => {
     return (
       event.type === 'gate-passed' &&
+      event.at > since &&
       commits.some((commit) => {
         return isPassOf(event, commit)
       })
@@ -39,18 +45,21 @@ export function passOnNewestCommit(
   const [newest] = commits
   return newest === undefined
     ? undefined
-    : gatePassesOf([newest], events).findLast((pass) => {
-        return runsAtLeast(pass.gate, asked.gate) && pass.at > asked.since
+    : gatePassesOf([newest], events, asked.since).findLast((pass) => {
+        return runsAtLeast(pass.gate, asked.gate)
       })
 }
 
 /**
- * Whether the pass ran on the commit, or on its first parent before it was made: at the second, as git keeps a commit's
- * time, so a commit made in the second its gate passed counts.
+ * Whether the pass ran on the commit, on a merge commit that has it as first parent (the gate again after `git merge
+ * dev`), or on its first parent before it was made: at the second, as git keeps a commit's time, so a commit made in
+ * the second its gate passed counts.
  */
 function isPassOf(pass: GatePass, commit: Commit): boolean {
   return (
-    pass.head === commit.sha || (pass.head === commit.parent && wholeSecondOf(pass.at) <= Date.parse(commit.at))
+    pass.head === commit.sha ||
+    (commit.merges?.includes(pass.head) ?? false) ||
+    (pass.head === commit.parent && wholeSecondOf(pass.at) <= Date.parse(commit.at))
   )
 }
 

@@ -1,4 +1,9 @@
+import type { RunGit } from '../git/runGit'
+import { LOG_FIELD_SEPARATOR } from '../works/commits'
+import { LOG_RECORD_SEPARATOR } from '../works/commits'
 import { WRITTEN_AT } from './helpers/fixtures'
+import { readCommitsByHandle } from '../works/commits'
+import { tasksOf } from '../tasks/tasks'
 import { workCommit } from './helpers/fixtures'
 import { commitsOfLog } from '../works/commits'
 import { describe } from 'vitest'
@@ -72,5 +77,36 @@ describe('the commits of a task, and the gate passes of a commit', () => {
   it('should tie a gate pass on the parent to a commit made in the same second after it', () => {
     expect(heads(passAt('2026-12-12T10:00:00.500Z', PARENT))).toEqual([PARENT])
     expect(heads(passAt('2026-12-12T10:00:01.000Z', PARENT))).toEqual([])
+  })
+
+  it('should leave out the passes at or before `since`, as a task opened after them counts none', () => {
+    const passes = [passAt('2026-12-12T09:00:00Z', PARENT), passAt('2026-12-12T09:40:00Z', PARENT)]
+    const after = gatePassesOf([commit!], passes, '2026-12-12T09:30:00Z')
+    expect(valuesOf(after, 'at')).toEqual(['2026-12-12T09:40:00Z'])
+  })
+})
+
+describe('the merge commits of a commit', () => {
+  const [WORK, OTHER, MERGE, CHILD] = ['a'.repeat(40), 'b'.repeat(40), 'c'.repeat(40), 'd'.repeat(40)] as const
+  const logOf = (sha: string, parents: string[], body = '') => {
+    const head = [sha, parents.join(' '), '2026-12-12T11:00:00+01:00', 's']
+    return `${LOG_RECORD_SEPARATOR}${head.join(LOG_FIELD_SEPARATOR)}${LOG_FIELD_SEPARATOR}${body}\n${LOG_FIELD_SEPARATOR}\n\n`
+  }
+  const run: RunGit = (args) => {
+    return args.includes('--merges')
+      ? logOf(MERGE, [WORK, OTHER]) + logOf(CHILD, [WORK])
+      : logOf(WORK, [OTHER], 'Task: t-1-fix')
+  }
+  const [task] = tasksOf([
+    storedEvent('t', '2026-12-01T00:00:00Z', { type: 'task-opened', task: 't-1-fix', title: 'fix' }),
+  ])
+
+  it('should count a pass on a merge commit that has the commit as first parent, and none on an ordinary child', () => {
+    const commits = readCommitsByHandle('root', [task!], run).get('t-1-fix') ?? []
+    expect(commits[0]?.merges).toEqual([MERGE])
+    const passOn = (head: string) => {
+      return storedEvent('e', '2026-12-12T12:00:00Z', { type: 'gate-passed', gate: 'prepush', head })
+    }
+    expect(valuesOf(gatePassesOf(commits, [passOn(MERGE), passOn(CHILD)]), 'head')).toEqual([MERGE])
   })
 })
