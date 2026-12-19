@@ -197,6 +197,16 @@
       "why": "The tsup.config.ts imports the root config by its new name (tsup.config.ts, was tsup.config.base.ts); the build is the same."
     }
   ],
+  "@bemoje/run": [
+    {
+      "since": "fb86a758445800bdd938fe72a0836699e9ecc1a6",
+      "files": {
+        "libs/run/README.md": "37abbc22829c367e3870962fcf6298fab4432b923f135a5e59c3e83ffbb96378",
+        "libs/run/tsup.config.ts": "b7418d55c099f353c5105a0b941d345f80991f71ed835a24e03a90a0aba096b5"
+      },
+      "why": "tsup.config.ts imports the root config by its new name, and the README's tables are padded by prettier with the same text; the build is the same."
+    }
+  ],
   "@bemoje/stacktrace": [
     {
       "since": "fb86a758445800bdd938fe72a0836699e9ecc1a6",
