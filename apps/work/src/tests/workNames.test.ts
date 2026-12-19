@@ -1,28 +1,8 @@
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'
-import { messageOf } from './helpers/assertions'
 import { numberOfHandle } from '../works/workNames'
-import { workHandle } from '../works/workNames'
-import { titleSlug } from '../works/workNames'
 import { workLineOf } from '../works/workNames'
-
-describe(titleSlug.name, () => {
-  it('makes lower-case words with hyphens, whole words up to 30 characters', () => {
-    expect(titleSlug('Café  Ærø: the Big One!')).toBe('cafe-aeroe-the-big-one')
-    expect(titleSlug('aaaaaaaaa bbbbbbbbb ccccccccc ddddddddd')).toBe('aaaaaaaaa-bbbbbbbbb-ccccccccc')
-    expect(titleSlug('x'.repeat(40))).toBe('x'.repeat(30))
-    expect(titleSlug('???')).toBe('')
-  })
-})
-
-describe(workHandle.name, () => {
-  it('puts the number before the words, and refuses what names nothing', () => {
-    expect(workHandle(7, 'Laws page')).toBe('w-7-laws-page')
-    expect(messageOf(workHandle, 0, 'a')).toContain('not the number')
-    expect(messageOf(workHandle, 1, '!!')).toContain('no letter or digit')
-  })
-})
 
 describe(numberOfHandle.name, () => {
   it('reads the number of a handle, and none of what is no handle', () => {

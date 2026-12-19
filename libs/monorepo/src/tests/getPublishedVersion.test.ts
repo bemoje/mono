@@ -53,14 +53,4 @@ describe(getPublishedVersion.name, () => {
       'Could not ask npm which version of @fix/a is published.\nnpm error code ENOTFOUND'
     )
   })
-
-  it('should throw when npm was ended before it answered', async () => {
-    vi.mocked(runProgram).mockResolvedValueOnce({ failed: true, stdout: '', stderr: 'ended' } as never)
-    await expect(getPublishedVersion('@fix/a')).rejects.toThrow('Could not ask npm')
-  })
-
-  it('should throw when npm cannot be started', async () => {
-    vi.mocked(runProgram).mockRejectedValueOnce(new Error('spawn npm ENOENT'))
-    await expect(getPublishedVersion('@fix/a')).rejects.toThrow('Could not ask npm')
-  })
 })

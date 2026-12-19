@@ -6,7 +6,6 @@ import { approvalOf } from '../works/ownerApprovals'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'
-import { owedNext } from '../works/workStage'
 import { workCommit } from './helpers/fixtures'
 import { workStage } from '../works/workStage'
 import { readDefinition } from '../works/workDefinition'
@@ -110,27 +109,9 @@ describe(workStage.name, () => {
     expect(stageOf([first, changes, again, settled('q-2', 'yes')])).toMatchObject({ subtask: { n: 4 } })
   })
 
-  it.skip('should be at the plan only for a work of more than one build')
-  it.skip('should count a gate as done only by a pass after the subtask before it')
-  it.skip('should count a gate as done only by a pass on the newest commit of the work or on its parent before it')
-})
-
-describe(owedNext.name, () => {
-  it('should say what a work with no definition, one ready to close and a closed one owe', () => {
-    const owed = (stage: WorkStage) => {
-      return owedNext(stage, WORK)
-    }
-    expect(owed({ kind: 'no-definition', problems: ['a', 'b'] })).toBe(
-      'a definition, the subtasks of its spec: a; b'
-    )
-    expect(owed({ kind: 'ready-to-close' })).toBe(`to be closed: yarn work close ${WORK}`)
-    expect(owed({ kind: 'closed' })).toBe('nothing: it is closed')
-  })
-
-  it.skip(
-    'should say for each kind of subtask its brief line, its commit line and its model, or what else does it'
-  )
-  it.skip('should say the brief line of the plan')
+  it.todo('should be at the plan only for a work of more than one build')
+  it.todo('should count a gate as done only by a pass after the subtask before it')
+  it.todo('should count a gate as done only by a pass on the newest commit of the work or on its parent before it')
 })
 
 describe(approvalOf.name, () => {

@@ -1,8 +1,5 @@
-import { Command } from '@bemoje/cli/Command'
-import { LAW_BOOK } from './helpers/fixtures'
 import type { RunGit } from '../git/runGit'
 import { AlreadySettledError } from '../events/settlement'
-import { addEventCommands } from '../commands/eventCommands'
 import type { RecordingContext } from '../commands/recordingContext'
 import type { EventType } from '../events/writtenEvent'
 import type { Work } from '../works/works'
@@ -15,24 +12,17 @@ import fs from 'node:fs'
 import { gitSaying } from './helpers/fixtures'
 import { it } from 'vitest'
 import { newEvent } from './helpers/fixtures'
-import { findCommand } from '@bemoje/cli/findCommand'
 import { findMainCheckout } from '../git/mainCheckout'
 import { messageOf } from './helpers/assertions'
-import { makePaperFolderAndPath } from '../commands/workCommands'
-import { openTask } from '../commands/taskCommands'
 import { openWorkFromSpec } from '../commands/workCommands'
 import path from 'node:path'
 import { readEvents } from '../database/eventsTable'
-import { recordEvent } from '../commands/eventCommands'
 import { requireMayClose } from '../commands/closeCommands'
-import { saveLawBook } from '../laws/saveLawBook'
 import { useTempRepo } from './helpers/tempRepo'
 import { recordingContextIn } from '../commands/recordingContext'
-import { wholeNumberOfOption } from '../commands/wholeNumberOption'
 import { worksOf } from '../works/works'
 import { writeEvents } from './helpers/tempRepo'
 import { writeFileIn } from './helpers/tempRepo'
-import { writeNewSpec } from '../commands/workCommands'
 
 const repo = useTempRepo()
 const context = (by: RecordingContext['by'] = 'lead'): RecordingContext => {
@@ -61,24 +51,6 @@ const openSite = (spec?: string): Work => {
 }
 
 describe(eventOfOptions.name, () => {
-  it('makes the event of the options: a number and a list from text, one text a list of one', () => {
-    expect(eventFromOptions('note', { text: 'hi' })).toEqual({ type: 'note', by: 'lead', text: 'hi' })
-    const asked = { question: 'Q?', options: 'only', says: ['a'], q: 5 }
-    const event = eventOfOptions({ type: 'awaiting-owner', options: asked }, context('agent'), gitSaying())
-    expect(event).toEqual({ type: 'awaiting-owner', by: 'agent', question: 'Q?', options: ['only'], says: ['a'] })
-    expect(eventFromOptions('law-doubted', { law: '4', missing: 'm' })).toMatchObject({ law: 4 })
-  })
-
-  it('refuses a number option that is not digits: empty, true, an exponent, a port of letters', () => {
-    for (const law of ['', true, '1e1', ' 4']) {
-      expect(messageOf(eventFromOptions, 'law-doubted', { law, missing: 'm' })).toContain(
-        '--law is a whole number'
-      )
-    }
-    expect(messageOf(wholeNumberOfOption, 'port', 'abc')).toBe('--port is a whole number, not abc')
-    expect(wholeNumberOfOption('port', '5941')).toBe(5941)
-  })
-
   it('takes the question a settled event names by its number, and a reworded one only for a question there is', () => {
     const options = ['a']
     const [asked] = writeEvents(
@@ -116,85 +88,12 @@ describe(eventOfOptions.name, () => {
     const placed = { work: 'w-1-site', commit: '0101010', subtask: 2 }
     expect(eventFromOptions('commit-placed', placed, run)).toMatchObject({ commit: '01'.repeat(20) })
   })
-
-  it.skip('should take --task of an open task, and refuse --work and --task together')
-})
-
-describe(addEventCommands.name, () => {
-  it('should give awaiting-owner, and question-reworded after --of, the options --question, --options, --says, --pick, --kind, --why, --how, --holds-up in that order, with --question and --options required of awaiting-owner only', () => {
-    const event = addEventCommands(new Command('event'))
-    const optionsOf = (type: string) => {
-      // There is one: every type of event has a command
-      return findCommand(event, type)!.options.filter((option) => {
-        return option.long !== 'work' && option.long !== 'task' && option.long !== 'agent'
-      })
-    }
-    const parts = ['question', 'options', 'says', 'pick', 'kind', 'why', 'how', 'holds-up']
-    const asked = optionsOf('awaiting-owner')
-    const reworded = optionsOf('question-reworded')
-    expect(
-      asked.map((option) => {
-        return option.long
-      })
-    ).toEqual(parts)
-    expect(
-      reworded.map((option) => {
-        return option.long
-      })
-    ).toEqual(['of', ...parts])
-    expect(
-      asked
-        .filter((option) => {
-          return option.required
-        })
-        .map((option) => {
-          return option.long
-        })
-    ).toEqual(['question', 'options'])
-    expect(
-      reworded
-        .filter((option) => {
-          return option.required
-        })
-        .map((option) => {
-          return option.long
-        })
-    ).toEqual(['of'])
-  })
-})
-
-describe(recordEvent.name, () => {
-  it('writes the event and gives its id with the number of a question, and the laws of the situation a doubt is', async () => {
-    const options = ['a']
-    expect(recordEvent(context(), newEvent('awaiting-owner', { question: 'Q?', options }))[0]).toMatch(/ Q1$/)
-    await saveLawBook(repo.path, LAW_BOOK)
-    const lines = recordEvent(context(), newEvent('law-doubted', { law: 1, missing: 'm' }))
-    expect(lines[1]).toContain('The laws that hold now (`USING_A_LAW`)')
-    expect(recordEvent(context(), newEvent('note', { text: 'n' }))).toHaveLength(1)
-  })
-})
-
-describe(writeNewSpec.name, () => {
-  it.skip("should print a new spec's path and refuse one that exists")
 })
 
 describe(openWorkFromSpec.name, () => {
-  it.skip('should open a work from a valid spec and move it to spec.md')
-  it.skip('should refuse a spec whose definition has problems, saying each, and take no number')
-  it.skip('should take the open back when the spec cannot be moved')
-  it.skip('should leave no folder of its own when the spec cannot be moved')
-})
-
-describe(openTask.name, () => {
-  it.skip('should open a task with its own counter and folder')
-})
-
-describe(makePaperFolderAndPath.name, () => {
-  it('puts a paper in the folder of the open work, named by the time and its name made into words', () => {
-    openSite()
-    const paper = makePaperFolderAndPath(context(), { name: 'my notes.md', now: 5 })
-    expect(paper).toMatch(/^\.work\/\d{4}-\d\d-\d\d-w-1-site\/5-my-notes\.md$/)
-  })
+  it.todo('should open a work from a valid spec and move it to spec.md')
+  it.todo('should refuse a spec whose definition has problems, saying each, and take no number')
+  it.todo('should take the open back when the spec cannot be moved')
 })
 
 describe(closeWorkOrTask.name, () => {
@@ -213,8 +112,6 @@ describe(closeWorkOrTask.name, () => {
     }).toThrow(AlreadySettledError)
     expect(shownNamedBy(context(), undefined)).toEqual([])
   })
-
-  it.skip('should close a task given up and move its folder')
 })
 
 /** A git whose checkout's top is `top`, and whose common .git is the temp repo's. */
@@ -259,6 +156,6 @@ describe(requireMayClose.name, () => {
     expect(messageOf(requireMayClose, context(), 'w-1', allDone)).toBe('')
   })
 
-  it.skip('should refuse to close a task while an agent of it runs')
-  it.skip('should refuse to close a task whose newest commit no gate pass covers')
+  it.todo('should refuse to close a task while an agent of it runs')
+  it.todo('should refuse to close a task whose newest commit no gate pass covers')
 })

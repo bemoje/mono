@@ -24,12 +24,4 @@ describe(summarizeDependencies.name, () => {
       internal: ['@fix/b'],
     })
   })
-
-  it('should only count what the given modules import themselves', () => {
-    expect(summarizeDependencies([graph.modules.get('libs/a/src/two.ts')!]).external).toEqual(['alpha'])
-  })
-
-  it('should return empty lists for no modules', () => {
-    expect(summarizeDependencies([])).toEqual({ builtin: [], external: [], typeOnly: [], internal: [] })
-  })
 })

@@ -60,19 +60,6 @@ describe(runWorkspaceTasks.name, () => {
     ])
   })
 
-  it('should run up to 10 at a time by default, or as many as concurrency says, in any order', async () => {
-    const many = Array.from({ length: 12 }, (_, i) => {
-      return createTestWorkspace(`@fix/w${i}`, `libs/w${i}`)
-    })
-    const first = recorder()
-    await runWorkspaceTasks(many, first.task)
-    expect(first.mostAtOnce()).toBe(10)
-
-    const second = recorder()
-    await runWorkspaceTasks([a, b, c, d], second.task, { concurrency: 2 })
-    expect(second.mostAtOnce()).toBe(2)
-  })
-
   it('should go on with the others when one fails: by throwing, or by a result that counts as a failure', async () => {
     const { task } = recorder((ws) => {
       return ws === a ? 'throw' : ws === c ? 'failed' : 'ok'
@@ -136,9 +123,5 @@ describe(runWorkspaceTasks.name, () => {
       })
     ).toEqual(['failed', 'not started', 'done'])
     expect(reports[1]).toMatchObject({ reason: '@fix/a failed' })
-  })
-
-  it('should give nothing for no workspaces', async () => {
-    expect(await runWorkspaceTasks([], recorder().task)).toEqual([])
   })
 })

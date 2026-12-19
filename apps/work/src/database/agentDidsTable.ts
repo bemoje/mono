@@ -9,7 +9,7 @@ import { databaseExists } from './database'
 import { withDatabase } from './database'
 
 /** The most of an agent's earlier doings that are kept. */
-export const DIDS_KEPT_PER_AGENT = 100
+const DIDS_KEPT_PER_AGENT = 100
 
 /** What an agent did, and when. */
 export type AgentDid = NonNullable<AgentActivity['did']>

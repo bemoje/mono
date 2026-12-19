@@ -7,21 +7,14 @@ import { onAgentStarted } from '../hooks/agentHooks'
 import { onAgentToolCall } from '../hooks/agentToolCall'
 import { beforeEach } from 'vitest'
 import { describe } from 'vitest'
-import { dispatchedEventOf } from '../agents/agentHookEvents'
 import { expect } from 'vitest'
-import fs from 'node:fs'
 import { gitSaying } from './helpers/fixtures'
 import { isSamePath } from '../isSamePath'
-import { stringField } from '../hooks/hookInput'
 import { it } from 'vitest'
-import { keptTextFlagsByAgent } from '../database/agentTextsTable'
 import { LAW_BOOK } from './helpers/fixtures'
 import { WRITTEN_AT } from './helpers/fixtures'
 import { newEvent } from './helpers/fixtures'
-import { markSessionToldUntilNow } from '../database/toldTable'
-import path from 'node:path'
 import { valuesOf } from './helpers/assertions'
-import { readAgentTexts } from '../database/agentTextsTable'
 import { readEvents } from '../database/eventsTable'
 import { readAgentActivity } from '../database/liveTable'
 import { saveLawBook } from '../laws/saveLawBook'
@@ -29,9 +22,6 @@ import { onSessionStart } from '../hooks/sessionStart'
 import { useTempRepo } from './helpers/tempRepo'
 import { onUserPromptSubmit } from '../hooks/userPromptSubmit'
 import { vi } from 'vitest'
-import { readAllAgentDids } from '../database/agentDidsTable'
-import { saveAgentActivityAndPrune } from '../database/liveTable'
-import { siteFacts } from '../server/siteFacts'
 import { writeEvents } from './helpers/tempRepo'
 import { writeFileIn } from './helpers/tempRepo'
 
@@ -89,60 +79,9 @@ describe(onUserPromptSubmit.name, () => {
     expect(onUserPromptSubmit({ prompt: 'Q9 yes' }, repo.path, git)).toContain('no question has that number')
     expect(onUserPromptSubmit({ prompt: 'hello' }, repo.path, git)).toBe('')
   })
-
-  describe('what the owner did on the site', () => {
-    const TOLD_LINES_MAX = 20
-    const ownerNotes = (count: number) => {
-      return Array.from({ length: count }, (_, n) => {
-        return newEvent('note', { by: 'owner', text: `n${n}` })
-      })
-    }
-    const promptOf = (session_id: string) => {
-      return onUserPromptSubmit({ prompt: 'hi', session_id }, repo.path, git)
-    }
-
-    it('tells each session what the owner did since it was told, once, at most 20 lines', () => {
-      markSessionToldUntilNow(repo.path, 's1')
-      markSessionToldUntilNow(repo.path, 's2')
-      const [asked] = writeEvents(repo.path, WRITTEN_AT, questionEvent('Ship?'))
-      // there is one: writeEvents gives each event it writes
-      const answer = newEvent('settled', { by: 'owner', event: asked!.id, how: 'answered', answer: 'yes' })
-      writeEvents(repo.path, WRITTEN_AT, answer, ...ownerNotes(TOLD_LINES_MAX + 1))
-      const told = additionalContextOf(promptOf('s1'))
-      expect(told).toContain('Q1 (Ship?): yes')
-      expect(told.match(/^- /gm)).toHaveLength(TOLD_LINES_MAX)
-      expect(told).toContain('(and 2 more')
-      expect([promptOf('s1'), promptOf('s2').includes('Q1 (Ship?): yes')]).toEqual(['', true])
-    })
-
-    it('tells exactly 20 lines with no line of how many more', () => {
-      markSessionToldUntilNow(repo.path, 's1')
-      writeEvents(repo.path, WRITTEN_AT, ...ownerNotes(TOLD_LINES_MAX))
-      const told = additionalContextOf(promptOf('s1'))
-      expect(told.match(/^- /gm)).toHaveLength(TOLD_LINES_MAX)
-      expect(told).not.toContain('(and ')
-    })
-  })
 })
 
 const brief = { prompt: 'Work: w-3-x.builder\nDo it', description: 'build' }
-
-describe(dispatchedEventOf.name, () => {
-  it('records the work, role, kind and model, the call, and the first line of a brief with no description', () => {
-    const input = { ...brief, subagent_type: 'general-purpose', model: 'opus' }
-    expect(dispatchedEventOf(input, { work: 'w-3-x', role: 'builder' }, 'toolu_1')).toMatchObject({
-      work: 'w-3-x',
-      role: 'builder',
-      kind: 'general-purpose',
-      model: 'opus',
-      call: 'toolu_1',
-    })
-    expect(dispatchedEventOf({ prompt: 'First line\nsecond' }, { task: 't-1-x' }, undefined)).toMatchObject({
-      what: 'First line',
-      task: 't-1-x',
-    })
-  })
-})
 
 describe(onAgentDispatched.name, () => {
   it('records the dispatch of an agent of an open work', () => {
@@ -151,56 +90,22 @@ describe(onAgentDispatched.name, () => {
     expect(valuesOf(readEvents(repo.path), 'type')).toEqual(['work-opened', 'agent-dispatched'])
   })
 
-  it.skip('should open a task for a brief that names neither and begin the brief with its line')
-  it.skip('should open a task for a brief that names a work or a task that is not open, and say so')
-  it.skip('should give two agents dispatched at once two tasks')
-  it.skip('should start the agent unchanged when opening its task fails')
-  it.skip('should rewrite the brief with the permission decision allow')
-  it.skip('should go by the first line that names a work or a task, so a rewritten brief is of its new task')
-  it.skip('should give a task a title of one line when its description has several')
+  it.todo('should open a task for a brief that names neither and begin the brief with its line')
+  it.todo('should open a task for a brief that names a work or a task that is not open, and say so')
+  it.todo('should give two agents dispatched at once two tasks')
+  it.todo('should start the agent unchanged when opening its task fails')
+  it.todo('should rewrite the brief with the permission decision allow')
+  it.todo('should go by the first line that names a work or a task, so a rewritten brief is of its new task')
 })
 
 describe(onAgentJoined.name, () => {
-  it('records the joining and keeps the brief', () => {
-    onAgentJoined({ tool_input: brief, tool_response: { agentId: 'a1' } }, repo.path)
-    expect(valuesOf(readEvents(repo.path), 'type')).toEqual(['agent-joined'])
-    expect(readAgentTexts(repo.path, 'a1')).toMatchObject({ brief: brief.prompt })
-  })
-
-  it.skip("should tie a joined agent to its task by its brief, else by its dispatch's call")
-  it.skip('should close the task the hook opened when its foreground agent reported before it joined')
+  it.todo("should tie a joined agent to its task by its brief, else by its dispatch's call")
+  it.todo('should close the task the hook opened when its foreground agent reported before it joined')
 })
 
 describe(onAgentReported.name, () => {
-  it.skip('should close the task the hook opened when its agent reports and it has no commit')
-  it.skip('should leave open a task with a commit, and one the lead opened')
-
-  it('records the report and keeps the whole of it', () => {
-    writeEvents(repo.path, WRITTEN_AT, hookEvent('agent-joined', { work: 'w-3-x', agent: 'a1', role: 'builder' }))
-    const stop = { agent_id: 'a1', agent_type: 'general-purpose', last_assistant_message: 'y'.repeat(900) }
-    onAgentReported(stop, repo.path, git)
-    expect(valuesOf(readEvents(repo.path), 'type')).toEqual(['agent-joined', 'agent-reported'])
-    expect(readAgentTexts(repo.path, 'a1')).toMatchObject({ report: 'y'.repeat(900) })
-    expect(keptTextFlagsByAgent(repo.path).get('a1')).toEqual({ brief: false, report: true })
-  })
-
-  it('keeps the whole report when the status file cannot be made again', () => {
-    fs.mkdirSync(path.join(repo.path, '.work/status.md'), { recursive: true })
-    const stop = { agent_id: 'a1', agent_type: 'general-purpose', last_assistant_message: 'all of it' }
-    expect(onAgentReported(stop, repo.path, git)).toBe('')
-    expect(readAgentTexts(repo.path, 'a1')).toMatchObject({ report: 'all of it' })
-  })
-})
-
-describe(stringField.name, () => {
-  it('gives a field of the input that is a text, empty too, and nothing for another value or an input of no fields', () => {
-    const input = { prompt: '', id: 7 }
-    expect([stringField(input, 'prompt'), stringField(input, 'id'), stringField('x', 'prompt')]).toEqual([
-      '',
-      undefined,
-      undefined,
-    ])
-  })
+  it.todo('should close the task the hook opened when its agent reports and it has no commit')
+  it.todo('should leave open a task with a commit, and one the lead opened')
 })
 
 describe(isSamePath.name, () => {
@@ -309,48 +214,5 @@ describe('onAgentDispatched, the stop of a subtask out of order', () => {
       stderr.mockRestore()
     }
     expect(typesWritten()).toEqual(['work-opened', 'agent-dispatched'])
-  })
-})
-
-describe('onAgentToolCall, the doings of an agent kept', () => {
-  const call = (event: string, description: string) => {
-    return {
-      cwd: repo.path,
-      tool_name: 'Bash',
-      agent_id: 'a1',
-      hook_event_name: event,
-      tool_input: { command: 'echo x', description },
-    }
-  }
-
-  it('should keep what an agent did after a tool call is over, and nothing for the call that begins', () => {
-    onAgentToolCall(call('PreToolUse', 'run the tests'), repo.path, git)
-    expect(readAllAgentDids(repo.path)).toEqual({})
-    onAgentToolCall(call('PostToolUse', 'run the tests'), repo.path, git)
-    expect(readAllAgentDids(repo.path)).toEqual({ a1: [{ what: 'run the tests', at: new Date().toISOString() }] })
-    onAgentToolCall(call('PreToolUse', 'look'), repo.path, git)
-    expect(readAllAgentDids(repo.path).a1).toHaveLength(1)
-  })
-
-  it('should give the site the kept doings of an agent, newest first, and its last for one from before', () => {
-    onAgentToolCall(call('PostToolUse', 'first'), repo.path, git)
-    vi.setSystemTime(Date.now() + 1000)
-    onAgentToolCall(call('PostToolUse', 'second'), repo.path, git)
-    const before = {
-      at: WRITTEN_AT,
-      worktree: '',
-      start: 'abc',
-      commits: 0,
-      files: [],
-      did: { what: 'old', at: WRITTEN_AT },
-    }
-    saveAgentActivityAndPrune(repo.path, { agent: 'a0', activity: before })
-    const { dids } = siteFacts(repo.path, { run: git, now: Date.now() })
-    expect(
-      dids.a1?.map((did) => {
-        return did.what
-      })
-    ).toEqual(['second', 'first'])
-    expect(dids.a0).toEqual([{ what: 'old', at: WRITTEN_AT }])
   })
 })

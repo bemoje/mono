@@ -11,7 +11,6 @@ import { stripVTControlCharacters } from 'node:util'
 import { vi } from 'vitest'
 import { vitestPrecommitAction } from '../commands/vitest'
 import { wsAction } from '../commands/ws'
-import { wsForeachAction } from '../commands/ws'
 
 // The package manager is not started here: what is tested is the words each workspace runner gives it
 vi.mock('../commands/ws', () => {
@@ -25,34 +24,6 @@ vi.mock('../commands/vitest', () => {
 })
 
 describe('cli', () => {
-  it('should give a workspace runner the words after the workspace as they are, also an option of devkit', async () => {
-    vi.spyOn(process.stderr, 'write').mockImplementation(() => {
-      return true
-    })
-    const parsed = cli.parseArgv(['for', 'ws', 'string', 'add', '-D', 'vitest', '--help'])
-    expect(parsed.errors).toBeUndefined()
-    expect(parsed.optionAction).toBeUndefined()
-    await parsed.execute()
-    expect(wsAction).toHaveBeenLastCalledWith(
-      expect.objectContaining({ args: ['string', ['add', '-D', 'vitest', '--help']] })
-    )
-    await cli.parseArgv(['for', 'wsp', 'string,array', 'run', 'test', '--version']).execute()
-    expect(wsForeachAction).toHaveBeenLastCalledWith(
-      expect.objectContaining({ args: ['string,array', ['run', 'test', '--version']] }),
-      { parallel: true }
-    )
-    await cli.parseArgv(['for', 'wss', 'libs/*']).execute()
-    expect(wsForeachAction).toHaveBeenLastCalledWith(expect.objectContaining({ args: ['libs/*', []] }), {
-      parallel: false,
-    })
-    vi.restoreAllMocks()
-  })
-
-  it('should show the help of a workspace runner for --help before the workspace, and fail without one', () => {
-    expect(cli.parseArgv(['for', 'ws', '--help']).optionAction?.name).toBe('help')
-    expect(cli.parseArgv(['for', 'ws']).errors).toHaveLength(1)
-  })
-
   it('should have a command for each check and action, vitest with its subcommands, and no tasks', () => {
     const names = Object.keys(cli.commands)
     expect(names).toEqual(
@@ -116,16 +87,6 @@ describe('cli', () => {
       expect(findCommand(cli.commands.vitest, alias)?.name, alias).toBe(name)
     }
     expect(findCommand(cli.commands.report, 'dt')?.name).toBe('details')
-  })
-
-  it('should group the checks of the gate as Gate Commands in the help, and the rest under Commands', () => {
-    const help = stripVTControlCharacters(cli.renderHelp())
-    const lines = help.split('\n')
-    const gate = lines.slice(lines.indexOf('Gate Commands'))
-    expect(gate.join('\n')).toMatch(/eslint[\s\S]*knip[\s\S]*typecheck/)
-    expect(lines).toContain('Commands')
-    expect(lines).toContain('Changeset Commands')
-    expect(lines).toContain('Report Commands')
   })
 
   describe('run', () => {

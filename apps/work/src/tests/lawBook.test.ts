@@ -2,11 +2,8 @@ import { LAWS_TEXT_FILE } from '../laws/lawsText'
 import { LAW_BOOK } from './helpers/fixtures'
 import { LAW_BOOK_FILE } from '../laws/lawBookFile'
 import { checkedLawBook } from '../laws/lawBookFile'
-import { checkedLawDraft } from '../laws/lawBookFile'
 import { citationProblems } from '../laws/lawCitations'
-import { citedLawNumbers } from '../laws/lawCitations'
 import { describe } from 'vitest'
-import { highestLawNumber } from '../laws/lawBook'
 import { nextLawNumber } from '../laws/lawBook'
 import { expect } from 'vitest'
 import { format } from 'prettier'
@@ -15,7 +12,6 @@ import { it } from 'vitest'
 import { lawsHoldingIn } from '../laws/lawReminders'
 import { lawsFileText } from '../laws/lawsText'
 import { messageOf } from './helpers/assertions'
-import { paperCitationProblems } from '../laws/lawCitations'
 import path from 'node:path'
 import { readLawBook } from '../laws/lawBookFile'
 import { saveLawBook } from '../laws/saveLawBook'
@@ -50,22 +46,6 @@ describe(checkedLawBook.name, () => {
     expect(messageOf(checkedLawBook, lawWith({ enforced: 'x' }))).toBe(
       '.claude/laws.json: laws[0].enforced is not an object'
     )
-  })
-})
-
-describe(checkedLawDraft.name, () => {
-  it('names the field of the draft that is missing or wrong by the rules of the book, not the book', () => {
-    const { number: _number, made: _made, ...whole } = first
-    expect(checkedLawDraft(whole, LAW_BOOK.whens)).toEqual(whole)
-    const cases: [object, string][] = [
-      [{ law: 'Be kind.' }, 'when is missing'],
-      [{ ...whole, enforced: undefined }, 'enforced is missing'],
-      [{ ...whole, when: [{ ...whole.when[0], check: ' ' }] }, 'when[0].check is not a text'],
-      [{ ...whole, severity: 'BAD' }, 'severity is "BAD", not one of IRREVERSIBLE, COSTLY, UNTIDY'],
-    ]
-    for (const [input, message] of cases) {
-      expect(messageOf(checkedLawDraft, input, LAW_BOOK.whens)).toBe(message)
-    }
   })
 })
 
@@ -109,21 +89,9 @@ describe(withRepealedLaw.name, () => {
   })
 })
 
-describe(highestLawNumber.name, () => {
-  it('counts a repealed law too, and is 0 of no law', () => {
-    expect([highestLawNumber(bookRepealing(2).laws), highestLawNumber([])]).toEqual([2, 0])
-  })
-})
-
 describe(nextLawNumber.name, () => {
   it('gives one more than the highest, a repealed law counted, and 1 of no law', () => {
     expect([nextLawNumber(bookRepealing(2).laws), nextLawNumber([])]).toEqual([3, 1])
-  })
-})
-
-describe(citedLawNumbers.name, () => {
-  it('reads whole numbers after the word, once each', () => {
-    expect(citedLawNumbers('LAW-2, LAW-10 and LAW-2; LAW-x, XLAW-3, LAW-4a, law-5')).toEqual([2, 10])
   })
 })
 
@@ -134,13 +102,6 @@ describe(citationProblems.name, () => {
       'a.md: LAW-2 was repealed on 2026-12-13: old',
       'a.md: LAW-9 does not exist',
     ])
-  })
-})
-
-describe(paperCitationProblems.name, () => {
-  it('names a law that does not exist by its line, and skips a sentence that says there is no such law', () => {
-    const paper = [{ file: 'p.md', text: 'Lean on LAW-9 here. There is no such law as LAW-8.\nLAW-1 stands.' }]
-    expect(paperCitationProblems(paper, LAW_BOOK.laws)).toEqual(['p.md:1: LAW-9 does not exist'])
   })
 })
 

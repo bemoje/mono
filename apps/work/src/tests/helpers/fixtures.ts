@@ -64,7 +64,7 @@ export const LAW_BOOK = {
   ] as const,
 } satisfies LawBook
 
-export type LoggedCommit = { subject: string; body?: string; files?: string[]; parents?: number }
+type LoggedCommit = { subject: string; body?: string; files?: string[]; parents?: number }
 
 /** A sha of 40 hex digits for each number up to 255, with its first 7 apart from every other's. */
 const shaOf = (number: number) => {

@@ -39,20 +39,8 @@ describe(withPlacedSubtasks.name, () => {
   })
 })
 
-describe('the old Task line of a later subtask', () => {
-  it('should read an old Task: review and Task: tests, in any case, as the old step its work numbers', () => {
-    const log = gitSaying([
-      { subject: 'a', body: 'Work: w-1-x\nTask: review' },
-      { subject: 'b', body: 'Work: w-1-x\nTASK: Tests' },
-      { subject: 'c', body: 'Work: w-1-x\nTask: reviewed' },
-      { subject: 'd', body: 'Work: w-1-x\nTask: 2\nTask: tests' },
-    ])(['log'], '')
-    expect(valuesOf(commitsOfLog(log), 'oldStep')).toEqual(['review', 'tests', undefined, 'tests'])
-  })
-})
-
 describe('the commits of a task, and the gate passes of a commit', () => {
-  it.skip("should read Task: <handle> as a task's commit and Subtask: N as a subtask's")
-  it.skip('should tie a gate pass to the commit it ran before or on')
-  it.skip('should tie a gate pass on the parent to a commit made in the same second after it')
+  it.todo("should read Task: <handle> as a task's commit and Subtask: N as a subtask's")
+  it.todo('should tie a gate pass to the commit it ran before or on')
+  it.todo('should tie a gate pass on the parent to a commit made in the same second after it')
 })

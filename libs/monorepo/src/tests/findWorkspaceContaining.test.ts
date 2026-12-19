@@ -24,20 +24,6 @@ describe(findWorkspaceContaining.name, () => {
     expect(findWorkspaceContaining('apps/app/package.json')?.name).toBe('app')
   })
 
-  it('should find the workspace that an absolute path is in', () => {
-    expect(findWorkspaceContaining('/repo/libs/ab/src/one.ts')?.name).toBe('@fix/ab')
-  })
-
-  it('should find a workspace by its own folder', () => {
-    expect(findWorkspaceContaining('libs/a')?.name).toBe('@fix/a')
-    expect(findWorkspaceContaining('/repo/libs/a/')?.name).toBe('@fix/a')
-  })
-
-  it('should take a path with backslashes or a leading ./', () => {
-    expect(findWorkspaceContaining('libs\\a\\src\\one.ts')?.name).toBe('@fix/a')
-    expect(findWorkspaceContaining('./libs/a/src/one.ts')?.name).toBe('@fix/a')
-  })
-
   it('should not take a folder whose name only starts with the name of a workspace folder', () => {
     expect(findWorkspaceContaining('libs/abc/src/one.ts')).toBeUndefined()
   })

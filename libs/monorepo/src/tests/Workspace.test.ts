@@ -7,30 +7,10 @@ import { it } from 'vitest'
 const app = (devkit: unknown) => {
   return createTestWorkspace('@fix/app', 'apps/app', { devkit })
 }
-const lib = (devkit: unknown) => {
-  return createTestWorkspace('@fix/lib', 'libs/lib', { devkit })
-}
 const string = new Workspace({ path: '/repo/libs/string', root: '/repo', packageJson: { name: '@fix/string' } })
 
 describe(Workspace.name, () => {
   describe('constructor', () => {
-    it('should take the path, the repo root and the package.json, and read no file', () => {
-      const packageJson = { name: '@fix/string', private: true }
-      const ws = new Workspace({ path: '/repo/libs/string', root: '/repo', packageJson })
-      expect(ws.name).toBe('@fix/string')
-      expect(ws.path).toBe('libs/string')
-      expect(ws.origin).toBe('libs')
-      expect(ws.root).toBe('/repo')
-      expect(ws.packageJson).toBe(packageJson)
-    })
-
-    it('should take a path from the repo root, and paths with backslashes or a slash at the end', () => {
-      const ws = new Workspace({ path: 'apps\\devkit\\', root: '\\repo\\', packageJson: { name: 'devkit' } })
-      expect(ws.path).toBe('apps/devkit')
-      expect(ws.origin).toBe('apps')
-      expect(ws.root).toBe('/repo')
-    })
-
     it('should throw for a package.json without a name, which is no workspace', () => {
       expect(() => {
         return new Workspace({ path: '/repo/libs/x', root: '/repo', packageJson: {} })
@@ -70,19 +50,7 @@ describe(Workspace.name, () => {
     })
   })
 
-  describe('the paths of its folders and files', () => {
-    it('should give each as a path from the repo root, with forward slashes', () => {
-      expect(string.srcDir).toBe('libs/string/src')
-      expect(string.examplesDir).toBe('libs/string/examples')
-      expect(string.packageJsonPath).toBe('libs/string/package.json')
-      expect(string.buildDir).toBe('libs/string/dist')
-      expect(string.entryPoint).toBe('libs/string/src/index.ts')
-    })
-
-    it('should make a path from the repo root absolute', () => {
-      expect(string.absolute(string.srcDir)).toBe('/repo/libs/string/src')
-    })
-
+  describe('distDir and entryPoint', () => {
     it('should give the folder of its finished build in .dist of the repo root, at the path of the workspace', () => {
       expect(string.distDir).toBe('.dist/libs/string')
       expect(createTestWorkspace('devkit', 'apps/devkit').distDir).toBe('.dist/apps/devkit')
@@ -162,45 +130,6 @@ describe(Workspace.name, () => {
       expect(app({ platform: null }).devkitSettings.problems).toEqual([
         problem('devkit.platform', 'devkit.platform is null, which is not a platform. It knows: node, neutral.'),
       ])
-    })
-  })
-
-  describe('platform', () => {
-    it('should read the platform a lib declares in the devkit field of its package.json', () => {
-      expect(lib({ platform: 'node' }).platform).toEqual({ platform: 'node', problems: [] })
-      expect(lib({ platform: 'neutral' }).platform).toEqual({ platform: 'neutral', problems: [] })
-    })
-
-    it('should be undefined when the lib declares none', () => {
-      expect(createTestWorkspace('@fix/lib', 'libs/lib').platform.platform).toBeUndefined()
-      expect(lib({}).platform.platform).toBeUndefined()
-      expect(lib({ build: {} }).platform.platform).toBeUndefined()
-    })
-
-    it('should not throw for any other value: undefined, with the problem that names the workspace, the value and the platforms', () => {
-      expect(lib({ platform: 'browser' }).platform).toEqual({
-        platform: undefined,
-        problems: [
-          {
-            file: 'libs/lib/package.json',
-            key: 'devkit.platform',
-            message:
-              'libs/lib/package.json (@fix/lib): devkit.platform is "browser", which is not a platform. It knows: node, neutral.',
-          },
-        ],
-      })
-      expect(
-        lib('yes').platform.problems.map((problem) => {
-          return problem.key
-        })
-      ).toEqual(['devkit'])
-    })
-
-    it('should leave the problems of the other settings to their readers', () => {
-      expect(lib({ platform: 'node', biuld: {}, build: { copy: 1 } }).platform).toEqual({
-        platform: 'node',
-        problems: [],
-      })
     })
   })
 

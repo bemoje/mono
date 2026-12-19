@@ -3,7 +3,6 @@ import { Workspace } from '@bemoje/monorepo/Workspace'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'
-import { parseConcurrency } from '../lib/buildWorkspaces'
 import { selectBuilds } from '../lib/buildWorkspaces'
 import { runWorkspaceTasks } from '@bemoje/monorepo/runWorkspaceTasks'
 import { summarizeBuilds } from '../lib/buildWorkspaces'
@@ -56,21 +55,6 @@ describe(selectBuilds.name, () => {
   })
 })
 
-describe(parseConcurrency.name, () => {
-  it('should give 10 by default, or the whole number given', () => {
-    expect(parseConcurrency(undefined)).toBe(10)
-    expect(parseConcurrency('3')).toBe(3)
-  })
-
-  it('should refuse anything but a whole number from 1', () => {
-    for (const value of ['0', '-1', '1.5', 'many']) {
-      expect(() => {
-        return parseConcurrency(value)
-      }).toThrow(`--concurrency has to be a whole number from 1, not "${value}"`)
-    }
-  })
-})
-
 describe(summarizeBuilds.name, () => {
   it('should name what was built, skipped and why, and what failed, when one build among several fails', async () => {
     const outcomes: Record<string, BuildOutcome> = {
@@ -95,22 +79,5 @@ describe(summarizeBuilds.name, () => {
       'skipped, dist is current (1): @fix/cli',
       'failed (1): @fix/string',
     ])
-  })
-
-  it('should name a build that threw, and each reason to skip', async () => {
-    const reports = await runWorkspaceTasks([array, string, cli], async (ws): Promise<BuildOutcome> => {
-      if (ws === array) {
-        throw new Error('broke')
-      }
-      return { status: 'skipped', reason: ws === string ? 'private' : 'version already on npm' }
-    })
-    expect(summarizeBuilds(reports)).toEqual([
-      'skipped, private (1): @fix/string',
-      'skipped, version already on npm (1): @fix/cli',
-      'failed (1): @fix/array',
-    ])
-    expect(
-      summarizeBuilds([{ workspace: array, state: 'not started', reason: 'the run stopped: @fix/b failed' }])
-    ).toEqual(['not started (1): @fix/array'])
   })
 })

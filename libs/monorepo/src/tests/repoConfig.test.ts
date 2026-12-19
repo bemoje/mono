@@ -1,24 +1,9 @@
 import type { RepoConfig } from '../types/RepoConfig'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
-import { expectTypeOf } from 'vitest'
 import { it } from 'vitest'
-import repo from '../../../../repo.config.ts'
 
 describe('repo.config.ts', () => {
-  it('should type each value as its literal: paths.cache is .cache, and the tag ts is **/*.{ts,tsx,mts,cts}', () => {
-    expectTypeOf(repo.paths.cache).toEqualTypeOf<'.cache'>()
-    expectTypeOf(repo.paths.caches.eslint).toEqualTypeOf<'.cache/eslint'>()
-    expectTypeOf(repo.workspace.entry).toEqualTypeOf<{ readonly lib: 'index.ts'; readonly app: 'main.ts' }>()
-    expectTypeOf(repo.kinds).toEqualTypeOf<{ readonly lib: 'libs'; readonly app: 'apps' }>()
-    expectTypeOf(repo.tags.ts).toEqualTypeOf<'**/*.{ts,tsx,mts,cts}'>()
-    expectTypeOf(repo.tools.typescript.checker).toEqualTypeOf<'vue-tsc'>()
-    // @ts-expect-error the cache is the one name that it says, not any text
-    expectTypeOf(repo.paths.cache).toEqualTypeOf<string>()
-    expect(repo.paths.cache).toBe('.cache')
-    expect(repo.tags.ts).toBe('**/*.{ts,tsx,mts,cts}')
-  })
-
   describe('a name of a tag that no tag has', () => {
     const tagsOf = <Tag extends string>(tags: RepoConfig<Tag>['tags']) => {
       return tags

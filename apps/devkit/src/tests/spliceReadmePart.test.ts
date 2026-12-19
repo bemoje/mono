@@ -6,37 +6,7 @@ import { spliceReadmePart } from '../lib/spliceReadmePart'
 
 const [start, end] = readmePartTags('EXPORTS')
 
-describe(readmePartTags.name, () => {
-  it('should say in the start tag that the part is generated and overwritten', () => {
-    expect(readmePartTags('TOC')).toEqual(['<!-- TOC_START generated, overwritten -->', '<!-- TOC_END -->'])
-  })
-})
-
 describe(spliceReadmePart.name, () => {
-  it('should put the content between the tags of a block, with an empty line around it, in place of what was there', () => {
-    const readme = ['# lib', '', start, '', '- old', '', end, 'After.'].join('\n')
-    expect(spliceReadmePart(readme, 'EXPORTS', '- one\n- two', 'README.md')).toBe(
-      ['# lib', '', start, '', '- one', '- two', '', end, 'After.'].join('\n')
-    )
-  })
-
-  it('should fill the tags of a block that stand in lines of their own with nothing between', () => {
-    expect(spliceReadmePart(`${start}\n${end}\n`, 'EXPORTS', '- one', 'README.md')).toBe(
-      `${start}\n\n- one\n\n${end}\n`
-    )
-  })
-
-  it('should put the content of a part in a line between its tags in that line', () => {
-    const [nameStart, nameEnd] = readmePartTags('REPO_NAME')
-    const readme = `# ${nameStart}old${nameEnd} and more\n\nText\n`
-    expect(spliceReadmePart(readme, 'REPO_NAME', 'mono', 'README.md')).toBe(
-      `# ${nameStart}mono${nameEnd} and more\n\nText\n`
-    )
-    expect(spliceReadmePart(`${nameStart}${nameEnd}`, 'REPO_NAME', 'mono', 'README.md')).toBe(
-      `${nameStart}mono${nameEnd}`
-    )
-  })
-
   it('should change nothing outside the tags, and nothing at a second run', () => {
     const outside = '  # odd   spacing\r\n\n\n* a\t*b*  \n'
     const readme = `${outside}${start}\nold\n${end}${outside}`
@@ -65,11 +35,5 @@ describe(spliceReadmePart.name, () => {
     expect(() => {
       return spliceReadmePart(`${end}\n${start}`, 'EXPORTS', '', 'README.md')
     }).toThrow(`${end} is not in README.md, after ${start}`)
-  })
-
-  it('should throw when the content has more than one line where the part is in a line', () => {
-    expect(() => {
-      return spliceReadmePart(`# ${start}${end}`, 'EXPORTS', 'a\nb', 'README.md')
-    }).toThrow('are in one line of README.md')
   })
 })

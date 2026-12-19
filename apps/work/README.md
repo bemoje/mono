@@ -122,4 +122,4 @@ What it records goes into Claude's context, so it listens on `127.0.0.1` only, c
 
 ## Tests
 
-Short unit tests of the logic, and one quick test for each endpoint of the site's API.
+Only the tests of the [scope](../../README.md#tests).

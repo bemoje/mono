@@ -25,7 +25,7 @@ function notBuilt(workspace: Workspace): string {
 }
 
 /** What builds the workspace: `buildLib` for a lib, `buildApp` for an app. */
-export function builderOf(workspace: Workspace): BuildWorkspace {
+function builderOf(workspace: Workspace): BuildWorkspace {
   const kind = workspace.kind
   if (!kind) {
     throw new Error(notBuilt(workspace))
@@ -38,7 +38,7 @@ export function builderOf(workspace: Workspace): BuildWorkspace {
  *
  * @throws {Error} If one is neither: the message names each.
  */
-export function checkBuildable(selected: readonly Workspace[]): void {
+function checkBuildable(selected: readonly Workspace[]): void {
   const problems = selected
     .filter((workspace) => {
       return !workspace.kind

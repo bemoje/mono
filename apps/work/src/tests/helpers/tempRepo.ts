@@ -4,7 +4,6 @@ import { afterEach } from 'vitest'
 import { appendEvents } from '../../database/eventsTable'
 import { beforeEach } from 'vitest'
 import fs from 'node:fs'
-import { newEvent } from './fixtures'
 import os from 'node:os'
 import path from 'node:path'
 
@@ -39,23 +38,4 @@ export function writeEvents(mainCheckout: string, at: string, ...events: NewEven
 export function writeFileIn(mainCheckout: string, file: string, text: string): void {
   fs.mkdirSync(path.dirname(path.join(mainCheckout, file)), { recursive: true })
   fs.writeFileSync(path.join(mainCheckout, file), text)
-}
-
-/** A scenario for the site: an open work with a plan, questions, a proposal, a put-off, two agents. */
-export function writeScenario(mainCheckout: string): void {
-  const work = 'w-1-site'
-  writeEvents(mainCheckout, '2026-12-13T12:00:00Z', newEvent('work-opened', { work, title: 'site' }))
-  writeFileIn(mainCheckout, '.work/2026-12-13-w-1-site/1-plan.md', '### Task 1: First\n### Task 2: Second\n')
-  const options = ['yes', 'no']
-  writeEvents(
-    mainCheckout,
-    '2026-12-13T12:10:00Z',
-    newEvent('awaiting-owner', { work, question: 'Build it?', options, holdsUp: 'subtask 2' }),
-    newEvent('awaiting-owner', { question: 'Click it', options, kind: 'action' }),
-    newEvent('law-proposal', { change: 'new', text: 'No sleeping', reason: 'r' }),
-    newEvent('deferred', { what: 'later', until: '2026-12-30' }),
-    newEvent('agent-joined', { work, by: 'hook', agent: 'a1', role: 'builder' }),
-    newEvent('agent-joined', { work, by: 'hook', agent: 'a2', role: 'reviewer' }),
-    newEvent('agent-reported', { work, by: 'hook', agent: 'a2', did: 'looked' })
-  )
 }

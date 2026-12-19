@@ -8,7 +8,7 @@ import type { Law } from './lawBook'
 /**
  * The numbers of the laws `text` cites, each once, in the order met: /\bLAW-(\d+)\b/.
  */
-export function citedLawNumbers(text: string): number[] {
+function citedLawNumbers(text: string): number[] {
   const numbers = [...text.matchAll(/\bLAW-(\d+)\b/g)].map((match) => {
     return Number(match[1])
   })

@@ -298,7 +298,7 @@ export function eventOfOptions(
 /**
  * Records the event, and gives the lines to print: its id, with `Q<n>` for a question, then the laws of its situation.
  */
-export function recordEvent(context: RecordingContext, event: NewEvent): string[] {
+function recordEvent(context: RecordingContext, event: NewEvent): string[] {
   // One event was given, so one is written
   const written = appendEvents(context.mainCheckout, [event])[0]!
   const number = 'q' in written ? written.q : undefined

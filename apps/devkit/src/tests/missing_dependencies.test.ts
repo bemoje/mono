@@ -148,22 +148,4 @@ describe(fixMissingDependencies.name, () => {
     )
     expect(logger.error).toHaveBeenCalledWith('spawn yarn ENOENT')
   })
-
-  it('should run each command of the package manager of the repo, each word an argument', async () => {
-    await fixMissingDependencies(ctx)
-
-    const [args] = vi.mocked(runYarn).mock.calls[1]
-    expect(args).toEqual(['workspace', '@fix/a', 'add', 'ext-one@^1.0.0'])
-  })
-
-  it("should print the child's lines through the logger: what it writes to stderr as errors", async () => {
-    await fixMissingDependencies(ctx)
-    const { onLine } = vi.mocked(runYarn).mock.calls[0][1]!
-
-    onLine!('➤ YN0000: Done', 'stdout')
-    onLine!('oops', 'stderr')
-
-    expect(logger.log).toHaveBeenCalledWith('➤ YN0000: Done')
-    expect(logger.error).toHaveBeenCalledWith('oops')
-  })
 })

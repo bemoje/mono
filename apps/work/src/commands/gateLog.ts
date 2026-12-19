@@ -58,7 +58,7 @@ function newestGateLog(mainCheckout: string): string | undefined {
  * newer log from its start, under a heading; the followed one again from its start when it was written anew; else
  * what was added to it. A log whose folder moved to `.work/.done/` is the same log.
  */
-export function gateLogFollower(mainCheckout: string): GateLogFollower {
+function gateLogFollower(mainCheckout: string): GateLogFollower {
   const root = path.join(mainCheckout, STATE_FOLDER)
   let followed: Followed | undefined
   let isWaitingSaid = false

@@ -16,8 +16,4 @@ describe(getLibBundleExternals.name, () => {
       )
     ).toEqual(['root-dep', '@fix/b', 'ext-one', 'eslint'])
   })
-
-  it('should leave out nothing of a lib without dependencies', () => {
-    expect(getLibBundleExternals({}, {})).toEqual([])
-  })
 })

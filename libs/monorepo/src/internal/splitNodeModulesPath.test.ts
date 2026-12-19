@@ -18,9 +18,4 @@ describe(splitNodeModulesPath.name, () => {
       'b/index.js',
     ])
   })
-
-  it('should give nothing for a path in no node_modules folder', () => {
-    expect(splitNodeModulesPath('libs/a/src/index.ts')).toBeUndefined()
-    expect(splitNodeModulesPath('libs/a/node_modules')).toBeUndefined()
-  })
 })

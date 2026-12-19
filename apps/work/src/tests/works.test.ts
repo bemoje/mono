@@ -5,10 +5,8 @@ import fs from 'node:fs'
 import { it } from 'vitest'
 import { messageOf } from './helpers/assertions'
 import { moveFolderToDone } from '../works/workFolders'
-import { requireOneOpenWork } from '../works/works'
 import path from 'node:path'
 import { valuesOf } from './helpers/assertions'
-import { locatedWork } from '../works/workFolders'
 import { worksOf } from '../works/works'
 import { storedEvent } from './helpers/fixtures'
 import { useTempRepo } from './helpers/tempRepo'
@@ -49,28 +47,7 @@ describe(namedBy.name, () => {
     expect(valuesOf(namedBy(works, 'SITE'), 'number')).toEqual([12])
   })
 
-  it.skip('should name a task by t-N, and never a task by a bare number')
-})
-
-describe(requireOneOpenWork.name, () => {
-  it('gives the one open work, or throws and lists the open ones', () => {
-    expect(requireOneOpenWork(works, undefined).number).toBe(12)
-    expect(messageOf(requireOneOpenWork, works, 'alpha')).toContain('are: w-12-beta-site (beta-site)')
-    expect(messageOf(requireOneOpenWork, [], undefined)).toContain('no work is open')
-  })
-})
-
-describe(locatedWork.name, () => {
-  it('is where the folder was made while the work is open, and under .done once closed and moved', () => {
-    writeFileIn(repo.path, `${alpha.folder}/design.md`, 'd')
-    expect(locatedWork(repo.path, closedAlpha).folder).toBe(alpha.folder)
-    moveFolderToDone(repo.path, closedAlpha)
-    expect(locatedWork(repo.path, closedAlpha)).toMatchObject({
-      folder: ALPHA_DONE_FOLDER,
-      design: `${ALPHA_DONE_FOLDER}/design.md`,
-    })
-    expect(locatedWork(repo.path, alpha).folder).toBe(alpha.folder)
-  })
+  it.todo('should name a task by t-N, and never a task by a bare number')
 })
 
 describe(moveFolderToDone.name, () => {

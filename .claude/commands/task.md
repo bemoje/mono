@@ -9,7 +9,7 @@ A task is a thing done right away, with no spec, that belongs to no work ([conce
 
 1. `yarn work task --title "<short title>"` opens it and prints its names: the handle `<h>` (`t-<n>-<slug>`), its folder and the lines a commit and a brief carry.
 2. One sub agent, on the cheapest model that does it well (CLAUDE.md, Sub agents and worktrees). Its brief begins with the line `Task: <h>`, then what to do and what to report. Pass `model`.
-3. The sub agent writes the tests of what it changes with it, not as `it.todo`. It ends with a passing gate and one commit that ends with the line `Task: <h>`:
+3. The sub agent writes the tests of what it changes with it, not as `it.todo`: in `libs/monorepo`, `apps/devkit` and `apps/work` only those of the [scope](../../README.md#tests). It ends with a passing gate and one commit that ends with the line `Task: <h>`:
    - The gate, from the repo root: `set -o pipefail; yarn precommit 2>&1 | tee <main checkout>/.work/<folder>/gate-task.log | tail -15`. A failed gate: read the log, do not run it again to see the error.
    - A change to a published workspace gets its changeset ([commit](commit.md)).
 4. When it reports, `yarn work close <h>`. It is refused while an agent of the task runs or when its newest commit has no gate pass, and says why. A task given up is `yarn work close <h> --given-up`.

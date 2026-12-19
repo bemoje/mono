@@ -1,15 +1,11 @@
-import { PAPER_MAX_BYTES } from '../works/paperJudging'
 import type { RunGit } from '../git/runGit'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import fs from 'node:fs'
-import { isHiddenPaper } from '../works/paperJudging'
 import { it } from 'vitest'
-import { messageOf } from './helpers/assertions'
 import os from 'node:os'
 import path from 'node:path'
 import { readPaperFile } from '../works/paperJudging'
-import { runProgramSync } from '@bemoje/run/runProgramSync'
 import { useTempRepo } from './helpers/tempRepo'
 import { vi } from 'vitest'
 import { writeFileIn } from './helpers/tempRepo'
@@ -70,23 +66,6 @@ describe(readPaperFile.name, () => {
     ])
   })
 
-  it('gives no text of a file that is not there, too large or not text, and does not hide it', () => {
-    writeFileIn(repo.path, `${folder}/big.md`, 'x'.repeat(PAPER_MAX_BYTES + 1))
-    writeFileIn(repo.path, `${folder}/bin.md`, 'a\0b')
-    const cases = [
-      ['none.md', 'is not there'],
-      ['big.md', 'larger than 256 KB'],
-      ['bin.md', 'is not text'],
-    ]
-    for (const [name, reason] of cases) {
-      const paper = read(`${folder}/${name}`)
-      expect([paper, isHiddenPaper(paper)], name).toMatchObject([
-        { refused: 'unreadable', reason: expect.stringContaining(reason) },
-        false,
-      ])
-    }
-  })
-
   it('hides, and never throws for, a path the app never makes or that cannot be judged: a colon, a NUL, too long', () => {
     for (const file of [`${folder}/a:b.md`, `${folder}/a\0b`, `${folder}/${'x'.repeat(40_000)}`]) {
       expect(read(file), file.slice(0, 40)).toMatchObject({ refused: 'hidden' })
@@ -140,107 +119,7 @@ describe(readPaperFile.name, () => {
     }
   })
 
-  it('gives no text of a file that cannot be read, and does not hide it or throw', () => {
-    writeFileIn(repo.path, `${folder}/a.md`, 'paper')
-    for (const call of ['fstatSync', 'readSync'] as const) {
-      const busy = vi.spyOn(fs, call).mockImplementationOnce(() => {
-        throw Object.assign(new Error('EBUSY: resource busy or locked'), { code: 'EBUSY', syscall: 'read' })
-      })
-      try {
-        expect(read(`${folder}/a.md`), call).toEqual({
-          refused: 'unreadable',
-          reason: 'cannot be read',
-        })
-      } finally {
-        busy.mockRestore()
-      }
-    }
-  })
-
-  it('reads on until the whole file is read, where a read gives a part of it', () => {
-    writeFileIn(repo.path, `${folder}/a.md`, 'paper')
-    const readSync = fs.readSync
-    // The cast holds because readUpTo gives readSync the offset, length and position
-    const inParts = ((fd: number, buffer: Buffer, offset: number, length: number, position: number) => {
-      return readSync(fd, buffer, offset, Math.min(length, 2), position)
-    }) as typeof fs.readSync
-    const partly = vi.spyOn(fs, 'readSync').mockImplementation(inParts)
-    try {
-      expect(read(`${folder}/a.md`)).toEqual({ text: 'paper', bytes: 5 })
-    } finally {
-      partly.mockRestore()
-    }
-  })
-
-  it('reads an empty file, and a file that shrank while it was read, as far as there is text', () => {
-    writeFileIn(repo.path, `${folder}/empty.md`, '')
-    writeFileIn(repo.path, `${folder}/a.md`, 'paper')
-    expect(read(`${folder}/empty.md`)).toEqual({ text: '', bytes: 0 })
-    const readSync = fs.readSync
-    // The cast holds because readUpTo gives readSync the offset, length and position
-    const twoThenEnd = ((fd: number, buffer: Buffer, offset: number, _length: number, position: number) => {
-      return readSync(fd, buffer, offset, 2, position)
-    }) as typeof fs.readSync
-    const shrunk = vi
-      .spyOn(fs, 'readSync')
-      .mockImplementationOnce(twoThenEnd)
-      .mockImplementationOnce(() => {
-        return 0
-      })
-    try {
-      expect(read(`${folder}/a.md`)).toEqual({ text: 'pa', bytes: 2 })
-    } finally {
-      shrunk.mockRestore()
-    }
-  })
-
-  it('gives the text when the file cannot be closed after it was read', () => {
-    writeFileIn(repo.path, `${folder}/a.md`, 'paper')
-    const close = fs.closeSync
-    const failing = vi.spyOn(fs, 'closeSync').mockImplementationOnce((fd: number) => {
-      close(fd)
-      throw Object.assign(new Error('EIO: i/o error'), { code: 'EIO', syscall: 'close' })
-    })
-    try {
-      expect(read(`${folder}/a.md`)).toEqual({ text: 'paper', bytes: 5 })
-    } finally {
-      failing.mockRestore()
-    }
-  })
-
-  it('throws an error of a wrong descriptor as a bug, not as a file that cannot be read', () => {
-    writeFileIn(repo.path, `${folder}/a.md`, 'paper')
-    const wrong = vi.spyOn(fs, 'readSync').mockImplementationOnce(() => {
-      throw Object.assign(new Error('EBADF: bad file descriptor'), { code: 'EBADF', syscall: 'read' })
-    })
-    try {
-      expect(messageOf(read, `${folder}/a.md`)).toBe('EBADF: bad file descriptor')
-    } finally {
-      wrong.mockRestore()
-    }
-  })
-
-  it('throws an error that is no error of the file system, as a bug, rather than hide the path', () => {
-    const bug = vi.spyOn(fs, 'lstatSync').mockImplementationOnce(() => {
-      throw Object.assign(new TypeError('a bug'), { code: 'ERR_INVALID_ARG_TYPE' })
-    })
-    try {
-      expect(messageOf(read, `${folder}/a.md`)).toBe('a bug')
-    } finally {
-      bug.mockRestore()
-    }
-  })
-
   describe.runIf(process.platform !== 'win32')('where a name may hold a backslash and a FIFO can be made', () => {
-    it('gives no text of a FIFO, and does not wait for a writer to open it', () => {
-      writeFileIn(repo.path, `${folder}/a.md`, 'paper')
-      runProgramSync('mkfifo', [path.join(repo.path, folder, 'pipe.md')])
-      expect(read(`${folder}/pipe.md`)).toMatchObject({
-        refused: 'unreadable',
-        reason: expect.stringContaining('not a regular file'),
-      })
-    })
-
     it('asks git of a file of the root whose name holds backslashes, which are no folders', () => {
       const file = `${folder.replaceAll('/', '\\')}\\a.md`
       writeFileIn(repo.path, file, 'MADE_UP=1')

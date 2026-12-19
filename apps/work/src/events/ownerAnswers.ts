@@ -66,7 +66,7 @@ function outcomeOfAnswer(
 }
 
 /** The lines of a message that answer a question. */
-export function answerLinesOf(message: string): AnswerLine[] {
+function answerLinesOf(message: string): AnswerLine[] {
   return message.split(/\r?\n/).flatMap((line) => {
     const [, digits, answer = ''] = ANSWER_LINE_PATTERN.exec(line) ?? []
     return digits === undefined ? [] : [{ q: Number(digits), answer }]
