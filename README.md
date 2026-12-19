@@ -55,10 +55,11 @@ TypeScript utility libraries monorepo. Libraries are published to npm under the 
 
 The scripts of the root `package.json`:
 
-- `yarn bfind`: fast file path and content search ([bfind](/apps/bfind)).
-- `yarn work`: works and tasks with Claude Code ([work](/apps/work)).
+- `yarn ts <file>`: run a TypeScript file.
+- `yarn ts:env <file>`: run a TypeScript file, with `.env` loaded.
 - `yarn dk`: [devkit](/apps/devkit), the one tool for repo management: builds, publishing, checks and fixes, reports and the READMEs.
-- `yarn ts <file>`: run a TypeScript file, with `.env` loaded.
+- `yarn work`: works and tasks with Claude Code ([work](/apps/work)).
+- `yarn bfind`: fast file path and content search ([bfind](/apps/bfind)).
 - `yarn precommit`, before a commit: the cleanup, missing dependencies, ESLint, Prettier, the typecheck, and the tests that the changes since the last commit affect. It rewrites files, so commit after it.
 - `yarn prepush`, before a push: `precommit` with the install, the READMEs, knip, the platform check and the search for tests that are not written yet (`it.todo`), and the tests that the changes since the last push affect (all of them with no upstream).
 - `yarn prepublish`, before a release, once `prepush` passes: `prepush` with the caches cleared and all the tests, with coverage.
