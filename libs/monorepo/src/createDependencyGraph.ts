@@ -120,8 +120,8 @@ function toGraphDependency(
   from: Workspace | undefined,
   findWorkspace: (filepath: string) => Workspace | undefined
 ): GraphDependency {
-  const { module: specifier, resolved, circular } = dependency
-  const base = { specifier, resolved, circular, typeOnly: dependency.dependencyTypes.includes('type-only') }
+  const { module: specifier, resolved } = dependency
+  const base = { specifier, resolved, typeOnly: dependency.dependencyTypes.includes('type-only') }
 
   if (dependency.coreModule) {
     return { ...base, kind: 'builtin', name: specifier }

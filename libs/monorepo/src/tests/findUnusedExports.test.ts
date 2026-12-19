@@ -144,14 +144,16 @@ describe(findUnusedExports.name, () => {
     }
   })
 
-  it('should report an export that only files of its own lib import in its own group', () => {
-    const result = run()
-    expect(
-      result.onlyInsideLib.map(({ name }) => {
-        return name
-      })
-    ).toEqual(['inside'])
-    expect(unusedNames(result)).not.toContain('inside')
+  it('should not report an export that only another file of its own lib imports', () => {
+    expect(unusedNames(run())).not.toContain('inside')
+  })
+
+  it('should count an export that only a dead internal file of its own lib imports as used, and report that file', () => {
+    const user = 'libs/a/src/internal/deadUser.ts'
+    const withUser = createTestGraph(workspaces, { ...modules, [user]: ['libs/a/src/nobody.ts'] })
+    const result = run({ graph: withUser })
+    expect(unusedNames(result)).not.toContain('nobody')
+    expect(result.deadFiles).toContain(user)
   })
 
   it('should count the names that a file takes of the index, and all of them for a namespace or a dynamic import', () => {

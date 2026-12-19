@@ -39,7 +39,7 @@ function graphOf(modules: Record<string, GraphDependency[]>): DependencyGraph {
 }
 
 function dependency(resolved: string, kind: GraphDependency['kind'] = 'local'): GraphDependency {
-  return { specifier: resolved, resolved, kind, typeOnly: true, circular: false }
+  return { specifier: resolved, resolved, kind, typeOnly: true }
 }
 
 const hashOf = (file: string) => {

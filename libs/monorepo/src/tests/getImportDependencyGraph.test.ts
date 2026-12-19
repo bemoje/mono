@@ -7,7 +7,7 @@ import { it } from 'vitest'
 
 describe(getImportDependencyGraph.name, () => {
   const dependency = (kind: GraphDependency['kind'], resolved: string, typeOnly = false): GraphDependency => {
-    return { specifier: resolved, resolved, kind, typeOnly, circular: false }
+    return { specifier: resolved, resolved, kind, typeOnly }
   }
   const graphOf = (modules: Record<string, GraphDependency[]>): DependencyGraph => {
     return {

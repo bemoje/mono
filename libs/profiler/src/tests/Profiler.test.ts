@@ -247,6 +247,18 @@ describe(Profiler.name, () => {
       Profiler.enabled = true
       expect(wrapped).toBe(fn)
     })
+
+    it('should stop recording a function wrapped while enabled when disabled, and record again when enabled', () => {
+      const wrapped = Profiler.fn(Target)
+      Profiler.enabled = false
+      expect(Profiler.enabled).toBe(false)
+      wrapped()
+      Profiler.enabled = true
+      expect(Profiler.enabled).toBe(true)
+      expect(new Map(Profiler.getResults()).get('Target()')?.calls).toBe(0)
+      wrapped()
+      expect(new Map(Profiler.getResults()).get('Target()')?.calls).toBe(1)
+    })
   })
 
   describe('data', () => {

@@ -1,5 +1,4 @@
 import type { DevkitCommands } from '../lib/DevkitCommands'
-import type { ExportFile } from '@bemoje/monorepo/ExportFile'
 import type { RunContextOf } from '@bemoje/cli/RunContextOf'
 import type { UnusedExports } from '@bemoje/monorepo/UnusedExports'
 import colors from 'ansi-colors'
@@ -9,8 +8,8 @@ import { getUnusedExportsWorkspaces } from '@bemoje/monorepo/getUnusedExportsWor
 
 /**
  * `dk report unused-exports [workspace]`: prints what nothing uses (`getUnusedExports`), per lib and app with something
- * to show: the exports of a lib imported by nothing, those imported only inside the lib, each with its file, and the
- * dead files, which only their own tests use. Whether the workspace is published is said: an export of a published lib
+ * to show: the exports of a lib imported by nothing, each with its file, and the dead files, which only their own
+ * tests use. Whether the workspace is published is said: an export of a published lib
  * may be for users outside the repo, a dead file is dead all the same. The counts last. With `json`, the same as JSON.
  * A report: it exits with 0 whatever it finds, with 1 for a workspace that is not a lib or an app.
  *
@@ -40,8 +39,8 @@ export async function unusedExportsAction({
     process.exitCode = 1
     return
   }
-  const found = (await getUnusedExports(selected)).filter(({ unused, onlyInsideLib, deadFiles }) => {
-    return unused.length || onlyInsideLib.length || deadFiles.length
+  const found = (await getUnusedExports(selected)).filter(({ unused, deadFiles }) => {
+    return unused.length || deadFiles.length
   })
   if (opts.json) {
     logger.log(JSON.stringify(found.map(toJson), null, 2))
@@ -53,7 +52,7 @@ export async function unusedExportsAction({
   logger.log(describeCounts(found, selected.length))
 }
 
-function toJson({ workspace, exportCount, unused, onlyInsideLib, deadFiles }: UnusedExports) {
+function toJson({ workspace, exportCount, unused, deadFiles }: UnusedExports) {
   return {
     workspace: workspace.name,
     path: workspace.path,
@@ -61,31 +60,24 @@ function toJson({ workspace, exportCount, unused, onlyInsideLib, deadFiles }: Un
     published: !workspace.isPrivate,
     exportCount,
     imported_by_nothing: unused,
-    imported_only_inside_its_lib: onlyInsideLib,
     dead_files: deadFiles,
   }
 }
 
-function describeWorkspace({ workspace, exportCount, unused, onlyInsideLib, deadFiles }: UnusedExports): string {
+function describeWorkspace({ workspace, exportCount, unused, deadFiles }: UnusedExports): string {
   const isLib = workspace.kind === 'lib'
   const published = workspace.isPrivate ? 'private' : 'published'
-  const counted = isLib
-    ? `${published}; ${unused.length + onlyInsideLib.length} of ${exportCount} exports`
-    : `app, ${published}`
-  const group = (title: string, exports: ExportFile[]) => {
-    return exports.length
+  const counted = isLib ? `${published}; ${unused.length} of ${exportCount} exports` : `app, ${published}`
+  return [
+    `${colors.magenta(workspace.name)} ${colors.dim(`(${counted})`)}`,
+    ...(unused.length
       ? [
-          `  ${title}`,
-          ...exports.map(({ name, file }) => {
+          '  Imported by nothing but its own tests and the index:',
+          ...unused.map(({ name, file }) => {
             return `    ${colors.yellow(name)} ${colors.dim(file)}`
           }),
         ]
-      : []
-  }
-  return [
-    `${colors.magenta(workspace.name)} ${colors.dim(`(${counted})`)}`,
-    ...group('Imported by nothing but its own tests and the index:', unused),
-    ...group('Imported only inside its own lib:', onlyInsideLib),
+      : []),
     ...(deadFiles.length
       ? [
           isLib
@@ -106,16 +98,14 @@ function describeCounts(found: UnusedExports[], workspaceCount: number): string 
       return total + pick(one)
     }, 0)
   }
-  const note = found.some(({ workspace, unused, onlyInsideLib }) => {
-    return !workspace.isPrivate && unused.length + onlyInsideLib.length
+  const note = found.some(({ workspace, unused }) => {
+    return !workspace.isPrivate && unused.length
   })
     ? 'A line of an export of a published lib is a question, not a verdict: it may be for users outside this repo.\n'
     : ''
   return `${note}${found.length} of ${workspaceCount} libs and apps have something to show: ${sum((one) => {
     return one.unused.length
-  })} exports imported by nothing, ${sum((one) => {
-    return one.onlyInsideLib.length
-  })} imported only inside their own lib, of ${sum((one) => {
+  })} exports imported by nothing, of ${sum((one) => {
     return one.exportCount
   })} exports; ${sum((one) => {
     return one.deadFiles.length

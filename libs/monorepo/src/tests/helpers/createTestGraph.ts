@@ -19,7 +19,7 @@ export function createTestGraph(
   }
 
   const toDependency = (from: string, to: string): GraphDependency => {
-    const base = { specifier: to, resolved: to, typeOnly: false, circular: false }
+    const base = { specifier: to, resolved: to, typeOnly: false }
     if (to in modules) {
       const workspace = findWorkspace(to)
       return workspace && workspace !== findWorkspace(from)

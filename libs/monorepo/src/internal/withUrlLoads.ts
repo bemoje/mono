@@ -15,7 +15,7 @@ export function withUrlLoads(graph: DependencyGraph): DependencyGraph {
       if (!target) {
         return []
       }
-      const base = { specifier, resolved, typeOnly: false, circular: false }
+      const base = { specifier, resolved, typeOnly: false }
       return [
         target.workspace && target.workspace !== module.workspace
           ? { ...base, kind: 'workspace' as const, name: target.workspace.name }

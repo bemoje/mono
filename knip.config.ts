@@ -6,7 +6,7 @@ import repo from './repo.config.ts'
 const { tags, placeholders } = getRepoTags(repo)
 
 export default {
-  include: ['nsTypes', 'nsExports'],
+  include: ['nsTypes', 'nsExports', 'cycles'],
 
   // A type that is used only in its own file is the type of an exported function's parameters or result: it is
   // exported so that a caller can name it. Functions and constants get no such pass.
@@ -58,5 +58,6 @@ export default {
     duplicates: 'error',
     enumMembers: 'error',
     catalog: 'error',
+    cycles: 'error',
   },
 } satisfies KnipConfig

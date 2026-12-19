@@ -53,7 +53,6 @@ describe(withUrlLoads.name, () => {
         resolved: 'libs/a/src/internal/worker.ts',
         kind: 'local',
         typeOnly: false,
-        circular: false,
       },
     ])
     expect(graph.modules.get('libs/a/src/start.ts')!.dependencies).toEqual([])

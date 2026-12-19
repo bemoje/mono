@@ -1,6 +1,5 @@
 import repo from '../../../repo.config.ts'
 import type { FindUnusedExportsInput } from './types/FindUnusedExportsInput'
-import type { ExportFile } from './types/ExportFile'
 import type { UnusedExports } from './types/UnusedExports'
 import type { Workspace } from './Workspace'
 import upath from 'upath'
@@ -19,7 +18,7 @@ const NOT_USE_BY_ANYONE = ['playground'] as const
  * example, benchmark or temp file of the lib itself (a test of another workspace is a use), and anything in the
  * playground.
  *
- * Each lib gives its exports that are used by nothing, those that only files of the lib use, and its dead files: its
+ * Each lib gives its exports that are used by nothing, and its dead files: its
  * internal files (a subfolder of src/ other than types/), and for an app all its files, that nothing uses but what is
  * not a use, or other dead files: found from the files that are used, so a cycle of dead files is found. An entry and a
  * file named by path (`isNamedByPath`) is used.
@@ -89,25 +88,12 @@ export function findUnusedExports(input: FindUnusedExportsInput): UnusedExports[
     const usersOfFile = (file: string) => {
       return [...(usersOf.get(file) ?? [])].filter(isUse)
     }
-    const unused: ExportFile[] = []
-    const onlyInsideLib: ExportFile[] = []
-    for (const exported of exports) {
-      const users = usersOfFile(exported.file)
-      if (!users.length) {
-        unused.push(exported)
-      } else if (
-        users.every((user) => {
-          return workspaceOf(user)?.path === lib.path
-        })
-      ) {
-        onlyInsideLib.push(exported)
-      }
-    }
     return {
       workspace: lib,
       exportCount: exports.length,
-      unused,
-      onlyInsideLib,
+      unused: exports.filter(({ file }) => {
+        return !usersOfFile(file).length
+      }),
       deadFiles: findDeadFiles(lib, entries, usersOfFile),
     }
   })

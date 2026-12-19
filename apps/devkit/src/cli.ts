@@ -438,7 +438,7 @@ export const cli = new Command('devkit')
           )
           .setDescription(
             'An export is a file of src/ or src/types/ of a lib. It is used by a file that imports it by its subpath, through the index of the lib, or by a relative path, a type-only import included. A test of another workspace is a use. Not a use: the index, and the tests, examples and benchmarks of the workspace itself, and the playground.',
-            'Three groups: exports imported by nothing, exports imported only inside their own lib, and dead files: the internal files of a lib and any file of an app that nothing imports but its own tests, with every file only dead files use. A published lib may export something for users outside this repo, so a line of an export there is a question; a dead file is dead all the same.',
+            'Two groups: exports imported by nothing, and dead files: the internal files of a lib and any file of an app that nothing imports but its own tests, with every file only dead files use. A published lib may export something for users outside this repo, so a line of an export there is a question; a dead file is dead all the same.',
             'Not reported: the entry of an app, the entries of the workspace in knip.config.ts, a side-effect entry of a lib, and a file that a package.json or a script names by its path.',
             'A report: exits with 0 whatever it finds.'
           )

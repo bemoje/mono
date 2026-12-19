@@ -11,6 +11,7 @@ import type { TFunction } from '@bemoje/types/TFunction'
 import { TableFormatter } from '@bemoje/terminal/TableFormatter'
 import { inspect } from 'util'
 import { isFunction } from 'es-toolkit/predicate'
+import { profilerState } from './internal/profilerState'
 import { profilerWrap } from './internal/FunctionProfiler/profilerWrap'
 import { setName } from '@bemoje/fn/setName'
 import { wrapMethods } from '@bemoje/fn/wrapMethods'
@@ -26,7 +27,13 @@ import { wrapMethods } from '@bemoje/fn/wrapMethods'
  * Profiling can be enabled or disabled globally using the `enabled` static property.
  */
 export class Profiler {
-  static enabled: boolean = true
+  static get enabled(): boolean {
+    return profilerState.enabled
+  }
+
+  static set enabled(value: boolean) {
+    profilerState.enabled = value
+  }
 
   static get data() {
     return FunctionProfiler.instances.slice()

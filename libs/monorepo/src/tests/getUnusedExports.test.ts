@@ -36,14 +36,14 @@ describe(getUnusedExports.name, () => {
       return key !== '.' && key !== './enable'
     })
     expect(lib.exportCount).toBe(exported.length)
-    for (const { file } of [...lib.unused, ...lib.onlyInsideLib]) {
+    for (const { file } of lib.unused) {
       expect(fs.existsSync(file)).toBe(true)
     }
   })
 
   it('should not report a side-effect entry, as an export or as a dead file', () => {
     const lib = of('@bemoje/stacktrace')
-    const reported = [...lib.unused, ...lib.onlyInsideLib].map(({ name }) => {
+    const reported = lib.unused.map(({ name }) => {
       return name
     })
     expect(reported).not.toContain('enable')

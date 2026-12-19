@@ -20,6 +20,4 @@ export interface GraphDependency {
   name?: string
   /** Whether it is imported with the `type` keyword only. */
   typeOnly: boolean
-  /** Whether the dependency is part of a circular chain of dependencies. */
-  circular: boolean
 }

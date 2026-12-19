@@ -20,7 +20,6 @@ const found = (name: string, extra: Partial<UnusedExports> = {}): UnusedExports 
     workspace: findWorkspace(name)!,
     exportCount: 10,
     unused: [],
-    onlyInsideLib: [],
     deadFiles: [],
     ...extra,
   }
@@ -41,26 +40,25 @@ describe(unusedExportsAction.name, () => {
     process.exitCode = undefined
   })
 
-  it('should print the three groups of a lib, whether it is published, and the counts, and exit with 0', async () => {
+  it('should print the two groups of a lib, whether it is published, and the counts, and exit with 0', async () => {
     vi.mocked(getUnusedExports).mockResolvedValue([
       found('array', {
         unused: [exported('arrSwap')],
-        onlyInsideLib: [exported('arrFirst')],
         deadFiles: ['libs/array/src/internal/dead.ts'],
       }),
       found('monorepo', { exportCount: 4 }),
     ])
     const { printed } = await run([undefined])
-    expect(printed).toContain('@bemoje/array (published; 2 of 10 exports)')
+    expect(printed).toContain('@bemoje/array (published; 1 of 10 exports)')
     expect(printed).toMatch(
       /Imported by nothing but its own tests and the index:\s+arrSwap libs\/array\/src\/arrSwap\.ts/
     )
-    expect(printed).toMatch(/Imported only inside its own lib:\s+arrFirst/)
+    expect(printed).not.toContain('only inside')
     expect(printed).toMatch(/dead code, for a published lib too\):\s+libs\/array\/src\/internal\/dead\.ts/)
     expect(printed).toContain('a question, not a verdict')
     expect(printed).not.toContain('@bemoje/monorepo')
     expect(printed).toMatch(
-      /^1 of \d+ libs and apps have something to show: 1 exports imported by nothing, 1 imported only inside their own lib, of 10 exports; 1 dead files\.$/m
+      /^1 of \d+ libs and apps have something to show: 1 exports imported by nothing, of 10 exports; 1 dead files\.$/m
     )
     expect(process.exitCode).toBeUndefined()
   })
@@ -84,7 +82,6 @@ describe(unusedExportsAction.name, () => {
         published: true,
         exportCount: 10,
         imported_by_nothing: [exported('arrSwap')],
-        imported_only_inside_its_lib: [],
         dead_files: [],
       },
     ])

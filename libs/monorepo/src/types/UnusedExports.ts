@@ -8,8 +8,6 @@ export interface UnusedExports {
   exportCount: number
   /** The exports that no file imports, but the index and the lib's own tests, examples and benchmarks. */
   unused: ExportFile[]
-  /** The exports that only other files of the lib import: they could be internal. */
-  onlyInsideLib: ExportFile[]
   /**
    * The files that no file imports but the workspace's own tests, examples and benchmarks, or other files of this list:
    * dead code. Those of a lib are its internal files (`internal` of repo.config.ts), as nothing outside the lib can

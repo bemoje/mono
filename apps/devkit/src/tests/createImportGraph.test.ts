@@ -25,7 +25,6 @@ describe(createImportGraph.name, () => {
       resolved,
       kind,
       typeOnly,
-      circular: false,
     }
   }
 
