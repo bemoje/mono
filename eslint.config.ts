@@ -276,10 +276,19 @@ export default defineConfig([
     rules: {
       '@typescript-eslint/max-params': ['error', { max: 4 }],
       '@typescript-eslint/no-floating-promises': 'error',
-      '@typescript-eslint/no-explicit-any': ['warn', { ignoreRestArgs: true }],
       'max-depth': ['warn', 5],
       'max-lines': ['warn', { max: 1000, skipBlankLines: true, skipComments: true }],
       'max-lines-per-function': ['warn', { max: 200, skipBlankLines: true, skipComments: true }],
+    },
+  },
+
+  {
+    // Apart from mono/typescript: a component's script keeps the preset's error.
+    name: 'mono/typescript-any',
+    files: TS_FILES,
+    ignores: RELAXED_FILES,
+    rules: {
+      '@typescript-eslint/no-explicit-any': ['warn', { ignoreRestArgs: true }],
     },
   },
 
