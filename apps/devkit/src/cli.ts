@@ -283,9 +283,12 @@ export const cli = new Command('devkit')
         return cmd
           .setSummary('Run all the tests with coverage, and check that every file is covered in full.')
           .setDescription('Writes the report to .dist/coverage.')
-          .setAction(async () => {
-            return await (await import('./commands/vitest')).vitestPrepublishAction()
-          })
+          .setAction(
+            async (ctx): Promise<void> => {
+              return await (await import('./commands/vitest')).vitestPrepublishAction(ctx)
+            },
+            { onlyCtx: true }
+          )
       })
 
       .addCommand('oc | open-coverage', (cmd) => {

@@ -339,7 +339,7 @@ Before introducing a new dependency, check if one of the library packages alread
 
 ## Tests
 
-The 'vitest' test framework is used for unit tests. Run one test file with `yarn vitest run <file> --reporter=agent`. The gates run the tests that a change affects, found from the imports of each test (`yarn dk vitest precommit`, `yarn dk vitest prepush`).
+The 'vitest' test framework is used for unit tests. Run one test file with `yarn vitest run <file> --reporter=agent`. The gates run the tests that a change affects, found from the imports of each test (`yarn dk vitest precommit`, `yarn dk vitest prepush`). A gate prints nothing of vitest when the tests pass, and all of it when one fails.
 
 `libs/monorepo`, `apps/devkit` and `apps/work` are dev only: they exist to work on this repo, and are tested to the scope below. Every other workspace is tested in full.
 
