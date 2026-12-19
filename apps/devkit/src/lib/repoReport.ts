@@ -3,6 +3,7 @@ import { RepoProvidedTag } from '@bemoje/monorepo/RepoProvidedTag'
 import type { TagDefinition } from '@bemoje/tags/TagDefinition'
 import type { TagIndex } from '@bemoje/tags/TagIndex'
 import type { TagQuery } from '@bemoje/tags/TagQuery'
+import type { TestGlobs } from './repoGlobs'
 import type { ToolGlobs } from './repoGlobs'
 import type { WorkspaceKind } from '@bemoje/monorepo/WorkspaceKind'
 import { expandGlobs } from '@bemoje/tasks/expandGlobs'
@@ -41,15 +42,15 @@ export interface ReportedTag {
 export interface ReportedFiles {
   /** The query of its files in repo.config.ts. */
   query: readonly TagQuery[]
-  globs: Pick<ToolGlobs, 'files'>
+  globs: ToolGlobs
   /** The files it works on. */
   files: string[]
 }
 
-/** A tool with files that decide its result, with the globs of them and the files they name. */
-export interface ReportedTool extends ReportedFiles {
-  globs: ToolGlobs
-  /** The files that decide its result. */
+/** The tests, with the files that decide the result of every test, the globs of them and the files they name. */
+export interface ReportedTests extends ReportedFiles {
+  globs: TestGlobs
+  /** The files that decide the result of every test. */
   config: string[]
 }
 
@@ -69,7 +70,7 @@ export interface RepoReport {
   /** The tests that say what they read without importing it, with the globs of that (`RepoGlobs`). */
   testReads: Record<string, string[]>
   /** The files of each tool, as a run of devkit finds them. */
-  tools: { eslint: ReportedFiles; prettier: ReportedTool; tests: ReportedTool }
+  tools: { eslint: ReportedFiles; prettier: ReportedFiles; tests: ReportedTests }
   /** What devkit could not take of the config it read, and left out (`RepoGlobs`). */
   problems: ConfigProblem[]
 }
@@ -100,10 +101,10 @@ export async function createRepoReport(): Promise<RepoReport> {
   const root = getRepoRootDirpath()
   const globs = await loadRepoGlobs()
   const index = await loadRepoIndex()
-  const filesOf = async (of: Pick<ToolGlobs, 'files'>, query: readonly TagQuery[]): Promise<ReportedFiles> => {
+  const filesOf = async (of: ToolGlobs, query: readonly TagQuery[]): Promise<ReportedFiles> => {
     return { query, globs: of, files: await expandGlobs(of.files, { root }) }
   }
-  const toolOf = async (of: ToolGlobs, query: readonly TagQuery[]): Promise<ReportedTool> => {
+  const testsOf = async (of: TestGlobs, query: readonly TagQuery[]): Promise<ReportedTests> => {
     return { ...(await filesOf(of, query)), globs: of, config: await expandGlobs(of.config, { root }) }
   }
   const tags = await getReportedTags()
@@ -117,8 +118,8 @@ export async function createRepoReport(): Promise<RepoReport> {
     testReads: globs.testReads,
     tools: {
       eslint: await filesOf(globs.eslint, repo.tools.eslint.files),
-      prettier: await toolOf(globs.prettier, repo.tools.prettier.files),
-      tests: await toolOf(globs.tests, repo.tools.vitest.tests),
+      prettier: await filesOf(globs.prettier, repo.tools.prettier.files),
+      tests: await testsOf(globs.tests, repo.tools.vitest.tests),
     },
     problems: globs.problems,
   }

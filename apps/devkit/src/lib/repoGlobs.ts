@@ -2,7 +2,6 @@ import repo from '../../../../repo.config.ts'
 import type { ConfigProblem } from '@bemoje/monorepo/ConfigProblem'
 import type { RepoProvidedTag } from '@bemoje/monorepo/RepoProvidedTag'
 import type { RepoTags } from '@bemoje/monorepo/RepoTags'
-import type { RepoToolFiles } from '@bemoje/monorepo/RepoToolFiles'
 import type { TagQuery } from '@bemoje/tags/TagQuery'
 import { filesTagged } from '@bemoje/tags/filesTagged'
 import { formatTagQuery } from '@bemoje/tags/formatTagQuery'
@@ -14,9 +13,13 @@ import { readTestReads } from './testReads'
 import { tagsReachedBy } from '@bemoje/tags/tagsReachedBy'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 
-/** The files a tool works on, and the files that decide its result: globs from the root. */
+/** The files a tool works on: globs from the root. */
 export interface ToolGlobs {
   files: string[]
+}
+
+/** The test files, and the files that decide the result of every test: globs from the root. */
+export interface TestGlobs extends ToolGlobs {
   config: string[]
 }
 
@@ -25,9 +28,9 @@ type RepoTag = keyof typeof repo.tags | RepoProvidedTag
 
 /**
  * The globs that the commands of devkit share, all from the root, made when a run starts: the files of each tool as the
- * tags of repo.config.ts select them (`globsOf`), with what decides every result added: the lock file (the versions
- * installed decide every tool's result), the files that a tag devkit provides is read from (.gitignore for `ignored`),
- * and the files that each test declares it reads.
+ * tags of repo.config.ts select them (`globsOf`), with what decides the result of every test added: repo.config.ts, the
+ * root package.json and the lock file (the versions installed), the files that a tag devkit provides is read from
+ * (.gitignore for `ignored`), and the files that each test declares it reads.
  */
 export interface RepoGlobs {
   /** Its tags, and those devkit provides (`getRepoTags`). */
@@ -41,13 +44,14 @@ export interface RepoGlobs {
   /** What git ignores, as globs that exclude: the tag `ignored`, the patterns of the .gitignore of the root. */
   gitIgnored: string[]
   /** The files ESLint lints; its own cache decides which it does. */
-  eslint: Pick<ToolGlobs, 'files'>
+  eslint: ToolGlobs
+  /** The files Prettier formats; its own cache decides which it does. */
   prettier: ToolGlobs
   /**
    * The test files, and what decides the result of every test beside them and what they import. What a single test
    * reads while it runs is declared in the test (`testReads`), so that a change there runs that test and not all.
    */
-  tests: ToolGlobs
+  tests: TestGlobs
   /** The tests that declare files they read without importing them, with the globs of those (`readTestReads`). */
   testReads: Record<string, string[]>
   /**
@@ -129,12 +133,6 @@ export async function loadRepoGlobs(): Promise<RepoGlobs> {
       return !glob.startsWith('!')
     })
   )
-  const prettierGlobs = ({ files, configuredBy }: RepoToolFiles<RepoTag>): ToolGlobs => {
-    return {
-      files: globsOf(...files),
-      config: [...decidedBy(configuredBy, files), ...notTests],
-    }
-  }
   const gitIgnored = not(globsOf('ignored'))
   const testFiles = globsOf(...tools.vitest.tests)
   const testReads = await readTestReads(testFiles, notTests, gitIgnored)
@@ -144,7 +142,7 @@ export async function loadRepoGlobs(): Promise<RepoGlobs> {
     globsOf,
     gitIgnored,
     eslint: { files: globsOf(...tools.eslint.files) },
-    prettier: prettierGlobs(tools.prettier),
+    prettier: { files: globsOf(...tools.prettier.files) },
     tests: {
       files: testFiles,
       config: decidedBy(tools.vitest.configuredBy, [...tools.vitest.tests, ...tools.vitest.coverage]),

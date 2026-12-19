@@ -1,7 +1,7 @@
 import repo from '../../../../repo.config.ts'
 import type { DevkitCommands } from '../lib/DevkitCommands'
 import type { RepoReport } from '../lib/repoReport'
-import type { ReportedTool } from '../lib/repoReport'
+import type { ReportedTests } from '../lib/repoReport'
 import type { RunContextOf } from '@bemoje/cli/RunContextOf'
 import { createRepoReport } from '../lib/repoReport'
 import { filesTagged } from '@bemoje/tags/filesTagged'
@@ -15,9 +15,9 @@ import upath from 'upath'
 /**
  * `dk report details`: prints what the repo says of itself in its repo.config.ts and what follows from it, as devkit has it
  * (`createRepoReport`): every tag with what it means, its definition and the number of files of the
- * repo that have it, the tags devkit provides, the placeholders, the files git holds that no tag takes, the query and
- * the config of each tool, the workspaces with their kind; and the files of each tool and those that decide its
- * result. The lists of files are counted, and listed with `files`. With `json`, the report as JSON.
+ * repo that have it, the tags devkit provides, the placeholders, the files git holds that no tag takes, the query of
+ * the files of each tool and the config of vitest, the workspaces with their kind; and the files of each tool and those
+ * that decide the result of the tests. The lists of files are counted, and listed with `files`. With `json`, the report as JSON.
  * Each problem of the config it read is a warning first, and the report is printed all the same.
  */
 export async function repoAction({
@@ -137,11 +137,11 @@ function declared({ root, tags, placeholders }: RepoReport, isListed: boolean): 
         return [`<${name}>`, count(dirs.length, 'folder')]
       })
     ),
-    'Tools: the query of their files, and the tags of their config',
+    'Tools: the query of their files, and for vitest the tags of its config',
     ...columns([
       ['eslint', formatTagQuery(tools.eslint.files), ''],
-      ['prettier', formatTagQuery(tools.prettier.files), tools.prettier.configuredBy.join(' ')],
-      ['typescript', `projects ${tools.typescript.projects.join(' ')}`, tools.typescript.configuredBy.join(' ')],
+      ['prettier', formatTagQuery(tools.prettier.files), ''],
+      ['typescript', `projects ${tools.typescript.projects.join(' ')}`, ''],
       ['vitest', formatTagQuery(tools.vitest.tests), tools.vitest.configuredBy.join(' ')],
       ['coverage', formatTagQuery(tools.vitest.coverage), ''],
     ]),
@@ -165,7 +165,7 @@ function derived({ untagged, workspaces, testReads }: RepoReport): string[] {
   ]
 }
 
-/** The files of each tool and those that decide its result: their numbers, or the lists. */
+/** The files of each tool and those that decide the result of the tests: their numbers, or the lists. */
 function ofTools({ tools }: RepoReport, isListed: boolean): string[] {
   if (!isListed) {
     return [
@@ -196,7 +196,7 @@ function ofTools({ tools }: RepoReport, isListed: boolean): string[] {
 }
 
 /** The files that decide the result of a tool: their number and the list. */
-function decidingFiles(name: string, { globs, config }: ReportedTool): string[] {
+function decidingFiles(name: string, { globs, config }: ReportedTests): string[] {
   return [
     `${name}: ${count(config.length, 'file')} ${config.length === 1 ? 'decides' : 'decide'} its result, from ${globs.config.join(' ')}`,
     ...config.map((file) => {

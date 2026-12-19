@@ -11,7 +11,7 @@ describe('repo.config.ts', () => {
     const filesOf = (query: RepoConfig<'a'>['tools']['eslint']['files']) => {
       return query
     }
-    const configuredByOf = (names: RepoConfig<'a'>['tools']['typescript']['configuredBy']) => {
+    const configuredByOf = (names: RepoConfig<'a'>['tools']['vitest']['configuredBy']) => {
       return names
     }
 

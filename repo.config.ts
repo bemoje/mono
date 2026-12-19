@@ -216,8 +216,8 @@ export default {
   tags: tags satisfies RepoConfig<Tag>['tags'],
   tools: {
     eslint: { files: ['code', '!ignored'] },
-    prettier: { files: ['formatted', '!ignored'], configuredBy: ['prettier', 'editorconfig'] },
-    typescript: { projects: [TSCONFIG], checker: 'vue-tsc', configuredBy: ['typescript'] },
+    prettier: { files: ['formatted', '!ignored'] },
+    typescript: { projects: [TSCONFIG], checker: 'vue-tsc' },
     vitest: {
       tests: ['test', '!playground', '!ignored'],
       coverage: ['libSourceTs', '!devkit', '!temp', '!benchmark'],
