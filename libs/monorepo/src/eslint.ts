@@ -1,11 +1,34 @@
-import { getRepoRootDirpath } from './getRepoRootDirpath'
-import { runNpmBin } from '@bemoje/run/runNpmBin'
+import type { LintSummary } from './types/LintSummary'
+import { chooseFilesToLint } from './chooseFilesToLint'
+import { getLintGraph } from './getLintGraph'
+import { getLintStamps } from './getLintStamps'
+import { getLintStampsAfterRun } from './getLintStampsAfterRun'
+import { hashOfFile } from './hashOfFile'
+import { lintFilesWithEslint } from './lintFilesWithEslint'
+import { memoize } from 'es-toolkit/function/memoize'
+import { readLintCache } from './readLintCache'
+import { writeLintCache } from './writeLintCache'
 
-/** Lints the repo with eslint, fixing what it can, with its cache, in the repo root. */
-export async function eslint() {
-  return await runNpmBin(
-    'eslint',
-    [...'--cache --cache-strategy content --cache-location .cache/eslint/.eslintcache'.split(' '), '--fix'],
-    { cwd: getRepoRootDirpath(), stderr: 'inherit', stdout: 'inherit' }
-  )
+/**
+ * Lints the files of the repo with ESLint, fixing what it can: those whose stamp (`getLintStamps`) changed since they
+ * last came out clean. Then it stores the stamps of those that came out clean now (`getLintStampsAfterRun`).
+ */
+export async function eslint(): Promise<LintSummary> {
+  const cache = readLintCache()
+  const hashOf = memoize(hashOfFile)
+  const graph = await getLintGraph(hashOf, cache.imports)
+  const files = chooseFilesToLint(getLintStamps(graph, hashOf), cache.stamps)
+  const report = files.length
+    ? await lintFilesWithEslint(files)
+    : { output: '', errorCount: 0, clean: [], fixed: [] }
+  const fixed = new Set(report.fixed)
+  const after = getLintStamps(graph, (file) => {
+    return fixed.has(file) ? hashOfFile(file) : hashOf(file)
+  })
+  const { imports, unknown, hashes } = graph
+  writeLintCache({
+    imports: { imports, unknown, hashes },
+    stamps: getLintStampsAfterRun(after, cache.stamps, { ...report, linted: files }),
+  })
+  return { files: graph.files.length, linted: files.length, output: report.output, errorCount: report.errorCount }
 }

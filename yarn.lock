@@ -393,6 +393,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@bemoje/monorepo@workspace:libs/monorepo"
   dependencies:
+    "@bemoje/object": "workspace:^"
     "@bemoje/path": "workspace:^"
     "@bemoje/queue": "workspace:^"
     "@bemoje/run": "workspace:^"
@@ -403,6 +404,7 @@ __metadata:
     "@types/semver": "npm:^7.7.1"
     dependency-cruiser: "npm:^18.9.0"
     es-toolkit: "npm:^1.53.2"
+    eslint: "npm:^10.16.0"
     fs-extra: "npm:^11.4.1"
     glob: "npm:^15.0.0"
     minimatch: "npm:^11.0.10"

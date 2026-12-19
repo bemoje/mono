@@ -167,9 +167,15 @@ export const cli = new Command('devkit')
     return cmd
       .setGroup('Gate')
       .setSummary('Lint the repo with eslint, fixing what it can.')
-      .setAction(async () => {
-        return await (await import('@bemoje/monorepo/eslint')).eslint()
-      })
+      .setDescription(
+        'Only the files whose result can have changed since they last came out with no message: see the README, Scripts.'
+      )
+      .setAction(
+        async (ctx): Promise<void> => {
+          return await (await import('./commands/eslint')).eslintAction(ctx)
+        },
+        { onlyCtx: true }
+      )
   })
 
   .addCommand('pte | prettier', (cmd) => {

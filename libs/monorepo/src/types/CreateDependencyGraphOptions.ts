@@ -22,10 +22,20 @@ export interface CreateDependencyGraphOptions {
    */
   includeConfigs?: boolean
   /**
+   * Whether to include the files of every extname prefix (examples, benchmarks, declarations, tests, configs): every
+   * file the entries name or import. Defaults to false.
+   */
+  includeEveryPrefix?: boolean
+  /**
    * Whether to follow imports into the packages in node_modules too. Their files are then modules of the graph,
    * without a workspace. Defaults to false.
    */
   followPackages?: boolean
+  /**
+   * How deep imports are followed from the entries: 1 for what the entries import and no further. Defaults to no
+   * limit.
+   */
+  maxDepth?: number
   /**
    * Whom the imports of packages are resolved for. Defaults to 'node': the conditions import, require, node, default
    * and types. 'browser' resolves as a browser bundler does: the conditions browser, import and default, the main
