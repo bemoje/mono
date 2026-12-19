@@ -112,6 +112,7 @@
     "./getWorkspaces": "./src/getWorkspaces.ts",
     "./hasExtnamePrefix": "./src/hasExtnamePrefix.ts",
     "./hashOfFile": "./src/hashOfFile.ts",
+    "./hashOfWorkspaceSource": "./src/hashOfWorkspaceSource.ts",
     "./isSourceFile": "./src/isSourceFile.ts",
     "./isTestFile": "./src/isTestFile.ts",
     "./isTypesPackageName": "./src/isTypesPackageName.ts",

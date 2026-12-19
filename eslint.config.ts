@@ -1,24 +1,22 @@
 import type { ESLint } from 'eslint'
+import type { Linter } from 'eslint'
 import type { TagQuery } from '@bemoje/tags/TagQuery'
 import { bemojePlugin } from '@bemoje/eslint/bemojePlugin'
-import { createHash } from 'node:crypto'
 import { defineConfig } from 'eslint/config'
 import eslintConfigPrettier from 'eslint-config-prettier'
 import eslintPluginJsdoc from 'eslint-plugin-jsdoc'
 import eslintPluginUnicorn from 'eslint-plugin-unicorn'
 import { findWorkspace } from '@bemoje/monorepo/findWorkspace'
 import { formatTagQuery } from '@bemoje/tags/formatTagQuery'
-import fs from 'node:fs'
 import { getRepoTags } from '@bemoje/monorepo/getRepoTags'
 import { globalIgnores } from 'eslint/config'
 import globals from 'globals'
 import { globsOf } from '@bemoje/tags/globsOf'
-import { isTestFile } from '@bemoje/monorepo/isTestFile'
+import { hashOfWorkspaceSource } from '@bemoje/monorepo/hashOfWorkspaceSource'
 import pluginJs from '@eslint/js'
 import pluginVue from 'eslint-plugin-vue'
 import repo from './repo.config.ts'
 import tseslint from 'typescript-eslint'
-import unusedImports from 'eslint-plugin-unused-imports'
 import vueParser from 'vue-eslint-parser'
 
 // The globs are those of the tags of repo.config.ts, from the repo root. In ESLint a glob names a folder at any depth
@@ -87,6 +85,15 @@ const LIB_SOURCE_FILES = [`${LIB_SRC}/**/*.ts`]
 const VALUE_EXPORT =
   'ExportNamedDeclaration[exportKind="value"]:not([declaration.type=/^TS(Interface|TypeAlias)Declaration$/])'
 
+/** Each value export has a TSDoc summary right above it. The fixer would write an empty comment. */
+const TSDOC_ON_VALUE_EXPORTS: Linter.RulesRecord = {
+  'jsdoc/require-jsdoc': [
+    'error',
+    { enableFixer: false, require: { FunctionDeclaration: false }, contexts: [VALUE_EXPORT] },
+  ],
+  'jsdoc/require-description': ['error', { contexts: [VALUE_EXPORT] }],
+}
+
 /** The files with an extname prefix (`x.test.ts`): no export of a lib. */
 const NOT_EXPORT_FILES = [`**/*.{${Object.values(repo.extnamePrefixes).flat().join(',')}}.*`]
 
@@ -106,6 +113,63 @@ const COMPUTED_IMPORT = {
   message:
     'import() takes a string literal here: the import graph that selects the tests cannot follow a computed path. Where it has to be computed, say why in an eslint-disable comment.',
 }
+
+/** The rules of the unicorn plugin that are errors, with the options they have by default. */
+const UNICORN_ERRORS = [
+  'consistent-empty-array-spread',
+  'new-for-builtins',
+  'no-for-loop',
+  'no-hex-escape',
+  'no-instanceof-builtins',
+  'no-lonely-if',
+  'no-named-default',
+  'no-negated-condition',
+  'no-new-buffer',
+  'no-single-promise-in-promise-methods',
+  'no-typeof-undefined',
+  'no-unnecessary-array-flat-depth',
+  'no-unnecessary-array-splice-count',
+  'no-unnecessary-await',
+  'no-unnecessary-polyfills',
+  'no-unnecessary-slice-end',
+  'no-unreadable-array-destructuring',
+  'no-useless-collection-argument',
+  'no-useless-error-capture-stack-trace',
+  'no-useless-fallback-in-spread',
+  'no-useless-length-check',
+  'no-useless-promise-resolve-reject',
+  'no-useless-spread',
+  'no-useless-undefined',
+  'no-zero-fractions',
+  'numeric-separators-style',
+  'prefer-array-find',
+  'prefer-array-flat',
+  'prefer-array-flat-map',
+  'prefer-array-index-of',
+  'prefer-array-some',
+  'prefer-bigint-literals',
+  'prefer-class-fields',
+  'prefer-export-from',
+  'prefer-global-this',
+  'prefer-includes',
+  'prefer-math-min-max',
+  'prefer-modern-math-apis',
+  'prefer-native-coercion-functions',
+  'prefer-object-from-entries',
+  'prefer-reflect-apply',
+  'prefer-set-has',
+  'prefer-set-size',
+  'prefer-string-replace-all',
+  'prefer-switch',
+  'prefer-ternary',
+  'prefer-type-error',
+  'require-array-join-separator',
+  'require-module-attributes',
+  'require-module-specifiers',
+  'string-content',
+  'switch-case-braces',
+  'throw-new-error',
+]
 
 /** What ESLint leaves out: what the query of its files in repo.config.ts leaves out (`'!ignored'`, the .gitignore). */
 const eslintFiles = globsOf(tags, ...repo.tools.eslint.files)
@@ -159,55 +223,9 @@ export default defineConfig([
   {
     name: 'mono/plugins',
     plugins: {
-      'unused-imports': unusedImports,
-      'unicorn': eslintPluginUnicorn,
-      'jsdoc': eslintPluginJsdoc,
-      'bemoje': pluginVersionedBySource(bemojePlugin, '@bemoje/eslint'),
-    },
-  },
-
-  {
-    // A lib's exports are the files of its src/ and src/types/: each exports one name, the name of the file, and no
-    // two of them have the same name. An index and a file with a semantic extname prefix are not exports.
-    name: 'mono/lib-exports',
-    files: LIB_EXPORT_FILES,
-    ignores: ['**/index.ts', ...NOT_EXPORT_FILES],
-    rules: {
-      'bemoje/one-named-export': 'error',
-      'bemoje/unique-export-names': ['error', { files: LIB_EXPORT_FILES }],
-      // Each value export has a TSDoc summary right above it. The fixer would write an empty comment.
-      'jsdoc/require-jsdoc': [
-        'error',
-        { enableFixer: false, require: { FunctionDeclaration: false }, contexts: [VALUE_EXPORT] },
-      ],
-      'jsdoc/require-description': ['error', { contexts: [VALUE_EXPORT] }],
-    },
-  },
-
-  {
-    // Each value export of apps/work has a TSDoc summary, as a lib's does: what it does or holds. A component's script
-    // exports nothing by name, and its default export, the component, needs none: the .vue files are not here.
-    name: 'mono/work-exports',
-    files: ['apps/work/src/**/*.ts', 'apps/work/site/src/**/*.ts'],
-    ignores: RELAXED_FILES,
-    rules: {
-      'jsdoc/require-jsdoc': [
-        'error',
-        { enableFixer: false, require: { FunctionDeclaration: false }, contexts: [VALUE_EXPORT] },
-      ],
-      'jsdoc/require-description': ['error', { contexts: [VALUE_EXPORT] }],
-    },
-  },
-
-  {
-    // At most three parameters: more are one thing, an object with a type, or a function that does too much. A warning
-    // until the rest of the repo keeps it; an error in apps/work, below. The tests are relaxed, as for the other strict
-    // rules: a mock takes the parameters of what it stands in for.
-    name: 'mono/max-params-warn',
-    files: [...TS_FILES, ...VUE_FILES],
-    ignores: RELAXED_FILES,
-    rules: {
-      '@typescript-eslint/max-params': ['error', { max: 4 }],
+      unicorn: eslintPluginUnicorn,
+      jsdoc: eslintPluginJsdoc,
+      bemoje: pluginVersionedBySource(bemojePlugin, '@bemoje/eslint'),
     },
   },
 
@@ -216,8 +234,8 @@ export default defineConfig([
     rules: {
       'bemoje/no-blank-line-between-comment-and-declaration': 'error',
       'bemoje/no-index-imports': 'error',
+      'bemoje/no-self-imports': 'error',
       'bemoje/split-imports': 'error',
-      'unused-imports/no-unused-imports': 'off',
       'arrow-body-style': ['error', 'always'],
       'no-useless-assignment': 'off',
       '@typescript-eslint/no-empty-object-type': 'off',
@@ -249,48 +267,14 @@ export default defineConfig([
   },
 
   {
-    // repo.config.ts is the config of this repo: a workspace that is published, or stands on its own, is given what it
-    // needs of it by devkit.
-    name: 'mono/repo-config',
-    files: WORKSPACE_CODE_FILES,
-    ignores: filesOf('devkit'),
-    rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          patterns: [
-            {
-              regex: String.raw`(^|/)repo\.config(\.ts)?$`,
-              message: 'Only devkit, libs/monorepo and the configs of the root import repo.config.ts.',
-            },
-          ],
-        },
-      ],
-    },
-  },
-
-  {
-    // A file of a lib exports by name, the name of the file, and has no default export: the barrel and the `exports` of
-    // a lib name its files that way. A rule of one entry replaces the one of an earlier entry, so it holds the import
-    // rule of mono/import-graph too.
-    name: 'mono/lib-no-default-export',
-    files: LIB_SOURCE_FILES,
-    ignores: NOT_EXPORT_FILES,
-    rules: {
-      'no-restricted-syntax': [
-        'error',
-        COMPUTED_IMPORT,
-        { selector: 'ExportDefaultDeclaration', message: NO_DEFAULT_EXPORT },
-        { selector: "ExportSpecifier[exported.name='default']", message: NO_DEFAULT_EXPORT },
-      ],
-    },
-  },
-
-  {
+    // The strict rules for TypeScript and Vue code. At most four parameters: more are one thing, an object with a type,
+    // or a function that does too much. The tests are relaxed, as for the other strict rules: a mock takes the
+    // parameters of what it stands in for.
     name: 'mono/typescript',
-    files: TS_FILES,
+    files: [...TS_FILES, ...VUE_FILES],
     ignores: RELAXED_FILES,
     rules: {
+      '@typescript-eslint/max-params': ['error', { max: 4 }],
       '@typescript-eslint/no-floating-promises': 'error',
       '@typescript-eslint/no-explicit-any': ['warn', { ignoreRestArgs: true }],
       'max-depth': ['warn', 5],
@@ -304,7 +288,6 @@ export default defineConfig([
     name: 'mono/source',
     files: SOURCE_FILES,
     rules: {
-      'bemoje/no-self-imports': 'error',
       'no-empty': ['error', { allowEmptyCatch: true }],
       'require-atomic-updates': 'error',
       'dot-notation': 'error',
@@ -328,62 +311,70 @@ export default defineConfig([
     rules: {
       'bemoje/no-bare-rethrow': 'error',
       'complexity': ['warn'],
-      'unicorn/consistent-empty-array-spread': ['error'],
-      'unicorn/new-for-builtins': ['error'],
-      'unicorn/no-for-loop': ['error'],
-      'unicorn/no-hex-escape': ['error'],
-      'unicorn/no-instanceof-builtins': ['error'],
-      'unicorn/no-lonely-if': ['error'],
-      'unicorn/no-named-default': ['error'],
-      'unicorn/no-negated-condition': ['error'],
-      'unicorn/no-new-buffer': ['error'],
-      'unicorn/no-single-promise-in-promise-methods': ['error'],
-      'unicorn/no-typeof-undefined': ['error'],
-      'unicorn/no-unnecessary-array-flat-depth': ['error'],
-      'unicorn/no-unnecessary-array-splice-count': ['error'],
-      'unicorn/no-unnecessary-await': ['error'],
-      'unicorn/no-unnecessary-polyfills': ['error'],
-      'unicorn/no-unnecessary-slice-end': ['error'],
-      'unicorn/no-unreadable-array-destructuring': ['error'],
-      'unicorn/no-useless-collection-argument': ['error'],
-      'unicorn/no-useless-error-capture-stack-trace': ['error'],
-      'unicorn/no-useless-fallback-in-spread': ['error'],
-      'unicorn/no-useless-length-check': ['error'],
-      'unicorn/no-useless-promise-resolve-reject': ['error'],
-      'unicorn/no-useless-spread': ['error'],
-      'unicorn/no-useless-undefined': ['error'],
-      'unicorn/no-zero-fractions': ['error'],
+      ...asErrors('unicorn', UNICORN_ERRORS),
       // Lowercase digits in a hex number, as prettier writes them: with the rule's own default (uppercase), each of
       // the two undoes what the other fixed.
       'unicorn/number-literal-case': ['error', { hexadecimalValue: 'lowercase' }],
-      'unicorn/numeric-separators-style': ['error'],
-      'unicorn/prefer-array-find': ['error'],
-      'unicorn/prefer-array-flat': ['error'],
-      'unicorn/prefer-array-flat-map': ['error'],
-      'unicorn/prefer-array-index-of': ['error'],
-      'unicorn/prefer-array-some': ['error'],
-      'unicorn/prefer-bigint-literals': ['error'],
-      'unicorn/prefer-class-fields': ['error'],
-      'unicorn/prefer-export-from': ['error'],
-      'unicorn/prefer-global-this': ['error'],
-      'unicorn/prefer-includes': ['error'],
-      'unicorn/prefer-math-min-max': ['error'],
-      'unicorn/prefer-modern-math-apis': ['error'],
-      'unicorn/prefer-native-coercion-functions': ['error'],
-      'unicorn/prefer-object-from-entries': ['error'],
-      'unicorn/prefer-reflect-apply': ['error'],
-      'unicorn/prefer-set-has': ['error'],
-      'unicorn/prefer-set-size': ['error'],
-      'unicorn/prefer-string-replace-all': ['error'],
-      'unicorn/prefer-switch': ['error'],
-      'unicorn/prefer-ternary': ['error'],
-      'unicorn/prefer-type-error': ['error'],
-      'unicorn/require-array-join-separator': ['error'],
-      'unicorn/require-module-attributes': ['error'],
-      'unicorn/require-module-specifiers': ['error'],
-      'unicorn/string-content': ['error'],
-      'unicorn/switch-case-braces': ['error'],
-      'unicorn/throw-new-error': ['error'],
+    },
+  },
+
+  {
+    // repo.config.ts is the config of this repo: a workspace that is published, or stands on its own, is given what it
+    // needs of it by devkit.
+    name: 'mono/repo-config',
+    files: WORKSPACE_CODE_FILES,
+    ignores: filesOf('devkit'),
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              regex: String.raw`(^|/)repo\.config(\.ts)?$`,
+              message: 'Only devkit, libs/monorepo and the configs of the root import repo.config.ts.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+
+  {
+    // Each value export of apps/work has a TSDoc summary, as a lib's does: what it does or holds. A component's script
+    // exports nothing by name, and its default export, the component, needs none: the .vue files are not here.
+    name: 'mono/work-exports',
+    files: ['apps/work/src/**/*.ts', 'apps/work/site/src/**/*.ts'],
+    ignores: RELAXED_FILES,
+    rules: TSDOC_ON_VALUE_EXPORTS,
+  },
+
+  {
+    // A file of a lib exports by name, the name of the file, and has no default export: the barrel and the `exports` of
+    // a lib name its files that way. A rule of one entry replaces the one of an earlier entry, so it holds the import
+    // rule of mono/import-graph too.
+    name: 'mono/lib-no-default-export',
+    files: LIB_SOURCE_FILES,
+    ignores: NOT_EXPORT_FILES,
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        COMPUTED_IMPORT,
+        { selector: 'ExportDefaultDeclaration', message: NO_DEFAULT_EXPORT },
+        { selector: "ExportSpecifier[exported.name='default']", message: NO_DEFAULT_EXPORT },
+      ],
+    },
+  },
+
+  {
+    // A lib's exports are the files of its src/ and src/types/: each exports one name, the name of the file, and no
+    // two of them have the same name. An index and a file with a semantic extname prefix are not exports.
+    name: 'mono/lib-exports',
+    files: LIB_EXPORT_FILES,
+    ignores: ['**/index.ts', ...NOT_EXPORT_FILES],
+    rules: {
+      'bemoje/one-named-export': 'error',
+      'bemoje/unique-export-names': ['error', { files: LIB_EXPORT_FILES }],
+      ...TSDOC_ON_VALUE_EXPORTS,
     },
   },
 
@@ -401,6 +392,15 @@ export default defineConfig([
   },
 ])
 
+/** The rules of a plugin, each an error: `asErrors('unicorn', ['no-lonely-if'])` is `{ 'unicorn/no-lonely-if': 'error' }`. */
+function asErrors(plugin: string, rules: string[]): Record<string, 'error'> {
+  return Object.fromEntries(
+    rules.map((rule) => {
+      return [`${plugin}/${rule}`, 'error']
+    })
+  )
+}
+
 /**
  * The plugin, with a hash of its source as its version. ESLint's cache (--cache) keeps the result of a file for as
  * long as the file and the config stay the same, and of a plugin it compares only the name and the version. The
@@ -414,12 +414,5 @@ function pluginVersionedBySource<T extends ESLint.Plugin>(plugin: T, name: strin
   if (!workspace) {
     throw new Error(`The plugin ${name} is loaded from its source, and no workspace of the repo has that name.`)
   }
-  const dir = workspace.srcDir
-  const hash = createHash('sha1')
-  for (const file of fs.readdirSync(workspace.absolute(dir), { recursive: true, encoding: 'utf8' }).sort()) {
-    if (file.endsWith('.ts') && !isTestFile(file)) {
-      hash.update(file).update(fs.readFileSync(workspace.absolute(`${dir}/${file}`)))
-    }
-  }
-  return { ...plugin, meta: { ...plugin.meta, version: hash.digest('hex') } }
+  return { ...plugin, meta: { ...plugin.meta, version: hashOfWorkspaceSource(workspace) } }
 }
