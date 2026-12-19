@@ -40,6 +40,16 @@ describe(getImportDependencyGraph.name, () => {
     expect(getImportDependencyGraph(graph).get('a.ts')).toEqual([])
   })
 
+  it('should follow a type-only import with includeTypeOnly, as the types of a file decide its lint result', () => {
+    const graph = graphOf({
+      'a.ts': [dependency('local', 'types.ts', true), dependency('workspace', 'lib/types.ts', true)],
+    })
+    expect(getImportDependencyGraph(graph, { includeTypeOnly: true }).get('a.ts')).toEqual([
+      'types.ts',
+      'lib/types.ts',
+    ])
+  })
+
   it('should leave out packages, built-ins and imports that do not resolve', () => {
     const graph = graphOf({
       'a.ts': [

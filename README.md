@@ -67,6 +67,8 @@ The scripts of the root `package.json`:
 
 The gates are the bash scripts of `scripts/` (`precommit.sh`, `prepush.sh`, `prepublish.sh`), one step a line: they need bash, which Git for Windows gives. They run their checks with `yarn dk run`: in one process, in order, stopping at the first that fails. The commands fix what they can: there is no `--fix`. The scripts have the exact lists.
 
+`eslint` lints a file again when anything that can alter its result changed since it last came out with no message: its content, a file it imports however deep (imports of types too) or the package.json of their workspace, a file of the same name, or a global input (the lint config and what it imports, a tsconfig, the lockfile, a global declaration), which lints every file. A file with a message is linted every run. The stamps are in `.cache/eslint/`.
+
 ### Devkit commands
 
 `yarn dk <command> --help` says the rest.

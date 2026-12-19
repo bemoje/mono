@@ -1,4 +1,3 @@
-import type { ESLint } from 'eslint'
 import type { Linter } from 'eslint'
 import type { TagQuery } from '@bemoje/tags/TagQuery'
 import { bemojePlugin } from '@bemoje/eslint/bemojePlugin'
@@ -6,13 +5,11 @@ import { defineConfig } from 'eslint/config'
 import eslintConfigPrettier from 'eslint-config-prettier'
 import eslintPluginJsdoc from 'eslint-plugin-jsdoc'
 import eslintPluginUnicorn from 'eslint-plugin-unicorn'
-import { findWorkspace } from '@bemoje/monorepo/findWorkspace'
 import { formatTagQuery } from '@bemoje/tags/formatTagQuery'
 import { getRepoTags } from '@bemoje/monorepo/getRepoTags'
 import { globalIgnores } from 'eslint/config'
 import globals from 'globals'
 import { globsOf } from '@bemoje/tags/globsOf'
-import { hashOfWorkspaceSource } from '@bemoje/monorepo/hashOfWorkspaceSource'
 import pluginJs from '@eslint/js'
 import pluginVue from 'eslint-plugin-vue'
 import repo from './repo.config.ts'
@@ -225,7 +222,7 @@ export default defineConfig([
     plugins: {
       unicorn: eslintPluginUnicorn,
       jsdoc: eslintPluginJsdoc,
-      bemoje: pluginVersionedBySource(bemojePlugin, '@bemoje/eslint'),
+      bemoje: bemojePlugin,
     },
   },
 
@@ -408,20 +405,4 @@ function asErrors(plugin: string, rules: string[]): Record<string, 'error'> {
       return [`${plugin}/${rule}`, 'error']
     })
   )
-}
-
-/**
- * The plugin, with a hash of its source as its version. ESLint's cache (--cache) keeps the result of a file for as
- * long as the file and the config stay the same, and of a plugin it compares only the name and the version. The
- * plugin of this repo is loaded from the source of its workspace and not from npm, so a change to a rule applies here
- * at once, with no publish and no new version in between: the hash makes every cached result count no more.
- *
- * @param name - The package name of the plugin's workspace, as it is imported.
- */
-function pluginVersionedBySource<T extends ESLint.Plugin>(plugin: T, name: string): T {
-  const workspace = findWorkspace(name)
-  if (!workspace) {
-    throw new Error(`The plugin ${name} is loaded from its source, and no workspace of the repo has that name.`)
-  }
-  return { ...plugin, meta: { ...plugin.meta, version: hashOfWorkspaceSource(workspace) } }
 }

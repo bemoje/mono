@@ -24,7 +24,7 @@ const NODE_MODULES = `${repo.paths.nodeModules}/`
  * Imports are resolved the same way the repo's TypeScript code is: with the 'paths' of the tsconfig.json in the
  * repo root and the 'exports' of package.json files. Files with a semantic extname prefix (example files, benchmarks,
  * declarations etc.) are left out, and so are test files unless `includeTests` is set and config files unless
- * `includeConfigs` is. Packages in node_modules
+ * `includeConfigs` is; `includeEveryPrefix` leaves out none of them. Packages in node_modules
  * are not followed, unless `followPackages` is set. The string of a `tsImport('<specifier>')` call is an import too.
  *
  * Analyzing a whole repo takes around a second, so create the graph once and pass it to the functions that
@@ -43,11 +43,13 @@ export async function createDependencyGraph(options: CreateDependencyGraphOption
   }
 
   const { tests, config, ...others } = repo.extnamePrefixes
-  const excludedPrefixes = [
-    ...Object.values(others),
-    ...(options.includeTests ? [] : tests),
-    ...(options.includeConfigs ? [] : [config]),
-  ]
+  const excludedPrefixes = options.includeEveryPrefix
+    ? []
+    : [
+        ...Object.values(others),
+        ...(options.includeTests ? [] : tests),
+        ...(options.includeConfigs ? [] : [config]),
+      ]
   const tsConfigPath = upath.join(root, repo.paths.tsconfig)
   const hasTsConfig = fs.existsSync(tsConfigPath)
 
@@ -61,10 +63,13 @@ export async function createDependencyGraph(options: CreateDependencyGraphOption
       tsPreCompilationDeps: true,
       exoticRequireStrings: ['tsImport'],
       ...(!options.followPackages && { doNotFollow: { path: [NODE_MODULES] } }),
+      ...(options.maxDepth && { maxDepth: options.maxDepth }),
       // Only the repo's own files are excluded: packages often resolve to a file in 'dist' or to a '.d.ts' file.
       exclude: {
         path: [
-          `^(?!.*${NODE_MODULES}).*[.](${excludedPrefixes.join('|')})[.][^/]+$`,
+          ...(excludedPrefixes.length
+            ? [`^(?!.*${NODE_MODULES}).*[.](${excludedPrefixes.join('|')})[.][^/]+$`]
+            : []),
           `^(?!.*${NODE_MODULES}).*(^|/)(${repo.workspace.build}|${repo.paths.dist})/`,
         ],
       },

@@ -43,7 +43,7 @@ export interface RepoGlobs {
   globsOf: (...query: TagQuery<RepoTag>[]) => string[]
   /** What git ignores, as globs that exclude: the tag `ignored`, the patterns of the .gitignore of the root. */
   gitIgnored: string[]
-  /** The files ESLint lints; its own cache decides which it does. */
+  /** The files ESLint lints; the stamps of `dk eslint` decide which it does. */
   eslint: ToolGlobs
   /** The files Prettier formats; its own cache decides which it does. */
   prettier: ToolGlobs
