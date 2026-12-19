@@ -34,6 +34,16 @@ const npmSays = (json: object | string, exitCode = 1, stderr = '') => {
   const stdout = typeof json === 'string' ? json : JSON.stringify(json)
   vi.mocked(runProgram).mockResolvedValueOnce({ failed: exitCode !== 0, exitCode, stdout, stderr } as never)
 }
+const registrySays = (times: Record<string, string>, failed = false) => {
+  const stdout = JSON.stringify(times)
+  vi.mocked(runProgram).mockResolvedValueOnce({
+    failed,
+    exitCode: failed ? 1 : 0,
+    stdout,
+    stderr: 'no net',
+  } as never)
+}
+const OLD = '2026-01-01T00:00:00.000Z'
 const row = (current: string | undefined, wanted: string, latest: string, dependent = 'a') => {
   return { current, wanted, latest, dependent, location: 'node_modules/x' }
 }
@@ -173,6 +183,7 @@ describe(getOutdatedDependencies.name, () => {
     it('should be held by a hold from its bound on, and a newer version below the bound still offered', async () => {
       gateSays('0')
       npmSays({ node: row('24.1.0', '24.2.0', '26.0.0'), nodeTwo: row('24.1.0', '24.1.0', '26.0.0') })
+      registrySays({ '24.2.0': OLD, '26.0.0': OLD })
       const holds = { node: { below: '25', why: 'the repo runs Node 24' }, nodeTwo: { below: '27', why: 'x' } }
       const [node, nodeTwo] = (await getOutdatedDependencies(holds)).dependencies
       expect(node).toMatchObject({
@@ -216,6 +227,7 @@ describe(getOutdatedDependencies.name, () => {
         { package: 'q', peer: 'ts', range: 'workspace:*' },
       ])
       npmSays({ ts: row('6.0.3', '6.0.3', '7.0.2') })
+      registrySays({ '6.0.3': OLD, '7.0.2': OLD })
       const [ts] = (await getOutdatedDependencies({})).dependencies
       expect(ts).toMatchObject({
         isInRange: false,
@@ -239,6 +251,85 @@ describe(getOutdatedDependencies.name, () => {
       vi.mocked(readLockedPeers).mockResolvedValue(undefined)
       npmSays({ ts: row('6.0.3', '6.0.3', '7.0.2') })
       expect((await getOutdatedDependencies({})).dependencies[0]).toMatchObject({ held: undefined })
+    })
+  })
+
+  describe('the highest version allowed when latest is ruled out', () => {
+    it('should offer the highest version between the range and a latest that a hold rules out', async () => {
+      gateSays('10080')
+      npmSays({ node: row('24.1.0', '24.2.0', '26.1.0') })
+      registrySays({
+        'created': OLD,
+        'modified': OLD,
+        '24.2.0': OLD,
+        '25.0.0': OLD,
+        '25.3.0': OLD,
+        '25.4.0-rc.1': OLD,
+        '25.5.0': '2026-12-18T00:00:00.000Z',
+        '26.0.0': OLD,
+        '26.1.0': OLD,
+      })
+      const [node] = (await getOutdatedDependencies({ node: { below: '26', why: 'the repo runs Node 24' } }))
+        .dependencies
+      expect(node).toMatchObject({
+        wanted: '24.2.0',
+        latest: '26.1.0',
+        highestAllowed: '25.3.0',
+        isBeyondRange: true,
+        held: 'held below 26: the repo runs Node 24',
+      })
+      expect(vi.mocked(runProgram).mock.calls[1]).toEqual([
+        'npm',
+        ['view', 'node', 'time', '--json'],
+        { reject: false },
+      ])
+    })
+
+    it('should offer the highest version that a peer range takes in', async () => {
+      gateSays('0')
+      vi.mocked(readLockedPeers).mockResolvedValue([{ package: 'p', peer: 'ts', range: '<4' }])
+      npmSays({ ts: row('2.0.0', '2.5.0', '4.1.0') })
+      registrySays({ '2.5.0': OLD, '3.0.0': OLD, '3.9.2': OLD, '4.0.0': OLD, '4.1.0': OLD })
+      const [ts] = (await getOutdatedDependencies({})).dependencies
+      expect(ts).toMatchObject({ highestAllowed: '3.9.2', isBeyondRange: true, held: 'forbidden by p (<4)' })
+    })
+
+    it('should leave a package only held when no version beyond the range is allowed', async () => {
+      gateSays('0')
+      npmSays({ node: row('24.1.0', '24.2.0', '26.1.0') })
+      registrySays({ '24.2.0': OLD, '26.0.0': OLD, '26.1.0': OLD })
+      const [node] = (await getOutdatedDependencies({ node: { below: '25', why: 'w' } })).dependencies
+      expect(node).toMatchObject({ highestAllowed: undefined, isBeyondRange: false, held: 'held below 25: w' })
+    })
+
+    it('should ask the registry for nothing when latest is offered, held only in range, or patched', async () => {
+      gateSays('0')
+      vi.mocked(getRootPackageJson).mockResolvedValue({
+        resolutions: { 'tsup@npm:^9.0.0': 'patch:tsup@npm%3A9.0.0#x' },
+      })
+      npmSays({
+        free: row('1.0.0', '1.1.0', '3.0.0'),
+        inRange: row('1.0.0', '1.1.0', '1.1.0'),
+        tsup: row('9.0.0', '9.0.1', '10.0.0'),
+      })
+      const dependencies = (await getOutdatedDependencies({ inRange: { below: '1', why: 'w' } })).dependencies
+      expect(vi.mocked(runProgram)).toHaveBeenCalledTimes(1)
+      expect(
+        dependencies.map((dependency) => {
+          return dependency.highestAllowed
+        })
+      ).toEqual([undefined, undefined, undefined])
+    })
+
+    it('should ask for each such package at once, and throw when the registry cannot be asked', async () => {
+      gateSays('0')
+      npmSays({ a: row('1.0.0', '1.0.0', '3.0.0'), b: row('1.0.0', '1.0.0', '3.0.0') })
+      registrySays({ '2.0.0': OLD })
+      registrySays({}, true)
+      await expect(
+        getOutdatedDependencies({ a: { below: '3', why: 'w' }, b: { below: '3', why: 'w' } })
+      ).rejects.toThrow('Could not ask npm for the versions of b.\nno net')
+      expect(vi.mocked(runProgram)).toHaveBeenCalledTimes(3)
     })
   })
 

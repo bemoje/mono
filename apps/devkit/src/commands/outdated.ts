@@ -4,12 +4,79 @@ import type { RunContextOf } from '@bemoje/cli/RunContextOf'
 import { getOutdatedDependencies } from '@bemoje/monorepo/getOutdatedDependencies'
 
 const HEADER = ['', 'installed', 'in range', 'latest', 'dependents', 'published dependency']
+const BEYOND_HEADER = [
+  '',
+  'installed',
+  'in range',
+  'raise to',
+  'latest',
+  'dependents',
+  'published dependency',
+  'newer held',
+]
+const HELD_HEADER = [...HEADER, 'held']
 const MINUTES_OF_A_DAY = 1440
+
+type Group = {
+  readonly title: string
+  readonly header: readonly string[]
+  readonly isListed: (dependency: OutdatedDependency) => boolean
+  readonly toRow: (dependency: OutdatedDependency) => string[]
+}
+
+const GROUPS: readonly Group[] = [
+  {
+    title: 'In range: raising it changes only the lock file.',
+    header: HEADER,
+    isListed: (dependency) => {
+      return dependency.isInRange
+    },
+    toRow: (dependency) => {
+      return [dependency.name, installedOf(dependency), dependency.wanted, dependency.latest, ...tail(dependency)]
+    },
+  },
+  {
+    title: 'Beyond the range: raising it rewrites a package.json.',
+    header: BEYOND_HEADER,
+    isListed: (dependency) => {
+      return dependency.isBeyondRange
+    },
+    toRow: (dependency) => {
+      return [
+        dependency.name,
+        installedOf(dependency),
+        dependency.wanted,
+        dependency.highestAllowed ?? dependency.latest,
+        dependency.latest,
+        ...tail(dependency),
+        dependency.highestAllowed ? (dependency.held ?? '') : '',
+      ]
+    },
+  },
+  {
+    title: 'Held: a newer version is not offered, and is not touched.',
+    header: HELD_HEADER,
+    isListed: (dependency) => {
+      return dependency.held !== undefined
+    },
+    toRow: (dependency) => {
+      return [
+        dependency.name,
+        installedOf(dependency),
+        dependency.wanted,
+        dependency.latest,
+        ...tail(dependency),
+        dependency.held ?? '',
+      ]
+    },
+  },
+]
 
 /**
  * Prints the outdated dependencies of every workspace (`getOutdatedDependencies`), one row a package, in two groups: in
  * range, and beyond the range, and a third, held: those with a version that is not offered, with why. A package with a
- * step of each kind is in both. Exits with 1 when npm cannot be asked.
+ * step of each kind is in both. Beyond the range, the version to raise to is shown: `highestAllowed` when `latest` is
+ * held, with why the newer ones are. Exits with 1 when npm cannot be asked.
  */
 export async function outdatedAction({ logger }: RunContextOf<DevkitCommands['outdated']>) {
   let outdated
@@ -22,28 +89,17 @@ export async function outdatedAction({ logger }: RunContextOf<DevkitCommands['ou
   }
   const { ageGateMinutes, dependencies } = outdated
   logger.log(`No version younger than ${durationOf(ageGateMinutes)} is listed: the package manager installs none.`)
-  printGroup(
-    logger,
-    'In range: raising it changes only the lock file.',
-    dependencies.filter((dependency) => {
-      return dependency.isInRange
-    })
-  )
-  printGroup(
-    logger,
-    'Beyond the range: raising it rewrites a package.json.',
-    dependencies.filter((dependency) => {
-      return dependency.isBeyondRange
-    })
-  )
-  printGroup(
-    logger,
-    'Held: a newer version is not offered, and is not touched.',
-    dependencies.filter((dependency) => {
-      return dependency.held !== undefined
-    }),
-    true
-  )
+  for (const group of GROUPS) {
+    printGroup(logger, group, dependencies.filter(group.isListed))
+  }
+}
+
+function installedOf(dependency: OutdatedDependency): string {
+  return dependency.installed ?? 'missing'
+}
+
+function tail(dependency: OutdatedDependency): string[] {
+  return [String(dependency.dependents), dependency.isPublishedDependency ? 'yes' : '']
 }
 
 function durationOf(minutes: number): string {
@@ -52,30 +108,15 @@ function durationOf(minutes: number): string {
 
 function printGroup(
   logger: RunContextOf<DevkitCommands['outdated']>['logger'],
-  title: string,
-  dependencies: readonly OutdatedDependency[],
-  isHeld = false
+  { title, header, toRow }: Group,
+  dependencies: readonly OutdatedDependency[]
 ) {
-  const header = isHeld ? [...HEADER, 'held'] : HEADER
   logger.log(`\n${title}`)
   if (!dependencies.length) {
     logger.log('  none')
     return
   }
-  const rows = [
-    header,
-    ...dependencies.map((dependency) => {
-      return [
-        dependency.name,
-        dependency.installed ?? 'missing',
-        dependency.wanted,
-        dependency.latest,
-        String(dependency.dependents),
-        dependency.isPublishedDependency ? 'yes' : '',
-        ...(isHeld ? [dependency.held ?? ''] : []),
-      ]
-    }),
-  ]
+  const rows = [header, ...dependencies.map(toRow)]
   const widths = header.map((_, column) => {
     return Math.max(
       ...rows.map((row) => {

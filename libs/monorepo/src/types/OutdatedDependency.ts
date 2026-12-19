@@ -19,6 +19,11 @@ export type OutdatedDependency = {
   /** Whether a newer version that is not held is beyond the range: raising it rewrites a package.json. */
   readonly isBeyondRange: boolean
   /**
+   * When `latest` is held, the highest version beyond the range that is not: what to raise to. Undefined when `latest`
+   * is offered, or when no version beyond the range is.
+   */
+  readonly highestAllowed: string | undefined
+  /**
    * Why a newer version is not offered: a hold of repo.config.ts, the patch that pins the package, or the installed
    * packages whose peer range the version is not in. Undefined when every newer version is offered.
    */

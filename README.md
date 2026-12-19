@@ -336,7 +336,7 @@ The rules are in `yarn.config.ts` (`yarn constraints`). The gates run them with 
 
 ### Holds
 
-A dependency that is not raised past a version is an entry of `holds` in `repo.config.ts`: its name, the bound (`below`) and why. A package that a `patch:` of the root `resolutions` pins is held without an entry. `yarn dk outdated` lists a held package, and one that the peer range of an installed package forbids (read from `yarn.lock`), in its own group, "Held", with why; a newer version below the bound is still offered. `yarn dk constraints` warns, on stderr, for a workspace that declares a held package with a range that starts at or past the bound. It is advice: no gate fails because of a hold.
+A dependency that is not raised past a version is an entry of `holds` in `repo.config.ts`: its name, the bound (`below`) and why. A package that a `patch:` of the root `resolutions` pins is held without an entry. `yarn dk outdated` lists a held package, and one that the peer range of an installed package forbids (read from `yarn.lock`), in its own group, "Held", with why; a newer version below the bound is still offered, and when `latest` is held, the highest version that is allowed is offered beyond the range, as "raise to". `yarn dk constraints` warns, on stderr, for a workspace that declares a held package with a range that starts at or past the bound. It is advice: no gate fails because of a hold.
 
 ### Introducing New Dependencies
 

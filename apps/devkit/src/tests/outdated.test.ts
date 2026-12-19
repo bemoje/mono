@@ -19,6 +19,7 @@ const both: OutdatedDependency = {
   isPublishedDependency: true,
   isInRange: true,
   isBeyondRange: true,
+  highestAllowed: undefined,
   held: undefined,
 }
 
@@ -40,7 +41,7 @@ describe(outdatedAction.name, () => {
     expect(printed).toContain('younger than 7 days')
     const [inRange, beyond] = printed.split('Beyond the range')
     expect(inRange).toMatch(/@fix\/both +1\.0\.0 +1\.1\.0 +2\.0\.0 +3 +yes/)
-    expect(beyond).toMatch(/@fix\/both +1\.0\.0 +1\.1\.0 +2\.0\.0 +3 +yes/)
+    expect(beyond).toMatch(/@fix\/both +1\.0\.0 +1\.1\.0 +2\.0\.0 +2\.0\.0 +3 +yes/)
     expect(process.exitCode).toBeUndefined()
   })
 
@@ -59,6 +60,22 @@ describe(outdatedAction.name, () => {
       /@fix\/held +1\.0\.0 +1\.1\.0 +2\.0\.0 +3 +yes +held below 25: the repo runs Node 24/
     )
     expect(process.exitCode).toBeUndefined()
+  })
+
+  it('should show the version to raise to and why the newer ones are held, beyond the range and in the held group', async () => {
+    const allowed = {
+      ...both,
+      name: '@fix/allowed',
+      isInRange: false,
+      latest: '26.1.0',
+      highestAllowed: '25.3.0',
+      held: 'held below 26: x',
+    }
+    vi.mocked(getOutdatedDependencies).mockResolvedValue({ ageGateMinutes: 90, dependencies: [allowed] })
+    const [, beyond, heldGroup] = (await run()).split(/Beyond the range|Held/)
+    expect(beyond).toMatch(/raise to +latest/)
+    expect(beyond).toMatch(/@fix\/allowed +1\.0\.0 +1\.1\.0 +25\.3\.0 +26\.1\.0 +3 +yes +held below 26: x/)
+    expect(heldGroup).toMatch(/@fix\/allowed +1\.0\.0 +1\.1\.0 +26\.1\.0 +3 +yes +held below 26: x/)
   })
 
   it('should pass when nothing is outdated', async () => {

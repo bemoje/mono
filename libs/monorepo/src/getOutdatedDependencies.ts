@@ -37,8 +37,9 @@ const MS_OF_A_MINUTE = 60_000
  * A version is not offered when it is ruled out: by a hold (`holds` of repo.config.ts, the versions at or past its
  * bound), because the package is pinned by a `patch:` of the `resolutions` of the root package.json (every version), or
  * because an installed package declares a peer range that it is not in. A newer version that is not ruled out is still
- * offered. Only the versions npm names are judged, `wanted` and `latest`: when `latest` is ruled out, a version between
- * the range and it is not looked for. A package with a version that is ruled out has the reason in `held`.
+ * offered. When `latest` is ruled out by a hold or a peer range (not by a patch), the registry is asked for the versions
+ * of that package, and the highest one beyond `wanted` that is no prerelease, not younger than the age gate and not ruled
+ * out is `highestAllowed`. A package with a version that is ruled out has the reason in `held`.
  *
  * @param holds - The holds. Defaults to those of repo.config.ts.
  * @throws {Error} If the age gate cannot be read, or npm cannot be asked (no network, npm down).
@@ -47,22 +48,29 @@ export async function getOutdatedDependencies(
   holds: Readonly<Record<string, DependencyHold>> = repo.holds
 ): Promise<OutdatedDependencies> {
   const ageGateMinutes = await readAgeGateMinutes()
-  const rowsByName = await readNpmOutdated(new Date(Date.now() - ageGateMinutes * MS_OF_A_MINUTE))
+  const before = new Date(Date.now() - ageGateMinutes * MS_OF_A_MINUTE)
+  const rowsByName = await readNpmOutdated(before)
   const publishedNames = getPublishedDependencyNames()
   const rules: Rules = {
     holds,
     patched: getPatchedPackages((await getRootPackageJson()).resolutions),
     peers: (await readLockedPeers()) ?? [],
   }
-  const dependencies = Object.keys(rowsByName)
+  const found = Object.keys(rowsByName)
     .sort()
     .flatMap((name) => {
       const rows = [rowsByName[name]].flat().filter(hasVersions)
       return rows.length ? [toDependency(name, rows, publishedNames, rules)] : []
     })
-    .filter((dependency) => {
-      return dependency.isInRange || dependency.isBeyondRange || dependency.held !== undefined
-    })
+  const dependencies = (
+    await Promise.all(
+      found.map((dependency) => {
+        return withHighestAllowed(dependency, before, rules)
+      })
+    )
+  ).filter((dependency) => {
+    return dependency.isInRange || dependency.isBeyondRange || dependency.held !== undefined
+  })
   return { ageGateMinutes, dependencies }
 }
 
@@ -99,6 +107,48 @@ async function readNpmOutdated(before: Date): Promise<Record<string, NpmOutdated
     throw fail(result.stderr || JSON.stringify(parsed.error))
   }
   return parsed as Record<string, NpmOutdatedRow | NpmOutdatedRow[]>
+}
+
+async function readPublishTimes(name: string): Promise<Record<string, string>> {
+  const fail = (detail: string, cause?: unknown) => {
+    return new Error(`Could not ask npm for the versions of ${name}.\n${detail}`, { cause })
+  }
+  const result = await runProgram('npm', ['view', name, 'time', '--json'], { reject: false })
+  if (result.failed) {
+    throw fail(result.stderr || result.stdout)
+  }
+  try {
+    return JSON.parse(result.stdout) as Record<string, string>
+  } catch (error) {
+    throw fail(result.stderr || result.stdout, error)
+  }
+}
+
+/** When `latest` is ruled out, but not by a patch: the highest version beyond `wanted` that is allowed, if any. */
+async function withHighestAllowed(
+  dependency: OutdatedDependency,
+  before: Date,
+  rules: Rules
+): Promise<OutdatedDependency> {
+  const { name, wanted, latest } = dependency
+  if (rules.patched[name] || !semver.gt(latest, wanted) || !ruledOut(name, latest, rules)) {
+    return dependency
+  }
+  const times = await readPublishTimes(name)
+  const highestAllowed = Object.keys(times)
+    .filter((version) => {
+      return (
+        !!semver.valid(version) &&
+        !semver.prerelease(version) &&
+        new Date(times[version]) <= before &&
+        !ruledOut(name, version, rules)
+      )
+    })
+    .sort(semver.rcompare)
+    .find((version) => {
+      return semver.gt(version, wanted)
+    })
+  return highestAllowed ? { ...dependency, highestAllowed, isBeyondRange: true } : dependency
 }
 
 /** The packages that a user of a published workspace installs with it. */
@@ -171,6 +221,7 @@ function toDependency(
     isBeyondRange: beyondSteps.some((row) => {
       return !ruledOut(name, row.latest, rules)
     }),
+    highestAllowed: undefined,
     held: reasons.find(Boolean),
   }
 }
