@@ -1,5 +1,20 @@
 # @bemoje/cli
 
+## 10.0.0
+
+### Major Changes
+
+- 138f664: The context of any command is a plain `RunContext`, and `RunContextOf` of a command with subcommands is its context, not `never`.
+
+  - `ctx.cmd` is the command as it is read: an `ICommand` with its subcommands typed and `renderHelp()`. Code that called another method of `Command` on it, or read `logger`, `action` or the settings of `Command`, uses the command itself or `ctx.logger`.
+  - `SubCommands` holds `ICommand`s: every command is one.
+  - The protected `optionsBelow()` of `Command` is removed.
+
+### Minor Changes
+
+- 93d14e4: The headings of the help have no colon (`Usage`, `Options`, `Arguments`, `Commands`, `Examples`), and a group is shown in start case ending in `Options` or `Commands`: `group: 'Network:'` is now `Network Options`, `setGroup('Check Commands')` stays `Check Commands`. The package depends on `@bemoje/string`.
+- 2e0a5db: New type `RunContextOf`. `RunContextOf<typeof command>` is the `RunContext` of a command: its arguments, its options with those it inherits, and its subcommands, so an action handler outside the command line can take the context of its own command.
+
 ## 9.0.1
 
 ### Patch Changes

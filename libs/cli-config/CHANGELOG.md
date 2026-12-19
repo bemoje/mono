@@ -1,5 +1,14 @@
 # @bemoje/cli-config
 
+## 0.0.5
+
+### Patch Changes
+
+- Updated dependencies [93d14e4]
+- Updated dependencies [138f664]
+- Updated dependencies [2e0a5db]
+  - @bemoje/cli@10.0.0
+
 ## 0.0.4
 
 ### Patch Changes

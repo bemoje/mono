@@ -1,5 +1,11 @@
 # @bemoje/terminal
 
+## 3.1.3
+
+### Patch Changes
+
+- c8f2414: `confirmPrompt` rejects when stdin ends before an answer, as with no terminal (`< /dev/null`), where it waited for ever and the process ended with exit code 0.
+
 ## 3.1.2
 
 ### Patch Changes

@@ -1,5 +1,11 @@
 # @bemoje/bfind
 
+## 4.0.3
+
+### Patch Changes
+
+- 93d14e4: Rebuilt with the current versions of the libraries that are bundled into it.
+
 ## 4.0.2
 
 ### Patch Changes

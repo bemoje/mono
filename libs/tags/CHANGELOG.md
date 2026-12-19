@@ -1,5 +1,11 @@
 # @bemoje/tags
 
+## 0.1.3
+
+### Patch Changes
+
+- b36c63c: The README shows how to ask the tags: index the paths once, then query.
+
 ## 0.1.2
 
 ### Patch Changes
