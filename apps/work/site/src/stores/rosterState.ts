@@ -7,6 +7,7 @@ import type { RosterKind } from '../utils/rosterRows'
 import type { RosterRow } from '../utils/rosterRows'
 import { computed } from 'vue'
 import { filters } from './placeState'
+import { keepAddressOnShownRow } from './keepAddressOnShownRow'
 import { missingName } from './placeState'
 import { nowMs } from './siteData'
 import { place } from './placeState'
@@ -16,7 +17,6 @@ import { selectName } from './placeState'
 import { selectedName } from './placeState'
 import { siteFacts } from './siteData'
 import { useCopy } from '../composables/useCopy'
-import { watch } from 'vue'
 
 const { copied, failed, copy } = useCopy()
 
@@ -66,39 +66,20 @@ const isRosterPlace = computed(() => {
   return place.value === 'tasks' || place.value === 'works'
 })
 
-/** The work or task the address names when the words hide it; none when they show it. */
-const hiddenName = computed(() => {
-  const name = selectedName.value
-  const isShownName = shownRows.value.some((row) => {
-    return row.name === name
-  })
-  return isRosterPlace.value && name && !isShownName ? name : ''
+keepAddressOnShownRow({
+  isInView: () => {
+    return isRosterPlace.value
+  },
+  addressName: () => {
+    return selectedName.value
+  },
+  shownRows: () => {
+    return shownRows.value
+  },
+  selectedRow: () => {
+    return selectedRow.value
+  },
 })
-
-/** The name the address must carry: the selected row's, or none when the list shows none. */
-const listedName = computed(() => {
-  return selectedRow.value?.name ?? ''
-})
-
-/**
- * The address and the pane name the same work or task as the list, always. One gone to by a link, the palette or the
- * address that the words hide: the words go, so the list shows it. Any other row shown, as the top one of a bare
- * address, or the top one the words or new data leave: the address names it, or none when the list shows none.
- */
-watch(
-  [place, selectedName, hiddenName, listedName],
-  ([where, name, hidden, listed], [placeBefore, nameBefore]) => {
-    if (!isRosterPlace.value) {
-      return
-    }
-    const isGoneTo = where !== placeBefore || name !== nameBefore
-    if (hidden && isGoneTo) {
-      setWords('')
-    } else if (listed !== name) {
-      selectName(listed)
-    }
-  }
-)
 
 const cursor = rowCursor({
   rows: () => {

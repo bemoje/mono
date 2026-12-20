@@ -5,15 +5,12 @@ import { activeChip } from '../stores/lawState'
 import { computed } from 'vue'
 import { copyName } from '../stores/lawState'
 import { selectedRow } from '../stores/lawState'
+import { selectName } from '../stores/placeState'
 import { keyLabelOf } from '../utils/keyLabels'
 import { moveBy } from '../stores/lawState'
 import { moveByGroup } from '../stores/lawState'
-import { pinSelection } from '../stores/lawState'
-import { selectName } from '../stores/placeState'
-import { selectedName } from '../stores/placeState'
 import { shownRows } from '../stores/lawState'
 import { useListKeys } from '../composables/useListKeys'
-import { watch } from 'vue'
 
 const emptyWords = computed(() => {
   return activeChip.value === 'repealed'
@@ -26,8 +23,6 @@ function selectedRowName(): string | undefined {
 }
 
 useListKeys({ moveBy, moveByGroup, copyName, selectedRowName })
-
-watch([selectedName, selectedRow], pinSelection, { immediate: true })
 </script>
 
 <template>

@@ -12,13 +12,9 @@ import { dayHeading } from '../utils/times'
 import { goToWorkOrTask } from '../stores/placeState'
 import { moveBy } from '../stores/activityState'
 import { moveByGroup } from '../stores/activityState'
-import { namedRow } from '../stores/activityState'
 import { nowMs } from '../stores/siteData'
-import { pinSelection } from '../stores/activityState'
-import { selectedName } from '../stores/placeState'
 import { shownRows } from '../stores/activityState'
 import { useListKeys } from '../composables/useListKeys'
-import { watch } from 'vue'
 import { filterWords } from '../stores/activityState'
 
 const days = computed(() => {
@@ -55,8 +51,6 @@ function goToSelectedWork(): boolean {
 }
 
 useListKeys({ moveBy, moveByGroup, copyName, selectedRowName }, { open: goToSelectedWork })
-
-watch([namedRow, selectedName, selectedRow], pinSelection, { immediate: true })
 </script>
 
 <template>
