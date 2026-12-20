@@ -144,126 +144,26 @@ These files cannot import `repo.config.ts`, so `yarn dk platform-check` checks t
 
 A file is rarely one thing: `Command.example.test.ts` is an example and a test, and the `tsconfig.json` of a lib is a config file, TypeScript's, in a workspace that is a lib. [`repo.config.ts`](/repo.config.ts) says what each file is by tags, and a file has every tag that takes it, so a question is a combination of them: `ts !test lib`.
 
-A tag is a glob, a list of globs, or an object of `files` (a glob or a list of them), `any`, `all` and `not` (other tags) and `what` (what it means). A list of globs is read in order, as `.gitignore` is: each glob that matches decides, a later one over an earlier one, and a glob with `!` in front takes the file out again (`['.changeset/*.md', '!.changeset/README.md']`). A tag has the files of its globs and of the tags of its `any` (every file, when it has neither), of those only the ones that every tag of its `all` has, and none that a tag of its `not` has. In a glob, `<workspace>` stands for the folders of the workspaces, and `<lib>` and `<app>` for those of a lib and of an app. The tags marked (devkit) below are made by devkit from the files they name (their globs are not listed here), and can be named as any other. Every file that git holds is to have a tag of `repo.config.ts`.
+A tag is a glob, a list of globs, or an object of `files` (a glob or a list of them), `any`, `all` and `not` (other tags) and `what` (what it means). A list of globs is read in order, as `.gitignore` is: each glob that matches decides, a later one over an earlier one, and a glob with `!` in front takes the file out again (`['.changeset/*.md', '!.changeset/README.md']`). A tag has the files of its globs and of the tags of its `any` (every file, when it has neither), of those only the ones that every tag of its `all` has, and none that a tag of its `not` has. In a glob, `<workspace>` stands for the folders of the workspaces, and `<lib>` and `<app>` for those of a lib and of an app. A tag marked (devkit) is made by devkit from the files it names, so it has no globs here, and can be named as any other. Every file that git holds is to have a tag of `repo.config.ts`.
 
-The tags:
+Three examples, one of globs, one of other tags and one that devkit makes:
 
 <!-- TAGS_START generated, overwritten -->
 
-- `ts`
-  - `**/*.{ts,tsx,mts,cts}`
-- `js`
-  - `**/*.{js,mjs,cjs,jsx}`
-- `vue`: Vue single-file components
-  - `**/*.vue`
-- `code`
-  - `any: ts js vue`
-- `declaration`: declarations
-  - `**/*.d.{ts,mts,cts}`
 - `test`: vitest test suite (`.test.` or `.spec.`)
   - `**/*.{test,spec}.ts`
-- `example`: working, tested example usage: an example file anywhere, and the examples folder of a workspace
-  - `**/*.example.*`
-  - `<workspace>/examples/**`
-- `benchmark`: benchmark files
-  - `**/*.benchmark.*`
-- `temp`: can be deleted at any time with no harm; never in git
-  - `**/*.temp.*`
-- `internal`: internal to a lib: in a folder of its src/ other than types/, so no export of it
-  - `<lib>/src/*/**`
-  - `!<lib>/src/types/*`
-- `engine`: the engine that starts child processes: the only code that imports child_process, cross-spawn or execa
-  - `libs/run/src/**`
-- `devkit`: the tools of this repo: with the configs of the root, the only code that imports repo.config.ts
-  - `apps/devkit/**`
-  - `libs/monorepo/**`
-- `source`
-  - `<workspace>/src/**`
-- `sourceTs`: the TypeScript of the src folder of a workspace
-  - `<workspace>/src/**/*.{ts,tsx,mts,cts}`
-- `libSourceTs`: the TypeScript of the src folder of a lib
-  - `<lib>/src/**/*.{ts,tsx,mts,cts}`
-- `libPackage`
-  - `<lib>/package.json`
 - `shipped`: what the build of a workspace publishes
   - `all: source`
   - `not: test example benchmark temp config`
-- `playground`: tried out by hand
-  - `apps/playground/**`
-- `formatted`
-  - `**/*.{ts,tsx,mts,cts,js,mjs,cjs,jsx,json,jsonc,json5,md,mdx,yml,yaml,css,scss,less,html,graphql,vue}`
-- `docs`: for a reader
-  - `**/*.md`
-  - `LICENSE`
-- `changeset`: a change to release (`yarn dk changeset`)
-  - `.changeset/*.md`
-  - `!.changeset/README.md`
-- `prompt`: the prompt of a slash command of Claude Code
-  - `.claude/commands/*.md`
-- `schema`: a JSON schema
-  - `**/*.schema.json`
-- `gate`: a gate: the steps of `yarn precommit`, `prepush` or `prepublish`, one a line; or `flags.sh`, which they source
-  - `scripts/*.sh`
-- `lockfile`: the versions installed, written by yarn
-  - `yarn.lock`
-- `patch`: a patch of a dependency that yarn applies at install (`yarn patch`): byte-exact, never formatted
-  - `.yarn/patches/*.patch`
-- `package`
-  - `package.json`
-  - `<workspace>/package.json`
-- `repo`
-  - `repo.config.ts`
-- `yarn`
-  - `.yarnrc.yml`
-  - `yarn.config.cjs`
-  - `yarn.config.ts`
-  - `.env.yarn`
-  - `.yarn/patches/*.patch`
-- `git`
-  - `.gitattributes`
-  - `.gitignore`
-- `typescript`
-  - `tsconfig.json`
-  - `tsconfig.paths.json`
-  - `<workspace>/tsconfig.json`
-- `eslint`
-  - `eslint.config.ts`
-- `prettier`
-  - `prettier.config.ts`
-- `editorconfig`
-  - `.editorconfig`
-- `vitest`
-  - `vitest.config.ts`
-- `knip`
-  - `knip.config.ts`
-- `tsup`
-  - `tsup.config.ts`
-  - `<workspace>/tsup.config.ts`
-- `changesets`
-  - `.changeset/config.json`
-- `vscode`
-  - `.vscode/settings.json`
-  - `.vscode/extensions.json`
-  - `.vscode/tasks.json`
-- `claude`
-  - `.claude/settings.json`
-  - `.claude/settings.local.json`
-- `config`: configuration of a tool or of the repo: each file named as one (`.config.`), and those of each tool
-  - `**/*.config.*`
-  - `any: package repo yarn git typescript eslint prettier editorconfig vitest knip tsup changesets vscode claude`
-- `ignored` (devkit, from `.gitignore`): what the .gitignore of the root leaves out
-- `workspace` (devkit, from `package.json`): in a workspace: in a folder that the `workspaces` of the root package.json name
-- `root` (devkit, from `package.json`): in no workspace
-- `lib` (devkit, from `package.json`): in a lib (`<lib>`)
-- `app` (devkit, from `package.json`): in an app (`<app>`)
-- `private` (devkit, from `package.json` and the package.json of each workspace): in a workspace whose package.json says `"private": true`, which is not published
 - `published` (devkit, from `package.json` and the package.json of each workspace): in a workspace that is published: its package.json does not say `"private": true`
+
+All tags: `yarn dk report details` lists each with what it means and its globs.
 
 <!-- TAGS_END -->
 
 #### Asking the tags
 
-In a terminal: `yarn dk report tags --help` and `yarn dk report files --help`. In code: [`@bemoje/tags`](/libs/tags/README.md), and `getRepoTags` of [`@bemoje/monorepo`](/libs/monorepo/README.md) for the tags of this repo.
+In a terminal: `yarn dk report details` for every tag, `yarn dk report tags --help` and `yarn dk report files --help`. In code: [`@bemoje/tags`](/libs/tags/README.md), and `getRepoTags` of [`@bemoje/monorepo`](/libs/monorepo/README.md) for the tags of this repo.
 
 ## Workspaces
 

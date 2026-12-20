@@ -45,5 +45,5 @@
       "url": "http://json.schemastore.org/tsconfig"
     }
   ],
-  "markdown.extension.toc.levels": "1..6"
+  "markdown.extension.toc.updateOnSave": false
 }

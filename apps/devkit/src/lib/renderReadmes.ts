@@ -82,24 +82,45 @@ async function renderLibsExportedModules(libReadmes: Map<string, string>): Promi
   return lines.join('\n')
 }
 
+/** One tag of each kind: of globs, of other tags, and one that devkit provides. */
+const EXAMPLE_TAGS = ['test', 'shipped', 'published']
+
 /**
- * The list of the tags: those of repo.config.ts, then those devkit provides, each with what it means, and the globs
- * of its definition nested below it, as written. Of a tag devkit provides: where it makes it from, and no globs, made
- * from the files of the repo. No count of files: the README would change with every file added.
+ * The example tags, as `EXAMPLE_TAGS` names them: each with what it means, and the globs of its definition nested below
+ * it, as written. Of a tag devkit provides: where it makes it from, and no globs. Then the command that lists them all.
+ * No count of files: the README would change with every file added.
+ *
+ * @throws {Error} When an example is no tag of the repo.
  */
 function renderTags(tags: ReportedTag[]): string {
-  return tags
-    .flatMap((tag) => {
-      const what = tag.what ? `: ${tag.what}` : ''
-      const globs = tag.isProvided ? [] : partsOfDefinition(tag.definition)
-      return [
-        `- \`${tag.name}\`${byDevkit(tag)}${what}`,
-        ...globs.map((glob) => {
-          return `  - \`${glob}\``
-        }),
-      ]
+  const examples = EXAMPLE_TAGS.map((name) => {
+    const tag = tags.find((candidate) => {
+      return candidate.name === name
     })
-    .join('\n')
+    if (!tag) {
+      throw new Error(
+        `The README shows the tag "${name}" as an example, and repo.config.ts has none: see EXAMPLE_TAGS.`
+      )
+    }
+    return tag
+  })
+  return [
+    ...examples.flatMap(renderTag),
+    '',
+    'All tags: `yarn dk report details` lists each with what it means and its globs.',
+  ].join('\n')
+}
+
+/** The item of a tag, with the globs of its definition nested below it. */
+function renderTag(tag: ReportedTag): string[] {
+  const what = tag.what ? `: ${tag.what}` : ''
+  const globs = tag.isProvided ? [] : partsOfDefinition(tag.definition)
+  return [
+    `- \`${tag.name}\`${byDevkit(tag)}${what}`,
+    ...globs.map((glob) => {
+      return `  - \`${glob}\``
+    }),
+  ]
 }
 
 /** The globs of a definition as `formatTagDefinition` says it, then each of its `any:`, `all:` and `not:`. */
