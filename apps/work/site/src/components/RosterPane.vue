@@ -13,8 +13,9 @@ import WorkRowPane from './WorkRowPane.vue'
 import WorkSummary from './WorkSummary.vue'
 import { agentInView } from '../stores/workPaneState'
 import { copyName } from '../stores/workPaneState'
+import { computed } from 'vue'
 import { cursorRow } from '../stores/workPaneState'
-import { designInView } from '../stores/workPaneState'
+import { filterWords } from '../stores/rosterState'
 import { goBack } from '../stores/workPaneState'
 import { goToSection } from '../stores/workPaneState'
 import { isInPane } from '../stores/workPaneState'
@@ -28,13 +29,19 @@ import { openCloseForm } from '../stores/workPaneState'
 import { openCursorRow } from '../stores/workPaneState'
 import { openFormName } from '../stores/placeState'
 import { paperInView } from '../stores/workPaneState'
-import { planInView } from '../stores/workPaneState'
+import { showNamedPaper } from '../stores/workPaneState'
 import { shownRow } from '../stores/workPaneState'
-import { showPaper } from '../stores/workPaneState'
-import { specInView } from '../stores/workPaneState'
 import { useKeys } from '../composables/useKeys'
 import { useListKeys } from '../composables/useListKeys'
 import { workInView } from '../stores/workPaneState'
+
+/** Why no work or task is selected: the words after `/` leave none, or there is none this week. */
+const noneSelectedWords = computed(() => {
+  const words = filterWords.value.trim()
+  return words
+    ? `Nothing is selected: no ${kindInView.value} matches "${words}".`
+    : `Nothing is selected: no ${kindInView.value} is open or closed this week.`
+})
 
 function cursorRowName(): string | undefined {
   return isInPane.value ? cursorRow.value?.name : undefined
@@ -58,13 +65,13 @@ useKeys(
       return goToSection('story')
     },
     spec: () => {
-      return showPaper(specInView.value)
+      return showNamedPaper('spec')
     },
     design: () => {
-      return showPaper(designInView.value)
+      return showNamedPaper('design')
     },
     plan: () => {
-      return showPaper(planInView.value)
+      return showNamedPaper('plan')
     },
     closeWork: openCloseForm,
     back: goBack,
@@ -84,7 +91,7 @@ useKeys(
     </p>
   </div>
   <div v-else-if="!workInView" class="pb">
-    <p class="meta">Nothing is selected: no {{ kindInView }} is open or closed this week.</p>
+    <p class="meta">{{ noneSelectedWords }}</p>
   </div>
   <CloseWorkForm v-else-if="openFormName === 'close'" :item="workInView" />
   <AgentPane v-else-if="agentInView" :key="agentInView.id" :agent="agentInView" />

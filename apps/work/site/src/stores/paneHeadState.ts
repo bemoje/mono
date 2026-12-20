@@ -51,8 +51,11 @@ function positionIn(
   return index < 0 ? undefined : { at: index + 1, of: rows.length }
 }
 
-/** The shown thing's place in its list as it is filtered now: a row's among its work's; none when the pane shows no row of it. */
+/** The shown thing's place in its list as it is filtered now: a row's among its work's; none for a form, which is no row. */
 export const selectedPosition = computed(() => {
+  if (openFormName.value) {
+    return undefined
+  }
   if (shownRow.value) {
     return positionIn(rowsInView.value, shownRow.value)
   }

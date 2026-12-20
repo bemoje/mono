@@ -139,10 +139,11 @@ watch(
   }
 )
 
-/** A narrow window back on the list's screen, by its bar or the back button, has the keys in the list. */
+/** A narrow window back on the list's screen, by Esc, its bar or the back button, has the keys and the focus in the list. */
 watch(isPaneOpen, (isOpen) => {
   if (!isOpen) {
     isCursorInLists.value = false
+    void nextTick(focusList)
   }
 })
 
@@ -224,9 +225,22 @@ export function goToSection(section: WorkSection): boolean {
   return enterPane()
 }
 
-/** Shows a paper of the work or task, by its path: a work's spec (`e`), design (`d`) or plan (`p`). */
-export function showPaper(path: string | undefined): boolean {
-  if (!path || path === shownRow.value?.name) {
+/** A paper a work may have, and its key: spec (`e`), design (`d`), plan (`p`). */
+type NamedPaper = 'spec' | 'design' | 'plan'
+
+const NAMED_PAPERS_IN_VIEW = { spec: specInView, design: designInView, plan: planInView } as const
+
+/** Shows a paper of the work in view; for one it lacks, a task's too, says why not. */
+export function showNamedPaper(paper: NamedPaper): boolean {
+  const item = workInView.value
+  const path = NAMED_PAPERS_IN_VIEW[paper].value
+  if (!item) {
+    return false
+  }
+  if (!path) {
+    return sayDeclined(`${workOrTaskNameOf(item)} has no ${paper}.`)
+  }
+  if (path === shownRow.value?.name) {
     return false
   }
   openRow(path)
@@ -247,8 +261,9 @@ export function goBack(): boolean {
   isCursorInLists.value = false
   if (isPaneOpen.value) {
     closePane()
+  } else {
+    focusList()
   }
-  focusList()
   return true
 }
 

@@ -61,14 +61,30 @@ export const selectedRow = computed(() => {
   )
 })
 
-/** A work or a task gone to by a link, the palette or the address, that the words hide: they go, so the list shows it. */
-watch([place, selectedName], ([where, name]) => {
-  const isRosterPlace = where === 'tasks' || where === 'works'
-  const isHidden = !shownRows.value.some((row) => {
+/** The work or task the address names when the words hide it; none when they show it. */
+const hiddenName = computed(() => {
+  const name = selectedName.value
+  const isRosterPlace = place.value === 'tasks' || place.value === 'works'
+  const isShownName = shownRows.value.some((row) => {
     return row.name === name
   })
-  if (isRosterPlace && name && isHidden && filterWords.value) {
+  return isRosterPlace && name && !isShownName ? name : ''
+})
+
+/**
+ * The address and the pane name the same work or task as the list, always. One gone to by a link, the palette or the
+ * address that the words hide: the words go, so the list shows it. One the words or new data hide: the top row they
+ * leave is selected, in the address too, or none when they leave none.
+ */
+watch([place, selectedName, hiddenName], ([where, name, hidden], [placeBefore, nameBefore]) => {
+  if (!hidden) {
+    return
+  }
+  const isGoneTo = where !== placeBefore || name !== nameBefore
+  if (isGoneTo) {
     setWords('')
+  } else {
+    selectName(shownRows.value[0]?.name ?? '')
   }
 })
 

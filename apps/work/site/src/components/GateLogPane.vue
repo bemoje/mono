@@ -21,7 +21,7 @@ import { workOrTaskNameOf } from '../utils/workNames'
 import { workOrTaskOfHandle } from '../utils/workNames'
 
 /**
- * The newest gate log (`g g`), in the console's dialog: the heading says who runs the gate and its state, the text
+ * The newest gate log (`g g`), in the console's dialog: the heading says who wrote it and its state, the text
  * grows as the gate writes and follows its end unless the reader scrolled up. The server is asked only while this is
  * mounted.
  */
@@ -41,18 +41,19 @@ const known = computed(() => {
   return siteFacts.value ? workOrTaskOfHandle(siteFacts.value, handle) : undefined
 })
 
-/** What runs now, or what failed last: also a gate whose log is not under .work/. */
+/** What runs now, or what failed last: also a gate whose log is not under .work/, so not the log shown. */
 const runLines = computed(() => {
-  return siteFacts.value ? gateLines(siteFacts.value.gates, nowMs.value) : []
+  return siteFacts.value ? gateLines(siteFacts.value.gates, nowMs.value, log.value?.modifiedAt) : []
 })
 
+/** The state of the log shown, not of the gates. */
 const state = computed(() => {
   if (!log.value) {
     return ''
   }
   return log.value.isPassed
-    ? 'passed'
-    : `last written ${ago(answeredAt.value, new Date(log.value.modifiedAt).toISOString())}`
+    ? 'this log: passed'
+    : `this log: last written ${ago(answeredAt.value, new Date(log.value.modifiedAt).toISOString())}`
 })
 
 watch(

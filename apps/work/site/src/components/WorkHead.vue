@@ -13,7 +13,7 @@ import { openCloseForm } from '../stores/workPaneState'
 import { openRecordForm } from '../stores/recordState'
 import { planInView } from '../stores/workPaneState'
 import { progressWidth } from '../utils/workLook'
-import { showPaper } from '../stores/workPaneState'
+import { showNamedPaper } from '../stores/workPaneState'
 import { specInView } from '../stores/workPaneState'
 import { stageWords } from '../utils/workLook'
 import { subtaskProgress } from '../utils/workLook'
@@ -62,13 +62,13 @@ const closeRefusal = computed(() => {
     <span v-else-if="item.kind === 'work'" class="meta">no subtasks yet</span>
     <div class="row pbuttons">
       <template v-if="item.kind === 'work'">
-        <button class="btn gh" type="button" :disabled="!specInView" @click="showPaper(specInView)">
+        <button class="btn gh" type="button" :disabled="!specInView" @click="showNamedPaper('spec')">
           Spec <KeyCap scope="work" action="spec" />
         </button>
-        <button class="btn gh" type="button" :disabled="!designInView" @click="showPaper(designInView)">
+        <button class="btn gh" type="button" :disabled="!designInView" @click="showNamedPaper('design')">
           Design <KeyCap scope="work" action="design" />
         </button>
-        <button class="btn gh" type="button" :disabled="!planInView" @click="showPaper(planInView)">
+        <button class="btn gh" type="button" :disabled="!planInView" @click="showNamedPaper('plan')">
           Plan <KeyCap scope="work" action="plan" />
         </button>
       </template>
