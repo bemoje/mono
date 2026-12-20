@@ -62,13 +62,13 @@ const closeRefusal = computed(() => {
     <span v-else-if="item.kind === 'work'" class="meta">no subtasks yet</span>
     <div class="row pbuttons">
       <template v-if="item.kind === 'work'">
-        <button class="btn gh" type="button" :disabled="!specInView" @click="showNamedPaper('spec')">
+        <button class="btn gh" type="button" :aria-disabled="!specInView" @click="showNamedPaper('spec')">
           Spec <KeyCap scope="work" action="spec" />
         </button>
-        <button class="btn gh" type="button" :disabled="!designInView" @click="showNamedPaper('design')">
+        <button class="btn gh" type="button" :aria-disabled="!designInView" @click="showNamedPaper('design')">
           Design <KeyCap scope="work" action="design" />
         </button>
-        <button class="btn gh" type="button" :disabled="!planInView" @click="showNamedPaper('plan')">
+        <button class="btn gh" type="button" :aria-disabled="!planInView" @click="showNamedPaper('plan')">
           Plan <KeyCap scope="work" action="plan" />
         </button>
       </template>

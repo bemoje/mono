@@ -61,32 +61,44 @@ export const selectedRow = computed(() => {
   )
 })
 
+/** Whether Tasks or Works is in view: the places whose address names the row the list shows. */
+const isRosterPlace = computed(() => {
+  return place.value === 'tasks' || place.value === 'works'
+})
+
 /** The work or task the address names when the words hide it; none when they show it. */
 const hiddenName = computed(() => {
   const name = selectedName.value
-  const isRosterPlace = place.value === 'tasks' || place.value === 'works'
   const isShownName = shownRows.value.some((row) => {
     return row.name === name
   })
-  return isRosterPlace && name && !isShownName ? name : ''
+  return isRosterPlace.value && name && !isShownName ? name : ''
+})
+
+/** The name the address must carry: the selected row's, or none when the list shows none. */
+const listedName = computed(() => {
+  return selectedRow.value?.name ?? ''
 })
 
 /**
  * The address and the pane name the same work or task as the list, always. One gone to by a link, the palette or the
- * address that the words hide: the words go, so the list shows it. One the words or new data hide: the top row they
- * leave is selected, in the address too, or none when they leave none.
+ * address that the words hide: the words go, so the list shows it. Any other row shown, as the top one of a bare
+ * address, or the top one the words or new data leave: the address names it, or none when the list shows none.
  */
-watch([place, selectedName, hiddenName], ([where, name, hidden], [placeBefore, nameBefore]) => {
-  if (!hidden) {
-    return
+watch(
+  [place, selectedName, hiddenName, listedName],
+  ([where, name, hidden, listed], [placeBefore, nameBefore]) => {
+    if (!isRosterPlace.value) {
+      return
+    }
+    const isGoneTo = where !== placeBefore || name !== nameBefore
+    if (hidden && isGoneTo) {
+      setWords('')
+    } else if (listed !== name) {
+      selectName(listed)
+    }
   }
-  const isGoneTo = where !== placeBefore || name !== nameBefore
-  if (isGoneTo) {
-    setWords('')
-  } else {
-    selectName(shownRows.value[0]?.name ?? '')
-  }
-})
+)
 
 const cursor = rowCursor({
   rows: () => {
