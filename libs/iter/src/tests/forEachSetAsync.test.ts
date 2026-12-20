@@ -31,6 +31,22 @@ describe(forEachSetAsync.name, () => {
       })
     })
 
+    it('should take a callback that gives a value', () => {
+      typeOnly(() => {
+        const list: unknown[] = []
+        expectTypeOf(
+          forEachSetAsync(set, (value) => {
+            return list.push(value)
+          })
+        ).toEqualTypeOf<Promise<void>>()
+        expectTypeOf(
+          forEachSetAsync(set, async (value) => {
+            return value * 2
+          })
+        ).toEqualTypeOf<Promise<void>>()
+      })
+    })
+
     it('should take each input form', () => {
       typeOnly(() => {
         forEachSetAsync(readonlySet, (value) => {

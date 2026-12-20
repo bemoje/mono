@@ -5,7 +5,7 @@ import { forEachEntriesAsync } from './forEachEntriesAsync'
  */
 export async function forEachMapAsync<K, V>(
   map: ReadonlyMap<K, V>,
-  callback: (value: V, key: K, map: ReadonlyMap<K, V>, ctx: { stop: () => void }) => void | PromiseLike<void>,
+  callback: (value: V, key: K, map: ReadonlyMap<K, V>, ctx: { stop: () => void }) => unknown,
   options?: { concurrency?: number }
 ): Promise<void> {
   await forEachEntriesAsync(

@@ -1,4 +1,5 @@
 import { reduceWithAsync } from './internal/reduceWithAsync'
+import { reverseIterable } from './reverseIterable'
 
 /**
  * As `reduceArrayAsync`, from the last value to the first.
@@ -39,7 +40,7 @@ export async function reduceRightArrayAsync<T, R>(
   ...initial: [] | [R]
 ): Promise<R> {
   return await reduceWithAsync(
-    Array.from(array.entries()).reverse(),
+    reverseIterable(array.entries()),
     (accumulator, value, index, ctx) => {
       return reducer(accumulator, value, index, array, ctx)
     },

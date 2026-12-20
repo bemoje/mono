@@ -14,6 +14,7 @@ interface User {
 }
 declare const user: User
 declare const literal: { a: number; b: string }
+declare const optional: { a?: number; b: string; c: number | undefined }
 declare const keep: () => boolean
 
 describe(filterObject.name, () => {
@@ -39,7 +40,12 @@ describe(filterObject.name, () => {
           filterObject(user, (value): value is string => {
             return typeof value === 'string'
           })
-        ).toEqualTypeOf<Partial<Record<'name' | 'age', string>>>()
+        ).toEqualTypeOf<{ name?: string; age?: never }>()
+        expectTypeOf(
+          filterObject(optional, (value) => {
+            return value !== undefined
+          })
+        ).toEqualTypeOf<{ a?: number; b?: string; c?: number }>()
       })
     })
 

@@ -6,12 +6,7 @@ import { pairsOf } from './internal/pairsOf'
  */
 export async function forEachEntriesAsync<K, V>(
   entries: Iterable<readonly [K, V]>,
-  callback: (
-    value: V,
-    key: K,
-    entries: Iterable<readonly [K, V]>,
-    ctx: { stop: () => void }
-  ) => void | PromiseLike<void>,
+  callback: (value: V, key: K, entries: Iterable<readonly [K, V]>, ctx: { stop: () => void }) => unknown,
   options?: { concurrency?: number }
 ): Promise<void> {
   await forEachArrayAsync(

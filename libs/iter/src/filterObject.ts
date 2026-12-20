@@ -3,12 +3,12 @@ import { objectOf } from './internal/objectOf'
 import { pairsOfObject } from './internal/pairsOfObject'
 
 /**
- * Keeps the own string-keyed properties whose value the predicate holds for. A type guard narrows the values.
+ * Keeps the own string-keyed properties whose value the predicate holds for. A type guard narrows each value by its own type.
  */
 export function filterObject<T extends object, V2 extends T[keyof T & string]>(
   object: T,
   predicate: (value: T[keyof T & string], key: keyof T & string, object: T) => value is V2
-): Partial<Record<keyof T & string, V2>>
+): { [K in keyof T & string]?: T[K] & V2 }
 export function filterObject<T extends object>(
   object: T,
   predicate: (value: T[keyof T & string], key: keyof T & string, object: T) => boolean

@@ -1,5 +1,5 @@
 import { findEntries } from './findEntries'
-import { pairsOf } from './internal/pairsOf'
+import { reverseIterable } from './reverseIterable'
 
 /**
  * The last value the predicate holds for, or `undefined`. A type guard narrows it.
@@ -16,7 +16,7 @@ export function findLastEntries<K, V>(
   entries: Iterable<readonly [K, V]>,
   predicate: (value: V, key: K, entries: Iterable<readonly [K, V]>) => boolean
 ): V | undefined {
-  return findEntries(pairsOf(entries).reverse(), (value, key) => {
+  return findEntries(reverseIterable(entries), (value, key) => {
     return predicate(value, key, entries)
   })
 }

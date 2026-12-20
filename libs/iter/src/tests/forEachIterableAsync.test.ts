@@ -30,6 +30,22 @@ describe(forEachIterableAsync.name, () => {
       })
     })
 
+    it('should take a callback that gives a value', () => {
+      typeOnly(() => {
+        const list: unknown[] = []
+        expectTypeOf(
+          forEachIterableAsync(numbers, (value) => {
+            return list.push(value)
+          })
+        ).toEqualTypeOf<Promise<void>>()
+        expectTypeOf(
+          forEachIterableAsync(numbers, async (value) => {
+            return value * 2
+          })
+        ).toEqualTypeOf<Promise<void>>()
+      })
+    })
+
     it('should take each input form', () => {
       typeOnly(() => {
         forEachIterableAsync([1, 2] as const, (value) => {

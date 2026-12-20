@@ -32,6 +32,22 @@ describe(forEachEntriesAsync.name, () => {
       })
     })
 
+    it('should take a callback that gives a value', () => {
+      typeOnly(() => {
+        const list: unknown[] = []
+        expectTypeOf(
+          forEachEntriesAsync(pairs, (value) => {
+            return list.push(value)
+          })
+        ).toEqualTypeOf<Promise<void>>()
+        expectTypeOf(
+          forEachEntriesAsync(pairs, async (value) => {
+            return value * 2
+          })
+        ).toEqualTypeOf<Promise<void>>()
+      })
+    })
+
     it('should take each input form', () => {
       typeOnly(() => {
         forEachEntriesAsync(readonlyPairs, (value) => {

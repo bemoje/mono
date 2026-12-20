@@ -6,12 +6,7 @@ import { pairsOfObject } from './internal/pairsOfObject'
  */
 export async function forEachObjectAsync<T extends object>(
   object: T,
-  callback: (
-    value: T[keyof T & string],
-    key: keyof T & string,
-    object: T,
-    ctx: { stop: () => void }
-  ) => void | PromiseLike<void>,
+  callback: (value: T[keyof T & string], key: keyof T & string, object: T, ctx: { stop: () => void }) => unknown,
   options?: { concurrency?: number }
 ): Promise<void> {
   await forEachEntriesAsync(

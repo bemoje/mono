@@ -3,7 +3,8 @@ import { objectOf } from './internal/objectOf'
 import { pairsOfObject } from './internal/pairsOfObject'
 
 /**
- * Keeps the own string-keyed properties whose key the predicate holds for. A type guard narrows the keys.
+ * Keeps the own string-keyed properties whose key the predicate holds for. A type guard gives `Pick<T, K2>`, which holds
+ * when the guard is true for every key of `K2`, as an inferred guard is.
  */
 export function filterObjectKeys<T extends object, K2 extends keyof T & string>(
   object: T,

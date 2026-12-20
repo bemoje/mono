@@ -6,7 +6,7 @@ import { stopContext } from './internal/stopContext'
  */
 export async function forEachAsyncIterable<T>(
   iterable: AsyncIterable<T>,
-  callback: (value: T, index: number, ctx: { stop: () => void }) => void | PromiseLike<void>
+  callback: (value: T, index: number, ctx: { stop: () => void }) => unknown
 ): Promise<void> {
   const { ctx, isStopped } = stopContext()
   let index = 0

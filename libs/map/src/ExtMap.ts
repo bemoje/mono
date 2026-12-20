@@ -1,17 +1,17 @@
 import { defineMethod } from '@bemoje/object/defineMethod'
 import { entriesArray } from './entriesArray'
 import { entriesOf } from '@bemoje/object/entriesOf'
-import { filterIterableValues } from '@bemoje/iter/filterIterableValues'
+import { filterMap } from '@bemoje/iter/filterMap'
 import { isIterable } from 'iter-tools'
 import { keysArray } from './keysArray'
 import { mapGetOrDefault } from './mapGetOrDefault'
-import { mapIterableEntries } from '@bemoje/iter/mapIterableEntries'
-import { mapIterableKeys } from '@bemoje/iter/mapIterableKeys'
-import { mapIterableValues } from '@bemoje/iter/mapIterableValues'
+import { mapIterable } from '@bemoje/iter/mapIterable'
 import { mapLoad } from './mapLoad'
+import { mapMap } from '@bemoje/iter/mapMap'
+import { mapMapKeys } from '@bemoje/iter/mapMapKeys'
 import { mapReverse } from './mapReverse'
 import { mapUpdate } from './mapUpdate'
-import { reduceIterableValues } from '@bemoje/iter/reduceIterableValues'
+import { reduceMap } from '@bemoje/iter/reduceMap'
 import { sort } from './sort'
 import { sortByKeys } from './sortByKeys'
 import { sortByValues } from './sortByValues'
@@ -149,11 +149,11 @@ export class ExtMap<K = any, V = any> extends Map<K, V> {
 }
 
 // The mapper of ExtMap.map takes the value first, as the mappers of the other methods do
-function mapEntries<K, V, NewK, NewV>(
+function mapPairs<K, V, NewK, NewV>(
   map: Iterable<[K, V]>,
   mapper: (value: V, key: K) => [NewK, NewV]
 ): Iterable<[NewK, NewV]> {
-  return mapIterableEntries(map, ([key, value]: [K, V]) => {
+  return mapIterable(map, ([key, value]) => {
     return mapper(value, key)
   })
 }
@@ -170,8 +170,8 @@ defineMethod(ExtMap.prototype, 'valuesArray', thisify(valuesArray))
 defineMethod(ExtMap.prototype, 'entriesArray', thisify(entriesArray))
 defineMethod(ExtMap.prototype, 'toObject', thisify(toObjectIterable))
 defineMethod(ExtMap.prototype, 'toMap', thisify(toMap))
-defineMethod(ExtMap.prototype, 'reduce', thisify(reduceIterableValues))
-defineMethod(ExtMap.prototype, 'map', thisify(transformReturnValue(mapEntries, ExtMap.fromIterable)))
-defineMethod(ExtMap.prototype, 'mapKeys', thisify(transformReturnValue(mapIterableKeys, ExtMap.fromIterable)))
-defineMethod(ExtMap.prototype, 'mapValues', thisify(transformReturnValue(mapIterableValues, ExtMap.fromIterable)))
-defineMethod(ExtMap.prototype, 'filter', thisify(transformReturnValue(filterIterableValues, ExtMap.fromIterable)))
+defineMethod(ExtMap.prototype, 'reduce', thisify(reduceMap))
+defineMethod(ExtMap.prototype, 'map', thisify(transformReturnValue(mapPairs, ExtMap.fromIterable)))
+defineMethod(ExtMap.prototype, 'mapKeys', thisify(transformReturnValue(mapMapKeys, ExtMap.fromIterable)))
+defineMethod(ExtMap.prototype, 'mapValues', thisify(transformReturnValue(mapMap, ExtMap.fromIterable)))
+defineMethod(ExtMap.prototype, 'filter', thisify(transformReturnValue(filterMap, ExtMap.fromIterable)))

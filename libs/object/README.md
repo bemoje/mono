@@ -22,7 +22,6 @@ Comprehensive object manipulation utilities for property definition, traversal, 
 - [**defineValue**](./src/defineValue.ts): Define a value property on an object with enhanced descriptor handling.
 - [**deleteNullishPropsMutable**](./src/deleteNullishPropsMutable.ts): Mutably delete enumerable properties with null or undefined values.
 - [**entriesOf**](./src/entriesOf.ts): Same as Object.entries except the keys are typed as keyof T.
-- [**filterObject**](./src/filterObject.ts): Filter an object's own enumerable properties by predicate.
 - [**filterObjectMutable**](./src/filterObjectMutable.ts): Mutably filter an object's own properties based on a given predicate.
 - [**getClassChain**](./src/getClassChain.ts): Get the class constructor chain for any target (constructor, prototype, or instance). Always returns constructors/classes, never prototype objects. By default excludes the target's own constructor (returns superclasses only).
 - [**getConfigurableMethodOrGetterKeys**](./src/getConfigurableMethodOrGetterKeys.ts): Returns an array of keys representing configurable methods or getters of an object.
@@ -45,7 +44,6 @@ Comprehensive object manipulation utilities for property definition, traversal, 
 - [**iterateObject**](./src/iterateObject.ts): Generator that performs a depth-first traversal of an object's structure. Yields information about each node including its path, value, and container type. Handles circular references and maintains parent-child relationships. Key features: - Supports both objects and arrays - Generates Lodash-style property paths - Detects leaf nodes (primitives) - Prevents circular reference loops - Preserves traversal order
 - [**keysOf**](./src/keysOf.ts): Same as Object.keys except the keys are typed as string keys of T.
 - [**mapObjectEntries**](./src/mapObjectEntries.ts): Maps over an object's entries, transforming both keys and values using the provided function.
-- [**mapObjectKeys**](./src/mapObjectKeys.ts): Maps over an object's keys, transforming each key using the provided function while preserving values.
 - [**objAssign**](./src/objAssign.ts): Like Object.assign, but only copies source object property values != null.
 - [**objDeepFreeze**](./src/objDeepFreeze.ts): Deep freezes an object. Note: Deep recursion may cause stack overflow for very deeply nested objects.
 - [**objDefineLazyProperty**](./src/objDefineLazyProperty.ts): Defines a lazy property on an object. The property will be lazily evaluated on the first access and then cached for subsequent accesses. The property is both enumerable and configurable.

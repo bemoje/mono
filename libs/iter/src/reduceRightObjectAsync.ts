@@ -1,5 +1,6 @@
 import { pairsOfObject } from './internal/pairsOfObject'
 import { reduceWithAsync } from './internal/reduceWithAsync'
+import { reverseIterable } from './reverseIterable'
 
 /**
  * As `reduceArrayAsync`, of the own string-keyed values, from the last to the first.
@@ -40,7 +41,7 @@ export async function reduceRightObjectAsync<T extends object, R>(
   ...initial: [] | [R]
 ): Promise<R> {
   return await reduceWithAsync(
-    pairsOfObject(object).reverse(),
+    reverseIterable(pairsOfObject(object)),
     (accumulator, value, key, ctx) => {
       return reducer(accumulator, value, key, object, ctx)
     },

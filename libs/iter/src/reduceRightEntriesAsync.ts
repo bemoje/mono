@@ -1,5 +1,5 @@
-import { pairsOf } from './internal/pairsOf'
 import { reduceWithAsync } from './internal/reduceWithAsync'
+import { reverseIterable } from './reverseIterable'
 
 /**
  * As `reduceArrayAsync`, of the values of the pairs, from the last to the first.
@@ -40,7 +40,7 @@ export async function reduceRightEntriesAsync<K, V, R>(
   ...initial: [] | [R]
 ): Promise<R> {
   return await reduceWithAsync(
-    pairsOf(entries).reverse(),
+    reverseIterable(entries),
     (accumulator, value, key, ctx) => {
       return reducer(accumulator, value, key, entries, ctx)
     },

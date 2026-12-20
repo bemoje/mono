@@ -5,7 +5,7 @@ import { forEachArrayAsync } from './forEachArrayAsync'
  */
 export async function forEachSetAsync<T>(
   set: ReadonlySet<T>,
-  callback: (value: T, key: T, set: ReadonlySet<T>, ctx: { stop: () => void }) => void | PromiseLike<void>,
+  callback: (value: T, key: T, set: ReadonlySet<T>, ctx: { stop: () => void }) => unknown,
   options?: { concurrency?: number }
 ): Promise<void> {
   await forEachArrayAsync(

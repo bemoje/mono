@@ -1,5 +1,5 @@
-import { pairsOf } from './internal/pairsOf'
 import { reduceWith } from './internal/reduceWith'
+import { reverseIterable } from './reverseIterable'
 
 /**
  * Reduces the values, as `Array.prototype.reduceRight`: from the last to the first, and with no first value from the last
@@ -20,7 +20,7 @@ export function reduceRightSet<T, R>(
   ...initial: [] | [R]
 ): R {
   return reduceWith(
-    pairsOf(set.entries()).reverse(),
+    reverseIterable(set.entries()),
     (accumulator, value, key) => {
       return reducer(accumulator, value, key, set)
     },

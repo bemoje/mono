@@ -1,5 +1,6 @@
 import { pairsOfObject } from './internal/pairsOfObject'
 import { reduceWith } from './internal/reduceWith'
+import { reverseIterable } from './reverseIterable'
 
 /**
  * Reduces the own string-keyed values, as `Array.prototype.reduceRight`: from the last to the first, and with no first value from the last
@@ -25,7 +26,7 @@ export function reduceRightObject<T extends object, R>(
   ...initial: [] | [R]
 ): R {
   return reduceWith(
-    pairsOfObject(object).reverse(),
+    reverseIterable(pairsOfObject(object)),
     (accumulator, value, key) => {
       return reducer(accumulator, value, key, object)
     },

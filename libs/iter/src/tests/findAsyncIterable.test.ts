@@ -38,11 +38,26 @@ describe(findAsyncIterable.name, () => {
       })
     })
 
-    it('should not narrow by a type guard', () => {
+    it('should narrow by a type guard', () => {
       typeOnly(() => {
         expectTypeOf(
-          findAsyncIterable(mixed, (value): value is number => {
-            return typeof value === 'number'
+          findAsyncIterable(mixed, (value): value is string => {
+            return typeof value === 'string'
+          })
+        ).toEqualTypeOf<Promise<string | undefined>>()
+        expectTypeOf(
+          findAsyncIterable(mixed, (value) => {
+            return typeof value === 'string'
+          })
+        ).toEqualTypeOf<Promise<string | undefined>>()
+      })
+    })
+
+    it('should not narrow by an async predicate', () => {
+      typeOnly(() => {
+        expectTypeOf(
+          findAsyncIterable(mixed, async (value) => {
+            return typeof value === 'string'
           })
         ).toEqualTypeOf<Promise<number | string | undefined>>()
       })

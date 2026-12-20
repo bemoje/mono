@@ -8,7 +8,7 @@ import { stopContext } from './internal/stopContext'
  */
 export async function forEachArrayAsync<T>(
   array: readonly T[],
-  callback: (value: T, index: number, array: readonly T[], ctx: { stop: () => void }) => void | PromiseLike<void>,
+  callback: (value: T, index: number, array: readonly T[], ctx: { stop: () => void }) => unknown,
   options?: { concurrency?: number }
 ): Promise<void> {
   assertConcurrency(options?.concurrency)
