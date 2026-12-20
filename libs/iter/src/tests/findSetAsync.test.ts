@@ -1,0 +1,88 @@
+import { describe } from 'vitest'
+import { expectTypeOf } from 'vitest'
+import { findSetAsync } from '../findSetAsync'
+import { it } from 'vitest'
+
+// Never called: the types are what is checked, by the typecheck
+const typeOnly = (check: () => unknown) => {
+  return expectTypeOf(check).toBeFunction()
+}
+
+declare const set: Set<number | string>
+declare const readonlySet: ReadonlySet<number>
+class Ids extends Set<number> {}
+declare const ids: Ids
+declare const keep: () => boolean
+declare const giveTextLater: () => Promise<string>
+
+describe(findSetAsync.name, () => {
+  it.todo('examples')
+  it.todo('should hand the callback (value, value, set)')
+
+  describe('types', () => {
+    it('should infer the result', () => {
+      typeOnly(() => {
+        expectTypeOf(
+          findSetAsync(set, (value) => {
+            return value !== ''
+          })
+        ).toEqualTypeOf<Promise<number | string | undefined>>()
+        expectTypeOf(
+          findSetAsync(set, async (value) => {
+            return value !== ''
+          })
+        ).toEqualTypeOf<Promise<number | string | undefined>>()
+      })
+    })
+
+    it('should not narrow by a type guard', () => {
+      typeOnly(() => {
+        expectTypeOf(
+          findSetAsync(set, (value): value is number => {
+            return typeof value === 'number'
+          })
+        ).toEqualTypeOf<Promise<number | string | undefined>>()
+      })
+    })
+
+    it('should take each input form', () => {
+      typeOnly(() => {
+        expectTypeOf(findSetAsync(readonlySet, keep)).toEqualTypeOf<Promise<number | undefined>>()
+        expectTypeOf(findSetAsync(ids, keep)).toEqualTypeOf<Promise<number | undefined>>()
+      })
+    })
+
+    it('should hand the callback its parameters', () => {
+      typeOnly(() => {
+        findSetAsync(set, (value, key, container) => {
+          expectTypeOf(value).toEqualTypeOf<number | string>()
+          expectTypeOf(key).toEqualTypeOf<number | string>()
+          expectTypeOf(container).toEqualTypeOf<ReadonlySet<number | string>>()
+          return true
+        })
+      })
+    })
+
+    it('should take the options', () => {
+      typeOnly(() => {
+        expectTypeOf(findSetAsync(set, keep, { concurrency: 2 })).toEqualTypeOf<
+          Promise<number | string | undefined>
+        >()
+        expectTypeOf(findSetAsync(set, keep, {})).toEqualTypeOf<Promise<number | string | undefined>>()
+      })
+    })
+
+    it('should refuse what it must', () => {
+      typeOnly(() => {
+        // @ts-expect-error an array is no Set
+        findSetAsync([1], keep)
+        // @ts-expect-error the predicate gives a boolean
+        findSetAsync(set, giveTextLater)
+        // @ts-expect-error concurrency is a number
+        findSetAsync(set, keep, { concurrency: '2' })
+        // @ts-expect-error no such option
+        findSetAsync(set, keep, { limit: 2 })
+      })
+    })
+  })
+})

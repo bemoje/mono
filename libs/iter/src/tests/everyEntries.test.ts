@@ -1,0 +1,68 @@
+import { describe } from 'vitest'
+import { everyEntries } from '../everyEntries'
+import { expectTypeOf } from 'vitest'
+import { it } from 'vitest'
+
+// Never called: the types are what is checked, by the typecheck
+const typeOnly = (check: () => unknown) => {
+  return expectTypeOf(check).toBeFunction()
+}
+
+declare const pairs: [string, number | string][]
+declare const readonlyPairs: readonly (readonly [string, number])[]
+declare const map: Map<string, number>
+declare const record: Record<string, number>
+declare const generator: Generator<[string, number]>
+declare const keep: () => boolean
+declare const giveText: () => string
+declare const givePromise: () => Promise<boolean>
+
+describe(everyEntries.name, () => {
+  it.todo('examples')
+  it.todo('should hand the callback (value, key, entries)')
+
+  describe('types', () => {
+    it('should infer the result', () => {
+      typeOnly(() => {
+        expectTypeOf(
+          everyEntries(pairs, (value) => {
+            return value !== ''
+          })
+        ).toEqualTypeOf<boolean>()
+      })
+    })
+
+    it('should take each input form', () => {
+      typeOnly(() => {
+        expectTypeOf(everyEntries(readonlyPairs, keep)).toEqualTypeOf<boolean>()
+        expectTypeOf(everyEntries(map, keep)).toEqualTypeOf<boolean>()
+        expectTypeOf(everyEntries(Object.entries(record), keep)).toEqualTypeOf<boolean>()
+        expectTypeOf(everyEntries(generator, keep)).toEqualTypeOf<boolean>()
+      })
+    })
+
+    it('should hand the callback its parameters', () => {
+      typeOnly(() => {
+        everyEntries(pairs, (value, key, entries) => {
+          expectTypeOf(value).toEqualTypeOf<number | string>()
+          expectTypeOf(key).toEqualTypeOf<string>()
+          expectTypeOf(entries).toEqualTypeOf<Iterable<readonly [string, number | string]>>()
+          return true
+        })
+      })
+    })
+
+    it('should refuse what it must', () => {
+      typeOnly(() => {
+        // @ts-expect-error numbers are no pairs
+        everyEntries([1, 2], keep)
+        // @ts-expect-error the predicate gives a boolean
+        everyEntries(pairs, giveText)
+        // @ts-expect-error a sync form takes no promise
+        everyEntries(pairs, givePromise)
+        // @ts-expect-error it takes no options
+        everyEntries(pairs, keep, { concurrency: 2 })
+      })
+    })
+  })
+})
