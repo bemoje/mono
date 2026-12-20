@@ -5,17 +5,21 @@ import { fixIndexTs } from './fix_index_ts'
 import { forEachAsync } from 'es-toolkit/array/forEachAsync'
 import fs from 'fs-extra'
 import { getEmptyWorkspaceFiles } from '@bemoje/monorepo/getEmptyWorkspaceFiles'
+import { findLeftoverWorktreeFolders } from '../lib/findLeftoverWorktreeFolders'
 import { listRepoFiles } from '@bemoje/monorepo/listRepoFiles'
+import { runProgramSync } from '@bemoje/run/runProgramSync'
+import upath from 'upath'
 
 const FILES_READ_AT_ONCE = 32
 
 /**
- * Runs repo cleanup and quick fixes, in this order: deletes the empty files of the workspaces, replaces the em dash with
- * a hyphen in the files of the repo, and writes the index files of the libs, so that an index never exports a file that
- * was deleted before it.
+ * Runs repo cleanup and quick fixes, in this order: deletes the empty files of the workspaces, removes the folders that
+ * removed worktrees left behind, replaces the em dash with a hyphen in the files of the repo, and writes the index
+ * files of the libs, so that an index never exports a file that was deleted before it.
  */
 export async function cleanupAction(ctx: RunContextOf<DevkitCommands['cleanup']>) {
   await deleteEmptyWorkspaceFiles(ctx)
+  await removeLeftoverWorktreeFolders(ctx)
   await replaceEmDashes(ctx)
   await fixIndexTs({ isFix: true }, ctx)
 }
@@ -25,6 +29,43 @@ async function deleteEmptyWorkspaceFiles(ctx: RunContext) {
     await fs.remove(file)
     ctx.logger.log(file, '(deleted)')
   }
+}
+
+/**
+ * A worktree removed while files were in use leaves its folder, with node_modules. A folder that cannot be removed
+ * is logged and left for the next run.
+ */
+async function removeLeftoverWorktreeFolders(ctx: RunContext) {
+  const main = findMainCheckout()
+  const dir = upath.join(main, '.claude/worktrees')
+  const folders = []
+  for (const name of await fs.readdir(dir).catch(() => {
+    return []
+  })) {
+    const path = upath.join(dir, name)
+    if ((await fs.stat(path)).isDirectory()) {
+      folders.push({ path, entryCount: (await fs.readdir(path)).length })
+    }
+  }
+  const { stdout } = runProgramSync('git', ['worktree', 'list', '--porcelain'], { cwd: main })
+  const leftovers = findLeftoverWorktreeFolders(folders, String(stdout))
+  for (const path of leftovers) {
+    try {
+      await fs.remove(path)
+      ctx.logger.log(path, '(deleted)')
+    } catch (error) {
+      ctx.logger.log(path, '(not deleted, in use)', error instanceof Error ? error.message : error)
+    }
+  }
+  if (leftovers.length) {
+    runProgramSync('git', ['worktree', 'prune'], { cwd: main })
+  }
+}
+
+/** The main checkout of the repo: worktrees are made under it, whichever worktree this runs in. */
+function findMainCheckout(): string {
+  const { stdout } = runProgramSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'])
+  return upath.dirname(upath.toUnix(String(stdout).trim()))
 }
 
 /** A file that git lists and that is not on disk is not among them. */
