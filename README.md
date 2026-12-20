@@ -24,12 +24,11 @@ TypeScript utility libraries and CLI apps monorepo. The public ones are publishe
 - [mono](#mono)
   - [Quick reference](#quick-reference)
   - [Table of Contents](#table-of-contents)
-  - [Getting started (suggested)](#getting-started-suggested)
+  - [Getting started](#getting-started)
   - [Commands](#commands)
     - [Scripts](#scripts)
     - [Gates](#gates)
     - [Devkit commands](#devkit-commands)
-  - [Branches and releases (suggested)](#branches-and-releases-suggested)
   - [Code](#code)
     - [Exports](#exports)
     - [Type definitions](#type-definitions)
@@ -51,11 +50,10 @@ TypeScript utility libraries and CLI apps monorepo. The public ones are publishe
     - [Libraries](#libraries)
     - [Lib layout](#lib-layout)
     - [Platform](#platform)
-  - [Working with Claude Code (suggested)](#working-with-claude-code-suggested)
 
 <!-- TOC_END -->
 
-## Getting started (suggested)
+## Getting started
 
 1. Install Node 24 or later (`engines` of [`package.json`](/package.json)) and bash, which the [gates](#gates) need. Yarn fetches native packages for Windows and Linux only (`supportedArchitectures` of [`.yarnrc.yml`](/.yarnrc.yml)).
 2. `corepack enable` gives the Yarn that `packageManager` of `package.json` pins. Then `yarn install`, and `yarn precommit` to see that all passes.
@@ -149,12 +147,6 @@ ESLint lints a file that had a message every run, and one that came out with no 
   - `version` - 5. Apply them: bump versions, write CHANGELOG.md, delete the changesets.
 
 <!-- DEVKIT_COMMANDS_END -->
-
-## Branches and releases (suggested)
-
-- Work is done on `dev`. `main` is what is released: changesets compare against it (`baseBranch` of [`.changeset/config.json`](/.changeset/config.json)).
-- A commit message is `<type>(<scope>): <what changed>`, as `git log` shows. A change to a published workspace gets a changeset, or a `seen` when it alters nothing built or published: [/commit](/.claude/commands/commit.md).
-- A release follows the steps of [/release](/.claude/commands/release.md): npm gets only what `main` holds, committed and pushed (LAW-2).
 
 ## Code
 
@@ -412,7 +404,3 @@ A lib declares where it runs in its package.json: `"devkit": { "platform": "node
 - it imports another lib that is tied to node: a published lib is one bundle, so importing one file of it loads all of it.
 
 A lib that declares nothing counts as node. The check warns with what ties it to node, or that it can be declared `neutral`, and never fails on it.
-
-## Working with Claude Code (suggested)
-
-What Claude is told is in [`CLAUDE.md`](/CLAUDE.md) and the laws in [`.claude/laws.md`](/.claude/laws.md); its slash commands are in [`.claude/commands/`](/.claude/commands). How work is done with it, as works and tasks with a site to follow them: [work](/apps/work/README.md).
