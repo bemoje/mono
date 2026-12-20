@@ -1,3 +1,5 @@
+import assert from 'node:assert'
+import { expect } from 'vitest'
 import { describe } from 'vitest'
 import { expectTypeOf } from 'vitest'
 import { it } from 'vitest'
@@ -18,9 +20,73 @@ declare const toBoolean: () => boolean
 declare const toLater: () => Promise<number>
 
 describe(sortEntriesBy.name, () => {
-  it.todo('examples')
-  it.todo('should give new pairs ordered by what the selector gives')
-  it.todo('should hand the callback (value, key, entries)')
+  it('examples', () => {
+    expect(() => {
+      assert.deepStrictEqual(
+        sortEntriesBy(
+          [
+            ['a', 'ccc'],
+            ['b', 'a'],
+          ],
+          (word) => {
+            return word.length
+          }
+        ),
+        [
+          ['b', 'a'],
+          ['a', 'ccc'],
+        ],
+        'by the value'
+      )
+      assert.deepStrictEqual(
+        sortEntriesBy(
+          new Map([
+            ['b', 1],
+            ['a', 2],
+          ]),
+          (value, key) => {
+            return key
+          }
+        ),
+        [
+          ['a', 2],
+          ['b', 1],
+        ],
+        'by the key'
+      )
+    }).not.toThrow()
+  })
+  it('should give new pairs ordered by what the selector gives', () => {
+    const entries: [string, number][] = [
+      ['a', 2],
+      ['b', 3],
+      ['c', 1],
+    ]
+    const result = sortEntriesBy(entries, (value) => {
+      return value
+    })
+    expect(result).toEqual([
+      ['c', 1],
+      ['a', 2],
+      ['b', 3],
+    ])
+    expect(result[0]).not.toBe(entries[2])
+    expect(entries).toEqual([
+      ['a', 2],
+      ['b', 3],
+      ['c', 1],
+    ])
+  })
+  it('should hand the callback (value, key, entries)', () => {
+    const entries: [string, number][] = [['a', 1]]
+    const calls: unknown[][] = []
+    sortEntriesBy(entries, (...args) => {
+      calls.push(args)
+      return 0
+    })
+    expect(calls).toEqual([[1, 'a', entries]])
+    expect(calls[0][2]).toBe(entries)
+  })
 
   describe('types', () => {
     it('should infer the result', () => {

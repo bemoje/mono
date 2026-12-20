@@ -1,3 +1,5 @@
+import assert from 'node:assert'
+import { expect } from 'vitest'
 import { describe } from 'vitest'
 import { expectTypeOf } from 'vitest'
 import { it } from 'vitest'
@@ -16,9 +18,53 @@ declare const toBoolean: () => Promise<boolean>
 declare const withStop: (a: unknown, b: unknown, ctx: { stop: () => void }) => number
 
 describe(sortIterableByAsync.name, () => {
-  it.todo('examples')
-  it.todo('should give an array ordered by what the selector gives, awaited')
-  it.todo('should hand the callback (value, index)')
+  it('examples', async () => {
+    await expect(
+      (async () => {
+        assert.deepStrictEqual(
+          await sortIterableByAsync(new Set(['ccc', 'a', 'bb']), async (word) => {
+            return word.length
+          }),
+          ['a', 'bb', 'ccc'],
+          'by an awaited rank'
+        )
+      })()
+    ).resolves.toBeUndefined()
+  })
+  it('should give an array ordered by what the selector gives, awaited', async () => {
+    function* numbers() {
+      yield 3
+      yield 1
+      yield 2
+    }
+    expect(
+      await sortIterableByAsync(numbers(), async (value) => {
+        return -value
+      })
+    ).toEqual([3, 2, 1])
+  })
+  it('should hand the callback (value, index)', async () => {
+    const calls: unknown[][] = []
+    await sortIterableByAsync(new Set(['a', 'b']), (...args) => {
+      calls.push(args)
+      return 0
+    })
+    expect(calls).toEqual([
+      ['a', 0],
+      ['b', 1],
+    ])
+  })
+  it('should hand the options on', async () => {
+    await expect(
+      sortIterableByAsync(
+        [1],
+        (value) => {
+          return value
+        },
+        { concurrency: 0 }
+      )
+    ).rejects.toThrow(RangeError)
+  })
 
   describe('types', () => {
     it('should infer the result', () => {

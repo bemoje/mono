@@ -1,3 +1,5 @@
+import assert from 'node:assert'
+import { expect } from 'vitest'
 import { describe } from 'vitest'
 import { expectTypeOf } from 'vitest'
 import { it } from 'vitest'
@@ -17,9 +19,38 @@ declare const toBoolean: () => boolean
 declare const toLater: () => Promise<number>
 
 describe(sortSetBy.name, () => {
-  it.todo('examples')
-  it.todo('should give a Set ordered by what the selector gives')
-  it.todo('should hand the callback (value, value, set)')
+  it('examples', () => {
+    expect(() => {
+      assert.deepStrictEqual(
+        [
+          ...sortSetBy(new Set(['ccc', 'a', 'bb']), (word) => {
+            return word.length
+          }),
+        ],
+        ['a', 'bb', 'ccc'],
+        'by a number'
+      )
+    }).not.toThrow()
+  })
+  it('should give a Set ordered by what the selector gives', () => {
+    const input = new Set([3, 1, 2])
+    const result = sortSetBy(input, (value) => {
+      return -value
+    })
+    expect(result).toBeInstanceOf(Set)
+    expect([...result]).toEqual([3, 2, 1])
+    expect([...input]).toEqual([3, 1, 2])
+  })
+  it('should hand the callback (value, value, set)', () => {
+    const set = new Set(['a'])
+    const calls: unknown[][] = []
+    sortSetBy(set, (...args) => {
+      calls.push(args)
+      return 0
+    })
+    expect(calls).toEqual([['a', 'a', set]])
+    expect(calls[0][2]).toBe(set)
+  })
 
   describe('types', () => {
     it('should infer the result', () => {

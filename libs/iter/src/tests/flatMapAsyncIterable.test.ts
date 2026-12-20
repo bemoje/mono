@@ -1,3 +1,5 @@
+import assert from 'node:assert'
+import { expect } from 'vitest'
 import { describe } from 'vitest'
 import { expectTypeOf } from 'vitest'
 import { flatMapAsyncIterable } from '../flatMapAsyncIterable'
@@ -14,14 +16,168 @@ declare const toTexts: (value: unknown) => string[]
 declare const giveNumberLater: () => Promise<number>
 
 describe(flatMapAsyncIterable.name, () => {
-  it.todo('examples')
-  it.todo('should give what the mapper gives for each value, one after another, in order')
-  it.todo('should take any iterable from the mapper: an array, a Set, a generator, a string')
-  it.todo('should hand the callback (value, index)')
-  it.todo('should await a mapper that gives a promise')
-  it.todo('should handle an empty input')
-  it.todo('should read its input only as it is asked')
-  it.todo('should be its own iterator')
+  it('examples', async () => {
+    await expect(
+      (async () => {
+        assert.deepStrictEqual(
+          await collect(
+            flatMapAsyncIterable(
+              (async function* () {
+                yield* ['ab', 'c']
+              })(),
+              async (word) => {
+                return word
+              }
+            )
+          ),
+          ['a', 'b', 'c'],
+          'a string'
+        )
+      })()
+    ).resolves.toBeUndefined()
+  })
+  async function collect<T>(iterable: AsyncIterable<T>) {
+    const values: T[] = []
+    for await (const value of iterable) {
+      values.push(value)
+    }
+    return values
+  }
+
+  it('should give what the mapper gives for each value, one after another, in order', async () => {
+    expect(
+      await collect(
+        flatMapAsyncIterable(
+          (async function* () {
+            yield* [1, 2, 3]
+          })(),
+          (value) => {
+            return [value, value * 10]
+          }
+        )
+      )
+    ).toEqual([1, 10, 2, 20, 3, 30])
+    expect(
+      await collect(
+        flatMapAsyncIterable(
+          (async function* () {
+            yield* [1, 2, 3]
+          })(),
+          (value) => {
+            return value === 2 ? [] : [value]
+          }
+        )
+      )
+    ).toEqual([1, 3])
+  })
+  it('should take any iterable from the mapper: an array, a Set, a generator, a string', async () => {
+    function* generated() {
+      yield 3
+    }
+    const mappers: (() => Iterable<number | string>)[] = [
+      () => {
+        return [1]
+      },
+      () => {
+        return new Set([2])
+      },
+      generated,
+      () => {
+        return 'ab'
+      },
+    ]
+    expect(
+      await collect(
+        flatMapAsyncIterable(
+          (async function* () {
+            yield* mappers
+          })(),
+          (mapper) => {
+            return mapper()
+          }
+        )
+      )
+    ).toEqual([1, 2, 3, 'a', 'b'])
+  })
+  it('should hand the callback (value, index)', async () => {
+    const calls: unknown[][] = []
+    await collect(
+      flatMapAsyncIterable(
+        (async function* () {
+          yield* ['a', 'b']
+        })(),
+        (...args) => {
+          calls.push(args)
+          return []
+        }
+      )
+    )
+    expect(calls).toEqual([
+      ['a', 0],
+      ['b', 1],
+    ])
+  })
+  it('should await a mapper that gives a promise', async () => {
+    expect(
+      await collect(
+        flatMapAsyncIterable(
+          (async function* () {
+            yield* [1, 2]
+          })(),
+          async (value) => {
+            return [value, value]
+          }
+        )
+      )
+    ).toEqual([1, 1, 2, 2])
+  })
+  it('should handle an empty input', async () => {
+    expect(
+      await collect(
+        flatMapAsyncIterable(
+          (async function* () {
+            yield* []
+          })(),
+          () => {
+            return [1]
+          }
+        )
+      )
+    ).toEqual([])
+  })
+  it('should read its input only as it is asked', async () => {
+    const log: string[] = []
+    async function* source() {
+      for (const value of [1, 2]) {
+        log.push(`read${value}`)
+        yield value
+      }
+    }
+    const result = flatMapAsyncIterable(source(), (value) => {
+      log.push(`map${value}`)
+      return [value, value]
+    })
+    expect(log).toEqual([])
+    await result.next()
+    expect(log).toEqual(['read1', 'map1'])
+    await result.next()
+    expect(log).toEqual(['read1', 'map1'])
+    await result.next()
+    expect(log).toEqual(['read1', 'map1', 'read2', 'map2'])
+  })
+  it('should be its own iterator', async () => {
+    const result = flatMapAsyncIterable(
+      (async function* () {
+        yield* [1, 2]
+      })(),
+      (value) => {
+        return [value]
+      }
+    )
+    expect(result[Symbol.asyncIterator]()).toBe(result)
+    await result.next()
+    expect(await collect(result)).toEqual([2])
+  })
 
   describe('types', () => {
     it('should infer the result', () => {

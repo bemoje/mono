@@ -1,3 +1,5 @@
+import assert from 'node:assert'
+import { expect } from 'vitest'
 import { describe } from 'vitest'
 import { expectTypeOf } from 'vitest'
 import { it } from 'vitest'
@@ -15,12 +17,58 @@ declare const compareText: (a: number, b: number) => string
 declare const compareLater: (a: number, b: number) => Promise<number>
 
 describe(sortIterable.name, () => {
-  it.todo('examples')
-  it.todo('should order the values by the comparator')
-  it.todo('should order as toSorted does with no comparator')
-  it.todo('should keep equal elements in their order')
-  it.todo('should give a new array and leave the input unchanged')
-  it.todo('should handle an empty input')
+  it('examples', () => {
+    expect(() => {
+      assert.deepStrictEqual(sortIterable(new Set([3, 1, 2])), [1, 2, 3], 'ascending')
+      assert.deepStrictEqual(
+        sortIterable([3, 1, 2], (a, b) => {
+          return b - a
+        }),
+        [3, 2, 1],
+        'by a comparator'
+      )
+      assert.deepStrictEqual(sortIterable([10, 9, 1]), [1, 10, 9], 'by the string of each value')
+    }).not.toThrow()
+  })
+  it('should order the values by the comparator', () => {
+    expect(
+      sortIterable([3, 1, 2], (a, b) => {
+        return b - a
+      })
+    ).toEqual([3, 2, 1])
+    expect(
+      sortIterable(new Set(['bb', 'a', 'ccc']), (a, b) => {
+        return a.length - b.length
+      })
+    ).toEqual(['a', 'bb', 'ccc'])
+  })
+  it('should order as toSorted does with no comparator', () => {
+    expect(sortIterable([10, 9, 1])).toEqual([1, 10, 9])
+    expect(sortIterable(['b', undefined, 'a'])).toEqual(['a', 'b', undefined])
+  })
+  it('should keep equal elements in their order', () => {
+    const items = [
+      { rank: 1, id: 'a' },
+      { rank: 0, id: 'b' },
+      { rank: 1, id: 'c' },
+      { rank: 0, id: 'd' },
+    ]
+    const ids = sortIterable(items, (a, b) => {
+      return a.rank - b.rank
+    }).map((item) => {
+      return item.id
+    })
+    expect(ids).toEqual(['b', 'd', 'a', 'c'])
+  })
+  it('should give a new array and leave the input unchanged', () => {
+    const input = [3, 1, 2]
+    const result = sortIterable(input)
+    expect(result).not.toBe(input)
+    expect(input).toEqual([3, 1, 2])
+  })
+  it('should handle an empty input', () => {
+    expect(sortIterable([])).toEqual([])
+  })
 
   describe('types', () => {
     it('should infer the result', () => {

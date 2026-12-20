@@ -1,3 +1,5 @@
+import assert from 'node:assert'
+import { expect } from 'vitest'
 import { concatIterable } from '../concatIterable'
 import { describe } from 'vitest'
 import { expectTypeOf } from 'vitest'
@@ -14,11 +16,44 @@ declare const generator: Generator<number>
 declare const asyncGenerator: AsyncGenerator<number>
 
 describe(concatIterable.name, () => {
-  it.todo('examples')
-  it.todo('should give the values of each, one after another')
-  it.todo('should handle no input and empty inputs')
-  it.todo('should read its input only as it is asked')
-  it.todo('should be its own iterator')
+  it('examples', () => {
+    expect(() => {
+      assert.deepStrictEqual([...concatIterable([1, 2], new Set([3]), [4])], [1, 2, 3, 4], 'one after another')
+    }).not.toThrow()
+  })
+  it('should give the values of each, one after another', () => {
+    function* numbers() {
+      yield 3
+    }
+    expect([...concatIterable([1, 2], new Set([4]), numbers())]).toEqual([1, 2, 4, 3])
+  })
+  it('should handle no input and empty inputs', () => {
+    expect([...concatIterable()]).toEqual([])
+    expect([...concatIterable([], [])]).toEqual([])
+    expect([...concatIterable([], [1], [])]).toEqual([1])
+  })
+  it('should read its input only as it is asked', () => {
+    const read: string[] = []
+    function* source(name: string) {
+      for (const value of [1, 2]) {
+        read.push(name + value)
+        yield value
+      }
+    }
+    const result = concatIterable(source('a'), source('b'))
+    expect(read).toEqual([])
+    result.next()
+    expect(read).toEqual(['a1'])
+    result.next()
+    result.next()
+    expect(read).toEqual(['a1', 'a2', 'b1'])
+  })
+  it('should be its own iterator', () => {
+    const result = concatIterable([1, 2, 3])
+    expect(result[Symbol.iterator]()).toBe(result)
+    result.next()
+    expect([...result]).toEqual([2, 3])
+  })
 
   describe('types', () => {
     it('should infer the result', () => {

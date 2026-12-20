@@ -1,3 +1,5 @@
+import assert from 'node:assert'
+import { expect } from 'vitest'
 import { describe } from 'vitest'
 import { expectTypeOf } from 'vitest'
 import { it } from 'vitest'
@@ -14,8 +16,41 @@ class Ages extends Map<string, number> {}
 declare const ages: Ages
 
 describe(reverseMap.name, () => {
-  it.todo('examples')
-  it.todo('should give a Map in the opposite order')
+  it('examples', () => {
+    expect(() => {
+      assert.deepStrictEqual(
+        [
+          ...reverseMap(
+            new Map([
+              ['a', 1],
+              ['b', 2],
+            ])
+          ),
+        ],
+        [
+          ['b', 2],
+          ['a', 1],
+        ],
+        'reversed'
+      )
+    }).not.toThrow()
+  })
+  it('should give a Map in the opposite order', () => {
+    const input = new Map([
+      ['a', 1],
+      ['b', 2],
+      ['c', 3],
+    ])
+    const result = reverseMap(input)
+    expect(result).toBeInstanceOf(Map)
+    expect([...result]).toEqual([
+      ['c', 3],
+      ['b', 2],
+      ['a', 1],
+    ])
+    expect(result).not.toBe(input)
+    expect([...input.keys()]).toEqual(['a', 'b', 'c'])
+  })
 
   describe('types', () => {
     it('should infer the result', () => {

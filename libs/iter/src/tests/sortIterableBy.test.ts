@@ -1,3 +1,5 @@
+import assert from 'node:assert'
+import { expect } from 'vitest'
 import { describe } from 'vitest'
 import { expectTypeOf } from 'vitest'
 import { it } from 'vitest'
@@ -16,9 +18,40 @@ declare const toBoolean: () => boolean
 declare const toLater: () => Promise<number>
 
 describe(sortIterableBy.name, () => {
-  it.todo('examples')
-  it.todo('should give an array ordered by what the selector gives')
-  it.todo('should hand the callback (value, index)')
+  it('examples', () => {
+    expect(() => {
+      assert.deepStrictEqual(
+        sortIterableBy(new Set(['ccc', 'a', 'bb']), (word) => {
+          return word.length
+        }),
+        ['a', 'bb', 'ccc'],
+        'by a number'
+      )
+    }).not.toThrow()
+  })
+  it('should give an array ordered by what the selector gives', () => {
+    function* numbers() {
+      yield 3
+      yield 1
+      yield 2
+    }
+    const result = sortIterableBy(numbers(), (value) => {
+      return -value
+    })
+    expect(result).toEqual([3, 2, 1])
+    expect(Array.isArray(result)).toBe(true)
+  })
+  it('should hand the callback (value, index)', () => {
+    const calls: unknown[][] = []
+    sortIterableBy(new Set(['a', 'b']), (...args) => {
+      calls.push(args)
+      return 0
+    })
+    expect(calls).toEqual([
+      ['a', 0],
+      ['b', 1],
+    ])
+  })
 
   describe('types', () => {
     it('should infer the result', () => {

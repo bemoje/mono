@@ -1,3 +1,5 @@
+import assert from 'node:assert'
+import { expect } from 'vitest'
 import { describe } from 'vitest'
 import { expectTypeOf } from 'vitest'
 import { it } from 'vitest'
@@ -14,9 +16,42 @@ declare const compareText: (a: number, b: number) => string
 declare const compareLater: (a: number, b: number) => Promise<number>
 
 describe(sortAsyncIterable.name, () => {
-  it.todo('examples')
-  it.todo('should read all of it and give an array in the order of the comparator')
-  it.todo('should handle an empty input')
+  it('examples', async () => {
+    await expect(
+      (async () => {
+        async function* numbers() {
+          yield 3
+          yield 1
+          yield 2
+        }
+        assert.deepStrictEqual(await sortAsyncIterable(numbers()), [1, 2, 3], 'ascending')
+        assert.deepStrictEqual(
+          await sortAsyncIterable(numbers(), (a, b) => {
+            return b - a
+          }),
+          [3, 2, 1],
+          'by a comparator'
+        )
+      })()
+    ).resolves.toBeUndefined()
+  })
+  it('should read all of it and give an array in the order of the comparator', async () => {
+    async function* numbers() {
+      yield 3
+      yield 1
+      yield 2
+    }
+    expect(
+      await sortAsyncIterable(numbers(), (a, b) => {
+        return b - a
+      })
+    ).toEqual([3, 2, 1])
+    expect(await sortAsyncIterable(numbers())).toEqual([1, 2, 3])
+  })
+  it('should handle an empty input', async () => {
+    async function* none() {}
+    expect(await sortAsyncIterable(none())).toEqual([])
+  })
 
   describe('types', () => {
     it('should infer the result', () => {

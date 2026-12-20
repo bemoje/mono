@@ -1,3 +1,5 @@
+import assert from 'node:assert'
+import { expect } from 'vitest'
 import { describe } from 'vitest'
 import { expectTypeOf } from 'vitest'
 import { flatMapIterable } from '../flatMapIterable'
@@ -16,13 +18,109 @@ declare const giveNumber: () => number
 declare const giveTextsLater: () => Promise<string[]>
 
 describe(flatMapIterable.name, () => {
-  it.todo('examples')
-  it.todo('should give what the mapper gives for each value, one after another, in order')
-  it.todo('should take any iterable from the mapper: an array, a Set, a generator, a string')
-  it.todo('should hand the callback (value, index)')
-  it.todo('should handle an empty input')
-  it.todo('should read its input only as it is asked')
-  it.todo('should be its own iterator')
+  it('examples', () => {
+    expect(() => {
+      assert.deepStrictEqual(
+        [
+          ...flatMapIterable(['ab', 'c'], (word) => {
+            return word
+          }),
+        ],
+        ['a', 'b', 'c'],
+        'a string'
+      )
+      assert.deepStrictEqual(
+        [
+          ...flatMapIterable([1, 2], (value) => {
+            return [value, value * 10]
+          }),
+        ],
+        [1, 10, 2, 20],
+        'an array'
+      )
+    }).not.toThrow()
+  })
+  it('should give what the mapper gives for each value, one after another, in order', () => {
+    expect([
+      ...flatMapIterable(new Set([1, 2, 3]), (value) => {
+        return [value, value * 10]
+      }),
+    ]).toEqual([1, 10, 2, 20, 3, 30])
+    expect([
+      ...flatMapIterable([1, 2, 3], (value) => {
+        return value === 2 ? [] : [value]
+      }),
+    ]).toEqual([1, 3])
+  })
+  it('should take any iterable from the mapper: an array, a Set, a generator, a string', () => {
+    function* generated() {
+      yield 3
+    }
+    const mappers: (() => Iterable<number | string>)[] = [
+      () => {
+        return [1]
+      },
+      () => {
+        return new Set([2])
+      },
+      generated,
+      () => {
+        return 'ab'
+      },
+    ]
+    expect([
+      ...flatMapIterable(mappers, (mapper) => {
+        return mapper()
+      }),
+    ]).toEqual([1, 2, 3, 'a', 'b'])
+  })
+  it('should hand the callback (value, index)', () => {
+    const calls: unknown[][] = []
+    const result = flatMapIterable(new Set(['a', 'b']), (...args) => {
+      calls.push(args)
+      return []
+    })
+    expect([...result]).toEqual([])
+    expect(calls).toEqual([
+      ['a', 0],
+      ['b', 1],
+    ])
+  })
+  it('should handle an empty input', () => {
+    expect([
+      ...flatMapIterable([], () => {
+        return [1]
+      }),
+    ]).toEqual([])
+  })
+  it('should read its input only as it is asked', () => {
+    const log: string[] = []
+    function* source() {
+      for (const value of [1, 2]) {
+        log.push(`read${value}`)
+        yield value
+      }
+    }
+    const result = flatMapIterable(source(), (value) => {
+      log.push(`map${value}`)
+      return [value, value]
+    })
+    expect(log).toEqual([])
+    result.next()
+    expect(log).toEqual(['read1', 'map1'])
+    result.next()
+    expect(log).toEqual(['read1', 'map1'])
+    result.next()
+    expect(log).toEqual(['read1', 'map1', 'read2', 'map2'])
+  })
+  it('should be its own iterator', () => {
+    const result = flatMapIterable([1, 2], (value) => {
+      return [value]
+    })
+    expect(result[Symbol.iterator]()).toBe(result)
+    result.next()
+    expect([...result]).toEqual([2])
+  })
 
   describe('types', () => {
     it('should infer the result', () => {

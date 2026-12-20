@@ -1,3 +1,5 @@
+import assert from 'node:assert'
+import { expect } from 'vitest'
 import { describe } from 'vitest'
 import { expectTypeOf } from 'vitest'
 import { it } from 'vitest'
@@ -14,10 +16,30 @@ declare const generator: Generator<number>
 declare const pairs: [string, number][]
 
 describe(reverseIterable.name, () => {
-  it.todo('examples')
-  it.todo('should give the values in an array in the opposite order')
-  it.todo('should give a new array and leave the input unchanged')
-  it.todo('should handle an empty input')
+  it('examples', () => {
+    expect(() => {
+      assert.deepStrictEqual(reverseIterable(new Set([1, 2, 3])), [3, 2, 1], 'a Set')
+      assert.deepStrictEqual(reverseIterable('abc'), ['c', 'b', 'a'], 'a string')
+    }).not.toThrow()
+  })
+  it('should give the values in an array in the opposite order', () => {
+    function* numbers() {
+      yield 1
+      yield 2
+      yield 3
+    }
+    expect(reverseIterable(numbers())).toEqual([3, 2, 1])
+    expect(reverseIterable(new Set(['a', 'b']))).toEqual(['b', 'a'])
+  })
+  it('should give a new array and leave the input unchanged', () => {
+    const input = [1, 2, 3]
+    const result = reverseIterable(input)
+    expect(result).not.toBe(input)
+    expect(input).toEqual([1, 2, 3])
+  })
+  it('should handle an empty input', () => {
+    expect(reverseIterable([])).toEqual([])
+  })
 
   describe('types', () => {
     it('should infer the result', () => {

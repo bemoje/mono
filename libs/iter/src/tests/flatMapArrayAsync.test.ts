@@ -1,3 +1,6 @@
+import assert from 'node:assert'
+import { expect } from 'vitest'
+import { vi } from 'vitest'
 import { describe } from 'vitest'
 import { expectTypeOf } from 'vitest'
 import { flatMapArrayAsync } from '../flatMapArrayAsync'
@@ -15,16 +18,176 @@ declare const giveNumber: () => number
 declare const withStop: (a: unknown, b: unknown, c: unknown, ctx: { stop: () => void }) => never
 
 describe(flatMapArrayAsync.name, () => {
-  it.todo('examples')
-  it.todo('should give what the mapper gives for each value, one after another, in the input order')
-  it.todo('should take any iterable from the mapper: an array, a Set, a generator, a string')
-  it.todo('should flatten one level only')
-  it.todo('should hand the callback (value, index, array)')
-  it.todo('should leave the input unchanged')
-  it.todo('should handle an empty input')
-  it.todo('should run at most concurrency callbacks at once')
-  it.todo('should reject when a callback rejects or throws, leaving no rejection unhandled')
-  it.todo('should reject with a RangeError on a concurrency that is not a whole number above 0')
+  it('examples', async () => {
+    await expect(
+      (async () => {
+        assert.deepStrictEqual(
+          await flatMapArrayAsync(['ab', 'c'], async (word) => {
+            return word
+          }),
+          ['a', 'b', 'c'],
+          'a string'
+        )
+        assert.deepStrictEqual(
+          await flatMapArrayAsync([1, 2], (value) => {
+            return [value, value * 10]
+          }),
+          [1, 10, 2, 20],
+          'an array'
+        )
+      })()
+    ).resolves.toBeUndefined()
+  })
+  function deferred<T>() {
+    let resolve!: (value: T) => void
+    const promise = new Promise<T>((done) => {
+      resolve = done
+    })
+    return { promise, resolve }
+  }
+  async function flush() {
+    for (let turn = 0; turn < 50; turn++) {
+      await Promise.resolve()
+    }
+  }
+  it('should give what the mapper gives for each value, one after another, in the input order', async () => {
+    const gates = [deferred<number[]>(), deferred<number[]>(), deferred<number[]>()]
+    const result = flatMapArrayAsync([0, 1, 2], (_, index) => {
+      return gates[index].promise
+    })
+    gates[2].resolve([20, 21])
+    gates[0].resolve([0])
+    gates[1].resolve([10, 11])
+    expect(await result).toEqual([0, 10, 11, 20, 21])
+  })
+  it('should take any iterable from the mapper: an array, a Set, a generator, a string', async () => {
+    function* generated() {
+      yield 3
+    }
+    const mappers: (() => Iterable<number | string>)[] = [
+      () => {
+        return [1]
+      },
+      () => {
+        return new Set([2])
+      },
+      generated,
+      () => {
+        return 'ab'
+      },
+    ]
+    expect(
+      await flatMapArrayAsync(mappers, (mapper) => {
+        return mapper()
+      })
+    ).toEqual([1, 2, 3, 'a', 'b'])
+    expect(
+      await flatMapArrayAsync(mappers, async (mapper) => {
+        return mapper()
+      })
+    ).toEqual([1, 2, 3, 'a', 'b'])
+  })
+  it('should flatten one level only', async () => {
+    expect(
+      await flatMapArrayAsync([1, 2], (value) => {
+        return [[value], [value]]
+      })
+    ).toEqual([[1], [1], [2], [2]])
+  })
+  it('should hand the callback (value, index, array)', async () => {
+    const array = ['a', 'b']
+    const calls: unknown[][] = []
+    await flatMapArrayAsync(array, (...args) => {
+      calls.push(args)
+      return []
+    })
+    expect(calls).toEqual([
+      ['a', 0, array],
+      ['b', 1, array],
+    ])
+    expect(calls[0][2]).toBe(array)
+  })
+  it('should leave the input unchanged', async () => {
+    const array = [1, 2]
+    const result = await flatMapArrayAsync(array, (value) => {
+      return [value]
+    })
+    expect(result).not.toBe(array)
+    expect(array).toEqual([1, 2])
+  })
+  it('should handle an empty input', async () => {
+    expect(
+      await flatMapArrayAsync([], () => {
+        return [1]
+      })
+    ).toEqual([])
+  })
+  it('should run at most concurrency callbacks at once', async () => {
+    const gates = [0, 1, 2, 3, 4].map(() => {
+      return deferred<number[]>()
+    })
+    const started: number[] = []
+    let running = 0
+    let mostAtOnce = 0
+    const result = flatMapArrayAsync(
+      [0, 1, 2, 3, 4],
+      async (_, index) => {
+        started.push(index)
+        running++
+        mostAtOnce = Math.max(mostAtOnce, running)
+        try {
+          return await gates[index].promise
+        } finally {
+          running--
+        }
+      },
+      { concurrency: 2 }
+    )
+    await flush()
+    expect(started).toEqual([0, 1])
+    gates[0].resolve([0])
+    await flush()
+    expect(started).toEqual([0, 1, 2])
+    gates[1].resolve([1])
+    gates[2].resolve([2])
+    await flush()
+    expect(started).toEqual([0, 1, 2, 3, 4])
+    gates[3].resolve([3])
+    gates[4].resolve([4])
+    expect(await result).toEqual([0, 1, 2, 3, 4])
+    expect(mostAtOnce).toBe(2)
+  })
+  it('should reject when a callback rejects or throws, leaving no rejection unhandled', async () => {
+    const boom = new Error('boom')
+    const fail: ((value: number) => number[] | Promise<number[]>)[] = [
+      () => {
+        throw boom
+      },
+      () => {
+        return Promise.reject(boom)
+      },
+    ]
+    for (const failing of fail) {
+      const called: number[] = []
+      const mapper = (value: number) => {
+        called.push(value)
+        return value === 2 ? failing(value) : [value]
+      }
+      await expect(flatMapArrayAsync([1, 2, 3, 4], mapper, { concurrency: 1 })).rejects.toBe(boom)
+      expect(called).toEqual([1, 2])
+      await expect(flatMapArrayAsync([1, 2, 3, 4], mapper)).rejects.toBe(boom)
+      await flush()
+    }
+  })
+  it('should reject with a RangeError on a concurrency that is not a whole number above 0', async () => {
+    const mapper = vi.fn((value: number) => {
+      return [value]
+    })
+    for (const concurrency of [0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY]) {
+      await expect(flatMapArrayAsync([1], mapper, { concurrency })).rejects.toThrow(RangeError)
+    }
+    expect(mapper).not.toHaveBeenCalled()
+  })
 
   describe('types', () => {
     it('should infer the result', () => {

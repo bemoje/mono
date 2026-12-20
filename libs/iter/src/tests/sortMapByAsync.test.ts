@@ -1,3 +1,5 @@
+import assert from 'node:assert'
+import { expect } from 'vitest'
 import { describe } from 'vitest'
 import { expectTypeOf } from 'vitest'
 import { it } from 'vitest'
@@ -17,9 +19,68 @@ declare const toBoolean: () => Promise<boolean>
 declare const withStop: (a: unknown, b: unknown, c: unknown, ctx: { stop: () => void }) => number
 
 describe(sortMapByAsync.name, () => {
-  it.todo('examples')
-  it.todo('should give a Map ordered by what the selector gives, awaited')
-  it.todo('should hand the callback the map')
+  it('examples', async () => {
+    await expect(
+      (async () => {
+        assert.deepStrictEqual(
+          [
+            ...(await sortMapByAsync(
+              new Map([
+                ['a', 'ccc'],
+                ['b', 'a'],
+              ]),
+              async (word) => {
+                return word.length
+              }
+            )),
+          ],
+          [
+            ['b', 'a'],
+            ['a', 'ccc'],
+          ],
+          'by an awaited rank'
+        )
+      })()
+    ).resolves.toBeUndefined()
+  })
+  it('should give a Map ordered by what the selector gives, awaited', async () => {
+    const input = new Map([
+      ['a', 2],
+      ['b', 3],
+      ['c', 1],
+    ])
+    const result = await sortMapByAsync(input, async (value) => {
+      return value
+    })
+    expect(result).toBeInstanceOf(Map)
+    expect([...result]).toEqual([
+      ['c', 1],
+      ['a', 2],
+      ['b', 3],
+    ])
+    expect([...input.keys()]).toEqual(['a', 'b', 'c'])
+  })
+  it('should hand the callback the map', async () => {
+    const map = new Map([['a', 1]])
+    const calls: unknown[][] = []
+    await sortMapByAsync(map, (...args) => {
+      calls.push(args)
+      return 0
+    })
+    expect(calls).toEqual([[1, 'a', map]])
+    expect(calls[0][2]).toBe(map)
+  })
+  it('should hand the options on', async () => {
+    await expect(
+      sortMapByAsync(
+        new Map([['a', 1]]),
+        (value) => {
+          return value
+        },
+        { concurrency: 0 }
+      )
+    ).rejects.toThrow(RangeError)
+  })
 
   describe('types', () => {
     it('should infer the result', () => {

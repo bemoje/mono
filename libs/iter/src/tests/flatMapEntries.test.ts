@@ -1,3 +1,5 @@
+import assert from 'node:assert'
+import { expect } from 'vitest'
 import { describe } from 'vitest'
 import { expectTypeOf } from 'vitest'
 import { flatMapEntries } from '../flatMapEntries'
@@ -18,9 +20,61 @@ declare const giveNumbers: () => number[]
 declare const givePairsLater: () => Promise<[string, number][]>
 
 describe(flatMapEntries.name, () => {
-  it.todo('examples')
-  it.todo('should give the pairs the mapper gives for each pair, one after another, as new pairs')
-  it.todo('should hand the callback (value, key, entries)')
+  it('examples', () => {
+    expect(() => {
+      assert.deepStrictEqual(
+        flatMapEntries(
+          [
+            ['a', 1],
+            ['b', 2],
+          ],
+          (value, key) => {
+            return [
+              [key, value],
+              [key + key, value],
+            ]
+          }
+        ),
+        [
+          ['a', 1],
+          ['aa', 1],
+          ['b', 2],
+          ['bb', 2],
+        ],
+        'pairs'
+      )
+    }).not.toThrow()
+  })
+  it('should give the pairs the mapper gives for each pair, one after another, as new pairs', () => {
+    const given: [string, number] = ['x', 0]
+    const result = flatMapEntries(
+      new Map([
+        ['a', 1],
+        ['b', 2],
+      ]),
+      (value, key) => {
+        return [[key, value], given]
+      }
+    )
+    expect(result).toEqual([
+      ['a', 1],
+      ['x', 0],
+      ['b', 2],
+      ['x', 0],
+    ])
+    expect(result[1]).not.toBe(given)
+    expect(Array.isArray(result)).toBe(true)
+  })
+  it('should hand the callback (value, key, entries)', () => {
+    const entries: [string, number][] = [['a', 1]]
+    const calls: unknown[][] = []
+    flatMapEntries(entries, (...args) => {
+      calls.push(args)
+      return []
+    })
+    expect(calls).toEqual([[1, 'a', entries]])
+    expect(calls[0][2]).toBe(entries)
+  })
 
   describe('types', () => {
     it('should infer the result', () => {

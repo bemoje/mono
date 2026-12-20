@@ -1,3 +1,5 @@
+import assert from 'node:assert'
+import { expect } from 'vitest'
 import { describe } from 'vitest'
 import { expectTypeOf } from 'vitest'
 import { it } from 'vitest'
@@ -17,10 +19,88 @@ declare const compareText: (a: number, b: number) => string
 declare const compareLater: (a: number, b: number) => Promise<number>
 
 describe(sortEntries.name, () => {
-  it.todo('examples')
-  it.todo('should give the pairs ordered by their values')
-  it.todo('should order the values as toSorted does with no comparator')
-  it.todo('should give new pairs and leave the input unchanged')
+  it('examples', () => {
+    expect(() => {
+      assert.deepStrictEqual(
+        sortEntries([
+          ['a', 3],
+          ['b', 1],
+        ]),
+        [
+          ['b', 1],
+          ['a', 3],
+        ],
+        'by the values'
+      )
+      assert.deepStrictEqual(
+        sortEntries(
+          new Map([
+            ['a', 1],
+            ['b', 3],
+          ]),
+          (x, y) => {
+            return y - x
+          }
+        ),
+        [
+          ['b', 3],
+          ['a', 1],
+        ],
+        'by a comparator'
+      )
+    }).not.toThrow()
+  })
+  it('should give the pairs ordered by their values', () => {
+    const entries: [string, number][] = [
+      ['a', 2],
+      ['b', 3],
+      ['c', 1],
+    ]
+    expect(
+      sortEntries(entries, (x, y) => {
+        return x - y
+      })
+    ).toEqual([
+      ['c', 1],
+      ['a', 2],
+      ['b', 3],
+    ])
+    expect(
+      sortEntries(entries, (x, y) => {
+        return y - x
+      })
+    ).toEqual([
+      ['b', 3],
+      ['a', 2],
+      ['c', 1],
+    ])
+  })
+  it('should order the values as toSorted does with no comparator', () => {
+    const entries: [string, number | undefined][] = [
+      ['a', 10],
+      ['b', undefined],
+      ['c', 9],
+      ['d', 1],
+    ]
+    expect(sortEntries(entries)).toEqual([
+      ['d', 1],
+      ['a', 10],
+      ['c', 9],
+      ['b', undefined],
+    ])
+  })
+  it('should give new pairs and leave the input unchanged', () => {
+    const entries: [string, number][] = [
+      ['a', 2],
+      ['b', 1],
+    ]
+    const result = sortEntries(entries)
+    expect(result[0]).not.toBe(entries[1])
+    expect(entries).toEqual([
+      ['a', 2],
+      ['b', 1],
+    ])
+  })
 
   describe('types', () => {
     it('should infer the result', () => {

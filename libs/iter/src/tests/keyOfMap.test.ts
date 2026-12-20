@@ -1,3 +1,5 @@
+import assert from 'node:assert'
+import { expect } from 'vitest'
 import { describe } from 'vitest'
 import { expectTypeOf } from 'vitest'
 import { it } from 'vitest'
@@ -15,8 +17,35 @@ declare const ages: Ages
 declare const pairs: [string, number][]
 
 describe(keyOfMap.name, () => {
-  it.todo('examples')
-  it.todo('should give the first key of the value in a Map')
+  it('examples', () => {
+    expect(() => {
+      assert.deepStrictEqual(
+        keyOfMap(
+          new Map([
+            ['a', 1],
+            ['b', 2],
+            ['c', 2],
+          ]),
+          2
+        ),
+        'b',
+        'the first key'
+      )
+    }).not.toThrow()
+  })
+  it('should give the first key of the value in a Map', () => {
+    expect(
+      keyOfMap(
+        new Map([
+          ['a', 1],
+          ['b', 2],
+          ['c', 2],
+        ]),
+        2
+      )
+    ).toBe('b')
+    expect(keyOfMap(new Map([['a', 1]]), 2)).toBeUndefined()
+  })
 
   describe('types', () => {
     it('should infer the result', () => {
