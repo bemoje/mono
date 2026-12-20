@@ -1,4 +1,6 @@
+import assert from 'node:assert'
 import { describe } from 'vitest'
+import { expect } from 'vitest'
 import { expectTypeOf } from 'vitest'
 import { forEachArrayAsync } from '../forEachArrayAsync'
 import { it } from 'vitest'
@@ -13,17 +15,209 @@ declare const readonlyNumbers: readonly number[]
 declare const visit: () => void
 declare const visitText: (value: string) => void
 
+const flush = () => {
+  return new Promise<void>((done) => {
+    setImmediate(done)
+  })
+}
 describe(forEachArrayAsync.name, () => {
-  it.todo('examples')
-  it.todo('should run the callback for each value and resolve once all are done')
-  it.todo('should hand the callback (value, index, array, ctx)')
-  it.todo('should await a callback that gives a promise')
-  it.todo('should handle an empty input')
-  it.todo('should run at most concurrency callbacks at once')
-  it.todo('should start no callback after stop')
-  it.todo('should start no callback after a stop before the first await, with no concurrency')
-  it.todo('should reject when a callback rejects or throws, leaving no rejection unhandled')
-  it.todo('should reject with a RangeError on a concurrency that is not a whole number above 0')
+  it('examples', async () => {
+    await expect(
+      (async () => {
+        const seen: string[] = []
+        await forEachArrayAsync(['a', 'b', 'c'], async (letter, index) => {
+          seen.push(`${index}${letter}`)
+        })
+        assert.deepStrictEqual(seen, ['0a', '1b', '2c'], 'all, one by one if concurrency is 1')
+        const first: string[] = []
+        await forEachArrayAsync(
+          ['a', 'b', 'c'],
+          (letter, _index, _array, ctx) => {
+            first.push(letter)
+            ctx.stop()
+          },
+          { concurrency: 1 }
+        )
+        assert.deepStrictEqual(first, ['a'], 'stop')
+      })()
+    ).resolves.toBeUndefined()
+  })
+  it('should run the callback for each value and resolve once all are done', async () => {
+    const gates = [Promise.withResolvers<void>(), Promise.withResolvers<void>()]
+    const started: number[] = []
+    let isSettled = false
+    const run = forEachArrayAsync([0, 1], async (value) => {
+      started.push(value)
+      await gates[value]?.promise
+    }).then(() => {
+      isSettled = true
+    })
+    expect(started).toEqual([0, 1])
+    gates[1]?.resolve()
+    await flush()
+    expect(isSettled).toBe(false)
+    gates[0]?.resolve()
+    await run
+    expect(isSettled).toBe(true)
+    await expect(
+      forEachArrayAsync([1], () => {
+        return 'ignored'
+      })
+    ).resolves.toBeUndefined()
+  })
+  it('should hand the callback (value, index, array, ctx)', async () => {
+    const input = ['a', 'b']
+    const calls: unknown[][] = []
+    await forEachArrayAsync(input, (...args) => {
+      calls.push(args)
+    })
+    expect(calls).toEqual([
+      ['a', 0, input, { stop: expect.any(Function) }],
+      ['b', 1, input, { stop: expect.any(Function) }],
+    ])
+    expect(
+      calls.every((call) => {
+        return call[2] === input
+      })
+    ).toBe(true)
+    expect(calls[0]?.[3]).toBe(calls[1]?.[3])
+  })
+  it('should await a callback that gives a promise', async () => {
+    const gate = Promise.withResolvers<void>()
+    let isSettled = false
+    const run = forEachArrayAsync([1], () => {
+      return gate.promise
+    }).then(() => {
+      isSettled = true
+    })
+    await flush()
+    expect(isSettled).toBe(false)
+    gate.resolve()
+    await run
+    expect(isSettled).toBe(true)
+  })
+  it('should handle an empty input', async () => {
+    const seen: unknown[] = []
+    await forEachArrayAsync([], (value) => {
+      seen.push(value)
+    })
+    expect(seen).toEqual([])
+  })
+  it('should run at most concurrency callbacks at once', async () => {
+    const gates = [0, 1, 2, 3, 4].map(() => {
+      return Promise.withResolvers<void>()
+    })
+    const started: number[] = []
+    let running = 0
+    let peak = 0
+    const run = forEachArrayAsync(
+      gates,
+      async (_gate, index) => {
+        started.push(index)
+        running++
+        peak = Math.max(peak, running)
+        await gates[index]?.promise
+        running--
+      },
+      { concurrency: 2 }
+    )
+    await flush()
+    expect(started).toEqual([0, 1])
+    gates[0]?.resolve()
+    await flush()
+    expect(started).toEqual([0, 1, 2])
+    for (const gate of gates) {
+      gate.resolve()
+      await flush()
+    }
+    await run
+    expect(started).toEqual([0, 1, 2, 3, 4])
+    expect(peak).toBe(2)
+  })
+  it('should start no callback after stop', async () => {
+    const gates = [0, 1, 2].map(() => {
+      return Promise.withResolvers<void>()
+    })
+    const started: number[] = []
+    const finished: number[] = []
+    const run = forEachArrayAsync(
+      [0, 1, 2],
+      async (value, _index, _array, ctx) => {
+        started.push(value)
+        await gates[value]?.promise
+        finished.push(value)
+        if (value === 0) {
+          ctx.stop()
+        }
+      },
+      { concurrency: 2 }
+    )
+    await flush()
+    gates[0]?.resolve()
+    await flush()
+    expect(started).toEqual([0, 1])
+    gates[1]?.resolve()
+    await run
+    expect(finished).toEqual([0, 1])
+    expect(started).toEqual([0, 1])
+  })
+  it('should start no callback after a stop before the first await, with no concurrency', async () => {
+    const early: number[] = []
+    await forEachArrayAsync([1, 2, 3], async (value, _index, _array, ctx) => {
+      early.push(value)
+      ctx.stop()
+    })
+    expect(early).toEqual([1])
+    const late: number[] = []
+    await forEachArrayAsync([1, 2, 3], async (value, _index, _array, ctx) => {
+      late.push(value)
+      await Promise.resolve()
+      ctx.stop()
+    })
+    expect(late).toEqual([1, 2, 3])
+  })
+  it('should reject when a callback rejects or throws, leaving no rejection unhandled', async () => {
+    const unhandled: unknown[] = []
+    const onUnhandled = (reason: unknown) => {
+      unhandled.push(reason)
+    }
+    process.on('unhandledRejection', onUnhandled)
+    const started: number[] = []
+    await expect(
+      forEachArrayAsync(
+        [1, 2, 3],
+        async (value) => {
+          started.push(value)
+          throw new Error(`rejected ${value}`)
+        },
+        { concurrency: 1 }
+      )
+    ).rejects.toThrow('rejected 1')
+    expect(started).toEqual([1])
+    await expect(
+      forEachArrayAsync([1, 2], (value) => {
+        throw new Error(`thrown ${value}`)
+      })
+    ).rejects.toThrow('thrown 1')
+    await flush()
+    process.off('unhandledRejection', onUnhandled)
+    expect(unhandled).toEqual([])
+  })
+  it('should reject with a RangeError on a concurrency that is not a whole number above 0', async () => {
+    const seen: unknown[] = []
+    for (const concurrency of [0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY]) {
+      await expect(
+        forEachArrayAsync(
+          [1],
+          (value) => {
+            seen.push(value)
+          },
+          { concurrency }
+        )
+      ).rejects.toThrow(RangeError)
+    }
+    expect(seen).toEqual([])
+  })
 
   describe('types', () => {
     it('should infer the result', () => {

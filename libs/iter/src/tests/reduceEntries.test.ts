@@ -1,7 +1,9 @@
+import assert from 'node:assert'
 import { describe } from 'vitest'
+import { expect } from 'vitest'
 import { expectTypeOf } from 'vitest'
-import { reduceEntries } from '../reduceEntries'
 import { it } from 'vitest'
+import { reduceEntries } from '../reduceEntries'
 
 // Never called: the types are what is checked, by the typecheck
 const typeOnly = (check: () => unknown) => {
@@ -18,9 +20,86 @@ declare const toText: (text: string, value: number) => string
 declare const toTextLater: (text: string, value: number) => Promise<string>
 
 describe(reduceEntries.name, () => {
-  it.todo('examples')
-  it.todo('should hand the reducer (accumulator, value, key, entries)')
-  it.todo('should start from the first value, not the first pair, with no first value')
+  it('examples', () => {
+    expect(() => {
+      assert.strictEqual(
+        reduceEntries(
+          [
+            ['ann', 31],
+            ['bo', 7],
+          ],
+          (sum, age) => {
+            return sum + age
+          }
+        ),
+        38,
+        'with no first value'
+      )
+      assert.strictEqual(
+        reduceEntries(
+          [
+            ['ann', 31],
+            ['bo', 7],
+          ],
+          (text, age, name) => {
+            return `${text}${name}:${age} `
+          },
+          ''
+        ),
+        'ann:31 bo:7 ',
+        'with a first value'
+      )
+    }).not.toThrow()
+  })
+  it('should hand the reducer (accumulator, value, key, entries)', () => {
+    const input: [string, number][] = [
+      ['a', 1],
+      ['b', 2],
+      ['c', 3],
+    ]
+    const calls: unknown[][] = []
+    const result = reduceEntries(
+      input,
+      (...args) => {
+        calls.push(args)
+        return args[0] + args[1]
+      },
+      0
+    )
+    expect(result).toBe(6)
+    expect(calls).toEqual([
+      [0, 1, 'a', input],
+      [1, 2, 'b', input],
+      [3, 3, 'c', input],
+    ])
+    expect(
+      calls.every((call) => {
+        return call[3] === input
+      })
+    ).toBe(true)
+  })
+  it('should start from the first value, not the first pair, with no first value', () => {
+    const input: [string, number][] = [
+      ['a', 1],
+      ['b', 2],
+      ['c', 3],
+    ]
+    const calls: unknown[][] = []
+    const result = reduceEntries(input, (...args) => {
+      calls.push(args)
+      return args[0] + args[1]
+    })
+    expect(result).toBe(6)
+    expect(calls).toEqual([
+      [1, 2, 'b', input],
+      [3, 3, 'c', input],
+    ])
+    expect(
+      calls.every((call) => {
+        return call[3] === input
+      })
+    ).toBe(true)
+  })
 
   describe('types', () => {
     it('should infer the result', () => {

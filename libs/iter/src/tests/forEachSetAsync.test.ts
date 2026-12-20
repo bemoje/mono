@@ -1,4 +1,6 @@
+import assert from 'node:assert'
 import { describe } from 'vitest'
+import { expect } from 'vitest'
 import { expectTypeOf } from 'vitest'
 import { forEachSetAsync } from '../forEachSetAsync'
 import { it } from 'vitest'
@@ -16,8 +18,33 @@ declare const visit: () => void
 declare const visitText: (value: string) => void
 
 describe(forEachSetAsync.name, () => {
-  it.todo('examples')
-  it.todo('should hand the callback (value, value, set, ctx)')
+  it('examples', async () => {
+    await expect(
+      (async () => {
+        const seen: string[] = []
+        await forEachSetAsync(new Set(['a', 'b']), async (letter, key) => {
+          seen.push(`${key}${letter}`)
+        })
+        assert.deepStrictEqual(seen, ['aa', 'bb'], 'the key is the value')
+      })()
+    ).resolves.toBeUndefined()
+  })
+  it('should hand the callback (value, value, set, ctx)', async () => {
+    const input = new Set(['a', 'b'])
+    const calls: unknown[][] = []
+    await forEachSetAsync(input, (...args) => {
+      calls.push(args)
+    })
+    expect(calls).toEqual([
+      ['a', 'a', input, { stop: expect.any(Function) }],
+      ['b', 'b', input, { stop: expect.any(Function) }],
+    ])
+    expect(
+      calls.every((call) => {
+        return call[2] === input
+      })
+    ).toBe(true)
+  })
 
   describe('types', () => {
     it('should infer the result', () => {

@@ -1,7 +1,9 @@
+import assert from 'node:assert'
 import { describe } from 'vitest'
+import { expect } from 'vitest'
 import { expectTypeOf } from 'vitest'
-import { reduceRightSet } from '../reduceRightSet'
 import { it } from 'vitest'
+import { reduceRightSet } from '../reduceRightSet'
 
 // Never called: the types are what is checked, by the typecheck
 const typeOnly = (check: () => unknown) => {
@@ -17,9 +19,61 @@ declare const toText: (text: string, value: number) => string
 declare const toTextLater: (text: string, value: number) => Promise<string>
 
 describe(reduceRightSet.name, () => {
-  it.todo('examples')
-  it.todo('should reduce from the last value to the first')
-  it.todo('should hand the reducer (accumulator, value, value, set)')
+  it('examples', () => {
+    expect(() => {
+      assert.strictEqual(
+        reduceRightSet(new Set([1, 2, 3]), (sum, value) => {
+          return sum + value
+        }),
+        6,
+        'with no first value'
+      )
+      assert.strictEqual(
+        reduceRightSet(
+          new Set([1, 2, 3]),
+          (text, value) => {
+            return `${text}${value}`
+          },
+          ''
+        ),
+        '321',
+        'with a first value'
+      )
+    }).not.toThrow()
+  })
+  it('should reduce from the last value to the first', () => {
+    const input = new Set([1, 2, 3])
+    const seen: number[] = []
+    const result = reduceRightSet(input, (accumulator, value) => {
+      seen.push(value)
+      return accumulator * 10 + value
+    })
+    expect(result).toBe(321)
+    expect(seen).toEqual([2, 1])
+  })
+  it('should hand the reducer (accumulator, value, value, set)', () => {
+    const input = new Set([1, 2, 3])
+    const calls: unknown[][] = []
+    const result = reduceRightSet(
+      input,
+      (...args) => {
+        calls.push(args)
+        return args[0] + args[1]
+      },
+      0
+    )
+    expect(result).toBe(6)
+    expect(calls).toEqual([
+      [0, 3, 3, input],
+      [3, 2, 2, input],
+      [5, 1, 1, input],
+    ])
+    expect(
+      calls.every((call) => {
+        return call[3] === input
+      })
+    ).toBe(true)
+  })
 
   describe('types', () => {
     it('should infer the result', () => {

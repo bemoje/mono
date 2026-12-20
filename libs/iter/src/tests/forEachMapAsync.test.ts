@@ -1,4 +1,6 @@
+import assert from 'node:assert'
 import { describe } from 'vitest'
+import { expect } from 'vitest'
 import { expectTypeOf } from 'vitest'
 import { forEachMapAsync } from '../forEachMapAsync'
 import { it } from 'vitest'
@@ -16,8 +18,42 @@ declare const visit: () => void
 declare const visitText: (value: string) => void
 
 describe(forEachMapAsync.name, () => {
-  it.todo('examples')
-  it.todo('should hand the callback (value, key, map, ctx)')
+  it('examples', async () => {
+    await expect(
+      (async () => {
+        const seen: string[] = []
+        await forEachMapAsync(
+          new Map([
+            ['ann', 31],
+            ['bo', 7],
+          ]),
+          async (age, name) => {
+            seen.push(`${name}:${age}`)
+          }
+        )
+        assert.deepStrictEqual(seen, ['ann:31', 'bo:7'], 'value, then key')
+      })()
+    ).resolves.toBeUndefined()
+  })
+  it('should hand the callback (value, key, map, ctx)', async () => {
+    const input = new Map([
+      ['a', 1],
+      ['b', 2],
+    ])
+    const calls: unknown[][] = []
+    await forEachMapAsync(input, (...args) => {
+      calls.push(args)
+    })
+    expect(calls).toEqual([
+      [1, 'a', input, { stop: expect.any(Function) }],
+      [2, 'b', input, { stop: expect.any(Function) }],
+    ])
+    expect(
+      calls.every((call) => {
+        return call[2] === input
+      })
+    ).toBe(true)
+  })
 
   describe('types', () => {
     it('should infer the result', () => {

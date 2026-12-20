@@ -1,7 +1,9 @@
+import assert from 'node:assert'
 import { describe } from 'vitest'
+import { expect } from 'vitest'
 import { expectTypeOf } from 'vitest'
-import { reduceSet } from '../reduceSet'
 import { it } from 'vitest'
+import { reduceSet } from '../reduceSet'
 
 // Never called: the types are what is checked, by the typecheck
 const typeOnly = (check: () => unknown) => {
@@ -17,8 +19,51 @@ declare const toText: (text: string, value: number) => string
 declare const toTextLater: (text: string, value: number) => Promise<string>
 
 describe(reduceSet.name, () => {
-  it.todo('examples')
-  it.todo('should hand the reducer (accumulator, value, value, set)')
+  it('examples', () => {
+    expect(() => {
+      assert.strictEqual(
+        reduceSet(new Set([1, 2, 3]), (sum, value) => {
+          return sum + value
+        }),
+        6,
+        'with no first value'
+      )
+      assert.strictEqual(
+        reduceSet(
+          new Set([1, 2, 3]),
+          (text, value) => {
+            return `${text}${value}`
+          },
+          ''
+        ),
+        '123',
+        'with a first value'
+      )
+    }).not.toThrow()
+  })
+  it('should hand the reducer (accumulator, value, value, set)', () => {
+    const input = new Set([1, 2, 3])
+    const calls: unknown[][] = []
+    const result = reduceSet(
+      input,
+      (...args) => {
+        calls.push(args)
+        return args[0] + args[1]
+      },
+      0
+    )
+    expect(result).toBe(6)
+    expect(calls).toEqual([
+      [0, 1, 1, input],
+      [1, 2, 2, input],
+      [3, 3, 3, input],
+    ])
+    expect(
+      calls.every((call) => {
+        return call[3] === input
+      })
+    ).toBe(true)
+  })
 
   describe('types', () => {
     it('should infer the result', () => {

@@ -1,7 +1,9 @@
+import assert from 'node:assert'
 import { describe } from 'vitest'
+import { expect } from 'vitest'
 import { expectTypeOf } from 'vitest'
-import { reduceMap } from '../reduceMap'
 import { it } from 'vitest'
+import { reduceMap } from '../reduceMap'
 
 // Never called: the types are what is checked, by the typecheck
 const typeOnly = (check: () => unknown) => {
@@ -17,8 +19,64 @@ declare const toText: (text: string, value: number) => string
 declare const toTextLater: (text: string, value: number) => Promise<string>
 
 describe(reduceMap.name, () => {
-  it.todo('examples')
-  it.todo('should hand the reducer (accumulator, value, key, map)')
+  it('examples', () => {
+    expect(() => {
+      assert.strictEqual(
+        reduceMap(
+          new Map([
+            ['ann', 31],
+            ['bo', 7],
+          ]),
+          (sum, age) => {
+            return sum + age
+          }
+        ),
+        38,
+        'with no first value'
+      )
+      assert.strictEqual(
+        reduceMap(
+          new Map([
+            ['ann', 31],
+            ['bo', 7],
+          ]),
+          (text, age, name) => {
+            return `${text}${name}:${age} `
+          },
+          ''
+        ),
+        'ann:31 bo:7 ',
+        'with a first value'
+      )
+    }).not.toThrow()
+  })
+  it('should hand the reducer (accumulator, value, key, map)', () => {
+    const input = new Map([
+      ['a', 1],
+      ['b', 2],
+      ['c', 3],
+    ])
+    const calls: unknown[][] = []
+    const result = reduceMap(
+      input,
+      (...args) => {
+        calls.push(args)
+        return args[0] + args[1]
+      },
+      0
+    )
+    expect(result).toBe(6)
+    expect(calls).toEqual([
+      [0, 1, 'a', input],
+      [1, 2, 'b', input],
+      [3, 3, 'c', input],
+    ])
+    expect(
+      calls.every((call) => {
+        return call[3] === input
+      })
+    ).toBe(true)
+  })
 
   describe('types', () => {
     it('should infer the result', () => {
