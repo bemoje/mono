@@ -7,12 +7,15 @@ import { pairsOfObject } from './internal/pairsOfObject'
  * keeps the earlier one's place. Keys that look like whole numbers still come first, in rising order: the language
  * orders them so. Typed `A & B`, as `Object.assign`: a key both have with different types is `never`.
  */
-export function concatObjects<A extends object, B extends object>(first: A, second: B): A & B
+export function concatObjects<A extends object, B extends object>(
+  first: A,
+  second: B
+): { [K in keyof (A & B)]: (A & B)[K] }
 export function concatObjects<A extends object, B extends object, C extends object>(
   first: A,
   second: B,
   third: C
-): A & B & C
+): { [K in keyof (A & B & C)]: (A & B & C)[K] }
 export function concatObjects<T extends object>(...objects: T[]): T
 export function concatObjects(...objects: object[]): object {
   const pairs = objects.map((object) => {

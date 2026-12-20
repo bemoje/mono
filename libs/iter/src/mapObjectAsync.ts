@@ -9,7 +9,7 @@ export async function mapObjectAsync<T extends object, R>(
   object: T,
   mapper: (value: T[keyof T & string], key: keyof T & string, object: T) => R | PromiseLike<R>,
   options?: { concurrency?: number }
-): Promise<Record<keyof T & string, R>> {
+): Promise<{ [K in keyof T & string]: R }> {
   const pairs = await mapEntriesAsync(
     pairsOfObject(object),
     (value, key) => {

@@ -62,10 +62,17 @@ describe(concatObjects.name, () => {
   describe('types', () => {
     it('should infer the result', () => {
       typeOnly(() => {
-        expectTypeOf(concatObjects(user, { email: 'ann@example.com' })).toEqualTypeOf<User & { email: string }>()
-        expectTypeOf(concatObjects(user, { email: 'ann@example.com' }, { admin: true })).toEqualTypeOf<
-          User & { email: string } & { admin: boolean }
-        >()
+        expectTypeOf(concatObjects(user, { email: 'ann@example.com' })).toEqualTypeOf<{
+          name: string
+          age: number
+          email: string
+        }>()
+        expectTypeOf(concatObjects(user, { email: 'ann@example.com' }, { admin: true })).toEqualTypeOf<{
+          name: string
+          age: number
+          email: string
+          admin: boolean
+        }>()
         expectTypeOf(concatObjects(user, user, user, user)).toEqualTypeOf<User>()
         expectTypeOf(concatObjects(user)).toEqualTypeOf<User>()
         expectTypeOf(concatObjects(...users)).toEqualTypeOf<User>()
@@ -74,7 +81,7 @@ describe(concatObjects.name, () => {
 
     it('should take each input form', () => {
       typeOnly(() => {
-        expectTypeOf(concatObjects({ a: 1 }, { b: 'x' })).toEqualTypeOf<{ a: number } & { b: string }>()
+        expectTypeOf(concatObjects({ a: 1 }, { b: 'x' })).toEqualTypeOf<{ a: number; b: string }>()
       })
     })
 

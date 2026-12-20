@@ -8,7 +8,7 @@ import { pairsOfObject } from './internal/pairsOfObject'
 export function mapObject<T extends object, R>(
   object: T,
   mapper: (value: T[keyof T & string], key: keyof T & string, object: T) => R
-): Record<keyof T & string, R> {
+): { [K in keyof T & string]: R } {
   const pairs = mapEntries(pairsOfObject(object), (value, key) => {
     return mapper(value, key, object)
   })
