@@ -3,4 +3,4 @@
 '@bemoje/cli': patch
 ---
 
-`filterObject` and `mapObjectKeys` moved to `@bemoje/iter`: import them from `@bemoje/iter/filterObject` and `@bemoje/iter/mapObjectKeys`. `filterObject` with a boolean predicate now gives a `Partial` of the object. The cli takes `filterObject` from there.
+`filterObject`, `mapObjectKeys` and `sortKeys` are gone from `@bemoje/object`: use `filter`, `mapKeys` and `sortKeys` of `@bemoje/iter`, which take an object. `filter` with a boolean predicate gives a `Partial` of the object. The cli uses `filter`.

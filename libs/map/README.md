@@ -17,8 +17,8 @@ Extended Map class and utilities for sorting, filtering, mapping, and managing k
 - [**mapGetOrDefault**](./src/mapGetOrDefault.ts): Gets a value from a map or creates it using a factory function if it doesn't exist.
 - [**mapLoad**](./src/mapLoad.ts): Loads multiple entries into the map from an iterable.
 - [**mapReverse**](./src/mapReverse.ts): Reverses the order of entries in a Map.
+- [**mapSort**](./src/mapSort.ts): Sorts the map entries using a custom comparison function and updates the map in place. This is Map-specific because it maintains insertion order.
 - [**mapUpdate**](./src/mapUpdate.ts): Updates a value in the map using an update function.
-- [**sort**](./src/sort.ts): Sorts the map entries using a custom comparison function and updates the map in place. This is Map-specific because it maintains insertion order.
 - [**sortByKeys**](./src/sortByKeys.ts): Sorts the map entries by their keys and updates the map in place.
 - [**sortByValues**](./src/sortByValues.ts): Sorts the map entries by their values and updates the map in place.
 - [**toMap**](./src/toMap.ts): Converts a GenericMap to a native Map.

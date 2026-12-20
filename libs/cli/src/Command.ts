@@ -41,7 +41,7 @@ import type { SubcommandNameOf } from './types/SubcommandNameOf'
 import colors from 'ansi-colors'
 import { createArgument } from './lib/internal/createArgument'
 import { createOption } from './lib/internal/createOption'
-import { filterObject } from '@bemoje/iter/filterObject'
+import { filter } from '@bemoje/iter/filter'
 import { findCommand } from './findCommand'
 import { findCommandLineErrors } from './lib/internal/findCommandLineErrors'
 import { findFirstArgumentIndex } from './lib/internal/findFirstArgumentIndex'
@@ -643,7 +643,7 @@ export class Command<
       name: this.name,
       argv,
       args: line.args as Arguments,
-      opts: filterObject(line.values, (value) => {
+      opts: filter(line.values, (value) => {
         return value !== undefined
       }) as Options & O,
       errors: findCommandLineErrors(this, line),

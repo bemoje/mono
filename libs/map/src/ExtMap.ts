@@ -1,23 +1,22 @@
 import { defineMethod } from '@bemoje/object/defineMethod'
 import { entriesArray } from './entriesArray'
 import { entriesOf } from '@bemoje/object/entriesOf'
-import { filterMap } from '@bemoje/iter/filterMap'
+import { filter } from '@bemoje/iter/filter'
 import { isIterable } from 'iter-tools'
 import { keysArray } from './keysArray'
 import { mapGetOrDefault } from './mapGetOrDefault'
-import { mapIterable } from '@bemoje/iter/mapIterable'
 import { mapLoad } from './mapLoad'
-import { mapMap } from '@bemoje/iter/mapMap'
-import { mapMapKeys } from '@bemoje/iter/mapMapKeys'
+import { map } from '@bemoje/iter/map'
+import { mapKeys } from '@bemoje/iter/mapKeys'
 import { mapReverse } from './mapReverse'
 import { mapUpdate } from './mapUpdate'
-import { reduceMap } from '@bemoje/iter/reduceMap'
-import { sort } from './sort'
+import { reduce } from '@bemoje/iter/reduce'
+import { mapSort } from './mapSort'
 import { sortByKeys } from './sortByKeys'
 import { sortByValues } from './sortByValues'
 import { thisify } from '@bemoje/fn/thisify'
 import { toMap } from './toMap'
-import { objectFromEntries } from '@bemoje/iter/objectFromEntries'
+import { toObject } from '@bemoje/iter/toObject'
 import { transformReturnValue } from '@bemoje/fn/transformReturnValue'
 import { valuesArray } from './valuesArray'
 
@@ -150,16 +149,16 @@ export class ExtMap<K = any, V = any> extends Map<K, V> {
 
 // The mapper of ExtMap.map takes the value first, as the mappers of the other methods do
 function mapPairs<K, V, NewK, NewV>(
-  map: Iterable<[K, V]>,
+  pairs: Iterable<[K, V]>,
   mapper: (value: V, key: K) => [NewK, NewV]
 ): Iterable<[NewK, NewV]> {
-  return mapIterable(map, ([key, value]) => {
+  return map.iterable(pairs, ([key, value]) => {
     return mapper(value, key)
   })
 }
 
 defineMethod(ExtMap.prototype, 'load', thisify(mapLoad))
-defineMethod(ExtMap.prototype, 'sort', thisify(sort))
+defineMethod(ExtMap.prototype, 'sort', thisify(mapSort))
 defineMethod(ExtMap.prototype, 'sortByKeys', thisify(sortByKeys))
 defineMethod(ExtMap.prototype, 'sortByValues', thisify(sortByValues))
 defineMethod(ExtMap.prototype, 'reverse', thisify(mapReverse))
@@ -168,8 +167,27 @@ defineMethod(ExtMap.prototype, 'getOrDefault', thisify(mapGetOrDefault))
 defineMethod(ExtMap.prototype, 'keysArray', thisify(keysArray))
 defineMethod(ExtMap.prototype, 'valuesArray', thisify(valuesArray))
 defineMethod(ExtMap.prototype, 'entriesArray', thisify(entriesArray))
-defineMethod(ExtMap.prototype, 'toObject', thisify(objectFromEntries))
+defineMethod(ExtMap.prototype, 'toObject', thisify(toObject))
 defineMethod(ExtMap.prototype, 'toMap', thisify(toMap))
+// The Map forms of the helpers of @bemoje/iter, each as the one signature a method of ExtMap is made from
+const reduceMap: <K, V, R>(
+  map: ReadonlyMap<K, V>,
+  reducer: (accumulator: R, value: V, key: K, map: ReadonlyMap<K, V>) => R,
+  initial: R
+) => R = reduce
+const mapMapKeys: <K, V, K2>(
+  map: ReadonlyMap<K, V>,
+  mapper: (key: K, value: V, map: ReadonlyMap<K, V>) => K2
+) => Map<K2, V> = mapKeys
+const mapMap: <K, V, R>(
+  map: ReadonlyMap<K, V>,
+  mapper: (value: V, key: K, map: ReadonlyMap<K, V>) => R
+) => Map<K, R> = map
+const filterMap: <K, V>(
+  map: ReadonlyMap<K, V>,
+  predicate: (value: V, key: K, map: ReadonlyMap<K, V>) => boolean
+) => Map<K, V> = filter
+
 defineMethod(ExtMap.prototype, 'reduce', thisify(reduceMap))
 defineMethod(ExtMap.prototype, 'map', thisify(transformReturnValue(mapPairs, ExtMap.fromIterable)))
 defineMethod(ExtMap.prototype, 'mapKeys', thisify(transformReturnValue(mapMapKeys, ExtMap.fromIterable)))

@@ -89,7 +89,6 @@
     "./setNonEnumerable": "./src/setNonEnumerable.ts",
     "./setNonWritable": "./src/setNonWritable.ts",
     "./setWritable": "./src/setWritable.ts",
-    "./sortKeys": "./src/sortKeys.ts",
     "./sortKeysLike": "./src/sortKeysLike.ts",
     "./staticClassKeysOf": "./src/staticClassKeysOf.ts",
     "./toError": "./src/toError.ts",

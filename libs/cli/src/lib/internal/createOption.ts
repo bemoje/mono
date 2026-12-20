@@ -1,7 +1,7 @@
 import type { Option } from '../../types/Option'
 import type { OptionOptions } from '../../types/OptionOptions'
 import type { OptionUsage } from '../../types/OptionUsage'
-import { filterObject } from '@bemoje/iter/filterObject'
+import { filter } from '@bemoje/iter/filter'
 import { parseOptionFlags } from '../../parseOptionFlags'
 
 /** Create an option descriptor from its flags (`[-s, ]--long [<value>|[value]|<value...>|[value...]]`) and options */
@@ -13,7 +13,7 @@ export function createOption<Long extends string>(
   const option: Option = { flags, short, long, name, description: '', ...valueTraits(flags, argName) }
   return Object.assign(
     option,
-    filterObject(opts, (value) => {
+    filter(opts, (value) => {
       return value !== undefined
     })
   )

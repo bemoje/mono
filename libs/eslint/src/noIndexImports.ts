@@ -12,8 +12,8 @@ const PACKAGE_NAME = /^(?:@[^./:\\][^/:\\]*\/)?[^./:\\@][^/:\\]*$/
 
 /**
  * Require a name imported from a workspace package to come from the subpath of the file that exports it, not from
- * the package's index: `import { filterObject } from '@bemoje/iter'` becomes
- * `import { filterObject } from '@bemoje/iter/filterObject'`. The index loads every file of the package; the
+ * the package's index: `import { filter } from '@bemoje/iter'` becomes
+ * `import { filter } from '@bemoje/iter/filter'`. The index loads every file of the package; the
  * subpath loads one. The subpaths are the `exports` of the package's package.json that point at one file.
  */
 export const noIndexImports = createRule({

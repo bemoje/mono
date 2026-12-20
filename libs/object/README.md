@@ -68,7 +68,6 @@ Comprehensive object manipulation utilities for property definition, traversal, 
 - [**setNonEnumerable**](./src/setNonEnumerable.ts): Sets the specified properties of an object as non-enumerable.
 - [**setNonWritable**](./src/setNonWritable.ts): Sets the specified properties of an object to be non-writable.
 - [**setWritable**](./src/setWritable.ts): Sets the specified properties of an object to be non-writable.
-- [**sortKeys**](./src/sortKeys.ts): Sort an object's keys.
 - [**sortKeysLike**](./src/sortKeysLike.ts): Sorts the keys of an object in the given order.
 - [**staticClassKeysOf**](./src/staticClassKeysOf.ts): Returns the static string-property keys of a class but without the natively built-in keys 'length', 'name', and 'prototype'.
 - [**toError**](./src/toError.ts): The thrown value as an Error: an Error as it is, also of another realm where the runtime has `Error.isError`, any other value wrapped, as the `cause` of an Error with its text as the message ('Unknown error occurred.' for `null`, `undefined`, `''` and a value that cannot be made text). Never throws.
@@ -113,7 +112,7 @@ defineLazyProperty(obj, 'config', () => loadExpensiveConfig())
 
 ### Filter and Map Objects
 
-`filterObject`, `mapObject` and `mapObjectKeys` are in `@bemoje/iter`.
+What `filterObject`, `mapObject` and `mapObjectKeys` did is `filter`, `map` and `mapKeys` of `@bemoje/iter`.
 
 ```ts
 import { filterObjectMutable, mapObjectEntries } from '@bemoje/object'

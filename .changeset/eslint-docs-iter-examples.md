@@ -2,4 +2,4 @@
 '@bemoje/eslint': patch
 ---
 
-The examples of `no-index-imports` and `no-self-imports` import `filterObject` from `@bemoje/iter`, where it now is.
+The examples of `no-index-imports`, `no-self-imports` and `unique-export-names` use `filter` of `@bemoje/iter`, which took the place of `filterObject`.

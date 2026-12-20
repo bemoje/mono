@@ -18,8 +18,8 @@ Custom ESLint plugin and rule utilities for consistent code style in TypeScript 
 - [**enforceSplitImports**](./src/enforceSplitImports.ts): A ready-made ESLint flat config entry that turns the rule `split-imports` on as an error: one import declaration per imported name. Put it in the list a config file exports, with no plugin to register and no rule name to type.
 - [**noBareRethrow**](./src/noBareRethrow.ts): Disallow throwing a caught value on as it is, as it may be no Error: the parameter of a `catch` clause, or the first parameter of a rejection handler written in place (the first argument of `.catch()`, the second of `.then()`), whatever its name, also through `as`, `!` or `satisfies` and as a branch of `?:`, `??` or `||`. A name is resolved by its scope, so an inner function's own parameter of the same name is not one. An alias, a parameter written to and a handler declared elsewhere are not followed.
 - [**noBlankLineBetweenCommentAndDeclaration**](./src/noBlankLineBetweenCommentAndDeclaration.ts): Enforce no blank lines between block comments and the next declaration. A file's header, the comment that nothing comes before, is left alone.
-- [**noIndexImports**](./src/noIndexImports.ts): Require a name imported from a workspace package to come from the subpath of the file that exports it, not from the package's index: `import { filterObject } from '@bemoje/iter'` becomes `import { filterObject } from '@bemoje/iter/filterObject'`. The index loads every file of the package; the subpath loads one. The subpaths are the `exports` of the package's package.json that point at one file.
-- [**noSelfImports**](./src/noSelfImports.ts): Require a file to import the files of its own package by a relative path, not by the package's name or a subpath of it: in `@bemoje/iter`, `import { filterObject } from '@bemoje/iter'` becomes `from './filterObject'`. The fix points at the file of the package's `exports` that the import names: the subpath's, the one file that exports every imported name, or else the index. Where `exports` name no such file, or it is not there, it is only reported.
+- [**noIndexImports**](./src/noIndexImports.ts): Require a name imported from a workspace package to come from the subpath of the file that exports it, not from the package's index: `import { filter } from '@bemoje/iter'` becomes `import { filter } from '@bemoje/iter/filter'`. The index loads every file of the package; the subpath loads one. The subpaths are the `exports` of the package's package.json that point at one file.
+- [**noSelfImports**](./src/noSelfImports.ts): Require a file to import the files of its own package by a relative path, not by the package's name or a subpath of it: in `@bemoje/iter`, `import { filter } from '@bemoje/iter'` becomes `from './filter'`. The fix points at the file of the package's `exports` that the import names: the subpath's, the one file that exports every imported name, or else the index. Where `exports` name no such file, or it is not there, it is only reported.
 - [**oneNamedExport**](./src/oneNamedExport.ts): Require a file to export one name. Names are counted, not statements: the overloads of a function are one name, and so are a value and a type of the same name (`export const Foo` and `export type Foo`); `export { a, b }` is two names, and `export { a as b }` is the name `b`. Each name after the one that stays is reported. `export * from` is not counted, so an index file of re-exports is left alone. A default export is not a second name, and it is allowed only as the file's named export under a second name (`export function foo` and `export default foo`), so the export has one name everywhere. The one name is also the name of the file, the part of its base name before the first dot: `src/foo.ts` exports `foo`; with the option `matchFilename: false`, only the names are counted.
 - [**splitImports**](./src/splitImports.ts): Require one import declaration per imported name: `import { a, b } from 'mod'` becomes two declarations.
 - [**uniqueExportNames**](./src/uniqueExportNames.ts): Require every file that the globs of the option `files` name to have a name that no other of those files has, in another folder. A file exports the name it has (`src/foo.ts` exports `foo`), so two files of the same name are two exports of the same name: with globs of the files in `src/` and `src/types/` of every lib, no two libs export the same name. The name of a file is its base name without the extension, and case counts (`Timer` and `timer` are two names). An `index` file and a file with a semantic extname prefix (`.test.`, `.spec.`, `.example.`, `.benchmark.`, `.temp.`, `.wip.`, `.d.`) are never counted. The globs are from ESLint's cwd, and a glob that starts with `!` leaves files out. The rule reads file names only, never the other files. It lists the files once per lint run, and again when the listing is older than five seconds, so an editor sees a file that was added or renamed.
@@ -173,14 +173,14 @@ Requires a name imported from a workspace package to come from the subpath of th
 **Incorrect:**
 
 ```ts
-import { filterObject } from '@bemoje/iter'
+import { filter } from '@bemoje/iter'
 import type { ValueOf } from '@bemoje/types'
 ```
 
 **Correct:**
 
 ```ts
-import { filterObject } from '@bemoje/iter/filterObject'
+import { filter } from '@bemoje/iter/filter'
 import type { ValueOf } from '@bemoje/types/ValueOf'
 ```
 
@@ -198,14 +198,14 @@ Requires a file to import the files of its own package by a relative path, not b
 **Incorrect** (in `@bemoje/iter`):
 
 ```ts
-import { filterObject } from '@bemoje/iter'
+import { filter } from '@bemoje/iter'
 import { mapObject } from '@bemoje/iter/mapObject'
 ```
 
 **Correct:**
 
 ```ts
-import { filterObject } from './filterObject'
+import { filter } from './filter'
 import { mapObject } from './mapObject'
 ```
 
@@ -253,7 +253,7 @@ Requires each of the files that the globs of the option `files` name to have a n
 }
 ```
 
-With `libs/iter/src/filterObject.ts` and `libs/object/src/filterObject.ts`, both are reported: `"filterObject" is also exported by libs/object/src/filterObject.ts. A name is exported by one file only: rename one of them.`
+With `libs/iter/src/filter.ts` and `libs/object/src/filter.ts`, both are reported: `"filter" is also exported by libs/object/src/filter.ts. A name is exported by one file only: rename one of them.`
 
 - The globs are from ESLint's cwd. A glob that starts with `!` leaves files out. With no globs, the default, the rule does nothing.
 - The name of a file is its base name without the extension, and case counts: `Timer` and `timer` are two names. Two files of one lib count too (`src/Foo.ts` and `src/types/Foo.ts`).
