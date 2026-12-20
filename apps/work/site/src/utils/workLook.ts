@@ -142,7 +142,7 @@ export function stageWords(work: SiteWorkOrTask): string {
 
 /** What a work with no definition is to do: its spec's subtasks made one. */
 export const NO_DEFINITION_WORDS =
-  'Its spec gives its subtasks: a "### Subtask N: <title> (<kind>, <model>)" line for each, at least build, review, tests and "(gate: yarn prepush)", in that order.'
+  'Its spec gives its subtasks: a "### Subtask N: <title> (<kind>, <model>)" line for each, at least build, review and "(gate: yarn prepush)", with tests before the gate when there is something to test, in that order.'
 
 /** A subtask's model, or the gate it runs, as its definition says them. */
 export function subtaskModelWords(subtask: SiteSubtask): string {

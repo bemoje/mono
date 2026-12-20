@@ -1,7 +1,8 @@
 /**
  * A work's definition: the subtasks its spec names, in order, each in a line `### Subtask N: <title> (<kind>, <model>)`,
  * an owner review `(owner-review)` and a gate `(gate: yarn <gate>)` with no model. A definition is at least one build,
- * then a review, then the tests, then a `yarn prepush`; an owner review may follow the review, a browser check the gate.
+ * then a review, then a `yarn prepush`; an owner review may follow the review, tests the owner review (or the review),
+ * a browser check the gate.
  */
 import type { DefinitionLine } from './definitionLines'
 import { GATES } from '../events/writtenEvent'
@@ -30,7 +31,7 @@ export type DefinitionReading = { readonly definition: WorkDefinition } | { read
 
 type Reading<T> = { readonly value: T } | { readonly problem: string }
 
-/** The lines a new spec holds for its subtasks, to fill in: the least a definition is. */
+/** The lines a new spec holds for its subtasks, to fill in. Its author removes the tests when there is nothing to test. */
 export const BLANK_SUBTASK_LINES = [
   '### Subtask 1: <title> (build, <model>)',
   '### Subtask 2: <title> (review, <model>)',
@@ -46,8 +47,8 @@ const TITLE_AND_PARENTHESES_PATTERN = /^([^()]*?)\s*\(([^()]*)\)$/
 const GATE_KIND_PATTERN = /^gate:\s*(.*)$/
 const BLANK_TITLE = '<title>'
 /** The kinds of a definition in their order, each as `kindsInOrder` writes it. */
-const ORDER_PATTERN = /^(?:build, )+review, (?:owner-review, )?tests, gate: yarn prepush(?:, browser-check)?$/
-const ORDER_FORM = 'build..., review, [owner-review], tests, gate: yarn prepush, [browser-check]'
+const ORDER_PATTERN = /^(?:build, )+review, (?:owner-review, )?(?:tests, )?gate: yarn prepush(?:, browser-check)?$/
+const ORDER_FORM = 'build..., review, [owner-review], [tests], gate: yarn prepush, [browser-check]'
 
 /** The definition a spec's text gives, or every problem of it, each in one line that says the form. */
 export function readDefinition(spec: string): DefinitionReading {

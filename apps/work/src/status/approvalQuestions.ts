@@ -77,7 +77,7 @@ function approvalQuestion(status: WorkStatus, n: number): ApprovalQuestion {
     kind: 'decision',
     says: ['yes', 'changes'],
     question: `Is the work of ${work} (${title}) approved?`,
-    options: ['Yes: on to its tests', 'Changes: say which; it is asked again after a commit of them'],
+    options: ['Yes: on to the next subtask', 'Changes: say which; it is asked again after a commit of them'],
     why: `Its definition has an owner review, subtask ${n}, and the subtasks before it are done.`,
     how: 'Its papers and commits are on the site: yarn work serve',
     holdsUp: `subtask ${n + 1} of ${work}`,

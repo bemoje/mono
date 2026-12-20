@@ -13,7 +13,7 @@ yarn work gate-log        # the newest gate log, followed live (also: yarn gateL
 Claude starts each session with no memory of the ones before, so what is going on is kept outside it, in `.work/` of the main checkout, by `yarn work`.
 
 - **Work**: one thing to be done that needs a spec. It has [subtasks](#its-definition), a [stage](#its-stage) and its own branch and worktree.
-- **Subtask**: one unit of a work, done by one sub agent or one gate run: a build, the Claude review, the owner review, the tests, a gate, a check in a browser.
+- **Subtask**: one unit of a work, done by one sub agent or one gate run: a build, the Claude review, the owner review, the tests (if there is something to test), a gate, a check in a browser.
 - **Task**: a thing done right away, with no spec, that belongs to no work: one sub agent, on `dev`, with no subtasks, no stage and no review. [See Tasks](#tasks).
 - **Paper**: a spec, design, plan, handoff, note or gate log, a file in the folder of a work or a task.
 - **Event**: a typed record, never changed once written. It outlives the session; the status and the site are made from the events.
@@ -78,7 +78,7 @@ The head of its spec: its subtasks in order, one line each.
 ### Subtask 4: <title> (gate: yarn prepush)
 ```
 
-The kinds are `build`, `review`, `owner-review`, `tests`, `gate` and `browser-check`. A definition is one or more builds, the review, an `owner-review` if there is one, the tests, a `gate: yarn prepush`, and a `browser-check` if there is one, in that order. `owner-review` and `gate` take no model, the rest do. `open --spec` names every problem it finds.
+The kinds are `build`, `review`, `owner-review`, `tests`, `gate` and `browser-check`. A definition is one or more builds, the review, an `owner-review` if there is one, the `tests` if there is something to test, a `gate: yarn prepush`, and a `browser-check` if there is one, in that order. `owner-review` and `gate` take no model, the rest do. `yarn work spec` writes the tests line; its author removes it when there is nothing to test, and then no build writes an `it.todo`. `open --spec` names every problem it finds.
 
 A work of one build has no plan: its builder designs it. A work of more than one build has a plan, by a sub agent of role `plan`, into its folder, of what more than one subtask depends on.
 
