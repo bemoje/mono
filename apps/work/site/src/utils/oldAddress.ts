@@ -1,10 +1,11 @@
-/** The old site's addresses (`#tab/row/dialog`, `#/inbox/w-12`) and where each now goes. */
+/** The old site's addresses (`#tab/row/dialog`, `#/inbox/w-12`, `#/w-12/<row>`) and where each now goes. */
 import { shortWorkOrTaskName } from './workNames'
 
 const OLD_ADDRESS = /^#(now|waiting|decisions|laws|timeline)(?:\/([^/]*).*)?$/
-const INBOX_WORK_OR_TASK_ADDRESS = /^#\/inbox\/([wt])(-[1-9]\d*)$/
+const INBOX_WORK_OR_TASK_ADDRESS = /^#\/inbox\/([wt]-[1-9]\d*)$/
+const PAGE_ADDRESS = /^#\/([wt])(-[1-9]\d*)(\/.*)?$/
+const TASK_ROW = /^\/task-(\d+)$/
 const LIST_OF_KIND: Readonly<Record<string, string>> = { w: 'works', t: 'tasks' }
-const TASK_ROW_ADDRESS = /^(#\/w-[1-9]\d*)\/task-(\d+)$/
 const PLACE_OF_TAB: Readonly<Record<string, string>> = {
   now: 'inbox',
   waiting: 'inbox',
@@ -13,10 +14,15 @@ const PLACE_OF_TAB: Readonly<Record<string, string>> = {
   timeline: 'activity',
 }
 
-/** A row of Now: a work by its handle goes to its page. */
+/** A work or a task in its list: `#/works/w-12`. */
+function listAddress(name: string): string {
+  return `#/${LIST_OF_KIND[name.charAt(0)]}/${name}`
+}
+
+/** A row of Now: a work by its handle goes to its row in its list. */
 function nowAddress(row: string): string {
   const work = shortWorkOrTaskName(row)
-  return work ? `#/${work}` : `#/inbox/${row}`
+  return work ? listAddress(work) : `#/inbox/${row}`
 }
 
 function newAddress(tab: string, row: string): string {
@@ -27,15 +33,21 @@ function newAddress(tab: string, row: string): string {
   return tab === 'now' ? nowAddress(row) : `#/${place}/${row}`
 }
 
-/**
- * The new address of an old one (`#now/w-3-x`, `#waiting/Q21`, `#laws/LAW-4`, `#/inbox/w-12`), its dialog dropped; any other as it is.
- * A subtask's row was named `task-N` (`#/w-3/task-2`).
- */
+/** The page of a work or a task (`#/w-12`, `#/w-12/<row>`) is its row in its list; a subtask's row was `task-N`. */
+function pageAddress(kind: string, number: string, row: string): string {
+  return `${listAddress(`${kind}${number}`)}${row.replace(TASK_ROW, '/subtask-$1')}`
+}
+
+/** The new address of an old one (`#now/w-3-x`, `#waiting/Q21`, `#laws/LAW-4`, `#/inbox/w-12`, `#/w-12`), its dialog dropped; any other as it is. */
 export function fromOldAddress(hash: string): string {
   const [, tab, row = ''] = OLD_ADDRESS.exec(hash) ?? []
   if (tab) {
     return newAddress(tab, row)
   }
-  const [, kind = '', number = ''] = INBOX_WORK_OR_TASK_ADDRESS.exec(hash) ?? []
-  return kind ? `#/${LIST_OF_KIND[kind]}/${kind}${number}` : hash.replace(TASK_ROW_ADDRESS, '$1/subtask-$2')
+  const [, inboxed] = INBOX_WORK_OR_TASK_ADDRESS.exec(hash) ?? []
+  if (inboxed) {
+    return listAddress(inboxed)
+  }
+  const [, kind, number, pageRow = ''] = PAGE_ADDRESS.exec(hash) ?? []
+  return kind && number ? pageAddress(kind, number, pageRow) : hash
 }

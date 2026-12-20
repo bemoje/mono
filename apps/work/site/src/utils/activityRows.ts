@@ -15,7 +15,7 @@
 import type { SiteCommit } from '../../../src/server/siteFacts'
 import type { SiteEvent } from '../../../src/server/siteFacts'
 import type { SiteEventOf } from '../../../src/server/siteFacts'
-import type { WorkOrTaskPlace } from './workNames'
+import type { WorkOrTaskName } from './workNames'
 import type { SiteFacts } from '../../../src/server/siteFacts'
 import type { RunEvents } from './agentRuns'
 import type { Mark } from './look'
@@ -60,7 +60,7 @@ export type ActivityRow = {
   /** The handle of its work or task, or none. */
   readonly workHandle: string
   /** The name of its work or task, `w-12`, `t-3`, or none. */
-  readonly workName: WorkOrTaskPlace | ''
+  readonly workName: WorkOrTaskName | ''
   readonly at: string
   /** `at` in milliseconds since the epoch: what the rows are sorted by. */
   readonly atMs: number

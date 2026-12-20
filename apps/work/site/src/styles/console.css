@@ -116,7 +116,7 @@ body {
   position: relative;
   display: grid;
   flex: 1 1 auto;
-  grid-template-columns: minmax(0, 1fr) var(--pane-width, 480px);
+  grid-template-columns: minmax(0, 1fr) var(--pane-width, 40%);
   min-height: 0;
 }
 
@@ -127,7 +127,7 @@ body {
 /* The border's handle: over the pane's first pixels, so it shifts nothing; a media query may hide it */
 .splitter {
   position: absolute;
-  inset: 0 calc(var(--pane-width, 480px) - 7px) 0 auto;
+  inset: 0 calc(var(--pane-width, 40%) - 7px) 0 auto;
   z-index: 2;
   width: 8px;
   cursor: col-resize;
@@ -165,6 +165,7 @@ body {
   min-width: 0;
   overflow: auto;
   background: var(--panel);
+  container: pane / inline-size;
 }
 
 .ph {
@@ -1029,7 +1030,7 @@ div.gh .when {
   margin-top: 6px;
 }
 
-/* A work's page: its head, and the columns of its subtasks and its story */
+/* A work or a task in the pane: its head, and the columns of its subtasks, story and papers */
 .phead {
   display: flex;
   flex: none;
@@ -1046,8 +1047,13 @@ div.gh .when {
   width: 120px;
 }
 
+.phead .pbuttons,
 .phead .pstage {
   flex-basis: 100%;
+}
+
+.phead .pbuttons {
+  flex-wrap: wrap;
 }
 
 .phead .pstage p {
@@ -1076,6 +1082,67 @@ div.gh .when {
   gap: 10px;
   align-items: flex-start;
   padding: 24px 18px;
+}
+
+/* A pane too narrow for the columns: each row of a work's lists on two lines, as a narrow window's list */
+@container pane (max-width: 599.98px) {
+  .work-rows .g,
+  .work-rows .g tbody {
+    display: block;
+  }
+
+  .work-rows .g colgroup {
+    display: none;
+  }
+
+  .work-rows .g tr {
+    display: grid;
+    grid-template-columns: 56px minmax(0, 1fr) auto;
+    gap: 2px 10px;
+    align-items: baseline;
+    padding: 7px 14px;
+    cursor: pointer;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .work-rows .g td {
+    display: block;
+    min-width: 0;
+    height: auto;
+    padding: 0;
+    border: 0;
+  }
+
+  .work-rows .g td:nth-child(1) {
+    grid-area: 1 / 1;
+  }
+
+  .work-rows .g td.title {
+    grid-area: 1 / 2;
+  }
+
+  .work-rows .g td.t {
+    grid-area: 1 / 3;
+  }
+
+  .work-rows .g td:nth-child(2) {
+    grid-area: 2 / 2;
+  }
+
+  .work-rows .g td:nth-child(4) {
+    grid-area: 2 / 3;
+  }
+
+  .work-rows .g tr.sel {
+    background: var(--sel);
+    box-shadow: inset 2px 0 0 var(--run);
+  }
+
+  .work-rows .g tr.sel td,
+  .work-rows .g tr.sel td:first-child {
+    background: transparent;
+    box-shadow: none;
+  }
 }
 
 /* Laws (Task 13): the table's columns, the parts of the law forms */
@@ -1430,14 +1497,37 @@ div.gh .when {
   text-align: right;
 }
 
-/* A narrow window, below 900 px (Task 16 of w-3): the list, then the pane as a screen of its own */
-.ntabs,
+/* The back bar over the pane: a narrow window's, and over a row or a form of a work or a task in any window */
 .nbar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
   display: none;
+  flex: none;
+  gap: 6px;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 6px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
 }
 
-.head {
-  display: contents;
+.nbar.wide {
+  display: flex;
+}
+
+.nbar .btn {
+  min-width: 0;
+}
+
+.nbar .meta {
+  flex: none;
+  padding-right: 8px;
+}
+
+/* A narrow window, below 900 px (Task 16 of w-3): the list, then the pane as a screen of its own */
+.ntabs {
+  display: none;
 }
 
 @media (max-width: 899.98px) {
@@ -1510,27 +1600,13 @@ div.gh .when {
   }
 
   .frame.pane-open .list,
-  .frame.pane-open .phead,
   .frame:not(.pane-open) .pane {
     display: none;
   }
 
   .nbar {
-    position: sticky;
-    top: 0;
-    z-index: 1;
     display: flex;
-    flex: none;
-    gap: 6px;
-    align-items: center;
     min-height: 48px;
-    padding: 0 6px;
-    background: var(--panel);
-    border-bottom: 1px solid var(--line);
-  }
-
-  .nbar .meta {
-    padding-right: 8px;
   }
 
   .ph {
@@ -1541,6 +1617,10 @@ div.gh .when {
   .pane > .pb {
     flex: 1 0 auto;
     padding: 14px;
+  }
+
+  .pane > .pb.summary {
+    flex: none;
   }
 
   .pane > .banner.gone {

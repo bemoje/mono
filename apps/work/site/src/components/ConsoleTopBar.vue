@@ -3,27 +3,32 @@ import KeyCap from './KeyCap.vue'
 import { computed } from 'vue'
 import { hasLawInDoubt } from '../stores/siteData'
 import { hasNews } from '../stores/lookedState'
-import { isTaskPlace } from '../utils/workNames'
-import { isWorkPlace } from '../utils/workNames'
 import { hrefOf } from '../stores/placeState'
+import { hrefOfWorkOrTask } from '../stores/placeState'
 import { needsYouCount } from '../stores/siteData'
 import { nowMs } from '../stores/siteData'
 import { openTaskCount } from '../stores/siteData'
 import { openWorkCount } from '../stores/siteData'
 import { openPalette } from '../stores/paletteState'
+import { selectedName } from '../stores/placeState'
 import { workMarkNow } from '../utils/workLook'
 import { workOrTaskNameOf } from '../utils/workNames'
 import { showOverlay } from '../stores/placeState'
 import { siteFacts } from '../stores/siteData'
 
-/** Where the owner is: `inbox`, `tasks`, `works`, `activity`, `laws`, or a work as `w-12` or a task as `t-3`. */
+/** Where the owner is: `inbox`, `tasks`, `works`, `activity`, `laws`. */
 const props = defineProps<{ place: string }>()
 
-/** The open works with news since the owner looked, and the one in view; the Works tab lists all. */
+/** The work Works selects: its tab is on. */
+const workSelected = computed(() => {
+  return props.place === 'works' ? selectedName.value : ''
+})
+
+/** The open works with news since the owner looked, and the one Works selects; the Works tab lists all. */
 const tabbedWorks = computed(() => {
   return (siteFacts.value?.works ?? []).flatMap((work) => {
     const name = workOrTaskNameOf(work)
-    const isTabbed = !work.closed && (hasNews(work) || name === props.place)
+    const isTabbed = !work.closed && (hasNews(work) || name === workSelected.value)
     return isTabbed ? [{ work, name, look: workMarkNow(work, siteFacts.value, nowMs.value) }] : []
   })
 })
@@ -41,10 +46,10 @@ function tabClass(isOn: boolean): string {
     <a :class="tabClass(place === 'inbox')" :href="hrefOf('inbox')">
       Inbox<span v-if="needsYouCount" class="n c-attn">{{ needsYouCount }}</span>
     </a>
-    <a :class="tabClass(place === 'tasks' || isTaskPlace(place))" :href="hrefOf('tasks')">
+    <a :class="tabClass(place === 'tasks')" :href="hrefOf('tasks')">
       Tasks<span v-if="openTaskCount" class="n">{{ openTaskCount }}</span>
     </a>
-    <a :class="tabClass(place === 'works' || isWorkPlace(place))" :href="hrefOf('works')">
+    <a :class="tabClass(place === 'works')" :href="hrefOf('works')">
       Works<span v-if="openWorkCount" class="n">{{ openWorkCount }}</span>
     </a>
     <a :class="tabClass(place === 'activity')" :href="hrefOf('activity')">Activity</a>
@@ -57,8 +62,8 @@ function tabClass(isOn: boolean): string {
         <a
           v-for="tab in tabbedWorks"
           :key="tab.work.handle"
-          :class="tabClass(tab.name === place)"
-          :href="hrefOf(tab.name)"
+          :class="tabClass(tab.name === workSelected)"
+          :href="hrefOfWorkOrTask(tab.name)"
           :title="tab.work.title">
           <span :class="[tab.look.mark, tab.look.toneClass]"></span>
           <span class="mono">{{ tab.name }}</span>

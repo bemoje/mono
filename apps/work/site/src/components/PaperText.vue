@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { goTo } from '../stores/placeState'
+import { goToWorkOrTask } from '../stores/placeState'
 import { placeOfReference } from '../utils/references'
 import { safeHtml } from '../utils/paperHtml'
 
@@ -24,7 +25,9 @@ function follow(event: MouseEvent): void {
   }
   event.preventDefault()
   const target = placeOfReference(link.getAttribute('data-ref') ?? '')
-  if (target) {
+  if (target && 'workOrTask' in target) {
+    goToWorkOrTask(target.workOrTask)
+  } else if (target) {
     goTo(target.place, target.name)
   } else if (link.target === '_blank' && link.href) {
     window.open(link.href, '_blank', 'noopener,noreferrer')

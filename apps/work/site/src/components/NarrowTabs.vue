@@ -2,8 +2,6 @@
 /** The tabs of a narrow window: Inbox, Tasks, Works, Activity, Laws. Hidden by the stylesheet while the window is wide. */
 import { hasLawInDoubt } from '../stores/siteData'
 import { hrefOf } from '../stores/placeState'
-import { isTaskPlace } from '../utils/workNames'
-import { isWorkPlace } from '../utils/workNames'
 import { needsYouCount } from '../stores/siteData'
 import { openTaskCount } from '../stores/siteData'
 import { openWorkCount } from '../stores/siteData'
@@ -19,10 +17,10 @@ function tabClass(isOn: boolean): string {
     <a :class="tabClass(place === 'inbox')" :href="hrefOf('inbox')">
       Inbox<span v-if="needsYouCount" class="n c-attn">{{ needsYouCount }}</span>
     </a>
-    <a :class="tabClass(place === 'tasks' || isTaskPlace(place))" :href="hrefOf('tasks')">
+    <a :class="tabClass(place === 'tasks')" :href="hrefOf('tasks')">
       Tasks<span v-if="openTaskCount" class="n">{{ openTaskCount }}</span>
     </a>
-    <a :class="tabClass(place === 'works' || isWorkPlace(place))" :href="hrefOf('works')">
+    <a :class="tabClass(place === 'works')" :href="hrefOf('works')">
       Works<span v-if="openWorkCount" class="n">{{ openWorkCount }}</span>
     </a>
     <a :class="tabClass(place === 'activity')" :href="hrefOf('activity')">Activity</a>

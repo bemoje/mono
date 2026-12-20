@@ -7,6 +7,7 @@ import type { RosterKind } from '../utils/rosterRows'
 import type { RosterRow } from '../utils/rosterRows'
 import { computed } from 'vue'
 import { filters } from './placeState'
+import { missingName } from './placeState'
 import { nowMs } from './siteData'
 import { place } from './placeState'
 import { rosterRows } from '../utils/rosterRows'
@@ -47,8 +48,11 @@ export const shownRows = computed(() => {
   return (siteFacts.value ? rosterRows(siteFacts.value, kindInView.value, nowMs.value) : []).filter(isShown)
 })
 
-/** The selected row; the top one while the address names none the list shows. */
+/** The selected row; the top one while the address names none the list shows, and none for one the data lacks. */
 export const selectedRow = computed(() => {
+  if (missingName.value) {
+    return undefined
+  }
   return (
     shownRows.value.find((row) => {
       return row.name === selectedName.value

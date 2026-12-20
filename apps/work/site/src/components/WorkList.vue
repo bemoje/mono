@@ -1,36 +1,30 @@
 <script setup lang="ts">
-/** The list of a work or a task: a work's subtasks, the story, then the papers, rows of the shell's listbox. */
+/**
+ * The lists of a work or a task in the pane: a work's subtasks, the story, then the papers, rows of one listbox. A row
+ * chosen is shown in the whole pane; the cursor is drawn only while the keys are on these lists.
+ */
 import KeyCap from './KeyCap.vue'
 import ListRow from './ListRow.vue'
 import type { WorkRow } from '../utils/workRows'
-import { shortAge } from '../utils/times'
-import { openCloseForm } from '../stores/workPageState'
+import { PANE_ROWS_ID } from '../utils/focusList'
 import { computed } from 'vue'
-import { copyName } from '../stores/workPageState'
-import { selectedRow } from '../stores/workPageState'
-import { goToSection } from '../stores/workPageState'
-import { isWorkMissing } from '../stores/workPageState'
-import { moveBy } from '../stores/workPageState'
-import { moveBySection } from '../stores/workPageState'
+import { cursorRow } from '../stores/workPaneState'
+import { enterPane } from '../stores/workPaneState'
+import { focusPaneRows } from '../utils/focusList'
+import { isOnPaneLists } from '../stores/workPaneState'
 import { noSubtasksWords } from '../utils/workRows'
 import { nowMs } from '../stores/siteData'
-import { workInView } from '../stores/workPageState'
-import { designInView } from '../stores/workPageState'
-import { specInView } from '../stores/workPageState'
-import { planInView } from '../stores/workPageState'
-import { place } from '../stores/placeState'
-import { isTaskPlace } from '../utils/workNames'
+import { onMounted } from 'vue'
+import { openRow } from '../stores/workPaneState'
+import { paperRowsInView } from '../stores/workPaneState'
+import { rowElementId } from '../utils/focusList'
+import { shortAge } from '../utils/times'
+import { storyRowsInView } from '../stores/workPaneState'
 import { subtaskProgress } from '../utils/workLook'
-import { hrefOf } from '../stores/placeState'
-import { selectName } from '../stores/placeState'
-import { showPaper } from '../stores/workPageState'
-import { siteFacts } from '../stores/siteData'
-import { paperRowsInView } from '../stores/workPageState'
-import { storyRowsInView } from '../stores/workPageState'
-import { subtaskRowsInView } from '../stores/workPageState'
+import { subtaskRowsInView } from '../stores/workPaneState'
 import { timeText } from '../utils/times'
-import { useKeys } from '../composables/useKeys'
-import { useListKeys } from '../composables/useListKeys'
+import { workInView } from '../stores/workPaneState'
+import { workOrTaskNameOf } from '../utils/workNames'
 
 const sections = computed(() => {
   const item = workInView.value
@@ -57,7 +51,7 @@ const sections = computed(() => {
       count: String(storyRowsInView.value.length),
       keyAction: 'story' as const,
       rows: storyRowsInView.value,
-      note: 'events, commits, gate passes and agents, newest first',
+      note: 'newest first',
       none: `Nothing has happened on this ${item?.kind ?? 'work'} yet.`,
     },
     {
@@ -66,13 +60,18 @@ const sections = computed(() => {
       count: String(paperRowsInView.value.length),
       keyAction: undefined,
       rows: paperRowsInView.value,
-      note:
-        item?.kind === 'task'
-          ? 'the files of its folder, gate logs among them, the newest first'
-          : 'spec, design, plan and the files of its folder, gate logs among them, the newest first',
+      note: 'gate logs among them, newest first',
       none: 'No paper yet.',
     },
   ]
+})
+
+const listLabel = computed(() => {
+  return workInView.value ? `The rows of ${workOrTaskNameOf(workInView.value)}` : ''
+})
+
+const activeRowId = computed(() => {
+  return isOnPaneLists.value && cursorRow.value ? rowElementId(cursorRow.value.name) : undefined
 })
 
 function firstCellText(row: WorkRow): string {
@@ -92,45 +91,28 @@ function lastCellText(row: WorkRow): string {
   return row.since ? shortAge(nowMs.value, row.since) : ''
 }
 
-function selectedRowName(): string | undefined {
-  return selectedRow.value?.name
+function cursorRowName(): string | undefined {
+  return isOnPaneLists.value ? cursorRow.value?.name : undefined
 }
 
-useListKeys({ moveBy, moveByGroup: moveBySection, copyName, selectedRowName })
-
-useKeys('work', {
-  subtasks: () => {
-    return goToSection('subtasks')
-  },
-  story: () => {
-    return goToSection('story')
-  },
-  spec: () => {
-    return showPaper(specInView.value)
-  },
-  design: () => {
-    return showPaper(designInView.value)
-  },
-  plan: () => {
-    return showPaper(planInView.value)
-  },
-  closeWork: openCloseForm,
+/** Back from a row with the keys: the lists take the focus, the cursor in view. */
+onMounted(() => {
+  if (isOnPaneLists.value && cursorRow.value) {
+    focusPaneRows()
+    document.getElementById(rowElementId(cursorRow.value.name))?.scrollIntoView({ block: 'nearest' })
+  }
 })
 </script>
 
 <template>
-  <div v-if="!siteFacts" class="row empty"><span class="meta">Loading.</span></div>
-  <div v-else-if="isWorkMissing" class="col missing">
-    <p class="h2">{{ place }} is not here.</p>
-    <p class="ink2">
-      The data holds no {{ isTaskPlace(place) ? 'task' : 'work' }} by that number: it was closed more than a week
-      ago, or it was never opened.
-    </p>
-    <div>
-      <a class="btn" :href="hrefOf('inbox')">Back to the Inbox <KeyCap scope="everywhere" action="goInbox" /></a>
-    </div>
-  </div>
-  <template v-else-if="workInView">
+  <div
+    :id="PANE_ROWS_ID"
+    class="rows work-rows"
+    role="listbox"
+    tabindex="0"
+    :aria-label="listLabel"
+    :aria-activedescendant="activeRowId"
+    @focus="enterPane">
     <template v-for="section in sections" :key="section.id">
       <div class="gh">
         {{ section.title }}<span class="mono">{{ section.count }}</span
@@ -154,8 +136,8 @@ useKeys('work', {
             :key="row.name"
             :name="row.name"
             :is-dim="row.isDim"
-            :selected-row-name="selectedRowName"
-            @select="selectName">
+            :selected-row-name="cursorRowName"
+            @select="openRow">
             <td class="id">{{ firstCellText(row) }}</td>
             <td>
               <span :class="['pill', `p-${row.tone}`]"
@@ -178,5 +160,5 @@ useKeys('work', {
         </tbody>
       </table>
     </template>
-  </template>
+  </div>
 </template>

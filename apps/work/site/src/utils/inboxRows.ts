@@ -8,7 +8,7 @@ import type { SiteEventOf } from '../../../src/server/siteFacts'
 import type { SiteFacts } from '../../../src/server/siteFacts'
 import type { SiteQuestion } from '../../../src/server/siteFacts'
 import type { SiteWorkOrTask } from '../../../src/server/siteFacts'
-import type { WorkOrTaskPlace } from './workNames'
+import type { WorkOrTaskName } from './workNames'
 import type { ListChip } from './listChips'
 import type { Mark } from './look'
 import type { Tone } from './look'
@@ -66,7 +66,7 @@ export type InboxRow = {
   readonly pill: string
   readonly title: string
   /** The name of its work or task, `w-12`, `t-3`, or none; an agent's has it as its label. */
-  readonly workName: WorkOrTaskPlace | ''
+  readonly workName: WorkOrTaskName | ''
   /** The handle of its work or task, or none. */
   readonly workHandle: string
   /** The time its last column counts from. */

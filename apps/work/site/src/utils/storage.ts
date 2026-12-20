@@ -31,6 +31,15 @@ export function writeStored(kind: StorageKind, key: string, text: string): void 
   }
 }
 
+/** Drops what is kept by `key`; nothing when the storage is blocked. */
+export function removeStored(kind: StorageKind, key: string): void {
+  try {
+    window[kind].removeItem(key)
+  } catch (error) {
+    undefinedForBlocked(error)
+  }
+}
+
 /** Nothing for a storage that refuses, as the browser says it: a DOMException. Another error is thrown. */
 function undefinedForBlocked(error: unknown): undefined {
   if (!(error instanceof DOMException)) {

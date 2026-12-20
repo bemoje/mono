@@ -1,5 +1,5 @@
 /**
- * The page of a work or a task as rows: a work's subtasks; the story: events, commits, gate passes and agent runs in
+ * A work or a task as the rows of its lists in the pane: a work's subtasks; the story: events, commits, gate passes and agent runs in
  * one list, newest first, with what Claude is to do about it on top; and its papers. Pure: the same facts and time
  * give the same rows in the same order.
  *
@@ -498,10 +498,10 @@ export function storyRows(work: SiteWorkOrTask, facts: SiteFacts, now: number): 
     })
 }
 
-/** The names of every row of a work's or a task's page, its subtasks and its story: what the address may select. */
+/** The names of every row of a work or a task, its subtasks, its story and its papers: what the address may show. */
 export function workRowNames(work: SiteWorkOrTask, facts: SiteFacts): string[] {
   // The names are of the things, not of the time: any time gives them
-  return [...subtaskRows(work), ...storyRows(work, facts, 0)].map((row) => {
+  return [...subtaskRows(work), ...storyRows(work, facts, 0), ...paperRows(work)].map((row) => {
     return row.name
   })
 }

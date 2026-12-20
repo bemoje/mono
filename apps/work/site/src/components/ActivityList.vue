@@ -9,7 +9,7 @@ import { computed } from 'vue'
 import { copyName } from '../stores/activityState'
 import { selectedRow } from '../stores/activityState'
 import { dayHeading } from '../utils/times'
-import { goTo } from '../stores/placeState'
+import { goToWorkOrTask } from '../stores/placeState'
 import { moveBy } from '../stores/activityState'
 import { moveByGroup } from '../stores/activityState'
 import { namedRow } from '../stores/activityState'
@@ -50,7 +50,7 @@ function goToSelectedWork(): boolean {
   if (!work) {
     return false
   }
-  goTo(work)
+  goToWorkOrTask(work)
   return true
 }
 

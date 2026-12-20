@@ -4,8 +4,9 @@ import ListRow from './ListRow.vue'
 import { ROSTER_GROUPS } from '../utils/rosterRows'
 import { computed } from 'vue'
 import { copyName } from '../stores/rosterState'
+import { enterPane } from '../stores/workPaneState'
 import { filterWords } from '../stores/rosterState'
-import { goTo } from '../stores/placeState'
+import { isInPane } from '../stores/workPaneState'
 import { kindInView } from '../stores/rosterState'
 import { moveBy } from '../stores/rosterState'
 import { moveByGroup } from '../stores/rosterState'
@@ -35,16 +36,9 @@ function selectedRowName(): string | undefined {
   return selectedRow.value?.name
 }
 
-function goToSelectedRow(): boolean {
-  const name = selectedRow.value?.name
-  if (!name) {
-    return false
-  }
-  goTo(name)
-  return true
-}
-
-useListKeys({ moveBy, moveByGroup, copyName, selectedRowName }, { open: goToSelectedRow })
+useListKeys({ moveBy, moveByGroup, copyName, selectedRowName }, { open: enterPane }, () => {
+  return !isInPane.value
+})
 </script>
 
 <template>

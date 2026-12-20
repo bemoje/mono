@@ -1,15 +1,17 @@
 /**
- * Where the owner is: the place and the selected thing, kept in the address after `#` (`#/inbox/Q21`, `#/w-12`,
- * `#/t-3`, `#/tasks/t-3`, `#/works/w-12`, `#/activity/<event id>`, `#/laws/LAW-4`) so a reload and the back button keep them; the lists' filters, the form open
- * in the pane, the overlay, and what Shift Alt Home clears. What the address says is data: a place or a name counts only when the site's data holds
- * it.
+ * Where the owner is: the place, the selected thing and the row of a work or a task shown in the pane, kept in the
+ * address after `#` (`#/inbox/Q21`, `#/tasks/t-3`, `#/works/w-12`, `#/works/w-12/subtask-3`, `#/activity/<event id>`,
+ * `#/laws/LAW-4`) so a reload and the back button keep them; the lists' filters, the form open in the pane, the
+ * overlay, and what Shift Alt Home clears. What the address says is data: a name or a row counts only when the site's
+ * data holds it.
  */
-import type { WorkOrTaskPlace } from '../utils/workNames'
 import type { SiteFacts } from '../../../src/server/siteFacts'
+import type { WorkOrTaskName } from '../utils/workNames'
 import { computed } from 'vue'
 import { fromOldAddress } from '../utils/oldAddress'
-import { isWorkOrTaskPlace } from '../utils/workNames'
-import { workOrTaskOfPlace } from '../utils/workNames'
+import { isTaskName } from '../utils/workNames'
+import { isWorkName } from '../utils/workNames'
+import { workOrTaskOfName } from '../utils/workNames'
 import { questionRowName } from '../utils/questionNames'
 import { proposalsOf } from '../utils/lawRows'
 import { reactive } from 'vue'
@@ -22,12 +24,14 @@ import { shallowRef } from 'vue'
 import { siteFacts } from './siteData'
 import { watch } from 'vue'
 
-const FIXED_PLACES = ['inbox', 'tasks', 'works', 'activity', 'laws'] as const
+const PLACES = ['inbox', 'tasks', 'works', 'activity', 'laws'] as const
 const ADDRESS_NAME_MAX_LENGTH = 400
 const CONTROL_CHARACTERS = /\p{Cc}/u
+/** The history entry a row was shown in, so the back bar goes back to the lists by the history. */
+const SHOWN_ROW_STATE = { shownRow: true } as const
 
-/** A place: the Inbox, Tasks, Works, Activity, Laws, or the page of a work or a task by its number. */
-export type Place = (typeof FIXED_PLACES)[number] | WorkOrTaskPlace
+/** A place: the Inbox, Tasks, Works, Activity, Laws. */
+export type Place = (typeof PLACES)[number]
 
 /** What a list is narrowed by: its chip, the words typed after `/`, and a work (Activity). */
 export type ListFilter = { chip?: string; words?: string; work?: string }
@@ -38,10 +42,11 @@ export type FormName = 'record' | 'close' | 'law-make' | 'law-change' | 'law-rep
 /** An overlay over the page: the keys, Search or do, or the gate log. */
 export type OverlayName = 'keys' | 'search' | 'gate-log'
 
-type Address = { readonly place: Place; readonly name: string }
+/** A row is of a work or a task in its list: `#/works/w-12/<row>`. */
+type Address = { readonly place: Place; readonly name: string; readonly row: string }
 
 function isPlace(text: string): text is Place {
-  return (FIXED_PLACES as readonly string[]).includes(text) || isWorkOrTaskPlace(text)
+  return (PLACES as readonly string[]).includes(text)
 }
 
 function decodedOrEmpty(text: string): string {
@@ -55,25 +60,28 @@ function decodedOrEmpty(text: string): string {
   }
 }
 
-/** The place and name an address says, an old site's too; the Inbox when it says none. */
+function isAddressPart(text: string): boolean {
+  return text.length <= ADDRESS_NAME_MAX_LENGTH && !CONTROL_CHARACTERS.test(text)
+}
+
+/** The place, name and row an address says, an old site's too; the Inbox when it says none. */
 function parseAddress(hash: string): Address {
-  const [place = '', name = '', ...more] = fromOldAddress(hash).replace(/^#\/?/, '').split('/')
-  if (!isPlace(place)) {
-    return { place: 'inbox', name: '' }
+  const [place = '', name = '', row = '', ...more] = fromOldAddress(hash).replace(/^#\/?/, '').split('/')
+  if (!isPlace(place) || more.length > 0) {
+    return { place: isPlace(place) ? place : 'inbox', name: '', row: '' }
   }
-  const named = more.length === 0 ? decodedOrEmpty(name) : ''
-  const isName = named.length <= ADDRESS_NAME_MAX_LENGTH && !CONTROL_CHARACTERS.test(named)
-  return { place, name: isName ? named : '' }
+  const [named, shown] = [decodedOrEmpty(name), decodedOrEmpty(row)]
+  const isName = isAddressPart(named)
+  return { place, name: isName ? named : '', row: isName && named && isAddressPart(shown) ? shown : '' }
 }
 
 function hashOfAddress(address: Address): string {
-  return address.name ? `#/${address.place}/${encodeURIComponent(address.name)}` : `#/${address.place}`
+  const name = address.name ? `/${encodeURIComponent(address.name)}` : ''
+  const row = address.name && address.row ? `/${encodeURIComponent(address.row)}` : ''
+  return `#/${address.place}${name}${row}`
 }
 
-/**
- * The names a place's rows go by: `Q21`, an event's id, an agent's id, `w-12`, `t-3`,
- * `LAW-4` (and a law proposal's `Q19`, answered or not), a commit's sha, `subtask-3`, a paper's path.
- */
+/** The names a place's rows go by: `Q21`, an event's id, an agent's id, `w-12`, `t-3`, `LAW-4` (and a law proposal's `Q19`, answered or not), a commit's sha. */
 function rowNamesIn(place: Place, facts: SiteFacts): Set<string> {
   if (place === 'inbox') {
     return new Set(inboxRowNames(facts))
@@ -97,25 +105,18 @@ function rowNamesIn(place: Place, facts: SiteFacts): Set<string> {
       ...commits,
     ])
   }
-  if (place === 'laws') {
-    return new Set([
-      ...facts.laws.map((law) => {
-        return `LAW-${law.number}`
-      }),
-      ...proposalsOf(facts).map(questionRowName),
-    ])
-  }
-  const item = workOrTaskOfPlace(place, facts)
-  const papers = (item?.papers ?? []).map((paper) => {
-    return paper.path
-  })
-  return new Set(item ? [...workRowNames(item, facts), ...papers] : [])
+  return new Set([
+    ...facts.laws.map((law) => {
+      return `LAW-${law.number}`
+    }),
+    ...proposalsOf(facts).map(questionRowName),
+  ])
 }
 
 /** The address as it was read: not yet matched against the site's data. */
 const address = shallowRef<Address>(parseAddress(location.hash))
 
-/** Where the owner is, as the address says: a work or task the site's data does not hold is named still, and its page says so. */
+/** Where the owner is, as the address says. */
 export const place = computed<Place>(() => {
   return address.value.place
 })
@@ -126,8 +127,21 @@ const knownNames = computed(() => {
 
 /** The selected thing's name, only when the site's data holds it in this place; none before the data comes. */
 export const selectedName = computed(() => {
-  const { place: named, name } = address.value
-  return named === place.value && knownNames.value.has(name) ? name : ''
+  return knownNames.value.has(address.value.name) ? address.value.name : ''
+})
+
+/** A work's name in Works, or a task's in Tasks, that the data does not hold: closed long ago, or never there. */
+export const missingName = computed(() => {
+  const { name } = address.value
+  const isOfPlace = place.value === 'works' ? isWorkName(name) : place.value === 'tasks' && isTaskName(name)
+  return siteFacts.value && isOfPlace && !selectedName.value ? name : ''
+})
+
+/** The row of the selected work or task shown in the pane, only when the site's data holds it; none for its lists. */
+export const shownRowName = computed(() => {
+  const item = siteFacts.value ? workOrTaskOfName(selectedName.value, siteFacts.value) : undefined
+  const { row } = address.value
+  return item && siteFacts.value && row && workRowNames(item, siteFacts.value).includes(row) ? row : ''
 })
 
 /** Each list's filter, by place (`inbox`, `tasks`, `works`, `activity`, `laws`). */
@@ -149,9 +163,19 @@ export function closeOverlay(): void {
   overlay.value = ''
 }
 
-/** The address of a place, and of a thing of it: `#/inbox/Q21`, `#/w-12`. */
-export function hrefOf(where: Place, name = ''): string {
-  return hashOfAddress({ place: where, name })
+/** The address of a place, of a thing of it, and of a row of a work or a task: `#/inbox/Q21`, `#/works/w-12/subtask-3`. */
+export function hrefOf(where: Place, name = '', row = ''): string {
+  return hashOfAddress({ place: where, name, row })
+}
+
+/** The list a work or a task is in: Works, Tasks. */
+function listOf(name: WorkOrTaskName): Place {
+  return isTaskName(name) ? 'tasks' : 'works'
+}
+
+/** The address of a work or a task in its list, and of a row of it in the pane: `#/works/w-12`, `#/tasks/t-3/<row>`. */
+export function hrefOfWorkOrTask(name: WorkOrTaskName, row = ''): string {
+  return hrefOf(listOf(name), name, row)
 }
 
 /** Whether the address in view names a thing of its place: `#/inbox/Q21`. */
@@ -159,22 +183,53 @@ export function addressHasName(): boolean {
   return parseAddress(location.hash).name !== ''
 }
 
-/** Whether `hash` says the place and thing in view; before a `hashchange` is followed, the one it leaves. */
+/** Whether `hash` says the place, thing and row in view; before a `hashchange` is followed, the one it leaves. */
 export function isAddressInView(hash: string): boolean {
-  const named = parseAddress(hash)
-  return named.place === address.value.place && named.name === address.value.name
+  return hashOfAddress(parseAddress(hash)) === hashOfAddress(address.value)
 }
 
 /** Goes to a place, as a new entry of the history: back comes here again. The place is this one at once. */
-export function goTo(where: Place, name = ''): void {
-  address.value = { place: where, name }
-  location.hash = hashOfAddress({ place: where, name })
+export function goTo(where: Place, name = '', row = ''): void {
+  address.value = { place: where, name, row }
+  location.hash = hashOfAddress(address.value)
+}
+
+/** Goes to a work or a task in its list, and to a row of it in the pane. */
+export function goToWorkOrTask(name: WorkOrTaskName, row = ''): void {
+  goTo(listOf(name), name, row)
 }
 
 /** Selects a thing of this place, in the same entry of the history: back goes to the place before, not the row. */
 export function selectName(name: string): void {
-  address.value = { place: place.value, name }
+  address.value = { place: place.value, name, row: '' }
   history.replaceState(history.state, '', hashOfAddress(address.value))
+}
+
+/** Shows another row of the selected work or task in the pane, or its lists for none, in the same entry of the history. */
+export function selectRow(row: string): void {
+  address.value = { ...address.value, row }
+  history.replaceState(history.state, '', hashOfAddress(address.value))
+}
+
+/** Shows a row of the selected work or task in the pane: from its lists as a new entry of the history, so back shows them again. */
+export function showRow(row: string): void {
+  if (address.value.row) {
+    selectRow(row)
+    return
+  }
+  address.value = { ...address.value, row }
+  history.pushState(SHOWN_ROW_STATE, '', hashOfAddress(address.value))
+}
+
+/** The lists of the selected work or task again: back by the history when `showRow` made the entry, else in it. */
+export function closeRow(): void {
+  const state: unknown = history.state
+  const isShownRowEntry = typeof state === 'object' && state !== null && 'shownRow' in state
+  if (isShownRowEntry) {
+    history.back()
+  } else {
+    selectRow('')
+  }
 }
 
 /** Starts clean (Shift Alt Home): every filter and the selection cleared, any form closed, the Inbox; drafts stay. */
@@ -192,9 +247,11 @@ export function followAddress(): () => void {
     address.value = parseAddress(location.hash)
   }
   const stopCleaning = watch(
-    [siteFacts, place, selectedName, address],
+    [siteFacts, place, selectedName, missingName, shownRowName, address],
     () => {
-      const shown = { place: place.value, name: siteFacts.value ? selectedName.value : address.value.name }
+      const shown = siteFacts.value
+        ? { place: place.value, name: selectedName.value || missingName.value, row: shownRowName.value }
+        : address.value
       if (hashOfAddress(shown) !== location.hash) {
         history.replaceState(history.state, '', hashOfAddress(shown))
       }

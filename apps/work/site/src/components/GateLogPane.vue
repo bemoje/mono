@@ -8,7 +8,7 @@ import { followGateLog } from '../stores/gateLogState'
 import { gateLog } from '../stores/gateLogState'
 import { gateLogFailure } from '../stores/gateLogState'
 import { gateLogText } from '../stores/gateLogState'
-import { hrefOf } from '../stores/placeState'
+import { hrefOfWorkOrTask } from '../stores/placeState'
 import { nextTick } from 'vue'
 import { onBeforeUnmount } from 'vue'
 import { onMounted } from 'vue'
@@ -75,7 +75,7 @@ onBeforeUnmount(() => {
     <div class="ph">
       <h2 id="gatelog-title" class="h1">Gate log</h2>
       <template v-if="log">
-        <a v-if="known" class="mono" :href="hrefOf(workOrTaskNameOf(known))" @click="emit('close')">
+        <a v-if="known" class="mono" :href="hrefOfWorkOrTask(workOrTaskNameOf(known))" @click="emit('close')">
           {{ workOrTaskNameOf(known) }} {{ known.title }}
         </a>
         <span v-else class="mono">{{ log.handle ?? log.path }}</span>

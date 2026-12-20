@@ -8,7 +8,7 @@ import type { SiteFacts } from '../../../src/server/siteFacts'
 import type { SiteWorkOrTask } from '../../../src/server/siteFacts'
 import type { SubtaskProgress } from './workLook'
 import type { Tone } from './look'
-import type { WorkOrTaskPlace } from './workNames'
+import type { WorkOrTaskName } from './workNames'
 import { countOf } from './countOf'
 import { stageWords } from './workLook'
 import { subtaskProgress } from './workLook'
@@ -32,7 +32,7 @@ export const ROSTER_GROUPS: readonly {
 
 export type RosterRow = {
   /** What the address and the aria ids go by, and `y` copies: `w-12`, `t-3`. */
-  readonly name: WorkOrTaskPlace
+  readonly name: WorkOrTaskName
   readonly group: RosterGroup
   readonly tone: Tone
   readonly mark: Mark

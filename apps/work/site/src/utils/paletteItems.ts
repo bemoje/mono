@@ -9,6 +9,7 @@ import type { SiteFacts } from '../../../src/server/siteFacts'
 import type { SiteFound } from '../../../src/server/siteFacts'
 import type { SiteHit } from '../../../src/server/siteFacts'
 import type { SiteWorkOrTask } from '../../../src/server/siteFacts'
+import type { WorkOrTaskName } from './workNames'
 import { workLook } from './workLook'
 import { workOrTaskNameOf } from './workNames'
 import { workOrTaskOfHandle } from './workNames'
@@ -20,9 +21,12 @@ import { subtaskProgress } from './workLook'
 
 export type PaletteKind = 'work' | 'task' | 'question' | 'law' | 'event' | 'paper' | 'file' | 'do'
 
-/** What `Enter` does: go to a thing of a place, copy a path, or do one of the two things. */
+/** What `Enter` does: go to a thing of a place, to a work or a task in its list (and a row of it in the pane), copy a path, or do one of the two things. */
 export type PaletteAction =
-  { readonly to: Place; readonly name: string } | { readonly copy: string } | { readonly does: 'record' | 'law' }
+  | { readonly to: Place; readonly name: string }
+  | { readonly workOrTask: WorkOrTaskName; readonly row: string }
+  | { readonly copy: string }
+  | { readonly does: 'record' | 'law' }
 
 export type PaletteItem = {
   /** Unique among the items shown, and what the element's id is made of. */
@@ -64,7 +68,7 @@ function workItem(work: SiteWorkOrTask, now: number): PaletteItem {
     isOpen: !work.closed,
     work: short,
     names: [short, ...number, work.handle.toLowerCase()],
-    go: { to: short, name: '' },
+    go: { workOrTask: short, row: '' },
   })
 }
 
@@ -180,8 +184,8 @@ function fileNameOf(path: string): string {
 }
 
 /**
- * What the server found, in its order: a line of a paper goes to the paper in its work's page, a path to the page
- * of the work or task that changed it, or, when none did, copies it. A hit of one the data lacks is left out.
+ * What the server found, in its order: a line of a paper goes to the paper in its work's pane, a path to the work or
+ * task that changed it, or, when none did, copies it. A hit of one the data lacks is left out.
  */
 export function serverHitItems(found: SiteFound, facts: SiteFacts): PaletteItem[] {
   return found.hits.flatMap((hit): PaletteItem[] => {
@@ -198,7 +202,7 @@ export function serverHitItems(found: SiteFound, facts: SiteFacts): PaletteItem[
         text: hit.path,
         note: short ? `changed in ${short}` : 'of no work: Enter copies the path',
         work: short ?? '',
-        go: short ? { to: short, name: '' } : { copy: hit.path },
+        go: short ? { workOrTask: short, row: '' } : { copy: hit.path },
       }),
     ]
   })
@@ -217,12 +221,12 @@ function paperLineItem(hit: PaperLine, work: SiteWorkOrTask): PaletteItem {
     text: `"${hit.line.text.trim()}"`,
     note: `line ${hit.line.n}`,
     work: short,
-    go: { to: short, name: hit.path },
+    go: { workOrTask: short, row: hit.path },
   })
 }
 
 /**
- * The two things to do, whatever the query is: record on the work or task in view (or on none, off its page), make a
+ * The two things to do, whatever the query is: record on the work or task in view (or on none, elsewhere), make a
  * law. `recordLabel` is what the record form says it is on: `w-14`, `t-3`, `none`, or nothing when it cannot be done
  * (the work or task is closed or the data lacks it). A page that is not live says so on each.
  */

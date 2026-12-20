@@ -1,20 +1,44 @@
-/** What the head of the pane says in the narrow window: where Back goes, and the selected thing's place in its list. */
+/**
+ * The back bar over the pane: in a narrow window back to the list, and over a row or a form of the work or task in
+ * view, in any window, back to its lists; and where the thing is in its list.
+ */
+import type { Place } from './placeState'
 import { selectedRow as activitySelectedRow } from './activityState'
 import { shownRows as activityShownRows } from './activityState'
+import { closePane } from './narrowState'
+import { closeRecordForm } from './recordState'
 import { computed } from 'vue'
+import { goBack } from './workPaneState'
 import { selectedRow as inboxSelectedRow } from './inboxState'
 import { shownRows as inboxShownRows } from './inboxState'
 import { selectedRow as lawSelectedRow } from './lawState'
 import { shownRows as lawShownRows } from './lawState'
-import { selectedRow as workSelectedRow } from './workPageState'
+import { openFormName } from './placeState'
 import { place } from './placeState'
-import { storyRowsInView } from './workPageState'
-import { subtaskRowsInView } from './workPageState'
+import { rowsInView } from './workPaneState'
+import { selectedRow as rosterSelectedRow } from './rosterState'
+import { shownRow } from './workPaneState'
+import { shownRows as rosterShownRows } from './rosterState'
+import { workInView } from './workPaneState'
+import { workOrTaskNameOf } from '../utils/workNames'
 
-/** Where Back goes: the name of the list. */
+const LIST_NAMES: Readonly<Record<Place, string>> = {
+  inbox: 'Inbox',
+  tasks: 'Tasks',
+  works: 'Works',
+  activity: 'Activity',
+  laws: 'Laws',
+}
+
+/** The pane shows a row or a form of the work or task in view: the bar goes back to its lists, in a wide window too. */
+export const isBackToLists = computed(() => {
+  return Boolean(workInView.value) && (Boolean(shownRow.value) || openFormName.value !== '')
+})
+
+/** Where Back goes: the work or task, or the name of the list. */
 export const backLabel = computed(() => {
-  const names: Record<string, string> = { inbox: 'Inbox', activity: 'Activity', laws: 'Laws' }
-  return names[place.value] ?? place.value
+  const item = workInView.value
+  return isBackToLists.value && item ? `${workOrTaskNameOf(item)} ${item.title}` : LIST_NAMES[place.value]
 })
 
 function positionIn(
@@ -27,8 +51,11 @@ function positionIn(
   return index < 0 ? undefined : { at: index + 1, of: rows.length }
 }
 
-/** The selected thing's place in the list as it is filtered now; none when the pane shows no row of it. */
+/** The shown thing's place in its list as it is filtered now: a row's among its work's; none when the pane shows no row of it. */
 export const selectedPosition = computed(() => {
+  if (shownRow.value) {
+    return positionIn(rowsInView.value, shownRow.value)
+  }
   switch (place.value) {
     case 'inbox':
       return positionIn(inboxShownRows.value, inboxSelectedRow.value)
@@ -37,6 +64,19 @@ export const selectedPosition = computed(() => {
     case 'laws':
       return positionIn(lawShownRows.value, lawSelectedRow.value)
     default:
-      return positionIn([...subtaskRowsInView.value, ...storyRowsInView.value], workSelectedRow.value)
+      return positionIn(rosterShownRows.value, rosterSelectedRow.value)
   }
 })
+
+/** Back one step from the pane: a form closes, a row gives way to its lists, the lists to the list. */
+export function goBackFromPane(): void {
+  if (isBackToLists.value && openFormName.value === 'record') {
+    closeRecordForm()
+  } else if (isBackToLists.value && openFormName.value === 'close') {
+    openFormName.value = ''
+  } else if (shownRow.value) {
+    goBack()
+  } else {
+    closePane()
+  }
+}

@@ -11,12 +11,10 @@ import { eventBody } from '../utils/recordForm'
 import { recordFieldsOf } from '../utils/recordForm'
 import { focusList } from '../utils/focusList'
 import { areRequiredFieldsFilled } from '../utils/recordForm'
-import { isWorkOrTaskPlace } from '../utils/workNames'
 import { workOrTaskNameOf } from '../utils/workNames'
 import { recordKindsOf } from '../utils/recordForm'
 import { openFormName } from './placeState'
-import { workInView } from './workPageState'
-import { place } from './placeState'
+import { workInView } from './workPaneState'
 import { refusals } from './writeState'
 import { sendWrite } from './writeState'
 import { dismissRefusal } from './writeState'
@@ -33,15 +31,17 @@ const RECORD_FORM = 'record' satisfies FormName
 type RecordTarget = { readonly label: string; readonly owner?: EventOwner }
 
 /**
- * What an event recorded now is of: off the page of a work or a task, none; on one, it when it is open. Undefined on
- * the page of one that is closed or that the data lacks: nothing is recorded there.
+ * What an event recorded now is of: the work or task selected in Tasks or Works, else none. Undefined for one that is
+ * closed: nothing is recorded on it.
  */
 export const recordTarget = computed((): RecordTarget | undefined => {
-  if (!isWorkOrTaskPlace(place.value)) {
+  const item = workInView.value
+  if (!item) {
     return { label: NO_WORK_LABEL }
   }
-  const open = workInView.value && !workInView.value.closed ? workInView.value : undefined
-  return open ? { label: workOrTaskNameOf(open), owner: { kind: open.kind, handle: open.handle } } : undefined
+  return item.closed
+    ? undefined
+    : { label: workOrTaskNameOf(item), owner: { kind: item.kind, handle: item.handle } }
 })
 
 /** What the form is named by: the start of its drafts' names, and its write's and its refusal's. */

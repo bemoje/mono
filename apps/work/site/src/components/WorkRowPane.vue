@@ -7,15 +7,15 @@ import { eventFieldsShown } from '../utils/activityRows'
 import { fullTime } from '../utils/times'
 import { goTo } from '../stores/placeState'
 import { nowMs } from '../stores/siteData'
-import { workInView } from '../stores/workPageState'
-import { selectName } from '../stores/placeState'
+import { openRow } from '../stores/workPaneState'
+import { workInView } from '../stores/workPaneState'
 import { shortSha } from '../utils/workNames'
 import { siteFacts } from '../stores/siteData'
 import { timeText } from '../utils/times'
 import { whoWords } from '../utils/settlements'
 
 /**
- * What a row of the page of a work or a task that is no agent and no paper says in the pane: a subtask (its commits, what
+ * What a row of a work or a task that is no agent and no paper says in the whole pane: a subtask (its commits, what
  * holds it up), a commit (its subtask, its files, where to read it), an event (its fields, by its own names, as Activity
  * says them), what is for Claude, and an agent's dispatch that nobody has joined yet.
  */
@@ -120,7 +120,7 @@ function goToQuestion(n: number): void {
       <div v-if="subtaskCommits.length" class="col field">
         <span class="lbl">Commits</span>
         <p v-for="one in subtaskCommits" :key="one.sha">
-          <button class="link mono" type="button" @click="selectName(one.sha)">{{ shortSha(one.sha) }}</button>
+          <button class="link mono" type="button" @click="openRow(one.sha)">{{ shortSha(one.sha) }}</button>
           {{ one.subject }} <span class="meta">{{ timeText(nowMs, one.at, 'short') }}</span>
         </p>
       </div>
@@ -129,7 +129,7 @@ function goToQuestion(n: number): void {
       <div v-if="workInView?.kind === 'work'" class="col field">
         <span class="lbl">Subtask</span>
         <p v-if="commitSubtask.n !== undefined">
-          <button class="link" type="button" @click="selectName(`subtask-${commitSubtask.n}`)">
+          <button class="link" type="button" @click="openRow(`subtask-${commitSubtask.n}`)">
             subtask {{ commitSubtask.n }}
           </button>
           {{ commitSubtask.title }}

@@ -14,7 +14,6 @@ import { keyLabelOf } from '../utils/keyLabels'
 import { onBeforeUnmount } from 'vue'
 import { openFormName } from '../stores/placeState'
 import { workOrTaskNameOf } from '../utils/workNames'
-import { place } from '../stores/placeState'
 import { ref } from 'vue'
 import { refusals } from '../stores/writeState'
 import { sendWrite } from '../stores/writeState'
@@ -140,8 +139,8 @@ useKeys(
   }
 )
 
-/** The form is of this work or task: it ends with the place, and when the page is left. */
-watch(place, closeForm)
+/** The form is of this work or task: it ends when another is selected, and when the pane shows it no more. */
+watch(itemName, closeForm)
 onBeforeUnmount(() => {
   dismissRefusal(writeName.value)
   if (openFormName.value === 'close') {

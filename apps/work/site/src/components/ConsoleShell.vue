@@ -11,20 +11,23 @@ import { isPaneOpen } from '../stores/narrowState'
 import { clearFiltersAndSelection } from '../stores/placeState'
 import { rowElementId } from '../utils/focusList'
 import { selectedName } from '../stores/placeState'
+import { shownRowName } from '../stores/placeState'
 import { useKeys } from '../composables/useKeys'
 import { usePaneWidth } from '../composables/usePaneWidth'
 import { useTemplateRef } from 'vue'
+import { watch } from 'vue'
 
 /**
- * The frame of every place: the top bar, a list and a pane, the status bar. The places fill `head` (a work's),
- * `tools`, `list`, `pane` and `keys`; an overlay goes in `overlay`. The list's rows are one stop of Tab, a
- * listbox: a row is an `option` with the id `rowElementId` gives its name and `aria-selected`, and the selected one is
- * the active descendant. In a narrow window the list and the pane are screens of their own: a row chosen by touch or
- * Enter, and the head's buttons, show the pane.
+ * The frame of every place: the top bar, a list and a pane, the status bar. The places fill `tools`, `list`, `pane`
+ * and `keys`; an overlay goes in `overlay`. The list's rows are one stop of Tab, a listbox: a row is an `option` with
+ * the id `rowElementId` gives its name and `aria-selected`, and the selected one is the active descendant. In a
+ * narrow window the list and the pane are screens of their own: a row chosen by touch or Enter shows the pane. Another
+ * thing, or another row of it, is shown from the pane's top.
  */
 defineProps<{ place: string }>()
 
 const body = useTemplateRef<HTMLElement>('body')
+const pane = useTemplateRef<HTMLElement>('pane')
 const splitter = useTemplateRef<HTMLElement>('splitter')
 const {
   paneStyle,
@@ -49,10 +52,10 @@ const activeRowId = computed(() => {
   return selectedName.value ? rowElementId(selectedName.value) : undefined
 })
 
-/** A row (an option) of the list was touched, or a button of the head pressed. */
-function openPaneForRowOrButton(event: Event): void {
+/** A row (an option) of the list was touched. */
+function openPaneForRow(event: Event): void {
   const target = event.target instanceof Element ? event.target : undefined
-  if (target?.closest('[role="option"], button')) {
+  if (target?.closest('[role="option"]')) {
     openPane()
   }
 }
@@ -67,6 +70,10 @@ function returnFocusToList(): boolean {
   return true
 }
 
+watch([selectedName, shownRowName], () => {
+  pane.value?.scrollTo({ top: 0 })
+})
+
 useKeys('everywhere', {
   close: returnFocusToList,
   reset: () => {
@@ -80,7 +87,6 @@ useKeys('everywhere', {
   <div :class="['app', 'frame', { 'pane-open': isPaneOpen }]">
     <ConsoleTopBar :place="place" />
     <NarrowTabs />
-    <div class="head" @click="openPaneForRowOrButton"><slot name="head"></slot></div>
     <div ref="body" class="body" :class="{ dragging: isDragging }" :style="paneStyle">
       <section class="list" aria-label="List">
         <slot name="tools"></slot>
@@ -91,12 +97,12 @@ useKeys('everywhere', {
           tabindex="0"
           :aria-label="`The rows of ${place}`"
           :aria-activedescendant="activeRowId"
-          @click="openPaneForRowOrButton"
+          @click="openPaneForRow"
           @keydown.enter.self="openPane">
           <slot name="list"></slot>
         </div>
       </section>
-      <aside class="pane" aria-label="Pane">
+      <aside ref="pane" class="pane" aria-label="Pane">
         <NarrowPaneBar />
         <slot name="pane"></slot>
       </aside>

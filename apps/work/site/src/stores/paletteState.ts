@@ -16,7 +16,7 @@ import { searchPapersAndFiles } from '../api/siteApi'
 import { focusList } from '../utils/focusList'
 import { serverHitItems } from '../utils/paletteItems'
 import { goTo } from './placeState'
-import { isWorkOrTaskPlace } from '../utils/workNames'
+import { goToWorkOrTask } from './placeState'
 import { siteDataItems } from '../utils/paletteItems'
 import { connectionLost } from './siteData'
 import { nextTick } from 'vue'
@@ -24,7 +24,6 @@ import { nowMs } from './siteData'
 import { openLawForm } from './lawFormState'
 import { openRecordForm } from './recordState'
 import { overlay } from './placeState'
-import { place } from './placeState'
 import { queryWords } from '../utils/paletteRank'
 import { rankItems } from '../utils/paletteRank'
 import { recordTarget } from './recordState'
@@ -34,6 +33,8 @@ import { shallowRef } from 'vue'
 import { siteFacts } from './siteData'
 import { useCopy } from '../composables/useCopy'
 import { watch } from 'vue'
+import { workInView } from './workPaneState'
+import { workOrTaskNameOf } from '../utils/workNames'
 
 /** A kind Tab narrows to; none shows everything. */
 export type PaletteNarrowing = '' | Exclude<PaletteKind, 'do'>
@@ -92,7 +93,7 @@ export const markedPhrase = computed(() => {
 })
 
 const paletteView = computed(() => {
-  return { work: isWorkOrTaskPlace(place.value) ? place.value : '' }
+  return { work: workInView.value ? workOrTaskNameOf(workInView.value) : '' }
 })
 
 const localItemsRanked = computed(() => {
@@ -305,6 +306,10 @@ export function runItem(one: PaletteItem): void {
   if ('to' in go) {
     closePaletteAnd(() => {
       goTo(go.to, go.name)
+    })
+  } else if ('workOrTask' in go) {
+    closePaletteAnd(() => {
+      goToWorkOrTask(go.workOrTask, go.row)
     })
   } else if ('copy' in go) {
     void copyPathAndClose(go.copy)

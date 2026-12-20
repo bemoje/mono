@@ -57,7 +57,7 @@ export const SHEET_COLUMNS = [
   [{ scope: 'everywhere', title: 'Everywhere' }],
   [
     { scope: 'list', title: 'In a list' },
-    { scope: 'work', title: "On a work's or task's page" },
+    { scope: 'work', title: 'On a work or a task, in Works and Tasks' },
     { scope: 'splitter', title: "On the pane's border, a stop of Tab" },
   ],
   [
@@ -175,7 +175,7 @@ export const KEY_ROWS = checkedKeyRows([
   { scope: 'everywhere', words: 'These keys', keys: [{ chord: '?', action: 'keys' }] },
   {
     scope: 'everywhere',
-    words: "Close what is on top: the palette, a form, the pane's focus",
+    words: "Close what is on top: the palette, a form, a row in the pane, the pane's focus",
     keys: [{ chord: 'Escape', action: 'close', inField: true }],
   },
   {
@@ -205,7 +205,7 @@ export const KEY_ROWS = checkedKeyRows([
   { scope: 'list', words: 'Into the pane, and back', keys: [{ chord: 'Tab', action: 'tab', native: true }] },
   {
     scope: 'list',
-    words: "Open: a work's or task's page, a paper in the pane",
+    words: "Open: a work's or task's lists in the pane, the row there in the whole pane",
     keys: [{ chord: 'Enter', action: 'open' }],
   },
   { scope: 'list', words: 'Filter the list as you type', keys: [{ chord: '/', action: 'filter', claims: true }] },
@@ -222,13 +222,22 @@ export const KEY_ROWS = checkedKeyRows([
     keys: [{ chord: 'y', action: 'copy' }],
   },
   { scope: 'list', words: 'Jump to the next thing that needs you', keys: [{ chord: 'u', action: 'nextNeed' }] },
-  { scope: 'list', words: "Open an agent's work or task: its page", keys: [{ chord: 'o', action: 'openWork' }] },
+  {
+    scope: 'list',
+    words: "Open an agent's work or task: its row in Works or Tasks",
+    keys: [{ chord: 'o', action: 'openWork' }],
+  },
 
-  { scope: 'work', words: 'Subtasks, of a work', keys: [{ chord: 't', action: 'subtasks' }] },
-  { scope: 'work', words: 'Story', keys: [{ chord: 's', action: 'story' }] },
+  { scope: 'work', words: 'Its subtasks in the pane, of a work', keys: [{ chord: 't', action: 'subtasks' }] },
+  { scope: 'work', words: 'Its story in the pane', keys: [{ chord: 's', action: 'story' }] },
   { scope: 'work', words: 'Its spec in the pane, of a work', keys: [{ chord: 'e', action: 'spec' }] },
   { scope: 'work', words: 'Its design in the pane, of a work', keys: [{ chord: 'd', action: 'design' }] },
   { scope: 'work', words: 'Its plan in the pane, of a work', keys: [{ chord: 'p', action: 'plan' }] },
+  {
+    scope: 'work',
+    words: "Back one step: from a row to the pane's lists, from them to the list",
+    keys: [{ chord: 'Escape', action: 'back' }],
+  },
   {
     scope: 'work',
     words: 'Close the work or task: asks done or given up',

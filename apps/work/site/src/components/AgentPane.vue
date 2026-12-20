@@ -12,7 +12,7 @@ import { whenWords } from '../utils/times'
 import { computed } from 'vue'
 import { ref } from 'vue'
 import { fetchAgentTexts } from '../api/siteApi'
-import { goTo } from '../stores/placeState'
+import { goToWorkOrTask } from '../stores/placeState'
 import { agentStateAt } from '../../../src/agents/agentStatus'
 import { lineTotals } from '../utils/fileChanges'
 import { nowMs } from '../stores/siteData'
@@ -25,10 +25,11 @@ import { useKeys } from '../composables/useKeys'
 import { useLoaded } from '../composables/useLoaded'
 
 /**
- * A sub agent in the pane, in the Inbox and on the page of a work or a task: what it does now and did last, its files with their
- * numbers, its commits, or that it ended without a report; and on Enter its brief and its whole report, fetched once then.
- * The page keys this by the agent's id, so another agent is another pane, and an answer that comes late has nowhere
- * to show. A click on a file copies its path. `workHandle` is the work or task it works for, given where the page is not that one's.
+ * A sub agent in the pane, in the Inbox and in the pane of its work or task: what it does now and did last, its files
+ * with their numbers, its commits, or that it ended without a report; and on Enter its brief and its whole report,
+ * fetched once then. The pane keys this by the agent's id, so another agent is another pane, and an answer that comes
+ * late has nowhere to show. A click on a file copies its path. `workHandle` is the work or task it works for, given
+ * where the pane is not that one's.
  */
 const props = defineProps<{ agent: SiteAgent; workHandle?: string }>()
 
@@ -131,12 +132,12 @@ function loadTexts(): boolean {
   return true
 }
 
-/** Its work's or task's page; declined where the page already is that one's. */
+/** Its work or task, in its list; declined where the pane already is that one's. */
 function openWork(): boolean {
   if (!work.value) {
     return false
   }
-  goTo(workOrTaskNameOf(work.value))
+  goToWorkOrTask(workOrTaskNameOf(work.value))
   return true
 }
 
@@ -161,7 +162,7 @@ useKeys('list', { open: loadTexts, openWork })
       </p>
       <p>
         <button class="btn" type="button" @click="openWork">
-          Its page <KeyCap scope="list" action="openWork" />
+          In {{ work.kind === 'work' ? 'Works' : 'Tasks' }} <KeyCap scope="list" action="openWork" />
         </button>
       </p>
     </div>

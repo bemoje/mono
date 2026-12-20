@@ -3,8 +3,8 @@ import KeyCap from './KeyCap.vue'
 import PaperText from './PaperText.vue'
 import type { SitePaper } from '../../../src/server/siteFacts'
 import type { SitePaperText } from '../../../src/server/siteFacts'
-import { copied } from '../stores/workPageState'
-import { copyPath } from '../stores/workPageState'
+import { copied } from '../stores/workPaneState'
+import { copyPath } from '../stores/workPaneState'
 import { fetchPaper } from '../api/siteApi'
 import { paperSizeWords } from '../utils/workRows'
 import { useLoaded } from '../composables/useLoaded'
@@ -12,7 +12,7 @@ import { watch } from 'vue'
 
 /**
  * A paper of the work in the pane: its path and size, a button that copies the path, and its text, fetched when the
- * paper is shown. The page keys this by the paper's path, so another paper is another pane, and an answer that comes
+ * paper is shown. The pane keys this by the paper's path, so another paper is another pane, and an answer that comes
  * late has nowhere to show.
  */
 const props = defineProps<{ paper: SitePaper }>()

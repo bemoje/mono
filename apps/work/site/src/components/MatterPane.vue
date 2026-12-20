@@ -5,7 +5,7 @@ import { computed } from 'vue'
 import { keyLabelOf } from '../utils/keyLabels'
 import { matterDetailOf } from '../utils/matterDetails'
 import { nowMs } from '../stores/siteData'
-import { workOrTaskOfPlace } from '../utils/workNames'
+import { workOrTaskOfName } from '../utils/workNames'
 import { siteFacts } from '../stores/siteData'
 
 /**
@@ -21,7 +21,7 @@ const detail = computed(() => {
 })
 
 const work = computed(() => {
-  return siteFacts.value ? workOrTaskOfPlace(props.row.workName, siteFacts.value) : undefined
+  return siteFacts.value ? workOrTaskOfName(props.row.workName, siteFacts.value) : undefined
 })
 </script>
 
