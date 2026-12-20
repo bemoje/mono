@@ -1,7 +1,7 @@
 import type { Option } from '../../types/Option'
 import type { OptionOptions } from '../../types/OptionOptions'
 import type { OptionUsage } from '../../types/OptionUsage'
-import { filterObject } from '@bemoje/object/filterObject'
+import { filterObject } from '@bemoje/iter/filterObject'
 import { parseOptionFlags } from '../../parseOptionFlags'
 
 /** Create an option descriptor from its flags (`[-s, ]--long [<value>|[value]|<value...>|[value...]]`) and options */

@@ -30,6 +30,7 @@
   ],
   "dependencies": {
     "@bemoje/fn": "workspace:^",
+    "@bemoje/iter": "workspace:^",
     "@bemoje/object": "workspace:^",
     "@bemoje/string": "workspace:^",
     "ansi-colors": "^4.1.3",

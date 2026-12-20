@@ -1,0 +1,24 @@
+import { filterEntriesKeys } from './filterEntriesKeys'
+import { objectOf } from './internal/objectOf'
+import { pairsOfObject } from './internal/pairsOfObject'
+
+/**
+ * Keeps the own string-keyed properties whose key the predicate holds for. A type guard narrows the keys.
+ */
+export function filterObjectKeys<T extends object, K2 extends keyof T & string>(
+  object: T,
+  predicate: (key: keyof T & string, value: T[keyof T & string], object: T) => key is K2
+): Pick<T, K2>
+export function filterObjectKeys<T extends object>(
+  object: T,
+  predicate: (key: keyof T & string, value: T[keyof T & string], object: T) => boolean
+): Partial<T>
+export function filterObjectKeys<T extends object>(
+  object: T,
+  predicate: (key: keyof T & string, value: T[keyof T & string], object: T) => boolean
+): Partial<T> {
+  const pairs = filterEntriesKeys(pairsOfObject(object), (key, value) => {
+    return predicate(key, value, object)
+  })
+  return objectOf(pairs) as Partial<T>
+}

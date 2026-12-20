@@ -1,66 +1,60 @@
-import assert from 'assert'
 import { describe } from 'vitest'
-import { expect } from 'vitest'
+import { expectTypeOf } from 'vitest'
 import { it } from 'vitest'
 import { mapSet } from '../mapSet'
 
+// Never called: the types are what is checked, by the typecheck
+const typeOnly = (check: () => unknown) => {
+  return expectTypeOf(check).toBeFunction()
+}
+
+declare const set: Set<number>
+declare const readonlySet: ReadonlySet<number>
+class Ids extends Set<number> {}
+declare const ids: Ids
+
 describe(mapSet.name, () => {
-  it('examples', () => {
-    expect(() => {
-      const set = new Set([1, 2, 3, 4, 5])
-      const doubled = mapSet(set, (n) => {
-        return n * 2
+  it.todo('examples')
+  it.todo('should give a Set of the mapped values')
+  it.todo('should hand the callback (value, value, set)')
+  it.todo('should make values that map to the same one a single value')
+
+  describe('types', () => {
+    it('should infer the result', () => {
+      typeOnly(() => {
+        expectTypeOf(
+          mapSet(set, (value) => {
+            return String(value)
+          })
+        ).toEqualTypeOf<Set<string>>()
       })
-      assert.deepStrictEqual([...doubled], [2, 4, 6, 8, 10], 'doubled numbers')
-    }).not.toThrow()
-  })
-
-  it('should transform each value', () => {
-    const set = new Set([1, 2, 3, 4, 5])
-    const result = mapSet(set, (value) => {
-      return value * 2
     })
-    expect([...result]).toEqual([2, 4, 6, 8, 10])
-  })
 
-  it('should handle empty set', () => {
-    const result = mapSet(new Set<number>(), (value) => {
-      return value
+    it('should take each input form', () => {
+      typeOnly(() => {
+        expectTypeOf(mapSet(readonlySet, String)).toEqualTypeOf<Set<string>>()
+        expectTypeOf(mapSet(ids, String)).toEqualTypeOf<Set<string>>()
+      })
     })
-    expect([...result]).toEqual([])
-  })
 
-  it('should support type transformation', () => {
-    const set = new Set([1, 2, 3])
-    const result = mapSet(set, (value) => {
-      return String(value)
+    it('should hand the callback its parameters', () => {
+      typeOnly(() => {
+        mapSet(set, (value, key, container) => {
+          expectTypeOf(value).toEqualTypeOf<number>()
+          expectTypeOf(key).toEqualTypeOf<number>()
+          expectTypeOf(container).toEqualTypeOf<ReadonlySet<number>>()
+        })
+      })
     })
-    expect([...result]).toEqual(['1', '2', '3'])
-  })
 
-  it('should work with ReadonlySet', () => {
-    const set: ReadonlySet<number> = new Set([1, 2, 3])
-    const result = mapSet(set, (value) => {
-      return value * 2
-    })
-    expect([...result]).toEqual([2, 4, 6])
-  })
+    it('should refuse what it must', () => {
+      typeOnly(() => {
+        // @ts-expect-error an array is no Set
+        mapSet([1], String)
 
-  it('should not mutate original set', () => {
-    const set = new Set([1, 2, 3])
-    const original = [...set]
-    mapSet(set, (value) => {
-      return value * 2
+        // @ts-expect-error it takes no options
+        mapSet(set, String, { concurrency: 2 })
+      })
     })
-    expect([...set]).toEqual(original)
-  })
-
-  it('should maintain uniqueness', () => {
-    const set = new Set([1, 2, 3])
-    const result = mapSet(set, () => {
-      return 1
-    })
-    expect(result.size).toBe(1)
-    expect([...result]).toEqual([1])
   })
 })

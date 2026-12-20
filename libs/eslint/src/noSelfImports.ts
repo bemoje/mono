@@ -12,7 +12,7 @@ import { subpathsOfIndexExports } from './internal/subpathsOfIndexExports'
 
 /**
  * Require a file to import the files of its own package by a relative path, not by the package's name or a subpath of
- * it: in `@bemoje/object`, `import { filterObject } from '@bemoje/object'` becomes `from './filterObject'`. The fix
+ * it: in `@bemoje/iter`, `import { filterObject } from '@bemoje/iter'` becomes `from './filterObject'`. The fix
  * points at the file of the package's `exports` that the import names: the subpath's, the one file that exports
  * every imported name, or else the index. Where `exports` name no such file, or it is not there, it is only reported.
  */

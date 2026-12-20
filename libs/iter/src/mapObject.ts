@@ -1,26 +1,16 @@
-import { entriesOf } from '@bemoje/object/entriesOf'
+import { mapEntries } from './mapEntries'
+import { objectOf } from './internal/objectOf'
+import { pairsOfObject } from './internal/pairsOfObject'
 
 /**
- * Transform the values in an object using a mapper function.
- *
- * @param object - The object to transform
- * @param mapper - A function that transforms each value
- * @returns A new object containing the transformed values
- *
- * @example
- * ```ts
- * const obj = { a: 1, b: 2, c: 3 }
- * const doubled = mapObject(obj, (value) => value * 2)
- * // doubled: { a: 2, b: 4, c: 6 }
- * ```
+ * Maps the value of each own string-keyed property and keeps its key.
  */
-export function mapObject<T extends Record<string, unknown>, R>(
+export function mapObject<T extends object, R>(
   object: T,
-  mapper: (value: T[keyof T], key: keyof T) => R
-): Record<keyof T, R> {
-  const result = {} as Record<keyof T, R>
-  for (const [key, value] of entriesOf(object)) {
-    result[key] = mapper(value, key)
-  }
-  return result
+  mapper: (value: T[keyof T & string], key: keyof T & string, object: T) => R
+): Record<keyof T & string, R> {
+  const pairs = mapEntries(pairsOfObject(object), (value, key) => {
+    return mapper(value, key, object)
+  })
+  return objectOf(pairs)
 }

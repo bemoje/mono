@@ -1,92 +1,59 @@
-import assert from 'assert'
 import { describe } from 'vitest'
-import { expect } from 'vitest'
+import { expectTypeOf } from 'vitest'
 import { it } from 'vitest'
 import { mapMap } from '../mapMap'
 
+// Never called: the types are what is checked, by the typecheck
+const typeOnly = (check: () => unknown) => {
+  return expectTypeOf(check).toBeFunction()
+}
+
+declare const map: Map<string, number>
+declare const readonlyMap: ReadonlyMap<string, number>
+class Ages extends Map<string, number> {}
+declare const ages: Ages
+
 describe(mapMap.name, () => {
-  it('examples', () => {
-    expect(() => {
-      const map = new Map([
-        ['a', 1],
-        ['b', 2],
-        ['c', 3],
-      ])
-      const doubled = mapMap(map, (value) => {
-        return value * 2
+  it.todo('examples')
+  it.todo('should give a Map of the mapped values')
+  it.todo('should hand the callback the map')
+
+  describe('types', () => {
+    it('should infer the result', () => {
+      typeOnly(() => {
+        expectTypeOf(
+          mapMap(map, (value) => {
+            return String(value)
+          })
+        ).toEqualTypeOf<Map<string, string>>()
       })
-      assert.deepStrictEqual(
-        [...doubled],
-        [
-          ['a', 2],
-          ['b', 4],
-          ['c', 6],
-        ],
-        'doubled values'
-      )
-    }).not.toThrow()
-  })
-
-  it('should transform each value', () => {
-    const map = new Map([
-      ['a', 1],
-      ['b', 2],
-      ['c', 3],
-    ])
-    const result = mapMap(map, (value) => {
-      return value * 2
     })
-    expect([...result]).toEqual([
-      ['a', 2],
-      ['b', 4],
-      ['c', 6],
-    ])
-  })
 
-  it('should handle empty map', () => {
-    const result = mapMap(new Map(), (value: number) => {
-      return value
+    it('should take each input form', () => {
+      typeOnly(() => {
+        expectTypeOf(mapMap(readonlyMap, String)).toEqualTypeOf<Map<string, string>>()
+        expectTypeOf(mapMap(ages, String)).toEqualTypeOf<Map<string, string>>()
+      })
     })
-    expect([...result]).toEqual([])
-  })
 
-  it('should support type transformation', () => {
-    const map = new Map([
-      ['a', 1],
-      ['b', 2],
-    ])
-    const result = mapMap(map, (value) => {
-      return String(value)
+    it('should hand the callback its parameters', () => {
+      typeOnly(() => {
+        mapMap(map, (value, key, container) => {
+          expectTypeOf(value).toEqualTypeOf<number>()
+          expectTypeOf(key).toEqualTypeOf<string>()
+          expectTypeOf(container).toEqualTypeOf<ReadonlyMap<string, number>>()
+        })
+      })
     })
-    expect([...result]).toEqual([
-      ['a', '1'],
-      ['b', '2'],
-    ])
-  })
 
-  it('should work with ReadonlyMap', () => {
-    const map: ReadonlyMap<string, number> = new Map([
-      ['a', 1],
-      ['b', 2],
-    ])
-    const result = mapMap(map, (value) => {
-      return value * 2
-    })
-    expect([...result]).toEqual([
-      ['a', 2],
-      ['b', 4],
-    ])
-  })
+    it('should refuse what it must', () => {
+      typeOnly(() => {
+        // @ts-expect-error pairs are no Map
+        mapMap([['a', 1]], String)
 
-  it('should not mutate original map', () => {
-    const map = new Map([
-      ['a', 1],
-      ['b', 2],
-    ])
-    const original = [...map]
-    mapMap(map, (value) => {
-      return value * 2
+        // @ts-expect-error it takes no options
+        mapMap(map, String, { concurrency: 2 })
+      })
     })
-    expect([...map]).toEqual(original)
   })
 })

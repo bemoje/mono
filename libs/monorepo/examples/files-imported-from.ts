@@ -1,5 +1,5 @@
 import { createDependencyGraph } from '../src/createDependencyGraph'
-// import { filterObject } from '@bemoje/object/filterObject'
+// import { filterObject } from '@bemoje/iter/filterObject'
 import { getWorkspaceExports } from '../src/getWorkspaceExports'
 
 // import { mapMap } from '@bemoje/iter/mapMap'

@@ -115,19 +115,18 @@ defineLazyProperty(obj, 'config', () => loadExpensiveConfig())
 
 ### Filter and Map Objects
 
+`filterObject`, `mapObject` and `mapObjectKeys` are in `@bemoje/iter`.
+
 ```ts
-import { filterObject, mapObject, mapObjectKeys, mapObjectEntries } from '@bemoje/object'
+import { filterObjectMutable, mapObjectEntries } from '@bemoje/object'
 
 const data = { a: 1, b: 2, c: 3 }
 
-filterObject(data, (value) => value > 1)
-// { b: 2, c: 3 }
+mapObjectEntries(data, (key, value) => [key.toUpperCase(), value * 10])
+// { A: 10, B: 20, C: 30 }
 
-mapObject(data, (value) => value * 10)
-// { a: 10, b: 20, c: 30 }
-
-mapObjectKeys(data, (key) => key.toUpperCase())
-// { A: 1, B: 2, C: 3 }
+filterObjectMutable(data, (value) => value > 1)
+// data is now { b: 2, c: 3 }
 ```
 
 ### Prototype Chain Inspection
