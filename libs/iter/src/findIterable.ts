@@ -1,0 +1,19 @@
+import find from 'iter-tools/methods/find'
+
+/**
+ * The first value the predicate holds for, or `undefined`. A type guard narrows it.
+ */
+export function findIterable<T, S extends T>(
+  iterable: Iterable<T>,
+  predicate: (value: T, index: number) => value is S
+): S | undefined
+export function findIterable<T>(
+  iterable: Iterable<T>,
+  predicate: (value: T, index: number) => boolean
+): T | undefined
+export function findIterable<T>(
+  iterable: Iterable<T>,
+  predicate: (value: T, index: number) => boolean
+): T | undefined {
+  return find(predicate, iterable)
+}

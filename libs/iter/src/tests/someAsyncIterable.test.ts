@@ -1,0 +1,67 @@
+import { describe } from 'vitest'
+import { someAsyncIterable } from '../someAsyncIterable'
+import { expectTypeOf } from 'vitest'
+import { it } from 'vitest'
+
+// Never called: the types are what is checked, by the typecheck
+const typeOnly = (check: () => unknown) => {
+  return expectTypeOf(check).toBeFunction()
+}
+
+declare const mixed: AsyncGenerator<number | string>
+declare const asyncIterable: AsyncIterable<number>
+declare const keep: () => boolean
+declare const giveTextLater: () => Promise<string>
+
+describe(someAsyncIterable.name, () => {
+  it.todo('examples')
+  it.todo('should give whether the predicate holds for any value')
+  it.todo('should hand the callback (value, index)')
+  it.todo('should await a predicate that gives a promise')
+  it.todo('should give false for an empty input')
+  it.todo('should read no further once one gives true')
+
+  describe('types', () => {
+    it('should infer the result', () => {
+      typeOnly(() => {
+        expectTypeOf(
+          someAsyncIterable(mixed, (value) => {
+            return value !== ''
+          })
+        ).toEqualTypeOf<Promise<boolean>>()
+        expectTypeOf(
+          someAsyncIterable(mixed, async (value) => {
+            return value !== ''
+          })
+        ).toEqualTypeOf<Promise<boolean>>()
+      })
+    })
+
+    it('should take each input form', () => {
+      typeOnly(() => {
+        expectTypeOf(someAsyncIterable(asyncIterable, keep)).toEqualTypeOf<Promise<boolean>>()
+      })
+    })
+
+    it('should hand the callback its parameters', () => {
+      typeOnly(() => {
+        someAsyncIterable(mixed, (value, index) => {
+          expectTypeOf(value).toEqualTypeOf<number | string>()
+          expectTypeOf(index).toEqualTypeOf<number>()
+          return true
+        })
+      })
+    })
+
+    it('should refuse what it must', () => {
+      typeOnly(() => {
+        // @ts-expect-error an array is no AsyncIterable
+        someAsyncIterable([1], keep)
+        // @ts-expect-error the predicate gives a boolean
+        someAsyncIterable(mixed, giveTextLater)
+        // @ts-expect-error it takes no options
+        someAsyncIterable(mixed, keep, { concurrency: 2 })
+      })
+    })
+  })
+})

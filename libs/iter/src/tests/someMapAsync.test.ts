@@ -1,0 +1,76 @@
+import { describe } from 'vitest'
+import { someMapAsync } from '../someMapAsync'
+import { expectTypeOf } from 'vitest'
+import { it } from 'vitest'
+
+// Never called: the types are what is checked, by the typecheck
+const typeOnly = (check: () => unknown) => {
+  return expectTypeOf(check).toBeFunction()
+}
+
+declare const map: Map<string, number | string>
+declare const readonlyMap: ReadonlyMap<string, number>
+class Ages extends Map<string, number> {}
+declare const ages: Ages
+declare const keep: () => boolean
+declare const giveTextLater: () => Promise<string>
+
+describe(someMapAsync.name, () => {
+  it.todo('examples')
+  it.todo('should hand the callback the map')
+
+  describe('types', () => {
+    it('should infer the result', () => {
+      typeOnly(() => {
+        expectTypeOf(
+          someMapAsync(map, (value) => {
+            return value !== ''
+          })
+        ).toEqualTypeOf<Promise<boolean>>()
+        expectTypeOf(
+          someMapAsync(map, async (value) => {
+            return value !== ''
+          })
+        ).toEqualTypeOf<Promise<boolean>>()
+      })
+    })
+
+    it('should take each input form', () => {
+      typeOnly(() => {
+        expectTypeOf(someMapAsync(readonlyMap, keep)).toEqualTypeOf<Promise<boolean>>()
+        expectTypeOf(someMapAsync(ages, keep)).toEqualTypeOf<Promise<boolean>>()
+      })
+    })
+
+    it('should hand the callback its parameters', () => {
+      typeOnly(() => {
+        someMapAsync(map, (value, key, container) => {
+          expectTypeOf(value).toEqualTypeOf<number | string>()
+          expectTypeOf(key).toEqualTypeOf<string>()
+          expectTypeOf(container).toEqualTypeOf<ReadonlyMap<string, number | string>>()
+          return true
+        })
+      })
+    })
+
+    it('should take the options', () => {
+      typeOnly(() => {
+        expectTypeOf(someMapAsync(map, keep, { concurrency: 2 })).toEqualTypeOf<Promise<boolean>>()
+        expectTypeOf(someMapAsync(map, keep, {})).toEqualTypeOf<Promise<boolean>>()
+      })
+    })
+
+    it('should refuse what it must', () => {
+      typeOnly(() => {
+        // @ts-expect-error pairs are no Map
+        someMapAsync([['a', 1]], keep)
+        // @ts-expect-error the predicate gives a boolean
+        someMapAsync(map, giveTextLater)
+        // @ts-expect-error concurrency is a number
+        someMapAsync(map, keep, { concurrency: '2' })
+        // @ts-expect-error no such option
+        someMapAsync(map, keep, { limit: 2 })
+      })
+    })
+  })
+})
