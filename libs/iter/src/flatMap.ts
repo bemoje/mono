@@ -1,3 +1,4 @@
+import { arrayOf } from './internal/arrayOf'
 import { callForm } from './internal/callForm'
 import { flatMapAsyncIterable } from './core/flatMapAsyncIterable'
 import { flatMapIterable } from './core/flatMapIterable'
@@ -8,7 +9,7 @@ import { flatMapSet } from './core/flatMapSet'
 const FORMS = {
   array: (array: unknown[], mapper: (value: unknown, index: number, array: unknown[]) => Iterable<unknown>) => {
     return array.flatMap((value, index) => {
-      return Array.from(mapper(value, index, array))
+      return arrayOf(mapper(value, index, array))
     })
   },
   map: flatMapMap,

@@ -31,6 +31,20 @@ describe(sortByRanks.name, () => {
       'a',
     ])
   })
+  it('should put a hole last, as undefined, keeping the length, as toSorted does', () => {
+    const values: number[] = []
+    values[1] = 3
+    values[3] = 1
+    values.length = 5
+    const ranks: number[] = []
+    ranks[1] = 3
+    ranks[3] = 1
+    ranks.length = 5
+    const sorted = sortByRanks(values, ranks)
+    expect(sorted).toEqual([1, 3, undefined, undefined, undefined])
+    expect(Object.keys(sorted)).toHaveLength(5)
+    expect(sorted).toEqual(values.toSorted())
+  })
   it('should give a new array and leave the input unchanged', () => {
     const values = ['b', 'a']
     const ranks = [2, 1]

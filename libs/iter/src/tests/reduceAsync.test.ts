@@ -4,6 +4,7 @@ import { expect } from 'vitest'
 import { expectTypeOf } from 'vitest'
 import { it } from 'vitest'
 import { reduceAsync } from '../reduceAsync'
+import { reduce } from '../reduce'
 import { reduceIterableAsync } from '../core/reduceIterableAsync'
 
 // Never called: the types are what is checked, by the typecheck
@@ -161,6 +162,25 @@ describe(reduceAsync.name, () => {
     await expect(reduceAsync([] as number[], add)).rejects.toThrow(TypeError)
   })
 
+  it('should agree with reduce on a sparse array, call for call', async () => {
+    const sparse: number[] = []
+    sparse[1] = 10
+    sparse[2] = 20
+    sparse[4] = 40
+    sparse.length = 6
+    const syncCalls: unknown[][] = []
+    const asyncCalls: unknown[][] = []
+    const reduced = reduce(sparse, (accumulator, value, index) => {
+      syncCalls.push([accumulator, value, index])
+      return accumulator + value
+    })
+    const reducedAsync = await reduceAsync(sparse, async (accumulator, value, index) => {
+      asyncCalls.push([accumulator, value, index])
+      return accumulator + value
+    })
+    expect(asyncCalls).toEqual(syncCalls)
+    expect(reducedAsync).toBe(reduced)
+  })
   it('should carry its form for other iterables', () => {
     expect(reduceAsync.iterable).toBe(reduceIterableAsync)
   })

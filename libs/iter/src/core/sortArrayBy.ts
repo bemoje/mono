@@ -2,7 +2,7 @@ import { sortByRanks } from '../internal/sortByRanks'
 
 /**
  * The values in a new array, ordered by what the selector gives, called once for each. Equal ranks keep their order; a
- * `NaN` rank, an invalid Date too, comes last.
+ * `NaN` rank, an invalid Date too, comes last. A hole, its selector not called, comes after them as `undefined`.
  */
 export function sortArrayBy<T>(
   array: readonly T[],

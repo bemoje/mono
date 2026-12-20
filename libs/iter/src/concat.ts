@@ -6,7 +6,8 @@ import { concatObjects } from './core/concatObjects'
 
 const FORMS = {
   array: (...arrays: unknown[][]) => {
-    return arrays.flat()
+    // concat, not flat, keeps a hole
+    return ([] as unknown[]).concat(...arrays)
   },
   map: concatMaps,
   set: (...sets: ReadonlySet<unknown>[]) => {

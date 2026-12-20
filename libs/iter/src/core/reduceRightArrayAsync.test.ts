@@ -84,6 +84,45 @@ describe(reduceRightArrayAsync.name, () => {
     expect(calls[0]?.[4]).toBe(calls[1]?.[4])
   })
 
+  describe('a sparse array', () => {
+    // holes at 0, 2 and 4
+    const sparse: number[] = []
+    sparse[1] = 10
+    sparse[3] = 30
+    sparse.length = 5
+
+    it('should call no reducer for a hole, handing each element its own index', async () => {
+      const indexes: number[] = []
+      const sum = await reduceRightArrayAsync(
+        sparse,
+        (accumulator, value, index) => {
+          indexes.push(index)
+          return accumulator + value
+        },
+        0
+      )
+      expect(sum).toBe(40)
+      expect(indexes).toEqual([3, 1])
+    })
+    it('should start from the last element there with no first value', async () => {
+      const calls: unknown[][] = []
+      const sum = await reduceRightArrayAsync(sparse, (accumulator, value, index) => {
+        calls.push([accumulator, value, index])
+        return accumulator + value
+      })
+      expect(sum).toBe(40)
+      expect(calls).toEqual([[30, 10, 1]])
+    })
+    it('should reject with a TypeError on only holes with no first value', async () => {
+      const holes: number[] = []
+      holes.length = 2
+      const add = (accumulator: number, value: number) => {
+        return accumulator + value
+      }
+      await expect(reduceRightArrayAsync(holes, add)).rejects.toThrow(TypeError)
+      expect(await reduceRightArrayAsync(holes, add, 0)).toBe(0)
+    })
+  })
   describe('types', () => {
     it('should infer the result', () => {
       typeOnly(() => {

@@ -125,6 +125,19 @@ describe(flatMapArrayAsync.name, () => {
     expect(await flatMapArrayAsync(sparse, mapper)).toEqual([1, 1, 3, 3])
     expect(mapper).toHaveBeenCalledTimes(2)
   })
+  it('should skip a hole in an array the mapper gives, as the native flatMap does', async () => {
+    const group: number[] = []
+    group[1] = 1
+    expect(
+      await flatMapArrayAsync([0], () => {
+        return group
+      })
+    ).toEqual(
+      [0].flatMap(() => {
+        return group
+      })
+    )
+  })
   it('should handle an empty input', async () => {
     expect(
       await flatMapArrayAsync([], () => {

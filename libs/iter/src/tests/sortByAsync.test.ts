@@ -4,6 +4,8 @@ import { expect } from 'vitest'
 import { expectTypeOf } from 'vitest'
 import { it } from 'vitest'
 import { sortByAsync } from '../sortByAsync'
+import { sort } from '../sort'
+import { sortBy } from '../sortBy'
 import { sortIterableByAsync } from '../core/sortIterableByAsync'
 
 // Never called: the types are what is checked, by the typecheck
@@ -162,6 +164,28 @@ describe(sortByAsync.name, () => {
     await expect(sortByAsync({ a: 1 }, rank, options)).rejects.toThrow(RangeError)
   })
 
+  it('should agree with sortBy and sort on a sparse array, calling no selector for a hole', async () => {
+    const sparse: number[] = []
+    sparse[1] = 3
+    sparse[3] = 1
+    sparse.length = 4
+    const syncCalls: number[] = []
+    const asyncCalls: number[] = []
+    const sorted = sortBy(sparse, (value, index) => {
+      syncCalls.push(index)
+      return value
+    })
+    const sortedAsync = await sortByAsync(sparse, async (value, index) => {
+      asyncCalls.push(index)
+      return value
+    })
+    expect(syncCalls).toEqual([1, 3])
+    expect(asyncCalls).toEqual([1, 3])
+    expect(sorted).toEqual([1, 3, undefined, undefined])
+    expect(sortedAsync).toEqual(sorted)
+    expect(sort(sparse)).toEqual(sorted)
+    expect(Object.keys(sortedAsync)).toHaveLength(4)
+  })
   it('should carry its form for other iterables', () => {
     expect(sortByAsync.iterable).toBe(sortIterableByAsync)
   })

@@ -107,6 +107,14 @@ describe(concat.name, () => {
     expect(concat({ a: 1 }, { b: 2 }, { c: 3 }, { d: 4 })).toEqual({ a: 1, b: 2, c: 3, d: 4 })
   })
 
+  it('should keep a hole, as the native concat does', () => {
+    const sparse: number[] = []
+    sparse[1] = 1
+    const joined = concat(sparse, [2])
+    expect(Object.keys(joined)).toEqual(['1', '2'])
+    expect(joined).toHaveLength(3)
+    expect(joined).toEqual(sparse.concat([2]))
+  })
   it('should carry its forms for other iterables', () => {
     expect(concat.iterables).toBe(concatIterables)
     expect(concat.asyncIterables).toBe(concatAsyncIterables)

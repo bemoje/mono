@@ -1,3 +1,4 @@
+import { presentEntries } from '../internal/presentEntries'
 import { reduceWithAsync } from '../internal/reduceWithAsync'
 import { reverseIterable } from './reverseIterable'
 
@@ -40,7 +41,7 @@ export async function reduceRightArrayAsync<T, R>(
   ...initial: [] | [R]
 ): Promise<R> {
   return await reduceWithAsync(
-    reverseIterable(array.entries()),
+    reverseIterable(presentEntries(array)),
     (accumulator, value, index, ctx) => {
       return reducer(accumulator, value, index, array, ctx)
     },

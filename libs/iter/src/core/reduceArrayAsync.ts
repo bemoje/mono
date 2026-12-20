@@ -1,3 +1,4 @@
+import { presentEntries } from '../internal/presentEntries'
 import { reduceWithAsync } from '../internal/reduceWithAsync'
 
 /**
@@ -41,7 +42,7 @@ export async function reduceArrayAsync<T, R>(
   ...initial: [] | [R]
 ): Promise<R> {
   return await reduceWithAsync(
-    array.entries(),
+    presentEntries(array),
     (accumulator, value, index, ctx) => {
       return reducer(accumulator, value, index, array, ctx)
     },

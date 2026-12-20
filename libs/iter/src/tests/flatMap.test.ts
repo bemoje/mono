@@ -162,6 +162,15 @@ describe(flatMap.name, () => {
     expect(calls[0]?.[2]).toBe(object)
   })
 
+  it('should skip a hole in an array the mapper gives, as the native flatMap does', () => {
+    const group: number[] = []
+    group[1] = 1
+    const toGroup = () => {
+      return group
+    }
+    expect(flatMap([0], toGroup)).toEqual([1])
+    expect(flatMap([0], toGroup)).toEqual([0].flatMap(toGroup))
+  })
   it('should carry its forms for other iterables', () => {
     expect(flatMap.iterable).toBe(flatMapIterable)
     expect(flatMap.asyncIterable).toBe(flatMapAsyncIterable)

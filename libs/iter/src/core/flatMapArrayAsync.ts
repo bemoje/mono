@@ -1,3 +1,4 @@
+import { arrayOf } from '../internal/arrayOf'
 import { mapConcurrently } from '../internal/mapConcurrently'
 
 /**
@@ -11,7 +12,7 @@ export async function flatMapArrayAsync<T, R>(
   const groups = await mapConcurrently(
     array,
     async (value, index) => {
-      return Array.from(await mapper(value, index, array))
+      return arrayOf(await mapper(value, index, array))
     },
     options
   )
