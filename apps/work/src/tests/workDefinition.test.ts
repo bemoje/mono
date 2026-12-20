@@ -37,10 +37,37 @@ describe(readDefinition.name, () => {
     })
   })
 
+  it('should read a definition with no tests, with or without an owner review', () => {
+    const withoutTests = readDefinition(specOf('build, opus', 'review, sonnet', 'gate: yarn prepush'))
+    expect(withoutTests).toEqual({
+      definition: {
+        subtasks: [
+          { n: 1, title: 'S1', kind: 'build', model: 'opus' },
+          { n: 2, title: 'S2', kind: 'review', model: 'sonnet' },
+          { n: 3, title: 'S3', kind: 'gate', gate: 'prepush' },
+        ],
+      },
+    })
+    expect(
+      readDefinition(specOf('build, opus', 'review, sonnet', 'owner-review', 'gate: yarn prepush'))
+    ).toHaveProperty('definition')
+  })
+
   it('should refuse a definition out of the order build, review, owner-review, tests, gate, browser-check', () => {
     const reading = readDefinition(specOf('build, opus', 'tests, sonnet', 'review, opus', 'gate: yarn prepush'))
     expect(reading).toMatchObject({
       problems: [expect.stringContaining('the subtasks are build, tests, review, gate: yarn prepush')],
     })
+  })
+
+  it('should name the tests as optional in a refusal, and refuse tests twice or after the gate', () => {
+    const reading = readDefinition(specOf('build, opus', 'gate: yarn prepush'))
+    expect(reading).toMatchObject({ problems: [expect.stringContaining('[owner-review], [tests], gate')] })
+    expect(
+      readDefinition(specOf('build, opus', 'review, opus', 'tests, sonnet', 'tests, sonnet', 'gate: yarn prepush'))
+    ).toHaveProperty('problems')
+    expect(
+      readDefinition(specOf('build, opus', 'review, opus', 'gate: yarn prepush', 'tests, sonnet'))
+    ).toHaveProperty('problems')
   })
 })

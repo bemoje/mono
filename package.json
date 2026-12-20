@@ -1,6 +1,6 @@
 {
   "name": "mono",
-  "description": "TypeScript utility libraries monorepo. Libraries are published to npm under the @bemoje scope.",
+  "description": "TypeScript utility libraries and CLI apps monorepo. The public ones are published to npm, the libraries under the @bemoje scope.",
   "packageManager": "yarn@4.19.0",
   "type": "module",
   "engines": {

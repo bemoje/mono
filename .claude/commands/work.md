@@ -8,14 +8,14 @@ What the user wrote after `/work`: $ARGUMENTS
 A work needs a spec ([concepts](../../apps/work/README.md#concepts)). Run `yarn work` from the repo root, never from a worktree.
 
 1. **The spec is written by the owner and you, together, in the conversation. Never by a sub agent.** `yarn work spec --title "<short title>"` prints the path of a new spec with the lines of its subtasks to fill in.
-2. **Subtasks** are a [definition](../../apps/work/README.md#its-definition) `### Subtask N: <title> (<kind>, <model>)`, in the order: one or more `build`, the `review`, an `owner-review` if the owner wants one, the `tests`, `gate: yarn prepush`, a `browser-check` when there is something to see. As few builds as can be, often one: a second is for another model or a scope too large for one sub agent.
-3. **Open no work before the owner's yes** to the spec in the conversation.
+2. **Subtasks** are a [definition](../../apps/work/README.md#its-definition) `### Subtask N: <title> (<kind>, <model>)`, in the order: one or more `build`, the `review`, an `owner-review` if the owner wants one, the `tests` unless there is nothing to test, `gate: yarn prepush`, a `browser-check` when there is something to see. As few builds as can be, often one: a second is for another model or a scope too large for one sub agent.
+3. **Open no work before the owner's yes** to the spec, asked as a `Q<n>`.
 4. `yarn work open --spec <file>` prints the handle `<h>`, its folder and the lines its commits and briefs carry.
 5. **Worktree**, from the local `dev`: `git worktree add .claude/worktrees/<h> -b <h> dev`, then `(cd .claude/worktrees/<h> && yarn install)`. Any command of yours in the worktree runs so, in a subshell: your shell never leaves the repo root. Every sub agent works there; give each its absolute path.
 6. **More than one build: a plan first**, by a sub agent with the brief `Work: <h>.plan`, into `yarn work file --name plan.md --work <h>`. It holds only what more than one subtask depends on (names, the data model, what one subtask hands the next, who owns which file), nothing per subtask. With one build there is no plan.
 7. **Each subtask, in order, by a sub agent on its model**; `yarn work` refuses one out of order or on another model.
    - Its brief begins `Work: <h>.subtask-N`, then the subtask's text of the spec, the worktree path, what earlier subtasks handed over, and the gate command of step 8. Each commit of it ends with the lines `Work: <h>` and `Subtask: N`.
-   - `build`: the implementation, its tests as `it.todo('should ...')` with no body (only those of the [scope](../../README.md#tests)), a changeset ([commit](commit.md)) for a published workspace, a passing `yarn precommit`, one commit.
+   - `build`: the implementation, its tests as `it.todo('should ...')` with no body (only those of the [scope](../../README.md#test-scope); none when the work has no `tests`), a changeset ([commit](commit.md)) for a published workspace, a passing `yarn precommit`, one commit.
    - `review`: once, after all builds, by a sub agent that wrote none of it, given the diff (`git diff dev...<h>`), not your opinion. It applies its fixes and commits after a passing `yarn precommit`.
    - `owner-review`: no sub agent. `yarn work` asks the owner; changes asked for are committed before it asks again.
    - `tests`: fills in every `it.todo`, passes `yarn prepush`; adds none the scope leaves out.
