@@ -1,7 +1,9 @@
+import assert from 'node:assert'
 import { describe } from 'vitest'
+import { expect } from 'vitest'
 import { expectTypeOf } from 'vitest'
-import { reduceIterableAsync } from '../reduceIterableAsync'
 import { it } from 'vitest'
+import { reduceIterableAsync } from '../reduceIterableAsync'
 
 // Never called: the types are what is checked, by the typecheck
 const typeOnly = (check: () => unknown) => {
@@ -16,8 +18,49 @@ declare const toText: (text: string, value: number) => string
 declare const toTextLater: (text: string, value: number) => Promise<string>
 
 describe(reduceIterableAsync.name, () => {
-  it.todo('examples')
-  it.todo('should hand the reducer (accumulator, value, index, ctx)')
+  it('examples', async () => {
+    await expect(
+      (async () => {
+        assert.strictEqual(
+          await reduceIterableAsync([1, 2, 3], async (sum, value) => {
+            return sum + value
+          }),
+          6,
+          'with no first value'
+        )
+        assert.strictEqual(
+          await reduceIterableAsync(
+            [1, 2, 3],
+            async (text, value) => {
+              return `${text}${value}`
+            },
+            ''
+          ),
+          '123',
+          'with a first value'
+        )
+      })()
+    ).resolves.toBeUndefined()
+  })
+  it('should hand the reducer (accumulator, value, index, ctx)', async () => {
+    const input = new Set([1, 2, 3])
+    const calls: unknown[][] = []
+    const result = await reduceIterableAsync(
+      input,
+      (...args) => {
+        calls.push(args)
+        return args[0] + args[1]
+      },
+      0
+    )
+    expect(result).toBe(6)
+    expect(calls).toEqual([
+      [0, 1, 0, { stop: expect.any(Function) }],
+      [1, 2, 1, { stop: expect.any(Function) }],
+      [3, 3, 2, { stop: expect.any(Function) }],
+    ])
+    expect(calls[0]?.[3]).toBe(calls[1]?.[3])
+  })
 
   describe('types', () => {
     it('should infer the result', () => {

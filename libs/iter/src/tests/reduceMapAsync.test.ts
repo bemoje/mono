@@ -1,7 +1,9 @@
+import assert from 'node:assert'
 import { describe } from 'vitest'
+import { expect } from 'vitest'
 import { expectTypeOf } from 'vitest'
-import { reduceMapAsync } from '../reduceMapAsync'
 import { it } from 'vitest'
+import { reduceMapAsync } from '../reduceMapAsync'
 
 // Never called: the types are what is checked, by the typecheck
 const typeOnly = (check: () => unknown) => {
@@ -17,8 +19,67 @@ declare const toText: (text: string, value: number) => string
 declare const toTextLater: (text: string, value: number) => Promise<string>
 
 describe(reduceMapAsync.name, () => {
-  it.todo('examples')
-  it.todo('should hand the reducer (accumulator, value, key, map, ctx)')
+  it('examples', async () => {
+    await expect(
+      (async () => {
+        assert.strictEqual(
+          await reduceMapAsync(
+            new Map([
+              ['ann', 31],
+              ['bo', 7],
+            ]),
+            async (sum, age) => {
+              return sum + age
+            }
+          ),
+          38,
+          'with no first value'
+        )
+        assert.strictEqual(
+          await reduceMapAsync(
+            new Map([
+              ['ann', 31],
+              ['bo', 7],
+            ]),
+            async (text, age, name) => {
+              return `${text}${name}:${age} `
+            },
+            ''
+          ),
+          'ann:31 bo:7 ',
+          'with a first value'
+        )
+      })()
+    ).resolves.toBeUndefined()
+  })
+  it('should hand the reducer (accumulator, value, key, map, ctx)', async () => {
+    const input = new Map([
+      ['a', 1],
+      ['b', 2],
+      ['c', 3],
+    ])
+    const calls: unknown[][] = []
+    const result = await reduceMapAsync(
+      input,
+      (...args) => {
+        calls.push(args)
+        return args[0] + args[1]
+      },
+      0
+    )
+    expect(result).toBe(6)
+    expect(calls).toEqual([
+      [0, 1, 'a', input, { stop: expect.any(Function) }],
+      [1, 2, 'b', input, { stop: expect.any(Function) }],
+      [3, 3, 'c', input, { stop: expect.any(Function) }],
+    ])
+    expect(
+      calls.every((call) => {
+        return call[3] === input
+      })
+    ).toBe(true)
+    expect(calls[0]?.[4]).toBe(calls[1]?.[4])
+  })
 
   describe('types', () => {
     it('should infer the result', () => {

@@ -1,4 +1,6 @@
+import assert from 'node:assert'
 import { describe } from 'vitest'
+import { expect } from 'vitest'
 import { expectTypeOf } from 'vitest'
 import { forEachObject } from '../forEachObject'
 import { it } from 'vitest'
@@ -18,8 +20,31 @@ declare const visit: () => void
 declare const visitText: (value: string) => void
 
 describe(forEachObject.name, () => {
-  it.todo('examples')
-  it.todo('should hand the callback (value, key, object), in order')
+  it('examples', () => {
+    expect(() => {
+      const seen: string[] = []
+      forEachObject({ name: 'ann', city: 'oslo' }, (value, key) => {
+        seen.push(`${key}=${value}`)
+      })
+      assert.deepStrictEqual(seen, ['name=ann', 'city=oslo'], 'value, then key')
+    }).not.toThrow()
+  })
+  it('should hand the callback (value, key, object), in order', () => {
+    const input = { a: 1, b: 2 }
+    const calls: unknown[][] = []
+    forEachObject(input, (...args) => {
+      calls.push(args)
+    })
+    expect(calls).toEqual([
+      [1, 'a', input],
+      [2, 'b', input],
+    ])
+    expect(
+      calls.every((call) => {
+        return call[2] === input
+      })
+    ).toBe(true)
+  })
 
   describe('types', () => {
     it('should infer the result', () => {

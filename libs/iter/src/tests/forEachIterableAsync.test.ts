@@ -1,4 +1,6 @@
+import assert from 'node:assert'
 import { describe } from 'vitest'
+import { expect } from 'vitest'
 import { expectTypeOf } from 'vitest'
 import { forEachIterableAsync } from '../forEachIterableAsync'
 import { it } from 'vitest'
@@ -15,8 +17,28 @@ declare const visit: () => void
 declare const visitText: (value: string) => void
 
 describe(forEachIterableAsync.name, () => {
-  it.todo('examples')
-  it.todo('should hand the callback (value, index, ctx)')
+  it('examples', async () => {
+    await expect(
+      (async () => {
+        const seen: string[] = []
+        await forEachIterableAsync(new Set(['a', 'b']), async (letter, index) => {
+          seen.push(`${index}${letter}`)
+        })
+        assert.deepStrictEqual(seen, ['0a', '1b'], 'value and index')
+      })()
+    ).resolves.toBeUndefined()
+  })
+  it('should hand the callback (value, index, ctx)', async () => {
+    const input = new Set(['a', 'b'])
+    const calls: unknown[][] = []
+    await forEachIterableAsync(input, (...args) => {
+      calls.push(args)
+    })
+    expect(calls).toEqual([
+      ['a', 0, { stop: expect.any(Function) }],
+      ['b', 1, { stop: expect.any(Function) }],
+    ])
+  })
 
   describe('types', () => {
     it('should infer the result', () => {

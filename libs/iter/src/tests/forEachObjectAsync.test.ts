@@ -1,4 +1,6 @@
+import assert from 'node:assert'
 import { describe } from 'vitest'
+import { expect } from 'vitest'
 import { expectTypeOf } from 'vitest'
 import { forEachObjectAsync } from '../forEachObjectAsync'
 import { it } from 'vitest'
@@ -18,8 +20,33 @@ declare const visit: () => void
 declare const visitText: (value: string) => void
 
 describe(forEachObjectAsync.name, () => {
-  it.todo('examples')
-  it.todo('should hand the callback (value, key, object, ctx)')
+  it('examples', async () => {
+    await expect(
+      (async () => {
+        const seen: string[] = []
+        await forEachObjectAsync({ name: 'ann', city: 'oslo' }, async (value, key) => {
+          seen.push(`${key}=${value}`)
+        })
+        assert.deepStrictEqual(seen, ['name=ann', 'city=oslo'], 'value, then key')
+      })()
+    ).resolves.toBeUndefined()
+  })
+  it('should hand the callback (value, key, object, ctx)', async () => {
+    const input = { a: 1, b: 2 }
+    const calls: unknown[][] = []
+    await forEachObjectAsync(input, (...args) => {
+      calls.push(args)
+    })
+    expect(calls).toEqual([
+      [1, 'a', input, { stop: expect.any(Function) }],
+      [2, 'b', input, { stop: expect.any(Function) }],
+    ])
+    expect(
+      calls.every((call) => {
+        return call[2] === input
+      })
+    ).toBe(true)
+  })
 
   describe('types', () => {
     it('should infer the result', () => {
