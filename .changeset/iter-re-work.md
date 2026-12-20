@@ -2,7 +2,7 @@
 '@bemoje/iter': major
 ---
 
-A new lib: the classic helpers, strongly typed, a callback getting what the native method of its container gives.
+A new lib, with no dependencies: the classic helpers, strongly typed, a callback getting what the native method of its container gives.
 
 - One function for each helper takes an array, a Map, a Set or a plain object and gives the same kind back: `filter`, `map`, `forEach`, `reduce`, `reduceRight`, `sort`, `sortBy`, `reverse`, `concat`, `every`, `some`, `find`, `findLast`, `flatMap`. `filterKeys`, `mapKeys`, `sortKeys`, `keyOf` and `lastKeyOf` work on the keys of a Map or an object; `indexOf` is for an array. Every result is a new collection.
 - An `Async` form where a callback can be awaited: `filterAsync`, `filterKeysAsync`, `mapAsync`, `mapKeysAsync`, `forEachAsync`, `reduceAsync`, `reduceRightAsync`, `sortByAsync`, `everyAsync`, `someAsync`, `findAsync`, `findLastAsync`, `flatMapAsync`, and `findIndexAsync` for an array. `options.concurrency` caps how many callbacks run at once; `ctx.stop()`, the last parameter of a filter, forEach and reduce callback, starts no further one; once a callback rejects, no further one starts. The lib runs them itself: `es-toolkit` is no longer a dependency. A reduce runs one step after another.

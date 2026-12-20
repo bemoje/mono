@@ -1,4 +1,4 @@
-import { forEachInEntriesAsync } from './forEachInEntriesAsync'
+import { forEachInArrayAsync } from './forEachInArrayAsync'
 
 /**
  * Runs the callback for each entry. `ctx.stop()` as in `forEachInArrayAsync`.
@@ -8,9 +8,9 @@ export async function forEachInMapAsync<K, V>(
   callback: (value: V, key: K, map: ReadonlyMap<K, V>, ctx: { stop: () => void }) => unknown,
   options?: { concurrency?: number }
 ): Promise<void> {
-  await forEachInEntriesAsync(
-    map,
-    (value, key, _entries, ctx) => {
+  await forEachInArrayAsync(
+    Array.from(map),
+    ([key, value], _index, _pairs, ctx) => {
       return callback(value, key, map, ctx)
     },
     options

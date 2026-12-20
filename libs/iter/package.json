@@ -31,9 +31,6 @@
   "devDependencies": {
     "tsup": "^9.0.0"
   },
-  "dependencies": {
-    "iter-tools": "^7.5.4"
-  },
   "exports": {
     ".": "./src/index.ts",
     "./concat": "./src/concat.ts",

@@ -1,4 +1,3 @@
-import asyncToArray from 'iter-tools/methods/async-to-array'
 import { sortIterableByAsync } from './sortIterableByAsync'
 
 /**
@@ -9,5 +8,5 @@ export async function sortAsyncIterableBy<T>(
   iterable: AsyncIterable<T>,
   rank: (value: T, index: number) => number | string | bigint | Date | PromiseLike<number | string | bigint | Date>
 ): Promise<T[]> {
-  return await sortIterableByAsync(await asyncToArray(iterable), rank)
+  return await sortIterableByAsync(await Array.fromAsync(iterable), rank)
 }

@@ -1,5 +1,4 @@
 import { reduceWithAsync } from '../internal/reduceWithAsync'
-import asyncEnumerate from 'iter-tools/methods/async-enumerate'
 
 /**
  * As `reduceArrayAsync`. After `ctx.stop()` the input is read no further.
@@ -18,5 +17,12 @@ export async function reduceAsyncIterable<T, R>(
   reducer: (accumulator: R, value: T, index: number, ctx: { stop: () => void }) => R | PromiseLike<R>,
   ...initial: [] | [R]
 ): Promise<R> {
-  return await reduceWithAsync(asyncEnumerate(iterable), reducer, initial)
+  return await reduceWithAsync(enumerateAsync(iterable), reducer, initial)
+}
+
+async function* enumerateAsync<T>(iterable: AsyncIterable<T>): AsyncGenerator<[number, T]> {
+  let index = 0
+  for await (const value of iterable) {
+    yield [index++, value]
+  }
 }

@@ -1,4 +1,4 @@
-import { forEachInEntriesAsync } from './forEachInEntriesAsync'
+import { forEachInArrayAsync } from './forEachInArrayAsync'
 import { pairsOfObject } from '../internal/pairsOfObject'
 
 /**
@@ -9,9 +9,9 @@ export async function forEachInObjectAsync<T extends object>(
   callback: (value: T[keyof T & string], key: keyof T & string, object: T, ctx: { stop: () => void }) => unknown,
   options?: { concurrency?: number }
 ): Promise<void> {
-  await forEachInEntriesAsync(
+  await forEachInArrayAsync(
     pairsOfObject(object),
-    (value, key, _entries, ctx) => {
+    ([key, value], _index, _pairs, ctx) => {
       return callback(value, key, object, ctx)
     },
     options

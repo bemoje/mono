@@ -1,4 +1,4 @@
-import { filterEntriesAsync } from './filterEntriesAsync'
+import { filterArrayAsync } from './filterArrayAsync'
 import { objectOf } from '../internal/objectOf'
 import { pairsOfObject } from '../internal/pairsOfObject'
 
@@ -15,9 +15,9 @@ export async function filterObjectAsync<T extends object>(
   ) => boolean | PromiseLike<boolean>,
   options?: { concurrency?: number }
 ): Promise<Partial<T>> {
-  const pairs = await filterEntriesAsync(
+  const pairs = await filterArrayAsync(
     pairsOfObject(object),
-    (value, key, _entries, ctx) => {
+    ([key, value], _index, _pairs, ctx) => {
       return predicate(value, key, object, ctx)
     },
     options

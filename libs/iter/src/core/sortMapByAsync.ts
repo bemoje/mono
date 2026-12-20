@@ -1,4 +1,4 @@
-import { sortEntriesByAsync } from './sortEntriesByAsync'
+import { sortArrayByAsync } from './sortArrayByAsync'
 
 /**
  * The entries ordered by what the selector gives, awaited once for each. As `sortArrayByAsync`.
@@ -12,9 +12,9 @@ export async function sortMapByAsync<K, V>(
   ) => number | string | bigint | Date | PromiseLike<number | string | bigint | Date>,
   options?: { concurrency?: number }
 ): Promise<Map<K, V>> {
-  const pairs = await sortEntriesByAsync(
-    map,
-    (value, key) => {
+  const pairs = await sortArrayByAsync(
+    Array.from(map),
+    ([key, value]) => {
       return rank(value, key, map)
     },
     options

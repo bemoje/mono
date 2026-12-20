@@ -1,4 +1,5 @@
-import { findLastInEntries } from './findLastInEntries'
+import { findInIterable } from './findInIterable'
+import { reverseIterable } from './reverseIterable'
 
 /**
  * The last value the predicate holds for, or `undefined`. A type guard narrows it.
@@ -15,7 +16,7 @@ export function findLastInSet<T>(
   set: ReadonlySet<T>,
   predicate: (value: T, key: T, set: ReadonlySet<T>) => boolean
 ): T | undefined {
-  return findLastInEntries(set.entries(), (value) => {
+  return findInIterable(reverseIterable(set), (value) => {
     return predicate(value, value, set)
   })
 }

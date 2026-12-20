@@ -55,6 +55,20 @@ describe(concatIterables.name, () => {
     expect([...result]).toEqual([2, 3])
   })
 
+  it('should close its input when the reader stops early', () => {
+    let isClosed = false
+    function* source() {
+      try {
+        yield* [1, 2]
+      } finally {
+        isClosed = true
+      }
+    }
+    const [first] = concatIterables(source(), [3])
+    expect(first).toBe(1)
+    expect(isClosed).toBe(true)
+  })
+
   describe('types', () => {
     it('should infer the result', () => {
       typeOnly(() => {

@@ -1,4 +1,4 @@
-import { findInEntriesAsync } from './findInEntriesAsync'
+import { findInArrayAsync } from './findInArrayAsync'
 import { pairsOfObject } from '../internal/pairsOfObject'
 
 /**
@@ -9,11 +9,12 @@ export async function findInObjectAsync<T extends object>(
   predicate: (value: T[keyof T & string], key: keyof T & string, object: T) => boolean | PromiseLike<boolean>,
   options?: { concurrency?: number }
 ): Promise<T[keyof T & string] | undefined> {
-  return await findInEntriesAsync(
+  const pair = await findInArrayAsync(
     pairsOfObject(object),
-    (value, key) => {
+    ([key, value]) => {
       return predicate(value, key, object)
     },
     options
   )
+  return pair?.[1]
 }

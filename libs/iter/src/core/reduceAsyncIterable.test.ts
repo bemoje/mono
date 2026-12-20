@@ -87,6 +87,26 @@ describe(reduceAsyncIterable.name, () => {
     ])
   })
 
+  it('should read the input no further after stop', async () => {
+    const read: number[] = []
+    async function* source() {
+      for (const value of [1, 2, 3]) {
+        read.push(value)
+        yield value
+      }
+    }
+    const result = await reduceAsyncIterable(
+      source(),
+      (sum, value, _index, ctx) => {
+        ctx.stop()
+        return sum + value
+      },
+      0
+    )
+    expect(result).toBe(1)
+    expect(read).toEqual([1])
+  })
+
   describe('types', () => {
     it('should infer the result', () => {
       typeOnly(() => {

@@ -1,4 +1,4 @@
-import { flatMapEntriesAsync } from './flatMapEntriesAsync'
+import { flatMapArrayAsync } from './flatMapArrayAsync'
 
 /**
  * Maps each entry to several entries, in the input's order. A later key is over an earlier one.
@@ -12,9 +12,9 @@ export async function flatMapMapAsync<K, V, K2, V2>(
   ) => Iterable<readonly [K2, V2]> | PromiseLike<Iterable<readonly [K2, V2]>>,
   options?: { concurrency?: number }
 ): Promise<Map<K2, V2>> {
-  const pairs = await flatMapEntriesAsync(
-    map,
-    (value, key) => {
+  const pairs = await flatMapArrayAsync(
+    Array.from(map),
+    ([key, value]) => {
       return mapper(value, key, map)
     },
     options

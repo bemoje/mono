@@ -1,5 +1,3 @@
-import find from 'iter-tools/methods/find'
-
 /**
  * The first value the predicate holds for, or `undefined`. A type guard narrows it.
  */
@@ -15,5 +13,11 @@ export function findInIterable<T>(
   iterable: Iterable<T>,
   predicate: (value: T, index: number) => boolean
 ): T | undefined {
-  return find(predicate, iterable)
+  let index = 0
+  for (const value of iterable) {
+    if (predicate(value, index++)) {
+      return value
+    }
+  }
+  return undefined
 }

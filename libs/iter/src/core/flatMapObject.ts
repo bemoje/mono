@@ -1,4 +1,4 @@
-import { flatMapEntries } from './flatMapEntries'
+import { flatMapIterable } from './flatMapIterable'
 import { objectOf } from '../internal/objectOf'
 import { pairsOfObject } from '../internal/pairsOfObject'
 
@@ -10,7 +10,7 @@ export function flatMapObject<T extends object, K2 extends PropertyKey, V2>(
   mapper: (value: T[keyof T & string], key: keyof T & string, object: T) => Iterable<readonly [K2, V2]>
 ): { [K in K2]: V2 } {
   return objectOf(
-    flatMapEntries(pairsOfObject(object), (value, key) => {
+    flatMapIterable(pairsOfObject(object), ([key, value]) => {
       return mapper(value, key, object)
     })
   )

@@ -1,12 +1,12 @@
-import { keyOfEntries } from './keyOfEntries'
+import { keyHolding } from '../internal/keyHolding'
 import { pairsOfObject } from '../internal/pairsOfObject'
 
 /**
- * The first own string key whose value is `===` the value, or `undefined`. As `keyOfEntries`.
+ * The first own string key whose value is `===` the value, or `undefined`.
  */
 export function keyOfObject<T extends object>(
   object: T,
   value: T[keyof T & string]
 ): (keyof T & string) | undefined {
-  return keyOfEntries(pairsOfObject(object), value)
+  return keyHolding(pairsOfObject(object), value)
 }

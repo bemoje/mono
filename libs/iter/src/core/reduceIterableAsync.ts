@@ -1,5 +1,5 @@
 import { reduceWithAsync } from '../internal/reduceWithAsync'
-import enumerate from 'iter-tools/methods/enumerate'
+import { enumerate } from '../internal/enumerate'
 
 /**
  * As `reduceArrayAsync`, of the values.

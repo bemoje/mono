@@ -1,6 +1,6 @@
 import { objectOf } from '../internal/objectOf'
 import { pairsOfObject } from '../internal/pairsOfObject'
-import { sortEntriesByAsync } from './sortEntriesByAsync'
+import { sortArrayByAsync } from './sortArrayByAsync'
 
 /**
  * The own string-keyed properties ordered by what the selector gives, awaited once for each. As `sortArrayByAsync`.
@@ -15,9 +15,9 @@ export async function sortObjectByAsync<T extends object>(
   ) => number | string | bigint | Date | PromiseLike<number | string | bigint | Date>,
   options?: { concurrency?: number }
 ): Promise<T> {
-  const pairs = await sortEntriesByAsync(
+  const pairs = await sortArrayByAsync(
     pairsOfObject(object),
-    (value, key) => {
+    ([key, value]) => {
       return rank(value, key, object)
     },
     options

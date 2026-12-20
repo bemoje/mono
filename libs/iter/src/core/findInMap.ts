@@ -1,4 +1,4 @@
-import { findInEntries } from './findInEntries'
+import { findInIterable } from './findInIterable'
 
 /**
  * The first value the predicate holds for, or `undefined`. A type guard narrows it.
@@ -15,7 +15,8 @@ export function findInMap<K, V>(
   map: ReadonlyMap<K, V>,
   predicate: (value: V, key: K, map: ReadonlyMap<K, V>) => boolean
 ): V | undefined {
-  return findInEntries(map, (value, key) => {
+  const pair = findInIterable(map, ([key, value]) => {
     return predicate(value, key, map)
   })
+  return pair?.[1]
 }

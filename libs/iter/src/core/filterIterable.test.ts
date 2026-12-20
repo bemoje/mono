@@ -82,6 +82,22 @@ describe(filterIterable.name, () => {
     expect([...result]).toEqual([])
   })
 
+  it('should close its input when the reader stops early', () => {
+    let isClosed = false
+    function* source() {
+      try {
+        yield* [1, 2]
+      } finally {
+        isClosed = true
+      }
+    }
+    const [first] = filterIterable(source(), () => {
+      return true
+    })
+    expect(first).toBe(1)
+    expect(isClosed).toBe(true)
+  })
+
   describe('types', () => {
     it('should infer the result', () => {
       typeOnly(() => {

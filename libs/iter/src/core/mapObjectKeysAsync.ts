@@ -1,4 +1,4 @@
-import { mapEntriesKeysAsync } from './mapEntriesKeysAsync'
+import { mapArrayAsync } from './mapArrayAsync'
 import { objectOf } from '../internal/objectOf'
 import { pairsOfObject } from '../internal/pairsOfObject'
 
@@ -11,10 +11,10 @@ export async function mapObjectKeysAsync<T extends object, K2 extends PropertyKe
   mapper: (key: keyof T & string, value: T[keyof T & string], object: T) => K2 | PromiseLike<K2>,
   options?: { concurrency?: number }
 ): Promise<{ [K in K2]: T[keyof T & string] }> {
-  const pairs = await mapEntriesKeysAsync(
+  const pairs = await mapArrayAsync(
     pairsOfObject(object),
-    (key, value) => {
-      return mapper(key, value, object)
+    async ([key, value]): Promise<[K2, T[keyof T & string]]> => {
+      return [await mapper(key, value, object), value]
     },
     options
   )

@@ -1,4 +1,4 @@
-import { mapEntriesKeys } from './mapEntriesKeys'
+import { mapIterable } from './mapIterable'
 import { objectOf } from '../internal/objectOf'
 import { pairsOfObject } from '../internal/pairsOfObject'
 
@@ -10,8 +10,8 @@ export function mapObjectKeys<T extends object, K2 extends PropertyKey>(
   object: T,
   mapper: (key: keyof T & string, value: T[keyof T & string], object: T) => K2
 ): { [K in K2]: T[keyof T & string] } {
-  const pairs = mapEntriesKeys(pairsOfObject(object), (key, value) => {
-    return mapper(key, value, object)
+  const pairs = mapIterable(pairsOfObject(object), ([key, value]): [K2, T[keyof T & string]] => {
+    return [mapper(key, value, object), value]
   })
   return objectOf(pairs)
 }

@@ -1,4 +1,4 @@
-import { filterEntries } from './filterEntries'
+import { filterIterable } from './filterIterable'
 import { objectOf } from '../internal/objectOf'
 import { pairsOfObject } from '../internal/pairsOfObject'
 
@@ -18,7 +18,7 @@ export function filterObject<T extends object>(
   object: T,
   predicate: (value: T[keyof T & string], key: keyof T & string, object: T) => boolean
 ): Partial<T> {
-  const pairs = filterEntries(pairsOfObject(object), (value, key) => {
+  const pairs = filterIterable(pairsOfObject(object), ([key, value]) => {
     return predicate(value, key, object)
   })
   return objectOf(pairs) as Partial<T>

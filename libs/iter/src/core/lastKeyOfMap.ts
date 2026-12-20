@@ -1,8 +1,9 @@
-import { lastKeyOfEntries } from './lastKeyOfEntries'
+import { keyHolding } from '../internal/keyHolding'
+import { reverseIterable } from './reverseIterable'
 
 /**
- * The last key whose value is `===` the value, or `undefined`. As `keyOfEntries`.
+ * The last key whose value is `===` the value, or `undefined`.
  */
 export function lastKeyOfMap<K, V>(map: ReadonlyMap<K, V>, value: V): K | undefined {
-  return lastKeyOfEntries(map, value)
+  return keyHolding(reverseIterable(map), value)
 }

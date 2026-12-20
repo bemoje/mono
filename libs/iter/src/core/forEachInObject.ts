@@ -1,4 +1,4 @@
-import { forEachInEntries } from './forEachInEntries'
+import { forEachInIterable } from './forEachInIterable'
 import { pairsOfObject } from '../internal/pairsOfObject'
 
 /**
@@ -8,7 +8,7 @@ export function forEachInObject<T extends object>(
   object: T,
   callback: (value: T[keyof T & string], key: keyof T & string, object: T) => void
 ): void {
-  forEachInEntries(pairsOfObject(object), (value, key) => {
+  forEachInIterable(pairsOfObject(object), ([key, value]) => {
     callback(value, key, object)
   })
 }

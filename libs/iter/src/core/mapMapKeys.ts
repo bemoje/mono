@@ -1,4 +1,4 @@
-import { mapEntriesKeys } from './mapEntriesKeys'
+import { mapIterable } from './mapIterable'
 
 /**
  * Maps the key of each entry and keeps its value. A later entry is over an earlier one of the same new key.
@@ -8,8 +8,8 @@ export function mapMapKeys<K, V, K2>(
   mapper: (key: K, value: V, map: ReadonlyMap<K, V>) => K2
 ): Map<K2, V> {
   return new Map(
-    mapEntriesKeys(map, (key, value) => {
-      return mapper(key, value, map)
+    mapIterable(map, ([key, value]): [K2, V] => {
+      return [mapper(key, value, map), value]
     })
   )
 }

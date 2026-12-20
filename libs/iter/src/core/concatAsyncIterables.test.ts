@@ -72,6 +72,21 @@ describe(concatAsyncIterables.name, () => {
     expect(await collect(result)).toEqual([2, 3])
   })
 
+  it('should close its input when the reader stops early', async () => {
+    let isClosed = false
+    async function* source() {
+      try {
+        yield* [1, 2]
+      } finally {
+        isClosed = true
+      }
+    }
+    const result = concatAsyncIterables(source(), [3])
+    await result.next()
+    await result.return?.(undefined)
+    expect(isClosed).toBe(true)
+  })
+
   describe('types', () => {
     it('should infer the result', () => {
       typeOnly(() => {

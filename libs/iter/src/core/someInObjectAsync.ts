@@ -1,5 +1,5 @@
-import { someInEntriesAsync } from './someInEntriesAsync'
 import { pairsOfObject } from '../internal/pairsOfObject'
+import { someInArrayAsync } from './someInArrayAsync'
 
 /**
  * Whether the predicate holds for any own string-keyed property. Concurrency as in `someInArrayAsync`.
@@ -9,9 +9,9 @@ export async function someInObjectAsync<T extends object>(
   predicate: (value: T[keyof T & string], key: keyof T & string, object: T) => boolean | PromiseLike<boolean>,
   options?: { concurrency?: number }
 ): Promise<boolean> {
-  return await someInEntriesAsync(
+  return await someInArrayAsync(
     pairsOfObject(object),
-    (value, key) => {
+    ([key, value]) => {
       return predicate(value, key, object)
     },
     options

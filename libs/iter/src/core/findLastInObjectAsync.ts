@@ -1,4 +1,4 @@
-import { findLastInEntriesAsync } from './findLastInEntriesAsync'
+import { findLastInArrayAsync } from './findLastInArrayAsync'
 import { pairsOfObject } from '../internal/pairsOfObject'
 
 /**
@@ -9,11 +9,12 @@ export async function findLastInObjectAsync<T extends object>(
   predicate: (value: T[keyof T & string], key: keyof T & string, object: T) => boolean | PromiseLike<boolean>,
   options?: { concurrency?: number }
 ): Promise<T[keyof T & string] | undefined> {
-  return await findLastInEntriesAsync(
+  const pair = await findLastInArrayAsync(
     pairsOfObject(object),
-    (value, key) => {
+    ([key, value]) => {
       return predicate(value, key, object)
     },
     options
   )
+  return pair?.[1]
 }

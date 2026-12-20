@@ -1,4 +1,4 @@
-import { everyInEntriesAsync } from './everyInEntriesAsync'
+import { everyInArrayAsync } from './everyInArrayAsync'
 import { pairsOfObject } from '../internal/pairsOfObject'
 
 /**
@@ -9,9 +9,9 @@ export async function everyInObjectAsync<T extends object>(
   predicate: (value: T[keyof T & string], key: keyof T & string, object: T) => boolean | PromiseLike<boolean>,
   options?: { concurrency?: number }
 ): Promise<boolean> {
-  return await everyInEntriesAsync(
+  return await everyInArrayAsync(
     pairsOfObject(object),
-    (value, key) => {
+    ([key, value]) => {
       return predicate(value, key, object)
     },
     options

@@ -1,4 +1,4 @@
-import { filterEntriesKeys } from './filterEntriesKeys'
+import { filterIterable } from './filterIterable'
 
 /**
  * Keeps the entries whose key the predicate holds for. A type guard narrows the keys.
@@ -16,7 +16,7 @@ export function filterMapKeys<K, V>(
   predicate: (key: K, value: V, map: ReadonlyMap<K, V>) => boolean
 ): Map<K, V> {
   return new Map(
-    filterEntriesKeys(map, (key, value) => {
+    filterIterable(map, ([key, value]) => {
       return predicate(key, value, map)
     })
   )

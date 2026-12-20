@@ -1,4 +1,4 @@
-import { findInEntries } from './findInEntries'
+import { findInIterable } from './findInIterable'
 import { pairsOfObject } from '../internal/pairsOfObject'
 
 /**
@@ -16,7 +16,8 @@ export function findInObject<T extends object>(
   object: T,
   predicate: (value: T[keyof T & string], key: keyof T & string, object: T) => boolean
 ): T[keyof T & string] | undefined {
-  return findInEntries(pairsOfObject(object), (value, key) => {
+  const pair = findInIterable(pairsOfObject(object), ([key, value]) => {
     return predicate(value, key, object)
   })
+  return pair?.[1]
 }

@@ -1,4 +1,4 @@
-import { filterEntriesKeysAsync } from './filterEntriesKeysAsync'
+import { filterArrayAsync } from './filterArrayAsync'
 
 /**
  * Keeps the entries whose key the predicate holds for, in order. `ctx.stop()` as in `filterArrayAsync`.
@@ -13,9 +13,9 @@ export async function filterMapKeysAsync<K, V>(
   ) => boolean | PromiseLike<boolean>,
   options?: { concurrency?: number }
 ): Promise<Map<K, V>> {
-  const pairs = await filterEntriesKeysAsync(
-    map,
-    (key, value, _entries, ctx) => {
+  const pairs = await filterArrayAsync(
+    Array.from(map),
+    ([key, value], _index, _pairs, ctx) => {
       return predicate(key, value, map, ctx)
     },
     options

@@ -1,5 +1,5 @@
 import { reduceWith } from '../internal/reduceWith'
-import enumerate from 'iter-tools/methods/enumerate'
+import { enumerate } from '../internal/enumerate'
 
 /**
  * Reduces, as `Array.prototype.reduce`: with no first value from the first on; an empty input then throws a

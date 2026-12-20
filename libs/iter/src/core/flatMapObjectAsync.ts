@@ -1,4 +1,4 @@
-import { flatMapEntriesAsync } from './flatMapEntriesAsync'
+import { flatMapArrayAsync } from './flatMapArrayAsync'
 import { objectOf } from '../internal/objectOf'
 import { pairsOfObject } from '../internal/pairsOfObject'
 
@@ -14,9 +14,9 @@ export async function flatMapObjectAsync<T extends object, K2 extends PropertyKe
   ) => Iterable<readonly [K2, V2]> | PromiseLike<Iterable<readonly [K2, V2]>>,
   options?: { concurrency?: number }
 ): Promise<{ [K in K2]: V2 }> {
-  const pairs = await flatMapEntriesAsync(
+  const pairs = await flatMapArrayAsync(
     pairsOfObject(object),
-    (value, key) => {
+    ([key, value]) => {
       return mapper(value, key, object)
     },
     options

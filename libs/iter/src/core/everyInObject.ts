@@ -1,4 +1,4 @@
-import { everyInEntries } from './everyInEntries'
+import { everyInIterable } from './everyInIterable'
 import { pairsOfObject } from '../internal/pairsOfObject'
 
 /**
@@ -8,7 +8,7 @@ export function everyInObject<T extends object>(
   object: T,
   predicate: (value: T[keyof T & string], key: keyof T & string, object: T) => boolean
 ): boolean {
-  return everyInEntries(pairsOfObject(object), (value, key) => {
+  return everyInIterable(pairsOfObject(object), ([key, value]) => {
     return predicate(value, key, object)
   })
 }
