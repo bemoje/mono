@@ -1,3 +1,5 @@
+import assert from 'node:assert'
+import { expect } from 'vitest'
 import { describe } from 'vitest'
 import { someMap } from '../someMap'
 import { expectTypeOf } from 'vitest'
@@ -17,8 +19,54 @@ declare const giveText: () => string
 declare const givePromise: () => Promise<boolean>
 
 describe(someMap.name, () => {
-  it.todo('examples')
-  it.todo('should hand the callback the map')
+  it('examples', () => {
+    expect(() => {
+      assert.strictEqual(
+        someMap(
+          new Map([
+            ['a', 1],
+            ['b', 2],
+          ]),
+          (value) => {
+            return value > 1
+          }
+        ),
+        true,
+        'one above 1'
+      )
+      assert.strictEqual(
+        someMap(
+          new Map([
+            ['a', 1],
+            ['b', 2],
+          ]),
+          (value) => {
+            return value > 2
+          }
+        ),
+        false,
+        'none above 2'
+      )
+    }).not.toThrow()
+  })
+
+  it('should hand the callback the map', () => {
+    const input = new Map([
+      ['a', 1],
+      ['b', 2],
+    ])
+    const calls: unknown[][] = []
+    const result = someMap(input, (...args) => {
+      calls.push(args)
+      return false
+    })
+    expect(result).toBe(false)
+    expect(calls).toEqual([
+      [1, 'a', input],
+      [2, 'b', input],
+    ])
+    expect(calls[0]?.[2]).toBe(input)
+  })
 
   describe('types', () => {
     it('should infer the result', () => {

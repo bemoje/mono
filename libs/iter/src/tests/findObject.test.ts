@@ -1,3 +1,5 @@
+import assert from 'node:assert'
+import { expect } from 'vitest'
 import { describe } from 'vitest'
 import { expectTypeOf } from 'vitest'
 import { findObject } from '../findObject'
@@ -19,8 +21,39 @@ declare const giveText: () => string
 declare const givePromise: () => Promise<boolean>
 
 describe(findObject.name, () => {
-  it.todo('examples')
-  it.todo('should hand the callback the object')
+  it('examples', () => {
+    expect(() => {
+      assert.strictEqual(
+        findObject({ a: 1, b: 2 }, (value) => {
+          return value > 0
+        }),
+        1,
+        'the first'
+      )
+      assert.strictEqual(
+        findObject({ a: 1, b: 2 }, (value) => {
+          return value > 2
+        }),
+        undefined,
+        'none'
+      )
+    }).not.toThrow()
+  })
+
+  it('should hand the callback the object', () => {
+    const input = { a: 1, b: 2 }
+    const calls: unknown[][] = []
+    const result = findObject(input, (...args) => {
+      calls.push(args)
+      return false
+    })
+    expect(result).toBeUndefined()
+    expect(calls).toEqual([
+      [1, 'a', input],
+      [2, 'b', input],
+    ])
+    expect(calls[0]?.[2]).toBe(input)
+  })
 
   describe('types', () => {
     it('should infer the result', () => {

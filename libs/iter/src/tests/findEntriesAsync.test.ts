@@ -1,3 +1,5 @@
+import assert from 'node:assert'
+import { expect } from 'vitest'
 import { describe } from 'vitest'
 import { expectTypeOf } from 'vitest'
 import { findEntriesAsync } from '../findEntriesAsync'
@@ -18,9 +20,80 @@ declare const giveTextLater: () => Promise<string>
 declare const withStop: (a: unknown, b: unknown, c: unknown, ctx: { stop: () => void }) => never
 
 describe(findEntriesAsync.name, () => {
-  it.todo('examples')
-  it.todo('should give the value of the first pair found, also when it is undefined')
-  it.todo('should hand the callback (value, key, entries)')
+  it('examples', async () => {
+    await expect(
+      (async () => {
+        assert.strictEqual(
+          await findEntriesAsync(
+            [
+              ['a', 1],
+              ['b', 2],
+            ],
+            async (value) => {
+              return value > 0
+            }
+          ),
+          1,
+          'the first'
+        )
+        assert.strictEqual(
+          await findEntriesAsync(
+            [
+              ['a', 1],
+              ['b', 2],
+            ],
+            async (value) => {
+              return value > 2
+            }
+          ),
+          undefined,
+          'none'
+        )
+      })()
+    ).resolves.toBeUndefined()
+  })
+
+  it('should give the value of the first pair found, also when it is undefined', async () => {
+    const entries: [string, number | undefined][] = [
+      ['a', 1],
+      ['b', undefined],
+      ['c', 3],
+    ]
+    const seen: string[] = []
+    const result = await findEntriesAsync(
+      entries,
+      (value, key) => {
+        seen.push(key)
+        return key === 'b'
+      },
+      { concurrency: 1 }
+    )
+    expect(result).toBeUndefined()
+    expect(seen).toEqual(['a', 'b'])
+    expect(
+      await findEntriesAsync([['a', 0]], () => {
+        return true
+      })
+    ).toBe(0)
+  })
+
+  it('should hand the callback (value, key, entries)', async () => {
+    const input: [string, number][] = [
+      ['a', 1],
+      ['b', 2],
+    ]
+    const calls: unknown[][] = []
+    const result = await findEntriesAsync(input, async (...args) => {
+      calls.push(args)
+      return false
+    })
+    expect(result).toBeUndefined()
+    expect(calls).toEqual([
+      [1, 'a', input],
+      [2, 'b', input],
+    ])
+    expect(calls[0]?.[2]).toBe(input)
+  })
 
   describe('types', () => {
     it('should infer the result', () => {

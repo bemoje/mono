@@ -1,3 +1,5 @@
+import assert from 'node:assert'
+import { expect } from 'vitest'
 import { describe } from 'vitest'
 import { someArrayAsync } from '../someArrayAsync'
 import { expectTypeOf } from 'vitest'
@@ -15,9 +17,57 @@ declare const giveTextLater: () => Promise<string>
 declare const withStop: (a: unknown, b: unknown, c: unknown, ctx: { stop: () => void }) => never
 
 describe(someArrayAsync.name, () => {
-  it.todo('examples')
-  it.todo('should give whether the predicate holds for any value')
-  it.todo('should give false for an empty input')
+  it('examples', async () => {
+    await expect(
+      (async () => {
+        assert.strictEqual(
+          await someArrayAsync([1, 2], async (value) => {
+            return value > 1
+          }),
+          true,
+          'one above 1'
+        )
+        assert.strictEqual(
+          await someArrayAsync([1, 2], async (value) => {
+            return value > 2
+          }),
+          false,
+          'none above 2'
+        )
+      })()
+    ).resolves.toBeUndefined()
+  })
+
+  it('should give whether the predicate holds for any value', async () => {
+    expect(
+      await someArrayAsync([1, 2, 3], (value) => {
+        return value > 2
+      })
+    ).toBe(true)
+    expect(
+      await someArrayAsync([1, 2, 3], (value) => {
+        return value > 3
+      })
+    ).toBe(false)
+    expect(
+      await someArrayAsync([1, 2, 3], async (value) => {
+        return value > 2
+      })
+    ).toBe(true)
+    expect(
+      await someArrayAsync([1, 2, 3], async (value) => {
+        return value > 3
+      })
+    ).toBe(false)
+  })
+
+  it('should give false for an empty input', async () => {
+    expect(
+      await someArrayAsync([], () => {
+        return true
+      })
+    ).toBe(false)
+  })
 
   describe('types', () => {
     it('should infer the result', () => {

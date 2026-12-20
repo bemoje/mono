@@ -1,3 +1,5 @@
+import assert from 'node:assert'
+import { expect } from 'vitest'
 import { describe } from 'vitest'
 import { everySet } from '../everySet'
 import { expectTypeOf } from 'vitest'
@@ -17,8 +19,39 @@ declare const giveText: () => string
 declare const givePromise: () => Promise<boolean>
 
 describe(everySet.name, () => {
-  it.todo('examples')
-  it.todo('should hand the callback (value, value, set)')
+  it('examples', () => {
+    expect(() => {
+      assert.strictEqual(
+        everySet(new Set([1, 2]), (value) => {
+          return value > 0
+        }),
+        true,
+        'all above 0'
+      )
+      assert.strictEqual(
+        everySet(new Set([1, 2]), (value) => {
+          return value > 1
+        }),
+        false,
+        'not all above 1'
+      )
+    }).not.toThrow()
+  })
+
+  it('should hand the callback (value, value, set)', () => {
+    const input = new Set([1, 2])
+    const calls: unknown[][] = []
+    const result = everySet(input, (...args) => {
+      calls.push(args)
+      return true
+    })
+    expect(result).toBe(true)
+    expect(calls).toEqual([
+      [1, 1, input],
+      [2, 2, input],
+    ])
+    expect(calls[0]?.[2]).toBe(input)
+  })
 
   describe('types', () => {
     it('should infer the result', () => {

@@ -1,3 +1,5 @@
+import assert from 'node:assert'
+import { expect } from 'vitest'
 import { describe } from 'vitest'
 import { everyIterable } from '../everyIterable'
 import { expectTypeOf } from 'vitest'
@@ -16,11 +18,79 @@ declare const giveText: () => string
 declare const givePromise: () => Promise<boolean>
 
 describe(everyIterable.name, () => {
-  it.todo('examples')
-  it.todo('should give whether the predicate holds for every value')
-  it.todo('should hand the callback (value, index)')
-  it.todo('should give true for an empty input')
-  it.todo('should start no callback once one gives false')
+  it('examples', () => {
+    expect(() => {
+      assert.strictEqual(
+        everyIterable(new Set([1, 2]), (value) => {
+          return value > 0
+        }),
+        true,
+        'all above 0'
+      )
+      assert.strictEqual(
+        everyIterable(new Set([1, 2]), (value) => {
+          return value > 1
+        }),
+        false,
+        'not all above 1'
+      )
+    }).not.toThrow()
+  })
+
+  it('should give whether the predicate holds for every value', () => {
+    expect(
+      everyIterable([1, 2, 3], (value) => {
+        return value > 0
+      })
+    ).toBe(true)
+    expect(
+      everyIterable(new Set([1, 2, 3]), (value) => {
+        return value > 1
+      })
+    ).toBe(false)
+  })
+
+  it('should hand the callback (value, index)', () => {
+    const input = new Set(['a', 'b'])
+    const calls: unknown[][] = []
+    const result = everyIterable(input, (...args) => {
+      calls.push(args)
+      return true
+    })
+    expect(result).toBe(true)
+    expect(calls).toEqual([
+      ['a', 0],
+      ['b', 1],
+    ])
+  })
+
+  it('should give true for an empty input', () => {
+    let called = false
+    const result = everyIterable([], () => {
+      called = true
+      return false
+    })
+    expect(result).toBe(true)
+    expect(called).toBe(false)
+  })
+
+  it('should start no callback once one gives false', () => {
+    const read: number[] = []
+    const seen: number[] = []
+    function* numbers() {
+      for (const value of [1, 2, 3, 4]) {
+        read.push(value)
+        yield value
+      }
+    }
+    const result = everyIterable(numbers(), (value) => {
+      seen.push(value)
+      return value < 3
+    })
+    expect(result).toBe(false)
+    expect(seen).toEqual([1, 2, 3])
+    expect(read).toEqual([1, 2, 3])
+  })
 
   describe('types', () => {
     it('should infer the result', () => {

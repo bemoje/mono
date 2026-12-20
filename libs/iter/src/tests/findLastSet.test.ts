@@ -1,3 +1,5 @@
+import assert from 'node:assert'
+import { expect } from 'vitest'
 import { describe } from 'vitest'
 import { expectTypeOf } from 'vitest'
 import { findLastSet } from '../findLastSet'
@@ -17,8 +19,39 @@ declare const giveText: () => string
 declare const givePromise: () => Promise<boolean>
 
 describe(findLastSet.name, () => {
-  it.todo('examples')
-  it.todo('should hand the callback (value, value, set)')
+  it('examples', () => {
+    expect(() => {
+      assert.strictEqual(
+        findLastSet(new Set([1, 2]), (value) => {
+          return value > 0
+        }),
+        2,
+        'the last'
+      )
+      assert.strictEqual(
+        findLastSet(new Set([1, 2]), (value) => {
+          return value > 2
+        }),
+        undefined,
+        'none'
+      )
+    }).not.toThrow()
+  })
+
+  it('should hand the callback (value, value, set)', () => {
+    const input = new Set([1, 2])
+    const calls: unknown[][] = []
+    const result = findLastSet(input, (...args) => {
+      calls.push(args)
+      return false
+    })
+    expect(result).toBeUndefined()
+    expect(calls).toEqual([
+      [2, 2, input],
+      [1, 1, input],
+    ])
+    expect(calls[0]?.[2]).toBe(input)
+  })
 
   describe('types', () => {
     it('should infer the result', () => {
