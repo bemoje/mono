@@ -1,6 +1,7 @@
 import { assertConcurrency } from './internal/assertConcurrency'
 import { filterAsync } from 'es-toolkit/array/filterAsync'
 import { stopContext } from './internal/stopContext'
+import { untilRejected } from './internal/untilRejected'
 
 /**
  * Keeps the values the predicate holds for, in order. After `ctx.stop()` no predicate starts; with no `concurrency`
@@ -20,9 +21,9 @@ export async function filterArrayAsync<T>(
   const { ctx, isStopped } = stopContext()
   return await filterAsync(
     array,
-    async (value, index) => {
+    untilRejected(async (value: T, index: number) => {
       return !isStopped() && (await predicate(value, index, array, ctx))
-    },
+    }),
     options
   )
 }

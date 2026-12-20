@@ -20,8 +20,6 @@ describe(keyOfEntries.name, () => {
   it.todo('should give the key of the first pair whose value is === the value')
   it.todo('should give undefined when no value is the value')
   it.todo('should never find NaN, and find 0 for -0')
-  it.todo('should read no further once it is found')
-  it.todo('should handle an empty input')
 
   describe('types', () => {
     it('should infer the result', () => {

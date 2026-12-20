@@ -7,5 +7,6 @@ import { objectOf } from './internal/objectOf'
 export function toObjectIterable<K extends string, V>(mapLike: Iterable<readonly [K, V]>): Record<K, V>
 export function toObjectIterable<K, V>(mapLike: Iterable<readonly [K, V]>): Record<Extract<K, string> | string, V>
 export function toObjectIterable<K, V>(mapLike: Iterable<readonly [K, V]>): Record<string, V> {
+  // Object.fromEntries makes any key a property key, as the overloads promise
   return objectOf(mapLike as Iterable<readonly [string, V]>)
 }

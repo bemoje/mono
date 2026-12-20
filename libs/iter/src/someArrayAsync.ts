@@ -1,4 +1,4 @@
-import { findIndexAsync } from './internal/findIndexAsync'
+import { findIndexArrayAsync } from './findIndexArrayAsync'
 
 /**
  * Whether the predicate holds for any value; `false` for none at all. Predicates start in index order and none
@@ -9,5 +9,5 @@ export async function someArrayAsync<T>(
   predicate: (value: T, index: number, array: readonly T[]) => boolean | PromiseLike<boolean>,
   options?: { concurrency?: number }
 ): Promise<boolean> {
-  return (await findIndexAsync(array, predicate, options)) !== -1
+  return (await findIndexArrayAsync(array, predicate, options)) !== -1
 }

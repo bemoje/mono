@@ -14,6 +14,7 @@ class Ids extends Set<number> {}
 declare const ids: Ids
 declare const keep: () => boolean
 declare const giveTextLater: () => Promise<string>
+declare const withStop: (a: unknown, b: unknown, c: unknown, ctx: { stop: () => void }) => never
 
 describe(findLastSetAsync.name, () => {
   it.todo('examples')
@@ -78,6 +79,8 @@ describe(findLastSetAsync.name, () => {
         findLastSetAsync([1], keep)
         // @ts-expect-error the predicate gives a boolean
         findLastSetAsync(set, giveTextLater)
+        // @ts-expect-error a predicate gets no stop context
+        findLastSetAsync(set, withStop)
         // @ts-expect-error concurrency is a number
         findLastSetAsync(set, keep, { concurrency: '2' })
         // @ts-expect-error no such option

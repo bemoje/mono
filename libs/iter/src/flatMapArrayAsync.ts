@@ -1,5 +1,6 @@
 import { assertConcurrency } from './internal/assertConcurrency'
 import { flatMapAsync } from 'es-toolkit/array/flatMapAsync'
+import { untilRejected } from './internal/untilRejected'
 
 /**
  * Maps each value to several, any iterable, and gives them one after another in the input's order.
@@ -12,9 +13,9 @@ export async function flatMapArrayAsync<T, R>(
   assertConcurrency(options?.concurrency)
   return await flatMapAsync(
     array,
-    async (value, index) => {
+    untilRejected(async (value: T, index: number) => {
       return Array.from(await mapper(value, index, array))
-    },
+    }),
     options
   )
 }

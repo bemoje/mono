@@ -21,6 +21,7 @@ describe(filterArrayAsync.name, () => {
   it.todo('should run at most concurrency callbacks at once')
   it.todo('should start no callback after stop')
   it.todo('should start no callback after a stop before the first await, with no concurrency')
+  it.todo('should reject when a callback rejects or throws, leaving no rejection unhandled')
   it.todo('should reject with a RangeError on a concurrency that is not a whole number above 0')
 
   describe('types', () => {

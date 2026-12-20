@@ -7,11 +7,12 @@ import { sortIterable } from './sortIterable'
  */
 export function sortEntriesByKey<K, V>(
   entries: Iterable<readonly [K, V]>,
-  compare: (a: K, b: K) => number = compareAsStrings
+  compare?: (a: K, b: K) => number
 ): [K, V][] {
+  const compareKeys = compare ?? compareAsStrings
   return pairsOf(
     sortIterable(entries, (a, b) => {
-      return compare(a[0], b[0])
+      return compareKeys(a[0], b[0])
     })
   )
 }

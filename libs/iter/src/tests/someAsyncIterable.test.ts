@@ -12,6 +12,7 @@ declare const mixed: AsyncGenerator<number | string>
 declare const asyncIterable: AsyncIterable<number>
 declare const keep: () => boolean
 declare const giveTextLater: () => Promise<string>
+declare const withStop: (a: unknown, b: unknown, ctx: { stop: () => void }) => never
 
 describe(someAsyncIterable.name, () => {
   it.todo('examples')
@@ -59,6 +60,8 @@ describe(someAsyncIterable.name, () => {
         someAsyncIterable([1], keep)
         // @ts-expect-error the predicate gives a boolean
         someAsyncIterable(mixed, giveTextLater)
+        // @ts-expect-error a predicate gets no stop context
+        someAsyncIterable(mixed, withStop)
         // @ts-expect-error it takes no options
         someAsyncIterable(mixed, keep, { concurrency: 2 })
       })

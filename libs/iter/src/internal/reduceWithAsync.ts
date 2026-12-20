@@ -11,6 +11,7 @@ export async function reduceWithAsync<K, V, R>(
 ): Promise<R> {
   const { ctx, isStopped } = stopContext()
   let isStarted = initial.length === 1
+  // The casts hold: with no first value, the first value is the accumulator before it is read, and R is V (overloads)
   let accumulator = initial[0] as R
   for await (const [key, value] of entries) {
     accumulator = isStarted ? await reducer(accumulator, value, key, ctx) : (value as unknown as R)

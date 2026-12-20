@@ -15,6 +15,7 @@ declare const ages: Ages
 declare const pairs: [string, number][]
 declare const toPairs: (value: number, key: string) => [string, boolean][]
 declare const giveNumbers: () => number[]
+declare const givePairsLater: () => Promise<[string, number][]>
 
 describe(flatMapMap.name, () => {
   it.todo('examples')
@@ -61,6 +62,8 @@ describe(flatMapMap.name, () => {
         flatMapMap(pairs, toPairs)
         // @ts-expect-error the mapper gives pairs
         flatMapMap(map, giveNumbers)
+        // @ts-expect-error a sync form takes no promise
+        flatMapMap(map, givePairsLater)
         // @ts-expect-error it takes no options
         flatMapMap(map, toPairs, { concurrency: 2 })
       })

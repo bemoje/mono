@@ -8,6 +8,7 @@ export function reduceWith<K, V, R>(
   initial: [] | [R]
 ): R {
   let isStarted = initial.length === 1
+  // The casts hold: with no first value, the first value is the accumulator before it is read, and R is V (overloads)
   let accumulator = initial[0] as R
   for (const [key, value] of entries) {
     accumulator = isStarted ? reducer(accumulator, value, key) : (value as unknown as R)

@@ -1,5 +1,6 @@
 import { assertConcurrency } from './internal/assertConcurrency'
 import { mapAsync } from 'es-toolkit/array/mapAsync'
+import { untilRejected } from './internal/untilRejected'
 
 /**
  * Maps each value; the results are in the input's order.
@@ -12,9 +13,9 @@ export async function mapArrayAsync<T, R>(
   assertConcurrency(options?.concurrency)
   return await mapAsync(
     array,
-    async (value, index) => {
+    untilRejected(async (value: T, index: number) => {
       return await mapper(value, index, array)
-    },
+    }),
     options
   )
 }

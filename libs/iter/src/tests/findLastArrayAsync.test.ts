@@ -12,6 +12,7 @@ declare const mixed: (number | string)[]
 declare const readonlyArray: readonly number[]
 declare const keep: () => boolean
 declare const giveTextLater: () => Promise<string>
+declare const withStop: (a: unknown, b: unknown, c: unknown, ctx: { stop: () => void }) => never
 
 describe(findLastArrayAsync.name, () => {
   it.todo('examples')
@@ -19,7 +20,6 @@ describe(findLastArrayAsync.name, () => {
   it.todo('should give undefined when it holds for none')
   it.todo('should hand the callback (value, index, array), the index that of the input')
   it.todo('should start the callbacks from the last index down')
-  it.todo('should handle an empty input')
 
   describe('types', () => {
     it('should infer the result', () => {
@@ -80,6 +80,8 @@ describe(findLastArrayAsync.name, () => {
         findLastArrayAsync(new Set([1]), keep)
         // @ts-expect-error the predicate gives a boolean
         findLastArrayAsync(mixed, giveTextLater)
+        // @ts-expect-error a predicate gets no stop context
+        findLastArrayAsync(mixed, withStop)
         // @ts-expect-error concurrency is a number
         findLastArrayAsync(mixed, keep, { concurrency: '2' })
         // @ts-expect-error no such option

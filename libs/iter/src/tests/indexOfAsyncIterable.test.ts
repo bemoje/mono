@@ -15,8 +15,6 @@ describe(indexOfAsyncIterable.name, () => {
   it.todo('examples')
   it.todo('should give the index of the first value that is === the value')
   it.todo('should give -1 when no value is the value')
-  it.todo('should read no further once it is found')
-  it.todo('should handle an empty input')
 
   describe('types', () => {
     it('should infer the result', () => {

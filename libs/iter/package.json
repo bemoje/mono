@@ -75,6 +75,7 @@
     "./findAsyncIterable": "./src/findAsyncIterable.ts",
     "./findEntries": "./src/findEntries.ts",
     "./findEntriesAsync": "./src/findEntriesAsync.ts",
+    "./findIndexArrayAsync": "./src/findIndexArrayAsync.ts",
     "./findIterable": "./src/findIterable.ts",
     "./findIterableAsync": "./src/findIterableAsync.ts",
     "./findLastArrayAsync": "./src/findLastArrayAsync.ts",

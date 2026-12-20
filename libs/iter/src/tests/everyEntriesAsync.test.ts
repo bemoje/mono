@@ -15,6 +15,7 @@ declare const record: Record<string, number>
 declare const generator: Generator<[string, number]>
 declare const keep: () => boolean
 declare const giveTextLater: () => Promise<string>
+declare const withStop: (a: unknown, b: unknown, c: unknown, ctx: { stop: () => void }) => never
 
 describe(everyEntriesAsync.name, () => {
   it.todo('examples')
@@ -69,6 +70,8 @@ describe(everyEntriesAsync.name, () => {
         everyEntriesAsync([1, 2], keep)
         // @ts-expect-error the predicate gives a boolean
         everyEntriesAsync(pairs, giveTextLater)
+        // @ts-expect-error a predicate gets no stop context
+        everyEntriesAsync(pairs, withStop)
         // @ts-expect-error concurrency is a number
         everyEntriesAsync(pairs, keep, { concurrency: '2' })
         // @ts-expect-error no such option

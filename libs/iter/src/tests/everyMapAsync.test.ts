@@ -14,6 +14,7 @@ class Ages extends Map<string, number> {}
 declare const ages: Ages
 declare const keep: () => boolean
 declare const giveTextLater: () => Promise<string>
+declare const withStop: (a: unknown, b: unknown, c: unknown, ctx: { stop: () => void }) => never
 
 describe(everyMapAsync.name, () => {
   it.todo('examples')
@@ -66,6 +67,8 @@ describe(everyMapAsync.name, () => {
         everyMapAsync([['a', 1]], keep)
         // @ts-expect-error the predicate gives a boolean
         everyMapAsync(map, giveTextLater)
+        // @ts-expect-error a predicate gets no stop context
+        everyMapAsync(map, withStop)
         // @ts-expect-error concurrency is a number
         everyMapAsync(map, keep, { concurrency: '2' })
         // @ts-expect-error no such option

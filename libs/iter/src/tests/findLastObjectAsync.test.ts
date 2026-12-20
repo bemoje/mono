@@ -16,6 +16,7 @@ declare const user: User
 declare const literal: { a: number; b: string }
 declare const keep: () => boolean
 declare const giveTextLater: () => Promise<string>
+declare const withStop: (a: unknown, b: unknown, c: unknown, ctx: { stop: () => void }) => never
 
 describe(findLastObjectAsync.name, () => {
   it.todo('examples')
@@ -80,6 +81,8 @@ describe(findLastObjectAsync.name, () => {
         findLastObjectAsync(1, keep)
         // @ts-expect-error the predicate gives a boolean
         findLastObjectAsync(user, giveTextLater)
+        // @ts-expect-error a predicate gets no stop context
+        findLastObjectAsync(user, withStop)
         // @ts-expect-error concurrency is a number
         findLastObjectAsync(user, keep, { concurrency: '2' })
         // @ts-expect-error no such option

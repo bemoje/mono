@@ -23,6 +23,7 @@ describe(flatMapArrayAsync.name, () => {
   it.todo('should leave the input unchanged')
   it.todo('should handle an empty input')
   it.todo('should run at most concurrency callbacks at once')
+  it.todo('should reject when a callback rejects or throws, leaving no rejection unhandled')
   it.todo('should reject with a RangeError on a concurrency that is not a whole number above 0')
 
   describe('types', () => {

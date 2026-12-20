@@ -13,6 +13,7 @@ declare const set: Set<number>
 declare const generator: Generator<number>
 declare const toTexts: (value: unknown) => string[]
 declare const giveNumber: () => number
+declare const giveTextsLater: () => Promise<string[]>
 
 describe(flatMapIterable.name, () => {
   it.todo('examples')
@@ -73,6 +74,8 @@ describe(flatMapIterable.name, () => {
         flatMapIterable(1, toTexts)
         // @ts-expect-error the mapper gives an iterable
         flatMapIterable(numbers, giveNumber)
+        // @ts-expect-error a sync form takes no promise
+        flatMapIterable(numbers, giveTextsLater)
         // @ts-expect-error it takes no options
         flatMapIterable(numbers, toTexts, { concurrency: 2 })
       })
