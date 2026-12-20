@@ -17,7 +17,7 @@ import { sortByKeys } from './sortByKeys'
 import { sortByValues } from './sortByValues'
 import { thisify } from '@bemoje/fn/thisify'
 import { toMap } from './toMap'
-import { toObjectIterable } from '@bemoje/iter/toObjectIterable'
+import { objectFromEntries } from '@bemoje/iter/objectFromEntries'
 import { transformReturnValue } from '@bemoje/fn/transformReturnValue'
 import { valuesArray } from './valuesArray'
 
@@ -168,7 +168,7 @@ defineMethod(ExtMap.prototype, 'getOrDefault', thisify(mapGetOrDefault))
 defineMethod(ExtMap.prototype, 'keysArray', thisify(keysArray))
 defineMethod(ExtMap.prototype, 'valuesArray', thisify(valuesArray))
 defineMethod(ExtMap.prototype, 'entriesArray', thisify(entriesArray))
-defineMethod(ExtMap.prototype, 'toObject', thisify(toObjectIterable))
+defineMethod(ExtMap.prototype, 'toObject', thisify(objectFromEntries))
 defineMethod(ExtMap.prototype, 'toMap', thisify(toMap))
 defineMethod(ExtMap.prototype, 'reduce', thisify(reduceMap))
 defineMethod(ExtMap.prototype, 'map', thisify(transformReturnValue(mapPairs, ExtMap.fromIterable)))

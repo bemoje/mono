@@ -8,22 +8,22 @@ Typed filter, map, reduce, sort, find, flatMap and more for arrays, entries, obj
 
 <!-- EXPORTS_START generated, overwritten -->
 
-- [**concatAsyncIterable**](./src/concatAsyncIterable.ts): The values of each, sync or async, one after another, lazily, one at a time as they are asked for.
-- [**concatIterable**](./src/concatIterable.ts): The values of each, one after another, lazily.
-- [**concatMap**](./src/concatMap.ts): The entries of each, one after another. A later key is over an earlier one, and keeps the earlier one's place.
-- [**concatObject**](./src/concatObject.ts): The own string-keyed properties of each, one after another, in a new object. A later key is over an earlier one, and keeps the earlier one's place. Keys that look like whole numbers still come first, in rising order: the language orders them so. Typed `A & B`, as `Object.assign`: a key both have with different types is `never`.
-- [**everyArrayAsync**](./src/everyArrayAsync.ts): Whether the predicate holds for every value; `true` for none at all. Predicates start in index order and none starts once one gives `false`; with no `concurrency` all start at once.
-- [**everyAsyncIterable**](./src/everyAsyncIterable.ts): Whether the predicate holds for every value, one at a time; reads no further once one gives `false`.
-- [**everyEntries**](./src/everyEntries.ts): Whether the predicate holds for every value; `true` for none at all.
-- [**everyEntriesAsync**](./src/everyEntriesAsync.ts): Whether the predicate holds for every value. Concurrency as in `everyArrayAsync`.
-- [**everyIterable**](./src/everyIterable.ts): Whether the predicate holds for every value; `true` for none at all.
-- [**everyIterableAsync**](./src/everyIterableAsync.ts): Whether the predicate holds for every value. Reads the whole input first; concurrency as in `everyArrayAsync`.
-- [**everyMap**](./src/everyMap.ts): Whether the predicate holds for every value; `true` for none at all.
-- [**everyMapAsync**](./src/everyMapAsync.ts): Whether the predicate holds for every value. Concurrency as in `everyArrayAsync`.
-- [**everyObject**](./src/everyObject.ts): Whether the predicate holds for every own string-keyed property; `true` for none at all.
-- [**everyObjectAsync**](./src/everyObjectAsync.ts): Whether the predicate holds for every own string-keyed property. Concurrency as in `everyArrayAsync`.
-- [**everySet**](./src/everySet.ts): Whether the predicate holds for every value; `true` for none at all.
-- [**everySetAsync**](./src/everySetAsync.ts): Whether the predicate holds for every value. Concurrency as in `everyArrayAsync`.
+- [**concatAsyncIterables**](./src/concatAsyncIterables.ts): The values of each, sync or async, one after another, lazily, one at a time as they are asked for.
+- [**concatIterables**](./src/concatIterables.ts): The values of each, one after another, lazily.
+- [**concatMaps**](./src/concatMaps.ts): The entries of each, one after another. A later key is over an earlier one, and keeps the earlier one's place.
+- [**concatObjects**](./src/concatObjects.ts): The own string-keyed properties of each, one after another, in a new object. A later key is over an earlier one, and keeps the earlier one's place. Keys that look like whole numbers still come first, in rising order: the language orders them so. Typed `A & B`, as `Object.assign`: a key both have with different types is `never`.
+- [**everyInArrayAsync**](./src/everyInArrayAsync.ts): Whether the predicate holds for every value; `true` for none at all. Predicates start in index order and none starts once one gives `false`; with no `concurrency` all start at once.
+- [**everyInAsyncIterable**](./src/everyInAsyncIterable.ts): Whether the predicate holds for every value, one at a time; reads no further once one gives `false`.
+- [**everyInEntries**](./src/everyInEntries.ts): Whether the predicate holds for every value; `true` for none at all.
+- [**everyInEntriesAsync**](./src/everyInEntriesAsync.ts): Whether the predicate holds for every value. Concurrency as in `everyInArrayAsync`.
+- [**everyInIterable**](./src/everyInIterable.ts): Whether the predicate holds for every value; `true` for none at all.
+- [**everyInIterableAsync**](./src/everyInIterableAsync.ts): Whether the predicate holds for every value. Reads the whole input first; concurrency as in `everyInArrayAsync`.
+- [**everyInMap**](./src/everyInMap.ts): Whether the predicate holds for every value; `true` for none at all.
+- [**everyInMapAsync**](./src/everyInMapAsync.ts): Whether the predicate holds for every value. Concurrency as in `everyInArrayAsync`.
+- [**everyInObject**](./src/everyInObject.ts): Whether the predicate holds for every own string-keyed property; `true` for none at all.
+- [**everyInObjectAsync**](./src/everyInObjectAsync.ts): Whether the predicate holds for every own string-keyed property. Concurrency as in `everyInArrayAsync`.
+- [**everyInSet**](./src/everyInSet.ts): Whether the predicate holds for every value; `true` for none at all.
+- [**everyInSetAsync**](./src/everyInSetAsync.ts): Whether the predicate holds for every value. Concurrency as in `everyInArrayAsync`.
 - [**filterArrayAsync**](./src/filterArrayAsync.ts): Keeps the values the predicate holds for, in order. After `ctx.stop()` no predicate starts; with no `concurrency` all have started at once, so it holds only when called before the predicate's first `await`.
 - [**filterAsyncIterable**](./src/filterAsyncIterable.ts): Keeps the values the predicate holds for, lazily, one at a time as they are asked for. A type guard narrows them.
 - [**filterEntries**](./src/filterEntries.ts): Keeps the pairs whose value the predicate holds for. A type guard narrows the values.
@@ -42,28 +42,28 @@ Typed filter, map, reduce, sort, find, flatMap and more for arrays, entries, obj
 - [**filterObjectKeysAsync**](./src/filterObjectKeysAsync.ts): Keeps the own string-keyed properties whose key the predicate holds for. `ctx.stop()` as in `filterArrayAsync`.
 - [**filterSet**](./src/filterSet.ts): Keeps the values the predicate holds for. A type guard narrows them.
 - [**filterSetAsync**](./src/filterSetAsync.ts): Keeps the values the predicate holds for, in order. `ctx.stop()` as in `filterArrayAsync`.
-- [**findArrayAsync**](./src/findArrayAsync.ts): The first value the predicate holds for, or `undefined`. Predicates start in index order and none starts once the answer is known; with no `concurrency` all start at once.
-- [**findAsyncIterable**](./src/findAsyncIterable.ts): The first value the predicate holds for, or `undefined`, one at a time; reads no further once it is found. A type guard narrows it.
-- [**findEntries**](./src/findEntries.ts): The first value the predicate holds for, or `undefined`. A type guard narrows it.
-- [**findEntriesAsync**](./src/findEntriesAsync.ts): The first value the predicate holds for, or `undefined`. Concurrency as in `findArrayAsync`.
-- [**findIndexArrayAsync**](./src/findIndexArrayAsync.ts): As `Array.prototype.findIndex`, async: the least index the predicate holds for, or `-1`. `concurrency` caps how many predicates run at once; they start in index order, and none starts once its index cannot be the answer or one has rejected. With no `concurrency` all start at once.
-- [**findIterable**](./src/findIterable.ts): The first value the predicate holds for, or `undefined`. A type guard narrows it.
-- [**findIterableAsync**](./src/findIterableAsync.ts): The first value the predicate holds for, or `undefined`. Reads the whole input first; concurrency as in `findArrayAsync`.
-- [**findLastArrayAsync**](./src/findLastArrayAsync.ts): The last value the predicate holds for, or `undefined`. Predicates start from the last index down and none starts once the answer is known; with no `concurrency` all start at once.
-- [**findLastEntries**](./src/findLastEntries.ts): The last value the predicate holds for, or `undefined`. A type guard narrows it.
-- [**findLastEntriesAsync**](./src/findLastEntriesAsync.ts): The last value the predicate holds for, or `undefined`. Concurrency as in `findLastArrayAsync`.
-- [**findLastMap**](./src/findLastMap.ts): The last value the predicate holds for, or `undefined`. A type guard narrows it.
-- [**findLastMapAsync**](./src/findLastMapAsync.ts): The last value the predicate holds for, or `undefined`. Concurrency as in `findLastArrayAsync`.
-- [**findLastObject**](./src/findLastObject.ts): The last own string-keyed value the predicate holds for, or `undefined`. A type guard narrows it.
-- [**findLastObjectAsync**](./src/findLastObjectAsync.ts): The last own string-keyed value the predicate holds for, or `undefined`. Concurrency as in `findLastArrayAsync`.
-- [**findLastSet**](./src/findLastSet.ts): The last value the predicate holds for, or `undefined`. A type guard narrows it.
-- [**findLastSetAsync**](./src/findLastSetAsync.ts): The last value the predicate holds for, or `undefined`. Concurrency as in `findLastArrayAsync`.
-- [**findMap**](./src/findMap.ts): The first value the predicate holds for, or `undefined`. A type guard narrows it.
-- [**findMapAsync**](./src/findMapAsync.ts): The first value the predicate holds for, or `undefined`. Concurrency as in `findArrayAsync`.
-- [**findObject**](./src/findObject.ts): The first own string-keyed value the predicate holds for, or `undefined`. A type guard narrows it.
-- [**findObjectAsync**](./src/findObjectAsync.ts): The first own string-keyed value the predicate holds for, or `undefined`. Concurrency as in `findArrayAsync`.
-- [**findSet**](./src/findSet.ts): The first value the predicate holds for, or `undefined`. A type guard narrows it.
-- [**findSetAsync**](./src/findSetAsync.ts): The first value the predicate holds for, or `undefined`. Concurrency as in `findArrayAsync`.
+- [**findInArrayAsync**](./src/findInArrayAsync.ts): The first value the predicate holds for, or `undefined`. Predicates start in index order and none starts once the answer is known; with no `concurrency` all start at once.
+- [**findInAsyncIterable**](./src/findInAsyncIterable.ts): The first value the predicate holds for, or `undefined`, one at a time; reads no further once it is found. A type guard narrows it.
+- [**findInEntries**](./src/findInEntries.ts): The first value the predicate holds for, or `undefined`. A type guard narrows it.
+- [**findInEntriesAsync**](./src/findInEntriesAsync.ts): The first value the predicate holds for, or `undefined`. Concurrency as in `findInArrayAsync`.
+- [**findInIterable**](./src/findInIterable.ts): The first value the predicate holds for, or `undefined`. A type guard narrows it.
+- [**findInIterableAsync**](./src/findInIterableAsync.ts): The first value the predicate holds for, or `undefined`. Reads the whole input first; concurrency as in `findInArrayAsync`.
+- [**findInMap**](./src/findInMap.ts): The first value the predicate holds for, or `undefined`. A type guard narrows it.
+- [**findInMapAsync**](./src/findInMapAsync.ts): The first value the predicate holds for, or `undefined`. Concurrency as in `findInArrayAsync`.
+- [**findInObject**](./src/findInObject.ts): The first own string-keyed value the predicate holds for, or `undefined`. A type guard narrows it.
+- [**findInObjectAsync**](./src/findInObjectAsync.ts): The first own string-keyed value the predicate holds for, or `undefined`. Concurrency as in `findInArrayAsync`.
+- [**findInSet**](./src/findInSet.ts): The first value the predicate holds for, or `undefined`. A type guard narrows it.
+- [**findInSetAsync**](./src/findInSetAsync.ts): The first value the predicate holds for, or `undefined`. Concurrency as in `findInArrayAsync`.
+- [**findIndexInArrayAsync**](./src/findIndexInArrayAsync.ts): As `Array.prototype.findIndex`, async: the least index the predicate holds for, or `-1`. `concurrency` caps how many predicates run at once; they start in index order, and none starts once its index cannot be the answer or one has rejected. With no `concurrency` all start at once.
+- [**findLastInArrayAsync**](./src/findLastInArrayAsync.ts): The last value the predicate holds for, or `undefined`. Predicates start from the last index down and none starts once the answer is known; with no `concurrency` all start at once.
+- [**findLastInEntries**](./src/findLastInEntries.ts): The last value the predicate holds for, or `undefined`. A type guard narrows it.
+- [**findLastInEntriesAsync**](./src/findLastInEntriesAsync.ts): The last value the predicate holds for, or `undefined`. Concurrency as in `findLastInArrayAsync`.
+- [**findLastInMap**](./src/findLastInMap.ts): The last value the predicate holds for, or `undefined`. A type guard narrows it.
+- [**findLastInMapAsync**](./src/findLastInMapAsync.ts): The last value the predicate holds for, or `undefined`. Concurrency as in `findLastInArrayAsync`.
+- [**findLastInObject**](./src/findLastInObject.ts): The last own string-keyed value the predicate holds for, or `undefined`. A type guard narrows it.
+- [**findLastInObjectAsync**](./src/findLastInObjectAsync.ts): The last own string-keyed value the predicate holds for, or `undefined`. Concurrency as in `findLastInArrayAsync`.
+- [**findLastInSet**](./src/findLastInSet.ts): The last value the predicate holds for, or `undefined`. A type guard narrows it.
+- [**findLastInSetAsync**](./src/findLastInSetAsync.ts): The last value the predicate holds for, or `undefined`. Concurrency as in `findLastInArrayAsync`.
 - [**flatMapArrayAsync**](./src/flatMapArrayAsync.ts): Maps each value to several, any iterable, and gives them one after another in the input's order.
 - [**flatMapAsyncIterable**](./src/flatMapAsyncIterable.ts): Maps each value to several and gives them one after another, lazily, one at a time as they are asked for.
 - [**flatMapEntries**](./src/flatMapEntries.ts): Maps each pair to several pairs and gives them one after another.
@@ -74,16 +74,16 @@ Typed filter, map, reduce, sort, find, flatMap and more for arrays, entries, obj
 - [**flatMapMapAsync**](./src/flatMapMapAsync.ts): Maps each entry to several entries, in the input's order. A later key is over an earlier one.
 - [**flatMapSet**](./src/flatMapSet.ts): Maps each value to several. Values that are the same become one.
 - [**flatMapSetAsync**](./src/flatMapSetAsync.ts): Maps each value to several, in the input's order. Values that are the same become one.
-- [**forEachArrayAsync**](./src/forEachArrayAsync.ts): Runs the callback for each value. After `ctx.stop()` no callback starts; with no `concurrency` all have started at once, so it holds only when called before the callback's first `await`.
-- [**forEachAsyncIterable**](./src/forEachAsyncIterable.ts): Runs the callback for each value, awaiting each before the next is read. After `ctx.stop()` no callback starts and the input is read no further.
-- [**forEachEntries**](./src/forEachEntries.ts): Runs the callback for each pair.
-- [**forEachEntriesAsync**](./src/forEachEntriesAsync.ts): Runs the callback for each pair. `ctx.stop()` as in `forEachArrayAsync`.
-- [**forEachIterable**](./src/forEachIterable.ts): Runs the callback for each value.
-- [**forEachIterableAsync**](./src/forEachIterableAsync.ts): Runs the callback for each value. `ctx.stop()` as in `forEachArrayAsync`.
-- [**forEachMapAsync**](./src/forEachMapAsync.ts): Runs the callback for each entry. `ctx.stop()` as in `forEachArrayAsync`.
-- [**forEachObject**](./src/forEachObject.ts): Runs the callback for each own string-keyed property.
-- [**forEachObjectAsync**](./src/forEachObjectAsync.ts): Runs the callback for each own string-keyed property. `ctx.stop()` as in `forEachArrayAsync`.
-- [**forEachSetAsync**](./src/forEachSetAsync.ts): Runs the callback for each value. `ctx.stop()` as in `forEachArrayAsync`.
+- [**forEachInArrayAsync**](./src/forEachInArrayAsync.ts): Runs the callback for each value. After `ctx.stop()` no callback starts; with no `concurrency` all have started at once, so it holds only when called before the callback's first `await`.
+- [**forEachInAsyncIterable**](./src/forEachInAsyncIterable.ts): Runs the callback for each value, awaiting each before the next is read. After `ctx.stop()` no callback starts and the input is read no further.
+- [**forEachInEntries**](./src/forEachInEntries.ts): Runs the callback for each pair.
+- [**forEachInEntriesAsync**](./src/forEachInEntriesAsync.ts): Runs the callback for each pair. `ctx.stop()` as in `forEachInArrayAsync`.
+- [**forEachInIterable**](./src/forEachInIterable.ts): Runs the callback for each value.
+- [**forEachInIterableAsync**](./src/forEachInIterableAsync.ts): Runs the callback for each value. `ctx.stop()` as in `forEachInArrayAsync`.
+- [**forEachInMapAsync**](./src/forEachInMapAsync.ts): Runs the callback for each entry. `ctx.stop()` as in `forEachInArrayAsync`.
+- [**forEachInObject**](./src/forEachInObject.ts): Runs the callback for each own string-keyed property.
+- [**forEachInObjectAsync**](./src/forEachInObjectAsync.ts): Runs the callback for each own string-keyed property. `ctx.stop()` as in `forEachInArrayAsync`.
+- [**forEachInSetAsync**](./src/forEachInSetAsync.ts): Runs the callback for each value. `ctx.stop()` as in `forEachInArrayAsync`.
 - [**indexOfAsyncIterable**](./src/indexOfAsyncIterable.ts): The index of the first value that is `===` the value, or `-1`, as `Array.prototype.indexOf`. Reads no further once it is found.
 - [**indexOfIterable**](./src/indexOfIterable.ts): The index of the first value that is `===` the value, or `-1`, as `Array.prototype.indexOf`. Reads no further once it is found.
 - [**keyOfEntries**](./src/keyOfEntries.ts): The key of the first pair whose value is `===` the value, as `Array.prototype.indexOf` compares: `NaN` is never found. `undefined` when none is.
@@ -110,6 +110,7 @@ Typed filter, map, reduce, sort, find, flatMap and more for arrays, entries, obj
 - [**mapObjectKeysAsync**](./src/mapObjectKeysAsync.ts): Maps the key of each own string-keyed property and keeps its value, in the input's order. A later property is over an earlier one of the same new key.
 - [**mapSet**](./src/mapSet.ts): Maps each value. Values that map to the same one become one.
 - [**mapSetAsync**](./src/mapSetAsync.ts): Maps each value, in the input's order. Values that map to the same one become one.
+- [**objectFromEntries**](./src/objectFromEntries.ts): An object of the pairs, a later key over an earlier one. Each key is an own key: a `__proto__` key never sets the prototype.
 - [**reduceArrayAsync**](./src/reduceArrayAsync.ts): As `Array.prototype.reduce`, each reducer awaited before the next starts: with no first value, from the first value on, and an empty input then rejects with a `TypeError`. After `ctx.stop()` no reducer starts, and the result is what the last one gave.
 - [**reduceAsyncIterable**](./src/reduceAsyncIterable.ts): As `reduceArrayAsync`. After `ctx.stop()` the input is read no further.
 - [**reduceEntries**](./src/reduceEntries.ts): Reduces the values of the pairs, as `Array.prototype.reduce`: with no first value from the first on; an empty input then throws a `TypeError`. A first value of `undefined` is a first value.
@@ -136,18 +137,18 @@ Typed filter, map, reduce, sort, find, flatMap and more for arrays, entries, obj
 - [**reverseMap**](./src/reverseMap.ts): The entries in the opposite order.
 - [**reverseObject**](./src/reverseObject.ts): The own string-keyed properties in the opposite order. Keys that look like whole numbers still come first, in rising order: the language orders them so.
 - [**reverseSet**](./src/reverseSet.ts): The values in the opposite order.
-- [**someArrayAsync**](./src/someArrayAsync.ts): Whether the predicate holds for any value; `false` for none at all. Predicates start in index order and none starts once one gives `true`; with no `concurrency` all start at once.
-- [**someAsyncIterable**](./src/someAsyncIterable.ts): Whether the predicate holds for any value, one at a time; reads no further once one gives `true`.
-- [**someEntries**](./src/someEntries.ts): Whether the predicate holds for any value; `false` for none at all.
-- [**someEntriesAsync**](./src/someEntriesAsync.ts): Whether the predicate holds for any value. Concurrency as in `someArrayAsync`.
-- [**someIterable**](./src/someIterable.ts): Whether the predicate holds for any value; `false` for none at all.
-- [**someIterableAsync**](./src/someIterableAsync.ts): Whether the predicate holds for any value. Reads the whole input first; concurrency as in `someArrayAsync`.
-- [**someMap**](./src/someMap.ts): Whether the predicate holds for any value; `false` for none at all.
-- [**someMapAsync**](./src/someMapAsync.ts): Whether the predicate holds for any value. Concurrency as in `someArrayAsync`.
-- [**someObject**](./src/someObject.ts): Whether the predicate holds for any own string-keyed property; `false` for none at all.
-- [**someObjectAsync**](./src/someObjectAsync.ts): Whether the predicate holds for any own string-keyed property. Concurrency as in `someArrayAsync`.
-- [**someSet**](./src/someSet.ts): Whether the predicate holds for any value; `false` for none at all.
-- [**someSetAsync**](./src/someSetAsync.ts): Whether the predicate holds for any value. Concurrency as in `someArrayAsync`.
+- [**someInArrayAsync**](./src/someInArrayAsync.ts): Whether the predicate holds for any value; `false` for none at all. Predicates start in index order and none starts once one gives `true`; with no `concurrency` all start at once.
+- [**someInAsyncIterable**](./src/someInAsyncIterable.ts): Whether the predicate holds for any value, one at a time; reads no further once one gives `true`.
+- [**someInEntries**](./src/someInEntries.ts): Whether the predicate holds for any value; `false` for none at all.
+- [**someInEntriesAsync**](./src/someInEntriesAsync.ts): Whether the predicate holds for any value. Concurrency as in `someInArrayAsync`.
+- [**someInIterable**](./src/someInIterable.ts): Whether the predicate holds for any value; `false` for none at all.
+- [**someInIterableAsync**](./src/someInIterableAsync.ts): Whether the predicate holds for any value. Reads the whole input first; concurrency as in `someInArrayAsync`.
+- [**someInMap**](./src/someInMap.ts): Whether the predicate holds for any value; `false` for none at all.
+- [**someInMapAsync**](./src/someInMapAsync.ts): Whether the predicate holds for any value. Concurrency as in `someInArrayAsync`.
+- [**someInObject**](./src/someInObject.ts): Whether the predicate holds for any own string-keyed property; `false` for none at all.
+- [**someInObjectAsync**](./src/someInObjectAsync.ts): Whether the predicate holds for any own string-keyed property. Concurrency as in `someInArrayAsync`.
+- [**someInSet**](./src/someInSet.ts): Whether the predicate holds for any value; `false` for none at all.
+- [**someInSetAsync**](./src/someInSetAsync.ts): Whether the predicate holds for any value. Concurrency as in `someInArrayAsync`.
 - [**sortArrayBy**](./src/sortArrayBy.ts): The values in a new array, ordered by what the selector gives, called once for each. Equal ranks keep their order; a `NaN` rank, an invalid Date too, comes last.
 - [**sortArrayByAsync**](./src/sortArrayByAsync.ts): The values in a new array, ordered by what the selector gives, awaited once for each. Equal ranks keep their order; a `NaN` rank, an invalid Date too, comes last.
 - [**sortAsyncIterable**](./src/sortAsyncIterable.ts): Reads all of it, and gives the values ordered by the comparator, or as `toSorted` orders with none.
@@ -170,7 +171,6 @@ Typed filter, map, reduce, sort, find, flatMap and more for arrays, entries, obj
 - [**sortSet**](./src/sortSet.ts): The values ordered by the comparator, or as `toSorted` orders with none.
 - [**sortSetBy**](./src/sortSetBy.ts): The values ordered by what the selector gives, called once for each. As `sortArrayBy`.
 - [**sortSetByAsync**](./src/sortSetByAsync.ts): The values ordered by what the selector gives, awaited once for each. As `sortArrayByAsync`.
-- [**toObjectIterable**](./src/toObjectIterable.ts): An object of the pairs, a later key over an earlier one. Each key is an own key: a `__proto__` key never sets the prototype.
 
 <!-- EXPORTS_END -->
 
@@ -182,11 +182,11 @@ npm install @bemoje/iter
 
 ## Usage
 
-A name is `<helper><support>[variant][Async]`: `filterMap`, `mapObjectKeys`, `sortSetBy`, `findEntriesAsync`. The supports are Array (`Async` forms only: the native prototype has the rest), Entries (any iterable of pairs), Object, Map, Set, Iterable and AsyncIterable. A callback gets what the native method of its container gives: `(value, key, map)` for a Map. Each function gives a new container and leaves its input unchanged; `filter`, `map`, `flatMap` and `concat` of an Iterable or AsyncIterable are lazy.
+A name is `<helper>[In]<support>[variant][Async]`: `filterMap`, `mapObjectKeys`, `sortSetBy`, `findInEntriesAsync`, `concatMaps`. `every`, `some`, `find`, `findLast`, `findIndex` and `forEach` take `In`, since the container is where they look; `concat` names its supports in the plural. The supports are Array (`Async` forms only: the native prototype has the rest), Entries (any iterable of pairs), Object, Map, Set, Iterable and AsyncIterable. A callback gets what the native method of its container gives: `(value, key, map)` for a Map. Each function gives a new container and leaves its input unchanged; `filter`, `map`, `flatMap` and `concat` of an Iterable or AsyncIterable are lazy.
 
 ```ts
 import { filterMap } from '@bemoje/iter/filterMap'
-import { forEachArrayAsync } from '@bemoje/iter/forEachArrayAsync'
+import { forEachInArrayAsync } from '@bemoje/iter/forEachInArrayAsync'
 import { mapArrayAsync } from '@bemoje/iter/mapArrayAsync'
 import { mapObject } from '@bemoje/iter/mapObject'
 import { sortMapBy } from '@bemoje/iter/sortMapBy'
@@ -203,7 +203,7 @@ mapObject({ a: 1, b: 2 }, (value) => value * 10) // { a: 10, b: 20 }
 await mapArrayAsync(urls, fetchText, { concurrency: 4 })
 
 // ctx.stop() starts no further callback
-await forEachArrayAsync(
+await forEachInArrayAsync(
   jobs,
   async (job, index, jobs, ctx) => {
     if ((await job.run()) === 'fatal') ctx.stop()
