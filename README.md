@@ -2,7 +2,7 @@
 
 <!-- REPO_DESCRIPTION_START generated, overwritten -->
 
-TypeScript utility libraries monorepo. Libraries are published to npm under the @bemoje scope.
+TypeScript utility libraries and CLI apps monorepo. The public ones are published to npm, the libraries under the @bemoje scope.
 
 <!-- REPO_DESCRIPTION_END -->
 
@@ -15,7 +15,7 @@ TypeScript utility libraries monorepo. Libraries are published to npm under the 
 - **Docs**: [TSDoc](#tsdoc) is minimal; a README holds what a developer needs ([README files](#readme-files)).
 - **A new dependency**: first check whether a lib of the repo has it ([New dependencies](#new-dependencies)).
 - **What a file is**: its tags, from `yarn dk report tags` or `yarn dk report files` ([Asking the tags](#asking-the-tags)).
-- **A tool's config**: in [`repo.config.ts`](/repo.config.ts) ([Config](#config)).
+- **Config**: [`repo.config.ts`](/repo.config.ts) is the one place: the layout, the tags, the holds and the files each tool runs on ([Config](#config)).
 
 ## Table of Contents
 
@@ -57,8 +57,8 @@ TypeScript utility libraries monorepo. Libraries are published to npm under the 
 
 ## Getting started (suggested)
 
-1. Install Node 24 or later (`engines` of [`package.json`](/package.json)), and bash, which [Git for Windows](https://gitforwindows.org/) gives: the [gates](#gates) are bash scripts. Yarn fetches native packages for Windows and Linux only (`supportedArchitectures` of [`.yarnrc.yml`](/.yarnrc.yml)).
-2. `corepack enable`, for the Yarn that `packageManager` of `package.json` pins; `yarn install`; then `yarn precommit` to see that all passes.
+1. Install Node 24 or later (`engines` of [`package.json`](/package.json)) and bash, which the [gates](#gates) need. Yarn fetches native packages for Windows and Linux only (`supportedArchitectures` of [`.yarnrc.yml`](/.yarnrc.yml)).
+2. `corepack enable` gives the Yarn that `packageManager` of `package.json` pins. Then `yarn install`, and `yarn precommit` to see that all passes.
 
 ## Commands
 
@@ -79,15 +79,15 @@ The scripts of the root [`package.json`](/package.json), beside the [gates](#gat
 - `yarn prepush`, before a push: `precommit` with the install, the READMEs, knip, the platform check and the search for tests that are not written yet (`it.todo`), and the tests that the changes since the last push affect (all of them with no upstream).
 - `yarn prepublish`, before a release, once `prepush` passes: `prepush` with the caches cleared and all the tests, with coverage.
 
-Each gate is a bash script of [`scripts/`](/scripts) with the exact list, one step a line: [`precommit.sh`](/scripts/precommit.sh), [`prepush.sh`](/scripts/prepush.sh), [`prepublish.sh`](/scripts/prepublish.sh). It runs its steps with `yarn dk run`: in one process, in order, stopping at the first that fails. Each step fixes what it can; there is no `--fix`.
+Each gate is a bash script of [`scripts/`](/scripts) with the exact list, one step a line: [`precommit.sh`](/scripts/precommit.sh), [`prepush.sh`](/scripts/prepush.sh), [`prepublish.sh`](/scripts/prepublish.sh). So a gate needs bash, which [Git for Windows](https://gitforwindows.org/) gives. It runs its steps with `yarn dk run`: in one process, in order, stopping at the first that fails. Each step fixes what it can; there is no `--fix`.
 
 Flags, after the gate's name (`yarn precommit -q`), from [`flags.sh`](/scripts/flags.sh):
 
-- `-q`: hold the stdout of the steps and print it only when the gate fails, with the exit code of the failing step. A passing gate prints just `gate passed: ...`. Without it, everything shows as it happens.
+- `-q`: hold the stdout of the steps and print it only when the gate fails; the gate then exits with the code of the failing step. A passing gate prints just `gate passed: ...`. Without it, everything shows as it happens.
 - `--no-color`: no color, on a terminal too.
 - `--debug`: every step prints in full what it holds back (the ESLint summary, vitest's report).
 
-ESLint lints a file with a message every run. One that came out with no message is linted again when something that can alter its result changed since (the stamps are in `.cache/eslint/`):
+ESLint lints a file that had a message every run, and one that came out with no message only when something that can alter its result changed since (the stamps are in `.cache/eslint/`):
 
 - the file, a file it imports however deep (imports of types too), or the package.json of their workspace;
 - a file of the same name;
@@ -153,7 +153,7 @@ ESLint lints a file with a message every run. One that came out with no message 
 ## Branches and releases (suggested)
 
 - Work is done on `dev`. `main` is what is released: changesets compare against it (`baseBranch` of [`.changeset/config.json`](/.changeset/config.json)).
-- A commit message is `<type>(<workspace>): <what changed>`, as `git log` shows. A change to a published workspace gets a changeset, or a `seen` when it alters nothing built or published: [/commit](/.claude/commands/commit.md).
+- A commit message is `<type>(<scope>): <what changed>`, as `git log` shows. A change to a published workspace gets a changeset, or a `seen` when it alters nothing built or published: [/commit](/.claude/commands/commit.md).
 - A release follows the steps of [/release](/.claude/commands/release.md): npm gets only what `main` holds, committed and pushed (LAW-2).
 
 ## Code
@@ -162,7 +162,7 @@ All source code of a workspace is in its `src/`.
 
 ### Exports
 
-- **One export a file.** Every file of a lib, public or internal, exports one name, the name of the file, never as a default: `export function foo` in `foo.ts`, imported as `import { foo } from './foo'`. ESLint fails on a default export in `libs/*/src`, `yarn dk cleanup` on any other export.
+- **One export a file.** Every file of a lib, public or internal, exports one name, the name of the file, never as a default: `export function foo` in `foo.ts`, imported as `import { foo } from './foo'`. ESLint fails on a default export in `libs/*/src`, `yarn dk cleanup` on an export that is not the name of the file.
 - **Public files** are directly in `src/` (a value: function, class, const, enum) or `src/types/` (a type: interface, type alias). `yarn dk cleanup` fails on one that breaks this or exports nothing.
 - **Internal files** are in any other folder of `src/`, such as `src/internal/`. Each exports its own name or nothing.
 - **The index**, `src/index.ts`, is written by `yarn dk cleanup`: it re-exports each public file by its name and nothing else of it (`export { foo } from './foo'`, `export type { Foo } from './types/Foo'`). Cleanup also writes the `exports` of the lib's package.json, one entry a public file, and the test of the index, `src/tests/index.test.ts`.
@@ -215,7 +215,7 @@ Vitest runs the unit tests. One test file: `yarn vitest run <file> --reporter=ag
 
 ### Test scope
 
-`libs/monorepo`, `apps/devkit` and `apps/work` are dev only: they exist to work on this repo, and are tested to this scope. Every other workspace is tested in full.
+[`libs/monorepo`](/libs/monorepo), [`apps/devkit`](/apps/devkit) and [`apps/work`](/apps/work) are dev only: they exist to work on this repo, and are tested to this scope. Every other workspace is tested in full.
 
 1. **Important logic** is tested where a bug could go unnoticed and become a real problem for the published packages, or be really hard to find.
 2. **The gates, the build and the release pipeline** are tested, so we know they work, and so is what says the repo config is correct.
@@ -263,9 +263,9 @@ describe(ClassToTest.name, () => {
 
 ### Strict version sync
 
-Every workspace, the root included, declares for a package the highest range that any workspace declares for it. Peer ranges and `workspace:` ranges are left alone. The playground follows and never leads: it is set to that range, lowered too.
+Every workspace, the root included, declares for a package the highest range that any workspace declares for it. Peer ranges and `workspace:` ranges are left alone. The [playground](/apps/playground) follows and never leads: it is set to that range, lowered too.
 
-The rules are in [`yarn.config.ts`](/yarn.config.ts). The gates apply them with `yarn dk constraints` (`yarn constraints --fix`): it writes the ranges, says which, and installs. It fails on what it cannot mend, such as two forms of one version (`^1.2.0`, `~1.2.0`): make them one by hand.
+The rules are in [`yarn.config.ts`](/yarn.config.ts); `yarn.config.cjs` only loads it, as Yarn reads no TypeScript config. The gates apply them with `yarn dk constraints` (`yarn constraints --fix`): it writes the ranges, says which, and installs. It fails on what it cannot mend, such as two forms of one version (`^1.2.0`, `~1.2.0`): make them one by hand.
 
 ### Holds
 
@@ -283,8 +283,8 @@ Before adding a dependency, check whether one of the [libraries](#libraries) alr
 
 [`repo.config.ts`](/repo.config.ts) is the one place of the config of the repo: its layout (folders, files, extnames, the files of a build), the caches, the [tags](#tags), the [holds](#holds) and the files of each tool.
 
-- **Typed**: it is data that imports nothing at run time, so devkit, `libs/monorepo` and the TypeScript configs of the root import it (`import repo from '../../../repo.config.ts'`), and TypeScript checks it: a wrong name is an error, not a warning.
-- **Not in other workspaces**: ESLint (`mono/repo-config`) keeps any other workspace from importing it. Where a lib that stands on its own has a default that this repo names too, devkit hands it the name from the config.
+- **Typed**: it is data that imports nothing at run time, so devkit, `libs/monorepo` and the configs of the root that are TypeScript import it (`import repo from '../../../repo.config.ts'`), and TypeScript checks it: a wrong name is an error, not a warning.
+- **Not in other workspaces**: ESLint (`mono/repo-config` of [`eslint.config.ts`](/eslint.config.ts)) keeps any other workspace from importing it. Where a lib that stands on its own has a default that this repo names too, devkit hands it the name from the config.
 - **Checked where it cannot be imported**: `yarn dk platform-check` checks the files that cannot import it (`package.json`, the `tsconfig` files, `.gitignore`, `yarn.config.cjs`) against it, and names both on a mismatch. What it checks in each: [`getCopiedNameProblems`](/libs/monorepo/src/getCopiedNameProblems.ts).
 
 ### Tags
@@ -293,9 +293,9 @@ A file is rarely one thing: `Command.example.test.ts` is an example and a test, 
 
 - **A glob, or a list of globs**, read in order as `.gitignore` is: a later match decides over an earlier one, and `!` in front takes the file out again (`['.changeset/*.md', '!.changeset/README.md']`).
 - **An object** of `files` (a glob or a list of them), `any`, `all` and `not` (other tags) and `what` (what it means). It has the files of its globs and of its `any` tags (every file when it has neither), keeps only those that every `all` tag has, and drops those that a `not` tag has.
-- **Made by devkit**, marked (devkit): from the files it names, with no globs; it is named as any other.
+- **Made by devkit**, marked (devkit): devkit makes it from the files the mark names, so it has no globs; it can be named as any other.
 
-In a glob, `<workspace>`, `<lib>` and `<app>` stand for the folders of a workspace, a lib and an app. Every file that git holds is to have a tag: `yarn dk platform-check` fails on one that has none. Three examples:
+In a glob, `<workspace>`, `<lib>` and `<app>` stand for the folders of a workspace, a lib and an app. Every file that git holds is to have a tag: `yarn dk platform-check` fails on one that has none. Three examples, one of each:
 
 <!-- TAGS_START generated, overwritten -->
 
@@ -381,7 +381,7 @@ The workspaces, found by the globs of `workspaces` in [`package.json`](/package.
 
 ### Lib layout
 
-Every lib in [`libs/`](/libs/) has the files below, and may have more. `CHANGELOG.md` comes with the first release, so a private lib may have none (`libs/tasks`). What each folder of `src/` exports: [Exports](#exports).
+Every lib in [`libs/`](/libs/) has the files below, and may have more. `CHANGELOG.md` comes with the first release, so a lib not yet released has none ([`libs/tasks`](/libs/tasks)). What each folder of `src/` exports: [Exports](#exports).
 
 ```
 libs/<package-name>/
