@@ -1,3 +1,5 @@
+import assert from 'node:assert'
+import { expect } from 'vitest'
 import { describe } from 'vitest'
 import { expectTypeOf } from 'vitest'
 import { findIterableAsync } from '../findIterableAsync'
@@ -16,8 +18,40 @@ declare const giveTextLater: () => Promise<string>
 declare const withStop: (a: unknown, b: unknown, ctx: { stop: () => void }) => never
 
 describe(findIterableAsync.name, () => {
-  it.todo('examples')
-  it.todo('should hand the callback (value, index)')
+  it('examples', async () => {
+    await expect(
+      (async () => {
+        assert.strictEqual(
+          await findIterableAsync(new Set([1, 2]), async (value) => {
+            return value > 0
+          }),
+          1,
+          'the first'
+        )
+        assert.strictEqual(
+          await findIterableAsync(new Set([1, 2]), async (value) => {
+            return value > 2
+          }),
+          undefined,
+          'none'
+        )
+      })()
+    ).resolves.toBeUndefined()
+  })
+
+  it('should hand the callback (value, index)', async () => {
+    const input = new Set(['a', 'b'])
+    const calls: unknown[][] = []
+    const result = await findIterableAsync(input, async (...args) => {
+      calls.push(args)
+      return false
+    })
+    expect(result).toBeUndefined()
+    expect(calls).toEqual([
+      ['a', 0],
+      ['b', 1],
+    ])
+  })
 
   describe('types', () => {
     it('should infer the result', () => {

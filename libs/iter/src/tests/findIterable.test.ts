@@ -1,3 +1,5 @@
+import assert from 'node:assert'
+import { expect } from 'vitest'
 import { describe } from 'vitest'
 import { expectTypeOf } from 'vitest'
 import { findIterable } from '../findIterable'
@@ -16,12 +18,87 @@ declare const giveText: () => string
 declare const givePromise: () => Promise<boolean>
 
 describe(findIterable.name, () => {
-  it.todo('examples')
-  it.todo('should give the first value the predicate holds for')
-  it.todo('should give undefined when it holds for none')
-  it.todo('should hand the callback (value, index)')
-  it.todo('should handle an empty input')
-  it.todo('should start no callback once the answer is known')
+  it('examples', () => {
+    expect(() => {
+      assert.strictEqual(
+        findIterable(new Set([1, 2]), (value) => {
+          return value > 0
+        }),
+        1,
+        'the first'
+      )
+      assert.strictEqual(
+        findIterable(new Set([1, 2]), (value) => {
+          return value > 2
+        }),
+        undefined,
+        'none'
+      )
+    }).not.toThrow()
+  })
+
+  it('should give the first value the predicate holds for', () => {
+    expect(
+      findIterable([1, 5, 8], (value) => {
+        return value > 4
+      })
+    ).toBe(5)
+    expect(
+      findIterable(new Set([1, 5, 8]), (value) => {
+        return value > 4
+      })
+    ).toBe(5)
+  })
+
+  it('should give undefined when it holds for none', () => {
+    expect(
+      findIterable([1, 5, 8], (value) => {
+        return value > 8
+      })
+    ).toBeUndefined()
+  })
+
+  it('should hand the callback (value, index)', () => {
+    const input = new Set(['a', 'b'])
+    const calls: unknown[][] = []
+    const result = findIterable(input, (...args) => {
+      calls.push(args)
+      return false
+    })
+    expect(result).toBeUndefined()
+    expect(calls).toEqual([
+      ['a', 0],
+      ['b', 1],
+    ])
+  })
+
+  it('should handle an empty input', () => {
+    let called = false
+    const result = findIterable([], () => {
+      called = true
+      return true
+    })
+    expect(result).toBeUndefined()
+    expect(called).toBe(false)
+  })
+
+  it('should start no callback once the answer is known', () => {
+    const read: number[] = []
+    const seen: number[] = []
+    function* numbers() {
+      for (const value of [1, 2, 3, 4]) {
+        read.push(value)
+        yield value
+      }
+    }
+    const result = findIterable(numbers(), (value) => {
+      seen.push(value)
+      return value === 2
+    })
+    expect(result).toBe(2)
+    expect(seen).toEqual([1, 2])
+    expect(read).toEqual([1, 2])
+  })
 
   describe('types', () => {
     it('should infer the result', () => {

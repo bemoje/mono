@@ -1,3 +1,5 @@
+import assert from 'node:assert'
+import { expect } from 'vitest'
 import { describe } from 'vitest'
 import { expectTypeOf } from 'vitest'
 import { findArrayAsync } from '../findArrayAsync'
@@ -15,9 +17,52 @@ declare const giveTextLater: () => Promise<string>
 declare const withStop: (a: unknown, b: unknown, c: unknown, ctx: { stop: () => void }) => never
 
 describe(findArrayAsync.name, () => {
-  it.todo('examples')
-  it.todo('should give the first value the predicate holds for')
-  it.todo('should give undefined when it holds for none')
+  it('examples', async () => {
+    await expect(
+      (async () => {
+        assert.strictEqual(
+          await findArrayAsync([1, 2], async (value) => {
+            return value > 0
+          }),
+          1,
+          'the first'
+        )
+        assert.strictEqual(
+          await findArrayAsync([1, 2], async (value) => {
+            return value > 2
+          }),
+          undefined,
+          'none'
+        )
+      })()
+    ).resolves.toBeUndefined()
+  })
+
+  it('should give the first value the predicate holds for', async () => {
+    expect(
+      await findArrayAsync([1, 5, 8], (value) => {
+        return value > 4
+      })
+    ).toBe(5)
+    expect(
+      await findArrayAsync([1, 5, 8], async (value) => {
+        return value > 4
+      })
+    ).toBe(5)
+  })
+
+  it('should give undefined when it holds for none', async () => {
+    expect(
+      await findArrayAsync([1, 5, 8], (value) => {
+        return value > 8
+      })
+    ).toBeUndefined()
+    expect(
+      await findArrayAsync([], () => {
+        return true
+      })
+    ).toBeUndefined()
+  })
 
   describe('types', () => {
     it('should infer the result', () => {

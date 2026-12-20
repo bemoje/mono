@@ -1,3 +1,5 @@
+import assert from 'node:assert'
+import { expect } from 'vitest'
 import { describe } from 'vitest'
 import { someObject } from '../someObject'
 import { expectTypeOf } from 'vitest'
@@ -19,8 +21,39 @@ declare const giveText: () => string
 declare const givePromise: () => Promise<boolean>
 
 describe(someObject.name, () => {
-  it.todo('examples')
-  it.todo('should hand the callback the object')
+  it('examples', () => {
+    expect(() => {
+      assert.strictEqual(
+        someObject({ a: 1, b: 2 }, (value) => {
+          return value > 1
+        }),
+        true,
+        'one above 1'
+      )
+      assert.strictEqual(
+        someObject({ a: 1, b: 2 }, (value) => {
+          return value > 2
+        }),
+        false,
+        'none above 2'
+      )
+    }).not.toThrow()
+  })
+
+  it('should hand the callback the object', () => {
+    const input = { a: 1, b: 2 }
+    const calls: unknown[][] = []
+    const result = someObject(input, (...args) => {
+      calls.push(args)
+      return false
+    })
+    expect(result).toBe(false)
+    expect(calls).toEqual([
+      [1, 'a', input],
+      [2, 'b', input],
+    ])
+    expect(calls[0]?.[2]).toBe(input)
+  })
 
   describe('types', () => {
     it('should infer the result', () => {

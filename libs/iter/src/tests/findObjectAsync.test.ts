@@ -1,3 +1,5 @@
+import assert from 'node:assert'
+import { expect } from 'vitest'
 import { describe } from 'vitest'
 import { expectTypeOf } from 'vitest'
 import { findObjectAsync } from '../findObjectAsync'
@@ -19,8 +21,41 @@ declare const giveTextLater: () => Promise<string>
 declare const withStop: (a: unknown, b: unknown, c: unknown, ctx: { stop: () => void }) => never
 
 describe(findObjectAsync.name, () => {
-  it.todo('examples')
-  it.todo('should hand the callback the object')
+  it('examples', async () => {
+    await expect(
+      (async () => {
+        assert.strictEqual(
+          await findObjectAsync({ a: 1, b: 2 }, async (value) => {
+            return value > 0
+          }),
+          1,
+          'the first'
+        )
+        assert.strictEqual(
+          await findObjectAsync({ a: 1, b: 2 }, async (value) => {
+            return value > 2
+          }),
+          undefined,
+          'none'
+        )
+      })()
+    ).resolves.toBeUndefined()
+  })
+
+  it('should hand the callback the object', async () => {
+    const input = { a: 1, b: 2 }
+    const calls: unknown[][] = []
+    const result = await findObjectAsync(input, async (...args) => {
+      calls.push(args)
+      return false
+    })
+    expect(result).toBeUndefined()
+    expect(calls).toEqual([
+      [1, 'a', input],
+      [2, 'b', input],
+    ])
+    expect(calls[0]?.[2]).toBe(input)
+  })
 
   describe('types', () => {
     it('should infer the result', () => {

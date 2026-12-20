@@ -1,3 +1,5 @@
+import assert from 'node:assert'
+import { expect } from 'vitest'
 import { describe } from 'vitest'
 import { everyArrayAsync } from '../everyArrayAsync'
 import { expectTypeOf } from 'vitest'
@@ -15,10 +17,73 @@ declare const giveTextLater: () => Promise<string>
 declare const withStop: (a: unknown, b: unknown, c: unknown, ctx: { stop: () => void }) => never
 
 describe(everyArrayAsync.name, () => {
-  it.todo('examples')
-  it.todo('should give whether the predicate holds for every value')
-  it.todo('should hand the callback (value, index, array)')
-  it.todo('should give true for an empty input')
+  it('examples', async () => {
+    await expect(
+      (async () => {
+        assert.strictEqual(
+          await everyArrayAsync([1, 2], async (value) => {
+            return value > 0
+          }),
+          true,
+          'all above 0'
+        )
+        assert.strictEqual(
+          await everyArrayAsync([1, 2], async (value) => {
+            return value > 1
+          }),
+          false,
+          'not all above 1'
+        )
+      })()
+    ).resolves.toBeUndefined()
+  })
+
+  it('should give whether the predicate holds for every value', async () => {
+    expect(
+      await everyArrayAsync([1, 2, 3], (value) => {
+        return value > 0
+      })
+    ).toBe(true)
+    expect(
+      await everyArrayAsync([1, 2, 3], (value) => {
+        return value > 1
+      })
+    ).toBe(false)
+    expect(
+      await everyArrayAsync([1, 2, 3], async (value) => {
+        return value > 0
+      })
+    ).toBe(true)
+    expect(
+      await everyArrayAsync([1, 2, 3], async (value) => {
+        return value > 1
+      })
+    ).toBe(false)
+  })
+
+  it('should hand the callback (value, index, array)', async () => {
+    const input = [10, 20, 30]
+    const calls: unknown[][] = []
+    const result = await everyArrayAsync(input, async (...args) => {
+      calls.push(args)
+      return true
+    })
+    expect(result).toBe(true)
+    expect(calls).toEqual([
+      [10, 0, input],
+      [20, 1, input],
+      [30, 2, input],
+    ])
+    expect(calls[0]?.[2]).toBe(input)
+  })
+
+  it('should give true for an empty input', async () => {
+    expect(
+      await everyArrayAsync([], () => {
+        return false
+      })
+    ).toBe(true)
+  })
 
   describe('types', () => {
     it('should infer the result', () => {

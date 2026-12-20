@@ -1,3 +1,5 @@
+import assert from 'node:assert'
+import { expect } from 'vitest'
 import { describe } from 'vitest'
 import { expectTypeOf } from 'vitest'
 import { findLastArrayAsync } from '../findLastArrayAsync'
@@ -15,11 +17,85 @@ declare const giveTextLater: () => Promise<string>
 declare const withStop: (a: unknown, b: unknown, c: unknown, ctx: { stop: () => void }) => never
 
 describe(findLastArrayAsync.name, () => {
-  it.todo('examples')
-  it.todo('should give the last value the predicate holds for')
-  it.todo('should give undefined when it holds for none')
-  it.todo('should hand the callback (value, index, array), the index that of the input')
-  it.todo('should start the callbacks from the last index down')
+  it('examples', async () => {
+    await expect(
+      (async () => {
+        assert.strictEqual(
+          await findLastArrayAsync([1, 2], async (value) => {
+            return value > 0
+          }),
+          2,
+          'the last'
+        )
+        assert.strictEqual(
+          await findLastArrayAsync([1, 2], async (value) => {
+            return value > 2
+          }),
+          undefined,
+          'none'
+        )
+      })()
+    ).resolves.toBeUndefined()
+  })
+
+  it('should give the last value the predicate holds for', async () => {
+    expect(
+      await findLastArrayAsync([1, 5, 8, 2], (value) => {
+        return value > 4
+      })
+    ).toBe(8)
+    expect(
+      await findLastArrayAsync([1, 5, 8, 2], async (value) => {
+        return value > 4
+      })
+    ).toBe(8)
+  })
+
+  it('should give undefined when it holds for none', async () => {
+    expect(
+      await findLastArrayAsync([1, 5, 8], (value) => {
+        return value > 8
+      })
+    ).toBeUndefined()
+    expect(
+      await findLastArrayAsync([], () => {
+        return true
+      })
+    ).toBeUndefined()
+  })
+
+  it('should hand the callback (value, index, array), the index that of the input', async () => {
+    const input = [10, 20, 30]
+    const calls: unknown[][] = []
+    const result = await findLastArrayAsync(input, async (...args) => {
+      calls.push(args)
+      return false
+    })
+    expect(result).toBeUndefined()
+    expect(calls).toEqual([
+      [30, 2, input],
+      [20, 1, input],
+      [10, 0, input],
+    ])
+    expect(calls[0]?.[2]).toBe(input)
+  })
+
+  it('should start the callbacks from the last index down', async () => {
+    const started: number[] = []
+    const predicate = (value: number, index: number) => {
+      started.push(index)
+      return value <= 2
+    }
+    expect(await findLastArrayAsync([1, 2, 3, 4], predicate, { concurrency: 1 })).toBe(2)
+    expect(started).toEqual([3, 2, 1])
+
+    started.length = 0
+    await findLastArrayAsync([1, 2, 3, 4], (value, index) => {
+      started.push(index)
+      return false
+    })
+    expect(started).toEqual([3, 2, 1, 0])
+  })
 
   describe('types', () => {
     it('should infer the result', () => {

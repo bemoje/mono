@@ -1,3 +1,5 @@
+import assert from 'node:assert'
+import { expect } from 'vitest'
 import { describe } from 'vitest'
 import { expectTypeOf } from 'vitest'
 import { findLastMap } from '../findLastMap'
@@ -17,8 +19,54 @@ declare const giveText: () => string
 declare const givePromise: () => Promise<boolean>
 
 describe(findLastMap.name, () => {
-  it.todo('examples')
-  it.todo('should hand the callback the map')
+  it('examples', () => {
+    expect(() => {
+      assert.strictEqual(
+        findLastMap(
+          new Map([
+            ['a', 1],
+            ['b', 2],
+          ]),
+          (value) => {
+            return value > 0
+          }
+        ),
+        2,
+        'the last'
+      )
+      assert.strictEqual(
+        findLastMap(
+          new Map([
+            ['a', 1],
+            ['b', 2],
+          ]),
+          (value) => {
+            return value > 2
+          }
+        ),
+        undefined,
+        'none'
+      )
+    }).not.toThrow()
+  })
+
+  it('should hand the callback the map', () => {
+    const input = new Map([
+      ['a', 1],
+      ['b', 2],
+    ])
+    const calls: unknown[][] = []
+    const result = findLastMap(input, (...args) => {
+      calls.push(args)
+      return false
+    })
+    expect(result).toBeUndefined()
+    expect(calls).toEqual([
+      [2, 'b', input],
+      [1, 'a', input],
+    ])
+    expect(calls[0]?.[2]).toBe(input)
+  })
 
   describe('types', () => {
     it('should infer the result', () => {

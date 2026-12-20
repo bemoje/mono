@@ -1,3 +1,5 @@
+import assert from 'node:assert'
+import { expect } from 'vitest'
 import { describe } from 'vitest'
 import { expectTypeOf } from 'vitest'
 import { findLastSetAsync } from '../findLastSetAsync'
@@ -17,8 +19,41 @@ declare const giveTextLater: () => Promise<string>
 declare const withStop: (a: unknown, b: unknown, c: unknown, ctx: { stop: () => void }) => never
 
 describe(findLastSetAsync.name, () => {
-  it.todo('examples')
-  it.todo('should hand the callback (value, value, set)')
+  it('examples', async () => {
+    await expect(
+      (async () => {
+        assert.strictEqual(
+          await findLastSetAsync(new Set([1, 2]), async (value) => {
+            return value > 0
+          }),
+          2,
+          'the last'
+        )
+        assert.strictEqual(
+          await findLastSetAsync(new Set([1, 2]), async (value) => {
+            return value > 2
+          }),
+          undefined,
+          'none'
+        )
+      })()
+    ).resolves.toBeUndefined()
+  })
+
+  it('should hand the callback (value, value, set)', async () => {
+    const input = new Set([1, 2])
+    const calls: unknown[][] = []
+    const result = await findLastSetAsync(input, async (...args) => {
+      calls.push(args)
+      return false
+    })
+    expect(result).toBeUndefined()
+    expect(calls).toEqual([
+      [2, 2, input],
+      [1, 1, input],
+    ])
+    expect(calls[0]?.[2]).toBe(input)
+  })
 
   describe('types', () => {
     it('should infer the result', () => {
