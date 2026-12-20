@@ -88,6 +88,16 @@ describe(findIndexAsync.name, () => {
     expect(called).toBe(false)
   })
 
+  it('should skip a hole, which the native findIndex visits', async () => {
+    const sparse: number[] = []
+    sparse[1] = 1
+    const isHole = (value: number | undefined) => {
+      return value === undefined
+    }
+    expect(sparse.findIndex(isHole)).toBe(0)
+    expect(await findIndexAsync(sparse, isHole)).toBe(-1)
+  })
+
   it('should hand the callback (value, index, array)', async () => {
     const array = [10, 20]
     const calls: unknown[][] = []

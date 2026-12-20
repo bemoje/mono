@@ -96,6 +96,16 @@ describe(forEachInArrayAsync.name, () => {
     await run
     expect(isSettled).toBe(true)
   })
+  it('should call no callback for a hole', async () => {
+    const sparse: number[] = []
+    sparse[0] = 1
+    sparse[2] = 3
+    const seen: number[] = []
+    await forEachInArrayAsync(sparse, (_value, index) => {
+      seen.push(index)
+    })
+    expect(seen).toEqual([0, 2])
+  })
   it('should handle an empty input', async () => {
     const seen: unknown[] = []
     await forEachInArrayAsync([], (value) => {

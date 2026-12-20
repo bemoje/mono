@@ -88,6 +88,20 @@ describe(findLastInArrayAsync.name, () => {
     expect(calls[0]?.[2]).toBe(input)
   })
 
+  it('should skip a hole, which the native findLast visits', async () => {
+    const sparse: number[] = []
+    sparse[0] = 1
+    sparse[1] = 2
+    sparse.length = 3
+    const called: number[] = []
+    const found = await findLastInArrayAsync(sparse, (_value, index) => {
+      called.push(index)
+      return true
+    })
+    expect(found).toBe(2)
+    expect(called).toEqual([1, 0])
+  })
+
   it('should start the callbacks from the last index down', async () => {
     const started: number[] = []
     const predicate = (value: number, index: number) => {

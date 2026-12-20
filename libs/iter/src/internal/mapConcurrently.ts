@@ -1,10 +1,11 @@
 import { stopContext } from './stopContext'
 
 /**
- * Runs the callback for each value and gives what each gave, in the input's order. Callbacks start in index order, at
- * most `concurrency` at once (with none, all at once), the next when one finishes. Once a callback calls `ctx.stop()`,
- * none starts: the results are those of the values started. Once one rejects or throws, none starts and the result
- * rejects with the first rejection.
+ * Runs the callback for each value and gives what each gave, at its index. Callbacks start in index order, at most
+ * `concurrency` at once (with none, all at once), the next when one finishes. A hole of a sparse array is skipped, as
+ * `Array.prototype.map` does, also by the async `find`, `findLast` and `findIndex`, though the native ones visit it.
+ * Once a callback calls `ctx.stop()`, none starts: the results are those of the values started. Once one
+ * rejects or throws, none starts and the result rejects with the first rejection.
  */
 export async function mapConcurrently<T, R>(
   array: readonly T[],
@@ -19,6 +20,9 @@ export async function mapConcurrently<T, R>(
     for (const [index, value] of entries) {
       if (isStopped()) {
         return
+      }
+      if (!(index in array)) {
+        continue
       }
       try {
         results[index] = await callback(value, index, ctx)

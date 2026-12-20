@@ -115,6 +115,16 @@ describe(flatMapArrayAsync.name, () => {
     expect(result).not.toBe(array)
     expect(array).toEqual([1, 2])
   })
+  it('should give nothing for a hole, calling no mapper for it', async () => {
+    const sparse: number[] = []
+    sparse[0] = 1
+    sparse[2] = 3
+    const mapper = vi.fn((value: number) => {
+      return [value, value]
+    })
+    expect(await flatMapArrayAsync(sparse, mapper)).toEqual([1, 1, 3, 3])
+    expect(mapper).toHaveBeenCalledTimes(2)
+  })
   it('should handle an empty input', async () => {
     expect(
       await flatMapArrayAsync([], () => {

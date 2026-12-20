@@ -182,6 +182,41 @@ describe(mapConcurrently.name, () => {
     expect(startedAtOnce).toEqual([0, 1])
   })
 
+  describe('a sparse array', () => {
+    it('should call the callback for no hole, keeping the input indexes, with or without a concurrency', async () => {
+      const sparse: number[] = []
+      sparse[1] = 10
+      sparse[3] = 30
+      sparse.length = 5
+      for (const options of [undefined, { concurrency: 1 }, { concurrency: 2 }]) {
+        const called: number[] = []
+        const results = await mapConcurrently(
+          sparse,
+          (value, index) => {
+            called.push(index)
+            return value * 2
+          },
+          options
+        )
+        expect(called).toEqual([1, 3])
+        expect(Object.keys(results)).toEqual(['1', '3'])
+        expect([results[1], results[3]]).toEqual([20, 60])
+      }
+    })
+
+    it('should call the callback for none of an array of only holes', async () => {
+      let calls = 0
+      const count = () => {
+        calls++
+      }
+      const holes: number[] = []
+      holes.length = 3
+      expect(Object.keys(await mapConcurrently(holes, count))).toEqual([])
+      expect(Object.keys(await mapConcurrently(holes, count, { concurrency: 2 }))).toEqual([])
+      expect(calls).toBe(0)
+    })
+  })
+
   it('should give an empty array for an empty input, starting none', async () => {
     let calls = 0
     const count = () => {

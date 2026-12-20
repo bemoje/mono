@@ -67,6 +67,19 @@ describe(mapArrayAsync.name, () => {
       })
     ).not.toBe(one)
   })
+  it('should keep the input length, a hole read as undefined, calling no mapper for it', async () => {
+    const sparse: number[] = []
+    sparse[0] = 1
+    sparse[2] = 3
+    sparse.length = 4
+    const mapper = vi.fn((value: number) => {
+      return value * 2
+    })
+    const mapped = await mapArrayAsync(sparse, mapper)
+    expect(mapped).toHaveLength(4)
+    expect([mapped[0], mapped[1], mapped[2], mapped[3]]).toEqual([2, undefined, 6, undefined])
+    expect(mapper).toHaveBeenCalledTimes(2)
+  })
   it('should handle an empty input', async () => {
     const mapper = vi.fn(() => {
       return 1

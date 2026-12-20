@@ -8,11 +8,14 @@ export async function mapArrayAsync<T, R>(
   mapper: (value: T, index: number, array: readonly T[]) => R | PromiseLike<R>,
   options?: { concurrency?: number }
 ): Promise<R[]> {
-  return await mapConcurrently(
+  const mapped = await mapConcurrently(
     array,
     (value, index) => {
       return mapper(value, index, array)
     },
     options
   )
+  // A hole at the end is skipped, so nothing was put at its index
+  mapped.length = array.length
+  return mapped
 }

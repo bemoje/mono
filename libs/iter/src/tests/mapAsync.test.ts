@@ -3,6 +3,7 @@ import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { expectTypeOf } from 'vitest'
 import { it } from 'vitest'
+import { map } from '../map'
 import { mapAsync } from '../mapAsync'
 import { mapIterableAsync } from '../core/mapIterableAsync'
 
@@ -161,6 +162,25 @@ describe(mapAsync.name, () => {
     await expect(mapAsync(new Map([['a', 1]]), same, options)).rejects.toThrow(RangeError)
     await expect(mapAsync(new Set([1]), same, options)).rejects.toThrow(RangeError)
     await expect(mapAsync({ a: 1 }, same, options)).rejects.toThrow(RangeError)
+  })
+
+  it('should agree with map on a sparse array', async () => {
+    const sparse: number[] = []
+    sparse[1] = 1
+    sparse.length = 3
+    const syncCalls: number[] = []
+    const asyncCalls: number[] = []
+    const mapped = map(sparse, (value, index) => {
+      syncCalls.push(index)
+      return value * 2
+    })
+    const mappedAsync = await mapAsync(sparse, async (value, index) => {
+      asyncCalls.push(index)
+      return value * 2
+    })
+    expect(asyncCalls).toEqual(syncCalls)
+    expect(mappedAsync).toEqual(mapped)
+    expect(mappedAsync).toHaveLength(mapped.length)
   })
 
   it('should carry its form for other iterables', () => {

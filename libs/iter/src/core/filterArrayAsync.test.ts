@@ -72,6 +72,16 @@ describe(filterArrayAsync.name, () => {
     expect(result).not.toBe(input)
     expect(input).toEqual([1, 2, 3])
   })
+  it('should leave a hole out, calling no predicate for it', async () => {
+    const sparse: number[] = []
+    sparse[0] = 1
+    sparse[2] = 3
+    const predicate = vi.fn(() => {
+      return true
+    })
+    expect(await filterArrayAsync(sparse, predicate)).toEqual([1, 3])
+    expect(predicate).toHaveBeenCalledTimes(2)
+  })
   it('should handle an empty input', async () => {
     const predicate = vi.fn(() => {
       return true

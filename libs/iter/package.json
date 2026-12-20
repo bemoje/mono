@@ -11,11 +11,10 @@
   "devkit": {
     "platform": "neutral"
   },
-  "description": "Typed filter, map, reduce, sort, find, flatMap and more for arrays, entries, objects, Maps, Sets and iterables, sync and async.",
+  "description": "Typed filter, map, reduce, sort, find, flatMap and more for arrays, objects, Maps, Sets and iterables, sync and async.",
   "keywords": [
     "iterable",
     "async-iterable",
-    "entries",
     "object",
     "map",
     "set",

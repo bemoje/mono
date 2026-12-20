@@ -1,6 +1,6 @@
 # @bemoje/iter
 
-Typed filter, map, reduce, sort, find, flatMap and more for arrays, entries, objects, Maps, Sets and iterables, sync and async.
+Typed filter, map, reduce, sort, find, flatMap and more for arrays, objects, Maps, Sets and iterables, sync and async.
 
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-blue)](https://www.typescriptlang.org/) [![Module](https://img.shields.io/badge/Module-ESM-yellow)](https://nodejs.org/api/esm.html)
 

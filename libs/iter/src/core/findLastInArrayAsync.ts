@@ -1,5 +1,4 @@
 import { findIndexAsync } from '../findIndexAsync'
-import { reverseIterable } from './reverseIterable'
 
 /**
  * The last value the predicate holds for, or `undefined`. Predicates start from the last index down and none starts
@@ -10,7 +9,8 @@ export async function findLastInArrayAsync<T>(
   predicate: (value: T, index: number, array: readonly T[]) => boolean | PromiseLike<boolean>,
   options?: { concurrency?: number }
 ): Promise<T | undefined> {
-  const reversed = reverseIterable(array)
+  // slice and reverse keep a hole a hole, so it is skipped
+  const reversed = array.slice().reverse()
   const index = await findIndexAsync(
     reversed,
     (value, reversedIndex) => {
