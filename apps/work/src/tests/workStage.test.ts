@@ -15,15 +15,15 @@ const WORK = 'w-1-a-work'
 const EARLY = '2026-12-01T10:00:00.000Z'
 const LATE = '2026-12-01T12:00:00.000Z'
 
-/** A spec of `builds` builds, a review, an owner review when asked, the tests and a prepush. */
-function specOf(builds: number, how: { owner?: boolean } = {}): string {
+/** A spec of `builds` builds, a review, an owner review when asked, the tests unless left out, and a prepush. */
+function specOf(builds: number, how: { owner?: boolean; noTests?: boolean } = {}): string {
   const lines = [
     ...Array.from({ length: builds }, () => {
       return 'build, opus'
     }),
     'review, opus',
     ...(how.owner ? ['owner-review'] : []),
-    'tests, sonnet',
+    ...(how.noTests ? [] : ['tests, sonnet']),
     'gate: yarn prepush',
   ]
   return lines
@@ -107,6 +107,25 @@ describe(workStage.name, () => {
     const again = asked('q-2', 9)
     expect(stageOf([first, changes, again])).toMatchObject({ q: 9 })
     expect(stageOf([first, changes, again, settled('q-2', 'yes')])).toMatchObject({ subtask: { n: 4 } })
+  })
+
+  it('should go from the review to the gate for a work with no tests, and from the owner review to it after the owner says yes', () => {
+    const noTests = specOf(1, { noTests: true })
+    expect(workStage(evidenceOf(noTests, { commits: [commitOf(1)] }))).toMatchObject({
+      subtask: { n: 2, kind: 'review' },
+    })
+    const reviewed = [commitOf(2), commitOf(1)]
+    expect(workStage(evidenceOf(noTests, { commits: reviewed }))).toMatchObject({
+      subtask: { n: 3, kind: 'gate' },
+    })
+    const passed = eventOf('gate-passed', LATE, { gate: 'prepush', head: 'c2' })
+    expect(workStage(evidenceOf(noTests, { commits: reviewed, events: [passed] })).kind).toBe('ready-to-close')
+
+    const withOwner = specOf(1, { owner: true, noTests: true })
+    const approved = [asked('q-1', 8), settled('q-1', 'yes')]
+    expect(workStage(evidenceOf(withOwner, { commits: reviewed, events: approved }))).toMatchObject({
+      subtask: { n: 4, kind: 'gate' },
+    })
   })
 
   it('should be at the plan only for a work of more than one build', () => {
