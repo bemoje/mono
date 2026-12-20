@@ -95,11 +95,10 @@ function cursorRowName(): string | undefined {
   return isOnPaneLists.value ? cursorRow.value?.name : undefined
 }
 
-/** Back from a row with the keys: the lists take the focus, the cursor in view. */
+/** Back from a row with the keys: the lists take the focus; the pane's scroll is put by `usePaneScroll`. */
 onMounted(() => {
-  if (isOnPaneLists.value && cursorRow.value) {
+  if (isOnPaneLists.value) {
     focusPaneRows()
-    document.getElementById(rowElementId(cursorRow.value.name))?.scrollIntoView({ block: 'nearest' })
   }
 })
 </script>

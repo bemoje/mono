@@ -11,11 +11,10 @@ import { isPaneOpen } from '../stores/narrowState'
 import { clearFiltersAndSelection } from '../stores/placeState'
 import { rowElementId } from '../utils/focusList'
 import { selectedName } from '../stores/placeState'
-import { shownRowName } from '../stores/placeState'
 import { useKeys } from '../composables/useKeys'
+import { usePaneScroll } from '../composables/usePaneScroll'
 import { usePaneWidth } from '../composables/usePaneWidth'
 import { useTemplateRef } from 'vue'
-import { watch } from 'vue'
 
 /**
  * The frame of every place: the top bar, a list and a pane, the status bar. The places fill `tools`, `list`, `pane`
@@ -70,8 +69,8 @@ function returnFocusToList(): boolean {
   return true
 }
 
-watch([selectedName, shownRowName], () => {
-  pane.value?.scrollTo({ top: 0 })
+usePaneScroll(() => {
+  return pane.value
 })
 
 useKeys('everywhere', {
