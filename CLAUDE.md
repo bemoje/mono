@@ -35,7 +35,8 @@ Only laws are final. Nothing else is: not a practice, a doc, a spec, a plan, a c
 - An edit the owner makes in the tree, committed or not, is always the owner's suggestion for the work at hand. Take it in silently: build on it, never revert it, and commit it with the work it belongs to. Speak only when you have a question or a worry about it. A change that neither you nor a sub agent of yours made is the owner's.
 - Do not change current working directory (cwd) away from the root of the repository.
 - A change to a published workspace gets a changeset or a `seen`, as [/commit](.claude/commands/commit.md) says.
-- Tests are written only to the [scope](README.md#tests), in a build, a task and a tests subtask alike: what it leaves out gets no test.
+- Tests are written only to the [scope](README.md#test-scope), in a build, a task and a tests subtask alike: what it leaves out gets no test.
+- Look a thing up first in the README's [quick reference](README.md#quick-reference).
 
 ### Sub agents and worktrees
 
@@ -65,6 +66,6 @@ A change to files git holds is a [task or a work](apps/work/README.md#concepts),
 
 ## Gates
 
-- The gates ([what each runs](README.md#scripts)): `yarn precommit` before a commit. `yarn prepush` before a git push (replaces precommit; [/push](.claude/commands/push.md)). `yarn prepublish` only in `/release`.
+- The gates ([what each runs](README.md#gates)): `yarn precommit` before a commit. `yarn prepush` before a git push (replaces precommit; [/push](.claude/commands/push.md)). `yarn prepublish` only in `/release`.
 - When a gate fails, read what it wrote; do not run the gate again to see the error.
 - A gate run writes its whole output to a log in the folder of the work or task it is run for, the same file for a role every time (`lead`, or the sub agent's role): `set -o pipefail; yarn precommit --no-color 2>&1 | tee <main checkout>/.work/<its folder>/gate-<role>.log | tail -15`. With no work or task: the scratchpad. Never a folder under `.work/` that is not a work or a task. `yarn work gate-log` follows the newest log live.

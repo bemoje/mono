@@ -6,53 +6,55 @@ TypeScript utility libraries monorepo. Libraries are published to npm under the 
 
 <!-- REPO_DESCRIPTION_END -->
 
+## Quick reference
+
+- **Gates**: `yarn precommit` before a commit, `yarn prepush` before a push, `yarn prepublish` before a release ([Gates](#gates)). One test file: `yarn vitest run <file> --reporter=agent` ([Tests](#tests)).
+- **What gets a test**: in `libs/monorepo`, `apps/devkit` and `apps/work` only the [Test scope](#test-scope); every other workspace in full.
+- **A test file**: `describe` by the function's `name`, an `examples` block with `assert`, then the cases ([Test patterns](#test-patterns)).
+- **Exports**: one export a file, named as the file; the public API of a lib is the files directly in `src/` and `src/types/` ([Exports](#exports)).
+- **Docs**: [TSDoc](#tsdoc) is minimal; a README holds what a developer needs ([README files](#readme-files)).
+- **A dependency**: check first whether a lib of the repo has it ([New dependencies](#new-dependencies)).
+- **What a file is**: its tags, from `yarn dk report tags` or `yarn dk report files` ([Asking the tags](#asking-the-tags)).
+- **A tool's config**: [`repo.config.ts`](/repo.config.ts) ([Config](#config)).
+
 ## Table of Contents
 
 <!-- TOC_START generated, overwritten -->
 
 - [mono](#mono)
+  - [Quick reference](#quick-reference)
   - [Table of Contents](#table-of-contents)
-  - [Apps](#apps)
-  - [Scripts](#scripts)
+  - [Commands](#commands)
+    - [Scripts](#scripts)
+    - [Gates](#gates)
     - [Devkit commands](#devkit-commands)
+  - [Code](#code)
+    - [Exports](#exports)
+    - [Type definitions](#type-definitions)
+    - [TSDoc](#tsdoc)
+    - [README files](#readme-files)
+  - [Tests](#tests)
+    - [Test scope](#test-scope)
+    - [Test patterns](#test-patterns)
+    - [Test coverage](#test-coverage)
+  - [Dependencies](#dependencies)
+    - [Strict version sync](#strict-version-sync)
+    - [Holds](#holds)
+    - [New dependencies](#new-dependencies)
   - [Config](#config)
     - [Tags](#tags)
       - [Asking the tags](#asking-the-tags)
   - [Workspaces](#workspaces)
-    - [Documentation](#documentation)
-      - [README files](#readme-files)
-      - [TSDoc](#tsdoc)
-    - [libs](#libs)
-      - [Directory Structure](#directory-structure)
-      - [Platform](#platform)
-  - [External Dependencies](#external-dependencies)
-    - [Strict Version Sync](#strict-version-sync)
-    - [Holds](#holds)
-    - [Introducing New Dependencies](#introducing-new-dependencies)
-  - [Tests](#tests)
-    - [Test Coverage](#test-coverage)
-  - [Style Guide](#style-guide)
-    - [Type Definitions](#type-definitions)
-      - [Import/Export Patterns](#importexport-patterns)
-    - [Test Patterns](#test-patterns)
-  - [Libraries](#libraries)
+    - [Apps](#apps)
+    - [Libraries](#libraries)
+    - [Lib layout](#lib-layout)
+    - [Platform](#platform)
 
 <!-- TOC_END -->
 
-## Apps
+## Commands
 
-<!-- APPS_START generated, overwritten -->
-
-- [bfind](/apps/bfind/README.md) - Fast file path and content search in interactive prompt.
-- [devkit](/apps/devkit/README.md) - Development utilities for the monorepo.
-- [linkedin-resume](/apps/linkedin-resume/README.md) - A CLI tool to generate a LinkedIn resume in PDF, HTML, and Markdown formats.
-- [pkg-runner](/apps/pkg-runner/README.md) - A CLI tool to run npm/yarn scripts with an interactive prompt to select which script(s) to run.
-- [playground](/apps/playground/README.md) - Scratch/dev workspace for experimentation.
-- [work](/apps/work/README.md) - How work is done in this repo with Claude Code: laws, works, tasks, typed events, and their status as a text and as a page.
-
-<!-- APPS_END -->
-
-## Scripts
+### Scripts
 
 The scripts of the root `package.json`:
 
@@ -60,11 +62,14 @@ The scripts of the root `package.json`:
 - `yarn dk`: [devkit](/apps/devkit), the one tool for repo management: builds, publishing, checks and fixes, reports and the READMEs.
 - `yarn work`: works and tasks with Claude Code ([work](/apps/work)).
 - `yarn bfind`: fast file path and content search ([bfind](/apps/bfind)).
+- `yarn gateLog`: follow the newest gate log live.
+- `yarn startWorkApp`: start the site of the work app, and open it in the browser.
+
+### Gates
+
 - `yarn precommit`, before a commit: the cleanup, missing dependencies, constraints, ESLint, Prettier, the typecheck, and the tests that the changes since the last commit affect. It rewrites files, so commit after it.
 - `yarn prepush`, before a push: `precommit` with the install, the READMEs, knip, the platform check and the search for tests that are not written yet (`it.todo`), and the tests that the changes since the last push affect (all of them with no upstream).
 - `yarn prepublish`, before a release, once `prepush` passes: `prepush` with the caches cleared and all the tests, with coverage.
-- `yarn gateLog`: follow the newest gate log live.
-- `yarn startWorkApp`: start the site of the work app, and open it in the browser.
 
 The gates are the bash scripts of `scripts/` (`precommit.sh`, `prepush.sh`, `prepublish.sh`), one step a line: they need bash, which Git for Windows gives. They run their checks with `yarn dk run`: in one process, in order, stopping at the first that fails. The commands fix what they can: there is no `--fix`. The scripts have the exact lists. With `-q` after the gate's name (`yarn precommit -q`) a gate holds the stdout of its steps and prints it only when the gate fails, and exits with the code of the failing step: a passing gate prints just `gate passed: ...`. Without it everything is shown as it happens. With `--no-color` they print no color, on a terminal too. With `--debug` every step prints in full what it holds back (the eslint summary, vitest's report). `scripts/flags.sh` is what the three share.
 
@@ -127,150 +132,9 @@ The gates are the bash scripts of `scripts/` (`precommit.sh`, `prepush.sh`, `pre
 
 <!-- DEVKIT_COMMANDS_END -->
 
-## Config
+## Code
 
-[`repo.config.ts`](/repo.config.ts) is the one place of the config of the repo: its layout (folders, files, extnames, the files of a build), the caches, the tags, the files of each tool. It is data that imports nothing at run time, so the code of devkit, `libs/monorepo` and the configs of the root that are TypeScript import it (`import repo from '../../../repo.config.ts'`), and TypeScript checks it: a wrong name is an error, not a warning. No other workspace imports it (ESLint, `mono/repo-config`): where a lib that stands on its own has a default that this repo names too, devkit hands it the name of the config.
-
-These files cannot import `repo.config.ts`, so `yarn dk platform-check` checks them against it and names both on a mismatch:
-
-- `package.json`: `workspaces`, the folders of `kinds`.
-- `tsconfig.json`: what it extends, its `tsBuildInfoFile` in the cache, and the builds in `exclude`.
-- `tsconfig.paths.json`: the entry file of each lib.
-- The `tsconfig.json` of each workspace: it extends that of the root.
-- `.gitignore`: the builds, the cache and the installed packages.
-- `yarn.config.cjs`: it loads `yarn.config.ts` and nothing else. Yarn reads no TypeScript config, so it is the one config that is not TypeScript; `yarn.config.ts` imports `repo.config.ts` itself, as node loads it plainly.
-
-### Tags
-
-A file is rarely one thing: `Command.example.test.ts` is an example and a test, and the `tsconfig.json` of a lib is a config file, TypeScript's, in a workspace that is a lib. [`repo.config.ts`](/repo.config.ts) says what each file is by tags, and a file has every tag that takes it, so a question is a combination of them: `ts !test lib`.
-
-A tag is a glob, a list of globs, or an object of `files` (a glob or a list of them), `any`, `all` and `not` (other tags) and `what` (what it means). A list of globs is read in order, as `.gitignore` is: each glob that matches decides, a later one over an earlier one, and a glob with `!` in front takes the file out again (`['.changeset/*.md', '!.changeset/README.md']`). A tag has the files of its globs and of the tags of its `any` (every file, when it has neither), of those only the ones that every tag of its `all` has, and none that a tag of its `not` has. In a glob, `<workspace>` stands for the folders of the workspaces, and `<lib>` and `<app>` for those of a lib and of an app. A tag marked (devkit) is made by devkit from the files it names, so it has no globs here, and can be named as any other. Every file that git holds is to have a tag of `repo.config.ts`.
-
-Three examples, one of globs, one of other tags and one that devkit makes:
-
-<!-- TAGS_START generated, overwritten -->
-
-- `test`: vitest test suite (`.test.` or `.spec.`)
-  - `**/*.{test,spec}.ts`
-- `shipped`: what the build of a workspace publishes
-  - `all: source`
-  - `not: test example benchmark temp config`
-- `published` (devkit, from `package.json` and the package.json of each workspace): in a workspace that is published: its package.json does not say `"private": true`
-
-All tags: `yarn dk report details` lists each with what it means and its globs.
-
-<!-- TAGS_END -->
-
-#### Asking the tags
-
-In a terminal: `yarn dk report details` for every tag, `yarn dk report tags --help` and `yarn dk report files --help`. In code: [`@bemoje/tags`](/libs/tags/README.md), and `getRepoTags` of [`@bemoje/monorepo`](/libs/monorepo/README.md) for the tags of this repo.
-
-## Workspaces
-
-Workspaces are discovered from glob patterns defined in [`package.json`](/package.json):
-
-<!-- WORKSPACES_START generated, overwritten -->
-
-- lib (`libs/`): array, cli, cli-config, composition, config, crypto, date, decorators, eslint, fn, fs, is, iter, map, monorepo, node, number, object, os, path, profiler, prompt, queue, regex, run, stacktrace, string, table, tags, tasks, template, terminal, tschema, types
-- app (`apps/`): bfind, devkit, linkedin-resume, pkg-runner, playground, work
-
-<!-- WORKSPACES_END -->
-
-### Documentation
-
-#### README files
-
-A README holds what a developer needs: the explanation of concepts, lists and other documentation. It leaves out details of the implementation, which go stale and which the code shows. What only an LLM needs is in [`CLAUDE.md`](/CLAUDE.md).
-
-#### TSDoc
-
-- **Minimal**: Assume the reader knows node/js/ts fairly well. Avoid unnecessary verbosity. Avoid @param, @returns tags by default unless they describe something that is not obvious.
-- **Assume IDE**: Assume that the docs are to be read inside an IDE, so do not describe things that are obviously apparent from the code or that can be inferred from the type system (like params) or more easily seen with common IDE features (like references to other files.).
-- **`@examples`**: Assume reader is a skilled programmer. Omit examples if usage is obvious. May be pseudo code. Intended for understanding, eg. a function interface in 1-2 seconds. More elaborate examples are welcome, but should be in the test file, see [Test Patterns](#test-patterns).
-
-### libs
-
-Workspaces in the [`libs/`](/libs/) directory may have additional directories/files but the directories and files shown below are those that are required in every workspace, but for `CHANGELOG.md`, which a workspace gets at its first release (`libs/tasks` has none yet).
-
-#### Directory Structure
-
-```
-libs/<package-name>/
-├── CHANGELOG.md          # Changelog generated by changesets
-├── package.json          # Package metadata, without scripts: devkit builds and publishes it
-├── README.md             # Package documentation
-├── tsconfig.json         # Extends ../../tsconfig.json
-├── tsup.config.ts        # Spreads ../../tsup.config.ts, and adds only what the lib builds differently
-├── examples/             # Optional: files of example usage, run by hand (a single example file anywhere is *.example.*)
-└── src/
-    ├── index.ts          # Barrel export file (auto-generated)
-    ├── *.ts              # The exported values: one export a file, named as the file
-    ├── types/*.ts        # The exported types: one export a file, named as the file
-    ├── tests/            # The test of the index (auto-generated), index.test.ts
-    ├── <folder>/**/*.ts  # Internal to the lib: any other folder of src/ is no export, but a file that sideEffects names
-    └── **/*.test.ts      # Test files (Vitest)
-```
-
-#### Platform
-
-A lib declares where it runs in its package.json: `"devkit": { "platform": "node" }` for node only, or `"neutral"` for anywhere, a browser too. The field is not published.
-
-`yarn dk platform-check` reads from the source what ties each lib to node, and fails when a lib declared `neutral` has such a tie:
-
-- one of its source files imports a node built-in, also as a type,
-- it imports a package from which a built-in is reached, as a browser bundler resolves it,
-- its source does not typecheck without the types of node (`process`, `Buffer`, `NodeJS.Timeout`),
-- it imports from another lib that is tied to node. A published lib is one bundle, so importing one file of it loads all of it.
-
-A lib that declares nothing is not there yet: it counts as node, and the check warns with what ties it to node, or that it can be declared `neutral`. It never fails the check.
-
-## External Dependencies
-
-In order to have as few dependencies as possible, this repo attempts to avoid having multiple dependencies that do the same thing.
-
-### Strict Version Sync
-
-Every workspace, the root included, declares for a package the highest range that any workspace declares for it. The playground follows and never leads: it is no source, and is set to that range, lowered too. Peer ranges and `workspace:` ranges are left alone.
-
-The rules are in `yarn.config.ts` (`yarn constraints`). The gates run them with `yarn constraints --fix` (`dk constraints`): it writes the ranges, says which, and installs. It fails for what it cannot mend, such as two forms of one version (`^1.2.0`, `~1.2.0`): make them one by hand.
-
-### Holds
-
-A dependency that is not raised past a version is an entry of `holds` in `repo.config.ts`: its name, the bound (`below`) and why. A package that a `patch:` of the root `resolutions` pins is held without an entry. `yarn dk outdated` lists a held package, and one that the peer range of an installed package forbids (read from `yarn.lock`), in its own group, "Held", with why; a newer version below the bound is still offered, and when `latest` is held, the highest version that is allowed is offered beyond the range, as "raise to". `yarn dk constraints` warns, on stderr, for a workspace that declares a held package with a range that starts at or past the bound. It is advice: no gate fails because of a hold.
-
-### Introducing New Dependencies
-
-Before introducing a new dependency, check if one of the library packages already provides the functionality you need.
-
-## Tests
-
-The 'vitest' test framework is used for unit tests. Run one test file with `yarn vitest run <file> --reporter=agent`. The gates run the tests that a change affects, found from the imports of each test (`yarn dk vitest precommit`, `yarn dk vitest prepush`). A gate prints nothing of vitest when the tests pass, and all of it when one fails.
-
-`libs/monorepo`, `apps/devkit` and `apps/work` are dev only: they exist to work on this repo, and are tested to the scope below. Every other workspace is tested in full.
-
-1. A test is written where important logic, if wrong, could cause a bug that is overlooked and then becomes a real problem for the published packages, or a bug that is really hard to find.
-2. The code of the gates, of the build and of the release pipeline is tested, so we know it works as expected. So is what says the repo config is correct.
-3. Nothing else is: not a trivial helper, not formatting or wording, not the look of a page, not a report, and not a test that only repeats the implementation.
-4. A test is a unit test: it gives a function its input and checks what comes back, and starts no process and uses no network. A mock stands at such a boundary. In `libs/monorepo` and `apps/devkit` it makes no file or folder either; in `apps/work` it may make a temp folder, as its events are a file. Reading the repo's own config files (`package.json`, `repo.config.ts`) is allowed.
-5. A gate is tested by unit tests of the logic of each of its steps, and by one test that reads `package.json` and checks that each gate names its steps in order and records its own pass. No test runs a whole gate.
-
-### Test Coverage
-
-`yarn dk vitest prepublish` runs every test with coverage. Vitest fails for each file that is not covered in full, and names it. The tag `devkit` (`apps/devkit` and `libs/monorepo`) is left out.
-
-The coverage report is written to `.dist/coverage/`, next to the builds; `yarn dk vitest open-coverage` opens it.
-
-## Style Guide
-
-### Type Definitions
-
-- **types**: Use `type` for simple type definitions and structs that describe the shape/structure of data.
-- **interfaces**: Use `interface` for actual interfaces that are implemented by classes or similar and are important programmer instructions/contracts, usually to enforce a design pattern.
-  - These must be named exports and each should have their own file: in `src/types/` when public facing, otherwise in an internal folder.
-  - These should have good TSDOC documentation, eg. its purpose, what problem it solves, what it enforces, how to use it.
-  - Mention any used design patterns by NAME, eg. "This interface is used to enforce the Factory design pattern".
-
-#### Import/Export Patterns
+### Exports
 
 - **`src/`**: All source code files should be placed in the workspace's `src/` directory.
 - **`src/index.ts`**: The `src/index.ts` of a lib is an auto-generated barrel file (`yarn dk cleanup`): it re-exports every file directly in `src/` and in `src/types/` by the name of the file and nothing else of it (`export { foo } from './foo'`, `export type { Foo } from './types/Foo'`), and nothing of any other folder of `src/`, which is internal to the lib. It also writes the `exports` of the lib's package.json, one entry for each of those files, and the test of the index, `src/tests/index.test.ts`.
@@ -311,7 +175,39 @@ export function internalHelperThatNeedsUnitTests() {}
 export type Options = { verbose: boolean }
 ```
 
-### Test Patterns
+### Type definitions
+
+- **types**: Use `type` for simple type definitions and structs that describe the shape/structure of data.
+- **interfaces**: Use `interface` for actual interfaces that are implemented by classes or similar and are important programmer instructions/contracts, usually to enforce a design pattern.
+  - These must be named exports and each should have their own file: in `src/types/` when public facing, otherwise in an internal folder.
+  - These should have good TSDOC documentation, eg. its purpose, what problem it solves, what it enforces, how to use it.
+  - Mention any used design patterns by NAME, eg. "This interface is used to enforce the Factory design pattern".
+
+### TSDoc
+
+- **Minimal**: Assume the reader knows node/js/ts fairly well. Avoid unnecessary verbosity. Avoid @param, @returns tags by default unless they describe something that is not obvious.
+- **Assume IDE**: Assume that the docs are to be read inside an IDE, so do not describe things that are obviously apparent from the code or that can be inferred from the type system (like params) or more easily seen with common IDE features (like references to other files.).
+- **`@examples`**: Assume reader is a skilled programmer. Omit examples if usage is obvious. May be pseudo code. Intended for understanding, eg. a function interface in 1-2 seconds. More elaborate examples are welcome, but should be in the test file, see [Test Patterns](#test-patterns).
+
+### README files
+
+A README holds what a developer needs: the explanation of concepts, lists and other documentation. It leaves out details of the implementation, which go stale and which the code shows. What only an LLM needs is in [`CLAUDE.md`](/CLAUDE.md).
+
+## Tests
+
+The 'vitest' test framework is used for unit tests. Run one test file with `yarn vitest run <file> --reporter=agent`. The gates run the tests that a change affects, found from the imports of each test (`yarn dk vitest precommit`, `yarn dk vitest prepush`). A gate prints nothing of vitest when the tests pass, and all of it when one fails.
+
+### Test scope
+
+`libs/monorepo`, `apps/devkit` and `apps/work` are dev only: they exist to work on this repo, and are tested to the scope below. Every other workspace is tested in full.
+
+1. A test is written where important logic, if wrong, could cause a bug that is overlooked and then becomes a real problem for the published packages, or a bug that is really hard to find.
+2. The code of the gates, of the build and of the release pipeline is tested, so we know it works as expected. So is what says the repo config is correct.
+3. Nothing else is: not a trivial helper, not formatting or wording, not the look of a page, not a report, and not a test that only repeats the implementation.
+4. A test is a unit test: it gives a function its input and checks what comes back, and starts no process and uses no network. A mock stands at such a boundary. In `libs/monorepo` and `apps/devkit` it makes no file or folder either; in `apps/work` it may make a temp folder, as its events are a file. Reading the repo's own config files (`package.json`, `repo.config.ts`) is allowed.
+5. A gate is tested by unit tests of the logic of each of its steps, and by one test that reads `package.json` and checks that each gate names its steps in order and records its own pass. No test runs a whole gate.
+
+### Test patterns
 
 ```typescript
 import { describe, expect, it } from 'vitest'
@@ -362,7 +258,93 @@ describe(ClassToTest.name, () => {
 })
 ```
 
-## Libraries
+### Test coverage
+
+`yarn dk vitest prepublish` runs every test with coverage. Vitest fails for each file that is not covered in full, and names it. The tag `devkit` (`apps/devkit` and `libs/monorepo`) is left out.
+
+The coverage report is written to `.dist/coverage/`, next to the builds; `yarn dk vitest open-coverage` opens it.
+
+## Dependencies
+
+In order to have as few dependencies as possible, this repo attempts to avoid having multiple dependencies that do the same thing.
+
+### Strict version sync
+
+Every workspace, the root included, declares for a package the highest range that any workspace declares for it. The playground follows and never leads: it is no source, and is set to that range, lowered too. Peer ranges and `workspace:` ranges are left alone.
+
+The rules are in `yarn.config.ts` (`yarn constraints`). The gates run them with `yarn constraints --fix` (`dk constraints`): it writes the ranges, says which, and installs. It fails for what it cannot mend, such as two forms of one version (`^1.2.0`, `~1.2.0`): make them one by hand.
+
+### Holds
+
+A dependency that is not raised past a version is an entry of `holds` in `repo.config.ts`: its name, the bound (`below`) and why. A package that a `patch:` of the root `resolutions` pins is held without an entry. `yarn dk outdated` lists a held package, and one that the peer range of an installed package forbids (read from `yarn.lock`), in its own group, "Held", with why; a newer version below the bound is still offered, and when `latest` is held, the highest version that is allowed is offered beyond the range, as "raise to". `yarn dk constraints` warns, on stderr, for a workspace that declares a held package with a range that starts at or past the bound. It is advice: no gate fails because of a hold.
+
+### New dependencies
+
+Before introducing a new dependency, check if one of the library packages already provides the functionality you need.
+
+## Config
+
+[`repo.config.ts`](/repo.config.ts) is the one place of the config of the repo: its layout (folders, files, extnames, the files of a build), the caches, the tags, the files of each tool. It is data that imports nothing at run time, so the code of devkit, `libs/monorepo` and the configs of the root that are TypeScript import it (`import repo from '../../../repo.config.ts'`), and TypeScript checks it: a wrong name is an error, not a warning. No other workspace imports it (ESLint, `mono/repo-config`): where a lib that stands on its own has a default that this repo names too, devkit hands it the name of the config.
+
+These files cannot import `repo.config.ts`, so `yarn dk platform-check` checks them against it and names both on a mismatch:
+
+- `package.json`: `workspaces`, the folders of `kinds`.
+- `tsconfig.json`: what it extends, its `tsBuildInfoFile` in the cache, and the builds in `exclude`.
+- `tsconfig.paths.json`: the entry file of each lib.
+- The `tsconfig.json` of each workspace: it extends that of the root.
+- `.gitignore`: the builds, the cache and the installed packages.
+- `yarn.config.cjs`: it loads `yarn.config.ts` and nothing else. Yarn reads no TypeScript config, so it is the one config that is not TypeScript; `yarn.config.ts` imports `repo.config.ts` itself, as node loads it plainly.
+
+### Tags
+
+A file is rarely one thing: `Command.example.test.ts` is an example and a test, and the `tsconfig.json` of a lib is a config file, TypeScript's, in a workspace that is a lib. [`repo.config.ts`](/repo.config.ts) says what each file is by tags, and a file has every tag that takes it, so a question is a combination of them: `ts !test lib`.
+
+A tag is a glob, a list of globs, or an object of `files` (a glob or a list of them), `any`, `all` and `not` (other tags) and `what` (what it means). A list of globs is read in order, as `.gitignore` is: each glob that matches decides, a later one over an earlier one, and a glob with `!` in front takes the file out again (`['.changeset/*.md', '!.changeset/README.md']`). A tag has the files of its globs and of the tags of its `any` (every file, when it has neither), of those only the ones that every tag of its `all` has, and none that a tag of its `not` has. In a glob, `<workspace>` stands for the folders of the workspaces, and `<lib>` and `<app>` for those of a lib and of an app. A tag marked (devkit) is made by devkit from the files it names, so it has no globs here, and can be named as any other. Every file that git holds is to have a tag of `repo.config.ts`.
+
+Three examples, one of globs, one of other tags and one that devkit makes:
+
+<!-- TAGS_START generated, overwritten -->
+
+- `test`: vitest test suite (`.test.` or `.spec.`)
+  - `**/*.{test,spec}.ts`
+- `shipped`: what the build of a workspace publishes
+  - `all: source`
+  - `not: test example benchmark temp config`
+- `published` (devkit, from `package.json` and the package.json of each workspace): in a workspace that is published: its package.json does not say `"private": true`
+
+All tags: `yarn dk report details` lists each with what it means and its globs.
+
+<!-- TAGS_END -->
+
+#### Asking the tags
+
+In a terminal: `yarn dk report details` for every tag, `yarn dk report tags --help` and `yarn dk report files --help`. In code: [`@bemoje/tags`](/libs/tags/README.md), and `getRepoTags` of [`@bemoje/monorepo`](/libs/monorepo/README.md) for the tags of this repo.
+
+## Workspaces
+
+Workspaces are discovered from glob patterns defined in [`package.json`](/package.json):
+
+<!-- WORKSPACES_START generated, overwritten -->
+
+- lib (`libs/`): array, cli, cli-config, composition, config, crypto, date, decorators, eslint, fn, fs, is, iter, map, monorepo, node, number, object, os, path, profiler, prompt, queue, regex, run, stacktrace, string, table, tags, tasks, template, terminal, tschema, types
+- app (`apps/`): bfind, devkit, linkedin-resume, pkg-runner, playground, work
+
+<!-- WORKSPACES_END -->
+
+### Apps
+
+<!-- APPS_START generated, overwritten -->
+
+- [bfind](/apps/bfind/README.md) - Fast file path and content search in interactive prompt.
+- [devkit](/apps/devkit/README.md) - Development utilities for the monorepo.
+- [linkedin-resume](/apps/linkedin-resume/README.md) - A CLI tool to generate a LinkedIn resume in PDF, HTML, and Markdown formats.
+- [pkg-runner](/apps/pkg-runner/README.md) - A CLI tool to run npm/yarn scripts with an interactive prompt to select which script(s) to run.
+- [playground](/apps/playground/README.md) - Scratch/dev workspace for experimentation.
+- [work](/apps/work/README.md) - How work is done in this repo with Claude Code: laws, works, tasks, typed events, and their status as a text and as a page.
+
+<!-- APPS_END -->
+
+### Libraries
 
 <!-- EXPORTED_MODULES_START generated, overwritten -->
 
@@ -401,3 +383,37 @@ describe(ClassToTest.name, () => {
 - [**libs/tschema**](/libs/tschema/README.md): TypeScript schema validation utilities based on TypeBox.
 
 <!-- EXPORTED_MODULES_END -->
+
+### Lib layout
+
+Workspaces in the [`libs/`](/libs/) directory may have additional directories/files but the directories and files shown below are those that are required in every workspace, but for `CHANGELOG.md`, which a workspace gets at its first release (`libs/tasks` has none yet).
+
+```
+libs/<package-name>/
+├── CHANGELOG.md          # Changelog generated by changesets
+├── package.json          # Package metadata, without scripts: devkit builds and publishes it
+├── README.md             # Package documentation
+├── tsconfig.json         # Extends ../../tsconfig.json
+├── tsup.config.ts        # Spreads ../../tsup.config.ts, and adds only what the lib builds differently
+├── examples/             # Optional: files of example usage, run by hand (a single example file anywhere is *.example.*)
+└── src/
+    ├── index.ts          # Barrel export file (auto-generated)
+    ├── *.ts              # The exported values: one export a file, named as the file
+    ├── types/*.ts        # The exported types: one export a file, named as the file
+    ├── tests/            # The test of the index (auto-generated), index.test.ts
+    ├── <folder>/**/*.ts  # Internal to the lib: any other folder of src/ is no export, but a file that sideEffects names
+    └── **/*.test.ts      # Test files (Vitest)
+```
+
+### Platform
+
+A lib declares where it runs in its package.json: `"devkit": { "platform": "node" }` for node only, or `"neutral"` for anywhere, a browser too. The field is not published.
+
+`yarn dk platform-check` reads from the source what ties each lib to node, and fails when a lib declared `neutral` has such a tie:
+
+- one of its source files imports a node built-in, also as a type,
+- it imports a package from which a built-in is reached, as a browser bundler resolves it,
+- its source does not typecheck without the types of node (`process`, `Buffer`, `NodeJS.Timeout`),
+- it imports from another lib that is tied to node. A published lib is one bundle, so importing one file of it loads all of it.
+
+A lib that declares nothing is not there yet: it counts as node, and the check warns with what ties it to node, or that it can be declared `neutral`. It never fails the check.

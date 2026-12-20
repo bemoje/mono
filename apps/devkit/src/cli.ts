@@ -170,7 +170,7 @@ export const cli = new Command('devkit')
       .setGroup('Gate')
       .setSummary('Lint the repo with eslint, fixing what it can.')
       .setDescription(
-        'Only the files whose result can have changed since they last came out with no message: see the README, Scripts.'
+        'Only the files whose result can have changed since they last came out with no message: see the README, Gates.'
       )
       .setAction(
         async (ctx): Promise<void> => {

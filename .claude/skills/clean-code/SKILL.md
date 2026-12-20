@@ -162,7 +162,7 @@ An options object with named booleans is fine. A lone positional boolean is not.
 
 ### F4: No dead functions
 
-One that nothing calls is deleted, not kept for later: git has it. Knip finds them ([README, Scripts](../../../README.md#scripts)).
+One that nothing calls is deleted, not kept for later: git has it. Knip finds them ([README, Gates](../../../README.md#gates)).
 
 ### G30: One thing
 
@@ -198,7 +198,7 @@ restore(filepath)
 
 ### Where the repo decides (functions)
 
-- Where a helper stays, and when it gets a file of its own: [README, Import/Export Patterns](../../../README.md#importexport-patterns).
+- Where a helper stays, and when it gets a file of its own: [README, Exports](../../../README.md#exports).
 - Not a helper for one plain line: inline it.
 
 ## General (G, S, E, TS)
@@ -493,11 +493,11 @@ it('should throw for a divisor of zero', () => {
 
 ### T2: Coverage is looked at
 
-Every file of a lib is covered in full, but those of the tag `devkit` ([README, Test Coverage](../../../README.md#test-coverage)). A line that no test can reach is dead code (G9), not a line to exclude.
+Every file of a lib is covered in full, but those of the tag `devkit` ([README, Test coverage](../../../README.md#test-coverage)). A line that no test can reach is dead code (G9), not a line to exclude.
 
 ### T3: Also what is trivial
 
-A test of a default or of a plain getter says what is meant, and fails when that changes. Not in `libs/monorepo`, `apps/devkit` and `apps/work`: there only [the scope](../../../README.md#tests) is tested.
+A test of a default or of a plain getter says what is meant, and fails when that changes. Not in `libs/monorepo`, `apps/devkit` and `apps/work`: there only [the scope](../../../README.md#test-scope) is tested.
 
 ### T4: A skipped test is a question
 
@@ -530,12 +530,12 @@ Code that is hard to reach from a test most often does too much (G30): change th
 
 ### T9: Fast, and on its own
 
-A slow test is not run. No real network, no real editor, no prompt: a mock at the boundary, and files in a temp directory, but none in `libs/monorepo` and `apps/devkit` ([README, Tests](../../../README.md#tests)).
+A slow test is not run. No real network, no real editor, no prompt: a mock at the boundary, and files in a temp directory, but none in `libs/monorepo` and `apps/devkit` ([README, Test scope](../../../README.md#test-scope)).
 
 A test passes or fails the same alone, in any order, on Windows and Linux: it makes what it needs and leaves nothing for the next one, with no real clock, home directory or cwd. It passes or fails by an assertion, never by output someone has to read.
 
 ### Where the repo decides (tests)
 
-- A test file is written as [README, Test Patterns](../../../README.md#test-patterns) shows.
+- A test file is written as [README, Test patterns](../../../README.md#test-patterns) shows.
 - An `it` is one behaviour, with as many `expect` as that takes. Not one `expect` an `it`.
 - Run one file as [README, Tests](../../../README.md#tests) says.

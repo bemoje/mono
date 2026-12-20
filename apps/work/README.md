@@ -123,4 +123,4 @@ What it records goes into Claude's context, so it listens on `127.0.0.1` only, c
 
 ## Tests
 
-Only the tests of the [scope](../../README.md#tests).
+Only the tests of the [scope](../../README.md#test-scope).

@@ -15,7 +15,7 @@ A work needs a spec ([concepts](../../apps/work/README.md#concepts)). Run `yarn 
 6. **More than one build: a plan first**, by a sub agent with the brief `Work: <h>.plan`, into `yarn work file --name plan.md --work <h>`. It holds only what more than one subtask depends on (names, the data model, what one subtask hands the next, who owns which file), nothing per subtask. With one build there is no plan.
 7. **Each subtask, in order, by a sub agent on its model**; `yarn work` refuses one out of order or on another model.
    - Its brief begins `Work: <h>.subtask-N`, then the subtask's text of the spec, the worktree path, what earlier subtasks handed over, and the gate command of step 8. Each commit of it ends with the lines `Work: <h>` and `Subtask: N`.
-   - `build`: the implementation, its tests as `it.todo('should ...')` with no body (only those of the [scope](../../README.md#tests)), a changeset ([commit](commit.md)) for a published workspace, a passing `yarn precommit`, one commit.
+   - `build`: the implementation, its tests as `it.todo('should ...')` with no body (only those of the [scope](../../README.md#test-scope)), a changeset ([commit](commit.md)) for a published workspace, a passing `yarn precommit`, one commit.
    - `review`: once, after all builds, by a sub agent that wrote none of it, given the diff (`git diff dev...<h>`), not your opinion. It applies its fixes and commits after a passing `yarn precommit`.
    - `owner-review`: no sub agent. `yarn work` asks the owner; changes asked for are committed before it asks again.
    - `tests`: fills in every `it.todo`, passes `yarn prepush`; adds none the scope leaves out.
