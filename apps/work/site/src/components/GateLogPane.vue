@@ -5,10 +5,12 @@ import { ago } from '../utils/times'
 import { answeredAt } from '../stores/gateLogState'
 import { computed } from 'vue'
 import { followGateLog } from '../stores/gateLogState'
+import { gateLines } from '../utils/gateLook'
 import { gateLog } from '../stores/gateLogState'
 import { gateLogFailure } from '../stores/gateLogState'
 import { gateLogText } from '../stores/gateLogState'
 import { hrefOfWorkOrTask } from '../stores/placeState'
+import { nowMs } from '../stores/siteData'
 import { nextTick } from 'vue'
 import { onBeforeUnmount } from 'vue'
 import { onMounted } from 'vue'
@@ -37,6 +39,11 @@ const log = computed(() => {
 const known = computed(() => {
   const handle = log.value?.handle
   return siteFacts.value ? workOrTaskOfHandle(siteFacts.value, handle) : undefined
+})
+
+/** What runs now, or what failed last: also a gate whose log is not under .work/. */
+const runLines = computed(() => {
+  return siteFacts.value ? gateLines(siteFacts.value.gates, nowMs.value) : []
 })
 
 const state = computed(() => {
@@ -87,6 +94,7 @@ onBeforeUnmount(() => {
         Close <KeyCap scope="overlay" action="close" />
       </button>
     </div>
+    <p v-for="line in runLines" :key="line" class="ink2 gatelog-note">{{ line }}</p>
     <p v-if="gateLogFailure" class="c-err gatelog-note" role="alert">{{ gateLogFailure }}</p>
     <p v-if="gateLog && !gateLog.isFound" class="ink2 gatelog-note">No gate log under .work/ yet.</p>
     <pre v-else ref="shownText" class="mono gatelog-text" tabindex="0" aria-label="The gate log">{{

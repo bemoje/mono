@@ -47,6 +47,16 @@ const CREATE_TABLES = `
     at TEXT NOT NULL
   );
   CREATE INDEX IF NOT EXISTS agent_dids_by_agent ON agent_dids (agent, seq);
+  CREATE TABLE IF NOT EXISTS gate_runs (
+    seq INTEGER PRIMARY KEY AUTOINCREMENT,
+    gate TEXT NOT NULL,
+    branch TEXT,
+    checkout TEXT NOT NULL,
+    pid INTEGER NOT NULL,
+    started_at TEXT NOT NULL,
+    ended_at TEXT,
+    exit_code INTEGER
+  );
 `
 
 /** Whether the main checkout has a database yet: a reader makes none. */

@@ -11,6 +11,7 @@ import { openWorkFromSpec } from './workCommands'
 import { workNameLines } from './workCommands'
 import { gatePassedLine } from './gatePassed'
 import { recordGatePassed } from './gatePassed'
+import { runGate } from './runGate'
 import { requireMayClose } from './closeCommands'
 import { shownNamedBy } from './closeCommands'
 import { taskNameLines } from './taskCommands'
@@ -123,6 +124,21 @@ export const cli = new Command('work')
   })
 
   .addCommand('event', addEventCommands)
+
+  .addCommand('gate', (cmd) => {
+    return cmd
+      .setSummary(
+        'Run a gate: bash scripts/<gate>.sh with the flags, its output and its exit code, recorded in .work/work.db while it runs and how it ended. The gate scripts of package.json run it.'
+      )
+      .addArgument('<gate>', { description: 'precommit, prepush or prepublish.' })
+      .addArgument('[flags...]', {
+        description: "The gate's flags, handed on: -q or --quiet, --no-color, --debug.",
+      })
+      .setFirstArgumentEndsOptions()
+      .setAction(async (gate, flags) => {
+        process.exitCode = await runGate(String(gate), flags)
+      })
+  })
 
   .addCommand('gate-passed', (cmd) => {
     return cmd

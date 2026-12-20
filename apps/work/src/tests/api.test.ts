@@ -180,6 +180,14 @@ describe('GET /api/gate-log', () => {
   })
 })
 
+describe('GET /api/site of the gates', () => {
+  it.todo('should give no gate running and none ended with no database')
+  it.todo(
+    'should give the gates running and the newest ended, by the runs of the database and whether each process is alive'
+  )
+  it.todo('should give a checkout from the main checkout, never its absolute path')
+})
+
 describe('POST endpoints', () => {
   const post = async (path: string, fields: Record<string, unknown>) => {
     return (await api('POST', path, fields)).status

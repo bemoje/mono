@@ -36,13 +36,14 @@ Names tie each commit, sub agent and paper to what it was for.
 - `close [name]` closes a work or a task, by any of its names, once it may; `--given-up` closes it whatever it owes.
 - `find [word]` prints the open works and tasks, or those a word names. `file --name <name>` prints the path of a new paper in a work's folder.
 - `event <type>` records an event by hand, an option for each of its fields.
+- `gate <gate> [flags...]` is what `yarn precommit`, `yarn prepush` and `yarn prepublish` run: `scripts/<gate>.sh` with the flags, its output and exit code (128 and the signal's number for a signal). It records in `work.db` that the gate runs and how it ended; a run that cannot be recorded still runs. A run is running while not ended and its process alive, for at most 2 hours; Ctrl+C, a kill or a closed terminal makes it stopped, neither passed nor failed.
 - `gate-passed <gate>` is run by the gate scripts of `scripts/`, and prints `gate passed: <gate> on <short sha>` once it has recorded the pass, so a passing run's log ends with it. `gate-log` prints the newest gate log and follows it until Ctrl+C; a newer one is followed when it starts. `views` writes the status file again. `serve` runs the site. `laws` writes `.claude/laws.md`.
 
 ## State
 
 In the main checkout, which a worktree reaches too; git ignores `.work/`.
 
-- `.work/work.db`, SQLite: the events, never changed.
+- `.work/work.db`, SQLite: the events, never changed; and the runs of the gates going on and the newest ended, which a gate's start clears.
 - `.work/status.md`: what a session gets at its start, made from the events (`yarn work views`).
 - `.work/specs/`: specs not yet opened.
 - `.work/<date>-<handle>/`: the folder of a work or a task, moved to `.work/.done/` when it closes. It holds its papers and the log of each gate run for it, `gate-<role>.log`.
@@ -115,7 +116,7 @@ Set in [`.claude/settings.json`](/.claude/settings.json). None fails the session
 
 `yarn work serve` runs the site, a Vue 3 page and its API: the Inbox (what needs the owner, what is running, what is left open; a running agent is one row with its work or task, and `o` goes to that one), the Tasks and Works lists (`g t`, `g o`: open, and closed this week; the tabs count those open), Activity and Laws. `?` shows the keys. The pane beside the Tasks or Works list holds all of the selected one: its head (state, a work's stage and the buttons Spec, Design and Plan, Record, Close), and its lists (a work's subtasks, the story, the papers). A row chosen there fills the pane, with a bar back to the lists; `Enter` takes the keys into the pane and `Esc` back. The address keeps it: `#/works/w-7`, `#/tasks/t-3/<row>`. By default the pane is 40% of the width; a width dragged is kept, a double click on the border puts it back. `yarn dk start-work-app` opens it in the browser too, and the root script `yarn startWorkApp` also restarts the server when its code changes.
 
-The top bar's button Watch gate log (`g g`) opens the newest gate log, live, under a heading with the work or task that runs it, its role, and `passed` (the log's last line is that `gate-passed` line) or when it was last written. It asks `GET /api/gate-log?point=` every 250 ms only while it is open; the server finds the newest log itself, reads from the `point` its last answer gave, keeps nothing between requests, and opens no path a request names. The page keeps the last 400,000 characters.
+The top bar's button Watch gate log (`g g`), after Laws, pulses while a gate runs, is red when none runs and the newest that ended failed, and names them in its title. It opens the newest gate log, live, under a heading with the work or task that runs it, its role, and `passed` (the log's last line is that `gate-passed` line) or when it was last written; a line under it says which gate runs where and since when, or which failed. The gates come in `/api/site`, and the change stream counts a gate starting, ending or its process dying. It asks `GET /api/gate-log?point=` every 250 ms only while it is open; the server finds the newest log itself, reads from the `point` its last answer gave, keeps nothing between requests, and opens no path a request names. The page keeps the last 400,000 characters.
 
 ### Security
 

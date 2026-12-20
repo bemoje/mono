@@ -3,6 +3,7 @@
  * is the owner's: an event the site records is written by `owner`, and goes through the same check as any other.
  */
 import type { LawBook } from '../laws/lawBook'
+import type { IsAlive } from '../gates/gateRuns'
 import type { RunGit } from '../git/runGit'
 import { SITE_EVENT_TYPES } from './siteFacts'
 import { AlreadySettledError } from '../events/settlement'
@@ -60,7 +61,13 @@ export type ApiRequest = {
 
 export type ApiAnswer = { readonly status: number; readonly body: unknown }
 
-type ApiContext = { readonly mainCheckout: string; readonly run: RunGit; readonly now: number }
+type ApiContext = {
+  readonly mainCheckout: string
+  readonly run: RunGit
+  readonly now: number
+  /** Whether a gate's process is alive; by default it is looked at. */
+  readonly isAlive?: IsAlive
+}
 type Fields = Readonly<Record<string, unknown>>
 /** A route is given a POST's body, or a GET's query, as its fields. */
 type Route = (body: Fields, context: ApiContext) => unknown
@@ -405,7 +412,7 @@ const ROUTES: Readonly<Record<string, Route>> = {
 export async function answerApiRequest(
   request: ApiRequest,
   mainCheckout: string,
-  how: { readonly run: RunGit; readonly now?: number }
+  how: { readonly run: RunGit; readonly now?: number; readonly isAlive?: IsAlive }
 ): Promise<ApiAnswer> {
   const route = ROUTES[`${request.method} ${request.path}`]
   if (!route) {
@@ -420,6 +427,7 @@ export async function answerApiRequest(
       mainCheckout,
       run: how.run,
       now: how.now ?? Date.now(),
+      ...(how.isAlive ? { isAlive: how.isAlive } : {}),
     })
     if (request.method === 'POST') {
       writeStatusAfterWrite(mainCheckout, how.run)

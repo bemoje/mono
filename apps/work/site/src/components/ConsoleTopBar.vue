@@ -11,6 +11,8 @@ import { openTaskCount } from '../stores/siteData'
 import { openWorkCount } from '../stores/siteData'
 import { openPalette } from '../stores/paletteState'
 import { selectedName } from '../stores/placeState'
+import { gateMark } from '../utils/gateLook'
+import { gateTitle } from '../utils/gateLook'
 import { workMarkNow } from '../utils/workLook'
 import { workOrTaskNameOf } from '../utils/workNames'
 import { showOverlay } from '../stores/placeState'
@@ -31,6 +33,14 @@ const tabbedWorks = computed(() => {
     const isTabbed = !work.closed && (hasNews(work) || name === workSelected.value)
     return isTabbed ? [{ work, name, look: workMarkNow(work, siteFacts.value, nowMs.value) }] : []
   })
+})
+
+/** The gates' mark and title on Watch gate log: none until the facts are there. */
+const gatesMark = computed(() => {
+  return siteFacts.value ? gateMark(siteFacts.value.gates) : ''
+})
+const gatesTitle = computed(() => {
+  return siteFacts.value ? gateTitle(siteFacts.value.gates) : ''
 })
 
 function tabClass(isOn: boolean): string {
@@ -56,6 +66,15 @@ function tabClass(isOn: boolean): string {
     <a :class="tabClass(place === 'laws')" :href="hrefOf('laws')">
       Laws<span v-if="hasLawInDoubt" class="dot c-doubt" aria-label="a law in doubt"></span>
     </a>
+    <button
+      class="btn gh"
+      type="button"
+      aria-keyshortcuts="g g"
+      :title="gatesTitle || undefined"
+      @click="showOverlay('gate-log')">
+      <span v-if="gatesMark" :class="gatesMark" :aria-label="gatesTitle"></span>
+      Watch gate log <KeyCap scope="everywhere" action="watchGateLog" />
+    </button>
     <template v-if="tabbedWorks.length">
       <span class="vsep" aria-hidden="true"></span>
       <div class="works">
@@ -86,9 +105,6 @@ function tabClass(isOn: boolean): string {
       </svg>
       <span class="grow">Search or do</span>
       <KeyCap scope="everywhere" action="search" />
-    </button>
-    <button class="btn gh" type="button" aria-keyshortcuts="g g" @click="showOverlay('gate-log')">
-      Watch gate log <KeyCap scope="everywhere" action="watchGateLog" />
     </button>
     <button class="btn gh keys" type="button" aria-label="Keys" aria-keyshortcuts="?" @click="showOverlay('keys')">
       <KeyCap scope="everywhere" action="keys" />

@@ -28,6 +28,8 @@ import type { WorkDefinition } from '../works/workDefinition'
 import type { WorkStage } from '../works/workStage'
 import type { Situation } from '../laws/lawBook'
 import type { WrittenEvent } from '../events/writtenEvent'
+import type { IsAlive } from '../gates/gateRuns'
+import type { SiteGates } from '../gates/gateRuns'
 import { attentionOf } from '../status/attention'
 import { designAndPlanOf } from '../works/papers'
 import { specOf } from '../works/papers'
@@ -44,6 +46,12 @@ import { readAllAgentDids } from '../database/agentDidsTable'
 import type { AgentDid } from '../database/agentDidsTable'
 import { readLawBook } from '../laws/lawBookFile'
 import { subtaskNamedIn } from '../works/subtaskNamedIn'
+import { isProcessAlive } from '../gates/processAlive'
+import { readGateRuns } from '../database/gateRunsTable'
+import { siteGatesOf } from '../gates/gateRuns'
+
+export type { SiteGateRun } from '../gates/gateRuns'
+export type { SiteGates } from '../gates/gateRuns'
 
 /** An event as it was recorded, oldest first: Activity and a work's story are made of them. */
 export type SiteEvent = WrittenEvent
@@ -260,6 +268,8 @@ export type SiteFacts = {
   readonly situations: Readonly<Record<string, SiteSituation>>
   /** The fields of each type of event the owner records on the site. */
   readonly eventFields: Readonly<Record<string, Readonly<Record<string, SiteEventField>>>>
+  /** The gates running, and how the newest ended. */
+  readonly gates: SiteGates
 }
 
 type KeptTexts = ReadonlyMap<string, TextFlags>
@@ -430,8 +440,11 @@ function siteEvent(event: WrittenEvent): SiteEvent {
   return rest
 }
 
-/** Everything the console shows of the main checkout, gathered now. */
-export function siteFacts(mainCheckout: string, how: { readonly run: RunGit; readonly now?: number }): SiteFacts {
+/** Everything the console shows of the main checkout, gathered now; whether a gate's process is alive, by `isAlive`. */
+export function siteFacts(
+  mainCheckout: string,
+  how: { readonly run: RunGit; readonly now?: number; readonly isAlive?: IsAlive }
+): SiteFacts {
   const now = how.now ?? Date.now()
   const book = readLawBook(mainCheckout)
   const facts = gatherStatus(mainCheckout, { run: how.run, laws: book.laws, now })
@@ -460,5 +473,6 @@ export function siteFacts(mainCheckout: string, how: { readonly run: RunGit; rea
         return [type, EVENT_FIELDS[type]]
       })
     ),
+    gates: siteGatesOf(readGateRuns(mainCheckout), mainCheckout, { now, isAlive: how.isAlive ?? isProcessAlive }),
   }
 }

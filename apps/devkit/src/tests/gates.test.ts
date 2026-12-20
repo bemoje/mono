@@ -83,10 +83,11 @@ describe('the gates of scripts/', () => {
     }
   })
 
-  it('should be run by the script of the same name in package.json', () => {
+  it('should be run by the script of the same name in package.json, through yarn work gate', () => {
     for (const gate of GATES) {
-      expect(scripts[gate]).toBe(`bash scripts/${gate}.sh`)
+      expect(scripts[gate]).toBe(`yarn work gate ${gate}`)
     }
+    expect(scripts.work).toBe('node --import tsx apps/work/src/main.ts')
   })
 
   it('should stop at a failing step, and not have a step on the line of yarn dk run', () => {

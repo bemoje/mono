@@ -15,9 +15,9 @@
     "dk": "yarn ts apps/devkit/src/main.ts",
     "work": "node --import tsx apps/work/src/main.ts",
     "bfind": "yarn ts apps/bfind/src/main.ts",
-    "precommit": "bash scripts/precommit.sh",
-    "prepush": "bash scripts/prepush.sh",
-    "prepublish": "bash scripts/prepublish.sh",
+    "precommit": "yarn work gate precommit",
+    "prepush": "yarn work gate prepush",
+    "prepublish": "yarn work gate prepublish",
     "gateLog": "yarn work gate-log",
     "startWorkApp": "yarn dk start-work-app"
   },
