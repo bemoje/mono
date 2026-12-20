@@ -1,3 +1,5 @@
+import assert from 'node:assert'
+import { expect } from 'vitest'
 import { describe } from 'vitest'
 import { expectTypeOf } from 'vitest'
 import { it } from 'vitest'
@@ -16,8 +18,59 @@ declare const compareText: (a: string, b: string) => string
 declare const compareLater: (a: string, b: string) => Promise<number>
 
 describe(sortMapByKey.name, () => {
-  it.todo('examples')
-  it.todo('should give a Map ordered by its keys')
+  it('examples', () => {
+    expect(() => {
+      assert.deepStrictEqual(
+        [
+          ...sortMapByKey(
+            new Map([
+              ['b', 1],
+              ['a', 3],
+            ])
+          ),
+        ],
+        [
+          ['a', 3],
+          ['b', 1],
+        ],
+        'by the keys'
+      )
+      assert.deepStrictEqual(
+        [
+          ...sortMapByKey(
+            new Map([
+              ['a', 1],
+              ['b', 3],
+            ]),
+            (x, y) => {
+              return y.localeCompare(x)
+            }
+          ),
+        ],
+        [
+          ['b', 3],
+          ['a', 1],
+        ],
+        'by a comparator'
+      )
+    }).not.toThrow()
+  })
+  it('should give a Map ordered by its keys', () => {
+    const input = new Map([
+      ['c', 1],
+      ['a', 2],
+      ['b', 3],
+    ])
+    const result = sortMapByKey(input)
+    expect(result).toBeInstanceOf(Map)
+    expect([...result]).toEqual([
+      ['a', 2],
+      ['b', 3],
+      ['c', 1],
+    ])
+    expect(result).not.toBe(input)
+    expect([...input.keys()]).toEqual(['c', 'a', 'b'])
+  })
 
   describe('types', () => {
     it('should infer the result', () => {

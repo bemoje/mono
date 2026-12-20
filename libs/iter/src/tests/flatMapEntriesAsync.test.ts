@@ -1,3 +1,5 @@
+import assert from 'node:assert'
+import { expect } from 'vitest'
 import { describe } from 'vitest'
 import { expectTypeOf } from 'vitest'
 import { flatMapEntriesAsync } from '../flatMapEntriesAsync'
@@ -18,9 +20,74 @@ declare const giveNumbers: () => number[]
 declare const withStop: (a: unknown, b: unknown, c: unknown, ctx: { stop: () => void }) => never
 
 describe(flatMapEntriesAsync.name, () => {
-  it.todo('examples')
-  it.todo('should give the pairs the mapper gives for each pair, one after another, as new pairs')
-  it.todo('should hand the callback (value, key, entries)')
+  it('examples', async () => {
+    await expect(
+      (async () => {
+        assert.deepStrictEqual(
+          await flatMapEntriesAsync(
+            [
+              ['a', 1],
+              ['b', 2],
+            ],
+            async (value, key) => {
+              return [
+                [key, value],
+                [key + key, value],
+              ]
+            }
+          ),
+          [
+            ['a', 1],
+            ['aa', 1],
+            ['b', 2],
+            ['bb', 2],
+          ],
+          'pairs'
+        )
+      })()
+    ).resolves.toBeUndefined()
+  })
+  it('should give the pairs the mapper gives for each pair, one after another, as new pairs', async () => {
+    const given: [string, number] = ['x', 0]
+    const result = await flatMapEntriesAsync(
+      new Map([
+        ['a', 1],
+        ['b', 2],
+      ]),
+      async (value, key) => {
+        return [[key, value], given]
+      }
+    )
+    expect(result).toEqual([
+      ['a', 1],
+      ['x', 0],
+      ['b', 2],
+      ['x', 0],
+    ])
+    expect(result[1]).not.toBe(given)
+    expect(Array.isArray(result)).toBe(true)
+  })
+  it('should hand the callback (value, key, entries)', async () => {
+    const entries: [string, number][] = [['a', 1]]
+    const calls: unknown[][] = []
+    await flatMapEntriesAsync(entries, (...args) => {
+      calls.push(args)
+      return []
+    })
+    expect(calls).toEqual([[1, 'a', entries]])
+    expect(calls[0][2]).toBe(entries)
+  })
+  it('should hand the options on', async () => {
+    await expect(
+      flatMapEntriesAsync(
+        [['a', 1]],
+        () => {
+          return []
+        },
+        { concurrency: 0 }
+      )
+    ).rejects.toThrow(RangeError)
+  })
 
   describe('types', () => {
     it('should infer the result', () => {

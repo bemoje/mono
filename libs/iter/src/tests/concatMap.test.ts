@@ -1,3 +1,5 @@
+import assert from 'node:assert'
+import { expect } from 'vitest'
 import { concatMap } from '../concatMap'
 import { describe } from 'vitest'
 import { expectTypeOf } from 'vitest'
@@ -14,9 +16,58 @@ class Ages extends Map<string, number> {}
 declare const ages: Ages
 
 describe(concatMap.name, () => {
-  it.todo('examples')
-  it.todo('should give a Map of the entries of each, a later key over an earlier one in its place')
-  it.todo('should give a new Map and leave the inputs unchanged')
+  it('examples', () => {
+    expect(() => {
+      assert.deepStrictEqual(
+        [
+          ...concatMap(
+            new Map([
+              ['a', 1],
+              ['b', 2],
+            ]),
+            new Map([
+              ['b', 3],
+              ['c', 4],
+            ])
+          ),
+        ],
+        [
+          ['a', 1],
+          ['b', 3],
+          ['c', 4],
+        ],
+        'a later key over an earlier one'
+      )
+    }).not.toThrow()
+  })
+  it('should give a Map of the entries of each, a later key over an earlier one in its place', () => {
+    const result = concatMap(
+      new Map([
+        ['a', 1],
+        ['b', 2],
+      ]),
+      new Map([
+        ['b', 3],
+        ['c', 4],
+      ]),
+      new Map([['a', 5]])
+    )
+    expect([...result]).toEqual([
+      ['a', 5],
+      ['b', 3],
+      ['c', 4],
+    ])
+    expect([...concatMap<string, number>()]).toEqual([])
+  })
+  it('should give a new Map and leave the inputs unchanged', () => {
+    const first = new Map([['a', 1]])
+    const second = new Map([['a', 2]])
+    const result = concatMap(first, second)
+    expect(result).toBeInstanceOf(Map)
+    expect(result).not.toBe(first)
+    expect([...first]).toEqual([['a', 1]])
+    expect([...second]).toEqual([['a', 2]])
+  })
 
   describe('types', () => {
     it('should infer the result', () => {

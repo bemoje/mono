@@ -1,3 +1,5 @@
+import assert from 'node:assert'
+import { expect } from 'vitest'
 import { describe } from 'vitest'
 import { expectTypeOf } from 'vitest'
 import { it } from 'vitest'
@@ -15,10 +17,51 @@ declare const record: Record<string, number>
 declare const generator: Generator<[number, string]>
 
 describe(lastKeyOfEntries.name, () => {
-  it.todo('examples')
-  it.todo('should give the key of the last pair whose value is === the value')
-  it.todo('should give undefined when no value is the value')
-  it.todo('should leave the input unchanged')
+  it('examples', () => {
+    expect(() => {
+      assert.deepStrictEqual(
+        lastKeyOfEntries(
+          [
+            ['a', 1],
+            ['b', 2],
+            ['c', 2],
+          ],
+          2
+        ),
+        'c',
+        'the last key'
+      )
+      assert.deepStrictEqual(lastKeyOfEntries(new Map([['a', 1]]), 5), undefined, 'none')
+    }).not.toThrow()
+  })
+  it('should give the key of the last pair whose value is === the value', () => {
+    expect(
+      lastKeyOfEntries(
+        [
+          ['a', 1],
+          ['b', 2],
+          ['c', 2],
+        ],
+        2
+      )
+    ).toBe('c')
+    expect(lastKeyOfEntries([['a', 2]], 2)).toBe('a')
+  })
+  it('should give undefined when no value is the value', () => {
+    expect(lastKeyOfEntries([['a', 1]], 2)).toBeUndefined()
+    expect(lastKeyOfEntries([], 1)).toBeUndefined()
+  })
+  it('should leave the input unchanged', () => {
+    const entries: [string, number][] = [
+      ['a', 1],
+      ['b', 2],
+    ]
+    lastKeyOfEntries(entries, 1)
+    expect(entries).toEqual([
+      ['a', 1],
+      ['b', 2],
+    ])
+  })
 
   describe('types', () => {
     it('should infer the result', () => {

@@ -1,3 +1,5 @@
+import assert from 'node:assert'
+import { expect } from 'vitest'
 import { describe } from 'vitest'
 import { expectTypeOf } from 'vitest'
 import { it } from 'vitest'
@@ -16,9 +18,19 @@ declare const user: User
 declare const literal: { a: number; b: string }
 
 describe(lastKeyOfObject.name, () => {
-  it.todo('examples')
-  it.todo('should give the last own string key of the value')
-  it.todo('should find an own __proto__ key')
+  it('examples', () => {
+    expect(() => {
+      assert.deepStrictEqual(lastKeyOfObject({ a: 1, b: 2, c: 2 }, 2), 'c', 'the last key')
+    }).not.toThrow()
+  })
+  it('should give the last own string key of the value', () => {
+    expect(lastKeyOfObject({ a: 1, b: 2, c: 2 }, 2)).toBe('c')
+    expect(lastKeyOfObject({ a: 1 }, 2)).toBeUndefined()
+  })
+  it('should find an own __proto__ key', () => {
+    const withProto = JSON.parse('{"b":1,"__proto__":0,"a":2}') as Record<string, number>
+    expect(lastKeyOfObject(withProto, 0)).toBe('__proto__')
+  })
 
   describe('types', () => {
     it('should infer the result', () => {

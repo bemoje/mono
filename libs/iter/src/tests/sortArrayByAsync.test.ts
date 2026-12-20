@@ -1,3 +1,5 @@
+import assert from 'node:assert'
+import { expect } from 'vitest'
 import { describe } from 'vitest'
 import { expectTypeOf } from 'vitest'
 import { it } from 'vitest'
@@ -15,10 +17,74 @@ declare const toBoolean: () => Promise<boolean>
 declare const withStop: (a: unknown, b: unknown, c: unknown, ctx: { stop: () => void }) => number
 
 describe(sortArrayByAsync.name, () => {
-  it.todo('examples')
-  it.todo('should order the values by what the selector gives, awaited')
-  it.todo('should hand the callback (value, index, array)')
-  it.todo('should give a new array and leave the input unchanged')
+  it('examples', async () => {
+    await expect(
+      (async () => {
+        assert.deepStrictEqual(
+          await sortArrayByAsync(['ccc', 'a', 'bb'], async (word) => {
+            return word.length
+          }),
+          ['a', 'bb', 'ccc'],
+          'by an awaited rank'
+        )
+      })()
+    ).resolves.toBeUndefined()
+  })
+  it('should order the values by what the selector gives, awaited', async () => {
+    const ranked = (rank: number) => {
+      return Promise.resolve().then(() => {
+        return rank
+      })
+    }
+    expect(
+      await sortArrayByAsync([3, 1, 2], (value) => {
+        return ranked(-value)
+      })
+    ).toEqual([3, 2, 1])
+    expect(
+      await sortArrayByAsync(['b', 'a'], (value) => {
+        return value
+      })
+    ).toEqual(['a', 'b'])
+    expect(
+      await sortArrayByAsync([1, 2], async (value) => {
+        return new Date(-value)
+      })
+    ).toEqual([2, 1])
+  })
+  it('should hand the callback (value, index, array)', async () => {
+    const array = ['a', 'b']
+    const calls: unknown[][] = []
+    await sortArrayByAsync(array, (...args) => {
+      calls.push(args)
+      return 0
+    })
+    expect(calls).toEqual([
+      ['a', 0, array],
+      ['b', 1, array],
+    ])
+    expect(calls[0][2]).toBe(array)
+  })
+  it('should give a new array and leave the input unchanged', async () => {
+    const array = [2, 1]
+    const result = await sortArrayByAsync(array, (value) => {
+      return value
+    })
+    expect(result).toEqual([1, 2])
+    expect(result).not.toBe(array)
+    expect(array).toEqual([2, 1])
+  })
+  it('should hand the options on', async () => {
+    await expect(
+      sortArrayByAsync(
+        [1],
+        (value) => {
+          return value
+        },
+        { concurrency: 0 }
+      )
+    ).rejects.toThrow(RangeError)
+  })
 
   describe('types', () => {
     it('should infer the result', () => {

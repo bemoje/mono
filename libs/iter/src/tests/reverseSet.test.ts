@@ -1,3 +1,5 @@
+import assert from 'node:assert'
+import { expect } from 'vitest'
 import { describe } from 'vitest'
 import { expectTypeOf } from 'vitest'
 import { it } from 'vitest'
@@ -14,8 +16,19 @@ class Ids extends Set<number> {}
 declare const ids: Ids
 
 describe(reverseSet.name, () => {
-  it.todo('examples')
-  it.todo('should give a Set in the opposite order')
+  it('examples', () => {
+    expect(() => {
+      assert.deepStrictEqual([...reverseSet(new Set([1, 2, 3]))], [3, 2, 1], 'reversed')
+    }).not.toThrow()
+  })
+  it('should give a Set in the opposite order', () => {
+    const input = new Set([1, 2, 3])
+    const result = reverseSet(input)
+    expect(result).toBeInstanceOf(Set)
+    expect([...result]).toEqual([3, 2, 1])
+    expect(result).not.toBe(input)
+    expect([...input]).toEqual([1, 2, 3])
+  })
 
   describe('types', () => {
     it('should infer the result', () => {

@@ -1,10 +1,34 @@
+import assert from 'node:assert'
+import { expect } from 'vitest'
 import { describe } from 'vitest'
 import { it } from 'vitest'
 import { sortByRanks } from './sortByRanks'
 
 describe(sortByRanks.name, () => {
-  it.todo('should order the values by ranks of number, string, bigint and Date')
-  it.todo('should keep equal elements in their order')
-  it.todo('should put NaN ranks and invalid Dates last')
-  it.todo('should give a new array and leave the input unchanged')
+  it('should order the values by ranks of number, string, bigint and Date', () => {
+    expect(sortByRanks(['a', 'b', 'c'], [3, 1, 2])).toEqual(['b', 'c', 'a'])
+    expect(sortByRanks(['a', 'b', 'c'], ['y', 'z', 'x'])).toEqual(['c', 'a', 'b'])
+    expect(sortByRanks(['a', 'b', 'c'], [3n, 1n, 2n])).toEqual(['b', 'c', 'a'])
+    expect(sortByRanks(['a', 'b', 'c'], [new Date(30), new Date(10), new Date(20)])).toEqual(['b', 'c', 'a'])
+  })
+  it('should keep equal elements in their order', () => {
+    expect(sortByRanks(['a', 'b', 'c', 'd'], [1, 0, 1, 0])).toEqual(['b', 'd', 'a', 'c'])
+  })
+  it('should put NaN ranks and invalid Dates last', () => {
+    expect(sortByRanks(['a', 'b', 'c', 'd'], [Number.NaN, 2, Number.NaN, 1])).toEqual(['d', 'b', 'a', 'c'])
+    expect(sortByRanks(['a', 'b', 'c'], [new Date(Number.NaN), new Date(20), new Date(10)])).toEqual([
+      'c',
+      'b',
+      'a',
+    ])
+  })
+  it('should give a new array and leave the input unchanged', () => {
+    const values = ['b', 'a']
+    const ranks = [2, 1]
+    const result = sortByRanks(values, ranks)
+    expect(result).toEqual(['a', 'b'])
+    expect(result).not.toBe(values)
+    expect(values).toEqual(['b', 'a'])
+    expect(ranks).toEqual([2, 1])
+  })
 })

@@ -1,3 +1,5 @@
+import assert from 'node:assert'
+import { expect } from 'vitest'
 import { describe } from 'vitest'
 import { expectTypeOf } from 'vitest'
 import { it } from 'vitest'
@@ -17,9 +19,51 @@ declare const toBoolean: () => Promise<boolean>
 declare const withStop: (a: unknown, b: unknown, c: unknown, ctx: { stop: () => void }) => number
 
 describe(sortSetByAsync.name, () => {
-  it.todo('examples')
-  it.todo('should give a Set ordered by what the selector gives, awaited')
-  it.todo('should hand the callback (value, value, set)')
+  it('examples', async () => {
+    await expect(
+      (async () => {
+        assert.deepStrictEqual(
+          [
+            ...(await sortSetByAsync(new Set(['ccc', 'a', 'bb']), async (word) => {
+              return word.length
+            })),
+          ],
+          ['a', 'bb', 'ccc'],
+          'by an awaited rank'
+        )
+      })()
+    ).resolves.toBeUndefined()
+  })
+  it('should give a Set ordered by what the selector gives, awaited', async () => {
+    const input = new Set([3, 1, 2])
+    const result = await sortSetByAsync(input, async (value) => {
+      return -value
+    })
+    expect(result).toBeInstanceOf(Set)
+    expect([...result]).toEqual([3, 2, 1])
+    expect([...input]).toEqual([3, 1, 2])
+  })
+  it('should hand the callback (value, value, set)', async () => {
+    const set = new Set(['a'])
+    const calls: unknown[][] = []
+    await sortSetByAsync(set, (...args) => {
+      calls.push(args)
+      return 0
+    })
+    expect(calls).toEqual([['a', 'a', set]])
+    expect(calls[0][2]).toBe(set)
+  })
+  it('should hand the options on', async () => {
+    await expect(
+      sortSetByAsync(
+        new Set([1]),
+        (value) => {
+          return value
+        },
+        { concurrency: 0 }
+      )
+    ).rejects.toThrow(RangeError)
+  })
 
   describe('types', () => {
     it('should infer the result', () => {
