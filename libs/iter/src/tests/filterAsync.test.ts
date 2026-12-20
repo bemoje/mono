@@ -1,0 +1,238 @@
+import assert from 'node:assert'
+import { describe } from 'vitest'
+import { expect } from 'vitest'
+import { expectTypeOf } from 'vitest'
+import { filterAsync } from '../filterAsync'
+import { filterIterableAsync } from '../core/filterIterableAsync'
+import { it } from 'vitest'
+
+// Never called: the types are what is checked, by the typecheck
+const typeOnly = (check: () => unknown) => {
+  return expectTypeOf(check).toBeFunction()
+}
+
+interface User {
+  name: string
+  age: number
+}
+class Ages extends Map<string, number> {}
+
+declare const numbers: number[]
+declare const readonlyNumbers: readonly number[]
+declare const mixed: (number | string)[]
+declare const map: Map<string, number | string>
+declare const readonlyMap: ReadonlyMap<string, number>
+declare const ages: Ages
+declare const set: Set<number | string>
+declare const readonlySet: ReadonlySet<number>
+declare const record: { a: number; b: string }
+declare const user: User
+declare const iterable: Iterable<number>
+declare const keep: () => boolean
+declare const keepLater: () => Promise<boolean>
+declare const giveText: () => string
+
+function* generate() {
+  yield 1
+}
+
+describe(filterAsync.name, () => {
+  it('examples', async () => {
+    await expect(
+      (async () => {
+        assert.deepStrictEqual(
+          await filterAsync([1, 2, 3], async (value) => {
+            return value > 1
+          }),
+          [2, 3],
+          'an array'
+        )
+        assert.deepStrictEqual(
+          await filterAsync(
+            new Map([
+              ['a', 1],
+              ['b', 2],
+            ]),
+            async (value) => {
+              return value > 1
+            }
+          ),
+          new Map([['b', 2]]),
+          'a Map'
+        )
+        assert.deepStrictEqual(
+          await filterAsync(new Set([1, 2, 3]), async (value) => {
+            return value > 1
+          }),
+          new Set([2, 3]),
+          'a Set'
+        )
+        assert.deepStrictEqual(
+          await filterAsync({ a: 1, b: 2 }, async (value) => {
+            return value > 1
+          }),
+          { b: 2 },
+          'a plain object'
+        )
+      })()
+    ).resolves.toBeUndefined()
+  })
+
+  it('should hand each kind of collection to its form', async () => {
+    const calls: unknown[][] = []
+    const keepGreaterThanOne = (...args: unknown[]) => {
+      calls.push(args)
+      return Promise.resolve((args[0] as number) > 1)
+    }
+    const stop = { stop: expect.any(Function) }
+
+    const array = [1, 2, 3]
+    const kept = await filterAsync(array, keepGreaterThanOne)
+    expect(Array.isArray(kept)).toBe(true)
+    expect(kept).toEqual([2, 3])
+    expect(array).toEqual([1, 2, 3])
+    expect(calls).toEqual([
+      [1, 0, array, stop],
+      [2, 1, array, stop],
+      [3, 2, array, stop],
+    ])
+    expect(calls[0]?.[2]).toBe(array)
+
+    calls.length = 0
+    const map = new Map([
+      ['a', 1],
+      ['b', 2],
+    ])
+    const keptMap = await filterAsync(map, keepGreaterThanOne)
+    expect(keptMap).toBeInstanceOf(Map)
+    expect([...keptMap]).toEqual([['b', 2]])
+    expect(calls).toEqual([
+      [1, 'a', map, stop],
+      [2, 'b', map, stop],
+    ])
+    expect(calls[0]?.[2]).toBe(map)
+
+    calls.length = 0
+    const set = new Set([1, 2])
+    const keptSet = await filterAsync(set, keepGreaterThanOne)
+    expect(keptSet).toBeInstanceOf(Set)
+    expect([...keptSet]).toEqual([2])
+    expect(calls).toEqual([
+      [1, 1, set, stop],
+      [2, 2, set, stop],
+    ])
+    expect(calls[0]?.[2]).toBe(set)
+
+    calls.length = 0
+    const object = { a: 1, b: 2 }
+    const keptObject = await filterAsync(object, keepGreaterThanOne)
+    expect(keptObject).toEqual({ b: 2 })
+    expect(Object.getPrototypeOf(keptObject)).toBe(Object.prototype)
+    expect(calls).toEqual([
+      [1, 'a', object, stop],
+      [2, 'b', object, stop],
+    ])
+    expect(calls[0]?.[2]).toBe(object)
+  })
+
+  it('should hand the options on to each form', async () => {
+    const ok = () => {
+      return true
+    }
+    const options = { concurrency: 0 }
+    await expect(filterAsync([1], ok, options)).rejects.toThrow(RangeError)
+    await expect(filterAsync(new Map([['a', 1]]), ok, options)).rejects.toThrow(RangeError)
+    await expect(filterAsync(new Set([1]), ok, options)).rejects.toThrow(RangeError)
+    await expect(filterAsync({ a: 1 }, ok, options)).rejects.toThrow(RangeError)
+  })
+
+  it('should carry its form for other iterables', () => {
+    expect(filterAsync.iterable).toBe(filterIterableAsync)
+  })
+
+  describe('types', () => {
+    it('should infer the result for each kind of collection', () => {
+      typeOnly(() => {
+        expectTypeOf(filterAsync(numbers, keep)).toEqualTypeOf<Promise<number[]>>()
+        expectTypeOf(filterAsync(readonlyNumbers, keepLater)).toEqualTypeOf<Promise<number[]>>()
+        expectTypeOf(filterAsync([1, 2, 3] as const, keep)).toEqualTypeOf<Promise<(1 | 2 | 3)[]>>()
+        expectTypeOf(filterAsync(map, keep)).toEqualTypeOf<Promise<Map<string, number | string>>>()
+        expectTypeOf(filterAsync(readonlyMap, keep)).toEqualTypeOf<Promise<Map<string, number>>>()
+        expectTypeOf(filterAsync(ages, keep)).toEqualTypeOf<Promise<Map<string, number>>>()
+        expectTypeOf(filterAsync(set, keep)).toEqualTypeOf<Promise<Set<number | string>>>()
+        expectTypeOf(filterAsync(readonlySet, keep)).toEqualTypeOf<Promise<Set<number>>>()
+        expectTypeOf(filterAsync(record, keep)).toEqualTypeOf<Promise<Partial<{ a: number; b: string }>>>()
+        expectTypeOf(filterAsync(user, keep)).toEqualTypeOf<Promise<Partial<User>>>()
+      })
+    })
+
+    it('should take the options', () => {
+      typeOnly(() => {
+        expectTypeOf(filterAsync(numbers, keep, { concurrency: 2 })).toEqualTypeOf<Promise<number[]>>()
+        expectTypeOf(filterAsync(map, keep, {})).toEqualTypeOf<Promise<Map<string, number | string>>>()
+        expectTypeOf(filterAsync(set, keep, { concurrency: 1 })).toEqualTypeOf<Promise<Set<number | string>>>()
+        expectTypeOf(filterAsync(record, keep, { concurrency: 1 })).toEqualTypeOf<
+          Promise<Partial<{ a: number; b: string }>>
+        >()
+      })
+    })
+
+    it('should hand the callback its parameters', () => {
+      typeOnly(() => {
+        void filterAsync(mixed, (value, index, array, ctx) => {
+          expectTypeOf(value).toEqualTypeOf<number | string>()
+          expectTypeOf(index).toEqualTypeOf<number>()
+          expectTypeOf(array).toEqualTypeOf<readonly (number | string)[]>()
+          expectTypeOf(ctx).toEqualTypeOf<{ stop: () => void }>()
+          return true
+        })
+        void filterAsync(map, (value, key, container, ctx) => {
+          expectTypeOf(value).toEqualTypeOf<number | string>()
+          expectTypeOf(key).toEqualTypeOf<string>()
+          expectTypeOf(container).toEqualTypeOf<ReadonlyMap<string, number | string>>()
+          expectTypeOf(ctx).toEqualTypeOf<{ stop: () => void }>()
+          return true
+        })
+        void filterAsync(set, (value, key, container, ctx) => {
+          expectTypeOf(value).toEqualTypeOf<number | string>()
+          expectTypeOf(key).toEqualTypeOf<number | string>()
+          expectTypeOf(container).toEqualTypeOf<ReadonlySet<number | string>>()
+          expectTypeOf(ctx).toEqualTypeOf<{ stop: () => void }>()
+          return true
+        })
+        void filterAsync(record, (value, key, container, ctx) => {
+          expectTypeOf(value).toEqualTypeOf<number | string>()
+          expectTypeOf(key).toEqualTypeOf<'a' | 'b'>()
+          expectTypeOf(container).toEqualTypeOf<{ a: number; b: string }>()
+          expectTypeOf(ctx).toEqualTypeOf<{ stop: () => void }>()
+          return true
+        })
+      })
+    })
+
+    it('should refuse what it must', () => {
+      typeOnly(() => {
+        // @ts-expect-error an Iterable has its own function
+        void filterAsync(iterable, keep)
+        // @ts-expect-error a generator has its own function
+        void filterAsync(generate(), keep)
+        // @ts-expect-error a string has its own function
+        void filterAsync('ab', keep)
+        // @ts-expect-error a typed array has its own function
+        void filterAsync(new Uint8Array(2), keep)
+        // @ts-expect-error the predicate gives a boolean
+        void filterAsync(mixed, giveText)
+        // @ts-expect-error concurrency is a number
+        void filterAsync(numbers, keep, { concurrency: '2' })
+        // @ts-expect-error no such option
+        void filterAsync(numbers, keep, { limit: 2 })
+      })
+    })
+
+    it('should carry the type of its form', () => {
+      typeOnly(() => {
+        expectTypeOf(filterAsync.iterable).toEqualTypeOf<typeof filterIterableAsync>()
+      })
+    })
+  })
+})

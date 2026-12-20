@@ -1,0 +1,172 @@
+import assert from 'node:assert'
+import { describe } from 'vitest'
+import { expect } from 'vitest'
+import { expectTypeOf } from 'vitest'
+import { it } from 'vitest'
+import { sortKeys } from '../sortKeys'
+
+// Never called: the types are what is checked, by the typecheck
+const typeOnly = (check: () => unknown) => {
+  return expectTypeOf(check).toBeFunction()
+}
+
+interface User {
+  name: string
+  age: number
+}
+class Ages extends Map<string, number> {}
+
+declare const numbers: number[]
+declare const map: Map<string, number | string>
+declare const readonlyMap: ReadonlyMap<string, number>
+declare const ages: Ages
+declare const set: Set<number>
+declare const record: { a: number; b: string }
+declare const user: User
+declare const iterable: Iterable<number>
+declare const order: () => number
+declare const orderLater: () => Promise<number>
+declare const giveText: () => string
+
+function* generate() {
+  yield 1
+}
+
+describe(sortKeys.name, () => {
+  it('examples', () => {
+    expect(() => {
+      assert.deepStrictEqual(
+        sortKeys(
+          new Map([
+            ['b', 1],
+            ['a', 2],
+          ])
+        ),
+        new Map([
+          ['a', 2],
+          ['b', 1],
+        ]),
+        'a Map'
+      )
+      assert.deepStrictEqual(
+        Object.keys(
+          sortKeys({ a: 1, b: 2 }, (a, b) => {
+            return b.localeCompare(a)
+          })
+        ),
+        ['b', 'a'],
+        'a plain object'
+      )
+    }).not.toThrow()
+  })
+
+  it('should hand each kind of collection to its form', () => {
+    const calls: unknown[][] = []
+    const descending = (...args: unknown[]) => {
+      calls.push(args)
+      return (args[1] as string).localeCompare(args[0] as string)
+    }
+    const expectKeyPairs = (keys: string[]) => {
+      expect(calls.length).toBeGreaterThan(0)
+      for (const args of calls) {
+        expect(args).toHaveLength(2)
+        expect(keys).toContain(args[0])
+        expect(keys).toContain(args[1])
+      }
+    }
+
+    const map = new Map([
+      ['a', 1],
+      ['c', 3],
+      ['b', 2],
+    ])
+    const sortedMap = sortKeys(map, descending)
+    expect(sortedMap).toBeInstanceOf(Map)
+    expect(sortedMap).not.toBe(map)
+    expect([...sortedMap]).toEqual([
+      ['c', 3],
+      ['b', 2],
+      ['a', 1],
+    ])
+    expect([...map.keys()]).toEqual(['a', 'c', 'b'])
+    expectKeyPairs(['a', 'b', 'c'])
+    expect([...sortKeys(map).keys()]).toEqual(['a', 'b', 'c'])
+
+    calls.length = 0
+    const object = { a: 1, c: 3, b: 2 }
+    const sortedObject = sortKeys(object, descending)
+    expect(Object.keys(sortedObject)).toEqual(['c', 'b', 'a'])
+    expect(sortedObject).toEqual({ a: 1, b: 2, c: 3 })
+    expect(Object.getPrototypeOf(sortedObject)).toBe(Object.prototype)
+    expect(Object.keys(object)).toEqual(['a', 'c', 'b'])
+    expectKeyPairs(['a', 'b', 'c'])
+    expect(Object.keys(sortKeys(object))).toEqual(['a', 'b', 'c'])
+  })
+
+  it('should refuse a collection it has no form for', () => {
+    const loose = sortKeys as (collection: object) => unknown
+    expect(() => {
+      return loose([1])
+    }).toThrow(TypeError)
+    expect(() => {
+      return loose(new Set([1]))
+    }).toThrow(TypeError)
+  })
+
+  describe('types', () => {
+    it('should infer the result for each kind of collection', () => {
+      typeOnly(() => {
+        expectTypeOf(sortKeys(map)).toEqualTypeOf<Map<string, number | string>>()
+        expectTypeOf(sortKeys(readonlyMap)).toEqualTypeOf<Map<string, number>>()
+        expectTypeOf(sortKeys(ages)).toEqualTypeOf<Map<string, number>>()
+        expectTypeOf(sortKeys(record)).toEqualTypeOf<{ a: number; b: string }>()
+        expectTypeOf(sortKeys(user)).toEqualTypeOf<User>()
+      })
+    })
+
+    it('should take a comparator or none', () => {
+      typeOnly(() => {
+        expectTypeOf(sortKeys(map, order)).toEqualTypeOf<Map<string, number | string>>()
+        expectTypeOf(sortKeys(record, order)).toEqualTypeOf<{ a: number; b: string }>()
+      })
+    })
+
+    it('should hand the callback its parameters', () => {
+      typeOnly(() => {
+        sortKeys(map, (a, b) => {
+          expectTypeOf(a).toEqualTypeOf<string>()
+          expectTypeOf(b).toEqualTypeOf<string>()
+          return 0
+        })
+        sortKeys(record, (a, b) => {
+          expectTypeOf(a).toEqualTypeOf<'a' | 'b'>()
+          expectTypeOf(b).toEqualTypeOf<'a' | 'b'>()
+          return 0
+        })
+      })
+    })
+
+    it('should refuse what it must', () => {
+      typeOnly(() => {
+        // @ts-expect-error an Iterable has its own function
+        sortKeys(iterable, order)
+        // @ts-expect-error a generator has its own function
+        sortKeys(generate(), order)
+        // @ts-expect-error a string has its own function
+        sortKeys('ab', order)
+        // @ts-expect-error a typed array has its own function
+        sortKeys(new Uint8Array(2), order)
+        // @ts-expect-error an array has no keys to sort by
+        sortKeys(numbers, order)
+        // @ts-expect-error a Set has no keys to sort by
+        sortKeys(set, order)
+        // @ts-expect-error the comparator gives a number
+        sortKeys(map, giveText)
+        // @ts-expect-error a comparator gives no promise
+        sortKeys(map, orderLater)
+        // @ts-expect-error a sync form takes no options
+        sortKeys(map, order, { concurrency: 2 })
+      })
+    })
+  })
+})

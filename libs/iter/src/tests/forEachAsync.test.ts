@@ -1,0 +1,207 @@
+import assert from 'node:assert'
+import { describe } from 'vitest'
+import { expect } from 'vitest'
+import { expectTypeOf } from 'vitest'
+import { forEachAsync } from '../forEachAsync'
+import { forEachInIterableAsync } from '../core/forEachInIterableAsync'
+import { it } from 'vitest'
+
+// Never called: the types are what is checked, by the typecheck
+const typeOnly = (check: () => unknown) => {
+  return expectTypeOf(check).toBeFunction()
+}
+
+interface User {
+  name: string
+  age: number
+}
+class Ages extends Map<string, number> {}
+
+declare const numbers: number[]
+declare const readonlyNumbers: readonly number[]
+declare const mixed: (number | string)[]
+declare const map: Map<string, number | string>
+declare const readonlyMap: ReadonlyMap<string, number>
+declare const ages: Ages
+declare const set: Set<number | string>
+declare const readonlySet: ReadonlySet<number>
+declare const record: { a: number; b: string }
+declare const user: User
+declare const iterable: Iterable<number>
+declare const keep: () => boolean
+declare const note: () => void
+declare const noteLater: () => Promise<void>
+
+function* generate() {
+  yield 1
+}
+
+describe(forEachAsync.name, () => {
+  it('examples', async () => {
+    await expect(
+      (async () => {
+        const seen: unknown[] = []
+        await forEachAsync([1, 2], async (value) => {
+          seen.push(value)
+        })
+        await forEachAsync(new Map([['a', 3]]), async (value) => {
+          seen.push(value)
+        })
+        await forEachAsync(new Set([4]), async (value) => {
+          seen.push(value)
+        })
+        await forEachAsync({ a: 5 }, async (value) => {
+          seen.push(value)
+        })
+        assert.deepStrictEqual(seen, [1, 2, 3, 4, 5], 'an array, a Map, a Set and a plain object')
+      })()
+    ).resolves.toBeUndefined()
+  })
+
+  it('should hand each kind of collection to its form', async () => {
+    const calls: unknown[][] = []
+    const record = (...args: unknown[]) => {
+      calls.push(args)
+      return Promise.resolve()
+    }
+    const stop = { stop: expect.any(Function) }
+
+    const array = [1, 2]
+    expect(await forEachAsync(array, record)).toBeUndefined()
+    expect(array).toEqual([1, 2])
+    expect(calls).toEqual([
+      [1, 0, array, stop],
+      [2, 1, array, stop],
+    ])
+    expect(calls[0]?.[2]).toBe(array)
+
+    calls.length = 0
+    const map = new Map([
+      ['a', 1],
+      ['b', 2],
+    ])
+    expect(await forEachAsync(map, record)).toBeUndefined()
+    expect([...map]).toEqual([
+      ['a', 1],
+      ['b', 2],
+    ])
+    expect(calls).toEqual([
+      [1, 'a', map, stop],
+      [2, 'b', map, stop],
+    ])
+    expect(calls[0]?.[2]).toBe(map)
+
+    calls.length = 0
+    const set = new Set([1, 2])
+    expect(await forEachAsync(set, record)).toBeUndefined()
+    expect([...set]).toEqual([1, 2])
+    expect(calls).toEqual([
+      [1, 1, set, stop],
+      [2, 2, set, stop],
+    ])
+    expect(calls[0]?.[2]).toBe(set)
+
+    calls.length = 0
+    const object = { a: 1, b: 2 }
+    expect(await forEachAsync(object, record)).toBeUndefined()
+    expect(object).toEqual({ a: 1, b: 2 })
+    expect(calls).toEqual([
+      [1, 'a', object, stop],
+      [2, 'b', object, stop],
+    ])
+    expect(calls[0]?.[2]).toBe(object)
+  })
+
+  it('should hand the options on to each form', async () => {
+    const ok = () => {
+      return true
+    }
+    const options = { concurrency: 0 }
+    await expect(forEachAsync([1], ok, options)).rejects.toThrow(RangeError)
+    await expect(forEachAsync(new Map([['a', 1]]), ok, options)).rejects.toThrow(RangeError)
+    await expect(forEachAsync(new Set([1]), ok, options)).rejects.toThrow(RangeError)
+    await expect(forEachAsync({ a: 1 }, ok, options)).rejects.toThrow(RangeError)
+  })
+
+  it('should carry its form for other iterables', () => {
+    expect(forEachAsync.iterable).toBe(forEachInIterableAsync)
+  })
+
+  describe('types', () => {
+    it('should infer the result for each kind of collection', () => {
+      typeOnly(() => {
+        expectTypeOf(forEachAsync(numbers, note)).toEqualTypeOf<Promise<void>>()
+        expectTypeOf(forEachAsync(readonlyNumbers, noteLater)).toEqualTypeOf<Promise<void>>()
+        expectTypeOf(forEachAsync([1, 2, 3] as const, note)).toEqualTypeOf<Promise<void>>()
+        expectTypeOf(forEachAsync(map, note)).toEqualTypeOf<Promise<void>>()
+        expectTypeOf(forEachAsync(readonlyMap, note)).toEqualTypeOf<Promise<void>>()
+        expectTypeOf(forEachAsync(ages, note)).toEqualTypeOf<Promise<void>>()
+        expectTypeOf(forEachAsync(set, note)).toEqualTypeOf<Promise<void>>()
+        expectTypeOf(forEachAsync(readonlySet, note)).toEqualTypeOf<Promise<void>>()
+        expectTypeOf(forEachAsync(record, note)).toEqualTypeOf<Promise<void>>()
+        expectTypeOf(forEachAsync(user, note)).toEqualTypeOf<Promise<void>>()
+      })
+    })
+
+    it('should take the options', () => {
+      typeOnly(() => {
+        expectTypeOf(forEachAsync(numbers, note, { concurrency: 2 })).toEqualTypeOf<Promise<void>>()
+        expectTypeOf(forEachAsync(map, note, {})).toEqualTypeOf<Promise<void>>()
+        expectTypeOf(forEachAsync(set, note, { concurrency: 1 })).toEqualTypeOf<Promise<void>>()
+        expectTypeOf(forEachAsync(record, note, { concurrency: 1 })).toEqualTypeOf<Promise<void>>()
+      })
+    })
+
+    it('should hand the callback its parameters', () => {
+      typeOnly(() => {
+        void forEachAsync(mixed, (value, index, array, ctx) => {
+          expectTypeOf(value).toEqualTypeOf<number | string>()
+          expectTypeOf(index).toEqualTypeOf<number>()
+          expectTypeOf(array).toEqualTypeOf<readonly (number | string)[]>()
+          expectTypeOf(ctx).toEqualTypeOf<{ stop: () => void }>()
+        })
+        void forEachAsync(map, (value, key, container, ctx) => {
+          expectTypeOf(value).toEqualTypeOf<number | string>()
+          expectTypeOf(key).toEqualTypeOf<string>()
+          expectTypeOf(container).toEqualTypeOf<ReadonlyMap<string, number | string>>()
+          expectTypeOf(ctx).toEqualTypeOf<{ stop: () => void }>()
+        })
+        void forEachAsync(set, (value, key, container, ctx) => {
+          expectTypeOf(value).toEqualTypeOf<number | string>()
+          expectTypeOf(key).toEqualTypeOf<number | string>()
+          expectTypeOf(container).toEqualTypeOf<ReadonlySet<number | string>>()
+          expectTypeOf(ctx).toEqualTypeOf<{ stop: () => void }>()
+        })
+        void forEachAsync(record, (value, key, container, ctx) => {
+          expectTypeOf(value).toEqualTypeOf<number | string>()
+          expectTypeOf(key).toEqualTypeOf<'a' | 'b'>()
+          expectTypeOf(container).toEqualTypeOf<{ a: number; b: string }>()
+          expectTypeOf(ctx).toEqualTypeOf<{ stop: () => void }>()
+        })
+      })
+    })
+
+    it('should refuse what it must', () => {
+      typeOnly(() => {
+        // @ts-expect-error an Iterable has its own function
+        void forEachAsync(iterable, note)
+        // @ts-expect-error a generator has its own function
+        void forEachAsync(generate(), note)
+        // @ts-expect-error a string has its own function
+        void forEachAsync('ab', note)
+        // @ts-expect-error a typed array has its own function
+        void forEachAsync(new Uint8Array(2), note)
+        // @ts-expect-error concurrency is a number
+        void forEachAsync(numbers, note, { concurrency: '2' })
+        // @ts-expect-error no such option
+        void forEachAsync(numbers, note, { limit: 2 })
+      })
+    })
+
+    it('should carry the type of its form', () => {
+      typeOnly(() => {
+        expectTypeOf(forEachAsync.iterable).toEqualTypeOf<typeof forEachInIterableAsync>()
+      })
+    })
+  })
+})

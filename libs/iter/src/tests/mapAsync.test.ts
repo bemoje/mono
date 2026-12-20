@@ -1,0 +1,249 @@
+import assert from 'node:assert'
+import { describe } from 'vitest'
+import { expect } from 'vitest'
+import { expectTypeOf } from 'vitest'
+import { it } from 'vitest'
+import { mapAsync } from '../mapAsync'
+import { mapIterableAsync } from '../core/mapIterableAsync'
+
+// Never called: the types are what is checked, by the typecheck
+const typeOnly = (check: () => unknown) => {
+  return expectTypeOf(check).toBeFunction()
+}
+
+interface User {
+  name: string
+  age: number
+}
+class Ages extends Map<string, number> {}
+
+declare const numbers: number[]
+declare const readonlyNumbers: readonly number[]
+declare const mixed: (number | string)[]
+declare const lookup: Map<string, number | string>
+declare const readonlyLookup: ReadonlyMap<string, number>
+declare const ages: Ages
+declare const set: Set<number | string>
+declare const readonlySet: ReadonlySet<number>
+declare const record: { a: number; b: string }
+declare const user: User
+declare const iterable: Iterable<number>
+declare const toText: () => string
+declare const identity: <T>(value: T) => T
+declare const stringify: (value: number | string) => string
+declare const stringifyLater: (value: number | string) => Promise<string>
+declare const isBig: (value: number) => boolean
+declare const isBigLater: (value: number) => Promise<boolean>
+
+function* generate() {
+  yield 1
+}
+
+describe(mapAsync.name, () => {
+  it('examples', async () => {
+    await expect(
+      (async () => {
+        assert.deepStrictEqual(
+          await mapAsync([1, 2, 3], async (value) => {
+            return value * 2
+          }),
+          [2, 4, 6],
+          'an array'
+        )
+        assert.deepStrictEqual(
+          await mapAsync(
+            new Map([
+              ['a', 1],
+              ['b', 2],
+            ]),
+            async (value) => {
+              return value * 2
+            }
+          ),
+          new Map([
+            ['a', 2],
+            ['b', 4],
+          ]),
+          'a Map'
+        )
+        assert.deepStrictEqual(
+          await mapAsync(new Set([1, 2, 3]), async (value) => {
+            return value * 2
+          }),
+          new Set([2, 4, 6]),
+          'a Set'
+        )
+        assert.deepStrictEqual(
+          await mapAsync({ a: 1, b: 2 }, async (value) => {
+            return value * 2
+          }),
+          { a: 2, b: 4 },
+          'a plain object'
+        )
+      })()
+    ).resolves.toBeUndefined()
+  })
+
+  it('should hand each kind of collection to its form', async () => {
+    const calls: unknown[][] = []
+    const toTextRecorded = (...args: unknown[]) => {
+      calls.push(args)
+      return Promise.resolve(String(args[0]))
+    }
+
+    const array = [1, 2, 3]
+    const mapped = await mapAsync(array, toTextRecorded)
+    expect(Array.isArray(mapped)).toBe(true)
+    expect(mapped).toEqual(['1', '2', '3'])
+    expect(array).toEqual([1, 2, 3])
+    expect(calls).toEqual([
+      [1, 0, array],
+      [2, 1, array],
+      [3, 2, array],
+    ])
+    expect(calls[0]?.[2]).toBe(array)
+
+    calls.length = 0
+    const lookupOfNumbers = new Map([
+      ['a', 1],
+      ['b', 2],
+    ])
+    const mappedMap = await mapAsync(lookupOfNumbers, toTextRecorded)
+    expect(mappedMap).toBeInstanceOf(Map)
+    expect([...mappedMap]).toEqual([
+      ['a', '1'],
+      ['b', '2'],
+    ])
+    expect(calls).toEqual([
+      [1, 'a', lookupOfNumbers],
+      [2, 'b', lookupOfNumbers],
+    ])
+    expect(calls[0]?.[2]).toBe(lookupOfNumbers)
+
+    calls.length = 0
+    const setOfNumbers = new Set([1, 2])
+    const mappedSet = await mapAsync(setOfNumbers, toTextRecorded)
+    expect(mappedSet).toBeInstanceOf(Set)
+    expect([...mappedSet]).toEqual(['1', '2'])
+    expect(calls).toEqual([
+      [1, 1, setOfNumbers],
+      [2, 2, setOfNumbers],
+    ])
+    expect(calls[0]?.[2]).toBe(setOfNumbers)
+
+    calls.length = 0
+    const object = { a: 1, b: 2 }
+    const mappedObject = await mapAsync(object, toTextRecorded)
+    expect(mappedObject).toEqual({ a: '1', b: '2' })
+    expect(Object.getPrototypeOf(mappedObject)).toBe(Object.prototype)
+    expect(calls).toEqual([
+      [1, 'a', object],
+      [2, 'b', object],
+    ])
+    expect(calls[0]?.[2]).toBe(object)
+  })
+
+  it('should keep an own __proto__ key of an object as an own key', async () => {
+    const object = JSON.parse('{"__proto__":1,"a":2}') as Record<string, number>
+    const mapped = await mapAsync(object, (value) => {
+      return value * 2
+    })
+    expect(Object.keys(mapped)).toEqual(['__proto__', 'a'])
+    expect(Object.getPrototypeOf(mapped)).toBe(Object.prototype)
+  })
+
+  it('should hand the options on to each form', async () => {
+    const same = (value: unknown) => {
+      return value
+    }
+    const options = { concurrency: 0 }
+    await expect(mapAsync([1], same, options)).rejects.toThrow(RangeError)
+    await expect(mapAsync(new Map([['a', 1]]), same, options)).rejects.toThrow(RangeError)
+    await expect(mapAsync(new Set([1]), same, options)).rejects.toThrow(RangeError)
+    await expect(mapAsync({ a: 1 }, same, options)).rejects.toThrow(RangeError)
+  })
+
+  it('should carry its form for other iterables', () => {
+    expect(mapAsync.iterable).toBe(mapIterableAsync)
+  })
+
+  describe('types', () => {
+    it('should infer the result for each kind of collection', () => {
+      typeOnly(() => {
+        expectTypeOf(mapAsync(numbers, stringify)).toEqualTypeOf<Promise<string[]>>()
+        expectTypeOf(mapAsync(readonlyNumbers, isBigLater)).toEqualTypeOf<Promise<boolean[]>>()
+        expectTypeOf(mapAsync([1, 2, 3] as const, identity)).toEqualTypeOf<Promise<(1 | 2 | 3)[]>>()
+        expectTypeOf(mapAsync(lookup, stringify)).toEqualTypeOf<Promise<Map<string, string>>>()
+        expectTypeOf(mapAsync(readonlyLookup, stringify)).toEqualTypeOf<Promise<Map<string, string>>>()
+        expectTypeOf(mapAsync(ages, stringifyLater)).toEqualTypeOf<Promise<Map<string, string>>>()
+        expectTypeOf(mapAsync(set, stringify)).toEqualTypeOf<Promise<Set<string>>>()
+        expectTypeOf(mapAsync(readonlySet, stringify)).toEqualTypeOf<Promise<Set<string>>>()
+        expectTypeOf(mapAsync(record, stringify)).toEqualTypeOf<Promise<{ a: string; b: string }>>()
+        expectTypeOf(mapAsync(user, stringifyLater)).toEqualTypeOf<Promise<{ name: string; age: string }>>()
+      })
+    })
+
+    it('should take the options', () => {
+      typeOnly(() => {
+        expectTypeOf(mapAsync(numbers, toText, { concurrency: 2 })).toEqualTypeOf<Promise<string[]>>()
+        expectTypeOf(mapAsync(lookup, toText, {})).toEqualTypeOf<Promise<Map<string, string>>>()
+        expectTypeOf(mapAsync(set, toText, { concurrency: 1 })).toEqualTypeOf<Promise<Set<string>>>()
+        expectTypeOf(mapAsync(record, toText, { concurrency: 1 })).toEqualTypeOf<
+          Promise<{ a: string; b: string }>
+        >()
+      })
+    })
+
+    it('should hand the callback its parameters', () => {
+      typeOnly(() => {
+        void mapAsync(mixed, (value, index, array) => {
+          expectTypeOf(value).toEqualTypeOf<number | string>()
+          expectTypeOf(index).toEqualTypeOf<number>()
+          expectTypeOf(array).toEqualTypeOf<readonly (number | string)[]>()
+          return value
+        })
+        void mapAsync(lookup, (value, key, container) => {
+          expectTypeOf(value).toEqualTypeOf<number | string>()
+          expectTypeOf(key).toEqualTypeOf<string>()
+          expectTypeOf(container).toEqualTypeOf<ReadonlyMap<string, number | string>>()
+          return value
+        })
+        void mapAsync(set, (value, key, container) => {
+          expectTypeOf(value).toEqualTypeOf<number | string>()
+          expectTypeOf(key).toEqualTypeOf<number | string>()
+          expectTypeOf(container).toEqualTypeOf<ReadonlySet<number | string>>()
+          return value
+        })
+        void mapAsync(record, (value, key, container) => {
+          expectTypeOf(value).toEqualTypeOf<number | string>()
+          expectTypeOf(key).toEqualTypeOf<'a' | 'b'>()
+          expectTypeOf(container).toEqualTypeOf<{ a: number; b: string }>()
+          return value
+        })
+      })
+    })
+
+    it('should refuse what it must', () => {
+      typeOnly(() => {
+        // @ts-expect-error an Iterable has its own function
+        void mapAsync(iterable, toText)
+        // @ts-expect-error a generator has its own function
+        void mapAsync(generate(), toText)
+        // @ts-expect-error a string has its own function
+        void mapAsync('ab', toText)
+        // @ts-expect-error a typed array has its own function
+        void mapAsync(new Uint8Array(2), toText)
+        // @ts-expect-error concurrency is a number
+        void mapAsync(numbers, toText, { concurrency: '2' })
+        // @ts-expect-error no such option
+        void mapAsync(numbers, toText, { limit: 2 })
+      })
+    })
+
+    it('should carry the type of its form', () => {
+      typeOnly(() => {
+        expectTypeOf(mapAsync.iterable).toEqualTypeOf<typeof mapIterableAsync>()
+      })
+    })
+  })
+})
