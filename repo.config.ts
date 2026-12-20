@@ -132,6 +132,7 @@ const tags = {
     what: 'what the build of a workspace publishes',
   },
   playground: { files: 'apps/playground/**', what: 'tried out by hand' },
+  static: { files: '**/public/**', what: 'files a site serves as they are: its public folder' },
   formatted: `**/*.${brace([
     ...extnames.ts,
     ...extnames.js,
