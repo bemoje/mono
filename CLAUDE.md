@@ -35,6 +35,7 @@ Only laws are final. Nothing else is: not a practice, a doc, a spec, a plan, a c
 - An edit the owner makes in the tree, committed or not, is always the owner's suggestion for the work at hand. Take it in silently: build on it, never revert it, and commit it with the work it belongs to. Speak only when you have a question or a worry about it. A change that neither you nor a sub agent of yours made is the owner's.
 - Do not change current working directory (cwd) away from the root of the repository.
 - A change to a published workspace gets a changeset or a `seen`, as [/commit](.claude/commands/commit.md) says.
+- Tests are written only to the [scope](README.md#tests), in a build, a task and a tests subtask alike: what it leaves out gets no test.
 
 ### Sub agents and worktrees
 

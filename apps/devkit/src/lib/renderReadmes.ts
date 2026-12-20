@@ -12,6 +12,7 @@ import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
 import { loadRepoGlobs } from './repoGlobs'
 import { renderCommandList } from './renderCommandList'
 import { renderLibExportLines } from './renderLibExportLines'
+import { renderTOC } from './renderTOC'
 import { spliceReadmePart } from './spliceReadmePart'
 import upath from 'upath'
 import { workspacesOf } from './repoReport'
@@ -50,29 +51,6 @@ export async function renderReadmes(warn: (line: string) => void): Promise<Map<s
   putPart('TOC', renderTOC(md))
 
   return new Map([[repo.paths.readme, md], ...libReadmes])
-}
-
-/** The table of contents, from the headings of the README, each without the tags of a part in it. */
-function renderTOC(readmeMarkdown: string): string {
-  return readmeMarkdown
-    .replaceAll(/\n```\w+\n[^`]+\n```\n/gs, '\n')
-    .replaceAll(/<!--.*?-->/g, '')
-    .split('\n')
-    .filter((line) => {
-      return /^#+ /.test(line)
-    })
-    .map((line) => {
-      const level = line.match(/^#+/)![0].length
-      const indent = '  '.repeat(level - 1)
-      const title = line.replace(/^#+ /, '').trim()
-      const id = line
-        .replace(/^#+ /, '')
-        .toLowerCase()
-        .replaceAll(' ', '-')
-        .replaceAll(/[^\da-z-]/gi, '')
-      return `${indent}- [${title}](#${id})`
-    })
-    .join('\n')
 }
 
 /**
