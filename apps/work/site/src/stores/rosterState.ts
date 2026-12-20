@@ -16,6 +16,7 @@ import { selectName } from './placeState'
 import { selectedName } from './placeState'
 import { siteFacts } from './siteData'
 import { useCopy } from '../composables/useCopy'
+import { watch } from 'vue'
 
 const { copied, failed, copy } = useCopy()
 
@@ -58,6 +59,17 @@ export const selectedRow = computed(() => {
       return row.name === selectedName.value
     }) ?? shownRows.value[0]
   )
+})
+
+/** A work or a task gone to by a link, the palette or the address, that the words hide: they go, so the list shows it. */
+watch([place, selectedName], ([where, name]) => {
+  const isRosterPlace = where === 'tasks' || where === 'works'
+  const isHidden = !shownRows.value.some((row) => {
+    return row.name === name
+  })
+  if (isRosterPlace && name && isHidden && filterWords.value) {
+    setWords('')
+  }
 })
 
 const cursor = rowCursor({

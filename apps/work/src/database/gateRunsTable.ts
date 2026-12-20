@@ -9,22 +9,22 @@ import type { GateRun } from '../gates/gateRuns'
 import type { IsAlive } from '../gates/gateRuns'
 import { databaseExists } from './database'
 import { inWriteTransaction } from './database'
-import { isClearedAtStart } from '../gates/gateRuns'
+import { isGateRunning } from '../gates/gateRuns'
 import { withDatabase } from './database'
 
 /** A run as it starts. */
 export type GateStart = Omit<GateRun, 'seq' | 'endedAt' | 'exitCode'>
 
 /**
- * Saves the start of a run and gives its `seq`, in one transaction that first deletes each run `isClearedAtStart`
- * clears.
+ * Saves the start of a run and gives its `seq`, in one transaction that first deletes each run not running: ended,
+ * or stopped. Runs going on stay, also of the same checkout: agents on `dev` run gates in the main checkout at once.
  */
 export function saveGateStartAndPrune(mainCheckout: string, start: GateStart, isAlive: IsAlive): number {
   return withDatabase(mainCheckout, (db) => {
     return inWriteTransaction(db, () => {
-      const cleared = { checkout: start.checkout, now: Date.parse(start.startedAt) }
+      const startedAtMs = Date.parse(start.startedAt)
       for (const run of selectRuns(db)) {
-        if (isClearedAtStart(run, cleared, isAlive)) {
+        if (!isGateRunning(run, startedAtMs, isAlive)) {
           db.prepare('DELETE FROM gate_runs WHERE seq = ?').run(run.seq)
         }
       }

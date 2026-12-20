@@ -7,7 +7,6 @@
  */
 import type { Gate } from '../events/writtenEvent'
 import { hoursToMs } from '@bemoje/date/hoursToMs'
-import { isSamePath } from '../isSamePath'
 import path from 'node:path'
 
 /**
@@ -67,20 +66,6 @@ export function isGateRunning(run: GateRun, now: number, isAlive: IsAlive): bool
 }
 
 /**
- * Whether a gate starting in `checkout` at `now` deletes a run: one that is not running, and any of the same checkout,
- * which runs one gate at a time, so a run of it not ended was killed.
- *
- * @param now - Milliseconds since 1970.
- */
-export function isClearedAtStart(
-  run: GateRun,
-  start: { readonly checkout: string; readonly now: number },
-  isAlive: IsAlive
-): boolean {
-  return isSamePath(run.checkout, start.checkout) || !isGateRunning(run, start.now, isAlive)
-}
-
-/**
  * What the site shows of the runs at `now`: those running, and the one that ended last when nothing started since.
  *
  * @param now - Milliseconds since 1970.
@@ -116,12 +101,19 @@ function siteGateRunOf(
   return {
     gate,
     ...(branch ? { branch } : {}),
-    checkout: path.relative(mainCheckout, run.checkout).replaceAll('\\', '/') || '.',
+    checkout: checkoutFromMain(run.checkout, mainCheckout),
     startedAt,
     ...(endedAt ? { endedAt } : {}),
     ...(exitCode === undefined ? {} : { exitCode }),
     outcome: outcomeOf(run, at),
   }
+}
+
+/** A checkout from the main checkout; one outside it by its folder's name, so no absolute path goes to the site. */
+function checkoutFromMain(checkout: string, mainCheckout: string): string {
+  const relative = path.relative(mainCheckout, checkout)
+  const isOutside = path.isAbsolute(relative) || relative.split(path.sep)[0] === '..'
+  return (isOutside ? path.basename(checkout) : relative).replaceAll('\\', '/') || '.'
 }
 
 function outcomeOf(run: GateRun, at: { readonly now: number; readonly isAlive: IsAlive }): SiteGateRun['outcome'] {

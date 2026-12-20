@@ -6,12 +6,14 @@ import { copied } from '../stores/rosterState'
 import { copyFailed } from '../stores/rosterState'
 import { copied as paneCopied } from '../stores/workPaneState'
 import { copyFailed as paneCopyFailed } from '../stores/workPaneState'
+import { declinedWords } from '../stores/workPaneState'
 import { isInPane } from '../stores/workPaneState'
 import { shownRow } from '../stores/workPaneState'
 import { workInView } from '../stores/workPaneState'
 </script>
 
 <template>
+  <span v-if="declinedWords" class="c-err">{{ declinedWords }}</span>
   <CopyHint v-if="isInPane" :copied="paneCopied" :failed="paneCopyFailed" />
   <CopyHint v-else :copied="copied" :failed="copyFailed" />
   <span><KeyCap scope="list" action="next" /> <KeyCap scope="list" action="previous" /> move</span>

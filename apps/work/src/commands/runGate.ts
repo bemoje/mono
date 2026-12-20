@@ -113,8 +113,8 @@ function saveStart(gate: Gate, where: GateWhere, how: GateHow): SaveEnd {
 }
 
 /**
- * Starts the script and waits for its end. A stop signal ends the run as stopped, and is sent on to the script; but
- * Ctrl+C, which reached the script too, and which it ends by as it answers it.
+ * Starts the script and waits for its end. A stop signal saves the run as stopped and is sent on to the script, but
+ * for Ctrl+C: the terminal sent that to the script too.
  */
 async function runScript(
   gate: Gate,

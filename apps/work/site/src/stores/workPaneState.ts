@@ -6,6 +6,7 @@
  */
 import type { WorkRow } from '../utils/workRows'
 import type { WorkSection } from '../utils/workRows'
+import { LIST_ROWS_ID } from '../utils/focusList'
 import { closePane } from './narrowState'
 import { closeRow } from './placeState'
 import { computed } from 'vue'
@@ -25,6 +26,7 @@ import { selectedRow } from './rosterState'
 import { selectName } from './placeState'
 import { selectRow } from './placeState'
 import { shortSha } from '../utils/workNames'
+import { workOrTaskNameOf } from '../utils/workNames'
 import { showRow } from './placeState'
 import { shownRowName } from './placeState'
 import { siteFacts } from './siteData'
@@ -144,6 +146,13 @@ watch(isPaneOpen, (isOpen) => {
   }
 })
 
+/** The list taking the focus, by Tab or a click, takes the keys back from the pane's lists. */
+document.addEventListener('focusin', (event) => {
+  if (event.target instanceof Element && event.target.id === LIST_ROWS_ID) {
+    isCursorInLists.value = false
+  }
+})
+
 /** The cursor moves; a row shown follows it. */
 function moveCursorTo(name: string): void {
   cursorName.value = name
@@ -232,7 +241,7 @@ export function goBack(): boolean {
     closeRow()
     return true
   }
-  if (!isCursorInLists.value) {
+  if (!isCursorInLists.value && !isPaneOpen.value) {
     return false
   }
   isCursorInLists.value = false
@@ -267,9 +276,29 @@ export function copyPath(): void {
 
 /** Opens the form that closes the work or task in view (`Shift C`) in the pane; the owner chooses done or given up there. */
 export function openCloseForm(): boolean {
-  if (!workInView.value || workInView.value.closed) {
+  const item = workInView.value
+  if (!item) {
     return false
   }
+  if (item.closed) {
+    return sayDeclined(`${workOrTaskNameOf(item)} is closed already.`)
+  }
   openFormName.value = 'close'
+  return true
+}
+
+const DECLINED_MS = 4000
+let declinedTimer: ReturnType<typeof setTimeout> | undefined
+
+/** Why the last key did nothing, for a few seconds: what it was for is closed. */
+export const declinedWords = ref('')
+
+/** Says for a few seconds why a key did nothing; the press counts as handled. */
+export function sayDeclined(words: string): true {
+  clearTimeout(declinedTimer)
+  declinedWords.value = words
+  declinedTimer = setTimeout(() => {
+    declinedWords.value = ''
+  }, DECLINED_MS)
   return true
 }

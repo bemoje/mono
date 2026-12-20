@@ -14,6 +14,7 @@ import { areRequiredFieldsFilled } from '../utils/recordForm'
 import { workOrTaskNameOf } from '../utils/workNames'
 import { recordKindsOf } from '../utils/recordForm'
 import { openFormName } from './placeState'
+import { sayDeclined } from './workPaneState'
 import { workInView } from './workPaneState'
 import { refusals } from './writeState'
 import { sendWrite } from './writeState'
@@ -129,8 +130,12 @@ function dismissRecordRefusals(): void {
   }
 }
 
-/** Opens the form on the work or task in view; false when it is closed or the data lacks it, or a write is under way. */
+/** Opens the form on the work or task in view; for a closed one says why not; false before the data, or while a write is under way. */
 export function openRecordForm(): boolean {
+  const closed = workInView.value?.closed ? workInView.value : undefined
+  if (closed) {
+    return sayDeclined(`${workOrTaskNameOf(closed)} is closed: a closed ${closed.kind} takes no record.`)
+  }
   if (!recordTarget.value || !siteFacts.value || writeUnderWay.value) {
     return false
   }
