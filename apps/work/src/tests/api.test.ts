@@ -3,6 +3,9 @@ import { PAPER_MAX_BYTES } from '../works/paperJudging'
 import type { RunGit } from '../git/runGit'
 import { answerApiRequest } from '../server/apiRoutes'
 import type { SiteGateLog } from '../server/siteFacts'
+import type { SiteGates } from '../server/siteFacts'
+import { saveGateEnd } from '../database/gateRunsTable'
+import { saveGateStartAndPrune } from '../database/gateRunsTable'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { gitSaying } from './helpers/fixtures'
@@ -181,11 +184,44 @@ describe('GET /api/gate-log', () => {
 })
 
 describe('GET /api/site of the gates', () => {
-  it.todo('should give no gate running and none ended with no database')
-  it.todo(
-    'should give the gates running and the newest ended, by the runs of the database and whether each process is alive'
-  )
-  it.todo('should give a checkout from the main checkout, never its absolute path')
+  const RUNNING_PID = 11
+  const isAlive = (pid: number) => {
+    return pid === RUNNING_PID
+  }
+  const gatesOf = async () => {
+    const request = { method: 'GET', path: '/api/site', query: new URLSearchParams(), body: undefined } as const
+    const { body } = await answerApiRequest(request, repo.path, { run: gitSaying(), now: NOW_MS, isAlive })
+    // The cast holds because /api/site answers this shape
+    return (body as { gates: SiteGates }).gates
+  }
+  const saveStart = (pid: number, startedAt: string, checkout = repo.path) => {
+    const start = { gate: 'precommit', checkout, pid, startedAt } as const
+    return saveGateStartAndPrune(repo.path, start, () => {
+      return true
+    })
+  }
+
+  it('should give no gate running and none ended with no database', async () => {
+    expect(await gatesOf()).toEqual({ running: [] })
+    expect(fs.existsSync(path.join(repo.path, '.work'))).toBe(false)
+  })
+
+  it('should give the gates running and the newest ended, by the runs of the database and whether each process is alive', async () => {
+    saveStart(RUNNING_PID, '2026-12-13T11:00:00Z')
+    saveStart(12, '2026-12-13T11:30:00Z')
+    saveStart(13, '2026-12-13T11:40:00Z')
+    saveGateEnd(repo.path, 3, { endedAt: '2026-12-13T11:50:00Z', exitCode: 1 })
+    const gates = await gatesOf()
+    expect(valuesOf(gates.running, 'startedAt')).toEqual(['2026-12-13T11:00:00Z'])
+    expect(gates.ended).toMatchObject({ outcome: 'failed', exitCode: 1, endedAt: '2026-12-13T11:50:00Z' })
+  })
+
+  it('should give a checkout from the main checkout, never its absolute path', async () => {
+    saveStart(RUNNING_PID, '2026-12-13T11:00:00Z', path.join(repo.path, '.claude', 'worktrees', 'w-1'))
+    const gates = await gatesOf()
+    expect(valuesOf(gates.running, 'checkout')).toEqual(['.claude/worktrees/w-1'])
+    expect(JSON.stringify(gates).includes(repo.path.replaceAll('\\', '\\\\'))).toBe(false)
+  })
 })
 
 describe('POST endpoints', () => {
