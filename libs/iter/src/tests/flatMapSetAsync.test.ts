@@ -52,15 +52,7 @@ describe(flatMapSetAsync.name, () => {
     expect(calls[0][2]).toBe(set)
   })
   it('should hand the options on', async () => {
-    await expect(
-      flatMapSetAsync(
-        new Set([1]),
-        () => {
-          return []
-        },
-        { concurrency: 0 }
-      )
-    ).rejects.toThrow(RangeError)
+    await expect(flatMapSetAsync(new Set([1]), String, { concurrency: 0 })).rejects.toThrow(RangeError)
   })
 
   describe('types', () => {

@@ -51,6 +51,14 @@ describe(findLastArrayAsync.name, () => {
     ).toBe(8)
   })
 
+  it('should give a value that is falsy', async () => {
+    expect(
+      await findLastArrayAsync([1, 0, 2], async (value) => {
+        return value === 0
+      })
+    ).toBe(0)
+  })
+
   it('should give undefined when it holds for none', async () => {
     expect(
       await findLastArrayAsync([1, 5, 8], (value) => {

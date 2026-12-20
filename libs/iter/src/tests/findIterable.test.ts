@@ -50,6 +50,14 @@ describe(findIterable.name, () => {
     ).toBe(5)
   })
 
+  it('should give a value that is falsy', () => {
+    expect(
+      findIterable([1, 0, 2], (value) => {
+        return value === 0
+      })
+    ).toBe(0)
+  })
+
   it('should give undefined when it holds for none', () => {
     expect(
       findIterable([1, 5, 8], (value) => {

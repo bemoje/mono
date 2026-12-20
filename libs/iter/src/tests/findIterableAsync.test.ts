@@ -53,6 +53,10 @@ describe(findIterableAsync.name, () => {
     ])
   })
 
+  it('should hand the options on', async () => {
+    await expect(findIterableAsync([1], Boolean, { concurrency: 0 })).rejects.toThrow(RangeError)
+  })
+
   describe('types', () => {
     it('should infer the result', () => {
       typeOnly(() => {

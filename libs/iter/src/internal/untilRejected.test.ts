@@ -25,6 +25,15 @@ describe(untilRejected.name, () => {
     expect(wrapped(2)).toBe(first)
     expect(callback).toHaveBeenCalledTimes(1)
   })
+  it('should give the first rejected promise to the calls after it', async () => {
+    const wrapped = untilRejected(async (value: number) => {
+      throw new Error(`boom ${value}`)
+    })
+    const first = wrapped(1)
+    void wrapped(2)
+    await expect(first).rejects.toThrow('boom 1')
+    expect(wrapped(3)).toBe(first)
+  })
   it('should start no callback once one rejects, run with a concurrency', async () => {
     const callback = vi.fn(async (value: number) => {
       if (value === 1) {

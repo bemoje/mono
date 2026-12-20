@@ -61,12 +61,30 @@ describe(someArrayAsync.name, () => {
     ).toBe(false)
   })
 
+  it('should hand the callback (value, index, array)', async () => {
+    const input = [10, 20]
+    const calls: unknown[][] = []
+    await someArrayAsync(input, async (...args) => {
+      calls.push(args)
+      return false
+    })
+    expect(calls).toEqual([
+      [10, 0, input],
+      [20, 1, input],
+    ])
+    expect(calls[0]?.[2]).toBe(input)
+  })
+
   it('should give false for an empty input', async () => {
     expect(
       await someArrayAsync([], () => {
         return true
       })
     ).toBe(false)
+  })
+
+  it('should hand the options on', async () => {
+    await expect(someArrayAsync([1], Boolean, { concurrency: 0 })).rejects.toThrow(RangeError)
   })
 
   describe('types', () => {

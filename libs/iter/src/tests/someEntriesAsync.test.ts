@@ -71,6 +71,10 @@ describe(someEntriesAsync.name, () => {
     expect(calls[0]?.[2]).toBe(input)
   })
 
+  it('should hand the options on', async () => {
+    await expect(someEntriesAsync([['a', 1]], Boolean, { concurrency: 0 })).rejects.toThrow(RangeError)
+  })
+
   describe('types', () => {
     it('should infer the result', () => {
       typeOnly(() => {

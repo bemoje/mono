@@ -123,6 +123,17 @@ describe(reduceWith.name, () => {
     }).toThrow(TypeError)
   })
 
+  it('should give undefined on an empty input with undefined as the first value', () => {
+    const result = reduceWith<string, number, number | undefined>(
+      [],
+      () => {
+        return 1
+      },
+      [undefined]
+    )
+    expect(result).toBeUndefined()
+  })
+
   it('should give the first value given on an empty input', () => {
     const calls: unknown[][] = []
     const result = reduceWith<string, number, number>(

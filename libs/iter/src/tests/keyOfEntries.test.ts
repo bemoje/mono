@@ -68,6 +68,10 @@ describe(keyOfEntries.name, () => {
     expect(keyOfEntries(pairs(), 'v1')).toBe(1)
     expect(read).toEqual([0, 1])
   })
+  it('should give a key that is falsy', () => {
+    expect(keyOfEntries([[0, 'a']], 'a')).toBe(0)
+    expect(keyOfEntries([['', 'b']], 'b')).toBe('')
+  })
   it('should give undefined when no value is the value', () => {
     expect(keyOfEntries([['a', 1]], 2)).toBeUndefined()
     expect(keyOfEntries([], 1)).toBeUndefined()

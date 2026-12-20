@@ -55,15 +55,7 @@ describe(sortIterableByAsync.name, () => {
     ])
   })
   it('should hand the options on', async () => {
-    await expect(
-      sortIterableByAsync(
-        [1],
-        (value) => {
-          return value
-        },
-        { concurrency: 0 }
-      )
-    ).rejects.toThrow(RangeError)
+    await expect(sortIterableByAsync([1], String, { concurrency: 0 })).rejects.toThrow(RangeError)
   })
 
   describe('types', () => {

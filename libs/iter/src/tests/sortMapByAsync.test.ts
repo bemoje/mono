@@ -71,15 +71,7 @@ describe(sortMapByAsync.name, () => {
     expect(calls[0][2]).toBe(map)
   })
   it('should hand the options on', async () => {
-    await expect(
-      sortMapByAsync(
-        new Map([['a', 1]]),
-        (value) => {
-          return value
-        },
-        { concurrency: 0 }
-      )
-    ).rejects.toThrow(RangeError)
+    await expect(sortMapByAsync(new Map([['a', 1]]), String, { concurrency: 0 })).rejects.toThrow(RangeError)
   })
 
   describe('types', () => {

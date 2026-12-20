@@ -43,6 +43,8 @@ describe(concatObject.name, () => {
     expect(result).not.toBe(first)
     expect(first).toEqual({ a: 1 })
     expect(second).toEqual({ a: 2, b: 3 })
+    const only = { a: 1 }
+    expect(concatObject(only)).not.toBe(only)
   })
   it('should keep an own __proto__ key as an own key', () => {
     const first = JSON.parse('{"__proto__":1}') as Record<string, number>

@@ -46,6 +46,10 @@ describe(forEachSetAsync.name, () => {
     ).toBe(true)
   })
 
+  it('should hand the options on', async () => {
+    await expect(forEachSetAsync(new Set([1]), String, { concurrency: 0 })).rejects.toThrow(RangeError)
+  })
+
   describe('types', () => {
     it('should infer the result', () => {
       typeOnly(() => {

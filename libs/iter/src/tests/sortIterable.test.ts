@@ -65,6 +65,8 @@ describe(sortIterable.name, () => {
     const result = sortIterable(input)
     expect(result).not.toBe(input)
     expect(input).toEqual([3, 1, 2])
+    const one = [1]
+    expect(sortIterable(one)).not.toBe(one)
   })
   it('should handle an empty input', () => {
     expect(sortIterable([])).toEqual([])

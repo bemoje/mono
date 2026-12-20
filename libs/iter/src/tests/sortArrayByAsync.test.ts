@@ -73,17 +73,15 @@ describe(sortArrayByAsync.name, () => {
     expect(result).toEqual([1, 2])
     expect(result).not.toBe(array)
     expect(array).toEqual([2, 1])
+    const one = [1]
+    expect(
+      await sortArrayByAsync(one, (value) => {
+        return value
+      })
+    ).not.toBe(one)
   })
   it('should hand the options on', async () => {
-    await expect(
-      sortArrayByAsync(
-        [1],
-        (value) => {
-          return value
-        },
-        { concurrency: 0 }
-      )
-    ).rejects.toThrow(RangeError)
+    await expect(sortArrayByAsync([1], String, { concurrency: 0 })).rejects.toThrow(RangeError)
   })
 
   describe('types', () => {

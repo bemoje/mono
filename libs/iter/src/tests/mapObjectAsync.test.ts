@@ -62,6 +62,10 @@ describe(mapObjectAsync.name, () => {
     expect(Object.keys(result)).toEqual(['__proto__', 'a'])
   })
 
+  it('should hand the options on', async () => {
+    await expect(mapObjectAsync({ a: 1 }, String, { concurrency: 0 })).rejects.toThrow(RangeError)
+  })
+
   describe('types', () => {
     it('should infer the result', () => {
       typeOnly(() => {

@@ -94,6 +94,12 @@ describe(sortArrayBy.name, () => {
     expect(result).toEqual([1, 2])
     expect(result).not.toBe(array)
     expect(array).toEqual([2, 1])
+    const one = [1]
+    expect(
+      sortArrayBy(one, (value) => {
+        return value
+      })
+    ).not.toBe(one)
   })
   it('should handle an empty input', () => {
     expect(

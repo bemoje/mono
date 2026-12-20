@@ -67,6 +67,7 @@ describe(concatMap.name, () => {
     expect(result).not.toBe(first)
     expect([...first]).toEqual([['a', 1]])
     expect([...second]).toEqual([['a', 2]])
+    expect(concatMap(first)).not.toBe(first)
   })
 
   describe('types', () => {

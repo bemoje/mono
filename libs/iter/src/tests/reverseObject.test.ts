@@ -33,6 +33,8 @@ describe(reverseObject.name, () => {
     ])
     expect(result).not.toBe(input)
     expect(Object.keys(input)).toEqual(['a', 'b', 'c'])
+    const one = { a: 1 }
+    expect(reverseObject(one)).not.toBe(one)
   })
   it('should keep an own __proto__ key as an own key', () => {
     const withProto = JSON.parse('{"b":1,"__proto__":0,"a":2}') as Record<string, number>

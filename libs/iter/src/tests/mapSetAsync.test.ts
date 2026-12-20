@@ -54,6 +54,10 @@ describe(mapSetAsync.name, () => {
     expect([...result]).toEqual([1, 0])
   })
 
+  it('should hand the options on', async () => {
+    await expect(mapSetAsync(new Set([1]), String, { concurrency: 0 })).rejects.toThrow(RangeError)
+  })
+
   describe('types', () => {
     it('should infer the result', () => {
       typeOnly(() => {

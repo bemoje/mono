@@ -68,6 +68,10 @@ describe(filterEntriesAsync.name, () => {
     expect(seen[0][3]).toEqual({ stop: expect.any(Function) })
   })
 
+  it('should hand the options on', async () => {
+    await expect(filterEntriesAsync([['a', 1]], Boolean, { concurrency: 0 })).rejects.toThrow(RangeError)
+  })
+
   describe('types', () => {
     it('should infer the result', () => {
       typeOnly(() => {

@@ -74,15 +74,7 @@ describe(sortEntriesByAsync.name, () => {
     expect(calls[0][2]).toBe(entries)
   })
   it('should hand the options on', async () => {
-    await expect(
-      sortEntriesByAsync(
-        [['a', 1]],
-        (value) => {
-          return value
-        },
-        { concurrency: 0 }
-      )
-    ).rejects.toThrow(RangeError)
+    await expect(sortEntriesByAsync([['a', 1]], String, { concurrency: 0 })).rejects.toThrow(RangeError)
   })
 
   describe('types', () => {

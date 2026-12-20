@@ -55,6 +55,10 @@ describe(forEachMapAsync.name, () => {
     ).toBe(true)
   })
 
+  it('should hand the options on', async () => {
+    await expect(forEachMapAsync(new Map([['a', 1]]), String, { concurrency: 0 })).rejects.toThrow(RangeError)
+  })
+
   describe('types', () => {
     it('should infer the result', () => {
       typeOnly(() => {

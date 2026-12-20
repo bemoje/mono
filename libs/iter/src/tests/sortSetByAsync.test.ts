@@ -54,15 +54,7 @@ describe(sortSetByAsync.name, () => {
     expect(calls[0][2]).toBe(set)
   })
   it('should hand the options on', async () => {
-    await expect(
-      sortSetByAsync(
-        new Set([1]),
-        (value) => {
-          return value
-        },
-        { concurrency: 0 }
-      )
-    ).rejects.toThrow(RangeError)
+    await expect(sortSetByAsync(new Set([1]), String, { concurrency: 0 })).rejects.toThrow(RangeError)
   })
 
   describe('types', () => {

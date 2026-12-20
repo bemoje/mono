@@ -124,6 +124,17 @@ describe(reduceWithAsync.name, () => {
     expect(calls).toEqual([])
   })
 
+  it('should give undefined on an empty input with undefined as the first value', async () => {
+    const result = await reduceWithAsync<string, number, number | undefined>(
+      [],
+      () => {
+        return 1
+      },
+      [undefined]
+    )
+    expect(result).toBeUndefined()
+  })
+
   it('should reject with a TypeError on an empty input with no first value', async () => {
     await expect(
       reduceWithAsync<string, number, number>(

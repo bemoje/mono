@@ -61,6 +61,10 @@ describe(filterObjectAsync.name, () => {
     expect(Object.keys(result)).toEqual(['__proto__', 'a'])
   })
 
+  it('should hand the options on', async () => {
+    await expect(filterObjectAsync({ a: 1 }, Boolean, { concurrency: 0 })).rejects.toThrow(RangeError)
+  })
+
   describe('types', () => {
     it('should infer the result', () => {
       typeOnly(() => {

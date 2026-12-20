@@ -78,15 +78,7 @@ describe(sortObjectByAsync.name, () => {
     expect(Object.keys(result)).toEqual(['1', '2', 'a', 'b'])
   })
   it('should hand the options on', async () => {
-    await expect(
-      sortObjectByAsync(
-        { a: 1 },
-        (value) => {
-          return value
-        },
-        { concurrency: 0 }
-      )
-    ).rejects.toThrow(RangeError)
+    await expect(sortObjectByAsync({ a: 1 }, String, { concurrency: 0 })).rejects.toThrow(RangeError)
   })
 
   describe('types', () => {

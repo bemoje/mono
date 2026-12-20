@@ -14,6 +14,15 @@ describe(sortByRanks.name, () => {
   it('should keep equal elements in their order', () => {
     expect(sortByRanks(['a', 'b', 'c', 'd'], [1, 0, 1, 0])).toEqual(['b', 'd', 'a', 'c'])
   })
+  it('should compare bigint ranks exactly', () => {
+    expect(sortByRanks(['a', 'b'], [2n ** 64n + 1n, 2n ** 64n])).toEqual(['b', 'a'])
+  })
+  it('should give a new array when it has one value or is sorted already', () => {
+    const one = ['a']
+    const sorted = ['a', 'b']
+    expect(sortByRanks(one, [1])).not.toBe(one)
+    expect(sortByRanks(sorted, [1, 2])).not.toBe(sorted)
+  })
   it('should put NaN ranks and invalid Dates last', () => {
     expect(sortByRanks(['a', 'b', 'c', 'd'], [Number.NaN, 2, Number.NaN, 1])).toEqual(['d', 'b', 'a', 'c'])
     expect(sortByRanks(['a', 'b', 'c'], [new Date(Number.NaN), new Date(20), new Date(10)])).toEqual([

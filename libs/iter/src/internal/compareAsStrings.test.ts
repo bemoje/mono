@@ -14,5 +14,7 @@ describe(compareAsStrings.name, () => {
     expect(compareAsStrings(undefined, 'a')).toBeGreaterThan(0)
     expect(compareAsStrings('a', undefined)).toBeLessThan(0)
     expect(compareAsStrings(undefined, undefined)).toBe(0)
+    expect(compareAsStrings('z', undefined)).toBeLessThan(0)
+    expect(compareAsStrings(undefined, 'z')).toBeGreaterThan(0)
   })
 })

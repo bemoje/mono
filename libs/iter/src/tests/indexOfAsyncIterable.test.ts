@@ -34,6 +34,14 @@ describe(indexOfAsyncIterable.name, () => {
     }
     expect(await indexOfAsyncIterable(numbers(), 7)).toBe(1)
   })
+  it('should give 0 for the first value and not take a value that is only == it', async () => {
+    async function* mixed() {
+      yield '7'
+      yield 7
+    }
+    expect(await indexOfAsyncIterable(mixed(), 7)).toBe(1)
+    expect(await indexOfAsyncIterable(mixed(), '7')).toBe(0)
+  })
   it('should stop reading at the first value that is it', async () => {
     const read: number[] = []
     async function* numbers() {

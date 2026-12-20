@@ -47,6 +47,10 @@ describe(lastKeyOfEntries.name, () => {
     ).toBe('c')
     expect(lastKeyOfEntries([['a', 2]], 2)).toBe('a')
   })
+  it('should give a key that is falsy', () => {
+    expect(lastKeyOfEntries([[0, 'a']], 'a')).toBe(0)
+    expect(lastKeyOfEntries([['', 'b']], 'b')).toBe('')
+  })
   it('should give undefined when no value is the value', () => {
     expect(lastKeyOfEntries([['a', 1]], 2)).toBeUndefined()
     expect(lastKeyOfEntries([], 1)).toBeUndefined()

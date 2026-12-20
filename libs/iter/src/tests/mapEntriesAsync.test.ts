@@ -68,6 +68,10 @@ describe(mapEntriesAsync.name, () => {
     expect(seen[0][2]).toBe(container)
   })
 
+  it('should hand the options on', async () => {
+    await expect(mapEntriesAsync([['a', 1]], String, { concurrency: 0 })).rejects.toThrow(RangeError)
+  })
+
   describe('types', () => {
     it('should infer the result', () => {
       typeOnly(() => {

@@ -60,6 +60,12 @@ describe(mapArrayAsync.name, () => {
     expect(result).toEqual([1, 2, 3])
     expect(result).not.toBe(input)
     expect(input).toEqual([1, 2, 3])
+    const one = [1]
+    expect(
+      await mapArrayAsync(one, (value) => {
+        return value
+      })
+    ).not.toBe(one)
   })
   it('should handle an empty input', async () => {
     const mapper = vi.fn(() => {
