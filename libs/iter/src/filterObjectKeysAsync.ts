@@ -14,7 +14,7 @@ export async function filterObjectKeysAsync<T extends object>(
     ctx: { stop: () => void }
   ) => boolean | PromiseLike<boolean>,
   options?: { concurrency?: number }
-): Promise<{ [K in keyof T]?: T[K] }> {
+): Promise<Partial<T>> {
   const pairs = await filterEntriesKeysAsync(
     pairsOfObject(object),
     (key, value, _entries, ctx) => {

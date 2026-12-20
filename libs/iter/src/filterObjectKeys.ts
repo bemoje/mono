@@ -13,11 +13,11 @@ export function filterObjectKeys<T extends object, K2 extends keyof T & string>(
 export function filterObjectKeys<T extends object>(
   object: T,
   predicate: (key: keyof T & string, value: T[keyof T & string], object: T) => boolean
-): { [K in keyof T]?: T[K] }
+): Partial<T>
 export function filterObjectKeys<T extends object>(
   object: T,
   predicate: (key: keyof T & string, value: T[keyof T & string], object: T) => boolean
-): { [K in keyof T]?: T[K] } {
+): Partial<T> {
   const pairs = filterEntriesKeys(pairsOfObject(object), (key, value) => {
     return predicate(key, value, object)
   })
