@@ -1,26 +1,23 @@
+import { reduceWith } from './internal/reduceWith'
+import enumerate from 'iter-tools/methods/enumerate'
+
 /**
- * Reduce an iterable to a single value using a reducer function.
- *
- * @param collection - The iterable to reduce
- * @param reducer - A function that combines values
- * @param initial - The initial value for the reduction
- * @returns The reduced value
- *
- * @example
- * ```ts
- * const numbers = [1, 2, 3, 4, 5]
- * const sum = reduceIterable(numbers, (acc, n) => acc + n, 0)
- * // sum: 15
- * ```
+ * Reduces, as `Array.prototype.reduce`: with no first value from the first on; an empty input then throws a
+ * `TypeError`. A first value of `undefined` is a first value.
  */
+export function reduceIterable<T>(
+  iterable: Iterable<T>,
+  reducer: (accumulator: T, value: T, index: number) => T
+): T
 export function reduceIterable<T, R>(
-  collection: Iterable<T>,
-  reducer: (accumulator: R, value: T) => R,
+  iterable: Iterable<T>,
+  reducer: (accumulator: R, value: T, index: number) => R,
   initial: R
+): R
+export function reduceIterable<T, R>(
+  iterable: Iterable<T>,
+  reducer: (accumulator: R, value: T, index: number) => R,
+  ...initial: [] | [R]
 ): R {
-  let accumulator = initial
-  for (const value of collection) {
-    accumulator = reducer(accumulator, value)
-  }
-  return accumulator
+  return reduceWith(enumerate(iterable), reducer, initial)
 }

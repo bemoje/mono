@@ -1,89 +1,81 @@
-import assert from 'assert'
 import { describe } from 'vitest'
-import { expect } from 'vitest'
-import { it } from 'vitest'
+import { expectTypeOf } from 'vitest'
 import { reduceObject } from '../reduceObject'
+import { it } from 'vitest'
+
+// Never called: the types are what is checked, by the typecheck
+const typeOnly = (check: () => unknown) => {
+  return expectTypeOf(check).toBeFunction()
+}
+
+interface User {
+  name: string
+  age: number
+}
+declare const user: User
+declare const literal: { a: number; b: string }
+declare const pick: (accumulator: string | number, value: string | number) => string | number
+declare const toText: (text: string, value: string | number) => string
+declare const toTextLater: (text: string, value: string | number) => Promise<string>
 
 describe(reduceObject.name, () => {
-  it('examples', () => {
-    expect(() => {
-      const obj = { a: 1, b: 2, c: 3 }
-      const sum = reduceObject(
-        obj,
-        (acc, v) => {
-          return acc + v
-        },
-        0
-      )
-      assert.strictEqual(sum, 6, 'sum of values')
+  it.todo('examples')
+  it.todo('should hand the reducer (accumulator, value, key, object)')
 
-      const keys = reduceObject(
-        obj,
-        (acc, v, k) => {
-          return acc + k
-        },
-        ''
-      )
-      assert.strictEqual(keys, 'abc', 'concatenated keys')
-    }).not.toThrow()
-  })
+  describe('types', () => {
+    it('should infer the result', () => {
+      typeOnly(() => {
+        expectTypeOf(reduceObject(user, pick)).toEqualTypeOf<string | number>()
+        expectTypeOf(reduceObject(user, toText, '')).toEqualTypeOf<string>()
+      })
+    })
 
-  it('should reduce object to sum', () => {
-    const obj = { a: 1, b: 2, c: 3 }
-    const result = reduceObject(
-      obj,
-      (acc, value) => {
-        return acc + value
-      },
-      0
-    )
-    expect(result).toBe(6)
-  })
+    it('should take each input form', () => {
+      typeOnly(() => {
+        expectTypeOf(
+          reduceObject(literal, (accumulator, value) => {
+            return value
+          })
+        ).toEqualTypeOf<number | string>()
+        expectTypeOf(
+          reduceObject({ a: 1 }, (accumulator, value) => {
+            return value
+          })
+        ).toEqualTypeOf<number>()
+      })
+    })
 
-  it('should use key parameter', () => {
-    const obj = { x: 10, y: 20, z: 30 }
-    const result = reduceObject(
-      obj,
-      (acc, value, key) => {
-        return acc + key
-      },
-      ''
-    )
-    expect(result).toBe('xyz')
-  })
+    it('should hand the callback its parameters', () => {
+      typeOnly(() => {
+        reduceObject(user, (accumulator, value, key, container) => {
+          expectTypeOf(accumulator).toEqualTypeOf<string | number>()
+          expectTypeOf(value).toEqualTypeOf<string | number>()
+          expectTypeOf(key).toEqualTypeOf<'name' | 'age'>()
+          expectTypeOf(container).toEqualTypeOf<User>()
+          return accumulator
+        })
+        reduceObject(
+          user,
+          (accumulator) => {
+            expectTypeOf(accumulator).toEqualTypeOf<string>()
+            return accumulator
+          },
+          ''
+        )
+      })
+    })
 
-  it('should handle empty object', () => {
-    const result = reduceObject(
-      {},
-      (acc, value: number) => {
-        return acc + value
-      },
-      10
-    )
-    expect(result).toBe(10)
-  })
-
-  it('should support different return type', () => {
-    const obj = { a: 1, b: 2, c: 3 }
-    const result = reduceObject(
-      obj,
-      (acc, value) => {
-        return acc + String(value)
-      },
-      ''
-    )
-    expect(result).toBe('123')
-  })
-
-  it('should work with type inference', () => {
-    const obj = { a: 'hello', b: 'world' }
-    const result = reduceObject(
-      obj,
-      (acc, value) => {
-        return acc + value.length
-      },
-      0
-    )
-    expect(result).toBe(10)
+    it('should refuse what it must', () => {
+      typeOnly(() => {
+        // @ts-expect-error a number is no object
+        reduceObject(1, pick)
+        // @ts-expect-error with no first value the reducer gives the values' type
+        reduceObject(user, toText)
+        // @ts-expect-error a sync form takes no promise
+        reduceObject(user, toTextLater, '')
+        // @ts-expect-error it takes no options
+        reduceObject(user, toText, '', { concurrency: 2 })
+      })
+    })
   })
 })

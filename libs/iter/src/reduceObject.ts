@@ -1,28 +1,34 @@
-import { entriesOf } from '@bemoje/object/entriesOf'
+import { pairsOfObject } from './internal/pairsOfObject'
+import { reduceWith } from './internal/reduceWith'
 
 /**
- * Reduce an object to a single value using a reducer function.
- *
- * @param object - The object to reduce
- * @param reducer - A function that combines values
- * @param initial - The initial value for the reduction
- * @returns The reduced value
- *
- * @example
- * ```ts
- * const obj = { a: 1, b: 2, c: 3 }
- * const sum = reduceObject(obj, (acc, value, key) => acc + value, 0)
- * // sum: 6
- * ```
+ * Reduces the own string-keyed values, as `Array.prototype.reduce`: with no first value from the first on; an empty input then throws a
+ * `TypeError`. A first value of `undefined` is a first value.
  */
-export function reduceObject<T extends Record<string, unknown>, R>(
+export function reduceObject<T extends object>(
   object: T,
-  reducer: (accumulator: R, value: T[keyof T], key: keyof T) => R,
+  reducer: (
+    accumulator: T[keyof T & string],
+    value: T[keyof T & string],
+    key: keyof T & string,
+    object: T
+  ) => T[keyof T & string]
+): T[keyof T & string]
+export function reduceObject<T extends object, R>(
+  object: T,
+  reducer: (accumulator: R, value: T[keyof T & string], key: keyof T & string, object: T) => R,
   initial: R
+): R
+export function reduceObject<T extends object, R>(
+  object: T,
+  reducer: (accumulator: R, value: T[keyof T & string], key: keyof T & string, object: T) => R,
+  ...initial: [] | [R]
 ): R {
-  let accumulator = initial
-  for (const [key, value] of entriesOf(object)) {
-    accumulator = reducer(accumulator, value, key)
-  }
-  return accumulator
+  return reduceWith(
+    pairsOfObject(object),
+    (accumulator, value, key) => {
+      return reducer(accumulator, value, key, object)
+    },
+    initial
+  )
 }

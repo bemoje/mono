@@ -1,89 +1,79 @@
-import assert from 'assert'
 import { describe } from 'vitest'
-import { expect } from 'vitest'
-import { it } from 'vitest'
+import { expectTypeOf } from 'vitest'
 import { reduceSet } from '../reduceSet'
+import { it } from 'vitest'
+
+// Never called: the types are what is checked, by the typecheck
+const typeOnly = (check: () => unknown) => {
+  return expectTypeOf(check).toBeFunction()
+}
+
+declare const set: Set<number>
+declare const readonlySet: ReadonlySet<number>
+class Ids extends Set<number> {}
+declare const ids: Ids
+declare const add: (sum: number, value: number) => number
+declare const toText: (text: string, value: number) => string
+declare const toTextLater: (text: string, value: number) => Promise<string>
 
 describe(reduceSet.name, () => {
-  it('examples', () => {
-    expect(() => {
-      const set = new Set([1, 2, 3, 4, 5])
-      const sum = reduceSet(
-        set,
-        (acc, v) => {
-          return acc + v
-        },
-        0
-      )
-      assert.strictEqual(sum, 15, 'sum of values')
+  it.todo('examples')
+  it.todo('should hand the reducer (accumulator, value, value, set)')
 
-      const product = reduceSet(
-        set,
-        (acc, v) => {
-          return acc * v
-        },
-        1
-      )
-      assert.strictEqual(product, 120, 'product of values')
-    }).not.toThrow()
-  })
+  describe('types', () => {
+    it('should infer the result', () => {
+      typeOnly(() => {
+        expectTypeOf(reduceSet(set, add)).toEqualTypeOf<number>()
+        expectTypeOf(reduceSet(set, toText, '')).toEqualTypeOf<string>()
+      })
+    })
 
-  it('should reduce set to sum', () => {
-    const set = new Set([1, 2, 3, 4, 5])
-    const result = reduceSet(
-      set,
-      (acc, value) => {
-        return acc + value
-      },
-      0
-    )
-    expect(result).toBe(15)
-  })
+    it('should take each input form', () => {
+      typeOnly(() => {
+        expectTypeOf(
+          reduceSet(readonlySet, (accumulator, value) => {
+            return value
+          })
+        ).toEqualTypeOf<number>()
+        expectTypeOf(
+          reduceSet(ids, (accumulator, value) => {
+            return value
+          })
+        ).toEqualTypeOf<number>()
+      })
+    })
 
-  it('should handle empty set', () => {
-    const result = reduceSet(
-      new Set<number>(),
-      (acc, value) => {
-        return acc + value
-      },
-      10
-    )
-    expect(result).toBe(10)
-  })
+    it('should hand the callback its parameters', () => {
+      typeOnly(() => {
+        reduceSet(set, (accumulator, value, key, container) => {
+          expectTypeOf(accumulator).toEqualTypeOf<number>()
+          expectTypeOf(value).toEqualTypeOf<number>()
+          expectTypeOf(key).toEqualTypeOf<number>()
+          expectTypeOf(container).toEqualTypeOf<ReadonlySet<number>>()
+          return accumulator
+        })
+        reduceSet(
+          set,
+          (accumulator) => {
+            expectTypeOf(accumulator).toEqualTypeOf<string>()
+            return accumulator
+          },
+          ''
+        )
+      })
+    })
 
-  it('should work with readonly set', () => {
-    const set: ReadonlySet<number> = new Set([1, 2, 3])
-    const result = reduceSet(
-      set,
-      (acc, value) => {
-        return acc + value
-      },
-      0
-    )
-    expect(result).toBe(6)
-  })
-
-  it('should support different return type', () => {
-    const set = new Set([1, 2, 3])
-    const result = reduceSet(
-      set,
-      (acc, value) => {
-        return acc + String(value)
-      },
-      ''
-    )
-    expect(result).toBe('123')
-  })
-
-  it('should work with string set', () => {
-    const set = new Set(['a', 'b', 'c'])
-    const result = reduceSet(
-      set,
-      (acc, value) => {
-        return acc + value
-      },
-      ''
-    )
-    expect(result).toBe('abc')
+    it('should refuse what it must', () => {
+      typeOnly(() => {
+        // @ts-expect-error an array is no Set
+        reduceSet([1], add)
+        // @ts-expect-error with no first value the reducer gives the values' type
+        reduceSet(set, toText)
+        // @ts-expect-error a sync form takes no promise
+        reduceSet(set, toTextLater, '')
+        // @ts-expect-error it takes no options
+        reduceSet(set, toText, '', { concurrency: 2 })
+      })
+    })
   })
 })

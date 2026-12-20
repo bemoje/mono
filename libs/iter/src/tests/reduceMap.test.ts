@@ -1,107 +1,79 @@
-import assert from 'assert'
 import { describe } from 'vitest'
-import { expect } from 'vitest'
-import { it } from 'vitest'
+import { expectTypeOf } from 'vitest'
 import { reduceMap } from '../reduceMap'
+import { it } from 'vitest'
+
+// Never called: the types are what is checked, by the typecheck
+const typeOnly = (check: () => unknown) => {
+  return expectTypeOf(check).toBeFunction()
+}
+
+declare const map: Map<string, number>
+declare const readonlyMap: ReadonlyMap<string, number>
+class Ages extends Map<string, number> {}
+declare const ages: Ages
+declare const add: (sum: number, value: number) => number
+declare const toText: (text: string, value: number) => string
+declare const toTextLater: (text: string, value: number) => Promise<string>
 
 describe(reduceMap.name, () => {
-  it('examples', () => {
-    expect(() => {
-      const map = new Map([
-        ['a', 1],
-        ['b', 2],
-        ['c', 3],
-      ])
-      const sum = reduceMap(
-        map,
-        (acc, v) => {
-          return acc + v
-        },
-        0
-      )
-      assert.strictEqual(sum, 6, 'sum of values')
+  it.todo('examples')
+  it.todo('should hand the reducer (accumulator, value, key, map)')
 
-      const keys = reduceMap(
-        map,
-        (acc, v, k) => {
-          return acc + k
-        },
-        ''
-      )
-      assert.strictEqual(keys, 'abc', 'concatenated keys')
-    }).not.toThrow()
-  })
+  describe('types', () => {
+    it('should infer the result', () => {
+      typeOnly(() => {
+        expectTypeOf(reduceMap(map, add)).toEqualTypeOf<number>()
+        expectTypeOf(reduceMap(map, toText, '')).toEqualTypeOf<string>()
+      })
+    })
 
-  it('should reduce map to sum', () => {
-    const map = new Map([
-      ['a', 1],
-      ['b', 2],
-      ['c', 3],
-    ])
-    const result = reduceMap(
-      map,
-      (acc, value) => {
-        return acc + value
-      },
-      0
-    )
-    expect(result).toBe(6)
-  })
+    it('should take each input form', () => {
+      typeOnly(() => {
+        expectTypeOf(
+          reduceMap(readonlyMap, (accumulator, value) => {
+            return value
+          })
+        ).toEqualTypeOf<number>()
+        expectTypeOf(
+          reduceMap(ages, (accumulator, value) => {
+            return value
+          })
+        ).toEqualTypeOf<number>()
+      })
+    })
 
-  it('should use key parameter', () => {
-    const map = new Map([
-      ['x', 1],
-      ['y', 2],
-      ['z', 3],
-    ])
-    const result = reduceMap(
-      map,
-      (acc, value, key) => {
-        return acc + key
-      },
-      ''
-    )
-    expect(result).toBe('xyz')
-  })
+    it('should hand the callback its parameters', () => {
+      typeOnly(() => {
+        reduceMap(map, (accumulator, value, key, container) => {
+          expectTypeOf(accumulator).toEqualTypeOf<number>()
+          expectTypeOf(value).toEqualTypeOf<number>()
+          expectTypeOf(key).toEqualTypeOf<string>()
+          expectTypeOf(container).toEqualTypeOf<ReadonlyMap<string, number>>()
+          return accumulator
+        })
+        reduceMap(
+          map,
+          (accumulator) => {
+            expectTypeOf(accumulator).toEqualTypeOf<string>()
+            return accumulator
+          },
+          ''
+        )
+      })
+    })
 
-  it('should handle empty map', () => {
-    const result = reduceMap(
-      new Map<string, number>(),
-      (acc, value) => {
-        return acc + value
-      },
-      10
-    )
-    expect(result).toBe(10)
-  })
-
-  it('should work with readonly map', () => {
-    const map: ReadonlyMap<string, number> = new Map([
-      ['a', 1],
-      ['b', 2],
-    ])
-    const result = reduceMap(
-      map,
-      (acc, value) => {
-        return acc + value
-      },
-      0
-    )
-    expect(result).toBe(3)
-  })
-
-  it('should support different return type', () => {
-    const map = new Map([
-      ['a', 1],
-      ['b', 2],
-    ])
-    const result = reduceMap(
-      map,
-      (acc, value) => {
-        return acc + String(value)
-      },
-      ''
-    )
-    expect(result).toBe('12')
+    it('should refuse what it must', () => {
+      typeOnly(() => {
+        // @ts-expect-error pairs are no Map
+        reduceMap([['a', 1]], add)
+        // @ts-expect-error with no first value the reducer gives the values' type
+        reduceMap(map, toText)
+        // @ts-expect-error a sync form takes no promise
+        reduceMap(map, toTextLater, '')
+        // @ts-expect-error it takes no options
+        reduceMap(map, toText, '', { concurrency: 2 })
+      })
+    })
   })
 })

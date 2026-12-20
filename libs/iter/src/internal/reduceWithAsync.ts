@@ -1,0 +1,26 @@
+import { stopContext } from './stopContext'
+
+/**
+ * As `reduceWith`, awaiting each reducer before the next starts. After `ctx.stop()` no reducer starts and the input is
+ * read no further.
+ */
+export async function reduceWithAsync<K, V, R>(
+  entries: AsyncIterable<readonly [K, V]> | Iterable<readonly [K, V]>,
+  reducer: (accumulator: R, value: V, key: K, ctx: { stop: () => void }) => R | PromiseLike<R>,
+  initial: [] | [R]
+): Promise<R> {
+  const { ctx, isStopped } = stopContext()
+  let isStarted = initial.length === 1
+  let accumulator = initial[0] as R
+  for await (const [key, value] of entries) {
+    accumulator = isStarted ? await reducer(accumulator, value, key, ctx) : (value as unknown as R)
+    isStarted = true
+    if (isStopped()) {
+      break
+    }
+  }
+  if (!isStarted) {
+    throw new TypeError('Reduce of an empty input with no first value')
+  }
+  return accumulator
+}

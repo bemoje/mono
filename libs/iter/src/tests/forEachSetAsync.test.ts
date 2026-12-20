@@ -1,0 +1,86 @@
+import { describe } from 'vitest'
+import { expectTypeOf } from 'vitest'
+import { forEachSetAsync } from '../forEachSetAsync'
+import { it } from 'vitest'
+
+// Never called: the types are what is checked, by the typecheck
+const typeOnly = (check: () => unknown) => {
+  return expectTypeOf(check).toBeFunction()
+}
+
+declare const set: Set<number>
+declare const readonlySet: ReadonlySet<number>
+class Ids extends Set<number> {}
+declare const ids: Ids
+declare const visit: () => void
+declare const visitText: (value: string) => void
+
+describe(forEachSetAsync.name, () => {
+  it.todo('examples')
+  it.todo('should hand the callback (value, value, set, ctx)')
+
+  describe('types', () => {
+    it('should infer the result', () => {
+      typeOnly(() => {
+        expectTypeOf(forEachSetAsync(set, visit)).toEqualTypeOf<Promise<void>>()
+        expectTypeOf(
+          forEachSetAsync(set, async () => {
+            await Promise.resolve()
+          })
+        ).toEqualTypeOf<Promise<void>>()
+      })
+    })
+
+    it('should take each input form', () => {
+      typeOnly(() => {
+        forEachSetAsync(readonlySet, (value) => {
+          expectTypeOf(value).toEqualTypeOf<number>()
+        })
+        forEachSetAsync(ids, (value) => {
+          expectTypeOf(value).toEqualTypeOf<number>()
+        })
+      })
+    })
+
+    it('should hand the callback its parameters', () => {
+      typeOnly(() => {
+        forEachSetAsync(set, (value, key, container) => {
+          expectTypeOf(value).toEqualTypeOf<number>()
+          expectTypeOf(key).toEqualTypeOf<number>()
+          expectTypeOf(container).toEqualTypeOf<ReadonlySet<number>>()
+        })
+      })
+    })
+
+    it('should give the stop context last', () => {
+      typeOnly(() => {
+        expectTypeOf(
+          forEachSetAsync(set, (value, key, container, ctx) => {
+            expectTypeOf(ctx).toEqualTypeOf<{ stop: () => void }>()
+            ctx.stop()
+          })
+        ).toEqualTypeOf<Promise<void>>()
+      })
+    })
+
+    it('should take the options', () => {
+      typeOnly(() => {
+        expectTypeOf(forEachSetAsync(set, visit, { concurrency: 2 })).toEqualTypeOf<Promise<void>>()
+        expectTypeOf(forEachSetAsync(set, visit, {})).toEqualTypeOf<Promise<void>>()
+      })
+    })
+
+    it('should refuse what it must', () => {
+      typeOnly(() => {
+        // @ts-expect-error an array is no Set
+        forEachSetAsync([1], visit)
+        // @ts-expect-error the callback takes the values
+        forEachSetAsync(set, visitText)
+        // @ts-expect-error concurrency is a number
+        forEachSetAsync(set, visit, { concurrency: '2' })
+        // @ts-expect-error no such option
+        forEachSetAsync(set, visit, { limit: 2 })
+      })
+    })
+  })
+})

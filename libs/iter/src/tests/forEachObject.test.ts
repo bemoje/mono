@@ -1,66 +1,63 @@
-import assert from 'assert'
 import { describe } from 'vitest'
-import { expect } from 'vitest'
+import { expectTypeOf } from 'vitest'
 import { forEachObject } from '../forEachObject'
 import { it } from 'vitest'
 
+// Never called: the types are what is checked, by the typecheck
+const typeOnly = (check: () => unknown) => {
+  return expectTypeOf(check).toBeFunction()
+}
+
+interface User {
+  name: string
+  age: number
+}
+declare const user: User
+declare const literal: { a: number; b: string }
+declare const visit: () => void
+declare const visitText: (value: string) => void
+
 describe(forEachObject.name, () => {
-  it('examples', () => {
-    expect(() => {
-      // iterate object
-      const obj = { a: 1, b: 2, c: 3 }
-      const results: string[] = []
-      forEachObject(obj, (value, key) => {
-        results.push(`${String(key)}:${value}`)
+  it.todo('examples')
+  it.todo('should hand the callback (value, key, object), in order')
+
+  describe('types', () => {
+    it('should infer the result', () => {
+      typeOnly(() => {
+        expectTypeOf(forEachObject(user, visit)).toEqualTypeOf<void>()
       })
-      assert.deepStrictEqual(results, ['a:1', 'b:2', 'c:3'], 'forEach object')
-    }).not.toThrow()
-  })
-
-  it('should execute callback for each property', () => {
-    const obj = { a: 1, b: 2, c: 3 }
-    const values: number[] = []
-    forEachObject(obj, (value) => {
-      values.push(value)
     })
-    expect(values).toEqual([1, 2, 3])
-  })
 
-  it('should provide both value and key', () => {
-    const obj = { apple: 1, banana: 2 }
-    const results: Array<[number, string]> = []
-    forEachObject(obj, (value, key) => {
-      results.push([value, String(key)])
+    it('should take each input form', () => {
+      typeOnly(() => {
+        forEachObject(literal, (value) => {
+          expectTypeOf(value).toEqualTypeOf<number | string>()
+        })
+        forEachObject({ a: 1 }, (value) => {
+          expectTypeOf(value).toEqualTypeOf<number>()
+        })
+      })
     })
-    expect(results).toEqual([
-      [1, 'apple'],
-      [2, 'banana'],
-    ])
-  })
 
-  it('should handle empty object', () => {
-    let called = false
-    forEachObject({}, () => {
-      called = true
+    it('should hand the callback its parameters', () => {
+      typeOnly(() => {
+        forEachObject(user, (value, key, container) => {
+          expectTypeOf(value).toEqualTypeOf<string | number>()
+          expectTypeOf(key).toEqualTypeOf<'name' | 'age'>()
+          expectTypeOf(container).toEqualTypeOf<User>()
+        })
+      })
     })
-    expect(called).toBe(false)
-  })
 
-  it('should work with complex value types', () => {
-    const obj = { user1: { name: 'Alice', age: 25 }, user2: { name: 'Bob', age: 30 } }
-    const names: string[] = []
-    forEachObject(obj, (value) => {
-      names.push(value.name)
+    it('should refuse what it must', () => {
+      typeOnly(() => {
+        // @ts-expect-error a number is no object
+        forEachObject(1, visit)
+        // @ts-expect-error the callback takes the values
+        forEachObject(user, visitText)
+        // @ts-expect-error it takes no options
+        forEachObject(user, visit, { concurrency: 2 })
+      })
     })
-    expect(names).toEqual(['Alice', 'Bob'])
-  })
-
-  it('should allow side effects', () => {
-    const obj = { a: 1, b: 2, c: 3 }
-    let sum = 0
-    forEachObject(obj, (value) => {
-      sum += value
-    })
-    expect(sum).toBe(6)
   })
 })

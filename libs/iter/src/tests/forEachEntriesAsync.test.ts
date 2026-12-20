@@ -1,0 +1,93 @@
+import { describe } from 'vitest'
+import { expectTypeOf } from 'vitest'
+import { forEachEntriesAsync } from '../forEachEntriesAsync'
+import { it } from 'vitest'
+
+// Never called: the types are what is checked, by the typecheck
+const typeOnly = (check: () => unknown) => {
+  return expectTypeOf(check).toBeFunction()
+}
+
+declare const pairs: [string, number][]
+declare const readonlyPairs: readonly (readonly [string, number])[]
+declare const map: Map<string, number>
+declare const record: Record<string, number>
+declare const generator: Generator<[string, number]>
+declare const visit: () => void
+declare const visitText: (value: string) => void
+
+describe(forEachEntriesAsync.name, () => {
+  it.todo('examples')
+  it.todo('should hand the callback (value, key, entries, ctx)')
+
+  describe('types', () => {
+    it('should infer the result', () => {
+      typeOnly(() => {
+        expectTypeOf(forEachEntriesAsync(pairs, visit)).toEqualTypeOf<Promise<void>>()
+        expectTypeOf(
+          forEachEntriesAsync(pairs, async () => {
+            await Promise.resolve()
+          })
+        ).toEqualTypeOf<Promise<void>>()
+      })
+    })
+
+    it('should take each input form', () => {
+      typeOnly(() => {
+        forEachEntriesAsync(readonlyPairs, (value) => {
+          expectTypeOf(value).toEqualTypeOf<number>()
+        })
+        forEachEntriesAsync(map, (value) => {
+          expectTypeOf(value).toEqualTypeOf<number>()
+        })
+        forEachEntriesAsync(Object.entries(record), (value) => {
+          expectTypeOf(value).toEqualTypeOf<number>()
+        })
+        forEachEntriesAsync(generator, (value) => {
+          expectTypeOf(value).toEqualTypeOf<number>()
+        })
+      })
+    })
+
+    it('should hand the callback its parameters', () => {
+      typeOnly(() => {
+        forEachEntriesAsync(pairs, (value, key, container) => {
+          expectTypeOf(value).toEqualTypeOf<number>()
+          expectTypeOf(key).toEqualTypeOf<string>()
+          expectTypeOf(container).toEqualTypeOf<Iterable<readonly [string, number]>>()
+        })
+      })
+    })
+
+    it('should give the stop context last', () => {
+      typeOnly(() => {
+        expectTypeOf(
+          forEachEntriesAsync(pairs, (value, key, container, ctx) => {
+            expectTypeOf(ctx).toEqualTypeOf<{ stop: () => void }>()
+            ctx.stop()
+          })
+        ).toEqualTypeOf<Promise<void>>()
+      })
+    })
+
+    it('should take the options', () => {
+      typeOnly(() => {
+        expectTypeOf(forEachEntriesAsync(pairs, visit, { concurrency: 2 })).toEqualTypeOf<Promise<void>>()
+        expectTypeOf(forEachEntriesAsync(pairs, visit, {})).toEqualTypeOf<Promise<void>>()
+      })
+    })
+
+    it('should refuse what it must', () => {
+      typeOnly(() => {
+        // @ts-expect-error numbers are no pairs
+        forEachEntriesAsync([1, 2], visit)
+        // @ts-expect-error the callback takes the values
+        forEachEntriesAsync(pairs, visitText)
+        // @ts-expect-error concurrency is a number
+        forEachEntriesAsync(pairs, visit, { concurrency: '2' })
+        // @ts-expect-error no such option
+        forEachEntriesAsync(pairs, visit, { limit: 2 })
+      })
+    })
+  })
+})

@@ -1,22 +1,28 @@
+import { reduceWith } from './internal/reduceWith'
+
 /**
- * Reduce a Set to a single value using a reducer function.
- *
- * @param set - The Set to reduce
- * @param reducer - A function that combines values
- * @param initial - The initial value for the reduction
- * @returns The reduced value
- *
- * @example
- * ```ts
- * const set = new Set([1, 2, 3, 4, 5])
- * const sum = reduceSet(set, (acc, n) => acc + n, 0)
- * // sum: 15
- * ```
+ * Reduces the values, as `Array.prototype.reduce`: with no first value from the first on; an empty input then throws a
+ * `TypeError`. A first value of `undefined` is a first value.
  */
-export function reduceSet<V, R>(set: ReadonlySet<V>, reducer: (accumulator: R, value: V) => R, initial: R): R {
-  let accumulator = initial
-  for (const value of set) {
-    accumulator = reducer(accumulator, value)
-  }
-  return accumulator
+export function reduceSet<T>(
+  set: ReadonlySet<T>,
+  reducer: (accumulator: T, value: T, key: T, set: ReadonlySet<T>) => T
+): T
+export function reduceSet<T, R>(
+  set: ReadonlySet<T>,
+  reducer: (accumulator: R, value: T, key: T, set: ReadonlySet<T>) => R,
+  initial: R
+): R
+export function reduceSet<T, R>(
+  set: ReadonlySet<T>,
+  reducer: (accumulator: R, value: T, key: T, set: ReadonlySet<T>) => R,
+  ...initial: [] | [R]
+): R {
+  return reduceWith(
+    set.entries(),
+    (accumulator, value, key) => {
+      return reducer(accumulator, value, key, set)
+    },
+    initial
+  )
 }

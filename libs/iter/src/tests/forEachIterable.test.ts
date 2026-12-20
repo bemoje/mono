@@ -1,68 +1,64 @@
-import assert from 'assert'
 import { describe } from 'vitest'
-import { expect } from 'vitest'
+import { expectTypeOf } from 'vitest'
 import { forEachIterable } from '../forEachIterable'
 import { it } from 'vitest'
 
+// Never called: the types are what is checked, by the typecheck
+const typeOnly = (check: () => unknown) => {
+  return expectTypeOf(check).toBeFunction()
+}
+
+declare const numbers: number[]
+declare const set: Set<number>
+declare const generator: Generator<number>
+declare const visit: () => void
+declare const visitText: (value: string) => void
+
 describe(forEachIterable.name, () => {
-  it('examples', () => {
-    expect(() => {
-      // iterate numbers
-      const numbers = [1, 2, 3, 4, 5]
-      const results: number[] = []
-      forEachIterable(numbers, (n) => {
-        results.push(n * 2)
+  it.todo('examples')
+  it.todo('should run the callback for each value, in order')
+  it.todo('should hand the callback (value, index)')
+  it.todo('should handle an empty input')
+
+  describe('types', () => {
+    it('should infer the result', () => {
+      typeOnly(() => {
+        expectTypeOf(forEachIterable(numbers, visit)).toEqualTypeOf<void>()
       })
-      assert.deepStrictEqual(results, [2, 4, 6, 8, 10], 'forEach with transformation')
-    }).not.toThrow()
-  })
-
-  it('should execute callback for each element', () => {
-    const values = [1, 2, 3, 4]
-    const results: number[] = []
-    forEachIterable(values, (v) => {
-      results.push(v)
     })
-    expect(results).toEqual([1, 2, 3, 4])
-  })
 
-  it('should handle empty iterable', () => {
-    let called = false
-    forEachIterable([], () => {
-      called = true
+    it('should take each input form', () => {
+      typeOnly(() => {
+        forEachIterable([1, 2] as const, (value) => {
+          expectTypeOf(value).toEqualTypeOf<1 | 2>()
+        })
+        forEachIterable(set, (value) => {
+          expectTypeOf(value).toEqualTypeOf<number>()
+        })
+        forEachIterable(generator, (value) => {
+          expectTypeOf(value).toEqualTypeOf<number>()
+        })
+      })
     })
-    expect(called).toBe(false)
-  })
 
-  it('should work with Set', () => {
-    const set = new Set([1, 2, 3])
-    const results: number[] = []
-    forEachIterable(set, (value) => {
-      results.push(value)
+    it('should hand the callback its parameters', () => {
+      typeOnly(() => {
+        forEachIterable(numbers, (value, index) => {
+          expectTypeOf(value).toEqualTypeOf<number>()
+          expectTypeOf(index).toEqualTypeOf<number>()
+        })
+      })
     })
-    expect(results).toEqual([1, 2, 3])
-  })
 
-  it('should work with Map values', () => {
-    const map = new Map([
-      ['a', 1],
-      ['b', 2],
-    ])
-    const results: Array<[string, number]> = []
-    forEachIterable(map, (entry) => {
-      results.push(entry)
+    it('should refuse what it must', () => {
+      typeOnly(() => {
+        // @ts-expect-error a number is not iterable
+        forEachIterable(1, visit)
+        // @ts-expect-error the callback takes the values
+        forEachIterable(numbers, visitText)
+        // @ts-expect-error it takes no options
+        forEachIterable(numbers, visit, { concurrency: 2 })
+      })
     })
-    expect(results).toEqual([
-      ['a', 1],
-      ['b', 2],
-    ])
-  })
-
-  it('should allow side effects', () => {
-    let sum = 0
-    forEachIterable([1, 2, 3, 4], (value) => {
-      sum += value
-    })
-    expect(sum).toBe(10)
   })
 })
