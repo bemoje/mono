@@ -1,3 +1,5 @@
+import assert from 'node:assert'
+import { expect } from 'vitest'
 import { describe } from 'vitest'
 import { expectTypeOf } from 'vitest'
 import { filterIterable } from '../filterIterable'
@@ -14,12 +16,71 @@ declare const generator: Generator<number>
 declare const keep: () => boolean
 
 describe(filterIterable.name, () => {
-  it.todo('examples')
-  it.todo('should keep the values the predicate holds for, in order')
-  it.todo('should hand the callback (value, index)')
-  it.todo('should handle an empty input')
-  it.todo('should read its input only as it is asked')
-  it.todo('should be its own iterator')
+  it('examples', () => {
+    expect(() => {
+      assert.deepStrictEqual(
+        [
+          ...filterIterable(new Set([1, 2, 3, 4]), (value) => {
+            return value % 2 === 0
+          }),
+        ],
+        [2, 4],
+        'even'
+      )
+    }).not.toThrow()
+  })
+  it('should keep the values the predicate holds for, in order', () => {
+    expect([
+      ...filterIterable([3, 1, 2, 4], (value) => {
+        return value > 1
+      }),
+    ]).toEqual([3, 2, 4])
+  })
+  it('should hand the callback (value, index)', () => {
+    const seen: [string, number][] = []
+    const result = [
+      ...filterIterable(['a', 'b', 'c'], (value, index) => {
+        seen.push([value, index])
+        return index !== 1
+      }),
+    ]
+    expect(seen).toEqual([
+      ['a', 0],
+      ['b', 1],
+      ['c', 2],
+    ])
+    expect(result).toEqual(['a', 'c'])
+  })
+  it('should handle an empty input', () => {
+    expect([
+      ...filterIterable([], () => {
+        return true
+      }),
+    ]).toEqual([])
+  })
+  it('should read its input only as it is asked', () => {
+    const pulled: number[] = []
+    function* source() {
+      for (const value of [1, 2, 3, 4]) {
+        pulled.push(value)
+        yield value
+      }
+    }
+    const result = filterIterable(source(), (value) => {
+      return value % 2 === 0
+    })
+    expect(pulled).toEqual([])
+    expect(result.next().value).toBe(2)
+    expect(pulled).toEqual([1, 2])
+  })
+  it('should be its own iterator', () => {
+    const result = filterIterable([1, 2], () => {
+      return true
+    })
+    expect(result[Symbol.iterator]()).toBe(result)
+    expect([...result]).toEqual([1, 2])
+    expect([...result]).toEqual([])
+  })
 
   describe('types', () => {
     it('should infer the result', () => {

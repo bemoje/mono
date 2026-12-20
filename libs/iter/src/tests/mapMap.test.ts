@@ -1,3 +1,5 @@
+import assert from 'node:assert'
+import { expect } from 'vitest'
 import { describe } from 'vitest'
 import { expectTypeOf } from 'vitest'
 import { it } from 'vitest'
@@ -14,9 +16,56 @@ class Ages extends Map<string, number> {}
 declare const ages: Ages
 
 describe(mapMap.name, () => {
-  it.todo('examples')
-  it.todo('should give a Map of the mapped values')
-  it.todo('should hand the callback the map')
+  it('examples', () => {
+    expect(() => {
+      assert.deepStrictEqual(
+        mapMap(
+          new Map([
+            ['a', 1],
+            ['b', 2],
+            ['c', 3],
+          ]),
+          (value) => {
+            return value * 10
+          }
+        ),
+        new Map([
+          ['a', 10],
+          ['b', 20],
+          ['c', 30],
+        ])
+      )
+    }).not.toThrow()
+  })
+  it('should give a Map of the mapped values', () => {
+    const result = mapMap(
+      new Map([
+        ['a', 1],
+        ['b', 2],
+        ['c', 3],
+      ]),
+      (value) => {
+        return value * 10
+      }
+    )
+    expect(result).toBeInstanceOf(Map)
+    expect([...result]).toEqual([
+      ['a', 10],
+      ['b', 20],
+      ['c', 30],
+    ])
+  })
+  it('should hand the callback the map', () => {
+    const container = new Map([['a', 1]])
+    const seen: unknown[][] = []
+    mapMap(container, (...args) => {
+      seen.push(args)
+      return args[0]
+    })
+    expect(seen).toHaveLength(1)
+    expect(seen[0].slice(0, 2)).toEqual([1, 'a'])
+    expect(seen[0][2]).toBe(container)
+  })
 
   describe('types', () => {
     it('should infer the result', () => {

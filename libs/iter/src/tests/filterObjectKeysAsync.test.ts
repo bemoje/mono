@@ -1,3 +1,5 @@
+import assert from 'node:assert'
+import { expect } from 'vitest'
 import { describe } from 'vitest'
 import { expectTypeOf } from 'vitest'
 import { filterObjectKeysAsync } from '../filterObjectKeysAsync'
@@ -17,10 +19,47 @@ declare const literal: { a: number; b: string }
 declare const keep: () => boolean
 
 describe(filterObjectKeysAsync.name, () => {
-  it.todo('examples')
-  it.todo('should give an object of the kept properties')
-  it.todo('should hand the callback the object')
-  it.todo('should keep an own __proto__ key as an own key')
+  it('examples', async () => {
+    await expect(
+      (async () => {
+        assert.deepStrictEqual(
+          await filterObjectKeysAsync({ a: 1, b: 2, c: 3 }, async (key) => {
+            return key !== 'a'
+          }),
+          {
+            b: 2,
+            c: 3,
+          }
+        )
+      })()
+    ).resolves.toBeUndefined()
+  })
+  it('should give an object of the kept properties', async () => {
+    const result = await filterObjectKeysAsync({ a: 1, b: 2, c: 3 }, async (key) => {
+      return key !== 'a'
+    })
+    expect(result).toEqual({ b: 2, c: 3 })
+  })
+  it('should hand the callback the object', async () => {
+    const container = { a: 1 }
+    const seen: unknown[][] = []
+    await filterObjectKeysAsync(container, async (...args) => {
+      seen.push(args)
+      return true
+    })
+    expect(seen).toHaveLength(1)
+    expect(seen[0].slice(0, 2)).toEqual(['a', 1])
+    expect(seen[0][2]).toBe(container)
+    expect(seen[0][3]).toEqual({ stop: expect.any(Function) })
+  })
+  it('should keep an own __proto__ key as an own key', async () => {
+    const source = JSON.parse('{"__proto__": 1, "a": 2}') as Record<string, number>
+    const result = await filterObjectKeysAsync(source, async () => {
+      return true
+    })
+    expect(Object.getPrototypeOf(result)).toBe(Object.prototype)
+    expect(Object.keys(result)).toEqual(['__proto__', 'a'])
+  })
 
   describe('types', () => {
     it('should infer the result', () => {

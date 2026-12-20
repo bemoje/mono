@@ -1,3 +1,5 @@
+import assert from 'node:assert'
+import { expect } from 'vitest'
 import { describe } from 'vitest'
 import { expectTypeOf } from 'vitest'
 import { filterMapKeysAsync } from '../filterMapKeysAsync'
@@ -15,9 +17,57 @@ declare const ages: Ages
 declare const keep: () => boolean
 
 describe(filterMapKeysAsync.name, () => {
-  it.todo('examples')
-  it.todo('should give a Map of the kept entries')
-  it.todo('should hand the callback the map')
+  it('examples', async () => {
+    await expect(
+      (async () => {
+        assert.deepStrictEqual(
+          await filterMapKeysAsync(
+            new Map([
+              ['a', 1],
+              ['b', 2],
+              ['c', 3],
+            ]),
+            async (key) => {
+              return key !== 'a'
+            }
+          ),
+          new Map([
+            ['b', 2],
+            ['c', 3],
+          ])
+        )
+      })()
+    ).resolves.toBeUndefined()
+  })
+  it('should give a Map of the kept entries', async () => {
+    const result = await filterMapKeysAsync(
+      new Map([
+        ['a', 1],
+        ['b', 2],
+        ['c', 3],
+      ]),
+      async (key) => {
+        return key !== 'a'
+      }
+    )
+    expect(result).toBeInstanceOf(Map)
+    expect([...result]).toEqual([
+      ['b', 2],
+      ['c', 3],
+    ])
+  })
+  it('should hand the callback the map', async () => {
+    const container = new Map([['a', 1]])
+    const seen: unknown[][] = []
+    await filterMapKeysAsync(container, async (...args) => {
+      seen.push(args)
+      return true
+    })
+    expect(seen).toHaveLength(1)
+    expect(seen[0].slice(0, 2)).toEqual(['a', 1])
+    expect(seen[0][2]).toBe(container)
+    expect(seen[0][3]).toEqual({ stop: expect.any(Function) })
+  })
 
   describe('types', () => {
     it('should infer the result', () => {

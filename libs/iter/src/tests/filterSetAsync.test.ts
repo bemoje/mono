@@ -1,3 +1,5 @@
+import assert from 'node:assert'
+import { expect } from 'vitest'
 import { describe } from 'vitest'
 import { expectTypeOf } from 'vitest'
 import { filterSetAsync } from '../filterSetAsync'
@@ -15,9 +17,37 @@ declare const ids: Ids
 declare const keep: () => boolean
 
 describe(filterSetAsync.name, () => {
-  it.todo('examples')
-  it.todo('should give a Set of the kept values')
-  it.todo('should hand the callback (value, value, set, ctx)')
+  it('examples', async () => {
+    await expect(
+      (async () => {
+        assert.deepStrictEqual(
+          await filterSetAsync(new Set([1, 2, 3]), async (value) => {
+            return value > 1
+          }),
+          new Set([2, 3])
+        )
+      })()
+    ).resolves.toBeUndefined()
+  })
+  it('should give a Set of the kept values', async () => {
+    const result = await filterSetAsync(new Set([1, 2, 3]), async (value) => {
+      return value > 1
+    })
+    expect(result).toBeInstanceOf(Set)
+    expect([...result]).toEqual([2, 3])
+  })
+  it('should hand the callback (value, value, set, ctx)', async () => {
+    const container = new Set([1])
+    const seen: unknown[][] = []
+    await filterSetAsync(container, async (...args) => {
+      seen.push(args)
+      return true
+    })
+    expect(seen).toHaveLength(1)
+    expect(seen[0].slice(0, 2)).toEqual([1, 1])
+    expect(seen[0][2]).toBe(container)
+    expect(seen[0][3]).toEqual({ stop: expect.any(Function) })
+  })
 
   describe('types', () => {
     it('should infer the result', () => {

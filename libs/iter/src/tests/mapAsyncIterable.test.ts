@@ -1,7 +1,13 @@
+import assert from 'node:assert'
+import { expect } from 'vitest'
 import { describe } from 'vitest'
 import { expectTypeOf } from 'vitest'
 import { it } from 'vitest'
 import { mapAsyncIterable } from '../mapAsyncIterable'
+
+async function* asyncOf<T>(values: T[]) {
+  yield* values
+}
 
 // Never called: the types are what is checked, by the typecheck
 const typeOnly = (check: () => unknown) => {
@@ -12,13 +18,85 @@ declare const numbers: AsyncGenerator<number>
 declare const asyncIterable: AsyncIterable<number>
 
 describe(mapAsyncIterable.name, () => {
-  it.todo('examples')
-  it.todo('should map each value, in order')
-  it.todo('should hand the callback (value, index)')
-  it.todo('should await a mapper that gives a promise')
-  it.todo('should handle an empty input')
-  it.todo('should read its input only as it is asked')
-  it.todo('should be its own iterator')
+  it('examples', async () => {
+    await expect(
+      (async () => {
+        assert.deepStrictEqual(
+          await Array.fromAsync(
+            mapAsyncIterable(asyncOf([1, 2, 3]), (value) => {
+              return value * 10
+            })
+          ),
+          [10, 20, 30],
+          'times ten'
+        )
+      })()
+    ).resolves.toBeUndefined()
+  })
+  it('should map each value, in order', async () => {
+    expect(
+      await Array.fromAsync(
+        mapAsyncIterable(asyncOf([3, 1, 2]), (value) => {
+          return value * 10
+        })
+      )
+    ).toEqual([30, 10, 20])
+  })
+  it('should hand the callback (value, index)', async () => {
+    const seen: [string, number][] = []
+    const result = await Array.fromAsync(
+      mapAsyncIterable(asyncOf(['a', 'b']), (value, index) => {
+        seen.push([value, index])
+        return `${value}${index}`
+      })
+    )
+    expect(seen).toEqual([
+      ['a', 0],
+      ['b', 1],
+    ])
+    expect(result).toEqual(['a0', 'b1'])
+  })
+  it('should await a mapper that gives a promise', async () => {
+    expect(
+      await Array.fromAsync(
+        mapAsyncIterable(asyncOf([1, 2]), async (value) => {
+          return value * 10
+        })
+      )
+    ).toEqual([10, 20])
+  })
+  it('should handle an empty input', async () => {
+    expect(
+      await Array.fromAsync(
+        mapAsyncIterable(asyncOf([]), () => {
+          return 1
+        })
+      )
+    ).toEqual([])
+  })
+  it('should read its input only as it is asked', async () => {
+    const pulled: number[] = []
+    async function* source() {
+      for (const value of [1, 2, 3]) {
+        pulled.push(value)
+        yield value
+      }
+    }
+    const result = mapAsyncIterable(source(), (value) => {
+      return value * 10
+    })
+    expect(pulled).toEqual([])
+    expect((await result.next()).value).toBe(10)
+    expect(pulled).toEqual([1])
+  })
+  it('should be its own iterator', async () => {
+    const result = mapAsyncIterable(asyncOf([1, 2]), (value) => {
+      return value
+    })
+    expect(result[Symbol.asyncIterator]()).toBe(result)
+    expect(await Array.fromAsync(result)).toEqual([1, 2])
+    expect(await Array.fromAsync(result)).toEqual([])
+  })
 
   describe('types', () => {
     it('should infer the result', () => {

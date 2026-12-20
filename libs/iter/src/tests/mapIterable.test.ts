@@ -1,3 +1,5 @@
+import assert from 'node:assert'
+import { expect } from 'vitest'
 import { describe } from 'vitest'
 import { expectTypeOf } from 'vitest'
 import { it } from 'vitest'
@@ -13,12 +15,68 @@ declare const set: Set<number>
 declare const generator: Generator<number>
 
 describe(mapIterable.name, () => {
-  it.todo('examples')
-  it.todo('should map each value, in order')
-  it.todo('should hand the callback (value, index)')
-  it.todo('should handle an empty input')
-  it.todo('should read its input only as it is asked')
-  it.todo('should be its own iterator')
+  it('examples', () => {
+    expect(() => {
+      assert.deepStrictEqual(
+        [
+          ...mapIterable(new Set([1, 2, 3]), (value) => {
+            return value * 10
+          }),
+        ],
+        [10, 20, 30],
+        'times ten'
+      )
+    }).not.toThrow()
+  })
+  it('should map each value, in order', () => {
+    expect([
+      ...mapIterable([3, 1, 2], (value) => {
+        return value * 10
+      }),
+    ]).toEqual([30, 10, 20])
+  })
+  it('should hand the callback (value, index)', () => {
+    const seen: [string, number][] = []
+    mapIterable(['a', 'b'], (value, index) => {
+      seen.push([value, index])
+    }).next()
+    expect(seen).toEqual([['a', 0]])
+    expect([
+      ...mapIterable(['a', 'b'], (value, index) => {
+        return `${value}${index}`
+      }),
+    ]).toEqual(['a0', 'b1'])
+  })
+  it('should handle an empty input', () => {
+    expect([
+      ...mapIterable([], () => {
+        return 1
+      }),
+    ]).toEqual([])
+  })
+  it('should read its input only as it is asked', () => {
+    const pulled: number[] = []
+    function* source() {
+      for (const value of [1, 2, 3]) {
+        pulled.push(value)
+        yield value
+      }
+    }
+    const result = mapIterable(source(), (value) => {
+      return value * 10
+    })
+    expect(pulled).toEqual([])
+    expect(result.next().value).toBe(10)
+    expect(pulled).toEqual([1])
+  })
+  it('should be its own iterator', () => {
+    const result = mapIterable([1, 2], (value) => {
+      return value
+    })
+    expect(result[Symbol.iterator]()).toBe(result)
+    expect([...result]).toEqual([1, 2])
+    expect([...result]).toEqual([])
+  })
 
   describe('types', () => {
     it('should infer the result', () => {

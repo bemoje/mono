@@ -1,3 +1,5 @@
+import assert from 'node:assert'
+import { expect } from 'vitest'
 import { describe } from 'vitest'
 import { expectTypeOf } from 'vitest'
 import { filterSet } from '../filterSet'
@@ -15,9 +17,34 @@ declare const ids: Ids
 declare const keep: () => boolean
 
 describe(filterSet.name, () => {
-  it.todo('examples')
-  it.todo('should give a Set of the kept values')
-  it.todo('should hand the callback (value, value, set)')
+  it('examples', () => {
+    expect(() => {
+      assert.deepStrictEqual(
+        filterSet(new Set([1, 2, 3]), (value) => {
+          return value > 1
+        }),
+        new Set([2, 3])
+      )
+    }).not.toThrow()
+  })
+  it('should give a Set of the kept values', () => {
+    const result = filterSet(new Set([1, 2, 3]), (value) => {
+      return value > 1
+    })
+    expect(result).toBeInstanceOf(Set)
+    expect([...result]).toEqual([2, 3])
+  })
+  it('should hand the callback (value, value, set)', () => {
+    const container = new Set([1])
+    const seen: unknown[][] = []
+    filterSet(container, (...args) => {
+      seen.push(args)
+      return true
+    })
+    expect(seen).toHaveLength(1)
+    expect(seen[0].slice(0, 2)).toEqual([1, 1])
+    expect(seen[0][2]).toBe(container)
+  })
 
   describe('types', () => {
     it('should infer the result', () => {

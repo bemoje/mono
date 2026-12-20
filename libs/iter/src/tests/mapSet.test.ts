@@ -1,3 +1,5 @@
+import assert from 'node:assert'
+import { expect } from 'vitest'
 import { describe } from 'vitest'
 import { expectTypeOf } from 'vitest'
 import { it } from 'vitest'
@@ -14,10 +16,40 @@ class Ids extends Set<number> {}
 declare const ids: Ids
 
 describe(mapSet.name, () => {
-  it.todo('examples')
-  it.todo('should give a Set of the mapped values')
-  it.todo('should hand the callback (value, value, set)')
-  it.todo('should make values that map to the same one a single value')
+  it('examples', () => {
+    expect(() => {
+      assert.deepStrictEqual(
+        mapSet(new Set([1, 2, 3]), (value) => {
+          return value * 10
+        }),
+        new Set([10, 20, 30])
+      )
+    }).not.toThrow()
+  })
+  it('should give a Set of the mapped values', () => {
+    const result = mapSet(new Set([1, 2, 3]), (value) => {
+      return value * 10
+    })
+    expect(result).toBeInstanceOf(Set)
+    expect([...result]).toEqual([10, 20, 30])
+  })
+  it('should hand the callback (value, value, set)', () => {
+    const container = new Set([1])
+    const seen: unknown[][] = []
+    mapSet(container, (...args) => {
+      seen.push(args)
+      return args[0]
+    })
+    expect(seen).toHaveLength(1)
+    expect(seen[0].slice(0, 2)).toEqual([1, 1])
+    expect(seen[0][2]).toBe(container)
+  })
+  it('should make values that map to the same one a single value', () => {
+    const result = mapSet(new Set([1, 2, 3]), (value) => {
+      return value % 2
+    })
+    expect([...result]).toEqual([1, 0])
+  })
 
   describe('types', () => {
     it('should infer the result', () => {

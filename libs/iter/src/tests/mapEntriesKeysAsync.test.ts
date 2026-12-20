@@ -1,3 +1,5 @@
+import assert from 'node:assert'
+import { expect } from 'vitest'
 import { describe } from 'vitest'
 import { expectTypeOf } from 'vitest'
 import { it } from 'vitest'
@@ -16,9 +18,55 @@ declare const generator: Generator<[string, number]>
 declare const withStop: (a: unknown, b: unknown, c: unknown, ctx: { stop: () => void }) => never
 
 describe(mapEntriesKeysAsync.name, () => {
-  it.todo('examples')
-  it.todo('should give an array of new pairs of the mapped keys and their values')
-  it.todo('should hand the callback (key, value, entries)')
+  it('examples', async () => {
+    await expect(
+      (async () => {
+        assert.deepStrictEqual(
+          await mapEntriesKeysAsync(
+            [
+              ['a', 1],
+              ['b', 2],
+              ['c', 3],
+            ],
+            async (key) => {
+              return key.toUpperCase()
+            }
+          ),
+          [
+            ['A', 1],
+            ['B', 2],
+            ['C', 3],
+          ]
+        )
+      })()
+    ).resolves.toBeUndefined()
+  })
+  it('should give an array of new pairs of the mapped keys and their values', async () => {
+    const input: [string, number][] = [
+      ['a', 1],
+      ['b', 2],
+      ['c', 3],
+    ]
+    const result = await mapEntriesKeysAsync(input, async (key) => {
+      return key.toUpperCase()
+    })
+    expect(result).toEqual([
+      ['A', 1],
+      ['B', 2],
+      ['C', 3],
+    ])
+  })
+  it('should hand the callback (key, value, entries)', async () => {
+    const container = new Map([['a', 1]])
+    const seen: unknown[][] = []
+    await mapEntriesKeysAsync(container, async (...args) => {
+      seen.push(args)
+      return args[0]
+    })
+    expect(seen).toHaveLength(1)
+    expect(seen[0].slice(0, 2)).toEqual(['a', 1])
+    expect(seen[0][2]).toBe(container)
+  })
 
   describe('types', () => {
     it('should infer the result', () => {

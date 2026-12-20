@@ -1,3 +1,5 @@
+import assert from 'node:assert'
+import { expect } from 'vitest'
 import { describe } from 'vitest'
 import { expectTypeOf } from 'vitest'
 import { filterIterableAsync } from '../filterIterableAsync'
@@ -14,13 +16,86 @@ declare const generator: Generator<number>
 declare const keep: () => boolean
 
 describe(filterIterableAsync.name, () => {
-  it.todo('examples')
-  it.todo('should keep the values the predicate holds for, in order')
-  it.todo('should hand the callback (value, index)')
-  it.todo('should await a predicate that gives a promise')
-  it.todo('should handle an empty input')
-  it.todo('should read its input only as it is asked')
-  it.todo('should be its own iterator')
+  it('examples', async () => {
+    await expect(
+      (async () => {
+        assert.deepStrictEqual(
+          await Array.fromAsync(
+            filterIterableAsync(new Set([1, 2, 3, 4]), (value) => {
+              return value % 2 === 0
+            })
+          ),
+          [2, 4],
+          'even'
+        )
+      })()
+    ).resolves.toBeUndefined()
+  })
+  it('should keep the values the predicate holds for, in order', async () => {
+    expect(
+      await Array.fromAsync(
+        filterIterableAsync([3, 1, 2, 4], (value) => {
+          return value > 1
+        })
+      )
+    ).toEqual([3, 2, 4])
+  })
+  it('should hand the callback (value, index)', async () => {
+    const seen: [string, number][] = []
+    const result = await Array.fromAsync(
+      filterIterableAsync(['a', 'b', 'c'], (value, index) => {
+        seen.push([value, index])
+        return index !== 1
+      })
+    )
+    expect(seen).toEqual([
+      ['a', 0],
+      ['b', 1],
+      ['c', 2],
+    ])
+    expect(result).toEqual(['a', 'c'])
+  })
+  it('should await a predicate that gives a promise', async () => {
+    expect(
+      await Array.fromAsync(
+        filterIterableAsync([1, 2, 3], async (value) => {
+          return value > 1
+        })
+      )
+    ).toEqual([2, 3])
+  })
+  it('should handle an empty input', async () => {
+    expect(
+      await Array.fromAsync(
+        filterIterableAsync([], () => {
+          return true
+        })
+      )
+    ).toEqual([])
+  })
+  it('should read its input only as it is asked', async () => {
+    const pulled: number[] = []
+    function* source() {
+      for (const value of [1, 2, 3, 4]) {
+        pulled.push(value)
+        yield value
+      }
+    }
+    const result = filterIterableAsync(source(), (value) => {
+      return value % 2 === 0
+    })
+    expect(pulled).toEqual([])
+    expect((await result.next()).value).toBe(2)
+    expect(pulled).toEqual([1, 2])
+  })
+  it('should be its own iterator', async () => {
+    const result = filterIterableAsync([1, 2], () => {
+      return true
+    })
+    expect(result[Symbol.asyncIterator]()).toBe(result)
+    expect(await Array.fromAsync(result)).toEqual([1, 2])
+    expect(await Array.fromAsync(result)).toEqual([])
+  })
 
   describe('types', () => {
     it('should infer the result', () => {

@@ -1,3 +1,5 @@
+import assert from 'node:assert'
+import { expect } from 'vitest'
 import { describe } from 'vitest'
 import { expectTypeOf } from 'vitest'
 import { filterEntriesKeysAsync } from '../filterEntriesKeysAsync'
@@ -16,9 +18,55 @@ declare const generator: Generator<[string, number]>
 declare const keep: () => boolean
 
 describe(filterEntriesKeysAsync.name, () => {
-  it.todo('examples')
-  it.todo('should give an array of new pairs of the kept keys')
-  it.todo('should hand the callback (key, value, entries, ctx)')
+  it('examples', async () => {
+    await expect(
+      (async () => {
+        assert.deepStrictEqual(
+          await filterEntriesKeysAsync(
+            [
+              ['a', 1],
+              ['b', 2],
+              ['c', 3],
+            ],
+            async (key) => {
+              return key !== 'a'
+            }
+          ),
+          [
+            ['b', 2],
+            ['c', 3],
+          ]
+        )
+      })()
+    ).resolves.toBeUndefined()
+  })
+  it('should give an array of new pairs of the kept keys', async () => {
+    const input: [string, number][] = [
+      ['a', 1],
+      ['b', 2],
+      ['c', 3],
+    ]
+    const result = await filterEntriesKeysAsync(input, async (key) => {
+      return key !== 'a'
+    })
+    expect(result).toEqual([
+      ['b', 2],
+      ['c', 3],
+    ])
+    expect(result[0]).not.toBe(input[1])
+  })
+  it('should hand the callback (key, value, entries, ctx)', async () => {
+    const container = new Map([['a', 1]])
+    const seen: unknown[][] = []
+    await filterEntriesKeysAsync(container, async (...args) => {
+      seen.push(args)
+      return true
+    })
+    expect(seen).toHaveLength(1)
+    expect(seen[0].slice(0, 2)).toEqual(['a', 1])
+    expect(seen[0][2]).toBe(container)
+    expect(seen[0][3]).toEqual({ stop: expect.any(Function) })
+  })
 
   describe('types', () => {
     it('should infer the result', () => {
