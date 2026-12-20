@@ -9,6 +9,8 @@ import { activityRows } from '../utils/activityRows'
 import type { ListChip } from '../utils/listChips'
 import { computed } from 'vue'
 import { filters } from './placeState'
+import { keepAddressOnShownRow } from './keepAddressOnShownRow'
+import { place } from './placeState'
 import { rowCursor } from '../utils/rowCursor'
 import { selectName } from './placeState'
 import { selectedName } from './placeState'
@@ -150,17 +152,20 @@ export function copyName(): boolean {
   return Boolean(row)
 }
 
-/**
- * The selection is a thing, not an index, so a line that comes in at the top changes nothing: while the address names
- * none, the top line is selected into it once, and stays selected as lines come in above. A name that is only an
- * event behind a line becomes the line's own. A filter that leaves the selected line out does not change it: the
- * list shows its top line meanwhile, and the selection is back when the filter is gone.
- */
-export function pinSelection(): void {
-  const onRow = namedRow.value?.name
-  if (onRow && onRow !== selectedName.value) {
-    selectName(onRow)
-  } else if (!selectedName.value && selectedRow.value) {
-    selectName(selectedRow.value.name)
-  }
-}
+keepAddressOnShownRow({
+  isInView: () => {
+    return place.value === 'activity'
+  },
+  addressName: () => {
+    return selectedName.value
+  },
+  shownRows: () => {
+    return shownRows.value
+  },
+  selectedRow: () => {
+    return selectedRow.value
+  },
+  namedRowName: () => {
+    return namedRow.value?.name ?? ''
+  },
+})

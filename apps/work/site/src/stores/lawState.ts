@@ -6,7 +6,9 @@ import type { LawRow } from '../utils/lawRows'
 import type { ListChip } from '../utils/listChips'
 import { computed } from 'vue'
 import { filters } from './placeState'
+import { keepAddressOnShownRow } from './keepAddressOnShownRow'
 import { lawRows } from '../utils/lawRows'
+import { place } from './placeState'
 import { rowCursor } from '../utils/rowCursor'
 import { selectName } from './placeState'
 import { selectedName } from './placeState'
@@ -115,9 +117,17 @@ export function copyName(): boolean {
   return Boolean(row)
 }
 
-/** While the address names nothing, the top row is selected into it, and stays as rows come in. */
-export function pinSelection(): void {
-  if (!selectedName.value && selectedRow.value) {
-    selectName(selectedRow.value.name)
-  }
-}
+keepAddressOnShownRow({
+  isInView: () => {
+    return place.value === 'laws'
+  },
+  addressName: () => {
+    return selectedName.value
+  },
+  shownRows: () => {
+    return shownRows.value
+  },
+  selectedRow: () => {
+    return selectedRow.value
+  },
+})

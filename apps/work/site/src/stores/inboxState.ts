@@ -9,6 +9,7 @@ import { INBOX_CHIPS } from '../utils/inboxRows'
 import { computed } from 'vue'
 import { filters } from './placeState'
 import { consumeLastWrite } from './writeState'
+import { keepAddressOnShownRow } from './keepAddressOnShownRow'
 import { goneWords } from '../utils/settlements'
 import { nowMs } from './siteData'
 import { place } from './placeState'
@@ -231,4 +232,19 @@ watch(allRows, (rows, before) => {
   if (next) {
     selectName(next.name)
   }
+})
+
+keepAddressOnShownRow({
+  isInView: () => {
+    return place.value === 'inbox'
+  },
+  addressName: () => {
+    return selectedName.value
+  },
+  shownRows: () => {
+    return shownRows.value
+  },
+  selectedRow: () => {
+    return selectedRow.value
+  },
 })
