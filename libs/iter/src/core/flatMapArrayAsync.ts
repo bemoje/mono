@@ -1,6 +1,4 @@
-import { assertConcurrency } from '../internal/assertConcurrency'
-import { flatMapAsync } from 'es-toolkit/array/flatMapAsync'
-import { untilRejected } from '../internal/untilRejected'
+import { mapConcurrently } from '../internal/mapConcurrently'
 
 /**
  * Maps each value to several, any iterable, and gives them one after another in the input's order.
@@ -10,12 +8,12 @@ export async function flatMapArrayAsync<T, R>(
   mapper: (value: T, index: number, array: readonly T[]) => Iterable<R> | PromiseLike<Iterable<R>>,
   options?: { concurrency?: number }
 ): Promise<R[]> {
-  assertConcurrency(options?.concurrency)
-  return await flatMapAsync(
+  const groups = await mapConcurrently(
     array,
-    untilRejected(async (value: T, index: number) => {
+    async (value, index) => {
       return Array.from(await mapper(value, index, array))
-    }),
+    },
     options
   )
+  return groups.flat()
 }

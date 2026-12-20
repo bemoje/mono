@@ -1,7 +1,4 @@
-import { assertConcurrency } from '../internal/assertConcurrency'
-import { filterAsync } from 'es-toolkit/array/filterAsync'
-import { stopContext } from '../internal/stopContext'
-import { untilRejected } from '../internal/untilRejected'
+import { mapConcurrently } from '../internal/mapConcurrently'
 
 /**
  * Keeps the values the predicate holds for, in order. After `ctx.stop()` no predicate starts; with no `concurrency`
@@ -17,13 +14,14 @@ export async function filterArrayAsync<T>(
   ) => boolean | PromiseLike<boolean>,
   options?: { concurrency?: number }
 ): Promise<T[]> {
-  assertConcurrency(options?.concurrency)
-  const { ctx, isStopped } = stopContext()
-  return await filterAsync(
+  const holds = await mapConcurrently(
     array,
-    untilRejected(async (value: T, index: number) => {
-      return !isStopped() && (await predicate(value, index, array, ctx))
-    }),
+    (value, index, ctx) => {
+      return predicate(value, index, array, ctx)
+    },
     options
   )
+  return array.filter((_value, index) => {
+    return holds[index]
+  })
 }

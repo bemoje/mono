@@ -1,0 +1,194 @@
+import assert from 'node:assert'
+import { describe } from 'vitest'
+import { expect } from 'vitest'
+import { it } from 'vitest'
+import { mapConcurrently } from './mapConcurrently'
+
+// Lets every promise that can run, run: no timer, so no clock to wait on
+const settle = async () => {
+  for (let turn = 0; turn < 20; turn++) {
+    await Promise.resolve()
+  }
+}
+
+const gatesOf = (count: number) => {
+  return Array.from({ length: count }, () => {
+    return Promise.withResolvers<number>()
+  })
+}
+
+describe(mapConcurrently.name, () => {
+  it('examples', async () => {
+    await expect(
+      (async () => {
+        const doubled = await mapConcurrently([1, 2, 3], async (value) => {
+          return value * 2
+        })
+        assert.deepStrictEqual(doubled, [2, 4, 6], 'in order')
+        const untilTwo = await mapConcurrently(
+          [1, 2, 3],
+          (value, _index, ctx) => {
+            if (value === 2) {
+              ctx.stop()
+            }
+            return value
+          },
+          { concurrency: 1 }
+        )
+        assert.deepStrictEqual(untilTwo, [1, 2], 'stopped')
+      })()
+    ).resolves.toBeUndefined()
+  })
+
+  it('should give the results in the input order', async () => {
+    const gates = gatesOf(3)
+    const result = mapConcurrently(gates, (gate) => {
+      return gate.promise
+    })
+    gates[2]?.resolve(2)
+    gates[0]?.resolve(0)
+    gates[1]?.resolve(1)
+    expect(await result).toEqual([0, 1, 2])
+  })
+
+  it('should start all at once with no concurrency, each up to its first await before the next', async () => {
+    const events: string[] = []
+    const result = mapConcurrently([0, 1, 2], async (value) => {
+      events.push(`start ${value}`)
+      await Promise.resolve()
+      events.push(`end ${value}`)
+    })
+    expect(events).toEqual(['start 0', 'start 1', 'start 2'])
+    await result
+    expect(events).toEqual(['start 0', 'start 1', 'start 2', 'end 0', 'end 1', 'end 2'])
+  })
+
+  it('should run at most concurrency at once, starting the next in index order when one finishes', async () => {
+    const gates = gatesOf(4)
+    const started: number[] = []
+    let running = 0
+    let mostRunning = 0
+    const result = mapConcurrently(
+      gates,
+      async (gate, index) => {
+        started.push(index)
+        running++
+        mostRunning = Math.max(mostRunning, running)
+        const value = await gate.promise
+        running--
+        return value
+      },
+      { concurrency: 2 }
+    )
+    await settle()
+    expect(started).toEqual([0, 1])
+    gates[1]?.resolve(1)
+    await settle()
+    expect(started).toEqual([0, 1, 2])
+    gates[0]?.resolve(0)
+    await settle()
+    expect(started).toEqual([0, 1, 2, 3])
+    gates[2]?.resolve(2)
+    gates[3]?.resolve(3)
+    expect(await result).toEqual([0, 1, 2, 3])
+    expect(mostRunning).toBe(2)
+  })
+
+  it('should reject with a RangeError on a concurrency that is not a whole number above 0, starting none', async () => {
+    let calls = 0
+    const count = () => {
+      calls++
+    }
+    for (const concurrency of [0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY]) {
+      const result = mapConcurrently([1], count, { concurrency })
+      await expect(result).rejects.toThrow(RangeError)
+    }
+    await expect(mapConcurrently([1], count, { concurrency: 0 })).rejects.toThrow(
+      'concurrency must be a whole number above 0, got 0'
+    )
+    expect(calls).toBe(0)
+  })
+
+  it('should start none after a rejection or a synchronous throw', async () => {
+    const started: number[] = []
+    const rejecting = async (value: number) => {
+      started.push(value)
+      throw new Error(`rejected ${value}`)
+    }
+    await expect(mapConcurrently([0, 1, 2], rejecting, { concurrency: 1 })).rejects.toThrow('rejected 0')
+    expect(started).toEqual([0])
+    const thrown: number[] = []
+    const throwing = (value: number) => {
+      thrown.push(value)
+      throw new Error(`thrown ${value}`)
+    }
+    await expect(mapConcurrently([0, 1, 2], throwing)).rejects.toThrow('thrown 0')
+    expect(thrown).toEqual([0])
+  })
+
+  it('should reject with the first rejection, leaving none unhandled', async () => {
+    const unhandled: unknown[] = []
+    const record = (reason: unknown) => {
+      unhandled.push(reason)
+    }
+    process.on('unhandledRejection', record)
+    const gates = gatesOf(3)
+    const result = mapConcurrently(gates, (gate) => {
+      return gate.promise
+    })
+    gates[1]?.reject(new Error('first'))
+    gates[0]?.reject(new Error('second'))
+    gates[2]?.reject(new Error('third'))
+    await expect(result).rejects.toThrow('first')
+    // Node reports an unhandled rejection once the microtasks have run
+    await new Promise((resolve) => {
+      setImmediate(resolve)
+    })
+    process.off('unhandledRejection', record)
+    expect(unhandled).toEqual([])
+  })
+
+  it('should start none after ctx.stop(), giving the results of those started', async () => {
+    const gates = gatesOf(4)
+    const started: number[] = []
+    const result = mapConcurrently(
+      gates,
+      async (gate, index, ctx) => {
+        started.push(index)
+        const value = await gate.promise
+        if (index === 1) {
+          ctx.stop()
+        }
+        return value
+      },
+      { concurrency: 2 }
+    )
+    gates[1]?.resolve(1)
+    await settle()
+    gates[0]?.resolve(0)
+    expect(await result).toEqual([0, 1])
+    expect(started).toEqual([0, 1])
+
+    const startedAtOnce: number[] = []
+    const stoppedEarly = await mapConcurrently([0, 1, 2, 3], async (value, _index, ctx) => {
+      startedAtOnce.push(value)
+      if (value === 1) {
+        ctx.stop()
+      }
+      await Promise.resolve()
+      return value
+    })
+    expect(stoppedEarly).toEqual([0, 1])
+    expect(startedAtOnce).toEqual([0, 1])
+  })
+
+  it('should give an empty array for an empty input, starting none', async () => {
+    let calls = 0
+    const count = () => {
+      calls++
+    }
+    expect(await mapConcurrently([], count)).toEqual([])
+    expect(await mapConcurrently([], count, { concurrency: 2 })).toEqual([])
+    expect(calls).toBe(0)
+  })
+})

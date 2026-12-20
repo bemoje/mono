@@ -369,7 +369,6 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@bemoje/iter@workspace:libs/iter"
   dependencies:
-    es-toolkit: "npm:^1.53.2"
     iter-tools: "npm:^7.5.4"
     tsup: "npm:^9.0.0"
   languageName: unknown

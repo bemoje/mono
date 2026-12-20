@@ -44,8 +44,15 @@ describe(indexOf.name, () => {
   it('should refuse a collection it has no form for', () => {
     const loose = indexOf as (collection: object, value: unknown) => unknown
     expect(() => {
+      return loose(generate(), 1)
+    }).toThrow(
+      new TypeError(
+        'indexOf takes an array: another iterable goes to a form of its own, such as indexOf.iterable.'
+      )
+    )
+    expect(() => {
       return loose(new Set([1]), 1)
-    }).toThrow(TypeError)
+    }).toThrow(new TypeError('indexOf does not take a Set.'))
   })
 
   it('should carry its forms for other iterables', () => {
