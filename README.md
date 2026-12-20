@@ -10,7 +10,7 @@ TypeScript utility libraries monorepo. Libraries are published to npm under the 
 
 <!-- TOC_START generated, overwritten -->
 
-- [mono](#mono)
+- [mono](#reponamestart-generated-overwritten---mono---reponameend)
   - [Table of Contents](#table-of-contents)
   - [Apps](#apps)
   - [Scripts](#scripts)

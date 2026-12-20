@@ -15,6 +15,10 @@
     "PUSHING": {
       "what": "Running `git push`.",
       "seenBy": "the reader"
+    },
+    "MAIN": {
+      "what": "When working on the 'main' git branch.",
+      "seenBy": "command"
     }
   },
   "laws": [
@@ -89,7 +93,11 @@
       "enforced": {
         "by": "reader"
       },
-      "made": "2026-12-12"
+      "made": "2026-12-12",
+      "repealed": {
+        "on": "2026-12-20",
+        "why": "Not needed."
+      }
     }
   ]
 }
