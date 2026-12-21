@@ -1,4 +1,4 @@
-import type { ConfigProblem } from './ConfigProblem'
+import type { ConfigProblem } from '../types/ConfigProblem'
 import type { ReportedFiles } from './ReportedFiles'
 import type { ReportedTag } from './ReportedTag'
 import type { ReportedTests } from './ReportedTests'

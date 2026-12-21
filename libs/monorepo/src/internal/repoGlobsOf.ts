@@ -1,6 +1,6 @@
-import { REPO_GLOBS_BY_ROOT } from './internal/REPO_GLOBS_BY_ROOT'
-import type { RepoGlobs } from './types/RepoGlobs'
-import { getRepoRootDirpath } from './getRepoRootDirpath'
+import { REPO_GLOBS_BY_ROOT } from './REPO_GLOBS_BY_ROOT'
+import type { RepoGlobs } from './RepoGlobs'
+import { getRepoRootDirpath } from '../getRepoRootDirpath'
 
 /**
  * The globs of the commands of the repo, made when the run started (`loadRepoGlobs`).

@@ -1,7 +1,7 @@
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'
-import { todoTestsOf } from '../todoTestsOf'
+import { todoTestsOf } from './todoTestsOf'
 
 describe(todoTestsOf.name, () => {
   it('should find it.todo, test.todo, describe.todo and it.concurrent.todo with their line and name', () => {

@@ -1,11 +1,10 @@
 import fs from 'fs-extra'
 import { getEmptyWorkspaceFiles } from './getEmptyWorkspaceFiles'
 
-/** Deletes the empty files of the workspaces (`getEmptyWorkspaceFiles`), and returns them. */
-export async function deleteEmptyWorkspaceFiles(): Promise<string[]> {
-  const files = getEmptyWorkspaceFiles()
-  for (const file of files) {
+/** Deletes the empty files of the workspaces (`getEmptyWorkspaceFiles`), and gives `onDeleted` each as it is deleted. */
+export async function deleteEmptyWorkspaceFiles(onDeleted: (file: string) => void): Promise<void> {
+  for (const file of getEmptyWorkspaceFiles()) {
     await fs.remove(file)
+    onDeleted(file)
   }
-  return files
 }

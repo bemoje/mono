@@ -5,11 +5,10 @@ import { listRepoFiles } from './listRepoFiles'
 const FILES_READ_AT_ONCE = 32
 
 /**
- * Replaces the em dash with a hyphen in the files of the repo, and returns the files it edited. A file that git lists
- * and that is not on disk is not among them.
+ * Replaces the em dash with a hyphen in the files of the repo, and gives `onEdited` each file as it is edited. A file
+ * that git lists and that is not on disk is not among them.
  */
-export async function replaceEmDashesInRepoFiles(): Promise<string[]> {
-  const edited: string[] = []
+export async function replaceEmDashesInRepoFiles(onEdited: (file: string) => void): Promise<void> {
   await forEachAsync(
     listRepoFiles(),
     async (file) => {
@@ -20,12 +19,11 @@ export async function replaceEmDashesInRepoFiles(): Promise<string[]> {
       const replaced = text.replaceAll(String.fromCharCode(8212), '-')
       if (replaced !== text) {
         await fs.writeFile(file, replaced, 'utf8')
-        edited.push(file)
+        onEdited(file)
       }
     },
     { concurrency: FILES_READ_AT_ONCE }
   )
-  return edited
 }
 
 /** The text of a file; undefined for a folder, or a file that is not UTF-8 text (decoding it would change more). */

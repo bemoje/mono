@@ -1,5 +1,5 @@
-import repo from '../../../repo.config.ts'
-import { renderLines } from './internal/renderLines'
+import repo from '../../../../repo.config.ts'
+import { renderLines } from './renderLines'
 
 /** The tsup.config.ts of a new lib: the base that every lib of the repo spreads (tsup.config.ts). */
 export function renderTsupConfigOfNewLib(): string {

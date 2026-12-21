@@ -3,7 +3,7 @@ import { getDependencyGraphFull } from './getDependencyGraphFull'
 import { getImportDependencyGraph } from './getImportDependencyGraph'
 import { getRepoRootDirpath } from './getRepoRootDirpath'
 import { isTestFile } from './isTestFile'
-import { repoGlobsOf } from './repoGlobsOf'
+import { repoGlobsOf } from './internal/repoGlobsOf'
 
 /**
  * What each file of the repo imports of the repo, for the selection of the tests a change affects: the import graph of

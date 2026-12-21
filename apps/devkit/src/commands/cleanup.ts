@@ -17,30 +17,31 @@ const LIB_EXPORTS_RULE =
  * @throws {Error} For what breaks the rule of what a lib exports, after the rest is written.
  */
 export async function cleanupAction({ logger }: RunContextOf<DevkitCommands['cleanup']>): Promise<void> {
-  for (const file of await deleteEmptyWorkspaceFiles()) {
+  await deleteEmptyWorkspaceFiles((file) => {
     logger.log(file, '(deleted)')
-  }
-  for (const { path, error } of await removeLeftoverWorktreeFolders()) {
+  })
+  await removeLeftoverWorktreeFolders(({ path, error }) => {
     if (error === undefined) {
       logger.log(path, '(deleted)')
     } else {
       logger.log(path, '(not deleted, in use)', error)
     }
-  }
-  for (const file of await replaceEmDashesInRepoFiles()) {
+  })
+  await replaceEmDashesInRepoFiles((file) => {
     logger.log(file, '(edited)')
-  }
+  })
   await writeIndexFiles(logger)
 }
 
 async function writeIndexFiles(logger: RunContext['logger']): Promise<void> {
-  const { written, removed, problems } = await writeLibIndexFiles()
-  for (const file of written) {
-    logger.log(file)
-  }
-  for (const file of removed) {
-    logger.log(`${file}: removed`)
-  }
+  const problems = await writeLibIndexFiles({
+    onWritten: (file) => {
+      logger.log(file)
+    },
+    onRemoved: (file) => {
+      logger.log(`${file}: removed`)
+    },
+  })
   for (const { message } of problems) {
     logger.error(message)
   }

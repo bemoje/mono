@@ -2,7 +2,7 @@ import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { insertLibImports } from '../insertLibImports'
 import { it } from 'vitest'
-import type { LibImport } from '../types/LibImport'
+import type { LibImport } from '../internal/LibImport'
 
 const lib = (packageName: string, name: string, isType = false): LibImport => {
   return {

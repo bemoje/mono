@@ -1,4 +1,4 @@
-import type { WorkspaceKind } from './WorkspaceKind'
+import type { WorkspaceKind } from '../types/WorkspaceKind'
 
 /** A workspace of the repo, by its path from the root, with its name and its kind (`Workspace.kind`). */
 export interface ReportedWorkspace {

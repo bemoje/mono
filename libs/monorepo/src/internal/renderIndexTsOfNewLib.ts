@@ -1,4 +1,4 @@
-import { renderLines } from './internal/renderLines'
+import { renderLines } from './renderLines'
 
 /**
  * The src/index.ts of a new lib, as `dk cleanup` writes it for a lib that exports nothing: a module, and not an empty

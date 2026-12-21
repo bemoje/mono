@@ -1,7 +1,7 @@
 import type { LibPlatform } from './types/LibPlatform'
 import type { NodeTie } from './types/NodeTie'
 import type { Workspace } from './Workspace'
-import { describeNodeTies } from './describeNodeTies'
+import { describeNodeTies } from './internal/describeNodeTies'
 
 /**
  * The platform each lib declares in its package.json (`"devkit": { "platform": "node" | "neutral" }`) against what

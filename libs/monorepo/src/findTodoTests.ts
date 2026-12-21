@@ -1,6 +1,6 @@
-import type { TodoTest } from './types/TodoTest'
+import type { TodoTest } from './internal/TodoTest'
 import fs from 'fs-extra'
-import { todoTestsOf } from './todoTestsOf'
+import { todoTestsOf } from './internal/todoTestsOf'
 
 /**
  * The tests of the files that are only named (`todoTestsOf`): a subtask owes each, and the tests subtask of its work

@@ -1,6 +1,6 @@
 import { describe } from 'vitest'
 import { expect } from 'vitest'
-import { findLeftoverWorktreeFolders } from '../findLeftoverWorktreeFolders'
+import { findLeftoverWorktreeFolders } from './findLeftoverWorktreeFolders'
 import { it } from 'vitest'
 
 const dir = 'C:/repo/.claude/worktrees'

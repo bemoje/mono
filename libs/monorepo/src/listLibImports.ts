@@ -1,5 +1,5 @@
 import repo from '../../../repo.config.ts'
-import type { LibImport } from './types/LibImport'
+import type { LibImport } from './internal/LibImport'
 import fse from 'fs-extra'
 
 /** The folder of a lib whose files export types, as the part of a path from the lib's folder. */

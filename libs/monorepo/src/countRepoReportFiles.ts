@@ -1,6 +1,6 @@
-import type { RepoReport } from './types/RepoReport'
-import type { ReportedFiles } from './types/ReportedFiles'
-import type { ReportedTag } from './types/ReportedTag'
+import type { RepoReport } from './internal/RepoReport'
+import type { ReportedFiles } from './internal/ReportedFiles'
+import type { ReportedTag } from './internal/ReportedTag'
 
 /** A report of the repo (`createRepoReport`) with the number of files in place of each list of files. */
 export function countRepoReportFiles(report: RepoReport): Omit<RepoReport, 'tags' | 'tools'> & {

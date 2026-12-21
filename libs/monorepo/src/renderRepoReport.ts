@@ -1,19 +1,22 @@
 import repo from '../../../repo.config.ts'
-import type { RepoReport } from './types/RepoReport'
-import type { ReportedTests } from './types/ReportedTests'
+import type { RepoReport } from './internal/RepoReport'
+import type { ReportedTests } from './internal/ReportedTests'
 import { formatTagQuery } from '@bemoje/tags/formatTagQuery'
 import { renderColumns } from './renderColumns'
+
+/** Whether the files are listed, or only counted. */
+type ListOptions = { readonly isListed: boolean }
 
 /**
  * The text of a report of the repo (`createRepoReport`): what repo.config.ts declares, what follows from it, and the
  * files of each tool. The files are counted, or listed with `isListed`.
  */
-export function renderRepoReport(report: RepoReport, { isListed }: { isListed: boolean }): string {
-  return [...declared(report, isListed), '', ...derived(report), '', ...ofTools(report, isListed)].join('\n')
+export function renderRepoReport(report: RepoReport, options: ListOptions): string {
+  return [...declared(report, options), '', ...derived(report), '', ...ofTools(report, options)].join('\n')
 }
 
 /** What repo.config.ts declares, and what devkit provides. */
-function declared({ root, tags, placeholders }: RepoReport, isListed: boolean): string[] {
+function declared({ root, tags, placeholders }: RepoReport, { isListed }: ListOptions): string[] {
   const tagRows = (isProvided: boolean) => {
     const of = tags.filter((tag) => {
       return tag.isProvided === isProvided
@@ -77,7 +80,7 @@ function derived({ untagged, workspaces, testReads }: RepoReport): string[] {
 }
 
 /** The files of each tool and those that decide the result of the tests: their numbers, or the lists. */
-function ofTools({ tools }: RepoReport, isListed: boolean): string[] {
+function ofTools({ tools }: RepoReport, { isListed }: ListOptions): string[] {
   if (!isListed) {
     return [
       'Files of each tool (--files lists them)',

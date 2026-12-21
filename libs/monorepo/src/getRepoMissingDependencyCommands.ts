@@ -11,9 +11,11 @@ import { getPackageManager } from './getPackageManager'
  * (`getMissingDependencyCommands`). It follows the imports of the entry point of each workspace in 'libs' (index.ts)
  * and 'apps' (main.ts), every one but the playground (a workspace whose package.json has the tag `playground` of
  * repo.config.ts: tried out by hand). The config is read as every command reads it: its problems are left to the
- * commands that check it.
+ * commands that check it. `onFound` is given each command as it is found, workspace by workspace.
  */
-export async function getRepoMissingDependencyCommands(): Promise<ProgramCall[]> {
+export async function getRepoMissingDependencyCommands(
+  onFound: (command: ProgramCall) => void
+): Promise<ProgramCall[]> {
   // Analyzed once for the whole repo, instead of once per workspace. Its workspaces are the ones looked at.
   const graph = await createDependencyGraph()
   const packageManager = getPackageManager()
@@ -24,7 +26,10 @@ export async function getRepoMissingDependencyCommands(): Promise<ProgramCall[]>
       continue
     }
     const imports = await getImportsRecursively([ws.entryPoint], { graph })
-    commands.push(...getMissingDependencyCommands(ws, imports.local, packageManager))
+    for (const command of getMissingDependencyCommands(ws, imports.local, packageManager)) {
+      onFound(command)
+      commands.push(command)
+    }
   }
   return commands
 }

@@ -1,4 +1,4 @@
-import type { NodeTie } from './types/NodeTie'
+import type { NodeTie } from '../types/NodeTie'
 
 /** The ties of a lib as lines to read: grouped by built-in, package and lib, one example chain for each package. */
 export function describeNodeTies(ties: readonly NodeTie[]): string[] {

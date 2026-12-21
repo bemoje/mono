@@ -1,5 +1,5 @@
 import type { PublishOutcome } from './types/PublishOutcome'
-import type { PublishPlan } from './types/PublishPlan'
+import type { PublishPlan } from './internal/PublishPlan'
 import type { Workspace } from './Workspace'
 import type { WorkspaceTaskReport } from './types/WorkspaceTaskReport'
 import { formatRunSummary } from './internal/formatRunSummary'

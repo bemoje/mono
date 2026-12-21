@@ -1,4 +1,4 @@
-import type { BuildKindOptions } from './types/BuildKindOptions'
+import type { BuildKindOptions } from './internal/BuildKindOptions'
 import type { Workspace } from './Workspace'
 import type { WorkspaceKind } from './types/WorkspaceKind'
 

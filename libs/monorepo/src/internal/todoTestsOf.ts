@@ -1,4 +1,4 @@
-import type { TodoTest } from './types/TodoTest'
+import type { TodoTest } from './TodoTest'
 import ts from 'typescript'
 
 /** The functions of vitest whose `.todo` names a test that has no body yet. */

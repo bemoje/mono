@@ -1,6 +1,6 @@
-import type { ConfigProblem } from './ConfigProblem'
+import type { ConfigProblem } from '../types/ConfigProblem'
 import type { RepoTag } from './RepoTag'
-import type { RepoTags } from './RepoTags'
+import type { RepoTags } from '../types/RepoTags'
 import type { TagQuery } from '@bemoje/tags/TagQuery'
 import type { TestGlobs } from './TestGlobs'
 import type { ToolGlobs } from './ToolGlobs'

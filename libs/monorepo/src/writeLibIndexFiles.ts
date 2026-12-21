@@ -12,27 +12,30 @@ import upath from 'upath'
 
 /**
  * Writes the src/index.ts and src/tests/index.test.ts of every lib, and the `exports` of its package.json, as the files
- * directly in its src/ and src/types/ make them, and removes the old src/index.test.ts: the job of `dk cleanup`. What
- * breaks the rule of what a lib exports, which no writing fixes, is returned: everything else is written first.
- *
- * @returns The files written and removed, from the root, and the problems.
+ * directly in its src/ and src/types/ make them, and removes the old src/index.test.ts: the job of `dk cleanup`. Each
+ * file is given, from the root, to `onWritten` or `onRemoved`, lib by lib. What breaks the rule of what a lib exports,
+ * which no writing fixes, is returned: everything else is written first.
  */
-export async function writeLibIndexFiles(): Promise<{
-  written: string[]
-  removed: string[]
-  problems: ConfigProblem[]
-}> {
-  const written: string[] = []
-  const removed: string[] = []
+export async function writeLibIndexFiles({
+  onWritten,
+  onRemoved,
+}: {
+  onWritten: (file: string) => void
+  onRemoved: (file: string) => void
+}): Promise<ConfigProblem[]> {
   const problems: ConfigProblem[] = []
   for (const workspace of getLibWorkspaces()) {
     const files = createLibIndexFiles(workspace)
     problems.push(...files.problems)
-    written.push(...(await writeIndexFiles(workspace, files)))
+    for (const file of await writeIndexFiles(workspace, files)) {
+      onWritten(file)
+    }
     const oldIndexTest = removeOldIndexTest(workspace)
-    removed.push(...(oldIndexTest ? [oldIndexTest] : []))
+    if (oldIndexTest) {
+      onRemoved(oldIndexTest)
+    }
   }
-  return { written, removed, problems }
+  return problems
 }
 
 /** Writes the index files of a lib that are not as they should be, and returns them, from the root. */

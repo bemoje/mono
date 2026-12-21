@@ -1,10 +1,10 @@
-import repo from '../../../repo.config.ts'
-import { RepoProvidedTag } from './RepoProvidedTag'
-import type { ReportedTag } from './types/ReportedTag'
+import repo from '../../../../repo.config.ts'
+import { RepoProvidedTag } from '../RepoProvidedTag'
+import type { ReportedTag } from './ReportedTag'
 import type { TagDefinition } from '@bemoje/tags/TagDefinition'
 import { formatTagDefinition } from '@bemoje/tags/formatTagDefinition'
-import { loadRepoGlobs } from './loadRepoGlobs'
-import { loadRepoIndex } from './loadRepoIndex'
+import { loadRepoGlobs } from '../loadRepoGlobs'
+import { loadRepoIndex } from '../loadRepoIndex'
 
 /**
  * Every tag of a repo, those of its repo.config.ts first, then those devkit provides, each with what it means, its

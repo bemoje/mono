@@ -1,4 +1,4 @@
-import { getLibWorkspaces } from './getLibWorkspaces'
+import { getLibWorkspaces } from '../getLibWorkspaces'
 
 /**
  * The npm scope that the libs of the repo are published under, e.g. '@bemoje'.

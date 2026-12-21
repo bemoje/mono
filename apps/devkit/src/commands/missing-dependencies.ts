@@ -18,10 +18,9 @@ import { toError } from '@bemoje/object/toError'
 export async function missingDependenciesAction({
   logger,
 }: RunContextOf<DevkitCommands['missing-dependencies']>): Promise<void> {
-  const commands = await getRepoMissingDependencyCommands()
-  for (const command of commands) {
+  const commands = await getRepoMissingDependencyCommands((command) => {
     logger.info(command.typed)
-  }
+  })
   await runProgramCalls(commands, logger)
 }
 

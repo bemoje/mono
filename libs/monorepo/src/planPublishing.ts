@@ -1,5 +1,5 @@
 import repo from '../../../repo.config.ts'
-import type { PublishPlan } from './types/PublishPlan'
+import type { PublishPlan } from './internal/PublishPlan'
 import type { Workspace } from './Workspace'
 import fs from 'fs-extra'
 import { getPrivateWorkspaceDependencies } from './getPrivateWorkspaceDependencies'
