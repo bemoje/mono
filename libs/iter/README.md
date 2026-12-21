@@ -18,8 +18,15 @@ Typed filter, map, reduce, sort, find, flatMap and more for arrays, objects, Map
 - [**find**](./src/find.ts): The first value the predicate holds for, or `undefined`. A type guard narrows. For an array, a Map, a Set or a plain object. `find.iterable` and `find.asyncIterable` take those.
 - [**findAsync**](./src/findAsync.ts): The first value the awaited predicate holds for, or `undefined`. For an array, a Map, a Set or a plain object. `findAsync.iterable` takes that.
 - [**findIndexAsync**](./src/findIndexAsync.ts): As `Array.prototype.findIndex`, async: the least index the predicate holds for, or `-1`. `concurrency` caps how many predicates run at once; they start in index order, and none starts once its index cannot be the answer or one has rejected. With no `concurrency` all start at once.
+- [**findIndices**](./src/findIndices.ts): Every index the predicate holds for, ascending, or `[]`. For an array. `findIndices.iterable` and `findIndices.asyncIterable` take those.
+- [**findIndicesAsync**](./src/findIndicesAsync.ts): Every index the awaited predicate holds for, ascending, or `[]`. All predicates run; `concurrency` caps how many at once. For an array.
+- [**findKey**](./src/findKey.ts): The first key whose value the predicate holds for, or `undefined`. For a Map or a plain object.
+- [**findKeyAsync**](./src/findKeyAsync.ts): The first key whose value the awaited predicate holds for, or `undefined`. For a Map or a plain object.
 - [**findLast**](./src/findLast.ts): The last value the predicate holds for, or `undefined`. A type guard narrows. For an array, a Map, a Set or a plain object.
 - [**findLastAsync**](./src/findLastAsync.ts): The last value the awaited predicate holds for, or `undefined`. For an array, a Map, a Set or a plain object.
+- [**findLastIndexAsync**](./src/findLastIndexAsync.ts): As `Array.prototype.findLastIndex`, async: the greatest index the predicate holds for, or `-1`. `concurrency` caps how many predicates run at once; they start from the last index down, and none starts once its index cannot be the answer or one has rejected. With no `concurrency` all start at once.
+- [**findLastKey**](./src/findLastKey.ts): The last key whose value the predicate holds for, or `undefined`. For a Map or a plain object.
+- [**findLastKeyAsync**](./src/findLastKeyAsync.ts): The last key whose value the awaited predicate holds for, or `undefined`. For a Map or a plain object.
 - [**flatMap**](./src/flatMap.ts): A new collection of everything the mapper gives for each value: pairs for a Map and an object. For an array, a Map, a Set or a plain object. `flatMap.iterable` and `flatMap.asyncIterable` take those.
 - [**flatMapAsync**](./src/flatMapAsync.ts): A new collection of everything the awaited mapper gives for each value: pairs for a Map and an object. For an array, a Map, a Set or a plain object. `flatMapAsync.iterable` takes that.
 - [**forEach**](./src/forEach.ts): Calls the callback for each value. For an array, a Map, a Set or a plain object. `forEach.iterable` and `forEach.asyncIterable` take those.
@@ -54,7 +61,7 @@ npm install @bemoje/iter
 
 ## Usage
 
-One function for each helper takes an array, a Map, a Set or a plain object, and gives the same kind back: `filter`, `map`, `reduce`, `sort`, `sortBy`, `find`, `every`, `flatMap`, `concat` and the rest, each with an `Async` form where a callback can be awaited (`filterAsync`, `mapAsync`). `filterKeys`, `mapKeys`, `sortKeys`, `keyOf` and `lastKeyOf` work on the keys of a Map or an object. A callback gets what the native method of its container gives: `(value, index, array)`, `(value, key, map)`, `(value, key, set)`, `(value, key, object)`.
+One function for each helper takes an array, a Map, a Set or a plain object, and gives the same kind back: `filter`, `map`, `reduce`, `sort`, `sortBy`, `find`, `every`, `flatMap`, `concat` and the rest, each with an `Async` form where a callback can be awaited (`filterAsync`, `mapAsync`). `filterKeys`, `mapKeys`, `sortKeys`, `keyOf`, `lastKeyOf`, `findKey` and `findLastKey` work on the keys of a Map or an object. A callback gets what the native method of its container gives: `(value, index, array)`, `(value, key, map)`, `(value, key, set)`, `(value, key, object)`.
 
 Any other iterable has a form of its own on the helper, since its type cannot tell it from an array, a Map or a Set: `map.iterable` for an Iterable (lazy where it can be), `map.asyncIterable` for an AsyncIterable. The property says what is read; `Async` in the name says the callback is awaited: `mapAsync.iterable` reads an ordinary iterable with an awaited mapper. Handing an iterable to `map` itself does not compile.
 
