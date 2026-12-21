@@ -96,7 +96,7 @@ export const chipCounts = computed(() => {
 })
 
 /** The line of the thing the address names: by the first event of a line or by any event behind it. */
-export const namedRow = computed(() => {
+const namedRow = computed(() => {
   return rowByNameOrEventId.value.get(selectedName.value)
 })
 
