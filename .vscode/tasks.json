@@ -61,13 +61,9 @@
       "args": [],
       "detail": "Insert the imports of the libs the file uses (.ts)",
       "presentation": {
-        "echo": true,
+        "echo": false,
         "reveal": "silent",
-        "showReuseMessage": true,
-        "close": false,
-        "focus": false,
-        "panel": "shared",
-        "clear": true
+        "close": true
       },
       "problemMatcher": []
     }

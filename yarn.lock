@@ -219,7 +219,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@bemoje/composition@workspace:libs/composition":
+"@bemoje/composition@workspace:^, @bemoje/composition@workspace:libs/composition":
   version: 0.0.0-use.local
   resolution: "@bemoje/composition@workspace:libs/composition"
   dependencies:
@@ -250,7 +250,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@bemoje/crypto@workspace:libs/crypto":
+"@bemoje/crypto@workspace:^, @bemoje/crypto@workspace:libs/crypto":
   version: 0.0.0-use.local
   resolution: "@bemoje/crypto@workspace:libs/crypto"
   dependencies:
@@ -478,7 +478,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@bemoje/profiler@workspace:libs/profiler":
+"@bemoje/profiler@workspace:^, @bemoje/profiler@workspace:libs/profiler":
   version: 0.0.0-use.local
   resolution: "@bemoje/profiler@workspace:libs/profiler"
   dependencies:
@@ -516,7 +516,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@bemoje/regex@workspace:libs/regex":
+"@bemoje/regex@workspace:^, @bemoje/regex@workspace:libs/regex":
   version: 0.0.0-use.local
   resolution: "@bemoje/regex@workspace:libs/regex"
   dependencies:
@@ -593,7 +593,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@bemoje/template@workspace:libs/template":
+"@bemoje/template@workspace:^, @bemoje/template@workspace:libs/template":
   version: 0.0.0-use.local
   resolution: "@bemoje/template@workspace:libs/template"
   dependencies:
@@ -7125,6 +7125,38 @@ __metadata:
   dependencies:
     "@bemoje/array": "workspace:^"
     "@bemoje/cli": "workspace:^"
+    "@bemoje/cli-config": "workspace:^"
+    "@bemoje/composition": "workspace:^"
+    "@bemoje/config": "workspace:^"
+    "@bemoje/crypto": "workspace:^"
+    "@bemoje/date": "workspace:^"
+    "@bemoje/decorators": "workspace:^"
+    "@bemoje/eslint": "workspace:^"
+    "@bemoje/fn": "workspace:^"
+    "@bemoje/fs": "workspace:^"
+    "@bemoje/is": "workspace:^"
+    "@bemoje/iter": "workspace:^"
+    "@bemoje/map": "workspace:^"
+    "@bemoje/monorepo": "workspace:^"
+    "@bemoje/node": "workspace:^"
+    "@bemoje/number": "workspace:^"
+    "@bemoje/object": "workspace:^"
+    "@bemoje/os": "workspace:^"
+    "@bemoje/path": "workspace:^"
+    "@bemoje/profiler": "workspace:^"
+    "@bemoje/prompt": "workspace:^"
+    "@bemoje/queue": "workspace:^"
+    "@bemoje/regex": "workspace:^"
+    "@bemoje/run": "workspace:^"
+    "@bemoje/stacktrace": "workspace:^"
+    "@bemoje/string": "workspace:^"
+    "@bemoje/table": "workspace:^"
+    "@bemoje/tags": "workspace:^"
+    "@bemoje/tasks": "workspace:^"
+    "@bemoje/template": "workspace:^"
+    "@bemoje/terminal": "workspace:^"
+    "@bemoje/tschema": "workspace:^"
+    "@bemoje/types": "workspace:^"
     "@google/genai": "npm:^3.6.1"
     "@sinclair/typebox": "npm:^0.34.52"
     "@types/command-exists": "npm:^1.2.3"
