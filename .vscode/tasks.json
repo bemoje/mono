@@ -53,6 +53,23 @@
         "clear": true
       },
       "problemMatcher": []
+    },
+    {
+      "label": "import_libs",
+      "type": "shell",
+      "command": "yarn dk import-libs ${relativeFile}",
+      "args": [],
+      "detail": "Insert the imports of the libs the file uses (.ts)",
+      "presentation": {
+        "echo": true,
+        "reveal": "silent",
+        "showReuseMessage": true,
+        "close": false,
+        "focus": false,
+        "panel": "shared",
+        "clear": true
+      },
+      "problemMatcher": []
     }
   ]
 }
