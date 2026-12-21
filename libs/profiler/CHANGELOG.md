@@ -1,5 +1,15 @@
 # @bemoje/profiler
 
+## 4.0.6
+
+### Patch Changes
+
+- Updated dependencies [d8078d8]
+- Updated dependencies [60eb7ed]
+- Updated dependencies [d8078d8]
+  - @bemoje/object@5.0.0
+  - @bemoje/types@5.0.1
+
 ## 4.0.5
 
 ### Patch Changes

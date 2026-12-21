@@ -1,5 +1,11 @@
 # @bemoje/types
 
+## 5.0.1
+
+### Patch Changes
+
+- d8078d8: `StringKeyOf` and `ObjectEntry` are spelled `keyof T & string`; the type is the same for a caller.
+
 ## 5.0.0
 
 ### Major Changes

@@ -80,15 +80,6 @@
       "why": "The tsup.config.ts imports the root config by its new name (tsup.config.ts, was tsup.config.base.ts); the build is the same."
     }
   ],
-  "@bemoje/iter": [
-    {
-      "since": "fb86a758445800bdd938fe72a0836699e9ecc1a6",
-      "files": {
-        "libs/iter/tsup.config.ts": "b7418d55c099f353c5105a0b941d345f80991f71ed835a24e03a90a0aba096b5"
-      },
-      "why": "The tsup.config.ts imports the root config by its new name (tsup.config.ts, was tsup.config.base.ts); the build is the same."
-    }
-  ],
   "@bemoje/node": [
     {
       "since": "fb86a758445800bdd938fe72a0836699e9ecc1a6",
@@ -103,15 +94,6 @@
       "since": "fb86a758445800bdd938fe72a0836699e9ecc1a6",
       "files": {
         "libs/number/tsup.config.ts": "b7418d55c099f353c5105a0b941d345f80991f71ed835a24e03a90a0aba096b5"
-      },
-      "why": "The tsup.config.ts imports the root config by its new name (tsup.config.ts, was tsup.config.base.ts); the build is the same."
-    }
-  ],
-  "@bemoje/object": [
-    {
-      "since": "971492a367f31e0b25ac452994cfaaf33099e24c",
-      "files": {
-        "libs/object/tsup.config.ts": "b7418d55c099f353c5105a0b941d345f80991f71ed835a24e03a90a0aba096b5"
       },
       "why": "The tsup.config.ts imports the root config by its new name (tsup.config.ts, was tsup.config.base.ts); the build is the same."
     }
@@ -193,15 +175,6 @@
       "since": "fb86a758445800bdd938fe72a0836699e9ecc1a6",
       "files": {
         "libs/tschema/tsup.config.ts": "b7418d55c099f353c5105a0b941d345f80991f71ed835a24e03a90a0aba096b5"
-      },
-      "why": "The tsup.config.ts imports the root config by its new name (tsup.config.ts, was tsup.config.base.ts); the build is the same."
-    }
-  ],
-  "@bemoje/types": [
-    {
-      "since": "971492a367f31e0b25ac452994cfaaf33099e24c",
-      "files": {
-        "libs/types/tsup.config.ts": "b7418d55c099f353c5105a0b941d345f80991f71ed835a24e03a90a0aba096b5"
       },
       "why": "The tsup.config.ts imports the root config by its new name (tsup.config.ts, was tsup.config.base.ts); the build is the same."
     }

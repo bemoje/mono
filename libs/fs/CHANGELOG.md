@@ -1,5 +1,13 @@
 # @bemoje/fs
 
+## 4.0.1
+
+### Patch Changes
+
+- Updated dependencies [d8078d8]
+- Updated dependencies [60eb7ed]
+  - @bemoje/object@5.0.0
+
 ## 4.0.0
 
 ### Major Changes

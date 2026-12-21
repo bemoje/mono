@@ -1,5 +1,14 @@
 # @bemoje/eslint
 
+## 6.0.1
+
+### Patch Changes
+
+- 60eb7ed: The examples of `no-index-imports`, `no-self-imports` and `unique-export-names` use `filter` of `@bemoje/iter`, which took the place of `filterObject`.
+- Updated dependencies [d8078d8]
+- Updated dependencies [60eb7ed]
+  - @bemoje/object@5.0.0
+
 ## 6.0.0
 
 ### Major Changes

@@ -1,5 +1,14 @@
 # @bemoje/decorators
 
+## 3.0.5
+
+### Patch Changes
+
+- Updated dependencies [4f4ff39]
+- Updated dependencies [d8078d8]
+  - @bemoje/map@4.0.0
+  - @bemoje/types@5.0.1
+
 ## 3.0.4
 
 ### Patch Changes

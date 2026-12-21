@@ -1,5 +1,17 @@
 # @bemoje/cli
 
+## 10.0.1
+
+### Patch Changes
+
+- 60eb7ed: `filterObject`, `mapObjectKeys` and `sortKeys` are gone from `@bemoje/object`: use `filter`, `mapKeys` and `sortKeys` of `@bemoje/iter`, which take an object. `filter` with a boolean predicate gives a `Partial` of the object. The cli uses `filter`.
+- Updated dependencies [d8078d8]
+- Updated dependencies [60eb7ed]
+- Updated dependencies [a3f5a2d]
+- Updated dependencies [60eb7ed]
+  - @bemoje/object@5.0.0
+  - @bemoje/iter@5.0.0
+
 ## 10.0.0
 
 ### Major Changes

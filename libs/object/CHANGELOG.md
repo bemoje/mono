@@ -1,5 +1,20 @@
 # @bemoje/object
 
+## 5.0.0
+
+### Major Changes
+
+- 60eb7ed: `filterObject`, `mapObjectKeys` and `sortKeys` are gone from `@bemoje/object`: use `filter`, `mapKeys` and `sortKeys` of `@bemoje/iter`, which take an object. `filter` with a boolean predicate gives a `Partial` of the object. The cli uses `filter`.
+
+### Minor Changes
+
+- d8078d8: `entriesOf`, `keysOf` and `valuesOf` take a Map too and give its entries, keys or values.
+
+### Patch Changes
+
+- Updated dependencies [d8078d8]
+  - @bemoje/types@5.0.1
+
 ## 4.3.0
 
 ### Minor Changes

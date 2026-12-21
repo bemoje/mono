@@ -1,5 +1,15 @@
 # @bemoje/composition
 
+## 5.0.4
+
+### Patch Changes
+
+- Updated dependencies [d8078d8]
+- Updated dependencies [60eb7ed]
+- Updated dependencies [d8078d8]
+  - @bemoje/object@5.0.0
+  - @bemoje/types@5.0.1
+
 ## 5.0.3
 
 ### Patch Changes
