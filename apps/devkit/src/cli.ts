@@ -412,24 +412,40 @@ export const cli = new Command('devkit')
             { onlyCtx: true }
           )
       })
-      .addCommand('df | deps-for', (cmd) => {
+      .addCommand('fd | file-deps', (cmd) => {
         return cmd
-          .setSummary('List imports recursively for specified entry points.')
-          .addArgument('[paths...]', { description: 'Entry points to analyze' })
+          .setSummary(
+            'Print what the given files import, followed through the repo, and which files import them, directly or through others.'
+          )
+          .setDescription(
+            'Prints filepaths (the files reached through imports, type-only ones too), the packages and workspaces they depend on, and dependents: every file of the repo that imports one of the given files, directly or through other files, test files included.'
+          )
+          .addArgument('<filepaths...>', {
+            description: 'Files of one workspace, paths from the repo root.',
+          })
           .setAction(
             async (ctx): Promise<void> => {
-              return await (await import('./commands/deps_for')).depsForAction(ctx)
+              return await (await import('./commands/file_deps')).fileDepsAction(ctx)
             },
             { onlyCtx: true }
           )
       })
 
-      .addCommand('d | deps', (cmd) => {
+      .addCommand('pd | pkg-deps', (cmd) => {
         return cmd
-          .setSummary('List all imported internal and external dependencies for each workspace.')
+          .setSummary(
+            'Print, per workspace, the workspaces and packages it depends on, and the workspaces that depend on it.'
+          )
+          .setDescription(
+            'Prints internal (workspaces), external (packages with versions) and node (built-ins) dependencies, and dependents: the workspaces that depend on it, directly or through others. Test files are not counted.'
+          )
+          .addArgument('[workspaces...]', {
+            description:
+              'A workspace by its directory name, its path or its package name. Default: every workspace.',
+          })
           .setAction(
             async (ctx): Promise<void> => {
-              return await (await import('./commands/deps')).depsAction(ctx)
+              return await (await import('./commands/pkg_deps')).pkgDepsAction(ctx)
             },
             { onlyCtx: true }
           )

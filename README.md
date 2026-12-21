@@ -127,8 +127,8 @@ ESLint lints a file that had a message every run, and one that came out with no 
   - `files` - Print the files of the repo that a query of tags selects.
   - `import-statements` - Print an import statement for each value export of every lib, by its package name.
   - `imported-files` - List the most imported files across the repo.
-  - `deps-for` - List imports recursively for specified entry points.
-  - `deps` - List all imported internal and external dependencies for each workspace.
+  - `file-deps` - Print what the given files import, followed through the repo, and which files import them, directly or through others.
+  - `pkg-deps` - Print, per workspace, the workspaces and packages it depends on, and the workspaces that depend on it.
   - `node-deps` - List all imported built-in node dependencies for each workspace.
   - `count-lines` - Count lines of code in the repo.
   - `unused-exports` - List the exports of libs that no file imports, and the files of libs and apps that only their own tests use.
