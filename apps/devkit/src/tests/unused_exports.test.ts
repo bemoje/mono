@@ -72,8 +72,11 @@ describe(unusedExportsAction.name, () => {
     expect(printed).not.toContain('A line of a published lib')
   })
 
-  it('should print the report as JSON', async () => {
-    vi.mocked(getUnusedExports).mockResolvedValue([found('array', { unused: [exported('arrSwap')] })])
+  it('should print every workspace looked at as JSON, one with nothing to show with empty lists', async () => {
+    vi.mocked(getUnusedExports).mockResolvedValue([
+      found('array', { unused: [exported('arrSwap')] }),
+      found('monorepo', { exportCount: 4 }),
+    ])
     const { printed } = await run([undefined], { json: true })
     expect(JSON.parse(printed)).toEqual([
       {
@@ -83,6 +86,15 @@ describe(unusedExportsAction.name, () => {
         published: true,
         exportCount: 10,
         imported_by_nothing: [exported('arrSwap')],
+        dead_files: [],
+      },
+      {
+        workspace: '@bemoje/monorepo',
+        path: 'libs/monorepo',
+        kind: 'lib',
+        published: false,
+        exportCount: 4,
+        imported_by_nothing: [],
         dead_files: [],
       },
     ])

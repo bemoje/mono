@@ -343,6 +343,10 @@ export const cli = new Command('devkit')
     return reports
       .setGroup('Report')
       .setSummary('Print a report on the repo: its config, files, imports, exports or lines of code.')
+      .setDescription(
+        'With --json, a report prints only its JSON to stdout, with every entry; a warning or an error goes to stderr. Without it, the text lists every entry too.'
+      )
+      .addOption('-j, --json', { description: 'Print the report as JSON.' })
       .addCommand('dt | details', (cmd) => {
         return cmd
           .setDescription(
@@ -352,7 +356,6 @@ export const cli = new Command('devkit')
           .addOption('-f, --files', {
             description: 'List the files, where only their number is printed without it.',
           })
-          .addOption('-j, --json', { description: 'Print it as JSON.' })
           .setAction(
             async (ctx): Promise<void> => {
               return await (await import('./commands/repo')).repoAction(ctx)
@@ -364,7 +367,6 @@ export const cli = new Command('devkit')
         return cmd
           .setSummary('Print the tags of each file, a path from the repo root.')
           .addArgument('<files...>', { description: 'Paths from the repo root. A file need not be there.' })
-          .addOption('-j, --json', { description: 'Print it as JSON.' })
           .setAction(
             async (ctx): Promise<void> => {
               return await (await import('./commands/repo')).repoTagsAction(ctx)
@@ -381,7 +383,6 @@ export const cli = new Command('devkit')
           .addArgument('<query...>', {
             description: 'Each word a tag or !tag; tags joined by + for any of them.',
           })
-          .addOption('-j, --json', { description: 'Print it as JSON.' })
           .setAction(
             async (ctx): Promise<void> => {
               return await (await import('./commands/repo')).repoFilesAction(ctx)
@@ -484,7 +485,6 @@ export const cli = new Command('devkit')
             description:
               'A lib or app by its directory name, its path or its package name. Default: every lib and app but the playground.',
           })
-          .addOption('-j, --json', { description: 'Print it as JSON.' })
           .setAction(
             async (ctx): Promise<void> => {
               return await (await import('./commands/unused_exports')).unusedExportsAction(ctx)

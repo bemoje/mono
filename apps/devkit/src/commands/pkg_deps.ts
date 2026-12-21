@@ -3,16 +3,16 @@ import type { RunContextOf } from '@bemoje/cli/RunContextOf'
 import { createDependencyGraph } from '@bemoje/monorepo/createDependencyGraph'
 import { findWorkspace } from '@bemoje/monorepo/findWorkspace'
 import { getWorkspaceDependencies } from '@bemoje/monorepo/getWorkspaceDependencies'
+import { printReport } from '../lib/printReport'
+import { renderTree } from '../lib/renderTree'
 
 /**
  * `dk report pkg-deps [workspaces...]`: prints, per workspace, what it depends on (`internal`, `external`, `node`) and
  * the workspaces that depend on it, directly or through others (`dependents`), sorted. Dependents are found over all
  * workspaces, also when only some are printed. Exits with 1 for a workspace that is not found.
  */
-export async function pkgDepsAction({
-  args: [names],
-  logger: log,
-}: RunContextOf<DevkitCommands['report']['commands']['pkg-deps']>) {
+export async function pkgDepsAction(ctx: RunContextOf<DevkitCommands['report']['commands']['pkg-deps']>) {
+  const [names] = ctx.args
   const selected = (names ?? []).map((name) => {
     return { name, found: findWorkspace(name) }
   })
@@ -20,7 +20,7 @@ export async function pkgDepsAction({
     return !found
   })
   if (unknown.length) {
-    log.error(
+    ctx.logger.error(
       `Not a workspace: ${unknown
         .map(({ name }) => {
           return name
@@ -44,9 +44,12 @@ export async function pkgDepsAction({
         })
       })
     : graph.workspaces
-  for (const ws of printed) {
-    const { internal, external } = getWorkspaceDependencies(ws, graph, { recursive: true })
-    const node = getWorkspaceDependencies(ws, graph).builtin
-    log.info(`\n${ws.name}:`, { internal, external, node, dependents: (dependents.get(ws.name) ?? []).sort() })
-  }
+  const report = Object.fromEntries(
+    printed.map((ws) => {
+      const { internal, external } = getWorkspaceDependencies(ws, graph, { recursive: true })
+      const node = getWorkspaceDependencies(ws, graph).builtin
+      return [ws.name, { internal, external, node, dependents: (dependents.get(ws.name) ?? []).sort() }]
+    })
+  )
+  printReport(ctx, report, renderTree)
 }

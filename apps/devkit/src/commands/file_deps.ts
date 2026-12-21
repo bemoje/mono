@@ -6,6 +6,8 @@ import { getImportDependentsGraph } from '@bemoje/monorepo/getImportDependentsGr
 import { getImportDependentsGraphRecursive } from '@bemoje/monorepo/getImportDependentsGraphRecursive'
 import { getImportsRecursively } from '@bemoje/monorepo/getImportsRecursively'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
+import { printReport } from '../lib/printReport'
+import { renderTree } from '../lib/renderTree'
 import upath from 'upath'
 
 /**
@@ -13,10 +15,8 @@ import upath from 'upath'
  * `dependents`: every file of the repo that imports one of them, directly or through other files, sorted, the given
  * files left out.
  */
-export async function fileDepsAction({
-  args: [filepaths],
-  logger: log,
-}: RunContextOf<DevkitCommands['report']['commands']['file-deps']>) {
+export async function fileDepsAction(ctx: RunContextOf<DevkitCommands['report']['commands']['file-deps']>) {
+  const [filepaths] = ctx.args
   const graph = await createDependencyGraph()
   const result = await getImportsRecursively(filepaths, { graph })
   const root = getRepoRootDirpath()
@@ -31,12 +31,13 @@ export async function fileDepsAction({
       return [...set]
     })
   )
-  log.log({
+  const report = {
     ...result,
     dependents: [...dependents]
       .filter((file) => {
         return !given.has(file)
       })
       .sort(),
-  })
+  }
+  printReport(ctx, report, renderTree)
 }

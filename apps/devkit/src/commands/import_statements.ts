@@ -1,12 +1,15 @@
 import type { DevkitCommands } from '../lib/DevkitCommands'
 import type { RunContextOf } from '@bemoje/cli/RunContextOf'
 import { listLibImports } from '../lib/listLibImports'
+import { printReport } from '../lib/printReport'
 
-export async function importStatementsAction({
-  logger,
-}: RunContextOf<DevkitCommands['report']['commands']['import-statements']>) {
-  const lines = listLibImports().map(({ statement }) => {
+export async function importStatementsAction(
+  ctx: RunContextOf<DevkitCommands['report']['commands']['import-statements']>
+) {
+  const statements = listLibImports().map(({ statement }) => {
     return statement
   })
-  logger.log(`\n${lines.join('\n')}`)
+  printReport(ctx, statements, (lines) => {
+    return `\n${lines.join('\n')}`
+  })
 }

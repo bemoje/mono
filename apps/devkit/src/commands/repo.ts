@@ -10,6 +10,7 @@ import { isTagged } from '@bemoje/tags/isTagged'
 import { loadRepoGlobs } from '../lib/repoGlobs'
 import { loadRepoIndex } from '../lib/repoReport'
 import { parseTagQuery } from '@bemoje/tags/parseTagQuery'
+import { printReport } from '../lib/printReport'
 import upath from 'upath'
 
 /**
@@ -17,39 +18,40 @@ import upath from 'upath'
  * (`createRepoReport`): every tag with what it means, its definition and the number of files of the
  * repo that have it, the tags devkit provides, the placeholders, the files git holds that no tag takes, the query of
  * the files of each tool and the config of vitest, the workspaces with their kind; and the files of each tool and those
- * that decide the result of the tests. The lists of files are counted, and listed with `files`. With `json`, the report as JSON.
+ * that decide the result of the tests. The lists of files are counted, and listed with `files`. With `--json`, the report as JSON.
  * Each problem of the config it read is a warning first, and the report is printed all the same.
  */
-export async function repoAction({
-  opts,
-  logger,
-}: RunContextOf<DevkitCommands['report']['commands']['details']>): Promise<void> {
+export async function repoAction(
+  ctx: RunContextOf<DevkitCommands['report']['commands']['details']>
+): Promise<void> {
   const report = await createRepoReport()
   for (const { message } of report.problems) {
-    logger.warn(message)
+    ctx.logger.warn(message)
   }
-  const isListed = !!opts.files
-  const lines = opts.json
-    ? [JSON.stringify(isListed ? report : counted(report), null, 2)]
-    : [...declared(report, isListed), '', ...derived(report), '', ...ofTools(report, isListed)]
-  for (const line of lines) {
-    logger.log(line)
-  }
+  const isListed = !!ctx.opts.files
+  printReport(
+    ctx,
+    report,
+    (report) => {
+      return [...declared(report, isListed), '', ...derived(report), '', ...ofTools(report, isListed)].join('\n')
+    },
+    (report) => {
+      return isListed ? report : counted(report)
+    }
+  )
 }
 
 /**
  * `dk report tags <file...>`: prints the tags of each file, a path from the repo root, one line each. A file need not be
- * there: the tags are asked of its path. With `json`, an object of each file and its tags.
+ * there: the tags are asked of its path. With `--json`, an object of each file and its tags.
  */
-export async function repoTagsAction({
-  args,
-  opts,
-  logger,
-}: RunContextOf<DevkitCommands['report']['commands']['tags']>): Promise<void> {
-  const [files] = args
+export async function repoTagsAction(
+  ctx: RunContextOf<DevkitCommands['report']['commands']['tags']>
+): Promise<void> {
+  const [files] = ctx.args
   const globs = await loadRepoGlobs()
   for (const { message } of globs.problems) {
-    logger.warn(message)
+    ctx.logger.warn(message)
   }
   const { tags } = globs.tags
   const byFile = Object.fromEntries(
@@ -63,30 +65,25 @@ export async function repoTagsAction({
       ]
     })
   )
-  const lines = opts.json
-    ? [JSON.stringify(byFile, null, 2)]
-    : columns(
-        Object.entries(byFile).map(([file, names]) => {
-          return [file, names.join(' ') || '(no tag)']
-        }),
-        { indent: '' }
-      )
-  for (const line of lines) {
-    logger.log(line)
-  }
+  printReport(ctx, byFile, (byFile) => {
+    return columns(
+      Object.entries(byFile).map(([file, names]) => {
+        return [file, names.join(' ') || '(no tag)']
+      }),
+      { indent: '' }
+    ).join('\n')
+  })
 }
 
 /**
  * `dk report files <query...>`: prints the files of the repo that a query of tags selects, one a line: each word a tag
  * or `!tag`, and words joined by `+` the files of any of them (`parseTagQuery`), so nothing needs quotes. A name that
- * is no tag is a warning, and selects nothing. With `json`, the list as JSON.
+ * is no tag is a warning, and selects nothing. With `--json`, the list as JSON.
  */
-export async function repoFilesAction({
-  args,
-  opts,
-  logger,
-}: RunContextOf<DevkitCommands['report']['commands']['files']>): Promise<void> {
-  const [words] = args
+export async function repoFilesAction(
+  ctx: RunContextOf<DevkitCommands['report']['commands']['files']>
+): Promise<void> {
+  const [words] = ctx.args
   const index = await loadRepoIndex()
   const { query, problems } = parseTagQuery(words, index.tags.names)
   for (const problem of [
@@ -95,10 +92,11 @@ export async function repoFilesAction({
     }),
     ...problems,
   ]) {
-    logger.warn(problem)
+    ctx.logger.warn(problem)
   }
-  const files = filesTagged(index, ...query)
-  logger.log(opts.json ? JSON.stringify(files, null, 2) : files.join('\n'))
+  printReport(ctx, filesTagged(index, ...query), (files) => {
+    return files.join('\n')
+  })
 }
 
 /** What repo.config.ts declares, and what devkit provides. */
