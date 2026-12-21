@@ -6,7 +6,7 @@ Development utilities for the monorepo: builds, publishing, changesets, the tool
 
 ## Usage
 
-In the repo, devkit runs from its source with `yarn dk <command>`, from any folder of the repo: it works from the repo root. No workspace has scripts of its own. `yarn dk --help` lists every command, and `yarn dk <command> --help` says the rest.
+In the repo, devkit runs from its source with `yarn dk <command>` from the repo root, and with `yarn run -T dk <command>` from any other folder of the repo (`-T` takes the script from the root package.json). Either way it works from the repo root. No workspace has scripts of its own. `yarn dk --help` lists every command, and `yarn dk <command> --help` says the rest.
 
 - `build [workspaces...]` builds the selected libs and apps, and `publish <workspaces...>` publishes them to npm. `--all`, `--all-libs` and `--all-apps` select every lib and app, every lib, every app; they add to the workspaces named. A build is made and checked in the workspace's dist folder; one that passed is moved to `.dist/libs/<dirname>` or `.dist/apps/<dirname>` in the repo root, and `publish` publishes it from there. A workspace is named by its directory name, its path from the repo root, its package name or a glob over any of them, also comma-separated: `yarn dk build string,array`, `yarn dk build 'apps/*' --all-libs`. They run in one process, up to `--concurrency` at a time (10), with the workspace's name in front of each line, and end with a summary. How an app is built is in its package.json:
 
