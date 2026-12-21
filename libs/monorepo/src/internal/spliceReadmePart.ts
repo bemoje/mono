@@ -1,4 +1,4 @@
-import { readmePartTags } from '../readmePartTags'
+import { readmePartTags } from './readmePartTags'
 
 /**
  * Puts `content` into a README in place of what is between the tags of the part `name` (`readmePartTags`), and nothing

@@ -74,7 +74,7 @@ export const cli = new Command('devkit')
       .addOption('-s, --silent', { description: 'No output.' })
       .setAction(
         async (ctx): Promise<void> => {
-          return await (await import('./commands/create_workspace')).createLibsWorkspaceAction(ctx)
+          return await (await import('./commands/create-libs-workspace')).createLibsWorkspaceAction(ctx)
         },
         { onlyCtx: true }
       )
@@ -91,7 +91,7 @@ export const cli = new Command('devkit')
       })
       .setAction(
         async (ctx): Promise<void> => {
-          return await (await import('./commands/import_libs')).importLibsAction(ctx)
+          return await (await import('./commands/import-libs')).importLibsAction(ctx)
         },
         { onlyCtx: true }
       )
@@ -104,8 +104,7 @@ export const cli = new Command('devkit')
       .addOption('-y, --yes', { description: 'Skip confirmation.' })
       .setAction(
         async (ctx): Promise<void> => {
-          // Not clear_node_modules.ts: knip skips every path that has "node_modules" in it
-          return await (await import('./commands/clear_modules')).clearNodeModulesAction(ctx)
+          return await (await import('./commands/clear-node-modules')).clearNodeModulesAction(ctx)
         },
         { onlyCtx: true }
       )
@@ -347,7 +346,7 @@ export const cli = new Command('devkit')
 
   .addCommand('swa | start-work-app', (cmd) => {
     return cmd.setSummary('Start the site of the work app, and open it in the browser.').setAction(async () => {
-      return await (await import('./commands/start_work_app')).startWorkApp()
+      return await (await import('./commands/start-work-app')).startWorkAppAction()
     })
   })
 
@@ -371,7 +370,7 @@ export const cli = new Command('devkit')
           })
           .setAction(
             async (ctx): Promise<void> => {
-              return await (await import('./commands/repo')).repoAction(ctx)
+              return await (await import('./commands/report_details')).reportDetailsAction(ctx)
             },
             { onlyCtx: true }
           )
@@ -382,7 +381,7 @@ export const cli = new Command('devkit')
           .addArgument('<files...>', { description: 'Paths from the repo root. A file need not be there.' })
           .setAction(
             async (ctx): Promise<void> => {
-              return await (await import('./commands/repo')).repoTagsAction(ctx)
+              return await (await import('./commands/report_tags')).reportTagsAction(ctx)
             },
             { onlyCtx: true }
           )
@@ -398,7 +397,7 @@ export const cli = new Command('devkit')
           })
           .setAction(
             async (ctx): Promise<void> => {
-              return await (await import('./commands/repo')).repoFilesAction(ctx)
+              return await (await import('./commands/report_files')).reportFilesAction(ctx)
             },
             { onlyCtx: true }
           )
@@ -409,7 +408,7 @@ export const cli = new Command('devkit')
           .setSummary('Print an import statement for each value export of every lib, by its package name.')
           .setAction(
             async (ctx): Promise<void> => {
-              return await (await import('./commands/import_statements')).importStatementsAction(ctx)
+              return await (await import('./commands/report_import-statements')).reportImportStatementsAction(ctx)
             },
             { onlyCtx: true }
           )
@@ -421,7 +420,7 @@ export const cli = new Command('devkit')
           .addArgument('[n]', { description: 'Print top n most frequent import statements', defaultValue: '5000' })
           .setAction(
             async (ctx): Promise<void> => {
-              return await (await import('./commands/imported_files')).importedFilesAction(ctx)
+              return await (await import('./commands/report_imported-files')).reportImportedFilesAction(ctx)
             },
             { onlyCtx: true }
           )
@@ -439,7 +438,7 @@ export const cli = new Command('devkit')
           })
           .setAction(
             async (ctx): Promise<void> => {
-              return await (await import('./commands/file_deps')).fileDepsAction(ctx)
+              return await (await import('./commands/report_file-deps')).reportFileDepsAction(ctx)
             },
             { onlyCtx: true }
           )
@@ -459,7 +458,7 @@ export const cli = new Command('devkit')
           })
           .setAction(
             async (ctx): Promise<void> => {
-              return await (await import('./commands/pkg_deps')).pkgDepsAction(ctx)
+              return await (await import('./commands/report_pkg-deps')).reportPkgDepsAction(ctx)
             },
             { onlyCtx: true }
           )
@@ -468,7 +467,7 @@ export const cli = new Command('devkit')
       .addCommand('nd | node-deps', (cmd) => {
         return cmd.setSummary('List all imported built-in node dependencies for each workspace.').setAction(
           async (ctx): Promise<void> => {
-            return await (await import('./commands/node_deps')).nodeDepsAction(ctx)
+            return await (await import('./commands/report_node-deps')).reportNodeDepsAction(ctx)
           },
           { onlyCtx: true }
         )
@@ -477,7 +476,7 @@ export const cli = new Command('devkit')
       .addCommand('cl | count-lines', (cmd) => {
         return cmd.setSummary('Count lines of code in the repo.').setAction(
           async (ctx): Promise<void> => {
-            return await (await import('./commands/count_lines')).countLinesAction(ctx)
+            return await (await import('./commands/report_count-lines')).reportCountLinesAction(ctx)
           },
           { onlyCtx: true }
         )
@@ -500,7 +499,7 @@ export const cli = new Command('devkit')
           })
           .setAction(
             async (ctx): Promise<void> => {
-              return await (await import('./commands/unused_exports')).unusedExportsAction(ctx)
+              return await (await import('./commands/report_unused-exports')).reportUnusedExportsAction(ctx)
             },
             { onlyCtx: true }
           )
@@ -509,7 +508,7 @@ export const cli = new Command('devkit')
       .addCommand('lep | lib-exports', (cmd) => {
         return cmd.setSummary('List all available modules and their exports from the libs directory.').setAction(
           async (ctx): Promise<void> => {
-            return await (await import('./commands/lib_exports')).libExportsAction(ctx)
+            return await (await import('./commands/report_lib-exports')).reportLibExportsAction(ctx)
           },
           { onlyCtx: true }
         )

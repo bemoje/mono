@@ -1,7 +1,7 @@
 import ts from 'typescript'
 
 /** The identifiers of a file by what they do: the names it declares, and the names it refers to. */
-export type Identifiers = { readonly declared: Set<string>; readonly used: Set<string> }
+type Identifiers = { readonly declared: Set<string>; readonly used: Set<string> }
 
 /**
  * Reads the names a file declares or refers to, by its syntax tree. A name is not one of them when it is a member

@@ -1,7 +1,7 @@
 import { filesTagged } from '@bemoje/tags/filesTagged'
 import fs from 'fs-extra'
 import { isTagged } from '@bemoje/tags/isTagged'
-import { loadRepoIndex } from '@bemoje/monorepo/loadRepoIndex'
+import { loadRepoIndex } from './loadRepoIndex'
 import strip from 'strip-comments'
 
 /**
@@ -12,7 +12,9 @@ import strip from 'strip-comments'
  *
  * @throws {Error} When the repo has no repo.config.ts, with what it is for.
  */
-export async function getLinesOfCode() {
+export async function getLinesOfCode(): Promise<
+  Record<'source' | 'test' | 'examples' | 'total', { files: number; lines: number }>
+> {
   const index = await loadRepoIndex()
   const ts = filesTagged(index, 'ts', { or: ['source', 'example'] }, '!temp', '!playground')
   const has = (file: string, ...names: string[]) => {

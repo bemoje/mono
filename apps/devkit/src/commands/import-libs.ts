@@ -1,18 +1,21 @@
 import { CheckFailedError } from '../lib/CheckFailedError'
 import type { DevkitCommands } from '../lib/DevkitCommands'
 import type { RunContextOf } from '@bemoje/cli/RunContextOf'
-import fse from 'fs-extra'
 import { findWorkspaceContaining } from '@bemoje/monorepo/findWorkspaceContaining'
-import { insertLibImports } from '../lib/insertLibImports'
-import { listLibImports } from '../lib/listLibImports'
+import fse from 'fs-extra'
+import { insertLibImports } from '@bemoje/monorepo/insertLibImports'
+import { listLibImports } from '@bemoje/monorepo/listLibImports'
 import upath from 'upath'
 
 /**
- * Inserts the import of each export of a lib that the file uses and does not have, except those of the workspace the
- * file is in, and says which. A relative path is from where devkit was started: `INIT_CWD`, which yarn sets, else
- * the folder devkit is in.
+ * `dk import-libs <filepath>`: inserts the import of each export of a lib that the file uses and does not have, except
+ * those of the workspace the file is in, and says how many. A relative path is from where devkit was started:
+ * `INIT_CWD`, which yarn sets, else the folder devkit is in.
  */
-export async function importLibsAction({ args, logger }: RunContextOf<DevkitCommands['import-libs']>) {
+export async function importLibsAction({
+  args,
+  logger,
+}: RunContextOf<DevkitCommands['import-libs']>): Promise<void> {
   const [filepath] = args
   const absolute = upath.resolve(process.env.INIT_CWD ?? process.cwd(), filepath)
   if (!/\.[cm]?tsx?$/.test(absolute) || absolute.endsWith('.d.ts')) {

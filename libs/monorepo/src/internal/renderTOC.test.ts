@@ -1,7 +1,7 @@
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'
-import { readmePartTags } from '../readmePartTags'
+import { readmePartTags } from './readmePartTags'
 import { renderTOC } from './renderTOC'
 
 const [nameStart, nameEnd] = readmePartTags('REPO_NAME')

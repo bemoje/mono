@@ -1,5 +1,5 @@
-import type { LibImport } from './listLibImports'
-import { identifiersOf } from './identifiersOf'
+import type { LibImport } from './types/LibImport'
+import { identifiersOf } from './internal/identifiersOf'
 import ts from 'typescript'
 
 /**

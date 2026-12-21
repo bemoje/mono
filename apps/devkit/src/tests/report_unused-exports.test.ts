@@ -6,7 +6,7 @@ import { expect } from 'vitest'
 import { getUnusedExports } from '@bemoje/monorepo/getUnusedExports'
 import { it } from 'vitest'
 import { stripVTControlCharacters } from 'node:util'
-import { unusedExportsAction } from '../commands/unused_exports'
+import { reportUnusedExportsAction } from '../commands/report_unused-exports'
 import { vi } from 'vitest'
 import { findWorkspace } from '@bemoje/monorepo/findWorkspace'
 
@@ -27,14 +27,16 @@ const found = (name: string, extra: Partial<UnusedExports> = {}): UnusedExports 
 
 async function run(args: unknown[], opts: object = {}) {
   const logger = { log: vi.fn(), error: vi.fn() }
-  await unusedExportsAction(createRunContext<Parameters<typeof unusedExportsAction>[0]>({ args, opts, logger }))
+  await reportUnusedExportsAction(
+    createRunContext<Parameters<typeof reportUnusedExportsAction>[0]>({ args, opts, logger })
+  )
   return {
     printed: stripVTControlCharacters(logger.log.mock.calls.flat().join('\n')),
     errors: logger.error.mock.calls.flat().join('\n'),
   }
 }
 
-describe(unusedExportsAction.name, () => {
+describe(reportUnusedExportsAction.name, () => {
   afterEach(() => {
     vi.resetAllMocks()
     process.exitCode = undefined

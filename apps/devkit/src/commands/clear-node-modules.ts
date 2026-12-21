@@ -23,7 +23,7 @@ import upath from 'upath'
 export async function clearNodeModulesAction({
   opts,
   logger: log,
-}: RunContextOf<DevkitCommands['clear-node-modules']>) {
+}: RunContextOf<DevkitCommands['clear-node-modules']>): Promise<void> {
   const packageManager = getPackageManager()
   const workspaces = getWorkspaces()
   const paths = (

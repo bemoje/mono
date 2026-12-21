@@ -1,15 +1,6 @@
-import repo from '../../../../repo.config.ts'
+import repo from '../../../repo.config.ts'
+import type { LibImport } from './types/LibImport'
 import fse from 'fs-extra'
-
-/** An import statement of one export of a lib. */
-export type LibImport = {
-  /** The name it imports. */
-  readonly name: string
-  /** The package name of the lib. */
-  readonly packageName: string
-  /** The statement, as `dk report import-statements` prints it. */
-  readonly statement: string
-}
 
 /** The folder of a lib whose files export types, as the part of a path from the lib's folder. */
 const TYPES_FOLDER = `${repo.workspace.src}/${repo.workspace.types}/`

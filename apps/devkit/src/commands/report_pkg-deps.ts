@@ -4,15 +4,19 @@ import { createDependencyGraph } from '@bemoje/monorepo/createDependencyGraph'
 import { findWorkspace } from '@bemoje/monorepo/findWorkspace'
 import { getWorkspaceDependencies } from '@bemoje/monorepo/getWorkspaceDependencies'
 import { printReport } from '../lib/printReport'
-import { renderTree } from '../lib/renderTree'
+import { renderTree } from '@bemoje/monorepo/renderTree'
 
 /**
  * `dk report pkg-deps [workspaces...]`: prints, per workspace, what it depends on (`internal`, `external`, `node`) and
  * the workspaces that depend on it, directly or through others (`dependents`), sorted. Dependents are found over all
  * workspaces, also when only some are printed. Exits with 1 for a workspace that is not found.
  */
-export async function pkgDepsAction(ctx: RunContextOf<DevkitCommands['report']['commands']['pkg-deps']>) {
-  const [names] = ctx.args
+export async function reportPkgDepsAction({
+  args,
+  opts,
+  logger,
+}: RunContextOf<DevkitCommands['report']['commands']['pkg-deps']>): Promise<void> {
+  const [names] = args
   const selected = (names ?? []).map((name) => {
     return { name, found: findWorkspace(name) }
   })
@@ -20,7 +24,7 @@ export async function pkgDepsAction(ctx: RunContextOf<DevkitCommands['report']['
     return !found
   })
   if (unknown.length) {
-    ctx.logger.error(
+    logger.error(
       `Not a workspace: ${unknown
         .map(({ name }) => {
           return name
@@ -51,5 +55,5 @@ export async function pkgDepsAction(ctx: RunContextOf<DevkitCommands['report']['
       return [ws.name, { internal, external, node, dependents: (dependents.get(ws.name) ?? []).sort() }]
     })
   )
-  printReport(ctx, report, renderTree)
+  printReport(logger, { data: report, isJson: opts.json, toText: renderTree })
 }

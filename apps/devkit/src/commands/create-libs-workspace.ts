@@ -2,29 +2,33 @@ import repo from '../../../../repo.config.ts'
 import type { DevkitCommands } from '../lib/DevkitCommands'
 import type { RunContextOf } from '@bemoje/cli/RunContextOf'
 import { Workspace } from '@bemoje/monorepo/Workspace'
+import { formatFilesOfNewLib } from '@bemoje/monorepo/formatFilesOfNewLib'
 import fs from 'fs-extra'
-import { getLibWorkspaces } from '@bemoje/monorepo/getLibWorkspaces'
+import { getLibsScope } from '@bemoje/monorepo/getLibsScope'
 import { getPackageManager } from '@bemoje/monorepo/getPackageManager'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
-import { renderIndexTsOfNewLib } from '../lib/newLibFiles'
-import { renderPackageJsonOfNewLib } from '../lib/newLibFiles'
-import { renderReadmeOfNewLib } from '../lib/newLibFiles'
-import { renderTsconfigJsonOfNewLib } from '../lib/newLibFiles'
-import { renderTsupConfigOfNewLib } from '../lib/newLibFiles'
+import { renderIndexTsOfNewLib } from '@bemoje/monorepo/renderIndexTsOfNewLib'
+import { renderPackageJsonOfNewLib } from '@bemoje/monorepo/renderPackageJsonOfNewLib'
+import { renderReadmeOfNewLib } from '@bemoje/monorepo/renderReadmeOfNewLib'
+import { renderTsconfigJsonOfNewLib } from '@bemoje/monorepo/renderTsconfigJsonOfNewLib'
+import { renderTsupConfigOfNewLib } from '@bemoje/monorepo/renderTsupConfigOfNewLib'
 import { runInstall } from '@bemoje/monorepo/runInstall'
-import { runNpmBin } from '@bemoje/run/runNpmBin'
 import upath from 'upath'
 
-/** Create a new library in the libs folder, named by the argument. */
-export async function createLibsWorkspaceAction(ctx: RunContextOf<DevkitCommands['create-libs-workspace']>) {
-  const [workspaceName] = ctx.args
-  const { dryRun, quiet, silent, debug } = ctx.opts
-  ctx.logger.info(`Creating workspace: ${workspaceName}`)
+/** `dk create-libs-workspace <workspace>`: creates a new library in the libs folder, named by the argument. */
+export async function createLibsWorkspaceAction({
+  args,
+  opts,
+  logger,
+}: RunContextOf<DevkitCommands['create-libs-workspace']>): Promise<void> {
+  const [workspaceName] = args
+  const { dryRun, quiet, silent, debug } = opts
+  logger.info(`Creating workspace: ${workspaceName}`)
 
   // The folder of the new lib, among the libs, and its files, by the names the build and the lib's index have
   const path = upath.join(repo.kinds.lib, workspaceName)
   // A new lib is named as it is published: in the scope of the libs that are there
-  const scopedLibraryName = `${scopeOfLibs()}/${workspaceName}`
+  const scopedLibraryName = `${getLibsScope()}/${workspaceName}`
   const lib = new Workspace({ path, root: getRepoRootDirpath(), packageJson: { name: scopedLibraryName } })
   const tsupConfigPath = upath.join(lib.path, repo.workspace.tsupConfig)
   const packageJsonPath = lib.packageJsonPath
@@ -51,8 +55,8 @@ export async function createLibsWorkspaceAction(ctx: RunContextOf<DevkitCommands
   for (const [filepath, content] of outputs) {
     if (dryRun) {
       if (!quiet && !silent) {
-        ctx.logger.info(`dryRun. Not written: ${filepath}`)
-        ctx.logger.log(content)
+        logger.info(`dryRun. Not written: ${filepath}`)
+        logger.log(content)
       }
     } else {
       fs.outputFileSync(lib.absolute(filepath), content)
@@ -61,58 +65,23 @@ export async function createLibsWorkspaceAction(ctx: RunContextOf<DevkitCommands
   // JSON.stringify does not lay out JSON the way prettier does (an array of one path on one line): what is written is
   // laid out as prettier-check wants it.
   if (!dryRun) {
-    await formatWithPrettier(
+    await formatFilesOfNewLib(
       outputs.map(([filepath]) => {
         return filepath
       })
     )
   }
-  ctx.logger.info(
+  logger.info(
     `${scopedLibraryName} is private: it is not built and not published. To publish it, take "private" out of its package.json.`
   )
 
   // The new lib is a workspace of the repo once it is installed: one install of the repo, in its root
   if (dryRun) {
     if (debug || (!quiet && !silent)) {
-      ctx.logger.info(`dryRun. Not run: ${getPackageManager().install().typed}`)
+      logger.info(`dryRun. Not run: ${getPackageManager().install().typed}`)
     }
     return
   }
   const stdio = debug ? 'inherit' : silent ? 'ignore' : quiet ? 'pipe' : 'inherit'
   await runInstall({ stdio })
-}
-
-/**
- * Formats the files with prettier, in place, as prettier-check checks them: run in the repo root, whose ignore files
- * prettier reads from there.
- *
- * @throws {Error} If prettier fails.
- */
-async function formatWithPrettier(filepaths: string[]) {
-  const { failed, all } = await runNpmBin(
-    'prettier',
-    ['--write', '--ignore-unknown', '--log-level', 'warn', ...filepaths],
-    { reject: false, all: true }
-  )
-  if (failed) {
-    throw new Error(`prettier could not format the files of the new lib:\n${all}`)
-  }
-}
-
-/**
- * The npm scope that the libs of the repo are published under, e.g. '@bemoje'.
- *
- * @throws {Error} If the libs do not all have one and the same scope.
- */
-function scopeOfLibs(): string {
-  const scopes = new Set(
-    getLibWorkspaces().map((workspace) => {
-      return workspace.name.startsWith('@') ? workspace.name.split('/')[0] : ''
-    })
-  )
-  const [scope] = scopes
-  if (scopes.size !== 1 || !scope) {
-    throw new Error(`The libs do not share one npm scope, so a new lib cannot be named after it: ${[...scopes]}`)
-  }
-  return scope
 }

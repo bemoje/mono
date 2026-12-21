@@ -1,7 +1,7 @@
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'
-import { readmePartTags } from '../readmePartTags'
+import { readmePartTags } from './readmePartTags'
 import { spliceReadmePart } from './spliceReadmePart'
 
 const [start, end] = readmePartTags('EXPORTS')
