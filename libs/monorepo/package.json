@@ -13,7 +13,6 @@
     "platform": "node"
   },
   "dependencies": {
-    "@bemoje/object": "workspace:^",
     "@bemoje/path": "workspace:^",
     "@bemoje/queue": "workspace:^",
     "@bemoje/run": "workspace:^",

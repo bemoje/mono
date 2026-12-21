@@ -8,15 +8,6 @@
       "why": "The tsup.config.ts imports the root config by its new name (tsup.config.ts, was tsup.config.base.ts); the build is the same."
     }
   ],
-  "@bemoje/composition": [
-    {
-      "since": "971492a367f31e0b25ac452994cfaaf33099e24c",
-      "files": {
-        "libs/composition/tsup.config.ts": "b7418d55c099f353c5105a0b941d345f80991f71ed835a24e03a90a0aba096b5"
-      },
-      "why": "The tsup.config.ts imports the root config by its new name (tsup.config.ts, was tsup.config.base.ts); the build is the same."
-    }
-  ],
   "@bemoje/config": [
     {
       "since": "fb86a758445800bdd938fe72a0836699e9ecc1a6",
@@ -44,29 +35,11 @@
       "why": "The tsup.config.ts imports the root config by its new name (tsup.config.ts, was tsup.config.base.ts); the build is the same."
     }
   ],
-  "@bemoje/decorators": [
-    {
-      "since": "971492a367f31e0b25ac452994cfaaf33099e24c",
-      "files": {
-        "libs/decorators/tsup.config.ts": "b7418d55c099f353c5105a0b941d345f80991f71ed835a24e03a90a0aba096b5"
-      },
-      "why": "The tsup.config.ts imports the root config by its new name (tsup.config.ts, was tsup.config.base.ts); the build is the same."
-    }
-  ],
   "@bemoje/fn": [
     {
       "since": "971492a367f31e0b25ac452994cfaaf33099e24c",
       "files": {
         "libs/fn/tsup.config.ts": "b7418d55c099f353c5105a0b941d345f80991f71ed835a24e03a90a0aba096b5"
-      },
-      "why": "The tsup.config.ts imports the root config by its new name (tsup.config.ts, was tsup.config.base.ts); the build is the same."
-    }
-  ],
-  "@bemoje/fs": [
-    {
-      "since": "fb86a758445800bdd938fe72a0836699e9ecc1a6",
-      "files": {
-        "libs/fs/tsup.config.ts": "b7418d55c099f353c5105a0b941d345f80991f71ed835a24e03a90a0aba096b5"
       },
       "why": "The tsup.config.ts imports the root config by its new name (tsup.config.ts, was tsup.config.base.ts); the build is the same."
     }
@@ -177,6 +150,16 @@
         "libs/tschema/tsup.config.ts": "b7418d55c099f353c5105a0b941d345f80991f71ed835a24e03a90a0aba096b5"
       },
       "why": "The tsup.config.ts imports the root config by its new name (tsup.config.ts, was tsup.config.base.ts); the build is the same."
+    }
+  ],
+  "linkedin-resume": [
+    {
+      "since": "42f410a6df293cbd16026490be5dba8644c371de",
+      "files": {
+        "apps/linkedin-resume/src/constants.ts": "3c0dc7758814501bb3f0efef3c892faf5581611908ddd34bc6c6f4cd1fa31e8d",
+        "apps/linkedin-resume/src/userConfigFile.ts": "6918d63e64e923ce637e38cf559a6562dbdf1b53f58ad8d7b2f6bff1e39cd9e0"
+      },
+      "why": "Two exports of its src dropped that nothing imports; the built app is the same."
     }
   ]
 }

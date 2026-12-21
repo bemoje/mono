@@ -1,3 +1,4 @@
+import type { IssueType } from 'knip'
 import type { KnipConfig } from 'knip'
 import { getRepoTags } from '@bemoje/monorepo/getRepoTags'
 import { isTagged } from '@bemoje/tags/isTagged'
@@ -5,8 +6,32 @@ import repo from './repo.config.ts'
 
 const { tags, placeholders } = getRepoTags(repo)
 
+// Every kind knip has, so that a kind a new knip adds fails the typecheck until it is named here: with no `include` knip
+// leaves out nsExports, nsTypes and cycles, and with one it reports only what it names. A public export of a lib may be
+// unused: the `exports` of its package.json are entries.
+const rules: Record<IssueType, 'error' | 'warn'> = {
+  nsTypes: 'error',
+  nsExports: 'error',
+  files: 'error',
+  dependencies: 'error',
+  devDependencies: 'error',
+  optionalPeerDependencies: 'error',
+  unlisted: 'error',
+  binaries: 'warn',
+  unresolved: 'error',
+  exports: 'error',
+  types: 'error',
+  duplicates: 'error',
+  subpaths: 'error',
+  enumMembers: 'error',
+  namespaceMembers: 'error',
+  catalog: 'error',
+  catalogReferences: 'error',
+  cycles: 'error',
+}
+
 export default {
-  include: ['nsTypes', 'nsExports', 'cycles'],
+  include: Object.keys(rules) as IssueType[],
 
   // A type that is used only in its own file is the type of an exported function's parameters or result: it is
   // exported so that a caller can name it. Functions and constants get no such pass.
@@ -28,7 +53,7 @@ export default {
     },
 
     [`${repo.kinds.app}/*`]: {
-      entry: [`${repo.workspace.src}/*.ts`],
+      entry: [`${repo.workspace.src}/${repo.workspace.entry.app}`],
     },
 
     'apps/work': {
@@ -43,21 +68,5 @@ export default {
     },
   },
 
-  rules: {
-    nsTypes: 'error',
-    nsExports: 'error',
-    files: 'error',
-    dependencies: 'error',
-    devDependencies: 'error',
-    optionalPeerDependencies: 'error',
-    unlisted: 'error',
-    binaries: 'warn',
-    unresolved: 'error',
-    exports: 'error',
-    types: 'error',
-    duplicates: 'error',
-    enumMembers: 'error',
-    catalog: 'error',
-    cycles: 'error',
-  },
+  rules,
 } satisfies KnipConfig
