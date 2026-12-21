@@ -1,1 +1,1 @@
-export type StringKeyOf<T> = Extract<keyof T, string>
+export type StringKeyOf<T> = keyof T & string

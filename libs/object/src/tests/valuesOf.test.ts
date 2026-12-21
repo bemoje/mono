@@ -1,6 +1,7 @@
 import assert from 'assert'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import { expectTypeOf } from 'vitest'
 import { it } from 'vitest'
 import { valuesOf } from '../valuesOf'
 
@@ -48,5 +49,29 @@ describe(valuesOf.name, () => {
     expect(values).toEqual(expect.arrayContaining([1, 2]))
     expect(values).not.toContain('secret')
     expect(values).toHaveLength(2)
+  })
+
+  describe('a Map', () => {
+    it('should give its values', () => {
+      const map = new Map<string, number>([
+        ['a', 1],
+        ['b', 2],
+      ])
+      expect(valuesOf(map)).toEqual([1, 2])
+    })
+
+    it('should give an empty array for an empty Map', () => {
+      expect(valuesOf(new Map())).toEqual([])
+    })
+  })
+
+  describe('types', () => {
+    it('should type the values of a Map', () => {
+      expectTypeOf(valuesOf(new Map<string, number>())).toEqualTypeOf<number[]>()
+    })
+
+    it('should type the values of an object', () => {
+      expectTypeOf(valuesOf({ a: 1, b: 'x' })).toEqualTypeOf<(string | number)[]>()
+    })
   })
 })
