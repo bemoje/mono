@@ -56,9 +56,10 @@ describe(unusedExportsAction.name, () => {
     expect(printed).not.toContain('only inside')
     expect(printed).toMatch(/dead code, for a published lib too\):\s+libs\/array\/src\/internal\/dead\.ts/)
     expect(printed).toContain('a question, not a verdict')
-    expect(printed).not.toContain('@bemoje/monorepo')
+    expect(printed).toContain('Nothing to show in: @bemoje/monorepo')
+    expect(printed).not.toContain('@bemoje/monorepo (')
     expect(printed).toMatch(
-      /^1 of \d+ libs and apps have something to show: 1 exports imported by nothing, of 10 exports; 1 dead files\.$/m
+      /^1 of 2 libs and apps have something to show: 1 exports imported by nothing, of 14 exports; 1 dead files\.$/m
     )
     expect(process.exitCode).toBeUndefined()
   })
@@ -100,7 +101,10 @@ describe(unusedExportsAction.name, () => {
   it('should say so when nothing is found', async () => {
     vi.mocked(getUnusedExports).mockResolvedValue([found('array')])
     const { printed } = await run([undefined])
-    expect(printed).toMatch(/^0 of \d+ libs and apps have something to show: 0 exports imported by nothing/m)
+    expect(printed).toContain('Nothing to show in: @bemoje/array')
+    expect(printed).toMatch(
+      /^0 of 1 libs and apps have something to show: 0 exports imported by nothing, of 10 exports/m
+    )
     expect(process.exitCode).toBeUndefined()
   })
 

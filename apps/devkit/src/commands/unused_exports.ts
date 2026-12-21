@@ -10,7 +10,8 @@ import { getUnusedExportsWorkspaces } from '@bemoje/monorepo/getUnusedExportsWor
  * `dk report unused-exports [workspace]`: prints what nothing uses (`getUnusedExports`), per lib and app with something
  * to show: the exports of a lib imported by nothing, each with its file, and the dead files, which only their own
  * tests use. Whether the workspace is published is said: an export of a published lib
- * may be for users outside the repo, a dead file is dead all the same. The counts last. With `json`, the same as JSON.
+ * may be for users outside the repo, a dead file is dead all the same. Then the workspaces with nothing to show, and
+ * the counts, which are of every workspace looked at. With `json`, those with something to show as JSON.
  * A report: it exits with 0 whatever it finds, with 1 for a workspace that is not a lib or an app.
  *
  * @param args.workspace - A lib or app by its directory name, its path or its package name. Default: every lib and app
@@ -39,9 +40,8 @@ export async function unusedExportsAction({
     process.exitCode = 1
     return
   }
-  const found = (await getUnusedExports(selected)).filter(({ unused, deadFiles }) => {
-    return unused.length || deadFiles.length
-  })
+  const looked = await getUnusedExports(selected)
+  const found = looked.filter(hasSomethingToShow)
   if (opts.json) {
     logger.log(JSON.stringify(found.map(toJson), null, 2))
     return
@@ -49,7 +49,23 @@ export async function unusedExportsAction({
   for (const one of found) {
     logger.log(describeWorkspace(one))
   }
-  logger.log(describeCounts(found, selected.length))
+  const clean = looked.filter((one) => {
+    return !hasSomethingToShow(one)
+  })
+  if (clean.length) {
+    logger.log(
+      `Nothing to show in: ${clean
+        .map(({ workspace }) => {
+          return workspace.name
+        })
+        .join(', ')}`
+    )
+  }
+  logger.log(describeCounts(looked, found))
+}
+
+function hasSomethingToShow({ unused, deadFiles }: UnusedExports): boolean {
+  return unused.length > 0 || deadFiles.length > 0
 }
 
 function toJson({ workspace, exportCount, unused, deadFiles }: UnusedExports) {
@@ -92,9 +108,9 @@ function describeWorkspace({ workspace, exportCount, unused, deadFiles }: Unused
   ].join('\n')
 }
 
-function describeCounts(found: UnusedExports[], workspaceCount: number): string {
+function describeCounts(looked: UnusedExports[], found: UnusedExports[]): string {
   const sum = (pick: (one: UnusedExports) => number) => {
-    return found.reduce((total, one) => {
+    return looked.reduce((total, one) => {
       return total + pick(one)
     }, 0)
   }
@@ -103,7 +119,7 @@ function describeCounts(found: UnusedExports[], workspaceCount: number): string 
   })
     ? 'A line of an export of a published lib is a question, not a verdict: it may be for users outside this repo.\n'
     : ''
-  return `${note}${found.length} of ${workspaceCount} libs and apps have something to show: ${sum((one) => {
+  return `${note}${found.length} of ${looked.length} libs and apps have something to show: ${sum((one) => {
     return one.unused.length
   })} exports imported by nothing, of ${sum((one) => {
     return one.exportCount
