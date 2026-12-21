@@ -100,6 +100,7 @@ ESLint lints a file that had a message every run, and one that came out with no 
 - `config` - Open repo.config.ts in the editor.
 - `run` - Run several commands in one process, in order, and stop at the first that fails.
 - `create-libs-workspace` - Create a new library in the libs folder.
+- `import-libs` - Insert the imports of the libs that a file uses and does not have.
 - `clear-node-modules` - Remove node_modules, lock file, .dist, coverage, .cache, yarn cache. Then installs again.
 - `cleanup` - Run repo quick cleanup jobs
 - `missing-dependencies` - Add each imported package that package.json does not list (yarn add).

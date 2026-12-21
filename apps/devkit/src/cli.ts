@@ -82,6 +82,23 @@ export const cli = new Command('devkit')
       )
   })
 
+  .addCommand('imp | import-libs', (cmd) => {
+    return cmd
+      .setSummary('Insert the imports of the libs that a file uses and does not have.')
+      .setDescription(
+        'Every export of a lib, except those of the workspace the file is in, whose name stands in the file as an identifier of its own: not after a dot, not a property key, not in a string or a comment, not one the file imports or declares. The statements are those of `report import-statements`.'
+      )
+      .addArgument('<filepath>', {
+        description: 'A TypeScript file, absolute or from the folder devkit was started in.',
+      })
+      .setAction(
+        async (ctx): Promise<void> => {
+          return await (await import('./commands/import_libs')).importLibsAction(ctx)
+        },
+        { onlyCtx: true }
+      )
+  })
+
   .addCommand('cnm | clear-node-modules', (cmd) => {
     return cmd
       .setSummary('Remove node_modules, lock file, .dist, coverage, .cache, yarn cache. Then installs again.')

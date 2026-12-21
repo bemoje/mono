@@ -9,6 +9,8 @@ import upath from 'upath'
  * The root is entered as it is written on disk: vitest started in a directory written in another case (`c:/` for
  * `C:/`, as VS Code starts a terminal) loads itself twice, and no test runs.
  *
+ * It keeps the folder devkit was started in as `INIT_CWD`, which yarn sets itself, for a path that is from there.
+ *
  * Outside a repo it changes nothing and returns undefined.
  */
 export function enterRepoRoot(): string | undefined {
@@ -18,6 +20,7 @@ export function enterRepoRoot(): string | undefined {
   } catch {
     return undefined
   }
+  process.env.INIT_CWD ??= process.cwd()
   process.chdir(root)
   return root
 }
