@@ -74,7 +74,7 @@ The scripts of the root [`package.json`](/package.json), beside the [gates](#gat
 ### Gates
 
 - `yarn precommit`, before a commit: the cleanup, missing dependencies, constraints, ESLint, Prettier, the typecheck, and the tests that the changes since the last commit affect. It rewrites files, so commit after it.
-- `yarn prepush`, before a push: `precommit` with the install, the READMEs, knip, the platform check and the search for tests that are not written yet (`it.todo`), and the tests that the changes since the last push affect (all of them with no upstream).
+- `yarn prepush`, before a push: `precommit` with the install, the READMEs, knip, the search for dead files (a file that nothing uses but its own tests), the platform check and the search for tests that are not written yet (`it.todo`), and the tests that the changes since the last push affect (all of them with no upstream).
 - `yarn prepublish`, before a release, once `prepush` passes: `prepush` with the caches cleared and all the tests, with coverage.
 
 Each gate is a bash script of [`scripts/`](/scripts) with the exact list, one step a line: [`precommit.sh`](/scripts/precommit.sh), [`prepush.sh`](/scripts/prepush.sh), [`prepublish.sh`](/scripts/prepublish.sh). So a gate needs bash, which [Git for Windows](https://gitforwindows.org/) gives. `yarn precommit` runs its script through [`yarn work gate precommit`](/apps/work#commands), and so for the others: the same flags, output and exit code, and the run is recorded, so the site of the work app shows a gate that runs. A gate runs its steps with `yarn dk run`: in one process, in order, stopping at the first that fails. Each step fixes what it can; there is no `--fix`.
@@ -111,6 +111,7 @@ ESLint lints a file that had a message every run, and one that came out with no 
 - `prettier` - Format the repo with prettier, and list the files it changed.
 - `typecheck` - Typecheck the repo, .vue files included.
 - `knip` - Find unused files, exports and dependencies with knip.
+- `dead-files` - Fail while a file of a lib or app is dead: nothing uses it but its own tests.
 - `platform-check` - Check that the platform-neutral libs reach nothing of node, and that the files that cannot import repo.config.ts agree with it.
 - `todo-tests` - Fail while a test is it.todo.
 - `vitest` - Run the tests: those a change affects, all of them with coverage, or selected files.

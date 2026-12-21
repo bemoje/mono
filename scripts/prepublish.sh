@@ -13,6 +13,7 @@ held yarn dk run $debug \
   prettier \
   typecheck \
   knip \
+  dead-files \
   platform-check \
   todo-tests \
   'vitest prepublish'

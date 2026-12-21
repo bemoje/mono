@@ -1,4 +1,4 @@
-# Before a push: precommit with the install, the READMEs, knip, the platform check and the unwritten tests.
+# Before a push: precommit with the install, the READMEs, knip, the dead files, the platform check and the unwritten tests.
 set -euo pipefail
 source "$(dirname "$0")/flags.sh" "$@"
 
@@ -12,6 +12,7 @@ held yarn dk run $debug \
   prettier \
   typecheck \
   knip \
+  dead-files \
   platform-check \
   todo-tests \
   'vitest prepush'

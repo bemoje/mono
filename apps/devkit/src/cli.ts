@@ -225,6 +225,21 @@ export const cli = new Command('devkit')
       })
   })
 
+  .addCommand('df | dead-files', (cmd) => {
+    return cmd
+      .setGroup('Gate')
+      .setSummary('Fail while a file of a lib or app is dead: nothing uses it but its own tests.')
+      .setDescription(
+        'An internal file of a lib, or any file of an app, with the files that only dead files use. knip cannot see them, as it takes a test file for an entry. An unused export of a lib is no failure: see `report unused-exports`.'
+      )
+      .setAction(
+        async (ctx): Promise<void> => {
+          return await (await import('./commands/dead_files')).deadFilesAction(ctx)
+        },
+        { onlyCtx: true }
+      )
+  })
+
   .addCommand('pfc | platform-check', (cmd) => {
     return cmd
       .setGroup('Gate')
