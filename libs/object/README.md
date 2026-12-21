@@ -21,7 +21,7 @@ Comprehensive object manipulation utilities for property definition, traversal, 
 - [**defineSetter**](./src/defineSetter.ts): Define a setter property on an object with enhanced descriptor handling.
 - [**defineValue**](./src/defineValue.ts): Define a value property on an object with enhanced descriptor handling.
 - [**deleteNullishPropsMutable**](./src/deleteNullishPropsMutable.ts): Mutably delete enumerable properties with null or undefined values.
-- [**entriesOf**](./src/entriesOf.ts): Same as Object.entries except the keys are typed as keyof T.
+- [**entriesOf**](./src/entriesOf.ts): Same as Object.entries, with the keys typed as keyof T. A Map gives its entries.
 - [**filterObjectMutable**](./src/filterObjectMutable.ts): Mutably filter an object's own properties based on a given predicate.
 - [**getClassChain**](./src/getClassChain.ts): Get the class constructor chain for any target (constructor, prototype, or instance). Always returns constructors/classes, never prototype objects. By default excludes the target's own constructor (returns superclasses only).
 - [**getConfigurableMethodOrGetterKeys**](./src/getConfigurableMethodOrGetterKeys.ts): Returns an array of keys representing configurable methods or getters of an object.
@@ -42,7 +42,7 @@ Comprehensive object manipulation utilities for property definition, traversal, 
 - [**isValueDescriptor**](./src/isValueDescriptor.ts): Check if the given descriptor is a value descriptor.
 - [**iterableFirstElement**](./src/iterableFirstElement.ts): Returns the first element of an iterable object.
 - [**iterateObject**](./src/iterateObject.ts): Generator that performs a depth-first traversal of an object's structure. Yields information about each node including its path, value, and container type. Handles circular references and maintains parent-child relationships. Key features: - Supports both objects and arrays - Generates Lodash-style property paths - Detects leaf nodes (primitives) - Prevents circular reference loops - Preserves traversal order
-- [**keysOf**](./src/keysOf.ts): Same as Object.keys except the keys are typed as string keys of T.
+- [**keysOf**](./src/keysOf.ts): Same as Object.keys, with the keys typed as the string keys of T. A Map gives its keys.
 - [**mapObjectEntries**](./src/mapObjectEntries.ts): Maps over an object's entries, transforming both keys and values using the provided function.
 - [**objAssign**](./src/objAssign.ts): Like Object.assign, but only copies source object property values != null.
 - [**objDeepFreeze**](./src/objDeepFreeze.ts): Deep freezes an object. Note: Deep recursion may cause stack overflow for very deeply nested objects.
@@ -71,7 +71,7 @@ Comprehensive object manipulation utilities for property definition, traversal, 
 - [**sortKeysLike**](./src/sortKeysLike.ts): Sorts the keys of an object in the given order.
 - [**staticClassKeysOf**](./src/staticClassKeysOf.ts): Returns the static string-property keys of a class but without the natively built-in keys 'length', 'name', and 'prototype'.
 - [**toError**](./src/toError.ts): The thrown value as an Error: an Error as it is, also of another realm where the runtime has `Error.isError`, any other value wrapped, as the `cause` of an Error with its text as the message ('Unknown error occurred.' for `null`, `undefined`, `''` and a value that cannot be made text). Never throws.
-- [**valuesOf**](./src/valuesOf.ts): Get the values of an object with type-safe return value.
+- [**valuesOf**](./src/valuesOf.ts): Same as Object.values, with a type-safe return value. A Map gives its values.
 
 <!-- EXPORTS_END -->
 
