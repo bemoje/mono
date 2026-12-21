@@ -14,6 +14,7 @@ import { runChangesetCli } from '../lib/runChangesetCli'
 import { runProgram } from '@bemoje/run/runProgram'
 import { selectWorkspaces } from '@bemoje/monorepo/selectWorkspaces'
 import { vi } from 'vitest'
+import { waitUntilNpmPublishUpdatesRegistry } from '@bemoje/monorepo/waitUntilNpmPublishUpdatesRegistry'
 
 vi.mock('fs-extra', () => {
   return {
@@ -40,6 +41,7 @@ vi.mock('@bemoje/monorepo/getRepoRootDirpath', () => {
 })
 vi.mock('@bemoje/monorepo/getWorkspaces')
 vi.mock('@bemoje/monorepo/selectWorkspaces')
+vi.mock('@bemoje/monorepo/waitUntilNpmPublishUpdatesRegistry')
 vi.mock('@bemoje/run/runProgram')
 vi.mock('../lib/runChangesetCli')
 
@@ -52,7 +54,7 @@ const workspace = (name: string, packageJson: object = {}) => {
 }
 const logger = { log: vi.fn(), warn: vi.fn(), error: vi.fn() }
 
-async function publish(selected: Workspace[], pendingBumps: object[] = []) {
+async function publish(selected: Workspace[], pendingBumps: object[] = [], dryRun = false) {
   vi.mocked(getWorkspaces).mockReturnValue(selected)
   vi.mocked(selectWorkspaces).mockReturnValue(selected)
   vi.mocked(fs.existsSync).mockImplementation((path) => {
@@ -68,7 +70,7 @@ async function publish(selected: Workspace[], pendingBumps: object[] = []) {
   await publishAction(
     createRunContext<Parameters<typeof publishAction>[0]>({
       args: ['all'],
-      opts: { concurrency: '10', dryRun: false },
+      opts: { concurrency: '10', dryRun },
       logger,
     })
   )
@@ -81,6 +83,9 @@ const publishedFolders = () => {
 }
 const errorsOf = () => {
   return logger.error.mock.calls.join('\n')
+}
+const printed = () => {
+  return logger.log.mock.calls.join('\n')
 }
 
 describe(publishAction.name, () => {
@@ -143,5 +148,59 @@ describe(publishAction.name, () => {
     await publish([a, b])
     expect(publishedFolders()).toEqual(['/repo/.dist/libs/a'])
     expect(process.exitCode).toBe(1)
+  })
+
+  it('should wait until npm serves a version before it starts what depends on it', async () => {
+    const a = workspace('a')
+    const b = workspace('b', { dependencies: { '@fix/a': 'workspace:^' } })
+    const steps: string[] = []
+    vi.mocked(runProgram).mockImplementation((async (
+      _program: string,
+      _args: string[],
+      options: { cwd: string }
+    ) => {
+      steps.push(`publish ${options.cwd.split('/').pop()}`)
+      return { failed: false }
+    }) as never)
+    vi.mocked(waitUntilNpmPublishUpdatesRegistry).mockImplementation(async (name, version) => {
+      steps.push(`wait ${name}@${version}`)
+    })
+    await publish([b, a])
+    expect(steps).toEqual(['publish a', 'wait @fix/a@1.0.0', 'publish b', 'wait @fix/b@1.0.0'])
+    expect(printed()).toContain('npm serves @fix/a@1.0.0')
+    expect(process.exitCode).toBeUndefined()
+  })
+
+  it('should not wait on a dry run', async () => {
+    await publish([workspace('a')], [], true)
+    expect(runProgram).toHaveBeenCalledTimes(1)
+    expect(waitUntilNpmPublishUpdatesRegistry).not.toHaveBeenCalled()
+    expect(printed()).toContain('published, dry run (1): @fix/a')
+  })
+
+  describe('when npm does not serve a version in time', () => {
+    beforeEach(() => {
+      vi.mocked(waitUntilNpmPublishUpdatesRegistry).mockRejectedValue(
+        new Error('@fix/a@1.0.0 was not served by npm')
+      )
+    })
+
+    it('should list it apart from the failed, exit with 1 and say that publishing again is safe', async () => {
+      await publish([workspace('a')])
+      expect(process.exitCode).toBe(1)
+      expect(printed()).toContain('published, not served by npm yet (1): @fix/a')
+      expect(printed()).not.toContain('failed (')
+      expect(printed()).toContain('Running the publish again later is safe')
+      expect(errorsOf()).toContain('@fix/a@1.0.0 was not served by npm')
+    })
+
+    it('should not start what depends on it', async () => {
+      const a = workspace('a')
+      const b = workspace('b', { dependencies: { '@fix/a': 'workspace:^' } })
+      await publish([a, b])
+      expect(publishedFolders()).toEqual(['/repo/.dist/libs/a'])
+      expect(printed()).toContain('not started')
+      expect(printed()).toContain('@fix/b')
+    })
   })
 })

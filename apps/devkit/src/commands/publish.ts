@@ -4,6 +4,7 @@ import type { RunContextOf } from '@bemoje/cli/RunContextOf'
 import type { Workspace } from '@bemoje/monorepo/Workspace'
 import type { WorkspaceTaskReport } from '@bemoje/monorepo/WorkspaceTaskReport'
 import colors from 'ansi-colors'
+import type { WorkspaceLog } from '../lib/workspaceLog'
 import { createWorkspaceLog } from '../lib/workspaceLog'
 import { describeFailedRun } from '../lib/describeFailedRun'
 import { formatRunSummary } from '../lib/formatRunSummary'
@@ -19,16 +20,24 @@ import { runWorkspaceTasks } from '@bemoje/monorepo/runWorkspaceTasks'
 import { selectWorkspaces } from '@bemoje/monorepo/selectWorkspaces'
 import upath from 'upath'
 import util from 'node:util'
+import { waitUntilNpmPublishUpdatesRegistry } from '@bemoje/monorepo/waitUntilNpmPublishUpdatesRegistry'
 
 /** What publishing would do with one workspace, as found before anything is published. */
-type Plan = { status: 'private' } | { status: 'already on npm' } | { status: 'publish'; spec: string }
+type Plan =
+  { status: 'private' } | { status: 'already on npm' } | { status: 'publish'; name: string; version: string }
+
+/** What became of the publishing of one workspace: npm refused it, or accepted it and does not serve it yet. */
+type Outcome = 'published' | 'failed' | 'not served'
 
 /**
  * `publish <workspaces...>`: publishes the finished build of each selected workspace, in .dist (`build` puts it
  * there), to npm, authenticating with NPM_TOKEN, in this process, up to `--concurrency` at a time
- * (10), each only when the selected workspaces it depends on are published. After a failure nothing new is started. A
- * summary ends the run: published, already on npm, private, failed, not started. The process exits with 1 when
- * anything failed or was not started.
+ * (10), each only when the selected workspaces it depends on are published. After npm accepts a package, the task
+ * waits until npm serves that version (`waitUntilNpmPublishUpdatesRegistry`; not on a dry run): npm takes minutes to
+ * serve what it accepted, and a workspace that depends on it starts only then. After a failure nothing new is started.
+ * A summary ends the run: published, published but not served by npm yet (the wait ran out: nothing failed, and
+ * running the publish again later is safe, as the version is then already on npm), already on npm, private, failed,
+ * not started. The process exits with 1 when anything failed, was not served in time or was not started.
  *
  * Nothing is done, and that is success, for a workspace that is private and for one whose version in the package.json
  * of its build npm already has. Refuses, once for the whole run and only when something is about to be published,
@@ -70,35 +79,7 @@ export async function publishAction(ctx: RunContextOf<DevkitCommands['publish']>
   }
 
   // What each would need, asked of npm for all at once: nothing is published before every answer is in
-  const plans = await runWorkspaceTasks(
-    selected,
-    async (workspace): Promise<Plan> => {
-      // A workspace that is private is not published, and not built either: there is no build
-      if (workspace.isPrivate) {
-        return { status: 'private' }
-      }
-      const distPackageJson = upath.join(workspace.distDir, repo.workspace.packageJson)
-      if (!fs.existsSync(workspace.absolute(distPackageJson))) {
-        throw new Error(`${distPackageJson} is not there: build it first`)
-      }
-      const built = fs.readJsonSync(workspace.absolute(distPackageJson))
-      const { name, version } = built
-      // When npm already has this version there is nothing to publish: asked for by name and version, so it also
-      // holds when the version on npm is not the latest one
-      if ((await getPublishedVersion(name, version)) === version) {
-        return { status: 'already on npm' }
-      }
-      // What the build needs installed with it has to be on npm too, and a workspace that is private never is
-      const held = getPrivateWorkspaceDependencies(built)
-      if (held.length) {
-        throw new Error(
-          `${name}@${version} depends on what is private, and so not on npm: ${held.join(', ')}. ${name} could not be installed. Take "private" out of the package.json of each so that it is published too, or take the dependency out.`
-        )
-      }
-      return { status: 'publish', spec: `${name}@${version}` }
-    },
-    { concurrency }
-  )
+  const plans = await runWorkspaceTasks(selected, planPublishing, { concurrency })
   for (const report of plans) {
     if (report.state === 'failed') {
       createWorkspaceLog(report.workspace.name, ctx).error(colors.red(String((report.error as Error).message)))
@@ -114,7 +95,7 @@ export async function publishAction(ctx: RunContextOf<DevkitCommands['publish']>
   const toPublish = selected.filter((ws) => {
     return planOf(ws)?.status === 'publish'
   })
-  const summarize = (published: WorkspaceTaskReport<boolean>[], notStartedReason?: string) => {
+  const summarize = (published: WorkspaceTaskReport<Outcome>[], notStartedReason?: string) => {
     const names = (keep: (ws: Workspace) => boolean) => {
       return selected.filter(keep).map((ws) => {
         return ws.name
@@ -125,6 +106,10 @@ export async function publishAction(ctx: RunContextOf<DevkitCommands['publish']>
         return r.workspace === ws
       })
     }
+    const notServed = (ws: Workspace) => {
+      const report = publishReport(ws)
+      return report?.state === 'failed' && report.result === 'not served'
+    }
     logger.log('')
     for (const line of formatRunSummary([
       [
@@ -133,6 +118,7 @@ export async function publishAction(ctx: RunContextOf<DevkitCommands['publish']>
           return publishReport(ws)?.state === 'done'
         }),
       ],
+      ['published, not served by npm yet', names(notServed)],
       [
         'already on npm',
         names((ws) => {
@@ -151,7 +137,8 @@ export async function publishAction(ctx: RunContextOf<DevkitCommands['publish']>
           return (
             plans.find((r) => {
               return r.workspace === ws
-            })!.state === 'failed' || publishReport(ws)?.state === 'failed'
+            })!.state === 'failed' ||
+            (publishReport(ws)?.state === 'failed' && !notServed(ws))
           )
         }),
       ],
@@ -166,6 +153,9 @@ export async function publishAction(ctx: RunContextOf<DevkitCommands['publish']>
       ],
     ])) {
       logger.log(line.startsWith('failed') || line.startsWith('not started') ? colors.red(line) : line)
+    }
+    if (selected.some(notServed)) {
+      logger.log('Running the publish again later is safe: a version npm serves by then is "already on npm".')
     }
     if (
       published.some((r) => {
@@ -214,9 +204,10 @@ export async function publishAction(ctx: RunContextOf<DevkitCommands['publish']>
   try {
     const published = await runWorkspaceTasks(
       toPublish,
-      async (workspace) => {
+      async (workspace): Promise<Outcome> => {
         const log = createWorkspaceLog(workspace.name, ctx)
-        const spec = (planOf(workspace) as { spec: string }).spec
+        const { name, version } = planOf(workspace) as { name: string; version: string }
+        const spec = `${name}@${version}`
         log.log(`Publishing ${spec}${opts.dryRun ? ' (dry run)' : ''}`)
         const result = await runProgram(
           'npm',
@@ -230,15 +221,16 @@ export async function publishAction(ctx: RunContextOf<DevkitCommands['publish']>
         )
         if (result.failed) {
           log.error(colors.red(`npm publish ${describeFailedRun(result)}`))
+          return 'failed'
         }
-        return result.failed
+        return opts.dryRun ? 'published' : await waitUntilServed(name, version, log)
       },
       {
         concurrency,
         dependenciesFirst: true,
         stopAfterFailure: true,
-        isFailure: (failed) => {
-          return failed
+        isFailure: (outcome) => {
+          return outcome !== 'published'
         },
       }
     )
@@ -246,6 +238,46 @@ export async function publishAction(ctx: RunContextOf<DevkitCommands['publish']>
   } finally {
     fs.removeSync(upath.dirname(userconfig))
   }
+}
+
+/** What publishing would do with one workspace. */
+async function planPublishing(workspace: Workspace): Promise<Plan> {
+  // A workspace that is private is not published, and not built either: there is no build
+  if (workspace.isPrivate) {
+    return { status: 'private' }
+  }
+  const distPackageJson = upath.join(workspace.distDir, repo.workspace.packageJson)
+  if (!fs.existsSync(workspace.absolute(distPackageJson))) {
+    throw new Error(`${distPackageJson} is not there: build it first`)
+  }
+  const built = fs.readJsonSync(workspace.absolute(distPackageJson))
+  const { name, version } = built
+  // When npm already has this version there is nothing to publish: asked for by name and version, so it also
+  // holds when the version on npm is not the latest one
+  if ((await getPublishedVersion(name, version)) === version) {
+    return { status: 'already on npm' }
+  }
+  // What the build needs installed with it has to be on npm too, and a workspace that is private never is
+  const held = getPrivateWorkspaceDependencies(built)
+  if (held.length) {
+    throw new Error(
+      `${name}@${version} depends on what is private, and so not on npm: ${held.join(', ')}. ${name} could not be installed. Take "private" out of the package.json of each so that it is published too, or take the dependency out.`
+    )
+  }
+  return { status: 'publish', name, version }
+}
+
+/** Waits until npm serves a version it accepted: 'not served' when it does not in time. */
+async function waitUntilServed(name: string, version: string, log: WorkspaceLog): Promise<Outcome> {
+  log.log(`Waiting until npm serves ${name}@${version}`)
+  try {
+    await waitUntilNpmPublishUpdatesRegistry(name, version)
+  } catch (error) {
+    log.error(colors.red((error as Error).message))
+    return 'not served'
+  }
+  log.log(`npm serves ${name}@${version}`)
+  return 'published'
 }
 
 /**

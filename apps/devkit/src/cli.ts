@@ -520,7 +520,9 @@ export const cli = new Command('devkit')
   .addCommand('pub | publish', (cmd) => {
     return cmd
       .setSummary('Publish each selected workspace to npm, each after those it depends on.')
-      .setDescription('The builds in .dist, which build makes. A version that npm has is left alone.')
+      .setDescription(
+        'The builds in .dist, which build makes. A version that npm has is left alone. After npm accepts a package, waits until npm serves that version (not on a dry run), as it takes minutes: what depends on it starts then. A version not served in time is listed apart from the failed, and the run exits with 1; publishing again later is safe.'
+      )
       .addArgument('<workspaces...>', {
         description: "Directory names, paths, package names or globs over them, also comma-separated: 'libs/*'.",
       })
