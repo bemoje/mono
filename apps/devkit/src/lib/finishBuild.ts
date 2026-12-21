@@ -1,7 +1,7 @@
-import type { BuildOutcome } from './buildWorkspaces'
+import type { BuildOutcome } from '@bemoje/monorepo/BuildOutcome'
 import type { BuildRecord } from '@bemoje/monorepo/BuildRecord'
 import type { Workspace } from '@bemoje/monorepo/Workspace'
-import type { WorkspaceLog } from './workspaceLog'
+import type { WorkspaceLog } from './WorkspaceLog'
 import colors from 'ansi-colors'
 import { moveWorkspaceBuild } from '@bemoje/monorepo/moveWorkspaceBuild'
 

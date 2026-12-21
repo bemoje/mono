@@ -1,19 +1,18 @@
 import type { ChangesetStatus } from '@bemoje/monorepo/ChangesetStatus'
 import type { ChangesetStatusRow } from '@bemoje/monorepo/ChangesetStatusRow'
 import { afterEach } from 'vitest'
-import { changesetStatusAction } from '../commands/changeset'
-import { changesetVersionAction } from '../commands/changeset'
+import { changesetVersionAction } from '../commands/changeset_version'
 import { createRunContext } from './helpers/createRunContext'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
-import { getChangesetStatus } from '@bemoje/monorepo/getChangesetStatus'
+import { getRepoChangesetStatus } from '@bemoje/monorepo/getRepoChangesetStatus'
 import { it } from 'vitest'
-import { runChangesetCli } from '../lib/runChangesetCli'
+import { runChangesetCli } from '@bemoje/monorepo/runChangesetCli'
 import { runInstall } from '@bemoje/monorepo/runInstall'
 import { vi } from 'vitest'
 import { writeSeenMarks } from '@bemoje/monorepo/writeSeenMarks'
 
-vi.mock('@bemoje/monorepo/getChangesetStatus')
+vi.mock('@bemoje/monorepo/getRepoChangesetStatus')
 vi.mock('@bemoje/monorepo/readSeenMarks', () => {
   return {
     readSeenMarks: () => {
@@ -24,17 +23,7 @@ vi.mock('@bemoje/monorepo/readSeenMarks', () => {
 vi.mock('@bemoje/monorepo/runInstall')
 vi.mock('@bemoje/monorepo/writeSeenMarks')
 vi.mock('@bemoje/run/runProgram')
-vi.mock('../lib/getBuildSharedInputs', () => {
-  return {
-    getBuildCommandFiles: () => {
-      return []
-    },
-    getBuildRootConfigs: () => {
-      return []
-    },
-  }
-})
-vi.mock('../lib/runChangesetCli')
+vi.mock('@bemoje/monorepo/runChangesetCli')
 
 const unreleased = {
   versionCommit: 'r1',
@@ -64,7 +53,7 @@ const unknownNamed: ChangesetStatus['unknownNamed'] = [
 ]
 
 function statusWith(rows: ChangesetStatus['rows'], named: Partial<ChangesetStatus> = {}) {
-  vi.mocked(getChangesetStatus).mockReturnValue({
+  vi.mocked(getRepoChangesetStatus).mockReturnValue({
     rows,
     unchanged: 0,
     releasedAt: {},
@@ -127,32 +116,5 @@ describe(changesetVersionAction.name, () => {
     await versionWith([])
     expect(process.exitCode).toBe(2)
     expect(writeSeenMarks).not.toHaveBeenCalled()
-  })
-})
-
-describe(changesetStatusAction.name, () => {
-  afterEach(() => {
-    vi.resetAllMocks()
-    process.exitCode = undefined
-  })
-
-  it('should fail and name the changeset file and the private workspace it names', async () => {
-    const logger = statusWith([], { privateNamed })
-    await changesetStatusAction(createRunContext<Parameters<typeof changesetStatusAction>[0]>({ logger }))
-    expect(process.exitCode).toBe(1)
-    expect(logger.log).toHaveBeenCalledWith(expect.stringContaining('two.md names @fix/p'))
-  })
-
-  it('should fail and name the changeset file and the name that no workspace has', async () => {
-    const logger = statusWith([], { unknownNamed })
-    await changesetStatusAction(createRunContext<Parameters<typeof changesetStatusAction>[0]>({ logger }))
-    expect(process.exitCode).toBe(1)
-    expect(logger.log).toHaveBeenCalledWith(expect.stringContaining('three.md names @fix/typo'))
-  })
-
-  it('should pass when no changeset names a private workspace or one that no workspace has', async () => {
-    const logger = statusWith([])
-    await changesetStatusAction(createRunContext<Parameters<typeof changesetStatusAction>[0]>({ logger }))
-    expect(process.exitCode).toBeUndefined()
   })
 })

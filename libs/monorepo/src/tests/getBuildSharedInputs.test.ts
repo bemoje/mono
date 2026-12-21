@@ -1,9 +1,9 @@
-import { Workspace } from '@bemoje/monorepo/Workspace'
+import { Workspace } from '../Workspace'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
-import { getBuildSharedInputs } from '../lib/getBuildSharedInputs'
-import { getLocalImportClosure } from '@bemoje/monorepo/getLocalImportClosure'
-import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
+import { getBuildSharedInputs } from '../getBuildSharedInputs'
+import { getLocalImportClosure } from '../getLocalImportClosure'
+import { getWorkspaces } from '../getWorkspaces'
 import { it } from 'vitest'
 import { vi } from 'vitest'
 
@@ -32,15 +32,15 @@ vi.mock('typescript', () => {
     },
   }
 })
-vi.mock('@bemoje/monorepo/getLocalImportClosure')
-vi.mock('@bemoje/monorepo/getRepoRootDirpath', () => {
+vi.mock('../getLocalImportClosure')
+vi.mock('../getRepoRootDirpath', () => {
   return {
     getRepoRootDirpath: () => {
       return '/repo'
     },
   }
 })
-vi.mock('@bemoje/monorepo/getWorkspaces')
+vi.mock('../getWorkspaces')
 
 describe(getBuildSharedInputs.name, () => {
   it('should include the build commands, the root tsconfigs, what the tsup configs import, package.json and the lockfile', () => {
@@ -49,14 +49,14 @@ describe(getBuildSharedInputs.name, () => {
     ])
     vi.mocked(getLocalImportClosure).mockImplementation((files) => {
       return files.some((file) => {
-        return file.includes('build_lib')
+        return file.includes('buildLib')
       })
-        ? ['apps/devkit/src/commands/build_lib.ts', 'apps/devkit/src/lib/startBuild.ts']
+        ? ['apps/devkit/src/lib/buildLib.ts', 'apps/devkit/src/lib/skipUnneededBuild.ts']
         : ['libs/a/tsup.config.ts', 'libs/monorepo/src/createSideEffectEntryPlugin.ts', 'tsup.config.ts']
     })
     expect(getBuildSharedInputs()).toEqual([
-      'apps/devkit/src/commands/build_lib.ts',
-      'apps/devkit/src/lib/startBuild.ts',
+      'apps/devkit/src/lib/buildLib.ts',
+      'apps/devkit/src/lib/skipUnneededBuild.ts',
       'libs/monorepo/src/createSideEffectEntryPlugin.ts',
       'tsconfig.json',
       'tsconfig.paths.json',

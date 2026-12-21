@@ -1,30 +1,29 @@
 import repo from '../../../../repo.config.ts'
-import type { BuildContext } from '../lib/buildWorkspaces'
-import type { BuildOutcome } from '../lib/buildWorkspaces'
+import type { BuildContext } from '@bemoje/monorepo/BuildContext'
+import type { BuildOutcome } from '@bemoje/monorepo/BuildOutcome'
 import type { Workspace } from '@bemoje/monorepo/Workspace'
-import type { WorkspaceLog } from '../lib/workspaceLog'
-import { builtinModules } from 'node:module'
-import { checkWithPublint } from '../lib/checkWithPublint'
-import { clearForBuild } from '../lib/startBuild'
+import type { WorkspaceLog } from './WorkspaceLog'
+import { checkWithPublint } from './checkWithPublint'
+import { clearForBuild } from './clearForBuild'
 import colors from 'ansi-colors'
 import { createBuildRecord } from '@bemoje/monorepo/createBuildRecord'
 import { createLibPublishedPackageJson } from '@bemoje/monorepo/createLibPublishedPackageJson'
 import { describeFailedRun } from '@bemoje/monorepo/describeFailedRun'
 import { findWorkspaceDependencyCycle } from '@bemoje/monorepo/findWorkspaceDependencyCycle'
-import { finishBuild } from '../lib/finishBuild'
+import { finishBuild } from './finishBuild'
 import fs from 'fs-extra'
 import { getImportedPackageNames } from '@bemoje/monorepo/getImportedPackageNames'
 import { getLibBuiltFiles } from '@bemoje/monorepo/getLibBuiltFiles'
-import { getLibBundleExternals } from '@bemoje/monorepo/getLibBundleExternals'
 import { getLibSideEffectEntries } from '@bemoje/monorepo/getLibSideEffectEntries'
+import { getLibTsupArgs } from '@bemoje/monorepo/getLibTsupArgs'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { runNpmBin } from '@bemoje/run/runNpmBin'
 import { runProgram } from '@bemoje/run/runProgram'
-import { skipPrivateBuild } from '../lib/startBuild'
-import { skipUnneededBuild } from '../lib/startBuild'
+import { skipPrivateBuild } from './skipPrivateBuild'
+import { skipUnneededBuild } from './skipUnneededBuild'
 import { stripReadmeLinks } from '@bemoje/monorepo/stripReadmeLinks'
 import upath from 'upath'
-import { withBuildTsconfig } from '../lib/withBuildTsconfig'
+import { withBuildTsconfig } from '@bemoje/monorepo/withBuildTsconfig'
 
 /**
  * Builds a lib into its dist folder with tsup: the code in dist/lib, as ESM only with a declaration file and a source
@@ -63,7 +62,7 @@ export async function buildLib(
 
   const sideEffectEntries = getLibSideEffectEntries(pkg)
   const buildRecord = createBuildRecord(workspace, getLibBuiltFiles(pkg), sharedInputs)
-  const skip = await skipUnneededBuild('lib', workspace, context, buildRecord, log)
+  const skip = await skipUnneededBuild(workspace, context, buildRecord, log)
   if (skip) {
     return skip
   }
@@ -73,30 +72,6 @@ export async function buildLib(
     return cleared
   }
 
-  // Besides the packages, node's own modules by their node: name. The declaration build of tsup knows `util` as a
-  // module of node but not `node:util`: it looks for that one among the installed packages, and fails on a type that
-  // a lib imports from it.
-  const nodeModules = builtinModules.map((name) => {
-    return name.startsWith('node:') ? name : `node:${name}`
-  })
-  const externalArgs = [
-    ...getLibBundleExternals(pkg, rootPackageJson).flatMap((dep) => {
-      return [dep, `${dep}/*`]
-    }),
-    ...nodeModules,
-  ].map((dep) => {
-    return `--external=${dep}`
-  })
-  // The index, and each side-effect entry, which the plugin of the base tsup config lets import the lib only from it
-  const entryArgs = [
-    {
-      name: upath.basename(repo.libBuild.code, '.js'),
-      source: upath.join(repo.workspace.src, repo.workspace.entry.lib),
-    },
-    ...sideEffectEntries,
-  ].map(({ name, source }) => {
-    return `--entry.${name}=${source}`
-  })
   // tsup gets a tsconfig without the paths of the repo: it bundles whatever a path names, before it looks at what is
   // external, so with them every lib of the repo that this one imports would be bundled into it. Without them a lib
   // of the repo is found where yarn installs it, and stays out.
@@ -113,8 +88,7 @@ export async function buildLib(
           repo.workspace.tsupConfig,
           '--tsconfig',
           tsconfig,
-          ...entryArgs,
-          ...externalArgs,
+          ...getLibTsupArgs(pkg, rootPackageJson, sideEffectEntries),
         ],
         { cwd: workspace.absolute(wsDir), reject: false, onLine: log.line }
       )

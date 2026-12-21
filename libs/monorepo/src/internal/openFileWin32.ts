@@ -1,4 +1,4 @@
-import { getRepoRootDirpath } from './getRepoRootDirpath'
+import { getRepoRootDirpath } from '../getRepoRootDirpath'
 import { runPwshCommand } from '@bemoje/run/runPwshCommand'
 
 /**

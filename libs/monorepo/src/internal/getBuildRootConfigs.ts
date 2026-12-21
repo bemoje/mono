@@ -1,23 +1,11 @@
 import repo from '../../../../repo.config.ts'
-import { findWorkspaceContaining } from '@bemoje/monorepo/findWorkspaceContaining'
+import { findWorkspaceContaining } from '../findWorkspaceContaining'
 import fs from 'fs-extra'
-import { getLocalImportClosure } from '@bemoje/monorepo/getLocalImportClosure'
-import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
-import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
+import { getLocalImportClosure } from '../getLocalImportClosure'
+import { getRepoRootDirpath } from '../getRepoRootDirpath'
+import { getWorkspaces } from '../getWorkspaces'
 import ts from 'typescript'
 import upath from 'upath'
-
-// The commands that build a workspace
-const BUILD_COMMANDS = ['apps/devkit/src/commands/build_lib.ts', 'apps/devkit/src/commands/build_app.ts']
-
-/**
- * The files of the repo that the build commands load when they run, as paths from the repo root: the commands
- * themselves and what they import, however deep, types apart. It follows from their imports, so it cannot drift from
- * what they do.
- */
-export function getBuildCommandFiles(): string[] {
-  return getLocalImportClosure(BUILD_COMMANDS)
-}
 
 /**
  * The config files that the builds read besides those of the workspace, as paths from the repo root, sorted: what the
@@ -63,19 +51,4 @@ export function getBuildRootConfigs(): string[] {
       return !findWorkspaceContaining(file)
     })
   return [...new Set([...tsconfigs, ...tsupImports])].sort()
-}
-
-/**
- * What every build reads besides the workspace and the workspaces it depends on, as paths from the repo root: the
- * files of the build commands, the config files of the builds (`getBuildRootConfigs`), and what decides which
- * version of a package is installed.
- */
-export function getBuildSharedInputs(): string[] {
-  return [
-    ...getBuildCommandFiles(),
-    ...getBuildRootConfigs(),
-    repo.paths.packageJson,
-    repo.paths.lockfile,
-    repo.paths.yarnrc,
-  ]
 }

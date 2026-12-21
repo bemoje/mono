@@ -580,7 +580,7 @@ export const cli = new Command('devkit')
           .setFirstArgumentEndsOptions()
           .setAction(
             async (ctx): Promise<void> => {
-              return await (await import('./commands/ws')).wsAction(ctx)
+              return await (await import('./commands/for_workspace')).forWorkspaceAction(ctx)
             },
             { onlyCtx: true }
           )
@@ -599,7 +599,7 @@ export const cli = new Command('devkit')
           .setFirstArgumentEndsOptions()
           .setAction(
             async (ctx): Promise<void> => {
-              return await (await import('./commands/ws')).wsForeachAction(ctx, { parallel: true })
+              return await (await import('./commands/for_workspaces-parallel')).forWorkspacesParallelAction(ctx)
             },
             { onlyCtx: true }
           )
@@ -618,7 +618,9 @@ export const cli = new Command('devkit')
           .setFirstArgumentEndsOptions()
           .setAction(
             async (ctx): Promise<void> => {
-              return await (await import('./commands/ws')).wsForeachAction(ctx, { parallel: false })
+              return await (
+                await import('./commands/for_workspaces-sequential')
+              ).forWorkspacesSequentialAction(ctx)
             },
             { onlyCtx: true }
           )
@@ -632,7 +634,7 @@ export const cli = new Command('devkit')
       .addCommand('s | status', (sub) => {
         return sub.setSummary('1. What is unreleased, what has a changeset, what would go wrong.').setAction(
           async (ctx): Promise<void> => {
-            return (await import('./commands/changeset')).changesetStatusAction(ctx)
+            return await (await import('./commands/changeset_status')).changesetStatusAction(ctx)
           },
           { onlyCtx: true }
         )
@@ -640,7 +642,7 @@ export const cli = new Command('devkit')
       .addCommand('rb | rebundle', (sub) => {
         return sub.setSummary('2. Write the changeset for the apps that only carry a changed lib.').setAction(
           async (ctx): Promise<void> => {
-            return (await import('./commands/changeset')).changesetRebundleAction(ctx)
+            return await (await import('./commands/changeset_rebundle')).changesetRebundleAction(ctx)
           },
           { onlyCtx: true }
         )
@@ -661,7 +663,7 @@ export const cli = new Command('devkit')
           })
           .setAction(
             async (ctx): Promise<void> => {
-              return (await import('./commands/changeset')).changesetAddAction(ctx)
+              return await (await import('./commands/changeset_add')).changesetAddAction(ctx)
             },
             { onlyCtx: true }
           )
@@ -679,14 +681,14 @@ export const cli = new Command('devkit')
           .addOption('-w, --why <why>', { description: 'One line: why the change alters nothing.' })
           .setAction(
             async (ctx): Promise<void> => {
-              return (await import('./commands/changeset')).changesetSeenAction(ctx)
+              return await (await import('./commands/changeset_seen')).changesetSeenAction(ctx)
             },
             { onlyCtx: true }
           )
       })
       .addCommand('p | plan', (sub) => {
         return sub.setSummary('4. The versions that the changesets add up to.').setAction(async () => {
-          return (await import('./commands/changeset')).changesetPlanAction()
+          return await (await import('./commands/changeset_plan')).changesetPlanAction()
         })
       })
       .addCommand('v | version', (sub) => {
@@ -695,7 +697,7 @@ export const cli = new Command('devkit')
           .setDescription('Refuses on a DOUBLE BUMP or a private or unknown workspace in a changeset.')
           .setAction(
             async (ctx): Promise<void> => {
-              return (await import('./commands/changeset')).changesetVersionAction(ctx)
+              return await (await import('./commands/changeset_version')).changesetVersionAction(ctx)
             },
             { onlyCtx: true }
           )

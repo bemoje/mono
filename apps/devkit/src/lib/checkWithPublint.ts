@@ -1,4 +1,4 @@
-import type { WorkspaceLog } from './workspaceLog'
+import type { WorkspaceLog } from './WorkspaceLog'
 import { describeFailedRun } from '@bemoje/monorepo/describeFailedRun'
 import fs from 'fs-extra'
 import os from 'node:os'

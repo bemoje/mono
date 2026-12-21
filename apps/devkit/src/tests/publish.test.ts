@@ -10,7 +10,7 @@ import { getPublishedVersion } from '@bemoje/monorepo/getPublishedVersion'
 import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
 import { it } from 'vitest'
 import { publishAction } from '../commands/publish'
-import { runChangesetCli } from '../lib/runChangesetCli'
+import { runChangesetCli } from '@bemoje/monorepo/runChangesetCli'
 import { runProgram } from '@bemoje/run/runProgram'
 import { selectWorkspaces } from '@bemoje/monorepo/selectWorkspaces'
 import { vi } from 'vitest'
@@ -43,7 +43,7 @@ vi.mock('@bemoje/monorepo/getWorkspaces')
 vi.mock('@bemoje/monorepo/selectWorkspaces')
 vi.mock('@bemoje/monorepo/waitUntilNpmPublishUpdatesRegistry')
 vi.mock('@bemoje/run/runProgram')
-vi.mock('../lib/runChangesetCli')
+vi.mock('@bemoje/monorepo/runChangesetCli')
 
 const workspace = (name: string, packageJson: object = {}) => {
   return new Workspace({

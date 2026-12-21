@@ -1,26 +1,26 @@
 import repo from '../../../../repo.config.ts'
 import { AppBuiltFile } from '@bemoje/monorepo/AppBuiltFile'
-import type { BuildContext } from '../lib/buildWorkspaces'
-import type { BuildOutcome } from '../lib/buildWorkspaces'
+import type { BuildContext } from '@bemoje/monorepo/BuildContext'
+import type { BuildOutcome } from '@bemoje/monorepo/BuildOutcome'
 import type { ConfigProblem } from '@bemoje/monorepo/ConfigProblem'
 import type { Workspace } from '@bemoje/monorepo/Workspace'
-import type { WorkspaceLog } from '../lib/workspaceLog'
-import { checkWithPublint } from '../lib/checkWithPublint'
-import { clearForBuild } from '../lib/startBuild'
+import type { WorkspaceLog } from './WorkspaceLog'
+import { checkWithPublint } from './checkWithPublint'
+import { clearForBuild } from './clearForBuild'
 import colors from 'ansi-colors'
 import { createAppPublishedPackageJson } from '@bemoje/monorepo/createAppPublishedPackageJson'
 import { createBuildRecord } from '@bemoje/monorepo/createBuildRecord'
-import { finishBuild } from '../lib/finishBuild'
+import { finishBuild } from './finishBuild'
 import fs from 'fs-extra'
 import { getAppBuiltFiles } from '@bemoje/monorepo/getAppBuiltFiles'
 import { getAppBundleExternals } from '@bemoje/monorepo/getAppBundleExternals'
 import { getAppBundleImportProblems } from '@bemoje/monorepo/getAppBundleImportProblems'
 import { getImportedPackageNames } from '@bemoje/monorepo/getImportedPackageNames'
 import { runFile } from '@bemoje/run/runFile'
-import { skipPrivateBuild } from '../lib/startBuild'
-import { skipUnneededBuild } from '../lib/startBuild'
+import { skipPrivateBuild } from './skipPrivateBuild'
+import { skipUnneededBuild } from './skipUnneededBuild'
 import upath from 'upath'
-import { withBuildTsconfig } from '../lib/withBuildTsconfig'
+import { withBuildTsconfig } from '@bemoje/monorepo/withBuildTsconfig'
 
 /**
  * Builds an app into its dist folder: one CommonJS bundle of src/main.ts, its source map, the file that the bin of
@@ -73,7 +73,7 @@ export async function buildApp(
   }
 
   const buildRecord = createBuildRecord(workspace, getAppBuiltFiles(wsDirname, copy), sharedInputs)
-  const skip = await skipUnneededBuild('app', workspace, context, buildRecord, log)
+  const skip = await skipUnneededBuild(workspace, context, buildRecord, log)
   if (skip) {
     return skip
   }

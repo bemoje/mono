@@ -287,7 +287,6 @@ __metadata:
   resolution: "@bemoje/devkit@workspace:apps/devkit"
   dependencies:
     "@bemoje/cli": "workspace:^"
-    "@bemoje/map": "workspace:^"
     "@bemoje/monorepo": "workspace:^"
     "@bemoje/node": "workspace:^"
     "@bemoje/object": "workspace:^"
@@ -295,16 +294,13 @@ __metadata:
     "@bemoje/tags": "workspace:^"
     "@bemoje/tasks": "workspace:^"
     "@bemoje/terminal": "workspace:^"
-    "@bemoje/types": "workspace:^"
     "@inquirer/prompts": "npm:^9.0.0"
     "@types/fs-extra": "npm:^11.0.4"
     "@types/node": "npm:^24.19.4"
     ansi-colors: "npm:^4.1.3"
     fs-extra: "npm:^11.4.1"
-    glob: "npm:^15.0.0"
     string-argv: "npm:^0.4.0"
     tsup: "npm:^9.0.0"
-    typescript: "npm:^6.0.3"
     upath: "npm:^3.0.8"
   languageName: unknown
   linkType: soft
@@ -389,6 +385,8 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@bemoje/monorepo@workspace:libs/monorepo"
   dependencies:
+    "@bemoje/map": "workspace:^"
+    "@bemoje/object": "workspace:^"
     "@bemoje/path": "workspace:^"
     "@bemoje/queue": "workspace:^"
     "@bemoje/run": "workspace:^"

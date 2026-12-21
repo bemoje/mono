@@ -1,4 +1,4 @@
-import repo from '../../../../repo.config.ts'
+import repo from '../../../repo.config.ts'
 import fs from 'fs-extra'
 import upath from 'upath'
 

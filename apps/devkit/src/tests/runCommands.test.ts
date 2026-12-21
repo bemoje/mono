@@ -72,7 +72,7 @@ describe(runCommands.name, () => {
 
   it('should without a terminal print no STARTED line, no escape code, an OK line a step and the PASS line', async () => {
     setTerminal(false)
-    await runCommands(cli, ['quiet', 'loud'], logger)
+    await runCommands(cli, ['quiet', 'loud'], { logger })
     expect(
       written.map((text) => {
         return text.replace(/[\d.]+ s/, 'N s')
@@ -83,7 +83,7 @@ describe(runCommands.name, () => {
 
   it('should on a terminal print STARTED without a line break, then erase it, then OK, when the step is silent', async () => {
     setTerminal(true)
-    await runCommands(cli, ['quiet'], logger)
+    await runCommands(cli, ['quiet'], { logger })
     expect(written).toEqual([
       expect.stringMatching(/quiet.*\[STARTED\]/),
       `${ESC}[1G`,
@@ -97,7 +97,7 @@ describe(runCommands.name, () => {
 
   it('should on a terminal turn the STARTED line of each of three silent steps in a row into its OK line, with no empty line left', async () => {
     setTerminal(true)
-    await runCommands(cli, ['quiet', 'quiet', 'quiet'], logger)
+    await runCommands(cli, ['quiet', 'quiet', 'quiet'], { logger })
     const erased = [`${ESC}[1G`, `${ESC}[2K`]
     const silentStep = [expect.stringContaining('[STARTED]'), ...erased, expect.stringContaining('[OK]')]
     expect(written).toEqual([...silentStep, ...silentStep, ...silentStep, expect.stringContaining('[PASS]')])
@@ -105,7 +105,7 @@ describe(runCommands.name, () => {
 
   it('should on a terminal put a line break before the first output of a step, erase nothing and print OK below', async () => {
     setTerminal(true)
-    await runCommands(cli, ['loud'], logger)
+    await runCommands(cli, ['loud'], { logger })
     expect(written).toEqual([
       expect.stringContaining('[STARTED]'),
       '\n',
@@ -120,7 +120,7 @@ describe(runCommands.name, () => {
   it('should on a terminal erase nothing when a step fails, start the error on a line of its own and restore the writes', async () => {
     setTerminal(true)
     const writes = [process.stdout.write, process.stderr.write]
-    await expect(runCommands(cli, ['fail'], logger)).rejects.toThrow('boom')
+    await expect(runCommands(cli, ['fail'], { logger })).rejects.toThrow('boom')
     expect(written).toEqual([expect.stringContaining('[STARTED]'), '\n'])
     expect([process.stdout.write, process.stderr.write]).toEqual(writes)
   })
@@ -128,7 +128,7 @@ describe(runCommands.name, () => {
   it('should restore the writes when a step that wrote fails, and end the line it left open', async () => {
     setTerminal(true)
     const writes = [process.stdout.write, process.stderr.write]
-    await expect(runCommands(cli, ['partial'], logger)).rejects.toThrow('boom')
+    await expect(runCommands(cli, ['partial'], { logger })).rejects.toThrow('boom')
     expect(written).toEqual([expect.stringContaining('[STARTED]'), '\n', 'partial', '\n'])
     expect([process.stdout.write, process.stderr.write]).toEqual(writes)
   })
