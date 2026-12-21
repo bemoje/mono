@@ -2,7 +2,7 @@
  * Text of nested lists and records of strings, every entry on a line of its own: a record as its keys, each followed by
  * its value one level in; an empty list or record as `(none)`.
  */
-export function renderTree(value: string[] | { [key: string]: unknown }, indent = ''): string {
+export function renderTree(value: object, indent = ''): string {
   if (Array.isArray(value)) {
     return value
       .map((entry) => {
@@ -16,7 +16,7 @@ export function renderTree(value: string[] | { [key: string]: unknown }, indent 
         return `${indent}${key}: ${String(child)}`
       }
       return Object.keys(child).length
-        ? `${indent}${key}:\n${renderTree(child as string[], `${indent}  `)}`
+        ? `${indent}${key}:\n${renderTree(child, `${indent}  `)}`
         : `${indent}${key}: (none)`
     })
     .join('\n')
