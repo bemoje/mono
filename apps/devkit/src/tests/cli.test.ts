@@ -9,7 +9,7 @@ import { expect } from 'vitest'
 import { it } from 'vitest'
 import { stripVTControlCharacters } from 'node:util'
 import { vi } from 'vitest'
-import { vitestPrecommitAction } from '../commands/vitest'
+import { vitestPrecommitAction } from '../commands/vitest_precommit'
 import { wsAction } from '../commands/ws'
 
 // The package manager is not started here: what is tested is the words each workspace runner gives it
@@ -19,7 +19,7 @@ vi.mock('../commands/ws', () => {
 vi.mock('../commands/cleanup', () => {
   return { cleanupAction: vi.fn() }
 })
-vi.mock('../commands/vitest', () => {
+vi.mock('../commands/vitest_precommit', () => {
   return { vitestPrecommitAction: vi.fn() }
 })
 

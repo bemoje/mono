@@ -57,9 +57,7 @@ export const cli = new Command('devkit')
       .addArgument('<commands...>', { description: 'The commands to run, each with its arguments.' })
       .setAction(
         async (ctx): Promise<void> => {
-          await (
-            await import('./lib/runCommands')
-          ).runCommands(cli, ctx.args.flat(), ctx.logger, Boolean(ctx.opts.debug))
+          return await (await import('./commands/run')).runAction(ctx)
         },
         { onlyCtx: true }
       )
@@ -134,7 +132,7 @@ export const cli = new Command('devkit')
       .setDescription('In the code of each lib and app, against its own package.json.')
       .setAction(
         async (ctx): Promise<void> => {
-          return await (await import('./commands/missing_dependencies')).fixMissingDependencies(ctx)
+          return await (await import('./commands/missing-dependencies')).missingDependenciesAction(ctx)
         },
         { onlyCtx: true }
       )
@@ -164,7 +162,7 @@ export const cli = new Command('devkit')
       .setDescription('Each part of a README between its generated tags is written from the repo.')
       .setAction(
         async (ctx): Promise<void> => {
-          return await (await import('./commands/readme')).buildReadme(ctx)
+          return await (await import('./commands/readme')).readmeAction(ctx)
         },
         { onlyCtx: true }
       )
@@ -178,7 +176,7 @@ export const cli = new Command('devkit')
         'The caches of eslint, knip, prettier, tsc and vitest in it are made again by the next gate.'
       )
       .setAction(async () => {
-        return await (await import('./commands/clear_caches')).clearCachesAction()
+        return await (await import('./commands/clear-caches')).clearCachesAction()
       })
   })
 
@@ -203,7 +201,7 @@ export const cli = new Command('devkit')
       .setGroup('Gate')
       .setSummary('Format the repo with prettier, and list the files it changed.')
       .setAction(async () => {
-        return await (await import('@bemoje/monorepo/prettier')).prettier()
+        return await (await import('./commands/prettier')).prettierAction()
       })
   })
 
@@ -212,7 +210,7 @@ export const cli = new Command('devkit')
       .setGroup('Gate')
       .setSummary('Typecheck the repo, .vue files included.')
       .setAction(async () => {
-        return await (await import('@bemoje/monorepo/typecheck')).typecheck()
+        return await (await import('./commands/typecheck')).typecheckAction()
       })
   })
 
@@ -221,7 +219,7 @@ export const cli = new Command('devkit')
       .setGroup('Gate')
       .setSummary('Find unused files, exports and dependencies with knip.')
       .setAction(async () => {
-        return await (await import('@bemoje/monorepo/knip')).knip()
+        return await (await import('./commands/knip')).knipAction()
       })
   })
 
@@ -234,7 +232,7 @@ export const cli = new Command('devkit')
       )
       .setAction(
         async (ctx): Promise<void> => {
-          return await (await import('./commands/dead_files')).deadFilesAction(ctx)
+          return await (await import('./commands/dead-files')).deadFilesAction(ctx)
         },
         { onlyCtx: true }
       )
@@ -253,7 +251,7 @@ export const cli = new Command('devkit')
       )
       .setAction(
         async (ctx): Promise<void> => {
-          return await (await import('./commands/platform_check')).checkPlatforms(ctx)
+          return await (await import('./commands/platform-check')).platformCheckAction(ctx)
         },
         { onlyCtx: true }
       )
@@ -266,7 +264,7 @@ export const cli = new Command('devkit')
       .setDescription('Also test.todo and describe.todo, read from the syntax of each test file.')
       .setAction(
         async (ctx): Promise<void> => {
-          return await (await import('./commands/todo_tests')).todoTestsAction(ctx)
+          return await (await import('./commands/todo-tests')).todoTestsAction(ctx)
         },
         { onlyCtx: true }
       )
@@ -282,7 +280,7 @@ export const cli = new Command('devkit')
           .addArgument('[files...]', { description: 'Specific test files to run.' })
           .setAction(
             async (ctx): Promise<void> => {
-              return await (await import('./commands/vitest')).vitestRunAction(ctx)
+              return await (await import('./commands/vitest_run')).vitestRunAction(ctx)
             },
             { onlyCtx: true }
           )
@@ -295,7 +293,7 @@ export const cli = new Command('devkit')
           )
           .setAction(
             async (ctx): Promise<void> => {
-              return await (await import('./commands/vitest')).vitestPrecommitAction(ctx)
+              return await (await import('./commands/vitest_precommit')).vitestPrecommitAction(ctx)
             },
             { onlyCtx: true }
           )
@@ -307,7 +305,7 @@ export const cli = new Command('devkit')
           .setDescription('Every test when the branch has no upstream. Otherwise as vitest precommit.')
           .setAction(
             async (ctx): Promise<void> => {
-              return await (await import('./commands/vitest')).vitestPrepushAction(ctx)
+              return await (await import('./commands/vitest_prepush')).vitestPrepushAction(ctx)
             },
             { onlyCtx: true }
           )
@@ -319,7 +317,7 @@ export const cli = new Command('devkit')
           .setDescription('Writes the report to .dist/coverage.')
           .setAction(
             async (ctx): Promise<void> => {
-              return await (await import('./commands/vitest')).vitestPrepublishAction(ctx)
+              return await (await import('./commands/vitest_prepublish')).vitestPrepublishAction(ctx)
             },
             { onlyCtx: true }
           )
@@ -327,7 +325,7 @@ export const cli = new Command('devkit')
 
       .addCommand('oc | open-coverage', (cmd) => {
         return cmd.setSummary('Open the coverage report of the last run with coverage.').setAction(async () => {
-          return await (await import('@bemoje/monorepo/testCoverageOpen')).testCoverageOpen()
+          return await (await import('./commands/vitest_open-coverage')).vitestOpenCoverageAction()
         })
       })
   })

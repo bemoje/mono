@@ -1,7 +1,7 @@
 import { Command } from '@bemoje/cli/Command'
 import type { RunContext } from '@bemoje/cli/RunContext'
 import { afterEach } from 'vitest'
-import { applyColorRule } from '../lib/applyColorRule'
+import { applyColorRule } from '@bemoje/monorepo/applyColorRule'
 import { beforeEach } from 'vitest'
 import colors from 'ansi-colors'
 import { describe } from 'vitest'
@@ -131,29 +131,5 @@ describe(runCommands.name, () => {
     await expect(runCommands(cli, ['partial'], logger)).rejects.toThrow('boom')
     expect(written).toEqual([expect.stringContaining('[STARTED]'), '\n', 'partial', '\n'])
     expect([process.stdout.write, process.stderr.write]).toEqual(writes)
-  })
-})
-
-describe(applyColorRule.name, () => {
-  const colorsEnabled = colors.enabled
-  afterEach(() => {
-    colors.enabled = colorsEnabled
-  })
-
-  it('should follow the terminal and the person: NO_COLOR is off, FORCE_COLOR is on, a terminal or not', () => {
-    expect(applyColorRule({}, false)).toBe(false)
-    expect(applyColorRule({}, true)).toBe(true)
-    expect(applyColorRule({ TERM: 'dumb' }, true)).toBe(false)
-    expect(applyColorRule({ NO_COLOR: '1' }, true)).toBe(false)
-    expect(applyColorRule({ NO_COLOR: '1', FORCE_COLOR: '1' }, true)).toBe(false)
-    expect(applyColorRule({ FORCE_COLOR: '1' }, false)).toBe(true)
-    expect(applyColorRule({ FORCE_COLOR: '0' }, true)).toBe(false)
-  })
-
-  it('should give colored lines on a terminal and plain lines in a pipe', () => {
-    applyColorRule({}, true)
-    expect(colors.green('x')).toContain(ESC)
-    applyColorRule({}, false)
-    expect(colors.green('x')).toBe('x')
   })
 })

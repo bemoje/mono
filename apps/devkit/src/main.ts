@@ -1,6 +1,6 @@
-import { applyColorRule } from './lib/applyColorRule'
+import { applyColorRule } from '@bemoje/monorepo/applyColorRule'
 import { cli } from './cli'
-import { enterRepoRoot } from './lib/enterRepoRoot'
+import { enterRepoRoot } from '@bemoje/monorepo/enterRepoRoot'
 import { runCli } from '@bemoje/cli/runCli'
 
 /**

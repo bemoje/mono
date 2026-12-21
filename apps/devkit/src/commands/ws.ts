@@ -1,7 +1,7 @@
 import type { DevkitCommands } from '../lib/DevkitCommands'
 import type { RunContextOf } from '@bemoje/cli/RunContextOf'
 import { RUN_FUNCTION_OF_PACKAGE_MANAGER } from '@bemoje/monorepo/RUN_FUNCTION_OF_PACKAGE_MANAGER'
-import { exitCodeOfRun } from '../lib/exitCodeOfRun'
+import { exitCodeOfRun } from '@bemoje/monorepo/exitCodeOfRun'
 import { getPackageManager } from '@bemoje/monorepo/getPackageManager'
 import { selectWorkspaces } from '@bemoje/monorepo/selectWorkspaces'
 import { toWorkspaceName } from '@bemoje/monorepo/toWorkspaceName'

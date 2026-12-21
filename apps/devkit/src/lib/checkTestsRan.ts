@@ -1,8 +1,8 @@
 import { CheckFailedError } from './CheckFailedError'
 import fs from 'fs-extra'
-import { findTestFilesNotRun } from './findTestFilesNotRun'
+import { findTestFilesNotRun } from '@bemoje/monorepo/findTestFilesNotRun'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
-import { testFilesOfRepo } from './testFilesOfRepo'
+import { testFilesOfRepo } from '@bemoje/monorepo/testFilesOfRepo'
 import { toError } from '@bemoje/object/toError'
 
 const MAX_NAMED = 10

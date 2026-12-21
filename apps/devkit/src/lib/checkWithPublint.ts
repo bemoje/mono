@@ -1,5 +1,5 @@
 import type { WorkspaceLog } from './workspaceLog'
-import { describeFailedRun } from './describeFailedRun'
+import { describeFailedRun } from '@bemoje/monorepo/describeFailedRun'
 import fs from 'fs-extra'
 import os from 'node:os'
 import { runNpmBin } from '@bemoje/run/runNpmBin'

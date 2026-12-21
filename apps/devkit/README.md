@@ -22,6 +22,19 @@ In the repo, devkit runs from its source with `yarn dk <command>` from the repo 
 - `import-libs <filepath>` (`imp`) inserts the imports of the libs that a file uses and does not have, which the editor does not offer: the statements of `report import-statements`, less those of the workspace the file is in. A name counts as used when it stands in the file as an identifier of its own, read from its syntax: not after a dot, not a property key, not in a string or a comment, and not one the file imports or declares. The statements go in order after the last import, or at the top; each is printed. A relative path is from the folder devkit was started in.
 - `start-work-app` starts the site of the work app, and `vitest open-coverage` opens the coverage report.
 
+## Code
+
+[`src/cli.ts`](src/cli.ts) declares the commands. Each `.setAction()` loads its handler lazily from `src/commands/`.
+
+- **`src/commands/`** holds the handlers and nothing else: one file a command that has an action, with one export, its handler. The file is named as the command by its full name, not its alias, a subcommand with its path in front joined by `_`; the handler is that name in camelCase with `Action`: `dead-files.ts` exports `deadFilesAction`, `report_unused-exports.ts` exports `reportUnusedExportsAction`.
+- **A handler** holds what is about the arguments, the options and the context: it reads them, branches on them and prints. What it calls takes plain values, never the context. A handler that needs nothing of the context takes no parameter.
+- **Everything else** goes, by the first that fits:
+  1. Needs nothing of devkit's command line (no logger, context, command, `CheckFailedError` or exit code): [`libs/monorepo`](/libs/monorepo), by the [Exports](/README.md#exports) of the README. One that takes a logger only to print a result is split: the lib computes and returns it, the handler prints it.
+  2. Needs the command line, and one handler uses it: unexported in that handler's file, below the handler.
+  3. Needs the command line, and several handlers or `main.ts` and `cli.ts` use it: a file of its own in `src/lib/`, one export, named as the file.
+  4. A step of one handler that is a purpose of its own and cannot go to the lib whole: what can goes to the lib, the rest is a file in `src/lib/`.
+- **Tests** are in `src/tests/`, each named as the file it tests: `dead-files.test.ts`.
+
 ## License
 
 Released under the MIT License.

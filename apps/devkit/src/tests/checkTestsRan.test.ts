@@ -7,7 +7,7 @@ import { expect } from 'vitest'
 import fs from 'fs-extra'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { it } from 'vitest'
-import { loadRepoGlobs } from '../lib/repoGlobs'
+import { loadRepoGlobs } from '@bemoje/monorepo/loadRepoGlobs'
 import { vi } from 'vitest'
 
 vi.mock('fs-extra', () => {
@@ -23,7 +23,7 @@ vi.mock('@bemoje/monorepo/getRepoRootDirpath', () => {
     }),
   }
 })
-vi.mock('../lib/repoGlobs', () => {
+vi.mock('@bemoje/monorepo/loadRepoGlobs', () => {
   return { loadRepoGlobs: vi.fn() }
 })
 

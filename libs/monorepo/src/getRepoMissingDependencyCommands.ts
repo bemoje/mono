@@ -1,0 +1,30 @@
+import { IsPlayground } from './internal/IsPlayground'
+import type { ProgramCall } from './types/ProgramCall'
+import { createDependencyGraph } from './createDependencyGraph'
+import fs from 'fs-extra'
+import { getImportsRecursively } from './getImportsRecursively'
+import { getMissingDependencyCommands } from './getMissingDependencyCommands'
+import { getPackageManager } from './getPackageManager'
+
+/**
+ * The commands of the package manager of the repo (`getPackageManager`) that add the dependencies the workspaces miss
+ * (`getMissingDependencyCommands`). It follows the imports of the entry point of each workspace in 'libs' (index.ts)
+ * and 'apps' (main.ts), every one but the playground (a workspace whose package.json has the tag `playground` of
+ * repo.config.ts: tried out by hand). The config is read as every command reads it: its problems are left to the
+ * commands that check it.
+ */
+export async function getRepoMissingDependencyCommands(): Promise<ProgramCall[]> {
+  // Analyzed once for the whole repo, instead of once per workspace. Its workspaces are the ones looked at.
+  const graph = await createDependencyGraph()
+  const packageManager = getPackageManager()
+  const isPlayground = IsPlayground()
+  const commands: ProgramCall[] = []
+  for (const ws of graph.workspaces) {
+    if (!ws.kind || isPlayground(ws) || !fs.existsSync(ws.entryPoint)) {
+      continue
+    }
+    const imports = await getImportsRecursively([ws.entryPoint], { graph })
+    commands.push(...getMissingDependencyCommands(ws, imports.local, packageManager))
+  }
+  return commands
+}

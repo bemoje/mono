@@ -1,7 +1,7 @@
-import type { DependencyRange } from '@bemoje/monorepo/DependencyRange'
 import type { DevkitCommands } from '../lib/DevkitCommands'
 import type { RunContextOf } from '@bemoje/cli/RunContextOf'
-import { exitCodeOfRun } from '../lib/exitCodeOfRun'
+import { describeDependencyRangeChanges } from '@bemoje/monorepo/describeDependencyRangeChanges'
+import { exitCodeOfRun } from '@bemoje/monorepo/exitCodeOfRun'
 import { getHeldRangeWarnings } from '@bemoje/monorepo/getHeldRangeWarnings'
 import { getDependencyRanges } from '@bemoje/monorepo/getDependencyRanges'
 import { runConstraints } from '@bemoje/monorepo/runConstraints'
@@ -21,7 +21,7 @@ export async function constraintsAction({ logger }: RunContextOf<DevkitCommands[
     return
   }
   const after = getDependencyRanges()
-  const lines = describeChanges(before, after)
+  const lines = describeDependencyRangeChanges(before, after)
   if (lines.length) {
     logger.log(`Constraints changed ${lines.length} ${lines.length === 1 ? 'package' : 'packages'}:`)
     lines.forEach((line) => {
@@ -32,34 +32,6 @@ export async function constraintsAction({ logger }: RunContextOf<DevkitCommands[
     return logger.warn(`warning: ${warning}`)
   })
   // Also when a rule is left: the manifests and the lock file never leave this step apart
-  const installed = lines.length ? exitCodeOfRun(await install()) : 0
+  const installed = lines.length ? exitCodeOfRun(await runInstall({ stdio: 'inherit', reject: false })) : 0
   process.exitCode = exitCodeOfRun(result) || installed
-}
-
-async function install() {
-  return await runInstall({ stdio: 'inherit', reject: false })
-}
-
-const keyOf = ({ workspace, field, name }: DependencyRange) => {
-  return `${workspace} ${field} ${name}`
-}
-
-/** One line a package that has a new range: `name -> range: workspace (old range), ...`. */
-function describeChanges(before: readonly DependencyRange[], after: readonly DependencyRange[]): string[] {
-  const rangeBefore = new Map(
-    before.map((dependency) => {
-      return [keyOf(dependency), dependency.range]
-    })
-  )
-  const byPackage = new Map<string, string[]>()
-  for (const dependency of after) {
-    const old = rangeBefore.get(keyOf(dependency))
-    if (old !== undefined && old !== dependency.range) {
-      const head = `${dependency.name} -> ${dependency.range}`
-      byPackage.set(head, [...(byPackage.get(head) ?? []), `${dependency.workspace} (${old})`])
-    }
-  }
-  return [...byPackage].map(([head, workspaces]) => {
-    return `${head}: ${workspaces.join(', ')}`
-  })
 }

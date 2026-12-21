@@ -5,7 +5,7 @@ import type { RunContext } from '@bemoje/cli/RunContext'
 import colors from 'ansi-colors'
 import { findCommand } from '@bemoje/cli/findCommand'
 import stringArgv from 'string-argv'
-import { withStartLine } from './withStartLine'
+import { withStartLine } from '@bemoje/monorepo/withStartLine'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyCommand = Command<any, any, any>
