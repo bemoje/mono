@@ -53,7 +53,7 @@ export default {
     },
 
     [`${repo.kinds.app}/*`]: {
-      entry: [`${repo.workspace.src}/*.ts`],
+      entry: [`${repo.workspace.src}/${repo.workspace.entry.app}`],
     },
 
     'apps/work': {

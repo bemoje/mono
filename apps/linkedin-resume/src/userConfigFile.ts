@@ -3,7 +3,7 @@ import { ConfigFile } from '@bemoje/config/ConfigFile'
 import { Type } from '@sinclair/typebox'
 import type { UserConfig } from './types/UserConfig'
 
-export const UserConfigSchema = Type.Object(
+const UserConfigSchema = Type.Object(
   {
     username: Type.String({ default: '' }),
     outpath: Type.String({ default: '$USERPROFILE/Desktop/resume.pdf' }),
