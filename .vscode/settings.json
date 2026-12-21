@@ -1,4 +1,9 @@
 {
+  "js/ts.preferences.autoImportSpecifierExcludeRegexes": [
+    "^@bemoje/[^/]+$",
+    "^@bemoje/[^/]+/[^/]+/",
+    "^(libs|apps|node_modules)/"
+  ],
   "multiCommand.commands": {
     // type text
     // "multiCommand.typeRunTs": {
