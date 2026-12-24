@@ -20,11 +20,12 @@ const root: PackageJson = {
   license: 'MIT',
   engines: { node: '>=24', npm: '>=10' },
 }
-const b = workspace('libs/b', { name: '@fix/b', version: '2.3.4' })
+const b = workspace('libs/b', { name: '@fix/b', version: '2.3.4', devkit: { platform: 'node' } })
 const a = workspace('libs/a', {
   name: '@fix/a',
   version: '1.0.0',
   description: 'A lib.',
+  devkit: { platform: 'node' },
   sideEffects: false,
   keywords: ['a'],
   private: true,
@@ -89,6 +90,12 @@ describe(createLibPublishedPackageJson.name, () => {
       rootPackageJson: { name: 'root', engines: { npm: '>=10' } },
       imported: [],
     })
+    expect(packageJson).not.toHaveProperty('engines')
+  })
+
+  it('should declare no engines for a lib of platform neutral, though the root declares a node range', () => {
+    const lib = workspace('libs/n', { name: '@fix/n', version: '1.0.0', devkit: { platform: 'neutral' } })
+    const { packageJson } = createLibPublishedPackageJson({ workspace: lib, rootPackageJson: root, imported: [] })
     expect(packageJson).not.toHaveProperty('engines')
   })
 

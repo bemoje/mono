@@ -10,7 +10,8 @@ import { getTypesPackageName } from './getTypesPackageName'
 /**
  * The package.json that a lib is published with. It is written from the lib's own package.json and the root
  * package.json: name, version, description, sideEffects, keywords, the dependencies and peer dependencies, and the
- * author, license and repository of the root, and the node range of the root's engines. Its code is in lib/, as ESM
+ * author, license and repository of the root, and, for a lib of platform node only, the node range of the root's
+ * engines. Its code is in lib/, as ESM
  * only, with a declaration file. CommonJS loads it with require() on node 22.12 and later.
  *
  * It exports the package itself and the subpaths that the `exports` of the lib's package.json name (`<name>/<fn>`,
@@ -64,7 +65,7 @@ export function createLibPublishedPackageJson(options: {
   // `default` and not `import`: on node 22.12 and later, require() loads an ES module, but only one that it reaches
   // under the `require` condition, which `default` matches and `import` does not
   const exportDef = { types: `./${repo.libBuild.types}`, default: `./${repo.libBuild.code}` }
-  const node = root.engines?.node
+  const node = workspace.platform.platform === 'node' ? root.engines?.node : undefined
   const sideEffectEntries = getLibSideEffectEntries(pkg)
   const entryExports: Record<string, typeof exportDef> = Object.fromEntries(
     sideEffectEntries.map(({ name, code, types }) => {
