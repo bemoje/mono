@@ -197,7 +197,28 @@ describe(platformCheckAction.name, () => {
     ])
   })
 
-  it.todo('should fail on each workspace of dev/ that is not private, naming its package.json')
+  it('should fail on each workspace of dev/ that is not private, naming its package.json', async () => {
+    const dev = (dirname: string, isPrivate?: boolean) => {
+      return new Workspace({
+        path: `dev/${dirname}`,
+        root: '/repo',
+        packageJson: { name: dirname, ...(isPrivate === undefined ? {} : { private: isPrivate }) },
+      })
+    }
+    const result = check([dev('devkit'), dev('work', false), dev('play', true), lib('array', 'node')], {
+      '@fix/array': [],
+    })
+    await expect(result).rejects.toThrow(CheckFailedError)
+    await expect(result).rejects.toThrow('2 workspaces of dev/ not private: a dev workspace is never published.')
+    expect(
+      lines.filter((line) => {
+        return line.startsWith('ERROR')
+      })
+    ).toEqual([
+      'ERROR dev/devkit/package.json: a workspace of dev/ is never published, so its package.json says "private": true.',
+      'ERROR dev/work/package.json: a workspace of dev/ is never published, so its package.json says "private": true.',
+    ])
+  })
 
   it('should fail on each problem of what the tasks read, of the tags, and of a name that a JSON file copies', async () => {
     vi.mocked(loadRepoGlobs).mockResolvedValueOnce({

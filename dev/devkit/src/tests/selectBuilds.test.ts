@@ -12,6 +12,7 @@ const string = workspace('@fix/string', 'libs/string')
 const cli = workspace('@fix/cli', 'libs/cli')
 const tool = workspace('@fix/tool', 'apps/tool')
 const scripts = workspace('scripts', 'scripts')
+const devkit = workspace('devkit', 'dev/devkit')
 
 const NOTHING = 'Nothing is selected to build: pass workspaces, or --all, --all-libs or --all-apps.'
 const every = [array, cli, string, tool, scripts]
@@ -42,7 +43,14 @@ describe(selectBuilds.name, () => {
     expect(selectBuilds(every, [array], { all: true, allLibs: true })).toEqual([array, cli, string, tool])
   })
 
-  it.todo('should reach no dev workspace with all, allLibs or allApps')
+  it('should reach no dev workspace with all, allLibs or allApps', () => {
+    const withDev = [array, devkit, tool]
+    expect(selectBuilds(withDev, [], { all: true })).toEqual([array, tool])
+    expect(selectBuilds(withDev, [], { allLibs: true, allApps: true })).toEqual([array, tool])
+    expect(() => {
+      return selectBuilds([devkit], [], { all: true })
+    }).toThrow(NOTHING)
+  })
 
   it('should refuse a selection of nothing, and say what to pass', () => {
     expect(() => {

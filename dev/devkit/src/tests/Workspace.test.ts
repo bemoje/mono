@@ -41,7 +41,13 @@ describe(Workspace.name, () => {
       expect(inRootNamedLibs.kind).toBeUndefined()
     })
 
-    it.todo('should give a workspace in dev/ the kind dev and no builtKind')
+    it('should give a workspace in dev/ the kind dev and no builtKind', () => {
+      const devkit = createTestWorkspace('devkit', 'dev/devkit')
+      expect(devkit.kind).toBe('dev')
+      expect(devkit.builtKind).toBeUndefined()
+      expect(createTestWorkspace('@fix/a', 'libs/a').builtKind).toBe('lib')
+      expect(createTestWorkspace('app', 'apps/app').builtKind).toBe('app')
+    })
   })
 
   describe('isPrivate', () => {
@@ -64,7 +70,9 @@ describe(Workspace.name, () => {
       expect(createTestWorkspace('scripts', 'scripts').entryPoint).toBe('scripts/src/index.ts')
     })
 
-    it.todo('should make the entry point of a dev workspace src/main.ts')
+    it('should make the entry point of a dev workspace src/main.ts', () => {
+      expect(createTestWorkspace('devkit', 'dev/devkit').entryPoint).toBe('dev/devkit/src/main.ts')
+    })
   })
 
   describe('devkitSettings', () => {
