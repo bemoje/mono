@@ -743,7 +743,7 @@ function addStateReports<O extends Options, S extends SubCommands>(reports: Comm
         )
     })
 
-    .addCommand('npm', (cmd) => {
+    .addCommand('n | npm', (cmd) => {
       return cmd
         .setSummary('Print each published workspace: its version here, the latest on npm, and how they compare.')
         .setDescription(
