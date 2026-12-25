@@ -17,7 +17,7 @@ export function definitionLines(markdown: string): DefinitionLine[] {
 }
 
 /** The lines of a Markdown text that are not of a fenced code block, its fences' own lines left out too. */
-export function linesOutsideFences(markdown: string): string[] {
+function linesOutsideFences(markdown: string): string[] {
   const lines: string[] = []
   let openFence: Fence | undefined
   for (const line of markdown.split(/\r?\n/)) {
