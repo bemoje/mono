@@ -1,4 +1,5 @@
 import repo from '../../../../../repo.config.ts'
+import fs from 'fs-extra'
 import { getRepoRootDirpath } from '../../repo/workspaces/getRepoRootDirpath'
 import { getWorkspaces } from '../../repo/workspaces/getWorkspaces'
 import { globSync } from 'glob'
@@ -6,7 +7,7 @@ import upath from 'upath'
 
 /**
  * The empty files (0 bytes) in the folders of the workspaces, as paths from the repo root, sorted. What is installed
- * or built is left out: node_modules and dist.
+ * or built is left out: node_modules and dist. So is a folder that is a git repo of its own.
  */
 export function getEmptyWorkspaceFiles(): string[] {
   const root = getRepoRootDirpath()
@@ -26,5 +27,13 @@ export function getEmptyWorkspaceFiles(): string[] {
     .map((entry) => {
       return upath.relative(root, entry.fullpath())
     })
+    .filter((file) => {
+      return !isInNestedRepo(root, file)
+    })
     .sort()
+}
+
+function isInNestedRepo(root: string, file: string): boolean {
+  const dirpath = upath.dirname(file)
+  return dirpath !== '.' && (fs.existsSync(upath.join(root, dirpath, '.git')) || isInNestedRepo(root, dirpath))
 }

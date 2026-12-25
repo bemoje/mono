@@ -1,0 +1,53 @@
+import { createTestWorkspace } from './helpers/createTestWorkspace'
+import { describe } from 'vitest'
+import { expect } from 'vitest'
+import { getEmptyWorkspaceFiles } from '../lib/cleanup/getEmptyWorkspaceFiles'
+import { it } from 'vitest'
+import { vi } from 'vitest'
+
+vi.mock('../repo/workspaces/getRepoRootDirpath', () => {
+  return {
+    getRepoRootDirpath: () => {
+      return '/repo'
+    },
+  }
+})
+vi.mock('../repo/workspaces/getWorkspaces', () => {
+  return {
+    getWorkspaces: () => {
+      return [createTestWorkspace('@x/playground', 'dev/playground')]
+    },
+  }
+})
+vi.mock('glob', () => {
+  return {
+    globSync: () => {
+      return ['empty.ts', 'src/empty.ts', 'src/.git/FETCH_HEAD'].map((file) => {
+        return {
+          size: 0,
+          isFile: () => {
+            return true
+          },
+          fullpath: () => {
+            return `/repo/dev/playground/${file}`
+          },
+        }
+      })
+    },
+  }
+})
+vi.mock('fs-extra', () => {
+  return {
+    default: {
+      existsSync: (path: string) => {
+        return path === '/repo/dev/playground/src/.git'
+      },
+    },
+  }
+})
+
+describe(getEmptyWorkspaceFiles.name, () => {
+  it('should leave out the files of a folder that is a git repo of its own', () => {
+    expect(getEmptyWorkspaceFiles()).toEqual(['dev/playground/empty.ts'])
+  })
+})

@@ -21,7 +21,7 @@ describe(createDependencyGraph.name, () => {
   })
 
   it('should leave out example files unless includeExamples is set', async () => {
-    const entries = ['dev/playground/src/Command.example.ts']
+    const entries = ['dev/devkit/src/tests/fixtures/leftOut.example.ts']
     expect((await createDependencyGraph({ entries })).modules.has(entries[0])).toBe(false)
     expect((await createDependencyGraph({ entries, includeExamples: true })).modules.has(entries[0])).toBe(true)
   })

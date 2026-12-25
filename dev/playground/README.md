@@ -4,6 +4,12 @@ Scratch workspace for experimentation, prototyping, and ad-hoc development tasks
 
 This is a **private** workspace (not published to npm). It is excluded from tests, linting, and builds.
 
+`src/` is a private git repo of its own, ignored by mono. To get it:
+
+```sh
+git clone https://github.com/bemoje/playground.git dev/playground/src
+```
+
 ## Purpose
 
 - Try out new libraries or APIs before integrating them into libs
