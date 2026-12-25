@@ -103,6 +103,17 @@ describe(concatAsyncIterables.name, () => {
       })
     })
 
+    it('should give the union of iterables of different types', () => {
+      typeOnly(() => {
+        expectTypeOf(concatAsyncIterables(generator, 'ab', new Set([true]))).toEqualTypeOf<
+          AsyncIterableIterator<number | string | boolean>
+        >()
+        expectTypeOf(concatAsyncIterables<number | string>(numbers, 'ab')).toEqualTypeOf<
+          AsyncIterableIterator<number | string>
+        >()
+      })
+    })
+
     it('should refuse what it must', () => {
       typeOnly(() => {
         // @ts-expect-error a number is not iterable

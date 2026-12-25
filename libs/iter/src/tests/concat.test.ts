@@ -19,6 +19,9 @@ interface User {
 class Ages extends Map<string, number> {}
 
 declare const numbers: number[]
+declare const strings: string[]
+declare const stringSet: Set<string>
+declare const flags: Map<number, string>
 declare const readonlyNumbers: readonly number[]
 declare const map: Map<string, number>
 declare const readonlyMap: ReadonlyMap<string, number>
@@ -134,6 +137,68 @@ describe(concat.name, () => {
       })
     })
 
+    it('should give the union for arrays of different types', () => {
+      typeOnly(() => {
+        expectTypeOf(concat(strings, numbers)).toEqualTypeOf<(string | number)[]>()
+        expectTypeOf(concat(strings, numbers, [true])).toEqualTypeOf<(string | number | boolean)[]>()
+        expectTypeOf(concat(strings, readonlyNumbers)).toEqualTypeOf<(string | number)[]>()
+        expectTypeOf(concat(['a'], [1])).toEqualTypeOf<(string | number)[]>()
+      })
+    })
+
+    it('should give the union for Sets of different types', () => {
+      typeOnly(() => {
+        expectTypeOf(concat(stringSet, set)).toEqualTypeOf<Set<string | number>>()
+        expectTypeOf(concat(stringSet, set, new Set([true]))).toEqualTypeOf<Set<string | number | boolean>>()
+        expectTypeOf(concat(stringSet, readonlySet)).toEqualTypeOf<Set<string | number>>()
+      })
+    })
+
+    it('should give the union for Maps of different types', () => {
+      typeOnly(() => {
+        expectTypeOf(concat(map, flags)).toEqualTypeOf<Map<string | number, number | string>>()
+        expectTypeOf(concat(map, flags, new Map([[true, new Date()]]))).toEqualTypeOf<
+          Map<string | number | boolean, number | string | Date>
+        >()
+        expectTypeOf(concat(readonlyMap, flags)).toEqualTypeOf<Map<string | number, number | string>>()
+      })
+    })
+
+    it('should give the union for the forms of other iterables', () => {
+      typeOnly(() => {
+        expectTypeOf(concat.iterables(numbers, stringSet)).toEqualTypeOf<IterableIterator<number | string>>()
+        expectTypeOf(concat.asyncIterables(numbers, stringSet)).toEqualTypeOf<
+          AsyncIterableIterator<number | string>
+        >()
+      })
+    })
+
+    it('should keep the type of same-typed collections', () => {
+      typeOnly(() => {
+        expectTypeOf(concat(strings, strings)).toEqualTypeOf<string[]>()
+        expectTypeOf(concat(stringSet, stringSet)).toEqualTypeOf<Set<string>>()
+        expectTypeOf(concat(flags, flags)).toEqualTypeOf<Map<number, string>>()
+        expectTypeOf(concat.iterables(numbers, set)).toEqualTypeOf<IterableIterator<number>>()
+        expectTypeOf(concat.asyncIterables(numbers, set)).toEqualTypeOf<AsyncIterableIterator<number>>()
+      })
+    })
+
+    it('should still take an explicit type argument', () => {
+      typeOnly(() => {
+        expectTypeOf(concat<string | number>(strings, numbers)).toEqualTypeOf<(string | number)[]>()
+        expectTypeOf(concat<string | number>(stringSet, set)).toEqualTypeOf<Set<string | number>>()
+        expectTypeOf(concat<string | number, number | string>(map, flags)).toEqualTypeOf<
+          Map<string | number, number | string>
+        >()
+        expectTypeOf(concat.iterables<string | number>(strings, numbers)).toEqualTypeOf<
+          IterableIterator<string | number>
+        >()
+        expectTypeOf(concat.asyncIterables<string | number>(strings, numbers)).toEqualTypeOf<
+          AsyncIterableIterator<string | number>
+        >()
+      })
+    })
+
     it('should infer the result for objects, as an intersection', () => {
       typeOnly(() => {
         expectTypeOf(concat(record, other)).toEqualTypeOf<{ a: number; b: string; c: boolean }>()
@@ -160,8 +225,12 @@ describe(concat.name, () => {
         concat(map, set)
         // @ts-expect-error a collection of one kind only
         concat(set, record)
-        // @ts-expect-error the same kind of value
-        concat(numbers, ['a'])
+        // @ts-expect-error a generator is no collection of a kind, also after one of another type
+        concat(generate(), generate(), numbers)
+        // @ts-expect-error an object takes no array
+        concat({ a: 1 }, [1, 2])
+        // @ts-expect-error an array takes no object
+        concat(numbers, { a: 1 })
         // @ts-expect-error a sync form takes no callback
         concat(numbers, numbers, () => {
           return true
