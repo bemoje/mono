@@ -36,6 +36,6 @@ export function findAsync<T extends object>(
   options?: { concurrency?: number }
 ): Promise<T[keyof T & string] | undefined>
 export async function findAsync(collection: object, ...rest: unknown[]): Promise<unknown> {
-  return await callForm('findAsync', FORMS, collection, rest)
+  return await callForm(findAsync, FORMS, collection, rest)
 }
 findAsync.iterable = findInIterableAsync

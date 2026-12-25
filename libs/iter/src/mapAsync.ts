@@ -36,6 +36,6 @@ export function mapAsync<T extends object, R>(
   options?: { concurrency?: number }
 ): Promise<{ [K in keyof T & string]: R }>
 export async function mapAsync(collection: object, ...rest: unknown[]): Promise<unknown> {
-  return await callForm('mapAsync', FORMS, collection, rest)
+  return await callForm(mapAsync, FORMS, collection, rest)
 }
 mapAsync.iterable = mapIterableAsync

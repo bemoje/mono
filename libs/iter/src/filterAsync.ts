@@ -51,6 +51,6 @@ export function filterAsync<T extends object>(
   options?: { concurrency?: number }
 ): Promise<Partial<T>>
 export async function filterAsync(collection: object, ...rest: unknown[]): Promise<unknown> {
-  return await callForm('filterAsync', FORMS, collection, rest)
+  return await callForm(filterAsync, FORMS, collection, rest)
 }
 filterAsync.iterable = filterIterableAsync

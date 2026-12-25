@@ -102,6 +102,6 @@ export function reduceAsync<T extends object, R>(
   initial: R
 ): Promise<R>
 export async function reduceAsync(collection: object, ...rest: unknown[]): Promise<unknown> {
-  return await callForm('reduceAsync', FORMS, collection, rest)
+  return await callForm(reduceAsync, FORMS, collection, rest)
 }
 reduceAsync.iterable = reduceIterableAsync

@@ -35,5 +35,5 @@ export function findLastAsync<T extends object>(
   options?: { concurrency?: number }
 ): Promise<T[keyof T & string] | undefined>
 export async function findLastAsync(collection: object, ...rest: unknown[]): Promise<unknown> {
-  return await callForm('findLastAsync', FORMS, collection, rest)
+  return await callForm(findLastAsync, FORMS, collection, rest)
 }

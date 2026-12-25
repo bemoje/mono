@@ -16,5 +16,5 @@ export function sortKeys<T extends object>(
   compare?: (a: keyof T & string, b: keyof T & string) => number
 ): T
 export function sortKeys(collection: object, ...rest: unknown[]): unknown {
-  return callForm('sortKeys', FORMS, collection, rest)
+  return callForm(sortKeys, FORMS, collection, rest)
 }

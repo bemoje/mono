@@ -22,7 +22,7 @@ export function reverse<K, V>(map: ReadonlyMap<K, V>): Map<K, V>
 export function reverse<T>(set: ReadonlySet<T>): Set<T>
 export function reverse<T extends object>(object: T & { [Symbol.iterator]?: never }): T
 export function reverse(collection: object, ...rest: unknown[]): unknown {
-  return callForm('reverse', FORMS, collection, rest)
+  return callForm(reverse, FORMS, collection, rest)
 }
 reverse.iterable = reverseIterable
 reverse.asyncIterable = reverseAsyncIterable

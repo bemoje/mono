@@ -50,7 +50,7 @@ export function find<T extends object>(
   predicate: (value: T[keyof T & string], key: keyof T & string, object: T) => boolean
 ): T[keyof T & string] | undefined
 export function find(collection: object, ...rest: unknown[]): unknown {
-  return callForm('find', FORMS, collection, rest)
+  return callForm(find, FORMS, collection, rest)
 }
 find.iterable = findInIterable
 find.asyncIterable = findInAsyncIterable

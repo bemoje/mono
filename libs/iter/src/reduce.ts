@@ -59,7 +59,7 @@ export function reduce<T extends object, R>(
   initial: R
 ): R
 export function reduce(collection: object, ...rest: unknown[]): unknown {
-  return callForm('reduce', FORMS, collection, rest)
+  return callForm(reduce, FORMS, collection, rest)
 }
 reduce.iterable = reduceIterable
 reduce.asyncIterable = reduceAsyncIterable

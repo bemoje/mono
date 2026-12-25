@@ -19,5 +19,5 @@ export function mapKeys<T extends object, K2 extends PropertyKey>(
   mapper: (key: keyof T & string, value: T[keyof T & string], object: T) => K2
 ): { [K in K2]: T[keyof T & string] }
 export function mapKeys(collection: object, ...rest: unknown[]): unknown {
-  return callForm('mapKeys', FORMS, collection, rest)
+  return callForm(mapKeys, FORMS, collection, rest)
 }

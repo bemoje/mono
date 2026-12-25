@@ -52,7 +52,7 @@ export function concat<T extends object>(
   ...rest: (T & { [Symbol.iterator]?: never })[]
 ): T
 export function concat(first: object, ...rest: unknown[]): unknown {
-  return callForm('concat', FORMS, first, rest)
+  return callForm(concat, FORMS, first, rest)
 }
 concat.iterables = concatIterables
 concat.asyncIterables = concatAsyncIterables

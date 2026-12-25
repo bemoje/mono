@@ -57,5 +57,5 @@ export function reduceRight<T extends object, R>(
   initial: R
 ): R
 export function reduceRight(collection: object, ...rest: unknown[]): unknown {
-  return callForm('reduceRight', FORMS, collection, rest)
+  return callForm(reduceRight, FORMS, collection, rest)
 }

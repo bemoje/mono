@@ -101,5 +101,5 @@ export function reduceRightAsync<T extends object, R>(
   initial: R
 ): Promise<R>
 export async function reduceRightAsync(collection: object, ...rest: unknown[]): Promise<unknown> {
-  return await callForm('reduceRightAsync', FORMS, collection, rest)
+  return await callForm(reduceRightAsync, FORMS, collection, rest)
 }

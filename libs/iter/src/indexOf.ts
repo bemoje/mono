@@ -13,7 +13,7 @@ const FORMS = {
  */
 export function indexOf<T>(array: readonly T[], value: T): number
 export function indexOf(collection: object, ...rest: unknown[]): unknown {
-  return callForm('indexOf', FORMS, collection, rest)
+  return callForm(indexOf, FORMS, collection, rest)
 }
 indexOf.iterable = indexOfIterable
 indexOf.asyncIterable = indexOfAsyncIterable

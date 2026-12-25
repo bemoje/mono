@@ -28,7 +28,7 @@ export function map<T extends object, R>(
   mapper: (value: T[keyof T & string], key: keyof T & string, object: T) => R
 ): { [K in keyof T & string]: R }
 export function map(collection: object, ...rest: unknown[]): unknown {
-  return callForm('map', FORMS, collection, rest)
+  return callForm(map, FORMS, collection, rest)
 }
 map.iterable = mapIterable
 map.asyncIterable = mapAsyncIterable

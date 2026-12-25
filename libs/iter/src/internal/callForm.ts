@@ -9,28 +9,48 @@ const KIND_WORDS: { readonly [K in Kind]: string } = {
 
 const OR_LIST = new Intl.ListFormat('en-GB', { type: 'disjunction' })
 
+type Forms = { readonly [K in Kind]?: (collection: never, ...rest: never[]) => unknown }
+
+/** The helper function: it has a name, and the forms for another iterable as properties, if it has any. */
+type Helper = {
+  readonly name: string
+  readonly iterable?: unknown
+  readonly iterables?: unknown
+  readonly asyncIterable?: unknown
+  readonly asyncIterables?: unknown
+}
+
 /**
  * Calls the function of a helper that is for the kind of the collection: an array, a Map, a Set or a plain object. Any
- * other iterable is refused, since it has a form of its own on the helper (`map.iterable`), and so is a kind the helper
- * has no function for. The overloads of the helper give the types.
+ * other iterable is refused, and the message names the form of the helper for it (`map.iterable`) if it has one, and so is
+ * a kind the helper has no function for. The overloads of the helper give the types.
  */
-export function callForm(
-  helper: string,
-  forms: { readonly [K in Kind]?: (collection: never, ...rest: never[]) => unknown },
-  collection: object,
-  rest: unknown[]
-): unknown {
+export function callForm(helper: Helper, forms: Forms, collection: object, rest: unknown[]): unknown {
   const kind = kindOf(collection)
   if (kind === 'iterable') {
-    throw new TypeError(
-      `${helper} takes ${kindsTaken(forms)}: another iterable goes to a form of its own, such as ${helper}.iterable.`
-    )
+    throw new TypeError(iterableRefusal(helper, forms, !(Symbol.iterator in collection)))
   }
   const form = forms[kind]
   if (!form) {
-    throw new TypeError(`${helper} does not take ${KIND_WORDS[kind]}.`)
+    throw new TypeError(`${helper.name} does not take ${KIND_WORDS[kind]}.`)
   }
   return form(collection as never, ...(rest as never[]))
+}
+
+function iterableRefusal(helper: Helper, forms: Forms, isAsync: boolean): string {
+  const taken = kindsTaken(forms)
+  const word = isAsync ? 'an async iterable' : 'an iterable'
+  const formName = iterableFormName(helper, isAsync)
+  return formName
+    ? `${helper.name} takes ${taken}: ${word} goes to ${helper.name}.${formName}.`
+    : `${helper.name} takes ${taken}, not ${word}.`
+}
+
+function iterableFormName(helper: Helper, isAsync: boolean): string | undefined {
+  const names = isAsync ? (['asyncIterable', 'asyncIterables'] as const) : (['iterable', 'iterables'] as const)
+  return names.find((name) => {
+    return name in helper
+  })
 }
 
 function kindOf(collection: object): Kind | 'iterable' {

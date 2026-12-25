@@ -52,6 +52,6 @@ export function sortByAsync<T extends object>(
   options?: { concurrency?: number }
 ): Promise<T>
 export async function sortByAsync(collection: object, ...rest: unknown[]): Promise<unknown> {
-  return await callForm('sortByAsync', FORMS, collection, rest)
+  return await callForm(sortByAsync, FORMS, collection, rest)
 }
 sortByAsync.iterable = sortIterableByAsync

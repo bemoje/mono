@@ -70,11 +70,7 @@ describe(findIndices.name, () => {
     }
     expect(() => {
       return loose(generate(), ok)
-    }).toThrow(
-      new TypeError(
-        'findIndices takes an array: another iterable goes to a form of its own, such as findIndices.iterable.'
-      )
-    )
+    }).toThrow(new TypeError('findIndices takes an array: an iterable goes to findIndices.iterable.'))
     expect(() => {
       return loose(new Set([1]), ok)
     }).toThrow(new TypeError('findIndices does not take a Set.'))

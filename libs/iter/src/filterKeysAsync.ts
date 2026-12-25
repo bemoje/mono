@@ -31,5 +31,5 @@ export function filterKeysAsync<T extends object>(
   options?: { concurrency?: number }
 ): Promise<Partial<T>>
 export async function filterKeysAsync(collection: object, ...rest: unknown[]): Promise<unknown> {
-  return await callForm('filterKeysAsync', FORMS, collection, rest)
+  return await callForm(filterKeysAsync, FORMS, collection, rest)
 }

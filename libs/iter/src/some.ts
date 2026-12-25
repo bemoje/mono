@@ -34,7 +34,7 @@ export function some<T extends object>(
   predicate: (value: T[keyof T & string], key: keyof T & string, object: T) => boolean
 ): boolean
 export function some(collection: object, ...rest: unknown[]): unknown {
-  return callForm('some', FORMS, collection, rest)
+  return callForm(some, FORMS, collection, rest)
 }
 some.iterable = someInIterable
 some.asyncIterable = someInAsyncIterable
