@@ -19,11 +19,13 @@ function refusalOf(subtask: NonNullable<ReturnType<typeof subtaskOfRole>>, stage
 }
 
 describe(subtaskOfRole.name, () => {
-  it('should read subtask-N and plan, and any other role as none', () => {
+  it('should read subtask-N, plan and several subtasks, and any other role as none', () => {
     expect(subtaskOfRole('subtask-1')).toEqual({ kind: 'subtask', n: 1 })
     expect(subtaskOfRole('subtask-12')).toEqual({ kind: 'subtask', n: 12 })
     expect(subtaskOfRole('plan')).toEqual({ kind: 'plan' })
-    for (const role of ['', 'reader', 'subtask', 'subtask-', 'subtask-1-2', 'Plan', 'design']) {
+    expect(subtaskOfRole('subtasks-1-2')).toEqual({ kind: 'several' })
+    expect(subtaskOfRole('subtasks-1-2-12')).toEqual({ kind: 'several' })
+    for (const role of ['', 'reader', 'subtask', 'subtask-', 'subtask-1-2', 'subtasks-1', 'Plan', 'design']) {
       expect(subtaskOfRole(role), role).toBeUndefined()
     }
   })
@@ -43,6 +45,11 @@ describe(subtaskRefusal.name, () => {
     expect(refusalOf({ kind: 'subtask', n: 1 }, stage, 'opus')).toBe(
       `${WORK} has no definition (no subtask; no gate): its spec gives it`
     )
+  })
+
+  it('should refuse several subtasks: one subtask a sub agent', () => {
+    const refusal = `a sub agent does one subtask: its brief begins Work: ${WORK}.subtask-N`
+    expect(refusalOf({ kind: 'several' }, { kind: 'subtask', subtask: first }, 'opus')).toBe(refusal)
   })
 
   it('should refuse the first build until the plan is there', () => {

@@ -2,24 +2,29 @@
  * Whether a sub agent may start a subtask of its work: the role of its brief's line `Work: <handle>.<role>` names the
  * subtask (`subtask-N`), and it must be the work's stage now, on the model its definition gives it. A build waits for
  * the plan of a work of more than one build; the role `plan` writes it, and is never refused. Any other role is no
- * subtask, and is not judged here.
+ * subtask, and is not judged here. A role of several subtasks (`subtasks-N-M`) is refused.
  */
 import type { WorkDefinition } from './workDefinition'
 import type { WorkStage } from './workStage'
 import { owedNext } from './workStage'
 
-/** What a role names: a subtask or the plan. */
-type RoleSubtask = { readonly kind: 'subtask'; readonly n: number } | { readonly kind: 'plan' }
+/** What a role names: a subtask, the plan, or several subtasks, which no sub agent does. */
+type RoleSubtask =
+  { readonly kind: 'subtask'; readonly n: number } | { readonly kind: 'several' } | { readonly kind: 'plan' }
 
 /** The role of the sub agent that writes a work's plan. */
 const PLAN_ROLE = 'plan'
 
 const SUBTASK_ROLE_PATTERN = /^subtask-(\d+)$/
+const SEVERAL_SUBTASKS_ROLE_PATTERN = /^subtasks(-\d+){2,}$/
 
 /** What a role names; none for a role that is no subtask (a reader, a designer). */
 export function subtaskOfRole(role: string): RoleSubtask | undefined {
   if (role === PLAN_ROLE) {
     return { kind: 'plan' }
+  }
+  if (SEVERAL_SUBTASKS_ROLE_PATTERN.test(role)) {
+    return { kind: 'several' }
   }
   const n = SUBTASK_ROLE_PATTERN.exec(role)?.[1]
   return n === undefined ? undefined : { kind: 'subtask', n: Number(n) }
@@ -39,6 +44,9 @@ export function subtaskRefusal(
   const { handle, stage, definition } = work
   if (subtask.kind === 'plan') {
     return undefined
+  }
+  if (subtask.kind === 'several') {
+    return `a sub agent does one subtask: its brief begins Work: ${handle}.subtask-N`
   }
   if (stage.kind === 'no-definition') {
     return `${handle} has no definition (${stage.problems.join('; ')}): its spec gives it`
