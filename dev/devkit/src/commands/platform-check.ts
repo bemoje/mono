@@ -5,6 +5,7 @@ import type { RunContextOf } from '@bemoje/cli/RunContextOf'
 import { describeLibPlatforms } from '../lib/platform/describeLibPlatforms'
 import { getConfigProblems } from '../repo/config/getConfigProblems'
 import { getLibNodeTies } from '../lib/platform/getLibNodeTies'
+import { getPublicDevWorkspaces } from '../repo/workspaces/getPublicDevWorkspaces'
 import { getRepoFileProblems } from '../repo/config/getRepoFileProblems'
 import { getWorkspaces } from '../repo/workspaces/getWorkspaces'
 import { loadRepoGlobs } from '../repo/config/loadRepoGlobs'
@@ -17,10 +18,10 @@ import { loadRepoGlobs } from '../repo/config/loadRepoGlobs'
  * It is also where the config that devkit reads is checked strictly (`getConfigProblems`), repo.config.ts too: the commands that read it
  * leave out what they cannot take, with a warning, and go on. Here every such problem in the repo is printed, and fails the check. So do the files of the repo
  * by their tags (`getRepoFileProblems`): a file git holds that is tagged `temp` or that no tag takes, and a file or a
- * place a tag names where nothing is.
+ * place a tag names where nothing is. And so does a dev workspace that is not private (`getPublicDevWorkspaces`).
  *
- * @throws {CheckFailedError} When a lib declared neutral is tied to node, the config has a problem, or a file of the
- * repo has one by its tags, after it has printed each of them. A lib that declares nothing is not there yet, and never fails the check.
+ * @throws {CheckFailedError} When a lib declared neutral is tied to node, the config has a problem, a file of the
+ * repo has one by its tags, or a dev workspace is not private, after it has printed each of them. A lib that declares nothing is not there yet, and never fails the check.
  */
 export async function platformCheckAction({
   logger: log,
@@ -34,8 +35,11 @@ export async function platformCheckAction({
   const ofFiles = getRepoFileProblems(repo, (await loadRepoGlobs()).tags).map((problem) => {
     return problem.message
   })
+  const publicDev = getPublicDevWorkspaces().map((workspace) => {
+    return `${workspace.packageJsonPath}: a workspace of ${repo.kinds.dev}/ is never published, so its package.json says "private": true.`
+  })
   const { report, warnings, failing } = describeLibPlatforms(workspaces, tiesOf)
-  if (invalid.length || ofFiles.length || failing.length) {
+  if (invalid.length || ofFiles.length || publicDev.length || failing.length) {
     log.log(report)
   }
   // A lib that declares nothing is not there yet: a warning, never a failure
@@ -58,6 +62,14 @@ export async function platformCheckAction({
   if (ofFiles.length) {
     failures.push(
       `${ofFiles.length} file${ofFiles.length === 1 ? '' : 's'} of the repo that the tags of repo.config.ts do not explain, or that git is not to hold.`
+    )
+  }
+  for (const message of publicDev) {
+    log.error(message)
+  }
+  if (publicDev.length) {
+    failures.push(
+      `${publicDev.length} workspace${publicDev.length === 1 ? '' : 's'} of ${repo.kinds.dev}/ not private: a dev workspace is never published.`
     )
   }
   if (failing.length) {

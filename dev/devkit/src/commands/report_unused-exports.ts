@@ -8,13 +8,13 @@ import { renderUnusedExports } from '../lib/report/renderUnusedExports'
 import { toUnusedExportsJson } from '../lib/report/toUnusedExportsJson'
 
 /**
- * `dk report unused-exports [workspace]`: prints what nothing uses (`getUnusedExports`, `renderUnusedExports`), per lib
- * and app with something to show. Whether the workspace is published is said: an export of a published lib may be for
+ * `dk report unused-exports [workspace]`: prints what nothing uses (`getUnusedExports`, `renderUnusedExports`), per
+ * workspace with something to show. Whether the workspace is published is said: an export of a published lib may be for
  * users outside the repo, a dead file is dead all the same. With `--json`, every workspace looked at, a clean one with
- * empty lists. A report: it exits with 0 whatever it finds, with 1 for a workspace that is not a lib or an app.
+ * empty lists. A report: it exits with 0 whatever it finds, with 1 for a workspace that it does not report on.
  *
- * @param args.workspace - A lib or app by its directory name, its path or its package name. Default: every lib and app
- * but the playground.
+ * @param args.workspace - A workspace by its directory name, its path or its package name. Default: every lib, app and
+ * dev workspace but the playground.
  */
 export async function reportUnusedExportsAction({
   args,

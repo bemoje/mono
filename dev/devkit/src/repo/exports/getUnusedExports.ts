@@ -21,15 +21,15 @@ import { listRepoFiles } from '../files/listRepoFiles'
 import upath from 'upath'
 
 /**
- * The exports of libs, and the files of libs and apps, that nothing uses (`findUnusedExports`), read from the repo: the
+ * The exports of libs, and the files of libs, apps and dev workspaces, that nothing uses (`findUnusedExports`), read from the repo: the
  * import graph with tests, examples and config files (and the folders of the entries that knip.config.ts declares) and
  * an edge to each file that a file loads by `new URL('<path>', import.meta.url)` (a worker), and
- * the files of each lib as `createLibIndexFiles` knows them. Used without being imported: the entry of an app, a
- * side-effect entry of a lib (`getLibSideEffectEntries`, no export), the entries that knip.config.ts declares for the
+ * the files of each lib as `createLibIndexFiles` knows them. Used without being imported: the entry of an app or a dev
+ * workspace, a side-effect entry of a lib (`getLibSideEffectEntries`, no export), the entries that knip.config.ts declares for the
  * workspace, and a file that a package.json or a script names by its path. Every workspace gives an entry, also one with
  * nothing to show.
  *
- * @param workspaces - The libs and apps to report on. Default: every lib and every app but the playground. What the
+ * @param workspaces - The workspaces to report on. Default: every lib, app and dev workspace but the playground. What the
  * others import still counts.
  */
 export async function getUnusedExports(

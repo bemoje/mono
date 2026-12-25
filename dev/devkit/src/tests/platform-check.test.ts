@@ -197,6 +197,8 @@ describe(platformCheckAction.name, () => {
     ])
   })
 
+  it.todo('should fail on each workspace of dev/ that is not private, naming its package.json')
+
   it('should fail on each problem of what the tasks read, of the tags, and of a name that a JSON file copies', async () => {
     vi.mocked(loadRepoGlobs).mockResolvedValueOnce({
       problems: [{ file: 'a.test.ts', key: 'line 1', message: 'a.test.ts: line 1: an @reads line names no glob' }],

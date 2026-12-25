@@ -15,7 +15,7 @@ type NpmStatus = 'same' | 'ahead' | 'behind' | 'not on npm'
 type NpmRow = { name: string; version: string; npm: string | undefined; status: NpmStatus }
 
 /**
- * `dk report npm`: prints each workspace that is not private with its version here, the latest on npm
+ * `dk report npm`: prints each lib and app that is not private with its version here, the latest on npm
  * (`getPublishedVersion`), and whether they are the same, here is ahead or behind, or npm has no such package. With
  * `--json`, the rows. Exits with 1 when npm cannot be asked.
  */
@@ -24,7 +24,7 @@ export async function reportNpmAction({
   logger,
 }: RunContextOf<DevkitCommands['report']['commands']['npm']>): Promise<void> {
   const published = getWorkspaces().filter((workspace) => {
-    return !workspace.isPrivate
+    return workspace.builtKind !== undefined && !workspace.isPrivate
   })
   const reports = await runWorkspaceTasks(published, askNpm, { concurrency: ASKED_AT_A_TIME })
   const rows: NpmRow[] = []

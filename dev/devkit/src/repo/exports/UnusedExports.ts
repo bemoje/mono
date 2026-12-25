@@ -1,10 +1,10 @@
 import type { ExportFile } from './ExportFile'
 import type { Workspace } from '../workspaces/Workspace'
 
-/** What `findUnusedExports` says of one lib or app. */
+/** What `findUnusedExports` says of one workspace. */
 export interface UnusedExports {
   workspace: Workspace
-  /** How many files of the workspace are exports: those of a lib's src/ and src/types/; an app has none. */
+  /** How many files of the workspace are exports: those of a lib's src/ and src/types/; any other has none. */
   exportCount: number
   /** The exports that no file imports, but the index and the lib's own tests, examples and benchmarks. */
   unused: ExportFile[]

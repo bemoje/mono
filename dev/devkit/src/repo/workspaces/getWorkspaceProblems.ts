@@ -12,9 +12,8 @@ import { workspacePatternsOf } from './workspacePatternsOf'
 /**
  * The problems of the workspaces as the root package.json lists them, which the commands leave out and go on: each
  * 'workspaces' pattern that names the repo root, which `getWorkspaceDirpaths` leaves out, and each folder whose
- * package.json has no name, which `getWorkspaces` leaves out (`Workspace.read`). And each dev workspace whose
- * package.json does not say `"private": true`: it is never published. It never throws for what the files say, and is
- * empty when there are none. `platform-check` names each of them.
+ * package.json has no name, which `getWorkspaces` leaves out (`Workspace.read`). It never throws for what the files
+ * say, and is empty when there are none. `platform-check` names each of them.
  */
 export function getWorkspaceProblems(): ConfigProblem[] {
   const root = getRepoRootDirpath()
@@ -33,31 +32,17 @@ export function getWorkspaceProblems(): ConfigProblem[] {
         message: `${file}: workspaces: "${pattern}" names the repo root, which is the repo and not one of its workspaces, so it is left out. yarn makes the root a workspace by itself: the pattern changes nothing for yarn, and can be taken out.`,
       }
     })
-  const read = (patterns.length ? getWorkspaceDirpaths() : []).map((dirpath) => {
-    return { dirpath, workspace: Workspace.read(dirpath) }
-  })
-  const nameless = read.flatMap(({ dirpath, workspace }) => {
-    const packageJson = `${dirpath}/${file}`
-    return workspace
-      ? []
-      : [
-          {
-            file: packageJson,
-            key: 'name',
-            message: `${packageJson}: it has no name, so the folder is no workspace to devkit, which leaves it out. yarn and npm want a name too.`,
-          },
-        ]
-  })
-  const publicDev = read.flatMap(({ workspace }) => {
-    return workspace?.kind === 'dev' && !workspace.isPrivate
-      ? [
-          {
-            file: workspace.packageJsonPath,
-            key: 'private',
-            message: `${workspace.packageJsonPath}: a workspace of ${repo.kinds.dev}/ is never published, so its package.json says "private": true.`,
-          },
-        ]
-      : []
-  })
-  return [...rootPatterns, ...nameless, ...publicDev]
+  const nameless = (patterns.length ? getWorkspaceDirpaths() : [])
+    .filter((dirpath) => {
+      return !Workspace.read(dirpath)
+    })
+    .map((dirpath) => {
+      const packageJson = `${dirpath}/${file}`
+      return {
+        file: packageJson,
+        key: 'name',
+        message: `${packageJson}: it has no name, so the folder is no workspace to devkit, which leaves it out. yarn and npm want a name too.`,
+      }
+    })
+  return [...rootPatterns, ...nameless]
 }

@@ -6,10 +6,10 @@ import type { Workspace } from '../workspaces/Workspace'
 export interface FindUnusedExportsInput {
   /** What every file imports, tests, examples and config files included, type-only imports too. */
   graph: DependencyGraph
-  /** The libs and apps to report on. */
+  /** The workspaces to report on. */
   workspaces: readonly {
     workspace: Workspace
-    /** The export files of a lib; none for an app. */
+    /** The export files of a lib; none for any other. */
     exports: readonly ExportFile[]
     /** The files that are used without being imported: an entry that something starts, as a path from the repo root. */
     entries: readonly string[]
