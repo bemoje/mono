@@ -1,5 +1,6 @@
 import type { DevkitCommands } from '../lib/DevkitCommands'
 import type { RunContextOf } from '@bemoje/cli/RunContextOf'
+import type { Workspace } from '@bemoje/monorepo/Workspace'
 import { getPublishedVersion } from '@bemoje/monorepo/getPublishedVersion'
 import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
 import { printReport } from '../lib/report/printReport'
@@ -25,14 +26,7 @@ export async function reportNpmAction({
   const published = getWorkspaces().filter((workspace) => {
     return !workspace.isPrivate
   })
-  const reports = await runWorkspaceTasks(
-    published,
-    async ({ name, packageJson }): Promise<NpmRow> => {
-      const npm = await getPublishedVersion(name)
-      return { name, version: packageJson.version ?? '', npm, status: compare(packageJson.version ?? '', npm) }
-    },
-    { concurrency: ASKED_AT_A_TIME }
-  )
+  const reports = await runWorkspaceTasks(published, askNpm, { concurrency: ASKED_AT_A_TIME })
   const rows: NpmRow[] = []
   for (const report of reports) {
     if (report.state === 'done') {
@@ -54,6 +48,12 @@ export async function reportNpmAction({
       ).join('\n')
     },
   })
+}
+
+async function askNpm({ name, packageJson }: Workspace): Promise<NpmRow> {
+  const version = packageJson.version ?? ''
+  const npm = await getPublishedVersion(name)
+  return { name, version, npm, status: compare(version, npm) }
 }
 
 function compare(version: string, npm: string | undefined): NpmStatus {

@@ -1,4 +1,5 @@
 import type { DevkitCommands } from '../lib/DevkitCommands'
+import type { RunContext } from '@bemoje/cli/RunContext'
 import type { RunContextOf } from '@bemoje/cli/RunContextOf'
 import colors from 'ansi-colors'
 import { getChangedFilesSinceLastCommit } from '../lib/test/getChangedFilesSinceLastCommit'
@@ -18,18 +19,15 @@ export async function reportChangedAction({
   opts,
   logger,
 }: RunContextOf<DevkitCommands['report']['commands']['changed']>): Promise<void> {
+  const files = opts.sincePush ? await getChangedFilesSinceLastPush() : await getChangedFilesSinceLastCommit()
   printReport(logger, {
-    data: await findChanged(Boolean(opts.sincePush), logger),
+    data: await withTests(files, logger),
     isJson: opts.json,
     toText: render,
   })
 }
 
-async function findChanged(
-  isSincePush: boolean,
-  logger: RunContextOf<DevkitCommands['report']['commands']['changed']>['logger']
-): Promise<Changed> {
-  const files = isSincePush ? await getChangedFilesSinceLastPush() : await getChangedFilesSinceLastCommit()
+async function withTests(files: string[] | undefined, logger: RunContext['logger']): Promise<Changed> {
   if (files === undefined) {
     logger.warn('No upstream branch: the last push is not known, so every test runs.')
     return { files: [], tests: await testFilesOfRepo() }

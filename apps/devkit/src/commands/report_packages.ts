@@ -1,10 +1,11 @@
+import type { DependencyRange } from '../lib/dependencies/DependencyRange'
 import type { DevkitCommands } from '../lib/DevkitCommands'
 import type { RunContextOf } from '@bemoje/cli/RunContextOf'
 import colors from 'ansi-colors'
 import { getDependencyRanges } from '../lib/dependencies/getDependencyRanges'
 import { printReport } from '../lib/report/printReport'
 
-type Declarer = { workspace: string; field: string }
+type Declarer = Pick<DependencyRange, 'workspace' | 'field'>
 type RangesOfPackage = Record<string, Declarer[]>
 
 /**
