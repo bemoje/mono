@@ -92,6 +92,8 @@ ESLint lints a file that had a message every run, and one that came out with no 
 - a file of the same name;
 - a global input (the lint config and what it imports, a tsconfig, the lockfile, a global declaration): then every file.
 
+`git push` also commits (`play`) and pushes the source of the [playground](/dev/playground), a repo of its own: the `pre-push` hook of [`.githooks/`](/.githooks), which `yarn install` turns on. It never stops the push.
+
 ### Devkit commands
 
 `yarn dk --help` lists them with their aliases, and `yarn dk <command> --help` says the rest. [Devkit's README](/dev/devkit/README.md) explains builds, `run` and changesets.
@@ -103,6 +105,7 @@ ESLint lints a file that had a message every run, and one that came out with no 
 - `create-libs-workspace` - Create a new library in the libs folder.
 - `import-libs` - Insert the imports of the libs that a file uses and does not have.
 - `clear-node-modules` - Remove node_modules, lock file, .dist, coverage, .cache, yarn cache. Then installs again.
+- `backup-playground` - Commit and push the playground's source, a git repo of its own.
 - `cleanup` - Run repo quick cleanup jobs
 - `missing-dependencies` - Add each imported package that package.json does not list (yarn add).
 - `constraints` - Bring every workspace to the highest range of a package that any workspace declares (yarn constraints --fix).

@@ -40,6 +40,8 @@ const paths = {
   tsupBase: 'tsup.config.ts',
   repoConfig: 'repo.config.ts',
   gitignore: '.gitignore',
+  /** The git hooks, which `yarn install` turns on (`core.hooksPath`). */
+  githooks: '.githooks',
   yarnrc: '.yarnrc.yml',
   /** The rules of `yarn constraints`: TypeScript, which node loads without tsx (erasable types, no import of the repo's packages). */
   yarnConfig: 'yarn.config.ts',
@@ -173,7 +175,7 @@ const tags = {
   package: [PACKAGE_JSON, `<workspace>/${PACKAGE_JSON}`],
   repo: paths.repoConfig,
   yarn: [paths.yarnrc, paths.yarnConfigLoader, paths.yarnConfig, '.env.yarn', `${paths.yarnPatches}/*.patch`],
-  git: ['.gitattributes', paths.gitignore],
+  git: ['.gitattributes', paths.gitignore, `${paths.githooks}/*`],
   typescript: [TSCONFIG, paths.tsconfigPaths, `<workspace>/${TSCONFIG}`],
   eslint: 'eslint.config.ts',
   prettier: paths.prettierConfig,

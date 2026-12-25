@@ -1,0 +1,4 @@
+#!/bin/sh
+# git runs a hook in the repo root. Never stops the push.
+yarn dk backup-playground || echo 'warning: the playground was not backed up' >&2
+exit 0

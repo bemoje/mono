@@ -20,7 +20,8 @@
     "prepush": "yarn work gate prepush",
     "prepublish": "yarn work gate prepublish",
     "gateLog": "yarn work gate-log",
-    "startWorkApp": "yarn dk start-work-app"
+    "startWorkApp": "yarn dk start-work-app",
+    "postinstall": "git --git-dir=.git config core.hooksPath .githooks || true"
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.6",

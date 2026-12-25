@@ -10,6 +10,8 @@ This is a **private** workspace (not published to npm). It is excluded from test
 git clone https://github.com/bemoje/playground.git dev/playground/src
 ```
 
+A push of mono also commits (`play`) and pushes it (`yarn dk backup-playground`).
+
 ## Purpose
 
 - Try out new libraries or APIs before integrating them into libs
