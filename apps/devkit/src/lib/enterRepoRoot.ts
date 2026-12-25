@@ -1,5 +1,5 @@
 import fs from 'node:fs'
-import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
+import { getRepoRootDirpath } from '../repo/workspaces/getRepoRootDirpath'
 import upath from 'upath'
 
 /**

@@ -1,9 +1,9 @@
-import { Workspace } from '@bemoje/monorepo/Workspace'
+import { Workspace } from '../repo/workspaces/Workspace'
 import { createAppPublishedPackageJson } from '../lib/build/createAppPublishedPackageJson'
-import { createTestWorkspace } from '@bemoje/monorepo/createTestWorkspace'
+import { createTestWorkspace } from './helpers/createTestWorkspace'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
-import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
+import { getWorkspaces } from '../repo/workspaces/getWorkspaces'
 import { it } from 'vitest'
 import { vi } from 'vitest'
 
@@ -33,7 +33,7 @@ const root = {
   license: 'MIT',
 }
 
-vi.mock('@bemoje/monorepo/getWorkspaces')
+vi.mock('../repo/workspaces/getWorkspaces')
 
 describe(createAppPublishedPackageJson.name, () => {
   it("should publish the app's package.json with a bin, the bundle files and the external dependencies", () => {

@@ -1,6 +1,6 @@
 import type { BuildOutcome } from './BuildOutcome'
 import type { BuildRecord } from './BuildRecord'
-import type { Workspace } from '@bemoje/monorepo/Workspace'
+import type { Workspace } from '../../repo/workspaces/Workspace'
 import type { WorkspaceLog } from '../WorkspaceLog'
 import colors from 'ansi-colors'
 import fs from 'fs-extra'

@@ -1,22 +1,22 @@
 import type { Logger } from '@bemoje/node/Logger'
-import { Workspace } from '@bemoje/monorepo/Workspace'
+import { Workspace } from '../repo/workspaces/Workspace'
 import { beforeEach } from 'vitest'
 import { createRunContext } from './helpers/createRunContext'
-import { createDependencyGraph } from '@bemoje/monorepo/createDependencyGraph'
+import { createDependencyGraph } from '../repo/graph/createDependencyGraph'
 import { defineTags } from '@bemoje/tags/defineTags'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { missingDependenciesAction } from '../commands/missing-dependencies'
 import fs from 'fs-extra'
-import { getImportsRecursively } from '@bemoje/monorepo/getImportsRecursively'
+import { getImportsRecursively } from '../repo/graph/getImportsRecursively'
 import { it } from 'vitest'
 import { runYarn } from '@bemoje/run/runYarn'
 import { vi } from 'vitest'
 
-vi.mock('@bemoje/monorepo/createDependencyGraph', () => {
+vi.mock('../repo/graph/createDependencyGraph', () => {
   return { createDependencyGraph: vi.fn() }
 })
-vi.mock('@bemoje/monorepo/getImportsRecursively', () => {
+vi.mock('../repo/graph/getImportsRecursively', () => {
   return { getImportsRecursively: vi.fn() }
 })
 vi.mock('@bemoje/run/runYarn', () => {
@@ -31,7 +31,7 @@ vi.mock('@bemoje/run/findPackageManagerOfFolder', () => {
   }
 })
 // The playground is a tag of repo.config.ts
-vi.mock('@bemoje/monorepo/getRepoTags', () => {
+vi.mock('../repo/config/getRepoTags', () => {
   return {
     getRepoTags: vi.fn(() => {
       return { tags: defineTags({ playground: 'apps/playground/**' }) }

@@ -1,7 +1,7 @@
 import type { PublishOutcome } from './PublishOutcome'
 import type { PublishPlan } from './PublishPlan'
-import type { Workspace } from '@bemoje/monorepo/Workspace'
-import type { WorkspaceTaskReport } from '@bemoje/monorepo/WorkspaceTaskReport'
+import type { Workspace } from '../../repo/workspaces/Workspace'
+import type { WorkspaceTaskReport } from '../../repo/run/WorkspaceTaskReport'
 import { formatRunSummary } from '../formatRunSummary'
 
 /**

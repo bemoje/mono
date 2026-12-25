@@ -1,10 +1,10 @@
-import { IsPlayground } from '@bemoje/monorepo/IsPlayground'
-import type { ProgramCall } from '@bemoje/monorepo/ProgramCall'
-import { createDependencyGraph } from '@bemoje/monorepo/createDependencyGraph'
+import { IsPlayground } from '../../repo/workspaces/IsPlayground'
+import type { ProgramCall } from '../../repo/packages/ProgramCall'
+import { createDependencyGraph } from '../../repo/graph/createDependencyGraph'
 import fs from 'fs-extra'
-import { getImportsRecursively } from '@bemoje/monorepo/getImportsRecursively'
+import { getImportsRecursively } from '../../repo/graph/getImportsRecursively'
 import { getMissingDependencyCommands } from './getMissingDependencyCommands'
-import { getPackageManager } from '@bemoje/monorepo/getPackageManager'
+import { getPackageManager } from '../../repo/packages/getPackageManager'
 
 /**
  * The commands of the package manager of the repo (`getPackageManager`) that add the dependencies the workspaces miss

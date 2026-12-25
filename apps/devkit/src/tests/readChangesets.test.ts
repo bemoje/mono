@@ -10,7 +10,7 @@ vi.mock('fs-extra', () => {
   return { default: { existsSync: vi.fn(), readdirSync: vi.fn(), readFileSync: vi.fn() } }
 })
 vi.mock('@bemoje/run/runProgramSync')
-vi.mock('@bemoje/monorepo/getRepoRootDirpath', () => {
+vi.mock('../repo/workspaces/getRepoRootDirpath', () => {
   return {
     getRepoRootDirpath: () => {
       return '/repo'

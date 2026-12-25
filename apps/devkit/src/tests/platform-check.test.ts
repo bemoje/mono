@@ -1,58 +1,58 @@
 import { CheckFailedError } from '../lib/CheckFailedError'
-import type { DevkitSettings } from '@bemoje/monorepo/DevkitSettings'
-import type { LibPlatform } from '@bemoje/monorepo/LibPlatform'
+import type { DevkitSettings } from '../repo/workspaces/DevkitSettings'
+import type { LibPlatform } from '../repo/workspaces/LibPlatform'
 import type { Logger } from '@bemoje/node/Logger'
 import type { NodeTie } from '../lib/platform/NodeTie'
-import { Workspace } from '@bemoje/monorepo/Workspace'
+import { Workspace } from '../repo/workspaces/Workspace'
 import { afterEach } from 'vitest'
 import { platformCheckAction } from '../commands/platform-check'
 import { createRunContext } from './helpers/createRunContext'
 import { defineTags } from '@bemoje/tags/defineTags'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
-import { getCopiedNameProblems } from '@bemoje/monorepo/getCopiedNameProblems'
+import { getCopiedNameProblems } from '../repo/config/getCopiedNameProblems'
 import { getLibNodeTies } from '../lib/platform/getLibNodeTies'
-import { getWorkspaceProblems } from '@bemoje/monorepo/getWorkspaceProblems'
-import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
+import { getWorkspaceProblems } from '../repo/workspaces/getWorkspaceProblems'
+import { getWorkspaces } from '../repo/workspaces/getWorkspaces'
 import { it } from 'vitest'
-import { loadRepoGlobs } from '@bemoje/monorepo/loadRepoGlobs'
+import { loadRepoGlobs } from '../repo/config/loadRepoGlobs'
 import { vi } from 'vitest'
 
-vi.mock('@bemoje/monorepo/getRepoRootDirpath', () => {
+vi.mock('../repo/workspaces/getRepoRootDirpath', () => {
   return {
     getRepoRootDirpath: () => {
       return '/repo'
     },
   }
 })
-vi.mock('@bemoje/monorepo/getWorkspaces', () => {
+vi.mock('../repo/workspaces/getWorkspaces', () => {
   return { getWorkspaces: vi.fn() }
 })
 vi.mock('../lib/platform/getLibNodeTies', () => {
   return { getLibNodeTies: vi.fn() }
 })
-vi.mock('@bemoje/monorepo/getWorkspaceProblems', () => {
+vi.mock('../repo/workspaces/getWorkspaceProblems', () => {
   return {
     getWorkspaceProblems: vi.fn(() => {
       return []
     }),
   }
 })
-vi.mock('@bemoje/monorepo/loadRepoGlobs', () => {
+vi.mock('../repo/config/loadRepoGlobs', () => {
   return {
     loadRepoGlobs: vi.fn(async () => {
       return { problems: [], tags: { tags: defineTags({ a: 'a' }) } }
     }),
   }
 })
-vi.mock('@bemoje/monorepo/getRepoFileProblems', () => {
+vi.mock('../repo/config/getRepoFileProblems', () => {
   return {
     getRepoFileProblems: vi.fn(() => {
       return []
     }),
   }
 })
-vi.mock('@bemoje/monorepo/getCopiedNameProblems', () => {
+vi.mock('../repo/config/getCopiedNameProblems', () => {
   return {
     getCopiedNameProblems: vi.fn(() => {
       return []

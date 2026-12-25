@@ -1,4 +1,4 @@
-import type { ConfigProblem } from '@bemoje/monorepo/ConfigProblem'
+import type { ConfigProblem } from '../../repo/config/ConfigProblem'
 import type { ReportedFiles } from './ReportedFiles'
 import type { ReportedTag } from './ReportedTag'
 import type { ReportedTests } from './ReportedTests'

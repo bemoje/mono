@@ -1,9 +1,9 @@
 import type { PackageJson } from '@bemoje/types/PackageJson'
-import { Workspace } from '@bemoje/monorepo/Workspace'
+import { Workspace } from '../repo/workspaces/Workspace'
 import { createLibPublishedPackageJson } from '../lib/build/createLibPublishedPackageJson'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
-import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
+import { getWorkspaces } from '../repo/workspaces/getWorkspaces'
 import { it } from 'vitest'
 import { vi } from 'vitest'
 
@@ -38,7 +38,7 @@ const a = workspace('libs/a', {
   exports: { './fnOne': './src/fnOne.ts', '.': './src/index.ts', './Thing': './src/lib/Thing.ts' },
 })
 
-vi.mock('@bemoje/monorepo/getWorkspaces')
+vi.mock('../repo/workspaces/getWorkspaces')
 vi.mocked(getWorkspaces).mockReturnValue([a, b])
 
 describe(createLibPublishedPackageJson.name, () => {

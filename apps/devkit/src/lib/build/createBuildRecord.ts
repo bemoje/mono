@@ -1,9 +1,9 @@
 import type { BuildRecord } from './BuildRecord'
-import type { Workspace } from '@bemoje/monorepo/Workspace'
-import { findWorkspace } from '@bemoje/monorepo/findWorkspace'
+import type { Workspace } from '../../repo/workspaces/Workspace'
+import { findWorkspace } from '../../repo/workspaces/findWorkspace'
 import fs from 'fs-extra'
-import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
-import { getWorkspaceDependencyClosure } from '@bemoje/monorepo/getWorkspaceDependencyClosure'
+import { getRepoRootDirpath } from '../../repo/workspaces/getRepoRootDirpath'
+import { getWorkspaceDependencyClosure } from '../../repo/workspaces/getWorkspaceDependencyClosure'
 import { runProgramSync } from '@bemoje/run/runProgramSync'
 import upath from 'upath'
 

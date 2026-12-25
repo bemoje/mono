@@ -1,10 +1,10 @@
-import type { DependencyGraph } from '@bemoje/monorepo/DependencyGraph'
-import type { DependencySummary } from '@bemoje/monorepo/DependencySummary'
-import type { Workspace } from '@bemoje/monorepo/Workspace'
-import { getReachableModules } from '@bemoje/monorepo/getReachableModules'
-import { getWorkspaceModules } from '@bemoje/monorepo/getWorkspaceModules'
-import { isTestFile } from '@bemoje/monorepo/isTestFile'
-import { summarizeDependencies } from '@bemoje/monorepo/summarizeDependencies'
+import type { DependencyGraph } from '../../repo/graph/DependencyGraph'
+import type { DependencySummary } from '../../repo/graph/DependencySummary'
+import type { Workspace } from '../../repo/workspaces/Workspace'
+import { getReachableModules } from '../../repo/graph/getReachableModules'
+import { getWorkspaceModules } from '../../repo/graph/getWorkspaceModules'
+import { isTestFile } from '../../repo/files/isTestFile'
+import { summarizeDependencies } from '../../repo/graph/summarizeDependencies'
 
 /**
  * Lists what the source files of a workspace depend on: node built-ins, packages and other workspaces.

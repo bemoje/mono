@@ -1,8 +1,8 @@
-import type { PackageManager } from '@bemoje/monorepo/PackageManager'
-import type { ProgramCall } from '@bemoje/monorepo/ProgramCall'
-import type { Workspace } from '@bemoje/monorepo/Workspace'
-import { getDependencyName } from '@bemoje/monorepo/getDependencyName'
-import { isTypesPackageName } from '@bemoje/monorepo/isTypesPackageName'
+import type { PackageManager } from '../../repo/packages/PackageManager'
+import type { ProgramCall } from '../../repo/packages/ProgramCall'
+import type { Workspace } from '../../repo/workspaces/Workspace'
+import { getDependencyName } from '../../repo/packages/getDependencyName'
+import { isTypesPackageName } from '../../repo/packages/isTypesPackageName'
 
 /**
  * The commands of the package manager of the repo (`PackageManager`) that add to a workspace's package.json what its

@@ -1,6 +1,6 @@
-import type { LibPlatform } from '@bemoje/monorepo/LibPlatform'
+import type { LibPlatform } from '../../repo/workspaces/LibPlatform'
 import type { NodeTie } from './NodeTie'
-import type { Workspace } from '@bemoje/monorepo/Workspace'
+import type { Workspace } from '../../repo/workspaces/Workspace'
 import { describeNodeTies } from './describeNodeTies'
 
 /**

@@ -1,16 +1,16 @@
-import type { DependencyGraph } from '@bemoje/monorepo/DependencyGraph'
-import type { GraphDependency } from '@bemoje/monorepo/GraphDependency'
+import type { DependencyGraph } from '../repo/graph/DependencyGraph'
+import type { GraphDependency } from '../repo/graph/GraphDependency'
 import { createImportGraph } from '../lib/test/createImportGraph'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
-import { getDependencyGraphFull } from '@bemoje/monorepo/getDependencyGraphFull'
+import { getDependencyGraphFull } from '../repo/graph/getDependencyGraphFull'
 import { it } from 'vitest'
 import { vi } from 'vitest'
 
-vi.mock('@bemoje/monorepo/getDependencyGraphFull', () => {
+vi.mock('../repo/graph/getDependencyGraphFull', () => {
   return { getDependencyGraphFull: vi.fn() }
 })
-vi.mock('@bemoje/monorepo/getRepoRootDirpath', () => {
+vi.mock('../repo/workspaces/getRepoRootDirpath', () => {
   return {
     getRepoRootDirpath: vi.fn(() => {
       return 'C:/repo'

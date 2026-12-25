@@ -1,16 +1,17 @@
-import type { UnusedExports } from '@bemoje/monorepo/UnusedExports'
+import type { UnusedExports } from '../repo/exports/UnusedExports'
 import { afterEach } from 'vitest'
 import { createRunContext } from './helpers/createRunContext'
+import { createTestWorkspace } from './helpers/createTestWorkspace'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
-import { getUnusedExports } from '@bemoje/monorepo/getUnusedExports'
+import { getUnusedExports } from '../repo/exports/getUnusedExports'
 import { it } from 'vitest'
 import { stripVTControlCharacters } from 'node:util'
 import { reportUnusedExportsAction } from '../commands/report_unused-exports'
 import { vi } from 'vitest'
-import { findWorkspace } from '@bemoje/monorepo/findWorkspace'
+import { findWorkspace } from '../repo/workspaces/findWorkspace'
 
-vi.mock('@bemoje/monorepo/getUnusedExports')
+vi.mock('../repo/exports/getUnusedExports')
 
 const exported = (name: string) => {
   return { name, file: `libs/array/src/${name}.ts`, kind: 'value' as const }
@@ -48,7 +49,7 @@ describe(reportUnusedExportsAction.name, () => {
         unused: [exported('arrSwap')],
         deadFiles: ['libs/array/src/internal/dead.ts'],
       }),
-      found('monorepo', { exportCount: 4 }),
+      found('tags', { exportCount: 4 }),
     ])
     const { printed } = await run([undefined])
     expect(printed).toContain('@bemoje/array (published; 1 of 10 exports)')
@@ -58,8 +59,8 @@ describe(reportUnusedExportsAction.name, () => {
     expect(printed).not.toContain('only inside')
     expect(printed).toMatch(/dead code, for a published lib too\):\s+libs\/array\/src\/internal\/dead\.ts/)
     expect(printed).toContain('a question, not a verdict')
-    expect(printed).toContain('Nothing to show in: @bemoje/monorepo')
-    expect(printed).not.toContain('@bemoje/monorepo (')
+    expect(printed).toContain('Nothing to show in: @bemoje/tags')
+    expect(printed).not.toContain('@bemoje/tags (')
     expect(printed).toMatch(
       /^1 of 2 libs and apps have something to show: 1 exports imported by nothing, of 14 exports; 1 dead files\.$/m
     )
@@ -67,17 +68,20 @@ describe(reportUnusedExportsAction.name, () => {
   })
 
   it('should call a private lib private, and give a lib by its name only that lib', async () => {
-    vi.mocked(getUnusedExports).mockResolvedValue([found('monorepo', { unused: [exported('x')] })])
-    const { printed } = await run(['monorepo'])
+    const privateLib = createTestWorkspace('@x/private', 'libs/private', { private: true })
+    vi.mocked(getUnusedExports).mockResolvedValue([
+      found('array', { workspace: privateLib, unused: [exported('x')] }),
+    ])
+    const { printed } = await run(['array'])
     expect(printed).toContain('(private; 1 of 10 exports)')
-    expect(vi.mocked(getUnusedExports).mock.calls[0][0]).toEqual([findWorkspace('monorepo')])
+    expect(vi.mocked(getUnusedExports).mock.calls[0][0]).toEqual([findWorkspace('array')])
     expect(printed).not.toContain('A line of a published lib')
   })
 
   it('should print every workspace looked at as JSON, one with nothing to show with empty lists', async () => {
     vi.mocked(getUnusedExports).mockResolvedValue([
       found('array', { unused: [exported('arrSwap')] }),
-      found('monorepo', { exportCount: 4 }),
+      found('tags', { exportCount: 4 }),
     ])
     const { printed } = await run([undefined], { json: true })
     expect(JSON.parse(printed)).toEqual([
@@ -91,10 +95,10 @@ describe(reportUnusedExportsAction.name, () => {
         dead_files: [],
       },
       {
-        workspace: '@bemoje/monorepo',
-        path: 'libs/monorepo',
+        workspace: '@bemoje/tags',
+        path: 'libs/tags',
         kind: 'lib',
-        published: false,
+        published: true,
         exportCount: 4,
         imported_by_nothing: [],
         dead_files: [],

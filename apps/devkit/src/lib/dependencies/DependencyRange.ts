@@ -1,4 +1,4 @@
-import type { DependencyField } from '@bemoje/monorepo/DependencyField'
+import type { DependencyField } from '../../repo/workspaces/DependencyField'
 
 /** The range by which a workspace depends on a package, in one field of its package.json. */
 export type DependencyRange = {

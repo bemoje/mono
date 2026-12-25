@@ -1,4 +1,4 @@
-import { findWorkspace } from '@bemoje/monorepo/findWorkspace'
+import { findWorkspace } from '../repo/workspaces/findWorkspace'
 
 /**
  * Lets a workspace be named by its directory name or its path from the repo root: 'string' and 'libs/string' become

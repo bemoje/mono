@@ -8,7 +8,7 @@ import { expect } from 'vitest'
 import { getRepoChangesetStatus } from '../lib/changeset/getRepoChangesetStatus'
 import { it } from 'vitest'
 import { runChangesetCli } from '../lib/changeset/runChangesetCli'
-import { runInstall } from '@bemoje/monorepo/runInstall'
+import { runInstall } from '../repo/packages/runInstall'
 import { vi } from 'vitest'
 import { writeSeenMarks } from '../lib/changeset/writeSeenMarks'
 
@@ -20,7 +20,7 @@ vi.mock('../lib/changeset/readSeenMarks', () => {
     },
   }
 })
-vi.mock('@bemoje/monorepo/runInstall')
+vi.mock('../repo/packages/runInstall')
 vi.mock('../lib/changeset/writeSeenMarks')
 vi.mock('@bemoje/run/runProgram')
 vi.mock('../lib/changeset/runChangesetCli')

@@ -1,8 +1,8 @@
 import type { DevkitCommands } from '../lib/DevkitCommands'
 import type { RunContextOf } from '@bemoje/cli/RunContextOf'
-import { exitCodeOfRun } from '@bemoje/monorepo/exitCodeOfRun'
-import { getPackageManager } from '@bemoje/monorepo/getPackageManager'
-import { runProgramCallOnTerminal } from '@bemoje/monorepo/runProgramCallOnTerminal'
+import { exitCodeOfRun } from '../repo/run/exitCodeOfRun'
+import { getPackageManager } from '../repo/packages/getPackageManager'
+import { runProgramCallOnTerminal } from '../repo/run/runProgramCallOnTerminal'
 import { toWorkspaceName } from '../lib/toWorkspaceName'
 
 /**

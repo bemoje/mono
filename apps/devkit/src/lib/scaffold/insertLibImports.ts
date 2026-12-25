@@ -1,4 +1,4 @@
-import type { LibImport } from '@bemoje/monorepo/LibImport'
+import type { LibImport } from '../../repo/exports/LibImport'
 import { identifiersOf } from './identifiersOf'
 import ts from 'typescript'
 

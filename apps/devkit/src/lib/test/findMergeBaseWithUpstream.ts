@@ -1,4 +1,4 @@
-import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
+import { getRepoRootDirpath } from '../../repo/workspaces/getRepoRootDirpath'
 import { runGit } from './runGit'
 import { runProgram } from '@bemoje/run/runProgram'
 

@@ -1,6 +1,6 @@
 import type { ChangesetNaming } from './ChangesetNaming'
 import type { ChangesetStatusRow } from './ChangesetStatusRow'
-import type { ConfigProblem } from '@bemoje/monorepo/ConfigProblem'
+import type { ConfigProblem } from '../../repo/config/ConfigProblem'
 
 /** What `getChangesetStatus` returns. */
 export interface ChangesetStatus {

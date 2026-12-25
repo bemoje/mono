@@ -1,5 +1,5 @@
 import type { PackageJson } from '@bemoje/types/PackageJson'
-import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
+import { getWorkspaces } from '../../repo/workspaces/getWorkspaces'
 
 /**
  * The workspaces of the repo that a package.json has to have installed with it (its dependencies and its peer

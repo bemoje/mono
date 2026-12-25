@@ -1,4 +1,4 @@
-import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
+import { getRepoRootDirpath } from '../../repo/workspaces/getRepoRootDirpath'
 import { runNpmBin } from '@bemoje/run/runNpmBin'
 
 /** Runs knip with its cache, in the repo root. */

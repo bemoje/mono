@@ -1,4 +1,4 @@
-import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
+import { getRepoRootDirpath } from '../../repo/workspaces/getRepoRootDirpath'
 import { runNpmBin } from '@bemoje/run/runNpmBin'
 
 /** Formats the files of the repo with prettier and its cache, in the repo root, and lists the ones it changed. */

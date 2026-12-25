@@ -1,6 +1,6 @@
 import { forEachAsync } from 'es-toolkit/array/forEachAsync'
 import fs from 'fs-extra'
-import { listRepoFiles } from '@bemoje/monorepo/listRepoFiles'
+import { listRepoFiles } from '../../repo/files/listRepoFiles'
 
 const FILES_READ_AT_ONCE = 32
 

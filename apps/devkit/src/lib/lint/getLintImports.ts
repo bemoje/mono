@@ -1,9 +1,9 @@
-import type { DependencyGraph } from '@bemoje/monorepo/DependencyGraph'
+import type { DependencyGraph } from '../../repo/graph/DependencyGraph'
 import type { LintImports } from './LintImports'
 import type { LintImportsScope } from './LintImportsScope'
-import { DELETED_FILE_HASH } from '@bemoje/monorepo/DELETED_FILE_HASH'
-import { createDependencyGraph } from '@bemoje/monorepo/createDependencyGraph'
-import { getImportDependencyGraph } from '@bemoje/monorepo/getImportDependencyGraph'
+import { DELETED_FILE_HASH } from '../../repo/files/DELETED_FILE_HASH'
+import { createDependencyGraph } from '../../repo/graph/createDependencyGraph'
+import { getImportDependencyGraph } from '../../repo/graph/getImportDependencyGraph'
 import repo from '../../../../../repo.config.ts'
 import upath from 'upath'
 

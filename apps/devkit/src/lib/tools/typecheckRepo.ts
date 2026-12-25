@@ -1,4 +1,4 @@
-import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
+import { getRepoRootDirpath } from '../../repo/workspaces/getRepoRootDirpath'
 import { runYarn } from '@bemoje/run/runYarn'
 
 /** Typechecks the repo, `.vue` files included (`vue-tsc -p tsconfig.json --noEmit`), in the repo root. */

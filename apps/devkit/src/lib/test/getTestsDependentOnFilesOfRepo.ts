@@ -1,6 +1,6 @@
 import type { TestSelectionOptions } from './TestSelectionOptions'
-import { getDependencyGraphFull } from '@bemoje/monorepo/getDependencyGraphFull'
-import { getImportDependencyGraph } from '@bemoje/monorepo/getImportDependencyGraph'
+import { getDependencyGraphFull } from '../../repo/graph/getDependencyGraphFull'
+import { getImportDependencyGraph } from '../../repo/graph/getImportDependencyGraph'
 import { getTestsDependentOnFiles } from './getTestsDependentOnFiles'
 
 /** `getTestsDependentOnFiles` of the imports given, or else of those of the repo. */

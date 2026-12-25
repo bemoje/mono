@@ -1,7 +1,7 @@
 import { CheckFailedError } from '../lib/CheckFailedError'
 import type { DevkitCommands } from '../lib/DevkitCommands'
 import type { RunContextOf } from '@bemoje/cli/RunContextOf'
-import { getUnusedExports } from '@bemoje/monorepo/getUnusedExports'
+import { getUnusedExports } from '../repo/exports/getUnusedExports'
 
 /**
  * The command `dead-files`: fails while a file of a lib or app is dead (`getUnusedExports`): an internal file of a lib,

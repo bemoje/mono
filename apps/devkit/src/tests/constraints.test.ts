@@ -8,12 +8,12 @@ import { expect } from 'vitest'
 import { getDependencyRanges } from '../lib/dependencies/getDependencyRanges'
 import { getHeldRangeWarnings } from '../lib/dependencies/getHeldRangeWarnings'
 import { it } from 'vitest'
-import { runConstraints } from '@bemoje/monorepo/runConstraints'
-import { runInstall } from '@bemoje/monorepo/runInstall'
+import { runConstraints } from '../repo/packages/runConstraints'
+import { runInstall } from '../repo/packages/runInstall'
 import { vi } from 'vitest'
 
-vi.mock('@bemoje/monorepo/runConstraints')
-vi.mock('@bemoje/monorepo/runInstall')
+vi.mock('../repo/packages/runConstraints')
+vi.mock('../repo/packages/runInstall')
 vi.mock('../lib/dependencies/getDependencyRanges')
 vi.mock('../lib/dependencies/getHeldRangeWarnings')
 

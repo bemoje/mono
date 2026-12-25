@@ -1,4 +1,4 @@
-import type { UnusedExports } from '@bemoje/monorepo/UnusedExports'
+import type { UnusedExports } from '../../repo/exports/UnusedExports'
 import colors from 'ansi-colors'
 
 /**

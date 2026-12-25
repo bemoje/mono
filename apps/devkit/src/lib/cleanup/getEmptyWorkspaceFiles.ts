@@ -1,6 +1,6 @@
 import repo from '../../../../../repo.config.ts'
-import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
-import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
+import { getRepoRootDirpath } from '../../repo/workspaces/getRepoRootDirpath'
+import { getWorkspaces } from '../../repo/workspaces/getWorkspaces'
 import { globSync } from 'glob'
 import upath from 'upath'
 

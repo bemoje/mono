@@ -1,5 +1,5 @@
 import type { BuildOutcome } from './BuildOutcome'
-import type { Workspace } from '@bemoje/monorepo/Workspace'
+import type { Workspace } from '../../repo/workspaces/Workspace'
 import type { WorkspaceLog } from '../WorkspaceLog'
 
 /**

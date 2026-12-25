@@ -1,7 +1,7 @@
 import type { DevkitCommands } from '../lib/DevkitCommands'
 import type { RunContextOf } from '@bemoje/cli/RunContextOf'
 import { isTagged } from '@bemoje/tags/isTagged'
-import { loadRepoGlobs } from '@bemoje/monorepo/loadRepoGlobs'
+import { loadRepoGlobs } from '../repo/config/loadRepoGlobs'
 import { printReport } from '../lib/report/printReport'
 import { renderColumns } from '../lib/report/renderColumns'
 import upath from 'upath'

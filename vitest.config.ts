@@ -1,5 +1,5 @@
 import '@vitest/coverage-v8'
-import type * as GetRepoTags from '@bemoje/monorepo/getRepoTags'
+import type * as GetRepoTags from './apps/devkit/src/repo/config/getRepoTags.ts'
 import type * as GlobsOf from '@bemoje/tags/globsOf'
 import { defineConfig } from 'vitest/config'
 import repo from './repo.config.ts'
@@ -10,7 +10,10 @@ import upath from 'upath'
 // leaves a package of the repo to node, which cannot load them, so tsx loads them, for this file only. The import graph
 // that selects the tests follows each `tsImport('<specifier>')` as an import (`createDependencyGraph`), so a change in
 // them, or in what they import, runs every test. The imports of their types above are only for the casts.
-const { getRepoTags } = (await tsImport('@bemoje/monorepo/getRepoTags', import.meta.url)) as typeof GetRepoTags
+const { getRepoTags } = (await tsImport(
+  './apps/devkit/src/repo/config/getRepoTags.ts',
+  import.meta.url
+)) as typeof GetRepoTags
 const { globsOf } = (await tsImport('@bemoje/tags/globsOf', import.meta.url)) as typeof GlobsOf
 
 // This file is in the repo root. Looking for a directory named 'mono' instead breaks in a git worktree,

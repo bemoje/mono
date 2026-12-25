@@ -1,7 +1,7 @@
-import { getPackageManager } from '@bemoje/monorepo/getPackageManager'
-import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
+import { getPackageManager } from '../../repo/packages/getPackageManager'
+import { getRepoRootDirpath } from '../../repo/workspaces/getRepoRootDirpath'
 import fs from 'fs-extra'
-import type { LockedPeer } from '@bemoje/monorepo/LockedPeer'
+import type { LockedPeer } from '../../repo/packages/LockedPeer'
 import upath from 'upath'
 
 /**

@@ -1,6 +1,6 @@
 import type { IssueType } from 'knip'
 import type { KnipConfig } from 'knip'
-import { getRepoTags } from '@bemoje/monorepo/getRepoTags'
+import { getRepoTags } from './apps/devkit/src/repo/config/getRepoTags.ts'
 import { isTagged } from '@bemoje/tags/isTagged'
 import repo from './repo.config.ts'
 
@@ -54,6 +54,11 @@ export default {
 
     [`${repo.kinds.app}/*`]: {
       entry: [`${repo.workspace.src}/${repo.workspace.entry.app}`],
+    },
+
+    // Its examples are run by hand. main.ts, `yarn dk`, knip finds in the root's script.
+    'apps/devkit': {
+      entry: [`${repo.workspace.examples}/*.ts`],
     },
 
     'apps/work': {

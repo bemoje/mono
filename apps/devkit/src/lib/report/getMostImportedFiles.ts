@@ -1,5 +1,5 @@
 import { countUniques } from '@bemoje/map/countUniques'
-import { createDependencyGraph } from '@bemoje/monorepo/createDependencyGraph'
+import { createDependencyGraph } from '../../repo/graph/createDependencyGraph'
 
 /** The `count` files of the repo that are imported most, each with how often, the most imported first. */
 export async function getMostImportedFiles(count: number): Promise<{ file: string; count: number }[]> {

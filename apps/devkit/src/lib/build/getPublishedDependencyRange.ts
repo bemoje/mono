@@ -1,4 +1,4 @@
-import { findImportedWorkspace } from '@bemoje/monorepo/findImportedWorkspace'
+import { findImportedWorkspace } from '../../repo/workspaces/findImportedWorkspace'
 
 /**
  * The range of a dependency as the published package.json has it. A `workspace:` range stands for the version that

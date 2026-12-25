@@ -2,8 +2,8 @@ import repo from '../../../../../repo.config.ts'
 import { AppBuiltFile } from './AppBuiltFile'
 import type { BuildContext } from './BuildContext'
 import type { BuildOutcome } from './BuildOutcome'
-import type { ConfigProblem } from '@bemoje/monorepo/ConfigProblem'
-import type { Workspace } from '@bemoje/monorepo/Workspace'
+import type { ConfigProblem } from '../../repo/config/ConfigProblem'
+import type { Workspace } from '../../repo/workspaces/Workspace'
 import type { WorkspaceLog } from '../WorkspaceLog'
 import { checkWithPublint } from './checkWithPublint'
 import { clearForBuild } from './clearForBuild'
@@ -13,9 +13,9 @@ import { createBuildRecord } from './createBuildRecord'
 import { finishBuild } from './finishBuild'
 import fs from 'fs-extra'
 import { getAppBuiltFiles } from './getAppBuiltFiles'
-import { getAppBundleExternals } from '@bemoje/monorepo/getAppBundleExternals'
+import { getAppBundleExternals } from '../../repo/packages/getAppBundleExternals'
 import { getAppBundleImportProblems } from './getAppBundleImportProblems'
-import { getImportedPackageNames } from '@bemoje/monorepo/getImportedPackageNames'
+import { getImportedPackageNames } from '../../repo/graph/getImportedPackageNames'
 import { runFile } from '@bemoje/run/runFile'
 import { skipPrivateBuild } from './skipPrivateBuild'
 import { skipUnneededBuild } from './skipUnneededBuild'
@@ -101,7 +101,7 @@ export async function buildApp(
       entry: { [wsDirname]: workspace.absolute(workspace.entryPoint) },
       outDir: workspace.absolute(buildDir),
       format: ['cjs'],
-      // import.meta.url, which a lib can use (`loadTypescript` of @bemoje/monorepo), is the bundle's file
+      // import.meta.url, which a lib can use, is the bundle's file
       shims: true,
       // The entry's name is the bin: the bundle is named as AppBuiltFile.bundle says
       outExtension: () => {

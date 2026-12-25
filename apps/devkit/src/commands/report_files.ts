@@ -1,8 +1,8 @@
 import type { DevkitCommands } from '../lib/DevkitCommands'
 import type { RunContextOf } from '@bemoje/cli/RunContextOf'
 import { filesTagged } from '@bemoje/tags/filesTagged'
-import { loadRepoGlobs } from '@bemoje/monorepo/loadRepoGlobs'
-import { loadRepoIndex } from '@bemoje/monorepo/loadRepoIndex'
+import { loadRepoGlobs } from '../repo/config/loadRepoGlobs'
+import { loadRepoIndex } from '../repo/files/loadRepoIndex'
 import { parseTagQuery } from '@bemoje/tags/parseTagQuery'
 import { printReport } from '../lib/report/printReport'
 

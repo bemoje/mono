@@ -1,6 +1,6 @@
-import type { Workspace } from '@bemoje/monorepo/Workspace'
+import type { Workspace } from '../../repo/workspaces/Workspace'
 import { findCycle } from '@bemoje/queue/findCycle'
-import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
+import { getWorkspaces } from '../../repo/workspaces/getWorkspaces'
 
 /**
  * A cycle among the workspaces that a workspace depends on as a package does (its dependencies and peerDependencies,

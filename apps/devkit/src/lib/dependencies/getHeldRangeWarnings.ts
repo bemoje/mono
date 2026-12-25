@@ -1,5 +1,5 @@
 import repo from '../../../../../repo.config.ts'
-import type { DependencyHold } from '@bemoje/monorepo/DependencyHold'
+import type { DependencyHold } from '../../repo/config/DependencyHold'
 import type { DependencyRange } from './DependencyRange'
 import semver from 'semver'
 

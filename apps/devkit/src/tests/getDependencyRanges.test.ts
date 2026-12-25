@@ -2,7 +2,7 @@ import { describe } from 'vitest'
 import { expect } from 'vitest'
 import fs from 'fs-extra'
 import { getDependencyRanges } from '../lib/dependencies/getDependencyRanges'
-import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
+import { getRepoRootDirpath } from '../repo/workspaces/getRepoRootDirpath'
 import { it } from 'vitest'
 import upath from 'upath'
 
@@ -14,7 +14,7 @@ describe(getDependencyRanges.name, () => {
     expect(ranges).toContainEqual({ workspace: root.name, field: 'devDependencies', name, range })
     expect(
       ranges.some(({ workspace }) => {
-        return workspace === '@bemoje/monorepo'
+        return workspace === '@bemoje/devkit'
       })
     ).toBe(true)
     expect(

@@ -1,5 +1,5 @@
 import type { PackageJson } from '@bemoje/types/PackageJson'
-import { getLibSideEffectEntries } from '@bemoje/monorepo/getLibSideEffectEntries'
+import { getLibSideEffectEntries } from '../../repo/exports/getLibSideEffectEntries'
 import repo from '../../../../../repo.config.ts'
 
 /**

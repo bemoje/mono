@@ -1,5 +1,5 @@
 import type { TagQuery } from '@bemoje/tags/TagQuery'
-import type { ToolGlobs } from '@bemoje/monorepo/ToolGlobs'
+import type { ToolGlobs } from '../../repo/config/ToolGlobs'
 
 /** The globs of the files of a tool as devkit has them (`RepoGlobs`), the query of them, and the files they name. */
 export interface ReportedFiles {

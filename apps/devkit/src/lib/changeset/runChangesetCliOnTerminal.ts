@@ -1,4 +1,4 @@
-import { exitCodeOfRun } from '@bemoje/monorepo/exitCodeOfRun'
+import { exitCodeOfRun } from '../../repo/run/exitCodeOfRun'
 import { runChangesetCli } from './runChangesetCli'
 
 /** Runs the changesets CLI (`runChangesetCli`) on the terminal of this process, and gives its exit code. */

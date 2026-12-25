@@ -1,7 +1,7 @@
 import { filesTagged } from '@bemoje/tags/filesTagged'
 import fs from 'fs-extra'
 import { isTagged } from '@bemoje/tags/isTagged'
-import { loadRepoIndex } from '@bemoje/monorepo/loadRepoIndex'
+import { loadRepoIndex } from '../../repo/files/loadRepoIndex'
 import strip from 'strip-comments'
 
 /**

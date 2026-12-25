@@ -6,7 +6,7 @@ import { getRepoChangesetStatus } from '../lib/changeset/getRepoChangesetStatus'
 import { indentLines } from '../lib/changeset/indentLines'
 import { pruneSeenMarks } from '../lib/changeset/pruneSeenMarks'
 import { readSeenMarks } from '../lib/changeset/readSeenMarks'
-import { selectWorkspaces } from '@bemoje/monorepo/selectWorkspaces'
+import { selectWorkspaces } from '../repo/workspaces/selectWorkspaces'
 import { toError } from '@bemoje/object/toError'
 import { writeSeenMarks } from '../lib/changeset/writeSeenMarks'
 

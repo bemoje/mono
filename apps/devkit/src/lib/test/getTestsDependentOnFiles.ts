@@ -1,6 +1,6 @@
-import { getImportDependentsGraph } from '@bemoje/monorepo/getImportDependentsGraph'
-import { getImportDependentsGraphRecursive } from '@bemoje/monorepo/getImportDependentsGraphRecursive'
-import { isTestFile } from '@bemoje/monorepo/isTestFile'
+import { getImportDependentsGraph } from '../../repo/graph/getImportDependentsGraph'
+import { getImportDependentsGraphRecursive } from '../../repo/graph/getImportDependentsGraphRecursive'
+import { isTestFile } from '../../repo/files/isTestFile'
 
 /**
  * The tests to run for the given files, sorted: each of them that is a test, and every test that imports one of them,

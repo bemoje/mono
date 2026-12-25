@@ -1,11 +1,11 @@
 import repo from '../../../../../repo.config.ts'
 import type { LibPublishedPackageJson } from './LibPublishedPackageJson'
 import type { PackageJson } from '@bemoje/types/PackageJson'
-import type { Workspace } from '@bemoje/monorepo/Workspace'
-import { getLibSideEffectEntries } from '@bemoje/monorepo/getLibSideEffectEntries'
+import type { Workspace } from '../../repo/workspaces/Workspace'
+import { getLibSideEffectEntries } from '../../repo/exports/getLibSideEffectEntries'
 import { getPackageJsonPublishedFields } from './getPackageJsonPublishedFields'
 import { getPublishedDependencyRange } from './getPublishedDependencyRange'
-import { getTypesPackageName } from '@bemoje/monorepo/getTypesPackageName'
+import { getTypesPackageName } from '../../repo/packages/getTypesPackageName'
 
 /**
  * The package.json that a lib is published with. It is written from the lib's own package.json and the root

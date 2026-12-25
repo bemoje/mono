@@ -1,16 +1,16 @@
 import { CheckFailedError } from '../lib/CheckFailedError'
-import type { UnusedExports } from '@bemoje/monorepo/UnusedExports'
+import type { UnusedExports } from '../repo/exports/UnusedExports'
 import { afterEach } from 'vitest'
 import { createRunContext } from './helpers/createRunContext'
 import { deadFilesAction } from '../commands/dead-files'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
-import { findWorkspace } from '@bemoje/monorepo/findWorkspace'
-import { getUnusedExports } from '@bemoje/monorepo/getUnusedExports'
+import { findWorkspace } from '../repo/workspaces/findWorkspace'
+import { getUnusedExports } from '../repo/exports/getUnusedExports'
 import { it } from 'vitest'
 import { vi } from 'vitest'
 
-vi.mock('@bemoje/monorepo/getUnusedExports')
+vi.mock('../repo/exports/getUnusedExports')
 
 const found = (name: string, extra: Partial<UnusedExports> = {}): UnusedExports => {
   return { workspace: findWorkspace(name)!, exportCount: 10, unused: [], deadFiles: [], ...extra }
@@ -30,7 +30,7 @@ describe(deadFilesAction.name, () => {
   it('should fail naming each dead file by workspace and how many there are', async () => {
     vi.mocked(getUnusedExports).mockResolvedValue([
       found('array', { deadFiles: ['libs/array/src/internal/dead.ts'] }),
-      found('monorepo'),
+      found('tags'),
       found('work', { deadFiles: ['apps/work/src/a.ts', 'apps/work/src/b.ts'] }),
     ])
     const { result, logger } = run()

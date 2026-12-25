@@ -1,7 +1,7 @@
 import repo from '../../../../../repo.config.ts'
 import type { ChangesetNaming } from './ChangesetNaming'
 import fs from 'fs-extra'
-import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
+import { getRepoRootDirpath } from '../../repo/workspaces/getRepoRootDirpath'
 import { runProgramSync } from '@bemoje/run/runProgramSync'
 import upath from 'upath'
 

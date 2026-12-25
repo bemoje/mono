@@ -1,7 +1,7 @@
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'
-import { loadRepoGlobs } from '@bemoje/monorepo/loadRepoGlobs'
+import { loadRepoGlobs } from '../repo/config/loadRepoGlobs'
 import { testFilesOfRepo } from '../lib/test/testFilesOfRepo'
 
 describe(testFilesOfRepo.name, () => {

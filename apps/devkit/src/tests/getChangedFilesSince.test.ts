@@ -6,7 +6,7 @@ import { runGit } from '../lib/test/runGit'
 import { vi } from 'vitest'
 
 vi.mock('../lib/test/runGit')
-vi.mock('@bemoje/monorepo/getRepoRootDirpath', () => {
+vi.mock('../repo/workspaces/getRepoRootDirpath', () => {
   return {
     getRepoRootDirpath: () => {
       return '/repo'

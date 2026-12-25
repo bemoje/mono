@@ -1,5 +1,5 @@
 import type { Join } from 'type-fest'
-import type { RepoConfig } from '@bemoje/monorepo/RepoConfig'
+import type { RepoConfig } from './apps/devkit/src/repo/config/RepoConfig.ts'
 
 // The one place of the config of this repo. It imports nothing at run time, so every config of a tool that is TypeScript
 // and the code of devkit can import it: `import repo from '<path to the root>/repo.config.ts'`. What a file that cannot
@@ -119,7 +119,7 @@ const tags = {
     what: 'the engine that starts child processes: the only code that imports child_process, cross-spawn or execa',
   },
   devkit: {
-    files: ['apps/devkit/**', 'libs/monorepo/**'],
+    files: 'apps/devkit/**',
     what: 'the tools of this repo: with the configs of the root, the only code that imports repo.config.ts',
   },
   source: `<workspace>/${SRC}/**`,
@@ -224,7 +224,7 @@ export default {
     typescript: { projects: [TSCONFIG], checker: 'vue-tsc' },
     vitest: {
       tests: ['test', '!playground', '!ignored'],
-      coverage: ['libSourceTs', '!devkit', '!temp', '!benchmark'],
+      coverage: ['libSourceTs', '!temp', '!benchmark'],
       configuredBy: ['vitest', 'typescript'],
     },
   } as const satisfies RepoConfig<Tag>['tools'],

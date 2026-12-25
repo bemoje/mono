@@ -1,6 +1,6 @@
 import type { BuildKindOptions } from './BuildKindOptions'
-import type { Workspace } from '@bemoje/monorepo/Workspace'
-import type { WorkspaceKind } from '@bemoje/monorepo/WorkspaceKind'
+import type { Workspace } from '../../repo/workspaces/Workspace'
+import type { WorkspaceKind } from '../../repo/workspaces/WorkspaceKind'
 
 /**
  * The workspaces to build, in the order of `everyWorkspace`: those that were named, and every lib and app that the

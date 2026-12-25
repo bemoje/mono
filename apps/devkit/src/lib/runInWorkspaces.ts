@@ -1,9 +1,9 @@
 import type { RunContext } from '@bemoje/cli/RunContext'
-import { exitCodeOfRun } from '@bemoje/monorepo/exitCodeOfRun'
+import { exitCodeOfRun } from '../repo/run/exitCodeOfRun'
 import { failRun } from './failRun'
-import { getPackageManager } from '@bemoje/monorepo/getPackageManager'
-import { runProgramCallOnTerminal } from '@bemoje/monorepo/runProgramCallOnTerminal'
-import { selectWorkspaces } from '@bemoje/monorepo/selectWorkspaces'
+import { getPackageManager } from '../repo/packages/getPackageManager'
+import { runProgramCallOnTerminal } from '../repo/run/runProgramCallOnTerminal'
+import { selectWorkspaces } from '../repo/workspaces/selectWorkspaces'
 import { toError } from '@bemoje/object/toError'
 
 /**

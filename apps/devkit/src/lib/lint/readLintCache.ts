@@ -1,7 +1,7 @@
 import { LINT_CACHE_FILE } from './LINT_CACHE_FILE'
 import type { LintCache } from './LintCache'
 import fs from 'fs-extra'
-import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
+import { getRepoRootDirpath } from '../../repo/workspaces/getRepoRootDirpath'
 import { isPlainObject } from 'es-toolkit/predicate/isPlainObject'
 import upath from 'upath'
 

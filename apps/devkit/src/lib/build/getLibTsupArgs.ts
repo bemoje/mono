@@ -1,5 +1,5 @@
 import repo from '../../../../../repo.config.ts'
-import type { LibSideEffectEntry } from '@bemoje/monorepo/LibSideEffectEntry'
+import type { LibSideEffectEntry } from '../../repo/exports/LibSideEffectEntry'
 import type { PackageJson } from '@bemoje/types/PackageJson'
 import { builtinModules } from 'node:module'
 import { getLibBundleExternals } from './getLibBundleExternals'

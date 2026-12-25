@@ -2,28 +2,28 @@ import { CheckFailedError } from '../lib/CheckFailedError'
 import { afterEach } from 'vitest'
 import { checkTestsRan } from '../lib/test/checkTestsRan'
 import { describe } from 'vitest'
-import { expandGlobs } from '@bemoje/tasks/expandGlobs'
+import { expandGlobs } from '../repo/files/expandGlobs'
 import { expect } from 'vitest'
 import fs from 'fs-extra'
-import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
+import { getRepoRootDirpath } from '../repo/workspaces/getRepoRootDirpath'
 import { it } from 'vitest'
-import { loadRepoGlobs } from '@bemoje/monorepo/loadRepoGlobs'
+import { loadRepoGlobs } from '../repo/config/loadRepoGlobs'
 import { vi } from 'vitest'
 
 vi.mock('fs-extra', () => {
   return { default: { readFile: vi.fn() } }
 })
-vi.mock('@bemoje/tasks/expandGlobs', () => {
+vi.mock('../repo/files/expandGlobs', () => {
   return { expandGlobs: vi.fn() }
 })
-vi.mock('@bemoje/monorepo/getRepoRootDirpath', () => {
+vi.mock('../repo/workspaces/getRepoRootDirpath', () => {
   return {
     getRepoRootDirpath: vi.fn(() => {
       return 'C:/repo'
     }),
   }
 })
-vi.mock('@bemoje/monorepo/loadRepoGlobs', () => {
+vi.mock('../repo/config/loadRepoGlobs', () => {
   return { loadRepoGlobs: vi.fn() }
 })
 

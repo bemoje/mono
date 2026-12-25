@@ -1,6 +1,6 @@
 import type { DevkitCommands } from '../lib/DevkitCommands'
 import type { RunContextOf } from '@bemoje/cli/RunContextOf'
-import { createDependencyGraph } from '@bemoje/monorepo/createDependencyGraph'
+import { createDependencyGraph } from '../repo/graph/createDependencyGraph'
 import { getWorkspaceDependencies } from '../lib/report/getWorkspaceDependencies'
 import { printReport } from '../lib/report/printReport'
 

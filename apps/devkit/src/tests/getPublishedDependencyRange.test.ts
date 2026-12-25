@@ -1,12 +1,12 @@
-import { createTestWorkspace } from '@bemoje/monorepo/createTestWorkspace'
+import { createTestWorkspace } from './helpers/createTestWorkspace'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { getPublishedDependencyRange } from '../lib/build/getPublishedDependencyRange'
-import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
+import { getWorkspaces } from '../repo/workspaces/getWorkspaces'
 import { it } from 'vitest'
 import { vi } from 'vitest'
 
-vi.mock('@bemoje/monorepo/getWorkspaces')
+vi.mock('../repo/workspaces/getWorkspaces')
 vi.mocked(getWorkspaces).mockReturnValue([
   createTestWorkspace('@fix/b', 'libs/b', { version: '2.3.4' }),
   createTestWorkspace('app', 'apps/app'),

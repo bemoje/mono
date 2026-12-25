@@ -5,7 +5,7 @@ import { lintRepo } from '../lib/lint/lintRepo'
 import { expect } from 'vitest'
 import { getLintGraph } from '../lib/lint/getLintGraph'
 import { getLintStamps } from '../lib/lint/getLintStamps'
-import { hashOfFile } from '@bemoje/monorepo/hashOfFile'
+import { hashOfFile } from '../repo/files/hashOfFile'
 import { it } from 'vitest'
 import { lintFilesWithEslint } from '../lib/lint/lintFilesWithEslint'
 import { readLintCache } from '../lib/lint/readLintCache'
@@ -13,7 +13,7 @@ import { vi } from 'vitest'
 import { writeLintCache } from '../lib/lint/writeLintCache'
 
 vi.mock('../lib/lint/getLintGraph')
-vi.mock('@bemoje/monorepo/hashOfFile')
+vi.mock('../repo/files/hashOfFile')
 vi.mock('../lib/lint/lintFilesWithEslint')
 vi.mock('../lib/lint/readLintCache')
 vi.mock('../lib/lint/writeLintCache')

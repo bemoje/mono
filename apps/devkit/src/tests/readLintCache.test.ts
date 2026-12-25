@@ -10,7 +10,7 @@ vi.mock('fs-extra', () => {
   return { default: { readJsonSync: vi.fn() } }
 })
 
-vi.mock('@bemoje/monorepo/getRepoRootDirpath', () => {
+vi.mock('../repo/workspaces/getRepoRootDirpath', () => {
   return {
     getRepoRootDirpath: () => {
       return '/repo'

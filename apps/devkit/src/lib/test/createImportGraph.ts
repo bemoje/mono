@@ -1,9 +1,9 @@
-import { expandGlobs } from '@bemoje/tasks/expandGlobs'
-import { getDependencyGraphFull } from '@bemoje/monorepo/getDependencyGraphFull'
-import { getImportDependencyGraph } from '@bemoje/monorepo/getImportDependencyGraph'
-import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
-import { isTestFile } from '@bemoje/monorepo/isTestFile'
-import { repoGlobsOf } from '@bemoje/monorepo/repoGlobsOf'
+import { expandGlobs } from '../../repo/files/expandGlobs'
+import { getDependencyGraphFull } from '../../repo/graph/getDependencyGraphFull'
+import { getImportDependencyGraph } from '../../repo/graph/getImportDependencyGraph'
+import { getRepoRootDirpath } from '../../repo/workspaces/getRepoRootDirpath'
+import { isTestFile } from '../../repo/files/isTestFile'
+import { repoGlobsOf } from '../../repo/config/repoGlobsOf'
 
 /**
  * What each file of the repo imports of the repo, for the selection of the tests a change affects: the import graph of

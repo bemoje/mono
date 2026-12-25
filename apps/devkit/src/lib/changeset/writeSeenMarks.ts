@@ -1,7 +1,7 @@
 import { SEEN_MARKS_FILE } from './SEEN_MARKS_FILE'
 import type { SeenMarks } from './SeenMarks'
 import fs from 'fs-extra'
-import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
+import { getRepoRootDirpath } from '../../repo/workspaces/getRepoRootDirpath'
 import upath from 'upath'
 
 /**

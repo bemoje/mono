@@ -1,9 +1,9 @@
 import repo from '../../../../../repo.config.ts'
 import type { PublishPlan } from './PublishPlan'
-import type { Workspace } from '@bemoje/monorepo/Workspace'
+import type { Workspace } from '../../repo/workspaces/Workspace'
 import fs from 'fs-extra'
 import { getPrivateWorkspaceDependencies } from './getPrivateWorkspaceDependencies'
-import { getPublishedVersion } from '@bemoje/monorepo/getPublishedVersion'
+import { getPublishedVersion } from '../../repo/packages/getPublishedVersion'
 import upath from 'upath'
 
 /**

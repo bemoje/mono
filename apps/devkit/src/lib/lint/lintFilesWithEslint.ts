@@ -1,6 +1,6 @@
 import type { EslintReport } from './EslintReport'
 import { Worker } from 'node:worker_threads'
-import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
+import { getRepoRootDirpath } from '../../repo/workspaces/getRepoRootDirpath'
 
 /**
  * Lints the files with ESLint and its config in the repo root, without its cache, and writes the fixes: as `eslint

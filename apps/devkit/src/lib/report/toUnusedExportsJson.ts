@@ -1,6 +1,6 @@
-import type { ExportFile } from '@bemoje/monorepo/ExportFile'
-import type { UnusedExports } from '@bemoje/monorepo/UnusedExports'
-import type { WorkspaceKind } from '@bemoje/monorepo/WorkspaceKind'
+import type { ExportFile } from '../../repo/exports/ExportFile'
+import type { UnusedExports } from '../../repo/exports/UnusedExports'
+import type { WorkspaceKind } from '../../repo/workspaces/WorkspaceKind'
 
 /** What nothing uses of one workspace (`getUnusedExports`) as plain data, the workspace by its name, path and kind. */
 export function toUnusedExportsJson({ workspace, exportCount, unused, deadFiles }: UnusedExports): {

@@ -2,8 +2,8 @@ import repo from '../../../../../repo.config.ts'
 import type { DependencyRange } from './DependencyRange'
 import type { PackageJson } from '@bemoje/types/PackageJson'
 import fs from 'fs-extra'
-import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
-import { getWorkspaceDirpaths } from '@bemoje/monorepo/getWorkspaceDirpaths'
+import { getRepoRootDirpath } from '../../repo/workspaces/getRepoRootDirpath'
+import { getWorkspaceDirpaths } from '../../repo/workspaces/getWorkspaceDirpaths'
 import upath from 'upath'
 
 const FIELDS = ['dependencies', 'devDependencies', 'optionalDependencies'] as const

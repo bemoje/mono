@@ -1,10 +1,10 @@
 import type { DevkitCommands } from '../lib/DevkitCommands'
-import type { ProgramCall } from '@bemoje/monorepo/ProgramCall'
-import { RUN_FUNCTION_OF_PACKAGE_MANAGER } from '@bemoje/monorepo/RUN_FUNCTION_OF_PACKAGE_MANAGER'
+import type { ProgramCall } from '../repo/packages/ProgramCall'
+import { RUN_FUNCTION_OF_PACKAGE_MANAGER } from '../repo/packages/RUN_FUNCTION_OF_PACKAGE_MANAGER'
 import type { RunContext } from '@bemoje/cli/RunContext'
 import type { RunContextOf } from '@bemoje/cli/RunContextOf'
 import type { RunPackageManagerOptions } from '@bemoje/run/RunPackageManagerOptions'
-import { describeFailedRun } from '@bemoje/monorepo/describeFailedRun'
+import { describeFailedRun } from '../repo/run/describeFailedRun'
 import { getRepoMissingDependencyCommands } from '../lib/dependencies/getRepoMissingDependencyCommands'
 import { toError } from '@bemoje/object/toError'
 

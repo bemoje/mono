@@ -2,11 +2,11 @@ import { confirmPrompt } from '@bemoje/terminal/confirmPrompt'
 import { CheckFailedError } from '../lib/CheckFailedError'
 import type { DevkitCommands } from '../lib/DevkitCommands'
 import type { RunContextOf } from '@bemoje/cli/RunContextOf'
-import { describeFailedRun } from '@bemoje/monorepo/describeFailedRun'
+import { describeFailedRun } from '../repo/run/describeFailedRun'
 import fs from 'fs'
-import { getPackageManager } from '@bemoje/monorepo/getPackageManager'
+import { getPackageManager } from '../repo/packages/getPackageManager'
 import { listCleanInstallPaths } from '../lib/dependencies/listCleanInstallPaths'
-import { runProgramCallOnTerminal } from '@bemoje/monorepo/runProgramCallOnTerminal'
+import { runProgramCallOnTerminal } from '../repo/run/runProgramCallOnTerminal'
 
 /**
  * Removes what a clean install removes (`listCleanInstallPaths`), then clears the cache of the package manager of the

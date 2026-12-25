@@ -1,5 +1,5 @@
-import type { DependencySummary } from '@bemoje/monorepo/DependencySummary'
-import { createDependencyGraph } from '@bemoje/monorepo/createDependencyGraph'
+import type { DependencySummary } from '../../repo/graph/DependencySummary'
+import { createDependencyGraph } from '../../repo/graph/createDependencyGraph'
 import { getWorkspaceDependencies } from './getWorkspaceDependencies'
 
 /**

@@ -2,7 +2,7 @@ import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { insertLibImports } from '../lib/scaffold/insertLibImports'
 import { it } from 'vitest'
-import type { LibImport } from '@bemoje/monorepo/LibImport'
+import type { LibImport } from '../repo/exports/LibImport'
 
 const lib = (packageName: string, name: string, isType = false): LibImport => {
   return {

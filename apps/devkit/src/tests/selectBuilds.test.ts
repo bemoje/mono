@@ -1,4 +1,4 @@
-import { Workspace } from '@bemoje/monorepo/Workspace'
+import { Workspace } from '../repo/workspaces/Workspace'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'

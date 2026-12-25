@@ -1,7 +1,7 @@
 import { CheckFailedError } from '../CheckFailedError'
 import fs from 'fs-extra'
 import { findTestFilesNotRun } from './findTestFilesNotRun'
-import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
+import { getRepoRootDirpath } from '../../repo/workspaces/getRepoRootDirpath'
 import { testFilesOfRepo } from './testFilesOfRepo'
 import { toError } from '@bemoje/object/toError'
 

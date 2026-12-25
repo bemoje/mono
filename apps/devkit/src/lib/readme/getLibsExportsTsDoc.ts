@@ -1,8 +1,8 @@
 import type { LibExportTsDoc } from './LibExportTsDoc'
 import fs from 'fs-extra'
-import { getLibsExports } from '@bemoje/monorepo/getLibsExports'
+import { getLibsExports } from '../../repo/exports/getLibsExports'
 import { getNamedExportTsDocSummary } from './getNamedExportTsDocSummary'
-import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
+import { getRepoRootDirpath } from '../../repo/workspaces/getRepoRootDirpath'
 import upath from 'upath'
 
 /**

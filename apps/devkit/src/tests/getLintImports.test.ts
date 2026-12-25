@@ -1,17 +1,17 @@
-import type { DependencyGraph } from '@bemoje/monorepo/DependencyGraph'
-import type { GraphDependency } from '@bemoje/monorepo/GraphDependency'
+import type { DependencyGraph } from '../repo/graph/DependencyGraph'
+import type { GraphDependency } from '../repo/graph/GraphDependency'
 import type { LintImports } from '../lib/lint/LintImports'
-import type { Workspace } from '@bemoje/monorepo/Workspace'
-import { DELETED_FILE_HASH } from '@bemoje/monorepo/DELETED_FILE_HASH'
+import type { Workspace } from '../repo/workspaces/Workspace'
+import { DELETED_FILE_HASH } from '../repo/files/DELETED_FILE_HASH'
 import { afterEach } from 'vitest'
-import { createDependencyGraph } from '@bemoje/monorepo/createDependencyGraph'
+import { createDependencyGraph } from '../repo/graph/createDependencyGraph'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { getLintImports } from '../lib/lint/getLintImports'
 import { it } from 'vitest'
 import { vi } from 'vitest'
 
-vi.mock('@bemoje/monorepo/createDependencyGraph')
+vi.mock('../repo/graph/createDependencyGraph')
 
 // Only its path is read
 const WORKSPACE = { path: 'libs/a' } as Workspace

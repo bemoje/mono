@@ -1,15 +1,15 @@
 import type { BuildRecord } from '../lib/build/BuildRecord'
-import { Workspace } from '@bemoje/monorepo/Workspace'
+import { Workspace } from '../repo/workspaces/Workspace'
 import type { WorkspaceLog } from '../lib/WorkspaceLog'
 import { afterEach } from 'vitest'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
-import { getPublishedVersion } from '@bemoje/monorepo/getPublishedVersion'
+import { getPublishedVersion } from '../repo/packages/getPublishedVersion'
 import { it } from 'vitest'
 import { skipUnneededBuild } from '../lib/build/skipUnneededBuild'
 import { vi } from 'vitest'
 
-vi.mock('@bemoje/monorepo/getPublishedVersion', () => {
+vi.mock('../repo/packages/getPublishedVersion', () => {
   return { getPublishedVersion: vi.fn() }
 })
 

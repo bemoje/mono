@@ -1,6 +1,6 @@
 import repo from '../../../../../repo.config.ts'
-import type { PackageManager } from '@bemoje/monorepo/PackageManager'
-import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
+import type { PackageManager } from '../../repo/packages/PackageManager'
+import { getWorkspaces } from '../../repo/workspaces/getWorkspaces'
 import { glob } from 'glob'
 import upath from 'upath'
 

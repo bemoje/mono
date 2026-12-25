@@ -1,9 +1,9 @@
-import { Workspace } from '@bemoje/monorepo/Workspace'
+import { Workspace } from '../repo/workspaces/Workspace'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { getBuildSharedInputs } from '../lib/build/getBuildSharedInputs'
-import { getLocalImportClosure } from '@bemoje/monorepo/getLocalImportClosure'
-import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
+import { getLocalImportClosure } from '../repo/graph/getLocalImportClosure'
+import { getWorkspaces } from '../repo/workspaces/getWorkspaces'
 import { it } from 'vitest'
 import { vi } from 'vitest'
 
@@ -32,15 +32,15 @@ vi.mock('typescript', () => {
     },
   }
 })
-vi.mock('@bemoje/monorepo/getLocalImportClosure')
-vi.mock('@bemoje/monorepo/getRepoRootDirpath', () => {
+vi.mock('../repo/graph/getLocalImportClosure')
+vi.mock('../repo/workspaces/getRepoRootDirpath', () => {
   return {
     getRepoRootDirpath: () => {
       return '/repo'
     },
   }
 })
-vi.mock('@bemoje/monorepo/getWorkspaces')
+vi.mock('../repo/workspaces/getWorkspaces')
 
 describe(getBuildSharedInputs.name, () => {
   it('should include the build commands, the root tsconfigs, what the tsup configs import, package.json and the lockfile', () => {
@@ -52,12 +52,16 @@ describe(getBuildSharedInputs.name, () => {
         return file.includes('buildLib')
       })
         ? ['apps/devkit/src/lib/build/buildLib.ts', 'apps/devkit/src/lib/build/skipUnneededBuild.ts']
-        : ['libs/a/tsup.config.ts', 'libs/monorepo/src/createSideEffectEntryPlugin.ts', 'tsup.config.ts']
+        : [
+            'libs/a/tsup.config.ts',
+            'apps/devkit/src/repo/exports/createSideEffectEntryPlugin.ts',
+            'tsup.config.ts',
+          ]
     })
     expect(getBuildSharedInputs()).toEqual([
       'apps/devkit/src/lib/build/buildLib.ts',
       'apps/devkit/src/lib/build/skipUnneededBuild.ts',
-      'libs/monorepo/src/createSideEffectEntryPlugin.ts',
+      'apps/devkit/src/repo/exports/createSideEffectEntryPlugin.ts',
       'tsconfig.json',
       'tsconfig.paths.json',
       'tsup.config.ts',

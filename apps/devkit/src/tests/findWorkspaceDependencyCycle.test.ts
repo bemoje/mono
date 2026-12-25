@@ -1,8 +1,8 @@
-import { createTestWorkspace } from '@bemoje/monorepo/createTestWorkspace'
+import { createTestWorkspace } from './helpers/createTestWorkspace'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { findWorkspaceDependencyCycle } from '../lib/build/findWorkspaceDependencyCycle'
-import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
+import { getWorkspaces } from '../repo/workspaces/getWorkspaces'
 import { it } from 'vitest'
 import { vi } from 'vitest'
 
@@ -10,7 +10,7 @@ const workspace = (name: string, packageJson: object = {}) => {
   return createTestWorkspace(name, `libs/${name}`, packageJson)
 }
 
-vi.mock('@bemoje/monorepo/getWorkspaces')
+vi.mock('../repo/workspaces/getWorkspaces')
 
 describe(findWorkspaceDependencyCycle.name, () => {
   it('should name the cycle that a workspace is in, or leads to', () => {

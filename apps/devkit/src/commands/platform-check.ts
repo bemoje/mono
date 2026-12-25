@@ -3,11 +3,11 @@ import { CheckFailedError } from '../lib/CheckFailedError'
 import type { DevkitCommands } from '../lib/DevkitCommands'
 import type { RunContextOf } from '@bemoje/cli/RunContextOf'
 import { describeLibPlatforms } from '../lib/platform/describeLibPlatforms'
-import { getConfigProblems } from '@bemoje/monorepo/getConfigProblems'
+import { getConfigProblems } from '../repo/config/getConfigProblems'
 import { getLibNodeTies } from '../lib/platform/getLibNodeTies'
-import { getRepoFileProblems } from '@bemoje/monorepo/getRepoFileProblems'
-import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
-import { loadRepoGlobs } from '@bemoje/monorepo/loadRepoGlobs'
+import { getRepoFileProblems } from '../repo/config/getRepoFileProblems'
+import { getWorkspaces } from '../repo/workspaces/getWorkspaces'
+import { loadRepoGlobs } from '../repo/config/loadRepoGlobs'
 
 /**
  * Checks the platform each lib declares in its package.json against what ties it to node (`getLibNodeTies`,

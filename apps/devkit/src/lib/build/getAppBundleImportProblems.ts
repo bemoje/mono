@@ -1,5 +1,5 @@
 import type { AppBundleImportProblems } from './AppBundleImportProblems'
-import { findImportedWorkspace } from '@bemoje/monorepo/findImportedWorkspace'
+import { findImportedWorkspace } from '../../repo/workspaces/findImportedWorkspace'
 
 /**
  * Checks what the bundle of an app imports: everything it imports has to be there where the published package is

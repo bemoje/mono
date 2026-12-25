@@ -1,6 +1,6 @@
-import { expandGlobs } from '@bemoje/tasks/expandGlobs'
-import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
-import { loadRepoGlobs } from '@bemoje/monorepo/loadRepoGlobs'
+import { expandGlobs } from '../../repo/files/expandGlobs'
+import { getRepoRootDirpath } from '../../repo/workspaces/getRepoRootDirpath'
+import { loadRepoGlobs } from '../../repo/config/loadRepoGlobs'
 
 /** The test files of the repo that are on disk, from the root with forward slashes: those of `tools.vitest.tests`, the files vitest runs. */
 export async function testFilesOfRepo(): Promise<string[]> {

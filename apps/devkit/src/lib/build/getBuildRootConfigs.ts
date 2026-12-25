@@ -1,9 +1,9 @@
 import repo from '../../../../../repo.config.ts'
-import { findWorkspaceContaining } from '@bemoje/monorepo/findWorkspaceContaining'
+import { findWorkspaceContaining } from '../../repo/workspaces/findWorkspaceContaining'
 import fs from 'fs-extra'
-import { getLocalImportClosure } from '@bemoje/monorepo/getLocalImportClosure'
-import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
-import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
+import { getLocalImportClosure } from '../../repo/graph/getLocalImportClosure'
+import { getRepoRootDirpath } from '../../repo/workspaces/getRepoRootDirpath'
+import { getWorkspaces } from '../../repo/workspaces/getWorkspaces'
 import ts from 'typescript'
 import upath from 'upath'
 
@@ -12,7 +12,7 @@ import upath from 'upath'
  * tsconfig.json of each lib and app extends outside the workspaces, however deep, and what the tsup config of each lib
  * imports, a file of a workspace too. It follows from those files, so it is what they say: in this repo the
  * tsconfig.json and tsconfig.paths.json of the root, the tsup.config.ts that every lib spreads, and the esbuild plugin
- * it imports from libs/monorepo. A config that is extended by the name of a package is not followed: which version of
+ * it imports from devkit. A config that is extended by the name of a package is not followed: which version of
  * it is installed is decided by the lockfile.
  */
 export function getBuildRootConfigs(): string[] {

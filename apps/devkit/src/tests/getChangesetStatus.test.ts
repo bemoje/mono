@@ -1,10 +1,10 @@
 import type { ChangesetNaming } from '../lib/changeset/ChangesetNaming'
-import { createTestWorkspace } from '@bemoje/monorepo/createTestWorkspace'
+import { createTestWorkspace } from './helpers/createTestWorkspace'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { getChangesetStatus } from '../lib/changeset/getChangesetStatus'
 import { getSeenWhy } from '../lib/changeset/getSeenWhy'
-import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
+import { getWorkspaces } from '../repo/workspaces/getWorkspaces'
 import { it } from 'vitest'
 import { readChangesets } from '../lib/changeset/readChangesets'
 import { runProgramSync } from '@bemoje/run/runProgramSync'
@@ -20,7 +20,7 @@ vi.mock('fs-extra', () => {
   }
 })
 vi.mock('@bemoje/run/runProgramSync')
-vi.mock('@bemoje/monorepo/getRepoRootDirpath', () => {
+vi.mock('../repo/workspaces/getRepoRootDirpath', () => {
   return {
     getRepoRootDirpath: () => {
       return '/repo'
@@ -28,7 +28,7 @@ vi.mock('@bemoje/monorepo/getRepoRootDirpath', () => {
   }
 })
 vi.mock('../lib/changeset/getSeenWhy')
-vi.mock('@bemoje/monorepo/getWorkspaces')
+vi.mock('../repo/workspaces/getWorkspaces')
 vi.mock('../lib/changeset/readChangesets')
 vi.mock('../lib/changeset/readSeenMarks', () => {
   return {

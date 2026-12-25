@@ -6,7 +6,7 @@ import eslintConfigPrettier from 'eslint-config-prettier'
 import eslintPluginJsdoc from 'eslint-plugin-jsdoc'
 import eslintPluginUnicorn from 'eslint-plugin-unicorn'
 import { formatTagQuery } from '@bemoje/tags/formatTagQuery'
-import { getRepoTags } from '@bemoje/monorepo/getRepoTags'
+import { getRepoTags } from './apps/devkit/src/repo/config/getRepoTags.ts'
 import { globalIgnores } from 'eslint/config'
 import globals from 'globals'
 import { globsOf } from '@bemoje/tags/globsOf'
@@ -103,6 +103,9 @@ const WORKSPACE_CODE_FILES = filesOf('workspace').flatMap((glob) => {
 
 const NO_DEFAULT_EXPORT =
   'A file of a lib exports by name, the name of the file, and has no default export: write `export function foo` or `export const foo` in foo.ts, and import it as `import { foo } from ./foo`.'
+
+const REPO_BOUNDARY =
+  'src/repo/ of devkit knows the repo and nothing of the command line: it imports no file of devkit outside src/repo/, and not @bemoje/cli.'
 
 /** `import()` of a computed path, which the import graph that selects the tests cannot follow. */
 const COMPUTED_IMPORT = {
@@ -337,8 +340,26 @@ export default defineConfig([
           patterns: [
             {
               regex: String.raw`(^|/)repo\.config(\.ts)?$`,
-              message: 'Only devkit, libs/monorepo and the configs of the root import repo.config.ts.',
+              message: 'Only devkit and the configs of the root import repo.config.ts.',
             },
+          ],
+        },
+      ],
+    },
+  },
+
+  {
+    // src/repo/ of devkit is what it knows of the repo, free of the command line: it imports no other file of devkit and
+    // not @bemoje/cli. Its files are one folder deep, so a path that climbs two folders and not five leaves it for devkit.
+    name: 'mono/repo-boundary',
+    files: ['apps/devkit/src/repo/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            { regex: '^@bemoje/cli(/|$)', message: REPO_BOUNDARY },
+            { regex: String.raw`^(\.\./){2}(?!(\.\./){3})`, message: REPO_BOUNDARY },
           ],
         },
       ],

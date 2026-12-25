@@ -1,12 +1,12 @@
-import { createTestWorkspace } from '@bemoje/monorepo/createTestWorkspace'
+import { createTestWorkspace } from './helpers/createTestWorkspace'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { getAppBundleImportProblems } from '../lib/build/getAppBundleImportProblems'
-import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
+import { getWorkspaces } from '../repo/workspaces/getWorkspaces'
 import { it } from 'vitest'
 import { vi } from 'vitest'
 
-vi.mock('@bemoje/monorepo/getWorkspaces')
+vi.mock('../repo/workspaces/getWorkspaces')
 vi.mocked(getWorkspaces).mockReturnValue([createTestWorkspace('@fix/a', 'libs/a')])
 
 describe(getAppBundleImportProblems.name, () => {

@@ -1,11 +1,11 @@
 import { beforeEach } from 'vitest'
 import { createBuildRecord } from '../lib/build/createBuildRecord'
-import { createTestWorkspace } from '@bemoje/monorepo/createTestWorkspace'
+import { createTestWorkspace } from './helpers/createTestWorkspace'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import fs from 'fs-extra'
-import { findWorkspace } from '@bemoje/monorepo/findWorkspace'
-import { getWorkspaceDependencyClosure } from '@bemoje/monorepo/getWorkspaceDependencyClosure'
+import { findWorkspace } from '../repo/workspaces/findWorkspace'
+import { getWorkspaceDependencyClosure } from '../repo/workspaces/getWorkspaceDependencyClosure'
 import { it } from 'vitest'
 import { runProgramSync } from '@bemoje/run/runProgramSync'
 import { vi } from 'vitest'
@@ -14,15 +14,15 @@ vi.mock('fs-extra', () => {
   return { default: { existsSync: vi.fn(), readFileSync: vi.fn() } }
 })
 vi.mock('@bemoje/run/runProgramSync')
-vi.mock('@bemoje/monorepo/findWorkspace')
-vi.mock('@bemoje/monorepo/getRepoRootDirpath', () => {
+vi.mock('../repo/workspaces/findWorkspace')
+vi.mock('../repo/workspaces/getRepoRootDirpath', () => {
   return {
     getRepoRootDirpath: () => {
       return '/repo'
     },
   }
 })
-vi.mock('@bemoje/monorepo/getWorkspaceDependencyClosure')
+vi.mock('../repo/workspaces/getWorkspaceDependencyClosure')
 
 const workspace = createTestWorkspace('@fix/a', 'libs/a')
 const COMMIT = 'a'.repeat(40)

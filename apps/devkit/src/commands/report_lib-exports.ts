@@ -1,7 +1,7 @@
 import type { DevkitCommands } from '../lib/DevkitCommands'
 import type { RunContextOf } from '@bemoje/cli/RunContextOf'
 import colors from 'ansi-colors'
-import { getLibsExports } from '@bemoje/monorepo/getLibsExports'
+import { getLibsExports } from '../repo/exports/getLibsExports'
 import { getLibsExportsTsDoc } from '../lib/readme/getLibsExportsTsDoc'
 import { printReport } from '../lib/report/printReport'
 

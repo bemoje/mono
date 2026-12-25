@@ -1,4 +1,4 @@
-import { getLocalImportClosure } from '@bemoje/monorepo/getLocalImportClosure'
+import { getLocalImportClosure } from '../../repo/graph/getLocalImportClosure'
 
 /** The code of devkit that builds a workspace. */
 const BUILD_CODE = ['apps/devkit/src/lib/build/buildLib.ts', 'apps/devkit/src/lib/build/buildApp.ts']

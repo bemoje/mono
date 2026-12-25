@@ -1,7 +1,7 @@
 import type { ChangesetStatusRow } from './ChangesetStatusRow'
 import type { SeenMarks } from './SeenMarks'
 import { getSeenWhy } from './getSeenWhy'
-import { hashOfFile } from '@bemoje/monorepo/hashOfFile'
+import { hashOfFile } from '../../repo/files/hashOfFile'
 
 /**
  * The marks of `changeset seen`: the marks there are, and for each named workspace a mark of what is uncovered of its

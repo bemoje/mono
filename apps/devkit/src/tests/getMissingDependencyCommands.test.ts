@@ -1,9 +1,9 @@
-import { createTestWorkspace } from '@bemoje/monorepo/createTestWorkspace'
+import { createTestWorkspace } from './helpers/createTestWorkspace'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { getMissingDependencyCommands } from '../lib/dependencies/getMissingDependencyCommands'
 import { it } from 'vitest'
-import { PACKAGE_MANAGERS } from '@bemoje/monorepo/PACKAGE_MANAGERS'
+import { PACKAGE_MANAGERS } from '../repo/packages/PACKAGE_MANAGERS'
 
 const workspace = createTestWorkspace
 

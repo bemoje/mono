@@ -1,0 +1,16 @@
+import { createTestWorkspace } from './helpers/createTestWorkspace'
+import { describe } from 'vitest'
+import { expect } from 'vitest'
+import { findWorkspace } from '../repo/workspaces/findWorkspace'
+import { getWorkspaceExamplesDirpaths } from '../repo/workspaces/getWorkspaceExamplesDirpaths'
+import { it } from 'vitest'
+
+describe(getWorkspaceExamplesDirpaths.name, () => {
+  it('should give the examples folders that are there, as paths from the repo root', () => {
+    expect(getWorkspaceExamplesDirpaths([findWorkspace('devkit')!])).toEqual(['apps/devkit/examples'])
+  })
+
+  it('should leave out a workspace that has none', () => {
+    expect(getWorkspaceExamplesDirpaths([createTestWorkspace('@x/gone', 'libs/gone')])).toEqual([])
+  })
+})

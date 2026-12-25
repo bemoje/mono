@@ -1,10 +1,10 @@
 import { CheckFailedError } from '../lib/CheckFailedError'
 import type { DevkitCommands } from '../lib/DevkitCommands'
 import type { RunContextOf } from '@bemoje/cli/RunContextOf'
-import { findWorkspaceContaining } from '@bemoje/monorepo/findWorkspaceContaining'
+import { findWorkspaceContaining } from '../repo/workspaces/findWorkspaceContaining'
 import fse from 'fs-extra'
 import { insertLibImports } from '../lib/scaffold/insertLibImports'
-import { listLibImports } from '@bemoje/monorepo/listLibImports'
+import { listLibImports } from '../repo/exports/listLibImports'
 import upath from 'upath'
 
 /**

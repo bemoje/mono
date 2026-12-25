@@ -1,13 +1,13 @@
-import { PACKAGE_MANAGERS } from '@bemoje/monorepo/PACKAGE_MANAGERS'
-import { RUN_FUNCTION_OF_PACKAGE_MANAGER } from '@bemoje/monorepo/RUN_FUNCTION_OF_PACKAGE_MANAGER'
+import { PACKAGE_MANAGERS } from '../repo/packages/PACKAGE_MANAGERS'
+import { RUN_FUNCTION_OF_PACKAGE_MANAGER } from '../repo/packages/RUN_FUNCTION_OF_PACKAGE_MANAGER'
 import { afterEach } from 'vitest'
 import { beforeEach } from 'vitest'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { getOutdatedDependencies } from '../lib/dependencies/getOutdatedDependencies'
-import { getPackageManager } from '@bemoje/monorepo/getPackageManager'
-import { getRootPackageJson } from '@bemoje/monorepo/getRootPackageJson'
-import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
+import { getPackageManager } from '../repo/packages/getPackageManager'
+import { getRootPackageJson } from '../repo/workspaces/getRootPackageJson'
+import { getWorkspaces } from '../repo/workspaces/getWorkspaces'
 import { it } from 'vitest'
 import { readLockedPeers } from '../lib/dependencies/readLockedPeers'
 import { runProgram } from '@bemoje/run/runProgram'
@@ -16,12 +16,12 @@ import { vi } from 'vitest'
 vi.mock('@bemoje/run/runProgram', () => {
   return { runProgram: vi.fn() }
 })
-vi.mock('@bemoje/monorepo/RUN_FUNCTION_OF_PACKAGE_MANAGER', () => {
+vi.mock('../repo/packages/RUN_FUNCTION_OF_PACKAGE_MANAGER', () => {
   return { RUN_FUNCTION_OF_PACKAGE_MANAGER: { yarn: vi.fn(), npm: vi.fn(), pnpm: vi.fn() } }
 })
-vi.mock('@bemoje/monorepo/getPackageManager')
-vi.mock('@bemoje/monorepo/getWorkspaces')
-vi.mock('@bemoje/monorepo/getRootPackageJson')
+vi.mock('../repo/packages/getPackageManager')
+vi.mock('../repo/workspaces/getWorkspaces')
+vi.mock('../repo/workspaces/getRootPackageJson')
 vi.mock('../lib/dependencies/readLockedPeers')
 
 const NOW = new Date('2026-12-19T12:00:00.000Z')

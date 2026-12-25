@@ -1,9 +1,9 @@
 import type { BuildOutcome } from '../lib/build/BuildOutcome'
-import { Workspace } from '@bemoje/monorepo/Workspace'
+import { Workspace } from '../repo/workspaces/Workspace'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'
-import { runWorkspaceTasks } from '@bemoje/monorepo/runWorkspaceTasks'
+import { runWorkspaceTasks } from '../repo/run/runWorkspaceTasks'
 import { summarizeBuilds } from '../lib/build/summarizeBuilds'
 
 const workspace = (name: string, relativePath: string) => {

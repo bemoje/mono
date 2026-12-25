@@ -9,7 +9,7 @@ TypeScript utility libraries and CLI apps monorepo. The public ones are publishe
 ## Quick reference
 
 - **Gates**: `yarn precommit` before a commit, `yarn prepush` before a push, `yarn prepublish` before a release ([Gates](#gates)). One test file: `yarn vitest run <file> --reporter=agent` ([Tests](#tests)).
-- **What gets a test**: in `libs/monorepo`, `apps/devkit` and `apps/work`, only what the [Test scope](#test-scope) names; every other workspace in full.
+- **What gets a test**: in `apps/devkit` and `apps/work`, only what the [Test scope](#test-scope) names; every other workspace in full.
 - **A test file**: `describe` by the function's `name`, an `examples` block of `assert`, then the cases ([Test patterns](#test-patterns)).
 - **Exports**: one export a file, named as the file; a lib's public API is the files directly in `src/` and `src/types/` ([Exports](#exports)).
 - **Docs**: [TSDoc](#tsdoc) is minimal; a README holds what a developer needs ([README files](#readme-files)).
@@ -214,12 +214,12 @@ Vitest runs the unit tests. One test file: `yarn vitest run <file> --reporter=ag
 
 ### Test scope
 
-[`libs/monorepo`](/libs/monorepo), [`apps/devkit`](/apps/devkit) and [`apps/work`](/apps/work) are dev only: they exist to work on this repo, and are tested to this scope. Every other workspace is tested in full.
+[`apps/devkit`](/apps/devkit) and [`apps/work`](/apps/work) are dev only: they exist to work on this repo, and are tested to this scope. Every other workspace is tested in full.
 
 1. **Important logic** is tested where a bug could go unnoticed and become a real problem for the published packages, or be really hard to find.
 2. **The gates, the build and the release pipeline** are tested, so we know they work, and so is what says the repo config is correct.
 3. **Nothing else**: not a trivial helper, formatting or wording, the look of a page, a report, or a test that only repeats the implementation.
-4. **A unit test** gives a function its input and checks what comes back. It starts no process and uses no network; a mock stands at such a boundary. In `libs/monorepo` and `apps/devkit` it makes no file or folder either; in `apps/work` it may make a temp folder, as its events are a file. Reading the repo's own config files (`package.json`, `repo.config.ts`) is allowed.
+4. **A unit test** gives a function its input and checks what comes back. It starts no process and uses no network; a mock stands at such a boundary. In `apps/devkit` it makes no file or folder either; in `apps/work` it may make a temp folder, as its events are a file. Reading the repo's own config files (`package.json`, `repo.config.ts`) is allowed.
 5. **A gate** is tested by unit tests of the logic of each step, and by [`gates.test.ts`](/apps/devkit/src/tests/gates.test.ts), which reads the scripts of the gates and checks that each names its steps in order and records its own pass. No test runs a whole gate.
 
 ### Test patterns
@@ -256,7 +256,7 @@ describe(ClassToTest.name, () => {
 
 ### Test coverage
 
-`yarn dk vitest prepublish` (in `yarn prepublish`) runs every test with coverage, and fails naming each file that is not covered in full. Covered is the source of each lib but `libs/monorepo` (the tag `devkit`), as `tools.vitest.coverage` of [`repo.config.ts`](/repo.config.ts) says. The report is written to `.dist/coverage/`, next to the builds; `yarn dk vitest open-coverage` opens it.
+`yarn dk vitest prepublish` (in `yarn prepublish`) runs every test with coverage, and fails naming each file that is not covered in full. Covered is the source of each lib, as `tools.vitest.coverage` of [`repo.config.ts`](/repo.config.ts) says. The report is written to `.dist/coverage/`, next to the builds; `yarn dk vitest open-coverage` opens it.
 
 ## Dependencies
 
@@ -282,9 +282,9 @@ Before adding a dependency, check whether one of the [libraries](#libraries) alr
 
 [`repo.config.ts`](/repo.config.ts) is the one place of the config of the repo: its layout (folders, files, extnames, the files of a build), the caches, the [tags](#tags), the [holds](#holds) and the files of each tool.
 
-- **Typed**: it is data that imports nothing at run time, so devkit, `libs/monorepo` and the configs of the root that are TypeScript import it (`import repo from '../../../repo.config.ts'`), and TypeScript checks it: a wrong name is an error, not a warning.
+- **Typed**: it is data that imports nothing at run time, so devkit and the configs of the root that are TypeScript import it (`import repo from '../../../repo.config.ts'`), and TypeScript checks it: a wrong name is an error, not a warning.
 - **Not in other workspaces**: ESLint (`mono/repo-config` of [`eslint.config.ts`](/eslint.config.ts)) keeps any other workspace from importing it. Where a lib that stands on its own has a default that this repo names too, devkit hands it the name from the config.
-- **Checked where it cannot be imported**: `yarn dk platform-check` checks the files that cannot import it (`package.json`, the `tsconfig` files, `.gitignore`, `yarn.config.cjs`) against it, and names both on a mismatch. What it checks in each: [`getCopiedNameProblems`](/libs/monorepo/src/getCopiedNameProblems.ts).
+- **Checked where it cannot be imported**: `yarn dk platform-check` checks the files that cannot import it (`package.json`, the `tsconfig` files, `.gitignore`, `yarn.config.cjs`) against it, and names both on a mismatch. What it checks in each: [`getCopiedNameProblems`](/apps/devkit/src/repo/config/getCopiedNameProblems.ts).
 
 ### Tags
 
@@ -312,7 +312,7 @@ All tags: `yarn dk report details` lists each with what it means and its globs.
 #### Asking the tags
 
 - **In a terminal**: `yarn dk report details` for every tag, `yarn dk report tags` for the tags of each file, `yarn dk report files` for the files of a query; `--help` on each says how.
-- **In code**: [`@bemoje/tags`](/libs/tags/README.md), and `getRepoTags` of [`@bemoje/monorepo`](/libs/monorepo/README.md) for the tags of this repo.
+- **In code**: [`@bemoje/tags`](/libs/tags/README.md), and [`getRepoTags`](/apps/devkit/src/repo/config/getRepoTags.ts) of devkit for the tags of this repo.
 
 ## Workspaces
 
@@ -320,7 +320,7 @@ The workspaces, found by the globs of `workspaces` in [`package.json`](/package.
 
 <!-- WORKSPACES_START generated, overwritten -->
 
-- lib (`libs/`): array, cli, cli-config, composition, config, crypto, date, decorators, eslint, fn, fs, is, iter, map, monorepo, node, number, object, os, path, profiler, prompt, queue, regex, run, stacktrace, string, table, tags, tasks, template, terminal, tschema, types
+- lib (`libs/`): array, cli, cli-config, composition, config, crypto, date, decorators, eslint, fn, fs, is, iter, map, node, number, object, os, path, profiler, prompt, queue, regex, run, stacktrace, string, table, tags, template, terminal, tschema, types
 - app (`apps/`): bfind, devkit, linkedin-resume, pkg-runner, playground, work
 
 <!-- WORKSPACES_END -->
@@ -356,7 +356,6 @@ The workspaces, found by the globs of `workspaces` in [`package.json`](/package.
 - [**libs/is**](/libs/is/README.md): Type checking and validation utilities with composable validators and detailed error reporting.
 - [**libs/iter**](/libs/iter/README.md): Typed filter, map, reduce, sort, find, flatMap and more for arrays, objects, Maps, Sets and iterables, sync and async.
 - [**libs/map**](/libs/map/README.md): Extended Map class and utilities for sorting, filtering, mapping, and managing key-value data.
-- [**libs/monorepo**](/libs/monorepo/README.md): What devkit and the configs of the root know of this monorepo in general: its workspaces, repo.config.ts and its tags, its files, the import graph, the package manager, the exports of its libs and how a run ended.
 - [**libs/node**](/libs/node/README.md): Node.js utilities for logging, timing, streams, terminal output, and system monitoring.
 - [**libs/number**](/libs/number/README.md): Number formatting, rounding, and mathematical utilities.
 - [**libs/object**](/libs/object/README.md): Comprehensive object manipulation utilities for property definition, traversal, filtering, mapping, prototype chains, and descriptor management.
@@ -371,7 +370,6 @@ The workspaces, found by the globs of `workspaces` in [`package.json`](/package.
 - [**libs/string**](/libs/string/README.md): String manipulation utilities for casing, wrapping, line processing, and character analysis.
 - [**libs/table**](/libs/table/README.md): Utilities for tables of data: rows of objects, 2D arrays and CSV headers.
 - [**libs/tags**](/libs/tags/README.md): Typed tags for paths: each tag a glob, a list of globs, or made of other tags; a list of paths tagged once, asked by small queries, and said as globs where a tool needs patterns.
-- [**libs/tasks**](/libs/tasks/README.md): A small task runner: tasks that declare the files they read and write, skipped when nothing they read changed, run in an order found from those files.
 - [**libs/template**](/libs/template/README.md): A TypeScript template engine with schema validation and pluggable rendering strategies.
 - [**libs/terminal**](/libs/terminal/README.md): Terminal utilities for interactive prompts, tables and display management.
 - [**libs/tschema**](/libs/tschema/README.md): TypeScript schema validation utilities based on TypeBox.
@@ -380,7 +378,7 @@ The workspaces, found by the globs of `workspaces` in [`package.json`](/package.
 
 ### Lib layout
 
-Every lib in [`libs/`](/libs/) has the files below, and may have more. `CHANGELOG.md` comes with the first release, so a lib not yet released has none ([`libs/tasks`](/libs/tasks)). What each folder of `src/` exports: [Exports](#exports).
+Every lib in [`libs/`](/libs/) has the files below, and may have more. `CHANGELOG.md` comes with the first release, so a lib not yet released has none. What each folder of `src/` exports: [Exports](#exports).
 
 ```
 libs/<package-name>/

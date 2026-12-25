@@ -1,10 +1,10 @@
-import type { DependencyGraph } from '@bemoje/monorepo/DependencyGraph'
+import type { DependencyGraph } from '../../repo/graph/DependencyGraph'
 import type { NodeTie } from './NodeTie'
-import { createDependencyGraph } from '@bemoje/monorepo/createDependencyGraph'
-import { getLibWorkspaces } from '@bemoje/monorepo/getLibWorkspaces'
-import { getWorkspaceModules } from '@bemoje/monorepo/getWorkspaceModules'
-import { getWorkspaceSrcDirpaths } from '@bemoje/monorepo/getWorkspaceSrcDirpaths'
-import { splitNodeModulesPath } from '@bemoje/monorepo/splitNodeModulesPath'
+import { createDependencyGraph } from '../../repo/graph/createDependencyGraph'
+import { getLibWorkspaces } from '../../repo/workspaces/getLibWorkspaces'
+import { getWorkspaceModules } from '../../repo/graph/getWorkspaceModules'
+import { getWorkspaceSrcDirpaths } from '../../repo/workspaces/getWorkspaceSrcDirpaths'
+import { splitNodeModulesPath } from '../../repo/packages/splitNodeModulesPath'
 import { typecheckWithoutNode } from './typecheckWithoutNode'
 
 /**

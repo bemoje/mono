@@ -1,7 +1,7 @@
 import type { DevkitCommands } from '../lib/DevkitCommands'
 import type { RunContextOf } from '@bemoje/cli/RunContextOf'
 import { createPkgDepsReport } from '../lib/report/createPkgDepsReport'
-import { findWorkspace } from '@bemoje/monorepo/findWorkspace'
+import { findWorkspace } from '../repo/workspaces/findWorkspace'
 import { printReport } from '../lib/report/printReport'
 import { renderTree } from '../lib/report/renderTree'
 

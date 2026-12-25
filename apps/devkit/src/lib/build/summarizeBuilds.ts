@@ -1,5 +1,5 @@
 import type { BuildOutcome } from './BuildOutcome'
-import type { WorkspaceTaskReport } from '@bemoje/monorepo/WorkspaceTaskReport'
+import type { WorkspaceTaskReport } from '../../repo/run/WorkspaceTaskReport'
 import { formatRunSummary } from '../formatRunSummary'
 
 /** The summary at the end of a build run: built, skipped by why, failed, each with the names. */
