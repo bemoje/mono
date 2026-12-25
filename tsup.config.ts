@@ -1,5 +1,5 @@
 import type { Options } from 'tsup'
-import { createSideEffectEntryPlugin } from './apps/devkit/src/repo/exports/createSideEffectEntryPlugin.ts'
+import { createSideEffectEntryPlugin } from './dev/devkit/src/repo/exports/createSideEffectEntryPlugin.ts'
 import path from 'node:path'
 import repo from './repo.config.ts'
 

@@ -6,7 +6,8 @@ import eslintConfigPrettier from 'eslint-config-prettier'
 import eslintPluginJsdoc from 'eslint-plugin-jsdoc'
 import eslintPluginUnicorn from 'eslint-plugin-unicorn'
 import { formatTagQuery } from '@bemoje/tags/formatTagQuery'
-import { getRepoTags } from './apps/devkit/src/repo/config/getRepoTags.ts'
+import fs from 'node:fs'
+import { getRepoTags } from './dev/devkit/src/repo/config/getRepoTags.ts'
 import { globalIgnores } from 'eslint/config'
 import globals from 'globals'
 import { globsOf } from '@bemoje/tags/globsOf'
@@ -19,7 +20,7 @@ import vueParser from 'vue-eslint-parser'
 // The globs are those of the tags of repo.config.ts, from the repo root. In ESLint a glob names a folder at any depth
 // only with `**/` in front: `*.ts` is the TypeScript files of the root folder alone.
 
-const tags = getRepoTags(repo).tags
+const { tags, placeholders } = getRepoTags(repo)
 
 /**
  * The globs of a query of the tags that a block of ESLint takes as its `files` or `ignores`: those it takes, when it
@@ -94,18 +95,44 @@ const TSDOC_ON_VALUE_EXPORTS: Linter.RulesRecord = {
 /** The files with an extname prefix (`x.test.ts`): no export of a lib. */
 const NOT_EXPORT_FILES = [`**/*.{${Object.values(repo.extnamePrefixes).flat().join(',')}}.*`]
 
-/** The code of the workspaces, as ESLint's `files` takes it: an array in it is globs that all have to match. */
-const WORKSPACE_CODE_FILES = filesOf('workspace').flatMap((glob) => {
-  return [...TS_FILES, ...VUE_FILES].map((code) => {
-    return [glob, code]
+/** The code in the globs, as ESLint's `files` takes it: an array in it is globs that all have to match. */
+function codeIn(globs: string[]): string[][] {
+  return globs.flatMap((glob) => {
+    return [...TS_FILES, ...VUE_FILES].map((code) => {
+      return [glob, code]
+    })
   })
-})
+}
+
+/** The code of the workspaces. */
+const WORKSPACE_CODE_FILES = codeIn(filesOf('workspace'))
+
+/** The code of the libs and the apps, which are built and published. */
+const BUILT_CODE_FILES = codeIn(filesOf({ or: ['lib', 'app'] }))
 
 const NO_DEFAULT_EXPORT =
   'A file of a lib exports by name, the name of the file, and has no default export: write `export function foo` or `export const foo` in foo.ts, and import it as `import { foo } from ./foo`.'
 
 const REPO_BOUNDARY =
   'src/repo/ of devkit knows the repo and nothing of the command line: it imports no file of devkit outside src/repo/, and not @bemoje/cli.'
+
+/** An import of repo.config.ts. */
+const REPO_CONFIG_IMPORT = {
+  regex: String.raw`(^|/)repo\.config(\.ts)?$`,
+  message: 'Only devkit and the configs of the root import repo.config.ts.',
+}
+
+const NO_DEV_IMPORT = `A lib or an app imports nothing of a workspace of ${repo.kinds.dev}/, which runs from its source and is never published.`
+
+/** An import of a dev workspace: by a relative path that climbs out of a lib or an app into dev/, or by its name. */
+const DEV_IMPORTS = [
+  { regex: String.raw`^(\.\./){3,}${repo.kinds.dev}/`, message: NO_DEV_IMPORT },
+  ...placeholders.dev.map((dir) => {
+    const packageJson = new URL(`${dir}/${repo.workspace.packageJson}`, import.meta.url)
+    const { name } = JSON.parse(fs.readFileSync(packageJson, 'utf8')) as { name: string }
+    return { regex: `^${RegExp.escape(name)}(/|$)`, message: NO_DEV_IMPORT }
+  }),
+]
 
 /** `import()` of a computed path, which the import graph that selects the tests cannot follow. */
 const COMPUTED_IMPORT = {
@@ -206,9 +233,9 @@ export default defineConfig([
   },
 
   {
-    // The site of apps/work runs in the browser
+    // The site of dev/work runs in the browser
     name: 'mono/browser',
-    files: ['apps/work/site/**'],
+    files: ['dev/work/site/**'],
     languageOptions: { globals: { ...globals.browser } },
   },
 
@@ -334,17 +361,17 @@ export default defineConfig([
     files: WORKSPACE_CODE_FILES,
     ignores: filesOf('devkit'),
     rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          patterns: [
-            {
-              regex: String.raw`(^|/)repo\.config(\.ts)?$`,
-              message: 'Only devkit and the configs of the root import repo.config.ts.',
-            },
-          ],
-        },
-      ],
+      'no-restricted-imports': ['error', { patterns: [REPO_CONFIG_IMPORT] }],
+    },
+  },
+
+  {
+    // A lib or an app is built and published, a dev workspace runs from its source and is never published: a lib or
+    // an app that imported one would need it. The options replace those of mono/repo-config, so they hold its pattern.
+    name: 'mono/no-dev-imports',
+    files: BUILT_CODE_FILES,
+    rules: {
+      'no-restricted-imports': ['error', { patterns: [REPO_CONFIG_IMPORT, ...DEV_IMPORTS] }],
     },
   },
 
@@ -352,7 +379,7 @@ export default defineConfig([
     // src/repo/ of devkit is what it knows of the repo, free of the command line: it imports no other file of devkit and
     // not @bemoje/cli. Its files are one folder deep, so a path that climbs two folders and not five leaves it for devkit.
     name: 'mono/repo-boundary',
-    files: ['apps/devkit/src/repo/**/*.ts'],
+    files: ['dev/devkit/src/repo/**/*.ts'],
     rules: {
       'no-restricted-imports': [
         'error',
@@ -367,10 +394,10 @@ export default defineConfig([
   },
 
   {
-    // Each value export of apps/work has a TSDoc summary, as a lib's does: what it does or holds. A component's script
+    // Each value export of dev/work has a TSDoc summary, as a lib's does: what it does or holds. A component's script
     // exports nothing by name, and its default export, the component, needs none: the .vue files are not here.
     name: 'mono/work-exports',
-    files: ['apps/work/src/**/*.ts', 'apps/work/site/src/**/*.ts'],
+    files: ['dev/work/src/**/*.ts', 'dev/work/site/src/**/*.ts'],
     ignores: RELAXED_FILES,
     rules: TSDOC_ON_VALUE_EXPORTS,
   },

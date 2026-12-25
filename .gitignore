@@ -10,7 +10,7 @@ coverage
 .work/
 .eslintcache
 .notes/
-apps/playground/src/
+dev/playground/src/
 
 .next/
 

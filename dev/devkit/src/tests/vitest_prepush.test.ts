@@ -1,0 +1,113 @@
+import type { RunContext } from '@bemoje/cli/RunContext'
+import { ExecaError } from '@bemoje/run/ExecaError'
+import { afterEach } from 'vitest'
+import { checkTestsRan } from '../lib/test/checkTestsRan'
+import { beforeEach } from 'vitest'
+import colors from 'ansi-colors'
+import { createRunContext } from './helpers/createRunContext'
+import { describe } from 'vitest'
+import { expect } from 'vitest'
+import fs from 'fs-extra'
+import { getTestsDependentOnChangesSinceLastPush } from '../lib/test/getTestsDependentOnChangesSinceLastPush'
+import { importGraphOfRepo } from '../lib/test/importGraphOfRepo'
+import { it } from 'vitest'
+import { runNpmBin } from '@bemoje/run/runNpmBin'
+import { testFilesOfRepo } from '../lib/test/testFilesOfRepo'
+import { vi } from 'vitest'
+import { vitestPrepushAction } from '../commands/vitest_prepush'
+
+vi.mock('@bemoje/run/runNpmBin', () => {
+  return { runNpmBin: vi.fn() }
+})
+vi.mock('../lib/test/getTestsDependentOnChangesSinceLastPush', () => {
+  return { getTestsDependentOnChangesSinceLastPush: vi.fn() }
+})
+vi.mock('../lib/test/importGraphOfRepo', () => {
+  return { importGraphOfRepo: vi.fn() }
+})
+vi.mock('../lib/test/checkTestsRan', () => {
+  return { checkTestsRan: vi.fn() }
+})
+vi.mock('../lib/test/testFilesOfRepo', () => {
+  return { testFilesOfRepo: vi.fn() }
+})
+vi.mock('fs-extra', () => {
+  return { default: { existsSync: vi.fn(), remove: vi.fn() } }
+})
+
+const REPORT_FILE = `.cache/vitest/report-${process.pid}.json`
+const REPORT = ['--reporter=json', `--outputFile.json=${REPORT_FILE}`]
+const HELD = { all: true, env: {} }
+const LIVE = { stdio: ['ignore', 'inherit', 'inherit'] }
+
+const SELECTED = [
+  '--config=vitest.config.ts',
+  '--reporter=agent',
+  '--cache',
+  '--fs-module-cache',
+  '--fs-module-cache-path',
+  '.cache/vitest/modules',
+  '--run',
+]
+
+describe(vitestPrepushAction.name, () => {
+  const logger = { log: vi.fn(), debug: vi.fn() }
+  const ctxOf = <Ctx extends RunContext>(opts: object = {}, ...files: string[]) => {
+    return createRunContext<Ctx>({ args: [files], opts, logger })
+  }
+  const failedRun = (all: string) => {
+    return Object.assign(Object.setPrototypeOf(new Error('failed'), ExecaError.prototype) as ExecaError, { all })
+  }
+  const written = vi.spyOn(process.stdout, 'write').mockReturnValue(true)
+
+  const enabledBefore = colors.enabled
+
+  beforeEach(() => {
+    colors.enabled = false
+  })
+
+  beforeEach(() => {
+    vi.mocked(testFilesOfRepo).mockResolvedValue(['a.test.ts', 'b.test.ts', 'gone.test.ts'])
+  })
+
+  afterEach(() => {
+    colors.enabled = enabledBefore
+    vi.clearAllMocks()
+    vi.mocked(runNpmBin).mockReset()
+    vi.mocked(checkTestsRan).mockReset()
+  })
+
+  it('should run the tests that the changes since the last push affect, and say how many with --debug', async () => {
+    vi.mocked(getTestsDependentOnChangesSinceLastPush).mockResolvedValue(['a.test.ts'])
+    vi.mocked(fs.existsSync).mockReturnValue(true)
+    await vitestPrepushAction(ctxOf({ debug: true }))
+    expect(logger.debug).toHaveBeenCalledWith('1 test files affected by changes since last push')
+    expect(runNpmBin).toHaveBeenCalledWith('vitest', [...SELECTED, 'a.test.ts', ...REPORT], LIVE)
+  })
+
+  it('should select no test that is not a test of the repo', async () => {
+    vi.mocked(getTestsDependentOnChangesSinceLastPush).mockResolvedValue([
+      'a.test.ts',
+      'dev/playground/src/p.test.ts',
+    ])
+    vi.mocked(fs.existsSync).mockReturnValue(true)
+    await vitestPrepushAction(ctxOf({ debug: true }))
+    expect(logger.debug).toHaveBeenCalledWith('1 test files affected by changes since last push')
+    expect(checkTestsRan).toHaveBeenCalledWith(REPORT_FILE, ['a.test.ts'])
+  })
+
+  it('should run every test, with no file named, when the branch has no upstream', async () => {
+    vi.mocked(getTestsDependentOnChangesSinceLastPush).mockResolvedValue(undefined)
+    await vitestPrepushAction(ctxOf())
+    expect(logger.log).toHaveBeenCalledWith('No upstream branch: every test runs.')
+    expect(runNpmBin).toHaveBeenCalledWith('vitest', [...SELECTED, ...REPORT], HELD)
+    expect(checkTestsRan).toHaveBeenCalledWith(REPORT_FILE, undefined)
+  })
+
+  it('should print everything vitest wrote when it fails', async () => {
+    vi.mocked(getTestsDependentOnChangesSinceLastPush).mockResolvedValue(undefined)
+    vi.mocked(runNpmBin).mockRejectedValue(failedRun('FAIL'))
+    await expect(vitestPrepushAction(ctxOf())).rejects.toBeInstanceOf(ExecaError)
+    expect(written.mock.calls).toEqual([['FAIL\n']])
+  })
+})

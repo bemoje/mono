@@ -34,5 +34,5 @@
     "verbatimModuleSyntax": true,
     "noEmit": true
   },
-  "exclude": ["**/dist/", "**/.dist/", "**/apps/playground/", "**/*.temp.*"]
+  "exclude": ["**/dist/", "**/.dist/", "**/dev/playground/", "**/*.temp.*"]
 }

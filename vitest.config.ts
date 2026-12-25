@@ -1,5 +1,5 @@
 import '@vitest/coverage-v8'
-import type * as GetRepoTags from './apps/devkit/src/repo/config/getRepoTags.ts'
+import type * as GetRepoTags from './dev/devkit/src/repo/config/getRepoTags.ts'
 import type * as GlobsOf from '@bemoje/tags/globsOf'
 import { defineConfig } from 'vitest/config'
 import repo from './repo.config.ts'
@@ -11,7 +11,7 @@ import upath from 'upath'
 // that selects the tests follows each `tsImport('<specifier>')` as an import (`createDependencyGraph`), so a change in
 // them, or in what they import, runs every test. The imports of their types above are only for the casts.
 const { getRepoTags } = (await tsImport(
-  './apps/devkit/src/repo/config/getRepoTags.ts',
+  './dev/devkit/src/repo/config/getRepoTags.ts',
   import.meta.url
 )) as typeof GetRepoTags
 const { globsOf } = (await tsImport('@bemoje/tags/globsOf', import.meta.url)) as typeof GlobsOf

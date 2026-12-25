@@ -8,12 +8,13 @@
   },
   "workspaces": [
     "libs/*",
-    "apps/*"
+    "apps/*",
+    "dev/*"
   ],
   "scripts": {
     "ts": "node --import tsx --import @bemoje/stacktrace/enable",
-    "dk": "yarn ts apps/devkit/src/main.ts",
-    "work": "node --import tsx apps/work/src/main.ts",
+    "dk": "yarn ts dev/devkit/src/main.ts",
+    "work": "node --import tsx dev/work/src/main.ts",
     "bfind": "yarn ts apps/bfind/src/main.ts",
     "precommit": "yarn work gate precommit",
     "prepush": "yarn work gate prepush",

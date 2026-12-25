@@ -9,7 +9,7 @@ import { tagTester } from './internal/tagTester'
  *
  * @example
  * ```ts
- * isTagged(tags, 'apps/playground/package.json', 'playground') // true
+ * isTagged(tags, 'dev/playground/package.json', 'playground') // true
  * ```
  */
 export function isTagged<Name extends string>(

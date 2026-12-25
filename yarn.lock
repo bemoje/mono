@@ -282,9 +282,9 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@bemoje/devkit@workspace:apps/devkit":
+"@bemoje/devkit@workspace:dev/devkit":
   version: 0.0.0-use.local
-  resolution: "@bemoje/devkit@workspace:apps/devkit"
+  resolution: "@bemoje/devkit@workspace:dev/devkit"
   dependencies:
     "@bemoje/cli": "workspace:^"
     "@bemoje/map": "workspace:^"
@@ -599,9 +599,9 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@bemoje/work@workspace:apps/work":
+"@bemoje/work@workspace:dev/work":
   version: 0.0.0-use.local
-  resolution: "@bemoje/work@workspace:apps/work"
+  resolution: "@bemoje/work@workspace:dev/work"
   dependencies:
     "@bemoje/cli": "workspace:^"
     "@bemoje/date": "workspace:^"
@@ -7099,9 +7099,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"playground@workspace:apps/playground":
+"playground@workspace:dev/playground":
   version: 0.0.0-use.local
-  resolution: "playground@workspace:apps/playground"
+  resolution: "playground@workspace:dev/playground"
   dependencies:
     "@bemoje/array": "workspace:^"
     "@bemoje/cli": "workspace:^"

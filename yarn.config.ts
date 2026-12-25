@@ -4,7 +4,7 @@ import semver from 'semver'
 
 type Dependency = Yarn.Constraints.Dependency
 
-/** The folder of the playground, from the tag `playground` of repo.config.ts (`apps/playground/**`). */
+/** The folder of the playground, from the tag `playground` of repo.config.ts (`dev/playground/**`). */
 function playgroundFolder(): string {
   const { files } = repo.tags.playground
   if (!files.endsWith('/**')) {

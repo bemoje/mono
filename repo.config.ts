@@ -1,5 +1,5 @@
 import type { Join } from 'type-fest'
-import type { RepoConfig } from './apps/devkit/src/repo/config/RepoConfig.ts'
+import type { RepoConfig } from './dev/devkit/src/repo/config/RepoConfig.ts'
 
 // The one place of the config of this repo. It imports nothing at run time, so every config of a tool that is TypeScript
 // and the code of devkit can import it: `import repo from '<path to the root>/repo.config.ts'`. What a file that cannot
@@ -80,12 +80,12 @@ const workspace = {
   types: 'types',
   /** In src of a lib: the test of the index. */
   tests: 'tests',
-  entry: { lib: 'index.ts', app: 'main.ts' },
+  entry: { lib: 'index.ts', app: 'main.ts', dev: 'main.ts' },
   tsupConfig: 'tsup.config.ts',
 } as const
 
 /** The folder of the root that the workspaces of each kind are in. */
-const kinds = { lib: 'libs', app: 'apps' } as const
+const kinds = { lib: 'libs', app: 'apps', dev: 'dev' } as const
 
 /** The code of the build of a lib, in its build folder. */
 const libBuild = { code: 'lib/index.js', types: 'lib/index.d.ts', sourceMap: 'lib/index.js.map' } as const
@@ -119,7 +119,7 @@ const tags = {
     what: 'the engine that starts child processes: the only code that imports child_process, cross-spawn or execa',
   },
   devkit: {
-    files: 'apps/devkit/**',
+    files: 'dev/devkit/**',
     what: 'the tools of this repo: with the configs of the root, the only code that imports repo.config.ts',
   },
   source: `<workspace>/${SRC}/**`,
@@ -131,7 +131,7 @@ const tags = {
     not: ['test', 'example', 'benchmark', 'temp', 'config'],
     what: 'what the build of a workspace publishes',
   },
-  playground: { files: 'apps/playground/**', what: 'tried out by hand' },
+  playground: { files: 'dev/playground/**', what: 'tried out by hand' },
   static: { files: '**/public/**', what: 'files a site serves as they are: its public folder' },
   formatted: `**/*.${brace([
     ...extnames.ts,

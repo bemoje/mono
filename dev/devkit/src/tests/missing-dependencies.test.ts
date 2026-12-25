@@ -1,0 +1,151 @@
+import type { Logger } from '@bemoje/node/Logger'
+import { Workspace } from '../repo/workspaces/Workspace'
+import { beforeEach } from 'vitest'
+import { createRunContext } from './helpers/createRunContext'
+import { createDependencyGraph } from '../repo/graph/createDependencyGraph'
+import { defineTags } from '@bemoje/tags/defineTags'
+import { describe } from 'vitest'
+import { expect } from 'vitest'
+import { missingDependenciesAction } from '../commands/missing-dependencies'
+import fs from 'fs-extra'
+import { getImportsRecursively } from '../repo/graph/getImportsRecursively'
+import { it } from 'vitest'
+import { runYarn } from '@bemoje/run/runYarn'
+import { vi } from 'vitest'
+
+vi.mock('../repo/graph/createDependencyGraph', () => {
+  return { createDependencyGraph: vi.fn() }
+})
+vi.mock('../repo/graph/getImportsRecursively', () => {
+  return { getImportsRecursively: vi.fn() }
+})
+vi.mock('@bemoje/run/runYarn', () => {
+  return { runYarn: vi.fn() }
+})
+// The repo of the fixture, /repo, uses yarn
+vi.mock('@bemoje/run/findPackageManagerOfFolder', () => {
+  return {
+    findPackageManagerOfFolder: vi.fn(() => {
+      return 'yarn'
+    }),
+  }
+})
+// The playground is a tag of repo.config.ts
+vi.mock('../repo/config/getRepoTags', () => {
+  return {
+    getRepoTags: vi.fn(() => {
+      return { tags: defineTags({ playground: 'dev/playground/**' }) }
+    }),
+  }
+})
+
+// A repo with one lib that imports a lib and a package it does not depend on, and one app that lacks nothing
+const packageJsons: Record<string, { name: string; dependencies?: Record<string, string> }> = {
+  'libs/a': { name: '@fix/a', dependencies: {} },
+  'apps/app': { name: 'app', dependencies: { '@fix/a': 'workspace:^' } },
+  'dev/playground': { name: 'playground', dependencies: {} },
+}
+const workspaces = Object.entries(packageJsons).map(([relativePath, packageJson]) => {
+  return new Workspace({ path: relativePath, root: '/repo', packageJson })
+})
+
+const logger = { info: vi.fn(), log: vi.fn(), error: vi.fn() } as unknown as Logger
+const ctx = createRunContext<Parameters<typeof missingDependenciesAction>[0]>({ logger })
+// The commands of yarn, in the order they ran
+const executed = () => {
+  return vi.mocked(runYarn).mock.calls.map(([args]) => {
+    return ['yarn', ...(args ?? [])].join(' ')
+  })
+}
+const exits = (exitCode: number) => {
+  return {
+    failed: exitCode !== 0,
+    exitCode,
+    stdout: '',
+    stderr: '',
+    isCanceled: false,
+    timedOut: false,
+    signal: undefined,
+  } as never
+}
+
+describe(missingDependenciesAction.name, () => {
+  beforeEach(() => {
+    vi.restoreAllMocks()
+    vi.clearAllMocks()
+    vi.mocked(createDependencyGraph).mockResolvedValue({ root: '/repo', workspaces, modules: new Map() } as never)
+    vi.mocked(getImportsRecursively).mockImplementation((async ([entry]: string[]) => {
+      return {
+        local: entry.includes('libs/a')
+          ? { internal: ['@fix/b/sub'], external: { 'ext-one': '^1.0.0' } }
+          : { internal: ['@fix/a'], external: {} },
+      }
+    }) as never)
+    vi.mocked(runYarn).mockResolvedValue(exits(0))
+    vi.spyOn(fs, 'existsSync').mockReturnValue(true)
+    vi.spyOn(fs, 'readdirSync').mockImplementation(((dir: string) => {
+      return dir === 'libs' ? ['a'] : ['app']
+    }) as never)
+    vi.spyOn(fs, 'readJsonSync').mockImplementation(((file: string) => {
+      return packageJsons[file.replace('/package.json', '')]
+    }) as never)
+  })
+
+  it('should add each missing dependency once: a lib of the repo as a workspace: dependency, a package with its version', async () => {
+    await missingDependenciesAction(ctx)
+
+    expect(executed()).toEqual([
+      'yarn workspace @fix/a add @fix/b@workspace:^',
+      'yarn workspace @fix/a add ext-one@^1.0.0',
+    ])
+  })
+
+  it('should move a lib of the repo that a lib lists as a devDependency to its dependencies', async () => {
+    const lib = packageJsons['libs/a'] as { devDependencies?: Record<string, string> }
+    lib.devDependencies = { '@fix/b': 'workspace:^' }
+    try {
+      await missingDependenciesAction(ctx)
+    } finally {
+      delete lib.devDependencies
+    }
+
+    expect(executed()).toEqual([
+      'yarn workspace @fix/a remove @fix/b',
+      'yarn workspace @fix/a add @fix/b@workspace:^',
+      'yarn workspace @fix/a add ext-one@^1.0.0',
+    ])
+  })
+
+  it('should check every lib and every app, and add a lib of the repo that an app imports as a devDependency: the app bundles it', async () => {
+    vi.mocked(getImportsRecursively).mockResolvedValue({ local: { internal: ['@fix/c'], external: {} } } as never)
+
+    await missingDependenciesAction(ctx)
+
+    expect(executed()).toEqual([
+      'yarn workspace @fix/a add @fix/c@workspace:^',
+      'yarn workspace app add @fix/c -D',
+    ])
+  })
+
+  it('should log a command that fails, run the ones after it, and then fail with the commands that failed', async () => {
+    vi.mocked(runYarn).mockResolvedValueOnce(exits(1))
+
+    await expect(missingDependenciesAction(ctx)).rejects.toThrow(
+      'Could not fix the missing dependencies. These commands failed: yarn workspace @fix/a add @fix/b@workspace:^'
+    )
+
+    expect(logger.error).toHaveBeenCalledWith(
+      'yarn workspace @fix/a add @fix/b@workspace:^ failed with exit code 1'
+    )
+    expect(executed()).toHaveLength(2)
+  })
+
+  it('should log a command that cannot be started at all, and fail the same way', async () => {
+    vi.mocked(runYarn).mockRejectedValueOnce(new Error('spawn yarn ENOENT'))
+
+    await expect(missingDependenciesAction(ctx)).rejects.toThrow(
+      'These commands failed: yarn workspace @fix/a add @fix/b@workspace:^'
+    )
+    expect(logger.error).toHaveBeenCalledWith('spawn yarn ENOENT')
+  })
+})

@@ -9,7 +9,7 @@ TypeScript utility libraries and CLI apps monorepo. The public ones are publishe
 ## Quick reference
 
 - **Gates**: `yarn precommit` before a commit, `yarn prepush` before a push, `yarn prepublish` before a release ([Gates](#gates)). One test file: `yarn vitest run <file> --reporter=agent` ([Tests](#tests)).
-- **What gets a test**: in `apps/devkit` and `apps/work`, only what the [Test scope](#test-scope) names; every other workspace in full.
+- **What gets a test**: in the workspaces of `dev/`, only what the [Test scope](#test-scope) names; every other workspace in full.
 - **A test file**: `describe` by the function's `name`, an `examples` block of `assert`, then the cases ([Test patterns](#test-patterns)).
 - **Exports**: one export a file, named as the file; a lib's public API is the files directly in `src/` and `src/types/` ([Exports](#exports)).
 - **Docs**: [TSDoc](#tsdoc) is minimal; a README holds what a developer needs ([README files](#readme-files)).
@@ -47,6 +47,7 @@ TypeScript utility libraries and CLI apps monorepo. The public ones are publishe
       - [Asking the tags](#asking-the-tags)
   - [Workspaces](#workspaces)
     - [Apps](#apps)
+    - [Dev workspaces](#dev-workspaces)
     - [Libraries](#libraries)
     - [Lib layout](#lib-layout)
     - [Platform](#platform)
@@ -65,8 +66,8 @@ TypeScript utility libraries and CLI apps monorepo. The public ones are publishe
 The scripts of the root [`package.json`](/package.json), beside the [gates](#gates):
 
 - `yarn ts <file>`: run a TypeScript file.
-- `yarn dk`: [devkit](/apps/devkit), the one tool of the repo: builds, publishing, checks and fixes, reports and the READMEs ([Devkit commands](#devkit-commands)).
-- `yarn work`: works and tasks with Claude Code ([work](/apps/work)).
+- `yarn dk`: [devkit](/dev/devkit), the one tool of the repo: builds, publishing, checks and fixes, reports and the READMEs ([Devkit commands](#devkit-commands)).
+- `yarn work`: works and tasks with Claude Code ([work](/dev/work)).
 - `yarn bfind`: fast search of file paths and content ([bfind](/apps/bfind)).
 - `yarn gateLog`: follow the newest gate log live.
 - `yarn startWorkApp`: start the site of the work app and open it in the browser.
@@ -77,7 +78,7 @@ The scripts of the root [`package.json`](/package.json), beside the [gates](#gat
 - `yarn prepush`, before a push: `precommit` with the install, the READMEs, knip, the search for dead files (a file that nothing uses but its own tests), the platform check and the search for tests that are not written yet (`it.todo`), and the tests that the changes since the last push affect (all of them with no upstream).
 - `yarn prepublish`, before a release, once `prepush` passes: `prepush` with the caches cleared and all the tests, with coverage.
 
-Each gate is a bash script of [`scripts/`](/scripts) with the exact list, one step a line: [`precommit.sh`](/scripts/precommit.sh), [`prepush.sh`](/scripts/prepush.sh), [`prepublish.sh`](/scripts/prepublish.sh). So a gate needs bash, which [Git for Windows](https://gitforwindows.org/) gives. `yarn precommit` runs its script through [`yarn work gate precommit`](/apps/work#commands), and so for the others: the same flags, output and exit code, and the run is recorded, so the site of the work app shows a gate that runs. A gate runs its steps with `yarn dk run`: in one process, in order, stopping at the first that fails. Each step fixes what it can; there is no `--fix`.
+Each gate is a bash script of [`scripts/`](/scripts) with the exact list, one step a line: [`precommit.sh`](/scripts/precommit.sh), [`prepush.sh`](/scripts/prepush.sh), [`prepublish.sh`](/scripts/prepublish.sh). So a gate needs bash, which [Git for Windows](https://gitforwindows.org/) gives. `yarn precommit` runs its script through [`yarn work gate precommit`](/dev/work#commands), and so for the others: the same flags, output and exit code, and the run is recorded, so the site of the work app shows a gate that runs. A gate runs its steps with `yarn dk run`: in one process, in order, stopping at the first that fails. Each step fixes what it can; there is no `--fix`.
 
 Flags, after the gate's name (`yarn precommit -q`), from [`flags.sh`](/scripts/flags.sh):
 
@@ -93,7 +94,7 @@ ESLint lints a file that had a message every run, and one that came out with no 
 
 ### Devkit commands
 
-`yarn dk --help` lists them with their aliases, and `yarn dk <command> --help` says the rest. [Devkit's README](/apps/devkit/README.md) explains builds, `run` and changesets.
+`yarn dk --help` lists them with their aliases, and `yarn dk <command> --help` says the rest. [Devkit's README](/dev/devkit/README.md) explains builds, `run` and changesets.
 
 <!-- DEVKIT_COMMANDS_START generated, overwritten -->
 
@@ -210,17 +211,17 @@ A README holds what a developer needs: concepts, lists and other documentation. 
 
 ## Tests
 
-Vitest runs the unit tests. One test file: `yarn vitest run <file> --reporter=agent`. The gates run the tests that a change affects, found from the imports of each test (`yarn dk vitest precommit`, `yarn dk vitest prepush`); what they print is in [devkit's README](/apps/devkit/README.md#usage).
+Vitest runs the unit tests. One test file: `yarn vitest run <file> --reporter=agent`. The gates run the tests that a change affects, found from the imports of each test (`yarn dk vitest precommit`, `yarn dk vitest prepush`); what they print is in [devkit's README](/dev/devkit/README.md#usage).
 
 ### Test scope
 
-[`apps/devkit`](/apps/devkit) and [`apps/work`](/apps/work) are dev only: they exist to work on this repo, and are tested to this scope. Every other workspace is tested in full.
+The [dev workspaces](#dev-workspaces) exist to work on this repo, and are tested to this scope. Every other workspace is tested in full.
 
 1. **Important logic** is tested where a bug could go unnoticed and become a real problem for the published packages, or be really hard to find.
 2. **The gates, the build and the release pipeline** are tested, so we know they work, and so is what says the repo config is correct.
 3. **Nothing else**: not a trivial helper, formatting or wording, the look of a page, a report, or a test that only repeats the implementation.
-4. **A unit test** gives a function its input and checks what comes back. It starts no process and uses no network; a mock stands at such a boundary. In `apps/devkit` it makes no file or folder either; in `apps/work` it may make a temp folder, as its events are a file. Reading the repo's own config files (`package.json`, `repo.config.ts`) is allowed.
-5. **A gate** is tested by unit tests of the logic of each step, and by [`gates.test.ts`](/apps/devkit/src/tests/gates.test.ts), which reads the scripts of the gates and checks that each names its steps in order and records its own pass. No test runs a whole gate.
+4. **A unit test** gives a function its input and checks what comes back. It starts no process and uses no network; a mock stands at such a boundary. In `dev/devkit` it makes no file or folder either; in `dev/work` it may make a temp folder, as its events are a file. Reading the repo's own config files (`package.json`, `repo.config.ts`) is allowed.
+5. **A gate** is tested by unit tests of the logic of each step, and by [`gates.test.ts`](/dev/devkit/src/tests/gates.test.ts), which reads the scripts of the gates and checks that each names its steps in order and records its own pass. No test runs a whole gate.
 
 ### Test patterns
 
@@ -262,7 +263,7 @@ describe(ClassToTest.name, () => {
 
 ### Strict version sync
 
-Every workspace, the root included, declares for a package the highest range that any workspace declares for it. Peer ranges and `workspace:` ranges are left alone. The [playground](/apps/playground) follows and never leads: it is set to that range, lowered too.
+Every workspace, the root included, declares for a package the highest range that any workspace declares for it. Peer ranges and `workspace:` ranges are left alone. The [playground](/dev/playground) follows and never leads: it is set to that range, lowered too.
 
 The rules are in [`yarn.config.ts`](/yarn.config.ts); `yarn.config.cjs` only loads it, as Yarn reads no TypeScript config. The gates apply them with `yarn dk constraints` (`yarn constraints --fix`): it writes the ranges, says which, and installs. It fails on what it cannot mend, such as two forms of one version (`^1.2.0`, `~1.2.0`): make them one by hand.
 
@@ -284,7 +285,7 @@ Before adding a dependency, check whether one of the [libraries](#libraries) alr
 
 - **Typed**: it is data that imports nothing at run time, so devkit and the configs of the root that are TypeScript import it (`import repo from '../../../repo.config.ts'`), and TypeScript checks it: a wrong name is an error, not a warning.
 - **Not in other workspaces**: ESLint (`mono/repo-config` of [`eslint.config.ts`](/eslint.config.ts)) keeps any other workspace from importing it. Where a lib that stands on its own has a default that this repo names too, devkit hands it the name from the config.
-- **Checked where it cannot be imported**: `yarn dk platform-check` checks the files that cannot import it (`package.json`, the `tsconfig` files, `.gitignore`, `yarn.config.cjs`) against it, and names both on a mismatch. What it checks in each: [`getCopiedNameProblems`](/apps/devkit/src/repo/config/getCopiedNameProblems.ts).
+- **Checked where it cannot be imported**: `yarn dk platform-check` checks the files that cannot import it (`package.json`, the `tsconfig` files, `.gitignore`, `yarn.config.cjs`) against it, and names both on a mismatch. What it checks in each: [`getCopiedNameProblems`](/dev/devkit/src/repo/config/getCopiedNameProblems.ts).
 
 ### Tags
 
@@ -294,7 +295,7 @@ A file is rarely one thing: `Command.example.test.ts` is an example and a test, 
 - **An object** of `files` (a glob or a list of them), `any`, `all` and `not` (other tags) and `what` (what it means). It has the files of its globs and of its `any` tags (every file when it has neither), keeps only those that every `all` tag has, and drops those that a `not` tag has.
 - **Made by devkit**, marked (devkit): devkit makes it from the files the mark names, so it has no globs; it can be named as any other.
 
-In a glob, `<workspace>`, `<lib>` and `<app>` stand for the folders of a workspace, a lib and an app. Every file that git holds is to have a tag: `yarn dk platform-check` fails on one that has none. Three examples, one of each:
+In a glob, `<workspace>`, `<lib>`, `<app>` and `<dev>` stand for the folders of a workspace, a lib, an app and a dev workspace. Every file that git holds is to have a tag: `yarn dk platform-check` fails on one that has none. Three examples, one of each:
 
 <!-- TAGS_START generated, overwritten -->
 
@@ -312,7 +313,7 @@ All tags: `yarn dk report details` lists each with what it means and its globs.
 #### Asking the tags
 
 - **In a terminal**: `yarn dk report details` for every tag, `yarn dk report tags` for the tags of each file, `yarn dk report files` for the files of a query; `--help` on each says how.
-- **In code**: [`@bemoje/tags`](/libs/tags/README.md), and [`getRepoTags`](/apps/devkit/src/repo/config/getRepoTags.ts) of devkit for the tags of this repo.
+- **In code**: [`@bemoje/tags`](/libs/tags/README.md), and [`getRepoTags`](/dev/devkit/src/repo/config/getRepoTags.ts) of devkit for the tags of this repo.
 
 ## Workspaces
 
@@ -321,7 +322,8 @@ The workspaces, found by the globs of `workspaces` in [`package.json`](/package.
 <!-- WORKSPACES_START generated, overwritten -->
 
 - lib (`libs/`): array, cli, cli-config, composition, config, crypto, date, decorators, eslint, fn, fs, is, iter, map, node, number, object, os, path, profiler, prompt, queue, regex, run, stacktrace, string, table, tags, template, terminal, tschema, types
-- app (`apps/`): bfind, devkit, linkedin-resume, pkg-runner, playground, work
+- app (`apps/`): bfind, linkedin-resume, pkg-runner
+- dev (`dev/`): devkit, playground, work
 
 <!-- WORKSPACES_END -->
 
@@ -330,13 +332,22 @@ The workspaces, found by the globs of `workspaces` in [`package.json`](/package.
 <!-- APPS_START generated, overwritten -->
 
 - [bfind](/apps/bfind/README.md) - Fast file path and content search in interactive prompt.
-- [devkit](/apps/devkit/README.md) - Development utilities for the monorepo.
 - [linkedin-resume](/apps/linkedin-resume/README.md) - A CLI tool to generate a LinkedIn resume in PDF, HTML, and Markdown formats.
 - [pkg-runner](/apps/pkg-runner/README.md) - A CLI tool to run npm/yarn scripts with an interactive prompt to select which script(s) to run.
-- [playground](/apps/playground/README.md) - Scratch/dev workspace for experimentation.
-- [work](/apps/work/README.md) - How work is done in this repo with Claude Code: laws, works, tasks, typed events, and their status as a text and as a page.
 
 <!-- APPS_END -->
+
+### Dev workspaces
+
+In [`dev/`](/dev/): they run from their source and are never built or published. `yarn dk platform-check` fails on one that is not private, ESLint on a lib or an app that imports one.
+
+<!-- DEV_WORKSPACES_START generated, overwritten -->
+
+- [devkit](/dev/devkit/README.md) - Development utilities for the monorepo.
+- [playground](/dev/playground/README.md) - Scratch/dev workspace for experimentation.
+- [work](/dev/work/README.md) - How work is done in this repo with Claude Code: laws, works, tasks, typed events, and their status as a text and as a page.
+
+<!-- DEV_WORKSPACES_END -->
 
 ### Libraries
 

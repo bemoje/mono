@@ -5,10 +5,10 @@ argument-hint: '[what the work is]'
 
 What the user wrote after `/work`: $ARGUMENTS
 
-A work needs a spec ([concepts](../../apps/work/README.md#concepts)). Run `yarn work` from the repo root, never from a worktree.
+A work needs a spec ([concepts](../../dev/work/README.md#concepts)). Run `yarn work` from the repo root, never from a worktree.
 
 1. **The spec is written by the owner and you, together, in the conversation. Never by a sub agent.** `yarn work spec --title "<short title>"` prints the path of a new spec with the lines of its subtasks to fill in.
-2. **Subtasks** are a [definition](../../apps/work/README.md#its-definition) `### Subtask N: <title> (<kind>, <model>)`, in the order: one or more `build`, the `review`, an `owner-review` if the owner wants one, the `tests` unless there is nothing to test, `gate: yarn prepush`, a `browser-check` when there is something to see. As few builds as can be, often one: a second is for another model or a scope too large for one sub agent.
+2. **Subtasks** are a [definition](../../dev/work/README.md#its-definition) `### Subtask N: <title> (<kind>, <model>)`, in the order: one or more `build`, the `review`, an `owner-review` if the owner wants one, the `tests` unless there is nothing to test, `gate: yarn prepush`, a `browser-check` when there is something to see. As few builds as can be, often one: a second is for another model or a scope too large for one sub agent.
 3. **Open no work before the owner's yes** to the spec, asked as a `Q<n>`, once: after an answer of changes, change the spec and talk on in the chat until the owner says yes; ask again only when the owner seems to have forgotten it.
 4. `yarn work open --spec <file>` prints the handle `<h>`, its folder and the lines its commits and briefs carry.
 5. **Worktree**, from the local `dev`: `git worktree add .claude/worktrees/<h> -b <h> dev`, then `(cd .claude/worktrees/<h> && yarn install)`. Any command of yours in the worktree runs so, in a subshell: your shell never leaves the repo root. Every sub agent works there; give each its absolute path.

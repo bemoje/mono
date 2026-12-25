@@ -1,0 +1,6 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": { "allowJs": true },
+  "exclude": ["!dev/playground"],
+  "include": ["src/**/*.ts"]
+}

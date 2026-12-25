@@ -5,7 +5,7 @@ argument-hint: '[what the task is]'
 
 What the user wrote after `/task`: $ARGUMENTS
 
-A task is done right away, with no spec, no plan, no worktree, on `dev` ([concepts](../../apps/work/README.md#concepts)). Needing more than one sub agent, one commit, or a decision of the owner makes it a work: stop and say so ([/work](work.md)).
+A task is done right away, with no spec, no plan, no worktree, on `dev` ([concepts](../../dev/work/README.md#concepts)). Needing more than one sub agent, one commit, or a decision of the owner makes it a work: stop and say so ([/work](work.md)).
 
 1. `yarn work task --title "<short title>"` prints the handle `<h>` (`t-<n>-<slug>`), its folder and the lines a commit and a brief carry.
 2. One sub agent, with `model`. Its brief begins `Task: <h>`.

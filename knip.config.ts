@@ -1,6 +1,6 @@
 import type { IssueType } from 'knip'
 import type { KnipConfig } from 'knip'
-import { getRepoTags } from './apps/devkit/src/repo/config/getRepoTags.ts'
+import { getRepoTags } from './dev/devkit/src/repo/config/getRepoTags.ts'
 import { isTagged } from '@bemoje/tags/isTagged'
 import repo from './repo.config.ts'
 
@@ -43,7 +43,7 @@ export default {
   }),
 
   // Each lib's entry files are the `exports` of its package.json, which knip reads by itself. A workspace named
-  // below does not also get the settings of the pattern that matches it ("apps/*"): what it needs of them is repeated.
+  // below does not also get the settings of the pattern that matches it ("dev/*"): what it needs of them is repeated.
   workspaces: {
     '.': {
       // The `typecheckRepo` of devkit starts vue-tsc when `tools.typescript.checker` of repo.config.ts is 'vue-tsc', and
@@ -56,12 +56,13 @@ export default {
       entry: [`${repo.workspace.src}/${repo.workspace.entry.app}`],
     },
 
-    // Its examples are run by hand. main.ts, `yarn dk`, knip finds in the root's script.
-    'apps/devkit': {
+    // A dev workspace runs from its source: main.ts of devkit and work, `yarn dk` and `yarn work`, knip finds in the
+    // root's scripts. The examples of devkit are run by hand.
+    [`${repo.kinds.dev}/*`]: {
       entry: [`${repo.workspace.examples}/*.ts`],
     },
 
-    'apps/work': {
+    [`${repo.kinds.dev}/work`]: {
       // hook.ts is the entry of every hook of Claude Code (.claude/settings.json); the site's code is loaded by its
       // page, site/index.html. main.ts, `yarn work`, knip finds in the root's script.
       entry: ['src/hook.ts', 'site/src/main.ts'],

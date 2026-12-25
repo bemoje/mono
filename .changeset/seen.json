@@ -44,6 +44,15 @@
       "why": "The tsup.config.ts imports the root config by its new name (tsup.config.ts, was tsup.config.base.ts); the build is the same."
     }
   ],
+  "@bemoje/tags": [
+    {
+      "since": "28dd6f87dc6d9db5f6d693ae3f9be21c0d58882a",
+      "files": {
+        "libs/tags/src/isTagged.ts": "eb468f9dba8531fb256ec53094fbcf89ffdc92473cd8e3b15586bf31476352ac"
+      },
+      "why": "A TSDoc example names the playground by its new path, dev/playground; the code is the same."
+    }
+  ],
   "linkedin-resume": [
     {
       "since": "42f410a6df293cbd16026490be5dba8644c371de",
