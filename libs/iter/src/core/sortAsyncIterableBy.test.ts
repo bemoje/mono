@@ -13,7 +13,7 @@ const typeOnly = (check: () => unknown) => {
 declare const generator: AsyncGenerator<number>
 declare const iterable: AsyncIterable<number>
 declare const toNumber: () => number
-declare const toBoolean: () => Promise<boolean>
+declare const toObject: () => Promise<object>
 declare const withStop: (a: unknown, b: unknown, ctx: { stop: () => void }) => number
 
 describe(sortAsyncIterableBy.name, () => {
@@ -42,9 +42,13 @@ describe(sortAsyncIterableBy.name, () => {
       yield 2
     }
     expect(
-      await sortAsyncIterableBy(numbers(), async (value) => {
-        return -value
-      })
+      await sortAsyncIterableBy(
+        numbers(),
+        async (value) => {
+          return -value
+        },
+        { numeric: true }
+      )
     ).toEqual([3, 2, 1])
     expect(
       await sortAsyncIterableBy(numbers(), (value) => {
@@ -114,8 +118,8 @@ describe(sortAsyncIterableBy.name, () => {
       typeOnly(() => {
         // @ts-expect-error an array is no AsyncIterable
         sortAsyncIterableBy([1], toNumber)
-        // @ts-expect-error a boolean is no rank
-        sortAsyncIterableBy(generator, toBoolean)
+        // @ts-expect-error an object has no string to be ordered by
+        sortAsyncIterableBy(generator, toObject)
         // @ts-expect-error a selector gets no stop context
         sortAsyncIterableBy(generator, withStop)
         // @ts-expect-error it takes no options

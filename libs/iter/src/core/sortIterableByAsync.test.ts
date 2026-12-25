@@ -14,7 +14,7 @@ declare const numbers: number[]
 declare const set: Set<number>
 declare const generator: Generator<number>
 declare const toNumber: () => number
-declare const toBoolean: () => Promise<boolean>
+declare const toObject: () => Promise<object>
 declare const withStop: (a: unknown, b: unknown, ctx: { stop: () => void }) => number
 
 describe(sortIterableByAsync.name, () => {
@@ -38,9 +38,13 @@ describe(sortIterableByAsync.name, () => {
       yield 2
     }
     expect(
-      await sortIterableByAsync(numbers(), async (value) => {
-        return -value
-      })
+      await sortIterableByAsync(
+        numbers(),
+        async (value) => {
+          return -value
+        },
+        { numeric: true }
+      )
     ).toEqual([3, 2, 1])
   })
   it('should hand the callback (value, index)', async () => {
@@ -117,8 +121,8 @@ describe(sortIterableByAsync.name, () => {
       typeOnly(() => {
         // @ts-expect-error a number is not iterable
         sortIterableByAsync(1, toNumber)
-        // @ts-expect-error a boolean is no rank
-        sortIterableByAsync(numbers, toBoolean)
+        // @ts-expect-error an object has no string to be ordered by
+        sortIterableByAsync(numbers, toObject)
         // @ts-expect-error a selector gets no stop context
         sortIterableByAsync(numbers, withStop)
         // @ts-expect-error concurrency is a number

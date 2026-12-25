@@ -1,15 +1,14 @@
+import type { AsyncSortOptions } from '../internal/AsyncSortOptions'
+import type { RankOf } from '../internal/RankOf'
 import { sortArrayByAsync } from './sortArrayByAsync'
 
 /**
  * The values in an array, ordered by what the selector gives, awaited once for each. As `sortArrayByAsync`.
  */
-export async function sortIterableByAsync<T>(
+export async function sortIterableByAsync<T, const Options extends AsyncSortOptions = AsyncSortOptions>(
   iterable: Iterable<T>,
-  rank: (
-    value: T,
-    index: number
-  ) => number | string | bigint | Date | PromiseLike<number | string | bigint | Date>,
-  options?: { concurrency?: number }
+  rank: (value: T, index: number) => RankOf<Options> | PromiseLike<RankOf<Options>>,
+  options?: Options
 ): Promise<T[]> {
   return await sortArrayByAsync(
     Array.from(iterable),

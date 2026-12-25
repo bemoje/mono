@@ -13,7 +13,10 @@ const typeOnly = (check: () => unknown) => {
 declare const numbers: number[]
 declare const readonlyNumbers: readonly number[]
 declare const toNumber: () => number
-declare const toBoolean: () => Promise<boolean>
+declare const toTextLater: () => Promise<string>
+declare const toDateLater: () => Promise<Date>
+declare const toBooleanLater: () => Promise<boolean>
+declare const toObject: () => Promise<object>
 declare const withStop: (a: unknown, b: unknown, c: unknown, ctx: { stop: () => void }) => number
 
 describe(sortArrayByAsync.name, () => {
@@ -37,9 +40,13 @@ describe(sortArrayByAsync.name, () => {
       })
     }
     expect(
-      await sortArrayByAsync([3, 1, 2], (value) => {
-        return ranked(-value)
-      })
+      await sortArrayByAsync(
+        [3, 1, 2],
+        (value) => {
+          return ranked(-value)
+        },
+        { numeric: true }
+      )
     ).toEqual([3, 2, 1])
     expect(
       await sortArrayByAsync(['b', 'a'], (value) => {
@@ -47,9 +54,13 @@ describe(sortArrayByAsync.name, () => {
       })
     ).toEqual(['a', 'b'])
     expect(
-      await sortArrayByAsync([1, 2], async (value) => {
-        return new Date(-value)
-      })
+      await sortArrayByAsync(
+        [1, 2],
+        async (value) => {
+          return new Date(-value)
+        },
+        { numeric: true }
+      )
     ).toEqual([2, 1])
   })
   it('should hand the callback (value, index, array)', async () => {
@@ -82,6 +93,30 @@ describe(sortArrayByAsync.name, () => {
   })
   it('should hand the options on', async () => {
     await expect(sortArrayByAsync([1], String, { concurrency: 0 })).rejects.toThrow(RangeError)
+  })
+
+  it('should compare the ranks by their strings with no method, as toSorted does', async () => {
+    const mixed = [10, 9, 100, 'b', 'B', true, null]
+    expect(
+      await sortArrayByAsync(mixed, async (value) => {
+        return value
+      })
+    ).toEqual(mixed.toSorted())
+  })
+  it('should compare the ranks as the options say', async () => {
+    const itself = async <T>(value: T) => {
+      return value
+    }
+    expect(await sortArrayByAsync([10, 9, 100], itself, { numeric: true })).toEqual([9, 10, 100])
+    expect(await sortArrayByAsync([10, 9, 100], itself, { numeric: true, descending: true })).toEqual([100, 10, 9])
+    expect(await sortArrayByAsync([Number.NaN, 2, 1], itself, { numeric: true })).toEqual([1, 2, Number.NaN])
+    expect(await sortArrayByAsync(['file10', 'file2'], itself, { natural: true })).toEqual(['file2', 'file10'])
+    expect(await sortArrayByAsync(['z', 'ä', 'a'], itself, { locale: 'de' })).toEqual(['a', 'ä', 'z'])
+    expect(await sortArrayByAsync(['a', 'c', 'b'], itself, { descending: true, concurrency: 2 })).toEqual([
+      'c',
+      'b',
+      'a',
+    ])
   })
 
   describe('types', () => {
@@ -139,14 +174,38 @@ describe(sortArrayByAsync.name, () => {
       })
     })
 
+    it('should take the method that fits what the selector gives', () => {
+      typeOnly(() => {
+        expectTypeOf(sortArrayByAsync(numbers, toNumber, { numeric: true })).toEqualTypeOf<Promise<number[]>>()
+        expectTypeOf(sortArrayByAsync(numbers, toDateLater, { numeric: true, concurrency: 2 })).toEqualTypeOf<
+          Promise<number[]>
+        >()
+        expectTypeOf(sortArrayByAsync(numbers, toTextLater, { natural: true })).toEqualTypeOf<Promise<number[]>>()
+        expectTypeOf(sortArrayByAsync(numbers, toTextLater, { locale: 'da', descending: true })).toEqualTypeOf<
+          Promise<number[]>
+        >()
+        expectTypeOf(sortArrayByAsync(numbers, toBooleanLater, { descending: true })).toEqualTypeOf<
+          Promise<number[]>
+        >()
+      })
+    })
+
     it('should refuse what it must', () => {
       typeOnly(() => {
         // @ts-expect-error a Set is no array
         sortArrayByAsync(new Set([1]), toNumber)
-        // @ts-expect-error a boolean is no rank
-        sortArrayByAsync(numbers, toBoolean)
+        // @ts-expect-error an object has no string to be ordered by
+        sortArrayByAsync(numbers, toObject)
         // @ts-expect-error a selector gets no stop context
         sortArrayByAsync(numbers, withStop)
+        // @ts-expect-error numeric is for a number, a bigint or a Date
+        sortArrayByAsync(numbers, toTextLater, { numeric: true })
+        // @ts-expect-error natural is for a string
+        sortArrayByAsync(numbers, toNumber, { natural: true })
+        // @ts-expect-error locale is for a string
+        sortArrayByAsync(numbers, toNumber, { locale: 'da' })
+        // @ts-expect-error the ranks are compared as numeric or as natural, not both
+        sortArrayByAsync(numbers, toTextLater, { numeric: true, natural: true })
         // @ts-expect-error concurrency is a number
         sortArrayByAsync(numbers, toNumber, { concurrency: '2' })
       })

@@ -15,7 +15,7 @@ declare const readonlySet: ReadonlySet<number>
 class Ids extends Set<number> {}
 declare const ids: Ids
 declare const toNumber: () => number
-declare const toBoolean: () => Promise<boolean>
+declare const toObject: () => Promise<object>
 declare const withStop: (a: unknown, b: unknown, c: unknown, ctx: { stop: () => void }) => number
 
 describe(sortSetByAsync.name, () => {
@@ -36,9 +36,13 @@ describe(sortSetByAsync.name, () => {
   })
   it('should give a Set ordered by what the selector gives, awaited', async () => {
     const input = new Set([3, 1, 2])
-    const result = await sortSetByAsync(input, async (value) => {
-      return -value
-    })
+    const result = await sortSetByAsync(
+      input,
+      async (value) => {
+        return -value
+      },
+      { numeric: true }
+    )
     expect(result).toBeInstanceOf(Set)
     expect([...result]).toEqual([3, 2, 1])
     expect([...input]).toEqual([3, 1, 2])
@@ -112,8 +116,8 @@ describe(sortSetByAsync.name, () => {
       typeOnly(() => {
         // @ts-expect-error an array is no Set
         sortSetByAsync([1], toNumber)
-        // @ts-expect-error a boolean is no rank
-        sortSetByAsync(set, toBoolean)
+        // @ts-expect-error an object has no string to be ordered by
+        sortSetByAsync(set, toObject)
         // @ts-expect-error a selector gets no stop context
         sortSetByAsync(set, withStop)
         // @ts-expect-error concurrency is a number

@@ -17,7 +17,7 @@ interface User {
 declare const user: User
 declare const literal: { a: number; b: string }
 declare const toNumber: () => number
-declare const toBoolean: () => boolean
+declare const toObject: () => object
 declare const toLater: () => Promise<number>
 
 describe(sortObjectBy.name, () => {
@@ -39,8 +39,11 @@ describe(sortObjectBy.name, () => {
   })
   it('should give an object ordered by what the selector gives', () => {
     const input = { a: 2, b: 3, c: 1 }
-    const result = sortObjectBy(input, (value) => {
-      return -value
+    const result = sortObjectBy(input, {
+      by: (value) => {
+        return -value
+      },
+      numeric: true,
     })
     expect(Object.entries(result)).toEqual([
       ['b', 3],
@@ -77,6 +80,39 @@ describe(sortObjectBy.name, () => {
         })
       )
     ).toEqual(['1', '2', 'a', 'b'])
+  })
+
+  it('should order by a later key the properties that the earlier keys rank the same, each key as it says', () => {
+    const object = { b: 1, c: 2, a: 1 }
+    const calls: unknown[][] = []
+    const result = sortObjectBy(
+      object,
+      {
+        by: (value) => {
+          return value
+        },
+        descending: true,
+      },
+      (...args) => {
+        calls.push(args)
+        return args[1]
+      }
+    )
+    expect(Object.keys(result)).toEqual(['c', 'a', 'b'])
+    expect(calls).toEqual([
+      [1, 'b', object],
+      [2, 'c', object],
+      [1, 'a', object],
+    ])
+  })
+
+  it('should take the name of a property of the value as a key', () => {
+    const object = { x: { name: 'Bo', age: 7 }, y: { name: 'Ann', age: 31 }, z: { name: 'Ann', age: 5 } }
+    expect(Object.keys(sortObjectBy(object, 'name', { by: 'age', numeric: true, descending: true }))).toEqual([
+      'y',
+      'z',
+      'x',
+    ])
   })
 
   describe('types', () => {
@@ -123,8 +159,8 @@ describe(sortObjectBy.name, () => {
       typeOnly(() => {
         // @ts-expect-error a number is no object
         sortObjectBy(1, toNumber)
-        // @ts-expect-error a boolean is no rank
-        sortObjectBy(user, toBoolean)
+        // @ts-expect-error an object has no string to be ordered by
+        sortObjectBy(user, toObject)
         // @ts-expect-error a sync form takes no promise
         sortObjectBy(user, toLater)
         // @ts-expect-error it takes no options

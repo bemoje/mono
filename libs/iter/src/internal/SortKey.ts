@@ -1,0 +1,28 @@
+import type { RankOf } from './RankOf'
+import type { SortOrder } from './SortOrder'
+import type { Sortable } from './Sortable'
+
+/**
+ * The names of the properties of a value that hold what is asked for. `NoInfer`: the type of the value comes from the
+ * collection, never from a name.
+ */
+type PropertyOf<Value, Held> = NamesOf<NoInfer<Value>, keyof NoInfer<Value>, Held>
+type NamesOf<Value, Name extends keyof Value, Held> = Name extends unknown
+  ? Value[Name] extends Held
+    ? Name
+    : never
+  : never
+
+/** What gives the rank of a value: a selector, or the name of a property of the value. */
+type By<Args extends unknown[], Held> = ((...args: Args) => Held) | PropertyOf<Args[0], Held>
+
+/** A key with an order, for each method: its `by` gives what that method compares. */
+type Ordered<Args extends unknown[], Order> = Order extends unknown
+  ? { by: By<Args, RankOf<Order>> } & Order
+  : never
+
+/**
+ * One key of `sortBy`: a selector, or the name of a property of the value ('name' is `(value) => value.name`), alone
+ * or as `by` with how its ranks are ordered (`SortOrder`).
+ */
+export type SortKey<Args extends unknown[]> = By<Args, Sortable> | Ordered<Args, SortOrder>

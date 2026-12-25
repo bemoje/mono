@@ -27,6 +27,8 @@ declare const ages: Ages
 declare const set: Set<number | string>
 declare const readonlySet: ReadonlySet<number>
 declare const record: { a: number; b: string }
+declare const users: User[]
+declare const usersByName: Map<string, User>
 declare const user: User
 declare const iterable: Iterable<number>
 declare const giveNumber: () => number
@@ -149,6 +151,54 @@ describe(sortBy.name, () => {
     expect(calls[0]?.[2]).toBe(object)
   })
 
+  it('should order each kind of collection by several keys, each as it says', () => {
+    const byLength = (word: string) => {
+      return word.length
+    }
+    const descending = { by: String, descending: true }
+    expect(sortBy(['bb', 'c', 'aa'], byLength, descending)).toEqual(['c', 'bb', 'aa'])
+    expect([
+      ...sortBy(
+        new Map([
+          ['x', 'bb'],
+          ['y', 'c'],
+          ['z', 'aa'],
+        ]),
+        byLength,
+        descending
+      ),
+    ]).toEqual([
+      ['y', 'c'],
+      ['x', 'bb'],
+      ['z', 'aa'],
+    ])
+    expect([...sortBy(new Set(['bb', 'c', 'aa']), byLength, descending)]).toEqual(['c', 'bb', 'aa'])
+    expect(Object.keys(sortBy({ x: 'bb', y: 'c', z: 'aa' }, byLength, descending))).toEqual(['y', 'x', 'z'])
+    expect(sortBy.iterable(new Set(['bb', 'c', 'aa']), byLength, descending)).toEqual(['c', 'bb', 'aa'])
+  })
+
+  it('should order each kind of collection by the name of a property of its values', () => {
+    const bo = { name: 'Bo', age: 7 }
+    const ann = { name: 'Ann', age: 31 }
+    const youngAnn = { name: 'Ann', age: 5 }
+    const oldestFirst = { by: 'age', numeric: true, descending: true } as const
+    expect(sortBy([bo, ann, youngAnn], 'name', oldestFirst)).toEqual([ann, youngAnn, bo])
+    expect([
+      ...sortBy(
+        new Map([
+          ['x', bo],
+          ['y', ann],
+          ['z', youngAnn],
+        ]),
+        'name',
+        oldestFirst
+      ).keys(),
+    ]).toEqual(['y', 'z', 'x'])
+    expect([...sortBy(new Set([bo, ann, youngAnn]), 'name', oldestFirst)]).toEqual([ann, youngAnn, bo])
+    expect(Object.keys(sortBy({ x: bo, y: ann, z: youngAnn }, 'name', oldestFirst))).toEqual(['y', 'z', 'x'])
+    expect(sortBy.iterable(new Set([bo, ann, youngAnn]), 'name', oldestFirst)).toEqual([ann, youngAnn, bo])
+  })
+
   it('should carry its forms for other iterables', () => {
     expect(sortBy.iterable).toBe(sortIterableBy)
     expect(sortBy.asyncIterable).toBe(sortAsyncIterableBy)
@@ -170,11 +220,49 @@ describe(sortBy.name, () => {
       })
     })
 
-    it('should take a rank of a number, a string, a bigint or a Date', () => {
+    it('should take a rank of anything that has a string', () => {
       typeOnly(() => {
+        expectTypeOf(sortBy(numbers, giveBoolean)).toEqualTypeOf<number[]>()
+        expectTypeOf(sortBy(numbers, giveNothing)).toEqualTypeOf<number[]>()
         expectTypeOf(sortBy(numbers, giveText)).toEqualTypeOf<number[]>()
         expectTypeOf(sortBy(numbers, giveBigint)).toEqualTypeOf<number[]>()
         expectTypeOf(sortBy(numbers, giveDate)).toEqualTypeOf<number[]>()
+      })
+    })
+
+    it('should take several keys, a key with an order among them, for each kind of collection', () => {
+      typeOnly(() => {
+        expectTypeOf(sortBy(numbers, giveNumber, giveText)).toEqualTypeOf<number[]>()
+        expectTypeOf(sortBy(numbers, { by: giveNumber, descending: true })).toEqualTypeOf<number[]>()
+        expectTypeOf(
+          sortBy(map, { by: giveNumber, numeric: true }, { by: giveText, natural: true })
+        ).toEqualTypeOf<Map<string, number | string>>()
+        expectTypeOf(sortBy(set, { by: giveText, locale: 'da' }, giveDate)).toEqualTypeOf<Set<number | string>>()
+        expectTypeOf(sortBy(record, { by: giveText, locale: true, natural: true })).toEqualTypeOf<{
+          a: number
+          b: string
+        }>()
+        sortBy(record, {
+          by: (value, key, container) => {
+            expectTypeOf(value).toEqualTypeOf<number | string>()
+            expectTypeOf(key).toEqualTypeOf<'a' | 'b'>()
+            expectTypeOf(container).toEqualTypeOf<{ a: number; b: string }>()
+            return key
+          },
+          natural: true,
+        })
+      })
+    })
+
+    it('should take the name of a property of the value, for each kind of collection', () => {
+      typeOnly(() => {
+        expectTypeOf(sortBy(users, 'name', { by: 'age', descending: true })).toEqualTypeOf<User[]>()
+        expectTypeOf(
+          sortBy(usersByName, { by: 'age', numeric: true }, { by: 'name', natural: true })
+        ).toEqualTypeOf<Map<string, User>>()
+        expectTypeOf(sortBy(new Set(users), 'name')).toEqualTypeOf<Set<User>>()
+        expectTypeOf(sortBy({ a: user, b: user }, 'age')).toEqualTypeOf<{ a: User; b: User }>()
+        expectTypeOf(sortBy.iterable(new Set(users), 'name', 'age')).toEqualTypeOf<User[]>()
       })
     })
 
@@ -217,14 +305,28 @@ describe(sortBy.name, () => {
         sortBy('ab', giveNumber)
         // @ts-expect-error a typed array has its own function
         sortBy(new Uint8Array(2), giveNumber)
-        // @ts-expect-error a rank is no boolean
-        sortBy(numbers, giveBoolean)
-        // @ts-expect-error a rank is no undefined
-        sortBy(numbers, giveNothing)
-        // @ts-expect-error a rank is no object
+        // @ts-expect-error an object has no string to be ordered by
         sortBy(numbers, giveObject)
         // @ts-expect-error a sync form takes no promise
         sortBy(numbers, giveNumberLater)
+        // @ts-expect-error the value has no such property
+        sortBy(users, 'nam')
+        // @ts-expect-error natural is for a property that holds a string
+        sortBy(users, { by: 'age', natural: true })
+        // @ts-expect-error numeric is for a property that holds a number, a bigint or a Date
+        sortBy(users, { by: 'name', numeric: true })
+        // @ts-expect-error a number has no property to be ordered by
+        sortBy(numbers, 'toFixed')
+        // @ts-expect-error it takes at least one key
+        sortBy(numbers)
+        // @ts-expect-error numeric is for a number, a bigint or a Date
+        sortBy(numbers, { by: giveText, numeric: true })
+        // @ts-expect-error locale is for a string
+        sortBy(map, { by: giveNumber, locale: true })
+        // @ts-expect-error a key has no such option
+        sortBy(set, { by: giveNumber, descendng: true })
+        // @ts-expect-error an object has no string to be ordered by in a key with an order either
+        sortBy(record, { by: giveObject, descending: true })
         // @ts-expect-error a sync form takes no options
         sortBy(numbers, giveNumber, { concurrency: 2 })
       })

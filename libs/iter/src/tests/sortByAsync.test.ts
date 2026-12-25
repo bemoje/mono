@@ -186,6 +186,24 @@ describe(sortByAsync.name, () => {
     expect(sort(sparse)).toEqual(sorted)
     expect(Object.keys(sortedAsync)).toHaveLength(4)
   })
+  it('should compare the ranks as the options say, for each kind of collection', async () => {
+    const itself = async <T>(value: T) => {
+      return value
+    }
+    const largestFirst = { numeric: true, descending: true } as const
+    const map = new Map([
+      ['a', 10],
+      ['b', 9],
+      ['c', 100],
+    ])
+    expect(await sortByAsync([10, 9, 100], itself)).toEqual([10, 100, 9])
+    expect(await sortByAsync([10, 9, 100], itself, largestFirst)).toEqual([100, 10, 9])
+    expect([...(await sortByAsync(map, itself, largestFirst)).keys()]).toEqual(['c', 'a', 'b'])
+    expect([...(await sortByAsync(new Set([10, 9, 100]), itself, largestFirst))]).toEqual([100, 10, 9])
+    expect(Object.keys(await sortByAsync({ a: 10, b: 9, c: 100 }, itself, largestFirst))).toEqual(['c', 'a', 'b'])
+    expect(await sortByAsync.iterable(new Set([10, 9, 100]), itself, largestFirst)).toEqual([100, 10, 9])
+  })
+
   it('should carry its form for other iterables', () => {
     expect(sortByAsync.iterable).toBe(sortIterableByAsync)
   })
@@ -266,18 +284,36 @@ describe(sortByAsync.name, () => {
         void sortByAsync('ab', giveNumber)
         // @ts-expect-error a typed array has its own function
         void sortByAsync(new Uint8Array(2), giveNumber)
-        // @ts-expect-error a rank is no boolean
-        void sortByAsync(numbers, giveBoolean)
-        // @ts-expect-error a rank is no awaited boolean
-        void sortByAsync(numbers, giveBooleanLater)
-        // @ts-expect-error a rank is no undefined
-        void sortByAsync(numbers, giveNothing)
-        // @ts-expect-error a rank is no object
+        // @ts-expect-error an object has no string to be ordered by
         void sortByAsync(numbers, giveObject)
         // @ts-expect-error concurrency is a number
         void sortByAsync(numbers, giveNumber, { concurrency: '2' })
         // @ts-expect-error no such option
         void sortByAsync(numbers, giveNumber, { limit: 2 })
+      })
+    })
+
+    it('should take a rank of anything that has a string, and the method that fits it', () => {
+      typeOnly(() => {
+        expectTypeOf(sortByAsync(numbers, giveBoolean)).toEqualTypeOf<Promise<number[]>>()
+        expectTypeOf(sortByAsync(numbers, giveBooleanLater)).toEqualTypeOf<Promise<number[]>>()
+        expectTypeOf(sortByAsync(numbers, giveNothing)).toEqualTypeOf<Promise<number[]>>()
+        expectTypeOf(sortByAsync(numbers, giveNumberLater, { numeric: true })).toEqualTypeOf<Promise<number[]>>()
+        expectTypeOf(sortByAsync(map, giveDateLater, { numeric: true, descending: true })).toEqualTypeOf<
+          Promise<Map<string, number | string>>
+        >()
+        expectTypeOf(sortByAsync(set, giveTextLater, { natural: true, concurrency: 2 })).toEqualTypeOf<
+          Promise<Set<number | string>>
+        >()
+        expectTypeOf(sortByAsync(record, giveTextLater, { locale: 'da' })).toEqualTypeOf<
+          Promise<{ a: number; b: string }>
+        >()
+        // @ts-expect-error numeric is for a number, a bigint or a Date
+        void sortByAsync(numbers, giveTextLater, { numeric: true })
+        // @ts-expect-error natural is for a string
+        void sortByAsync(set, giveNumber, { natural: true })
+        // @ts-expect-error the ranks are compared as numeric or as natural, not both
+        void sortByAsync(map, giveTextLater, { numeric: true, natural: true })
       })
     })
 

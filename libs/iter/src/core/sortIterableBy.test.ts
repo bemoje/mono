@@ -14,7 +14,7 @@ declare const numbers: number[]
 declare const set: Set<number>
 declare const generator: Generator<number>
 declare const toNumber: () => number
-declare const toBoolean: () => boolean
+declare const toObject: () => object
 declare const toLater: () => Promise<number>
 
 describe(sortIterableBy.name, () => {
@@ -35,8 +35,11 @@ describe(sortIterableBy.name, () => {
       yield 1
       yield 2
     }
-    const result = sortIterableBy(numbers(), (value) => {
-      return -value
+    const result = sortIterableBy(numbers(), {
+      by: (value) => {
+        return -value
+      },
+      numeric: true,
     })
     expect(result).toEqual([3, 2, 1])
     expect(Array.isArray(result)).toBe(true)
@@ -51,6 +54,38 @@ describe(sortIterableBy.name, () => {
       ['a', 0],
       ['b', 1],
     ])
+  })
+
+  it('should order by a later key the values that the earlier keys rank the same, each key as it says', () => {
+    const calls: unknown[][] = []
+    const result = sortIterableBy(
+      new Set(['bb', 'c', 'aa']),
+      {
+        by: (word) => {
+          return word.length
+        },
+        descending: true,
+      },
+      (...args) => {
+        calls.push(args)
+        return args[0]
+      }
+    )
+    expect(result).toEqual(['aa', 'bb', 'c'])
+    expect(calls).toEqual([
+      ['bb', 0],
+      ['c', 1],
+      ['aa', 2],
+    ])
+  })
+
+  it('should take the name of a property of the value as a key', () => {
+    const bo = { name: 'Bo', age: 7 }
+    const ann = { name: 'Ann', age: 31 }
+    const youngAnn = { name: 'Ann', age: 5 }
+    expect(
+      sortIterableBy(new Set([bo, ann, youngAnn]), 'name', { by: 'age', numeric: true, descending: true })
+    ).toEqual([ann, youngAnn, bo])
   })
 
   describe('types', () => {
@@ -98,8 +133,8 @@ describe(sortIterableBy.name, () => {
       typeOnly(() => {
         // @ts-expect-error a number is not iterable
         sortIterableBy(1, toNumber)
-        // @ts-expect-error a boolean is no rank
-        sortIterableBy(numbers, toBoolean)
+        // @ts-expect-error an object has no string to be ordered by
+        sortIterableBy(numbers, toObject)
         // @ts-expect-error a sync form takes no promise
         sortIterableBy(numbers, toLater)
         // @ts-expect-error it takes no options

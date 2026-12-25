@@ -1,15 +1,25 @@
-import { sortByRanks } from '../internal/sortByRanks'
+import type { SortKeys } from '../internal/SortKeys'
+import { rankColumnOf } from '../internal/rankColumnOf'
+import { resolveSortKey } from '../internal/resolveSortKey'
+import { sortByRankColumns } from '../internal/sortByRankColumns'
 
 /**
- * The values in a new array, ordered by what the selector gives, called once for each. Equal ranks keep their order; a
- * `NaN` rank, an invalid Date too, comes last. A hole, its selector not called, comes after them as `undefined`.
+ * The values in a new array, ordered by what the keys give, each selector called once for each value. A later key
+ * orders the values that the earlier ones rank the same; values that all rank the same keep their order. A key is a
+ * selector or the name of a property of the value, alone or as `by` with an order (`SortOrder`): with no method the
+ * ranks are compared by their strings, as `toSorted` does. A hole, no selector called for it, comes last as
+ * `undefined`.
  */
 export function sortArrayBy<T>(
   array: readonly T[],
-  rank: (value: T, index: number, array: readonly T[]) => number | string | bigint | Date
+  ...keys: SortKeys<[value: T, index: number, array: readonly T[]]>
 ): T[] {
-  const ranks = array.map((value, index) => {
-    return rank(value, index, array)
+  const columns = keys.map((key) => {
+    const { by, order } = resolveSortKey(key)
+    const ranks = array.map((value, index) => {
+      return by(value, index, array)
+    })
+    return rankColumnOf(ranks, order)
   })
-  return sortByRanks(array, ranks)
+  return sortByRankColumns(array, columns)
 }

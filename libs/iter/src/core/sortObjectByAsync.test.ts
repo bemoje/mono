@@ -17,7 +17,7 @@ interface User {
 declare const user: User
 declare const literal: { a: number; b: string }
 declare const toNumber: () => number
-declare const toBoolean: () => Promise<boolean>
+declare const toObject: () => Promise<object>
 declare const withStop: (a: unknown, b: unknown, c: unknown, ctx: { stop: () => void }) => number
 
 describe(sortObjectByAsync.name, () => {
@@ -41,9 +41,13 @@ describe(sortObjectByAsync.name, () => {
   })
   it('should give an object ordered by what the selector gives, awaited', async () => {
     const input = { a: 2, b: 3, c: 1 }
-    const result = await sortObjectByAsync(input, async (value) => {
-      return -value
-    })
+    const result = await sortObjectByAsync(
+      input,
+      async (value) => {
+        return -value
+      },
+      { numeric: true }
+    )
     expect(Object.entries(result)).toEqual([
       ['b', 3],
       ['a', 2],
@@ -132,8 +136,8 @@ describe(sortObjectByAsync.name, () => {
       typeOnly(() => {
         // @ts-expect-error a number is no object
         sortObjectByAsync(1, toNumber)
-        // @ts-expect-error a boolean is no rank
-        sortObjectByAsync(user, toBoolean)
+        // @ts-expect-error an object has no string to be ordered by
+        sortObjectByAsync(user, toObject)
         // @ts-expect-error a selector gets no stop context
         sortObjectByAsync(user, withStop)
         // @ts-expect-error concurrency is a number

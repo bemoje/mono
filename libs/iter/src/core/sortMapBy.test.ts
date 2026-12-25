@@ -15,7 +15,7 @@ declare const readonlyMap: ReadonlyMap<string, number>
 class Ages extends Map<string, number> {}
 declare const ages: Ages
 declare const toNumber: () => number
-declare const toBoolean: () => boolean
+declare const toObject: () => object
 declare const toLater: () => Promise<number>
 
 describe(sortMapBy.name, () => {
@@ -69,6 +69,51 @@ describe(sortMapBy.name, () => {
     expect(calls[0][2]).toBe(map)
   })
 
+  it('should order by a later key the entries that the earlier keys rank the same, each key as it says', () => {
+    const map = new Map([
+      ['b', 1],
+      ['c', 2],
+      ['a', 1],
+    ])
+    const calls: unknown[][] = []
+    const result = sortMapBy(
+      map,
+      {
+        by: (value) => {
+          return value
+        },
+        descending: true,
+      },
+      (...args) => {
+        calls.push(args)
+        return args[1]
+      }
+    )
+    expect([...result]).toEqual([
+      ['c', 2],
+      ['a', 1],
+      ['b', 1],
+    ])
+    expect(calls).toEqual([
+      [1, 'b', map],
+      [2, 'c', map],
+      [1, 'a', map],
+    ])
+  })
+
+  it('should take the name of a property of the value as a key', () => {
+    const map = new Map([
+      ['x', { name: 'Bo', age: 7 }],
+      ['y', { name: 'Ann', age: 31 }],
+      ['z', { name: 'Ann', age: 5 }],
+    ])
+    expect([...sortMapBy(map, 'name', { by: 'age', numeric: true, descending: true }).keys()]).toEqual([
+      'y',
+      'z',
+      'x',
+    ])
+  })
+
   describe('types', () => {
     it('should infer the result', () => {
       typeOnly(() => {
@@ -113,8 +158,8 @@ describe(sortMapBy.name, () => {
       typeOnly(() => {
         // @ts-expect-error pairs are no Map
         sortMapBy([['a', 1]], toNumber)
-        // @ts-expect-error a boolean is no rank
-        sortMapBy(map, toBoolean)
+        // @ts-expect-error an object has no string to be ordered by
+        sortMapBy(map, toObject)
         // @ts-expect-error a sync form takes no promise
         sortMapBy(map, toLater)
         // @ts-expect-error it takes no options

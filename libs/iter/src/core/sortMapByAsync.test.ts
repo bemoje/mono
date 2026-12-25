@@ -15,7 +15,7 @@ declare const readonlyMap: ReadonlyMap<string, number>
 class Ages extends Map<string, number> {}
 declare const ages: Ages
 declare const toNumber: () => number
-declare const toBoolean: () => Promise<boolean>
+declare const toObject: () => Promise<object>
 declare const withStop: (a: unknown, b: unknown, c: unknown, ctx: { stop: () => void }) => number
 
 describe(sortMapByAsync.name, () => {
@@ -131,8 +131,8 @@ describe(sortMapByAsync.name, () => {
       typeOnly(() => {
         // @ts-expect-error pairs are no Map
         sortMapByAsync([['a', 1]], toNumber)
-        // @ts-expect-error a boolean is no rank
-        sortMapByAsync(map, toBoolean)
+        // @ts-expect-error an object has no string to be ordered by
+        sortMapByAsync(map, toObject)
         // @ts-expect-error a selector gets no stop context
         sortMapByAsync(map, withStop)
         // @ts-expect-error concurrency is a number

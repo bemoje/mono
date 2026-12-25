@@ -1,3 +1,4 @@
+import type { SortKeys } from './internal/SortKeys'
 import { callForm } from './internal/callForm'
 import { sortArrayBy } from './core/sortArrayBy'
 import { sortAsyncIterableBy } from './core/sortAsyncIterableBy'
@@ -14,23 +15,20 @@ const FORMS = {
 }
 
 /**
- * A new collection in the order of what the selector gives for each value. For an array, a Map, a Set or a plain object. `sortBy.iterable` and `sortBy.asyncIterable` take those.
+ * A new collection in the order of what the selectors give for each value: a later one orders the values that the earlier ones rank the same. A key is a selector or the name of a property of the value (`'name'`), alone or as `by` of `{ by, descending, numeric, natural, locale }`. With no method the ranks are compared by their strings, as `toSorted` does; `numeric` compares numbers, bigints and Dates by value, `natural` puts 'file2' before 'file10', `locale` compares strings as a locale does. For an array, a Map, a Set or a plain object. `sortBy.iterable` takes that, and `sortBy.asyncIterable` with one selector and an order.
  */
 export function sortBy<T>(
   array: readonly T[],
-  rank: (value: T, index: number, array: readonly T[]) => number | string | bigint | Date
+  ...keys: SortKeys<[value: T, index: number, array: readonly T[]]>
 ): T[]
 export function sortBy<K, V>(
   map: ReadonlyMap<K, V>,
-  rank: (value: V, key: K, map: ReadonlyMap<K, V>) => number | string | bigint | Date
+  ...keys: SortKeys<[value: V, key: K, map: ReadonlyMap<K, V>]>
 ): Map<K, V>
-export function sortBy<T>(
-  set: ReadonlySet<T>,
-  rank: (value: T, key: T, set: ReadonlySet<T>) => number | string | bigint | Date
-): Set<T>
+export function sortBy<T>(set: ReadonlySet<T>, ...keys: SortKeys<[value: T, key: T, set: ReadonlySet<T>]>): Set<T>
 export function sortBy<T extends object>(
   object: T & { [Symbol.iterator]?: never },
-  rank: (value: T[keyof T & string], key: keyof T & string, object: T) => number | string | bigint | Date
+  ...keys: SortKeys<[value: T[keyof T & string], key: keyof T & string, object: T]>
 ): T
 export function sortBy(collection: object, ...rest: unknown[]): unknown {
   return callForm(sortBy, FORMS, collection, rest)
