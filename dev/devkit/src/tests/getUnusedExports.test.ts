@@ -21,7 +21,7 @@ describe(getUnusedExports.name, () => {
     results = await getUnusedExports()
   }, BUILD_TIMEOUT)
 
-  it('should report every lib and app but the playground by default', () => {
+  it('should report every lib, app and dev workspace but the playground by default', () => {
     const names = results.map(({ workspace }) => {
       return workspace.name
     })

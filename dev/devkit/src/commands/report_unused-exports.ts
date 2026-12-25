@@ -31,7 +31,7 @@ export async function reportUnusedExportsAction({
         })
   if (!selected.length) {
     logger.error(
-      `${name} is no lib or app. They are: ${reported
+      `${name} is not reported on. They are: ${reported
         .map((workspace) => {
           return workspace.name
         })

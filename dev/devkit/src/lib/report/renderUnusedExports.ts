@@ -70,7 +70,7 @@ function describeCounts(looked: readonly UnusedExports[], found: readonly Unused
   })
     ? 'A line of an export of a published lib is a question, not a verdict: it may be for users outside this repo.\n'
     : ''
-  return `${note}${found.length} of ${looked.length} libs and apps have something to show: ${sum((one) => {
+  return `${note}${found.length} of ${looked.length} workspaces have something to show: ${sum((one) => {
     return one.unused.length
   })} exports imported by nothing, of ${sum((one) => {
     return one.exportCount

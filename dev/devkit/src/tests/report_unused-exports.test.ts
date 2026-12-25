@@ -62,7 +62,7 @@ describe(reportUnusedExportsAction.name, () => {
     expect(printed).toContain('Nothing to show in: @bemoje/tags')
     expect(printed).not.toContain('@bemoje/tags (')
     expect(printed).toMatch(
-      /^1 of 2 libs and apps have something to show: 1 exports imported by nothing, of 14 exports; 1 dead files\.$/m
+      /^1 of 2 workspaces have something to show: 1 exports imported by nothing, of 14 exports; 1 dead files\.$/m
     )
     expect(process.exitCode).toBeUndefined()
   })
@@ -121,14 +121,14 @@ describe(reportUnusedExportsAction.name, () => {
     const { printed } = await run([undefined])
     expect(printed).toContain('Nothing to show in: @bemoje/array')
     expect(printed).toMatch(
-      /^0 of 1 libs and apps have something to show: 0 exports imported by nothing, of 10 exports/m
+      /^0 of 1 workspaces have something to show: 0 exports imported by nothing, of 10 exports/m
     )
     expect(process.exitCode).toBeUndefined()
   })
 
   it('should fail for a name that is no lib, and name the libs', async () => {
     const { errors } = await run(['nolib'])
-    expect(errors).toContain('nolib is no lib or app. They are: @bemoje/')
+    expect(errors).toContain('nolib is not reported on. They are: @bemoje/')
     expect(errors).toContain('@bemoje/work')
     expect(errors).not.toContain('@bemoje/playground')
     expect(process.exitCode).toBe(1)
@@ -137,7 +137,7 @@ describe(reportUnusedExportsAction.name, () => {
 
   it('should fail for the playground, which is no workspace of the report', async () => {
     const { errors } = await run(['playground'])
-    expect(errors).toContain('playground is no lib or app')
+    expect(errors).toContain('playground is not reported on')
     expect(process.exitCode).toBe(1)
   })
 })

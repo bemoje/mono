@@ -130,7 +130,7 @@ export const cli = new Command('devkit')
     return cmd
       .setGroup('Gate')
       .setSummary('Add each imported package that package.json does not list (yarn add).')
-      .setDescription('In the code of each lib and app, against its own package.json.')
+      .setDescription('In the code of each workspace, against its own package.json.')
       .setAction(
         async (ctx): Promise<void> => {
           return await (await import('./commands/missing-dependencies')).missingDependenciesAction(ctx)
@@ -227,7 +227,7 @@ export const cli = new Command('devkit')
   .addCommand('df | dead-files', (cmd) => {
     return cmd
       .setGroup('Gate')
-      .setSummary('Fail while a file of a lib or app is dead: nothing uses it but its own tests.')
+      .setSummary('Fail while a file of a workspace is dead: nothing uses it but its own tests.')
       .setDescription(
         'An internal file of a lib, or any file of an app, with the files that only dead files use. knip cannot see them, as it takes a test file for an entry. An unused export of a lib is no failure: see `report unused-exports`.'
       )
@@ -493,7 +493,7 @@ export const cli = new Command('devkit')
         .addCommand('ue | unused-exports', (cmd) => {
           return cmd
             .setSummary(
-              'List the exports of libs that no file imports, and the files of libs and apps that only their own tests use.'
+              'List the exports of libs that no file imports, and the files of workspaces that only their own tests use.'
             )
             .setDescription(
               'An export is a file of src/ or src/types/ of a lib. It is used by a file that imports it by its subpath, through the index of the lib, or by a relative path, a type-only import included. A test of another workspace is a use. Not a use: the index, and the tests, examples and benchmarks of the workspace itself, and the playground.',
@@ -503,7 +503,7 @@ export const cli = new Command('devkit')
             )
             .addArgument('[workspace]', {
               description:
-                'A lib or app by its directory name, its path or its package name. Default: every lib and app but the playground.',
+                'A workspace by its directory name, its path or its package name. Default: every workspace but the playground.',
             })
             .setAction(
               async (ctx): Promise<void> => {

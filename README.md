@@ -112,7 +112,7 @@ ESLint lints a file that had a message every run, and one that came out with no 
 - `prettier` - Format the repo with prettier, and list the files it changed.
 - `typecheck` - Typecheck the repo, .vue files included.
 - `knip` - Find unused files, exports and dependencies with knip.
-- `dead-files` - Fail while a file of a lib or app is dead: nothing uses it but its own tests.
+- `dead-files` - Fail while a file of a workspace is dead: nothing uses it but its own tests.
 - `platform-check` - Check that the platform-neutral libs reach nothing of node, and that the files that cannot import repo.config.ts agree with it.
 - `todo-tests` - Fail while a test is it.todo.
 - `vitest` - Run the tests: those a change affects, all of them with coverage, or selected files.
@@ -133,7 +133,7 @@ ESLint lints a file that had a message every run, and one that came out with no 
   - `pkg-deps` - Print, per workspace, the workspaces and packages it depends on, and the workspaces that depend on it.
   - `node-deps` - List all imported built-in node dependencies for each workspace.
   - `count-lines` - Count lines of code in the repo.
-  - `unused-exports` - List the exports of libs that no file imports, and the files of libs and apps that only their own tests use.
+  - `unused-exports` - List the exports of libs that no file imports, and the files of workspaces that only their own tests use.
   - `lib-exports` - List all available modules and their exports from the libs directory.
   - `changed` - Print the files changed since the last commit or push, and the tests the gate runs for them.
   - `npm` - Print each published workspace: its version here, the latest on npm, and how they compare.
