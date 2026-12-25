@@ -1,5 +1,14 @@
 # @bemoje/map
 
+## 4.0.2
+
+### Patch Changes
+
+- Updated dependencies [9f24cde]
+- Updated dependencies [4c98687]
+- Updated dependencies [947dd20]
+  - @bemoje/iter@6.0.0
+
 ## 4.0.1
 
 ### Patch Changes

@@ -1,5 +1,21 @@
 # @bemoje/iter
 
+## 6.0.0
+
+### Major Changes
+
+- 947dd20: `sortBy` and `sortByAsync` compare what the selector gives by its string, as `toSorted` does with no comparator, unless told how. They compared numbers, bigints and Dates by value before: say `numeric` to keep that, `sortBy(people, { by: (p) => p.age, numeric: true })` and `sortByAsync(people, rank, { numeric: true })`. A selector may now give anything that has a string, a boolean or `undefined` too; `undefined` comes last.
+
+  `sortBy` and `sortBy.iterable` take several keys: `sortBy(people, 'name', { by: 'age', numeric: true })` orders by name, then by age where the names are the same. A key is a selector or the name of a property of the value, alone or as `by` of `{ by, descending, numeric, natural, locale }`: `natural` puts 'file2' before 'file10', `locale` compares strings as that locale does, `descending` turns the order of the key around. `sortByAsync`, `sortByAsync.iterable` and `sortBy.asyncIterable` take the same order in their options.
+
+### Minor Changes
+
+- 9f24cde: `concat`, `concat.iterables` and `concat.asyncIterables` take arrays, Sets, Maps or iterables of different element types and give the union: `concat(['a'], [1])` is `(string | number)[]`. Same-typed calls give what they gave, and an explicit type argument still works.
+
+### Patch Changes
+
+- 4c98687: When a helper refuses another iterable at run time, the message names only a form the helper has, the one for what was passed: `map.iterable` for an iterable, `map.asyncIterable` for an async iterable, `concat.iterables` and `concat.asyncIterables` for `concat`. A helper with no such form says what it takes and names none.
+
 ## 5.0.1
 
 ### Patch Changes
