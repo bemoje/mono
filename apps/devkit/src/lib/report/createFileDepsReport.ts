@@ -6,6 +6,14 @@ import { getImportDependentsGraphRecursive } from '@bemoje/monorepo/getImportDep
 import { getImportsRecursively } from '@bemoje/monorepo/getImportsRecursively'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import upath from 'upath'
+import memoizee from 'memoizee'
+
+const createDependencyGraphMemoized = memoizee(createDependencyGraph, {
+  promise: true,
+  normalizer: (args) => {
+    return JSON.stringify(args)
+  },
+})
 
 /**
  * What the imports of the files lead to (`getImportsRecursively`), and `dependents`: every file of the repo that
@@ -17,7 +25,7 @@ import upath from 'upath'
 export async function createFileDepsReport(
   filepaths: string[]
 ): Promise<ImportsRecursivelyResult & { dependents: string[] }> {
-  const graph = await createDependencyGraph()
+  const graph = await createDependencyGraphMemoized()
   const result = await getImportsRecursively(filepaths, { graph })
   const root = getRepoRootDirpath()
   const given = new Set(
