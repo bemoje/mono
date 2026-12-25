@@ -27,5 +27,5 @@ export function filterKeys<T extends object>(
   predicate: (key: keyof T & string, value: T[keyof T & string], object: T) => boolean
 ): Partial<T>
 export function filterKeys(collection: object, ...rest: unknown[]): unknown {
-  return callForm('filterKeys', FORMS, collection, rest)
+  return callForm(filterKeys, FORMS, collection, rest)
 }

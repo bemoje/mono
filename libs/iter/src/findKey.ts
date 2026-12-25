@@ -19,5 +19,5 @@ export function findKey<T extends object>(
   predicate: (value: T[keyof T & string], key: keyof T & string, object: T) => boolean
 ): (keyof T & string) | undefined
 export function findKey(collection: object, ...rest: unknown[]): unknown {
-  return callForm('findKey', FORMS, collection, rest)
+  return callForm(findKey, FORMS, collection, rest)
 }

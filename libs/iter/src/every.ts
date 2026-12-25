@@ -34,7 +34,7 @@ export function every<T extends object>(
   predicate: (value: T[keyof T & string], key: keyof T & string, object: T) => boolean
 ): boolean
 export function every(collection: object, ...rest: unknown[]): unknown {
-  return callForm('every', FORMS, collection, rest)
+  return callForm(every, FORMS, collection, rest)
 }
 every.iterable = everyInIterable
 every.asyncIterable = everyInAsyncIterable

@@ -8,7 +8,7 @@ Typed filter, map, reduce, sort, find, flatMap and more for arrays, objects, Map
 
 <!-- EXPORTS_START generated, overwritten -->
 
-- [**concat**](./src/concat.ts): One new collection of several of one kind. A later key is over an earlier one. For an array, a Map, a Set or a plain object. `concat.iterables` and `concat.asyncIterables` take those.
+- [**concat**](./src/concat.ts): One new collection of several of one kind. A later key is over an earlier one. Collections of different element types give the union. For an array, a Map, a Set or a plain object. `concat.iterables` and `concat.asyncIterables` take those.
 - [**every**](./src/every.ts): Whether the predicate holds for every value. For an array, a Map, a Set or a plain object. `every.iterable` and `every.asyncIterable` take those.
 - [**everyAsync**](./src/everyAsync.ts): Whether the awaited predicate holds for every value. For an array, a Map, a Set or a plain object. `everyAsync.iterable` takes that.
 - [**filter**](./src/filter.ts): Keeps what the predicate holds for. A type guard narrows. For an array, a Map, a Set or a plain object. `filter.iterable` and `filter.asyncIterable` take those.

@@ -44,6 +44,6 @@ export function flatMapAsync<T extends object, K2 extends PropertyKey, V2>(
   options?: { concurrency?: number }
 ): Promise<{ [K in K2]: V2 }>
 export async function flatMapAsync(collection: object, ...rest: unknown[]): Promise<unknown> {
-  return await callForm('flatMapAsync', FORMS, collection, rest)
+  return await callForm(flatMapAsync, FORMS, collection, rest)
 }
 flatMapAsync.iterable = flatMapIterableAsync

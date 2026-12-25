@@ -15,7 +15,7 @@ export function findIndices<T>(
   predicate: (value: T, index: number, array: readonly T[]) => boolean
 ): number[]
 export function findIndices(collection: object, ...rest: unknown[]): unknown {
-  return callForm('findIndices', FORMS, collection, rest)
+  return callForm(findIndices, FORMS, collection, rest)
 }
 findIndices.iterable = findIndicesInIterable
 findIndices.asyncIterable = findIndicesInAsyncIterable

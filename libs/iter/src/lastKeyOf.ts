@@ -16,5 +16,5 @@ export function lastKeyOf<T extends object>(
   value: T[keyof T & string]
 ): (keyof T & string) | undefined
 export function lastKeyOf(collection: object, ...rest: unknown[]): unknown {
-  return callForm('lastKeyOf', FORMS, collection, rest)
+  return callForm(lastKeyOf, FORMS, collection, rest)
 }

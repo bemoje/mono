@@ -33,7 +33,7 @@ export function sortBy<T extends object>(
   rank: (value: T[keyof T & string], key: keyof T & string, object: T) => number | string | bigint | Date
 ): T
 export function sortBy(collection: object, ...rest: unknown[]): unknown {
-  return callForm('sortBy', FORMS, collection, rest)
+  return callForm(sortBy, FORMS, collection, rest)
 }
 sortBy.iterable = sortIterableBy
 sortBy.asyncIterable = sortAsyncIterableBy

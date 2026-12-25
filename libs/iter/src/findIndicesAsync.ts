@@ -15,5 +15,5 @@ export function findIndicesAsync<T>(
   options?: { concurrency?: number }
 ): Promise<number[]>
 export async function findIndicesAsync(collection: object, ...rest: unknown[]): Promise<unknown> {
-  return await callForm('findIndicesAsync', FORMS, collection, rest)
+  return await callForm(findIndicesAsync, FORMS, collection, rest)
 }

@@ -21,5 +21,5 @@ export function mapKeysAsync<T extends object, K2 extends PropertyKey>(
   options?: { concurrency?: number }
 ): Promise<{ [K in K2]: T[keyof T & string] }>
 export async function mapKeysAsync(collection: object, ...rest: unknown[]): Promise<unknown> {
-  return await callForm('mapKeysAsync', FORMS, collection, rest)
+  return await callForm(mapKeysAsync, FORMS, collection, rest)
 }

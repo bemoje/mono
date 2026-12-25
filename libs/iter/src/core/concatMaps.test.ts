@@ -84,6 +84,15 @@ describe(concatMaps.name, () => {
       })
     })
 
+    it('should give the union of Maps of different types', () => {
+      typeOnly(() => {
+        expectTypeOf(concatMaps(map, new Map([[1, 'a']]))).toEqualTypeOf<Map<string | number, number | string>>()
+        expectTypeOf(concatMaps<string | number, number | string>(map, new Map([[1, 'a']]))).toEqualTypeOf<
+          Map<string | number, number | string>
+        >()
+      })
+    })
+
     it('should refuse what it must', () => {
       typeOnly(() => {
         // @ts-expect-error pairs are no Map

@@ -21,5 +21,5 @@ export function findKeyAsync<T extends object>(
   options?: { concurrency?: number }
 ): Promise<(keyof T & string) | undefined>
 export async function findKeyAsync(collection: object, ...rest: unknown[]): Promise<unknown> {
-  return await callForm('findKeyAsync', FORMS, collection, rest)
+  return await callForm(findKeyAsync, FORMS, collection, rest)
 }

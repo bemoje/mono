@@ -16,5 +16,5 @@ export function keyOf<T extends object>(
   value: T[keyof T & string]
 ): (keyof T & string) | undefined
 export function keyOf(collection: object, ...rest: unknown[]): unknown {
-  return callForm('keyOf', FORMS, collection, rest)
+  return callForm(keyOf, FORMS, collection, rest)
 }

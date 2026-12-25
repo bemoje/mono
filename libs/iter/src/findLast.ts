@@ -48,5 +48,5 @@ export function findLast<T extends object>(
   predicate: (value: T[keyof T & string], key: keyof T & string, object: T) => boolean
 ): T[keyof T & string] | undefined
 export function findLast(collection: object, ...rest: unknown[]): unknown {
-  return callForm('findLast', FORMS, collection, rest)
+  return callForm(findLast, FORMS, collection, rest)
 }

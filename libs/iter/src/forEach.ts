@@ -33,7 +33,7 @@ export function forEach<T extends object>(
   callback: (value: T[keyof T & string], key: keyof T & string, object: T) => void
 ): void
 export function forEach(collection: object, ...rest: unknown[]): unknown {
-  return callForm('forEach', FORMS, collection, rest)
+  return callForm(forEach, FORMS, collection, rest)
 }
 forEach.iterable = forEachInIterable
 forEach.asyncIterable = forEachInAsyncIterable

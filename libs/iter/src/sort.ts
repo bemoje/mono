@@ -25,7 +25,7 @@ export function sort<T extends object>(
   compare?: (a: T[keyof T & string], b: T[keyof T & string]) => number
 ): T
 export function sort(collection: object, ...rest: unknown[]): unknown {
-  return callForm('sort', FORMS, collection, rest)
+  return callForm(sort, FORMS, collection, rest)
 }
 sort.iterable = sortIterable
 sort.asyncIterable = sortAsyncIterable

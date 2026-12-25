@@ -50,7 +50,7 @@ export function filter<T extends object>(
   predicate: (value: T[keyof T & string], key: keyof T & string, object: T) => boolean
 ): Partial<T>
 export function filter(collection: object, ...rest: unknown[]): unknown {
-  return callForm('filter', FORMS, collection, rest)
+  return callForm(filter, FORMS, collection, rest)
 }
 filter.iterable = filterIterable
 filter.asyncIterable = filterAsyncIterable

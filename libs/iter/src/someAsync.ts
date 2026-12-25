@@ -36,6 +36,6 @@ export function someAsync<T extends object>(
   options?: { concurrency?: number }
 ): Promise<boolean>
 export async function someAsync(collection: object, ...rest: unknown[]): Promise<unknown> {
-  return await callForm('someAsync', FORMS, collection, rest)
+  return await callForm(someAsync, FORMS, collection, rest)
 }
 someAsync.iterable = someInIterableAsync

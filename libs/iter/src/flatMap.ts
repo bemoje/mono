@@ -37,7 +37,7 @@ export function flatMap<T extends object, K2 extends PropertyKey, V2>(
   mapper: (value: T[keyof T & string], key: keyof T & string, object: T) => Iterable<readonly [K2, V2]>
 ): { [K in K2]: V2 }
 export function flatMap(collection: object, ...rest: unknown[]): unknown {
-  return callForm('flatMap', FORMS, collection, rest)
+  return callForm(flatMap, FORMS, collection, rest)
 }
 flatMap.iterable = flatMapIterable
 flatMap.asyncIterable = flatMapAsyncIterable
