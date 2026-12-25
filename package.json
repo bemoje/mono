@@ -43,7 +43,6 @@
     "jiti": "^2.7.0",
     "knip": "^6.49.0",
     "prettier": "^3.10.1",
-    "prettier-plugin-powershell": "^2.2.1",
     "publint": "^0.3.25",
     "semver": "^7.8.6",
     "tsup": "^9.0.0",

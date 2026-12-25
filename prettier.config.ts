@@ -26,5 +26,4 @@ export default {
   useTabs: false,
   proseWrap: 'preserve',
   overrides: [{ files: ['*.jsonc', '*.json'], options: { trailingComma: 'none', printWidth: 80 } }],
-  plugins: ['prettier-plugin-powershell'],
 } satisfies StrictConfig
