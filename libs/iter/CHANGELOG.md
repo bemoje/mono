@@ -1,5 +1,11 @@
 # @bemoje/iter
 
+## 6.1.0
+
+### Minor Changes
+
+- ff4e886: The types of `sortBy` and `sortByAsync` can be imported by name: `AsyncSortOptions`, `RankOf`, `SortKey`, `SortKeys`, `SortOrder` and `Sortable`.
+
 ## 6.0.0
 
 ### Major Changes

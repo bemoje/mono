@@ -1,5 +1,11 @@
 # @bemoje/bfind
 
+## 4.0.7
+
+### Patch Changes
+
+- ff4e886: Rebuilt with the current versions of the libraries that are bundled into it.
+
 ## 4.0.6
 
 ### Patch Changes
