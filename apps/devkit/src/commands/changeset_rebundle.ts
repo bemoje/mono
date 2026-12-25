@@ -1,10 +1,10 @@
 import type { DevkitCommands } from '../lib/DevkitCommands'
-import { REBUNDLE_SUMMARY } from '@bemoje/monorepo/REBUNDLE_SUMMARY'
+import { REBUNDLE_SUMMARY } from '../lib/changeset/REBUNDLE_SUMMARY'
 import type { RunContextOf } from '@bemoje/cli/RunContextOf'
-import { getRepoChangesetStatus } from '@bemoje/monorepo/getRepoChangesetStatus'
-import { indentLines } from '@bemoje/monorepo/indentLines'
-import { listNeedingChangeset } from '@bemoje/monorepo/listNeedingChangeset'
-import { writeChangeset } from '@bemoje/monorepo/writeChangeset'
+import { getRepoChangesetStatus } from '../lib/changeset/getRepoChangesetStatus'
+import { indentLines } from '../lib/changeset/indentLines'
+import { listNeedingChangeset } from '../lib/changeset/listNeedingChangeset'
+import { writeChangeset } from '../lib/changeset/writeChangeset'
 
 /** `changeset rebundle`, step 2: one patch changeset for every app that is unreleased only because a lib it carries changed. */
 export async function changesetRebundleAction({

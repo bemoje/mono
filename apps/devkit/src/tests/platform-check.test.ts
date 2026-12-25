@@ -2,7 +2,7 @@ import { CheckFailedError } from '../lib/CheckFailedError'
 import type { DevkitSettings } from '@bemoje/monorepo/DevkitSettings'
 import type { LibPlatform } from '@bemoje/monorepo/LibPlatform'
 import type { Logger } from '@bemoje/node/Logger'
-import type { NodeTie } from '@bemoje/monorepo/NodeTie'
+import type { NodeTie } from '../lib/platform/NodeTie'
 import { Workspace } from '@bemoje/monorepo/Workspace'
 import { afterEach } from 'vitest'
 import { platformCheckAction } from '../commands/platform-check'
@@ -11,7 +11,7 @@ import { defineTags } from '@bemoje/tags/defineTags'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { getCopiedNameProblems } from '@bemoje/monorepo/getCopiedNameProblems'
-import { getLibNodeTies } from '@bemoje/monorepo/getLibNodeTies'
+import { getLibNodeTies } from '../lib/platform/getLibNodeTies'
 import { getWorkspaceProblems } from '@bemoje/monorepo/getWorkspaceProblems'
 import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
 import { it } from 'vitest'
@@ -28,7 +28,7 @@ vi.mock('@bemoje/monorepo/getRepoRootDirpath', () => {
 vi.mock('@bemoje/monorepo/getWorkspaces', () => {
   return { getWorkspaces: vi.fn() }
 })
-vi.mock('@bemoje/monorepo/getLibNodeTies', () => {
+vi.mock('../lib/platform/getLibNodeTies', () => {
   return { getLibNodeTies: vi.fn() }
 })
 vi.mock('@bemoje/monorepo/getWorkspaceProblems', () => {

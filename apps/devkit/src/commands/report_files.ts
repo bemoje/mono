@@ -4,7 +4,7 @@ import { filesTagged } from '@bemoje/tags/filesTagged'
 import { loadRepoGlobs } from '@bemoje/monorepo/loadRepoGlobs'
 import { loadRepoIndex } from '@bemoje/monorepo/loadRepoIndex'
 import { parseTagQuery } from '@bemoje/tags/parseTagQuery'
-import { printReport } from '../lib/printReport'
+import { printReport } from '../lib/report/printReport'
 
 /**
  * `dk report files <query...>`: prints the files of the repo that a query of tags selects, one a line: each word a tag

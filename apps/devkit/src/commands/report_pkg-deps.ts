@@ -1,9 +1,9 @@
 import type { DevkitCommands } from '../lib/DevkitCommands'
 import type { RunContextOf } from '@bemoje/cli/RunContextOf'
-import { createPkgDepsReport } from '@bemoje/monorepo/createPkgDepsReport'
+import { createPkgDepsReport } from '../lib/report/createPkgDepsReport'
 import { findWorkspace } from '@bemoje/monorepo/findWorkspace'
-import { printReport } from '../lib/printReport'
-import { renderTree } from '@bemoje/monorepo/renderTree'
+import { printReport } from '../lib/report/printReport'
+import { renderTree } from '../lib/report/renderTree'
 
 /**
  * `dk report pkg-deps [workspaces...]`: prints, per workspace, what it depends on and the workspaces that depend on it

@@ -1,6 +1,6 @@
-import type { BuildContext } from '@bemoje/monorepo/BuildContext'
+import type { BuildContext } from '../lib/build/BuildContext'
 import { Workspace } from '@bemoje/monorepo/Workspace'
-import { buildLib } from '../lib/buildLib'
+import { buildLib } from '../lib/build/buildLib'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'

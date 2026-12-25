@@ -4,7 +4,7 @@ import fs from 'fs-extra'
 import { getRepoRootDirpath } from './getRepoRootDirpath'
 import { getTypesPackageName } from './getTypesPackageName'
 import { isTypesPackageName } from './isTypesPackageName'
-import { splitNodeModulesPath } from './internal/splitNodeModulesPath'
+import { splitNodeModulesPath } from './splitNodeModulesPath'
 import upath from 'upath'
 
 /**

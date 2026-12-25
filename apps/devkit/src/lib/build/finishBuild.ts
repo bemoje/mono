@@ -1,0 +1,31 @@
+import type { BuildOutcome } from './BuildOutcome'
+import type { BuildRecord } from './BuildRecord'
+import type { Workspace } from '@bemoje/monorepo/Workspace'
+import type { WorkspaceLog } from '../WorkspaceLog'
+import colors from 'ansi-colors'
+import { moveWorkspaceBuild } from './moveWorkspaceBuild'
+
+/**
+ * The last step of a build that passed every check, of a lib and of an app alike: moves it from the dist folder of the
+ * workspace to .dist, and only then saves its build record, which is kept in .dist. A build that cannot be moved has
+ * failed: it stays in the workspace, and leaves no record that it is current.
+ *
+ * @param commitBeforeBuild - What `buildRecord.commitOfInputs()` gave before the build wrote anything.
+ */
+export async function finishBuild(
+  workspace: Workspace,
+  buildRecord: BuildRecord,
+  commitBeforeBuild: string | undefined,
+  log: WorkspaceLog
+): Promise<BuildOutcome> {
+  let finishedDir: string
+  try {
+    finishedDir = await moveWorkspaceBuild(workspace)
+  } catch (error) {
+    log.error(colors.red((error as Error).message))
+    return { status: 'failed' }
+  }
+  buildRecord.save(commitBeforeBuild)
+  log.log(colors.green(`✓ Moved to ${finishedDir}`))
+  return { status: 'built' }
+}

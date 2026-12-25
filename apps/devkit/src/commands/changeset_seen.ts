@@ -1,14 +1,14 @@
 import type { DevkitCommands } from '../lib/DevkitCommands'
 import type { RunContextOf } from '@bemoje/cli/RunContextOf'
-import { createSeenMarks } from '@bemoje/monorepo/createSeenMarks'
+import { createSeenMarks } from '../lib/changeset/createSeenMarks'
 import { failRun } from '../lib/failRun'
-import { getRepoChangesetStatus } from '@bemoje/monorepo/getRepoChangesetStatus'
-import { indentLines } from '@bemoje/monorepo/indentLines'
-import { pruneSeenMarks } from '@bemoje/monorepo/pruneSeenMarks'
-import { readSeenMarks } from '@bemoje/monorepo/readSeenMarks'
+import { getRepoChangesetStatus } from '../lib/changeset/getRepoChangesetStatus'
+import { indentLines } from '../lib/changeset/indentLines'
+import { pruneSeenMarks } from '../lib/changeset/pruneSeenMarks'
+import { readSeenMarks } from '../lib/changeset/readSeenMarks'
 import { selectWorkspaces } from '@bemoje/monorepo/selectWorkspaces'
 import { toError } from '@bemoje/object/toError'
-import { writeSeenMarks } from '@bemoje/monorepo/writeSeenMarks'
+import { writeSeenMarks } from '../lib/changeset/writeSeenMarks'
 
 /**
  * `changeset seen`, step 3 for a change that alters nothing: marks what is uncovered of the files of the selected

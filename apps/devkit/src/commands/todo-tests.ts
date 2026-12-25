@@ -1,8 +1,8 @@
 import { CheckFailedError } from '../lib/CheckFailedError'
 import type { DevkitCommands } from '../lib/DevkitCommands'
 import type { RunContextOf } from '@bemoje/cli/RunContextOf'
-import { findTodoTests } from '@bemoje/monorepo/findTodoTests'
-import { testFilesOfRepo } from '@bemoje/monorepo/testFilesOfRepo'
+import { findTodoTests } from '../lib/test/findTodoTests'
+import { testFilesOfRepo } from '../lib/test/testFilesOfRepo'
 
 /**
  * The command `todo-tests`: fails while a test file of the repo (`testFilesOfRepo`) holds a test that is only named

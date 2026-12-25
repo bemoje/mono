@@ -1,0 +1,39 @@
+import type { DependencySummary } from '@bemoje/monorepo/DependencySummary'
+import { createDependencyGraph } from '@bemoje/monorepo/createDependencyGraph'
+import { getWorkspaceDependencies } from './getWorkspaceDependencies'
+
+/**
+ * Per workspace, what it depends on (`internal` and `external`, followed through the repo; `node`, its own) and the
+ * workspaces that depend on it, directly or through others (`dependents`), sorted. Dependents are found over all
+ * workspaces, also when only some are reported.
+ *
+ * @param names - The package names of the workspaces to report. Default: every workspace.
+ */
+export async function createPkgDepsReport(
+  names?: readonly string[]
+): Promise<
+  Record<
+    string,
+    Pick<DependencySummary, 'internal' | 'external'> & { node: DependencySummary['builtin']; dependents: string[] }
+  >
+> {
+  const graph = await createDependencyGraph()
+  const dependents = new Map<string, string[]>()
+  for (const ws of graph.workspaces) {
+    for (const name of getWorkspaceDependencies(ws, graph, { recursive: true }).internal) {
+      dependents.set(name, [...(dependents.get(name) ?? []), ws.name])
+    }
+  }
+  const reported = names
+    ? graph.workspaces.filter((ws) => {
+        return names.includes(ws.name)
+      })
+    : graph.workspaces
+  return Object.fromEntries(
+    reported.map((ws) => {
+      const { internal, external } = getWorkspaceDependencies(ws, graph, { recursive: true })
+      const node = getWorkspaceDependencies(ws, graph).builtin
+      return [ws.name, { internal, external, node, dependents: (dependents.get(ws.name) ?? []).sort() }]
+    })
+  )
+}

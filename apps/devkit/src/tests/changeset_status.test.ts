@@ -1,14 +1,14 @@
-import type { ChangesetStatus } from '@bemoje/monorepo/ChangesetStatus'
+import type { ChangesetStatus } from '../lib/changeset/ChangesetStatus'
 import { afterEach } from 'vitest'
 import { changesetStatusAction } from '../commands/changeset_status'
 import { createRunContext } from './helpers/createRunContext'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
-import { getRepoChangesetStatus } from '@bemoje/monorepo/getRepoChangesetStatus'
+import { getRepoChangesetStatus } from '../lib/changeset/getRepoChangesetStatus'
 import { it } from 'vitest'
 import { vi } from 'vitest'
 
-vi.mock('@bemoje/monorepo/getRepoChangesetStatus')
+vi.mock('../lib/changeset/getRepoChangesetStatus')
 
 const privateNamed: ChangesetStatus['privateNamed'] = [
   { name: '@fix/p', changesets: [{ file: 'two.md', bump: 'minor', added: 'c2' }] },

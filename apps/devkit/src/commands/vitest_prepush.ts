@@ -1,9 +1,9 @@
 import type { DevkitCommands } from '../lib/DevkitCommands'
 import type { RunContextOf } from '@bemoje/cli/RunContextOf'
-import { getTestsDependentOnChangesSinceLastPush } from '@bemoje/monorepo/getTestsDependentOnChangesSinceLastPush'
-import { importGraphOfRepo } from '../lib/importGraphOfRepo'
-import { onlyTestsOfRepo } from '@bemoje/monorepo/onlyTestsOfRepo'
-import { runSelectedTests } from '../lib/runSelectedTests'
+import { getTestsDependentOnChangesSinceLastPush } from '../lib/test/getTestsDependentOnChangesSinceLastPush'
+import { importGraphOfRepo } from '../lib/test/importGraphOfRepo'
+import { onlyTestsOfRepo } from '../lib/test/onlyTestsOfRepo'
+import { runSelectedTests } from '../lib/test/runSelectedTests'
 
 /**
  * `dk vitest prepush`: runs the tests that the changes since the last push affect, or every test when the branch has

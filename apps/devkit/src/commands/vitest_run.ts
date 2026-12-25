@@ -1,6 +1,6 @@
 import type { DevkitCommands } from '../lib/DevkitCommands'
 import type { RunContextOf } from '@bemoje/cli/RunContextOf'
-import { runSelectedTests } from '../lib/runSelectedTests'
+import { runSelectedTests } from '../lib/test/runSelectedTests'
 
 /** `dk vitest run`: runs selected test files. */
 export async function vitestRunAction(

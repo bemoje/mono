@@ -1,5 +1,5 @@
 import type { Workspace } from '../Workspace'
-import { createTestWorkspace } from './helpers/createTestWorkspace'
+import { createTestWorkspace } from '../createTestWorkspace'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { getWorkspaces } from '../getWorkspaces'

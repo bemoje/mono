@@ -3,7 +3,7 @@ import type { RunContextOf } from '@bemoje/cli/RunContextOf'
 import { exitCodeOfRun } from '@bemoje/monorepo/exitCodeOfRun'
 import { getPackageManager } from '@bemoje/monorepo/getPackageManager'
 import { runProgramCallOnTerminal } from '@bemoje/monorepo/runProgramCallOnTerminal'
-import { toWorkspaceName } from '@bemoje/monorepo/toWorkspaceName'
+import { toWorkspaceName } from '../lib/toWorkspaceName'
 
 /**
  * `for workspace <workspace> <command> [...args]`: runs a command of the package manager of the repo

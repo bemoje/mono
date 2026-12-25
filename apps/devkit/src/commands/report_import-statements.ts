@@ -1,7 +1,7 @@
 import type { DevkitCommands } from '../lib/DevkitCommands'
 import type { RunContextOf } from '@bemoje/cli/RunContextOf'
 import { listLibImports } from '@bemoje/monorepo/listLibImports'
-import { printReport } from '../lib/printReport'
+import { printReport } from '../lib/report/printReport'
 
 /** `dk report import-statements`: prints an import statement for each export of every lib (`listLibImports`). */
 export async function reportImportStatementsAction({

@@ -1,6 +1,6 @@
-import { typecheck } from '@bemoje/monorepo/typecheck'
+import { typecheckRepo } from '../lib/tools/typecheckRepo'
 
 /** `dk typecheck`: typechecks the repo, .vue files included. */
 export async function typecheckAction(): Promise<void> {
-  await typecheck()
+  await typecheckRepo()
 }

@@ -1,9 +1,9 @@
 import type { DevkitCommands } from '../lib/DevkitCommands'
 import type { RunContextOf } from '@bemoje/cli/RunContextOf'
 import { getPackageManager } from '@bemoje/monorepo/getPackageManager'
-import { renderFilesOfNewLib } from '@bemoje/monorepo/renderFilesOfNewLib'
+import { renderFilesOfNewLib } from '../lib/scaffold/renderFilesOfNewLib'
 import { runInstall } from '@bemoje/monorepo/runInstall'
-import { writeFilesOfNewLib } from '@bemoje/monorepo/writeFilesOfNewLib'
+import { writeFilesOfNewLib } from '../lib/scaffold/writeFilesOfNewLib'
 
 /** `dk create-libs-workspace <workspace>`: creates a new library in the libs folder, named by the argument. */
 export async function createLibsWorkspaceAction({

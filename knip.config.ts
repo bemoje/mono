@@ -46,7 +46,7 @@ export default {
   // below does not also get the settings of the pattern that matches it ("apps/*"): what it needs of them is repeated.
   workspaces: {
     '.': {
-      // The `typecheck` of `@bemoje/monorepo` starts vue-tsc when `tools.typescript.checker` of repo.config.ts is 'vue-tsc', and
+      // The `typecheckRepo` of devkit starts vue-tsc when `tools.typescript.checker` of repo.config.ts is 'vue-tsc', and
       // `dk build` starts publint and attw (the bin of @arethetypeswrong/cli) from node_modules: nothing imports
       // them and no script names them.
       ignoreDependencies: ['vue-tsc', 'publint', '@arethetypeswrong/cli'],

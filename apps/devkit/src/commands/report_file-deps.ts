@@ -1,8 +1,8 @@
 import type { DevkitCommands } from '../lib/DevkitCommands'
 import type { RunContextOf } from '@bemoje/cli/RunContextOf'
-import { createFileDepsReport } from '@bemoje/monorepo/createFileDepsReport'
-import { printReport } from '../lib/printReport'
-import { renderTree } from '@bemoje/monorepo/renderTree'
+import { createFileDepsReport } from '../lib/report/createFileDepsReport'
+import { printReport } from '../lib/report/printReport'
+import { renderTree } from '../lib/report/renderTree'
 
 /**
  * `dk report file-deps <filepaths...>`: prints what the imports of the files lead to, and the files that import

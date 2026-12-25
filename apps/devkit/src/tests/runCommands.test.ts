@@ -1,7 +1,7 @@
 import { Command } from '@bemoje/cli/Command'
 import type { RunContext } from '@bemoje/cli/RunContext'
 import { afterEach } from 'vitest'
-import { applyColorRule } from '@bemoje/monorepo/applyColorRule'
+import { applyColorRule } from '../lib/applyColorRule'
 import { beforeEach } from 'vitest'
 import colors from 'ansi-colors'
 import { describe } from 'vitest'

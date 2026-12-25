@@ -3,9 +3,9 @@ import type { RunContextOf } from '@bemoje/cli/RunContextOf'
 import { findWorkspace } from '@bemoje/monorepo/findWorkspace'
 import { getUnusedExports } from '@bemoje/monorepo/getUnusedExports'
 import { getUnusedExportsWorkspaces } from '@bemoje/monorepo/getUnusedExportsWorkspaces'
-import { printReport } from '../lib/printReport'
-import { renderUnusedExports } from '@bemoje/monorepo/renderUnusedExports'
-import { toUnusedExportsJson } from '@bemoje/monorepo/toUnusedExportsJson'
+import { printReport } from '../lib/report/printReport'
+import { renderUnusedExports } from '../lib/report/renderUnusedExports'
+import { toUnusedExportsJson } from '../lib/report/toUnusedExportsJson'
 
 /**
  * `dk report unused-exports [workspace]`: prints what nothing uses (`getUnusedExports`, `renderUnusedExports`), per lib

@@ -1,9 +1,9 @@
 import type { DevkitCommands } from '../lib/DevkitCommands'
 import type { RunContextOf } from '@bemoje/cli/RunContextOf'
-import { describeDependencyRangeChanges } from '@bemoje/monorepo/describeDependencyRangeChanges'
+import { describeDependencyRangeChanges } from '../lib/dependencies/describeDependencyRangeChanges'
 import { exitCodeOfRun } from '@bemoje/monorepo/exitCodeOfRun'
-import { getHeldRangeWarnings } from '@bemoje/monorepo/getHeldRangeWarnings'
-import { getDependencyRanges } from '@bemoje/monorepo/getDependencyRanges'
+import { getHeldRangeWarnings } from '../lib/dependencies/getHeldRangeWarnings'
+import { getDependencyRanges } from '../lib/dependencies/getDependencyRanges'
 import { runConstraints } from '@bemoje/monorepo/runConstraints'
 import { runInstall } from '@bemoje/monorepo/runInstall'
 

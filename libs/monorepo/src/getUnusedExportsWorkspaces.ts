@@ -1,4 +1,4 @@
-import { IsPlayground } from './internal/IsPlayground'
+import { IsPlayground } from './IsPlayground'
 import type { Workspace } from './Workspace'
 import { getWorkspaces } from './getWorkspaces'
 

@@ -5,7 +5,7 @@ import type { RunContextOf } from '@bemoje/cli/RunContextOf'
 import { describeFailedRun } from '@bemoje/monorepo/describeFailedRun'
 import fs from 'fs'
 import { getPackageManager } from '@bemoje/monorepo/getPackageManager'
-import { listCleanInstallPaths } from '@bemoje/monorepo/listCleanInstallPaths'
+import { listCleanInstallPaths } from '../lib/dependencies/listCleanInstallPaths'
 import { runProgramCallOnTerminal } from '@bemoje/monorepo/runProgramCallOnTerminal'
 
 /**

@@ -1,9 +1,9 @@
 import type { DevkitCommands } from '../lib/DevkitCommands'
 import type { RunContextOf } from '@bemoje/cli/RunContextOf'
-import { countRepoReportFiles } from '@bemoje/monorepo/countRepoReportFiles'
-import { createRepoReport } from '@bemoje/monorepo/createRepoReport'
-import { printReport } from '../lib/printReport'
-import { renderRepoReport } from '@bemoje/monorepo/renderRepoReport'
+import { countRepoReportFiles } from '../lib/report/countRepoReportFiles'
+import { createRepoReport } from '../lib/report/createRepoReport'
+import { printReport } from '../lib/report/printReport'
+import { renderRepoReport } from '../lib/report/renderRepoReport'
 
 /**
  * `dk report details`: prints what the repo says of itself in its repo.config.ts and what follows from it, as devkit has it

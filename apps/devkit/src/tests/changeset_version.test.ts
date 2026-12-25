@@ -1,19 +1,19 @@
-import type { ChangesetStatus } from '@bemoje/monorepo/ChangesetStatus'
-import type { ChangesetStatusRow } from '@bemoje/monorepo/ChangesetStatusRow'
+import type { ChangesetStatus } from '../lib/changeset/ChangesetStatus'
+import type { ChangesetStatusRow } from '../lib/changeset/ChangesetStatusRow'
 import { afterEach } from 'vitest'
 import { changesetVersionAction } from '../commands/changeset_version'
 import { createRunContext } from './helpers/createRunContext'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
-import { getRepoChangesetStatus } from '@bemoje/monorepo/getRepoChangesetStatus'
+import { getRepoChangesetStatus } from '../lib/changeset/getRepoChangesetStatus'
 import { it } from 'vitest'
-import { runChangesetCli } from '@bemoje/monorepo/runChangesetCli'
+import { runChangesetCli } from '../lib/changeset/runChangesetCli'
 import { runInstall } from '@bemoje/monorepo/runInstall'
 import { vi } from 'vitest'
-import { writeSeenMarks } from '@bemoje/monorepo/writeSeenMarks'
+import { writeSeenMarks } from '../lib/changeset/writeSeenMarks'
 
-vi.mock('@bemoje/monorepo/getRepoChangesetStatus')
-vi.mock('@bemoje/monorepo/readSeenMarks', () => {
+vi.mock('../lib/changeset/getRepoChangesetStatus')
+vi.mock('../lib/changeset/readSeenMarks', () => {
   return {
     readSeenMarks: () => {
       return {}
@@ -21,9 +21,9 @@ vi.mock('@bemoje/monorepo/readSeenMarks', () => {
   }
 })
 vi.mock('@bemoje/monorepo/runInstall')
-vi.mock('@bemoje/monorepo/writeSeenMarks')
+vi.mock('../lib/changeset/writeSeenMarks')
 vi.mock('@bemoje/run/runProgram')
-vi.mock('@bemoje/monorepo/runChangesetCli')
+vi.mock('../lib/changeset/runChangesetCli')
 
 const unreleased = {
   versionCommit: 'r1',

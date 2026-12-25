@@ -1,5 +1,5 @@
 import { createLibIndexFiles } from '../createLibIndexFiles'
-import { createTestWorkspace } from './helpers/createTestWorkspace'
+import { createTestWorkspace } from '../createTestWorkspace'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import fs from 'fs-extra'

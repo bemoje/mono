@@ -13,7 +13,7 @@ import { getRepoRootDirpath } from './getRepoRootDirpath'
 import { getWorkspaceSrcDirpaths } from './getWorkspaceSrcDirpaths'
 import { getWorkspaces } from './getWorkspaces'
 import { loadDependencyCruiser } from './internal/loadDependencyCruiser'
-import { splitNodeModulesPath } from './internal/splitNodeModulesPath'
+import { splitNodeModulesPath } from './splitNodeModulesPath'
 import upath from 'upath'
 
 const NODE_MODULES = `${repo.paths.nodeModules}/`

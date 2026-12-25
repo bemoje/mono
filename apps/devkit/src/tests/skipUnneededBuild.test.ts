@@ -1,4 +1,4 @@
-import type { BuildRecord } from '@bemoje/monorepo/BuildRecord'
+import type { BuildRecord } from '../lib/build/BuildRecord'
 import { Workspace } from '@bemoje/monorepo/Workspace'
 import type { WorkspaceLog } from '../lib/WorkspaceLog'
 import { afterEach } from 'vitest'
@@ -6,7 +6,7 @@ import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { getPublishedVersion } from '@bemoje/monorepo/getPublishedVersion'
 import { it } from 'vitest'
-import { skipUnneededBuild } from '../lib/skipUnneededBuild'
+import { skipUnneededBuild } from '../lib/build/skipUnneededBuild'
 import { vi } from 'vitest'
 
 vi.mock('@bemoje/monorepo/getPublishedVersion', () => {

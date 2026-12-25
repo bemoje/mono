@@ -6,7 +6,7 @@ import type { RunContextOf } from '@bemoje/cli/RunContextOf'
 import { exitCodeOfRun } from '@bemoje/monorepo/exitCodeOfRun'
 import fs from 'fs-extra'
 import { loadRepoGlobs } from '@bemoje/monorepo/loadRepoGlobs'
-import { renderReadmes } from '@bemoje/monorepo/renderReadmes'
+import { renderReadmes } from '../lib/readme/renderReadmes'
 import { runNpmBin } from '@bemoje/run/runNpmBin'
 
 /**

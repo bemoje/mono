@@ -1,12 +1,12 @@
-import type { DependencyRange } from '@bemoje/monorepo/DependencyRange'
+import type { DependencyRange } from '../lib/dependencies/DependencyRange'
 import { afterEach } from 'vitest'
 import { beforeEach } from 'vitest'
 import { constraintsAction } from '../commands/constraints'
 import { createRunContext } from './helpers/createRunContext'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
-import { getDependencyRanges } from '@bemoje/monorepo/getDependencyRanges'
-import { getHeldRangeWarnings } from '@bemoje/monorepo/getHeldRangeWarnings'
+import { getDependencyRanges } from '../lib/dependencies/getDependencyRanges'
+import { getHeldRangeWarnings } from '../lib/dependencies/getHeldRangeWarnings'
 import { it } from 'vitest'
 import { runConstraints } from '@bemoje/monorepo/runConstraints'
 import { runInstall } from '@bemoje/monorepo/runInstall'
@@ -14,8 +14,8 @@ import { vi } from 'vitest'
 
 vi.mock('@bemoje/monorepo/runConstraints')
 vi.mock('@bemoje/monorepo/runInstall')
-vi.mock('@bemoje/monorepo/getDependencyRanges')
-vi.mock('@bemoje/monorepo/getHeldRangeWarnings')
+vi.mock('../lib/dependencies/getDependencyRanges')
+vi.mock('../lib/dependencies/getHeldRangeWarnings')
 
 const range = (workspace: string, range: string): DependencyRange => {
   return { workspace, field: 'dependencies', name: 'x', range }

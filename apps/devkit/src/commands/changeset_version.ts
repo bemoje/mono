@@ -1,14 +1,14 @@
 import type { DevkitCommands } from '../lib/DevkitCommands'
 import type { RunContextOf } from '@bemoje/cli/RunContextOf'
 import { exitCodeOfRun } from '@bemoje/monorepo/exitCodeOfRun'
-import { getRepoChangesetStatus } from '@bemoje/monorepo/getRepoChangesetStatus'
-import { printChangesetStatus } from '../lib/printChangesetStatus'
-import { pruneSeenMarks } from '@bemoje/monorepo/pruneSeenMarks'
-import { readSeenMarks } from '@bemoje/monorepo/readSeenMarks'
-import { runChangesetCliOnTerminal } from '@bemoje/monorepo/runChangesetCliOnTerminal'
+import { getRepoChangesetStatus } from '../lib/changeset/getRepoChangesetStatus'
+import { printChangesetStatus } from '../lib/changeset/printChangesetStatus'
+import { pruneSeenMarks } from '../lib/changeset/pruneSeenMarks'
+import { readSeenMarks } from '../lib/changeset/readSeenMarks'
+import { runChangesetCliOnTerminal } from '../lib/changeset/runChangesetCliOnTerminal'
 import { runInstall } from '@bemoje/monorepo/runInstall'
 import { runProgram } from '@bemoje/run/runProgram'
-import { writeSeenMarks } from '@bemoje/monorepo/writeSeenMarks'
+import { writeSeenMarks } from '../lib/changeset/writeSeenMarks'
 
 /**
  * `changeset version`, step 5: applies the changesets, refusing on a DOUBLE BUMP or a private or unknown workspace in a

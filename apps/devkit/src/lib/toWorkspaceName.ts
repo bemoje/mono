@@ -1,0 +1,9 @@
+import { findWorkspace } from '@bemoje/monorepo/findWorkspace'
+
+/**
+ * Lets a workspace be named by its directory name or its path from the repo root: 'string' and 'libs/string' become
+ * '@bemoje/string'. Anything else (a package name, a glob) is returned as it is.
+ */
+export function toWorkspaceName(name: string): string {
+  return findWorkspace(name)?.name ?? name
+}

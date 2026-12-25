@@ -1,14 +1,14 @@
-import type { OutdatedDependency } from '@bemoje/monorepo/OutdatedDependency'
+import type { OutdatedDependency } from '../lib/dependencies/OutdatedDependency'
 import { afterEach } from 'vitest'
 import { createRunContext } from './helpers/createRunContext'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
-import { getOutdatedDependencies } from '@bemoje/monorepo/getOutdatedDependencies'
+import { getOutdatedDependencies } from '../lib/dependencies/getOutdatedDependencies'
 import { it } from 'vitest'
 import { outdatedAction } from '../commands/outdated'
 import { vi } from 'vitest'
 
-vi.mock('@bemoje/monorepo/getOutdatedDependencies')
+vi.mock('../lib/dependencies/getOutdatedDependencies')
 
 const both: OutdatedDependency = {
   name: '@fix/both',

@@ -1,10 +1,10 @@
 import type { DevkitCommands } from '../lib/DevkitCommands'
 import type { RunContext } from '@bemoje/cli/RunContext'
 import type { RunContextOf } from '@bemoje/cli/RunContextOf'
-import { deleteEmptyWorkspaceFiles } from '@bemoje/monorepo/deleteEmptyWorkspaceFiles'
-import { removeLeftoverWorktreeFolders } from '@bemoje/monorepo/removeLeftoverWorktreeFolders'
-import { replaceEmDashesInRepoFiles } from '@bemoje/monorepo/replaceEmDashesInRepoFiles'
-import { writeLibIndexFiles } from '@bemoje/monorepo/writeLibIndexFiles'
+import { deleteEmptyWorkspaceFiles } from '../lib/cleanup/deleteEmptyWorkspaceFiles'
+import { removeLeftoverWorktreeFolders } from '../lib/cleanup/removeLeftoverWorktreeFolders'
+import { replaceEmDashesInRepoFiles } from '../lib/cleanup/replaceEmDashesInRepoFiles'
+import { writeLibIndexFiles } from '../lib/cleanup/writeLibIndexFiles'
 
 const LIB_EXPORTS_RULE =
   'the rule of what a lib exports (one export a file, named as the file, values in src/ and types in src/types/)'

@@ -1,6 +1,6 @@
 import type { DevkitCommands } from '../lib/DevkitCommands'
 import type { RunContextOf } from '@bemoje/cli/RunContextOf'
-import { runVitest } from '../lib/runVitest'
+import { runVitest } from '../lib/test/runVitest'
 
 /**
  * `dk vitest prepublish`: runs every test with coverage: vitest fails for each file that is not covered in full. Its

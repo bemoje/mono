@@ -1,7 +1,7 @@
 import type { RunContext } from '@bemoje/cli/RunContext'
 import { ExecaError } from '@bemoje/run/ExecaError'
 import { afterEach } from 'vitest'
-import { checkTestsRan } from '../lib/checkTestsRan'
+import { checkTestsRan } from '../lib/test/checkTestsRan'
 import { beforeEach } from 'vitest'
 import colors from 'ansi-colors'
 import { createRunContext } from './helpers/createRunContext'
@@ -16,7 +16,7 @@ import { vitestRunAction } from '../commands/vitest_run'
 vi.mock('@bemoje/run/runNpmBin', () => {
   return { runNpmBin: vi.fn() }
 })
-vi.mock('../lib/checkTestsRan', () => {
+vi.mock('../lib/test/checkTestsRan', () => {
   return { checkTestsRan: vi.fn() }
 })
 vi.mock('fs-extra', () => {

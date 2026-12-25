@@ -1,8 +1,8 @@
 import type { DevkitCommands } from '../lib/DevkitCommands'
 import type { RunContextOf } from '@bemoje/cli/RunContextOf'
 import { createDependencyGraph } from '@bemoje/monorepo/createDependencyGraph'
-import { getWorkspaceDependencies } from '@bemoje/monorepo/getWorkspaceDependencies'
-import { printReport } from '../lib/printReport'
+import { getWorkspaceDependencies } from '../lib/report/getWorkspaceDependencies'
+import { printReport } from '../lib/report/printReport'
 
 /** `dk report node-deps`: prints the built-in modules of node that each workspace imports, those with any first. */
 export async function reportNodeDepsAction({

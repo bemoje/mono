@@ -1,0 +1,30 @@
+import repo from '../../../../../repo.config.ts'
+import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
+import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
+import { globSync } from 'glob'
+import upath from 'upath'
+
+/**
+ * The empty files (0 bytes) in the folders of the workspaces, as paths from the repo root, sorted. What is installed
+ * or built is left out: node_modules and dist.
+ */
+export function getEmptyWorkspaceFiles(): string[] {
+  const root = getRepoRootDirpath()
+  return getWorkspaces()
+    .flatMap((workspace) => {
+      return globSync(`${workspace.path}/**/*`, {
+        cwd: root,
+        dot: true,
+        withFileTypes: true,
+        stat: true,
+        ignore: [`**/${repo.paths.nodeModules}/**`, `**/${repo.workspace.build}/**`],
+      })
+    })
+    .filter((entry) => {
+      return entry.isFile() && entry.size === 0
+    })
+    .map((entry) => {
+      return upath.relative(root, entry.fullpath())
+    })
+    .sort()
+}

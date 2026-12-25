@@ -1,6 +1,6 @@
 import { CheckFailedError } from '../lib/CheckFailedError'
 import { afterEach } from 'vitest'
-import { checkTestsRan } from '../lib/checkTestsRan'
+import { checkTestsRan } from '../lib/test/checkTestsRan'
 import { describe } from 'vitest'
 import { expandGlobs } from '@bemoje/tasks/expandGlobs'
 import { expect } from 'vitest'

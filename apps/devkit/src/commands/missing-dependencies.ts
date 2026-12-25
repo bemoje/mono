@@ -5,7 +5,7 @@ import type { RunContext } from '@bemoje/cli/RunContext'
 import type { RunContextOf } from '@bemoje/cli/RunContextOf'
 import type { RunPackageManagerOptions } from '@bemoje/run/RunPackageManagerOptions'
 import { describeFailedRun } from '@bemoje/monorepo/describeFailedRun'
-import { getRepoMissingDependencyCommands } from '@bemoje/monorepo/getRepoMissingDependencyCommands'
+import { getRepoMissingDependencyCommands } from '../lib/dependencies/getRepoMissingDependencyCommands'
 import { toError } from '@bemoje/object/toError'
 
 /**

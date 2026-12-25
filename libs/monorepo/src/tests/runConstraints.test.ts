@@ -1,4 +1,4 @@
-import { PACKAGE_MANAGERS } from '../internal/PACKAGE_MANAGERS'
+import { PACKAGE_MANAGERS } from '../PACKAGE_MANAGERS'
 import { RUN_FUNCTION_OF_PACKAGE_MANAGER } from '../RUN_FUNCTION_OF_PACKAGE_MANAGER'
 import { afterEach } from 'vitest'
 import { describe } from 'vitest'

@@ -1,7 +1,7 @@
 import type { DevkitCommands } from '../lib/DevkitCommands'
 import type { RunContextOf } from '@bemoje/cli/RunContextOf'
-import { getOutdatedDependencies } from '@bemoje/monorepo/getOutdatedDependencies'
-import { renderOutdatedDependencies } from '@bemoje/monorepo/renderOutdatedDependencies'
+import { getOutdatedDependencies } from '../lib/dependencies/getOutdatedDependencies'
+import { renderOutdatedDependencies } from '../lib/dependencies/renderOutdatedDependencies'
 
 /**
  * Prints the outdated dependencies of every workspace (`getOutdatedDependencies`, `renderOutdatedDependencies`). Exits

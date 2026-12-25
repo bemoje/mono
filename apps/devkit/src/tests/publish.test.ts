@@ -5,16 +5,16 @@ import { createRunContext } from './helpers/createRunContext'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import fs from 'fs-extra'
-import { getPrivateWorkspaceDependencies } from '@bemoje/monorepo/getPrivateWorkspaceDependencies'
+import { getPrivateWorkspaceDependencies } from '../lib/publish/getPrivateWorkspaceDependencies'
 import { getPublishedVersion } from '@bemoje/monorepo/getPublishedVersion'
 import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
 import { it } from 'vitest'
 import { publishAction } from '../commands/publish'
-import { runChangesetCli } from '@bemoje/monorepo/runChangesetCli'
+import { runChangesetCli } from '../lib/changeset/runChangesetCli'
 import { runProgram } from '@bemoje/run/runProgram'
 import { selectWorkspaces } from '@bemoje/monorepo/selectWorkspaces'
 import { vi } from 'vitest'
-import { waitUntilNpmPublishUpdatesRegistry } from '@bemoje/monorepo/waitUntilNpmPublishUpdatesRegistry'
+import { waitUntilNpmPublishUpdatesRegistry } from '../lib/publish/waitUntilNpmPublishUpdatesRegistry'
 
 vi.mock('fs-extra', () => {
   return {
@@ -30,7 +30,7 @@ vi.mock('fs-extra', () => {
     },
   }
 })
-vi.mock('@bemoje/monorepo/getPrivateWorkspaceDependencies')
+vi.mock('../lib/publish/getPrivateWorkspaceDependencies')
 vi.mock('@bemoje/monorepo/getPublishedVersion')
 vi.mock('@bemoje/monorepo/getRepoRootDirpath', () => {
   return {
@@ -41,9 +41,9 @@ vi.mock('@bemoje/monorepo/getRepoRootDirpath', () => {
 })
 vi.mock('@bemoje/monorepo/getWorkspaces')
 vi.mock('@bemoje/monorepo/selectWorkspaces')
-vi.mock('@bemoje/monorepo/waitUntilNpmPublishUpdatesRegistry')
+vi.mock('../lib/publish/waitUntilNpmPublishUpdatesRegistry')
 vi.mock('@bemoje/run/runProgram')
-vi.mock('@bemoje/monorepo/runChangesetCli')
+vi.mock('../lib/changeset/runChangesetCli')
 
 const workspace = (name: string, packageJson: object = {}) => {
   return new Workspace({

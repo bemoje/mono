@@ -1,7 +1,7 @@
 import type { DevkitCommands } from '../lib/DevkitCommands'
 import type { RunContextOf } from '@bemoje/cli/RunContextOf'
-import { getMostImportedFiles } from '@bemoje/monorepo/getMostImportedFiles'
-import { printReport } from '../lib/printReport'
+import { getMostImportedFiles } from '../lib/report/getMostImportedFiles'
+import { printReport } from '../lib/report/printReport'
 
 /**
  * `dk report imported-files [n]`: prints the `n` files of the repo that are imported most, each with how often

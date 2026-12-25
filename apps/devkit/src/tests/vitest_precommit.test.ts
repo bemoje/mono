@@ -1,34 +1,34 @@
 import type { RunContext } from '@bemoje/cli/RunContext'
 import { ExecaError } from '@bemoje/run/ExecaError'
 import { afterEach } from 'vitest'
-import { checkTestsRan } from '../lib/checkTestsRan'
+import { checkTestsRan } from '../lib/test/checkTestsRan'
 import { beforeEach } from 'vitest'
 import colors from 'ansi-colors'
 import { createRunContext } from './helpers/createRunContext'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import fs from 'fs-extra'
-import { getTestsDependentOnChangesSinceLastCommit } from '@bemoje/monorepo/getTestsDependentOnChangesSinceLastCommit'
-import { importGraphOfRepo } from '../lib/importGraphOfRepo'
+import { getTestsDependentOnChangesSinceLastCommit } from '../lib/test/getTestsDependentOnChangesSinceLastCommit'
+import { importGraphOfRepo } from '../lib/test/importGraphOfRepo'
 import { it } from 'vitest'
 import { runNpmBin } from '@bemoje/run/runNpmBin'
-import { testFilesOfRepo } from '@bemoje/monorepo/testFilesOfRepo'
+import { testFilesOfRepo } from '../lib/test/testFilesOfRepo'
 import { vi } from 'vitest'
 import { vitestPrecommitAction } from '../commands/vitest_precommit'
 
 vi.mock('@bemoje/run/runNpmBin', () => {
   return { runNpmBin: vi.fn() }
 })
-vi.mock('@bemoje/monorepo/getTestsDependentOnChangesSinceLastCommit', () => {
+vi.mock('../lib/test/getTestsDependentOnChangesSinceLastCommit', () => {
   return { getTestsDependentOnChangesSinceLastCommit: vi.fn() }
 })
-vi.mock('../lib/importGraphOfRepo', () => {
+vi.mock('../lib/test/importGraphOfRepo', () => {
   return { importGraphOfRepo: vi.fn() }
 })
-vi.mock('../lib/checkTestsRan', () => {
+vi.mock('../lib/test/checkTestsRan', () => {
   return { checkTestsRan: vi.fn() }
 })
-vi.mock('@bemoje/monorepo/testFilesOfRepo', () => {
+vi.mock('../lib/test/testFilesOfRepo', () => {
   return { testFilesOfRepo: vi.fn() }
 })
 vi.mock('fs-extra', () => {

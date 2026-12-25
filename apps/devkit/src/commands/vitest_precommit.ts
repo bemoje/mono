@@ -1,9 +1,9 @@
 import type { DevkitCommands } from '../lib/DevkitCommands'
 import type { RunContextOf } from '@bemoje/cli/RunContextOf'
-import { getTestsDependentOnChangesSinceLastCommit } from '@bemoje/monorepo/getTestsDependentOnChangesSinceLastCommit'
-import { importGraphOfRepo } from '../lib/importGraphOfRepo'
-import { onlyTestsOfRepo } from '@bemoje/monorepo/onlyTestsOfRepo'
-import { runSelectedTests } from '../lib/runSelectedTests'
+import { getTestsDependentOnChangesSinceLastCommit } from '../lib/test/getTestsDependentOnChangesSinceLastCommit'
+import { importGraphOfRepo } from '../lib/test/importGraphOfRepo'
+import { onlyTestsOfRepo } from '../lib/test/onlyTestsOfRepo'
+import { runSelectedTests } from '../lib/test/runSelectedTests'
 
 /**
  * `dk vitest precommit`: runs the tests that the changes since the last commit affect; what vitest prints is held (not
