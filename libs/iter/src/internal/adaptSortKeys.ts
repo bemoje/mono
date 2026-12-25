@@ -1,5 +1,5 @@
-import type { SortKey } from './SortKey'
-import type { SortKeys } from './SortKeys'
+import type { SortKey } from '../types/SortKey'
+import type { SortKeys } from '../types/SortKeys'
 import { resolveSortKey } from './resolveSortKey'
 
 type Adapt<From extends unknown[], To extends unknown[]> = (

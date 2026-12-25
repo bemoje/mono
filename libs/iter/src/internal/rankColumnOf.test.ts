@@ -1,4 +1,4 @@
-import type { SortOrder } from './SortOrder'
+import type { SortOrder } from '../types/SortOrder'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'

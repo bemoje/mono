@@ -1,4 +1,4 @@
-import type { SortKeys } from './internal/SortKeys'
+import type { SortKeys } from './types/SortKeys'
 import { callForm } from './internal/callForm'
 import { sortArrayBy } from './core/sortArrayBy'
 import { sortAsyncIterableBy } from './core/sortAsyncIterableBy'

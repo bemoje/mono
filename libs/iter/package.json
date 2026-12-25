@@ -73,6 +73,13 @@
     "./sortBy": "./src/sortBy.ts",
     "./sortByAsync": "./src/sortByAsync.ts",
     "./sortKeys": "./src/sortKeys.ts",
-    "./toObject": "./src/toObject.ts"
+    "./toObject": "./src/toObject.ts",
+    "./AsyncSortOptions": "./src/types/AsyncSortOptions.ts",
+    "./RankColumn": "./src/types/RankColumn.ts",
+    "./RankOf": "./src/types/RankOf.ts",
+    "./SortKey": "./src/types/SortKey.ts",
+    "./SortKeys": "./src/types/SortKeys.ts",
+    "./SortOrder": "./src/types/SortOrder.ts",
+    "./Sortable": "./src/types/Sortable.ts"
   }
 }

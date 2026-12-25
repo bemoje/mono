@@ -1,4 +1,4 @@
-import type { SortKeys } from '../internal/SortKeys'
+import type { SortKeys } from '../types/SortKeys'
 import { adaptSortKeys } from '../internal/adaptSortKeys'
 import { objectOf } from '../internal/objectOf'
 import { pairsOfObject } from '../internal/pairsOfObject'

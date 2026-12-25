@@ -1,4 +1,4 @@
-import type { SortOrder } from './SortOrder'
+import type { SortOrder } from '../types/SortOrder'
 import { rankColumnOf } from './rankColumnOf'
 import { sortByRankColumns } from './sortByRankColumns'
 

@@ -1,5 +1,5 @@
-import type { AsyncSortOptions } from '../internal/AsyncSortOptions'
-import type { RankOf } from '../internal/RankOf'
+import type { AsyncSortOptions } from '../types/AsyncSortOptions'
+import type { RankOf } from '../types/RankOf'
 import { objectOf } from '../internal/objectOf'
 import { pairsOfObject } from '../internal/pairsOfObject'
 import { sortArrayByAsync } from './sortArrayByAsync'

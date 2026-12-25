@@ -1,5 +1,5 @@
-import type { RankOf } from '../internal/RankOf'
-import type { SortOrder } from '../internal/SortOrder'
+import type { RankOf } from '../types/RankOf'
+import type { SortOrder } from '../types/SortOrder'
 import { sortIterableByAsync } from './sortIterableByAsync'
 
 /**

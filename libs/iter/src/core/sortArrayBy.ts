@@ -1,4 +1,4 @@
-import type { SortKeys } from '../internal/SortKeys'
+import type { SortKeys } from '../types/SortKeys'
 import { rankColumnOf } from '../internal/rankColumnOf'
 import { resolveSortKey } from '../internal/resolveSortKey'
 import { sortByRankColumns } from '../internal/sortByRankColumns'

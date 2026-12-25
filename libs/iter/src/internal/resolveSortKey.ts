@@ -1,5 +1,5 @@
-import type { SortKey } from './SortKey'
-import type { SortOrder } from './SortOrder'
+import type { SortKey } from '../types/SortKey'
+import type { SortOrder } from '../types/SortOrder'
 
 /**
  * A key of `sortBy` as its selector and its order: a key that is a selector or the name of a property has no order,
