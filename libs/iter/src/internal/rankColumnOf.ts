@@ -1,4 +1,4 @@
-import type { RankColumn } from '../types/RankColumn'
+import type { RankColumn } from './RankColumn'
 import type { SortOrder } from '../types/SortOrder'
 import { compareDigitRuns } from './compareDigitRuns'
 import { compareValues } from './compareValues'

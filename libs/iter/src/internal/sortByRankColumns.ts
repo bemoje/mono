@@ -1,4 +1,4 @@
-import type { RankColumn } from '../types/RankColumn'
+import type { RankColumn } from './RankColumn'
 
 /**
  * The values in the order of their ranks, a new array: by the first column, then by the next where that one ranks two
