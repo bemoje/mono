@@ -522,6 +522,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@bemoje/spreadsheet@workspace:libs/spreadsheet"
   dependencies:
+    "@bemoje/regex": "workspace:^"
     tsup: "npm:^9.0.0"
   languageName: unknown
   linkType: soft

@@ -9,6 +9,7 @@ File system utilities for reading, updating, and managing files and directories.
 <!-- EXPORTS_START generated, overwritten -->
 
 - [**deleteOlderThan**](./src/deleteOlderThan.ts): Delete files older than a given timestamp
+- [**downloadFile**](./src/downloadFile.ts): Downloads a file and returns its filepath, or the Error if it fails. The file is only created or replaced once the download is complete.
 - [**getFileAge**](./src/getFileAge.ts): Retrieves the age of a file in milliseconds.
 - [**getFirstFileInDir**](./src/getFirstFileInDir.ts): Get the name of the first file (not directory) found in a directory.
 - [**getHeadersFromCsvFile**](./src/getHeadersFromCsvFile.ts): Extracts column headers from the first line of a CSV file.

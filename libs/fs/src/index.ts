@@ -1,4 +1,5 @@
 export { deleteOlderThan } from './deleteOlderThan'
+export { downloadFile } from './downloadFile'
 export { getFileAge } from './getFileAge'
 export { getFirstFileInDir } from './getFirstFileInDir'
 export { getHeadersFromCsvFile } from './getHeadersFromCsvFile'

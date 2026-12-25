@@ -38,6 +38,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./deleteOlderThan": "./src/deleteOlderThan.ts",
+    "./downloadFile": "./src/downloadFile.ts",
     "./getFileAge": "./src/getFileAge.ts",
     "./getFirstFileInDir": "./src/getFirstFileInDir.ts",
     "./getHeadersFromCsvFile": "./src/getHeadersFromCsvFile.ts",

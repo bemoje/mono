@@ -19,6 +19,13 @@
     "tsup": "^9.0.0"
   },
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./A1ToColRow": "./src/A1ToColRow.ts",
+    "./colRowToA1": "./src/colRowToA1.ts",
+    "./colToLetter": "./src/colToLetter.ts",
+    "./letterToCol": "./src/letterToCol.ts"
+  },
+  "dependencies": {
+    "@bemoje/regex": "workspace:^"
   }
 }

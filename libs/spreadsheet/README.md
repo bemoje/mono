@@ -8,8 +8,10 @@ Regular expression execution with the details of every match: index, groups, lin
 
 <!-- EXPORTS_START generated, overwritten -->
 
-- [**rexec**](./src/rexec.ts): Easily perform spreadsheet 'exec' on a string. An iterable is returned which steps through the exec process and yields all the details you might need.
-- [**rexecIterator**](./src/rexecIterator.ts): Returns an iterator over all matches of the given regular expression in the provided string. Each match includes its capturing groups.
+- [**A1ToColRow**](./src/A1ToColRow.ts): Converts an A1 notation string to a column-row pair.
+- [**colRowToA1**](./src/colRowToA1.ts): Converts a column and row index to A1 notation.
+- [**colToLetter**](./src/colToLetter.ts): Converts a column number to a column letter (e.g. 1 => 'A', 27 => 'AA').
+- [**letterToCol**](./src/letterToCol.ts): Converts a column letter (e.g., A, B, C, ..., Z, AA, AB, ...) to a column number.
 
 <!-- EXPORTS_END -->
 
