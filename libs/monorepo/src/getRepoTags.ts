@@ -6,12 +6,12 @@ import type { RepoTags } from './types/RepoTags'
 import type { TagDefinition } from '@bemoje/tags/TagDefinition'
 import type { Tags } from '@bemoje/tags/Tags'
 import type { WorkspaceKind } from './types/WorkspaceKind'
-import { braceOfFolders as braceOf } from './internal/braceOfFolders'
+import { braceOfFolders as braceOf } from './config/braceOfFolders'
 import { defineTags } from '@bemoje/tags/defineTags'
-import { escapeOfPath as escapeOf } from './internal/escapeOfPath'
-import { expandTagGlob } from './internal/expandTagGlob'
+import { escapeOfPath as escapeOf } from './config/escapeOfPath'
+import { expandTagGlob } from './config/expandTagGlob'
 import { getWorkspaces } from './getWorkspaces'
-import { readIgnoreFileGlobs } from './readIgnoreFileGlobs'
+import { readIgnoreFileGlobs } from './config/readIgnoreFileGlobs'
 
 /**
  * The tags of a repo, from its repo.config.ts (`RepoConfig`) and what devkit knows of the repo, as `@bemoje/tags` asks

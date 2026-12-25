@@ -1,7 +1,7 @@
-import type { FileImport } from './types/FileImport'
+import type { FileImport } from './FileImport'
 import fs from 'fs-extra'
 import { isBuiltin } from 'node:module'
-import { loadTypescript } from './internal/loadTypescript'
+import { loadTypescript } from './loadTypescript'
 import type ts from 'typescript'
 
 // A path from a root: it starts with a slash or a backslash, or with a drive letter and one of them

@@ -28,11 +28,12 @@ In the repo, devkit runs from its source with `yarn dk <command>` from the repo 
 
 - **`src/commands/`** holds the handlers and nothing else: one file a command that has an action, with one export, its handler. The file is named as the command by its full name, not its alias, a subcommand with its path in front joined by `_`; the handler is that name in camelCase with `Action`: `dead-files.ts` exports `deadFilesAction`, `report_unused-exports.ts` exports `reportUnusedExportsAction`.
 - **A handler** holds what is about the arguments, the options and the context: it reads them, branches on them and prints. What it calls takes plain values, never the context. A handler that needs nothing of the context takes no parameter.
-- **Everything else** goes, by the first that fits:
-  1. Needs nothing of devkit's command line (no logger, context, command, `CheckFailedError` or exit code): [`libs/monorepo`](/libs/monorepo), by the [Exports](/README.md#exports) of the README. One that takes a logger only to print a result is split: the lib computes and returns it, the handler prints it.
-  2. Needs the command line, and one handler uses it: unexported in that handler's file, below the handler.
-  3. Needs the command line, and several handlers or `main.ts` and `cli.ts` use it: a file of its own in `src/lib/`, one export, named as the file.
-  4. A step of one handler that is a purpose of its own and cannot go to the lib whole: what can goes to the lib, the rest is a file in `src/lib/`.
+- **Everything else** goes, by the first that fits, so that a tool is its handler and one folder:
+  1. About the repo in general (workspaces, `repo.config.ts` and tags, files, the import graph, the package manager, the exports of libs, how a run ended) and free of the command line (no logger, context, command, `CheckFailedError` or exit code): [`libs/monorepo`](/libs/monorepo), by the [Exports](/README.md#exports) of the README.
+  2. A step or the data of one tool, with or without the command line: that tool's folder in `src/lib/`. Another tool and any report may import it.
+  3. Used by several tools and not about the repo, or needs the command line: directly in `src/lib/`.
+  4. A small helper of one handler: unexported in that handler's file, below the handler.
+- **`src/lib/`** has a folder a tool: `build`, `lint` (`eslint`), `test` (`vitest`, `todo-tests`), `changeset`, `publish`, `report`, `platform` (`platform-check`), `dependencies` (`constraints`, `outdated`, `missing-dependencies`, `clear-node-modules`), `scaffold` (`create-libs-workspace`, `import-libs`), `readme`, `cleanup`, `tools` (`knip`, `prettier`, `typecheck`) and `work-app` (`start-work-app`). A file has one export, named as the file, and no two files share a name; a type is in the folder of its tool. The one file that exports nothing is `lint/eslintWorker.ts`, the entry of a worker thread.
 - **Tests** are in `src/tests/`, each named as the file it tests: `dead-files.test.ts`.
 
 ## License

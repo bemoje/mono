@@ -1,5 +1,5 @@
-import repo from '../../../repo.config.ts'
-import { getRepoRootDirpath } from './getRepoRootDirpath'
+import repo from '../../../../repo.config.ts'
+import { getRepoRootDirpath } from '../getRepoRootDirpath'
 import upath from 'upath'
 
 /**

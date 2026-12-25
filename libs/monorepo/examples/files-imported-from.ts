@@ -1,6 +1,6 @@
 import { createDependencyGraph } from '../src/createDependencyGraph'
 // import { filterObject } from '@bemoje/iter/filterObject'
-import { getWorkspaceExports } from '../src/getWorkspaceExports'
+import { getWorkspaceExports } from '../src/exports/getWorkspaceExports'
 
 // import { mapMap } from '@bemoje/iter/mapMap'
 const filepath = 'libs/cli/src/index.ts'

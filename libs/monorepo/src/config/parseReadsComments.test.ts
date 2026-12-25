@@ -1,7 +1,7 @@
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'
-import { parseReadsComments } from '../parseReadsComments'
+import { parseReadsComments } from './parseReadsComments'
 
 describe(parseReadsComments.name, () => {
   it('should give the globs of every @reads line before the first line of code, in their order', () => {

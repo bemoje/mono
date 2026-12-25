@@ -1,6 +1,6 @@
 import { findImportedWorkspace } from './findImportedWorkspace'
 import fs from 'fs-extra'
-import { getFileImports } from './getFileImports'
+import { getFileImports } from './graph/getFileImports'
 import { getRepoRootDirpath } from './getRepoRootDirpath'
 import upath from 'upath'
 

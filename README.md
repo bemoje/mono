@@ -351,7 +351,7 @@ The workspaces, found by the globs of `workspaces` in [`package.json`](/package.
 - [**libs/is**](/libs/is/README.md): Type checking and validation utilities with composable validators and detailed error reporting.
 - [**libs/iter**](/libs/iter/README.md): Typed filter, map, reduce, sort, find, flatMap and more for arrays, objects, Maps, Sets and iterables, sync and async.
 - [**libs/map**](/libs/map/README.md): Extended Map class and utilities for sorting, filtering, mapping, and managing key-value data.
-- [**libs/monorepo**](/libs/monorepo/README.md): Monorepo workspace management, package discovery, and TypeScript code processing utilities.
+- [**libs/monorepo**](/libs/monorepo/README.md): What devkit and the configs of the root know of this monorepo in general: its workspaces, repo.config.ts and its tags, its files, the import graph, the package manager, the exports of its libs and how a run ended.
 - [**libs/node**](/libs/node/README.md): Node.js utilities for logging, timing, streams, terminal output, and system monitoring.
 - [**libs/number**](/libs/number/README.md): Number formatting, rounding, and mathematical utilities.
 - [**libs/object**](/libs/object/README.md): Comprehensive object manipulation utilities for property definition, traversal, filtering, mapping, prototype chains, and descriptor management.

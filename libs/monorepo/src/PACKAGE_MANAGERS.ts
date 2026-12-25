@@ -2,7 +2,7 @@ import { PACKAGE_MANAGER_LOCKFILES } from '@bemoje/run/PACKAGE_MANAGER_LOCKFILES
 import type { PackageManager } from './types/PackageManager'
 import type { PackageManagerName } from './types/PackageManagerName'
 import type { ProgramCall } from './types/ProgramCall'
-import { parseYarnLockfilePeers } from './internal/parseYarnLockfilePeers'
+import { parseYarnLockfilePeers } from './packages/parseYarnLockfilePeers'
 
 /** A package manager with its arguments, as its function of `@bemoje/run` starts it and as it is typed. */
 function callOf(name: PackageManagerName, args: readonly string[]): ProgramCall {

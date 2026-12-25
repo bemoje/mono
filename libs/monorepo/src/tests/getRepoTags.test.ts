@@ -9,7 +9,7 @@ import repo from '../../../../repo.config.ts'
 import { vi } from 'vitest'
 
 vi.mock('../getWorkspaces')
-vi.mock('../readIgnoreFileGlobs', () => {
+vi.mock('../config/readIgnoreFileGlobs', () => {
   return {
     readIgnoreFileGlobs: () => {
       return { globs: ['**/node_modules/**'], problems: [] }

@@ -7,7 +7,7 @@ import type { Workspace } from './Workspace'
 import fs from 'fs-extra'
 import { getLibSideEffectEntries } from './getLibSideEffectEntries'
 import { hasExtnamePrefix } from './hasExtnamePrefix'
-import { readTopLevelExports } from './internal/readTopLevelExports'
+import { readTopLevelExports } from './exports/readTopLevelExports'
 import upath from 'upath'
 
 // The two folders of a lib whose files are its exports, from its src folder, each with what its files export

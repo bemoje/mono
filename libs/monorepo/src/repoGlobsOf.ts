@@ -1,5 +1,5 @@
-import { REPO_GLOBS_BY_ROOT } from './internal/REPO_GLOBS_BY_ROOT'
-import type { RepoGlobs } from './internal/RepoGlobs'
+import { REPO_GLOBS_BY_ROOT } from './config/REPO_GLOBS_BY_ROOT'
+import type { RepoGlobs } from './config/RepoGlobs'
 import { getRepoRootDirpath } from './getRepoRootDirpath'
 
 /**

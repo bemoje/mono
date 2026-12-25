@@ -2,7 +2,7 @@ import repo from '../../../repo.config.ts'
 import fs from 'fs-extra'
 import { memoize } from 'es-toolkit/function/memoize'
 import upath from 'upath'
-import { workspacePatternsOf } from './internal/workspacePatternsOf'
+import { workspacePatternsOf } from './workspaces/workspacePatternsOf'
 
 /**
  * Get the root directory path of the monorepo: the closest directory, from the given one and up, whose package.json

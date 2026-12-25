@@ -1,5 +1,5 @@
-import type { DependencyGraph } from './DependencyGraph'
-import type { ExportFile } from './ExportFile'
+import type { DependencyGraph } from '../types/DependencyGraph'
+import type { ExportFile } from '../types/ExportFile'
 import type { Workspace } from '../Workspace'
 
 /** What `findUnusedExports` reads. */

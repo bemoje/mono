@@ -1,7 +1,7 @@
 import repo from '../../../repo.config.ts'
-import { enhancedResolveOptionsFor } from './internal/enhancedResolveOptionsFor'
+import { enhancedResolveOptionsFor } from './graph/enhancedResolveOptionsFor'
 import { getDependencyName } from './getDependencyName'
-import { loadDependencyCruiser } from './internal/loadDependencyCruiser'
+import { loadDependencyCruiser } from './graph/loadDependencyCruiser'
 import upath from 'upath'
 
 /**

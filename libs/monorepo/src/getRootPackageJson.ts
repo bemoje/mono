@@ -1,5 +1,5 @@
 import fs from 'fs-extra'
-import { getRootPackageJsonPath } from './getRootPackageJsonPath'
+import { getRootPackageJsonPath } from './workspaces/getRootPackageJsonPath'
 
 /**
  * Reads the repository's root package.json file.

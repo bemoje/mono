@@ -1,10 +1,10 @@
-import repo from '../../../repo.config.ts'
-import type { GraphModule } from './types/GraphModule'
+import repo from '../../../../repo.config.ts'
+import type { GraphModule } from '../types/GraphModule'
 import fs from 'fs-extra'
-import { getRepoRootDirpath } from './getRepoRootDirpath'
-import { getTypesPackageName } from './getTypesPackageName'
-import { isTypesPackageName } from './isTypesPackageName'
-import { splitNodeModulesPath } from './splitNodeModulesPath'
+import { getRepoRootDirpath } from '../getRepoRootDirpath'
+import { getTypesPackageName } from '../getTypesPackageName'
+import { isTypesPackageName } from '../isTypesPackageName'
+import { splitNodeModulesPath } from '../splitNodeModulesPath'
 import upath from 'upath'
 
 /**

@@ -1,6 +1,6 @@
 import type { Workspace } from './Workspace'
 import { getWorkspaces } from './getWorkspaces'
-import { normalizeWorkspacePath } from './internal/normalizeWorkspacePath'
+import { normalizeWorkspacePath } from './workspaces/normalizeWorkspacePath'
 import path from 'node:path'
 import upath from 'upath'
 

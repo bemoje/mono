@@ -1,5 +1,5 @@
-import repo from '../../../repo.config.ts'
-import { hasExtnamePrefix } from './hasExtnamePrefix'
+import repo from '../../../../repo.config.ts'
+import { hasExtnamePrefix } from '../hasExtnamePrefix'
 import { hasParentDirname } from '@bemoje/path/hasParentDirname'
 
 /**

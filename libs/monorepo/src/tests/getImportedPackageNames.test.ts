@@ -2,10 +2,10 @@ import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { getImportedPackageNames } from '../getImportedPackageNames'
 import { it } from 'vitest'
-import { loadDependencyCruiser } from '../internal/loadDependencyCruiser'
+import { loadDependencyCruiser } from '../graph/loadDependencyCruiser'
 import { vi } from 'vitest'
 
-vi.mock('../internal/loadDependencyCruiser')
+vi.mock('../graph/loadDependencyCruiser')
 
 type Dependency = { module: string; coreModule?: boolean }
 

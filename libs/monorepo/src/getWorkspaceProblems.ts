@@ -5,9 +5,9 @@ import fs from 'fs-extra'
 import { getRepoRootDirpath } from './getRepoRootDirpath'
 import { getWorkspaceDirpaths } from './getWorkspaceDirpaths'
 import { globSync } from 'glob'
-import { isRepoRootPath } from './internal/isRepoRootPath'
+import { isRepoRootPath } from './workspaces/isRepoRootPath'
 import upath from 'upath'
-import { workspacePatternsOf } from './internal/workspacePatternsOf'
+import { workspacePatternsOf } from './workspaces/workspacePatternsOf'
 
 /**
  * The problems of the workspaces as the root package.json lists them, which the commands leave out and go on: each

@@ -1,7 +1,7 @@
-import type { ConfigProblem } from './types/ConfigProblem'
+import type { ConfigProblem } from '../types/ConfigProblem'
 import { convertIgnorePatternToMinimatch } from '@eslint/config-helpers'
 import fs from 'node:fs'
-import { getRepoRootDirpath } from './getRepoRootDirpath'
+import { getRepoRootDirpath } from '../getRepoRootDirpath'
 import upath from 'upath'
 
 /**

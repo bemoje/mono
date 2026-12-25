@@ -1,5 +1,5 @@
-import repo from '../../../repo.config.ts'
-import type { Workspace } from './Workspace'
+import repo from '../../../../repo.config.ts'
+import type { Workspace } from '../Workspace'
 import fs from 'fs-extra'
 import upath from 'upath'
 

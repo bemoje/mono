@@ -1,8 +1,8 @@
-import repo from '../../../repo.config.ts'
-import type { Workspace } from './Workspace'
-import type { WorkspaceExport } from './types/WorkspaceExport'
+import repo from '../../../../repo.config.ts'
+import type { Workspace } from '../Workspace'
+import type { WorkspaceExport } from '../types/WorkspaceExport'
 import fs from 'fs-extra'
-import { getRepoRootDirpath } from './getRepoRootDirpath'
+import { getRepoRootDirpath } from '../getRepoRootDirpath'
 import ts from 'typescript'
 import upath from 'upath'
 

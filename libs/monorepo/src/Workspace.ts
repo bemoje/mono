@@ -8,7 +8,7 @@ import type { WorkspacePackageJson } from './types/WorkspacePackageJson'
 import fs from 'fs-extra'
 import { getRepoRootDirpath } from './getRepoRootDirpath'
 import { globSync } from 'glob'
-import { isSourceFile } from './isSourceFile'
+import { isSourceFile } from './workspaces/isSourceFile'
 import upath from 'upath'
 
 // The keys and the platforms that the check of the devkit settings accepts are those of the types: one that the type

@@ -1,5 +1,5 @@
 import type { Workspace } from './Workspace'
-import { findInnermostWorkspace } from './internal/findInnermostWorkspace'
+import { findInnermostWorkspace } from './workspaces/findInnermostWorkspace'
 import { getWorkspaces } from './getWorkspaces'
 
 /**

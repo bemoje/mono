@@ -2,7 +2,7 @@ import { RUN_FUNCTION_OF_PACKAGE_MANAGER } from './RUN_FUNCTION_OF_PACKAGE_MANAG
 import type { RunInstallOptions } from './types/RunInstallOptions'
 import type { RunResult } from '@bemoje/run/RunResult'
 import { getPackageManager } from './getPackageManager'
-import { pathOfCwdOption } from './internal/pathOfCwdOption'
+import { pathOfCwdOption } from './packages/pathOfCwdOption'
 
 /**
  * Installs what the package.json files of the repo ask for, by the package manager of the repo (`getPackageManager`),

@@ -1,10 +1,10 @@
 import type { ExportFile } from '../types/ExportFile'
 import type { UnusedExports } from '../types/UnusedExports'
-import { createTestGraph } from './helpers/createTestGraph'
+import { createTestGraph } from '../tests/helpers/createTestGraph'
 import { createTestWorkspace } from '../createTestWorkspace'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
-import { findUnusedExports } from '../findUnusedExports'
+import { findUnusedExports } from './findUnusedExports'
 import { it } from 'vitest'
 
 describe(findUnusedExports.name, () => {

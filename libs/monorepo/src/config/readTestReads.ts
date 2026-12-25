@@ -2,7 +2,7 @@ import type { ConfigProblem } from '../types/ConfigProblem'
 import { expandGlobs } from '@bemoje/tasks/expandGlobs'
 import fs from 'node:fs'
 import { getRepoRootDirpath } from '../getRepoRootDirpath'
-import { parseReadsComments } from '../parseReadsComments'
+import { parseReadsComments } from './parseReadsComments'
 
 /**
  * The tests that read files of the repo while they run without importing them, each with globs from the root of the

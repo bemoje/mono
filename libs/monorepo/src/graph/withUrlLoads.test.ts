@@ -1,14 +1,14 @@
 import { afterAll } from 'vitest'
-import { createTestGraph } from './helpers/createTestGraph'
+import { createTestGraph } from '../tests/helpers/createTestGraph'
 import { createTestWorkspace } from '../createTestWorkspace'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
-import { findUnusedExports } from '../findUnusedExports'
+import { findUnusedExports } from '../exports/findUnusedExports'
 import fs from 'fs-extra'
 import { it } from 'vitest'
 import os from 'node:os'
 import path from 'node:path'
-import { withUrlLoads } from '../internal/withUrlLoads'
+import { withUrlLoads } from './withUrlLoads'
 
 describe(withUrlLoads.name, () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'with-url-loads-'))

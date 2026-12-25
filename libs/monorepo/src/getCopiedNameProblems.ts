@@ -4,7 +4,7 @@ import fs from 'fs-extra'
 import { getRepoRootDirpath } from './getRepoRootDirpath'
 import { getWorkspaces } from './getWorkspaces'
 import { isTagged } from '@bemoje/tags/isTagged'
-import { loadTypescript } from './internal/loadTypescript'
+import { loadTypescript } from './graph/loadTypescript'
 import repo from '../../../repo.config.ts'
 import upath from 'upath'
 

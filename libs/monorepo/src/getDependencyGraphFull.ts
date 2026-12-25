@@ -1,7 +1,7 @@
 import type { DependencyGraph } from './types/DependencyGraph'
 import repo from '../../../repo.config.ts'
 import { createDependencyGraph } from './createDependencyGraph'
-import { getWorkspaceExamplesDirpaths } from './getWorkspaceExamplesDirpaths'
+import { getWorkspaceExamplesDirpaths } from './workspaces/getWorkspaceExamplesDirpaths'
 import { getWorkspaceSrcDirpaths } from './getWorkspaceSrcDirpaths'
 import { getWorkspaces } from './getWorkspaces'
 import { hasExtnamePrefix } from './hasExtnamePrefix'

@@ -2,7 +2,7 @@ import { createTestWorkspace } from '../createTestWorkspace'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { findWorkspace } from '../findWorkspace'
-import { getWorkspaceExamplesDirpaths } from '../getWorkspaceExamplesDirpaths'
+import { getWorkspaceExamplesDirpaths } from './getWorkspaceExamplesDirpaths'
 import { it } from 'vitest'
 
 describe(getWorkspaceExamplesDirpaths.name, () => {

@@ -1,7 +1,7 @@
-import repo from '../../../repo.config.ts'
-import type { FindUnusedExportsInput } from './types/FindUnusedExportsInput'
-import type { UnusedExports } from './types/UnusedExports'
-import type { Workspace } from './Workspace'
+import repo from '../../../../repo.config.ts'
+import type { FindUnusedExportsInput } from './FindUnusedExportsInput'
+import type { UnusedExports } from '../types/UnusedExports'
+import type { Workspace } from '../Workspace'
 import upath from 'upath'
 
 // What is not a use of a file of a lib, by tag: the owner's reading of "real use"

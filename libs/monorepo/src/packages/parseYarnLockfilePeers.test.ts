@@ -1,7 +1,7 @@
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'
-import { parseYarnLockfilePeers } from '../internal/parseYarnLockfilePeers'
+import { parseYarnLockfilePeers } from './parseYarnLockfilePeers'
 
 const LOCKFILE = `
 __metadata:

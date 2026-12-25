@@ -3,9 +3,9 @@ import type { PackageJson } from '@bemoje/types/PackageJson'
 import fs from 'fs-extra'
 import { getRepoRootDirpath } from './getRepoRootDirpath'
 import { globSync } from 'glob'
-import { isRepoRootPath } from './internal/isRepoRootPath'
+import { isRepoRootPath } from './workspaces/isRepoRootPath'
 import upath from 'upath'
-import { workspacePatternsOf } from './internal/workspacePatternsOf'
+import { workspacePatternsOf } from './workspaces/workspacePatternsOf'
 
 /**
  * Where the workspaces of the repo are: the folders that the 'workspaces' patterns of the root package.json match and

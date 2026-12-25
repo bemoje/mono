@@ -1,4 +1,4 @@
-import type { ConfigProblem } from './types/ConfigProblem'
+import type { ConfigProblem } from '../types/ConfigProblem'
 
 const READS = /^\s*\/\/\s*@reads\b(.*)$/
 
