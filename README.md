@@ -380,7 +380,7 @@ In [`dev/`](/dev/): they run from their source and are never built or published.
 - [**libs/queue**](/libs/queue/README.md): Async task queue with dependency resolution, priority scheduling, and concurrency control.
 - [**libs/regex**](/libs/regex/README.md): Regular expression execution with the details of every match: index, groups, line and column.
 - [**libs/run**](/libs/run/README.md): Execa with targets: a program, a file by its extension, the bin of a package, a script, or bash, sh, PowerShell, cmd or node code, with args never escaped by hand, hidden, its whole tree ended when it is stopped, and Ctrl+C given to whom it is asked.
-- [**libs/spreadsheet**](/libs/spreadsheet/README.md): Regular expression execution with the details of every match: index, groups, line and column.
+- [**libs/spreadsheet**](/libs/spreadsheet/README.md): Spreadsheet utilities: read CSV files, and convert between column numbers, column letters and A1 notation.
 - [**libs/stacktrace**](/libs/stacktrace/README.md): Beautiful, color-formatted stack trace output for Node.js errors with syntax-highlighted file paths and structured error properties.
 - [**libs/string**](/libs/string/README.md): String manipulation utilities for casing, wrapping, line processing, and character analysis.
 - [**libs/table**](/libs/table/README.md): Utilities for tables of data: rows of objects, 2D arrays and CSV headers.

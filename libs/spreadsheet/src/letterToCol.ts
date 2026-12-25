@@ -1,26 +1,22 @@
 /**
  * Converts a column letter (e.g., A, B, C, ..., Z, AA, AB, ...) to a column number.
- * @param A The column letter to convert.
- * @param zeroIndexed Optional. If true, the function will return a zero-indexed column number. Default is false.
- * @throws Will throw an error if the input column letter is invalid.
- * @returns The column number corresponding to the input column letter.
+ * @param zeroIndexed Whether the returned number is counted from 0.
+ * @throws If `A` is not one or more letters of A to Z.
  * @example ```ts
- * letterToCol('A');;
+ * letterToCol('A')
  * //=> 1
- * letterToCol('Z');;
- * //=> 26
- * letterToCol('AA');;
+ * letterToCol('AA')
  * //=> 27
- * letterToCol('AB', true);;
+ * letterToCol('AB', true)
  * //=> 27
  * ```
  */
 export function letterToCol(A: string, zeroIndexed = false): number {
-  const REGEX_VALID_A = /^[A-Z]*$/i
-  A = A.toUpperCase()
+  const REGEX_VALID_A = /^[A-Z]+$/i
   if (!REGEX_VALID_A.test(A)) {
     throw new TypeError(`Invalid column letter: ${A}`)
   }
+  A = A.toUpperCase()
   let col = 0
   const length = A.length
   for (let i = 0; i < length; i++) {

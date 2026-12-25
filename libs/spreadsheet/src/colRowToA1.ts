@@ -2,28 +2,27 @@ import { colToLetter } from './colToLetter'
 
 /**
  * Converts a column and row index to A1 notation.
- * @param CR An array of two numbers where the first number is the column index and the second number is the row index.
- * @param zeroIndexed A boolean indicating whether the column and row indexes are zero-based. Defaults to false.
- * @throws If the length of the CR array is not 2.
- * @throws If the row index is not an integer.
- * @throws If the row index is less than 1.
- * @returns The A1 notation of the column and row index.
+ * @param CR Column and row.
+ * @param zeroIndexed Whether column and row are counted from 0.
+ * @throws If `CR` is not two integers, or one is below the first index.
  * @example ```ts
- * colRowToA1([3, 5]);;
- * //=> 'D5'
- * colRowToA1([3, 5], true);;
+ * colRowToA1([3, 5])
  * //=> 'C5'
+ * colRowToA1([3, 5], true)
+ * //=> 'D6'
  * ```
  */
-export function colRowToA1(CR: number[], zeroIndexed = false): string {
+export function colRowToA1(CR: readonly number[], zeroIndexed = false): string {
   if (CR.length !== 2) {
-    throw new TypeError(`Expected CR to to be length 2. Got: ${CR.length}`)
+    throw new TypeError(`Expected CR to be length 2. Got: ${CR.length}`)
   }
-  if (!Number.isInteger(CR[1])) {
-    throw new TypeError(`Expected row to be an integer. Got: ${CR[1]}`)
+  const [col, row] = CR
+  const firstIndex = zeroIndexed ? 0 : 1
+  if (!Number.isInteger(row)) {
+    throw new TypeError(`Expected row to be an integer. Got: ${row}`)
   }
-  if (CR[1] < 1) {
-    throw new TypeError(`Expected row to be greater than zero. Got: ${CR[1]}`)
+  if (row < firstIndex) {
+    throw new TypeError(`Expected row to be at least ${firstIndex}. Got: ${row}`)
   }
-  return colToLetter(CR[0], zeroIndexed) + CR[1].toString()
+  return colToLetter(col, zeroIndexed) + (row - firstIndex + 1)
 }

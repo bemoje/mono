@@ -1,6 +1,6 @@
 # @bemoje/spreadsheet
 
-Regular expression execution with the details of every match: index, groups, line and column.
+Spreadsheet utilities: read CSV files, and convert between column numbers, column letters and A1 notation.
 
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-blue)](https://www.typescriptlang.org/) [![Module](https://img.shields.io/badge/Module-ESM-yellow)](https://nodejs.org/api/esm.html)
 
@@ -12,6 +12,8 @@ Regular expression execution with the details of every match: index, groups, lin
 - [**colRowToA1**](./src/colRowToA1.ts): Converts a column and row index to A1 notation.
 - [**colToLetter**](./src/colToLetter.ts): Converts a column number to a column letter (e.g. 1 => 'A', 27 => 'AA').
 - [**letterToCol**](./src/letterToCol.ts): Converts a column letter (e.g., A, B, C, ..., Z, AA, AB, ...) to a column number.
+- [**readCsvFile**](./src/readCsvFile.ts): Reads a CSV file and parses it into an array of objects.
+- [**streamCsvFile**](./src/streamCsvFile.ts): Opens a CSV file as a stream of its rows.
 
 <!-- EXPORTS_END -->
 
@@ -23,45 +25,36 @@ npm install @bemoje/spreadsheet
 
 ## Usage
 
-### Rich Regex Execution
+### CSV files
+
+The options are those of [csv-parser](https://www.npmjs.com/package/csv-parser).
 
 ```ts
-import { rexec } from '@bemoje/spreadsheet'
+import { readCsvFile, streamCsvFile } from '@bemoje/spreadsheet'
 
-const spreadsheet = /(?<word>\w+)/g
-const text = 'Hello World'
+await readCsvFile('people.csv', { separator: ';' }) // [{ name: 'Ada', age: '36' }]
 
-const results = rexec(spreadsheet, text)
-// [
-//   {
-//     index: 0,
-//     lastIndex: 5,
-//     match: 'Hello',
-//     groups: { word: 'Hello' },
-//     location: [1, 0]       // [line, column]
-//   },
-//   {
-//     index: 6,
-//     lastIndex: 11,
-//     match: 'World',
-//     groups: { word: 'World' },
-//     location: [1, 6]
-//   }
-// ]
+// row by row
+for await (const row of await streamCsvFile('people.csv', {})) {
+  console.log(row) // { name: 'Ada', age: '36' }
+}
 ```
 
-### Line and Column Tracking
+### A1 notation
+
+Columns and rows are counted from 1, or from 0 with `true` as the second argument.
 
 ```ts
-import { rexec } from '@bemoje/spreadsheet'
+import { A1ToColRow, colRowToA1, colToLetter, letterToCol } from '@bemoje/spreadsheet'
 
-const code = 'const a = 1\nconst b = 2\nconst c = 3'
-const results = rexec(/const/g, code)
+colToLetter(27) // 'AA'
+letterToCol('AA') // 27
+colRowToA1([3, 10]) // 'C10'
+A1ToColRow('C10') // [3, 10]
 
-results.forEach((r) => {
-  console.log(`Found "${r.match}" at line ${r.location[0]}, col ${r.location[1]}`)
-})
-// Found "const" at line 1, col 0
-// Found "const" at line 2, col 0
-// Found "const" at line 3, col 0
+// zero-based
+colToLetter(0, true) // 'A'
+letterToCol('A', true) // 0
+colRowToA1([2, 9], true) // 'C10'
+A1ToColRow('C10', true) // [2, 9]
 ```

@@ -24,6 +24,14 @@ describe('colToLetter', () => {
       return colToLetter(1.5)
     }).toThrow()
   })
+  it('should name the given column in the error, zero-indexed or not', () => {
+    expect(() => {
+      return colToLetter(-1, true)
+    }).toThrow('at least 0. Got: -1')
+    expect(() => {
+      return colToLetter(0)
+    }).toThrow('at least 1. Got: 0')
+  })
   it('should return the correct letter for zero-indexed column numbers', () => {
     expect(colToLetter(0, true)).toBe('A')
     expect(colToLetter(1, true)).toBe('B')

@@ -3,7 +3,7 @@ import { expect } from 'vitest'
 import { it } from 'vitest'
 import { letterToCol } from '../letterToCol'
 
-describe('letterToCol', () => {
+describe(letterToCol.name, () => {
   it('should return the correct column number for column letters', () => {
     expect(letterToCol('A')).toBe(1)
     expect(letterToCol('B')).toBe(2)
@@ -28,6 +28,13 @@ describe('letterToCol', () => {
     }).toThrow()
     expect(() => {
       return letterToCol('0')
+    }).toThrow()
+    expect(() => {
+      return letterToCol('')
+    }).toThrow()
+    // upper case of it is 'SS'
+    expect(() => {
+      return letterToCol('\u00df')
     }).toThrow()
   })
   it('should return the correct column number for zero-indexed column letters', () => {
