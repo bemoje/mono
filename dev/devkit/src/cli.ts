@@ -112,15 +112,15 @@ export const cli = new Command('devkit')
       )
   })
 
-  .addCommand('bp | backup-playground', (cmd) => {
+  .addCommand('bu | backup', (cmd) => {
     return cmd
-      .setSummary("Commit and push the playground's source, a git repo of its own.")
+      .setSummary("Commit and push the playground's source and .work/, git repos of their own.")
       .setDescription(
         'The pre-push hook of .githooks/ runs it. It never fails: what keeps the backup from being made is a warning.'
       )
       .setAction(
         async (ctx): Promise<void> => {
-          return await (await import('./commands/backup-playground')).backupPlaygroundAction(ctx)
+          return await (await import('./commands/backup')).backupAction(ctx)
         },
         { onlyCtx: true }
       )

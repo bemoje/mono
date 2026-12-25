@@ -13,7 +13,8 @@ import { toError } from '@bemoje/object/toError'
 /** The database file, relative to the main checkout. */
 export const DATABASE_FILE = `${STATE_FOLDER}/work.db`
 
-const BUSY_TIMEOUT_MS = 5000
+/** How long one that waits for another's write waits. */
+export const BUSY_TIMEOUT_MS = 5000
 
 const CREATE_TABLES = `
   CREATE TABLE IF NOT EXISTS events (

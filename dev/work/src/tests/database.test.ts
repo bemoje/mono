@@ -1,9 +1,13 @@
 import { WRITTEN_AT } from './helpers/fixtures'
 import { appendEvents } from '../database/eventsTable'
+import { backUpDatabase } from '../database/backUpDatabase'
 import { describe } from 'vitest'
 import { deleteEventsClosedLongAgo } from '../database/eventsTable'
 import { expect } from 'vitest'
+import fs from 'node:fs'
 import { it } from 'vitest'
+import path from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
 import { gitSaying } from './helpers/fixtures'
 import { newEvent } from './helpers/fixtures'
 import { refreshStatus } from '../status/statusFile'
@@ -11,6 +15,7 @@ import { withDatabase } from '../database/database'
 import { readEvents } from '../database/eventsTable'
 import { takeNumber } from '../database/handleNumbers'
 import { useTempRepo } from './helpers/tempRepo'
+import { writeFileIn } from './helpers/tempRepo'
 import { valuesOf } from './helpers/assertions'
 import { writeEvents } from './helpers/tempRepo'
 
@@ -117,5 +122,31 @@ describe(takeNumber.name, () => {
     writeEvents(repo.path, WRITTEN_AT, newEvent('task-opened', { task: 't-7-y', title: 'y' }))
     expect(takeNumber(repo.path, 'task')).toBe(8)
     expect(takeNumber(repo.path, 'work')).toBe(5)
+  })
+})
+
+describe(backUpDatabase.name, () => {
+  const copiedEventCount = () => {
+    const db = new DatabaseSync(path.join(repo.path, '.work/work.backup.db'), { readOnly: true })
+    try {
+      return db.prepare('SELECT count(*) AS count FROM events').get()?.count
+    } finally {
+      db.close()
+    }
+  }
+
+  it('copies the database over the last copy, a leftover unfinished one in the way', () => {
+    writeEvents(repo.path, WRITTEN_AT, note('a'))
+    backUpDatabase(repo.path)
+    writeEvents(repo.path, WRITTEN_AT, note('b'))
+    writeFileIn(repo.path, '.work/work.backup.db.tmp', 'half')
+    backUpDatabase(repo.path)
+    expect(copiedEventCount()).toBe(2)
+    expect(fs.existsSync(path.join(repo.path, '.work/work.backup.db.tmp'))).toBe(false)
+  })
+
+  it('makes no database and no copy where there is none', () => {
+    backUpDatabase(repo.path)
+    expect(fs.readdirSync(repo.path)).toEqual([])
   })
 })

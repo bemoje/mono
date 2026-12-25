@@ -1,6 +1,6 @@
+import type { NestedRepo } from './NestedRepo'
 import fs from 'fs-extra'
 import { getRepoRootDirpath } from '../../repo/workspaces/getRepoRootDirpath'
-import repo from '../../../../../repo.config.ts'
 import { runGit } from '../test/runGit'
 import upath from 'upath'
 
@@ -8,17 +8,17 @@ import upath from 'upath'
 const NEVER_ASK = { GIT_TERMINAL_PROMPT: '0', GCM_INTERACTIVE: 'never' }
 
 /**
- * Commits everything in the playground's source, a git repo of its own that mono ignores, and pushes it. Does nothing
- * where that repo is not, as in a worktree.
+ * Commits everything in a nested repo and pushes it. Does nothing where that repo is not, as in a worktree.
  *
  * @returns Whether there was something to commit.
- * @throws {Error} When a git command fails.
+ * @throws {Error} When preparing it or a git command fails.
  */
-export async function backupPlayground(): Promise<boolean> {
-  const cwd = upath.join(getRepoRootDirpath(), repo.kinds.dev, 'playground', repo.workspace.src)
+export async function backupNestedRepo({ folder, message, prepare }: NestedRepo): Promise<boolean> {
+  const cwd = upath.join(getRepoRootDirpath(), folder)
   if (!fs.existsSync(upath.join(cwd, '.git'))) {
     return false
   }
+  await prepare?.()
   // Named, so that git never acts on mono: not by looking upwards, nor by the GIT_DIR a hook of mono sets
   const git = (...args: string[]) => {
     return runGit(['--git-dir=.git', '--work-tree=.', ...args], { cwd, env: NEVER_ASK })
@@ -26,7 +26,7 @@ export async function backupPlayground(): Promise<boolean> {
   await git('add', '--all')
   const staged = await git('diff', '--cached', '--name-only')
   if (staged.length) {
-    await git('commit', '--message=play')
+    await git('commit', `--message=${message}`)
   }
   await git('push')
   return staged.length > 0

@@ -2,6 +2,7 @@ import { Command } from '@bemoje/cli/Command'
 import { STATUS_FILE } from '../status/statusFile'
 import { SPEC_FILE_NAME } from '../works/workNames'
 import { addEventCommands } from './eventCommands'
+import { backUpDatabase } from '../database/backUpDatabase'
 import { closeWorkOrTask } from './closeCommands'
 import { refreshStatus } from '../status/statusFile'
 import { makePaperFolderAndPath } from './workCommands'
@@ -161,6 +162,20 @@ export const cli = new Command('work')
         followGateLogs(findMainCheckout(process.cwd(), runGit), (text) => {
           process.stdout.write(text)
         })
+      })
+  })
+
+  .addCommand('backup-database', (cmd) => {
+    return cmd
+      .setSummary('Copy the database to .work/work.backup.db, which git can hold: yarn dk backup runs it.')
+      .setAction(() => {
+        try {
+          backUpDatabase(findMainCheckout(process.cwd(), runGit))
+        } catch (error) {
+          // yarn dk backup warns with this line
+          console.error(`error: ${toError(error).message}`)
+          process.exitCode = 1
+        }
       })
   })
 

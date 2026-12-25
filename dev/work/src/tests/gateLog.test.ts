@@ -64,4 +64,9 @@ describe('gateLogAfter', () => {
     fs.renameSync(path.join(repo.path, LOG), path.join(repo.path, moved))
     expect(foundAfter(half.point)).toMatchObject({ text: 'é', isAnew: false, handle: 't-1-fix' })
   })
+
+  it('does not look into the repo of .work', () => {
+    writeFileIn(repo.path, '.work/.git/gate-task.log', 'of git\n')
+    expect(gateLogAfter(repo.path, undefined)).toEqual({ isFound: false })
+  })
 })

@@ -41,13 +41,8 @@ export function newestGateLog(mainCheckout: string): string | undefined {
   if (!fs.existsSync(root)) {
     return undefined
   }
-  const logs = fs
-    .readdirSync(root, { recursive: true, withFileTypes: true })
-    .filter((entry) => {
-      return entry.isFile() && GATE_LOG_PATTERN.test(entry.name)
-    })
-    .flatMap((entry) => {
-      const file = path.join(entry.parentPath, entry.name)
+  const logs = gateLogsIn(root)
+    .flatMap((file) => {
       const modified = modifiedAt(file)
       return modified === undefined ? [] : [{ file, modified }]
     })
@@ -55,6 +50,17 @@ export function newestGateLog(mainCheckout: string): string | undefined {
       return b.modified - a.modified || b.file.localeCompare(a.file)
     })
   return logs[0]?.file
+}
+
+/** The gate logs at any depth in `folder`, not looked for in git's own folder: `.work/` is a repo. */
+function gateLogsIn(folder: string): string[] {
+  return fs.readdirSync(folder, { withFileTypes: true }).flatMap((entry) => {
+    const file = path.join(folder, entry.name)
+    if (entry.isDirectory()) {
+      return entry.name === '.git' ? [] : gateLogsIn(file)
+    }
+    return entry.isFile() && GATE_LOG_PATTERN.test(entry.name) ? [file] : []
+  })
 }
 
 /**

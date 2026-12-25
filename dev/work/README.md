@@ -37,11 +37,18 @@ Names tie each commit, sub agent and paper to what it was for.
 - `find [word]` prints the open works and tasks, or those a word names. `file --name <name>` prints the path of a new paper in a work's folder.
 - `event <type>` records an event by hand, an option for each of its fields.
 - `gate <gate> [flags...]` is what `yarn precommit`, `yarn prepush` and `yarn prepublish` run: `scripts/<gate>.sh` with the flags, its output and exit code (128 and the signal's number for a signal). It records in `work.db` that the gate runs and how it ended; a run that cannot be recorded still runs. A run is running while not ended and its process alive, for at most 2 hours; Ctrl+C, a kill or a closed terminal makes it stopped, neither passed nor failed.
-- `gate-passed <gate>` is run by the gate scripts of `scripts/`, and prints `gate passed: <gate> on <short sha>` once it has recorded the pass, so a passing run's log ends with it. `gate-log` prints the newest gate log and follows it until Ctrl+C; a newer one is followed when it starts. `views` writes the status file again. `serve` runs the site. `laws` writes `.claude/laws.md`.
+- `gate-passed <gate>` is run by the gate scripts of `scripts/`, and prints `gate passed: <gate> on <short sha>` once it has recorded the pass, so a passing run's log ends with it. `gate-log` prints the newest gate log and follows it until Ctrl+C; a newer one is followed when it starts. `views` writes the status file again. `serve` runs the site. `laws` writes `.claude/laws.md`. `backup-database` copies the database to `.work/work.backup.db`.
 
 ## State
 
-In the main checkout, which a worktree reaches too; git ignores `.work/`.
+In the main checkout, which a worktree reaches too; mono ignores `.work/`.
+
+`.work/` is a private git repo of its own. A push of mono commits (`work`) and pushes it (`yarn dk backup`), with `work.backup.db`, a copy of the database, in place of the live one. On a new machine, restore it from the root of mono, before a session of Claude Code or a gate has made a `.work/` there:
+
+```sh
+git clone https://github.com/bemoje/mono-work.git .work
+cp .work/work.backup.db .work/work.db
+```
 
 - `.work/work.db`, SQLite: the events, never changed; and the runs of the gates going on and the newest ended, which a gate's start clears.
 - `.work/status.md`: what a session gets at its start, made from the events (`yarn work views`).
