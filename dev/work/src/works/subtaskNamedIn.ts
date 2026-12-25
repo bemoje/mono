@@ -1,17 +1,13 @@
 /**
  * The subtask of a work that some words name, as `holdsUp` of a question does: by exactly one number after `subtask`
- * (`subtask 12`, or an old question's `task 12`), or, with no number, by holding the whole title of exactly one
- * subtask, in any case. Words that name several subtasks (`subtasks 1 and 2`) name none.
+ * (`subtask 12`), or, with no number, by holding the whole title of exactly one subtask, in any case. Words that name
+ * several subtasks (`subtasks 1 and 2`) name none.
  */
-import { OLD_SUBTASK_WORD } from './oldForms'
 
 /** A subtask of a work, as far as words can name it. */
 type NamedSubtask = { readonly n: number; readonly title: string }
 
-const SUBTASK_NUMBERS_PATTERN = new RegExp(
-  String.raw`\b(?:subtasks?|${OLD_SUBTASK_WORD}):?\s+(\d+(?:\s*(?:,|and|or|to|-)\s*\d+)*)`,
-  'gi'
-)
+const SUBTASK_NUMBERS_PATTERN = new RegExp(String.raw`\bsubtasks?:?\s+(\d+(?:\s*(?:,|and|or|to|-)\s*\d+)*)`, 'gi')
 const NUMBER_OR_RANGE_PATTERN = /(\d+)(?:\s*(?:to|-)\s*(\d+))?/g
 /** A range longer than this is no range of a work's subtasks: its two ends are taken alone. */
 const LONGEST_SUBTASK_RANGE = 1000

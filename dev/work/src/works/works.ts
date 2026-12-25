@@ -16,16 +16,8 @@ export type Work = {
   readonly title: string
   /** ISO. */
   readonly openedAt: string
-  /**
-   * Its folder of papers where it was made, from the main checkout, with `/`; ./workFolders.ts says where it is now.
-   * It holds its `spec.md`; a work opened before there were specs may have none.
-   */
+  /** Its folder of papers where it was made, from the main checkout, with `/`; ./workFolders.ts says where it is now. */
   readonly folder: string
-  /** An old work's design and plan, as paths from the main checkout. */
-  readonly design?: string
-  readonly plan?: string
-  /** Which of an old work's plan's builds were its own (../works/oldForms.ts); all of them when none are said. */
-  readonly ownBuilds?: readonly number[]
   readonly closed?: { readonly at: string; readonly outcome: CloseOutcome }
 }
 
@@ -50,9 +42,6 @@ export function worksOf(events: readonly WrittenEvent[]): Work[] {
         title: event.title,
         openedAt: event.at,
         folder: folderOfHandle(event.at, event.work),
-        ...(event.design ? { design: event.design } : {}),
-        ...(event.plan ? { plan: event.plan } : {}),
-        ...(event.tasks?.length ? { ownBuilds: event.tasks } : {}),
         ...(closing?.type === 'work-closed' ? { closed: { at: closing.at, outcome: closing.outcome } } : {}),
       },
     ]

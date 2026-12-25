@@ -31,7 +31,7 @@ export function workSubtasks(
 ): WorkSubtask[] {
   const namedByRoles = new Set(
     evidence.runningRoles.map((role) => {
-      const named = subtaskOfRole(role, definition)
+      const named = subtaskOfRole(role)
       return named?.kind === 'subtask' ? named.n : undefined
     })
   )

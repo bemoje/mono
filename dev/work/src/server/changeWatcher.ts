@@ -18,8 +18,7 @@ import { isGateRunning } from '../gates/gateRuns'
 import { isProcessAlive } from '../gates/processAlive'
 import { paperPathsOf } from '../works/papers'
 import path from 'node:path'
-import { locatedTask } from '../works/workFolders'
-import { locatedWork } from '../works/workFolders'
+import { located } from '../works/workFolders'
 import { tasksOf } from '../tasks/tasks'
 import { worksOf } from '../works/works'
 import { readEvents } from '../database/eventsTable'
@@ -103,14 +102,9 @@ function watchForChanges(mainCheckout: string, isAlive: IsAlive, onChange: () =>
 /** The works and tasks the site shows, open or closed this week, each with its folder where it is now: found with no git, as often as the database changes. */
 function shownIn(mainCheckout: string): WorkOrTask[] {
   const events = withoutLongClosed(readEvents(mainCheckout), Date.now())
-  return [
-    ...worksOf(events).map((work) => {
-      return locatedWork(mainCheckout, work)
-    }),
-    ...tasksOf(events).map((task) => {
-      return locatedTask(mainCheckout, task)
-    }),
-  ]
+  return [...worksOf(events), ...tasksOf(events)].map((item) => {
+    return located<WorkOrTask>(mainCheckout, item)
+  })
 }
 
 /** Which of the runs not ended are running now, as one text. */

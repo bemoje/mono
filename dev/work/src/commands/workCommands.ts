@@ -8,7 +8,7 @@ import { appendEvents } from '../database/eventsTable'
 import { folderOfHandle } from '../works/workNames'
 import fs from 'node:fs'
 import { isFileSystemError } from '../fileSystemError'
-import { locatedWork } from '../works/workFolders'
+import { located } from '../works/workFolders'
 import path from 'node:path'
 import { readDefinition } from '../works/workDefinition'
 import { requireOneOpenWork } from '../works/works'
@@ -145,8 +145,6 @@ export function workNameLines(work: Work): string[] {
   return [
     `${work.handle}: ${work.title}${work.closed ? ` (closed: ${work.closed.outcome})` : ''}`,
     `  folder: ${work.folder}`,
-    ...(work.design ? [`  design: ${work.design}`] : []),
-    ...(work.plan ? [`  plan: ${work.plan}`] : []),
     `  a commit of it ends with the lines: Work: ${work.handle}, and Subtask: N of its subtask`,
     `  a sub agent's brief begins with the line: Work: ${work.handle}.<role> (subtask-N for a subtask, plan for its plan)`,
   ]
@@ -162,7 +160,7 @@ export function makePaperFolderAndPath(
   context: RecordingContext,
   asked: { readonly name: string; readonly work?: string; readonly now?: number }
 ): string {
-  const { folder } = locatedWork(context.mainCheckout, requireOneOpenWork(worksOf(context.events), asked.work))
+  const { folder } = located(context.mainCheckout, requireOneOpenWork(worksOf(context.events), asked.work))
   fs.mkdirSync(path.join(context.mainCheckout, folder), { recursive: true })
   return `${folder}/${timestampedFileName(asked.name, asked.now ?? Date.now())}`
 }

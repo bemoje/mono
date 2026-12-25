@@ -21,7 +21,6 @@ import pkg from '../../package.json' with { type: 'json' }
 import { readLawBook } from '../laws/lawBookFile'
 import { runGit } from '../git/runGit'
 import { saveLawBook } from '../laws/saveLawBook'
-import { shownWork } from '../works/papers'
 import { recordingContextIn } from './recordingContext'
 import { wholeNumberOfOption } from './wholeNumberOption'
 import { writeNewSpec } from './workCommands'
@@ -95,8 +94,7 @@ export const cli = new Command('work')
           requireMayClose(context, named)
         }
         const closed = closeWorkOrTask(context, { name: named, outcome })
-        const shown = closed.kind === 'work' ? shownWork(context.mainCheckout, closed, runGit) : closed
-        console.log(nameLinesOf(shown).join('\n'))
+        console.log(nameLinesOf(closed).join('\n'))
         refreshStatusAndPrintAttention(context.mainCheckout)
       })
   })

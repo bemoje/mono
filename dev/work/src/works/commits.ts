@@ -7,11 +7,9 @@
  * The lines are read here, not by git's trailer reading: git reads a trailer only from the message's last paragraph,
  * and a commit often ends with a `Co-Authored-By:` paragraph after them.
  */
-import type { OldStep } from './oldForms'
 import type { RunGit } from '../git/runGit'
 import type { WorkOrTask } from './workOrTask'
 import type { WrittenEvent } from '../events/writtenEvent'
-import { oldSubtaskLineOf } from './oldForms'
 import { taskLineOf } from './workNames'
 import { workLineOf } from './workNames'
 
@@ -53,8 +51,6 @@ export type Commit = {
   readonly task?: string
   /** The subtask its `Subtask:` line names; `'none'` when the line says none; nothing when it has no such line. */
   readonly subtask?: CommitSubtask
-  /** The later subtask an old line `Task: review|tests` named (./oldForms.ts), until its work's definition numbers it. */
-  readonly oldStep?: OldStep
   /** Its subtask was given by a `commit-placed` event, not by its message. */
   readonly placed?: true
   readonly files: readonly string[]
@@ -154,11 +150,8 @@ function commitOfRecord(record: string): Commit {
   }
 }
 
-/**
- * The subtask a work's commit names: its last whole line `Subtask: N|none`, else an old line `Task: ...`; a mention
- * inside a sentence is not one.
- */
-function subtaskOfBody(body: string): Pick<Commit, 'subtask' | 'oldStep'> {
+/** The subtask a work's commit names: its last whole line `Subtask: N|none`; a mention inside a sentence is not one. */
+function subtaskOfBody(body: string): Pick<Commit, 'subtask'> {
   let subtask: CommitSubtask | undefined
   for (const line of body.split(/\r?\n/)) {
     const value = SUBTASK_LINE_PATTERN.exec(line.trim())?.[1]?.toLowerCase()
@@ -166,11 +159,7 @@ function subtaskOfBody(body: string): Pick<Commit, 'subtask' | 'oldStep'> {
       subtask = value === 'none' ? 'none' : Number(value)
     }
   }
-  const named = subtask ?? oldSubtaskLineOf(body)
-  if (named === undefined) {
-    return {}
-  }
-  return typeof named === 'number' || named === 'none' ? { subtask: named } : { oldStep: named }
+  return subtask === undefined ? {} : { subtask }
 }
 
 /** A time git printed, as the ISO text the events have (UTC), so that the two compare as texts; empty when it is none. */
@@ -185,8 +174,7 @@ export function withPlacedSubtasks(commits: readonly Commit[], events: readonly 
     const placing = events.findLast((event) => {
       return event.type === 'commit-placed' && commit.sha.startsWith(event.commit)
     })
-    const isUnnamed = commit.subtask === undefined && commit.oldStep === undefined
-    return isUnnamed && placing?.type === 'commit-placed'
+    return commit.subtask === undefined && placing?.type === 'commit-placed'
       ? { ...commit, subtask: placing.subtask ?? 'none', placed: true }
       : commit
   })
@@ -195,6 +183,6 @@ export function withPlacedSubtasks(commits: readonly Commit[], events: readonly 
 /** The commits that should name a subtask and do not: no `Subtask:` line, and not a merge. */
 export function commitsWithNoSubtask(commits: readonly Commit[]): Commit[] {
   return commits.filter((commit) => {
-    return commit.subtask === undefined && commit.oldStep === undefined && !commit.merge
+    return commit.subtask === undefined && !commit.merge
   })
 }

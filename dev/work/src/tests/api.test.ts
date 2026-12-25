@@ -17,7 +17,6 @@ import { readEvents } from '../database/eventsTable'
 import path from 'node:path'
 import { saveLawBook } from '../laws/saveLawBook'
 import { useTempRepo } from './helpers/tempRepo'
-import { withDatabase } from '../database/database'
 import { writeEvents } from './helpers/tempRepo'
 import { writeFileIn } from './helpers/tempRepo'
 
@@ -45,7 +44,7 @@ describe('GET endpoints', () => {
   const setup = async () => {
     await saveLawBook(repo.path, LAW_BOOK)
     writeEvents(repo.path, OPENED_AT, questionEvent, newEvent('work-opened', { work: 'w-1-site', title: 'site' }))
-    writeFileIn(repo.path, PLAN, '### Task 1: A\nSee Q1 and <script>x</script>\nneedle here\n')
+    writeFileIn(repo.path, PLAN, '# A\nSee Q1 and <script>x</script>\nneedle here\n')
     writeFileIn(repo.path, `${WORK_FOLDER}/big.txt`, 'x'.repeat(PAPER_MAX_BYTES + 1))
     writeFileIn(repo.path, `${WORK_FOLDER}/bin.dat`, 'a\0b')
   }
@@ -91,14 +90,6 @@ describe('GET endpoints', () => {
   const writeHiddenFiles = () => {
     for (const file of HIDDEN_FILES) {
       writeFileIn(repo.path, file, 'MADE_UP=secret')
-    }
-    const opened = newEvent('work-opened', { work: 'w-2-old', title: 'old' })
-    for (const old of writeEvents(repo.path, '2026-12-13T11:00:00Z', opened)) {
-      // Only an old event names a design and a plan: today's checks refuse them
-      withDatabase(repo.path, (db) => {
-        const body = JSON.stringify({ ...old, design: HIDDEN_FILES[0], plan: HIDDEN_FILES[2] })
-        return db.prepare('UPDATE events SET body = ? WHERE id = ?').run(body, old.id)
-      })
     }
   }
 

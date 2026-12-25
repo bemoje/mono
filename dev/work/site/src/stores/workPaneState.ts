@@ -49,7 +49,7 @@ export const workInView = computed(() => {
   return place.value === 'tasks' || place.value === 'works' ? selectedRow.value?.item : undefined
 })
 
-/** The spec of the work in view: a task has none, nor has an old work. */
+/** The spec of the work in view: a task has none. */
 export const specInView = computed(() => {
   const item = workInView.value
   return item?.kind === 'work' ? item.spec : undefined

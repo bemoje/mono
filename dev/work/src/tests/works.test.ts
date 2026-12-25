@@ -16,15 +16,15 @@ import { writeFileIn } from './helpers/tempRepo'
 const repo = useTempRepo()
 /** When the works were opened: on the day their folders are named by, from UTC-10 to UTC+13. */
 const OPENED_AT = '2026-12-05T10:00:00Z'
-const opened = (number: number, title: string, more: object = {}) => {
-  return storedEvent('e', OPENED_AT, { type: 'work-opened', work: `w-${number}-${title}`, title, ...more })
+const opened = (number: number, title: string) => {
+  return storedEvent('e', OPENED_AT, { type: 'work-opened', work: `w-${number}-${title}`, title })
 }
 const closed = (number: number, title: string) => {
   return storedEvent('e', OPENED_AT, { type: 'work-closed', work: `w-${number}-${title}`, outcome: 'done' })
 }
 const works = worksOf([opened(1, 'alpha'), opened(12, 'beta-site'), closed(1, 'alpha')])
-// The work is made from an old event, which may have a design that a new one cannot; there is the one work
-const alpha = worksOf([opened(1, 'alpha', { design: '.work/2026-12-05-w-1-alpha/design.md' })])[0]!
+// There is the one work
+const alpha = worksOf([opened(1, 'alpha')])[0]!
 const closedAlpha = { ...alpha, closed: { at: '2026-12-06T10:00:00Z', outcome: 'done' as const } }
 const ALPHA_DONE_FOLDER = '.work/.done/2026-12-05-w-1-alpha'
 

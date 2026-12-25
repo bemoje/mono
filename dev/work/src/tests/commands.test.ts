@@ -83,7 +83,7 @@ describe(eventOfOptions.name, () => {
     const cases: [EventType, Record<string, unknown>, string][] = [
       ['subtask-done', { subtask: 9, why: 'y' }, 'subtask 9 is no subtask of w-1-site (1, 2, 3, 4)'],
       ['subtask-done', { subtask: 1, why: 'y' }, 'done already'],
-      ['subtask-done', { why: 'y' }, 'it names its subtask: --subtask N'],
+      ['subtask-done', { why: 'y' }, 'subtask-done: subtask is missing'],
       ['subtask-done', { subtask: 4, why: 'y' }, 'subtask 4 is a gate: it is done by a pass of the gate'],
       ['commit-placed', { commit: '0202020' }, 'has a Subtask: line of its own'],
       ['commit-placed', { commit: '9999999' }, 'is no commit of w-1-site'],

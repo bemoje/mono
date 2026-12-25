@@ -6,28 +6,23 @@
  */
 import type { WorkDefinition } from './workDefinition'
 import type { WorkStage } from './workStage'
-import { oldRoleSubtask } from './oldForms'
 import { owedNext } from './workStage'
 
-/** What a role names: a subtask, the plan, or several subtasks, which no sub agent does. */
-type RoleSubtask =
-  { readonly kind: 'subtask'; readonly n: number } | { readonly kind: 'several' } | { readonly kind: 'plan' }
+/** What a role names: a subtask or the plan. */
+type RoleSubtask = { readonly kind: 'subtask'; readonly n: number } | { readonly kind: 'plan' }
 
 /** The role of the sub agent that writes a work's plan. */
 const PLAN_ROLE = 'plan'
 
 const SUBTASK_ROLE_PATTERN = /^subtask-(\d+)$/
 
-/** What a role names; none for a role that is no subtask (a reader, a designer). An old role is read by ./oldForms.ts. */
-export function subtaskOfRole(role: string, definition: WorkDefinition | undefined): RoleSubtask | undefined {
+/** What a role names; none for a role that is no subtask (a reader, a designer). */
+export function subtaskOfRole(role: string): RoleSubtask | undefined {
   if (role === PLAN_ROLE) {
     return { kind: 'plan' }
   }
-  const named = SUBTASK_ROLE_PATTERN.exec(role)?.[1] ?? oldRoleSubtask(role, definition)
-  if (named === undefined) {
-    return undefined
-  }
-  return named === 'several' ? { kind: 'several' } : { kind: 'subtask', n: Number(named) }
+  const n = SUBTASK_ROLE_PATTERN.exec(role)?.[1]
+  return n === undefined ? undefined : { kind: 'subtask', n: Number(n) }
 }
 
 /**
@@ -44,9 +39,6 @@ export function subtaskRefusal(
   const { handle, stage, definition } = work
   if (subtask.kind === 'plan') {
     return undefined
-  }
-  if (subtask.kind === 'several') {
-    return `a sub agent does one subtask: its brief begins Work: ${handle}.subtask-N`
   }
   if (stage.kind === 'no-definition') {
     return `${handle} has no definition (${stage.problems.join('; ')}): its spec gives it`

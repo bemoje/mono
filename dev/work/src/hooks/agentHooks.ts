@@ -119,7 +119,7 @@ function subtaskRefusalOf(toolInput: unknown, mainCheckout: string, run: RunGit)
     const status = gatherStatus(mainCheckout, { run, laws: [] }).works.find((one) => {
       return one.work.handle === named.work && !one.work.closed
     })
-    const subtask = status && subtaskOfRole(named.role, status.definition)
+    const subtask = status && subtaskOfRole(named.role)
     if (!status || !subtask) {
       return undefined
     }

@@ -7,8 +7,7 @@
  * - The commits of a work or task are those whose message names it (`Work: <handle>`, `Task: <handle>`), on any branch.
  * - Which agents are running: ../agents/agentStatus.ts.
  * - Its last news is the newest of its events and of its commits.
- * - A work's definition is in its spec (an old work's in its plan's head), its stage what it owes next
- *   (../works/workStage.ts).
+ * - A work's definition is in its spec, its stage what it owes next (../works/workStage.ts).
  */
 import type { AgentStatus } from '../agents/agentStatus'
 import type { LastSignOfLife } from '../agents/agentStatus'
@@ -44,10 +43,8 @@ import { workSubtasks } from '../works/workSubtasks'
 import { readAllAgentActivity } from '../database/liveTable'
 import { readCommitsByHandle } from '../works/commits'
 import { readDefinition } from '../works/workDefinition'
-import { readOldDefinition } from '../works/oldForms'
 import { isHiddenPaper } from '../works/paperJudging'
 import { readPaperFile } from '../works/paperJudging'
-import { withOldStepsNumbered } from '../works/oldForms'
 import { withPlacedSubtasks } from '../works/commits'
 import { shownWeek } from '../works/shownWeek'
 
@@ -118,7 +115,7 @@ export function gatherStatus(
   how: { readonly run: RunGit; readonly laws: readonly Law[]; readonly now?: number }
 ): StatusFacts {
   const now = how.now ?? Date.now()
-  const week = shownWeek(mainCheckout, { run: how.run, now })
+  const week = shownWeek(mainCheckout, now)
   const gathering: Gathering = {
     mainCheckout,
     events: week.events,
@@ -154,12 +151,8 @@ function gatherWorkStatus(work: Work, gathering: Gathering): WorkStatus {
   const papers = readPapers(mainCheckout, work, gathering.run)
   const reading = definitionOf(papers, work)
   const definition = reading && 'definition' in reading ? reading.definition : undefined
-  const placed = withPlacedSubtasks(gathering.commitsByHandle.get(work.handle) ?? [], ownEvents)
-  const evidence = {
-    handle: work.handle,
-    ...withOldStepsNumbered({ handle: work.handle, commits: placed, events }, definition),
-  }
-  const { commits } = evidence
+  const commits = withPlacedSubtasks(gathering.commitsByHandle.get(work.handle) ?? [], ownEvents)
+  const evidence = { handle: work.handle, commits, events }
   const agents = agentsOf(events, work.handle, gathering.lastSignOfLife)
   const runningRoles = agents.flatMap((agent) => {
     return agentStateAt(agent, gathering.now) === 'running' ? [agent.role] : []
@@ -167,7 +160,7 @@ function gatherWorkStatus(work: Work, gathering: Gathering): WorkStatus {
   const subtasks = definition
     ? workSubtasks(definition, { done: doneTimes(definition, evidence), commits, runningRoles })
     : []
-  const hasPlan = designAndPlanOf(work, pathsOf(papers)).plan !== undefined
+  const hasPlan = designAndPlanOf(pathsOf(papers)).plan !== undefined
   return {
     ...commonStatus({ ownEvents, commits, agents, papers, openedAt: work.openedAt }, events),
     work,
@@ -257,21 +250,17 @@ function taskCloseRefusal(
   return undefined
 }
 
-/** A work's definition: its spec's, else its old plan's head (../works/oldForms.ts); none when it has neither. */
+/** A work's definition: its spec's; none when it has no spec. */
 function definitionOf(papers: readonly Paper[], work: Work): DefinitionReading | undefined {
   const spec = papers.find((paper) => {
     return paper.path === `${work.folder}/${SPEC_FILE_NAME}`
   })
-  if (spec) {
-    return spec.text === undefined
-      ? { problems: [`its ${SPEC_FILE_NAME} ${spec.unreadable ?? 'cannot be read'}`] }
-      : readDefinition(spec.text)
+  if (!spec) {
+    return undefined
   }
-  const planPath = designAndPlanOf(work, pathsOf(papers)).plan
-  const plan = papers.find((paper) => {
-    return paper.path === planPath
-  })?.text
-  return plan === undefined ? undefined : readOldDefinition(plan, work.ownBuilds)
+  return spec.text === undefined
+    ? { problems: [`its ${SPEC_FILE_NAME} ${spec.unreadable ?? 'cannot be read'}`] }
+    : readDefinition(spec.text)
 }
 
 function pathsOf(papers: readonly Paper[]): string[] {
@@ -280,7 +269,7 @@ function pathsOf(papers: readonly Paper[]): string[] {
   })
 }
 
-/** The papers of a work or task: a work's design and plan, then the files of its folder; none that is hidden. */
+/** The papers of a work or task: the files of its folder; none that is hidden. */
 function readPapers(mainCheckout: string, item: WorkOrTask, run: RunGit): Paper[] {
   return paperPathsOf(mainCheckout, item).flatMap((file) => {
     const paper = readPaperFile(mainCheckout, file, { folder: item.folder, run })

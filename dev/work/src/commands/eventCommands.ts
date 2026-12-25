@@ -247,9 +247,6 @@ function checkedOnWork(event: NewEvent, mainCheckout: string, run: RunGit): NewE
     if (event.type === 'commit-placed') {
       return { ...event, commit: fullShaOfWorkCommit(status, event.commit) }
     }
-    if (event.subtask === undefined) {
-      throw new WorkCheckProblem('it names its subtask: --subtask N')
-    }
     requireSubtaskToMark(status, event.subtask)
     return event
   } catch (error) {

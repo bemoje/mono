@@ -41,7 +41,6 @@ import { siteFacts } from './siteFacts'
 import { withChangedLaw } from '../laws/lawEdits'
 import { withNewLaw } from '../laws/lawEdits'
 import { withRepealedLaw } from '../laws/lawEdits'
-import { shownWork } from '../works/papers'
 import { withSituation } from '../laws/lawEdits'
 import { RepealedLawError } from '../laws/lawEdits'
 import type { Settlement } from '../events/settlement'
@@ -217,8 +216,7 @@ function closeWorkForOwner(body: Fields, context: ApiContext): unknown {
   const outcome = requiredOutcome(body)
   const events = readEvents(context.mainCheckout)
   const handle = handleNamedBy(worksOf(events), requiredText(body, 'work'), requireOneOpenWork)
-  const closed = closeWorkOrTask(ownerRecordingContext(context), { name: handle, outcome })
-  return closed.kind === 'work' ? shownWork(context.mainCheckout, closed, context.run) : closed
+  return closeWorkOrTask(ownerRecordingContext(context), { name: handle, outcome })
 }
 
 /**

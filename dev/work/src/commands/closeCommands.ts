@@ -9,15 +9,13 @@ import type { WorkStage } from '../works/workStage'
 import type { WrittenEvent } from '../events/writtenEvent'
 import { appendEvents } from '../database/eventsTable'
 import { gatherStatus } from '../status/gatherStatus'
-import { locatedTask } from '../works/workFolders'
-import { locatedWork } from '../works/workFolders'
+import { located } from '../works/workFolders'
 import { moveFolderToDone } from '../works/workFolders'
 import { namedBy } from '../works/workOrTask'
 import { owedNext } from '../works/workStage'
 import { requireOneOpen } from '../works/workOrTask'
 import { runGit } from '../git/runGit'
 import { settlementOf } from '../events/settlement'
-import { shownWork } from '../works/papers'
 import { taskNameLines } from './taskCommands'
 import { tasksOf } from '../tasks/tasks'
 import { toError } from '@bemoje/object/toError'
@@ -91,9 +89,7 @@ export function closeWorkOrTask(
   const item = requireToClose(context.events, asked.name)
   const closedAt = recordCloseAndMoveFolder(context, item, asked)
   const closed = { closed: { at: closedAt, outcome: asked.outcome } }
-  return item.kind === 'work'
-    ? locatedWork(context.mainCheckout, { ...item, ...closed })
-    : locatedTask(context.mainCheckout, { ...item, ...closed })
+  return located(context.mainCheckout, { ...item, ...closed })
 }
 
 /** Records the close of `item` and moves its folder, both or neither. Gives when it was closed. */
@@ -155,23 +151,11 @@ function requireToClose(events: readonly WrittenEvent[], name: string | undefine
   })
 }
 
-/**
- * The works and tasks `word` names, closed ones too; with no word, the open ones. Each where its folder is now, a work
- * with no design or plan that is hidden.
- */
-export function shownNamedBy(
-  context: RecordingContext,
-  word: string | undefined,
-  run: RunGit = runGit
-): WorkOrTask[] {
-  const items: WorkOrTask[] = [
-    ...worksOf(context.events).map((work) => {
-      return shownWork(context.mainCheckout, work, run)
-    }),
-    ...tasksOf(context.events).map((task) => {
-      return locatedTask(context.mainCheckout, task)
-    }),
-  ]
+/** The works and tasks `word` names, closed ones too; with no word, the open ones. Each where its folder is now. */
+export function shownNamedBy(context: RecordingContext, word: string | undefined): WorkOrTask[] {
+  const items = [...worksOf(context.events), ...tasksOf(context.events)].map((item) => {
+    return located<WorkOrTask>(context.mainCheckout, item)
+  })
   if (word !== undefined) {
     return namedBy(items, word)
   }

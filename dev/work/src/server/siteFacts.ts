@@ -215,7 +215,7 @@ type SiteStory = {
 /** A work, open or closed this week. */
 export type SiteWork = SiteStory & {
   readonly kind: 'work'
-  /** The paths of its spec, design and plan among its papers: an old work has no spec. */
+  /** The paths of its spec, design and plan among its papers. */
   readonly spec?: string
   readonly design?: string
   readonly plan?: string
@@ -389,7 +389,7 @@ function siteWork(status: WorkStatus, context: StoryContext): SiteWork {
     ...siteStory(status, context),
     kind: 'work',
     ...(spec ? { spec } : {}),
-    ...designAndPlanOf(status.work, paths),
+    ...designAndPlanOf(paths),
     subtasks: siteSubtasks(status, context.facts, context.questions),
     ...(status.definition ? { definition: status.definition } : {}),
     stage: status.stage,
@@ -428,18 +428,6 @@ function didsOfAgents(
   return { ...kept, ...Object.fromEntries(fromRows) }
 }
 
-/**
- * An event as the site gets it: an old `work-opened` without its design, plan and own builds, which its work gives if
- * shown.
- */
-function siteEvent(event: WrittenEvent): SiteEvent {
-  if (event.type !== 'work-opened') {
-    return event
-  }
-  const { design: _design, plan: _plan, tasks: _tasks, ...rest } = event
-  return rest
-}
-
 /** Everything the console shows of the main checkout, gathered now; whether a gate's process is alive, by `isAlive`. */
 export function siteFacts(
   mainCheckout: string,
@@ -465,7 +453,7 @@ export function siteFacts(
     }),
     live,
     dids: didsOfAgents(live, readAllAgentDids(mainCheckout)),
-    events: facts.events.map(siteEvent),
+    events: facts.events,
     laws: siteLaws(facts, open),
     situations: book.whens,
     eventFields: Object.fromEntries(

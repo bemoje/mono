@@ -73,7 +73,7 @@ function referenceTargetsOf(mainCheckout: string, week: ShownWeek): ReferenceTar
 
 /** A paper's text, by the path `/api/site` lists it at. */
 export function paperTextAndHtml(mainCheckout: string, asked: string, how: How): SitePaperText {
-  const week = shownWeek(mainCheckout, how)
+  const week = shownWeek(mainCheckout, how.now)
   const text = readPaper(mainCheckout, asked, {
     listed: listedPapers(mainCheckout, [...week.works, ...week.tasks], how.run),
     run: how.run,
@@ -91,7 +91,7 @@ export function agentTextsAndHtml(mainCheckout: string, id: string, how: How): S
   if (!kept) {
     throw new Error('no brief or report is kept of an agent of this ID')
   }
-  const targets = referenceTargetsOf(mainCheckout, shownWeek(mainCheckout, how))
+  const targets = referenceTargetsOf(mainCheckout, shownWeek(mainCheckout, how.now))
   const asHtml = (text: string): SiteText => {
     return { text, html: markdownHtml(text, targets) }
   }
@@ -177,7 +177,7 @@ function changedFilesOfWeek(mainCheckout: string, week: ShownWeek, run: RunGit):
 /** Where the phrase of `query` is: in the papers of the newest works and tasks first, then in the paths of changed files. */
 export function searchPapersAndChangedFiles(mainCheckout: string, query: string, how: How): SiteFound {
   const phrase = checkedSearchPhrase(query)
-  const week = shownWeek(mainCheckout, how)
+  const week = shownWeek(mainCheckout, how.now)
   const listed = listedPapers(mainCheckout, [...week.works, ...week.tasks].reverse(), how.run)
   const hits: SiteHit[] = []
   for (const paper of listed.slice(0, SEARCH_PAPERS_MAX)) {

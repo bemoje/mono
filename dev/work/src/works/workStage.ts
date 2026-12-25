@@ -29,14 +29,14 @@ export type DoneEvidence = {
   readonly handle: string
   /** Its commits, newest first, each with its subtask's number. */
   readonly commits: readonly Commit[]
-  /** Every event: a gate's pass and an answer of the owner name no work. Its old words numbered (./oldForms.ts). */
+  /** Every event: a gate's pass and an answer of the owner name no work. */
   readonly events: readonly WrittenEvent[]
 }
 
 /** What the stage of a work is computed from. */
 export type StageEvidence = DoneEvidence & {
   readonly isClosed: boolean
-  /** None when it has no spec, nor an old plan. */
+  /** None when it has no spec. */
   readonly reading: DefinitionReading | undefined
   /** Whether a plan paper is in its folder. */
   readonly hasPlan: boolean

@@ -7,7 +7,6 @@ import type { BaseFields } from './eventFields'
 import type { EventField } from './eventFields'
 import type { EventFields } from './eventFields'
 import type { FieldsOfType } from './eventFields'
-import type { OldStep } from '../works/oldForms'
 
 /** Who records an event: a hook, Claude in the main checkout, a sub agent in a worktree of its own, the owner on the site. */
 export const EVENT_WRITERS = ['hook', 'lead', 'agent', 'owner'] as const
@@ -40,7 +39,7 @@ type NewEventOf<Type extends EventType> = Flat<
 >
 
 /** An event of `Type` as written: given its id and time. */
-type WrittenEventOf<Type extends EventType> = Flat<Stamp & NewEventOf<Type> & OldFieldsOf<Type>>
+type WrittenEventOf<Type extends EventType> = Flat<Stamp & NewEventOf<Type>>
 
 /** What writing an event gives it. */
 interface Stamp {
@@ -49,17 +48,6 @@ interface Stamp {
   /** The time, as ISO text. */
   readonly at: string
 }
-
-/**
- * By hand, as the table cannot say it: fields an old event holds that no new one may have (../works/oldForms.ts). A
- * `work-opened`'s design and plan, as paths from the main checkout, and which of its plan's builds were its own; a
- * `subtask-done`'s later subtask, named by a word.
- */
-type OldFieldsOf<Type extends EventType> = Type extends 'work-opened'
-  ? { readonly design?: string; readonly plan?: string; readonly tasks?: readonly number[] }
-  : Type extends 'subtask-done'
-    ? { readonly step?: OldStep }
-    : unknown
 
 /** The values of `Fields`, as an object: a required field's always there, an optional one's may be missing. */
 type ValuesOf<Fields extends EventFields> = Readonly<

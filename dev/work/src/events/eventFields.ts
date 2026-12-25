@@ -125,11 +125,8 @@ const FIELDS_OF_TYPE = {
     why: REQUIRED_TEXT,
   },
   'note': { text: REQUIRED_TEXT },
-  /**
-   * A subtask of the work's definition finished with no commit that names it. `yarn work event` requires `subtask`;
-   * an old one may name its subtask by `step` instead (../works/oldForms.ts).
-   */
-  'subtask-done': { work: REQUIRED_TEXT, subtask: OPTIONAL_NUMBER, why: REQUIRED_TEXT },
+  /** A subtask of the work's definition finished with no commit that names it. */
+  'subtask-done': { work: REQUIRED_TEXT, subtask: REQUIRED_NUMBER, why: REQUIRED_TEXT },
   /** A commit of the work with no `Subtask:` line: it carries `subtask`, or no subtask when none is given. */
   'commit-placed': { work: REQUIRED_TEXT, commit: REQUIRED_TEXT, subtask: OPTIONAL_NUMBER },
   /** A gate passed on the working tree: the gate's script records it (`yarn work gate-passed`), with what git says. */

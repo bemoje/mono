@@ -4,7 +4,6 @@ import { shortWorkOrTaskName } from './workNames'
 const OLD_ADDRESS = /^#(now|waiting|decisions|laws|timeline)(?:\/([^/]*).*)?$/
 const INBOX_WORK_OR_TASK_ADDRESS = /^#\/inbox\/([wt]-[1-9]\d*)$/
 const PAGE_ADDRESS = /^#\/([wt])(-[1-9]\d*)(\/.*)?$/
-const TASK_ROW = /^\/task-(\d+)$/
 const LIST_OF_KIND: Readonly<Record<string, string>> = { w: 'works', t: 'tasks' }
 const PLACE_OF_TAB: Readonly<Record<string, string>> = {
   now: 'inbox',
@@ -33,9 +32,9 @@ function newAddress(tab: string, row: string): string {
   return tab === 'now' ? nowAddress(row) : `#/${place}/${row}`
 }
 
-/** The page of a work or a task (`#/w-12`, `#/w-12/<row>`) is its row in its list; a subtask's row was `task-N`. */
+/** The page of a work or a task (`#/w-12`, `#/w-12/<row>`) is its row in its list. */
 function pageAddress(kind: string, number: string, row: string): string {
-  return `${listAddress(`${kind}${number}`)}${row.replace(TASK_ROW, '/subtask-$1')}`
+  return `${listAddress(`${kind}${number}`)}${row}`
 }
 
 /** The new address of an old one (`#now/w-3-x`, `#waiting/Q21`, `#laws/LAW-4`, `#/inbox/w-12`, `#/w-12`), its dialog dropped; any other as it is. */
