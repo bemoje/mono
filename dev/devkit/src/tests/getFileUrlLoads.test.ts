@@ -1,21 +1,20 @@
-import { afterAll } from 'vitest'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
-import fs from 'fs-extra'
 import { getFileUrlLoads } from '../repo/graph/getFileUrlLoads'
 import { it } from 'vitest'
-import os from 'node:os'
-import path from 'node:path'
+import { vi } from 'vitest'
+
+const { readFileSync } = vi.hoisted(() => {
+  return { readFileSync: vi.fn<() => string>() }
+})
+vi.mock('fs-extra', () => {
+  return { default: { readFileSync } }
+})
 
 describe(getFileUrlLoads.name, () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'url-loads-'))
-  afterAll(() => {
-    fs.removeSync(dir)
-  })
   const loadsOf = (code: string) => {
-    const file = path.join(dir, 'a.ts')
-    fs.writeFileSync(file, code)
-    return getFileUrlLoads(file)
+    readFileSync.mockReturnValue(code)
+    return getFileUrlLoads('/repo/a.ts')
   }
 
   it('should give the relative paths of new URL calls on import.meta.url, in order', () => {

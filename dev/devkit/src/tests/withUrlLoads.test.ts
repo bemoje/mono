@@ -1,20 +1,21 @@
-import { afterAll } from 'vitest'
 import { createTestGraph } from './helpers/createTestGraph'
 import { createTestWorkspace } from './helpers/createTestWorkspace'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { findUnusedExports } from '../repo/exports/findUnusedExports'
-import fs from 'fs-extra'
 import { it } from 'vitest'
-import os from 'node:os'
-import path from 'node:path'
+import upath from 'upath'
+import { vi } from 'vitest'
 import { withUrlLoads } from '../repo/graph/withUrlLoads'
 
+const { readFileSync } = vi.hoisted(() => {
+  return { readFileSync: vi.fn<(filepath: string) => string>() }
+})
+vi.mock('fs-extra', () => {
+  return { default: { readFileSync } }
+})
+
 describe(withUrlLoads.name, () => {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'with-url-loads-'))
-  afterAll(() => {
-    fs.removeSync(root)
-  })
   const lib = createTestWorkspace('@x/a', 'libs/a')
   const other = createTestWorkspace('@x/b', 'libs/b')
   const tool = createTestWorkspace('@x/tool', 'apps/tool')
@@ -30,20 +31,17 @@ describe(withUrlLoads.name, () => {
     'apps/tool/src/dead.ts': "new URL('./deadWorker.ts', import.meta.url)",
     'apps/tool/src/deadWorker.ts': '',
   }
-  for (const [file, code] of Object.entries(files)) {
-    fs.outputFileSync(path.join(root, file), code)
-  }
-  const graph = {
-    ...createTestGraph(
-      [lib, other, tool],
-      Object.fromEntries(
-        Object.keys(files).map((file) => {
-          return [file, []]
-        })
-      )
-    ),
-    root,
-  }
+  const graph = createTestGraph(
+    [lib, other, tool],
+    Object.fromEntries(
+      Object.keys(files).map((file) => {
+        return [file, []]
+      })
+    )
+  )
+  readFileSync.mockImplementation((filepath) => {
+    return files[upath.relative(graph.root, filepath)]
+  })
 
   it('should add an edge to the file that a file loads by new URL, in the graph that is a copy', () => {
     const result = withUrlLoads(graph)

@@ -67,11 +67,6 @@ export default {
       // page, site/index.html. main.ts, `yarn work`, knip finds in the root's script.
       entry: ['src/hook.ts', 'site/src/main.ts'],
     },
-
-    // The examples of a lib are run by hand.
-    [`${repo.kinds.lib}/*`]: {
-      entry: [`${repo.workspace.examples}/*.ts`],
-    },
   },
 
   rules,
