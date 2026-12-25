@@ -518,6 +518,14 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@bemoje/spreadsheet@workspace:libs/spreadsheet":
+  version: 0.0.0-use.local
+  resolution: "@bemoje/spreadsheet@workspace:libs/spreadsheet"
+  dependencies:
+    tsup: "npm:^9.0.0"
+  languageName: unknown
+  linkType: soft
+
 "@bemoje/stacktrace@workspace:^, @bemoje/stacktrace@workspace:libs/stacktrace":
   version: 0.0.0-use.local
   resolution: "@bemoje/stacktrace@workspace:libs/stacktrace"

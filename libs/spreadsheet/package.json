@@ -1,0 +1,24 @@
+{
+  "name": "@bemoje/spreadsheet",
+  "version": "4.1.3",
+  "packageManager": "yarn@4.19.0",
+  "type": "module",
+  "module": "src/index.ts",
+  "sideEffects": false,
+  "publishConfig": {
+    "access": "public"
+  },
+  "devkit": {
+    "platform": "neutral"
+  },
+  "description": "Regular expression execution with the details of every match: index, groups, line and column.",
+  "keywords": [
+    "spreadsheet"
+  ],
+  "devDependencies": {
+    "tsup": "^9.0.0"
+  },
+  "exports": {
+    ".": "./src/index.ts"
+  }
+}
