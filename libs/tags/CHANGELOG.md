@@ -1,5 +1,11 @@
 # @bemoje/tags
 
+## 0.1.4
+
+### Patch Changes
+
+- 9404e9b: The published package.json no longer declares `engines.node`: the lib runs anywhere, in a browser too.
+
 ## 0.1.3
 
 ### Patch Changes

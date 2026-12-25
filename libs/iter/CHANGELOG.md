@@ -1,5 +1,11 @@
 # @bemoje/iter
 
+## 5.0.1
+
+### Patch Changes
+
+- 9404e9b: The published package.json no longer declares `engines.node`: the lib runs anywhere, in a browser too.
+
 ## 5.0.0
 
 ### Major Changes

@@ -1,5 +1,14 @@
 # @bemoje/decorators
 
+## 3.0.6
+
+### Patch Changes
+
+- 9404e9b: The published package.json no longer declares `engines.node`: the lib runs anywhere, in a browser too.
+- Updated dependencies [9404e9b]
+  - @bemoje/map@4.0.1
+  - @bemoje/types@5.0.2
+
 ## 3.0.5
 
 ### Patch Changes
