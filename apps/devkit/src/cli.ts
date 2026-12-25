@@ -1,4 +1,6 @@
 import { Command } from '@bemoje/cli/Command'
+import type { Options } from '@bemoje/cli/Options'
+import type { SubCommands } from '@bemoje/cli/SubCommands'
 import colors from 'ansi-colors'
 import { endWithExitCode } from './lib/endWithExitCode'
 import pkg from '../package.json' with { type: 'json' }
@@ -352,167 +354,179 @@ export const cli = new Command('devkit')
 
   // reports
   .addCommand('rp | report', (reports) => {
-    return reports
-      .setGroup('Report')
-      .setSummary('Print a report on the repo: its config, files, imports, exports or lines of code.')
-      .setDescription(
-        'With --json, a report prints only its JSON to stdout, with every entry; a warning or an error goes to stderr. Without it, the text lists every entry too.'
-      )
-      .addOption('-j, --json', { description: 'Print the report as JSON.' })
-      .addCommand('dt | details', (cmd) => {
-        return cmd
-          .setDescription(
-            'Print what repo.config.ts declares and what follows from it.',
-            'Every tag with its files, the files no tag takes, the workspaces with their kind, and the files of each tool.'
-          )
-          .addOption('-f, --files', {
-            description: 'List the files, where only their number is printed without it.',
-          })
-          .setAction(
-            async (ctx): Promise<void> => {
-              return await (await import('./commands/report_details')).reportDetailsAction(ctx)
-            },
-            { onlyCtx: true }
-          )
-      })
-      .addCommand('t | tags', (cmd) => {
-        return cmd
-          .setSummary('Print the tags of each file, a path from the repo root.')
-          .addArgument('<files...>', { description: 'Paths from the repo root. A file need not be there.' })
-          .setAction(
-            async (ctx): Promise<void> => {
-              return await (await import('./commands/report_tags')).reportTagsAction(ctx)
-            },
-            { onlyCtx: true }
-          )
-      })
-      .addCommand('f | files', (cmd) => {
-        return cmd
-          .setSummary('Print the files of the repo that a query of tags selects.')
-          .setDescription(
-            '`ts !test lib` is the files of ts and lib that are not test. `source+config` is those of either. No word needs quotes.'
-          )
-          .addArgument('<query...>', {
-            description: 'Each word a tag or !tag; tags joined by + for any of them.',
-          })
-          .setAction(
-            async (ctx): Promise<void> => {
-              return await (await import('./commands/report_files')).reportFilesAction(ctx)
-            },
-            { onlyCtx: true }
-          )
-      })
-
-      .addCommand('ipsm | import-statements', (cmd) => {
-        return cmd
-          .setSummary('Print an import statement for each value export of every lib, by its package name.')
-          .setAction(
-            async (ctx): Promise<void> => {
-              return await (await import('./commands/report_import-statements')).reportImportStatementsAction(ctx)
-            },
-            { onlyCtx: true }
-          )
-      })
-
-      .addCommand('fptf | imported-files', (cmd) => {
-        return cmd
-          .setSummary('List the most imported files across the repo.')
-          .addArgument('[n]', { description: 'Print top n most frequent import statements', defaultValue: '5000' })
-          .setAction(
-            async (ctx): Promise<void> => {
-              return await (await import('./commands/report_imported-files')).reportImportedFilesAction(ctx)
-            },
-            { onlyCtx: true }
-          )
-      })
-      .addCommand('fd | file-deps', (cmd) => {
-        return cmd
-          .setSummary(
-            'Print what the given files import, followed through the repo, and which files import them, directly or through others.'
-          )
-          .setDescription(
-            'Prints filepaths (the files reached through imports, type-only ones too), the packages and workspaces they depend on, and dependents: every file of the repo that imports one of the given files, directly or through other files, test files included.'
-          )
-          .addArgument('<filepaths...>', {
-            description: 'Files of one workspace, paths from the repo root.',
-          })
-          .setAction(
-            async (ctx): Promise<void> => {
-              return await (await import('./commands/report_file-deps')).reportFileDepsAction(ctx)
-            },
-            { onlyCtx: true }
-          )
-      })
-
-      .addCommand('pd | pkg-deps', (cmd) => {
-        return cmd
-          .setSummary(
-            'Print, per workspace, the workspaces and packages it depends on, and the workspaces that depend on it.'
-          )
-          .setDescription(
-            'Prints internal (workspaces), external (packages with versions) and node (built-ins) dependencies, and dependents: the workspaces that depend on it, directly or through others. Test files are not counted.'
-          )
-          .addArgument('[workspaces...]', {
-            description:
-              'A workspace by its directory name, its path or its package name. Default: every workspace.',
-          })
-          .setAction(
-            async (ctx): Promise<void> => {
-              return await (await import('./commands/report_pkg-deps')).reportPkgDepsAction(ctx)
-            },
-            { onlyCtx: true }
-          )
-      })
-
-      .addCommand('nd | node-deps', (cmd) => {
-        return cmd.setSummary('List all imported built-in node dependencies for each workspace.').setAction(
-          async (ctx): Promise<void> => {
-            return await (await import('./commands/report_node-deps')).reportNodeDepsAction(ctx)
-          },
-          { onlyCtx: true }
+    return addStateReports(
+      reports
+        .setGroup('Report')
+        .setSummary('Print a report on the repo: its config, files, imports, exports or lines of code.')
+        .setDescription(
+          'With --json, a report prints only its JSON to stdout, with every entry; a warning or an error goes to stderr. Without it, the text lists every entry too.'
         )
-      })
+        .addOption('-j, --json', { description: 'Print the report as JSON.' })
+        .addCommand('dt | details', (cmd) => {
+          return cmd
+            .setDescription(
+              'Print what repo.config.ts declares and what follows from it.',
+              'Every tag with its files, the files no tag takes, the workspaces with their kind, and the files of each tool.'
+            )
+            .addOption('-f, --files', {
+              description: 'List the files, where only their number is printed without it.',
+            })
+            .setAction(
+              async (ctx): Promise<void> => {
+                return await (await import('./commands/report_details')).reportDetailsAction(ctx)
+              },
+              { onlyCtx: true }
+            )
+        })
+        .addCommand('t | tags', (cmd) => {
+          return cmd
+            .setSummary('Print the tags of each file, a path from the repo root.')
+            .addArgument('<files...>', { description: 'Paths from the repo root. A file need not be there.' })
+            .setAction(
+              async (ctx): Promise<void> => {
+                return await (await import('./commands/report_tags')).reportTagsAction(ctx)
+              },
+              { onlyCtx: true }
+            )
+        })
+        .addCommand('f | files', (cmd) => {
+          return cmd
+            .setSummary('Print the files of the repo that a query of tags selects.')
+            .setDescription(
+              '`ts !test lib` is the files of ts and lib that are not test. `source+config` is those of either. No word needs quotes.'
+            )
+            .addArgument('<query...>', {
+              description: 'Each word a tag or !tag; tags joined by + for any of them.',
+            })
+            .setAction(
+              async (ctx): Promise<void> => {
+                return await (await import('./commands/report_files')).reportFilesAction(ctx)
+              },
+              { onlyCtx: true }
+            )
+        })
 
-      .addCommand('cl | count-lines', (cmd) => {
-        return cmd.setSummary('Count lines of code in the repo.').setAction(
-          async (ctx): Promise<void> => {
-            return await (await import('./commands/report_count-lines')).reportCountLinesAction(ctx)
-          },
-          { onlyCtx: true }
-        )
-      })
+        .addCommand('ipsm | import-statements', (cmd) => {
+          return cmd
+            .setSummary('Print an import statement for each value export of every lib, by its package name.')
+            .setAction(
+              async (ctx): Promise<void> => {
+                return await (
+                  await import('./commands/report_import-statements')
+                ).reportImportStatementsAction(ctx)
+              },
+              { onlyCtx: true }
+            )
+        })
 
-      .addCommand('ue | unused-exports', (cmd) => {
-        return cmd
-          .setSummary(
-            'List the exports of libs that no file imports, and the files of libs and apps that only their own tests use.'
-          )
-          .setDescription(
-            'An export is a file of src/ or src/types/ of a lib. It is used by a file that imports it by its subpath, through the index of the lib, or by a relative path, a type-only import included. A test of another workspace is a use. Not a use: the index, and the tests, examples and benchmarks of the workspace itself, and the playground.',
-            'Two groups: exports imported by nothing, and dead files: the internal files of a lib and any file of an app that nothing imports but its own tests, with every file only dead files use. A published lib may export something for users outside this repo, so a line of an export there is a question; a dead file is dead all the same.',
-            'Not reported: the entry of an app, the entries of the workspace in knip.config.ts, a side-effect entry of a lib, and a file that a package.json or a script names by its path.',
-            'A report: exits with 0 whatever it finds.'
-          )
-          .addArgument('[workspace]', {
-            description:
-              'A lib or app by its directory name, its path or its package name. Default: every lib and app but the playground.',
-          })
-          .setAction(
+        .addCommand('fptf | imported-files', (cmd) => {
+          return cmd
+            .setSummary('List the most imported files across the repo.')
+            .addArgument('[n]', {
+              description: 'Print top n most frequent import statements',
+              defaultValue: '5000',
+            })
+            .setAction(
+              async (ctx): Promise<void> => {
+                return await (await import('./commands/report_imported-files')).reportImportedFilesAction(ctx)
+              },
+              { onlyCtx: true }
+            )
+        })
+        .addCommand('fd | file-deps', (cmd) => {
+          return cmd
+            .setSummary(
+              'Print what the given files import, followed through the repo, and which files import them, directly or through others.'
+            )
+            .setDescription(
+              'Prints filepaths (the files reached through imports, type-only ones too), the packages and workspaces they depend on, and dependents: every file of the repo that imports one of the given files, directly or through other files, test files included.'
+            )
+            .addArgument('<filepaths...>', {
+              description: 'Files of one workspace, paths from the repo root.',
+            })
+            .setAction(
+              async (ctx): Promise<void> => {
+                return await (await import('./commands/report_file-deps')).reportFileDepsAction(ctx)
+              },
+              { onlyCtx: true }
+            )
+        })
+
+        .addCommand('pd | pkg-deps', (cmd) => {
+          return cmd
+            .setSummary(
+              'Print, per workspace, the workspaces and packages it depends on, and the workspaces that depend on it.'
+            )
+            .setDescription(
+              'Prints internal (workspaces), external (packages with versions) and node (built-ins) dependencies, and dependents: the workspaces that depend on it, directly or through others. Test files are not counted.'
+            )
+            .addArgument('[workspaces...]', {
+              description:
+                'A workspace by its directory name, its path or its package name. Default: every workspace.',
+            })
+            .setAction(
+              async (ctx): Promise<void> => {
+                return await (await import('./commands/report_pkg-deps')).reportPkgDepsAction(ctx)
+              },
+              { onlyCtx: true }
+            )
+        })
+
+        .addCommand('nd | node-deps', (cmd) => {
+          return cmd.setSummary('List all imported built-in node dependencies for each workspace.').setAction(
             async (ctx): Promise<void> => {
-              return await (await import('./commands/report_unused-exports')).reportUnusedExportsAction(ctx)
+              return await (await import('./commands/report_node-deps')).reportNodeDepsAction(ctx)
             },
             { onlyCtx: true }
           )
-      })
+        })
 
-      .addCommand('lep | lib-exports', (cmd) => {
-        return cmd.setSummary('List all available modules and their exports from the libs directory.').setAction(
-          async (ctx): Promise<void> => {
-            return await (await import('./commands/report_lib-exports')).reportLibExportsAction(ctx)
-          },
-          { onlyCtx: true }
-        )
-      })
+        .addCommand('cl | count-lines', (cmd) => {
+          return cmd.setSummary('Count lines of code in the repo.').setAction(
+            async (ctx): Promise<void> => {
+              return await (await import('./commands/report_count-lines')).reportCountLinesAction(ctx)
+            },
+            { onlyCtx: true }
+          )
+        })
+
+        .addCommand('ue | unused-exports', (cmd) => {
+          return cmd
+            .setSummary(
+              'List the exports of libs that no file imports, and the files of libs and apps that only their own tests use.'
+            )
+            .setDescription(
+              'An export is a file of src/ or src/types/ of a lib. It is used by a file that imports it by its subpath, through the index of the lib, or by a relative path, a type-only import included. A test of another workspace is a use. Not a use: the index, and the tests, examples and benchmarks of the workspace itself, and the playground.',
+              'Two groups: exports imported by nothing, and dead files: the internal files of a lib and any file of an app that nothing imports but its own tests, with every file only dead files use. A published lib may export something for users outside this repo, so a line of an export there is a question; a dead file is dead all the same.',
+              'Not reported: the entry of an app, the entries of the workspace in knip.config.ts, a side-effect entry of a lib, and a file that a package.json or a script names by its path.',
+              'A report: exits with 0 whatever it finds.'
+            )
+            .addArgument('[workspace]', {
+              description:
+                'A lib or app by its directory name, its path or its package name. Default: every lib and app but the playground.',
+            })
+            .setAction(
+              async (ctx): Promise<void> => {
+                return await (await import('./commands/report_unused-exports')).reportUnusedExportsAction(ctx)
+              },
+              { onlyCtx: true }
+            )
+        })
+
+        .addCommand('lep | lib-exports', (cmd) => {
+          return cmd
+            .setSummary('List all available modules and their exports from the libs directory.')
+            .addOption('-d, --docs', {
+              description: 'Print each export with its TSDoc summary, or (no summary), in place of its kind.',
+            })
+            .setAction(
+              async (ctx): Promise<void> => {
+                return await (await import('./commands/report_lib-exports')).reportLibExportsAction(ctx)
+              },
+              { onlyCtx: true }
+            )
+        })
+    )
   })
 
   // build and publish
@@ -703,3 +717,98 @@ export const cli = new Command('devkit')
           )
       })
   })
+
+/**
+ * The reports on the state of the repo: what changed, what npm has, what the package.json files ask for, what .dist
+ * holds, and which tests a change runs.
+ */
+function addStateReports<O extends Options, S extends SubCommands>(reports: Command<[], O, S, undefined>) {
+  return reports
+    .addCommand('ch | changed', (cmd) => {
+      return cmd
+        .setSummary('Print the files changed since the last commit or push, and the tests the gate runs for them.')
+        .setDescription(
+          'The files are those of `yarn precommit` (since the last commit), or with --since-push those of `yarn prepush`. The tests are chosen as `vitest precommit` and `vitest prepush` choose them. With --json: { files, tests }.',
+          'With --since-push and no upstream branch, the last push is not known: no file is listed, a warning says so, and every test is listed, as prepush runs them.',
+          'A report: exits with 0 whatever it finds.'
+        )
+        .addOption('-p, --since-push', {
+          description: 'Since the last push, in place of the last commit.',
+        })
+        .setAction(
+          async (ctx): Promise<void> => {
+            return await (await import('./commands/report_changed')).reportChangedAction(ctx)
+          },
+          { onlyCtx: true }
+        )
+    })
+
+    .addCommand('npm', (cmd) => {
+      return cmd
+        .setSummary('Print each published workspace: its version here, the latest on npm, and how they compare.')
+        .setDescription(
+          'The status is same, ahead (here is newer), behind (npm is newer) or not on npm. npm is asked for up to 10 workspaces at a time. With --json: rows of { name, version, npm, status }.',
+          'A report: exits with 0 whatever it finds. It exits with 1 when npm cannot be asked.'
+        )
+        .setAction(
+          async (ctx): Promise<void> => {
+            return await (await import('./commands/report_npm')).reportNpmAction(ctx)
+          },
+          { onlyCtx: true }
+        )
+    })
+
+    .addCommand('pk | packages', (cmd) => {
+      return cmd
+        .setSummary('Print each package the repo depends on, with its ranges and who declares each.')
+        .setDescription(
+          'A range is listed with the workspaces that declare it and the field of their package.json (dependencies, devDependencies or optionalDependencies); the root is a workspace too. With --json: by package, then by range.',
+          'A report: exits with 0 whatever it finds.'
+        )
+        .addArgument('[names...]', {
+          description: 'Package names, as declared. Default: every package.',
+        })
+        .addOption('-m, --mismatched', {
+          description: 'Only the packages with more than one range.',
+        })
+        .setAction(
+          async (ctx): Promise<void> => {
+            return await (await import('./commands/report_packages')).reportPackagesAction(ctx)
+          },
+          { onlyCtx: true }
+        )
+    })
+
+    .addCommand('b | builds', (cmd) => {
+      return cmd
+        .setSummary('Print, for each lib and app that is not private, whether .dist holds a current build.')
+        .setDescription(
+          'Current: .dist holds a build of the files as they are now (the check `build` makes to skip a build). With --json: rows of { name, path, status }.',
+          'A report: exits with 0 whatever it finds.'
+        )
+        .setAction(
+          async (ctx): Promise<void> => {
+            return await (await import('./commands/report_builds')).reportBuildsAction(ctx)
+          },
+          { onlyCtx: true }
+        )
+    })
+
+    .addCommand('to | tests-of', (cmd) => {
+      return cmd
+        .setSummary('Print the tests that run for a change to the given files.')
+        .setDescription(
+          'The tests that `vitest precommit` runs when only these files changed: each given file that is a test, and every test that imports one of them, directly or through others. With --json: the paths.',
+          'A report: exits with 0 whatever it finds.'
+        )
+        .addArgument('<files...>', {
+          description: 'Paths from the repo root. A file need not be there.',
+        })
+        .setAction(
+          async (ctx): Promise<void> => {
+            return await (await import('./commands/report_tests-of')).reportTestsOfAction(ctx)
+          },
+          { onlyCtx: true }
+        )
+    })
+}

@@ -134,6 +134,11 @@ ESLint lints a file that had a message every run, and one that came out with no 
   - `count-lines` - Count lines of code in the repo.
   - `unused-exports` - List the exports of libs that no file imports, and the files of libs and apps that only their own tests use.
   - `lib-exports` - List all available modules and their exports from the libs directory.
+  - `changed` - Print the files changed since the last commit or push, and the tests the gate runs for them.
+  - `npm` - Print each published workspace: its version here, the latest on npm, and how they compare.
+  - `packages` - Print each package the repo depends on, with its ranges and who declares each.
+  - `builds` - Print, for each lib and app that is not private, whether .dist holds a current build.
+  - `tests-of` - Print the tests that run for a change to the given files.
 - `build` - Build each selected lib and app in its dist folder.
 - `publish` - Publish each selected workspace to npm, each after those it depends on.
 - `for` - Workspace actions
