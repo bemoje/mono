@@ -11,7 +11,7 @@
   "devkit": {
     "platform": "node"
   },
-  "description": "Read and write .xlsx files: every worksheet by its name, with cells of their types.",
+  "description": "Read and write .xlsx files: every worksheet by its name, with typed cells.",
   "keywords": [
     "excel",
     "xlsx",

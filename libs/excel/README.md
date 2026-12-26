@@ -1,6 +1,6 @@
 # @bemoje/excel
 
-Read and write `.xlsx` files: every worksheet by its name, with cells of their types.
+Read and write `.xlsx` files: every worksheet by its name, with typed cells.
 
 ## Exports
 
@@ -24,12 +24,15 @@ import { readExcelFile, writeExcelFile } from '@bemoje/excel'
 
 await writeExcelFile('people.xlsx', {
   people: [
-    ['name', 'born', 'active'],
-    ['Ada', new Date('1815-12-10T00:00:00Z'), false],
+    ['name', 'joined', 'active'],
+    ['Ada', new Date('2024-05-06T07:08:09Z'), true],
   ],
 })
 
 const { people } = await readExcelFile('people.xlsx')
 ```
 
-A cell is a `string`, `number`, `boolean`, `Date` or `null`; for strings only, see `arrTableEachToString` of [`@bemoje/array`](https://www.npmjs.com/package/@bemoje/array). Reading trims text. Writing leaves control characters, but tabs and line breaks, out of text. A `Date` is UTC in the file: Excel shows its UTC time, and a time typed in Excel reads as that time in UTC.
+A cell is a `string`, `number`, `boolean`, `Date` or `null`; for strings only, see `arrTableEachToString` of [`@bemoje/array`](https://www.npmjs.com/package/@bemoje/array).
+
+- **Text** is trimmed when read. When written, it loses control characters other than tabs and line breaks, and a CRLF in it reads back as LF.
+- **A `Date`** is UTC in the file: Excel shows its UTC time, and a time typed in Excel reads as that time in UTC. A cell with only a time, or a duration, counts from 1899-12-31 (from 1904-01-01 in a workbook with the 1904 date system). A date before 1900 reads back the same, but Excel shows it as `########`.
