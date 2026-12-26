@@ -161,7 +161,7 @@ describe(pdfIteratePageTexts.name, () => {
       }
     })
 
-    it('should yield an empty string for a page with no text that pdf.js cannot write alone', async () => {
+    it('should throw for a page with no text that pdf.js cannot copy', async () => {
       const { getDocumentProxy: openWithUnpdf } = await vi.importActual<typeof Unpdf>('unpdf')
       vi.mocked(getDocumentProxy).mockImplementationOnce(async (source, options) => {
         const pdf = await openWithUnpdf(source, options)
@@ -169,7 +169,10 @@ describe(pdfIteratePageTexts.name, () => {
         vi.spyOn(pdf, 'extractPages').mockResolvedValue(null as never)
         return pdf
       })
-      await expect(readTexts(toPagesPdf([toStream('q Q')]))).resolves.toEqual([''])
+      await expect(readTexts(toPagesPdf([toStream('q Q')]))).rejects.toMatchObject({
+        message: 'The content of page 1 is damaged',
+        cause: new Error('pdf.js cannot copy the page'),
+      })
     })
   })
 

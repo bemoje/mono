@@ -114,9 +114,14 @@ async function readContentStreams(pdf: PDFDocumentProxy, pageNumber: number) {
     // second, so not a Buffer, which shares its buffer with others
     { document: new TextEncoder().encode(BLANK_PDF) },
   ])
-  const file = Buffer.from(extracted ?? []).toString('latin1')
+  // pdf.js says why only on the console
+  if (!extracted) {
+    throw new Error('pdf.js cannot copy the page')
+  }
+  const file = Buffer.from(extracted).toString('latin1')
   const pageId = / \/Kids \[(\d+) 0 R/.exec(file)?.[1]
-  const page = file.split(`\n${pageId} 0 obj\n`)[1]?.split('\nendobj\n')[0] ?? ''
+  // a split gives at least one part
+  const page = findObject(file, pageId).split('\nendobj\n')[0]!
   const contents = / \/Contents ((?:\d+ 0 R)|\[[\dR ]+\])/.exec(page)?.[1] ?? ''
   // a stream has an object of its own: a reference to none is to a list of them
   const listId = /^(\d+) 0 R$/.exec(contents)?.[1]
