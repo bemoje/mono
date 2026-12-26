@@ -14,7 +14,7 @@ type PathType<O extends PathOptions> = O extends { array: true }
 type TrieNode = { [segment: string]: TrieNode }
 
 /** The key that mnemonist keeps the value of a node under. */
-const SENTINEL = '\0'
+const SENTINEL = (TrieMap as typeof TrieMap & { SENTINEL?: string }).SENTINEL || String.fromCharCode(0)
 
 // Typed without the static `from`, which promises a trie with keys of any type
 const TrieMapOfPaths: new <V>(Token: new () => string[]) => TrieMap<string | readonly string[], V> = TrieMap
