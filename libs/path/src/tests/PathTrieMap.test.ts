@@ -1,0 +1,396 @@
+import { PathTrieMap } from '../PathTrieMap'
+import assert from 'node:assert'
+import { describe } from 'vitest'
+import { expect } from 'vitest'
+import { expectTypeOf } from 'vitest'
+import { inspect } from 'node:util'
+import { it } from 'vitest'
+
+describe(PathTrieMap.name, () => {
+  it('examples', () => {
+    expect(() => {
+      const trie = new PathTrieMap<number>()
+      trie.set('dev/playground/src/triemap.ts', 1)
+      trie.set('dev\\playground\\src\\allLibs.ts', 2)
+      trie.set(['.temp', 'next.md'], 3)
+
+      assert.strictEqual(trie.has('.temp/next.md'), true, 'has')
+      assert.strictEqual(trie.get(['dev', 'playground/src', 'allLibs.ts']), 2, 'get')
+
+      trie.update('.temp/next.md', (oldValue) => {
+        return (oldValue ?? 0) + 1
+      })
+      assert.strictEqual(trie.get('.temp/next.md'), 4, 'update')
+
+      assert.deepStrictEqual(
+        new Map(trie.find('dev')),
+        new Map([
+          ['dev/playground/src/triemap.ts', 1],
+          ['dev/playground/src/allLibs.ts', 2],
+        ]),
+        'find'
+      )
+      assert.deepStrictEqual(trie.find('.temp', { array: true }), [[['.temp', 'next.md'], 4]], 'find, segments')
+    }).not.toThrow()
+  })
+
+  describe('constructor', () => {
+    it('should make an empty trie', () => {
+      const trie = new PathTrieMap<number>()
+      expect(trie.size).toBe(0)
+      expect([...trie]).toEqual([])
+    })
+  })
+
+  describe(PathTrieMap.from.name, () => {
+    it('should take an object with paths as keys', () => {
+      const trie = PathTrieMap.from({ 'a/b': 1, 'a\\c': 2 })
+      expectTypeOf(trie).toEqualTypeOf<PathTrieMap<number>>()
+      expect(sortedEntries(trie)).toEqual([
+        ['a/b', 1],
+        ['a/c', 2],
+      ])
+    })
+
+    it('should take a Map', () => {
+      const trie = PathTrieMap.from(new Map([['a/b', 'x']]))
+      expectTypeOf(trie).toEqualTypeOf<PathTrieMap<string>>()
+      expect([...trie]).toEqual([['a/b', 'x']])
+    })
+
+    it('should take pairs, with a path as a string or as segments', () => {
+      const trie = PathTrieMap.from([
+        ['a', 1],
+        [['b', 'c'], 2],
+      ])
+      expectTypeOf(trie).toEqualTypeOf<PathTrieMap<number>>()
+      expect(sortedEntries(trie)).toEqual([
+        ['a', 1],
+        ['b/c', 2],
+      ])
+    })
+
+    it('should take any iterable of pairs, as the entries of another trie', () => {
+      const trie = PathTrieMap.from({ 'a/b': 1, '/c': 2 })
+      expect(sortedEntries(PathTrieMap.from(trie))).toEqual(sortedEntries(trie))
+      expect(sortedEntries(PathTrieMap.from(trie.entries({ array: true })))).toEqual(sortedEntries(trie))
+    })
+  })
+
+  describe('paths', () => {
+    it.each([
+      ['a/b', 'a/b', ['a', 'b']],
+      ['a\\b', 'a/b', ['a', 'b']],
+      ['a/b/', 'a/b', ['a', 'b']],
+      ['a//b\\\\', 'a/b', ['a', 'b']],
+      ['./a', './a', ['.', 'a']],
+      ['../a', '../a', ['..', 'a']],
+      ['/a', '/a', ['', 'a']],
+      ['C:\\x', 'C:/x', ['C:', 'x']],
+      ['C:\\', 'C:', ['C:']],
+      ['//server/share', '//server/share', ['', '', 'server', 'share']],
+      ['\\\\server\\share\\', '//server/share', ['', '', 'server', 'share']],
+      ['///a', '//a', ['', '', 'a']],
+      ['/', '/', ['']],
+      ['//', '/', ['']],
+      ['', '', []],
+    ])('should give %j back as %j', (path, string, segments) => {
+      const trie = new PathTrieMap<number>().set(path, 1)
+      expect([...trie.keys()]).toEqual([string])
+      expect([...trie.keys({ array: true })]).toEqual([segments])
+      expect(trie.get(string)).toBe(1)
+      expect(trie.get(segments)).toBe(1)
+    })
+
+    it.each([
+      [['a/b', 'c'], 'a/b/c'],
+      [['a\\', '/b'], 'a/b'],
+      [['/', 'a'], '/a'],
+      [['C:\\', 'a'], 'C:/a'],
+      [['//server', 'share'], '//server/share'],
+    ])('should split the segments %j to %j', (segments, string) => {
+      expect([...new PathTrieMap<number>().set(segments, 1).keys()]).toEqual([string])
+    })
+
+    it('should tell apart what is not the same path', () => {
+      const paths = ['', '/', 'a', 'A', '/a', '//a', './a', '../a']
+      const trie = PathTrieMap.from(
+        paths.map((path) => {
+          return [path, path] as const
+        })
+      )
+      expect(trie.size).toBe(paths.length)
+      expect(
+        paths.map((path) => {
+          return trie.get(path)
+        })
+      ).toEqual(paths)
+    })
+
+    it('should not change the segments it is given', () => {
+      const segments = Object.freeze(['a/', 'b'])
+      const trie = new PathTrieMap<number>().set(segments, 1)
+      expect(trie.find(segments, { array: true })).toEqual([[['a', 'b'], 1]])
+      expect(segments).toEqual(['a/', 'b'])
+    })
+  })
+
+  describe('names that an object has', () => {
+    const paths = [
+      '__proto__',
+      '__proto__/isAdmin',
+      'constructor/isAdmin',
+      'constructor/prototype/isAdmin',
+      'a/__proto__/isAdmin',
+      'toString/call',
+      'hasOwnProperty',
+    ]
+
+    it('should change neither Object nor its prototype', () => {
+      const before = [Object.prototype, Object, Object.prototype.toString].map(Object.getOwnPropertyDescriptors)
+      const trie = new PathTrieMap<number>()
+      for (const path of paths) {
+        trie.set(path, 1)
+        trie.update(path, () => {
+          return 2
+        })
+      }
+      expect({}).not.toHaveProperty('isAdmin')
+      for (const path of paths) {
+        expect(trie.delete(path)).toBe(true)
+      }
+      expect([Object.prototype, Object, Object.prototype.toString].map(Object.getOwnPropertyDescriptors)).toEqual(
+        before
+      )
+    })
+
+    it('should keep them as any other path', () => {
+      const trie = new PathTrieMap<string>()
+      for (const path of paths) {
+        trie.set(path, path)
+      }
+      expect(trie.size).toBe(paths.length)
+      expect([...trie.keys()].sort()).toEqual([...paths].sort())
+      expect(
+        paths.map((path) => {
+          return trie.get(path)
+        })
+      ).toEqual(paths)
+    })
+
+    it('should find none in an empty trie, also after a clear', () => {
+      const trie = PathTrieMap.from({ a: 1 })
+      trie.clear()
+      for (const path of paths) {
+        expect(trie.has(path)).toBe(false)
+        expect(trie.get(path)).toBeUndefined()
+        expect(trie.find(path)).toEqual([])
+        expect(trie.delete(path)).toBe(false)
+      }
+    })
+
+    it('should throw for a segment that is a NUL character, which would lead into a value', () => {
+      const value = { secret: 1 }
+      const trie = PathTrieMap.from({ a: value })
+      expect(() => {
+        return trie.set('a/\0/__proto__/isAdmin', value)
+      }).toThrow(TypeError)
+      expect(() => {
+        return trie.update(['a', '\0'], () => {
+          return value
+        })
+      }).toThrow(TypeError)
+      expect(() => {
+        return trie.get('a/\0/secret')
+      }).toThrow(TypeError)
+      expect({}).not.toHaveProperty('isAdmin')
+      expect(value).toEqual({ secret: 1 })
+      expect(trie.size).toBe(1)
+    })
+  })
+
+  describe(PathTrieMap.prototype.get.name, () => {
+    it('should return the value, and undefined for a path with none', () => {
+      const trie = PathTrieMap.from({ 'a/b': 1 })
+      expect(trie.get('a/b')).toBe(1)
+      expect(trie.get('a\\b')).toBe(1)
+      expect(trie.get(['a', 'b'])).toBe(1)
+      expect(trie.get('a')).toBeUndefined()
+      expect(trie.get('a/b/c')).toBeUndefined()
+    })
+  })
+
+  describe(PathTrieMap.prototype.set.name, () => {
+    it('should set one value for all the ways to write a path', () => {
+      const trie = new PathTrieMap<number>()
+      expect(trie.set('a/b', 1).set('a\\b', 2).set(['a', 'b'], 3)).toBe(trie)
+      expect(trie.size).toBe(1)
+      expect([...trie]).toEqual([['a/b', 3]])
+    })
+  })
+
+  describe(PathTrieMap.prototype.update.name, () => {
+    it('should set what the function returns for the old value', () => {
+      const trie = new PathTrieMap<number>()
+      const addOne = (oldValue = 0) => {
+        return oldValue + 1
+      }
+      expect(trie.update('a/b', addOne).update('a\\b', addOne).update(['a', 'b'], addOne)).toBe(trie)
+      expect([...trie]).toEqual([['a/b', 3]])
+    })
+
+    it('should leave the trie as it was when the function throws', () => {
+      const trie = new PathTrieMap<number>()
+      expect(() => {
+        trie.update('a', () => {
+          throw new RangeError('no')
+        })
+      }).toThrow(RangeError)
+      expect(trie.size).toBe(0)
+      expect(trie.has('a')).toBe(false)
+    })
+  })
+
+  describe(PathTrieMap.prototype.delete.name, () => {
+    it('should delete the path alone, and say whether there was one', () => {
+      const trie = PathTrieMap.from({ 'a': 1, 'a/b': 2, 'a/b/c': 3, 'a/d': 4 })
+      expect(trie.delete('a\\b')).toBe(true)
+      expect(trie.delete(['a', 'b'])).toBe(false)
+      expect(trie.delete('a/d/')).toBe(true)
+      expect(trie.delete('x')).toBe(false)
+      expect(trie.size).toBe(2)
+      expect(sortedEntries(trie)).toEqual([
+        ['a', 1],
+        ['a/b/c', 3],
+      ])
+    })
+  })
+
+  describe(PathTrieMap.prototype.has.name, () => {
+    it('should be true only for a path that was set', () => {
+      const trie = new PathTrieMap<undefined>().set('a/b', undefined)
+      expect(trie.has('a/b')).toBe(true)
+      expect(trie.has('a\\b')).toBe(true)
+      expect(trie.has(['a', 'b'])).toBe(true)
+      expect(trie.has('a')).toBe(false)
+    })
+  })
+
+  describe(PathTrieMap.prototype.clear.name, () => {
+    it('should empty the trie, which can then be used again', () => {
+      const trie = PathTrieMap.from({ 'a/b': 1 })
+      trie.clear()
+      expect(trie.size).toBe(0)
+      expect([...trie]).toEqual([])
+      expect([...trie.set('c', 2)]).toEqual([['c', 2]])
+    })
+  })
+
+  describe(PathTrieMap.prototype.find.name, () => {
+    const trie = PathTrieMap.from({ 'a': 1, 'a/b': 2, 'ab': 3, '/a': 4, '//server/share': 5 })
+
+    it('should return the path and what is below it, and not what only starts with the same text', () => {
+      const expected = [
+        ['a', 1],
+        ['a/b', 2],
+      ]
+      expect(trie.find('a').sort()).toEqual(expected)
+      expect(trie.find('a\\').sort()).toEqual(expected)
+      expect(trie.find(['a']).sort()).toEqual(expected)
+      expect(trie.find('b')).toEqual([])
+    })
+
+    it("should return everything for '', and what is absolute for /", () => {
+      expect(trie.find('')).toHaveLength(trie.size)
+      expect(trie.find([])).toHaveLength(trie.size)
+      expect(trie.find('/').sort()).toEqual([
+        ['//server/share', 5],
+        ['/a', 4],
+      ])
+    })
+
+    it('should return segments with the array option', () => {
+      expect(trie.find('/a', { array: true })).toEqual([[['', 'a'], 4]])
+      expect(trie.find('/a', { array: false })).toEqual([['/a', 4]])
+      expectTypeOf(trie.find('a')).toEqualTypeOf<Array<[string, number]>>()
+      expectTypeOf(trie.find('a', { array: true })).toEqualTypeOf<Array<[string[], number]>>()
+      expectTypeOf(trie.find('a', { array: false })).toEqualTypeOf<Array<[string, number]>>()
+    })
+  })
+
+  describe.each(['keys', 'prefixes'] as const)('%s', (method) => {
+    const trie = PathTrieMap.from({ 'a/b': 1, '/': 2 })
+
+    it('should yield each path', () => {
+      expect([...trie[method]()].sort()).toEqual(['/', 'a/b'])
+      expectTypeOf(trie[method]()).toEqualTypeOf<IterableIterator<string>>()
+    })
+
+    it('should yield segments with the array option', () => {
+      expect([...trie[method]({ array: true })].sort()).toEqual([[''], ['a', 'b']])
+      expectTypeOf(trie[method]({ array: true })).toEqualTypeOf<IterableIterator<string[]>>()
+    })
+  })
+
+  describe(PathTrieMap.prototype.values.name, () => {
+    it('should yield each value, in the order of the keys', () => {
+      const trie = PathTrieMap.from({ 'a/b': 'a/b', 'a': 'a', 'c': 'c' })
+      expect([...trie.values()]).toEqual([...trie.keys()])
+      expectTypeOf(trie.values()).toEqualTypeOf<IterableIterator<string>>()
+    })
+  })
+
+  describe(PathTrieMap.prototype.entries.name, () => {
+    const trie = PathTrieMap.from({ 'a/b': 1 })
+
+    it('should yield each path with its value', () => {
+      expect([...trie.entries()]).toEqual([['a/b', 1]])
+      expectTypeOf(trie.entries()).toEqualTypeOf<IterableIterator<[string, number]>>()
+    })
+
+    it('should yield segments with the array option', () => {
+      expect([...trie.entries({ array: true })]).toEqual([[['a', 'b'], 1]])
+      expectTypeOf(trie.entries({ array: true })).toEqualTypeOf<IterableIterator<[string[], number]>>()
+    })
+
+    it('should be typed as either for an option that is not known', () => {
+      const options: { array?: boolean } = { array: true }
+      expect([...trie.entries(options)]).toEqual([[['a', 'b'], 1]])
+      expectTypeOf(trie.entries(options)).toEqualTypeOf<IterableIterator<[string | string[], number]>>()
+    })
+  })
+
+  describe('[Symbol.iterator]', () => {
+    it('should yield the entries, with paths as strings', () => {
+      const trie = PathTrieMap.from({ 'a/b': 1 })
+      expect([...trie]).toEqual([['a/b', 1]])
+      expect(new Map(trie)).toEqual(new Map([['a/b', 1]]))
+      expectTypeOf([...trie]).toEqualTypeOf<Array<[string, number]>>()
+    })
+  })
+
+  describe(PathTrieMap.prototype.inspect.name, () => {
+    it('should show the entries, in console.log too', () => {
+      const trie = PathTrieMap.from({ 'a/b': 1 })
+      expect([...trie.inspect()]).toEqual([['a/b', 1]])
+      expect(inspect(trie)).toContain("[ 'a/b', 1 ]")
+    })
+  })
+
+  describe(PathTrieMap.prototype.toJSON.name, () => {
+    it('should give an object that makes the same trie', () => {
+      const trie = PathTrieMap.from({ 'a/b': 1, 'a': 2, '/': 3, 'c/d': 4 }).set('__proto__', 5)
+      const json = JSON.stringify(trie)
+      expect(JSON.stringify(PathTrieMap.from({ 'a/b': 1 }))).toBe('{"a/b":1}')
+      expect(sortedEntries(PathTrieMap.from(JSON.parse(json) as Record<string, number>))).toEqual(
+        sortedEntries(trie)
+      )
+    })
+  })
+})
+
+function sortedEntries<V>(trie: PathTrieMap<V>): Array<[string, V]> {
+  return [...trie].sort(([a], [b]) => {
+    return a < b ? -1 : 1
+  })
+}

@@ -468,6 +468,7 @@ __metadata:
   resolution: "@bemoje/path@workspace:libs/path"
   dependencies:
     "@bemoje/fn": "workspace:^"
+    mnemonist: "npm:^0.40.8"
     tsup: "npm:^9.0.0"
     type-fest: "npm:^6.0.3"
     upath: "npm:^3.0.8"
