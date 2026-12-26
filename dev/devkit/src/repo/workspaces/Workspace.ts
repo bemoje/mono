@@ -20,8 +20,11 @@ const BUILD_KEYS = Object.keys({
   external: true,
   optionalImport: true,
   copy: true,
+  binAliases: true,
 } satisfies Record<keyof AppBuildOptions, true>) as (keyof AppBuildOptions)[]
 const PLATFORMS = Object.keys({ node: true, neutral: true } satisfies Record<LibPlatform, true>) as LibPlatform[]
+// A name that is a command on every system: no path, no space, and no dot or dash in front
+const BIN_NAME = /^[a-z0-9][a-z0-9._-]*$/i
 // The field of devkit in a package.json, and its parts, as a problem names them
 const DEVKIT = 'devkit' satisfies keyof WorkspacePackageJson
 const PLATFORM = `${DEVKIT}.${'platform' satisfies keyof DevkitSettings}`
@@ -218,6 +221,15 @@ export class Workspace {
           problem(`${BUILD}.${key}`, `${BUILD}.${key} has to be a list of strings.`)
         }
       }
+      if (checked.binAliases) {
+        checked.binAliases = checked.binAliases.filter((alias) => {
+          const why = whyNoBinAlias(alias, upath.basename(this.path))
+          if (why) {
+            problem(`${BUILD}.binAliases`, `${BUILD}.binAliases: "${alias}" ${why}`)
+          }
+          return !why
+        })
+      }
       settings.build = checked
     }
     return { settings, problems }
@@ -244,6 +256,7 @@ export class Workspace {
         external: build.external ?? [],
         optionalImport: build.optionalImport ?? [],
         copy: build.copy ?? [],
+        binAliases: build.binAliases ?? [],
       },
       problems: problems.filter(({ key }) => {
         return key === DEVKIT || key.startsWith(BUILD)
@@ -266,4 +279,11 @@ export class Workspace {
       return isSourceFile(filepath)
     })
   }
+}
+
+function whyNoBinAlias(alias: string, dirname: string): string | undefined {
+  if (!BIN_NAME.test(alias)) {
+    return 'is no name of a bin: letters, digits, ".", "_" and "-", a letter or digit first.'
+  }
+  return alias === dirname ? "is the name of the app's folder, which is its bin already." : undefined
 }

@@ -87,7 +87,7 @@ describe(Workspace.name, () => {
     it('should read the settings of devkit, with no problem', () => {
       const devkit = {
         platform: 'node',
-        build: { bundleDependencies: true, external: ['a'], optionalImport: [], copy: [] },
+        build: { bundleDependencies: true, external: ['a'], optionalImport: [], copy: [], binAliases: ['b'] },
       }
       expect(app(devkit).devkitSettings).toEqual({ settings: devkit, problems: [] })
       expect(createTestWorkspace('@fix/app', 'apps/app').devkitSettings).toEqual({ settings: {}, problems: [] })
@@ -108,7 +108,7 @@ describe(Workspace.name, () => {
         problems: [
           problem(
             'devkit.build.extrnal',
-            'devkit.build.extrnal is unknown to this version of devkit, which leaves it out. It knows: bundleDependencies, external, optionalImport, copy.'
+            'devkit.build.extrnal is unknown to this version of devkit, which leaves it out. It knows: bundleDependencies, external, optionalImport, copy, binAliases.'
           ),
         ],
       })
@@ -146,7 +146,7 @@ describe(Workspace.name, () => {
   })
 
   describe('buildOptions', () => {
-    const none = { bundleDependencies: false, external: [], optionalImport: [], copy: [] }
+    const none = { bundleDependencies: false, external: [], optionalImport: [], copy: [], binAliases: [] }
 
     it('should read the build options of an app from the devkit field of its package.json', () => {
       const build = {
@@ -154,9 +154,15 @@ describe(Workspace.name, () => {
         external: ['typescript'],
         optionalImport: ['tsup'],
         copy: ['schema.json'],
+        binAliases: ['sn'],
       }
       expect(app({ build }).buildOptions).toEqual({ options: build, problems: [] })
     })
+
+    it.todo(
+      'should leave out an alias of the bin that is no valid name of a bin, with a problem, and keep the rest'
+    )
+    it.todo("should leave out an alias of the bin that is the name of the app's folder, with a problem")
 
     it('should give the defaults for what is not set', () => {
       expect(createTestWorkspace('@fix/app', 'apps/app').buildOptions).toEqual({ options: none, problems: [] })
@@ -176,7 +182,7 @@ describe(Workspace.name, () => {
             file: 'apps/app/package.json',
             key: 'devkit.build.extrnal',
             message:
-              'apps/app/package.json (@fix/app): devkit.build.extrnal is unknown to this version of devkit, which leaves it out. It knows: bundleDependencies, external, optionalImport, copy.',
+              'apps/app/package.json (@fix/app): devkit.build.extrnal is unknown to this version of devkit, which leaves it out. It knows: bundleDependencies, external, optionalImport, copy, binAliases.',
           },
         ],
       })

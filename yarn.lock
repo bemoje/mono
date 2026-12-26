@@ -434,6 +434,27 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@bemoje/open-repo@workspace:apps/open-repo":
+  version: 0.0.0-use.local
+  resolution: "@bemoje/open-repo@workspace:apps/open-repo"
+  dependencies:
+    "@bemoje/cli": "workspace:^"
+    "@bemoje/cli-config": "workspace:^"
+    "@bemoje/config": "workspace:^"
+    "@bemoje/fs": "workspace:^"
+    "@bemoje/object": "workspace:^"
+    "@bemoje/os": "workspace:^"
+    "@bemoje/run": "workspace:^"
+    "@clack/prompts": "npm:^1.9.0"
+    "@sinclair/typebox": "npm:^0.34.52"
+    "@types/node": "npm:^24.19.4"
+    glob: "npm:^15.0.0"
+    string-argv: "npm:^0.4.0"
+    typescript: "npm:^6.0.3"
+    upath: "npm:^3.0.8"
+  languageName: unknown
+  linkType: soft
+
 "@bemoje/os@workspace:^, @bemoje/os@workspace:libs/os":
   version: 0.0.0-use.local
   resolution: "@bemoje/os@workspace:libs/os"

@@ -62,6 +62,8 @@ describe(createAppPublishedPackageJson.name, () => {
     })
   })
 
+  it.todo('should publish a bin for each alias, all pointing to the same file')
+
   it('should publish no copied files when there are none', () => {
     vi.mocked(getWorkspaces).mockReturnValue([])
     const published = createAppPublishedPackageJson({

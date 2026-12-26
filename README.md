@@ -325,7 +325,7 @@ The workspaces, found by the globs of `workspaces` in [`package.json`](/package.
 <!-- WORKSPACES_START generated, overwritten -->
 
 - lib (`libs/`): array, cli, cli-config, composition, config, crypto, date, decorators, eslint, fn, fs, is, iter, map, node, number, object, os, path, profiler, prompt, queue, regex, run, spreadsheet, stacktrace, string, table, tags, template, terminal, tschema, types
-- app (`apps/`): bfind, linkedin-resume, pkg-runner
+- app (`apps/`): bfind, linkedin-resume, open-repo, pkg-runner
 - dev (`dev/`): devkit, playground, work
 
 <!-- WORKSPACES_END -->
@@ -336,6 +336,7 @@ The workspaces, found by the globs of `workspaces` in [`package.json`](/package.
 
 - [bfind](/apps/bfind/README.md) - Fast file path and content search in interactive prompt.
 - [linkedin-resume](/apps/linkedin-resume/README.md) - A CLI tool to generate a LinkedIn resume in PDF, HTML, and Markdown formats.
+- [open-repo](/apps/open-repo/README.md) - Finds a local repo by a few letters of its name and opens it in the editor.
 - [pkg-runner](/apps/pkg-runner/README.md) - A CLI tool to run npm/yarn scripts with an interactive prompt to select which script(s) to run.
 
 <!-- APPS_END -->

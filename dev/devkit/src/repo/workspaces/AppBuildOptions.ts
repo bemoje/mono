@@ -8,4 +8,6 @@ export interface AppBuildOptions {
   optionalImport: string[]
   /** Files of the app's folder that are published as they are. */
   copy: string[]
+  /** Names of the bin beside that of the app's folder, which start the same file. */
+  binAliases: string[]
 }
