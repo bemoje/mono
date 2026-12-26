@@ -63,7 +63,39 @@ describe(hasParentDirname.name, () => {
     })
   })
 
+  describe('A name is taken as it is written', () => {
+    it('should not read a dot as any character', () => {
+      expect(hasParentDirname('fooXbar/file.ts', 'foo.bar')).toBe(false)
+      expect(hasParentDirname('foo.bar/file.ts', 'foo.bar')).toBe(true)
+    })
+
+    it('should find a name of characters that a regular expression reads', () => {
+      for (const name of ['c++', 'a|b', '(group)', '[id]', 'x{2}', 'a*', 'why?', '^top$']) {
+        expect(hasParentDirname(`src/${name}/file.ts`, name)).toBe(true)
+      }
+      expect(hasParentDirname('src/b/file.ts', 'a|b')).toBe(false)
+      expect(hasParentDirname('src/i/file.ts', '[id]')).toBe(false)
+    })
+
+    it('should not read a backslash as an escape', () => {
+      expect(hasParentDirname('src\\dist\\file.ts', 'src\\dist')).toBe(true)
+      expect(hasParentDirname('srcdist/file.ts', 'src\\dist')).toBe(false)
+    })
+  })
+
   describe('Edge cases', () => {
+    it('should match a name with a slash only with that separator', () => {
+      expect(hasParentDirname('a/src/lib/file.ts', 'src/lib')).toBe(true)
+      expect(hasParentDirname('a/src\\lib/file.ts', 'src/lib')).toBe(false)
+      expect(hasParentDirname('a/src/lib', 'src/lib')).toBe(false)
+    })
+
+    it('should find an empty name only at a leading or a doubled separator', () => {
+      expect(hasParentDirname('/usr/file.ts', '')).toBe(true)
+      expect(hasParentDirname('a//b', '')).toBe(true)
+      expect(hasParentDirname('src/', '')).toBe(false)
+    })
+
     it('should handle empty strings', () => {
       expect(hasParentDirname('', 'src')).toBe(false)
       expect(hasParentDirname('src/file.ts', '')).toBe(false)
