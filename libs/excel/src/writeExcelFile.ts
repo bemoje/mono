@@ -13,6 +13,8 @@ const DATE_COLUMN_WIDTH = DATE_FORMAT.length + 1
 const MAX_ROWS = 1_048_576
 const MAX_COLUMNS = 16_384
 const MAX_TEXT_LENGTH = 32_767
+// Excel keeps this name of a worksheet for itself, in any case
+const RESERVED_NAME = 'history'
 
 // what write-excel-file would leave out of a name or change in it, without saying so
 const UNWRITABLE_IN_NAME = /[\p{Cc}\p{Cs}\p{Noncharacter_Code_Point}\uFFFD]/u
@@ -41,7 +43,15 @@ function toWorksheets(sheets: Record<string, ExcelCell[][]>) {
   return entries.map(([name, rows]) => {
     assertSheetName(name)
     assertRowsFit(name, rows)
-    return { sheet: name, data: rows, dateFormat: DATE_FORMAT, columns: toColumns(rows) }
+    const data = fillHoles(rows)
+    return { sheet: name, data, dateFormat: DATE_FORMAT, columns: toColumns(data) }
+  })
+}
+
+// write-excel-file fails on a hole in a sparse array of rows
+function fillHoles(rows: ExcelCell[][]): ExcelCell[][] {
+  return Array.from(rows, (row) => {
+    return row ?? []
   })
 }
 
@@ -63,7 +73,7 @@ function toColumns(rows: ExcelCell[][]) {
 // write-excel-file refuses the other names that Excel does
 function assertSheetName(name: string): void {
   // an empty one it would replace by Sheet1
-  if (!name || UNWRITABLE_IN_NAME.test(name)) {
+  if (!name || name.toLowerCase() === RESERVED_NAME || UNWRITABLE_IN_NAME.test(name)) {
     throw new Error(`Not a name of a worksheet: ${JSON.stringify(name)}`)
   }
 }

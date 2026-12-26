@@ -6,7 +6,7 @@ Read and write `.xlsx` files: every worksheet by its name, with typed cells.
 
 <!-- EXPORTS_START generated, overwritten -->
 
-- [**readExcelFile**](./src/readExcelFile.ts): Reads every worksheet of an `.xlsx` file: its rows by its name, in the order of the file, but with the names that are whole numbers, as `2024`, first, as in any object. A formula is its result, a link and rich text are their text, an error is `null` and text is trimmed. Every row of a worksheet is as long as its widest.
+- [**readExcelFile**](./src/readExcelFile.ts): Reads the rows of every worksheet of an `.xlsx` file, by its name. They are in the order of the file, but names that are whole numbers, as `2024`, come first, as in any object. A formula is its result, a link and rich text are their text, an error is `null` and text is trimmed. Every row of a worksheet is as long as its widest.
 - [**writeExcelFile**](./src/writeExcelFile.ts): Writes worksheets to an `.xlsx` file, replacing an existing one and making missing folders. Throws before anything is written for no worksheets, and for a name or a value that Excel does not take. Text stays text, also when it looks like a formula or a number. Excel shows a `Date` as its time in UTC.
 
 <!-- EXPORTS_END -->

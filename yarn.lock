@@ -345,6 +345,7 @@ __metadata:
   resolution: "@bemoje/excel@workspace:libs/excel"
   dependencies:
     "@types/fs-extra": "npm:^11.0.4"
+    fflate: "npm:^0.8.4"
     fs-extra: "npm:^11.4.1"
     read-excel-file: "npm:^9.3.29"
     tsup: "npm:^9.0.0"

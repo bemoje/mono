@@ -23,6 +23,7 @@
   ],
   "devDependencies": {
     "@types/fs-extra": "^11.0.4",
+    "fflate": "^0.8.4",
     "tsup": "^9.0.0"
   },
   "exports": {
