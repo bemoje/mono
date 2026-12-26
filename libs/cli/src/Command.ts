@@ -423,7 +423,13 @@ export class Command<
     if (made) {
       this.adoptAsSubcommand(name, made)
     }
-    Reflect.set(this.commands, name, sub)
+    // defined, not assigned: assigning `__proto__` sets the prototype of the commands
+    Object.defineProperty(this.commands, name, {
+      value: sub,
+      enumerable: true,
+      writable: true,
+      configurable: true,
+    })
     // After it is a subcommand: an alias may not be that of a sibling
     sub.addAliases(aliases)
     cb?.(sub as never, this)
@@ -643,8 +649,9 @@ export class Command<
       name: this.name,
       argv,
       args: line.args as Arguments,
-      opts: filter(line.values, (value) => {
-        return value !== undefined
+      opts: filter(line.values, (value, name) => {
+        // an undefined of its own keeps an option named as `constructor` from reading as that property
+        return value !== undefined || name in Object.prototype
       }) as Options & O,
       errors: findCommandLineErrors(this, line),
       cmd: this as Command<Arguments, Options & O>,

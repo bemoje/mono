@@ -31,6 +31,17 @@ describe(findCommand.name, () => {
     expect(findCommand(mockCmd(), 'build')).toBeUndefined()
   })
 
+  it.each(['constructor', 'toString', '__proto__'])('should not take %s for a subcommand', (word) => {
+    expect(findCommand(mockCmd({ build: mockSubcommand('build') }), word)).toBeUndefined()
+  })
+
+  it('should find a subcommand named as a property of every object, by name and by alias', () => {
+    const sub = mockSubcommand('constructor', ['toString'])
+    const cmd = mockCmd({ constructor: sub })
+    expect(findCommand(cmd, 'constructor')).toBe(sub)
+    expect(findCommand(cmd, 'toString')).toBe(sub)
+  })
+
   it('should find among multiple subcommands', () => {
     const build = mockSubcommand('build', ['b'])
     const test = mockSubcommand('test', ['t'])

@@ -1,17 +1,12 @@
 import type { Argument } from '../../types/Argument'
-import { last } from 'es-toolkit/array/last'
 
-/** Map positional strings to argument definitions, trimming trailing undefineds */
+/** The value of each argument, by its place: what is given for it, else its default, else undefined */
 export function resolveArguments(positionals: string[], args: Argument[]): unknown[] {
-  const result = args.map((arg, index) => {
+  return args.map((arg, index) => {
     if (arg.variadic) {
       const remaining = positionals.slice(index)
       return remaining.length > 0 ? remaining : arg.defaultValue
     }
     return positionals[index] ?? arg.defaultValue
   })
-  while (result.length && last(result) === undefined) {
-    result.pop()
-  }
-  return result
 }

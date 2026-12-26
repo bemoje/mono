@@ -73,6 +73,25 @@ describe(throwWhenCommandLineIsTooLongForWindows.name, () => {
     expect(lengthOf('C:\\a.cmd', [PAD])).toBe('cmd.exe /q /d /e:on /v:off /s /c ""'.length + 8 + 40001)
   })
 
+  it('should count what holds a detached child in a hidden console', () => {
+    vi.spyOn(platform, 'isWindows').mockReturnValue(true)
+    const { execPath } = process
+    process.execPath = 'C:\\node.exe'
+    try {
+      expect(() => {
+        return check('C:\\p.exe', ['x'.repeat(32_500)])
+      }).not.toThrow()
+      expect(() => {
+        return check('C:\\p.exe', ['x'.repeat(32_500)], { detached: true })
+      }).toThrow('Windows starts a process with one of 32767 at most.')
+      expect(() => {
+        return check('C:\\p.exe', ['x'.repeat(31_000)], { detached: true })
+      }).not.toThrow()
+    } finally {
+      process.execPath = execPath
+    }
+  })
+
   it('should leave out a call under a shell or with its own quoting, and other systems', () => {
     vi.spyOn(platform, 'isWindows').mockReturnValue(true)
     expect(() => {
