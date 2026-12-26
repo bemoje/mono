@@ -382,6 +382,15 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@bemoje/md@workspace:libs/md":
+  version: 0.0.0-use.local
+  resolution: "@bemoje/md@workspace:libs/md"
+  dependencies:
+    "@bemoje/array": "workspace:^"
+    tsup: "npm:^9.0.0"
+  languageName: unknown
+  linkType: soft
+
 "@bemoje/node@workspace:^, @bemoje/node@workspace:libs/node":
   version: 0.0.0-use.local
   resolution: "@bemoje/node@workspace:libs/node"

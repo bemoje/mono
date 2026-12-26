@@ -61,6 +61,10 @@ function checkLong(word: string, next: string | undefined, options: Option[]): C
   const equalsAt = word.indexOf('=')
   const hasValue = equalsAt !== -1
   const name = hasValue ? word.slice(2, equalsAt) : word.slice(2)
+  // parseArgs leaves it out of its values, where an unknown option is found
+  if (name === '__proto__') {
+    return { keep: [], read: 1, problem: { message: 'Unknown option --__proto__', optionName: name } }
+  }
   const option = options.find((o) => {
     return o.name === name
   })

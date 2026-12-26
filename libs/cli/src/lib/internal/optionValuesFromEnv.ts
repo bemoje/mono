@@ -11,12 +11,17 @@ const TRUE = /^(t(rue)?|y(es)?|1)$/i
 export function optionValuesFromEnv(options: Option[], given: Set<string>): Record<string, unknown> {
   const values: Record<string, unknown> = {}
   for (const option of options) {
-    const text = option.env === undefined ? undefined : process.env[option.env]
+    const text = envText(option.env)
     if (text !== undefined && !given.has(option.name)) {
       values[option.name] = valueOf(option, text)
     }
   }
   return values
+}
+
+/** The text of the environment variable, when it is set: own only, as `process.env` has the properties of every object */
+function envText(name: string | undefined): string | undefined {
+  return name !== undefined && Object.hasOwn(process.env, name) ? process.env[name] : undefined
 }
 
 /** The text of an environment variable as the value of an option */
