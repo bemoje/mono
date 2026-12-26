@@ -1,4 +1,5 @@
 import { TrieMap } from 'mnemonist'
+import { toPathArray } from './toPathArray'
 
 type PathOptions = {
   /** Return paths as arrays of segments instead of strings. */
@@ -13,15 +14,17 @@ type PathType<O extends PathOptions> = O extends { array: true }
 
 type TrieNode = { [segment: string]: TrieNode }
 
-/** The key that mnemonist keeps the value of a node under. */
-const SENTINEL = (TrieMap as typeof TrieMap & { SENTINEL?: string }).SENTINEL || String.fromCharCode(0)
+/** The key that mnemonist keeps the value of a node under. Read when needed, so that a bundler can leave mnemonist out. */
+const getSentinel = () => {
+  return (TrieMap as typeof TrieMap & { SENTINEL?: string }).SENTINEL || String.fromCharCode(0)
+}
 
 // Typed without the static `from`, which promises a trie with keys of any type
 const TrieMapOfPaths: new <V>(Token: new () => string[]) => TrieMap<string | readonly string[], V> = TrieMap
 
 /**
- * A TrieMap of paths: taken as a string or as segments, split at / and \, and given back joined with /, in no set order.
- * Doubled and trailing slashes do not count: `a//b/` is `a/b`. `.` and `..` are segments as any other, and case is kept.
+ * A TrieMap of paths, split as `toPathArray` does and given back joined with /, in no set order: `./a//b/../c/` is `a/c`,
+ * and `''` is `.`. Case is kept. Segments are for relative paths: `['', 'usr']` is `usr`, so give `/usr` as a string.
  *
  * @example
  * ```ts
@@ -54,30 +57,18 @@ export class PathTrieMap<V> extends TrieMapOfPaths<V> {
     super(Array)
   }
 
-  /** The segments a path is kept under: `['', 'usr']` for `/usr`. Throws a TypeError for one that is a NUL character. */
+  /** `toPathArray`, but throws a TypeError for a segment that is a NUL character. */
   protected toSegments(path: string | readonly string[]): string[] {
-    if (path.length === 0) {
-      return []
-    }
-    const parts = [path].flat().map((part) => {
-      return part.replace(/[\\/]$/, '')
-    })
-    const slashed = parts.join('/').replaceAll('\\', '/')
-    // Not the first slash, so that //server keeps its two
-    const withoutDoubled = slashed.replaceAll(/(?!^)\/+/g, '/')
-    const withoutTrailing = withoutDoubled.replace(/\/+$/, '')
-    const segments = withoutTrailing.split('/')
-    if (segments.includes(SENTINEL)) {
+    const segments = toPathArray(path)
+    if (segments.includes(getSentinel())) {
       throw new TypeError('A segment of a path cannot be a NUL character')
     }
     return segments
   }
 
-  /** Joins segments with /: the opposite of `toSegments`. */
+  /** Joins segments with /. */
   protected toPath(segments: string | readonly string[]): string {
-    const path = [segments].flat().join('/')
-    const isRoot = path === '' && segments.length > 0
-    return isRoot ? '/' : path
+    return [segments].flat().join('/')
   }
 
   /** Removes every path. */
@@ -114,7 +105,8 @@ export class PathTrieMap<V> extends TrieMapOfPaths<V> {
   }
 
   /**
-   * The entries at the path and below it, an empty array when there are none: all for `''`, the absolute ones for `/`.
+   * The entries at the path and below it, for a path that was set or leads to one; an empty array for any other. For
+   * everything there is `entries`: `.` does not lead to the relative paths, nor `/` to the absolute ones.
    * With `{ array: true }` each path is an array of segments.
    */
   override find<O extends PathOptions = { array?: false }>(
