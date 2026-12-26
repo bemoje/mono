@@ -1,0 +1,1 @@
+export { splitSentences } from './splitSentences'

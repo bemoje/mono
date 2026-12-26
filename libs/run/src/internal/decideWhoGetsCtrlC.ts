@@ -70,7 +70,7 @@ const WHY_TOGETHER = {
 }
 
 const WHY_APART = {
-  windows: 'on Windows a detached child has no console',
+  windows: 'on Windows a detached child is not in the console of this process',
   elsewhere: 'the child is in a process group of its own (detached, or killDescendants: true)',
 }
 

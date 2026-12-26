@@ -40,7 +40,12 @@ export function readCommandLine(cmd: ICommand, argv: string[]): CommandLine {
   const variadic = collectVariadicOptionValues(parsed.tokens, options)
   // A later one wins. parseArgs gives the default of an option that is not given, and the environment has a value
   // only for such an option: it wins over the default
-  const values = { ...parsed.values, ...variadic.values, ...optionValuesFromEnv(options, given) }
+  const values = {
+    ...noValueOfInheritedNames(options),
+    ...parsed.values,
+    ...variadic.values,
+    ...optionValuesFromEnv(options, given),
+  }
 
   return {
     options,
@@ -56,6 +61,18 @@ export function readCommandLine(cmd: ICommand, argv: string[]): CommandLine {
     valueErrors: checked.errors,
     invalid: checked.invalid,
   }
+}
+
+/** No value for each option named as a property of every object, which would else be read as its value. */
+function noValueOfInheritedNames(options: Option[]): Record<string, undefined> {
+  const inherited = options.filter((option) => {
+    return option.name in Object.prototype
+  })
+  return Object.fromEntries(
+    inherited.map((option) => {
+      return [option.name, undefined]
+    })
+  )
 }
 
 /** An option as `parseArgs` of node takes it. */

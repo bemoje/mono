@@ -289,7 +289,7 @@ The same call gives the same result on both wherever the systems allow it. This 
 | A synchronous run                              | The child is in the console and gets Ctrl+C. A `timeout` ends it at once.                                                                                             | The child is in this process's group and gets Ctrl+C. A `timeout` sends SIGTERM.                          |
 | An IPC channel through bash or sh              | Not handed on by Git's bash: a node child of the code gets none.                                                                                                      | Handed on: a node child of the code gets it.                                                              |
 | Started from Git Bash                          | Git Bash turns Ctrl+C off for what it starts, so no child can be asked: each is ended at once.                                                                        | Nothing differs.                                                                                          |
-| A window                                       | None opens: every child is hidden, also where this process has no console.                                                                                            | There is none to open.                                                                                    |
+| A window                                       | None opens, also where this process has no console: every child has a hidden one, which what it starts shares, or is in this one's (see [Limits](#limits)).           | There is none to open.                                                                                    |
 
 ## Where it differs from execa
 
@@ -312,6 +312,7 @@ Everything else is in [execa's docs](https://github.com/sindresorhus/execa/tree/
 - Where Windows does not allow the helper (PowerShell in Constrained Language Mode), a tree is ended only when this process ends.
 - When `maxBuffer` ends a child that answers by exiting with a code, its tree is not ended.
 - On Windows a child is ended, not asked, where Ctrl+C would reach this process too (it shares the terminal, also for a `ctrlC` of `'child'` or `'both'`), would not reach it (`detached`, an msys program such as Git's bash, which takes it from its terminal only, or under Git Bash, which turns it off), or would leave a batch running (cmd.exe, a `.cmd` file, `shell`); also while the helper is not ready, and always by a synchronous run. A program that answers Ctrl+C by an exit code (git 130, PowerShell 1) fails with it, not with the signal. `gracefulCancel` asks a node child on every system.
+- On Windows a `detached` child, also of `background`, is started by a node process (about 20 MB) that gives it a hidden console and lives as long as it: `pid` is of that node, and ending it ends the child. Node has no other way to give it both a hidden console and a life after this process. Without it, so that a console program the child starts opens a window: a `detached` child with an IPC channel, or started by a process whose `process.execPath` is not `node.exe` (Electron, a single executable).
 - Not covered: a pseudo-terminal, and running as administrator.
 
 ## Exports

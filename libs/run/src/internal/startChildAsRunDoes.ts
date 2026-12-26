@@ -13,6 +13,7 @@ import { prepareToStartInBackground } from './prepareToStartInBackground'
 import { putChildInConsoleOfThisProcessOnWindows } from './putChildInConsoleOfThisProcessOnWindows'
 import { settleAsCanceledWithoutStartingTheChild } from './settleAsCanceledWithoutStartingTheChild'
 import { startChildAskingItToEndByCtrlCOnWindows } from './startChildAskingItToEndByCtrlCOnWindows'
+import { startChildHeldInHiddenConsoleOnWindows } from './startChildHeldInHiddenConsoleOnWindows'
 import { tellEachLineOfPipedOutputToOnLine } from './tellEachLineOfPipedOutputToOnLine'
 import { throwWhenCommandLineIsTooLongForWindows } from './throwWhenCommandLineIsTooLongForWindows'
 
@@ -73,7 +74,9 @@ function startChild(
   const childTree = prepareToEndChildTree(call.options, isMsys)
   const startOptions = endWholeTreeByDefault(childTree.options, ctrlC)
   const subprocess = startChildAskingItToEndByCtrlCOnWindows(program, startOptions, isMsys, () => {
-    return execa(fileThatMakesExecaStartProgram(call, program), call.fileArguments, startOptions)
+    return startChildHeldInHiddenConsoleOnWindows(startOptions, () => {
+      return execa(fileThatMakesExecaStartProgram(call, program), call.fileArguments, startOptions)
+    })
   })
   callOnceChildHasClosedOrDidNotStart(subprocess.nodeChildProcess, stopKeepingThisProcess)
   childTree.followChild(subprocess)
