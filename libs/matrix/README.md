@@ -13,10 +13,10 @@ A matrix is a plain `number[][]`: rows of the same length, at least one row and 
 - [**matAppendRow**](./src/matAppendRow.ts): A copy with a row added at the bottom.
 - [**matClone**](./src/matClone.ts): A copy that shares no array with the matrix.
 - [**matCreate**](./src/matCreate.ts): A new matrix of zeros.
-- [**matDeepEquals**](./src/matDeepEquals.ts): Whether both have the same dimensions and the same values.
-- [**matDivideBy**](./src/matDivideBy.ts): A copy with `n` dividing every value.
-- [**matDivideColBy**](./src/matDivideColBy.ts): A copy with `n` dividing every value of the column.
-- [**matDivideRowBy**](./src/matDivideRowBy.ts): A copy with `n` dividing every value of the row.
+- [**matDeepEquals**](./src/matDeepEquals.ts): Whether both have the same dimensions and the same values, by `===`: `NaN` is not equal to `NaN`.
+- [**matDivideBy**](./src/matDivideBy.ts): A copy with every value divided by `n`.
+- [**matDivideColBy**](./src/matDivideColBy.ts): A copy with every value of the column divided by `n`.
+- [**matDivideRowBy**](./src/matDivideRowBy.ts): A copy with every value of the row divided by `n`.
 - [**matDotProduct**](./src/matDotProduct.ts): The matrix product `matrix · other`.
 - [**matEvery**](./src/matEvery.ts): Whether the predicate holds for every value.
 - [**matForEach**](./src/matForEach.ts): Calls the callback for each value, row by row, until it returns `false`.
@@ -33,9 +33,9 @@ A matrix is a plain `number[][]`: rows of the same length, at least one row and 
 - [**matMap**](./src/matMap.ts): A new matrix of what the callback returns for each value.
 - [**matMapCol**](./src/matMapCol.ts): A copy with the values of the column replaced by what the callback returns.
 - [**matMapRow**](./src/matMapRow.ts): A copy with the values of the row replaced by what the callback returns.
-- [**matMultiplyBy**](./src/matMultiplyBy.ts): A copy with `n` multiplied into every value.
-- [**matMultiplyColBy**](./src/matMultiplyColBy.ts): A copy with `n` multiplied into every value of the column.
-- [**matMultiplyRowBy**](./src/matMultiplyRowBy.ts): A copy with `n` multiplied into every value of the row.
+- [**matMultiplyBy**](./src/matMultiplyBy.ts): A copy with every value multiplied by `n`.
+- [**matMultiplyColBy**](./src/matMultiplyColBy.ts): A copy with every value of the column multiplied by `n`.
+- [**matMultiplyRowBy**](./src/matMultiplyRowBy.ts): A copy with every value of the row multiplied by `n`.
 - [**matSet**](./src/matSet.ts): A copy with the value at the position.
 - [**matSome**](./src/matSome.ts): Whether the predicate holds for any value.
 - [**matSubtractBy**](./src/matSubtractBy.ts): A copy with `n` subtracted from every value.
