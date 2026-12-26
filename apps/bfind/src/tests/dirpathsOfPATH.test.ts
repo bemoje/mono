@@ -1,7 +1,9 @@
 import { afterAll } from 'vitest'
+import { afterEach } from 'vitest'
 import { describe } from 'vitest'
 import { dirpathsOfPATH } from '../actions/buildIndex/dirpathsOfPATH'
 import { expect } from 'vitest'
+import { failRealpath } from './helpers/failRealpath'
 import fs from 'node:fs'
 import { it } from 'vitest'
 import { makeTempDir } from './helpers/makeTempDir'
@@ -13,6 +15,9 @@ describe(dirpathsOfPATH.name, () => {
   const PATH = (...dirpaths: string[]) => {
     return dirpaths.join(path.delimiter)
   }
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
   afterAll(() => {
     vi.unstubAllEnvs()
     fs.rmSync(root, { recursive: true, force: true })
@@ -33,6 +38,23 @@ describe(dirpathsOfPATH.name, () => {
   it('should leave out what is not there, is a file, is not absolute or is empty', () => {
     expect(dirpathsOfPATH(PATH(`${root}/nosuch`, `${root}/file.txt`, 'bin1', '.', '', ' '))).toEqual([])
     expect(dirpathsOfPATH('')).toEqual([])
+  })
+
+  it.each(['ENOENT', 'ENOTDIR', 'ELOOP', 'EACCES', 'EPERM'])(
+    'should leave out a directory that cannot be resolved (%s), and say why',
+    (code) => {
+      failRealpath(`${root}/bin1`, code)
+      const onUnresolvable = vi.fn()
+      expect(dirpathsOfPATH(PATH(`${root}/bin1`, `${root}/bin2`), onUnresolvable)).toEqual([`${root}/bin2`])
+      expect(onUnresolvable).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ code }))
+    }
+  )
+
+  it('should let an error through that is not of such a directory', () => {
+    failRealpath(`${root}/bin1`, 'EIO')
+    expect(() => {
+      return dirpathsOfPATH(PATH(`${root}/bin1`))
+    }).toThrow('EIO')
   })
 
   it('should read the PATH of the environment when it is given none', () => {

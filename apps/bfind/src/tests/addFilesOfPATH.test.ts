@@ -3,8 +3,10 @@ import type { IndexBuild } from '../actions/buildIndex/IndexBuild'
 import { PathFilter } from '../actions/buildIndex/PathFilter'
 import { addFilesOfPATH } from '../actions/buildIndex/addFilesOfPATH'
 import { afterAll } from 'vitest'
+import { afterEach } from 'vitest'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import { failRealpath } from './helpers/failRealpath'
 import fs from 'node:fs'
 import { it } from 'vitest'
 import { makeTempDir } from './helpers/makeTempDir'
@@ -20,10 +22,16 @@ describe(addFilesOfPATH.name, () => {
     'bin2/other.sh': '',
     'elsewhere/not-on-path.sh': '',
   })
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
   afterAll(() => {
     vi.unstubAllEnvs()
     fs.rmSync(root, { recursive: true, force: true })
   })
+
+  /** What the builds logged, of the last `add`. */
+  let logged: string[] = []
 
   /** Adds the files of a PATH of the directories to a build that has found `fspaths`. */
   function add(dirnames: string[], settings: Partial<Config> = {}, fspaths: string[] = []): IndexBuild {
@@ -36,8 +44,12 @@ describe(addFilesOfPATH.name, () => {
         .join(path.delimiter)
     )
     const config = testConfig(settings)
-    const filter = new PathFilter(config, () => {})
-    const build: IndexBuild = { config, filter, log: () => {}, fspaths: [...fspaths], fileExtensions: {} }
+    logged = []
+    const log = (line: string) => {
+      logged.push(line)
+    }
+    const filter = new PathFilter(config, log)
+    const build: IndexBuild = { config, filter, log, fspaths: [...fspaths], fileExtensions: {} }
     addFilesOfPATH(build)
     return build
   }
@@ -76,6 +88,14 @@ describe(addFilesOfPATH.name, () => {
     addFilesOfPATH(build)
     expect(build.fspaths).toEqual([`${linked}/bin/tool`])
     fs.rmSync(linked, { recursive: true, force: true })
+  })
+
+  it('should add the files of the others when a directory cannot be resolved, and tell of it only when the config says so', () => {
+    failRealpath(`${root}/bin1`, 'EPERM')
+    expect(add(['bin1', 'bin2']).fspaths).toEqual([`${root}/bin2/other.sh`])
+    expect(logged).toEqual([])
+    add(['bin1', 'bin2'], { printScanErrors: true })
+    expect(logged).toEqual([`EPERM: cannot resolve ${root}/bin1`])
   })
 
   it('should add nothing for a PATH without directories', () => {

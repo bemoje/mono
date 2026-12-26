@@ -65,7 +65,7 @@ secondsToMs(45) // => 45000
 ### Duration & Cooldowns
 
 ```ts
-import { msSinceDate, hasCooldownElapsed, Timer } from '@bemoje/date'
+import { daysToMs, hasCooldownElapsed, msSinceDate, Timer } from '@bemoje/date'
 
 // Milliseconds elapsed since a date
 const start = new Date('2026-02-01')
@@ -101,9 +101,9 @@ stripTime(new Date('2026-02-28T15:30:00'))
 ```ts
 import { monthNameDa, monthNameDaRelative } from '@bemoje/date'
 
-monthNameDa(new Date('2026-03-15'))
+monthNameDa(3)
 // => 'Marts'
 
-monthNameDaRelative(new Date())
-// => relative month name in Danish
+monthNameDaRelative(1)
+// => next month's name in Danish
 ```

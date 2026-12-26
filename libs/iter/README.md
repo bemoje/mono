@@ -77,7 +77,7 @@ const ages = new Map([
   ['bo', 7],
 ])
 filter(ages, (age) => age >= 18) // Map { 'ann' => 31 }
-sortBy(ages, (age) => age) // Map { 'bo' => 7, 'ann' => 31 }
+sortBy(ages, { by: (age) => age, numeric: true }) // Map { 'bo' => 7, 'ann' => 31 }
 map({ a: 1, b: 2 }, (value) => value * 10) // { a: 10, b: 20 }
 map(new Set([1, 2]), (value) => value * 10) // Set { 10, 20 }
 map.iterable(lines(), (line) => line.trim()) // lazy, for any iterable

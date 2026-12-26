@@ -199,14 +199,14 @@ Requires a file to import the files of its own package by a relative path, not b
 
 ```ts
 import { filter } from '@bemoje/iter'
-import { mapObject } from '@bemoje/iter/mapObject'
+import { map } from '@bemoje/iter/map'
 ```
 
 **Correct:**
 
 ```ts
 import { filter } from './filter'
-import { mapObject } from './mapObject'
+import { map } from './map'
 ```
 
 - The package is the nearest `package.json` above the file that has a name; one that is not JSON leaves the file's package unknown. `import`, `export ... from`, `import()`, `require()` and `import x = require()` of a string are looked at.

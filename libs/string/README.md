@@ -56,19 +56,10 @@ String manipulation utilities for casing, wrapping, line processing, and charact
 
 ## Usage
 
-### Case & Casing
+### Camel Case
 
 ```ts
-import { strFirstCharToUpperCase, strFirstCharToLowerCase, titleCaseWord, strSplitCamelCase } from '@bemoje/string'
-
-strFirstCharToUpperCase('hello')
-// => 'Hello'
-
-strFirstCharToLowerCase('Hello')
-// => 'hello'
-
-titleCaseWord('hello')
-// => 'Hello'
+import { strSplitCamelCase } from '@bemoje/string'
 
 strSplitCamelCase('someCamel10Case')
 // => ['some', 'Camel10', 'Case']

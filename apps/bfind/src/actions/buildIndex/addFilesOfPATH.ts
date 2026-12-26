@@ -13,7 +13,10 @@ import upath from 'upath'
 export function addFilesOfPATH(build: IndexBuild): void {
   const { filter, fspaths } = build
   const indexed = new Set(fspaths)
-  for (const dirpath of dirpathsOfPATH().filter(filter.dir)) {
+  const dirpaths = dirpathsOfPATH(process.env.PATH, (error) => {
+    tellScanError(build, error)
+  })
+  for (const dirpath of dirpaths.filter(filter.dir)) {
     for (const fspath of filesIn(dirpath, build)) {
       if (indexed.has(fspath) || !filter.file(fspath)) {
         continue
@@ -26,7 +29,7 @@ export function addFilesOfPATH(build: IndexBuild): void {
 }
 
 /** The paths of what is directly in a directory and is no directory, nor a link to one or to nothing. */
-function filesIn(dirpath: string, { config, log }: IndexBuild): string[] {
+function filesIn(dirpath: string, build: IndexBuild): string[] {
   try {
     const entries = fs.readdirSync(dirpath, { withFileTypes: true })
     return entries
@@ -37,9 +40,14 @@ function filesIn(dirpath: string, { config, log }: IndexBuild): string[] {
         return upath.join(dirpath, entry.name)
       })
   } catch (error) {
-    if (config.printScanErrors) {
-      log((error as Error).message)
-    }
+    tellScanError(build, error as Error)
     return []
+  }
+}
+
+/** Logs why a directory of the PATH is left out, when the config says so. */
+function tellScanError({ config, log }: IndexBuild, error: Error): void {
+  if (config.printScanErrors) {
+    log(error.message)
   }
 }

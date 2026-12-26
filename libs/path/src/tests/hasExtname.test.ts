@@ -85,6 +85,20 @@ describe(hasExtname.name, () => {
     })
   })
 
+  describe('An extension is taken as it is written', () => {
+    it('should not read a dot as any character', () => {
+      expect(hasExtname('types.dxts', 'd.ts')).toBe(false)
+      expect(hasExtname('types.d.ts', 'd.ts')).toBe(true)
+    })
+
+    it('should match characters that a regular expression reads', () => {
+      expect(hasExtname('main.c++', 'c++')).toBe(true)
+      expect(hasExtname('main.c++', ['h', 'c++'])).toBe(true)
+      expect(hasExtname('file.b', 'a|b')).toBe(false)
+      expect(hasExtname('file.a|b', 'a|b')).toBe(true)
+    })
+  })
+
   describe('Edge cases', () => {
     it('should handle empty strings', () => {
       expect(hasExtname('', 'ts')).toBe(false)

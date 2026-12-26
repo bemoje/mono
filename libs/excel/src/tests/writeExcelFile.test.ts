@@ -271,6 +271,16 @@ describe(writeExcelFile.name, () => {
     expect(await fs.readFile(filepath)).toEqual(existing)
   })
 
+  it('should throw the error of the write when the partial file cannot be removed either', async () => {
+    vi.mocked(writeFile).mockRejectedValueOnce(new Error('disk full'))
+    const remove = vi.spyOn(fs, 'rm').mockRejectedValueOnce(new Error('locked'))
+
+    await expect(writeExcelFile(filepath, { data: [['a']] })).rejects.toThrow('disk full')
+
+    expect(remove).toHaveBeenCalledWith(expect.stringMatching(/\.partial$/), { force: true })
+    remove.mockRestore()
+  })
+
   it('should leave no partial file when the file cannot be put in place', async () => {
     // a folder of that name: the rename onto it fails on every system
     const inside = upath.join(filepath, 'inside.txt')

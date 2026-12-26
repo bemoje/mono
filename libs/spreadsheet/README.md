@@ -36,11 +36,12 @@ await readCsvFile('people.csv', { separator: ';' }) // [{ name: 'Ada', age: '36'
 
 // name the type of a row when the options change it; it is not checked
 await readCsvFile<{ name: string; age: number }>('people.csv', {
+  separator: ';',
   mapValues: ({ header, value }) => (header === 'age' ? Number(value) : value),
 }) // [{ name: 'Ada', age: 36 }]
 
 // row by row
-for await (const row of await streamCsvFile('people.csv', {})) {
+for await (const row of await streamCsvFile('people.csv', { separator: ';' })) {
   console.log(row) // { name: 'Ada', age: '36' }
 }
 ```

@@ -143,11 +143,10 @@ await runFile('scripts/start-database.sh', [], { timeout: 30_000, killDescendant
 
 ## Leave children running when this process ends
 
-By default they end with it. `cleanup: false` lets them go on.
+By default they end with it. `background: true` lets one go on. `cleanup: false` does so only off Windows.
 
 ```ts
-const warmup = runPkgScript('warm-cache', [], { cleanup: false, stdio: 'ignore' })
-warmup.catch(() => {})
+runPkgScript('warm-cache', [], { background: true })
 ```
 
 ## A whole pipeline of shell with a time limit

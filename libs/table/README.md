@@ -49,8 +49,8 @@ const tableArray = objectsToTable([
 ])
 // => [['id', 'name'], [1, 'Alice'], [2, 'Bob']]
 
-// Iterate over table array representing rows as objects
-const iter = iterateTableArrayAsObjects(tableArray)
+// Iterate over the rows below the header row as objects
+const iter = iterateTableArrayAsObjects(tableArray.slice(1), ['id', 'name'])
 for (const obj of iter) {
   console.log(obj)
 }

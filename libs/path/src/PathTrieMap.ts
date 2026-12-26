@@ -1,3 +1,4 @@
+import type { TrieNode } from './types/TrieNode'
 import { TrieMap } from 'mnemonist'
 import { toPathArray } from './toPathArray'
 
@@ -11,8 +12,6 @@ type PathType<O extends PathOptions> = O extends { array: true }
   : O extends { array?: false }
     ? string
     : string | string[]
-
-type TrieNode = { [segment: string]: TrieNode }
 
 /** The key that mnemonist keeps the value of a node under. Read when needed, so that a bundler can leave mnemonist out. */
 const getSentinel = () => {
@@ -38,19 +37,29 @@ const TrieMapOfPaths: new <V>(Token: new () => string[]) => TrieMap<string | rea
  * ```
  */
 export class PathTrieMap<V> extends TrieMapOfPaths<V> {
-  /** Takes the entries of a Map, pairs of path and value, or an object with paths as keys. */
-  static from<V>(
-    entries: Iterable<readonly [string | readonly string[], V]> | { readonly [path: string]: V }
-  ): PathTrieMap<V> {
+  /**
+   * Takes the entries of a Map or another trie, pairs of path and value, or the root node of a trie, as its JSON holds it.
+   *
+   * @example
+   * ```ts
+   * const text = JSON.stringify(trie)
+   * const again = PathTrieMap.from(JSON.parse(text))
+   * ```
+   */
+  static from<V>(source: Iterable<readonly [string | readonly string[], V]> | TrieNode<V>): PathTrieMap<V> {
     const trie = new PathTrieMap<V>()
-    const pairs = Symbol.iterator in entries ? entries : Object.entries(entries)
-    for (const [path, value] of pairs) {
-      trie.set(path, value)
+    if (isObject(source) && Symbol.iterator in source) {
+      for (const [path, value] of source) {
+        trie.set(path, value)
+      }
+    } else {
+      trie.root = copyNodes(source)
+      trie.size = [...trie.values()].length
     }
     return trie
   }
 
-  declare private root: TrieNode
+  declare private root: TrieNode<V>
 
   /** Makes an empty trie; `from` makes one with entries. */
   constructor() {
@@ -142,11 +151,6 @@ export class PathTrieMap<V> extends TrieMapOfPaths<V> {
     return this.entries()
   }
 
-  /** An object with paths as keys, which `from` takes. */
-  toJSON(): { [path: string]: V } {
-    return Object.fromEntries(this)
-  }
-
   private toPathType<O extends PathOptions>(segments: string | readonly string[], options?: O): PathType<O> {
     // PathType says for each O what `array` picks here, which TypeScript cannot follow
     return (options?.array ? segments : this.toPath(segments)) as PathType<O>
@@ -161,6 +165,35 @@ export class PathTrieMap<V> extends TrieMapOfPaths<V> {
   }
 }
 
-function createNode(): TrieNode {
-  return Object.create(null) as TrieNode
+function createNode<V>(): TrieNode<V> {
+  return Object.create(null) as TrieNode<V>
+}
+
+/** Copies the node and all below it, without recursion, so that no depth is too much for the call stack. */
+function copyNodes<V>(root: TrieNode<V>): TrieNode<V> {
+  const sentinel = getSentinel()
+  const rootCopy = createNode<V>()
+  const pending = [{ node: root, copy: rootCopy }]
+  for (let next = pending.pop(); next; next = pending.pop()) {
+    const { node, copy } = next
+    // What was JSON can be anything
+    if (!isObject(node)) {
+      throw new TypeError(
+        `PathTrieMap.from takes an iterable of [path, value], or the root node of a trie: objects in objects, not ${String(node)}`
+      )
+    }
+    for (const [key, child] of Object.entries(node)) {
+      if (key === sentinel) {
+        copy[key] = child
+      } else {
+        copy[key] = createNode()
+        pending.push({ node: child, copy: copy[key] })
+      }
+    }
+  }
+  return rootCopy
+}
+
+function isObject(value: unknown): value is object {
+  return typeof value === 'object' && value !== null
 }
