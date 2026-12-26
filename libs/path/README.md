@@ -8,6 +8,7 @@ Cross-platform path utilities extending upath with validation, manipulation, and
 
 <!-- EXPORTS_START generated, overwritten -->
 
+- [**PathTrieMap**](./src/PathTrieMap.ts): A TrieMap of paths: taken as a string or as segments, split at / and \, and given back joined with /, in no set order. Doubled and trailing slashes do not count: `a//b/` is `a/b`. `.` and `..` are segments as any other, and case is kept.
 - [**cwd**](./src/cwd.ts): Join paths starting from process.cwd()
 - [**dirnameDeep**](./src/dirnameDeep.ts): Returns the absolute path of the parent directory of the given path.
 - [**filename**](./src/filename.ts): Returns the filename without its extension.

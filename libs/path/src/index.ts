@@ -1,3 +1,4 @@
+export { PathTrieMap } from './PathTrieMap'
 export { cwd } from './cwd'
 export { dirnameDeep } from './dirnameDeep'
 export { filename } from './filename'

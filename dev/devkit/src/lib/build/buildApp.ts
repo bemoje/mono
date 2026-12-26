@@ -29,10 +29,10 @@ import { withBuildTsconfig } from './withBuildTsconfig'
  * in the app's dist folder, to be looked at.
  *
  * How it is built is read from the `devkit.build` field of the app's package.json (`Workspace.buildOptions`): whether its
- * dependencies are bundled, which stay external, which are imported only where they happen to be installed, and which
- * files are published as they are. Whatever it says, the workspaces of this repo are always bundled: an app carries
- * everything of the repo that it uses in its one file. The build fails if the bundle still imports one, or imports a
- * package that the published package.json does not list.
+ * dependencies are bundled, which stay external, which are imported only where they happen to be installed, which
+ * files are published as they are, and which names the bin has beside that of the folder. Whatever it says, the
+ * workspaces of this repo are always bundled: an app carries everything of the repo that it uses in its one file. The
+ * build fails if the bundle still imports one, or imports a package that the published package.json does not list.
  *
  * A build is skipped when the app is private, when .dist holds a build of the files as they are now, and in CI when
  * the version is already on npm. `force` builds anyway, but not an app that is private. tsup is loaded only here:
@@ -58,7 +58,7 @@ export async function buildApp(
   }
 
   const buildOptions = workspace.buildOptions
-  const { bundleDependencies, external: wantedExternal, optionalImport, copy } = buildOptions.options
+  const { bundleDependencies, external: wantedExternal, optionalImport, copy, binAliases } = buildOptions.options
   // What cannot be read of the build settings is left out, and the build goes on as if it were not there
   const warn = ({ message }: ConfigProblem) => {
     return log.log(colors.yellow(`warning: ${message}`))
@@ -144,7 +144,7 @@ export async function buildApp(
     `#!/usr/bin/env node\nprocess.setSourceMapsEnabled?.(true);\nawait import("./${AppBuiltFile.bundle(wsDirname)}");\n`
   )
 
-  const packageJson = createAppPublishedPackageJson({ workspace, rootPackageJson, external, copy })
+  const packageJson = createAppPublishedPackageJson({ workspace, rootPackageJson, external, copy, binAliases })
   await fs.outputFile(
     workspace.absolute(upath.joinSafe(buildDir, repo.workspace.packageJson)),
     JSON.stringify(packageJson, null, 2)

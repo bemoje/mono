@@ -15,7 +15,8 @@ const EXIT_CODE_OF_CTRL_C = 3_221_225_786
  * `cancelSignal`, `maxBuffer`) asks it to end by a real Ctrl+C from the job helper, as a signal does elsewhere. It is
  * ended at once, as execa does, for another signal, and when it cannot be asked:
  *
- * - In the console of this process, Ctrl+C would reach this process and the terminal too; a `detached` one has none.
+ * - In the console of this process, Ctrl+C would reach this process and the terminal too. A `detached`
+ *   one is held by another process (`startChildHeldInHiddenConsoleOnWindows`), and a GUI program has none.
  * - cmd.exe, also of a `.cmd` file or a `shell`, would print `Terminate batch job (Y/N)?` and run on.
  * - An msys program (Git's bash and sh, what its usr\bin holds) ignores Ctrl+C of a console that is not its terminal.
  * - The helper is not ready, or found that Ctrl+C is not taken (`startWindowsJobHelper`).

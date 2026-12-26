@@ -62,6 +62,17 @@ describe(createAppPublishedPackageJson.name, () => {
     })
   })
 
+  it('should publish a bin for each alias, all pointing to the same file', () => {
+    vi.mocked(getWorkspaces).mockReturnValue([lib, app])
+    const published = createAppPublishedPackageJson({
+      workspace: app,
+      rootPackageJson: root,
+      external: [],
+      binAliases: ['sn', 'snip'],
+    })
+    expect(published.bin).toEqual({ app: 'app.mjs', sn: 'app.mjs', snip: 'app.mjs' })
+  })
+
   it('should publish no copied files when there are none', () => {
     vi.mocked(getWorkspaces).mockReturnValue([])
     const published = createAppPublishedPackageJson({

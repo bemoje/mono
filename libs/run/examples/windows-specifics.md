@@ -2,12 +2,18 @@
 
 What is different on Windows, and what these functions do about it. Every example assumes that what it calls is imported from `@bemoje/run`.
 
-## No window ever opens
+## No console window ever opens
 
-A child of a program without a console (a GUI app, a service, an editor extension) would flash a console window. Every child is started hidden, and so is everything started for its own use.
+A child of a program without a console (a GUI app, a service, an editor extension) would flash a console window. Every child is started hidden, and so is everything started for its own use. What a child starts shares its hidden console, also when it is `detached` or in the `background`.
 
 ```ts
 await runProgram('git', ['fetch']) // nothing flashes, also from an Electron app or a scheduled task
+```
+
+A GUI program shows its window, in the `background` too. `windowsHide: true` hides it:
+
+```ts
+await runProgram('notepad', ['notes.txt'], { background: true })
 ```
 
 ## Batch files and npm shims

@@ -8,22 +8,24 @@ import { getPackageJsonPublishedFields } from './getPackageJsonPublishedFields'
 /**
  * The package.json that an app is published with: the app's own package.json, without what only the repo needs
  * (scripts, the settings of devkit, devDependencies, packageManager and publishConfig), with the author, license and
- * repository of the root, a bin named after the app's directory that points to `<dirname>.mjs`, and as files the
- * bundle, its source map, that bin file (`AppBuiltFile`) and the copied files.
+ * repository of the root, a bin named after the app's directory, and one for each alias, that point to `<dirname>.mjs`,
+ * and as files the bundle, its source map, that bin file (`AppBuiltFile`) and the copied files.
  *
  * Its dependencies are the external ones alone, with the ranges the app lists. A workspace of the repo is left out of
  * the peer dependencies, peerDependenciesMeta and optionalDependencies: it is in the bundle.
  *
  * @param options.external - The dependencies that the bundle leaves out (`getAppBundleExternals`).
  * @param options.copy - The files of the app's folder that are published as they are.
+ * @param options.binAliases - Names of the bin beside the app's directory (`devkit.build.binAliases`).
  */
 export function createAppPublishedPackageJson(options: {
   workspace: Workspace
   rootPackageJson: PackageJson
   external: string[]
   copy?: string[]
+  binAliases?: string[]
 }): Record<string, unknown> {
-  const { workspace, rootPackageJson: root, external, copy = [] } = options
+  const { workspace, rootPackageJson: root, external, copy = [], binAliases = [] } = options
   const pkg = workspace.packageJson as PackageJson
   const dirname = workspace.path.split('/').at(-1)!
   const isWorkspace = (name: string) => {
@@ -37,7 +39,11 @@ export function createAppPublishedPackageJson(options: {
   }
   return {
     ...getPackageJsonPublishedFields(pkg, repo.kinds.app),
-    bin: { [dirname]: AppBuiltFile.bin(dirname) },
+    bin: Object.fromEntries(
+      [dirname, ...binAliases].map((name) => {
+        return [name, AppBuiltFile.bin(dirname)]
+      })
+    ),
     main: `./${AppBuiltFile.bundle(dirname)}`,
     module: `./${AppBuiltFile.bin(dirname)}`,
     files: [AppBuiltFile.bin(dirname), AppBuiltFile.bundle(dirname), AppBuiltFile.sourceMap(dirname), ...copy],

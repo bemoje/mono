@@ -19,6 +19,7 @@ import { startChildAsRunDoes } from './internal/startChildAsRunDoes'
  *   `killDescendants`, which needs a process group of its own: only the child for a `ctrlC` of `'child'` or `'both'`.
  * - On Windows SIGINT and SIGTERM ask a hidden child of its own console by a real Ctrl+C, as a signal does elsewhere,
  *   where it can be asked (`startChildAskingItToEndByCtrlCOnWindows`); execa ends it at once.
+ * - On Windows a GUI program is not hidden: `windowsHide` is `false` for it.
  * - A `cancelSignal` aborted already starts nothing: it settles as a canceled run (execa would start, then end it).
  *
  * @example

@@ -62,7 +62,7 @@ describe(decideWhoGetsCtrlC.name, () => {
     )
     expect(() => {
       return decideWhoGetsCtrlC('child', { detached: true }, false)
-    }).toThrow("ctrlC: 'child' cannot be kept: on Windows a detached child has no console.")
+    }).toThrow("ctrlC: 'child' cannot be kept: on Windows a detached child is not in the console of this process.")
     const RUN_SYNC =
       "ctrlC: 'parent' cannot be kept: a synchronous run starts the child in the process group of this process"
     expect(() => {

@@ -1,0 +1,46 @@
+{
+  "name": "@bemoje/open-repo",
+  "description": "Finds a local repo by a few letters of its name and opens it in the editor.",
+  "version": "0.0.1",
+  "packageManager": "yarn@4.19.0",
+  "type": "module",
+  "preferGlobal": true,
+  "keywords": [
+    "repo",
+    "repository",
+    "git",
+    "open",
+    "editor",
+    "ide",
+    "project",
+    "cli"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "devkit": {
+    "build": {
+      "binAliases": [
+        "orepo"
+      ]
+    }
+  },
+  "dependencies": {
+    "@clack/prompts": "^1.9.0",
+    "@sinclair/typebox": "^0.34.52",
+    "glob": "^15.0.0",
+    "upath": "^3.0.8"
+  },
+  "devDependencies": {
+    "@bemoje/cli": "workspace:^",
+    "@bemoje/cli-config": "workspace:^",
+    "@bemoje/config": "workspace:^",
+    "@bemoje/fs": "workspace:^",
+    "@bemoje/object": "workspace:^",
+    "@bemoje/os": "workspace:^",
+    "@bemoje/run": "workspace:^",
+    "@types/node": "^24.19.4",
+    "string-argv": "^0.4.0",
+    "typescript": "^6.0.3"
+  }
+}

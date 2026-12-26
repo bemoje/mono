@@ -2,14 +2,12 @@
   "compilerOptions": {
     "paths": {
       "@bemoje/stacktrace": ["./libs/stacktrace/src/index.ts"],
-      "@bemoje/profiler": ["./libs/profiler/src/index.ts"],
       "@bemoje/prompt": ["./libs/prompt/src/index.ts"],
       "@bemoje/queue": ["./libs/queue/src/index.ts"],
       "@bemoje/array": ["./libs/array/src/index.ts"],
       "@bemoje/eslint": ["./libs/eslint/src/index.ts"],
       "@bemoje/number": ["./libs/number/src/index.ts"],
       "@bemoje/decorators": ["./libs/decorators/src/index.ts"],
-      "@bemoje/composition": ["./libs/composition/src/index.ts"],
       "@bemoje/fn": ["./libs/fn/src/index.ts"],
       "@bemoje/is": ["./libs/is/src/index.ts"],
       "@bemoje/object": ["./libs/object/src/index.ts"],
@@ -34,7 +32,11 @@
       "@bemoje/run": ["./libs/run/src/index.ts"],
       "@bemoje/cli-config": ["./libs/cli-config/src/index.ts"],
       "@bemoje/spreadsheet": ["./libs/spreadsheet/src/index.ts"],
-      "@bemoje/pdf": ["./libs/pdf/src/index.ts"]
+      "@bemoje/pdf": ["./libs/pdf/src/index.ts"],
+      "@bemoje/excel": ["./libs/excel/src/index.ts"],
+      "@bemoje/matrix": ["./libs/matrix/src/index.ts"],
+      "@bemoje/md": ["./libs/md/src/index.ts"],
+      "@bemoje/text": ["./libs/text/src/index.ts"]
     }
   }
 }

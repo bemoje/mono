@@ -53,4 +53,32 @@ describe(arrTableToMarkdown.name, () => {
       return arrTableToMarkdown(table)
     }).toThrow('Invalid table')
   })
+
+  it('should write a pipe in a cell as \\|, in the header too', () => {
+    expect(arrTableToMarkdown([['a|b'], ['||']])).toBe(['| a\\|b |', '| ---- |', '| \\|\\| |'].join('\n'))
+  })
+
+  it('should pad to the width of the written cell', () => {
+    const table = [['h'], ['a|'], ['b']]
+    expect(arrTableToMarkdown(table)).toBe(['| h   |', '| --- |', '| a\\| |', '| b   |'].join('\n'))
+  })
+
+  it('should write \\n, \\r\\n and \\r in a cell as <br>', () => {
+    const [header] = arrTableToMarkdown([['a\nb', 'c\r\nd', 'e\rf']]).split('\n')
+    expect(header).toBe('| a<br>b | c<br>d | e<br>f |')
+  })
+
+  it('should give a column of empty cells a separator of one dash', () => {
+    const table = [
+      ['', 'a'],
+      ['', 'b'],
+    ]
+    expect(arrTableToMarkdown(table)).toBe(['|   | a |', '| - | - |', '|   | b |'].join('\n'))
+  })
+
+  it('should throw on a table without columns, as [[]]', () => {
+    expect(() => {
+      return arrTableToMarkdown([[]])
+    }).toThrow('Invalid table')
+  })
 })

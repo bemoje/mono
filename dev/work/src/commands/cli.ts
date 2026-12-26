@@ -88,13 +88,11 @@ export const cli = new Command('work')
       .addOption('--given-up', { description: 'It was given up, not done: it closes whatever its stage.' })
       .setAction((name, opts) => {
         const context = recordingContextIn()
-        // An argument that is left out is not undefined
-        const named = typeof name === 'string' ? name : undefined
         const outcome = opts.givenUp ? 'given-up' : 'done'
         if (outcome === 'done') {
-          requireMayClose(context, named)
+          requireMayClose(context, name)
         }
-        const closed = closeWorkOrTask(context, { name: named, outcome })
+        const closed = closeWorkOrTask(context, { name, outcome })
         console.log(nameLinesOf(closed).join('\n'))
         refreshStatusAndPrintAttention(context.mainCheckout)
       })
@@ -105,8 +103,7 @@ export const cli = new Command('work')
       .setSummary('Print the open works and tasks, or those a word names, with all their names.')
       .addArgument('[word]', { description: 'A number (7, w-7, t-7), a handle, or a part of a title.' })
       .setAction((word) => {
-        // An argument that is left out is not undefined
-        const found = shownNamedBy(recordingContextIn(), typeof word === 'string' ? word : undefined)
+        const found = shownNamedBy(recordingContextIn(), word)
         console.log(found.length > 0 ? found.flatMap(nameLinesOf).join('\n') : 'No work or task is named.')
         process.exitCode = found.length > 0 ? 0 : 1
       })
