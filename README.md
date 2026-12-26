@@ -324,7 +324,7 @@ The workspaces, found by the globs of `workspaces` in [`package.json`](/package.
 
 <!-- WORKSPACES_START generated, overwritten -->
 
-- lib (`libs/`): array, cli, cli-config, config, crypto, date, decorators, eslint, fn, fs, is, iter, map, matrix, md, node, number, object, os, path, prompt, queue, regex, run, spreadsheet, stacktrace, string, table, tags, template, terminal, text, tschema, types
+- lib (`libs/`): array, cli, cli-config, config, crypto, date, decorators, eslint, excel, fn, fs, is, iter, map, matrix, md, node, number, object, os, path, prompt, queue, regex, run, spreadsheet, stacktrace, string, table, tags, template, terminal, text, tschema, types
 - app (`apps/`): bfind, linkedin-resume, pkg-runner
 - dev (`dev/`): devkit, playground, work
 
@@ -364,6 +364,7 @@ In [`dev/`](/dev/): they run from their source and are never built or published.
 - [**libs/date**](/libs/date/README.md): Lightweight date and time utilities for formatting, time-unit conversion, and duration measurement.
 - [**libs/decorators**](/libs/decorators/README.md): TypeScript decorators for lazy property initialization and method memoization.
 - [**libs/eslint**](/libs/eslint/README.md): Custom ESLint plugin and rule utilities for consistent code style in TypeScript projects.
+- [**libs/excel**](/libs/excel/README.md): Read and write .xlsx files: every worksheet by its name, with typed cells.
 - [**libs/fn**](/libs/fn/README.md): Higher-order function utilities for argument binding, context manipulation, spying, and method wrapping.
 - [**libs/fs**](/libs/fs/README.md): File system utilities for reading, updating, and managing files and directories.
 - [**libs/is**](/libs/is/README.md): Type checking and validation utilities with composable validators and detailed error reporting.

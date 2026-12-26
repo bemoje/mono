@@ -32,6 +32,7 @@
       "@bemoje/run": ["./libs/run/src/index.ts"],
       "@bemoje/cli-config": ["./libs/cli-config/src/index.ts"],
       "@bemoje/spreadsheet": ["./libs/spreadsheet/src/index.ts"],
+      "@bemoje/excel": ["./libs/excel/src/index.ts"],
       "@bemoje/matrix": ["./libs/matrix/src/index.ts"],
       "@bemoje/md": ["./libs/md/src/index.ts"],
       "@bemoje/text": ["./libs/text/src/index.ts"]
