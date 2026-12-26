@@ -324,7 +324,7 @@ The workspaces, found by the globs of `workspaces` in [`package.json`](/package.
 
 <!-- WORKSPACES_START generated, overwritten -->
 
-- lib (`libs/`): array, cli, cli-config, composition, config, crypto, date, decorators, eslint, fn, fs, is, iter, map, node, number, object, os, path, profiler, prompt, queue, regex, run, spreadsheet, stacktrace, string, table, tags, template, terminal, tschema, types
+- lib (`libs/`): array, cli, cli-config, composition, config, crypto, date, decorators, eslint, fn, fs, is, iter, map, matrix, node, number, object, os, path, profiler, prompt, queue, regex, run, spreadsheet, stacktrace, string, table, tags, template, terminal, tschema, types
 - app (`apps/`): bfind, linkedin-resume, pkg-runner
 - dev (`dev/`): devkit, playground, work
 
@@ -370,6 +370,7 @@ In [`dev/`](/dev/): they run from their source and are never built or published.
 - [**libs/is**](/libs/is/README.md): Type checking and validation utilities with composable validators and detailed error reporting.
 - [**libs/iter**](/libs/iter/README.md): Typed filter, map, reduce, sort, find, flatMap and more for arrays, objects, Maps, Sets and iterables, sync and async.
 - [**libs/map**](/libs/map/README.md): Extended Map class and utilities for sorting, filtering, mapping, and managing key-value data.
+- [**libs/matrix**](/libs/matrix/README.md): Matrix functions on a plain number[][]: make, ask, walk, change and calculate, never changing the matrix they are given.
 - [**libs/node**](/libs/node/README.md): Node.js utilities for logging, timing, streams, terminal output, and system monitoring.
 - [**libs/number**](/libs/number/README.md): Number formatting, rounding, and mathematical utilities.
 - [**libs/object**](/libs/object/README.md): Comprehensive object manipulation utilities for property definition, traversal, filtering, mapping, prototype chains, and descriptor management.

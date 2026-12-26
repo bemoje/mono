@@ -33,7 +33,8 @@
       "@bemoje/tags": ["./libs/tags/src/index.ts"],
       "@bemoje/run": ["./libs/run/src/index.ts"],
       "@bemoje/cli-config": ["./libs/cli-config/src/index.ts"],
-      "@bemoje/spreadsheet": ["./libs/spreadsheet/src/index.ts"]
+      "@bemoje/spreadsheet": ["./libs/spreadsheet/src/index.ts"],
+      "@bemoje/matrix": ["./libs/matrix/src/index.ts"]
     }
   }
 }

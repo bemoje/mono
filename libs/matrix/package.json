@@ -1,0 +1,70 @@
+{
+  "name": "@bemoje/matrix",
+  "version": "0.0.1",
+  "description": "Matrix functions on a plain number[][]: make, ask, walk, change and calculate, never changing the matrix they are given.",
+  "keywords": [
+    "matrix",
+    "2d-array",
+    "linear-algebra",
+    "dot-product",
+    "math",
+    "immutable",
+    "utilities",
+    "typescript"
+  ],
+  "packageManager": "yarn@4.19.0",
+  "type": "module",
+  "module": "src/index.ts",
+  "sideEffects": false,
+  "publishConfig": {
+    "access": "public"
+  },
+  "devkit": {
+    "platform": "neutral"
+  },
+  "devDependencies": {
+    "tsup": "^9.0.0"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./matAddBy": "./src/matAddBy.ts",
+    "./matAddColBy": "./src/matAddColBy.ts",
+    "./matAddRowBy": "./src/matAddRowBy.ts",
+    "./matAppendCol": "./src/matAppendCol.ts",
+    "./matAppendRow": "./src/matAppendRow.ts",
+    "./matClone": "./src/matClone.ts",
+    "./matCreate": "./src/matCreate.ts",
+    "./matDeepEquals": "./src/matDeepEquals.ts",
+    "./matDivideBy": "./src/matDivideBy.ts",
+    "./matDivideColBy": "./src/matDivideColBy.ts",
+    "./matDivideRowBy": "./src/matDivideRowBy.ts",
+    "./matDotProduct": "./src/matDotProduct.ts",
+    "./matEvery": "./src/matEvery.ts",
+    "./matForEach": "./src/matForEach.ts",
+    "./matForEachInCol": "./src/matForEachInCol.ts",
+    "./matForEachInDiagonal": "./src/matForEachInDiagonal.ts",
+    "./matForEachInRow": "./src/matForEachInRow.ts",
+    "./matFromIterable": "./src/matFromIterable.ts",
+    "./matHas": "./src/matHas.ts",
+    "./matHasDimensions": "./src/matHasDimensions.ts",
+    "./matIdentity": "./src/matIdentity.ts",
+    "./matIsScalarMatrix": "./src/matIsScalarMatrix.ts",
+    "./matIsSquareMatrix": "./src/matIsSquareMatrix.ts",
+    "./matIsZeroMatrix": "./src/matIsZeroMatrix.ts",
+    "./matMap": "./src/matMap.ts",
+    "./matMapCol": "./src/matMapCol.ts",
+    "./matMapRow": "./src/matMapRow.ts",
+    "./matMultiplyBy": "./src/matMultiplyBy.ts",
+    "./matMultiplyColBy": "./src/matMultiplyColBy.ts",
+    "./matMultiplyRowBy": "./src/matMultiplyRowBy.ts",
+    "./matSet": "./src/matSet.ts",
+    "./matSome": "./src/matSome.ts",
+    "./matSubtractBy": "./src/matSubtractBy.ts",
+    "./matSubtractColBy": "./src/matSubtractColBy.ts",
+    "./matSubtractRowBy": "./src/matSubtractRowBy.ts",
+    "./matSwapCols": "./src/matSwapCols.ts",
+    "./matSwapRows": "./src/matSwapRows.ts",
+    "./matValues": "./src/matValues.ts",
+    "./Matrix": "./src/types/Matrix.ts"
+  }
+}

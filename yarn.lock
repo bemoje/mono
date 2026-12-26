@@ -399,6 +399,14 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@bemoje/matrix@workspace:libs/matrix":
+  version: 0.0.0-use.local
+  resolution: "@bemoje/matrix@workspace:libs/matrix"
+  dependencies:
+    tsup: "npm:^9.0.0"
+  languageName: unknown
+  linkType: soft
+
 "@bemoje/node@workspace:^, @bemoje/node@workspace:libs/node":
   version: 0.0.0-use.local
   resolution: "@bemoje/node@workspace:libs/node"
