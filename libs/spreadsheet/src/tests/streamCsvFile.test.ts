@@ -78,6 +78,13 @@ describe(streamCsvFile.name, () => {
     await expect(stream.toArray()).rejects.toThrow('Row length does not match headers')
   })
 
+  it('should not take raw', async () => {
+    await fs.writeFile(filepath, 'name\nAda\n')
+
+    // @ts-expect-error raw is left out of the options
+    expect(await (await streamCsvFile(filepath, { raw: true })).toArray()).toEqual([{}])
+  })
+
   async function readRows(content: string, options: Parameters<typeof streamCsvFile>[1]) {
     await fs.writeFile(filepath, content)
     return (await streamCsvFile(filepath, options)).toArray()
@@ -92,7 +99,6 @@ describe(streamCsvFile.name, () => {
   it('should leave a byte order mark out of a first line that is a row', async () => {
     expect(await readRows('\uFEFFAda,36\n', { headers: false })).toEqual([{ 0: 'Ada', 1: '36' }])
     expect(await readRows('\uFEFF"Ada",36\n', { headers: ['name', 'age'] })).toEqual([{ name: 'Ada', age: '36' }])
-    expect(await readRows('\uFEFFAda\n', { headers: ['name'], raw: true })).toEqual([{ name: Buffer.from('Ada') }])
   })
 
   it('should give mapHeaders and skipComments the content without a byte order mark', async () => {

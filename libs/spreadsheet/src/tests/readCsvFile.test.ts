@@ -3,6 +3,7 @@ import assert from 'node:assert'
 import { beforeEach } from 'vitest'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import { expectTypeOf } from 'vitest'
 import fs from 'fs-extra'
 import { it } from 'vitest'
 import os from 'node:os'
@@ -38,6 +39,40 @@ describe(readCsvFile.name, () => {
       { name: 'Ada', age: '36' },
       { name: 'Alan', age: '41' },
     ])
+  })
+
+  it('should type the rows as named for what mapValues gives', async () => {
+    type Person = { name: string; age: number }
+    await fs.writeFile(filepath, 'name,age\nAda,36\n')
+
+    const rows = await readCsvFile<Person>(filepath, {
+      mapValues: ({ header, value }) => {
+        return header === 'age' ? Number(value) : value
+      },
+    })
+
+    expectTypeOf(rows).toEqualTypeOf<Person[]>()
+    expect(rows).toEqual([{ name: 'Ada', age: 36 }])
+  })
+
+  it('should type the rows as named for what outputByteOffset gives', async () => {
+    type OffsetRow = { row: Record<string, string>; byteOffset: number }
+    await fs.writeFile(filepath, 'name\nAda\n')
+
+    const rows = await readCsvFile<OffsetRow>(filepath, { outputByteOffset: true })
+
+    expectTypeOf(rows).toEqualTypeOf<OffsetRow[]>()
+    expect(rows).toEqual([{ row: { name: 'Ada' }, byteOffset: 5 }])
+  })
+
+  it('should not take raw, with which the headers of the file give rows of {}', async () => {
+    await fs.writeFile(filepath, 'name,age\nAda,36\n')
+    const options = { separator: ',', raw: true }
+
+    // @ts-expect-error raw is left out of the options
+    expect(await readCsvFile(filepath, { raw: true })).toEqual([{}])
+    // @ts-expect-error also from an object that is not a literal
+    expect(await readCsvFile(filepath, options)).toEqual([{}])
   })
 
   it('should read a file that starts with a byte order mark, as Excel writes', async () => {

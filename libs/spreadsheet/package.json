@@ -35,7 +35,8 @@
     "./colToLetter": "./src/colToLetter.ts",
     "./letterToCol": "./src/letterToCol.ts",
     "./readCsvFile": "./src/readCsvFile.ts",
-    "./streamCsvFile": "./src/streamCsvFile.ts"
+    "./streamCsvFile": "./src/streamCsvFile.ts",
+    "./CsvFileOptions": "./src/types/CsvFileOptions.ts"
   },
   "dependencies": {
     "@bemoje/regex": "workspace:^",

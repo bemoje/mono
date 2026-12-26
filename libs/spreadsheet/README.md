@@ -27,12 +27,17 @@ npm install @bemoje/spreadsheet
 
 ### CSV files
 
-The options are those of [csv-parser](https://www.npmjs.com/package/csv-parser).
+The options are those of [csv-parser](https://www.npmjs.com/package/csv-parser), without `raw`: with the headers of the file, it reads every row as `{}`.
 
 ```ts
 import { readCsvFile, streamCsvFile } from '@bemoje/spreadsheet'
 
 await readCsvFile('people.csv', { separator: ';' }) // [{ name: 'Ada', age: '36' }]
+
+// name the type of a row when the options change it; it is not checked
+await readCsvFile<{ name: string; age: number }>('people.csv', {
+  mapValues: ({ header, value }) => (header === 'age' ? Number(value) : value),
+}) // [{ name: 'Ada', age: 36 }]
 
 // row by row
 for await (const row of await streamCsvFile('people.csv', {})) {
