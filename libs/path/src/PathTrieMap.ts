@@ -54,19 +54,23 @@ export class PathTrieMap<V> extends TrieMapOfPaths<V> {
     super(Array)
   }
 
-  /** The segments a path is kept under; throws a TypeError for one that is a NUL character. */
+  /** The segments a path is kept under: `['', 'usr']` for `/usr`. Throws a TypeError for one that is a NUL character. */
   protected toSegments(path: string | readonly string[]): string[] {
     if (path.length === 0) {
       return []
     }
-    const segments = [path].flat().flatMap((part) => {
-      return part.replace(/[\\/]$/, '').split(/[\\/]/)
+    const parts = [path].flat().map((part) => {
+      return part.replace(/[\\/]$/, '')
     })
-    const names = segments.filter(Boolean)
-    if (names.includes(SENTINEL)) {
+    const slashed = parts.join('/').replaceAll('\\', '/')
+    // Not the first slash, so that //server keeps its two
+    const withoutDoubled = slashed.replaceAll(/(?!^)\/+/g, '/')
+    const withoutTrailing = withoutDoubled.replace(/\/+$/, '')
+    const segments = withoutTrailing.split('/')
+    if (segments.includes(SENTINEL)) {
       throw new TypeError('A segment of a path cannot be a NUL character')
     }
-    return [...toRoot(segments), ...names]
+    return segments
   }
 
   /** Joins segments with /: the opposite of `toSegments`. */
@@ -163,12 +167,6 @@ export class PathTrieMap<V> extends TrieMapOfPaths<V> {
       node = node[segment] ??= createNode()
     }
   }
-}
-
-/** The empty segments that make a path absolute: one for `/a`, two for `//server`. */
-function toRoot(segments: readonly string[]): string[] {
-  const firstName = segments.findIndex(Boolean)
-  return firstName === -1 ? [''] : segments.slice(0, Math.min(firstName, 2))
 }
 
 function createNode(): TrieNode {

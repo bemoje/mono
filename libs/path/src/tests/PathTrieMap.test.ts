@@ -5,6 +5,7 @@ import { expect } from 'vitest'
 import { expectTypeOf } from 'vitest'
 import { inspect } from 'node:util'
 import { it } from 'vitest'
+import { vi } from 'vitest'
 
 describe(PathTrieMap.name, () => {
   it('examples', () => {
@@ -86,10 +87,13 @@ describe(PathTrieMap.name, () => {
       ['./a', './a', ['.', 'a']],
       ['../a', '../a', ['..', 'a']],
       ['/a', '/a', ['', 'a']],
+      ['/usr/bin', '/usr/bin', ['', 'usr', 'bin']],
+      ['/usr//bin/', '/usr/bin', ['', 'usr', 'bin']],
       ['C:\\x', 'C:/x', ['C:', 'x']],
       ['C:\\', 'C:', ['C:']],
       ['//server/share', '//server/share', ['', '', 'server', 'share']],
       ['\\\\server\\share\\', '//server/share', ['', '', 'server', 'share']],
+      ['a\n//b', 'a\n/b', ['a\n', 'b']],
       ['///a', '//a', ['', '', 'a']],
       ['/', '/', ['']],
       ['//', '/', ['']],
@@ -133,6 +137,14 @@ describe(PathTrieMap.name, () => {
       expect(trie.find(segments, { array: true })).toEqual([[['a', 'b'], 1]])
       expect(segments).toEqual(['a/', 'b'])
     })
+  })
+
+  it('should take any number of paths side by side', () => {
+    const trie = new PathTrieMap<number>()
+    for (let i = 0; i < 200_000; i++) {
+      trie.set(['a', String(i)], i)
+    }
+    expect(trie.find('a')).toHaveLength(200_000)
   })
 
   describe('names that an object has', () => {
@@ -206,6 +218,19 @@ describe(PathTrieMap.name, () => {
       expect({}).not.toHaveProperty('isAdmin')
       expect(value).toEqual({ secret: 1 })
       expect(trie.size).toBe(1)
+    })
+
+    it('should throw for it also when mnemonist does not say its key', async () => {
+      vi.resetModules()
+      vi.doMock('mnemonist', async (importOriginal) => {
+        const { TrieMap } = await importOriginal<typeof import('mnemonist')>()
+        return { TrieMap: Object.assign(class extends TrieMap<string[], unknown> {}, { SENTINEL: undefined }) }
+      })
+      const { PathTrieMap: WithoutKey } = await import('../PathTrieMap')
+      vi.doUnmock('mnemonist')
+      expect(() => {
+        return new WithoutKey<number>().set('a/\0', 1)
+      }).toThrow(TypeError)
     })
   })
 
