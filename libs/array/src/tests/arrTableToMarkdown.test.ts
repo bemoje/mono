@@ -53,4 +53,9 @@ describe(arrTableToMarkdown.name, () => {
       return arrTableToMarkdown(table)
     }).toThrow('Invalid table')
   })
+
+  it.todo('should write a pipe in a cell as \\|, in the header too')
+  it.todo('should pad to the width of the written cell')
+  it.todo('should write \\n, \\r\\n and \\r in a cell as <br>')
+  it.todo('should give a column of empty cells a separator of one dash')
 })

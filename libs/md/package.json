@@ -1,0 +1,34 @@
+{
+  "name": "@bemoje/md",
+  "version": "0.0.1",
+  "description": "Small functions for Markdown text: wrap and parse fenced code blocks, and parse tables.",
+  "keywords": [
+    "markdown",
+    "commonmark",
+    "gfm",
+    "code-block",
+    "table",
+    "parser",
+    "utilities",
+    "typescript"
+  ],
+  "packageManager": "yarn@4.19.0",
+  "type": "module",
+  "module": "src/index.ts",
+  "sideEffects": false,
+  "publishConfig": {
+    "access": "public"
+  },
+  "devkit": {
+    "platform": "neutral"
+  },
+  "devDependencies": {
+    "tsup": "^9.0.0"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./mdParseCodeBlock": "./src/mdParseCodeBlock.ts",
+    "./mdParseTable": "./src/mdParseTable.ts",
+    "./mdWrapCodeBlock": "./src/mdWrapCodeBlock.ts"
+  }
+}
