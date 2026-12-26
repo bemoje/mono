@@ -1,13 +1,19 @@
 {
   "name": "@bemoje/text",
   "version": "0.0.1",
-  "description": "Utilities for natural-language text: split it into sentences.",
-  "keywords": [],
+  "description": "Utilities for natural-language text.",
+  "keywords": [
+    "text",
+    "natural-language",
+    "sentences"
+  ],
   "packageManager": "yarn@4.19.0",
   "type": "module",
-  "private": false,
   "module": "src/index.ts",
   "sideEffects": false,
+  "devkit": {
+    "platform": "neutral"
+  },
   "publishConfig": {
     "access": "public"
   },

@@ -390,7 +390,7 @@ In [`dev/`](/dev/): they run from their source and are never built or published.
 - [**libs/tags**](/libs/tags/README.md): Typed tags for paths: each tag a glob, a list of globs, or made of other tags; a list of paths tagged once, asked by small queries, and said as globs where a tool needs patterns.
 - [**libs/template**](/libs/template/README.md): A TypeScript template engine with schema validation and pluggable rendering strategies.
 - [**libs/terminal**](/libs/terminal/README.md): Terminal utilities for interactive prompts, tables and display management.
-- [**libs/text**](/libs/text/README.md): Utilities for natural-language text: split it into sentences.
+- [**libs/text**](/libs/text/README.md): Utilities for natural-language text.
 - [**libs/tschema**](/libs/tschema/README.md): TypeScript schema validation utilities based on TypeBox.
 
 <!-- EXPORTED_MODULES_END -->
