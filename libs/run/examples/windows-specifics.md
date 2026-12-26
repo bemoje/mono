@@ -4,7 +4,7 @@ What is different on Windows, and what these functions do about it. Every exampl
 
 ## No window ever opens
 
-A child of a program without a console (a GUI app, a service, an editor extension) would flash a console window. Every child is started hidden, and so is everything started for its own use.
+A child of a program without a console (a GUI app, a service, an editor extension) would flash a console window. Every child is started hidden, and so is everything started for its own use. What a child starts shares its hidden console, also when it is `detached` or in the `background`.
 
 ```ts
 await runProgram('git', ['fetch']) // nothing flashes, also from an Electron app or a scheduled task
