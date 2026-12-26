@@ -116,7 +116,9 @@ async function replaceFile(filepath: string, content: Buffer): Promise<void> {
     await writeFile(partialFilepath, content)
     await fs.rename(partialFilepath, filepath)
   } finally {
-    // there is none left once it is renamed
-    await fs.rm(partialFilepath, { force: true })
+    // there is none left once it is renamed, and what fails to clean up does not hide why the write failed
+    await fs.rm(partialFilepath, { force: true }).catch(ignore)
   }
 }
+
+function ignore(): void {}
