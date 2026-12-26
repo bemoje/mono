@@ -1,0 +1,91 @@
+import { isVersionRaised } from './isVersionRaised'
+
+// The line of a package.json that a release changes
+const VERSION_LINE = String.raw`^\s*"version":`
+// Each commit after a NUL: its hash, then what it did to the version lines, by file
+const LOG_ARGS = [
+  'log',
+  '--format=%x00%H',
+  '--patch',
+  '--unified=0',
+  '--no-color',
+  '--no-ext-diff',
+  '--no-textconv',
+  '--src-prefix=a/',
+  '--dst-prefix=b/',
+  '-G',
+  VERSION_LINE,
+]
+
+/** The version of one package.json before and after a commit: undefined where it has none. */
+interface VersionChange {
+  file: string
+  from?: string
+  to?: string
+}
+
+/**
+ * The commit of the last release of the given package.json files: the newest one that added one of them or raised its
+ * version, where the version was not lowered below that since: such a raise was never released. '' when none did, or
+ * there is no commit at all.
+ *
+ * It asks git for the newest commit that changed a version line, and for the whole history only when that one is no
+ * release.
+ *
+ * @param versions - The version each file has now, by its path from the repo root.
+ */
+export function findReleaseCommit(
+  versions: Readonly<Record<string, string | undefined>>,
+  git: (...args: string[]) => string
+): string {
+  const logOf = (...limit: string[]) => {
+    try {
+      return git(...LOG_ARGS, ...limit, '--', ...Object.keys(versions))
+    } catch {
+      return ''
+    }
+  }
+  const newest = logOf('-1')
+  return newest && (releaseIn(newest, versions) ?? releaseIn(logOf(), versions) ?? '')
+}
+
+/** The newest release among the commits of a log, or undefined when none of them is one. */
+function releaseIn(log: string, versions: Readonly<Record<string, string | undefined>>): string | undefined {
+  // The lowest version each file has had from the commit at hand until now
+  const lowest = { ...versions }
+  for (const entry of log.split('\0').filter(Boolean)) {
+    const [commit, ...patch] = entry.split('\n')
+    const changes = readVersionChanges(patch)
+    const isRelease = changes.some(({ file, from, to }) => {
+      const isAdded = from === undefined && to !== undefined
+      return isAdded || (isVersionRaised(from, to) && !isVersionRaised(lowest[file], to))
+    })
+    if (isRelease) {
+      return commit.trim()
+    }
+    for (const { file, to } of changes) {
+      if (isVersionRaised(to, lowest[file])) {
+        lowest[file] = to
+      }
+    }
+  }
+  return undefined
+}
+
+function readVersionChanges(patch: readonly string[]): VersionChange[] {
+  const changes: VersionChange[] = []
+  for (const line of patch) {
+    const file = line.match(/^diff --git a\/.+ b\/(.+)$/)?.[1]
+    if (file) {
+      changes.push({ file })
+      continue
+    }
+    const [, sign, version] = line.match(/^([-+])\s*"version":\s*"([^"]*)"/) ?? []
+    const change = changes.at(-1)
+    if (change && sign) {
+      // The first of each: the package's own version stands above any other
+      change[sign === '-' ? 'from' : 'to'] ??= version
+    }
+  }
+  return changes
+}

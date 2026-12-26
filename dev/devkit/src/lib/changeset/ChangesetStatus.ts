@@ -13,8 +13,8 @@ export interface ChangesetStatus {
   /** The names in the changesets that no workspace has, with the changesets: `changeset version` throws on each. */
   unknownNamed: ChangesetStatus['privateNamed']
   /**
-   * What every build reads that changed since the last release, which is the commit that last changed the version of
-   * any workspace: no workspace is listed for it. Undefined when nothing did.
+   * What every build reads that changed since the last release of any workspace (`findReleaseCommit`): no workspace is
+   * listed for it. Undefined when nothing did.
    */
   shared?: { commit: string; changed: string[] }
   /** The commit of the last release of every published workspace, by name ('' when it has none). */
