@@ -219,23 +219,6 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@bemoje/composition@workspace:^, @bemoje/composition@workspace:libs/composition":
-  version: 0.0.0-use.local
-  resolution: "@bemoje/composition@workspace:libs/composition"
-  dependencies:
-    "@bemoje/is": "workspace:^"
-    "@bemoje/object": "workspace:^"
-    "@bemoje/tschema": "workspace:^"
-    "@bemoje/types": "workspace:^"
-    "@sinclair/typebox": "npm:^0.34.52"
-    ansi-colors: "npm:^4.1.3"
-    es-toolkit: "npm:^1.53.2"
-    mnemonist: "npm:^0.40.8"
-    tsup: "npm:^9.0.0"
-    type-fest: "npm:^6.0.3"
-  languageName: unknown
-  linkType: soft
-
 "@bemoje/config@workspace:^, @bemoje/config@workspace:libs/config":
   version: 0.0.0-use.local
   resolution: "@bemoje/config@workspace:libs/config"
@@ -413,6 +396,23 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@bemoje/matrix@workspace:libs/matrix":
+  version: 0.0.0-use.local
+  resolution: "@bemoje/matrix@workspace:libs/matrix"
+  dependencies:
+    tsup: "npm:^9.0.0"
+  languageName: unknown
+  linkType: soft
+
+"@bemoje/md@workspace:libs/md":
+  version: 0.0.0-use.local
+  resolution: "@bemoje/md@workspace:libs/md"
+  dependencies:
+    "@bemoje/array": "workspace:^"
+    tsup: "npm:^9.0.0"
+  languageName: unknown
+  linkType: soft
+
 "@bemoje/node@workspace:^, @bemoje/node@workspace:libs/node":
   version: 0.0.0-use.local
   resolution: "@bemoje/node@workspace:libs/node"
@@ -471,20 +471,6 @@ __metadata:
     tsup: "npm:^9.0.0"
     type-fest: "npm:^6.0.3"
     upath: "npm:^3.0.8"
-  languageName: unknown
-  linkType: soft
-
-"@bemoje/profiler@workspace:^, @bemoje/profiler@workspace:libs/profiler":
-  version: 0.0.0-use.local
-  resolution: "@bemoje/profiler@workspace:libs/profiler"
-  dependencies:
-    "@bemoje/fn": "workspace:^"
-    "@bemoje/object": "workspace:^"
-    "@bemoje/terminal": "workspace:^"
-    "@bemoje/types": "workspace:^"
-    ansi-colors: "npm:^4.1.3"
-    es-toolkit: "npm:^1.53.2"
-    tsup: "npm:^9.0.0"
   languageName: unknown
   linkType: soft
 
@@ -603,6 +589,15 @@ __metadata:
     "@bemoje/decorators": "workspace:^"
     "@bemoje/number": "workspace:^"
     ansi-colors: "npm:^4.1.3"
+    tsup: "npm:^9.0.0"
+  languageName: unknown
+  linkType: soft
+
+"@bemoje/text@workspace:libs/text":
+  version: 0.0.0-use.local
+  resolution: "@bemoje/text@workspace:libs/text"
+  dependencies:
+    sentence-splitter: "npm:^5.1.0"
     tsup: "npm:^9.0.0"
   languageName: unknown
   linkType: soft
@@ -2764,6 +2759,13 @@ __metadata:
   dependencies:
     "@swc/counter": "npm:^0.1.3"
   checksum: 10c0/7f2e959a7ee000ec4216acc6b7634e2d2fbe404b6ad3adf72bb91970a67359d7d429f60556342784dbe66912c7c987426683159e749332581a87e04de0524357
+  languageName: node
+  linkType: hard
+
+"@textlint/ast-node-types@npm:^15.8.0":
+  version: 15.8.0
+  resolution: "@textlint/ast-node-types@npm:15.8.0"
+  checksum: 10c0/3fe8dea528601908b90914481520400c23fe1b14d6dbcb1436c2f133e18d08565e64f65eda4600aa8ce27a2c6c6d34677e16c2af18be13b3e80ee2a23bf43909
   languageName: node
   linkType: hard
 
@@ -7367,7 +7369,6 @@ __metadata:
     "@bemoje/array": "workspace:^"
     "@bemoje/cli": "workspace:^"
     "@bemoje/cli-config": "workspace:^"
-    "@bemoje/composition": "workspace:^"
     "@bemoje/config": "workspace:^"
     "@bemoje/crypto": "workspace:^"
     "@bemoje/date": "workspace:^"
@@ -7383,7 +7384,6 @@ __metadata:
     "@bemoje/object": "workspace:^"
     "@bemoje/os": "workspace:^"
     "@bemoje/path": "workspace:^"
-    "@bemoje/profiler": "workspace:^"
     "@bemoje/prompt": "workspace:^"
     "@bemoje/queue": "workspace:^"
     "@bemoje/regex": "workspace:^"
@@ -8112,6 +8112,15 @@ __metadata:
   bin:
     semver: bin/semver.js
   checksum: 10c0/bf0a4d16eb067e5391323649e46b4a268644d7f8ee88e37c7668d35e861ec145b6e7df576d898007fc0d9a2cedcbc33f71460aa3bbea18eedfa5af58c064d7fe
+  languageName: node
+  linkType: hard
+
+"sentence-splitter@npm:^5.1.0":
+  version: 5.1.0
+  resolution: "sentence-splitter@npm:5.1.0"
+  dependencies:
+    "@textlint/ast-node-types": "npm:^15.8.0"
+  checksum: 10c0/8e1c93f478368f3dfdbc8c46a73580b0725840588c16c8d4684fc522a9d68d3dc5f0b8fb1d26283bebde07581e2a2fb2cb754d7cd862cfac5cba090e75ce9c26
   languageName: node
   linkType: hard
 

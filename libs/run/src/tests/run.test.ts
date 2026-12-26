@@ -104,6 +104,24 @@ const hasGitBash = isWindows && findProgramOnPathOfChild('git', {}) !== undefine
 const jobHelper = isWindows ? getWindowsJobHelperOfThisProcess() : undefined
 jobHelper?.waitWhileStarting(10_000)
 const isCtrlCTaken = jobHelper?.canAsk() ?? true
+// It shares a console with who started it, whose window, when it has one, is not visible
+const TELLS_CONSOLE = `
+$type = Add-Type -PassThru -Name Console -Namespace RunTest -MemberDefinition @'
+[DllImport("kernel32.dll")] public static extern IntPtr GetConsoleWindow();
+[DllImport("kernel32.dll")] public static extern uint GetConsoleProcessList(uint[] ids, uint count);
+[DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr window);
+'@
+$isShared = $type::GetConsoleProcessList((New-Object 'uint32[]' 64), 64) -gt 1
+[Console]::Out.WriteLine("shared $isShared visible $($type::IsWindowVisible($type::GetConsoleWindow()))")`
+const SHARED_AND_HIDDEN = 'shared True visible False'
+const COMMAND_THAT_TELLS_CONSOLE = [
+  'powershell.exe',
+  '-NoProfile',
+  '-NonInteractive',
+  '-EncodedCommand',
+  Buffer.from(TELLS_CONSOLE, 'utf16le').toString('base64'),
+]
+const LINE_THAT_TELLS_CONSOLE = COMMAND_THAT_TELLS_CONSOLE.join(' ')
 const isUp = (stdout: NodeJS.ReadableStream) => {
   return new Promise((resolve) => {
     return stdout.once('data', resolve)
@@ -331,6 +349,121 @@ describe('the functions of run, as they start a child', () => {
         stop(beat)
       }
     )
+
+    it.runIf(isWindows)(
+      'should keep a child in the background on Windows hidden, with what it starts, also when this process is killed',
+      { timeout: 40_000 },
+      async () => {
+        const [beat] = newBeats(1)
+        const log = path.join(base, 'background-cmd.log')
+        const lives = write('background/lives.cjs', livesBy(JSON.stringify(beat)))
+        const cmd = write(
+          'background/with space.cmd',
+          `@echo off\r\necho %1\r\n${LINE_THAT_TELLS_CONSOLE}\r\n"${process.execPath}" "${lives}"\r\n`
+        )
+        const parent = write(
+          'background/parent.mts',
+          [
+            `import { runProgram } from ${moduleOf('runProgram')}`,
+            `const log = { file: ${JSON.stringify(log)} }`,
+            `runProgram(${JSON.stringify(cmd)}, ['a & b'], { background: true, stdout: log })`,
+            'setInterval(() => {}, 1000)',
+          ].join('\n')
+        )
+        // Only it is ended: its tree would be by run
+        const running = runFile(parent, [], { killDescendants: false, reject: false, timeout: 30_000 })
+        while (!isLiving(beat) && running.nodeChildProcess.exitCode === null) {
+          await new Promise((resolve) => {
+            return setTimeout(resolve, 50)
+          })
+        }
+        running.kill('SIGKILL')
+        await running
+        // Past the time in which a beat counts as living
+        await new Promise((resolve) => {
+          return setTimeout(resolve, 1500)
+        })
+        expect(isLiving(beat)).toBe(true)
+        expect(fs.readFileSync(log, 'utf8').split(/\r?\n/).filter(Boolean)).toEqual(['"a & b"', SHARED_AND_HIDDEN])
+        stop(beat)
+      }
+    )
+
+    it.runIf(isWindows)(
+      'should share the hidden console of a detached child on Windows with what it starts, whatever starts it',
+      { timeout: 60_000 },
+      async () => {
+        const options = { detached: true } as const
+        const [program, ...args] = COMMAND_THAT_TELLS_CONSOLE
+        const starts = `require("child_process").spawnSync(${JSON.stringify(program)}, ${JSON.stringify(args)}, { stdio: "inherit" })`
+        const self = write(
+          'detached-self.mts',
+          [
+            `import { runSelf } from ${moduleOf('runSelf')}`,
+            `if (process.argv[2]) { process.getBuiltinModule('child_process').spawnSync(${JSON.stringify(program)}, ${JSON.stringify(args)}, { stdio: 'inherit' }) }`,
+            `else { console.log((await runSelf(['child'], { detached: true })).stdout) }`,
+          ].join('\n')
+        )
+        const runs = [
+          runNodeCommand(starts, [], options),
+          runFile(write('detached.cjs', starts), [], options),
+          runCmdCommand(LINE_THAT_TELLS_CONSOLE, options),
+          runFile(self),
+          ...(hasGitBash ? [runBashCommand('"$@"; true', COMMAND_THAT_TELLS_CONSOLE, options)] : []),
+          ...(hasPwsh ? [runPwshCommand(`& ${LINE_THAT_TELLS_CONSOLE}`, [], options)] : []),
+        ]
+        for (const { stdout } of await Promise.all(runs)) {
+          expect(stdout.trim()).toBe(SHARED_AND_HIDDEN)
+        }
+      }
+    )
+
+    it(
+      'should give a detached child its arguments, input and environment, and tell its output and exit code',
+      { timeout: 30_000 },
+      async () => {
+        const tells =
+          'process.stdin.on("data", (data) => console.log(JSON.stringify([process.argv.slice(1), String(data), process.env.NODE_OPTIONS, Object.keys(process.env).filter((name) => name.startsWith("BEMOJE_RUN_HELD")), process.cwd()]))).on("end", () => process.exit(7))'
+        const env = { NODE_OPTIONS: '--no-warnings' }
+        const { stdout, stderr, exitCode } = await runProgram(
+          process.execPath,
+          ['-e', tells, '--', ...HOSTILE_WITH_LINE_BREAK, '', '--', '-e'],
+          { detached: true, input: 'in', env, cwd: base, reject: false }
+        )
+        expect(JSON.parse(stdout)).toEqual([
+          [...HOSTILE_WITH_LINE_BREAK, '', '--', '-e'],
+          'in',
+          '--no-warnings',
+          [],
+          base,
+        ])
+        expect([stderr, exitCode]).toEqual(['', 7])
+        if (isWindows) {
+          const script = write('detached-report.cjs', report)
+          const cmd = write('detached report.cmd', `@"${process.execPath}" "${script}" %*\r\n`)
+          expect(reported((await runFile(cmd, HOSTILE, { detached: true })).stdout).args).toEqual(HOSTILE)
+          const byCtrlC = await runCmdCommand('exit 3221225786', { detached: true, reject: false })
+          expect(byCtrlC.exitCode).toBe(3_221_225_786)
+        }
+      }
+    )
+
+    it('should end a detached child by its pid, as a later run would', { timeout: 30_000 }, async () => {
+      const [beat] = newBeats(1)
+      const daemon = runNodeCommand(livesBy(JSON.stringify(beat)), [], {
+        detached: true,
+        stdio: 'ignore',
+        reject: false,
+      })
+      while (!isLiving(beat) && daemon.nodeChildProcess.exitCode === null) {
+        await new Promise((resolve) => {
+          return setTimeout(resolve, 50)
+        })
+      }
+      process.kill(daemon.pid!)
+      await daemon
+      expect(await waitUntilGone([beat])).toEqual([])
+    })
 
     it('should start no child in the background that would keep this process waiting for it', () => {
       const waits = /would keep this process waiting/

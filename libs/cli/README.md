@@ -106,6 +106,7 @@ const cmd = new Command('deploy').addArgument('<env>', { choices: ['dev', 'stagi
 
 - Required arguments must come before optional ones
 - Only the last argument may be variadic
+- An argument that is left out is its default, else `undefined` (`[]` when variadic): the action gets one parameter per argument, always
 - A command with arguments cannot have subcommands, and a command with subcommands cannot have arguments: a word after its name could then be either. It can have options and an action.
 
 ### Options

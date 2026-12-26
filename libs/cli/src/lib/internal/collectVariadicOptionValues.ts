@@ -20,7 +20,8 @@ export function collectVariadicOptionValues(
     })
     return !!option?.variadic && option.type === 'string'
   }
-  const values: Record<string, string[]> = {}
+  // without a prototype: an option may be named `toString`
+  const values: Record<string, string[]> = Object.create(null)
   const positionals: string[] = []
   // The values of the variadic option that the positionals now go to
   let collecting: string[] | undefined

@@ -345,4 +345,96 @@ describe(`${Command.name} parsing fixes`, () => {
       expect(result.args).toEqual(['t'])
     })
   })
+
+  describe('the parameters of an action', () => {
+    it('should be one for each argument, then the options and the context, also for those left out', async () => {
+      const action = vi.fn()
+      const cmd = new Command('x').addArgument('[name]').addArgument('[out]').setAction(action)
+
+      await cmd.parseArgv([]).execute()
+      await cmd.parseArgv(['a']).execute()
+
+      expect(action.mock.calls).toStrictEqual([
+        [undefined, undefined, {}, expect.objectContaining({ args: [undefined, undefined] })],
+        ['a', undefined, {}, expect.objectContaining({ args: ['a', undefined] })],
+      ])
+    })
+
+    it('should be no values for a variadic argument that nothing is given to', () => {
+      const cmd = new Command('x').addArgument('[name]').addArgument('[files...]')
+      expect(cmd.parseArgv([]).args).toStrictEqual([undefined, []])
+    })
+
+    it('should give the options in their place after an argument that is left out', async () => {
+      const cmd = new Command('x')
+        .addArgument('[name]')
+        .addOption('-f, --force')
+        .setAction((name, opts) => {
+          expectTypeOf(name).toEqualTypeOf<string | undefined>()
+          return { name, force: opts.force }
+        })
+
+      expect(await cmd.parseArgv(['--force']).execute()).toStrictEqual({ name: undefined, force: true })
+    })
+  })
+
+  describe('a word that names a property of every object', () => {
+    const words = ['constructor', 'toString', '__proto__', 'hasOwnProperty', 'valueOf']
+    const app = () => {
+      return new Command('app').addCommand('open', (cmd) => {
+        return cmd.addArgument('[file]')
+      })
+    }
+
+    it.each(words)('should be an unknown command, and an argument like any other: %s', (word) => {
+      expect(app().parseArgv([word]).errors).toEqual([`Unknown command \`${word}\``])
+      expect(app().parseArgv(['open', word]).args).toStrictEqual([word])
+    })
+
+    it.each(words)('should be an unknown option like any other: --%s', (word) => {
+      const cmd = new Command('x')
+      expect(cmd.parseArgv([`--${word}`]).errors).toEqual([`Unknown option --${word}`])
+      expect(cmd.parseArgv([`--${word}=1`]).errors).toEqual([`Unknown option --${word}`])
+    })
+
+    it('should take --__proto__ after -- as an argument, and hand it on where unknown options are', () => {
+      const cmd = new Command('x').addArgument('[words...]')
+      expect(cmd.parseArgv(['--', '--__proto__']).args).toStrictEqual([['--__proto__']])
+      expect(cmd.setUnknownOptionsAsArguments().parseArgv(['--__proto__']).args).toStrictEqual([['--__proto__']])
+    })
+
+    it('should report a required option of such a name that is missing', () => {
+      const cmd = new Command('x').addOption('--constructor <v>').addOption('--to-string <v...>')
+      expect(cmd.parseArgv([]).errors).toEqual([
+        'Missing option --constructor <v>',
+        'Missing option --to-string <v...>',
+      ])
+    })
+
+    it('should give an option of such a name that is not given no value', () => {
+      const result = new Command('x').addOption('--constructor [v]').addOption('--value-of').parseArgv([])
+      expect(result.opts.constructor).toBeUndefined()
+      expect(result.opts.valueOf).toBeUndefined()
+    })
+
+    it('should give an option of such a name its values', () => {
+      const cmd = new Command('x').addOption('--constructor <v>').addOption('--to-string <v...>')
+      const result = cmd.parseArgv(['--constructor', 'a', '--to-string', 'b', 'c'])
+      expect(result.errors).toBeUndefined()
+      expect(result.opts).toStrictEqual({ constructor: 'a', toString: ['b', 'c'] })
+    })
+
+    it('should not read an environment variable of such a name that is not set', () => {
+      const cmd = new Command('x').addOption('--tags <v...>', { env: 'constructor' })
+      expect(cmd.parseArgv(['--tags', 'a']).opts).toEqual({ tags: ['a'] })
+      expect(cmd.parseArgv([]).errors).toEqual(['Missing option --tags <v...>'])
+    })
+
+    it('should be the name of a subcommand like any other', () => {
+      const root = new Command('x').addCommand('__proto__').addCommand('constructor')
+      expect(root.parseArgv(['__proto__']).name).toBe('__proto__')
+      expect(root.parseArgv(['constructor']).name).toBe('constructor')
+      expect(root.renderHelp({ noColor: true })).toContain('__proto__')
+    })
+  })
 })
