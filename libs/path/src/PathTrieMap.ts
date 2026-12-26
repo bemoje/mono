@@ -35,7 +35,8 @@ const TrieMapOfPaths: new <V>(Token: new () => string[]) => TrieMap<string | rea
  */
 export class PathTrieMap<V> extends TrieMapOfPaths<V> {
   /**
-   * Takes the entries of a Map or another trie, pairs of path and value, or the root node of a trie, as its JSON holds it.
+   * Takes the entries of a Map or another trie, pairs of path and value, or the parsed JSON of a trie. `revive` makes each
+   * value from the one in the source.
    *
    * @example
    * ```ts
@@ -54,8 +55,9 @@ export class PathTrieMap<V> extends TrieMapOfPaths<V> {
         trie.set(path, revive ? revive(value, toPathArray(path)) : (value as V))
       }
     } else {
-      trie.root = copyNodes(source.root)
-      trie.size = source.size
+      const { root, size } = copyNodes(source.root)
+      trie.root = root
+      trie.size = size
       if (revive) {
         trie.updateAll((value, path) => {
           return revive(value, path)
@@ -78,20 +80,23 @@ export class PathTrieMap<V> extends TrieMapOfPaths<V> {
     this.root = createNode()
   }
 
+  /**
+   * Replaces each value by what the function returns for it and its path, and returns this trie. When the function
+   * throws, the values it replaced before stay replaced.
+   */
   updateAll<U>(update: (value: V, path: readonly string[]) => U): PathTrieMap<U> {
-    const path: string[] = []
-    const recurse = (node: TrieNode<V>) => {
+    // Without recursion, so that no depth is too much for the call stack
+    const pending: Array<{ node: TrieNode<V>; path: string[] }> = [{ node: this.root, path: [] }]
+    for (let next = pending.pop(); next; next = pending.pop()) {
+      const { node, path } = next
       for (const key in node) {
         if (key === SENTINEL) {
           Reflect.set(node, SENTINEL, update(Reflect.get(node, SENTINEL) as V, path))
         } else {
-          path.push(key)
-          recurse(node[key] as TrieNode<V>)
-          path.pop()
+          pending.push({ node: node[key] as TrieNode<V>, path: [...path, key] })
         }
       }
     }
-    recurse(this.root)
     return this as unknown as PathTrieMap<U>
   }
 
@@ -109,9 +114,7 @@ export class PathTrieMap<V> extends TrieMapOfPaths<V> {
 
   /** Sets the value that the function returns for the old one, which is undefined when the path has none. */
   override update(path: string | readonly string[], updateFunction: (oldValue: V | undefined) => V): this {
-    const segments = toSegments(path)
-    addNodes(this.root, segments)
-    return super.update(segments, updateFunction)
+    return this.set(path, updateFunction(this.get(path)))
   }
 
   /** Deletes exactly this path and leaves what is below it; false when it was not there. */
@@ -165,6 +168,7 @@ export class PathTrieMap<V> extends TrieMapOfPaths<V> {
     return this.entries()
   }
 
+  /** What `JSON.stringify` saves, and `from` loads. */
   protected toJSON() {
     return { root: this.root, size: this.size }
   }
@@ -205,9 +209,10 @@ function addNodes<V>(root: TrieNode<V>, segments: readonly string[]): void {
   }
 }
 
-/** Copies the node and all below it into nodes without prototype; a value is kept as it is. Without recursion. */
-function copyNodes<V>(root: TrieNode<V>): TrieNode<V> {
+/** Copies the node and all below it into nodes without prototype, and counts the values. Without recursion. */
+function copyNodes<V>(root: TrieNode<V>): { root: TrieNode<V>; size: number } {
   const rootCopy = createNode<V>()
+  let size = 0
   const pending = [{ node: root, copy: rootCopy }]
   for (let next = pending.pop(); next; next = pending.pop()) {
     const { node, copy } = next
@@ -219,11 +224,12 @@ function copyNodes<V>(root: TrieNode<V>): TrieNode<V> {
     for (const [key, child] of Object.entries(node)) {
       if (key === SENTINEL) {
         copy[SENTINEL] = node[SENTINEL]
+        size++
       } else {
         copy[key] = createNode()
         pending.push({ node: child, copy: copy[key] })
       }
     }
   }
-  return rootCopy
+  return { root: rootCopy, size }
 }

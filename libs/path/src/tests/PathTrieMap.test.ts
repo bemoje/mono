@@ -128,7 +128,7 @@ describe(PathTrieMap.name, () => {
         ])
         const paths: Array<readonly string[]> = []
         const again = PathTrieMap.from(JSON.parse(JSON.stringify(files)), (o, path) => {
-          paths.push([...path])
+          paths.push(path)
           return new File(o.value)
         })
         expectTypeOf(again).toEqualTypeOf<PathTrieMap<File>>()
@@ -138,6 +138,14 @@ describe(PathTrieMap.name, () => {
           ['', 'a'],
           ['libs', 'path', 'src', 'PathTrieMap.ts'],
         ])
+      })
+
+      it('should count the values itself, whatever the size says', () => {
+        const root: TrieNode<number> = { a: Object.assign(valueNode(1), { b: valueNode(2) }), c: {} }
+        const loaded = PathTrieMap.from({ root, size: 99 })
+        expect(loaded.size).toBe(2)
+        loaded.delete('a')
+        expect(loaded.size).toBe(1)
       })
 
       it('should take an empty one', () => {
@@ -392,6 +400,17 @@ describe(PathTrieMap.name, () => {
       expect(trie.update('a/b', addOne).update('a\\b', addOne).update(['a', 'b'], addOne)).toBe(trie)
       expect([...trie]).toEqual([['a/b', 3]])
     })
+
+    it('should leave the trie as it was when the function throws', () => {
+      const trie = new PathTrieMap<number>()
+      expect(() => {
+        trie.update('a', () => {
+          throw new RangeError('no')
+        })
+      }).toThrow(RangeError)
+      expect(trie.size).toBe(0)
+      expect(trie.has('a')).toBe(false)
+    })
   })
 
   describe(PathTrieMap.prototype.updateAll.name, () => {
@@ -415,6 +434,24 @@ describe(PathTrieMap.name, () => {
         throw new RangeError('no')
       })
       expect(trie.size).toBe(0)
+    })
+
+    it('should hand over a path that can be kept', () => {
+      const paths: Array<readonly string[]> = []
+      PathTrieMap.from(Object.entries({ 'a/b': 1, 'a/b/c': 2, 'd': 3 })).updateAll((_, path) => {
+        return paths.push(path)
+      })
+      expect([...paths].sort()).toEqual([['a', 'b'], ['a', 'b', 'c'], ['d']])
+    })
+
+    it('should take a path of any depth', () => {
+      const path = Array.from({ length: 10_000 }, () => {
+        return 'a'
+      })
+      const trie = new PathTrieMap<number>().set(path, 1).updateAll((value) => {
+        return value + 1
+      })
+      expect(trie.get(path)).toBe(2)
     })
 
     it('should keep the values it replaced before the function throws, and the others as they were', () => {
