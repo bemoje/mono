@@ -38,5 +38,13 @@
     "@cantoo/pdf-lib": "^2.11.1",
     "html-entities": "^2.6.0",
     "unpdf": "^3.1.0"
+  },
+  "peerDependencies": {
+    "pdfjs-dist": "*"
+  },
+  "peerDependenciesMeta": {
+    "pdfjs-dist": {
+      "optional": true
+    }
   }
 }

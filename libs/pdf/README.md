@@ -33,4 +33,14 @@ for await (const text of pdfIteratePageTexts('book.pdf', { begin: 2, end: 3, pas
 await pdfSplitPages('book.pdf', 'pages') // ['pages/1.pdf', 'pages/2.pdf', ...]
 ```
 
-A page with no text, as a scanned one, is `''`: there is no text recognition. The files of a split have no password.
+### Text
+
+- A page with no text, as a scanned one, is `''`: there is no text recognition.
+- A page with no text throws when its content cannot be unpacked. Other damaged text is left out, as in a PDF reader.
+- Some Chinese, Japanese and Korean files name a character map in place of holding it. Their pages throw until `pdfjs-dist` is installed, which has the maps.
+
+### Split files
+
+- They have no password.
+- A page looks as it did, with its links to the web and what is filled in on a form. A link to another page leads nowhere: that page is not in the file.
+- A damaged file that can be read may still be refused, before anything is written.
