@@ -7,6 +7,7 @@ import { findProgramOfCallOrThrow } from './findProgramOfCallOrThrow'
 import { ignoreStdinUnlessInputIsGiven } from './ignoreStdinUnlessInputIsGiven'
 import { keepThisProcessFromEndingOnCtrlC } from './keepThisProcessFromEndingOnCtrlC'
 import { putChildInConsoleOfThisProcessOnWindows } from './putChildInConsoleOfThisProcessOnWindows'
+import { showWindowOfGuiProgramOnWindows } from './showWindowOfGuiProgramOnWindows'
 import { throwWhenCommandLineIsTooLongForWindows } from './throwWhenCommandLineIsTooLongForWindows'
 
 /**
@@ -44,7 +45,11 @@ export function startChildAsRunSyncDoes(
   const ctrlC = decideWhoGetsCtrlC(askedCtrlC, call.options, true)
   const stopKeepingThisProcess = ctrlC === 'child' ? keepThisProcessFromEndingOnCtrlC() : () => {}
   try {
-    return execaSync(fileThatMakesExecaStartProgram(call, program), call.fileArguments, call.options)
+    return execaSync(
+      fileThatMakesExecaStartProgram(call, program),
+      call.fileArguments,
+      showWindowOfGuiProgramOnWindows(program, call.options)
+    )
   } finally {
     stopKeepingThisProcess()
   }

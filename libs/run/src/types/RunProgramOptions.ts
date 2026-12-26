@@ -19,7 +19,11 @@ import type { Options } from 'execa'
  * `background` starts a child that goes on when this process ends, and that this process does not wait for: it is
  * `detached`, unref'd, not ended with this process (`killDescendants: false`), and its failure does not reject unless
  * `reject` says so. Its stdout and stderr go nowhere unless given: a `{ file }` is opened here and given to the child,
- * which writes it itself. On Windows its `pid` is of a node that holds it in a hidden console, and ends with it. A piped stream, `onLine` or an IPC channel is an error: each keeps this process waiting.
+ * which writes it itself. On Windows its `pid` is of a node that holds it in a hidden console,
+ * and ends with it; not for a GUI program, which has none. A piped stream, `onLine` or an IPC channel is an error: each
+ * keeps this process waiting.
+ *
+ * `windowsHide` is by default `true`, but `false` for a GUI program, whose own window it would hide too.
  */
 export type RunProgramOptions = Options & {
   ctrlC?: 'child' | 'both' | 'parent'

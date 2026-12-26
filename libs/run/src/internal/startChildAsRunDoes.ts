@@ -12,6 +12,7 @@ import { prepareToEndChildTree } from './prepareToEndChildTree'
 import { prepareToStartInBackground } from './prepareToStartInBackground'
 import { putChildInConsoleOfThisProcessOnWindows } from './putChildInConsoleOfThisProcessOnWindows'
 import { settleAsCanceledWithoutStartingTheChild } from './settleAsCanceledWithoutStartingTheChild'
+import { showWindowOfGuiProgramOnWindows } from './showWindowOfGuiProgramOnWindows'
 import { startChildAskingItToEndByCtrlCOnWindows } from './startChildAskingItToEndByCtrlCOnWindows'
 import { startChildHeldInHiddenConsoleOnWindows } from './startChildHeldInHiddenConsoleOnWindows'
 import { tellEachLineOfPipedOutputToOnLine } from './tellEachLineOfPipedOutputToOnLine'
@@ -63,7 +64,9 @@ function startChild(
   )
   const call = callOf(execaOptions)
   const program = findProgramOfCallOrThrow(call)
-  throwWhenCommandLineIsTooLongForWindows(program, call)
+  const shownOptions = showWindowOfGuiProgramOnWindows(program, call.options)
+  throwWhenCommandLineIsTooLongForWindows(program, { ...call, options: shownOptions })
+  // Not by the shown options: a GUI program is in no console
   const ctrlC = decideWhoGetsCtrlC(askedCtrlC, call.options, false)
   if (call.options.cancelSignal?.aborted) {
     return settleAsCanceledWithoutStartingTheChild(call.file, call.fileArguments, call.options)
@@ -71,7 +74,7 @@ function startChild(
   const stopKeepingThisProcess = ctrlC === 'child' ? keepThisProcessFromEndingOnCtrlC() : () => {}
   // Only msys code orphans what it starts
   const isMsys = call.orphansWhatItStarts === true
-  const childTree = prepareToEndChildTree(call.options, isMsys)
+  const childTree = prepareToEndChildTree(shownOptions, isMsys)
   const startOptions = endWholeTreeByDefault(childTree.options, ctrlC)
   const subprocess = startChildAskingItToEndByCtrlCOnWindows(program, startOptions, isMsys, () => {
     return startChildHeldInHiddenConsoleOnWindows(startOptions, () => {
