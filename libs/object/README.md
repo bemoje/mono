@@ -134,7 +134,7 @@ import { getPrototypeChain, getClassChain, getSuperClasses } from '@bemoje/objec
 class Animal {}
 class Dog extends Animal {}
 
-getPrototypeChain(new Dog()) // [Dog.prototype, Animal.prototype, Object.prototype, null]
+getPrototypeChain(new Dog()) // [Dog.prototype, Animal.prototype, Object.prototype]
 getClassChain(Dog) // [Animal, Object]
 getSuperClasses(Dog) // [Animal, Object]
 ```
@@ -167,15 +167,15 @@ for (const node of iterateObject({ a: { b: [1, 2] } })) {
 // 'a.b[1]'  2              true
 ```
 
-### Sort, Delete, Reduce
+### Sort, Delete, Size
 
 ```ts
-import { objSortKeys, objDelete, objReduce, objIsEmpty } from '@bemoje/object'
+import { objSortKeys, objDelete, objSize } from '@bemoje/object'
 
 objSortKeys({ c: 3, a: 1, b: 2 }) // { a: 1, b: 2, c: 3 }
-objDelete({ name: 'John', age: 30 }, 'age') // { name: 'John' }
-objReduce({ a: 1, b: 2 }, (acc, val) => acc + val, 0) // 3
-objIsEmpty({}) // true
+const john = { name: 'John', age: 30 }
+objDelete(john, 'age') // { name: 'John' }
+objSize({ a: 1, b: 2 }) // 2
 ```
 
 ### Typed Helpers

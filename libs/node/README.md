@@ -73,6 +73,7 @@ await timer('deploy', async (log) => {
 
 ```ts
 import { streamToString, StringStream } from '@bemoje/node'
+import fs from 'node:fs'
 
 // Convert a Readable stream to string
 const content = await streamToString(fs.createReadStream('file.txt'))
