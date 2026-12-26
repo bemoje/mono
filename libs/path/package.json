@@ -51,6 +51,7 @@
     "./suffixFilename": "./src/suffixFilename.ts",
     "./toCwdRelative": "./src/toCwdRelative.ts",
     "./toPathArray": "./src/toPathArray.ts",
-    "./toWin32": "./src/toWin32.ts"
+    "./toWin32": "./src/toWin32.ts",
+    "./TrieNode": "./src/types/TrieNode.ts"
   }
 }
