@@ -1,9 +1,11 @@
+import { escapeRegExp } from 'es-toolkit/string/escapeRegExp'
+
 /**
  * Creates a validator function that checks if a string has the specified file extension (case-insensitive).
  */
 export function IsFileExt(ext: string) {
   ext = ext.replace(/^\./, '')
-  const regex = new RegExp(`\\.${ext}$`, 'i')
+  const regex = new RegExp(`\\.${escapeRegExp(ext)}$`, 'i')
   const func = (v: unknown) => {
     return typeof v === 'string' && regex.test(v)
   }

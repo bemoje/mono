@@ -28,6 +28,7 @@
   },
   "dependencies": {
     "@bemoje/fn": "workspace:^",
+    "es-toolkit": "^1.53.2",
     "mnemonist": "^0.40.8",
     "upath": "^3.0.8"
   },
