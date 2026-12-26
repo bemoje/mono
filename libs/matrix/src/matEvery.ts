@@ -1,4 +1,4 @@
-import type { ReadonlyMatrix } from './internal/ReadonlyMatrix'
+import type { ReadonlyMatrix } from './types/ReadonlyMatrix'
 
 /** Whether the predicate holds for every value. */
 export function matEvery(

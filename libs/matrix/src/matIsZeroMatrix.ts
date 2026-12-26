@@ -1,4 +1,4 @@
-import type { ReadonlyMatrix } from './internal/ReadonlyMatrix'
+import type { ReadonlyMatrix } from './types/ReadonlyMatrix'
 import { matEvery } from './matEvery'
 
 /** Whether every value is zero. */

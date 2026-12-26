@@ -1,5 +1,5 @@
 import type { Matrix } from './types/Matrix'
-import type { ReadonlyMatrix } from './internal/ReadonlyMatrix'
+import type { ReadonlyMatrix } from './types/ReadonlyMatrix'
 
 /** A new matrix of what the callback returns for each value. */
 export function matMap(

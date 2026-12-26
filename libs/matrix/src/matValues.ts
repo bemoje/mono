@@ -1,4 +1,4 @@
-import type { ReadonlyMatrix } from './internal/ReadonlyMatrix'
+import type { ReadonlyMatrix } from './types/ReadonlyMatrix'
 
 /** The values, row by row. */
 export function* matValues(matrix: ReadonlyMatrix): Generator<number> {

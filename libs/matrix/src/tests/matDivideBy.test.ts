@@ -3,6 +3,6 @@ import { it } from 'vitest'
 import { matDivideBy } from '../matDivideBy'
 
 describe(matDivideBy.name, () => {
-  it.todo('should divide by n every value')
-  it.todo('should not change the matrix it is given')
+  it.todo('should divide every value by n')
+  it.todo('should not change the matrix it is given, nor share a row with it')
 })

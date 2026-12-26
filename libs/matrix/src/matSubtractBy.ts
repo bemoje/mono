@@ -1,5 +1,5 @@
 import type { Matrix } from './types/Matrix'
-import type { ReadonlyMatrix } from './internal/ReadonlyMatrix'
+import type { ReadonlyMatrix } from './types/ReadonlyMatrix'
 import { matMap } from './matMap'
 
 /** A copy with `n` subtracted from every value. */

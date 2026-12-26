@@ -1,4 +1,4 @@
-import type { ReadonlyMatrix } from './internal/ReadonlyMatrix'
+import type { ReadonlyMatrix } from './types/ReadonlyMatrix'
 import { isIndex } from './internal/isIndex'
 
 /** Whether the matrix has a value at the position. */

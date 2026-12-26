@@ -1,9 +1,9 @@
 import type { Matrix } from './types/Matrix'
-import type { ReadonlyMatrix } from './internal/ReadonlyMatrix'
+import type { ReadonlyMatrix } from './types/ReadonlyMatrix'
 import { matMapRow } from './matMapRow'
 
 /**
- * A copy with `n` dividing every value of the row.
+ * A copy with every value of the row divided by `n`.
  * @throws {RangeError} If there is no such row.
  */
 export function matDivideRowBy(matrix: ReadonlyMatrix, row: number, n: number): Matrix {

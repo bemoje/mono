@@ -1,6 +1,6 @@
 # @bemoje/matrix
 
-A matrix is a plain `number[][]`: rows of the same length, at least one row and one column. Every function takes it first, never changes it, and returns a new one.
+A matrix is a plain `number[][]`: rows of the same length, at least one row and one column. Every function takes it first and never changes it: one that sets or calculates returns a new matrix.
 
 ## Exports
 
@@ -70,6 +70,4 @@ matDotProduct(matrix, matIdentity(2))
 // => [[1, 2], [3, 4]]
 ```
 
-## From the `Matrix` class
-
-A method `m.swapRows(0, 1)` is `matSwapRows(m, 0, 1)`, and `new Matrix(2, 3)` and `fromArray` are `matCreate(2, 3)` and `matFromIterable`. For `rows`, `cols`, `get` and `toArray`, use the array itself. The immutable switch is gone, as nothing is changed.
+The dimensions and values are read from the array itself: `matrix.length`, `matrix[0].length`, `matrix[row][col]`. A row or column that is not there throws a `RangeError`; `matHas` says whether it is.

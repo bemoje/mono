@@ -1,4 +1,4 @@
-import type { ReadonlyMatrix } from './internal/ReadonlyMatrix'
+import type { ReadonlyMatrix } from './types/ReadonlyMatrix'
 import { matEvery } from './matEvery'
 
 /** Calls the callback for each value, row by row, until it returns `false`. */

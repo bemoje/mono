@@ -1,5 +1,5 @@
 import type { Matrix } from './types/Matrix'
-import type { ReadonlyMatrix } from './internal/ReadonlyMatrix'
+import type { ReadonlyMatrix } from './types/ReadonlyMatrix'
 
 /** A copy that shares no array with the matrix. */
 export function matClone(matrix: ReadonlyMatrix): Matrix {

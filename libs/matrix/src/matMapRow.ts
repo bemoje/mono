@@ -1,5 +1,5 @@
 import type { Matrix } from './types/Matrix'
-import type { ReadonlyMatrix } from './internal/ReadonlyMatrix'
+import type { ReadonlyMatrix } from './types/ReadonlyMatrix'
 import { assertHasRow } from './internal/assertHasRow'
 import { matMap } from './matMap'
 

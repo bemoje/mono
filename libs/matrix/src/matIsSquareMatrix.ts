@@ -1,4 +1,4 @@
-import type { ReadonlyMatrix } from './internal/ReadonlyMatrix'
+import type { ReadonlyMatrix } from './types/ReadonlyMatrix'
 import { matHasDimensions } from './matHasDimensions'
 
 /** Whether there are as many rows as columns. */

@@ -65,6 +65,7 @@
     "./matSwapCols": "./src/matSwapCols.ts",
     "./matSwapRows": "./src/matSwapRows.ts",
     "./matValues": "./src/matValues.ts",
-    "./Matrix": "./src/types/Matrix.ts"
+    "./Matrix": "./src/types/Matrix.ts",
+    "./ReadonlyMatrix": "./src/types/ReadonlyMatrix.ts"
   }
 }

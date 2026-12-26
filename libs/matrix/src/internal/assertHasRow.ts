@@ -1,4 +1,4 @@
-import type { ReadonlyMatrix } from './ReadonlyMatrix'
+import type { ReadonlyMatrix } from '../types/ReadonlyMatrix'
 import { isIndex } from './isIndex'
 
 export function assertHasRow(matrix: ReadonlyMatrix, row: number): void {

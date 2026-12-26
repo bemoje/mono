@@ -1,9 +1,9 @@
 import type { Matrix } from './types/Matrix'
-import type { ReadonlyMatrix } from './internal/ReadonlyMatrix'
+import type { ReadonlyMatrix } from './types/ReadonlyMatrix'
 import { matMapCol } from './matMapCol'
 
 /**
- * A copy with `n` dividing every value of the column.
+ * A copy with every value of the column divided by `n`.
  * @throws {RangeError} If there is no such column.
  */
 export function matDivideColBy(matrix: ReadonlyMatrix, col: number, n: number): Matrix {
