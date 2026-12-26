@@ -106,29 +106,56 @@ function unpackAsPdfReadersDo(data: Buffer): Buffer {
   return zlib.inflateRawSync(data.subarray(2), { finishFlush: zlib.constants.Z_SYNC_FLUSH })
 }
 
-type ContentStream = { filter: string | undefined; data: Buffer }
-
 /** The content of a page as it is in the file, still packed: read from the file that pdf.js writes of the page alone. */
-async function readContentStreams(pdf: PDFDocumentProxy, pageNumber: number): Promise<ContentStream[]> {
+async function readContentStreams(pdf: PDFDocumentProxy, pageNumber: number) {
   const extracted: Uint8Array | null = await pdf.extractPages([
     { document: null, includePages: [pageNumber - 1] },
-    // pdf.js encrypts what it writes of an encrypted file, but not of two files
-    { document: Buffer.from(BLANK_PDF) },
+    // pdf.js encrypts what it writes of an encrypted file, but not of two files. It reads the whole buffer of the
+    // second, so not a Buffer, which shares its buffer with others
+    { document: new TextEncoder().encode(BLANK_PDF) },
   ])
   const file = Buffer.from(extracted ?? []).toString('latin1')
   const pageId = / \/Kids \[(\d+) 0 R/.exec(file)?.[1]
   const page = file.split(`\n${pageId} 0 obj\n`)[1]?.split('\nendobj\n')[0] ?? ''
   const contents = / \/Contents ((?:\d+ 0 R)|\[[\dR ]+\])/.exec(page)?.[1] ?? ''
-  return Array.from(contents.matchAll(/(\d+) 0 R/g)).flatMap(([, id]) => {
-    const object = file.split(`\n${id} 0 obj\n`)[1] ?? ''
-    const [head, dictionary] = /^(<<[^]*?>>) stream\n/.exec(object) ?? []
-    if (!head || !dictionary) {
-      return []
-    }
-    const length = Number(/ \/Length (\d+)/.exec(dictionary)?.[1])
-    const filter = / \/Filter \[?\/(\w+)/.exec(dictionary)?.[1]
-    return [{ filter, data: Buffer.from(object.slice(head.length, head.length + length), 'latin1') }]
+  // a stream has an object of its own: a reference to none is to a list of them
+  const listId = /^(\d+) 0 R$/.exec(contents)?.[1]
+  const list = listId && !findObject(file, listId) ? readPackedList(file, listId) : contents
+  return Array.from(list.matchAll(/(\d+) 0 R/g)).flatMap(([, id]) => {
+    return readStream(findObject(file, id)) ?? []
   })
+}
+
+/** The file from the start of the object of this number, `''` when it has none of its own. */
+function findObject(file: string, id: string | undefined): string {
+  return file.split(`\n${id} 0 obj\n`)[1] ?? ''
+}
+
+/** The stream that an object starts with, when it is one. */
+function readStream(object: string) {
+  const [head, dictionary] = /^(<<[^]*?>>) stream\n/.exec(object) ?? []
+  if (!head || !dictionary) {
+    return
+  }
+  const length = Number(/ \/Length (\d+)/.exec(dictionary)?.[1])
+  const filter = / \/Filter \[?\/(\w+)/.exec(dictionary)?.[1]
+  return { dictionary, filter, data: Buffer.from(object.slice(head.length, head.length + length), 'latin1') }
+}
+
+/**
+ * The list that has this number, `''` when it is none. pdf.js packs each object that is no stream into one stream: the
+ * number and the offset of each, and from `/First` on the objects.
+ */
+function readPackedList(file: string, id: string): string {
+  const objects = file.split(/\n\d+ 0 obj\n/).find((object) => {
+    return object.startsWith('<< /Type /ObjStm')
+  })
+  // there is one: an object with no place of its own is packed
+  const { dictionary, filter, data } = readStream(objects!)!
+  const text = (filter ? zlib.inflateSync(data) : data).toString('latin1')
+  const first = Number(/ \/First (\d+)/.exec(dictionary)?.[1])
+  const [, offset] = new RegExp(`^(?:\\d+\\s+\\d+\\s+)*?${id}\\s+(\\d+)`).exec(text)!
+  return /^\s*\[[\dR ]+\]/.exec(text.slice(first + Number(offset)))?.[0] ?? ''
 }
 
 const BLANK_PDF = `%PDF-1.4

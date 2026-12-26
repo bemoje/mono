@@ -1,0 +1,22 @@
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { afterAll } from 'vitest'
+
+/** A temp folder for the files of a test file, removed after its tests. */
+export function useTempDir() {
+  const dirpath = fs.mkdtempSync(path.join(os.tmpdir(), 'bemoje-pdf-'))
+  let fileCount = 0
+  afterAll(() => {
+    return fs.rmSync(dirpath, { recursive: true, force: true })
+  })
+
+  return {
+    dirpath,
+    writePdf(bytes: Buffer | string): string {
+      const filepath = path.join(dirpath, `${++fileCount}.pdf`)
+      fs.writeFileSync(filepath, bytes)
+      return filepath
+    },
+  }
+}
