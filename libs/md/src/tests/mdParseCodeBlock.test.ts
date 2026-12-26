@@ -14,6 +14,7 @@ describe(mdParseCodeBlock.name, () => {
     it.todo('should give an empty code for an empty block, with and without a blank line')
     it.todo('should run a block that is not closed to the end of the text')
     it.todo('should read \\r\\n and \\r as line endings, and give the code with \\n')
+    it.todo('should find a block on the first line behind a byte order mark')
     it.todo('should throw when there is no code block, and for an empty text')
     it.todo('should throw for backticks within a line, as for inline code on one line')
   })
@@ -34,6 +35,7 @@ describe(mdParseCodeBlock.name, () => {
     it.todo('should end at a closing fence indented up to three spaces, not four')
     it.todo('should read an opening fence indented up to three spaces, not four')
     it.todo('should take away from each line of the code as much indentation as the opening fence has, not more')
+    it.todo('should keep a tab at the start of a line whole, also when the opening fence is indented')
   })
 
   describe('code', () => {

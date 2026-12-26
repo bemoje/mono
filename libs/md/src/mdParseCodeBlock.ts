@@ -4,13 +4,14 @@ import { trimBlankLines } from './internal/trimBlankLines'
 // behind a backtick fence there is no backtick: such a line is inline code
 const OPENING_FENCE = /^(?<indent> {0,3})(?<fence>`{3,}(?=[^`]*$)|~{3,})[ \t]*(?<language>[^ \t]+)?/
 const CLOSING_FENCE = /^ {0,3}(?<fence>`{3,}|~{3,})[ \t]*$/
+const BYTE_ORDER_MARK = /^\uFEFF/
 
 /**
  * Parses the first fenced code block of a Markdown text. A block that is not closed runs to the end of the text.
  * @throws when there is no code block
  */
 export function mdParseCodeBlock(markdown: string): { language: string | undefined; code: string } {
-  const lines = splitLines(markdown)
+  const lines = splitLines(markdown.replace(BYTE_ORDER_MARK, ''))
   for (const [index, line] of lines.entries()) {
     const opening = OPENING_FENCE.exec(line)?.groups
     if (opening) {

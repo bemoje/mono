@@ -16,6 +16,7 @@ describe(mdParseTable.name, () => {
     it.todo('should read a table without outer pipes')
     it.todo('should read a table with a header only')
     it.todo('should give a row as many cells as the header, filled with empty ones or cut off')
+    it.todo('should keep a body row of dashes, also as the first row below the separator')
   })
 
   describe('separator row', () => {

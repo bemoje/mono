@@ -30,6 +30,7 @@ describe(mdWrapCodeBlock.name, () => {
     it.todo('should give back the code and the language')
     it.todo('should give back a code that holds a code block')
     it.todo('should give back an empty code, and no language as undefined')
+    it.todo('should give back only the first word of a language of several words')
     it.todo('should give back a language that holds a backtick')
   })
 })

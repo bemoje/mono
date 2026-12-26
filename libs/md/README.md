@@ -10,7 +10,7 @@ Small functions for Markdown text: wrap and parse fenced code blocks, and parse 
 
 - [**mdParseCodeBlock**](./src/mdParseCodeBlock.ts): Parses the first fenced code block of a Markdown text. A block that is not closed runs to the end of the text.
 - [**mdParseTable**](./src/mdParseTable.ts): Parses a Markdown table into its rows, the header first. As on GitHub, each row gets as many cells as the header.
-- [**mdWrapCodeBlock**](./src/mdWrapCodeBlock.ts): Wraps code in a fenced Markdown code block, with a fence longer than any that the code holds.
+- [**mdWrapCodeBlock**](./src/mdWrapCodeBlock.ts): Wraps code in a fenced Markdown code block, with a fence that no line of the code can end.
 
 <!-- EXPORTS_END -->
 
@@ -35,4 +35,4 @@ mdParseTable('| a | b |\n|:--|--:|\n| 1 | x \\| y |')
 // => [['a', 'b'], ['1', 'x | y']]
 ````
 
-Code blocks are read as GitHub reads them outside quotes and lists: one in a quote, or indented four spaces or more, is not found. `mdParseTable` takes a text that is one table and leaves out its empty lines.
+Quotes, lists and HTML are not read: a code block in a quote, or indented four spaces or more, is not found, and one in an HTML comment is. Elsewhere code blocks are found as on GitHub. `mdParseTable` takes a text that is one table and leaves out its empty lines.

@@ -58,4 +58,5 @@ describe(arrTableToMarkdown.name, () => {
   it.todo('should pad to the width of the written cell')
   it.todo('should write \\n, \\r\\n and \\r in a cell as <br>')
   it.todo('should give a column of empty cells a separator of one dash')
+  it.todo('should throw on a table without columns, as [[]]')
 })
