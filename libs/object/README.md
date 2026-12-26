@@ -33,7 +33,7 @@ Comprehensive object manipulation utilities for property definition, traversal, 
 - [**getSuperClasses**](./src/getSuperClasses.ts): Get all superclasses of a target (excluding the target itself by default). Simpler version without overloads - just returns the class chain.
 - [**hasOwnProperty**](./src/hasOwnProperty.ts): Object.prototype.hasOwnProperty.call
 - [**hasProperty**](./src/hasProperty.ts): Determines if a property is defined on an object, including 'own' and prototype chain.
-- [**hasPrototypeChainProperty**](./src/hasPrototypeChainProperty.ts): Determines if a property is defined on an object's prototype prototype chain, not including the object itself.
+- [**hasPrototypeChainProperty**](./src/hasPrototypeChainProperty.ts): Determines if a property is defined on an object's prototype chain, not including the object itself.
 - [**inheritPrototypeMembers**](./src/inheritPrototypeMembers.ts): Copies prototype members from a source constructor to a target constructor, excluding specified keys.
 - [**inheritStaticMembers**](./src/inheritStaticMembers.ts): Copies static members from a source constructor to a target constructor, excluding specified keys.
 - [**isAccessorDescriptor**](./src/isAccessorDescriptor.ts): Check if the given descriptor is an accessor descriptor.
