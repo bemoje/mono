@@ -13,10 +13,7 @@ type PathType<O extends PathOptions> = O extends { array: true }
     ? string
     : string | string[]
 
-/** The key that mnemonist keeps the value of a node under. Read when needed, so that a bundler can leave mnemonist out. */
-const getSentinel = () => {
-  return (TrieMap as typeof TrieMap & { SENTINEL?: string }).SENTINEL || String.fromCharCode(0)
-}
+const SENTINEL = (TrieMap as typeof TrieMap & { SENTINEL: string }).SENTINEL! as '\0'
 
 // Typed without the static `from`, which promises a trie with keys of any type
 const TrieMapOfPaths: new <V>(Token: new () => string[]) => TrieMap<string | readonly string[], V> = TrieMap
@@ -42,19 +39,28 @@ export class PathTrieMap<V> extends TrieMapOfPaths<V> {
    *
    * @example
    * ```ts
-   * const text = JSON.stringify(trie)
-   * const again = PathTrieMap.from(JSON.parse(text))
+   * const json = JSON.stringify(trie)
+   * const again = PathTrieMap.from(JSON.parse(json))
    * ```
    */
-  static from<V>(source: Iterable<readonly [string | readonly string[], V]> | TrieNode<V>): PathTrieMap<V> {
+  static from<V>(
+    source: Iterable<readonly [string | readonly string[], V]> | { root: TrieNode<V>; size: number },
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    revive?: (value: any, path: readonly string[]) => V
+  ): PathTrieMap<V> {
     const trie = new PathTrieMap<V>()
-    if (isObject(source) && Symbol.iterator in source) {
+    if (typeof source === 'object' && source !== null && Symbol.iterator in source) {
       for (const [path, value] of source) {
-        trie.set(path, value)
+        trie.set(path, revive ? revive(value, toPathArray(path)) : (value as V))
       }
     } else {
-      trie.root = copyNodes(source)
-      trie.size = [...trie.values()].length
+      trie.root = source.root
+      trie.size = source.size
+      if (revive) {
+        trie.updateAll((value, path) => {
+          return revive(value, path)
+        })
+      }
     }
     return trie
   }
@@ -66,51 +72,46 @@ export class PathTrieMap<V> extends TrieMapOfPaths<V> {
     super(Array)
   }
 
-  /** `toPathArray`, but throws a TypeError for a segment that is a NUL character. */
-  protected toSegments(path: string | readonly string[]): string[] {
-    const segments = toPathArray(path)
-    if (segments.includes(getSentinel())) {
-      throw new TypeError('A segment of a path cannot be a NUL character')
+  updateAll<U>(update: (value: V, path: readonly string[]) => U): PathTrieMap<U> {
+    const path: string[] = []
+    const recurse = (node: TrieNode<V>) => {
+      for (const key in node) {
+        if (key === SENTINEL) {
+          Reflect.set(node, SENTINEL, update(Reflect.get(node, SENTINEL) as V, path))
+        } else {
+          path.push(key)
+          recurse(node[key] as TrieNode<V>)
+          path.pop()
+        }
+      }
     }
-    return segments
-  }
-
-  /** Joins segments with /. */
-  protected toPath(segments: string | readonly string[]): string {
-    return [segments].flat().join('/')
-  }
-
-  /** Removes every path. */
-  override clear(): void {
-    super.clear()
-    this.root = createNode()
+    recurse(this.root)
+    return this as unknown as PathTrieMap<U>
   }
 
   /** The value of exactly this path, not of one below it; undefined when it has none. */
   override get(path: string | readonly string[]): V | undefined {
-    return super.get(this.toSegments(path))
+    return super.get(toSegments(path))
   }
 
   /** Sets the value of the path, in place of the one it had. */
   override set(path: string | readonly string[], value: V): this {
-    const segments = this.toSegments(path)
-    this.addNodes(segments)
-    return super.set(segments, value)
+    return super.set(toSegments(path), value)
   }
 
   /** Sets the value that the function returns for the old one, which is undefined when the path has none. */
   override update(path: string | readonly string[], updateFunction: (oldValue: V | undefined) => V): this {
-    return this.set(path, updateFunction(this.get(path)))
+    return super.update(toSegments(path), updateFunction)
   }
 
   /** Deletes exactly this path and leaves what is below it; false when it was not there. */
   override delete(path: string | readonly string[]): boolean {
-    return super.delete(this.toSegments(path))
+    return super.delete(toSegments(path))
   }
 
   /** Whether exactly this path was set: false for one that only has paths below it. */
   override has(path: string | readonly string[]): boolean {
-    return super.has(this.toSegments(path))
+    return super.has(toSegments(path))
   }
 
   /**
@@ -122,27 +123,30 @@ export class PathTrieMap<V> extends TrieMapOfPaths<V> {
     path: string | readonly string[],
     options?: O
   ): Array<[PathType<O>, V]> {
-    return super.find(this.toSegments(path)).map(([segments, value]) => {
-      return [this.toPathType(segments, options), value]
+    const toPath = createToPath(options)
+    return super.find(toSegments(path)).map(([segments, value]) => {
+      return [toPath(segments), value]
     })
   }
 
   /** The same as `keys`: each path that was set, as an array of segments with `{ array: true }`. */
   override *prefixes<O extends PathOptions = { array?: false }>(options?: O): IterableIterator<PathType<O>> {
-    for (const segments of super.prefixes()) {
-      yield this.toPathType(segments, options)
-    }
+    yield* this.keys(options)
   }
 
   /** Each path that was set, as an array of segments with `{ array: true }`. */
-  override keys<O extends PathOptions = { array?: false }>(options?: O): IterableIterator<PathType<O>> {
-    return this.prefixes(options)
+  override *keys<O extends PathOptions = { array?: false }>(options?: O): IterableIterator<PathType<O>> {
+    const toPath = createToPath(options)
+    for (const segments of super.prefixes()) {
+      yield toPath(segments)
+    }
   }
 
   /** Each path that was set with its value, the path as an array of segments with `{ array: true }`. */
   override *entries<O extends PathOptions = { array?: false }>(options?: O): IterableIterator<[PathType<O>, V]> {
+    const toPath = createToPath(options)
     for (const [segments, value] of super.entries()) {
-      yield [this.toPathType(segments, options), value]
+      yield [toPath(segments), value]
     }
   }
 
@@ -151,49 +155,29 @@ export class PathTrieMap<V> extends TrieMapOfPaths<V> {
     return this.entries()
   }
 
-  private toPathType<O extends PathOptions>(segments: string | readonly string[], options?: O): PathType<O> {
-    // PathType says for each O what `array` picks here, which TypeScript cannot follow
-    return (options?.array ? segments : this.toPath(segments)) as PathType<O>
-  }
-
-  /** Adds the nodes that `super.set` would make as plain objects, where `__proto__` leads to `Object.prototype`. */
-  private addNodes(segments: readonly string[]): void {
-    let node = this.root
-    for (const segment of segments) {
-      node = node[segment] ??= createNode()
-    }
+  protected toJSON() {
+    return { root: this.root, size: this.size }
   }
 }
 
-function createNode<V>(): TrieNode<V> {
-  return Object.create(null) as TrieNode<V>
-}
-
-/** Copies the node and all below it, without recursion, so that no depth is too much for the call stack. */
-function copyNodes<V>(root: TrieNode<V>): TrieNode<V> {
-  const sentinel = getSentinel()
-  const rootCopy = createNode<V>()
-  const pending = [{ node: root, copy: rootCopy }]
-  for (let next = pending.pop(); next; next = pending.pop()) {
-    const { node, copy } = next
-    // What was JSON can be anything
-    if (!isObject(node)) {
-      throw new TypeError(
-        `PathTrieMap.from takes an iterable of [path, value], or the root node of a trie: objects in objects, not ${String(node)}`
-      )
-    }
-    for (const [key, child] of Object.entries(node)) {
-      if (key === sentinel) {
-        copy[key] = child
-      } else {
-        copy[key] = createNode()
-        pending.push({ node: child, copy: copy[key] })
-      }
-    }
+/** `toPathArray`, but throws a TypeError for a segment that is a NUL character. */
+function toSegments(path: string | readonly string[]): string[] {
+  const segments = toPathArray(path)
+  if (segments.includes(SENTINEL)) {
+    throw new TypeError('A segment of a path cannot be a NUL character')
   }
-  return rootCopy
+  return segments
 }
 
-function isObject(value: unknown): value is object {
-  return typeof value === 'object' && value !== null
+/** Creates a function that converts segments to the appropriate path type based on the options. */
+function createToPath<O extends PathOptions>(options?: O): (segments: string | readonly string[]) => PathType<O> {
+  return (
+    options?.array
+      ? (segments: string | readonly string[]) => {
+          return segments as readonly string[]
+        }
+      : (segments: string | readonly string[]) => {
+          return (segments as readonly string[]).join('/')
+        }
+  ) as (segments: string | readonly string[]) => PathType<O>
 }
