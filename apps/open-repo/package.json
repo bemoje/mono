@@ -1,7 +1,7 @@
 {
   "name": "@bemoje/open-repo",
   "description": "Finds a local repo by a few letters of its name and opens it in the editor.",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "packageManager": "yarn@4.19.0",
   "type": "module",
   "preferGlobal": true,

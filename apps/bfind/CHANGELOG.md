@@ -1,5 +1,12 @@
 # @bemoje/bfind
 
+## 4.0.8
+
+### Patch Changes
+
+- 158cd9f: The index is no longer lost to one folder of `PATH` that there is no right to, or that is gone while it is read: it is left out, and told with `printScanErrors`.
+- 33038b0: Rebuilt with the current versions of the libraries that are bundled into it.
+
 ## 4.0.7
 
 ### Patch Changes

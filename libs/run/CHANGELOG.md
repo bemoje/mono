@@ -1,5 +1,13 @@
 # @bemoje/run
 
+## 0.2.4
+
+### Patch Changes
+
+- 415f7e9: On Windows a child in the background, or `detached`, opens no window for what it starts, such as the program of a `.cmd` file: it has a hidden console, which it shares with them. A node process holds it, whose `pid` the subprocess tells.
+- dc10f72: On Windows a GUI program shows its window, however it is started: it was hidden, as every child is, and one that is waited for could wait forever. `windowsHide` still decides when it is given. In the background no node process holds it: `pid` is its own.
+- f7869fa: On Windows a `timeout`, `cancelSignal` or `kill()` ends everything that Git's bash or sh started, also when the thread was busy right after the start. Some of it could be left running, and the run then never settled.
+
 ## 0.2.3
 
 ### Patch Changes

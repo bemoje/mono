@@ -1,5 +1,11 @@
 # @bemoje/iter
 
+## 6.1.1
+
+### Patch Changes
+
+- b8d2eb0: The examples of the README import what the package exports and give the results they say.
+
 ## 6.1.0
 
 ### Minor Changes

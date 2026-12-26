@@ -1,5 +1,11 @@
 # @bemoje/template
 
+## 3.1.4
+
+### Patch Changes
+
+- b8d2eb0: The examples of the README import what the package exports and give the results they say.
+
 ## 3.1.3
 
 ### Patch Changes

@@ -1,5 +1,11 @@
 # @bemoje/string
 
+## 4.0.5
+
+### Patch Changes
+
+- b8d2eb0: The examples of the README import what the package exports and give the results they say.
+
 ## 4.0.4
 
 ### Patch Changes

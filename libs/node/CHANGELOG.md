@@ -1,5 +1,11 @@
 # @bemoje/node
 
+## 5.0.1
+
+### Patch Changes
+
+- b8d2eb0: The examples of the README import what the package exports and give the results they say.
+
 ## 5.0.0
 
 ### Major Changes

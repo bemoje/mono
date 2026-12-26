@@ -8,29 +8,11 @@
       "why": "The tsup.config.ts imports the root config by its new name (tsup.config.ts, was tsup.config.base.ts); the build is the same."
     }
   ],
-  "@bemoje/node": [
-    {
-      "since": "fb86a758445800bdd938fe72a0836699e9ecc1a6",
-      "files": {
-        "libs/node/tsup.config.ts": "b7418d55c099f353c5105a0b941d345f80991f71ed835a24e03a90a0aba096b5"
-      },
-      "why": "The tsup.config.ts imports the root config by its new name (tsup.config.ts, was tsup.config.base.ts); the build is the same."
-    }
-  ],
   "@bemoje/os": [
     {
       "since": "fb86a758445800bdd938fe72a0836699e9ecc1a6",
       "files": {
         "libs/os/tsup.config.ts": "b7418d55c099f353c5105a0b941d345f80991f71ed835a24e03a90a0aba096b5"
-      },
-      "why": "The tsup.config.ts imports the root config by its new name (tsup.config.ts, was tsup.config.base.ts); the build is the same."
-    }
-  ],
-  "@bemoje/path": [
-    {
-      "since": "fb86a758445800bdd938fe72a0836699e9ecc1a6",
-      "files": {
-        "libs/path/tsup.config.ts": "b7418d55c099f353c5105a0b941d345f80991f71ed835a24e03a90a0aba096b5"
       },
       "why": "The tsup.config.ts imports the root config by its new name (tsup.config.ts, was tsup.config.base.ts); the build is the same."
     }
@@ -51,16 +33,6 @@
         "libs/tags/src/isTagged.ts": "eb468f9dba8531fb256ec53094fbcf89ffdc92473cd8e3b15586bf31476352ac"
       },
       "why": "A TSDoc example names the playground by its new path, dev/playground; the code is the same."
-    }
-  ],
-  "linkedin-resume": [
-    {
-      "since": "42f410a6df293cbd16026490be5dba8644c371de",
-      "files": {
-        "apps/linkedin-resume/src/constants.ts": "3c0dc7758814501bb3f0efef3c892faf5581611908ddd34bc6c6f4cd1fa31e8d",
-        "apps/linkedin-resume/src/userConfigFile.ts": "6918d63e64e923ce637e38cf559a6562dbdf1b53f58ad8d7b2f6bff1e39cd9e0"
-      },
-      "why": "Two exports of its src dropped that nothing imports; the built app is the same."
     }
   ]
 }

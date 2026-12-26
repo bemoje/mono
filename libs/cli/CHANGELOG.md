@@ -1,5 +1,18 @@
 # @bemoje/cli
 
+## 10.0.3
+
+### Patch Changes
+
+- c4aaef7: An action gets one parameter per argument of its command: an optional argument that is left out is `undefined`, where the options and the context took its place. `args` of the parse result and of the context holds that `undefined` too, so its length is always the number of arguments.
+
+  A word that names a property of every object (`constructor`, `toString`, `__proto__`) is read as any other: as a command it no longer crashes, `--__proto__` is an unknown option, and an option or a subcommand may have such a name.
+
+- Updated dependencies [b8d2eb0]
+  - @bemoje/iter@6.1.1
+  - @bemoje/object@5.0.2
+  - @bemoje/string@4.0.5
+
 ## 10.0.2
 
 ### Patch Changes

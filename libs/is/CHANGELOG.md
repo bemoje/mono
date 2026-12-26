@@ -1,5 +1,11 @@
 # @bemoje/is
 
+## 4.1.3
+
+### Patch Changes
+
+- e073643: `IsFileExt` takes the extension as it is written, not as part of a regular expression: `d.ts` no longer matches `types.dxts`, and `c++` no longer throws.
+
 ## 4.1.2
 
 ### Patch Changes

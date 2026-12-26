@@ -1,6 +1,6 @@
 {
   "name": "@bemoje/md",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "description": "Small functions for Markdown text: wrap and parse fenced code blocks, and parse tables.",
   "keywords": [
     "markdown",

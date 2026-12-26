@@ -1,6 +1,6 @@
 {
   "name": "@bemoje/pdf",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "description": "Read the text of the pages of a PDF file, and split it into a file for each page.",
   "keywords": [
     "pdf",

@@ -1,6 +1,6 @@
 {
   "name": "@bemoje/spreadsheet",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "packageManager": "yarn@4.19.0",
   "type": "module",
   "module": "src/index.ts",

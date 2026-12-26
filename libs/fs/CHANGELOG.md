@@ -1,5 +1,18 @@
 # @bemoje/fs
 
+## 4.1.0
+
+### Minor Changes
+
+- 33038b0: New `downloadFile({ url, filepath })` downloads a file with `fetch` and returns its filepath, or the Error if it fails. The file is only created or replaced once the download is complete.
+
+### Patch Changes
+
+- 47d4dbc: `resolveDirpathGlobs` and `deleteOlderThan` no longer fail on a link that leads nowhere. `resolveDirpathGlobs` also leaves out a link to a file and a directory that there is no right to resolve, as `C:/*` matches on Windows.
+- Updated dependencies [b8d2eb0]
+  - @bemoje/object@5.0.2
+  - @bemoje/table@3.1.4
+
 ## 4.0.1
 
 ### Patch Changes

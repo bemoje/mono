@@ -1,5 +1,16 @@
 # @bemoje/path
 
+## 3.2.0
+
+### Minor Changes
+
+- 20a4854: New `PathTrieMap` keeps a value for each path, and `find` returns everything at a path and below it. A path is a string or segments, split as `toPathArray` does, so `./a//b/../c/` and `a/c` are one path. Segments are taken as `toPathArray` returns them. `find` gives every entry for `.` and every absolute path for `/`. `updateAll` replaces every value. `JSON.stringify(trie)` saves a trie, and `PathTrieMap.from(JSON.parse(json), revive)` loads it, where the optional `revive` makes each value from the parsed one. `TrieNode` is the type of the `root` in what is parsed.
+- 4bd4a51: New `toPathArray` turns a path, a string or segments, into its segments, the same on every platform: `/usr//lib/../bin/` is `['', 'usr', 'bin']`, the current folder is `[]`, the root is `['']`, and a path to a server starts with two empty segments.
+
+### Patch Changes
+
+- 3dbc9f3: `hasParentDirname` and `hasExtname` take the name and the extensions as they are written, not as parts of a regular expression: `foo.bar` no longer matches the folder `fooXbar`, `d.ts` no longer matches `types.dxts`, and `c++` no longer throws.
+
 ## 3.1.0
 
 ### Minor Changes
