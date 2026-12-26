@@ -460,6 +460,17 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@bemoje/pdf@workspace:libs/pdf":
+  version: 0.0.0-use.local
+  resolution: "@bemoje/pdf@workspace:libs/pdf"
+  dependencies:
+    "@cantoo/pdf-lib": "npm:^2.11.1"
+    html-entities: "npm:^2.6.0"
+    tsup: "npm:^9.0.0"
+    unpdf: "npm:^3.1.0"
+  languageName: unknown
+  linkType: soft
+
 "@bemoje/profiler@workspace:^, @bemoje/profiler@workspace:libs/profiler":
   version: 0.0.0-use.local
   resolution: "@bemoje/profiler@workspace:libs/profiler"
@@ -649,6 +660,20 @@ __metadata:
     hashery: "npm:^1.5.1"
     keyv: "npm:^5.6.0"
   checksum: 10c0/99e901accd71eeb0bce91484d6c66d7ef2c731b541561eb5dc9ea7fed78bdc0b65e5dd2a80edde50191143bcfc5f238fc4742475b32e82d43b43eea224038e35
+  languageName: node
+  linkType: hard
+
+"@cantoo/pdf-lib@npm:^2.11.1":
+  version: 2.11.1
+  resolution: "@cantoo/pdf-lib@npm:2.11.1"
+  dependencies:
+    culori: "npm:>=4"
+    fflate: "npm:^0.8.2"
+    node-html-better-parser: "npm:>=1.5.9"
+    tslib: "npm:>=2"
+  peerDependencies:
+    html-entities: ">=2.3.2"
+  checksum: 10c0/f4e44fc1b8e4586fe87444e5af408dd7f655b9e8d2f1b37bdff2bbea590aa8551707f28b45f7e2ce2cad1f6cf1dedb3763ae66525d509054b68f631eb56c933c
   languageName: node
   linkType: hard
 
@@ -4089,6 +4114,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"culori@npm:>=4":
+  version: 4.0.2
+  resolution: "culori@npm:4.0.2"
+  checksum: 10c0/5d3c952b947ac5915409bab513e1d2e8bd813caa491af8ded0c769fdc1186a5ff61fb3c59fc8edf5393237d92074dbc54a492e6e99cb039dd6535d5d96106bfe
+  languageName: node
+  linkType: hard
+
 "d@npm:1, d@npm:^1.0.1, d@npm:^1.0.2":
   version: 1.0.2
   resolution: "d@npm:1.0.2"
@@ -4985,7 +5017,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"fflate@npm:^0.8.3":
+"fflate@npm:^0.8.2, fflate@npm:^0.8.3":
   version: 0.8.4
   resolution: "fflate@npm:0.8.4"
   checksum: 10c0/3153e13bf21afc3456eead0e895d12d964bfd89e36e67e2be1fb4197835b0618ef4f606049b4b712cc88aaada1175806d9821d7853adfc9cc8e7bc5e6a24e815
@@ -5362,7 +5394,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"html-entities@npm:^2.6.0":
+"html-entities@npm:^2.3.2, html-entities@npm:^2.6.0":
   version: 2.6.0
   resolution: "html-entities@npm:2.6.0"
   checksum: 10c0/7c8b15d9ea0cd00dc9279f61bab002ba6ca8a7a0f3c36ed2db3530a67a9621c017830d1d2c1c65beb9b8e3436ea663e9cf8b230472e0e413359399413b27c8b7
@@ -6609,6 +6641,15 @@ __metadata:
   bin:
     node-gyp: bin/node-gyp.js
   checksum: 10c0/c6693e52e0e111b21f5cd8ff303b41b51f40338adcc79ac5c6a02399eba7039d50dc816dcafcc485870291a641f7cb75db8887a9bdd0de537fe635a3a81cba5b
+  languageName: node
+  linkType: hard
+
+"node-html-better-parser@npm:>=1.5.9":
+  version: 1.5.9
+  resolution: "node-html-better-parser@npm:1.5.9"
+  dependencies:
+    html-entities: "npm:^2.3.2"
+  checksum: 10c0/e3847e9a66847983b405d4573e9a2be45aef94bdf603f49d26a6905cae589d43d2e7e549232f08dcf39c0e9855c4584c934a953df170de4f4cac0a285a3b5223
   languageName: node
   linkType: hard
 
@@ -8358,6 +8399,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"tslib@npm:>=2":
+  version: 2.9.1
+  resolution: "tslib@npm:2.9.1"
+  checksum: 10c0/8ff46e7a4d19fa62c23483c89cf5ccc3906e742ef6e6d60bd3826b686143b300b4f6f04161cc1cf31a6b11fe70e1058ae4d4e4a108b5c68326d469684736a83c
+  languageName: node
+  linkType: hard
+
 "tslib@npm:^2.4.0":
   version: 2.8.1
   resolution: "tslib@npm:2.8.1"
@@ -8669,6 +8717,21 @@ __metadata:
   version: 2.0.1
   resolution: "universalify@npm:2.0.1"
   checksum: 10c0/73e8ee3809041ca8b818efb141801a1004e3fc0002727f1531f4de613ea281b494a40909596dae4a042a4fb6cd385af5d4db2e137b1362e0e91384b828effd3a
+  languageName: node
+  linkType: hard
+
+"unpdf@npm:^3.1.0":
+  version: 3.1.0
+  resolution: "unpdf@npm:3.1.0"
+  peerDependencies:
+    "@napi-rs/canvas": ^0.1.69 || ^1.0.0
+    pdfjs-dist: "*"
+  peerDependenciesMeta:
+    "@napi-rs/canvas":
+      optional: true
+    pdfjs-dist:
+      optional: true
+  checksum: 10c0/89b19d2080a32e3c462501731385136d7d8922479489f879b1bba50e40d8506bd7315eba5d9e41e192155f686905b88e636e12f21f0c836a7215008bc82f97b9
   languageName: node
   linkType: hard
 

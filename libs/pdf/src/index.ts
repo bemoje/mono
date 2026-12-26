@@ -1,0 +1,5 @@
+export { pdfGetPageTexts } from './pdfGetPageTexts'
+export { pdfIteratePageTexts } from './pdfIteratePageTexts'
+export { pdfSplitPages } from './pdfSplitPages'
+export type { PdfOptions } from './types/PdfOptions'
+export type { PdfPageTextsOptions } from './types/PdfPageTextsOptions'

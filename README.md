@@ -324,7 +324,7 @@ The workspaces, found by the globs of `workspaces` in [`package.json`](/package.
 
 <!-- WORKSPACES_START generated, overwritten -->
 
-- lib (`libs/`): array, cli, cli-config, composition, config, crypto, date, decorators, eslint, fn, fs, is, iter, map, node, number, object, os, path, profiler, prompt, queue, regex, run, spreadsheet, stacktrace, string, table, tags, template, terminal, tschema, types
+- lib (`libs/`): array, cli, cli-config, composition, config, crypto, date, decorators, eslint, fn, fs, is, iter, map, node, number, object, os, path, pdf, profiler, prompt, queue, regex, run, spreadsheet, stacktrace, string, table, tags, template, terminal, tschema, types
 - app (`apps/`): bfind, linkedin-resume, pkg-runner
 - dev (`dev/`): devkit, playground, work
 
@@ -375,6 +375,7 @@ In [`dev/`](/dev/): they run from their source and are never built or published.
 - [**libs/object**](/libs/object/README.md): Comprehensive object manipulation utilities for property definition, traversal, filtering, mapping, prototype chains, and descriptor management.
 - [**libs/os**](/libs/os/README.md): Operating system detection and platform-specific utilities.
 - [**libs/path**](/libs/path/README.md): Cross-platform path utilities extending upath with validation, manipulation, and inspection helpers.
+- [**libs/pdf**](/libs/pdf/README.md): Read the text of the pages of a PDF file, and split it into a file for each page.
 - [**libs/profiler**](/libs/profiler/README.md): Performance profiling utilities for measuring execution time of functions, class methods, and modules.
 - [**libs/prompt**](/libs/prompt/README.md): Terminal prompts that @inquirer/prompts does not have: a checkbox narrowed by typing, and keyword search for its search prompt.
 - [**libs/queue**](/libs/queue/README.md): Async task queue with dependency resolution, priority scheduling, and concurrency control.

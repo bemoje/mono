@@ -1,0 +1,42 @@
+{
+  "name": "@bemoje/pdf",
+  "version": "0.0.1",
+  "description": "Read the text of the pages of a PDF file, and split it into a file for each page.",
+  "keywords": [
+    "pdf",
+    "pdf-text",
+    "text-extraction",
+    "extract-text",
+    "split-pdf",
+    "pages",
+    "encrypted-pdf",
+    "utilities",
+    "typescript"
+  ],
+  "packageManager": "yarn@4.19.0",
+  "type": "module",
+  "module": "src/index.ts",
+  "sideEffects": false,
+  "publishConfig": {
+    "access": "public"
+  },
+  "devkit": {
+    "platform": "node"
+  },
+  "devDependencies": {
+    "tsup": "^9.0.0"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./pdfGetPageTexts": "./src/pdfGetPageTexts.ts",
+    "./pdfIteratePageTexts": "./src/pdfIteratePageTexts.ts",
+    "./pdfSplitPages": "./src/pdfSplitPages.ts",
+    "./PdfOptions": "./src/types/PdfOptions.ts",
+    "./PdfPageTextsOptions": "./src/types/PdfPageTextsOptions.ts"
+  },
+  "dependencies": {
+    "@cantoo/pdf-lib": "^2.11.1",
+    "html-entities": "^2.6.0",
+    "unpdf": "^3.1.0"
+  }
+}
