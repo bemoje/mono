@@ -219,23 +219,6 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@bemoje/composition@workspace:^, @bemoje/composition@workspace:libs/composition":
-  version: 0.0.0-use.local
-  resolution: "@bemoje/composition@workspace:libs/composition"
-  dependencies:
-    "@bemoje/is": "workspace:^"
-    "@bemoje/object": "workspace:^"
-    "@bemoje/tschema": "workspace:^"
-    "@bemoje/types": "workspace:^"
-    "@sinclair/typebox": "npm:^0.34.52"
-    ansi-colors: "npm:^4.1.3"
-    es-toolkit: "npm:^1.53.2"
-    mnemonist: "npm:^0.40.8"
-    tsup: "npm:^9.0.0"
-    type-fest: "npm:^6.0.3"
-  languageName: unknown
-  linkType: soft
-
 "@bemoje/config@workspace:^, @bemoje/config@workspace:libs/config":
   version: 0.0.0-use.local
   resolution: "@bemoje/config@workspace:libs/config"
@@ -340,6 +323,20 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@bemoje/excel@workspace:libs/excel":
+  version: 0.0.0-use.local
+  resolution: "@bemoje/excel@workspace:libs/excel"
+  dependencies:
+    "@types/fs-extra": "npm:^11.0.4"
+    fflate: "npm:^0.8.4"
+    fs-extra: "npm:^11.4.1"
+    read-excel-file: "npm:^9.3.29"
+    tsup: "npm:^9.0.0"
+    upath: "npm:^3.0.8"
+    write-excel-file: "npm:^4.1.20"
+  languageName: unknown
+  linkType: soft
+
 "@bemoje/fn@workspace:^, @bemoje/fn@workspace:libs/fn":
   version: 0.0.0-use.local
   resolution: "@bemoje/fn@workspace:libs/fn"
@@ -395,6 +392,14 @@ __metadata:
     iter-tools: "npm:^7.5.4"
     mnemonist: "npm:^0.40.8"
     tsd: "npm:^0.33.0"
+    tsup: "npm:^9.0.0"
+  languageName: unknown
+  linkType: soft
+
+"@bemoje/matrix@workspace:libs/matrix":
+  version: 0.0.0-use.local
+  resolution: "@bemoje/matrix@workspace:libs/matrix"
+  dependencies:
     tsup: "npm:^9.0.0"
   languageName: unknown
   linkType: soft
@@ -484,23 +489,10 @@ __metadata:
   resolution: "@bemoje/path@workspace:libs/path"
   dependencies:
     "@bemoje/fn": "workspace:^"
+    mnemonist: "npm:^0.40.8"
     tsup: "npm:^9.0.0"
     type-fest: "npm:^6.0.3"
     upath: "npm:^3.0.8"
-  languageName: unknown
-  linkType: soft
-
-"@bemoje/profiler@workspace:^, @bemoje/profiler@workspace:libs/profiler":
-  version: 0.0.0-use.local
-  resolution: "@bemoje/profiler@workspace:libs/profiler"
-  dependencies:
-    "@bemoje/fn": "workspace:^"
-    "@bemoje/object": "workspace:^"
-    "@bemoje/terminal": "workspace:^"
-    "@bemoje/types": "workspace:^"
-    ansi-colors: "npm:^4.1.3"
-    es-toolkit: "npm:^1.53.2"
-    tsup: "npm:^9.0.0"
   languageName: unknown
   linkType: soft
 
@@ -3497,6 +3489,15 @@ __metadata:
   languageName: node
   linkType: hard
 
+"abort-controller@npm:^3.0.0":
+  version: 3.0.0
+  resolution: "abort-controller@npm:3.0.0"
+  dependencies:
+    event-target-shim: "npm:^5.0.0"
+  checksum: 10c0/90ccc50f010250152509a344eb2e71977fbf8db0ab8f1061197e3275ddf6c61a41a6edfd7b9409c664513131dd96e962065415325ef23efa5db931b382d24ca5
+  languageName: node
+  linkType: hard
+
 "acorn-jsx-walk@npm:2.0.0":
   version: 2.0.0
   resolution: "acorn-jsx-walk@npm:2.0.0"
@@ -3651,6 +3652,22 @@ __metadata:
   languageName: node
   linkType: hard
 
+"archiver-node@npm:^9.0.1":
+  version: 9.0.1
+  resolution: "archiver-node@npm:9.0.1"
+  dependencies:
+    async: "npm:^3.2.6"
+    buffer-crc32: "npm:^1.0.0"
+    is-stream: "npm:^4.0.1"
+    normalize-path: "npm:^3.0.0"
+    readable-stream: "npm:^4.7.0"
+    readdir-glob: "npm:^4.0.0"
+    tar-stream: "npm:^3.1.7"
+    zip-stream: "npm:^7.0.2"
+  checksum: 10c0/f9d37c5208a2db92475ae910e5a47bde9cc48fba7da465c3513b502410630384363020abe078db0d16dadba7249b7edeb80a7de8f6309abed4e16f43be20c3ab
+  languageName: node
+  linkType: hard
+
 "are-docs-informative@npm:^0.1.1":
   version: 0.1.2
   resolution: "are-docs-informative@npm:0.1.2"
@@ -3697,6 +3714,25 @@ __metadata:
   languageName: node
   linkType: hard
 
+"async@npm:^3.2.6":
+  version: 3.2.6
+  resolution: "async@npm:3.2.6"
+  checksum: 10c0/36484bb15ceddf07078688d95e27076379cc2f87b10c03b6dd8a83e89475a3c8df5848859dd06a4c95af1e4c16fc973de0171a77f18ea00be899aca2a4f85e70
+  languageName: node
+  linkType: hard
+
+"b4a@npm:^1.6.4, b4a@npm:^1.8.1, b4a@npm:^1.9.0":
+  version: 1.9.1
+  resolution: "b4a@npm:1.9.1"
+  peerDependencies:
+    react-native-b4a: "*"
+  peerDependenciesMeta:
+    react-native-b4a:
+      optional: true
+  checksum: 10c0/6b3f11a2d1621d932d9accbaadac39b98fbec85bdef9b9bb6aa5d2b44bc87b27d5f3e0479f28ff3dd5536af1aa098f852ffc8966a949710aaabccce78e55384a
+  languageName: node
+  linkType: hard
+
 "balanced-match@npm:^4.0.2":
   version: 4.0.4
   resolution: "balanced-match@npm:4.0.4"
@@ -3704,7 +3740,82 @@ __metadata:
   languageName: node
   linkType: hard
 
-"base64-js@npm:^1.3.0":
+"bare-buffer@npm:^3.0.0":
+  version: 3.7.4
+  resolution: "bare-buffer@npm:3.7.4"
+  checksum: 10c0/2f4524cd0c996559e3c74a320df4b54d9b58b8de45c1de2d51d549cfb9192b7cff59710ffa576a604bc019c07466c48623aa3089e3ffd085c325ea0db16f7b37
+  languageName: node
+  linkType: hard
+
+"bare-events@npm:^2.5.4, bare-events@npm:^2.7.0":
+  version: 2.10.3
+  resolution: "bare-events@npm:2.10.3"
+  peerDependencies:
+    bare-abort-controller: "*"
+  peerDependenciesMeta:
+    bare-abort-controller:
+      optional: true
+  checksum: 10c0/a011c123c056b842de2f1dc27326f82cd9856435c5c3d79fb7d7bf906ee57bd9565ce209f19951d89228967ea43ec32ca0b9a9103fbfb45aab228c589acb886f
+  languageName: node
+  linkType: hard
+
+"bare-fs@npm:^4.8.2":
+  version: 4.10.0
+  resolution: "bare-fs@npm:4.10.0"
+  dependencies:
+    bare-events: "npm:^2.5.4"
+    bare-path: "npm:^3.0.0"
+    bare-stream: "npm:^2.6.4"
+    bare-url: "npm:^2.2.2"
+  peerDependencies:
+    bare-buffer: "*"
+  peerDependenciesMeta:
+    bare-buffer:
+      optional: true
+  checksum: 10c0/34d0f72d9207fc7a705677f749dbee32824b3bfe024e274391a006b959b7601fe62f613413da43b85db1b3a99ce43345a6f0c3519bedce02d833cd49e895ab3b
+  languageName: node
+  linkType: hard
+
+"bare-path@npm:^3.0.0":
+  version: 3.1.3
+  resolution: "bare-path@npm:3.1.3"
+  checksum: 10c0/590e3cef049f63cfbed6d8080e0b41bb0ab2f7addfd8ac84bc20d0e02240c3abc74de95c23f15169ada873dd48873204195f1cf91f5abe130fcec624a057159f
+  languageName: node
+  linkType: hard
+
+"bare-stream@npm:^2.6.4":
+  version: 2.13.4
+  resolution: "bare-stream@npm:2.13.4"
+  dependencies:
+    b4a: "npm:^1.8.1"
+    streamx: "npm:^2.25.0"
+    teex: "npm:^1.0.1"
+  peerDependencies:
+    bare-abort-controller: "*"
+    bare-buffer: "*"
+    bare-events: "*"
+  peerDependenciesMeta:
+    bare-abort-controller:
+      optional: true
+    bare-buffer:
+      optional: true
+    bare-events:
+      optional: true
+  checksum: 10c0/df8e4567cb6721b2e743762e82d4a15f0a1c28c0f0ace3b0fd1e9cc835ffee29880e624dcc0f3a32bcaa629d2a4edfad44dd15abbe514dae5511cb194df8f8d7
+  languageName: node
+  linkType: hard
+
+"bare-url@npm:^2.2.2":
+  version: 2.7.0
+  resolution: "bare-url@npm:2.7.0"
+  dependencies:
+    bare-buffer: "npm:^3.0.0"
+    bare-path: "npm:^3.0.0"
+  checksum: 10c0/0a039b8698309ef6940401052cba9209dcb18567874880d77b2a318f052c50b18847fa09b4d14c417ef6f9c51ec06c49a59d15f5932271ad226ed289dbb37dd6
+  languageName: node
+  linkType: hard
+
+"base64-js@npm:^1.3.0, base64-js@npm:^1.3.1":
   version: 1.5.1
   resolution: "base64-js@npm:1.5.1"
   checksum: 10c0/f23823513b63173a001030fae4f2dabe283b99a9d324ade3ad3d148e218134676f1ee8568c877cd79ec1c53158dcf2d2ba527a97c606618928ba99dd930102bf
@@ -3776,10 +3887,27 @@ __metadata:
   languageName: node
   linkType: hard
 
+"buffer-crc32@npm:^1.0.0":
+  version: 1.0.0
+  resolution: "buffer-crc32@npm:1.0.0"
+  checksum: 10c0/8b86e161cee4bb48d5fa622cbae4c18f25e4857e5203b89e23de59e627ab26beb82d9d7999f2b8de02580165f61f83f997beaf02980cdf06affd175b651921ab
+  languageName: node
+  linkType: hard
+
 "buffer-equal-constant-time@npm:^1.0.1":
   version: 1.0.1
   resolution: "buffer-equal-constant-time@npm:1.0.1"
   checksum: 10c0/fb2294e64d23c573d0dd1f1e7a466c3e978fe94a4e0f8183937912ca374619773bef8e2aceb854129d2efecbbc515bbd0cc78d2734a3e3031edb0888531bbc8e
+  languageName: node
+  linkType: hard
+
+"buffer@npm:^6.0.3":
+  version: 6.0.3
+  resolution: "buffer@npm:6.0.3"
+  dependencies:
+    base64-js: "npm:^1.3.1"
+    ieee754: "npm:^1.2.1"
+  checksum: 10c0/2a905fbbcde73cc5d8bd18d1caa23715d5f83a5935867c2329f0ac06104204ba7947be098fe1317fbd8830e26090ff8e764f08cd14fefc977bb248c3487bcbd0
   languageName: node
   linkType: hard
 
@@ -4076,6 +4204,19 @@ __metadata:
   languageName: node
   linkType: hard
 
+"compress-commons@npm:^7.0.0":
+  version: 7.0.1
+  resolution: "compress-commons@npm:7.0.1"
+  dependencies:
+    crc-32: "npm:^1.2.0"
+    crc32-stream: "npm:^7.0.1"
+    is-stream: "npm:^4.0.0"
+    normalize-path: "npm:^3.0.0"
+    readable-stream: "npm:^4.0.0"
+  checksum: 10c0/9837b9971c7e536f14b113178e944741a0cb76051db2c84ff23da2b6321f2f6da8ed922d713bb643987d4cd39eeaa537c73d9d7843f9eb74f8fe47afe93d0733
+  languageName: node
+  linkType: hard
+
 "confbox@npm:^0.1.8":
   version: 0.1.8
   resolution: "confbox@npm:0.1.8"
@@ -4096,6 +4237,25 @@ __metadata:
   dependencies:
     browserslist: "npm:^4.29.3"
   checksum: 10c0/733fe5e8d4d5527ffb8ba8fbf815460d1275894387f68e923c3a6e4e7bedba5f8b3eb813ad3e18eeb3a3055094ca9de5c9b47fbf7acab173d5ed0bea6f2ec29a
+  languageName: node
+  linkType: hard
+
+"crc-32@npm:^1.2.0":
+  version: 1.2.2
+  resolution: "crc-32@npm:1.2.2"
+  bin:
+    crc32: bin/crc32.njs
+  checksum: 10c0/11dcf4a2e77ee793835d49f2c028838eae58b44f50d1ff08394a610bfd817523f105d6ae4d9b5bef0aad45510f633eb23c903e9902e4409bed1ce70cb82b9bf0
+  languageName: node
+  linkType: hard
+
+"crc32-stream@npm:^7.0.1":
+  version: 7.0.1
+  resolution: "crc32-stream@npm:7.0.1"
+  dependencies:
+    crc-32: "npm:^1.2.0"
+    readable-stream: "npm:^4.0.0"
+  checksum: 10c0/0d8d217ca4f328bba859a6bef8593028d24841bef2fe4dc44ae892c7cace4301ce6d5676b568642ddb0a709ee3f0f7af1d1ada4c9c399bc5a4ff9b93d5d1071d
   languageName: node
   linkType: hard
 
@@ -4845,6 +5005,29 @@ __metadata:
   languageName: node
   linkType: hard
 
+"event-target-shim@npm:^5.0.0":
+  version: 5.0.1
+  resolution: "event-target-shim@npm:5.0.1"
+  checksum: 10c0/0255d9f936215fd206156fd4caa9e8d35e62075d720dc7d847e89b417e5e62cf1ce6c9b4e0a1633a9256de0efefaf9f8d26924b1f3c8620cffb9db78e7d3076b
+  languageName: node
+  linkType: hard
+
+"events-universal@npm:^1.0.0":
+  version: 1.0.1
+  resolution: "events-universal@npm:1.0.1"
+  dependencies:
+    bare-events: "npm:^2.7.0"
+  checksum: 10c0/a1d9a5e9f95843650f8ec240dd1221454c110189a9813f32cdf7185759b43f1f964367ac7dca4ebc69150b59043f2d77c7e122b0d03abf7c25477ea5494785a5
+  languageName: node
+  linkType: hard
+
+"events@npm:^3.3.0":
+  version: 3.3.0
+  resolution: "events@npm:3.3.0"
+  checksum: 10c0/d6b6f2adbccbcda74ddbab52ed07db727ef52e31a61ed26db9feb7dc62af7fc8e060defa65e5f8af9449b86b52cc1a1f6a79f2eafcf4e62add2b7a1fa4a432f6
+  languageName: node
+  linkType: hard
+
 "execa@npm:^10.2.1":
   version: 10.2.1
   resolution: "execa@npm:10.2.1"
@@ -4936,6 +5119,13 @@ __metadata:
   version: 3.1.3
   resolution: "fast-deep-equal@npm:3.1.3"
   checksum: 10c0/40dedc862eb8992c54579c66d914635afbec43350afbbe991235fdcb4e3a8d5af1b23ae7e79bef7d4882d0ecee06c3197488026998fb19f72dc95acff1d1b1d0
+  languageName: node
+  linkType: hard
+
+"fast-fifo@npm:^1.3.2":
+  version: 1.3.2
+  resolution: "fast-fifo@npm:1.3.2"
+  checksum: 10c0/d53f6f786875e8b0529f784b59b4b05d4b5c31c651710496440006a398389a579c8dbcd2081311478b5bf77f4b0b21de69109c5a4eabea9d8e8783d1eb864e4c
   languageName: node
   linkType: hard
 
@@ -5031,7 +5221,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"fflate@npm:^0.8.3":
+"fflate@npm:^0.8.3, fflate@npm:^0.8.4":
   version: 0.8.4
   resolution: "fflate@npm:0.8.4"
   checksum: 10c0/3153e13bf21afc3456eead0e895d12d964bfd89e36e67e2be1fb4197835b0618ef4f606049b4b712cc88aaada1175806d9821d7853adfc9cc8e7bc5e6a24e815
@@ -5330,6 +5520,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"graceful-fs@npm:^4.2.2":
+  version: 4.2.12
+  resolution: "graceful-fs@npm:4.2.12"
+  checksum: 10c0/a4e2ccd9fe7ed384ed0d466363028978c1b1537f0719db826dfa6a850abd8fc418596f14d9a9609f830ba8137df3da1acc1132a6afd635d8633fbe53530c3e6d
+  languageName: node
+  linkType: hard
+
 "hard-rejection@npm:^2.1.0":
   version: 2.1.0
   resolution: "hard-rejection@npm:2.1.0"
@@ -5470,6 +5667,13 @@ __metadata:
   dependencies:
     reserved-identifiers: "npm:^1.0.0"
   checksum: 10c0/712d661d170bc5fbf05fa784aa8ddd6c262e095276db25df248e143dc5ee66fb09253e9fe2817f78b4181c33c88316cc68f5976cc6cbaa2564e918194154503a
+  languageName: node
+  linkType: hard
+
+"ieee754@npm:^1.2.1":
+  version: 1.2.1
+  resolution: "ieee754@npm:1.2.1"
+  checksum: 10c0/b0782ef5e0935b9f12883a2e2aa37baa75da6e66ce6515c168697b42160807d9330de9a32ec1ed73149aea02e0d822e572bca6f1e22bdcbd2149e13b050b17bb
   languageName: node
   linkType: hard
 
@@ -5695,7 +5899,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"is-stream@npm:^4.0.1":
+"is-stream@npm:^4.0.0, is-stream@npm:^4.0.1":
   version: 4.0.1
   resolution: "is-stream@npm:4.0.1"
   checksum: 10c0/2706c7f19b851327ba374687bc4a3940805e14ca496dc672b9629e744d143b1ad9c6f1b162dece81c7bfbc0f83b32b61ccc19ad2e05aad2dd7af347408f60c7f
@@ -6658,6 +6862,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"node-int64@npm:^0.4.0":
+  version: 0.4.0
+  resolution: "node-int64@npm:0.4.0"
+  checksum: 10c0/a6a4d8369e2f2720e9c645255ffde909c0fbd41c92ea92a5607fc17055955daac99c1ff589d421eee12a0d24e99f7bfc2aabfeb1a4c14742f6c099a51863f31a
+  languageName: node
+  linkType: hard
+
 "node-releases@npm:^2.0.64":
   version: 2.0.66
   resolution: "node-releases@npm:2.0.66"
@@ -6697,6 +6908,13 @@ __metadata:
     semver: "npm:^7.3.4"
     validate-npm-package-license: "npm:^3.0.1"
   checksum: 10c0/e5d0f739ba2c465d41f77c9d950e291ea4af78f8816ddb91c5da62257c40b76d8c83278b0d08ffbcd0f187636ebddad20e181e924873916d03e6e5ea2ef026be
+  languageName: node
+  linkType: hard
+
+"normalize-path@npm:^3.0.0":
+  version: 3.0.0
+  resolution: "normalize-path@npm:3.0.0"
+  checksum: 10c0/e008c8142bcc335b5e38cf0d63cfd39d6cf2d97480af9abdbe9a439221fd4d749763bab492a8ee708ce7a194bb00c9da6d0a115018672310850489137b3da046
   languageName: node
   linkType: hard
 
@@ -7173,7 +7391,6 @@ __metadata:
     "@bemoje/array": "workspace:^"
     "@bemoje/cli": "workspace:^"
     "@bemoje/cli-config": "workspace:^"
-    "@bemoje/composition": "workspace:^"
     "@bemoje/config": "workspace:^"
     "@bemoje/crypto": "workspace:^"
     "@bemoje/date": "workspace:^"
@@ -7189,7 +7406,6 @@ __metadata:
     "@bemoje/object": "workspace:^"
     "@bemoje/os": "workspace:^"
     "@bemoje/path": "workspace:^"
-    "@bemoje/profiler": "workspace:^"
     "@bemoje/prompt": "workspace:^"
     "@bemoje/queue": "workspace:^"
     "@bemoje/regex": "workspace:^"
@@ -7352,6 +7568,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"process@npm:^0.11.10":
+  version: 0.11.10
+  resolution: "process@npm:0.11.10"
+  checksum: 10c0/40c3ce4b7e6d4b8c3355479df77aeed46f81b279818ccdc500124e6a5ab882c0cc81ff7ea16384873a95a74c4570b01b120f287abbdd4c877931460eca6084b3
+  languageName: node
+  linkType: hard
+
 "prompts@npm:2.4.2":
   version: 2.4.2
   resolution: "prompts@npm:2.4.2"
@@ -7476,6 +7699,18 @@ __metadata:
   languageName: node
   linkType: hard
 
+"read-excel-file@npm:^9.3.29":
+  version: 9.3.29
+  resolution: "read-excel-file@npm:9.3.29"
+  dependencies:
+    fflate: "npm:^0.8.4"
+    saxen: "npm:^12.1.0"
+    unzipper-esm: "npm:^0.13.3"
+    worker-f: "npm:^0.1.12"
+  checksum: 10c0/cbf567c547a3622139eee759d0a488ad1f68be7fbd1751c327bce7c7401375e734cf8a1a0152c391fa23f135d5ec3c876d2865791ec86a22d4282da3f9686c0c
+  languageName: node
+  linkType: hard
+
 "read-pkg-up@npm:^7.0.0, read-pkg-up@npm:^7.0.1":
   version: 7.0.1
   resolution: "read-pkg-up@npm:7.0.1"
@@ -7496,6 +7731,28 @@ __metadata:
     parse-json: "npm:^5.0.0"
     type-fest: "npm:^0.6.0"
   checksum: 10c0/b51a17d4b51418e777029e3a7694c9bd6c578a5ab99db544764a0b0f2c7c0f58f8a6bc101f86a6fceb8ba6d237d67c89acf6170f6b98695d0420ddc86cf109fb
+  languageName: node
+  linkType: hard
+
+"readable-stream@npm:^4.0.0, readable-stream@npm:^4.7.0":
+  version: 4.8.0
+  resolution: "readable-stream@npm:4.8.0"
+  dependencies:
+    abort-controller: "npm:^3.0.0"
+    buffer: "npm:^6.0.3"
+    events: "npm:^3.3.0"
+    process: "npm:^0.11.10"
+    string_decoder: "npm:^1.3.0"
+  checksum: 10c0/5b5deb6ce8f6bd8bc2152ab1d4dab48444fa7d0659db1c0c6f35c19bd73be066c1909769d588aa9287246ef51528e0d29b04e33751170276301a172798293bb8
+  languageName: node
+  linkType: hard
+
+"readdir-glob@npm:^4.0.0":
+  version: 4.0.0
+  resolution: "readdir-glob@npm:4.0.0"
+  dependencies:
+    minimatch: "npm:^11.0.1"
+  checksum: 10c0/d370c9c16205b3f9f31a154f1b9f1513779d2f8c61ca8ab323abb2f5c75d30e2bb207129abab27c21d84e204c536f6cc0393a1b3ea309e8e8ec05ea607bfae48
   languageName: node
   linkType: hard
 
@@ -7832,7 +8089,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"safe-buffer@npm:^5.0.1":
+"safe-buffer@npm:^5.0.1, safe-buffer@npm:~5.2.0":
   version: 5.2.1
   resolution: "safe-buffer@npm:5.2.1"
   checksum: 10c0/6501914237c0a86e9675d4e51d89ca3c21ffd6a31642efeba25ad65720bce6921c9e7e974e5be91a786b25aa058b5303285d3c15dbabf983a919f5f630d349f3
@@ -7852,6 +8109,13 @@ __metadata:
   version: 2.1.2
   resolution: "safer-buffer@npm:2.1.2"
   checksum: 10c0/7e3c8b2e88a1841c9671094bbaeebd94448111dd90a81a1f606f3f67708a6ec57763b3b47f06da09fc6054193e0e6709e77325415dc8422b04497a8070fa02d4
+  languageName: node
+  linkType: hard
+
+"saxen@npm:^12.1.0":
+  version: 12.1.0
+  resolution: "saxen@npm:12.1.0"
+  checksum: 10c0/46ddecbe765e7fed8d874130397fe4315c3d26e863903576ec09ec1966f822909e17bebe6d14bb5780b3cdb15de935dec5b660c342f17105950da250bbe5f63a
   languageName: node
   linkType: hard
 
@@ -8030,6 +8294,17 @@ __metadata:
   languageName: node
   linkType: hard
 
+"streamx@npm:^2.12.5, streamx@npm:^2.25.0, streamx@npm:^2.28.1":
+  version: 2.28.1
+  resolution: "streamx@npm:2.28.1"
+  dependencies:
+    events-universal: "npm:^1.0.0"
+    fast-fifo: "npm:^1.3.2"
+    text-decoder: "npm:^1.1.0"
+  checksum: 10c0/90871d76712ad9e00f555ffcb0d33bcbf6823cc2237e8868dcb30666ec76ae34157049042e3cd3251698278ebedf153291026eec7c87ad05c746178a35405f64
+  languageName: node
+  linkType: hard
+
 "string-argv@npm:^0.4.0":
   version: 0.4.0
   resolution: "string-argv@npm:0.4.0"
@@ -8066,6 +8341,15 @@ __metadata:
     get-east-asian-width: "npm:^1.5.0"
     strip-ansi: "npm:^7.1.2"
   checksum: 10c0/bc354b27772777c314e6792106f01586e959f36abb3d4b8ad46c4d4ee92d5e906acb10c1f3be97a85ae0ba1b11389094bc5672999fc5f03f12d22a4725fa30fe
+  languageName: node
+  linkType: hard
+
+"string_decoder@npm:^1.3.0":
+  version: 1.4.0
+  resolution: "string_decoder@npm:1.4.0"
+  dependencies:
+    safe-buffer: "npm:~5.2.0"
+  checksum: 10c0/048db9f40e6dd96595a8f46eaa114d6e2d2f6f1d1f82ff37ec3a0fb150870b6d849456595f62e91b5a9d54a6e640c5912a2654cc4b95a72e8df63456292f2f3d
   languageName: node
   linkType: hard
 
@@ -8230,10 +8514,40 @@ __metadata:
   languageName: node
   linkType: hard
 
+"tar-stream@npm:^3.1.7":
+  version: 3.3.0
+  resolution: "tar-stream@npm:3.3.0"
+  dependencies:
+    b4a: "npm:^1.9.0"
+    bare-fs: "npm:^4.8.2"
+    fast-fifo: "npm:^1.3.2"
+    streamx: "npm:^2.28.1"
+  checksum: 10c0/ef81816bf406127d4b1e7fcf48f4f9a78456322650085da6e128adf8a74ccb83e3247b57be6c716ad663234a2e0feb39cb5c5a2c5db68761cfa44082909809fb
+  languageName: node
+  linkType: hard
+
 "tar@npm:^8.0.2":
   version: 8.1.0
   resolution: "tar@npm:8.1.0"
   checksum: 10c0/aae3ccadce895a36eace9250b788b2b8c2ca577b2e26f5a0852ac2a4ee2fed59ce54f70f44611b5ceae8ac213bd2c863384792f4cdc0305a79f6ec07c66b42cb
+  languageName: node
+  linkType: hard
+
+"teex@npm:^1.0.1":
+  version: 1.0.1
+  resolution: "teex@npm:1.0.1"
+  dependencies:
+    streamx: "npm:^2.12.5"
+  checksum: 10c0/8df9166c037ba694b49d32a49858e314c60e513d55ac5e084dbf1ddbb827c5fa43cc389a81e87684419c21283308e9d68bb068798189c767ec4c252f890b8a77
+  languageName: node
+  linkType: hard
+
+"text-decoder@npm:^1.1.0":
+  version: 1.2.7
+  resolution: "text-decoder@npm:1.2.7"
+  dependencies:
+    b4a: "npm:^1.6.4"
+  checksum: 10c0/929938ed154fbadb660a7f3d1aca30b7e53649a731af7583168fcfba0c158046325d35d945926e2a512bb62d1a49a7818151c987ea38b48853f01e1615722fc5
   languageName: node
   linkType: hard
 
@@ -8727,6 +9041,16 @@ __metadata:
   languageName: node
   linkType: hard
 
+"unzipper-esm@npm:^0.13.3":
+  version: 0.13.3
+  resolution: "unzipper-esm@npm:0.13.3"
+  dependencies:
+    graceful-fs: "npm:^4.2.2"
+    node-int64: "npm:^0.4.0"
+  checksum: 10c0/9218208d9154f2d9053100ea083b02ce75f259744af817433d580c7a96db7b1ef353e25a88a2b832df566f696f612b8c780f7e6325e66132c512583ca61562fc
+  languageName: node
+  linkType: hard
+
 "upath@npm:^3.0.8":
   version: 3.0.8
   resolution: "upath@npm:3.0.8"
@@ -9079,6 +9403,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"worker-f@npm:^0.1.12":
+  version: 0.1.26
+  resolution: "worker-f@npm:0.1.26"
+  checksum: 10c0/360db273d7b0101acf33e4ad00f8b5b7c7ec499a2771fb14e20e15e1186894d07221a7220aaa96f2a65e46af10cd7978535b99f81d51f295a38a514cc93b3123
+  languageName: node
+  linkType: hard
+
 "wrap-ansi@npm:^6.2.0":
   version: 6.2.0
   resolution: "wrap-ansi@npm:6.2.0"
@@ -9109,6 +9440,16 @@ __metadata:
     string-width: "npm:^7.0.0"
     strip-ansi: "npm:^7.1.0"
   checksum: 10c0/3305839b9a0d6fb930cb63a52f34d3936013d8b0682ff3ec133c9826512620f213800ffa19ea22904876d5b7e9a3c1f40682f03597d986a4ca881fa7b033688c
+  languageName: node
+  linkType: hard
+
+"write-excel-file@npm:^4.1.20":
+  version: 4.1.20
+  resolution: "write-excel-file@npm:4.1.20"
+  dependencies:
+    archiver-node: "npm:^9.0.1"
+    fflate: "npm:^0.8.4"
+  checksum: 10c0/b3a72626c320be55a4b5cdf6760cecdaeb56e338091f8a4bf78bef76d8a7ca70653db2911367c77f99acb746e1d10828a82879eaf24586d177ce3722aec73c26
   languageName: node
   linkType: hard
 
@@ -9233,6 +9574,17 @@ __metadata:
   version: 2.2.0
   resolution: "yoctocolors@npm:2.2.0"
   checksum: 10c0/ca179aa83401aa0711f268fda38145a44c828e612a5f5265439efb5796cd63c46ca6b786bae3b74c75440a48518c36b5b23cba7fbb76ea8af5a9f85f830a5754
+  languageName: node
+  linkType: hard
+
+"zip-stream@npm:^7.0.2":
+  version: 7.0.5
+  resolution: "zip-stream@npm:7.0.5"
+  dependencies:
+    compress-commons: "npm:^7.0.0"
+    normalize-path: "npm:^3.0.0"
+    readable-stream: "npm:^4.0.0"
+  checksum: 10c0/e1669e17031c3c7243cb9014eacfaa66f4cd2e0d613a57dbee9caf7122ae869f8b2ea2e5891b5d9eee2897060c01db048b9b2a544ba83e227f6c162905282e48
   languageName: node
   linkType: hard
 

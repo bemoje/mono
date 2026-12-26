@@ -324,7 +324,7 @@ The workspaces, found by the globs of `workspaces` in [`package.json`](/package.
 
 <!-- WORKSPACES_START generated, overwritten -->
 
-- lib (`libs/`): array, cli, cli-config, composition, config, crypto, date, decorators, eslint, fn, fs, is, iter, map, md, node, number, object, os, path, profiler, prompt, queue, regex, run, spreadsheet, stacktrace, string, table, tags, template, terminal, text, tschema, types
+- lib (`libs/`): array, cli, cli-config, config, crypto, date, decorators, eslint, excel, fn, fs, is, iter, map, matrix, md, node, number, object, os, path, prompt, queue, regex, run, spreadsheet, stacktrace, string, table, tags, template, terminal, text, tschema, types
 - app (`apps/`): bfind, linkedin-resume, open-repo, pkg-runner
 - dev (`dev/`): devkit, playground, work
 
@@ -360,24 +360,24 @@ In [`dev/`](/dev/): they run from their source and are never built or published.
 - [**libs/array**](/libs/array/README.md): Array manipulation and table processing utilities for TypeScript.
 - [**libs/cli**](/libs/cli/README.md): A type-safe CLI framework for building command-line interfaces with typed arguments, options, subcommands, and auto-generated help - without execution coupling.
 - [**libs/cli-config**](/libs/cli-config/README.md): The config command of a CLI: edit the config file, see where it is, list its history, restore a copy and reset it.
-- [**libs/composition**](/libs/composition/README.md): Class composition utilities for views, proxy-based inheritance, object inspection, and parent-child relationships.
 - [**libs/config**](/libs/config/README.md): Configuration file management with JSON persistence and TypeBox schema validation.
 - [**libs/crypto**](/libs/crypto/README.md): Encryption, decryption, and string hashing utilities built on the Web Crypto API, for node and the browser.
 - [**libs/date**](/libs/date/README.md): Lightweight date and time utilities for formatting, time-unit conversion, and duration measurement.
 - [**libs/decorators**](/libs/decorators/README.md): TypeScript decorators for lazy property initialization and method memoization.
 - [**libs/eslint**](/libs/eslint/README.md): Custom ESLint plugin and rule utilities for consistent code style in TypeScript projects.
+- [**libs/excel**](/libs/excel/README.md): Read and write .xlsx files: every worksheet by its name, with typed cells.
 - [**libs/fn**](/libs/fn/README.md): Higher-order function utilities for argument binding, context manipulation, spying, and method wrapping.
 - [**libs/fs**](/libs/fs/README.md): File system utilities for reading, updating, and managing files and directories.
 - [**libs/is**](/libs/is/README.md): Type checking and validation utilities with composable validators and detailed error reporting.
 - [**libs/iter**](/libs/iter/README.md): Typed filter, map, reduce, sort, find, flatMap and more for arrays, objects, Maps, Sets and iterables, sync and async.
 - [**libs/map**](/libs/map/README.md): Extended Map class and utilities for sorting, filtering, mapping, and managing key-value data.
+- [**libs/matrix**](/libs/matrix/README.md): Matrix functions on a plain number[][]: make, ask, walk, change and calculate, never changing the matrix they are given.
 - [**libs/md**](/libs/md/README.md): Small functions for Markdown text: wrap and parse fenced code blocks, and parse tables.
 - [**libs/node**](/libs/node/README.md): Node.js utilities for logging, timing, streams, terminal output, and system monitoring.
 - [**libs/number**](/libs/number/README.md): Number formatting, rounding, and mathematical utilities.
 - [**libs/object**](/libs/object/README.md): Comprehensive object manipulation utilities for property definition, traversal, filtering, mapping, prototype chains, and descriptor management.
 - [**libs/os**](/libs/os/README.md): Operating system detection and platform-specific utilities.
 - [**libs/path**](/libs/path/README.md): Cross-platform path utilities extending upath with validation, manipulation, and inspection helpers.
-- [**libs/profiler**](/libs/profiler/README.md): Performance profiling utilities for measuring execution time of functions, class methods, and modules.
 - [**libs/prompt**](/libs/prompt/README.md): Terminal prompts that @inquirer/prompts does not have: a checkbox narrowed by typing, and keyword search for its search prompt.
 - [**libs/queue**](/libs/queue/README.md): Async task queue with dependency resolution, priority scheduling, and concurrency control.
 - [**libs/regex**](/libs/regex/README.md): Regular expression execution with the details of every match: index, groups, line and column.

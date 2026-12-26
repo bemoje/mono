@@ -8,14 +8,14 @@ File system utilities for reading, updating, and managing files and directories.
 
 <!-- EXPORTS_START generated, overwritten -->
 
-- [**deleteOlderThan**](./src/deleteOlderThan.ts): Delete files older than a given timestamp
+- [**deleteOlderThan**](./src/deleteOlderThan.ts): Delete files older than a given timestamp. A link that leads nowhere has no age, and is left.
 - [**downloadFile**](./src/downloadFile.ts): Downloads a file and returns its filepath, or the Error if it fails. The file is only created or replaced once the download is complete.
 - [**getFileAge**](./src/getFileAge.ts): Retrieves the age of a file in milliseconds.
 - [**getFirstFileInDir**](./src/getFirstFileInDir.ts): Get the name of the first file (not directory) found in a directory.
 - [**getHeadersFromCsvFile**](./src/getHeadersFromCsvFile.ts): Extracts column headers from the first line of a CSV file.
 - [**readFileFirstLine**](./src/readFileFirstLine.ts): Reads the first line of a file asynchronously.
 - [**removeDataUrlSchemePrefix**](./src/removeDataUrlSchemePrefix.ts): Removes the data URL scheme prefix from a given string.
-- [**resolveDirpathGlobs**](./src/resolveDirpathGlobs.ts): The directories that the globs match, without those inside another of them, sorted: as roots to walk, which then find each file once. Each is the path as written on disk, with forward slashes: `c:/x`, `C:\x\` and `C:/X` are one directory on Windows. A path is a glob too, unless its name has glob syntax: `data[1]` is written `data[[]1]`. On Windows a backslash is a path separator, not an escape. A relative glob is taken from the current working directory.
+- [**resolveDirpathGlobs**](./src/resolveDirpathGlobs.ts): The directories that the globs match, without those inside another of them, sorted: as roots to walk, which then find each file once. Each is the path as written on disk, with forward slashes: `c:/x`, `C:\x\` and `C:/X` are one directory on Windows. A path is a glob too, unless its name has glob syntax: `data[1]` is written `data[[]1]`. On Windows a backslash is a path separator, not an escape. A relative glob is taken from the current working directory. Left out is what a glob matches but is no directory to walk: a link that leads to nothing, to a file or into a loop, and a directory that there is no right to resolve, as `System Volume Information` on Windows.
 - [**updateFile**](./src/updateFile.ts): Updates a file by reading its content, applying a transformation function, and writing back the result. Creates the file and directories if they don't exist.
 - [**updateFileLines**](./src/updateFileLines.ts): Updates a file by applying a transformation function to an array of lines. The transformation can return either a string (the entire new content) or an array of lines. Creates the file and directories if they don't exist.
 - [**updateFileLinesSync**](./src/updateFileLinesSync.ts): Synchronous version of `updateFileLines`.
