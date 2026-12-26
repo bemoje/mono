@@ -22,9 +22,9 @@ orepo config history   # where the copies of earlier configs are: orepo config r
 
 A search picks the repo whose name it is, or else the only one with it in its name, in any case. When several have it, the prompt starts with it typed.
 
-The search is the command `open`, which is put in front of a first word that is no command and no option. So `config` and its alias `c` are commands, not searches: `orepo open c` searches for `c`. Options go after the search (`orepo mono --debug`).
+The search is the command `open`, which is put in front when the first word that is no option is no command: `orepo --debug mono` does what `orepo mono --debug` does. So `config` and its alias `c` are commands, not searches: `orepo open c` searches for `c`.
 
-`--help` and `--version` do what they say, and `--debug` shows the stack trace of an error.
+With only options, `orepo --debug` opens the prompt, but `--help` and `--version` are those of the app. `--debug` shows the stack trace of an error.
 
 ## Config
 

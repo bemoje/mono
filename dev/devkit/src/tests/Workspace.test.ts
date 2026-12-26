@@ -159,10 +159,36 @@ describe(Workspace.name, () => {
       expect(app({ build }).buildOptions).toEqual({ options: build, problems: [] })
     })
 
-    it.todo(
-      'should leave out an alias of the bin that is no valid name of a bin, with a problem, and keep the rest'
-    )
-    it.todo("should leave out an alias of the bin that is the name of the app's folder, with a problem")
+    it('should leave out an alias of the bin that is no valid name of a bin, with a problem, and keep the rest', () => {
+      const invalid = ['', 'a b', 'a/b', '..', '-x', '.x']
+      const { options, problems } = app({ build: { binAliases: ['ok', ...invalid, 'a.b_c-2'] } }).buildOptions
+      expect(options.binAliases).toEqual(['ok', 'a.b_c-2'])
+      expect(
+        problems.map(({ key, message }) => {
+          return [key, message]
+        })
+      ).toEqual(
+        invalid.map((alias) => {
+          return [
+            'devkit.build.binAliases',
+            `apps/app/package.json (@fix/app): devkit.build.binAliases: "${alias}" is no name of a bin: letters, digits, ".", "_" and "-", a letter or digit first.`,
+          ]
+        })
+      )
+    })
+
+    it("should leave out an alias of the bin that is the name of the app's folder, with a problem", () => {
+      const { options, problems } = app({ build: { binAliases: ['app', 'sn'] } }).buildOptions
+      expect(options.binAliases).toEqual(['sn'])
+      expect(problems).toEqual([
+        {
+          file: 'apps/app/package.json',
+          key: 'devkit.build.binAliases',
+          message:
+            'apps/app/package.json (@fix/app): devkit.build.binAliases: "app" is the name of the app\'s folder, which is its bin already.',
+        },
+      ])
+    })
 
     it('should give the defaults for what is not set', () => {
       expect(createTestWorkspace('@fix/app', 'apps/app').buildOptions).toEqual({ options: none, problems: [] })
