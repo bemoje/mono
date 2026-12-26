@@ -35,8 +35,6 @@
     "./PdfPageTextsOptions": "./src/types/PdfPageTextsOptions.ts"
   },
   "dependencies": {
-    "@cantoo/pdf-lib": "^2.11.1",
-    "html-entities": "^2.6.0",
     "unpdf": "^3.1.0"
   },
   "peerDependencies": {

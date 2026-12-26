@@ -5,11 +5,12 @@ describe('pdfIteratePageTexts', () => {
   it.todo('should yield the text of each page, in order')
   it.todo('should yield an empty string for a page with no text')
   it.todo('should yield an empty string for a page with no text in a file with a password')
-  it.todo('should yield an empty string for a page with no text in a file that pdf-lib cannot open')
+  it.todo('should yield an empty string for an empty content that is packed, cut off or has a wrong checksum')
+  it.todo('should yield an empty string for a content damaged in its first bytes, as for an empty one')
   it.todo(
     'should throw for a page whose compressed content is damaged, with the cause, and after the pages before it'
   )
-  it.todo('should throw for a page whose content is no PDF object')
+  it.todo('should throw for a page whose content has an encoding that does not exist')
   it.todo('should check each part of a content in several streams')
   it.todo(
     'should throw, with its name, for a character map that only pdfjs-dist has, also beside text that can be read'

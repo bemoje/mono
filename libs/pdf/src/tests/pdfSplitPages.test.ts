@@ -10,14 +10,13 @@ describe('pdfSplitPages', () => {
   it.todo('should keep the form fields of a page and its links to the web')
   it.todo('should hold nothing of the pages that a page links to')
   it.todo('should hold nothing of the form fields of other pages that share a parent field')
-  it.todo('should split a page whose annotations are no list')
-  it.todo('should write files without a password from a file with one, when it is given')
+  it.todo('should write files with the password of the file, when it has one')
   it.todo('should split a file that has only an owner password without one')
   it.todo('should make no folder and write nothing for a file that is missing')
   it.todo('should make no folder and write nothing for a file that is no PDF, empty or cut off')
+  it.todo('should split a file that is cut off after its last page')
   it.todo(
-    'should make no folder and write nothing for a file that pdf.js can open and pdf-lib cannot, with the cause'
+    'should reject for a page that cannot be copied, with its number, and keep the files of the pages before it'
   )
-  it.todo('should make no folder and write nothing for a damaged file in which pdf-lib finds fewer pages')
   it.todo('should make no folder and write nothing for a password that is wrong or not given')
 })

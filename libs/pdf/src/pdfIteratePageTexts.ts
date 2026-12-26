@@ -1,7 +1,7 @@
-import type { PDFDocument } from '@cantoo/pdf-lib'
+import type { PDFDocumentProxy } from 'unpdf/pdfjs'
 import type { PdfPageTextsOptions } from './types/PdfPageTextsOptions'
 import fs from 'node:fs'
-import { loadPdfLibDocument } from './internal/loadPdfLibDocument'
+import zlib from 'node:zlib'
 import { openPdf } from './internal/openPdf'
 
 /**
@@ -14,10 +14,8 @@ export async function* pdfIteratePageTexts(
 ): AsyncGenerator<string> {
   const { begin, end, password } = options
   const { extractText } = await import('unpdf')
-  const bytes = await fs.promises.readFile(filepath)
   const { BinaryDataFactory, missingCharacterMaps } = createDataReader()
-  const pdf = await openPdf(bytes, { password, BinaryDataFactory })
-  const assertContentIsWhole = createContentCheck(bytes, password)
+  const pdf = await openPdf(await fs.promises.readFile(filepath), { password, BinaryDataFactory })
   try {
     const { first, last } = toPageRange({ begin, end }, pdf.numPages)
     for (let pageNumber = first; pageNumber <= last; pageNumber++) {
@@ -26,7 +24,7 @@ export async function* pdfIteratePageTexts(
         throw new Error(`Page ${pageNumber} needs pdfjs-dist installed, for ${missingCharacterMaps.join(', ')}`)
       }
       if (text === '') {
-        await assertContentIsWhole(pageNumber)
+        await assertContentIsWhole(pdf, pageNumber)
       }
       yield text
     }
@@ -84,42 +82,57 @@ function isPageNumber(pageNumber: number, pageCount: number): boolean {
   return Number.isInteger(pageNumber) && pageNumber >= 1 && pageNumber <= pageCount
 }
 
-/** Makes a function that throws for a page whose content is damaged: pdf.js reads one as a page with no text. */
-function createContentCheck(bytes: Uint8Array, password: string | undefined) {
-  let loading: Promise<PDFDocument | null> | undefined
-
-  return async function assertContentIsWhole(pageNumber: number): Promise<void> {
-    loading ??= loadIfPossible(bytes, password)
-    const document = await loading
-    if (document) {
-      await decodeContent(document, pageNumber)
-    }
-  }
-}
-
-/** Null for a file that pdf.js can open and pdf-lib cannot: it may well be whole. */
-async function loadIfPossible(bytes: Uint8Array, password: string | undefined): Promise<PDFDocument | null> {
+/** Throws for a page whose content cannot be unpacked: pdf.js reads one as a page with no text. */
+async function assertContentIsWhole(pdf: PDFDocumentProxy, pageNumber: number): Promise<void> {
   try {
-    return await loadPdfLibDocument(bytes, password)
-  } catch {
-    return null
-  }
-}
-
-async function decodeContent(document: PDFDocument, pageNumber: number): Promise<void> {
-  const { decodePDFRawStream, PDFArray, PDFInvalidObject, PDFRawStream } = await import('@cantoo/pdf-lib')
-  const contents = document.getPages()[pageNumber - 1]?.node.Contents()
-  try {
-    for (const part of contents instanceof PDFArray ? contents.asArray() : [contents]) {
-      const stream = document.context.lookup(part)
-      if (stream instanceof PDFInvalidObject) {
-        throw new TypeError('It is no PDF object')
+    for (const { filter, data } of await readContentStreams(pdf, pageNumber)) {
+      if (filter && !STANDARD_FILTER.test(filter)) {
+        throw new TypeError(`There is no encoding ${filter}`)
       }
-      if (stream instanceof PDFRawStream) {
-        decodePDFRawStream(stream).decode()
+      if (filter === 'FlateDecode' && data.length) {
+        unpackAsPdfReadersDo(data)
       }
     }
   } catch (error) {
     throw new Error(`The content of page ${pageNumber} is damaged`, { cause: error })
   }
 }
+
+const STANDARD_FILTER =
+  /^(?:ASCIIHex|ASCII85|LZW|Flate|RunLength|CCITTFax|JBIG2|DCT|JPX|Brotli)Decode$|^(?:AHx|A85|LZW|Fl|RL|CCF|DCT|Crypt)$/
+
+/** Without the two bytes in front and the checksum at the end, and also when it is cut off. */
+function unpackAsPdfReadersDo(data: Buffer): Buffer {
+  return zlib.inflateRawSync(data.subarray(2), { finishFlush: zlib.constants.Z_SYNC_FLUSH })
+}
+
+type ContentStream = { filter: string | undefined; data: Buffer }
+
+/** The content of a page as it is in the file, still packed: read from the file that pdf.js writes of the page alone. */
+async function readContentStreams(pdf: PDFDocumentProxy, pageNumber: number): Promise<ContentStream[]> {
+  const extracted: Uint8Array | null = await pdf.extractPages([
+    { document: null, includePages: [pageNumber - 1] },
+    // pdf.js encrypts what it writes of an encrypted file, but not of two files
+    { document: Buffer.from(BLANK_PDF) },
+  ])
+  const file = Buffer.from(extracted ?? []).toString('latin1')
+  const pageId = / \/Kids \[(\d+) 0 R/.exec(file)?.[1]
+  const page = file.split(`\n${pageId} 0 obj\n`)[1]?.split('\nendobj\n')[0] ?? ''
+  const contents = / \/Contents ((?:\d+ 0 R)|\[[\dR ]+\])/.exec(page)?.[1] ?? ''
+  return Array.from(contents.matchAll(/(\d+) 0 R/g)).flatMap(([, id]) => {
+    const object = file.split(`\n${id} 0 obj\n`)[1] ?? ''
+    const [head, dictionary] = /^(<<[^]*?>>) stream\n/.exec(object) ?? []
+    if (!head || !dictionary) {
+      return []
+    }
+    const length = Number(/ \/Length (\d+)/.exec(dictionary)?.[1])
+    const filter = / \/Filter \[?\/(\w+)/.exec(dictionary)?.[1]
+    return [{ filter, data: Buffer.from(object.slice(head.length, head.length + length), 'latin1') }]
+  })
+}
+
+const BLANK_PDF = `%PDF-1.4
+1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj
+2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj
+3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 1 1]>>endobj
+trailer<</Root 1 0 R>>`
