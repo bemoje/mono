@@ -54,7 +54,7 @@ export class PathTrieMap<V> extends TrieMapOfPaths<V> {
         trie.set(path, revive ? revive(value, toPathArray(path)) : (value as V))
       }
     } else {
-      trie.root = source.root
+      trie.root = copyNodes(source.root)
       trie.size = source.size
       if (revive) {
         trie.updateAll((value, path) => {
@@ -70,6 +70,12 @@ export class PathTrieMap<V> extends TrieMapOfPaths<V> {
   /** Makes an empty trie; `from` makes one with entries. */
   constructor() {
     super(Array)
+  }
+
+  /** Removes every path. */
+  override clear(): void {
+    super.clear()
+    this.root = createNode()
   }
 
   updateAll<U>(update: (value: V, path: readonly string[]) => U): PathTrieMap<U> {
@@ -96,12 +102,16 @@ export class PathTrieMap<V> extends TrieMapOfPaths<V> {
 
   /** Sets the value of the path, in place of the one it had. */
   override set(path: string | readonly string[], value: V): this {
-    return super.set(toSegments(path), value)
+    const segments = toSegments(path)
+    addNodes(this.root, segments)
+    return super.set(segments, value)
   }
 
   /** Sets the value that the function returns for the old one, which is undefined when the path has none. */
   override update(path: string | readonly string[], updateFunction: (oldValue: V | undefined) => V): this {
-    return super.update(toSegments(path), updateFunction)
+    const segments = toSegments(path)
+    addNodes(this.root, segments)
+    return super.update(segments, updateFunction)
   }
 
   /** Deletes exactly this path and leaves what is below it; false when it was not there. */
@@ -180,4 +190,40 @@ function createToPath<O extends PathOptions>(options?: O): (segments: string | r
           return (segments as readonly string[]).join('/')
         }
   ) as (segments: string | readonly string[]) => PathType<O>
+}
+
+/** A node without prototype: in a plain object the segment `__proto__` leads to `Object.prototype`. */
+function createNode<V>(): TrieNode<V> {
+  return Object.create(null) as TrieNode<V>
+}
+
+/** Adds the nodes of the path to the trie of `root`, before mnemonist makes them as plain objects. */
+function addNodes<V>(root: TrieNode<V>, segments: readonly string[]): void {
+  let node = root
+  for (const segment of segments) {
+    node = node[segment] ??= createNode()
+  }
+}
+
+/** Copies the node and all below it into nodes without prototype; a value is kept as it is. Without recursion. */
+function copyNodes<V>(root: TrieNode<V>): TrieNode<V> {
+  const rootCopy = createNode<V>()
+  const pending = [{ node: root, copy: rootCopy }]
+  for (let next = pending.pop(); next; next = pending.pop()) {
+    const { node, copy } = next
+    if (typeof node !== 'object' || node === null) {
+      throw new TypeError(
+        `PathTrieMap.from takes { root, size } with objects in objects as root, not ${String(node)}`
+      )
+    }
+    for (const [key, child] of Object.entries(node)) {
+      if (key === SENTINEL) {
+        copy[SENTINEL] = node[SENTINEL]
+      } else {
+        copy[key] = createNode()
+        pending.push({ node: child, copy: copy[key] })
+      }
+    }
+  }
+  return rootCopy
 }

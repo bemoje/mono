@@ -153,6 +153,57 @@ describe(PathTrieMap.name, () => {
           expect(loaded.get(String(i))).toBe(value)
         }
       })
+
+      it('should neither keep nor change what it is given', () => {
+        const root: TrieNode<number> = { a: { b: valueNode(1) } }
+        const loaded = PathTrieMap.from({ root, size: 1 }).set('a/b', 2).set('a/c', 3)
+        expect(root).toEqual({ a: { b: { '\0': 1 } } })
+        delete root.a
+        expect(sortedEntries(loaded)).toEqual([
+          ['a/b', 2],
+          ['a/c', 3],
+        ])
+      })
+
+      it('should take one of any depth', () => {
+        let root = valueNode(1)
+        for (let i = 0; i < 50_000; i++) {
+          root = { a: root }
+        }
+        expect(PathTrieMap.from({ root, size: 1 }).size).toBe(1)
+      })
+
+      it('should take names that an object has as any other, and only what is its own', () => {
+        const text =
+          '{"root":{"__proto__":{"isAdmin":{"\\u0000":1}},"constructor":{"prototype":{"isAdmin":{"\\u0000":2}}},"a":{"__proto__":{"\\u0000":3}}},"size":3}'
+        const before = [Object.prototype, Object].map(Object.getOwnPropertyDescriptors)
+        const loaded = PathTrieMap.from<number>(JSON.parse(text))
+        expect([...loaded.keys()].sort()).toEqual([
+          '__proto__/isAdmin',
+          'a/__proto__',
+          'constructor/prototype/isAdmin',
+        ])
+        loaded.set('__proto__/x', 4).set('a/__proto__/x', 5).set('constructor/x', 6)
+        expect([Object.prototype, Object].map(Object.getOwnPropertyDescriptors)).toEqual(before)
+        const root = Object.create({ inherited: valueNode(1) }) as TrieNode<number>
+        expect([...PathTrieMap.from({ root, size: 0 })]).toEqual([])
+      })
+    })
+
+    it('should throw for a root that is not objects in objects', () => {
+      const message = 'PathTrieMap.from takes { root, size } with objects in objects as root, not '
+      expect(() => {
+        // @ts-expect-error an object with paths as keys
+        return PathTrieMap.from({ 'a/b': 1 })
+      }).toThrow(new TypeError(`${message}undefined`))
+      expect(() => {
+        return PathTrieMap.from(JSON.parse('{"root":{"a":"b"},"size":1}'))
+      }).toThrow(new TypeError(`${message}b`))
+      for (const root of ['null', '{"a":null}', '{"a":{"\\u0000":1,"b":{"c":null}}}']) {
+        expect(() => {
+          return PathTrieMap.from(JSON.parse(`{"root":${root},"size":1}`))
+        }).toThrow(new TypeError(`${message}null`))
+      }
     })
   })
 
@@ -240,6 +291,38 @@ describe(PathTrieMap.name, () => {
       'toString/call',
       'hasOwnProperty',
     ]
+
+    it('should change neither Object nor its prototype', () => {
+      const before = [Object.prototype, Object, Object.prototype.toString].map(Object.getOwnPropertyDescriptors)
+      const trie = new PathTrieMap<number>()
+      for (const path of paths) {
+        trie.set(path, 1)
+        trie.update(path, () => {
+          return 2
+        })
+      }
+      expect({}).not.toHaveProperty('isAdmin')
+      for (const path of paths) {
+        expect(trie.delete(path)).toBe(true)
+      }
+      expect([Object.prototype, Object, Object.prototype.toString].map(Object.getOwnPropertyDescriptors)).toEqual(
+        before
+      )
+    })
+
+    it('should keep them as any other path', () => {
+      const trie = new PathTrieMap<string>()
+      for (const path of paths) {
+        trie.set(path, path)
+      }
+      expect(trie.size).toBe(paths.length)
+      expect([...trie.keys()].sort()).toEqual([...paths].sort())
+      expect(
+        paths.map((path) => {
+          return trie.get(path)
+        })
+      ).toEqual(paths)
+    })
 
     it('should find none in an empty trie, also after a clear', () => {
       const trie = PathTrieMap.from(Object.entries({ a: 1 }))
