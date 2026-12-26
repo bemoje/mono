@@ -186,19 +186,11 @@ describe(Command.name, () => {
         expect(result.opts.output).toBe('dist')
       })
 
-      it('should trim trailing undefined args when optional arg has no default', () => {
-        const cmd = new Command('test').addArgument('<input>').addArgument('[output]')
+      it('should give undefined for each optional argument that is left out and has no default', () => {
+        const cmd = new Command('test').addArgument('<input>').addArgument('[output]').addArgument('[log]')
 
         const result = cmd.parseArgv(['in.txt'])
-        // trailing undefined from the missing optional arg should be trimmed
-        expect(result.args).toEqual(['in.txt'])
-      })
-
-      it('should trim multiple trailing undefined args', () => {
-        const cmd = new Command('test').addArgument('<input>').addArgument('[opt1]').addArgument('[opt2]')
-
-        const result = cmd.parseArgv(['in.txt'])
-        expect(result.args).toEqual(['in.txt'])
+        expect(result.args).toStrictEqual(['in.txt', undefined, undefined])
       })
     })
   })
