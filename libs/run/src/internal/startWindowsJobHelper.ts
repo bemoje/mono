@@ -9,9 +9,9 @@ type Status = 'starting' | 'ready' | 'failed'
 
 /**
  * Starts the job helper (`WINDOWS_JOB_HELPER_SCRIPT`), a hidden Windows PowerShell, without waiting for it: what is
- * sent before it is ready waits in its stdin. It does not keep this process running. It is a child of this one in
- * node's own job, so when this process ends in any way, a forced kill included, Windows ends the helper, closes its
- * jobs, and ends what is in those that end with it.
+ * sent before it is ready waits in its stdin. A command is there once its function returns, however busy the thread is
+ * then. It does not keep this process running. It is a child of this one in node's own job, so when this process ends in
+ * any way, a forced kill included, Windows ends the helper, closes its jobs, and ends what is in those that end with it.
  *
  * Its status is read from the file it writes when asked while `'starting'`; `'failed'` where Windows PowerShell is
  * missing or in Constrained Language Mode, which does not allow Add-Type, and when the helper ends. It `canAsk` a child
@@ -68,7 +68,13 @@ export function startWindowsJobHelper(script = WINDOWS_JOB_HELPER_SCRIPT): {
   ;(helper.stdin as unknown as { unref: () => void }).unref()
   const send = (line: string) => {
     if (status !== 'failed') {
-      helper.stdin.write(`${line}\n`)
+      // Not `write`: while an earlier one completes, it holds the line back until the event loop turns, and what msys
+      // starts before its `add` is read is never found. `_write` hands it to Windows at once, in order, never blocking
+      helper.stdin._write(`${line}\n`, 'utf8', (error) => {
+        if (error) {
+          fail()
+        }
+      })
     }
   }
   return {

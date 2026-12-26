@@ -883,9 +883,12 @@ describe('the functions of run, as they start a child', { timeout: 4 * EVENT_LIM
   })
 
   describe('ending every process the child started', () => {
-    it.runIf(hasGitBash)(
-      'should end on Windows what Git Bash started, whose parent is gone, when the run times out',
-      async () => {
+    it.runIf(hasGitBash).each([
+      ['', 0],
+      [', also when the thread was busy right after the start', 300],
+    ])(
+      'should end on Windows what Git Bash started, whose parent is gone, when the run times out%s',
+      async (_when, busyMs) => {
         // msys starts a program by a process that exits: the program's parent id names a process that is gone
         // Each sleeps for longer than the test may take
         const marker = `3600.${process.pid}${Date.now() % 10_000}`
@@ -896,16 +899,21 @@ describe('the functions of run, as they start a child', { timeout: 4 * EVENT_LIM
         }
         holdClock()
         try {
+          // The job helper is sent its command in the same tick, just before that of the run
+          const before = runProgram(process.execPath, ['-e', ''])
           const running = runBashCommand(`sleep ${marker} & sleep ${marker}1 & wait`, [], {
             timeout: 1000,
             reject: false,
           })
+          Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, busyMs)
+          await before
           while (running.nodeChildProcess.exitCode === null && (await countSleeps()) < 2) {
             await sleep(50)
           }
           vi.advanceTimersByTime(1000)
           // Ended at once, not after `forceKillAfterDelay`: msys ignores Ctrl+C of a console that is not its terminal
-          expect((await running).timedOut).toBe(true)
+          // A process that is left holds the output, so that the run would not settle
+          expect(await Promise.race([running, sleep(EVENT_LIMIT_MS)])).toMatchObject({ timedOut: true })
           expect(await processesWhoseCommandLineHolds(marker)).toEqual([])
         } finally {
           ;(await processesWhoseCommandLineHolds(marker)).forEach(({ pid }) => {

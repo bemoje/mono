@@ -4,6 +4,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { afterEach } from 'vitest'
+import { beforeAll } from 'vitest'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'
@@ -19,6 +20,10 @@ const writeWhole = (file: string, value: string) => {
   return `Set-Content -LiteralPath "${file}.part" -Value "${value}"; Move-Item -LiteralPath "${file}.part" -Destination "${file}" -Force`
 }
 const WRITE_READY = writeWhole('$env:BEMOJE_RUN_JOB_HELPER_STATUS', 'ready')
+/** A script that says `ready`, then writes to `file` each time all lines it was sent so far, joined by a space. */
+const writesLines = (ready: string, file: string) => {
+  return `${writeWhole('$env:BEMOJE_RUN_JOB_HELPER_STATUS', ready)}\n$sent = @()\nwhile ($null -ne ($line = [Console]::In.ReadLine())) { $sent += $line; ${writeWhole(file, '$sent')} }`
+}
 const started: cp.ChildProcess[] = []
 const isAlive = (pid: number) => {
   try {
@@ -67,6 +72,10 @@ const waitUntilDoneBy = async (helper: ReturnType<typeof startWindowsJobHelper>)
 
 // Each test waits for several events, one after the other
 describe.runIf(isWindows)(startWindowsJobHelper.name, { timeout: 4 * EVENT_LIMIT_MS }, () => {
+  beforeAll(() => {
+    // Each helper adds one: node warns of a leak from the eleventh
+    process.setMaxListeners(20)
+  })
   afterEach(() => {
     return started.splice(0).forEach((child) => {
       return child.kill()
@@ -128,13 +137,31 @@ describe.runIf(isWindows)(startWindowsJobHelper.name, { timeout: 4 * EVENT_LIMIT
     })
   })
 
+  it('should hand over every command at once and in order, while the thread is busy', () => {
+    const lines = path.join(os.tmpdir(), `bemoje-run-lines-${process.pid}-${Date.now()}`)
+    const sent = 'add 7 100 1 end 7 release 8'
+    const readLines = () => {
+      return fs.existsSync(lines) ? fs.readFileSync(lines, 'utf8').trim() : ''
+    }
+    try {
+      const helper = startWindowsJobHelper(writesLines('ready', lines))
+      helper.add(7, 100, true)
+      helper.end(7)
+      expect(helper.waitWhileStarting(EVENT_LIMIT_MS)).toBe('ready')
+      helper.release(8)
+      // Never awaited: the event loop does not turn
+      for (const until = Date.now() + EVENT_LIMIT_MS; readLines() !== sent && Date.now() < until;) {
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20)
+      }
+      expect(readLines()).toBe(sent)
+    } finally {
+      fs.rmSync(lines, { force: true })
+    }
+  })
+
   it('should send ask only while ready and Ctrl+C is taken, as the helper found it', async () => {
     const lines = path.join(os.tmpdir(), `bemoje-run-ask-lines-${process.pid}-${Date.now()}`)
     const [linesOfNotTaken, linesOfTaken] = [`${lines}-0`, `${lines}-1`]
-    // Each time all lines so far, joined by a space
-    const writesLines = (ready: string, file: string) => {
-      return `${writeWhole('$env:BEMOJE_RUN_JOB_HELPER_STATUS', ready)}\n$sent = @()\nwhile ($null -ne ($line = [Console]::In.ReadLine())) { $sent += $line; ${writeWhole(file, '$sent')} }`
-    }
     try {
       const notTaken = startWindowsJobHelper(writesLines('ready 0', linesOfNotTaken))
       expect(notTaken.ask(7, 100)).toBe(false)
@@ -220,6 +247,17 @@ describe.runIf(isWindows)(startWindowsJobHelper.name, { timeout: 4 * EVENT_LIMIT
         return ends.status() === 'failed'
       })
     ).toBe(true)
+  })
+
+  it('should fail by a command that cannot be sent, before the end of the helper is heard of', () => {
+    const helper = startWindowsJobHelper(WRITE_READY)
+    expect(helper.waitWhileStarting(EVENT_LIMIT_MS)).toBe('ready')
+    // Never awaited: the event loop does not turn
+    for (const until = Date.now() + EVENT_LIMIT_MS; helper.status() === 'ready' && Date.now() < until;) {
+      helper.end(7)
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20)
+    }
+    expect(helper.status()).toBe('failed')
   })
 
   it('should leave no status file when this process exits, also one never read', async () => {
