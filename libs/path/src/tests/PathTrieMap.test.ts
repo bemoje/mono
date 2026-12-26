@@ -224,11 +224,13 @@ describe(PathTrieMap.name, () => {
       ['a/../b/.', 'b', ['b']],
       ['../a', '../a', ['..', 'a']],
       ['C:\\x\\', 'C:/x', ['C:', 'x']],
-      ['.', '.', ['.']],
-      ['', '.', ['.']],
+      ['.', '.', []],
+      ['', '.', []],
+      ['a/..', '.', []],
       ['/usr/bin', '/usr/bin', ['', 'usr', 'bin']],
       ['/usr//bin/', '/usr/bin', ['', 'usr', 'bin']],
-      ['/', '/', ['', '']],
+      ['/', '/', ['']],
+      ['//server/share', '//server/share', ['', '', 'server', 'share']],
     ])('should give %j back as %j', (path, string, segments) => {
       const trie = new PathTrieMap<number>().set(path, 1)
       expect([...trie.keys()]).toEqual([string])
@@ -249,13 +251,27 @@ describe(PathTrieMap.name, () => {
       expect([...new PathTrieMap<number>().set(segments, 1).keys()]).toEqual([string])
     })
 
-    it('should take segments with an empty first one as a relative path', () => {
-      const trie = PathTrieMap.from(Object.entries({ '/usr/bin': 1 }))
-      const [segments] = trie.keys({ array: true })
-      expect(segments).toEqual(['', 'usr', 'bin'])
-      expect(trie.has(segments!)).toBe(false)
-      expect(trie.set(segments!, 2).get('usr/bin')).toBe(2)
-      expect(trie.get('/usr/bin')).toBe(1)
+    it('should take the segments it gives back as the same path', () => {
+      const trie = PathTrieMap.from(
+        Object.entries({ '/usr/bin': 1, '/': 2, '.': 3, 'a': 4, '//server/share': 5, 'C:/': 6 })
+      )
+      for (const [segments, value] of trie.entries({ array: true })) {
+        expect(trie.get(segments)).toBe(value)
+      }
+      for (const [path, value] of trie) {
+        expect(trie.get(path)).toBe(value)
+      }
+      expect(trie.get(['', 'usr', 'bin'])).toBe(1)
+      expect(trie.get('usr/bin')).toBeUndefined()
+    })
+
+    it('should keep a value for the current folder and one for the root', () => {
+      const trie = new PathTrieMap<number>().set('.', 1).set('/', 2).set('a', 3)
+      expect(trie.size).toBe(3)
+      expect(trie.delete('')).toBe(true)
+      expect(trie.has('.')).toBe(false)
+      expect(trie.delete('/')).toBe(true)
+      expect([...trie]).toEqual([['a', 3]])
     })
 
     it('should tell apart what is not the same path', () => {
@@ -522,13 +538,17 @@ describe(PathTrieMap.name, () => {
       expect(trie.find('/c')).toEqual([['/c/d', 5]])
     })
 
-    it.each(['', '.', '/', []])(
-      'should return nothing for %j when it was not set, and entries everything',
-      (path) => {
-        expect(trie.find(path)).toEqual([])
-        expect([...trie.entries()]).toHaveLength(trie.size)
-      }
-    )
+    it.each(['', '.', []])('should return every entry for the current folder, written as %j', (path) => {
+      expect(trie.find(path)).toHaveLength(5)
+      expect(trie.find(path).sort()).toEqual([...trie.entries()].sort())
+    })
+
+    it('should return every absolute path for the root', () => {
+      expect(trie.find('/').sort()).toEqual([
+        ['/a', 4],
+        ['/c/d', 5],
+      ])
+    })
 
     it('should return segments with the array option', () => {
       expect(trie.find('/a', { array: true })).toEqual([[['', 'a'], 4]])
@@ -548,10 +568,7 @@ describe(PathTrieMap.name, () => {
     })
 
     it('should yield segments with the array option', () => {
-      expect([...trie[method]({ array: true })].sort()).toEqual([
-        ['', ''],
-        ['a', 'b'],
-      ])
+      expect([...trie[method]({ array: true })].sort()).toEqual([[''], ['a', 'b']])
       expectTypeOf(trie[method]({ array: true })).toEqualTypeOf<IterableIterator<string[]>>()
     })
   })

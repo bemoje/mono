@@ -20,7 +20,8 @@ const TrieMapOfPaths: new <V>(Token: new () => string[]) => TrieMap<string | rea
 
 /**
  * A TrieMap of paths, split as `toPathArray` does and given back joined with /, in no set order: `./a//b/../c/` is `a/c`,
- * and `''` is `.`. Case is kept. Segments are for relative paths: `['', 'usr']` is `usr`, so give `/usr` as a string.
+ * the current folder is `.` and the root is `/`. Case is kept. Segments are taken as `toPathArray` returns them:
+ * `['', 'usr']` is `/usr`.
  *
  * @example
  * ```ts
@@ -107,9 +108,12 @@ export class PathTrieMap<V> extends TrieMapOfPaths<V> {
 
   /** Sets the value of the path, in place of the one it had. */
   override set(path: string | readonly string[], value: V): this {
-    const segments = toSegments(path)
-    addNodes(this.root, segments)
-    return super.set(segments, value)
+    const node = addNodes(this.root, toSegments(path))
+    if (!(SENTINEL in node)) {
+      this.size++
+    }
+    node[SENTINEL] = value
+    return this
   }
 
   /** Sets the value that the function returns for the old one, which is undefined when the path has none. */
@@ -128,9 +132,8 @@ export class PathTrieMap<V> extends TrieMapOfPaths<V> {
   }
 
   /**
-   * The entries at the path and below it, for a path that was set or leads to one; an empty array for any other. For
-   * everything there is `entries`: `.` does not lead to the relative paths, nor `/` to the absolute ones.
-   * With `{ array: true }` each path is an array of segments.
+   * The entries at the path and below it, for a path that was set or leads to one; an empty array for any other. `.`
+   * gives every entry, and `/` every absolute path. With `{ array: true }` each path is an array of segments.
    */
   override find<O extends PathOptions = { array?: false }>(
     path: string | readonly string[],
@@ -191,9 +194,18 @@ function createToPath<O extends PathOptions>(options?: O): (segments: string | r
           return segments as readonly string[]
         }
       : (segments: string | readonly string[]) => {
-          return (segments as readonly string[]).join('/')
+          return toPathString(segments as readonly string[])
         }
   ) as (segments: string | readonly string[]) => PathType<O>
+}
+
+/** The segments as one path: `.` for none, which is the current folder, and `/` for the root. */
+function toPathString(segments: readonly string[]): string {
+  if (segments.length === 0) {
+    return '.'
+  }
+  const isRoot = segments.length === 1 && segments[0] === ''
+  return isRoot ? '/' : segments.join('/')
 }
 
 /** A node without prototype: in a plain object the segment `__proto__` leads to `Object.prototype`. */
@@ -201,12 +213,13 @@ function createNode<V>(): TrieNode<V> {
   return Object.create(null) as TrieNode<V>
 }
 
-/** Adds the nodes of the path to the trie of `root`, before mnemonist makes them as plain objects. */
-function addNodes<V>(root: TrieNode<V>, segments: readonly string[]): void {
+/** Adds the nodes of the path that the trie of `root` does not have, and returns the last one. */
+function addNodes<V>(root: TrieNode<V>, segments: readonly string[]): TrieNode<V> {
   let node = root
   for (const segment of segments) {
     node = node[segment] ??= createNode()
   }
+  return node
 }
 
 /** Copies the node and all below it into nodes without prototype, and counts the values. Without recursion. */

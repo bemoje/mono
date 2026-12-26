@@ -8,7 +8,7 @@ Cross-platform path utilities extending upath with validation, manipulation, and
 
 <!-- EXPORTS_START generated, overwritten -->
 
-- [**PathTrieMap**](./src/PathTrieMap.ts): A TrieMap of paths, split as `toPathArray` does and given back joined with /, in no set order: `./a//b/../c/` is `a/c`, and `''` is `.`. Case is kept. Segments are for relative paths: `['', 'usr']` is `usr`, so give `/usr` as a string.
+- [**PathTrieMap**](./src/PathTrieMap.ts): A TrieMap of paths, split as `toPathArray` does and given back joined with /, in no set order: `./a//b/../c/` is `a/c`, the current folder is `.` and the root is `/`. Case is kept. Segments are taken as `toPathArray` returns them: `['', 'usr']` is `/usr`.
 - [**cwd**](./src/cwd.ts): Join paths starting from process.cwd()
 - [**dirnameDeep**](./src/dirnameDeep.ts): Returns the absolute path of the parent directory of the given path.
 - [**filename**](./src/filename.ts): Returns the filename without its extension.
@@ -24,7 +24,7 @@ Cross-platform path utilities extending upath with validation, manipulation, and
 - [**root**](./src/root.ts): Returns the root directory of a given path.
 - [**suffixFilename**](./src/suffixFilename.ts): Append string to the end of the filename.
 - [**toCwdRelative**](./src/toCwdRelative.ts): Solve the relative path from the process.cwd() path to the {p} path. At times we have two absolute paths, and we need to derive the relative path from one to the other. This is actually the reverse transform of path.resolve.
-- [**toPathArray**](./src/toPathArray.ts): Converts a path string or array of path segments into an array of path segments, normalized with upath.
+- [**toPathArray**](./src/toPathArray.ts): Splits a path, a string or segments, into its segments, the same on every platform. Both separators split, `.` and empty segments go, and `..` takes the segment before it. The current folder is `[]` and the root is `['']`: an absolute path starts with an empty segment, and a path to a server with two.
 - [**toWin32**](./src/toWin32.ts): Ensures win32 backslashes are used instead of forward slashes.
 
 <!-- EXPORTS_END -->
