@@ -40,6 +40,12 @@ describe(readCsvFile.name, () => {
     ])
   })
 
+  it('should read a file that starts with a byte order mark, as Excel writes', async () => {
+    await fs.writeFile(filepath, '\uFEFFname,age\r\nAda,36\r\n')
+
+    expect(await readCsvFile(filepath, {})).toEqual([{ name: 'Ada', age: '36' }])
+  })
+
   it('should read no rows from an empty file', async () => {
     await fs.writeFile(filepath, '')
 
