@@ -5,7 +5,7 @@
   "keywords": [],
   "packageManager": "yarn@4.19.0",
   "type": "module",
-  "private": true,
+  "private": false,
   "module": "src/index.ts",
   "sideEffects": false,
   "publishConfig": {
