@@ -1,3 +1,4 @@
+import type { TrieNode } from '../types/TrieNode'
 import { PathTrieMap } from '../PathTrieMap'
 import assert from 'node:assert'
 import { describe } from 'vitest'
@@ -44,8 +45,8 @@ describe(PathTrieMap.name, () => {
   })
 
   describe(PathTrieMap.from.name, () => {
-    it('should take an object with paths as keys', () => {
-      const trie = PathTrieMap.from({ 'a/b': 1, 'a\\c': 2 })
+    it('should take the entries of an object', () => {
+      const trie = PathTrieMap.from(Object.entries({ 'a/b': 1, 'a\\c': 2 }))
       expectTypeOf(trie).toEqualTypeOf<PathTrieMap<number>>()
       expect(sortedEntries(trie)).toEqual([
         ['a/b', 1],
@@ -72,8 +73,97 @@ describe(PathTrieMap.name, () => {
     })
 
     it('should take any iterable of pairs, as the entries of another trie', () => {
-      const trie = PathTrieMap.from({ 'a/b': 1, '/c': 2 })
-      expect(sortedEntries(PathTrieMap.from(trie))).toEqual(sortedEntries(trie))
+      const trie = PathTrieMap.from(Object.entries({ 'a/b': 1, '/c': 2 }))
+      const copy = PathTrieMap.from(trie)
+      expectTypeOf(copy).toEqualTypeOf<PathTrieMap<number>>()
+      expect(sortedEntries(copy)).toEqual(sortedEntries(trie))
+      copy.set('a/b', 3).delete('/c')
+      expect(trie.get('a/b')).toBe(1)
+      expect(trie.has('/c')).toBe(true)
+    })
+
+    describe('the root node', () => {
+      const trie = PathTrieMap.from(
+        Object.entries({ '/usr/bin': 1, '/': 2, 'root/src': 3, 'root': 4, 'C:/': 5, '.': 6 })
+      )
+
+      it('should load a trie that was saved as JSON', () => {
+        const text = JSON.stringify(trie)
+        const again = PathTrieMap.from(JSON.parse(text))
+        expect(sortedEntries(again)).toEqual(sortedEntries(trie))
+        expect(again.size).toBe(6)
+        expect(again.get('/usr/bin')).toBe(1)
+        expect(again.get('root/src')).toBe(3)
+        expect(again.get('C:/')).toBe(5)
+      })
+
+      it('should load a trie with nothing but a folder named root', () => {
+        const text = JSON.stringify(PathTrieMap.from([['root/src/a.ts', 1]]))
+        expect(text).toBe('{"root":{"src":{"a.ts":{"\\u0000":1}}}}')
+        expect([...PathTrieMap.from(JSON.parse(text))]).toEqual([['root/src/a.ts', 1]])
+      })
+
+      it('should take an empty one', () => {
+        expect(PathTrieMap.from({}).size).toBe(0)
+      })
+
+      it('should keep a value as it is, also one that looks like a node', () => {
+        const values = [{ '\0': 1 }, { x: { '\0': 1 } }, ['x'], null, undefined, 0]
+        const loaded = PathTrieMap.from<unknown>(Object.fromEntries(values.map(valueNode).entries()))
+        expect(loaded.size).toBe(values.length)
+        for (const [i, value] of values.entries()) {
+          expect(loaded.get(String(i))).toBe(value)
+        }
+      })
+
+      it('should neither keep nor change what it is given', () => {
+        const root: TrieNode<number> = { a: { b: valueNode(1) } }
+        const loaded = PathTrieMap.from(root).set('a/b', 2).set('a/c', 3)
+        expect(root).toEqual({ a: { b: { '\0': 1 } } })
+        delete root.a
+        expect(sortedEntries(loaded)).toEqual([
+          ['a/b', 2],
+          ['a/c', 3],
+        ])
+      })
+
+      it('should take one of any depth', () => {
+        let root = valueNode(1)
+        for (let i = 0; i < 50_000; i++) {
+          root = { a: root }
+        }
+        expect(PathTrieMap.from(root).size).toBe(1)
+      })
+
+      it('should take names that an object has as any other, and only what is its own', () => {
+        const text =
+          '{"__proto__":{"isAdmin":{"\\u0000":1}},"constructor":{"prototype":{"isAdmin":{"\\u0000":2}}},"a":{"__proto__":{"\\u0000":3}}}'
+        const before = [Object.prototype, Object].map(Object.getOwnPropertyDescriptors)
+        const loaded = PathTrieMap.from(JSON.parse(text) as TrieNode<number>)
+        expect([...loaded.keys()].sort()).toEqual([
+          '__proto__/isAdmin',
+          'a/__proto__',
+          'constructor/prototype/isAdmin',
+        ])
+        loaded.set('__proto__/x', 4).set('a/__proto__/x', 5)
+        expect([Object.prototype, Object].map(Object.getOwnPropertyDescriptors)).toEqual(before)
+        const inherits = Object.create({ inherited: valueNode(1) }) as TrieNode<number>
+        expect(PathTrieMap.from(inherits).size).toBe(0)
+      })
+    })
+
+    it('should refuse what is neither, and say what it takes', () => {
+      const message =
+        'PathTrieMap.from takes an iterable of [path, value], or the root node of a trie: objects in objects, not '
+      expect(() => {
+        // @ts-expect-error an object with paths as keys
+        return PathTrieMap.from({ 'a/b': 1 })
+      }).toThrow(new TypeError(`${message}1`))
+      for (const text of ['null', '{"a":null}', '{"a":{"\\u0000":1,"b":{"c":null}}}']) {
+        expect(() => {
+          return PathTrieMap.from(JSON.parse(text))
+        }).toThrow(new TypeError(`${message}null`))
+      }
     })
   })
 
@@ -112,7 +202,7 @@ describe(PathTrieMap.name, () => {
     })
 
     it('should take segments with an empty first one as a relative path', () => {
-      const trie = PathTrieMap.from({ '/usr/bin': 1 })
+      const trie = PathTrieMap.from(Object.entries({ '/usr/bin': 1 }))
       const [segments] = trie.keys({ array: true })
       expect(segments).toEqual(['', 'usr', 'bin'])
       expect(trie.has(segments!)).toBe(false)
@@ -195,7 +285,7 @@ describe(PathTrieMap.name, () => {
     })
 
     it('should find none in an empty trie, also after a clear', () => {
-      const trie = PathTrieMap.from({ a: 1 })
+      const trie = PathTrieMap.from(Object.entries({ a: 1 }))
       trie.clear()
       for (const path of paths) {
         expect(trie.has(path)).toBe(false)
@@ -207,7 +297,7 @@ describe(PathTrieMap.name, () => {
 
     it('should throw for a segment that is a NUL character, which would lead into a value', () => {
       const value = { secret: 1 }
-      const trie = PathTrieMap.from({ a: value })
+      const trie = PathTrieMap.from(Object.entries({ a: value }))
       expect(() => {
         return trie.set('a/\0/__proto__/isAdmin', value)
       }).toThrow(TypeError)
@@ -240,7 +330,7 @@ describe(PathTrieMap.name, () => {
 
   describe(PathTrieMap.prototype.get.name, () => {
     it('should return the value, and undefined for a path with none', () => {
-      const trie = PathTrieMap.from({ 'a/b': 1 })
+      const trie = PathTrieMap.from(Object.entries({ 'a/b': 1 }))
       expect(trie.get('a/b')).toBe(1)
       expect(trie.get('a\\b')).toBe(1)
       expect(trie.get(['a', 'b'])).toBe(1)
@@ -282,7 +372,7 @@ describe(PathTrieMap.name, () => {
 
   describe(PathTrieMap.prototype.delete.name, () => {
     it('should delete the path alone, and say whether there was one', () => {
-      const trie = PathTrieMap.from({ 'a': 1, 'a/b': 2, 'a/b/c': 3, 'a/d': 4 })
+      const trie = PathTrieMap.from(Object.entries({ 'a': 1, 'a/b': 2, 'a/b/c': 3, 'a/d': 4 }))
       expect(trie.delete('a\\b')).toBe(true)
       expect(trie.delete(['a', 'b'])).toBe(false)
       expect(trie.delete('a/d/')).toBe(true)
@@ -307,7 +397,7 @@ describe(PathTrieMap.name, () => {
 
   describe(PathTrieMap.prototype.clear.name, () => {
     it('should empty the trie, which can then be used again', () => {
-      const trie = PathTrieMap.from({ 'a/b': 1 })
+      const trie = PathTrieMap.from(Object.entries({ 'a/b': 1 }))
       trie.clear()
       expect(trie.size).toBe(0)
       expect([...trie]).toEqual([])
@@ -316,7 +406,7 @@ describe(PathTrieMap.name, () => {
   })
 
   describe(PathTrieMap.prototype.find.name, () => {
-    const trie = PathTrieMap.from({ 'a': 1, 'a/b': 2, 'ab': 3, '/a': 4, '/c/d': 5 })
+    const trie = PathTrieMap.from(Object.entries({ 'a': 1, 'a/b': 2, 'ab': 3, '/a': 4, '/c/d': 5 }))
 
     it('should return the path and what is below it, and not what only starts with the same text', () => {
       const expected = [
@@ -351,7 +441,7 @@ describe(PathTrieMap.name, () => {
   })
 
   describe.each(['keys', 'prefixes'] as const)('%s', (method) => {
-    const trie = PathTrieMap.from({ 'a/b': 1, '/': 2 })
+    const trie = PathTrieMap.from(Object.entries({ 'a/b': 1, '/': 2 }))
 
     it('should yield each path', () => {
       expect([...trie[method]()].sort()).toEqual(['/', 'a/b'])
@@ -369,14 +459,14 @@ describe(PathTrieMap.name, () => {
 
   describe(PathTrieMap.prototype.values.name, () => {
     it('should yield each value, in the order of the keys', () => {
-      const trie = PathTrieMap.from({ 'a/b': 'a/b', 'a': 'a', 'c': 'c' })
+      const trie = PathTrieMap.from(Object.entries({ 'a/b': 'a/b', 'a': 'a', 'c': 'c' }))
       expect([...trie.values()]).toEqual([...trie.keys()])
       expectTypeOf(trie.values()).toEqualTypeOf<IterableIterator<string>>()
     })
   })
 
   describe(PathTrieMap.prototype.entries.name, () => {
-    const trie = PathTrieMap.from({ 'a/b': 1 })
+    const trie = PathTrieMap.from(Object.entries({ 'a/b': 1 }))
 
     it('should yield each path with its value', () => {
       expect([...trie.entries()]).toEqual([['a/b', 1]])
@@ -397,7 +487,7 @@ describe(PathTrieMap.name, () => {
 
   describe('[Symbol.iterator]', () => {
     it('should yield the entries, with paths as strings', () => {
-      const trie = PathTrieMap.from({ 'a/b': 1 })
+      const trie = PathTrieMap.from(Object.entries({ 'a/b': 1 }))
       expect([...trie]).toEqual([['a/b', 1]])
       expect(new Map(trie)).toEqual(new Map([['a/b', 1]]))
       expectTypeOf([...trie]).toEqualTypeOf<Array<[string, number]>>()
@@ -406,23 +496,16 @@ describe(PathTrieMap.name, () => {
 
   describe(PathTrieMap.prototype.inspect.name, () => {
     it('should show the entries, in console.log too', () => {
-      const trie = PathTrieMap.from({ 'a/b': 1 })
+      const trie = PathTrieMap.from(Object.entries({ 'a/b': 1 }))
       expect([...trie.inspect()]).toEqual([['a/b', 1]])
       expect(inspect(trie)).toContain("[ 'a/b', 1 ]")
     })
   })
-
-  describe(PathTrieMap.prototype.toJSON.name, () => {
-    it('should give an object that makes the same trie', () => {
-      const trie = PathTrieMap.from({ 'a/b': 1, 'a': 2, '/': 3, 'c/d': 4 }).set('__proto__', 5)
-      const json = JSON.stringify(trie)
-      expect(JSON.stringify(PathTrieMap.from({ 'a/b': 1 }))).toBe('{"a/b":1}')
-      expect(sortedEntries(PathTrieMap.from(JSON.parse(json) as Record<string, number>))).toEqual(
-        sortedEntries(trie)
-      )
-    })
-  })
 })
+
+function valueNode<V>(value: V): TrieNode<V> {
+  return { '\0': value } as TrieNode<V>
+}
 
 function sortedEntries<V>(trie: PathTrieMap<V>): Array<[string, V]> {
   return [...trie].sort(([a], [b]) => {
