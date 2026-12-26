@@ -14,7 +14,10 @@ import { vi } from 'vitest'
 
 const isWindows = process.platform === 'win32'
 
-describe('the synchronous functions of run', () => {
+/** Only for a child that never ends: a busy machine takes seconds to start one, and a test starts several. */
+const CHILDREN_LIMIT_MS = 120_000
+
+describe('the synchronous functions of run', { timeout: CHILDREN_LIMIT_MS }, () => {
   afterEach(() => {
     vi.restoreAllMocks()
     vi.unstubAllEnvs()
