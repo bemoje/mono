@@ -30,9 +30,9 @@ import { withBuildTsconfig } from './withBuildTsconfig'
  *
  * How it is built is read from the `devkit.build` field of the app's package.json (`Workspace.buildOptions`): whether its
  * dependencies are bundled, which stay external, which are imported only where they happen to be installed, which
- * files are published as they are, and which names the bin has beside that of the folder. Whatever it says, the workspaces of this repo are always bundled: an app carries
- * everything of the repo that it uses in its one file. The build fails if the bundle still imports one, or imports a
- * package that the published package.json does not list.
+ * files are published as they are, and which names the bin has beside that of the folder. Whatever it says, the
+ * workspaces of this repo are always bundled: an app carries everything of the repo that it uses in its one file. The
+ * build fails if the bundle still imports one, or imports a package that the published package.json does not list.
  *
  * A build is skipped when the app is private, when .dist holds a build of the files as they are now, and in CI when
  * the version is already on npm. `force` builds anyway, but not an app that is private. tsup is loaded only here:

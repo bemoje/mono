@@ -18,6 +18,10 @@ export async function promptRepo(dirpaths: readonly string[], search = ''): Prom
     filter: (text, option) => {
       return hasInName(option.value, text)
     },
+    // Enter with no match picks nothing, which would end the prompt without a word
+    validate: (dirpath) => {
+      return dirpath ? undefined : 'Change the search to pick a repo, or leave with esc.'
+    },
   })
   return isCancel(picked) ? undefined : picked
 }

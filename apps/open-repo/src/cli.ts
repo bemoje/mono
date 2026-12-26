@@ -19,12 +19,8 @@ export const cli = new Command('open-repo')
     return cmd
       .setSummary('Open a repo in the editor: at once when the name picks one, else in a prompt.')
       .addArgument('[name]', { description: 'The name of the repo, or a part of it.' })
-      .setAction(
-        (ctx) => {
-          return openRepo(ctx.args[0], ctx.logger)
-        },
-        // The context alone: without a name, the options would come in its place
-        { onlyCtx: true }
-      )
+      .setAction((name, _opts, ctx) => {
+        return openRepo(name, ctx.logger)
+      })
   })
   .addCommand('config', configCommand(configFile))
