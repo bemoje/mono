@@ -216,7 +216,7 @@ server.kill() // error.isTerminated
 
 The child is sent SIGTERM (`killSignal`), which it may answer, and `forceKillAfterDelay` ends it if it stays. What it started is ended once it is gone, also when it answered by exiting. On Windows SIGINT and SIGTERM are a real Ctrl+C, which node tells as SIGINT, to a hidden child that can be asked (see [Limits](#limits)).
 
-When this process ends, the children still running end with it. `killDescendants: false` ends only the child.
+When this process ends, the children still running end with it. `killDescendants: false` ends only the child. `cleanup: false` leaves them running, but not on Windows, where node ends every child that is not `detached`.
 
 `background: true` starts a child that goes on when this process ends, and that this process does not wait for. Its output goes nowhere unless given: a `{ file }` is written by the child itself. A piped stream, `onLine` or an IPC channel is an error, as each would keep this process waiting:
 

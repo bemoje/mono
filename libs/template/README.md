@@ -20,7 +20,8 @@ A TypeScript template engine with schema validation and pluggable rendering stra
 For simple string templates with pass-through behavior:
 
 ```typescript
-import { StringTemplateStrategy } from '@bemoje/template'
+import { StringTemplateStrategy, Template } from '@bemoje/template'
+import { Type } from '@sinclair/typebox'
 
 const strategy = new StringTemplateStrategy()
 const template = new Template({
@@ -35,7 +36,8 @@ const template = new Template({
 For structured JSON templates with pretty-printing:
 
 ```typescript
-import { JsonFileTemplateStrategy } from '@bemoje/template'
+import { JsonFileTemplateStrategy, Template } from '@bemoje/template'
+import { Type } from '@sinclair/typebox'
 
 const strategy = new JsonFileTemplateStrategy(
   Type.Object({ name: Type.String(), version: Type.String(), author: Type.String() })
@@ -60,7 +62,8 @@ const result = template.render({ packageName: 'my-package' })
 For multi-line text templates (arrays of strings):
 
 ```typescript
-import { TextFileTemplateStrategy } from '@bemoje/template'
+import { Template, TextFileTemplateStrategy } from '@bemoje/template'
+import { Type } from '@sinclair/typebox'
 
 const strategy = new TextFileTemplateStrategy()
 const template = new Template({

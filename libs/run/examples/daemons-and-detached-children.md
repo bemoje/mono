@@ -111,19 +111,21 @@ try {
 }
 ```
 
-## A child that stays when this process ends, but is not detached
+## A short task that finishes without this process
 
-`cleanup: false` only switches off the ending on exit. Use it for a short task that should finish even if the script is closed.
+`background: true` starts it, and this process does not wait for it.
 
 ```ts
-const upload = runFile('scripts/upload-report.ts', [], { cleanup: false, stdio: 'ignore' })
-upload.catch(() => {})
+runFile('scripts/upload-report.ts', [], { background: true })
 ```
+
+`cleanup: false` is not the way: it only switches off the ending on exit. Off Windows the child then goes on; on Windows node still ends it when this process ends, as it does every child that is not `detached`.
 
 ## What ends with this process
 
-| Child            | When this process ends                 |
-| ---------------- | -------------------------------------- |
-| started normally | it ends, with every process it started |
-| `cleanup: false` | it goes on                             |
-| `detached: true` | it goes on                             |
+| Child              | When this process ends                            |
+| ------------------ | ------------------------------------------------- |
+| started normally   | it ends, with every process it started            |
+| `cleanup: false`   | it goes on; on Windows it ends all the same       |
+| `detached: true`   | it goes on                                        |
+| `background: true` | it goes on, and this process does not wait for it |
