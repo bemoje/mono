@@ -15,7 +15,8 @@
     "tsup": "^9.0.0"
   },
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./splitSentences": "./src/splitSentences.ts"
   },
   "dependencies": {
     "sentence-splitter": "^5.1.0"

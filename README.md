@@ -324,7 +324,7 @@ The workspaces, found by the globs of `workspaces` in [`package.json`](/package.
 
 <!-- WORKSPACES_START generated, overwritten -->
 
-- lib (`libs/`): array, cli, cli-config, composition, config, crypto, date, decorators, eslint, fn, fs, is, iter, map, node, number, object, os, path, profiler, prompt, queue, regex, run, spreadsheet, stacktrace, string, table, tags, template, terminal, tschema, types
+- lib (`libs/`): array, cli, cli-config, composition, config, crypto, date, decorators, eslint, fn, fs, is, iter, map, node, number, object, os, path, profiler, prompt, queue, regex, run, spreadsheet, stacktrace, string, table, tags, template, terminal, text, tschema, types
 - app (`apps/`): bfind, linkedin-resume, pkg-runner
 - dev (`dev/`): devkit, playground, work
 
@@ -387,6 +387,7 @@ In [`dev/`](/dev/): they run from their source and are never built or published.
 - [**libs/tags**](/libs/tags/README.md): Typed tags for paths: each tag a glob, a list of globs, or made of other tags; a list of paths tagged once, asked by small queries, and said as globs where a tool needs patterns.
 - [**libs/template**](/libs/template/README.md): A TypeScript template engine with schema validation and pluggable rendering strategies.
 - [**libs/terminal**](/libs/terminal/README.md): Terminal utilities for interactive prompts, tables and display management.
+- [**libs/text**](/libs/text/README.md): Utilities for natural-language text: split it into sentences.
 - [**libs/tschema**](/libs/tschema/README.md): TypeScript schema validation utilities based on TypeBox.
 
 <!-- EXPORTED_MODULES_END -->
