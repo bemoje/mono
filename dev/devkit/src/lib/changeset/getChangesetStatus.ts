@@ -9,6 +9,7 @@ import type { PackageJson } from '@bemoje/types/PackageJson'
 import type { UnreleasedChanges } from './UnreleasedChanges'
 import type { Workspace } from '../../repo/workspaces/Workspace'
 import type { WorkspacePackageJson } from '../../repo/workspaces/WorkspacePackageJson'
+import { findReleaseCommit } from './findReleaseCommit'
 import fs from 'fs-extra'
 import { getChangesetVerdict } from './getChangesetVerdict'
 import { getPackageJsonPublishedFields } from '../build/getPackageJsonPublishedFields'
@@ -18,6 +19,7 @@ import { getWorkspaceDependencyClosure } from '../../repo/workspaces/getWorkspac
 import { getWorkspaces } from '../../repo/workspaces/getWorkspaces'
 import { hasExtnamePrefix } from '../../repo/files/hasExtnamePrefix'
 import { hashOfFile } from '../../repo/files/hashOfFile'
+import { isVersionRaised } from './isVersionRaised'
 import { readChangesets } from './readChangesets'
 import { readSeenMarks } from './readSeenMarks'
 import { runProgramSync } from '@bemoje/run/runProgramSync'
@@ -31,8 +33,6 @@ const ORDER: ChangesetVerdict[] = [
   'ok: seen',
 ]
 const EMPTY_TREE = '4b825dc642cb6eb9a060e54bf8d69288fbee4904'
-// The line of a package.json that a release changes
-const VERSION_LINE = String.raw`^\s*"version":`
 // What a build reads of a workspace's folder besides src and package.json. An app's build settings can name more files,
 // which are published as they are (devkit.build.copy).
 const BUILD_FILES = [repo.workspace.readme, repo.workspace.tsconfig, repo.workspace.tsupConfig]
@@ -44,7 +44,8 @@ const SHARED_ROOT_FIELDS = ['dependencies', 'devDependencies', 'repository', 'au
  * Tells, for every published workspace of the repo (a lib or an app that is not private), whether it has
  * something unreleased and whether a changeset or a version bumped by hand accounts for it.
  *
- * Unreleased is what its build reads and that differs from the commit that last changed its version: the files of its
+ * Unreleased is what its build reads and that differs from the commit of its last release (`findReleaseCommit`: a
+ * commit that lowered its version is none): the files of its
  * src folder that are published (not tests, example files, benchmarks and temp files), its README.md, tsconfig.json and
  * tsup.config.ts, the files its build settings publish as they are (`devkit.build.copy`), the
  * fields of its package.json that reach the published one (`getPackageJsonPublishedFields`, the version apart) and its
@@ -57,7 +58,8 @@ const SHARED_ROOT_FIELDS = ['dependencies', 'devDependencies', 'repository', 'au
  *
  * - `NEEDS A CHANGESET`: something unreleased, and no changeset names it.
  * - `ok: changeset`: a changeset names it.
- * - `ok: bumped by hand`: its version in package.json is not the committed one.
+ * - `ok: bumped by hand`: its version in package.json is higher than the committed one. A lowered one is no bump, and
+ *   neither is one where either of the two is missing or not valid semver.
  * - `ok: seen`: only files changed, and each is named in a mark of `changeset seen` with the content it has now, made
  *   against the release it is at (`getSeenWhy`). A mark never counts for a changeset or a bump by hand.
  * - `DOUBLE BUMP`: bumped by hand and still named in a changeset that was written before the bump, so that
@@ -73,13 +75,11 @@ export function getChangesetStatus(options: { sharedBuildFiles: string[] }): Cha
   const git = (...args: string[]) => {
     return runProgramSync('git', args, { cwd: root }).stdout
   }
-  // The last commit that changed a version line of the given files: '' when none did, or there is no commit at all
-  const lastVersionCommit = (...files: string[]) => {
-    try {
-      return git('log', '-1', '--format=%H', '-G', VERSION_LINE, '--', ...files)
-    } catch {
-      return ''
-    }
+  const releaseCommitOf = (...released: Workspace[]) => {
+    const versions = released.map((ws) => {
+      return [ws.packageJsonPath, ws.packageJson.version]
+    })
+    return findReleaseCommit(Object.fromEntries(versions), git)
   }
   const lines = (text: string) => {
     return text.split('\n').filter(Boolean)
@@ -124,7 +124,7 @@ export function getChangesetStatus(options: { sharedBuildFiles: string[] }): Cha
   const findUnreleased = (workspace: Workspace): UnreleasedChanges => {
     const dir = workspace.path
     const pkg = workspace.packageJson
-    const versionCommit = lastVersionCommit(workspace.packageJsonPath)
+    const versionCommit = releaseCommitOf(workspace)
     const bundledLibs = workspace.kind === 'app' ? getWorkspaceDependencyClosure(workspace) : []
     // Each with the slash that ends it, so that a path in it starts with it
     const srcDirOf = (ws: Workspace) => {
@@ -207,7 +207,7 @@ export function getChangesetStatus(options: { sharedBuildFiles: string[] }): Cha
     releasedAt[workspace.name] = unreleased.versionCommit
     const named = changesets.get(workspace.name) ?? []
     const committed = packageJsonAt('HEAD', workspace.path)
-    const bumpedFrom = committed && committed.version !== pkg.version ? committed.version : undefined
+    const bumpedFrom = isVersionRaised(committed?.version, pkg.version) ? committed!.version : undefined
     const { versionCommit } = unreleased
     const bumpedAfter = named.filter((cs) => {
       return (
@@ -248,13 +248,8 @@ export function getChangesetStatus(options: { sharedBuildFiles: string[] }): Cha
   })
 
   // What every build reads: since the last release of any lib or app
-  const commit = workspaces.length
-    ? lastVersionCommit(
-        ...workspaces.map((ws) => {
-          return ws.packageJsonPath
-        })
-      )
-    : ''
+  // Without a file, git would log the whole repo
+  const commit = workspaces.length ? releaseCommitOf(...workspaces) : ''
   let shared: ChangesetStatus['shared']
   if (commit) {
     const changed = options.sharedBuildFiles.length

@@ -1,6 +1,6 @@
 /** What of a workspace is not in its last release. */
 export interface UnreleasedChanges {
-  /** The commit that last changed its version, or '' when none did. */
+  /** The commit of its last release (`findReleaseCommit`), or '' when it has none. */
   versionCommit: string
   /** The files of its own src folder that a build publishes and that changed, as paths from the repo root. */
   ownSrc: string[]
