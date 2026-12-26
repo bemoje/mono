@@ -1,7 +1,7 @@
 import repo from '../../../../../repo.config.ts'
+import { cruiseImports } from './cruiseImports'
 import { enhancedResolveOptionsFor } from './enhancedResolveOptionsFor'
 import { getDependencyName } from '../packages/getDependencyName'
-import { loadDependencyCruiser } from './loadDependencyCruiser'
 import upath from 'upath'
 
 /**
@@ -24,13 +24,11 @@ export async function getImportedPackageNames(
   }
   const base = upath.resolve(baseDir)
 
-  const { cruise } = await loadDependencyCruiser()
-
-  const { output } = await cruise(
-    filepaths.map((filepath) => {
+  const modules = await cruiseImports({
+    entries: filepaths.map((filepath) => {
       return upath.relative(base, upath.resolve(base, filepath))
     }),
-    {
+    options: {
       baseDir: base,
       // A declaration file imports types only, and those count
       tsPreCompilationDeps: true,
@@ -39,14 +37,11 @@ export async function getImportedPackageNames(
       // node_modules too: it is not followed
       preserveSymlinks: true,
       enhancedResolveOptions: enhancedResolveOptionsFor('node'),
-    }
-  )
-  if (typeof output === 'string') {
-    throw new TypeError('Expected dependency-cruiser to return its result as an object.')
-  }
+    },
+  })
 
   const names = new Set<string>()
-  for (const { dependencies } of output.modules) {
+  for (const { dependencies } of modules) {
     for (const { module: specifier, coreModule } of dependencies) {
       const isPath = specifier.startsWith('.') || upath.isAbsolute(specifier)
       if (!coreModule && !isPath) {

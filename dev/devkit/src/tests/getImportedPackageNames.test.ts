@@ -1,19 +1,16 @@
+import { cruiseImports } from '../repo/graph/cruiseImports'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { getImportedPackageNames } from '../repo/graph/getImportedPackageNames'
 import { it } from 'vitest'
-import { loadDependencyCruiser } from '../repo/graph/loadDependencyCruiser'
 import { vi } from 'vitest'
 
-vi.mock('../repo/graph/loadDependencyCruiser')
+vi.mock('../repo/graph/cruiseImports')
 
 type Dependency = { module: string; coreModule?: boolean }
 
-const cruise = vi.fn()
-
 async function namesImporting(dependencies: Dependency[]) {
-  cruise.mockResolvedValue({ output: { modules: [{ dependencies }] } })
-  vi.mocked(loadDependencyCruiser).mockResolvedValue({ cruise } as never)
+  vi.mocked(cruiseImports).mockResolvedValue([{ dependencies }] as never)
   return getImportedPackageNames(['src/a.ts'])
 }
 
@@ -35,6 +32,6 @@ describe(getImportedPackageNames.name, () => {
   it('should count type imports', async () => {
     const names = await namesImporting([{ module: 'type-fest' }])
     expect(names).toEqual(['type-fest'])
-    expect(cruise.mock.calls.at(-1)?.[1]).toMatchObject({ tsPreCompilationDeps: true })
+    expect(vi.mocked(cruiseImports).mock.lastCall?.[0].options).toMatchObject({ tsPreCompilationDeps: true })
   })
 })

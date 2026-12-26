@@ -1,3 +1,5 @@
+// The worker thread that reads the imports is started by its file, not imported
+// @reads dev/devkit/src/repo/graph/cruiseWorker.ts
 import { createDependencyGraph } from '../repo/graph/createDependencyGraph'
 import { describe } from 'vitest'
 import { expect } from 'vitest'

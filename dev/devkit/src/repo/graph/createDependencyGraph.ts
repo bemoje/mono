@@ -5,6 +5,7 @@ import type { GraphDependency } from './GraphDependency'
 import type { GraphModule } from './GraphModule'
 import type { IDependency } from 'dependency-cruiser'
 import type { Workspace } from '../workspaces/Workspace'
+import { cruiseImports } from './cruiseImports'
 import { enhancedResolveOptionsFor } from './enhancedResolveOptionsFor'
 import { findWorkspaceContaining } from '../workspaces/findWorkspaceContaining'
 import fs from 'fs-extra'
@@ -12,7 +13,6 @@ import { getDependencyName } from '../packages/getDependencyName'
 import { getRepoRootDirpath } from '../workspaces/getRepoRootDirpath'
 import { getWorkspaceSrcDirpaths } from '../workspaces/getWorkspaceSrcDirpaths'
 import { getWorkspaces } from '../workspaces/getWorkspaces'
-import { loadDependencyCruiser } from './loadDependencyCruiser'
 import { splitNodeModulesPath } from '../packages/splitNodeModulesPath'
 import upath from 'upath'
 
@@ -46,12 +46,9 @@ export async function createDependencyGraph(options: CreateDependencyGraphOption
   const tsConfigPath = upath.join(root, repo.paths.tsconfig)
   const hasTsConfig = fs.existsSync(tsConfigPath)
 
-  const { cruise } = await loadDependencyCruiser()
-  const { default: extractTSConfig } = await import('dependency-cruiser/config-utl/extract-ts-config')
-
-  const { output } = await cruise(
+  const modules = await cruiseImports({
     entries,
-    {
+    options: {
       baseDir: root,
       tsPreCompilationDeps: true,
       exoticRequireStrings: ['tsImport'],
@@ -69,19 +66,15 @@ export async function createDependencyGraph(options: CreateDependencyGraphOption
       ...(hasTsConfig && { tsConfig: { fileName: tsConfigPath } }),
       enhancedResolveOptions: enhancedResolveOptionsFor(options.resolveFor ?? 'node'),
     },
-    undefined,
-    hasTsConfig ? { tsConfig: extractTSConfig(tsConfigPath) } : undefined
-  )
-  if (typeof output === 'string') {
-    throw new TypeError('Expected dependency-cruiser to return its result as an object.')
-  }
+    ...(hasTsConfig && { tsConfigPath }),
+  })
 
   // The innermost workspace, when one is nested in another
   const findWorkspace = (filepath: string) => {
     return findWorkspaceContaining(filepath)
   }
 
-  for (const { source, coreModule, couldNotResolve, dependencies } of output.modules) {
+  for (const { source, coreModule, couldNotResolve, dependencies } of modules) {
     // The output also lists what the repo's files depend on. Only the repo's own files are modules of the graph, and
     // the files of packages when they are followed.
     if (coreModule || couldNotResolve || (!options.followPackages && source.includes(NODE_MODULES))) {
