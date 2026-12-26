@@ -13,7 +13,7 @@ let handleOfNul: number | undefined
  * reaches it, where `ctrlC` asks for that (`'child'`, `'both'`) or `isPutWhateverCtrlCAsks` says: by a handle of NUL,
  * opened once, that it inherits after the `stdio` entries given. Node gives a console of its own only to a hidden child
  * that inherits no handle. No window opens, also where this process has no console. execa takes no `stdio` with
- * `stdin`, `stdout` or `stderr`, so those go into it. A `detached` child, which has no console, is left as it is.
+ * `stdin`, `stdout` or `stderr`, so those go into it. A `detached` child is left as it is.
  */
 export function putChildInConsoleOfThisProcessOnWindows<OptionsType extends Options | SyncOptions>(
   options: OptionsType,
