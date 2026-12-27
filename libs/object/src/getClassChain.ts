@@ -1,57 +1,44 @@
 import type { AnyConstructor } from '@bemoje/types/AnyConstructor'
+import { findClass } from './internal/findClass'
+import { getPrototypeChain } from './getPrototypeChain'
 
 /**
  * Get the class constructor chain for any target (constructor, prototype, or instance).
  * Always returns constructors/classes, never prototype objects.
  * By default excludes the target's own constructor (returns superclasses only).
+ * Ends in the `Object` of the target's realm.
  * Empty for an object that has no class, such as one without a prototype.
  */
 export function getClassChain(
   target: object | AnyConstructor,
   options?: { includeSelf?: boolean }
 ): AnyConstructor[] {
-  const ctor = findClass(target)
+  // as a target, a class stands for itself, not for its class `Function`
+  const ctor = typeof target === 'function' ? (target as AnyConstructor) : findClass(target)
   if (!ctor) {
     return []
   }
 
+  const superClasses = listSuperClasses(ctor)
+
+  // `Object` ends its own chain: not listed twice
+  return options?.includeSelf && ctor !== superClasses.at(-1) ? [ctor, ...superClasses] : superClasses
+}
+
+function listSuperClasses(ctor: AnyConstructor): AnyConstructor[] {
   const result: AnyConstructor[] = []
-
-  // `Object` ends the chain below, also its own: not listed twice
-  if (options?.includeSelf && ctor !== Object) {
-    result.push(ctor)
+  let parent: object | null = Reflect.getPrototypeOf(ctor)
+  while (parent && isClass(parent)) {
+    result.push(parent)
+    parent = Reflect.getPrototypeOf(parent)
   }
 
-  let current: object | null = ctor
-  while ((current = Reflect.getPrototypeOf(current))) {
-    if (current === Function.prototype || current === Object.prototype) {
-      result.push(Object)
-      break
-    }
-    result.push(current as AnyConstructor)
-  }
-
-  return result
+  // the classes end at `Function.prototype`, and its chain at the `Object.prototype` of the same realm
+  const root = parent && findClass(getPrototypeChain(parent, { includeSelf: true }).at(-1))
+  return root ? [...result, root] : result
 }
 
-/** A class is its own; an object's is that of the nearest class prototype: itself or one it inherits from. */
-function findClass(target: object): AnyConstructor | undefined {
-  if (typeof target === 'function') {
-    return target as AnyConstructor
-  }
-  for (let object: object | null = target; object; object = Object.getPrototypeOf(object)) {
-    if (isClassPrototype(object)) {
-      return object.constructor as AnyConstructor
-    }
-  }
-  return undefined
-}
-
-/** Whether the object's own `constructor` is a function that has it as `prototype`. */
-function isClassPrototype(object: object): boolean {
-  if (!Object.hasOwn(object, 'constructor')) {
-    return false
-  }
-  const { constructor } = object
-  return typeof constructor === 'function' && constructor.prototype === object
+/** `Function.prototype`, of any realm, is a function but has no `prototype`. */
+function isClass(value: object): value is AnyConstructor {
+  return typeof value === 'function' && Object.hasOwn(value, 'prototype')
 }

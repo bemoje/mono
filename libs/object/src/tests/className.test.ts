@@ -32,4 +32,23 @@ describe(className.name, () => {
   it('should work with arrays', () => {
     expect(className([])).toBe('Array')
   })
+
+  it('should throw for an object that has no class', () => {
+    expect(() => {
+      return className(Object.create(null))
+    }).toThrow(new TypeError('The object has no class'))
+  })
+
+  it('should take the class from the prototype chain, not from a constructor property', () => {
+    class TestClass {}
+    class Other {}
+    expect(className(Object.assign(new TestClass(), { constructor: Other }))).toBe('TestClass')
+    expect(className({ constructor: 'a string' })).toBe('Object')
+  })
+
+  it('should give a class its class, and a prototype its own', () => {
+    class TestClass {}
+    expect(className(TestClass)).toBe('Function')
+    expect(className(TestClass.prototype)).toBe('TestClass')
+  })
 })

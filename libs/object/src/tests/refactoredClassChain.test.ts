@@ -3,6 +3,7 @@ import { expect } from 'vitest'
 import { getClassChain } from '../getClassChain'
 import { getPrototypeChain } from '../getPrototypeChain'
 import { getSuperClass } from '../getSuperClass'
+import { runInNewContext } from 'node:vm'
 import { test } from 'vitest'
 
 describe('refactored class chain functions', () => {
@@ -62,6 +63,36 @@ describe('refactored class chain functions', () => {
     test('a constructor that is not a function is passed over', () => {
       function* generate() {}
       expect(getClassChain(generate(), { includeSelf: true })).toStrictEqual([Iterator, Object])
+    })
+
+    test('ends in the Object of the realm of the target', () => {
+      const [ForeignObject, plain, ForeignA, ForeignB] = runInNewContext(
+        'class A {}; class B extends A {}; [Object, {}, A, B]'
+      )
+      expect(getClassChain(plain, { includeSelf: true })).toStrictEqual([ForeignObject])
+      expect(getClassChain(ForeignObject, { includeSelf: true })).toStrictEqual([ForeignObject])
+      expect(getClassChain(new ForeignB(), { includeSelf: true })).toStrictEqual([
+        ForeignB,
+        ForeignA,
+        ForeignObject,
+      ])
+    })
+
+    test('a prototype that is not a class is not listed', () => {
+      const asyncFunction = async () => {}
+      expect(getClassChain(asyncFunction)).toStrictEqual([Object])
+      expect(getClassChain(asyncFunction, { includeSelf: true })).toStrictEqual([asyncFunction, Object])
+    })
+
+    test('a chain that ends without an Object.prototype has no Object', () => {
+      class Orphan {}
+      Object.setPrototypeOf(Orphan, null)
+      expect(getClassChain(Orphan)).toStrictEqual([])
+      expect(getClassChain(Orphan, { includeSelf: true })).toStrictEqual([Orphan])
+
+      class Detached {}
+      Object.setPrototypeOf(Detached, Object.create(null))
+      expect(getClassChain(Detached)).toStrictEqual([])
     })
   })
 

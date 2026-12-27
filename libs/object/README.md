@@ -9,8 +9,8 @@ Comprehensive object manipulation utilities for property definition, traversal, 
 <!-- EXPORTS_START generated, overwritten -->
 
 - [**arrAssign**](./src/arrAssign.ts): Array assignment function that merges arrays excluding null and undefined values.
-- [**className**](./src/className.ts): Get the class name of an object from its constructor.
-- [**constructorOf**](./src/constructorOf.ts): Returns the constructor of the given object.
+- [**className**](./src/className.ts): Get the class name of an object, taken from its prototype chain. Throws a TypeError for an object that has no class, such as one without a prototype.
+- [**constructorOf**](./src/constructorOf.ts): Returns the class of the given object, taken from its prototype chain. Throws a TypeError for an object that has no class, such as one without a prototype.
 - [**createArrayMerger**](./src/createArrayMerger.ts): Creates a function that merges arrays based on a predicate function.
 - [**createObjectMerger**](./src/createObjectMerger.ts): Creates a function that merges objects based on a predicate function.
 - [**defineAccessors**](./src/defineAccessors.ts): Define accessor properties (getter and setter) on an object with enhanced descriptor handling.
@@ -23,7 +23,7 @@ Comprehensive object manipulation utilities for property definition, traversal, 
 - [**deleteNullishPropsMutable**](./src/deleteNullishPropsMutable.ts): Mutably delete enumerable properties with null or undefined values.
 - [**entriesOf**](./src/entriesOf.ts): Same as Object.entries, with the keys typed as keyof T. A Map gives its entries.
 - [**filterObjectMutable**](./src/filterObjectMutable.ts): Mutably filter an object's own properties based on a given predicate.
-- [**getClassChain**](./src/getClassChain.ts): Get the class constructor chain for any target (constructor, prototype, or instance). Always returns constructors/classes, never prototype objects. By default excludes the target's own constructor (returns superclasses only). Empty for an object that has no class, such as one without a prototype.
+- [**getClassChain**](./src/getClassChain.ts): Get the class constructor chain for any target (constructor, prototype, or instance). Always returns constructors/classes, never prototype objects. By default excludes the target's own constructor (returns superclasses only). Ends in the `Object` of the target's realm. Empty for an object that has no class, such as one without a prototype.
 - [**getConfigurableMethodOrGetterKeys**](./src/getConfigurableMethodOrGetterKeys.ts): Returns an array of keys representing configurable methods or getters of an object.
 - [**getKeys**](./src/getKeys.ts): Returns an array of the own property keys of an object. Every combination of ways to toggle enumerable/non-enumerable/strings/symbols are available. Ignoring specific keys is also possible.
 - [**getKeysPreset**](./src/getKeysPreset.ts): Creates a preset function for getting object keys with specific filtering options.
