@@ -2,6 +2,7 @@ import { JsonFileTemplateStrategy } from '../JsonFileTemplateStrategy'
 import { StringTemplateStrategy } from '../StringTemplateStrategy'
 import { Template } from '../Template'
 import { TextFileTemplateStrategy } from '../TextFileTemplateStrategy'
+import type { TSchema } from '@sinclair/typebox'
 import { Type } from '@sinclair/typebox'
 import assert from 'assert'
 import { describe } from 'vitest'
@@ -150,6 +151,55 @@ describe(Template.name, () => {
     })
   })
 
+  describe('options that are left out', () => {
+    const renderOption = (option: TSchema, data?: { value?: unknown }) => {
+      const strategy = new StringTemplateStrategy()
+      const optionsSchema = Type.Object({ value: option })
+      return new Template({ strategy, optionsSchema, template: '[{{value}}]' }).render(data)
+    }
+    const world = { default: 'World' }
+
+    it('should render the default of an optional option', () => {
+      expect(renderOption(Type.Optional(Type.String(world)))).toBe('[World]')
+      expect(renderOption(Type.Optional(Type.Number({ default: 5 })))).toBe('[5]')
+      expect(renderOption(Type.Optional(Type.Array(Type.String(), { default: ['a', 'b'] })))).toBe('[a,b]')
+      expect(renderOption(Type.Optional(Type.Object({}, { default: {} })))).toBe('[[object Object]]')
+    })
+
+    it('should render the empty value of the type of an optional option without a default', () => {
+      expect(renderOption(Type.Optional(Type.String()))).toBe('[]')
+      expect(renderOption(Type.Optional(Type.Number()))).toBe('[0]')
+      expect(renderOption(Type.Optional(Type.Boolean()))).toBe('[false]')
+      expect(renderOption(Type.Optional(Type.Array(Type.String())))).toBe('[]')
+      expect(renderOption(Type.Optional(Type.Object({ a: Type.String() })))).toBe('[[object Object]]')
+    })
+
+    it('should treat an option given as undefined as left out', () => {
+      const data = { value: undefined }
+      expect(renderOption(Type.Optional(Type.String(world)), data)).toBe('[World]')
+      expect(renderOption(Type.Optional(Type.String()), data)).toBe('[]')
+      expect(renderOption(Type.String(world), data)).toBe('[World]')
+      expect(data).toEqual({ value: undefined })
+    })
+
+    it('should render the default of a type that takes undefined', () => {
+      expect(renderOption(Type.Any(world))).toBe('[World]')
+      expect(renderOption(Type.Optional(Type.Unknown(world)))).toBe('[World]')
+      expect(renderOption(Type.Union([Type.String(), Type.Undefined()], world))).toBe('[World]')
+    })
+
+    it('should render nothing for a type that takes undefined and has no default', () => {
+      expect(renderOption(Type.Any())).toBe('[]')
+      expect(renderOption(Type.Optional(Type.Unknown()), { value: undefined })).toBe('[]')
+    })
+
+    it('should render an option that is given, as it is given', () => {
+      expect(renderOption(Type.Optional(Type.String(world)), { value: '' })).toBe('[]')
+      expect(renderOption(Type.Any(world), { value: null })).toBe('[null]')
+      expect(renderOption(Type.Any(), { value: new URL('https://example.com') })).toBe('[https://example.com/]')
+    })
+  })
+
   describe(Template.prototype.renderString.name, () => {
     it('should render and return string representation', () => {
       const strategy = new JsonFileTemplateStrategy(Type.Object({ name: Type.String() }))
@@ -168,6 +218,15 @@ describe(Template.name, () => {
       const template = new Template({ strategy, optionsSchema, template: '{{title}} {{name}}' })
 
       expect(template.renderString({ name: 'Smith' })).toBe('Mr. Smith')
+    })
+
+    it('should use the default of an optional option that is left out', () => {
+      const strategy = new JsonFileTemplateStrategy(Type.Object({ name: Type.String() }))
+      const optionsSchema = Type.Object({ name: Type.Optional(Type.String({ default: 'World' })) })
+
+      const template = new Template({ strategy, optionsSchema, template: { name: '{{name}}' } })
+
+      expect(template.renderString()).toBe('{\n  "name": "World"\n}')
     })
   })
 
