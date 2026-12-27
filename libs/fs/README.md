@@ -100,7 +100,8 @@ await updateJsonFile('package.json', (pkg) => {
   return pkg
 })
 
-updateJsonFileSync('tsconfig.json', (config) => {
+// With a type for what the file holds
+updateJsonFileSync('tsconfig.json', (config: { compilerOptions: { strict?: boolean } }) => {
   config.compilerOptions.strict = true
   return config
 })

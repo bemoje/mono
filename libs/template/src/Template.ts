@@ -56,13 +56,14 @@ export class Template<TemplateSchema extends TSchema, OptionsSchema extends TObj
    *
    * Variables in the template using `{{variableName}}` syntax are replaced with corresponding
    * values from the data object. Data is validated against the options schema before rendering.
+   * An option that the schema requires may be left out: it gets its default, or the empty value of its type (`''`, `0`).
    *
    * @example
    * ```typescript
    * const result = template.render({ name: 'John', age: 30 })
    * ```
    */
-  render(data: Static<OptionsSchema> = {}): Static<TemplateSchema> {
+  render(data: Partial<Static<OptionsSchema>> = {}): Static<TemplateSchema> {
     const stringTemplate = this.strategy.templateToString(this.template)
     const merged = Value.Cast(this.optionsSchema, data)
     assertValidSchema(this.optionsSchema, merged, 'Invalid options')
@@ -76,7 +77,7 @@ export class Template<TemplateSchema extends TSchema, OptionsSchema extends TObj
    * Renders the template and returns the result as a string representation.
    * Convenience method that combines `render()` and `templateToString()`.
    */
-  renderString(data: Static<OptionsSchema> = {}): string {
+  renderString(data: Partial<Static<OptionsSchema>> = {}): string {
     return this.strategy.templateToString(this.render(data))
   }
 

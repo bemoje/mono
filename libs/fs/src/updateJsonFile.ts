@@ -9,7 +9,7 @@ import { toError } from '@bemoje/object/toError'
  *
  * The file is written, indented by two spaces, only when the result differs from what the file holds.
  */
-export async function updateJsonFile<T extends object, R extends object>(
+export async function updateJsonFile<T extends object = Record<string, unknown>, R extends object = T>(
   filepath: string,
   update: (parsedFileContent: T) => R | Promise<R>,
   // The cast holds only when T allows an empty object: a caller with required keys passes its own default.

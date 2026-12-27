@@ -6,6 +6,7 @@ import { Type } from '@sinclair/typebox'
 import assert from 'assert'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import { expectTypeOf } from 'vitest'
 import { it } from 'vitest'
 
 describe(Template.name, () => {
@@ -134,8 +135,18 @@ describe(Template.name, () => {
       const template = new Template({ strategy, optionsSchema, template: '{{title}} {{name}}' })
 
       // When property is missing, it gets converted to empty string
-      const result = template.render({ title: 'Dr.' } as any)
+      const result = template.render({ title: 'Dr.' })
       expect(result).toBe('Dr. ')
+    })
+
+    it('should take any part of the options, each of its own type', () => {
+      const strategy = new StringTemplateStrategy()
+      const optionsSchema = Type.Object({ name: Type.String(), count: Type.Number({ default: 1 }) })
+
+      const template = new Template({ strategy, optionsSchema, template: '{{name}}: {{count}}' })
+
+      expect(template.render({ name: 'a' })).toBe('a: 1')
+      expectTypeOf(template.render).parameter(0).toEqualTypeOf<{ name?: string; count?: number } | undefined>()
     })
   })
 
@@ -148,6 +159,15 @@ describe(Template.name, () => {
 
       const result = template.renderString({ packageName: 'test-package' })
       expect(result).toBe('{\n  "name": "test-package"\n}')
+    })
+
+    it('should use the default of an option that is left out', () => {
+      const strategy = new StringTemplateStrategy()
+      const optionsSchema = Type.Object({ name: Type.String(), title: Type.String({ default: 'Mr.' }) })
+
+      const template = new Template({ strategy, optionsSchema, template: '{{title}} {{name}}' })
+
+      expect(template.renderString({ name: 'Smith' })).toBe('Mr. Smith')
     })
   })
 

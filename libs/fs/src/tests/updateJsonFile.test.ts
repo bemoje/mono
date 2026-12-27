@@ -2,6 +2,7 @@ import { afterAll } from 'vitest'
 import { beforeAll } from 'vitest'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import { expectTypeOf } from 'vitest'
 import fs from 'fs-extra'
 import { it } from 'vitest'
 import os from 'os'
@@ -173,6 +174,19 @@ describe(updateJsonFile.name, () => {
     })
 
     expect(fs.readJsonSync(testFile)).toEqual({ count: 2 })
+  })
+
+  it('should give the update an object whose properties can be read and set, without a type for it', async () => {
+    const testFile = file('untyped.json')
+    fs.outputJsonSync(testFile, { version: '1.0.0' })
+
+    const result = await updateJsonFile(testFile, (pkg) => {
+      pkg.version = '2.0.0'
+      return pkg
+    })
+
+    expect(result).toEqual({ version: '2.0.0' })
+    expectTypeOf(result).toEqualTypeOf<Record<string, unknown>>()
   })
 
   it('should throw an error the read throws as it is, and any other value as the cause of an Error', async () => {

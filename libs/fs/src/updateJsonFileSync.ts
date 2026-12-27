@@ -5,7 +5,7 @@ import { toError } from '@bemoje/object/toError'
 /**
  * Synchronous version of `updateJsonFile`.
  */
-export function updateJsonFileSync<T extends object, R extends object>(
+export function updateJsonFileSync<T extends object = Record<string, unknown>, R extends object = T>(
   filepath: string,
   update: (parsedFileContent: T) => R,
   // The cast holds only when T allows an empty object: a caller with required keys passes its own default.

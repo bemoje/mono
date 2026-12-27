@@ -121,9 +121,9 @@ import { wrapMethods } from '@bemoje/fn'
 wrapMethods(myObject, {
   filter: (_target, key, _type, _des) => key !== 'skip',
   onMethod: (_target, key, original) => {
-    return function (...args) {
+    return function (this: unknown, ...args) {
       console.log(`Calling ${String(key)}`)
-      return original.apply(this, args)
+      return Reflect.apply(original, this, args)
     }
   },
 })

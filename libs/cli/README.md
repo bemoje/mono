@@ -453,14 +453,16 @@ const opt = findOption(cli, 'verbose') // Option | undefined
 const opt2 = findOption(cli, '-v') // by short flag
 const opt3 = findOption(cli, '--verbose') // by long flag
 
-// The options that apply to a command: its own and those it inherits
-getCommandOptions(sub) // Option[]
+if (sub) {
+  // The options that apply to a command: its own and those it inherits
+  getCommandOptions(sub) // Option[]
+
+  // Navigate command hierarchy
+  getCommandAncestors(sub) // parent commands (excluding self)
+  getCommandAndAncestors(sub) // [self, parent, grandparent, ...]
+}
 
 // Parse raw flag syntax into components
 parseOptionFlags('-o, --output <dir>')
 // => { short: 'o', long: 'output', name: 'output', argName: 'dir' }
-
-// Navigate command hierarchy
-getCommandAncestors(sub) // parent commands (excluding self)
-getCommandAndAncestors(sub) // [self, parent, grandparent, ...]
 ```
