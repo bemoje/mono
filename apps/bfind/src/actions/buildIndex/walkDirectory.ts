@@ -4,6 +4,7 @@ import colors from 'ansi-colors'
 import { countFileExtension } from './countFileExtension'
 import { leadsToFile } from './leadsToFile'
 import { round } from 'es-toolkit/math/round'
+import { toError } from '@bemoje/object/toError'
 import upath from 'upath'
 import walkdir from 'walkdir'
 
@@ -21,8 +22,8 @@ const MEMORY_ALARM_PERCENT = 85
  * and that the filter lets through. Its `log` is told how far it is, and what could not be read.
  */
 export function walkDirectory(build: IndexBuild, dirpath: string): Promise<void> {
-  const { config, filter, log, fspaths } = build
-  return new Promise((resolve) => {
+  const { config, filter, log } = build
+  return new Promise((resolve, reject) => {
     const walker = walkdir(upath.toUnix(dirpath), {
       find_links: true,
       no_return: true,
@@ -40,18 +41,14 @@ export function walkDirectory(build: IndexBuild, dirpath: string): Promise<void>
     })
 
     walker.on('path', (found, stat) => {
-      if (stat.isDirectory() || (stat.isSymbolicLink() && !leadsToFile(found))) {
-        return
-      }
-      const fspath = upath.toUnix(found)
-      if (!filter.file(fspath)) {
-        return
-      }
-      countFileExtension(build, fspath)
-      const foundBefore = fspaths.length
-      fspaths.push(fspath)
-      if (foundBefore && foundBefore % PROGRESS_EVERY_FILES === 0) {
-        logProgress(foundBefore, log)
+      try {
+        if (!stat.isDirectory() && (!stat.isSymbolicLink() || leadsToFile(found))) {
+          addFile(build, upath.toUnix(found))
+        }
+      } catch (error) {
+        // Thrown by a listener it would end the process, not fail the build
+        walker.end()
+        reject(toError(error))
       }
     })
 
@@ -70,6 +67,20 @@ export function walkDirectory(build: IndexBuild, dirpath: string): Promise<void>
       resolve()
     })
   })
+}
+
+/** Adds a file that the walk came to, when the filter lets it through, and logs how far the build is. */
+function addFile(build: IndexBuild, fspath: string): void {
+  const { filter, log, fspaths } = build
+  if (!filter.file(fspath)) {
+    return
+  }
+  countFileExtension(build, fspath)
+  const foundBefore = fspaths.length
+  fspaths.push(fspath)
+  if (foundBefore && foundBefore % PROGRESS_EVERY_FILES === 0) {
+    logProgress(foundBefore, log)
+  }
 }
 
 /** Logs how many files are found, and how much of the memory is used when it is 1 % or more. */

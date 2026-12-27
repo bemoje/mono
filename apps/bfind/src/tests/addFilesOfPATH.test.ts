@@ -6,6 +6,7 @@ import { afterAll } from 'vitest'
 import { afterEach } from 'vitest'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import { failFsCall } from './helpers/failFsCall'
 import { failRealpath } from './helpers/failRealpath'
 import fs from 'node:fs'
 import { it } from 'vitest'
@@ -96,6 +97,52 @@ describe(addFilesOfPATH.name, () => {
     expect(logged).toEqual([])
     add(['bin1', 'bin2'], { printScanErrors: true })
     expect(logged).toEqual([`EPERM: cannot resolve ${root}/bin1`])
+  })
+
+  it.each(['ENOENT', 'ENOTDIR', 'EACCES', 'EPERM', 'UNKNOWN'])(
+    'should add the files of the others when a directory cannot be read (%s), and say why',
+    (code) => {
+      failFsCall('readdirSync', `${root}/bin1`, code)
+      expect(add(['bin1', 'bin2'], { printScanErrors: true }).fspaths).toEqual([`${root}/bin2/other.sh`])
+      expect(logged).toEqual([`${code}: cannot read ${root}/bin1`])
+    }
+  )
+
+  it('should let an error through that is not of such a directory', () => {
+    failFsCall('readdirSync', `${root}/bin1`, 'EIO')
+    expect(() => {
+      return add(['bin1'])
+    }).toThrow('EIO')
+  })
+
+  describe('a link', () => {
+    const linked = makeTempDir('addFilesOfPATH-stat', { 'bin/tool': '', 'target/x': '' })
+    fs.symlinkSync(`${linked}/target`, `${linked}/bin/link`, 'junction')
+    afterAll(() => {
+      return fs.rmSync(linked, { recursive: true, force: true })
+    })
+
+    /** Adds the files of the PATH that has the link to a build of its own. */
+    function addLinked(): string[] {
+      vi.stubEnv('PATH', `${linked}/bin`)
+      const config = testConfig()
+      const build: IndexBuild = { config, filter: new PathFilter(config, () => {}), log: () => {}, fspaths: [] }
+      addFilesOfPATH(build)
+      return build.fspaths
+    }
+
+    it.each(['ENOENT', 'ELOOP', 'EACCES', 'EPERM', 'EBUSY', 'UNKNOWN'])(
+      'should not add one whose target cannot be read (%s)',
+      (code) => {
+        failFsCall('statSync', `${linked}/bin/link`, code)
+        expect(addLinked()).toEqual([`${linked}/bin/tool`])
+      }
+    )
+
+    it('should let an error through that is not of such a target', () => {
+      failFsCall('statSync', `${linked}/bin/link`, 'EIO')
+      expect(addLinked).toThrow('EIO')
+    })
   })
 
   it('should add nothing for a PATH without directories', () => {

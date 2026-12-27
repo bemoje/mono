@@ -1,10 +1,9 @@
 import fs from 'fs-extra'
+import { isNotThereError } from '../../util/isNotThereError'
+import { isUnreadableError } from '../../util/isUnreadableError'
 import path from 'node:path'
 import { toError } from '@bemoje/object/toError'
 import upath from 'upath'
-
-/** The codes of the errors for a directory that is gone, whose links loop or that there is no right to. */
-const UNRESOLVABLE_CODES: ReadonlySet<unknown> = new Set(['ENOENT', 'ENOTDIR', 'ELOOP', 'EACCES', 'EPERM'])
 
 /**
  * The directories of the PATH environment variable that are there, each once, as written on disk and with forward
@@ -34,7 +33,7 @@ function resolveDirpath(dirpath: string, onUnresolvable: (error: Error) => void)
     return fs.statSync(dirpath).isDirectory() ? [upath.toUnix(fs.realpathSync.native(dirpath))] : []
   } catch (error) {
     const failure = toError(error)
-    if (!UNRESOLVABLE_CODES.has((failure as NodeJS.ErrnoException).code)) {
+    if (!isNotThereError(failure) && !isUnreadableError(failure)) {
       throw failure
     }
     onUnresolvable(failure)

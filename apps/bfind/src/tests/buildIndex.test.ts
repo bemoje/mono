@@ -6,6 +6,7 @@ import { beforeEach } from 'vitest'
 import { buildIndex } from '../actions/buildIndex/buildIndex'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import { failRealpath } from './helpers/failRealpath'
 import { findIndexes } from '../indexStore/findIndexes'
 import fs from 'fs-extra'
 import { isIndexBeingBuilt } from '../indexStore/isIndexBeingBuilt'
@@ -116,6 +117,50 @@ describe(buildIndex.name, () => {
     vi.stubEnv('PATH', `${root}/bin`)
     await buildIndex()
     expect(indexed()).toEqual(['bin/tool.sh', 'src/b.ts', 'src/c.md'])
+  })
+
+  it.each(['EACCES', 'EPERM'])(
+    'should index the other rootdirs when one cannot be read (%s), and say which and why only when the config says so',
+    async (code) => {
+      const settings = { ...SETTINGS, rootdirs: [`${root}/src`, `${root}/node_modules`] }
+      fs.outputJsonSync(CONFIG_FILEPATH, settings)
+      failRealpath(`${root}/node_modules`, code)
+      await buildIndex()
+      expect(indexed()).toEqual(['src/b.ts', 'src/c.md'])
+      expect(printed.out).toHaveLength(1)
+
+      printed.out = []
+      fs.outputJsonSync(CONFIG_FILEPATH, { ...settings, printScanErrors: true })
+      await buildIndex()
+      expect(printed.out).toEqual([
+        `Left out of rootdirs: ${code}: cannot resolve ${root}/node_modules`,
+        expect.objectContaining({ filesIndexed: 2 }),
+      ])
+    }
+  )
+
+  it('should tell of a rootdirs entry on a share that cannot be reached', async () => {
+    const rootdirs = [`${root}/src`, `${root}/unreachable`]
+    fs.outputJsonSync(CONFIG_FILEPATH, { ...SETTINGS, rootdirs, printScanErrors: true })
+    failRealpath(`${root}/unreachable`, 'UNKNOWN')
+    await buildIndex()
+    expect(printed.out).toEqual([
+      `Left out of rootdirs: UNKNOWN: cannot resolve ${root}/unreachable`,
+      expect.objectContaining({ filesIndexed: 2 }),
+    ])
+  })
+
+  it('should say nothing of a rootdirs entry that is a glob, a file or not there', async () => {
+    const rootdirs = [`${root}/sr*`, `${root}/{bin,src}`, `${root}/a.ts`, `${root}/nosuch`]
+    fs.outputJsonSync(CONFIG_FILEPATH, { ...SETTINGS, rootdirs, printScanErrors: true })
+    await buildIndex()
+    expect(printed.out).toEqual([expect.objectContaining({ filesIndexed: 2 })])
+  })
+
+  it('should fail when a rootdirs entry fails in a way that is not expected', async () => {
+    fs.outputJsonSync(CONFIG_FILEPATH, { ...SETTINGS, rootdirs: [`${root}/nosuch`], printScanErrors: true })
+    failRealpath(`${root}/nosuch`, 'EIO')
+    await expect(buildIndex()).rejects.toThrow('EIO')
   })
 
   it('should not build while the index is being built already', async () => {

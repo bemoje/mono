@@ -4,11 +4,13 @@ import { PathFilter } from '../actions/buildIndex/PathFilter'
 import { afterAll } from 'vitest'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import { failFsCall } from './helpers/failFsCall'
 import fs from 'node:fs'
 import { it } from 'vitest'
 import { makeTempDir } from './helpers/makeTempDir'
 import { sum } from 'es-toolkit/math/sum'
 import { testConfig } from './helpers/testConfig'
+import { vi } from 'vitest'
 import { walkDirectory } from '../actions/buildIndex/walkDirectory'
 
 describe(walkDirectory.name, () => {
@@ -150,6 +152,12 @@ describe(walkDirectory.name, () => {
         })
       ).toEqual([])
       expect(found).toContain('target/x.ts')
+    })
+
+    it('should fail the walk when the target of a link fails in a way that is not expected', async () => {
+      failFsCall('statSync', `${linked}/link.dir`, 'EIO')
+      await expect(walk(linked)).rejects.toThrow('EIO')
+      vi.restoreAllMocks()
     })
 
     it('should not add a link to nothing', async () => {

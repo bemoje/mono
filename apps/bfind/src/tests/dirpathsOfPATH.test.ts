@@ -40,7 +40,7 @@ describe(dirpathsOfPATH.name, () => {
     expect(dirpathsOfPATH('')).toEqual([])
   })
 
-  it.each(['ENOENT', 'ENOTDIR', 'ELOOP', 'EACCES', 'EPERM'])(
+  it.each(['ENOENT', 'ENOTDIR', 'ELOOP', 'EACCES', 'EPERM', 'UNKNOWN'])(
     'should leave out a directory that cannot be resolved (%s), and say why',
     (code) => {
       failRealpath(`${root}/bin1`, code)

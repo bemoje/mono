@@ -1,6 +1,7 @@
 import { FILE_LIST_FILENAME } from '../constants'
 import { INDEX_CONFIG_FILENAME } from '../constants'
 import { INDEX_DATA_DIRPATH } from '../constants'
+import { afterEach } from 'vitest'
 import { afterAll } from 'vitest'
 import { beforeEach } from 'vitest'
 import { describe } from 'vitest'
@@ -20,6 +21,9 @@ const appData = await vi.hoisted(async () => {
 
 beforeEach(() => {
   return fs.emptyDirSync(appData)
+})
+afterEach(() => {
+  return vi.restoreAllMocks()
 })
 
 describe(saveIndex.name, () => {
@@ -42,6 +46,29 @@ describe(saveIndex.name, () => {
     fs.outputFileSync(upath.join(INDEX_DATA_DIRPATH, '5', 'left.txt'), '')
     const dirpath = await saveIndex(testConfig(), 5, [])
     expect(fs.existsSync(upath.join(dirpath, 'left.txt'))).toBe(false)
+  })
+
+  it.each(['writeFile', 'writeJson', 'rename'] as const)(
+    'should leave no directory of its own behind when %s fails, and every other as it is',
+    async (method) => {
+      await saveIndex(testConfig(), 1, [])
+      fs.outputFileSync(upath.join(INDEX_DATA_DIRPATH, '2', FILE_LIST_FILENAME), 'of another build')
+      vi.spyOn(fs, method).mockRejectedValue(new Error('ENOSPC: no space left on device') as never)
+      await expect(saveIndex(testConfig(), 3, ['/a'])).rejects.toThrow('ENOSPC')
+      expect(fs.readdirSync(INDEX_DATA_DIRPATH).sort()).toEqual(['1', '2'])
+    }
+  )
+
+  it('should fail by why it could not write, also when what it wrote cannot be deleted', async () => {
+    vi.spyOn(fs, 'writeFile').mockRejectedValue(new Error('ENOSPC: no space left on device') as never)
+    vi.spyOn(fs, 'remove').mockRejectedValue(new Error('EPERM: in use') as never)
+    await expect(saveIndex(testConfig(), 1, [])).rejects.toThrow('ENOSPC')
+  })
+
+  it('should keep the index that it completed when the older ones cannot be listed', async () => {
+    vi.spyOn(fs, 'readdir').mockRejectedValue(new Error('EIO: cannot list') as never)
+    await expect(saveIndex(testConfig(), 1, [])).rejects.toThrow('EIO')
+    expect(findIndexes()).toEqual([upath.join(INDEX_DATA_DIRPATH, '1')])
   })
 
   it('should delete the indexes that are no longer needed', async () => {
