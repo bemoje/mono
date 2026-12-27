@@ -22,6 +22,12 @@ export interface TemplateStrategy<TemplateSchema extends TSchema> {
   templateToString(template: Static<TemplateSchema>): string
 
   /**
+   * Escapes the text of a value for its place in the string of the template, so that `render` reads it back as that
+   * text. Left out, the text is put in as it is.
+   */
+  escapeValue?(value: string): string
+
+  /**
    * Renders a populated template string back into a structured template object.
    *
    * @param populated - The populated template string

@@ -123,6 +123,15 @@ describe(Template.name, () => {
       }).toThrow('Template has placeholders with no option: {{line}}')
     })
 
+    it('should throw for options with a name that no placeholder can have, naming each', () => {
+      const strategy = new StringTemplateStrategy()
+      const optionsSchema = Type.Object({ 'a-b': Type.String(), 'name_1': Type.String(), '': Type.String() })
+
+      expect(() => {
+        new Template({ strategy, optionsSchema, template: '{{a-b}} {{name_1}} {{}}' })
+      }).toThrow(new Error('Options with a name that is not only A-Z, a-z, 0-9 and _: "a-b", ""'))
+    })
+
     it('should take braces that are not a placeholder as text', () => {
       const strategy = new StringTemplateStrategy()
       const text = '{{ name }} {{a.b}} {{a-b}} {{}} {name} {{name}'
@@ -184,6 +193,93 @@ describe(Template.name, () => {
 
       expect(template.render({ name: 'a' })).toBe('a: 1')
       expectTypeOf(template.render).parameter(0).toEqualTypeOf<{ name?: string; count?: number } | undefined>()
+    })
+  })
+
+  describe('values are text', () => {
+    const optionsSchema = Type.Object({ a: Type.String(), b: Type.String() })
+    const data = { a: '{{b}} $& "\\', b: '{{a}}' }
+
+    it('should put a value in as it is, and not replace a placeholder in it', () => {
+      const string = new Template({
+        strategy: new StringTemplateStrategy(),
+        optionsSchema,
+        template: '{{a}}, {{b}}',
+      })
+      const text = new Template({
+        strategy: new TextFileTemplateStrategy(),
+        optionsSchema,
+        template: ['{{a}}', '{{b}}'],
+      })
+      const json = new Template({
+        strategy: new JsonFileTemplateStrategy(),
+        optionsSchema,
+        template: { '{{a}}': '{{a}}, {{b}}' },
+      })
+
+      expect(string.render(data)).toBe('{{b}} $& "\\, {{a}}')
+      expect(string.renderString(data)).toBe('{{b}} $& "\\, {{a}}')
+      expect(text.render(data)).toEqual(['{{b}} $& "\\', '{{a}}'])
+      expect(json.render(data)).toEqual({ '{{b}} $& "\\': '{{b}} $& "\\, {{a}}' })
+      expect(JSON.parse(json.renderString(data))).toEqual(json.render(data))
+    })
+  })
+
+  describe('values in a JSON template', () => {
+    const renderJson = (template: Record<string, unknown>, value: unknown) => {
+      const strategy = new JsonFileTemplateStrategy()
+      const optionsSchema = Type.Object({ value: Type.Any() })
+      return new Template({ strategy, optionsSchema, template }).render({ value })
+    }
+
+    it.each([
+      'say "hi"',
+      'x","admin":true,"y":"',
+      'x":1,"admin',
+      'C:\\new\\table\\',
+      '\\"',
+      'a\r\n\t\0\u2028b',
+      '\\u0041',
+      '\ud83d',
+      '{"a":[1]}',
+      '__proto__',
+      '',
+    ])('should render the exact string in every place: %j', (value) => {
+      const template = {
+        'whole': '{{value}}',
+        'part': '<{{value}}>',
+        'nested': { list: ['{{value}}'] },
+        '<{{value}}>': 1,
+      }
+
+      const entries = Object.entries(renderJson(template, value))
+
+      expect(entries).toEqual([
+        ['whole', value],
+        ['part', `<${value}>`],
+        ['nested', { list: [value] }],
+        [`<${value}>`, 1],
+      ])
+    })
+
+    it('should render a value that is not a string as its text', () => {
+      const texts = [5, true, null, { a: 1 }, ['a', '"b"']].map((value) => {
+        return renderJson({ x: '{{value}}' }, value)
+      })
+
+      expect(texts).toEqual([{ x: '5' }, { x: 'true' }, { x: 'null' }, { x: '[object Object]' }, { x: 'a,"b"' }])
+    })
+
+    it('should throw for a value that renders a key that is there', () => {
+      const message = 'Rendered JSON has the same key twice in one object: "admin"'
+
+      expect(() => {
+        renderJson({ 'admin': false, '{{value}}': true }, 'admin')
+      }).toThrow(message)
+      expect(renderJson({ admin: false, nested: { '{{value}}': true } }, 'admin')).toEqual({
+        admin: false,
+        nested: { admin: true },
+      })
     })
   })
 

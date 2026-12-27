@@ -8,6 +8,7 @@ import { Value } from '@sinclair/typebox/value'
 import { assertValidSchema } from '@bemoje/tschema/assertValidSchema'
 
 const PLACEHOLDER = /{{(\w+)}}/g
+const PLACEHOLDER_NAME = /^\w+$/
 
 /**
  * A generic template engine that supports variable substitution using the Strategy pattern.
@@ -59,7 +60,7 @@ export class Template<TemplateSchema extends TSchema, OptionsSchema extends TObj
    * Variables in the template using `{{variableName}}` syntax are replaced with corresponding
    * values from the data object. Data is validated against the options schema before rendering.
    * Any option may be left out or given as `undefined`, also one that is `Type.Optional`: it gets its default, or
-   * else the empty value of its type (`''`, `0`).
+   * else the empty value of its type (`''`, `0`). A value is put in as text: a placeholder in it is not replaced.
    *
    * @throws {SchemaValidationError} When a value is not of its option's type, naming the option and what was expected
    *
@@ -74,7 +75,8 @@ export class Template<TemplateSchema extends TSchema, OptionsSchema extends TObj
     assertValidSchema(this.optionsSchema, options, 'Invalid options')
     const populated = stringTemplate.replaceAll(PLACEHOLDER, (_, key) => {
       // an option of a type such as `Type.Any` has no empty value of its own
-      return options[key] === undefined ? '' : String(options[key])
+      const text = options[key] === undefined ? '' : String(options[key])
+      return this.strategy.escapeValue?.(text) ?? text
     })
     return this.strategy.render(populated)
   }
@@ -90,9 +92,11 @@ export class Template<TemplateSchema extends TSchema, OptionsSchema extends TObj
   /**
    * Validates that the placeholders of the template and the options of the schema match.
    *
-   * @throws {Error} When a placeholder has no option, or an option is not found in the template
+   * @throws {Error} When an option has a name that no placeholder can have, a placeholder has no option, or an option
+   * is not found in the template
    */
   protected assertValidTemplate() {
+    assertEveryOptionCanBePlaceholder(this.optionsSchema)
     const string = this.strategy.templateToString(this.template)
     assertEveryPlaceholderHasOption(string, this.optionsSchema)
     const variables = Object.keys(this.optionsSchema.properties)
@@ -101,6 +105,18 @@ export class Template<TemplateSchema extends TSchema, OptionsSchema extends TObj
         throw new Error(`Template does not include variable: ${variable}`)
       }
     }
+  }
+}
+
+function assertEveryOptionCanBePlaceholder(schema: TObject) {
+  const invalid = Object.keys(schema.properties).filter((name) => {
+    return !PLACEHOLDER_NAME.test(name)
+  })
+  if (invalid.length) {
+    const names = invalid.map((name) => {
+      return JSON.stringify(name)
+    })
+    throw new Error(`Options with a name that is not only A-Z, a-z, 0-9 and _: ${names.join(', ')}`)
   }
 }
 

@@ -96,6 +96,16 @@ describe(JsonFileTemplateStrategy.name, () => {
     })
   })
 
+  describe(JsonFileTemplateStrategy.prototype.escapeValue.name, () => {
+    it('should escape what a JSON string cannot hold as it is', () => {
+      const strategy = new JsonFileTemplateStrategy()
+
+      expect(strategy.escapeValue('plain é')).toBe('plain é')
+      expect(strategy.escapeValue('"\\\n\0')).toBe('\\"\\\\\\n\\u0000')
+      expect(strategy.escapeValue('')).toBe('')
+    })
+  })
+
   describe(JsonFileTemplateStrategy.prototype.render.name, () => {
     it('should parse JSON string back to object', () => {
       const strategy = new JsonFileTemplateStrategy()
@@ -142,6 +152,31 @@ describe(JsonFileTemplateStrategy.name, () => {
       expect(() => {
         strategy.render(invalidJson)
       }).toThrow()
+    })
+
+    it('should throw for the same key twice in one object, also when written in another way', () => {
+      const strategy = new JsonFileTemplateStrategy()
+
+      expect(() => {
+        strategy.render('{"list":[{"a":1,"b":{},"a" : 2}]}')
+      }).toThrow(new Error('Rendered JSON has the same key twice in one object: "a"'))
+      expect(() => {
+        strategy.render('{"\\"":1,"\\u0022":2}')
+      }).toThrow('"\\""')
+    })
+
+    it('should take the same key in different objects, and text that looks like a key', () => {
+      const strategy = new JsonFileTemplateStrategy()
+      const template = { 'a': { a: 'a' }, 'b': [{ a: '"a":' }, { a: '{' }, 'a', 'a'], 'c': '\\', 'c\\': '}' }
+
+      expect(strategy.render(strategy.templateToString(template))).toEqual(template)
+    })
+
+    it('should render a long value', () => {
+      const strategy = new JsonFileTemplateStrategy()
+      const template = { a: '"\\a'.repeat(1_000_000) }
+
+      expect(strategy.render(strategy.templateToString(template)).a === template.a).toBe(true)
     })
 
     it('should handle null values', () => {
