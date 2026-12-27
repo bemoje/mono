@@ -6,6 +6,7 @@ import type { ChangesetVerdict } from './ChangesetVerdict'
 import type { ConfigProblem } from '../../repo/config/ConfigProblem'
 import { NOT_PUBLISHED_PREFIXES } from '../../repo/exports/NOT_PUBLISHED_PREFIXES'
 import type { PackageJson } from '@bemoje/types/PackageJson'
+import type { SeenMark } from './SeenMark'
 import type { UnreleasedChanges } from './UnreleasedChanges'
 import type { Workspace } from '../../repo/workspaces/Workspace'
 import type { WorkspacePackageJson } from '../../repo/workspaces/WorkspacePackageJson'
@@ -45,13 +46,13 @@ const SHARED_ROOT_FIELDS = ['dependencies', 'devDependencies', 'repository', 'au
  * something unreleased and whether a changeset or a version bumped by hand accounts for it.
  *
  * Unreleased is what its build reads and that differs from the commit of its last release (`findReleaseCommit`: a
- * commit that lowered its version is none): the files of its
+ * commit that added it or lowered its version is none), or all of it when it was never released: the files of its
  * src folder that are published (not tests, example files, benchmarks and temp files), its README.md, tsconfig.json and
  * tsup.config.ts, the files its build settings publish as they are (`devkit.build.copy`), the
  * fields of its package.json that reach the published one (`getPackageJsonPublishedFields`, the version apart) and its
  * build settings (`devkit.build`, `Workspace.buildOptions`). And of an app, of every lib it carries in its bundle, the src
- * files and the dependencies. A lib carries no other lib: a change in a lib that other libs depend on reaches them
- * through the range of their dependency.
+ * files and the dependencies, less the files that a mark of the lib covers. A lib carries no other lib: a change in a
+ * lib that other libs depend on reaches them through the range of their dependency.
  *
  * It never throws for what the build settings say: what cannot be read of them is left out, as the build leaves it out,
  * and is among the `problems`.
@@ -81,9 +82,6 @@ export function getChangesetStatus(options: { sharedBuildFiles: string[] }): Cha
     })
     return findReleaseCommit(Object.fromEntries(versions), git)
   }
-  const lines = (text: string) => {
-    return text.split('\n').filter(Boolean)
-  }
   const packageJsonAt = (commit: string, dir: string): WorkspacePackageJson | undefined => {
     try {
       return JSON.parse(git('show', `${commit}:${upath.join(dir, repo.workspace.packageJson)}`))
@@ -108,6 +106,11 @@ export function getChangesetStatus(options: { sharedBuildFiles: string[] }): Cha
   })
   const changesets = readChangesets()
   const seenMarks = readSeenMarks()
+  const releasedAt = Object.fromEntries(
+    published.map((ws) => {
+      return [ws.name, releaseCommitOf(ws)]
+    })
+  )
   const problems: ConfigProblem[] = []
   const untracked = lines(
     git(
@@ -124,7 +127,7 @@ export function getChangesetStatus(options: { sharedBuildFiles: string[] }): Cha
   const findUnreleased = (workspace: Workspace): UnreleasedChanges => {
     const dir = workspace.path
     const pkg = workspace.packageJson
-    const versionCommit = releaseCommitOf(workspace)
+    const versionCommit = releasedAt[workspace.name]
     const bundledLibs = workspace.kind === 'app' ? getWorkspaceDependencyClosure(workspace) : []
     // Each with the slash that ends it, so that a path in it starts with it
     const srcDirOf = (ws: Workspace) => {
@@ -163,9 +166,11 @@ export function getChangesetStatus(options: { sharedBuildFiles: string[] }): Cha
     })
 
     const bundled = bundledLibs.flatMap((lib) => {
-      const files = changedSrc.filter((file) => {
+      const changedOfLib = changedSrc.filter((file) => {
         return file.startsWith(srcDirOf(lib))
-      }).length
+      })
+      const releases = { app: versionCommit, lib: releasedAt[lib.name] }
+      const files = unseenFilesOf(changedOfLib, { marks: seenMarks[lib.name] ?? [], releases, git }).length
       // A carried lib's dependencies become the app's own when it is published. A lib that was not there at the
       // release is new as a whole, and its src files already count.
       const before =
@@ -199,12 +204,10 @@ export function getChangesetStatus(options: { sharedBuildFiles: string[] }): Cha
   }
 
   const rows: ChangesetStatusRow[] = []
-  const releasedAt: Record<string, string> = {}
   let unchanged = 0
   for (const workspace of published) {
     const pkg = workspace.packageJson
     const unreleased = findUnreleased(workspace)
-    releasedAt[workspace.name] = unreleased.versionCommit
     const named = changesets.get(workspace.name) ?? []
     const committed = packageJsonAt('HEAD', workspace.path)
     const bumpedFrom = isVersionRaised(committed?.version, pkg.version) ? committed!.version : undefined
@@ -215,16 +218,15 @@ export function getChangesetStatus(options: { sharedBuildFiles: string[] }): Cha
         (cs.added && versionCommit && cs.added !== versionCommit && isAncestor(cs.added, versionCommit))
       )
     })
-    const own = unreleased.ownSrc.length + unreleased.ownFiles.length + unreleased.packageFields.length
-    const onlyFiles = !unreleased.packageFields.length && !unreleased.bundled.length
-    const seen = onlyFiles
-      ? getSeenWhy(unreleased.changedFiles, seenMarks[workspace.name] ?? [], versionCommit, hashOfFile)
-      : undefined
+    const own = unreleased.changedFiles.length + unreleased.packageFields.length
+    const isBundledChanged = unreleased.bundled.length > 0
+    const ownSeen = getOwnSeenWhy(unreleased, seenMarks[workspace.name] ?? [])
+    const seen = isBundledChanged ? undefined : ownSeen
     const verdict = getChangesetVerdict({
       doubleBump: bumpedAfter.length > 0,
       named: named.length > 0,
       bumpedByHand: bumpedFrom !== undefined,
-      unreleased: own > 0 || unreleased.bundled.length > 0,
+      unreleased: own > 0 || isBundledChanged,
       seen: seen !== undefined,
     })
     if (!verdict) {
@@ -240,7 +242,7 @@ export function getChangesetStatus(options: { sharedBuildFiles: string[] }): Cha
       bumpedAfter,
       ...(bumpedFrom === undefined ? {} : { bumpedFrom }),
       ...(seen === undefined ? {} : { seen }),
-      bundleOnly: !own && unreleased.bundled.length > 0,
+      bundleOnly: isBundledChanged && (!own || ownSeen !== undefined),
     })
   }
   rows.sort((a, b) => {
@@ -275,6 +277,44 @@ export function getChangesetStatus(options: { sharedBuildFiles: string[] }): Cha
     ...(shared ? { shared } : {}),
     problems,
   }
+}
+
+function lines(text: string): string[] {
+  return text.split('\n').filter(Boolean)
+}
+
+/**
+ * The files of a carried lib, changed since the release of the app, that no mark of the lib covers. A mark compares with
+ * the release of the lib, so it says nothing of a file that changed between the two releases.
+ *
+ * @param lib.releases - The commits of the last releases, '' or undefined where there is none.
+ */
+function unseenFilesOf(
+  files: string[],
+  lib: {
+    readonly marks: SeenMark[]
+    readonly releases: { readonly app: string; readonly lib: string | undefined }
+    readonly git: (...args: string[]) => string
+  }
+): string[] {
+  const { marks, releases, git } = lib
+  const since = releases.lib
+  if (!files.length || !marks.length || !since || !releases.app) {
+    return files
+  }
+  const changedBetween =
+    since === releases.app
+      ? []
+      : lines(git('diff', '--name-only', '--no-renames', releases.app, since, '--', ...files))
+  return files.filter((file) => {
+    return changedBetween.includes(file) || getSeenWhy([file], marks, since, hashOfFile) === undefined
+  })
+}
+
+/** Why what changed of a workspace itself alters nothing, when its marks cover all of it: a mark holds files only. */
+function getOwnSeenWhy(unreleased: UnreleasedChanges, marks: SeenMark[]): string | undefined {
+  const { changedFiles, packageFields, versionCommit } = unreleased
+  return packageFields.length ? undefined : getSeenWhy(changedFiles, marks, versionCommit, hashOfFile)
 }
 
 /** The private workspaces that the changesets name, by name. */

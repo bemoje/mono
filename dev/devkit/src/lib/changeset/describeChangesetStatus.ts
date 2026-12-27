@@ -71,7 +71,9 @@ function detailOf(row: ChangesetStatusRow): string {
       return row.seen ?? ''
     }
     default: {
-      const { ownSrc, ownFiles, packageFields, bundled } = row.unreleased
+      const { packageFields, bundled } = row.unreleased
+      // Of a row that is bundleOnly, what changed of its own is covered by marks
+      const { ownSrc, ownFiles } = row.bundleOnly ? { ownSrc: [], ownFiles: [] } : row.unreleased
       return [
         ownSrc.length ? `own src: ${ownSrc.length} file${ownSrc.length > 1 ? 's' : ''}` : '',
         ownFiles.length ? `own files: ${ownFiles.join(', ')}` : '',

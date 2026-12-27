@@ -10,6 +10,9 @@ export interface UnreleasedChanges {
   changedFiles: string[]
   /** The fields of its package.json that reach the published one, and its build settings (devkit.build), that changed. */
   packageFields: string[]
-  /** Of an app: the libs it carries in its bundle that changed, with how many src files and whether their dependencies did. */
+  /**
+   * Of an app: the libs it carries in its bundle that changed, with how many src files (none that a mark of the lib
+   * covers) and whether their dependencies did.
+   */
   bundled: { lib: string; files: number; dependencies: boolean }[]
 }

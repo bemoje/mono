@@ -16,6 +16,6 @@ export interface ChangesetStatusRow {
   bumpedFrom?: string
   /** The reasons of the marks that cover everything unreleased (`ok: seen`). */
   seen?: string
-  /** Nothing of its own changed: it is unreleased only because a lib that it carries changed (an app). */
+  /** Nothing of its own changed, or marks cover all of it: it is unreleased only for a lib that it carries (an app). */
   bundleOnly: boolean
 }

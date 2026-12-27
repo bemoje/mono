@@ -218,5 +218,25 @@ describe(requireMayClose.name, () => {
       )
       expect(messageOf(requireMayClose, context(), 't-1', committed)).toBe('')
     })
+
+    it('should close a task on a gate pass on a later commit that holds its newest one, and on no other commit', () => {
+      const [NEWEST, LATER, ELSEWHERE] = ['01'.repeat(20), 'a'.repeat(40), 'b'.repeat(40)] as const
+      const log = gitSaying([{ subject: 'fix', body: 'Task: t-1-fix' }])
+      /** Git of a repo where only LATER has NEWEST as an ancestor. */
+      const run: RunGit = (args, cwd) => {
+        if (args[0] !== 'rev-list') {
+          return log(args, cwd)
+        }
+        return args.includes(LATER) && args.includes(`^${NEWEST}`) ? `${LATER}\n` : ''
+      }
+      const passOn = (head: string) => {
+        writeEvents(repo.path, new Date().toISOString(), newEvent('gate-passed', { gate: 'prepush', head }))
+      }
+      openTask()
+      passOn(ELSEWHERE)
+      expect(messageOf(requireMayClose, context(), 't-1', run)).toContain('on a later commit that holds it')
+      passOn(LATER)
+      expect(messageOf(requireMayClose, context(), 't-1', run)).toBe('')
+    })
   })
 })

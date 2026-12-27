@@ -107,6 +107,22 @@ function mergesByFirstParent(commits: readonly Commit[]): Map<string, string[]> 
   return byParent
 }
 
+/** Whether one of the commits `shas` has the commit `ancestor` as an ancestor. One that git no longer has does not. */
+export function hasDescendantAmong(
+  shas: readonly string[],
+  ancestor: string,
+  git: { readonly run: RunGit; readonly mainCheckout: string }
+): boolean {
+  if (shas.length === 0) {
+    return false
+  }
+  const args = ['rev-list', '--ignore-missing', '--ancestry-path', ...shas, `^${ancestor}`]
+  const descendants = new Set(git.run(args, git.mainCheckout).split(/\r?\n/))
+  return shas.some((sha) => {
+    return descendants.has(sha)
+  })
+}
+
 /** The files the commits changed, each once, sorted; a merge changes none of its own. */
 export function filesOfCommits(commits: readonly Commit[]): string[] {
   const changed = commits.flatMap((commit) => {

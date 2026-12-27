@@ -2,7 +2,8 @@
  * Which gate passes are of a work or a task. A `gate-passed` names no work: it ran on a commit, its `head`. It is of a
  * work or task when it ran on one of its commits, on a merge commit of that commit (`Commit.merges`), or on that
  * commit's first parent before the commit was made (a gate runs on the working tree, before the commit). A pass on
- * another branch, or on a later ordinary commit, is of none of them.
+ * another branch, or on a later ordinary commit, is of none of them. A task may close on one of a later commit all the
+ * same (`headsOfPasses`, in ../status/gatherStatus.ts).
  */
 import type { Commit } from './commits'
 import { GATES } from '../events/writtenEvent'
@@ -48,6 +49,18 @@ export function passOnNewestCommit(
     : gatePassesOf([newest], events, asked.since).findLast((pass) => {
         return runsAtLeast(pass.gate, asked.gate)
       })
+}
+
+/** The commits that a gate that runs `gate`, or more, passed on after `since` (ISO), each once. */
+export function headsOfPasses(
+  events: readonly WrittenEvent[],
+  asked: { readonly gate: Gate; readonly since: string }
+): string[] {
+  const heads = events.flatMap((event) => {
+    const isAsked = event.type === 'gate-passed' && event.at > asked.since && runsAtLeast(event.gate, asked.gate)
+    return isAsked ? [event.head] : []
+  })
+  return [...new Set(heads)]
 }
 
 /**

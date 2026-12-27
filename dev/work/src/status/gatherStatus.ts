@@ -29,6 +29,8 @@ import type { WorkStage } from '../works/workStage'
 import { agentStateAt } from '../agents/agentStatus'
 import { agentsOf } from '../agents/agentStatus'
 import { filesOfCommits } from '../works/commits'
+import { hasDescendantAmong } from '../works/commits'
+import { headsOfPasses } from '../works/gatePasses'
 import { commitsWithNoSubtask } from '../works/commits'
 import { designAndPlanOf } from '../works/papers'
 import { doneTimes } from '../works/workStage'
@@ -181,7 +183,7 @@ function gatherTaskStatus(task: Task, gathering: Gathering): TaskStatus {
   const commits = gathering.commitsByHandle.get(task.handle) ?? []
   const agents = agentsOf(events, task.handle, gathering.lastSignOfLife)
   const papers = readPapers(gathering.mainCheckout, task, gathering.run)
-  const why = task.closed ? undefined : taskCloseRefusal({ task, agents, commits, events }, gathering.now)
+  const why = task.closed ? undefined : taskCloseRefusal({ task, agents, commits }, gathering)
   return {
     ...commonStatus({ ownEvents, commits, agents, papers, openedAt: task.openedAt }, events),
     task,
@@ -221,20 +223,18 @@ function commonStatus(
 }
 
 /**
- * Why an open task may not close as done at `now`: an agent of it is running, or its newest commit has no pass of a
- * gate on it or just before it since it was opened; none when it may.
- *
- * @param now - Milliseconds since 1970.
+ * Why an open task may not close as done now: an agent of it is running, or its newest commit has no pass of a gate on
+ * it, just before it or on a later commit that holds it, since the task was opened; none when it may.
  */
 function taskCloseRefusal(
   of: {
     readonly task: Task
     readonly agents: readonly AgentStatus[]
     readonly commits: readonly Commit[]
-    readonly events: readonly WrittenEvent[]
   },
-  now: number
+  gathering: Gathering
 ): string | undefined {
+  const { events, now } = gathering
   const running = of.agents.flatMap((agent) => {
     return agentStateAt(agent, now) === 'running' ? [`${agent.role} ${agent.id}`] : []
   })
@@ -243,11 +243,15 @@ function taskCloseRefusal(
   }
   const [newest] = of.commits
   const asked = { gate: 'precommit', since: of.task.openedAt } as const
-  if (newest && !passOnNewestCommit(of.commits, of.events, asked)) {
-    const sha = newest.sha.slice(0, SHORT_SHA_LENGTH)
-    return `its newest commit ${sha} has no yarn precommit or yarn prepush that passed on it or just before it`
+  const isPassed =
+    !newest ||
+    passOnNewestCommit(of.commits, events, asked) !== undefined ||
+    hasDescendantAmong(headsOfPasses(events, asked), newest.sha, gathering)
+  if (isPassed) {
+    return undefined
   }
-  return undefined
+  const sha = newest.sha.slice(0, SHORT_SHA_LENGTH)
+  return `its newest commit ${sha} has no yarn precommit or yarn prepush that passed on it, just before it or on a later commit that holds it`
 }
 
 /** A work's definition: its spec's; none when it has no spec. */

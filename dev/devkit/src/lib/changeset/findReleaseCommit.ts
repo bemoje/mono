@@ -25,9 +25,9 @@ interface VersionChange {
 }
 
 /**
- * The commit of the last release of the given package.json files: the newest one that added one of them or raised its
- * version, where the version was not lowered below that since: such a raise was never released. '' when none did, or
- * there is no commit at all.
+ * The commit of the last release of the given package.json files: the newest one that raised the version of one of them,
+ * where the version was not lowered below that since: such a raise was never released. The commit that adds a file is no
+ * release: a new package has its first version raised by the changeset of its first release. '' when there is none.
  *
  * It asks git for the newest commit that changed a version line, and for the whole history only when that one is no
  * release.
@@ -57,8 +57,7 @@ function releaseIn(log: string, versions: Readonly<Record<string, string | undef
     const [commit, ...patch] = entry.split('\n')
     const changes = readVersionChanges(patch)
     const isRelease = changes.some(({ file, from, to }) => {
-      const isAdded = from === undefined && to !== undefined
-      return isAdded || (isVersionRaised(from, to) && !isVersionRaised(lowest[file], to))
+      return isVersionRaised(from, to) && !isVersionRaised(lowest[file], to)
     })
     if (isRelease) {
       return commit.trim()

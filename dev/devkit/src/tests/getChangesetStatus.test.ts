@@ -1,4 +1,5 @@
 import type { ChangesetNaming } from '../lib/changeset/ChangesetNaming'
+import type { SeenMarks } from '../lib/changeset/SeenMarks'
 import { createTestWorkspace } from './helpers/createTestWorkspace'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
@@ -7,6 +8,7 @@ import { getSeenWhy } from '../lib/changeset/getSeenWhy'
 import { getWorkspaces } from '../repo/workspaces/getWorkspaces'
 import { it } from 'vitest'
 import { readChangesets } from '../lib/changeset/readChangesets'
+import { readSeenMarks } from '../lib/changeset/readSeenMarks'
 import { runProgramSync } from '@bemoje/run/runProgramSync'
 import { vi } from 'vitest'
 
@@ -32,12 +34,21 @@ vi.mock('../repo/workspaces/getWorkspaces')
 vi.mock('../lib/changeset/readChangesets')
 vi.mock('../lib/changeset/readSeenMarks', () => {
   return {
-    readSeenMarks: () => {
+    readSeenMarks: vi.fn(() => {
       return {}
+    }),
+  }
+})
+vi.mock('../repo/files/hashOfFile', () => {
+  return {
+    hashOfFile: () => {
+      return HASH_NOW
     },
   }
 })
 
+const HASH_NOW = 'hash-now'
+const EMPTY_TREE = '4b825dc642cb6eb9a060e54bf8d69288fbee4904'
 const RELEASE = 'release-commit'
 const CHANGESET_COMMIT = 'changeset-commit'
 const SRC_FILE = 'libs/a/src/a.ts'
@@ -51,9 +62,11 @@ interface VersionCommit {
   to: string
 }
 
-const ADDED: VersionCommit = { commit: RELEASE, to: '1.0.0' }
+const ADDED: VersionCommit = { commit: 'adding-commit', to: '0.0.1' }
+const RELEASED: VersionCommit = { commit: RELEASE, from: '0.0.1', to: '1.0.0' }
 const RAISED: VersionCommit = { commit: 'raise-commit', from: '1.0.0', to: '1.1.0' }
-const LOWERED: VersionCommit = { commit: 'lowering-commit', from: '1.0.0', to: '0.5.0' }
+/** To above the release: the raise before it was never released. */
+const LOWERED: VersionCommit = { commit: 'lowering-commit', from: '1.1.0', to: '1.0.5' }
 
 /** What `git log` prints of the commits, newest first. */
 function logOf(commits: VersionCommit[]) {
@@ -76,7 +89,7 @@ interface RepoState {
   seen?: boolean
 }
 
-function statusOf({ history = [ADDED], versionNow = history[0].to, changeset, seen }: RepoState) {
+function statusOf({ history = [RELEASED], versionNow = history[0].to, changeset, seen }: RepoState) {
   vi.mocked(getWorkspaces).mockReturnValue([
     createTestWorkspace(WORKSPACE_NAME, 'libs/a', { version: versionNow }),
   ])
@@ -96,8 +109,8 @@ function statusOf({ history = [ADDED], versionNow = history[0].to, changeset, se
     }
     const stdout = {
       log: logOf(args.includes('-1') ? history.slice(0, 1) : history),
-      // The source file is what changed since the first release
-      diff: older === RELEASE ? SRC_FILE : '',
+      // The source file is what changed since the first release, and what there is in all
+      diff: older === RELEASE || older === EMPTY_TREE ? SRC_FILE : '',
       show: JSON.stringify({ name: WORKSPACE_NAME, version: history[0].to }),
     }[command]
     return { stdout: stdout ?? '' }
@@ -134,7 +147,7 @@ describe(getChangesetStatus.name, () => {
   })
 
   it('should count from the release before a commit that lowered the version', () => {
-    const history = [LOWERED, ADDED]
+    const history = [LOWERED, RAISED, RELEASED]
     const status = statusOf({ history })
     expect(status.releasedAt).toEqual({ [WORKSPACE_NAME]: RELEASE })
     expect(status.shared).toEqual({ commit: RELEASE, changed: [SRC_FILE] })
@@ -143,18 +156,27 @@ describe(getChangesetStatus.name, () => {
   })
 
   it('should still say bumped for a version raised after a lowering', () => {
-    expect(verdictOf({ history: [LOWERED, ADDED], versionNow: '0.6.0' })).toEqual(['ok: bumped by hand'])
-    const raisedAgain = { commit: 'raise-commit', from: '0.5.0', to: '0.6.0' }
-    expect(verdictOf({ history: [raisedAgain, LOWERED, ADDED], changeset: true })).toEqual(['DOUBLE BUMP'])
+    const history = [LOWERED, RAISED, RELEASED]
+    expect(verdictOf({ history, versionNow: '1.0.6' })).toEqual(['ok: bumped by hand'])
+    const raisedAgain = { commit: 'second-raise-commit', from: '1.0.5', to: '1.0.6' }
+    expect(verdictOf({ history: [raisedAgain, ...history], changeset: true })).toEqual(['DOUBLE BUMP'])
   })
 
   it('should not count a raise that was lowered again as a release, committed or not', () => {
-    expect(verdictOf({ history: [RAISED, ADDED], changeset: true })).toEqual(['DOUBLE BUMP'])
-    expect(verdictOf({ history: [RAISED, ADDED], versionNow: '1.0.0', changeset: true })).toEqual([
+    expect(verdictOf({ history: [RAISED, RELEASED], changeset: true })).toEqual(['DOUBLE BUMP'])
+    expect(verdictOf({ history: [RAISED, RELEASED], versionNow: '1.0.0', changeset: true })).toEqual([
       'ok: changeset',
     ])
     const setBack = { commit: 'lowering-commit', from: '1.1.0', to: '1.0.0' }
-    expect(verdictOf({ history: [setBack, RAISED, ADDED], changeset: true })).toEqual(['ok: changeset'])
+    expect(verdictOf({ history: [setBack, RAISED, RELEASED], changeset: true })).toEqual(['ok: changeset'])
+  })
+
+  it('should count a workspace that was never released as unreleased from the commit that added it', () => {
+    const history = [ADDED]
+    expect(statusOf({ history }).releasedAt).toEqual({ [WORKSPACE_NAME]: '' })
+    expect(statusOf({ history }).shared).toBeUndefined()
+    expect(verdictOf({ history })).toEqual(['NEEDS A CHANGESET'])
+    expect(verdictOf({ history, changeset: true })).toEqual(['ok: changeset'])
   })
 
   it('should count no bump for a version that is missing or not valid semver', () => {
@@ -202,5 +224,77 @@ describe(getChangesetStatus.name, () => {
     expect(getChangesetStatus({ sharedBuildFiles: [] }).unknownNamed).toEqual([
       { name: '@fix/typo', changesets: named },
     ])
+  })
+
+  describe('of an app that carries a lib', () => {
+    const APP_NAME = 'fix-app'
+    const APP_FILE = 'apps/x/src/x.ts'
+    const LIB_RELEASE = 'lib-release-commit'
+
+    /** The row of the app after the `changed` files changed since its release. */
+    async function appRowOf(state: { changed: string[]; marks?: SeenMarks; changedBetweenReleases?: string[] }) {
+      vi.mocked(getWorkspaces).mockReturnValue([
+        createTestWorkspace(WORKSPACE_NAME, 'libs/a', { version: '1.0.0' }),
+        createTestWorkspace(APP_NAME, 'apps/x', {
+          version: '1.0.0',
+          devDependencies: { [WORKSPACE_NAME]: '1.0.0' },
+        }),
+      ])
+      vi.mocked(readChangesets).mockReturnValue(new Map())
+      vi.mocked(readSeenMarks).mockReturnValueOnce(state.marks ?? {})
+      const actual = await vi.importActual<{ getSeenWhy: typeof getSeenWhy }>('../lib/changeset/getSeenWhy')
+      vi.mocked(getSeenWhy).mockImplementation(actual.getSeenWhy)
+      vi.mocked(runProgramSync).mockImplementation(((_program: string, args: string[]) => {
+        const isOfApp = args.includes('apps/x/package.json')
+        const stdout = {
+          log: logOf([{ ...RELEASED, commit: isOfApp ? RELEASE : LIB_RELEASE }]),
+          diff:
+            args.includes(LIB_RELEASE) && args.includes(RELEASE) ? state.changedBetweenReleases : state.changed,
+          show: JSON.stringify({
+            name: APP_NAME,
+            version: '1.0.0',
+            devDependencies: { [WORKSPACE_NAME]: '1.0.0' },
+          }),
+        }[args[0]]
+        return { stdout: Array.isArray(stdout) ? stdout.join('\n') : (stdout ?? '') }
+      }) as never)
+      return getChangesetStatus({ sharedBuildFiles: [] }).rows.find((row) => {
+        return row.name === APP_NAME
+      })
+    }
+
+    const markOf = (file: string, since: string, hash = HASH_NOW) => {
+      return [{ since, files: { [file]: hash }, why: 'same build' }]
+    }
+
+    it('should need nothing when marks of the lib cover all that changed of it', async () => {
+      const marks = { [WORKSPACE_NAME]: markOf(SRC_FILE, LIB_RELEASE) }
+      expect(await appRowOf({ changed: [SRC_FILE], marks })).toBeUndefined()
+    })
+
+    it('should need a rebundle for a file of the lib with no mark, or one that changed after its mark', async () => {
+      const needsRebundle = { verdict: 'NEEDS A CHANGESET', bundleOnly: true }
+      expect(await appRowOf({ changed: [SRC_FILE] })).toMatchObject(needsRebundle)
+      const oldMarks = { [WORKSPACE_NAME]: markOf(SRC_FILE, LIB_RELEASE, 'hash-then') }
+      expect(await appRowOf({ changed: [SRC_FILE], marks: oldMarks })).toMatchObject(needsRebundle)
+      const marks = { [WORKSPACE_NAME]: markOf(SRC_FILE, LIB_RELEASE) }
+      const row = await appRowOf({ changed: [SRC_FILE, 'libs/a/src/b.ts'], marks })
+      expect(row).toMatchObject(needsRebundle)
+      expect(row?.unreleased.bundled).toEqual([{ lib: 'libs/a', files: 1, dependencies: false }])
+    })
+
+    it('should need a rebundle for a marked file that also changed between the releases of the app and the lib', async () => {
+      const marks = { [WORKSPACE_NAME]: markOf(SRC_FILE, LIB_RELEASE) }
+      const row = await appRowOf({ changed: [SRC_FILE], marks, changedBetweenReleases: [SRC_FILE] })
+      expect(row).toMatchObject({ verdict: 'NEEDS A CHANGESET', bundleOnly: true })
+    })
+
+    it('should need only a rebundle when marks cover its own changes, and more than that when they do not', async () => {
+      const changed = [APP_FILE, SRC_FILE]
+      const marks = { [APP_NAME]: markOf(APP_FILE, RELEASE) }
+      expect(await appRowOf({ changed, marks })).toMatchObject({ verdict: 'NEEDS A CHANGESET', bundleOnly: true })
+      expect(await appRowOf({ changed })).toMatchObject({ verdict: 'NEEDS A CHANGESET', bundleOnly: false })
+      expect(await appRowOf({ changed: [APP_FILE], marks })).toMatchObject({ verdict: 'ok: seen' })
+    })
   })
 })

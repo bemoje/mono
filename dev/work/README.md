@@ -66,7 +66,7 @@ Their types and fields are one table, and every write is checked by it.
 - The owner's: `awaiting-owner` (a question, numbered `Q<n>`; when none other waits, `event` prints a line to prompt the owner to confirm they saw it), `question-reworded`, `deferred`, `settled`, `decision`.
 - Laws: `law-proposal`, `law-doubted`, `law-broken`. The rest: `blocked`, `found`, `note`.
 
-A gate pass counts for a work or a task when it ran on its newest commit or that commit's parent: a pass on another branch counts for neither.
+A gate pass counts for a work or a task when it ran on its newest commit or that commit's parent: a pass on another branch counts for neither. A task closes also on a pass on a later commit that holds its newest one.
 
 ## Works
 
@@ -104,7 +104,7 @@ Each fails open: on its own error it lets the call through.
 
 ## Tasks
 
-A task runs on `dev`, with no worktree. It is closed once no agent of it is running and its newest commit has a gate pass; `--given-up` closes it anyway. A task the hook opened closes by itself when its agent reports and the task has no commit.
+A task runs on `dev`, with no worktree. It is closed once no agent of it is running and its newest commit has a [gate pass](#events); `--given-up` closes it anyway. A task the hook opened closes by itself when its agent reports and the task has no commit.
 
 ## Hooks
 
