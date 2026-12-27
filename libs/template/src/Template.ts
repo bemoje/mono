@@ -40,15 +40,15 @@ export class Template<TemplateSchema extends TSchema, OptionsSchema extends TObj
     this.strategy = options.strategy
     this.optionsSchema = options.optionsSchema ?? (Type.Object({}) as OptionsSchema)
     this.template = options.template
-    this.strategy.templateSchema.default = this.template
     this.assertValidTemplate()
   }
 
   /**
-   * Returns the template schema with the template set as the default value.
+   * Returns a copy of the strategy's template schema, with the template as its default value.
    */
   createSchema(): TemplateSchema {
-    return this.strategy.templateSchema
+    // a copy: the strategy, and so its schema, may be shared by several templates
+    return { ...this.strategy.templateSchema, default: this.template }
   }
 
   /**

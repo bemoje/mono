@@ -26,6 +26,15 @@
       "why": "The tsup.config.ts imports the root config by its new name (tsup.config.ts, was tsup.config.base.ts); the build is the same."
     }
   ],
+  "@bemoje/run": [
+    {
+      "since": "4e625dbf9219f57348cc99d7e3abcfa621152e10",
+      "files": {
+        "libs/run/src/internal/prepareToEndChildTree.ts": "dd7262bc8fd93f618861b7faa0ecc72db100ec57a408ec15488fe3474ca5ab7a"
+      },
+      "why": "prepareToEndChildTree: TSDoc only, says that cleanup: false does not keep the tree on Windows"
+    }
+  ],
   "@bemoje/tags": [
     {
       "since": "28dd6f87dc6d9db5f6d693ae3f9be21c0d58882a",

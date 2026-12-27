@@ -34,7 +34,14 @@ describe('refactored class chain functions', () => {
 
     test('a plain object is an Object', () => {
       expect(getClassChain({})).toStrictEqual([Object])
-      expect(getClassChain({}, { includeSelf: true })).toStrictEqual([Object, Object])
+      expect(getClassChain({}, { includeSelf: true })).toStrictEqual([Object])
+    })
+
+    test('Object is listed once', () => {
+      expect(getClassChain(Object)).toStrictEqual([Object])
+      expect(getClassChain(Object, { includeSelf: true })).toStrictEqual([Object])
+      expect(getClassChain(Object.prototype, { includeSelf: true })).toStrictEqual([Object])
+      expect(getClassChain(Function, { includeSelf: true })).toStrictEqual([Function, Object])
     })
 
     test('an object without a class has an empty chain', () => {
@@ -49,7 +56,7 @@ describe('refactored class chain functions', () => {
       const liar = Object.assign(new C(), { constructor: Other })
       expect(getClassChain(liar, { includeSelf: true })).toStrictEqual([C, B, A, Object])
       expect(getClassChain({ constructor: 'a string' })).toStrictEqual([Object])
-      expect(getClassChain({ constructor: A }, { includeSelf: true })).toStrictEqual([Object, Object])
+      expect(getClassChain({ constructor: A }, { includeSelf: true })).toStrictEqual([Object])
     })
 
     test('a constructor that is not a function is passed over', () => {

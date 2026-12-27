@@ -14,7 +14,8 @@ import { prepareWindowsJobToEndChildTree } from './prepareWindowsJobToEndChildTr
  *   on Windows the job holds the child too. When the caller's `kill()`, `timeout` or `cancelSignal` came before the
  *   subprocess settled, also when the child answered by exiting with a code, and when a signal ended the child (also
  *   for `maxBuffer`): execa ends only the child, or its process group.
- * - It is ended when this process ends, unless the caller turned `cleanup` off or the child is `detached`.
+ * - It is ended when this process ends, unless the child is `detached` or the caller turned `cleanup` off. On Windows
+ *   `cleanup: false` does not keep it: node ends the child, and with it what the job holds.
  * - When the run settles otherwise, it is released: what the child left running lives on.
  *
  * @param options - As the caller gave them.

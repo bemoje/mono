@@ -4,6 +4,7 @@ import { Template } from '../Template'
 import { TextFileTemplateStrategy } from '../TextFileTemplateStrategy'
 import type { TSchema } from '@sinclair/typebox'
 import { Type } from '@sinclair/typebox'
+import { Value } from '@sinclair/typebox/value'
 import assert from 'assert'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
@@ -237,6 +238,26 @@ describe(Template.name, () => {
 
       const schema = template.createSchema()
       expect(schema.default).toBe('Hello World!')
+    })
+
+    it('should keep the template of each of the templates that share a strategy', () => {
+      const strategy = new StringTemplateStrategy()
+      const first = new Template({ strategy, template: 'first' })
+      const firstSchema = first.createSchema()
+      const second = new Template({ strategy, template: 'second' })
+
+      expect(firstSchema.default).toBe('first')
+      expect(first.createSchema().default).toBe('first')
+      expect(second.createSchema().default).toBe('second')
+      expect(strategy.templateSchema).not.toHaveProperty('default')
+    })
+
+    it('should return a schema that validates as the schema of the strategy', () => {
+      const strategy = new JsonFileTemplateStrategy(Type.Object({ name: Type.String() }))
+      const schema = new Template({ strategy, template: { name: 'a' } }).createSchema()
+
+      expect(Value.Check(schema, { name: 'b' })).toBe(true)
+      expect(Value.Check(schema, { name: 1 })).toBe(false)
     })
   })
 

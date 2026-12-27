@@ -17,7 +17,8 @@ export function getClassChain(
 
   const result: AnyConstructor[] = []
 
-  if (options?.includeSelf) {
+  // `Object` ends the chain below, also its own: not listed twice
+  if (options?.includeSelf && ctor !== Object) {
     result.push(ctor)
   }
 

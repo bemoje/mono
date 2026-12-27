@@ -13,7 +13,7 @@ Cross-platform path utilities extending upath with validation, manipulation, and
 - [**dirnameDeep**](./src/dirnameDeep.ts): Returns the absolute path of the parent directory of the given path.
 - [**filename**](./src/filename.ts): Returns the filename without its extension.
 - [**hasBasename**](./src/hasBasename.ts): Checks if a file path has any of the specified basenames.
-- [**hasExtname**](./src/hasExtname.ts): Checks if a file path has any of the specified file extensions.
+- [**hasExtname**](./src/hasExtname.ts): Checks if a file path has any of the specified file extensions. An extension is case-sensitive, with or without its leading dot (`ts`, `.ts`, `d.ts`); an empty one matches nothing.
 - [**hasParentDirname**](./src/hasParentDirname.ts): Whether fspath is a subpath of a parent directory with the given name.
 - [**isDotFile**](./src/isDotFile.ts): Determines if a given filepath is a dotfile.
 - [**isExtValid**](./src/isExtValid.ts): Check if a file extension is valid. Invalid: - empty string - single dot: "." - illegal characters: <>"|?*:

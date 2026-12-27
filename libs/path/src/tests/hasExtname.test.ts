@@ -97,12 +97,25 @@ describe(hasExtname.name, () => {
       expect(hasExtname('file.b', 'a|b')).toBe(false)
       expect(hasExtname('file.a|b', 'a|b')).toBe(true)
     })
+
+    it('should take an extension with or without its leading dot', () => {
+      expect(hasExtname('a.ts', '.ts')).toBe(true)
+      expect(hasExtname('a.d.ts', '.d.ts')).toBe(true)
+      expect(hasExtname('a.ts', ['.js', 'ts'])).toBe(true)
+      expect(hasExtname('a.ts', '.js')).toBe(false)
+      expect(hasExtname('ats', '.ts')).toBe(false)
+    })
   })
 
   describe('Edge cases', () => {
     it('should handle empty strings', () => {
       expect(hasExtname('', 'ts')).toBe(false)
       expect(hasExtname('file.ts', '')).toBe(false)
+      expect(hasExtname('file.', '')).toBe(false)
+      expect(hasExtname('file.', '.')).toBe(false)
+      expect(hasExtname('file..', '.')).toBe(false)
+      expect(hasExtname('file.', ['ts', ''])).toBe(false)
+      expect(hasExtname('file.ts', ['', 'ts'])).toBe(true)
     })
 
     it('should handle files without extensions', () => {
@@ -124,6 +137,7 @@ describe(hasExtname.name, () => {
 
     it('should handle empty extension arrays', () => {
       expect(hasExtname('file.ts', [])).toBe(false)
+      expect(hasExtname('file.', [])).toBe(false)
     })
 
     it('should not match partial extensions', () => {
