@@ -16,7 +16,8 @@ import { prepareWindowsJobToEndChildTree } from './prepareWindowsJobToEndChildTr
  *   for `maxBuffer`): execa ends only the child, or its process group.
  * - It is ended when this process ends, unless the child is `detached` or the caller turned `cleanup` off. On Windows
  *   `cleanup: false` does not keep it: node ends the child, and with it what the job holds.
- * - When the run settles otherwise, it is released: what the child left running lives on.
+ * - When the run settles otherwise, it is released: what the child left running lives on, on Windows until this process
+ *   ends, unless the child was `detached`.
  *
  * @param options - As the caller gave them.
  * @param orphansWhatItStarts - Whether the processes the child starts lose their parent at once.

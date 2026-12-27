@@ -7,6 +7,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { runBashCommandSync } from '../runBashCommandSync'
 import { runCmdCommandSync } from '../runCmdCommandSync'
+import { runFile } from '../runFile'
 import { runFileSync } from '../runFileSync'
 import { runNodeCommandSync } from '../runNodeCommandSync'
 import { runProgramSync } from '../runProgramSync'
@@ -88,21 +89,38 @@ describe('the synchronous functions of run', { timeout: CHILDREN_LIMIT_MS }, () 
     () => {
       expect(runCmdCommandSync('echo æøå €', { ctrlC: 'parent' }).stdout).toBe('æøå €')
       expect(runCmdCommandSync('echo æøå €').stdout).toBe('æøå €')
-      // Shared: no chcp, which would change the code page of this console
-      const codePage = () => {
-        return runCmdCommandSync('chcp', { ctrlC: 'both' }).stdout
-      }
-      const before = codePage()
       expect(runCmdCommandSync('echo "a & b" %OS% 100%', { ctrlC: 'child' }).stdout).toBe(
         '"a & b" Windows_NT 100%'
       )
-      expect(codePage()).toBe(before)
       const base = fs.mkdtempSync(path.join(os.tmpdir(), 'run-sync-'))
       fs.writeFileSync(path.join(base, 'echo.cmd'), '@echo off\r\necho %1\r\n')
       expect(runFileSync(path.join(base, 'echo.cmd'), ['a & b']).stdout).toBe('"a & b"')
       fs.rmSync(base, { recursive: true, force: true })
     }
   )
+
+  it.runIf(isWindows)('should leave the code page of a console that cmd code shares', async () => {
+    const base = fs.mkdtempSync(path.join(os.tmpdir(), 'run-sync-'))
+    const parent = path.join(base, 'parent.mts')
+    fs.writeFileSync(
+      parent,
+      `import cp from 'node:child_process'
+      import { runCmdCommand } from ${JSON.stringify(new URL('../runCmdCommand.ts', import.meta.url).href)}
+      import { runCmdCommandSync } from ${JSON.stringify(new URL('../runCmdCommandSync.ts', import.meta.url).href)}
+      const numberIn = (text) => text.match(/\\d+/)[0]
+      // Not by run: a page that the code under test changes as it reads looks unchanged. It shares by its stderr
+      const inThisConsole = { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'], windowsHide: true }
+      const chcp = (...page) => numberIn(cp.execFileSync('chcp.com', page, inThisConsole))
+      const options = { ctrlC: 'both' }
+      const pages = [chcp('1252')]
+      pages.push(numberIn(runCmdCommandSync('chcp', options).stdout), chcp())
+      pages.push(numberIn((await runCmdCommand('chcp', options)).stdout), chcp())
+      console.log(pages.join(' '))`
+    )
+    // Its hidden console is set to a page that is no system's default: a child that does not share it tells another
+    expect((await runFile(parent)).stdout).toBe('1252 1252 1252 1252 1252')
+    fs.rmSync(base, { recursive: true, force: true })
+  })
 
   it('should throw for onLine, which a run that is waited for cannot keep', () => {
     const options = { onLine: () => {} } as object

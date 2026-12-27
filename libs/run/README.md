@@ -216,7 +216,13 @@ server.kill() // error.isTerminated
 
 The child is sent SIGTERM (`killSignal`), which it may answer, and `forceKillAfterDelay` ends it if it stays. What it started is ended once it is gone, also when it answered by exiting. On Windows SIGINT and SIGTERM are a real Ctrl+C, which node tells as SIGINT, to a hidden child that can be asked (see [Limits](#limits)).
 
-When this process ends, the children still running end with it. `killDescendants: false` ends only the child. `cleanup: false` leaves them running, but not on Windows, where node ends every child that is not `detached`.
+When this process ends, the children still running end with it, and what they started:
+
+- `detached: true`: the child lives on, with what it started.
+- `killDescendants: false`: only the child ends.
+- `cleanup: false`: both live on, but not on Windows, where node ends every child that is not `detached`.
+
+On Windows a daemon (a `detached` process) that a child which is not `detached` started ends with this process too, once the job object holds it: also with `cleanup: false`, and when the run of the child has settled. `killDescendants: false` lets it live.
 
 `background: true` starts a child that goes on when this process ends, and that this process does not wait for. Its output goes nowhere unless given: a `{ file }` is written by the child itself. A piped stream, `onLine` or an IPC channel is an error, as each would keep this process waiting:
 
@@ -282,7 +288,7 @@ The same call gives the same result on both wherever the systems allow it. This 
 | Stopping a child                               | A real Ctrl+C to its hidden console, which it sees as SIGINT, then ended after `forceKillAfterDelay`. Some children are ended at once (see [Limits](#limits)).        | SIGTERM to it and its process group, then SIGKILL after `forceKillAfterDelay`.                            |
 | The result of a stop                           | The same as on Linux, but a program that answers Ctrl+C by a code of its own fails with it (git 130, PowerShell 1).                                                   | `exitCode` of a child that answered by exiting, else `signal` and `isTerminated`.                         |
 | What its tree holds                            | Every process it started, by a job object, whatever they do.                                                                                                          | Every process that inherited its mark in the environment: not one started with the environment wiped.     |
-| This process ends                              | The trees end, also when it is killed by force.                                                                                                                       | The trees end, but not when it gets SIGKILL.                                                              |
+| This process ends                              | The trees end, also when it is killed by force once the helper is ready.                                                                                              | The trees end, but not when it gets SIGKILL.                                                              |
 | Ctrl+C in the terminal                         | Reaches every process in the console. A child is in it when it inherits a stream, or for `ctrlC` of `'child'` or `'both'`; else it has a hidden console of its own.   | Reaches the terminal's process group. The child is in it, or in a group of its own, as `ctrlC` says.      |
 | A child ended by that Ctrl+C                   | Exit code 3221225786.                                                                                                                                                 | `signal: 'SIGINT'`.                                                                                       |
 | `ctrlC: 'parent'`                              | Throws for a child that inherits a stream: it is in the console.                                                                                                      | Throws only for a child that reads the terminal.                                                          |

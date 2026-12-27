@@ -118,7 +118,7 @@ describe.runIf(isWindows)(startWindowsJobHelper.name, { timeout: 4 * EVENT_LIMIT
     ).toBe(true)
   })
 
-  it.skip('should leave a released tree running, and a process started before the time given', async () => {
+  it('should leave a released tree running, and a process started before the time given', async () => {
     const helper = startWindowsJobHelper()
     const released = startChildWithGrandchild('table')
     const reused = startChildWithGrandchild('table')
@@ -127,14 +127,12 @@ describe.runIf(isWindows)(startWindowsJobHelper.name, { timeout: 4 * EVENT_LIMIT
     helper.add(reused.child.pid!, Date.now() + 60_000, true)
     helper.release(released.child.pid!)
     helper.end(reused.child.pid!)
-    helper.waitWhileStarting(EVENT_LIMIT_MS)
-    await new Promise((resolve) => {
-      return setTimeout(resolve, 1000)
-    })
-    expect(grandchildPids.map(isAlive)).toEqual([true, true])
-    grandchildPids.forEach((pid) => {
+    await waitUntilDoneBy(helper)
+    const areAlive = grandchildPids.map(isAlive)
+    grandchildPids.filter(isAlive).forEach((pid) => {
       return process.kill(pid)
     })
+    expect(areAlive).toEqual([true, true])
   })
 
   it('should hand over every command at once and in order, while the thread is busy', () => {

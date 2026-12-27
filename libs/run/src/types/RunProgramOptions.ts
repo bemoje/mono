@@ -23,6 +23,10 @@ import type { Options } from 'execa'
  * and ends with it; not for a GUI program, which has none. A piped stream, `onLine` or an IPC channel is an error: each
  * keeps this process waiting.
  *
+ * When this process ends, the child ends, and what it started. `detached`: neither does. `killDescendants: false`: only
+ * the child does. `cleanup: false`: neither does, but on Windows both do, also a daemon that the child started, once the
+ * job object holds it: `killDescendants: false` lets that daemon live.
+ *
  * `windowsHide` is by default `true`, but `false` for a GUI program, whose own window it would hide too.
  */
 export type RunProgramOptions = Options & {
