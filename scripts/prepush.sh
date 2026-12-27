@@ -10,6 +10,7 @@ held yarn dk run $debug \
   readme \
   eslint \
   prettier \
+  'changeset check' \
   typecheck \
   knip \
   dead-files \

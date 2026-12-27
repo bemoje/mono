@@ -667,6 +667,19 @@ export const cli = new Command('devkit')
           { onlyCtx: true }
         )
       })
+      .addCommand('c | check', (sub) => {
+        return sub
+          .setSummary('Fail while a published workspace needs a changeset, or a changeset cannot be applied.')
+          .setDescription(
+            'The rows of step 1 that say NEEDS A CHANGESET or DOUBLE BUMP, and the changesets that name a private or unknown workspace. A step of the gates.'
+          )
+          .setAction(
+            async (ctx): Promise<void> => {
+              return await (await import('./commands/changeset_check')).changesetCheckAction(ctx)
+            },
+            { onlyCtx: true }
+          )
+      })
       .addCommand('rb | rebundle', (sub) => {
         return sub.setSummary('2. Write the changeset for the apps that only carry a changed lib.').setAction(
           async (ctx): Promise<void> => {

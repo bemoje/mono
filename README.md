@@ -74,7 +74,7 @@ The scripts of the root [`package.json`](/package.json), beside the [gates](#gat
 
 ### Gates
 
-- `yarn precommit`, before a commit: the cleanup, missing dependencies, constraints, ESLint, Prettier, the typecheck, and the tests that the changes since the last commit affect. It rewrites files, so commit after it.
+- `yarn precommit`, before a commit: the cleanup, missing dependencies, constraints, ESLint, Prettier, the changesets (it fails while a published workspace needs one, uncommitted changes included, so write the changeset first), the typecheck, and the tests that the changes since the last commit affect. It rewrites files, so commit after it.
 - `yarn prepush`, before a push: `precommit` with the install, the READMEs, knip, the search for dead files (a file that nothing uses but its own tests), the platform check and the search for tests that are not written yet (`it.todo`), and the tests that the changes since the last push affect (all of them with no upstream).
 - `yarn prepublish`, before a release, once `prepush` passes: `prepush` with the caches cleared and all the tests, with coverage.
 
@@ -151,6 +151,7 @@ ESLint lints a file that had a message every run, and one that came out with no 
   - `workspaces-sequential` - Run a command of the package manager in the selected workspaces, one at a time.
 - `changeset` - From a change to a new version on npm, one step per command.
   - `status` - 1. What is unreleased, what has a changeset, what would go wrong.
+  - `check` - Fail while a published workspace needs a changeset, or a changeset cannot be applied.
   - `rebundle` - 2. Write the changeset for the apps that only carry a changed lib.
   - `add` - 3. Write a changeset.
   - `seen` - 3. Mark changes that alter nothing that is built or published as seen: no changeset.

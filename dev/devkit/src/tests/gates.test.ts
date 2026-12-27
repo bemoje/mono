@@ -49,7 +49,7 @@ function stepsWithoutVitest(gate: string) {
 describe('the gates of scripts/', () => {
   it('should name the steps of precommit, prepush and prepublish in order', () => {
     const cleanChecks = ['cleanup', 'missing-dependencies', 'constraints']
-    const checks = ['eslint', 'prettier', 'typecheck']
+    const checks = ['eslint', 'prettier', 'changeset check', 'typecheck']
     expect(partsOf('precommit').steps).toEqual([...cleanChecks, ...checks, 'vitest precommit'])
     expect(partsOf('prepush').steps).toEqual([
       ...cleanChecks,
