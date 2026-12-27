@@ -7,6 +7,8 @@ import { Type } from '@sinclair/typebox'
 import { Value } from '@sinclair/typebox/value'
 import { assertValidSchema } from '@bemoje/tschema/assertValidSchema'
 
+const PLACEHOLDER = /{{(\w+)}}/g
+
 /**
  * A generic template engine that supports variable substitution using the Strategy pattern.
  * Validates templates and options against TypeBox schemas and renders templates with provided data.
@@ -56,8 +58,10 @@ export class Template<TemplateSchema extends TSchema, OptionsSchema extends TObj
    *
    * Variables in the template using `{{variableName}}` syntax are replaced with corresponding
    * values from the data object. Data is validated against the options schema before rendering.
-   * Any option may be left out, also one that is `Type.Optional`: it gets its default, or else the empty value of
-   * its type (`''`, `0`).
+   * Any option may be left out or given as `undefined`, also one that is `Type.Optional`: it gets its default, or
+   * else the empty value of its type (`''`, `0`).
+   *
+   * @throws {SchemaValidationError} When a value is not of its option's type, naming the option and what was expected
    *
    * @example
    * ```typescript
@@ -68,10 +72,9 @@ export class Template<TemplateSchema extends TSchema, OptionsSchema extends TObj
     const stringTemplate = this.strategy.templateToString(this.template)
     const options = resolveOptions(this.optionsSchema, data)
     assertValidSchema(this.optionsSchema, options, 'Invalid options')
-    const populated = stringTemplate.replaceAll(/{{(\w+)}}/g, (_, key) => {
+    const populated = stringTemplate.replaceAll(PLACEHOLDER, (_, key) => {
       // an option of a type such as `Type.Any` has no empty value of its own
-      const isEmpty = options[key] === undefined && Object.hasOwn(this.optionsSchema.properties, key)
-      return isEmpty ? '' : String(options[key])
+      return options[key] === undefined ? '' : String(options[key])
     })
     return this.strategy.render(populated)
   }
@@ -85,12 +88,13 @@ export class Template<TemplateSchema extends TSchema, OptionsSchema extends TObj
   }
 
   /**
-   * Validates that the template contains all variables defined in the options schema.
+   * Validates that the placeholders of the template and the options of the schema match.
    *
-   * @throws {Error} When a variable defined in the options schema is not found in the template
+   * @throws {Error} When a placeholder has no option, or an option is not found in the template
    */
   protected assertValidTemplate() {
     const string = this.strategy.templateToString(this.template)
+    assertEveryPlaceholderHasOption(string, this.optionsSchema)
     const variables = Object.keys(this.optionsSchema.properties)
     for (const variable of variables) {
       if (!string.includes(`{{${variable}}}`)) {
@@ -100,14 +104,28 @@ export class Template<TemplateSchema extends TSchema, OptionsSchema extends TObj
   }
 }
 
+function assertEveryPlaceholderHasOption(template: string, schema: TObject) {
+  const unknown = Array.from(template.matchAll(PLACEHOLDER))
+    .filter(([, name]) => {
+      return !Object.hasOwn(schema.properties, name)
+    })
+    .map(([placeholder]) => {
+      return placeholder
+    })
+  if (unknown.length) {
+    throw new Error(`Template has placeholders with no option: ${[...new Set(unknown)].join(', ')}`)
+  }
+}
+
+/** The data, with each option that is left out given its default or else the empty value of its type. */
 function resolveOptions(schema: TObject, data: Readonly<Record<string, unknown>>): Record<string, unknown> {
   const options = { ...data }
   for (const [key, property] of Object.entries(schema.properties)) {
-    if (options[key] === undefined) {
+    // own only: an option may have the name of a member of Object, such as `constructor`
+    if (!Object.hasOwn(options, key) || options[key] === undefined) {
       // `Value.Cast` passes over the default of a type that takes undefined, such as `Type.Any`
-      options[key] = Value.Default(property, undefined)
+      options[key] = Value.Cast(property, Value.Default(property, undefined))
     }
   }
-  // as `Type.Required`, since `Value.Cast` leaves an optional option out
-  return Value.Cast(Type.Required(schema), options)
+  return options
 }

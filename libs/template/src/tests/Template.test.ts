@@ -1,4 +1,5 @@
 import { JsonFileTemplateStrategy } from '../JsonFileTemplateStrategy'
+import { SchemaValidationError } from '@bemoje/tschema/SchemaValidationError'
 import { StringTemplateStrategy } from '../StringTemplateStrategy'
 import { Template } from '../Template'
 import { TextFileTemplateStrategy } from '../TextFileTemplateStrategy'
@@ -69,7 +70,7 @@ describe(Template.name, () => {
   describe('constructor', () => {
     it('should initialize with required options', () => {
       const strategy = new StringTemplateStrategy()
-      const template = new Template({ strategy, template: 'Hello {{name}}!' })
+      const template = new Template({ strategy, template: 'Hello!' })
 
       expect(template).toBeInstanceOf(Template)
     })
@@ -93,6 +94,40 @@ describe(Template.name, () => {
           template: 'Hello {{name}}!', // Missing {{age}}
         })
       }).toThrow('Template does not include variable: age')
+    })
+
+    it('should throw for placeholders with no option, naming each once', () => {
+      const strategy = new StringTemplateStrategy()
+      const optionsSchema = Type.Object({ name: Type.String() })
+      const template = '{{name}} {{missing}} {{missing}} {{constructor}}'
+
+      expect(() => {
+        new Template({ strategy, optionsSchema, template })
+      }).toThrow(new Error('Template has placeholders with no option: {{missing}}, {{constructor}}'))
+    })
+
+    it('should throw for a placeholder when there is no options schema', () => {
+      const strategy = new StringTemplateStrategy()
+
+      expect(() => {
+        new Template({ strategy, template: 'Hello {{name}}!' })
+      }).toThrow('Template has placeholders with no option: {{name}}')
+    })
+
+    it('should find the placeholders in what each strategy makes of its template', () => {
+      expect(() => {
+        new Template({ strategy: new JsonFileTemplateStrategy(), template: { '{{key}}': ['{{value}}'] } })
+      }).toThrow('Template has placeholders with no option: {{key}}, {{value}}')
+      expect(() => {
+        new Template({ strategy: new TextFileTemplateStrategy(), template: ['a', '{{line}}'] })
+      }).toThrow('Template has placeholders with no option: {{line}}')
+    })
+
+    it('should take braces that are not a placeholder as text', () => {
+      const strategy = new StringTemplateStrategy()
+      const text = '{{ name }} {{a.b}} {{a-b}} {{}} {name} {{name}'
+
+      expect(new Template({ strategy, template: text }).render()).toBe(text)
     })
   })
 
@@ -201,6 +236,66 @@ describe(Template.name, () => {
     })
   })
 
+  describe('options of the wrong type', () => {
+    const renderValue = (option: TSchema, value: unknown) => {
+      const strategy = new StringTemplateStrategy()
+      const optionsSchema = Type.Object({ value: option })
+      return () => {
+        return new Template({ strategy, optionsSchema, template: '[{{value}}]' }).render({ value })
+      }
+    }
+
+    it('should throw, naming the option and what was expected', () => {
+      expect(renderValue(Type.String(), 5)).toThrow(SchemaValidationError)
+      expect(renderValue(Type.String(), 5)).toThrow('value: Expected string, got 5')
+      expect(renderValue(Type.Number(), '80')).toThrow('value: Expected number, got "80"')
+      expect(renderValue(Type.Optional(Type.Boolean()), 'yes')).toThrow('value: Expected boolean, got "yes"')
+    })
+
+    it('should throw instead of rendering the default', () => {
+      expect(renderValue(Type.String({ default: 'World' }), 5)).toThrow('value: Expected string, got 5')
+      expect(renderValue(Type.String({ default: 'World' }), null)).toThrow('value: Expected string, got null')
+    })
+
+    it('should throw for a part of an option that is of the wrong type or not there', () => {
+      const option = Type.Object({ a: Type.String() })
+
+      expect(renderValue(option, { a: 1 })).toThrow('value/a: Expected string, got 1')
+      expect(renderValue(option, {})).toThrow('value/a: Expected required property')
+    })
+
+    it('should throw for data that the schema does not allow', () => {
+      const strategy = new StringTemplateStrategy()
+      const optionsSchema = Type.Object({ name: Type.String() }, { additionalProperties: false })
+      const template = new Template({ strategy, optionsSchema, template: '{{name}}' })
+      const data = { name: 'a', nmae: 'b' }
+
+      expect(() => {
+        template.render(data)
+      }).toThrow('nmae: Unexpected property')
+    })
+
+    it('should treat an option with the name of a member of Object as left out', () => {
+      const strategy = new StringTemplateStrategy()
+      const optionsSchema = Type.Object({ constructor: Type.String({ default: 'World' }) })
+
+      const template = new Template({ strategy, optionsSchema, template: '{{constructor}}' })
+
+      expect(template.render({})).toBe('World')
+    })
+
+    it('should throw from renderString too', () => {
+      const strategy = new StringTemplateStrategy()
+      const optionsSchema = Type.Object({ value: Type.String() })
+      const template = new Template({ strategy, optionsSchema, template: '{{value}}' })
+
+      expect(() => {
+        // @ts-expect-error: the type forbids it too
+        template.renderString({ value: 5 })
+      }).toThrow('value: Expected string, got 5')
+    })
+  })
+
   describe(Template.prototype.renderString.name, () => {
     it('should render and return string representation', () => {
       const strategy = new JsonFileTemplateStrategy(Type.Object({ name: Type.String() }))
@@ -262,16 +357,6 @@ describe(Template.name, () => {
   })
 
   describe('error handling', () => {
-    it('should handle missing variables gracefully', () => {
-      const strategy = new StringTemplateStrategy()
-      const optionsSchema = Type.Object({ name: Type.String({ default: 'Unknown' }) })
-
-      const template = new Template({ strategy, optionsSchema, template: 'Hello {{name}} and {{missing}}!' })
-
-      const result = template.render()
-      expect(result).toBe('Hello Unknown and undefined!')
-    })
-
     it('should convert non-string values to strings', () => {
       const strategy = new StringTemplateStrategy()
       const optionsSchema = Type.Object({

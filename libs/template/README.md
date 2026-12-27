@@ -13,6 +13,14 @@ A TypeScript template engine with schema validation and pluggable rendering stra
 
 <!-- EXPORTS_END -->
 
+## Placeholders and options
+
+A placeholder is `{{name}}`, the name of letters, digits and `_`; other braces are text, and there is no escaping.
+`new Template` throws when a placeholder has no option in `optionsSchema`, or an option has no placeholder.
+
+`render` and `renderString` throw a `SchemaValidationError` for a value that is not of its option's type. An option
+that is left out or `undefined` renders its default, or else the empty value of its type.
+
 ## Template Strategies
 
 ### StringTemplateStrategy
