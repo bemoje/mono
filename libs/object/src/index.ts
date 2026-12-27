@@ -1,4 +1,5 @@
 export { arrAssign } from './arrAssign'
+export { camelCaseKeys } from './camelCaseKeys'
 export { className } from './className'
 export { constructorOf } from './constructorOf'
 export { createArrayMerger } from './createArrayMerger'

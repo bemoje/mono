@@ -30,6 +30,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./arrAssign": "./src/arrAssign.ts",
+    "./camelCaseKeys": "./src/camelCaseKeys.ts",
     "./className": "./src/className.ts",
     "./constructorOf": "./src/constructorOf.ts",
     "./createArrayMerger": "./src/createArrayMerger.ts",

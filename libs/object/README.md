@@ -9,6 +9,7 @@ Comprehensive object manipulation utilities for property definition, traversal, 
 <!-- EXPORTS_START generated, overwritten -->
 
 - [**arrAssign**](./src/arrAssign.ts): Array assignment function that merges arrays excluding null and undefined values.
+- [**camelCaseKeys**](./src/camelCaseKeys.ts): A copy of an object with its own enumerable string keys in camel case, as `camelCase` of es-toolkit writes them. Of keys that become the same, the value of the last wins. The type differs for non-ASCII symbols, emoji and letters without case: `'Area m²'` becomes `areaM`, typed `areaM²`.
 - [**className**](./src/className.ts): Get the class name of an object, taken from its prototype chain. Throws a TypeError for an object that has no class, such as one without a prototype.
 - [**constructorOf**](./src/constructorOf.ts): Returns the class of the given object, taken from its prototype chain. Throws a TypeError for an object that has no class, such as one without a prototype.
 - [**createArrayMerger**](./src/createArrayMerger.ts): Creates a function that merges arrays based on a predicate function.
