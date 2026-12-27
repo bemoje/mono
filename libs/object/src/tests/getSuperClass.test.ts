@@ -18,4 +18,8 @@ describe(getSuperClass.name, () => {
   it('should return Object when chain is empty', () => {
     expect(getSuperClass(Object)).toBe(Object)
   })
+
+  it('should return Object for an object that has no class', () => {
+    expect(getSuperClass(Object.create(null))).toBe(Object)
+  })
 })

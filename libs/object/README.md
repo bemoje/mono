@@ -23,13 +23,13 @@ Comprehensive object manipulation utilities for property definition, traversal, 
 - [**deleteNullishPropsMutable**](./src/deleteNullishPropsMutable.ts): Mutably delete enumerable properties with null or undefined values.
 - [**entriesOf**](./src/entriesOf.ts): Same as Object.entries, with the keys typed as keyof T. A Map gives its entries.
 - [**filterObjectMutable**](./src/filterObjectMutable.ts): Mutably filter an object's own properties based on a given predicate.
-- [**getClassChain**](./src/getClassChain.ts): Get the class constructor chain for any target (constructor, prototype, or instance). Always returns constructors/classes, never prototype objects. By default excludes the target's own constructor (returns superclasses only).
+- [**getClassChain**](./src/getClassChain.ts): Get the class constructor chain for any target (constructor, prototype, or instance). Always returns constructors/classes, never prototype objects. By default excludes the target's own constructor (returns superclasses only). Empty for an object that has no class, such as one without a prototype.
 - [**getConfigurableMethodOrGetterKeys**](./src/getConfigurableMethodOrGetterKeys.ts): Returns an array of keys representing configurable methods or getters of an object.
 - [**getKeys**](./src/getKeys.ts): Returns an array of the own property keys of an object. Every combination of ways to toggle enumerable/non-enumerable/strings/symbols are available. Ignoring specific keys is also possible.
 - [**getKeysPreset**](./src/getKeysPreset.ts): Creates a preset function for getting object keys with specific filtering options.
 - [**getOwnProperty**](./src/getOwnProperty.ts): Returns a given own property value of a given object.
 - [**getPrototypeChain**](./src/getPrototypeChain.ts): Get the prototype chain of any object. Returns prototype objects, not constructors.
-- [**getSuperClass**](./src/getSuperClass.ts): Get the immediate superclass of a target. Returns Object if no meaningful superclass exists.
+- [**getSuperClass**](./src/getSuperClass.ts): Get the immediate superclass of a target. Returns Object if no meaningful superclass exists, also for an object that has no class.
 - [**getSuperClasses**](./src/getSuperClasses.ts): Get all superclasses of a target (excluding the target itself by default). Simpler version without overloads - just returns the class chain.
 - [**hasOwnProperty**](./src/hasOwnProperty.ts): Object.prototype.hasOwnProperty.call
 - [**hasProperty**](./src/hasProperty.ts): Determines if a property is defined on an object, including 'own' and prototype chain.

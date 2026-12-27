@@ -27,6 +27,35 @@ describe('refactored class chain functions', () => {
       const instance = new C()
       expect(getClassChain(instance, { includeSelf: true })).toStrictEqual([C, B, A, Object])
     })
+
+    test('a prototype object is of its own class', () => {
+      expect(getClassChain(C.prototype, { includeSelf: true })).toStrictEqual([C, B, A, Object])
+    })
+
+    test('a plain object is an Object', () => {
+      expect(getClassChain({})).toStrictEqual([Object])
+      expect(getClassChain({}, { includeSelf: true })).toStrictEqual([Object, Object])
+    })
+
+    test('an object without a class has an empty chain', () => {
+      const bare = Object.create(null)
+      expect(getClassChain(bare)).toStrictEqual([])
+      expect(getClassChain(bare, { includeSelf: true })).toStrictEqual([])
+      expect(getClassChain(Object.create(bare))).toStrictEqual([])
+    })
+
+    test('an own constructor property does not name the class', () => {
+      class Other {}
+      const liar = Object.assign(new C(), { constructor: Other })
+      expect(getClassChain(liar, { includeSelf: true })).toStrictEqual([C, B, A, Object])
+      expect(getClassChain({ constructor: 'a string' })).toStrictEqual([Object])
+      expect(getClassChain({ constructor: A }, { includeSelf: true })).toStrictEqual([Object, Object])
+    })
+
+    test('a constructor that is not a function is passed over', () => {
+      function* generate() {}
+      expect(getClassChain(generate(), { includeSelf: true })).toStrictEqual([Iterator, Object])
+    })
   })
 
   describe(getSuperClass.name, () => {

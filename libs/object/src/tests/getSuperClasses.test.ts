@@ -38,6 +38,10 @@ describe(getSuperClasses.name, () => {
     expect(result).toEqual([Object])
   })
 
+  it('should return nothing for an object that has no class', () => {
+    expect(getSuperClasses(Object.create(null))).toEqual([])
+  })
+
   it('should default includeSelf to false when options is undefined', () => {
     const result = getSuperClasses(B)
     expect(result).toEqual([A, Object])
