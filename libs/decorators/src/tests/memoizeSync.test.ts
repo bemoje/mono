@@ -1,9 +1,16 @@
+import { afterEach } from 'vitest'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import { expectTypeOf } from 'vitest'
 import { it } from 'vitest'
 import { memoizeSync } from '../memoizeSync'
+import { vi } from 'vitest'
 
 describe(memoizeSync.name, () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
   it('should memoized the function on the target object', () => {
     let wasCalled = false
 
@@ -90,16 +97,70 @@ describe(memoizeSync.name, () => {
     expect(a.value()).toBe(1)
   })
 
-  it('should still memoize when the string maxAge cannot be parsed', () => {
-    let c = 0
+  it('should call again once the value is of the maxAge, also when it is one of the options', () => {
+    vi.useFakeTimers()
+    let calls = 0
     class A {
-      @memoizeSync('nonsense')
-      value() {
-        return ++c
+      @memoizeSync('50ms')
+      byText() {
+        return ++calls
+      }
+
+      @memoizeSync({ maxAge: 50 })
+      byOption() {
+        return ++calls
       }
     }
     const a = new A()
-    expect(a.value()).toBe(1)
-    expect(a.value()).toBe(1)
+    expect([a.byText(), a.byOption()]).toEqual([1, 2])
+    vi.advanceTimersByTime(49)
+    expect([a.byText(), a.byOption()]).toEqual([1, 2])
+    vi.advanceTimersByTime(1)
+    expect([a.byText(), a.byOption()]).toEqual([3, 4])
+  })
+
+  it('should keep a value when the maxAge is left out of the options or undefined', () => {
+    vi.useFakeTimers()
+    let calls = 0
+    class A {
+      @memoizeSync({})
+      leftOut() {
+        return ++calls
+      }
+
+      @memoizeSync({ maxAge: undefined })
+      notDefined() {
+        return ++calls
+      }
+    }
+    const a = new A()
+    expect([a.leftOut(), a.notDefined()]).toEqual([1, 2])
+    vi.advanceTimersByTime(2 ** 31)
+    expect([a.leftOut(), a.notDefined()]).toEqual([1, 2])
+  })
+
+  it('should throw for a maxAge that is no time or that no timer can wait, also as one of the options', () => {
+    for (const maxAge of ['nonsense', '', '10', '-5 min', '30 days', NaN, 0, 0.5, -1, 2 ** 31, Infinity]) {
+      expect(() => {
+        return memoizeSync(maxAge)
+      }).toThrow(RangeError)
+    }
+    for (const maxAge of [NaN, 0, -1, 2 ** 31]) {
+      expect(() => {
+        return memoizeSync({ maxAge })
+      }).toThrow(RangeError)
+    }
+  })
+
+  it('should take a maxAge or options, and give a decorator', () => {
+    type Decorator = (target: object, key: string, descriptor: PropertyDescriptor) => PropertyDescriptor
+    expectTypeOf(memoizeSync()).toEqualTypeOf<Decorator>()
+    expectTypeOf(memoizeSync('10 min')).toEqualTypeOf<Decorator>()
+    expectTypeOf(memoizeSync({ maxAge: 10, instancesShareCache: true })).toEqualTypeOf<Decorator>()
+    // Never called: a date is no age
+    expectTypeOf(() => {
+      // @ts-expect-error a maxAge is a number or a text
+      return memoizeSync(new Date())
+    }).toBeFunction()
   })
 })

@@ -88,7 +88,7 @@ svc.fibonacci(40) // computed once, cached for subsequent calls
 
 ### Async Memoization
 
-Cache async method results with optional TTL:
+Cache the results of an async method, here for 10 minutes each. `memoizeSync` and `memoizeAsync` take the same ages as `lazyProp`; with none, a result is kept:
 
 ```ts
 import { memoizeAsync } from '@bemoje/decorators'

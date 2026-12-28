@@ -3,11 +3,12 @@ import type { SomeSyncFunction } from './internal/SomeSyncFunction'
 import { assertDescriptorValueIsFunction } from './internal/assertDescriptorValueIsFunction'
 import { getOrInsertComputed } from '@bemoje/object/getOrInsertComputed'
 import memoizee from 'memoizee'
-import { ms } from 'enhanced-ms'
+import { toTimeoutMs } from './internal/toTimeoutMs'
 
 /**
  * Decorator to memoize a sync method.
- * @param maxAge The maximum age of the memoized value in ms or as a text ('10 min').
+ * @param maxAge In ms or as a text ('10 min'), from 1 ms to 2147483647 ms (24.8 days). Left out, a value is kept.
+ * @throws a RangeError for any other `maxAge`
  */
 export function memoizeSync(
   maxAge?: number | string
@@ -16,6 +17,7 @@ export function memoizeSync(
 /**
  * Decorator to memoize a sync method.
  * @param options The options for memoization.
+ * @throws a RangeError for a `maxAge` that is not from 1 ms to 2147483647 ms (24.8 days)
  */
 export function memoizeSync(
   options: MemoizeSyncOptions
@@ -23,7 +25,8 @@ export function memoizeSync(
 
 //
 export function memoizeSync(arg: (number | string) | MemoizeSyncOptions = {}) {
-  const opts = typeof arg === 'object' ? arg : { maxAge: typeof arg === 'number' ? arg : (ms(arg) ?? 0) }
+  const opts: MemoizeSyncOptions = typeof arg === 'object' ? arg : {}
+  const maxAge = toTimeoutMs(typeof arg === 'object' ? arg.maxAge : arg)
 
   return function decorator(target: unknown, key: string, descriptor?: PropertyDescriptor) {
     if (!descriptor) {
@@ -31,7 +34,7 @@ export function memoizeSync(arg: (number | string) | MemoizeSyncOptions = {}) {
     }
     const orig = descriptor.value
     assertDescriptorValueIsFunction(key, descriptor)
-    const options = { length: false, ...opts } as memoizee.Options<SomeSyncFunction>
+    const options = { length: false, ...opts, maxAge } as memoizee.Options<SomeSyncFunction>
 
     if (opts.instancesShareCache) {
       Reflect.deleteProperty(options, 'instancesShareCache')

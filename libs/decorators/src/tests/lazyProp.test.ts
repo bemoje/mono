@@ -158,6 +158,18 @@ describe(lazyProp.name, () => {
       expect(a.add(10)).toBe(13)
     })
 
+    it('should keep a value for each instance', () => {
+      class A {
+        constructor(readonly name: string) {}
+
+        @lazyProp(1000)
+        get upper() {
+          return this.name.toUpperCase()
+        }
+      }
+      expect([new A('a').upper, new A('b').upper]).toEqual(['A', 'B'])
+    })
+
     it('should not share a value between two members with the same decorator', () => {
       const lazy = lazyProp(1000)
       class A {
@@ -198,7 +210,21 @@ describe(lazyProp.name, () => {
     })
 
     it('should throw for a maxAge it cannot honour', () => {
-      const ages = ['30 days', 2 ** 31, Infinity, 'nonsense', '', '10', NaN, 0, 0.5, -1]
+      const ages = [
+        '30 days',
+        2 ** 31,
+        Infinity,
+        'nonsense',
+        '',
+        '10',
+        '-5 min',
+        ' - 5 min',
+        '\u22125 min',
+        NaN,
+        0,
+        0.5,
+        -1,
+      ]
       for (const maxAge of ages) {
         expect(() => {
           return lazyProp(maxAge)
