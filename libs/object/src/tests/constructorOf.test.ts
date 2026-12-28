@@ -37,7 +37,7 @@ describe(constructorOf.name, () => {
   })
 
   it('should throw for what has no class', () => {
-    const noClass = new TypeError('The object has no class')
+    const noClass = new TypeError('The object has no class.')
     expect(() => {
       return constructorOf(Object.create(null))
     }).toThrow(noClass)

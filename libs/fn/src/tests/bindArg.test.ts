@@ -136,6 +136,14 @@ describe(bindArg.name, () => {
     })
   })
 
+  it('should throw for an index that is no whole number from 0', () => {
+    for (const index of [-1, 0.5, NaN]) {
+      expect(() => {
+        return bindArg(Math.max, index, 1)
+      }).toThrow(new RangeError(`The index of an argument must be a whole number from 0, got ${index}.`))
+    }
+  })
+
   describe('type', () => {
     const repeat = (text: string, times: number, joiner?: string): string => {
       return Array.from({ length: times }).fill(text).join(joiner)
@@ -169,6 +177,12 @@ describe(bindArg.name, () => {
       bindArg(repeat, 1, 'not a number')
       // @ts-expect-error there is no such parameter
       bindArg(repeat, 3, 'x')
+    })
+
+    it('should refuse an index of which the type does not say which it is', () => {
+      const index = 0 as 0 | 1
+      // @ts-expect-error it would leave out both parameters, where one is bound
+      expect(bindArg(repeat, index, 'x')).toHaveLength(2)
     })
 
     it('should keep a parameter after a rest parameter, which may be the one that is bound', () => {

@@ -135,7 +135,7 @@ describe(reduceWithAsync.name, () => {
     expect(result).toBeUndefined()
   })
 
-  it('should reject with a TypeError on an empty input with no first value', async () => {
+  it('should reject with a TypeError on an empty input with no first value.', async () => {
     await expect(
       reduceWithAsync<string, number, number>(
         [],

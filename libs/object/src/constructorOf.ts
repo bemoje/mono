@@ -11,7 +11,7 @@ import { findClass } from './internal/findClass'
 export function constructorOf<T>(value: T): Constructor<Instance<T>> {
   const ctor = findClass(value)
   if (!ctor) {
-    throw new TypeError('The object has no class')
+    throw new TypeError('The object has no class.')
   }
   return ctor as Constructor<Instance<T>>
 }

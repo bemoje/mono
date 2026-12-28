@@ -188,7 +188,7 @@ describe(getOrCreate.name, () => {
           return getOrCreate(array, index, create)
         }).toThrow(
           new RangeError(
-            `The index of an array must be a whole number from 0 to 4294967294, got the number ${index}`
+            `The index of an array must be a whole number from 0 to 4294967294, got the number ${index}.`
           )
         )
       }
@@ -243,6 +243,12 @@ describe(getOrCreate.name, () => {
         getOrCreate(new Map<string, string>(), 1, text)
         // @ts-expect-error a primitive is no key of a WeakMap
         getOrCreate(new WeakMap<object, string>(), 'a', text)
+        // @ts-expect-error nor is the name of a method of it
+        getOrCreate(new WeakMap<object, string>(), 'has', text)
+        // @ts-expect-error nor of a Map
+        getOrCreate(new Map<number, string>(), 'has', text)
+        // @ts-expect-error a Promise is to be awaited first
+        getOrCreate(Promise.resolve({ a: 'x' }), 'then', text)
         // @ts-expect-error no such key
         getOrCreate({ a: 'x' }, 'b', text)
         // @ts-expect-error a text is no number

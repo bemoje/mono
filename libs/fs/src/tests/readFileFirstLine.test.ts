@@ -1,5 +1,6 @@
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import { expectTypeOf } from 'vitest'
 import fs from 'fs-extra'
 import { it } from 'vitest'
 import os from 'os'
@@ -11,6 +12,7 @@ describe(readFileFirstLine.name, () => {
     const line = await readFileFirstLine(__filename)
     expect(typeof line).toBe('string')
     expect(line.length).toBeGreaterThan(0)
+    expectTypeOf(line).toBeString()
   })
 
   it('should return empty string for an empty file', async () => {

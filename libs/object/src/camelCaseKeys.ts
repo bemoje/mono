@@ -12,7 +12,7 @@ import { mapKeys } from '@bemoje/iter/mapKeys'
  * camelCaseKeys({ 'one two': 'str', n: 5 }) // { oneTwo: string; n: number }
  */
 export function camelCaseKeys<T extends object>(
-  obj: T & { [Symbol.iterator]?: never }
+  obj: T & { [Symbol.iterator]?: never; [Symbol.toStringTag]?: never }
 ): CamelCasedProperties<T, { splitOnNumbers: true; preserveLeadingUnderscores: false }> {
   const result = mapKeys(obj, (key) => {
     return camelCase(key)

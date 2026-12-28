@@ -15,7 +15,7 @@ export function reduceWith<K, V, R>(
     isStarted = true
   }
   if (!isStarted) {
-    throw new TypeError('Reduce of an empty input with no first value')
+    throw new TypeError('Reduce of an empty input with no first value.')
   }
   return accumulator
 }

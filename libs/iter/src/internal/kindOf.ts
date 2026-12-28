@@ -1,5 +1,6 @@
 import type { Kind } from './Kind'
 import { KINDS } from './KINDS'
+import { isPlainObject } from './isPlainObject'
 import { refusalOf } from './refusalOf'
 
 /**
@@ -32,15 +33,6 @@ function findKind(collection: unknown): Kind | undefined {
     return KINDS.set
   }
   return isPlainObject(collection) ? KINDS.object : undefined
-}
-
-function isPlainObject(value: unknown): boolean {
-  if (typeof value !== 'object' || value === null) {
-    return false
-  }
-  const prototype: unknown = Object.getPrototypeOf(value)
-  const isPlain = prototype === Object.prototype || prototype === null
-  return isPlain && !(Symbol.iterator in value) && !(Symbol.asyncIterator in value)
 }
 
 /** 'an array, a Map or a plain object' */

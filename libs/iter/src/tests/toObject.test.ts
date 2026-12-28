@@ -58,6 +58,17 @@ describe(toObject.name, () => {
     expect(Object.keys(result)).toEqual(['2', 'true'])
     expect(result['2']).toBe('two')
   })
+  it('should say what is wrong with what is no iterable', () => {
+    expect(() => {
+      // @ts-expect-error null is no iterable
+      toObject(null)
+    }).toThrow(new TypeError('toObject takes an iterable, not null: for none, give an empty one.'))
+    expect(() => {
+      // @ts-expect-error a Promise is to be awaited first
+      toObject(Promise.resolve([]))
+    }).toThrow(new TypeError('toObject takes an iterable, not a Promise: await it first.'))
+  })
+
   it('should handle an empty input', () => {
     expect(toObject([])).toEqual({})
   })

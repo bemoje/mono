@@ -60,6 +60,13 @@ describe(countValues.name, () => {
     )
   })
 
+  it('should read a string by code points', () => {
+    expect([...countValues('😀a😀')]).toEqual([
+      ['😀', 2],
+      ['a', 1],
+    ])
+  })
+
   it('should count objects by reference, and NaN, undefined and null as values', () => {
     const one = { id: 1 }
     const counts = countValues([one, { id: 1 }, one, NaN, NaN, undefined, null])
@@ -68,6 +75,17 @@ describe(countValues.name, () => {
     expect(counts.get(undefined)).toBe(1)
     expect(counts.get(null)).toBe(1)
     expect(counts.size).toBe(5)
+  })
+
+  it('should say what is wrong with what is no iterable', () => {
+    expect(() => {
+      // @ts-expect-error null is no iterable
+      countValues(null)
+    }).toThrow(new TypeError('countValues takes an iterable, not null: for none, give an empty one.'))
+    expect(() => {
+      // @ts-expect-error a Promise is to be awaited first
+      countValues(Promise.resolve([]))
+    }).toThrow(new TypeError('countValues takes an iterable, not a Promise: await it first.'))
   })
 
   it('should type the keys as the values of the iterable', () => {

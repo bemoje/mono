@@ -31,10 +31,10 @@ function givenAttributes({ configurable, enumerable, writable }: PropertyAttribu
 function assertTakesAttributes(object: object, key: PropertyKey, attributes: PropertyAttributes): void {
   const descriptor = Object.getOwnPropertyDescriptor(object, key)
   if (!descriptor) {
-    throw new TypeError(`The object has no own property '${String(key)}'`)
+    throw new TypeError(`The object has no own property '${String(key)}'.`)
   }
   if ('writable' in attributes && !('writable' in descriptor)) {
-    throw new TypeError(`The property '${String(key)}' is an accessor: it cannot be writable or not`)
+    throw new TypeError(`The property '${String(key)}' is an accessor: it cannot be writable or not.`)
   }
   // tried on a copy of the property: throws where it is not configurable and does not take the change
   Object.defineProperty(Object.defineProperty({}, key, descriptor), key, attributes)

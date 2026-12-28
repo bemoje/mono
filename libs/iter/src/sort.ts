@@ -34,8 +34,12 @@ export function sort<T extends object>(
 ): WithoutSymbolKeys<T>
 export function sort(collection: object, compare?: Callback): unknown {
   const kind = kindOf('sort', sort, collection)
-  return kind === KINDS.array
-    ? (collection as unknown[]).toSorted(compare)
+  if (kind === KINDS.array) {
+    return (collection as unknown[]).toSorted(compare)
+  }
+  // A Set has no key to keep with its value, so it needs no pairs
+  return kind === KINDS.set
+    ? new Set(Array.from(collection as Set<unknown>).sort(compare))
     : kind.of(sortPairs(kind.pairs(collection), 1, compare))
 }
 sort.iterable = sortIterable

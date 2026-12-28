@@ -184,7 +184,11 @@ describe(camelCaseKeys.name, () => {
     }).toThrow(TypeError)
   })
 
-  it('should not compile for a Map, an array or another iterable, and throw for the last two', () => {
+  it('should not compile for a Promise, a Map, an array or another iterable, and throw for all but the Map', () => {
+    expect(() => {
+      // @ts-expect-error a Promise is to be awaited first
+      camelCaseKeys(Promise.resolve({ a: 1 }))
+    }).toThrow('a Promise: await it first')
     // @ts-expect-error a Map
     camelCaseKeys(new Map([['Berth length', 12]]))
     expect(() => {

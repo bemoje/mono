@@ -27,7 +27,7 @@ export function concat<F, R extends unknown[]>(
 export function concat<A extends object, R extends object[]>(
   first: PlainObject<A>,
   ...rest: { [I in keyof R]: PlainObject<R[I]> }
-): Merged<[A, ...R]>
+): Merged<Copies<[A, ...R]>>
 export function concat(first: object, ...rest: object[]): unknown {
   const kind = kindOf('concat', concat, first)
   for (const collection of rest) {
@@ -45,19 +45,36 @@ export function concat(first: object, ...rest: object[]): unknown {
 concat.iterables = concatIterables
 concat.asyncIterables = concatAsyncIterables
 
-/** The objects of a tuple in one, a later one over an earlier one. Any number of a list may be there. */
-type Merged<Objects extends unknown[], Into = Record<never, never>> = Objects extends [infer First, ...infer Rest]
-  ? Merged<Rest, Over<First, Into>>
-  : Objects extends []
-    ? Into
-    : Over<Partial<Objects[number]>, Into>
+/** Each object of a tuple as a copy of it: with no symbol key, and a record of any string with its number keys. */
+type Copies<Objects extends unknown[]> = { [I in keyof Objects]: Over<Objects[I], Record<never, never>> }
+
+/**
+ * The objects of a tuple in one, a later one over an earlier one. They are joined two by two, then what that gives, and
+ * so on: joined one after another, 60 objects are nested deeper than TypeScript goes.
+ */
+type Merged<Objects extends unknown[]> = Objects extends [infer All] ? All : Merged<JoinedByTwo<Objects>>
+
+type JoinedByTwo<Objects extends unknown[], Joined extends unknown[] = []> = Objects extends [
+  infer First,
+  infer Second,
+  ...infer Rest,
+]
+  ? JoinedByTwo<Rest, [...Joined, Over<Second, First>]>
+  : [...Joined, ...ClosedEnd<Objects>]
+
+/** Any number of a list may be there: they count as one object that may lack each key. */
+type ClosedEnd<Objects extends unknown[]> = Objects extends [] | [unknown]
+  ? Objects
+  : Objects extends [infer First, ...infer List]
+    ? [First, Partial<List[number]>]
+    : [Partial<Objects[number]>]
 
 /** As `{ ...Below, ...Top }`, with no symbol key, for each member of a union. */
 type Over<Top, Below> = 0 extends 1 & Top
   ? Top
   : Below extends unknown
     ? Top extends unknown
-      ? Flat<Uncovered<Below, Top, RequiredKey<Top>> & Covering<Top, keyof Below, RequiredKey<Top>>>
+      ? Flat<Uncovered<Below, Top, RequiredKey<Top>> & Covering<Top, Below, keyof Below, RequiredKey<Top>>>
       : never
     : never
 
@@ -71,12 +88,22 @@ type Uncovered<Below, Top, TopAlways> = {
     : Below[K]
 }
 
-/** What an object puts over the one below: all of it, but an optional key that `Uncovered` has. */
-type Covering<Top, BelowKey, TopAlways> = {
+/**
+ * What an object puts over the one below: all of it, but an optional key that `Uncovered` has. Over a record, which has
+ * any key and names none, an optional key has both types.
+ */
+type Covering<Top, Below, BelowKey, TopAlways> = {
   [
-    K in keyof Top as K extends TopAlways ? Exclude<K, symbol> : K extends BelowKey ? never : Exclude<K, symbol>
-  ]: Top[K]
+    K in keyof Top as K extends TopAlways
+      ? Exclude<K, symbol>
+      : IsNamedIn<K, BelowKey> extends true
+        ? never
+        : Exclude<K, symbol>
+  ]: K extends TopAlways ? Top[K] : K extends keyof Below ? Top[K] | Below[K] : Top[K]
 }
+
+/** Whether the key itself is one of the keys: 'a' is of `'a' | 'b'`, and not of `string`. */
+type IsNamedIn<K, Keys> = K extends Keys ? ([Extract<Keys, K>] extends [never] ? false : true) : false
 
 type RequiredKey<T> = keyof { [K in keyof T as Record<never, never> extends Pick<T, K> ? never : K]: T[K] }
 

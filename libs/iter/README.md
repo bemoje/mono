@@ -10,7 +10,7 @@ Typed filter, map, reduce, sort, find, flatMap and more for arrays, objects, Map
 
 - [**commonKeys**](./src/commonKeys.ts): The keys that every object has, in the order of the first one, typed as `CommonKeys`. For an array of plain objects.
 - [**concat**](./src/concat.ts): One new collection of several of one kind. A later key is over an earlier one. Collections of different element types give the union. For an array, a Map, a Set or a plain object, whose symbol keys are left out. `concat.iterables` and `concat.asyncIterables` take those.
-- [**countValues**](./src/countValues.ts): How often each value occurs in an iterable, the values in the order they are first seen. Values are the same as they are for a Map: objects by reference, `NaN` equal to `NaN`.
+- [**countValues**](./src/countValues.ts): How often each value occurs in an iterable, the values in the order they are first seen. Values are the same as they are for a Map: objects by reference, `NaN` equal to `NaN`. A string is read by code points.
 - [**entriesOf**](./src/entriesOf.ts): The `[key, value]` pairs in an array, as `Object.entries`, each key typed with the value it has, so that the key narrows the value. For a Map or a plain object.
 - [**every**](./src/every.ts): Whether the predicate holds for every value. For an array, a Map, a Set or a plain object. `every.iterable` and `every.asyncIterable` take those.
 - [**filter**](./src/filter.ts): Keeps what the predicate holds for. A type guard narrows. For an array, a Map, a Set or a plain object, whose symbol keys are left out. `filter.iterable` and `filter.asyncIterable` take those, lazily, one value at a time.
@@ -84,7 +84,7 @@ One function for each helper takes an array, a Map, a Set or a plain object, and
 | `hasDuplicates`                                                                                                                                           |  yes  |     |     |        |     yes      |                   |
 | `commonKeys`, `sortedInsertionIndex`, `swap`, `uniqueKeys`                                                                                                |  yes  |     |     |        |              |                   |
 
-`countValues` and `toObject` take any iterable themselves.
+`countValues` and `toObject` take any iterable themselves, `countValues` a string too, by code points.
 
 - **A callback** gets what the native method of its container gives: `(value, index, array)`, `(value, key, map)`, `(value, key, set)`, `(value, key, object)`. A `Keys` function gives it the key first.
 - **A plain object** is one whose prototype is `Object.prototype` or `null`: a Promise, a Date, a function and any other instance of a class throw a TypeError, as does `process.env`: give `{ ...process.env }`. Its symbol keys are left out.

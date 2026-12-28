@@ -34,7 +34,7 @@ Also different:
 - `filter.iterable` and `map.iterable` give the native iterator helpers: the iterable is opened when they are called, no longer at the first read. Its values are still read one at a time, as they are asked for.
 - `reduce.iterable` of an empty input with no first value throws the native `TypeError`, with its message.
 - `reduce`, `reduceRight` and their `Async` forms read a Set by its iterator, as `filter` and `map` do, no longer by `entries()`: this differs only for a subclass that has an iterator of its own.
-- `sort` of a Map, a Set or an object with no comparator throws for a value that has no string (`Object.create(null)`) also when it is the only one.
+- `sort` of a Map or an object with no comparator throws for a value that has no string (`Object.create(null)`) also when it is the only one.
 - An error names the function right when the code is minified.
 
 A function takes only a plain object, one whose prototype is `Object.prototype` or `null`:
@@ -54,7 +54,7 @@ Types that were wrong:
 - An `any` gives an `any`, or the result that every kind has. It was taken for an object.
 - A number key of an object is there, as its string: `find({ 1: 'one' }, f)` was typed `undefined`, and the value in a callback `never`.
 - `map` and `mapAsync` of an object keep an optional key optional, and `filterKeys` with a type guard too.
-- `concat` of objects gives a key the type of the last one that has it, for any number of objects. A shared key was typed `never`, and four objects gave a false union.
+- `concat` of objects gives a key the type of the last one that has it, for up to some hundred objects. A shared key was typed `never`, and four objects gave a false union.
 - `filter`, `filterAsync`, `filterKeys` and `filterKeysAsync` of a `Record<string, V>` give one, with no `undefined` in its values.
 - `every` narrows the collection by a type guard, as the native one does.
 - `toObject`, `mapKeys` and `flatMap` of an object, and the `Async` forms, type a literal key as optional: nothing says that it is there. `toObject` gives each key the type of its value, and keeps a symbol and a number key.
@@ -79,4 +79,5 @@ The edges:
 - `sort` and `sortKeys` with a comparator put `undefined` last in a Map and an object too, and do not hand it to the comparator. The result was not sorted.
 - `findIndices` visits a hole, as `undefined`, as `findIndices.iterable` and the native `findIndex` do, and gives a plain array for a subclass of Array.
 - `flatMap` and `flatMapAsync`, with their forms, take a string that the mapper gives as one value, as the native `flatMap` does: `flatMap(['ab'], (v) => v)` is `['ab']`, no longer `['a', 'b']`. For the characters, give `[...v]`.
+- `toObject` says what was given where it is no iterable.
 - The error for a string, `null`, `undefined`, a number, and an object that is only like a Map or a Set, such as a `URLSearchParams`, says what was given and what to do.

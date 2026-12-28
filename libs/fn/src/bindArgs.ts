@@ -5,6 +5,7 @@ import { setNameAndLength } from './setNameAndLength'
 /**
  * Binds the arguments at the given indices, and returns a function that takes only the remaining ones and hands on its
  * `this`.
+ * @throws a RangeError for an index that is no whole number from 0
  * @example
  * bindArgs((a: string, b: number, c: boolean) => [a, b, c], { 0: 'x', 2: true })(1) // ['x', 1, true]
  */
@@ -18,7 +19,7 @@ export function bindArgs<
   // The first part infers the indices, the second types the parameters of a callback
   boundArgs: { [K in Index]: Parameters<T>[K] } & Partial<TupleToObject<Parameters<T>>>
 ): RemoveArgument<T, Index> {
-  const boundIndices = Object.keys(boundArgs).map(Number)
+  const boundIndices = Object.keys(boundArgs).map(argumentIndexOf)
   const boundOfLength = boundIndices.filter((index) => {
     return index < fn.length
   })
@@ -33,4 +34,12 @@ export function bindArgs<
   }
 
   return setNameAndLength(fn, bound, -boundOfLength.length) as RemoveArgument<T, Index>
+}
+
+function argumentIndexOf(key: string): number {
+  const index = Number(key)
+  if (!Number.isInteger(index) || index < 0) {
+    throw new RangeError(`The index of an argument must be a whole number from 0, got ${key}.`)
+  }
+  return index
 }

@@ -89,6 +89,20 @@ describe(omitValues.name, () => {
     })
   })
 
+  it('should not compile for an iterable and a Promise, and throw for them and an instance of a class', () => {
+    expect(() => {
+      // @ts-expect-error a Promise is to be awaited first
+      omitValues(Promise.resolve({ a: 1 }), [1])
+    }).toThrow('a Promise: await it first')
+    expect(() => {
+      // @ts-expect-error an array
+      omitValues([1], [1])
+    }).toThrow(TypeError)
+    expect(() => {
+      return omitValues(new Date(), [1])
+    }).toThrow(TypeError)
+  })
+
   describe('type', () => {
     it('should make the key of an omitted literal optional and keep the others', () => {
       const result = omitValues({ a: 1, b: 'b', c: false }, [1])

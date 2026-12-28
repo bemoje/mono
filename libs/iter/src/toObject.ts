@@ -1,5 +1,6 @@
 import type { AnyOnly } from './internal/AnyOnly'
 import type { ObjectOfPairs } from './internal/ObjectOfPairs'
+import { assertIterable } from './internal/assertIterable'
 import { objectOf } from './internal/objectOf'
 
 /**
@@ -12,6 +13,7 @@ export function toObject<K extends PropertyKey, P extends readonly [K, unknown]>
 ): ObjectOfPairs<P>
 export function toObject<P extends readonly [unknown, unknown]>(pairs: Iterable<P>): ObjectOfPairs<P>
 export function toObject(pairs: Iterable<readonly [PropertyKey, unknown]>): object {
+  assertIterable('toObject', pairs)
   // Object.fromEntries makes any key a property key, as the overloads promise
   return objectOf(pairs)
 }

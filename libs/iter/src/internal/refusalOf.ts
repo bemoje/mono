@@ -1,5 +1,8 @@
 import type { Kind } from './Kind'
 import { KINDS } from './KINDS'
+import { isAsyncIterable } from './isAsyncIterable'
+import { isIterable } from './isIterable'
+import { wordOf } from './wordOf'
 
 /**
  * Why the function `name` refuses what is of no kind, and what to give instead: the end of the sentence that starts
@@ -10,18 +13,15 @@ export function refusalOf(name: string, helper: object, refused: unknown, taken:
   if (lookalike) {
     return `, not an object that is like a ${lookalike} but is none: give new ${lookalike}(object)`
   }
-  const word = wordOf(refused, taken)
   const formName = iterableFormName(helper, refused)
-  if (formName) {
-    return `: ${word} goes to ${name}.${formName}`
-  }
-  const isSpreadable = isIterable(refused) && taken.includes(KINDS.array)
-  return isSpreadable ? `, not ${word}: spread it into one, [...values]` : `, not ${word}`
+  return formName
+    ? `: ${wordOf(refused)} goes to ${name}.${formName}`
+    : `, not ${wordOf(refused)}${wayToSpread(refused, taken)}`
 }
 
 /** The class that an object has the methods of, but is no instance of, when an instance would be taken. */
 function lookalikeOf(refused: unknown, taken: readonly Kind[]): 'Map' | 'Set' | undefined {
-  if (!isObject(refused) || !isIterable(refused) || !('has' in refused && 'size' in refused)) {
+  if (!isIterable(refused) || typeof refused === 'string' || !('has' in refused && 'size' in refused)) {
     return undefined
   }
   if ('get' in refused) {
@@ -40,39 +40,12 @@ function iterableFormName(helper: object, refused: unknown): string | undefined 
   })
 }
 
-function wordOf(refused: unknown, taken: readonly Kind[]): string {
-  if (refused === null || refused === undefined) {
-    return `${refused}: for none, give an empty one`
-  }
-  if (!isObject(refused)) {
-    return `a ${typeof refused}`
-  }
+/** How an iterable is made an array, and the own fields of an instance an object, where one is taken. */
+function wayToSpread(refused: unknown, taken: readonly Kind[]): string {
   if (isIterable(refused)) {
-    return 'an iterable'
+    return taken.includes(KINDS.array) ? ': spread it into one, [...values]' : ''
   }
-  return isAsyncIterable(refused) ? 'an async iterable' : wordOfInstance(refused, taken)
-}
-
-/** 'an instance of Date', and what to do where there is something to do: its own fields are an object, if one is taken. */
-function wordOfInstance(object: object, taken: readonly Kind[]): string {
-  if (object instanceof Promise) {
-    return 'a Promise: await it first'
-  }
-  const className: unknown = object.constructor?.name
-  const isNamed = typeof className === 'string' && className !== '' && className !== 'Object'
-  const word = isNamed ? `an instance of ${className}` : 'an object with another prototype'
-  const isSpreadable = taken.includes(KINDS.object) && Object.keys(object).length > 0
-  return isSpreadable ? `${word}: spread it for its own fields, { ...object }` : word
-}
-
-function isIterable(value: unknown): boolean {
-  return typeof value === 'string' || (isObject(value) && Symbol.iterator in value)
-}
-
-function isAsyncIterable(value: unknown): boolean {
-  return isObject(value) && Symbol.asyncIterator in value
-}
-
-function isObject(value: unknown): value is object {
-  return typeof value === 'function' || (typeof value === 'object' && value !== null)
+  const isInstance = typeof refused === 'object' && refused !== null && !(refused instanceof Promise)
+  const hasFields = isInstance && !isAsyncIterable(refused) && Object.keys(refused).length > 0
+  return hasFields && taken.includes(KINDS.object) ? ': spread it for its own fields, { ...object }' : ''
 }

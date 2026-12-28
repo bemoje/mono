@@ -17,6 +17,8 @@ interface User {
   age: number
 }
 class Ages extends Map<string, number> {}
+type Row = { a: number; b: string }
+type Ten = [Row, Row, Row, Row, Row, Row, Row, Row, Row, Row]
 
 declare const numbers: number[]
 declare const strings: string[]
@@ -33,6 +35,7 @@ declare const other: { c: boolean }
 declare const third: { d: Date }
 declare const user: User
 declare const iterable: Iterable<number>
+declare const sixty: [...Ten, ...Ten, ...Ten, ...Ten, ...Ten, ...Ten]
 declare const later: Promise<{ a: number }>
 declare const stream: AsyncIterable<number>
 declare const anything: any
@@ -205,6 +208,25 @@ describe(concat.name, () => {
     const result = concat({ a: 1, 2: 'two' }, later)
     expect(result).toEqual({ a: 1, 2: 'two' })
     expectTypeOf(result).toEqualTypeOf<{ a: number | string; 2: string; b?: boolean }>()
+  })
+
+  it('should give a key that a record may hold both types, where a later object may lack it', () => {
+    const ages: Record<string, number> = { ann: 31, 2: 7 }
+    const later: { ann?: string; 2?: boolean } = {}
+    const result = concat(ages, later)
+    expect(result).toEqual({ ann: 31, 2: 7 })
+    expectTypeOf(result.ann).toEqualTypeOf<number | string | undefined>()
+    expectTypeOf(result[2]).toEqualTypeOf<number | boolean | undefined>()
+    expectTypeOf(result.bo).toEqualTypeOf<number>()
+    expectTypeOf(concat({ 2: 'two' }, ages)[2]).toEqualTypeOf<string | number>()
+  })
+
+  it('should type 60 objects', () => {
+    typeOnly(() => {
+      const result = concat(...sixty)
+      expectTypeOf(result).toEqualTypeOf<Row>()
+      return result
+    })
   })
 
   it('should leave the symbol keys of an object out, also in the type', () => {

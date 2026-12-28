@@ -9,7 +9,7 @@ export function mdFormatTable(table: readonly (readonly string[])[]): string {
     return row.length === columnCount
   })
   if (columnCount === 0 || !isRectangular) {
-    throw new Error('Invalid table: all rows must have the same number of columns and cannot be empty')
+    throw new Error('Invalid table: all rows must have the same number of columns and cannot be empty.')
   }
 
   const [header, ...body] = table.map((row) => {

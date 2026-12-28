@@ -11,15 +11,15 @@ export function staticClassKeysOf<T extends AbstractConstructor<unknown>>(target
   }) as StaticClassKeyof<T>[]
 }
 
-/** `arguments` and `caller` are of a function that is not in strict mode. */
+/** `arguments` and `caller` are of a function that is not in strict mode, where they hold `null`. */
 const BUILT_IN_NAMES: ReadonlySet<string> = new Set(['length', 'name', 'arguments', 'caller'])
 
 function isBuiltIn(target: object, name: string): boolean {
   if (name === 'prototype') {
     return true
   }
-  const attributes = Object.getOwnPropertyDescriptor(target, name)
-  // a field is enumerable, a method writable, and an accessor has no `writable`
-  const isAsMade = attributes?.writable === false && !attributes.enumerable
+  const descriptor = Object.getOwnPropertyDescriptor(target, name)!
+  // a field is enumerable, a method holds a function, and an accessor has no value: also of a frozen class
+  const isAsMade = 'value' in descriptor && typeof descriptor.value !== 'function' && !descriptor.enumerable
   return isAsMade && BUILT_IN_NAMES.has(name)
 }

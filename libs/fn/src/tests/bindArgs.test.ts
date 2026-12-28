@@ -109,6 +109,14 @@ describe(bindArgs.name, () => {
     })
   })
 
+  it('should throw for an index that is no whole number from 0', () => {
+    for (const index of [-1, 0.5]) {
+      expect(() => {
+        return bindArgs(Math.max, { 0: 1, [index]: 2 })
+      }).toThrow(new RangeError(`The index of an argument must be a whole number from 0, got ${index}.`))
+    }
+  })
+
   describe('type', () => {
     it('should be the function without the parameters', () => {
       type Returned = readonly [number, string, boolean]
@@ -144,8 +152,10 @@ describe(bindArgs.name, () => {
       bindArgs(testFn, { 0: 'x' })
       // @ts-expect-error there is no such parameter
       bindArgs(testFn, { 3: 'x' })
-      // @ts-expect-error no index
-      bindArgs(testFn, { a: 1 })
+      expect(() => {
+        // @ts-expect-error no index
+        return bindArgs(testFn, { a: 1 })
+      }).toThrow('got a')
     })
   })
 })

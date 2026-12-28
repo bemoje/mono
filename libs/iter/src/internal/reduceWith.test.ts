@@ -111,7 +111,7 @@ describe(reduceWith.name, () => {
     expect(calls).toEqual([])
   })
 
-  it('should throw a TypeError on an empty input with no first value', () => {
+  it('should throw a TypeError on an empty input with no first value.', () => {
     expect(() => {
       return reduceWith<string, number, number>(
         [],

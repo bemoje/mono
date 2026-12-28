@@ -42,5 +42,5 @@ function assertConcurrency(concurrency: number): void {
   if (concurrency === Infinity || (Number.isInteger(concurrency) && concurrency > 0)) {
     return
   }
-  throw new RangeError(`concurrency must be a whole number above 0, or Infinity, got ${concurrency}`)
+  throw new RangeError(`concurrency must be a whole number above 0, or Infinity, got ${concurrency}.`)
 }

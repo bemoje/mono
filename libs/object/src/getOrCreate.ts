@@ -14,7 +14,8 @@ export function getOrCreate<K extends WeakKey, V>(
 ): V
 export function getOrCreate<T>(array: T[], index: number, create: (index: number) => NoInfer<T>): T
 export function getOrCreate<T extends object, K extends keyof T>(
-  object: T & { [Symbol.iterator]?: never },
+  // no iterable, and no WeakMap: a key that the overload for it refuses is not one of its methods
+  object: T & { [Symbol.iterator]?: never; [Symbol.toStringTag]?: never },
   key: K,
   create: (key: K) => T[K]
 ): T[K]
@@ -47,7 +48,7 @@ function assertArrayIndex(index: PropertyKey): void {
   const isIndex = typeof index === 'number' && Number.isInteger(index) && index >= 0 && index <= MAX_ARRAY_INDEX
   if (!isIndex) {
     throw new RangeError(
-      `The index of an array must be a whole number from 0 to ${MAX_ARRAY_INDEX}, got the ${typeof index} ${String(index)}`
+      `The index of an array must be a whole number from 0 to ${MAX_ARRAY_INDEX}, got the ${typeof index} ${String(index)}.`
     )
   }
 }

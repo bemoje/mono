@@ -44,6 +44,24 @@ describe(staticClassKeysOf.name, () => {
     expect(staticClassKeysOf(Members)).toEqual(['length', 'name'])
   })
 
+  it('should tell a static under a built-in name from the built-in one of a frozen class too', () => {
+    class Members {
+      static name() {}
+      static get length() {
+        return 1
+      }
+      static caller = 'z'
+    }
+    class Plain {
+      static a = 1
+    }
+    Object.freeze(Members)
+    expect(staticClassKeysOf(Members)).toEqual(['length', 'name', 'caller'])
+    const keys = staticClassKeysOf(Object.freeze(Plain))
+    expect(keys).toEqual(['a'])
+    expectTypeOf(keys).toEqualTypeOf<'a'[]>()
+  })
+
   it('should leave out arguments and caller of a function that is not strict', () => {
     const sloppy = new Function('this.a = 1') as unknown as new () => object
     expect(Object.getOwnPropertyNames(sloppy)).toContain('caller')

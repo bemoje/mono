@@ -18,12 +18,12 @@ Renamed:
 
 Changed:
 
-- `staticClassKeysOf` keeps a static that the class declares as `name` or `length`, leaves out `arguments` and `caller` of a function that is not strict, and takes an abstract class. `StaticClassKeyof` has a number key as its string, and no symbol key.
+- `staticClassKeysOf` keeps a static that the class declares as `name` or `length`, of a frozen class too, leaves out `arguments` and `caller` of a function that is not strict, and takes an abstract class. `StaticClassKeyof` has a number key as its string, and no symbol key.
 - `getOwnProperty` is typed with the value of the property. It was always typed `undefined`.
 - `defineMethod` takes only a function.
 - `defineLazyProperty` keeps the attributes of the property when it stores the value, which used to become enumerable and read-only. It can be assigned, before the first read too, and a read no longer throws on a frozen object or with `configurable: false`: there each read makes the value. It also replaces `objDefineLazyProperty`, whose property was enumerable: pass `{ enumerable: true }`. On a prototype each instance now gets its own value.
 - `constructorOf`, `getClassChain` and `getSuperClass` return classes that can be constructed, typed as `Constructor` of type-fest. `constructorOf` returned `any`.
-- `camelCaseKeys` throws for an instance of a class: it takes a plain object, one whose prototype is `Object.prototype` or `null`.
+- `camelCaseKeys`, `omitValues` and `omitUndefined` take only a plain object, one whose prototype is `Object.prototype` or `null`: a Promise and an iterable do not compile, and an instance of a class throws. Give `{ ...instance }`.
 - `inheritPrototypeMembers` and `inheritStaticMembers` take an abstract class.
 - `omitValues` and `omitUndefined` keep an own `__proto__` key as a key: it used to set the prototype of the result.
 - The result type of `omitValues` and `omitUndefined` leaves out symbol keys, as the result does, keeps a record a record, and has a key optional also where its type and an omitted one overlap with neither the wider.

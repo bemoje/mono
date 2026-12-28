@@ -58,7 +58,7 @@ describe(setPropertyAttributes.name, () => {
     const obj = { secret: 1 }
     expect(() => {
       setPropertyAttributes(obj, ['secret', 'secrte'], { enumerable: false })
-    }).toThrow(new TypeError("The object has no own property 'secrte'"))
+    }).toThrow(new TypeError("The object has no own property 'secrte'."))
     expect(Reflect.ownKeys(obj)).toEqual(['secret'])
     expect(Object.keys(obj)).toEqual(['secret'])
   })
@@ -99,7 +99,7 @@ describe(setPropertyAttributes.name, () => {
     for (const writable of [true, false]) {
       expect(() => {
         setPropertyAttributes(obj, ['a'], { writable })
-      }).toThrow(new TypeError("The property 'a' is an accessor: it cannot be writable or not"))
+      }).toThrow(new TypeError("The property 'a' is an accessor: it cannot be writable or not."))
     }
     expect(obj.a).toBe(1)
   })

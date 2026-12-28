@@ -33,7 +33,7 @@ describe(swap.name, () => {
 
   it('should throw for an index that is not in the array, as either of the two', () => {
     for (const index of [-1, 3, 0.5, NaN, Infinity]) {
-      const error = new RangeError(`swap takes an index in the array, of length 3, got ${index}`)
+      const error = new RangeError(`swap takes an index in the array, of length 3, got ${index}.`)
       expect(() => {
         return swap([1, 2, 3], index, 0)
       }).toThrow(error)

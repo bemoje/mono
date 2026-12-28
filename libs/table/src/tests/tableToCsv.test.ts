@@ -95,6 +95,16 @@ describe(tableToCsv.name, () => {
       }
     })
 
+    it('should leave a byte order mark that the text starts with to the reader, as that of the file', async () => {
+      const table = [['a;b'], ['\uFEFFx']]
+      const filepath = path.join(dirpath, 'file.csv')
+      await fs.writeFile(filepath, `\uFEFF${tableToCsv(table)}`)
+      expect(await readCsvFile(filepath, { separator: ';' })).toEqual([{ 'a;b': '\uFEFFx' }])
+      expect(tableToCsv([['\uFEFFa']])).toBe('\uFEFFa')
+      await fs.writeFile(filepath, tableToCsv([['\uFEFFa'], ['x']]))
+      expect(await readCsvFile(filepath, { separator: ';' })).toEqual([{ a: 'x' }])
+    })
+
     it('should give a column of empty cells back', async () => {
       const filepath = path.join(dirpath, 'file.csv')
       await fs.writeFile(filepath, tableToCsv([['a'], [''], ['x'], ['']]))

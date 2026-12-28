@@ -15,6 +15,6 @@ export function swap(collection: object, from: number, to: number): unknown {
 
 function assertIndexIn(array: readonly unknown[], index: number): void {
   if (!Number.isInteger(index) || index < 0 || index >= array.length) {
-    throw new RangeError(`swap takes an index in the array, of length ${array.length}, got ${index}`)
+    throw new RangeError(`swap takes an index in the array, of length ${array.length}, got ${index}.`)
   }
 }

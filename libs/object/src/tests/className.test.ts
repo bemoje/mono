@@ -37,7 +37,7 @@ describe(className.name, () => {
   it('should throw for an object that has no class', () => {
     expect(() => {
       return className(Object.create(null))
-    }).toThrow(new TypeError('The object has no class'))
+    }).toThrow(new TypeError('The object has no class.'))
   })
 
   it('should take the class from the prototype chain, not from a constructor property', () => {
