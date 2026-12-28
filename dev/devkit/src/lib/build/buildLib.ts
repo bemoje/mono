@@ -13,7 +13,6 @@ import { findWorkspaceDependencyCycle } from './findWorkspaceDependencyCycle'
 import { finishBuild } from './finishBuild'
 import fs from 'fs-extra'
 import { getImportedPackageNames } from '../../repo/graph/getImportedPackageNames'
-import { getLibBuiltFiles } from './getLibBuiltFiles'
 import { getLibEntries } from '../../repo/exports/getLibEntries'
 import { getHeavyLibImports } from './getHeavyLibImports'
 import { globSync } from 'glob'
@@ -64,7 +63,7 @@ export async function buildLib(
     return fail(`The libs of the repo depend on each other in a cycle: ${cycle.join(' -> ')}`)
   }
 
-  const buildRecord = createBuildRecord(workspace, getLibBuiltFiles(pkg), sharedInputs)
+  const buildRecord = createBuildRecord(workspace, sharedInputs)
   const skip = await skipUnneededBuild(workspace, context, buildRecord, log)
   if (skip) {
     return skip

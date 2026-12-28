@@ -15,6 +15,4 @@ export interface LibEntry {
   code: string
   /** Its built declaration file: `lib/filter.d.ts`. */
   types: string
-  /** The source map of its built code: `lib/filter.js.map`. */
-  sourceMap: string
 }

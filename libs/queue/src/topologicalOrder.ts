@@ -17,15 +17,14 @@ export function topologicalOrder<Name>(
   const index = new Set(names)
   /** A name with how many of the names it waits on are not placed yet. */
   const entries = names.map((name) => {
-    return { name, remainingDependencyCount: 0 }
-  })
-  const waits = entries.flatMap((entry) => {
-    const before = [...new Set(waitsOn(entry.name))].filter((one) => {
+    const dependencies = [...new Set(waitsOn(name))].filter((one) => {
       return index.has(one)
     })
-    entry.remainingDependencyCount = before.length
-    return before.map((dependency) => {
-      return { dependency, dependent: entry }
+    return { name, dependencies, remainingDependencyCount: dependencies.length }
+  })
+  const waits = entries.flatMap((dependent) => {
+    return dependent.dependencies.map((dependency) => {
+      return { dependency, dependent }
     })
   })
   const waitsByDependency = Map.groupBy(waits, ({ dependency }) => {

@@ -35,6 +35,7 @@ describe(parseCsvHeaderLine.name, () => {
 
   it('should leave out the whitespace around a name, and keep it inside quotes', () => {
     expect(parseCsvHeaderLine(' a ; " b " ;c\r')).toEqual(['a', ' b ', 'c'])
+    expect(parseCsvHeaderLine('\uFEFF"a;b";c')).toEqual(['a;b', 'c'])
   })
 
   it('should give an empty name for an empty cell, also between tabs', () => {

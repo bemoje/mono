@@ -73,7 +73,7 @@ type InputOf<P> = P extends (input: infer Input) => boolean ? (IsAny<Input> exte
  */
 type Ensured<P, Given> = P extends (input: Given) => input is never
   ? never
-  : // eslint-disable-next-line @typescript-eslint/no-explicit-any -- any: a guard of any input is read
+  : // eslint-disable-next-line @typescript-eslint/no-explicit-any
     P extends (input: any) => input is infer Guarded
     ? Given & Guarded
     : Given

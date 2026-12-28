@@ -17,7 +17,6 @@ describe(getLibEntries.name, () => {
         name: 'index',
         code: 'lib/index.js',
         types: 'lib/index.d.ts',
-        sourceMap: 'lib/index.js.map',
       },
       {
         subpath: './filter',
@@ -26,7 +25,6 @@ describe(getLibEntries.name, () => {
         name: 'filter',
         code: 'lib/filter.js',
         types: 'lib/filter.d.ts',
-        sourceMap: 'lib/filter.js.map',
       },
       {
         subpath: './enable',
@@ -35,7 +33,6 @@ describe(getLibEntries.name, () => {
         name: 'enable',
         code: 'lib/enable.js',
         types: 'lib/enable.d.ts',
-        sourceMap: 'lib/enable.js.map',
       },
     ])
   })

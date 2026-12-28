@@ -17,7 +17,7 @@ export function getLibEntries(packageJson: PackageJson): LibEntry[] {
     const basename = upath.basename(source, '.ts')
     const name = kind === 'type' ? `${repo.workspace.types}/${basename}` : basename
     const file = `${upath.dirname(repo.libBuild.code)}/${name}`
-    return { subpath, kind, source, name, code: `${file}.js`, types: `${file}.d.ts`, sourceMap: `${file}.js.map` }
+    return { subpath, kind, source, name, code: `${file}.js`, types: `${file}.d.ts` }
   })
 }
 
