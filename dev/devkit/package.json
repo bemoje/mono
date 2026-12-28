@@ -34,7 +34,6 @@
     "@bemoje/run": "workspace:^",
     "@bemoje/tags": "workspace:^",
     "@bemoje/terminal": "workspace:^",
-    "@bemoje/types": "workspace:^",
     "@types/fs-extra": "^11.0.4",
     "@types/memoizee": "^0.4.12",
     "@types/node": "^24.19.4",

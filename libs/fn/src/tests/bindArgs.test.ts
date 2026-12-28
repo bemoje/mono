@@ -1,6 +1,7 @@
 import { bindArgs } from '../bindArgs'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import { expectTypeOf } from 'vitest'
 import { it } from 'vitest'
 
 describe(bindArgs.name, () => {
@@ -59,5 +60,91 @@ describe(bindArgs.name, () => {
     const boundFn = bindArgs(testFn, {})
     const result = boundFn(123, 'hello', false)
     expect(result).toEqual([123, 'hello', false])
+  })
+
+  describe('what the bound function is called with', () => {
+    const all = (...args: number[]) => {
+      return args
+    }
+
+    it('should hand on optional and rest arguments', () => {
+      const bound = bindArgs(
+        (a: number, b = 2, ...rest: number[]) => {
+          return [a, b, ...rest]
+        },
+        { 0: 1 }
+      )
+      expect(bound()).toEqual([1, 2])
+      expect(bound(3, 4, 5)).toEqual([1, 3, 4, 5])
+    })
+
+    it('should keep each bound value at its index, whatever is given', () => {
+      const bound = bindArgs(all, { 1: 10, 3: 30 })
+      expect(bound()).toEqual([undefined, 10, undefined, 30])
+      expect(bound(0, 2, 4)).toEqual([0, 10, 2, 30, 4])
+    })
+
+    it('should be the same at every call', () => {
+      const bound = bindArgs(all, { 0: 1 })
+      expect(bound(2)).toEqual([1, 2])
+      expect(bound(2)).toEqual([1, 2])
+    })
+
+    it('should hand on its this', () => {
+      const bound = bindArgs(
+        function (this: string, a: string, b: string) {
+          return this + a + b
+        },
+        { 0: 'b', 1: 'c' }
+      )
+      expectTypeOf(bound).toEqualTypeOf<(this: string) => string>()
+      expect(bound.call('a')).toBe('abc')
+    })
+
+    it('should have the length of the remaining parameters, and the name', () => {
+      expect(bindArgs(testFn, { 0: 1, 2: true })).toHaveLength(1)
+      expect(bindArgs(all, { 0: 1 })).toHaveLength(0)
+      expect(bindArgs(testFn, { 0: 1 }).name).toBe('testFn')
+    })
+  })
+
+  describe('type', () => {
+    it('should be the function without the parameters', () => {
+      type Returned = readonly [number, string, boolean]
+      expectTypeOf(bindArgs(testFn, { 2: true, 0: 1 })).toEqualTypeOf<(b: string) => Returned>()
+      expectTypeOf(bindArgs(testFn, {})).toEqualTypeOf<typeof testFn>()
+    })
+
+    it('should remove a parameter of a literal type', () => {
+      const literal = (a: 'x', b: 1) => {
+        return a + b
+      }
+      expectTypeOf(bindArgs(literal, { 0: 'x' })).toEqualTypeOf<(b: 1) => string>()
+      expectTypeOf(bindArgs(literal, { 1: 1, 0: 'x' })).toEqualTypeOf<() => string>()
+    })
+
+    it('should type the parameters of a callback that is bound, and take an array', () => {
+      const each = (values: number[], callback: (value: number) => string) => {
+        return values.map(callback)
+      }
+      const bound = bindArgs(each, {
+        0: [1],
+        1: (value) => {
+          expectTypeOf(value).toBeNumber()
+          return value.toFixed(1)
+        },
+      })
+      expectTypeOf(bound).toEqualTypeOf<() => string[]>()
+      expect(bound()).toEqual(['1.0'])
+    })
+
+    it('should refuse a value of another type, and an index that is not there', () => {
+      // @ts-expect-error a string for a number
+      bindArgs(testFn, { 0: 'x' })
+      // @ts-expect-error there is no such parameter
+      bindArgs(testFn, { 3: 'x' })
+      // @ts-expect-error no index
+      bindArgs(testFn, { a: 1 })
+    })
   })
 })

@@ -8,8 +8,8 @@ Higher-order function utilities for argument binding, context manipulation, spyi
 
 <!-- EXPORTS_START generated, overwritten -->
 
-- [**bindArg**](./src/bindArg.ts): Binds a specified argument to the provided function, returning a new function that requires only the remaining arguments at call time.
-- [**bindArgs**](./src/bindArgs.ts): Binds specified arguments to the provided function, returning a new function that requires only the remaining arguments at call time.
+- [**bindArg**](./src/bindArg.ts): Binds the argument at the given index, and returns a function that takes only the remaining ones and hands on its `this`.
+- [**bindArgs**](./src/bindArgs.ts): Binds the arguments at the given indices, and returns a function that takes only the remaining ones and hands on its `this`.
 - [**dethisify**](./src/dethisify.ts): Converts a function from a class method by by making the first argument take the place of the 'this' context. The reverse of @see thisify.
 - [**functionSpy**](./src/functionSpy.ts): Wraps a function so that the given @see IFunctionSpyStrategy will be applied.
 - [**setLength**](./src/setLength.ts): Set the length of a function.

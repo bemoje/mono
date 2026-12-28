@@ -1,6 +1,6 @@
 import repo from '../../../../../repo.config.ts'
 import type { LibSideEffectEntry } from './LibSideEffectEntry'
-import type { PackageJson } from '@bemoje/types/PackageJson'
+import type { PackageJson } from 'type-fest'
 import upath from 'upath'
 
 /**

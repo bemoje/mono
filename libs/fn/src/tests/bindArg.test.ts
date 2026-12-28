@@ -2,6 +2,7 @@ import assert from 'assert'
 import { bindArg } from '../bindArg'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import { expectTypeOf } from 'vitest'
 import { it } from 'vitest'
 
 describe(bindArg.name, () => {
@@ -92,6 +93,86 @@ describe(bindArg.name, () => {
       const result = boundFn([1, 2, 3], testFn)
 
       expect(result).toEqual({ obj: testObj, arr: [1, 2, 3], fn: testFn })
+    })
+  })
+
+  describe('what the bound function is called with', () => {
+    it('should keep the bound value at its index when an argument before it is not given', () => {
+      const bound = bindArg(
+        (a?: number, b?: string) => {
+          return [a, b]
+        },
+        1,
+        'x'
+      )
+      expect(bound()).toEqual([undefined, 'x'])
+      expect(bound(1)).toEqual([1, 'x'])
+    })
+
+    it('should hand on its this', () => {
+      const bound = bindArg(
+        function (this: { factor: number }, a: number, b: number) {
+          return this.factor * (a - b)
+        },
+        1,
+        1
+      )
+      expectTypeOf(bound).toEqualTypeOf<(this: { factor: number }, a: number) => number>()
+      expect(bound.call({ factor: 2 }, 4)).toBe(6)
+    })
+
+    it('should have the length of the remaining parameters', () => {
+      const last = bindArg(
+        (a: number, b = 2) => {
+          return a + b
+        },
+        1,
+        3
+      )
+      expect(last).toHaveLength(1)
+      expect(last(1)).toBe(4)
+      expect(bindArg(Math.max, 0, 1)).toHaveLength(1)
+    })
+  })
+
+  describe('type', () => {
+    const repeat = (text: string, times: number, joiner?: string): string => {
+      return Array.from({ length: times }).fill(text).join(joiner)
+    }
+
+    it('should be the function without the parameter', () => {
+      expectTypeOf(bindArg(repeat, 0, 'x')).toEqualTypeOf<(times: number, joiner?: string) => string>()
+      expectTypeOf(bindArg(repeat, 1, 2)).toEqualTypeOf<(text: string, joiner?: string) => string>()
+    })
+
+    it('should remove a parameter of a literal type', () => {
+      const literal = (a: 'x', b: 1) => {
+        return a + b
+      }
+      expectTypeOf(bindArg(literal, 0, 'x')).toEqualTypeOf<(b: 1) => string>()
+    })
+
+    it('should type the parameters of a callback that is bound', () => {
+      const each = (values: number[], callback: (value: number) => string) => {
+        return values.map(callback)
+      }
+      const bound = bindArg(each, 1, (value) => {
+        expectTypeOf(value).toBeNumber()
+        return value.toFixed(1)
+      })
+      expect(bound([1])).toEqual(['1.0'])
+    })
+
+    it('should refuse a value of another type than the parameter', () => {
+      // @ts-expect-error a string for a number
+      bindArg(repeat, 1, 'not a number')
+      // @ts-expect-error there is no such parameter
+      bindArg(repeat, 3, 'x')
+    })
+
+    it('should take any function', () => {
+      expectTypeOf(bindArg(repeat as any, 0, 1)).toEqualTypeOf<(...args: unknown[]) => any>()
+      expectTypeOf(bindArg(Math.max, 0, 1)).toEqualTypeOf<(...values: number[]) => number>()
     })
   })
 })

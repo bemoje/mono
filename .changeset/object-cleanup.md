@@ -26,6 +26,7 @@ Changed:
 - `camelCaseKeys` throws for an instance of a class: it takes a plain object, one whose prototype is `Object.prototype` or `null`.
 - `inheritPrototypeMembers` and `inheritStaticMembers` take an abstract class.
 - `omitValues` and `omitUndefined` keep an own `__proto__` key as a key: it used to set the prototype of the result.
+- The result type of `omitValues` and `omitUndefined` leaves out symbol keys, as the result does, keeps a record a record, and has a key optional also where its type and an omitted one overlap with neither the wider.
 
 Gone, and what to use instead:
 

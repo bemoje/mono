@@ -19,11 +19,10 @@ Type checking and validation utilities with composable validators and detailed e
 - [**createValidator**](./src/createValidator.ts): A function of the predicate's name and input that tells whether the input is valid, and has the validator methods. The predicate is not changed.
 - [**ensureThat**](./src/ensureThat.ts): Validates a value using the provided sync or async validator function(s). If validation fails, an error is thrown with details about the failure. Validators can return strings indicating the reason for failure, which will be included in the error message.
 - [**isArray**](./src/isArray.ts): Checks if the provided value is an array.
-- [**isChar**](./src/isChar.ts): Determines whether a string is a single character.
 - [**isClass**](./src/isClass.ts): Checks if the given value is a constructor function using 'class' syntax. WARNING: If the running code is minified or mangled, this function may not work as expected. However, it should be resistant to minification/mangling if the 'class' keyword is present in the first line of the function.
 - [**isConstructor**](./src/isConstructor.ts): Checks if the given value is a valid constructor function.
 - [**isDefined**](./src/isDefined.ts): This function checks if a value is defined or not. It performs a strict comparison against `undefined`.
-- [**isDigit**](./src/isDigit.ts): Returns true if the given character is a digit between 0 and 9.
+- [**isDigit**](./src/isDigit.ts): Whether the string is one digit, '0' to '9'.
 - [**isDigits**](./src/isDigits.ts): Returns true if the given string is a string of digits between 0 and 9.
 - [**isEven**](./src/isEven.ts): Checks if a number is even.
 - [**isHex**](./src/isHex.ts): Checks if a string is a hexadecimal number. Understands prefixes for hex colors, hex decimal and regexp unicode hex.

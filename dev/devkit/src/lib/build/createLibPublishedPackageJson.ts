@@ -1,6 +1,6 @@
 import repo from '../../../../../repo.config.ts'
 import type { LibPublishedPackageJson } from './LibPublishedPackageJson'
-import type { PackageJson } from '@bemoje/types/PackageJson'
+import type { PackageJson } from 'type-fest'
 import type { Workspace } from '../../repo/workspaces/Workspace'
 import { getLibSideEffectEntries } from '../../repo/exports/getLibSideEffectEntries'
 import { getPackageJsonPublishedFields } from './getPackageJsonPublishedFields'

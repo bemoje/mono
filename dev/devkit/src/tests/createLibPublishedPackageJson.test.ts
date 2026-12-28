@@ -1,4 +1,4 @@
-import type { PackageJson } from '@bemoje/types/PackageJson'
+import type { PackageJson } from 'type-fest'
 import { Workspace } from '../repo/workspaces/Workspace'
 import { createLibPublishedPackageJson } from '../lib/build/createLibPublishedPackageJson'
 import { describe } from 'vitest'

@@ -1,5 +1,7 @@
+import type { Constructor } from 'type-fest'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import { expectTypeOf } from 'vitest'
 import { isConstructor } from '../isConstructor'
 import { it } from 'vitest'
 
@@ -57,6 +59,25 @@ describe(isConstructor.name, () => {
       expect(isConstructor(1)).toBe(false)
       expect(isConstructor('string')).toBe(false)
       expect(isConstructor(false)).toBe(false)
+    })
+  })
+
+  describe('type', () => {
+    it('should narrow to a class that can be constructed', () => {
+      const value: unknown = class Dog {
+        name = 'Rex'
+      }
+      expect.assertions(1)
+      if (isConstructor(value)) {
+        expectTypeOf(value).toEqualTypeOf<Constructor<object>>()
+        expect(new value()).toEqual({ name: 'Rex' })
+      }
+    })
+
+    it('should leave the type of a known class as it is', () => {
+      if (isConstructor(Date)) {
+        expectTypeOf(Date).toEqualTypeOf<DateConstructor>()
+      }
     })
   })
 })

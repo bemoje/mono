@@ -264,6 +264,8 @@ describe(ClassToTest.name, () => {
 
 `yarn dk vitest prepublish` (in `yarn prepublish`) runs every test with coverage, and fails naming each file that is not covered in full. Covered is the source of each lib, as `tools.vitest.coverage` of [`repo.config.ts`](/repo.config.ts) says. The report is written to `.dist/coverage/`, next to the builds; `yarn dk vitest open-coverage` opens it.
 
+Coverage does not see a type, so `yarn dk cleanup` fails on a type of `libs/types` with no test file of its name: `src/tests/<Name>.test.ts`, with `expectTypeOf`.
+
 ## Dependencies
 
 ### Strict version sync

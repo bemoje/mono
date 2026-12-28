@@ -1,7 +1,10 @@
+import repo from '../../../../repo.config.ts'
 import type { DevkitCommands } from '../lib/DevkitCommands'
 import type { RunContext } from '@bemoje/cli/RunContext'
 import type { RunContextOf } from '@bemoje/cli/RunContextOf'
+import { Workspace } from '../repo/workspaces/Workspace'
 import { deleteEmptyWorkspaceFiles } from '../lib/cleanup/deleteEmptyWorkspaceFiles'
+import { getUntestedTypes } from '../lib/cleanup/getUntestedTypes'
 import { removeLeftoverWorktreeFolders } from '../lib/cleanup/removeLeftoverWorktreeFolders'
 import { replaceEmDashesInRepoFiles } from '../lib/cleanup/replaceEmDashesInRepoFiles'
 import { writeLibIndexFiles } from '../lib/cleanup/writeLibIndexFiles'
@@ -9,12 +12,16 @@ import { writeLibIndexFiles } from '../lib/cleanup/writeLibIndexFiles'
 const LIB_EXPORTS_RULE =
   'the rule of what a lib exports (one export a file, named as the file, values in src/ and types in src/types/)'
 
+/** The lib that holds only types, which no coverage sees. */
+const TYPES_LIB = `${repo.kinds.lib}/types`
+
 /**
  * Runs repo cleanup and quick fixes, in this order: deletes the empty files of the workspaces, removes the folders that
  * removed worktrees left behind, replaces the em dash with a hyphen in the files of the repo, and writes the index
  * files of the libs, so that an index never exports a file that was deleted before it. It names each file it changes.
  *
- * @throws {Error} For what breaks the rule of what a lib exports, after the rest is written.
+ * @throws {Error} For what breaks the rule of what a lib exports, and for a type of libs/types with no test of its name,
+ * after the rest is written.
  */
 export async function cleanupAction({ logger }: RunContextOf<DevkitCommands['cleanup']>): Promise<void> {
   await deleteEmptyWorkspaceFiles((file) => {
@@ -31,6 +38,7 @@ export async function cleanupAction({ logger }: RunContextOf<DevkitCommands['cle
     logger.log(file, '(edited)')
   })
   await writeIndexFiles(logger)
+  checkTypesAreTested()
 }
 
 async function writeIndexFiles(logger: RunContext['logger']): Promise<void> {
@@ -50,5 +58,18 @@ async function writeIndexFiles(logger: RunContext['logger']): Promise<void> {
       return `${file} ${key.replace(/^exports\[(.*)\]$/, '$1')}`
     })
     throw new Error(`What breaks ${LIB_EXPORTS_RULE}: ${where.join(', ')}`)
+  }
+}
+
+function checkTypesAreTested(): void {
+  // undefined only for a package.json with no name
+  const untested = getUntestedTypes(Workspace.read(TYPES_LIB)!)
+  if (untested.length) {
+    const missing = untested.map(({ file, test }) => {
+      return `${file}: write ${test}`
+    })
+    throw new Error(
+      `Each type of ${TYPES_LIB} has a test file of its name, with type tests: ${missing.join(', ')}`
+    )
   }
 }

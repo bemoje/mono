@@ -75,6 +75,9 @@ describe(omitValues.name, () => {
     it('should leave out symbol keys and keys that are not enumerable', () => {
       const obj = Object.defineProperty({ [Symbol('s')]: 1, a: 1 }, 'hidden', { value: 1 })
       expect(Reflect.ownKeys(omitValues(obj, [2]))).toEqual(['a'])
+
+      const symbol: unique symbol = Symbol('s')
+      expectTypeOf(omitValues({ [symbol]: 1, a: 1 }, ['x'])).toEqualTypeOf<{ a: number }>()
     })
 
     it('should not change the given object nor the given values', () => {
@@ -137,6 +140,19 @@ describe(omitValues.name, () => {
     it('should make every key optional for a value typed unknown', () => {
       const omitted: unknown = 1
       expectTypeOf(omitValues({ a: 1, b: 'b' }, [omitted])).toEqualTypeOf<{ a?: number; b?: string }>()
+    })
+
+    it('should make a key optional whose type overlaps an omitted one, with neither the wider', () => {
+      const obj = { a: 'ab' as `a${string}` }
+      const result = omitValues(obj, ['ab' as `${string}b`])
+      expect(result).toEqual({})
+      expectTypeOf(result).toEqualTypeOf<{ a?: `a${string}` }>()
+    })
+
+    it('should keep a record a record, and the members of a union apart', () => {
+      expectTypeOf(omitValues({ a: 1 } as Record<string, number>, [1])).toEqualTypeOf<Record<string, number>>()
+      const either = { a: 1 } as { a: 1 } | { b: 'x' }
+      expectTypeOf(omitValues(either, [1])).toEqualTypeOf<{ a?: 1 } | { b: 'x' }>()
     })
 
     it('should keep every key required when the values may be none of them', () => {

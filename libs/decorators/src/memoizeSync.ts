@@ -1,5 +1,5 @@
 import type { MemoizeSyncOptions } from './internal/MemoizeSyncOptions'
-import type { SomeSyncFunction } from './internal/SomeSyncFunction'
+import type { AnyFunction } from 'type-fest'
 import { assertDescriptorValueIsFunction } from './internal/assertDescriptorValueIsFunction'
 import { getOrCreate } from '@bemoje/object/getOrCreate'
 import memoizee from 'memoizee'
@@ -34,7 +34,7 @@ export function memoizeSync(arg: (number | string) | MemoizeSyncOptions = {}) {
     }
     const orig = descriptor.value
     assertDescriptorValueIsFunction(key, descriptor)
-    const options = { length: false, ...opts, maxAge } as memoizee.Options<SomeSyncFunction>
+    const options = { length: false, ...opts, maxAge } as memoizee.Options<AnyFunction>
 
     if (opts.instancesShareCache) {
       Reflect.deleteProperty(options, 'instancesShareCache')

@@ -233,6 +233,7 @@ __metadata:
     es-toolkit: "npm:^1.53.2"
     memoizee: "npm:^0.4.17"
     tsup: "npm:^9.0.0"
+    type-fest: "npm:^6.0.3"
   languageName: unknown
   linkType: soft
 
@@ -249,7 +250,6 @@ __metadata:
     "@bemoje/run": "workspace:^"
     "@bemoje/tags": "workspace:^"
     "@bemoje/terminal": "workspace:^"
-    "@bemoje/types": "workspace:^"
     "@eslint/config-helpers": "npm:^0.7.0"
     "@inquirer/prompts": "npm:^9.0.0"
     "@types/fs-extra": "npm:^11.0.4"
@@ -338,9 +338,9 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@bemoje/is@workspace:libs/is"
   dependencies:
-    "@bemoje/types": "workspace:^"
     es-toolkit: "npm:^1.53.2"
     tsup: "npm:^9.0.0"
+    type-fest: "npm:^6.0.3"
   languageName: unknown
   linkType: soft
 
@@ -5973,7 +5973,6 @@ __metadata:
     "@bemoje/os": "workspace:^"
     "@bemoje/run": "workspace:^"
     "@bemoje/stacktrace": "workspace:^"
-    "@bemoje/types": "workspace:^"
     "@sinclair/typebox": "npm:^0.34.52"
     "@types/fs-extra": "npm:^11.0.4"
     "@types/node": "npm:^24.19.4"
@@ -5981,6 +5980,7 @@ __metadata:
     es-toolkit: "npm:^1.53.2"
     fs-extra: "npm:^11.4.1"
     puppeteer: "npm:^26.1.0"
+    type-fest: "npm:^6.0.3"
     typescript: "npm:^6.0.3"
     upath: "npm:^3.0.8"
   languageName: unknown

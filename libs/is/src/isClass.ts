@@ -1,4 +1,4 @@
-import type { AnyConstructor } from '@bemoje/types/AnyConstructor'
+import type { Constructor } from 'type-fest'
 import { isConstructor } from './isConstructor'
 
 /**
@@ -11,7 +11,7 @@ import { isConstructor } from './isConstructor'
  * WARNING: The function uses .toString() on the input function object and incorporates the presence of the 'class' keyword being present in the first line of code to determine whether it is a class syntax consturctor.
  *
  */
-export function isClass(value: unknown): value is AnyConstructor {
+export function isClass(value: unknown): value is Constructor<object> {
   if (!isConstructor(value)) {
     return false
   }
