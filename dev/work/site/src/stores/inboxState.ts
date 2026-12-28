@@ -23,8 +23,8 @@ import { siteFacts } from './siteData'
 import { useCopy } from '../composables/useCopy'
 import { watch } from 'vue'
 
-/** What a thing left open or in doubt would be settled as, once confirmed. */
-export type Settling = 'done' | 'dropped' | 'holds'
+/** What a thing left open or in doubt would be settled as, or started as, once confirmed. */
+export type Settling = 'done' | 'dropped' | 'holds' | 'task' | 'work'
 
 /** A thing that left the list while it was selected, and what became of it; whether it was a law proposal. */
 type Gone = {

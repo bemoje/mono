@@ -52,6 +52,8 @@ const isConfirming = computed(() => {
   <template v-else-if="kind === 'leftOpen'">
     <span><KeyCap scope="selectedThing" action="leftOpenDone" /> done</span>
     <span><KeyCap scope="selectedThing" action="leftOpenDropped" /> drop</span>
+    <span><KeyCap scope="selectedThing" action="leftOpenTask" /> as task</span>
+    <span><KeyCap scope="selectedThing" action="leftOpenWork" /> as work</span>
   </template>
   <span v-else-if="kind === 'doubt'"><KeyCap scope="selectedThing" action="stillHolds" /> still holds</span>
   <span v-else-if="kind === 'breach'"><KeyCap scope="selectedThing" action="done" /> done</span>
