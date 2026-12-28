@@ -1,11 +1,10 @@
 /**
  * Round a given number with a given precision and rounding function.
  * Shifts with exponential notation to avoid floating-point issues.
- * @param number the number to round.
+ * @param number the number to round; one that is not finite gives `NaN`.
  * @param precision the number of decimal points.
  * @param round the rounding function to use.
  * @returns The rounded number.
- * @throws if the given number is not finite or NaN.
  * @example
  * roundWith(1.2345, 2);
  * //=> 1.23

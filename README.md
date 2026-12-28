@@ -388,7 +388,7 @@ In [`dev/`](/dev/): they run from their source and are never built or published.
 - [**libs/run**](/libs/run/README.md): Execa with targets: a program, a file by its extension, the bin of a package, a script, or bash, sh, PowerShell, cmd or node code, with args never escaped by hand, hidden, its whole tree ended when it is stopped, and Ctrl+C given to whom it is asked.
 - [**libs/spreadsheet**](/libs/spreadsheet/README.md): Spreadsheet utilities: read CSV files, and convert between column numbers, column letters and A1 notation.
 - [**libs/stacktrace**](/libs/stacktrace/README.md): Beautiful, color-formatted stack trace output for Node.js errors with syntax-highlighted file paths and structured error properties.
-- [**libs/string**](/libs/string/README.md): String manipulation utilities for casing, wrapping, line processing, and character analysis.
+- [**libs/string**](/libs/string/README.md): String utilities for lines, starts and ends, camel case words and chunked text.
 - [**libs/table**](/libs/table/README.md): Utilities for tables of data: rows of objects, 2D arrays and CSV.
 - [**libs/tags**](/libs/tags/README.md): Typed tags for paths: each tag a glob, a list of globs, or made of other tags; a list of paths tagged once, asked by small queries, and said as globs where a tool needs patterns.
 - [**libs/template**](/libs/template/README.md): A TypeScript template engine with schema validation and pluggable rendering strategies.

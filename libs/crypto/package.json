@@ -31,10 +31,10 @@
     ".": "./src/index.ts",
     "./decrypt": "./src/decrypt.ts",
     "./encrypt": "./src/encrypt.ts",
-    "./strHashToString": "./src/strHashToString.ts",
-    "./strHashToStringDJB2": "./src/strHashToStringDJB2.ts",
-    "./strHashToUint32Array": "./src/strHashToUint32Array.ts",
-    "./strHashToUint8Array": "./src/strHashToUint8Array.ts",
+    "./hashToString": "./src/hashToString.ts",
+    "./hashToStringDJB2": "./src/hashToStringDJB2.ts",
+    "./hashToUint32Array": "./src/hashToUint32Array.ts",
+    "./hashToUint8Array": "./src/hashToUint8Array.ts",
     "./TCryptoAlgorithm": "./src/types/TCryptoAlgorithm.ts"
   }
 }

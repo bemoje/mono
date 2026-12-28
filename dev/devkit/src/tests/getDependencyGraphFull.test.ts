@@ -12,7 +12,8 @@ describe(getDependencyGraphFull.name, () => {
 
   beforeAll(async () => {
     graph = await getDependencyGraphFull()
-  })
+    // it reads every file of the repo: longer than the default while the whole suite runs
+  }, 60_000)
 
   it('should hold a file of a src folder, a test and a config file, and no example', () => {
     const files = [...graph.modules.keys()]

@@ -1,9 +1,31 @@
+import assert from 'node:assert'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import { expectTypeOf } from 'vitest'
 import { it } from 'vitest'
 import { roundWith } from '../roundWith'
 
-describe('roundWith', () => {
+describe(roundWith.name, () => {
+  it('examples', () => {
+    expect(() => {
+      assert.strictEqual(roundWith(1.2345, 2), 1.23, 'Math.round by default')
+      assert.strictEqual(roundWith(1.2345, 2, Math.ceil), 1.24, 'another way to round')
+    }).not.toThrow()
+  })
+
+  it('should give NaN for a number that is not finite', () => {
+    for (const number of [NaN, Infinity, -Infinity]) {
+      expect(roundWith(number, 1), String(number)).toBeNaN()
+    }
+  })
+
+  it('should take a number, a precision and a way to round, and give a number', () => {
+    expectTypeOf(roundWith).parameters.toEqualTypeOf<
+      [number: number, precision: number, round?: (n: number) => number]
+    >()
+    expectTypeOf(roundWith).returns.toEqualTypeOf<number>()
+  })
+
   it('should round a number to a given precision', () => {
     expect(roundWith(1.2345, 2)).toEqual(1.23)
     expect(roundWith(1.2345, 3)).toEqual(1.235)

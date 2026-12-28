@@ -32,6 +32,7 @@
     "./NumberFormatter": "./src/NumberFormatter.ts",
     "./bytesToKilobytes": "./src/bytesToKilobytes.ts",
     "./bytesToMegabytes": "./src/bytesToMegabytes.ts",
+    "./countDecimals": "./src/countDecimals.ts",
     "./round": "./src/round.ts",
     "./roundDown": "./src/roundDown.ts",
     "./roundToNearest": "./src/roundToNearest.ts",

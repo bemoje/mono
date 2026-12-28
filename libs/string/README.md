@@ -1,6 +1,6 @@
 # @bemoje/string
 
-String manipulation utilities for casing, wrapping, line processing, and character analysis.
+String utilities for lines, starts and ends, camel case words and chunked text.
 
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-blue)](https://www.typescriptlang.org/) [![Module](https://img.shields.io/badge/Module-ESM-yellow)](https://nodejs.org/api/esm.html)
 
@@ -8,168 +8,91 @@ String manipulation utilities for casing, wrapping, line processing, and charact
 
 <!-- EXPORTS_START generated, overwritten -->
 
-- [**countFloatDecimals**](./src/countFloatDecimals.ts): Counts the number of decimal places in a floating-point number.
-- [**endsWithIncompleteUtfPairSurrogate**](./src/endsWithIncompleteUtfPairSurrogate.ts): Returns true if the string ends with an incomplete UTF-16 surrogate pair. This is useful for determining if a string can be safely concatenated with another string.
-- [**strCountCharOccurances**](./src/strCountCharOccurances.ts): Counts the number of occurrences of a specific character in a string.
-- [**strEnsureEndsWith**](./src/strEnsureEndsWith.ts): Ensures that a string ends with a specified substring. If the string already ends with the specified substring, it is returned as is. Otherwise, the substring is appended to the end of the string.
-- [**strEnsureStartsWith**](./src/strEnsureStartsWith.ts): Ensures that a string starts with a specified substring. If the string already starts with the specified substring, it is returned as is. Otherwise, the substring is appended to the end of the string.
-- [**strIsLowerCase**](./src/strIsLowerCase.ts): Checks if the given string is in lower case.
-- [**strIsMultiLine**](./src/strIsMultiLine.ts): Checks if a string contains multiple lines.
-- [**strIsUpperCase**](./src/strIsUpperCase.ts): Checks if the given string is in upper case.
-- [**strMaxTwoConsecutiveEmptyLines**](./src/strMaxTwoConsecutiveEmptyLines.ts): Replaces all occurrences of more than two consecutive empty lines with two empty lines.
-- [**strNoConsecutiveEmptyLines**](./src/strNoConsecutiveEmptyLines.ts): Removes consecutive empty lines from a given string.
-- [**strNoConsecutiveWhitespace**](./src/strNoConsecutiveWhitespace.ts): Removes consecutive whitespace characters in a string and replaces them with a single space.
-- [**strParseBoolean**](./src/strParseBoolean.ts): Parses a string into a boolean.
-- [**strPrefixCamelCased**](./src/strPrefixCamelCased.ts): Prepend a camelCased string. Examples: @see strToGetterMethodName, @see strToSetterMethodName
-- [**strPrependLines**](./src/strPrependLines.ts): Prepend each line of a string with a specified string.
-- [**strRemoveDuplicateChars**](./src/strRemoveDuplicateChars.ts): Removes duplicate characters from a string.
-- [**strRemoveEmptyLines**](./src/strRemoveEmptyLines.ts): Removes all empty lines from a given string.
-- [**strRemoveFirstAndLastLine**](./src/strRemoveFirstAndLastLine.ts): Removes the first and last line from a given string.
-- [**strRemoveNewLines**](./src/strRemoveNewLines.ts): Removes all new line characters from a string.
-- [**strRepeat**](./src/strRepeat.ts): Repeats the given string `n` times.
-- [**strReplaceAll**](./src/strReplaceAll.ts): Replaces all occurrences of a substring in a string with a specified replacement.
-- [**strSortChars**](./src/strSortChars.ts): Sorts the characters in a string in alphabetical order.
-- [**strSplitAndTrim**](./src/strSplitAndTrim.ts): Splits a string by a specified delimiter and trims each resulting substring. Optionally, it can also remove empty lines.
-- [**strSplitCamelCase**](./src/strSplitCamelCase.ts): Returns an array of words in the string
-- [**strToCharCodes**](./src/strToCharCodes.ts): Converts a string to an array of character codes.
-- [**strToCharSet**](./src/strToCharSet.ts): Converts a string to a set of unique characters.
-- [**strToGetterMethodName**](./src/strToGetterMethodName.ts): Prepend a camelCased string with 'get'.
-- [**strToSetterMethodName**](./src/strToSetterMethodName.ts): Prepend a camelCased string with 'set'.
-- [**strToSortedCharSet**](./src/strToSortedCharSet.ts): Converts a string to a sorted set of unique characters.
-- [**strTrimLines**](./src/strTrimLines.ts): Trims leading and trailing whitespace from each line in a string.
-- [**strTrimLinesLeft**](./src/strTrimLinesLeft.ts): Trims the leading whitespace from each line in a string.
-- [**strTrimLinesRight**](./src/strTrimLinesRight.ts): Trims trailing whitespace from each line in a string.
-- [**strUnwrap**](./src/strUnwrap.ts): Removes the specified left and right substrings from the input string.
-- [**strWrapBetween**](./src/strWrapBetween.ts): Wraps a string between two other strings.
-- [**strWrapIn**](./src/strWrapIn.ts): Wraps a given string with another string.
-- [**strWrapInAngleBrackets**](./src/strWrapInAngleBrackets.ts): Wraps a string in angle brackets.
-- [**strWrapInBraces**](./src/strWrapInBraces.ts): Wraps a given string in braces.
-- [**strWrapInBrackets**](./src/strWrapInBrackets.ts): Wraps a string in brackets.
-- [**strWrapInDoubleQuotes**](./src/strWrapInDoubleQuotes.ts): Wraps a given string in double quotes.
-- [**strWrapInParenthesis**](./src/strWrapInParenthesis.ts): Wraps a given string in parenthesis.
-- [**strWrapInSingleQuotes**](./src/strWrapInSingleQuotes.ts): Wraps a given string in single quotes.
-- [**stringLineCount**](./src/stringLineCount.ts): Count the number of lines in a string.
-- [**unwrapDoubleQuotes**](./src/unwrapDoubleQuotes.ts): Remove double quote from the beginning and end of a string and trims whitespace at the beginning and end of the string
+- [**endsWithHighSurrogate**](./src/endsWithHighSurrogate.ts): Whether the text ends in the first half of a surrogate pair, as a chunk that was cut inside a character does: hold that half back until the next chunk.
+- [**ensureEndsWith**](./src/ensureEndsWith.ts): The text as it is when it ends with `suffix`, otherwise with `suffix` appended to it.
+- [**ensureStartsWith**](./src/ensureStartsWith.ts): The text as it is when it starts with `prefix`, otherwise with `prefix` put in front of it.
+- [**limitEmptyLines**](./src/limitEmptyLines.ts): The text with at most `max` empty lines in a row. A line of only whitespace is empty.
+- [**prefixLines**](./src/prefixLines.ts): The text with `prefix` in front of each line.
+- [**removeEmptyLines**](./src/removeEmptyLines.ts): The text without its empty lines. A line of only whitespace is empty.
+- [**removeFirstAndLastLine**](./src/removeFirstAndLastLine.ts): The text without its first and last line.
+- [**splitCamelCase**](./src/splitCamelCase.ts): The words of a camel case text. A word starts at an upper case letter that does not follow another, and everything else stays in the word before it.
+- [**trimLines**](./src/trimLines.ts): Each line of the text trimmed.
+- [**trimLinesEnd**](./src/trimLinesEnd.ts): The text without the whitespace at the end of each line.
+- [**trimLinesStart**](./src/trimLinesStart.ts): The text without the whitespace at the start of each line.
+- [**unwrapText**](./src/unwrapText.ts): The text without `left` and `right` around it, or as it is when it does not have both.
 
 <!-- EXPORTS_END -->
 
 ## Usage
 
-### Camel Case
+### Lines
+
+A line ends in `\n` or `\r\n`, and the result has `\n`. Text that ends in a newline ends in an empty line, as with `split`.
+
+````ts
+import { limitEmptyLines, prefixLines, removeEmptyLines, removeFirstAndLastLine } from '@bemoje/string'
+import { trimLines, trimLinesEnd, trimLinesStart } from '@bemoje/string'
+
+trimLines('  a  \r\n  b  ') // 'a\nb'
+trimLinesStart('  a  ') // 'a  '
+trimLinesEnd('  a  ') // '  a'
+prefixLines('a\nb', '> ') // '> a\n> b'
+removeEmptyLines('a\n \nb') // 'a\nb'
+limitEmptyLines('a\n\n\n\nb', 1) // 'a\n\nb'
+removeFirstAndLastLine('```\ncode\n```') // 'code'
+````
+
+### Start and end
 
 ```ts
-import { strSplitCamelCase } from '@bemoje/string'
+import { ensureEndsWith, ensureStartsWith, unwrapText } from '@bemoje/string'
 
-strSplitCamelCase('someCamel10Case')
-// => ['some', 'Camel10', 'Case']
+ensureStartsWith('json', '.') // '.json'
+ensureEndsWith('52', ' kg') // '52 kg'
+unwrapText('[value]', '[', ']') // 'value'
+unwrapText('list[0]', '[', ']') // 'list[0]', as it does not have both
+unwrapText('"hello"', '"') // 'hello'
 ```
 
-### Wrapping & Unwrapping
+### Words
 
 ```ts
-import { strWrapBetween, strWrapIn, strWrapInBraces, strUnwrap, unwrapDoubleQuotes } from '@bemoje/string'
+import { splitCamelCase } from '@bemoje/string'
 
-strWrapBetween('Hello', '<', '>')
-// => '<Hello>'
-
-strWrapIn('hello', '*')
-// => '*hello*'
-
-strWrapInBraces('key')
-// => '{key}'
-
-strUnwrap('[value]', '[', ']')
-// => 'value'
-
-unwrapDoubleQuotes('"hello"')
-// => 'hello'
+splitCamelCase('someCamel10Case') // ['some', 'Camel10', 'Case']
 ```
 
-### Ensure Prefix & Suffix
+### Chunks
 
 ```ts
-import { strEnsureStartsWith, strEnsureEndsWith, strPrefixCamelCased } from '@bemoje/string'
+import { endsWithHighSurrogate } from '@bemoje/string'
 
-strEnsureEndsWith('52', ' kg')
-// => '52 kg'
-
-strEnsureStartsWith('/path', '/')
-// => '/path'
-
-strPrefixCamelCased('name', 'get')
-// => 'getName'
+// cut inside the emoji: hold the last half back until the next chunk
+endsWithHighSurrogate('a😀'.slice(0, 2)) // true
 ```
 
-### Line Processing
+## Written in the language
 
-```ts
-import {
-  stringLineCount,
-  strPrependLines,
-  strTrimLines,
-  strRemoveEmptyLines,
-  strNoConsecutiveEmptyLines,
-} from '@bemoje/string'
+| What you want                        | What to write                                                                                            |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------- |
+| Sort the characters                  | `[...text].sort().join('')`, with a comparator `sort.iterable(text, compare).join('')` of `@bemoje/iter` |
+| Each character once                  | `[...new Set(text)].join('')`                                                                            |
+| The set of characters                | `new Set(text)`                                                                                          |
+| Count one character                  | `text.split(char).length - 1`                                                                            |
+| Count every character                | `countValues(text)` of `@bemoje/iter`                                                                    |
+| The code points                      | `Array.from(text, (c) => c.codePointAt(0)!)`                                                             |
+| The number of lines                  | `text.split('\n').length`                                                                                |
+| Wrap in two strings                  | `left + text + right`, or a template literal such as `` `[${text}]` ``                                   |
+| Quote, to be read back               | `JSON.stringify(text)`                                                                                   |
+| Repeat                               | `text.repeat(count)`                                                                                     |
+| Replace every occurrence             | `text.replaceAll(part, replacement)`                                                                     |
+| Remove line ends                     | `text.replaceAll(/\r?\n/g, '')`, or `' '` in place of each                                               |
+| One space for each run of whitespace | `text.replaceAll(/\s+/g, ' ')`                                                                           |
+| Split and trim                       | `text.split(',').map((part) => part.trim())`                                                             |
+| Is it several lines                  | `text.includes('\n')`                                                                                    |
+| Is it lower or upper case            | `text === text.toLowerCase()`, `text === text.toUpperCase()`                                             |
+| Read a boolean                       | `text.trim().toLowerCase() === 'true'`                                                                   |
+| `getName` from `name`                | `'get' + upperFirst(name)`, with `upperFirst` of es-toolkit                                              |
+| The decimals of a number             | `countDecimals(number)` of `@bemoje/number`                                                              |
 
-stringLineCount('a\nb\nc')
-// => 3
-
-strPrependLines('line1\nline2', '> ')
-// => '> line1\n> line2'
-
-strTrimLines('  hello  \n  world  ')
-// => 'hello\nworld'
-
-strRemoveEmptyLines('a\n\nb\n\nc')
-// => 'a\nb\nc'
-
-strNoConsecutiveEmptyLines('a\n\n\n\nb')
-// => 'a\n\nb'
-```
-
-### Character Analysis
-
-```ts
-import { strCountCharOccurances, strToCharSet, strToCharCodes } from '@bemoje/string'
-
-strCountCharOccurances('banana', 'a')
-// => 3
-
-strToCharSet('hello')
-// => Set { 'h', 'e', 'l', 'o' }
-
-strToCharCodes('abc')
-// => [97, 98, 99]
-```
-
-`countValues` of `@bemoje/iter` counts each character: `countValues('hello')`.
-
-### Search & Replace
-
-```ts
-import { strReplaceAll, strSplitAndTrim } from '@bemoje/string'
-
-strReplaceAll('a-b-c', '-', '.')
-// => 'a.b.c'
-
-strSplitAndTrim('a , b , c', ',')
-// => ['a', 'b', 'c']
-```
-
-### Inspection
-
-```ts
-import { strIsLowerCase, strIsUpperCase, strIsMultiLine, strParseBoolean } from '@bemoje/string'
-
-strIsLowerCase('hello')
-// => true
-
-strIsUpperCase('HELLO')
-// => true
-
-strIsMultiLine('a\nb')
-// => true
-
-strParseBoolean('true')
-// => true
-```
+By code point, as these go, sorting or keeping each character once breaks a letter with a combining accent, a flag and a joined emoji. For those, take the characters as they are read: `Array.from(new Intl.Segmenter().segment(text), (s) => s.segment)`.

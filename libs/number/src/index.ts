@@ -1,6 +1,7 @@
 export { NumberFormatter } from './NumberFormatter'
 export { bytesToKilobytes } from './bytesToKilobytes'
 export { bytesToMegabytes } from './bytesToMegabytes'
+export { countDecimals } from './countDecimals'
 export { round } from './round'
 export { roundDown } from './roundDown'
 export { roundToNearest } from './roundToNearest'
