@@ -16,7 +16,7 @@ Number formatting, rounding, and mathematical utilities.
 - [**roundDown**](./src/roundDown.ts): Round a given number down with a given precision. Shifts with exponential notation to avoid floating-point issues.
 - [**roundToNearest**](./src/roundToNearest.ts): The multiple of `nearest` that is closest to the number, a half rounding up. A fraction can leave a floating-point error, and `NaN` or a `nearest` of 0 gives `NaN`.
 - [**roundUp**](./src/roundUp.ts): Round a given number up with a given precision. Shifts with exponential notation to avoid floating-point issues.
-- [**roundWith**](./src/roundWith.ts): Round a given number with a given precision and rounding function. Shifts with exponential notation to avoid floating-point issues.
+- [**roundWith**](./src/roundWith.ts): Round a given number with a given precision and rounding function. Shifts with exponential notation to avoid floating-point issues. A finite number gives a finite number: one that the shift or the result would make too large for a number comes back as it is.
 
 <!-- EXPORTS_END -->
 

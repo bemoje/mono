@@ -27,6 +27,12 @@ describe(roundDown.name, () => {
     }
   })
 
+  it('should give a number back as it is when the shift or the result would be too large', () => {
+    expect(roundDown(1e308, 2)).toBe(1e308)
+    expect(roundDown(-1e308, 2)).toBe(-1e308)
+    expect(roundDown(-1.5e308, -308)).toBe(-1.5e308)
+  })
+
   it('should take a number and a precision, and give a number', () => {
     expectTypeOf(roundDown).parameters.toEqualTypeOf<[number: number, precision?: number]>()
     expectTypeOf(roundDown).returns.toEqualTypeOf<number>()

@@ -21,6 +21,11 @@ describe(unwrapText.name, () => {
     expect(unwrapText('hello world', 'test', 'world')).toBe('hello world')
   })
 
+  it('should not trim the text', () => {
+    expect(unwrapText(' a ', '"')).toBe(' a ')
+    expect(unwrapText(' "a" ', '"')).toBe(' "a" ')
+  })
+
   it('should not count one quote as both sides', () => {
     expect(unwrapText('"', '"')).toBe('"')
     expect(unwrapText('""', '"')).toBe('')

@@ -27,6 +27,10 @@ describe(removeFirstAndLastLine.name, () => {
     expect(removeFirstAndLastLine('a\r\nb\r\nc\r\nd')).toBe('b\nc')
   })
 
+  it('should take a lone carriage return and U+2028 for no line end', () => {
+    expect(removeFirstAndLastLine('a\nb\rc\u2028d\ne')).toBe('b\rc\u2028d')
+  })
+
   it('should take a string and give a string', () => {
     expectTypeOf(removeFirstAndLastLine).parameters.toEqualTypeOf<[text: string]>()
     expectTypeOf(removeFirstAndLastLine).returns.toEqualTypeOf<string>()

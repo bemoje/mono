@@ -44,11 +44,13 @@ describe(limitEmptyLines.name, () => {
   })
 
   it('should give one kind of line end, also where nothing is cut', () => {
+    expect(limitEmptyLines('x\r\ny\r\n\r\n\r\n\r\nz', 2)).toBe('x\ny\n\n\nz')
     expect(limitEmptyLines('x\r\ny\r\n\r\n\r\nz\r\n', 2)).toBe('x\ny\n\n\nz\n')
   })
 
-  it('should take a lone carriage return for no line end', () => {
+  it('should take a lone carriage return and U+2028 for no line end', () => {
     expect(limitEmptyLines('a\r\r\rb', 0)).toBe('a\r\r\rb')
+    expect(limitEmptyLines('a\u2028\u2028b', 0)).toBe('a\u2028\u2028b')
   })
 
   it('should take a negative max for 0', () => {

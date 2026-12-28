@@ -26,6 +26,10 @@ describe(removeEmptyLines.name, () => {
     expect(removeEmptyLines('Hello\r\n\r\nWorld\r\n\r\n')).toBe('Hello\nWorld')
   })
 
+  it('should take a lone carriage return and U+2028 for no line end', () => {
+    expect(removeEmptyLines('a\r\rb\u2028\u2028c')).toBe('a\r\rb\u2028\u2028c')
+  })
+
   it('should take a string and give a string', () => {
     expectTypeOf(removeEmptyLines).parameters.toEqualTypeOf<[text: string]>()
     expectTypeOf(removeEmptyLines).returns.toEqualTypeOf<string>()

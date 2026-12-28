@@ -32,6 +32,10 @@ describe(prefixLines.name, () => {
     expect(prefixLines('Hello\r\nWorld', '- ')).toBe('- Hello\n- World')
   })
 
+  it('should take a lone carriage return and U+2028 for no line end', () => {
+    expect(prefixLines('a\rb\u2028c', '> ')).toBe('> a\rb\u2028c')
+  })
+
   it('should take two strings and give a string', () => {
     expectTypeOf(prefixLines).parameters.toEqualTypeOf<[text: string, prefix: string]>()
     expectTypeOf(prefixLines).returns.toEqualTypeOf<string>()

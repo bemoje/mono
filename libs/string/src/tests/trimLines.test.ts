@@ -26,6 +26,11 @@ describe(trimLines.name, () => {
     expect(trimLines(' a \r\n b \r\n')).toBe('a\nb\n')
   })
 
+  it('should take a lone carriage return and U+2028 for no line end', () => {
+    expect(trimLines('a \r b')).toBe('a \r b')
+    expect(trimLines('a \u2028 b')).toBe('a \u2028 b')
+  })
+
   it('should take a string and give a string', () => {
     expectTypeOf(trimLines).parameters.toEqualTypeOf<[text: string]>()
     expectTypeOf(trimLines).returns.toEqualTypeOf<string>()

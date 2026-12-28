@@ -19,10 +19,16 @@ describe(trimLinesStart.name, () => {
 
   it('should keep a line of only whitespace as an empty line', () => {
     expect(trimLinesStart('  \n  \n  ')).toBe('\n\n')
+    expect(trimLinesStart('  a\n')).toBe('a\n')
   })
 
   it('should read Windows line ends, and write Unix ones', () => {
     expect(trimLinesStart('  line1\r\n  line2\r\n  line3')).toBe('line1\nline2\nline3')
+  })
+
+  it('should take a lone carriage return and U+2028 for no line end', () => {
+    expect(trimLinesStart('a \r b')).toBe('a \r b')
+    expect(trimLinesStart('a \u2028 b')).toBe('a \u2028 b')
   })
 
   it('should take a string and give a string', () => {
