@@ -52,6 +52,15 @@ Typed filter, map, reduce, sort, find, flatMap and more for arrays, objects, Map
 - [**uniqueKeys**](./src/uniqueKeys.ts): The keys that any of the objects has, each once, as first seen, typed as `AllKeys`. For an array of plain objects.
 - [**valuesOf**](./src/valuesOf.ts): The values in an array, as `Object.values`, typed as the values of the object. For a Map or a plain object.
 
+Types:
+
+- [**AsyncSortOptions**](./src/types/AsyncSortOptions.ts): The options of `sortByAsync`: how the ranks are ordered (`SortOrder`), and how many selectors run at once.
+- [**RankOf**](./src/types/RankOf.ts): What a selector gives for the method of an order (`SortOrder`): a number, bigint or Date when `numeric`, a string when `natural` or with a `locale`, and with no method what its string orders (`Sortable`). `undefined` comes last by each.
+- [**SortKey**](./src/types/SortKey.ts): One key of `sortBy`: a selector, or the name of a property of the value ('name' is `(value) => value.name`), alone or as `by` with how its ranks are ordered (`SortOrder`). A number, a bigint or a Date needs `numeric`. The name of a property needs a value whose type is known: in a function that is generic in it, use a selector. `IsAwaited`: what the key gives may be a promise, as for `sortBy.asyncIterable`.
+- [**SortKeys**](./src/types/SortKeys.ts): The keys of `sortBy`, at least one. A later key orders the values that the earlier ones rank the same. `IsAwaited`: see `SortKey`.
+- [**SortOrder**](./src/types/SortOrder.ts): How the ranks of a key of `sortBy` are ordered. With no method, by their strings, as `toSorted` does with no comparator: not for numbers, bigints and Dates. `numeric`: those by value. For ranks that are strings: `natural` orders a run of digits by its value ('file2' before 'file10'), and `locale` compares as that locale does (`true`: the one of the machine). `descending` turns the order around.
+- [**Sortable**](./src/types/Sortable.ts): What `sort` orders with no comparator, and a key of `sortBy` with no method: by its string, as `toSorted` does. Not a number, a bigint or a Date, whose strings are in another order, and not an object, whose string says nothing of it.
+
 <!-- EXPORTS_END -->
 
 ## Installation

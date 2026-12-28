@@ -14,7 +14,7 @@ export function listLibImports(): LibImport[] {
       return fse.readJsonSync(p)
     })
     .flatMap((pkg) => {
-      return (Object.entries(pkg.exports) as [string, string][])
+      return Object.entries<string>(pkg.exports)
         .filter(([k]) => {
           return k !== '.'
         })

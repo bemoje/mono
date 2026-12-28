@@ -10,15 +10,17 @@ export function describeDependencyRangeChanges(
       return [keyOf(dependency), dependency.range]
     })
   )
-  const byPackage = new Map<string, string[]>()
-  for (const dependency of after) {
+  const changed = after.filter((dependency) => {
     const old = rangeBefore.get(keyOf(dependency))
-    if (old !== undefined && old !== dependency.range) {
-      const head = `${dependency.name} -> ${dependency.range}`
-      byPackage.set(head, [...(byPackage.get(head) ?? []), `${dependency.workspace} (${old})`])
-    }
-  }
-  return [...byPackage].map(([head, workspaces]) => {
+    return old !== undefined && old !== dependency.range
+  })
+  const byPackage = Map.groupBy(changed, ({ name, range }) => {
+    return `${name} -> ${range}`
+  })
+  return [...byPackage].map(([head, dependencies]) => {
+    const workspaces = dependencies.map((dependency) => {
+      return `${dependency.workspace} (${rangeBefore.get(keyOf(dependency))})`
+    })
     return `${head}: ${workspaces.join(', ')}`
   })
 }

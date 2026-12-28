@@ -5,13 +5,14 @@ import repo from '../../../../../repo.config.ts'
 import type { RepoTags } from './RepoTags'
 import type { TagDefinition } from '@bemoje/tags/TagDefinition'
 import type { Tags } from '@bemoje/tags/Tags'
-import type { WorkspaceKind } from '../workspaces/WorkspaceKind'
 import { braceOfFolders as braceOf } from './braceOfFolders'
 import { defineTags } from '@bemoje/tags/defineTags'
 import { escapeOfPath as escapeOf } from './escapeOfPath'
 import { expandTagGlob } from './expandTagGlob'
 import { getWorkspaces } from '../workspaces/getWorkspaces'
 import { readIgnoreFileGlobs } from './readIgnoreFileGlobs'
+import { keysOf } from '@bemoje/iter/keysOf'
+import { map } from '@bemoje/iter/map'
 
 /**
  * The tags of a repo, from its repo.config.ts (`RepoConfig`) and what devkit knows of the repo, as `@bemoje/tags` asks
@@ -40,7 +41,7 @@ export function getRepoTags<Tag extends string>(
       return true
     }),
     ...Object.fromEntries(
-      (Object.keys(repo.kinds) as WorkspaceKind[]).map((kind) => {
+      keysOf(repo.kinds).map((kind) => {
         return [
           kind,
           folders((ws) => {
@@ -77,20 +78,15 @@ export function getRepoTags<Tag extends string>(
         return glob !== undefined
       })
   }
-  const definitions: Record<string, TagDefinition> = Object.fromEntries(
-    Object.entries<TagDefinition>(config.tags).map(([tag, definition]) => {
-      if (typeof definition === 'string' || Array.isArray(definition)) {
-        return [tag, expandAll(definition as string | string[], tag)]
-      }
-      const files = (definition as { files?: unknown } | null)?.files
-      return [
-        tag,
-        typeof files === 'string' || Array.isArray(files)
-          ? { ...(definition as object), files: expandAll(files as string[], tag) }
-          : definition,
-      ]
-    })
-  )
+  const definitions = map(config.tags as Record<string, TagDefinition>, (definition, tag): TagDefinition => {
+    if (typeof definition === 'string' || Array.isArray(definition)) {
+      return expandAll(definition as string | string[], tag)
+    }
+    const files = (definition as { files?: unknown } | null)?.files
+    return typeof files === 'string' || Array.isArray(files)
+      ? { ...(definition as object), files: expandAll(files as string[], tag) }
+      : definition
+  })
 
   const ignored = readIgnoreFileGlobs(repo.paths.gitignore)
   problems.push(...ignored.problems)

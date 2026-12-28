@@ -87,5 +87,9 @@ function parseArgsOption(option: Option) {
 
 /** Orders the options by their value: those with a value first, then the flags that are on, then those that are off. */
 function valuesBeforeFlags(a: unknown, b: unknown): number {
-  return a === false ? 1 : b === false ? -1 : a === true ? 1 : b === true ? -1 : 0
+  return rankOfValue(a) - rankOfValue(b)
+}
+
+function rankOfValue(value: unknown): number {
+  return typeof value === 'boolean' ? (value ? 1 : 2) : 0
 }

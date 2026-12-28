@@ -52,12 +52,12 @@ describe(getBuildSharedInputs.name, () => {
         return file.includes('buildLib')
       })
         ? ['dev/devkit/src/lib/build/buildLib.ts', 'dev/devkit/src/lib/build/skipUnneededBuild.ts']
-        : ['libs/a/tsup.config.ts', 'dev/devkit/src/repo/exports/createSideEffectEntryPlugin.ts', 'tsup.config.ts']
+        : ['libs/a/tsup.config.ts', 'dev/devkit/src/repo/exports/createLibEntryPlugin.ts', 'tsup.config.ts']
     })
     expect(getBuildSharedInputs()).toEqual([
       'dev/devkit/src/lib/build/buildLib.ts',
       'dev/devkit/src/lib/build/skipUnneededBuild.ts',
-      'dev/devkit/src/repo/exports/createSideEffectEntryPlugin.ts',
+      'dev/devkit/src/repo/exports/createLibEntryPlugin.ts',
       'tsconfig.json',
       'tsconfig.paths.json',
       'tsup.config.ts',

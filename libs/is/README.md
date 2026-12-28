@@ -53,6 +53,11 @@ Type checking and validation utilities with composable validators and detailed e
 - [**isUniqueNumArrayAscending**](./src/isUniqueNumArrayAscending.ts): Determine whether the input is an array of numbers in ascending order. Duplicate values are not allowed.
 - [**isValidNumber**](./src/isValidNumber.ts): Checks if the provided value is a valid finite number (not NaN or Infinity).
 
+Types:
+
+- [**Validator**](./src/types/Validator.ts): Tells whether an input is valid, or the reason why it is not, sync or async.
+- [**ValidatorResult**](./src/types/ValidatorResult.ts): What a validator returns: `true` passes, and `false`, a string (the reason) and `undefined` fail.
+
 <!-- EXPORTS_END -->
 
 ## Installation

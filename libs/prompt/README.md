@@ -14,6 +14,11 @@ Terminal prompts for Node.js that `@inquirer/prompts` does not have: a checkbox 
 - [**rankByKeywords**](./src/rankByKeywords.ts): The names that have every keyword of `term` in their words, best first: those where each keyword is a whole word, then those where each starts a word, then the rest, each group in the order of `names`. Each comes with its index in `names`, and with what the keywords match of it highlighted: red for a whole word, magenta at the start of one, cyan elsewhere. A term without keywords gives every name as it is.
 - [**searchCheckbox**](./src/searchCheckbox.ts): A prompt of `@inquirer/core` that checks any number of choices, where what is typed narrows the choices to those whose names have every word of it, best first and highlighted (`rankByKeywords`). Tab checks or unchecks the choice under the cursor, so that a space separates the words typed, and enter submits. It resolves to the values checked, in the order of the choices, and rejects as the prompts of `@inquirer/prompts` do when it is cancelled (`ExitPromptError`).
 
+Types:
+
+- [**AutocompleteMultiselectPromptOptions**](./src/types/AutocompleteMultiselectPromptOptions.ts): What `AutocompleteMultiselectPrompt` is given: the options of the prompt of `@clack/prompts`, a footer and the input to start with.
+- [**SearchCheckboxConfig**](./src/types/SearchCheckboxConfig.ts): What `searchCheckbox` is given.
+
 <!-- EXPORTS_END -->
 
 ## Installation

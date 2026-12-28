@@ -117,7 +117,7 @@ promise.catch((failure) => {
 **Correct:**
 
 ```ts
-import { toError } from '@bemoje/object/toError'
+import { toError } from '@bemoje/fn/toError'
 
 try {
   run()

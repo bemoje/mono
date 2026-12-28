@@ -3,6 +3,7 @@ import type { TaskDefinitions } from '../types/TaskDefinitions'
 import type { TaskMap } from '../types/TaskMap'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import { expectTypeOf } from 'vitest'
 import { it } from 'vitest'
 import { setTimeout } from 'timers/promises'
 import { vi } from 'vitest'
@@ -1012,6 +1013,20 @@ describe('AsyncDependencyQueue, what version 2 added', () => {
       },
     }).run()
     expect(report.fatalReason).toBe('telling of a (passed) threw: the disk is full')
+  })
+
+  it('says that the error is unknown when what it tells throws nothing that has a text', async () => {
+    const tasks: TaskDefinitions<'a'> = { a: { dependencies: [], run: vi.fn() } }
+    const nothing: unknown = undefined
+    const report = await new AsyncDependencyQueue({
+      concurrency: 1,
+      taskDefinitions: tasks,
+      onStateChange: () => {
+        throw nothing
+      },
+    }).run()
+    expect(report.fatalReason).toBe('telling of a (running) threw: Unknown error occurred.')
+    expectTypeOf(report.fatalReason).toEqualTypeOf<string | undefined>()
   })
 
   describe('when what it tells calls the queue back', () => {

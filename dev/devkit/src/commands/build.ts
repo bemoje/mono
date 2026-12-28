@@ -64,7 +64,8 @@ export async function buildAction({ args, opts, logger }: RunContextOf<DevkitCom
         // checkEachIsLibOrApp let only a lib or an app through
         return await BUILDERS[workspace.builtKind!](workspace, context, log)
       } catch (error) {
-        log.error(colors.red(error instanceof Error ? (error.stack ?? error.message) : String(error)))
+        const { stack, message } = toError(error)
+        log.error(colors.red(stack ?? message))
         return { status: 'failed' } as const
       }
     },

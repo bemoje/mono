@@ -27,6 +27,10 @@ Cross-platform path utilities extending upath with validation, manipulation, and
 - [**toPathArray**](./src/toPathArray.ts): Splits a path, a string or segments, into its segments, the same on every platform. Both separators split, `.` and empty segments go, and `..` takes the segment before it. The current folder is `[]` and the root is `['']`: an absolute path starts with an empty segment, and a path to a server with two.
 - [**toWin32**](./src/toWin32.ts): Ensures win32 backslashes are used instead of forward slashes.
 
+Types:
+
+- [**TrieNode**](./src/types/TrieNode.ts): A node of a `PathTrieMap`: the nodes below it by their segment, and under the key `'\0'` its value, if it has one.
+
 <!-- EXPORTS_END -->
 
 ## Installation

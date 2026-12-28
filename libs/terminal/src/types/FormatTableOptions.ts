@@ -1,5 +1,5 @@
 import type { FormatTableColors } from './FormatTableColors'
-import type { Primitive } from '../internal/Primitive'
+import type { CellValue } from '../internal/CellValue'
 
 /**
  * Options for @see formatTable
@@ -26,5 +26,5 @@ export interface FormatTableOptions {
   /**
    * An optional function that returns `true` if a row should be grayed out.
    */
-  grayOutRow?: (row: (Primitive | Primitive[])[]) => boolean
+  grayOutRow?: (row: (CellValue | CellValue[])[]) => boolean
 }

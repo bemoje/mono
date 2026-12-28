@@ -6,6 +6,7 @@ import { getWorkspaceModules } from '../../repo/graph/getWorkspaceModules'
 import { getWorkspaceSrcDirpaths } from '../../repo/workspaces/getWorkspaceSrcDirpaths'
 import { splitNodeModulesPath } from '../../repo/packages/splitNodeModulesPath'
 import { typecheckWithoutNode } from './typecheckWithoutNode'
+import { getOrCreate } from '@bemoje/object/getOrCreate'
 
 /**
  * Tells, for every lib of the repo, what ties it to node (see `NodeTie`). A lib that has no tie can be declared
@@ -16,8 +17,8 @@ import { typecheckWithoutNode } from './typecheckWithoutNode'
  *    (`createDependencyGraph` with `resolveFor: 'browser'`).
  * 3. `typecheck` and `node-types`: the files do not typecheck without node's types. Only the libs that have no tie by
  *    1 and 2, and none through the libs they import from, are typechecked.
- * 4. `lib`: such a file imports from another lib that has a tie. A published lib is one bundle, so a lib is tied
- *    through every lib it imports from, whichever of its files it imports.
+ * 4. `lib`: such a file imports from another lib that has a tie. A lib is tied as a whole, so a lib is tied through
+ *    every lib it imports from, whichever of its files it imports.
  *
  * An import that a browser bundler cannot resolve is not followed, and is no tie.
  *
@@ -68,7 +69,9 @@ export async function getLibNodeTies(): Promise<Map<string, NodeTie[]>> {
           }
         } else if (kind === 'workspace' && importsOf.has(name!)) {
           const importedBy = importsOf.get(ws.name)!
-          importedBy.set(name!, [...(importedBy.get(name!) ?? []), file])
+          getOrCreate(importedBy, name!, () => {
+            return []
+          }).push(file)
         }
       }
     }

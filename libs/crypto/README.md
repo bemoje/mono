@@ -15,6 +15,10 @@ Encryption, decryption, and string hashing utilities built on the Web Crypto API
 - [**strHashToUint32Array**](./src/strHashToUint32Array.ts): Hashes a string, read as UTF-8, with the Web Crypto API, into unsigned 32-bit integers: each four bytes of the hash are one integer, in the byte order of the platform (little-endian on nearly all).
 - [**strHashToUint8Array**](./src/strHashToUint8Array.ts): Hashes a string, read as UTF-8, into its bytes with the Web Crypto API.
 
+Types:
+
+- [**TCryptoAlgorithm**](./src/types/TCryptoAlgorithm.ts): A hash algorithm that the `strHash*` functions take: the ones the Web Crypto API has, by the name node's crypto module gives them or by their Web Crypto name.
+
 <!-- EXPORTS_END -->
 
 ## Installation

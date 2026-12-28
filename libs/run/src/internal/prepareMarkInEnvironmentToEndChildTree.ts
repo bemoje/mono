@@ -3,6 +3,7 @@ import crypto from 'node:crypto'
 import { endEveryProcessWhoseEnvironmentHoldsVariable } from './endEveryProcessWhoseEnvironmentHoldsVariable'
 import fs from 'node:fs'
 import { onExit } from 'signal-exit'
+import { filterKeys } from '@bemoje/iter/filterKeys'
 
 const PREFIX_OF_MARK = 'BEMOJE_RUN_TREE_'
 
@@ -35,11 +36,9 @@ export function prepareMarkInEnvironmentToEndChildTree(
   const mark = PREFIX_OF_MARK + crypto.randomBytes(8).toString('hex')
   const marksOfThisProcess =
     options.extendEnv === false
-      ? Object.fromEntries(
-          Object.entries(process.env).filter(([name]) => {
-            return name.startsWith(PREFIX_OF_MARK)
-          })
-        )
+      ? filterKeys({ ...process.env }, (name) => {
+          return name.startsWith(PREFIX_OF_MARK)
+        })
       : {}
   const endTree = () => {
     return endEveryProcessWhoseEnvironmentHoldsVariable(mark, procFolder)

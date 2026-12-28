@@ -32,6 +32,14 @@ Object utilities: defining properties, walking an object in depth, reading own p
 - [**staticClassKeysOf**](./src/staticClassKeysOf.ts): The names of the statics that a class itself declares, not those it inherits. What every class or function has is left out, as `length`, `name` and `prototype`, but a static that the class declares as `length` or `name` is kept.
 - [**walkObject**](./src/walkObject.ts): Walks an object or array in depth: each value in it, a holder before what it holds, with the path to it. Of an object, the own enumerable string keys are walked. A value that is no object is a leaf, a function too. An object that is found at several places is walked at each. Only one that is inside itself is left out there.
 
+Types:
+
+- [**AccessorDescriptor**](./src/types/AccessorDescriptor.ts): An accessor property descriptor: its attributes and a getter, a setter, or both.
+- [**ObjectNode**](./src/types/ObjectNode.ts): What `walkObject` gives for each value that it finds in an object.
+- [**PropertyAttributes**](./src/types/PropertyAttributes.ts): The attributes of a property, apart from its value or its accessors. An accessor has no `writable`.
+- [**PropertyKeysOptions**](./src/types/PropertyKeysOptions.ts): Which keys `propertyKeysOf` gives.
+- [**StaticClassKeyof**](./src/types/StaticClassKeyof.ts): The name of a static of a class, but `prototype`: a number key as its string, no symbol key. A static that the class inherits is there too, and a private or protected one is not, as a type tells neither.
+
 <!-- EXPORTS_END -->
 
 ## Installation

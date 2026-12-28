@@ -13,6 +13,11 @@ Configuration file management with JSON persistence and TypeBox schema validatio
 - [**JsonFileStrategy**](./src/JsonFileStrategy.ts): Strategy for loading and saving configuration data as JSON files. The file is read once when it is loaded: a save after it writes only data that differs from what was read, without another look at the file. With `schema`, a JSON Schema of the data, the schema is saved beside the file, in `schemaFilepath`, and the file names it by its `$schema`: an editor that reads it, as VS Code, describes, completes and checks the file as it is written. What is loaded is then without `$schema`.
 - [**SchemaConfigStrategy**](./src/SchemaConfigStrategy.ts): Strategy for validating configuration data against a TypeBox schema and applying default values.
 
+Types:
+
+- [**ConfigDataStrategy**](./src/types/ConfigDataStrategy.ts): Where a config is kept: how its content is loaded and saved.
+- [**ConfigValidationStrategy**](./src/types/ConfigValidationStrategy.ts): How the content of a config is checked, and filled in with its defaults.
+
 <!-- EXPORTS_END -->
 
 ## Installation

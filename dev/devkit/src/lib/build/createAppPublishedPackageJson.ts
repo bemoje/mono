@@ -4,6 +4,7 @@ import type { PackageJson } from 'type-fest'
 import type { Workspace } from '../../repo/workspaces/Workspace'
 import { findImportedWorkspace } from '../../repo/workspaces/findImportedWorkspace'
 import { getPackageJsonPublishedFields } from './getPackageJsonPublishedFields'
+import { filterKeys } from '@bemoje/iter/filterKeys'
 
 /**
  * The package.json that an app is published with: the app's own package.json, without what only the repo needs
@@ -32,10 +33,10 @@ export function createAppPublishedPackageJson(options: {
     return !!findImportedWorkspace(name)
   }
   const withoutWorkspaces = (packages: Partial<Record<string, unknown>> | undefined) => {
-    const kept = Object.entries(packages ?? {}).filter(([name]) => {
+    const kept = filterKeys(packages ?? {}, (name) => {
       return !isWorkspace(name)
     })
-    return kept.length ? Object.fromEntries(kept) : undefined
+    return Object.keys(kept).length ? kept : undefined
   }
   return {
     ...getPackageJsonPublishedFields(pkg, repo.kinds.app),

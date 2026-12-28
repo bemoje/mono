@@ -7,8 +7,8 @@ import upath from 'upath'
 /**
  * The workspaces that the selectors name, each once, in the order of `getWorkspaces`. A selector is a directory name
  * (`string`), a path from the repo root (`libs/string`), a package name (`@bemoje/string`), or a glob over any of
- * those (`'libs/*'`, `'@bemoje/st*'`, `'@bemoje/{string,array}'`). A comma separates selectors too, but not one inside
- * a glob's braces: `string,array` is the same as `string array`.
+ * those (`'libs/*'`, `'@bemoje/st*'`, `'@bemoje/{string,object}'`). A comma separates selectors too, but not one inside
+ * a glob's braces: `string,object` is the same as `string object`.
  *
  * @throws {Error} If no selector is given, or one of them matches no workspace.
  */

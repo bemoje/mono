@@ -3,6 +3,7 @@ import type { FindUnusedExportsInput } from './FindUnusedExportsInput'
 import type { UnusedExports } from './UnusedExports'
 import type { Workspace } from '../workspaces/Workspace'
 import upath from 'upath'
+import { getOrCreate } from '@bemoje/object/getOrCreate'
 
 // What is not a use of a file of a lib, by tag: the owner's reading of "real use"
 const NOT_USE_BY_OWN_LIB = ['test', 'example', 'benchmark', 'temp'] as const
@@ -60,7 +61,9 @@ export function findUnusedExports(input: FindUnusedExportsInput): UnusedExports[
   const usersOf = new Map<string, Set<string>>()
   const addUser = (file: string, user: string) => {
     if (file !== user) {
-      usersOf.set(file, (usersOf.get(file) ?? new Set()).add(user))
+      getOrCreate(usersOf, file, () => {
+        return new Set()
+      }).add(user)
     }
   }
 

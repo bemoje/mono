@@ -2,10 +2,12 @@ import repo from '../../../../../repo.config.ts'
 import type { LibPublishedPackageJson } from './LibPublishedPackageJson'
 import type { PackageJson } from 'type-fest'
 import type { Workspace } from '../../repo/workspaces/Workspace'
-import { getLibSideEffectEntries } from '../../repo/exports/getLibSideEffectEntries'
+import { getLibEntries } from '../../repo/exports/getLibEntries'
 import { getPackageJsonPublishedFields } from './getPackageJsonPublishedFields'
 import { getPublishedDependencyRange } from './getPublishedDependencyRange'
 import { getTypesPackageName } from '../../repo/packages/getTypesPackageName'
+import { map } from '@bemoje/iter/map'
+import upath from 'upath'
 
 /**
  * The package.json that a lib is published with. It is written from the lib's own package.json and the root
@@ -16,9 +18,7 @@ import { getTypesPackageName } from '../../repo/packages/getTypesPackageName'
  *
  * It exports the package itself and the subpaths that the `exports` of the lib's package.json name (`<name>/<fn>`,
  * which `dk cleanup` writes, one for each file of the lib), and no other: the same names resolve from npm as in the
- * repo. Each of them is the whole package, since the lib is built into one file, but a side-effect entry
- * (`getLibSideEffectEntries`): it is its own built file, which imports the index, and the `sideEffects` of the
- * package names it.
+ * repo. Each of them is its own built file (`getLibEntries`), and `sideEffects` names those of the side-effect entries.
  *
  * The dependencies are those of the lib's package.json, a lib of the repo with the range its `workspace:` range
  * stands for, and what the built files import from the root's dependencies. Of each dependency whose types are in
@@ -37,11 +37,9 @@ export function createLibPublishedPackageJson(options: {
   const devDependencies = workspace.packageJson.devDependencies
   const peerDependencies = pkg.peerDependencies ?? {}
 
-  const dependencies: Record<string, string> = Object.fromEntries(
-    Object.entries(pkg.dependencies ?? {}).map(([name, range]) => {
-      return [name, getPublishedDependencyRange(name, range!)]
-    })
-  )
+  const dependencies: Record<string, string> = map(pkg.dependencies ?? {}, (range, name) => {
+    return getPublishedDependencyRange(name, range!)
+  })
   const unlisted: string[] = []
   for (const name of imported) {
     if (dependencies[name] || peerDependencies[name]) {
@@ -62,16 +60,11 @@ export function createLibPublishedPackageJson(options: {
     }
   }
 
-  // `default` and not `import`: on node 22.12 and later, require() loads an ES module, but only one that it reaches
-  // under the `require` condition, which `default` matches and `import` does not
-  const exportDef = { types: `./${repo.libBuild.types}`, default: `./${repo.libBuild.code}` }
   const node = workspace.platform.platform === 'node' ? root.engines?.node : undefined
-  const sideEffectEntries = getLibSideEffectEntries(pkg)
-  const entryExports: Record<string, typeof exportDef> = Object.fromEntries(
-    sideEffectEntries.map(({ name, code, types }) => {
-      return [`./${name}`, { types: `./${types}`, default: `./${code}` }]
-    })
-  )
+  const entries = getLibEntries(pkg)
+  const sideEffectEntries = entries.filter(({ kind }) => {
+    return kind === 'side-effect'
+  })
 
   return {
     unlisted,
@@ -91,19 +84,14 @@ export function createLibPublishedPackageJson(options: {
       ...(pkg.peerDependenciesMeta ? { peerDependenciesMeta: pkg.peerDependenciesMeta } : {}),
       keywords: pkg.keywords,
       ...(node ? { engines: { node } } : {}),
-      main: exportDef.default,
-      types: exportDef.types,
-      files: [
-        ...Object.values(repo.libBuild),
-        ...sideEffectEntries.flatMap(({ code, types, sourceMap }) => {
-          return [code, types, sourceMap]
-        }),
-      ].map((file) => {
-        return `./${file}`
-      }),
+      main: `./${repo.libBuild.code}`,
+      types: `./${repo.libBuild.types}`,
+      files: [`./${upath.dirname(repo.libBuild.code)}`],
+      // `default` and not `import`: on node 22.12 and later, require() loads an ES module, but only one that it
+      // reaches under the `require` condition, which `default` matches and `import` does not
       exports: Object.fromEntries(
-        ['.', ...Object.keys(pkg.exports ?? {})].map((subpath) => {
-          return [subpath, entryExports[subpath] ?? exportDef]
+        entries.map(({ subpath, code, types }) => {
+          return [subpath, { types: `./${types}`, default: `./${code}` }]
         })
       ),
       repository: { ...(root.repository as object), directory: workspace.path },

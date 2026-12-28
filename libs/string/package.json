@@ -33,7 +33,6 @@
     "./countFloatDecimals": "./src/countFloatDecimals.ts",
     "./endsWithIncompleteUtfPairSurrogate": "./src/endsWithIncompleteUtfPairSurrogate.ts",
     "./strCountCharOccurances": "./src/strCountCharOccurances.ts",
-    "./strCountChars": "./src/strCountChars.ts",
     "./strEnsureEndsWith": "./src/strEnsureEndsWith.ts",
     "./strEnsureStartsWith": "./src/strEnsureStartsWith.ts",
     "./strIsLowerCase": "./src/strIsLowerCase.ts",

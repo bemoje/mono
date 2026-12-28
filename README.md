@@ -176,7 +176,8 @@ All source code of a workspace is in its `src/`.
 - **A side-effect entry** is an internal file that is loaded for what it does and exports nothing:
   - the lib's package.json names it in `sideEffects`: `"sideEffects": ["./src/internal/enable.ts"]`;
   - `yarn dk cleanup` exports it by the name of the file: `@bemoje/stacktrace/enable`;
-  - the build makes it a file of its own that takes the lib from the index, so the lib loads once.
+  - `sideEffects` of the published package.json names its built file, so that no bundler leaves it out.
+- **The build** (`yarn dk build`) makes a file of each public file and each side-effect entry, which import each other: a program loads only what it imports, and once. What several of them use of the internal files is in files they share. It fails when an import of one name, from its subpath or the index, takes more code than its source needs. The declarations are all in that of the index.
 
 Where each helper goes:
 
@@ -394,6 +395,7 @@ In [`dev/`](/dev/): they run from their source and are never built or published.
 - [**libs/terminal**](/libs/terminal/README.md): Terminal utilities for interactive prompts, tables and display management.
 - [**libs/text**](/libs/text/README.md): Utilities for natural-language text.
 - [**libs/tschema**](/libs/tschema/README.md): TypeScript schema validation utilities based on TypeBox.
+- [**libs/types**](/libs/types/README.md): Advanced TypeScript type definitions and type-level utilities.
 
 <!-- EXPORTED_MODULES_END -->
 
@@ -427,6 +429,6 @@ A lib declares where it runs in its package.json: `"devkit": { "platform": "node
 - a source file imports a node built-in, also as a type;
 - it imports a package from which a built-in is reached, as a browser bundler resolves it;
 - its source does not typecheck without the types of node (`process`, `Buffer`, `NodeJS.Timeout`);
-- it imports another lib that is tied to node: a published lib is one bundle, so importing one file of it loads all of it.
+- it imports another lib that is tied to node, whichever file of it: a lib is tied as a whole.
 
 A lib that declares nothing counts as node. The check warns with what ties it to node, or that it can be declared `neutral`, and never fails on it.

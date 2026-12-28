@@ -4,15 +4,9 @@ import { getLibSideEffectEntries } from '../repo/exports/getLibSideEffectEntries
 import { it } from 'vitest'
 
 describe(getLibSideEffectEntries.name, () => {
-  it('should name each file of sideEffects by its file, with its built files', () => {
+  it('should name each file of sideEffects by its file', () => {
     expect(getLibSideEffectEntries({ sideEffects: ['./src/internal/enable.ts'] })).toEqual([
-      {
-        name: 'enable',
-        source: './src/internal/enable.ts',
-        code: 'lib/enable.js',
-        types: 'lib/enable.d.ts',
-        sourceMap: 'lib/enable.js.map',
-      },
+      { name: 'enable', source: './src/internal/enable.ts' },
     ])
   })
 

@@ -25,6 +25,7 @@ import { readChangesets } from './readChangesets'
 import { readSeenMarks } from './readSeenMarks'
 import { runProgramSync } from '@bemoje/run/runProgramSync'
 import upath from 'upath'
+import { sortKeys } from '@bemoje/iter/sortKeys'
 
 const ORDER: ChangesetVerdict[] = [
   'DOUBLE BUMP',
@@ -391,9 +392,6 @@ function comparable(value: unknown): string | undefined {
     if (Array.isArray(part)) {
       return part.length ? part : undefined
     }
-    const entries = Object.entries(part).sort(([a], [b]) => {
-      return a < b ? -1 : 1
-    })
-    return entries.length ? Object.fromEntries(entries) : undefined
+    return Object.keys(part).length ? sortKeys(part as Record<string, unknown>) : undefined
   })
 }

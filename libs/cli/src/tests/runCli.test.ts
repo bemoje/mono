@@ -91,6 +91,16 @@ describe(runCli.name, () => {
     ).toEqual(['Just text'])
   })
 
+  it('should say that the error is unknown where nothing is thrown that has a text', async () => {
+    const { cli, errors } = create()
+    cli.commands.fail.setAction(() => {
+      // eslint-disable-next-line no-throw-literal
+      throw null
+    })
+    await runCli(cli, { argv: ['fail'] })
+    expect(stripVTControlCharacters(String(errors[0]))).toBe('Unknown error occurred.')
+  })
+
   it('should log the error whole, with its stack, when stack says so by the options', async () => {
     const { cli, errors } = create()
     const stack = vi.fn((opts: { debug?: boolean }) => {

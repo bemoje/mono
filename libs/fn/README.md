@@ -23,6 +23,19 @@ Higher-order function utilities for argument binding, context manipulation, spyi
 - [**tryCatchAsync**](./src/tryCatchAsync.ts): Executes an async function and returns its result, or an Error instance if thrown.
 - [**wrapMethods**](./src/wrapMethods.ts): Wrap methods, getters and setters of an object with custom logic.
 
+Types:
+
+- [**DescriptorMethodType**](./src/types/DescriptorMethodType.ts): The kind of a property that wrapMethods wraps: a getter, a setter or a method.
+- [**FunctionSpyOptions**](./src/types/FunctionSpyOptions.ts): Options of functionSpy.
+- [**GetterWrapper**](./src/types/GetterWrapper.ts): Returns the function that replaces a getter in wrapMethods, or undefined to leave it as it is.
+- [**IFunctionSpyStrategy**](./src/types/IFunctionSpyStrategy.ts): What a function wrapped by functionSpy does before it is invoked and before it returns.
+- [**IgnorePredicate**](./src/types/IgnorePredicate.ts): Decides whether a call of a function wrapped by functionSpy skips the spy.
+- [**MethodFilter**](./src/types/MethodFilter.ts): Decides whether wrapMethods wraps a method, getter or setter of the target.
+- [**MethodWrapper**](./src/types/MethodWrapper.ts): Returns the function that replaces a method in wrapMethods, or undefined to leave it as it is.
+- [**SetterWrapper**](./src/types/SetterWrapper.ts): Returns the function that replaces a setter in wrapMethods, or undefined to leave it as it is.
+- [**Thisify**](./src/types/Thisify.ts): The type of a function F converted to a method of T by thisify: its first argument becomes the 'this' context.
+- [**WrapMethodsStrategy**](./src/types/WrapMethodsStrategy.ts): What wrapMethods wraps, and how it wraps methods, getters and setters.
+
 <!-- EXPORTS_END -->
 
 ## Installation

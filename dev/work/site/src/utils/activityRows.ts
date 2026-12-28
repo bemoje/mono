@@ -30,6 +30,7 @@ import { shortWorkOrTaskName } from './workNames'
 import { shortSha } from './workNames'
 import { settledHowWords } from './settlements'
 import { shortSpan } from './times'
+import { getOrCreate } from '@bemoje/object/getOrCreate'
 
 export type ActivityKind = 'question' | 'decision' | 'agent' | 'commit' | 'law' | 'note' | 'other'
 
@@ -561,7 +562,9 @@ function indexEvents(events: readonly SiteEvent[]): {
   for (const event of events) {
     const target = event.type === 'question-reworded' ? askedAs.get(rewordedTargetKey(event)) : undefined
     if (event.type === 'question-reworded' && target) {
-      rewordedOf.set(target.id, [...(rewordedOf.get(target.id) ?? []), event])
+      getOrCreate(rewordedOf, target.id, () => {
+        return []
+      }).push(event)
     }
   }
   return { byId, settledOf, askedAs, rewordedOf }

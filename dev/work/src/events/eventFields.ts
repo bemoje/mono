@@ -12,6 +12,7 @@ import { SETTLED_HOWS } from './writtenEvent'
 import type { EventType } from './writtenEvent'
 import { isObject } from '@bemoje/is/isObject'
 import { keysOf } from '@bemoje/iter/keysOf'
+import { hasOwn } from '@bemoje/object/hasOwn'
 
 /** What a field holds: text, a whole number, a list of texts or of whole numbers. */
 type FieldKind = 'text' | 'number' | 'texts' | 'numbers'
@@ -149,7 +150,7 @@ export const EVENT_FIELDS: Readonly<Record<EventType, EventFields>> = FIELDS_OF_
 
 /** Whether `type` is a type of event this code knows: a stored event of a type that is gone is not. */
 export function isEventType(type: unknown): type is EventType {
-  return typeof type === 'string' && Object.hasOwn(EVENT_FIELDS, type)
+  return typeof type === 'string' && hasOwn(EVENT_FIELDS, type)
 }
 
 /**

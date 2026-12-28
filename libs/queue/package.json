@@ -45,5 +45,8 @@
     "./TaskMap": "./src/types/TaskMap.ts",
     "./TaskReport": "./src/types/TaskReport.ts",
     "./TaskState": "./src/types/TaskState.ts"
+  },
+  "dependencies": {
+    "@bemoje/fn": "workspace:^"
   }
 }

@@ -6,6 +6,8 @@ export interface LibExportTsDoc {
   name: string
   /** The file named after it, or else the one that declares it, as a path from the repo root. */
   filepath: string
+  /** Whether it is a type and nothing else. */
+  isTypeOnly: boolean
   /** Its TSDoc summary, or undefined when it has none. */
   summary: string | undefined
 }

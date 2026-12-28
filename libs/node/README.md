@@ -20,6 +20,10 @@ Node.js utilities for logging, timing, streams, terminal output, and system moni
 - [**streamToString**](./src/streamToString.ts): Drain a Readable into a string.
 - [**timer**](./src/timer.ts): Executes a task and logs the execution time.
 
+Types:
+
+- [**Logger**](./src/types/Logger.ts): Logger interface defining methods for different log levels.
+
 <!-- EXPORTS_END -->
 
 ## Installation

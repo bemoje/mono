@@ -26,6 +26,12 @@ File system utilities for reading, updating, and managing files and directories.
 - [**updateJsonFileSync**](./src/updateJsonFileSync.ts): Synchronous version of `updateJsonFile`.
 - [**walkDirectory**](./src/walkDirectory.ts): Walk a directory recursively and return an array of paths.
 
+Types:
+
+- [**WalkDirectoryOptions**](./src/types/WalkDirectoryOptions.ts): Options for @see walkDirectory
+- [**WalkDirectoryOptionsWithStats**](./src/types/WalkDirectoryOptionsWithStats.ts): Options for walkDirectory that return each path with its stats.
+- [**WalkDirectoryOptionsWithoutStats**](./src/types/WalkDirectoryOptionsWithoutStats.ts): Options for walkDirectory that return paths only, without stats.
+
 <!-- EXPORTS_END -->
 
 ## Installation

@@ -29,6 +29,7 @@
     "@bemoje/fn": "workspace:^",
     "@bemoje/iter": "workspace:^",
     "@bemoje/node": "workspace:^",
+    "@bemoje/object": "workspace:^",
     "@bemoje/path": "workspace:^",
     "@bemoje/queue": "workspace:^",
     "@bemoje/run": "workspace:^",
@@ -39,6 +40,7 @@
     "@types/node": "^24.19.4",
     "@types/semver": "^7.7.1",
     "@types/strip-comments": "^2.0.4",
+    "esbuild": "^0.28.2",
     "tsup": "^9.0.0",
     "type-fest": "^6.0.3"
   }

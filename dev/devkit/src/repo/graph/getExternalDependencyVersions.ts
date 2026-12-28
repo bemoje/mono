@@ -6,6 +6,7 @@ import { getTypesPackageName } from '../packages/getTypesPackageName'
 import { isTypesPackageName } from '../packages/isTypesPackageName'
 import { splitNodeModulesPath } from '../packages/splitNodeModulesPath'
 import upath from 'upath'
+import { sortKeys } from '@bemoje/iter/sortKeys'
 
 /**
  * Maps every package the given modules import to a caret range of its installed version, ready to be put in the
@@ -42,11 +43,9 @@ export function getExternalDependencyVersions(modules: GraphModule[]): Record<st
     }
   }
 
-  return Object.fromEntries(
-    Object.entries(versions).sort(([a], [b]) => {
-      return a.localeCompare(b)
-    })
-  )
+  return sortKeys(versions, (a, b) => {
+    return a.localeCompare(b)
+  })
 }
 
 interface InstalledPackageJson {

@@ -89,8 +89,8 @@ const workspace = {
 /** The folder of the root that the workspaces of each kind are in. */
 const kinds = { lib: 'libs', app: 'apps', dev: 'dev' } as const
 
-/** The code of the build of a lib, in its build folder. */
-const libBuild = { code: 'lib/index.js', types: 'lib/index.d.ts', sourceMap: 'lib/index.js.map' } as const
+/** The index of the build of a lib, in its build folder. The other entries are beside it. */
+const libBuild = { code: 'lib/index.js', types: 'lib/index.d.ts' } as const
 
 const brace = <const Names extends readonly string[]>(names: Names) => {
   // `join` gives a string: this is the text it makes of these names

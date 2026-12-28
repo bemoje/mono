@@ -18,6 +18,7 @@
     "@bemoje/fn": "workspace:^",
     "@bemoje/is": "workspace:^",
     "@bemoje/iter": "workspace:^",
+    "@bemoje/object": "workspace:^",
     "@bemoje/run": "workspace:^",
     "@types/node": "^24.19.4",
     "prettier": "^3.10.1",
