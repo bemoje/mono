@@ -77,6 +77,9 @@ describe(tableToObjects.name, () => {
       ['a', 'b', 'c'],
     ]
     expect(tableToObjects(table)).toEqual([{ '': 'b', '1': 'c' }])
+    const sparse: string[] = []
+    sparse[1] = 'b'
+    expect(tableToObjects([sparse, [1, 2]])).toEqual([{ '': 1, 'b': 2 }])
   })
 
   it('should type the values as the cells, and take readonly rows', () => {

@@ -186,8 +186,16 @@ describe(getOrCreate.name, () => {
       for (const index of [-1, 0.5, NaN, Infinity, 2 ** 32 - 1]) {
         expect(() => {
           return getOrCreate(array, index, create)
-        }).toThrow(new RangeError(`The index of an array must be a whole number from 0, got ${index}`))
+        }).toThrow(
+          new RangeError(
+            `The index of an array must be a whole number from 0 to 4294967294, got the number ${index}`
+          )
+        )
       }
+      expect(() => {
+        // @ts-expect-error a string, as `for in` gives it
+        return getOrCreate(array, '0', create)
+      }).toThrow('got the string 0')
       expect(Reflect.ownKeys(array)).toEqual(['0', 'length'])
       expect(create).not.toHaveBeenCalled()
     })

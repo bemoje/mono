@@ -82,7 +82,17 @@ describe(staticClassKeysOf.name, () => {
     expectTypeOf(keys).toEqualTypeOf<('a' | 'b')[]>()
   })
 
-  it('should refuse what is no class', () => {
+  it('should give a protected static, which the type leaves out', () => {
+    class Guarded {
+      static a = 1
+      protected static b = 1
+    }
+    const keys = staticClassKeysOf(Guarded)
+    expect(keys).toEqual(['a', 'b'])
+    expectTypeOf(keys).toEqualTypeOf<'a'[]>()
+  })
+
+  it('should not compile for what is no class', () => {
     // @ts-expect-error an object
     expect(staticClassKeysOf({ a: 1 })).toEqual(['a'])
   })

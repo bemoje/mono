@@ -1,4 +1,4 @@
-import { tableEachToString } from './tableEachToString'
+import { headersOf } from './internal/headersOf'
 
 /**
  * A copy of a table without the columns of the given headers. The first row holds the headers, read as text. Every
@@ -10,12 +10,14 @@ export function tableRemoveColumns<Row extends readonly unknown[]>(
   table: readonly Row[],
   ...headers: string[]
 ): Row[number][][] {
-  const [headerRow = []] = tableEachToString(table.slice(0, 1))
   const removed = new Set(headers)
+  const isRemoved = headersOf(table).map((header) => {
+    return removed.has(header)
+  })
   return table.map((row) => {
     // a copy first: filter skips a hole, and the cells after it would move
     return Array.from<Row[number]>(row).filter((_, column) => {
-      return column >= headerRow.length || !removed.has(headerRow[column])
+      return !isRemoved[column]
     })
   })
 }

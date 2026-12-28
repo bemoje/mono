@@ -11,6 +11,8 @@ const typeOnly = (check: () => unknown) => {
   return expectTypeOf(check).toBeFunction()
 }
 
+declare const anything: any
+
 const ascending = (a: number, b: number) => {
   return a - b
 }
@@ -115,6 +117,14 @@ describe(sortedInsertionIndex.name, () => {
       sortedInsertionIndex([{ a: 1 }], { a: 2 })
       // @ts-expect-error a value of another type
       sortedInsertionIndex(['a'], 1)
+      const words: string[] = []
+      // @ts-expect-error a value that may be a number, though the array holds none
+      sortedInsertionIndex(words, 'a' as string | number)
+      // @ts-expect-error the same for an empty array
+      sortedInsertionIndex([], 1)
+      expectTypeOf(sortedInsertionIndex(words, 'a' as string | null)).toEqualTypeOf<number>()
+      expectTypeOf(sortedInsertionIndex([true, null], false)).toEqualTypeOf<number>()
+      expectTypeOf(sortedInsertionIndex(anything, 'a')).toEqualTypeOf<number>()
     })
   })
 })

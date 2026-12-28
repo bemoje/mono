@@ -46,7 +46,9 @@ const MAX_ARRAY_INDEX = 2 ** 32 - 2
 function assertArrayIndex(index: PropertyKey): void {
   const isIndex = typeof index === 'number' && Number.isInteger(index) && index >= 0 && index <= MAX_ARRAY_INDEX
   if (!isIndex) {
-    throw new RangeError(`The index of an array must be a whole number from 0, got ${String(index)}`)
+    throw new RangeError(
+      `The index of an array must be a whole number from 0 to ${MAX_ARRAY_INDEX}, got the ${typeof index} ${String(index)}`
+    )
   }
 }
 

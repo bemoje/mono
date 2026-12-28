@@ -1,3 +1,5 @@
+import { headersOf } from './internal/headersOf'
+
 /**
  * An object for each row, by the headers. With no `headers`, the first row holds them, as in what `objectsToTable`
  * gives. A header is always an own key, `__proto__` too, and of equal headers the last wins.
@@ -9,7 +11,7 @@ export function tableToObjects<Row extends readonly unknown[]>(
   rows: readonly Row[],
   options: { headers?: readonly string[]; ignoreHeaders?: Iterable<string> } = {}
 ): Record<string, Row[number]>[] {
-  const { headers = readHeaders(rows[0] ?? []) } = options
+  const { headers = headersOf(rows) } = options
   const ignored = new Set(options.ignoreHeaders)
   const firstRow = options.headers ? 0 : 1
   return rows.slice(firstRow).map((row, index) => {
@@ -24,11 +26,5 @@ export function tableToObjects<Row extends readonly unknown[]>(
         return !ignored.has(header)
       })
     )
-  })
-}
-
-function readHeaders(row: readonly unknown[]): string[] {
-  return row.map((cell) => {
-    return String(cell ?? '')
   })
 }
