@@ -55,7 +55,7 @@ Comprehensive object manipulation utilities for property definition, traversal, 
 - [**objHas**](./src/objHas.ts): Checks if an object has a specific key.
 - [**objOmitKeysMutable**](./src/objOmitKeysMutable.ts): Deletes the specified keys from an object in a mutable way.
 - [**objPropertyValueToGetter**](./src/objPropertyValueToGetter.ts): Converts the specified properties of an object into getter functions.
-- [**objSet**](./src/objSet.ts): Sets a value for a key in an object and returns the value.
+- [**objSet**](./src/objSet.ts): Sets a value for a key in an object and returns the object, typed with the key.
 - [**objSize**](./src/objSize.ts): Returns the number of enumerable keys in an object.
 - [**objSortKeys**](./src/objSortKeys.ts): Sorts the keys of an object in alphabetical order unless a custom compare function is provided.
 - [**objToMap**](./src/objToMap.ts): Converts an object to a Map.
