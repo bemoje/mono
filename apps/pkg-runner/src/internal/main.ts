@@ -35,7 +35,7 @@ export async function main() {
   const json = fs.readFileSync('package.json', 'utf-8')
   const pkg = JSON.parse(json)
   const scripts = (pkg.scripts || {}) as Record<string, string>
-  const names = Object.keys(scripts) as unknown as (keyof typeof scripts)[]
+  const names = Object.keys(scripts)
   const knownPackageManagers = ['yarn', 'pnpm', 'npm']
   const packageManager =
     knownPackageManagers.find((pm) => {

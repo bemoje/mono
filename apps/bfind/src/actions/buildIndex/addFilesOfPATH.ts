@@ -5,7 +5,7 @@ import fs from 'fs-extra'
 import { isDeadPathError } from '@bemoje/fs/isDeadPathError'
 import { isUnreadableError } from '@bemoje/fs/isUnreadableError'
 import { leadsToFile } from './leadsToFile'
-import { toError } from '@bemoje/object/toError'
+import { toError } from '@bemoje/fn/toError'
 import upath from 'upath'
 
 /**

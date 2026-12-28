@@ -255,7 +255,7 @@ Clear before clever. A dense expression gets a name (G19) or a function.
 return a[1] === false ? 1 : b[1] === false ? -1 : a[1] === true ? 1 : b[1] === true ? -1 : 0
 
 // Good: the same, under a name that says it
-objSortKeys(values, valuesBeforeFlags)
+sort(values, valuesBeforeFlags)
 ```
 
 ### G19: Explanatory variables
@@ -375,7 +375,7 @@ class UserMail {
 
 ### E1: A catch takes what it expects
 
-A `try` is for a known failure: catch that one, and let any other error through. A catch that turns every error into a default reads a file that does not parse as no file. Wrapped and thrown again, the error is kept as `cause`. What is thrown on goes through `toError` (`@bemoje/object/toError`), so an Error is thrown, never an unknown value: ESLint fails on a bare rethrow (`bemoje/no-bare-rethrow`).
+A `try` is for a known failure: catch that one, and let any other error through. A catch that turns every error into a default reads a file that does not parse as no file. Wrapped and thrown again, the error is kept as `cause`. What is thrown on goes through `toError` (`@bemoje/fn/toError`), so an Error is thrown, never an unknown value: ESLint fails on a bare rethrow (`bemoje/no-bare-rethrow`).
 
 ```ts
 // Bad: a file that does not parse is read as no file

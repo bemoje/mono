@@ -1,22 +1,23 @@
-import { callForm } from './internal/callForm'
+import type { AnyOnly } from './internal/AnyOnly'
+import type { Callback } from './internal/Callback'
+import type { ObjectKey } from '@bemoje/types/ObjectKey'
+import type { ObjectValue } from '@bemoje/types/ObjectValue'
+import type { PlainObject } from './internal/PlainObject'
+import { KINDS } from './internal/KINDS'
+import { kindOf } from './internal/kindOf'
 import { reduceAsyncIterable } from './core/reduceAsyncIterable'
 import { reduceIterable } from './core/reduceIterable'
-import { reduceMap } from './core/reduceMap'
-import { reduceObject } from './core/reduceObject'
-import { reduceSet } from './core/reduceSet'
-
-const FORMS = {
-  array: (array: unknown[], ...rest: never[]): unknown => {
-    return Reflect.apply(array.reduce, array, rest)
-  },
-  map: reduceMap,
-  set: reduceSet,
-  object: reduceObject,
-}
+import { reduceWith } from './internal/reduceWith'
 
 /**
  * Reduces to one value, with a first value or none, as `Array.prototype.reduce`. For an array, a Map, a Set or a plain object. `reduce.iterable` and `reduce.asyncIterable` take those.
  */
+export function reduce<T>(collection: AnyOnly<T>, reducer: Callback): T
+export function reduce<T, R>(
+  collection: AnyOnly<T>,
+  reducer: (accumulator: R, value: NoInfer<T>, key: NoInfer<T>, collection: NoInfer<T>) => R,
+  initial: R
+): R
 export function reduce<T>(
   array: readonly T[],
   reducer: (accumulator: T, value: T, index: number, array: readonly T[]) => T
@@ -45,21 +46,26 @@ export function reduce<T, R>(
   initial: R
 ): R
 export function reduce<T extends object>(
-  object: T & { [Symbol.iterator]?: never },
-  reducer: (
-    accumulator: T[keyof T & string],
-    value: T[keyof T & string],
-    key: keyof T & string,
-    object: T
-  ) => T[keyof T & string]
-): T[keyof T & string]
+  object: PlainObject<T>,
+  reducer: (accumulator: ObjectValue<T>, value: ObjectValue<T>, key: ObjectKey<T>, object: T) => ObjectValue<T>
+): ObjectValue<T>
 export function reduce<T extends object, R>(
-  object: T & { [Symbol.iterator]?: never },
-  reducer: (accumulator: R, value: T[keyof T & string], key: keyof T & string, object: T) => R,
+  object: PlainObject<T>,
+  reducer: (accumulator: R, value: ObjectValue<T>, key: ObjectKey<T>, object: T) => R,
   initial: R
 ): R
-export function reduce(collection: object, ...rest: unknown[]): unknown {
-  return callForm(reduce, FORMS, collection, rest)
+export function reduce(collection: object, reducer: Callback, ...initial: [] | [unknown]): unknown {
+  const kind = kindOf('reduce', reduce, collection)
+  if (kind === KINDS.array) {
+    return Reflect.apply((collection as unknown[]).reduce, collection, [reducer, ...initial])
+  }
+  return reduceWith(
+    kind.pairs(collection),
+    (accumulator, value, key) => {
+      return reducer(accumulator, value, key, collection)
+    },
+    initial
+  )
 }
 reduce.iterable = reduceIterable
 reduce.asyncIterable = reduceAsyncIterable

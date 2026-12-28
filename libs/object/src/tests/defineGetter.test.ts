@@ -2,6 +2,7 @@ import assert from 'assert'
 import { defineGetter } from '../defineGetter'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import { expectTypeOf } from 'vitest'
 import { it } from 'vitest'
 
 describe(defineGetter.name, () => {
@@ -188,6 +189,39 @@ describe(defineGetter.name, () => {
       expect(() => {
         return obj.throwing
       }).toThrow('getter error')
+    })
+  })
+
+  it('should keep a setter that is there', () => {
+    const obj: any = { n: 1 }
+    Object.defineProperty(obj, 'value', {
+      configurable: true,
+      set(value: number) {
+        this.n = value
+      },
+    })
+    defineGetter(obj, 'value', () => {
+      return obj.n
+    })
+    obj.value = 5
+    expect(obj.value).toBe(5)
+  })
+
+  describe('type', () => {
+    it('should type `this` as the object, and return it as it is typed', () => {
+      const result = defineGetter({ n: 2 }, 'double', function () {
+        expectTypeOf(this).toEqualTypeOf<{ n: number }>()
+        return this.n * 2
+      })
+      expectTypeOf(result).toEqualTypeOf<{ n: number }>()
+      expect(Reflect.get(result, 'double')).toBe(4)
+    })
+
+    it('should not take `writable`, which an accessor has not', () => {
+      expect(() => {
+        // @ts-expect-error no attribute of an accessor
+        defineGetter({}, 'a', () => {}, { writable: true })
+      }).toThrow(TypeError)
     })
   })
 })

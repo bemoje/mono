@@ -11,6 +11,11 @@ A TypeScript template engine with schema validation and pluggable rendering stra
 - [**Template**](./src/Template.ts): A generic template engine that supports variable substitution using the Strategy pattern. Validates templates and options against TypeBox schemas and renders templates with provided data. Supports mustache-style `{{variable}}` syntax for variable substitution.
 - [**TextFileTemplateStrategy**](./src/TextFileTemplateStrategy.ts): Template strategy for handling multi-line text file templates. Converts arrays of strings to newline-separated text and parses text files back to string arrays by splitting on newlines. Ideal for processing configuration files, scripts, or any line-based text content.
 
+Types:
+
+- [**TemplateOptions**](./src/types/TemplateOptions.ts): Options of a Template: its strategy, the schema of its options and the template itself.
+- [**TemplateStrategy**](./src/types/TemplateStrategy.ts): Strategy interface for template processing operations.
+
 <!-- EXPORTS_END -->
 
 ## Placeholders and options

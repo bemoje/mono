@@ -1,4 +1,4 @@
-import type { PackageJson } from '@bemoje/types/PackageJson'
+import type { PackageJson } from 'type-fest'
 
 /**
  * The packages that the bundle of a lib leaves out and imports, because they are installed beside it: its

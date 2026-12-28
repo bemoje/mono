@@ -3,13 +3,10 @@ import type { NodeTie } from './NodeTie'
 /** The ties of a lib as lines to read: grouped by built-in, package and lib, one example chain for each package. */
 export function describeNodeTies(ties: readonly NodeTie[]): string[] {
   const groupBy = <T extends NodeTie, K>(kind: T['kind'], keyOf: (tie: T) => K) => {
-    const groups = new Map<K, T[]>()
-    for (const tie of ties.filter((tie): tie is T => {
+    const ofKind = ties.filter((tie): tie is T => {
       return tie.kind === kind
-    })) {
-      groups.set(keyOf(tie), [...(groups.get(keyOf(tie)) ?? []), tie])
-    }
-    return [...groups]
+    })
+    return [...Map.groupBy(ofKind, keyOf)]
   }
   const unique = (items: string[]) => {
     return [...new Set(items)]

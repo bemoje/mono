@@ -14,17 +14,22 @@ declare const numbers: number[]
 declare const set: Set<number>
 declare const generator: Generator<number>
 declare const toNumber: () => number
+declare const toText: () => string
 declare const toObject: () => Promise<object>
-declare const withStop: (a: unknown, b: unknown, ctx: { stop: () => void }) => number
+declare const withStop: (a: unknown, b: unknown, ctx: { stop: () => void }) => string
 
 describe(sortIterableByAsync.name, () => {
   it('examples', async () => {
     await expect(
       (async () => {
         assert.deepStrictEqual(
-          await sortIterableByAsync(new Set(['ccc', 'a', 'bb']), async (word) => {
-            return word.length
-          }),
+          await sortIterableByAsync(
+            new Set(['ccc', 'a', 'bb']),
+            async (word) => {
+              return word.length
+            },
+            { numeric: true }
+          ),
           ['a', 'bb', 'ccc'],
           'by an awaited rank'
         )
@@ -51,7 +56,7 @@ describe(sortIterableByAsync.name, () => {
     const calls: unknown[][] = []
     await sortIterableByAsync(new Set(['a', 'b']), (...args) => {
       calls.push(args)
-      return 0
+      return ''
     })
     expect(calls).toEqual([
       ['a', 0],
@@ -67,7 +72,7 @@ describe(sortIterableByAsync.name, () => {
       typeOnly(() => {
         expectTypeOf(
           sortIterableByAsync(numbers, (value) => {
-            return value
+            return value > 1
           })
         ).toEqualTypeOf<Promise<number[]>>()
         expectTypeOf(
@@ -76,14 +81,22 @@ describe(sortIterableByAsync.name, () => {
           })
         ).toEqualTypeOf<Promise<number[]>>()
         expectTypeOf(
-          sortIterableByAsync(numbers, async (value) => {
-            return BigInt(value)
-          })
+          sortIterableByAsync(
+            numbers,
+            async (value) => {
+              return BigInt(value)
+            },
+            { numeric: true }
+          )
         ).toEqualTypeOf<Promise<number[]>>()
         expectTypeOf(
-          sortIterableByAsync(numbers, async (value) => {
-            return new Date(value)
-          })
+          sortIterableByAsync(
+            numbers,
+            async (value) => {
+              return value > 1 ? new Date(value) : undefined
+            },
+            { numeric: true }
+          )
         ).toEqualTypeOf<Promise<number[]>>()
       })
     })
@@ -92,11 +105,11 @@ describe(sortIterableByAsync.name, () => {
       typeOnly(() => {
         expectTypeOf(
           sortIterableByAsync([2, 1] as const, (value) => {
-            return value
+            return String(value)
           })
         ).toEqualTypeOf<Promise<(2 | 1)[]>>()
-        expectTypeOf(sortIterableByAsync(set, toNumber)).toEqualTypeOf<Promise<number[]>>()
-        expectTypeOf(sortIterableByAsync(generator, toNumber)).toEqualTypeOf<Promise<number[]>>()
+        expectTypeOf(sortIterableByAsync(set, toText)).toEqualTypeOf<Promise<number[]>>()
+        expectTypeOf(sortIterableByAsync(generator, toText)).toEqualTypeOf<Promise<number[]>>()
       })
     })
 
@@ -105,28 +118,30 @@ describe(sortIterableByAsync.name, () => {
         sortIterableByAsync(numbers, (value, index) => {
           expectTypeOf(value).toEqualTypeOf<number>()
           expectTypeOf(index).toEqualTypeOf<number>()
-          return value
+          return String(value)
         })
       })
     })
 
     it('should take the options', () => {
       typeOnly(() => {
-        expectTypeOf(sortIterableByAsync(numbers, toNumber, { concurrency: 2 })).toEqualTypeOf<Promise<number[]>>()
-        expectTypeOf(sortIterableByAsync(numbers, toNumber, {})).toEqualTypeOf<Promise<number[]>>()
+        expectTypeOf(sortIterableByAsync(numbers, toText, { concurrency: 2 })).toEqualTypeOf<Promise<number[]>>()
+        expectTypeOf(sortIterableByAsync(numbers, toText, {})).toEqualTypeOf<Promise<number[]>>()
       })
     })
 
     it('should refuse what it must', () => {
       typeOnly(() => {
         // @ts-expect-error a number is not iterable
-        sortIterableByAsync(1, toNumber)
+        sortIterableByAsync(1, toText)
+        // @ts-expect-error a number needs numeric
+        sortIterableByAsync(numbers, toNumber)
         // @ts-expect-error an object has no string to be ordered by
         sortIterableByAsync(numbers, toObject)
         // @ts-expect-error a selector gets no stop context
         sortIterableByAsync(numbers, withStop)
         // @ts-expect-error concurrency is a number
-        sortIterableByAsync(numbers, toNumber, { concurrency: '2' })
+        sortIterableByAsync(numbers, toText, { concurrency: '2' })
       })
     })
   })

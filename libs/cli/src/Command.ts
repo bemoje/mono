@@ -59,7 +59,7 @@ import { readCommandLine } from './lib/internal/readCommandLine'
 import { runMiddleware } from './lib/internal/runMiddleware'
 import { setName } from '@bemoje/fn/setName'
 import { uniq } from 'es-toolkit/array/uniq'
-import { valuesOf } from '@bemoje/object/valuesOf'
+import { valuesOf } from '@bemoje/iter/valuesOf'
 import { withAddedOption } from './lib/internal/withAddedOption'
 import { withoutShort } from './lib/internal/withoutShort'
 

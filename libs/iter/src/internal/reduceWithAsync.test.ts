@@ -1,6 +1,7 @@
 import assert from 'node:assert'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import { expectTypeOf } from 'vitest'
 import { it } from 'vitest'
 import { reduceWithAsync } from './reduceWithAsync'
 
@@ -135,7 +136,7 @@ describe(reduceWithAsync.name, () => {
     expect(result).toBeUndefined()
   })
 
-  it('should reject with a TypeError on an empty input with no first value', async () => {
+  it('should reject with a TypeError on an empty input with no first value.', async () => {
     await expect(
       reduceWithAsync<string, number, number>(
         [],
@@ -260,5 +261,21 @@ describe(reduceWithAsync.name, () => {
     expect(result).toBe(1)
     expect(read).toEqual([1])
     expect(isClosed).toBe(true)
+  })
+
+  it('should hand the reducer the types of the pairs, and give a promise of that of the accumulator', async () => {
+    const entries: [string, number][] = [['a', 1]]
+    const result = reduceWithAsync(
+      entries,
+      async (text: string, value, key, ctx) => {
+        expectTypeOf(value).toEqualTypeOf<number>()
+        expectTypeOf(key).toEqualTypeOf<string>()
+        expectTypeOf(ctx).toEqualTypeOf<{ stop: () => void }>()
+        return `${text}${key}${value}`
+      },
+      ['=']
+    )
+    expectTypeOf(result).toEqualTypeOf<Promise<string>>()
+    expect(await result).toBe('=a1')
   })
 })

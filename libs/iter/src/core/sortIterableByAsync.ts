@@ -1,11 +1,12 @@
 import type { AsyncSortOptions } from '../types/AsyncSortOptions'
+import type { NoMethod } from '../internal/NoMethod'
 import type { RankOf } from '../types/RankOf'
 import { sortArrayByAsync } from './sortArrayByAsync'
 
 /**
  * The values in an array, ordered by what the selector gives, awaited once for each. As `sortArrayByAsync`.
  */
-export async function sortIterableByAsync<T, const Options extends AsyncSortOptions = AsyncSortOptions>(
+export async function sortIterableByAsync<T, const Options extends AsyncSortOptions = NoMethod>(
   iterable: Iterable<T>,
   rank: (value: T, index: number) => RankOf<Options> | PromiseLike<RankOf<Options>>,
   options?: Options

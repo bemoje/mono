@@ -1,3 +1,5 @@
+import { getOrCreate } from '@bemoje/object/getOrCreate'
+
 /**
  * Makes a list of files fit on one command line by putting folders in place of files: when the list is too long, the
  * files of a folder are replaced by the folder (with a `/` at the end), a folder's paths by its parent, and so on,
@@ -35,7 +37,9 @@ export function fitFilesByFolders(files: readonly string[], maxChars: number): s
       siblings = new Set()
       pathsByFolder.set(folder, siblings)
       const depth = folder.split('/').length
-      foldersByDepth.set(depth, (foldersByDepth.get(depth) ?? []).concat(folder))
+      getOrCreate(foldersByDepth, depth, () => {
+        return []
+      }).push(folder)
     }
     const isNew = !siblings!.has(path)
     siblings!.add(path)

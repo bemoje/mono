@@ -4,7 +4,7 @@ import colors from 'ansi-colors'
 import fs from 'fs-extra'
 import repo from '../../../../../repo.config.ts'
 import { runNpmBin } from '@bemoje/run/runNpmBin'
-import { toError } from '@bemoje/object/toError'
+import { toError } from '@bemoje/fn/toError'
 
 /**
  * Runs vitest on the files that were to run. Held, its stdout and stderr are kept in the order it wrote them and printed

@@ -27,9 +27,10 @@ import { findQuestion } from '../events/questions'
 import { questionNumberOfName } from '../events/questions'
 import { readLawBook } from '../laws/lawBookFile'
 import { runGit } from '../git/runGit'
-import { toError } from '@bemoje/object/toError'
+import { toError } from '@bemoje/fn/toError'
 import { wholeNumberOfOption } from './wholeNumberOption'
 import { recordingContextIn } from './recordingContext'
+import { keysOf } from '@bemoje/iter/keysOf'
 
 /** What each type of event is for, as its command's summary. */
 const SUMMARY_OF_TYPE: Readonly<Record<EventType, string>> = {
@@ -350,8 +351,7 @@ function commandOfEventType(type: EventType) {
 /** Adds a command for each type of event to the `event` command. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- as commandOfEventType
 export function addEventCommands(cmd: Command<[], any, any>) {
-  // The cast holds because EVENT_FIELDS has a key for each type, and no other
-  for (const type of Object.keys(EVENT_FIELDS) as EventType[]) {
+  for (const type of keysOf(EVENT_FIELDS)) {
     if (!TYPES_NOT_BY_HAND.has(type)) {
       cmd.addCommand(type, commandOfEventType(type))
     }

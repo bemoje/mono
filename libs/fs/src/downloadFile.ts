@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { writeFile } from 'node:fs/promises'
 import fs from 'fs-extra'
-import { toError } from '@bemoje/object/toError'
+import { toError } from '@bemoje/fn/toError'
 import upath from 'upath'
 
 /**

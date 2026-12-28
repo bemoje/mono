@@ -1,4 +1,4 @@
-import { toError } from '@bemoje/object/toError'
+import { toError } from '@bemoje/fn/toError'
 /**
  * What a prompt of inquirer answers, or undefined when it is cancelled with Ctrl+C: inquirer rejects with an
  * `ExitPromptError` then. Any other error is thrown on.

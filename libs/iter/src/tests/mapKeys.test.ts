@@ -24,6 +24,9 @@ declare const set: Set<number>
 declare const record: { a: number; b: string }
 declare const user: User
 declare const iterable: Iterable<number>
+declare const later: Promise<{ a: number }>
+declare const stream: AsyncIterable<number>
+declare const anything: any
 declare const upper: (key: string) => string
 declare const toNumber: (key: string) => number
 declare const toSymbol: (key: string) => symbol
@@ -116,6 +119,54 @@ describe(mapKeys.name, () => {
     }).toThrow(TypeError)
   })
 
+  it('should keep an own __proto__ key of an object as an own key', () => {
+    const object = JSON.parse('{"__proto__":1,"a":2}') as Record<string, number>
+    const result = mapKeys(object, (key) => {
+      return key
+    })
+    expect(Object.keys(result)).toEqual(['__proto__', 'a'])
+    expect(Object.getPrototypeOf(result)).toBe(Object.prototype)
+  })
+
+  it('should let a later entry win over an earlier one of the same new key', () => {
+    const toSame = () => {
+      return 'x'
+    }
+    const map = new Map([
+      ['a', 1],
+      ['b', 2],
+    ])
+    expect([...mapKeys(map, toSame)]).toEqual([['x', 2]])
+    expect(mapKeys({ a: 1, b: 2 }, toSame)).toEqual({ x: 2 })
+  })
+
+  it('should give a __proto__ key that the mapper makes as an own key', () => {
+    const result = mapKeys({ a: 1 }, () => {
+      return '__proto__'
+    })
+    expect(Object.keys(result)).toEqual(['__proto__'])
+    expect(Object.getPrototypeOf(result)).toBe(Object.prototype)
+  })
+
+  it('should take a number key as its string, with its value', () => {
+    const numbered = { 1: 'one', 2: 'two' }
+    const result = mapKeys(numbered, (key, value) => {
+      expectTypeOf(key).toEqualTypeOf<'1' | '2'>()
+      return value
+    })
+    expect(result).toEqual({ one: 'one', two: 'two' })
+    expectTypeOf(result).toEqualTypeOf<Record<string, string>>()
+  })
+
+  it('should not say that each key the mapper may give is there', () => {
+    const result = mapKeys({ a: 1 }, (key) => {
+      return key === 'a' ? 'x' : 'y'
+    })
+    expect(result).toEqual({ x: 1 })
+    expect(result.y).toBeUndefined()
+    expectTypeOf(result).toEqualTypeOf<{ x?: number; y?: number }>()
+  })
+
   describe('types', () => {
     it('should infer the result for each kind of collection', () => {
       typeOnly(() => {
@@ -123,7 +174,7 @@ describe(mapKeys.name, () => {
         expectTypeOf(mapKeys(readonlyLookup, toNumber)).toEqualTypeOf<Map<number, number>>()
         expectTypeOf(mapKeys(ages, upper)).toEqualTypeOf<Map<string, number>>()
         expectTypeOf(mapKeys(record, upper)).toEqualTypeOf<Record<string, number | string>>()
-        expectTypeOf(mapKeys(user, toUpperKey)).toEqualTypeOf<{ A: number | string; B: number | string }>()
+        expectTypeOf(mapKeys(user, toUpperKey)).toEqualTypeOf<{ A?: number | string; B?: number | string }>()
       })
     })
 
@@ -151,12 +202,22 @@ describe(mapKeys.name, () => {
       })
     })
 
+    it('should take any, which may be each kind', () => {
+      typeOnly(() => {
+        expectTypeOf(mapKeys(anything, upper)).toBeAny()
+      })
+    })
+
     it('should refuse what it must', () => {
       typeOnly(() => {
         // @ts-expect-error an Iterable is not a Map or an object
         mapKeys(iterable, upper)
         // @ts-expect-error a generator is not a Map or an object
         mapKeys(generate(), upper)
+        // @ts-expect-error a Promise is to be awaited first
+        mapKeys(later, upper)
+        // @ts-expect-error an AsyncIterable is no plain object
+        mapKeys(stream, upper)
         // @ts-expect-error a string is not a Map or an object
         mapKeys('ab', upper)
         // @ts-expect-error a typed array is not a Map or an object

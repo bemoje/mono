@@ -1,5 +1,5 @@
 ---
-'@bemoje/object': patch
+'@bemoje/object': major
 ---
 
-With `includeSelf: true`, `getClassChain` and `getSuperClasses` list `Object` once for `Object` itself and for a plain object, not twice.
+`getClassChain` leaves out the target's own class for `Object` and a plain object too: their chain is `[]`, where it was `[Object]`. With `includeSelf: true` it lists `Object` once, not twice. `getSuperClass` gives `undefined` where there is no superclass, where it gave `Object`.

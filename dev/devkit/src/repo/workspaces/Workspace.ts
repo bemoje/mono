@@ -11,18 +11,20 @@ import { getRepoRootDirpath } from './getRepoRootDirpath'
 import { globSync } from 'glob'
 import { isSourceFile } from './isSourceFile'
 import upath from 'upath'
+import { keysOf } from '@bemoje/iter/keysOf'
+import { filterKeys } from '@bemoje/iter/filterKeys'
 
 // The keys and the platforms that the check of the devkit settings accepts are those of the types: one that the type
 // has and the list not, or the other way round, does not compile
 const DEVKIT_KEYS = Object.keys({ build: true, platform: true } satisfies Record<keyof DevkitSettings, true>)
-const BUILD_KEYS = Object.keys({
+const BUILD_KEYS = keysOf({
   bundleDependencies: true,
   external: true,
   optionalImport: true,
   copy: true,
   binAliases: true,
-} satisfies Record<keyof AppBuildOptions, true>) as (keyof AppBuildOptions)[]
-const PLATFORMS = Object.keys({ node: true, neutral: true } satisfies Record<LibPlatform, true>) as LibPlatform[]
+} satisfies Record<keyof AppBuildOptions, true>)
+const PLATFORMS = keysOf({ node: true, neutral: true } satisfies Record<LibPlatform, true>)
 // A name that is a command on every system: no path, no space, and no dot or dash in front
 const BIN_NAME = /^[a-z0-9][a-z0-9._-]*$/i
 // The field of devkit in a package.json, and its parts, as a problem names them
@@ -98,7 +100,7 @@ export class Workspace {
    */
   get kind(): WorkspaceKind | undefined {
     const folder = upath.dirname(this.path)
-    return (Object.keys(repo.kinds) as WorkspaceKind[]).find((kind) => {
+    return keysOf(repo.kinds).find((kind) => {
       return repo.kinds[kind] === folder
     })
   }
@@ -172,17 +174,15 @@ export class Workspace {
         problem(key, `${key} has to be an object.`)
         return undefined
       }
-      return Object.fromEntries(
-        Object.entries(value).filter(([name]) => {
-          if (!known.includes(name)) {
-            problem(
-              `${key}.${name}`,
-              `${key}.${name} is unknown to this version of devkit, which leaves it out. It knows: ${known.join(', ')}.`
-            )
-          }
-          return known.includes(name)
-        })
-      )
+      return filterKeys(value as Record<string, unknown>, (name) => {
+        if (!known.includes(name)) {
+          problem(
+            `${key}.${name}`,
+            `${key}.${name} is unknown to this version of devkit, which leaves it out. It knows: ${known.join(', ')}.`
+          )
+        }
+        return known.includes(name)
+      })
     }
 
     const settings: DevkitSettings = {}

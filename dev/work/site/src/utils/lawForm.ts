@@ -3,7 +3,7 @@
  * exactly what a route takes; the number and the date made are the server's, and so is every check.
  */
 import type { Law } from '../../../src/laws/lawBook'
-import { toError } from '@bemoje/object/toError'
+import { toError } from '@bemoje/fn/toError'
 
 type Severity = Law['severity']
 type Enforcer = Law['enforced']['by']

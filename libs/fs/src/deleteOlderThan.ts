@@ -1,7 +1,7 @@
 import fs from 'fs-extra'
 import { getFileAge } from './getFileAge'
 import { isDeadPathError } from './isDeadPathError'
-import { toError } from '@bemoje/object/toError'
+import { toError } from '@bemoje/fn/toError'
 
 /**
  * Delete files older than a given timestamp. A link that leads nowhere has no age, and is left.

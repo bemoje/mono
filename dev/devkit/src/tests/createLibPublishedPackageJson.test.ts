@@ -1,8 +1,10 @@
-import type { PackageJson } from '@bemoje/types/PackageJson'
+import type { LibPublishedPackageJson } from '../lib/build/LibPublishedPackageJson'
+import type { PackageJson } from 'type-fest'
 import { Workspace } from '../repo/workspaces/Workspace'
 import { createLibPublishedPackageJson } from '../lib/build/createLibPublishedPackageJson'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import { expectTypeOf } from 'vitest'
 import { getWorkspaces } from '../repo/workspaces/getWorkspaces'
 import { it } from 'vitest'
 import { vi } from 'vitest'
@@ -35,7 +37,7 @@ const a = workspace('libs/a', {
   devDependencies: { '@types/ext-one': '^1.2.0', '@types/scope__pkg': '^3.1.0', 'tsup': '^8.0.0' },
   peerDependencies: { eslint: '>=9' },
   peerDependenciesMeta: { eslint: { optional: true } },
-  exports: { './fnOne': './src/fnOne.ts', '.': './src/index.ts', './Thing': './src/lib/Thing.ts' },
+  exports: { './fnOne': './src/fnOne.ts', '.': './src/index.ts', './Thing': './src/types/Thing.ts' },
 })
 
 vi.mock('../repo/workspaces/getWorkspaces')
@@ -71,12 +73,12 @@ describe(createLibPublishedPackageJson.name, () => {
       engines: { node: '>=24' },
       main: './lib/index.js',
       types: './lib/index.d.ts',
-      files: ['./lib/index.js', './lib/index.d.ts', './lib/index.js.map'],
+      files: ['./lib'],
       // `default`, not `import`: on node 22.12 and later, require() loads an ES module through it
       exports: {
         '.': { types: './lib/index.d.ts', default: './lib/index.js' },
-        './fnOne': { types: './lib/index.d.ts', default: './lib/index.js' },
-        './Thing': { types: './lib/index.d.ts', default: './lib/index.js' },
+        './fnOne': { types: './lib/fnOne.d.ts', default: './lib/fnOne.js' },
+        './Thing': { types: './lib/types/Thing.d.ts', default: './lib/types/Thing.js' },
       },
       repository: { type: 'git', url: 'git+https://example.com/repo.git', directory: 'libs/a' },
       author: { name: 'Someone' },
@@ -99,7 +101,7 @@ describe(createLibPublishedPackageJson.name, () => {
     expect(packageJson).not.toHaveProperty('engines')
   })
 
-  it('should export the subpaths that the lib exports and no other, the package itself first', () => {
+  it('should export the subpaths that the lib exports, each its own file, and no other, the package itself first', () => {
     const { packageJson } = createLibPublishedPackageJson({
       workspace: a,
       rootPackageJson: root,
@@ -130,7 +132,7 @@ describe(createLibPublishedPackageJson.name, () => {
     expect(packageJson).not.toHaveProperty('peerDependenciesMeta')
   })
 
-  it('should publish each side-effect entry as its own file, which sideEffects names', () => {
+  it('should name the built file of each side-effect entry in sideEffects', () => {
     const lib = workspace('libs/c', {
       name: '@fix/c',
       version: '1.0.0',
@@ -140,19 +142,16 @@ describe(createLibPublishedPackageJson.name, () => {
     const { packageJson } = createLibPublishedPackageJson({ workspace: lib, rootPackageJson: root, imported: [] })
     expect(packageJson).toMatchObject({
       sideEffects: ['./lib/enable.js'],
-      files: [
-        './lib/index.js',
-        './lib/index.d.ts',
-        './lib/index.js.map',
-        './lib/enable.js',
-        './lib/enable.d.ts',
-        './lib/enable.js.map',
-      ],
       exports: {
         '.': { types: './lib/index.d.ts', default: './lib/index.js' },
-        './fn': { types: './lib/index.d.ts', default: './lib/index.js' },
+        './fn': { types: './lib/fn.d.ts', default: './lib/fn.js' },
         './enable': { types: './lib/enable.d.ts', default: './lib/enable.js' },
       },
     })
+  })
+
+  it('should be typed as the package.json and the packages that nothing lists', () => {
+    expectTypeOf(createLibPublishedPackageJson).returns.toEqualTypeOf<LibPublishedPackageJson>()
+    expectTypeOf<LibPublishedPackageJson['unlisted']>().toEqualTypeOf<string[]>()
   })
 })

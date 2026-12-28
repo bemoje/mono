@@ -1,6 +1,6 @@
 import fs from 'node:fs'
 import { isNotFoundError } from './isNotFoundError'
-import { toError } from '@bemoje/object/toError'
+import { toError } from '@bemoje/fn/toError'
 
 /**
  * The JSON of a file, or undefined when the file is not there. Throws a SyntaxError when it is not JSON.

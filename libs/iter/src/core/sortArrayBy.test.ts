@@ -18,6 +18,7 @@ interface User {
   id: bigint
   isAdmin: boolean
   nickname?: string
+  score?: number
   friend: { name: string }
 }
 declare const numbers: number[]
@@ -62,8 +63,10 @@ describe(sortArrayBy.name, () => {
     }).not.toThrow()
   })
   it('should order the values by the strings of what a key gives, as toSorted does, with no method', () => {
-    const mixed = [10, 9, 100, 'b', 'B', true, null]
+    const mixed = ['10', '9', '100', 'b', 'B', true, null]
     expect(sortArrayBy(mixed, itself)).toEqual(mixed.toSorted())
+    expect(sortArrayBy(['10', '9', '100'], itself)).toEqual(['10', '100', '9'])
+    // @ts-expect-error a number needs numeric, but the order is the native one
     expect(sortArrayBy([10, 9, 100], itself)).toEqual([10, 100, 9])
   })
   it('should put a value whose rank is undefined last', () => {
@@ -129,9 +132,8 @@ describe(sortArrayBy.name, () => {
       annOfDenmark,
       bo,
     ])
-    expect(sortArrayBy(people, 'age')).toEqual([annOfDenmark, annOfSweden, bo])
     expect(sortArrayBy(people, { by: 'age', numeric: true })).toEqual([bo, annOfSweden, annOfDenmark])
-    expect(sortArrayBy(['ccc', 'a', 'bb'], 'length')).toEqual(['a', 'bb', 'ccc'])
+    expect(sortArrayBy(['ccc', 'a', 'bb'], { by: 'length', numeric: true })).toEqual(['a', 'bb', 'ccc'])
   })
   it('should keep the order of values that every key ranks the same', () => {
     const twins = [{ ...bo }, { ...bo }]
@@ -179,11 +181,11 @@ describe(sortArrayBy.name, () => {
   describe('types', () => {
     it('should infer the result', () => {
       typeOnly(() => {
-        expectTypeOf(sortArrayBy(numbers, itself)).toEqualTypeOf<number[]>()
+        expectTypeOf(sortArrayBy(numbers, { by: itself, numeric: true })).toEqualTypeOf<number[]>()
         expectTypeOf(sortArrayBy(numbers, String)).toEqualTypeOf<number[]>()
         expectTypeOf(sortArrayBy(numbers, toBoolean)).toEqualTypeOf<number[]>()
-        expectTypeOf(sortArrayBy(readonlyNumbers, toNumber)).toEqualTypeOf<number[]>()
-        expectTypeOf(sortArrayBy([2, 1] as const, itself)).toEqualTypeOf<(2 | 1)[]>()
+        expectTypeOf(sortArrayBy(readonlyNumbers, toText)).toEqualTypeOf<number[]>()
+        expectTypeOf(sortArrayBy([2, 1] as const, toText)).toEqualTypeOf<(2 | 1)[]>()
       })
     })
 
@@ -193,7 +195,7 @@ describe(sortArrayBy.name, () => {
           expectTypeOf(value).toEqualTypeOf<number>()
           expectTypeOf(index).toEqualTypeOf<number>()
           expectTypeOf(array).toEqualTypeOf<readonly number[]>()
-          return value
+          return String(value)
         })
         sortArrayBy(words, {
           by: (word, index, array) => {
@@ -210,7 +212,7 @@ describe(sortArrayBy.name, () => {
 
     it('should take several keys, each with the method that fits what it gives', () => {
       typeOnly(() => {
-        expectTypeOf(sortArrayBy(numbers, toNumber, { by: toNumber, descending: true })).toEqualTypeOf<number[]>()
+        expectTypeOf(sortArrayBy(numbers, toText, { by: toBoolean, descending: true })).toEqualTypeOf<number[]>()
         expectTypeOf(sortArrayBy(numbers, { by: toNumber, numeric: true })).toEqualTypeOf<number[]>()
         expectTypeOf(sortArrayBy(numbers, { by: BigInt, numeric: true, descending: true })).toEqualTypeOf<
           number[]
@@ -222,23 +224,37 @@ describe(sortArrayBy.name, () => {
 
     it('should take the name of a property, with the method that fits what it holds', () => {
       typeOnly(() => {
-        expectTypeOf(sortArrayBy(users, 'name', 'age', 'born', 'id', 'isAdmin', 'nickname')).toEqualTypeOf<
-          User[]
-        >()
+        expectTypeOf(sortArrayBy(users, 'name', 'isAdmin', 'nickname')).toEqualTypeOf<User[]>()
         expectTypeOf(sortArrayBy(users, { by: 'age', numeric: true })).toEqualTypeOf<User[]>()
         expectTypeOf(sortArrayBy(users, { by: 'born', numeric: true }, { by: 'id', numeric: true })).toEqualTypeOf<
           User[]
         >()
         expectTypeOf(sortArrayBy(users, { by: 'name', natural: true, locale: 'da' })).toEqualTypeOf<User[]>()
-        expectTypeOf(sortArrayBy(words, 'length')).toEqualTypeOf<string[]>()
-        expectTypeOf(sortArrayBy(pairs, 0, 1)).toEqualTypeOf<[string, number][]>()
+        expectTypeOf(sortArrayBy(words, { by: 'length', numeric: true })).toEqualTypeOf<string[]>()
+        expectTypeOf(sortArrayBy(pairs, '0', { by: '1', numeric: true })).toEqualTypeOf<[string, number][]>()
+      })
+    })
+
+    it('should take a rank that may be undefined with each method', () => {
+      typeOnly(() => {
+        expectTypeOf(sortArrayBy(users, { by: 'score', numeric: true })).toEqualTypeOf<User[]>()
+        expectTypeOf(sortArrayBy(users, { by: 'nickname', natural: true })).toEqualTypeOf<User[]>()
+        expectTypeOf(sortArrayBy(users, { by: 'nickname', locale: true })).toEqualTypeOf<User[]>()
       })
     })
 
     it('should refuse what it must', () => {
       typeOnly(() => {
         // @ts-expect-error a Set is no array
-        sortArrayBy(new Set([1]), toNumber)
+        sortArrayBy(new Set([1]), toText)
+        // @ts-expect-error a number needs numeric
+        sortArrayBy(numbers, toNumber)
+        // @ts-expect-error a bigint needs numeric
+        sortArrayBy(numbers, BigInt)
+        // @ts-expect-error a property that holds a Date needs numeric
+        sortArrayBy(users, 'born')
+        // @ts-expect-error a number needs numeric in a key with an order too
+        sortArrayBy(numbers, { by: toNumber, descending: true })
         // @ts-expect-error it takes at least one key
         sortArrayBy(numbers)
         // @ts-expect-error an object has no string to be ordered by
@@ -264,9 +280,9 @@ describe(sortArrayBy.name, () => {
         // @ts-expect-error a key is numeric or natural, not both
         sortArrayBy(words, { by: toText, numeric: true, natural: true })
         // @ts-expect-error a key has no such option
-        sortArrayBy(numbers, { by: toNumber, descendng: true })
+        sortArrayBy(numbers, { by: toText, descendng: true })
         // @ts-expect-error it takes no options
-        sortArrayBy(numbers, toNumber, { concurrency: 2 })
+        sortArrayBy(numbers, toText, { concurrency: 2 })
       })
     })
   })

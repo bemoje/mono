@@ -1,4 +1,4 @@
-import type { PackageJson } from '@bemoje/types/PackageJson'
+import type { PackageJson } from 'type-fest'
 import { getWorkspaces } from '../../repo/workspaces/getWorkspaces'
 
 /**

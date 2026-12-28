@@ -76,7 +76,7 @@ for (let start = 0; start < files.length; start += batchSize) {
 ## The same command in every workspace
 
 ```ts
-const workspaces = ['libs/array', 'libs/string', 'apps/web']
+const workspaces = ['libs/string', 'libs/table', 'apps/web']
 await Promise.all(workspaces.map((cwd) => runPkgScript('build', [], { cwd })))
 ```
 

@@ -1,4 +1,4 @@
-import { toError } from '@bemoje/object/toError'
+import { toError } from './toError'
 
 /**
  * Executes an async function and returns its result, or an Error instance if thrown.

@@ -1,6 +1,7 @@
 import assert from 'assert'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import { expectTypeOf } from 'vitest'
 import { inheritPrototypeMembers } from '../inheritPrototypeMembers'
 import { it } from 'vitest'
 
@@ -353,5 +354,49 @@ describe('inheritPrototypeMembers, a prototype that names a key it does not have
     const instance = new Target() as any
     expect(instance.real()).toBe('real')
     expect('ghost' in instance).toBe(false)
+  })
+})
+
+describe('inheritPrototypeMembers, what a source can be', () => {
+  it('should take an abstract class as source and as target', () => {
+    abstract class Source {
+      abstract other(): string
+      hello() {
+        return 'hello'
+      }
+    }
+    abstract class Target {}
+    class Child extends Target {}
+
+    const result = inheritPrototypeMembers(Target, Source)
+
+    expectTypeOf(result).toEqualTypeOf<typeof Target>()
+    expect((new Child() as any).hello()).toBe('hello')
+  })
+
+  it('should copy only what the source itself declares', () => {
+    class Base {
+      inherited() {}
+    }
+    class Source extends Base {
+      own() {}
+    }
+    class Target {}
+    inheritPrototypeMembers(Target, Source)
+    expect(Reflect.ownKeys(Target.prototype)).toEqual(['constructor', 'own'])
+  })
+
+  it('should copy a method that reads a #private member, which throws on the target', () => {
+    class Source {
+      #secret = 1
+      reveal() {
+        return this.#secret
+      }
+    }
+    class Target {}
+    inheritPrototypeMembers(Target, Source)
+    expect(() => {
+      return (new Target() as any).reveal()
+    }).toThrow(TypeError)
   })
 })

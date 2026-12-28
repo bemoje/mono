@@ -73,10 +73,20 @@ describe(findIndices.name, () => {
     }).toThrow(new TypeError('findIndices takes an array: an iterable goes to findIndices.iterable.'))
     expect(() => {
       return loose(new Set([1]), ok)
-    }).toThrow(new TypeError('findIndices does not take a Set.'))
+    }).toThrow(new TypeError('findIndices takes an array, not a Set.'))
     expect(() => {
       return loose(new Map(), ok)
-    }).toThrow(new TypeError('findIndices does not take a Map.'))
+    }).toThrow(new TypeError('findIndices takes an array, not a Map.'))
+  })
+
+  it('should visit a hole as undefined, as its iterable form does', () => {
+    const sparse: (number | undefined)[] = []
+    sparse[1] = 1
+    const isUndefined = (value: number | undefined) => {
+      return value === undefined
+    }
+    expect(findIndices(sparse, isUndefined)).toEqual([0])
+    expect([...findIndices.iterable(sparse, isUndefined)]).toEqual([0])
   })
 
   it('should carry its forms for other iterables', () => {

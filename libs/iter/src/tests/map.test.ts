@@ -29,6 +29,9 @@ declare const readonlySet: ReadonlySet<number>
 declare const record: { a: number; b: string }
 declare const user: User
 declare const iterable: Iterable<number>
+declare const later: Promise<{ a: number }>
+declare const stream: AsyncIterable<number>
+declare const anything: any
 declare const toText: () => string
 declare const identity: <T>(value: T) => T
 declare const stringify: (value: number | string) => string
@@ -157,6 +160,86 @@ describe(map.name, () => {
     expect(map.asyncIterable).toBe(mapAsyncIterable)
   })
 
+  it('should refuse a custom ReadonlyMap and a URLSearchParams, which compile, and say how to give them', () => {
+    class Lookup implements ReadonlyMap<string, number> {
+      readonly #entries = new Map([['a', 1]])
+      readonly size = 1
+      get(key: string) {
+        return this.#entries.get(key)
+      }
+      has(key: string) {
+        return this.#entries.has(key)
+      }
+      keys() {
+        return this.#entries.keys()
+      }
+      values() {
+        return this.#entries.values()
+      }
+      entries() {
+        return this.#entries.entries()
+      }
+      forEach() {}
+      [Symbol.iterator]() {
+        return this.entries()
+      }
+    }
+    const refusal = new TypeError(
+      'map takes an array, a Map, a Set or a plain object, not an object that is like a Map but is none: give new Map(object).'
+    )
+    expect(() => {
+      return map(new Lookup(), String)
+    }).toThrow(refusal)
+    expect(() => {
+      return map(new URLSearchParams('a=1'), String)
+    }).toThrow(refusal)
+    expect(map(new Map(new Lookup()), String)).toEqual(new Map([['a', '1']]))
+  })
+
+  it('should refuse a string, null and an instance of a class, and say what to do', () => {
+    const loose = map as (collection: unknown, mapper: () => number) => unknown
+    const one = () => {
+      return 1
+    }
+    expect(() => {
+      return loose('ab', one)
+    }).toThrow('a string goes to map.iterable.')
+    expect(() => {
+      return loose(null, one)
+    }).toThrow('not null: for none, give an empty one.')
+    expect(() => {
+      return loose(new Date(), one)
+    }).toThrow('not an instance of Date.')
+  })
+
+  it('should make values of a Set that map to the same one a single value', () => {
+    const result = map(new Set([1, 2, 3]), (value) => {
+      return value % 2
+    })
+    expect([...result]).toEqual([1, 0])
+  })
+
+  it('should take a number key as its string, with its value', () => {
+    const numbered = { 1: 'one', 2: 'two' }
+    const result = map(numbered, (value, key) => {
+      expectTypeOf(key).toEqualTypeOf<'1' | '2'>()
+      return value.length
+    })
+    expect(result).toEqual({ 1: 3, 2: 3 })
+    expectTypeOf(result).toEqualTypeOf<{ 1: number; 2: number }>()
+  })
+
+  it('should keep an optional key of an object optional, and leave out a symbol key', () => {
+    const symbol = Symbol('s')
+    const options: { a?: number; readonly b: string; [symbol]: number } = { b: 'x', [symbol]: 1 }
+    const result = map(options, (value) => {
+      return value !== undefined
+    })
+    expect(result).toEqual({ b: true })
+    expect(result.a).toBeUndefined()
+    expectTypeOf(result).toEqualTypeOf<{ a?: boolean; b: boolean }>()
+  })
+
   describe('types', () => {
     it('should infer the result for each kind of collection', () => {
       typeOnly(() => {
@@ -202,12 +285,32 @@ describe(map.name, () => {
       })
     })
 
+    it('should take any, which may be each kind', () => {
+      typeOnly(() => {
+        expectTypeOf(map(anything, toText)).toBeAny()
+        map(anything, (value, key) => {
+          expectTypeOf(value).toBeAny()
+          expectTypeOf(key).toBeAny()
+        })
+      })
+    })
+
     it('should refuse what it must', () => {
       typeOnly(() => {
         // @ts-expect-error an Iterable has its own function
         map(iterable, toText)
         // @ts-expect-error a generator has its own function
         map(generate(), toText)
+        // @ts-expect-error a Promise is to be awaited first
+        map(later, toText)
+        // @ts-expect-error an AsyncIterable is no plain object
+        map(stream, toText)
+        // @ts-expect-error a Date is no plain object
+        map(new Date(), toText)
+        // @ts-expect-error a function is no plain object
+        map(toText, toText)
+        // @ts-expect-error a class is no plain object
+        map(Date, toText)
         // @ts-expect-error a string has its own function
         map('ab', toText)
         // @ts-expect-error a typed array has its own function

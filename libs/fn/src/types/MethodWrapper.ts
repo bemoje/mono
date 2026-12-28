@@ -1,4 +1,4 @@
-import type { AnyFunction } from '@bemoje/types/AnyFunction'
+import type { AnyFunction } from 'type-fest'
 
 /**
  * Returns the function that replaces a method in wrapMethods, or undefined to leave it as it is.

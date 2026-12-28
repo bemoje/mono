@@ -4,6 +4,7 @@ import fs from 'fs-extra'
 import { getRepoRootDirpath } from '../../repo/workspaces/getRepoRootDirpath'
 import { runProgramSync } from '@bemoje/run/runProgramSync'
 import upath from 'upath'
+import { getOrCreate } from '@bemoje/object/getOrCreate'
 
 /**
  * The changesets in the .changeset folder of the repo, by the name of each package they name.
@@ -39,10 +40,9 @@ export function readChangesets(): Map<string, ChangesetNaming[]> {
     const header = fs.readFileSync(upath.join(dir, file), 'utf8').match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1] ?? ''
     const added = addedBy.get(`${repo.paths.changesets}/${file}`) ?? ''
     for (const [, name, bump] of header.matchAll(/^['"]?([^'":\s]+)['"]?\s*:\s*(patch|minor|major)\s*$/gm)) {
-      changesets.set(name, [
-        ...(changesets.get(name) ?? []),
-        { file, bump: bump as ChangesetNaming['bump'], added },
-      ])
+      getOrCreate(changesets, name, () => {
+        return []
+      }).push({ file, bump: bump as ChangesetNaming['bump'], added })
     }
   }
   return changesets

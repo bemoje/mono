@@ -28,6 +28,9 @@ declare const readonlySet: ReadonlySet<number>
 declare const record: { a: number; b: string }
 declare const user: User
 declare const iterable: Iterable<number>
+declare const later: Promise<{ a: number }>
+declare const stream: AsyncIterable<number>
+declare const anything: any
 
 function* generate() {
   yield 1
@@ -97,6 +100,33 @@ describe(reverse.name, () => {
     expect(reverse.asyncIterable).toBe(reverseAsyncIterable)
   })
 
+  it('should keep an own __proto__ key of an object as an own key', () => {
+    const object = JSON.parse('{"b":1,"__proto__":0,"a":2}') as Record<string, number>
+    const result = reverse(object)
+    expect(Object.keys(result)).toEqual(['a', '__proto__', 'b'])
+    expect(Object.getPrototypeOf(result)).toBe(Object.prototype)
+  })
+
+  it('should put keys of an object that look like whole numbers first', () => {
+    const result = reverse({ a: 1, b: 2, 2: 'x', 1: 'y' })
+    expect(Object.keys(result)).toEqual(['1', '2', 'b', 'a'])
+  })
+
+  it('should take a number key as its string, with its value', () => {
+    const numbered = { 1: 'one', 2: 'two' }
+    const result = reverse(numbered)
+    expect(result).toEqual(numbered)
+    expectTypeOf(result).toEqualTypeOf<{ 1: string; 2: string }>()
+  })
+
+  it('should leave the symbol keys of an object out, also in the type', () => {
+    const marked = { b: 'x', a: 'x', [Symbol.toStringTag]: 'Marked' }
+    const result = reverse(marked)
+    expect(Object.getOwnPropertySymbols(result)).toEqual([])
+    expect(result).toEqual({ b: 'x', a: 'x' })
+    expectTypeOf(result).toEqualTypeOf<{ b: string; a: string }>()
+  })
+
   describe('types', () => {
     it('should infer the result for each kind of collection', () => {
       typeOnly(() => {
@@ -113,12 +143,22 @@ describe(reverse.name, () => {
       })
     })
 
+    it('should take any, which may be each kind', () => {
+      typeOnly(() => {
+        expectTypeOf(reverse(anything)).toBeAny()
+      })
+    })
+
     it('should refuse what it must', () => {
       typeOnly(() => {
         // @ts-expect-error an Iterable has its own function
         reverse(iterable)
         // @ts-expect-error a generator has its own function
         reverse(generate())
+        // @ts-expect-error a Promise is to be awaited first
+        reverse(later)
+        // @ts-expect-error an AsyncIterable is no plain object
+        reverse(stream)
         // @ts-expect-error a string has its own function
         reverse('ab')
         // @ts-expect-error a typed array has its own function

@@ -23,7 +23,7 @@ import { tasksOf } from '../tasks/tasks'
 import { worksOf } from '../works/works'
 import { readEvents } from '../database/eventsTable'
 import { readUnendedGateRuns } from '../database/gateRunsTable'
-import { toError } from '@bemoje/object/toError'
+import { toError } from '@bemoje/fn/toError'
 import { withoutLongClosed } from '../events/eventRetention'
 
 const LOOK_EVERY_MS = 500

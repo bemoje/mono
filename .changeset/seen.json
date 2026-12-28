@@ -1,24 +1,4 @@
 {
-  "@bemoje/array": [
-    {
-      "since": "4e625dbf9219f57348cc99d7e3abcfa621152e10",
-      "files": {
-        "libs/array/src/arrIndicesOf.ts": "7d70f3d692936316f0703bc2494494a52694a979273554b1a4cda99b18044820",
-        "libs/array/src/arrMapMutable.ts": "4adca2e5aa4306690ea1d184199545db5db28a5e0d4da180b386a999c7da506a",
-        "libs/array/src/arrObjectsCommonKeys.ts": "f346d28025398ac4b17b162c4b59247b1c026bcdbfb37d56c859cf23c7aea24e",
-        "libs/array/src/arrObjectsToTable.ts": "1fea8b95b407d467ff250c3b7c5b7b41ea5c4e4cb3b404932400458baa2d4802",
-        "libs/array/src/arrObjectsUniqueKeys.ts": "746b9c0f5d7d7c9dd3144f902c51bc13b502a173bff987bfbfb83fada98acf75",
-        "libs/array/src/arrSortNumeric.ts": "f01ab983c760ceb69356ad405b70529623a0b9e4a69b9480a86f01225dab2f61",
-        "libs/array/src/arrSortedInsertionIndex.ts": "d5e308544602d5ce4c3f8f4c54a88bd0af90b7208fbb1a67623bda618e3bb0a9",
-        "libs/array/src/arrSwap.ts": "82d99efb41f24cc617a8913f5fb09754dcd58ae095d20e5dfec6177b3e122634",
-        "libs/array/src/arrTableAssertRowsSameLength.ts": "6049353ff2756bb90ebde6b18fa95bd40ecd8ed24667481983ff907a6524bf43",
-        "libs/array/src/arrTableEachToString.ts": "8a10371ef14812222f50d9d540459a440d01b858fa92ab00fe91afcf8cb986d3",
-        "libs/array/src/arrTableToCsv.ts": "3aa16203c3326aff216056a3ed48edec7c80cc0690fd98481ea9ad71ea5c139f",
-        "libs/array/src/arrTableToObjects.ts": "b121e51ae7b4f3e8f6728e42ed054f135f594be1729b5b2b5f9af20e22be6f01"
-      },
-      "why": "TSDoc examples lose their code block; an IDE shows them the same"
-    }
-  ],
   "@bemoje/cli-config": [
     {
       "since": "d97d86fac4f11e9f8440b7d91c4ac612772b4708",
@@ -64,23 +44,6 @@
         "libs/is/src/isPosIntArray.ts": "1bc88baa736bb351a5f76fa0f31a43f7d451a2ad3b67024eac010e6ac61ff5d4",
         "libs/is/src/isPositiveInteger.ts": "7aaa9c6c9719906da8b2dda48d42eb154624e7f0f11f6d945af2d9f31c6fc667",
         "libs/is/src/isUniqueNumArrayAscending.ts": "fa4ff2258724a79c543f57626909317034581407746df62b85ad3d6b215b38bb"
-      },
-      "why": "TSDoc examples lose their code block; an IDE shows them the same"
-    }
-  ],
-  "@bemoje/map": [
-    {
-      "since": "c79e56db98a74fdc78381382200cc5adca331d97",
-      "files": {
-        "libs/map/src/ExtMap.ts": "d0b5b1bf4b1b4af01c22f58f2db5ac3a472d455df2cfef1ae6f7b5f3713e3fb8",
-        "libs/map/src/entriesArray.ts": "d6d6df29b193a7925b555897125aa71ba434ceac9bdca92d3c37f441b4860b50",
-        "libs/map/src/keysArray.ts": "72d48f9e4dc4d0b3046efddce00089ddcd7ff2fa95655504db0ac6c12c64aafc",
-        "libs/map/src/mapReverse.ts": "e92ef37a32c2246338f290968d0607575a19a7f7131c32bb506668cb8022ed6b",
-        "libs/map/src/mapSort.ts": "6031cedbab68c5a3f11d35c0f4ba95c80c17cbd75183d1c926bcca2cb6689b6f",
-        "libs/map/src/sortByKeys.ts": "8dfc88bf763172b200e267fdc1a72279aa5d845da987b7b00219eb1a14c28efd",
-        "libs/map/src/sortByValues.ts": "38a73890d6fe0c0f43ae1f9e571f6c1f0b2a48f8209fce237c7eedcbc03b2d8d",
-        "libs/map/src/toMap.ts": "b76e16d368cbb7d81b6f9e7c05b78cd227758353ed76b91dff165f807cda6e7f",
-        "libs/map/src/valuesArray.ts": "2482786035dbd601c4571a38cb3d93d9fadcc181de0b5956212cbe2535d5df7b"
       },
       "why": "TSDoc examples lose their code block; an IDE shows them the same"
     }

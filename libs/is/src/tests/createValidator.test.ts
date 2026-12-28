@@ -4,7 +4,6 @@ import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { expectTypeOf } from 'vitest'
 import { it } from 'vitest'
-import type { TChar } from '@bemoje/types/TChar'
 
 function isString(input: unknown): input is string {
   return typeof input === 'string'
@@ -14,8 +13,8 @@ function isEven(input: number): boolean {
   return input % 2 === 0
 }
 
-function isChar<T extends string>(input: T): input is TChar<T> {
-  return input.length === 1
+function isFilled<T extends string>(input: T): input is Exclude<T, ''> {
+  return input !== ''
 }
 
 describe(createValidator.name, () => {
@@ -39,9 +38,9 @@ describe(createValidator.name, () => {
       }, TypeError)
 
       // an input of another type than unknown
-      const isSingle = createValidator(isChar)
-      assert.deepStrictEqual(isSingle('a'), true, 'typed input')
-      assert.deepStrictEqual(isSingle.error('ab')?.message, 'Expected: isChar. Got: ab.', 'typed error')
+      const filled = createValidator(isFilled)
+      assert.deepStrictEqual(filled('a'), true, 'typed input')
+      assert.deepStrictEqual(filled.error('')?.message, 'Expected: isFilled. Got: .', 'typed error')
     }).not.toThrow()
   })
 
@@ -119,13 +118,13 @@ describe(createValidator.name, () => {
     })
 
     it('should follow a guard with a type parameter', () => {
-      const single = createValidator(isChar)
+      const filled = createValidator(isFilled)
       const text = 'a' as string
 
-      expectTypeOf(single.ensure('a')).toEqualTypeOf<'a'>()
-      expectTypeOf(single.ensure(text)).toEqualTypeOf<string>()
-      expectTypeOf(single.ensure<'ab'>).returns.toBeNever()
-      if (single.guard(text)) {
+      expectTypeOf(filled.ensure('a')).toEqualTypeOf<'a'>()
+      expectTypeOf(filled.ensure(text)).toEqualTypeOf<string>()
+      expectTypeOf(filled.ensure<''>).returns.toBeNever()
+      if (filled.guard(text)) {
         expectTypeOf(text).toEqualTypeOf<string>()
       }
     })

@@ -110,14 +110,12 @@ function reportsByAgentWithNoJoin(
   reports: readonly Report[],
   joined: ReadonlySet<string | undefined>
 ): Report[][] {
-  const byAgent = new Map<string, Report[]>()
-  for (const report of reports) {
-    if (report.agent && joined.has(report.agent)) {
-      continue
-    }
-    const key = report.agent ?? report.id
-    byAgent.set(key, [...(byAgent.get(key) ?? []), report])
-  }
+  const withNoJoin = reports.filter(({ agent }) => {
+    return !agent || !joined.has(agent)
+  })
+  const byAgent = Map.groupBy(withNoJoin, (report) => {
+    return report.agent ?? report.id
+  })
   return [...byAgent.values()]
 }
 

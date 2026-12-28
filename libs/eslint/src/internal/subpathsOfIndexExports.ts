@@ -2,7 +2,7 @@ import { exportChains } from './exportChains'
 import fs from 'node:fs'
 import path from 'node:path'
 import { readPackageJson } from './readPackageJson'
-import { toError } from '@bemoje/object/toError'
+import { toError } from '@bemoje/fn/toError'
 
 // Per package directory: what was found, and the mtime of every file that was read or looked for to find it (none for a
 // file that was not there)

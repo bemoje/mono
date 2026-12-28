@@ -17,18 +17,19 @@ export function topologicalOrder<Name>(
   const index = new Set(names)
   /** A name with how many of the names it waits on are not placed yet. */
   const entries = names.map((name) => {
-    return { name, remainingDependencyCount: 0 }
-  })
-  const dependents = new Map<Name, typeof entries>()
-  for (const entry of entries) {
-    const before = [...new Set(waitsOn(entry.name))].filter((one) => {
+    const dependencies = [...new Set(waitsOn(name))].filter((one) => {
       return index.has(one)
     })
-    entry.remainingDependencyCount = before.length
-    for (const one of before) {
-      dependents.set(one, [...(dependents.get(one) ?? []), entry])
-    }
-  }
+    return { name, dependencies, remainingDependencyCount: dependencies.length }
+  })
+  const waits = entries.flatMap((dependent) => {
+    return dependent.dependencies.map((dependency) => {
+      return { dependency, dependent }
+    })
+  })
+  const waitsByDependency = Map.groupBy(waits, ({ dependency }) => {
+    return dependency
+  })
   let freed = 0
   const free = entries
     .filter((entry) => {
@@ -49,7 +50,7 @@ export function topologicalOrder<Name>(
   for (let next = takeNext(); next !== undefined; next = takeNext()) {
     sorted.push(next.name)
     placed.add(next.name)
-    for (const dependent of dependents.get(next.name) ?? []) {
+    for (const { dependent } of waitsByDependency.get(next.name) ?? []) {
       dependent.remainingDependencyCount--
       if (dependent.remainingDependencyCount === 0) {
         free.push({ name: dependent.name, since: freed++ })

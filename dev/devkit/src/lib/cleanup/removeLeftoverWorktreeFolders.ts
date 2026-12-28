@@ -3,6 +3,7 @@ import { findLeftoverWorktreeFolders } from './findLeftoverWorktreeFolders'
 import fs from 'fs-extra'
 import { runProgramSync } from '@bemoje/run/runProgramSync'
 import upath from 'upath'
+import { toError } from '@bemoje/fn/toError'
 
 /**
  * Removes the folders that removed worktrees left behind (`findLeftoverWorktreeFolders`): a worktree removed while
@@ -42,6 +43,6 @@ async function removeFolder(path: string): Promise<FolderRemoval> {
     await fs.remove(path)
     return { path }
   } catch (error) {
-    return { path, error: error instanceof Error ? error.message : String(error) }
+    return { path, error: toError(error).message }
   }
 }

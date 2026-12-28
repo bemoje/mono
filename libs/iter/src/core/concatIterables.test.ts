@@ -69,29 +69,36 @@ describe(concatIterables.name, () => {
     expect(isClosed).toBe(true)
   })
 
+  it('should give an iterator that takes the native helpers', () => {
+    const result = concatIterables([1], new Set([2]))
+    expect(result.toArray()).toEqual([1, 2])
+    expectTypeOf(result).toEqualTypeOf<IteratorObject<number, undefined>>()
+    expectTypeOf(result.take(1).toArray()).toEqualTypeOf<number[]>()
+  })
+
   describe('types', () => {
     it('should infer the result', () => {
       typeOnly(() => {
-        expectTypeOf(concatIterables(numbers, numbers)).toEqualTypeOf<IterableIterator<number>>()
-        expectTypeOf(concatIterables(numbers)).toEqualTypeOf<IterableIterator<number>>()
+        expectTypeOf(concatIterables(numbers, numbers)).toEqualTypeOf<IteratorObject<number, undefined>>()
+        expectTypeOf(concatIterables(numbers)).toEqualTypeOf<IteratorObject<number, undefined>>()
       })
     })
 
     it('should take each input form', () => {
       typeOnly(() => {
-        expectTypeOf(concatIterables(numbers, set, generator)).toEqualTypeOf<IterableIterator<number>>()
-        expectTypeOf(concatIterables([1] as const, [2] as const)).toEqualTypeOf<IterableIterator<1 | 2>>()
-        expectTypeOf(concatIterables('ab', 'cd')).toEqualTypeOf<IterableIterator<string>>()
+        expectTypeOf(concatIterables(numbers, set, generator)).toEqualTypeOf<IteratorObject<number, undefined>>()
+        expectTypeOf(concatIterables([1] as const, [2] as const)).toEqualTypeOf<IteratorObject<1 | 2, undefined>>()
+        expectTypeOf(concatIterables('ab', 'cd')).toEqualTypeOf<IteratorObject<string, undefined>>()
       })
     })
 
     it('should give the union of iterables of different types', () => {
       typeOnly(() => {
         expectTypeOf(concatIterables(numbers, 'ab', new Set([true]))).toEqualTypeOf<
-          IterableIterator<number | string | boolean>
+          IteratorObject<number | string | boolean, undefined>
         >()
         expectTypeOf(concatIterables<number | string>(numbers, 'ab')).toEqualTypeOf<
-          IterableIterator<number | string>
+          IteratorObject<number | string, undefined>
         >()
       })
     })

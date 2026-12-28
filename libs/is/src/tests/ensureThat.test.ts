@@ -336,5 +336,87 @@ describe(ensureThat.name, () => {
       expectTypeOf(result).toEqualTypeOf<Promise<1>>()
       await result
     })
+
+    it('should be the value for a validator that returns any, which counts as sync', () => {
+      const parse = (_text: string) => {
+        return JSON.parse('true')
+      }
+      const result = ensureThat('x', parse)
+      expectTypeOf(result).toEqualTypeOf<string>()
+      expect(result).toBe('x')
+    })
+
+    it('should be the value for a validator that only throws', () => {
+      const refuse = (_text: string): never => {
+        throw new RangeError('refused')
+      }
+      const ensureRefused = () => {
+        return ensureThat('x', refuse)
+      }
+      expectTypeOf(ensureRefused).returns.toBeString()
+      expect(ensureRefused).toThrow(RangeError)
+    })
+
+    it('should be a promise where one validator of several is async', async () => {
+      const result = ensureThat(1 as number, [syncBool, asyncBool])
+      expectTypeOf(result).toEqualTypeOf<Promise<number>>()
+      await expect(result).resolves.toBe(1)
+    })
+
+    it('should be either for a validator that may give a promise or not', async () => {
+      const maybeAsync = (n: number): boolean | Promise<boolean> => {
+        return n > 1 ? Promise.resolve(true) : true
+      }
+      expectTypeOf(ensureThat(1 as number, maybeAsync)).toEqualTypeOf<number | Promise<number>>()
+      expect(ensureThat(1, maybeAsync)).toBe(1)
+      await expect(ensureThat(2, maybeAsync)).resolves.toBe(2)
+    })
+
+    it('should take a validator that returns a boolean or a reason', () => {
+      const reasoned = (n: number): boolean | string => {
+        return n > 9 ? 'too large' : n > 0
+      }
+      expectTypeOf(ensureThat(1 as number, reasoned)).toEqualTypeOf<number>()
+      expect(() => {
+        return ensureThat(10, reasoned)
+      }).toThrow()
+      expectErrorData({ cause: { reasoned: 'too large' } })
+    })
+
+    it('should fail for a validator that returns nothing', () => {
+      const reasonOnly = (n: number): string | undefined => {
+        return n < 0 ? 'must be positive' : undefined
+      }
+      expect(() => {
+        return ensureThat(5, reasonOnly)
+      }).toThrow()
+      expectErrorData({ cause: { reasonOnly: false } })
+    })
+
+    it('should type the example of its doc', () => {
+      expectTypeOf(ensureThat(42, Number.isInteger)).toEqualTypeOf<number>()
+      expect(() => {
+        return ensureThat(-3.142, [
+          Number.isInteger,
+          (n: number) => {
+            return n > 0 ? true : 'Must be positive'
+          },
+        ])
+      }).toThrow()
+      expectErrorData({ cause: { 'isInteger': false, '[1]': 'Must be positive' } })
+    })
+
+    it('should refuse a value that the validator does not take, and a function that is no validator', () => {
+      // @ts-expect-error a string
+      ensureThat('x', (n: number) => {
+        return n !== 0
+      })
+      expect(() => {
+        // @ts-expect-error returns a number
+        return ensureThat(0, (n: number) => {
+          return n
+        })
+      }).toThrow()
+    })
   })
 })

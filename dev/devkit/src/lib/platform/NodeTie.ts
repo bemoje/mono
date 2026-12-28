@@ -11,8 +11,8 @@
  * - `typecheck`: a file of the lib does not typecheck without node's types. `line` starts at 1.
  * - `node-types`: node's types are loaded when the lib is typechecked, so its typecheck without them cannot be trusted.
  *   `referrers` are the packages and the files of the repo that reference them; empty when none could be named.
- * - `lib`: a file of the lib imports (also as a type) from another lib that is tied to node. A lib is published as
- *   one bundle, so whatever imports from it loads all of it.
+ * - `lib`: a file of the lib imports (also as a type) from another lib that is tied to node. A lib is tied as a whole:
+ *   it does not say which of its files run anywhere, so none is promised to.
  */
 export type NodeTie =
   | { kind: 'builtin'; file: string; builtin: string; typeOnly: boolean }

@@ -1,6 +1,8 @@
-import type { IgnoreKey } from '../internal/IgnoreKey'
+import type { AbstractConstructor } from 'type-fest'
+import type { ObjectKey } from '@bemoje/types/ObjectKey'
 
 /**
- * Returns the static string-property keys of a class but without the natively built-in keys 'length', 'name', and 'prototype'.
+ * The name of a static of a class, but `prototype`: a number key as its string, no symbol key. A static that the class
+ * inherits is there too, and a private or protected one is not, as a type tells neither.
  */
-export type StaticClassKeyof<T extends new (...args: any[]) => unknown> = Exclude<keyof T, IgnoreKey>
+export type StaticClassKeyof<T extends AbstractConstructor<unknown>> = Exclude<ObjectKey<T>, 'prototype'>

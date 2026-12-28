@@ -26,7 +26,8 @@
   },
   "devDependencies": {
     "@bemoje/cli": "workspace:^",
-    "@bemoje/map": "workspace:^",
+    "@bemoje/fn": "workspace:^",
+    "@bemoje/iter": "workspace:^",
     "@bemoje/node": "workspace:^",
     "@bemoje/object": "workspace:^",
     "@bemoje/path": "workspace:^",
@@ -34,12 +35,12 @@
     "@bemoje/run": "workspace:^",
     "@bemoje/tags": "workspace:^",
     "@bemoje/terminal": "workspace:^",
-    "@bemoje/types": "workspace:^",
     "@types/fs-extra": "^11.0.4",
     "@types/memoizee": "^0.4.12",
     "@types/node": "^24.19.4",
     "@types/semver": "^7.7.1",
     "@types/strip-comments": "^2.0.4",
+    "esbuild": "^0.28.2",
     "tsup": "^9.0.0",
     "type-fest": "^6.0.3"
   }

@@ -1,6 +1,7 @@
 import { ValidatorError } from '../ValidatorError'
 import { strict as assert } from 'assert'
 import { describe } from 'vitest'
+import { expectTypeOf } from 'vitest'
 import { it } from 'vitest'
 
 describe(ValidatorError.name, () => {
@@ -25,5 +26,12 @@ describe(ValidatorError.name, () => {
     assert.equal(err.expected, true, 'expected')
     assert.equal(err.input, undefined, 'input')
     assert.equal(err.cause, undefined, 'cause')
+  })
+
+  it('should type the input as the validator takes it', () => {
+    expectTypeOf<ValidatorError<(input: string) => boolean>['input']>().toEqualTypeOf<string | undefined>()
+    expectTypeOf(new ValidatorError('fail').input).toBeAny()
+    // @ts-expect-error a function that returns a number validates nothing
+    expectTypeOf<ValidatorError<(input: string) => number>>()
   })
 })

@@ -3,6 +3,7 @@ import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { expectTypeOf } from 'vitest'
 import { it } from 'vitest'
+import { reduceRight } from '../reduceRight'
 import { reduceRightAsync } from '../reduceRightAsync'
 
 // Never called: the types are what is checked, by the typecheck
@@ -29,6 +30,9 @@ declare const mixedSet: Set<number | string>
 declare const record: { a: number; b: string }
 declare const user: User
 declare const iterable: Iterable<number>
+declare const later: Promise<{ a: number }>
+declare const stream: AsyncIterable<number>
+declare const anything: any
 declare const sum: (accumulator: number, value: number) => number
 declare const pick: (accumulator: 1 | 2 | 3, value: 1 | 2 | 3) => 1 | 2 | 3
 declare const join: (accumulator: string, value: number) => string
@@ -160,6 +164,64 @@ describe(reduceRightAsync.name, () => {
     await expect(reduceRightAsync([] as number[], add)).rejects.toThrow(TypeError)
   })
 
+  it('should reject with a TypeError on only holes with no first value', async () => {
+    const holes: number[] = []
+    holes.length = 2
+    await expect(
+      reduceRightAsync(holes, (sum, value) => {
+        return sum + value
+      })
+    ).rejects.toThrow(TypeError)
+  })
+
+  it('should hand every reducer the same ctx, and start none after ctx.stop()', async () => {
+    const seen: { stop: () => void }[] = []
+    const stopAtSecond = async (sum: number, value: number, ...rest: [unknown, unknown, { stop: () => void }]) => {
+      seen.push(rest[2])
+      if (seen.length === 2) {
+        rest[2].stop()
+      }
+      return sum + value
+    }
+    expect(await reduceRightAsync([1, 1, 1, 1], stopAtSecond, 0)).toBe(2)
+    expect(seen).toHaveLength(2)
+    expect(seen[0]).toBe(seen[1])
+  })
+
+  it('should agree with reduceRight on a sparse array, call for call', async () => {
+    const sparse: number[] = []
+    sparse[1] = 10
+    sparse[2] = 20
+    sparse[4] = 40
+    sparse.length = 6
+    const syncCalls: unknown[][] = []
+    const asyncCalls: unknown[][] = []
+    const reduced = reduceRight(sparse, (accumulator, value, index) => {
+      syncCalls.push([accumulator, value, index])
+      return accumulator + value
+    })
+    const reducedAsync = await reduceRightAsync(sparse, async (accumulator, value, index) => {
+      asyncCalls.push([accumulator, value, index])
+      return accumulator + value
+    })
+    expect(asyncCalls).toEqual(syncCalls)
+    expect(reducedAsync).toBe(reduced)
+  })
+
+  it('should take a number key as its string, with its value', async () => {
+    const numbered = { 1: 'one', 2: 'two' }
+    const result = await reduceRightAsync(
+      numbered,
+      async (text, value, key) => {
+        expectTypeOf(key).toEqualTypeOf<'1' | '2'>()
+        return `${text}${key}${value}`
+      },
+      ''
+    )
+    expect(result).toBe('2two1one')
+    expectTypeOf(result).toEqualTypeOf<string>()
+  })
+
   describe('types', () => {
     it('should infer the result for each kind of collection', () => {
       typeOnly(() => {
@@ -273,12 +335,32 @@ describe(reduceRightAsync.name, () => {
       })
     })
 
+    it('should take any, which may be each kind', () => {
+      typeOnly(() => {
+        expectTypeOf(reduceRightAsync(anything, sum)).toEqualTypeOf<Promise<any>>()
+        expectTypeOf(
+          reduceRightAsync(
+            anything,
+            (texts: string[], value) => {
+              expectTypeOf(value).toBeAny()
+              return [...texts, String(value)]
+            },
+            []
+          )
+        ).toEqualTypeOf<Promise<string[]>>()
+      })
+    })
+
     it('should refuse what it must', () => {
       typeOnly(() => {
         // @ts-expect-error an Iterable has its own function
         void reduceRightAsync(iterable, sum)
         // @ts-expect-error a generator has its own function
         void reduceRightAsync(generate(), sum)
+        // @ts-expect-error a Promise is to be awaited first
+        void reduceRightAsync(later, sum)
+        // @ts-expect-error an AsyncIterable is no plain object
+        void reduceRightAsync(stream, sum)
         // @ts-expect-error a string has its own function
         void reduceRightAsync('ab', sum)
         // @ts-expect-error a typed array has its own function

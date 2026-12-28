@@ -1,13 +1,14 @@
 import type { MemoizeAsyncOptions } from './internal/MemoizeAsyncOptions'
-import type { SomeAsyncFunction } from './internal/SomeAsyncFunction'
+import type { AnyAsyncFunction } from 'type-fest'
 import { assertDescriptorValueIsFunction } from './internal/assertDescriptorValueIsFunction'
-import { mapGetOrDefault } from '@bemoje/map/mapGetOrDefault'
+import { getOrCreate } from '@bemoje/object/getOrCreate'
 import memoizee from 'memoizee'
-import { ms } from 'enhanced-ms'
+import { toTimeoutMs } from './internal/toTimeoutMs'
 
 /**
  * Decorator to memoize an async method. Uses memoizee library, so if params are objects, the decorator needs a normalizer function.
- * @param maxAge The maximum age of the memoized value as number (ms) or descriptive string (e.g. '10 min'). Uses 'ms' library: https://github.com/zeit/ms
+ * @param maxAge In ms or as a text ('10 min'), from 1 ms to 2147483647 ms (24.8 days). Left out, a value is kept.
+ * @throws a RangeError for any other `maxAge`
  */
 export function memoizeAsync(
   maxAge?: number | string
@@ -16,6 +17,7 @@ export function memoizeAsync(
 /**
  * Decorator to memoize an async method.
  * @param options The options for memoization.
+ * @throws a RangeError for a `maxAge` that is not from 1 ms to 2147483647 ms (24.8 days)
  */
 export function memoizeAsync(
   options: MemoizeAsyncOptions
@@ -23,7 +25,8 @@ export function memoizeAsync(
 
 //
 export function memoizeAsync(arg: (number | string) | MemoizeAsyncOptions = {}) {
-  const opts = typeof arg === 'object' ? arg : { maxAge: typeof arg === 'number' ? arg : (ms(arg) ?? 0) }
+  const opts: MemoizeAsyncOptions = typeof arg === 'object' ? arg : {}
+  const maxAge = toTimeoutMs(typeof arg === 'object' ? arg.maxAge : arg)
 
   return function decorator(target: unknown, key: string, descriptor?: PropertyDescriptor) {
     if (!descriptor) {
@@ -31,7 +34,7 @@ export function memoizeAsync(arg: (number | string) | MemoizeAsyncOptions = {}) 
     }
     const orig = descriptor.value
     assertDescriptorValueIsFunction(key, descriptor)
-    const options = { length: false, ...opts, promise: true } as memoizee.Options<SomeAsyncFunction>
+    const options = { length: false, ...opts, maxAge, promise: true } as memoizee.Options<AnyAsyncFunction>
 
     if (opts.instancesShareCache) {
       Reflect.deleteProperty(options, 'instancesShareCache')
@@ -39,7 +42,7 @@ export function memoizeAsync(arg: (number | string) | MemoizeAsyncOptions = {}) 
     } else {
       const wmap = new WeakMap()
       descriptor.value = async function (...args: any[]) {
-        const memoized = mapGetOrDefault(wmap, this, () => {
+        const memoized = getOrCreate(wmap, this, () => {
           return memoizee(orig, options)
         })
         return await memoized.apply(this, args)

@@ -27,7 +27,6 @@
     "typescript": "^6.0.3"
   },
   "dependencies": {
-    "@bemoje/array": "workspace:^",
     "@bemoje/cli": "workspace:^",
     "@bemoje/cli-config": "workspace:^",
     "@bemoje/config": "workspace:^",
@@ -39,7 +38,6 @@
     "@bemoje/fs": "workspace:^",
     "@bemoje/is": "workspace:^",
     "@bemoje/iter": "workspace:^",
-    "@bemoje/map": "workspace:^",
     "@bemoje/node": "workspace:^",
     "@bemoje/number": "workspace:^",
     "@bemoje/object": "workspace:^",

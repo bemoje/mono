@@ -21,7 +21,7 @@ export async function reduceWithAsync<K, V, R>(
     }
   }
   if (!isStarted) {
-    throw new TypeError('Reduce of an empty input with no first value')
+    throw new TypeError('Reduce of an empty input with no first value.')
   }
   return accumulator
 }

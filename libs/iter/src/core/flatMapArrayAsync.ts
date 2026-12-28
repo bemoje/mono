@@ -1,8 +1,10 @@
 import { arrayOf } from '../internal/arrayOf'
 import { mapConcurrently } from '../internal/mapConcurrently'
+import { presentEntries } from '../internal/presentEntries'
 
 /**
- * Maps each value to several, any iterable, and gives them one after another in the input's order.
+ * Maps each value that the array holds at the call to several, any iterable but a string, which is one value, and gives
+ * them one after another in its order.
  */
 export async function flatMapArrayAsync<T, R>(
   array: readonly T[],
@@ -10,11 +12,13 @@ export async function flatMapArrayAsync<T, R>(
   options?: { concurrency?: number }
 ): Promise<R[]> {
   const groups = await mapConcurrently(
-    array,
-    async (value, index) => {
-      return arrayOf(await mapper(value, index, array))
+    presentEntries(array),
+    (value, index) => {
+      return mapper(value, index, array)
     },
     options
   )
-  return groups.flat()
+  return groups.flatMap((group) => {
+    return arrayOf(group)
+  })
 }

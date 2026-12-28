@@ -6,7 +6,7 @@ import type { RunContextOf } from '@bemoje/cli/RunContextOf'
 import type { RunPackageManagerOptions } from '@bemoje/run/RunPackageManagerOptions'
 import { describeFailedRun } from '../repo/run/describeFailedRun'
 import { getRepoMissingDependencyCommands } from '../lib/dependencies/getRepoMissingDependencyCommands'
-import { toError } from '@bemoje/object/toError'
+import { toError } from '@bemoje/fn/toError'
 
 /**
  * Adds the dependencies that the workspaces miss: names and runs each command that adds one

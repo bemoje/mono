@@ -75,7 +75,7 @@ The scripts of the root [`package.json`](/package.json), beside the [gates](#gat
 
 ### Gates
 
-- `yarn precommit`, before a commit: the cleanup, missing dependencies, constraints, ESLint, Prettier, the changesets (it fails while a published workspace needs one, uncommitted changes included, so write the changeset first), the typecheck, and the tests that the changes since the last commit affect. It rewrites files, so commit after it.
+- `yarn precommit`, before a commit: the cleanup, missing dependencies, constraints, ESLint, Prettier, the changesets (it fails while a published workspace needs one, uncommitted changes included, so write the changeset first), the typecheck (which also fails on an import of what this checkout does not have, as a worktree inside the main checkout finds it there), and the tests that the changes since the last commit affect. It rewrites files, so commit after it.
 - `yarn prepush`, before a push: `precommit` with the install, the READMEs, knip, the search for dead files (a file that nothing uses but its own tests), the platform check and the search for tests that are not written yet (`it.todo`), and the tests that the changes since the last push affect (all of them with no upstream).
 - `yarn prepublish`, before a release, once `prepush` passes: `prepush` with the caches cleared and all the tests, with coverage.
 
@@ -176,7 +176,8 @@ All source code of a workspace is in its `src/`.
 - **A side-effect entry** is an internal file that is loaded for what it does and exports nothing:
   - the lib's package.json names it in `sideEffects`: `"sideEffects": ["./src/internal/enable.ts"]`;
   - `yarn dk cleanup` exports it by the name of the file: `@bemoje/stacktrace/enable`;
-  - the build makes it a file of its own that takes the lib from the index, so the lib loads once.
+  - `sideEffects` of the published package.json names its built file, so that no bundler leaves it out.
+- **The build** (`yarn dk build`) makes a file of each public file and each side-effect entry, which import each other: a program loads only what it imports, and once. What several of them use of the internal files is in files they share. It fails when an import of one name, from its subpath or the index, takes more code than its source needs. The declarations are all in that of the index.
 
 Where each helper goes:
 
@@ -264,6 +265,8 @@ describe(ClassToTest.name, () => {
 
 `yarn dk vitest prepublish` (in `yarn prepublish`) runs every test with coverage, and fails naming each file that is not covered in full. Covered is the source of each lib, as `tools.vitest.coverage` of [`repo.config.ts`](/repo.config.ts) says. The report is written to `.dist/coverage/`, next to the builds; `yarn dk vitest open-coverage` opens it.
 
+Coverage does not see a type, so `yarn dk cleanup` fails on a type of `libs/types` with no test file of its name: `src/tests/<Name>.test.ts`, with `expectTypeOf`.
+
 ## Dependencies
 
 ### Strict version sync
@@ -326,7 +329,7 @@ The workspaces, found by the globs of `workspaces` in [`package.json`](/package.
 
 <!-- WORKSPACES_START generated, overwritten -->
 
-- lib (`libs/`): array, cli, cli-config, config, crypto, date, decorators, eslint, excel, fn, fs, is, iter, map, matrix, md, node, number, object, os, path, pdf, prompt, queue, regex, run, spreadsheet, stacktrace, string, table, tags, template, terminal, text, tschema, types
+- lib (`libs/`): cli, cli-config, config, crypto, date, decorators, eslint, excel, fn, fs, is, iter, matrix, md, node, number, object, os, path, pdf, prompt, queue, regex, run, spreadsheet, stacktrace, string, table, tags, template, terminal, text, tschema, types
 - app (`apps/`): bfind, linkedin-resume, open-repo, pkg-runner
 - dev (`dev/`): devkit, playground, work
 
@@ -359,7 +362,6 @@ In [`dev/`](/dev/): they run from their source and are never built or published.
 
 <!-- EXPORTED_MODULES_START generated, overwritten -->
 
-- [**libs/array**](/libs/array/README.md): Array manipulation and table processing utilities for TypeScript.
 - [**libs/cli**](/libs/cli/README.md): A type-safe CLI framework for building command-line interfaces with typed arguments, options, subcommands, and auto-generated help - without execution coupling.
 - [**libs/cli-config**](/libs/cli-config/README.md): The config command of a CLI: edit the config file, see where it is, list its history, restore a copy and reset it.
 - [**libs/config**](/libs/config/README.md): Configuration file management with JSON persistence and TypeBox schema validation.
@@ -372,12 +374,11 @@ In [`dev/`](/dev/): they run from their source and are never built or published.
 - [**libs/fs**](/libs/fs/README.md): File system utilities for reading, updating, and managing files and directories.
 - [**libs/is**](/libs/is/README.md): Type checking and validation utilities with composable validators and detailed error reporting.
 - [**libs/iter**](/libs/iter/README.md): Typed filter, map, reduce, sort, find, flatMap and more for arrays, objects, Maps, Sets and iterables, sync and async.
-- [**libs/map**](/libs/map/README.md): Extended Map class and utilities for sorting, filtering, mapping, and managing key-value data.
 - [**libs/matrix**](/libs/matrix/README.md): Matrix functions on a plain number[][]: make, ask, walk, change and calculate, never changing the matrix they are given.
-- [**libs/md**](/libs/md/README.md): Small functions for Markdown text: wrap and parse fenced code blocks, and parse tables.
+- [**libs/md**](/libs/md/README.md): Small functions for Markdown text: wrap and parse fenced code blocks, and write and parse tables.
 - [**libs/node**](/libs/node/README.md): Node.js utilities for logging, timing, streams, terminal output, and system monitoring.
 - [**libs/number**](/libs/number/README.md): Number formatting, rounding, and mathematical utilities.
-- [**libs/object**](/libs/object/README.md): Comprehensive object manipulation utilities for property definition, traversal, filtering, mapping, prototype chains, and descriptor management.
+- [**libs/object**](/libs/object/README.md): Object utilities: defining properties, walking an object in depth, reading own properties, typed copies, and the prototype and class chain.
 - [**libs/os**](/libs/os/README.md): Operating system detection and platform-specific utilities.
 - [**libs/path**](/libs/path/README.md): Cross-platform path utilities extending upath with validation, manipulation, and inspection helpers.
 - [**libs/pdf**](/libs/pdf/README.md): Read the text of the pages of a PDF file, and split it into a file for each page.
@@ -388,12 +389,13 @@ In [`dev/`](/dev/): they run from their source and are never built or published.
 - [**libs/spreadsheet**](/libs/spreadsheet/README.md): Spreadsheet utilities: read CSV files, and convert between column numbers, column letters and A1 notation.
 - [**libs/stacktrace**](/libs/stacktrace/README.md): Beautiful, color-formatted stack trace output for Node.js errors with syntax-highlighted file paths and structured error properties.
 - [**libs/string**](/libs/string/README.md): String manipulation utilities for casing, wrapping, line processing, and character analysis.
-- [**libs/table**](/libs/table/README.md): Utilities for tables of data: rows of objects, 2D arrays and CSV headers.
+- [**libs/table**](/libs/table/README.md): Utilities for tables of data: rows of objects, 2D arrays and CSV.
 - [**libs/tags**](/libs/tags/README.md): Typed tags for paths: each tag a glob, a list of globs, or made of other tags; a list of paths tagged once, asked by small queries, and said as globs where a tool needs patterns.
 - [**libs/template**](/libs/template/README.md): A TypeScript template engine with schema validation and pluggable rendering strategies.
 - [**libs/terminal**](/libs/terminal/README.md): Terminal utilities for interactive prompts, tables and display management.
 - [**libs/text**](/libs/text/README.md): Utilities for natural-language text.
 - [**libs/tschema**](/libs/tschema/README.md): TypeScript schema validation utilities based on TypeBox.
+- [**libs/types**](/libs/types/README.md): Advanced TypeScript type definitions and type-level utilities.
 
 <!-- EXPORTED_MODULES_END -->
 
@@ -427,6 +429,6 @@ A lib declares where it runs in its package.json: `"devkit": { "platform": "node
 - a source file imports a node built-in, also as a type;
 - it imports a package from which a built-in is reached, as a browser bundler resolves it;
 - its source does not typecheck without the types of node (`process`, `Buffer`, `NodeJS.Timeout`);
-- it imports another lib that is tied to node: a published lib is one bundle, so importing one file of it loads all of it.
+- it imports another lib that is tied to node, whichever file of it: a lib is tied as a whole.
 
 A lib that declares nothing counts as node. The check warns with what ties it to node, or that it can be declared `neutral`, and never fails on it.

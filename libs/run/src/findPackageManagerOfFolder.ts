@@ -1,6 +1,7 @@
 import { PACKAGE_MANAGER_LOCKFILES } from './PACKAGE_MANAGER_LOCKFILES'
 import fs from 'node:fs'
 import path from 'node:path'
+import { keysOf } from '@bemoje/iter/keysOf'
 
 /**
  * The package manager of the repo that a folder is in, as the repo says it: from the folder up, the first folder whose
@@ -8,7 +9,7 @@ import path from 'node:path'
  * which comes with node, where nothing says.
  */
 export function findPackageManagerOfFolder(folder: string): 'yarn' | 'pnpm' | 'npm' {
-  const names = Object.keys(PACKAGE_MANAGER_LOCKFILES) as (keyof typeof PACKAGE_MANAGER_LOCKFILES)[]
+  const names = keysOf(PACKAGE_MANAGER_LOCKFILES)
   for (let current = path.resolve(folder); ; current = path.dirname(current)) {
     const field = readPackageManagerField(path.join(current, 'package.json'))
     const found =

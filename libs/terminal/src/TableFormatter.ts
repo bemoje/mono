@@ -1,7 +1,7 @@
 import type { FormatTableColors } from './types/FormatTableColors'
 import type { FormatTableOptions } from './types/FormatTableOptions'
 import { NumberFormatter } from '@bemoje/number/NumberFormatter'
-import type { Primitive } from './internal/Primitive'
+import type { CellValue } from './internal/CellValue'
 import colors from 'ansi-colors'
 import { lazyProp } from '@bemoje/decorators/lazyProp'
 
@@ -27,10 +27,10 @@ export class TableFormatter {
     },
   }
 
-  readonly table: (Primitive | Primitive[])[][]
+  readonly table: (CellValue | CellValue[])[][]
   readonly options: FormatTableOptionsMerged
 
-  constructor(table: (Primitive | Primitive[])[][], options?: FormatTableOptions) {
+  constructor(table: (CellValue | CellValue[])[][], options?: FormatTableOptions) {
     this.table = table
     this.options = this.handleOptions(options)
   }
@@ -139,7 +139,7 @@ export class TableFormatter {
     return options as FormatTableOptionsMerged
   }
 
-  protected cellToString(cell: Primitive | Primitive[], c: number) {
+  protected cellToString(cell: CellValue | CellValue[], c: number) {
     if (cell == null) {
       return ''
     } else if (typeof cell === 'string') {
@@ -226,7 +226,7 @@ interface FormatTableOptionsMerged {
   color: FormatTableColors
   columnSeparator: string
   headerRowSeparator: string
-  grayOutRow?: (row: (Primitive | Primitive[])[]) => boolean
+  grayOutRow?: (row: (CellValue | CellValue[])[]) => boolean
 }
 
 const defaultColorsNoop: FormatTableColors = {

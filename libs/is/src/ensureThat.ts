@@ -1,6 +1,7 @@
-import type { Validator } from '@bemoje/types/Validator'
+import type { IsAny } from 'type-fest'
+import type { Validator } from './types/Validator'
 import { ValidatorError } from './ValidatorError'
-import type { ValidatorResult } from '@bemoje/types/ValidatorResult'
+import type { ValidatorResult } from './types/ValidatorResult'
 import { isPromise } from 'es-toolkit/predicate'
 import { isString } from 'es-toolkit/predicate'
 
@@ -18,15 +19,14 @@ import { isString } from 'es-toolkit/predicate'
  * @example
  * ensureThat(42, Number.isInteger)
  * //=> 42
- * ensureThat(-3.142, [Number.isInteger, (n) => n > 0 ? true : 'Must be positive'])
- * // => throws ValidatorError { cause: { isInteger: false, [1]: false } }
+ * ensureThat(-3.142, [Number.isInteger, (n: number) => n > 0 ? true : 'Must be positive'])
+ * // => throws ValidatorError { cause: { isInteger: false, '[1]': 'Must be positive' } }
  */
 export function ensureThat<T extends Validator, V extends Parameters<T>[0]>(
   value: V,
   validator: T | T[],
   options?: { message?: string; negate?: boolean }
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-): Promise<any> extends ReturnType<T> ? Promise<V> : V {
+): Ensured<T, V> {
   const validators = [validator].flat(2) as T[]
   const retvals = validators.map((v) => {
     return v(value)
@@ -38,16 +38,31 @@ export function ensureThat<T extends Validator, V extends Parameters<T>[0]>(
       retvals.map(async (r) => {
         return await r
       })
-    ).then(
-      (awaited) => {
-        return handleResult(validators, awaited, value, options)
-      }
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    ) as Promise<any> extends ReturnType<T> ? Promise<V> : V
+    ).then((awaited) => {
+      return handleResult(validators, awaited, value, options)
+    }) as Ensured<T, V>
   } else {
-    return handleResult(validators, retvals as ValidatorResult[], value, options)
+    return handleResult(validators, retvals as ValidatorResult[], value, options) as Ensured<T, V>
   }
 }
+
+/**
+ * A promise of the value where a validator is async, and either where one may give a promise or not. A validator that
+ * returns `any`, or that only throws, counts as sync.
+ */
+type Ensured<T extends Validator, V> =
+  'async' extends TimingOf<T> ? Promise<V> : 'either' extends TimingOf<T> ? V | Promise<V> : V
+
+/** Of a union, as the validators of an array are, that of each. */
+type TimingOf<T extends Validator> = T extends unknown
+  ? [Extract<ReturnType<T>, Promise<unknown>>] extends [never]
+    ? 'sync'
+    : IsAny<ReturnType<T>> extends true
+      ? 'sync'
+      : [ReturnType<T>] extends [Promise<unknown>]
+        ? 'async'
+        : 'either'
+  : never
 
 function handleResult<T extends Validator, V extends Parameters<T>[0]>(
   validators: T[],

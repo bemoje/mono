@@ -1,9 +1,8 @@
-import type { TChar } from '@bemoje/types/TChar'
-import type { TDigit } from '@bemoje/types/TDigit'
+import type { DigitCharacter } from 'type-fest'
 
 /**
- * Returns true if the given character is a digit between 0 and 9.
+ * Whether the string is one digit, '0' to '9'.
  */
-export function isDigit<T extends string>(string: TChar<T>): string is TDigit<T> {
+export function isDigit(string: string): string is DigitCharacter {
   return /^\d$/.test(string)
 }

@@ -71,7 +71,7 @@ describe(findIndicesInArray.name, () => {
     expect(calls[0]?.[2]).toBe(input)
   })
 
-  it('should skip a hole, which the native findIndex visits', () => {
+  it('should visit a hole as undefined, as the native findIndex does', () => {
     const sparse: (number | undefined)[] = []
     sparse[1] = 1
     sparse[3] = undefined
@@ -79,7 +79,25 @@ describe(findIndicesInArray.name, () => {
       return value === undefined
     }
     expect(sparse.findIndex(isUndefined)).toBe(0)
-    expect(findIndicesInArray(sparse, isUndefined)).toEqual([3])
+    expect(findIndicesInArray(sparse, isUndefined)).toEqual([0, 2, 3])
+  })
+
+  it('should give a plain array for a subclass of Array', () => {
+    class Rows extends Array<number> {}
+    const indices = findIndicesInArray(Rows.from([1, 2]), () => {
+      return true
+    })
+    expect(indices).toEqual([0, 1])
+    expect(indices).not.toBeInstanceOf(Rows)
+  })
+
+  it('should visit no value that the predicate adds', () => {
+    const growing = [1]
+    const indices = findIndicesInArray(growing, () => {
+      growing.push(1)
+      return true
+    })
+    expect(indices).toEqual([0])
   })
 
   describe('types', () => {

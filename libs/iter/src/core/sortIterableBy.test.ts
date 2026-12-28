@@ -14,6 +14,7 @@ declare const numbers: number[]
 declare const set: Set<number>
 declare const generator: Generator<number>
 declare const toNumber: () => number
+declare const toText: () => string
 declare const toObject: () => object
 declare const toLater: () => Promise<number>
 
@@ -21,8 +22,11 @@ describe(sortIterableBy.name, () => {
   it('examples', () => {
     expect(() => {
       assert.deepStrictEqual(
-        sortIterableBy(new Set(['ccc', 'a', 'bb']), (word) => {
-          return word.length
+        sortIterableBy(new Set(['ccc', 'a', 'bb']), {
+          by: (word) => {
+            return word.length
+          },
+          numeric: true,
         }),
         ['a', 'bb', 'ccc'],
         'by a number'
@@ -48,7 +52,7 @@ describe(sortIterableBy.name, () => {
     const calls: unknown[][] = []
     sortIterableBy(new Set(['a', 'b']), (...args) => {
       calls.push(args)
-      return 0
+      return ''
     })
     expect(calls).toEqual([
       ['a', 0],
@@ -64,6 +68,7 @@ describe(sortIterableBy.name, () => {
         by: (word) => {
           return word.length
         },
+        numeric: true,
         descending: true,
       },
       (...args) => {
@@ -93,14 +98,17 @@ describe(sortIterableBy.name, () => {
       typeOnly(() => {
         expectTypeOf(
           sortIterableBy(numbers, (value) => {
-            return value
+            return value > 1
           })
         ).toEqualTypeOf<number[]>()
         expectTypeOf(sortIterableBy(numbers, String)).toEqualTypeOf<number[]>()
-        expectTypeOf(sortIterableBy(numbers, BigInt)).toEqualTypeOf<number[]>()
+        expectTypeOf(sortIterableBy(numbers, { by: BigInt, numeric: true })).toEqualTypeOf<number[]>()
         expectTypeOf(
-          sortIterableBy(numbers, (value) => {
-            return new Date(value)
+          sortIterableBy(numbers, {
+            by: (value) => {
+              return value > 1 ? new Date(value) : undefined
+            },
+            numeric: true,
           })
         ).toEqualTypeOf<number[]>()
       })
@@ -110,12 +118,12 @@ describe(sortIterableBy.name, () => {
       typeOnly(() => {
         expectTypeOf(
           sortIterableBy([2, 1] as const, (value) => {
-            return value
+            return String(value)
           })
         ).toEqualTypeOf<(2 | 1)[]>()
-        expectTypeOf(sortIterableBy(set, toNumber)).toEqualTypeOf<number[]>()
-        expectTypeOf(sortIterableBy(generator, toNumber)).toEqualTypeOf<number[]>()
-        expectTypeOf(sortIterableBy('ba', toNumber)).toEqualTypeOf<string[]>()
+        expectTypeOf(sortIterableBy(set, toText)).toEqualTypeOf<number[]>()
+        expectTypeOf(sortIterableBy(generator, toText)).toEqualTypeOf<number[]>()
+        expectTypeOf(sortIterableBy('ba', toText)).toEqualTypeOf<string[]>()
       })
     })
 
@@ -124,7 +132,7 @@ describe(sortIterableBy.name, () => {
         sortIterableBy(numbers, (value, index) => {
           expectTypeOf(value).toEqualTypeOf<number>()
           expectTypeOf(index).toEqualTypeOf<number>()
-          return value
+          return String(value)
         })
       })
     })
@@ -132,13 +140,15 @@ describe(sortIterableBy.name, () => {
     it('should refuse what it must', () => {
       typeOnly(() => {
         // @ts-expect-error a number is not iterable
-        sortIterableBy(1, toNumber)
+        sortIterableBy(1, toText)
+        // @ts-expect-error a number needs numeric
+        sortIterableBy(numbers, toNumber)
         // @ts-expect-error an object has no string to be ordered by
         sortIterableBy(numbers, toObject)
         // @ts-expect-error a sync form takes no promise
         sortIterableBy(numbers, toLater)
         // @ts-expect-error it takes no options
-        sortIterableBy(numbers, toNumber, { concurrency: 2 })
+        sortIterableBy(numbers, toText, { concurrency: 2 })
       })
     })
   })

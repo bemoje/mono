@@ -1,10 +1,13 @@
 /**
- * The values of each, sync or async, one after another, lazily, one at a time as they are asked for.
+ * The values of each, sync or async, one after another, lazily, one at a time as they are asked for. Of a promise in a
+ * sync iterable, what it resolves to.
  */
-export function concatAsyncIterables<T>(...iterables: (AsyncIterable<T> | Iterable<T>)[]): AsyncIterableIterator<T>
-export function concatAsyncIterables<T extends unknown[]>(
-  ...iterables: { [I in keyof T]: AsyncIterable<T[I]> | Iterable<T[I]> }
-): AsyncIterableIterator<T[number]>
+export function concatAsyncIterables<Iterables extends (AsyncIterable<unknown> | Iterable<unknown>)[]>(
+  ...iterables: Iterables
+): AsyncIterableIterator<YieldOf<Iterables[number]>>
+export function concatAsyncIterables<T>(
+  ...iterables: (AsyncIterable<T> | Iterable<T | PromiseLike<T>>)[]
+): AsyncIterableIterator<T>
 export async function* concatAsyncIterables(
   ...iterables: (AsyncIterable<unknown> | Iterable<unknown>)[]
 ): AsyncIterableIterator<unknown> {
@@ -12,3 +15,6 @@ export async function* concatAsyncIterables(
     yield* iterable
   }
 }
+
+type YieldOf<Source> =
+  Source extends AsyncIterable<infer T> ? T : Source extends Iterable<infer T> ? Awaited<T> : never

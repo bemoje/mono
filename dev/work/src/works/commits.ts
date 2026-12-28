@@ -12,6 +12,7 @@ import type { WorkOrTask } from './workOrTask'
 import type { WrittenEvent } from '../events/writtenEvent'
 import { taskLineOf } from './workNames'
 import { workLineOf } from './workNames'
+import { getOrCreate } from '@bemoje/object/getOrCreate'
 
 /** How many characters of a commit's sha name it where a person reads it. */
 export const SHORT_SHA_LENGTH = 7
@@ -90,7 +91,9 @@ export function readCommitsByHandle(
     const handle = commit.work ?? commit.task
     const merges = mergesOf.get(commit.sha)
     if (handle) {
-      byHandle.set(handle, [...(byHandle.get(handle) ?? []), merges ? { ...commit, merges } : commit])
+      getOrCreate(byHandle, handle, () => {
+        return []
+      }).push(merges ? { ...commit, merges } : commit)
     }
   }
   return byHandle
@@ -101,7 +104,9 @@ function mergesByFirstParent(commits: readonly Commit[]): Map<string, string[]> 
   const byParent = new Map<string, string[]>()
   for (const commit of commits) {
     if (commit.merge && commit.parent) {
-      byParent.set(commit.parent, [...(byParent.get(commit.parent) ?? []), commit.sha])
+      getOrCreate(byParent, commit.parent, () => {
+        return []
+      }).push(commit.sha)
     }
   }
   return byParent

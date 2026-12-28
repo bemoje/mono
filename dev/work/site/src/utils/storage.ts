@@ -2,7 +2,7 @@
  * What the site keeps in the browser's storage, by key. A storage that is blocked or full keeps nothing: what was to
  * be kept then lasts as long as the page.
  */
-import { toError } from '@bemoje/object/toError'
+import { toError } from '@bemoje/fn/toError'
 
 /** Which storage: one that lasts (`localStorage`), or one for the session of the tab (`sessionStorage`). */
 type StorageKind = 'localStorage' | 'sessionStorage'

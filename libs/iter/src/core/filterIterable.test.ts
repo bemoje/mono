@@ -98,6 +98,13 @@ describe(filterIterable.name, () => {
     expect(isClosed).toBe(true)
   })
 
+  it('should give an iterator that takes the native helpers', () => {
+    const result = filterIterable([0, 2, 3], Boolean)
+    expect(result.toArray()).toEqual([2, 3])
+    expectTypeOf(result).toEqualTypeOf<IteratorObject<number, undefined>>()
+    expectTypeOf(result.take(1).toArray()).toEqualTypeOf<number[]>()
+  })
+
   describe('types', () => {
     it('should infer the result', () => {
       typeOnly(() => {
@@ -105,7 +112,7 @@ describe(filterIterable.name, () => {
           filterIterable(mixed, (value) => {
             return value !== ''
           })
-        ).toEqualTypeOf<IterableIterator<number | string>>()
+        ).toEqualTypeOf<IteratorObject<number | string, undefined>>()
       })
     })
 
@@ -115,7 +122,7 @@ describe(filterIterable.name, () => {
           filterIterable(mixed, (value): value is number => {
             return typeof value === 'number'
           })
-        ).toEqualTypeOf<IterableIterator<number>>()
+        ).toEqualTypeOf<IteratorObject<number, undefined>>()
       })
     })
 
@@ -125,22 +132,22 @@ describe(filterIterable.name, () => {
           filterIterable([1, 2] as const, () => {
             return true
           })
-        ).toEqualTypeOf<IterableIterator<1 | 2>>()
+        ).toEqualTypeOf<IteratorObject<1 | 2, undefined>>()
         expectTypeOf(
           filterIterable(set, () => {
             return true
           })
-        ).toEqualTypeOf<IterableIterator<number>>()
+        ).toEqualTypeOf<IteratorObject<number, undefined>>()
         expectTypeOf(
           filterIterable(generator, () => {
             return true
           })
-        ).toEqualTypeOf<IterableIterator<number>>()
+        ).toEqualTypeOf<IteratorObject<number, undefined>>()
         expectTypeOf(
           filterIterable('ab', () => {
             return true
           })
-        ).toEqualTypeOf<IterableIterator<string>>()
+        ).toEqualTypeOf<IteratorObject<string, undefined>>()
       })
     })
 

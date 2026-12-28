@@ -1,41 +1,58 @@
-import { callForm } from './internal/callForm'
+import type { AnyOnly } from './internal/AnyOnly'
+import type { Callback } from './internal/Callback'
+import type { ObjectKey } from '@bemoje/types/ObjectKey'
+import type { ObjectValue } from '@bemoje/types/ObjectValue'
+import type { PlainObject } from './internal/PlainObject'
+import type { WithValues } from './internal/WithValues'
+import { KINDS } from './internal/KINDS'
+import { kindOf } from './internal/kindOf'
 import { mapArrayAsync } from './core/mapArrayAsync'
 import { mapIterableAsync } from './core/mapIterableAsync'
-import { mapMapAsync } from './core/mapMapAsync'
-import { mapObjectAsync } from './core/mapObjectAsync'
-import { mapSetAsync } from './core/mapSetAsync'
-
-const FORMS = {
-  array: mapArrayAsync,
-  map: mapMapAsync,
-  set: mapSetAsync,
-  object: mapObjectAsync,
-}
+import { onPair } from './internal/onPair'
 
 /**
- * A new collection of the same kind, each value what the awaited mapper gives. For an array, a Map, a Set or a plain object. `mapAsync.iterable` takes that.
+ * A new collection of the same kind, each value what the awaited mapper gives. For an array, a Map, a Set or a plain object, whose symbol keys are left out. `mapAsync.iterable` takes that, lazily, one at a time.
  */
+export function mapAsync<T>(
+  collection: AnyOnly<T>,
+  mapper: Callback,
+  options?: { concurrency?: number }
+): Promise<T>
 export function mapAsync<T, R>(
   array: readonly T[],
-  mapper: (value: T, index: number, array: readonly T[]) => R | PromiseLike<R>,
+  mapper: (value: T, index: number, array: readonly T[]) => R,
   options?: { concurrency?: number }
-): Promise<R[]>
+): Promise<Awaited<R>[]>
 export function mapAsync<K, V, R>(
   map: ReadonlyMap<K, V>,
-  mapper: (value: V, key: K, map: ReadonlyMap<K, V>) => R | PromiseLike<R>,
+  mapper: (value: V, key: K, map: ReadonlyMap<K, V>) => R,
   options?: { concurrency?: number }
-): Promise<Map<K, R>>
+): Promise<Map<K, Awaited<R>>>
 export function mapAsync<T, R>(
   set: ReadonlySet<T>,
-  mapper: (value: T, key: T, set: ReadonlySet<T>) => R | PromiseLike<R>,
+  mapper: (value: T, key: T, set: ReadonlySet<T>) => R,
   options?: { concurrency?: number }
-): Promise<Set<R>>
+): Promise<Set<Awaited<R>>>
 export function mapAsync<T extends object, R>(
-  object: T & { [Symbol.iterator]?: never },
-  mapper: (value: T[keyof T & string], key: keyof T & string, object: T) => R | PromiseLike<R>,
+  object: PlainObject<T>,
+  mapper: (value: ObjectValue<T>, key: ObjectKey<T>, object: T) => R,
   options?: { concurrency?: number }
-): Promise<{ [K in keyof T & string]: R }>
-export async function mapAsync(collection: object, ...rest: unknown[]): Promise<unknown> {
-  return await callForm(mapAsync, FORMS, collection, rest)
+): Promise<WithValues<T, Awaited<R>>>
+export async function mapAsync(
+  collection: object,
+  mapper: Callback,
+  options?: { concurrency?: number }
+): Promise<unknown> {
+  const kind = kindOf('mapAsync', mapAsync, collection)
+  if (kind === KINDS.array) {
+    return await mapArrayAsync(collection as unknown[], mapper, options)
+  }
+  const pairs = Array.from(kind.pairs(collection))
+  const values = await mapArrayAsync(pairs, onPair(mapper, collection), options)
+  return kind.of(
+    pairs.map(([key], index) => {
+      return [key, values[index]]
+    })
+  )
 }
 mapAsync.iterable = mapIterableAsync

@@ -24,6 +24,10 @@ declare const set: Set<number>
 declare const record: { a: number; b: string }
 declare const user: User
 declare const iterable: Iterable<number>
+declare const later: Promise<{ a: number }>
+declare const stream: AsyncIterable<number>
+declare const anything: any
+declare const names: Record<number, string>
 declare const keep: () => boolean
 declare const keepLater: () => Promise<boolean>
 declare const giveText: () => string
@@ -119,6 +123,44 @@ describe(filterKeysAsync.name, () => {
     ).rejects.toThrow(TypeError)
   })
 
+  it('should keep an own __proto__ key of an object as an own key', async () => {
+    const object = JSON.parse('{"__proto__":1,"a":2}') as Record<string, number>
+    const result = await filterKeysAsync(object, async () => {
+      return true
+    })
+    expect(Object.keys(result)).toEqual(['__proto__', 'a'])
+    expect(Object.getPrototypeOf(result)).toBe(Object.prototype)
+  })
+
+  it('should take a number key as its string, with its value', async () => {
+    const numbered = { 1: 'one', 2: 'two' }
+    const result = await filterKeysAsync(numbered, async (key) => {
+      expectTypeOf(key).toEqualTypeOf<'1' | '2'>()
+      return key > '1'
+    })
+    expect(result).toEqual({ 2: 'two' })
+    expectTypeOf(result).toEqualTypeOf<{ 1?: string; 2?: string }>()
+  })
+
+  it('should give a record for a record, with no undefined in its values', async () => {
+    const counts: Record<string, number> = { a: 1, b: 2 }
+    const result: Record<string, number> = await filterKeysAsync(counts, (key) => {
+      return key !== 'a'
+    })
+    expect(result).toEqual({ b: 2 })
+    expectTypeOf(
+      await filterKeysAsync(counts, (key) => {
+        return key !== 'a'
+      })
+    ).toEqualTypeOf<Record<string, number>>()
+    const withKnownKey: { a: number; [key: string]: number } = { a: 1 }
+    const kept = await filterKeysAsync(withKnownKey, (key) => {
+      return key !== 'a'
+    })
+    expect(kept.a).toBeUndefined()
+    expectTypeOf(kept.a).toEqualTypeOf<number | undefined>()
+  })
+
   describe('types', () => {
     it('should infer the result for each kind of collection', () => {
       typeOnly(() => {
@@ -158,12 +200,28 @@ describe(filterKeysAsync.name, () => {
       })
     })
 
+    it('should give a record of number keys for one', () => {
+      typeOnly(() => {
+        expectTypeOf(filterKeysAsync(names, keep)).toEqualTypeOf<Promise<Record<number, string>>>()
+      })
+    })
+
+    it('should take any, which may be each kind', () => {
+      typeOnly(() => {
+        expectTypeOf(filterKeysAsync(anything, keep)).toEqualTypeOf<Promise<any>>()
+      })
+    })
+
     it('should refuse what it must', () => {
       typeOnly(() => {
         // @ts-expect-error an Iterable is not a Map or an object
         void filterKeysAsync(iterable, keep)
         // @ts-expect-error a generator is not a Map or an object
         void filterKeysAsync(generate(), keep)
+        // @ts-expect-error a Promise is to be awaited first
+        void filterKeysAsync(later, keep)
+        // @ts-expect-error an AsyncIterable is no plain object
+        void filterKeysAsync(stream, keep)
         // @ts-expect-error a string is not a Map or an object
         void filterKeysAsync('ab', keep)
         // @ts-expect-error a typed array is not a Map or an object

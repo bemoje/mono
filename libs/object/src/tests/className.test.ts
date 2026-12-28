@@ -1,6 +1,7 @@
 import { className } from '../className'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import { expectTypeOf } from 'vitest'
 import { it } from 'vitest'
 
 describe(className.name, () => {
@@ -36,7 +37,7 @@ describe(className.name, () => {
   it('should throw for an object that has no class', () => {
     expect(() => {
       return className(Object.create(null))
-    }).toThrow(new TypeError('The object has no class'))
+    }).toThrow(new TypeError('The object has no class.'))
   })
 
   it('should take the class from the prototype chain, not from a constructor property', () => {
@@ -50,5 +51,9 @@ describe(className.name, () => {
     class TestClass {}
     expect(className(TestClass)).toBe('Function')
     expect(className(TestClass.prototype)).toBe('TestClass')
+  })
+
+  it('should take an object and return a string', () => {
+    expectTypeOf(className).toEqualTypeOf<(target: object) => string>()
   })
 })

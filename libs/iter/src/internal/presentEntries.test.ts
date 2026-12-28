@@ -1,5 +1,6 @@
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import { expectTypeOf } from 'vitest'
 import { it } from 'vitest'
 import { presentEntries } from './presentEntries'
 
@@ -9,12 +10,22 @@ describe(presentEntries.name, () => {
     sparse[1] = 10
     sparse[3] = 30
     sparse.length = 5
-    expect(Array.from(presentEntries(sparse))).toEqual([
+    expect(presentEntries(sparse)).toEqual([
       [1, 10],
       [3, 30],
     ])
   })
   it('should keep an undefined value that is there', () => {
-    expect(Array.from(presentEntries([undefined]))).toEqual([[0, undefined]])
+    expect(presentEntries([undefined])).toEqual([[0, undefined]])
+  })
+  it('should not change when the array does', () => {
+    const array = ['a', 'b']
+    const entries = presentEntries(array)
+    array.shift()
+    expect(entries).toEqual([
+      [0, 'a'],
+      [1, 'b'],
+    ])
+    expectTypeOf(entries).toEqualTypeOf<[index: number, value: string][]>()
   })
 })

@@ -94,6 +94,13 @@ describe(mapIterable.name, () => {
     expect(isClosed).toBe(true)
   })
 
+  it('should give an iterator that takes the native helpers', () => {
+    const result = mapIterable([1, 2], String)
+    expect(result.toArray()).toEqual(['1', '2'])
+    expectTypeOf(result).toEqualTypeOf<IteratorObject<string, undefined>>()
+    expectTypeOf(result.take(1).toArray()).toEqualTypeOf<string[]>()
+  })
+
   describe('types', () => {
     it('should infer the result', () => {
       typeOnly(() => {
@@ -101,7 +108,7 @@ describe(mapIterable.name, () => {
           mapIterable(numbers, (value) => {
             return String(value)
           })
-        ).toEqualTypeOf<IterableIterator<string>>()
+        ).toEqualTypeOf<IteratorObject<string, undefined>>()
       })
     })
 
@@ -114,10 +121,10 @@ describe(mapIterable.name, () => {
           mapIterable([1, 2] as const, (value) => {
             return value
           })
-        ).toEqualTypeOf<IterableIterator<1 | 2>>()
-        expectTypeOf(mapIterable(set, toText)).toEqualTypeOf<IterableIterator<string>>()
-        expectTypeOf(mapIterable(generator, toText)).toEqualTypeOf<IterableIterator<string>>()
-        expectTypeOf(mapIterable('ab', toText)).toEqualTypeOf<IterableIterator<string>>()
+        ).toEqualTypeOf<IteratorObject<1 | 2, undefined>>()
+        expectTypeOf(mapIterable(set, toText)).toEqualTypeOf<IteratorObject<string, undefined>>()
+        expectTypeOf(mapIterable(generator, toText)).toEqualTypeOf<IteratorObject<string, undefined>>()
+        expectTypeOf(mapIterable('ab', toText)).toEqualTypeOf<IteratorObject<string, undefined>>()
       })
     })
 

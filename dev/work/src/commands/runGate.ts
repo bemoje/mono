@@ -16,7 +16,7 @@ import { runFile } from '@bemoje/run/runFile'
 import { runGit } from '../git/runGit'
 import { saveGateEnd } from '../database/gateRunsTable'
 import { saveGateStartAndPrune } from '../database/gateRunsTable'
-import { toError } from '@bemoje/object/toError'
+import { toError } from '@bemoje/fn/toError'
 
 /** How a script ended: by its exit code, or by a signal. */
 export type ScriptEnd = { readonly exitCode?: number; readonly signal?: NodeJS.Signals }

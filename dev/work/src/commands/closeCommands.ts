@@ -18,7 +18,7 @@ import { runGit } from '../git/runGit'
 import { settlementOf } from '../events/settlement'
 import { taskNameLines } from './taskCommands'
 import { tasksOf } from '../tasks/tasks'
-import { toError } from '@bemoje/object/toError'
+import { toError } from '@bemoje/fn/toError'
 import { workNameLines } from './workCommands'
 import { worksOf } from '../works/works'
 

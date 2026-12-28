@@ -24,6 +24,10 @@ declare const set: Set<number>
 declare const record: { a: number; b: string }
 declare const user: User
 declare const iterable: Iterable<number>
+declare const later: Promise<{ a: number }>
+declare const stream: AsyncIterable<number>
+declare const anything: any
+declare const names: Record<number, string>
 declare const keep: () => boolean
 declare const keepLater: () => Promise<boolean>
 declare const isFirst: (key: string) => key is 'a'
@@ -107,6 +111,83 @@ describe(filterKeys.name, () => {
     }).toThrow(TypeError)
   })
 
+  it('should keep an own __proto__ key of an object as an own key', () => {
+    const object = JSON.parse('{"__proto__":1,"a":2}') as Record<string, number>
+    const result = filterKeys(object, () => {
+      return true
+    })
+    expect(Object.keys(result)).toEqual(['__proto__', 'a'])
+    expect(Object.getPrototypeOf(result)).toBe(Object.prototype)
+  })
+
+  it('should take a number key as its string, with its value', () => {
+    const numbered = { 1: 'one', 2: 'two' }
+    const result = filterKeys(numbered, (key) => {
+      expectTypeOf(key).toEqualTypeOf<'1' | '2'>()
+      return key > '1'
+    })
+    expect(result).toEqual({ 2: 'two' })
+    expectTypeOf(result).toEqualTypeOf<{ 1?: string; 2?: string }>()
+  })
+
+  it('should keep an optional key that a type guard names optional', () => {
+    const options: { a?: number; b: string } = { b: 'x' }
+    const result = filterKeys(options, (key) => {
+      return key === 'a'
+    })
+    expect(result).toEqual({})
+    expect(result.a).toBeUndefined()
+    expectTypeOf(result).toEqualTypeOf<{ a?: number }>()
+    expectTypeOf(result).toEqualTypeOf<Pick<typeof options, 'a'>>()
+  })
+
+  it('should narrow the number keys of an object by a type guard on their strings', () => {
+    const result = filterKeys({ 1: 'one', 2: 'two' }, (key) => {
+      return key === '2'
+    })
+    expect(result).toEqual({ 2: 'two' })
+    expectTypeOf(result).toEqualTypeOf<{ 2: string }>()
+  })
+
+  it('should say that a record may lack the keys that a type guard names', () => {
+    const counts: Record<string, number> = { b: 1 }
+    const named = filterKeys(counts, (key) => {
+      return key === 'a' || key === 'b'
+    })
+    expect(named).toEqual({ b: 1 })
+    expectTypeOf(named).toEqualTypeOf<{ a?: number; b?: number }>()
+    const prefixed = filterKeys(counts, (key): key is `x${string}` => {
+      return key.startsWith('x')
+    })
+    expect(prefixed).toEqual({})
+    expectTypeOf(prefixed).toEqualTypeOf<Record<`x${string}`, number>>()
+    const patterned: Record<`x${string}`, number> = { x1: 1, x2: 2 }
+    const first = filterKeys(patterned, (key) => {
+      return key === 'x1'
+    })
+    expect(first).toEqual({ x1: 1 })
+    expectTypeOf(first).toEqualTypeOf<{ x1?: number }>()
+  })
+
+  it('should give a record for a record, with no undefined in its values', () => {
+    const counts: Record<string, number> = { a: 1, b: 2 }
+    const result: Record<string, number> = filterKeys(counts, (key) => {
+      return key > 'a'
+    })
+    expect(result).toEqual({ b: 2 })
+    expectTypeOf(
+      filterKeys(counts, (key) => {
+        return key > 'a'
+      })
+    ).toEqualTypeOf<Record<string, number>>()
+    const withKnownKey: { a: number; [key: string]: number } = { a: 1 }
+    const kept = filterKeys(withKnownKey, (key) => {
+      return key > 'a'
+    })
+    expect(kept.a).toBeUndefined()
+    expectTypeOf(kept.a).toEqualTypeOf<number | undefined>()
+  })
+
   describe('types', () => {
     it('should infer the result for each kind of collection', () => {
       typeOnly(() => {
@@ -144,12 +225,28 @@ describe(filterKeys.name, () => {
       })
     })
 
+    it('should give a record of number keys for one', () => {
+      typeOnly(() => {
+        expectTypeOf(filterKeys(names, keep)).toEqualTypeOf<Record<number, string>>()
+      })
+    })
+
+    it('should take any, which may be each kind', () => {
+      typeOnly(() => {
+        expectTypeOf(filterKeys(anything, keep)).toBeAny()
+      })
+    })
+
     it('should refuse what it must', () => {
       typeOnly(() => {
         // @ts-expect-error an Iterable is not a Map or an object
         filterKeys(iterable, keep)
         // @ts-expect-error a generator is not a Map or an object
         filterKeys(generate(), keep)
+        // @ts-expect-error a Promise is to be awaited first
+        filterKeys(later, keep)
+        // @ts-expect-error an AsyncIterable is no plain object
+        filterKeys(stream, keep)
         // @ts-expect-error a string is not a Map or an object
         filterKeys('ab', keep)
         // @ts-expect-error a typed array is not a Map or an object

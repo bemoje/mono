@@ -64,6 +64,22 @@ describe(omitValues.name, () => {
       expect(omitValues({ a: NaN, b: 1 }, [NaN])).toEqual({ b: 1 })
     })
 
+    it('should keep an own __proto__ key as a key, and set no prototype', () => {
+      const parsed = JSON.parse('{"__proto__":{"p":1},"a":1,"b":2}') as Record<string, unknown>
+      const result = omitValues(parsed, [2])
+      expect(Object.keys(result)).toEqual(['__proto__', 'a'])
+      expect(Object.getPrototypeOf(result)).toBe(Object.prototype)
+      expect(result.p).toBeUndefined()
+    })
+
+    it('should leave out symbol keys and keys that are not enumerable', () => {
+      const obj = Object.defineProperty({ [Symbol('s')]: 1, a: 1 }, 'hidden', { value: 1 })
+      expect(Reflect.ownKeys(omitValues(obj, [2]))).toEqual(['a'])
+
+      const symbol: unique symbol = Symbol('s')
+      expectTypeOf(omitValues({ [symbol]: 1, a: 1 }, ['x'])).toEqualTypeOf<{ a: number }>()
+    })
+
     it('should not change the given object nor the given values', () => {
       const obj = { a: 1, b: 2 }
       const values = [1]
@@ -71,6 +87,20 @@ describe(omitValues.name, () => {
       expect(obj).toEqual({ a: 1, b: 2 })
       expect(values).toEqual([1])
     })
+  })
+
+  it('should not compile for an iterable and a Promise, and throw for them and an instance of a class', () => {
+    expect(() => {
+      // @ts-expect-error a Promise is to be awaited first
+      omitValues(Promise.resolve({ a: 1 }), [1])
+    }).toThrow('a Promise: await it first')
+    expect(() => {
+      // @ts-expect-error an array
+      omitValues([1], [1])
+    }).toThrow(TypeError)
+    expect(() => {
+      return omitValues(new Date(), [1])
+    }).toThrow(TypeError)
   })
 
   describe('type', () => {
@@ -124,6 +154,19 @@ describe(omitValues.name, () => {
     it('should make every key optional for a value typed unknown', () => {
       const omitted: unknown = 1
       expectTypeOf(omitValues({ a: 1, b: 'b' }, [omitted])).toEqualTypeOf<{ a?: number; b?: string }>()
+    })
+
+    it('should make a key optional whose type overlaps an omitted one, with neither the wider', () => {
+      const obj = { a: 'ab' as `a${string}` }
+      const result = omitValues(obj, ['ab' as `${string}b`])
+      expect(result).toEqual({})
+      expectTypeOf(result).toEqualTypeOf<{ a?: `a${string}` }>()
+    })
+
+    it('should keep a record a record, and the members of a union apart', () => {
+      expectTypeOf(omitValues({ a: 1 } as Record<string, number>, [1])).toEqualTypeOf<Record<string, number>>()
+      const either = { a: 1 } as { a: 1 } | { b: 'x' }
+      expectTypeOf(omitValues(either, [1])).toEqualTypeOf<{ a?: 1 } | { b: 'x' }>()
     })
 
     it('should keep every key required when the values may be none of them', () => {

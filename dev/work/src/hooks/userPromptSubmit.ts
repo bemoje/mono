@@ -8,7 +8,7 @@ import { runGit } from '../git/runGit'
 import { stringField } from './hookInput'
 import { answersToRecord } from '../events/ownerAnswers'
 import { hasAnswerLine } from '../events/ownerAnswers'
-import { toError } from '@bemoje/object/toError'
+import { toError } from '@bemoje/fn/toError'
 
 /** Tries before a message whose questions keep being settled by another write at the same time is given up. */
 const MAX_ANSWER_ATTEMPTS = 3

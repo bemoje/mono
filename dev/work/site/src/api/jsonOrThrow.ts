@@ -1,6 +1,6 @@
 import type { SiteSettlement } from '../../../src/server/siteFacts'
 import { ApiError } from './ApiError'
-import { toError } from '@bemoje/object/toError'
+import { toError } from '@bemoje/fn/toError'
 
 /** What a refusal's body says, when it says anything. */
 type RefusalBody = { readonly error?: string; readonly settled?: SiteSettlement }

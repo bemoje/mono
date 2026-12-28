@@ -1,44 +1,40 @@
-import type { AnyConstructor } from '@bemoje/types/AnyConstructor'
+import type { Constructor } from 'type-fest'
 import { findClass } from './internal/findClass'
 import { getPrototypeChain } from './getPrototypeChain'
+import { isClassPrototype } from './internal/isClassPrototype'
 
 /**
- * Get the class constructor chain for any target (constructor, prototype, or instance).
- * Always returns constructors/classes, never prototype objects.
- * By default excludes the target's own constructor (returns superclasses only).
- * Ends in the `Object` of the target's realm.
- * Empty for an object that has no class, such as one without a prototype.
+ * The superclasses of a class, or of the class of a prototype or an instance, the nearest first. They end in the
+ * `Object` of the target's realm. The class itself is left out, so the chain of `Object` and of a plain object is
+ * empty, as is that of an object that has no class. With `includeSelf`, the class comes before its superclasses.
+ *
+ * A class stands for itself here, where `className` and `constructorOf` take it as a `Function`.
  */
-export function getClassChain(
-  target: object | AnyConstructor,
-  options?: { includeSelf?: boolean }
-): AnyConstructor[] {
-  // as a target, a class stands for itself, not for its class `Function`
-  const ctor = typeof target === 'function' ? (target as AnyConstructor) : findClass(target)
-  if (!ctor) {
+export function getClassChain(target: object, options?: { includeSelf?: boolean }): Constructor<object>[] {
+  const ownClass = isClass(target) ? target : findClass(target)
+  if (!ownClass) {
     return []
   }
-
-  const superClasses = listSuperClasses(ctor)
-
-  // `Object` ends its own chain: not listed twice
-  return options?.includeSelf && ctor !== superClasses.at(-1) ? [ctor, ...superClasses] : superClasses
+  const superClasses = getPrototypeChain(ownClass.prototype)
+    .filter(isClassPrototype)
+    .map((prototype) => {
+      return prototype.constructor
+    })
+  return options?.includeSelf ? [ownClass, ...superClasses] : superClasses
 }
 
-function listSuperClasses(ctor: AnyConstructor): AnyConstructor[] {
-  const result: AnyConstructor[] = []
-  let parent: object | null = Reflect.getPrototypeOf(ctor)
-  while (parent && isClass(parent)) {
-    result.push(parent)
-    parent = Reflect.getPrototypeOf(parent)
+/** An arrow function, a method, an async function and `Function.prototype` have no `prototype`: they are instances. */
+function isClass(value: object): value is Constructor<object> {
+  return typeof value === 'function' && Object.hasOwn(value, 'prototype') && isConstructor(value)
+}
+
+/** A generator function has a `prototype` too, but `new` refuses it. */
+function isConstructor(value: object): boolean {
+  try {
+    // makes a plain object, and does not call the function
+    Reflect.construct(Object, [], value as Constructor<object>)
+    return true
+  } catch {
+    return false
   }
-
-  // the classes end at `Function.prototype`, and its chain at the `Object.prototype` of the same realm
-  const root = parent && findClass(getPrototypeChain(parent, { includeSelf: true }).at(-1))
-  return root ? [...result, root] : result
-}
-
-/** `Function.prototype`, of any realm, is a function but has no `prototype`. */
-function isClass(value: object): value is AnyConstructor {
-  return typeof value === 'function' && Object.hasOwn(value, 'prototype')
 }

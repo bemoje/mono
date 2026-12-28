@@ -16,7 +16,7 @@ import type { RunGit } from '../git/runGit'
 import fs from 'node:fs'
 import { isFileSystemError } from '../fileSystemError'
 import path from 'node:path'
-import { toError } from '@bemoje/object/toError'
+import { toError } from '@bemoje/fn/toError'
 
 /** A new file larger than this is not read to count its lines. */
 const LINE_COUNT_MAX_BYTES = 512 * 1024

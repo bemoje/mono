@@ -12,6 +12,11 @@ Terminal utilities for interactive prompts, tables and display management.
 - [**clearTerminal**](./src/clearTerminal.ts): Clears the screen of the terminal and its scrollback, and puts the cursor at the top, with escape sequences that the terminals of every system understand. No process is started for it. Nothing is written when the output is not a terminal (piped to a file or another program).
 - [**confirmPrompt**](./src/confirmPrompt.ts): Prompts the user to confirm in the terminal: resolves true for `y` or `Y`, false for any other answer.
 
+Types:
+
+- [**FormatTableColors**](./src/types/FormatTableColors.ts): The functions that color each kind of text in a table formatted by TableFormatter.
+- [**FormatTableOptions**](./src/types/FormatTableOptions.ts): Options for @see formatTable
+
 <!-- EXPORTS_END -->
 
 ## Usage

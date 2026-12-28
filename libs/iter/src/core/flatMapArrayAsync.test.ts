@@ -25,8 +25,8 @@ describe(flatMapArrayAsync.name, () => {
           await flatMapArrayAsync(['ab', 'c'], async (word) => {
             return word
           }),
-          ['a', 'b', 'c'],
-          'a string'
+          ['ab', 'c'],
+          'a string, one value'
         )
         assert.deepStrictEqual(
           await flatMapArrayAsync([1, 2], (value) => {
@@ -60,7 +60,7 @@ describe(flatMapArrayAsync.name, () => {
     gates[1].resolve([10, 11])
     expect(await result).toEqual([0, 10, 11, 20, 21])
   })
-  it('should take any iterable from the mapper: an array, a Set, a generator, a string', async () => {
+  it('should take any iterable from the mapper: an array, a Set, a generator, and a string as one value', async () => {
     function* generated() {
       yield 3
     }
@@ -80,12 +80,12 @@ describe(flatMapArrayAsync.name, () => {
       await flatMapArrayAsync(mappers, (mapper) => {
         return mapper()
       })
-    ).toEqual([1, 2, 3, 'a', 'b'])
+    ).toEqual([1, 2, 3, 'ab'])
     expect(
       await flatMapArrayAsync(mappers, async (mapper) => {
         return mapper()
       })
-    ).toEqual([1, 2, 3, 'a', 'b'])
+    ).toEqual([1, 2, 3, 'ab'])
   })
   it('should flatten one level only', async () => {
     expect(
@@ -206,7 +206,7 @@ describe(flatMapArrayAsync.name, () => {
     const mapper = vi.fn((value: number) => {
       return [value]
     })
-    for (const concurrency of [0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY]) {
+    for (const concurrency of [0, -1, 1.5, Number.NaN, Number.NEGATIVE_INFINITY]) {
       await expect(flatMapArrayAsync([1], mapper, { concurrency })).rejects.toThrow(RangeError)
     }
     expect(mapper).not.toHaveBeenCalled()

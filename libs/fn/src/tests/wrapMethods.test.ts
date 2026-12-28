@@ -1,5 +1,7 @@
+import type { AnyFunction } from 'type-fest'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import { expectTypeOf } from 'vitest'
 import { it } from 'vitest'
 import { wrapMethods } from '../wrapMethods'
 
@@ -201,5 +203,43 @@ describe(wrapMethods.name, () => {
       },
     })
     expect(target.method()).toBe('original')
+  })
+
+  it('should type what each wrapper is given and returns', () => {
+    const target = {
+      _size: 1,
+      get size() {
+        return this._size
+      },
+      set size(size: number) {
+        this._size = size
+      },
+      double() {
+        return this._size * 2
+      },
+    }
+    wrapMethods(target, {
+      onMethod: (object, key, method) => {
+        expectTypeOf(object).toEqualTypeOf<typeof target>()
+        expectTypeOf(key).toEqualTypeOf<string | symbol>()
+        expectTypeOf(method).toEqualTypeOf<AnyFunction>()
+        return () => {
+          return Number(method.call(object)) + 1
+        }
+      },
+      onGetter: (object, _key, getter) => {
+        expectTypeOf(getter).toEqualTypeOf<() => unknown>()
+        return () => {
+          return getter.call(object)
+        }
+      },
+      onSetter: (object, _key, setter) => {
+        expectTypeOf(setter).toEqualTypeOf<(value: any) => void>()
+        return (value: number) => {
+          setter.call(object, value + 1)
+        }
+      },
+    })
+    expect(target.double()).toBe(3)
   })
 })

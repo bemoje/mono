@@ -22,6 +22,51 @@ A type-safe CLI framework for building command-line interfaces with typed argume
 - [**parseOptionFlags**](./src/parseOptionFlags.ts): Parses option flags string into its components. The long name is words of letters, digits and underscores, a letter first, with one dash between two words.
 - [**runCli**](./src/runCli.ts): Runs a command as the CLI that the process is: parses the command line, runs what it asks for and gives back what that returned. An error, of a command line that is not valid (`CommandLineError`) or thrown by what ran, is logged in red with the logger of the command that matched, and the exit code of the process is set to 1: nothing is thrown, and the process is not ended, so what is still to be done is done. `stack` tells, by the options parsed, whether to log an error whole, with its stack, as for a `--debug` option; only its message otherwise. It is what the entry file of a CLI ends with. A program that calls a command as a function calls `parseArgv(argv).execute()` itself, and decides what an error means.
 
+Types:
+
+- [**ActionHandler**](./src/types/ActionHandler.ts): Action handler function type, which receives parsed arguments and options as well as the context of the run. What it returns (`R`, or a promise of it) is what `execute()` of the parse result gives back.
+- [**ActionResult**](./src/types/ActionResult.ts): What `execute()` gives for a command whose action returns `R`: the action's result, or undefined when a middleware ended the run before the action, or when the command has no action. A command with subcommands has no action: it gives what the subcommand that matched gives, so the results of them all, or undefined. The action of an option (such as --help) runs in place of the action and gives what it returns, whatever `R` is: this type does not know of it.
+- [**AllowedArgumentUsage**](./src/types/AllowedArgumentUsage.ts): Helper type to infer allowed argument usage patterns based on the command's existing argument types. None on a command with subcommands: a word after its name could then be either.
+- [**AllowedSubcommandName**](./src/types/AllowedSubcommandName.ts): The name of a subcommand to add. None is allowed on a command with arguments: a word after its name could then be a subcommand or an argument, and nothing tells which.
+- [**Argument**](./src/types/Argument.ts): Base descriptor for command-line arguments with shared properties
+- [**ArgumentOptions**](./src/types/ArgumentOptions.ts): Union of all addArgument options types
+- [**ArgumentUsage**](./src/types/ArgumentUsage.ts): Union of all argument usage pattern types
+- [**Arguments**](./src/types/Arguments.ts): Parsed command-line arguments
+- [**BooleanOptionOptions**](./src/types/BooleanOptionOptions.ts): Boolean flag option. Usage: `-v, --verbose`
+- [**ConsoleLike**](./src/types/ConsoleLike.ts): What a command logs with: `console`, or a logger of the same methods (`setLogger`).
+- [**Example**](./src/types/Example.ts): An example of a command: a command line, and what it does
+- [**HelpSettings**](./src/types/HelpSettings.ts): The settings of a `Help`, its properties without its methods: those given are set (`setHelpSettings`).
+- [**ICommand**](./src/types/ICommand.ts): A command as it is read: what `Help`, the parser and the `getCommand*` helpers take. `Command` implements it. Any command is one, whatever its typed arguments, options and action, which make two `Command` types unassignable.
+- [**IHelp**](./src/types/IHelp.ts): The settings and methods that render the help text of a command.
+- [**InferActionArgs**](./src/types/InferActionArgs.ts): Infer the argument type of the action of a command.
+- [**InferActionOptions**](./src/types/InferActionOptions.ts): Infer the options type of the action of a command.
+- [**InferAddOptionResult**](./src/types/InferAddOptionResult.ts): Helper type to infer the resulting Command type after adding an option with specific options
+- [**InferAddedArgumentType**](./src/types/InferAddedArgumentType.ts): The type of the value of an argument that is added with these options: one of its `choices`, or any string
+- [**Middleware**](./src/types/Middleware.ts): A function around the action of a command and of every command below it; not around the action of an option, as that of `--help`. `next()` runs what is inside and resolves to what the action returned; a middleware that does not call it ends the run. What the middleware returns is awaited and otherwise ignored.
+- [**Option**](./src/types/Option.ts): Base descriptor for command-line options with shared properties
+- [**OptionActionHandler**](./src/types/OptionActionHandler.ts): The action of an option, which runs in place of the action of the command when the option is given, as `--help` does. What it returns (or resolves to) is what `execute()` of the parse result gives back.
+- [**OptionOptions**](./src/types/OptionOptions.ts): Union of all addOption options types
+- [**OptionUsage**](./src/types/OptionUsage.ts): Union of all option usage pattern types. The short flag may be left out: `--long`
+- [**OptionalArgumentOptions**](./src/types/OptionalArgumentOptions.ts): Optional positional argument with string default. Usage: `[name]`
+- [**OptionalArgumentOptionsWithDefaultValue**](./src/types/OptionalArgumentOptionsWithDefaultValue.ts): Optional positional argument with required string default. Usage: `[name]`
+- [**OptionalArgumentUsage**](./src/types/OptionalArgumentUsage.ts): optional argument
+- [**OptionalOptionOptions**](./src/types/OptionalOptionOptions.ts): Optional string option. Usage: `-o, --output [path]`. With `defaultValue: 'dist'` and `implicitValue: '.'`, it is `'dist'` when not given, `'.'` for `--output` alone, and `'lib'` for `--output lib`.
+- [**OptionalVariadicArgumentOptions**](./src/types/OptionalVariadicArgumentOptions.ts): Optional variadic argument with array default. Usage: `[name...]`
+- [**OptionalVariadicArgumentUsage**](./src/types/OptionalVariadicArgumentUsage.ts): optional variadic argument
+- [**OptionalVariadicOptionOptions**](./src/types/OptionalVariadicOptionOptions.ts): Optional option accepting variadic values with defaults. Usage: `-e, --exclude [patterns...]`
+- [**Options**](./src/types/Options.ts): Parsed command-line options
+- [**ParseArgvResult**](./src/types/ParseArgvResult.ts): What `parseArgv` gives: the command that matched, its parsed arguments and options, and a function that runs its action.
+- [**RequiredArgumentOptions**](./src/types/RequiredArgumentOptions.ts): Required positional argument descriptor. Usage: `<name>`
+- [**RequiredArgumentUsage**](./src/types/RequiredArgumentUsage.ts): required argument
+- [**RequiredOptionOptions**](./src/types/RequiredOptionOptions.ts): Required string option. Usage: `-f, --file <path>`
+- [**RequiredVariadicArgumentOptions**](./src/types/RequiredVariadicArgumentOptions.ts): Required variadic argument accepting variadic values. Usage: `<name...>`
+- [**RequiredVariadicArgumentUsage**](./src/types/RequiredVariadicArgumentUsage.ts): required variadic argument
+- [**RequiredVariadicOptionOptions**](./src/types/RequiredVariadicOptionOptions.ts): Required option accepting variadic values. Usage: `-i, --include <patterns...>`
+- [**RunContext**](./src/types/RunContext.ts): What an action, the action of an option and a middleware are given of the run they are part of: the command that matched, what was parsed for it, and a logger. The context of any command is a `RunContext`, so a function that takes one takes the context of every command.
+- [**RunContextOf**](./src/types/RunContextOf.ts): The context of a run of a command: its arguments, its options with those it inherits, and its subcommands.
+- [**SubCommands**](./src/types/SubCommands.ts): The subcommands of a command, by their names: any command is one, whatever its typed arguments and options
+- [**SubcommandNameOf**](./src/types/SubcommandNameOf.ts): The name of a subcommand as it is added: alone, or after its aliases, each before a `|`. `'s | search'` is `'search'`.
+
 <!-- EXPORTS_END -->
 
 ## Installation

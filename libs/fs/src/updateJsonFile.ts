@@ -1,6 +1,6 @@
 import fs from 'fs-extra'
 import { isNotFoundError } from './internal/isNotFoundError'
-import { toError } from '@bemoje/object/toError'
+import { toError } from '@bemoje/fn/toError'
 
 /**
  * Updates a JSON file by applying a transformation function to the parsed content.

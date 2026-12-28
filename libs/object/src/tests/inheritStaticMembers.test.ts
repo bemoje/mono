@@ -1,5 +1,6 @@
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import { expectTypeOf } from 'vitest'
 import { inheritStaticMembers } from '../inheritStaticMembers'
 import { it } from 'vitest'
 
@@ -70,5 +71,48 @@ describe('inheritStaticMembers, a source that names a key it does not have', () 
 
     expect((Target as any).real()).toBe('real')
     expect('ghost' in Target).toBe(false)
+  })
+})
+
+describe('inheritStaticMembers, what a source can be', () => {
+  it('should take an abstract class as source and as target', () => {
+    abstract class Source {
+      static hello() {
+        return 'hello'
+      }
+    }
+    abstract class Target {}
+
+    const result = inheritStaticMembers(Target, Source)
+
+    expectTypeOf(result).toEqualTypeOf<typeof Target>()
+    expect((Target as any).hello()).toBe('hello')
+  })
+
+  it('should copy only what the source itself declares', () => {
+    class Base {
+      static inherited() {}
+    }
+    class Source extends Base {
+      static own() {}
+    }
+    class Target {}
+    inheritStaticMembers(Target, Source)
+    expect(Object.hasOwn(Target, 'own')).toBe(true)
+    expect('inherited' in Target).toBe(false)
+  })
+
+  it('should copy a method that reads a static #private member through `this`, which throws on the target', () => {
+    class Source {
+      static #secret = 1
+      static reveal() {
+        return this.#secret
+      }
+    }
+    class Target {}
+    inheritStaticMembers(Target, Source)
+    expect(() => {
+      return (Target as any).reveal()
+    }).toThrow(TypeError)
   })
 })
