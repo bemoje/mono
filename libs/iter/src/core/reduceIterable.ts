@@ -1,4 +1,5 @@
 import type { Callback } from '../internal/Callback'
+import { iteratorOf } from '../internal/iteratorOf'
 
 /**
  * Reduces, as `Array.prototype.reduce`: with no first value from the first on; an empty input then throws a
@@ -17,7 +18,7 @@ export function reduceIterable(
   iterable: Iterable<unknown>,
   ...rest: [reducer: Callback, initial?: unknown]
 ): unknown {
-  const iterator = Iterator.from(iterable)
+  const iterator = iteratorOf(iterable)
   // The arguments as they were given: a first value of `undefined` is not the same as none
   return Reflect.apply(iterator.reduce, iterator, rest)
 }

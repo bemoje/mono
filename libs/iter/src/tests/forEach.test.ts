@@ -56,6 +56,21 @@ describe(forEach.name, () => {
     }).not.toThrow()
   })
 
+  it('should call the forEach that a subclass has', () => {
+    class Doubled extends Set<number> {
+      override forEach(callback: (value: number, key: number, set: Set<number>) => void) {
+        for (const value of this) {
+          callback(value * 2, value, this)
+        }
+      }
+    }
+    const seen: number[] = []
+    forEach(new Doubled([1, 2]), (value) => {
+      seen.push(value)
+    })
+    expect(seen).toEqual([2, 4])
+  })
+
   it('should hand each kind of collection to its form', () => {
     const calls: unknown[][] = []
     const record = (...args: unknown[]) => {

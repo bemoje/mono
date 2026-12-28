@@ -52,6 +52,28 @@ describe('KINDS', () => {
     expect(KINDS.object.of(pairs)).toEqual({ a: 2, b: 1 })
   })
 
+  it('should open a Map and a Set in the order that a subclass iterates in', () => {
+    class NewestFirst extends Set<number> {
+      override [Symbol.iterator]() {
+        return Array.from(super.values()).reverse().values()
+      }
+    }
+    class NewestKeyFirst extends Map<string, number> {
+      override [Symbol.iterator]() {
+        return Array.from(super.entries()).reverse().values()
+      }
+    }
+    expect([...KINDS.set.pairs(new NewestFirst([1, 2]))]).toEqual([
+      [2, 2],
+      [1, 1],
+    ])
+    const map = new NewestKeyFirst().set('a', 1).set('b', 2)
+    expect([...KINDS.map.pairs(map)]).toEqual([
+      ['b', 2],
+      ['a', 1],
+    ])
+  })
+
   it('should open an object to its own enumerable string keys', () => {
     const object = Object.create(
       { inherited: 1 },

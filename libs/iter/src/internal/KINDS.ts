@@ -1,5 +1,6 @@
 import type { Kind } from './Kind'
 import type { Pair } from './Pair'
+import { iteratorOf } from './iteratorOf'
 import { objectOf } from './objectOf'
 import { presentEntries } from './presentEntries'
 
@@ -24,7 +25,8 @@ export const KINDS: { readonly [K in 'array' | 'map' | 'set' | 'object']: Kind }
   set: {
     word: 'a Set',
     pairs: (set: ReadonlySet<unknown>) => {
-      return set.entries()
+      // Not `entries`: a subclass may iterate in an order of its own
+      return iteratorOf(set).map(pairOfValue)
     },
     of: (pairs) => {
       return new Set(Iterator.from(pairs).map(valueOfPair))
@@ -37,6 +39,10 @@ export const KINDS: { readonly [K in 'array' | 'map' | 'set' | 'object']: Kind }
     },
     of: objectOf,
   },
+}
+
+function pairOfValue(value: unknown): Pair {
+  return [value, value]
 }
 
 function valueOfPair([, value]: Pair): unknown {

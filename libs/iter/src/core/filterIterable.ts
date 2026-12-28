@@ -1,3 +1,5 @@
+import { iteratorOf } from '../internal/iteratorOf'
+
 /**
  * Keeps the values the predicate holds for, lazily. A type guard narrows them.
  */
@@ -13,5 +15,5 @@ export function filterIterable<T>(
   iterable: Iterable<T>,
   predicate: (value: T, index: number) => boolean
 ): IterableIterator<T> {
-  return Iterator.from(iterable).filter(predicate)
+  return iteratorOf(iterable).filter(predicate)
 }

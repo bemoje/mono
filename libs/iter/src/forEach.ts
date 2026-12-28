@@ -23,11 +23,12 @@ export function forEach<T extends object>(
 ): void
 export function forEach(collection: object, callback: Callback): void {
   const kind = kindOf('forEach', forEach, collection)
-  if (kind === KINDS.array) {
-    ;(collection as unknown[]).forEach(callback)
+  if (kind === KINDS.object) {
+    forEachInIterable(kind.pairs(collection), onPair(callback, collection))
     return
   }
-  forEachInIterable(kind.pairs(collection), onPair(callback, collection))
+  // An array, a Map and a Set each have it
+  ;(collection as unknown[]).forEach(callback)
 }
 forEach.iterable = forEachInIterable
 forEach.asyncIterable = forEachInAsyncIterable
