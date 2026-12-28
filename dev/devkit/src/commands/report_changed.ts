@@ -3,7 +3,7 @@ import type { RunContext } from '@bemoje/cli/RunContext'
 import type { RunContextOf } from '@bemoje/cli/RunContextOf'
 import colors from 'ansi-colors'
 import { getChangedFilesSinceLastCommit } from '../lib/test/getChangedFilesSinceLastCommit'
-import { getChangedFilesSinceLastPush } from '../lib/test/getChangedFilesSinceLastPush'
+import { getChangedFilesSinceBaseCommit } from '../lib/test/getChangedFilesSinceBaseCommit'
 import { getTestsRunForFiles } from '../lib/report/getTestsRunForFiles'
 import { printReport } from '../lib/report/printReport'
 import { testFilesOfRepo } from '../lib/test/testFilesOfRepo'
@@ -11,15 +11,15 @@ import { testFilesOfRepo } from '../lib/test/testFilesOfRepo'
 type Changed = { files: string[]; tests: string[] }
 
 /**
- * `dk report changed`: prints the files changed since the last commit, or with `--since-push` the last push, and the
- * tests that the gate runs for them (`getTestsRunForFiles`). With no upstream, no file is listed and every test is, as
- * `vitest prepush` runs them. With `--json`, `{ files, tests }`.
+ * `dk report changed`: prints the files changed since the last commit, or with `--since-push` the base commit
+ * (`findBaseCommit`), and the tests that the gate runs for them (`getTestsRunForFiles`). With no base commit, no file is
+ * listed and every test is, as `vitest prepush` runs them. With `--json`, `{ files, tests }`.
  */
 export async function reportChangedAction({
   opts,
   logger,
 }: RunContextOf<DevkitCommands['report']['commands']['changed']>): Promise<void> {
-  const files = opts.sincePush ? await getChangedFilesSinceLastPush() : await getChangedFilesSinceLastCommit()
+  const files = opts.sincePush ? await getChangedFilesSinceBaseCommit() : await getChangedFilesSinceLastCommit()
   printReport(logger, {
     data: await withTests(files, logger),
     isJson: opts.json,
@@ -29,7 +29,7 @@ export async function reportChangedAction({
 
 async function withTests(files: string[] | undefined, logger: RunContext['logger']): Promise<Changed> {
   if (files === undefined) {
-    logger.warn('No upstream branch: the last push is not known, so every test runs.')
+    logger.warn('No base commit: what changed is not known, so every test runs.')
     return { files: [], tests: await testFilesOfRepo() }
   }
   return { files, tests: await getTestsRunForFiles(files, logger) }
