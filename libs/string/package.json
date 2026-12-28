@@ -15,8 +15,8 @@
   "keywords": [
     "string",
     "manipulation",
-    "casing",
-    "wrapping",
+    "camel-case",
+    "unwrap",
     "line-processing",
     "utilities",
     "typescript"

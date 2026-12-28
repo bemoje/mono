@@ -6,14 +6,15 @@ import { expectTypeOf } from 'vitest'
 import { getDependencyGraphFull } from '../repo/graph/getDependencyGraphFull'
 import { it } from 'vitest'
 
-// Of this repo
+// The graph of this whole repo: 3 s alone, 14 s among the other tests, 29 s with a second suite beside them
+const BUILD_TIMEOUT = 60_000
+
 describe(getDependencyGraphFull.name, () => {
   let graph: DependencyGraph
 
   beforeAll(async () => {
     graph = await getDependencyGraphFull()
-    // it reads every file of the repo: longer than the default while the whole suite runs
-  }, 60_000)
+  }, BUILD_TIMEOUT)
 
   it('should hold a file of a src folder, a test and a config file, and no example', () => {
     const files = [...graph.modules.keys()]

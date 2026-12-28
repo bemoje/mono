@@ -62,6 +62,12 @@ describe(splitCamelCase.name, () => {
     expect(splitCamelCase('aE\u0301B')).toEqual(['a', 'E\u0301B'])
   })
 
+  // quadratic time would run into the timeout of the test
+  it('should take linear time for a long run of combining marks', () => {
+    const word = `A${'\u0301'.repeat(40_000)}`
+    expect(splitCamelCase(word)).toEqual([word])
+  })
+
   it('should take a string and give strings', () => {
     expectTypeOf(splitCamelCase).parameters.toEqualTypeOf<[word: string]>()
     expectTypeOf(splitCamelCase).returns.toEqualTypeOf<string[]>()

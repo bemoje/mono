@@ -1,6 +1,7 @@
 import type { TCryptoAlgorithm } from '../types/TCryptoAlgorithm'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import { expectTypeOf } from 'vitest'
 import { it } from 'vitest'
 import { hashToString } from '../hashToString'
 
@@ -130,5 +131,13 @@ describe(hashToString.name, () => {
     await expect(hashToString('hello', 'sha256', 'toString' as 'hex')).rejects.toThrow(
       'Cannot write a hash in toString'
     )
+  })
+
+  it('should take a string, an algorithm and an encoding, and promise a string', () => {
+    type Encoding = 'hex' | 'base64' | 'base64url' | 'latin1' | 'binary'
+    expectTypeOf(hashToString).parameters.toEqualTypeOf<
+      [string: string, algorithm?: TCryptoAlgorithm, encoding?: Encoding]
+    >()
+    expectTypeOf(hashToString).returns.resolves.toEqualTypeOf<string>()
   })
 })

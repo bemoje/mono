@@ -5,5 +5,5 @@
  * splitCamelCase('someCamel10HTMLCase') //=> ['some', 'Camel10', 'HTMLCase']
  */
 export function splitCamelCase(word: string): string[] {
-  return word ? word.split(/(?<!\p{Lu}\p{M}*)(?=\p{Lu})/u) : []
+  return word ? word.split(/(?=\p{Lu})(?<!\p{Lu}\p{M}*)/u) : []
 }

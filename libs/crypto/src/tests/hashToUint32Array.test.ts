@@ -1,6 +1,7 @@
 import type { TCryptoAlgorithm } from '../types/TCryptoAlgorithm'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import { expectTypeOf } from 'vitest'
 import { it } from 'vitest'
 import { hashToUint32Array } from '../hashToUint32Array'
 
@@ -55,5 +56,10 @@ describe(hashToUint32Array.name, () => {
 
   it('should hash with sha256 by default', async () => {
     expect(await hashToUint32Array('hello')).toEqual(new Uint32Array(EXPECTED[1][2]))
+  })
+
+  it('should take a string and an algorithm, and promise the array', () => {
+    expectTypeOf(hashToUint32Array).parameters.toEqualTypeOf<[string: string, algorithm?: TCryptoAlgorithm]>()
+    expectTypeOf(hashToUint32Array).returns.resolves.toEqualTypeOf<Uint32Array<ArrayBuffer>>()
   })
 })

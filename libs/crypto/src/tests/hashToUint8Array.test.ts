@@ -1,6 +1,7 @@
 import type { TCryptoAlgorithm } from '../types/TCryptoAlgorithm'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import { expectTypeOf } from 'vitest'
 import { it } from 'vitest'
 import { hashToUint8Array } from '../hashToUint8Array'
 
@@ -86,5 +87,10 @@ describe(hashToUint8Array.name, () => {
     await expect(hashToUint8Array('hello', 'toString' as TCryptoAlgorithm)).rejects.toThrow(
       'Cannot hash with toString'
     )
+  })
+
+  it('should take a string and an algorithm, and promise the array', () => {
+    expectTypeOf(hashToUint8Array).parameters.toEqualTypeOf<[string: string, algorithm?: TCryptoAlgorithm]>()
+    expectTypeOf(hashToUint8Array).returns.resolves.toEqualTypeOf<Uint8Array<ArrayBuffer>>()
   })
 })

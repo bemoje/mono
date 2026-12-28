@@ -1,11 +1,15 @@
+import assert from 'node:assert'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import { expectTypeOf } from 'vitest'
 import { it } from 'vitest'
 import { hashToStringDJB2 } from '../hashToStringDJB2'
 
 describe(hashToStringDJB2.name, () => {
-  it('should return a numeric hash', () => {
-    expect(typeof hashToStringDJB2('hello')).toBe('number')
+  it('examples', () => {
+    expect(() => {
+      assert.strictEqual(hashToStringDJB2('hello'), 261238937, 'a number')
+    }).not.toThrow()
   })
 
   it('should return consistent hashes for the same input', () => {
@@ -32,5 +36,10 @@ describe(hashToStringDJB2.name, () => {
     expect(hashToStringDJB2('The quick brown fox')).toBe(2546203896)
     expect(hashToStringDJB2('a'.repeat(100))).toBe(4215223337)
     expect(hashToStringDJB2('你好，世界! 👋')).toBe(2508234969)
+  })
+
+  it('should take a string and give a number', () => {
+    expectTypeOf(hashToStringDJB2).parameters.toEqualTypeOf<[string: string]>()
+    expectTypeOf(hashToStringDJB2).returns.toEqualTypeOf<number>()
   })
 })
