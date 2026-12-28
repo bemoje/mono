@@ -5,9 +5,8 @@
  *
  * @throws if the provided month number is not a valid month.
  *
- * @example ```ts
+ * @example
  * monthNameDA(9) //=> 'September'
- * ```
  */
 export function monthNameDa(month: number): string {
   if (month < 1 || month > 12) {

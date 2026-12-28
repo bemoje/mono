@@ -9,9 +9,7 @@ import { startChildAsRunDoes } from './internal/startChildAsRunDoes'
  * process, the version the `packageManager` field of the repo pins.
  *
  * @example
- * ```ts
  * await runPnpm(['install'])
- * ```
  */
 export function runPnpm(args?: readonly string[]): ResultPromise<ExecaOptionsOfRun<{}>>
 // Without a default for the options, so that a callback in them (`onLine`, `verbose`, a transform) is typed by them

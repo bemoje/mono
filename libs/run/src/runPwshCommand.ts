@@ -9,9 +9,7 @@ import { startChildAsRunDoes } from './internal/startChildAsRunDoes'
  * `runProgram` starts a program.
  *
  * @example
- * ```ts
  * await runPwshCommand('(Get-ChildItem $args[0]).Count', ['my dir'])
- * ```
  * @throws {Error} Before the start, if pwsh is not on the PATH.
  */
 export function runPwshCommand(code: string, args?: readonly string[]): ResultPromise<ExecaOptionsOfRun<{}>>

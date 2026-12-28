@@ -2,11 +2,10 @@
  * Determine whether the input is an array of numbers in ascending order.
  * Duplicate values are allowed.
  *
- * @example ```ts
+ * @example
  * isNumArrayAscending([1, 2]) //=> true
  * isNumArrayAscending([1, 1]) //=> true
  * isNumArrayAscending([1, 0]) //=> false : not ascending
- * ```
  */
 export const isNumArrayAscending = (v: unknown) => {
   if (!Array.isArray(v)) {

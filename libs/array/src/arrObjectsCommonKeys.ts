@@ -5,14 +5,13 @@ import type { CommonKeys } from '@bemoje/types/CommonKeys'
  * @template T - The type of values in the input objects.
  * @returns An array of keys that are present in all input objects.
  * @param objects The array of objects.
- * @example ```ts
+ * @example
  * const objects = [
  *   { a: 1, b: 2, d: 4 },
  *   { a: 1, b: 2, c: 3 },
  * ];
  * arrObjectsCommonKeys(objects);
  * //=> ['a', 'b'] // ("a" | "b")[]
- * ```
  */
 export function arrObjectsCommonKeys<const T extends object[]>(objects: T) {
   const common = new Set<string>(Object.keys(objects[0]))

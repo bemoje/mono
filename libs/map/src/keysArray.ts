@@ -7,12 +7,10 @@ import type { GenericMap } from '@bemoje/types/GenericMap'
  * @returns Array of all keys
  *
  * @example
- * ```typescript
  * const map = new ExtMap<string, number>()
  *   .load([['a', 1], ['b', 2], ['c', 3]])
  *
  * console.log(keysArray(map)) // ['a', 'b', 'c']
- * ```
  */
 export function keysArray<K, V>(ins: GenericMap<K, V, 'keys'>): K[] {
   return Array.from(ins.keys())

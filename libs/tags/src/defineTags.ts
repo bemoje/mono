@@ -7,13 +7,11 @@ import type { Tags } from './types/Tags'
  * (`tagProblems`), never an exception.
  *
  * @example
- * ```ts
  * const tags = defineTags({
  *   ts: '**\/*.ts',
  *   test: { files: '**\/*.test.ts', what: 'a vitest suite' },
  *   published: { files: 'src/**', all: ['ts'], not: ['test'] },
  * })
- * ```
  */
 export function defineTags<const Name extends string>(definitions: {
   readonly [K in Name]: TagDefinition<NoInfer<Name>>

@@ -5,14 +5,13 @@ import type { AllKeys } from '@bemoje/types/AllKeys'
  * @template T - The type of values in the input objects.
  * @returns An array of unique keys present in the input objects.
  * @param objects The array of objects.
- * @example ```ts
+ * @example
  * const objects = [
  *   { a: 1, b: 2, d: 4 },
  *   { a: 1, b: 2, c: 3 },
  * ];
  * arrObjectsUniqueKeys(objects);
  * //=> ['a', 'b', 'd', 'c'] // ("a" | "b" | "d" | "c")[]
- * ```
  */
 export function arrObjectsUniqueKeys<const T extends object[]>(objects: T) {
   const keys = new Set<string>()

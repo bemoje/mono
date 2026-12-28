@@ -10,9 +10,7 @@ import { startChildAsRunDoes } from './internal/startChildAsRunDoes'
  * characters at most.
  *
  * @example
- * ```ts
  * await runNpmBin('tsc', ['--noEmit'], { of: 'typescript' })
- * ```
  * @throws {Error} Before the start, if the package is not installed there or names no such bin, and as `runFile` does.
  */
 export function runNpmBin(bin: string, args?: readonly string[]): ResultPromise<ExecaOptionsOfRun<{}>>

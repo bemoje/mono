@@ -8,9 +8,7 @@ import { tagTester } from './internal/tagTester'
  * every path is not at hand (`indexTags` for many).
  *
  * @example
- * ```ts
  * isTagged(tags, 'dev/playground/package.json', 'playground') // true
- * ```
  */
 export function isTagged<Name extends string>(
   tags: Tags<Name>,

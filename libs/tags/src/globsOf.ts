@@ -15,10 +15,8 @@ type Globs = { include: string[]; exclude: string[] }
  * another part takes: the value says which. Then declare a tag that says the files with globs.
  *
  * @example
- * ```ts
  * globsOf(tags, 'code', '!ignored') // { ok: true, include: ['**\/*.ts', '**\/*.js'], exclude: ['**\/node_modules/**'] }
  * globsOf(tags, 'ts', 'lib') // { ok: false, reason: '"ts" and "lib" both have to match, which globs do not say.' }
- * ```
  */
 export function globsOf<Name extends string>(tags: Tags<Name>, ...args: TagQuery<NoInfer<Name>>[]): TagGlobs {
   const query: readonly TagQuery[] = args

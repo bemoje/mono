@@ -1,10 +1,9 @@
 /**
  * Deletes a property from an object and returns the modified object.
- * @example ```ts
+ * @example
  * const obj = { name: 'John', age: 30 };
  * objDelete(obj, 'age');
  * //=> { name: 'John' }
- * ```
  */
 export function objDelete<T extends object, K extends keyof T>(obj: T, key: K): WithoutKey<T, K>
 

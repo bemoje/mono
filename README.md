@@ -207,7 +207,7 @@ export type Options = { verbose: boolean }
 
 - **Minimal**: the reader knows node, JS and TS. Use `@param` and `@returns` only for what is not obvious.
 - **Read in an IDE**: leave out what the code, the types or the IDE show, such as the params or the references to other files.
-- **`@example`**: only when the use is not obvious, to grasp an interface in a second or two; pseudo code is fine. Longer examples go in the test file ([Test patterns](#test-patterns)).
+- **`@example`**: only when the use is not obvious, to grasp an interface in a second or two; pseudo code is fine. The code follows the tag with no code block: a code block only where the example also holds prose, more than one block, or code that is not TypeScript. Longer examples go in the test file ([Test patterns](#test-patterns)).
 
 ### README files
 

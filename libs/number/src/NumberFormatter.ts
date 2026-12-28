@@ -12,7 +12,6 @@ const locales: Map<string, [string, string]> = new Map([
  * for decimal places, and supports different locales for international number formatting.
  *
  * @example
- * ```typescript
  * // Create a formatter with 2 decimal places
  * const formatter = new NumberFormatter(2);
  *
@@ -24,7 +23,6 @@ const locales: Map<string, [string, string]> = new Map([
  *
  * // Use a different locale
  * formatter.locale("fr").format(1234.56); // "1 234,56" (assuming French locale is defined)
- * ```
  *
  * @remarks
  * The class maintains a static registry of locales with their respective thousand and decimal separators.

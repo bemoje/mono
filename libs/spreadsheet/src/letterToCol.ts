@@ -2,14 +2,13 @@
  * Converts a column letter (e.g., A, B, C, ..., Z, AA, AB, ...) to a column number.
  * @param zeroIndexed Whether the returned number is counted from 0.
  * @throws If `A` is not one or more letters of A to Z.
- * @example ```ts
+ * @example
  * letterToCol('A')
  * //=> 1
  * letterToCol('AA')
  * //=> 27
  * letterToCol('AB', true)
  * //=> 27
- * ```
  */
 export function letterToCol(A: string, zeroIndexed = false): number {
   const REGEX_VALID_A = /^[A-Z]+$/i

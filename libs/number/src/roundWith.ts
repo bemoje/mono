@@ -6,12 +6,11 @@
  * @param round the rounding function to use.
  * @returns The rounded number.
  * @throws if the given number is not finite or NaN.
- * @example ```ts
+ * @example
  * roundWith(1.2345, 2);
  * //=> 1.23
  * roundWith(1.2345, 2, Math.ceil);
  * //=> 1.24
- * ```
  */
 export function roundWith(number: number, precision: number, round: (n: number) => number = Math.round): number {
   const pair1 = `${number}e`.split('e')

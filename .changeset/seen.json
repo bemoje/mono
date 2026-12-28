@@ -1,4 +1,33 @@
 {
+  "@bemoje/array": [
+    {
+      "since": "4e625dbf9219f57348cc99d7e3abcfa621152e10",
+      "files": {
+        "libs/array/src/arrIndicesOf.ts": "7d70f3d692936316f0703bc2494494a52694a979273554b1a4cda99b18044820",
+        "libs/array/src/arrMapMutable.ts": "4adca2e5aa4306690ea1d184199545db5db28a5e0d4da180b386a999c7da506a",
+        "libs/array/src/arrObjectsCommonKeys.ts": "f346d28025398ac4b17b162c4b59247b1c026bcdbfb37d56c859cf23c7aea24e",
+        "libs/array/src/arrObjectsToTable.ts": "1fea8b95b407d467ff250c3b7c5b7b41ea5c4e4cb3b404932400458baa2d4802",
+        "libs/array/src/arrObjectsUniqueKeys.ts": "746b9c0f5d7d7c9dd3144f902c51bc13b502a173bff987bfbfb83fada98acf75",
+        "libs/array/src/arrSortNumeric.ts": "f01ab983c760ceb69356ad405b70529623a0b9e4a69b9480a86f01225dab2f61",
+        "libs/array/src/arrSortedInsertionIndex.ts": "d5e308544602d5ce4c3f8f4c54a88bd0af90b7208fbb1a67623bda618e3bb0a9",
+        "libs/array/src/arrSwap.ts": "82d99efb41f24cc617a8913f5fb09754dcd58ae095d20e5dfec6177b3e122634",
+        "libs/array/src/arrTableAssertRowsSameLength.ts": "6049353ff2756bb90ebde6b18fa95bd40ecd8ed24667481983ff907a6524bf43",
+        "libs/array/src/arrTableEachToString.ts": "8a10371ef14812222f50d9d540459a440d01b858fa92ab00fe91afcf8cb986d3",
+        "libs/array/src/arrTableToCsv.ts": "3aa16203c3326aff216056a3ed48edec7c80cc0690fd98481ea9ad71ea5c139f",
+        "libs/array/src/arrTableToObjects.ts": "b121e51ae7b4f3e8f6728e42ed054f135f594be1729b5b2b5f9af20e22be6f01"
+      },
+      "why": "TSDoc examples lose their code block; an IDE shows them the same"
+    }
+  ],
+  "@bemoje/cli-config": [
+    {
+      "since": "d97d86fac4f11e9f8440b7d91c4ac612772b4708",
+      "files": {
+        "libs/cli-config/src/configCommand.ts": "9cc3d20047b2b26f72757bf2cba90d8804cc064b9af3fa7041d3a5ea8fe8eb0f"
+      },
+      "why": "TSDoc examples lose their code block; an IDE shows them the same"
+    }
+  ],
   "@bemoje/config": [
     {
       "since": "fb86a758445800bdd938fe72a0836699e9ecc1a6",
@@ -6,6 +35,77 @@
         "libs/config/tsup.config.ts": "b7418d55c099f353c5105a0b941d345f80991f71ed835a24e03a90a0aba096b5"
       },
       "why": "The tsup.config.ts imports the root config by its new name (tsup.config.ts, was tsup.config.base.ts); the build is the same."
+    }
+  ],
+  "@bemoje/date": [
+    {
+      "since": "4e625dbf9219f57348cc99d7e3abcfa621152e10",
+      "files": {
+        "libs/date/src/monthNameDa.ts": "c3638abd031265a4db6e778af0b769e78b0347d8b8be8f7f9f335e9f2c08b93f",
+        "libs/date/src/monthNameDaRelative.ts": "735370e4966db5992f408b72dce3054daf0ed03fec1abf4b23b47cf29b0dab74"
+      },
+      "why": "TSDoc examples lose their code block; an IDE shows them the same"
+    }
+  ],
+  "@bemoje/is": [
+    {
+      "since": "4e625dbf9219f57348cc99d7e3abcfa621152e10",
+      "files": {
+        "libs/is/src/ensureThat.ts": "bdf6ceb88524310429455c10121722267a31adbf3ad8d22039857e21e904a01d",
+        "libs/is/src/isEven.ts": "7a44cc3eccb32cc08808020912074eb21b8f127da09bb6215138af3af6488750",
+        "libs/is/src/isHex.ts": "99b79a53a8b17a707404d9c5c2506f0bc975e7eb926491f5c6e6d0956b702f6f",
+        "libs/is/src/isHexOrUnicode.ts": "26b1172725e753955191f16f1aea5ec7320903d87f4a2d55ca275905cdc66275",
+        "libs/is/src/isIntRange.ts": "7f7637d1436e5b625f715901551e8784661de864caf385c02e85d08be8c4edc3",
+        "libs/is/src/isLen2.ts": "0f16181b16e49b34a0559320ea340d369a41b7382b9ed05371cc86257b85c902",
+        "libs/is/src/isNegativeInteger.ts": "057d9558c855721041812d8bdaf049c5c70e4e350d2df6c5ecd5b6aa51ea5f8b",
+        "libs/is/src/isNumArrayAscending.ts": "d4794ad8a5e3e7d52b2ac2af03e1224c04dbba00f981132906cc3576a21ba094",
+        "libs/is/src/isObject.ts": "4e49bf5fd1197993252e12d8f3c3f6f5c5c888f60529fe3817baa41ccd8d2da6",
+        "libs/is/src/isOdd.ts": "957836720858c9618fb30ed9293f9a6d67868208e2d7ed2fec6edc1b5f1b937b",
+        "libs/is/src/isPosIntArray.ts": "1bc88baa736bb351a5f76fa0f31a43f7d451a2ad3b67024eac010e6ac61ff5d4",
+        "libs/is/src/isPositiveInteger.ts": "7aaa9c6c9719906da8b2dda48d42eb154624e7f0f11f6d945af2d9f31c6fc667",
+        "libs/is/src/isUniqueNumArrayAscending.ts": "fa4ff2258724a79c543f57626909317034581407746df62b85ad3d6b215b38bb"
+      },
+      "why": "TSDoc examples lose their code block; an IDE shows them the same"
+    }
+  ],
+  "@bemoje/map": [
+    {
+      "since": "c79e56db98a74fdc78381382200cc5adca331d97",
+      "files": {
+        "libs/map/src/ExtMap.ts": "d0b5b1bf4b1b4af01c22f58f2db5ac3a472d455df2cfef1ae6f7b5f3713e3fb8",
+        "libs/map/src/entriesArray.ts": "d6d6df29b193a7925b555897125aa71ba434ceac9bdca92d3c37f441b4860b50",
+        "libs/map/src/keysArray.ts": "72d48f9e4dc4d0b3046efddce00089ddcd7ff2fa95655504db0ac6c12c64aafc",
+        "libs/map/src/mapReverse.ts": "e92ef37a32c2246338f290968d0607575a19a7f7131c32bb506668cb8022ed6b",
+        "libs/map/src/mapSort.ts": "6031cedbab68c5a3f11d35c0f4ba95c80c17cbd75183d1c926bcca2cb6689b6f",
+        "libs/map/src/sortByKeys.ts": "8dfc88bf763172b200e267fdc1a72279aa5d845da987b7b00219eb1a14c28efd",
+        "libs/map/src/sortByValues.ts": "38a73890d6fe0c0f43ae1f9e571f6c1f0b2a48f8209fce237c7eedcbc03b2d8d",
+        "libs/map/src/toMap.ts": "b76e16d368cbb7d81b6f9e7c05b78cd227758353ed76b91dff165f807cda6e7f",
+        "libs/map/src/valuesArray.ts": "2482786035dbd601c4571a38cb3d93d9fadcc181de0b5956212cbe2535d5df7b"
+      },
+      "why": "TSDoc examples lose their code block; an IDE shows them the same"
+    }
+  ],
+  "@bemoje/node": [
+    {
+      "since": "4e625dbf9219f57348cc99d7e3abcfa621152e10",
+      "files": {
+        "libs/node/src/streamToString.ts": "a8923625ba300e1aed9f68b9e20ce584e7e6e61e70616c192ee0c8bacf4e8e53"
+      },
+      "why": "TSDoc examples lose their code block; an IDE shows them the same"
+    }
+  ],
+  "@bemoje/number": [
+    {
+      "since": "28dd6f87dc6d9db5f6d693ae3f9be21c0d58882a",
+      "files": {
+        "libs/number/src/NumberFormatter.ts": "4bb74dbe8174362bef590cd5da9b38b5354f5b486fe3b69cda90401d5d223dce",
+        "libs/number/src/round.ts": "5e58b2524e6a7fee7a47ad721a91285b40116e8cf456be7cffd3800cdae49810",
+        "libs/number/src/roundDown.ts": "863e6cb01f04c40e78f89004e70160dd622c52d1cad1adc533647cbe168d8fbe",
+        "libs/number/src/roundToNearest.ts": "0aa9567e7721fbf6de7abd1a2e3188a7ff12baf5f2ab71c9131bfb64d293fa45",
+        "libs/number/src/roundUp.ts": "092d81642643d762616f5f38bcdc20facd9e03111d7511c4ab11de164555c06c",
+        "libs/number/src/roundWith.ts": "51b7e68eff4067319cc907d4686d2e01d7c33d225cdb863ec2d4d8dfd5fd94e5"
+      },
+      "why": "TSDoc examples lose their code block; an IDE shows them the same"
     }
   ],
   "@bemoje/os": [
@@ -26,6 +126,15 @@
       "why": "The tsup.config.ts imports the root config by its new name (tsup.config.ts, was tsup.config.base.ts); the build is the same."
     }
   ],
+  "@bemoje/regex": [
+    {
+      "since": "28dd6f87dc6d9db5f6d693ae3f9be21c0d58882a",
+      "files": {
+        "libs/regex/src/rexec.ts": "a728fae849d069da7de7ae11dba391f7b72e9b146556526de7ddd6d66fb3dd32"
+      },
+      "why": "TSDoc examples lose their code block; an IDE shows them the same"
+    }
+  ],
   "@bemoje/run": [
     {
       "since": "4e625dbf9219f57348cc99d7e3abcfa621152e10",
@@ -35,6 +144,60 @@
       "why": "prepareToEndChildTree: TSDoc only, says that cleanup: false does not keep the tree on Windows"
     }
   ],
+  "@bemoje/spreadsheet": [
+    {
+      "since": "4e625dbf9219f57348cc99d7e3abcfa621152e10",
+      "files": {
+        "libs/spreadsheet/src/A1ToColRow.ts": "1ecfff86242edbe585df8471dc2b808abffd209ec9e6b1064cec68da3703f29b",
+        "libs/spreadsheet/src/colRowToA1.ts": "09ee1d2ad25c998e49286e38fff819573c62d4df42cec279f9578c1c08180f28",
+        "libs/spreadsheet/src/colToLetter.ts": "c66ccf39c22538059104b3dd49cc2684dda49fb143cf6b474a64b871fdba1750",
+        "libs/spreadsheet/src/letterToCol.ts": "872f92e5be09b5fa8e569a1d21498e52af6ec50b60430c3c867a38eeb1341f64"
+      },
+      "why": "TSDoc examples lose their code block; an IDE shows them the same"
+    }
+  ],
+  "@bemoje/string": [
+    {
+      "since": "4e625dbf9219f57348cc99d7e3abcfa621152e10",
+      "files": {
+        "libs/string/src/strCountCharOccurances.ts": "1ab4d484023f50cbf5d7b99354e9dd428c2328c5bbf9a6d4069dcc5e5a61c61d",
+        "libs/string/src/strCountChars.ts": "621b6c733abb5fe213390104f465e8f0ec4219809719489ca40eaaf2e4cc6fe3",
+        "libs/string/src/strEnsureEndsWith.ts": "4544889fa304da6b15cfc4546ba5e966a214363e2febe047596180fcd2dc4d95",
+        "libs/string/src/strEnsureStartsWith.ts": "3ab587d25899138c6aa1559d22210597eae408c8498576ffb1602b0bba2d24cb",
+        "libs/string/src/strIsLowerCase.ts": "5142194c5f64e3e8df063a2347f38c98228e536201162ffbd9239253ca89516c",
+        "libs/string/src/strIsMultiLine.ts": "efc659e6ffd72a33ef617250f7a8ceba0632305fd5ecdf6ff26ee2d9cb237e2f",
+        "libs/string/src/strIsUpperCase.ts": "a37d6162fbc4dad25009d162107b2910af26e58a4ca4b7bce65032447a3d0391",
+        "libs/string/src/strNoConsecutiveWhitespace.ts": "fb689a41377dfc24be0eba338620e3e31b4db43bec522ad5692789e99e8ff509",
+        "libs/string/src/strParseBoolean.ts": "ef3c78b198e19d758999beea9db812f016c1813bebb3ca9986bf176d11e76a7d",
+        "libs/string/src/strPrependLines.ts": "5b6cd4ac7af5582e98fc5e7649732b24352d0eaac897f53f8fa1bf602d53cf00",
+        "libs/string/src/strRemoveDuplicateChars.ts": "82eb4eaa1458551c39443da885d20c06f5c179b385b69067d9c3e3573f49066a",
+        "libs/string/src/strRemoveEmptyLines.ts": "f704e9daec32e8dd0333f33fc446eb83e14c6b76742891da6c1e2281992d594a",
+        "libs/string/src/strRemoveFirstAndLastLine.ts": "d20fa9596a4bb2931f20b3e813fd93ba86e9a1804162caf9de257e548f266418",
+        "libs/string/src/strRemoveNewLines.ts": "56b14f5bd5c5a8da44100c68d7d2079ef151af2c3baa1eb1199890103872e6a8",
+        "libs/string/src/strRepeat.ts": "c43969347ec3e430590d8d0f17b2746524b5e54fed3397a0c04a96aa792b64d8",
+        "libs/string/src/strReplaceAll.ts": "55cc40da7bacc987b4cc6b5aef95ac54f9be6d26c84688410fa2157fd0ce8e03",
+        "libs/string/src/strSortChars.ts": "de564a02ea3c8d8394ccf33a4309e8d4dea95c7aabefbea1708f6c11b05b1e32",
+        "libs/string/src/strSplitAndTrim.ts": "15b41844e827b5e9974008e4627dd543492d95e4dd1ad2ef50806be36f66cd7e",
+        "libs/string/src/strSplitCamelCase.ts": "c34364faf3e0c50aae6c475a3e22d838da082d75dc8c7c3d1b96d692d2d7b051",
+        "libs/string/src/strToCharCodes.ts": "e4a5d075bda81bbe5bfc160522ad04869acfbe0e67c20e6f2f49579f7d38151d",
+        "libs/string/src/strToCharSet.ts": "c26f7010b3a2010874c3fd0d52d41d1dcc1d736ef3fec8250a872f424343dd62",
+        "libs/string/src/strToSortedCharSet.ts": "625ac8ed27fc95510689f0c1cce29d10f06cdddad459c8bd54e38d7a42ac98b9",
+        "libs/string/src/strTrimLines.ts": "cb970e272c8f65e71a1e2af975e3f5aa8ed4c12f86d8cbe01727e0eab85f408a",
+        "libs/string/src/strTrimLinesLeft.ts": "166126b1db293b00621ae696701d6757bc7ca7ebfdc7ab635c070bd005a854f5",
+        "libs/string/src/strTrimLinesRight.ts": "bb6a0b105c9cb7c9b16eed3771c23d22d98a59935e8ff3219c76f616567c5a86",
+        "libs/string/src/strUnwrap.ts": "1e4654fb28ee6c9c40daaced4dfb2d40ef01af316feb6c3ea8dce02430f1cd8b",
+        "libs/string/src/strWrapBetween.ts": "7952b439136a18b756b1a1b252578158b53dd126cb69c5f67a7e289624622062",
+        "libs/string/src/strWrapIn.ts": "0e2ba6c77f3a724a7c06a49073be74a3938c01e8218d589a9690db03360156bd",
+        "libs/string/src/strWrapInAngleBrackets.ts": "8a97e1a3a84d66c70b5946f410edee51defafea75faca8a399d4239fa3e5c4cc",
+        "libs/string/src/strWrapInBraces.ts": "48a783b68c3311c73d767b21ecb2fef77ee35c1b0ad1c4e9656b97a692c8f00e",
+        "libs/string/src/strWrapInBrackets.ts": "980b01b781ad4339e591aabf5286e3256867b0e5aafeaa84095fe93531171d7b",
+        "libs/string/src/strWrapInDoubleQuotes.ts": "c376eb8869abc617d0b259dc4980e4e2d64eb7c91f804d6a72964a1e1cc6fa83",
+        "libs/string/src/strWrapInParenthesis.ts": "236238d68b9b2c2e8b9849355c90fb68ca1b5075dee551061be6b27a1654ceea",
+        "libs/string/src/strWrapInSingleQuotes.ts": "29e715266847175abc88fe69f836b29326e0f535197063deb15dc26406663f08"
+      },
+      "why": "TSDoc examples lose their code block; an IDE shows them the same"
+    }
+  ],
   "@bemoje/tags": [
     {
       "since": "28dd6f87dc6d9db5f6d693ae3f9be21c0d58882a",
@@ -42,6 +205,40 @@
         "libs/tags/src/isTagged.ts": "eb468f9dba8531fb256ec53094fbcf89ffdc92473cd8e3b15586bf31476352ac"
       },
       "why": "A TSDoc example names the playground by its new path, dev/playground; the code is the same."
+    },
+    {
+      "since": "28dd6f87dc6d9db5f6d693ae3f9be21c0d58882a",
+      "files": {
+        "libs/tags/src/and.ts": "2478f6a128d5074e41e4af506ce48e8b9dfcda5df9720a06c6c2d990fd03b4fa",
+        "libs/tags/src/defineTags.ts": "cf0106373845cbb642f155d062767108b07d655fda546a54dfa9b0b199a60030",
+        "libs/tags/src/filesTagged.ts": "b9673e2076ea4014b15d6d249f739def670a7acf7ec890094322241580af704f",
+        "libs/tags/src/formatTagDefinition.ts": "158f43bca775a0319be7f050038b1151eb7654d91c32e4fdbabb2c24c18f3a3f",
+        "libs/tags/src/globsOf.ts": "cd5a18e4b28a37d13a6fd7169517c0924dc12c273cbff75c84313c51237cca24",
+        "libs/tags/src/isTagged.ts": "a5a959dc988a3001fd6389bcc4dd65c66235e62ca75f2e5d05f7eb4b98b572fe",
+        "libs/tags/src/or.ts": "daaa19123643118e3b59129af73c30db41afdd1190d2c59ac923faa9e484c438",
+        "libs/tags/src/types/TagQuery.ts": "d17a4be32e2a3078276c3b49089443db929aac362b6d9054cf60fbeafa3890fa"
+      },
+      "why": "TSDoc examples lose their code block; an IDE shows them the same"
+    }
+  ],
+  "@bemoje/text": [
+    {
+      "since": "4e625dbf9219f57348cc99d7e3abcfa621152e10",
+      "files": {
+        "libs/text/src/splitSentences.ts": "b640081243236040fa45b1c44e0ee02750a2bb891c3bca49a3cc983917706659"
+      },
+      "why": "TSDoc examples lose their code block; an IDE shows them the same"
+    }
+  ],
+  "@bemoje/types": [
+    {
+      "since": "28dd6f87dc6d9db5f6d693ae3f9be21c0d58882a",
+      "files": {
+        "libs/types/src/types/AllKeys.ts": "e27c025f4c6c701353411d49232403a8cbbda400ccc2b33d6d5237b8876492b4",
+        "libs/types/src/types/CommonKeys.ts": "4b857d13a61e10c5093c3d03e6d93cd0fac7bee2690806ef71d09119bf360293",
+        "libs/types/src/types/ToMethod.ts": "44cdeb10981d554822a28d82c6faa7414757dc442c76b2117c80b61c3ce3b604"
+      },
+      "why": "TSDoc examples lose their code block; an IDE shows them the same"
     }
   ]
 }

@@ -5,13 +5,12 @@
  * @param value - The value to locate in the array.
  * @param comparator - A function that defines the sort order. If omitted, the array elements are converted to strings, then sorted according to each character's Unicode code point value.
  * @returns The index at which the value could be inserted into array to maintain the array's sorted order.
- * @example ```ts
+ * @example
  * const array = [1, 2, 3, 5, 6];
  * const value = 4;
  * const comparator = (a, b) => a - b;
  * const index = arrSortedLowerBound(array, value, comparator);
  * console.log(index); // Output: 3
- * ```
  */
 export function arrSortedInsertionIndex<T>(
   array: readonly T[],
