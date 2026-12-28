@@ -16,6 +16,7 @@ Type checking and validation utilities with composable validators and detailed e
 - [**createGteValidator**](./src/createGteValidator.ts): Creates a validator function that checks if a value is a number greater than or equal to the specified limit.
 - [**createLtValidator**](./src/createLtValidator.ts): Creates a validator function that checks if a value is a number less than the specified limit.
 - [**createLteValidator**](./src/createLteValidator.ts): Creates a validator function that checks if a value is a number less than or equal to the specified limit.
+- [**createValidator**](./src/createValidator.ts): A function of the predicate's name that validates as it does and has the validator methods. The predicate is not changed.
 - [**ensureThat**](./src/ensureThat.ts): Validates a value using the provided sync or async validator function(s). If validation fails, an error is thrown with details about the failure. Validators can return strings indicating the reason for failure, which will be included in the error message.
 - [**isArray**](./src/isArray.ts): Checks if the provided value is an array.
 - [**isChar**](./src/isChar.ts): Determines whether a string is a single character.

@@ -18,6 +18,8 @@ Higher-order function utilities for argument binding, context manipulation, spyi
 - [**thisProxy**](./src/thisProxy.ts): Returns a function that redirects or 'proxies' the 'this' context of the input function to a property of a given key.
 - [**thisify**](./src/thisify.ts): Converts a function to a class method by making the 'this' context the first argument.
 - [**transformReturnValue**](./src/transformReturnValue.ts): Wraps a function to transform its return value using a transform function.
+- [**tryCatch**](./src/tryCatch.ts): Executes a function and returns its result, or an Error instance if thrown.
+- [**tryCatchAsync**](./src/tryCatchAsync.ts): Executes an async function and returns its result, or an Error instance if thrown.
 - [**wrapMethods**](./src/wrapMethods.ts): Wrap methods, getters and setters of an object with custom logic.
 
 <!-- EXPORTS_END -->
