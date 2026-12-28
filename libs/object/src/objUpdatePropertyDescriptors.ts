@@ -8,7 +8,7 @@
  * const obj = { a: 1, b: 2 };
  * objUpdatePropertyDescriptors(obj, ['a', 'b'], (descriptor, property) => {
  *   descriptor.writable = true;
- *   return obj;
+ *   return descriptor;
  * });
  */
 export function objUpdatePropertyDescriptors<V>(
