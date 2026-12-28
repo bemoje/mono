@@ -322,8 +322,12 @@ export const cli = new Command('devkit')
 
       .addCommand('pp | prepush', (cmd) => {
         return cmd
-          .setSummary('Run the tests that the changes since the last push affect.')
-          .setDescription('Every test when the branch has no upstream. Otherwise as vitest precommit.')
+          .setSummary(
+            'Run the tests that the changes since the last push affect, on a work branch all its changes.'
+          )
+          .setDescription(
+            'On dev and main, the changes are those since the commit in common with the upstream. On any other branch, those since the commit in common with origin/dev, pushed or not. Every test when there is no such upstream or origin/dev. Otherwise as vitest precommit.'
+          )
           .setAction(
             async (ctx): Promise<void> => {
               return await (await import('./commands/vitest_prepush')).vitestPrepushAction(ctx)
@@ -762,11 +766,11 @@ function addStateReports<O extends Options, S extends SubCommands>(reports: Comm
         .setSummary('Print the files changed since the last commit or push, and the tests the gate runs for them.')
         .setDescription(
           'The files are those of `yarn precommit` (since the last commit), or with --since-push those of `yarn prepush`. The tests are chosen as `vitest precommit` and `vitest prepush` choose them. With --json: { files, tests }.',
-          'With --since-push and no upstream branch, the last push is not known: no file is listed, a warning says so, and every test is listed, as prepush runs them.',
+          'With --since-push and nothing to compare with (dev or main with no upstream, another branch with no origin/dev), no file is listed, a warning says so, and every test is listed, as prepush runs them.',
           'A report: exits with 0 whatever it finds.'
         )
         .addOption('-p, --since-push', {
-          description: 'Since the last push, in place of the last commit.',
+          description: 'Since the last push, on a work branch since origin/dev, in place of the last commit.',
         })
         .setAction(
           async (ctx): Promise<void> => {

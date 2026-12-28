@@ -76,7 +76,7 @@ The scripts of the root [`package.json`](/package.json), beside the [gates](#gat
 ### Gates
 
 - `yarn precommit`, before a commit: the cleanup, missing dependencies, constraints, ESLint, Prettier, the changesets (it fails while a published workspace needs one, uncommitted changes included, so write the changeset first), the typecheck (which also fails on an import of what this checkout does not have, as a worktree inside the main checkout finds it there), and the tests that the changes since the last commit affect. It rewrites files, so commit after it.
-- `yarn prepush`, before a push: `precommit` with the install, the READMEs, knip, the search for dead files (a file that nothing uses but its own tests), the platform check and the search for tests that are not written yet (`it.todo`), and the tests that the changes since the last push affect (all of them with no upstream).
+- `yarn prepush`, before a push: `precommit` with the install, the READMEs, knip, the search for dead files (a file that nothing uses but its own tests), the platform check and the search for tests that are not written yet (`it.todo`), and the tests that the changes affect: on `dev` and `main` those since the last push, on any other branch all that its pull request brings into `dev`, pushed or not (since the commit it has in common with `origin/dev`). With no upstream, or no `origin/dev`, every test runs.
 - `yarn prepublish`, before a release, once `prepush` passes: `prepush` with the caches cleared and all the tests, with coverage.
 
 Each gate is a bash script of [`scripts/`](/scripts) with the exact list, one step a line: [`precommit.sh`](/scripts/precommit.sh), [`prepush.sh`](/scripts/prepush.sh), [`prepublish.sh`](/scripts/prepublish.sh). So a gate needs bash, which [Git for Windows](https://gitforwindows.org/) gives. `yarn precommit` runs its script through [`yarn work gate precommit`](/dev/work#commands), and so for the others: the same flags, output and exit code, and the run is recorded, so the site of the work app shows a gate that runs. A gate runs its steps with `yarn dk run`: in one process, in order, stopping at the first that fails. Each step fixes what it can; there is no `--fix`.
@@ -122,7 +122,7 @@ ESLint lints a file that had a message every run, and one that came out with no 
 - `vitest` - Run the tests: those a change affects, all of them with coverage, or selected files.
   - `run` - Run selected test files
   - `precommit` - Run the tests that the changes since the last commit affect.
-  - `prepush` - Run the tests that the changes since the last push affect.
+  - `prepush` - Run the tests that the changes since the last push affect, on a work branch all its changes.
   - `prepublish` - Run all the tests with coverage, and check that every file is covered in full.
   - `open-coverage` - Open the coverage report of the last run with coverage.
 - `outdated` - List the dependencies of every workspace that have a newer version, by npm outdated.
