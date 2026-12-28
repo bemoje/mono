@@ -145,6 +145,38 @@ describe(addFilesOfPATH.name, () => {
     })
   })
 
+  describe('an app execution alias of Windows', () => {
+    const local = makeTempDir('addFilesOfPATH-alias', { 'Microsoft/WindowsApps/tool': '', 'target/x': '' })
+    const aliasPath = `${local}/Microsoft/WindowsApps/winget.exe`
+    // A test cannot make an alias: a junction is a link too, and following it is made to fail as following one does
+    fs.symlinkSync(`${local}/target`, aliasPath, 'junction')
+    afterAll(() => {
+      return fs.rmSync(local, { recursive: true, force: true })
+    })
+
+    /** Adds the files of the PATH that has the alias to a build of its own. */
+    function addAliased(): string[] {
+      vi.stubEnv('PATH', `${local}/Microsoft/WindowsApps`)
+      const config = testConfig()
+      const build: IndexBuild = { config, filter: new PathFilter(config, () => {}), log: () => {}, fspaths: [] }
+      addFilesOfPATH(build)
+      return build.fspaths.sort()
+    }
+
+    it('should add it, though it cannot be followed', () => {
+      failFsCall('statSync', aliasPath, 'EACCES')
+      expect(addAliased()).toEqual([`${local}/Microsoft/WindowsApps/tool`, aliasPath])
+    })
+
+    it.each(['ENOENT', 'EPERM', 'UNKNOWN'])(
+      'should not add a link beside the aliases whose target cannot be read (%s)',
+      (code) => {
+        failFsCall('statSync', aliasPath, code)
+        expect(addAliased()).toEqual([`${local}/Microsoft/WindowsApps/tool`])
+      }
+    )
+  })
+
   it('should add nothing for a PATH without directories', () => {
     expect(add([]).fspaths).toEqual([])
     expect(add(['nosuch']).fspaths).toEqual([])

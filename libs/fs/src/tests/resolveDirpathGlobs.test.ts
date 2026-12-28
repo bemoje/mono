@@ -69,11 +69,79 @@ describe(resolveDirpathGlobs.name, () => {
     expect(resolveDirpathGlobs([`${base}/links/dead`])).toEqual([])
   })
 
-  it('should leave out a folder that there is no right to resolve', () => {
-    for (const code of ['EPERM', 'EACCES']) {
+  it('should leave out a folder that cannot be read', () => {
+    for (const code of ['EPERM', 'EACCES', 'EBUSY', 'UNKNOWN', 'ENOTCONN', 'ESTALE', 'EHOSTDOWN']) {
       failRealpathOnce(code)
       expect(resolveDirpathGlobs([`${base}/apps`])).toEqual([])
     }
+  })
+
+  describe('onUnresolvable', () => {
+    /** What `resolveDirpathGlobs` told of, as the path and the code of the error. */
+    function toldOf(globs: string[]): [string, unknown][] {
+      const told: [string, unknown][] = []
+      resolveDirpathGlobs(globs, (dirpath, error) => {
+        told.push([dirpath, (error as NodeJS.ErrnoException).code])
+      })
+      return told
+    }
+
+    it('should be told of a match that cannot be read, and of no other', () => {
+      failRealpathOnce('EPERM')
+      const told = toldOf([`${base}/libs/*`])
+      expect(told).toEqual([[`${base}/libs/c`, 'EPERM']])
+    })
+
+    it('should be told of a link that leads to nothing or into a loop', () => {
+      expect(toldOf([`${base}/links/{dead,loop-a,loop-b}`]).sort()).toEqual([
+        [`${base}/links/dead`, 'ENOENT'],
+        [`${base}/links/loop-a`, 'ELOOP'],
+        [`${base}/links/loop-b`, 'ELOOP'],
+      ])
+    })
+
+    it('should be told nothing of a match that is no directory', () => {
+      vi.spyOn(fs.realpathSync, 'native').mockReturnValueOnce(`${base}/apps/file.txt`)
+      expect(toldOf([`${base}/apps`])).toEqual([])
+    })
+
+    it('should be told once of a named folder that is not matched, however it is written', () => {
+      expect(toldOf([`${base}/none`, `${base}/none/`, `${base}/apps/../none`])).toEqual([
+        [`${base}/none`, 'ENOENT'],
+      ])
+    })
+
+    it('should be told once of a folder that is both named and matched', () => {
+      vi.spyOn(fs.realpathSync, 'native').mockImplementation(() => {
+        throw Object.assign(new Error('EPERM'), { code: 'EPERM' })
+      })
+      expect(toldOf([`${base}/libs/c`, `${base}/libs/*`, `${base}/libs/c/`])).toEqual([
+        [`${base}/libs/c`, 'EPERM'],
+      ])
+      vi.restoreAllMocks()
+    })
+
+    it.each([
+      ['win32', 1],
+      ['linux', 2],
+    ])('should take names that differ in case for one folder on Windows alone (%s)', (platform, times) => {
+      const actual = process.platform
+      Object.defineProperty(process, 'platform', { value: platform })
+      try {
+        expect(toldOf([`${base}/none`, `${base}/NONE`])).toHaveLength(times)
+      } finally {
+        Object.defineProperty(process, 'platform', { value: actual })
+      }
+    })
+
+    it('should be told of a named folder that the glob cannot match, whatever the error', () => {
+      failRealpathOnce('EIO')
+      expect(toldOf([`${base}/none`])).toEqual([[`${base}/none`, 'EIO']])
+    })
+
+    it('should be told nothing of a glob with wildcards that matches nothing, or of a name written as a class', () => {
+      expect(toldOf([`${base}/none*`, `${base}/{none,nor}`, `${base}/data[[]1]`])).toEqual([])
+    })
   })
 
   it('should leave out a folder that became a file after it was matched', () => {

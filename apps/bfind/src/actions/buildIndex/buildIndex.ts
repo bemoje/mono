@@ -4,10 +4,9 @@ import { acquireIndexLock } from '../../indexStore/acquireIndexLock'
 import { addFilesOfPATH } from './addFilesOfPATH'
 import { configFile } from '../../config'
 import { limitAsync } from 'es-toolkit/promise/limitAsync'
-import { resolveDirpathGlobs } from '@bemoje/fs/resolveDirpathGlobs'
+import { resolveRootdirs } from './resolveRootdirs'
 import { saveIndex } from './saveIndex'
 import { summarizeBuild } from './summarizeBuild'
-import { tellUnreadableRootdirs } from './tellUnreadableRootdirs'
 import { walkDirectory } from './walkDirectory'
 
 /** How many of the root directories are walked at once. */
@@ -37,8 +36,7 @@ export async function buildIndex(opts: { counts?: boolean; json?: boolean } = {}
     const walk = limitAsync((dirpath: string) => {
       return walkDirectory(build, dirpath)
     }, WALKS_AT_ONCE)
-    tellUnreadableRootdirs(build)
-    await Promise.all(resolveDirpathGlobs(config.rootdirs).map(walk))
+    await Promise.all(resolveRootdirs(build).map(walk))
     if (config.rootdirsIncludePATH) {
       addFilesOfPATH(build)
     }

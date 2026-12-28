@@ -157,6 +157,37 @@ describe(buildIndex.name, () => {
     expect(printed.out).toEqual([expect.objectContaining({ filesIndexed: 2 })])
   })
 
+  it.each(['EACCES', 'EPERM', 'EBUSY', 'UNKNOWN'])(
+    'should index the other matches of a glob when one cannot be read (%s), and say which and why only when the config says so',
+    async (code) => {
+      const settings = { ...SETTINGS, rootdirs: [`${root}/*`] }
+      fs.outputJsonSync(CONFIG_FILEPATH, settings)
+      failRealpath(`${root}/node_modules`, code)
+      await buildIndex()
+      expect(indexed()).toEqual(['src/b.ts', 'src/c.md'])
+      expect(printed.out).toHaveLength(1)
+
+      printed.out = []
+      fs.outputJsonSync(CONFIG_FILEPATH, { ...settings, printScanErrors: true })
+      await buildIndex()
+      expect(printed.out).toEqual([
+        `Left out of rootdirs: ${code}: cannot resolve ${root}/node_modules`,
+        expect.objectContaining({ filesIndexed: 2 }),
+      ])
+    }
+  )
+
+  it('should tell once of a folder that rootdirs names and a glob matches', async () => {
+    const rootdirs = [`${root}/node_modules`, `${root}/*`, `${root}/node_modules/`]
+    fs.outputJsonSync(CONFIG_FILEPATH, { ...SETTINGS, rootdirs, printScanErrors: true })
+    failRealpath(`${root}/node_modules`, 'EPERM')
+    await buildIndex()
+    expect(printed.out).toEqual([
+      `Left out of rootdirs: EPERM: cannot resolve ${root}/node_modules`,
+      expect.objectContaining({ filesIndexed: 2 }),
+    ])
+  })
+
   it('should fail when a rootdirs entry fails in a way that is not expected', async () => {
     fs.outputJsonSync(CONFIG_FILEPATH, { ...SETTINGS, rootdirs: [`${root}/nosuch`], printScanErrors: true })
     failRealpath(`${root}/nosuch`, 'EIO')

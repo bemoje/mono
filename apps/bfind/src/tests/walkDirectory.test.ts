@@ -160,6 +160,16 @@ describe(walkDirectory.name, () => {
       vi.restoreAllMocks()
     })
 
+    it('should add an app execution alias of Windows, though it cannot be followed', async () => {
+      const local = makeTempDir('walkDirectory-alias', { 'Microsoft/WindowsApps/tool': '', 'target/x': '' })
+      const aliasPath = `${local}/Microsoft/WindowsApps/winget.exe`
+      fs.symlinkSync(`${local}/target`, aliasPath, 'junction')
+      failFsCall('statSync', aliasPath, 'EACCES')
+      expect((await walk(local)).build.fspaths).toContain(aliasPath)
+      vi.restoreAllMocks()
+      fs.rmSync(local, { recursive: true, force: true })
+    })
+
     it('should not add a link to nothing', async () => {
       expect((await walked()).found).not.toContain('link.nowhere')
     })

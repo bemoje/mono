@@ -1,12 +1,20 @@
 import fs from 'fs-extra'
 import { globSync } from 'glob'
 import { hasErrorCode } from './internal/hasErrorCode'
+import { hasMagic } from 'glob'
 import { isDeadPathError } from './internal/isDeadPathError'
 import { toError } from '@bemoje/object/toError'
+import { unescape } from 'glob'
 import upath from 'upath'
 
-/** The codes of the errors for a path that the user has no right to resolve. */
-const NO_RIGHT_CODES = ['EACCES', 'EPERM'] as const
+/**
+ * The codes of the errors for what is there and cannot be read: no right to it, in use, or on a drive or share that
+ * cannot be reached (`UNKNOWN` on Windows).
+ */
+const UNREADABLE_CODES = ['EACCES', 'EPERM', 'EBUSY', 'UNKNOWN', 'ENOTCONN', 'ESTALE', 'EHOSTDOWN'] as const
+
+/** Told of a directory that is left out for an error. */
+type OnUnresolvable = (dirpath: string, error: Error) => void
 
 /**
  * The directories that the globs match, without those inside another of them, sorted: as roots to walk, which then
@@ -14,16 +22,30 @@ const NO_RIGHT_CODES = ['EACCES', 'EPERM'] as const
  * directory on Windows. A path is a glob too, unless its name has glob syntax: `data[1]` is written `data[[]1]`. On
  * Windows a backslash is a path separator, not an escape. A relative glob is taken from the current working directory.
  * Left out is what a glob matches but is no directory to walk: a link that leads to nothing, to a file or into a loop,
- * and a directory that there is no right to resolve, as `System Volume Information` on Windows.
+ * and a directory that cannot be read: there is no right to it, as to `System Volume Information` on Windows, it is in
+ * use, or its share cannot be reached.
+ *
+ * `onUnresolvable` is told of each directory left out for an error, and of one named without wildcards that fails so
+ * that the glob does not even match it.
  */
-export function resolveDirpathGlobs(globs: readonly string[]): string[] {
-  const dirpaths = globSync(
+export function resolveDirpathGlobs(
+  globs: readonly string[],
+  onUnresolvable: OnUnresolvable = () => {}
+): string[] {
+  const matches = globSync(
     globs.map((glob) => {
       return `${glob}/`
     }),
     { dot: true, windowsPathsNoEscape: process.platform === 'win32' }
   )
-  const unique = [...new Set(dirpaths.flatMap(resolveDirpath))]
+  const unique = [
+    ...new Set(
+      matches.flatMap((match) => {
+        return resolveDirpath(match, onUnresolvable)
+      })
+    ),
+  ]
+  tellUnmatched(globs, matches, onUnresolvable)
   return unique
     .filter((dirpath) => {
       return !unique.some((other) => {
@@ -34,14 +56,54 @@ export function resolveDirpathGlobs(globs: readonly string[]): string[] {
 }
 
 /** The directory as written on disk, or none where there is no directory to walk. */
-function resolveDirpath(dirpath: string): string[] {
+function resolveDirpath(dirpath: string, onUnresolvable: OnUnresolvable): string[] {
   try {
     const resolved = fs.realpathSync.native(dirpath)
     return fs.statSync(resolved).isDirectory() ? [upath.toUnix(resolved)] : []
   } catch (error) {
-    if (isDeadPathError(error) || hasErrorCode(error, NO_RIGHT_CODES)) {
-      return []
+    const failure = toError(error)
+    if (!isDeadPathError(failure) && !hasErrorCode(failure, UNREADABLE_CODES)) {
+      throw failure
     }
-    throw toError(error)
+    onUnresolvable(upath.resolve(dirpath), failure)
+    return []
   }
+}
+
+/** Tells why a directory that is named without wildcards and not matched fails: the glob says nothing of it. */
+function tellUnmatched(globs: readonly string[], matches: string[], onUnresolvable: OnUnresolvable): void {
+  const matched = new Set(matches.map(toDirpathKey))
+  const named = new Map(
+    namedDirpaths(globs).map((dirpath) => {
+      return [toDirpathKey(dirpath), dirpath]
+    })
+  )
+  for (const [key, dirpath] of named) {
+    if (matched.has(key)) {
+      continue
+    }
+    try {
+      fs.statSync(fs.realpathSync.native(dirpath))
+    } catch (error) {
+      onUnresolvable(dirpath, toError(error))
+    }
+  }
+}
+
+/** The absolute paths of the globs that name one directory, as they have no wildcards. */
+function namedDirpaths(globs: readonly string[]): string[] {
+  const options = { magicalBraces: true, windowsPathsNoEscape: process.platform === 'win32' }
+  return globs
+    .filter((glob) => {
+      return !hasMagic(glob, options)
+    })
+    .map((glob) => {
+      return upath.resolve(unescape(glob, options))
+    })
+}
+
+/** The same for every way to write the path of one directory. */
+function toDirpathKey(dirpath: string): string {
+  const absolute = upath.resolve(dirpath)
+  return process.platform === 'win32' ? absolute.toLowerCase() : absolute
 }
