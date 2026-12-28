@@ -187,6 +187,24 @@ describe(mapAsync.name, () => {
     expect(mapAsync.iterable).toBe(mapIterableAsync)
   })
 
+  it('should make values of a Set that map to the same one a single value', async () => {
+    const result = await mapAsync(new Set([1, 2, 3]), (value) => {
+      return value % 2
+    })
+    expect([...result]).toEqual([1, 0])
+  })
+
+  it('should start no mapper of an array or a Set after one that throws synchronously', async () => {
+    const seen: number[] = []
+    const refuse = (value: number): number => {
+      seen.push(value)
+      throw new Error('refused')
+    }
+    await expect(mapAsync([1, 2], refuse)).rejects.toThrow('refused')
+    await expect(mapAsync(new Set([1, 2]), refuse)).rejects.toThrow('refused')
+    expect(seen).toEqual([1, 1])
+  })
+
   describe('types', () => {
     it('should infer the result for each kind of collection', () => {
       typeOnly(() => {

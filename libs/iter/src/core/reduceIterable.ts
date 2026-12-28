@@ -1,5 +1,4 @@
-import { reduceWith } from '../internal/reduceWith'
-import { enumerate } from '../internal/enumerate'
+import type { Callback } from '../internal/Callback'
 
 /**
  * Reduces, as `Array.prototype.reduce`: with no first value from the first on; an empty input then throws a
@@ -14,10 +13,11 @@ export function reduceIterable<T, R>(
   reducer: (accumulator: R, value: T, index: number) => R,
   initial: R
 ): R
-export function reduceIterable<T, R>(
-  iterable: Iterable<T>,
-  reducer: (accumulator: R, value: T, index: number) => R,
-  ...initial: [] | [R]
-): R {
-  return reduceWith(enumerate(iterable), reducer, initial)
+export function reduceIterable(
+  iterable: Iterable<unknown>,
+  ...rest: [reducer: Callback, initial?: unknown]
+): unknown {
+  const iterator = Iterator.from(iterable)
+  // The arguments as they were given: a first value of `undefined` is not the same as none
+  return Reflect.apply(iterator.reduce, iterator, rest)
 }

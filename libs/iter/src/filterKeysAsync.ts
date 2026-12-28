@@ -1,11 +1,8 @@
-import { callForm } from './internal/callForm'
-import { filterMapKeysAsync } from './core/filterMapKeysAsync'
-import { filterObjectKeysAsync } from './core/filterObjectKeysAsync'
-
-const FORMS = {
-  map: filterMapKeysAsync,
-  object: filterObjectKeysAsync,
-}
+import type { Callback } from './internal/Callback'
+import { KINDS } from './internal/KINDS'
+import { filterArrayAsync } from './core/filterArrayAsync'
+import { kindOf } from './internal/kindOf'
+import { onPairKey } from './internal/onPairKey'
 
 /**
  * Keeps the entries whose key the awaited predicate holds for. For a Map or a plain object.
@@ -30,6 +27,16 @@ export function filterKeysAsync<T extends object>(
   ) => boolean | PromiseLike<boolean>,
   options?: { concurrency?: number }
 ): Promise<Partial<T>>
-export async function filterKeysAsync(collection: object, ...rest: unknown[]): Promise<unknown> {
-  return await callForm(filterKeysAsync, FORMS, collection, rest)
+export async function filterKeysAsync(
+  collection: object,
+  predicate: Callback,
+  options?: { concurrency?: number }
+): Promise<unknown> {
+  const kind = kindOf('filterKeysAsync', filterKeysAsync, collection, [KINDS.map, KINDS.object])
+  const pairs = await filterArrayAsync(
+    Array.from(kind.pairs(collection)),
+    onPairKey(predicate, collection),
+    options
+  )
+  return kind.of(pairs)
 }

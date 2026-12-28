@@ -1,24 +1,7 @@
-import { callForm } from './internal/callForm'
+import { KINDS } from './internal/KINDS'
 import { concatAsyncIterables } from './core/concatAsyncIterables'
 import { concatIterables } from './core/concatIterables'
-import { concatMaps } from './core/concatMaps'
-import { concatObjects } from './core/concatObjects'
-
-const FORMS = {
-  array: (...arrays: unknown[][]) => {
-    // concat, not flat, keeps a hole
-    return ([] as unknown[]).concat(...arrays)
-  },
-  map: concatMaps,
-  set: (...sets: ReadonlySet<unknown>[]) => {
-    return new Set(
-      sets.flatMap((set) => {
-        return [...set]
-      })
-    )
-  },
-  object: concatObjects,
-}
+import { kindOf } from './internal/kindOf'
 
 /**
  * One new collection of several of one kind. A later key is over an earlier one. Collections of different element types give the union. For an array, a Map, a Set or a plain object. `concat.iterables` and `concat.asyncIterables` take those.
@@ -51,8 +34,16 @@ export function concat<T extends object>(
   first: T & { [Symbol.iterator]?: never },
   ...rest: (T & { [Symbol.iterator]?: never })[]
 ): T
-export function concat(first: object, ...rest: unknown[]): unknown {
-  return callForm(concat, FORMS, first, rest)
+export function concat(first: object, ...rest: object[]): unknown {
+  const kind = kindOf('concat', concat, first)
+  if (kind === KINDS.array) {
+    // concat, not flat, keeps a hole
+    return ([] as unknown[]).concat(first, ...rest)
+  }
+  const pairs = [first, ...rest].map((collection) => {
+    return kind.pairs(collection)
+  })
+  return kind.of(concatIterables(...pairs))
 }
 concat.iterables = concatIterables
 concat.asyncIterables = concatAsyncIterables

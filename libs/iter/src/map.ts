@@ -1,18 +1,10 @@
-import { callForm } from './internal/callForm'
+import type { Callback } from './internal/Callback'
+import type { Pair } from './internal/Pair'
+import { KINDS } from './internal/KINDS'
+import { kindOf } from './internal/kindOf'
 import { mapAsyncIterable } from './core/mapAsyncIterable'
 import { mapIterable } from './core/mapIterable'
-import { mapMap } from './core/mapMap'
-import { mapObject } from './core/mapObject'
-import { mapSet } from './core/mapSet'
-
-const FORMS = {
-  array: (array: unknown[], mapper: never) => {
-    return array.map(mapper)
-  },
-  map: mapMap,
-  set: mapSet,
-  object: mapObject,
-}
+import { onPair } from './internal/onPair'
 
 /**
  * A new collection of the same kind, each value what the mapper gives. For an array, a Map, a Set or a plain object. `map.iterable` and `map.asyncIterable` take those.
@@ -27,8 +19,16 @@ export function map<T extends object, R>(
   object: T & { [Symbol.iterator]?: never },
   mapper: (value: T[keyof T & string], key: keyof T & string, object: T) => R
 ): { [K in keyof T & string]: R }
-export function map(collection: object, ...rest: unknown[]): unknown {
-  return callForm(map, FORMS, collection, rest)
+export function map(collection: object, mapper: Callback): unknown {
+  const kind = kindOf('map', map, collection)
+  if (kind === KINDS.array) {
+    return (collection as unknown[]).map(mapper)
+  }
+  const mapValue = onPair(mapper, collection)
+  const pairs = mapIterable(kind.pairs(collection), (pair): Pair => {
+    return [pair[0], mapValue(pair)]
+  })
+  return kind.of(pairs)
 }
 map.iterable = mapIterable
 map.asyncIterable = mapAsyncIterable

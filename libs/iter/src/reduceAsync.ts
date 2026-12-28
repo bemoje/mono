@@ -1,16 +1,7 @@
-import { callForm } from './internal/callForm'
-import { reduceArrayAsync } from './core/reduceArrayAsync'
+import type { Callback } from './internal/Callback'
+import { kindOf } from './internal/kindOf'
 import { reduceIterableAsync } from './core/reduceIterableAsync'
-import { reduceMapAsync } from './core/reduceMapAsync'
-import { reduceObjectAsync } from './core/reduceObjectAsync'
-import { reduceSetAsync } from './core/reduceSetAsync'
-
-const FORMS = {
-  array: reduceArrayAsync,
-  map: reduceMapAsync,
-  set: reduceSetAsync,
-  object: reduceObjectAsync,
-}
+import { reduceWithAsync } from './internal/reduceWithAsync'
 
 /**
  * Reduces to one value with an awaited reducer, one step after another. For an array, a Map, a Set or a plain object. `reduceAsync.iterable` takes that.
@@ -101,7 +92,18 @@ export function reduceAsync<T extends object, R>(
   ) => R | PromiseLike<R>,
   initial: R
 ): Promise<R>
-export async function reduceAsync(collection: object, ...rest: unknown[]): Promise<unknown> {
-  return await callForm(reduceAsync, FORMS, collection, rest)
+export async function reduceAsync(
+  collection: object,
+  reducer: Callback,
+  ...initial: [] | [unknown]
+): Promise<unknown> {
+  const kind = kindOf('reduceAsync', reduceAsync, collection)
+  return await reduceWithAsync(
+    kind.pairs(collection),
+    (accumulator, value, key, ctx) => {
+      return reducer(accumulator, value, key, collection, ctx)
+    },
+    initial
+  )
 }
 reduceAsync.iterable = reduceIterableAsync

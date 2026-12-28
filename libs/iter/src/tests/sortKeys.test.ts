@@ -113,6 +113,20 @@ describe(sortKeys.name, () => {
     }).toThrow(TypeError)
   })
 
+  it('should keep an own __proto__ key of an object as an own key', () => {
+    const object = JSON.parse('{"b":1,"__proto__":0,"a":2}') as Record<string, number>
+    const result = sortKeys(object)
+    expect(Object.keys(result)).toEqual(['__proto__', 'a', 'b'])
+    expect(Object.getPrototypeOf(result)).toBe(Object.prototype)
+  })
+
+  it('should put keys of an object that look like whole numbers first', () => {
+    const result = sortKeys({ a: 0, 1: 1, 2: 2, b: 3 }, (a, b) => {
+      return b.localeCompare(a)
+    })
+    expect(Object.keys(result)).toEqual(['1', '2', 'b', 'a'])
+  })
+
   describe('types', () => {
     it('should infer the result for each kind of collection', () => {
       typeOnly(() => {

@@ -1,18 +1,9 @@
-import { callForm } from './internal/callForm'
+import type { Callback } from './internal/Callback'
+import { KINDS } from './internal/KINDS'
 import { findInAsyncIterable } from './core/findInAsyncIterable'
 import { findInIterable } from './core/findInIterable'
-import { findInMap } from './core/findInMap'
-import { findInObject } from './core/findInObject'
-import { findInSet } from './core/findInSet'
-
-const FORMS = {
-  array: (array: unknown[], predicate: never) => {
-    return array.find(predicate)
-  },
-  map: findInMap,
-  set: findInSet,
-  object: findInObject,
-}
+import { kindOf } from './internal/kindOf'
+import { onPair } from './internal/onPair'
 
 /**
  * The first value the predicate holds for, or `undefined`. A type guard narrows. For an array, a Map, a Set or a plain object. `find.iterable` and `find.asyncIterable` take those.
@@ -49,8 +40,11 @@ export function find<T extends object>(
   object: T & { [Symbol.iterator]?: never },
   predicate: (value: T[keyof T & string], key: keyof T & string, object: T) => boolean
 ): T[keyof T & string] | undefined
-export function find(collection: object, ...rest: unknown[]): unknown {
-  return callForm(find, FORMS, collection, rest)
+export function find(collection: object, predicate: Callback): unknown {
+  const kind = kindOf('find', find, collection)
+  return kind === KINDS.array
+    ? (collection as unknown[]).find(predicate)
+    : findInIterable(kind.pairs(collection), onPair(predicate, collection))?.[1]
 }
 find.iterable = findInIterable
 find.asyncIterable = findInAsyncIterable

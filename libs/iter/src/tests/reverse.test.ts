@@ -97,6 +97,18 @@ describe(reverse.name, () => {
     expect(reverse.asyncIterable).toBe(reverseAsyncIterable)
   })
 
+  it('should keep an own __proto__ key of an object as an own key', () => {
+    const object = JSON.parse('{"b":1,"__proto__":0,"a":2}') as Record<string, number>
+    const result = reverse(object)
+    expect(Object.keys(result)).toEqual(['a', '__proto__', 'b'])
+    expect(Object.getPrototypeOf(result)).toBe(Object.prototype)
+  })
+
+  it('should put keys of an object that look like whole numbers first', () => {
+    const result = reverse({ a: 1, b: 2, 2: 'x', 1: 'y' })
+    expect(Object.keys(result)).toEqual(['1', '2', 'b', 'a'])
+  })
+
   describe('types', () => {
     it('should infer the result for each kind of collection', () => {
       typeOnly(() => {

@@ -13,11 +13,5 @@ export function findInIterable<T>(
   iterable: Iterable<T>,
   predicate: (value: T, index: number) => boolean
 ): T | undefined {
-  let index = 0
-  for (const value of iterable) {
-    if (predicate(value, index++)) {
-      return value
-    }
-  }
-  return undefined
+  return Iterator.from(iterable).find(predicate)
 }

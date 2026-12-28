@@ -1,20 +1,9 @@
-import { callForm } from './internal/callForm'
+import type { Callback } from './internal/Callback'
+import { KINDS } from './internal/KINDS'
 import { forEachInAsyncIterable } from './core/forEachInAsyncIterable'
 import { forEachInIterable } from './core/forEachInIterable'
-import { forEachInObject } from './core/forEachInObject'
-
-const FORMS = {
-  array: (array: unknown[], callback: never) => {
-    array.forEach(callback)
-  },
-  map: (map: ReadonlyMap<unknown, unknown>, callback: never) => {
-    map.forEach(callback)
-  },
-  set: (set: ReadonlySet<unknown>, callback: never) => {
-    set.forEach(callback)
-  },
-  object: forEachInObject,
-}
+import { kindOf } from './internal/kindOf'
+import { onPair } from './internal/onPair'
 
 /**
  * Calls the callback for each value. For an array, a Map, a Set or a plain object. `forEach.iterable` and `forEach.asyncIterable` take those.
@@ -32,8 +21,13 @@ export function forEach<T extends object>(
   object: T & { [Symbol.iterator]?: never },
   callback: (value: T[keyof T & string], key: keyof T & string, object: T) => void
 ): void
-export function forEach(collection: object, ...rest: unknown[]): unknown {
-  return callForm(forEach, FORMS, collection, rest)
+export function forEach(collection: object, callback: Callback): void {
+  const kind = kindOf('forEach', forEach, collection)
+  if (kind === KINDS.array) {
+    ;(collection as unknown[]).forEach(callback)
+    return
+  }
+  forEachInIterable(kind.pairs(collection), onPair(callback, collection))
 }
 forEach.iterable = forEachInIterable
 forEach.asyncIterable = forEachInAsyncIterable

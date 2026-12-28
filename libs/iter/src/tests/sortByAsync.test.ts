@@ -208,6 +208,22 @@ describe(sortByAsync.name, () => {
     expect(sortByAsync.iterable).toBe(sortIterableByAsync)
   })
 
+  it('should keep an own __proto__ key of an object as an own key', async () => {
+    const object = JSON.parse('{"b":1,"__proto__":0,"a":2}') as Record<string, number>
+    const result = await sortByAsync(object, async (value) => {
+      return value
+    })
+    expect(Object.keys(result)).toEqual(['__proto__', 'b', 'a'])
+    expect(Object.getPrototypeOf(result)).toBe(Object.prototype)
+  })
+
+  it('should put keys of an object that look like whole numbers first', async () => {
+    const result = await sortByAsync({ b: 1, 2: 9, 1: 5, a: 0 }, async (value) => {
+      return value
+    })
+    expect(Object.keys(result)).toEqual(['1', '2', 'a', 'b'])
+  })
+
   describe('types', () => {
     it('should infer the result for each kind of collection', () => {
       typeOnly(() => {

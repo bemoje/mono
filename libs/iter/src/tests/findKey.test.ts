@@ -103,6 +103,61 @@ describe(findKey.name, () => {
     }).toThrow(TypeError)
   })
 
+  it('should read no further once it is found', () => {
+    const seen: unknown[][] = []
+    const isTwo = (value: number, key: string) => {
+      seen.push([value, key])
+      return value === 2
+    }
+    const expected = [
+      [1, 'a'],
+      [2, 'b'],
+    ]
+    const map = new Map([
+      ['a', 1],
+      ['b', 2],
+      ['c', 3],
+    ])
+    expect(findKey(map, isTwo)).toBe('b')
+    expect(seen).toEqual(expected)
+    seen.length = 0
+    expect(findKey({ a: 1, b: 2, c: 3 }, isTwo)).toBe('b')
+    expect(seen).toEqual(expected)
+  })
+
+  it('should give the first key of several, also one that is falsy', () => {
+    const isTwo = (value: number) => {
+      return value === 2
+    }
+    const map = new Map([
+      [5, 1],
+      [0, 2],
+      [6, 2],
+    ])
+    expect(findKey(map, isTwo)).toBe(0)
+    expect(findKey({ a: 1, b: 2, c: 2 }, isTwo)).toBe('b')
+  })
+
+  it('should give undefined when it holds for none, and for an empty collection', () => {
+    const isTwo = (value: number) => {
+      return value === 2
+    }
+    expect(findKey(new Map([['a', 1]]), isTwo)).toBeUndefined()
+    expect(findKey(new Map<string, number>(), isTwo)).toBeUndefined()
+    expect(findKey({ a: 1 }, isTwo)).toBeUndefined()
+    expect(findKey({}, isTwo)).toBeUndefined()
+  })
+
+  it('should look only at the own string keys of an object, __proto__ among them', () => {
+    const isTwo = (value: number) => {
+      return value === 2
+    }
+    expect(findKey(Object.create({ inherited: 2 }) as { inherited: number }, isTwo)).toBeUndefined()
+    expect(findKey({ [Symbol('s')]: 2, a: 1 } as { a: number }, isTwo)).toBeUndefined()
+    const withProto = JSON.parse('{"b":1,"__proto__":2,"a":1}') as Record<string, number>
+    expect(findKey(withProto, isTwo)).toBe('__proto__')
+  })
+
   describe('types', () => {
     it('should infer the result for each kind of collection', () => {
       typeOnly(() => {

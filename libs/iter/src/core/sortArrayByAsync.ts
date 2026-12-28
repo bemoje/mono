@@ -1,7 +1,8 @@
 import type { AsyncSortOptions } from '../types/AsyncSortOptions'
 import type { RankOf } from '../types/RankOf'
 import { mapArrayAsync } from './mapArrayAsync'
-import { sortByRanks } from '../internal/sortByRanks'
+import { rankColumnOf } from '../internal/rankColumnOf'
+import { sortByRankColumns } from '../internal/sortByRankColumns'
 
 /**
  * The values in a new array, ordered by what the selector gives, awaited once for each, the ranks compared as the
@@ -14,5 +15,5 @@ export async function sortArrayByAsync<T, const Options extends AsyncSortOptions
   options?: Options
 ): Promise<T[]> {
   const ranks = await mapArrayAsync(array, rank, options)
-  return sortByRanks(array, ranks, options)
+  return sortByRankColumns(array, [rankColumnOf(ranks, options)])
 }

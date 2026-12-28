@@ -1,16 +1,9 @@
-import { callForm } from './internal/callForm'
+import type { Callback } from './internal/Callback'
+import { KINDS } from './internal/KINDS'
 import { filterArrayAsync } from './core/filterArrayAsync'
 import { filterIterableAsync } from './core/filterIterableAsync'
-import { filterMapAsync } from './core/filterMapAsync'
-import { filterObjectAsync } from './core/filterObjectAsync'
-import { filterSetAsync } from './core/filterSetAsync'
-
-const FORMS = {
-  array: filterArrayAsync,
-  map: filterMapAsync,
-  set: filterSetAsync,
-  object: filterObjectAsync,
-}
+import { kindOf } from './internal/kindOf'
+import { onPair } from './internal/onPair'
 
 /**
  * Keeps what the awaited predicate holds for, in the order of the input. For an array, a Map, a Set or a plain object. `filterAsync.iterable` takes that.
@@ -50,7 +43,16 @@ export function filterAsync<T extends object>(
   ) => boolean | PromiseLike<boolean>,
   options?: { concurrency?: number }
 ): Promise<Partial<T>>
-export async function filterAsync(collection: object, ...rest: unknown[]): Promise<unknown> {
-  return await callForm(filterAsync, FORMS, collection, rest)
+export async function filterAsync(
+  collection: object,
+  predicate: Callback,
+  options?: { concurrency?: number }
+): Promise<unknown> {
+  const kind = kindOf('filterAsync', filterAsync, collection)
+  if (kind === KINDS.array) {
+    return await filterArrayAsync(collection as unknown[], predicate, options)
+  }
+  const pairs = await filterArrayAsync(Array.from(kind.pairs(collection)), onPair(predicate, collection), options)
+  return kind.of(pairs)
 }
 filterAsync.iterable = filterIterableAsync

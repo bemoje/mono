@@ -1,15 +1,7 @@
-import { callForm } from './internal/callForm'
-import { reduceRightArrayAsync } from './core/reduceRightArrayAsync'
-import { reduceRightMapAsync } from './core/reduceRightMapAsync'
-import { reduceRightObjectAsync } from './core/reduceRightObjectAsync'
-import { reduceRightSetAsync } from './core/reduceRightSetAsync'
-
-const FORMS = {
-  array: reduceRightArrayAsync,
-  map: reduceRightMapAsync,
-  set: reduceRightSetAsync,
-  object: reduceRightObjectAsync,
-}
+import type { Callback } from './internal/Callback'
+import { kindOf } from './internal/kindOf'
+import { reduceWithAsync } from './internal/reduceWithAsync'
+import { reverseIterable } from './core/reverseIterable'
 
 /**
  * Reduces to one value from the last to the first with an awaited reducer. For an array, a Map, a Set or a plain object.
@@ -100,6 +92,17 @@ export function reduceRightAsync<T extends object, R>(
   ) => R | PromiseLike<R>,
   initial: R
 ): Promise<R>
-export async function reduceRightAsync(collection: object, ...rest: unknown[]): Promise<unknown> {
-  return await callForm(reduceRightAsync, FORMS, collection, rest)
+export async function reduceRightAsync(
+  collection: object,
+  reducer: Callback,
+  ...initial: [] | [unknown]
+): Promise<unknown> {
+  const kind = kindOf('reduceRightAsync', reduceRightAsync, collection)
+  return await reduceWithAsync(
+    reverseIterable(kind.pairs(collection)),
+    (accumulator, value, key, ctx) => {
+      return reducer(accumulator, value, key, collection, ctx)
+    },
+    initial
+  )
 }

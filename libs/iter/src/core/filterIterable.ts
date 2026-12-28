@@ -9,14 +9,9 @@ export function filterIterable<T>(
   iterable: Iterable<T>,
   predicate: (value: T, index: number) => boolean
 ): IterableIterator<T>
-export function* filterIterable<T>(
+export function filterIterable<T>(
   iterable: Iterable<T>,
   predicate: (value: T, index: number) => boolean
 ): IterableIterator<T> {
-  let index = 0
-  for (const value of iterable) {
-    if (predicate(value, index++)) {
-      yield value
-    }
-  }
+  return Iterator.from(iterable).filter(predicate)
 }

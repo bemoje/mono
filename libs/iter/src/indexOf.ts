@@ -1,19 +1,15 @@
-import { callForm } from './internal/callForm'
+import { KINDS } from './internal/KINDS'
 import { indexOfAsyncIterable } from './core/indexOfAsyncIterable'
 import { indexOfIterable } from './core/indexOfIterable'
-
-const FORMS = {
-  array: (array: unknown[], value: unknown) => {
-    return array.indexOf(value)
-  },
-}
+import { kindOf } from './internal/kindOf'
 
 /**
  * The index of the first value that is `===` the value, or `-1`, as `Array.prototype.indexOf`. For an array. `indexOf.iterable` and `indexOf.asyncIterable` take those.
  */
 export function indexOf<T>(array: readonly T[], value: T): number
-export function indexOf(collection: object, ...rest: unknown[]): unknown {
-  return callForm(indexOf, FORMS, collection, rest)
+export function indexOf(collection: object, value: unknown): unknown {
+  kindOf('indexOf', indexOf, collection, [KINDS.array])
+  return (collection as unknown[]).indexOf(value)
 }
 indexOf.iterable = indexOfIterable
 indexOf.asyncIterable = indexOfAsyncIterable

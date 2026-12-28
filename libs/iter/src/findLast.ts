@@ -1,16 +1,9 @@
-import { callForm } from './internal/callForm'
-import { findLastInMap } from './core/findLastInMap'
-import { findLastInObject } from './core/findLastInObject'
-import { findLastInSet } from './core/findLastInSet'
-
-const FORMS = {
-  array: (array: unknown[], predicate: never) => {
-    return array.findLast(predicate)
-  },
-  map: findLastInMap,
-  set: findLastInSet,
-  object: findLastInObject,
-}
+import type { Callback } from './internal/Callback'
+import { KINDS } from './internal/KINDS'
+import { findInIterable } from './core/findInIterable'
+import { kindOf } from './internal/kindOf'
+import { onPair } from './internal/onPair'
+import { reverseIterable } from './core/reverseIterable'
 
 /**
  * The last value the predicate holds for, or `undefined`. A type guard narrows. For an array, a Map, a Set or a plain object.
@@ -47,6 +40,9 @@ export function findLast<T extends object>(
   object: T & { [Symbol.iterator]?: never },
   predicate: (value: T[keyof T & string], key: keyof T & string, object: T) => boolean
 ): T[keyof T & string] | undefined
-export function findLast(collection: object, ...rest: unknown[]): unknown {
-  return callForm(findLast, FORMS, collection, rest)
+export function findLast(collection: object, predicate: Callback): unknown {
+  const kind = kindOf('findLast', findLast, collection)
+  return kind === KINDS.array
+    ? (collection as unknown[]).findLast(predicate)
+    : findInIterable(reverseIterable(kind.pairs(collection)), onPair(predicate, collection))?.[1]
 }

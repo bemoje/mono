@@ -1,16 +1,8 @@
-import { callForm } from './internal/callForm'
-import { reduceRightMap } from './core/reduceRightMap'
-import { reduceRightObject } from './core/reduceRightObject'
-import { reduceRightSet } from './core/reduceRightSet'
-
-const FORMS = {
-  array: (array: unknown[], ...rest: never[]): unknown => {
-    return Reflect.apply(array.reduceRight, array, rest)
-  },
-  map: reduceRightMap,
-  set: reduceRightSet,
-  object: reduceRightObject,
-}
+import type { Callback } from './internal/Callback'
+import { KINDS } from './internal/KINDS'
+import { kindOf } from './internal/kindOf'
+import { reduceWith } from './internal/reduceWith'
+import { reverseIterable } from './core/reverseIterable'
 
 /**
  * Reduces to one value from the last to the first, as `Array.prototype.reduceRight`. For an array, a Map, a Set or a plain object.
@@ -56,6 +48,16 @@ export function reduceRight<T extends object, R>(
   reducer: (accumulator: R, value: T[keyof T & string], key: keyof T & string, object: T) => R,
   initial: R
 ): R
-export function reduceRight(collection: object, ...rest: unknown[]): unknown {
-  return callForm(reduceRight, FORMS, collection, rest)
+export function reduceRight(collection: object, reducer: Callback, ...initial: [] | [unknown]): unknown {
+  const kind = kindOf('reduceRight', reduceRight, collection)
+  if (kind === KINDS.array) {
+    return Reflect.apply((collection as unknown[]).reduceRight, collection, [reducer, ...initial])
+  }
+  return reduceWith(
+    reverseIterable(kind.pairs(collection)),
+    (accumulator, value, key) => {
+      return reducer(accumulator, value, key, collection)
+    },
+    initial
+  )
 }

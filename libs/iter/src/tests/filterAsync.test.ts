@@ -150,6 +150,15 @@ describe(filterAsync.name, () => {
     expect(filterAsync.iterable).toBe(filterIterableAsync)
   })
 
+  it('should keep an own __proto__ key of an object as an own key', async () => {
+    const object = JSON.parse('{"__proto__":1,"a":2}') as Record<string, number>
+    const result = await filterAsync(object, async () => {
+      return true
+    })
+    expect(Object.keys(result)).toEqual(['__proto__', 'a'])
+    expect(Object.getPrototypeOf(result)).toBe(Object.prototype)
+  })
+
   describe('types', () => {
     it('should infer the result for each kind of collection', () => {
       typeOnly(() => {

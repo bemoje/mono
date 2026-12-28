@@ -3,6 +3,7 @@ import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { expectTypeOf } from 'vitest'
 import { it } from 'vitest'
+import { reduceRight } from '../reduceRight'
 import { reduceRightAsync } from '../reduceRightAsync'
 
 // Never called: the types are what is checked, by the typecheck
@@ -158,6 +159,50 @@ describe(reduceRightAsync.name, () => {
     expect(calls).toEqual([[2, 1, 'a', object, stop]])
 
     await expect(reduceRightAsync([] as number[], add)).rejects.toThrow(TypeError)
+  })
+
+  it('should reject with a TypeError on only holes with no first value', async () => {
+    const holes: number[] = []
+    holes.length = 2
+    await expect(
+      reduceRightAsync(holes, (sum, value) => {
+        return sum + value
+      })
+    ).rejects.toThrow(TypeError)
+  })
+
+  it('should hand every reducer the same ctx, and start none after ctx.stop()', async () => {
+    const seen: { stop: () => void }[] = []
+    const stopAtSecond = async (sum: number, value: number, ...rest: [unknown, unknown, { stop: () => void }]) => {
+      seen.push(rest[2])
+      if (seen.length === 2) {
+        rest[2].stop()
+      }
+      return sum + value
+    }
+    expect(await reduceRightAsync([1, 1, 1, 1], stopAtSecond, 0)).toBe(2)
+    expect(seen).toHaveLength(2)
+    expect(seen[0]).toBe(seen[1])
+  })
+
+  it('should agree with reduceRight on a sparse array, call for call', async () => {
+    const sparse: number[] = []
+    sparse[1] = 10
+    sparse[2] = 20
+    sparse[4] = 40
+    sparse.length = 6
+    const syncCalls: unknown[][] = []
+    const asyncCalls: unknown[][] = []
+    const reduced = reduceRight(sparse, (accumulator, value, index) => {
+      syncCalls.push([accumulator, value, index])
+      return accumulator + value
+    })
+    const reducedAsync = await reduceRightAsync(sparse, async (accumulator, value, index) => {
+      asyncCalls.push([accumulator, value, index])
+      return accumulator + value
+    })
+    expect(asyncCalls).toEqual(syncCalls)
+    expect(reducedAsync).toBe(reduced)
   })
 
   describe('types', () => {

@@ -5,11 +5,5 @@ export function everyInIterable<T>(
   iterable: Iterable<T>,
   predicate: (value: T, index: number) => boolean
 ): boolean {
-  let index = 0
-  for (const value of iterable) {
-    if (!predicate(value, index++)) {
-      return false
-    }
-  }
-  return true
+  return Iterator.from(iterable).every(predicate)
 }

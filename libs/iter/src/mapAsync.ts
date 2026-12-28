@@ -1,16 +1,10 @@
-import { callForm } from './internal/callForm'
+import type { Callback } from './internal/Callback'
+import type { Pair } from './internal/Pair'
+import { KINDS } from './internal/KINDS'
+import { kindOf } from './internal/kindOf'
 import { mapArrayAsync } from './core/mapArrayAsync'
 import { mapIterableAsync } from './core/mapIterableAsync'
-import { mapMapAsync } from './core/mapMapAsync'
-import { mapObjectAsync } from './core/mapObjectAsync'
-import { mapSetAsync } from './core/mapSetAsync'
-
-const FORMS = {
-  array: mapArrayAsync,
-  map: mapMapAsync,
-  set: mapSetAsync,
-  object: mapObjectAsync,
-}
+import { onPair } from './internal/onPair'
 
 /**
  * A new collection of the same kind, each value what the awaited mapper gives. For an array, a Map, a Set or a plain object. `mapAsync.iterable` takes that.
@@ -35,7 +29,28 @@ export function mapAsync<T extends object, R>(
   mapper: (value: T[keyof T & string], key: keyof T & string, object: T) => R | PromiseLike<R>,
   options?: { concurrency?: number }
 ): Promise<{ [K in keyof T & string]: R }>
-export async function mapAsync(collection: object, ...rest: unknown[]): Promise<unknown> {
-  return await callForm(mapAsync, FORMS, collection, rest)
+export async function mapAsync(
+  collection: object,
+  mapper: Callback,
+  options?: { concurrency?: number }
+): Promise<unknown> {
+  const kind = kindOf('mapAsync', mapAsync, collection)
+  if (kind === KINDS.array) {
+    return await mapArrayAsync(collection as unknown[], mapper, options)
+  }
+  const pairs = Array.from(kind.pairs(collection))
+  const mapValue = onPair(mapper, collection)
+  if (kind === KINDS.set) {
+    // As an array: no mapper starts after one that throws synchronously
+    return new Set(await mapArrayAsync(pairs, mapValue, options))
+  }
+  const mapped = await mapArrayAsync(
+    pairs,
+    async (pair): Promise<Pair> => {
+      return [pair[0], await mapValue(pair)]
+    },
+    options
+  )
+  return kind.of(mapped)
 }
 mapAsync.iterable = mapIterableAsync

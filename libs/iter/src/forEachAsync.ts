@@ -1,16 +1,9 @@
-import { callForm } from './internal/callForm'
+import type { Callback } from './internal/Callback'
+import { KINDS } from './internal/KINDS'
 import { forEachInArrayAsync } from './core/forEachInArrayAsync'
 import { forEachInIterableAsync } from './core/forEachInIterableAsync'
-import { forEachInMapAsync } from './core/forEachInMapAsync'
-import { forEachInObjectAsync } from './core/forEachInObjectAsync'
-import { forEachInSetAsync } from './core/forEachInSetAsync'
-
-const FORMS = {
-  array: forEachInArrayAsync,
-  map: forEachInMapAsync,
-  set: forEachInSetAsync,
-  object: forEachInObjectAsync,
-}
+import { kindOf } from './internal/kindOf'
+import { onPair } from './internal/onPair'
 
 /**
  * Calls the awaited callback for each value. `ctx.stop()` keeps further ones from starting. For an array, a Map, a Set or a plain object. `forEachAsync.iterable` takes that.
@@ -35,7 +28,16 @@ export function forEachAsync<T extends object>(
   callback: (value: T[keyof T & string], key: keyof T & string, object: T, ctx: { stop: () => void }) => unknown,
   options?: { concurrency?: number }
 ): Promise<void>
-export async function forEachAsync(collection: object, ...rest: unknown[]): Promise<unknown> {
-  return await callForm(forEachAsync, FORMS, collection, rest)
+export async function forEachAsync(
+  collection: object,
+  callback: Callback,
+  options?: { concurrency?: number }
+): Promise<void> {
+  const kind = kindOf('forEachAsync', forEachAsync, collection)
+  if (kind === KINDS.array) {
+    await forEachInArrayAsync(collection as unknown[], callback, options)
+    return
+  }
+  await forEachInArrayAsync(Array.from(kind.pairs(collection)), onPair(callback, collection), options)
 }
 forEachAsync.iterable = forEachInIterableAsync

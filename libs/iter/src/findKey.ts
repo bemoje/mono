@@ -1,11 +1,8 @@
-import { callForm } from './internal/callForm'
-import { findKeyInMap } from './core/findKeyInMap'
-import { findKeyInObject } from './core/findKeyInObject'
-
-const FORMS = {
-  map: findKeyInMap,
-  object: findKeyInObject,
-}
+import type { Callback } from './internal/Callback'
+import { KINDS } from './internal/KINDS'
+import { findInIterable } from './core/findInIterable'
+import { kindOf } from './internal/kindOf'
+import { onPair } from './internal/onPair'
 
 /**
  * The first key whose value the predicate holds for, or `undefined`. For a Map or a plain object.
@@ -18,6 +15,7 @@ export function findKey<T extends object>(
   object: T & { [Symbol.iterator]?: never },
   predicate: (value: T[keyof T & string], key: keyof T & string, object: T) => boolean
 ): (keyof T & string) | undefined
-export function findKey(collection: object, ...rest: unknown[]): unknown {
-  return callForm(findKey, FORMS, collection, rest)
+export function findKey(collection: object, predicate: Callback): unknown {
+  const kind = kindOf('findKey', findKey, collection, [KINDS.map, KINDS.object])
+  return findInIterable(kind.pairs(collection), onPair(predicate, collection))?.[0]
 }

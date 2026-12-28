@@ -157,6 +157,13 @@ describe(map.name, () => {
     expect(map.asyncIterable).toBe(mapAsyncIterable)
   })
 
+  it('should make values of a Set that map to the same one a single value', () => {
+    const result = map(new Set([1, 2, 3]), (value) => {
+      return value % 2
+    })
+    expect([...result]).toEqual([1, 0])
+  })
+
   describe('types', () => {
     it('should infer the result for each kind of collection', () => {
       typeOnly(() => {

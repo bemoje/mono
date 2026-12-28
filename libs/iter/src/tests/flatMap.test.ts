@@ -176,6 +176,49 @@ describe(flatMap.name, () => {
     expect(flatMap.asyncIterable).toBe(flatMapAsyncIterable)
   })
 
+  it('should keep an own __proto__ key of an object as an own key', () => {
+    const object = JSON.parse('{"__proto__":1,"a":2}') as Record<string, number>
+    const result = flatMap(object, (value, key) => {
+      return [[key, value]]
+    })
+    expect(Object.keys(result)).toEqual(['__proto__', 'a'])
+    expect(Object.getPrototypeOf(result)).toBe(Object.prototype)
+  })
+
+  it('should give all pairs of a Map and an object, a later key over an earlier one in its place', () => {
+    const toPairs = (value: number, key: string): [string, number][] => {
+      return [
+        ['x', value],
+        [`${key}!`, value],
+      ]
+    }
+    const expected = [
+      ['x', 2],
+      ['a!', 1],
+      ['b!', 2],
+    ]
+    const map = new Map([
+      ['a', 1],
+      ['b', 2],
+    ])
+    expect([...flatMap(map, toPairs)]).toEqual(expected)
+    expect(Object.entries(flatMap({ a: 1, b: 2 }, toPairs))).toEqual(expected)
+  })
+
+  it('should give no pair for an entry that the mapper gives none for', () => {
+    const result = flatMap({ a: 1, b: 2 }, (value, key) => {
+      return value > 1 ? [[key, value]] : []
+    })
+    expect(result).toEqual({ b: 2 })
+  })
+
+  it('should make values of a Set that are the same a single one', () => {
+    const result = flatMap(new Set([1, 2]), (value) => {
+      return [value, value + 1]
+    })
+    expect([...result]).toEqual([1, 2, 3])
+  })
+
   describe('types', () => {
     it('should infer the result for each kind of collection', () => {
       typeOnly(() => {

@@ -116,6 +116,35 @@ describe(mapKeys.name, () => {
     }).toThrow(TypeError)
   })
 
+  it('should keep an own __proto__ key of an object as an own key', () => {
+    const object = JSON.parse('{"__proto__":1,"a":2}') as Record<string, number>
+    const result = mapKeys(object, (key) => {
+      return key
+    })
+    expect(Object.keys(result)).toEqual(['__proto__', 'a'])
+    expect(Object.getPrototypeOf(result)).toBe(Object.prototype)
+  })
+
+  it('should let a later entry win over an earlier one of the same new key', () => {
+    const toSame = () => {
+      return 'x'
+    }
+    const map = new Map([
+      ['a', 1],
+      ['b', 2],
+    ])
+    expect([...mapKeys(map, toSame)]).toEqual([['x', 2]])
+    expect(mapKeys({ a: 1, b: 2 }, toSame)).toEqual({ x: 2 })
+  })
+
+  it('should give a __proto__ key that the mapper makes as an own key', () => {
+    const result = mapKeys({ a: 1 }, () => {
+      return '__proto__'
+    })
+    expect(Object.keys(result)).toEqual(['__proto__'])
+    expect(Object.getPrototypeOf(result)).toBe(Object.prototype)
+  })
+
   describe('types', () => {
     it('should infer the result for each kind of collection', () => {
       typeOnly(() => {

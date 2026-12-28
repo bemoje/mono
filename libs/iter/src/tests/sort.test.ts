@@ -154,6 +154,29 @@ describe(sort.name, () => {
     expect(sort.asyncIterable).toBe(sortAsyncIterable)
   })
 
+  it('should keep an own __proto__ key of an object as an own key', () => {
+    const object = JSON.parse('{"b":1,"__proto__":0,"a":2}') as Record<string, number>
+    const result = sort(object)
+    expect(Object.keys(result)).toEqual(['__proto__', 'b', 'a'])
+    expect(Object.getPrototypeOf(result)).toBe(Object.prototype)
+  })
+
+  it('should put keys of an object that look like whole numbers first', () => {
+    const result = sort({ b: 1, 2: 9, 1: 5, a: 0 })
+    expect(Object.keys(result)).toEqual(['1', '2', 'a', 'b'])
+  })
+
+  it('should put undefined last in an array and a Set, never handing it to the comparator', () => {
+    const calls: unknown[] = []
+    const ascending = (a: number | undefined, b: number | undefined) => {
+      calls.push(a, b)
+      return Number(a) - Number(b)
+    }
+    expect(sort([3, undefined, 1], ascending)).toEqual([1, 3, undefined])
+    expect([...sort(new Set([3, undefined, 1]), ascending)]).toEqual([1, 3, undefined])
+    expect(calls).not.toContain(undefined)
+  })
+
   describe('types', () => {
     it('should infer the result for each kind of collection', () => {
       typeOnly(() => {

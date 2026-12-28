@@ -185,6 +185,30 @@ describe(reduceAsync.name, () => {
     expect(reduceAsync.iterable).toBe(reduceIterableAsync)
   })
 
+  it('should reject with a TypeError on only holes with no first value', async () => {
+    const holes: number[] = []
+    holes.length = 2
+    await expect(
+      reduceAsync(holes, (sum, value) => {
+        return sum + value
+      })
+    ).rejects.toThrow(TypeError)
+  })
+
+  it('should hand every reducer the same ctx, and start none after ctx.stop()', async () => {
+    const seen: { stop: () => void }[] = []
+    const stopAtSecond = async (sum: number, value: number, ...rest: [unknown, unknown, { stop: () => void }]) => {
+      seen.push(rest[2])
+      if (seen.length === 2) {
+        rest[2].stop()
+      }
+      return sum + value
+    }
+    expect(await reduceAsync([1, 1, 1, 1], stopAtSecond, 0)).toBe(2)
+    expect(seen).toHaveLength(2)
+    expect(seen[0]).toBe(seen[1])
+  })
+
   describe('types', () => {
     it('should infer the result for each kind of collection', () => {
       typeOnly(() => {

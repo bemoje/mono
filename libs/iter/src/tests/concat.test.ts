@@ -123,6 +123,48 @@ describe(concat.name, () => {
     expect(concat.asyncIterables).toBe(concatAsyncIterables)
   })
 
+  it('should put the value of a later key in the place of the earlier one', () => {
+    const maps = [{ a: 1, b: 2 }, { b: 3, c: 4 }, { a: 5 }].map((entries) => {
+      return new Map<string, number>(Object.entries(entries))
+    })
+    const [first, ...rest] = maps
+    expect([...concat(first, ...rest)]).toEqual([
+      ['a', 5],
+      ['b', 3],
+      ['c', 4],
+    ])
+    expect(Object.entries(concat({ a: 1, b: 2 }, { b: 3, c: 4 }, { a: 5 }))).toEqual([
+      ['a', 5],
+      ['b', 3],
+      ['c', 4],
+    ])
+  })
+
+  it('should give a copy of a single collection', () => {
+    const map = new Map([['a', 1]])
+    const object = { a: 1 }
+    expect(concat(map)).toEqual(map)
+    expect(concat(map)).not.toBe(map)
+    expect(concat(object)).toEqual(object)
+    expect(concat(object)).not.toBe(object)
+  })
+
+  it('should keep an own __proto__ key of an object as an own key', () => {
+    const first = JSON.parse('{"__proto__":1}') as Record<string, number>
+    const second = JSON.parse('{"__proto__":2,"a":3}') as Record<string, number>
+    const result = concat(first, second)
+    expect(Object.entries(result)).toEqual([
+      ['__proto__', 2],
+      ['a', 3],
+    ])
+    expect(Object.getPrototypeOf(result)).toBe(Object.prototype)
+  })
+
+  it('should put keys of an object that look like whole numbers first', () => {
+    const result = concat({ b: 1, 2: 'x' }, { a: 2, 1: 'y' })
+    expect(Object.keys(result)).toEqual(['1', '2', 'b', 'a'])
+  })
+
   describe('types', () => {
     it('should infer the result for each kind of collection', () => {
       typeOnly(() => {

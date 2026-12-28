@@ -74,6 +74,13 @@ describe(lastKeyOf.name, () => {
     }).toThrow(TypeError)
   })
 
+  it('should look only at the own string keys of an object, __proto__ among them', () => {
+    expect(lastKeyOf(Object.create({ inherited: 1 }) as { inherited?: number }, 1)).toBeUndefined()
+    expect(lastKeyOf({ [Symbol('s')]: 1, a: 2 } as { a: number }, 1)).toBeUndefined()
+    const withProto = JSON.parse('{"b":1,"__proto__":0,"a":2}') as Record<string, number>
+    expect(lastKeyOf(withProto, 0)).toBe('__proto__')
+  })
+
   describe('types', () => {
     it('should infer the result for each kind of collection', () => {
       typeOnly(() => {

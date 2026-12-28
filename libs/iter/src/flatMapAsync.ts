@@ -1,16 +1,10 @@
-import { callForm } from './internal/callForm'
+import type { Callback } from './internal/Callback'
+import type { Pair } from './internal/Pair'
+import { KINDS } from './internal/KINDS'
 import { flatMapArrayAsync } from './core/flatMapArrayAsync'
 import { flatMapIterableAsync } from './core/flatMapIterableAsync'
-import { flatMapMapAsync } from './core/flatMapMapAsync'
-import { flatMapObjectAsync } from './core/flatMapObjectAsync'
-import { flatMapSetAsync } from './core/flatMapSetAsync'
-
-const FORMS = {
-  array: flatMapArrayAsync,
-  map: flatMapMapAsync,
-  set: flatMapSetAsync,
-  object: flatMapObjectAsync,
-}
+import { kindOf } from './internal/kindOf'
+import { onPair } from './internal/onPair'
 
 /**
  * A new collection of everything the awaited mapper gives for each value: pairs for a Map and an object. For an array, a Map, a Set or a plain object. `flatMapAsync.iterable` takes that.
@@ -43,7 +37,17 @@ export function flatMapAsync<T extends object, K2 extends PropertyKey, V2>(
   ) => Iterable<readonly [K2, V2]> | PromiseLike<Iterable<readonly [K2, V2]>>,
   options?: { concurrency?: number }
 ): Promise<{ [K in K2]: V2 }>
-export async function flatMapAsync(collection: object, ...rest: unknown[]): Promise<unknown> {
-  return await callForm(flatMapAsync, FORMS, collection, rest)
+export async function flatMapAsync(
+  collection: object,
+  mapper: Callback,
+  options?: { concurrency?: number }
+): Promise<unknown> {
+  const kind = kindOf('flatMapAsync', flatMapAsync, collection)
+  if (kind === KINDS.array) {
+    return await flatMapArrayAsync(collection as unknown[], mapper, options)
+  }
+  const mapped = await flatMapArrayAsync(Array.from(kind.pairs(collection)), onPair(mapper, collection), options)
+  // The mapper gives values for a Set, pairs for a Map and an object
+  return kind === KINDS.set ? new Set(mapped) : kind.of(mapped as Pair[])
 }
 flatMapAsync.iterable = flatMapIterableAsync
