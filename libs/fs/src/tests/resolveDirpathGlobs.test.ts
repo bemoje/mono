@@ -1,4 +1,5 @@
 import { afterAll } from 'vitest'
+import { afterEach } from 'vitest'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import fs from 'fs-extra'
@@ -23,6 +24,17 @@ linkTo('links/loop-a', 'links/loop-b')
 /** A junction needs no rights on Windows. Elsewhere the type is ignored: a symlink is made. */
 function linkTo(target: string, linkpath: string) {
   fs.symlinkSync(upath.join(base, target), upath.join(base, linkpath), 'junction')
+}
+
+/** Makes every call of the method fail for the path, as for what there is no right to. */
+function failFsCall(method: 'lstatSync' | 'readdirSync', failingPath: string, code: string) {
+  const call = fs[method] as (...args: unknown[]) => unknown
+  vi.spyOn(fs, method).mockImplementation(((fspath: string, ...rest: unknown[]) => {
+    if (upath.resolve(fspath) === failingPath) {
+      throw Object.assign(new Error(code), { code })
+    }
+    return call(fspath, ...rest)
+  }) as never)
 }
 
 function failRealpathOnce(code: string) {
@@ -142,11 +154,64 @@ describe(resolveDirpathGlobs.name, () => {
     it('should be told nothing of a glob with wildcards that matches nothing, or of a name written as a class', () => {
       expect(toldOf([`${base}/none*`, `${base}/{none,nor}`, `${base}/data[[]1]`])).toEqual([])
     })
+
+    describe('a folder that cannot be listed for a glob', () => {
+      afterEach(() => {
+        vi.restoreAllMocks()
+      })
+
+      it.each(['EPERM', 'EACCES', 'EBUSY', 'UNKNOWN'])('should be told of once (%s)', (code) => {
+        failFsCall('readdirSync', `${base}/libs`, code)
+        expect(toldOf([`${base}/libs/*`, `${base}/libs/c*`])).toEqual([[`${base}/libs`, code]])
+      })
+
+      it('should not keep the matches of the other folders from being given', () => {
+        failFsCall('readdirSync', `${base}/libs`, 'EPERM')
+        expect(resolveDirpathGlobs([`${base}/libs/*`, `${base}/apps/*`])).toEqual([
+          `${base}/apps/a`,
+          `${base}/apps/b`,
+        ])
+      })
+
+      it('should be told of once when it cannot be resolved either', () => {
+        failFsCall('readdirSync', `${base}/libs/c`, 'EPERM')
+        vi.spyOn(fs.realpathSync, 'native').mockImplementation(() => {
+          throw Object.assign(new Error('EACCES'), { code: 'EACCES' })
+        })
+        expect(toldOf([`${base}/libs/c`, `${base}/libs/c/*`])).toEqual([[`${base}/libs/c`, 'EPERM']])
+      })
+
+      it('should be told of a match after a wildcard that cannot be looked at', () => {
+        failFsCall('lstatSync', `${base}/libs/c`, 'EPERM')
+        expect(toldOf([`${base}/*/c`])).toEqual([[`${base}/libs/c`, 'EPERM']])
+      })
+
+      it('should let through what onUnresolvable throws', () => {
+        failFsCall('readdirSync', `${base}/libs`, 'EPERM')
+        expect(() => {
+          return resolveDirpathGlobs([`${base}/libs/*`], (_dirpath, error) => {
+            throw error
+          })
+        }).toThrow('EPERM')
+      })
+    })
+
+    it('should be told nothing of a glob under a folder that is not there, or under a file', () => {
+      expect(toldOf([`${base}/none/*`, `${base}/apps/file.txt/*`])).toEqual([])
+    })
   })
 
   it('should leave out a folder that became a file after it was matched', () => {
     vi.spyOn(fs.realpathSync, 'native').mockReturnValueOnce(`${base}/apps/file.txt`)
     expect(resolveDirpathGlobs([`${base}/apps`])).toEqual([])
+  })
+
+  it('should throw any other failure to list a folder for a glob', () => {
+    failFsCall('readdirSync', `${base}/libs`, 'EIO')
+    expect(() => {
+      return resolveDirpathGlobs([`${base}/libs/*`])
+    }).toThrow('EIO')
+    vi.restoreAllMocks()
   })
 
   it('should throw any other failure to resolve a match', () => {

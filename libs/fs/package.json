@@ -42,6 +42,8 @@
     "./getFileAge": "./src/getFileAge.ts",
     "./getFirstFileInDir": "./src/getFirstFileInDir.ts",
     "./getHeadersFromCsvFile": "./src/getHeadersFromCsvFile.ts",
+    "./isDeadPathError": "./src/isDeadPathError.ts",
+    "./isUnreadableError": "./src/isUnreadableError.ts",
     "./readFileFirstLine": "./src/readFileFirstLine.ts",
     "./removeDataUrlSchemePrefix": "./src/removeDataUrlSchemePrefix.ts",
     "./resolveDirpathGlobs": "./src/resolveDirpathGlobs.ts",

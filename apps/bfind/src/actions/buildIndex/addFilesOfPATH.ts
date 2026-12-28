@@ -2,8 +2,8 @@ import type { IndexBuild } from './IndexBuild'
 import { countFileExtension } from './countFileExtension'
 import { dirpathsOfPATH } from './dirpathsOfPATH'
 import fs from 'fs-extra'
-import { isNotThereError } from '../../util/isNotThereError'
-import { isUnreadableError } from '../../util/isUnreadableError'
+import { isDeadPathError } from '@bemoje/fs/isDeadPathError'
+import { isUnreadableError } from '@bemoje/fs/isUnreadableError'
 import { leadsToFile } from './leadsToFile'
 import { toError } from '@bemoje/object/toError'
 import upath from 'upath'
@@ -44,7 +44,7 @@ function filesIn(dirpath: string, build: IndexBuild): string[] {
       })
   } catch (error) {
     const failure = toError(error)
-    if (!isNotThereError(failure) && !isUnreadableError(failure)) {
+    if (!isDeadPathError(failure) && !isUnreadableError(failure)) {
       throw failure
     }
     tellScanError(build, failure)

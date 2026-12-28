@@ -1,6 +1,6 @@
 import fs from 'fs-extra'
-import { isNotThereError } from '../../util/isNotThereError'
-import { isUnreadableError } from '../../util/isUnreadableError'
+import { isDeadPathError } from '@bemoje/fs/isDeadPathError'
+import { isUnreadableError } from '@bemoje/fs/isUnreadableError'
 import { toError } from '@bemoje/object/toError'
 import upath from 'upath'
 
@@ -16,7 +16,7 @@ export function leadsToFile(linkpath: string): boolean {
     return fs.statSync(linkpath).isFile()
   } catch (error) {
     const failure = toError(error)
-    if (!isNotThereError(failure) && !isUnreadableError(failure)) {
+    if (!isDeadPathError(failure) && !isUnreadableError(failure)) {
       throw failure
     }
     return isAppExecutionAlias(linkpath, failure)

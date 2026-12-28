@@ -1,6 +1,6 @@
 import fs from 'fs-extra'
 import { getFileAge } from './getFileAge'
-import { isDeadPathError } from './internal/isDeadPathError'
+import { isDeadPathError } from './isDeadPathError'
 import { toError } from '@bemoje/object/toError'
 
 /**

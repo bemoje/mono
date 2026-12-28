@@ -1,6 +1,6 @@
 import type { IndexBuild } from './IndexBuild'
-import { isNotThereError } from '../../util/isNotThereError'
-import { isUnreadableError } from '../../util/isUnreadableError'
+import { isDeadPathError } from '@bemoje/fs/isDeadPathError'
+import { isUnreadableError } from '@bemoje/fs/isUnreadableError'
 import { resolveDirpathGlobs } from '@bemoje/fs/resolveDirpathGlobs'
 
 /**
@@ -9,7 +9,7 @@ import { resolveDirpathGlobs } from '@bemoje/fs/resolveDirpathGlobs'
  */
 export function resolveRootdirs({ config, log }: IndexBuild): string[] {
   return resolveDirpathGlobs(config.rootdirs, (_dirpath, error) => {
-    if (!isUnreadableError(error) && !isNotThereError(error)) {
+    if (!isUnreadableError(error) && !isDeadPathError(error)) {
       throw error
     }
     if (isUnreadableError(error) && config.printScanErrors) {
