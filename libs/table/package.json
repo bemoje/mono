@@ -11,7 +11,7 @@
   "devkit": {
     "platform": "neutral"
   },
-  "description": "Utilities for tables of data: rows of objects, 2D arrays and CSV headers.",
+  "description": "Utilities for tables of data: rows of objects, 2D arrays and CSV.",
   "keywords": [
     "table",
     "formatting",
@@ -21,6 +21,7 @@
     "typescript"
   ],
   "devDependencies": {
+    "@bemoje/spreadsheet": "workspace:^",
     "date-fns": "^4.4.0",
     "es-toolkit": "^1.53.2",
     "tsup": "^9.0.0"
@@ -33,6 +34,9 @@
     "./formatAsStringTable": "./src/formatAsStringTable.ts",
     "./objectsToTable": "./src/objectsToTable.ts",
     "./parseCsvHeaderLine": "./src/parseCsvHeaderLine.ts",
+    "./tableEachToString": "./src/tableEachToString.ts",
+    "./tableRemoveColumns": "./src/tableRemoveColumns.ts",
+    "./tableToCsv": "./src/tableToCsv.ts",
     "./tableToObjects": "./src/tableToObjects.ts",
     "./FormatAsStringTableOptions": "./src/types/FormatAsStringTableOptions.ts"
   }

@@ -1,7 +1,7 @@
 import type { MemoizeSyncOptions } from './internal/MemoizeSyncOptions'
 import type { SomeSyncFunction } from './internal/SomeSyncFunction'
 import { assertDescriptorValueIsFunction } from './internal/assertDescriptorValueIsFunction'
-import { getOrInsertComputed } from '@bemoje/object/getOrInsertComputed'
+import { getOrCreate } from '@bemoje/object/getOrCreate'
 import memoizee from 'memoizee'
 import { toTimeoutMs } from './internal/toTimeoutMs'
 
@@ -42,7 +42,7 @@ export function memoizeSync(arg: (number | string) | MemoizeSyncOptions = {}) {
     } else {
       const wmap = new WeakMap()
       descriptor.value = function (...args: any[]) {
-        const memoized = getOrInsertComputed(wmap, this, () => {
+        const memoized = getOrCreate(wmap, this, () => {
           return memoizee(orig, options)
         })
         return memoized.apply(this, args)

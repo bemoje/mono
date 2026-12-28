@@ -1,20 +1,33 @@
-import type { RequiredKeysOf } from 'type-fest'
-import type { SharedUnionFields } from 'type-fest'
+import type { ObjectKey } from './ObjectKey'
 
 /**
- * Type helper to get the common keys of an array of objects. If there are no common keys, it returns `string[]` to allow for any keys.
- * @template T - The type of values in the input objects.
- * @returns An array of keys that are present in all input objects, or `string[]` if there are no common keys.
+ * An array of the keys that every object of an array has, as `Object.keys` gives them: a number key as its string, no
+ * symbol key. An optional key counts, but not one that can only be `undefined`: TypeScript adds such a key to an object
+ * of an array literal that lacks it. `string[]` where no common key is known, as for `[]`.
  * @example
- * const objects = [
- *   { a: 1, b: 2, d: 4 },
- *   { a: 1, b: 2, c: 3 },
- * ];
- * type CommonKeysOfObjects = CommonKeys<typeof objects>;
- * //=> "a" | "b"
+ * CommonKeys<[{ a: 1; b: 2 }, { a: 1; c: 3 }]> // 'a'[]
  */
-export type CommonKeys<T extends object[]> = RequiredKeysOf<
-  SharedUnionFields<T[number]> & object
->[] extends never[]
-  ? string[]
-  : RequiredKeysOf<SharedUnionFields<T[number]> & object>[]
+export type CommonKeys<T extends readonly object[]> = T extends unknown
+  ? KeysOrAny<KeyOfEach<T[number]> & string>
+  : never
+
+/** Not distributed: one array of all keys. */
+type KeysOrAny<K extends string> = [K] extends [never] ? string[] : K[]
+
+/** The keys of each member of a union, as parameters: what is inferred for all of them is their intersection. */
+type KeyOfEach<T> = (T extends unknown ? (key: ObjectKey<WithoutLacking<T>>) => void : never) extends (
+  key: infer K
+) => void
+  ? K
+  : never
+
+/** An object type without the optional keys that can only be `undefined`. */
+type WithoutLacking<T> = {
+  [
+    K in keyof T as Record<never, never> extends Pick<T, K>
+      ? [Exclude<T[K], undefined>] extends [never]
+        ? never
+        : K
+      : K
+  ]: T[K]
+}

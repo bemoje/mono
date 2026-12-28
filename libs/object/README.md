@@ -17,7 +17,7 @@ Object utilities: defining properties, walking an object in depth, reading own p
 - [**defineMethod**](./src/defineMethod.ts): Defines a method as a class does: writable and configurable, not enumerable.
 - [**defineSetter**](./src/defineSetter.ts): Defines a setter as a class does: configurable, not enumerable. A getter that is there stays, a value is lost.
 - [**getClassChain**](./src/getClassChain.ts): The superclasses of a class, or of the class of a prototype or an instance, the nearest first. They end in the `Object` of the target's realm. The class itself is left out, so the chain of `Object` and of a plain object is empty, as is that of an object that has no class. With `includeSelf`, the class comes before its superclasses. A class stands for itself here, where `className` and `constructorOf` take it as a `Function`.
-- [**getOrInsertComputed**](./src/getOrInsertComputed.ts): The value of a key of a Map, a WeakMap or an object. When the key is not there, `create` makes the value and it is stored first. A key whose value is `undefined` is there. Of an object only own properties are read and written, so `'constructor'` and `'__proto__'` are keys as any other.
+- [**getOrCreate**](./src/getOrCreate.ts): The value of a key of a Map, a WeakMap or an object, or of an index of an array. When it is not there, `create` makes the value and it is stored first. A key whose value is `undefined` is there, a hole of an array is not. Of an object only own properties are read and written, so `'constructor'` and `'__proto__'` are keys as any other. An array grows to an index past its end, with holes before it. Throws a RangeError for an index that no array can have, as `-1`.
 - [**getOwnProperty**](./src/getOwnProperty.ts): The value of an own property, or `undefined` where the object has no such property of its own: `'constructor'` and `'toString'` are not found on every object.
 - [**getPrototypeChain**](./src/getPrototypeChain.ts): The prototypes of an object, the nearest first: prototype objects, not classes. With `includeSelf`, the object comes before them.
 - [**getSuperClass**](./src/getSuperClass.ts): The superclass of a class, or of the class of a prototype or an instance. `undefined` where there is none: for `Object`, a plain object, a class that extends `null` and an object that has no class.
@@ -27,7 +27,9 @@ Object utilities: defining properties, walking an object in depth, reading own p
 - [**isEnumerable**](./src/isEnumerable.ts): Whether the object has the property as its own and it is enumerable. Works for an object without a prototype.
 - [**omitUndefined**](./src/omitUndefined.ts): Returns a shallow copy of a given object without the properties whose value is `undefined`.
 - [**omitValues**](./src/omitValues.ts): Returns a shallow copy of a given object without the properties whose value is one of the given values.
+- [**propertyKeysOf**](./src/propertyKeysOf.ts): The own property keys of an object, in the order of `Reflect.ownKeys`: all, or those that the options keep. With `chain`, those of its prototypes follow, `Object.prototype` included. A key that several of them have is that of the nearest, which says whether it is enumerable. A number key is a string, also in `ignore`.
 - [**setPropertyAttributes**](./src/setPropertyAttributes.ts): Sets the given attributes of own properties and leaves their other attributes and their value as they are. Throws a TypeError, with nothing set, for a key that is not own, for `writable` on an accessor and for a change that a property that is not configurable does not take.
+- [**staticClassKeysOf**](./src/staticClassKeysOf.ts): The names of the statics that a class itself declares, not those it inherits. What every class or function has is left out, as `length`, `name` and `prototype`, but a static that the class declares as `length` or `name` is kept.
 - [**walkObject**](./src/walkObject.ts): Walks an object or array in depth: each value in it, a holder before what it holds, with the path to it. Of an object, the own enumerable string keys are walked. A value that is no object is a leaf, a function too. An object that is found at several places is walked at each. Only one that is inside itself is left out there.
 
 <!-- EXPORTS_END -->
@@ -117,6 +119,28 @@ getOwnProperty(labels, 'ok') // 'Fine'
 getOwnProperty(labels, 'constructor') // undefined
 ```
 
+### List Keys
+
+```ts
+import { propertyKeysOf, staticClassKeysOf } from '@bemoje/object'
+
+class Animal {
+  static legs = 4
+  eat() {}
+}
+class Dog extends Animal {
+  name = 'Rex'
+  bark() {}
+}
+
+// Own keys, strings and symbols, by `type`, `enumerable` and `ignore`; with `chain`, those of the prototypes too
+const ignore = propertyKeysOf(Object.prototype)
+propertyKeysOf(new Dog(), { type: 'string', chain: true, ignore }) // ['name', 'bark', 'eat']
+
+// The statics that the class itself declares
+staticClassKeysOf(Animal) // ['legs']
+```
+
 ### Typed Copies
 
 ```ts
@@ -155,14 +179,14 @@ inheritPrototypeMembers(TargetClass, SourceClass, ['excludeMethod'])
 inheritStaticMembers(TargetClass, SourceClass)
 ```
 
-### Get or Insert
+### Get or Create
 
 ```ts
-import { getOrInsertComputed } from '@bemoje/object'
+import { getOrCreate } from '@bemoje/object'
 
 const namesByTeam = new Map<string, string[]>()
-getOrInsertComputed(namesByTeam, 'red', () => []).push('Ann')
+getOrCreate(namesByTeam, 'red', () => []).push('Ann')
 // Map { 'red' => ['Ann'] }
 ```
 
-A Map, a WeakMap or an object, of which only own keys count.
+A Map, a WeakMap, an array by its index, or an object, of which only own keys count.

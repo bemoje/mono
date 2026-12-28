@@ -1,5 +1,8 @@
 export { formatAsStringTable } from './formatAsStringTable'
 export { objectsToTable } from './objectsToTable'
 export { parseCsvHeaderLine } from './parseCsvHeaderLine'
+export { tableEachToString } from './tableEachToString'
+export { tableRemoveColumns } from './tableRemoveColumns'
+export { tableToCsv } from './tableToCsv'
 export { tableToObjects } from './tableToObjects'
 export type { FormatAsStringTableOptions } from './types/FormatAsStringTableOptions'

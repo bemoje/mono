@@ -8,6 +8,7 @@ Typed filter, map, reduce, sort, find, flatMap and more for arrays, objects, Map
 
 <!-- EXPORTS_START generated, overwritten -->
 
+- [**commonKeys**](./src/commonKeys.ts): The keys that every object has, in the order of the first one, typed as `CommonKeys`. For an array of plain objects.
 - [**concat**](./src/concat.ts): One new collection of several of one kind. A later key is over an earlier one. Collections of different element types give the union. For an array, a Map, a Set or a plain object. `concat.iterables` and `concat.asyncIterables` take those.
 - [**countValues**](./src/countValues.ts): How often each value occurs in an iterable, the values in the order they are first seen. Values are the same as they are for a Map: objects by reference, `NaN` equal to `NaN`.
 - [**entriesOf**](./src/entriesOf.ts): The `[key, value]` pairs in an array, as `Object.entries`, each key typed with the value it has, so that the key narrows the value. For a Map or a plain object.
@@ -26,6 +27,7 @@ Typed filter, map, reduce, sort, find, flatMap and more for arrays, objects, Map
 - [**flatMapAsync**](./src/flatMapAsync.ts): A new collection of everything the awaited mapper gives for each value: pairs for a Map and an object. For an array, a Map, a Set or a plain object. `flatMapAsync.iterable` takes that.
 - [**forEach**](./src/forEach.ts): Calls the callback for each value. For an array, a Map, a Set or a plain object. `forEach.iterable` and `forEach.asyncIterable` take those.
 - [**forEachAsync**](./src/forEachAsync.ts): Calls the awaited callback for each value. `ctx.stop()` keeps further ones from starting. For an array, a Map, a Set or a plain object. `forEachAsync.iterable` takes that.
+- [**hasDuplicates**](./src/hasDuplicates.ts): Whether a value occurs more than once. Values are the same as they are for a Set: objects by reference, `NaN` equal to `NaN`. For an array. `hasDuplicates.iterable` takes that.
 - [**indexOf**](./src/indexOf.ts): The index of the first value that is `===` the value, or `-1`, as `Array.prototype.indexOf`. For an array. `indexOf.iterable` and `indexOf.asyncIterable` take those.
 - [**keyOf**](./src/keyOf.ts): The first key that holds the value, or `undefined`. For a Map or a plain object.
 - [**keysOf**](./src/keysOf.ts): The keys in an array, as `Object.keys`, typed as the keys of the object: a number key as its string. For a Map or a plain object.
@@ -44,7 +46,10 @@ Typed filter, map, reduce, sort, find, flatMap and more for arrays, objects, Map
 - [**sortBy**](./src/sortBy.ts): A new collection in the order of what the selectors give for each value: a later one orders the values that the earlier ones rank the same. A key is a selector or the name of a property of the value (`'name'`), alone or as `by` of `{ by, descending, numeric, natural, locale }`. With no method the ranks are compared by their strings, as `toSorted` does; `numeric` compares numbers, bigints and Dates by value, `natural` puts 'file2' before 'file10', `locale` compares strings as a locale does. For an array, a Map, a Set or a plain object. `sortBy.iterable` takes that, and `sortBy.asyncIterable` with one selector and an order.
 - [**sortByAsync**](./src/sortByAsync.ts): A new collection in the order of what the awaited selector gives for each value, the ranks compared as the options say: with no method by their strings, as `toSorted` does, or `numeric`, `natural`, `locale`, each `descending` or not. For an array, a Map, a Set or a plain object. `sortByAsync.iterable` takes that.
 - [**sortKeys**](./src/sortKeys.ts): A new collection in the order of its keys, by the comparator, or by their strings with none: a Map whose keys are numbers, bigints, Dates or objects needs a comparator. For a Map or a plain object.
+- [**sortedInsertionIndex**](./src/sortedInsertionIndex.ts): The index at which a value goes into a sorted array to keep it sorted, after the values equal to it: a binary search. The array is in the order that `sort` gives with the same comparator, or with none: `undefined` last, and a number, a bigint, a Date or an object needs a comparator. For an array.
+- [**swap**](./src/swap.ts): A new array with the values at two indices swapped. For an array. Throws a RangeError for an index that is not in it: no index counts from the end.
 - [**toObject**](./src/toObject.ts): An object of the pairs, a later key over an earlier one. Each key is an own key: a `__proto__` key never sets the prototype.
+- [**uniqueKeys**](./src/uniqueKeys.ts): The keys that any of the objects has, each once, as first seen, typed as `AllKeys`. For an array of plain objects.
 - [**valuesOf**](./src/valuesOf.ts): The values in an array, as `Object.values`, typed as the values of the object. For a Map or a plain object.
 
 <!-- EXPORTS_END -->
@@ -59,11 +64,14 @@ npm install @bemoje/iter
 
 One function for each helper takes an array, a Map, a Set or a plain object, and gives the same kind back: `filter`, `map`, `reduce`, `sort`, `sortBy`, `find`, `every`, `flatMap`, `concat` and the rest. A plain object is one whose prototype is `Object.prototype` or `null`: a Promise, a Date, a function and any other instance of a class throw a TypeError, as does `process.env`: give `{ ...process.env }`. An `Async` form awaits the callback: `filterAsync`, `filterKeysAsync`, `mapAsync`, `mapKeysAsync`, `flatMapAsync`, `forEachAsync`, `reduceAsync`, `reduceRightAsync`, `sortByAsync`. A search has none: use a `for` loop with an `await`, or `mapAsync` and then the search. `filterKeys`, `mapKeys`, `sortKeys`, `keyOf`, `lastKeyOf`, `findKey` and `findLastKey` work on the keys of a Map or an object, and `keysOf`, `valuesOf` and `entriesOf` give what it holds in an array. A callback gets what the native method of its container gives: `(value, index, array)`, `(value, key, map)`, `(value, key, set)`, `(value, key, object)`.
 
-`sort` needs a comparator for numbers, bigints, Dates and objects, `sortKeys` for a Map with such keys, and `sortBy` needs `numeric` for the first three: with none, they would be compared by their strings, as `toSorted` does.
+`swap`, `hasDuplicates`, `sortedInsertionIndex` and the `findIndex`, `findIndices` and `indexOf` searches are for an array, and `commonKeys` and `uniqueKeys` give the keys of an array of objects.
+
+`sort` and `sortedInsertionIndex` need a comparator for numbers, bigints, Dates and objects, `sortKeys` for a Map with such keys, and `sortBy` needs `numeric` for the first three: with none, they would be compared by their strings, as `toSorted` does.
 
 Any other iterable has a form of its own on the helper, since its type cannot tell it from an array, a Map or a Set: `map.iterable` for an Iterable (lazy where it can be), `map.asyncIterable` for an AsyncIterable. The property says what is read; `Async` in the name says the callback is awaited: `mapAsync.iterable` reads an ordinary iterable with an awaited mapper. Handing an iterable to `map` itself does not compile.
 
 ```ts
+import { commonKeys } from '@bemoje/iter/commonKeys'
 import { countValues } from '@bemoje/iter/countValues'
 import { entriesOf } from '@bemoje/iter/entriesOf'
 import { filter } from '@bemoje/iter/filter'
@@ -71,6 +79,9 @@ import { forEachAsync } from '@bemoje/iter/forEachAsync'
 import { map } from '@bemoje/iter/map'
 import { mapAsync } from '@bemoje/iter/mapAsync'
 import { sortBy } from '@bemoje/iter/sortBy'
+import { sortedInsertionIndex } from '@bemoje/iter/sortedInsertionIndex'
+import { swap } from '@bemoje/iter/swap'
+import { uniqueKeys } from '@bemoje/iter/uniqueKeys'
 
 const ages = new Map([
   ['ann', 31],
@@ -82,6 +93,10 @@ map({ a: 1, b: 2 }, (value) => value * 10) // { a: 10, b: 20 }
 map(new Set([1, 2]), (value) => value * 10) // Set { 10, 20 }
 entriesOf({ a: 1, b: 'x' }) // [['a', 1], ['b', 'x']], typed (['a', number] | ['b', string])[]
 countValues('banana') // Map { 'b' => 1, 'a' => 3, 'n' => 2 }, of any iterable
+swap(['a', 'b', 'c'], 0, 2) // ['c', 'b', 'a'], a copy
+sortedInsertionIndex(['a', 'c'], 'b') // 1
+commonKeys([{ a: 1, b: 2 }, { b: 3 }]) // ['b']
+uniqueKeys([{ a: 1, b: 2 }, { b: 3 }]) // ['a', 'b']
 map.iterable(lines(), (line) => line.trim()) // lazy, for any iterable
 filter.asyncIterable(stream, (chunk) => chunk.length > 0) // lazy, for a stream
 

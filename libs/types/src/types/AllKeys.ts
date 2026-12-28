@@ -1,17 +1,11 @@
-import type { AllUnionFields } from 'type-fest'
+import type { ObjectKey } from './ObjectKey'
 
 /**
- * Type helper to get all unique keys of an array of objects. If there are no keys, it returns `string[]` to allow for any keys.
- * @template T - The type of values in the input objects.
- * @returns An array of unique keys present in the input objects, or `string[]` if there are no keys.
+ * An array of the keys that any object of an array has, as `Object.keys` gives them: a number key as its string, no symbol
+ * key. `string[]` where no key is known, as for `[]`.
  * @example
- * const objects = [
- *   { a: 1, b: 2, d: 4 },
- *   { a: 1, b: 2, c: 3 },
- * ];
- * type AllKeysOfObjects = AllKeys<typeof objects>;
- * //=> "a" | "b" | "d" | "c"
+ * AllKeys<[{ a: 1; b: 2 }, { a: 1; c: 3 }]> // ('a' | 'b' | 'c')[]
  */
-export type AllKeys<T extends object[]> = (keyof AllUnionFields<T[number]>)[] extends never[]
+export type AllKeys<T extends readonly object[]> = [ObjectKey<T[number]>] extends [never]
   ? string[]
-  : (keyof AllUnionFields<T[number]>)[]
+  : ObjectKey<T[number]>[]

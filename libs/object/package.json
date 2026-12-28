@@ -36,7 +36,7 @@
     "./defineMethod": "./src/defineMethod.ts",
     "./defineSetter": "./src/defineSetter.ts",
     "./getClassChain": "./src/getClassChain.ts",
-    "./getOrInsertComputed": "./src/getOrInsertComputed.ts",
+    "./getOrCreate": "./src/getOrCreate.ts",
     "./getOwnProperty": "./src/getOwnProperty.ts",
     "./getPrototypeChain": "./src/getPrototypeChain.ts",
     "./getSuperClass": "./src/getSuperClass.ts",
@@ -46,11 +46,15 @@
     "./isEnumerable": "./src/isEnumerable.ts",
     "./omitUndefined": "./src/omitUndefined.ts",
     "./omitValues": "./src/omitValues.ts",
+    "./propertyKeysOf": "./src/propertyKeysOf.ts",
     "./setPropertyAttributes": "./src/setPropertyAttributes.ts",
+    "./staticClassKeysOf": "./src/staticClassKeysOf.ts",
     "./walkObject": "./src/walkObject.ts",
     "./AccessorDescriptor": "./src/types/AccessorDescriptor.ts",
     "./ObjectNode": "./src/types/ObjectNode.ts",
-    "./PropertyAttributes": "./src/types/PropertyAttributes.ts"
+    "./PropertyAttributes": "./src/types/PropertyAttributes.ts",
+    "./PropertyKeysOptions": "./src/types/PropertyKeysOptions.ts",
+    "./StaticClassKeyof": "./src/types/StaticClassKeyof.ts"
   },
   "dependencies": {
     "@bemoje/iter": "workspace:^",

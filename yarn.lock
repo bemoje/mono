@@ -512,7 +512,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@bemoje/spreadsheet@workspace:libs/spreadsheet":
+"@bemoje/spreadsheet@workspace:^, @bemoje/spreadsheet@workspace:libs/spreadsheet":
   version: 0.0.0-use.local
   resolution: "@bemoje/spreadsheet@workspace:libs/spreadsheet"
   dependencies:
@@ -550,6 +550,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@bemoje/table@workspace:libs/table"
   dependencies:
+    "@bemoje/spreadsheet": "workspace:^"
     "@bemoje/string": "workspace:^"
     date-fns: "npm:^4.4.0"
     es-toolkit: "npm:^1.53.2"

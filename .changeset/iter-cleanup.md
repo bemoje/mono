@@ -7,16 +7,22 @@ New:
 - `countValues`: a Map of how often each value of an iterable occurs, in the order the values are first seen.
 - `findIndex`, with `.iterable` and `.asyncIterable`: the first index that a predicate holds for, or `-1`.
 - `keysOf`, `valuesOf` and `entriesOf`, which come from `@bemoje/object`: what a Map or an object holds, in an array. An entry of an object has the type of its key and its value together, so the key narrows the value. They throw for a Set, an array, an iterator and an instance of a class.
+- `swap`, `hasDuplicates` with `.iterable`, `sortedInsertionIndex`, `commonKeys` and `uniqueKeys`, which come from the array package.
 
 The array and map packages are gone, and this is where their functions on collections went:
 
 - `countUniques` is `countValues`, not sorted: for the most first, `sort(countValues(values), (a, b) => b - a)`.
 - `arrFindIndices(array, predicate)` and `arrIndicesOf(array, value)` are `findIndices`, which skips holes: `findIndices(array, (v) => v === value)`.
 - `arrSortNumeric(array)` is `sortBy(array, { by: (v) => v, numeric: true })`. It returns a copy, and `NaN` goes last.
+- `arrSwap(array, from, to)` is `swap`. It returns a copy, and throws a RangeError for an index that is not in the array.
+- `arrHasDuplicates(array)` is `hasDuplicates`, and also takes a readonly array.
+- `arrSortedInsertionIndex(array, value, compare)` is `sortedInsertionIndex`. The comparator may be left out where `sort` needs none: strings then go by code unit. An `undefined` is last, and is not handed to the comparator.
+- `arrObjectsCommonKeys(objects)` and `arrObjectsUniqueKeys(objects)` are `commonKeys` and `uniqueKeys`. They take a readonly array and only plain objects, type a number key as its string, and leave a symbol key out of the type. `commonKeys([])` is `[]`, which threw, and an optional key that every object has is in its type.
+- `arrMapMutable(array, f)` is `map`, which returns a copy.
 - `sortByKeys`, `sortByValues` and `mapReverse` are `sortKeys`, `sort` and `reverse`, and `mapSort(map, compare)` is `new Map(sort.iterable(map, compare))`. They return a new Map and leave the one given as it is.
-- The methods of `ExtMap` are the functions of this package on a plain Map, and `getOrDefault` is `getOrInsertComputed` of `@bemoje/object`.
+- The methods of `ExtMap` are the functions of this package on a plain Map, and `getOrDefault` is `getOrCreate` of `@bemoje/object`.
 - `entriesArray(map)`, `keysArray(map)`, `valuesArray(map)` and `toMap(map)` are `[...map]`, `[...map.keys()]`, `[...map.values()]` and `new Map(map)`. `mapUpdate(map, key, update)` is `map.set(key, update(map.get(key)))`, and `mapLoad` a loop of `map.set`.
-- What is not named here or in the changelogs of `@bemoje/object`, `@bemoje/table`, `@bemoje/md` and `@bemoje/decorators` has no replacement, such as `arrTableToCsv` and `isGenericMap`.
+- What is not named here or in the changelogs of `@bemoje/object`, `@bemoje/table`, `@bemoje/md` and `@bemoje/decorators` has no replacement, such as `isGenericMap`.
 
 The nine async searches are gone: `everyAsync`, `someAsync`, `findAsync`, `findLastAsync`, `findIndexAsync`, `findLastIndexAsync`, `findIndicesAsync`, `findKeyAsync` and `findLastKeyAsync`, and the `.iterable` forms of the first three. `every.asyncIterable`, `some.asyncIterable`, `find.asyncIterable` and `findIndices.asyncIterable` stay. Use instead:
 

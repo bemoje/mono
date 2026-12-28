@@ -1,6 +1,6 @@
 # @bemoje/table
 
-Utilities for tables of data: rows of objects, 2D arrays and CSV headers.
+Utilities for tables of data: rows of objects, 2D arrays and CSV.
 
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-blue)](https://www.typescriptlang.org/) [![Module](https://img.shields.io/badge/Module-ESM-yellow)](https://nodejs.org/api/esm.html)
 
@@ -11,6 +11,9 @@ Utilities for tables of data: rows of objects, 2D arrays and CSV headers.
 - [**formatAsStringTable**](./src/formatAsStringTable.ts): Formats an array of objects into a string table with customizable column formatters.
 - [**objectsToTable**](./src/objectsToTable.ts): A table of the objects: the header row, then a row for each object. With no `headers`, the columns are the keys of the objects as first seen. A property that is missing or `undefined` gives `emptyCell`; `null` is kept.
 - [**parseCsvHeaderLine**](./src/parseCsvHeaderLine.ts): Takes the first line of a CSV string and returns an array of column names.
+- [**tableEachToString**](./src/tableEachToString.ts): A copy of a table with the text of each cell, `''` for `null` and `undefined`.
+- [**tableRemoveColumns**](./src/tableRemoveColumns.ts): A copy of a table without the columns of the given headers. The first row holds the headers, read as text. Every column of a header is removed, and a header that is not there is no error.
+- [**tableToCsv**](./src/tableToCsv.ts): The CSV text of a table: a line for each row, `null` and `undefined` as an empty cell. A cell that holds the delimiter, a quote or a line break is quoted, and its quotes are doubled, so that a CSV reader gives the text of each cell back.
 - [**tableToObjects**](./src/tableToObjects.ts): An object for each row, by the headers. With no `headers`, the first row holds them, as in what `objectsToTable` gives. A header is always an own key, `__proto__` too, and of equal headers the last wins.
 
 <!-- EXPORTS_END -->
@@ -56,6 +59,25 @@ const table = objectsToTable(
 tableToObjects(table, { ignoreHeaders: ['city'] })
 // => [{ id: 2, name: 'Bob' }, { id: 1, name: 'Alice' }]
 ```
+
+### Cells, Columns and CSV
+
+```ts
+import { tableEachToString, tableRemoveColumns, tableToCsv } from '@bemoje/table'
+
+const table = [
+  ['id', 'name', 'note'],
+  [1, 'Ann', 'a;b'],
+  [2, 'Bo', null],
+]
+tableEachToString(table)[2] // ['2', 'Bo', '']
+tableRemoveColumns(table, 'id', 'note') // [['name'], ['Ann'], ['Bo']]
+
+// A cell that holds the delimiter, a quote or a line break is quoted
+tableToCsv(table) // 'id;name;note\n1;Ann;"a;b"\n2;Bo;'
+```
+
+`readCsvFile` of `@bemoje/spreadsheet` reads the CSV back.
 
 ### CSV Headers
 
