@@ -25,13 +25,17 @@
  * console.log('isString.ensure(int):', isString.ensure(int))
  */
 export function createValidator<T = never>(
+  /** A guard function or validator returning a boolean. */
   predicate: ((input: unknown) => boolean) | ((input: unknown) => input is typeof input & T),
-  options?: { got?: (input: unknown) => string }
+  options?: {
+    /** Returns invalid input string representation for error messages' "got" part. */
+    got?: (input: unknown) => string
+  }
 ): T extends never ? never : ((input: unknown) => boolean) & Valid<T> {
   if (!predicate.name) {
     throw new TypeError('Predicate function must be a named function.')
   }
-  const got = options?.got ?? textOf
+  const got = options?.got
   const validator = (input: unknown): boolean => {
     return predicate(input)
   }
@@ -39,7 +43,7 @@ export function createValidator<T = never>(
     name: { value: predicate.name },
     message: {
       value: (input: unknown) => {
-        return { expected: predicate.name, got: got(input) }
+        return { expected: predicate.name, got: (got ?? textOf)(input) }
       },
     },
   })
