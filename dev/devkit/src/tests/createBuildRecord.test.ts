@@ -1,8 +1,10 @@
+import type { BuildRecord } from '../lib/build/BuildRecord'
 import { beforeEach } from 'vitest'
 import { createBuildRecord } from '../lib/build/createBuildRecord'
 import { createTestWorkspace } from './helpers/createTestWorkspace'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import { expectTypeOf } from 'vitest'
 import fs from 'fs-extra'
 import { findWorkspace } from '../repo/workspaces/findWorkspace'
 import { getWorkspaceDependencyClosure } from '../repo/workspaces/getWorkspaceDependencyClosure'
@@ -93,5 +95,10 @@ describe(createBuildRecord.name, () => {
     build({}).save(undefined)
     build({}).save('b'.repeat(40))
     expect(fs.writeJsonSync).not.toHaveBeenCalled()
+  })
+
+  it('should be typed as a record, which is saved with the commit before the build or none', () => {
+    expectTypeOf(createBuildRecord).returns.toEqualTypeOf<BuildRecord>()
+    expectTypeOf<BuildRecord['save']>().parameters.toEqualTypeOf<[commitBeforeBuild: string | undefined]>()
   })
 })

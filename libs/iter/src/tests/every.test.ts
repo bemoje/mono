@@ -137,6 +137,17 @@ describe(every.name, () => {
     expect(every.asyncIterable).toBe(everyInAsyncIterable)
   })
 
+  it('should refuse a Promise, of which every value would pass', () => {
+    expect(() => {
+      // @ts-expect-error a Promise is to be awaited first
+      return every(Promise.resolve([1]), () => {
+        return false
+      })
+    }).toThrow(
+      new TypeError('every takes an array, a Map, a Set or a plain object, not a Promise: await it first.')
+    )
+  })
+
   it('should take a number key as its string, with its value', () => {
     const numbered = { 1: 'one', 2: 'two' }
     const result = every(numbered, (value, key) => {

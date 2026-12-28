@@ -1,6 +1,7 @@
 import { Workspace } from '../repo/workspaces/Workspace'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import { expectTypeOf } from 'vitest'
 import { getHeavyLibImports } from '../lib/build/getHeavyLibImports'
 import { it } from 'vitest'
 import { measureImports } from '../lib/build/measureImports'
@@ -67,5 +68,10 @@ describe(getHeavyLibImports.name, () => {
       return file.endsWith('index.js') ? 13_964 : 1000
     })
     expect(await getHeavyLibImports(lib)).toHaveLength(2)
+  })
+
+  it('should be typed as a promise of lines, and take a workspace', () => {
+    expectTypeOf(getHeavyLibImports).returns.resolves.toEqualTypeOf<string[]>()
+    expectTypeOf<Workspace>().toExtend<Parameters<typeof getHeavyLibImports>[0]>()
   })
 })

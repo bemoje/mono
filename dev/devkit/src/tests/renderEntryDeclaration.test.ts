@@ -1,5 +1,7 @@
+import type { LibEntry } from '../repo/exports/LibEntry'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import { expectTypeOf } from 'vitest'
 import { getLibEntries } from '../repo/exports/getLibEntries'
 import { it } from 'vitest'
 import { renderEntryDeclaration } from '../lib/build/renderEntryDeclaration'
@@ -17,5 +19,9 @@ describe(renderEntryDeclaration.name, () => {
     expect(renderEntryDeclaration(value!)).toBe("export { filter } from './index.js'\n")
     expect(renderEntryDeclaration(type!)).toBe("export type { Filter } from '../index.js'\n")
     expect(renderEntryDeclaration(sideEffect!)).toBe('export {}\n')
+  })
+
+  it('should take an entry and give the text of its file', () => {
+    expectTypeOf(renderEntryDeclaration).toEqualTypeOf<(entry: LibEntry) => string>()
   })
 })

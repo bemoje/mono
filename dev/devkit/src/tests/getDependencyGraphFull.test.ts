@@ -2,6 +2,7 @@ import { beforeAll } from 'vitest'
 import type { DependencyGraph } from '../repo/graph/DependencyGraph'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import { expectTypeOf } from 'vitest'
 import { getDependencyGraphFull } from '../repo/graph/getDependencyGraphFull'
 import { it } from 'vitest'
 
@@ -33,5 +34,10 @@ describe(getDependencyGraphFull.name, () => {
       kind: 'local',
       typeOnly: false,
     })
+  })
+
+  it('should be typed as a promise of the graph, its option not needed', () => {
+    expectTypeOf(getDependencyGraphFull).parameters.toEqualTypeOf<[options?: { includeExamples?: boolean }]>()
+    expectTypeOf(getDependencyGraphFull).returns.resolves.toEqualTypeOf<DependencyGraph>()
   })
 })

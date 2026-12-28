@@ -1,5 +1,7 @@
+import type { LibSideEffectEntry } from '../repo/exports/LibSideEffectEntry'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import { expectTypeOf } from 'vitest'
 import { getLibSideEffectEntries } from '../repo/exports/getLibSideEffectEntries'
 import { it } from 'vitest'
 
@@ -13,5 +15,9 @@ describe(getLibSideEffectEntries.name, () => {
   it('should give none when sideEffects is not a list', () => {
     expect(getLibSideEffectEntries({ sideEffects: false })).toEqual([])
     expect(getLibSideEffectEntries({})).toEqual([])
+  })
+
+  it('should be typed as the name and the source of each', () => {
+    expectTypeOf(getLibSideEffectEntries({})).toEqualTypeOf<LibSideEffectEntry[]>()
   })
 })

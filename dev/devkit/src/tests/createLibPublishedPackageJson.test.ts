@@ -1,8 +1,10 @@
+import type { LibPublishedPackageJson } from '../lib/build/LibPublishedPackageJson'
 import type { PackageJson } from 'type-fest'
 import { Workspace } from '../repo/workspaces/Workspace'
 import { createLibPublishedPackageJson } from '../lib/build/createLibPublishedPackageJson'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import { expectTypeOf } from 'vitest'
 import { getWorkspaces } from '../repo/workspaces/getWorkspaces'
 import { it } from 'vitest'
 import { vi } from 'vitest'
@@ -146,5 +148,10 @@ describe(createLibPublishedPackageJson.name, () => {
         './enable': { types: './lib/enable.d.ts', default: './lib/enable.js' },
       },
     })
+  })
+
+  it('should be typed as the package.json and the packages that nothing lists', () => {
+    expectTypeOf(createLibPublishedPackageJson).returns.toEqualTypeOf<LibPublishedPackageJson>()
+    expectTypeOf<LibPublishedPackageJson['unlisted']>().toEqualTypeOf<string[]>()
   })
 })

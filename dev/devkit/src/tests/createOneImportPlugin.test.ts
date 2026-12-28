@@ -1,6 +1,8 @@
+import type { Plugin } from 'esbuild'
 import { createOneImportPlugin } from '../lib/build/createOneImportPlugin'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import { expectTypeOf } from 'vitest'
 import { it } from 'vitest'
 
 type Callback = (args: { kind?: string; path: string }) => unknown
@@ -41,5 +43,10 @@ describe(createOneImportPlugin.name, () => {
     for (const path of ['@bemoje/iter/map', 'es-toolkit', 'node:fs']) {
       expect(onResolve({ kind: 'import-statement', path })).toEqual({ path, external: true })
     }
+  })
+
+  it('should be typed as a plugin of esbuild, made of a readonly list', () => {
+    expectTypeOf(createOneImportPlugin).parameter(0).toEqualTypeOf<readonly { name: string; file: string }[]>()
+    expectTypeOf(createOneImportPlugin).returns.toEqualTypeOf<Plugin>()
   })
 })

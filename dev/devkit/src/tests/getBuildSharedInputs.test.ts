@@ -1,6 +1,7 @@
 import { Workspace } from '../repo/workspaces/Workspace'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import { expectTypeOf } from 'vitest'
 import { getBuildSharedInputs } from '../lib/build/getBuildSharedInputs'
 import { getLocalImportClosure } from '../repo/graph/getLocalImportClosure'
 import { getWorkspaces } from '../repo/workspaces/getWorkspaces'
@@ -65,5 +66,9 @@ describe(getBuildSharedInputs.name, () => {
       'yarn.lock',
       '.yarnrc.yml',
     ])
+  })
+
+  it('should be typed as paths', () => {
+    expectTypeOf(getBuildSharedInputs).toEqualTypeOf<() => string[]>()
   })
 })

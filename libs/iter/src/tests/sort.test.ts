@@ -190,6 +190,26 @@ describe(sort.name, () => {
     expect(calls).not.toContain(undefined)
   })
 
+  it('should refuse a Date and an instance of a class, whose copy would have no methods', () => {
+    class Point {
+      x = 'a'
+      toText() {
+        return this.x
+      }
+    }
+    expect(() => {
+      // @ts-expect-error a Date is no plain object
+      return sort(new Date(), () => {
+        return 0
+      })
+    }).toThrow('not an instance of Date.')
+    expect(() => {
+      return sort(new Point() as object, () => {
+        return 0
+      })
+    }).toThrow('not an instance of Point: spread it for its own fields, { ...object }.')
+  })
+
   it('should take a number key as its string, with its value', () => {
     const numbered = { 1: 'one', 2: 'two' }
     const result = sort(numbered, (a, b) => {

@@ -1,5 +1,7 @@
+import type { LibEntry } from '../repo/exports/LibEntry'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import { expectTypeOf } from 'vitest'
 import { getLibEntries } from '../repo/exports/getLibEntries'
 import { it } from 'vitest'
 
@@ -50,5 +52,10 @@ describe(getLibEntries.name, () => {
 
   it('should give the index of a lib that names no exports', () => {
     expect(getLibEntries({})).toMatchObject([{ subpath: '.', source: './src/index.ts' }])
+  })
+
+  it('should be typed as entries of one of four kinds', () => {
+    expectTypeOf(getLibEntries).returns.toEqualTypeOf<LibEntry[]>()
+    expectTypeOf<LibEntry['kind']>().toEqualTypeOf<'index' | 'value' | 'type' | 'side-effect'>()
   })
 })

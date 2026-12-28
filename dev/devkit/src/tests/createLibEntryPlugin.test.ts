@@ -1,6 +1,8 @@
+import type { Options } from 'tsup'
 import { createLibEntryPlugin } from '../repo/exports/createLibEntryPlugin'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import { expectTypeOf } from 'vitest'
 import { it } from 'vitest'
 import upath from 'upath'
 
@@ -52,5 +54,9 @@ describe(createLibEntryPlugin.name, () => {
 
   it('should leave the entries themselves to esbuild', () => {
     expect(resolve('./src/filter.ts', upath.dirname(SRC), 'entry-point')).toBeUndefined()
+  })
+
+  it('should be typed as a plugin that tsup takes', () => {
+    expectTypeOf([createLibEntryPlugin()]).toExtend<NonNullable<Options['esbuildPlugins']>>()
   })
 })
