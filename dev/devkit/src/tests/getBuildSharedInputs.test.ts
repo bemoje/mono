@@ -1,6 +1,7 @@
 import { Workspace } from '../repo/workspaces/Workspace'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import { expectTypeOf } from 'vitest'
 import { getBuildSharedInputs } from '../lib/build/getBuildSharedInputs'
 import { getLocalImportClosure } from '../repo/graph/getLocalImportClosure'
 import { getWorkspaces } from '../repo/workspaces/getWorkspaces'
@@ -52,12 +53,12 @@ describe(getBuildSharedInputs.name, () => {
         return file.includes('buildLib')
       })
         ? ['dev/devkit/src/lib/build/buildLib.ts', 'dev/devkit/src/lib/build/skipUnneededBuild.ts']
-        : ['libs/a/tsup.config.ts', 'dev/devkit/src/repo/exports/createSideEffectEntryPlugin.ts', 'tsup.config.ts']
+        : ['libs/a/tsup.config.ts', 'dev/devkit/src/repo/exports/createLibEntryPlugin.ts', 'tsup.config.ts']
     })
     expect(getBuildSharedInputs()).toEqual([
       'dev/devkit/src/lib/build/buildLib.ts',
       'dev/devkit/src/lib/build/skipUnneededBuild.ts',
-      'dev/devkit/src/repo/exports/createSideEffectEntryPlugin.ts',
+      'dev/devkit/src/repo/exports/createLibEntryPlugin.ts',
       'tsconfig.json',
       'tsconfig.paths.json',
       'tsup.config.ts',
@@ -65,5 +66,9 @@ describe(getBuildSharedInputs.name, () => {
       'yarn.lock',
       '.yarnrc.yml',
     ])
+  })
+
+  it('should be typed as paths', () => {
+    expectTypeOf(getBuildSharedInputs).toEqualTypeOf<() => string[]>()
   })
 })

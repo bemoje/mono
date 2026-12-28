@@ -21,7 +21,7 @@ import { runWorkspaceTasks } from '../repo/run/runWorkspaceTasks'
 import { selectBuilds } from '../lib/build/selectBuilds'
 import { selectWorkspaces } from '../repo/workspaces/selectWorkspaces'
 import { summarizeBuilds } from '../lib/build/summarizeBuilds'
-import { toError } from '@bemoje/object/toError'
+import { toError } from '@bemoje/fn/toError'
 
 /** What builds one workspace: `buildLib` or `buildApp`. */
 type BuildWorkspace = (workspace: Workspace, context: BuildContext, log: WorkspaceLog) => Promise<BuildOutcome>
@@ -64,7 +64,8 @@ export async function buildAction({ args, opts, logger }: RunContextOf<DevkitCom
         // checkEachIsLibOrApp let only a lib or an app through
         return await BUILDERS[workspace.builtKind!](workspace, context, log)
       } catch (error) {
-        log.error(colors.red(error instanceof Error ? (error.stack ?? error.message) : String(error)))
+        const { stack, message } = toError(error)
+        log.error(colors.red(stack ?? message))
         return { status: 'failed' } as const
       }
     },

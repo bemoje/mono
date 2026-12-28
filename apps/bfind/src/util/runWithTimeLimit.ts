@@ -1,5 +1,5 @@
 import vm from 'node:vm'
-import { toError } from '@bemoje/object/toError'
+import { toError } from '@bemoje/fn/toError'
 
 /** What a timeout of node:vm throws. */
 const TIMEOUT_CODE = 'ERR_SCRIPT_EXECUTION_TIMEOUT'

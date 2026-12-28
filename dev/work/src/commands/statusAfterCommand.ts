@@ -2,7 +2,7 @@
 import { attentionLines } from '../status/attention'
 import { refreshStatus } from '../status/statusFile'
 import { runGit } from '../git/runGit'
-import { toError } from '@bemoje/object/toError'
+import { toError } from '@bemoje/fn/toError'
 
 /** What a command that records ends with: `refreshStatusForLead`, its lines printed to stderr. */
 export function refreshStatusAndPrintAttention(mainCheckout: string): void {

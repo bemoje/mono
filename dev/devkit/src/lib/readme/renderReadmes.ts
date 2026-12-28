@@ -13,6 +13,7 @@ import { renderLibExportLines } from './renderLibExportLines'
 import { renderTOC } from './renderTOC'
 import { spliceReadmePart } from './spliceReadmePart'
 import upath from 'upath'
+import { keysOf } from '@bemoje/iter/keysOf'
 
 /**
  * Renders the READMEs that devkit writes, and writes none: the root README.md, each part between its tags made new
@@ -139,7 +140,7 @@ function byDevkit({ isProvided, readFrom }: ReportedTag): string {
 
 /** The list of the workspaces, an item for each kind: its folder, then the workspaces in it. Those of no kind last. */
 function renderWorkspaces(workspaces: ReportedWorkspace[]): string {
-  const kinds = [...(Object.keys(repo.kinds) as WorkspaceKind[]), null]
+  const kinds = [...keysOf(repo.kinds), null]
   return kinds
     .map((kind) => {
       const ofKind = workspaces.filter((workspace) => {

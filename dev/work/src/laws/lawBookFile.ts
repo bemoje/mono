@@ -11,7 +11,9 @@ import type { Situation } from './lawBook'
 import fs from 'node:fs'
 import { isObject } from '@bemoje/is/isObject'
 import path from 'node:path'
-import { toError } from '@bemoje/object/toError'
+import { toError } from '@bemoje/fn/toError'
+import { map } from '@bemoje/iter/map'
+import { hasOwn } from '@bemoje/object/hasOwn'
 
 /** The file, from the root of the checkout. */
 export const LAW_BOOK_FILE = '.claude/laws.json'
@@ -66,25 +68,18 @@ function checkedObject(value: unknown, what: string): Record<string, unknown> {
 /** A situation's name, which the book has to describe. */
 function checkedSituationName(value: unknown, whens: LawBook['whens'], what: string): string {
   const name = checkedText(value, what)
-  return Object.hasOwn(whens, name)
-    ? name
-    : throwBookProblem(what, `is "${name}", which is no situation of the book`)
+  return hasOwn(whens, name) ? name : throwBookProblem(what, `is "${name}", which is no situation of the book`)
 }
 
 function checkedSituations(value: unknown): Record<string, Situation> {
   const whens = checkedObject(value, 'whens')
-  return Object.fromEntries(
-    Object.entries(whens).map(([name, spec]) => {
-      const fields = checkedObject(spec, `whens.${name}`)
-      return [
-        name,
-        {
-          what: checkedText(fields.what, `whens.${name}.what`),
-          seenBy: checkedText(fields.seenBy, `whens.${name}.seenBy`),
-        },
-      ]
-    })
-  )
+  return map(whens, (spec, name) => {
+    const fields = checkedObject(spec, `whens.${name}`)
+    return {
+      what: checkedText(fields.what, `whens.${name}.what`),
+      seenBy: checkedText(fields.seenBy, `whens.${name}.seenBy`),
+    }
+  })
 }
 
 /** The situations a law holds in, at least one. */

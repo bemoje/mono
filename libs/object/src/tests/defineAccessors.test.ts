@@ -1,6 +1,8 @@
+import type { AccessorDescriptor } from '../types/AccessorDescriptor'
 import { defineAccessors } from '../defineAccessors'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import { expectTypeOf } from 'vitest'
 import { it } from 'vitest'
 
 describe(defineAccessors.name, () => {
@@ -119,5 +121,36 @@ describe(defineAccessors.name, () => {
     })
 
     expect(result).toBe(obj)
+  })
+
+  describe('type', () => {
+    it('should take a getter, a setter or both, but not neither', () => {
+      const get = () => {
+        return 1
+      }
+      const set = (_value: number) => {}
+      expectTypeOf<{ get: () => number }>().toExtend<AccessorDescriptor<number>>()
+      expectTypeOf<{ set: (value: number) => void }>().toExtend<AccessorDescriptor<number>>()
+      expectTypeOf({ get, set, enumerable: true }).toExtend<AccessorDescriptor<number>>()
+      expectTypeOf<{ enumerable: true }>().not.toExtend<AccessorDescriptor<number>>()
+      expectTypeOf<{ get: () => string; set: (value: number) => void }>().not.toExtend<
+        AccessorDescriptor<number>
+      >()
+    })
+
+    it('should type `this` as the object, and return it as it is typed', () => {
+      const result = defineAccessors({ n: 2 }, 'double', {
+        get(): number {
+          expectTypeOf(this).toEqualTypeOf<{ n: number }>()
+          return this.n * 2
+        },
+        set(value: number) {
+          this.n = value / 2
+        },
+      })
+      expectTypeOf(result).toEqualTypeOf<{ n: number }>()
+      Reflect.set(result, 'double', 10)
+      expect(result.n).toBe(5)
+    })
   })
 })

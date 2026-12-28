@@ -1,27 +1,14 @@
-import repo from '../../../../../repo.config.ts'
-import type { LibSideEffectEntry } from '../../repo/exports/LibSideEffectEntry'
-import type { PackageJson } from '@bemoje/types/PackageJson'
+import type { PackageJson } from 'type-fest'
 import { builtinModules } from 'node:module'
 import { getLibBundleExternals } from './getLibBundleExternals'
-import upath from 'upath'
+import { getLibEntries } from '../../repo/exports/getLibEntries'
 
 /**
- * The arguments of tsup for the build of a lib that say what it bundles: its entries, the index and each side-effect
- * entry, which the plugin of the base tsup config lets import the lib only from the index; and what stays out, its
- * dependencies (`getLibBundleExternals`) and node's own modules by their node: name.
+ * The arguments of tsup for the build of a lib that say what it bundles: its entries (`getLibEntries`), a file each;
+ * and what stays out, its dependencies (`getLibBundleExternals`) and node's own modules by their node: name.
  */
-export function getLibTsupArgs(
-  packageJson: PackageJson,
-  rootPackageJson: PackageJson,
-  sideEffectEntries: readonly LibSideEffectEntry[]
-): string[] {
-  const entryArgs = [
-    {
-      name: upath.basename(repo.libBuild.code, '.js'),
-      source: upath.join(repo.workspace.src, repo.workspace.entry.lib),
-    },
-    ...sideEffectEntries,
-  ].map(({ name, source }) => {
+export function getLibTsupArgs(packageJson: PackageJson, rootPackageJson: PackageJson): string[] {
+  const entryArgs = getLibEntries(packageJson).map(({ name, source }) => {
     return `--entry.${name}=${source}`
   })
   // The declaration build of tsup knows `util` as a module of node but not `node:util`: it looks for that one among the

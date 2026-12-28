@@ -5,7 +5,7 @@ import { INDEX_DATA_DIRPATH } from '../../constants'
 import fs from 'fs-extra'
 import { indexedConfig } from '../../config'
 import { pruneIndexes } from '../../indexStore/pruneIndexes'
-import { toError } from '@bemoje/object/toError'
+import { toError } from '@bemoje/fn/toError'
 import upath from 'upath'
 
 /**

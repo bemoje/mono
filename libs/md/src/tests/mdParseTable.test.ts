@@ -1,8 +1,9 @@
+import { mdFormatTable } from '../mdFormatTable'
 import { mdParseTable } from '../mdParseTable'
-import { arrTableToMarkdown } from '@bemoje/array/arrTableToMarkdown'
 import assert from 'node:assert'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import { expectTypeOf } from 'vitest'
 import { it } from 'vitest'
 
 describe(mdParseTable.name, () => {
@@ -25,6 +26,11 @@ describe(mdParseTable.name, () => {
         'table'
       )
     }).not.toThrow()
+  })
+
+  it('should give rows of texts', () => {
+    expectTypeOf(mdParseTable).parameters.toEqualTypeOf<[markdown: string]>()
+    expectTypeOf(mdParseTable).returns.toEqualTypeOf<string[][]>()
   })
 
   describe('table', () => {
@@ -161,9 +167,9 @@ describe(mdParseTable.name, () => {
     })
   })
 
-  describe('round trip with arrTableToMarkdown', () => {
+  describe('round trip with mdFormatTable', () => {
     const expectRoundTrip = (table: string[][]) => {
-      expect(mdParseTable(arrTableToMarkdown(table))).toEqual(table)
+      expect(mdParseTable(mdFormatTable(table))).toEqual(table)
     }
 
     it('should give back a table, also one with a column of empty cells and a header only', () => {
@@ -189,7 +195,7 @@ describe(mdParseTable.name, () => {
     })
 
     it('should give back a line break of a cell as <br>', () => {
-      expect(mdParseTable(arrTableToMarkdown([['a\nb'], ['c\r\nd']]))).toEqual([['a<br>b'], ['c<br>d']])
+      expect(mdParseTable(mdFormatTable([['a\nb'], ['c\r\nd']]))).toEqual([['a<br>b'], ['c<br>d']])
     })
   })
 })

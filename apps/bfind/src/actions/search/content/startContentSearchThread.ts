@@ -1,7 +1,7 @@
 import type { ContentSearchThread } from './ThreadedContentSearch'
 import { Worker } from 'node:worker_threads'
 import fs from 'node:fs'
-import { toError } from '@bemoje/object/toError'
+import { toError } from '@bemoje/fn/toError'
 
 /**
  * Starts the thread that searches the contents of files: the script of this process again, as `runSelf` starts it,

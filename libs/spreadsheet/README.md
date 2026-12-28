@@ -15,6 +15,10 @@ Spreadsheet utilities: read CSV files, and convert between column numbers, colum
 - [**readCsvFile**](./src/readCsvFile.ts): Reads a CSV file and parses it into an array of objects.
 - [**streamCsvFile**](./src/streamCsvFile.ts): Opens a CSV file as a stream of its rows.
 
+Types:
+
+- [**CsvFileOptions**](./src/types/CsvFileOptions.ts): The options of csv-parser, without `raw`: with it, the headers of the file give an empty object for every row.
+
 <!-- EXPORTS_END -->
 
 ## Installation

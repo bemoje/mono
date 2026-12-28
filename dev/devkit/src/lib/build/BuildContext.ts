@@ -1,4 +1,4 @@
-import type { PackageJson } from '@bemoje/types/PackageJson'
+import type { PackageJson } from 'type-fest'
 
 /** What every build of a run reads alike, read once for the run. */
 export interface BuildContext {

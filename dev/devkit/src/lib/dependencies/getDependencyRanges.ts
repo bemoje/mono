@@ -1,6 +1,6 @@
 import repo from '../../../../../repo.config.ts'
 import type { DependencyRange } from './DependencyRange'
-import type { PackageJson } from '@bemoje/types/PackageJson'
+import type { PackageJson } from 'type-fest'
 import fs from 'fs-extra'
 import { getRepoRootDirpath } from '../../repo/workspaces/getRepoRootDirpath'
 import { getWorkspaceDirpaths } from '../../repo/workspaces/getWorkspaceDirpaths'

@@ -11,7 +11,6 @@ String manipulation utilities for casing, wrapping, line processing, and charact
 - [**countFloatDecimals**](./src/countFloatDecimals.ts): Counts the number of decimal places in a floating-point number.
 - [**endsWithIncompleteUtfPairSurrogate**](./src/endsWithIncompleteUtfPairSurrogate.ts): Returns true if the string ends with an incomplete UTF-16 surrogate pair. This is useful for determining if a string can be safely concatenated with another string.
 - [**strCountCharOccurances**](./src/strCountCharOccurances.ts): Counts the number of occurrences of a specific character in a string.
-- [**strCountChars**](./src/strCountChars.ts): Counts the number of occurrences of each character in a string and returns a Map where the keys are the characters and the values are their counts.
 - [**strEnsureEndsWith**](./src/strEnsureEndsWith.ts): Ensures that a string ends with a specified substring. If the string already ends with the specified substring, it is returned as is. Otherwise, the substring is appended to the end of the string.
 - [**strEnsureStartsWith**](./src/strEnsureStartsWith.ts): Ensures that a string starts with a specified substring. If the string already starts with the specified substring, it is returned as is. Otherwise, the substring is appended to the end of the string.
 - [**strIsLowerCase**](./src/strIsLowerCase.ts): Checks if the given string is in lower case.
@@ -131,10 +130,7 @@ strNoConsecutiveEmptyLines('a\n\n\n\nb')
 ### Character Analysis
 
 ```ts
-import { strCountChars, strCountCharOccurances, strToCharSet, strToCharCodes } from '@bemoje/string'
-
-strCountChars('hello')
-// => Map { 'h' => 1, 'e' => 1, 'l' => 2, 'o' => 1 }
+import { strCountCharOccurances, strToCharSet, strToCharCodes } from '@bemoje/string'
 
 strCountCharOccurances('banana', 'a')
 // => 3
@@ -145,6 +141,8 @@ strToCharSet('hello')
 strToCharCodes('abc')
 // => [97, 98, 99]
 ```
+
+`countValues` of `@bemoje/iter` counts each character: `countValues('hello')`.
 
 ### Search & Replace
 

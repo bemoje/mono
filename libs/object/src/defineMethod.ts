@@ -1,19 +1,19 @@
-import type { ValueDescriptorAttributes } from './types/ValueDescriptorAttributes'
+import type { PropertyAttributes } from './types/PropertyAttributes'
 
 /**
- * Define a method property on an object with enhanced descriptor handling.
+ * Defines a method as a class does: writable and configurable, not enumerable.
  */
-export function defineMethod<T extends object, V>(
-  obj: T,
+export function defineMethod<T extends object>(
+  object: T,
   key: PropertyKey,
-  value: V,
-  des?: ValueDescriptorAttributes
-) {
-  return Object.defineProperty<T>(obj, key, {
+  method: (this: T, ...args: any[]) => unknown,
+  attributes?: PropertyAttributes
+): T {
+  return Object.defineProperty(object, key, {
     configurable: true,
-    writable: true,
     enumerable: false,
-    ...des,
-    value,
+    writable: true,
+    ...attributes,
+    value: method,
   })
 }

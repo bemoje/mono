@@ -31,6 +31,9 @@ declare const mixedSet: Set<number | string>
 declare const record: { a: number; b: string }
 declare const user: User
 declare const iterable: Iterable<number>
+declare const later: Promise<{ a: number }>
+declare const stream: AsyncIterable<number>
+declare const anything: any
 declare const sum: (accumulator: number, value: number) => number
 declare const pick: (accumulator: 1 | 2 | 3, value: 1 | 2 | 3) => 1 | 2 | 3
 declare const join: (accumulator: string, value: number) => string
@@ -165,6 +168,20 @@ describe(reduce.name, () => {
     expect(reduce.asyncIterable).toBe(reduceAsyncIterable)
   })
 
+  it('should take a number key as its string, with its value', () => {
+    const numbered = { 1: 'one', 2: 'two' }
+    const result = reduce(
+      numbered,
+      (text, value, key) => {
+        expectTypeOf(key).toEqualTypeOf<'1' | '2'>()
+        return `${text}${key}${value}`
+      },
+      ''
+    )
+    expect(result).toBe('1one2two')
+    expectTypeOf(result).toEqualTypeOf<string>()
+  })
+
   describe('types', () => {
     it('should infer the result for each kind of collection', () => {
       typeOnly(() => {
@@ -268,12 +285,32 @@ describe(reduce.name, () => {
       })
     })
 
+    it('should take any, which may be each kind', () => {
+      typeOnly(() => {
+        expectTypeOf(reduce(anything, sum)).toBeAny()
+        expectTypeOf(
+          reduce(
+            anything,
+            (texts: string[], value) => {
+              expectTypeOf(value).toBeAny()
+              return [...texts, String(value)]
+            },
+            []
+          )
+        ).toEqualTypeOf<string[]>()
+      })
+    })
+
     it('should refuse what it must', () => {
       typeOnly(() => {
         // @ts-expect-error an Iterable has its own function
         reduce(iterable, sum)
         // @ts-expect-error a generator has its own function
         reduce(generate(), sum)
+        // @ts-expect-error a Promise is to be awaited first
+        reduce(later, sum)
+        // @ts-expect-error an AsyncIterable is no plain object
+        reduce(stream, sum)
         // @ts-expect-error a string has its own function
         reduce('ab', sum)
         // @ts-expect-error a typed array has its own function

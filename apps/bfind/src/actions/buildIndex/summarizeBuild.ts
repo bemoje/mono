@@ -4,6 +4,7 @@ import { bytesToMegabytes } from '@bemoje/number/bytesToMegabytes'
 import fs from 'fs-extra'
 import { round } from 'es-toolkit/math/round'
 import upath from 'upath'
+import { sort } from '@bemoje/iter/sort'
 
 /**
  * What a build of the index did: how many files it indexed, how large the index is and how long it took. Before
@@ -24,9 +25,7 @@ export async function summarizeBuild(
 }
 
 function mostFirst(counts: Record<string, number>): Record<string, number> {
-  return Object.fromEntries(
-    Object.entries(counts).sort((a, b) => {
-      return b[1] - a[1]
-    })
-  )
+  return sort(counts, (a, b) => {
+    return b - a
+  })
 }

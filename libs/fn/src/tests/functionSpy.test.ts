@@ -1,6 +1,7 @@
 import { beforeEach } from 'vitest'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import { expectTypeOf } from 'vitest'
 import { functionSpy } from '../functionSpy'
 import { it } from 'vitest'
 import { vitest } from 'vitest'
@@ -194,7 +195,7 @@ describe(functionSpy.name, () => {
       yield n + 1
     }, spyStrategy)
     const yielded: number[] = []
-    for await (const value of wrappedFunc(1) as AsyncGenerator<number>) {
+    for await (const value of wrappedFunc(1)) {
       yielded.push(value)
     }
     expect(yielded).toEqual([1, 2])
@@ -214,5 +215,27 @@ describe(functionSpy.name, () => {
     wrappedFunc(1)
     expect(originalFunc).toHaveBeenCalledWith(1)
     expect(spyStrategy.onInvoke).not.toHaveBeenCalled()
+  })
+
+  it('should be typed as the function that is wrapped', () => {
+    const wrapped = functionSpy((n: number, text?: string) => {
+      return `${n}${text}`
+    }, spyStrategy)
+    expectTypeOf(wrapped).parameters.toEqualTypeOf<[n: number, text?: string]>()
+    expectTypeOf(wrapped).returns.toBeString()
+
+    const wrappedAsync = functionSpy(async (n: number) => {
+      return n
+    }, spyStrategy)
+    expectTypeOf(wrappedAsync).returns.toEqualTypeOf<Promise<number>>()
+
+    const wrappedMethod = functionSpy(function (this: { factor: number }, n: number) {
+      return this.factor * n
+    }, spyStrategy)
+    expectTypeOf(wrappedMethod).thisParameter.toEqualTypeOf<{ factor: number }>()
+    expect(wrappedMethod.call({ factor: 2 }, 3)).toBe(6)
+
+    // @ts-expect-error a class is no function to call
+    functionSpy(Date as new () => Date, spyStrategy)
   })
 })

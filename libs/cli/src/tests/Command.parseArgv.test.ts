@@ -3,6 +3,7 @@ import { afterEach } from 'vitest'
 import { beforeEach } from 'vitest'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import { expectTypeOf } from 'vitest'
 import { it } from 'vitest'
 import { vi } from 'vitest'
 
@@ -527,6 +528,20 @@ describe(Command.name, () => {
       // Both false, order is stable (original order preserved)
       expect(keys).toContain('aaa')
       expect(keys).toContain('bbb')
+    })
+
+    it('should put values first, then the flags that are on, then those that are off, each as given', () => {
+      const cmd = new Command('root')
+        .addOption('-a, --aaa')
+        .addOption('-b, --bbb')
+        .addOption('-c, --ccc <val>')
+        .addOption('-d, --ddd')
+        .addOption('-e, --eee')
+        .addOption('-f, --fff <val>')
+      const { opts } = cmd.parseArgv(['--no-ddd', '-e', '--no-aaa', '-f', 'x', '-b', '-c', 'y'])
+      expect(Object.keys(opts)).toEqual(['fff', 'ccc', 'eee', 'bbb', 'ddd', 'aaa'])
+      expectTypeOf(opts.ccc).toEqualTypeOf<string>()
+      expectTypeOf(opts.aaa).toEqualTypeOf<boolean | undefined>()
     })
 
     it('should correctly sort two-element comparisons: true vs undefined', () => {

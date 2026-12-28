@@ -48,6 +48,20 @@ describe(omitUndefined.name, () => {
     expect(obj).toEqual({ a: 1, b: undefined })
   })
 
+  it('should not compile for an iterable and a Promise, and throw for them and an instance of a class', () => {
+    expect(() => {
+      // @ts-expect-error a Promise is to be awaited first
+      omitUndefined(Promise.resolve({ a: 1 }))
+    }).toThrow('a Promise: await it first')
+    expect(() => {
+      // @ts-expect-error an array
+      omitUndefined([1])
+    }).toThrow(TypeError)
+    expect(() => {
+      return omitUndefined(new Date())
+    }).toThrow(TypeError)
+  })
+
   describe('type', () => {
     it('should make a key that may be undefined optional and keep the others', () => {
       const obj: { a: string | undefined; b: number } = { a: undefined, b: 1 }
@@ -62,5 +76,11 @@ describe(omitUndefined.name, () => {
       const obj: { a?: string; b: number } = { b: 1 }
       expectTypeOf(omitUndefined(obj)).toEqualTypeOf<{ b: number; a?: string | undefined }>()
     })
+  })
+
+  it('should keep an own __proto__ key as a key, and set no prototype', () => {
+    const result = omitUndefined(JSON.parse('{"__proto__":{"p":1},"a":1}') as Record<string, unknown>)
+    expect(Object.keys(result)).toEqual(['__proto__', 'a'])
+    expect(Object.getPrototypeOf(result)).toBe(Object.prototype)
   })
 })

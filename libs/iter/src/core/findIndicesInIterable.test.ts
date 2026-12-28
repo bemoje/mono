@@ -84,18 +84,25 @@ describe(findIndicesInIterable.name, () => {
     expect(read).toEqual([0, 1, 2, 3])
   })
 
+  it('should give an iterator that takes the native helpers', () => {
+    const result = findIndicesInIterable([0, 1, 2], Boolean)
+    expect(result.toArray()).toEqual([1, 2])
+    expectTypeOf(result).toEqualTypeOf<IteratorObject<number, undefined>>()
+    expectTypeOf(result.take(1).toArray()).toEqualTypeOf<number[]>()
+  })
+
   describe('types', () => {
     it('should infer the result', () => {
       typeOnly(() => {
-        expectTypeOf(findIndicesInIterable(mixed, keep)).toEqualTypeOf<IterableIterator<number>>()
+        expectTypeOf(findIndicesInIterable(mixed, keep)).toEqualTypeOf<IteratorObject<number, undefined>>()
       })
     })
 
     it('should take each input form', () => {
       typeOnly(() => {
-        expectTypeOf(findIndicesInIterable(set, keep)).toEqualTypeOf<IterableIterator<number>>()
-        expectTypeOf(findIndicesInIterable(generator, keep)).toEqualTypeOf<IterableIterator<number>>()
-        expectTypeOf(findIndicesInIterable('ab', keep)).toEqualTypeOf<IterableIterator<number>>()
+        expectTypeOf(findIndicesInIterable(set, keep)).toEqualTypeOf<IteratorObject<number, undefined>>()
+        expectTypeOf(findIndicesInIterable(generator, keep)).toEqualTypeOf<IteratorObject<number, undefined>>()
+        expectTypeOf(findIndicesInIterable('ab', keep)).toEqualTypeOf<IteratorObject<number, undefined>>()
       })
     })
 

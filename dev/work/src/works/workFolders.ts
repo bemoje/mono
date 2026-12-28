@@ -8,7 +8,7 @@ import type { WorkOrTask } from './workOrTask'
 import fs from 'node:fs'
 import path from 'node:path'
 import { folderOfHandle } from './workNames'
-import { toError } from '@bemoje/object/toError'
+import { toError } from '@bemoje/fn/toError'
 
 /** Where the folders of closed works and tasks are. */
 const DONE_FOLDER = `${STATE_FOLDER}/.done`

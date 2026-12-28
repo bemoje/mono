@@ -1,11 +1,10 @@
-import type { AnyConstructor } from '@bemoje/types/AnyConstructor'
+import type { Constructor } from 'type-fest'
 import { getClassChain } from './getClassChain'
 
 /**
- * Get the immediate superclass of a target.
- * Returns Object if no meaningful superclass exists, also for an object that has no class.
+ * The superclass of a class, or of the class of a prototype or an instance. `undefined` where there is none: for
+ * `Object`, a plain object, a class that extends `null` and an object that has no class.
  */
-export function getSuperClass(target: object | AnyConstructor): AnyConstructor {
-  const chain = getClassChain(target, { includeSelf: false })
-  return chain[0] ?? Object
+export function getSuperClass(target: object): Constructor<object> | undefined {
+  return getClassChain(target)[0]
 }

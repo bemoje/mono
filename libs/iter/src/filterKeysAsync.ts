@@ -1,15 +1,22 @@
-import { callForm } from './internal/callForm'
-import { filterMapKeysAsync } from './core/filterMapKeysAsync'
-import { filterObjectKeysAsync } from './core/filterObjectKeysAsync'
-
-const FORMS = {
-  map: filterMapKeysAsync,
-  object: filterObjectKeysAsync,
-}
+import type { AnyOnly } from './internal/AnyOnly'
+import type { Callback } from './internal/Callback'
+import type { ObjectKey } from '@bemoje/types/ObjectKey'
+import type { ObjectValue } from '@bemoje/types/ObjectValue'
+import type { PlainObject } from './internal/PlainObject'
+import type { Subset } from './internal/Subset'
+import { KINDS } from './internal/KINDS'
+import { filterArrayAsync } from './core/filterArrayAsync'
+import { kindOf } from './internal/kindOf'
+import { onPairKey } from './internal/onPairKey'
 
 /**
- * Keeps the entries whose key the awaited predicate holds for. For a Map or a plain object.
+ * Keeps the entries whose key the awaited predicate holds for. With no `concurrency` all start at once, so a `ctx.stop()` after an `await` stops nothing. For a Map or a plain object, whose symbol keys are left out.
  */
+export function filterKeysAsync<T>(
+  collection: AnyOnly<T>,
+  predicate: Callback,
+  options?: { concurrency?: number }
+): Promise<T>
 export function filterKeysAsync<K, V>(
   map: ReadonlyMap<K, V>,
   predicate: (
@@ -21,15 +28,25 @@ export function filterKeysAsync<K, V>(
   options?: { concurrency?: number }
 ): Promise<Map<K, V>>
 export function filterKeysAsync<T extends object>(
-  object: T & { [Symbol.iterator]?: never },
+  object: PlainObject<T>,
   predicate: (
-    key: keyof T & string,
-    value: T[keyof T & string],
+    key: ObjectKey<T>,
+    value: ObjectValue<T>,
     object: T,
     ctx: { stop: () => void }
   ) => boolean | PromiseLike<boolean>,
   options?: { concurrency?: number }
-): Promise<Partial<T>>
-export async function filterKeysAsync(collection: object, ...rest: unknown[]): Promise<unknown> {
-  return await callForm(filterKeysAsync, FORMS, collection, rest)
+): Promise<Subset<T>>
+export async function filterKeysAsync(
+  collection: object,
+  predicate: Callback,
+  options?: { concurrency?: number }
+): Promise<unknown> {
+  const kind = kindOf('filterKeysAsync', filterKeysAsync, collection, [KINDS.map, KINDS.object])
+  const pairs = await filterArrayAsync(
+    Array.from(kind.pairs(collection)),
+    onPairKey(predicate, collection),
+    options
+  )
+  return kind.of(pairs)
 }

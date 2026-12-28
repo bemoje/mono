@@ -9,6 +9,7 @@ import type { TaskDefinitions } from './types/TaskDefinitions'
 import type { TaskReport } from './types/TaskReport'
 import { findCycle } from './findCycle'
 import { topologicalOrder } from './topologicalOrder'
+import { toError } from '@bemoje/fn/toError'
 
 /** What a node waits for of another: that it passed (or was skipped), or only that it ended. */
 type WaitsUntil = 'passed' | 'ended'
@@ -281,7 +282,7 @@ export class AsyncDependencyQueue<TaskNames extends string> {
     try {
       this.options.onStateChange?.(node.name, node.report)
     } catch (error) {
-      const reason = `telling of ${this.displayNameOf(node.name)} (${node.report.state}) threw: ${error instanceof Error ? error.message : String(error)}`
+      const reason = `telling of ${this.displayNameOf(node.name)} (${node.report.state}) threw: ${toError(error).message}`
       this.fatalReason ??= reason
       this.stopWithoutPump(reason)
     }

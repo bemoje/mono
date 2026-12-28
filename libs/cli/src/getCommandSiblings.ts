@@ -1,5 +1,5 @@
 import type { ICommand } from './types/ICommand'
-import { valuesOf } from '@bemoje/object/valuesOf'
+import { valuesOf } from '@bemoje/iter/valuesOf'
 
 /**
  * Returns all sibling commands of the given command, excluding the command itself.

@@ -1,58 +1,45 @@
-import type { RemoveArrayElements } from '@bemoje/types/RemoveArrayElements'
+import type { RemoveArgument } from '@bemoje/types/RemoveArgument'
 import type { TupleToObject } from 'type-fest'
-import type { UnionToTuple } from 'type-fest'
-import { range } from 'es-toolkit/math'
 import { setNameAndLength } from './setNameAndLength'
 
 /**
- * Binds specified arguments to the provided function, returning a new function that requires
- * only the remaining arguments at call time.
- *
- * @typeParam T - The type of the function to be invoked with bound and unbound arguments.
- * @typeParam BoundArgs - A partial mapping of indices in `Parameters<T>` to their bound values.
- *
- * @param fn - The original function whose arguments need to be partially applied.
- * @param boundArgs - An object mapping argument indices to their respective bound values.
- *
- * @returns A function that, when invoked, applies both bound and unbound arguments in the correct order.
+ * Binds the arguments at the given indices, and returns a function that takes only the remaining ones and hands on its
+ * `this`.
+ * @throws a RangeError for an index that is no whole number from 0
+ * @example
+ * bindArgs((a: string, b: number, c: boolean) => [a, b, c], { 0: 'x', 2: true })(1) // ['x', 1, true]
  */
 export function bindArgs<
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   T extends (...args: any[]) => any,
-  BoundArgs extends Partial<TupleToObject<Parameters<T>>>,
->(fn: T, boundArgs: BoundArgs) {
-  type NewArgs = RemoveArrayElements<
-    Parameters<T>,
-    // @ts-expect-error
-    UnionToTuple<Extract<keyof BoundArgs, number>>
-  >
-  const boundIndices = Object.keys(boundArgs).map(Number)
-  const lastIndex = Math.max(fn.length - 1, ...boundIndices)
-  const indices = range(0, lastIndex + 1)
-
-  let offset = 0
-  const argGetters = indices.map((index) => {
-    const isBound = Object.hasOwn(boundArgs, index)
-    const boundIndex = index as keyof BoundArgs
-    const unboundIndex = index - (isBound ? offset++ : offset)
-    return isBound
-      ? () => {
-          return boundArgs[boundIndex]
-        } //
-      : (args: NewArgs) => {
-          return args[unboundIndex]
-        }
+  // never: inferred for no index at all
+  Index extends number = never,
+>(
+  fn: T,
+  // The first part infers the indices, the second types the parameters of a callback
+  boundArgs: { [K in Index]: Parameters<T>[K] } & Partial<TupleToObject<Parameters<T>>>
+): RemoveArgument<T, Index> {
+  const boundIndices = Object.keys(boundArgs).map(argumentIndexOf)
+  const boundOfLength = boundIndices.filter((index) => {
+    return index < fn.length
   })
 
-  return setNameAndLength(
-    fn,
-    (...args: NewArgs): ReturnType<T> => {
-      return fn(
-        ...argGetters.map((get) => {
-          return get(args)
-        })
-      )
-    },
-    boundIndices.length * -1
-  )
+  function bound(this: unknown, ...args: unknown[]): unknown {
+    // Object.keys gives the lowest index first, so each is put in where it stays
+    for (const index of boundIndices) {
+      args.length = Math.max(args.length, index)
+      args.splice(index, 0, boundArgs[index as Index])
+    }
+    return Reflect.apply(fn, this, args)
+  }
+
+  return setNameAndLength(fn, bound, -boundOfLength.length) as RemoveArgument<T, Index>
+}
+
+function argumentIndexOf(key: string): number {
+  const index = Number(key)
+  if (!Number.isInteger(index) || index < 0) {
+    throw new RangeError(`The index of an argument must be a whole number from 0, got ${key}.`)
+  }
+  return index
 }

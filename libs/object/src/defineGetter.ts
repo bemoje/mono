@@ -1,13 +1,13 @@
-import type { AccessorsDescriptorAttributes } from './types/AccessorsDescriptorAttributes'
+import type { PropertyAttributes } from './types/PropertyAttributes'
 
 /**
- * Define a getter property on an object with enhanced descriptor handling.
+ * Defines a getter as a class does: configurable, not enumerable. A setter that is there stays.
  */
 export function defineGetter<T extends object, V>(
-  obj: T,
+  object: T,
   key: PropertyKey,
-  get: () => V,
-  des?: AccessorsDescriptorAttributes
-) {
-  return Object.defineProperty<T>(obj, key, { configurable: true, enumerable: false, ...des, get })
+  get: (this: T) => V,
+  attributes?: Omit<PropertyAttributes, 'writable'>
+): T {
+  return Object.defineProperty(object, key, { configurable: true, enumerable: false, ...attributes, get })
 }

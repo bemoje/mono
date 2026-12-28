@@ -1,6 +1,7 @@
 import type { RankColumn } from './RankColumn'
 import type { SortOrder } from '../types/SortOrder'
 import { compareDigitRuns } from './compareDigitRuns'
+import { compareUndefinedLast } from './compareUndefinedLast'
 import { compareValues } from './compareValues'
 import { digitRunsOf } from './digitRunsOf'
 
@@ -38,11 +39,9 @@ function columnOf<Prepared>(
     return prepare(rank)
   })
   return (a, b) => {
-    const rankOfA = prepared[a]
-    const rankOfB = prepared[b]
-    return rankOfA === undefined || rankOfB === undefined
-      ? Number(rankOfA === undefined) - Number(rankOfB === undefined)
-      : direction * compare(rankOfA, rankOfB)
+    return compareUndefinedLast(prepared[a], prepared[b], (rankOfA, rankOfB) => {
+      return direction * compare(rankOfA, rankOfB)
+    })
   }
 }
 

@@ -46,7 +46,7 @@ import { RepealedLawError } from '../laws/lawEdits'
 import type { Settlement } from '../events/settlement'
 import { highestLawNumber } from '../laws/lawBook'
 import { requireStandingLaw } from '../laws/lawEdits'
-import { toError } from '@bemoje/object/toError'
+import { toError } from '@bemoje/fn/toError'
 
 export type ApiRequest = {
   readonly method: string

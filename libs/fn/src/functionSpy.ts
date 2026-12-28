@@ -1,8 +1,7 @@
-import type { AnyAsyncFunction } from '@bemoje/types/AnyAsyncFunction'
+import type { AnyFunction } from 'type-fest'
 import type { FunctionSpyOptions } from './types/FunctionSpyOptions'
 import type { IFunctionSpyStrategy } from './types/IFunctionSpyStrategy'
 import type { IgnorePredicate } from './types/IgnorePredicate'
-import type { TFunction } from '@bemoje/types/TFunction'
 import { setNameAndLength } from './setNameAndLength'
 
 // What an async function says it is. An async generator function says 'AsyncGeneratorFunction': what it returns is a
@@ -15,25 +14,31 @@ const ASYNC_FUNCTION = '[object AsyncFunction]'
  * @param spy The strategy to apply.
  * @param options Options.
  */
-export function functionSpy<T, Data>(
-  func: TFunction,
+export function functionSpy<T, Data, F extends AnyFunction = AnyFunction>(
+  func: F,
   spy: IFunctionSpyStrategy<T, Data>,
   options: FunctionSpyOptions<T, Data> = {}
-) {
-  if (options.async === false) {
-    return wrapSync(func, spy, options)
-  } else if (options.async || Object.prototype.toString.call(func) === ASYNC_FUNCTION) {
-    return wrapAsync(func, spy, options)
-  } else {
-    return wrapMaybeAsync(func, spy, options)
+): Spied<T, F> {
+  const wrap = wrapperFor(func, options.async)
+  // A strategy returns what it is given, by its type: so does the wrapper
+  return wrap(func, spy, options) as Spied<T, F>
+}
+
+/** The function that is wrapped, called on a `this` that both it and the strategy take. */
+type Spied<T, F extends AnyFunction> = (this: T & ThisParameterType<F>, ...args: Parameters<F>) => ReturnType<F>
+
+function wrapperFor(func: AnyFunction, isAsync?: boolean) {
+  if (isAsync === false) {
+    return wrapSync
   }
+  return isAsync || Object.prototype.toString.call(func) === ASYNC_FUNCTION ? wrapAsync : wrapMaybeAsync
 }
 
 function wrapMaybeAsync<T, Data>(
-  func: TFunction,
+  func: AnyFunction,
   spy: IFunctionSpyStrategy<T, Data>,
   options: { ignore?: IgnorePredicate<T, Data> } = {}
-) {
+): AnyFunction {
   const ignore = options.ignore
   if (ignore && ignore(func, spy)) {
     return func
@@ -53,10 +58,10 @@ function wrapMaybeAsync<T, Data>(
 }
 
 function wrapSync<T, Data>(
-  func: TFunction,
+  func: AnyFunction,
   spy: IFunctionSpyStrategy<T, Data>,
   options: { ignore?: IgnorePredicate<T, Data> } = {}
-) {
+): AnyFunction {
   const ignore = options.ignore
   if (ignore && ignore(func, spy)) {
     return func
@@ -72,10 +77,10 @@ function wrapSync<T, Data>(
 }
 
 function wrapAsync<T, Data>(
-  func: AnyAsyncFunction,
+  func: AnyFunction,
   spy: IFunctionSpyStrategy<T, Data>,
   options: { ignore?: IgnorePredicate<T, Data> } = {}
-) {
+): AnyFunction {
   const ignore = options.ignore
   if (ignore && ignore(func, spy)) {
     return func

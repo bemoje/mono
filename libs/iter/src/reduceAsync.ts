@@ -1,20 +1,28 @@
-import { callForm } from './internal/callForm'
-import { reduceArrayAsync } from './core/reduceArrayAsync'
+import type { AnyOnly } from './internal/AnyOnly'
+import type { Callback } from './internal/Callback'
+import type { ObjectKey } from '@bemoje/types/ObjectKey'
+import type { ObjectValue } from '@bemoje/types/ObjectValue'
+import type { PlainObject } from './internal/PlainObject'
+import { kindOf } from './internal/kindOf'
 import { reduceIterableAsync } from './core/reduceIterableAsync'
-import { reduceMapAsync } from './core/reduceMapAsync'
-import { reduceObjectAsync } from './core/reduceObjectAsync'
-import { reduceSetAsync } from './core/reduceSetAsync'
-
-const FORMS = {
-  array: reduceArrayAsync,
-  map: reduceMapAsync,
-  set: reduceSetAsync,
-  object: reduceObjectAsync,
-}
+import { reduceWithAsync } from './internal/reduceWithAsync'
 
 /**
  * Reduces to one value with an awaited reducer, one step after another. For an array, a Map, a Set or a plain object. `reduceAsync.iterable` takes that.
  */
+export function reduceAsync<T>(collection: AnyOnly<T>, reducer: Callback): Promise<T>
+export function reduceAsync<T, R>(
+  collection: AnyOnly<T>,
+  reducer: (
+    accumulator: R,
+    value: NoInfer<T>,
+    key: NoInfer<T>,
+    collection: NoInfer<T>,
+    ctx: { stop: () => void }
+    // eslint-disable-next-line @typescript-eslint/max-params
+  ) => R | PromiseLike<R>,
+  initial: R
+): Promise<R>
 export function reduceAsync<T>(
   array: readonly T[],
   reducer: (
@@ -79,29 +87,40 @@ export function reduceAsync<T, R>(
   initial: R
 ): Promise<R>
 export function reduceAsync<T extends object>(
-  object: T & { [Symbol.iterator]?: never },
+  object: PlainObject<T>,
   reducer: (
-    accumulator: T[keyof T & string],
-    value: T[keyof T & string],
-    key: keyof T & string,
+    accumulator: ObjectValue<T>,
+    value: ObjectValue<T>,
+    key: ObjectKey<T>,
     object: T,
     ctx: { stop: () => void }
     // eslint-disable-next-line @typescript-eslint/max-params
-  ) => T[keyof T & string] | PromiseLike<T[keyof T & string]>
-): Promise<T[keyof T & string]>
+  ) => ObjectValue<T> | PromiseLike<ObjectValue<T>>
+): Promise<ObjectValue<T>>
 export function reduceAsync<T extends object, R>(
-  object: T & { [Symbol.iterator]?: never },
+  object: PlainObject<T>,
   reducer: (
     accumulator: R,
-    value: T[keyof T & string],
-    key: keyof T & string,
+    value: ObjectValue<T>,
+    key: ObjectKey<T>,
     object: T,
     ctx: { stop: () => void }
     // eslint-disable-next-line @typescript-eslint/max-params
   ) => R | PromiseLike<R>,
   initial: R
 ): Promise<R>
-export async function reduceAsync(collection: object, ...rest: unknown[]): Promise<unknown> {
-  return await callForm(reduceAsync, FORMS, collection, rest)
+export async function reduceAsync(
+  collection: object,
+  reducer: Callback,
+  ...initial: [] | [unknown]
+): Promise<unknown> {
+  const kind = kindOf('reduceAsync', reduceAsync, collection)
+  return await reduceWithAsync(
+    Array.from(kind.pairs(collection)),
+    (accumulator, value, key, ctx) => {
+      return reducer(accumulator, value, key, collection, ctx)
+    },
+    initial
+  )
 }
 reduceAsync.iterable = reduceIterableAsync

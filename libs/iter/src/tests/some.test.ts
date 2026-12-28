@@ -29,6 +29,9 @@ declare const readonlySet: ReadonlySet<number>
 declare const record: { a: number; b: string }
 declare const user: User
 declare const iterable: Iterable<number>
+declare const later: Promise<{ a: number }>
+declare const stream: AsyncIterable<number>
+declare const anything: any
 declare const keep: () => boolean
 declare const keepLater: () => Promise<boolean>
 
@@ -129,6 +132,16 @@ describe(some.name, () => {
     expect(some.asyncIterable).toBe(someInAsyncIterable)
   })
 
+  it('should take a number key as its string, with its value', () => {
+    const numbered = { 1: 'one', 2: 'two' }
+    const result = some(numbered, (value, key) => {
+      expectTypeOf(key).toEqualTypeOf<'1' | '2'>()
+      return value.endsWith('o')
+    })
+    expect(result).toBe(true)
+    expectTypeOf(result).toEqualTypeOf<boolean>()
+  })
+
   describe('types', () => {
     it('should infer the result for each kind of collection', () => {
       typeOnly(() => {
@@ -174,12 +187,22 @@ describe(some.name, () => {
       })
     })
 
+    it('should take any, which may be each kind', () => {
+      typeOnly(() => {
+        expectTypeOf(some(anything, keep)).toEqualTypeOf<boolean>()
+      })
+    })
+
     it('should refuse what it must', () => {
       typeOnly(() => {
         // @ts-expect-error an Iterable has its own function
         some(iterable, keep)
         // @ts-expect-error a generator has its own function
         some(generate(), keep)
+        // @ts-expect-error a Promise is to be awaited first
+        some(later, keep)
+        // @ts-expect-error an AsyncIterable is no plain object
+        some(stream, keep)
         // @ts-expect-error a string has its own function
         some('ab', keep)
         // @ts-expect-error a typed array has its own function

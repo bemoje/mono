@@ -224,9 +224,15 @@ export const cli = new Command('devkit')
     return cmd
       .setGroup('Gate')
       .setSummary('Typecheck the repo, .vue files included.')
-      .setAction(async () => {
-        return await (await import('./commands/typecheck')).typecheckAction()
-      })
+      .setDescription(
+        'Fails too on an import that leads to no file of the repo: in a worktree inside the main checkout, TypeScript takes what the worktree no longer has from there.'
+      )
+      .setAction(
+        async (ctx): Promise<void> => {
+          return await (await import('./commands/typecheck')).typecheckAction(ctx)
+        },
+        { onlyCtx: true }
+      )
   })
 
   .addCommand('k | knip', (cmd) => {
@@ -549,7 +555,7 @@ export const cli = new Command('devkit')
       .setSummary('Build each selected lib and app in its dist folder.')
       .setDescription(
         "Made and checked in the workspace's dist folder. A build that passed is moved to .dist/libs/<dirname> or .dist/apps/<dirname>; one that failed stays in dist, to be looked at.",
-        'A lib is ESM only, in one file with its declaration file and source map, and a file of its own for each module that the sideEffects of its package.json names, which takes the lib from the first. Checked with publint and attw, and that the files load by import and the first by require(). Its published package.json exports the lib and the subpaths that the exports of its package.json name (dk cleanup writes them), and no other.',
+        'A lib is ESM only: the index and a file for each subpath that the exports of its package.json name (dk cleanup writes them), each with its source map and declaration file. Its published package.json exports those and no other. Checked with publint and attw, that every file loads by import and the index by require(), and that an import of one name takes no more code than its source needs.',
         'An app is one bundle, as the "devkit": { "build": ... } field of its package.json says. Checked with publint, and that the bundle and its bin run.',
         'The selectors and the options add up.'
       )
@@ -619,7 +625,7 @@ export const cli = new Command('devkit')
           .setDescription('Up to 10 at a time, in topological order.')
           .addArgument('<workspaces>', {
             description:
-              "Directory names, paths, package names or globs over them, comma-separated: string,array, 'libs/*'.",
+              "Directory names, paths, package names or globs over them, comma-separated: string,object, 'libs/*'.",
           })
           .addArgument('[command...]', {
             description: 'The command of the package manager and its arguments, which go to it as they are.',
@@ -638,7 +644,7 @@ export const cli = new Command('devkit')
           .setDescription('In topological order.')
           .addArgument('<workspaces>', {
             description:
-              "Directory names, paths, package names or globs over them, comma-separated: string,array, 'libs/*'.",
+              "Directory names, paths, package names or globs over them, comma-separated: string,object, 'libs/*'.",
           })
           .addArgument('[command...]', {
             description: 'The command of the package manager and its arguments, which go to it as they are.',

@@ -6,8 +6,8 @@ import { getRepoRootDirpath } from '../../repo/workspaces/getRepoRootDirpath'
 import upath from 'upath'
 
 /**
- * Every export of the libs that is there when the code runs (`getLibsExports`), with the TSDoc summary of the file
- * named after it, or else of the file that declares it.
+ * Every export of the libs (`getLibsExports`), with the TSDoc summary of the file named after it, or else of the file
+ * that declares it.
  */
 export function getLibsExportsTsDoc(): LibExportTsDoc[] {
   const root = getRepoRootDirpath()
@@ -23,7 +23,7 @@ export function getLibsExportsTsDoc(): LibExportTsDoc[] {
   }
 
   return [...getLibsExports()].flatMap(([lib, libExports]) => {
-    return libExports.map(({ name, filepath: absoluteDeclaredIn, workspace }) => {
+    return libExports.map(({ name, filepath: absoluteDeclaredIn, workspace, isTypeOnly }) => {
       const declaredIn = upath.relative(root, absoluteDeclaredIn)
       // Its own file: the one that declares it, or one of the lib that re-exports it (`export { x } from 'pkg'`)
       const ownFiles = workspace.sourceFiles().filter((file) => {
@@ -35,7 +35,8 @@ export function getLibsExportsTsDoc(): LibExportTsDoc[] {
         }) ??
         ownFiles[0] ??
         declaredIn
-      return { lib, name, filepath, summary: getNamedExportTsDocSummary(name, read(filepath)) || undefined }
+      const summary = getNamedExportTsDocSummary(name, read(filepath)) || undefined
+      return { lib, name, filepath, isTypeOnly, summary }
     })
   })
 }

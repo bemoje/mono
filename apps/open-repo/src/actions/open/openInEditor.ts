@@ -1,6 +1,6 @@
 import { readLaunchCommand } from './readLaunchCommand'
 import { runProgram } from '@bemoje/run/runProgram'
-import { toError } from '@bemoje/object/toError'
+import { toError } from '@bemoje/fn/toError'
 
 /** Starts the editor on the folder, without a shell and without waiting for it to be closed. */
 export async function openInEditor(dirpath: string, ideLaunchCommand: string): Promise<void> {

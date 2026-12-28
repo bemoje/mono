@@ -8,7 +8,7 @@ import { fetchGateLog } from '../api/siteApi'
 import { isRequestFailure } from '../api/requestFailure'
 import { ref } from 'vue'
 import { shallowRef } from 'vue'
-import { toError } from '@bemoje/object/toError'
+import { toError } from '@bemoje/fn/toError'
 import type { SiteGateLog } from '../../../src/server/siteFacts'
 
 const POLL_MS = 250

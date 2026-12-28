@@ -117,7 +117,7 @@ promise.catch((failure) => {
 **Correct:**
 
 ```ts
-import { toError } from '@bemoje/object/toError'
+import { toError } from '@bemoje/fn/toError'
 
 try {
   run()
@@ -174,14 +174,14 @@ Requires a name imported from a workspace package to come from the subpath of th
 
 ```ts
 import { filter } from '@bemoje/iter'
-import type { ValueOf } from '@bemoje/types'
+import type { ObjectValue } from '@bemoje/types'
 ```
 
 **Correct:**
 
 ```ts
 import { filter } from '@bemoje/iter/filter'
-import type { ValueOf } from '@bemoje/types/ValueOf'
+import type { ObjectValue } from '@bemoje/types/ObjectValue'
 ```
 
 - Only an import of a package name with no subpath (`pkg`, `@scope/pkg`) is looked at, and only when the package is a workspace: the one that node finds in a `node_modules` folder from the linted file is a link whose real path is not inside a `node_modules` folder. An installed package, and a workspace that imports itself, are left alone.

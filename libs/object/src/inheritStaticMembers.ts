@@ -1,12 +1,14 @@
-import type { Constructor } from 'type-fest'
+import type { AbstractConstructor } from 'type-fest'
 
 /**
- * Copies static members from a source constructor to a target constructor, excluding specified keys.
+ * Copies the static members of one class to another, but `prototype`, `name`, the given keys and what the target has.
+ * Only what the source itself declares is copied, not what it inherits. A copied method that reads a static `#private`
+ * member of the source through `this` throws a TypeError on the target.
  */
-export function inheritStaticMembers<T extends Constructor<object>>(
+export function inheritStaticMembers<T extends AbstractConstructor<object>>(
   target: T,
-  source: Constructor<object>,
-  ignoreKeys: PropertyKey[] = []
+  source: AbstractConstructor<object>,
+  ignoreKeys: readonly PropertyKey[] = []
 ): T {
   const ignore: Set<PropertyKey> = new Set([...ignoreKeys, 'prototype', 'name'])
   for (const key of Reflect.ownKeys(source)) {

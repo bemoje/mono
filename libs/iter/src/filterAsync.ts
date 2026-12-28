@@ -1,20 +1,23 @@
-import { callForm } from './internal/callForm'
+import type { AnyOnly } from './internal/AnyOnly'
+import type { Callback } from './internal/Callback'
+import type { ObjectKey } from '@bemoje/types/ObjectKey'
+import type { ObjectValue } from '@bemoje/types/ObjectValue'
+import type { PlainObject } from './internal/PlainObject'
+import type { Subset } from './internal/Subset'
+import { KINDS } from './internal/KINDS'
 import { filterArrayAsync } from './core/filterArrayAsync'
 import { filterIterableAsync } from './core/filterIterableAsync'
-import { filterMapAsync } from './core/filterMapAsync'
-import { filterObjectAsync } from './core/filterObjectAsync'
-import { filterSetAsync } from './core/filterSetAsync'
-
-const FORMS = {
-  array: filterArrayAsync,
-  map: filterMapAsync,
-  set: filterSetAsync,
-  object: filterObjectAsync,
-}
+import { kindOf } from './internal/kindOf'
+import { onPair } from './internal/onPair'
 
 /**
- * Keeps what the awaited predicate holds for, in the order of the input. For an array, a Map, a Set or a plain object. `filterAsync.iterable` takes that.
+ * Keeps what the awaited predicate holds for, in the order of the input. With no `concurrency` all start at once, so a `ctx.stop()` after an `await` stops nothing. For an array, a Map, a Set or a plain object, whose symbol keys are left out. `filterAsync.iterable` takes that, lazily, one at a time.
  */
+export function filterAsync<T>(
+  collection: AnyOnly<T>,
+  predicate: Callback,
+  options?: { concurrency?: number }
+): Promise<T>
 export function filterAsync<T>(
   array: readonly T[],
   predicate: (
@@ -41,16 +44,25 @@ export function filterAsync<T>(
   options?: { concurrency?: number }
 ): Promise<Set<T>>
 export function filterAsync<T extends object>(
-  object: T & { [Symbol.iterator]?: never },
+  object: PlainObject<T>,
   predicate: (
-    value: T[keyof T & string],
-    key: keyof T & string,
+    value: ObjectValue<T>,
+    key: ObjectKey<T>,
     object: T,
     ctx: { stop: () => void }
   ) => boolean | PromiseLike<boolean>,
   options?: { concurrency?: number }
-): Promise<Partial<T>>
-export async function filterAsync(collection: object, ...rest: unknown[]): Promise<unknown> {
-  return await callForm(filterAsync, FORMS, collection, rest)
+): Promise<Subset<T>>
+export async function filterAsync(
+  collection: object,
+  predicate: Callback,
+  options?: { concurrency?: number }
+): Promise<unknown> {
+  const kind = kindOf('filterAsync', filterAsync, collection)
+  if (kind === KINDS.array) {
+    return await filterArrayAsync(collection as unknown[], predicate, options)
+  }
+  const pairs = await filterArrayAsync(Array.from(kind.pairs(collection)), onPair(predicate, collection), options)
+  return kind.of(pairs)
 }
 filterAsync.iterable = filterIterableAsync

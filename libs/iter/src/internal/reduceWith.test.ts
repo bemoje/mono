@@ -1,6 +1,7 @@
 import assert from 'node:assert'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import { expectTypeOf } from 'vitest'
 import { it } from 'vitest'
 import { reduceWith } from './reduceWith'
 
@@ -111,7 +112,7 @@ describe(reduceWith.name, () => {
     expect(calls).toEqual([])
   })
 
-  it('should throw a TypeError on an empty input with no first value', () => {
+  it('should throw a TypeError on an empty input with no first value.', () => {
     expect(() => {
       return reduceWith<string, number, number>(
         [],
@@ -146,5 +147,20 @@ describe(reduceWith.name, () => {
     )
     expect(result).toBe(5)
     expect(calls).toEqual([])
+  })
+
+  it('should hand the reducer the types of the pairs, and give that of the accumulator', () => {
+    const entries: [string, number][] = [['a', 1]]
+    const result = reduceWith(
+      entries,
+      (text, value, key) => {
+        expectTypeOf(value).toEqualTypeOf<number>()
+        expectTypeOf(key).toEqualTypeOf<string>()
+        return `${text}${key}${value}`
+      },
+      ['=']
+    )
+    expect(result).toBe('=a1')
+    expectTypeOf(result).toEqualTypeOf<string>()
   })
 })

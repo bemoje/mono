@@ -99,6 +99,40 @@ describe(filterAsyncIterable.name, () => {
     expect(await Array.fromAsync(result)).toEqual([1, 2])
     expect(await Array.fromAsync(result)).toEqual([])
   })
+  it('should await each callback before the next value is read', async () => {
+    const log: string[] = []
+    async function* source() {
+      for (const value of [1, 2]) {
+        log.push(`read${value}`)
+        yield value
+      }
+    }
+    await Array.fromAsync(
+      filterAsyncIterable(source(), async (value) => {
+        log.push(`start${value}`)
+        await Promise.resolve()
+        log.push(`end${value}`)
+        return true
+      })
+    )
+    expect(log).toEqual(['read1', 'start1', 'end1', 'read2', 'start2', 'end2'])
+  })
+  it('should close its input when the reader stops early', async () => {
+    const closed: string[] = []
+    async function* source() {
+      try {
+        yield* [1, 2]
+      } finally {
+        closed.push('closed')
+      }
+    }
+    const result = filterAsyncIterable(source(), () => {
+      return true
+    })
+    await result.next()
+    await result.return?.()
+    expect(closed).toEqual(['closed'])
+  })
 
   describe('types', () => {
     it('should infer the result', () => {

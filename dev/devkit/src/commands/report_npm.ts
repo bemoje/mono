@@ -7,7 +7,7 @@ import { printReport } from '../lib/report/printReport'
 import { renderColumns } from '../lib/report/renderColumns'
 import { runWorkspaceTasks } from '../repo/run/runWorkspaceTasks'
 import semver from 'semver'
-import { toError } from '@bemoje/object/toError'
+import { toError } from '@bemoje/fn/toError'
 
 const ASKED_AT_A_TIME = 10
 

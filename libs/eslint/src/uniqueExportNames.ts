@@ -96,14 +96,16 @@ function listFiles(cwd: string, globs: string[]): Map<string, string[]> {
     .map((glob) => {
       return glob.slice(1)
     })
-  const byName = new Map<string, string[]>()
-  for (const file of new Set(fs.globSync(include, { cwd, exclude }))) {
-    const base = path.basename(file)
-    if (!NEVER_COUNTED.test(base)) {
-      const name = base.slice(0, base.length - path.extname(base).length)
-      byName.set(name, [...(byName.get(name) ?? []), file.replaceAll('\\', '/')])
-    }
-  }
+  const counted = [...new Set(fs.globSync(include, { cwd, exclude }))]
+    .map((file) => {
+      return file.replaceAll('\\', '/')
+    })
+    .filter((file) => {
+      return !NEVER_COUNTED.test(path.posix.basename(file))
+    })
+  const byName = Map.groupBy(counted, (file) => {
+    return path.posix.parse(file).name
+  })
   listings.set(key, { time: now, byName })
   return byName
 }

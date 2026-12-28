@@ -2,6 +2,7 @@ import assert from 'assert'
 import { defineMethod } from '../defineMethod'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import { expectTypeOf } from 'vitest'
 import { it } from 'vitest'
 
 describe(defineMethod.name, () => {
@@ -279,34 +280,38 @@ describe(defineMethod.name, () => {
       expect(obj.existing).toBe('prop')
       expect(obj.method).toBe(methodFn)
     })
+  })
 
-    it('should work with non-function values', () => {
-      const obj: any = {}
-      const value = 'not-a-function'
-
-      defineMethod(obj, 'prop', value)
-
-      expect(obj.prop).toBe(value)
+  describe('type', () => {
+    it('should take only a function', () => {
+      // @ts-expect-error a number is no method
+      defineMethod({}, 'a', 5)
+      // @ts-expect-error a class cannot be called
+      defineMethod({}, 'a', class {})
+      expectTypeOf(defineMethod<{ n: number }>)
+        .parameter(2)
+        .toEqualTypeOf<(this: { n: number }, ...args: any[]) => unknown>()
     })
 
-    it('should work with null and undefined values', () => {
-      const obj: any = {}
-
-      defineMethod(obj, 'nullProp', null)
-      defineMethod(obj, 'undefinedProp', undefined)
-
-      expect(obj.nullProp).toBe(null)
-      expect(obj.undefinedProp).toBe(undefined)
+    it('should type `this` as the object, and return it as it is typed', () => {
+      const result = defineMethod({ n: 2 }, 'times', function (factor: number) {
+        expectTypeOf(this).toEqualTypeOf<{ n: number }>()
+        return this.n * factor
+      })
+      expectTypeOf(result).toEqualTypeOf<{ n: number }>()
+      expect(Reflect.get(result, 'times').call(result, 3)).toBe(6)
     })
 
-    it('should handle complex object values', () => {
-      const obj: any = {}
-      const complexValue = { nested: { deep: 'value' } }
-
-      defineMethod(obj, 'complex', complexValue)
-
-      expect(obj.complex).toBe(complexValue)
-      expect(obj.complex.nested.deep).toBe('value')
+    it('should take only the attributes as the last argument', () => {
+      const other = () => {
+        return 'other'
+      }
+      const method = () => {
+        return 'method'
+      }
+      // @ts-expect-error a value is no attribute
+      const result = defineMethod({}, 'a', method, { value: other })
+      expect(Reflect.get(result, 'a')).toBe(method)
     })
   })
 })

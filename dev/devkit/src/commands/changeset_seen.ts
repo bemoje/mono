@@ -7,7 +7,7 @@ import { indentLines } from '../lib/changeset/indentLines'
 import { pruneSeenMarks } from '../lib/changeset/pruneSeenMarks'
 import { readSeenMarks } from '../lib/changeset/readSeenMarks'
 import { selectWorkspaces } from '../repo/workspaces/selectWorkspaces'
-import { toError } from '@bemoje/object/toError'
+import { toError } from '@bemoje/fn/toError'
 import { writeSeenMarks } from '../lib/changeset/writeSeenMarks'
 
 /**

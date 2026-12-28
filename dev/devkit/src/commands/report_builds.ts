@@ -1,14 +1,10 @@
 import type { DevkitCommands } from '../lib/DevkitCommands'
 import type { RunContextOf } from '@bemoje/cli/RunContextOf'
-import type { Workspace } from '../repo/workspaces/Workspace'
 import { createBuildRecord } from '../lib/build/createBuildRecord'
-import { getAppBuiltFiles } from '../lib/build/getAppBuiltFiles'
 import { getBuildSharedInputs } from '../lib/build/getBuildSharedInputs'
-import { getLibBuiltFiles } from '../lib/build/getLibBuiltFiles'
 import { getWorkspaces } from '../repo/workspaces/getWorkspaces'
 import { printReport } from '../lib/report/printReport'
 import { renderColumns } from '../lib/report/renderColumns'
-import upath from 'upath'
 
 type BuildRow = { name: string; path: string; status: 'current' | 'not current' }
 
@@ -27,7 +23,8 @@ export async function reportBuildsAction({
     })
     .map((workspace): BuildRow => {
       const { name, path } = workspace
-      return { name, path, status: isBuildCurrent(workspace, sharedInputs) ? 'current' : 'not current' }
+      const { isCurrent } = createBuildRecord(workspace, sharedInputs)
+      return { name, path, status: isCurrent() ? 'current' : 'not current' }
     })
   printReport(logger, {
     data: rows,
@@ -40,12 +37,4 @@ export async function reportBuildsAction({
       ).join('\n')
     },
   })
-}
-
-function isBuildCurrent(workspace: Workspace, sharedInputs: string[]): boolean {
-  const builtFiles =
-    workspace.builtKind === 'lib'
-      ? getLibBuiltFiles(workspace.packageJson)
-      : getAppBuiltFiles(upath.basename(workspace.path), workspace.buildOptions.options.copy)
-  return createBuildRecord(workspace, builtFiles, sharedInputs).isCurrent()
 }

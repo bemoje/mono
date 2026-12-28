@@ -1,11 +1,15 @@
-import { filterSequentially } from '../internal/filterSequentially'
-
 /**
- * Keeps the values the predicate holds for, lazily, one at a time as they are asked for.
+ * Keeps the values the predicate holds for, lazily, one at a time as they are asked for. The predicate gets a value that
+ * is a promise as it is; an async iterable can give only what it resolves to.
  */
-export function filterIterableAsync<T>(
+export async function* filterIterableAsync<T>(
   iterable: Iterable<T>,
   predicate: (value: T, index: number) => boolean | PromiseLike<boolean>
-): AsyncIterableIterator<T> {
-  return filterSequentially(iterable, predicate)
+): AsyncIterableIterator<Awaited<T>> {
+  let index = 0
+  for (const value of iterable) {
+    if (await predicate(value, index++)) {
+      yield value
+    }
+  }
 }

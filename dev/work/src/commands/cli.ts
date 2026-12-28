@@ -16,7 +16,7 @@ import { runGate } from './runGate'
 import { requireMayClose } from './closeCommands'
 import { shownNamedBy } from './closeCommands'
 import { taskNameLines } from './taskCommands'
-import { toError } from '@bemoje/object/toError'
+import { toError } from '@bemoje/fn/toError'
 import { refreshStatusAndPrintAttention } from './statusAfterCommand'
 import pkg from '../../package.json' with { type: 'json' }
 import { readLawBook } from '../laws/lawBookFile'

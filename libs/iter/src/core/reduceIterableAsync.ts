@@ -1,8 +1,8 @@
-import { reduceWithAsync } from '../internal/reduceWithAsync'
 import { enumerate } from '../internal/enumerate'
+import { reduceWithAsync } from '../internal/reduceWithAsync'
 
 /**
- * As `reduceArrayAsync`, of the values.
+ * Reduces, as `reduceAsync` does an array.
  */
 export function reduceIterableAsync<T>(
   iterable: Iterable<T>,

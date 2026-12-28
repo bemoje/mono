@@ -1,4 +1,4 @@
-import { toError } from '@bemoje/object/toError'
+import { toError } from '@bemoje/fn/toError'
 
 /** Whether the process of `pid` is alive: signal 0 is sent to it, which only looks; one of another user is alive too. */
 export function isProcessAlive(pid: number): boolean {

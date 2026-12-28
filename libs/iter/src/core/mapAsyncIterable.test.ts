@@ -97,6 +97,49 @@ describe(mapAsyncIterable.name, () => {
     expect(await Array.fromAsync(result)).toEqual([1, 2])
     expect(await Array.fromAsync(result)).toEqual([])
   })
+  it('should await each callback before the next value is read', async () => {
+    const log: string[] = []
+    async function* source() {
+      for (const value of [1, 2]) {
+        log.push(`read${value}`)
+        yield value
+      }
+    }
+    await Array.fromAsync(
+      mapAsyncIterable(source(), async (value) => {
+        log.push(`start${value}`)
+        await Promise.resolve()
+        log.push(`end${value}`)
+        return 1
+      })
+    )
+    expect(log).toEqual(['read1', 'start1', 'end1', 'read2', 'start2', 'end2'])
+  })
+  it('should close its input when the reader stops early', async () => {
+    const closed: string[] = []
+    async function* source() {
+      try {
+        yield* [1, 2]
+      } finally {
+        closed.push('closed')
+      }
+    }
+    const result = mapAsyncIterable(source(), () => {
+      return 1
+    })
+    await result.next()
+    await result.return?.()
+    expect(closed).toEqual(['closed'])
+  })
+  it('should take a mapper that gives a promise or a plain value', async () => {
+    const result = await Array.fromAsync(
+      mapAsyncIterable(asyncOf([1, 2]), (value) => {
+        return value > 1 ? Promise.resolve(String(value)) : value
+      })
+    )
+    expect(result).toEqual([1, '2'])
+    expectTypeOf(result).toEqualTypeOf<(string | number)[]>()
+  })
 
   describe('types', () => {
     it('should infer the result', () => {

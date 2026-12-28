@@ -1,5 +1,5 @@
 import repo from '../../../../../repo.config.ts'
-import type { PackageJson } from '@bemoje/types/PackageJson'
+import type { PackageJson } from 'type-fest'
 
 // The fields of a lib's package.json that its published package.json is written from
 const LIB_FIELDS = [

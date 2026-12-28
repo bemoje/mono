@@ -3,7 +3,7 @@ import { globSync } from 'glob'
 import { hasMagic } from 'glob'
 import { isDeadPathError } from './isDeadPathError'
 import { isUnreadableError } from './isUnreadableError'
-import { toError } from '@bemoje/object/toError'
+import { toError } from '@bemoje/fn/toError'
 import { unescape } from 'glob'
 import upath from 'upath'
 

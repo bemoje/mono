@@ -2,7 +2,7 @@ import { APPDATA_DIRPATH } from '../constants'
 import { INDEX_LOCK_FILEPATH } from '../constants'
 import fs from 'fs-extra'
 import { isIndexBeingBuilt } from './isIndexBeingBuilt'
-import { toError } from '@bemoje/object/toError'
+import { toError } from '@bemoje/fn/toError'
 
 /**
  * Takes the lock of building the index, so that one process builds it at a time. Returns the function that gives it

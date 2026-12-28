@@ -1,7 +1,6 @@
 export { countFloatDecimals } from './countFloatDecimals'
 export { endsWithIncompleteUtfPairSurrogate } from './endsWithIncompleteUtfPairSurrogate'
 export { strCountCharOccurances } from './strCountCharOccurances'
-export { strCountChars } from './strCountChars'
 export { strEnsureEndsWith } from './strEnsureEndsWith'
 export { strEnsureStartsWith } from './strEnsureStartsWith'
 export { strIsLowerCase } from './strIsLowerCase'

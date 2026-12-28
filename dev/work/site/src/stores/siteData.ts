@@ -8,7 +8,7 @@ import { fetchSiteFacts } from '../api/siteApi'
 import { isRequestFailure } from '../api/requestFailure'
 import { ref } from 'vue'
 import { shallowRef } from 'vue'
-import { toError } from '@bemoje/object/toError'
+import { toError } from '@bemoje/fn/toError'
 
 const TICK_MS = 10_000
 

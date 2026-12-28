@@ -13,10 +13,12 @@ import { findWorkspaceDependencyCycle } from './findWorkspaceDependencyCycle'
 import { finishBuild } from './finishBuild'
 import fs from 'fs-extra'
 import { getImportedPackageNames } from '../../repo/graph/getImportedPackageNames'
-import { getLibBuiltFiles } from './getLibBuiltFiles'
-import { getLibSideEffectEntries } from '../../repo/exports/getLibSideEffectEntries'
+import { getLibEntries } from '../../repo/exports/getLibEntries'
+import { getHeavyLibImports } from './getHeavyLibImports'
+import { globSync } from 'glob'
 import { getLibTsupArgs } from './getLibTsupArgs'
 import { getRepoRootDirpath } from '../../repo/workspaces/getRepoRootDirpath'
+import { renderEntryDeclaration } from './renderEntryDeclaration'
 import { runNpmBin } from '@bemoje/run/runNpmBin'
 import { runProgram } from '@bemoje/run/runProgram'
 import { skipPrivateBuild } from './skipPrivateBuild'
@@ -26,11 +28,12 @@ import upath from 'upath'
 import { withBuildTsconfig } from './withBuildTsconfig'
 
 /**
- * Builds a lib into its dist folder with tsup: the code in dist/lib, as ESM only with a declaration file and a source
- * map, the package.json that is published, and the README. Then checks what it built: publint and attw (as a package
- * that is ESM only) on the packed package, and the built file is loaded by import and by require() from CommonJS. A
- * build that passed is moved to .dist/libs/<dirname> (`Workspace.distDir`), which is what `publish` publishes.
- * One that failed stays in the lib's dist folder, to be looked at.
+ * Builds a lib into its dist folder with tsup: the code in dist/lib, as ESM only, a file of each entry
+ * (`getLibEntries`) with a declaration file and a source map, the package.json that is published, and the README. Then
+ * checks what it built: how much code an import of one name takes (`getHeavyLibImports`), publint and attw (as a
+ * package that is ESM only) on the packed package, and that each entry loads by import and the index by require() from
+ * CommonJS. A build that passed is moved to .dist/libs/<dirname> (`Workspace.distDir`), which is what `publish`
+ * publishes. One that failed stays in the lib's dist folder, to be looked at.
  *
  * A build is skipped when the lib is private, when .dist holds a build of the files as they are now, and in CI when
  * its version is already on npm. `force` builds anyway, but not a lib that is private.
@@ -60,8 +63,7 @@ export async function buildLib(
     return fail(`The libs of the repo depend on each other in a cycle: ${cycle.join(' -> ')}`)
   }
 
-  const sideEffectEntries = getLibSideEffectEntries(pkg)
-  const buildRecord = createBuildRecord(workspace, getLibBuiltFiles(pkg), sharedInputs)
+  const buildRecord = createBuildRecord(workspace, sharedInputs)
   const skip = await skipUnneededBuild(workspace, context, buildRecord, log)
   if (skip) {
     return skip
@@ -81,6 +83,8 @@ export async function buildLib(
       return await runNpmBin(
         'tsup',
         [
+          '--dts',
+          `${repo.workspace.src}/${repo.workspace.entry.lib}`,
           '--dts-resolve',
           '--sourcemap',
           '--silent',
@@ -88,7 +92,7 @@ export async function buildLib(
           repo.workspace.tsupConfig,
           '--tsconfig',
           tsconfig,
-          ...getLibTsupArgs(pkg, rootPackageJson, sideEffectEntries),
+          ...getLibTsupArgs(pkg, rootPackageJson),
         ],
         { cwd: workspace.absolute(wsDir), reject: false, onLine: log.line }
       )
@@ -98,32 +102,35 @@ export async function buildLib(
     return fail(`tsup ${describeFailedRun(tsup)}`)
   }
 
+  const entries = getLibEntries(pkg)
+  for (const entry of entries) {
+    if (entry.kind !== 'index') {
+      const file = workspace.absolute(upath.joinSafe(buildDir, entry.types))
+      await fs.outputFile(file, renderEntryDeclaration(entry))
+    }
+  }
+
+  const builtFiles = globSync('**/*.{js,d.ts}', {
+    cwd: workspace.absolute(upath.joinSafe(buildDir, upath.dirname(repo.libBuild.code))),
+    absolute: true,
+  })
+
   // A program that bundles the lib leaves out what it does not use (the package.json says `sideEffects: false`), but
   // not a function or class whose name is set by a call, and esbuild's keepNames writes such a call after each of
   // them. tsup turns it on by itself when the tsconfig has emitDecoratorMetadata.
-  const codeFilepath = upath.joinSafe(buildDir, repo.libBuild.code)
-  if ((await fs.readFile(workspace.absolute(codeFilepath), 'utf8')).includes('__name(')) {
+  const setsNames = builtFiles.some((file) => {
+    return fs.readFileSync(file, 'utf8').includes('__name(')
+  })
+  if (setsNames) {
     return fail(
-      'The built file sets the name of each function and class with a call (`__name(...)`) that a bundler cannot remove, so nothing of the lib can be tree-shaken. tsup writes those calls when `emitDecoratorMetadata` is on in the tsconfig, or `keepNames` in the tsup config: turn it off.'
+      'The built code sets the name of each function and class with a call (`__name(...)`) that a bundler cannot remove, so nothing of the lib can be tree-shaken. tsup writes those calls when `emitDecoratorMetadata` is on in the tsconfig, or `keepNames` in the tsup config: turn it off.'
     )
   }
 
-  const codeFiles = [
-    repo.libBuild.code,
-    repo.libBuild.types,
-    ...sideEffectEntries.map(({ code }) => {
-      return code
-    }),
-  ]
   const { packageJson, unlisted } = createLibPublishedPackageJson({
     workspace,
     rootPackageJson,
-    imported: await getImportedPackageNames(
-      codeFiles.map((file) => {
-        return workspace.absolute(upath.joinSafe(buildDir, file))
-      }),
-      workspace.absolute(wsDir)
-    ),
+    imported: await getImportedPackageNames(builtFiles, workspace.absolute(wsDir)),
   })
   if (unlisted.length) {
     return fail(
@@ -138,6 +145,13 @@ export async function buildLib(
     stripReadmeLinks(await fs.readFile(workspace.absolute(upath.joinSafe(wsDir, repo.workspace.readme)), 'utf8'))
   )
   log.log(colors.green('✓ Build files created'))
+
+  const heavyImports = await getHeavyLibImports(workspace)
+  if (heavyImports.length) {
+    return fail(
+      `A program that imports one name of the lib gets more than that name needs:\n${heavyImports.join('\n')}\nEach entry has to be a file of its own (the tsup.config.ts of the root), and the package.json has to say \`"sideEffects": false\`.`
+    )
+  }
 
   // The package is checked as npm packs it
   const publintProblem = await checkWithPublint(workspace.absolute(buildDir), log)
@@ -157,18 +171,21 @@ export async function buildLib(
     return fail('attw found problems in the types of the packed package')
   }
 
-  // The built file is loaded by import, and by require() from CommonJS, as a CommonJS program on node 22.12 and later
+  // The index is loaded by import, and by require() from CommonJS, as a CommonJS program on node 22.12 and later
   // loads it (a module with top-level await does not load that way). A lib of the repo that it imports is loaded from
   // its source here, so tsx is there to load TypeScript: how the published package loads its siblings from npm is not
   // something this repo can run. For require() it is tsx/esm, without the hooks of tsx for CommonJS: those would
   // compile the file to CommonJS themselves, and node's own require() of an ES module would not be what is checked.
-  // That it is, the module namespace that require() returns tells. Each side-effect entry is loaded by import too.
-  const workspaceRelativeCode = `./${upath.relative(wsDir, codeFilepath)}`
-  const entryImports = sideEffectEntries.flatMap(({ code }) => {
-    return ['--import', `./${upath.relative(wsDir, upath.joinSafe(buildDir, code))}`]
+  // That it is, the module namespace that require() returns tells. Each entry is loaded by import.
+  const builtPathOf = (code: string) => {
+    return `./${upath.relative(wsDir, upath.joinSafe(buildDir, code))}`
+  }
+  const workspaceRelativeCode = builtPathOf(repo.libBuild.code)
+  const entryImports = entries.flatMap(({ code }) => {
+    return ['--import', builtPathOf(code)]
   })
   for (const [how, args] of [
-    ['import', ['--import', 'tsx', '--import', workspaceRelativeCode, ...entryImports, '-e', "console.log('OK')"]],
+    ['import', ['--import', 'tsx', ...entryImports, '-e', "console.log('OK')"]],
     [
       'require()',
       [

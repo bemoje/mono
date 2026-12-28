@@ -1,6 +1,7 @@
 import type { Command } from './Command'
 import type { Options } from './types/Options'
 import colors from 'ansi-colors'
+import { toError } from '@bemoje/fn/toError'
 
 /**
  * Runs a command as the CLI that the process is: parses the command line, runs what it asks for and gives back what
@@ -26,8 +27,7 @@ export async function runCli<
   try {
     return (await parsed.execute()) as never
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error)
-    parsed.cmd.logger.error(options.stack?.(parsed.opts) ? error : colors.red(message))
+    parsed.cmd.logger.error(options.stack?.(parsed.opts) ? error : colors.red(toError(error).message))
     process.exitCode = 1
     return undefined
   }

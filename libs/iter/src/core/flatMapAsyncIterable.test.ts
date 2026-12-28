@@ -30,8 +30,8 @@ describe(flatMapAsyncIterable.name, () => {
               }
             )
           ),
-          ['a', 'b', 'c'],
-          'a string'
+          ['ab', 'c'],
+          'a string, one value'
         )
       })()
     ).resolves.toBeUndefined()
@@ -70,7 +70,7 @@ describe(flatMapAsyncIterable.name, () => {
       )
     ).toEqual([1, 3])
   })
-  it('should take any iterable from the mapper: an array, a Set, a generator, a string', async () => {
+  it('should take any iterable from the mapper: an array, a Set, a generator, and a string as one value', async () => {
     function* generated() {
       yield 3
     }
@@ -97,7 +97,7 @@ describe(flatMapAsyncIterable.name, () => {
           }
         )
       )
-    ).toEqual([1, 2, 3, 'a', 'b'])
+    ).toEqual([1, 2, 3, 'ab'])
   })
   it('should hand the callback (value, index)', async () => {
     const calls: unknown[][] = []
@@ -130,6 +130,18 @@ describe(flatMapAsyncIterable.name, () => {
         )
       )
     ).toEqual([1, 1, 2, 2])
+  })
+  it('should take a mapper that gives a promise of a list or a plain list, of different types', async () => {
+    const source = async function* () {
+      yield* [1, 2]
+    }
+    const result = await Array.fromAsync(
+      flatMapAsyncIterable(source(), (value) => {
+        return value > 1 ? Promise.resolve([`${value}`]) : [value]
+      })
+    )
+    expect(result).toEqual([1, '2'])
+    expectTypeOf(result).toEqualTypeOf<(string | number)[]>()
   })
   it('should handle an empty input', async () => {
     expect(
@@ -177,6 +189,40 @@ describe(flatMapAsyncIterable.name, () => {
     expect(result[Symbol.asyncIterator]()).toBe(result)
     await result.next()
     expect(await collect(result)).toEqual([2])
+  })
+  it('should await each callback before the next value is read', async () => {
+    const log: string[] = []
+    async function* source() {
+      for (const value of [1, 2]) {
+        log.push(`read${value}`)
+        yield value
+      }
+    }
+    await Array.fromAsync(
+      flatMapAsyncIterable(source(), async (value) => {
+        log.push(`start${value}`)
+        await Promise.resolve()
+        log.push(`end${value}`)
+        return [1]
+      })
+    )
+    expect(log).toEqual(['read1', 'start1', 'end1', 'read2', 'start2', 'end2'])
+  })
+  it('should close its input when the reader stops early', async () => {
+    const closed: string[] = []
+    async function* source() {
+      try {
+        yield* [1, 2]
+      } finally {
+        closed.push('closed')
+      }
+    }
+    const result = flatMapAsyncIterable(source(), () => {
+      return [1]
+    })
+    await result.next()
+    await result.return?.()
+    expect(closed).toEqual(['closed'])
   })
 
   describe('types', () => {

@@ -1,12 +1,12 @@
 import type { AccessorDescriptor } from './types/AccessorDescriptor'
 
 /**
- * Define accessor properties (getter and setter) on an object with enhanced descriptor handling.
+ * Defines a getter, a setter or both as a class does: configurable, not enumerable.
  */
 export function defineAccessors<T extends object, V>(
-  obj: T, //
+  object: T,
   key: PropertyKey,
-  des: AccessorDescriptor<V>
-) {
-  return Object.defineProperty<T>(obj, key, { configurable: true, enumerable: false, ...des })
+  descriptor: AccessorDescriptor<V> & ThisType<T>
+): T {
+  return Object.defineProperty(object, key, { configurable: true, enumerable: false, ...descriptor })
 }

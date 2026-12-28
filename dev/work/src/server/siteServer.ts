@@ -17,7 +17,7 @@ import path from 'node:path'
 import { randomBytes } from 'node:crypto'
 import type { ListenForChanges } from './changeWatcher'
 import { changeListenerOf } from './changeWatcher'
-import { toError } from '@bemoje/object/toError'
+import { toError } from '@bemoje/fn/toError'
 import vue from '@vitejs/plugin-vue'
 
 /** The site's own code: `dev/work/site`. */

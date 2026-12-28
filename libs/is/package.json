@@ -12,7 +12,8 @@
     "platform": "neutral"
   },
   "devDependencies": {
-    "tsup": "^9.0.0"
+    "tsup": "^9.0.0",
+    "type-fest": "^6.0.3"
   },
   "description": "Type checking and validation utilities with composable validators and detailed error reporting.",
   "keywords": [
@@ -26,7 +27,6 @@
     "typescript"
   ],
   "dependencies": {
-    "@bemoje/types": "workspace:^",
     "es-toolkit": "^1.53.2"
   },
   "exports": {
@@ -42,7 +42,6 @@
     "./createValidator": "./src/createValidator.ts",
     "./ensureThat": "./src/ensureThat.ts",
     "./isArray": "./src/isArray.ts",
-    "./isChar": "./src/isChar.ts",
     "./isClass": "./src/isClass.ts",
     "./isConstructor": "./src/isConstructor.ts",
     "./isDefined": "./src/isDefined.ts",
@@ -75,6 +74,8 @@
     "./isStringArray": "./src/isStringArray.ts",
     "./isStringWithNoSpacesOrDashes": "./src/isStringWithNoSpacesOrDashes.ts",
     "./isUniqueNumArrayAscending": "./src/isUniqueNumArrayAscending.ts",
-    "./isValidNumber": "./src/isValidNumber.ts"
+    "./isValidNumber": "./src/isValidNumber.ts",
+    "./Validator": "./src/types/Validator.ts",
+    "./ValidatorResult": "./src/types/ValidatorResult.ts"
   }
 }

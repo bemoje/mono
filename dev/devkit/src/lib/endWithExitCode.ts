@@ -3,7 +3,7 @@ import { ExecaError } from '@bemoje/run/ExecaError'
 import type { Middleware } from '@bemoje/cli/Middleware'
 import { describeFailedRun } from '../repo/run/describeFailedRun'
 import { exitCodeOfRun } from '../repo/run/exitCodeOfRun'
-import { toError } from '@bemoje/object/toError'
+import { toError } from '@bemoje/fn/toError'
 import colors from 'ansi-colors'
 
 /** How much of the command line of a tool that failed is printed: that of vitest names every test file. */

@@ -9,6 +9,7 @@ import type { IHelp } from './types/IHelp'
 import type { Option } from './types/Option'
 import { getCommandOptions } from './getCommandOptions'
 import { namesFromRoot } from './lib/internal/namesFromRoot'
+import { setPropertyAttributes } from '@bemoje/object/setPropertyAttributes'
 
 /** The width of the help when the output is no terminal, which has a width of its own */
 const DEFAULT_HELP_WIDTH = 80
@@ -57,7 +58,7 @@ export class Help implements IHelp {
 
   constructor(cmd: ICommand) {
     this.cmd = cmd
-    Object.defineProperty(this, 'cmd', { enumerable: false })
+    setPropertyAttributes(this, ['cmd'], { enumerable: false })
   }
 
   /** sets the settings given (`helpWidth`, `sortOptions`, ...) and leaves the others as they are */

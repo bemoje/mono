@@ -4,7 +4,7 @@ import { failRun } from './failRun'
 import { getPackageManager } from '../repo/packages/getPackageManager'
 import { runProgramCallOnTerminal } from '../repo/run/runProgramCallOnTerminal'
 import { selectWorkspaces } from '../repo/workspaces/selectWorkspaces'
-import { toError } from '@bemoje/object/toError'
+import { toError } from '@bemoje/fn/toError'
 
 /**
  * Runs a command of the package manager of the repo in every selected workspace, on the terminal of this process, each

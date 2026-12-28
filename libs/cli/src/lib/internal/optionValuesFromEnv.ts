@@ -1,4 +1,5 @@
 import type { Option } from '../../types/Option'
+import { getOwnProperty } from '@bemoje/object/getOwnProperty'
 
 /** What an environment variable of a boolean option is true for, in any case; it is false for anything else */
 const TRUE = /^(t(rue)?|y(es)?|1)$/i
@@ -21,7 +22,7 @@ export function optionValuesFromEnv(options: Option[], given: Set<string>): Reco
 
 /** The text of the environment variable, when it is set: own only, as `process.env` has the properties of every object */
 function envText(name: string | undefined): string | undefined {
-  return name !== undefined && Object.hasOwn(process.env, name) ? process.env[name] : undefined
+  return name === undefined ? undefined : getOwnProperty(process.env, name)
 }
 
 /** The text of an environment variable as the value of an option */

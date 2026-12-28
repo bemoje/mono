@@ -1,5 +1,4 @@
 import { createValidator } from '../src/createValidator'
-import type { TChar } from '@bemoje/types/TChar'
 
 export default function example() {
   const isString = createValidator(function isString(input: unknown) {
@@ -28,11 +27,11 @@ export default function example() {
   // expect other input type
   //
 
-  const isChar = createValidator(function isChar<T extends string>(input: T): input is TChar<T> {
-    return input.length === 1
+  const isSwitch = createValidator(function isSwitch(input: string): input is 'on' | 'off' {
+    return input === 'on' || input === 'off'
   })
-  const char = isChar.ensure('a')
-  console.log('isChar:', char)
+  const state = isSwitch.ensure('on')
+  console.log('isSwitch:', state)
 }
 
 if (import.meta.main) {

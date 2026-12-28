@@ -12,7 +12,6 @@ import { createAppPublishedPackageJson } from './createAppPublishedPackageJson'
 import { createBuildRecord } from './createBuildRecord'
 import { finishBuild } from './finishBuild'
 import fs from 'fs-extra'
-import { getAppBuiltFiles } from './getAppBuiltFiles'
 import { getAppBundleExternals } from '../../repo/packages/getAppBundleExternals'
 import { getAppBundleImportProblems } from './getAppBundleImportProblems'
 import { getImportedPackageNames } from '../../repo/graph/getImportedPackageNames'
@@ -72,7 +71,7 @@ export async function buildApp(
     return fail('build needs tsup, which is not installed here: yarn add -D tsup')
   }
 
-  const buildRecord = createBuildRecord(workspace, getAppBuiltFiles(wsDirname, copy), sharedInputs)
+  const buildRecord = createBuildRecord(workspace, sharedInputs)
   const skip = await skipUnneededBuild(workspace, context, buildRecord, log)
   if (skip) {
     return skip

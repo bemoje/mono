@@ -12,7 +12,7 @@ import { STATE_FOLDER } from '../stateFolder'
 import fs from 'node:fs'
 import { isFileSystemError } from '../fileSystemError'
 import path from 'node:path'
-import { toError } from '@bemoje/object/toError'
+import { toError } from '@bemoje/fn/toError'
 
 /** The most of a paper that is given; a larger one is opened from its path. */
 export const PAPER_MAX_BYTES = 256 * 1024

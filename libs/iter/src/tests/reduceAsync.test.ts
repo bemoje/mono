@@ -31,6 +31,9 @@ declare const mixedSet: Set<number | string>
 declare const record: { a: number; b: string }
 declare const user: User
 declare const iterable: Iterable<number>
+declare const later: Promise<{ a: number }>
+declare const stream: AsyncIterable<number>
+declare const anything: any
 declare const sum: (accumulator: number, value: number) => number
 declare const pick: (accumulator: 1 | 2 | 3, value: 1 | 2 | 3) => 1 | 2 | 3
 declare const join: (accumulator: string, value: number) => string
@@ -181,8 +184,60 @@ describe(reduceAsync.name, () => {
     expect(asyncCalls).toEqual(syncCalls)
     expect(reducedAsync).toBe(reduced)
   })
+  it('should reduce what a collection held at the call, whatever changes in it meanwhile', async () => {
+    const add = async (total: number, value: number) => {
+      return total + value
+    }
+    const array = [1, 2, 3]
+    const total = reduceAsync(array, add, 0)
+    array.shift()
+    expect(await total).toBe(6)
+    const map = new Map([['a', 1]])
+    const totalOfMap = reduceAsync(map, add, 0)
+    map.set('b', 2)
+    expect(await totalOfMap).toBe(1)
+  })
+
   it('should carry its form for other iterables', () => {
     expect(reduceAsync.iterable).toBe(reduceIterableAsync)
+  })
+
+  it('should reject with a TypeError on only holes with no first value', async () => {
+    const holes: number[] = []
+    holes.length = 2
+    await expect(
+      reduceAsync(holes, (sum, value) => {
+        return sum + value
+      })
+    ).rejects.toThrow(TypeError)
+  })
+
+  it('should hand every reducer the same ctx, and start none after ctx.stop()', async () => {
+    const seen: { stop: () => void }[] = []
+    const stopAtSecond = async (sum: number, value: number, ...rest: [unknown, unknown, { stop: () => void }]) => {
+      seen.push(rest[2])
+      if (seen.length === 2) {
+        rest[2].stop()
+      }
+      return sum + value
+    }
+    expect(await reduceAsync([1, 1, 1, 1], stopAtSecond, 0)).toBe(2)
+    expect(seen).toHaveLength(2)
+    expect(seen[0]).toBe(seen[1])
+  })
+
+  it('should take a number key as its string, with its value', async () => {
+    const numbered = { 1: 'one', 2: 'two' }
+    const result = await reduceAsync(
+      numbered,
+      async (text, value, key) => {
+        expectTypeOf(key).toEqualTypeOf<'1' | '2'>()
+        return `${text}${key}${value}`
+      },
+      ''
+    )
+    expect(result).toBe('1one2two')
+    expectTypeOf(result).toEqualTypeOf<string>()
   })
 
   describe('types', () => {
@@ -298,12 +353,32 @@ describe(reduceAsync.name, () => {
       })
     })
 
+    it('should take any, which may be each kind', () => {
+      typeOnly(() => {
+        expectTypeOf(reduceAsync(anything, sum)).toEqualTypeOf<Promise<any>>()
+        expectTypeOf(
+          reduceAsync(
+            anything,
+            (texts: string[], value) => {
+              expectTypeOf(value).toBeAny()
+              return [...texts, String(value)]
+            },
+            []
+          )
+        ).toEqualTypeOf<Promise<string[]>>()
+      })
+    })
+
     it('should refuse what it must', () => {
       typeOnly(() => {
         // @ts-expect-error an Iterable has its own function
         void reduceAsync(iterable, sum)
         // @ts-expect-error a generator has its own function
         void reduceAsync(generate(), sum)
+        // @ts-expect-error a Promise is to be awaited first
+        void reduceAsync(later, sum)
+        // @ts-expect-error an AsyncIterable is no plain object
+        void reduceAsync(stream, sum)
         // @ts-expect-error a string has its own function
         void reduceAsync('ab', sum)
         // @ts-expect-error a typed array has its own function

@@ -28,6 +28,10 @@ declare const readonlySet: ReadonlySet<number>
 declare const record: { a: number; b: string }
 declare const user: User
 declare const iterable: Iterable<number>
+declare const later: Promise<{ a: number }>
+declare const stream: AsyncIterable<number>
+declare const anything: any
+declare const names: Record<number, string>
 declare const keep: () => boolean
 declare const keepLater: () => Promise<boolean>
 declare const giveText: () => string
@@ -146,8 +150,94 @@ describe(filterAsync.name, () => {
     await expect(filterAsync({ a: 1 }, ok, options)).rejects.toThrow(RangeError)
   })
 
+  it('should keep what an array held at the call, whatever changes in it meanwhile', async () => {
+    for (const options of [undefined, { concurrency: 1 }]) {
+      const array = [1, 2, 3, 4]
+      const isEven = async (value: number) => {
+        return value % 2 === 0
+      }
+      const result = filterAsync(array, isEven, options)
+      array.shift()
+      array.push(6)
+      expect(await result).toEqual([2, 4])
+    }
+  })
+
+  it('should give a plain array for a subclass of Array, handing over the one given', async () => {
+    class Rows extends Array<number> {}
+    const rows = Rows.from([1, 2])
+    const arrays: unknown[] = []
+    const result = await filterAsync(rows, (_value, _index, array) => {
+      arrays.push(array)
+      return true
+    })
+    expect(result).toEqual([1, 2])
+    expect(result).not.toBeInstanceOf(Rows)
+    expect(arrays[0]).toBe(rows)
+  })
+
+  it('should leave a hole out, calling no predicate for it', async () => {
+    const sparse: number[] = []
+    sparse[1] = 1
+    const indices: number[] = []
+    const result = await filterAsync(sparse, (_value, index) => {
+      indices.push(index)
+      return true
+    })
+    expect(result).toEqual([1])
+    expect(indices).toEqual([1])
+  })
+
+  it('should stop nothing when stop comes after an await and there is no concurrency', async () => {
+    const stopLate = async (_value: number, _index: number, _array: unknown, ctx: { stop: () => void }) => {
+      await Promise.resolve()
+      ctx.stop()
+      return true
+    }
+    expect(await filterAsync([1, 2, 3], stopLate)).toEqual([1, 2, 3])
+    expect(await filterAsync([1, 2, 3], stopLate, { concurrency: 1 })).toEqual([1])
+  })
+
   it('should carry its form for other iterables', () => {
     expect(filterAsync.iterable).toBe(filterIterableAsync)
+  })
+
+  it('should keep an own __proto__ key of an object as an own key', async () => {
+    const object = JSON.parse('{"__proto__":1,"a":2}') as Record<string, number>
+    const result = await filterAsync(object, async () => {
+      return true
+    })
+    expect(Object.keys(result)).toEqual(['__proto__', 'a'])
+    expect(Object.getPrototypeOf(result)).toBe(Object.prototype)
+  })
+
+  it('should take a number key as its string, with its value', async () => {
+    const numbered = { 1: 'one', 2: 'two' }
+    const result = await filterAsync(numbered, async (value, key) => {
+      expectTypeOf(key).toEqualTypeOf<'1' | '2'>()
+      return value.endsWith('o')
+    })
+    expect(result).toEqual({ 2: 'two' })
+    expectTypeOf(result).toEqualTypeOf<{ 1?: string; 2?: string }>()
+  })
+
+  it('should give a record for a record, with no undefined in its values', async () => {
+    const counts: Record<string, number> = { a: 1, b: 2 }
+    const result: Record<string, number> = await filterAsync(counts, (value) => {
+      return value !== 1
+    })
+    expect(result).toEqual({ b: 2 })
+    expectTypeOf(
+      await filterAsync(counts, (value) => {
+        return value !== 1
+      })
+    ).toEqualTypeOf<Record<string, number>>()
+    const withKnownKey: { a: number; [key: string]: number } = { a: 1 }
+    const kept = await filterAsync(withKnownKey, (value) => {
+      return value !== 1
+    })
+    expect(kept.a).toBeUndefined()
+    expectTypeOf(kept.a).toEqualTypeOf<number | undefined>()
   })
 
   describe('types', () => {
@@ -210,12 +300,28 @@ describe(filterAsync.name, () => {
       })
     })
 
+    it('should give a record of number keys for one', () => {
+      typeOnly(() => {
+        expectTypeOf(filterAsync(names, keep)).toEqualTypeOf<Promise<Record<number, string>>>()
+      })
+    })
+
+    it('should take any, which may be each kind', () => {
+      typeOnly(() => {
+        expectTypeOf(filterAsync(anything, keep)).toEqualTypeOf<Promise<any>>()
+      })
+    })
+
     it('should refuse what it must', () => {
       typeOnly(() => {
         // @ts-expect-error an Iterable has its own function
         void filterAsync(iterable, keep)
         // @ts-expect-error a generator has its own function
         void filterAsync(generate(), keep)
+        // @ts-expect-error a Promise is to be awaited first
+        void filterAsync(later, keep)
+        // @ts-expect-error an AsyncIterable is no plain object
+        void filterAsync(stream, keep)
         // @ts-expect-error a string has its own function
         void filterAsync('ab', keep)
         // @ts-expect-error a typed array has its own function

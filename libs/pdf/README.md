@@ -10,6 +10,11 @@ Read the text of the pages of a PDF file, and split it into a file for each page
 - [**pdfIteratePageTexts**](./src/pdfIteratePageTexts.ts): Reads the text of the pages of a PDF file, each when it is asked for. A page with no text, as a scanned one, is `''`.
 - [**pdfSplitPages**](./src/pdfSplitPages.ts): Writes each page of a PDF file to a file of its own: `1.pdf`, `2.pdf`, with zeros in front to the same length. Each has the password of the file, when it has one. Makes the folder and replaces files of the same name.
 
+Types:
+
+- [**PdfOptions**](./src/types/PdfOptions.ts): What every function that opens a PDF file takes.
+- [**PdfPageTextsOptions**](./src/types/PdfPageTextsOptions.ts): Which pages to read the text of: all of them when none is given.
+
 <!-- EXPORTS_END -->
 
 ## Installation

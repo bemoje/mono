@@ -1,4 +1,5 @@
-import type { PickPrimitive } from '@bemoje/types/PickPrimitive'
+import type { ConditionalPick } from 'type-fest'
+import type { JsonPrimitive } from 'type-fest'
 import type { ResumeEducation } from './Resume'
 import type { ResumeLanguage } from './Resume'
 import type { ResumeProject } from './Resume'
@@ -36,25 +37,28 @@ export interface UserConfigIgnore {
   /**
    * If set to true, all work entries will be ignored. If set to an array of partial objects, only work entries matching the specified primitive values (e.g., name, position) will be ignored.
    */
-  work?: true | Partial<PickPrimitive<ResumeWork>>[]
+  work?: true | EntryMatch<ResumeWork>[]
   /**
    * If set to true, all education entries will be ignored. If set to an array of partial objects, only education entries matching the specified primitive values (e.g., name, area) will be ignored.
    */
-  education?: true | Partial<PickPrimitive<ResumeEducation>>[]
+  education?: true | EntryMatch<ResumeEducation>[]
   /**
    * If set to true, all project entries will be ignored. If set to an array of partial objects, only project entries matching the specified primitive values (e.g., name, description) will be ignored.
    */
-  projects?: true | Partial<PickPrimitive<ResumeProject>>[]
+  projects?: true | EntryMatch<ResumeProject>[]
   /**
    * If set to true, all skill entries will be ignored. If set to an array of partial objects, only skill entries matching the specified primitive values (e.g., name, level) will be ignored.
    */
-  skills?: true | Partial<PickPrimitive<ResumeSkill>>[]
+  skills?: true | EntryMatch<ResumeSkill>[]
   /**
    * If set to true, all language entries will be ignored. If set to an array of partial objects, only language entries matching the specified primitive values (e.g., language, fluency) will be ignored.
    */
-  languages?: true | Partial<PickPrimitive<ResumeLanguage>>[]
+  languages?: true | EntryMatch<ResumeLanguage>[]
   /**
    * If set to true, all recommendation entries will be ignored. If set to an array of partial objects, only recommendation entries matching the specified primitive values (e.g., name, headline) will be ignored.
    */
-  recommendations?: true | Partial<PickPrimitive<ResumeRecommendation>>[]
+  recommendations?: true | EntryMatch<ResumeRecommendation>[]
 }
+
+/** The primitive values of an entry to match it by, no nested ones. */
+type EntryMatch<T> = Partial<ConditionalPick<T, JsonPrimitive | undefined>>
