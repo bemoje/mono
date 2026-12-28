@@ -43,7 +43,7 @@ Only laws are final. Nothing else is: not a practice, a doc, a spec, a plan, a c
 
 - When you hand something to a sub agent, do it in the same turn, say in one line what it does, and end your turn: the chat is blocked while your turn runs. Relay its result when it reports. A lookup that takes more than one look goes to a sub agent too.
   - Pass `model` on every one, the cheapest that does the task well: `haiku` for a lookup or a mechanical edit, `sonnet` for ordinary code, `opus` for design, a hard bug or anything about security. A fork only when it needs what this conversation holds.
-  - A work runs in its own worktree ([/work](.claude/commands/work.md) gives the git commands); everything else runs on `dev` as it stands. When its branch is merged into the local `dev` and the worktree is clean, remove the worktree and its branch without asking, also while `dev` is not pushed: with `git worktree remove` and `git branch -d`, neither forced, so they refuse when something is not merged or not clean. This replaces the worktree rule of the global `CLAUDE.md`.
+  - A work runs in its own worktree ([/work](.claude/commands/work.md) gives the git commands); everything else runs on `dev` as it stands. A work or a task that uses a worktree gets a pull request from its branch into `dev`: a draft from its first pushed commit, marked ready for review when `yarn prepush` passes on the branch, and merged by the owner, never by you. A worktree that a sub agent makes for itself gets none. When the owner has merged it, pull `dev`, and with the worktree clean remove the worktree and its branch without asking: with `git worktree remove` and `git branch -d`, neither forced, so they refuse when something is not merged or not clean. This replaces the worktree rule of the global `CLAUDE.md`.
 
 ---
 
@@ -67,6 +67,6 @@ A change to files git holds is a [task or a work](dev/work/README.md#concepts), 
 
 ## Gates
 
-- The gates ([what each runs](README.md#gates)): `yarn precommit` before a commit. `yarn prepush` before a git push (replaces precommit; [/push](.claude/commands/push.md)). `yarn prepublish` only in `/release`.
+- The gates ([what each runs](README.md#gates)): `yarn precommit` before a commit. `yarn prepush` before a git push (replaces precommit; [/push](.claude/commands/push.md)). The branch of a pull request is pushed after `precommit` alone; `prepush` passes on it before it is ready for review. `yarn prepublish` only in `/release`.
 - When a gate fails, read what it wrote; do not run the gate again to see the error.
 - A gate run writes its whole output to a log in the folder of the work or task it is run for, the same file for a role every time (`lead`, or the sub agent's role): `set -o pipefail; yarn precommit --no-color 2>&1 | tee <main checkout>/.work/<its folder>/gate-<role>.log | tail -15`. With no work or task: the scratchpad. Never a folder under `.work/` that is not a work or a task. `yarn work gate-log` follows the newest log live.
