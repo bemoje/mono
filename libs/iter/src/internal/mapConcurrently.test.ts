@@ -259,6 +259,36 @@ describe(mapConcurrently.name, () => {
       }
     })
 
+    it('should close the entries once, and start none, after a late rejection', async () => {
+      const seen = { read: 0, closed: 0 }
+      const numbers: Iterable<number> = {
+        [Symbol.iterator]: () => {
+          return {
+            next: () => {
+              return { done: false, value: seen.read++ }
+            },
+            return: () => {
+              seen.closed++
+              return { done: true, value: undefined }
+            },
+          }
+        },
+      }
+      const gates = gatesOf(2)
+      const result = mapConcurrently(
+        enumerate(numbers),
+        (_value, index) => {
+          return gates[index]?.promise
+        },
+        { concurrency: 2 }
+      )
+      gates[1]?.reject(new Error('late'))
+      await expect(result).rejects.toThrow('late')
+      gates[0]?.resolve(0)
+      await settle()
+      expect(seen).toEqual({ read: 2, closed: 1 })
+    })
+
     it('should reject with what reading an entry throws, starting no callback after it', async () => {
       function* broken(): Generator<number> {
         yield 1

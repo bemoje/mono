@@ -2,8 +2,9 @@ import { mapConcurrently } from '../internal/mapConcurrently'
 import { presentEntries } from '../internal/presentEntries'
 
 /**
- * Keeps the values the predicate holds for, in order, of the array as it is at the call. After `ctx.stop()` no predicate starts; with no `concurrency`
- * all have started at once, so it holds only when called before the predicate's first `await`.
+ * Keeps the values the predicate holds for, in order, of the array as it is at the call, in a plain array. After
+ * `ctx.stop()` no predicate starts; with no `concurrency` all have started at once, so it holds only when called before
+ * the predicate's first `await`.
  */
 export async function filterArrayAsync<T>(
   array: readonly T[],
@@ -23,7 +24,10 @@ export async function filterArrayAsync<T>(
     },
     options
   )
-  return entries.flatMap(([index, value]) => {
-    return holds[index] ? [value] : []
+  const kept = entries.filter(([index]) => {
+    return holds[index]
+  })
+  return kept.map(([, value]) => {
+    return value
   })
 }

@@ -34,7 +34,7 @@ Also different:
 - `filter.iterable` and `map.iterable` give the native iterator helpers: the iterable is opened when they are called, no longer at the first read. Its values are still read one at a time, as they are asked for.
 - `reduce.iterable` of an empty input with no first value throws the native `TypeError`, with its message.
 - `reduce`, `reduceRight` and their `Async` forms read a Set by its iterator, as `filter` and `map` do, no longer by `entries()`: this differs only for a subclass that has an iterator of its own.
-- `sort` of a Map or an object with no comparator throws for a value that has no string (`Object.create(null)`) also when it is the only one.
+- `sort` of a Map, a Set or an object with no comparator throws for a value that has no string (`Object.create(null)`) also when it is the only one.
 - An error names the function right when the code is minified.
 
 A function takes only a plain object, one whose prototype is `Object.prototype` or `null`:

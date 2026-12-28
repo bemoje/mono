@@ -10,7 +10,7 @@ export function refusalOf(name: string, helper: object, refused: unknown, taken:
   if (lookalike) {
     return `, not an object that is like a ${lookalike} but is none: give new ${lookalike}(object)`
   }
-  const word = wordOf(refused)
+  const word = wordOf(refused, taken)
   const formName = iterableFormName(helper, refused)
   if (formName) {
     return `: ${word} goes to ${name}.${formName}`
@@ -40,7 +40,7 @@ function iterableFormName(helper: object, refused: unknown): string | undefined 
   })
 }
 
-function wordOf(refused: unknown): string {
+function wordOf(refused: unknown, taken: readonly Kind[]): string {
   if (refused === null || refused === undefined) {
     return `${refused}: for none, give an empty one`
   }
@@ -50,18 +50,19 @@ function wordOf(refused: unknown): string {
   if (isIterable(refused)) {
     return 'an iterable'
   }
-  return isAsyncIterable(refused) ? 'an async iterable' : wordOfInstance(refused)
+  return isAsyncIterable(refused) ? 'an async iterable' : wordOfInstance(refused, taken)
 }
 
-/** 'an instance of Date', and what to do where there is something to do. */
-function wordOfInstance(object: object): string {
+/** 'an instance of Date', and what to do where there is something to do: its own fields are an object, if one is taken. */
+function wordOfInstance(object: object, taken: readonly Kind[]): string {
   if (object instanceof Promise) {
     return 'a Promise: await it first'
   }
   const className: unknown = object.constructor?.name
   const isNamed = typeof className === 'string' && className !== '' && className !== 'Object'
   const word = isNamed ? `an instance of ${className}` : 'an object with another prototype'
-  return Object.keys(object).length > 0 ? `${word}: spread it for its own fields, { ...object }` : word
+  const isSpreadable = taken.includes(KINDS.object) && Object.keys(object).length > 0
+  return isSpreadable ? `${word}: spread it for its own fields, { ...object }` : word
 }
 
 function isIterable(value: unknown): boolean {

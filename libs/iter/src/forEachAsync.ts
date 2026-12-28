@@ -3,6 +3,7 @@ import type { Callback } from './internal/Callback'
 import type { ObjectKey } from '@bemoje/types/ObjectKey'
 import type { ObjectValue } from '@bemoje/types/ObjectValue'
 import type { PlainObject } from './internal/PlainObject'
+import { KINDS } from './internal/KINDS'
 import { forEachInArrayAsync } from './core/forEachInArrayAsync'
 import { forEachInIterableAsync } from './core/forEachInIterableAsync'
 import { kindOf } from './internal/kindOf'
@@ -42,6 +43,10 @@ export async function forEachAsync(
   options?: { concurrency?: number }
 ): Promise<void> {
   const kind = kindOf('forEachAsync', forEachAsync, collection)
+  if (kind === KINDS.array) {
+    await forEachInArrayAsync(collection as unknown[], callback, options)
+    return
+  }
   await forEachInArrayAsync(Array.from(kind.pairs(collection)), onPair(callback, collection), options)
 }
 forEachAsync.iterable = forEachInIterableAsync

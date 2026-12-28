@@ -67,6 +67,14 @@ describe(sortAsyncIterableBy.name, () => {
     expect(sorted).toEqual(sortBy(users, 'name', { by: 'age', numeric: true, descending: true }))
     expectTypeOf(sorted).toEqualTypeOf<{ name: string; age: number }[]>()
   })
+  it('should await a property that holds a promise', async () => {
+    async function* stream() {
+      yield { size: Promise.resolve(10) }
+      yield { size: Promise.resolve(9) }
+    }
+    const [first] = await sortAsyncIterableBy(stream(), { by: 'size', numeric: true })
+    expect(await first?.size).toBe(9)
+  })
   it('should reject when a selector does', async () => {
     async function* one() {
       yield 1

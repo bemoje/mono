@@ -163,6 +163,19 @@ describe(filterAsync.name, () => {
     }
   })
 
+  it('should give a plain array for a subclass of Array, handing over the one given', async () => {
+    class Rows extends Array<number> {}
+    const rows = Rows.from([1, 2])
+    const arrays: unknown[] = []
+    const result = await filterAsync(rows, (_value, _index, array) => {
+      arrays.push(array)
+      return true
+    })
+    expect(result).toEqual([1, 2])
+    expect(result).not.toBeInstanceOf(Rows)
+    expect(arrays[0]).toBe(rows)
+  })
+
   it('should leave a hole out, calling no predicate for it', async () => {
     const sparse: number[] = []
     sparse[1] = 1

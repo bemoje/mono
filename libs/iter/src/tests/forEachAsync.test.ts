@@ -144,6 +144,34 @@ describe(forEachAsync.name, () => {
     }
   })
 
+  it('should call for what a Map, a Set and an object hold at the call, not for what the callback adds', async () => {
+    const map = new Map([['a', 1]])
+    const set = new Set([1])
+    const object: Record<string, number> = { a: 1 }
+    const add = [
+      (key: number) => {
+        map.set(`${key}`, key)
+      },
+      (key: number) => {
+        set.add(key)
+      },
+      (key: number) => {
+        object[key] = key
+      },
+    ]
+    for (const [index, collection] of [map, set, object].entries()) {
+      let calls = 0
+      const addOne = async () => {
+        calls++
+        if (calls < 10) {
+          add[index]?.(calls + 1)
+        }
+      }
+      await forEachAsync(collection as Map<string, number>, addOne, { concurrency: 1 })
+      expect(calls).toBe(1)
+    }
+  })
+
   it('should read an iterable no further once a callback stops it, and close it', async () => {
     const seen = { read: 0, started: 0, isClosed: false }
     function* endless() {

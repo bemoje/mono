@@ -13,6 +13,17 @@ describe(refusalOf.name, () => {
     expect(refusalOf('map', helper, null, [KINDS.array])).toBe(', not null: for none, give an empty one')
     expect(refusalOf('map', helper, 1n, [KINDS.array])).toBe(', not a bigint')
     expect(refusalOf('map', helper, new Date(), [KINDS.array])).toBe(', not an instance of Date')
+  })
+  it('should tell to spread an instance only where an object is taken', () => {
+    class Person {
+      name = 'Ann'
+    }
+    expect(refusalOf('swap', {}, new Person(), [KINDS.array])).toBe(', not an instance of Person')
+    expect(refusalOf('keysOf', {}, new Person(), [KINDS.map, KINDS.object])).toBe(
+      ', not an instance of Person: spread it for its own fields, { ...object }'
+    )
+  })
+  it('should be typed as it is called', () => {
     expectTypeOf(refusalOf).parameters.toEqualTypeOf<
       [name: string, helper: object, refused: unknown, taken: readonly Kind[]]
     >()
