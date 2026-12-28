@@ -1,3 +1,5 @@
+import type { IsAny } from 'type-fest'
+
 /**
  * A function of the predicate's name and input that tells whether the input is valid, and has the validator methods.
  * The predicate is not changed.
@@ -63,8 +65,6 @@ function textOf(input: unknown): string {
 
 /** The type of the input of a predicate: `unknown` where it is written with no type. */
 type InputOf<P> = P extends (input: infer Input) => boolean ? (IsAny<Input> extends true ? unknown : Input) : never
-
-type IsAny<T> = 0 extends 1 & T ? true : false
 
 /**
  * What `ensure` returns for an input of the type given: `never` where the guard leaves nothing of it, else that type

@@ -19,7 +19,7 @@ Renamed and fixed:
 Fixed:
 
 - `Comparator<T>` compares two `T`, no longer two `T[]`: it fits `Array.prototype.sort`.
-- `RemoveArrayElements` takes a union of indices, in any order, in place of a tuple in ascending order: `RemoveArrayElements<T, 0 | 2>`. It takes a readonly array too. So does `ParametersWithout` take several.
+- `RemoveArrayElements` takes a union of indices, in any order, in place of a tuple in ascending order: `RemoveArrayElements<T, 0 | 2>`. It takes a readonly array too, and keeps the elements after a rest element. So does `ParametersWithout` take several.
 - `RemoveArgument` keeps a `this` parameter.
 - `OmitValues` makes a key optional also where its type and an omitted one overlap with neither the wider, leaves out symbol keys, keeps a record a record, and gives the copy of each member of a union.
 

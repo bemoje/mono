@@ -346,6 +346,17 @@ describe(ensureThat.name, () => {
       expect(result).toBe('x')
     })
 
+    it('should be the value for a validator that only throws', () => {
+      const refuse = (_text: string): never => {
+        throw new RangeError('refused')
+      }
+      const ensureRefused = () => {
+        return ensureThat('x', refuse)
+      }
+      expectTypeOf(ensureRefused).returns.toBeString()
+      expect(ensureRefused).toThrow(RangeError)
+    })
+
     it('should be a promise where one validator of several is async', async () => {
       const result = ensureThat(1 as number, [syncBool, asyncBool])
       expectTypeOf(result).toEqualTypeOf<Promise<number>>()

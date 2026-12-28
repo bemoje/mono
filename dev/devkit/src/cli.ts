@@ -224,9 +224,15 @@ export const cli = new Command('devkit')
     return cmd
       .setGroup('Gate')
       .setSummary('Typecheck the repo, .vue files included.')
-      .setAction(async () => {
-        return await (await import('./commands/typecheck')).typecheckAction()
-      })
+      .setDescription(
+        'Fails too on an import that leads to no file of the repo: in a worktree inside the main checkout, TypeScript takes what the worktree no longer has from there.'
+      )
+      .setAction(
+        async (ctx): Promise<void> => {
+          return await (await import('./commands/typecheck')).typecheckAction(ctx)
+        },
+        { onlyCtx: true }
+      )
   })
 
   .addCommand('k | knip', (cmd) => {

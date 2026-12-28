@@ -18,11 +18,14 @@ export function functionSpy<T, Data, F extends AnyFunction = AnyFunction>(
   func: F,
   spy: IFunctionSpyStrategy<T, Data>,
   options: FunctionSpyOptions<T, Data> = {}
-): (this: T, ...args: Parameters<F>) => ReturnType<F> {
+): Spied<T, F> {
   const wrap = wrapperFor(func, options.async)
   // A strategy returns what it is given, by its type: so does the wrapper
-  return wrap(func, spy, options) as (this: T, ...args: Parameters<F>) => ReturnType<F>
+  return wrap(func, spy, options) as Spied<T, F>
 }
+
+/** The function that is wrapped, called on a `this` that both it and the strategy take. */
+type Spied<T, F extends AnyFunction> = (this: T & ThisParameterType<F>, ...args: Parameters<F>) => ReturnType<F>
 
 function wrapperFor(func: AnyFunction, isAsync?: boolean) {
   if (isAsync === false) {

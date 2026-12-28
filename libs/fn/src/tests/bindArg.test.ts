@@ -118,6 +118,7 @@ describe(bindArg.name, () => {
         1
       )
       expectTypeOf(bound).toEqualTypeOf<(this: { factor: number }, a: number) => number>()
+      expectTypeOf(bound).thisParameter.toEqualTypeOf<{ factor: number }>()
       expect(bound.call({ factor: 2 }, 4)).toBe(6)
     })
 
@@ -168,6 +169,16 @@ describe(bindArg.name, () => {
       bindArg(repeat, 1, 'not a number')
       // @ts-expect-error there is no such parameter
       bindArg(repeat, 3, 'x')
+    })
+
+    it('should keep a parameter after a rest parameter, which may be the one that is bound', () => {
+      const sum = (first: number, ...others: [...number[], label: string]) => {
+        return [first, ...others].join(' ')
+      }
+      const bound = bindArg(sum, 0, 1)
+      expectTypeOf(bound).parameters.toEqualTypeOf<[...number[], string]>()
+      expect(bound(2, 'sum')).toBe('1 2 sum')
+      expectTypeOf(bindArg(sum, 1, 2)).parameters.toEqualTypeOf<[number, ...(number | string)[]]>()
     })
 
     it('should take any function', () => {

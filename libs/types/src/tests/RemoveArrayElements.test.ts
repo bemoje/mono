@@ -27,14 +27,23 @@ describe('RemoveArrayElements', () => {
   it('should keep an optional element optional', () => {
     expectTypeOf<RemoveArrayElements<[1, 2?, 3?], 0>>().toEqualTypeOf<[2?, 3?]>()
     expectTypeOf<RemoveArrayElements<[1, 2?, 3?], 1>>().toEqualTypeOf<[1, 3?]>()
+    expectTypeOf<RemoveArrayElements<[1?, 2?, 3?], 1>>().toEqualTypeOf<[1?, 3?]>()
     expectTypeOf<RemoveArrayElements<[1, 2 | undefined], 0>>().toEqualTypeOf<[2 | undefined]>()
   })
 
   it('should keep a rest element, whatever index of it is removed', () => {
     expectTypeOf<RemoveArrayElements<[1, 2?, ...3[]], 0>>().toEqualTypeOf<[2?, ...3[]]>()
     expectTypeOf<RemoveArrayElements<[1, 2?, ...3[]], 1>>().toEqualTypeOf<[1, ...3[]]>()
+    expectTypeOf<RemoveArrayElements<[1, 2?, ...3[]], 4>>().toEqualTypeOf<[1, 2?, ...3[]]>()
     expectTypeOf<RemoveArrayElements<[1, ...3[]], 4>>().toEqualTypeOf<[1, ...3[]]>()
     expectTypeOf<RemoveArrayElements<string[], 0>>().toEqualTypeOf<string[]>()
+  })
+
+  it('should keep what comes after a rest element, and give any of them for an index that falls there', () => {
+    expectTypeOf<RemoveArrayElements<[0, ...1[], 2], 0>>().toEqualTypeOf<[...1[], 2]>()
+    expectTypeOf<RemoveArrayElements<[0, ...1[], 2], 1>>().toEqualTypeOf<[0, ...(1 | 2)[]]>()
+    expectTypeOf<RemoveArrayElements<[...1[], 2], 0>>().toEqualTypeOf<(1 | 2)[]>()
+    expectTypeOf<RemoveArrayElements<readonly [...1[], 2], never>>().toEqualTypeOf<[...1[], 2]>()
   })
 
   it('should give any order of the elements for an index that is any number', () => {

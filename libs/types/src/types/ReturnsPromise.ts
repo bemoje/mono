@@ -4,7 +4,6 @@
  * @example
  * ReturnsPromise<() => Promise<string>> // true
  */
-
 export type ReturnsPromise<T extends (...args: any[]) => unknown> = [ReturnType<T>] extends [never]
   ? false
   : IsPromise<ReturnType<T>>

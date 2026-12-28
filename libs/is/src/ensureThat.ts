@@ -48,19 +48,19 @@ export function ensureThat<T extends Validator, V extends Parameters<T>[0]>(
 
 /**
  * A promise of the value where a validator is async, and either where one may give a promise or not. A validator that
- * returns `any` counts as sync.
+ * returns `any`, or that only throws, counts as sync.
  */
 type Ensured<T extends Validator, V> =
   'async' extends TimingOf<T> ? Promise<V> : 'either' extends TimingOf<T> ? V | Promise<V> : V
 
 /** Of a union, as the validators of an array are, that of each. */
 type TimingOf<T extends Validator> = T extends unknown
-  ? IsAny<ReturnType<T>> extends true
+  ? [Extract<ReturnType<T>, Promise<unknown>>] extends [never]
     ? 'sync'
-    : [ReturnType<T>] extends [Promise<unknown>]
-      ? 'async'
-      : [Extract<ReturnType<T>, Promise<unknown>>] extends [never]
-        ? 'sync'
+    : IsAny<ReturnType<T>> extends true
+      ? 'sync'
+      : [ReturnType<T>] extends [Promise<unknown>]
+        ? 'async'
         : 'either'
   : never
 

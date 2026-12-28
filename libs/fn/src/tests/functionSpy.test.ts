@@ -229,6 +229,12 @@ describe(functionSpy.name, () => {
     }, spyStrategy)
     expectTypeOf(wrappedAsync).returns.toEqualTypeOf<Promise<number>>()
 
+    const wrappedMethod = functionSpy(function (this: { factor: number }, n: number) {
+      return this.factor * n
+    }, spyStrategy)
+    expectTypeOf(wrappedMethod).thisParameter.toEqualTypeOf<{ factor: number }>()
+    expect(wrappedMethod.call({ factor: 2 }, 3)).toBe(6)
+
     // @ts-expect-error a class is no function to call
     functionSpy(Date as new () => Date, spyStrategy)
   })

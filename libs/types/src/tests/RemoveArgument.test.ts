@@ -17,8 +17,10 @@ describe('RemoveArgument', () => {
     expectTypeOf<RemoveArgument<(this: Date, a: string, b?: number) => 1, 0>>().toEqualTypeOf<
       (this: Date, b?: number) => 1
     >()
-    expectTypeOf<RemoveArgument<(this: void, a: 1) => 1, 0>>().toEqualTypeOf<(this: void) => 1>()
-    expectTypeOf<ThisParameterType<RemoveArgument<(a: 1) => 1, 0>>>().toBeUnknown()
+    // toEqualTypeOf does not compare a this parameter
+    expectTypeOf<RemoveArgument<(this: Date, a: string) => 1, 0>>().thisParameter.toEqualTypeOf<Date>()
+    expectTypeOf<RemoveArgument<(this: void, a: 1) => 1, 0>>().thisParameter.toEqualTypeOf<void>()
+    expectTypeOf<RemoveArgument<(a: 1) => 1, 0>>().thisParameter.toBeUnknown()
   })
 
   it('should keep an optional and a rest parameter', () => {
@@ -34,6 +36,8 @@ describe('RemoveArgument', () => {
     expectTypeOf<RemoveArgument<((a: 1, b: 2) => 3) | ((this: Date, a: 4) => 5), 0>>().toEqualTypeOf<
       ((b: 2) => 3) | ((this: Date) => 5)
     >()
+    type Members = RemoveArgument<((this: string, a: 1) => 3) | ((this: Date, a: 4) => 5), 0>
+    expectTypeOf<Extract<Members, () => 5>>().thisParameter.toEqualTypeOf<Date>()
   })
 
   it('should be a function of anything for any, and never for never', () => {

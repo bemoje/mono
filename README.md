@@ -75,7 +75,7 @@ The scripts of the root [`package.json`](/package.json), beside the [gates](#gat
 
 ### Gates
 
-- `yarn precommit`, before a commit: the cleanup, missing dependencies, constraints, ESLint, Prettier, the changesets (it fails while a published workspace needs one, uncommitted changes included, so write the changeset first), the typecheck, and the tests that the changes since the last commit affect. It rewrites files, so commit after it.
+- `yarn precommit`, before a commit: the cleanup, missing dependencies, constraints, ESLint, Prettier, the changesets (it fails while a published workspace needs one, uncommitted changes included, so write the changeset first), the typecheck (which also fails on an import of what this checkout does not have, as a worktree inside the main checkout finds it there), and the tests that the changes since the last commit affect. It rewrites files, so commit after it.
 - `yarn prepush`, before a push: `precommit` with the install, the READMEs, knip, the search for dead files (a file that nothing uses but its own tests), the platform check and the search for tests that are not written yet (`it.todo`), and the tests that the changes since the last push affect (all of them with no upstream).
 - `yarn prepublish`, before a release, once `prepush` passes: `prepush` with the caches cleared and all the tests, with coverage.
 

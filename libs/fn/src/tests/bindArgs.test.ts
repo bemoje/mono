@@ -98,6 +98,7 @@ describe(bindArgs.name, () => {
         { 0: 'b', 1: 'c' }
       )
       expectTypeOf(bound).toEqualTypeOf<(this: string) => string>()
+      expectTypeOf(bound).thisParameter.toBeString()
       expect(bound.call('a')).toBe('abc')
     })
 
