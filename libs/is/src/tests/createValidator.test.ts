@@ -4,17 +4,27 @@ import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { expectTypeOf } from 'vitest'
 import { it } from 'vitest'
+import type { TChar } from '@bemoje/types/TChar'
 
-function isString(input: unknown): boolean {
+function isString(input: unknown): input is string {
   return typeof input === 'string'
 }
 
+function isEven(input: number): boolean {
+  return input % 2 === 0
+}
+
+function isChar<T extends string>(input: T): input is TChar<T> {
+  return input.length === 1
+}
+
 describe(createValidator.name, () => {
-  const validator = createValidator<string>(isString)
+  const validator = createValidator(isString)
+  const anything: unknown = 'bob'
 
   it('examples', () => {
     expect(() => {
-      const isNumber = createValidator<number>(function isNumber(input) {
+      const isNumber = createValidator(function isNumber(input) {
         return typeof input === 'number'
       })
 
@@ -27,6 +37,11 @@ describe(createValidator.name, () => {
       assert.throws(() => {
         return isNumber.ensure('bob')
       }, TypeError)
+
+      // an input of another type than unknown
+      const isSingle = createValidator(isChar)
+      assert.deepStrictEqual(isSingle('a'), true, 'typed input')
+      assert.deepStrictEqual(isSingle.error('ab')?.message, 'Expected: isChar. Got: ab.', 'typed error')
     }).not.toThrow()
   })
 
@@ -47,7 +62,7 @@ describe(createValidator.name, () => {
     })
 
     it('should take a predicate that is native code', () => {
-      const isArray = createValidator<unknown[]>(Array.isArray)
+      const isArray = createValidator(Array.isArray)
       expect(isArray([])).toBe(true)
       expect(isArray.error('bob')?.message).toBe('Expected: isArray. Got: bob.')
       expect(Array.isArray).not.toHaveProperty('ensure')
@@ -59,19 +74,60 @@ describe(createValidator.name, () => {
           return typeof input === 'number'
         },
       }
-      expect(createValidator<number>(predicates.isNumber)(23)).toBe(true)
+      expect(createValidator(predicates.isNumber)(23)).toBe(true)
     })
 
     it('should throw for a predicate without a name', () => {
       expect(() => {
-        return createValidator<string>((input) => {
+        return createValidator((input) => {
           return typeof input === 'string'
         })
       }).toThrow(new TypeError('Predicate function must be a named function.'))
     })
 
-    it('should be typed never when no type is given', () => {
-      expectTypeOf(createValidator(isString)).toBeNever()
+    it('should not narrow the type of the input', () => {
+      if (validator(anything)) {
+        expectTypeOf(anything).toBeUnknown()
+      }
+    })
+  })
+
+  describe('the type of the input', () => {
+    it('should be unknown for a predicate written with no type for it', () => {
+      const untyped = createValidator(function isNumber(input) {
+        return typeof input === 'number'
+      })
+
+      expectTypeOf(untyped.valid).parameter(0).toBeUnknown()
+      expectTypeOf(untyped.error).parameter(0).toBeUnknown()
+      expectTypeOf(untyped.ensure<unknown>).returns.toEqualTypeOf<number>()
+    })
+
+    it('should be that of the predicate, also for the got option', () => {
+      const even = createValidator(isEven, {
+        got: (input) => {
+          return input.toFixed(1)
+        },
+      })
+
+      expectTypeOf(even).parameter(0).toBeNumber()
+      expectTypeOf(even.valid).parameter(0).toBeNumber()
+      expectTypeOf(even.error).parameter(0).toBeNumber()
+      expect(even.error(3)?.message).toBe('Expected: isEven. Got: 3.0.')
+      // @ts-expect-error a string is no number
+      expect(even.valid('bob')).toBe(false)
+    })
+
+    it('should follow a guard with a type parameter', () => {
+      const single = createValidator(isChar)
+      const text = 'a' as string
+
+      expectTypeOf(single.ensure('a')).toEqualTypeOf<'a'>()
+      expectTypeOf(single.ensure(text)).toEqualTypeOf<string>()
+      expectTypeOf(single.ensure<'ab'>).returns.toBeNever()
+      if (single.guard(text)) {
+        expectTypeOf(text).toEqualTypeOf<string>()
+      }
     })
   })
 
@@ -79,6 +135,12 @@ describe(createValidator.name, () => {
     it('should tell whether the input is valid', () => {
       expect(validator.valid('bob')).toBe(true)
       expect(validator.valid(23)).toBe(false)
+    })
+
+    it('should not narrow the type of the input', () => {
+      if (validator.valid(anything)) {
+        expectTypeOf(anything).toBeUnknown()
+      }
     })
   })
 
@@ -89,9 +151,8 @@ describe(createValidator.name, () => {
     })
 
     it('should narrow the type of the input', () => {
-      const input: unknown = 'bob'
-      if (validator.guard(input)) {
-        expectTypeOf(input).toEqualTypeOf<string>()
+      if (validator.guard(anything)) {
+        expectTypeOf(anything).toEqualTypeOf<string>()
       }
     })
   })
@@ -107,9 +168,9 @@ describe(createValidator.name, () => {
 
     it('should not check an input that is said to be valid or not', () => {
       let calls = 0
-      const counting = createValidator<string>(function isCounted() {
+      const counting = createValidator(function isCounted(input: unknown) {
         calls++
-        return true
+        return input === input
       })
 
       expect(counting.error(23, true)).toBeUndefined()
@@ -139,7 +200,7 @@ describe(createValidator.name, () => {
       })
 
       it('should be what the got option returns', () => {
-        const typed = createValidator<string>(isString, {
+        const typed = createValidator(isString, {
           got: (input) => {
             return typeof input
           },
@@ -150,10 +211,17 @@ describe(createValidator.name, () => {
   })
 
   describe('ensure', () => {
-    it('should return a valid input, typed', () => {
-      const ensured = validator.ensure('bob')
+    it('should return a valid input, typed as the predicate guards it', () => {
+      const ensured = validator.ensure(anything)
       expect(ensured).toBe('bob')
       expectTypeOf(ensured).toEqualTypeOf<string>()
+    })
+
+    it('should return a valid input of a predicate that is no guard in the type given', () => {
+      const even = createValidator(isEven)
+      const ensured = even.ensure(2)
+      expect(ensured).toBe(2)
+      expectTypeOf(ensured).toEqualTypeOf<2>()
     })
 
     it('should throw the TypeError for an invalid input', () => {

@@ -1,9 +1,9 @@
 /**
- * A function of the predicate's name that validates as it does and has the validator methods. The predicate is not
- * changed.
+ * A function of the predicate's name and input that tells whether the input is valid, and has the validator methods.
+ * The predicate is not changed.
  *
  * @example
- * const isString = createValidator<string>(function isString(input) {
+ * const isString = createValidator(function isString(input) {
  *   return typeof input === 'string'
  * })
  *
@@ -24,14 +24,18 @@
  * console.log('isString.error(int):', isString.error(int))
  * console.log('isString.ensure(int):', isString.ensure(int))
  */
-export function createValidator<T = never>(
+export function createValidator<
+  // any: a predicate written with no type for its input takes anything
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  P extends (input: any) => boolean,
+>(
   /** A guard function or validator returning a boolean. */
-  predicate: ((input: unknown) => boolean) | ((input: unknown) => input is typeof input & T),
+  predicate: P,
   options?: {
     /** Returns invalid input string representation for error messages' "got" part. */
-    got?: (input: unknown) => string
+    got?: (input: InputOf<P>) => string
   }
-): T extends never ? never : ((input: unknown) => boolean) & Valid<T> {
+): ((input: InputOf<P>) => boolean) & Valid<P> {
   if (!predicate.name) {
     throw new TypeError('Predicate function must be a named function.')
   }
@@ -42,7 +46,7 @@ export function createValidator<T = never>(
   Object.defineProperties(validator, {
     name: { value: predicate.name },
     message: {
-      value: (input: unknown) => {
+      value: (input: InputOf<P>) => {
         return { expected: predicate.name, got: (got ?? textOf)(input) }
       },
     },
@@ -57,25 +61,42 @@ function textOf(input: unknown): string {
     : String(input).slice(0, 15)
 }
 
+/** The type of the input of a predicate: `unknown` where it is written with no type. */
+type InputOf<P> = P extends (input: infer Input) => boolean ? (IsAny<Input> extends true ? unknown : Input) : never
+
+type IsAny<T> = 0 extends 1 & T ? true : false
+
+/**
+ * What `ensure` returns for an input of the type given: `never` where the guard leaves nothing of it, else that type
+ * narrowed to what the predicate guards. A guard with a type parameter is read at its widest input, as TypeScript
+ * cannot apply the type of a function to one type. No guard: the type given.
+ */
+type Ensured<P, Given> = P extends (input: Given) => input is never
+  ? never
+  : // eslint-disable-next-line @typescript-eslint/no-explicit-any -- any: a guard of any input is read
+    P extends (input: any) => input is infer Guarded
+    ? Given & Guarded
+    : Given
+
 /**
  * The methods of a validator. Never constructed, as constructing a Function compiles code from text, which a
  * Content-Security-Policy forbids: `createValidator` gives its function this prototype.
  */
-class Valid<T> extends Function {
-  declare private readonly message: (input: unknown) => { expected: string; got: string }
+class Valid<P> extends Function {
+  declare private readonly message: (input: InputOf<P>) => { expected: string; got: string }
 
   /**
    * Whether the input is valid: the same as calling the validator.
    */
-  valid(input: unknown): boolean {
+  valid(input: InputOf<P>): boolean {
     return this(input)
   }
 
   /**
-   * As `valid`, and narrows the type of the input.
+   * The validator, typed as the predicate: called, it narrows the type of the input as the predicate does.
    */
-  guard(input: unknown): input is T {
-    return this(input)
+  get guard(): P {
+    return this as unknown as P
   }
 
   /**
@@ -84,10 +105,10 @@ class Valid<T> extends Function {
    * @param isValid Whether the input is valid, when that is known: the input is then not checked.
    */
   error<IsValid extends boolean>(
-    input: unknown,
+    input: InputOf<P>,
     isValid?: IsValid
   ): IsValid extends true ? undefined : IsValid extends false ? TypeError : TypeError | undefined {
-    if (isValid === true || (isValid === undefined && this.guard(input))) {
+    if (isValid === true || (isValid === undefined && this.valid(input))) {
       return undefined as IsValid extends true
         ? undefined
         : IsValid extends false
@@ -103,12 +124,12 @@ class Valid<T> extends Function {
   }
 
   /**
-   * The input, typed, when it is valid. Throws the TypeError of `error` otherwise.
+   * The input, typed as the predicate guards it, when it is valid. Throws the TypeError of `error` otherwise.
    */
-  ensure(input: unknown): T {
+  ensure<Given extends InputOf<P>>(input: Given): Ensured<P, Given> {
     if (!this(input)) {
       throw this.error(input, false)
     }
-    return input as T
+    return input as Ensured<P, Given>
   }
 }
