@@ -6,6 +6,7 @@ import { beforeEach } from 'vitest'
 import { buildIndex } from '../actions/buildIndex/buildIndex'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import { failFsCall } from './helpers/failFsCall'
 import { failRealpath } from './helpers/failRealpath'
 import { findIndexes } from '../indexStore/findIndexes'
 import fs from 'fs-extra'
@@ -176,6 +177,36 @@ describe(buildIndex.name, () => {
       ])
     }
   )
+
+  it('should name a folder that a glob cannot list, only when the config says so', async () => {
+    const settings = { ...SETTINGS, rootdirs: [`${root}/src`, `${root}/node_modules/*`] }
+    fs.outputJsonSync(CONFIG_FILEPATH, settings)
+    failFsCall('readdirSync', `${root}/node_modules`, 'EPERM')
+    await buildIndex()
+    expect(indexed()).toEqual(['src/b.ts', 'src/c.md'])
+    expect(printed.out).toHaveLength(1)
+
+    printed.out = []
+    fs.outputJsonSync(CONFIG_FILEPATH, { ...settings, printScanErrors: true })
+    await buildIndex()
+    expect(printed.out).toEqual([
+      `Left out of rootdirs: EPERM: cannot read ${root}/node_modules`,
+      expect.objectContaining({ filesIndexed: 2 }),
+    ])
+  })
+
+  it('should fail when a folder that a glob lists fails in a way that is not expected', async () => {
+    fs.outputJsonSync(CONFIG_FILEPATH, { ...SETTINGS, rootdirs: [`${root}/node_modules/*`] })
+    failFsCall('readdirSync', `${root}/node_modules`, 'EIO')
+    await expect(buildIndex()).rejects.toThrow('EIO')
+  })
+
+  it('should leave out without a word a match whose path is too long to follow', async () => {
+    fs.outputJsonSync(CONFIG_FILEPATH, { ...SETTINGS, rootdirs: [`${root}/*`], printScanErrors: true })
+    failRealpath(`${root}/node_modules`, 'ENAMETOOLONG')
+    await buildIndex()
+    expect(printed.out).toEqual([expect.objectContaining({ filesIndexed: 2 })])
+  })
 
   it('should tell once of a folder that rootdirs names and a glob matches', async () => {
     const rootdirs = [`${root}/node_modules`, `${root}/*`, `${root}/node_modules/`]
