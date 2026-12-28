@@ -108,6 +108,13 @@ describe(openWorkFromSpec.name, () => {
     expect(fs.existsSync(path.join(repo.path, SPEC_FILE))).toBe(false)
   })
 
+  it('should read a spec that opens with a table of contents above its title', () => {
+    const contents = ['- [site](#site)', '  - [Subtask 1: A (build, opus)](#subtask-1-a-build-opus)', '']
+    writeFileIn(repo.path, SPEC_FILE, [...contents, SPEC].join('\n'))
+    const work = openWorkFromSpec(context(), path.join(repo.path, SPEC_FILE))
+    expect(work).toMatchObject({ handle: 'w-1-site', title: 'site' })
+  })
+
   it('should refuse a spec whose definition has problems, saying each, and take no number', () => {
     writeFileIn(
       repo.path,
