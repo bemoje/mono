@@ -2,6 +2,7 @@ import assert from 'assert'
 import { defineLazyProperty } from '../defineLazyProperty'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import { expectTypeOf } from 'vitest'
 import { it } from 'vitest'
 
 describe(defineLazyProperty.name, () => {
@@ -176,7 +177,7 @@ describe(defineLazyProperty.name, () => {
         configurable: true,
         enumerable: false,
         get: expect.any(Function),
-        set: undefined,
+        set: expect.any(Function),
       })
     })
 
@@ -198,7 +199,7 @@ describe(defineLazyProperty.name, () => {
         configurable: false,
         enumerable: true,
         get: expect.any(Function),
-        set: undefined,
+        set: expect.any(Function),
       })
     })
   })
@@ -284,6 +285,111 @@ describe(defineLazyProperty.name, () => {
       expect(obj.lazy2).toBe('value2')
       expect(callCount1).toBe(1)
       expect(callCount2).toBe(1)
+    })
+  })
+
+  describe('assigning', () => {
+    it('should take a value before the first read, and not make one', () => {
+      const obj: { x?: number } = {}
+      let called = false
+      defineLazyProperty(obj, 'x', () => {
+        called = true
+        return 1
+      })
+      obj.x = 5
+      expect(obj.x).toBe(5)
+      expect(called).toBe(false)
+    })
+
+    it('should take a value after the first read', () => {
+      const obj: { x?: number } = {}
+      defineLazyProperty(obj, 'x', () => {
+        return 1
+      })
+      expect(obj.x).toBe(1)
+      obj.x = 5
+      expect(obj.x).toBe(5)
+    })
+  })
+
+  describe('attributes', () => {
+    it.each([
+      { enumerable: false, keys: [] },
+      { enumerable: true, keys: ['x'] },
+    ])('should be the same after a read or an assignment: $enumerable', ({ enumerable, keys }) => {
+      const make = () => {
+        return 1
+      }
+      const read: { x?: number } = defineLazyProperty({}, 'x', make, { enumerable })
+      expect(Object.keys(read)).toEqual(keys)
+      expect(read.x).toBe(1)
+      expect(Object.keys(read)).toEqual(keys)
+
+      const assigned: { x?: number } = defineLazyProperty({}, 'x', make, { enumerable })
+      assigned.x = 2
+      expect(Object.keys(assigned)).toEqual(keys)
+      expect(Object.getOwnPropertyDescriptor(assigned, 'x')).toEqual({
+        configurable: true,
+        enumerable,
+        writable: true,
+        value: 2,
+      })
+    })
+  })
+
+  describe('where the value cannot be stored', () => {
+    it('should make it at each read of a frozen object, and refuse an assignment', () => {
+      let count = 0
+      const obj: { x?: number } = defineLazyProperty({}, 'x', () => {
+        return ++count
+      })
+      Object.freeze(obj)
+      expect([obj.x, obj.x]).toEqual([1, 2])
+      expect(() => {
+        obj.x = 5
+      }).toThrow(TypeError)
+    })
+
+    it('should make it at each read of a property that is not configurable', () => {
+      let count = 0
+      const make = () => {
+        return ++count
+      }
+      const obj: { x?: number } = defineLazyProperty({}, 'x', make, { configurable: false })
+      expect([obj.x, obj.x]).toEqual([1, 2])
+    })
+  })
+
+  describe('on a prototype', () => {
+    class Item {
+      declare label: string
+      constructor(readonly id: number) {}
+    }
+    defineLazyProperty(Item.prototype, 'label', function () {
+      return `item ${this.id}`
+    })
+
+    it('should give each instance its own value', () => {
+      const [a, b] = [new Item(1), new Item(2)]
+      expect([a.label, b.label]).toEqual(['item 1', 'item 2'])
+      expect(Object.hasOwn(a, 'label')).toBe(true)
+    })
+
+    it('should keep what is assigned to one instance from the others', () => {
+      const [a, b] = [new Item(1), new Item(2)]
+      a.label = 'secret of a'
+      expect([a.label, b.label]).toEqual(['secret of a', 'item 2'])
+    })
+  })
+
+  describe('type', () => {
+    it('should type `this` as the object, and return it as it is typed', () => {
+      const result = defineLazyProperty({ n: 2 }, 'double', function () {
+        expectTypeOf(this).toEqualTypeOf<{ n: number }>()
+        return this.n * 2
+      })
+      expectTypeOf(result).toEqualTypeOf<{ n: number }>()
+      expect(Reflect.get(result, 'double')).toBe(4)
     })
   })
 })

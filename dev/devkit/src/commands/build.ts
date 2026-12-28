@@ -21,7 +21,7 @@ import { runWorkspaceTasks } from '../repo/run/runWorkspaceTasks'
 import { selectBuilds } from '../lib/build/selectBuilds'
 import { selectWorkspaces } from '../repo/workspaces/selectWorkspaces'
 import { summarizeBuilds } from '../lib/build/summarizeBuilds'
-import { toError } from '@bemoje/object/toError'
+import { toError } from '@bemoje/fn/toError'
 
 /** What builds one workspace: `buildLib` or `buildApp`. */
 type BuildWorkspace = (workspace: Workspace, context: BuildContext, log: WorkspaceLog) => Promise<BuildOutcome>

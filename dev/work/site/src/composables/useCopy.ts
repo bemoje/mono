@@ -1,7 +1,7 @@
 /** Copying text, with a word for the button to say for a moment afterwards: what was copied, or that it was not. */
 import type { Ref } from 'vue'
 import { ref } from 'vue'
-import { toError } from '@bemoje/object/toError'
+import { toError } from '@bemoje/fn/toError'
 
 const COPIED_MS = 1500
 const FAILED_MS = 4000

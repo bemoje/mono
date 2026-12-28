@@ -173,13 +173,22 @@ describe(camelCaseKeys.name, () => {
     expect(row).toStrictEqual({ 'Berth length': 12 })
   })
 
-  it('should not compile for a Map, an array or another iterable', () => {
+  it('should set no prototype for an own __proto__ key', () => {
+    const result = camelCaseKeys(JSON.parse('{"__proto__":{"p":1}}') as object)
+    expect(result).toStrictEqual({ proto: { p: 1 } })
+  })
+
+  it('should not compile for a Map, an array or another iterable, and throw for the last two', () => {
     // @ts-expect-error a Map
     camelCaseKeys(new Map([['Berth length', 12]]))
-    // @ts-expect-error an array
-    camelCaseKeys([{ 'Berth length': 12 }])
-    // @ts-expect-error a Set
-    camelCaseKeys(new Set(['Berth length']))
+    expect(() => {
+      // @ts-expect-error an array
+      camelCaseKeys([{ 'Berth length': 12 }])
+    }).toThrow(TypeError)
+    expect(() => {
+      // @ts-expect-error a Set
+      camelCaseKeys(new Set(['Berth length']))
+    }).toThrow(TypeError)
   })
 })
 

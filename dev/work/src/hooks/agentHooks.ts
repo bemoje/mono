@@ -33,7 +33,7 @@ import { subtaskOfRole } from '../works/subtaskOrder'
 import { subtaskRefusal } from '../works/subtaskOrder'
 import { tasksOf } from '../tasks/tasks'
 import { titleSlug } from '../works/workNames'
-import { toError } from '@bemoje/object/toError'
+import { toError } from '@bemoje/fn/toError'
 import { worksOf } from '../works/works'
 
 /** The title of a task opened for an agent whose description has no letter or digit to name it by. */

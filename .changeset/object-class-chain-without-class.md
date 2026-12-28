@@ -2,4 +2,4 @@
 '@bemoje/object': patch
 ---
 
-`getClassChain`, `getSuperClass` and `getSuperClasses` take the class of an object from its prototype chain, no longer from a `constructor` property set on it. For an object without a prototype they no longer throw: the chain is empty and the superclass is `Object`.
+`getClassChain` and `getSuperClass` take the class of an object, and its superclasses, from its prototype chain, no longer from a `constructor` property set on it. They find a superclass that was given with `util.inherits`, and no `Object` for a class that extends `null`. For an object without a prototype they no longer throw: the chain is empty and the superclass is `undefined`.

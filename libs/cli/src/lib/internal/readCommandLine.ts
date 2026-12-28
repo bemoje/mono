@@ -5,10 +5,10 @@ import { camelCaseOptionNames } from './camelCaseOptionNames'
 import { checkOptionValues } from './checkOptionValues'
 import { collectVariadicOptionValues } from './collectVariadicOptionValues'
 import { getCommandOptions } from '../../getCommandOptions'
-import { objSortKeys } from '@bemoje/object/objSortKeys'
 import { optionValuesFromEnv } from './optionValuesFromEnv'
 import { parseArgs } from 'util'
 import { resolveArguments } from './resolveArguments'
+import { sort } from '@bemoje/iter/sort'
 
 /**
  * Reads the words for a command: the options it takes, the value of each, with that of an environment variable and
@@ -49,7 +49,7 @@ export function readCommandLine(cmd: ICommand, argv: string[]): CommandLine {
 
   return {
     options,
-    values: objSortKeys(values, valuesBeforeFlags),
+    values: sort(values, valuesBeforeFlags),
     positionals: variadic.positionals,
     args: resolveArguments(variadic.positionals, cmd.arguments),
     given,
@@ -86,6 +86,6 @@ function parseArgsOption(option: Option) {
 }
 
 /** Orders the options by their value: those with a value first, then the flags that are on, then those that are off. */
-function valuesBeforeFlags(a: [string, unknown], b: [string, unknown]): number {
-  return a[1] === false ? 1 : b[1] === false ? -1 : a[1] === true ? 1 : b[1] === true ? -1 : 0
+function valuesBeforeFlags(a: unknown, b: unknown): number {
+  return a === false ? 1 : b === false ? -1 : a === true ? 1 : b === true ? -1 : 0
 }

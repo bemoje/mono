@@ -1,17 +1,14 @@
 /**
- * Get the prototype chain of any object.
- * Returns prototype objects, not constructors.
+ * The prototypes of an object, the nearest first: prototype objects, not classes. With `includeSelf`, the object comes
+ * before them.
  */
 export function getPrototypeChain(target: object, options?: { includeSelf?: boolean }): object[] {
-  const result: object[] = []
+  const result: object[] = options?.includeSelf ? [target] : []
 
-  if (options?.includeSelf) {
-    result.push(target)
-  }
-
-  let current: object | null = target
-  while ((current = Reflect.getPrototypeOf(current))) {
+  let current = Reflect.getPrototypeOf(target)
+  while (current) {
     result.push(current)
+    current = Reflect.getPrototypeOf(current)
   }
 
   return result

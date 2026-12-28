@@ -8,7 +8,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { STATE_FOLDER } from '../stateFolder'
 import fs from 'node:fs'
 import path from 'node:path'
-import { toError } from '@bemoje/object/toError'
+import { toError } from '@bemoje/fn/toError'
 
 /** The database file, relative to the main checkout. */
 export const DATABASE_FILE = `${STATE_FOLDER}/work.db`

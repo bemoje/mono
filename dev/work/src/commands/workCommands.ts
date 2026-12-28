@@ -16,7 +16,7 @@ import { requireOneOpenWork } from '../works/works'
 import { takeNumber } from '../database/handleNumbers'
 import { timestampedFileName } from '../works/workNames'
 import { titleSlug } from '../works/workNames'
-import { toError } from '@bemoje/object/toError'
+import { toError } from '@bemoje/fn/toError'
 import { workHandle } from '../works/workNames'
 import { worksOf } from '../works/works'
 

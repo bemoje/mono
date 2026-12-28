@@ -6,7 +6,7 @@
  */
 import fs from 'node:fs'
 import { findMainCheckout } from './git/mainCheckout'
-import { toError } from '@bemoje/object/toError'
+import { toError } from '@bemoje/fn/toError'
 
 type HookHandler = (input: unknown, mainCheckout: string) => string
 

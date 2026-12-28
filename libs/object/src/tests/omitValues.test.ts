@@ -64,6 +64,19 @@ describe(omitValues.name, () => {
       expect(omitValues({ a: NaN, b: 1 }, [NaN])).toEqual({ b: 1 })
     })
 
+    it('should keep an own __proto__ key as a key, and set no prototype', () => {
+      const parsed = JSON.parse('{"__proto__":{"p":1},"a":1,"b":2}') as Record<string, unknown>
+      const result = omitValues(parsed, [2])
+      expect(Object.keys(result)).toEqual(['__proto__', 'a'])
+      expect(Object.getPrototypeOf(result)).toBe(Object.prototype)
+      expect(result.p).toBeUndefined()
+    })
+
+    it('should leave out symbol keys and keys that are not enumerable', () => {
+      const obj = Object.defineProperty({ [Symbol('s')]: 1, a: 1 }, 'hidden', { value: 1 })
+      expect(Reflect.ownKeys(omitValues(obj, [2]))).toEqual(['a'])
+    })
+
     it('should not change the given object nor the given values', () => {
       const obj = { a: 1, b: 2 }
       const values = [1]

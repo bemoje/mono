@@ -4,7 +4,7 @@ import colors from 'ansi-colors'
 import { countFileExtension } from './countFileExtension'
 import { leadsToFile } from './leadsToFile'
 import { round } from 'es-toolkit/math/round'
-import { toError } from '@bemoje/object/toError'
+import { toError } from '@bemoje/fn/toError'
 import upath from 'upath'
 import walkdir from 'walkdir'
 

@@ -11,7 +11,7 @@ import type { Situation } from './lawBook'
 import fs from 'node:fs'
 import { isObject } from '@bemoje/is/isObject'
 import path from 'node:path'
-import { toError } from '@bemoje/object/toError'
+import { toError } from '@bemoje/fn/toError'
 
 /** The file, from the root of the checkout. */
 export const LAW_BOOK_FILE = '.claude/laws.json'

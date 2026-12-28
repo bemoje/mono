@@ -4,7 +4,7 @@
  */
 import { isRequestFailure } from './requestFailure'
 import { isRestartedStatus } from './ApiError'
-import { toError } from '@bemoje/object/toError'
+import { toError } from '@bemoje/fn/toError'
 import { requestWithToken } from './siteApi'
 
 export type ChangeHandlers = {

@@ -1,6 +1,6 @@
 import type { CamelCasedProperties } from 'type-fest'
 import { camelCase } from 'es-toolkit/string/camelCase'
-import { mapKeys } from 'es-toolkit/object/mapKeys'
+import { mapKeys } from '@bemoje/iter/mapKeys'
 
 /**
  * A copy of an object with its own enumerable string keys in camel case, as `camelCase` of es-toolkit writes them.
@@ -14,7 +14,7 @@ import { mapKeys } from 'es-toolkit/object/mapKeys'
 export function camelCaseKeys<T extends object>(
   obj: T & { [Symbol.iterator]?: never }
 ): CamelCasedProperties<T, { splitOnNumbers: true; preserveLeadingUnderscores: false }> {
-  const result = mapKeys(obj, (_value, key) => {
+  const result = mapKeys(obj, (key) => {
     return camelCase(key)
   })
   // the compiler cannot tell the keys that camelCase makes: the tests hold the type and the function against each other

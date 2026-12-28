@@ -375,7 +375,7 @@ In [`dev/`](/dev/): they run from their source and are never built or published.
 - [**libs/md**](/libs/md/README.md): Small functions for Markdown text: wrap and parse fenced code blocks, and write and parse tables.
 - [**libs/node**](/libs/node/README.md): Node.js utilities for logging, timing, streams, terminal output, and system monitoring.
 - [**libs/number**](/libs/number/README.md): Number formatting, rounding, and mathematical utilities.
-- [**libs/object**](/libs/object/README.md): Comprehensive object manipulation utilities for property definition, traversal, filtering, mapping, prototype chains, and descriptor management.
+- [**libs/object**](/libs/object/README.md): Object utilities: defining properties, walking an object in depth, reading own properties, typed copies, and the prototype and class chain.
 - [**libs/os**](/libs/os/README.md): Operating system detection and platform-specific utilities.
 - [**libs/path**](/libs/path/README.md): Cross-platform path utilities extending upath with validation, manipulation, and inspection helpers.
 - [**libs/pdf**](/libs/pdf/README.md): Read the text of the pages of a PDF file, and split it into a file for each page.

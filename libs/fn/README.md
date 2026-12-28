@@ -17,6 +17,7 @@ Higher-order function utilities for argument binding, context manipulation, spyi
 - [**setNameAndLength**](./src/setNameAndLength.ts): Preserves the name and length of a function or class constructor
 - [**thisProxy**](./src/thisProxy.ts): Returns a function that redirects or 'proxies' the 'this' context of the input function to a property of a given key.
 - [**thisify**](./src/thisify.ts): Converts a function to a class method by making the 'this' context the first argument.
+- [**toError**](./src/toError.ts): The thrown value as an Error: an Error as it is, also of another realm where the runtime has `Error.isError`, any other value wrapped, as the `cause` of an Error with its text as the message ('Unknown error occurred.' for `null`, `undefined`, `''` and a value that cannot be made text). Never throws.
 - [**transformReturnValue**](./src/transformReturnValue.ts): Wraps a function to transform its return value using a transform function.
 - [**tryCatch**](./src/tryCatch.ts): Executes a function and returns its result, or an Error instance if thrown.
 - [**tryCatchAsync**](./src/tryCatchAsync.ts): Executes an async function and returns its result, or an Error instance if thrown.
@@ -129,6 +130,20 @@ wrapMethods(myObject, {
     }
   },
 })
+```
+
+### Catch Errors
+
+```ts
+import { toError, tryCatch } from '@bemoje/fn'
+
+const result = tryCatch(() => JSON.parse(text)) // the value, or what was thrown as an Error
+
+try {
+  connect()
+} catch (error) {
+  console.error(toError(error).message) // also for a thrown value that is no Error
+}
 ```
 
 ### Function Metadata

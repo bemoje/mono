@@ -27,7 +27,7 @@ import { findQuestion } from '../events/questions'
 import { questionNumberOfName } from '../events/questions'
 import { readLawBook } from '../laws/lawBookFile'
 import { runGit } from '../git/runGit'
-import { toError } from '@bemoje/object/toError'
+import { toError } from '@bemoje/fn/toError'
 import { wholeNumberOfOption } from './wholeNumberOption'
 import { recordingContextIn } from './recordingContext'
 

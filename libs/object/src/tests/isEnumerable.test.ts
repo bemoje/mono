@@ -1,6 +1,7 @@
 import assert from 'assert'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import { expectTypeOf } from 'vitest'
 import { isEnumerable } from '../isEnumerable'
 import { it } from 'vitest'
 
@@ -70,5 +71,13 @@ describe(isEnumerable.name, () => {
       expect(isEnumerable(obj, 123)).toBe(true)
       expect(isEnumerable(obj, '123')).toBe(true)
     })
+  })
+
+  it('should work for an object without a prototype', () => {
+    expect(isEnumerable(Object.assign(Object.create(null), { a: 1 }), 'a')).toBe(true)
+  })
+
+  it('should take an object and any key, and return a boolean', () => {
+    expectTypeOf(isEnumerable).toEqualTypeOf<(object: object, key: PropertyKey) => boolean>()
   })
 })

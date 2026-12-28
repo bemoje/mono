@@ -63,4 +63,10 @@ describe(omitUndefined.name, () => {
       expectTypeOf(omitUndefined(obj)).toEqualTypeOf<{ b: number; a?: string | undefined }>()
     })
   })
+
+  it('should keep an own __proto__ key as a key, and set no prototype', () => {
+    const result = omitUndefined(JSON.parse('{"__proto__":{"p":1},"a":1}') as Record<string, unknown>)
+    expect(Object.keys(result)).toEqual(['__proto__', 'a'])
+    expect(Object.getPrototypeOf(result)).toBe(Object.prototype)
+  })
 })

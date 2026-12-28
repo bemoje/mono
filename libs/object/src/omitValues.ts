@@ -1,4 +1,3 @@
-import { omitBy } from 'es-toolkit/object/omitBy'
 import type { OmitValues } from '@bemoje/types/OmitValues'
 
 /**
@@ -9,7 +8,9 @@ export function omitValues<T extends Record<string, any>, const V>(
   obj: T,
   values: readonly V[]
 ): OmitValues<T, V> {
-  return omitBy(obj, (v) => {
-    return values.includes(v)
-  }) as OmitValues<T, V>
+  const kept = Object.entries(obj).filter(([, value]) => {
+    return !values.includes(value)
+  })
+  // the compiler cannot tell which entries are left: the tests hold the type and the function against each other
+  return Object.fromEntries(kept) as OmitValues<T, V>
 }

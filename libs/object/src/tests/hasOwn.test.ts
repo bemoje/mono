@@ -1,0 +1,63 @@
+import { describe } from 'vitest'
+import { expect } from 'vitest'
+import { expectTypeOf } from 'vitest'
+import { hasOwn } from '../hasOwn'
+import { it } from 'vitest'
+
+describe(hasOwn.name, () => {
+  it('should tell whether the object has the property', () => {
+    const obj = { name: 'John', age: undefined }
+    expect(hasOwn(obj, 'name')).toBe(true)
+    expect(hasOwn(obj, 'age')).toBe(true)
+    expect(hasOwn(obj, 'city')).toBe(false)
+  })
+
+  it('should not find an inherited property', () => {
+    expect(hasOwn({}, 'toString')).toBe(false)
+    expect(hasOwn({}, 'constructor')).toBe(false)
+    expect(hasOwn(Object.create({ a: 1 }), 'a')).toBe(false)
+  })
+
+  it('should take a symbol, a number and a key that is not enumerable', () => {
+    const sym = Symbol('s')
+    expect(hasOwn({ [sym]: 1 }, sym)).toBe(true)
+    expect(hasOwn(['a'], 0)).toBe(true)
+    expect(hasOwn(['a'], 1)).toBe(false)
+    expect(hasOwn([], 'length')).toBe(true)
+  })
+
+  it('should work for an object without a prototype, or with an own hasOwnProperty', () => {
+    expect(hasOwn(Object.assign(Object.create(null), { a: 1 }), 'a')).toBe(true)
+    const liar = {
+      hasOwnProperty: () => {
+        return true
+      },
+    }
+    expect(hasOwn(liar, 'a')).toBe(false)
+  })
+
+  describe('type', () => {
+    it('should narrow the key to a key of the object', () => {
+      const labels = { a: 'A', b: 'B' }
+      const word: string = 'a'
+      const label = hasOwn(labels, word) ? labels[word] : 'none'
+      expect(label).toBe('A')
+      expectTypeOf(label).toEqualTypeOf<string>()
+      if (hasOwn(labels, word)) {
+        expectTypeOf(word).toEqualTypeOf<'a' | 'b'>()
+      } else {
+        expectTypeOf(word).toEqualTypeOf<string>()
+      }
+    })
+
+    it('should leave the key of a record of any string key a string, also where it is missing', () => {
+      const counts: Record<string, number> = {}
+      const word: string = 'a'
+      if (!hasOwn(counts, word)) {
+        expectTypeOf(word).toEqualTypeOf<string>()
+        counts[word] = 1
+      }
+      expect(counts).toEqual({ a: 1 })
+    })
+  })
+})

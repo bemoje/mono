@@ -10,7 +10,7 @@ import type { StatusFacts } from './gatherStatus'
 import { appendEvents } from '../database/eventsTable'
 import { approvalOf } from '../works/ownerApprovals'
 import { isDeepStrictEqual } from 'node:util'
-import { toError } from '@bemoje/object/toError'
+import { toError } from '@bemoje/fn/toError'
 
 /** Another writer asked the same approval while this one looked. */
 class AskedMeanwhileError extends Error {}

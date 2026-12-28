@@ -4,7 +4,7 @@ import type { CliOptions } from './types/CliOptions'
 import type { Logger } from '@bemoje/node/Logger'
 import { closeBrowserPages } from './utils/closeBrowserPages'
 import puppeteer from 'puppeteer'
-import { toError } from '@bemoje/object/toError'
+import { toError } from '@bemoje/fn/toError'
 
 /**
  * Ensures the user is logged in to LinkedIn by first checking login status with a headless browser,

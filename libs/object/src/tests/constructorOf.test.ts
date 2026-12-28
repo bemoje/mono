@@ -1,7 +1,9 @@
+import type { AnyFunction } from 'type-fest'
 import type { Constructor } from 'type-fest'
 import { constructorOf } from '../constructorOf'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import { expectTypeOf } from 'vitest'
 import { it } from 'vitest'
 
 describe(constructorOf.name, () => {
@@ -60,5 +62,24 @@ describe(constructorOf.name, () => {
     expect(constructorOf(Child)).toBe(Function)
     expect(constructorOf(Child.prototype)).toBe(Child)
     expect(constructorOf(Object.prototype)).toBe(Object)
+  })
+
+  describe('type', () => {
+    it('should be a class that makes what the value is', () => {
+      class TestClass {
+        readonly n = 1
+      }
+      const Class = constructorOf(new TestClass())
+      expectTypeOf(Class).toEqualTypeOf<Constructor<TestClass>>()
+      expect(new Class().n).toBe(1)
+    })
+
+    it('should be a class that makes an object for a primitive, and a function for a class', () => {
+      class Child {}
+      expectTypeOf(constructorOf('hello')).toEqualTypeOf<Constructor<object>>()
+      expectTypeOf(constructorOf(42)).toEqualTypeOf<Constructor<object>>()
+      expectTypeOf(constructorOf(Child)).toEqualTypeOf<Constructor<AnyFunction>>()
+      expectTypeOf(constructorOf(() => {})).toEqualTypeOf<Constructor<AnyFunction>>()
+    })
   })
 })

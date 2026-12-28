@@ -1,7 +1,7 @@
 import type { OwnPackage } from './OwnPackage'
 import path from 'node:path'
 import { readPackageJson } from './readPackageJson'
-import { toError } from '@bemoje/object/toError'
+import { toError } from '@bemoje/fn/toError'
 
 /**
  * The package that a file is in: the nearest package.json above it that has a name. A package.json without a name is

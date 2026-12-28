@@ -15,6 +15,7 @@
     "@bemoje/cli": "workspace:^",
     "@bemoje/date": "workspace:^",
     "@bemoje/devkit": "workspace:^",
+    "@bemoje/fn": "workspace:^",
     "@bemoje/is": "workspace:^",
     "@bemoje/object": "workspace:^",
     "@bemoje/run": "workspace:^",

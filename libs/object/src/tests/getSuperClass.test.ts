@@ -1,25 +1,36 @@
+import type { Constructor } from 'type-fest'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import { expectTypeOf } from 'vitest'
 import { getSuperClass } from '../getSuperClass'
 import { it } from 'vitest'
 
 describe(getSuperClass.name, () => {
-  it('should return the immediate superclass', () => {
-    class A {}
-    class B extends A {}
+  class A {}
+  class B extends A {}
+
+  it('should return the immediate superclass of a class, a prototype and an instance', () => {
     expect(getSuperClass(B)).toBe(A)
+    expect(getSuperClass(B.prototype)).toBe(A)
+    expect(getSuperClass(new B())).toBe(A)
   })
 
   it('should return Object for a class with no explicit superclass', () => {
-    class A {}
     expect(getSuperClass(A)).toBe(Object)
+    expect(getSuperClass([])).toBe(Object)
   })
 
-  it('should return Object when chain is empty', () => {
-    expect(getSuperClass(Object)).toBe(Object)
+  it('should return undefined where there is no superclass', () => {
+    class Rootless extends null {}
+    expect(getSuperClass(Object)).toBeUndefined()
+    expect(getSuperClass({})).toBeUndefined()
+    expect(getSuperClass(Object.create(null))).toBeUndefined()
+    expect(getSuperClass(Rootless)).toBeUndefined()
   })
 
-  it('should return Object for an object that has no class', () => {
-    expect(getSuperClass(Object.create(null))).toBe(Object)
+  it('should be typed as a class that can be constructed, or undefined', () => {
+    const superClass = getSuperClass(B)
+    expectTypeOf(superClass).toEqualTypeOf<Constructor<object> | undefined>()
+    expect(superClass && new superClass()).toBeInstanceOf(A)
   })
 })

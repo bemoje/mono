@@ -136,9 +136,9 @@ __metadata:
     "@bemoje/cli": "workspace:^"
     "@bemoje/cli-config": "workspace:^"
     "@bemoje/config": "workspace:^"
+    "@bemoje/fn": "workspace:^"
     "@bemoje/fs": "workspace:^"
     "@bemoje/number": "workspace:^"
-    "@bemoje/object": "workspace:^"
     "@bemoje/os": "workspace:^"
     "@bemoje/prompt": "workspace:^"
     "@bemoje/run": "workspace:^"
@@ -242,9 +242,9 @@ __metadata:
   resolution: "@bemoje/devkit@workspace:dev/devkit"
   dependencies:
     "@bemoje/cli": "workspace:^"
+    "@bemoje/fn": "workspace:^"
     "@bemoje/iter": "workspace:^"
     "@bemoje/node": "workspace:^"
-    "@bemoje/object": "workspace:^"
     "@bemoje/path": "workspace:^"
     "@bemoje/queue": "workspace:^"
     "@bemoje/run": "workspace:^"
@@ -282,7 +282,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@bemoje/eslint@workspace:libs/eslint"
   dependencies:
-    "@bemoje/object": "workspace:^"
+    "@bemoje/fn": "workspace:^"
     "@typescript-eslint/rule-tester": "npm:^8.74.0"
     "@typescript-eslint/typescript-estree": "npm:^8.74.0"
     "@typescript-eslint/utils": "npm:^8.74.0"
@@ -313,7 +313,6 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@bemoje/fn@workspace:libs/fn"
   dependencies:
-    "@bemoje/object": "workspace:^"
     "@bemoje/types": "workspace:^"
     es-toolkit: "npm:^1.53.2"
     tsup: "npm:^9.0.0"
@@ -325,7 +324,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@bemoje/fs@workspace:libs/fs"
   dependencies:
-    "@bemoje/object": "workspace:^"
+    "@bemoje/fn": "workspace:^"
     "@bemoje/table": "workspace:^"
     "@types/fs-extra": "npm:^11.0.4"
     fs-extra: "npm:^11.4.1"
@@ -398,6 +397,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@bemoje/object@workspace:libs/object"
   dependencies:
+    "@bemoje/iter": "workspace:^"
     "@bemoje/types": "workspace:^"
     es-toolkit: "npm:^1.53.2"
     tsup: "npm:^9.0.0"
@@ -412,8 +412,8 @@ __metadata:
     "@bemoje/cli": "workspace:^"
     "@bemoje/cli-config": "workspace:^"
     "@bemoje/config": "workspace:^"
+    "@bemoje/fn": "workspace:^"
     "@bemoje/fs": "workspace:^"
-    "@bemoje/object": "workspace:^"
     "@bemoje/os": "workspace:^"
     "@bemoje/run": "workspace:^"
     "@clack/prompts": "npm:^1.9.0"
@@ -621,6 +621,7 @@ __metadata:
     "@bemoje/cli": "workspace:^"
     "@bemoje/date": "workspace:^"
     "@bemoje/devkit": "workspace:^"
+    "@bemoje/fn": "workspace:^"
     "@bemoje/is": "workspace:^"
     "@bemoje/object": "workspace:^"
     "@bemoje/run": "workspace:^"
@@ -5964,6 +5965,7 @@ __metadata:
   resolution: "linkedin-resume@workspace:apps/linkedin-resume"
   dependencies:
     "@bemoje/config": "workspace:^"
+    "@bemoje/fn": "workspace:^"
     "@bemoje/node": "workspace:^"
     "@bemoje/object": "workspace:^"
     "@bemoje/os": "workspace:^"

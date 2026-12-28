@@ -1,6 +1,7 @@
 import assert from 'assert'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import { expectTypeOf } from 'vitest'
 import { getPrototypeChain } from '../getPrototypeChain'
 import { it } from 'vitest'
 
@@ -10,7 +11,6 @@ describe(getPrototypeChain.name, () => {
       const obj = {}
       const chain = getPrototypeChain(obj)
 
-      // Should include Object.prototype and null
       assert.strictEqual(chain.length, 1)
       assert.strictEqual(chain[0], Object.prototype)
     }).not.toThrow()
@@ -172,5 +172,16 @@ describe(getPrototypeChain.name, () => {
       expect(chain[1]).toBe(customProto)
       expect(chain[2]).toBe(Object.prototype)
     })
+  })
+
+  it('should give the superclasses, as prototypes, for a class', () => {
+    class A {}
+    class B extends A {}
+    expect(getPrototypeChain(B)).toStrictEqual([A, Function.prototype, Object.prototype])
+  })
+
+  it('should take an object and return objects', () => {
+    expectTypeOf(getPrototypeChain).parameter(0).toEqualTypeOf<object>()
+    expectTypeOf(getPrototypeChain).returns.toEqualTypeOf<object[]>()
   })
 })
