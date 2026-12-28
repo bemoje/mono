@@ -23,9 +23,7 @@ import { startChildAsRunDoes } from './internal/startChildAsRunDoes'
  * - A `cancelSignal` aborted already starts nothing: it settles as a canceled run (execa would start, then end it).
  *
  * @example
- * ```ts
  * const { stdout } = await runProgram('git', ['status', '--short'])
- * ```
  * @throws {Error} Before the start, if the program is not there (`program not found on the PATH`), its command line
  * is too long for Windows, or `ctrlC` cannot be kept.
  */

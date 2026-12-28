@@ -11,9 +11,7 @@ import { startChildAsRunDoes } from './internal/startChildAsRunDoes'
  * cwd.
  *
  * @example
- * ```ts
  * await runFile('scripts/build.ts', ['--prod'], { stdout: 'inherit' })
- * ```
  * @throws {Error} Before the start, if the file is not there, is no program the system starts, or what runs it is
  * not there: the interpreter of its shebang, or tsx for a TypeScript file.
  */

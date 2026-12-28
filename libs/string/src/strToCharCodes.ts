@@ -1,10 +1,9 @@
 /**
  * Converts a string to an array of character codes.
  * @param string The string to convert.
- * @example ```ts
+ * @example
  * strToCharCodes('Hello');
  * //=> [72, 101, 108, 108, 111]
- * ```
  */
 export function strToCharCodes(string: string): number[] {
   const result = new Array(string.length)

@@ -9,9 +9,7 @@ import { startChildAsRunDoes } from './internal/startChildAsRunDoes'
  * or npm, by the `packageManager` field or the lock file), as `runProgram` starts a program.
  *
  * @example
- * ```ts
  * await runPkgScript('build', ['--watch'])
- * ```
  */
 export function runPkgScript(script: string, args?: readonly string[]): ResultPromise<ExecaOptionsOfRun<{}>>
 // Without a default for the options, so that a callback in them (`onLine`, `verbose`, a transform) is typed by them

@@ -6,7 +6,7 @@
  * @typeparam T - The type of the elements in the input array.
  * @returns The CSV string representation of the input array.
  * @param delimiter The delimiter to use for separating values in the CSV string.
- * @example ```ts
+ * @example
  * const input = [
  *   ['Name', 'Age', 'Country'],
  *   ['John', '25', 'USA'],
@@ -15,7 +15,6 @@
  * ];
  * arrTableToCsv(input);
  * //=> "Name;Age;Country\nJohn;25;USA\nAlice;30;Canada\nBob;35;UK"
- * ```
  */
 export function arrTableToCsv<T>(input: T[][], delimiter = ';', replaceLinebreakWith = '<br>'): string {
   return input

@@ -5,11 +5,10 @@
  * Therefore, the original array will be modified.
  * @throws If any element in the input array is not a number, bigint, or boolean.
  * @param input The array to be sorted.
- * @example ```ts
+ * @example
  * const input = [5, 2n, true, 10, false];
  * arrSortNumeric(input);
  * //=> [false, true, 2n, 5, 10]
- * ```
  */
 export function arrSortNumeric(input: Array<number | bigint | boolean>): Array<number | bigint | boolean> {
   return input.sort((a: number | bigint | boolean, b: number | bigint | boolean) => {

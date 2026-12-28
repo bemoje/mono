@@ -6,7 +6,7 @@
  * @returns An array of objects, where each object represents a row in the table.
  * @throws Throws an error if the headers are not provided and the table is empty or only contains one row.
  * @param headers Optional array of headers for the table.
- * @example ```ts
+ * @example
  * const table = [
  *   ['Name', 'Age', 'Country'],
  *   ['John', 25, 'USA'],
@@ -17,7 +17,6 @@
  * //   { Name: 'John', Age: 25, Country: 'USA' },
  * //   { Name: 'Jane', Age: 30, Country: 'Canada' },
  * // ]
- * ```
  */
 export function arrTableToObjects<T>(
   rows: T[][],

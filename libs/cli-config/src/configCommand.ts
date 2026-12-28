@@ -13,13 +13,11 @@ import { restoreConfig } from './internal/restoreConfig'
  * app's own when it has any. It then inherits the options and the logger of the CLI.
  *
  * @example
- * ```ts
  * const configFile = new ConfigFile(Schema, filepath, { history: { dirpath } })
  * const cli = new Command('app').addCommand(
  *   'config',
  *   configCommand(configFile).addCommand('types', (sub) => sub.setAction(printTypes))
  * )
- * ```
  * @throws {Error} For a config file that keeps no history.
  */
 export function configCommand(configFile: ConfigFile<TSchema>) {

@@ -8,7 +8,6 @@ import type { GenericMap } from '@bemoje/types/GenericMap'
  * @returns The map instance for method chaining
  *
  * @example
- * ```typescript
  * const map = new ExtMap<string, number>([
  *   ['c', 3],
  *   ['a', 1],
@@ -17,7 +16,6 @@ import type { GenericMap } from '@bemoje/types/GenericMap'
  *
  * sortByValues(map, (a, b) => a - b)
  * console.log(entriesArray(map)) // [['a', 1], ['b', 2], ['c', 3]]
- * ```
  */
 export function sortByValues<T extends GenericMap<K, V, 'set' | 'clear' | typeof Symbol.iterator>, K, V>(
   ins: T,

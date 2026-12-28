@@ -9,9 +9,7 @@ import { startChildAsRunDoes } from './internal/startChildAsRunDoes'
  * the bash of Git.
  *
  * @example
- * ```ts
  * await runBashCommand('ls "$1" | wc -l', ['my dir'])
- * ```
  * @throws {Error} Before the start, if bash is not there.
  */
 export function runBashCommand(code: string, args?: readonly string[]): ResultPromise<ExecaOptionsOfRun<{}>>

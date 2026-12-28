@@ -3,10 +3,9 @@
  * @param input The string to search within.
  * @param char The character to count occurrences of. Must be a single character string of length 1.
  * @throws If the char parameter is not a single character string of length 1.
- * @example ```ts
+ * @example
  * strCountCharOccurances('hello world', 'o');
  * //=> 2
- * ```
  */
 export function strCountCharOccurances(input: string, char: string): number {
   if (char.length !== 1) {

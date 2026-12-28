@@ -7,7 +7,7 @@
  * @param propertyNames The names of the properties to be converted into getter functions.
  * @returns The object with the specified properties converted into getter functions.
  * @throws Throws an error if the property descriptor for a specified property name is not found.
- * @example ```ts
+ * @example
  * const obj = { a: 1, b: 2, c: 3 };
  * objPropertyValueToGetter(obj, 'a', 'b');
  * obj.a;
@@ -16,7 +16,6 @@
  * //=> 2
  * obj.c;
  * //=> 3
- * ```
  */
 export function objPropertyValueToGetter<V, T extends Record<PropertyKey, V>>(
   object: T,

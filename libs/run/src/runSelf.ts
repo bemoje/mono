@@ -11,9 +11,7 @@ import { startChildAsRunDoes } from './internal/startChildAsRunDoes'
  * goes on when this process ends.
  *
  * @example
- * ```ts
  * runSelf(['index'], { detached: true, stdio: 'ignore', reject: false }).nodeChildProcess.unref()
- * ```
  * @throws {Error} Before the start, if this process runs no script (`node -e`, the REPL).
  */
 export function runSelf(args?: readonly string[]): ResultPromise<ExecaOptionsOfRun<{}>>

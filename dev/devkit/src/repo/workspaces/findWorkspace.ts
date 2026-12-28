@@ -9,12 +9,10 @@ import upath from 'upath'
  * `findImportedWorkspace`.
  *
  * @example
- * ```ts
  * findWorkspace('@bemoje/string') // by package name
  * findWorkspace('string') // by directory name
  * findWorkspace('libs/string') // by path relative to the repo root
  * findWorkspace('C:/repo/libs/string') // by absolute path
- * ```
  */
 export function findWorkspace(query: string): Workspace | undefined {
   // 'libs/string/', '.\libs\string\' and 'string/' are paths like any other

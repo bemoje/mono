@@ -4,13 +4,12 @@
  * @param properties - An array of property names for which the descriptors are to be updated.
  * @param update - A function that takes a property descriptor and a property name, and returns a new property descriptor.
  * @throws Will throw an error if any of the specified properties do not exist on the object.
- * @example ```ts
+ * @example
  * const obj = { a: 1, b: 2 };
  * objUpdatePropertyDescriptors(obj, ['a', 'b'], (descriptor, property) => {
  *   descriptor.writable = true;
- *   return obj;
+ *   return descriptor;
  * });
- * ```
  */
 export function objUpdatePropertyDescriptors<V>(
   object: Record<PropertyKey, V>,

@@ -5,12 +5,11 @@ import { colToLetter } from './colToLetter'
  * @param CR Column and row.
  * @param zeroIndexed Whether column and row are counted from 0.
  * @throws If `CR` is not two integers, or one is below the first index.
- * @example ```ts
+ * @example
  * colRowToA1([3, 5])
  * //=> 'C5'
  * colRowToA1([3, 5], true)
  * //=> 'D6'
- * ```
  */
 export function colRowToA1(CR: readonly number[], zeroIndexed = false): string {
   if (CR.length !== 2) {

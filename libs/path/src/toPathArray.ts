@@ -8,12 +8,10 @@ const DRIVE = /^[A-Za-z]:$/
  * absolute path starts with an empty segment, and a path to a server with two.
  *
  * @example
- * ```ts
  * toPathArray('/usr//lib/../bin/') // ['', 'usr', 'bin']
  * toPathArray(['src', 'a\\b']) // ['src', 'a', 'b']
  * toPathArray('C:\\Users\\') // ['C:', 'Users']
  * toPathArray('//server/share') // ['', '', 'server', 'share']
- * ```
  */
 export function toPathArray(path: string | readonly string[]): string[] {
   const separatorCount = countLeadingSeparators(path)

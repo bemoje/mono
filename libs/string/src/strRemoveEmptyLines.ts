@@ -1,10 +1,9 @@
 /**
  * Removes all empty lines from a given string.
  * @param string The string from which to remove empty lines.
- * @example ```ts
+ * @example
  * strRemoveEmptyLines('Hello\n\nWorld\n\n!');
  * //=> 'Hello\nWorld\n!'
- * ```
  */
 export function strRemoveEmptyLines(string: string): string {
   return string

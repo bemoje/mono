@@ -6,10 +6,9 @@
  * @returns The modified array with swapped elements.
  * @throws Will throw an error if 'from' or 'to' is not a valid index in the array.
  * @param input The input array.
- * @example ```ts
+ * @example
  * const arr = [1, 2, 3, 4, 5]
  * arrSwap(arr, 1, 3) //=> [1, 4, 3, 2, 5]
- * ```
  */
 export function arrSwap<T>(input: Array<T>, from: number, to: number): Array<T> {
   if (from === to) {

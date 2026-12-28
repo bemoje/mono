@@ -5,9 +5,7 @@ import type { TagDefinition } from './types/TagDefinition'
  * `what` is left out.
  *
  * @example
- * ```ts
  * formatTagDefinition({ files: ['src/**', '!**\/*.d.ts'], not: ['test'], what: 'code' }) // 'src/** !**\/*.d.ts not: test'
- * ```
  */
 export function formatTagDefinition(definition: TagDefinition): string {
   const isLong = typeof definition === 'object' && !Array.isArray(definition)

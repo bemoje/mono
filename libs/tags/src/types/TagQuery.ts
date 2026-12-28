@@ -5,9 +5,7 @@
  * There is no more to the language: no wildcard over the names of tags, and `!` only in front of a name.
  *
  * @example
- * ```ts
  * filesTagged(index, 'ts', '!test', or('source', 'config'))
- * ```
  */
 export type TagQuery<Name extends string = string> =
   Name | `!${Name}` | { readonly or: readonly TagQuery<Name>[] } | { readonly and: readonly TagQuery<Name>[] }

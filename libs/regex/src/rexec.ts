@@ -7,7 +7,7 @@ import { lineColumnFinder } from './internal/lineColumnFinder'
  * @returns An array with an object for each match, in the order they are found.
  * @throws If the provided regex is not a RegExp instance.
  * @param string The string to perform the operation on
- * @example ```ts
+ * @example
  * const regex = /(?<g1>a)/g
  * const str = 'Anthony wants a girlfriend.'
  * console.log([...rexec(regex, str)])
@@ -27,7 +27,6 @@ import { lineColumnFinder } from './internal/lineColumnFinder'
  * //     match: 'a',
  * //   },
  * // ]
- * ```
  */
 export function rexec(regex: RegExp, string: string): RexecResult[] {
   // A regex of its own: the given one keeps its lastIndex, and every match is found, also without the g flag

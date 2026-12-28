@@ -9,9 +9,7 @@ import { startChildAsRunDoes } from './internal/startChildAsRunDoes'
  * them in the code, or run a .cmd file by `runFile`. Its output is UTF-8 where it does not share the terminal.
  *
  * @example
- * ```ts
  * await runCmdCommand('dir /b | find /c /v ""')
- * ```
  * @throws {Error} Before the start, if this is not Windows, or the code is longer than cmd.exe runs.
  */
 export function runCmdCommand(code: string): ResultPromise<ExecaOptionsOfRun<{}>>

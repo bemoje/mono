@@ -24,7 +24,6 @@ const TrieMapOfPaths: new <V>(Token: new () => string[]) => TrieMap<string | rea
  * `['', 'usr']` is `/usr`.
  *
  * @example
- * ```ts
  * const trie = new PathTrieMap<number>()
  * trie.set('src/index.ts', 1)
  * trie.get('src\\index.ts') // 1
@@ -32,7 +31,6 @@ const TrieMapOfPaths: new <V>(Token: new () => string[]) => TrieMap<string | rea
  * for (const [path, value] of trie) {
  *   console.log(path, value) // src/index.ts 1
  * }
- * ```
  */
 export class PathTrieMap<V> extends TrieMapOfPaths<V> {
   /**
@@ -40,10 +38,8 @@ export class PathTrieMap<V> extends TrieMapOfPaths<V> {
    * value from the one in the source.
    *
    * @example
-   * ```ts
    * const json = JSON.stringify(trie)
    * const again = PathTrieMap.from(JSON.parse(json))
-   * ```
    */
   static from<V>(
     source: Iterable<readonly [string | readonly string[], V]> | { root: TrieNode<V>; size: number },

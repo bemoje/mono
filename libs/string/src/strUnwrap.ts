@@ -4,13 +4,12 @@
  * @param left The left substring to remove.
  * @param right The right substring to remove.
  * @param flags The flags for the RegExp. Default is an empty string.
- * @example ```ts
+ * @example
  * const input = 'Hello World';
  * const left = 'Hello ';
  * const right = ' World';
  * strUnwrap(input, left, right);
  * //=> 'World'
- * ```
  */
 export function strUnwrap(input: string, left: string, right: string, flags = ''): string {
   return input

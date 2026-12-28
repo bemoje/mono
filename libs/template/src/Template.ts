@@ -17,7 +17,6 @@ const PLACEHOLDER_NAME = /^\w+$/
  * Supports mustache-style `{{variable}}` syntax for variable substitution.
  *
  * @example
- * ```typescript
  * const strategy = new StringTemplateStrategy()
  * const optionsSchema = Type.Object({
  *   name: Type.String({ default: 'World' }),
@@ -32,7 +31,6 @@ const PLACEHOLDER_NAME = /^\w+$/
  *
  * const result = template.render({ name: 'TypeScript' })
  * // Returns: "Hello TypeScript!"
- * ```
  */
 export class Template<TemplateSchema extends TSchema, OptionsSchema extends TObject> {
   protected readonly strategy: TemplateStrategy<TemplateSchema>
@@ -65,9 +63,7 @@ export class Template<TemplateSchema extends TSchema, OptionsSchema extends TObj
    * @throws {SchemaValidationError} When a value is not of its option's type, naming the option and what was expected
    *
    * @example
-   * ```typescript
    * const result = template.render({ name: 'John', age: 30 })
-   * ```
    */
   render(data: Partial<Static<OptionsSchema>> = {}): Static<TemplateSchema> {
     const stringTemplate = this.strategy.templateToString(this.template)

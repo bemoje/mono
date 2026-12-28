@@ -13,9 +13,7 @@ import colors from 'ansi-colors'
  * `parseArgv(argv).execute()` itself, and decides what an error means.
  *
  * @example
- * ```ts
  * void runCli(cli, { stack: (opts) => !!opts.debug })
- * ```
  */
 export async function runCli<
   // eslint-disable-next-line @typescript-eslint/no-explicit-any

@@ -58,7 +58,6 @@ export interface ExtMap<K = any, V = any> extends Map<K, V> {
  * @template V - The type of values in the map
  *
  * @example
- * ```typescript
  * import { map as iterMap, filter } from 'iter-tools'
  *
  * const extMap = new ExtMap<string, number>()
@@ -73,7 +72,6 @@ export interface ExtMap<K = any, V = any> extends Map<K, V> {
  * // Use iter-tools for filtering
  * const filtered = new ExtMap<string, number>()
  *   .load(filter(([k, v]) => v > 5, extMap))
- * ```
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-declaration-merging
 export class ExtMap<K = any, V = any> extends Map<K, V> {

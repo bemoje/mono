@@ -16,12 +16,10 @@ import { isString } from 'es-toolkit/predicate'
  * @throws {ValidatorError} if validation fails, containing details about the input, expected outcome, and cause of failure.
  *
  * @example
- * ```ts
  * ensureThat(42, Number.isInteger)
  * //=> 42
  * ensureThat(-3.142, [Number.isInteger, (n) => n > 0 ? true : 'Must be positive'])
  * // => throws ValidatorError { cause: { isInteger: false, [1]: false } }
- * ```
  */
 export function ensureThat<T extends Validator, V extends Parameters<T>[0]>(
   value: V,

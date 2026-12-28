@@ -7,9 +7,7 @@ import { queryMatches } from './internal/queryMatches'
  * argument's tag, without those of a `!name`, with `or` and `and` for any and all. No argument selects every path.
  *
  * @example
- * ```ts
  * filesTagged(index, 'ts', '!test', 'lib', or('source', 'config'))
- * ```
  */
 export function filesTagged<Name extends string>(
   index: TagIndex<Name>,

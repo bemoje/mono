@@ -8,7 +8,7 @@ import { arrObjectsUniqueKeys } from './arrObjectsUniqueKeys'
  * @param options.emptyCell An optional value to use for empty cells. If not provided, the function will use `undefined`.
  * @returns A 2D array (table) where each row represents an object and each column represents a property of the object.
  * @param options The options for converting the objects to a table.
- * @example ```ts
+ * @example
  * arrObjectsToTable(
  *   [
  *     { a: 1, b: 2 },
@@ -16,7 +16,6 @@ import { arrObjectsUniqueKeys } from './arrObjectsUniqueKeys'
  *   ],
  *   { emptyCell:1 },
  * ) //=> [ [ 'a', 'b', 'c' ], [ 1, 2,1 ], [ 3, 4, 5 ] ]
- * ```
  */
 export function arrObjectsToTable<T, E>(
   objects: Record<string, T | undefined>[],
