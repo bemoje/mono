@@ -1,5 +1,5 @@
 export { formatAsStringTable } from './formatAsStringTable'
-export { iterateTableArrayAsObjects } from './iterateTableArrayAsObjects'
 export { objectsToTable } from './objectsToTable'
 export { parseCsvHeaderLine } from './parseCsvHeaderLine'
+export { tableToObjects } from './tableToObjects'
 export type { FormatAsStringTableOptions } from './types/FormatAsStringTableOptions'

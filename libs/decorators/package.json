@@ -27,8 +27,7 @@
     "tsup": "^9.0.0"
   },
   "dependencies": {
-    "@bemoje/map": "workspace:^",
-    "@bemoje/types": "workspace:^",
+    "@bemoje/object": "workspace:^",
     "enhanced-ms": "^5.0.0",
     "es-toolkit": "^1.53.2",
     "memoizee": "^0.4.17"

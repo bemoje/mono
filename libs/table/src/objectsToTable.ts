@@ -1,33 +1,28 @@
 /**
- * Convert an array of objects to a table.
- * @param objects - The objects to convert to a table.
- * @param keys - The headers to use for the table. If not provided, the headers will be the union of all keys in the objects and sorted.
+ * A table of the objects: the header row, then a row for each object. With no `headers`, the columns are the keys of
+ * the objects as first seen. A property that is missing or `undefined` gives `emptyCell`; `null` is kept.
+ * @example
+ * objectsToTable([{ a: 1 }, { a: 2, b: 3 }], { emptyCell: '' })
+ * // => [['a', 'b'], [1, ''], [2, 3]]
  */
-export function objectsToTable<T extends object>(objects: T[], keys?: string[]) {
-  type K = Exclude<keyof T, number | symbol>
-  type V = T[K] | string
-  if (!objects.length) {
-    return [keys ?? []] as [K, ...V[]][]
-  }
-  keys =
-    keys ??
-    (Array.from(
-      objects.reduce((set, obj) => {
-        Object.keys(obj).forEach((key) => {
-          return set.add(key as K)
-        })
-        return set
-      }, new Set<K>())
-    ).sort() as K[])
+export function objectsToTable<T extends object, E = undefined>(
+  objects: readonly T[],
+  options: { headers?: readonly string[]; emptyCell?: E } = {}
+): [headers: string[], ...rows: (CellOf<T> | E)[][]] {
+  const headers = [...(options.headers ?? new Set(objects.flatMap(Object.keys)))]
+  const rows = objects.map((object) => {
+    return headers.map((header) => {
+      const value = valueOf(object, header)
+      return (value === undefined ? options.emptyCell : value) as CellOf<T> | E
+    })
+  })
+  return [headers, ...rows]
+}
 
-  const rows: V[][] = [keys]
-  for (const object of objects) {
-    const row: V[] = []
-    for (const key of keys) {
-      const value = object[key as K]
-      row.push(value ?? '')
-    }
-    rows.push(row)
-  }
-  return rows as [K, ...V[]][]
+type CellOf<T> = T extends unknown ? Exclude<T[Exclude<keyof T, symbol>], undefined> : never
+
+function valueOf(object: object, header: string): unknown {
+  // the getter of a class is a value, what every object inherits is not: `constructor`, `toString`
+  const isInheritedByAll = !Object.hasOwn(object, header) && header in Object.prototype
+  return isInheritedByAll ? undefined : Reflect.get(object, header)
 }

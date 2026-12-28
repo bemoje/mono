@@ -1,13 +1,13 @@
 import type { MemoizeSyncOptions } from './internal/MemoizeSyncOptions'
 import type { SomeSyncFunction } from './internal/SomeSyncFunction'
 import { assertDescriptorValueIsFunction } from './internal/assertDescriptorValueIsFunction'
-import { mapGetOrDefault } from '@bemoje/map/mapGetOrDefault'
+import { getOrInsertComputed } from '@bemoje/object/getOrInsertComputed'
 import memoizee from 'memoizee'
 import { ms } from 'enhanced-ms'
 
 /**
  * Decorator to memoize a sync method.
- * @param maxAge The maximum age of the memoized value as number (ms) or descriptive string (e.g. '10 min'). Uses 'ms' library: https://github.com/zeit/ms
+ * @param maxAge The maximum age of the memoized value in ms or as a text ('10 min').
  */
 export function memoizeSync(
   maxAge?: number | string
@@ -39,7 +39,7 @@ export function memoizeSync(arg: (number | string) | MemoizeSyncOptions = {}) {
     } else {
       const wmap = new WeakMap()
       descriptor.value = function (...args: any[]) {
-        const memoized = mapGetOrDefault(wmap, this, () => {
+        const memoized = getOrInsertComputed(wmap, this, () => {
           return memoizee(orig, options)
         })
         return memoized.apply(this, args)

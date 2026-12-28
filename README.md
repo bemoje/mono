@@ -326,7 +326,7 @@ The workspaces, found by the globs of `workspaces` in [`package.json`](/package.
 
 <!-- WORKSPACES_START generated, overwritten -->
 
-- lib (`libs/`): array, cli, cli-config, config, crypto, date, decorators, eslint, excel, fn, fs, is, iter, map, matrix, md, node, number, object, os, path, pdf, prompt, queue, regex, run, spreadsheet, stacktrace, string, table, tags, template, terminal, text, tschema, types
+- lib (`libs/`): cli, cli-config, config, crypto, date, decorators, eslint, excel, fn, fs, is, iter, matrix, md, node, number, object, os, path, pdf, prompt, queue, regex, run, spreadsheet, stacktrace, string, table, tags, template, terminal, text, tschema, types
 - app (`apps/`): bfind, linkedin-resume, open-repo, pkg-runner
 - dev (`dev/`): devkit, playground, work
 
@@ -359,7 +359,6 @@ In [`dev/`](/dev/): they run from their source and are never built or published.
 
 <!-- EXPORTED_MODULES_START generated, overwritten -->
 
-- [**libs/array**](/libs/array/README.md): Array manipulation and table processing utilities for TypeScript.
 - [**libs/cli**](/libs/cli/README.md): A type-safe CLI framework for building command-line interfaces with typed arguments, options, subcommands, and auto-generated help - without execution coupling.
 - [**libs/cli-config**](/libs/cli-config/README.md): The config command of a CLI: edit the config file, see where it is, list its history, restore a copy and reset it.
 - [**libs/config**](/libs/config/README.md): Configuration file management with JSON persistence and TypeBox schema validation.
@@ -372,9 +371,8 @@ In [`dev/`](/dev/): they run from their source and are never built or published.
 - [**libs/fs**](/libs/fs/README.md): File system utilities for reading, updating, and managing files and directories.
 - [**libs/is**](/libs/is/README.md): Type checking and validation utilities with composable validators and detailed error reporting.
 - [**libs/iter**](/libs/iter/README.md): Typed filter, map, reduce, sort, find, flatMap and more for arrays, objects, Maps, Sets and iterables, sync and async.
-- [**libs/map**](/libs/map/README.md): Extended Map class and utilities for sorting, filtering, mapping, and managing key-value data.
 - [**libs/matrix**](/libs/matrix/README.md): Matrix functions on a plain number[][]: make, ask, walk, change and calculate, never changing the matrix they are given.
-- [**libs/md**](/libs/md/README.md): Small functions for Markdown text: wrap and parse fenced code blocks, and parse tables.
+- [**libs/md**](/libs/md/README.md): Small functions for Markdown text: wrap and parse fenced code blocks, and write and parse tables.
 - [**libs/node**](/libs/node/README.md): Node.js utilities for logging, timing, streams, terminal output, and system monitoring.
 - [**libs/number**](/libs/number/README.md): Number formatting, rounding, and mathematical utilities.
 - [**libs/object**](/libs/object/README.md): Comprehensive object manipulation utilities for property definition, traversal, filtering, mapping, prototype chains, and descriptor management.

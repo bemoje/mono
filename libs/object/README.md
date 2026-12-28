@@ -28,6 +28,7 @@ Comprehensive object manipulation utilities for property definition, traversal, 
 - [**getConfigurableMethodOrGetterKeys**](./src/getConfigurableMethodOrGetterKeys.ts): Returns an array of keys representing configurable methods or getters of an object.
 - [**getKeys**](./src/getKeys.ts): Returns an array of the own property keys of an object. Every combination of ways to toggle enumerable/non-enumerable/strings/symbols are available. Ignoring specific keys is also possible.
 - [**getKeysPreset**](./src/getKeysPreset.ts): Creates a preset function for getting object keys with specific filtering options.
+- [**getOrInsertComputed**](./src/getOrInsertComputed.ts): The value of a key of a Map, a WeakMap or an object. When the key is not there, `create` makes the value and it is stored first. A key whose value is `undefined` is there. Of an object only own properties are read and written, so `'constructor'` and `'__proto__'` are keys as any other.
 - [**getOwnProperty**](./src/getOwnProperty.ts): Returns a given own property value of a given object.
 - [**getPrototypeChain**](./src/getPrototypeChain.ts): Get the prototype chain of any object. Returns prototype objects, not constructors.
 - [**getSuperClass**](./src/getSuperClass.ts): Get the immediate superclass of a target. Returns Object if no meaningful superclass exists, also for an object that has no class.
@@ -50,7 +51,6 @@ Comprehensive object manipulation utilities for property definition, traversal, 
 - [**objDefineLazyProperty**](./src/objDefineLazyProperty.ts): Defines a lazy property on an object. The property will be lazily evaluated on the first access and then cached for subsequent accesses. The property is both enumerable and configurable.
 - [**objDelete**](./src/objDelete.ts): Deletes a property from an object and returns the modified object.
 - [**objGet**](./src/objGet.ts): Retrieves the value associated with the specified key from an object.
-- [**objGetOrDefault**](./src/objGetOrDefault.ts): Gets a property value from an object or creates it using a factory function if it doesn't exist.
 - [**objGetOrDefaultValue**](./src/objGetOrDefaultValue.ts): This function attempts to retrieve a value from an object using a provided key. If the key does not exist in the object, it sets the provided default value in the object and returns it.
 - [**objHas**](./src/objHas.ts): Checks if an object has a specific key.
 - [**objOmitKeysMutable**](./src/objOmitKeysMutable.ts): Deletes the specified keys from an object in a mutable way.
@@ -178,6 +178,18 @@ const john = { name: 'John', age: 30 }
 objDelete(john, 'age') // { name: 'John' }
 objSize({ a: 1, b: 2 }) // 2
 ```
+
+### Get or Insert
+
+```ts
+import { getOrInsertComputed } from '@bemoje/object'
+
+const namesByTeam = new Map<string, string[]>()
+getOrInsertComputed(namesByTeam, 'red', () => []).push('Ann')
+// Map { 'red' => ['Ann'] }
+```
+
+A Map, a WeakMap or an object, of which only own keys count.
 
 ### Typed Helpers
 

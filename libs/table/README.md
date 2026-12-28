@@ -9,9 +9,9 @@ Utilities for tables of data: rows of objects, 2D arrays and CSV headers.
 <!-- EXPORTS_START generated, overwritten -->
 
 - [**formatAsStringTable**](./src/formatAsStringTable.ts): Formats an array of objects into a string table with customizable column formatters.
-- [**iterateTableArrayAsObjects**](./src/iterateTableArrayAsObjects.ts): Generator that iterates through a 2D table array, yielding objects with header keys and row values.
-- [**objectsToTable**](./src/objectsToTable.ts): Convert an array of objects to a table.
+- [**objectsToTable**](./src/objectsToTable.ts): A table of the objects: the header row, then a row for each object. With no `headers`, the columns are the keys of the objects as first seen. A property that is missing or `undefined` gives `emptyCell`; `null` is kept.
 - [**parseCsvHeaderLine**](./src/parseCsvHeaderLine.ts): Takes the first line of a CSV string and returns an array of column names.
+- [**tableToObjects**](./src/tableToObjects.ts): An object for each row, by the headers. With no `headers`, the first row holds them, as in what `objectsToTable` gives. A header is always an own key, `__proto__` too, and of equal headers the last wins.
 
 <!-- EXPORTS_END -->
 
@@ -37,23 +37,24 @@ const rows = formatAsStringTable({
 
 To print a table in a terminal, with aligned columns and colors, use `TableFormatter` of `@bemoje/terminal`.
 
-### Table Iteration & Data Conversion
+### Objects to a Table and Back
 
 ```ts
-import { objectsToTable, iterateTableArrayAsObjects } from '@bemoje/table'
+import { objectsToTable, tableToObjects } from '@bemoje/table'
 
-// Convert array of objects to a 2D array representation
-const tableArray = objectsToTable([
-  { id: 1, name: 'Alice' },
-  { id: 2, name: 'Bob' },
-])
-// => [['id', 'name'], [1, 'Alice'], [2, 'Bob']]
+// The columns are the keys as first seen, or `headers`
+const table = objectsToTable(
+  [
+    { id: 2, name: 'Bob' },
+    { id: 1, name: 'Alice', city: 'Oslo' },
+  ],
+  { emptyCell: '' }
+)
+// => [['id', 'name', 'city'], [2, 'Bob', ''], [1, 'Alice', 'Oslo']]
 
-// Iterate over the rows below the header row as objects
-const iter = iterateTableArrayAsObjects(tableArray.slice(1), ['id', 'name'])
-for (const obj of iter) {
-  console.log(obj)
-}
+// The first row holds the headers, unless you give `headers`
+tableToObjects(table, { ignoreHeaders: ['city'] })
+// => [{ id: 2, name: 'Bob' }, { id: 1, name: 'Alice' }]
 ```
 
 ### CSV Headers

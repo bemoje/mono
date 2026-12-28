@@ -31,9 +31,9 @@
   "exports": {
     ".": "./src/index.ts",
     "./formatAsStringTable": "./src/formatAsStringTable.ts",
-    "./iterateTableArrayAsObjects": "./src/iterateTableArrayAsObjects.ts",
     "./objectsToTable": "./src/objectsToTable.ts",
     "./parseCsvHeaderLine": "./src/parseCsvHeaderLine.ts",
+    "./tableToObjects": "./src/tableToObjects.ts",
     "./FormatAsStringTableOptions": "./src/types/FormatAsStringTableOptions.ts"
   }
 }

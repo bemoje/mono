@@ -1,13 +1,13 @@
 import type { MemoizeAsyncOptions } from './internal/MemoizeAsyncOptions'
 import type { SomeAsyncFunction } from './internal/SomeAsyncFunction'
 import { assertDescriptorValueIsFunction } from './internal/assertDescriptorValueIsFunction'
-import { mapGetOrDefault } from '@bemoje/map/mapGetOrDefault'
+import { getOrInsertComputed } from '@bemoje/object/getOrInsertComputed'
 import memoizee from 'memoizee'
 import { ms } from 'enhanced-ms'
 
 /**
  * Decorator to memoize an async method. Uses memoizee library, so if params are objects, the decorator needs a normalizer function.
- * @param maxAge The maximum age of the memoized value as number (ms) or descriptive string (e.g. '10 min'). Uses 'ms' library: https://github.com/zeit/ms
+ * @param maxAge The maximum age of the memoized value in ms or as a text ('10 min').
  */
 export function memoizeAsync(
   maxAge?: number | string
@@ -39,7 +39,7 @@ export function memoizeAsync(arg: (number | string) | MemoizeAsyncOptions = {}) 
     } else {
       const wmap = new WeakMap()
       descriptor.value = async function (...args: any[]) {
-        const memoized = mapGetOrDefault(wmap, this, () => {
+        const memoized = getOrInsertComputed(wmap, this, () => {
           return memoizee(orig, options)
         })
         return await memoized.apply(this, args)

@@ -33,6 +33,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./concat": "./src/concat.ts",
+    "./countValues": "./src/countValues.ts",
     "./every": "./src/every.ts",
     "./everyAsync": "./src/everyAsync.ts",
     "./filter": "./src/filter.ts",

@@ -26,7 +26,7 @@
   },
   "devDependencies": {
     "@bemoje/cli": "workspace:^",
-    "@bemoje/map": "workspace:^",
+    "@bemoje/iter": "workspace:^",
     "@bemoje/node": "workspace:^",
     "@bemoje/object": "workspace:^",
     "@bemoje/path": "workspace:^",

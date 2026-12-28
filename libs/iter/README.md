@@ -9,6 +9,7 @@ Typed filter, map, reduce, sort, find, flatMap and more for arrays, objects, Map
 <!-- EXPORTS_START generated, overwritten -->
 
 - [**concat**](./src/concat.ts): One new collection of several of one kind. A later key is over an earlier one. Collections of different element types give the union. For an array, a Map, a Set or a plain object. `concat.iterables` and `concat.asyncIterables` take those.
+- [**countValues**](./src/countValues.ts): How often each value occurs in an iterable, the values in the order they are first seen. Values are the same as they are for a Map: objects by reference, `NaN` equal to `NaN`.
 - [**every**](./src/every.ts): Whether the predicate holds for every value. For an array, a Map, a Set or a plain object. `every.iterable` and `every.asyncIterable` take those.
 - [**everyAsync**](./src/everyAsync.ts): Whether the awaited predicate holds for every value. For an array, a Map, a Set or a plain object. `everyAsync.iterable` takes that.
 - [**filter**](./src/filter.ts): Keeps what the predicate holds for. A type guard narrows. For an array, a Map, a Set or a plain object. `filter.iterable` and `filter.asyncIterable` take those.
@@ -66,6 +67,7 @@ One function for each helper takes an array, a Map, a Set or a plain object, and
 Any other iterable has a form of its own on the helper, since its type cannot tell it from an array, a Map or a Set: `map.iterable` for an Iterable (lazy where it can be), `map.asyncIterable` for an AsyncIterable. The property says what is read; `Async` in the name says the callback is awaited: `mapAsync.iterable` reads an ordinary iterable with an awaited mapper. Handing an iterable to `map` itself does not compile.
 
 ```ts
+import { countValues } from '@bemoje/iter/countValues'
 import { filter } from '@bemoje/iter/filter'
 import { forEachAsync } from '@bemoje/iter/forEachAsync'
 import { map } from '@bemoje/iter/map'
@@ -80,6 +82,7 @@ filter(ages, (age) => age >= 18) // Map { 'ann' => 31 }
 sortBy(ages, { by: (age) => age, numeric: true }) // Map { 'bo' => 7, 'ann' => 31 }
 map({ a: 1, b: 2 }, (value) => value * 10) // { a: 10, b: 20 }
 map(new Set([1, 2]), (value) => value * 10) // Set { 10, 20 }
+countValues('banana') // Map { 'b' => 1, 'a' => 3, 'n' => 2 }, of any iterable
 map.iterable(lines(), (line) => line.trim()) // lazy, for any iterable
 filter.asyncIterable(stream, (chunk) => chunk.length > 0) // lazy, for a stream
 

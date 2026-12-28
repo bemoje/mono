@@ -1,4 +1,5 @@
 export { concat } from './concat'
+export { countValues } from './countValues'
 export { every } from './every'
 export { everyAsync } from './everyAsync'
 export { filter } from './filter'

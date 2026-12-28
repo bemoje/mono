@@ -73,7 +73,7 @@ await runPkgScript('test', ['--coverage'])
 ## A script of another workspace
 
 ```ts
-await runPkgScript('build', [], { cwd: 'libs/array' })
+await runPkgScript('build', [], { cwd: 'libs/string' })
 ```
 
 ## The package manager itself

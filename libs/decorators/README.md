@@ -8,7 +8,7 @@ TypeScript decorators for lazy property initialization and method memoization.
 
 <!-- EXPORTS_START generated, overwritten -->
 
-- [**lazyProp**](./src/lazyProp.ts): Decorator to memoize a method or getter accessor property.
+- [**lazyProp**](./src/lazyProp.ts): Decorator to memoize a method or getter accessor property, for each instance.
 - [**memoizeAsync**](./src/memoizeAsync.ts): Decorator to memoize an async method. Uses memoizee library, so if params are objects, the decorator needs a normalizer function.
 - [**memoizeSync**](./src/memoizeSync.ts): Decorator to memoize a sync method.
 
@@ -44,7 +44,7 @@ config.expensiveValue // returns cached array (no recomputation)
 
 ### Lazy Properties with Expiry
 
-Cache values with automatic timeout-based invalidation:
+Cache a value until it is of an age, from 1 ms to 24.8 days. Any other age throws. It works for a getter and a method:
 
 ```ts
 import { lazyProp } from '@bemoje/decorators'
@@ -58,6 +58,11 @@ class DataService {
   @lazyProp(30000) // re-fetches after 30 seconds
   get frequentlyUpdated() {
     return getLatestMetrics()
+  }
+
+  @lazyProp('1 h') // one value for each set of arguments
+  report(year: number) {
+    return buildReport(year)
   }
 }
 ```
