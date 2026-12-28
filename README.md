@@ -68,6 +68,7 @@ The scripts of the root [`package.json`](/package.json), beside the [gates](#gat
 - `yarn ts <file>`: run a TypeScript file.
 - `yarn dk`: [devkit](/dev/devkit), the one tool of the repo: builds, publishing, checks and fixes, reports and the READMEs ([Devkit commands](#devkit-commands)).
 - `yarn work`: works and tasks with Claude Code ([work](/dev/work)).
+- `yarn vitest`: vitest, started so that a directory written in another case (`c:` for `C:`) does not fail every test ([`vitest.ts`](/dev/devkit/src/vitest.ts)).
 - `yarn bfind`: fast search of file paths and content ([bfind](/apps/bfind)).
 - `yarn gateLog`: follow the newest gate log live.
 - `yarn startWorkApp`: start the site of the work app and open it in the browser.
