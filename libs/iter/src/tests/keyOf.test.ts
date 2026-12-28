@@ -84,6 +84,12 @@ describe(keyOf.name, () => {
     expect(keyOf(withProto, 0)).toBe('__proto__')
   })
 
+  it('should compare with ===', () => {
+    expect(keyOf({ a: Number.NaN }, Number.NaN)).toBeUndefined()
+    expect(keyOf({ a: -0 }, 0)).toBe('a')
+    expect(keyOf({ a: {} }, {})).toBeUndefined()
+  })
+
   it('should take a number key as its string, with its value', () => {
     const numbered = { 1: 'one', 2: 'two' }
     const result = keyOf(numbered, 'two')

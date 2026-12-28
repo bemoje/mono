@@ -10,7 +10,7 @@ import { kindOf } from './internal/kindOf'
 import { onPairKey } from './internal/onPairKey'
 
 /**
- * Keeps the entries whose key the predicate holds for. A type guard narrows the keys. For a Map or a plain object.
+ * Keeps the entries whose key the predicate holds for. A type guard narrows the keys. For a Map or a plain object, whose symbol keys are left out.
  */
 export function filterKeys<T>(collection: AnyOnly<T>, predicate: Callback): T
 export function filterKeys<K, V, K2 extends K>(

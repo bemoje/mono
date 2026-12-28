@@ -13,7 +13,9 @@ import { sortAsyncIterableBy } from './core/sortAsyncIterableBy'
 import { sortIterableBy } from './core/sortIterableBy'
 
 /**
- * A new collection in the order of what the selectors give for each value: a later one orders the values that the earlier ones rank the same. A key is a selector or the name of a property of the value (`'name'`), alone or as `by` of `{ by, descending, numeric, natural, locale }`. With no method the ranks are compared by their strings, as `toSorted` does; `numeric` compares numbers, bigints and Dates by value, `natural` puts 'file2' before 'file10', `locale` compares strings as a locale does. For an array, a Map, a Set or a plain object. `sortBy.iterable` takes that, and `sortBy.asyncIterable` with one selector and an order.
+ * A new collection in the order of what the keys give for each value, a later one for what the earlier ones rank the same: a selector or the name of a property, compared as `SortOrder` says. The whole-number keys of an object stay first, ascending: the language puts them there. For an array, a Map, a Set or a plain object, whose symbol keys are left out. `sortBy.iterable` and `sortBy.asyncIterable` take those, the last one awaiting the selectors.
+ * @example
+ * sortBy(users, 'name', { by: (user) => user.age, numeric: true, descending: true })
  */
 export function sortBy<T>(
   collection: AnyOnly<T>,

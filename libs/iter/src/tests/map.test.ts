@@ -160,6 +160,58 @@ describe(map.name, () => {
     expect(map.asyncIterable).toBe(mapAsyncIterable)
   })
 
+  it('should refuse a custom ReadonlyMap and a URLSearchParams, which compile, and say how to give them', () => {
+    class Lookup implements ReadonlyMap<string, number> {
+      readonly #entries = new Map([['a', 1]])
+      readonly size = 1
+      get(key: string) {
+        return this.#entries.get(key)
+      }
+      has(key: string) {
+        return this.#entries.has(key)
+      }
+      keys() {
+        return this.#entries.keys()
+      }
+      values() {
+        return this.#entries.values()
+      }
+      entries() {
+        return this.#entries.entries()
+      }
+      forEach() {}
+      [Symbol.iterator]() {
+        return this.entries()
+      }
+    }
+    const refusal = new TypeError(
+      'map takes an array, a Map, a Set or a plain object, not an object that is like a Map but is none: give new Map(object).'
+    )
+    expect(() => {
+      return map(new Lookup(), String)
+    }).toThrow(refusal)
+    expect(() => {
+      return map(new URLSearchParams('a=1'), String)
+    }).toThrow(refusal)
+    expect(map(new Map(new Lookup()), String)).toEqual(new Map([['a', '1']]))
+  })
+
+  it('should refuse a string, null and an instance of a class, and say what to do', () => {
+    const loose = map as (collection: unknown, mapper: () => number) => unknown
+    const one = () => {
+      return 1
+    }
+    expect(() => {
+      return loose('ab', one)
+    }).toThrow('a string goes to map.iterable.')
+    expect(() => {
+      return loose(null, one)
+    }).toThrow('not null: for none, give an empty one.')
+    expect(() => {
+      return loose(new Date(), one)
+    }).toThrow('not an instance of Date.')
+  })
+
   it('should make values of a Set that map to the same one a single value', () => {
     const result = map(new Set([1, 2, 3]), (value) => {
       return value % 2

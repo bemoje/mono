@@ -79,6 +79,16 @@ describe(findIndices.name, () => {
     }).toThrow(new TypeError('findIndices takes an array, not a Map.'))
   })
 
+  it('should visit a hole as undefined, as its iterable form does', () => {
+    const sparse: (number | undefined)[] = []
+    sparse[1] = 1
+    const isUndefined = (value: number | undefined) => {
+      return value === undefined
+    }
+    expect(findIndices(sparse, isUndefined)).toEqual([0])
+    expect([...findIndices.iterable(sparse, isUndefined)]).toEqual([0])
+  })
+
   it('should carry its forms for other iterables', () => {
     expect(findIndices.iterable).toBe(findIndicesInIterable)
     expect(findIndices.asyncIterable).toBe(findIndicesInAsyncIterable)

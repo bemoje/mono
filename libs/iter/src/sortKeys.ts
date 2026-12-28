@@ -9,7 +9,7 @@ import { kindOf } from './internal/kindOf'
 import { sortPairs } from './internal/sortPairs'
 
 /**
- * A new collection in the order of its keys, by the comparator, or by their strings with none: a Map whose keys are numbers, bigints, Dates or objects needs a comparator. For a Map or a plain object.
+ * A new collection in the order of its keys, by the comparator, or by their strings with none: a Map whose keys are numbers, bigints, Dates or objects needs a comparator. The whole-number keys of an object stay first, ascending: the language puts them there. For a Map or a plain object, whose symbol keys are left out.
  */
 export function sortKeys<T>(collection: AnyOnly<T>, compare?: (a: NoInfer<T>, b: NoInfer<T>) => number): T
 export function sortKeys<K, V>(map: ReadonlyMap<K, V>, compare: (a: K, b: K) => number): Map<K, V>

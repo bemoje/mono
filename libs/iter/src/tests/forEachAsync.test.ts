@@ -126,6 +126,63 @@ describe(forEachAsync.name, () => {
     await expect(forEachAsync({ a: 1 }, ok, options)).rejects.toThrow(RangeError)
   })
 
+  it('should call for what an array holds at the call, not for what the callback adds', async () => {
+    for (const options of [undefined, { concurrency: 1 }]) {
+      const array = [1, 2]
+      const seen: number[] = []
+      await forEachAsync(
+        array,
+        async (value) => {
+          seen.push(value)
+          if (array.length < 10) {
+            array.push(3)
+          }
+        },
+        options
+      )
+      expect(seen).toEqual([1, 2])
+    }
+  })
+
+  it('should read an iterable no further once a callback stops it, and close it', async () => {
+    const seen = { read: 0, started: 0, isClosed: false }
+    function* endless() {
+      try {
+        for (;;) {
+          yield seen.read++
+        }
+      } finally {
+        seen.isClosed = true
+      }
+    }
+    await forEachAsync.iterable(
+      endless(),
+      async (value, _index, ctx) => {
+        seen.started++
+        await Promise.resolve()
+        if (value === 2) {
+          ctx.stop()
+        }
+      },
+      { concurrency: 1 }
+    )
+    expect(seen).toEqual({ read: 3, started: 3, isClosed: true })
+  })
+
+  it('should take Infinity as no limit, and stop nothing after an await then', async () => {
+    const seen: number[] = []
+    await forEachAsync(
+      [1, 2, 3],
+      async (value, _index, _array, ctx) => {
+        await Promise.resolve()
+        ctx.stop()
+        seen.push(value)
+      },
+      { concurrency: Number.POSITIVE_INFINITY }
+    )
+    expect(seen).toEqual([1, 2, 3])
+  })
+
   it('should carry its form for other iterables', () => {
     expect(forEachAsync.iterable).toBe(forEachInIterableAsync)
   })

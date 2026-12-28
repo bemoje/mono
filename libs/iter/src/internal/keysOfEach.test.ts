@@ -24,5 +24,10 @@ describe(keysOfEach.name, () => {
     expect(() => {
       return keysOfEach('fn', helper, [{ a: 1 }, new Map()])
     }).toThrow(new TypeError('The array of fn takes a plain object, not a Map.'))
+    const withHole: unknown[] = [{ a: 1 }]
+    withHole[2] = { b: 1 }
+    expect(() => {
+      return keysOfEach('fn', helper, withHole)
+    }).toThrow(new TypeError('The array of fn takes a plain object, not undefined: for none, give an empty one.'))
   })
 })

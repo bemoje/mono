@@ -3,14 +3,13 @@ import type { Callback } from './internal/Callback'
 import type { ObjectKey } from '@bemoje/types/ObjectKey'
 import type { ObjectValue } from '@bemoje/types/ObjectValue'
 import type { PlainObject } from './internal/PlainObject'
-import { KINDS } from './internal/KINDS'
 import { forEachInArrayAsync } from './core/forEachInArrayAsync'
 import { forEachInIterableAsync } from './core/forEachInIterableAsync'
 import { kindOf } from './internal/kindOf'
 import { onPair } from './internal/onPair'
 
 /**
- * Calls the awaited callback for each value. `ctx.stop()` keeps further ones from starting. For an array, a Map, a Set or a plain object. `forEachAsync.iterable` takes that.
+ * Calls the awaited callback for each value. `ctx.stop()` keeps further ones from starting: with no `concurrency` all start at once, so after an `await` it stops nothing. For an array, a Map, a Set or a plain object. `forEachAsync.iterable` takes that, and reads a value only when its callback can start.
  */
 export function forEachAsync<T>(
   collection: AnyOnly<T>,
@@ -43,10 +42,6 @@ export async function forEachAsync(
   options?: { concurrency?: number }
 ): Promise<void> {
   const kind = kindOf('forEachAsync', forEachAsync, collection)
-  if (kind === KINDS.array) {
-    await forEachInArrayAsync(collection as unknown[], callback, options)
-    return
-  }
   await forEachInArrayAsync(Array.from(kind.pairs(collection)), onPair(callback, collection), options)
 }
 forEachAsync.iterable = forEachInIterableAsync

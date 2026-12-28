@@ -10,7 +10,7 @@ import { kindOf } from './internal/kindOf'
 import { onPairKey } from './internal/onPairKey'
 
 /**
- * Keeps the entries whose key the awaited predicate holds for. For a Map or a plain object.
+ * Keeps the entries whose key the awaited predicate holds for. With no `concurrency` all start at once, so a `ctx.stop()` after an `await` stops nothing. For a Map or a plain object, whose symbol keys are left out.
  */
 export function filterKeysAsync<T>(
   collection: AnyOnly<T>,

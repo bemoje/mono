@@ -1,30 +1,27 @@
 import type { Kind } from './Kind'
 import { KINDS } from './KINDS'
+import { refusalOf } from './refusalOf'
 
 /**
- * The kind of a collection that the function `name` was given. Another iterable is refused, and the message names the
- * form of the function (`helper`) for it, `map.iterable`, if it has one; so is an object that is not plain, such as a
- * Promise or an instance of a class, and a kind that is not `taken`.
+ * The kind of a collection that the function `name` was given. A kind that is not `taken` is refused, and so is what is
+ * of none: another iterable, `null`, a string, and an object that is not plain, such as a Promise or an instance of a
+ * class. The message says what to do: it names the form of the function (`helper`) for an iterable, `map.iterable`.
  */
 export function kindOf(
   name: string,
   helper: object,
-  collection: object,
+  collection: unknown,
   taken: readonly Kind[] = Object.values(KINDS)
 ): Kind {
   const kind = findKind(collection)
   if (kind && taken.includes(kind)) {
     return kind
   }
-  throw new TypeError(
-    !kind && isIterable(collection)
-      ? iterableRefusal(name, helper, taken, !(Symbol.iterator in collection))
-      : `${name} takes ${wordsOf(taken)}, not ${kind?.word ?? wordOfInstance(collection)}.`
-  )
+  const refusal = kind ? `, not ${kind.word}` : refusalOf(name, helper, collection, taken)
+  throw new TypeError(`${name} takes ${wordsOf(taken)}${refusal}.`)
 }
 
-/** `undefined` for any other iterable, sync or async, and for an object that is not plain. */
-function findKind(collection: object): Kind | undefined {
+function findKind(collection: unknown): Kind | undefined {
   if (Array.isArray(collection)) {
     return KINDS.array
   }
@@ -34,42 +31,16 @@ function findKind(collection: object): Kind | undefined {
   if (collection instanceof Set) {
     return KINDS.set
   }
-  return !isIterable(collection) && isPlainObject(collection) ? KINDS.object : undefined
+  return isPlainObject(collection) ? KINDS.object : undefined
 }
 
-function isIterable(collection: object): boolean {
-  return Symbol.iterator in collection || Symbol.asyncIterator in collection
-}
-
-function isPlainObject(object: object): boolean {
-  const prototype: unknown = Object.getPrototypeOf(object)
-  return prototype === Object.prototype || prototype === null
-}
-
-/** 'an instance of Date', and what to do where there is something to do. */
-function wordOfInstance(object: object): string {
-  if (object instanceof Promise) {
-    return 'a Promise: await it first'
+function isPlainObject(value: unknown): boolean {
+  if (typeof value !== 'object' || value === null) {
+    return false
   }
-  const className: unknown = object.constructor?.name
-  const isNamed = typeof className === 'string' && className !== '' && className !== 'Object'
-  const word = isNamed ? `an instance of ${className}` : 'an object with another prototype'
-  return Object.keys(object).length > 0 ? `${word}: spread it for its own fields, { ...object }` : word
-}
-
-function iterableRefusal(name: string, helper: object, taken: readonly Kind[], isAsync: boolean): string {
-  const word = isAsync ? 'an async iterable' : 'an iterable'
-  const formName = iterableFormName(helper, isAsync)
-  return formName
-    ? `${name} takes ${wordsOf(taken)}: ${word} goes to ${name}.${formName}.`
-    : `${name} takes ${wordsOf(taken)}, not ${word}.`
-}
-
-function iterableFormName(helper: object, isAsync: boolean): string | undefined {
-  const names = isAsync ? ['asyncIterable', 'asyncIterables'] : ['iterable', 'iterables']
-  return names.find((name) => {
-    return name in helper
-  })
+  const prototype: unknown = Object.getPrototypeOf(value)
+  const isPlain = prototype === Object.prototype || prototype === null
+  return isPlain && !(Symbol.iterator in value) && !(Symbol.asyncIterator in value)
 }
 
 /** 'an array, a Map or a plain object' */

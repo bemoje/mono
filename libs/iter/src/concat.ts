@@ -6,7 +6,7 @@ import { concatIterables } from './core/concatIterables'
 import { kindOf } from './internal/kindOf'
 
 /**
- * One new collection of several of one kind. A later key is over an earlier one. Collections of different element types give the union. For an array, a Map, a Set or a plain object. `concat.iterables` and `concat.asyncIterables` take those.
+ * One new collection of several of one kind. A later key is over an earlier one. Collections of different element types give the union. For an array, a Map, a Set or a plain object, whose symbol keys are left out. `concat.iterables` and `concat.asyncIterables` take those.
  */
 export function concat<T>(first: AnyOnly<T>, ...rest: NoInfer<T>[]): T
 export function concat<T>(first: readonly T[], ...rest: (readonly T[])[]): T[]

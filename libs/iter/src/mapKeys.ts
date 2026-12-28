@@ -11,7 +11,7 @@ import { mapIterable } from './core/mapIterable'
 import { onPairKey } from './internal/onPairKey'
 
 /**
- * A new collection with the keys the mapper gives, the values kept. For a Map or a plain object.
+ * A new collection with the keys the mapper gives, the values kept: of equal keys the last one wins. For a Map or a plain object, whose symbol keys are left out.
  */
 export function mapKeys<T>(collection: AnyOnly<T>, mapper: Callback): T
 export function mapKeys<K, V, K2>(

@@ -163,6 +163,16 @@ describe(filter.name, () => {
     expectTypeOf(result).toEqualTypeOf<{ 1?: string; 2?: string }>()
   })
 
+  it('should hand over no symbol key of an object, and leave it out', () => {
+    const keys: string[] = []
+    const result = filter({ a: 1, [Symbol('s')]: 2 }, (_value, key) => {
+      keys.push(key)
+      return true
+    })
+    expect(keys).toEqual(['a'])
+    expect(Object.getOwnPropertySymbols(result)).toEqual([])
+  })
+
   it('should give a record for a record, with no undefined in its values', () => {
     const counts: Record<string, number> = { a: 1, b: 2 }
     const result: Record<string, number> = filter(counts, (value) => {

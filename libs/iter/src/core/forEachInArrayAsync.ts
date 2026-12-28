@@ -1,7 +1,8 @@
 import { mapConcurrently } from '../internal/mapConcurrently'
+import { presentEntries } from '../internal/presentEntries'
 
 /**
- * Runs the callback for each value. After `ctx.stop()` no callback starts; with no `concurrency` all have started at
+ * Runs the callback for each value that the array holds at the call. After `ctx.stop()` no callback starts; with no `concurrency` all have started at
  * once, so it holds only when called before the callback's first `await`.
  */
 export async function forEachInArrayAsync<T>(
@@ -10,7 +11,7 @@ export async function forEachInArrayAsync<T>(
   options?: { concurrency?: number }
 ): Promise<void> {
   await mapConcurrently(
-    array,
+    presentEntries(array),
     (value, index, ctx) => {
       return callback(value, index, array, ctx)
     },

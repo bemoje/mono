@@ -116,7 +116,7 @@ export async function reduceAsync(
 ): Promise<unknown> {
   const kind = kindOf('reduceAsync', reduceAsync, collection)
   return await reduceWithAsync(
-    kind.pairs(collection),
+    Array.from(kind.pairs(collection)),
     (accumulator, value, key, ctx) => {
       return reducer(accumulator, value, key, collection, ctx)
     },

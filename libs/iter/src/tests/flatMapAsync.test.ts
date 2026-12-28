@@ -184,6 +184,41 @@ describe(flatMapAsync.name, () => {
     await expect(flatMapAsync({ a: 1 }, pairs, options)).rejects.toThrow(RangeError)
   })
 
+  it('should take a string that the mapper gives as one value', async () => {
+    const same = async (word: string) => {
+      return word
+    }
+    const flat = await flatMapAsync(['ab', 'c'], same)
+    expect(flat).toEqual(['ab', 'c'])
+    expectTypeOf(flat).toEqualTypeOf<string[]>()
+    expect(await flatMapAsync(new Set(['ab']), same)).toEqual(new Set(['ab']))
+  })
+
+  it('should give what an array held at the call, whatever changes in it meanwhile', async () => {
+    const array = [1, 2, 3]
+    const result = flatMapAsync(
+      array,
+      async (value) => {
+        return [value, value]
+      },
+      { concurrency: 1 }
+    )
+    array.shift()
+    array.push(4)
+    expect(await result).toEqual([1, 1, 2, 2, 3, 3])
+  })
+
+  it('should start no mapper after one that throws synchronously', async () => {
+    const seen: number[] = []
+    const refuse = (value: number): [string, number][] => {
+      seen.push(value)
+      throw new Error('refused')
+    }
+    await expect(flatMapAsync([1, 2], refuse)).rejects.toThrow('refused')
+    await expect(flatMapAsync({ a: 1, b: 2 }, refuse)).rejects.toThrow('refused')
+    expect(seen).toEqual([1, 1])
+  })
+
   it('should carry its form for other iterables', () => {
     expect(flatMapAsync.iterable).toBe(flatMapIterableAsync)
   })

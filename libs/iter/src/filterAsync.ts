@@ -4,14 +4,13 @@ import type { ObjectKey } from '@bemoje/types/ObjectKey'
 import type { ObjectValue } from '@bemoje/types/ObjectValue'
 import type { PlainObject } from './internal/PlainObject'
 import type { Subset } from './internal/Subset'
-import { KINDS } from './internal/KINDS'
 import { filterArrayAsync } from './core/filterArrayAsync'
 import { filterIterableAsync } from './core/filterIterableAsync'
 import { kindOf } from './internal/kindOf'
 import { onPair } from './internal/onPair'
 
 /**
- * Keeps what the awaited predicate holds for, in the order of the input. For an array, a Map, a Set or a plain object. `filterAsync.iterable` takes that.
+ * Keeps what the awaited predicate holds for, in the order of the input. With no `concurrency` all start at once, so a `ctx.stop()` after an `await` stops nothing. For an array, a Map, a Set or a plain object, whose symbol keys are left out. `filterAsync.iterable` takes that, lazily, one at a time.
  */
 export function filterAsync<T>(
   collection: AnyOnly<T>,
@@ -59,9 +58,6 @@ export async function filterAsync(
   options?: { concurrency?: number }
 ): Promise<unknown> {
   const kind = kindOf('filterAsync', filterAsync, collection)
-  if (kind === KINDS.array) {
-    return await filterArrayAsync(collection as unknown[], predicate, options)
-  }
   const pairs = await filterArrayAsync(Array.from(kind.pairs(collection)), onPair(predicate, collection), options)
   return kind.of(pairs)
 }

@@ -172,7 +172,7 @@ describe(sort.name, () => {
     expect(Object.keys(result)).toEqual(['1', '2', 'a', 'b'])
   })
 
-  it('should put undefined last in an array and a Set, never handing it to the comparator', () => {
+  it('should put undefined last in each kind, never handing it to the comparator', () => {
     const calls: unknown[] = []
     const ascending = (a: number | undefined, b: number | undefined) => {
       calls.push(a, b)
@@ -180,6 +180,13 @@ describe(sort.name, () => {
     }
     expect(sort([3, undefined, 1], ascending)).toEqual([1, 3, undefined])
     expect([...sort(new Set([3, undefined, 1]), ascending)]).toEqual([1, 3, undefined])
+    const map = new Map([
+      ['a', 3],
+      ['b', undefined],
+      ['c', 1],
+    ])
+    expect([...sort(map, ascending).keys()]).toEqual(['c', 'a', 'b'])
+    expect(Object.keys(sort(Object.fromEntries(map), ascending))).toEqual(['c', 'a', 'b'])
     expect(calls).not.toContain(undefined)
   })
 

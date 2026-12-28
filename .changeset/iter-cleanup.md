@@ -12,7 +12,7 @@ New:
 The array and map packages are gone, and this is where their functions on collections went:
 
 - `countUniques` is `countValues`, not sorted: for the most first, `sort(countValues(values), (a, b) => b - a)`.
-- `arrFindIndices(array, predicate)` and `arrIndicesOf(array, value)` are `findIndices`, which skips holes: `findIndices(array, (v) => v === value)`.
+- `arrFindIndices(array, predicate)` and `arrIndicesOf(array, value)` are `findIndices`: `findIndices(array, (v) => v === value)`.
 - `arrSortNumeric(array)` is `sortBy(array, { by: (v) => v, numeric: true })`. It returns a copy, and `NaN` goes last.
 - `arrSwap(array, from, to)` is `swap`. It returns a copy, and throws a RangeError for an index that is not in the array.
 - `arrHasDuplicates(array)` is `hasDuplicates`, and also takes a readonly array.
@@ -65,3 +65,18 @@ Types that were wrong:
 - `sort`, `sortBy`, `sortByAsync`, `sortKeys`, `reverse` and `concat` leave the symbol keys of an object out of their type, as they do of the result.
 
 `mapAsync.iterable`, `filterAsync.iterable` and `flatMapAsync.iterable` hand the callback a promise in the iterable as it is, as their type says. They handed over what it resolves to.
+
+The async forms:
+
+- `filterAsync`, `mapAsync`, `flatMapAsync`, `forEachAsync`, `reduceAsync` and `sortByAsync` run for what the collection holds at the call. An array changed meanwhile gave wrong values, and a callback that added to it kept `forEachAsync` going. `filterAsync` of a subclass of Array gives a plain array, as the others do.
+- `forEachAsync.iterable` reads a value only when its callback can start, and closes the iterable after `ctx.stop()` or an error. It read all of it first, so an endless one never returned.
+- `mapAsync` and `mapKeysAsync` of a Map or an object, and `flatMapAsync`, start no mapper after one that throws synchronously.
+- `concurrency: Infinity` is no limit. It threw a RangeError.
+- `sortBy.asyncIterable` takes the keys of `sortBy`: several, the name of a property, and a selector that may give a promise. `sortBy.asyncIterable(stream, rank, { numeric: true })` is now `sortBy.asyncIterable(stream, { by: rank, numeric: true })`. The types `SortKey` and `SortKeys` have a second parameter for it, `false` when left out.
+
+The edges:
+
+- `sort` and `sortKeys` with a comparator put `undefined` last in a Map and an object too, and do not hand it to the comparator. The result was not sorted.
+- `findIndices` visits a hole, as `undefined`, as `findIndices.iterable` and the native `findIndex` do, and gives a plain array for a subclass of Array.
+- `flatMap` and `flatMapAsync`, with their forms, take a string that the mapper gives as one value, as the native `flatMap` does: `flatMap(['ab'], (v) => v)` is `['ab']`, no longer `['a', 'b']`. For the characters, give `[...v]`.
+- The error for a string, `null`, `undefined`, a number, and an object that is only like a Map or a Set, such as a `URLSearchParams`, says what was given and what to do.

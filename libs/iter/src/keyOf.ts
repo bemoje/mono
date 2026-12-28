@@ -7,7 +7,7 @@ import { keyHolding } from './internal/keyHolding'
 import { kindOf } from './internal/kindOf'
 
 /**
- * The first key that holds the value, or `undefined`. For a Map or a plain object.
+ * The first key that holds the value, compared with `===`, or `undefined`. For a Map or a plain object.
  */
 export function keyOf<T>(collection: AnyOnly<T>, value: unknown): T
 export function keyOf<K, V>(map: ReadonlyMap<K, V>, value: V): K | undefined

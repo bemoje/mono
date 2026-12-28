@@ -12,7 +12,7 @@ import { mapIterable } from './core/mapIterable'
 import { onPair } from './internal/onPair'
 
 /**
- * A new collection of the same kind, each value what the mapper gives. For an array, a Map, a Set or a plain object. `map.iterable` and `map.asyncIterable` take those.
+ * A new collection of the same kind, each value what the mapper gives. For an array, a Map, a Set or a plain object, whose symbol keys are left out. `map.iterable` and `map.asyncIterable` take those.
  */
 export function map<T>(collection: AnyOnly<T>, mapper: Callback): T
 export function map<T, R>(array: readonly T[], mapper: (value: T, index: number, array: readonly T[]) => R): R[]

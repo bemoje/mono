@@ -4,6 +4,7 @@ import { describe } from 'vitest'
 import { expectTypeOf } from 'vitest'
 import { it } from 'vitest'
 import { sortAsyncIterableBy } from './sortAsyncIterableBy'
+import { sortBy } from '../sortBy'
 
 // Never called: the types are what is checked, by the typecheck
 const typeOnly = (check: () => unknown) => {
@@ -25,15 +26,9 @@ describe(sortAsyncIterableBy.name, () => {
           yield* ['ccc', 'a', 'bb']
         }
         assert.deepStrictEqual(
-          await sortAsyncIterableBy(
-            words(),
-            async (word) => {
-              return word.length
-            },
-            { numeric: true }
-          ),
+          await sortAsyncIterableBy(words(), { by: 'length', numeric: true }),
           ['a', 'bb', 'ccc'],
-          'by an awaited rank'
+          'by the name of a property'
         )
       })()
     ).resolves.toBeUndefined()
@@ -45,19 +40,41 @@ describe(sortAsyncIterableBy.name, () => {
       yield 2
     }
     expect(
-      await sortAsyncIterableBy(
-        numbers(),
-        async (value) => {
+      await sortAsyncIterableBy(numbers(), {
+        by: async (value) => {
           return -value
         },
-        { numeric: true }
-      )
+        numeric: true,
+      })
     ).toEqual([3, 2, 1])
     expect(
       await sortAsyncIterableBy(numbers(), (value) => {
         return String(value)
       })
     ).toEqual([1, 2, 3])
+  })
+  it('should order by a later key what the earlier ones rank the same, as sortBy does', async () => {
+    const users = [
+      { name: 'bo', age: 7 },
+      { name: 'ann', age: 31 },
+      { name: 'ann', age: 7 },
+    ]
+    async function* stream() {
+      yield* users
+    }
+    const sorted = await sortAsyncIterableBy(stream(), 'name', { by: 'age', numeric: true, descending: true })
+    expect(sorted).toEqual([users[1], users[2], users[0]])
+    expect(sorted).toEqual(sortBy(users, 'name', { by: 'age', numeric: true, descending: true }))
+    expectTypeOf(sorted).toEqualTypeOf<{ name: string; age: number }[]>()
+  })
+  it('should reject when a selector does', async () => {
+    async function* one() {
+      yield 1
+    }
+    const refuse = async (): Promise<string> => {
+      throw new Error('refused')
+    }
+    await expect(sortAsyncIterableBy(one(), refuse, String)).rejects.toThrow('refused')
   })
   it('should hand the callback (value, index)', async () => {
     async function* letters() {
@@ -89,22 +106,20 @@ describe(sortAsyncIterableBy.name, () => {
           })
         ).toEqualTypeOf<Promise<number[]>>()
         expectTypeOf(
-          sortAsyncIterableBy(
-            generator,
-            async (value) => {
+          sortAsyncIterableBy(generator, {
+            by: async (value) => {
               return BigInt(value)
             },
-            { numeric: true }
-          )
+            numeric: true,
+          })
         ).toEqualTypeOf<Promise<number[]>>()
         expectTypeOf(
-          sortAsyncIterableBy(
-            generator,
-            async (value) => {
+          sortAsyncIterableBy(generator, {
+            by: async (value) => {
               return value > 1 ? new Date(value) : undefined
             },
-            { numeric: true }
-          )
+            numeric: true,
+          })
         ).toEqualTypeOf<Promise<number[]>>()
       })
     })
@@ -131,6 +146,10 @@ describe(sortAsyncIterableBy.name, () => {
         sortAsyncIterableBy([1], toText)
         // @ts-expect-error a number needs numeric
         sortAsyncIterableBy(generator, toNumber)
+        // @ts-expect-error no such property
+        sortAsyncIterableBy(generator, 'name')
+        // @ts-expect-error at least one key
+        sortAsyncIterableBy(generator)
         // @ts-expect-error an object has no string to be ordered by
         sortAsyncIterableBy(generator, toObject)
         // @ts-expect-error a selector gets no stop context

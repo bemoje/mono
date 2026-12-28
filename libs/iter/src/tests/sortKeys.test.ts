@@ -149,6 +149,21 @@ describe(sortKeys.name, () => {
     expectTypeOf(result).toEqualTypeOf<{ b: string; a: string }>()
   })
 
+  it('should put an undefined key of a Map last, never handing it to the comparator', () => {
+    const calls: unknown[] = []
+    const byKey = new Map([
+      [3, 'c'],
+      [undefined, 'none'],
+      [1, 'a'],
+    ])
+    const sorted = sortKeys(byKey, (a, b) => {
+      calls.push(a, b)
+      return Number(a) - Number(b)
+    })
+    expect([...sorted.keys()]).toEqual([1, 3, undefined])
+    expect(calls).not.toContain(undefined)
+  })
+
   it('should order the keys of a Map that are no strings by the comparator', () => {
     const byNumber = new Map([
       [10, 'ten'],

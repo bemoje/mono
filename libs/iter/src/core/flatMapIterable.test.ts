@@ -26,8 +26,8 @@ describe(flatMapIterable.name, () => {
             return word
           }),
         ],
-        ['a', 'b', 'c'],
-        'a string'
+        ['ab', 'c'],
+        'a string, one value'
       )
       assert.deepStrictEqual(
         [
@@ -52,7 +52,7 @@ describe(flatMapIterable.name, () => {
       }),
     ]).toEqual([1, 3])
   })
-  it('should take any iterable from the mapper: an array, a Set, a generator, a string', () => {
+  it('should take any iterable from the mapper: an array, a Set, a generator, and a string as one value', () => {
     function* generated() {
       yield 3
     }
@@ -72,7 +72,7 @@ describe(flatMapIterable.name, () => {
       ...flatMapIterable(mappers, (mapper) => {
         return mapper()
       }),
-    ]).toEqual([1, 2, 3, 'a', 'b'])
+    ]).toEqual([1, 2, 3, 'ab'])
   })
   it('should hand the callback (value, index)', () => {
     const calls: unknown[][] = []
@@ -142,7 +142,7 @@ describe(flatMapIterable.name, () => {
     const result = flatMapIterable(['ab', 'c'], (word) => {
       return word
     })
-    expect(result.toArray()).toEqual(['a', 'b', 'c'])
+    expect(result.toArray()).toEqual(['ab', 'c'])
     expectTypeOf(result).toEqualTypeOf<IteratorObject<string, undefined>>()
     expectTypeOf(result.take(1).toArray()).toEqualTypeOf<string[]>()
   })

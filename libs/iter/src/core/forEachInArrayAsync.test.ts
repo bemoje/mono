@@ -215,7 +215,7 @@ describe(forEachInArrayAsync.name, () => {
   })
   it('should reject with a RangeError on a concurrency that is not a whole number above 0', async () => {
     const seen: unknown[] = []
-    for (const concurrency of [0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY]) {
+    for (const concurrency of [0, -1, 1.5, Number.NaN, Number.NEGATIVE_INFINITY]) {
       await expect(
         forEachInArrayAsync(
           [1],

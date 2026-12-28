@@ -1,4 +1,4 @@
-import { iteratorOf } from '../internal/iteratorOf'
+import { enumerate } from '../internal/enumerate'
 import { reduceWithAsync } from '../internal/reduceWithAsync'
 
 /**
@@ -18,8 +18,5 @@ export async function reduceIterableAsync<T, R>(
   reducer: (accumulator: R, value: T, index: number, ctx: { stop: () => void }) => R | PromiseLike<R>,
   ...initial: [] | [R]
 ): Promise<R> {
-  const entries = iteratorOf(iterable).map((value, index): [number, T] => {
-    return [index, value]
-  })
-  return await reduceWithAsync(entries, reducer, initial)
+  return await reduceWithAsync(enumerate(iterable), reducer, initial)
 }

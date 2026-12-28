@@ -1,0 +1,20 @@
+import type { Kind } from './Kind'
+import { KINDS } from './KINDS'
+import { describe } from 'vitest'
+import { expect } from 'vitest'
+import { expectTypeOf } from 'vitest'
+import { it } from 'vitest'
+import { refusalOf } from './refusalOf'
+
+describe(refusalOf.name, () => {
+  it('should end the sentence with what was given, and what to do with it', () => {
+    const helper = { iterable: () => {} }
+    expect(refusalOf('map', helper, 'ab', [KINDS.array])).toBe(': a string goes to map.iterable')
+    expect(refusalOf('map', helper, null, [KINDS.array])).toBe(', not null: for none, give an empty one')
+    expect(refusalOf('map', helper, 1n, [KINDS.array])).toBe(', not a bigint')
+    expect(refusalOf('map', helper, new Date(), [KINDS.array])).toBe(', not an instance of Date')
+    expectTypeOf(refusalOf).parameters.toEqualTypeOf<
+      [name: string, helper: object, refused: unknown, taken: readonly Kind[]]
+    >()
+  })
+})

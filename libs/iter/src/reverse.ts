@@ -7,7 +7,7 @@ import { reverseAsyncIterable } from './core/reverseAsyncIterable'
 import { reverseIterable } from './core/reverseIterable'
 
 /**
- * A new collection in the opposite order. For an array, a Map, a Set or a plain object. `reverse.iterable` and `reverse.asyncIterable` take those.
+ * A new collection in the opposite order. The whole-number keys of an object stay first, ascending: the language puts them there. For an array, a Map, a Set or a plain object, whose symbol keys are left out. `reverse.iterable` and `reverse.asyncIterable` take those.
  */
 export function reverse<T>(collection: AnyOnly<T>): T
 export function reverse<T>(array: readonly T[]): T[]

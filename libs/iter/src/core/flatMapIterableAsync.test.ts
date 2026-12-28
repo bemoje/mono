@@ -26,8 +26,8 @@ describe(flatMapIterableAsync.name, () => {
               return word
             })
           ),
-          ['a', 'b', 'c'],
-          'a string'
+          ['ab', 'c'],
+          'a string, one value'
         )
       })()
     ).resolves.toBeUndefined()
@@ -56,7 +56,7 @@ describe(flatMapIterableAsync.name, () => {
       )
     ).toEqual([1, 3])
   })
-  it('should take any iterable from the mapper: an array, a Set, a generator, a string', async () => {
+  it('should take any iterable from the mapper: an array, a Set, a generator, and a string as one value', async () => {
     function* generated() {
       yield 3
     }
@@ -78,7 +78,7 @@ describe(flatMapIterableAsync.name, () => {
           return mapper()
         })
       )
-    ).toEqual([1, 2, 3, 'a', 'b'])
+    ).toEqual([1, 2, 3, 'ab'])
   })
   it('should hand the callback (value, index)', async () => {
     const calls: unknown[][] = []

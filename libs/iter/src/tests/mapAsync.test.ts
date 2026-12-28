@@ -186,6 +186,42 @@ describe(mapAsync.name, () => {
     expect(mappedAsync).toHaveLength(mapped.length)
   })
 
+  it('should map what an array held at the call, whatever changes in it meanwhile', async () => {
+    for (const options of [undefined, { concurrency: 1 }]) {
+      const array = [1, 2, 3]
+      const result = mapAsync(
+        array,
+        async (value) => {
+          return value * 10
+        },
+        options
+      )
+      array.shift()
+      expect(await result).toEqual([10, 20, 30])
+    }
+  })
+
+  it('should map one value of an iterable at a time, as it is asked for', async () => {
+    let started = 0
+    const mapped = mapAsync.iterable([1, 2, 3], async (value) => {
+      started++
+      return value * 10
+    })
+    expect(started).toBe(0)
+    expect((await mapped.next()).value).toBe(10)
+    expect(started).toBe(1)
+  })
+
+  it('should hand over a promise that an iterable gives as it is', async () => {
+    const mapped = mapAsync.iterable([Promise.resolve(1)], (promise) => {
+      expectTypeOf(promise).toEqualTypeOf<Promise<number>>()
+      return promise.then((value) => {
+        return value + 1
+      })
+    })
+    expect(await Array.fromAsync(mapped)).toEqual([2])
+  })
+
   it('should carry its form for other iterables', () => {
     expect(mapAsync.iterable).toBe(mapIterableAsync)
   })
@@ -197,7 +233,7 @@ describe(mapAsync.name, () => {
     expect([...result]).toEqual([1, 0])
   })
 
-  it('should start no mapper of an array or a Set after one that throws synchronously', async () => {
+  it('should start no mapper after one that throws synchronously, for each kind', async () => {
     const seen: number[] = []
     const refuse = (value: number): number => {
       seen.push(value)
@@ -205,7 +241,13 @@ describe(mapAsync.name, () => {
     }
     await expect(mapAsync([1, 2], refuse)).rejects.toThrow('refused')
     await expect(mapAsync(new Set([1, 2]), refuse)).rejects.toThrow('refused')
-    expect(seen).toEqual([1, 1])
+    await expect(mapAsync({ a: 1, b: 2 }, refuse)).rejects.toThrow('refused')
+    const byName = new Map([
+      ['a', 1],
+      ['b', 2],
+    ])
+    await expect(mapAsync(byName, refuse)).rejects.toThrow('refused')
+    expect(seen).toEqual([1, 1, 1, 1])
   })
 
   it('should take a number key as its string, with its value', async () => {

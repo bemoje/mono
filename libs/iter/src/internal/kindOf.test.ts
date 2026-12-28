@@ -130,6 +130,62 @@ describe(kindOf.name, () => {
     }
   })
 
+  it('should refuse null, undefined and a primitive value, and say which', () => {
+    const refused: [unknown, string][] = [
+      [null, 'null: for none, give an empty one'],
+      [undefined, 'undefined: for none, give an empty one'],
+      [1, 'a number'],
+      [true, 'a boolean'],
+      [Symbol('s'), 'a symbol'],
+    ]
+    for (const [value, word] of refused) {
+      expect(() => {
+        return kindOf('map', { iterable: generate }, value, KEYED)
+      }).toThrow(new TypeError(`map takes a Map or a plain object, not ${word}.`))
+    }
+  })
+
+  it('should send a string to the form for an iterable, or say how it is made an array', () => {
+    expect(() => {
+      return kindOf('map', { iterable: generate }, 'ab', [KINDS.array])
+    }).toThrow(new TypeError('map takes an array: a string goes to map.iterable.'))
+    expect(() => {
+      return kindOf('findLast', {}, 'ab', [KINDS.array])
+    }).toThrow(new TypeError('findLast takes an array, not a string: spread it into one, [...values].'))
+    expect(() => {
+      return kindOf('findLast', {}, generate(), [KINDS.array])
+    }).toThrow(new TypeError('findLast takes an array, not an iterable: spread it into one, [...values].'))
+    expect(() => {
+      return kindOf('keyOf', {}, 'ab', KEYED)
+    }).toThrow(new TypeError('keyOf takes a Map or a plain object, not a string.'))
+  })
+
+  it('should tell what is only like a Map or a Set that it is none, where one is taken', () => {
+    const { get, has, [Symbol.iterator]: iterator } = Map.prototype
+    const mapLike = { get, has, size: 0, [Symbol.iterator]: iterator }
+    const setLike = { has, size: 0, [Symbol.iterator]: iterator }
+    const helper = { iterable: generate }
+    for (const like of [mapLike, new URLSearchParams('a=1')]) {
+      expect(() => {
+        return kindOf('map', helper, like, KEYED)
+      }).toThrow(
+        new TypeError(
+          'map takes a Map or a plain object, not an object that is like a Map but is none: give new Map(object).'
+        )
+      )
+    }
+    expect(() => {
+      return kindOf('map', helper, setLike, [KINDS.set])
+    }).toThrow(
+      new TypeError('map takes a Set, not an object that is like a Set but is none: give new Set(object).')
+    )
+    for (const like of [mapLike, setLike]) {
+      expect(() => {
+        return kindOf('indexOf', helper, like, [KINDS.array])
+      }).toThrow(new TypeError('indexOf takes an array: an iterable goes to indexOf.iterable.'))
+    }
+  })
+
   it('should take a plain object that has a key named constructor or then', () => {
     expect(kindOf('map', {}, { constructor: 1, then: 2 })).toBe(KINDS.object)
   })
@@ -145,7 +201,7 @@ describe(kindOf.name, () => {
 
   it('should be typed as it is called', () => {
     expectTypeOf(kindOf).parameters.toEqualTypeOf<
-      [name: string, helper: object, collection: object, taken?: readonly Kind[]]
+      [name: string, helper: object, collection: unknown, taken?: readonly Kind[]]
     >()
     expectTypeOf(kindOf).returns.toEqualTypeOf<Kind>()
   })

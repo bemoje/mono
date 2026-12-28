@@ -184,6 +184,20 @@ describe(reduceAsync.name, () => {
     expect(asyncCalls).toEqual(syncCalls)
     expect(reducedAsync).toBe(reduced)
   })
+  it('should reduce what a collection held at the call, whatever changes in it meanwhile', async () => {
+    const add = async (total: number, value: number) => {
+      return total + value
+    }
+    const array = [1, 2, 3]
+    const total = reduceAsync(array, add, 0)
+    array.shift()
+    expect(await total).toBe(6)
+    const map = new Map([['a', 1]])
+    const totalOfMap = reduceAsync(map, add, 0)
+    map.set('b', 2)
+    expect(await totalOfMap).toBe(1)
+  })
+
   it('should carry its form for other iterables', () => {
     expect(reduceAsync.iterable).toBe(reduceIterableAsync)
   })

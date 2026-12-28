@@ -205,6 +205,19 @@ describe(sortByAsync.name, () => {
     expect(await sortByAsync.iterable(new Set([10, 9, 100]), itself, largestFirst)).toEqual([100, 10, 9])
   })
 
+  it('should sort what an array held at the call, whatever changes in it meanwhile', async () => {
+    const array = [3, 1, 2]
+    const calls: unknown[][] = []
+    const byValue = async (...args: [number, number, readonly number[]]) => {
+      calls.push(args)
+      return args[0]
+    }
+    const result = sortByAsync(array, byValue, { numeric: true })
+    array.shift()
+    expect(await result).toEqual([1, 2, 3])
+    expect(calls[0]?.[2]).toBe(array)
+  })
+
   it('should carry its form for other iterables', () => {
     expect(sortByAsync.iterable).toBe(sortIterableByAsync)
   })

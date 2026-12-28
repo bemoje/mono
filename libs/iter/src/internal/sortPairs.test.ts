@@ -54,6 +54,27 @@ describe(sortPairs.name, () => {
     ).toEqual([...new Set(values)].toSorted())
   })
 
+  it('should put undefined last by a comparator too, in the order it had, never handing it over', () => {
+    const calls: unknown[] = []
+    const ascending = (a: number, b: number) => {
+      calls.push(a, b)
+      return a - b
+    }
+    const withNone: Pair[] = [
+      ['a', 3],
+      ['b', undefined],
+      ['c', 1],
+      ['d', undefined],
+    ]
+    expect(sortPairs(withNone, 1, ascending)).toEqual([
+      ['c', 1],
+      ['a', 3],
+      ['b', undefined],
+      ['d', undefined],
+    ])
+    expect(calls).not.toContain(undefined)
+  })
+
   it('should keep the order of pairs that compare the same', () => {
     const same: Pair[] = [
       ['b', 1],

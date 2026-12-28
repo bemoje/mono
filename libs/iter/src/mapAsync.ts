@@ -2,7 +2,6 @@ import type { AnyOnly } from './internal/AnyOnly'
 import type { Callback } from './internal/Callback'
 import type { ObjectKey } from '@bemoje/types/ObjectKey'
 import type { ObjectValue } from '@bemoje/types/ObjectValue'
-import type { Pair } from './internal/Pair'
 import type { PlainObject } from './internal/PlainObject'
 import type { WithValues } from './internal/WithValues'
 import { KINDS } from './internal/KINDS'
@@ -12,7 +11,7 @@ import { mapIterableAsync } from './core/mapIterableAsync'
 import { onPair } from './internal/onPair'
 
 /**
- * A new collection of the same kind, each value what the awaited mapper gives. For an array, a Map, a Set or a plain object. `mapAsync.iterable` takes that.
+ * A new collection of the same kind, each value what the awaited mapper gives. For an array, a Map, a Set or a plain object, whose symbol keys are left out. `mapAsync.iterable` takes that, lazily, one at a time.
  */
 export function mapAsync<T>(
   collection: AnyOnly<T>,
@@ -49,18 +48,11 @@ export async function mapAsync(
     return await mapArrayAsync(collection as unknown[], mapper, options)
   }
   const pairs = Array.from(kind.pairs(collection))
-  const mapValue = onPair(mapper, collection)
-  if (kind === KINDS.set) {
-    // As an array: no mapper starts after one that throws synchronously
-    return new Set(await mapArrayAsync(pairs, mapValue, options))
-  }
-  const mapped = await mapArrayAsync(
-    pairs,
-    async (pair): Promise<Pair> => {
-      return [pair[0], await mapValue(pair)]
-    },
-    options
+  const values = await mapArrayAsync(pairs, onPair(mapper, collection), options)
+  return kind.of(
+    pairs.map(([key], index) => {
+      return [key, values[index]]
+    })
   )
-  return kind.of(mapped)
 }
 mapAsync.iterable = mapIterableAsync

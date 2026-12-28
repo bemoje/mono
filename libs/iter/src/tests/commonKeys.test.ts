@@ -69,6 +69,22 @@ describe(commonKeys.name, () => {
     expectTypeOf(keys).toEqualTypeOf<'1'[]>()
   })
 
+  it('should refuse null and a hole in the array, and say so', () => {
+    const loose = commonKeys as (objects: unknown) => unknown
+    expect(() => {
+      return loose([null])
+    }).toThrow(
+      new TypeError('The array of commonKeys takes a plain object, not null: for none, give an empty one.')
+    )
+    const withHole: unknown[] = []
+    withHole[1] = { a: 1 }
+    expect(() => {
+      return loose(withHole)
+    }).toThrow(
+      new TypeError('The array of commonKeys takes a plain object, not undefined: for none, give an empty one.')
+    )
+  })
+
   it('should refuse what is no array of plain objects', () => {
     expect(() => {
       // @ts-expect-error an object

@@ -174,6 +174,23 @@ describe(flatMap.name, () => {
     expect(flatMap([0], toGroup)).toEqual([1])
     expect(flatMap([0], toGroup)).toEqual([0].flatMap(toGroup))
   })
+
+  it('should take a string that the mapper gives as one value, as the native flatMap does', () => {
+    const same = (word: string) => {
+      return word
+    }
+    const flat = flatMap(['ab', 'c'], same)
+    expect(flat).toEqual(['ab', 'c'].flatMap(same))
+    expectTypeOf(flat).toEqualTypeOf<string[]>()
+    const flatSet = flatMap(new Set(['ab', 'c']), same)
+    expect(flatSet).toEqual(new Set(['ab', 'c']))
+    expectTypeOf(flatSet).toEqualTypeOf<Set<string>>()
+    const wordOrWords = flatMap(['ab', 'c d'], (text) => {
+      return text.includes(' ') ? text.split(' ') : text
+    })
+    expect(wordOrWords).toEqual(['ab', 'c', 'd'])
+  })
+
   it('should carry its forms for other iterables', () => {
     expect(flatMap.iterable).toBe(flatMapIterable)
     expect(flatMap.asyncIterable).toBe(flatMapAsyncIterable)

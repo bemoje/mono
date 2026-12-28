@@ -150,6 +150,41 @@ describe(filterAsync.name, () => {
     await expect(filterAsync({ a: 1 }, ok, options)).rejects.toThrow(RangeError)
   })
 
+  it('should keep what an array held at the call, whatever changes in it meanwhile', async () => {
+    for (const options of [undefined, { concurrency: 1 }]) {
+      const array = [1, 2, 3, 4]
+      const isEven = async (value: number) => {
+        return value % 2 === 0
+      }
+      const result = filterAsync(array, isEven, options)
+      array.shift()
+      array.push(6)
+      expect(await result).toEqual([2, 4])
+    }
+  })
+
+  it('should leave a hole out, calling no predicate for it', async () => {
+    const sparse: number[] = []
+    sparse[1] = 1
+    const indices: number[] = []
+    const result = await filterAsync(sparse, (_value, index) => {
+      indices.push(index)
+      return true
+    })
+    expect(result).toEqual([1])
+    expect(indices).toEqual([1])
+  })
+
+  it('should stop nothing when stop comes after an await and there is no concurrency', async () => {
+    const stopLate = async (_value: number, _index: number, _array: unknown, ctx: { stop: () => void }) => {
+      await Promise.resolve()
+      ctx.stop()
+      return true
+    }
+    expect(await filterAsync([1, 2, 3], stopLate)).toEqual([1, 2, 3])
+    expect(await filterAsync([1, 2, 3], stopLate, { concurrency: 1 })).toEqual([1])
+  })
+
   it('should carry its form for other iterables', () => {
     expect(filterAsync.iterable).toBe(filterIterableAsync)
   })

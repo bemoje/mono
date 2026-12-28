@@ -140,6 +140,16 @@ describe(mapKeysAsync.name, () => {
     expect(Object.getPrototypeOf(result)).toBe(Object.prototype)
   })
 
+  it('should start no mapper after one that throws synchronously', async () => {
+    const seen: string[] = []
+    const refuse = (key: string): string => {
+      seen.push(key)
+      throw new Error('refused')
+    }
+    await expect(mapKeysAsync({ a: 1, b: 2 }, refuse)).rejects.toThrow('refused')
+    expect(seen).toEqual(['a'])
+  })
+
   it('should let a later entry win over an earlier one of the same new key', async () => {
     const toSame = () => {
       return 'x'

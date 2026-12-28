@@ -14,7 +14,7 @@ import { kindOf } from './internal/kindOf'
 import { onPair } from './internal/onPair'
 
 /**
- * A new collection of everything the awaited mapper gives for each value: pairs for a Map and an object. For an array, a Map, a Set or a plain object. `flatMapAsync.iterable` takes that.
+ * A new collection of everything the awaited mapper gives for each value: pairs for a Map and an object. A string that it gives is one value. For an array, a Map, a Set or a plain object, whose symbol keys are left out. `flatMapAsync.iterable` takes that, lazily, one at a time.
  */
 export function flatMapAsync<T>(
   collection: AnyOnly<T>,

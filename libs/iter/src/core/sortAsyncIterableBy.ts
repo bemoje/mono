@@ -1,16 +1,26 @@
-import type { NoMethod } from '../internal/NoMethod'
-import type { RankOf } from '../types/RankOf'
-import type { SortOrder } from '../types/SortOrder'
-import { sortIterableByAsync } from './sortIterableByAsync'
+import type { SortKeys } from '../types/SortKeys'
+import { mapArrayAsync } from './mapArrayAsync'
+import { rankColumnOf } from '../internal/rankColumnOf'
+import { resolveSortKey } from '../internal/resolveSortKey'
+import { sortByRankColumns } from '../internal/sortByRankColumns'
 
 /**
- * Reads all of it, and gives the values ordered by what the selector gives, awaited once for each, all at once. As
- * `sortArrayByAsync`.
+ * Reads all of it, and gives the values in an array, ordered as `sortBy` does by the same keys: what a key gives is
+ * awaited, for all values and keys at once.
  */
-export async function sortAsyncIterableBy<T, const Order extends SortOrder = NoMethod>(
+export async function sortAsyncIterableBy<T>(
   iterable: AsyncIterable<T>,
-  rank: (value: T, index: number) => RankOf<Order> | PromiseLike<RankOf<Order>>,
-  order?: Order
+  ...keys: SortKeys<[value: T, index: number], true>
 ): Promise<T[]> {
-  return await sortIterableByAsync(await Array.fromAsync(iterable), rank, order)
+  const values = await Array.fromAsync(iterable)
+  const columns = await Promise.all(
+    keys.map(async (key) => {
+      const { by, order } = resolveSortKey(key)
+      const ranks = await mapArrayAsync(values, (value, index) => {
+        return by(value, index)
+      })
+      return rankColumnOf(ranks, order)
+    })
+  )
+  return sortByRankColumns(values, columns)
 }
