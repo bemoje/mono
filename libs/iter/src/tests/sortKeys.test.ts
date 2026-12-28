@@ -24,6 +24,9 @@ declare const set: Set<number>
 declare const record: { a: number; b: string }
 declare const user: User
 declare const iterable: Iterable<number>
+declare const later: Promise<{ a: number }>
+declare const stream: AsyncIterable<number>
+declare const anything: any
 declare const order: () => number
 declare const orderLater: () => Promise<number>
 declare const giveText: () => string
@@ -127,6 +130,24 @@ describe(sortKeys.name, () => {
     expect(Object.keys(result)).toEqual(['1', '2', 'b', 'a'])
   })
 
+  it('should take a number key as its string, with its value', () => {
+    const numbered = { 1: 'one', 2: 'two' }
+    const result = sortKeys(numbered, (a, b) => {
+      expectTypeOf(a).toEqualTypeOf<'1' | '2'>()
+      return a < b ? 1 : -1
+    })
+    expect(result).toEqual(numbered)
+    expectTypeOf(result).toEqualTypeOf<{ 1: string; 2: string }>()
+  })
+
+  it('should leave the symbol keys of an object out, also in the type', () => {
+    const marked = { b: 'x', a: 'x', [Symbol.toStringTag]: 'Marked' }
+    const result = sortKeys(marked)
+    expect(Object.getOwnPropertySymbols(result)).toEqual([])
+    expect(result).toEqual({ b: 'x', a: 'x' })
+    expectTypeOf(result).toEqualTypeOf<{ b: string; a: string }>()
+  })
+
   describe('types', () => {
     it('should infer the result for each kind of collection', () => {
       typeOnly(() => {
@@ -160,12 +181,22 @@ describe(sortKeys.name, () => {
       })
     })
 
+    it('should take any, which may be each kind', () => {
+      typeOnly(() => {
+        expectTypeOf(sortKeys(anything, order)).toBeAny()
+      })
+    })
+
     it('should refuse what it must', () => {
       typeOnly(() => {
         // @ts-expect-error an Iterable has its own function
         sortKeys(iterable, order)
         // @ts-expect-error a generator has its own function
         sortKeys(generate(), order)
+        // @ts-expect-error a Promise is to be awaited first
+        sortKeys(later, order)
+        // @ts-expect-error an AsyncIterable is no plain object
+        sortKeys(stream, order)
         // @ts-expect-error a string has its own function
         sortKeys('ab', order)
         // @ts-expect-error a typed array has its own function

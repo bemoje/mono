@@ -13,22 +13,25 @@ const typeOnly = (check: () => unknown) => {
 declare const generator: AsyncGenerator<number>
 declare const iterable: AsyncIterable<number>
 declare const toNumber: () => number
+declare const toText: () => string
 declare const toObject: () => Promise<object>
-declare const withStop: (a: unknown, b: unknown, ctx: { stop: () => void }) => number
+declare const withStop: (a: unknown, b: unknown, ctx: { stop: () => void }) => string
 
 describe(sortAsyncIterableBy.name, () => {
   it('examples', async () => {
     await expect(
       (async () => {
         async function* words() {
-          yield 'ccc'
-          yield 'a'
-          yield 'bb'
+          yield* ['ccc', 'a', 'bb']
         }
         assert.deepStrictEqual(
-          await sortAsyncIterableBy(words(), async (word) => {
-            return word.length
-          }),
+          await sortAsyncIterableBy(
+            words(),
+            async (word) => {
+              return word.length
+            },
+            { numeric: true }
+          ),
           ['a', 'bb', 'ccc'],
           'by an awaited rank'
         )
@@ -52,7 +55,7 @@ describe(sortAsyncIterableBy.name, () => {
     ).toEqual([3, 2, 1])
     expect(
       await sortAsyncIterableBy(numbers(), (value) => {
-        return value
+        return String(value)
       })
     ).toEqual([1, 2, 3])
   })
@@ -64,7 +67,7 @@ describe(sortAsyncIterableBy.name, () => {
     const calls: unknown[][] = []
     await sortAsyncIterableBy(letters(), (...args) => {
       calls.push(args)
-      return 0
+      return ''
     })
     expect(calls).toEqual([
       ['a', 0],
@@ -77,7 +80,7 @@ describe(sortAsyncIterableBy.name, () => {
       typeOnly(() => {
         expectTypeOf(
           sortAsyncIterableBy(generator, (value) => {
-            return value
+            return String(value)
           })
         ).toEqualTypeOf<Promise<number[]>>()
         expectTypeOf(
@@ -86,21 +89,29 @@ describe(sortAsyncIterableBy.name, () => {
           })
         ).toEqualTypeOf<Promise<number[]>>()
         expectTypeOf(
-          sortAsyncIterableBy(generator, async (value) => {
-            return BigInt(value)
-          })
+          sortAsyncIterableBy(
+            generator,
+            async (value) => {
+              return BigInt(value)
+            },
+            { numeric: true }
+          )
         ).toEqualTypeOf<Promise<number[]>>()
         expectTypeOf(
-          sortAsyncIterableBy(generator, async (value) => {
-            return new Date(value)
-          })
+          sortAsyncIterableBy(
+            generator,
+            async (value) => {
+              return value > 1 ? new Date(value) : undefined
+            },
+            { numeric: true }
+          )
         ).toEqualTypeOf<Promise<number[]>>()
       })
     })
 
     it('should take each input form', () => {
       typeOnly(() => {
-        expectTypeOf(sortAsyncIterableBy(iterable, toNumber)).toEqualTypeOf<Promise<number[]>>()
+        expectTypeOf(sortAsyncIterableBy(iterable, toText)).toEqualTypeOf<Promise<number[]>>()
       })
     })
 
@@ -109,7 +120,7 @@ describe(sortAsyncIterableBy.name, () => {
         sortAsyncIterableBy(generator, (value, index) => {
           expectTypeOf(value).toEqualTypeOf<number>()
           expectTypeOf(index).toEqualTypeOf<number>()
-          return value
+          return String(value)
         })
       })
     })
@@ -117,13 +128,15 @@ describe(sortAsyncIterableBy.name, () => {
     it('should refuse what it must', () => {
       typeOnly(() => {
         // @ts-expect-error an array is no AsyncIterable
-        sortAsyncIterableBy([1], toNumber)
+        sortAsyncIterableBy([1], toText)
+        // @ts-expect-error a number needs numeric
+        sortAsyncIterableBy(generator, toNumber)
         // @ts-expect-error an object has no string to be ordered by
         sortAsyncIterableBy(generator, toObject)
         // @ts-expect-error a selector gets no stop context
         sortAsyncIterableBy(generator, withStop)
         // @ts-expect-error it takes no options
-        sortAsyncIterableBy(generator, toNumber, { concurrency: 2 })
+        sortAsyncIterableBy(generator, toText, { concurrency: 2 })
       })
     })
   })

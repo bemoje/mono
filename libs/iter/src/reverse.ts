@@ -1,3 +1,6 @@
+import type { AnyOnly } from './internal/AnyOnly'
+import type { PlainObject } from './internal/PlainObject'
+import type { WithoutSymbolKeys } from './internal/WithoutSymbolKeys'
 import { KINDS } from './internal/KINDS'
 import { kindOf } from './internal/kindOf'
 import { reverseAsyncIterable } from './core/reverseAsyncIterable'
@@ -6,10 +9,11 @@ import { reverseIterable } from './core/reverseIterable'
 /**
  * A new collection in the opposite order. For an array, a Map, a Set or a plain object. `reverse.iterable` and `reverse.asyncIterable` take those.
  */
+export function reverse<T>(collection: AnyOnly<T>): T
 export function reverse<T>(array: readonly T[]): T[]
 export function reverse<K, V>(map: ReadonlyMap<K, V>): Map<K, V>
 export function reverse<T>(set: ReadonlySet<T>): Set<T>
-export function reverse<T extends object>(object: T & { [Symbol.iterator]?: never }): T
+export function reverse<T extends object>(object: PlainObject<T>): WithoutSymbolKeys<T>
 export function reverse(collection: object): unknown {
   const kind = kindOf('reverse', reverse, collection)
   return kind === KINDS.array

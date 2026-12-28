@@ -27,6 +27,9 @@ declare const readonlySet: ReadonlySet<number>
 declare const record: { a: number; b: string }
 declare const user: User
 declare const iterable: Iterable<number>
+declare const later: Promise<{ a: number }>
+declare const stream: AsyncIterable<number>
+declare const anything: any
 declare const keep: () => boolean
 declare const keepLater: () => Promise<boolean>
 declare const isText: (value: unknown) => value is string
@@ -124,6 +127,16 @@ describe(findLast.name, () => {
     expect(calls[0]?.[2]).toBe(object)
   })
 
+  it('should take a number key as its string, with its value', () => {
+    const numbered = { 1: 'one', 2: 'two' }
+    const result = findLast(numbered, (value, key) => {
+      expectTypeOf(key).toEqualTypeOf<'1' | '2'>()
+      return value.endsWith('o')
+    })
+    expect(result).toBe('two')
+    expectTypeOf(result).toEqualTypeOf<string | undefined>()
+  })
+
   describe('types', () => {
     it('should infer the result for each kind of collection', () => {
       typeOnly(() => {
@@ -178,12 +191,22 @@ describe(findLast.name, () => {
       })
     })
 
+    it('should take any, which may be each kind', () => {
+      typeOnly(() => {
+        expectTypeOf(findLast(anything, keep)).toBeAny()
+      })
+    })
+
     it('should refuse what it must', () => {
       typeOnly(() => {
         // @ts-expect-error an Iterable has its own function
         findLast(iterable, keep)
         // @ts-expect-error a generator has its own function
         findLast(generate(), keep)
+        // @ts-expect-error a Promise is to be awaited first
+        findLast(later, keep)
+        // @ts-expect-error an AsyncIterable is no plain object
+        findLast(stream, keep)
         // @ts-expect-error a string has its own function
         findLast('ab', keep)
         // @ts-expect-error a typed array has its own function

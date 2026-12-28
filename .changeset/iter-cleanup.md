@@ -2,7 +2,11 @@
 '@bemoje/iter': major
 ---
 
-New `countValues`: a Map of how often each value of an iterable occurs, in the order the values are first seen.
+New:
+
+- `countValues`: a Map of how often each value of an iterable occurs, in the order the values are first seen.
+- `findIndex`, with `.iterable` and `.asyncIterable`: the first index that a predicate holds for, or `-1`.
+- `keysOf`, `valuesOf` and `entriesOf`, which come from `@bemoje/object`: what a Map or an object holds, in an array. An entry of an object has the type of its key and its value together, so the key narrows the value. They throw for a Set, an array, an iterator and an instance of a class.
 
 The array and map packages are gone, and this is where their functions on collections went:
 
@@ -26,3 +30,29 @@ Also different:
 - `reduce`, `reduceRight` and their `Async` forms read a Set by its iterator, as `filter` and `map` do, no longer by `entries()`: this differs only for a subclass that has an iterator of its own.
 - `sort` of a Map or an object with no comparator throws for a value that has no string (`Object.create(null)`) also when it is the only one.
 - An error names the function right when the code is minified.
+
+A function takes only a plain object, one whose prototype is `Object.prototype` or `null`:
+
+- A Promise and an async iterable do not compile. A forgotten `await` compiled, and `map(promise, f)` gave `{}`. An object type with a key named `then` does not compile either.
+- An instance of a class, such as a Date, throws a TypeError. The result was an object of its own fields, typed as the instance. Use `{ ...instance }`.
+
+What no longer compiles, though the order at run time is as it was:
+
+- `sort` with no comparator, `sort.iterable` and `sort.asyncIterable` too, of numbers, bigints, Dates or objects: `sort([10, 9, 1])` gives `[1, 10, 9]`. Give it one: `sort(values, (a, b) => a - b)`.
+- `sortBy` and `sortByAsync` with no method, by a number, a bigint or a Date: `sortBy(users, 'age')` is `sortBy(users, { by: 'age', numeric: true })`. The type `Sortable` is `string | boolean | null | undefined`.
+
+Types that were wrong:
+
+- An `any` gives an `any`, or the result that every kind has. It was taken for an object.
+- A number key of an object is there, as its string: `find({ 1: 'one' }, f)` was typed `undefined`, and the value in a callback `never`.
+- `map` and `mapAsync` of an object keep an optional key optional, and `filterKeys` with a type guard too.
+- `concat` of objects gives a key the type of the last one that has it, for any number of objects. A shared key was typed `never`, and four objects gave a false union.
+- `filter`, `filterAsync`, `filterKeys` and `filterKeysAsync` of a `Record<string, V>` give one, with no `undefined` in its values.
+- `every` narrows the collection by a type guard, as the native one does.
+- `toObject`, `mapKeys` and `flatMap` of an object, and the `Async` forms, type a literal key as optional: nothing says that it is there. `toObject` gives each key the type of its value, and keeps a symbol and a number key.
+- `mapAsync`, `mapKeysAsync` and `map.asyncIterable` take a mapper that gives a promise or a plain value of another type. Their second type parameter is now what the mapper returns, `Promise<string>` for an async one.
+- `sortBy` and `sortByAsync` take a rank that may be `undefined` with each method. It comes last.
+- The `.iterable` forms that are lazy, and `concat.iterables`, are typed as an `IteratorObject`: `map.iterable(values, f).toArray()` compiles.
+- `sort`, `sortBy`, `sortByAsync`, `sortKeys`, `reverse` and `concat` leave the symbol keys of an object out of their type, as they do of the result.
+
+`mapAsync.iterable`, `filterAsync.iterable` and `flatMapAsync.iterable` hand the callback a promise in the iterable as it is, as their type says. They handed over what it resolves to.

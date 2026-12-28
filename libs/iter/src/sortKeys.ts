@@ -1,4 +1,8 @@
+import type { AnyOnly } from './internal/AnyOnly'
 import type { Callback } from './internal/Callback'
+import type { ObjectKey } from '@bemoje/types/ObjectKey'
+import type { PlainObject } from './internal/PlainObject'
+import type { WithoutSymbolKeys } from './internal/WithoutSymbolKeys'
 import { KINDS } from './internal/KINDS'
 import { kindOf } from './internal/kindOf'
 import { sortPairs } from './internal/sortPairs'
@@ -6,11 +10,12 @@ import { sortPairs } from './internal/sortPairs'
 /**
  * A new collection in the order of its keys. For a Map or a plain object.
  */
+export function sortKeys<T>(collection: AnyOnly<T>, compare?: (a: NoInfer<T>, b: NoInfer<T>) => number): T
 export function sortKeys<K, V>(map: ReadonlyMap<K, V>, compare?: (a: K, b: K) => number): Map<K, V>
 export function sortKeys<T extends object>(
-  object: T & { [Symbol.iterator]?: never },
-  compare?: (a: keyof T & string, b: keyof T & string) => number
-): T
+  object: PlainObject<T>,
+  compare?: (a: ObjectKey<T>, b: ObjectKey<T>) => number
+): WithoutSymbolKeys<T>
 export function sortKeys(collection: object, compare?: Callback): unknown {
   const kind = kindOf('sortKeys', sortKeys, collection, [KINDS.map, KINDS.object])
   return kind.of(sortPairs(kind.pairs(collection), 0, compare))

@@ -23,6 +23,7 @@ type Ordered<Args extends unknown[], Order> = Order extends unknown
 
 /**
  * One key of `sortBy`: a selector, or the name of a property of the value ('name' is `(value) => value.name`), alone
- * or as `by` with how its ranks are ordered (`SortOrder`).
+ * or as `by` with how its ranks are ordered (`SortOrder`). A number, a bigint or a Date needs `numeric`. The name of a
+ * property needs a value whose type is known: in a function that is generic in it, use a selector.
  */
 export type SortKey<Args extends unknown[]> = By<Args, Sortable> | Ordered<Args, SortOrder>

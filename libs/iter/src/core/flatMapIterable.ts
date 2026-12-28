@@ -4,7 +4,7 @@
 export function* flatMapIterable<T, R>(
   iterable: Iterable<T>,
   mapper: (value: T, index: number) => Iterable<R>
-): IterableIterator<R> {
+): IteratorObject<R, undefined> {
   let index = 0
   for (const value of iterable) {
     yield* mapper(value, index++)

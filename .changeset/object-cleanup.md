@@ -12,7 +12,7 @@ New:
 Renamed:
 
 - `iterateObject` is `walkObject`, and its type `IterateObjectYield` is `ObjectNode`. It walks an object that is found at several places at each, and leaves out only one that is inside itself. `propertyPath` is typed as a string, and a key that is empty or holds `.`, `[` or `]` is written `["a.b"]`. `nodeType` says what the value is: `'object'`, `'array'` or `'leaf'`. A value is typed `unknown`: the second type parameter is gone.
-- `hasOwnProperty` is `hasOwn`, and narrows the key to a key of the object.
+- `hasOwnProperty` is `hasOwn`, and narrows the key to a key of the object. For an array and a record of any string or number key it gives a plain boolean.
 - `AccessorsDescriptorAttributes` and `ValueDescriptorAttributes` are `PropertyAttributes`.
 
 Changed:
@@ -21,6 +21,7 @@ Changed:
 - `defineMethod` takes only a function.
 - `defineLazyProperty` keeps the attributes of the property when it stores the value, which used to become enumerable and read-only. It can be assigned, before the first read too, and a read no longer throws on a frozen object or with `configurable: false`: there each read makes the value. It also replaces `objDefineLazyProperty`, whose property was enumerable: pass `{ enumerable: true }`. On a prototype each instance now gets its own value.
 - `constructorOf`, `getClassChain` and `getSuperClass` return classes that can be constructed, typed as `Constructor` of type-fest. `constructorOf` returned `any`.
+- `camelCaseKeys` throws for an instance of a class: it takes a plain object, one whose prototype is `Object.prototype` or `null`.
 - `inheritPrototypeMembers` and `inheritStaticMembers` take an abstract class.
 - `omitValues` and `omitUndefined` keep an own `__proto__` key as a key: it used to set the prototype of the result.
 
@@ -38,6 +39,7 @@ Gone, and what to use instead:
 - `isAccessorDescriptor`, `isValueDescriptor`, `isMethodValueDescriptor`: `'get' in descriptor`, `'value' in descriptor`, `typeof descriptor.value === 'function'`.
 - `createObjectMerger`, `objAssign`: `Object.assign(target, filter(source, (value) => value != null))`, with `filter` of `@bemoje/iter`. `createArrayMerger`, `arrAssign`: a loop.
 - `objDeepFreeze`: `deepFreeze` of es-toolkit, which takes a cycle and a class.
-- `objToMap`: `new Map(entriesOf(o))`. `iterableFirstElement`: `const [first] = iterable`.
+- `keysOf`, `valuesOf`, `entriesOf`: the same functions of `@bemoje/iter`. They type a number key, which had the type `never`, give each key with the type of its value, and throw for a Set, an array, an iterator and an instance of a class.
+- `objToMap`: `new Map(entriesOf(o))`, with `entriesOf` of `@bemoje/iter`. `iterableFirstElement`: `const [first] = iterable`.
 - `propertyIsEnumerable`: `isEnumerable`. `getSuperClasses`: `getClassChain`.
 - The types of these functions, and the four parts of `AccessorDescriptor`.

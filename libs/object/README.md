@@ -16,21 +16,18 @@ Object utilities: defining properties, walking an object in depth, reading own p
 - [**defineLazyProperty**](./src/defineLazyProperty.ts): Defines a property whose value is made when it is first read, and is then a plain, writable value with the same attributes: configurable and not enumerable by default. Assigned before, it is never made. Defined on a prototype, each instance gets its own value, but a read on the prototype itself makes one for all. Where the value cannot be stored, as on a frozen object or a property that is not configurable, each read makes it and an assignment throws.
 - [**defineMethod**](./src/defineMethod.ts): Defines a method as a class does: writable and configurable, not enumerable.
 - [**defineSetter**](./src/defineSetter.ts): Defines a setter as a class does: configurable, not enumerable. A getter that is there stays, a value is lost.
-- [**entriesOf**](./src/entriesOf.ts): Same as Object.entries, with the keys typed as keyof T. A Map gives its entries.
 - [**getClassChain**](./src/getClassChain.ts): The superclasses of a class, or of the class of a prototype or an instance, the nearest first. They end in the `Object` of the target's realm. The class itself is left out, so the chain of `Object` and of a plain object is empty, as is that of an object that has no class. With `includeSelf`, the class comes before its superclasses. A class stands for itself here, where `className` and `constructorOf` take it as a `Function`.
 - [**getOrInsertComputed**](./src/getOrInsertComputed.ts): The value of a key of a Map, a WeakMap or an object. When the key is not there, `create` makes the value and it is stored first. A key whose value is `undefined` is there. Of an object only own properties are read and written, so `'constructor'` and `'__proto__'` are keys as any other.
 - [**getOwnProperty**](./src/getOwnProperty.ts): The value of an own property, or `undefined` where the object has no such property of its own: `'constructor'` and `'toString'` are not found on every object.
 - [**getPrototypeChain**](./src/getPrototypeChain.ts): The prototypes of an object, the nearest first: prototype objects, not classes. With `includeSelf`, the object comes before them.
 - [**getSuperClass**](./src/getSuperClass.ts): The superclass of a class, or of the class of a prototype or an instance. `undefined` where there is none: for `Object`, a plain object, a class that extends `null` and an object that has no class.
-- [**hasOwn**](./src/hasOwn.ts): `Object.hasOwn`, as a guard of the key. For a record of any string key it is a plain boolean: there, a key that is missing now is still a key.
+- [**hasOwn**](./src/hasOwn.ts): `Object.hasOwn`, as a guard of the key. For an array and a record of any string or number key it is a plain boolean: there, a key that is missing now is still a key.
 - [**inheritPrototypeMembers**](./src/inheritPrototypeMembers.ts): Copies the members of the prototype of one class to that of another, but `constructor`, the given keys and what the target has. Only what the source itself declares is copied, not what it inherits. A copied method that reads a `#private` member of the source throws a TypeError on an instance of the target.
 - [**inheritStaticMembers**](./src/inheritStaticMembers.ts): Copies the static members of one class to another, but `prototype`, `name`, the given keys and what the target has. Only what the source itself declares is copied, not what it inherits. A copied method that reads a static `#private` member of the source through `this` throws a TypeError on the target.
 - [**isEnumerable**](./src/isEnumerable.ts): Whether the object has the property as its own and it is enumerable. Works for an object without a prototype.
-- [**keysOf**](./src/keysOf.ts): Same as Object.keys, with the keys typed as the string keys of T. A Map gives its keys.
 - [**omitUndefined**](./src/omitUndefined.ts): Returns a shallow copy of a given object without the properties whose value is `undefined`.
 - [**omitValues**](./src/omitValues.ts): Returns a shallow copy of a given object without the properties whose value is one of the given values.
 - [**setPropertyAttributes**](./src/setPropertyAttributes.ts): Sets the given attributes of own properties and leaves their other attributes and their value as they are. Throws a TypeError, with nothing set, for a key that is not own, for `writable` on an accessor and for a change that a property that is not configurable does not take.
-- [**valuesOf**](./src/valuesOf.ts): Same as Object.values, with a type-safe return value. A Map gives its values.
 - [**walkObject**](./src/walkObject.ts): Walks an object or array in depth: each value in it, a holder before what it holds, with the path to it. Of an object, the own enumerable string keys are walked. A value that is no object is a leaf, a function too. An object that is found at several places is walked at each. Only one that is inside itself is left out there.
 
 <!-- EXPORTS_END -->
@@ -43,7 +40,7 @@ npm install @bemoje/object
 
 ## Usage
 
-What works on a whole collection, as `filter`, `map`, `mapKeys` and `sortKeys`, is in `@bemoje/iter`.
+What works on a whole collection, as `filter`, `map`, `mapKeys`, `keysOf` and `entriesOf`, is in `@bemoje/iter`.
 
 ### Define Properties
 
@@ -169,14 +166,3 @@ getOrInsertComputed(namesByTeam, 'red', () => []).push('Ann')
 ```
 
 A Map, a WeakMap or an object, of which only own keys count.
-
-### Typed Helpers
-
-```ts
-import { keysOf, valuesOf, entriesOf } from '@bemoje/object'
-
-const obj = { name: 'Alice', age: 30 }
-keysOf(obj) // ['name', 'age']  (typed as ('name' | 'age')[])
-valuesOf(obj) // ['Alice', 30]
-entriesOf(obj) // [['name', 'Alice'], ['age', 30]]
-```

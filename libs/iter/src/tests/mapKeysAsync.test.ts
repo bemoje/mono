@@ -24,6 +24,9 @@ declare const set: Set<number>
 declare const record: { a: number; b: string }
 declare const user: User
 declare const iterable: Iterable<number>
+declare const later: Promise<{ a: number }>
+declare const stream: AsyncIterable<number>
+declare const anything: any
 declare const upper: (key: string) => string
 declare const upperLater: (key: string) => Promise<string>
 declare const toNumber: (key: string) => number
@@ -157,6 +160,37 @@ describe(mapKeysAsync.name, () => {
     expect(Object.getPrototypeOf(result)).toBe(Object.prototype)
   })
 
+  it('should take a number key as its string, with its value', async () => {
+    const numbered = { 1: 'one', 2: 'two' }
+    const result = await mapKeysAsync(numbered, async (key, value) => {
+      expectTypeOf(key).toEqualTypeOf<'1' | '2'>()
+      return value
+    })
+    expect(result).toEqual({ one: 'one', two: 'two' })
+    expectTypeOf(result).toEqualTypeOf<Record<string, string>>()
+  })
+
+  it('should take a mapper that gives a promise or a plain value', async () => {
+    const mapper = (key: string) => {
+      return key > 'a' ? Promise.resolve(key.toUpperCase()) : key.length
+    }
+    const mappedMap = await mapKeysAsync(new Map([['b', 2]]), mapper)
+    expect(mappedMap).toEqual(new Map([['B', 2]]))
+    expectTypeOf(mappedMap).toEqualTypeOf<Map<string | number, number>>()
+    const mappedObject = await mapKeysAsync({ a: true, b: false }, mapper)
+    expect(mappedObject).toEqual({ 1: true, B: false })
+    expectTypeOf(mappedObject).toEqualTypeOf<Record<string | number, boolean>>()
+  })
+
+  it('should not say that each key the mapper may give is there', async () => {
+    const result = await mapKeysAsync({ a: 1 }, async (key) => {
+      return key === 'a' ? 'x' : 'y'
+    })
+    expect(result).toEqual({ x: 1 })
+    expect(result.y).toBeUndefined()
+    expectTypeOf(result).toEqualTypeOf<{ x?: number; y?: number }>()
+  })
+
   describe('types', () => {
     it('should infer the result for each kind of collection', () => {
       typeOnly(() => {
@@ -166,7 +200,7 @@ describe(mapKeysAsync.name, () => {
         expectTypeOf(mapKeysAsync(ages, upper)).toEqualTypeOf<Promise<Map<string, number>>>()
         expectTypeOf(mapKeysAsync(record, upperLater)).toEqualTypeOf<Promise<Record<string, number | string>>>()
         expectTypeOf(mapKeysAsync(user, toUpperKey)).toEqualTypeOf<
-          Promise<{ A: number | string; B: number | string }>
+          Promise<{ A?: number | string; B?: number | string }>
         >()
       })
     })
@@ -204,12 +238,22 @@ describe(mapKeysAsync.name, () => {
       })
     })
 
+    it('should take any, which may be each kind', () => {
+      typeOnly(() => {
+        expectTypeOf(mapKeysAsync(anything, upper)).toEqualTypeOf<Promise<any>>()
+      })
+    })
+
     it('should refuse what it must', () => {
       typeOnly(() => {
         // @ts-expect-error an Iterable is not a Map or an object
         void mapKeysAsync(iterable, upper)
         // @ts-expect-error a generator is not a Map or an object
         void mapKeysAsync(generate(), upper)
+        // @ts-expect-error a Promise is to be awaited first
+        void mapKeysAsync(later, upper)
+        // @ts-expect-error an AsyncIterable is no plain object
+        void mapKeysAsync(stream, upper)
         // @ts-expect-error a string is not a Map or an object
         void mapKeysAsync('ab', upper)
         // @ts-expect-error a typed array is not a Map or an object

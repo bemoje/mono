@@ -138,6 +138,15 @@ describe(flatMapIterable.name, () => {
     expect(isClosed).toBe(true)
   })
 
+  it('should give an iterator that takes the native helpers', () => {
+    const result = flatMapIterable(['ab', 'c'], (word) => {
+      return word
+    })
+    expect(result.toArray()).toEqual(['a', 'b', 'c'])
+    expectTypeOf(result).toEqualTypeOf<IteratorObject<string, undefined>>()
+    expectTypeOf(result.take(1).toArray()).toEqualTypeOf<string[]>()
+  })
+
   describe('types', () => {
     it('should infer the result', () => {
       typeOnly(() => {
@@ -145,17 +154,17 @@ describe(flatMapIterable.name, () => {
           flatMapIterable(numbers, (value) => {
             return [String(value)]
           })
-        ).toEqualTypeOf<IterableIterator<string>>()
+        ).toEqualTypeOf<IteratorObject<string, undefined>>()
         expectTypeOf(
           flatMapIterable(numbers, (value) => {
             return new Set([value])
           })
-        ).toEqualTypeOf<IterableIterator<number>>()
+        ).toEqualTypeOf<IteratorObject<number, undefined>>()
         expectTypeOf(
           flatMapIterable(['ab'], (word) => {
             return word
           })
-        ).toEqualTypeOf<IterableIterator<string>>()
+        ).toEqualTypeOf<IteratorObject<string, undefined>>()
       })
     })
 
@@ -165,10 +174,10 @@ describe(flatMapIterable.name, () => {
           flatMapIterable([1, 2] as const, (value) => {
             return [value]
           })
-        ).toEqualTypeOf<IterableIterator<1 | 2>>()
-        expectTypeOf(flatMapIterable(set, toTexts)).toEqualTypeOf<IterableIterator<string>>()
-        expectTypeOf(flatMapIterable(generator, toTexts)).toEqualTypeOf<IterableIterator<string>>()
-        expectTypeOf(flatMapIterable('ab', toTexts)).toEqualTypeOf<IterableIterator<string>>()
+        ).toEqualTypeOf<IteratorObject<1 | 2, undefined>>()
+        expectTypeOf(flatMapIterable(set, toTexts)).toEqualTypeOf<IteratorObject<string, undefined>>()
+        expectTypeOf(flatMapIterable(generator, toTexts)).toEqualTypeOf<IteratorObject<string, undefined>>()
+        expectTypeOf(flatMapIterable('ab', toTexts)).toEqualTypeOf<IteratorObject<string, undefined>>()
       })
     })
 

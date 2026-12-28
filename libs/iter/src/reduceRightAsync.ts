@@ -1,4 +1,8 @@
+import type { AnyOnly } from './internal/AnyOnly'
 import type { Callback } from './internal/Callback'
+import type { ObjectKey } from '@bemoje/types/ObjectKey'
+import type { ObjectValue } from '@bemoje/types/ObjectValue'
+import type { PlainObject } from './internal/PlainObject'
 import { kindOf } from './internal/kindOf'
 import { reduceWithAsync } from './internal/reduceWithAsync'
 import { reverseIterable } from './core/reverseIterable'
@@ -6,6 +10,19 @@ import { reverseIterable } from './core/reverseIterable'
 /**
  * Reduces to one value from the last to the first with an awaited reducer. For an array, a Map, a Set or a plain object.
  */
+export function reduceRightAsync<T>(collection: AnyOnly<T>, reducer: Callback): Promise<T>
+export function reduceRightAsync<T, R>(
+  collection: AnyOnly<T>,
+  reducer: (
+    accumulator: R,
+    value: NoInfer<T>,
+    key: NoInfer<T>,
+    collection: NoInfer<T>,
+    ctx: { stop: () => void }
+    // eslint-disable-next-line @typescript-eslint/max-params
+  ) => R | PromiseLike<R>,
+  initial: R
+): Promise<R>
 export function reduceRightAsync<T>(
   array: readonly T[],
   reducer: (
@@ -70,22 +87,22 @@ export function reduceRightAsync<T, R>(
   initial: R
 ): Promise<R>
 export function reduceRightAsync<T extends object>(
-  object: T & { [Symbol.iterator]?: never },
+  object: PlainObject<T>,
   reducer: (
-    accumulator: T[keyof T & string],
-    value: T[keyof T & string],
-    key: keyof T & string,
+    accumulator: ObjectValue<T>,
+    value: ObjectValue<T>,
+    key: ObjectKey<T>,
     object: T,
     ctx: { stop: () => void }
     // eslint-disable-next-line @typescript-eslint/max-params
-  ) => T[keyof T & string] | PromiseLike<T[keyof T & string]>
-): Promise<T[keyof T & string]>
+  ) => ObjectValue<T> | PromiseLike<ObjectValue<T>>
+): Promise<ObjectValue<T>>
 export function reduceRightAsync<T extends object, R>(
-  object: T & { [Symbol.iterator]?: never },
+  object: PlainObject<T>,
   reducer: (
     accumulator: R,
-    value: T[keyof T & string],
-    key: keyof T & string,
+    value: ObjectValue<T>,
+    key: ObjectKey<T>,
     object: T,
     ctx: { stop: () => void }
     // eslint-disable-next-line @typescript-eslint/max-params

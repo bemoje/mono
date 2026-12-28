@@ -1,11 +1,12 @@
-import { flatMapSequentially } from '../internal/flatMapSequentially'
-
 /**
  * Maps each value to several and gives them one after another, lazily, one at a time as they are asked for.
  */
-export function flatMapAsyncIterable<T, R>(
+export async function* flatMapAsyncIterable<T, R>(
   iterable: AsyncIterable<T>,
   mapper: (value: T, index: number) => Iterable<R> | PromiseLike<Iterable<R>>
-): AsyncIterableIterator<R> {
-  return flatMapSequentially(iterable, mapper)
+): AsyncIterableIterator<Awaited<R>> {
+  let index = 0
+  for await (const value of iterable) {
+    yield* await mapper(value, index++)
+  }
 }

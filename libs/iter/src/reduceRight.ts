@@ -1,4 +1,8 @@
+import type { AnyOnly } from './internal/AnyOnly'
 import type { Callback } from './internal/Callback'
+import type { ObjectKey } from '@bemoje/types/ObjectKey'
+import type { ObjectValue } from '@bemoje/types/ObjectValue'
+import type { PlainObject } from './internal/PlainObject'
 import { KINDS } from './internal/KINDS'
 import { kindOf } from './internal/kindOf'
 import { reduceWith } from './internal/reduceWith'
@@ -7,6 +11,12 @@ import { reverseIterable } from './core/reverseIterable'
 /**
  * Reduces to one value from the last to the first, as `Array.prototype.reduceRight`. For an array, a Map, a Set or a plain object.
  */
+export function reduceRight<T>(collection: AnyOnly<T>, reducer: Callback): T
+export function reduceRight<T, R>(
+  collection: AnyOnly<T>,
+  reducer: (accumulator: R, value: NoInfer<T>, key: NoInfer<T>, collection: NoInfer<T>) => R,
+  initial: R
+): R
 export function reduceRight<T>(
   array: readonly T[],
   reducer: (accumulator: T, value: T, index: number, array: readonly T[]) => T
@@ -35,17 +45,12 @@ export function reduceRight<T, R>(
   initial: R
 ): R
 export function reduceRight<T extends object>(
-  object: T & { [Symbol.iterator]?: never },
-  reducer: (
-    accumulator: T[keyof T & string],
-    value: T[keyof T & string],
-    key: keyof T & string,
-    object: T
-  ) => T[keyof T & string]
-): T[keyof T & string]
+  object: PlainObject<T>,
+  reducer: (accumulator: ObjectValue<T>, value: ObjectValue<T>, key: ObjectKey<T>, object: T) => ObjectValue<T>
+): ObjectValue<T>
 export function reduceRight<T extends object, R>(
-  object: T & { [Symbol.iterator]?: never },
-  reducer: (accumulator: R, value: T[keyof T & string], key: keyof T & string, object: T) => R,
+  object: PlainObject<T>,
+  reducer: (accumulator: R, value: ObjectValue<T>, key: ObjectKey<T>, object: T) => R,
   initial: R
 ): R
 export function reduceRight(collection: object, reducer: Callback, ...initial: [] | [unknown]): unknown {

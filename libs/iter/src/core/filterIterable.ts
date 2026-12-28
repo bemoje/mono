@@ -6,14 +6,14 @@ import { iteratorOf } from '../internal/iteratorOf'
 export function filterIterable<T, S extends T>(
   iterable: Iterable<T>,
   predicate: (value: T, index: number) => value is S
-): IterableIterator<S>
+): IteratorObject<S, undefined>
 export function filterIterable<T>(
   iterable: Iterable<T>,
   predicate: (value: T, index: number) => boolean
-): IterableIterator<T>
+): IteratorObject<T, undefined>
 export function filterIterable<T>(
   iterable: Iterable<T>,
   predicate: (value: T, index: number) => boolean
-): IterableIterator<T> {
+): IteratorObject<T, undefined> {
   return iteratorOf(iterable).filter(predicate)
 }

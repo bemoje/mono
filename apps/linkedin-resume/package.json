@@ -35,6 +35,7 @@
   "devDependencies": {
     "@bemoje/config": "workspace:^",
     "@bemoje/fn": "workspace:^",
+    "@bemoje/iter": "workspace:^",
     "@bemoje/node": "workspace:^",
     "@bemoje/object": "workspace:^",
     "@bemoje/os": "workspace:^",

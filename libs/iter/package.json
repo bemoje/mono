@@ -34,12 +34,14 @@
     ".": "./src/index.ts",
     "./concat": "./src/concat.ts",
     "./countValues": "./src/countValues.ts",
+    "./entriesOf": "./src/entriesOf.ts",
     "./every": "./src/every.ts",
     "./filter": "./src/filter.ts",
     "./filterAsync": "./src/filterAsync.ts",
     "./filterKeys": "./src/filterKeys.ts",
     "./filterKeysAsync": "./src/filterKeysAsync.ts",
     "./find": "./src/find.ts",
+    "./findIndex": "./src/findIndex.ts",
     "./findIndices": "./src/findIndices.ts",
     "./findKey": "./src/findKey.ts",
     "./findLast": "./src/findLast.ts",
@@ -50,6 +52,7 @@
     "./forEachAsync": "./src/forEachAsync.ts",
     "./indexOf": "./src/indexOf.ts",
     "./keyOf": "./src/keyOf.ts",
+    "./keysOf": "./src/keysOf.ts",
     "./lastKeyOf": "./src/lastKeyOf.ts",
     "./map": "./src/map.ts",
     "./mapAsync": "./src/mapAsync.ts",
@@ -66,11 +69,15 @@
     "./sortByAsync": "./src/sortByAsync.ts",
     "./sortKeys": "./src/sortKeys.ts",
     "./toObject": "./src/toObject.ts",
+    "./valuesOf": "./src/valuesOf.ts",
     "./AsyncSortOptions": "./src/types/AsyncSortOptions.ts",
     "./RankOf": "./src/types/RankOf.ts",
     "./SortKey": "./src/types/SortKey.ts",
     "./SortKeys": "./src/types/SortKeys.ts",
     "./SortOrder": "./src/types/SortOrder.ts",
     "./Sortable": "./src/types/Sortable.ts"
+  },
+  "dependencies": {
+    "@bemoje/types": "workspace:^"
   }
 }

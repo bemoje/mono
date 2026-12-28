@@ -13,13 +13,14 @@ const typeOnly = (check: () => unknown) => {
 declare const numbers: number[]
 declare const set: Set<number>
 declare const generator: Generator<number>
+declare const compare: () => number
 declare const compareText: (a: number, b: number) => string
 declare const compareLater: (a: number, b: number) => Promise<number>
 
 describe(sortIterable.name, () => {
   it('examples', () => {
     expect(() => {
-      assert.deepStrictEqual(sortIterable(new Set([3, 1, 2])), [1, 2, 3], 'ascending')
+      assert.deepStrictEqual(sortIterable(new Set(['c', 'a', 'b'])), ['a', 'b', 'c'], 'ascending')
       assert.deepStrictEqual(
         sortIterable([3, 1, 2], (a, b) => {
           return b - a
@@ -27,7 +28,7 @@ describe(sortIterable.name, () => {
         [3, 2, 1],
         'by a comparator'
       )
-      assert.deepStrictEqual(sortIterable([10, 9, 1]), [1, 10, 9], 'by the string of each value')
+      assert.deepStrictEqual(sortIterable([true, 'b', null]), ['b', null, true], 'by the string of each value')
     }).not.toThrow()
   })
   it('should order the values by the comparator', () => {
@@ -43,6 +44,7 @@ describe(sortIterable.name, () => {
     ).toEqual(['a', 'bb', 'ccc'])
   })
   it('should order as toSorted does with no comparator', () => {
+    // @ts-expect-error numbers need a comparator, but the order is the native one
     expect(sortIterable([10, 9, 1])).toEqual([1, 10, 9])
     expect(sortIterable(['b', undefined, 'a'])).toEqual(['a', 'b', undefined])
   })
@@ -61,11 +63,11 @@ describe(sortIterable.name, () => {
     expect(ids).toEqual(['b', 'd', 'a', 'c'])
   })
   it('should give a new array and leave the input unchanged', () => {
-    const input = [3, 1, 2]
+    const input = ['c', 'a', 'b']
     const result = sortIterable(input)
     expect(result).not.toBe(input)
-    expect(input).toEqual([3, 1, 2])
-    const one = [1]
+    expect(input).toEqual(['c', 'a', 'b'])
+    const one = ['a']
     expect(sortIterable(one)).not.toBe(one)
   })
   it('should handle an empty input', () => {
@@ -75,7 +77,7 @@ describe(sortIterable.name, () => {
   describe('types', () => {
     it('should infer the result', () => {
       typeOnly(() => {
-        expectTypeOf(sortIterable(numbers)).toEqualTypeOf<number[]>()
+        expectTypeOf(sortIterable(['b', undefined, null])).toEqualTypeOf<(string | null | undefined)[]>()
         expectTypeOf(
           sortIterable(numbers, (a, b) => {
             return a - b
@@ -86,9 +88,9 @@ describe(sortIterable.name, () => {
 
     it('should take each input form', () => {
       typeOnly(() => {
-        expectTypeOf(sortIterable([2, 1] as const)).toEqualTypeOf<(2 | 1)[]>()
-        expectTypeOf(sortIterable(set)).toEqualTypeOf<number[]>()
-        expectTypeOf(sortIterable(generator)).toEqualTypeOf<number[]>()
+        expectTypeOf(sortIterable(['b', 'a'] as const)).toEqualTypeOf<('a' | 'b')[]>()
+        expectTypeOf(sortIterable(set, compare)).toEqualTypeOf<number[]>()
+        expectTypeOf(sortIterable(generator, compare)).toEqualTypeOf<number[]>()
         expectTypeOf(sortIterable('ba')).toEqualTypeOf<string[]>()
       })
     })
@@ -107,12 +109,18 @@ describe(sortIterable.name, () => {
       typeOnly(() => {
         // @ts-expect-error a number is not iterable
         sortIterable(1)
+        // @ts-expect-error numbers need a comparator
+        sortIterable(numbers)
+        // @ts-expect-error Dates need a comparator
+        sortIterable([new Date()])
+        // @ts-expect-error objects need a comparator
+        sortIterable([{ x: 1 }])
         // @ts-expect-error the comparator gives a number
         sortIterable(numbers, compareText)
         // @ts-expect-error a comparator is never awaited
         sortIterable(numbers, compareLater)
         // @ts-expect-error it takes no options
-        sortIterable(numbers, undefined, { concurrency: 2 })
+        sortIterable(numbers, compare, { concurrency: 2 })
       })
     })
   })

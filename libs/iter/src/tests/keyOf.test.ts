@@ -24,6 +24,9 @@ declare const set: Set<number>
 declare const record: { a: number; b: string }
 declare const user: User
 declare const iterable: Iterable<number>
+declare const later: Promise<{ a: number }>
+declare const stream: AsyncIterable<number>
+declare const anything: any
 
 function* generate() {
   yield 1
@@ -75,10 +78,17 @@ describe(keyOf.name, () => {
   })
 
   it('should look only at the own string keys of an object, __proto__ among them', () => {
-    expect(keyOf(Object.create({ inherited: 1 }) as { inherited?: number }, 1)).toBeUndefined()
+    expect(keyOf(Object.assign(Object.create(null) as object, { a: 1 }), 1)).toBe('a')
     expect(keyOf({ [Symbol('s')]: 1, a: 2 } as { a: number }, 1)).toBeUndefined()
     const withProto = JSON.parse('{"b":1,"__proto__":0,"a":2}') as Record<string, number>
     expect(keyOf(withProto, 0)).toBe('__proto__')
+  })
+
+  it('should take a number key as its string, with its value', () => {
+    const numbered = { 1: 'one', 2: 'two' }
+    const result = keyOf(numbered, 'two')
+    expect(result).toBe('2')
+    expectTypeOf(result).toEqualTypeOf<'1' | '2' | undefined>()
   })
 
   describe('types', () => {
@@ -92,6 +102,12 @@ describe(keyOf.name, () => {
       })
     })
 
+    it('should take any, which may be each kind', () => {
+      typeOnly(() => {
+        expectTypeOf(keyOf(anything, 1)).toBeAny()
+      })
+    })
+
     it('should refuse what it must', () => {
       typeOnly(() => {
         // @ts-expect-error an array is not a Map or an object
@@ -102,6 +118,10 @@ describe(keyOf.name, () => {
         keyOf(iterable, 1)
         // @ts-expect-error a generator is not a Map or an object
         keyOf(generate(), 1)
+        // @ts-expect-error a Promise is to be awaited first
+        keyOf(later, 1)
+        // @ts-expect-error an AsyncIterable is no plain object
+        keyOf(stream, 1)
         // @ts-expect-error a string is not a Map or an object
         keyOf('ab', 'a')
         // @ts-expect-error a typed array is not a Map or an object

@@ -1,6 +1,6 @@
 import type { Command } from './Command'
 import type { ICommand } from './types/ICommand'
-import { valuesOf } from '@bemoje/object/valuesOf'
+import { valuesOf } from '@bemoje/iter/valuesOf'
 
 /**
  * Finds subcommand by name or alias

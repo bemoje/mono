@@ -1,5 +1,10 @@
+import type { AnyOnly } from './internal/AnyOnly'
 import type { Callback } from './internal/Callback'
+import type { ObjectKey } from '@bemoje/types/ObjectKey'
+import type { ObjectValue } from '@bemoje/types/ObjectValue'
 import type { Pair } from './internal/Pair'
+import type { PlainObject } from './internal/PlainObject'
+import type { Subset } from './internal/Subset'
 import { KINDS } from './internal/KINDS'
 import { flatMapArrayAsync } from './core/flatMapArrayAsync'
 import { flatMapIterableAsync } from './core/flatMapIterableAsync'
@@ -9,6 +14,11 @@ import { onPair } from './internal/onPair'
 /**
  * A new collection of everything the awaited mapper gives for each value: pairs for a Map and an object. For an array, a Map, a Set or a plain object. `flatMapAsync.iterable` takes that.
  */
+export function flatMapAsync<T>(
+  collection: AnyOnly<T>,
+  mapper: Callback,
+  options?: { concurrency?: number }
+): Promise<T>
 export function flatMapAsync<T, R>(
   array: readonly T[],
   mapper: (value: T, index: number, array: readonly T[]) => Iterable<R> | PromiseLike<Iterable<R>>,
@@ -29,14 +39,14 @@ export function flatMapAsync<T, R>(
   options?: { concurrency?: number }
 ): Promise<Set<R>>
 export function flatMapAsync<T extends object, K2 extends PropertyKey, V2>(
-  object: T & { [Symbol.iterator]?: never },
+  object: PlainObject<T>,
   mapper: (
-    value: T[keyof T & string],
-    key: keyof T & string,
+    value: ObjectValue<T>,
+    key: ObjectKey<T>,
     object: T
   ) => Iterable<readonly [K2, V2]> | PromiseLike<Iterable<readonly [K2, V2]>>,
   options?: { concurrency?: number }
-): Promise<{ [K in K2]: V2 }>
+): Promise<Subset<{ [K in K2]: V2 }>>
 export async function flatMapAsync(
   collection: object,
   mapper: Callback,

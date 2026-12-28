@@ -1,3 +1,5 @@
+import type { AnyOnly } from './internal/AnyOnly'
+import type { PlainObject } from './internal/PlainObject'
 import { KINDS } from './internal/KINDS'
 import { concatAsyncIterables } from './core/concatAsyncIterables'
 import { concatIterables } from './core/concatIterables'
@@ -6,6 +8,7 @@ import { kindOf } from './internal/kindOf'
 /**
  * One new collection of several of one kind. A later key is over an earlier one. Collections of different element types give the union. For an array, a Map, a Set or a plain object. `concat.iterables` and `concat.asyncIterables` take those.
  */
+export function concat<T>(first: AnyOnly<T>, ...rest: NoInfer<T>[]): T
 export function concat<T>(first: readonly T[], ...rest: (readonly T[])[]): T[]
 export function concat<F, R extends unknown[]>(
   first: readonly F[],
@@ -21,19 +24,10 @@ export function concat<F, R extends unknown[]>(
   first: ReadonlySet<F>,
   ...rest: { [I in keyof R]: ReadonlySet<R[I]> }
 ): Set<F | R[number]>
-export function concat<A extends object, B extends object>(
-  first: A & { [Symbol.iterator]?: never },
-  second: B & { [Symbol.iterator]?: never }
-): { [K in keyof (A & B)]: (A & B)[K] }
-export function concat<A extends object, B extends object, C extends object>(
-  first: A & { [Symbol.iterator]?: never },
-  second: B & { [Symbol.iterator]?: never },
-  third: C & { [Symbol.iterator]?: never }
-): { [K in keyof (A & B & C)]: (A & B & C)[K] }
-export function concat<T extends object>(
-  first: T & { [Symbol.iterator]?: never },
-  ...rest: (T & { [Symbol.iterator]?: never })[]
-): T
+export function concat<A extends object, R extends object[]>(
+  first: PlainObject<A>,
+  ...rest: { [I in keyof R]: PlainObject<R[I]> }
+): Merged<[A, ...R]>
 export function concat(first: object, ...rest: object[]): unknown {
   const kind = kindOf('concat', concat, first)
   if (kind === KINDS.array) {
@@ -47,3 +41,40 @@ export function concat(first: object, ...rest: object[]): unknown {
 }
 concat.iterables = concatIterables
 concat.asyncIterables = concatAsyncIterables
+
+/** The objects of a tuple in one, a later one over an earlier one. Any number of a list may be there. */
+type Merged<Objects extends unknown[], Into = Record<never, never>> = Objects extends [infer First, ...infer Rest]
+  ? Merged<Rest, Over<First, Into>>
+  : Objects extends []
+    ? Into
+    : Over<Partial<Objects[number]>, Into>
+
+/** As `{ ...Below, ...Top }`, with no symbol key, for each member of a union. */
+type Over<Top, Below> = 0 extends 1 & Top
+  ? Top
+  : Below extends unknown
+    ? Top extends unknown
+      ? Flat<Uncovered<Below, Top, RequiredKey<Top>> & Covering<Top, keyof Below, RequiredKey<Top>>>
+      : never
+    : never
+
+/**
+ * What is seen of an object below another: a key that the other always has is gone, one it may lack has both types. The
+ * keys are handed over, here and in `Covering`: found anew for each key, they take quadratic time on a large object.
+ */
+type Uncovered<Below, Top, TopAlways> = {
+  [K in keyof Below as K extends TopAlways ? never : Exclude<K, symbol>]: K extends keyof Top
+    ? Below[K] | Exclude<Top[K], undefined>
+    : Below[K]
+}
+
+/** What an object puts over the one below: all of it, but an optional key that `Uncovered` has. */
+type Covering<Top, BelowKey, TopAlways> = {
+  [
+    K in keyof Top as K extends TopAlways ? Exclude<K, symbol> : K extends BelowKey ? never : Exclude<K, symbol>
+  ]: Top[K]
+}
+
+type RequiredKey<T> = keyof { [K in keyof T as Record<never, never> extends Pick<T, K> ? never : K]: T[K] }
+
+type Flat<T> = { -readonly [K in keyof T]: T[K] }

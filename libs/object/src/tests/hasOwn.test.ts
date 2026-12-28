@@ -59,5 +59,22 @@ describe(hasOwn.name, () => {
       }
       expect(counts).toEqual({ a: 1 })
     })
+
+    it('should leave the key of a record of any number key, and of an array, as it is, also where it is missing', () => {
+      const names: Record<number, string> = {}
+      const id: number = 1
+      if (!hasOwn(names, id)) {
+        expectTypeOf(id).toEqualTypeOf<number>()
+        names[id] = 'Ann'
+      }
+      expect(names).toEqual({ 1: 'Ann' })
+      const words = ['a']
+      if (!hasOwn(words, id)) {
+        expectTypeOf(id).toEqualTypeOf<number>()
+        words[id] = 'b'
+      }
+      expect(words).toEqual(['a', 'b'])
+      expectTypeOf(hasOwn(names, id)).toEqualTypeOf<boolean>()
+    })
   })
 })

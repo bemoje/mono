@@ -178,6 +178,12 @@ describe(camelCaseKeys.name, () => {
     expect(result).toStrictEqual({ proto: { p: 1 } })
   })
 
+  it('should throw for an instance of a class', () => {
+    expect(() => {
+      return camelCaseKeys(new Date())
+    }).toThrow(TypeError)
+  })
+
   it('should not compile for a Map, an array or another iterable, and throw for the last two', () => {
     // @ts-expect-error a Map
     camelCaseKeys(new Map([['Berth length', 12]]))

@@ -24,6 +24,9 @@ declare const set: Set<number>
 declare const record: { a: number; b: string }
 declare const user: User
 declare const iterable: Iterable<number>
+declare const later: Promise<{ a: number }>
+declare const stream: AsyncIterable<number>
+declare const anything: any
 declare const keep: () => boolean
 declare const giveText: () => string
 
@@ -146,10 +149,20 @@ describe(findLastKey.name, () => {
     const isTwo = (value: number) => {
       return value === 2
     }
-    expect(findLastKey(Object.create({ inherited: 2 }) as { inherited: number }, isTwo)).toBeUndefined()
+    expect(findLastKey(Object.assign(Object.create(null) as object, { a: 2 }), isTwo)).toBe('a')
     expect(findLastKey({ [Symbol('s')]: 2, a: 1 } as { a: number }, isTwo)).toBeUndefined()
     const withProto = JSON.parse('{"b":1,"__proto__":2,"a":1}') as Record<string, number>
     expect(findLastKey(withProto, isTwo)).toBe('__proto__')
+  })
+
+  it('should take a number key as its string, with its value', () => {
+    const numbered = { 1: 'one', 2: 'two' }
+    const result = findLastKey(numbered, (value, key) => {
+      expectTypeOf(key).toEqualTypeOf<'1' | '2'>()
+      return value.endsWith('o')
+    })
+    expect(result).toBe('2')
+    expectTypeOf(result).toEqualTypeOf<'1' | '2' | undefined>()
   })
 
   describe('types', () => {
@@ -180,6 +193,12 @@ describe(findLastKey.name, () => {
       })
     })
 
+    it('should take any, which may be each kind', () => {
+      typeOnly(() => {
+        expectTypeOf(findLastKey(anything, keep)).toBeAny()
+      })
+    })
+
     it('should refuse what it must', () => {
       typeOnly(() => {
         // @ts-expect-error an array is not a Map or an object
@@ -190,6 +209,10 @@ describe(findLastKey.name, () => {
         findLastKey(iterable, keep)
         // @ts-expect-error a generator is not a Map or an object
         findLastKey(generate(), keep)
+        // @ts-expect-error a Promise is to be awaited first
+        findLastKey(later, keep)
+        // @ts-expect-error an AsyncIterable is no plain object
+        findLastKey(stream, keep)
         // @ts-expect-error a string is not a Map or an object
         findLastKey('ab', keep)
         // @ts-expect-error a typed array is not a Map or an object

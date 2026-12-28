@@ -28,6 +28,9 @@ declare const readonlySet: ReadonlySet<number>
 declare const record: { a: number; b: string }
 declare const user: User
 declare const iterable: Iterable<number>
+declare const later: Promise<{ a: number }>
+declare const stream: AsyncIterable<number>
+declare const anything: any
 declare const keep: () => boolean
 declare const note: () => void
 declare const noteLater: () => Promise<void>
@@ -127,6 +130,17 @@ describe(forEachAsync.name, () => {
     expect(forEachAsync.iterable).toBe(forEachInIterableAsync)
   })
 
+  it('should take a number key as its string, with its value', async () => {
+    const calls: ['1' | '2', string][] = []
+    await forEachAsync({ 1: 'one', 2: 'two' }, (value, key) => {
+      calls.push([key, value])
+    })
+    expect(calls).toEqual([
+      ['1', 'one'],
+      ['2', 'two'],
+    ])
+  })
+
   describe('types', () => {
     it('should infer the result for each kind of collection', () => {
       typeOnly(() => {
@@ -181,12 +195,26 @@ describe(forEachAsync.name, () => {
       })
     })
 
+    it('should take any, which may be each kind', () => {
+      typeOnly(() => {
+        expectTypeOf(forEachAsync(anything, note)).toEqualTypeOf<Promise<void>>()
+        void forEachAsync(anything, (value, key) => {
+          expectTypeOf(value).toBeAny()
+          expectTypeOf(key).toBeAny()
+        })
+      })
+    })
+
     it('should refuse what it must', () => {
       typeOnly(() => {
         // @ts-expect-error an Iterable has its own function
         void forEachAsync(iterable, note)
         // @ts-expect-error a generator has its own function
         void forEachAsync(generate(), note)
+        // @ts-expect-error a Promise is to be awaited first
+        void forEachAsync(later, note)
+        // @ts-expect-error an AsyncIterable is no plain object
+        void forEachAsync(stream, note)
         // @ts-expect-error a string has its own function
         void forEachAsync('ab', note)
         // @ts-expect-error a typed array has its own function

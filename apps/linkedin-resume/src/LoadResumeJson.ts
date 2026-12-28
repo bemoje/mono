@@ -1,7 +1,8 @@
 import { DIST_PATH } from './constants'
 import type { Resume } from './types/Resume'
-import { entriesOf } from '@bemoje/object/entriesOf'
+import { entriesOf } from '@bemoje/iter/entriesOf'
 import fs from 'fs-extra'
+import { getOwnProperty } from '@bemoje/object/getOwnProperty'
 import upath from 'upath'
 import { userConfigFile } from './userConfigFile'
 
@@ -31,7 +32,7 @@ export async function loadResumeJson(options?: { applyIgnoreRules?: boolean }): 
           : entries.filter((item) => {
               return !rules.some((rule) => {
                 return entriesOf(rule).every(([key, value]) => {
-                  return item[key] === value
+                  return getOwnProperty(item, key) === value
                 })
               })
             })

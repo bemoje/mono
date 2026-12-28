@@ -90,6 +90,41 @@ describe(kindOf.name, () => {
     }).toThrow(new TypeError('indexOf does not take a plain object.'))
   })
 
+  it('should refuse a Promise and say that it is to be awaited', () => {
+    expect(() => {
+      return kindOf('map', {}, Promise.resolve([1]))
+    }).toThrow(new TypeError('map takes an array, a Map, a Set or a plain object, not a Promise: await it first.'))
+  })
+
+  it('should refuse an object that is not plain and name its class', () => {
+    class Person {
+      name = 'Ann'
+    }
+    const refused: [object, string][] = [
+      [new Date(), 'an instance of Date'],
+      [new Person(), 'an instance of Person'],
+      [new WeakMap(), 'an instance of WeakMap'],
+      [
+        () => {
+          return 1
+        },
+        'an instance of Function',
+      ],
+      [new (class {})(), 'an object with another prototype'],
+      [Object.create({ inherited: 1 }) as object, 'an object with another prototype'],
+      [Object.create(Object.create(null) as object) as object, 'an object with another prototype'],
+    ]
+    for (const [object, word] of refused) {
+      expect(() => {
+        return kindOf('keyOf', {}, object, KEYED)
+      }).toThrow(new TypeError(`keyOf takes a Map or a plain object, not ${word}.`))
+    }
+  })
+
+  it('should take a plain object that has a key named constructor or then', () => {
+    expect(kindOf('map', {}, { constructor: 1, then: 2 })).toBe(KINDS.object)
+  })
+
   it('should call the function by the name it is given, not by the one a minifier leaves', () => {
     const m = () => {
       return undefined

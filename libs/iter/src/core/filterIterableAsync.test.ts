@@ -96,6 +96,52 @@ describe(filterIterableAsync.name, () => {
     expect(await Array.fromAsync(result)).toEqual([1, 2])
     expect(await Array.fromAsync(result)).toEqual([])
   })
+  it('should await each callback before the next value is read', async () => {
+    const log: string[] = []
+    function* source() {
+      for (const value of [1, 2]) {
+        log.push(`read${value}`)
+        yield value
+      }
+    }
+    await Array.fromAsync(
+      filterIterableAsync(source(), async (value) => {
+        log.push(`start${value}`)
+        await Promise.resolve()
+        log.push(`end${value}`)
+        return true
+      })
+    )
+    expect(log).toEqual(['read1', 'start1', 'end1', 'read2', 'start2', 'end2'])
+  })
+  it('should close its input when the reader stops early', async () => {
+    const closed: string[] = []
+    function* source() {
+      try {
+        yield* [1, 2]
+      } finally {
+        closed.push('closed')
+      }
+    }
+    const result = filterIterableAsync(source(), () => {
+      return true
+    })
+    await result.next()
+    await result.return?.()
+    expect(closed).toEqual(['closed'])
+  })
+  it('should hand the predicate a promise as it is, and give what it resolves to', async () => {
+    const result = await Array.fromAsync(
+      filterIterableAsync([Promise.resolve(1), Promise.resolve(2)], (promise) => {
+        expectTypeOf(promise).toEqualTypeOf<Promise<number>>()
+        return promise.then((value) => {
+          return value > 1
+        })
+      })
+    )
+    expect(result).toEqual([2])
+    expectTypeOf(result).toEqualTypeOf<number[]>()
+  })
 
   describe('types', () => {
     it('should infer the result', () => {

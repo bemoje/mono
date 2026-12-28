@@ -31,6 +31,9 @@ declare const mixedSet: Set<number | string>
 declare const record: { a: number; b: string }
 declare const user: User
 declare const iterable: Iterable<number>
+declare const later: Promise<{ a: number }>
+declare const stream: AsyncIterable<number>
+declare const anything: any
 declare const twice: (value: number) => number[]
 declare const toSet: (value: number) => Set<string>
 declare const toGenerator: (value: number) => Generator<boolean>
@@ -219,6 +222,25 @@ describe(flatMap.name, () => {
     expect([...result]).toEqual([1, 2, 3])
   })
 
+  it('should take a number key as its string, with its value', () => {
+    const numbered = { 1: 'one', 2: 'two' }
+    const result = flatMap(numbered, (value, key) => {
+      expectTypeOf(key).toEqualTypeOf<'1' | '2'>()
+      return [[value, key]]
+    })
+    expect(result).toEqual({ one: '1', two: '2' })
+    expectTypeOf(result).toEqualTypeOf<Record<string, '1' | '2'>>()
+  })
+
+  it('should not say that each key the mapper may give for an object is there', () => {
+    const result = flatMap({ a: 1, b: 2 }, (value, key) => {
+      return value > 1 ? [[key, value]] : []
+    })
+    expect(result).toEqual({ b: 2 })
+    expect(result.a).toBeUndefined()
+    expectTypeOf(result).toEqualTypeOf<{ a?: number; b?: number }>()
+  })
+
   describe('types', () => {
     it('should infer the result for each kind of collection', () => {
       typeOnly(() => {
@@ -230,8 +252,8 @@ describe(flatMap.name, () => {
         expectTypeOf(flatMap(subScores, swap)).toEqualTypeOf<Map<number, string>>()
         expectTypeOf(flatMap(numberSet, twice)).toEqualTypeOf<Set<number>>()
         expectTypeOf(flatMap(readonlySet, toSet)).toEqualTypeOf<Set<string>>()
-        expectTypeOf(flatMap(record, toPairs)).toEqualTypeOf<{ x: boolean }>()
-        expectTypeOf(flatMap(user, toPairs)).toEqualTypeOf<{ x: boolean }>()
+        expectTypeOf(flatMap(record, toPairs)).toEqualTypeOf<{ x?: boolean }>()
+        expectTypeOf(flatMap(user, toPairs)).toEqualTypeOf<{ x?: boolean }>()
       })
     })
 
@@ -264,12 +286,22 @@ describe(flatMap.name, () => {
       })
     })
 
+    it('should take any, which may be each kind', () => {
+      typeOnly(() => {
+        expectTypeOf(flatMap(anything, toPairs)).toBeAny()
+      })
+    })
+
     it('should refuse what it must', () => {
       typeOnly(() => {
         // @ts-expect-error an Iterable has its own function
         flatMap(iterable, twice)
         // @ts-expect-error a generator has its own function
         flatMap(generate(), twice)
+        // @ts-expect-error a Promise is to be awaited first
+        flatMap(later, twice)
+        // @ts-expect-error an AsyncIterable is no plain object
+        flatMap(stream, twice)
         // @ts-expect-error a string has its own function
         flatMap('ab', twice)
         // @ts-expect-error a typed array has its own function

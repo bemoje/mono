@@ -12,6 +12,9 @@ const typeOnly = (check: () => unknown) => {
 
 declare const generator: AsyncGenerator<number>
 declare const iterable: AsyncIterable<number>
+declare const texts: AsyncIterable<string | undefined>
+declare const objects: AsyncIterable<{ x: number }>
+declare const compare: () => number
 declare const compareText: (a: number, b: number) => string
 declare const compareLater: (a: number, b: number) => Promise<number>
 
@@ -24,7 +27,10 @@ describe(sortAsyncIterable.name, () => {
           yield 1
           yield 2
         }
-        assert.deepStrictEqual(await sortAsyncIterable(numbers()), [1, 2, 3], 'ascending')
+        async function* letters() {
+          yield* ['b', 'a']
+        }
+        assert.deepStrictEqual(await sortAsyncIterable(letters()), ['a', 'b'], 'ascending')
         assert.deepStrictEqual(
           await sortAsyncIterable(numbers(), (a, b) => {
             return b - a
@@ -46,7 +52,10 @@ describe(sortAsyncIterable.name, () => {
         return b - a
       })
     ).toEqual([3, 2, 1])
-    expect(await sortAsyncIterable(numbers())).toEqual([1, 2, 3])
+    async function* letters() {
+      yield* ['b', undefined, 'a']
+    }
+    expect(await sortAsyncIterable(letters())).toEqual(['a', 'b', undefined])
   })
   it('should handle an empty input', async () => {
     async function* none() {}
@@ -56,7 +65,7 @@ describe(sortAsyncIterable.name, () => {
   describe('types', () => {
     it('should infer the result', () => {
       typeOnly(() => {
-        expectTypeOf(sortAsyncIterable(generator)).toEqualTypeOf<Promise<number[]>>()
+        expectTypeOf(sortAsyncIterable(texts)).toEqualTypeOf<Promise<(string | undefined)[]>>()
         expectTypeOf(
           sortAsyncIterable(generator, (a, b) => {
             return a - b
@@ -67,7 +76,7 @@ describe(sortAsyncIterable.name, () => {
 
     it('should take each input form', () => {
       typeOnly(() => {
-        expectTypeOf(sortAsyncIterable(iterable)).toEqualTypeOf<Promise<number[]>>()
+        expectTypeOf(sortAsyncIterable(iterable, compare)).toEqualTypeOf<Promise<number[]>>()
       })
     })
 
@@ -84,13 +93,17 @@ describe(sortAsyncIterable.name, () => {
     it('should refuse what it must', () => {
       typeOnly(() => {
         // @ts-expect-error an array is no AsyncIterable
-        sortAsyncIterable([1])
+        sortAsyncIterable(['a'])
+        // @ts-expect-error numbers need a comparator
+        sortAsyncIterable(generator)
+        // @ts-expect-error objects need a comparator
+        sortAsyncIterable(objects)
         // @ts-expect-error the comparator gives a number
         sortAsyncIterable(generator, compareText)
         // @ts-expect-error a comparator is never awaited
         sortAsyncIterable(generator, compareLater)
         // @ts-expect-error it takes no options
-        sortAsyncIterable(generator, undefined, { concurrency: 2 })
+        sortAsyncIterable(generator, compare, { concurrency: 2 })
       })
     })
   })

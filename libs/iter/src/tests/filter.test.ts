@@ -29,6 +29,10 @@ declare const readonlySet: ReadonlySet<number>
 declare const record: { a: number; b: string }
 declare const user: User
 declare const iterable: Iterable<number>
+declare const later: Promise<{ a: number }>
+declare const stream: AsyncIterable<number>
+declare const anything: any
+declare const names: Record<number, string>
 declare const keep: () => boolean
 declare const keepLater: () => Promise<boolean>
 declare const isText: (value: unknown) => value is string
@@ -149,6 +153,44 @@ describe(filter.name, () => {
     expect(Object.getPrototypeOf(result)).toBe(Object.prototype)
   })
 
+  it('should take a number key as its string, with its value', () => {
+    const numbered = { 1: 'one', 2: 'two' }
+    const result = filter(numbered, (value, key) => {
+      expectTypeOf(key).toEqualTypeOf<'1' | '2'>()
+      return value.endsWith('o')
+    })
+    expect(result).toEqual({ 2: 'two' })
+    expectTypeOf(result).toEqualTypeOf<{ 1?: string; 2?: string }>()
+  })
+
+  it('should give a record for a record, with no undefined in its values', () => {
+    const counts: Record<string, number> = { a: 1, b: 2 }
+    const result: Record<string, number> = filter(counts, (value) => {
+      return value !== 1
+    })
+    expect(result).toEqual({ b: 2 })
+    expectTypeOf(
+      filter(counts, (value) => {
+        return value !== 1
+      })
+    ).toEqualTypeOf<Record<string, number>>()
+    const withKnownKey: { a: number; [key: string]: number } = { a: 1 }
+    const kept = filter(withKnownKey, (value) => {
+      return value !== 1
+    })
+    expect(kept.a).toBeUndefined()
+    expectTypeOf(kept.a).toEqualTypeOf<number | undefined>()
+  })
+
+  it('should narrow the values of a record by a type guard', () => {
+    const counts: Record<string, number | undefined> = { a: 1, b: undefined }
+    const result = filter(counts, (value) => {
+      return value !== undefined
+    })
+    expect(result).toEqual({ a: 1 })
+    expectTypeOf(result).toEqualTypeOf<Record<string, number>>()
+  })
+
   describe('types', () => {
     it('should infer the result for each kind of collection', () => {
       typeOnly(() => {
@@ -203,12 +245,28 @@ describe(filter.name, () => {
       })
     })
 
+    it('should give a record of number keys for one', () => {
+      typeOnly(() => {
+        expectTypeOf(filter(names, keep)).toEqualTypeOf<Record<number, string>>()
+      })
+    })
+
+    it('should take any, which may be each kind', () => {
+      typeOnly(() => {
+        expectTypeOf(filter(anything, keep)).toBeAny()
+      })
+    })
+
     it('should refuse what it must', () => {
       typeOnly(() => {
         // @ts-expect-error an Iterable has its own function
         filter(iterable, keep)
         // @ts-expect-error a generator has its own function
         filter(generate(), keep)
+        // @ts-expect-error a Promise is to be awaited first
+        filter(later, keep)
+        // @ts-expect-error an AsyncIterable is no plain object
+        filter(stream, keep)
         // @ts-expect-error a string has its own function
         filter('ab', keep)
         // @ts-expect-error a typed array has its own function

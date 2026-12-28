@@ -16,6 +16,7 @@ declare const numbered: [number, string][]
 declare const readonlyPairs: readonly (readonly ['a' | 'b', number])[]
 declare const map: Map<string, number>
 declare const record: Record<string, number>
+declare const anything: any
 declare const generator: Generator<[string, number]>
 
 describe(toObject.name, () => {
@@ -61,21 +62,57 @@ describe(toObject.name, () => {
     expect(toObject([])).toEqual({})
   })
 
+  it('should not say that a literal key is there', () => {
+    const ages = new Map<'ann' | 'bo', number>([['bo', 7]])
+    const result = toObject(ages)
+    expect(result.ann).toBeUndefined()
+    expectTypeOf(result).toEqualTypeOf<{ ann?: number; bo?: number }>()
+  })
+  it('should give each key the type of its value', () => {
+    const result = toObject([
+      ['a', 1],
+      ['b', 'x'],
+    ])
+    expect(result).toEqual({ a: 1, b: 'x' })
+    expectTypeOf(result).toEqualTypeOf<{ a?: number; b?: string }>()
+    const constant = toObject([
+      ['a', 1],
+      ['b', 'x'],
+      ['a', true],
+    ] as const)
+    expect(constant).toEqual({ a: true, b: 'x' })
+    expectTypeOf(constant).toEqualTypeOf<{ a?: 1 | true; b?: 'x' }>()
+  })
+
   describe('types', () => {
     it('should infer the result', () => {
       typeOnly(() => {
         expectTypeOf(toObject(pairs)).toEqualTypeOf<Record<string, number>>()
-        expectTypeOf(toObject(named)).toEqualTypeOf<Record<'name' | 'age', string | number>>()
-        expectTypeOf(toObject(numbered)).toEqualTypeOf<Record<string, string>>()
+        expectTypeOf(toObject(named)).toEqualTypeOf<{ name?: string | number; age?: string | number }>()
+        expectTypeOf(toObject(numbered)).toEqualTypeOf<Record<number, string>>()
       })
     })
 
     it('should take each input form', () => {
       typeOnly(() => {
-        expectTypeOf(toObject(readonlyPairs)).toEqualTypeOf<Record<'a' | 'b', number>>()
+        expectTypeOf(toObject(readonlyPairs)).toEqualTypeOf<{ a?: number; b?: number }>()
         expectTypeOf(toObject(map)).toEqualTypeOf<Record<string, number>>()
         expectTypeOf(toObject(Object.entries(record))).toEqualTypeOf<Record<string, number>>()
         expectTypeOf(toObject(generator)).toEqualTypeOf<Record<string, number>>()
+      })
+    })
+
+    it('should keep a symbol key, and make a key that is no property key a string', () => {
+      typeOnly(() => {
+        expectTypeOf(toObject(new Map<symbol, number>())).toEqualTypeOf<Record<symbol, number>>()
+        expectTypeOf(toObject(new Map<{ x: number }, number>())).toEqualTypeOf<Record<string, number>>()
+        expectTypeOf(toObject([[true, 'yes']])).toEqualTypeOf<Record<string, string>>()
+      })
+    })
+
+    it('should give values of any for any', () => {
+      typeOnly(() => {
+        expectTypeOf(toObject(anything).a).toBeAny()
       })
     })
 

@@ -29,7 +29,15 @@ declare const readonlySet: ReadonlySet<number>
 declare const record: { a: number; b: string }
 declare const user: User
 declare const iterable: Iterable<number>
+declare const later: Promise<{ a: number }>
+declare const stream: AsyncIterable<number>
+declare const anything: any
 declare const keep: () => boolean
+declare const isNumber: (value: unknown) => value is number
+declare const readonlyMixed: readonly (number | string)[]
+declare const readonlyMixedMap: ReadonlyMap<string, number | string>
+declare const readonlyMixedSet: ReadonlySet<number | string>
+declare const options: { a: number | string; b?: number }
 declare const keepLater: () => Promise<boolean>
 
 function* generate() {
@@ -129,6 +137,16 @@ describe(every.name, () => {
     expect(every.asyncIterable).toBe(everyInAsyncIterable)
   })
 
+  it('should take a number key as its string, with its value', () => {
+    const numbered = { 1: 'one', 2: 'two' }
+    const result = every(numbered, (value, key) => {
+      expectTypeOf(key).toEqualTypeOf<'1' | '2'>()
+      return value.length === 3
+    })
+    expect(result).toBe(true)
+    expectTypeOf(result).toEqualTypeOf<boolean>()
+  })
+
   describe('types', () => {
     it('should infer the result for each kind of collection', () => {
       typeOnly(() => {
@@ -174,12 +192,53 @@ describe(every.name, () => {
       })
     })
 
+    it('should narrow the collection by a type guard', () => {
+      typeOnly(() => {
+        if (every(mixed, isNumber)) {
+          expectTypeOf(mixed).toEqualTypeOf<number[]>()
+        } else {
+          expectTypeOf(mixed).toEqualTypeOf<(number | string)[]>()
+        }
+        if (every(readonlyMixed, isNumber)) {
+          expectTypeOf(readonlyMixed).toEqualTypeOf<readonly number[]>()
+        }
+        if (every(map, isNumber)) {
+          expectTypeOf(map).toEqualTypeOf<Map<string, number>>()
+        }
+        if (every(readonlyMixedMap, isNumber)) {
+          expectTypeOf(readonlyMixedMap).toEqualTypeOf<ReadonlyMap<string, number>>()
+        }
+        if (every(set, isNumber)) {
+          expectTypeOf(set).toEqualTypeOf<Set<number>>()
+        }
+        if (every(readonlyMixedSet, isNumber)) {
+          expectTypeOf(readonlyMixedSet).toEqualTypeOf<ReadonlySet<number>>()
+        }
+        if (every(options, isNumber)) {
+          expectTypeOf(options.a).toEqualTypeOf<number>()
+          expectTypeOf(options.b).toEqualTypeOf<number | undefined>()
+        } else {
+          expectTypeOf(options.a).toEqualTypeOf<number | string>()
+        }
+      })
+    })
+
+    it('should take any, which may be each kind', () => {
+      typeOnly(() => {
+        expectTypeOf(every(anything, keep)).toEqualTypeOf<boolean>()
+      })
+    })
+
     it('should refuse what it must', () => {
       typeOnly(() => {
         // @ts-expect-error an Iterable has its own function
         every(iterable, keep)
         // @ts-expect-error a generator has its own function
         every(generate(), keep)
+        // @ts-expect-error a Promise is to be awaited first
+        every(later, keep)
+        // @ts-expect-error an AsyncIterable is no plain object
+        every(stream, keep)
         // @ts-expect-error a string has its own function
         every('ab', keep)
         // @ts-expect-error a typed array has its own function

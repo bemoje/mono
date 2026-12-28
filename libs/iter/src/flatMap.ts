@@ -1,5 +1,10 @@
+import type { AnyOnly } from './internal/AnyOnly'
 import type { Callback } from './internal/Callback'
+import type { ObjectKey } from '@bemoje/types/ObjectKey'
+import type { ObjectValue } from '@bemoje/types/ObjectValue'
 import type { Pair } from './internal/Pair'
+import type { PlainObject } from './internal/PlainObject'
+import type { Subset } from './internal/Subset'
 import { KINDS } from './internal/KINDS'
 import { arrayOf } from './internal/arrayOf'
 import { flatMapAsyncIterable } from './core/flatMapAsyncIterable'
@@ -10,6 +15,7 @@ import { onPair } from './internal/onPair'
 /**
  * A new collection of everything the mapper gives for each value: pairs for a Map and an object. For an array, a Map, a Set or a plain object. `flatMap.iterable` and `flatMap.asyncIterable` take those.
  */
+export function flatMap<T>(collection: AnyOnly<T>, mapper: Callback): T
 export function flatMap<T, R>(
   array: readonly T[],
   mapper: (value: T, index: number, array: readonly T[]) => Iterable<R>
@@ -23,9 +29,9 @@ export function flatMap<T, R>(
   mapper: (value: T, key: T, set: ReadonlySet<T>) => Iterable<R>
 ): Set<R>
 export function flatMap<T extends object, K2 extends PropertyKey, V2>(
-  object: T & { [Symbol.iterator]?: never },
-  mapper: (value: T[keyof T & string], key: keyof T & string, object: T) => Iterable<readonly [K2, V2]>
-): { [K in K2]: V2 }
+  object: PlainObject<T>,
+  mapper: (value: ObjectValue<T>, key: ObjectKey<T>, object: T) => Iterable<readonly [K2, V2]>
+): Subset<{ [K in K2]: V2 }>
 export function flatMap(collection: object, mapper: Callback): unknown {
   const kind = kindOf('flatMap', flatMap, collection)
   if (kind === KINDS.array) {

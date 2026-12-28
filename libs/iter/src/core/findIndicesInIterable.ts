@@ -4,7 +4,7 @@
 export function* findIndicesInIterable<T>(
   iterable: Iterable<T>,
   predicate: (value: T, index: number) => boolean
-): IterableIterator<number> {
+): IteratorObject<number, undefined> {
   let index = 0
   for (const value of iterable) {
     if (predicate(value, index)) {

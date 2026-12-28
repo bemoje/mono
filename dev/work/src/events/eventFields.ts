@@ -11,7 +11,7 @@ import { QUESTION_KINDS } from './writtenEvent'
 import { SETTLED_HOWS } from './writtenEvent'
 import type { EventType } from './writtenEvent'
 import { isObject } from '@bemoje/is/isObject'
-import { keysOf } from '@bemoje/object/keysOf'
+import { keysOf } from '@bemoje/iter/keysOf'
 
 /** What a field holds: text, a whole number, a list of texts or of whole numbers. */
 type FieldKind = 'text' | 'number' | 'texts' | 'numbers'

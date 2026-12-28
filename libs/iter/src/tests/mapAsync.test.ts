@@ -29,6 +29,9 @@ declare const readonlySet: ReadonlySet<number>
 declare const record: { a: number; b: string }
 declare const user: User
 declare const iterable: Iterable<number>
+declare const later: Promise<{ a: number }>
+declare const stream: AsyncIterable<number>
+declare const anything: any
 declare const toText: () => string
 declare const identity: <T>(value: T) => T
 declare const stringify: (value: number | string) => string
@@ -205,6 +208,58 @@ describe(mapAsync.name, () => {
     expect(seen).toEqual([1, 1])
   })
 
+  it('should take a number key as its string, with its value', async () => {
+    const numbered = { 1: 'one', 2: 'two' }
+    const result = await mapAsync(numbered, async (value, key) => {
+      expectTypeOf(key).toEqualTypeOf<'1' | '2'>()
+      return value.length
+    })
+    expect(result).toEqual({ 1: 3, 2: 3 })
+    expectTypeOf(result).toEqualTypeOf<{ 1: number; 2: number }>()
+  })
+
+  it('should keep an optional key of an object optional, and leave out a symbol key', async () => {
+    const symbol = Symbol('s')
+    const options: { a?: number; readonly b: string; [symbol]: number } = { b: 'x', [symbol]: 1 }
+    const result = await mapAsync(options, (value) => {
+      return value !== undefined
+    })
+    expect(result).toEqual({ b: true })
+    expect(result.a).toBeUndefined()
+    expectTypeOf(result).toEqualTypeOf<{ a?: boolean; b: boolean }>()
+  })
+
+  it('should take a mapper that gives a promise or a plain value', async () => {
+    const mapper = (value: number) => {
+      return value > 1 ? Promise.resolve(`${value}`) : value
+    }
+    const mapped = await mapAsync([1, 2], mapper)
+    expect(mapped).toEqual([1, '2'])
+    expectTypeOf(mapped).toEqualTypeOf<(string | number)[]>()
+    const mappedMap = await mapAsync(new Map([['a', 2]]), mapper)
+    expect(mappedMap.get('a')).toBe('2')
+    expectTypeOf(mappedMap).toEqualTypeOf<Map<string, string | number>>()
+    const mappedSet = await mapAsync(new Set([1, 2]), mapper)
+    expect(mappedSet).toEqual(new Set([1, '2']))
+    expectTypeOf(mappedSet).toEqualTypeOf<Set<string | number>>()
+    const mappedObject = await mapAsync({ a: 2 }, mapper)
+    expect(mappedObject).toEqual({ a: '2' })
+    expectTypeOf(mappedObject).toEqualTypeOf<{ a: string | number }>()
+    const mappedIterable = await Array.fromAsync(mapAsync.iterable([1, 2], mapper))
+    expect(mappedIterable).toEqual([1, '2'])
+    expectTypeOf(mappedIterable).toEqualTypeOf<(string | number)[]>()
+  })
+
+  it('should take in place a mapper that gives a promise or a plain value', () => {
+    typeOnly(() => {
+      expectTypeOf(
+        mapAsync(numbers, (value) => {
+          return value > 1 ? Promise.resolve(toText()) : value
+        })
+      ).toEqualTypeOf<Promise<(string | number)[]>>()
+    })
+  })
+
   describe('types', () => {
     it('should infer the result for each kind of collection', () => {
       typeOnly(() => {
@@ -261,12 +316,22 @@ describe(mapAsync.name, () => {
       })
     })
 
+    it('should take any, which may be each kind', () => {
+      typeOnly(() => {
+        expectTypeOf(mapAsync(anything, toText)).toEqualTypeOf<Promise<any>>()
+      })
+    })
+
     it('should refuse what it must', () => {
       typeOnly(() => {
         // @ts-expect-error an Iterable has its own function
         void mapAsync(iterable, toText)
         // @ts-expect-error a generator has its own function
         void mapAsync(generate(), toText)
+        // @ts-expect-error a Promise is to be awaited first
+        void mapAsync(later, toText)
+        // @ts-expect-error an AsyncIterable is no plain object
+        void mapAsync(stream, toText)
         // @ts-expect-error a string has its own function
         void mapAsync('ab', toText)
         // @ts-expect-error a typed array has its own function

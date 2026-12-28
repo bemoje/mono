@@ -3,7 +3,8 @@ import { KINDS } from './KINDS'
 
 /**
  * The kind of a collection that the function `name` was given. Another iterable is refused, and the message names the
- * form of the function (`helper`) for it, `map.iterable`, if it has one; so is a kind that is not `taken`.
+ * form of the function (`helper`) for it, `map.iterable`, if it has one; so is an object that is not plain, such as a
+ * Promise or an instance of a class, and a kind that is not `taken`.
  */
 export function kindOf(
   name: string,
@@ -12,16 +13,20 @@ export function kindOf(
   taken: readonly Kind[] = Object.values(KINDS)
 ): Kind {
   const kind = findKind(collection)
-  if (!kind) {
-    throw new TypeError(iterableRefusal(name, helper, taken, !(Symbol.iterator in collection)))
+  if (kind && taken.includes(kind)) {
+    return kind
   }
-  if (!taken.includes(kind)) {
+  if (kind) {
     throw new TypeError(`${name} does not take ${kind.word}.`)
   }
-  return kind
+  throw new TypeError(
+    isIterable(collection)
+      ? iterableRefusal(name, helper, taken, !(Symbol.iterator in collection))
+      : `${name} takes ${wordsOf(taken)}, not ${wordOfInstance(collection)}.`
+  )
 }
 
-/** `undefined` for any other iterable, sync or async. */
+/** `undefined` for any other iterable, sync or async, and for an object that is not plain. */
 function findKind(collection: object): Kind | undefined {
   if (Array.isArray(collection)) {
     return KINDS.array
@@ -32,8 +37,25 @@ function findKind(collection: object): Kind | undefined {
   if (collection instanceof Set) {
     return KINDS.set
   }
-  const isIterable = Symbol.iterator in collection || Symbol.asyncIterator in collection
-  return isIterable ? undefined : KINDS.object
+  return !isIterable(collection) && isPlainObject(collection) ? KINDS.object : undefined
+}
+
+function isIterable(collection: object): boolean {
+  return Symbol.iterator in collection || Symbol.asyncIterator in collection
+}
+
+function isPlainObject(object: object): boolean {
+  const prototype: unknown = Object.getPrototypeOf(object)
+  return prototype === Object.prototype || prototype === null
+}
+
+/** 'an instance of Date' */
+function wordOfInstance(object: object): string {
+  if (object instanceof Promise) {
+    return 'a Promise: await it first'
+  }
+  const className = object.constructor?.name
+  return className && className !== 'Object' ? `an instance of ${className}` : 'an object with another prototype'
 }
 
 function iterableRefusal(name: string, helper: object, taken: readonly Kind[], isAsync: boolean): string {
