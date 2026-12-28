@@ -26,7 +26,10 @@ const UNWRITABLE_IN_NAME = /[\p{Cc}\p{Cs}\p{Noncharacter_Code_Point}\uFFFD]/u
  * @param sheets The rows of each worksheet by its name, written in the order of `Object.keys`: names that are whole
  * numbers, as `2024`, come first.
  */
-export async function writeExcelFile(filepath: string, sheets: Record<string, ExcelCell[][]>): Promise<void> {
+export async function writeExcelFile(
+  filepath: string,
+  sheets: Record<string, (ExcelCell | undefined)[][]>
+): Promise<void> {
   const worksheets = toWorksheets(sheets)
   const { default: writeXlsxFile } = await import('write-excel-file/node')
   // all of the content before any of it is on disk: a name that is refused leaves nothing behind
@@ -34,18 +37,29 @@ export async function writeExcelFile(filepath: string, sheets: Record<string, Ex
   await replaceFile(filepath, content)
 }
 
-function toWorksheets(sheets: Record<string, ExcelCell[][]>) {
+function toWorksheets(sheets: Record<string, (ExcelCell | undefined)[][]>) {
   const entries = Object.entries(sheets)
   // write-excel-file would write an empty Sheet1
   if (!entries.length) {
     throw new Error('No worksheets to write')
   }
-  return entries.map(([name, rows]) => {
-    assertSheetName(name)
-    assertRowsFit(name, rows)
-    const data = fillHoles(rows)
-    return { sheet: name, data, dateFormat: DATE_FORMAT, columns: toColumns(data) }
-  })
+  return entries
+    .map(([name, rows]) => {
+      return [
+        name,
+        rows.map((row) => {
+          return row?.map((cell) => {
+            return cell === undefined ? null : cell
+          })
+        }),
+      ] as const
+    })
+    .map(([name, rows]) => {
+      assertSheetName(name)
+      assertRowsFit(name, rows)
+      const data = fillHoles(rows)
+      return { sheet: name, data, dateFormat: DATE_FORMAT, columns: toColumns(data) }
+    })
 }
 
 // write-excel-file fails on a hole in a sparse array of rows

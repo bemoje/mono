@@ -9,7 +9,7 @@ describe('objSet', () => {
     const key: any = 'testKey'
     const value = 'testValue'
     const result = objSet(obj, key, value)
-    expect(result).toBe(value)
+    expect(result).toBe(obj)
     expect(obj[key]).toBe(value)
   })
 
@@ -18,7 +18,7 @@ describe('objSet', () => {
     const key: any = 'testKey'
     const value = 'newValue'
     const result = objSet(obj, key, value)
-    expect(result).toBe(value)
+    expect(result).toBe(obj)
     expect(obj[key]).toBe(value)
   })
 
@@ -27,7 +27,7 @@ describe('objSet', () => {
     const key: any = 123
     const value = 'testValue'
     const result = objSet(obj, key, value)
-    expect(result).toBe(value)
+    expect(result).toBe(obj)
     expect(obj[key]).toBe(value)
   })
 
@@ -36,7 +36,7 @@ describe('objSet', () => {
     const key: any = Symbol('testSymbol')
     const value = 'testValue'
     const result = objSet(obj, key, value)
-    expect(result).toBe(value)
+    expect(result).toBe(obj)
     expect(obj[key]).toBe(value)
   })
 })

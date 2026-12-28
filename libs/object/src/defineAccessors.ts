@@ -3,7 +3,7 @@ import type { AccessorDescriptor } from './types/AccessorDescriptor'
 /**
  * Define accessor properties (getter and setter) on an object with enhanced descriptor handling.
  */
-export function defineAccessors<T extends object, V = object>(
+export function defineAccessors<T extends object, V>(
   obj: T, //
   key: PropertyKey,
   des: AccessorDescriptor<V>

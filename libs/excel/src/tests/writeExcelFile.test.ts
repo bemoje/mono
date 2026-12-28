@@ -37,7 +37,7 @@ describe(writeExcelFile.name, () => {
     await fs.rm(dirpath, { recursive: true, force: true })
   })
 
-  async function writeAndRead(sheets: Record<string, ExcelCell[][]>) {
+  async function writeAndRead(sheets: Record<string, (ExcelCell | undefined)[][]>) {
     await writeExcelFile(filepath, sheets)
     return await readExcelFile(filepath)
   }
@@ -52,14 +52,16 @@ describe(writeExcelFile.name, () => {
     expect(await fs.readdir(dirpath)).toEqual([])
   }
 
-  it('should write text, numbers, booleans and null that read back the same', async () => {
+  it('should write text, numbers and booleans that read back the same, and null and undefined as an empty cell', async () => {
     const rows = [
       ['text', 'æøå 😀', '<a & "b">', '_x000D_', 'two\nlines'],
       [0, -1.5, 0.1 + 0.2, 1e21, Number.MAX_SAFE_INTEGER],
-      [true, false, null, 'last', null],
+      [true, false, null, 'last', undefined],
     ]
 
-    expect(await writeAndRead({ data: rows })).toEqual({ data: rows })
+    expect(await writeAndRead({ data: rows })).toEqual({
+      data: [rows[0], rows[1], [true, false, undefined, 'last', undefined]],
+    })
   })
 
   it('should write a date, to the millisecond, that reads back as the same Date', async () => {
@@ -160,11 +162,11 @@ describe(writeExcelFile.name, () => {
 
     expect(sheets).toEqual({
       empty: [
-        [null, null],
-        [null, 'a'],
+        [undefined, undefined],
+        [undefined, 'a'],
       ],
-      sparse: [[null], [null], ['a']],
-      sparseCells: [[null, null, 'b']],
+      sparse: [[undefined], [undefined], ['a']],
+      sparseCells: [[undefined, undefined, 'b']],
       none: [],
     })
   })
@@ -243,7 +245,16 @@ describe(writeExcelFile.name, () => {
     widest[MAX_COLUMNS - 1] = 'last'
 
     await expectRefused({ data: [[...widest, null]] }, 'More than 16384 columns in row 1')
-    expect(await writeAndRead({ data: [widest] })).toEqual({ data: [widest] })
+    expect(await writeAndRead({ data: [widest] })).toEqual({
+      data: [
+        [
+          ...Array.from({ length: MAX_COLUMNS - 1 }, () => {
+            return undefined
+          }),
+          'last',
+        ],
+      ],
+    })
   })
 
   it('should throw for more than 1048576 rows', async () => {

@@ -119,12 +119,12 @@ describe(readExcelFile.name, () => {
     expect(date).toEqual(new Date('2020-05-06T07:08:09Z'))
   })
 
-  it('should read a formula without a result and a formula that gives an empty text as null', async () => {
+  it('should read a formula without a result and a formula that gives an empty text as undefined', async () => {
     const formulaWithoutResult = { type: 'Formula', value: '1+1' } as const
     await fs.writeFile(filepath, await writeXlsxFile([[formulaWithoutResult, 'x']]).toBuffer())
 
-    expect(Object.values(await readExcelFile(filepath))).toEqual([[[null, 'x']]])
-    expect((await readExcelRow(1))[5]).toBeNull()
+    expect(Object.values(await readExcelFile(filepath))).toEqual([[[undefined, 'x']]])
+    expect((await readExcelRow(1))[5]).toBeUndefined()
   })
 
   it('should read a link as its text', async () => {
@@ -135,24 +135,29 @@ describe(readExcelFile.name, () => {
     expect((await readExcelRow(3))[1]).toBe('a b c')
   })
 
-  it('should read an error as null, typed or from a formula', async () => {
+  it('should read an error as undefined, typed or from a formula', async () => {
     const [, , fromFormula, typed] = await readExcelRow(1)
 
-    expect([fromFormula, typed]).toEqual([null, null])
+    expect([fromFormula, typed]).toEqual([undefined, undefined])
   })
 
-  it('should read merged cells as the value in the first and null in the others', async () => {
+  it('should read merged cells as the value in the first and undefined in the others', async () => {
     const { data } = await readFixture('excel.xlsx')
 
     // A6:B7 is merged: row 7 has nothing but cells of it, and is left out as an empty row at the end
     expect(data).toHaveLength(6)
-    expect(data![5]).toEqual(['merged', null, null, null, null, null, null, null])
+    expect(data![5]).toEqual([
+      'merged',
+      ...Array.from({ length: 7 }, () => {
+        return undefined
+      }),
+    ])
   })
 
-  it('should trim text, and read text of only spaces as null', async () => {
+  it('should trim text, and read text of only spaces as undefined', async () => {
     const [, , padded, onlySpaces] = await readExcelRow(3)
 
-    expect([padded, onlySpaces]).toEqual(['padded', null])
+    expect([padded, onlySpaces]).toEqual(['padded', undefined])
   })
 
   it('should read a line break that Excel wrote as CRLF as LF', async () => {
@@ -166,17 +171,27 @@ describe(readExcelFile.name, () => {
   it('should keep empty rows before and between rows with values, and leave out those at the end', async () => {
     const sheets = await writeAndRead({ data: [[], ['a'], [], ['b'], [], [null]] })
 
-    expect(sheets.data).toEqual([[null], ['a'], [null], ['b']])
+    expect(sheets.data).toEqual([[undefined], ['a'], [undefined], ['b']])
   })
 
-  it('should read an empty cell as null, with every row as long as the widest', async () => {
+  it('should read an empty cell as undefined, with every row as long as the widest', async () => {
     const sheets = await writeAndRead({ data: [['a'], [null, 'b', null, 'd'], ['e', 'f']] })
 
     expect(sheets.data).toEqual([
-      ['a', null, null, null],
-      [null, 'b', null, 'd'],
-      ['e', 'f', null, null],
+      ['a', undefined, undefined, undefined],
+      [undefined, 'b', undefined, 'd'],
+      ['e', 'f', undefined, undefined],
     ])
+  })
+
+  it('should give only the rows of the first worksheet with returnFirstSheet', async () => {
+    await writeExcelFile(filepath, { first: [['a', 1]], second: [['b']] })
+
+    expect(await readExcelFile(filepath, { returnFirstSheet: true })).toEqual([['a', 1]])
+    expect(await readExcelFile(filepath, { returnFirstSheet: false })).toEqual({
+      first: [['a', 1]],
+      second: [['b']],
+    })
   })
 
   it('should read a worksheet without values as no rows', async () => {
@@ -185,8 +200,8 @@ describe(readExcelFile.name, () => {
 
   it('should read a hidden worksheet', async () => {
     expect((await readFixture('excel.xlsx'))['2024']).toEqual([
-      [null, null],
-      [null, 1],
+      [undefined, undefined],
+      [undefined, 1],
     ])
   })
 

@@ -9,11 +9,10 @@ import { mapKeys } from 'es-toolkit/object/mapKeys'
  * The type differs for non-ASCII symbols, emoji and letters without case: `'Area m²'` becomes `areaM`, typed `areaM²`.
  *
  * @example
- * camelCaseKeys({ 'Berth length': 12, 'Member no.': 7 }) // { berthLength: 12, memberNo: 7 }
+ * camelCaseKeys({ 'one two': 'str', n: 5 }) // { oneTwo: string; n: number }
  */
 export function camelCaseKeys<T extends object>(
   obj: T & { [Symbol.iterator]?: never }
-  // the options with which the type splits words as the function does
 ): CamelCasedProperties<T, { splitOnNumbers: true; preserveLeadingUnderscores: false }> {
   const result = mapKeys(obj, (_value, key) => {
     return camelCase(key)

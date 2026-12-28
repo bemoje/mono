@@ -32,7 +32,7 @@ await writeExcelFile('people.xlsx', {
 const { people } = await readExcelFile('people.xlsx')
 ```
 
-A cell is a `string`, `number`, `boolean`, `Date` or `null`; for strings only, see `arrTableEachToString` of [`@bemoje/array`](https://www.npmjs.com/package/@bemoje/array).
+A cell is a `string`, `number`, `boolean` or `Date`. An empty cell is `undefined` when read, and `null` or `undefined` when written; for strings only, see `arrTableEachToString` of [`@bemoje/array`](https://www.npmjs.com/package/@bemoje/array).
 
 - **Text** is trimmed when read. When written, it loses control characters other than tabs and line breaks, and a CRLF in it reads back as LF.
 - **A `Date`** is UTC in the file: Excel shows its UTC time, and a time typed in Excel reads as that time in UTC. A cell with only a time, or a duration, counts from 1899-12-31 (from 1904-01-01 in a workbook with the 1904 date system). A date before 1900 reads back the same, but Excel shows it as `########`.

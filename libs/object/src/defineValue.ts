@@ -1,14 +1,13 @@
-import type { AccessorDescriptor } from './types/AccessorDescriptor'
-import type { ValueDescriptor } from './types/ValueDescriptor'
+import type { ValueDescriptorAttributes } from './types/ValueDescriptorAttributes'
 
 /**
  * Define a value property on an object with enhanced descriptor handling.
  */
-export function defineValue<T extends object, V = object>(
+export function defineValue<T extends object, V>(
   obj: T,
   key: PropertyKey,
   value: V,
-  des: ValueDescriptor<T> | AccessorDescriptor<T> = {}
+  des?: ValueDescriptorAttributes
 ) {
-  return Object.defineProperty<T>(obj, key, { configurable: true, value, enumerable: true, ...des })
+  return Object.defineProperty<T>(obj, key, { configurable: true, enumerable: true, ...des, value })
 }

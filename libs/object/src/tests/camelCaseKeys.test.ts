@@ -8,10 +8,7 @@ import { camelCaseKeys } from '../camelCaseKeys'
 describe(camelCaseKeys.name, () => {
   it('examples', () => {
     expect(() => {
-      assert.deepStrictEqual(camelCaseKeys({ 'Berth length': 12, 'Member no.': 7 }), {
-        berthLength: 12,
-        memberNo: 7,
-      })
+      assert.deepStrictEqual(camelCaseKeys({ 'one two': 'str', 'n': 5 }), { oneTwo: 'str', n: 5 })
     }).not.toThrow()
   })
 
@@ -96,6 +93,42 @@ describe(camelCaseKeys.name, () => {
     }>()
   })
 
+  it('should give, for each example key of CamelCase of type-fest and of the camelcase package, the key that its type says', () => {
+    // node_modules/type-fest/source/camel-case.d.ts
+    expectKey('foo-bar', 'fooBar')
+    expectKey('foo-BAR-baz', 'fooBarBaz')
+    expectKey('p2p_network', 'p2PNetwork')
+    expectKey('foo-bar:BAZ', 'fooBarBaz')
+    expectKey('foo-bar:baz', 'fooBarBaz')
+    expectKey('_foo_bar', 'fooBar')
+    expectKey('dry-run', 'dryRun')
+    expectKey('full_family_name', 'fullFamilyName')
+    expectKey('foo', 'foo')
+    expectKey('BAR', 'bar')
+    expectKey('QUZ_QUX', 'quzQux')
+    expectKey('OTHER-FIELD', 'otherField')
+    expectKey('_id', 'id')
+    expectKey('__typename', 'typename')
+    expectKey('FOO_BAR', 'fooBar')
+    // node_modules/camelcase/index.d.ts
+    expectKey('foo_bar', 'fooBar')
+    expectKey('Foo-Bar', 'fooBar')
+    expectKey('розовый_пушистый_единорог', 'розовыйПушистыйЕдинорог')
+    expectKey('foo bar', 'fooBar')
+    expectKey('--foo-bar', 'fooBar')
+    expectKey('foo-BAR', 'fooBar')
+    expectKey('foo2bar', 'foo2Bar')
+    expectKey('Textures_3d', 'textures3D')
+    expectKey('Textures_3D', 'textures3D')
+    expectKey('foo_2_bar', 'foo2Bar')
+    expectKey('b2b_registration', 'b2BRegistration')
+    expectKey('1a', '1A')
+    expectKey('1a.', '1A')
+    expectKey('lorem-ipsum', 'loremIpsum')
+    expectKey('__foo__', 'foo')
+    expectKey('--bar', 'bar')
+  })
+
   it('should keep non-ASCII letters', () => {
     const result = camelCaseKeys({ 'Båd længde': 1, 'Størrelse': 2, 'Æble-Øl': 3 })
     expect(result).toStrictEqual({ bådLængde: 1, størrelse: 2, æbleØl: 3 })
@@ -149,3 +182,15 @@ describe(camelCaseKeys.name, () => {
     camelCaseKeys(new Set(['Berth length']))
   })
 })
+
+/**
+ * Fails to compile unless `expected` is the key that the type of `camelCaseKeys` gives for `key`, and fails when run
+ * unless it is the key that the function gives.
+ */
+function expectKey<Key extends string>(
+  key: Key,
+  expected: keyof ReturnType<typeof camelCaseKeys<Record<Key, number>>>
+): void {
+  const row = { [key]: 1 } as Record<Key, number>
+  expect(Object.keys(camelCaseKeys(row))).toStrictEqual([expected])
+}
