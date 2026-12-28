@@ -39,6 +39,7 @@
     "./createGteValidator": "./src/createGteValidator.ts",
     "./createLtValidator": "./src/createLtValidator.ts",
     "./createLteValidator": "./src/createLteValidator.ts",
+    "./createValidator": "./src/createValidator.ts",
     "./ensureThat": "./src/ensureThat.ts",
     "./isArray": "./src/isArray.ts",
     "./isChar": "./src/isChar.ts",

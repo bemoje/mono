@@ -1,4 +1,4 @@
-import { isString } from 'es-toolkit/predicate'
+import { isString } from 'es-toolkit/predicate/isString'
 
 /**
  * Determine whether the input is a string array.

@@ -16,6 +16,7 @@
     "type-fest": "^6.0.3"
   },
   "dependencies": {
+    "@bemoje/object": "workspace:^",
     "@bemoje/types": "workspace:^",
     "es-toolkit": "^1.53.2"
   },
@@ -43,6 +44,8 @@
     "./thisProxy": "./src/thisProxy.ts",
     "./thisify": "./src/thisify.ts",
     "./transformReturnValue": "./src/transformReturnValue.ts",
+    "./tryCatch": "./src/tryCatch.ts",
+    "./tryCatchAsync": "./src/tryCatchAsync.ts",
     "./wrapMethods": "./src/wrapMethods.ts",
     "./DescriptorMethodType": "./src/types/DescriptorMethodType.ts",
     "./FunctionSpyOptions": "./src/types/FunctionSpyOptions.ts",

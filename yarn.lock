@@ -341,6 +341,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@bemoje/fn@workspace:libs/fn"
   dependencies:
+    "@bemoje/object": "workspace:^"
     "@bemoje/types": "workspace:^"
     es-toolkit: "npm:^1.53.2"
     tsup: "npm:^9.0.0"
