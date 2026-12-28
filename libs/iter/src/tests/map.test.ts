@@ -253,6 +253,12 @@ describe(map.name, () => {
         map(later, toText)
         // @ts-expect-error an AsyncIterable is no plain object
         map(stream, toText)
+        // @ts-expect-error a Date is no plain object
+        map(new Date(), toText)
+        // @ts-expect-error a function is no plain object
+        map(toText, toText)
+        // @ts-expect-error a class is no plain object
+        map(Date, toText)
         // @ts-expect-error a string has its own function
         map('ab', toText)
         // @ts-expect-error a typed array has its own function

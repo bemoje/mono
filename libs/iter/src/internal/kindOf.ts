@@ -16,13 +16,10 @@ export function kindOf(
   if (kind && taken.includes(kind)) {
     return kind
   }
-  if (kind) {
-    throw new TypeError(`${name} does not take ${kind.word}.`)
-  }
   throw new TypeError(
-    isIterable(collection)
+    !kind && isIterable(collection)
       ? iterableRefusal(name, helper, taken, !(Symbol.iterator in collection))
-      : `${name} takes ${wordsOf(taken)}, not ${wordOfInstance(collection)}.`
+      : `${name} takes ${wordsOf(taken)}, not ${kind?.word ?? wordOfInstance(collection)}.`
   )
 }
 
@@ -49,13 +46,15 @@ function isPlainObject(object: object): boolean {
   return prototype === Object.prototype || prototype === null
 }
 
-/** 'an instance of Date' */
+/** 'an instance of Date', and what to do where there is something to do. */
 function wordOfInstance(object: object): string {
   if (object instanceof Promise) {
     return 'a Promise: await it first'
   }
-  const className = object.constructor?.name
-  return className && className !== 'Object' ? `an instance of ${className}` : 'an object with another prototype'
+  const className: unknown = object.constructor?.name
+  const isNamed = typeof className === 'string' && className !== '' && className !== 'Object'
+  const word = isNamed ? `an instance of ${className}` : 'an object with another prototype'
+  return Object.keys(object).length > 0 ? `${word}: spread it for its own fields, { ...object }` : word
 }
 
 function iterableRefusal(name: string, helper: object, taken: readonly Kind[], isAsync: boolean): string {

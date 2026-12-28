@@ -161,6 +161,12 @@ describe(filterKeys.name, () => {
     })
     expect(prefixed).toEqual({})
     expectTypeOf(prefixed).toEqualTypeOf<Record<`x${string}`, number>>()
+    const patterned: Record<`x${string}`, number> = { x1: 1, x2: 2 }
+    const first = filterKeys(patterned, (key) => {
+      return key === 'x1'
+    })
+    expect(first).toEqual({ x1: 1 })
+    expectTypeOf(first).toEqualTypeOf<{ x1?: number }>()
   })
 
   it('should give a record for a record, with no undefined in its values', () => {

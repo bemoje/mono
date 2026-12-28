@@ -18,6 +18,8 @@ describe('ObjectValue', () => {
   it('should leave out the value of a symbol key', () => {
     expectTypeOf<ObjectValue<{ a: string; [symbol]: number }>>().toEqualTypeOf<string>()
     expectTypeOf<ObjectValue<{ [symbol]: number }>>().toBeNever()
+    expectTypeOf<ObjectValue<Record<symbol, number>>>().toBeNever()
+    expectTypeOf<ObjectValue<{ a: string } | Record<symbol, number>>>().toEqualTypeOf<string>()
   })
 
   it('should hold undefined for an optional key, which may be there with it', () => {
@@ -32,6 +34,7 @@ describe('ObjectValue', () => {
   it('should be the value of a record', () => {
     expectTypeOf<ObjectValue<Record<string, number>>>().toEqualTypeOf<number>()
     expectTypeOf<ObjectValue<Record<number, string>>>().toEqualTypeOf<string>()
+    expectTypeOf<ObjectValue<Record<`x${string}`, number>>>().toEqualTypeOf<number>()
   })
 
   it('should be any for any, and never for what has no known key', () => {

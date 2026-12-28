@@ -131,6 +131,18 @@ describe(flatMapAsyncIterable.name, () => {
       )
     ).toEqual([1, 1, 2, 2])
   })
+  it('should take a mapper that gives a promise of a list or a plain list, of different types', async () => {
+    const source = async function* () {
+      yield* [1, 2]
+    }
+    const result = await Array.fromAsync(
+      flatMapAsyncIterable(source(), (value) => {
+        return value > 1 ? Promise.resolve([`${value}`]) : [value]
+      })
+    )
+    expect(result).toEqual([1, '2'])
+    expectTypeOf(result).toEqualTypeOf<(string | number)[]>()
+  })
   it('should handle an empty input', async () => {
     expect(
       await collect(

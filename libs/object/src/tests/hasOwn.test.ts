@@ -76,5 +76,15 @@ describe(hasOwn.name, () => {
       expect(words).toEqual(['a', 'b'])
       expectTypeOf(hasOwn(names, id)).toEqualTypeOf<boolean>()
     })
+
+    it('should leave the key of a record of any symbol key a symbol, also where it is missing', () => {
+      const marks: Record<symbol, number> = {}
+      const mark: symbol = Symbol('mark')
+      if (!hasOwn(marks, mark)) {
+        expectTypeOf(mark).toEqualTypeOf<symbol>()
+        marks[mark] = 1
+      }
+      expect(marks).toEqual({ [mark]: 1 })
+    })
   })
 })

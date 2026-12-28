@@ -30,6 +30,9 @@ export function concat<A extends object, R extends object[]>(
 ): Merged<[A, ...R]>
 export function concat(first: object, ...rest: object[]): unknown {
   const kind = kindOf('concat', concat, first)
+  for (const collection of rest) {
+    kindOf('concat', concat, collection, [kind])
+  }
   if (kind === KINDS.array) {
     // concat, not flat, keeps a hole
     return ([] as unknown[]).concat(first, ...rest)

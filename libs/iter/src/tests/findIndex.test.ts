@@ -82,13 +82,13 @@ describe(findIndex.name, () => {
     }).toThrow(new TypeError('findIndex takes an array: an iterable goes to findIndex.iterable.'))
     expect(() => {
       return loose(new Set([1]), ok)
-    }).toThrow(new TypeError('findIndex does not take a Set.'))
+    }).toThrow(new TypeError('findIndex takes an array, not a Set.'))
     expect(() => {
       return loose(new Map(), ok)
-    }).toThrow(new TypeError('findIndex does not take a Map.'))
+    }).toThrow(new TypeError('findIndex takes an array, not a Map.'))
     expect(() => {
       return loose({ a: 1 }, ok)
-    }).toThrow(new TypeError('findIndex does not take a plain object.'))
+    }).toThrow(new TypeError('findIndex takes an array, not a plain object.'))
   })
 
   it('should carry its forms for other iterables', () => {

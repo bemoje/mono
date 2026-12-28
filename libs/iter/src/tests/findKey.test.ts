@@ -97,10 +97,10 @@ describe(findKey.name, () => {
     }
     expect(() => {
       return loose([1], ok)
-    }).toThrow(new TypeError('findKey does not take an array.'))
+    }).toThrow(new TypeError('findKey takes a Map or a plain object, not an array.'))
     expect(() => {
       return loose(new Set([1]), ok)
-    }).toThrow(new TypeError('findKey does not take a Set.'))
+    }).toThrow(new TypeError('findKey takes a Map or a plain object, not a Set.'))
     expect(() => {
       return loose(generate(), ok)
     }).toThrow(TypeError)

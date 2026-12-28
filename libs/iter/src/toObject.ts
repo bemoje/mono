@@ -1,5 +1,5 @@
 import type { AnyOnly } from './internal/AnyOnly'
-import type { Subset } from './internal/Subset'
+import type { ObjectOfPairs } from './internal/ObjectOfPairs'
 import { objectOf } from './internal/objectOf'
 
 /**
@@ -15,7 +15,3 @@ export function toObject(pairs: Iterable<readonly [PropertyKey, unknown]>): obje
   // Object.fromEntries makes any key a property key, as the overloads promise
   return objectOf(pairs)
 }
-
-/** Which of the pairs are there is not known, so no named key is sure to be. */
-type ObjectOfPairs<P extends readonly [unknown, unknown]> = Subset<{ [Pair in P as KeyName<Pair[0]>]: Pair[1] }>
-type KeyName<K> = K extends PropertyKey ? K : string

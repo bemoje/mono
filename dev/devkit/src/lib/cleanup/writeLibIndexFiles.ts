@@ -44,7 +44,7 @@ async function writeIndexFiles(
   { indexTs, indexTestTs, exports }: LibIndexFiles
 ): Promise<string[]> {
   // Every file of the lib also gets an entry in the `exports` of its package.json, under its own name, so that it
-  // can be imported by itself ('@bemoje/object/entriesOf'). The package.json is written only when the entries
+  // can be imported by itself ('@bemoje/iter/entriesOf'). The package.json is written only when the entries
   // differ: JSON.stringify does not lay the file out the way prettier does.
   const pkgPath = workspace.absolute(workspace.packageJsonPath)
   const pkg = await fs.readJson(pkgPath)

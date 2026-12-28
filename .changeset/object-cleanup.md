@@ -12,7 +12,7 @@ New:
 Renamed:
 
 - `iterateObject` is `walkObject`, and its type `IterateObjectYield` is `ObjectNode`. It walks an object that is found at several places at each, and leaves out only one that is inside itself. `propertyPath` is typed as a string, and a key that is empty or holds `.`, `[` or `]` is written `["a.b"]`. `nodeType` says what the value is: `'object'`, `'array'` or `'leaf'`. A value is typed `unknown`: the second type parameter is gone.
-- `hasOwnProperty` is `hasOwn`, and narrows the key to a key of the object. For an array and a record of any string or number key it gives a plain boolean.
+- `hasOwnProperty` is `hasOwn`, and narrows the key to a key of the object. For an array and a record of any string, number or symbol key it gives a plain boolean.
 - `AccessorsDescriptorAttributes` and `ValueDescriptorAttributes` are `PropertyAttributes`.
 
 Changed:

@@ -34,11 +34,13 @@ Also different:
 A function takes only a plain object, one whose prototype is `Object.prototype` or `null`:
 
 - A Promise and an async iterable do not compile. A forgotten `await` compiled, and `map(promise, f)` gave `{}`. An object type with a key named `then` does not compile either.
-- An instance of a class, such as a Date, throws a TypeError. The result was an object of its own fields, typed as the instance. Use `{ ...instance }`.
+- An instance of a class, such as a Date, throws a TypeError. The result was an object of its own fields, typed as the instance. Use `{ ...instance }`. The same goes for `process.env`: `{ ...process.env }`. A Date and a function do not compile.
+- `concat` throws for a later collection of another kind than the first, which was lost or put in as a value.
 
 What no longer compiles, though the order at run time is as it was:
 
 - `sort` with no comparator, `sort.iterable` and `sort.asyncIterable` too, of numbers, bigints, Dates or objects: `sort([10, 9, 1])` gives `[1, 10, 9]`. Give it one: `sort(values, (a, b) => a - b)`.
+- `sortKeys` with no comparator, of a Map whose keys are numbers, bigints, Dates or objects: `sortKeys(map, (a, b) => a - b)`.
 - `sortBy` and `sortByAsync` with no method, by a number, a bigint or a Date: `sortBy(users, 'age')` is `sortBy(users, { by: 'age', numeric: true })`. The type `Sortable` is `string | boolean | null | undefined`.
 
 Types that were wrong:
@@ -50,7 +52,8 @@ Types that were wrong:
 - `filter`, `filterAsync`, `filterKeys` and `filterKeysAsync` of a `Record<string, V>` give one, with no `undefined` in its values.
 - `every` narrows the collection by a type guard, as the native one does.
 - `toObject`, `mapKeys` and `flatMap` of an object, and the `Async` forms, type a literal key as optional: nothing says that it is there. `toObject` gives each key the type of its value, and keeps a symbol and a number key.
-- `mapAsync`, `mapKeysAsync` and `map.asyncIterable` take a mapper that gives a promise or a plain value of another type. Their second type parameter is now what the mapper returns, `Promise<string>` for an async one.
+- `mapAsync`, `mapKeysAsync` and `map.asyncIterable` take a mapper that gives a promise or a plain value of another type. Their second type parameter is now what the mapper returns, `Promise<string>` for an async one. `flatMapAsync` and `flatMap.asyncIterable` take a mapper that gives lists of different types, or a promise of one: there, the type parameter is the list.
+- `concat.asyncIterables` gives what a promise in a sync iterable resolves to, and is typed so.
 - `sortBy` and `sortByAsync` take a rank that may be `undefined` with each method. It comes last.
 - The `.iterable` forms that are lazy, and `concat.iterables`, are typed as an `IteratorObject`: `map.iterable(values, f).toArray()` compiles.
 - `sort`, `sortBy`, `sortByAsync`, `sortKeys`, `reverse` and `concat` leave the symbol keys of an object out of their type, as they do of the result.

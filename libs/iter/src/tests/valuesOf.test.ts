@@ -91,11 +91,11 @@ describe(valuesOf.name, () => {
     expect(() => {
       // @ts-expect-error a Set
       valuesOf(new Set([1]))
-    }).toThrow(new TypeError('valuesOf does not take a Set.'))
+    }).toThrow(new TypeError('valuesOf takes a Map or a plain object, not a Set.'))
     expect(() => {
       // @ts-expect-error an array
       valuesOf([1])
-    }).toThrow(new TypeError('valuesOf does not take an array.'))
+    }).toThrow(new TypeError('valuesOf takes a Map or a plain object, not an array.'))
     expect(() => {
       // @ts-expect-error an iterator
       valuesOf(new Map([['a', 1]]).values())
@@ -105,7 +105,11 @@ describe(valuesOf.name, () => {
       valuesOf(Promise.resolve({ a: 1 }))
     }).toThrow(TypeError)
     expect(() => {
-      return valuesOf(new Date())
+      // @ts-expect-error a Date
+      valuesOf(new Date())
+    }).toThrow(TypeError)
+    expect(() => {
+      return valuesOf(new URL('https://example.com'))
     }).toThrow(TypeError)
   })
 

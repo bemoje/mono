@@ -48,7 +48,7 @@ describe(indexOf.name, () => {
     }).toThrow(new TypeError('indexOf takes an array: an iterable goes to indexOf.iterable.'))
     expect(() => {
       return loose(new Set([1]), 1)
-    }).toThrow(new TypeError('indexOf does not take a Set.'))
+    }).toThrow(new TypeError('indexOf takes an array, not a Set.'))
   })
 
   it('should carry its forms for other iterables', () => {

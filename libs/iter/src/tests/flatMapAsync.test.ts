@@ -250,6 +250,51 @@ describe(flatMapAsync.name, () => {
     expectTypeOf(result).toEqualTypeOf<{ a?: number; b?: number }>()
   })
 
+  it('should take a mapper that gives a promise of a list or a plain list, of different types', async () => {
+    const mapper = (value: number) => {
+      return value > 1 ? Promise.resolve([`${value}`]) : [value]
+    }
+    const pairMapper = (value: number, key: string) => {
+      return value > 1 ? Promise.resolve([[key, String(value)] as const]) : [['first', value] as const]
+    }
+    const flat = await flatMapAsync([1, 2], mapper)
+    expect(flat).toEqual([1, '2'])
+    expectTypeOf(flat).toEqualTypeOf<(string | number)[]>()
+    const flatSet = await flatMapAsync(new Set([1, 2]), mapper)
+    expect(flatSet).toEqual(new Set([1, '2']))
+    expectTypeOf(flatSet).toEqualTypeOf<Set<string | number>>()
+    const flatMap = await flatMapAsync(new Map([['a', 2]]), pairMapper)
+    expect(flatMap).toEqual(new Map([['a', '2']]))
+    expectTypeOf(flatMap).toEqualTypeOf<Map<string, string | number>>()
+    const flatObject = await flatMapAsync({ a: 1 }, (value, key) => {
+      return value > 1 ? Promise.resolve([[key, String(value)] as const]) : [['first', value] as const]
+    })
+    expect(flatObject).toEqual({ first: 1 })
+    expectTypeOf(flatObject).toEqualTypeOf<{ a?: string; first?: number }>()
+    const flatIterable = await Array.fromAsync(flatMapAsync.iterable([1, 2], mapper))
+    expect(flatIterable).toEqual([1, '2'])
+    expectTypeOf(flatIterable).toEqualTypeOf<(string | number)[]>()
+  })
+
+  it('should take an async mapper that gives lists of different types', async () => {
+    const flat = await flatMapAsync([1, 2], async (value) => {
+      return value > 1 ? [`${value}`] : [value]
+    })
+    expect(flat).toEqual([1, '2'])
+    expectTypeOf(flat).toEqualTypeOf<(string | number)[]>()
+  })
+
+  it('should give the lists of a mapper in a generic function', async () => {
+    const all = async <T, R>(values: readonly T[], load: (value: T) => Promise<R[]>): Promise<R[]> => {
+      return await flatMapAsync(values, load)
+    }
+    const result = await all([1, 2], async (value) => {
+      return [`${value}`]
+    })
+    expect(result).toEqual(['1', '2'])
+    expectTypeOf(result).toEqualTypeOf<string[]>()
+  })
+
   describe('types', () => {
     it('should infer the result for each kind of collection', () => {
       typeOnly(() => {

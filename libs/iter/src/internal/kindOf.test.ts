@@ -84,10 +84,10 @@ describe(kindOf.name, () => {
   it('should refuse a kind that is not taken', () => {
     expect(() => {
       return kindOf('keyOf', {}, [], KEYED)
-    }).toThrow(new TypeError('keyOf does not take an array.'))
+    }).toThrow(new TypeError('keyOf takes a Map or a plain object, not an array.'))
     expect(() => {
       return kindOf('indexOf', {}, {}, [KINDS.array])
-    }).toThrow(new TypeError('indexOf does not take a plain object.'))
+    }).toThrow(new TypeError('indexOf takes an array, not a plain object.'))
   })
 
   it('should refuse a Promise and say that it is to be awaited', () => {
@@ -96,13 +96,22 @@ describe(kindOf.name, () => {
     }).toThrow(new TypeError('map takes an array, a Map, a Set or a plain object, not a Promise: await it first.'))
   })
 
-  it('should refuse an object that is not plain and name its class', () => {
+  it('should refuse an object that is not plain and name its class, and the way to its fields when it has any', () => {
     class Person {
       name = 'Ann'
     }
+    const other = 'an object with another prototype'
     const refused: [object, string][] = [
       [new Date(), 'an instance of Date'],
-      [new Person(), 'an instance of Person'],
+      [new Person(), 'an instance of Person: spread it for its own fields, { ...object }'],
+      [
+        Object.assign(new Person(), { constructor: { name: 1 } }),
+        `${other}: spread it for its own fields, { ...object }`,
+      ],
+      [
+        Object.assign(Object.create({}) as object, { a: 1 }),
+        `${other}: spread it for its own fields, { ...object }`,
+      ],
       [new WeakMap(), 'an instance of WeakMap'],
       [
         () => {
@@ -110,9 +119,9 @@ describe(kindOf.name, () => {
         },
         'an instance of Function',
       ],
-      [new (class {})(), 'an object with another prototype'],
-      [Object.create({ inherited: 1 }) as object, 'an object with another prototype'],
-      [Object.create(Object.create(null) as object) as object, 'an object with another prototype'],
+      [new (class {})(), other],
+      [Object.create({ inherited: 1 }) as object, other],
+      [Object.create(Object.create(null) as object) as object, other],
     ]
     for (const [object, word] of refused) {
       expect(() => {

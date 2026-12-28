@@ -35,6 +35,13 @@ export function filterKeys(collection: object, predicate: Callback): unknown {
 }
 
 /** `Pick` by the string of a key. A record may lack each key that is named. */
-type PickKeys<T, K2 extends string> = [Extract<string | number, keyof T>] extends [never]
+type PickKeys<T, K2 extends string> = [AnyKeyOf<Exclude<keyof T, symbol>>] extends [never]
   ? { [K in keyof T as `${Exclude<K, symbol>}` extends K2 ? K : never]: T[K] }
   : Subset<{ [K in K2]: ObjectValue<T> }>
+
+/** Those of the keys that stand for any number of keys: `string`, `number` and a pattern as `x${string}`. */
+type AnyKeyOf<K extends PropertyKey> = K extends unknown
+  ? Record<never, never> extends Record<K, 1>
+    ? K
+    : never
+  : never

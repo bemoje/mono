@@ -1,10 +1,12 @@
 import type { AnyOnly } from './internal/AnyOnly'
 import type { Callback } from './internal/Callback'
+import type { ElementOf } from './internal/ElementOf'
 import type { ObjectKey } from '@bemoje/types/ObjectKey'
 import type { ObjectValue } from '@bemoje/types/ObjectValue'
+import type { ObjectOfPairs } from './internal/ObjectOfPairs'
 import type { Pair } from './internal/Pair'
+import type { PairOf } from './internal/PairOf'
 import type { PlainObject } from './internal/PlainObject'
-import type { Subset } from './internal/Subset'
 import { KINDS } from './internal/KINDS'
 import { flatMapArrayAsync } from './core/flatMapArrayAsync'
 import { flatMapIterableAsync } from './core/flatMapIterableAsync'
@@ -19,34 +21,30 @@ export function flatMapAsync<T>(
   mapper: Callback,
   options?: { concurrency?: number }
 ): Promise<T>
-export function flatMapAsync<T, R>(
+export function flatMapAsync<T, R extends Iterable<unknown> | PromiseLike<Iterable<unknown>>>(
   array: readonly T[],
-  mapper: (value: T, index: number, array: readonly T[]) => Iterable<R> | PromiseLike<Iterable<R>>,
+  mapper: (value: T, index: number, array: readonly T[]) => R,
   options?: { concurrency?: number }
-): Promise<R[]>
-export function flatMapAsync<K, V, K2, V2>(
+): Promise<ElementOf<R>[]>
+export function flatMapAsync<K, V, R extends Iterable<Pair> | PromiseLike<Iterable<Pair>>>(
   map: ReadonlyMap<K, V>,
-  mapper: (
-    value: V,
-    key: K,
-    map: ReadonlyMap<K, V>
-  ) => Iterable<readonly [K2, V2]> | PromiseLike<Iterable<readonly [K2, V2]>>,
+  mapper: (value: V, key: K, map: ReadonlyMap<K, V>) => R,
   options?: { concurrency?: number }
-): Promise<Map<K2, V2>>
-export function flatMapAsync<T, R>(
+): Promise<Map<PairOf<R>[0], PairOf<R>[1]>>
+export function flatMapAsync<T, R extends Iterable<unknown> | PromiseLike<Iterable<unknown>>>(
   set: ReadonlySet<T>,
-  mapper: (value: T, key: T, set: ReadonlySet<T>) => Iterable<R> | PromiseLike<Iterable<R>>,
+  mapper: (value: T, key: T, set: ReadonlySet<T>) => R,
   options?: { concurrency?: number }
-): Promise<Set<R>>
-export function flatMapAsync<T extends object, K2 extends PropertyKey, V2>(
+): Promise<Set<ElementOf<R>>>
+export function flatMapAsync<
+  T extends object,
+  K2 extends PropertyKey,
+  R extends Iterable<readonly [K2, unknown]> | PromiseLike<Iterable<readonly [K2, unknown]>>,
+>(
   object: PlainObject<T>,
-  mapper: (
-    value: ObjectValue<T>,
-    key: ObjectKey<T>,
-    object: T
-  ) => Iterable<readonly [K2, V2]> | PromiseLike<Iterable<readonly [K2, V2]>>,
+  mapper: (value: ObjectValue<T>, key: ObjectKey<T>, object: T) => R,
   options?: { concurrency?: number }
-): Promise<Subset<{ [K in K2]: V2 }>>
+): Promise<ObjectOfPairs<PairOf<R>>>
 export async function flatMapAsync(
   collection: object,
   mapper: Callback,

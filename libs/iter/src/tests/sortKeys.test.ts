@@ -30,6 +30,7 @@ declare const anything: any
 declare const order: () => number
 declare const orderLater: () => Promise<number>
 declare const giveText: () => string
+declare const maybeOrder: (() => number) | undefined
 
 function* generate() {
   yield 1
@@ -148,6 +149,19 @@ describe(sortKeys.name, () => {
     expectTypeOf(result).toEqualTypeOf<{ b: string; a: string }>()
   })
 
+  it('should order the keys of a Map that are no strings by the comparator', () => {
+    const byNumber = new Map([
+      [10, 'ten'],
+      [9, 'nine'],
+      [1, 'one'],
+    ])
+    const sorted = sortKeys(byNumber, (a, b) => {
+      return a - b
+    })
+    expect([...sorted.keys()]).toEqual([1, 9, 10])
+    expectTypeOf(sorted).toEqualTypeOf<Map<number, string>>()
+  })
+
   describe('types', () => {
     it('should infer the result for each kind of collection', () => {
       typeOnly(() => {
@@ -163,6 +177,27 @@ describe(sortKeys.name, () => {
       typeOnly(() => {
         expectTypeOf(sortKeys(map, order)).toEqualTypeOf<Map<string, number | string>>()
         expectTypeOf(sortKeys(record, order)).toEqualTypeOf<{ a: number; b: string }>()
+      })
+    })
+
+    it('should need a comparator for a Map whose keys are numbers, bigints, Dates or objects', () => {
+      typeOnly(() => {
+        // @ts-expect-error numbers
+        sortKeys(new Map([[1, 'a']]))
+        // @ts-expect-error a number among strings
+        sortKeys(new Map<number | string, number>())
+        // @ts-expect-error bigints
+        sortKeys(new Map([[1n, 'a']]))
+        // @ts-expect-error Dates
+        sortKeys(new Map([[new Date(), 'a']]))
+        // @ts-expect-error objects
+        sortKeys(new Map([[{ x: 1 }, 'a']]))
+        // @ts-expect-error a comparator that may be missing
+        sortKeys(new Map([[1, 'a']]), maybeOrder)
+        expectTypeOf(sortKeys(map, maybeOrder)).toEqualTypeOf<Map<string, number | string>>()
+        expectTypeOf(sortKeys(new Map([[true, 1]]))).toEqualTypeOf<Map<boolean, number>>()
+        // The number keys of an object are strings
+        expectTypeOf(sortKeys({ 1: 'a', 2: 'b' })).toEqualTypeOf<{ 1: string; 2: string }>()
       })
     })
 
@@ -184,6 +219,7 @@ describe(sortKeys.name, () => {
     it('should take any, which may be each kind', () => {
       typeOnly(() => {
         expectTypeOf(sortKeys(anything, order)).toBeAny()
+        expectTypeOf(sortKeys(anything)).toBeAny()
       })
     })
 

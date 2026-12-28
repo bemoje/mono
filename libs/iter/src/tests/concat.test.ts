@@ -170,6 +170,24 @@ describe(concat.name, () => {
     expect(Object.keys(result)).toEqual(['1', '2', 'b', 'a'])
   })
 
+  it('should refuse a later collection of another kind, and a later object that is not plain', () => {
+    expect(() => {
+      // @ts-expect-error a collection of one kind only
+      concat([1], new Set([2]))
+    }).toThrow(new TypeError('concat takes an array, not a Set.'))
+    expect(() => {
+      // @ts-expect-error a collection of one kind only
+      concat({ a: 1 }, new Map([['b', 2]]))
+    }).toThrow(new TypeError('concat takes a plain object, not a Map.'))
+    expect(() => {
+      // @ts-expect-error a Promise is to be awaited first
+      concat({ a: 1 }, Promise.resolve({ b: 2 }))
+    }).toThrow(new TypeError('concat takes a plain object, not a Promise: await it first.'))
+    expect(() => {
+      return concat({ a: 1 }, new URL('https://example.com'))
+    }).toThrow(TypeError)
+  })
+
   it('should give a key the type of the last object that has it', () => {
     const result = concat({ a: 1 }, { a: 'x' })
     expect(result.a.toUpperCase()).toBe('X')

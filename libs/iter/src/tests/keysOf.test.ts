@@ -64,11 +64,11 @@ describe(keysOf.name, () => {
     expect(() => {
       // @ts-expect-error a Set
       keysOf(new Set([1]))
-    }).toThrow(new TypeError('keysOf does not take a Set.'))
+    }).toThrow(new TypeError('keysOf takes a Map or a plain object, not a Set.'))
     expect(() => {
       // @ts-expect-error an array
       keysOf([1])
-    }).toThrow(new TypeError('keysOf does not take an array.'))
+    }).toThrow(new TypeError('keysOf takes a Map or a plain object, not an array.'))
     expect(() => {
       // @ts-expect-error an iterator
       keysOf(new Map([['a', 1]]).values())
@@ -78,7 +78,11 @@ describe(keysOf.name, () => {
       keysOf(Promise.resolve({ a: 1 }))
     }).toThrow(TypeError)
     expect(() => {
-      return keysOf(new Date())
+      // @ts-expect-error a Date
+      keysOf(new Date())
+    }).toThrow(TypeError)
+    expect(() => {
+      return keysOf(new URL('https://example.com'))
     }).toThrow(TypeError)
   })
 
@@ -88,7 +92,8 @@ describe(keysOf.name, () => {
         expectTypeOf(keysOf(counts)).toEqualTypeOf<string[]>()
         expectTypeOf(keysOf(names)).toEqualTypeOf<`${number}`[]>()
         expectTypeOf(keysOf(either)).toEqualTypeOf<('a' | 'b')[]>()
-        expectTypeOf(keysOf(anything)).toEqualTypeOf<string[]>()
+        // Of a Map a key may be anything
+        expectTypeOf(keysOf(anything)).toEqualTypeOf<any[]>()
       })
     })
 

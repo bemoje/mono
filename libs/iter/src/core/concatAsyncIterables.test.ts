@@ -87,6 +87,29 @@ describe(concatAsyncIterables.name, () => {
     expect(isClosed).toBe(true)
   })
 
+  it('should give what a promise in a sync iterable resolves to', async () => {
+    const later: (number | Promise<string>)[] = [1, Promise.resolve('b')]
+    const values = await collect(concatAsyncIterables([Promise.resolve(true)], later))
+    expect(values).toEqual([true, 1, 'b'])
+    expectTypeOf(values).toEqualTypeOf<(boolean | number | string)[]>()
+  })
+
+  it('should give a promise that an async iterable gives as it is', async () => {
+    const promise = Promise.resolve(1)
+    const source: AsyncIterable<Promise<number>> = {
+      [Symbol.asyncIterator]: () => {
+        return {
+          next: () => {
+            return Promise.resolve({ done: false, value: promise })
+          },
+        }
+      },
+    }
+    const result = await concatAsyncIterables(source).next()
+    expect(result.value).toBe(promise)
+    expectTypeOf(concatAsyncIterables(source)).toEqualTypeOf<AsyncIterableIterator<Promise<number>>>()
+  })
+
   describe('types', () => {
     it('should infer the result', () => {
       typeOnly(() => {
