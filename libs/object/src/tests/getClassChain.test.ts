@@ -72,6 +72,30 @@ describe(getClassChain.name, () => {
     expect(rest).toStrictEqual([Function, Object])
   })
 
+  it('should take a generator function, which has a prototype but is no class, as an instance', () => {
+    const generators = [function* () {}, async function* () {}]
+    const chains = generators.map((generator) => {
+      return getClassChain(generator, { includeSelf: true })
+    })
+    expect(
+      chains.map(([Class]) => {
+        return Class.name
+      })
+    ).toEqual(['GeneratorFunction', 'AsyncGeneratorFunction'])
+    for (const [, ...superClasses] of chains) {
+      expect(superClasses).toStrictEqual([Function, Object])
+    }
+  })
+
+  it('should not call the class', () => {
+    class Unmakable {
+      constructor() {
+        throw new Error('called')
+      }
+    }
+    expect(getClassChain(Unmakable, { includeSelf: true })).toStrictEqual([Unmakable, Object])
+  })
+
   it('should have no Object for a class that extends null', () => {
     class Rootless extends null {}
     expect(getClassChain(Rootless)).toStrictEqual([])

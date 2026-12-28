@@ -63,6 +63,20 @@ describe(setPropertyAttributes.name, () => {
     expect(Object.keys(obj)).toEqual(['secret'])
   })
 
+  it('should set nothing when a property that is not configurable does not take the change', () => {
+    const obj = Object.defineProperty({ a: 1, locked: 2 }, 'locked', { configurable: false })
+    expect(() => {
+      setPropertyAttributes(obj, ['a', 'locked'], { enumerable: false })
+    }).toThrow(new TypeError('Cannot redefine property: locked'))
+    expect(Object.keys(obj)).toEqual(['a', 'locked'])
+  })
+
+  it('should make a property that is not configurable read-only, a change that it takes', () => {
+    const obj = Object.defineProperty({ a: 1 }, 'a', { configurable: false })
+    setPropertyAttributes(obj, ['a'], { writable: false })
+    expect(Object.getOwnPropertyDescriptor(obj, 'a')?.writable).toBe(false)
+  })
+
   it('should throw for an inherited member', () => {
     class A {
       m() {

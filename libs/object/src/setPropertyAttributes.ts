@@ -3,7 +3,8 @@ import type { PropertyAttributes } from './types/PropertyAttributes'
 
 /**
  * Sets the given attributes of own properties and leaves their other attributes and their value as they are. Throws a
- * TypeError, with nothing set, for a key that is not own and for `writable` on an accessor.
+ * TypeError, with nothing set, for a key that is not own, for `writable` on an accessor and for a change that a
+ * property that is not configurable does not take.
  * @example
  * setPropertyAttributes(error, ['code', 'path'], { enumerable: false })
  */
@@ -35,4 +36,6 @@ function assertTakesAttributes(object: object, key: PropertyKey, attributes: Pro
   if ('writable' in attributes && !('writable' in descriptor)) {
     throw new TypeError(`The property '${String(key)}' is an accessor: it cannot be writable or not`)
   }
+  // tried on a copy of the property: throws where it is not configurable and does not take the change
+  Object.defineProperty(Object.defineProperty({}, key, descriptor), key, attributes)
 }

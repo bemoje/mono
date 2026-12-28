@@ -25,5 +25,16 @@ export function getClassChain(target: object, options?: { includeSelf?: boolean 
 
 /** An arrow function, a method, an async function and `Function.prototype` have no `prototype`: they are instances. */
 function isClass(value: object): value is Constructor<object> {
-  return typeof value === 'function' && Object.hasOwn(value, 'prototype')
+  return typeof value === 'function' && Object.hasOwn(value, 'prototype') && isConstructor(value)
+}
+
+/** A generator function has a `prototype` too, but `new` refuses it. */
+function isConstructor(value: object): boolean {
+  try {
+    // makes a plain object, and does not call the function
+    Reflect.construct(Object, [], value as Constructor<object>)
+    return true
+  } catch {
+    return false
+  }
 }

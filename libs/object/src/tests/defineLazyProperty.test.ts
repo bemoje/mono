@@ -350,13 +350,16 @@ describe(defineLazyProperty.name, () => {
       }).toThrow(TypeError)
     })
 
-    it('should make it at each read of a property that is not configurable', () => {
+    it('should make it at each read of a property that is not configurable, and refuse an assignment', () => {
       let count = 0
       const make = () => {
         return ++count
       }
       const obj: { x?: number } = defineLazyProperty({}, 'x', make, { configurable: false })
       expect([obj.x, obj.x]).toEqual([1, 2])
+      expect(() => {
+        obj.x = 5
+      }).toThrow(TypeError)
     })
   })
 

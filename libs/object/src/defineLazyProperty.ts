@@ -5,7 +5,8 @@ import type { PropertyAttributes } from './types/PropertyAttributes'
  * attributes: configurable and not enumerable by default. Assigned before, it is never made.
  *
  * Defined on a prototype, each instance gets its own value, but a read on the prototype itself makes one for all.
- * Where the value cannot be stored, as on a frozen object or a property that is not configurable, each read makes it.
+ * Where the value cannot be stored, as on a frozen object or a property that is not configurable, each read makes it
+ * and an assignment throws.
  */
 export function defineLazyProperty<T extends object, V>(
   object: T,
