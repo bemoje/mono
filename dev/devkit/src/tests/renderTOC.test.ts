@@ -14,6 +14,10 @@ describe(renderTOC.name, () => {
     )
   })
 
+  it('should keep the letters and underscores of any language in an anchor, as GitHub does', () => {
+    expect(renderTOC('# Ændring af is_path\n')).toBe('- [Ændring af is_path](#ændring-af-is_path)')
+  })
+
   it('should leave out the lines of a fenced block that look like headings', () => {
     expect(renderTOC('# one\n\n```sh\n# not a heading\n```\n\n## two\n')).toBe('- [one](#one)\n  - [two](#two)')
   })

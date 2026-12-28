@@ -1,8 +1,8 @@
 const FENCE_LINE = /^ {0,3}(`{3,}|~{3,})(.*)$/
 
-/** The table of contents, from the headings of the README outside fenced code blocks, each without the tags of a part in it. */
-export function renderTOC(readmeMarkdown: string): string {
-  return findHeadingLines(readmeMarkdown.replaceAll(/<!--.*?-->/g, ''))
+/** The table of contents of a Markdown text, from its headings outside fenced code blocks, comments left out. */
+export function renderTOC(markdown: string): string {
+  return findHeadingLines(markdown.replaceAll(/<!--.*?-->/g, ''))
     .map((line) => {
       const level = line.match(/^#+/)![0].length
       const indent = '  '.repeat(level - 1)
@@ -11,7 +11,7 @@ export function renderTOC(readmeMarkdown: string): string {
         .replace(/^#+ /, '')
         .toLowerCase()
         .replaceAll(' ', '-')
-        .replaceAll(/[^\da-z-]/gi, '')
+        .replaceAll(/[^\p{L}\p{M}\p{N}_-]/gu, '')
       return `${indent}- [${title}](#${id})`
     })
     .join('\n')

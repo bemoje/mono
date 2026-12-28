@@ -22,7 +22,8 @@ describe(createDependencyGraph.name, () => {
     }
   })
 
-  it('should leave out example files unless includeExamples is set', async () => {
+  // Two cruises, each a worker that loads TypeScript: over 5 s while the whole suite runs
+  it('should leave out example files unless includeExamples is set', { timeout: 30_000 }, async () => {
     const entries = ['dev/devkit/src/tests/fixtures/leftOut.example.ts']
     expect((await createDependencyGraph({ entries })).modules.has(entries[0])).toBe(false)
     expect((await createDependencyGraph({ entries, includeExamples: true })).modules.has(entries[0])).toBe(true)

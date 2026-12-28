@@ -265,7 +265,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@bemoje/devkit@workspace:dev/devkit":
+"@bemoje/devkit@workspace:^, @bemoje/devkit@workspace:dev/devkit":
   version: 0.0.0-use.local
   resolution: "@bemoje/devkit@workspace:dev/devkit"
   dependencies:
@@ -664,6 +664,7 @@ __metadata:
   dependencies:
     "@bemoje/cli": "workspace:^"
     "@bemoje/date": "workspace:^"
+    "@bemoje/devkit": "workspace:^"
     "@bemoje/is": "workspace:^"
     "@bemoje/object": "workspace:^"
     "@bemoje/run": "workspace:^"

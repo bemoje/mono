@@ -11,6 +11,7 @@ import { isFileSystemError } from '../fileSystemError'
 import { located } from '../works/workFolders'
 import path from 'node:path'
 import { readDefinition } from '../works/workDefinition'
+import { renderTOC } from '@bemoje/devkit/src/lib/readme/renderTOC'
 import { requireOneOpenWork } from '../works/works'
 import { takeNumber } from '../database/handleNumbers'
 import { timestampedFileName } from '../works/workNames'
@@ -24,8 +25,8 @@ const SPECS_FOLDER = `${STATE_FOLDER}/specs`
 const TITLE_LINE_PATTERN = /^# (.+?)\s*$/m
 
 /**
- * Writes a new spec, `.work/specs/<slug>.md`: its title, and the lines of the least a definition is, to fill in. Gives
- * its path, from the main checkout.
+ * Writes a new spec, `.work/specs/<slug>.md`: its table of contents, its title, and the lines of the least a definition
+ * is, to fill in. Gives its path, from the main checkout.
  *
  * @throws {Error} When the title names nothing, or a spec of that name is there already.
  */
@@ -35,18 +36,9 @@ export function writeNewSpec(mainCheckout: string, title: string): string {
     throw new Error(`the title "${title}" has no letter or digit to name the spec by`)
   }
   const file = `${SPECS_FOLDER}/${slug}.md`
-  const subtaskLines = BLANK_SUBTASK_LINES.flatMap((line) => {
-    return [line, '']
-  })
   fs.mkdirSync(path.join(mainCheckout, SPECS_FOLDER), { recursive: true })
   try {
-    fs.writeFileSync(
-      path.join(mainCheckout, file),
-      [`# ${title}`, '', '## Subtasks', '', ...subtaskLines].join('\n'),
-      {
-        flag: 'wx',
-      }
-    )
+    fs.writeFileSync(path.join(mainCheckout, file), newSpecText(title), { flag: 'wx' })
   } catch (error) {
     if (isFileSystemError(error) && error.code === 'EEXIST') {
       throw new Error(`${file} is there already: write in it, or give another title`, { cause: error })
@@ -54,6 +46,15 @@ export function writeNewSpec(mainCheckout: string, title: string): string {
     throw toError(error)
   }
   return file
+}
+
+/** A new spec's text: the table of contents of its headings, then the headings to write under and fill in. */
+function newSpecText(title: string): string {
+  const subtaskLines = BLANK_SUBTASK_LINES.flatMap((line) => {
+    return [line, '']
+  })
+  const body = [`# ${title}`, '', '## Subtasks', '', ...subtaskLines].join('\n')
+  return `${renderTOC(body)}\n\n${body}`
 }
 
 /**
