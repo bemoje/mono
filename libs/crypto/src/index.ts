@@ -1,7 +1,7 @@
 export { decrypt } from './decrypt'
 export { encrypt } from './encrypt'
 export { hashToString } from './hashToString'
-export { hashToStringDJB2 } from './hashToStringDJB2'
 export { hashToUint32Array } from './hashToUint32Array'
+export { hashToUint32DJB2 } from './hashToUint32DJB2'
 export { hashToUint8Array } from './hashToUint8Array'
 export type { TCryptoAlgorithm } from './types/TCryptoAlgorithm'

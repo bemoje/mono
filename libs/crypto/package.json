@@ -32,8 +32,8 @@
     "./decrypt": "./src/decrypt.ts",
     "./encrypt": "./src/encrypt.ts",
     "./hashToString": "./src/hashToString.ts",
-    "./hashToStringDJB2": "./src/hashToStringDJB2.ts",
     "./hashToUint32Array": "./src/hashToUint32Array.ts",
+    "./hashToUint32DJB2": "./src/hashToUint32DJB2.ts",
     "./hashToUint8Array": "./src/hashToUint8Array.ts",
     "./TCryptoAlgorithm": "./src/types/TCryptoAlgorithm.ts"
   }

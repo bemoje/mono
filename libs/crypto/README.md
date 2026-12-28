@@ -1,6 +1,6 @@
 # @bemoje/crypto
 
-Encryption, decryption, and string hashing utilities built on the Web Crypto API (`globalThis.crypto`), so they run in node and in the browser. Everything but `hashToStringDJB2` is async.
+Encryption, decryption, and string hashing utilities built on the Web Crypto API (`globalThis.crypto`), so they run in node and in the browser. Everything but `hashToUint32DJB2` is async.
 
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-blue)](https://www.typescriptlang.org/) [![Module](https://img.shields.io/badge/Module-ESM-yellow)](https://nodejs.org/api/esm.html)
 
@@ -11,8 +11,8 @@ Encryption, decryption, and string hashing utilities built on the Web Crypto API
 - [**decrypt**](./src/decrypt.ts): Decrypts what `encrypt` returned. Built on the Web Crypto API, so it runs in node and in a browser. It also decrypts what `encrypt` returned before it sealed its data: hex from the first character, the IV (32 characters) and then the data, AES-256-CBC. Of that format a wrong key is not always noticed: now and then the result is a string of garbage and no error.
 - [**encrypt**](./src/encrypt.ts): Encrypts a string with AES-256-GCM, which also seals it: `decrypt` throws for a wrong key and for data that was changed. The key is derived from `privateKey` with PBKDF2 (100k iterations) and a salt of its own for each call. Built on the Web Crypto API, so it runs in node and in a browser.
 - [**hashToString**](./src/hashToString.ts): Hashes a string, read as UTF-8, with the Web Crypto API, and writes the hash as a string.
-- [**hashToStringDJB2**](./src/hashToStringDJB2.ts): Hashes a string using the DJB2 algorithm, returning a numeric hash value: an unsigned 32-bit integer.
 - [**hashToUint32Array**](./src/hashToUint32Array.ts): Hashes a string, read as UTF-8, with the Web Crypto API, into unsigned 32-bit integers: each four bytes of the hash are one integer, in the byte order of the platform (little-endian on nearly all).
+- [**hashToUint32DJB2**](./src/hashToUint32DJB2.ts): Hashes a string using the DJB2 algorithm, returning a numeric hash value: an unsigned 32-bit integer.
 - [**hashToUint8Array**](./src/hashToUint8Array.ts): Hashes a string, read as UTF-8, into its bytes with the Web Crypto API.
 
 Types:
@@ -49,7 +49,7 @@ await decrypt(secret, encrypted)
 The algorithms are `sha1`, `sha256`, `sha384` and `sha512` (or `SHA-1`, `SHA-256`, `SHA-384`, `SHA-512`).
 
 ```ts
-import { hashToString, hashToUint8Array, hashToUint32Array, hashToStringDJB2 } from '@bemoje/crypto'
+import { hashToString, hashToUint8Array, hashToUint32Array, hashToUint32DJB2 } from '@bemoje/crypto'
 
 // SHA-256 hash as hex string
 await hashToString('hello', 'sha256', 'hex')
@@ -66,6 +66,6 @@ const bytes = await hashToUint8Array('hello', 'sha256')
 const ints = await hashToUint32Array('hello')
 
 // Fast DJB2 hash (non-cryptographic, synchronous)
-hashToStringDJB2('hello')
+hashToUint32DJB2('hello')
 // => 261238937
 ```

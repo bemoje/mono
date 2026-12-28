@@ -1,7 +1,7 @@
 /**
  * Hashes a string using the DJB2 algorithm, returning a numeric hash value: an unsigned 32-bit integer.
  */
-export function hashToStringDJB2(string: string): number {
+export function hashToUint32DJB2(string: string): number {
   let hash = 5381
   for (let i = 0; i < string.length; i++) {
     // hash * 33 + code, kept within 32 bits
