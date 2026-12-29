@@ -547,7 +547,6 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@bemoje/string@workspace:libs/string"
   dependencies:
-    es-toolkit: "npm:^1.53.2"
     tsup: "npm:^9.0.0"
   languageName: unknown
   linkType: soft

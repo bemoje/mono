@@ -8,7 +8,7 @@ import { createRunContext } from './helpers/createRunContext'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import fs from 'fs-extra'
-import { getTestsDependentOnChangesSinceLastPush } from '../lib/test/getTestsDependentOnChangesSinceLastPush'
+import { getTestsDependentOnChangesSinceBaseCommit } from '../lib/test/getTestsDependentOnChangesSinceBaseCommit'
 import { importGraphOfRepo } from '../lib/test/importGraphOfRepo'
 import { it } from 'vitest'
 import { runNpmBin } from '@bemoje/run/runNpmBin'
@@ -19,8 +19,8 @@ import { vitestPrepushAction } from '../commands/vitest_prepush'
 vi.mock('@bemoje/run/runNpmBin', () => {
   return { runNpmBin: vi.fn() }
 })
-vi.mock('../lib/test/getTestsDependentOnChangesSinceLastPush', () => {
-  return { getTestsDependentOnChangesSinceLastPush: vi.fn() }
+vi.mock('../lib/test/getTestsDependentOnChangesSinceBaseCommit', () => {
+  return { getTestsDependentOnChangesSinceBaseCommit: vi.fn() }
 })
 vi.mock('../lib/test/importGraphOfRepo', () => {
   return { importGraphOfRepo: vi.fn() }
@@ -77,35 +77,35 @@ describe(vitestPrepushAction.name, () => {
     vi.mocked(checkTestsRan).mockReset()
   })
 
-  it('should run the tests that the changes since the last push affect, and say how many with --debug', async () => {
-    vi.mocked(getTestsDependentOnChangesSinceLastPush).mockResolvedValue(['a.test.ts'])
+  it('should run the tests that the changes since the base commit affect, and say how many with --debug', async () => {
+    vi.mocked(getTestsDependentOnChangesSinceBaseCommit).mockResolvedValue(['a.test.ts'])
     vi.mocked(fs.existsSync).mockReturnValue(true)
     await vitestPrepushAction(ctxOf({ debug: true }))
-    expect(logger.debug).toHaveBeenCalledWith('1 test files affected by changes since last push')
+    expect(logger.debug).toHaveBeenCalledWith('1 test files affected by changes since base commit')
     expect(runNpmBin).toHaveBeenCalledWith('vitest', [...SELECTED, 'a.test.ts', ...REPORT], LIVE)
   })
 
   it('should select no test that is not a test of the repo', async () => {
-    vi.mocked(getTestsDependentOnChangesSinceLastPush).mockResolvedValue([
+    vi.mocked(getTestsDependentOnChangesSinceBaseCommit).mockResolvedValue([
       'a.test.ts',
       'dev/playground/src/p.test.ts',
     ])
     vi.mocked(fs.existsSync).mockReturnValue(true)
     await vitestPrepushAction(ctxOf({ debug: true }))
-    expect(logger.debug).toHaveBeenCalledWith('1 test files affected by changes since last push')
+    expect(logger.debug).toHaveBeenCalledWith('1 test files affected by changes since base commit')
     expect(checkTestsRan).toHaveBeenCalledWith(REPORT_FILE, ['a.test.ts'])
   })
 
-  it('should run every test, with no file named, when the branch has no upstream', async () => {
-    vi.mocked(getTestsDependentOnChangesSinceLastPush).mockResolvedValue(undefined)
+  it('should run every test, with no file named, when there is no base commit', async () => {
+    vi.mocked(getTestsDependentOnChangesSinceBaseCommit).mockResolvedValue(undefined)
     await vitestPrepushAction(ctxOf())
-    expect(logger.log).toHaveBeenCalledWith('No upstream branch: every test runs.')
+    expect(logger.log).toHaveBeenCalledWith('No base commit: every test runs.')
     expect(runNpmBin).toHaveBeenCalledWith('vitest', [...SELECTED, ...REPORT], HELD)
     expect(checkTestsRan).toHaveBeenCalledWith(REPORT_FILE, undefined)
   })
 
   it('should print everything vitest wrote when it fails', async () => {
-    vi.mocked(getTestsDependentOnChangesSinceLastPush).mockResolvedValue(undefined)
+    vi.mocked(getTestsDependentOnChangesSinceBaseCommit).mockResolvedValue(undefined)
     vi.mocked(runNpmBin).mockRejectedValue(failedRun('FAIL'))
     await expect(vitestPrepushAction(ctxOf())).rejects.toBeInstanceOf(ExecaError)
     expect(written.mock.calls).toEqual([['FAIL\n']])

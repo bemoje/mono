@@ -11,11 +11,12 @@ Number formatting, rounding, and mathematical utilities.
 - [**NumberFormatter**](./src/NumberFormatter.ts): A utility class for formatting and parsing numbers with locale-specific separators. This class allows for customizing thousand and decimal separators, setting precision for decimal places, and supports different locales for international number formatting.
 - [**bytesToKilobytes**](./src/bytesToKilobytes.ts): Converts a given number of bytes into kilobytes.
 - [**bytesToMegabytes**](./src/bytesToMegabytes.ts): Converts a given number of bytes into megabytes.
+- [**countDecimals**](./src/countDecimals.ts): The number of decimals of the shortest text that gives the number: 1.5e-7 has 8.
 - [**round**](./src/round.ts): Round a number to a specified number of decimal places.
 - [**roundDown**](./src/roundDown.ts): Round a given number down with a given precision. Shifts with exponential notation to avoid floating-point issues.
-- [**roundToNearest**](./src/roundToNearest.ts): Round a given number to a given nearest whole number.
+- [**roundToNearest**](./src/roundToNearest.ts): The multiple of `nearest` that is closest to the number, a half rounding up. A fraction can leave a floating-point error, and `NaN` or a `nearest` of 0 gives `NaN`.
 - [**roundUp**](./src/roundUp.ts): Round a given number up with a given precision. Shifts with exponential notation to avoid floating-point issues.
-- [**roundWith**](./src/roundWith.ts): Round a given number with a given precision and rounding function. Shifts with exponential notation to avoid floating-point issues.
+- [**roundWith**](./src/roundWith.ts): Round a given number with a given precision and rounding function. Shifts with exponential notation to avoid floating-point issues. A finite number gives a finite number: one that the shift or the result would make too large for a number comes back as it is.
 
 <!-- EXPORTS_END -->
 
@@ -32,7 +33,7 @@ npm install @bemoje/number
 Precision-safe rounding to avoid floating-point issues:
 
 ```ts
-import { round, roundUp, roundDown, roundToNearest, roundWith } from '@bemoje/number'
+import { countDecimals, round, roundUp, roundDown, roundToNearest, roundWith } from '@bemoje/number'
 
 round(1.2345, 2) // 1.23
 roundUp(1.2345, 2) // 1.24
@@ -41,6 +42,8 @@ roundToNearest(111, 10) // 110
 
 // Custom rounding function
 roundWith(1.5, 0, Math.ceil) // 2
+
+countDecimals(1.5e-7) // 8
 ```
 
 ### Number Formatting

@@ -1,5 +1,5 @@
 /**
- * A hash algorithm that the `strHash*` functions take: the ones the Web Crypto API has, by the name node's crypto
+ * A hash algorithm that the `hashTo*` functions take: the ones the Web Crypto API has, by the name node's crypto
  * module gives them or by their Web Crypto name.
  */
 export type TCryptoAlgorithm =

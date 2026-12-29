@@ -1,5 +1,5 @@
 ---
-description: Start and run a work: write its spec with the owner, open it, build it in a worktree by sub agents, merge, close
+description: Start and run a work: write its spec with the owner, open it, build it in a worktree by sub agents, open its pull request, close
 argument-hint: '[what the work is]'
 ---
 
@@ -12,6 +12,7 @@ A work needs a spec ([concepts](../../dev/work/README.md#concepts)). Run `yarn w
 3. **Open no work before the owner's yes** to the spec, asked as a `Q<n>`, once: after an answer of changes, change the spec and talk on in the chat until the owner says yes; ask again only when the owner seems to have forgotten it.
 4. `yarn work open --spec <file>` prints the handle `<h>`, its folder and the lines its commits and briefs carry.
 5. **Worktree**, from the local `dev`: `git worktree add .claude/worktrees/<h> -b <h> dev`, then `(cd .claude/worktrees/<h> && yarn install)`. Any command of yours in the worktree runs so, in a subshell: your shell never leaves the repo root. Every sub agent works there; give each its absolute path.
+   - **Pull request**: with the first commit on `<h>`, `git push -u origin <h>` in the worktree and `gh pr create --draft --base dev --head <h>`. Its text says what the work does and lists the subtasks as a checklist; no attribution lines.
 6. **More than one build: a plan first**, by a sub agent with the brief `Work: <h>.plan`, into `yarn work file --name plan.md --work <h>`. It holds only what more than one subtask depends on (names, the data model, what one subtask hands the next, who owns which file), nothing per subtask. With one build there is no plan.
 7. **Each subtask, in order, by a sub agent on its model**; `yarn work` refuses one out of order or on another model.
    - Its brief begins `Work: <h>.subtask-N`, then the subtask's text of the spec, the worktree path, what earlier subtasks handed over, and the gate command of step 8. Each commit of it ends with the lines `Work: <h>` and `Subtask: N`.
@@ -21,9 +22,12 @@ A work needs a spec ([concepts](../../dev/work/README.md#concepts)). Run `yarn w
    - `tests`: fills in every `it.todo`, passes `yarn prepush`; adds none the scope leaves out.
    - `gate`: you run it yourself in the worktree.
    - `browser-check`: a sub agent opens the site and tries things by hand, all as one check. No other subtask opens a browser.
+   - After each subtask, `git push` in the worktree and tick it in the pull request (`gh pr edit <h>`).
+   - A worktree that a sub agent makes for itself gets no pull request.
    - A subtask that commits nothing: `yarn work event subtask-done --work <h> --subtask N --why "..."`.
 8. **Gate**, in the worktree, logged to the work's folder in the main checkout: `(cd <worktree> && set -o pipefail; yarn precommit --no-color 2>&1 | tee <main checkout>/.work/<folder>/gate-<role>.log | tail -15)`; `yarn prepush` for the gate subtask. The role is `lead` or `subtask-N`.
-9. **All done**: if `dev` moved, `git merge dev` in the worktree, `yarn install`, `yarn prepush`. Then `git merge <h>` in the main checkout. Then, branch merged and worktree clean, `git worktree remove .claude/worktrees/<h>` and `git branch -d <h>`, neither forced; when they refuse, ask. Do not push unless the owner asks.
+9. **All done**: `git pull` in the main checkout. If `dev` moved, `git merge dev` in the worktree and `yarn install`. `yarn prepush` passes there, then `git push` and `gh pr ready <h>`. Tell the owner with a question of kind `action`: review and merge it. Never merge it, or `<h>` into the local `dev`, yourself.
+   - After the owner merged it: `git pull` and `yarn install` in the main checkout. With `git log dev..<h>` empty (`git branch -d` alone checks only the pushed branch) and the worktree clean, `git worktree remove .claude/worktrees/<h>` and `git branch -d <h>`, neither forced; else ask. Then `git push origin --delete <h>` if GitHub still has it.
 10. `yarn work close <h>`. Report what was built and each question that still waits.
 
-A work given up: `yarn work close <h> --given-up`; its worktree and branch go the same way once the owner agrees to lose its commits.
+A work given up: `gh pr close <h>` and `yarn work close <h> --given-up`; its worktree and branches go once the owner agrees to lose its commits.

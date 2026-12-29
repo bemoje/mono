@@ -1,11 +1,11 @@
 /**
  * Round a given number with a given precision and rounding function.
- * Shifts with exponential notation to avoid floating-point issues.
- * @param number the number to round.
+ * Shifts with exponential notation to avoid floating-point issues. A finite number gives a finite number: one that the
+ * shift or the result would make too large for a number comes back as it is.
+ * @param number the number to round; one that is not finite gives `NaN`.
  * @param precision the number of decimal points.
  * @param round the rounding function to use.
  * @returns The rounded number.
- * @throws if the given number is not finite or NaN.
  * @example
  * roundWith(1.2345, 2);
  * //=> 1.23
@@ -13,7 +13,17 @@
  * //=> 1.24
  */
 export function roundWith(number: number, precision: number, round: (n: number) => number = Math.round): number {
-  const pair1 = `${number}e`.split('e')
-  const pair2 = `${round(+`${pair1[0]}e${+pair1[1] + precision}`)}e`.split('e')
-  return +`${pair2[0]}e${+pair2[1] - precision}`
+  const shifted = shiftDecimalPoint(number, precision)
+  const rounded = shiftDecimalPoint(round(shifted), -precision)
+  return isInfinite(shifted) || isInfinite(rounded) ? number : rounded
+}
+
+/** `NaN` for a number that is not finite, `Infinity` or `-Infinity` for a result that is too large for a number. */
+function shiftDecimalPoint(number: number, places: number): number {
+  const [digits, exponent = '0'] = String(number).split('e')
+  return Number(`${digits}e${Number(exponent) + places}`)
+}
+
+function isInfinite(number: number): boolean {
+  return Math.abs(number) === Infinity
 }
