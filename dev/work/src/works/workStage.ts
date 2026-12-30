@@ -2,7 +2,8 @@
  * Where a work stands, computed from its definition (./workDefinition.ts), its commits and the events, and kept
  * nowhere: its plan when it has more than one build, then each subtask in order, then ready to close.
  *
- * - A build, a review, the tests and a browser check are done by a commit with its `Subtask: N`, or a `subtask-done`.
+ * - A build, a review, the tests and a browser check are done by a commit with its `Subtask: N` that is no merge, or a
+ *   `subtask-done`.
  * - The owner review by the owner's yes, which `yarn work` asks (./ownerApprovals.ts).
  * - A gate by a pass of its gate, or of one that runs more, on the work's newest commit, after the subtask before it
  *   was done (./gatePasses.ts).
@@ -85,10 +86,10 @@ export function doneTimes(definition: WorkDefinition, evidence: DoneEvidence): (
   })
 }
 
-/** When a subtask was last done by a commit that names it or a `subtask-done`; none when it is not. */
+/** When a subtask was last done by a commit that names it or a `subtask-done`; none when it is not. A merge is none. */
 const doneByCommitOrMark: DoneAt = (subtask, evidence) => {
   const commitTimes = evidence.commits.flatMap((commit) => {
-    return commit.subtask === subtask.n ? [commit.at] : []
+    return commit.subtask === subtask.n && !commit.merge ? [commit.at] : []
   })
   const markedTimes = evidence.events.flatMap((event) => {
     const isMarked = event.type === 'subtask-done' && event.work === evidence.handle && event.subtask === subtask.n

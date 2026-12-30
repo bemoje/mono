@@ -93,7 +93,20 @@ describe(workStage.name, () => {
     expect(stageOf({ commits: [commitOf('none')] })).toMatchObject({ subtask: { n: 1 } })
   })
 
-  it('should be the owner review after the Claude review, with its open question, until the owner says yes, also after an answer of changes', () => {
+  it('should count no subtask as done by a merge commit, with or without a Subtask: line', () => {
+    const stageAfter = (...commits: Commit[]) => {
+      return workStage(evidenceOf(specOf(1), { commits }))
+    }
+    const mergeOf = (subtask?: number): Commit => {
+      return { ...commitOf(subtask), merge: true }
+    }
+    expect(stageAfter(mergeOf(1))).toMatchObject({ subtask: { n: 1 } })
+    expect(stageAfter(mergeOf())).toMatchObject({ subtask: { n: 1 } })
+    expect(stageAfter(mergeOf(), commitOf(1))).toMatchObject({ subtask: { n: 2 } })
+    expect(stageAfter(mergeOf(2), commitOf(1))).toMatchObject({ subtask: { n: 2 } })
+  })
+
+  it('should be the owner review after the Claude review,with its open question, until the owner says yes, also after an answer of changes', () => {
     const spec = specOf(1, { owner: true })
     const reviewed = [commitOf(1), commitOf(2)]
     const stageOf = (events: WrittenEvent[]) => {

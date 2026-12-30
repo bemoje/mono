@@ -92,7 +92,7 @@ A work of one build has no plan: its builder designs it. A work of more than one
 
 ### Its stage
 
-Computed from the definition, the commits and the events, and kept nowhere: the first that is not done of the plan (when it has one), each subtask in order, then ready to close. A build, review, tests or browser check is done by a commit with its `Subtask:` line or a `subtask-done`; the owner review by the owner's approval, which `yarn work` asks as a question; a gate by a pass of its gate after the subtask before it.
+Computed from the definition, the commits and the events, and kept nowhere: the first that is not done of the plan (when it has one), each subtask in order, then ready to close. A build, review, tests or browser check is done by a commit that is no merge with its `Subtask:` line, or a `subtask-done`; the owner review by the owner's approval, which `yarn work` asks as a question; a gate by a pass of its gate after the subtask before it.
 
 ### The stops
 
