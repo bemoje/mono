@@ -84,7 +84,7 @@ function requireWaiting(item: QueuedItem): (held: readonly WrittenEvent[]) => vo
   }
 }
 
-// The queued item a word names; one that became a work or a task is none. Throws
+// The queued item a word names; one that became a work or task is none. Throws
 // when it names none, or several
 function requireOneWaiting(events: readonly WrittenEvent[], name: string): QueuedItem {
   return requireOneOpen(waitingQueuedItems(events), name, {
