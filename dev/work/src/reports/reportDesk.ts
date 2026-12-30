@@ -59,10 +59,17 @@ export function reportDeskOf(
     return looked ? stateKeyOf(looked.state) : ''
   }
 
+  // Why the last making did not write it. Of one that is made by itself only
+  // while the state is the one it was tried for: in another it is tried again
+  function whyUnwritten({ name, kind }: ReportDefinition): string | undefined {
+    const unwritten = maker.unwrittenOf(name)
+    return kind === 'slow' || unwritten?.stateKey === currentStateKey() ? unwritten?.why : undefined
+  }
+
   // Whether a report is to be made by itself: one a making could not write is
   // not tried again for the same state
   function isDue(definition: ReportDefinition): boolean {
-    if (definition.kind !== 'stored' || maker.unwrittenOf(definition.name)?.stateKey === currentStateKey()) {
+    if (definition.kind !== 'stored' || whyUnwritten(definition)) {
       return false
     }
     const stored = readStoredReport(checkout, definition.name)
@@ -73,14 +80,14 @@ export function reportDeskOf(
     const names = definitions.filter(isDue).map(({ name }) => {
       return name
     })
-    maker.make({ names, stateKey: currentStateKey() }, { isNext })
+    maker.make({ names, stateKey: currentStateKey(), isNext })
   }
 
   function siteReport(definition: ReportDefinition): SiteReport {
     const { name } = definition
     const isStored = definition.kind !== 'asked'
     const stored = isStored ? readStoredReport(checkout, name) : undefined
-    const unwritten = maker.unwrittenOf(name)
+    const unwritten = whyUnwritten(definition)
     const isBeingMade = maker.isBeingMade(name)
     return {
       ...definition,
@@ -89,7 +96,7 @@ export function reportDeskOf(
       isBeingMade,
       isFailed: !isBeingMade && (Boolean(unwritten) || Boolean(stored && 'error' in stored)),
       ...(stored ? { madeAt: stored.madeAt, tookMs: stored.tookMs } : {}),
-      ...(unwritten ? { unwritten: unwritten.why } : {}),
+      ...(unwritten ? { unwritten } : {}),
     }
   }
 
@@ -127,7 +134,7 @@ export function reportDeskOf(
           }).map(({ name }) => {
             return name
           })
-      maker.make({ names: wanted, stateKey: currentStateKey() }, { isNext: names.length > 0 })
+      maker.make({ names: wanted, stateKey: currentStateKey(), isNext: names.length > 0 })
     },
     ask: (name, input) => {
       return askReport(checkout, { name, input }, runDevkit)

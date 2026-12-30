@@ -6,6 +6,9 @@ export type TableView = {
   sort?: { readonly column: string; readonly isDescending: boolean }
 }
 
+// Made once: a comparison that makes its own takes twenty times as long
+const collator = new Intl.Collator(undefined, { numeric: true })
+
 type Cell = ReportRow[string] | undefined
 
 /** A cell as the table says it: nothing where there is nothing to say. */
@@ -45,5 +48,5 @@ function compareCells(a: Cell, b: Cell): number {
   if (typeof a === 'number' && typeof b === 'number') {
     return a - b
   }
-  return cellText(a).localeCompare(cellText(b), undefined, { numeric: true })
+  return collator.compare(cellText(a), cellText(b))
 }

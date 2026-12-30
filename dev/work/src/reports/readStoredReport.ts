@@ -7,14 +7,11 @@ import { toError } from '@bemoje/fn/toError'
 
 /** The stored report of the checkout; none when it is not there, is no JSON, or is a link or behind one. */
 export function readStoredReport(checkout: string, name: string): StoredReport | undefined {
-  const { resolved, links } = resolveInFolder(checkout, storedReportPath(name))
-  // Devkit writes through no link, so what one leads to is no report of its
-  if (links.length) {
-    return undefined
-  }
   try {
+    const { resolved, links } = resolveInFolder(checkout, storedReportPath(name))
+    // Devkit writes through no link, so what one leads to is no report of its.
     // The cast holds because devkit alone writes the file, whole or not at all
-    return JSON.parse(fs.readFileSync(resolved, 'utf8')) as StoredReport
+    return links.length ? undefined : (JSON.parse(fs.readFileSync(resolved, 'utf8')) as StoredReport)
   } catch (error) {
     // The file is made again, whatever is wrong with it
     if (isFileSystemError(error) || error instanceof SyntaxError) {

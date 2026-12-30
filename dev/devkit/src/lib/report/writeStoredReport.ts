@@ -27,8 +27,8 @@ export async function writeStoredReport(
   const target = resolveRemovable(root, storedReportPath(report.name))
   const { dir, name, ext } = upath.parse(target)
   const beside = resolveRemovable(root, `${dir}/${name}.${process.pid}.${repo.extnamePrefixes.temp}${ext}`)
-  await fs.outputJson(beside, report)
   try {
+    await fs.outputJson(beside, report)
     await moveOnto(root, beside, target)
   } catch (error) {
     await fs.remove(beside)

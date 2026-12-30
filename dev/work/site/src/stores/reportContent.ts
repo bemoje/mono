@@ -58,7 +58,9 @@ async function readStored(name: string): Promise<void> {
     if (!isRequestFailure(thrown)) {
       throw toError(thrown)
     }
-    storedFailure.value = failureWords(thrown)
+    if (selectedReport.value?.name === name) {
+      storedFailure.value = failureWords(thrown)
+    }
   }
 }
 

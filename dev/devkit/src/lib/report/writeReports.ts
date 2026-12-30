@@ -7,6 +7,7 @@ import { readRepoState } from './readRepoState'
 import { storedReportPath } from './storedReportPath'
 import { stripVTControlCharacters } from 'node:util'
 import { toError } from '@bemoje/fn/toError'
+import { withPathsFromRoot } from './withPathsFromRoot'
 import { writeStoredReport } from './writeStoredReport'
 
 /**
@@ -26,7 +27,7 @@ export async function writeReports(
   for (const { name, title } of reports) {
     const madeAt = new Date().toISOString()
     const started = performance.now()
-    const content = await makeContentOrError(name, logger)
+    const content = await makeContentOrError(name, root, logger)
     const tookMs = Math.round(performance.now() - started)
     await writeStoredReport(root, { name, title, madeAt, tookMs, ...state, ...content })
     if ('error' in content) {
@@ -41,12 +42,13 @@ export async function writeReports(
 
 async function makeContentOrError(
   name: string,
+  root: string,
   logger: RunContext['logger']
 ): Promise<ReportContent | { error: string }> {
   // Every error is taken: whatever makes one report fail, its file says it
   try {
     return await makeReport(name, logger)
   } catch (error) {
-    return { error: stripVTControlCharacters(toError(error).message) }
+    return { error: withPathsFromRoot(stripVTControlCharacters(toError(error).message), root) }
   }
 }
