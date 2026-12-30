@@ -2,7 +2,7 @@
  * What a commit says of a work or a task: a commit whose message has a whole line `Work: <handle>` belongs to that
  * work, and one with a whole line `Subtask: N` carries subtask N of its definition, or the subtask a `commit-placed`
  * event gives it; a merge commit carries none. A commit with a whole line `Task: <handle>` belongs to that task.
- * `readCommitsByHandle` runs `git log`; the rest reads what it gives.
+ * `readCommitsByHandle` and `readBranchTips` run git; the rest reads what they give.
  *
  * The lines are read here, not by git's trailer reading: git reads a trailer only from the message's last paragraph,
  * and a commit often ends with a `Co-Authored-By:` paragraph after them.
@@ -97,6 +97,58 @@ export function readCommitsByHandle(
     }
   }
   return byHandle
+}
+
+/**
+ * The newest commit of the branch of each handle, the local one or origin's, the local one of two made in the same
+ * second; none for a handle with no branch, or when git does not say.
+ */
+export function readBranchTips(
+  mainCheckout: string,
+  handles: readonly string[],
+  run: RunGit
+): Map<string, string> {
+  // With no pattern git would list every ref
+  if (handles.length === 0) {
+    return new Map()
+  }
+  const refs = handles.flatMap((handle) => {
+    return [`refs/heads/${handle}`, `refs/remotes/origin/${handle}`]
+  })
+  // The last --sort is the first key. Oldest first, so that the newest of a handle is the one the map keeps
+  const args = [
+    'for-each-ref',
+    '--format=%(objectname) %(refname)',
+    '--sort=-refname',
+    '--sort=committerdate',
+    ...refs,
+  ]
+  let listed: string
+  try {
+    listed = run(args, mainCheckout)
+  } catch {
+    return new Map()
+  }
+  return new Map(
+    listed
+      .split(/\r?\n/)
+      .filter(Boolean)
+      .map((line) => {
+        const [sha = '', ref = ''] = line.split(' ')
+        return [ref.replace(/^refs\/(heads|remotes\/origin)\//, ''), sha]
+      })
+  )
+}
+
+/**
+ * The commit `sha` at the tip of a work's branch: the one of its commits, when it names the work, else one with no
+ * parent, as nothing says that a gate run before it saw what it holds.
+ */
+export function branchTipCommit(sha: string, commits: readonly Commit[]): Commit {
+  const named = commits.find((commit) => {
+    return commit.sha === sha
+  })
+  return named ?? { sha, subject: '', at: '', files: [], merge: false }
 }
 
 /** The shas of the merge commits among `commits`, by the sha of the first parent of each; an ordinary commit is none. */

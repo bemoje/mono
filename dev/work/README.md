@@ -66,7 +66,7 @@ Their types and fields are one table, and every write is checked by it.
 - The owner's: `awaiting-owner` (a question, numbered `Q<n>`; `event` prints how to prompt the owner: with the site running, to confirm they saw it, when none other waits; with it not running, to answer it in the chat), `question-reworded`, `deferred`, `settled`, `decision`. An owner review, which `yarn work` asks itself, is asked in the chat too: with the site not running, a session's start and each command that writes the status file print how, until it is answered.
 - Laws: `law-proposal` (numbered too, and asked in the chat when the site is not running; a yes makes no law), `law-doubted`, `law-broken`. The rest: `blocked`, `found`, `note`.
 
-A gate pass counts for a work or a task when it ran on its newest commit, a merge of it, or, unless it is a merge itself, its parent: a pass from before a merge does not count for the merged tree, and one on another branch counts for neither. A task closes also on a pass on a later commit that holds its newest one.
+A gate pass counts for a work or a task when it ran on its newest commit (the tip of a work's branch, if it has one), a merge of it, or its parent, unless it is a merge or a tip that does not name the work: a pass from before a merge does not count for the merged tree, and one on another branch counts for neither. A task closes also on a pass on a later commit that holds its newest one.
 
 ## Works
 

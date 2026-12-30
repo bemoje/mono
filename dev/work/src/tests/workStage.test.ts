@@ -3,6 +3,7 @@ import type { WorkStage } from '../works/workStage'
 import type { StageEvidence } from '../works/workStage'
 import type { WrittenEvent } from '../events/writtenEvent'
 import { approvalOf } from '../works/ownerApprovals'
+import { branchTipCommit } from '../works/commits'
 import { commitsOfLog } from '../works/commits'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
@@ -171,6 +172,22 @@ describe(workStage.name, () => {
       expect(stageAtGate(withParent, passOn('c3', AFTER))).toBe('subtask')
       expect(stageAtGate(withParent, passOn('p4', MIDDLE))).toBe('ready-to-close')
       expect(stageAtGate(withParent, passOn('c4', AFTER))).toBe('ready-to-close')
+    })
+
+    it('should not count a pass on the parent of a tip that does not name the work, and say that it does not', () => {
+      const tip = branchTipCommit('u4', newestFirst)
+      const stageWith = (head: string) => {
+        const events = [passOn(head, AFTER)]
+        return workStage(evidenceOf(specOf(1), { commits: newestFirst, tip, events }))
+      }
+      expect(stageWith('c3')).toMatchObject({ subtask: { kind: 'gate' }, unnamedTip: 'u4' })
+      expect(stageWith('u4').kind).toBe('ready-to-close')
+    })
+
+    it('should go by the tip of the branch, not by a newer commit of the work that is elsewhere', () => {
+      const tip = branchTipCommit('c2', newestFirst)
+      const events = [passOn('c2', AFTER)]
+      expect(workStage(evidenceOf(specOf(1), { commits: newestFirst, tip, events })).kind).toBe('ready-to-close')
     })
   })
 })

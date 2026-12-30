@@ -5,7 +5,7 @@
  * - A build, a review, the tests and a browser check are done by a commit with its `Subtask: N`, or a `subtask-done`.
  * - The owner review by the owner's yes, which `yarn work` asks (./ownerApprovals.ts).
  * - A gate by a pass of its gate, or of one that runs more, on the work's newest commit, after the subtask before it
- *   was done (./gatePasses.ts).
+ *   was done (./gatePasses.ts). The newest commit is the tip of its branch, when it has one, else of its commits.
  */
 import type { Commit } from './commits'
 import type { DefinedSubtask } from './workDefinition'
@@ -13,14 +13,20 @@ import type { DefinitionReading } from './workDefinition'
 import type { SubtaskKind } from './workDefinition'
 import type { WorkDefinition } from './workDefinition'
 import type { WrittenEvent } from '../events/writtenEvent'
+import { SHORT_SHA_LENGTH } from './commits'
 import { approvalOf } from './ownerApprovals'
 import { passOnNewestCommit } from './gatePasses'
 
 export type WorkStage =
   | { readonly kind: 'no-definition'; readonly problems: readonly string[] }
   | { readonly kind: 'plan' }
-  /** `q`: the open question of an owner review. */
-  | { readonly kind: 'subtask'; readonly subtask: DefinedSubtask; readonly q?: number }
+  /** `q`: the open question of an owner review. `unnamedTip`: the tip of its branch a gate waits on, not naming it. */
+  | {
+      readonly kind: 'subtask'
+      readonly subtask: DefinedSubtask
+      readonly q?: number
+      readonly unnamedTip?: string
+    }
   | { readonly kind: 'ready-to-close' }
   | { readonly kind: 'closed' }
 
@@ -29,6 +35,8 @@ export type DoneEvidence = {
   readonly handle: string
   /** Its commits, newest first, each with its subtask's number. */
   readonly commits: readonly Commit[]
+  /** The commit at the tip of its branch; none when it has no branch. */
+  readonly tip?: Commit
   /** Every event: a gate's pass and an answer of the owner name no work. */
   readonly events: readonly WrittenEvent[]
 }
@@ -64,7 +72,9 @@ export function workStage(evidence: StageEvidence): WorkStage {
   const subtask = subtasks.find((_, i) => {
     return done[i] === undefined
   })
-  return subtask ? { kind: 'subtask', subtask, ...openQuestionOf(subtask, evidence) } : { kind: 'ready-to-close' }
+  return subtask
+    ? { kind: 'subtask', subtask, ...openQuestionOf(subtask, evidence), ...unnamedTipOf(subtask, evidence) }
+    : { kind: 'ready-to-close' }
 }
 
 /** Whether a work owes a plan: one of more than one build, with no plan paper in its folder. */
@@ -109,7 +119,8 @@ const DONE_AT_OF_KIND: Readonly<Record<SubtaskKind, DoneAt>> = {
   },
   'gate': (subtask, evidence, before) => {
     const asked = { gate: subtask.gate ?? 'prepush', since: before ?? '' }
-    return before === undefined ? undefined : passOnNewestCommit(evidence.commits, evidence.events, asked)?.at
+    const newestFirst = evidence.tip ? [evidence.tip] : evidence.commits
+    return before === undefined ? undefined : passOnNewestCommit(newestFirst, evidence.events, asked)?.at
   },
 }
 
@@ -120,6 +131,15 @@ function openQuestionOf(subtask: DefinedSubtask, evidence: DoneEvidence): { read
   }
   const state = approvalOf(evidence.events, evidence.handle, 'review')
   return state.kind === 'open' && state.q !== undefined ? { q: state.q } : {}
+}
+
+/** The tip of the branch a gate waits on, when it is none of the work's commits: why a pass before it counts no more. */
+function unnamedTipOf(subtask: DefinedSubtask, evidence: DoneEvidence): { readonly unnamedTip?: string } {
+  const { tip, commits } = evidence
+  const isNamed = commits.some((commit) => {
+    return commit.sha === tip?.sha
+  })
+  return subtask.kind === 'gate' && tip && !isNamed ? { unnamedTip: tip.sha } : {}
 }
 
 /** The later of two ISO times of one shape, which sort as texts. */
@@ -158,7 +178,10 @@ function owedSubtask(stage: Extract<WorkStage, { readonly kind: 'subtask' }>, ha
       : `${named}: the owner's review (Q${stage.q})`
   }
   if (kind === 'gate') {
-    return `${named}: yarn ${gate ?? 'prepush'} passing on its newest commit, after subtask ${n - 1}`
+    const why = stage.unnamedTip
+      ? `; its branch's newest commit ${stage.unnamedTip.slice(0, SHORT_SHA_LENGTH)} does not name the work`
+      : ''
+    return `${named}: yarn ${gate ?? 'prepush'} passing on its newest commit, after subtask ${n - 1}${why}`
   }
   const agent = `a sub agent${model ? ` on ${model}` : ''} whose brief begins Work: ${handle}.subtask-${n}`
   return `${named}: ${agent}, and a commit that ends with Work: ${handle} and Subtask: ${n} (or yarn work event subtask-done when it commits nothing)`

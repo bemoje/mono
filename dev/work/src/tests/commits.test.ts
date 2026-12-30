@@ -3,6 +3,7 @@ import type { RunGit } from '../git/runGit'
 import { LOG_FIELD_SEPARATOR } from '../works/commits'
 import { LOG_RECORD_SEPARATOR } from '../works/commits'
 import { WRITTEN_AT } from './helpers/fixtures'
+import { readBranchTips } from '../works/commits'
 import { readCommitsByHandle } from '../works/commits'
 import { tasksOf } from '../tasks/tasks'
 import { workCommit } from './helpers/fixtures'
@@ -30,6 +31,28 @@ describe(commitsOfLog.name, () => {
     expect(two?.subtask).toBeUndefined()
     expect([three?.subject, three?.work, three?.subtask]).toEqual(['c', undefined, undefined])
     expect(commitsOfLog('')).toEqual([])
+  })
+})
+
+describe(readBranchTips.name, () => {
+  it('should keep the last of the refs git lists of a handle, ask for both of each, and not ask with no handle', () => {
+    const asked: string[][] = []
+    const run: RunGit = (args) => {
+      asked.push([...args])
+      return 'a refs/remotes/origin/w-1-x\nb refs/heads/w-1-x\nc refs/remotes/origin/w-2-y\n'
+    }
+    expect([...readBranchTips('root', [], run)]).toEqual([])
+    expect(asked).toEqual([])
+    expect([...readBranchTips('root', ['w-1-x', 'w-2-y'], run)]).toEqual([
+      ['w-1-x', 'b'],
+      ['w-2-y', 'c'],
+    ])
+    expect(asked[0]?.slice(-4)).toEqual([
+      'refs/heads/w-1-x',
+      'refs/remotes/origin/w-1-x',
+      'refs/heads/w-2-y',
+      'refs/remotes/origin/w-2-y',
+    ])
   })
 })
 

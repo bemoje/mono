@@ -5,6 +5,7 @@
  * console shows.
  *
  * - The commits of a work or task are those whose message names it (`Work: <handle>`, `Task: <handle>`), on any branch.
+ * - An open work with a branch of its handle is gated on that branch's tip, whatever the tip's message says.
  * - Which agents are running: ../agents/agentStatus.ts.
  * - Its last news is the newest of its events and of its commits.
  * - A work's definition is in its spec, its stage what it owes next (../works/workStage.ts).
@@ -28,6 +29,7 @@ import type { WorkOrTask } from '../works/workOrTask'
 import type { WorkStage } from '../works/workStage'
 import { agentStateAt } from '../agents/agentStatus'
 import { agentsOf } from '../agents/agentStatus'
+import { branchTipCommit } from '../works/commits'
 import { filesOfCommits } from '../works/commits'
 import { hasDescendantAmong } from '../works/commits'
 import { headsOfPasses } from '../works/gatePasses'
@@ -43,6 +45,7 @@ import { passOnNewestCommit } from '../works/gatePasses'
 import { workStage } from '../works/workStage'
 import { workSubtasks } from '../works/workSubtasks'
 import { readAllAgentActivity } from '../database/liveTable'
+import { readBranchTips } from '../works/commits'
 import { readCommitsByHandle } from '../works/commits'
 import { readDefinition } from '../works/workDefinition'
 import { isHiddenPaper } from '../works/paperJudging'
@@ -55,7 +58,7 @@ type CommonStatus = {
   readonly agents: readonly AgentStatus[]
   /** The commits that name it, newest first; a work's with the subtask a `commit-placed` gives one. */
   readonly commits: readonly Commit[]
-  /** The gate passes run on one of its commits, or on its parent before it was made (../works/gatePasses.ts). */
+  /** The gate passes of one of its commits, or of the tip of its branch (../works/gatePasses.ts). */
   readonly gatePasses: readonly GatePass[]
   /** Its design, its plan and every file of its folder, newest first. */
   readonly papers: readonly Paper[]
@@ -101,6 +104,8 @@ type Gathering = {
   readonly mainCheckout: string
   readonly events: readonly WrittenEvent[]
   readonly commitsByHandle: ReadonlyMap<string, readonly Commit[]>
+  /** The sha at the tip of the branch of each open work that has one. */
+  readonly tipsByHandle: ReadonlyMap<string, string>
   readonly lastSignOfLife: LastSignOfLife
   readonly run: RunGit
   /** Milliseconds since 1970. */
@@ -122,6 +127,7 @@ export function gatherStatus(
     mainCheckout,
     events: week.events,
     commitsByHandle: readCommitsByHandle(mainCheckout, [...week.works, ...week.tasks], how.run),
+    tipsByHandle: readBranchTips(mainCheckout, openHandlesOf(week.works), how.run),
     lastSignOfLife: lastSignsOfLife(mainCheckout),
     run: how.run,
     now,
@@ -144,6 +150,12 @@ export function gatherStatus(
   }
 }
 
+function openHandlesOf(works: readonly Work[]): string[] {
+  return works.flatMap((work) => {
+    return work.closed ? [] : [work.handle]
+  })
+}
+
 /** A work with its agents, subtasks, commits, gate passes, papers and stage. */
 function gatherWorkStatus(work: Work, gathering: Gathering): WorkStatus {
   const { events, mainCheckout } = gathering
@@ -154,7 +166,9 @@ function gatherWorkStatus(work: Work, gathering: Gathering): WorkStatus {
   const reading = definitionOf(papers, work)
   const definition = reading && 'definition' in reading ? reading.definition : undefined
   const commits = withPlacedSubtasks(gathering.commitsByHandle.get(work.handle) ?? [], ownEvents)
-  const evidence = { handle: work.handle, commits, events }
+  const sha = gathering.tipsByHandle.get(work.handle)
+  const tip = sha === undefined ? undefined : branchTipCommit(sha, commits)
+  const evidence = { handle: work.handle, commits, events, ...(tip ? { tip } : {}) }
   const agents = agentsOf(events, work.handle, gathering.lastSignOfLife)
   const runningRoles = agents.flatMap((agent) => {
     return agentStateAt(agent, gathering.now) === 'running' ? [agent.role] : []
@@ -164,7 +178,7 @@ function gatherWorkStatus(work: Work, gathering: Gathering): WorkStatus {
     : []
   const hasPlan = designAndPlanOf(pathsOf(papers)).plan !== undefined
   return {
-    ...commonStatus({ ownEvents, commits, agents, papers, openedAt: work.openedAt }, events),
+    ...commonStatus({ ownEvents, commits, tip, agents, papers, openedAt: work.openedAt }, events),
     work,
     subtasks,
     // Only a work with a definition has subtasks for a commit to name
@@ -196,13 +210,17 @@ function commonStatus(
   own: {
     readonly ownEvents: readonly WrittenEvent[]
     readonly commits: readonly Commit[]
+    /** A work's: the commit at the tip of its branch. */
+    readonly tip?: Commit | undefined
     readonly agents: readonly AgentStatus[]
     readonly papers: readonly Paper[]
     readonly openedAt: string
   },
   events: readonly WrittenEvent[]
 ): CommonStatus {
-  const { commits } = own
+  const { commits, tip } = own
+  // A branch with no commit of its own yet is at a commit of `dev`: its passes are not of the work
+  const gated = tip && commits.length > 0 ? [tip, ...commits] : commits
   const times: [string, ...string[]] = [
     own.openedAt,
     ...own.ownEvents.map((event) => {
@@ -215,7 +233,7 @@ function commonStatus(
   return {
     agents: own.agents,
     commits,
-    gatePasses: gatePassesOf(commits, events, own.openedAt),
+    gatePasses: gatePassesOf(gated, events, own.openedAt),
     papers: own.papers,
     newsAt: newestTimestampOf(times),
     files: filesOfCommits(commits),
