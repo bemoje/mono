@@ -2,7 +2,7 @@
 
 Node.js utilities for logging, timing, streams, terminal output, and system monitoring.
 
-[![TypeScript](https://img.shields.io/badge/TypeScript-5-blue)](https://www.typescriptlang.org/) [![Module](https://img.shields.io/badge/Module-ESM-yellow)](https://nodejs.org/api/esm.html)
+[![TypeScript](https://img.shields.io/badge/TypeScript-6-blue)](https://www.typescriptlang.org/) [![Module](https://img.shields.io/badge/Module-ESM-yellow)](https://nodejs.org/api/esm.html)
 
 ## Exports
 
@@ -44,12 +44,12 @@ import { createLogger } from '@bemoje/node'
 
 const log = createLogger('MyApp')
 
-log.start('Initializing...') // [MyApp] [START] Initializing...
-log.info('Processing data') // [MyApp] [INFO]  Processing data
-log.done('Complete!') // [MyApp] [DONE]  Complete!
-log.warn('Disk space low') // [MyApp] [WARN]  Disk space low
-log.error(new Error('fail')) // [MyApp] [ERROR] Error: fail
-log.debug('Debug info') // [MyApp] [DEBUG] Debug info
+log.start('Initializing...') // MyApp [START] Initializing...
+log.info('Processing data') // MyApp [INFO] Processing data
+log.done('Complete!') // MyApp [DONE]  Complete!
+log.warn('Disk space low') // MyApp [WARN]  Disk space low
+log.error(new Error('fail')) // MyApp [ERROR] Error: fail
+log.debug('Debug info') // MyApp [DEBUG] Debug info
 ```
 
 ### Timer
@@ -64,9 +64,9 @@ timer('build', (log) => {
   // ... do work
   log.info('Step 1 done')
 })
-// [build] [START]
-// [build] [INFO]  Step 1 done
-// [build] [DONE]  1.23 seconds
+// build [INFO] Step 1 done
+// build [DONE]  1.23 seconds
+// timer(['build', 'the app'], ...) starts with: build [START] the app
 
 // Async
 await timer('deploy', async (log) => {

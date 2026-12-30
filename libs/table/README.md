@@ -2,7 +2,7 @@
 
 Utilities for tables of data: rows of objects, 2D arrays and CSV.
 
-[![TypeScript](https://img.shields.io/badge/TypeScript-5-blue)](https://www.typescriptlang.org/) [![Module](https://img.shields.io/badge/Module-ESM-yellow)](https://nodejs.org/api/esm.html)
+[![TypeScript](https://img.shields.io/badge/TypeScript-6-blue)](https://www.typescriptlang.org/) [![Module](https://img.shields.io/badge/Module-ESM-yellow)](https://nodejs.org/api/esm.html)
 
 ## Exports
 
@@ -81,7 +81,7 @@ tableRemoveColumns(table, 'id', 'note') // [['name'], ['Ann'], ['Bo']]
 tableToCsv(table) // 'id;name;note\n1;Ann;"a;b"\n2;Bo;'
 ```
 
-`readCsvFile` of `@bemoje/spreadsheet` reads the CSV back.
+`readCsvFile` of `@bemoje/spreadsheet` reads the CSV back, given `{ separator: ';' }`.
 
 ### CSV Headers
 

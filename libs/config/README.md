@@ -2,7 +2,7 @@
 
 Configuration file management with JSON persistence and TypeBox schema validation.
 
-[![TypeScript](https://img.shields.io/badge/TypeScript-5-blue)](https://www.typescriptlang.org/) [![Module](https://img.shields.io/badge/Module-ESM-yellow)](https://nodejs.org/api/esm.html)
+[![TypeScript](https://img.shields.io/badge/TypeScript-6-blue)](https://www.typescriptlang.org/) [![Module](https://img.shields.io/badge/Module-ESM-yellow)](https://nodejs.org/api/esm.html)
 
 ## Exports
 
@@ -30,9 +30,9 @@ npm install @bemoje/config
 
 - Schema-validated configuration with TypeBox
 - Automatic default value merging
-- JSON file persistence strategy
+- JSON file persistence
 - Singleton pattern per filepath
-- Strategy-based architecture for extensibility
+- The JSON file handling and the schema validation are usable on their own
 
 ## Usage
 
@@ -58,9 +58,9 @@ const data = config.load()
 config.update((current) => ({ ...current, port: 8080, debug: true }))
 ```
 
-### Custom Strategies
+### The strategies on their own
 
-The architecture uses the Strategy pattern for data I/O and validation:
+`ConfigFile` reads and writes by `JsonFileStrategy` and validates by `SchemaConfigStrategy`:
 
 ```ts
 import { JsonFileStrategy } from '@bemoje/config'

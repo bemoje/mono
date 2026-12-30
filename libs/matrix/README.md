@@ -1,6 +1,6 @@
 # @bemoje/matrix
 
-A matrix is a plain `number[][]`: rows of the same length, at least one row and one column. Every function takes it first and never changes it: one that sets or calculates returns a new matrix.
+A matrix is a plain `number[][]`: rows of the same length, at least one row and one column. Every function that takes a matrix takes it first and never changes it: one that sets or calculates returns a new matrix.
 
 ## Exports
 

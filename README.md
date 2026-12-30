@@ -15,7 +15,7 @@ TypeScript utility libraries and CLI apps monorepo. The public ones are publishe
 - **Docs**: [TSDoc](#tsdoc) is minimal; a README holds what a developer needs ([README files](#readme-files)).
 - **A new dependency**: first check whether a lib of the repo has it ([New dependencies](#new-dependencies)).
 - **What a file is**: its tags, from `yarn dk report tags` or `yarn dk report files` ([Asking the tags](#asking-the-tags)).
-- **Config**: [`repo.config.ts`](/repo.config.ts) is the one place of every path, name and glob: where things are, how a file is named, what a file is, what each tool works on, which dependencies are held ([Config](#config)). ESLint refuses a literal of one.
+- **Config**: [`repo.config.ts`](/repo.config.ts) is the one place of every path, name and glob: where things are, how a file is named, what a file is, what each tool works on, which dependencies are held ([Config](#config)).
 
 ## Table of Contents
 
@@ -70,8 +70,8 @@ The scripts of the root [`package.json`](/package.json), beside the [gates](#gat
 - `yarn work`: works and tasks with Claude Code ([work](/dev/work)).
 - `yarn vitest`: vitest, started so that a directory written in another case (`c:` for `C:`) does not fail every test ([`vitest.ts`](/dev/devkit/src/vitest.ts)).
 - `yarn bfind`: fast search of file paths and content ([bfind](/apps/bfind)).
-- `yarn gateLog`: follow the newest gate log live.
-- `yarn startWorkApp`: start the site of the work app and open it in the browser.
+- `yarn gateLog`: follow the newest gate log live ([work](/dev/work#commands)).
+- `yarn startWorkApp`: open [the site of the work app](/dev/work#the-site).
 
 ### Gates
 
@@ -79,7 +79,7 @@ The scripts of the root [`package.json`](/package.json), beside the [gates](#gat
 - `yarn prepush`, before a push: `precommit` with the install, the [examples](#tsdoc) that the changes affect (it writes the links to them), the READMEs, knip, the search for dead files (a file that nothing uses but its own tests), the platform check and the search for tests that are not written yet (`it.todo`), and the tests that the changes affect: on `dev` and `main` those since the last push, on any other branch all that its pull request brings into `dev`, pushed or not (since the commit it has in common with `origin/dev`). With no upstream, or no `origin/dev`, every test runs.
 - `yarn prepublish`, before a release, once `prepush` passes: `prepush` with the caches cleared, all the examples, and all the tests, with coverage.
 
-Each gate is a bash script of [`scripts/`](/scripts) with the exact list, one step a line: [`precommit.sh`](/scripts/precommit.sh), [`prepush.sh`](/scripts/prepush.sh), [`prepublish.sh`](/scripts/prepublish.sh). So a gate needs bash, which [Git for Windows](https://gitforwindows.org/) gives. `yarn precommit` runs its script through [`yarn work gate precommit`](/dev/work#commands), and so for the others: the same flags, output and exit code, and the run is recorded, so the site of the work app shows a gate that runs. A gate runs its steps in order with `yarn dk run`, stopping at the first that fails: first those that rewrite files (each fixes what it can; there is no `--fix`), then those that only check. It takes the tree between the two and fails, naming the files, when the tree differs at the end; a step that rewrites goes in the first run.
+Each gate is a bash script of [`scripts/`](/scripts) with the exact list, one step a line: [`precommit.sh`](/scripts/precommit.sh), [`prepush.sh`](/scripts/prepush.sh), [`prepublish.sh`](/scripts/prepublish.sh). So a gate needs bash, which [Git for Windows](https://gitforwindows.org/) gives. Each `yarn <gate>` runs its script through [`yarn work gate`](/dev/work#commands), which records the run. A gate runs its steps in order with `yarn dk run`, stopping at the first that fails: first those that rewrite files (each fixes what it can; there is no `--fix`), then those that only check. It takes the tree between the two and fails, naming the files, when the tree differs at the end; a step that rewrites goes in the first run.
 
 Flags, after the gate's name (`yarn precommit -q`), from [`flags.sh`](/scripts/flags.sh):
 
@@ -169,7 +169,7 @@ ESLint lints a file that had a message every run, and one that came out with no 
 
 ## Code
 
-All source code of a workspace is in its `src/`.
+The source code of a workspace is in its `src/`, but for [examples](#tsdoc) and the site of the work app, in `site/`.
 
 ### Exports
 
@@ -215,11 +215,11 @@ export type Options = { verbose: boolean }
 
 A comment says what the code cannot: why, a consequence, a constraint from outside. It names no other code and no file, as a rename leaves that false and nothing fails.
 
-- **Only on exports**: a block comment is the TSDoc of an export or of a part of one, a member of a type that it takes too. Everything else is a `//` comment, on a line of at most 80 characters.
+- **Only on exports**: a block comment is the TSDoc of an export or of a part of one ([`tsdoc-only-on-exports`](/dev/eslint/README.md#tsdoc-only-on-exports)). Everything else is a `//` comment, on a short line ([`max-comment-line-length`](/dev/eslint/README.md#max-comment-line-length)).
 - **Minimal**: the reader knows node, JS and TS. Leave out what the code, the types or the IDE show.
-- **No `@param`**: what is to be said of a parameter is the TSDoc on the parameter, which the IDE shows the same. The tags are `@returns`, `@throws`, `@deprecated`, `@default`, `@remarks` and `@template`, none with a type, and the `@see` of the example.
-- **Directives**: `eslint-disable-next-line` with the names of its rules, and `@ts-expect-error`. Neither needs a reason.
-- **An example**, only when the use is not obvious, is a file that runs: `examples/<name>.example.ts` of the lib, the code as a user writes it, which imports what it shows from `../src/` and everything else from its package. It runs from the repo root on every push, so it is fast and safe: no network, nothing written outside a temp directory. [`yarn dk run-examples`](/dev/devkit/README.md#usage) runs it and links it from the TSDoc (`@see {@link example}`), and the build writes its code there as an `@example`.
+- **No `@param`**: what is to be said of a parameter is the TSDoc on the parameter, which the IDE shows the same. The other tags: [`tsdoc-tags`](/dev/eslint/README.md#tsdoc-tags).
+- **Directives**: `eslint-disable-next-line` with the names of its rules, which needs a reason only where the message of the rule asks for one, and `@ts-expect-error`, which needs none.
+- **An example**, only when the use is not obvious, is a file that runs: `examples/<name>.example.ts` of the lib, the code as a user writes it, which imports what it shows from `../src/` and everything else from its package. It runs from the repo root, in [`prepush`](#gates) when a change affects it, so it is fast and safe: no network, nothing written outside a temp directory. [`yarn dk run-examples`](/dev/devkit/README.md#usage) runs it and links it from the TSDoc, and the build writes its code there as an `@example`.
 
 The lint warns of what breaks these, and does not fail on it: [the rules about comments](/dev/eslint/README.md#the-rules-about-comments). Which files each holds for is in [`eslint.config.ts`](/eslint.config.ts).
 
@@ -229,7 +229,7 @@ A README holds what a developer needs: concepts, lists and other documentation. 
 
 ## Tests
 
-Vitest runs the unit tests. One test file: `yarn vitest run <file> --reporter=agent`. The gates run the tests that a change affects, found from the imports of each test (`yarn dk vitest precommit`, `yarn dk vitest prepush`); what they print is in [devkit's README](/dev/devkit/README.md#usage).
+Vitest runs the unit tests. One test file: `yarn vitest run <file> --reporter=agent`. The gates run [the tests that a change affects](#gates), found from the imports of each test; what they print is in [devkit's README](/dev/devkit/README.md#usage).
 
 The test files of a workspace are in its `tests/`, with what only they use. The directories of `src/` repeat under it: the test of `src/internal/x.ts` is `tests/internal/x.test.ts`. ESLint refuses a test file anywhere else.
 

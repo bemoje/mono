@@ -2,7 +2,7 @@
 
 TypeScript schema validation utilities based on TypeBox.
 
-[![TypeScript](https://img.shields.io/badge/TypeScript-5-blue)](https://www.typescriptlang.org/) [![Module](https://img.shields.io/badge/Module-ESM-yellow)](https://nodejs.org/api/esm.html)
+[![TypeScript](https://img.shields.io/badge/TypeScript-6-blue)](https://www.typescriptlang.org/) [![Module](https://img.shields.io/badge/Module-ESM-yellow)](https://nodejs.org/api/esm.html)
 
 ## Exports
 
@@ -31,7 +31,7 @@ try {
   assertValidSchema(userSchema, data, 'Invalid user data')
 } catch (error) {
   if (error instanceof SchemaValidationError) {
-    console.error(error.message) // 'Invalid user data'
+    console.error(error.message) // 'Invalid user data\n  age: Expected number, got "thirty"'
     console.error(error.value) // The originally validated object
     console.error(error.errors) // Array of specific TypeBox ValueErrors
   }

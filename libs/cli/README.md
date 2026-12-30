@@ -2,7 +2,7 @@
 
 A type-safe CLI framework for building command-line interfaces with typed arguments, options, subcommands, and auto-generated help - without execution coupling.
 
-[![TypeScript](https://img.shields.io/badge/TypeScript-5-blue)](https://www.typescriptlang.org/) [![Module](https://img.shields.io/badge/Module-ESM-yellow)](https://nodejs.org/api/esm.html)
+[![TypeScript](https://img.shields.io/badge/TypeScript-6-blue)](https://www.typescriptlang.org/) [![Module](https://img.shields.io/badge/Module-ESM-yellow)](https://nodejs.org/api/esm.html)
 
 ## Exports
 
@@ -81,7 +81,7 @@ npm install @bemoje/cli
 - **Declarative, chainable API** - Build commands fluently with method chaining; each call returns a narrowed type.
 - **Subcommand hierarchies** - Nest commands arbitrarily deep. A subcommand inherits the options, middleware, logger and help settings of its ancestors, also those added after it.
 - **Auto-generated help** - Colorized, grouped, and wrapped help output from your command definitions. Fully customizable via the `Help` class.
-- **Built-in `--help` and `--version` flags** - Automatically added to root commands. An option of your own with the same long name replaces one, and one of your own may take its short flag.
+- **Built-in `--help` and `--version` flags** - `--help` is added to every root command, `--version` with `setVersion()`. An option of your own with the same long name replaces one, and one of your own may take its short flag.
 - **Options with an action** - An option can carry an action that runs in place of the action of the command when it is given, as `--help` does.
 - **Middleware** - Wrap the work of a command and of every command below it: timing, setup and teardown, a guard.
 - **Parse-only design** - `parseArgv()` returns a result object with `args`, `opts`, `errors`, `optionAction`, and an `execute()` method. You control when and whether execution happens.
@@ -279,7 +279,7 @@ const cli = new Command('git')
 cli.parseArgv(['clone', 'https://github.com/user/repo', '-d', '1'])
 ```
 
-**Aliases** are those a command is given. The help lists them in a column before the names.
+**Aliases** are those a command is given. The help lists the shortest of them in a column before the names, and all of them in the command's own help.
 
 ```ts
 new Command('app').addCommand('install', (cmd) => cmd.setAliases('i', 'add'))
@@ -325,13 +325,13 @@ await result.execute()
 `execute()` goes through these in order, and prints nothing of its own:
 
 1. The action of the first option given that has one (`--help`, `--version`) runs, and the run is over. Errors do not prevent it.
-2. Validation errors are printed with `ctx.logger.error`, `process.exitCode` is set to 1, and the run is over.
+2. A command line that is not valid rejects with `CommandLineError`, and the run is over.
 3. The middleware runs, of the root first and down to the command, around
 4. the action. A command without one prints its help.
 
-`process.exitCode` is never read, and set only in step 3.
+`process.exitCode` is never read or set. `runCli(cli)`, for the entry file of a CLI, parses and executes: it logs an error in red, sets `process.exitCode` to 1 and throws nothing.
 
-**Validation errors** are collected, not thrown. Check `result.errors` before executing:
+**Validation errors** are collected by `parseArgv()`, not thrown. Check `result.errors` before executing:
 
 ```ts
 const result = cli.parseArgv([])

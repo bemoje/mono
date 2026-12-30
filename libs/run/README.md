@@ -116,7 +116,7 @@ The options are execa's, and `ctrlC`, `onLine` and `background` (below). Each fu
 await runBashCommand('ls', [], { shell: true })
 ```
 
-The type of each is its function's name and `Options` (`RunBashCommandOptions`, `RunBashCommandSyncOptions`), so that a function that wraps one can type its own.
+The type of each is its function's name and `Options` (`RunBashCommandOptions`, `RunBashCommandSyncOptions`), but that `runNpm`, `runPnpm` and `runYarn` share `RunPackageManagerOptions` and `RunPackageManagerSyncOptions`, so that a function that wraps one can type its own.
 
 ## Arguments
 

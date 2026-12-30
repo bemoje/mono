@@ -50,7 +50,7 @@ Names tie each commit, sub agent and paper to what it was for.
 
 In the main checkout, which a worktree reaches too; mono ignores `.work/`. Nothing is written through a link that leads out of the main checkout, nor moved or removed through any: the command fails, naming the link. The same holds for the laws, and for what Vite writes for the site. A spec is opened only from inside the main checkout.
 
-`.work/` is a private git repo of its own. A push of mono commits (`work`) and pushes it (`yarn dk backup`), with `work.backup.db`, a copy of the database, in place of the live one. On a new machine, restore it from the root of mono, before a session of Claude Code or a gate has made a `.work/` there:
+`.work/` is a private git repo of its own, [backed up by a push of mono](/README.md#gates) with `work.backup.db`, a copy of the database, in place of the live one. On a new machine, restore it from the root of mono, before a session of Claude Code or a gate has made a `.work/` there:
 
 ```sh
 git clone https://github.com/bemoje/mono-work.git .work
@@ -114,9 +114,7 @@ The status and the lists of the site show, in this order:
 
 ### The stops
 
-Each fails open: on its own error it lets the call through.
-
-1. On `Agent`: a brief of a held work or task, whatever its role, is refused, saying until what and that `yarn work start` ends it. A brief whose role is a subtask (`subtask-N`) is refused unless the work is at that subtask and the model is its definition's; the first build of a work of more than one build is refused until its plan is there; a role of several subtasks is refused.
+1. On `Agent`, a hook that fails open (on its own error it lets the call through): a brief of a held work or task, whatever its role, is refused, saying until what and that `yarn work start` ends it. A brief whose role is a subtask (`subtask-N`) is refused unless the work is at that subtask and the model is its definition's; the first build of a work of more than one build is refused until its plan is there; a role of several subtasks is refused.
 2. `yarn dk todo-tests`, which `yarn prepush` and `yarn prepublish` run, fails while a test is `it.todo`.
 3. `yarn work close` refuses a work that is not ready to close.
 
@@ -146,7 +144,7 @@ The top bar's button Watch gate log (`g g`), after the tabs, pulses while a gate
 
 ### Reports
 
-What devkit's reports find of the repo, each as a table that sorts by a column and filters by words. A report is stored, made by its button (the slow ones) or asked: it takes a tag query or a file, and nothing of it is stored ([which is which](/dev/devkit/src/lib/report/REPORTS.ts)). `m` makes the selected one again, `Shift+M` all that are stored, `i` types an asked one's input.
+What [devkit's reports](/dev/devkit/README.md#usage) find of the repo, each as a table that sorts by a column and filters by words. A report is stored, made by its button (the slow ones) or asked: it takes a tag query or a file, and nothing of it is stored ([which is which](/dev/devkit/src/lib/report/REPORTS.ts)). `m` makes the selected one again, `Shift+M` all that are stored, `i` types an asked one's input.
 
 A stored report is stale when the tree is no longer the one it was made of, and some also when the commit, or what git ignores and they read, is another. There is no schedule: the server looks when the place is opened, then at most twice a minute while the tab is seen. The report shown is made at once when stale or missing; the others on opening, and after that only once two looks in a row found the same state. Devkit makes them in a process of its own, one at a time: the report shown stops a making of many, whose rest comes after it. The change stream brings each in as it lands. One that devkit could not write is not tried again by itself until the state is another.
 

@@ -41,7 +41,7 @@ const SUMMARY_OF_TYPE: Readonly<Record<EventType, string>> = {
   'agent-reported': 'What a sub agent did, and what is still needed from it (a hook records its last message).',
   'awaiting-owner': "A question or decision that is the owner's. It gets its number, Q<n>.",
   'question-reworded': 'A question said anew, in part or in whole, keeping its number.',
-  'deferred': 'Something put off, by the owner or by Claude, and until what.',
+  'deferred': 'Something the owner put off, and until what.',
   'held': 'A work or a task waits, until what (yarn work hold records it).',
   'queued': 'A thing to do later that has no spec yet (yarn work queue records it).',
   'start-asked': 'The owner asked on the site to start what is held or queued (the site records it).',

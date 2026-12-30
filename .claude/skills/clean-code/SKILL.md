@@ -1,6 +1,6 @@
 ---
 name: clean-code
-description: Use when writing, changing, editing, testing, organizing files, naming, reviewing or refactoring TypeScript in this repo. The Clean Code rules as this repo keeps them, with a reference for each group.
+description: Use when writing, changing, editing, testing, organizing files, naming, reviewing or refactoring TypeScript in this repo. The Clean Code rules as this repo keeps them, with a section for each group.
 ---
 
 # Clean code
@@ -10,7 +10,7 @@ The rules of `Robert C. Martin`'s `Clean Code` principles, adapted for TypeScrip
 ## How to use it
 
 - Writing or changing code: keep the rules, and say nothing of it.
-- Leave what you touch cleaner than it was, within what you change. A cleanup beyond it is not made in this change: report it, and it is fixed in a task of its own (CLAUDE.md, Left open).
+- Leave what you touch cleaner than it was, within what you change. A cleanup beyond it: report it, and it is fixed in the work at hand or in a task of its own (CLAUDE.md, Left open).
 - Refactoring changes no behaviour: the tests pass before and after, unchanged.
 - Not a helper for one plain line, and not a rule kept where it makes the code harder to read: say which, and why not.
 
@@ -93,7 +93,7 @@ type Workspace = { workspaceName: string; workspaceDir: string }
 type Workspace = { name: string; dir: string }
 ```
 
-No `I` in front of a new interface. `ICommand` and `IHelp` of `@bemoje/cli` are from before and stay.
+No `I` in front of a new interface. `ICommand`, `IHelp`, `IFunctionSpyStrategy` and `IAsyncDependencyQueueOptions` are from before and stay.
 
 ### N7: A side effect is in the name
 
@@ -143,7 +143,7 @@ function walk(dirpath: string, options: WalkOptions) {
 }
 ```
 
-Where it is kept for speed, as an index that is built in one array by many walks, the name says it (N7): `addFilesOfPATH(..., PATHS)`.
+Where it is kept for speed, as an index that is built in one array by many walks, the name says it (N7): `addFilesOfPATH(build)`.
 
 ### F3: No flag arguments
 
@@ -209,7 +209,7 @@ Nothing, one, the last, too many, not there. Do not trust that it works: write t
 
 ### G4: No safety overridden
 
-A cast, a `!`, `as never` or a skipped test turns a check off. Each has a comment that says why it holds, or it is not there. A disabled lint rule turns one off too, for one line and by its name (`eslint-disable-next-line <rule>`): it requires no reason.
+A cast, a `!` or `as never` turns a check off. Each has a comment that says why it holds, or it is not there. A skipped test says why in its name (T4). A disabled lint rule turns a check off too, for one line and by its name (`eslint-disable-next-line <rule>`): it needs a reason only where the message of the rule asks for one.
 
 ```ts
 // there is one: the index is of a word that names it

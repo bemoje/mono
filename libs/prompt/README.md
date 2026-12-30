@@ -2,7 +2,7 @@
 
 Terminal prompts for Node.js that `@inquirer/prompts` does not have: a checkbox you narrow by typing, and keyword search for its search prompt.
 
-[![TypeScript](https://img.shields.io/badge/TypeScript-5-blue)](https://www.typescriptlang.org/) [![Module](https://img.shields.io/badge/Module-ESM-yellow)](https://nodejs.org/api/esm.html)
+[![TypeScript](https://img.shields.io/badge/TypeScript-6-blue)](https://www.typescriptlang.org/) [![Module](https://img.shields.io/badge/Module-ESM-yellow)](https://nodejs.org/api/esm.html)
 
 ## Exports
 
@@ -27,7 +27,7 @@ Types:
 npm install @bemoje/prompt
 ```
 
-For text, confirm, select, checkbox and the other prompts, use [`@inquirer/prompts`](https://www.npmjs.com/package/@inquirer/prompts).
+For select, checkbox and the other prompts, use [`@inquirer/prompts`](https://www.npmjs.com/package/@inquirer/prompts); a yes or no is also `confirmPrompt` of `@bemoje/terminal`, a line of text `promptInput` of `@bemoje/node`.
 
 ## Usage
 

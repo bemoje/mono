@@ -4,10 +4,7 @@ A CLI tool that scrapes your LinkedIn profile and generates a professionally sty
 
 ## Features
 
-- **Automated LinkedIn scraping** - Extracts your profile, work experience, education, projects, skills, recommendations, and languages using Puppeteer.
-- **HTML resume generation** - Renders a clean, LinkedIn-style HTML resume with grouped work experience, skill pills, and recommendation links.
-- **Markdown resume generation** - Generates a readable, well-structured Markdown resume (`resume.md`) for easy editing or sharing.
-- **PDF output** - Converts the HTML resume to PDF via headless Chrome.
+- **PDF, HTML and Markdown** - A resume scraped from your LinkedIn profile ([How it works](#how-it-works)).
 - **Configurable** - Control output path, extra profiles (e.g. GitHub), and selectively ignore resume sections or specific entries.
 - **Persistent login** - Uses a dedicated Chrome profile so you only need to log in to LinkedIn once.
 
@@ -22,20 +19,16 @@ npm install -g linkedin-resume
 ```sh
 # First run - prompts for your LinkedIn username and creates a config file
 linkedin-resume
-
-# Open the config file in VS Code to customize settings
-linkedin-resume config
-
-
-# Re-render without scraping again (useful for config tweaks)
-linkedin-resume --render
-
-# The following files are generated in your app data directory:
-# - `resume.json` (full resume data, useful for debugging or custom rendering)
-# - `resume.html` (styled HTML)
-# - `resume.pdf` (PDF, if Chrome is available)
-# - `resume.md` (Markdown, for easy editing/sharing)
 ```
+
+It generates these files in your app data directory:
+
+- `resume.json` (full resume data, useful for debugging or custom rendering)
+- `resume.html` (styled HTML)
+- `resume.pdf` (PDF, if Chrome is available)
+- `resume.md` (Markdown, for easy editing/sharing)
+
+The other commands and options are under [Usage](#usage).
 
 ## Usage
 
@@ -92,11 +85,7 @@ linkedin-resume config
 
 ## Configuration
 
-The config file is created automatically on first run and stored in your system's app data directory. Open it with:
-
-```sh
-linkedin-resume config
-```
+The config file is created automatically on first run and stored in your system's app data directory. `linkedin-resume config` opens it ([Examples](#examples)).
 
 ### Config file structure
 

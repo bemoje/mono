@@ -2,7 +2,7 @@
 
 Async task queue with dependency resolution, priority scheduling, and concurrency control.
 
-[![TypeScript](https://img.shields.io/badge/TypeScript-5-blue)](https://www.typescriptlang.org/) [![Module](https://img.shields.io/badge/Module-ESM-yellow)](https://nodejs.org/api/esm.html)
+[![TypeScript](https://img.shields.io/badge/TypeScript-6-blue)](https://www.typescriptlang.org/) [![Module](https://img.shields.io/badge/Module-ESM-yellow)](https://nodejs.org/api/esm.html)
 
 ## Exports
 
@@ -48,7 +48,6 @@ npm install @bemoje/queue
 - Skipping a task when its turn comes, and running a task again after another one invalidated it
 - Circular dependency detection that names the cycle
 - Type-safe task names enforced at compile time
-- No dependencies
 
 ## Usage
 

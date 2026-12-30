@@ -2,7 +2,7 @@
 
 Encryption, decryption, and string hashing utilities built on the Web Crypto API (`globalThis.crypto`), so they run in node and in the browser. Everything but `hashToUint32DJB2` is async.
 
-[![TypeScript](https://img.shields.io/badge/TypeScript-5-blue)](https://www.typescriptlang.org/) [![Module](https://img.shields.io/badge/Module-ESM-yellow)](https://nodejs.org/api/esm.html)
+[![TypeScript](https://img.shields.io/badge/TypeScript-6-blue)](https://www.typescriptlang.org/) [![Module](https://img.shields.io/badge/Module-ESM-yellow)](https://nodejs.org/api/esm.html)
 
 ## Exports
 

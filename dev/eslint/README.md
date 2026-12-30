@@ -36,7 +36,7 @@ export default [
 
 ### The rules about comments
 
-A comment says what the code cannot: why, a consequence, a constraint from outside. It names no other code, as a rename leaves it false and nothing fails. None of these rules is auto-fixable. They are made to be on together, as warnings:
+They hold [what a comment may say](/README.md#tsdoc). None of them is auto-fixable. They are made to be on together, as warnings:
 
 ```js
 {
