@@ -30,7 +30,11 @@ describe(openInDefaultBrowserCommand.name, () => {
   it('examples', () => {
     expect(() => {
       onOS('osx')
-      assert.strictEqual(openInDefaultBrowserCommand('https://example.com'), 'open "https://example.com"', 'macOS')
+      assert.strictEqual(
+        openInDefaultBrowserCommand('https://example.com'),
+        'open "https://example.com/"',
+        'macOS'
+      )
     }).not.toThrow()
   })
 
@@ -64,37 +68,78 @@ describe(openInDefaultBrowserCommand.name, () => {
     }).toThrow('Unknown OS: unknown')
   })
 
-  describe('a URL a shell would read more into', () => {
-    it.each(['windows', 'osx', 'linux'] as const)('should encode quotes and control characters on %s', (os) => {
+  describe.each(['windows', 'osx', 'linux'] as const)('what it accepts on %s', (os) => {
+    beforeEach(() => {
       onOS(os)
-      expect(openInDefaultBrowserCommand(' https://x/"a\nb\0 ')).toMatch(/ "https:\/\/x\/.*22a.*0Ab.*00"$/)
+    })
+
+    it.each([
+      ['http://example.com/a', 'http://example.com/a'],
+      ['HTTPS://Example.com', 'https://example.com/'],
+      ['https://user:pass@example.com/', 'https://user:pass@example.com/'],
+      ['http://localhost:3000/#a', 'http://localhost:3000/#a'],
+    ])('should accept %s', (url, normalized) => {
+      expect(openInDefaultBrowserCommand(url).endsWith(` "${normalized}"`)).toBe(true)
+    })
+
+    it.each([
+      'file:///System/Applications/Calculator.app',
+      'javascript:alert(1)',
+      'ftp://example.com/',
+      'ms-settings:display',
+      'localhost:3000',
+      'example.com',
+      '/etc/passwd',
+      './a.html',
+      String.raw`C:\Windows\System32\calc.exe`,
+      String.raw`\\server\share`,
+      '//server/share',
+      '--gpu-launcher=calc',
+      ' /prefetch',
+      '-a Calculator',
+      'https://',
+      ' ',
+      '',
+    ])('should refuse "%s"', (url) => {
+      expect(() => {
+        return openInDefaultBrowserCommand(url)
+      }).toThrow(`Not an http: or https: URL: ${url}`)
+    })
+  })
+
+  describe('a URL a shell would read more into', () => {
+    it.each([
+      ['a space', ' https://x/a b ', 'https://x/a%20b'],
+      ['a tab and line breaks', 'ht\ntps://x/a\tb\r\nc', 'https://x/abc'],
+      ['a control character', 'https://x/a\0b\u0085', 'https://x/a%00b%C2%85'],
+      ['a backslash', String.raw`https:\\x\a`, 'https://x/a'],
+      ['a quote', 'https://x/"?"#"', 'https://x/%22?%22#%22'],
+      ['a quote in the user info', 'https://a":b"@x/', 'https://a%22:b%22@x/'],
+      ['a quote in the host', 'https://a"&calc&"b/', 'https://a%22&calc&%22b/'],
+      ['an encoded quote in the host', 'https://a%22&calc&%22b/', 'https://a%22&calc&%22b/'],
+    ])('should leave nothing of %s to the shell', (_, url, normalized) => {
+      onOS('linux')
+      expect(openInDefaultBrowserCommand(url)).toBe(`xdg-open "${normalized}"`)
+      onOS('windows')
+      expect(openInDefaultBrowserCommand(url)).toBe(`${START_CHROME} "${normalized.replaceAll('%', '"^%"')}"`)
     })
 
     it.each(['osx', 'linux'] as const)('should escape what sh expands between quotes on %s', (os) => {
       onOS(os)
-      expect(openInDefaultBrowserCommand('https://x/$(a)`b`\\')).toContain(String.raw`"https://x/\$(a)\`b\`\\"`)
+      expect(openInDefaultBrowserCommand('https://$(a)%60b%60/?$(a)`b`\\')).toContain(
+        String.raw`"https://\$(a)\`b\`/?\$(a)\`b\`\\"`
+      )
     })
 
     it.each([
       ['https://x/%PATH%', String.raw`"https://x/"^%"PATH"^%""`],
-      ['https://x/a\\%20', String.raw`"https://x/a\\"^%"20"`],
-      ['https://x/a\\', String.raw`"https://x/a\\"`],
+      ['https://x/?a\\%20', String.raw`"https://x/?a\\"^%"20"`],
+      ['https://x/#a\\', String.raw`"https://x/#a\\"`],
       ['https://x/!PATH!', String.raw`"https://x/"^%"21PATH"^%"21"`],
+      ['https://!PATH!/', String.raw`"https://"^%"21path"^%"21/"`],
     ])('should keep cmd from expanding %s', (url, quoted) => {
       onOS('windows')
       expect(openInDefaultBrowserCommand(url)).toBe(`${START_CHROME} ${quoted}`)
-    })
-
-    it.each([
-      ['windows', '--gpu-launcher=calc'],
-      ['windows', ' /prefetch'],
-      ['osx', '-a Calculator'],
-      ['linux', '--help'],
-    ] as const)('should refuse on %s what would be an option: %s', (os, url) => {
-      onOS(os)
-      expect(() => {
-        return openInDefaultBrowserCommand(url)
-      }).toThrow('Not a URL')
     })
   })
 })

@@ -63,7 +63,8 @@ import { isVsCodeInstalled, openInDefaultBrowserCommand, defaultOpenInEditorComm
 isVsCodeInstalled() // true if `code` command exists
 
 openInDefaultBrowserCommand('https://example.com')
-// 'open "https://example.com"' (macOS), 'xdg-open "https://example.com"' (Linux) or a line for cmd.exe (Windows)
+// 'open "https://example.com/"' (macOS), 'xdg-open "https://example.com/"' (Linux) or a line for cmd.exe (Windows)
+// throws for anything but an http: or https: URL
 
 defaultOpenInEditorCommand()
 // 'code -w' if VS Code is installed, otherwise OS default editor
