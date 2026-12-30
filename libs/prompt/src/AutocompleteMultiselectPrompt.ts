@@ -68,6 +68,7 @@ export class AutocompleteMultiselectPrompt<Value> extends AutocompletePrompt<Opt
   // prompt again: it gets this one, which follows the given one while open
   private readonly openAbort: AbortController
   private stopFollowingSignal = (): void => {}
+  private isClosed = false
 
   constructor(opts: AutocompleteMultiselectPromptOptions<Value>) {
     const filter =
@@ -104,6 +105,7 @@ export class AutocompleteMultiselectPrompt<Value> extends AutocompletePrompt<Opt
     this.history = opts.history ?? []
     this.historyIndex = this.history.length
     this.catchClackThrows()
+    this.keepStateOnceClosed()
   }
 
   // Else what they throw reaches no one who awaits the prompt
@@ -114,8 +116,25 @@ export class AutocompleteMultiselectPrompt<Value> extends AutocompletePrompt<Opt
       return onKeypress(char, key).catch(this.fail)
     }
     clack.render = () => {
-      this.failOnThrow(render)
+      if (!this.isClosed) {
+        this.failOnThrow(render)
+      }
     }
+  }
+
+  // clack sets it also after the end, as when a validation settles then
+  private keepStateOnceClosed(): void {
+    let state = this.state
+    Object.defineProperty(this, 'state', {
+      get: () => {
+        return state
+      },
+      set: (next: typeof state) => {
+        if (!this.isClosed) {
+          state = next
+        }
+      },
+    })
   }
 
   private failOnThrow(run: () => void): void {
@@ -235,8 +254,12 @@ export class AutocompleteMultiselectPrompt<Value> extends AutocompletePrompt<Opt
     }
   }
 
-  // Every end of the prompt comes here
+  // Every end of the prompt comes here, and clack may come again after it
   protected override close(): void {
+    if (this.isClosed) {
+      return
+    }
+    this.isClosed = true
     this.stopFollowingSignal()
     super.close()
   }
@@ -253,12 +276,10 @@ export class AutocompleteMultiselectPrompt<Value> extends AutocompletePrompt<Opt
     })
   }
 
-  // As an abort closes it. A validation that is still pending would close it
-  // again
+  // As an abort closes it
   private closeAfterThrow(): void {
     this.state = 'cancel'
     this.close()
-    this.close = () => {}
   }
 
   /** Listens to the keys of the input until the prompt closes. */
