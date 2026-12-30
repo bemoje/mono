@@ -710,6 +710,38 @@ describe(AutocompleteMultiselectPrompt.name, () => {
     })
   })
 
+  it.each([
+    [
+      'ctrl+d on an empty line',
+      (input: PassThrough) => {
+        input.write(KEY.ctrlD)
+      },
+    ],
+    [
+      'the end of the input',
+      (input: PassThrough) => {
+        input.end()
+      },
+    ],
+  ])('should cancel on %s', async (_, endInput) => {
+    const exitListeners = process.listenerCount('exit')
+    const { input, output, prompt, answer, written, screen } = start()
+    endInput(input)
+    // Not by press: a write after the end destroys the stream
+    await new Promise((resolve) => {
+      return setTimeout(resolve, 5)
+    })
+    expect(prompt.state).toBe('cancel')
+    expect(isCancel(await answer)).toBe(true)
+    expect(screen()).toBe('│\n■  Fruits?\n│  ')
+    expect(input.isRaw).toBe(false)
+    expect(input.isPaused()).toBe(true)
+    expect(written().endsWith(`${CURSOR.show}${PASTE.off}`)).toBe(true)
+    expect(input.listenerCount('keypress')).toBe(0)
+    expect(output.listenerCount('resize')).toBe(0)
+    expect(process.listenerCount('exit')).toBe(exitListeners)
+  })
+
   it('should throw from refresh what throws before it is open', () => {
     const prompt = new AutocompleteMultiselectPrompt<string>({
       message: 'Fruits?',
