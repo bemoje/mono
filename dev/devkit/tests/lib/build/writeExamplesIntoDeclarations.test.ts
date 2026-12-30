@@ -10,7 +10,15 @@ import { vi } from 'vitest'
 import { writeExamplesIntoDeclarations } from '../../../src/lib/build/writeExamplesIntoDeclarations'
 
 vi.mock('fs-extra', () => {
-  return { default: { existsSync: vi.fn(), readFileSync: vi.fn(), readFile: vi.fn(), writeFile: vi.fn() } }
+  return {
+    default: {
+      existsSync: vi.fn(),
+      readFileSync: vi.fn(),
+      readFile: vi.fn(),
+      writeFile: vi.fn(),
+      realpathSync: vi.fn(),
+    },
+  }
 })
 vi.mock('glob', () => {
   return {
@@ -23,7 +31,10 @@ vi.mock('glob', () => {
 const DECLARATION = '/** @see {@link example} */\ndeclare const a: 1;'
 
 /** Writes into one declaration, with the example file of `a` when its text is given. */
-function write(example?: string) {
+function write(example?: string, linkedTo?: string) {
+  vi.mocked(fs.realpathSync).mockImplementation(((path: string) => {
+    return path.endsWith('.ts') && linkedTo ? linkedTo : path
+  }) as never)
   vi.mocked(fs.readFile).mockResolvedValue(DECLARATION as never)
   vi.mocked(fs.existsSync).mockImplementation((file) => {
     return example !== undefined && String(file).endsWith('/libs/x/examples/a.example.ts')
@@ -50,6 +61,12 @@ describe(writeExamplesIntoDeclarations.name, () => {
 
   it('should name the example file that cannot be written into a TSDoc', async () => {
     await expect(write('@a() class B {}')).rejects.toThrow('libs/x/examples/a.example.ts: "@a()"')
+  })
+
+  it('should not read an example file that is a link out of the folder of the lib', async () => {
+    await expect(write('a()', '/repo/libs/secret.ts')).rejects.toThrow('leads to /repo/libs/secret.ts')
+    expect(fs.readFileSync).not.toHaveBeenCalled()
+    expect(fs.writeFile).not.toHaveBeenCalled()
   })
 
   it('should give the problems', () => {

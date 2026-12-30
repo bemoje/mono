@@ -33,6 +33,9 @@ const PLATFORMS = keysOf({ node: true, neutral: true } satisfies Record<LibPlatf
 // A name that is a command on every system: no path, no space, and no dot or
 // dash in front
 const BIN_NAME = /^[a-z0-9][a-z0-9._-]*$/i
+// The published files are read a line a rule, each trimmed, and a file with a
+// star in its name is never packed
+const NO_PUBLISHED_NAME = /[*\r\n]|\s$/
 // The field of devkit in a package.json, and its parts, as a problem names them
 const DEVKIT = 'devkit' satisfies keyof WorkspacePackageJson
 const PLATFORM = `${DEVKIT}.${'platform' satisfies keyof DevkitSettings}`
@@ -326,6 +329,9 @@ function createWhyNotCopied(dirname: string): (entry: string) => string | undefi
     const path = normalizePackagePath(entry)
     if (isOutsideFolder(path)) {
       return "is not a relative path to a file inside the app's folder, so the build does not copy it."
+    }
+    if (NO_PUBLISHED_NAME.test(path)) {
+      return 'holds a `*` or a line break, or ends in a space: npm cannot publish it by that name, so the build does not copy it.'
     }
     const target = path.toLowerCase()
     // What the build writes is in the build folder itself, so nothing can go

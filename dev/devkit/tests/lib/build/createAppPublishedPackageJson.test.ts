@@ -42,7 +42,7 @@ describe(createAppPublishedPackageJson.name, () => {
       workspace: app,
       rootPackageJson: root,
       external: ['ext-one'],
-      copy: ['schema.json'],
+      files: ['app.cjs', 'app.cjs.map', 'app.mjs', 'schema.json'],
     })
     expect(JSON.parse(JSON.stringify(published))).toEqual({
       name: '@fix/app',
@@ -53,7 +53,7 @@ describe(createAppPublishedPackageJson.name, () => {
       bin: { app: 'app.mjs' },
       main: './app.cjs',
       module: './app.mjs',
-      files: ['app.mjs', 'app.cjs', 'app.cjs.map', 'schema.json'],
+      files: ['app.cjs', 'app.cjs.map', 'app.mjs', 'schema.json'],
       license: 'MIT',
       author: { name: 'Someone' },
       repository: { type: 'git', url: 'git+https://example.com/repo.git', directory: 'apps/app' },
@@ -68,19 +68,33 @@ describe(createAppPublishedPackageJson.name, () => {
       workspace: app,
       rootPackageJson: root,
       external: [],
+      files: [],
       binAliases: ['sn', 'snip'],
     })
     expect(published.bin).toEqual({ app: 'app.mjs', sn: 'app.mjs', snip: 'app.mjs' })
   })
 
-  it('should publish no copied files when there are none', () => {
+  it('should name each file as a literal, where npm would read a name as a pattern', () => {
+    vi.mocked(getWorkspaces).mockReturnValue([])
+    const files = ['!a.json', 'b/[c].png', '{d,e}?.json', '+(f).json', '#g!.json']
+    const published = createAppPublishedPackageJson({ workspace: app, rootPackageJson: {}, external: [], files })
+    expect(published.files).toEqual([
+      String.raw`\!a.json`,
+      String.raw`b/\[c\].png`,
+      String.raw`\{d,e\}\?.json`,
+      String.raw`+\(f\).json`,
+      '#g!.json',
+    ])
+  })
+
+  it('should publish the peer dependencies as they are when none is a workspace', () => {
     vi.mocked(getWorkspaces).mockReturnValue([])
     const published = createAppPublishedPackageJson({
       workspace: app,
       rootPackageJson: {},
       external: [],
+      files: [],
     })
-    expect(published.files).toEqual(['app.mjs', 'app.cjs', 'app.cjs.map'])
     expect(published.peerDependencies).toEqual({ '@fix/a': '*', 'peer': '*' })
   })
 })

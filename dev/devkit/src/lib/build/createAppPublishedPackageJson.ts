@@ -10,7 +10,7 @@ import { filterKeys } from '@bemoje/iter/filterKeys'
  * The package.json that an app is published with: the app's own package.json, without what only the repo needs
  * (scripts, the settings of devkit, dev dependencies and what says how to install and publish), with the author,
  * license and repository of the root, a bin named after the app's directory, and one for each alias, that point to the
- * file that turns source maps on, and as files the bundle, its source map, that bin file and the copied files.
+ * file that turns source maps on, and as files those the build wrote.
  *
  * Its dependencies are the external ones alone, with the ranges the app lists. A workspace of the repo is left out of
  * the peer dependencies, their settings and the optional dependencies: it is in the bundle.
@@ -20,12 +20,12 @@ export function createAppPublishedPackageJson(options: {
   rootPackageJson: PackageJson
   /** The dependencies that the bundle leaves out. */
   external: string[]
-  /** The files of the app's folder that are published as they are. */
-  copy?: string[]
+  /** The files the build wrote, as paths in it. */
+  files: readonly string[]
   /** Further names of the bin, beside the app's directory. */
   binAliases?: string[]
 }): Record<string, unknown> {
-  const { workspace, rootPackageJson: root, external, copy = [], binAliases = [] } = options
+  const { workspace, rootPackageJson: root, external, files, binAliases = [] } = options
   const pkg = workspace.packageJson as PackageJson
   const dirname = workspace.path.split('/').at(-1)!
   const isWorkspace = (name: string) => {
@@ -46,7 +46,7 @@ export function createAppPublishedPackageJson(options: {
     ),
     main: `./${AppBuiltFile.bundle(dirname)}`,
     module: `./${AppBuiltFile.bin(dirname)}`,
-    files: [AppBuiltFile.bin(dirname), AppBuiltFile.bundle(dirname), AppBuiltFile.sourceMap(dirname), ...copy],
+    files: files.map(escapePattern),
     license: root.license,
     author: root.author,
     repository: { ...(root.repository as object), directory: workspace.path },
@@ -59,4 +59,10 @@ export function createAppPublishedPackageJson(options: {
     peerDependenciesMeta: withoutWorkspaces(pkg.peerDependenciesMeta),
     optionalDependencies: withoutWorkspaces(pkg.optionalDependencies),
   }
+}
+
+// npm reads an entry of the files as a pattern: with these escaped, it matches
+// the file of that very name
+function escapePattern(file: string): string {
+  return file.replaceAll(/[?()[\]{}]|^!/g, String.raw`\$&`)
 }

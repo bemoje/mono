@@ -4,7 +4,9 @@ import { exampleCodeOf } from '../examples/exampleCodeOf'
 import fs from 'fs-extra'
 import { globSync } from 'glob'
 import { renderExamplesInDeclaration } from './renderExamplesInDeclaration'
+import { resolveInWorkspace } from './resolveInWorkspace'
 import { toError } from '@bemoje/fn/toError'
+import upath from 'upath'
 
 /**
  * Writes the examples of a lib into the declaration files of its build, as the
@@ -15,12 +17,15 @@ import { toError } from '@bemoje/fn/toError'
 export async function writeExamplesIntoDeclarations(workspace: Workspace): Promise<string[]> {
   const codeOf = (name: string) => {
     const file = `${workspace.examplesDir}/${name}.${repo.extnamePrefixes.example}.ts`
-    const filepath = workspace.absolute(file)
-    if (!fs.existsSync(filepath)) {
+    if (!fs.existsSync(workspace.absolute(file))) {
       return
     }
+    const { source, problem } = resolveInWorkspace(workspace, upath.relative(workspace.path, file))
+    if (problem) {
+      throw new Error(problem)
+    }
     try {
-      return exampleCodeOf(fs.readFileSync(filepath, 'utf8'))
+      return exampleCodeOf(fs.readFileSync(source, 'utf8'))
     } catch (error) {
       throw new Error(`${file}: ${toError(error).message}`, { cause: error })
     }

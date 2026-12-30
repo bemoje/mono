@@ -107,8 +107,11 @@ async function readNpmOutdated(before: Date): Promise<Record<string, NpmOutdated
   if (result.exitCode !== 0 && result.exitCode !== 1) {
     throw fail(result.stderr)
   }
-  if ('error' in parsed) {
-    throw fail(result.stderr || JSON.stringify(parsed.error))
+  // The error of npm stands under a name that a package can have, whose rows
+  // say what is wanted of it
+  const [error] = 'error' in parsed ? [parsed.error].flat() : []
+  if (error && !Object.hasOwn(error as object, 'wanted')) {
+    throw fail(result.stderr || JSON.stringify(error))
   }
   return parsed as Record<string, NpmOutdatedRow | NpmOutdatedRow[]>
 }

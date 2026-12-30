@@ -56,7 +56,8 @@ export async function loadRepoGlobs(): Promise<RepoGlobs> {
   // what it selects
   const readFromOf = (query: readonly TagQuery<RepoTag>[]) => {
     return tagsReachedBy(tags.tags, ...query).flatMap((name) => {
-      return tags.readFrom[name] ?? []
+      // A tag of the config can be named as a property of every object
+      return Object.hasOwn(tags.readFrom, name) ? tags.readFrom[name]! : []
     })
   }
   // The config files of some tags, the files those a query reaches are read

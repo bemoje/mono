@@ -48,7 +48,8 @@ function kindsByLib(): ByLib<{ name: string; kind: string }> {
 }
 
 function summariesByLib(): ByLib<{ name: string; summary: string | null }> {
-  const byLib: ByLib<{ name: string; summary: string | null }> = {}
+  // No prototype: a lib can be named as a property of every object
+  const byLib = Object.create(null) as ByLib<{ name: string; summary: string | null }>
   for (const { lib, name, summary } of getLibsExportsTsDoc()) {
     ;(byLib[lib] ??= []).push({ name, summary: summary ?? null })
   }

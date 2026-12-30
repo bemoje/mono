@@ -5,7 +5,7 @@ import type { BuildOutcome } from './BuildOutcome'
 import type { ConfigProblem } from '../../repo/config/ConfigProblem'
 import type { Workspace } from '../../repo/workspaces/Workspace'
 import type { WorkspaceLog } from '../WorkspaceLog'
-import { checkWithPublint } from './checkWithPublint'
+import { checkPackedBuild } from './checkPackedBuild'
 import { clearForBuild } from './clearForBuild'
 import colors from 'ansi-colors'
 import { copyIntoBuild } from './copyIntoBuild'
@@ -16,6 +16,8 @@ import fs from 'fs-extra'
 import { getAppBundleExternals } from '../../repo/packages/getAppBundleExternals'
 import { getAppBundleImportProblems } from './getAppBundleImportProblems'
 import { getImportedPackageNames } from '../../repo/graph/getImportedPackageNames'
+import { listBuiltFiles } from './listBuiltFiles'
+import { resolveInWorkspace } from './resolveInWorkspace'
 import { runFile } from '@bemoje/run/runFile'
 import { skipPrivateBuild } from './skipPrivateBuild'
 import { skipUnneededBuild } from './skipUnneededBuild'
@@ -24,7 +26,8 @@ import { withBuildTsconfig } from './withBuildTsconfig'
 
 /**
  * Builds an app into its dist folder: one CommonJS bundle of its main file, its source map, the file that the bin of
- * the package points to, and the package.json that is published. Then checks what it built. A build that passed is
+ * the package points to, and the package.json that is published, which publishes every file it wrote. Then checks what
+ * it built. A build that passed is
  * moved to the app's folder among the finished builds, which is what the publish command publishes. One that failed
  * stays in the app's dist folder, to be looked at.
  *
@@ -92,6 +95,11 @@ export async function buildApp(
     return cleared
   }
 
+  const entry = resolveInWorkspace(workspace, upath.relative(wsDir, workspace.entryPoint))
+  if (entry.problem) {
+    return fail(entry.problem)
+  }
+
   // Not the app's own tsconfig: with decorator metadata on, tsup sends every
   // file through swc to write that metadata, and with it keeps the name of
   // every function by wrapping it in a call. No app reads decorator metadata,
@@ -152,15 +160,20 @@ export async function buildApp(
     `#!/usr/bin/env node\nprocess.setSourceMapsEnabled?.(true);\nawait import("./${AppBuiltFile.bundle(wsDirname)}");\n`
   )
 
-  const packageJson = createAppPublishedPackageJson({ workspace, rootPackageJson, external, copy, binAliases })
-  await fs.outputFile(
-    workspace.absolute(upath.joinSafe(buildDir, repo.workspace.packageJson)),
-    JSON.stringify(packageJson, null, 2)
-  )
   const copyProblem = await copyIntoBuild(workspace, [repo.workspace.readme, ...copy])
   if (copyProblem) {
     return fail(copyProblem)
   }
+  // All that was written is published, so that no file the bundle loads is left
+  // out. The readme npm publishes by itself.
+  const files = listBuiltFiles(workspace.absolute(buildDir)).filter((file) => {
+    return file !== repo.workspace.readme
+  })
+  const packageJson = createAppPublishedPackageJson({ workspace, rootPackageJson, external, files, binAliases })
+  await fs.outputFile(
+    workspace.absolute(upath.joinSafe(buildDir, repo.workspace.packageJson)),
+    JSON.stringify(packageJson, null, 2)
+  )
   log.log(colors.green('✓ Build completed'))
 
   // Everything the bundle imports has to be there where the package is
@@ -185,9 +198,9 @@ export async function buildApp(
     return { status: 'failed' }
   }
 
-  const publintProblem = await checkWithPublint(workspace.absolute(buildDir), log)
-  if (publintProblem) {
-    return fail(publintProblem)
+  const packProblem = await checkPackedBuild(workspace.absolute(buildDir), log)
+  if (packProblem) {
+    return fail(packProblem)
   }
 
   // Both the bundle and the file that the bin points to have to start: each is

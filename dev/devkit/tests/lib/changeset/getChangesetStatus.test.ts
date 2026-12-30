@@ -190,6 +190,33 @@ describe(getChangesetStatus.name, () => {
     expect(verdictOf({ seen: true })).toEqual(['ok: seen'])
   })
 
+  it('should take no mark and no release for a workspace from what every object has', () => {
+    vi.mocked(getWorkspaces).mockReturnValue([
+      createTestWorkspace('constructor', 'libs/constructor', { version: '1.0.0', private: true }),
+      createTestWorkspace('toString', 'apps/x', {
+        version: '1.0.0',
+        devDependencies: { constructor: 'workspace:^' },
+      }),
+    ])
+    vi.mocked(readChangesets).mockReturnValue(new Map())
+    vi.mocked(getSeenWhy).mockReturnValue(undefined)
+    vi.mocked(runProgramSync).mockImplementation(((_program: string, args: string[]) => {
+      const stdout = {
+        log: logOf([RELEASED]),
+        diff: 'libs/constructor/src/a.ts',
+        show: JSON.stringify({
+          name: 'toString',
+          version: '1.0.0',
+          devDependencies: { constructor: 'workspace:^' },
+        }),
+      }[args[0]]
+      return { stdout: stdout ?? '' }
+    }) as never)
+    const [row] = getChangesetStatus({ sharedBuildFiles: [] }).rows
+    expect(row.unreleased.bundled).toEqual([{ lib: 'libs/constructor', files: 1, dependencies: false }])
+    expect(vi.mocked(getSeenWhy)).toHaveBeenLastCalledWith([], [], RELEASE, expect.anything())
+  })
+
   it('should list a private workspace that a changeset names, and no other', () => {
     const named: ChangesetNaming[] = [{ file: 'one.md', bump: 'minor', added: CHANGESET_COMMIT }]
     vi.mocked(getWorkspaces).mockReturnValue([

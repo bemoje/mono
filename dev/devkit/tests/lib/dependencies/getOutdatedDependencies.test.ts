@@ -348,6 +348,13 @@ describe(getOutdatedDependencies.name, () => {
     expect(runProgram).not.toHaveBeenCalled()
   })
 
+  it('should take a package named error for a package, not for an error of npm', async () => {
+    gateSays('0')
+    npmSays({ error: row('1.0.0', '1.0.1', '1.0.1') })
+    const { dependencies } = await getOutdatedDependencies()
+    expect(dependencies).toMatchObject([{ name: 'error' }])
+  })
+
   it('should throw when npm cannot be asked', async () => {
     gateSays('0')
     npmSays({ error: { code: 'ECONNREFUSED' } }, 1, 'npm error code ECONNREFUSED')

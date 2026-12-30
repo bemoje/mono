@@ -1,7 +1,7 @@
 import type { Workspace } from '../../repo/workspaces/Workspace'
 import { constants } from 'node:fs'
 import fs from 'fs-extra'
-import { isOutsideFolder } from '../../repo/files/isOutsideFolder'
+import { resolveInWorkspace } from './resolveInWorkspace'
 import upath from 'upath'
 
 /**
@@ -16,12 +16,10 @@ export async function copyIntoBuild(
   /** Paths in the workspace's folder, which stay in it. */
   files: readonly string[]
 ): Promise<string | undefined> {
-  const folder = await fs.realpath(workspace.absolute(workspace.path))
   for (const file of files) {
-    // The path that is checked is the path that is read
-    const source = await fs.realpath(workspace.absolute(upath.joinSafe(workspace.path, file)))
-    if (isOutsideFolder(upath.relative(folder, source))) {
-      return `${workspace.path}/${file} is a link to ${source}, outside the workspace's folder: it is not published.`
+    const { source, problem } = resolveInWorkspace(workspace, file)
+    if (problem) {
+      return problem
     }
     const target = workspace.absolute(upath.joinSafe(workspace.buildDir, file))
     await fs.ensureDir(upath.dirname(target))

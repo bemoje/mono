@@ -239,6 +239,14 @@ describe(Workspace.name, () => {
       ])
     })
 
+    it('should leave out a copied file that no entry of the published files can name', () => {
+      const unnamed = ['a*.json', 'a\nb.json', 'a.json ', 'a\r']
+      const { options, problems } = app({ build: { copy: ['a b.json', ...unnamed] } }).buildOptions
+      expect(options.copy).toEqual(['a b.json'])
+      expect(problems).toHaveLength(unnamed.length)
+      expect(problems[0].message).toContain('"a*.json" holds a `*`')
+    })
+
     it('should give the defaults for what is not set', () => {
       expect(createTestWorkspace('@fix/app', 'apps/app').buildOptions).toEqual({ options: none, problems: [] })
       expect(app({}).buildOptions.options).toEqual(none)

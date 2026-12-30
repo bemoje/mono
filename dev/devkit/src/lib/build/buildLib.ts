@@ -3,7 +3,7 @@ import type { BuildContext } from './BuildContext'
 import type { BuildOutcome } from './BuildOutcome'
 import type { Workspace } from '../../repo/workspaces/Workspace'
 import type { WorkspaceLog } from '../WorkspaceLog'
-import { checkWithPublint } from './checkWithPublint'
+import { checkPackedBuild } from './checkPackedBuild'
 import { clearForBuild } from './clearForBuild'
 import colors from 'ansi-colors'
 import { createBuildRecord } from './createBuildRecord'
@@ -19,6 +19,7 @@ import { globSync } from 'glob'
 import { getLibTsupArgs } from './getLibTsupArgs'
 import { getRepoRootDirpath } from '../../repo/workspaces/getRepoRootDirpath'
 import { renderEntryDeclaration } from './renderEntryDeclaration'
+import { resolveInWorkspace } from './resolveInWorkspace'
 import { runNpmBin } from '@bemoje/run/runNpmBin'
 import { runProgram } from '@bemoje/run/runProgram'
 import { skipPrivateBuild } from './skipPrivateBuild'
@@ -76,6 +77,19 @@ export async function buildLib(
     return cleared
   }
 
+  const entries = getLibEntries(pkg)
+  const sources = entries.map(({ source }) => {
+    return source
+  })
+  const outside = [repo.workspace.readme, ...sources]
+    .map((file) => {
+      return resolveInWorkspace(workspace, file).problem
+    })
+    .find(Boolean)
+  if (outside) {
+    return fail(outside)
+  }
+
   // tsup gets a tsconfig without the paths of the repo: it bundles whatever a
   // path names, before it looks at what is external, so with them every lib of
   // the repo that this one imports would be bundled into it. Without them a lib
@@ -105,7 +119,6 @@ export async function buildLib(
     return fail(`tsup ${describeFailedRun(tsup)}`)
   }
 
-  const entries = getLibEntries(pkg)
   for (const entry of entries) {
     if (entry.kind !== 'index') {
       const file = workspace.absolute(upath.joinSafe(buildDir, entry.types))
@@ -150,9 +163,10 @@ export async function buildLib(
   await fs.outputJson(workspace.absolute(upath.joinSafe(buildDir, repo.workspace.packageJson)), packageJson, {
     spaces: 2,
   })
+  const readme = resolveInWorkspace(workspace, repo.workspace.readme)
   await fs.outputFile(
     workspace.absolute(upath.joinSafe(buildDir, repo.workspace.readme)),
-    stripReadmeLinks(await fs.readFile(workspace.absolute(upath.joinSafe(wsDir, repo.workspace.readme)), 'utf8'))
+    stripReadmeLinks(await fs.readFile(readme.source, 'utf8'))
   )
   log.log(colors.green('✓ Build files created'))
 
@@ -164,9 +178,9 @@ export async function buildLib(
   }
 
   // The package is checked as npm packs it
-  const publintProblem = await checkWithPublint(workspace.absolute(buildDir), log)
-  if (publintProblem) {
-    return fail(publintProblem)
+  const packProblem = await checkPackedBuild(workspace.absolute(buildDir), log)
+  if (packProblem) {
+    return fail(packProblem)
   }
   // The package is ESM only: without the profile, attw counts it a problem that
   // require() resolves to ESM, which node 22.12 and later load

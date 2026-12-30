@@ -17,7 +17,7 @@ export function createSeenMarks(input: {
   marks: SeenMarks
 }): { marks: SeenMarks; marked: string[]; refusals: string[] } {
   const { names, why, rows } = input
-  const marks = { ...input.marks }
+  const marks = new Map(Object.entries(input.marks))
   const refusals: string[] = []
   const marked: string[] = []
   for (const name of names) {
@@ -35,17 +35,18 @@ export function createSeenMarks(input: {
       )
       continue
     }
+    const marksBefore = marks.get(name) ?? []
     const files = Object.fromEntries(
       changedFiles
         .filter((file) => {
-          return !getSeenWhy([file], marks[name] ?? [], versionCommit, hashOfFile)
+          return !getSeenWhy([file], marksBefore, versionCommit, hashOfFile)
         })
         .map((file) => {
           return [file, hashOfFile(file)]
         })
     )
-    marks[name] = [...(marks[name] ?? []), { since: versionCommit, files, why }]
+    marks.set(name, [...marksBefore, { since: versionCommit, files, why }])
     marked.push(`${name} (${Object.keys(files).length} file${Object.keys(files).length === 1 ? '' : 's'})`)
   }
-  return { marks, marked, refusals }
+  return { marks: Object.fromEntries(marks), marked, refusals }
 }

@@ -107,10 +107,11 @@ export function getChangesetStatus(options: {
     return !ws.isPrivate
   })
   const changesets = readChangesets()
-  const seenMarks = readSeenMarks()
-  const releasedAt = Object.fromEntries(
+  // Maps: a workspace can be named as a property of every object
+  const seenMarks = new Map(Object.entries(readSeenMarks()))
+  const releasedAt = new Map(
     published.map((ws) => {
-      return [ws.name, releaseCommitOf(ws)]
+      return [ws.name, releaseCommitOf(ws)] as const
     })
   )
   const problems: ConfigProblem[] = []
@@ -129,7 +130,8 @@ export function getChangesetStatus(options: {
   const findUnreleased = (workspace: Workspace): UnreleasedChanges => {
     const dir = workspace.path
     const pkg = workspace.packageJson
-    const versionCommit = releasedAt[workspace.name]
+    // There is one: the workspace is a published one
+    const versionCommit = releasedAt.get(workspace.name)!
     const bundledLibs = workspace.kind === 'app' ? getWorkspaceDependencyClosure(workspace) : []
     // Each with the slash that ends it, so that a path in it starts with it
     const srcDirOf = (ws: Workspace) => {
@@ -173,8 +175,8 @@ export function getChangesetStatus(options: {
       const changedOfLib = changedSrc.filter((file) => {
         return file.startsWith(srcDirOf(lib))
       })
-      const releases = { app: versionCommit, lib: releasedAt[lib.name] }
-      const files = unseenFilesOf(changedOfLib, { marks: seenMarks[lib.name] ?? [], releases, git }).length
+      const releases = { app: versionCommit, lib: releasedAt.get(lib.name) }
+      const files = unseenFilesOf(changedOfLib, { marks: seenMarks.get(lib.name) ?? [], releases, git }).length
       // A carried lib's dependencies become the app's own when it is published.
       // A lib that was not there at the release is new as a whole, and its
       // source files already count.
@@ -229,7 +231,7 @@ export function getChangesetStatus(options: {
     })
     const own = unreleased.changedFiles.length + unreleased.packageFields.length
     const isBundledChanged = unreleased.bundled.length > 0
-    const ownSeen = getOwnSeenWhy(unreleased, seenMarks[workspace.name] ?? [])
+    const ownSeen = getOwnSeenWhy(unreleased, seenMarks.get(workspace.name) ?? [])
     const seen = isBundledChanged ? undefined : ownSeen
     const verdict = getChangesetVerdict({
       doubleBump: bumpedAfter.length > 0,
@@ -278,7 +280,7 @@ export function getChangesetStatus(options: {
   return {
     rows,
     unchanged,
-    releasedAt,
+    releasedAt: Object.fromEntries(releasedAt),
     privateNamed: privateNamedIn(changesets),
     unknownNamed: unknownNamedIn(changesets),
     ...(shared ? { shared } : {}),
