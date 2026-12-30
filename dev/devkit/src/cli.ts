@@ -561,48 +561,45 @@ export const cli = new Command('devkit')
   // workspace runners: the words after the workspace go to the package manager
   // of the repo as they are, also an option that devkit knows
   // (`ws string add -D vitest`)
-  .addCommand('f | for', (cmd) => {
+  .addCommand('ws | workspace', (cmd) => {
     return cmd
-      .setSummary('Workspace actions')
-      .addCommand('workspace', (cmd) => {
-        return cmd
-          .addAliases(['ws'])
-          .setSummary('Run a command of the package manager in one workspace.')
-          .addArgument('<workspace>', { description: 'Its directory name, its path or its package name.' })
-          .addArgument('[command...]', {
-            description: 'The command of the package manager and its arguments, which go to it as they are.',
-          })
-          .setFirstArgumentEndsOptions()
-          .setAction((ctx): Promise<void> => actions.forWorkspace(ctx), { onlyCtx: true })
+      .setSummary('Run a command of the package manager in one workspace.')
+      .addArgument('<workspace>', { description: 'Its directory name, its path or its package name.' })
+      .addArgument('[command...]', {
+        description: 'The command of the package manager and its arguments, which go to it as they are.',
       })
-      .addCommand('wsp | workspaces-parallel', (cmd) => {
-        return cmd
-          .setSummary('Run a command of the package manager in the selected workspaces, in parallel.')
-          .setDescription('Up to 10 at a time, in topological order.')
-          .addArgument('<workspaces>', {
-            description:
-              "Directory names, paths, package names or globs over them, comma-separated: string,object, 'libs/*'.",
-          })
-          .addArgument('[command...]', {
-            description: 'The command of the package manager and its arguments, which go to it as they are.',
-          })
-          .setFirstArgumentEndsOptions()
-          .setAction((ctx): Promise<void> => actions.forWorkspacesParallel(ctx), { onlyCtx: true })
+      .setFirstArgumentEndsOptions()
+      .setAction((ctx): Promise<void> => actions.workspace(ctx), { onlyCtx: true })
+  })
+
+  .addCommand('wsp | workspaces-parallel', (cmd) => {
+    return cmd
+      .setSummary('Run a command of the package manager in the selected workspaces, in parallel.')
+      .setDescription('Up to 10 at a time, in topological order.')
+      .addArgument('<workspaces>', {
+        description:
+          "Directory names, paths, package names or globs over them, comma-separated: string,object, 'libs/*'.",
       })
-      .addCommand('wss | workspaces-sequential', (cmd) => {
-        return cmd
-          .setSummary('Run a command of the package manager in the selected workspaces, one at a time.')
-          .setDescription('In topological order.')
-          .addArgument('<workspaces>', {
-            description:
-              "Directory names, paths, package names or globs over them, comma-separated: string,object, 'libs/*'.",
-          })
-          .addArgument('[command...]', {
-            description: 'The command of the package manager and its arguments, which go to it as they are.',
-          })
-          .setFirstArgumentEndsOptions()
-          .setAction((ctx): Promise<void> => actions.forWorkspacesSequential(ctx), { onlyCtx: true })
+      .addArgument('[command...]', {
+        description: 'The command of the package manager and its arguments, which go to it as they are.',
       })
+      .setFirstArgumentEndsOptions()
+      .setAction((ctx): Promise<void> => actions.workspacesParallel(ctx), { onlyCtx: true })
+  })
+
+  .addCommand('wss | workspaces-sequential', (cmd) => {
+    return cmd
+      .setSummary('Run a command of the package manager in the selected workspaces, one at a time.')
+      .setDescription('In topological order.')
+      .addArgument('<workspaces>', {
+        description:
+          "Directory names, paths, package names or globs over them, comma-separated: string,object, 'libs/*'.",
+      })
+      .addArgument('[command...]', {
+        description: 'The command of the package manager and its arguments, which go to it as they are.',
+      })
+      .setFirstArgumentEndsOptions()
+      .setAction((ctx): Promise<void> => actions.workspacesSequential(ctx), { onlyCtx: true })
   })
 
   .addCommand('ch | changeset', (cmd) => {

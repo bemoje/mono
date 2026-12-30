@@ -11,11 +11,11 @@ import { it } from 'vitest'
 import { stripVTControlCharacters } from 'node:util'
 import { vi } from 'vitest'
 import { vitestPrecommitAction } from '../src/commands/vitest_precommit'
-import { forWorkspaceAction } from '../src/commands/for_workspace'
+import { workspaceAction } from '../src/commands/workspace'
 
 // The package manager is not started here: what is tested is the words each workspace runner gives it
-vi.mock('../src/commands/for_workspace', () => {
-  return { forWorkspaceAction: vi.fn() }
+vi.mock('../src/commands/workspace', () => {
+  return { workspaceAction: vi.fn() }
 })
 vi.mock('../src/commands/cleanup', () => {
   return { cleanupAction: vi.fn() }
@@ -158,9 +158,9 @@ describe('cli', () => {
     })
 
     it('should keep a quoted argument with a space as one argument of the command it is given to', async () => {
-      await cli.parseArgv(['run', 'for ws string \'add "two words" x\'', 'for ws string "a b" c']).execute()
+      await cli.parseArgv(['run', 'ws string \'add "two words" x\'', 'ws string "a b" c']).execute()
       expect(
-        vi.mocked(forWorkspaceAction).mock.calls.map(([ctx]) => {
+        vi.mocked(workspaceAction).mock.calls.map(([ctx]) => {
           return ctx.args
         })
       ).toEqual([

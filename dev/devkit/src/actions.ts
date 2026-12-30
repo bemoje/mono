@@ -62,12 +62,9 @@ export const actions = {
   reportWrite: lazy(() => import('./commands/report_write'), 'reportWriteAction'),
   build: lazy(() => import('./commands/build'), 'buildAction'),
   publish: lazy(() => import('./commands/publish'), 'publishAction'),
-  forWorkspace: lazy(() => import('./commands/for_workspace'), 'forWorkspaceAction'),
-  forWorkspacesParallel: lazy(() => import('./commands/for_workspaces-parallel'), 'forWorkspacesParallelAction'),
-  forWorkspacesSequential: lazy(
-    () => import('./commands/for_workspaces-sequential'),
-    'forWorkspacesSequentialAction'
-  ),
+  workspace: lazy(() => import('./commands/workspace'), 'workspaceAction'),
+  workspacesParallel: lazy(() => import('./commands/workspaces-parallel'), 'workspacesParallelAction'),
+  workspacesSequential: lazy(() => import('./commands/workspaces-sequential'), 'workspacesSequentialAction'),
   changesetStatus: lazy(() => import('./commands/changeset_status'), 'changesetStatusAction'),
   changesetCheck: lazy(() => import('./commands/changeset_check'), 'changesetCheckAction'),
   changesetRebundle: lazy(() => import('./commands/changeset_rebundle'), 'changesetRebundleAction'),

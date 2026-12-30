@@ -153,10 +153,9 @@ ESLint lints a file that had a message every run, and one that came out with no 
   - `write` - Make reports and store each as a JSON file in .dist/reports, for the work site.
 - `build` - Build each selected lib and app in its dist directory.
 - `publish` - Publish each selected workspace to npm, each after those it depends on.
-- `for` - Workspace actions
-  - `workspace` - Run a command of the package manager in one workspace.
-  - `workspaces-parallel` - Run a command of the package manager in the selected workspaces, in parallel.
-  - `workspaces-sequential` - Run a command of the package manager in the selected workspaces, one at a time.
+- `workspace` - Run a command of the package manager in one workspace.
+- `workspaces-parallel` - Run a command of the package manager in the selected workspaces, in parallel.
+- `workspaces-sequential` - Run a command of the package manager in the selected workspaces, one at a time.
 - `changeset` - From a change to a new version on npm, one step per command.
   - `status` - 1. What is unreleased, what has a changeset, what would go wrong.
   - `check` - Fail while a published workspace needs a changeset, or a changeset cannot be applied.
