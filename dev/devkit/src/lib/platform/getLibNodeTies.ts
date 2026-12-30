@@ -9,15 +9,15 @@ import { typecheckWithoutNode } from './typecheckWithoutNode'
 import { getOrCreate } from '@bemoje/object/getOrCreate'
 
 /**
- * Tells, for every lib of the repo, what ties it to node (see `NodeTie`). A lib that has no tie can be declared
- * `neutral`: it runs anywhere, in a browser too. Nothing is run or built: it is read from the source.
+ * Tells, for every lib of the repo, what ties it to node. A lib that has no tie can be declared
+ * `'neutral'`: it runs
+ * anywhere, in a browser too. Nothing is run or built: it is read from the source.
  *
- * 1. `builtin`: a published source file of the lib imports a node built-in, also as a type.
- * 2. `package`: such a file imports a package from which a built-in is reached, as a browser bundler resolves it
- *    (`createDependencyGraph` with `resolveFor: 'browser'`).
- * 3. `typecheck` and `node-types`: the files do not typecheck without node's types. Only the libs that have no tie by
+ * 1. `'builtin'`: a published source file of the lib imports a node built-in, also as a type.
+ * 2. `'package'`: such a file imports a package from which a built-in is reached, as a browser bundler resolves it.
+ * 3. `'typecheck'` and `'node-types'`: the files do not typecheck without node's types. Only the libs that have no tie by
  *    1 and 2, and none through the libs they import from, are typechecked.
- * 4. `lib`: such a file imports from another lib that has a tie. A lib is tied as a whole, so a lib is tied through
+ * 4. `'lib'`: such a file imports from another lib that has a tie. A lib is tied as a whole, so a lib is tied through
  *    every lib it imports from, whichever of its files it imports.
  *
  * An import that a browser bundler cannot resolve is not followed, and is no tie.
@@ -77,7 +77,8 @@ export async function getLibNodeTies(): Promise<Map<string, NodeTie[]>> {
     }
   }
 
-  // The libs that have a tie, and the libs that import from one of them, and so on. Cycles of imports end there.
+  // The libs that have a tie, and the libs that import from one of them, and so
+  // on. Cycles of imports end there.
   const spread = () => {
     const tied = new Set(
       [...ties]
@@ -142,10 +143,10 @@ export async function getLibNodeTies(): Promise<Map<string, NodeTie[]>> {
   return ties
 }
 
-/**
- * For a file of a package: each node built-in that is reached from it, with the shortest chain of files to it. The
- * files of packages are named by their path in node_modules, the built-in by its name. Remembered for each file.
- */
+// For a file of a package: each node built-in that is reached from it, with the
+// shortest chain of files to it. The files of packages are named by their path
+// in the installed packages, the built-in by its name. Remembered for each
+// file.
 function builtinsReachedFrom(graph: DependencyGraph): (start: string) => [string, string[]][] {
   const remembered = new Map<string, [string, string[]][]>()
   // Every file of the chain is a file of a package

@@ -3,7 +3,7 @@ import os from 'node:os'
 import upath from 'upath'
 
 /**
- * Runs `use` with the path of an npm config file that authenticates with the variable NPM_TOKEN, and removes the file
+ * Runs `use` with the path of an npm config file that authenticates with the variable of the npm token, and removes the file
  * when it is done, also when it failed. The file names the variable: npm expands it from the environment, so the token
  * is in no file.
  */

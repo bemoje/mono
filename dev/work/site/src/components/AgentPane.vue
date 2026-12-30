@@ -24,14 +24,14 @@ import { useCopy } from '../composables/useCopy'
 import { useKeys } from '../composables/useKeys'
 import { useLoaded } from '../composables/useLoaded'
 
-/**
- * A sub agent in the pane, in the Inbox and in the pane of its work or task: what it does now and did last, its files
- * with their numbers, its commits, or that it ended without a report; and on Enter its brief and its whole report,
- * fetched once then. The pane keys this by the agent's id, so another agent is another pane, and an answer that comes
- * late has nowhere to show. A click on a file copies its path. `workHandle` is the work or task it works for, given
- * where the pane is not that one's.
- */
-const props = defineProps<{ agent: SiteAgent; workHandle?: string }>()
+// The pane keys this by the agent's id, so another agent is another pane, and
+// an answer that comes late has nowhere to show. Its brief and whole report are
+// fetched once, on Enter. A click on a file copies its path.
+const props = defineProps<{
+  agent: SiteAgent
+  /** The work or task it works for, given where the pane is not that one's. */
+  workHandle?: string
+}>()
 
 const PARTS = ['brief', 'report'] as const
 const ABSOLUTE_PATH = /^([A-Za-z]:|\/)/
@@ -86,7 +86,7 @@ const allFilesTotals = computed(() => {
   return lineTotals(files.value)
 })
 
-/** Where it works, never an absolute path of the machine. */
+// Where it works, never an absolute path of the machine.
 const workplace = computed(() => {
   const folder = live.value?.worktree ?? ''
   if (!folder) {
@@ -107,7 +107,7 @@ const keptTextsWords = computed(() => {
   return hasBrief ? 'its brief' : 'its report'
 })
 
-/** Not asked for yet, or asked and refused, or asked before its report came. */
+// Not asked for yet, or asked and refused, or asked before its report came.
 const canLoadTexts = computed(() => {
   const value = loaded.value
   return (
@@ -132,7 +132,7 @@ function loadTexts(): boolean {
   return true
 }
 
-/** Its work or task, in its list; declined where the pane already is that one's. */
+// Its work or task, in its list; declined where the pane already is that one's.
 function openWork(): boolean {
   if (!work.value) {
     return false

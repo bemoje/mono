@@ -5,11 +5,11 @@ import { getPackageManager } from './getPackageManager'
 import { pathOfCwdOption } from './pathOfCwdOption'
 
 /**
- * Checks the rules of the repo over its package.json files (`yarn constraints`), by the package manager of the repo
- * (`getPackageManager`), started by its function of `@bemoje/run` with the options given.
+ * Checks the rules of the repo over its package.json files (`yarn constraints`), by the package manager of the repo,
+ * started with the options given.
  *
  * @returns The run, which has failed when a rule is broken. Nothing when the package manager has no such check.
- * @throws As that function does: an `ExecaError` when the run fails, unless `reject: false`.
+ * @throws As a run of a package manager does: when it fails, unless `reject: false`.
  */
 export async function runConstraints(options: RunConstraintsOptions = {}): Promise<RunResult | undefined> {
   const { fix, ...runOptions } = options

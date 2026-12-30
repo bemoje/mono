@@ -6,9 +6,9 @@ import { runProgramCallOnTerminal } from '../repo/run/runProgramCallOnTerminal'
 import { toWorkspaceName } from '../lib/toWorkspaceName'
 
 /**
- * `for workspace <workspace> <command> [...args]`: runs a command of the package manager of the repo
- * (`getPackageManager`) in one workspace, named by its directory name, its path or its package name, on the terminal of
- * this process. The process exits with the exit code of the package manager.
+ * `for workspace <workspace> <command> [...args]`: runs a command of the package manager of the repo in one workspace,
+ * named by its directory name, its path or its package name, on the terminal of this process. The process exits with the
+ * exit code of the package manager.
  */
 export async function forWorkspaceAction({
   args: [name, command],

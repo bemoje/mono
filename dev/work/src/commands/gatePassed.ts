@@ -1,4 +1,3 @@
-/** `yarn work gate-passed <gate>`: what a gate's script runs once the gate passed, so that the stage of a work knows it. */
 import type { RecordingContext } from './recordingContext'
 import type { RunGit } from '../git/runGit'
 import type { WrittenEvent } from '../events/writtenEvent'
@@ -17,21 +16,22 @@ export function gatePassedLine(event: GatePassedEvent): string {
   return `gate passed: ${event.gate} on ${event.head.slice(0, SHORT_SHA_LENGTH)}`
 }
 
-/** Whether a line of a log is the one `gatePassedLine` makes. */
+/** Whether a line of a log is the one that says a gate passed. */
 export function isGatePassedLine(line: string): boolean {
   return GATE_PASSED_LINE.test(line)
 }
 
 /**
- * Records `gate-passed` of `gate` with what git says where it ran: the sha of HEAD and the branch.
+ * Records that `gate` passed, with what git says where it ran: the sha of HEAD and the branch. A gate's script runs
+ * it once the gate passed, so that the stage of a work knows it.
  *
- * @throws When git cannot say HEAD, or `gate` is no gate (`checkedEvent`).
+ * @throws When git cannot say HEAD, or `gate` is no gate.
  */
 export function recordGatePassed(context: RecordingContext, gate: string, run: RunGit = runGit): GatePassedEvent {
   const cwd = process.cwd()
   const head = run(['rev-parse', 'HEAD'], cwd).trim()
   const branch = run(['branch', '--show-current'], cwd).trim()
   const event = { type: 'gate-passed', by: context.by, gate, head, ...(branch ? { branch } : {}) }
-  // One event was given, so one is written, and it is the gate-passed that was made
+  // One event was given, so one is written: the pass made above
   return appendEvents(context.mainCheckout, [checkedEvent(event)])[0]! as GatePassedEvent
 }

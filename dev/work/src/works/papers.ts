@@ -1,7 +1,3 @@
-/**
- * The papers of a work or a task: the paths they may be at, a work's spec, design and plan among them. Which path is a
- * paper and its text: ./paperJudging.ts.
- */
 import type { Work } from './works'
 import type { WorkOrTask } from './workOrTask'
 import fs from 'node:fs'
@@ -41,7 +37,8 @@ export function paperPathsOf(mainCheckout: string, item: WorkOrTask): string[] {
 }
 
 /**
- * A work's design and plan: the newest `*-design.md` / `*-plan.md` of `paths`.
+ * A work's design and plan: the newest Markdown file of `paths` named for each, its name being or ending in the word
+ * design or plan.
  */
 export function designAndPlanOf(
   /** Newest first. */

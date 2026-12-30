@@ -3,8 +3,7 @@ import fs from 'fs-extra'
 import { todoTestsOf } from './todoTestsOf'
 
 /**
- * The tests of the files that are only named (`todoTestsOf`): a subtask owes each, and the tests subtask of its work
- * fills it in.
+ * The tests of the files that are only named: a subtask owes each, and the tests subtask of its work fills it in.
  */
 export async function findTodoTests(
   /** Test files, from the current working directory. One that is not there is skipped. */

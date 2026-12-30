@@ -11,7 +11,8 @@ import upath from 'upath'
 
 const NODE_TYPES = `/${repo.paths.nodeModules}/${getTypesPackageName('node')}/`
 
-// The compiler options of the repo are changed to these: no node's types, the globals of a browser's worker
+// The compiler options of the repo are changed to these: no node's types, the
+// globals of a browser's worker
 const WITHOUT_NODE: ts.CompilerOptions = {
   types: [],
   lib: ['lib.esnext.d.ts', 'lib.webworker.d.ts'],
@@ -22,12 +23,12 @@ const WITHOUT_NODE: ts.CompilerOptions = {
 
 /**
  * Typechecks the published source files of the given libs without node's types: with the compiler options of the
- * tsconfig.json in the repo root, but `types: []` and `lib: esnext + webworker`. Each diagnostic in a lib's own file is
- * a `typecheck` tie of that lib.
+ * compiler config in the repo root, but `types: []` and `lib: esnext + webworker`. Each diagnostic in a lib's own file
+ * is a `'typecheck'` tie of that lib.
  *
  * The result holds only as long as no file of node's types gets into the program: one import of a package whose types
  * reference them loads them for the whole program, and every error goes away. So when they are loaded, each lib is
- * typechecked by itself, in the order of their imports. A lib whose own program loads them gets a `node-types` tie
+ * typechecked by itself, in the order of their imports. A lib whose own program loads them gets a `'node-types'` tie
  * instead. A lib that imports a lib tied this way gets nothing here: it is tied through that lib.
  *
  * @returns The ties of each of the given libs, by name.
@@ -93,7 +94,8 @@ export function typecheckWithoutNode(
     })
   }
 
-  // The packages and files of the repo that reference node's types, or undefined when they are not loaded
+  // The packages and files of the repo that reference node's types, or
+  // undefined when they are not loaded
   const nodeTypesReferrers = (program: ts.Program): string[] | undefined => {
     const files = program.getSourceFiles().filter((file) => {
       return !file.fileName.includes(NODE_TYPES)
@@ -138,7 +140,8 @@ export function typecheckWithoutNode(
     )
   }
 
-  // Each lib after the libs it imports from, so that one that imports a tied lib is known to be tied through it
+  // Each lib after the libs it imports from, so that one that imports a tied
+  // lib is known to be tied through it
   const ordered = new Set<string>()
   const visited = new Set<string>()
   const visit = (lib: string) => {

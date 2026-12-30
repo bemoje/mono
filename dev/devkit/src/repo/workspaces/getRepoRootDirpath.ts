@@ -31,7 +31,8 @@ export const getRepoRootDirpath = memoize(
       return recurse(parent)
     })(fspath)
   },
-  // Without an argument the answer is that of the current working directory, so that is what it is remembered by
+  // Without an argument the answer is that of the current working directory, so
+  // that is what it is remembered by
   {
     getCacheKey: (fspath: string = process.cwd()) => {
       return fspath

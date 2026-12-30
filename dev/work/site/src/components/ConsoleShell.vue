@@ -16,13 +16,10 @@ import { usePaneScroll } from '../composables/usePaneScroll'
 import { usePaneWidth } from '../composables/usePaneWidth'
 import { useTemplateRef } from 'vue'
 
-/**
- * The frame of every place: the top bar, a list and a pane, the status bar. The places fill `tools`, `list`, `pane`
- * and `keys`; an overlay goes in `overlay`. The list's rows are one stop of Tab, a listbox: a row is an `option` with
- * the id `rowElementId` gives its name and `aria-selected`, and the selected one is the active descendant. In a
- * narrow window the list and the pane are screens of their own: a row chosen by touch or Enter shows the pane. Another
- * thing, or another row of it, is shown from the pane's top.
- */
+// The list's rows are one stop of Tab, a listbox: the selected row is the
+// active descendant. In a narrow window the list and the pane are screens of
+// their own: a row chosen by touch or Enter shows the pane. Another thing, or
+// another row of it, is shown from the pane's top.
 defineProps<{ place: string }>()
 
 const body = useTemplateRef<HTMLElement>('body')
@@ -51,7 +48,6 @@ const activeRowId = computed(() => {
   return selectedName.value ? rowElementId(selectedName.value) : undefined
 })
 
-/** A row (an option) of the list was touched. */
 function openPaneForRow(event: Event): void {
   const target = event.target instanceof Element ? event.target : undefined
   if (target?.closest('[role="option"]')) {
@@ -59,7 +55,8 @@ function openPaneForRow(event: Event): void {
   }
 }
 
-/** Esc with the focus anywhere but the list, the pane's or a field's, brings it back to the list. */
+// Esc with the focus anywhere but the list, the pane's or a field's, brings it
+// back to the list.
 function returnFocusToList(): boolean {
   const focused = document.activeElement
   if (!focused || focused === document.body || focused.id === LIST_ROWS_ID) {

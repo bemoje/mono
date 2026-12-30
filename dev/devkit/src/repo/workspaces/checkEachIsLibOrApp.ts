@@ -1,7 +1,7 @@
 import type { Workspace } from './Workspace'
 
 /**
- * Checks, before anything is done, that each of the workspaces is a lib or an app (`builtKind`): only those are built
+ * Checks, before anything is done, that each of the workspaces is a lib or an app: only those are built
  * and published. A dev workspace runs from its source.
  *
  * @throws If one is neither: the message names each.

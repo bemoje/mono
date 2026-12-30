@@ -10,8 +10,8 @@ import { readLintCache } from './readLintCache'
 import { writeLintCache } from './writeLintCache'
 
 /**
- * Lints the files of the repo with ESLint, fixing what it can: those whose stamp (`getLintStamps`) changed since they
- * last came out clean. Then it stores the stamps of those that came out clean now (`getLintStampsAfterRun`).
+ * Lints the files of the repo with ESLint, fixing what it can: those whose stamp changed since they last came out clean.
+ * Then it stores the stamps of those that came out clean now.
  */
 export async function lintRepo(): Promise<LintSummary> {
   const cache = readLintCache()

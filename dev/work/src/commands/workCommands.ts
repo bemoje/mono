@@ -1,4 +1,3 @@
-/** The commands of a work: a new spec, its opening from the spec, its names, and the path of a new paper. */
 import { BLANK_SUBTASK_LINES } from '../works/workDefinition'
 import type { RecordingContext } from './recordingContext'
 import { SPEC_FILE_NAME } from '../works/workNames'
@@ -20,13 +19,13 @@ import { toError } from '@bemoje/fn/toError'
 import { workHandle } from '../works/workNames'
 import { worksOf } from '../works/works'
 
-/** Where a spec is written until its work is opened, from the main checkout. */
+// Where a spec is written until its work is opened, from the main checkout
 const SPECS_FOLDER = `${STATE_FOLDER}/specs`
 const TITLE_LINE_PATTERN = /^# (.+?)\s*$/m
 
 /**
- * Writes a new spec, `.work/specs/<slug>.md`: its table of contents, its title, and the lines of the least a definition
- * is, to fill in. Gives its path, from the main checkout.
+ * Writes a new spec, named by its title, where specs wait for their work to be opened: its table of contents, its
+ * title, and the lines of the least a definition is, to fill in. Gives its path, from the main checkout.
  *
  * @throws When the title names nothing, or a spec of that name is there already.
  */
@@ -48,7 +47,6 @@ export function writeNewSpec(mainCheckout: string, title: string): string {
   return file
 }
 
-/** A new spec's text: the table of contents of its headings, then the headings to write under and fill in. */
 function newSpecText(title: string): string {
   const subtaskLines = BLANK_SUBTASK_LINES.flatMap((line) => {
     return [line, '']
@@ -58,9 +56,9 @@ function newSpecText(title: string): string {
 }
 
 /**
- * Opens a work from its spec: reads its definition and title, takes its number, records `work-opened`, and inside the
- * same write lock moves the spec into its folder as `spec.md`. A move that fails takes the open back; an open that fails
- * to be written once the spec moved moves it back.
+ * Opens a work from its spec: reads its definition and title, takes its number, records the opening, and inside the
+ * same write lock moves the spec into the folder of the work. A move that fails takes the open back; an open that
+ * fails to be written once the spec moved moves it back.
  *
  * @throws When the spec cannot be read, has no title or a definition with problems (each said), or cannot be
  *   moved: no work is opened then.
@@ -105,7 +103,6 @@ export function openWorkFromSpec(
   }
 }
 
-/** The text of a spec. */
 function readSpecText(spec: string): string {
   try {
     return fs.readFileSync(spec, 'utf8')
@@ -119,10 +116,8 @@ function readSpecText(spec: string): string {
   }
 }
 
-/**
- * Moves the spec into the new work's folder, as `spec.md`, the folder made. Gives the way back: the spec where it was,
- * and the folder gone when it was made here. A move that fails leaves no folder it made.
- */
+// Gives the way back: the spec where it was, and the folder gone when it was
+// made here. A move that fails leaves no folder it made.
 function moveSpecIntoFolder(spec: string, folder: string): () => void {
   const isNewFolder = !fs.existsSync(folder)
   const moved = path.join(folder, SPEC_FILE_NAME)
@@ -144,7 +139,7 @@ function moveSpecIntoFolder(spec: string, folder: string): () => void {
   }
 }
 
-/** A work with all its names, as the lines `open`, `close` and `find` print. */
+/** The lines that show a work with all its names. */
 export function workNameLines(work: Work): string[] {
   return [
     `${work.handle}: ${work.title}${work.closed ? ` (closed: ${work.closed.outcome})` : ''}`,

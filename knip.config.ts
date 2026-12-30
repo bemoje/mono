@@ -6,9 +6,10 @@ import repo from './repo.config.ts'
 
 const { tags, placeholders } = getRepoTags(repo)
 
-// Every kind knip has, so that a kind a new knip adds fails the typecheck until it is named here: with no `include` knip
-// leaves out nsExports, nsTypes and cycles, and with one it reports only what it names. A public export of a lib may be
-// unused: the `exports` of its package.json are entries.
+// Every kind knip has, so that a kind a new knip adds fails the typecheck until
+// it is named here: left to itself knip leaves out some kinds, such as cycles,
+// and given a list it reports only what the list names. A public export of a
+// lib may be unused: what its package.json exports are entries.
 const rules: Record<IssueType, 'error' | 'warn'> = {
   nsTypes: 'error',
   nsExports: 'error',
@@ -33,22 +34,25 @@ const rules: Record<IssueType, 'error' | 'warn'> = {
 export default {
   include: Object.keys(rules) as IssueType[],
 
-  // A type that is used only in its own file is the type of an exported function's parameters or result: it is
-  // exported so that a caller can name it. Functions and constants get no such pass.
+  // A type that is used only in its own file is the type of an exported
+  // function's parameters or result: it is exported so that a caller can name
+  // it. Functions and constants get no such pass.
   ignoreExportsUsedInFile: { interface: true, type: true },
 
-  // The workspaces of the playground (the tag playground of repo.config.ts), tried out by hand
+  // The workspaces of the playground, tried out by hand
   ignoreWorkspaces: placeholders.workspace.filter((dir) => {
     return isTagged(tags, `${dir}/${repo.workspace.packageJson}`, 'playground')
   }),
 
-  // Each lib's entry files are the `exports` of its package.json, which knip reads by itself. A workspace named
-  // below does not also get the settings of the pattern that matches it ("dev/*"): what it needs of them is repeated.
+  // Each lib's entry files are what its package.json exports, which knip reads
+  // by itself. A workspace named below does not also get the settings of the
+  // pattern that matches it: what it needs of them is repeated.
   workspaces: {
     '.': {
-      // The `typecheckRepo` of devkit starts vue-tsc when `tools.typescript.checker` of repo.config.ts is 'vue-tsc', and
-      // `dk build` starts publint and attw (the bin of @arethetypeswrong/cli) from node_modules: nothing imports
-      // them and no script names them.
+      // The typecheck of devkit starts vue-tsc when the repo's config says so,
+      // and `dk build` starts publint and attw (the bin of
+      // @arethetypeswrong/cli) from node_modules: nothing imports them and no
+      // script names them.
       ignoreDependencies: ['vue-tsc', 'publint', '@arethetypeswrong/cli'],
     },
 
@@ -62,8 +66,9 @@ export default {
     },
 
     [`${repo.kinds.dev}/work`]: {
-      // hook.ts is the entry of every hook of Claude Code (.claude/settings.json); the site's code is loaded by its
-      // page, site/index.html. main.ts, `yarn work`, knip finds in the root's script.
+      // The entry of the hooks of Claude Code is named by its settings alone,
+      // and the site's code is loaded by its page. The entry of `yarn work`
+      // knip finds in the root's script.
       entry: ['src/hook.ts', 'site/src/main.ts'],
     },
   },

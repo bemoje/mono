@@ -1,8 +1,4 @@
 <script setup lang="ts">
-/**
- * The log by day, newest first, a table for each day under its heading; a row is an option of the shell's listbox.
- * It ends by saying how far back the data goes.
- */
 import ActivityLine from './ActivityLine.vue'
 import { allRows } from '../stores/activityState'
 import { computed } from 'vue'

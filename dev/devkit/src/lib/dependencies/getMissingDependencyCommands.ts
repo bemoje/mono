@@ -5,12 +5,11 @@ import { getDependencyName } from '../../repo/packages/getDependencyName'
 import { isTypesPackageName } from '../../repo/packages/isTypesPackageName'
 
 /**
- * The commands of the package manager of the repo (`PackageManager`) that add to a workspace's package.json what its
- * files import and it does not list: a package with the version that is installed, and a lib of the repo. A lib
- * depends on the libs of the repo it imports, which are installed beside it (`workspaceRange`, `workspace:^` with yarn);
- * an app has them as devDependencies, because it bundles them. A package that is needed only for its types is a
- * devDependency: one that the files import only with `import type` (`typeOnly`), and a package of DefinitelyTyped
- * (`isTypesPackageName`), which holds the types of another.
+ * The commands of the package manager of the repo that add to a workspace's package.json what its files import and it
+ * does not list: a package with the version that is installed, and a lib of the repo. A lib depends on the libs of the
+ * repo it imports, which are installed beside it (with a `workspace:` range, `workspace:^` with yarn); an app has them
+ * as dev dependencies, because it bundles them. A package that is needed only for its types is a dev dependency: one
+ * that the files import only with `import type`, and a package of DefinitelyTyped, which holds the types of another.
  */
 export function getMissingDependencyCommands(
   workspace: Workspace,
@@ -32,7 +31,8 @@ export function getMissingDependencyCommands(
   const isListed = (dep: string) => {
     return !!packageJson.dependencies?.[dep] || !!packageJson.devDependencies?.[dep]
   }
-  // An import of the workspace by its own name is no dependency: ESLint reports it (`bemoje/no-self-imports`)
+  // An import of the workspace by its own name is no dependency: ESLint reports
+  // it
   const libs = [
     ...new Set(
       internal.map((dep) => {
@@ -48,8 +48,8 @@ export function getMissingDependencyCommands(
           return packageJson.dependencies?.[dep]
             ? []
             : [
-                // A package manager leaves a package where it is listed already: from devDependencies it has to be
-                // removed first
+                // A package manager leaves a package where it is listed
+                // already: from the dev dependencies it has to be removed first
                 ...(packageJson.devDependencies?.[dep] ? [packageManager.remove(name, [dep])] : []),
                 packageManager.add(name, [`${dep}@${packageManager.workspaceRange}`]),
               ]

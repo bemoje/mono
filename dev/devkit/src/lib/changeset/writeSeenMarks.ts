@@ -5,9 +5,7 @@ import { getRepoRootDirpath } from '../../repo/workspaces/getRepoRootDirpath'
 import upath from 'upath'
 import { sortKeys } from '@bemoje/iter/sortKeys'
 
-/**
- * Writes the marks to .changeset/seen.json, sorted by name, and removes the file when none are left.
- */
+/** Writes the marks to their file, sorted by name, and removes the file when none are left. */
 export function writeSeenMarks(marks: SeenMarks): void {
   const path = upath.join(getRepoRootDirpath(), SEEN_MARKS_FILE)
   if (!Object.keys(marks).length) {

@@ -32,7 +32,7 @@ export function getLintStamps(
   return { global: global.sort(), files }
 }
 
-/** The files, with what they import however deep. */
+// The files, with what they import however deep
 function closureOf(imports: LintGraph['imports'], files: readonly string[]): Set<string> {
   const seen = new Set(files)
   const stack = [...files]
@@ -47,7 +47,8 @@ function closureOf(imports: LintGraph['imports'], files: readonly string[]): Set
   return seen
 }
 
-/** The name of a file as `bemoje/unique-export-names` reads it: its base name without the extension. */
+// The name of a file as the rule against two exports of one name reads it: its
+// base name without the extension
 function nameOf(file: string): string {
   return upath.basename(file, upath.extname(file))
 }

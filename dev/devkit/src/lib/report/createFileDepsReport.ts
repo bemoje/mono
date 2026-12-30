@@ -16,9 +16,8 @@ const getDependencyGraphFullMemoized = memoizee(getDependencyGraphFull, {
 })
 
 /**
- * What the imports of the files lead to (`getImportsRecursively`), and `dependents`: every file of the repo that
- * imports one of them, directly or through other files, type-only imports and tests too, sorted, the given files left
- * out.
+ * What the imports of the files lead to, and every file of the repo that imports one of them, directly or through other
+ * files, type-only imports and tests too, sorted, the given files left out.
  */
 export async function createFileDepsReport(
   /** Files of one workspace, paths from the repo root. */

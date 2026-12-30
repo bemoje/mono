@@ -1,7 +1,7 @@
 import type { TodoTest } from './TodoTest'
 import ts from 'typescript'
 
-/** The functions of vitest whose `.todo` names a test that has no body yet. */
+// The functions of vitest that can name a test that has no body yet
 const TEST_FUNCTIONS: ReadonlySet<string> = new Set(['it', 'test', 'describe'])
 
 /**
@@ -24,7 +24,8 @@ export function todoTestsOf(filepath: string, text: string): TodoTest[] {
   return found
 }
 
-/** Whether a callee is `<a test function>.todo`, also through modifiers: `it.concurrent.todo`. */
+// Whether a callee marks a test function as todo, also through modifiers, such
+// as the one that runs tests at once
 function isTodoCallee(callee: ts.Expression): boolean {
   if (!ts.isPropertyAccessExpression(callee) || callee.name.text !== 'todo') {
     return false

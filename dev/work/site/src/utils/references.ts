@@ -1,15 +1,13 @@
-/**
- * Where a name that a paper makes a link of goes. The server makes the links (`REFERENCE_PATTERN` of
- * `src/server/markdownHtml.ts`, which the site cannot import): `data-ref` holds a question's `Q12`, a law's `LAW-3`, or
- * the handle of a work or a task.
- */
 import type { Place } from '../stores/placeState'
 import type { WorkOrTaskName } from './workNames'
 import { shortWorkOrTaskName } from './workNames'
 
 const QUESTION_OR_LAW = /^(Q\d+|LAW-\d+)$/
 
-/** Whether a name is one a paper's link may hold. */
+/**
+ * Whether a name is one a paper's link may hold: a question's Q12, a law's `LAW-3`, or the handle of a work or a
+ * task. The server makes the links with a pattern of its own, which the site cannot import.
+ */
 export function isReference(name: string): boolean {
   return QUESTION_OR_LAW.test(name) || shortWorkOrTaskName(name) !== ''
 }

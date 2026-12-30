@@ -1,8 +1,3 @@
-/**
- * What the owner does to the law book, on the site: makes a law, changes one, repeals one, describes a situation.
- * Each gives the book as it is after, checked, and changes nothing it was given. Only the owner makes, changes or
- * repeals a law.
- */
 import type { Law } from './lawBook'
 import type { LawBook } from './lawBook'
 import type { LawDraft } from './lawBook'
@@ -10,7 +5,6 @@ import type { Situation } from './lawBook'
 import { checkedLawBook } from './lawBookFile'
 import { nextLawNumber } from './lawBook'
 
-/** A situation's name: capitals, digits and underscores, a capital first (`USING_A_LAW`). */
 const SITUATION_NAME_PATTERN = /^[A-Z][A-Z0-9_]*$/
 
 /** A change refused because the law is repealed: a repealed law is history, and stays as it is. */
@@ -52,7 +46,10 @@ function withLawReplaced(book: LawBook, law: Law): LawBook {
   return checkedLawBook({ whens: book.whens, laws })
 }
 
-/** The book with a new law: its number one more than the highest there is, repealed ones too, made on `today`. */
+/**
+ * The book with a new law: its number one more than the highest there is, repealed ones too, made on `today`. Only the
+ * owner makes, changes or repeals a law.
+ */
 export function withNewLaw(book: LawBook, draft: LawDraft, today: string): LawBook {
   return withLawReplaced(book, { ...draft, number: nextLawNumber(book.laws), made: today })
 }

@@ -1,4 +1,3 @@
-/** Times as the site writes them. */
 const MONTH_NAMES = [
   'January',
   'February',
@@ -20,18 +19,16 @@ const MINUTE_S = 60
 const HOUR_S = 60 * MINUTE_S
 const DAY_S = 24 * HOUR_S
 const WEEK_S = 7 * DAY_S
-/** An age below this is `now`. */
+// An age below this is "now".
 const JUST_NOW_S = 10
-/** An age below a minute is said in steps of this. */
+// An age below a minute is said in steps of this.
 const SECONDS_STEP_S = 10
 
 function twoDigits(n: number): string {
   return String(n).padStart(2, '0')
 }
 
-/**
- * How long ago, in a word: now, 20 s, 4 min, 5 h, 3 d, then the day.
- */
+// How long ago, in a word: now, 20 s, 4 min, 5 h, 3 d, then the day.
 function age(
   // Milliseconds since the epoch.
   now: number,
@@ -122,7 +119,7 @@ export function fullTime(iso: string): string {
   return localDay(iso) ? `${localDay(iso)} ${clockTime(iso)}` : iso
 }
 
-/** The clock today, else the day; nothing for a time that is none. */
+// The clock today, else the day; nothing for a time that is none.
 function shortTime(now: number, iso: string): string {
   const time = new Date(iso)
   if (Number.isNaN(time.getTime())) {
@@ -151,9 +148,7 @@ export function timeText(
   return style === 'short' ? shortTime(now, time) : fullTime(time)
 }
 
-/**
- * A heading's words for a local day: `Today` with `Monday 14`, `Yesterday`, or the day in full.
- */
+/** A heading's words for a local day: "Today" with "Monday 14", "Yesterday", or the day in full. */
 export function dayHeading(
   /** Milliseconds since the epoch. */
   now: number,

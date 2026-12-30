@@ -1,9 +1,4 @@
 <script setup lang="ts">
-/**
- * The selected law read whole: its sentence, what is open about it, when it holds and the check, when it does not,
- * what a breach breaks, how it is kept. A law standing can be changed (`c`) and repealed (`Shift R`): each puts a
- * form in the pane and sends nothing. What settles a doubt or a breach is the Inbox's, shown here as there.
- */
 import KeyCap from './KeyCap.vue'
 import MatterActions from './MatterActions.vue'
 import type { SiteLaw } from '../../../src/server/siteFacts'
@@ -50,7 +45,8 @@ const proposals = computed(() => {
   })
 })
 
-/** The doubts and breaches of the law as the Inbox settles them. */
+// The doubts and breaches of the law as the Inbox settles them, shown here as
+// there.
 const matters = computed(() => {
   return matterRowsOfLaw(selectedLaw.value?.number)
 })
@@ -60,7 +56,8 @@ const keptByWords = computed(() => {
   return enforced ? keptByWordsOf(enforced) : ''
 })
 
-/** How a law is kept: `the reader`, `a reminder from <hook>`, `a refusal in <command>`. */
+// How a law is kept: `the reader`, `a reminder from <hook>`,
+// `a refusal in <command>`.
 function keptByWordsOf(enforced: SiteLaw['enforced']): string {
   if (enforced.by === 'reader') {
     return 'the reader'
@@ -83,7 +80,8 @@ function raisedByWords(event: {
   return `Raised by ${whoWords(event.by)}${work ? ` of ${work}` : ''}.`
 }
 
-/** Puts the form of a standing law in the pane: a change or a repeal of it. */
+// Puts the form of a standing law in the pane, a change or a repeal of it: this
+// alone sends nothing.
 function openFormOfStandingLaw(kind: 'change' | 'repeal'): boolean {
   if (!isStanding.value || !selectedLaw.value) {
     return false

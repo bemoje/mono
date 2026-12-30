@@ -4,7 +4,6 @@ import type { KeyScope } from '../utils/keyTable'
 import { computed } from 'vue'
 import { keyCapsOf } from '../utils/keyLabels'
 
-/** The key of an action, as the table of keys holds it: a cap, or a cap for each step of a sequence (`g` `i`). */
 const props = defineProps<{ scope: Scope; action: ActionOf<Scope> }>()
 
 const caps = computed(() => {

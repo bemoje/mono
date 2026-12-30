@@ -2,7 +2,6 @@
 import { SHOWN_FILES_MAX } from '../utils/fileChanges'
 import { computed } from 'vue'
 
-/** A commit's files: the first `SHOWN_FILES_MAX`, then how many more there are. */
 const props = defineProps<{ files: readonly string[] }>()
 
 const shownFiles = computed(() => {

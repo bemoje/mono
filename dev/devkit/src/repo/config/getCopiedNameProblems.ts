@@ -8,7 +8,7 @@ import { loadTypescript } from '../graph/loadTypescript'
 import repo from '../../../../../repo.config.ts'
 import upath from 'upath'
 
-/** What is read of the JSON files that cannot import repo.config.ts. */
+// What is read of the JSON files that cannot import the repo config
 type JsonConfig = {
   workspaces?: unknown
   extends?: unknown
@@ -16,19 +16,21 @@ type JsonConfig = {
   compilerOptions?: { tsBuildInfoFile?: unknown; paths?: Record<string, unknown> }
 }
 
-/** A name that a file which cannot import repo.config.ts writes, and what repo.config.ts says it is. */
+// A name that a file which cannot import the repo config writes, and what the
+// config says it is
 type Copy = { file: string; key: string; written: unknown; said: string; isSame: boolean }
 
 /**
- * Where a file that cannot import repo.config.ts writes a name of it otherwise (README, Config), each a problem that
- * names the file, the key, what it writes and what repo.config.ts says. `platform-check` fails on them. The files:
+ * Where a file that cannot import the repo config writes a name of it otherwise, each a problem that
+ * names the file, the key, what it writes and what the repo config says. The platform check fails on them. The files:
  *
- * - package.json: its `workspaces` are the folders of `kinds`;
- * - tsconfig.json: it extends tsconfig.paths.json, keeps its build info in the cache, and leaves out the builds;
- * - tsconfig.paths.json: the path of each lib is its entry file;
- * - the tsconfig.json of each workspace: it extends that of the root;
- * - .gitignore: it leaves out the builds, the cache and the installed packages (the tag `ignored`);
- * - yarn.config.cjs: it loads yarn.config.ts, the rules of yarn constraints.
+ * - package.json: its list of workspaces is the folders of the kinds of workspace;
+ * - the TypeScript config of the root: it extends the one with the paths, keeps its build info in the cache, and leaves
+ *   out the builds;
+ * - the TypeScript config with the paths: the path of each lib is its entry file;
+ * - the TypeScript config of each workspace: it extends that of the root;
+ * - .gitignore: it leaves out the builds, the cache and the installed packages;
+ * - the constraints file of Yarn: it loads the rules, which are written in TypeScript.
  */
 export function getCopiedNameProblems(tags: Tags<string>): ConfigProblem[] {
   const copies = [
@@ -159,7 +161,7 @@ function copiesOfYarnConfigLoader(): Copy[] {
   ]
 }
 
-/** A JSON file of the repo, comments allowed as TypeScript allows them; empty when it is not there. */
+// Comments are allowed, as TypeScript allows them; empty when there is no file
 function readJson(file: string): JsonConfig {
   const ts = loadTypescript()
   return ts.readConfigFile(upath.join(getRepoRootDirpath(), file), ts.sys.readFile).config as JsonConfig

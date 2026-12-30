@@ -1,8 +1,4 @@
 <script setup lang="ts">
-/**
- * What the selected line of Activity is, whole: its words, its fields by their own names, who recorded it, when, for
- * which work or task, its id; and, for a line made of several events (a run, a question and its answer), each event behind it.
- */
 import CommitFiles from './CommitFiles.vue'
 import EventFields from './EventFields.vue'
 import type { SiteEvent } from '../../../src/server/siteFacts'
@@ -32,7 +28,8 @@ const firstEvent = computed(() => {
   return selectedRow.value?.events[0]
 })
 
-/** Who and when, after the pill: a commit's time, whose decision, or who recorded it. */
+// Who and when, after the pill: a commit's time, whose decision, or who
+// recorded it.
 const metaWords = computed(() => {
   const at = selectedRow.value ? whenWords(nowMs.value, selectedRow.value.at) : ''
   if (selectedRow.value?.commit) {
@@ -49,7 +46,7 @@ function shownFieldsOf(event: SiteEvent): ReturnType<typeof eventFieldsShown> {
   return siteFacts.value ? eventFieldsShown(event, siteFacts.value) : []
 }
 
-/** The fields of the only event, less what the headline already says. */
+// The fields of the only event, less what the headline already says.
 const ownFields = computed(() => {
   const event = selectedRow.value?.events.length === 1 ? firstEvent.value : undefined
   return event

@@ -1,4 +1,3 @@
-/** A question or a law proposal as the pane answers it, and the text an answer sends. Pure. */
 import type { InboxRow } from './inboxRows'
 import type { SiteEvent } from '../../../src/server/siteFacts'
 import type { SiteEventOf } from '../../../src/server/siteFacts'
@@ -12,7 +11,7 @@ export type AnswerOption = { readonly say?: string; readonly means: string; read
 export type Answerable = {
   /** The row's name, which keys the drafts. */
   readonly name: string
-  /** `Q21`; the server finds the question by it. None for a question of the old shape, which has no number. */
+  /** Q21; the server finds the question by it. None for a question of the old shape, which has no number. */
   readonly number?: string
   readonly options: readonly AnswerOption[]
   /** An action's steps. */
@@ -42,7 +41,8 @@ export function answerText(chosen: AnswerOption | undefined, words: string): str
   return word && typed ? `${word}, ${typed}` : word || typed
 }
 
-/** A question as the pane answers it. The words an option has are used only when there is one per option. */
+// A question as the pane answers it. The words an option has are used only when
+// there is one per option.
 function answerableOfQuestion(question: SiteQuestion, name: string): Answerable {
   const { asked } = question
   const says = asked.says?.length === asked.options.length ? asked.says : undefined
@@ -60,11 +60,10 @@ function answerableOfQuestion(question: SiteQuestion, name: string): Answerable 
   }
 }
 
-/**
- * The option that is Claude's pick, by its index: the one whose word or text the pick is in whole; when none is, the one
- * whose word or text before a colon the pick's part before its colon is (`amber: it warns`). None when no option, or
- * more than one, matches.
- */
+// The option that is Claude's pick, by its index: the one whose word or text
+// the pick is in whole; when none is, the one whose word or text before a colon
+// the pick's part before its colon is (`amber: it warns`). None when no option,
+// or more than one, matches.
 function pickedOptionIndex(
   asked: SiteEventOf<'awaiting-owner'>,
   // The word of each option; none when the question gives none.
@@ -94,7 +93,8 @@ function pickedOptionIndex(
   )
 }
 
-/** The index of the one entry of `namesOf` that holds `named`; none when none or several do. */
+// The index of the one entry of `namesOf` that holds `named`; none when none or
+// several do.
 function onlyIndexNamed(named: string, namesOf: readonly (readonly string[])[]): number | undefined {
   const indexes = namesOf.flatMap((names, index) => {
     return names.includes(named) ? [index] : []
@@ -102,17 +102,18 @@ function onlyIndexNamed(named: string, namesOf: readonly (readonly string[])[]):
   return indexes.length === 1 ? indexes[0] : undefined
 }
 
-/** A text as a pick is matched to it: trimmed, lower-case. */
+// A text as a pick is matched to it: trimmed, lower-case.
 function wholeOf(text: string): string {
   return text.trim().toLowerCase()
 }
 
-/** A text's words before its first colon, lower-case: the option or pick it names without its reason. */
+// A text's words before its first colon, lower-case: the option or pick it
+// names without its reason.
 function leadOf(text: string): string {
   return wholeOf(text.split(':')[0])
 }
 
-/** A law proposal as the pane answers it: yes or no. */
+// A law proposal as the pane answers it: yes or no.
 function answerableOfProposal(event: SiteEventOf<'law-proposal'>, name: string): Answerable {
   return {
     name,

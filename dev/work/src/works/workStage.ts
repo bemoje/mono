@@ -1,12 +1,3 @@
-/**
- * Where a work stands, computed from its definition (./workDefinition.ts), its commits and the events, and kept
- * nowhere: its plan when it has more than one build, then each subtask in order, then ready to close.
- *
- * - A build, a review, the tests and a browser check are done by a commit with its `Subtask: N`, or a `subtask-done`.
- * - The owner review by the owner's yes, which `yarn work` asks (./ownerApprovals.ts).
- * - A gate by a pass of its gate, or of one that runs more, on the work's newest commit, after the subtask before it
- *   was done (./gatePasses.ts).
- */
 import type { Commit } from './commits'
 import type { DefinedSubtask } from './workDefinition'
 import type { DefinitionReading } from './workDefinition'
@@ -19,7 +10,7 @@ import { passOnNewestCommit } from './gatePasses'
 export type WorkStage =
   | { readonly kind: 'no-definition'; readonly problems: readonly string[] }
   | { readonly kind: 'plan' }
-  /** `q`: the open question of an owner review. */
+  /** The number of the open question of an owner review. */
   | { readonly kind: 'subtask'; readonly subtask: DefinedSubtask; readonly q?: number }
   | { readonly kind: 'ready-to-close' }
   | { readonly kind: 'closed' }
@@ -42,12 +33,20 @@ export type StageEvidence = DoneEvidence & {
   readonly hasPlan: boolean
 }
 
-/** How a subtask of each kind is done: when it was, or none, given when the subtask before it was. */
+// When a subtask of a kind was done, or none; given when the one before it was
 type DoneAt = (subtask: DefinedSubtask, evidence: DoneEvidence, before: string | undefined) => string | undefined
 
 const NO_SPEC = 'it has no spec.md: yarn work open --spec moves its spec there'
 
-/** The stage of a work: the first of its plan and its subtasks not done. */
+/**
+ * The stage of a work: the first of its plan and its subtasks not done, computed from its definition, its commits and
+ * the events, and kept nowhere. A work of more than one build has a plan.
+ *
+ * - A build, a review, the tests and a browser check are done by a commit with its `Subtask: N`, or a `subtask-done`.
+ * - The owner review by the owner's yes, which the tool asks for by itself.
+ * - A gate by a pass of its gate, or of one that runs more, on the work's newest commit, after the subtask before it
+ *   was done.
+ */
 export function workStage(evidence: StageEvidence): WorkStage {
   const { reading } = evidence
   if (evidence.isClosed) {
@@ -67,7 +66,6 @@ export function workStage(evidence: StageEvidence): WorkStage {
   return subtask ? { kind: 'subtask', subtask, ...openQuestionOf(subtask, evidence) } : { kind: 'ready-to-close' }
 }
 
-/** Whether a work owes a plan: one of more than one build, with no plan paper in its folder. */
 function isPlanOwed(definition: WorkDefinition, hasPlan: boolean): boolean {
   const builds = definition.subtasks.filter((subtask) => {
     return subtask.kind === 'build'
@@ -85,7 +83,7 @@ export function doneTimes(definition: WorkDefinition, evidence: DoneEvidence): (
   })
 }
 
-/** When a subtask was last done by a commit that names it or a `subtask-done`; none when it is not. */
+// The last of the commits and marks that name it counts
 const doneByCommitOrMark: DoneAt = (subtask, evidence) => {
   const commitTimes = evidence.commits.flatMap((commit) => {
     return commit.subtask === subtask.n ? [commit.at] : []
@@ -113,7 +111,6 @@ const DONE_AT_OF_KIND: Readonly<Record<SubtaskKind, DoneAt>> = {
   },
 }
 
-/** The number of the open question of an owner review the stage waits on, when it has one. */
 function openQuestionOf(subtask: DefinedSubtask, evidence: DoneEvidence): { readonly q?: number } {
   if (subtask.kind !== 'owner-review') {
     return {}
@@ -122,7 +119,7 @@ function openQuestionOf(subtask: DefinedSubtask, evidence: DoneEvidence): { read
   return state.kind === 'open' && state.q !== undefined ? { q: state.q } : {}
 }
 
-/** The later of two ISO times of one shape, which sort as texts. */
+// ISO times of one shape sort as texts
 function later(a: string, b: string): string {
   return a > b ? a : b
 }
@@ -148,7 +145,6 @@ export function owedNext(stage: WorkStage, handle: string): string {
   }
 }
 
-/** What the subtask a work is at owes: the brief's line, the commit's line and the model, or what else does it. */
 function owedSubtask(stage: Extract<WorkStage, { readonly kind: 'subtask' }>, handle: string): string {
   const { n, title, kind, model, gate } = stage.subtask
   const named = `subtask ${n} (${kind}), ${title}`

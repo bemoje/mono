@@ -15,7 +15,7 @@ const HOW_TO_MEND = [
 
 /**
  * `changeset check`, a step of the gates: fails while a published workspace NEEDS A CHANGESET, and on what
- * `changeset version` refuses (`describeVersionBlockers`). Prints only what fails, and writes nothing.
+ * `changeset version` refuses. Prints only what fails, and writes nothing.
  *
  * @throws Saying what to do. Also in a shallow clone, where the last releases cannot be told.
  */
@@ -28,7 +28,8 @@ export async function changesetCheckAction({
       'The last releases cannot be told in a shallow clone: run `git fetch --unshallow`, then this again.'
     )
   }
-  // An earlier step of the gate may have rewritten a package.json since they were read
+  // An earlier step of the gate may have rewritten a package.json since they
+  // were read
   getWorkspaces.cache.clear()
   const status = getRepoChangesetStatus()
   const failing = status.rows.filter(({ verdict }) => {

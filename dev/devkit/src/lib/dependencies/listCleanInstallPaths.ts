@@ -14,7 +14,8 @@ export async function listCleanInstallPaths(packageManager: Pick<PackageManager,
   const paths = await glob([
     packageManager.lockfile,
     repo.paths.nodeModules,
-    // A package manager puts a package here when a workspace asks for another version of it than the root has
+    // A package manager puts a package here when a workspace asks for another
+    // version of it than the root has
     ...workspaces.map((workspace) => {
       return upath.join(workspace.path, repo.paths.nodeModules)
     }),

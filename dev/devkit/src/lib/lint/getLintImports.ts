@@ -8,12 +8,11 @@ import repo from '../../../../../repo.config.ts'
 import upath from 'upath'
 
 /**
- * What each file the linter lints imports of the repo, imports of types included, read by dependency-cruiser
- * (`createDependencyGraph`), with an edge from each file to the package.json of its workspace, which
- * `bemoje/no-self-imports` and `bemoje/no-index-imports` read. Those of the last run are kept, and only the files that
- * changed since are read again. All are read again where a file was added or removed (one the last run read or found
- * imported included), where a file that decides how an import resolves changed (`resolving`), and where a changed file
- * imports one the last run did not know.
+ * What each file the linter lints imports of the repo, imports of types included, read by dependency-cruiser, with an
+ * edge from each file to the package.json of its workspace, which the rules against self imports and index imports
+ * read. Those of the last run are kept, and only the files that changed since are read again. All are read again where a
+ * file was added or removed (one the last run read or found imported included), where a file that decides how an import
+ * resolves changed, and where a changed file imports one the last run did not know.
  */
 export async function getLintImports(
   scope: LintImportsScope,
@@ -51,7 +50,8 @@ export async function getLintImports(
     : await readAll(scope, hashOf)
 }
 
-/** Every file of the repo and of the graph, and those that decide how an import resolves, that is there, sorted. */
+// Every file of the repo and of the graph, and those that decide how an import
+// resolves, that is there, sorted
 function sourcesOf(
   scope: LintImportsScope,
   imports: LintImports['imports'],
@@ -78,7 +78,8 @@ async function readAll(scope: LintImportsScope, hashOf: (file: string) => string
   }
 }
 
-/** The imports with those of the changed files read again; undefined when one of them imports a file not known. */
+// The imports with those of the changed files read again; undefined when one of
+// them imports a file not known
 async function readChanged(
   changed: readonly string[],
   scope: LintImportsScope,
@@ -109,7 +110,8 @@ async function readChanged(
   return { imports: { ...cached.imports, ...imports }, unknown: [...unknown, ...unknownOf(graph, entries)] }
 }
 
-/** What each of the files imports of the repo, and the package.json of its workspace. */
+// What each of the files imports of the repo, and the package.json of its
+// workspace
 function importsOf(graph: DependencyGraph, files: readonly string[]): Record<string, string[]> {
   const imports = getImportDependencyGraph(graph, { includeTypeOnly: true })
   return Object.fromEntries(
@@ -124,7 +126,8 @@ function importsOf(graph: DependencyGraph, files: readonly string[]): Record<str
   )
 }
 
-/** Of the files, those that the graph does not hold, and those with an import that does not resolve. */
+// Of the files, those that the graph does not hold, and those with an import
+// that does not resolve
 function unknownOf(graph: DependencyGraph, files: readonly string[]): string[] {
   return files.filter((file) => {
     return !graph.modules.get(file)?.dependencies.every(({ kind }) => {

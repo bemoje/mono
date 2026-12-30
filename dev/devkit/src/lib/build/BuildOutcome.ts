@@ -1,4 +1,4 @@
-/** Why a build was left out. */
+// Why a build was left out
 type SkipReason = 'dist is current' | 'private' | 'version already on npm'
 
 /** What became of the build of one workspace. */

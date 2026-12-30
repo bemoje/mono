@@ -7,8 +7,8 @@ import { getWorkspaces } from '../workspaces/getWorkspaces'
  * What the bundle of an app leaves out and what it takes in. Every workspace of the repo goes in, whatever the
  * options, and wherever the app's package.json lists it: an app carries all of the repo that it uses in its one file.
  *
- * It never throws: a name in `external` that is a workspace of the repo, or not a dependency of the app, is left out,
- * as if it were not there, and is a problem that names the workspace and the name.
+ * It never throws: a name asked to be external that is a workspace of the repo, or not a dependency of the app, is
+ * left out, as if it were not there, and is a problem that names the workspace and the name.
  */
 export function getAppBundleExternals(options: {
   workspace: Workspace

@@ -1,10 +1,3 @@
-/**
- * Which gate runs, and how the newest ended: decided here alone, of the rows `yarn work gate` writes
- * (../database/gateRunsTable.ts), for the site and its change stream. Pure.
- *
- * - A run is running while it has not ended, its process is alive, and it started less than `GATE_RUN_MAX_MS` ago.
- * - It is stopped when it ended by a signal, or is no longer running without having ended: neither passed nor failed.
- */
 import type { Gate } from '../events/writtenEvent'
 import { hoursToMs } from '@bemoje/date/hoursToMs'
 import path from 'node:path'
@@ -23,11 +16,11 @@ export type GateRun = {
   readonly branch?: string
   /** The absolute path of the checkout it runs in. */
   readonly checkout: string
-  /** The process of `yarn work gate`. */
+  /** The process that started the run and waits for its end. */
   readonly pid: number
   readonly startedAt: string
   readonly endedAt?: string
-  /** None with `endedAt`: ended by a signal. */
+  /** None for an ended run: it ended by a signal. */
   readonly exitCode?: number
 }
 
@@ -43,7 +36,7 @@ export type SiteGateRun = {
   readonly startedAt: string
   readonly endedAt?: string
   readonly exitCode?: number
-  /** Stopped: ended by a signal, or its process gone before it ended. */
+  /** Stopped, neither passed nor failed: ended by a signal, or its process gone before it ended. */
   readonly outcome: 'running' | 'passed' | 'failed' | 'stopped'
 }
 
@@ -55,9 +48,7 @@ export type SiteGates = {
   readonly ended?: SiteGateRun
 }
 
-/**
- * Whether a run is running at `now`: as the module's head says.
- */
+/** Whether a run is running at `now`: it has not ended, its process is alive, and it did not start too long ago. */
 export function isGateRunning(
   run: GateRun,
   /** Milliseconds since 1970. */
@@ -69,7 +60,8 @@ export function isGateRunning(
 }
 
 /**
- * What the site shows of the runs at `now`: those running, and the one that ended last when nothing started since.
+ * What the site shows of the runs at the given moment: those running, and the one that ended last when nothing
+ * started since.
  */
 export function siteGatesOf(
   runs: readonly GateRun[],
@@ -114,7 +106,8 @@ function siteGateRunOf(
   }
 }
 
-/** A checkout from the main checkout; one outside it by its folder's name, so no absolute path goes to the site. */
+// One outside the main checkout is named by its folder, so that no absolute
+// path goes to the site
 function checkoutFromMain(checkout: string, mainCheckout: string): string {
   const relative = path.relative(mainCheckout, checkout)
   const isOutside = path.isAbsolute(relative) || relative.split(path.sep)[0] === '..'

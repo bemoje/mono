@@ -1,8 +1,3 @@
-/**
- * The form of the law book open in the pane: make a law, change one, repeal one, write a situation. What the pane
- * shows is the form opened by a key, or else the law proposal the address names (a yes to a proposal leads there),
- * filled from it. A form's `key` names its draft in `drafts`, kept for the session.
- */
 import type { LawBook } from '../../../src/laws/lawBook'
 import type { LawFields } from '../utils/lawForm'
 import type { SavedBook } from '../../../src/server/apiRoutes'
@@ -65,11 +60,13 @@ const FORM_NAME_OF_KIND: Readonly<Record<LawFormKind, FormName>> = {
 }
 const FORM_NAMES: ReadonlySet<FormName | ''> = new Set(Object.values(FORM_NAME_OF_KIND))
 
-/** The law a change or a repeal opened is of: not the selection, which the owner may move meanwhile. */
+// The law a change or a repeal opened is of: not the selection, which the owner
+// may move meanwhile.
 const lawNumberOfForm = ref<number>()
-/** The name a situation form starts with. */
+// The name a situation form starts with.
 const situationName = ref('')
-/** The law form a situation form came from: it shows again when the situation form closes. */
+// The law form a situation form came from: it shows again when the situation
+// form closes.
 let situationCameFromForm: FormName | '' | undefined
 
 const selectedProposal = computed(() => {
@@ -140,7 +137,10 @@ function formOpenedAs(name: FormName | ''): LawPaneForm | undefined {
     : undefined
 }
 
-/** The form the pane shows: the one opened, else the proposal the address names; none shows the law. */
+/**
+ * The form the pane shows: the one opened, else the law proposal the address names (a yes to a proposal leads
+ * there), filled from it; none shows the law. A form's key names its draft, kept for the session.
+ */
 export const paneForm = computed((): LawPaneForm | undefined => {
   if (place.value !== 'laws') {
     return undefined
@@ -199,7 +199,8 @@ const isLawFormOpen = computed(() => {
   return FORM_NAMES.has(openFormName.value)
 })
 
-/** A write of the book: its form's draft key, and what it is of (`LAW-4`, a situation's name). */
+// A write of the book: its form's draft key, and what it is of (`LAW-4`, a
+// situation's name).
 type LawWrite = { readonly key: string; readonly label: string }
 
 /** Sends one write of the book, and once the server wrote it drops the draft: the book as the server saved it. */
@@ -210,7 +211,8 @@ export async function sendLawWrite(write: LawWrite, request: WriteRequest): Prom
     return undefined
   }
   delete drafts[key]
-  // The cast holds because every route of the law book answers the book it saved
+  // The cast holds because every route of the law book answers the book it
+  // saved
   return (written.answer as SavedBook).book
 }
 
@@ -241,7 +243,7 @@ function isAnyLaw(): boolean {
   return true
 }
 
-/** Shows the law when the data holds it as written: then true. */
+// Shows the law when the data holds it as written: then true.
 function showOnceWritten(label: string, isWritten: (law: SiteLaw) => boolean): boolean {
   const law = siteFacts.value?.laws.find((one) => {
     return `LAW-${one.number}` === label
@@ -259,10 +261,11 @@ function dropOpenLawForm(): void {
   }
 }
 
-/** A form is of the place: it ends when the owner leaves Laws. */
+// A form is of the place: it ends when the owner leaves Laws.
 watch(place, dropOpenLawForm)
 
-/** A form of a law is of the selection: it ends when the owner selects another row. The situation's goes on. */
+// A form of a law is of the selection: it ends when the owner selects another
+// row. The situation's goes on.
 watch(selectedName, () => {
   if (openFormName.value !== FORM_NAME_OF_KIND.situation) {
     dropOpenLawForm()

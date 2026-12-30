@@ -1,8 +1,3 @@
-/**
- * The Tasks list and the Works list as the owner sees them: the rows of the one in view, narrowed by the words after
- * `/`, and the one selected (the top row while none is). The data comes from `siteData`, the selection lives in the
- * address (`placeState`).
- */
 import type { RosterKind } from '../utils/rosterRows'
 import type { RosterRow } from '../utils/rosterRows'
 import { computed } from 'vue'
@@ -20,7 +15,7 @@ import { useCopy } from '../composables/useCopy'
 
 const { copied, failed, copy } = useCopy()
 
-/** What `y` copied, for a moment; and that the browser refused it, for a few seconds. */
+/** What was last copied, for a moment; and that the browser refused it, for a few seconds. */
 export { copied, failed as copyFailed }
 
 /** Which list is in view: the Works list in Works, else the Tasks list. */
@@ -61,7 +56,8 @@ export const selectedRow = computed(() => {
   )
 })
 
-/** Whether Tasks or Works is in view: the places whose address names the row the list shows. */
+// Whether Tasks or Works is in view: the places whose address names the row the
+// list shows.
 const isRosterPlace = computed(() => {
   return place.value === 'tasks' || place.value === 'works'
 })
@@ -94,7 +90,7 @@ const cursor = rowCursor({
   choose: selectName,
 })
 
-/** `moveBy`: the next row, or the one before. `moveByGroup`: the first row of the next group, or of the one before. */
+/** The next row, or the one before; and the first row of the next group, or of the one before. */
 export const { moveBy, moveByGroup } = cursor
 
 /** Copies the selected row's name: `t-3`, `w-12`. */

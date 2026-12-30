@@ -4,9 +4,8 @@ import { describeVersionBlockers } from './describeVersionBlockers'
 import { indentLines } from './indentLines'
 
 /**
- * The table of `changeset status` (`getChangesetStatus`) to print: a warning for what could not be read of the build
- * settings (left out, as the build leaves it out), and the lines, one piece of text each. `changeset version` may not
- * run when there is a blocker (`describeVersionBlockers`).
+ * The table of `changeset status` to print: a warning for what could not be read of the build settings (left out, as the
+ * build leaves it out), and the lines, one piece of text each. `changeset version` may not run when there is a blocker.
  */
 export function describeChangesetStatus(status: ChangesetStatus): {
   warnings: string[]

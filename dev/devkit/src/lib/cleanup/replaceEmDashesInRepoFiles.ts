@@ -26,7 +26,8 @@ export async function replaceEmDashesInRepoFiles(onEdited: (file: string) => voi
   )
 }
 
-/** The text of a file; undefined for a folder, or a file that is not UTF-8 text (decoding it would change more). */
+// The text of a file; undefined for a folder, or a file that is not UTF-8 text
+// (decoding it would change more)
 async function readTextFile(filepath: string): Promise<string | undefined> {
   const stat = await fs.stat(filepath)
   if (!stat.isFile()) {

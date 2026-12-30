@@ -1,9 +1,3 @@
-/**
- * Who the server answers. What the site records is later printed into Claude's context, so no
- * other page in the browser may reach the server: it answers only requests made to its own local address (a name
- * that resolves here is not enough: DNS rebinding), from its own page, and for the API with the token of this run,
- * which only its own page is given.
- */
 import { timingSafeEqual } from 'node:crypto'
 
 /** The only address the server listens on. */
@@ -11,9 +5,9 @@ export const LOOPBACK = '127.0.0.1'
 
 export type RequestHeaders = {
   readonly host: string | undefined
-  /** The `Origin` header: a browser sends it with every request another page makes, and with every POST. */
+  /** The Origin header: a browser sends it with every request another page makes, and with every POST. */
   readonly origin: string | undefined
-  /** The header named `TOKEN_HEADER`. */
+  /** The header that carries the token of the run. */
   readonly token: string | undefined
 }
 
@@ -40,7 +34,14 @@ export function pageRefusal(headers: RequestHeaders, hosts: readonly string[]): 
   return isFromOwnPage ? undefined : 'this server answers only its own page'
 }
 
-/** Why a request to the API is refused; nothing when it is answered. */
+/**
+ * Why a request to the API is refused; nothing when it is answered. What the
+ * site records is later printed into Claude's context, so no other page in the
+ * browser may reach the server: it answers only requests made to its own local
+ * address (a name that resolves here is not enough: DNS rebinding), from its own
+ * page, and for the API with the token of this run, which only its own page is
+ * given.
+ */
 export function apiRefusal(
   headers: RequestHeaders,
   allowed: { hosts: readonly string[]; token: string }

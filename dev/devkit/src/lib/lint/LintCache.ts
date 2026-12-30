@@ -1,9 +1,9 @@
 import type { LintImports } from './LintImports'
 
-/** What `lintRepo` keeps from one run to the next. */
+/** What the lint of the repo keeps from one run to the next. */
 export interface LintCache {
-  /** The imports of the last run (`getLintImports`). */
+  /** The imports of the last run. */
   imports?: LintImports
-  /** The stamp of each file that came out clean (`getLintStamps`), by its path. */
+  /** The stamp of each file that came out clean, by its path. */
   stamps: Record<string, string>
 }

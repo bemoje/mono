@@ -7,13 +7,12 @@ import { repoGlobsOf } from '../../repo/config/repoGlobsOf'
 
 /**
  * What each file of the repo imports of the repo, for the selection of the tests a change affects: the import graph of
- * `getImportDependencyGraph` over `getDependencyGraphFull` (the imports of types left out), with the edges of files that
- * a test reads without importing them:
+ * the whole repo (the imports of types left out), with the edges of files that a test reads without importing them:
  *
- * - each test that declares what it reads (`// @reads`, `testReads`) has an edge to each of those files;
- * - each test has an edge to each file that decides the result of every test (`tests.config` of the repo globs:
- * vitest.config.ts, the tsconfig files, the root package.json, the lock file, repo.config.ts), so that a change in one of
- * them selects every test.
+ * - each test that declares what it reads (`// @reads`) has an edge to each of those files;
+ * - each test has an edge to each file that decides the result of every test (the config of the tests, the tsconfig
+ * files, the root package.json, the lock file, the config of the repo), so that a change in one of them selects every
+ * test.
  *
  * All as paths from the root with forward slashes.
  */
@@ -39,7 +38,7 @@ export async function createImportGraph(
   return importGraph
 }
 
-/** Adds an edge from the file to each of the files, but to itself. */
+// Adds an edge from the file to each of the files, but to itself
 function addEdges(importGraph: Map<string, string[]>, file: string, files: readonly string[]): void {
   const imported = importGraph.get(file) ?? []
   importGraph.set(file, [

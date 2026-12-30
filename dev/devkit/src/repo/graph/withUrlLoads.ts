@@ -3,8 +3,8 @@ import { getFileUrlLoads } from './getFileUrlLoads'
 import upath from 'upath'
 
 /**
- * The graph with an edge from each file to the file of the graph that it loads by `new URL('<path>', import.meta.url)`
- * (`getFileUrlLoads`), as an import would be. The given graph is not changed.
+ * The graph with an edge from each file to the file of the graph that it loads by
+ * `new URL('<path>', import.meta.url)`, as an import would be. The given graph is not changed.
  */
 export function withUrlLoads(graph: DependencyGraph): DependencyGraph {
   const modules = new Map(graph.modules)

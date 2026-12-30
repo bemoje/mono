@@ -25,26 +25,25 @@ import upath from 'upath'
 import { waitUntilNpmPublishUpdatesRegistry } from '../lib/publish/waitUntilNpmPublishUpdatesRegistry'
 import { withNpmUserconfig } from '../lib/publish/withNpmUserconfig'
 
-/** What a publish to npm is given besides the workspace. */
+// What a publish to npm is given besides the workspace
 type NpmPublish = { readonly userconfig: string; readonly token: string; readonly isDryRun: boolean }
 
 /**
- * `publish <workspaces...>`: publishes the finished build of each selected workspace, in .dist (`build` puts it
- * there), to npm, authenticating with NPM_TOKEN, in this process, up to `--concurrency` at a time
+ * `publish <workspaces...>`: publishes the finished build of each selected workspace, in .dist (the build command puts
+ * it there), to npm, authenticating with the npm token, in this process, up to `--concurrency` at a time
  * (10), each only when the selected workspaces it depends on are published. After npm accepts a package, the task
- * waits until npm serves that version (`waitUntilNpmPublishUpdatesRegistry`; not on a dry run): npm takes minutes to
- * serve what it accepted, and a workspace that depends on it starts only then. After a failure nothing new is started.
- * A summary ends the run (`summarizePublishing`). The process exits with 1 when anything failed, was not served in
- * time or was not started.
+ * waits until npm serves that version (not on a dry run): npm takes minutes to serve what it accepted, and a workspace
+ * that depends on it starts only then. After a failure nothing new is started. A summary ends the run. The process exits
+ * with 1 when anything failed, was not served in time or was not started.
  *
  * Nothing is done, and that is success, for a workspace that is private and for one whose version in the package.json
- * of its build npm already has (`planPublishing`). Refuses, once for the whole run and only when something is about to
- * be published, while the changesets CLI shows version bumps that are not applied yet: `changeset version` adds its
- * bump to the version that is in package.json, so publishing before it gives a package two releases for one change.
+ * of its build npm already has. Refuses, once for the whole run and only when something is about to be published, while
+ * the changesets CLI shows version bumps that are not applied yet: `changeset version` adds its bump to the version that
+ * is in package.json, so publishing before it gives a package two releases for one change.
  *
- * NPM_TOKEN is taken from the environment (CI), or else from the .env file in the repo root. For npm not to ask for a
+ * The token is taken from the environment (CI), or else from the .env file in the repo root. For npm not to ask for a
  * one-time password, it has to be a granular access token with "Bypass 2FA". The token is never printed: npm reads it
- * from the environment through a config file that names the variable, not the value (`withNpmUserconfig`).
+ * from the environment through a config file that names the variable, not the value.
  */
 export async function publishAction({
   args,
@@ -64,7 +63,8 @@ export async function publishAction({
     return
   }
 
-  // What each would need, asked of npm for all at once: nothing is published before every answer is in
+  // What each would need, asked of npm for all at once: nothing is published
+  // before every answer is in
   const plans = await runWorkspaceTasks(selected, planPublishing, { concurrency })
   const specs = new Map(
     plans.flatMap((report) => {
@@ -148,7 +148,8 @@ export async function publishAction({
   })
 }
 
-/** Publishes the build of a workspace in .dist with npm, and waits until npm serves it (not on a dry run). */
+// Publishes the build of a workspace in .dist with npm, and waits until npm
+// serves it (not on a dry run)
 async function publishWorkspace(
   workspace: Workspace,
   { name, version }: { name: string; version: string },
@@ -173,7 +174,8 @@ async function publishWorkspace(
   return npm.isDryRun ? 'published' : await waitUntilServed(name, version, log)
 }
 
-/** Waits until npm serves a version it accepted: 'not served' when it does not in time. */
+// Waits until npm serves a version it accepted: 'not served' when it does not
+// in time
 async function waitUntilServed(name: string, version: string, log: WorkspaceLog): Promise<PublishOutcome> {
   log.log(`Waiting until npm serves ${name}@${version}`)
   try {

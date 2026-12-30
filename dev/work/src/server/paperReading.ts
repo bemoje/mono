@@ -1,15 +1,11 @@
-/**
- * Which paper the site gives, by a path the browser sent. It is only looked up among the papers of the works and tasks
- * `/api/site` lists, never joined to a folder, so a path that is none of them is refused alike, whether a file is
- * there or not. A listed one is read by the rule that also decides what `/api/site` lists (../works/paperJudging.ts).
- */
 import type { RunGit } from '../git/runGit'
 import type { WorkOrTask } from '../works/workOrTask'
 import { hiddenPaperReason } from '../works/paperJudging'
 import { paperPathsOf } from '../works/papers'
 import { readPaperFile } from '../works/paperJudging'
 
-/** The answer to a path that is no paper listed: the same whether it is recorded and hidden, or unknown. */
+// The answer to a path that is no paper listed: the same whether it is recorded
+// and hidden, or unknown
 const NO_PAPER = 'no paper of a work or task of this week has this path'
 
 /** A paper of a work or a task that is not hidden, with whose it is and its folder. */
@@ -31,7 +27,10 @@ export function listedPapers(mainCheckout: string, items: readonly WorkOrTask[],
 }
 
 /**
- * The text of the paper at `asked`, a path the browser sent, when it is one of `listed`.
+ * The text of the paper at `asked`, a path the browser sent, when it is one of
+ * those listed. It is only looked up among them, never joined to a folder, so a
+ * path that is none of them is refused alike, whether a file is there or not. A
+ * listed one is read by the rule that also decides what the site lists.
  *
  * @throws With a plain reason, never the text, when it is not given.
  */

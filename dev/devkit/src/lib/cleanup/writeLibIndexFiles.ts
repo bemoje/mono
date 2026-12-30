@@ -31,13 +31,15 @@ export async function writeLibIndexFiles({
   return problems
 }
 
-/** Writes the index files of a lib that are not as they should be, and returns them, from the root. */
+// Writes the index files of a lib that are not as they should be, and returns
+// them, from the root
 async function writeIndexFiles(
   workspace: Workspace,
   { indexTs, indexTestTs, exports }: LibIndexFiles
 ): Promise<string[]> {
-  // Every file of the lib also gets an entry in the `exports` of its package.json, under its own name, so that it
-  // can be imported by itself ('@bemoje/iter/entriesOf'). The package.json is written only when the entries
+  // Every file of the lib also gets an entry in the exports of its manifest,
+  // under its own name, so that it can be imported by itself
+  // ('@bemoje/iter/entriesOf'). The manifest is written only when the entries
   // differ: JSON.stringify does not lay the file out the way prettier does.
   const pkgPath = workspace.absolute(workspace.packageJsonPath)
   const pkg = await fs.readJson(pkgPath)

@@ -5,18 +5,19 @@ import type { WorkspaceTaskReport } from './WorkspaceTaskReport'
 import type { WorkspaceTasksOptions } from './WorkspaceTasksOptions'
 import { getWorkspaceDependencyClosure } from '../workspaces/getWorkspaceDependencyClosure'
 
-// What a task resolves with when its result counts as a failure: thrown, so that the queue sees a failure
+// What a task resolves with when its result counts as a failure: thrown, so
+// that the queue sees a failure
 class FailedResult {
   constructor(readonly result: unknown) {}
 }
 
 /**
- * Runs a task for each workspace in this process, up to `concurrency` at a time, and resolves when all have ended,
- * with what became of each, in the order of the workspaces.
- * With `dependenciesFirst` the dependencies are followed through the whole repo (`getWorkspaces`), so a task also waits
- * for a given workspace that it depends on through one that is not given. A task that fails never makes it reject.
+ * Runs a task for each workspace in this process, up to as many at a time as the options allow, and resolves when all
+ * have ended, with what became of each, in the order of the workspaces.
+ * When dependencies come first they are followed through the whole repo, so a task also waits for a given workspace
+ * that it depends on through one that is not given. A task that fails never makes it reject.
  *
- * @throws If the workspaces depend on each other in a cycle, with `dependenciesFirst`.
+ * @throws If the workspaces depend on each other in a cycle, when dependencies come first.
  */
 export async function runWorkspaceTasks<R>(
   workspaces: readonly Workspace[],
@@ -74,7 +75,8 @@ export async function runWorkspaceTasks<R>(
         ? { workspace, state: 'failed', result: thrown.result as R }
         : { workspace, state: 'failed', error: thrown }
     }
-    // Nothing else is left at the end: no task is skipped or stopped here, and the queue says why one was not run
+    // Nothing else is left at the end: no task is skipped or stopped here, and
+    // the queue says why one was not run
     return { workspace, state: 'not started', reason: report.reason! }
   })
 }

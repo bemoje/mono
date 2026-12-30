@@ -11,9 +11,9 @@ import { workspacePatternsOf } from './workspacePatternsOf'
 
 /**
  * The problems of the workspaces as the root package.json lists them, which the commands leave out and go on: each
- * 'workspaces' pattern that names the repo root, which `getWorkspaceDirpaths` leaves out, and each folder whose
- * package.json has no name, which `getWorkspaces` leaves out (`Workspace.read`). It never throws for what the files
- * say, and is empty when there are none. `platform-check` names each of them.
+ * 'workspaces' pattern that names the repo root, and each folder whose package.json has no name, both of which are no
+ * workspace. It never throws for what the files say, and is empty when there are none. The platform check names each
+ * of them.
  */
 export function getWorkspaceProblems(): ConfigProblem[] {
   const root = getRepoRootDirpath()

@@ -7,12 +7,12 @@ import repo from '../../../../repo.config.ts'
 import { runProgram } from '@bemoje/run/runProgram'
 import upath from 'upath'
 
-/** The editor that opens a file and waits until it is closed. */
+// The editor that opens a file and waits until it is closed
 const EDITOR = { command: 'code', args: ['-w'] } as const
 
 /**
- * `dk config`: opens repo.config.ts in the editor (`EDITOR`), given the file, on the terminal of this process, in the
- * root. An editor that fails sets its exit code.
+ * `dk config`: opens the config of the repo in the editor, on the terminal of this process, in the root. An editor that
+ * fails sets its exit code.
  */
 export async function configAction({ logger }: RunContextOf<DevkitCommands['config']>): Promise<void> {
   const filepath = upath.join(getRepoRootDirpath(), repo.paths.repoConfig)

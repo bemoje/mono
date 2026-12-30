@@ -3,12 +3,12 @@ import type { Question } from '../events/questions'
 type AskedQuestion = {
   readonly type: Question['type']
   readonly q: number
-  /** No other question waited on the owner when it was asked. */
+  // No other question waited on the owner when it was asked
   readonly isFirstWaiting: boolean
   readonly isSiteRunning: boolean
 }
 
-/** What the choice prompt in the chat holds, by the type of the question. */
+// What the choice prompt in the chat holds
 const PROMPT_OF_TYPE: Readonly<Record<Question['type'], string>> = {
   'awaiting-owner': 'its text; its options as the choices, the recommended first; and Wait',
   'law-proposal':
@@ -16,7 +16,7 @@ const PROMPT_OF_TYPE: Readonly<Record<Question['type'], string>> = {
 }
 
 /**
- * The line `yarn work` prints to say how to prompt the owner of a question that waits, when a prompt is due. A site
+ * The line printed to say how to prompt the owner of a question that waits, when a prompt is due. A site
  * that does not run means the owner is away, so the question itself is asked in the chat.
  */
 export function ownerPromptLine({ type, q, isFirstWaiting, isSiteRunning }: AskedQuestion): string | undefined {

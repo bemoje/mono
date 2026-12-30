@@ -1,10 +1,3 @@
-/**
- * Which gate passes are of a work or a task. A `gate-passed` names no work: it ran on a commit, its `head`. It is of a
- * work or task when it ran on one of its commits, on a merge commit of that commit (`Commit.merges`), or on that
- * commit's first parent before the commit was made (a gate runs on the working tree, before the commit). A pass on
- * another branch, or on a later ordinary commit, is of none of them. A task may close on one of a later commit all the
- * same (`headsOfPasses`, in ../status/gatherStatus.ts).
- */
 import type { Commit } from './commits'
 import { GATES } from '../events/writtenEvent'
 import { secondsToMs } from '@bemoje/date/secondsToMs'
@@ -16,7 +9,10 @@ export type GatePass = Extract<WrittenEvent, { readonly type: 'gate-passed' }>
 const SECOND_MS = secondsToMs(1)
 
 /**
- * The passes of a work or a task, as the module's head says, oldest first.
+ * The passes of a work or a task, oldest first. A pass names no work: it ran on a commit. It is of a work or task when
+ * it ran on one of its commits, on a merge commit of that commit, or on that commit's first parent before the commit
+ * was made (a gate runs on the working tree, before the commit). A pass on another branch, or on a later ordinary
+ * commit, is of none of them.
  */
 export function gatePassesOf(
   commits: readonly Commit[],
@@ -36,8 +32,8 @@ export function gatePassesOf(
 }
 
 /**
- * The newest pass of a gate that runs `gate`, or more, on the newest of `commits` or before it on its parent, after
- * `since` (ISO); none when there is none.
+ * The newest pass of the gate asked for, or of one that runs more, on the newest of `commits` or before it on its
+ * parent, after the given time (ISO); none when there is none.
  */
 export function passOnNewestCommit(
   /** Newest first. */
@@ -53,7 +49,10 @@ export function passOnNewestCommit(
       })
 }
 
-/** The commits that a gate that runs `gate`, or more, passed on after `since` (ISO), each once. */
+/**
+ * The commits that the gate asked for, or one that runs more, passed on after the given time (ISO), each once. A task
+ * may close on the pass of a later commit too, which is not among its own passes.
+ */
 export function headsOfPasses(
   events: readonly WrittenEvent[],
   asked: { readonly gate: Gate; readonly since: string }
@@ -65,11 +64,10 @@ export function headsOfPasses(
   return [...new Set(heads)]
 }
 
-/**
- * Whether the pass ran on the commit, on a merge commit that has it as first parent (the gate again after `git merge
- * dev`), or on its first parent before it was made: at the second, as git keeps a commit's time, so a commit made in
- * the second its gate passed counts.
- */
+// The pass ran on the commit, on a merge commit that has it as first parent
+// (the gate again after `git merge dev`), or on its first parent before it was
+// made: at the second, as git keeps a commit's time, so a commit made in the
+// second its gate passed counts.
 function isPassOf(pass: GatePass, commit: Commit): boolean {
   return (
     pass.head === commit.sha ||
@@ -78,12 +76,11 @@ function isPassOf(pass: GatePass, commit: Commit): boolean {
   )
 }
 
-/** An ISO time cut to its whole second, in milliseconds since 1970. */
 function wholeSecondOf(at: string): number {
   return Math.floor(Date.parse(at) / SECOND_MS) * SECOND_MS
 }
 
-/** Whether `passed` runs what `asked` runs: a gate runs what the gates before it in `GATES` run. */
+// A gate runs all that the gates listed before it run
 function runsAtLeast(passed: Gate, asked: Gate): boolean {
   return GATES.indexOf(passed) >= GATES.indexOf(asked)
 }

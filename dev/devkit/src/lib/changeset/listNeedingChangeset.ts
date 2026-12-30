@@ -2,8 +2,8 @@ import type { ChangesetStatus } from './ChangesetStatus'
 import type { ChangesetStatusRow } from './ChangesetStatusRow'
 
 /**
- * The names of the workspaces that `getChangesetStatus` marks NEEDS A CHANGESET, apart by why: their own code or
- * dependencies changed, or only a lib they carry did.
+ * The names of the workspaces marked NEEDS A CHANGESET, apart by why: their own code or dependencies changed, or only a
+ * lib they carry did.
  */
 export function listNeedingChangeset({ rows }: Pick<ChangesetStatus, 'rows'>): {
   changed: string[]

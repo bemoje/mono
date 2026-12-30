@@ -18,15 +18,15 @@ import { workOrTaskNameOf } from '../utils/workNames'
 import { showOverlay } from '../stores/placeState'
 import { siteFacts } from '../stores/siteData'
 
-/** Where the owner is: `inbox`, `tasks`, `works`, `activity`, `laws`. */
 const props = defineProps<{ place: string }>()
 
-/** The work Works selects: its tab is on. */
+// The work Works selects: its tab is on.
 const workSelected = computed(() => {
   return props.place === 'works' ? selectedName.value : ''
 })
 
-/** The open works with news since the owner looked, and the one Works selects; the Works tab lists all. */
+// The open works with news since the owner looked, and the one Works selects;
+// the Works tab lists all.
 const tabbedWorks = computed(() => {
   return (siteFacts.value?.works ?? []).flatMap((work) => {
     const name = workOrTaskNameOf(work)
@@ -35,7 +35,7 @@ const tabbedWorks = computed(() => {
   })
 })
 
-/** The gates' mark and title on Watch gate log: none until the facts are there. */
+// The gates' mark and title on Watch gate log: none until the facts are there.
 const gatesMark = computed(() => {
   return siteFacts.value ? gateMark(siteFacts.value.gates) : ''
 })

@@ -2,8 +2,8 @@ import repo from '../../../../../repo.config.ts'
 import { escapeRegExp } from 'es-toolkit/string/escapeRegExp'
 
 /**
- * Checks if a file path has any of the given extname prefixes (`x.test.ts`), by default any of `extnamePrefixes` of
- * repo.config.ts.
+ * Checks if a file path has any of the given extname prefixes, the part before the extension as in `.test.`, by default
+ * any of those the repo config declares.
  */
 export function hasExtnamePrefix(
   tsFilepath: string,

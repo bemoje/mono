@@ -1,8 +1,3 @@
-/**
- * Where the folder of a work or a task is. It is made at `.work/<date>-<handle>` and moved to `.work/.done/` when it
- * closes (`moveFolderToDone`); `folderNow` is the one place that says where it is, and finds it in either place, so
- * one closed before folders moved, or whose folder is not there, is still found.
- */
 import { STATE_FOLDER } from '../stateFolder'
 import type { WorkOrTask } from './workOrTask'
 import fs from 'node:fs'
@@ -10,33 +5,33 @@ import path from 'node:path'
 import { folderOfHandle } from './workNames'
 import { toError } from '@bemoje/fn/toError'
 
-/** Where the folders of closed works and tasks are. */
 const DONE_FOLDER = `${STATE_FOLDER}/.done`
 
-/** Where its folder was made. */
 function madeFolderOf(item: WorkOrTask): string {
   return folderOfHandle(item.openedAt, item.handle)
 }
 
-/** Where its folder goes when it closes: `.work/.done/<the folder's name>`. */
 function doneFolderOf(item: WorkOrTask): string {
   return `${DONE_FOLDER}/${path.posix.basename(madeFolderOf(item))}`
 }
 
-/** The work or task with its folder where it is now (`folderNow`). */
+/**
+ * The work or task with its folder where it is now. A folder is made in the state folder and moved among the closed
+ * ones when its work or task closes; it is looked for in both places, so one closed before folders moved, or whose
+ * folder is not there, is still found.
+ */
 export function located<Item extends WorkOrTask>(mainCheckout: string, item: Item): Item {
   return { ...item, folder: folderNow(mainCheckout, item) }
 }
 
-/** Where its folder is now: under `.work/.done/` when it is closed and its folder is there, else where it was made. */
 function folderNow(mainCheckout: string, item: WorkOrTask): string {
   const done = doneFolderOf(item)
   return item.closed && fs.existsSync(path.join(mainCheckout, done)) ? done : madeFolderOf(item)
 }
 
 /**
- * Moves the folder of a work or task to `.work/.done/`, in one rename: it is moved whole or not at all. Nothing for
- * one with no folder.
+ * Moves the folder of a work or task among those of the closed ones, in one rename: it is moved whole or not at all.
+ * Nothing for one with no folder.
  *
  * @returns The way back, for a close that is not written after all.
  * @throws When the rename fails (a file in it open, on Windows) or a folder of that name is there already.

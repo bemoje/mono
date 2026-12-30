@@ -1,9 +1,9 @@
-/** What `createBuildRecord` returns. */
+/** What the record of a finished build answers. */
 export interface BuildRecord {
   /**
    * The commit that holds every file a build reads exactly as it is on disk: HEAD, when git sees no change in them.
    * Nothing when one of them is changed or new, and nothing where git cannot be asked. Ask before the build reads
-   * anything, and give the answer to `save` when the build is done.
+   * anything, and save the answer when the build is done.
    */
   commitOfInputs(): string | undefined
   /** Whether the finished build in .dist is a build of the files as they are now, and has every file it wrote. */

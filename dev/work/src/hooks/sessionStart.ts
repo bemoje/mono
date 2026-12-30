@@ -10,16 +10,16 @@ import path from 'node:path'
 import { runGit } from '../git/runGit'
 import { stringField } from './hookInput'
 
-/** The most the hook prints: Claude Code cuts a hook's print at 10,000 characters. */
+// Claude Code cuts a hook's print at 10,000 characters, so it prints less
 const HOOK_OUTPUT_MAX_CHARACTERS = 9000
-/** Room kept for the line that says the status was cut. */
+// Room kept for the line that says the status was cut
 const CUT_NOTICE_ROOM = 100
 
 /**
- * The `SessionStart` hook, for every kind of start (`source`: `startup`, `resume`, `clear`, `compact`): records
- * `session-started`, marks the session as told of the owner's doings up to now, writes the status file, and gives
- * `.work/status.md`, then what needs the lead's attention (with the owner reviews to ask), then where the laws are. Its plain output is added to the
- * session's context. Whatever goes wrong, it gives what it has.
+ * The hook at the start of a session, of every kind of start: records that a session started, marks the session as told
+ * of the owner's doings up to now, writes the status file, and gives it, then what needs the lead's attention (with the
+ * owner reviews to ask), then where the laws are. Its plain output is added to the session's context. Whatever goes
+ * wrong, it gives what it has.
  */
 export async function onSessionStart(input: unknown, mainCheckout: string, run: RunGit = runGit): Promise<string> {
   const source = stringField(input, 'source')
@@ -50,7 +50,7 @@ function markSessionTold(mainCheckout: string, sessionId: string): void {
   }
 }
 
-/** Writes the status file, and gives what needs the lead's attention; none when it cannot be written. */
+// None when the status file cannot be written
 async function writeStatusAndLeadAttention(mainCheckout: string, run: RunGit): Promise<string[]> {
   try {
     const attention = attentionLines(refreshStatus(mainCheckout, run), 'lead')
@@ -67,7 +67,6 @@ async function writeStatusAndLeadAttention(mainCheckout: string, run: RunGit): P
   }
 }
 
-/** The status file, cut to what the hook prints, then what needs the lead's attention and where the laws are. */
 function statusWithFooter(mainCheckout: string, attention: readonly string[]): string {
   const file = path.join(mainCheckout, STATUS_FILE)
   const status = fs.existsSync(file) ? fs.readFileSync(file, 'utf8').trim() : ''

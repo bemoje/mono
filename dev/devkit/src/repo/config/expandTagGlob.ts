@@ -1,7 +1,7 @@
 import { braceOfFolders } from './braceOfFolders'
 
 /**
- * A glob of a tag with each placeholder (`<lib>`) made one glob of its folders: `{libs/a,libs/b}/src/**`.
+ * A glob of a tag with each placeholder (`<lib>`) made one glob of its folders, in braces.
  *
  * @returns Undefined when a placeholder is not known or has no folder.
  */

@@ -8,10 +8,6 @@ import { nowMs } from '../stores/siteData'
 import { workOrTaskOfName } from '../utils/workNames'
 import { siteFacts } from '../stores/siteData'
 
-/**
- * A thing other than a question that waits on the owner or is left open, a law proposal, a doubt, a breach, a thing put
- * off, blocked or found, read. The slot `actions` is where what the owner can do about it goes.
- */
 const props = defineProps<{ row: InboxRow }>()
 
 const COPY_KEY = keyLabelOf('list', 'copy')

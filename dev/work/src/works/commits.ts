@@ -1,12 +1,3 @@
-/**
- * What a commit says of a work or a task: a commit whose message has a whole line `Work: <handle>` belongs to that
- * work, and one with a whole line `Subtask: N` carries subtask N of its definition, or the subtask a `commit-placed`
- * event gives it; a commit with a whole line `Task: <handle>` belongs to that task.
- * `readCommitsByHandle` runs `git log`; the rest reads what it gives.
- *
- * The lines are read here, not by git's trailer reading: git reads a trailer only from the message's last paragraph,
- * and a commit often ends with a `Co-Authored-By:` paragraph after them.
- */
 import type { RunGit } from '../git/runGit'
 import type { WorkOrTask } from './workOrTask'
 import type { WrittenEvent } from '../events/writtenEvent'
@@ -17,16 +8,14 @@ import { getOrCreate } from '@bemoje/object/getOrCreate'
 /** How many characters of a commit's sha name it where a person reads it. */
 export const SHORT_SHA_LENGTH = 7
 
-/** What parts the commits in the output of `git log` with `COMMIT_LOG_ARGS`. */
+/** What parts the commits in the output of the log. */
 export const LOG_RECORD_SEPARATOR = '\u001e'
 /** What parts the fields of a commit in that output. */
 export const LOG_FIELD_SEPARATOR = '\u001f'
 const SUBTASK_LINE_PATTERN = /^Subtask: (\d+|none)$/i
 
-/**
- * The arguments of `git` (not of `git log`: `-c` comes before `log`) whose output `commitsOfLog` reads; the caller
- * adds the range at the end.
- */
+// The arguments of git itself, as -c comes before log. The range is added at
+// the end.
 const COMMIT_LOG_ARGS: readonly string[] = [
   '-c',
   'core.quotepath=false',
@@ -39,6 +28,10 @@ const COMMIT_LOG_ARGS: readonly string[] = [
 /** What a commit's `Subtask:` line names. */
 export type CommitSubtask = number | 'none'
 
+/**
+ * A commit whose message has a whole line `Work: <handle>` belongs to that work, and one with a whole line
+ * `Subtask: N` carries that subtask of its definition; one with a whole line `Task: <handle>` belongs to that task.
+ */
 export type Commit = {
   readonly sha: string
   /** Its first parent: the commit a gate that ran before it was made ran on. */
@@ -99,7 +92,6 @@ export function readCommitsByHandle(
   return byHandle
 }
 
-/** The shas of the merge commits among `commits`, by the sha of the first parent of each; an ordinary commit is none. */
 function mergesByFirstParent(commits: readonly Commit[]): Map<string, string[]> {
   const byParent = new Map<string, string[]>()
   for (const commit of commits) {
@@ -136,7 +128,11 @@ export function filesOfCommits(commits: readonly Commit[]): string[] {
   return [...new Set(changed)].sort()
 }
 
-/** The commits in the output of `git log` run with `COMMIT_LOG_ARGS`, newest first as git gave them. */
+/**
+ * The commits in the output of `git log`, run with the arguments used here, newest first as git gave them. The `Work:`,
+ * `Task:` and `Subtask:` lines are read from the whole message, not by git's trailer reading: git reads a trailer only
+ * from the message's last paragraph, and a commit often ends with a `Co-Authored-By:` paragraph after them.
+ */
 export function commitsOfLog(logOutput: string): Commit[] {
   return logOutput
     .split(LOG_RECORD_SEPARATOR)
@@ -146,7 +142,7 @@ export function commitsOfLog(logOutput: string): Commit[] {
     .map(commitOfRecord)
 }
 
-/** The commit of one record of the log: its fields, then its files. */
+// A record of the log holds the fields, then the files
 function commitOfRecord(record: string): Commit {
   const [sha = '', parentsText = '', at = '', subject = '', body = '', filesText = ''] =
     record.split(LOG_FIELD_SEPARATOR)
@@ -171,7 +167,8 @@ function commitOfRecord(record: string): Commit {
   }
 }
 
-/** The subtask a work's commit names: its last whole line `Subtask: N|none`; a mention inside a sentence is not one. */
+// The last whole line `Subtask: N|none` counts; a mention inside a sentence
+// does not
 function subtaskOfBody(body: string): Pick<Commit, 'subtask'> {
   let subtask: CommitSubtask | undefined
   for (const line of body.split(/\r?\n/)) {
@@ -183,7 +180,8 @@ function subtaskOfBody(body: string): Pick<Commit, 'subtask'> {
   return subtask === undefined ? {} : { subtask }
 }
 
-/** A time git printed, as the ISO text the events have (UTC), so that the two compare as texts; empty when it is none. */
+// As the ISO text the events have (UTC), so that the two compare as texts;
+// empty when git printed no time
 function isoTimeOf(time: string): string {
   const at = new Date(time.trim())
   return Number.isNaN(at.getTime()) ? '' : at.toISOString()

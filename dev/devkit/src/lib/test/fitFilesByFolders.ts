@@ -28,11 +28,12 @@ export function fitFilesByFolders(
   if (chars <= maxChars) {
     return [...files]
   }
-  // The paths by the folder each is in, in the order of the list, and the folders by their depth
+  // The paths by the folder each is in, in the order of the list, and the
+  // folders by their depth
   const atTop = new Set<string>()
   const pathsByFolder = new Map<string, Set<string>>()
   const foldersByDepth = new Map<number, string[]>()
-  /** Puts a path in its folder, and says whether it was not there yet. */
+  // Puts a path in its folder, and says whether it was not there yet
   const put = (path: string): boolean => {
     const folder = folderOf(path)
     let siblings = folder === undefined ? atTop : pathsByFolder.get(folder)
@@ -49,7 +50,8 @@ export function fitFilesByFolders(
     return isNew
   }
   files.forEach(put)
-  // A folder that is replaced is a path of its parent, one level up: no folder of the level it was on changes
+  // A folder that is replaced is a path of its parent, one level up: no folder
+  // of the level it was on changes
   for (let depth = Math.max(...foldersByDepth.keys()); chars > maxChars; depth--) {
     const folders = foldersByDepth.get(depth)
     if (folders === undefined) {
@@ -79,7 +81,8 @@ export function fitFilesByFolders(
   ].sort()
 }
 
-/** The folder a path is in, with a `/` at the end. Undefined for a path at the top. */
+// The folder a path is in, with a `/` at the end. Undefined for a path at the
+// top.
 function folderOf(path: string): string | undefined {
   const at = path.lastIndexOf('/', path.length - 2)
   return at === -1 ? undefined : path.slice(0, at + 1)

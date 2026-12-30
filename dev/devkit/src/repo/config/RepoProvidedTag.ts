@@ -1,9 +1,9 @@
 /**
- * The tags that devkit provides, by what it knows of the repo, each with what it means: repo.config.ts does not
- * write them, and names each as any tag (`getRepoTags`). Each is globs,
- * made when the config is read from the files it is read from: `ignored` from the .gitignore of the root (so a tool says
- * `'!ignored'`, and planning a task asks git nothing), the workspaces from the `workspaces` of the root package.json and
- * the package.json of each. Whether git holds a file is no tag: it is a list of files (`listRepoFiles`).
+ * The tags that devkit provides, by what it knows of the repo, each with what it means: the repo config does not
+ * write them, and names each as any tag. Each is globs,
+ * made when the config is read from the files it is read from: the ignored files from the .gitignore of the root (so a
+ * tool leaves them out by a tag, and planning a task asks git nothing), the workspaces from the list in the root
+ * package.json and the package.json of each. Whether git holds a file is no tag: it is a list of files.
  */
 export const RepoProvidedTag = {
   ignored: 'what the .gitignore of the root leaves out',

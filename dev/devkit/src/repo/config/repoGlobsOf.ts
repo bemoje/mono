@@ -3,7 +3,7 @@ import type { RepoGlobs } from './RepoGlobs'
 import { getRepoRootDirpath } from '../workspaces/getRepoRootDirpath'
 
 /**
- * The globs of the commands of the repo, made when the run started (`loadRepoGlobs`).
+ * The globs of the commands of the repo, made when the run started.
  *
  * @throws When they were not made for the root of the repo.
  */

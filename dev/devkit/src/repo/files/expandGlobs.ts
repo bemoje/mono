@@ -9,8 +9,8 @@ import upath from 'upath'
 /**
  * The files that globs from the root name: from the root with forward slashes, or absolute when outside it; sorted,
  * each once, in the case they have on disk. Files that begin with a dot are found as any other; folders are not given.
- * A glob without wildcards that names a folder names everything in it (`src` is `src/**`). Where the file system of the
- * root finds a path whatever its case, so do the globs.
+ * A glob without wildcards that names a folder names everything in it. Where the file system of the root finds a path
+ * whatever its case, so do the globs.
  */
 export async function expandGlobs(
   /** From the root, or absolute. A leading `!` excludes. */

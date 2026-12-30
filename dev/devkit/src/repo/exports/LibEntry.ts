@@ -3,16 +3,16 @@
  * of its built files are in the build folder of the lib.
  */
 export interface LibEntry {
-  /** The subpath, as in the `exports` of a package.json: `.` for the index, `./filter`. */
+  /** The subpath, as in the `exports` of a package.json: `.` for the index, a dot, a slash and the name for another. */
   subpath: string
-  /** `side-effect`: loaded for what it does, it exports nothing (`getLibSideEffectEntries`). */
+  /** A side-effect entry is loaded for what it does: it exports nothing. */
   kind: 'index' | 'value' | 'type' | 'side-effect'
-  /** Its source file, from the folder of the lib: `./src/filter.ts`. */
+  /** Its source file, as a path from the folder of the lib that starts with a dot and a slash. */
   source: string
-  /** Its path in the folder of the built code, without the extension: `filter`, `types/SortOrder`. */
+  /** Its path in the folder of the built code, without the extension; a type has the folder of types in front. */
   name: string
-  /** Its built code: `lib/filter.js`. A type has a file too, with nothing in it. */
+  /** Its built code, from the folder of the lib. A type has a file too, with nothing in it. */
   code: string
-  /** Its built declaration file: `lib/filter.d.ts`. */
+  /** Its built declaration file, from the folder of the lib. */
   types: string
 }

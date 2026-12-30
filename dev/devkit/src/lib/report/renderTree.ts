@@ -1,6 +1,6 @@
 /**
  * Text of nested lists and records of strings, every entry on a line of its own: a record as its keys, each followed by
- * its value one level in; an empty list or record as `(none)`.
+ * its value one level in; an empty list or record as none, in brackets.
  */
 export function renderTree(value: object, indent = ''): string {
   if (Array.isArray(value)) {

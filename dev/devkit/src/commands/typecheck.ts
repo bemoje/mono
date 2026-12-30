@@ -6,8 +6,8 @@ import { getImportsOutsideRepo } from '../repo/graph/getImportsOutsideRepo'
 import { typecheckRepo } from '../lib/tools/typecheckRepo'
 
 /**
- * `dk typecheck`: typechecks the repo, .vue files included, and fails on an import that leads to no file of the repo
- * (`getImportsOutsideRepo`), which the typechecker takes from the main checkout when it runs in a worktree inside it.
+ * `dk typecheck`: typechecks the repo, .vue files included, and fails on an import that leads to no file of the repo,
+ * which the typechecker takes from the main checkout when it runs in a worktree inside it.
  *
  * @throws Naming how many such imports there are, after it has printed each.
  */

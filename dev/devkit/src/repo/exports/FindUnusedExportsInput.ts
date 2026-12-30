@@ -2,7 +2,7 @@ import type { DependencyGraph } from '../graph/DependencyGraph'
 import type { ExportFile } from './ExportFile'
 import type { Workspace } from '../workspaces/Workspace'
 
-/** What `findUnusedExports` reads. */
+/** What the search for unused exports reads. */
 export interface FindUnusedExportsInput {
   /** What every file imports, tests, examples and config files included, type-only imports too. */
   graph: DependencyGraph

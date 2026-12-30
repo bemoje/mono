@@ -1,4 +1,3 @@
-/** What the mark and the row of a work or a task say: an agent running, one that ended without a report, or none. */
 import type { SiteFacts } from '../../../src/server/siteFacts'
 import type { SiteWorkOrTask } from '../../../src/server/siteFacts'
 import type { SiteSubtask } from '../../../src/server/siteFacts'
@@ -67,10 +66,11 @@ export function workAgentsWords(
   return [String(states.length), ...counts.filter(Boolean)].join(', ')
 }
 
-/** The tone of a work by its agents' state. */
+// The tone of a work by its agents' state.
 const TONE_OF_STATE: Readonly<Record<WorkAgentState, Tone>> = { run: 'run', ended: 'quiet', idle: 'idle' }
 
-/** A work's mark in the top bar and the Works tab: a dot while an agent is running or ended without a report, else a ring. */
+// A work's mark in the top bar and the Works tab: a dot while an agent is
+// running or ended without a report, else a ring.
 function workMark(state: WorkAgentState): { readonly mark: Mark; readonly toneClass: string } {
   return { mark: state === 'idle' ? 'ring' : 'dot', toneClass: `c-${TONE_OF_STATE[state]}` }
 }

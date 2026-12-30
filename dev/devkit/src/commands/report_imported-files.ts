@@ -4,8 +4,7 @@ import { getMostImportedFiles } from '../lib/report/getMostImportedFiles'
 import { printReport } from '../lib/report/printReport'
 
 /**
- * `dk report imported-files [n]`: prints the `n` files of the repo that are imported most, each with how often
- * (`getMostImportedFiles`).
+ * `dk report imported-files [n]`: prints the files of the repo that are imported most, as many as asked for, each with how often.
  */
 export async function reportImportedFilesAction({
   args,

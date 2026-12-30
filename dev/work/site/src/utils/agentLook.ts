@@ -1,7 +1,3 @@
-/**
- * What the site says of an agent in its state at a time (`agentStateAt` of src/agents/agentStatus.ts): its pill, its
- * tone and its title. Pure.
- */
 import type { AgentState } from '../../../src/agents/agentStatus'
 import type { SiteAgent } from '../../../src/server/siteFacts'
 import type { SiteFacts } from '../../../src/server/siteFacts'

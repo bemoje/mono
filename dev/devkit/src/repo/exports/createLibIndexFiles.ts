@@ -10,7 +10,8 @@ import { hasExtnamePrefix } from '../files/hasExtnamePrefix'
 import { readTopLevelExports } from './readTopLevelExports'
 import upath from 'upath'
 
-// The two folders of a lib whose files are its exports, from its src folder, each with what its files export
+// The two folders of a lib whose files are its exports, from its source folder,
+// each with what its files export
 const FOLDERS = [
   { folder: '', kind: 'value' },
   { folder: `${repo.workspace.types}/`, kind: 'type' },
@@ -47,15 +48,15 @@ const INDEX_TEST_TS = [
  * Computes the index of a lib, its test, and the exports of its package.json, from the files of its source folder.
  * Nothing is written.
  *
- * The exports of a lib are the files directly in src/ and directly in src/types/, and nothing else: what is in any
- * other folder of src/ is internal to the lib. Each such file exports one name, the name of the file: a value
- * (function, class, const, enum) in src/, a type (interface, type alias) in src/types/. A default export is a problem.
- * Left out are index.ts itself, and the files that no build publishes, with a semantic extname prefix (`.test.`,
- * `.example.`, `.temp.` etc.).
+ * The exports of a lib are the files directly in its source folder and directly in the folder of types in it, and
+ * nothing else: what is in any other folder of the source is internal to the lib. Each such file exports one name, the
+ * name of the file: a value (function, class, const, enum) in the source folder, a type (interface, type alias) among
+ * the types. A default export is a problem. Left out are the index itself, and the files that no build publishes, with
+ * a semantic extname prefix (`.test.`, `.example.`, `.temp.` etc.).
  *
- * A file in any other folder of src/ is internal, and follows the rule of one name too: it exports its own name and
- * nothing else (a type or a function, and no default export), or nothing at all, as a file that is only run does. A
- * name beside its own is a problem.
+ * A file in any other folder of the source is internal, and follows the rule of one name too: it exports its own name
+ * and nothing else (a type or a function, and no default export), or nothing at all, as a file that is only run does.
+ * A name beside its own is a problem.
  *
  * The index re-exports each file by its own name, and nothing else of it, so that no other name of a file can get out
  * of the lib: `export { foo } from './foo'`, or `export type { Foo } from './types/Foo'` for a name the file exports
@@ -63,12 +64,13 @@ const INDEX_TEST_TS = [
  * file still loads. A file that breaks the rule is a problem; it is still in the index when it exports its own name,
  * and is not when it does not, as there is nothing to name. Every file is in the `exports`.
  *
- * So is each side-effect entry (`getLibSideEffectEntries`), by the name of its file: a file in a folder of src/ other
- * than types/ that exports nothing, as it is loaded for what it does. Anything else is a problem.
+ * So is each side-effect entry, by the name of its file: a file in a folder of the source, other than that of the
+ * types, that exports nothing, as it is loaded for what it does. Anything else is a problem.
  */
 export function createLibIndexFiles(workspace: Workspace): LibIndexFiles {
   const srcDir = workspace.srcDir
-  // Each file by its path from the src folder, without the extension, sorted in each folder
+  // Each file by its path from the source folder, without the extension, sorted
+  // in each folder
   const files = FOLDERS.flatMap(({ folder, kind }) => {
     const dirpath = upath.join(srcDir, folder)
     const names = fs.existsSync(workspace.absolute(dirpath))
@@ -125,7 +127,8 @@ export function createLibIndexFiles(workspace: Workspace): LibIndexFiles {
   const sideEffectEntries = getLibSideEffectEntries(workspace.packageJson)
   problems.push(...findSideEffectEntryProblems(workspace, sideEffectEntries))
 
-  // An entry of the exports is the name of a file without its folder: a name of two files is one entry
+  // An entry of the exports is the name of a file without its folder: a name of
+  // two files is one entry
   const packageJson = workspace.packageJsonPath
   const named = [
     ...files,
@@ -148,8 +151,10 @@ export function createLibIndexFiles(workspace: Workspace): LibIndexFiles {
     }
   }
 
-  // Each file by its own name, and nothing else of it: of the kind the file exports it as, and not of its folder, so
-  // that the index of a lib with a misplaced file still loads (a type needs `export type` with isolatedModules)
+  // Each file by its own name, and nothing else of it: of the kind the file
+  // exports it as, and not of its folder, so that the index of a lib with a
+  // misplaced file still loads (where each file is compiled on its own, a type
+  // has to be exported as a type)
   const indexLines = files.flatMap(({ name, path, exported }) => {
     const kind = exported.names.get(name)
     if (!kind) {
@@ -157,8 +162,8 @@ export function createLibIndexFiles(workspace: Workspace): LibIndexFiles {
     }
     return [`export ${kind === 'type' ? 'type ' : ''}{ ${name} } from './${path}'`]
   })
-  // With nothing to export, the index is still a module: an empty file is not one (its test cannot import it), and
-  // `dk cleanup` would delete it
+  // With nothing to export, the index is still a module: an empty file is not
+  // one (its test cannot import it), and the cleanup would delete it
   if (!indexLines.length) {
     indexLines.push('export {}')
   }
@@ -183,7 +188,6 @@ export function createLibIndexFiles(workspace: Workspace): LibIndexFiles {
   }
 }
 
-/** What a file exports, for a problem to say: each name, a default, an `export *`. */
 function listExports({ names, hasDefault, hasExportStar }: ReturnType<typeof readTopLevelExports>): string[] {
   return [
     ...names.keys(),
@@ -192,10 +196,8 @@ function listExports({ names, hasDefault, hasExportStar }: ReturnType<typeof rea
   ]
 }
 
-/**
- * The problems of the files in the folders of src/ other than src/ and src/types/, which are internal to the lib. Each
- * exports its own name and nothing else, or nothing.
- */
+// Of the files that are internal to the lib: each exports its own name and
+// nothing else, or nothing
 function findInternalFileProblems(workspace: Workspace): ConfigProblem[] {
   const srcPath = workspace.absolute(workspace.srcDir)
   if (!fs.existsSync(srcPath)) {
@@ -232,10 +234,6 @@ function findInternalFileProblems(workspace: Workspace): ConfigProblem[] {
     })
 }
 
-/**
- * The problems of the side-effect entries of a lib: each is a file in a folder of src/ other than types/, and exports
- * nothing.
- */
 function findSideEffectEntryProblems(workspace: Workspace, entries: LibSideEffectEntry[]): ConfigProblem[] {
   const srcPath = workspace.absolute(workspace.srcDir)
   return entries.flatMap(({ name, source }) => {

@@ -5,10 +5,10 @@ import { describeNodeTies } from './describeNodeTies'
 
 /**
  * The platform each lib declares in its package.json (`"devkit": { "platform": "node" | "neutral" }`) against what
- * ties it to node: `report` lists the libs declared node and those declared neutral, each tied one with its reasons;
- * `warnings` has one for each lib that declares nothing, that it can be declared neutral today, or what ties it to node;
- * `failing` names the libs declared neutral that are tied to node. A lib whose declaration is not valid is in none of
- * them: its problem says what is wrong.
+ * ties it to node. The report lists the libs declared node and those declared neutral, each tied one with its reasons;
+ * the warnings have one for each lib that declares nothing, that it can be declared neutral today, or what ties it to
+ * node; the failing names are the libs declared neutral that are tied to node. A lib whose declaration is not valid is
+ * in none of them: its problem says what is wrong.
  */
 export function describeLibPlatforms(
   workspaces: readonly Workspace[],
@@ -24,7 +24,7 @@ export function describeLibPlatforms(
       declared.set(ws.name, platform)
     }
   }
-  // Every lib asked of is a key of tiesOf: declared holds only those
+  // Every lib asked of is a key of the map: only those were declared
   const isTied = (lib: string) => {
     return tiesOf.get(lib)!.length > 0
   }

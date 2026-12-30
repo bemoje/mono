@@ -1,5 +1,5 @@
-/** The options of `getTestsDependentOnChangesSinceLastCommit` and `getTestsDependentOnChangesSinceBaseCommit`. */
+/** How the tests that changes affect are selected. */
 export interface TestSelectionOptions {
-  /** What each file imports, as `getImportDependencyGraph` gives it. Defaults to that of `getDependencyGraphFull`. */
+  /** What each file imports. Defaults to what the dependency graph of the whole repo says. */
   imports?: ReadonlyMap<string, readonly string[]>
 }

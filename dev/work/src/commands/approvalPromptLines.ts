@@ -6,8 +6,8 @@ import { readEvents } from '../database/eventsTable'
 import { worksOf } from '../works/works'
 
 /**
- * `ownerPromptLine` of each owner review that waits. `yarn work` asks those by itself, also in a hook the lead does not
- * read, so they are said for as long as they wait.
+ * How to prompt the owner for each owner review that waits. The tool asks those by itself, also in a hook the lead
+ * does not read, so they are said for as long as they wait.
  */
 export async function approvalPromptLines(mainCheckout: string): Promise<string[]> {
   const numbers = waitingApprovalNumbers(readEvents(mainCheckout))
@@ -18,7 +18,6 @@ export async function approvalPromptLines(mainCheckout: string): Promise<string[
   })
 }
 
-/** The numbers of the unanswered owner reviews of the open works. */
 function waitingApprovalNumbers(events: readonly WrittenEvent[]): number[] {
   return worksOf(events).flatMap((work) => {
     const approval = work.closed ? undefined : approvalOf(events, work.handle, 'review')

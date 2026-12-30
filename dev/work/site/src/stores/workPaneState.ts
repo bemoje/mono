@@ -1,9 +1,3 @@
-/**
- * The work or task selected in Tasks or Works, in the pane: its subtasks, story and papers as rows, the cursor on one
- * of them while the keys are in the pane, and the row shown in the whole pane (`shownRowName` of the address). `Enter`
- * takes the keys from the list into the pane's lists and shows a row there; `Esc` goes back one step. The list keeps
- * its own selection, filter and scroll meanwhile.
- */
 import type { WorkRow } from '../utils/workRows'
 import type { WorkSection } from '../utils/workRows'
 import { LIST_ROWS_ID } from '../utils/focusList'
@@ -37,10 +31,10 @@ import { watch } from 'vue'
 
 const { copied, failed, copy } = useCopy()
 
-/** What `y` copied, for a moment; and that the browser refused it, for a few seconds. */
+/** What was last copied, for a moment; and that the browser refused it, for a few seconds. */
 export { copied, failed as copyFailed }
 
-/** The keys move the cursor of the pane's lists, not the list's. */
+// The keys move the cursor of the pane's lists, not the list's.
 const isCursorInLists = ref(false)
 const cursorName = ref('')
 
@@ -128,7 +122,7 @@ export const agentInView = computed(() => {
   return thing?.kind === 'run' ? thing.agent : undefined
 })
 
-/** Another work or task, or another place, starts with the keys in the list. */
+// Another work or task, or another place, starts with the keys in the list.
 watch(
   () => {
     return workInView.value?.handle
@@ -139,7 +133,8 @@ watch(
   }
 )
 
-/** A narrow window back on the list's screen, by Esc, its bar or the back button, has the keys and the focus in the list. */
+// A narrow window back on the list's screen, by Esc, its bar or the back
+// button, has the keys and the focus in the list.
 watch(isPaneOpen, (isOpen) => {
   if (!isOpen) {
     isCursorInLists.value = false
@@ -147,14 +142,15 @@ watch(isPaneOpen, (isOpen) => {
   }
 })
 
-/** The list taking the focus, by Tab or a click, takes the keys back from the pane's lists. */
+// The list taking the focus, by Tab or a click, takes the keys back from the
+// pane's lists.
 document.addEventListener('focusin', (event) => {
   if (event.target instanceof Element && event.target.id === LIST_ROWS_ID) {
     isCursorInLists.value = false
   }
 })
 
-/** The cursor moves; a row shown follows it. */
+// The cursor moves; a row shown follows it.
 function moveCursorTo(name: string): void {
   cursorName.value = name
   if (shownRow.value) {
@@ -181,7 +177,10 @@ export const moveBy = cursor.moveBy
 /** The first row of the next section (Subtasks, Story, Papers), or of the one before. */
 export const moveBySection = cursor.moveByGroup
 
-/** Takes the keys into the pane's lists (`Enter` on the list); in a narrow window the pane is the screen. */
+/**
+ * Takes the keys into the pane's lists (Enter on the list); in a narrow window the pane is the screen. The list
+ * keeps its own selection, filter and scroll meanwhile.
+ */
 export function enterPane(): boolean {
   if (!workInView.value) {
     return false
@@ -204,7 +203,7 @@ export function openRow(name: string): void {
   showRow(name)
 }
 
-/** `Enter` on the pane's lists: shows the row the cursor is on. */
+/** Enter on the pane's lists: shows the row the cursor is on. */
 export function openCursorRow(): boolean {
   if (!cursorRow.value) {
     return false
@@ -213,7 +212,7 @@ export function openCursorRow(): boolean {
   return true
 }
 
-/** The first row of a section, Subtasks (`t`) or Story (`s`), with the keys in the pane. */
+/** The first row of a section, Subtasks (t) or Story (s), with the keys in the pane. */
 export function goToSection(section: WorkSection): boolean {
   const first = rowsInView.value.find((row) => {
     return row.section === section
@@ -225,7 +224,7 @@ export function goToSection(section: WorkSection): boolean {
   return enterPane()
 }
 
-/** A paper a work may have, and its key: spec (`e`), design (`d`), plan (`p`). */
+// A paper a work may have, and its key: spec (e), design (d), plan (p).
 type NamedPaper = 'spec' | 'design' | 'plan'
 
 const NAMED_PAPERS_IN_VIEW = { spec: specInView, design: designInView, plan: planInView } as const
@@ -247,7 +246,9 @@ export function showNamedPaper(paper: NamedPaper): boolean {
   return true
 }
 
-/** `Esc`: from a row to the lists, from the lists to the list (a narrow window's screen too); declined in the list. */
+/**
+ * Esc: from a row to the lists, from the lists to the list (a narrow window's screen too); declined in the list.
+ */
 export function goBack(): boolean {
   if (shownRow.value) {
     isCursorInLists.value = true

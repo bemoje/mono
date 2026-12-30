@@ -8,19 +8,21 @@ import { globSync } from 'glob'
 import { runProgramSync } from '@bemoje/run/runProgramSync'
 import upath from 'upath'
 
-// In the finished build, but not among the `files` of the published package.json, so it is not published
+// In the finished build, but not among the files that the published manifest
+// lists, so it is not published
 const RECORD_FILE = '.build-record.json'
 
-/** What the record file holds: the commit the build was made at, and every file it wrote, as paths in the build. */
+// What the record file holds: the commit the build was made at, and every file
+// it wrote, as paths in the build
 interface StoredBuild {
   commit: string
   files: string[]
 }
 
 /**
- * Tells whether the finished build of a workspace, in .dist (`Workspace.distDir`), is a build of the files as
- * they are now, so that a build which would give the same result can be left out. Nothing is hashed here: git is
- * asked. What is left in the workspace's own dist folder (a build that failed a check) does not count.
+ * Tells whether the finished build of a workspace, in .dist, is a build of the files as they are now, so that a build
+ * which would give the same result can be left out. Nothing is hashed here: git is asked. What is left in the
+ * workspace's own dist folder (a build that failed a check) does not count.
  *
  * A build that is made while git sees no change in the files it reads leaves a record in it: the commit it was made at
  * and the files it wrote. As long as git sees no difference between that commit and the files on disk, and each file it
@@ -76,7 +78,8 @@ export function createBuildRecord(
       }
       try {
         const files = inputs()
-        // Exits with 1, which throws, when a file that git tracks differs from the commit
+        // Exits with 1, which throws, when a file that git tracks differs from
+        // the commit
         git('diff', '--quiet', stored.commit, '--', ...files)
         // A new file that git does not track yet is a change too
         return !git('ls-files', '--others', '--exclude-standard', '--', ...files)
@@ -94,7 +97,8 @@ export function createBuildRecord(
   }
 }
 
-/** What the record file holds, or undefined when there is none, or none that can be read. */
+// What the record file holds, or undefined when there is none, or none that can
+// be read
 function readStoredBuild(recordFile: string): StoredBuild | undefined {
   if (!fs.existsSync(recordFile)) {
     return undefined

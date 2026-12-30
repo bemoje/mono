@@ -1,7 +1,7 @@
 import type { ImportedDependencies } from './ImportedDependencies'
 
 /**
- * The result of `getImportsRecursively`.
+ * What a walk of the imports from some entry points finds.
  */
 export interface ImportsRecursivelyResult {
   /** Every file that is reached from the entry points, in the order of discovery. Relative to the repo root. */

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-/** The chips of Activity (by kind; only Decisions is counted), the work or task to narrow to, and `/` to find words in the log. */
 import type { ActivityChip } from '../stores/activityState'
 import { CHIPS } from '../stores/activityState'
 import ChipBar from './ChipBar.vue'

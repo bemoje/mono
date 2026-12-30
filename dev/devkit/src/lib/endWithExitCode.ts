@@ -6,13 +6,13 @@ import { exitCodeOfRun } from '../repo/run/exitCodeOfRun'
 import { toError } from '@bemoje/fn/toError'
 import colors from 'ansi-colors'
 
-/** How much of the command line of a tool that failed is printed: that of vitest names every test file. */
+// How much of the command line of a tool that failed is printed: that of vitest
+// names every test file
 const MAX_COMMAND_CHARS = 75
 
 /**
  * A middleware that ends the process with the exit code of what failed, and prints it in one line: a tool that a
- * command ran (`ExecaError`) with its own exit code, a check (`CheckFailedError`) with its own. Any other error is
- * passed on.
+ * command ran with its own exit code, a check with its own. Any other error is passed on.
  */
 export const endWithExitCode: Middleware = async (ctx, next) => {
   try {

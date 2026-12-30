@@ -1,8 +1,3 @@
-/**
- * The owner's answers: a line of the owner's message that begins `Q<number>`, then a colon or a space, answers that
- * question. The `UserPromptSubmit` hook (../hooks/userPromptSubmit.ts) records what `answersToRecord` gives and tells
- * the lead.
- */
 import type { NewEvent } from './writtenEvent'
 import type { WrittenEvent } from './writtenEvent'
 import { dayOf } from './dayOf'
@@ -13,7 +8,12 @@ const ANSWER_LINE_PATTERN = /^\s*Q(\d+)(?::\s*|\s+)(\S.*?)\s*$/i
 
 type AnswerLine = { readonly q: number; readonly answer: string }
 
-/** The events to record for a message of the owner's, and what to tell the lead: each answered question settled, a number nobody asked or one settled before said and not guessed at. */
+/**
+ * The events to record for a message of the owner's, and what to tell the lead:
+ * each answered question settled, a number nobody asked or one settled before
+ * said and not guessed at. A line that begins with a Q and a number, then a
+ * colon or a space, answers that question.
+ */
 export function answersToRecord(
   message: string,
   events: readonly WrittenEvent[]
@@ -36,7 +36,8 @@ export function answersToRecord(
   return { events: settledEvents, say: toldLines.join('\n') }
 }
 
-/** What one answer comes to: the `settled` to record when it settles its question, and the line to tell the lead. */
+// What one answer comes to: the event to record when it settles its question,
+// and the line to tell the lead
 function outcomeOfAnswer(
   events: readonly WrittenEvent[],
   { q, answer }: AnswerLine
@@ -65,7 +66,7 @@ function outcomeOfAnswer(
   }
 }
 
-/** The lines of a message that answer a question. */
+// The lines of a message that answer a question
 function answerLinesOf(message: string): AnswerLine[] {
   return message.split(/\r?\n/).flatMap((line) => {
     const [, digits, answer = ''] = ANSWER_LINE_PATTERN.exec(line) ?? []
@@ -78,7 +79,8 @@ export function hasAnswerLine(message: string): boolean {
   return answerLinesOf(message).length > 0
 }
 
-/** Whether an answer is itself a question (it ends in a question mark): the owner asks back, and nothing is settled. */
+// Whether an answer is itself a question (it ends in a question mark): the
+// owner asks back, and nothing is settled
 function asksBack(reply: string): boolean {
   return /\?\s*$/.test(reply)
 }

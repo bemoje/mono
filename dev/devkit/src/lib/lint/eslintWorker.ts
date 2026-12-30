@@ -1,5 +1,6 @@
-// Runs in a worker thread that node loads without tsx (`lintFilesWithEslint`): tsx loads some modules of
-// eslint-plugin-unicorn twice, and its rules then fail. So only erasable TypeScript, and no import of the repo's files.
+// Runs in a worker thread that node loads without tsx: tsx loads some modules
+// of eslint-plugin-unicorn twice, and its rules then fail. So only erasable
+// TypeScript, and no import of the repo's files.
 import { ESLint } from 'eslint'
 import type { EslintReport } from './EslintReport'
 import path from 'node:path'

@@ -10,16 +10,15 @@ import { answersToRecord } from '../events/ownerAnswers'
 import { hasAnswerLine } from '../events/ownerAnswers'
 import { toError } from '@bemoje/fn/toError'
 
-/** Tries before a message whose questions keep being settled by another write at the same time is given up. */
+// Tries before a message is given up whose questions another write keeps
+// settling at the same time
 const MAX_ANSWER_ATTEMPTS = 3
 
-/** Another write settled what the message answers while it was read. */
+// Another write settled what the message answers while it was read
 class AnswersChangedError extends Error {}
 
-/**
- * Records what the message answers, checked again inside the write lock as the site's `answerQuestion` does: of two
- * answers at once, one is written and the other read anew, settled before. What to tell the lead, and whether it wrote.
- */
+// Checked again inside the write lock, as the site does: of two answers at
+// once, one is written and the other read anew, settled before
 function recordAnswers(mainCheckout: string, prompt: string): { say: string; isWritten: boolean } {
   for (let attempt = 1; ; attempt++) {
     const answered = answersToRecord(prompt, readEvents(mainCheckout))
@@ -44,7 +43,6 @@ function recordAnswers(mainCheckout: string, prompt: string): { say: string; isW
   }
 }
 
-/** What the hook tells the session of a line of the owner's message that begins `Q<number>`: settled, and the status file written again. */
 function recordAnswersAndRefreshStatus(mainCheckout: string, prompt: string, run: RunGit): string {
   const { say, isWritten } = recordAnswers(mainCheckout, prompt)
   if (isWritten) {
@@ -58,10 +56,10 @@ function recordAnswersAndRefreshStatus(mainCheckout: string, prompt: string, run
 }
 
 /**
- * The `UserPromptSubmit` hook, on every message of the owner (`prompt`). It tells the session what the owner did on
- * the site since the session was last told (./ownerNews.ts). A line of the message that begins `Q<number>`, then a
- * colon or a space, settles that question with the answer; a number nobody asked, or one settled before, is said and
- * not guessed at. It tells the lead which question was answered, and writes the status file again.
+ * The hook on every message of the owner. It tells the session what the owner did on the site since the session was
+ * last told. A line of the message that begins with a question's number, as Q12, then a colon or a space, settles that
+ * question with the answer; a number nobody asked, or one settled before, is said and not guessed at. It tells the lead
+ * which question was answered, and writes the status file again.
  */
 export function onUserPromptSubmit(input: unknown, mainCheckout: string, run: RunGit = runGit): string {
   const prompt = stringField(input, 'prompt')

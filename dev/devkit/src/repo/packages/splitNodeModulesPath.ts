@@ -5,7 +5,7 @@ const NODE_MODULES = `${repo.paths.nodeModules}/`
 /**
  * Cuts the path of a file of an installed package at its last node_modules folder: what comes before that folder, the
  * folder the package is installed for ('' or ending in a slash), and the path of the file in it, which starts with the
- * package's name ('upath/dist/index.js'). Undefined for a path that is in no node_modules folder.
+ * package's name. Undefined for a path that is in no node_modules folder.
  */
 export function splitNodeModulesPath(path: string): [before: string, inside: string] | undefined {
   const index = path.lastIndexOf(NODE_MODULES)

@@ -1,6 +1,6 @@
 import { getLocalImportClosure } from '../../repo/graph/getLocalImportClosure'
 
-/** The code of devkit that builds a workspace. */
+// The code of devkit that builds a workspace
 const BUILD_CODE = ['dev/devkit/src/lib/build/buildLib.ts', 'dev/devkit/src/lib/build/buildApp.ts']
 
 /**

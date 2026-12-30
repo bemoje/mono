@@ -2,7 +2,7 @@ import type { SeenMarks } from './SeenMarks'
 
 /**
  * The marks that can still count: those made against the release their workspace is at now, of no workspace in
- * `released`. A mark of an older release is dead: `getSeenWhy` ignores it, and it is removed so that it does not pile up.
+ * `released`. A mark of an older release is dead: it is ignored, and removed here so that it does not pile up.
  */
 export function pruneSeenMarks(
   marks: SeenMarks,

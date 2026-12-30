@@ -1,8 +1,3 @@
-/**
- * The table `told`: what each session has been told of the owner's doings on the site, one row a session, holding the
- * last event (its `seq`) the session has been told of up to. Marks of sessions not heard from for a week are deleted
- * in the write that saves one.
- */
 import type { DatabaseSync } from 'node:sqlite'
 import type { WrittenEvent } from '../events/writtenEvent'
 import { databaseExists } from './database'
@@ -12,7 +7,7 @@ import { lastEventSeq } from './eventsTable'
 import { selectOwnerEventsAfter } from './eventsTable'
 import { withDatabase } from './database'
 
-/** A mark not saved for this long is deleted. */
+// A mark not saved for this long is deleted
 const MARK_KEPT_MS = daysToMs(7)
 
 /**
@@ -32,8 +27,9 @@ export function markSessionToldUntilNow(
 }
 
 /**
- * The events the owner wrote since the session was last told, oldest first, and the session is told of them now. A
- * session with no mark (it started before marks were kept) is told nothing and gets one. A checkout with no
+ * The events the owner wrote on the site since the session was last told, oldest
+ * first, and the session is told of them now. A session with no mark (it started
+ * before marks were kept) is told nothing and gets one. A checkout with no
  * database has none.
  */
 export function takeOwnerEventsUntold(

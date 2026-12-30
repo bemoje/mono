@@ -7,9 +7,6 @@ import type { KeyTableRow } from '../utils/keyTable'
 import { SHEET_COLUMNS } from '../utils/keyTable'
 import { keyLabelsOf } from '../utils/keyLabels'
 
-/**
- * The keys (`?`), drawn from the table of keys as the frame "The keys" groups them, in the console's dialog.
- */
 const emit = defineEmits<{ close: [] }>()
 
 function keyRowsOf(scope: KeyScope): KeyTableRow[] {

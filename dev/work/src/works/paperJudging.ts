@@ -1,12 +1,3 @@
-/**
- * Which path is a work's paper, and reading it: one rule for what the site lists and serves, what the status reads
- * and what `yarn work find` names. A path is judged by the name the system opens, not as it is spelled. It is hidden,
- * named nowhere, when it is outside the checkout, has a name the app never makes (a `:` or a NUL), is spelled
- * otherwise than the file it opens (a link, a short name, a stream, another case), is in `.git`, is `.env` or
- * `.env.*`, is under `.work/` but outside its work's folder, is elsewhere ignored by git, or cannot be judged. A paper
- * not hidden is listed; its text is given when it is a regular text file of at most `PAPER_MAX_BYTES`, still the file
- * judged when it is read.
- */
 import type { RunGit } from '../git/runGit'
 import { STATE_FOLDER } from '../stateFolder'
 import fs from 'node:fs'
@@ -17,24 +8,23 @@ import { toError } from '@bemoje/fn/toError'
 /** The most of a paper that is given; a larger one is opened from its path. */
 export const PAPER_MAX_BYTES = 256 * 1024
 
-/** Read only, and not waiting where the system can say so: a FIFO opened to be read waits for a writer. Windows has none. */
+// Read only, and not waiting where the system can say so: a FIFO opened to be
+// read waits for a writer. Windows has no such flag.
 const OPEN_TO_READ = fs.constants.O_RDONLY | (fs.constants.O_NONBLOCK ?? 0)
 
-/** The exit code of `git check-ignore` for a path that no rule ignores. */
 const NOT_IGNORED_EXIT_CODE = 1
 
-/** What decides a work's paper: its folder where it is now, and git to ask what it ignores. */
+// The folder is the one where the work has it now; git is asked what it ignores
 type PaperContext = { readonly folder: string; readonly run: RunGit }
 
-/**
- * A paper as the rule reads it: its text, or why its text is not given, in words that follow its path (`is not text`).
- * A `hidden` one is named nowhere; an `unreadable` one is listed, with its size when it is there.
- */
+// The reason a text is not given is worded to follow the path (`is not text`).
+// A hidden paper is named nowhere; an unreadable one is listed, with its size
+// when it is there.
 type PaperRead =
   | { readonly text: string; readonly bytes: number }
   | { readonly refused: 'hidden' | 'unreadable'; readonly reason: string; readonly bytes?: number }
 
-/** A path as judged: why it is hidden, or the real path of the file when it is there. */
+// The real path is undefined when the file is not there
 type JudgedPath = { readonly hidden: string } | { readonly real: string | undefined }
 
 /** Why the path `file`, from the main checkout, is hidden; nothing when it is not. Never reads the file. */
@@ -43,7 +33,14 @@ export function hiddenPaperReason(mainCheckout: string, file: string, context: P
   return 'hidden' in judged ? judged.hidden : undefined
 }
 
-/** The paper at `file`, from the main checkout, as the rule reads it. */
+/**
+ * The paper at `file`, from the main checkout, as the rule reads it: one rule for what is listed, served, read and
+ * named. A path is judged by the name the system opens, not as it is spelled. It is hidden, named nowhere, when it is
+ * outside the checkout, has a name the app never makes (a `:` or a NUL), is spelled otherwise than the file it opens
+ * (a link, a short name, a stream, another case), is in `.git`, is `.env` or `.env.*`, is in the state folder but
+ * outside its work's folder, is elsewhere ignored by git, or cannot be judged. A paper not hidden is listed; its text
+ * is given when it is a regular text file that is not too large, still the file judged when it is read.
+ */
 export function readPaperFile(mainCheckout: string, file: string, context: PaperContext): PaperRead {
   const judged = judgedPath(mainCheckout, file, context)
   if ('hidden' in judged) {
@@ -60,7 +57,8 @@ export function isHiddenPaper(paper: PaperRead): boolean {
   return 'refused' in paper && paper.refused === 'hidden'
 }
 
-/** The path judged by its name as given, then by the name the system opens, which has to be the same. */
+// Judged by the name as given, then by the name the system opens, which has to
+// be the same
 function judgedPath(mainCheckout: string, file: string, context: PaperContext): JudgedPath {
   const given = path.relative(mainCheckout, path.resolve(mainCheckout, file))
   const spellingProblem = spellingReason(given)
@@ -86,20 +84,20 @@ function judgedPath(mainCheckout: string, file: string, context: PaperContext): 
   return nameProblem ? { hidden: nameProblem } : { real: found.real }
 }
 
-/** Why a path is hidden by its spelling alone: outside the checkout, or a name the app never makes. */
+// By the spelling alone: outside the checkout, or a name the app never makes
 function spellingReason(given: string): string | undefined {
   if (given === '' || given.startsWith('..') || path.isAbsolute(given)) {
     return 'is not a file inside the repository'
   }
-  // `:` names a stream or a drive on Windows; a NUL ends a path. The app makes no name with either.
+  // `:` names a stream or a drive on Windows; a NUL ends a path. The app makes
+  // no name with either.
   const hasColonOrNul = /[:\0]/.test(given)
   return hasColonOrNul ? 'has a `:` or a NUL: its text is not shown' : undefined
 }
 
-/**
- * The path from the checkout of what `given` opens, as the system names it, and the file's real path when it is
- * there: the nearest part of it that is there, resolved, then the rest as given.
- */
+// What the given path opens, from the checkout, as the system names it: the
+// nearest part of it that is there, resolved, then the rest as given. The real
+// path is given only when the whole of it is there.
 function foundPath(
   mainCheckout: string,
   given: string
@@ -117,7 +115,7 @@ function foundPath(
   return { relative, real: nearest === full ? real : undefined }
 }
 
-/** Why a path, by its own name from the checkout with `/`, is hidden. */
+// Takes the path by its own name, from the checkout, with `/`
 function nameReason(mainCheckout: string, relativePath: string, context: PaperContext): string | undefined {
   const parts = relativePath.toLowerCase().split('/')
   // Git never ignores its own folder, which may hold a remote's credentials
@@ -139,10 +137,8 @@ function nameReason(mainCheckout: string, relativePath: string, context: PaperCo
     : undefined
 }
 
-/**
- * Whether git ignores a path of the checkout. Any failure of `run` but git's own "not ignored" counts as ignored:
- * what git cannot say is taken on the safe side.
- */
+// Any failure of `run` but git's own "not ignored" counts as ignored: what git
+// cannot say is taken on the safe side
 function isIgnoredByGit(mainCheckout: string, relativePath: string, run: RunGit): boolean {
   try {
     run(['check-ignore', '-q', '--', relativePath], mainCheckout)
@@ -153,11 +149,10 @@ function isIgnoredByGit(mainCheckout: string, relativePath: string, run: RunGit)
   }
 }
 
-/**
- * The text of the file at `full`, read from what was opened, and only when what was opened is still the file judged:
- * the same real path and the same file, of one name (a link put in its place since is not followed). A regular file, at
- * most `PAPER_MAX_BYTES` bytes, no NUL byte.
- */
+// The text is read from what was opened, and only when that is still the file
+// judged: the same real path and the same file, of one name (a link put in its
+// place since is not followed). A regular file, not too large, with no NUL
+// byte.
 function readSmallTextFile(full: string, real: string): PaperRead {
   let fd: number
   try {
@@ -174,7 +169,6 @@ function readSmallTextFile(full: string, real: string): PaperRead {
   }
 }
 
-/** The paper as unreadable for an error of the file system; any other error is thrown on. */
 function unreadableOrThrow(error: unknown): PaperRead {
   if (!isFileSystemError(error)) {
     throw toError(error)
@@ -185,7 +179,7 @@ function unreadableOrThrow(error: unknown): PaperRead {
   }
 }
 
-/** Closes a file that was read: an error of the file system then takes nothing from what was read; any other is thrown on. */
+// An error of the file system on close takes nothing from what was read
 function closeRead(fd: number): void {
   try {
     fs.closeSync(fd)
@@ -196,7 +190,6 @@ function closeRead(fd: number): void {
   }
 }
 
-/** The text of the opened file `fd`, as readSmallTextFile gives it. */
 function readOpened(fd: number, full: string, real: string): PaperRead {
   const stat = fs.fstatSync(fd, { bigint: true })
   const doubt = openedDoubt(stat, full, real)
@@ -219,7 +212,8 @@ function readOpened(fd: number, full: string, real: string): PaperRead {
     : { text: content.toString('utf8'), bytes: content.length }
 }
 
-/** The first `bytes` of the opened file, fewer where it ends sooner: a read, as on a share, may give a part. */
+// In a loop, as one read, on a share say, may give only a part. Fewer bytes
+// where the file ends sooner.
 function readUpTo(fd: number, bytes: number): Buffer {
   const buffer = Buffer.alloc(bytes)
   let done = 0
@@ -233,20 +227,20 @@ function readUpTo(fd: number, bytes: number): Buffer {
   return buffer.subarray(0, done)
 }
 
-/** Why the file opened is not trusted to be the one judged; nothing when it is. */
 function openedDoubt(opened: fs.BigIntStats, full: string, real: string): string | undefined {
-  // Some shares and file systems number every file 0: then no file can be told from another
+  // Some shares and file systems number every file 0: then no file can be told
+  // from another
   if (opened.ino === 0n) {
     return 'cannot be judged'
   }
-  // A paper the app makes has one name: a hard link is another name of a file judged elsewhere, as `.env`
+  // A paper the app makes has one name: a hard link is another name of a file
+  // judged elsewhere, as `.env`
   if (opened.isFile() && opened.nlink !== 1n) {
     return 'has another name too (a hard link)'
   }
   return isStillJudged(opened, full, real) ? undefined : 'changed while it was read'
 }
 
-/** Whether the file opened is the one judged: `full` still resolves to `real`, which is the same file. */
 function isStillJudged(opened: fs.BigIntStats, full: string, real: string): boolean {
   try {
     const current = fs.statSync(real, { bigint: true })

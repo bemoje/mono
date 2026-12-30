@@ -1,5 +1,3 @@
-/** The files an agent or a commit changed, as a pane lists them. */
-
 /** The most files a pane lists; the rest are counted. */
 export const SHOWN_FILES_MAX = 12
 

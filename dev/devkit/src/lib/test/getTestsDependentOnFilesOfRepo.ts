@@ -3,7 +3,7 @@ import { getDependencyGraphFull } from '../../repo/graph/getDependencyGraphFull'
 import { getImportDependencyGraph } from '../../repo/graph/getImportDependencyGraph'
 import { getTestsDependentOnFiles } from './getTestsDependentOnFiles'
 
-/** `getTestsDependentOnFiles` of the imports given, or else of those of the repo. */
+/** The tests that depend on the files, by the imports given, or else by those of the repo. */
 export async function getTestsDependentOnFilesOfRepo(
   files: readonly string[],
   options: TestSelectionOptions

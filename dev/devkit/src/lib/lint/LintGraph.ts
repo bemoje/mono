@@ -1,6 +1,6 @@
 import type { LintImports } from './LintImports'
 
-/** What decides the lint result of each file of a repo, as `getLintStamps` takes it: paths from the root. */
+/** What decides the lint result of each file of a repo: paths from the root. */
 export interface LintGraph extends LintImports {
   /** The files the linter lints. */
   files: readonly string[]

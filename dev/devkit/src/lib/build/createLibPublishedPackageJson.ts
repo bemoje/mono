@@ -11,14 +11,14 @@ import upath from 'upath'
 
 /**
  * The package.json that a lib is published with. It is written from the lib's own package.json and the root
- * package.json: name, version, description, sideEffects, keywords, the dependencies and peer dependencies, and the
- * author, license and repository of the root, and, for a lib of platform node only, the node range of the root's
- * engines. Its code is in lib/, as ESM
- * only, with a declaration file. CommonJS loads it with require() on node 22.12 and later.
+ * package.json: name, version, description, whether it has side effects, keywords, the dependencies and peer
+ * dependencies, and the author, license and repository of the root, and, for a lib of platform node only, the node
+ * range of the root's engines. Its code is in the folder lib of the package, as ESM only, with a declaration file.
+ * CommonJS loads it with require() on node 22.12 and later.
  *
- * It exports the package itself and the subpaths that the `exports` of the lib's package.json name (`<name>/<fn>`,
- * which `dk cleanup` writes, one for each file of the lib), and no other: the same names resolve from npm as in the
- * repo. Each of them is its own built file (`getLibEntries`), and `sideEffects` names those of the side-effect entries.
+ * It exports the package itself and the subpaths that the exports of the lib's package.json name, which `dk cleanup`
+ * writes, one for each file of the lib, and no other: the same names resolve from npm as in the repo. Each of them is
+ * its own built file, and those of the side-effect entries are named as having side effects.
  *
  * The dependencies are those of the lib's package.json, a lib of the repo with the range its `workspace:` range
  * stands for, and what the built files import from the root's dependencies. Of each dependency whose types are in
@@ -86,8 +86,9 @@ export function createLibPublishedPackageJson(options: {
       main: `./${repo.libBuild.code}`,
       types: `./${repo.libBuild.types}`,
       files: [`./${upath.dirname(repo.libBuild.code)}`],
-      // `default` and not `import`: on node 22.12 and later, require() loads an ES module, but only one that it
-      // reaches under the `require` condition, which `default` matches and `import` does not
+      // `default` and not `import`: on node 22.12 and later, require() loads an
+      // ES module, but only one that it reaches under the `require` condition,
+      // which `default` matches and `import` does not
       exports: Object.fromEntries(
         entries.map(({ subpath, code, types }) => {
           return [subpath, { types: `./${types}`, default: `./${code}` }]

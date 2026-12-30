@@ -21,11 +21,11 @@ const NODE_MODULES = `${repo.paths.nodeModules}/`
 /**
  * Analyzes which files import what, using dependency-cruiser, and returns it as a graph of plain data.
  *
- * Imports are resolved the same way the repo's TypeScript code is: with the 'paths' of the tsconfig.json in the
- * repo root and the 'exports' of package.json files. Files with a semantic extname prefix are left out
- * (`getExcludedPrefixes`): declarations always, example, benchmark and temp files unless `includeExamples` is set, test files
- * unless `includeTests` is set and config files unless `includeConfigs` is; `includeEveryPrefix` leaves out none of
- * them. Packages in node_modules are not followed, unless `followPackages` is set. The string of a `tsImport('<specifier>')` call is an import too.
+ * Imports are resolved the same way the repo's TypeScript code is: with the 'paths' of the TypeScript config in the
+ * repo root and the 'exports' of package.json files. Files with a semantic extname prefix are left out: declarations
+ * always, and example, benchmark, temp, test and config files unless the options include them. Packages in
+ * node_modules are not followed, unless the options say so. The string that a module is imported by through the API
+ * of tsx is an import too.
  *
  * Analyzing a whole repo takes around a second, so create the graph once and pass it to the functions that
  * read from it.
@@ -54,7 +54,8 @@ export async function createDependencyGraph(options: CreateDependencyGraphOption
       exoticRequireStrings: ['tsImport'],
       ...(!options.followPackages && { doNotFollow: { path: [NODE_MODULES] } }),
       ...(options.maxDepth && { maxDepth: options.maxDepth }),
-      // Only the repo's own files are excluded: packages often resolve to a file in 'dist' or to a '.d.ts' file.
+      // Only the repo's own files are excluded: packages often resolve to a
+      // file in 'dist' or to a '.d.ts' file.
       exclude: {
         path: [
           ...(excludedPrefixes.length
@@ -75,8 +76,9 @@ export async function createDependencyGraph(options: CreateDependencyGraphOption
   }
 
   for (const { source, coreModule, couldNotResolve, dependencies } of modules) {
-    // The output also lists what the repo's files depend on. Only the repo's own files are modules of the graph, and
-    // the files of packages when they are followed.
+    // The output also lists what the repo's files depend on. Only the repo's
+    // own files are modules of the graph, and the files of packages when they
+    // are followed.
     if (coreModule || couldNotResolve || (!options.followPackages && source.includes(NODE_MODULES))) {
       continue
     }
@@ -94,7 +96,6 @@ export async function createDependencyGraph(options: CreateDependencyGraphOption
   return graph
 }
 
-/** The extname prefixes of the files that the graph leaves out, by the options. */
 function getExcludedPrefixes(options: CreateDependencyGraphOptions): string[] {
   if (options.includeEveryPrefix) {
     return []
@@ -124,7 +125,8 @@ function toGraphDependency(
   }
   const installed = splitNodeModulesPath(resolved)
   if (installed) {
-    // Named after its directory in node_modules, which is what has to be listed in a package.json.
+    // Named after its directory in node_modules, which is what has to be listed
+    // in a package.json.
     return { ...base, kind: 'external', name: getDependencyName(installed[1]) }
   }
   const workspace = findWorkspace(resolved)

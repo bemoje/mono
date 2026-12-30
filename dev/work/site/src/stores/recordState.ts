@@ -1,7 +1,3 @@
-/**
- * The form that records an event, in the pane: on the work or task in view, or on none. What is typed is a draft of the
- * form of that work or task and kind, kept for the session; only Ctrl Enter sends it, through `writeState` like every write.
- */
 import type { FormName } from './placeState'
 import type { RecordField } from '../utils/recordForm'
 import { computed } from 'vue'
@@ -28,7 +24,8 @@ import { watch } from 'vue'
 const NO_WORK_LABEL = 'none'
 const RECORD_FORM = 'record' satisfies FormName
 
-/** What the event is of: `w-12` or `t-3` and the handle of the work or task, or none. */
+// What the event is of: `w-12` or `t-3` and the handle of the work or task, or
+// none.
 type RecordTarget = { readonly label: string; readonly owner?: EventOwner }
 
 /**
@@ -45,7 +42,8 @@ export const recordTarget = computed((): RecordTarget | undefined => {
     : { label: workOrTaskNameOf(item), owner: { kind: item.kind, handle: item.handle } }
 })
 
-/** What the form is named by: the start of its drafts' names, and its write's and its refusal's. */
+// What the form is named by: the start of its drafts' names, and its write's
+// and its refusal's.
 const recordFormName = computed(() => {
   return `${RECORD_FORM}/${recordTarget.value?.label}`
 })
@@ -121,7 +119,7 @@ export function dismissRecordRefusal(): void {
   dismissRefusal(recordFormName.value)
 }
 
-/** A refusal goes with its form: the words stay in the draft. */
+// A refusal goes with its form: the words stay in the draft.
 function dismissRecordRefusals(): void {
   for (const name of Object.keys(refusals)) {
     if (name.startsWith(`${RECORD_FORM}/`)) {
@@ -180,7 +178,8 @@ export async function sendRecordForm(): Promise<void> {
   }
 }
 
-/** The form is of a work or a task, or of none: it ends when the owner goes to another, or it is closed. */
+// The form is of a work or a task, or of none: it ends when the owner goes to
+// another, or it is closed.
 watch(
   () => {
     return recordTarget.value?.label

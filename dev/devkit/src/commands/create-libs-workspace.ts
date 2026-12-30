@@ -29,7 +29,8 @@ export async function createLibsWorkspaceAction({
     `${name} is private: it is not built and not published. To publish it, take "private" out of its package.json.`
   )
 
-  // The new lib is a workspace of the repo once it is installed: one install of the repo, in its root
+  // The new lib is a workspace of the repo once it is installed: one install of
+  // the repo, in its root
   if (dryRun) {
     if (debug || (!quiet && !silent)) {
       logger.info(`dryRun. Not run: ${getPackageManager().install().typed}`)

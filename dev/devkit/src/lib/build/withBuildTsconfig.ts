@@ -3,9 +3,9 @@ import fs from 'fs-extra'
 import upath from 'upath'
 
 /**
- * Runs a build with a tsconfig of its own: a file in the workspace's folder that extends the workspace's tsconfig.json
- * with the given compiler options, and is removed when the build is done, also when it failed. It is a .temp. file,
- * which git ignores, and in the workspace's folder: there the types of node are found as from any tsconfig.
+ * Runs a build with a tsconfig of its own: a file in the workspace's folder that extends the workspace's own compiler
+ * config with the given compiler options, and is removed when the build is done, also when it failed. It is a .temp.
+ * file, which git ignores, and in the workspace's folder: there the types of node are found as from any tsconfig.
  */
 export async function withBuildTsconfig<T>(
   wsDirpath: string,

@@ -1,12 +1,8 @@
-/**
- * Every key of the console, row by row with its words, and the keys of an overlay and a form that its rows already
- * name. `composables/useKeys.ts` acts on this table only, and the keys sheet draws it, so neither can go stale.
- */
 import { INBOX_CHIPS } from './inboxRows'
 import { SEQUENCE_SEPARATOR } from './keyChords'
 import { normalizedChord } from './keyChords'
 
-/** Where a key acts; `useKeys` tries them in this order, the first in front. */
+/** Where a key acts; the scopes are tried in this order, the first in front. */
 export const KEY_SCOPES = [
   'overlay',
   'form',
@@ -19,22 +15,25 @@ export const KEY_SCOPES = [
 ] as const
 export type KeyScope = (typeof KEY_SCOPES)[number]
 
-/** A key and what it does: its chord, as `keyChords.ts` writes one. */
+// A key and what it does: its chord is written as in `Ctrl+K`.
 type PlainKey = {
   readonly chord: string
   readonly action: string
   readonly sends?: never
-  /** Acts on a held key's repeats too: it only moves. */
+  // Acts on a held key's repeats too: it only moves.
   readonly repeats?: true
-  /** Acts while a field has the focus: Esc, Ctrl K (it types nothing), and the palette's own keys. */
+  // Acts while a field has the focus: Esc, Ctrl K (it types nothing), and the
+  // palette's own keys.
   readonly inField?: true
-  /** Never reaches the browser from the page, even with no handler: the browser has a meaning for it. */
+  // Never reaches the browser from the page, even with no handler: the browser
+  // has a meaning for it.
   readonly claims?: true
-  /** The browser's own: drawn in the sheet, never acted on. */
+  // The browser's own: drawn in the sheet, never acted on.
   readonly native?: true
 }
 
-/** The one key that sends anything to the server: Ctrl Enter, in a field too, never on a repeat. */
+// The one key that sends anything to the server: Ctrl Enter, in a field too,
+// never on a repeat.
 type SendingKey = {
   readonly chord: 'Ctrl+Enter'
   readonly action: string
@@ -72,10 +71,10 @@ export const DIGITS = ['1', '2', '3', '4', '5', '6', '7', '8', '9'] as const
 type BindingOf<Rows extends readonly KeyRow[]> = Rows[number]['keys'][number]
 type SendingActionOf<Rows extends readonly KeyRow[]> = Extract<BindingOf<Rows>, { sends: true }>['action']
 type PlainActionOf<Rows extends readonly KeyRow[]> = Exclude<BindingOf<Rows>, { sends: true }>['action']
-/** An action that a sending key and another key both reach: none may be. */
+// An action that a sending key and another key both reach: none may be.
 type SendingClash<Rows extends readonly KeyRow[]> = Extract<PlainActionOf<Rows>, SendingActionOf<Rows>>
 
-/** Each digit, for one action: `1` to `9` choose an option. */
+// Each digit, for one action: `1` to `9` choose an option.
 function digitKeys<const Action extends string>(
   action: Action
 ): { readonly chord: string; readonly action: Action }[] {
@@ -103,11 +102,10 @@ function refuseKeyTable(why: string): never {
   throw new Error(`The table of keys: ${why}`)
 }
 
-/**
- * The table, refused at load (and by the compiler for a sending key) when: a key that is not Ctrl Enter sends, an
- * action that Ctrl Enter sends is reached by another key, one scope binds a key twice, or a key of a scope the sheet
- * does not draw is drawn by no row.
- */
+// The table, refused at load (and by the compiler for a sending key) when: a
+// key that is not Ctrl Enter sends, an action that Ctrl Enter sends is reached
+// by another key, one scope binds a key twice, or a key of a scope the sheet
+// does not draw is drawn by no row.
 function checkedKeyRows<const Rows extends readonly KeyRow[]>(
   rows: Rows,
   ..._: [SendingClash<Rows>] extends [never]
@@ -145,7 +143,10 @@ function checkedKeyRows<const Rows extends readonly KeyRow[]>(
   return rows
 }
 
-/** Every key, in the frame's order of rows; its words are the frame's. */
+/**
+ * Every key of the console, in the frame's order of rows; its words are the frame's. The keyboard acts on this
+ * table only and the keys sheet draws it, so neither can go stale.
+ */
 export const KEY_ROWS = checkedKeyRows([
   {
     scope: 'everywhere',
@@ -308,7 +309,8 @@ export const KEY_ROWS = checkedKeyRows([
     ],
   },
 
-  // An overlay (the keys, Search or do): the rows of Esc, ?, the arrows, Enter and Tab draw them
+  // An overlay (the keys, Search or do): the rows of Esc, ?, the arrows, Enter
+  // and Tab draw them
   {
     scope: 'overlay',
     words: 'Close it',
@@ -361,7 +363,7 @@ export const KEYS_BY_CHORD: ReadonlyMap<string, readonly ScopedKey[]> = Map.grou
   }
 )
 
-/** Whether a sequence of the table begins with this chord: `g`. */
+/** Whether a sequence of the table begins with this chord. */
 export function beginsSequence(chord: string): boolean {
   return [...KEYS_BY_CHORD.keys()].some((each) => {
     return each.startsWith(`${chord}${SEQUENCE_SEPARATOR}`)

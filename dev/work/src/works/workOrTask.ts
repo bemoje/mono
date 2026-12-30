@@ -1,13 +1,11 @@
-/**
- * What a work and a task have alike: a handle, a number, a title, a folder, and a close. Their names: ./workNames.ts;
- * where the folder is: ./workFolders.ts.
- */
 import type { Task } from '../tasks/tasks'
 import type { Work } from './works'
 
+/** A work or a task, which have alike a handle, a number, a title, a folder and a close. */
 export type WorkOrTask = Work | Task
 
-/** What an error of `requireOneOpen` calls the open ones, and says when no name is given or none is open. */
+// What an error calls the open ones, and says when no name is given or none is
+// open
 type OpenOnesWords = { readonly them: string; readonly unnamed: string; readonly none: string }
 
 const WORK_NUMBER_PATTERN = /^(?:w-|#)?(\d+)$/

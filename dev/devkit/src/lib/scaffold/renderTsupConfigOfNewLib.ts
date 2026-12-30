@@ -1,7 +1,7 @@
 import repo from '../../../../../repo.config.ts'
 import { renderLines } from './renderLines'
 
-/** The tsup.config.ts of a new lib: the base that every lib of the repo spreads (tsup.config.ts). */
+/** The bundler config of a new lib: it spreads the base that every lib of the repo does. */
 export function renderTsupConfigOfNewLib(): string {
   return renderLines([
     `import base from '../../${repo.paths.tsupBase}'`,

@@ -1,4 +1,3 @@
-/** A text the owner types, kept as a draft by its key. */
 import type { MaybeRefOrGetter } from 'vue'
 import type { WritableComputedRef } from 'vue'
 import { computed } from 'vue'

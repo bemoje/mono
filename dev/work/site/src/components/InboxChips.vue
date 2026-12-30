@@ -1,5 +1,4 @@
 <script setup lang="ts">
-/** The chips of the Inbox and its filter. */
 import { INBOX_CHIPS } from '../utils/inboxRows'
 import ChipBar from './ChipBar.vue'
 import FilterField from './FilterField.vue'
@@ -10,7 +9,7 @@ import { setChip } from '../stores/inboxState'
 import { setWords } from '../stores/inboxState'
 import { filterWords } from '../stores/inboxState'
 
-/** Needs you is marked while anything waits on the owner. */
+// Needs you is marked while anything waits on the owner.
 function countClassOf(id: InboxChip): string {
   if (id === '') {
     return 'mono c-idle'

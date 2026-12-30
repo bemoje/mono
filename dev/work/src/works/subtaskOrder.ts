@@ -1,24 +1,20 @@
-/**
- * Whether a sub agent may start a subtask of its work: the role of its brief's line `Work: <handle>.<role>` names the
- * subtask (`subtask-N`), and it must be the work's stage now, on the model its definition gives it. A build waits for
- * the plan of a work of more than one build; the role `plan` writes it, and is never refused. Any other role is no
- * subtask, and is not judged here. A role of several subtasks (`subtasks-N-M`) is refused.
- */
 import type { WorkDefinition } from './workDefinition'
 import type { WorkStage } from './workStage'
 import { owedNext } from './workStage'
 
-/** What a role names: a subtask, the plan, or several subtasks, which no sub agent does. */
+// No sub agent does several subtasks
 type RoleSubtask =
   { readonly kind: 'subtask'; readonly n: number } | { readonly kind: 'several' } | { readonly kind: 'plan' }
 
-/** The role of the sub agent that writes a work's plan. */
 const PLAN_ROLE = 'plan'
 
 const SUBTASK_ROLE_PATTERN = /^subtask-(\d+)$/
 const SEVERAL_SUBTASKS_ROLE_PATTERN = /^subtasks(-\d+){2,}$/
 
-/** What a role names; none for a role that is no subtask (a reader, a designer). */
+/**
+ * What a role of a brief's line `Work: <handle>.<role>` names; none for a role that is no subtask (a reader, a
+ * designer), which is not judged. A subtask is named `subtask-N`, several `subtasks-N-M`.
+ */
 export function subtaskOfRole(role: string): RoleSubtask | undefined {
   if (role === PLAN_ROLE) {
     return { kind: 'plan' }
@@ -31,8 +27,10 @@ export function subtaskOfRole(role: string): RoleSubtask | undefined {
 }
 
 /**
- * Why a sub agent may not start what `subtask` names of the open work `work`, in one line that says what to do
- * instead; none when it may.
+ * Why a sub agent may not start what `subtask` names of the open work `work`, in one line that says what to do instead;
+ * none when it may. The subtask must be the work's stage now, on the model its definition gives it: a build waits for
+ * the plan of a work of more than one build, and the agent that writes the plan is never refused. A role of several
+ * subtasks is refused.
  */
 export function subtaskRefusal(
   subtask: RoleSubtask,

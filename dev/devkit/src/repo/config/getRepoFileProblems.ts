@@ -15,21 +15,19 @@ import { listRepoFiles } from '../files/listRepoFiles'
 import { untaggedFiles } from '@bemoje/tags/untaggedFiles'
 import upath from 'upath'
 
-/** The tag of the files that git is never to hold. */
+// The tag of the files that git is never to hold
 const TEMP = 'temp'
 
 /**
- * What is wrong with the files of a repo by its tags, each a problem (`ConfigProblem`) that `platform-check` fails on:
+ * What is wrong with the files of a repo by its tags, each a problem that the platform check fails on:
  *
- * - a file that git holds and that has the tag `temp`: a temp file can be deleted at any time, and is never in git;
- * - a file that git holds and that no tag of repo.config.ts takes (those devkit provides explain nothing): every file
+ * - a file that git holds and that is tagged as temporary: a temp file can be deleted at any time, and is never in git;
+ * - a file that git holds and that no tag of the repo config takes (those devkit provides explain nothing): every file
  *   of the repo is to be explained by a tag;
  * - a file that a tag names by its path (no wildcard, no placeholder) and that is not there, unless .gitignore leaves
- *   it out, as the file of one machine (`.claude/settings.local.json`);
+ *   it out, as the file of one machine;
  * - a glob of a place (with a wildcard or a placeholder, and no `**` folder in front, which is of a name anywhere)
  *   that takes no file git holds or does not ignore: the place was moved or is gone.
- *
- * The files git holds are tagged here (`listRepoFiles`, `indexTags`).
  */
 export function getRepoFileProblems(
   config: Pick<RepoConfig, 'tags'>,

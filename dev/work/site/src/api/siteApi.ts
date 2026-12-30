@@ -1,7 +1,3 @@
-/**
- * How the site talks to its server. The token of the run is sent only in a header: never in an address, where it
- * would be kept in the history and in logs.
- */
 import type { SiteAgentTexts } from '../../../src/server/siteFacts'
 import type { SiteFacts } from '../../../src/server/siteFacts'
 import type { SiteGateLog } from '../../../src/server/siteFacts'
@@ -13,19 +9,23 @@ import { jsonOrThrow } from './jsonOrThrow'
 /** How long a request waits for the server before it is given up; the change stream is not given up. */
 export const REQUEST_TIMEOUT_MS = 10_000
 
-/** The token the server put into the page. */
+// The token the server put into the page.
 function pageToken(): string {
   return document.querySelector<HTMLMetaElement>('meta[name=work-token]')?.content ?? ''
 }
 
-/** A request to the API, with the token, given up only when `init.signal` aborts: the change stream reads it. */
+/**
+ * A request to the API, with the token, given up only when its signal aborts: the change stream reads it. The
+ * token is sent only in a header: never in an address, where it would be kept in the history and in logs.
+ */
 export function requestWithToken(path: string, init: RequestInit = {}): Promise<Response> {
   const headers = new Headers(init.headers)
   headers.set(TOKEN_HEADER, pageToken())
   return fetch(path, { ...init, headers, cache: 'no-store' })
 }
 
-/** A request to the API, given up when `init.signal` aborts or after `REQUEST_TIMEOUT_MS`. */
+// A request to the API, given up when its signal aborts or after the time a
+// request waits.
 function timedRequest(path: string, init: RequestInit = {}): Promise<Response> {
   const timeout = AbortSignal.timeout(REQUEST_TIMEOUT_MS)
   return requestWithToken(path, {
@@ -60,7 +60,7 @@ export async function fetchGateLog(point: string | undefined, signal: AbortSigna
   return jsonOrThrow<SiteGateLog>(await timedRequest(`/api/gate-log${query}`, { signal }))
 }
 
-/** A write of the owner's. Throws an `ApiError` with the server's reason when it refused. */
+/** A write of the owner's. Throws with the server's reason when it refused. */
 export async function postWrite(path: string, body: unknown): Promise<unknown> {
   const init = { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }
   return jsonOrThrow<unknown>(await timedRequest(path, init))

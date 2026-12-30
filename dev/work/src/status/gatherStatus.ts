@@ -1,14 +1,3 @@
-/**
- * Everything there is about the work, gathered once: the events, each work and task with its papers, its commits, its
- * gate passes and its agents, a work's subtasks and stage, and the citations of laws that do not stand.
- * ./statusText.ts makes it into `.work/status.md` (./statusFile.ts runs it), ../server/siteFacts.ts into what the
- * console shows.
- *
- * - The commits of a work or task are those whose message names it (`Work: <handle>`, `Task: <handle>`), on any branch.
- * - Which agents are running: ../agents/agentStatus.ts.
- * - Its last news is the newest of its events and of its commits.
- * - A work's definition is in its spec, its stage what it owes next (../works/workStage.ts).
- */
 import type { AgentStatus } from '../agents/agentStatus'
 import type { LastSignOfLife } from '../agents/agentStatus'
 import type { Law } from '../laws/lawBook'
@@ -50,18 +39,20 @@ import { readPaperFile } from '../works/paperJudging'
 import { withPlacedSubtasks } from '../works/commits'
 import { shownWeek } from '../works/shownWeek'
 
-/** What a work and a task have alike in the status. */
+// What a work and a task have alike in the status
 type CommonStatus = {
   readonly agents: readonly AgentStatus[]
-  /** The commits that name it, newest first; a work's with the subtask a `commit-placed` gives one. */
+  // Newest first; a work's with the subtask a `commit-placed` gives one
   readonly commits: readonly Commit[]
-  /** The gate passes run on one of its commits, or on its parent before it was made (../works/gatePasses.ts). */
+  // The gate passes run on one of its commits, or on its parent before it was
+  // made
   readonly gatePasses: readonly GatePass[]
-  /** Its design, its plan and every file of its folder, newest first. */
+  // Its design, its plan and every file of its folder, newest first
   readonly papers: readonly Paper[]
-  /** When the newest thing known about it came in: an event of it, a commit that names it. */
+  // When the newest thing known about it came in: an event of it, a commit that
+  // names it
   readonly newsAt: string
-  /** The files its commits changed, each once (a merge's are left out). */
+  // The files its commits changed, each once (a merge's are left out)
   readonly files: readonly string[]
 }
 
@@ -96,19 +87,27 @@ export type StatusFacts = {
   readonly staleCitations: readonly string[]
 }
 
-/** What gathering the status of each work or task needs. */
+// What gathering the status of each work or task needs
 type Gathering = {
   readonly mainCheckout: string
   readonly events: readonly WrittenEvent[]
   readonly commitsByHandle: ReadonlyMap<string, readonly Commit[]>
   readonly lastSignOfLife: LastSignOfLife
   readonly run: RunGit
-  /** Milliseconds since 1970. */
+  // Milliseconds since 1970
   readonly now: number
 }
 
 /**
- * Everything there is, gathered once: what the status file and the site are made of.
+ * Everything there is about the work, gathered once, which the status file and
+ * the site are made of: the events, each work and task with its papers, its
+ * commits, its gate passes and its agents, a work's subtasks and stage, and the
+ * citations of laws that do not stand.
+ *
+ * - The commits of a work or task are those whose message names it
+ *   (`Work: <handle>`, `Task: <handle>`), on any branch.
+ * - Its last news is the newest of its events and of its commits.
+ * - A work's definition is in its spec, its stage what it owes next.
  */
 export function gatherStatus(
   mainCheckout: string,
@@ -147,7 +146,7 @@ export function gatherStatus(
   }
 }
 
-/** A work with its agents, subtasks, commits, gate passes, papers and stage. */
+// A work with its agents, subtasks, commits, gate passes, papers and stage
 function gatherWorkStatus(work: Work, gathering: Gathering): WorkStatus {
   const { events, mainCheckout } = gathering
   const ownEvents = events.filter((event) => {
@@ -177,7 +176,8 @@ function gatherWorkStatus(work: Work, gathering: Gathering): WorkStatus {
   }
 }
 
-/** A task with its agents, commits, gate passes and papers, and why it may not close yet. */
+// A task with its agents, commits, gate passes and papers, and why it may not
+// close yet
 function gatherTaskStatus(task: Task, gathering: Gathering): TaskStatus {
   const { events } = gathering
   const ownEvents = events.filter((event) => {
@@ -194,7 +194,8 @@ function gatherTaskStatus(task: Task, gathering: Gathering): TaskStatus {
   }
 }
 
-/** What a work and a task have alike in the status, of their own events, commits, agents and papers. */
+// What a work and a task have alike in the status, of their own events,
+// commits, agents and papers
 function commonStatus(
   own: {
     readonly ownEvents: readonly WrittenEvent[]
@@ -225,10 +226,9 @@ function commonStatus(
   }
 }
 
-/**
- * Why an open task may not close as done now: an agent of it is running, or its newest commit has no pass of a gate on
- * it, just before it or on a later commit that holds it, since the task was opened; none when it may.
- */
+// Why an open task may not close as done now: an agent of it is running, or its
+// newest commit has no pass of a gate on it, just before it or on a later
+// commit that holds it, since the task was opened; none when it may
 function taskCloseRefusal(
   of: {
     readonly task: Task
@@ -257,7 +257,7 @@ function taskCloseRefusal(
   return `its newest commit ${sha} has no yarn precommit or yarn prepush that passed on it, just before it or on a later commit that holds it`
 }
 
-/** A work's definition: its spec's; none when it has no spec. */
+// A work's definition: its spec's; none when it has no spec
 function definitionOf(papers: readonly Paper[], work: Work): DefinitionReading | undefined {
   const spec = papers.find((paper) => {
     return paper.path === `${work.folder}/${SPEC_FILE_NAME}`
@@ -276,7 +276,7 @@ function pathsOf(papers: readonly Paper[]): string[] {
   })
 }
 
-/** The papers of a work or task: the files of its folder; none that is hidden. */
+// The papers of a work or task: the files of its folder; none that is hidden
 function readPapers(mainCheckout: string, item: WorkOrTask, run: RunGit): Paper[] {
   return paperPathsOf(mainCheckout, item).flatMap((file) => {
     const paper = readPaperFile(mainCheckout, file, { folder: item.folder, run })
@@ -294,7 +294,8 @@ function readPapers(mainCheckout: string, item: WorkOrTask, run: RunGit): Paper[
   })
 }
 
-/** Each agent's row of `live`: when it was written, and its worktree while that folder is there. */
+// Each agent's activity as last written: when, and its worktree while that
+// folder is there
 function lastSignsOfLife(mainCheckout: string): LastSignOfLife {
   const live = readAllAgentActivity(mainCheckout)
   return (agent) => {
@@ -307,16 +308,17 @@ function lastSignsOfLife(mainCheckout: string): LastSignOfLife {
   }
 }
 
-/** The newest of ISO times of one shape, which sort as texts. */
+// The newest of ISO times of one shape, which sort as texts
 function newestTimestampOf(times: readonly [string, ...string[]]): string {
   return times.reduce((newest, time) => {
     return time > newest ? time : newest
   })
 }
 
-/** The citations of a law that does not stand in the papers of the open works. */
+// The citations of a law that does not stand in the papers of the open works
 function staleCitationsOf(works: readonly WorkStatus[], laws: readonly Law[]): string[] {
-  // Not a closed work's papers: they are history, cited what stood when they were written, and nobody edits them
+  // Not a closed work's papers: they are history, cited what stood when they
+  // were written, and nobody edits them
   const openPapers = works.flatMap((one) => {
     return one.work.closed ? [] : one.papers
   })
@@ -328,7 +330,7 @@ function staleCitationsOf(works: readonly WorkStatus[], laws: readonly Law[]): s
   )
 }
 
-/** The repository on GitHub as the origin's address names it, `owner/name`. */
+// The repository on GitHub as the origin's address names it, `owner/name`
 function githubRepoOf(mainCheckout: string, run: RunGit): string | undefined {
   try {
     const url = run(['remote', 'get-url', 'origin'], mainCheckout).trim()

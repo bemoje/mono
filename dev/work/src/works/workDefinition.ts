@@ -1,15 +1,8 @@
-/**
- * A work's definition: the subtasks its spec names, in order, each in a line `### Subtask N: <title> (<kind>, <model>)`,
- * an owner review `(owner-review)` and a gate `(gate: yarn <gate>)` with no model. A definition is at least one build,
- * then a review, then a `yarn prepush`; an owner review may follow the review, tests the owner review (or the review),
- * a browser check the gate.
- */
 import type { DefinitionLine } from './definitionLines'
 import { GATES } from '../events/writtenEvent'
 import type { Gate } from '../events/writtenEvent'
 import { definitionLines } from './definitionLines'
 
-/** What a subtask is: who does it, and how it is done. */
 const SUBTASK_KINDS = ['build', 'review', 'owner-review', 'tests', 'gate', 'browser-check'] as const
 export type SubtaskKind = (typeof SUBTASK_KINDS)[number]
 
@@ -20,10 +13,16 @@ export type DefinedSubtask = {
   readonly kind: SubtaskKind
   /** The model of its sub agent; none of an owner review and a gate, which no sub agent does. */
   readonly model?: string
-  /** The gate a `gate` runs. */
+  /** The gate that a gate subtask runs. */
   readonly gate?: Gate
 }
 
+/**
+ * The subtasks a work's spec names, in order, each in a line `### Subtask N: <title> (<kind>, <model>)`, an owner
+ * review `(owner-review)` and a gate `(gate: yarn <gate>)` with no model. A definition is at least one build, then a
+ * review, then a `yarn prepush`; an owner review may follow the review, tests the owner review (or the review), a
+ * browser check the gate.
+ */
 export type WorkDefinition = { readonly subtasks: readonly DefinedSubtask[] }
 
 /** A spec's definition, or what keeps it from being one. */
@@ -39,14 +38,14 @@ export const BLANK_SUBTASK_LINES = [
   '### Subtask 4: <title> (gate: yarn prepush)',
 ] as const
 
-/** The kinds a sub agent does, on the model its line names. */
+// The kinds a sub agent does, on the model its line names
 const KINDS_WITH_MODEL: ReadonlySet<string> = new Set(['build', 'review', 'tests', 'browser-check'])
 const MODEL_PATTERN = /^[a-z][\w.-]*$/
-/** A title that ends in what is in parentheses: the title may hold none. */
+// A title that ends in what is in parentheses: the title may hold none
 const TITLE_AND_PARENTHESES_PATTERN = /^([^()]*?)\s*\(([^()]*)\)$/
 const GATE_KIND_PATTERN = /^gate:\s*(.*)$/
 const BLANK_TITLE = '<title>'
-/** The kinds of a definition in their order, each as `kindsInOrder` writes it. */
+// The kinds of a definition in their order, separated by commas
 const ORDER_PATTERN = /^(?:build, )+review, (?:owner-review, )?(?:tests, )?gate: yarn prepush(?:, browser-check)?$/
 const ORDER_FORM = 'build..., review, [owner-review], [tests], gate: yarn prepush, [browser-check]'
 
@@ -67,7 +66,6 @@ export function readDefinition(spec: string): DefinitionReading {
   return problems.length > 0 ? { problems } : { definition: { subtasks } }
 }
 
-/** A subtask's line read: its title, kind, and model or gate. */
 function definedSubtaskOf(line: DefinitionLine): Reading<DefinedSubtask> {
   const [, title = line.rest, inParentheses = ''] = TITLE_AND_PARENTHESES_PATTERN.exec(line.rest) ?? []
   if (!title.trim() || title.includes(BLANK_TITLE)) {
@@ -98,7 +96,6 @@ function isKindWithModel(kind: string): kind is Exclude<SubtaskKind, 'owner-revi
   return KINDS_WITH_MODEL.has(kind)
 }
 
-/** A gate's subtask: `yarn <gate>`, one of `GATES`, and no model. */
 function gateSubtaskOf(line: {
   readonly n: number
   readonly title: string
@@ -121,7 +118,6 @@ function gateSubtaskOf(line: {
     : { value: { n, title, kind: 'gate', gate } }
 }
 
-/** A problem when there is no subtask, or the subtasks are not numbered 1, 2, 3 in order. */
 function numberingProblems(lines: readonly DefinitionLine[]): string[] {
   if (lines.length === 0) {
     return [`no subtask: "${BLANK_SUBTASK_LINES[0]}"`]
@@ -135,13 +131,12 @@ function numberingProblems(lines: readonly DefinitionLine[]): string[] {
   return isInOrder ? [] : [`the subtasks are numbered ${numbers.join(', ')}, not 1 to ${numbers.length} in order`]
 }
 
-/** A problem when the kinds are not in the order of a definition. */
 function orderProblems(subtasks: readonly DefinedSubtask[]): string[] {
   const kinds = kindsInOrder(subtasks)
   return ORDER_PATTERN.test(kinds) ? [] : [`the subtasks are ${kinds}: a definition is ${ORDER_FORM}`]
 }
 
-/** The kinds of the subtasks in their order, a gate with what it runs: `build, review, tests, gate: yarn prepush`. */
+// Such as `build, review, tests, gate: yarn prepush`
 function kindsInOrder(subtasks: readonly DefinedSubtask[]): string {
   return subtasks
     .map((subtask) => {

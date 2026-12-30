@@ -1,5 +1,4 @@
 <script setup lang="ts">
-/** The groups of the Inbox, one table each; a row is an option of the shell's listbox. */
 import { countOf } from '../utils/countOf'
 import { INBOX_GROUPS } from '../utils/inboxRows'
 import type { InboxGroup } from '../utils/inboxRows'
@@ -23,7 +22,8 @@ import { siteFacts } from '../stores/siteData'
 import { useListKeys } from '../composables/useListKeys'
 import { filterWords } from '../stores/inboxState'
 
-/** A group with no row is listed while nothing is typed: the chip's own, else every group but Left open. */
+// A group with no row is listed while nothing is typed: the chip's own, else
+// every group but Left open.
 function isGroupListed(group: InboxGroup, rows: readonly InboxRow[]): boolean {
   if (rows.length > 0) {
     return true

@@ -4,9 +4,9 @@ import { getWorkspaceDependencies } from './getWorkspaceDependencies'
 import { getOrCreate } from '@bemoje/object/getOrCreate'
 
 /**
- * Per workspace, what it depends on (`internal` and `external`, followed through the repo; `node`, its own) and the
- * workspaces that depend on it, directly or through others (`dependents`), sorted. Dependents are found over all
- * workspaces, also when only some are reported.
+ * Per workspace, what it depends on (of the repo and from outside it, followed through the repo; of node, its own) and
+ * the workspaces that depend on it, directly or through others, sorted. Dependents are found over all workspaces, also
+ * when only some are reported.
  */
 export async function createPkgDepsReport(
   /** The package names of the workspaces to report. Default: every workspace. */

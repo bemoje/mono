@@ -1,17 +1,18 @@
-/**
- * The table `agent_texts`: a sub agent's brief and its whole last message, by its ID, for the site: the events keep
- * only the start of the report and nothing of the brief. A session wrote them: they are kept and given back as text,
- * and nothing in them is run. Each is capped at `TEXT_MAX_CHARACTERS`. They go with the agent's row of `live`, a week
- * after it was last written (./liveTable.ts); those of an agent with no row a week after they were.
- */
 import { databaseExists } from './database'
 import { withDatabase } from './database'
 
-/** The most of a brief or a report that is kept: far more than either is. */
+// The most of a brief or a report that is kept: far more than either is
 const TEXT_MAX_CHARACTERS = 256 * 1024
 
+/**
+ * A sub agent's brief and its whole last message, kept for the site: the events
+ * keep only the start of the report and nothing of the brief. A session wrote
+ * them: they are kept and given back as text, and nothing in them is run. Each
+ * is capped. They are deleted with the agent's activity, a week after it was
+ * last written; those of an agent with none, a week after they were.
+ */
 export type AgentTexts = {
-  /** What the lead sent it with: the `prompt` of its `Agent` call. */
+  /** What the lead sent it with: the prompt of the call that started it. */
   readonly brief?: string
   /** Its last message when it stopped, the newest when it stopped more than once. */
   readonly report?: string

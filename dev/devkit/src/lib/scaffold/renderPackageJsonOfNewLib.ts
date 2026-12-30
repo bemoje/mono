@@ -1,7 +1,7 @@
 import repo from '../../../../../repo.config.ts'
 import { renderJson } from './renderJson'
 
-/** The index of a lib, as a path from its folder. */
+// The index of a lib, as a path from its folder
 const INDEX = `${repo.workspace.src}/${repo.workspace.entry.lib}`
 
 /**

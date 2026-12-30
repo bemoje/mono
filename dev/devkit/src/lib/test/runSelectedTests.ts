@@ -3,11 +3,12 @@ import { choosePathsForToolCommandLine } from './choosePathsForToolCommandLine'
 import fs from 'fs-extra'
 import { runVitest } from './runVitest'
 
-/** The run of a gate: what the changes are since, and whether it is debugged. */
+// The run of a gate: what the changes are since, and whether it is debugged
 type TestGate = {
-  /** What the changes are since: `last commit`. */
+  // What the changes are since: `last commit`
   readonly since: string
-  /** With `--debug`: what vitest prints is not held, and how many tests are affected is logged. */
+  // With `--debug`: what vitest prints is not held, and how many tests are
+  // affected is logged
   readonly isDebug: boolean
   readonly logger: RunContext['logger']
 }

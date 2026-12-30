@@ -1,8 +1,8 @@
 import type { LintRun } from './LintRun'
 
-/** What ESLint reported of the files it linted (`lintFilesWithEslint`). */
+/** What ESLint reported of the files it linted. */
 export interface EslintReport extends Pick<LintRun, 'clean' | 'fixed'> {
-  /** The errors left after the fixes, as the `eslint` command prints them. Empty when there are none. */
+  /** The errors left after the fixes, as the lint command prints them. Empty when there are none. */
   errors: string
   /** The warnings, in the same form. */
   warnings: string

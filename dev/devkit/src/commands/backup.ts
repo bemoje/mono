@@ -19,7 +19,8 @@ export async function backupAction({ logger }: RunContextOf<DevkitCommands['back
   )
 }
 
-/** The line of a failed program's stderr that says why, or else the first of the error's message. */
+// The line of a failed program's stderr that says why, or else the first of the
+// error's message
 function reasonOfFailure(error: unknown): string {
   const stderr = error instanceof ExecaError ? [error.stderr].flat().join('\n').split('\n') : []
   const reason = stderr.find((line) => {

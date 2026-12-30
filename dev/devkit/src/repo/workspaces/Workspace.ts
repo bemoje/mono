@@ -14,8 +14,9 @@ import upath from 'upath'
 import { keysOf } from '@bemoje/iter/keysOf'
 import { filterKeys } from '@bemoje/iter/filterKeys'
 
-// The keys and the platforms that the check of the devkit settings accepts are those of the types: one that the type
-// has and the list not, or the other way round, does not compile
+// The keys and the platforms that the check of the devkit settings accepts are
+// those of the types: one that the type has and the list not, or the other way
+// round, does not compile
 const DEVKIT_KEYS = Object.keys({ build: true, platform: true } satisfies Record<keyof DevkitSettings, true>)
 const BUILD_KEYS = keysOf({
   bundleDependencies: true,
@@ -25,7 +26,8 @@ const BUILD_KEYS = keysOf({
   binAliases: true,
 } satisfies Record<keyof AppBuildOptions, true>)
 const PLATFORMS = keysOf({ node: true, neutral: true } satisfies Record<LibPlatform, true>)
-// A name that is a command on every system: no path, no space, and no dot or dash in front
+// A name that is a command on every system: no path, no space, and no dot or
+// dash in front
 const BIN_NAME = /^[a-z0-9][a-z0-9._-]*$/i
 // The field of devkit in a package.json, and its parts, as a problem names them
 const DEVKIT = 'devkit' satisfies keyof WorkspacePackageJson
@@ -33,15 +35,15 @@ const PLATFORM = `${DEVKIT}.${'platform' satisfies keyof DevkitSettings}`
 const BUILD = `${DEVKIT}.${'build' satisfies keyof DevkitSettings}`
 
 /**
- * A workspace of the monorepo: a folder with a package.json that has a name. Create one with
- * `Workspace.read(dirpath)`, or `new Workspace({ path, root, packageJson })`: neither needs another workspace.
+ * A workspace of the monorepo: a folder with a package.json that has a name. Read one from its folder, or make one
+ * from a package.json at hand: neither needs another workspace.
  *
  * A member uses only the workspace's own folder and package.json, and the repo root for paths. What needs other
- * workspaces or a heavy tool stays a function (`getWorkspaces`, `getWorkspaceExports`...).
+ * workspaces or a heavy tool stays a function.
  * Getters read no file; methods read the disk at each call and cache nothing.
  *
- * Every path it gives is a path from the repo root, with forward slashes: `root` is its one absolute path, and
- * `absolute(path)` makes one absolute.
+ * Every path it gives is a path from the repo root, with forward slashes: the repo root is its one absolute path, and
+ * one method makes a path absolute.
  *
  * This file and what it imports must not import typescript or dependency-cruiser: the eslint and vitest configs load
  * this lib on every run.
@@ -49,14 +51,15 @@ const BUILD = `${DEVKIT}.${'build' satisfies keyof DevkitSettings}`
 export class Workspace {
   /** The package name from the workspace's package.json. */
   readonly name: string
-  /** The workspace folder, e.g. 'libs/string'. */
+  /** The workspace folder, from the repo root. */
   readonly path: string
   /**
-   * The folder the workspace is in: that of its kind (`kinds` of repo.config.ts), or whatever folder a `workspaces`
-   * pattern of the root package.json names; for a workspace directly in the repo root, the name of the root's own folder.
+   * The folder the workspace is in: that of its kind, as the repo config declares it, or whatever folder a pattern of
+   * the workspaces of the root package.json names; for a workspace directly in the repo root, the name of the root's
+   * own folder.
    */
   readonly origin: string
-  /** The parsed package.json of the workspace, with the settings of devkit (`WorkspacePackageJson`). */
+  /** The parsed package.json of the workspace, with the settings of devkit. */
   readonly packageJson: WorkspacePackageJson
   /** The repo root, absolute, with forward slashes. */
   readonly root: string
@@ -69,7 +72,7 @@ export class Workspace {
   static read(dirpath: string): Workspace | undefined {
     const absoluteRoot = upath.resolve(getRepoRootDirpath())
     const path = upath.relative(absoluteRoot, upath.resolve(absoluteRoot, dirpath))
-    // Its devkit settings are checked where they are read (`devkitSettings`)
+    // Its settings for devkit are checked where they are read
     const packageJson = fs.readJsonSync(
       upath.join(absoluteRoot, path, repo.workspace.packageJson)
     ) as WorkspacePackageJson
@@ -99,8 +102,8 @@ export class Workspace {
   }
 
   /**
-   * Lib, app or dev: directly in the folder of its kind (`kinds` of repo.config.ts), else undefined. Not by `origin`,
-   * which for a workspace in the root is the root's own folder name.
+   * Lib, app or dev: directly in the folder of its kind, else undefined. Told by the whole path of its folder and not
+   * by the name, which for a workspace in the root is the root's own folder name.
    */
   get kind(): WorkspaceKind | undefined {
     const folder = upath.dirname(this.path)
@@ -120,7 +123,7 @@ export class Workspace {
     return this.packageJson.private === true
   }
 
-  /** The folder that holds its source: 'libs/string/src'. */
+  /** The folder that holds its source. */
   get srcDir(): string {
     return upath.join(this.path, repo.workspace.src)
   }
@@ -140,17 +143,17 @@ export class Workspace {
     return upath.join(this.path, repo.workspace.packageJson)
   }
 
-  /** The dist folder in its own folder: where a build is made and checked before it moves to `distDir`. */
+  /** The dist folder in its own folder: where a build is made and checked before it is moved as the finished one. */
   get buildDir(): string {
     return upath.join(this.path, repo.workspace.build)
   }
 
-  /** The folder of its finished build: `.dist/<path>`. */
+  /** The folder of its finished build: its path, in the dist folder of the repo. */
   get distDir(): string {
     return upath.join(repo.paths.dist, this.path)
   }
 
-  /** Its entry file, by its kind (`workspace.entry` of repo.config.ts): that of a lib when it has none. */
+  /** Its entry file, by its kind as the repo config declares it: that of a lib when it has none. */
   get entryPoint(): string {
     return upath.join(this.srcDir, repo.workspace.entry[this.kind ?? 'lib'])
   }
@@ -161,7 +164,7 @@ export class Workspace {
   }
 
   /**
-   * The `devkit` field of its package.json (`DevkitSettings`), checked. It never throws: an unknown key or a value of
+   * What its package.json sets for devkit, checked. It never throws: an unknown key or a value of
    * the wrong form is left out, and is a problem that names the workspace and the key.
    */
   get devkitSettings(): { settings: DevkitSettings; problems: ConfigProblem[] } {
@@ -170,7 +173,8 @@ export class Workspace {
     const problem = (key: string, text: string) => {
       return problems.push({ file, key, message: `${file} (${this.name}): ${text}` })
     }
-    // The known keys of an object, each unknown one a problem. Undefined when it is not an object.
+    // The known keys of an object, each unknown one a problem. Undefined when
+    // it is not an object.
     const objectAt = (
       value: unknown,
       key: string,
@@ -244,7 +248,7 @@ export class Workspace {
     return { settings, problems }
   }
 
-  /** The platform it declares in `devkit.platform`, or undefined, with the problems of that part (`devkitSettings`). */
+  /** The platform it declares, or undefined, with the problems of that part of its settings. */
   get platform(): { platform: LibPlatform | undefined; problems: ConfigProblem[] } {
     const { settings, problems } = this.devkitSettings
     return {
@@ -255,7 +259,7 @@ export class Workspace {
     }
   }
 
-  /** How an app is built (`devkit.build`), with defaults for what is not set, and the problems of that part. */
+  /** How an app is built, with defaults for what is not set, and the problems of that part of its settings. */
   get buildOptions(): { options: AppBuildOptions; problems: ConfigProblem[] } {
     const { settings, problems } = this.devkitSettings
     const build = settings.build ?? {}

@@ -5,23 +5,24 @@ import type { Workspace } from '../workspaces/Workspace'
 import upath from 'upath'
 import { getOrCreate } from '@bemoje/object/getOrCreate'
 
-// What is not a use of a file of a lib, by tag: the owner's reading of "real use"
+// What is not a use of a file of a lib, by tag: what the owner reads as a real
+// use
 const NOT_USE_BY_OWN_LIB = ['testsFolder', 'example', 'benchmark', 'temp'] as const
 const NOT_USE_BY_ANYONE = ['playground'] as const
 
 /**
- * Which exports of the libs nothing uses, by the import graph of the repo. An export is a file of a lib's src/ or
- * src/types/ (one name, the name of the file), so it is used when a file imports that file: by its subpath
- * (`@bemoje/lib/name`), by a relative path, or through the index of the lib (`@bemoje/lib`), where the names taken from
- * the index are the files used (`import *` and `export *` take all). Type-only imports and dynamic imports count.
+ * Which exports of the libs nothing uses, by the import graph of the repo. An export is a source or type file of a lib
+ * (one name, the name of the file), so it is used when a file imports that file: by its subpath, by a relative path, or
+ * through the index of the lib, where the names taken from the index are the files used (`import *` and `export *` take
+ * all). Type-only imports and dynamic imports count.
  *
  * Not a use: the index of the lib (it re-exports all), what is in the tests folder of the lib itself (a test of another
  * workspace is a use), an example, benchmark or temp file of the lib itself, and anything in the playground.
  *
- * Each lib gives its exports that are used by nothing, and its dead files: its internal files (a subfolder of src/
- * other than types/), and for an app or a dev workspace all its files, that nothing uses but what is not a use, or
- * other dead files: found from the files that are used, so a cycle of dead files is found. An entry and a
- * file named by path (`isNamedByPath`) is used.
+ * Each lib gives its exports that are used by nothing, and its dead files: its internal files (in a subfolder of the
+ * source other than that of the types), and for an app or a dev workspace all its files, that nothing uses but what is
+ * not a use, or other dead files: found from the files that are used, so a cycle of dead files is found. An entry and a
+ * file named by path is used.
  */
 export function findUnusedExports(input: FindUnusedExportsInput): UnusedExports[] {
   const {
@@ -142,7 +143,8 @@ export function findUnusedExports(input: FindUnusedExportsInput): UnusedExports[
     const isEntry = new Set(entries)
     const candidates = candidatesOf.get(lib)!
     const isOfCandidates = new Set(candidates)
-    // Live: named outside the imports, or used by what is not an internal file of the lib, or by a live file
+    // Live: named outside the imports, or used by what is not an internal file
+    // of the lib, or by a live file
     const live = new Set(
       candidates.filter((file) => {
         return (

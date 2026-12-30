@@ -1,29 +1,26 @@
 import ts from 'typescript'
 
-/** What the top-level statements of a module export, by name (`readTopLevelExports`). */
 interface TopLevelExports {
-  /**
-   * Each name it exports, with whether it is a value or a type only. A name that is both (a const and a type of one
-   * name, a class and an interface merged into it) is one name, a value.
-   */
+  // Each name it exports, with whether it is a value or a type only. A name
+  // that is both (a const and a type of one name, a class and an interface
+  // merged into it) is one name, a value.
   names: Map<string, 'value' | 'type'>
-  /** Whether it has a default export: `export default`, `export =` or `export { x as default }`. */
+  // `export default`, `export =` or `export { x as default }`
   hasDefault: boolean
-  /**
-   * The name in the module that the default export is of: `foo` of `export default foo`, `export { foo as default }`
-   * and `export default function foo() {}`. Undefined when there is no default export, or it is of no name of the
-   * module: an expression, an anonymous function or class, `export =`, or a default re-exported from another module.
-   */
+  // The name in the module that the default export is of, in each of the forms
+  // that name one. Undefined when there is no default export, or it is of no
+  // name of the module: an expression, an anonymous function or class,
+  // `export =`, or a default re-exported from another module.
   defaultOf: string | undefined
-  /** Whether it has an `export * from`, whose names only the module it is from knows. */
+  // An `export * from`, whose names only the module it is from knows
   hasExportStar: boolean
 }
 
 /**
  * Reads what a module exports from its top-level statements, with the TypeScript parser and no type checker, so that
- * it is fast and needs no program of the files around it. What it cannot know without one, it takes as written:
- * `export { a }` and `export { a } from './x'` export `a` as a value, and `export type { A }` or `export { type A }`
- * as a type. A namespace counts as a value.
+ * it is fast and needs no program of the files around it. What it cannot know without one, it takes as written: a name
+ * listed in the braces of an export, from another module or not, is a value, and a type where the word `type` is on it
+ * or on the statement. A namespace counts as a value.
  */
 export function readTopLevelExports(code: string): TopLevelExports {
   const source = ts.createSourceFile('module.ts', code, ts.ScriptTarget.Latest, false, ts.ScriptKind.TS)
@@ -46,16 +43,13 @@ export function readTopLevelExports(code: string): TopLevelExports {
   return exports
 }
 
-/** Records a default export, of a name of the module or of none. */
 function setDefault(exports: TopLevelExports, of: string | undefined): void {
   exports.hasDefault = true
   exports.defaultOf = of
 }
 
-/**
- * Records a name the module exports, or its default export. A name is a value once any declaration of it is:
- * overloads, and a type beside a value of its name, are one name.
- */
+// Also takes a default export. A name is a value once any declaration of it is:
+// overloads, and a type beside a value of its name, are one name.
 function add(exports: TopLevelExports, name: string, kind: 'value' | 'type', of?: string): void {
   if (name === 'default') {
     setDefault(exports, of)
@@ -64,7 +58,6 @@ function add(exports: TopLevelExports, name: string, kind: 'value' | 'type', of?
   }
 }
 
-/** Reads `export * from`, `export * as ns from`, and a list of names, from another module or of this one. */
 function readExportDeclaration(statement: ts.ExportDeclaration, exports: TopLevelExports): void {
   const clause = statement.exportClause
   if (!clause) {
@@ -72,7 +65,8 @@ function readExportDeclaration(statement: ts.ExportDeclaration, exports: TopLeve
   } else if (ts.isNamespaceExport(clause)) {
     add(exports, clause.name.text, statement.isTypeOnly ? 'type' : 'value')
   } else {
-    // What `export { foo as default }` is of: a name of this module, unless it is re-exported from another
+    // What `export { foo as default }` is of: a name of this module, unless it
+    // is re-exported from another
     const local = !statement.moduleSpecifier
     for (const element of clause.elements) {
       const kind = statement.isTypeOnly || element.isTypeOnly ? 'type' : 'value'
@@ -81,7 +75,6 @@ function readExportDeclaration(statement: ts.ExportDeclaration, exports: TopLeve
   }
 }
 
-/** Reads a declaration with the `export` keyword, and nothing of any other statement. */
 function readExportedStatement(statement: ts.Statement, exports: TopLevelExports, source: ts.SourceFile): void {
   const modifiers = (ts.canHaveModifiers(statement) && ts.getModifiers(statement)) || []
   const has = (kind: ts.SyntaxKind) => {
@@ -89,7 +82,8 @@ function readExportedStatement(statement: ts.Statement, exports: TopLevelExports
       return modifier.kind === kind
     })
   }
-  // A function or class without a name is not valid code: the parser gives it no name, or an empty one
+  // A function or class without a name is not valid code: the parser gives it
+  // no name, or an empty one
   const nameOf = () => {
     return ts.getNameOfDeclaration(statement as ts.DeclarationStatement)?.getText(source)
   }
@@ -108,7 +102,8 @@ function readExportedStatement(statement: ts.Statement, exports: TopLevelExports
   } else if (ts.isInterfaceDeclaration(statement) || ts.isTypeAliasDeclaration(statement)) {
     add(exports, statement.name.text, 'type')
   } else {
-    // A function, class, enum, namespace or `export import`, which exports nothing without a name
+    // A function, class, enum, namespace or `export import`, which exports
+    // nothing without a name
     const name = nameOf()
     if (name) {
       add(exports, name, 'value')
@@ -116,7 +111,7 @@ function readExportedStatement(statement: ts.Statement, exports: TopLevelExports
   }
 }
 
-/** The names a declaration of a variable binds: one, or each of a destructuring, at any depth. */
+// One name, or each of a destructuring, at any depth
 function namesIn(name: ts.BindingName): string[] {
   return ts.isIdentifier(name)
     ? [name.text]

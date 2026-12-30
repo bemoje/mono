@@ -1,6 +1,6 @@
 import { getOrCreate } from '@bemoje/object/getOrCreate'
 
-/** The files that import each file directly: the imports of `getImportDependencyGraph`, turned around. */
+/** The files that import each file directly: what each file imports, turned around. */
 export function getImportDependentsGraph(
   imports: ReadonlyMap<string, readonly string[]>
 ): Map<string, Set<string>> {

@@ -14,11 +14,6 @@ import { siteFacts } from '../stores/siteData'
 import { timeText } from '../utils/times'
 import { whoWords } from '../utils/settlements'
 
-/**
- * What a row of a work or a task that is no agent and no paper says in the whole pane: a subtask (its commits, what
- * holds it up), a commit (its subtask, its files, where to read it), an event (its fields, by its own names, as Activity
- * says them), what is for Claude, and an agent's dispatch that nobody has joined yet.
- */
 const props = defineProps<{ row: WorkRow }>()
 
 const thing = computed(() => {
@@ -42,13 +37,13 @@ const dispatch = computed(() => {
   return sent?.type === 'agent-dispatched' ? sent : undefined
 })
 
-/** The subtasks of the work in view; a task has none. */
+// The subtasks of the work in view; a task has none.
 const subtasksInView = computed(() => {
   const item = workInView.value
   return item?.kind === 'work' ? item.subtasks : []
 })
 
-/** The commits that carry the subtask, as the work holds them. */
+// The commits that carry the subtask, as the work holds them.
 const subtaskCommits = computed(() => {
   return (subtask.value?.commits ?? []).flatMap((sha) => {
     const found = workInView.value?.commits.find((one) => {
@@ -58,7 +53,8 @@ const subtaskCommits = computed(() => {
   })
 })
 
-/** The subtask a commit names: none named, none by its own word, or one of the definition. */
+// The subtask a commit names: none named, none by its own word, or one of the
+// definition.
 const commitSubtask = computed(() => {
   const named = commit.value?.subtask
   const title = subtasksInView.value.find((one) => {
@@ -67,7 +63,7 @@ const commitSubtask = computed(() => {
   return { n: typeof named === 'number' ? named : undefined, title, isNoneBySaying: named === 'none' }
 })
 
-/** Why a commit is of no subtask: a merge, its own word, or it names none. */
+// Why a commit is of no subtask: a merge, its own word, or it names none.
 const noSubtaskWords = computed(() => {
   if (commit.value?.merge) {
     return 'A merge: no subtask.'
@@ -80,7 +76,7 @@ const githubUrl = computed(() => {
   return repo && commit.value ? `https://github.com/${repo}/commit/${commit.value.sha}` : undefined
 })
 
-/** The event's fields, less the one its row already says as its title. */
+// The event's fields, less the one its row already says as its title.
 const fields = computed(() => {
   const all = event.value && siteFacts.value ? eventFieldsShown(event.value, siteFacts.value) : []
   return all.filter((field) => {

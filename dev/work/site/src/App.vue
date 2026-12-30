@@ -43,7 +43,8 @@ import { showOverlay } from './stores/placeState'
 import { useKeys } from './composables/useKeys'
 import { watchEffect } from 'vue'
 
-/** What a place puts into the shell: its tools over the list, the list, the pane, the keys it hints. */
+// What a place puts into the shell: its tools over the list, the list, the
+// pane, the keys it hints.
 type PlaceViews = {
   readonly tools?: Component
   readonly list: Component
@@ -51,7 +52,6 @@ type PlaceViews = {
   readonly keys: Component
 }
 
-/** The views of each place. */
 const VIEWS_OF_PLACE: Readonly<Record<Place, PlaceViews>> = {
   inbox: { tools: InboxChips, list: InboxList, pane: InboxPane, keys: InboxKeyHints },
   tasks: { tools: RosterTools, list: RosterList, pane: RosterPane, keys: RosterKeyHints },
@@ -118,7 +118,8 @@ onUnmounted(() => {
   }
 })
 
-/** The server was started again, with a new token that only a new page has. What is typed in a form is kept (`drafts`). */
+// The server was started again, with a new token that only a new page has. What
+// is typed in a form is kept as a draft.
 function reloadPage(): void {
   window.location.reload()
 }

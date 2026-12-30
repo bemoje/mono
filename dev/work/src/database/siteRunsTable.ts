@@ -1,10 +1,10 @@
-/**
- * The table `site_runs`: the servers of the site, a row a port, written by `yarn work serve` and removed as it ends
- * (../server/recordSiteRunUntilExit.ts). One that was killed leaves its row, so a row alone does not say it runs.
- */
 import { databaseExists } from './database'
 import { withDatabase } from './database'
 
+/**
+ * A server of the site: a row a port, written while it serves and removed as it
+ * ends. One that was killed leaves its row, so a row alone does not say it runs.
+ */
 export type SiteRun = {
   readonly port: number
   /** The process of the server. */

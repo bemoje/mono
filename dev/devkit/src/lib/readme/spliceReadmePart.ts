@@ -1,9 +1,8 @@
 import { readmePartTags } from './readmePartTags'
 
 /**
- * Puts `content` into a README in place of what is between the tags of the part `name` (`readmePartTags`), and nothing
- * else of it changes. A part is a block, with an empty line before and after it, or, when its tags stand in one line,
- * a part of that line.
+ * Puts `content` into a README in place of what is between the tags of the part `name`, and nothing else of it changes.
+ * A part is a block, with an empty line before and after it, or, when its tags stand in one line, a part of that line.
  *
  * @throws If a tag is missing, or the end tag comes before the start tag, or `content` has more than one line
  * where the part is in a line.

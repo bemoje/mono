@@ -1,9 +1,4 @@
 <script setup lang="ts">
-/**
- * The pane of Tasks and of Works: the selected work or task, its head, what else it says and its lists; a row of
- * them in the whole pane (each keyed by what it shows, so another row is another pane), or the form that closes it.
- * The pane's keys are here: they move the cursor of its lists while the keys are in the pane (`workPaneState`).
- */
 import AgentPane from './AgentPane.vue'
 import CloseWorkForm from './CloseWorkForm.vue'
 import PaperPane from './PaperPane.vue'
@@ -35,7 +30,8 @@ import { useKeys } from '../composables/useKeys'
 import { useListKeys } from '../composables/useListKeys'
 import { workInView } from '../stores/workPaneState'
 
-/** Why no work or task is selected: the words after `/` leave none, or there is none this week. */
+// Why no work or task is selected: the words after / leave none, or there is
+// none this week.
 const noneSelectedWords = computed(() => {
   const words = filterWords.value.trim()
   return words

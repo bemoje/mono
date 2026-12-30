@@ -4,7 +4,8 @@ import { createConnection } from 'node:net'
 import { isProcessAlive } from '../gates/processAlive'
 import { readSiteRuns } from '../database/siteRunsTable'
 
-/** Windows takes seconds to refuse a connection to a port nothing listens on: this bounds the wait. */
+// Windows takes seconds to refuse a connection to a port nothing listens on:
+// this bounds the wait
 const ANSWER_WAIT_MS = 400
 
 export type SiteProbe = {

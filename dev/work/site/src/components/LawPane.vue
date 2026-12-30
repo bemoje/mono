@@ -4,8 +4,6 @@ import LawReading from './LawReading.vue'
 import LawRepealPane from './LawRepealPane.vue'
 import LawSituationPane from './LawSituationPane.vue'
 import { paneForm } from '../stores/lawFormState'
-
-/** The pane of Laws: the form that is open, else the selected law read whole. */
 </script>
 
 <template>

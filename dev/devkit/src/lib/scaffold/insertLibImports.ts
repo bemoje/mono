@@ -4,8 +4,8 @@ import ts from 'typescript'
 
 /**
  * Adds the import of each candidate that the source uses and does not have: its name stands in it as an identifier
- * of its own (`identifiersOf`), and it neither imports nor declares it. The new statements go in order of their names
- * after the last import, or at the top when there is none. The rest of the source is kept as it is.
+ * of its own, and it neither imports nor declares it. The new statements go in order of their names after the last
+ * import, or at the top when there is none. The rest of the source is kept as it is.
  *
  * @returns The source, and the candidates it was given.
  */
@@ -44,7 +44,7 @@ function insertAt(source: string, offset: number, text: string): string {
   return source.slice(0, offset) + text + source.slice(offset)
 }
 
-/** The offset where the line ends, before its line break. */
+// The offset where the line ends, before its line break
 function endOfLine(source: string, offset: number): number {
   const newline = source.indexOf('\n', offset)
   if (newline === -1) {

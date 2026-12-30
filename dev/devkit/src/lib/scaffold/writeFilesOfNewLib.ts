@@ -4,8 +4,8 @@ import { runNpmBin } from '@bemoje/run/runNpmBin'
 import upath from 'upath'
 
 /**
- * Writes the files of a new lib (`renderFilesOfNewLib`), then formats them with prettier, in place, as prettier-check
- * checks them: JSON.stringify does not lay out JSON the way prettier does (an array of one path on one line).
+ * Writes the files of a new lib, then formats them with prettier, in place, as the format check of the gate checks them:
+ * JSON.stringify does not lay out JSON the way prettier does (an array of one path on one line).
  *
  * @throws If prettier fails, with what it wrote.
  */
@@ -24,7 +24,7 @@ export async function writeFilesOfNewLib(
   )
 }
 
-/** Run in the repo root, whose ignore files prettier reads from there. */
+// Run in the repo root, whose ignore files prettier reads from there
 async function formatWithPrettier(filepaths: readonly string[]): Promise<void> {
   const { failed, all } = await runNpmBin(
     'prettier',

@@ -6,7 +6,10 @@ import type { WrittenEvent } from './writtenEvent'
 export type Settlement = {
   readonly at: string
   readonly by: WrittenEvent['by']
-  /** As a `settled` says it, as a work or a task closed (`done`, `given-up`), or `repealed` (a law). */
+  /**
+   * As the settling event says it, as a work or a task closed (`'done'`,
+   * `'given-up'`), or `'repealed'` (a law).
+   */
   readonly how: SettledHow | CloseOutcome | 'repealed'
   readonly answer?: string
 }
@@ -22,7 +25,7 @@ export class AlreadySettledError extends Error {
 }
 
 /**
- * What a `settled`, a `work-closed` or a `task-closed` event says of the thing it settled.
+ * What the event that settled a thing, or closed a work or a task, says of it.
  *
  * @throws A TypeError for an event of another type.
  */

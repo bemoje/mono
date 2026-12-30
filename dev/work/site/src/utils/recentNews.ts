@@ -1,4 +1,3 @@
-/** What came in last, as the top bar and the Inbox say it: the question last answered, the agent that last reported. */
 import type { SiteAgent } from '../../../src/server/siteFacts'
 import type { SiteEventOf } from '../../../src/server/siteFacts'
 import type { SiteFacts } from '../../../src/server/siteFacts'

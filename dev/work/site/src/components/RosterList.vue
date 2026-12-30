@@ -1,5 +1,4 @@
 <script setup lang="ts">
-/** The groups of the Tasks list and of the Works list, one table each; a row is an option of the shell's listbox. */
 import ListRow from './ListRow.vue'
 import { ROSTER_GROUPS } from '../utils/rosterRows'
 import { computed } from 'vue'

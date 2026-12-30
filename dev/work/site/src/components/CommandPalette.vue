@@ -22,18 +22,17 @@ import { useKeys } from '../composables/useKeys'
 import { useScrollToRow } from '../composables/useScrollToRow'
 import { markedWords } from '../stores/paletteState'
 
-/**
- * Search or do (Ctrl K), in the console's dialog: one box over any place. The field keeps the focus, and the keys
- * work from it: the arrows choose, Enter goes or does, Tab narrows the kind, Esc closes. The list is a listbox the
- * field owns (`aria-activedescendant`); a result is drawn as text with its matched part in bold, never as markup.
- */
+// The field keeps the focus and the keys work from it; the listbox is the
+// field's own. A result is drawn as text with its matched part in bold, never
+// as markup.
 const emit = defineEmits<{ close: [] }>()
 
 function optionElementId(id: string): string {
   return `pal-${encodeURIComponent(id)}`
 }
 
-/** What is marked in an item: the words of the query, but in what the server found, the whole phrase it looked for. */
+// What is marked in an item: the words of the query, but in what the server
+// found, the whole phrase it looked for.
 function needlesOf(one: PaletteItem): readonly string[] {
   return one.kind === 'paper' || one.kind === 'file' ? [markedPhrase.value] : markedWords.value
 }

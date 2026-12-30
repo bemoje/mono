@@ -1,9 +1,3 @@
-/**
- * The table `live`: what each agent running is doing, one row an agent (../agents/agentActivity.ts makes it). It changes
- * every few seconds, far more often than an event is recorded, so it has a table of its own. An agent's row is written
- * only by the hook that runs for that agent's own tool calls (../hooks/agentToolCall.ts). A row not written for a
- * week goes, and with it the agent's texts (./agentTextsTable.ts) and what it did (./agentDidsTable.ts).
- */
 import type { AgentActivity } from '../agents/agentActivity'
 import type { DatabaseSync } from 'node:sqlite'
 import { activityAfterSave } from '../agents/agentActivity'
@@ -12,7 +6,7 @@ import { daysToMs } from '@bemoje/date/daysToMs'
 import { inWriteTransaction } from './database'
 import { withDatabase } from './database'
 
-/** A row not written for this long is deleted. */
+// A row not written for this long is deleted
 const ACTIVITY_KEPT_MS = daysToMs(7)
 
 /** An agent's row as it was last written, or none. */
@@ -41,8 +35,11 @@ export function readAllAgentActivity(mainCheckout: string): Record<string, Agent
 }
 
 /**
- * Saves an agent's row as `activityAfterSave` makes it of the row before and the one given, and deletes every row not
- * written for a week before `now`, with the texts and doings of the agents that have none.
+ * Saves what an agent is doing, made of its row before and the one given, and
+ * deletes every row not written for a week before `now`, with the texts and
+ * doings of the agents that have none. It changes every few seconds, far more
+ * often than an event is recorded, so it has a table of its own. An agent's row
+ * is written only by the hook that runs for that agent's own tool calls.
  */
 export function saveAgentActivityAndPrune(
   mainCheckout: string,
@@ -67,14 +64,12 @@ function selectActivity(db: DatabaseSync, agent: string): AgentActivity | undefi
 }
 
 function parseActivityRow(row: Record<string, unknown>): AgentActivity {
-  // The cast holds because only `saveAgentActivityAndPrune` writes a row, of an `AgentActivity`
+  // The cast holds because a row is only ever written from an agent's activity
   return JSON.parse(String(row.entry)) as AgentActivity
 }
 
-/**
- * Deletes the rows written before `oldest` (ISO), and the texts and doings kept before it of every agent that has no
- * row: it went, or never had one.
- */
+// Deletes the rows written before `oldest` (ISO), and the texts and doings kept
+// before it of every agent that has no row: it went, or never had one
 function deleteOldActivityTextsAndDids(db: DatabaseSync, oldest: string): void {
   db.prepare("DELETE FROM live WHERE json_extract(entry, '$.at') < ?").run(oldest)
   db.prepare('DELETE FROM agent_texts WHERE at < ? AND agent NOT IN (SELECT agent FROM live)').run(oldest)

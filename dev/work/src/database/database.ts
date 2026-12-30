@@ -1,16 +1,13 @@
-/**
- * The database of the work, `.work/work.db` in the main checkout: SQLite, through node's own
- * `node:sqlite`. The commands, the hooks and the server each open it, do one thing and close it, so several write at
- * once: the journal is a write-ahead log, a writer waits for another up to `BUSY_TIMEOUT_MS`, and what belongs together is
- * one transaction. Only this folder opens it: one file a table.
- */
 import { DatabaseSync } from 'node:sqlite'
 import { STATE_FOLDER } from '../stateFolder'
 import fs from 'node:fs'
 import path from 'node:path'
 import { toError } from '@bemoje/fn/toError'
 
-/** The database file, relative to the main checkout. */
+/**
+ * The database file, relative to the main checkout. Only the database code opens
+ * it: one file a table.
+ */
 export const DATABASE_FILE = `${STATE_FOLDER}/work.db`
 
 /** How long one that waits for another's write waits. */
@@ -70,8 +67,11 @@ export function databaseExists(mainCheckout: string): boolean {
 }
 
 /**
- * Opens the database of the main checkout, gives it to `work`, and closes it. Makes the folder and the tables when
- * they are not there.
+ * Opens the database of the main checkout, gives it to `work`, and closes it.
+ * Makes the folder and the tables when they are not there. The commands, the
+ * hooks and the server each do one thing with it and close it, so several write
+ * at once: the journal is a write-ahead log, a writer waits for another, and
+ * what belongs together is one transaction.
  */
 export function withDatabase<T>(mainCheckout: string, work: (db: DatabaseSync) => T): T {
   fs.mkdirSync(path.join(mainCheckout, STATE_FOLDER), { recursive: true })

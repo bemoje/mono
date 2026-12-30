@@ -1,4 +1,3 @@
-/** One text fetched on request, as a plain state; a fetch that is replaced or outlived by its component is given up. */
 import type { Ref } from 'vue'
 import { failureWords } from '../api/requestFailure'
 import { onBeforeUnmount } from 'vue'
@@ -11,8 +10,8 @@ export type Loaded<Value> =
   | { readonly state: 'failed'; readonly said: string }
 
 /**
- * `load` fetches one value; a later `load`, or the component going away, aborts the one before, so an answer that
- * comes late never shows: not for another row, and not for another try.
+ * Fetches one value at a time on request, as a plain state. A later request, or the component going away, aborts
+ * the one before, so an answer that comes late never shows: not for another row, and not for another try.
  */
 export function useLoaded<Value>(): {
   loaded: Ref<Loaded<Value>>

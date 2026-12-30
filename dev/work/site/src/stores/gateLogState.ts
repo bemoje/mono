@@ -1,8 +1,3 @@
-/**
- * The gate log pane: while it follows, it asks the server for what is new after the point it has, `POLL_MS` after each
- * answer, and stops asking when it is stopped. It keeps the last `TEXT_KEPT_MAX` characters of the log, from a whole
- * line, and drops the front as it grows.
- */
 import { failureWords } from '../api/requestFailure'
 import { fetchGateLog } from '../api/siteApi'
 import { isRequestFailure } from '../api/requestFailure'
@@ -31,7 +26,11 @@ function lastLines(text: string): string {
   return cut.slice(cut.indexOf('\n') + 1)
 }
 
-/** Follows the newest gate log until the returned function is called. */
+/**
+ * Follows the newest gate log until the returned function is called: it asks for what is new after the point it
+ * has, a while after each answer. Of a long log it keeps the end, from a whole line, and drops the front as it
+ * grows.
+ */
 export function followGateLog(): () => void {
   const stopping = new AbortController()
   let timer: ReturnType<typeof setTimeout> | undefined

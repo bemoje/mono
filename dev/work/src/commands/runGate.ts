@@ -1,9 +1,3 @@
-/**
- * `yarn work gate <gate> [flags...]`, which the scripts `precommit`, `prepush` and `prepublish` of the root
- * package.json are: runs `scripts/<gate>.sh` of the checkout with the flags, its output and its exit code, and records
- * in the database of the main checkout that the gate runs and how it ended (../database/gateRunsTable.ts). A run that
- * cannot be recorded still runs.
- */
 import type { Gate } from '../events/writtenEvent'
 import type { IsAlive } from '../gates/gateRuns'
 import type { RunGit } from '../git/runGit'
@@ -27,7 +21,7 @@ export type StartedScript = { readonly ended: Promise<ScriptEnd>; readonly stop:
 /** Calls `onSignal` at each signal that stops a gate, until the returned function is called. */
 export type ListenForStops = (onSignal: (signal: NodeJS.Signals) => void) => () => void
 
-/** What `runGate` starts, asks and records with: the defaults are the real ones. */
+/** What a gate run starts, asks and records with: the defaults are the real ones. */
 export type GateHow = {
   readonly run: RunGit
   /** Starts the script in `cwd`, its stdio this process's. */
@@ -39,15 +33,19 @@ export type GateHow = {
   readonly warn: (text: string) => void
 }
 
-/** Ctrl+C, a kill and a closed terminal. */
+// Ctrl+C, a kill and a closed terminal
 const STOP_SIGNALS = ['SIGINT', 'SIGTERM', 'SIGHUP'] as const
 const USAGE_EXIT_CODE = 2
 const SIGNAL_EXIT_CODE_BASE = 128
 const GATE_USAGE = `usage: yarn work gate <${GATES.join(' | ')}> [-q | --quiet] [--no-color] [--debug]`
 
 /**
- * Runs the gate named `word` with `flags`, as the module's head says, and gives the exit code to end with: the
- * script's, or as a shell gives it for a signal (130 for SIGINT); 2 for a word that is no gate.
+ * Runs the script of the gate named `word` in the checkout with `flags`, its output and its exit code, and records in
+ * the database of the main checkout that the gate runs and how it ended. A run that cannot be recorded still runs. The
+ * gate scripts of the root package run through this.
+ *
+ * Gives the exit code to end with: the script's, or as a shell gives it for a signal (130 for SIGINT); 2 for a word
+ * that is no gate.
  */
 export async function runGate(word: string, flags: readonly string[], how: GateHow = REAL_HOW): Promise<number> {
   const gate = GATES.find((one) => {
@@ -72,14 +70,14 @@ export async function runGate(word: string, flags: readonly string[], how: GateH
 type SaveEnd = (end: { readonly exitCode?: number }) => void
 
 type GateWhere = {
-  /** The root of the checkout it runs in. */
+  // The root of the checkout it runs in
   readonly checkout: string
-  /** None when git cannot say: then it is not recorded. */
+  // None when git cannot say: then the run is not recorded
   readonly mainCheckout?: string
   readonly branch?: string
 }
 
-/** The checkout, its main checkout and its branch, as git says them; the working folder when git cannot say. */
+// The working folder stands for the checkout when git cannot say
 function whereGateRuns(gate: Gate, how: GateHow): GateWhere {
   const cwd = process.cwd()
   const where = recordedOrWarned(gate, how, () => {
@@ -90,7 +88,7 @@ function whereGateRuns(gate: Gate, how: GateHow): GateWhere {
   return where ?? { checkout: cwd }
 }
 
-/** Saves the start of the run and gives how to save its end, once: an exit code, or none when it was stopped. */
+// Gives how to save the end, once: an exit code, or none when it was stopped
 function saveStart(gate: Gate, where: GateWhere, how: GateHow): SaveEnd {
   const { mainCheckout, checkout, branch } = where
   if (mainCheckout === undefined) {
@@ -112,10 +110,8 @@ function saveStart(gate: Gate, where: GateWhere, how: GateHow): SaveEnd {
   }
 }
 
-/**
- * Starts the script and waits for its end. A stop signal saves the run as stopped and is sent on to the script, but
- * for Ctrl+C: the terminal sent that to the script too.
- */
+// A stop signal saves the run as stopped and is sent on to the script, but for
+// Ctrl+C: the terminal sent that to the script too
 async function runScript(
   gate: Gate,
   run: { readonly flags: readonly string[]; readonly checkout: string; readonly saveEnd: SaveEnd },
@@ -135,12 +131,13 @@ async function runScript(
   }
 }
 
-/** What `record` gives, or none when it throws: the gate runs whether or not it is recorded. */
+// None when it throws: the gate runs whether or not it is recorded
 function recordedOrWarned<T>(gate: Gate, how: GateHow, record: () => T): T | undefined {
   try {
     return record()
   } catch (error) {
-    // Any failure: git, the database busy past its timeout, the folder; none of them is the gate's
+    // Any failure: git, the database busy past its timeout, the folder; none of
+    // them is the gate's
     how.warn(`The run of ${gate} is not recorded: ${toError(error).message}`)
     return undefined
   }
@@ -153,7 +150,7 @@ function exitCodeOf(end: ScriptEnd): number {
   return end.signal ? SIGNAL_EXIT_CODE_BASE + os.constants.signals[end.signal] : 1
 }
 
-/** Starts a gate's script by bash, as `bash scripts/<gate>.sh` did, its stdio this process's. */
+// Runs it as bash would, its stdio this process's
 function startScript(script: string, flags: readonly string[], cwd: string): StartedScript {
   const child = runFile(script, flags, { cwd, stdio: 'inherit', reject: false })
   return {

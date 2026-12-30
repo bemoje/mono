@@ -1,10 +1,4 @@
 <script setup lang="ts">
-/**
- * What the selected row of the Inbox shows, by its kind. A question and a law proposal are answered in the pane
- * (`AnswerForm`), a thing left open, a doubt and a breach are settled by `MatterActions`; an agent has its own pane,
- * `AgentPane`. When the selected thing went away, the pane says what became of it first, and keeps the owner's unsent
- * draft of it in sight.
- */
 import AgentPane from './AgentPane.vue'
 import AnswerForm from './AnswerForm.vue'
 import MatterActions from './MatterActions.vue'
@@ -26,7 +20,8 @@ const insteadWords = computed(() => {
   return selectedRow.value ? `The pane shows ${selectedRow.value.label} instead.` : 'Nothing is left to show.'
 })
 
-/** What the owner had typed of an answer to the thing that went away. */
+// When the selected thing went away, the pane says what became of it first, and
+// keeps in sight what the owner had typed of an answer to it.
 const goneDraft = computed(() => {
   const name = gone.value?.name ?? ''
   const [words, option] = [drafts[answerDraftKey(name)], drafts[choiceDraftKey(name)]]

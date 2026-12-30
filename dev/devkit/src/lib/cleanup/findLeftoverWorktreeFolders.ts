@@ -34,7 +34,8 @@ export function findLeftoverWorktreeFolders(
     })
 }
 
-/** Lower case, so that a path written in another case is still the same: a worktree kept by mistake costs nothing. */
+// Lower case, so that a path written in another case is still the same: a
+// worktree kept by mistake costs nothing
 function normalized(path: string): string {
   return upath.normalize(path).toLowerCase()
 }

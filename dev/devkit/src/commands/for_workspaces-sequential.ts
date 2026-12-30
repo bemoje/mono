@@ -2,7 +2,7 @@ import type { DevkitCommands } from '../lib/DevkitCommands'
 import type { RunContextOf } from '@bemoje/cli/RunContextOf'
 import { runInWorkspaces } from '../lib/runInWorkspaces'
 
-/** `for workspaces-sequential <workspaces> <command> [...args]`: one workspace at a time (`runInWorkspaces`). */
+/** `for workspaces-sequential <workspaces> <command> [...args]`: one workspace at a time. */
 export async function forWorkspacesSequentialAction({
   args: [selectors, command],
   logger,

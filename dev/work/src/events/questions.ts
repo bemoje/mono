@@ -1,18 +1,17 @@
-/** The questions to the owner (`awaiting-owner`, `law-proposal`): their numbers and names, and how one reads as reworded. */
 import { REWORDABLE_FIELDS } from './eventFields'
 import type { WrittenEvent } from './writtenEvent'
 import type { EventType } from './writtenEvent'
 
-/** A question to the owner. */
+/** A question to the owner: asked of the owner, or a law proposed. It gets a number. */
 export type Question = Extract<WrittenEvent, { readonly type: 'awaiting-owner' | 'law-proposal' }>
 type Settled = Extract<WrittenEvent, { readonly type: 'settled' }>
 type Asked = Extract<WrittenEvent, { readonly type: 'awaiting-owner' }>
 type Rewording = Extract<WrittenEvent, { readonly type: 'question-reworded' }>
 
-/** The types that are questions to the owner, and get a number. */
+// The types that are questions to the owner, and get a number
 const QUESTION_TYPES: ReadonlySet<EventType> = new Set(['awaiting-owner', 'law-proposal'])
 
-/** A question's name, `Q12`: a `Q`, in any case, and its number. */
+// A question's name, as `'Q12'`: the letter, in any case, and its number
 const QUESTION_NAME_PATTERN = /^Q(\d+)$/i
 
 /** The number of a question to the owner, when it has one. */
@@ -20,13 +19,13 @@ export function questionNumber(event: WrittenEvent): number | undefined {
   return 'q' in event ? event.q : undefined
 }
 
-/** The name of a question to the owner, `Q12`, when it has a number. */
+/** The name of a question to the owner, as `'Q12'`, when it has a number. */
 export function questionName(event: WrittenEvent): string | undefined {
   const number = questionNumber(event)
   return number === undefined ? undefined : `Q${number}`
 }
 
-/** The number a question's name says (`Q12`, `q12`: 12); none for any other text. */
+/** The number a question's name says (`'Q12'`, `'q12'`: 12); none for any other text. */
 export function questionNumberOfName(name: string): number | undefined {
   const digits = QUESTION_NAME_PATTERN.exec(name)?.[1]
   return digits === undefined ? undefined : Number(digits)
@@ -77,9 +76,11 @@ export function questionAsReworded<T extends Asked>(events: readonly WrittenEven
         said[field] = event[field]
       }
     }
-    // New options without their words: the old words belong to the old options, and a button would copy a wrong one
+    // New options without their words: the old words belong to the old options,
+    // and a button would copy a wrong one
     const { says: _old, ...withoutSays } = reworded
-    // The cast holds because `says` is optional: a question without it is still one
+    // The cast holds because the words are optional: a question without them
+    // is still one
     const before = event.options !== undefined && event.says === undefined ? (withoutSays as T) : reworded
     reworded = { ...before, ...said }
   }
@@ -93,7 +94,7 @@ export function lastRewording(events: readonly WrittenEvent[], asked: Asked): Re
   })
 }
 
-/** Whether an event says a question anew: it names it (`of`) by its name, in any case. */
+// Whether an event says a question anew: it names it by its name, in any case
 function isRewordingOf(event: WrittenEvent, asked: Asked): event is Rewording {
   return (
     asked.q !== undefined && event.type === 'question-reworded' && event.of.trim().toLowerCase() === `q${asked.q}`

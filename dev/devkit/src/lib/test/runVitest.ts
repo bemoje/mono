@@ -9,8 +9,8 @@ import { toError } from '@bemoje/fn/toError'
 /**
  * Runs vitest on the files that were to run. Held, its stdout and stderr are kept in the order it wrote them and printed
  * only when it fails, and the failure is passed on, to end the process as a failed tool does; not held, it prints as it
- * goes. When it passes, its own report must list each test file that was to run (`checkTestsRan`). It is given color
- * when devkit prints color, as it has none in a pipe.
+ * goes. When it passes, its own report must list each test file that was to run. It is given color when devkit prints
+ * color, as it has none in a pipe.
  */
 export async function runVitest(
   args: string[],

@@ -9,9 +9,8 @@ import { listCleanInstallPaths } from '../lib/dependencies/listCleanInstallPaths
 import { runProgramCallOnTerminal } from '../repo/run/runProgramCallOnTerminal'
 
 /**
- * Removes what a clean install removes (`listCleanInstallPaths`), then clears the cache of the package manager of the
- * repo (`getPackageManager`) and installs everything again. It lists what it will remove and asks first, unless `yes`;
- * with `dryRun` it only lists.
+ * Removes what a clean install removes, then clears the cache of the package manager of the repo and installs
+ * everything again. It lists what it will remove and asks first, unless told yes; on a dry run it only lists.
  *
  * @throws When it has to ask and stdin is no terminal: it removes nothing.
  * @throws When the package manager fails to clear its cache or to install.

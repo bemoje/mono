@@ -12,7 +12,6 @@ import { shortWorkOrTaskName } from '../utils/workNames'
 import { siteFacts } from '../stores/siteData'
 import { whoWords } from '../utils/settlements'
 
-/** A question to the owner, read: its words, what it holds up. The slot `answer` is where it is answered. */
 const props = defineProps<{ question: SiteQuestion }>()
 
 const COPY_KEY = keyLabelOf('list', 'copy')

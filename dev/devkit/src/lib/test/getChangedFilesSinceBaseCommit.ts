@@ -2,8 +2,8 @@ import { findBaseCommit } from './findBaseCommit'
 import { getChangedFilesSince } from './getChangedFilesSince'
 
 /**
- * The files that differ in the working tree from the base commit (`findBaseCommit`), and the new ones that git does
- * not ignore, as `getChangedFilesSinceLastCommit` lists them.
+ * The files that differ in the working tree from the base commit, and the new ones that git does not ignore, listed as
+ * the changes since the last commit are.
  *
  * @returns `undefined` when there is no base commit.
  */

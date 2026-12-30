@@ -10,7 +10,7 @@ import strip from 'strip-comments'
  * too; the examples take the benchmarks; the source is the rest. Not by being private: a new lib is private too until
  * it is published, and its code counts.
  *
- * @throws When the repo has no repo.config.ts, with what it is for.
+ * @throws When the repo has no config for its tags, with what it is for.
  */
 export async function getLinesOfCode(): Promise<
   Record<'source' | 'test' | 'examples' | 'total', { files: number; lines: number }>

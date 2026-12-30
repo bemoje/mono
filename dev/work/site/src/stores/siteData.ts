@@ -1,4 +1,3 @@
-/** What the console shows, and its clock: the one store of the console. */
 import { ApiError } from '../api/ApiError'
 import type { ConnectionLoss } from '../api/connectionLoss'
 import type { SiteFacts } from '../../../src/server/siteFacts'
@@ -96,7 +95,7 @@ export function refreshSiteFacts(): void {
   })
 }
 
-/** Follows the clock: `nowMs` ticks until the returned function is called. */
+/** Follows the clock: the time the ages are counted from ticks until the returned function is called. */
 export function followClock(): () => void {
   const timer = setInterval(() => {
     nowMs.value = Date.now()

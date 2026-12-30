@@ -1,6 +1,6 @@
 /**
- * Rows as lines of aligned columns, three spaces between them: each column as wide as its widest cell, the columns of
- * `right` aligned to the right, and no space after the last. No row, no line.
+ * Rows as lines of aligned columns, three spaces between them: each column as wide as its widest cell, the columns said
+ * to be on the right aligned to the right, and no space after the last. No row, no line.
  */
 export function renderColumns(
   rows: readonly (readonly string[])[],

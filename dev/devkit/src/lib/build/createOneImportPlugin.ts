@@ -4,7 +4,7 @@ import upath from 'upath'
 const NAMESPACE = 'one-import'
 
 /**
- * The esbuild plugin of `measureImports`: makes of each entry, the index of an import, a module with that import, and
+ * The esbuild plugin that measures imports: makes of each entry, the index of an import, a module with that import, and
  * leaves every package out.
  */
 export function createOneImportPlugin(imports: readonly { name: string; file: string }[]): Plugin {

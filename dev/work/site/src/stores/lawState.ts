@@ -1,7 +1,3 @@
-/**
- * The law book as the owner sees it: its rows, narrowed by a chip, and the one selected. The data comes from
- * `siteData`, the selection lives in the address (`placeState`). The chips' counts are of everything.
- */
 import type { LawRow } from '../utils/lawRows'
 import type { ListChip } from '../utils/listChips'
 import { computed } from 'vue'
@@ -15,7 +11,8 @@ import { selectedName } from './placeState'
 import { siteFacts } from './siteData'
 import { useCopy } from '../composables/useCopy'
 
-/** Which rows a chip shows: the book as it stands, with what is proposed, or the repealed laws. */
+// Which rows a chip shows: the book as it stands, with what is proposed, or the
+// repealed laws.
 type LawChip = '' | 'repealed'
 
 /** The chips of Laws, in their order: what each narrows to, and its words. */
@@ -26,21 +23,22 @@ export const CHIPS: readonly ListChip<LawChip>[] = [
 
 const { copied, failed, copy } = useCopy()
 
-/** What `y` copied, for a moment; and that the browser refused it, for a few seconds. */
+/** What was last copied, for a moment; and that the browser refused it, for a few seconds. */
 export { copied, failed as copyFailed }
 
-/** Every row of the book: made only when the data changes. */
+// Every row of the book: made only when the data changes.
 const allRows = computed(() => {
   return siteFacts.value ? lawRows(siteFacts.value) : []
 })
 
 /** The chip Laws is narrowed by; none for all. */
 export const activeChip = computed(() => {
-  // The cast holds because only setChip sets the chip, with a chip of this list
+  // The cast holds because the chip is only ever set to a chip of this list
   return (filters.laws?.chip ?? '') as LawChip
 })
 
-/** The chip of no id shows every row that is not repealed; the chip `repealed` the others. */
+// The chip of no id shows every row that is not repealed; the other one the
+// repealed.
 function isShownBy(chipId: LawChip, row: LawRow): boolean {
   return (chipId === 'repealed') === (row.group === 'repealed')
 }
@@ -88,7 +86,7 @@ const cursor = rowCursor({
   choose: selectName,
 })
 
-/** `moveBy`: the next row, or the one before. `moveByGroup`: the first row of the next group, or of the one before. */
+/** The next row, or the one before; and the first row of the next group, or of the one before. */
 export const { moveBy, moveByGroup } = cursor
 
 /** Narrows the table to the rows of a chip. */
@@ -108,7 +106,7 @@ export function showRow(name: string): void {
   selectName(name)
 }
 
-/** Copies the selected row's name: `LAW-5`, or a proposal's `Q19`. */
+/** Copies the selected row's name: `LAW-5`, or a proposal's Q19. */
 export function copyName(): boolean {
   const row = selectedRow.value
   if (row) {

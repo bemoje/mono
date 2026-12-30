@@ -1,5 +1,4 @@
 <script setup lang="ts">
-/** The chips of Laws and the button that makes a law: `m` does the same. */
 import { CHIPS } from '../stores/lawState'
 import ChipBar from './ChipBar.vue'
 import KeyCap from './KeyCap.vue'

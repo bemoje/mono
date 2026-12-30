@@ -1,5 +1,4 @@
 <script setup lang="ts">
-/** What the status bar says of the last `y`, for a moment: what was copied, or that the browser refused. */
 defineProps<{ copied: string; failed: boolean }>()
 </script>
 

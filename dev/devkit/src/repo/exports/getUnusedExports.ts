@@ -21,12 +21,12 @@ import { listRepoFiles } from '../files/listRepoFiles'
 import upath from 'upath'
 
 /**
- * The exports of libs, and the files of libs, apps and dev workspaces, that nothing uses (`findUnusedExports`), read from the repo: the
- * import graph with tests, examples and config files and an edge to each file that a file loads by `new URL('<path>', import.meta.url)` (a worker), and
- * the files of each lib as `createLibIndexFiles` knows them. Used without being imported: the entry of an app or a dev
- * workspace, a side-effect entry of a lib (`getLibSideEffectEntries`, no export), the entries that knip.config.ts declares for the
- * workspace, and a file that a package.json or a script names by its path. Every workspace gives an entry, also one with
- * nothing to show.
+ * The exports of libs, and the files of libs, apps and dev workspaces, that nothing uses, read from the repo: the
+ * import graph with tests, examples and config files and an edge to each file that a file loads by
+ * `new URL('<path>', import.meta.url)` (a worker), and the files of each lib as the generation of its index knows them.
+ * Used without being imported: the entry of an app or a dev workspace, a side-effect entry of a lib (no export), the
+ * entries that the config of knip declares for the workspace, and a file that a package.json or a script names by its
+ * path. Every workspace gives an entry, also one with nothing to show.
  */
 export async function getUnusedExports(
   /** What the others import still counts. Default: every lib, app and dev workspace but the playground. */
@@ -71,7 +71,6 @@ export async function getUnusedExports(
   })
 }
 
-/** The files of a lib that are its exports, by the `exports` of its package.json that `createLibIndexFiles` makes. */
 function getExportFiles(lib: Workspace): ExportFile[] {
   const sideEffects = new Set(
     getLibSideEffectEntries(lib.packageJson).map(({ name }) => {
@@ -92,7 +91,7 @@ function getExportFiles(lib: Workspace): ExportFile[] {
     })
 }
 
-/** The text of the files that name other files by path: the package.json of the repo and of each workspace, and the scripts. */
+// The text of the files that name other files by path
 function readNamingFiles(root: string): string {
   const files = [
     repo.paths.packageJson,
@@ -110,7 +109,7 @@ function readNamingFiles(root: string): string {
     .join('\n')
 }
 
-/** Whether the text names the file: by its path from the repo root, or from its workspace (`./src/internal/x.ts`). */
+// A file is named by its path from the repo root, or from its workspace
 function namedBy(text: string): (file: string) => boolean {
   return (file) => {
     const workspace = findWorkspaceContaining(file)
@@ -118,11 +117,7 @@ function namedBy(text: string): (file: string) => boolean {
   }
 }
 
-/**
- * What is used without an import of it: the entry of an app or a dev workspace, a side-effect entry of a lib, and the
- * entries that knip.config.ts declares for the workspace (those of the key of its path, else of the key whose pattern
- * matches it), as paths from the repo root.
- */
+// What is used without an import of it, as paths from the repo root
 function getEntries(workspace: Workspace): string[] {
   const configs = knipConfig.workspaces as Record<string, { entry?: string[] }>
   const key =

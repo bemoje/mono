@@ -6,8 +6,8 @@ type YarnLockEntry = { resolution?: string; peerDependencies?: Record<string, st
 const NAME_OF_RESOLUTION = /^(@[^/@]+\/[^@]+|[^@]+)@/
 
 /**
- * The peer dependencies of every package a yarn.lock installs, once for each package name, peer and range. A workspace
- * of the repo is left out: its peer range is its own.
+ * The peer dependencies of every package that a lock file of Yarn installs, once for each package name, peer and
+ * range. A workspace of the repo is left out: its peer range is its own.
  */
 export function parseYarnLockfilePeers(lockfile: string): readonly LockedPeer[] {
   const entries = parse(lockfile) as Record<string, YarnLockEntry>

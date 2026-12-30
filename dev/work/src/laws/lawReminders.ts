@@ -1,7 +1,3 @@
-/**
- * The laws printed at the moments they apply: the situation a type of event is, and the text of the laws that hold
- * in a situation. `yarn work event` prints it.
- */
 import type { LawBook } from './lawBook'
 import type { EventType } from '../events/writtenEvent'
 import { markdownOfLaw } from './lawsText'

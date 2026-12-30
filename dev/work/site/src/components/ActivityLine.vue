@@ -11,14 +11,15 @@ import { selectName } from '../stores/placeState'
 import { rowAsNow } from '../utils/activityRows'
 import { siteFacts } from '../stores/siteData'
 
-/** One line of the log: a run that is not reported says how it looks now. */
+// One line of the log: a run that is not reported says how it looks now.
 const props = defineProps<{ row: ActivityRow }>()
 
 const looks = computed(() => {
   return rowAsNow(props.row, siteFacts.value, nowMs.value)
 })
 
-/** A decision shows who decided and why on a second line, when the log is narrowed to decisions. */
+// A decision shows who decided and why on a second line, when the log is
+// narrowed to decisions.
 const isTwoLines = computed(() => {
   return activeChip.value === 'decision' && Boolean(props.row.note)
 })

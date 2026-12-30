@@ -5,7 +5,7 @@ import { runProgram } from '@bemoje/run/runProgram'
  * Runs git and returns the lines of its stdout, without the empty ones. Paths are written as they are
  * (`core.quotePath=false`), so a non-ASCII path is not quoted.
  *
- * @throws An `ExecaError` when git exits with a code other than 0.
+ * @throws The error of the process runner when git exits with a code other than 0.
  */
 export async function runGit(
   args: readonly string[],

@@ -1,8 +1,3 @@
-/**
- * Activity as the owner sees it: the log's rows, narrowed by a chip, a work or task and the words after `/`, and the one
- * selected. The data comes from `siteData`, the selection lives in the address (`placeState`). The chips' counts are
- * of everything; what is narrowed is only what is listed.
- */
 import type { ActivityKind } from '../utils/activityRows'
 import type { ActivityRow } from '../utils/activityRows'
 import { activityRows } from '../utils/activityRows'
@@ -36,7 +31,7 @@ export const NO_WORK_FILTER = '-'
 
 const { copied, failed, copy } = useCopy()
 
-/** What `y` copied, for a moment; and that the browser refused it, for a few seconds. */
+/** What was last copied, for a moment; and that the browser refused it, for a few seconds. */
 export { copied, failed as copyFailed }
 
 /** Every line of the log, newest first: made only when the data changes, never by a filter or the clock. */
@@ -46,7 +41,7 @@ export const allRows = computed(() => {
 
 /** The chip Activity is narrowed by; none for all. */
 export const activeChip = computed(() => {
-  // The cast holds because only setChip sets the chip, with a chip of this list
+  // The cast holds because the chip is only ever set to a chip of this list
   return (filters.activity?.chip ?? '') as ActivityChip
 })
 
@@ -55,7 +50,7 @@ export const filterWords = computed(() => {
   return filters.activity?.words ?? ''
 })
 
-/** The work or task Activity is narrowed to: its handle, `NO_WORK_FILTER`, or none for every one. */
+/** The work or task Activity is narrowed to: its handle, `'-'` for the lines of none, or empty for every one. */
 export const workFilter = computed(() => {
   return filters.activity?.work ?? ''
 })
@@ -95,7 +90,8 @@ export const chipCounts = computed(() => {
   return all
 })
 
-/** The line of the thing the address names: by the first event of a line or by any event behind it. */
+// The line of the thing the address names: by the first event of a line or by
+// any event behind it.
 const namedRow = computed(() => {
   return rowByNameOrEventId.value.get(selectedName.value)
 })
@@ -122,7 +118,7 @@ const cursor = rowCursor({
   choose: selectName,
 })
 
-/** `moveBy`: the next row, or the one before. `moveByGroup`: the first row of the next day, or of the one before. */
+/** The next row, or the one before; and the first row of the next day, or of the one before. */
 export const { moveBy, moveByGroup } = cursor
 
 /** Narrows the log to the lines of a chip. */
@@ -131,7 +127,9 @@ export function setChip(id: ActivityChip): void {
   filter.chip = id
 }
 
-/** Narrows the log to the lines of a work or task: its handle, `NO_WORK_FILTER`, or none for every one. */
+/**
+ * Narrows the log to the lines of a work or task: its handle, `'-'` for the lines of none, or empty for every one.
+ */
 export function setWorkFilter(handle: string): void {
   const filter = (filters.activity ??= {})
   filter.work = handle

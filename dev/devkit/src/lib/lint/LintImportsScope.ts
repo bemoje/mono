@@ -1,4 +1,4 @@
-/** What `getLintImports` reads the imports of: paths from the root. */
+/** What the imports are read of: paths from the root. */
 export interface LintImportsScope {
   /** The files the linter lints: those it reads the imports of. */
   files: readonly string[]

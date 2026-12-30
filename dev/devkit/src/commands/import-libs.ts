@@ -7,9 +7,9 @@ import { listLibImports } from '../repo/exports/listLibImports'
 import upath from 'upath'
 
 /**
- * `dk import-libs <filepath>`: inserts the import of each export of a lib that the file uses and does not have, except
- * those of the workspace the file is in, and says how many. A relative path is from where devkit was started:
- * `INIT_CWD`, which yarn sets, else the folder devkit is in.
+ * `dk import-libs <filepath>`: inserts the import of each export of a lib that the file uses and does not have, and says
+ * how many. A relative path is from where devkit was started, as yarn
+ * says, else from the folder devkit is in.
  */
 export async function importLibsAction({
   args,
@@ -23,9 +23,7 @@ export async function importLibsAction({
   if (!fse.existsSync(absolute)) {
     throw new CheckFailedError(`${filepath} does not exist.`)
   }
-  // const ownPackage = findWorkspaceContaining(absolute)?.name; const candidates = listLibImports().filter(({ packageName }) => { return packageName !== ownPackage })
   const candidates = listLibImports()
-
   const { source, inserted } = insertLibImports(fse.readFileSync(absolute, 'utf8'), absolute, candidates)
   if (!inserted.length) {
     logger.log('Nothing is missing.')

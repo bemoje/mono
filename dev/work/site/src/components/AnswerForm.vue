@@ -25,11 +25,8 @@ import { useDraftText } from '../composables/useDraftText'
 import { useKeys } from '../composables/useKeys'
 import { useTemplateRef } from 'vue'
 
-/**
- * The answering part of a question or a law proposal: its options, the owner's own words, and what the keys of
- * `answering` do with them. Only Ctrl Enter sends. A choice and the words are a draft of the thing, kept until
- * the answer is written. A refusal is shown here and keeps the draft.
- */
+// Only Ctrl Enter sends. A choice and the words are a draft of the thing, kept
+// until the answer is written. A refusal is shown here and keeps the draft.
 const props = defineProps<{ thing: Answerable }>()
 
 const WORDS_KEY = keyLabelOf('answering', 'words')
@@ -56,7 +53,8 @@ const refusal = computed(() => {
   return refusals[props.thing.name]
 })
 
-/** Nothing changes while a write is under way, nor under a refusal that is not yet dismissed. */
+// Nothing changes while a write is under way, nor under a refusal that is not
+// yet dismissed.
 const isFrozen = computed(() => {
   return isWriteFrozen(props.thing.name)
 })
@@ -65,7 +63,8 @@ const isThisWriteUnderWay = computed(() => {
   return isWriteUnderWay(props.thing.name)
 })
 
-/** What an answer sends: the choice and the words; an action with neither is done. */
+// What an answer sends: the choice and the words; an action with neither is
+// done.
 const answerToSend = computed(() => {
   const said = answerText(props.thing.options[chosenIndex.value], ownWords.value)
   return said || (props.thing.isAction ? 'done' : '')
@@ -110,7 +109,8 @@ function copyDraft(): void {
   void copy([props.thing.options[chosenIndex.value]?.say, ownWords.value].filter(Boolean).join(', '))
 }
 
-/** Leaves it open and moves on: to the next that needs the owner, else the next row. */
+// Leaves it open and moves on: to the next that needs the owner, else the next
+// row.
 function leaveForNext(): boolean {
   return !isAnyWriteUnderWay.value && (moveToNextNeed() || moveBy(1))
 }
@@ -163,7 +163,8 @@ useKeys('answering', {
   },
 })
 
-/** `y` copies the draft under a refusal, else the row's name as the list does. */
+// The copy key copies the draft under a refusal, else the row's name as the
+// list does.
 useKeys('list', {
   copy: () => {
     if (!refusal.value) {

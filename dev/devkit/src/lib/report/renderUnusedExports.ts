@@ -2,8 +2,8 @@ import type { UnusedExports } from '../../repo/exports/UnusedExports'
 import colors from 'ansi-colors'
 
 /**
- * The text of what nothing uses (`getUnusedExports`): each workspace with something to show, with its exports imported
- * by nothing and its dead files, then the workspaces with nothing to show, and the counts of every workspace looked at.
+ * The text of what nothing uses: each workspace with something to show, with its exports imported by nothing and its
+ * dead files, then the workspaces with nothing to show, and the counts of every workspace looked at.
  */
 export function renderUnusedExports(looked: readonly UnusedExports[]): string {
   const found = looked.filter(hasSomethingToShow)

@@ -2,8 +2,7 @@ import type { Workspace } from './Workspace'
 import fs from 'fs-extra'
 
 /**
- * The src folders of the given workspaces (`Workspace.srcDir`), those that are there: where a
- * dependency graph of the workspaces starts (`createDependencyGraph`).
+ * The source folders of the given workspaces, those that are there: where a dependency graph of the workspaces starts.
  */
 export function getWorkspaceSrcDirpaths(workspaces: readonly Workspace[]): string[] {
   return workspaces

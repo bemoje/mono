@@ -5,10 +5,9 @@ import path from 'node:path'
 import upath from 'upath'
 
 /**
- * The workspaces that the selectors name, each once, in the order of `getWorkspaces`. A selector is a directory name
- * (`string`), a path from the repo root (`libs/string`), a package name (`@bemoje/string`), or a glob over any of
- * those (`'libs/*'`, `'@bemoje/st*'`, `'@bemoje/{string,object}'`). A comma separates selectors too, but not one inside
- * a glob's braces: `string,object` is the same as `string object`.
+ * The workspaces that the selectors name, each once, in the order of the list of all workspaces. A selector is a
+ * directory name, a path from the repo root, a package name, or a glob over any of those. A comma separates selectors
+ * too, but not one inside a glob's braces.
  *
  * @throws If no selector is given, or one of them matches no workspace.
  */
@@ -27,7 +26,7 @@ export function selectWorkspaces(selectors: string[]): Workspace[] {
   const workspaces = getWorkspaces()
   const selected = new Set<Workspace>()
   for (const selector of patterns) {
-    // 'libs/string/', './libs/string' and 'libs\string' are paths like any other
+    // A slash at the end, a ./ in front or a backslash makes no other path
     const pattern = normalizeWorkspacePath(selector)
     const matches = workspaces.filter((ws) => {
       return [ws.name, ws.path, upath.basename(ws.path)].some((name) => {

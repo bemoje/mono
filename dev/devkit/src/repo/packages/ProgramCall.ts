@@ -2,7 +2,7 @@ import type { PackageManagerName } from './PackageManagerName'
 
 /** A command of a package manager, with its arguments, and the same as a person types it, to print. */
 export type ProgramCall = {
-  /** The package manager, started by its function of `@bemoje/run` (`RUN_FUNCTION_OF_PACKAGE_MANAGER`). */
+  /** The package manager that is started. */
   readonly packageManager: PackageManagerName
   /** Its arguments, each as it reaches the package manager. */
   readonly args: readonly string[]

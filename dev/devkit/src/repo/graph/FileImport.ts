@@ -1,6 +1,6 @@
 /**
- * A module that a file imports, re-exports or loads, as TypeScript's parser reads it (`getFileImports`): an `import`
- * declaration, an `export ... from` declaration, an `import()` call or a `require()` whose module is a string.
+ * A module that a file imports, re-exports or loads, as TypeScript's parser reads it: an `import` declaration, an
+ * `export ... from` declaration, an `import()` call or a `require()` whose module is a string.
  */
 export interface FileImport {
   /** The path of the file that it is in, as it was given. */
@@ -22,9 +22,9 @@ export interface FileImport {
   /** The name of the namespace: `import * as x from`, `export * as x from` and `import x = require()`. */
   namespaceName: string | undefined
   /**
-   * The names in braces, in order. `name` is the name in this file, or for `export { a as b } from` the name it is
-   * exported as, and `propertyName` the name in the module when it is aliased. A name is type-only when it has the
-   * `type` keyword or the whole statement has.
+   * The names in braces, in order, each as the name in this file, or for `export { a as b } from` the name it is
+   * exported as, and when it is aliased also the name in the module. A name is type-only when it has the `type`
+   * keyword or the whole statement has.
    */
   named: { name: string; propertyName: string | undefined; isTypeOnly: boolean }[]
   /** Whether the statement has the `type` keyword: `import type`, `export type` or `import type x = require()`. */

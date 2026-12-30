@@ -10,16 +10,14 @@ import { paperSizeWords } from '../utils/workRows'
 import { useLoaded } from '../composables/useLoaded'
 import { watch } from 'vue'
 
-/**
- * A paper of the work in the pane: its path and size, a button that copies the path, and its text, fetched when the
- * paper is shown. The pane keys this by the paper's path, so another paper is another pane, and an answer that comes
- * late has nowhere to show.
- */
+// The pane keys this by the paper's path, so another paper is another pane, and
+// an answer that comes late has nowhere to show.
 const props = defineProps<{ paper: SitePaper }>()
 
 const { loaded, load } = useLoaded<SitePaperText>()
 
-/** Fetched when shown, and again when the file changed size: a paper an agent is writing. */
+// Fetched when shown, and again when the file changed size: a paper an agent is
+// writing.
 watch(
   () => {
     return props.paper.bytes

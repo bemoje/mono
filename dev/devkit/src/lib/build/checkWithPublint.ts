@@ -9,8 +9,8 @@ import upath from 'upath'
 /**
  * Checks a build with publint, as npm packs it from the build's folder, and fails on a warning too. npm packs the
  * tarball here and publint is given it, so that publint starts no package manager itself. npm is started as a program,
- * publint as the bin of the package that yarn.lock holds. What publint prints goes to the log, and what npm wrote when
- * it fails.
+ * publint as the bin of the package that the lock file holds. What publint prints goes to the log, and what npm wrote
+ * when it fails.
  *
  * @returns What is wrong, or undefined when publint found nothing.
  */

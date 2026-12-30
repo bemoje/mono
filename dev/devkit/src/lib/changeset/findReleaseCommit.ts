@@ -2,7 +2,8 @@ import { isVersionRaised } from './isVersionRaised'
 
 // The line of a package.json that a release changes
 const VERSION_LINE = String.raw`^\s*"version":`
-// Each commit after a NUL: its hash, then what it did to the version lines, by file
+// Each commit after a NUL: its hash, then what it did to the version lines, by
+// file
 const LOG_ARGS = [
   'log',
   '--format=%x00%H',
@@ -17,7 +18,8 @@ const LOG_ARGS = [
   VERSION_LINE,
 ]
 
-/** The version of one package.json before and after a commit: undefined where it has none. */
+// The version of one package.json before and after a commit: undefined where it
+// has none
 interface VersionChange {
   file: string
   from?: string
@@ -48,7 +50,8 @@ export function findReleaseCommit(
   return newest && (releaseIn(newest, versions) ?? releaseIn(logOf(), versions) ?? '')
 }
 
-/** The newest release among the commits of a log, or undefined when none of them is one. */
+// The newest release among the commits of a log, or undefined when none of them
+// is one
 function releaseIn(log: string, versions: Readonly<Record<string, string | undefined>>): string | undefined {
   // The lowest version each file has had from the commit at hand until now
   const lowest = { ...versions }

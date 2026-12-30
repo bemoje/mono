@@ -8,8 +8,7 @@ import { tasksOf } from '../tasks/tasks'
 import { withoutLongClosed } from '../events/eventRetention'
 
 /**
- * The events not long over (`withoutLongClosed`), and their works and tasks where their folders are now: what the site
- * and the status show.
+ * The events not long over, and their works and tasks where their folders are now: what the site and the status show.
  */
 export type ShownWeek = {
   readonly events: readonly WrittenEvent[]

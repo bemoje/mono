@@ -16,8 +16,9 @@ export const cli = new Command('devkit')
   .setHelpSettings({ recursive: true })
   .addOption('-D, --debug', { description: 'Say when each command starts and how long it took.' })
 
-  // With --debug, every command says when it starts and how long it took. Not the help, the version or a command line
-  // that is wrong: a middleware runs around the action of a command only.
+  // With --debug, every command says when it starts and how long it took. Not
+  // the help, the version or a command line that is wrong: a middleware runs
+  // around the action of a command only.
   .use(async (ctx, next) => {
     const name = colors.dim.cyan([...ctx.path, ctx.name].join(' '))
     if (ctx.opts.debug && ctx.cmd.summary) {
@@ -31,8 +32,9 @@ export const cli = new Command('devkit')
     }
   })
 
-  // A tool that fails, or a check, ends the process with its exit code, and prints one line. Inside the middleware above,
-  // which tells when a command is done only if the process has no exit code.
+  // A tool that fails, or a check, ends the process with its exit code, and
+  // prints one line. Inside the middleware above, which tells when a command is
+  // done only if the process has no exit code.
   .use(endWithExitCode)
 
   // config
@@ -622,8 +624,9 @@ export const cli = new Command('devkit')
       )
   })
 
-  // workspace runners: the words after the workspace go to the package manager of the repo as they are, also an option
-  // that devkit knows (`ws string add -D vitest`)
+  // workspace runners: the words after the workspace go to the package manager
+  // of the repo as they are, also an option that devkit knows
+  // (`ws string add -D vitest`)
   .addCommand('f | for', (cmd) => {
     return cmd
       .setSummary('Workspace actions')
@@ -775,10 +778,8 @@ export const cli = new Command('devkit')
       })
   })
 
-/**
- * The reports on the state of the repo: what changed, what npm has, what the package.json files ask for, what .dist
- * holds, and which tests a change runs.
- */
+// The reports on the state of the repo: what changed, what npm has, what the
+// manifests ask for, what the builds hold, and which tests a change runs
 function addStateReports<O extends Options, S extends SubCommands>(reports: Command<[], O, S, undefined>) {
   return reports
     .addCommand('ch | changed', (cmd) => {

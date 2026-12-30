@@ -6,8 +6,8 @@ import { memoize } from 'es-toolkit/function/memoize'
 import upath from 'upath'
 
 /**
- * What each lib of the repo exports: its named exports, the types too, without a default export. By the lib's directory
- * name ('string' for libs/string), each list sorted by name.
+ * What each lib of the repo exports: its named exports, the types too, without a default export. By the name of the
+ * lib's folder, each list sorted by name.
  *
  * TypeScript reads the exports from the source, so no lib is loaded and none of their code runs. Read once for each
  * repo root.
