@@ -58,6 +58,10 @@ describe(getUnusedExports.name, () => {
     }
   })
 
+  it('should not report a file that the build copies into a package, which only its own test imports', () => {
+    expect(of('linkedin-resume').deadFiles).not.toContain('apps/linkedin-resume/resume.schema.json')
+  })
+
   it('should read the .vue files of the site of the work app, so that what they import is used', () => {
     expect(
       of('@bemoje/work').deadFiles.filter((file) => {
