@@ -94,7 +94,7 @@ The head of its spec: its subtasks in order, one line each.
 ### Subtask 4: <title> (gate: yarn prepush)
 ```
 
-The kinds are `build`, `review`, `owner-review`, `tests`, `gate` and `browser-check`. A definition is one or more builds, the review, an `owner-review` if there is one, the `tests` if there is something to test, a `gate: yarn prepush`, and a `browser-check` if there is one, in that order. `owner-review` and `gate` take no model, the rest do. `yarn work spec` writes the tests line; its author removes it when there is nothing to test, and then no build writes an `it.todo`. `open --spec` names every problem it finds.
+The kinds are `build`, `review`, `owner-review`, `tests`, `gate` and `browser-check`. A definition is one or more builds, the review, an `owner-review` if there is one, the `tests` if there is something to test, a `gate: yarn prepush`, and a `browser-check` only when the owner asks for one, in that order. `owner-review` and `gate` take no model, the rest do. `yarn work spec` writes the tests line; its author removes it when there is nothing to test, and then no build writes an `it.todo`; a build that changes the site writes the browser test of what it changed, as one like its other tests. `open --spec` names every problem it finds.
 
 A work of one build has no plan: its builder designs it. A work of more than one build has a plan, by a sub agent of role `plan`, into its folder, of what more than one subtask depends on.
 

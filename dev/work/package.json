@@ -22,6 +22,7 @@
     "@bemoje/run": "workspace:^",
     "@bemoje/tags": "workspace:^",
     "@types/node": "^24.19.4",
+    "playwright-core": "^1.66.1",
     "prettier": "^3.10.1",
     "typescript": "^6.0.3"
   }

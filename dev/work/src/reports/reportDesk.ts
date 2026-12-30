@@ -40,12 +40,22 @@ const STORED_REPORTS = REPORTS.filter(({ kind }) => {
   return kind !== 'asked'
 })
 
-/** The reports of `checkout`, the one whose devkit makes them. */
+const refuseToMake: RunDevkit = () => {
+  return Promise.reject(new Error('this server makes no reports'))
+}
+
+/** The reports of `checkout`, the one whose devkit makes them; told to make none, it only reads. */
 export function reportDeskOf(
   checkout: string,
-  how: { readonly run: RunGit; readonly runDevkit?: RunDevkit; readonly findState?: () => RepoState }
+  how: {
+    readonly run: RunGit
+    readonly isMaking?: boolean
+    readonly runDevkit?: RunDevkit
+    readonly findState?: () => RepoState
+  }
 ): ReportDesk {
-  const runDevkit = how.runDevkit ?? devkitIn(checkout)
+  const isMaking = how.isMaking ?? true
+  const runDevkit = isMaking ? (how.runDevkit ?? devkitIn(checkout)) : refuseToMake
   const looker = reportLooker(
     how.findState ??
       (() => {
@@ -82,7 +92,13 @@ export function reportDeskOf(
     const names = definitions.filter(isDue).map(({ name }) => {
       return name
     })
-    maker.make({ names, stateKey: currentStateKey(), isNext })
+    queue({ names, stateKey: currentStateKey(), isNext })
+  }
+
+  function queue(job: Parameters<typeof maker.make>[0]): void {
+    if (isMaking) {
+      maker.make(job)
+    }
   }
 
   function siteReport(definition: ReportDefinition): SiteReport {
@@ -136,7 +152,7 @@ export function reportDeskOf(
           }).map(({ name }) => {
             return name
           })
-      maker.make({ names: wanted, stateKey: currentStateKey(), isNext: names.length > 0 })
+      queue({ names: wanted, stateKey: currentStateKey(), isNext: names.length > 0 })
     },
     ask: (name, input) => {
       return askReport(checkout, { name, input }, runDevkit)

@@ -242,7 +242,8 @@ The [dev workspaces](#dev-workspaces) exist to work on this repo, and are tested
 2. **The gates, the build and the release pipeline** are tested, so we know they work, and so is what says the repo config is correct.
 3. **Nothing else**: not a trivial helper, formatting or wording, the look of a page, a report, or a test that only repeats the implementation.
 4. **A unit test** gives a function its input and checks what comes back. It starts no process and uses no network; a mock stands at such a boundary. In `dev/devkit` it makes no file or folder either; in `dev/work` it may make a temp folder, as its events are a file. Reading the repo's own config files (`package.json`, `repo.config.ts`) is allowed.
-5. **A gate** is tested by unit tests of the logic of each step, and by [`gates.test.ts`](/dev/devkit/tests/gates.test.ts), which reads the scripts of the gates and checks that each names its steps in order and records its own pass. No test runs a whole gate.
+5. **A browser test**, in `tests/browser/` of a dev workspace that has a site, opens the site in the installed browser against a temp repo with seeded state and checks that a place works: it opens with no error, shows what was seeded, and its one action lands. Few and small, about one a place; never against the live `.work`; nothing of how a page looks.
+6. **A gate** is tested by unit tests of the logic of each step, and by [`gates.test.ts`](/dev/devkit/tests/gates.test.ts), which reads the scripts of the gates and checks that each names its steps in order and records its own pass. No test runs a whole gate.
 
 ### Test patterns
 
