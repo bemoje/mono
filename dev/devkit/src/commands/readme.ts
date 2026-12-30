@@ -5,6 +5,7 @@ import type { RunContext } from '@bemoje/cli/RunContext'
 import type { RunContextOf } from '@bemoje/cli/RunContextOf'
 import { exitCodeOfRun } from '../repo/run/exitCodeOfRun'
 import fs from 'fs-extra'
+import { getColorEnv } from '@bemoje/node/getColorEnv'
 import { getRepoRootDirpath } from '../repo/workspaces/getRepoRootDirpath'
 import { loadRepoGlobs } from '../repo/config/loadRepoGlobs'
 import { renderReadmes } from '../lib/readme/renderReadmes'
@@ -60,6 +61,7 @@ async function formatAsPrettierDoes(file: string, text: string, logger: RunConte
   const result = await runNpmBin('prettier', ['--stdin-filepath', file], {
     input: text,
     stripFinalNewline: false,
+    env: getColorEnv(),
     reject: false,
   })
   if (result.failed) {

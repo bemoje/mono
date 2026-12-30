@@ -25,9 +25,9 @@ if $no_color; then
 fi
 
 # Held, stdout is a file and the tools print no color: when it is a terminal, they are asked for color, so that a
-# failure reads well, unless the person set FORCE_COLOR or NO_COLOR
+# failure reads well, unless the environment says itself whether to color
 color=()
-if $quiet && [ -t 1 ] && [ -z "${FORCE_COLOR-}" ] && [ -z "${NO_COLOR-}" ]; then
+if $quiet && [ -t 1 ] && [ -z "${FORCE_COLOR-}${NO_COLOR-}${NODE_DISABLE_COLORS-}" ] && [ "${TERM-}" != dumb ]; then
   color=(env FORCE_COLOR=1)
 fi
 

@@ -1,5 +1,5 @@
-import { isTerminalColorSupported } from '@bemoje/node/isTerminalColorSupported'
+import { initColorSettings } from '@bemoje/node/initColorSettings'
 import { main } from './internal/main'
 
-isTerminalColorSupported()
+initColorSettings()
 void main()

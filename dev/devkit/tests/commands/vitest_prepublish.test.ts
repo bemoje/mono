@@ -24,7 +24,7 @@ vi.mock('fs-extra', () => {
 
 const REPORT_FILE = `.cache/vitest/report-${process.pid}.json`
 const REPORT = ['--reporter=json', `--outputFile.json=${REPORT_FILE}`]
-const HELD = { all: true, env: {} }
+const HELD = { all: true, env: { NO_COLOR: '1' } }
 const LIVE = { stdio: ['ignore', 'inherit', 'inherit'] }
 
 describe(vitestPrepublishAction.name, () => {

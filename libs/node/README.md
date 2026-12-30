@@ -12,9 +12,10 @@ Node.js utilities for logging, timing, streams, terminal output, and system moni
 - [**argvHasHelpFlag**](./src/argvHasHelpFlag.ts): Checks if the command line arguments contain a help flag (--help or -h).
 - [**createLogger**](./src/createLogger.ts): Creates a logger instance with colored output and consistent formatting.
 - [**formatTableForTerminal**](./src/formatTableForTerminal.ts): Formats a 2D array of strings as a terminal table with optional headers and styling.
+- [**getColorEnv**](./src/getColorEnv.ts): What to add to the environment of a child whose output this process captures and then prints, so that it colors exactly while `ansi-colors` is on here: `FORCE_COLOR=1`, as the child sees no terminal, or `NO_COLOR=1`, as some tools color in a pipe too. The other of the two is `undefined`, to remove it.
 - [**getCurrentMemoryUsage**](./src/getCurrentMemoryUsage.ts): Get the current heap memory usage in megabytes.
-- [**initColorSettings**](./src/initColorSettings.ts): Initializes color settings for the terminal and Node.js inspect utility based on terminal support.
-- [**isTerminalColorSupported**](./src/isTerminalColorSupported.ts): Check if colored terminal output is (probably) supported.
+- [**initColorSettings**](./src/initColorSettings.ts): Turns color on or off, by whether the terminal supports it, in what `ansi-colors` colors and in how node prints a value. Both are off where the program has turned `ansi-colors` off.
+- [**isTerminalColorSupported**](./src/isTerminalColorSupported.ts): Whether what this process prints to stdout is to have color, as node itself decides it: `FORCE_COLOR` says it where it is set, and else there is none in a pipe or a file, for `NO_COLOR`, or on a terminal that has none.
 - [**memoryUsage**](./src/memoryUsage.ts): Returns the memory usage of the Node.js process with values converted from bytes to megabytes and rounded to the specified precision.
 - [**promptInput**](./src/promptInput.ts): Prompt the user for input.
 - [**streamToString**](./src/streamToString.ts): Drain a Readable into a string.

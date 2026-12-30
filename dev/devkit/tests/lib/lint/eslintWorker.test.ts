@@ -1,5 +1,6 @@
 import type { ESLint } from 'eslint'
 import type { EslintReport } from '../../../src/lib/lint/EslintReport'
+import { afterEach } from 'vitest'
 import { beforeEach } from 'vitest'
 import { bemojePlugin } from '@bemoje/eslint/bemojePlugin'
 import comments from '@eslint-community/eslint-plugin-eslint-comments'
@@ -92,6 +93,12 @@ const occurrences = (text: string, part: string) => {
 describe('eslintWorker', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    // the text of a report is read plain
+    vi.stubEnv('FORCE_COLOR', undefined)
+  })
+
+  afterEach(() => {
+    vi.unstubAllEnvs()
   })
 
   it.each([

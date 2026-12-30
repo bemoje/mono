@@ -38,7 +38,7 @@ vi.mock('fs-extra', () => {
 
 const REPORT_FILE = `.cache/vitest/report-${process.pid}.json`
 const REPORT = ['--reporter=json', `--outputFile.json=${REPORT_FILE}`]
-const HELD = { all: true, env: {} }
+const HELD = { all: true, env: { NO_COLOR: '1' } }
 const LIVE = { stdio: ['ignore', 'inherit', 'inherit'] }
 
 const SELECTED = [
@@ -201,7 +201,7 @@ describe(vitestPrecommitAction.name, () => {
       })
     })
 
-    it('should be given no color variable when devkit prints none', async () => {
+    it('should be asked for no color when devkit prints none', async () => {
       colors.enabled = false
       vi.mocked(getTestsDependentOnChangesSinceLastCommit).mockResolvedValue(['a.test.ts'])
       vi.mocked(fs.existsSync).mockReturnValue(true)

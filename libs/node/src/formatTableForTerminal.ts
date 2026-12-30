@@ -20,19 +20,21 @@ export function formatTableForTerminal(rows: string[][], headers?: string[], opt
   for (const row of rows) {
     table.push(row)
   }
-  const text = options?.noBorders
-    ? table
-        .toString()
-        .replaceAll(/[─│┌┐└┘├┤┬┴┼]/g, '')
-        .split('\n')
-        .map((line) => {
-          return line.trim()
-        })
-        .filter((line) => {
-          return line !== '\u001B[90m\u001B[39m'
-        })
-        .join('\n')
-    : table.toString()
   // the table colors its borders also where color is turned off
-  return colors.enabled === false ? stripVTControlCharacters(text) : text
+  const text = colors.enabled === false ? stripVTControlCharacters(table.toString()) : table.toString()
+  return options?.noBorders ? removeBorders(text) : text
+}
+
+function removeBorders(text: string): string {
+  return text
+    .replaceAll(/[─│┌┐└┘├┤┬┴┼]/g, '')
+    .split('\n')
+    .filter((line) => {
+      // a row of empty cells still has the padding of its cells
+      return stripVTControlCharacters(line) !== ''
+    })
+    .map((line) => {
+      return line.trim()
+    })
+    .join('\n')
 }

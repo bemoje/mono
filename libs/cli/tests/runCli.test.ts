@@ -1,10 +1,12 @@
 import { Command } from '../src/Command'
+import { WriteStream } from 'node:tty'
 import { afterEach } from 'vitest'
 import { beforeEach } from 'vitest'
 import colors from 'ansi-colors'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { expectTypeOf } from 'vitest'
+import { inspect } from 'node:util'
 import { it } from 'vitest'
 import { runCli } from '../src/runCli'
 import { stripVTControlCharacters } from 'node:util'
@@ -40,21 +42,36 @@ function create() {
   return { cli, errors }
 }
 
+// Of a real terminal, stdout says by its depth whether it colors
+function fakeStdout(isTTY: boolean) {
+  const getColorDepth = isTTY ? WriteStream.prototype.getColorDepth : undefined
+  Object.assign(process.stdout, { isTTY, getColorDepth })
+}
+
+async function printHelp(): Promise<string> {
+  const { cli } = create()
+  const log = vi.fn()
+  cli.setLogger({ ...console, log })
+  await runCli(cli, { argv: ['--help'] })
+  return String(log.mock.lastCall?.[0])
+}
+
 describe(runCli.name, () => {
   const argv = process.argv
-  const isTTY = process.stdout.isTTY
+  const { isTTY, getColorDepth } = process.stdout
   const colorsEnabled = colors.enabled
 
   beforeEach(() => {
-    vi.stubEnv('NO_COLOR', '')
-    vi.stubEnv('NODE_DISABLE_COLORS', '')
+    vi.stubEnv('FORCE_COLOR', undefined)
+    vi.stubEnv('NO_COLOR', undefined)
+    vi.stubEnv('NODE_DISABLE_COLORS', undefined)
     vi.stubEnv('TERM', 'xterm')
   })
 
   afterEach(() => {
     vi.unstubAllEnvs()
     colors.enabled = colorsEnabled
-    process.stdout.isTTY = isTTY
+    Object.assign(process.stdout, { isTTY, getColorDepth })
     process.argv = argv
     process.exitCode = undefined
   })
@@ -75,6 +92,7 @@ describe(runCli.name, () => {
   })
 
   it('should log the errors of a command line that is not valid in red, and set the exit code to 1', async () => {
+    vi.stubEnv('FORCE_COLOR', '1')
     const { cli, errors } = create()
     expect(await runCli(cli, { argv: ['add'] })).toBeUndefined()
     expect(errors).toHaveLength(1)
@@ -83,24 +101,35 @@ describe(runCli.name, () => {
     expect(process.exitCode).toBe(1)
   })
 
-  it.each([
-    ['1', false],
-    ['', true],
-    [undefined, true],
-  ])('should, on a terminal with NO_COLOR=%j, print a help that has color: %j', async (value, isColored) => {
-    vi.stubEnv('NO_COLOR', value)
-    process.stdout.isTTY = true
+  it.each<[string, boolean, NodeJS.ProcessEnv, boolean]>([
+    ['on a terminal', true, {}, true],
+    ['on a terminal with NO_COLOR', true, { NO_COLOR: '1' }, false],
+    ['on a terminal with an empty NO_COLOR', true, { NO_COLOR: '' }, true],
+    ['in a pipe', false, {}, false],
+    ['in a pipe with FORCE_COLOR', false, { FORCE_COLOR: '1' }, true],
+  ])('should %s print a help with or without color', async (_, isTerminal, env, isColored) => {
+    for (const [name, value] of Object.entries(env)) {
+      vi.stubEnv(name, value)
+    }
+    fakeStdout(isTerminal)
     colors.enabled = true
-    // the environment is read once a process
-    vi.resetModules()
-    const { runCli: runFirst } = await import('../src/runCli')
-    const { cli } = create()
-    const log = vi.fn()
-    cli.setLogger({ ...console, log })
-    await runFirst(cli, { argv: ['--help'] })
-    const help = String(log.mock.lastCall?.[0])
+    const help = await printHelp()
     expect(help).toContain('--debug')
     expect(help !== stripVTControlCharacters(help)).toBe(isColored)
+  })
+
+  it('should leave the colors off that the program has turned off', async () => {
+    fakeStdout(true)
+    colors.enabled = false
+    const help = await printHelp()
+    expect(help).toBe(stripVTControlCharacters(help))
+  })
+
+  it('should leave how node inspects a value as it is', async () => {
+    const before = inspect.defaultOptions.colors
+    fakeStdout(true)
+    await printHelp()
+    expect(inspect.defaultOptions.colors).toBe(before)
   })
 
   it('should log the message of an error that is thrown, and set the exit code to 1, without throwing', async () => {

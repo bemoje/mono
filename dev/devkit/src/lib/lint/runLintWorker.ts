@@ -1,4 +1,7 @@
 import { Worker } from 'node:worker_threads'
+import { getColorEnv } from '@bemoje/node/getColorEnv'
+import { isUndefined } from 'es-toolkit/predicate/isUndefined'
+import { omitBy } from 'es-toolkit/object/omitBy'
 import { getRepoRootDirpath } from '../../repo/workspaces/getRepoRootDirpath'
 
 /**
@@ -10,7 +13,12 @@ export async function runLintWorker<Report>(
   /** Paths from the repo root; at least one, as ESLint lints every file for none. */
   files: readonly string[]
 ): Promise<Report> {
-  const thread = new Worker(worker, { execArgv: [], workerData: { cwd: getRepoRootDirpath(), files } })
+  const thread = new Worker(worker, {
+    execArgv: [],
+    // a worker takes undefined as a word
+    env: omitBy({ ...process.env, ...getColorEnv() }, isUndefined),
+    workerData: { cwd: getRepoRootDirpath(), files },
+  })
   return await new Promise((resolve, reject) => {
     thread.once('message', resolve)
     thread.once('error', reject)

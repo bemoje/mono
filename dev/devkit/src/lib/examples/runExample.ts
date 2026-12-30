@@ -3,6 +3,7 @@ import { describeFailedRun } from '../../repo/run/describeFailedRun'
 import { exampleCodeOf } from './exampleCodeOf'
 import { exampleProgramOf } from './exampleProgramOf'
 import fs from 'fs-extra'
+import { getColorEnv } from '@bemoje/node/getColorEnv'
 import { getRepoRootDirpath } from '../../repo/workspaces/getRepoRootDirpath'
 import { resolveRemovable } from '../../repo/files/resolveRemovable'
 import { runFile } from '@bemoje/run/runFile'
@@ -24,7 +25,13 @@ export async function runExample(example: Example, programsDirpath: string): Pro
   const lib = example.file.split('/')[1]!
   const program = resolveRemovable(root, upath.join(programsDirpath, lib, `${example.name}.ts`))
   await fs.outputFile(program, exampleProgramOf(example.text, example.specifier))
-  const run = await runFile(program, [], { cwd: root, all: true, reject: false, timeout: TIMEOUT_MS })
+  const run = await runFile(program, [], {
+    cwd: root,
+    env: getColorEnv(),
+    all: true,
+    reject: false,
+    timeout: TIMEOUT_MS,
+  })
   if (run.failed) {
     throw new Error(`${upath.relative(root, program)} ${describeFailedRun(run)}\n${run.all}`)
   }

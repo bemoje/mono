@@ -1,7 +1,7 @@
 import { ExecaError } from '@bemoje/run/ExecaError'
 import { checkTestsRan } from './checkTestsRan'
-import colors from 'ansi-colors'
 import fs from 'fs-extra'
+import { getColorEnv } from '@bemoje/node/getColorEnv'
 import repo from '../../../../../repo.config.ts'
 import { resolveRemovable } from '../../repo/files/resolveRemovable'
 import { runNpmBin } from '@bemoje/run/runNpmBin'
@@ -30,11 +30,11 @@ export async function runVitest(
   const removable = resolveRemovable(process.cwd(), reportFile)
   const reportArgs = [...args, '--reporter=json', `--outputFile.json=${reportFile}`]
   try {
-    if (run.isHeld) {
-      await runNpmBin('vitest', reportArgs, { all: true, env: colors.enabled ? { FORCE_COLOR: '1' } : {} })
-    } else {
-      await runNpmBin('vitest', reportArgs, { stdio: ['ignore', 'inherit', 'inherit'] })
-    }
+    await runNpmBin(
+      'vitest',
+      reportArgs,
+      run.isHeld ? { all: true, env: getColorEnv() } : { stdio: ['ignore', 'inherit', 'inherit'] }
+    )
     await checkTestsRan(reportFile, run.tests)
   } catch (error) {
     if (error instanceof ExecaError && error.all) {

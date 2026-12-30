@@ -40,6 +40,7 @@
     "./argvHasHelpFlag": "./src/argvHasHelpFlag.ts",
     "./createLogger": "./src/createLogger.ts",
     "./formatTableForTerminal": "./src/formatTableForTerminal.ts",
+    "./getColorEnv": "./src/getColorEnv.ts",
     "./getCurrentMemoryUsage": "./src/getCurrentMemoryUsage.ts",
     "./initColorSettings": "./src/initColorSettings.ts",
     "./isTerminalColorSupported": "./src/isTerminalColorSupported.ts",

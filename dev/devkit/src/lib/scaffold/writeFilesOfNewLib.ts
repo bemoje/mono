@@ -1,4 +1,5 @@
 import fs from 'fs-extra'
+import { getColorEnv } from '@bemoje/node/getColorEnv'
 import { getRepoRootDirpath } from '../../repo/workspaces/getRepoRootDirpath'
 import { resolveWritable } from '../../repo/files/resolveWritable'
 import { runNpmBin } from '@bemoje/run/runNpmBin'
@@ -29,7 +30,7 @@ async function formatWithPrettier(filepaths: readonly string[]): Promise<void> {
   const { failed, all } = await runNpmBin(
     'prettier',
     ['--write', '--ignore-unknown', '--log-level', 'warn', ...filepaths],
-    { cwd: getRepoRootDirpath(), reject: false, all: true }
+    { cwd: getRepoRootDirpath(), env: getColorEnv(), reject: false, all: true }
   )
   if (failed) {
     throw new Error(`prettier could not format the files of the new lib:\n${all}`)

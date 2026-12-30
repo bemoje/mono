@@ -1,3 +1,4 @@
+import { getColorEnv } from '@bemoje/node/getColorEnv'
 import repo from '../../../../../repo.config.ts'
 import type { BuildContext } from './BuildContext'
 import type { BuildOutcome } from './BuildOutcome'
@@ -108,7 +109,7 @@ export async function buildLib(
           tsconfig,
           ...getLibTsupArgs(pkg, rootPackageJson),
         ],
-        { cwd: wsDirpath, reject: false, onLine: log.line }
+        { cwd: wsDirpath, env: getColorEnv(), reject: false, onLine: log.line }
       )
     }
   )
@@ -189,6 +190,7 @@ export async function buildLib(
   const attw = await runNpmBin('attw', attwArgs, {
     of: '@arethetypeswrong/cli',
     cwd: wsDirpath,
+    env: getColorEnv(),
     reject: false,
     onLine: log.line,
   })
@@ -229,7 +231,7 @@ export async function buildLib(
       cwd: wsDirpath,
       // The source of the libs is read with the settings of the repo
       // (decorators), not only of this lib's directory
-      env: { TSX_TSCONFIG_PATH: upath.join(getRepoRootDirpath(), repo.root.tsconfig) },
+      env: { ...getColorEnv(), TSX_TSCONFIG_PATH: upath.join(getRepoRootDirpath(), repo.root.tsconfig) },
       reject: false,
       // What it writes to stdout is the answer, not something to print
       onLine: (line, stream) => {

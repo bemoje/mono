@@ -1,7 +1,6 @@
 import { Command } from '@bemoje/cli/Command'
 import type { RunContext } from '@bemoje/cli/RunContext'
 import { afterEach } from 'vitest'
-import { applyColorRule } from '../../src/lib/applyColorRule'
 import { beforeEach } from 'vitest'
 import colors from 'ansi-colors'
 import { describe } from 'vitest'
@@ -46,7 +45,7 @@ describe(runCommands.name, () => {
 
   function setTerminal(isTerminal: boolean) {
     Object.defineProperty(process.stdout, 'isTTY', { value: isTerminal, configurable: true })
-    applyColorRule({}, isTerminal)
+    colors.enabled = isTerminal
   }
 
   beforeEach(() => {

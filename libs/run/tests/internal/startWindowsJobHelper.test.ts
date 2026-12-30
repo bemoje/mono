@@ -46,8 +46,8 @@ const startChildWithGrandchild = (grandchildIn: 'job' | 'table') => {
   const grandchild = `require("child_process").spawn(process.execPath, ["-e", "setTimeout(() => {}, 60000)"], { stdio: "ignore", detached: true, windowsHide: true })`
   const code =
     grandchildIn === 'table'
-      ? `console.log(${grandchild}.pid); setTimeout(() => {}, 60000)`
-      : `process.stdin.once("data", () => { console.log(${grandchild}.pid); setTimeout(() => {}, 60000) })`
+      ? `process.stdout.write(String(${grandchild}.pid)); setTimeout(() => {}, 60000)`
+      : `process.stdin.once("data", () => { process.stdout.write(String(${grandchild}.pid)); setTimeout(() => {}, 60000) })`
   const child = cp.spawn(process.execPath, ['-e', code], { windowsHide: true })
   started.push(child)
   const grandchildPid = new Promise<number>((resolve) => {

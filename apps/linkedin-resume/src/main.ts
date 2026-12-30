@@ -1,7 +1,7 @@
 import { CONFIG_PATH } from './constants'
 import type { CliOptions } from './types/CliOptions'
 import { Command } from 'commander'
-import { isTerminalColorSupported } from '@bemoje/node/isTerminalColorSupported'
+import { initColorSettings } from '@bemoje/node/initColorSettings'
 import { loadUserConfig } from './loadUserConfig'
 import pkg from '../package.json' with { type: 'json' }
 import { renderPdfFromHtml } from './renderPdfFromHtml'
@@ -13,7 +13,7 @@ import { scrapeLinkedIn } from './scrapeLinkedIn'
 import { timer } from '@bemoje/node/timer'
 import { userLogin } from './userLogin'
 
-isTerminalColorSupported()
+initColorSettings()
 
 const cli = new Command('linkedin-resume')
   .version(pkg.version)

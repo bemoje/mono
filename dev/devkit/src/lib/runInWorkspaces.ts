@@ -1,6 +1,7 @@
 import type { RunContext } from '@bemoje/cli/RunContext'
 import { exitCodeOfRun } from '../repo/run/exitCodeOfRun'
 import { failRun } from './failRun'
+import { getColorEnv } from '@bemoje/node/getColorEnv'
 import { getPackageManager } from '../repo/packages/getPackageManager'
 import { runProgramCallOnTerminal } from '../repo/run/runProgramCallOnTerminal'
 import { selectWorkspaces } from '../repo/workspaces/selectWorkspaces'
@@ -32,5 +33,7 @@ export async function runInWorkspaces(
     return
   }
   const call = getPackageManager().inWorkspaces(names, command, { parallel })
-  process.exitCode = exitCodeOfRun(await runProgramCallOnTerminal(call))
+  // The package manager pipes what each workspace prints, to put its name in
+  // front
+  process.exitCode = exitCodeOfRun(await runProgramCallOnTerminal(call, getColorEnv()))
 }

@@ -1,3 +1,4 @@
+import { getColorEnv } from '@bemoje/node/getColorEnv'
 import repo from '../../../../../repo.config.ts'
 import { AppBuiltFile } from '../../repo/workspaces/AppBuiltFile'
 import type { BuildContext } from './BuildContext'
@@ -219,6 +220,7 @@ export async function buildApp(
   for (const file of [AppBuiltFile.bundle(wsDirname), AppBuiltFile.bin(wsDirname)]) {
     const filepath = upath.joinSafe(buildDir, file)
     const { failed, stdout } = await runFile(workspace.absolute(filepath), ['--help'], {
+      env: getColorEnv(),
       reject: false,
       onLine: (line, stream) => {
         return stream === 'stderr' && log.line(line, stream)

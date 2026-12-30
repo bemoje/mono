@@ -5,6 +5,7 @@ import type { RunContext } from '@bemoje/cli/RunContext'
 import type { RunContextOf } from '@bemoje/cli/RunContextOf'
 import type { RunPackageManagerOptions } from '@bemoje/run/RunPackageManagerOptions'
 import { describeFailedRun } from '../repo/run/describeFailedRun'
+import { getColorEnv } from '@bemoje/node/getColorEnv'
 import { getRepoMissingDependencyCommands } from '../lib/dependencies/getRepoMissingDependencyCommands'
 import { toError } from '@bemoje/fn/toError'
 
@@ -30,6 +31,7 @@ async function runProgramCalls(commands: readonly ProgramCall[], logger: RunCont
   // whole: a dependency is still missing
   const failed: string[] = []
   const options = {
+    env: getColorEnv(),
     reject: false,
     onLine: (line, stream) => {
       return stream === 'stdout' ? logger.log(line) : logger.error(line)

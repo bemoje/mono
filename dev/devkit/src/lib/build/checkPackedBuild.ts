@@ -1,6 +1,7 @@
 import type { WorkspaceLog } from '../WorkspaceLog'
 import { describeFailedRun } from '../../repo/run/describeFailedRun'
 import fs from 'fs-extra'
+import { getColorEnv } from '@bemoje/node/getColorEnv'
 import { listBuiltFiles } from './listBuiltFiles'
 import os from 'node:os'
 import { runNpmBin } from '@bemoje/run/runNpmBin'
@@ -36,6 +37,7 @@ export async function checkPackedBuild(distDir: string, log: WorkspaceLog): Prom
     }
     const { failed } = await runNpmBin('publint', [upath.join(packDir, tarball), '--level', 'warning'], {
       cwd: distDir,
+      env: getColorEnv(),
       reject: false,
       onLine: log.line,
     })

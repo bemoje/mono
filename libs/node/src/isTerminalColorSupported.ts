@@ -1,16 +1,9 @@
-import colors from 'ansi-colors'
-import { once } from 'es-toolkit/function/once'
+import { styleText } from 'node:util'
 
 /**
- * Check if colored terminal output is (probably) supported.
+ * Whether what this process prints to stdout is to have color, as node itself decides it: `FORCE_COLOR` says it where it
+ * is set, and else there is none in a pipe or a file, for `NO_COLOR`, or on a terminal that has none.
  */
-export const isTerminalColorSupported = once(function isTerminalColorSupported() {
-  const { NODE_DISABLE_COLORS, NO_COLOR, TERM } = process.env
-  return (colors.enabled =
-    colors.enabled &&
-    !NODE_DISABLE_COLORS &&
-    !NO_COLOR &&
-    TERM !== 'dumb' &&
-    process.stdout &&
-    process.stdout.isTTY)
-})
+export function isTerminalColorSupported(): boolean {
+  return styleText('red', 'x') !== 'x'
+}

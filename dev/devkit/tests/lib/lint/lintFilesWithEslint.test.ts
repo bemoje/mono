@@ -34,7 +34,7 @@ describe(lintFilesWithEslint.name, () => {
     await expect(lintFilesWithEslint(['a.ts'])).resolves.toBe(report)
     const [url, options] = vi.mocked(Worker).mock.calls[0]!
     expect(String(url)).toMatch(/\/lint\/eslintWorker\.ts$/)
-    expect(options).toEqual({ execArgv: [], workerData: { cwd: getRepoRootDirpath(), files: ['a.ts'] } })
+    expect(options).toMatchObject({ execArgv: [], workerData: { cwd: getRepoRootDirpath(), files: ['a.ts'] } })
   })
 
   it('should fail with the error of the worker, as when the config of ESLint does not load', async () => {

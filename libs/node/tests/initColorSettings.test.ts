@@ -1,4 +1,5 @@
 import { afterEach } from 'vitest'
+import { beforeEach } from 'vitest'
 import colors from 'ansi-colors'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
@@ -9,6 +10,10 @@ import { vi } from 'vitest'
 describe('initColorSettings', () => {
   const colorsEnabled = colors.enabled
   const inspectColors = inspect.defaultOptions.colors
+
+  beforeEach(() => {
+    colors.enabled = true
+  })
 
   afterEach(() => {
     colors.enabled = colorsEnabled
@@ -34,6 +39,21 @@ describe('initColorSettings', () => {
       expect(inspect.defaultOptions.colors).toBe(supported)
     }
   )
+
+  it('should leave the colors off that the program has turned off', async () => {
+    colors.enabled = false
+    vi.doMock('../src/isTerminalColorSupported', () => {
+      return {
+        isTerminalColorSupported: () => {
+          return true
+        },
+      }
+    })
+    const { initColorSettings } = await import('../src/initColorSettings')
+    expect(initColorSettings()).toBe(false)
+    expect(colors.enabled).toBe(false)
+    expect(inspect.defaultOptions.colors).toBe(false)
+  })
 
   it('should do its work only once', async () => {
     vi.resetModules()

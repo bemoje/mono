@@ -7,6 +7,7 @@ import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { formatTableForTerminal } from '../src/formatTableForTerminal'
 import { it } from 'vitest'
+import { stripVTControlCharacters } from 'node:util'
 import { vi } from 'vitest'
 
 // Mock cli-table. It is called with `new`, which vitest allows only for a mock whose implementation is a function or a
@@ -248,6 +249,24 @@ describe(formatTableForTerminal.name, () => {
       mockTable.toString.mockReturnValue('\x1B[90m│\x1B[39m Data \x1B[90m│\x1B[39m')
 
       expect(formatTableForTerminal([['Data']])).toBe('│ Data │')
+    })
+
+    it.each([true, false])('should leave no line where a border was, with color on: %s', async (isColored) => {
+      const { default: RealTable } = await vi.importActual<{ default: typeof Table }>('cli-table')
+      MockTable.mockImplementation(function () {
+        return new RealTable()
+      })
+      colors.enabled = isColored
+      const rows = [
+        ['a', 'b'],
+        ['', ''],
+        ['c', 'd'],
+      ]
+      const text = formatTableForTerminal(rows, ['H', 'I'], { noBorders: true })
+      const words = text.split('\n').map((line) => {
+        return stripVTControlCharacters(line).trim().split(/\s+/)
+      })
+      expect(words).toEqual([['H', 'I'], ['a', 'b'], [''], ['c', 'd']])
     })
   })
 
