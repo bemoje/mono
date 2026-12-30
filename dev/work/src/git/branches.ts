@@ -48,6 +48,16 @@ export function commitsLackedBy(
   return listed.split(/\r?\n/).filter(Boolean)
 }
 
+/** Whether a merge commit is among the commits of one ref that another lacks. */
+export function isMergeLackedBy(
+  refs: { readonly of: string; readonly lackedBy: string },
+  checkout: string,
+  run: RunGit
+): boolean {
+  const args = ['rev-list', '--merges', '--max-count=1', `${refs.lackedBy}..${refs.of}`, '--']
+  return run(args, checkout).trim() !== ''
+}
+
 /** The sha of the commit a ref names. */
 export function commitOf(ref: string, checkout: string, run: RunGit): string {
   return run(['rev-parse', '--verify', `${ref}^{commit}`], checkout).trim()

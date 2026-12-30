@@ -26,17 +26,23 @@ import { gatherStatus } from '../status/gatherStatus'
 import { hasBranch } from '../git/branches'
 import { hasOwnerReview } from '../works/landing'
 import { isAncestor } from '../git/branches'
+import { isGateRunning } from '../gates/gateRuns'
 import { isLanded } from '../works/landing'
+import { isMergeLackedBy } from '../git/branches'
+import { isProcessAlive } from '../gates/processAlive'
+import { isSamePath } from '../isSamePath'
 import { isWorktree } from '../git/worktrees'
 import { landRefusal } from '../works/landing'
 import { located } from '../works/workDirectories'
 import { mainBranchRefusal } from '../works/landing'
 import { markPullRequestReady } from '../git/pullRequest'
 import { mergedRefusal } from '../works/landing'
+import { mergesText } from '../works/landing'
 import { originTipOf } from '../git/originBranch'
 import { passOfTree } from '../works/gatePasses'
 import { readEvents } from '../database/eventsTable'
 import { readPullRequest } from '../git/pullRequest'
+import { readUnendedGateRuns } from '../database/gateRunsTable'
 import { removeWorktreeAndLeftovers } from './worktreeRemoval'
 import { requireOneOpenWork } from '../works/works'
 import { resolveWritable } from '@bemoje/devkit/src/repo/files/resolveWritable'
@@ -64,6 +70,7 @@ type Landing = {
 const GATE = 'prepush'
 const GATE_LOG_NAME = 'gate-land.log'
 const GATE_LOG_LINES_SHOWN = 40
+const DEV_MOVED = 'dev has got other commits since, which no gate has seen with it'
 
 /**
  * Lands the open work `name` names on dev and closes it: rebases its branch on the local dev, passes `yarn prepush`,
@@ -121,6 +128,9 @@ async function landOnDev(landing: Landing, status: WorkStatus): Promise<void> {
   stopWhen(landing, landRefusal({ ...facts, missing }))
   rebaseOnDev(landing)
   const tip = await gatedTipOf(landing)
+  if (!isAncestor({ ancestor: DEV_REF, of: tip }, landing.worktree, landing.how.run)) {
+    throw stopToRepeat(landing, DEV_MOVED)
+  }
   await bringDevTo(landing, tip)
   pushDev(landing, tip)
   recordLanded(landing, tip)
@@ -167,7 +177,8 @@ async function takeMergedIntoDev(landing: Landing, status: WorkStatus): Promise<
   fetchOriginOrStop(landing)
   const notMerged = commitsOf(landing, { of: branchRef(work.handle), lackedBy: ORIGIN_DEV_REF })
   if (notMerged.length > 0) {
-    throw stopOf(landing, `the dev of the origin lacks commits of it, merged as it is:${listOf(notMerged)}`)
+    const why = `Made after the merge, they need a pull request of their own. Merged by squash or rebase, they are there under other shas: once the owner agrees, git worktree remove and git branch -D, then yarn work close ${work.handle}`
+    throw stopOf(landing, `the dev of the origin lacks commits of its branch:${listOf(notMerged)}\n${why}`)
   }
   const notPushed = commitsOf(landing, { of: DEV_REF, lackedBy: ORIGIN_DEV_REF })
   const notPulled = commitsOf(landing, { of: ORIGIN_DEV_REF, lackedBy: DEV_REF })
@@ -190,9 +201,17 @@ function factsOf({ context, work, worktree, how }: Landing, status: WorkStatus):
     stage: status.stage,
     subtasks: status.subtasks,
     running,
+    ...gateRunningIn(worktree, mainCheckout, now),
     hasBranch: hasBranch(mainCheckout, work.handle, run),
     ...(isWorktree(mainCheckout, work.handle, run) ? { worktree: worktreeFactsOf(worktree, how) } : {}),
   }
+}
+
+function gateRunningIn(worktree: string, mainCheckout: string, now: number): Pick<LandFacts, 'gate'> {
+  const run = readUnendedGateRuns(mainCheckout).find((one) => {
+    return isSamePath(one.checkout, worktree) && isGateRunning(one, now, isProcessAlive)
+  })
+  return run ? { gate: run.gate } : {}
 }
 
 function worktreeFactsOf(worktree: string, { run }: LandHow): NonNullable<LandFacts['worktree']> {
@@ -219,7 +238,14 @@ function fetchOriginOrStop(landing: Landing): void {
 }
 
 function rebaseOnDev(landing: Landing): void {
-  const { worktree, how } = landing
+  const { work, worktree, how } = landing
+  const branch = branchRef(work.handle)
+  if (isAncestor({ ancestor: DEV_REF, of: branch }, worktree, how.run)) {
+    return
+  }
+  if (isMergeLackedBy({ of: branch, lackedBy: DEV_REF }, worktree, how.run)) {
+    throw stopToRepeat(landing, mergesText(work.handle))
+  }
   how.say('Rebase on dev')
   changeBranchOrStop(landing, 'rebase', () => {
     how.run(['rebase', '--no-autostash', '--no-update-refs', DEV_REF], worktree)
@@ -318,11 +344,12 @@ function pushDev(landing: Landing, tip: string): void {
   const { context, how } = landing
   const { mainCheckout } = context
   if (commitOf(DEV_REF, mainCheckout, how.run) !== tip) {
-    throw stopToRepeat(landing, `dev has got other commits since, which no gate has seen with it`)
+    throw stopToRepeat(landing, DEV_MOVED)
   }
   how.say('Push dev')
   pushOrStop(landing, 'dev', () => {
-    how.run(['push', 'origin', `${DEV_REF}:${DEV_REF}`], mainCheckout)
+    // The commit, not the branch, which may get another at any moment
+    how.run(['push', 'origin', `${tip}:${DEV_REF}`], mainCheckout)
   })
 }
 

@@ -14,7 +14,7 @@ Only laws are final. Nothing else is: not a practice, a doc, a spec, a plan, a c
 
 - **When I ask you to do something → first question whether it's a good idea.** Raise a concern only after you have proved it: run the code, or trace the exact case where it fails, and check what I decided about it before, and say why it no longer fits. Show that proof with the concern and give your recommendation. If you cannot prove it, do what I asked. Never change or leave out something I asked for without saying so; this also goes for what a sub agent hands you.
 - **When you have a critique → state it directly, no sugar-coating**: name the problem, say why it's a problem, propose a concrete better option, and give your recommended course of action (or say what's needed to make one). Never withhold a valid concern to be nice.
-- A bug or presumably unintended behaviour you see is fixed, in the work at hand or in a task of its own; ask only when what is intended is the owner's to decide.
+- A bug or presumably unintended behaviour you see is fixed, in the work at hand or in a work of its own; ask only when what is intended is the owner's to decide.
 - Do not stop to ask when you actually can move on: make a safe and reversible decision on your own and continue. Stop only if you cannot continue without Owner, e.g. something must be installed outside the project, or a step requires Owner's login or click.
 - A question or a decision that is the owner's is always a `Q<n>` ([Questions](#works)), stated clearly and highlighted, with your pick first and a one-line reason. A concern is never handed to the owner to keep open: decide it and fix it, and ask only when the decision is the owner's.
 - A choice prompt the owner closes ends your turn: before you show one, finish whatever does not depend on the answer. Closed with no pick, they have seen it and want to read or look around: you do not ask again, you stop, and the answer comes in the chat.
@@ -37,7 +37,7 @@ Only laws are final. Nothing else is: not a practice, a doc, a spec, a plan, a c
 - An edit the owner makes in the tree, committed or not, is always the owner's suggestion for the work at hand. Take it in silently: build on it, never revert it, and commit it with the work it belongs to. Speak only when you have a question or a worry about it. A change that neither you nor a sub agent of yours made is the owner's.
 - Do not change current working directory (cwd) away from the root of the repository.
 - A change to a published workspace gets a changeset or a `seen`, as [/commit](.claude/commands/commit.md) says.
-- Tests are written only to the [scope](README.md#test-scope), in a build, a task and a tests subtask alike: what it leaves out gets no test.
+- Tests are written only to the [scope](README.md#test-scope), in a build and a tests subtask alike: what it leaves out gets no test.
 - Look a thing up first in the README's [quick reference](README.md#quick-reference).
 
 ### Sub agents and worktrees
@@ -70,4 +70,4 @@ A change to files git holds is a [work](dev/work/README.md#concepts), made with 
 
 - The gates ([what each runs](README.md#gates)): `yarn precommit` before a commit. `yarn prepush` before a git push (replaces precommit; [/push](.claude/commands/push.md)). The branch of a pull request is pushed after `precommit` alone; `prepush` passes on it before it is ready for review. `yarn prepublish` only in `/release`.
 - When a gate fails, read what it wrote; do not run the gate again to see the error.
-- A gate run writes its whole output to a log in the directory of the work or task it is run for, the same file for a role every time (`lead`, or the sub agent's role): `set -o pipefail; yarn precommit --no-color 2>&1 | tee <main checkout>/.work/<its directory>/gate-<role>.log | tail -15`. With no work or task: the scratchpad. Never a directory under `.work/` that is not a work or a task. `yarn work gate-log` follows the newest log live.
+- A gate run writes its whole output to a log in the directory of the work it is run for, the same file for a role every time (`lead`, or the sub agent's role): `set -o pipefail; yarn precommit --no-color 2>&1 | tee <main checkout>/.work/<its directory>/gate-<role>.log | tail -15`. With no work: the scratchpad. Never a directory under `.work/` that is not a work. `yarn work gate-log` follows the newest log live.

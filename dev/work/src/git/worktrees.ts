@@ -1,7 +1,6 @@
 import type { RunGit } from './runGit'
 import { WORK_APP_DIRECTORIES } from '@bemoje/devkit/src/repo/config/WORK_APP_DIRECTORIES'
 import { DEV_REF } from './branches'
-import { branchRef } from './branches'
 import { hasBranch } from './branches'
 import fs from 'node:fs'
 import { isSamePath } from '../isSamePath'
@@ -11,7 +10,15 @@ import { toError } from '@bemoje/fn/toError'
 /** What git was stopped in the middle of. */
 export type Unfinished = 'rebase' | 'merge'
 
-const WORKTREE_LINE_PATTERN = /^worktree (.+)$/
+/** A checkout of the repository, as git lists it. */
+export type Worktree = {
+  readonly path: string
+  /** None when it is on no branch. */
+  readonly branch?: string
+}
+
+const WORKTREE_LINE_PATTERN = /^worktree (.+)$/m
+const WORKTREE_BRANCH_LINE_PATTERN = /^branch refs\/heads\/(.+)$/m
 // What git keeps while it is in the middle of each
 const UNFINISHED_MARKS: readonly { readonly name: string; readonly is: Unfinished }[] = [
   { name: 'rebase-merge', is: 'rebase' },
@@ -32,13 +39,19 @@ export function isWorktree(mainCheckout: string, handle: string, run: RunGit): b
 }
 
 function isListed(mainCheckout: string, handle: string, run: RunGit): boolean {
-  const worktree = worktreePathOf(mainCheckout, handle)
-  return run(['worktree', 'list', '--porcelain'], mainCheckout)
-    .split(/\r?\n/)
-    .some((line) => {
-      const listed = WORKTREE_LINE_PATTERN.exec(line)?.[1]
-      return listed !== undefined && isSamePath(listed, worktree)
-    })
+  return listWorktrees(mainCheckout, run).some((worktree) => {
+    return isSamePath(worktree.path, worktreePathOf(mainCheckout, handle))
+  })
+}
+
+/** Every worktree git knows, the main checkout among them, also one whose directory is gone. */
+export function listWorktrees(checkout: string, run: RunGit): Worktree[] {
+  const listed = run(['worktree', 'list', '--porcelain'], checkout).replaceAll('\r\n', '\n')
+  return listed.split('\n\n').flatMap((lines) => {
+    const path = WORKTREE_LINE_PATTERN.exec(lines)?.[1]
+    const branch = WORKTREE_BRANCH_LINE_PATTERN.exec(lines)?.[1]
+    return path === undefined ? [] : [{ path, ...(branch === undefined ? {} : { branch }) }]
+  })
 }
 
 /**
@@ -76,17 +89,15 @@ export function removeWorktree(mainCheckout: string, handle: string, run: RunGit
 /**
  * Deletes the branch of a work, never forced; nothing when it has none.
  *
- * @throws When git refuses, as when the branch the main checkout is on lacks a commit of it.
+ * @throws When git refuses, as when dev lacks a commit of it.
  */
 export function deleteBranch(mainCheckout: string, handle: string, run: RunGit): void {
   if (!hasBranch(mainCheckout, handle, run)) {
     return
   }
-  // With an upstream git asks only whether that has the commits
-  const upstream = run(['for-each-ref', '--format=%(upstream)', branchRef(handle)], mainCheckout).trim()
-  if (upstream) {
-    run(['branch', '--unset-upstream', handle], mainCheckout)
-  }
+  // Git asks whether the upstream has its commits, and of a branch with none
+  // the branch the main checkout is on, whichever that is
+  run(['branch', `--set-upstream-to=${DEV_REF}`, handle], mainCheckout)
   run(['branch', '-d', handle], mainCheckout)
 }
 

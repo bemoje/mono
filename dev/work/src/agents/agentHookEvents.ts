@@ -28,8 +28,9 @@ export function briefOf(toolInput: unknown): string | undefined {
   return isObject(toolInput) ? nonEmptyText(toolInput.prompt) : undefined
 }
 
-/** What a sub agent is sent to do, in one short line: the call's description, else its brief's first line. */
-export function descriptionOf(toolInput: unknown): string {
+// What a sub agent is sent to do, in one short line: the call's description,
+// else its brief's first line
+function descriptionOf(toolInput: unknown): string {
   const input = isObject(toolInput) ? toolInput : {}
   const firstLine = briefOf(input)?.split(/\r?\n/)[0]
   const description = nonEmptyText(input.description) ?? firstLine ?? ''

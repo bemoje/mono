@@ -8,7 +8,7 @@ describe(landRefusal.name, () => {
   it.todo(
     'should refuse a held work, one with no definition, and one with a subtask not done, saying what it owes'
   )
-  it.todo('should refuse while an agent of the work runs, naming it')
+  it.todo('should refuse while an agent of the work runs, naming it, and while a gate runs in its worktree')
   it.todo('should refuse with no branch, with no worktree, and with a worktree on another branch')
   it.todo(
     'should refuse an unfinished rebase before the files that are not committed, and name the brief that resolves it'

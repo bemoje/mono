@@ -1,9 +1,11 @@
+import type { Gate } from '../events/writtenEvent'
 import type { Unfinished } from '../git/worktrees'
 import type { WorkDefinition } from './workDefinition'
 import type { WorkStage } from './workStage'
 import type { WorkSubtask } from './workSubtasks'
 import type { WrittenEvent } from '../events/writtenEvent'
 import { WORK_APP_DIRECTORIES } from '@bemoje/devkit/src/repo/config/WORK_APP_DIRECTORIES'
+import { DEV_REF } from '../git/branches'
 import { owedNext } from './workStage'
 
 const DEV_BRANCH = 'dev'
@@ -15,6 +17,8 @@ export type LandFacts = {
   readonly subtasks: readonly Pick<WorkSubtask, 'kind' | 'state'>[]
   /** Its agents that are running, each by its role and ID. */
   readonly running: readonly string[]
+  /** The gate that is running in its worktree. */
+  readonly gate?: Gate
   readonly hasBranch: boolean
   /** None when it is gone. */
   readonly worktree?: {
@@ -34,6 +38,7 @@ export function landRefusal(facts: LandFacts): string | undefined {
   return (
     standingRefusal(facts) ??
     runningRefusal(facts.running) ??
+    gateRefusal(facts.gate) ??
     owedRefusal(facts) ??
     branchRefusal(facts) ??
     worktreeRefusal(facts) ??
@@ -89,6 +94,11 @@ function runningRefusal(running: readonly string[]): string | undefined {
     : undefined
 }
 
+// As that of another landing of it
+function gateRefusal(gate: Gate | undefined): string | undefined {
+  return gate && `yarn ${gate} is running in its worktree: land it once that has ended`
+}
+
 // The stage may be a gate that comes before the subtask not done
 function owedRefusal({ subtasks, stage, handle }: LandFacts): string | undefined {
   const isOwed = subtasks.some((subtask) => {
@@ -138,6 +148,11 @@ const HOW_TO_END: Readonly<Record<Unfinished, string>> = {
 /** That a rebase or a merge of a work is left unfinished in its worktree, and who ends it, how. */
 export function unfinishedText(handle: string, unfinished: Unfinished): string {
   return `a ${unfinished} is unfinished in ${worktreeNameOf(handle)}: a sub agent whose brief begins Work: ${handle}.${unfinished} resolves it, and ends it with ${HOW_TO_END[unfinished]}. Then yarn work land ${handle} again`
+}
+
+/** That the branch of a work holds merge commits, which a rebase leaves out, and who brings dev in, how. */
+export function mergesText(handle: string): string {
+  return `its branch holds merge commits, and a rebase would lose what they changed: a sub agent whose brief begins Work: ${handle}.merge runs git merge ${DEV_REF} in ${worktreeNameOf(handle)}, and resolves it by what both sides mean`
 }
 
 // From the main checkout
