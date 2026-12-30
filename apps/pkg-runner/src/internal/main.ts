@@ -9,6 +9,7 @@ import { findPackageManager } from './findPackageManager'
 import fs from 'fs-extra'
 import { isCancel } from '@bemoje/prompt/isCancel'
 import { onCancel } from './onCancel'
+import { takeSelectionFromEnv } from './takeSelectionFromEnv'
 
 if (
   process.argv.slice(2).some((arg) => {
@@ -39,7 +40,7 @@ export async function main() {
 
   const prompt = new AutocompleteMultiselectPrompt<string>({
     message: 'Select scripts to run',
-    initialValues: process.env.INITIAL_VALUES?.split(','),
+    initialValues: takeSelectionFromEnv(),
     placeholder: 'Type to search...',
     maxItems: process.stdout.rows ? Math.max(process.stdout.rows - 5, 5) : 50,
     withGuide: true,
