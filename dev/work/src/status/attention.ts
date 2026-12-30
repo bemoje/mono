@@ -1,4 +1,5 @@
 import type { AgentStatus } from '../agents/agentStatus'
+import type { Hold } from '../works/holds'
 import type { WorkStatus } from './gatherStatus'
 import type { StatusFacts } from './gatherStatus'
 import type { WrittenEvent } from '../events/writtenEvent'
@@ -6,6 +7,7 @@ import { SHORT_SHA_LENGTH } from '../works/commits'
 import { agentStateAt } from '../agents/agentStatus'
 import { dayOf } from '../events/dayOf'
 import { daysToMs } from '@bemoje/date/daysToMs'
+import { isHoldDue } from '../works/holds'
 import { openMatters } from '../events/openMatters'
 import { owedNext } from '../works/workStage'
 import { questionName } from '../events/questions'
@@ -30,6 +32,7 @@ export type AttentionItem = {
 
 // How urgent each kind of item is: lower is more urgent
 const RANK_OF_KIND = {
+  toStart: 0,
   readyToClose: 1,
   unansweredReport: 1,
   endedWithoutReport: 1,
@@ -55,6 +58,10 @@ const TYPES_THAT_DO_NOT_ANSWER_A_REPORT: ReadonlySet<WrittenEvent['type']> = new
   // An agent-joined may land after the report it belongs to
   'agent-joined',
   'session-started',
+  // A hold puts the answer off
+  'held',
+  'start-asked',
+  'started',
 ])
 
 // The things left open until someone settles them
@@ -273,7 +280,62 @@ function leftOpenItems(facts: StatusFacts, now: number): AttentionItem[] {
   ]
 }
 
-/** Everything that needs doing now, by whom, the most urgent first, each thing once. */
+// What is to be started, or asked about: a hold that is due, and what the owner
+// asked on the site to start
+function toStartItems(facts: StatusFacts, now: number): AttentionItem[] {
+  const held = [
+    ...facts.works.map(({ work, hold }) => {
+      return { handle: work.handle, hold }
+    }),
+    ...facts.tasks.map(({ task, hold }) => {
+      return { handle: task.handle, hold }
+    }),
+  ].flatMap(({ handle, hold }) => {
+    const say = hold && startText(handle, hold, now)
+    return say ? [{ handle, say }] : []
+  })
+  const queued = facts.queued.flatMap(({ handle, startAskedAt }) => {
+    return startAskedAt ? [{ handle, say: startAskedText(handle) }] : []
+  })
+  return [...held, ...queued].map(({ handle, say }) => {
+    return { who: 'lead', say, key: `start:${handle}`, rank: RANK_OF_KIND.toStart }
+  })
+}
+
+// What the lead does about a hold now; none while it is to wait
+function startText(handle: string, hold: Hold, now: number): string | undefined {
+  if (hold.startAskedAt) {
+    return startAskedText(handle)
+  }
+  if (!isHoldDue(hold, now)) {
+    return undefined
+  }
+  const due = `${handle} was on hold until ${hold.until}, and that has come`
+  return hold.starts === 'itself'
+    ? `${due}: start it now, with yarn work start ${handle}, and begin it`
+    : `${due}: tell the owner, and start it (yarn work start ${handle}) only on their word`
+}
+
+function startAskedText(handle: string): string {
+  return `the owner asked on the site to start ${handle}: run yarn work start ${handle}, and begin it`
+}
+
+// The handles of the open works and tasks that are held
+function heldHandles(facts: StatusFacts): Set<string> {
+  return new Set([
+    ...facts.works.flatMap(({ work, hold }) => {
+      return hold ? [work.handle] : []
+    }),
+    ...facts.tasks.flatMap(({ task, hold }) => {
+      return hold ? [task.handle] : []
+    }),
+  ])
+}
+
+/**
+ * Everything that needs doing now, by whom, the most urgent first, each thing once. Of a work or a task that is held
+ * the lead is told only when to start it.
+ */
 export function attentionOf(facts: StatusFacts, now: number): AttentionItem[] {
   const openWorks = facts.works.filter((status) => {
     return !status.work.closed
@@ -288,8 +350,12 @@ export function attentionOf(facts: StatusFacts, now: number): AttentionItem[] {
     ...longOpenItems(facts, now),
     ...leftOpenItems(facts, now),
   ]
+  const held = heldHandles(facts)
+  const wanted = items.filter((item) => {
+    return item.who === 'owner' || !held.has(item.work ?? item.task ?? '')
+  })
   const said = new Set<string>()
-  const uniqueItems = items.filter((item) => {
+  const uniqueItems = [...toStartItems(facts, now), ...wanted].filter((item) => {
     const isNew = !said.has(item.key)
     said.add(item.key)
     return isNew

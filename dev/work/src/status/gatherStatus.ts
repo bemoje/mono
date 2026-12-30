@@ -7,6 +7,10 @@ import type { BranchTip } from '../works/commits'
 import type { Commit } from '../works/commits'
 import type { DefinitionReading } from '../works/workDefinition'
 import type { GatePass } from '../works/gatePasses'
+import type { Hold } from '../works/holds'
+import type { QueuedItem } from '../queue/queuedItems'
+import type { StatusGroup } from './statusGroups'
+import type { WaitingSpec } from '../works/waitingSpecs'
 import { SHORT_SHA_LENGTH } from '../works/commits'
 import { SPEC_FILE_NAME } from '../works/workNames'
 import type { Task } from '../tasks/tasks'
@@ -19,6 +23,7 @@ import type { StageEvidence } from '../works/workStage'
 import type { WorkStage } from '../works/workStage'
 import { agentStateAt } from '../agents/agentStatus'
 import { agentsOf } from '../agents/agentStatus'
+import { approvalOf } from '../works/ownerApprovals'
 import { branchTipCommit } from '../works/commits'
 import { commitsByHandle } from '../works/commits'
 import { descendantsOf } from '../works/commits'
@@ -28,6 +33,11 @@ import { commitsWithNoSubtask } from '../works/commits'
 import { designAndPlanOf } from '../works/papers'
 import { doneTimes } from '../works/workStage'
 import { gatePassesOf } from '../works/gatePasses'
+import { groupOfOpen } from './statusGroups'
+import { holdOf } from '../works/holds'
+import { isQuestion } from '../events/questions'
+import { onHoldWords } from '../works/holds'
+import { openMatters } from '../events/openMatters'
 import { paperPathsOf } from '../works/papers'
 import { paperCitationProblems } from '../laws/lawCitations'
 import fs from 'node:fs'
@@ -43,9 +53,16 @@ import { isHiddenPaper } from '../works/paperJudging'
 import { readPaperFile } from '../works/paperJudging'
 import { withPlacedSubtasks } from '../works/commits'
 import { shownWeek } from '../works/shownWeek'
+import { readWaitingSpecs } from '../works/waitingSpecs'
+import { waitingQueuedItems } from '../queue/queuedItems'
 
 // What a work and a task have alike in the status
 type CommonStatus = {
+  readonly group: StatusGroup
+  /** Of an open one that is held. */
+  readonly hold?: Hold
+  /** What an open one is blocked on, each. */
+  readonly blockedOn: readonly string[]
   readonly agents: readonly AgentStatus[]
   /** The commits that name it, newest first; a work's with the subtask a `commit-placed` gives one. */
   readonly commits: readonly Commit[]
@@ -86,6 +103,10 @@ export type StatusFacts = {
   readonly works: readonly WorkStatus[]
   /** The open tasks, and those closed in the week. */
   readonly tasks: readonly TaskStatus[]
+  /** What is queued and is no work or task yet. */
+  readonly queued: readonly QueuedItem[]
+  /** The specs no work was opened from yet. */
+  readonly specs: readonly WaitingSpec[]
   /** Citations, in the papers of the open works, of a law that does not stand. */
   readonly staleCitations: readonly string[]
 }
@@ -94,6 +115,8 @@ export type StatusFacts = {
 type Gathering = {
   readonly mainCheckout: string
   readonly events: readonly WrittenEvent[]
+  // What waits to be settled
+  readonly open: readonly WrittenEvent[]
   // Every commit since the oldest work or task was opened, newest first
   readonly commits: readonly Commit[]
   readonly commitsByHandle: ReadonlyMap<string, readonly Commit[]>
@@ -133,6 +156,7 @@ export function gatherStatus(
   const gathering: Gathering = {
     mainCheckout,
     events: week.events,
+    open: openMatters(week.events, how.laws),
     commits,
     commitsByHandle: commitsByHandle(commits),
     tipsByHandle: readBranchTips(mainCheckout, openHandlesOf(week.works), how.run),
@@ -154,6 +178,8 @@ export function gatherStatus(
     tasks: week.tasks.map((task) => {
       return gatherTaskStatus(task, gathering)
     }),
+    queued: waitingQueuedItems(week.events),
+    specs: readWaitingSpecs(mainCheckout, how.run),
     staleCitations: staleCitationsOf(works, how.laws),
   }
 }
@@ -184,17 +210,21 @@ function gatherWorkStatus(work: Work, gathering: Gathering): WorkStatus {
     ? workSubtasks(definition, { done: doneTimes(definition, evidence), commits, runningRoles })
     : []
   const hasPlan = designAndPlanOf(pathsOf(papers)).plan !== undefined
+  const stage = workStage({ ...evidence, isClosed: work.closed !== undefined, reading, hasPlan })
+  const isAtOwnerReview = stage.kind === 'subtask' && stage.subtask.kind === 'owner-review'
+  // Refused, its next step is the changes the owner asked for
+  const isReviewWaiting = isAtOwnerReview && approvalOf(events, work.handle, 'review').kind !== 'refused'
   return {
     ...commonStatus(
-      { ownEvents, commits, tip: tips.tip ?? tips.mergedTip, agents, papers, openedAt: work.openedAt },
-      events
+      { item: work, ownEvents, commits, tip: tips.tip ?? tips.mergedTip, agents, papers, isReviewWaiting },
+      gathering
     ),
     work,
     subtasks,
     // Only a work with a definition has subtasks for a commit to name
     commitsWithNoSubtask: subtasks.length > 0 ? commitsWithNoSubtask(commits) : [],
     ...(definition ? { definition } : {}),
-    stage: workStage({ ...evidence, isClosed: work.closed !== undefined, reading, hasPlan }),
+    stage,
   }
 }
 
@@ -226,7 +256,7 @@ function gatherTaskStatus(task: Task, gathering: Gathering): TaskStatus {
   const papers = readPapers(gathering.mainCheckout, task, gathering.run)
   const why = task.closed ? undefined : taskCloseRefusal({ task, agents, commits }, gathering)
   return {
-    ...commonStatus({ ownEvents, commits, agents, papers, openedAt: task.openedAt }, events),
+    ...commonStatus({ item: task, ownEvents, commits, agents, papers }, gathering),
     task,
     ...(why === undefined ? {} : { closeRefusal: why }),
   }
@@ -236,22 +266,24 @@ function gatherTaskStatus(task: Task, gathering: Gathering): TaskStatus {
 // commits, agents and papers
 function commonStatus(
   own: {
+    readonly item: WorkOrTask
     readonly ownEvents: readonly WrittenEvent[]
     readonly commits: readonly Commit[]
     // A work's: the commit at the tip of its branch, there or merged
     readonly tip?: Commit | undefined
     readonly agents: readonly AgentStatus[]
     readonly papers: readonly Paper[]
-    readonly openedAt: string
+    // A work's: it waits for its owner review
+    readonly isReviewWaiting?: boolean
   },
-  events: readonly WrittenEvent[]
+  { events, open }: Gathering
 ): CommonStatus {
-  const { commits, tip } = own
+  const { item, commits, tip } = own
   // A branch with no commit of its own yet is at a commit of the branch it was
   // made from: its passes are not of the work
   const gated = tip && commits.length > 0 ? [tip, ...commits] : commits
   const times: [string, ...string[]] = [
-    own.openedAt,
+    item.openedAt,
     ...own.ownEvents.map((event) => {
       return event.at
     }),
@@ -260,18 +292,49 @@ function commonStatus(
     }),
   ]
   return {
+    ...standingOf(own, { events, open }),
     agents: own.agents,
     commits,
-    gatePasses: gatePassesOf(gated, events, own.openedAt),
+    gatePasses: gatePassesOf(gated, events, item.openedAt),
     papers: own.papers,
     newsAt: newestTimestampOf(times),
     files: filesOfCommits(commits),
   }
 }
 
-// Why an open task may not close as done now: an agent of it is running, or no
-// gate passed, since the task was opened, on its newest commit or on a later
-// one that holds it; none when it may
+// Where a work or a task stands, whether it is held, and what it is blocked on
+function standingOf(
+  own: {
+    readonly item: WorkOrTask
+    readonly commits: readonly Commit[]
+    readonly isReviewWaiting?: boolean
+  },
+  { events, open }: Pick<Gathering, 'events' | 'open'>
+): Pick<CommonStatus, 'group' | 'hold' | 'blockedOn'> {
+  const { handle, closed } = own.item
+  if (closed) {
+    return { group: 'done', blockedOn: [] }
+  }
+  const hold = holdOf(events, handle)
+  const ownOpen = open.filter((event) => {
+    return (event.work ?? event.task) === handle
+  })
+  return {
+    group: groupOfOpen({
+      isHeld: hold !== undefined,
+      hasCommits: own.commits.length > 0,
+      isOwnersTurn: Boolean(own.isReviewWaiting) || ownOpen.some(isQuestion),
+    }),
+    ...(hold ? { hold } : {}),
+    blockedOn: ownOpen.flatMap((event) => {
+      return event.type === 'blocked' ? [event.on] : []
+    }),
+  }
+}
+
+// Why an open task may not close as done now: it is held, an agent of it is
+// running, or no gate passed, since the task was opened, on its newest commit
+// or on a later one that holds it; none when it may
 function taskCloseRefusal(
   of: {
     readonly task: Task
@@ -281,6 +344,10 @@ function taskCloseRefusal(
   gathering: Gathering
 ): string | undefined {
   const { events, now } = gathering
+  const hold = holdOf(events, of.task.handle)
+  if (hold) {
+    return onHoldWords(of.task.handle, hold.until)
+  }
   const running = of.agents.flatMap((agent) => {
     return agentStateAt(agent, now) === 'running' ? [`${agent.role} ${agent.id}`] : []
   })

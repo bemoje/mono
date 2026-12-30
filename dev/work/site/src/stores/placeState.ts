@@ -31,8 +31,12 @@ export type Place = (typeof PLACES)[number]
 /** What a list is narrowed by: its chip, the words typed after `/`, and a work (Activity). */
 export type ListFilter = { chip?: string; words?: string; work?: string }
 
-/** A form the pane shows instead of the selected thing: recording an event, closing a work or a task, a law's. */
-export type FormName = 'record' | 'close' | 'law-make' | 'law-change' | 'law-repeal' | 'situation'
+/**
+ * A form the pane shows instead of the selected thing: recording an event, closing or holding a work or a task, starting
+ * what waits, a law's.
+ */
+export type FormName =
+  'record' | 'close' | 'hold' | 'start' | 'law-make' | 'law-change' | 'law-repeal' | 'situation'
 
 /** An overlay over the page: the keys, Search or do, or the gate log. */
 export type OverlayName = 'keys' | 'search' | 'gate-log'
@@ -78,7 +82,8 @@ function hashOfAddress(address: Address): string {
 }
 
 // The names a place's rows go by: Q21, an event's id, an agent's id, `w-12`,
-// `t-3`, `LAW-4` (and a law proposal's Q19, answered or not), a commit's sha.
+// `t-3`, `b-2`, a spec's path, `LAW-4` (and a law proposal's Q19, answered or
+// not), a commit's sha.
 function rowNamesIn(place: Exclude<Place, 'reports'>, facts: SiteFacts): Set<string> {
   if (place === 'inbox') {
     return new Set(inboxRowNames(facts))

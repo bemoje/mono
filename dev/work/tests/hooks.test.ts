@@ -98,6 +98,18 @@ describe(onUserPromptSubmit.name, () => {
     expect(onUserPromptSubmit({ prompt: 'Q9 yes' }, repo.path, git)).toContain('no question has that number')
     expect(onUserPromptSubmit({ prompt: 'hello' }, repo.path, git)).toBe('')
   })
+
+  it('tells what the owner asked on the site to start, and what they held, with what to do, once', () => {
+    const input = { prompt: 'hello', session_id: 's1' }
+    onSessionStart({ source: 'startup', session_id: 's1' }, repo.path, git)
+    const asked = { by: 'owner', queued: 'b-1-x' }
+    const held = { by: 'owner', task: 't-1-fix', until: 'the release', starts: 'on-word' }
+    writeEvents(repo.path, WRITTEN_AT, newEvent('start-asked', asked), newEvent('held', held))
+    const told = additionalContextOf(onUserPromptSubmit(input, repo.path, git))
+    expect(told).toContain('- Start b-1-x: run yarn work start b-1-x now, and begin it')
+    expect(told).toContain('- Hold t-1-fix until the release: it is held now, so start nothing more of it')
+    expect(onUserPromptSubmit(input, repo.path, git)).toBe('')
+  })
 })
 
 const brief = { prompt: 'Work: w-3-x.builder\nDo it', description: 'build' }
@@ -290,6 +302,63 @@ describe(onAgentToolCall.name, () => {
   })
 })
 
+describe('onAgentDispatched, the stop of a held work or task', () => {
+  const hold = { until: 'the release', starts: 'on-word' }
+  const dispatch = (line: string) => {
+    return onAgentDispatched({ tool_input: { prompt: `${line}\nDo it`, description: 'x' } }, repo.path, git)
+  }
+  beforeEach(() => {
+    writeEvents(
+      repo.path,
+      WRITTEN_AT,
+      newEvent('work-opened', { work: 'w-3-x', title: 'x' }),
+      newEvent('task-opened', { task: 't-1-fix', title: 'fix' }),
+      newEvent('held', { work: 'w-3-x', ...hold }),
+      newEvent('held', { task: 't-1-fix', ...hold })
+    )
+  })
+
+  it('should refuse a brief of any role of a held work, or of a held task, until it is started', () => {
+    for (const [line, handle] of [
+      ['Work: w-3-x.subtask-1', 'w-3-x'],
+      ['Work: w-3-x.plan', 'w-3-x'],
+      ['Work: w-3-x', 'w-3-x'],
+      ['Task: t-1-fix', 't-1-fix'],
+    ] as const) {
+      const printed = dispatch(line)
+      expect(printed, line).toContain('"permissionDecision":"deny"')
+      expect(printed, line).toContain(`${handle} is on hold until the release, and yarn work start ${handle} ends`)
+    }
+    expect(typesWritten()).not.toContain('agent-dispatched')
+    writeEvents(repo.path, WRITTEN_AT, newEvent('started', { task: 't-1-fix' }))
+    expect(dispatch('Task: t-1-fix')).toBe('')
+    expect(typesWritten()).toContain('agent-dispatched')
+  })
+
+  it('should let the agent start and say so on stderr when the check throws', () => {
+    let reads = 0
+    // The first read of the brief is the check's own
+    const tool_input = {
+      get prompt(): string {
+        reads++
+        if (reads === 1) {
+          throw new Error('boom')
+        }
+        return 'Task: t-1-fix\nDo it'
+      },
+      description: 'x',
+    }
+    const stderr = vi.spyOn(process.stderr, 'write').mockReturnValue(true)
+    try {
+      expect(onAgentDispatched({ tool_input }, repo.path, git)).toBe('')
+      expect(stderr).toHaveBeenCalledWith('The check of the brief of a sub agent failed, so it starts: boom\n')
+    } finally {
+      stderr.mockRestore()
+    }
+    expect(typesWritten()).toContain('agent-dispatched')
+  })
+})
+
 describe('onAgentDispatched, the stop of a subtask out of order', () => {
   const SPEC = [
     '### Subtask 1: A (build, opus)',
@@ -345,7 +414,7 @@ describe('onAgentDispatched, the stop of a subtask out of order', () => {
     const stderr = vi.spyOn(process.stderr, 'write').mockReturnValue(true)
     try {
       expect(onAgentDispatched({ tool_input }, repo.path, git)).toBe('')
-      expect(stderr).toHaveBeenCalledWith('The check of the subtask of a sub agent failed, so it starts: boom\n')
+      expect(stderr).toHaveBeenCalledWith('The check of the brief of a sub agent failed, so it starts: boom\n')
     } finally {
       stderr.mockRestore()
     }

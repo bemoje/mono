@@ -1,5 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite'
 import type { WrittenEvent } from '../events/writtenEvent'
+import { QUEUED_COUNTER } from './countersTable'
 import { TASK_COUNTER } from './countersTable'
 import { WORK_COUNTER } from './countersTable'
 import { inWriteTransaction } from './database'
@@ -7,16 +8,21 @@ import { selectEvents } from './eventsTable'
 import { takeCounterNumbers } from './countersTable'
 import { withDatabase } from './database'
 
-/** What is numbered: a work (`w-7-laws`) or a task (`t-7-fix`). */
-export type HandleKind = 'work' | 'task'
+/** What is numbered: a work (`w-7-laws`), a task (`t-7-fix`) or a queued item (`b-7-new-command`). */
+export type HandleKind = 'work' | 'task' | 'queued'
 
-const COUNTER_OF_KIND: Readonly<Record<HandleKind, string>> = { work: WORK_COUNTER, task: TASK_COUNTER }
+const COUNTER_OF_KIND: Readonly<Record<HandleKind, string>> = {
+  work: WORK_COUNTER,
+  task: TASK_COUNTER,
+  queued: QUEUED_COUNTER,
+}
 
 // The number in a handle (`w-7-laws`, `t-7-fix`: 7), read here so that the
 // database code depends on nothing of the works
 const HANDLE_NUMBER_PATTERN_OF_KIND: Readonly<Record<HandleKind, RegExp>> = {
   work: /^w-([1-9]\d*)-/,
   task: /^t-([1-9]\d*)-/,
+  queued: /^b-([1-9]\d*)-/,
 }
 
 /**
@@ -34,7 +40,7 @@ export function takeNumber(mainCheckout: string, kind: HandleKind): number {
 }
 
 // One more than the highest number of `kind` the events hold: the handles their
-// `work-opened` or `task-opened` name
+// opening names
 function aboveUsedNumbers(db: DatabaseSync, kind: HandleKind): number {
   const used = selectEvents(db).flatMap((event) => {
     const handle = handleOpened(event, kind)
@@ -46,8 +52,15 @@ function aboveUsedNumbers(db: DatabaseSync, kind: HandleKind): number {
 
 // The handle of `kind` an event opens; none of any other event
 function handleOpened(event: WrittenEvent, kind: HandleKind): string | undefined {
-  if (kind === 'work') {
-    return event.type === 'work-opened' ? event.work : undefined
+  switch (kind) {
+    case 'work': {
+      return event.type === 'work-opened' ? event.work : undefined
+    }
+    case 'task': {
+      return event.type === 'task-opened' ? event.task : undefined
+    }
+    case 'queued': {
+      return event.type === 'queued' ? event.queued : undefined
+    }
   }
-  return event.type === 'task-opened' ? event.task : undefined
 }

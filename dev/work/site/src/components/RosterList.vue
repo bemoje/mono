@@ -21,6 +21,8 @@ const groups = computed(() => {
   if (shownRows.value.length === 0 && filterWords.value.trim()) {
     return []
   }
+  // One with no row is left out, but In progress: that nothing is going on is
+  // said
   return ROSTER_GROUPS.map((group) => {
     return {
       ...group,
@@ -28,6 +30,8 @@ const groups = computed(() => {
         return row.group === group.id
       }),
     }
+  }).filter((group) => {
+    return group.rows.length > 0 || group.id === 'in-progress'
   })
 })
 
@@ -47,12 +51,10 @@ useListKeys({ moveBy, moveByGroup, copyName, selectedRowName }, { open: enterPan
   <template v-for="group in groups" :key="group.id">
     <div class="gh">
       {{ group.title }}<span class="mono">{{ group.rows.length }}</span
-      ><span class="grow"></span><span v-if="group.note" class="note">{{ group.note }}</span>
+      ><span class="grow"></span><span class="note">{{ group.note }}</span>
     </div>
     <div v-if="group.rows.length === 0" class="row empty">
-      <span class="meta">{{
-        group.id === 'open' ? `No ${kindInView} is open.` : `No ${kindInView} was closed this week.`
-      }}</span>
+      <span class="meta">No {{ kindInView }} is in progress.</span>
     </div>
     <table v-else class="g" role="presentation">
       <colgroup>
@@ -70,7 +72,7 @@ useListKeys({ moveBy, moveByGroup, copyName, selectedRowName }, { open: enterPan
           :is-dim="row.isDim"
           :selected-row-name="selectedRowName"
           @select="selectName">
-          <td class="id">{{ row.name }}</td>
+          <td class="id">{{ row.label }}</td>
           <td>
             <span :class="['pill', `p-${row.tone}`]"><span :class="row.mark"></span>{{ row.pill }}</span>
           </td>

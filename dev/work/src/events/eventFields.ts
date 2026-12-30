@@ -1,5 +1,6 @@
 import { EVENT_WRITERS } from './writtenEvent'
 import { GATES } from './writtenEvent'
+import { HOLD_STARTS } from './writtenEvent'
 import type { NewEvent } from './writtenEvent'
 import { OWNER_APPROVALS } from './writtenEvent'
 import { CLOSE_OUTCOMES } from './writtenEvent'
@@ -111,6 +112,14 @@ const FIELDS_OF_TYPE = {
     ...QUESTION_PARTS,
   },
   'deferred': { what: REQUIRED_TEXT, until: REQUIRED_TEXT },
+  /** A work or a task waits, with nothing more started on it, until it is started. The last one said counts. */
+  'held': { until: REQUIRED_TEXT, starts: { kind: 'text', required: true, values: HOLD_STARTS } },
+  /** A thing to do later that has no spec, no work and no task yet, and the words that start it. */
+  'queued': { queued: REQUIRED_TEXT, title: REQUIRED_TEXT, start: REQUIRED_TEXT },
+  /** The owner asks on the site that a held work or task, or a queued item, be started. */
+  'start-asked': { queued: OPTIONAL_TEXT },
+  /** The hold of a work or a task is over; or a queued item is started, as the work or task it names, if any. */
+  'started': { queued: OPTIONAL_TEXT },
   'law-proposal': {
     q: OPTIONAL_NUMBER,
     change: { kind: 'text', required: true, values: ['new', 'change', 'repeal'] },

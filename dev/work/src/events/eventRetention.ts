@@ -1,6 +1,7 @@
 import type { WrittenEvent } from './writtenEvent'
 import type { EventType } from './writtenEvent'
 import { daysToMs } from '@bemoje/date/daysToMs'
+import { queuedItemsOf } from '../queue/queuedItems'
 
 // What is over for longer than this is left out
 const KEPT_AFTER_OVER_MS = daysToMs(7)
@@ -23,7 +24,8 @@ const HOOK_RECORD_TYPES: ReadonlySet<EventType> = new Set([
  * - the events of a work or a task closed that long ago, and the settling of a thing of it;
  * - of the events that name neither (nothing closes them): what the hooks record once it is that old, and a thing
  *   settled that long ago with its settling. A `gate-passed` names no work, so it stays while a work or task opened
- *   before it is still open: it may be of that one.
+ *   before it is still open: it may be of that one;
+ * - every event of a queued item dropped that long ago, or that became a work or a task closed that long ago.
  */
 export function withoutLongClosed(
   events: readonly WrittenEvent[],
@@ -41,7 +43,16 @@ export function withoutLongClosed(
   )
   const settledLongAgo = idsSettledLongAgo(events, { byId, isOlderThanAWeek })
   const openedTimes = openedTimesOfOpen(events)
+  const queuedLongOver = new Set(
+    queuedItemsOf(events).flatMap((item) => {
+      const isOver = settledLongAgo.has(item.id) || (item.became !== undefined && closed.has(item.became))
+      return isOver ? [item.handle] : []
+    })
+  )
   return events.filter((event) => {
+    if ('queued' in event && event.queued !== undefined && queuedLongOver.has(event.queued)) {
+      return false
+    }
     const owner = ownerOf(event)
     if (owner) {
       return !closed.has(owner)

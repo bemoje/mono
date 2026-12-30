@@ -3,14 +3,21 @@ import type { AgentStatus } from '../agents/agentStatus'
 import type { TaskStatus } from './gatherStatus'
 import type { WorkStatus } from './gatherStatus'
 import type { StatusFacts } from './gatherStatus'
+import type { Hold } from '../works/holds'
+import type { QueuedItem } from '../queue/queuedItems'
+import type { StatusEntry } from './statusGroups'
+import type { StatusGroup } from './statusGroups'
 import type { WrittenEvent } from '../events/writtenEvent'
 import { agentStateAt } from '../agents/agentStatus'
+import { countOf } from '../countOf'
 import { dayOf } from '../events/dayOf'
+import { isHoldDue } from '../works/holds'
 import { openMatters } from '../events/openMatters'
 import { owedNext } from '../works/workStage'
 import { questionAsReworded } from '../events/questions'
 import { questionName } from '../events/questions'
 import { shortenedText } from '../shortenedText'
+import { statusEntries } from './statusGroups'
 
 // The longest a line may be (a law's line is never cut)
 const MAX_LINE_LENGTH = 200
@@ -37,6 +44,16 @@ const AGENT_STATE_WORDS: Readonly<Record<AgentState, string>> = {
   ended: 'ended without a report',
 }
 
+const START_ASKED = 'the owner asked to start it'
+// The groups of what is open, in order; a session reads it, so "you" is not the
+// owner
+const OPEN_GROUPS: readonly { readonly group: StatusGroup; readonly heading: string }[] = [
+  { group: 'backlog', heading: '## Backlog' },
+  { group: 'in-progress', heading: '## In progress' },
+  { group: 'paused', heading: '## Paused' },
+  { group: 'waiting', heading: '## Works and tasks waiting on the owner' },
+]
+
 type Asked = Extract<WrittenEvent, { readonly type: 'awaiting-owner' }>
 
 // One section: its heading, the items the budget cuts, lines always shown after
@@ -53,11 +70,11 @@ type Section = {
 
 /**
  * The status text of what was gathered, short enough to print at every session's
- * start. Its five sections: the laws proposed, doubted or broken; what waits on
- * the owner; the works (the open ones, and a count of those closed in the last
- * week); the open tasks, and why one cannot close yet; what is left open, oldest
- * first: put off, blocked and found, each with the id that
- * `yarn work event settled --event` takes.
+ * start. Its sections: the laws proposed, doubted or broken; what waits on the
+ * owner; the works, the tasks and what is to become one, by where they stand (a
+ * group with none is left out, and those closed in the last week are a count);
+ * what is left open, oldest first: put off, blocked and found, each with the id
+ * that `yarn work event settled --event` takes.
  *
  * The laws are first, so the own cut of the hook at a session's start can only
  * reach the sections after them, and they are taken first and whole. The rest of
@@ -69,16 +86,10 @@ export function statusText(facts: StatusFacts): string {
   return fitSectionsToRoom(`# Work status (made ${facts.madeAt}; ${SITE})`, statusSections(facts))
 }
 
-// The five sections, in the order they are written, each with all its items
+// The sections, in the order they are written, each with all its items
 function statusSections(facts: StatusFacts): Section[] {
   const open = openMatters(facts.events, facts.laws)
-  return [
-    lawsSection(open),
-    waitingSection(facts, open),
-    worksSection(facts),
-    tasksSection(facts),
-    leftOpenSection(open),
-  ]
+  return [lawsSection(open), waitingSection(facts, open), ...groupSections(facts), leftOpenSection(open)]
 }
 
 function lawsSection(open: readonly WrittenEvent[]): Section {
@@ -159,23 +170,65 @@ function questionLine(event: Asked): string {
   return `- ${name}: ${event.question}${options}`
 }
 
-function worksSection(facts: StatusFacts): Section {
-  const openWorks = facts.works.filter((one) => {
-    return !one.work.closed
-  })
-  const closedCount = facts.works.length - openWorks.length
+// The groups of works, tasks and what is to become one. In progress is always
+// there, so a session sees that nothing is
+function groupSections(facts: StatusFacts): Section[] {
+  const entries = statusEntries(facts)
   const now = Date.parse(facts.madeAt)
-  return {
-    heading: '## Works',
-    items: [
-      ...openWorks.map((status) => {
-        return workLine(status, now)
-      }),
-      ...(closedCount ? [`- ${closedCount} closed in the last week, listed on ${SITE}`] : []),
-    ],
-    after: [],
-    none: '(none open)',
+  const openSections = OPEN_GROUPS.flatMap(({ group, heading }): Section[] => {
+    const items = entries.flatMap((entry) => {
+      return entry.group === group ? [entryLine(entry, now)] : []
+    })
+    return items.length > 0 || group === 'in-progress' ? [{ heading, items, after: [], none: '(nothing)' }] : []
+  })
+  return [...openSections, ...doneSection(entries)]
+}
+
+function doneSection(entries: readonly StatusEntry[]): Section[] {
+  const countDone = (kind: StatusEntry['kind']) => {
+    return entries.filter((entry) => {
+      return entry.group === 'done' && entry.kind === kind
+    }).length
   }
+  const [works, tasks] = [countDone('work'), countDone('task')]
+  const count = `- ${countOf(works, 'work')} and ${countOf(tasks, 'task')} closed in the last week, listed on ${SITE}`
+  return works + tasks > 0 ? [{ heading: '## Done', items: [count], after: [], none: '' }] : []
+}
+
+function entryLine(
+  entry: StatusEntry,
+  // Milliseconds since 1970: when the facts were gathered
+  now: number
+): string {
+  switch (entry.kind) {
+    case 'work': {
+      return workLine(entry.status, now)
+    }
+    case 'task': {
+      return taskLine(entry.status, now)
+    }
+    case 'queued': {
+      return queuedLine(entry.item)
+    }
+    case 'spec': {
+      return `- ${entry.spec.path}: ${entry.spec.title} (a spec, its work not opened)`
+    }
+  }
+}
+
+function queuedLine(item: QueuedItem): string {
+  const { handle, title, startedAt, queuedAt, startAskedAt } = item
+  if (startedAt === undefined) {
+    return `- ${handle}: ${title} (queued ${dayOf(queuedAt)}${startAskedAt ? `; ${START_ASKED}` : ''})`
+  }
+  return `- ${handle}: ${title} (started ${dayOf(startedAt)}). Next: yarn work start ${handle} --as <the work or task it became>, or yarn work drop ${handle}`
+}
+
+// Until what a work or a task waits, in place of what it owes next
+function holdText(hold: Hold, now: number): string {
+  const due = hold.starts === 'itself' ? 'due, and starts itself' : "due, on the owner's word"
+  const notes = [...(isHoldDue(hold, now) ? [due] : []), ...(hold.startAskedAt ? [START_ASKED] : [])]
+  return `On hold until ${hold.until}${notes.length > 0 ? ` (${notes.join('; ')})` : ''}`
 }
 
 // One open work in one line, with what it owes next
@@ -192,9 +245,15 @@ function workLine(
     ...agentsFact(status.agents, now),
     ...(status.subtasks.length > 0 ? [`subtasks ${done} of ${status.subtasks.length} done`] : []),
     ...(status.commits.length > 0 ? [`commits ${status.commits.length}`] : []),
+    ...blockedFacts(status.blockedOn),
   ]
   const said = facts.length > 0 ? ` (${facts.join('; ')})` : ''
-  return `- ${work.handle}: ${work.title}${said}. Next: ${owedNext(status.stage, work.handle)}`
+  const next = status.hold ? holdText(status.hold, now) : `Next: ${owedNext(status.stage, work.handle)}`
+  return `- ${work.handle}: ${work.title}${said}. ${next}`
+}
+
+function blockedFacts(blockedOn: readonly string[]): string[] {
+  return blockedOn.length > 0 ? [`blocked on ${blockedOn.join(', ')}`] : []
 }
 
 // The agents and the state of each, as one fact of a line; none when there are
@@ -204,18 +263,6 @@ function agentsFact(agents: readonly AgentStatus[], now: number): string[] {
     return `${agent.role} ${AGENT_STATE_WORDS[agentStateAt(agent, now)]}`
   })
   return states.length > 0 ? [`agents: ${states.join(', ')}`] : []
-}
-
-function tasksSection(facts: StatusFacts): Section {
-  const now = Date.parse(facts.madeAt)
-  return {
-    heading: '## Tasks',
-    items: facts.tasks.flatMap((status) => {
-      return status.task.closed ? [] : [taskLine(status, now)]
-    }),
-    after: [],
-    none: '(none open)',
-  }
 }
 
 // One open task in one line, with whether it can close
@@ -228,12 +275,17 @@ function taskLine(
   const facts = [
     ...agentsFact(status.agents, now),
     ...(status.commits.length > 0 ? [`commits ${status.commits.length}`] : []),
+    ...blockedFacts(status.blockedOn),
   ]
   const said = facts.length > 0 ? ` (${facts.join('; ')})` : ''
-  const next = status.closeRefusal
-    ? `It cannot close yet: ${status.closeRefusal}`
-    : `Next: yarn work close ${task.handle}`
-  return `- ${task.handle}: ${task.title}${said}. ${next}`
+  return `- ${task.handle}: ${task.title}${said}. ${taskNextText(status, now)}`
+}
+
+function taskNextText({ task, hold, closeRefusal }: TaskStatus, now: number): string {
+  if (hold) {
+    return holdText(hold, now)
+  }
+  return closeRefusal ? `It cannot close yet: ${closeRefusal}` : `Next: yarn work close ${task.handle}`
 }
 
 function leftOpenSection(open: readonly WrittenEvent[]): Section {

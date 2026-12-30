@@ -19,6 +19,9 @@ export type OwnerApproval = (typeof OWNER_APPROVALS)[number]
 /** The gates whose pass is recorded, each running what the one before it runs, and more. */
 export const GATES = ['precommit', 'prepush', 'prepublish'] as const
 export type Gate = (typeof GATES)[number]
+/** How a held work or task starts once its day has come: by itself, or on the owner's word. */
+export const HOLD_STARTS = ['on-word', 'itself'] as const
+export type HoldStart = (typeof HOLD_STARTS)[number]
 
 export type EventType = keyof FieldsOfType
 

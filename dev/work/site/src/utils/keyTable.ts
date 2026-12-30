@@ -245,6 +245,16 @@ export const KEY_ROWS = checkedKeyRows([
     words: 'Close the work or task: asks done or given up',
     keys: [{ chord: 'Shift+C', action: 'closeWork' }],
   },
+  {
+    scope: 'work',
+    words: 'Hold the work or task until later: asks until what',
+    keys: [{ chord: 'Shift+H', action: 'hold' }],
+  },
+  {
+    scope: 'work',
+    words: 'Start what is held or queued: asks Claude to',
+    keys: [{ chord: 'Shift+S', action: 'start' }],
+  },
 
   {
     scope: 'report',

@@ -10,7 +10,7 @@ import type { SiteSubtask } from '../../../src/server/siteFacts'
 import type { Mark } from './look'
 import type { Tone } from './look'
 import { SPEC_FILE_NAME } from '../../../src/works/workNames'
-import { countOf } from './countOf'
+import { countOf } from '../../../src/countOf'
 import { questionName } from './questionNames'
 import { settledHowWords } from './settlements'
 import { shortSha } from './workNames'
@@ -144,6 +144,18 @@ const LOOK_OF_EVENT: {
   },
   'deferred': (event) => {
     return { pill: 'put off', title: `${event.what}, until ${event.until}` }
+  },
+  'held': (event) => {
+    return { pill: 'held', title: `until ${event.until}` }
+  },
+  'queued': () => {
+    return undefined
+  },
+  'start-asked': () => {
+    return { pill: 'start asked', title: 'asked on the site to start it' }
+  },
+  'started': (event) => {
+    return { pill: 'started', title: event.queued ? `what was queued as ${event.queued}` : 'its hold is over' }
   },
   'law-proposal': (event, { open, settledHow }) => {
     return {

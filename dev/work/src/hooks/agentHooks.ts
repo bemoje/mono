@@ -11,6 +11,8 @@ import { denyOutput } from './hookOutput'
 import { descriptionOf } from '../agents/agentHookEvents'
 import { dispatchedEventOf } from '../agents/agentHookEvents'
 import { gatherStatus } from '../status/gatherStatus'
+import { holdOf } from '../works/holds'
+import { onHoldWords } from '../works/holds'
 import { isObject } from '@bemoje/is/isObject'
 import { joinedEventOf } from '../agents/agentHookEvents'
 import { lastMessageOf } from '../agents/agentHookEvents'
@@ -35,13 +37,13 @@ import { worksOf } from '../works/works'
 const UNNAMED_AGENT_TITLE = 'An agent'
 
 /**
- * The hook before a sub agent is started: refuses a subtask of a work that is out of order; else records the dispatch
- * of the open work or task the brief names, or opens a task for the agent and begins its brief with the task's line.
- * The agent has no ID yet.
+ * The hook before a sub agent is started: refuses one of a held work or task, and a subtask out of order; else records
+ * the dispatch of the open work or task the brief names, or opens a task for the agent and begins its brief with the
+ * task's line. The agent has no ID yet.
  */
 export function onAgentDispatched(input: unknown, mainCheckout: string, run: RunGit = runGit): string {
   const toolInput = isObject(input) ? input.tool_input : undefined
-  const refusal = subtaskRefusalOf(toolInput, mainCheckout, run)
+  const refusal = briefRefusalOf(toolInput, mainCheckout, run)
   if (refusal) {
     return denyOutput(refusal)
   }
@@ -56,10 +58,14 @@ export function onAgentDispatched(input: unknown, mainCheckout: string, run: Run
 
 function isOpen(owner: AgentOwner, events: readonly WrittenEvent[]): boolean {
   const items = 'work' in owner ? worksOf(events) : tasksOf(events)
-  const handle = 'work' in owner ? owner.work : owner.task
+  const handle = handleOf(owner)
   return items.some((item) => {
     return item.handle === handle && !item.closed
   })
+}
+
+function handleOf(owner: AgentOwner): string {
+  return 'work' in owner ? owner.work : owner.task
 }
 
 // Opens a task for an agent whose brief names no open work or task, titled by
@@ -89,44 +95,61 @@ function openTaskForAgent(
 }
 
 function taskOpenedNotice(task: Task, named: AgentOwner | undefined): string {
-  const namedHandle = named && ('work' in named ? named.work : named.task)
-  const notOpen = namedHandle
-    ? `The brief names ${namedHandle}, which is not open (yarn work find gives the open ones). `
+  const notOpen = named
+    ? `The brief names ${handleOf(named)}, which is not open (yarn work find gives the open ones). `
     : ''
   return `${notOpen}The agent is of the task ${task.handle} (${task.title}), opened for it: its brief begins Task: ${task.handle}. It closes by itself when the agent reports and has made no commit; with a commit, close it: yarn work close ${task.handle}`
 }
 
-// Why the agent's brief may not start the subtask it names; none for a brief
-// that names none, a role that is no subtask, or a work that is not open. It
-// fails open: on its own error it lets the agent start, and says so on stderr.
-function subtaskRefusalOf(toolInput: unknown, mainCheckout: string, run: RunGit): string | undefined {
+// Why the agent may not start: the work or task its brief names is held, or the
+// subtask it names is out of order. It fails open: on its own error it lets the
+// agent start, and says so on stderr.
+function briefRefusalOf(toolInput: unknown, mainCheckout: string, run: RunGit): string | undefined {
   try {
     const named = ownerNamedIn(briefOf(toolInput) ?? '')
-    if (!named || !('work' in named) || named.role === undefined) {
-      return undefined
-    }
-    // No laws: they decide nothing of a work's stage, and a broken law book
-    // does not stop this
-    const status = gatherStatus(mainCheckout, { run, laws: [] }).works.find((one) => {
-      return one.work.handle === named.work && !one.work.closed
-    })
-    const subtask = status && subtaskOfRole(named.role)
-    if (!status || !subtask) {
-      return undefined
-    }
-    const model = isObject(toolInput) && typeof toolInput.model === 'string' ? toolInput.model : undefined
-    const work = {
-      handle: named.work,
-      stage: status.stage,
-      ...(status.definition ? { definition: status.definition } : {}),
-    }
-    return subtaskRefusal(subtask, model ? { model } : {}, work)
-  } catch (error) {
-    process.stderr.write(
-      `The check of the subtask of a sub agent failed, so it starts: ${toError(error).message}\n`
+    return (
+      named && (holdRefusalOf(named, mainCheckout) ?? subtaskRefusalOf(named, toolInput, { mainCheckout, run }))
     )
+  } catch (error) {
+    process.stderr.write(`The check of the brief of a sub agent failed, so it starts: ${toError(error).message}\n`)
     return undefined
   }
+}
+
+// None for a work or a task that is not held, or not open
+function holdRefusalOf(named: AgentOwner, mainCheckout: string): string | undefined {
+  const events = readEvents(mainCheckout)
+  const handle = handleOf(named)
+  const hold = isOpen(named, events) ? holdOf(events, handle) : undefined
+  return hold && `${onHoldWords(handle, hold.until)}: no sub agent starts on it before`
+}
+
+// None for a brief that names no work, a role that is no subtask, or a work
+// that is not open
+function subtaskRefusalOf(
+  named: AgentOwner,
+  toolInput: unknown,
+  where: { readonly mainCheckout: string; readonly run: RunGit }
+): string | undefined {
+  if (!('work' in named) || named.role === undefined) {
+    return undefined
+  }
+  // No laws: they decide nothing of a work's stage, and a broken law book
+  // does not stop this
+  const status = gatherStatus(where.mainCheckout, { run: where.run, laws: [] }).works.find((one) => {
+    return one.work.handle === named.work && !one.work.closed
+  })
+  const subtask = status && subtaskOfRole(named.role)
+  if (!status || !subtask) {
+    return undefined
+  }
+  const model = isObject(toolInput) && typeof toolInput.model === 'string' ? toolInput.model : undefined
+  const work = {
+    handle: named.work,
+    stage: status.stage,
+    ...(status.definition ? { definition: status.definition } : {}),
+  }
+  return subtaskRefusal(subtask, model ? { model } : {}, work)
 }
 
 /**

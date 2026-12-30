@@ -36,7 +36,7 @@ export function setWords(typed: string): void {
 
 function isShown(row: RosterRow): boolean {
   const needle = filterWords.value.trim().toLowerCase()
-  return `${row.name} ${row.pill} ${row.title} ${row.stage}`.toLowerCase().includes(needle)
+  return `${row.name} ${row.label} ${row.pill} ${row.title} ${row.stage}`.toLowerCase().includes(needle)
 }
 
 /** The rows the words leave. */
@@ -93,7 +93,7 @@ const cursor = rowCursor({
 /** The next row, or the one before; and the first row of the next group, or of the one before. */
 export const { moveBy, moveByGroup } = cursor
 
-/** Copies the selected row's name: `t-3`, `w-12`. */
+/** Copies the selected row's name: `t-3`, `w-12`, `b-2`, a spec's path. */
 export function copyName(): boolean {
   const row = selectedRow.value
   if (row) {

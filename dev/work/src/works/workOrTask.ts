@@ -1,27 +1,31 @@
+import type { QueuedItem } from '../queue/queuedItems'
 import type { Task } from '../tasks/tasks'
 import type { Work } from './works'
 
 /** A work or a task, which have alike a handle, a number, a title, a folder and a close. */
 export type WorkOrTask = Work | Task
 
+// What a word may name
+type NamedItem = WorkOrTask | QueuedItem
+
 // What an error calls the open ones, and says when no name is given or none is
 // open
 type OpenOnesWords = { readonly them: string; readonly unnamed: string; readonly none: string }
 
-const WORK_NUMBER_PATTERN = /^(?:w-|#)?(\d+)$/
-const TASK_NUMBER_PATTERN = /^t-(\d+)$/
+// A bare number, or one after #, names a work
+const NUMBER_NAME_PATTERN = /^(?:([wtb])-|#)?(\d+)$/
+const KIND_OF_PREFIX: Readonly<Record<string, NamedItem['kind']>> = { w: 'work', t: 'task', b: 'queued' }
 
 /**
- * The works and tasks a word names: a number names a work (`7`, `w-7`, `#7`) or a task (`t-7`); else a handle, or a
- * part of a title or handle, in any case.
+ * The items a word names: a number names a work (`7`, `w-7`, `#7`), a task (`t-7`) or a queued item (`b-7`); else a
+ * handle, or a part of a title or handle, in any case.
  */
-export function namedBy<T extends WorkOrTask>(items: readonly T[], word: string): T[] {
+export function namedBy<T extends NamedItem>(items: readonly T[], word: string): T[] {
   const asked = word.trim().toLowerCase()
-  const workNumber = WORK_NUMBER_PATTERN.exec(asked)?.[1]
-  const taskNumber = TASK_NUMBER_PATTERN.exec(asked)?.[1]
-  if (workNumber !== undefined || taskNumber !== undefined) {
+  const [, prefix = 'w', number] = NUMBER_NAME_PATTERN.exec(asked) ?? []
+  if (number !== undefined) {
     return items.filter((item) => {
-      return item.number === Number(item.kind === 'work' ? workNumber : taskNumber)
+      return item.kind === KIND_OF_PREFIX[prefix] && item.number === Number(number)
     })
   }
   const exact = items.filter((item) => {
@@ -40,7 +44,7 @@ export function namedBy<T extends WorkOrTask>(items: readonly T[], word: string)
  *
  * @throws When none or several are named: the message lists the open ones.
  */
-export function requireOneOpen<T extends WorkOrTask>(
+export function requireOneOpen<T extends NamedItem>(
   items: readonly T[],
   word: string | undefined,
   words: OpenOnesWords

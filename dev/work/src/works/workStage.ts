@@ -8,10 +8,14 @@ import type { WorkDefinition } from './workDefinition'
 import type { WrittenEvent } from '../events/writtenEvent'
 import { SHORT_SHA_LENGTH } from './commits'
 import { approvalOf } from './ownerApprovals'
+import { holdOf } from './holds'
+import { onHoldWords } from './holds'
 import { lastPassOf } from './gatePasses'
 import { withoutTreePasses } from './treelessPasses'
 
 export type WorkStage =
+  /** Held, until what. */
+  | { readonly kind: 'on-hold'; readonly until: string }
   | { readonly kind: 'no-definition'; readonly problems: readonly string[] }
   | { readonly kind: 'plan' }
   | {
@@ -54,7 +58,7 @@ const NO_SPEC = 'it has no spec.md: yarn work open --spec moves its spec there'
 
 /**
  * The stage of a work: the first of its plan and its subtasks not done, computed from its definition, its commits and
- * the events, and kept nowhere. A work of more than one build has a plan.
+ * the events, and kept nowhere. A work of more than one build has a plan. A held work is on hold in place of it.
  *
  * - A build, a review, the tests and a browser check are done by a commit with its `Subtask: N`, or a `subtask-done`.
  * - The owner review by the owner's yes, which the tool asks for by itself.
@@ -65,6 +69,10 @@ export function workStage(evidence: StageEvidence): WorkStage {
   const { reading } = evidence
   if (evidence.isClosed) {
     return { kind: 'closed' }
+  }
+  const hold = holdOf(evidence.events, evidence.handle)
+  if (hold) {
+    return { kind: 'on-hold', until: hold.until }
   }
   if (!reading || 'problems' in reading) {
     return { kind: 'no-definition', problems: reading?.problems ?? [NO_SPEC] }
@@ -169,6 +177,9 @@ function later(a: string, b: string): string {
 /** What the work owes next, in a line: the subtask, and how it is done. */
 export function owedNext(stage: WorkStage, handle: string): string {
   switch (stage.kind) {
+    case 'on-hold': {
+      return `to be started: ${onHoldWords(handle, stage.until)}`
+    }
     case 'no-definition': {
       return `a definition, the subtasks of its spec: ${stage.problems.join('; ')}`
     }

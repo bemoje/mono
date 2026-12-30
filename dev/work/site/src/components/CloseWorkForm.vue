@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { countOf } from '../utils/countOf'
+import { countOf } from '../../../src/countOf'
 import { DIGITS } from '../utils/keyTable'
 import KeyCap from './KeyCap.vue'
 import type { SiteWorkOrTask } from '../../../src/server/siteFacts'

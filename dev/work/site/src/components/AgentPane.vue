@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import CopyHint from './CopyHint.vue'
-import { countOf } from '../utils/countOf'
+import { countOf } from '../../../src/countOf'
 import KeyCap from './KeyCap.vue'
 import { SHOWN_DIDS_MAX } from '../utils/agentDids'
 import { SHOWN_FILES_MAX } from '../utils/fileChanges'

@@ -11,6 +11,7 @@ const TYPES_TO_SETTLE: ReadonlySet<EventType> = new Set([
   'law-broken',
   'blocked',
   'found',
+  'queued',
 ])
 
 /** The events that stay open until a `'settled'` event names them and that none does; a doubt or a breach of a repealed law is not open. */

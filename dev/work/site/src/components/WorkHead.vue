@@ -1,9 +1,13 @@
 <script setup lang="ts">
 import KeyCap from './KeyCap.vue'
+import StartControl from './StartControl.vue'
 import type { SiteWorkOrTask } from '../../../src/server/siteFacts'
 import { computed } from 'vue'
 import { designInView } from '../stores/workPaneState'
 import { NO_DEFINITION_WORDS } from '../utils/workLook'
+import { holdTarget } from '../stores/holdState'
+import { isHoldDue } from '../../../src/works/holds'
+import { openHoldForm } from '../stores/holdState'
 import { nowMs } from '../stores/siteData'
 import { openCloseForm } from '../stores/workPaneState'
 import { openRecordForm } from '../stores/recordState'
@@ -29,7 +33,7 @@ const look = computed(() => {
 
 const stage = computed(() => {
   const work = props.item
-  if (work.kind !== 'work' || work.closed) {
+  if (work.kind !== 'work' || work.closed || work.hold) {
     return undefined
   }
   return {
@@ -41,7 +45,17 @@ const stage = computed(() => {
 
 const closeRefusal = computed(() => {
   const task = props.item
-  return task.kind === 'task' && !task.closed ? task.closeRefusal : undefined
+  return task.kind === 'task' && !task.closed && !task.hold ? task.closeRefusal : undefined
+})
+
+const heldWords = computed(() => {
+  const { hold } = props.item
+  if (!hold) {
+    return undefined
+  }
+  const due =
+    hold.starts === 'itself' ? 'that has come, and Claude starts it' : 'that has come: start it if you want'
+  return `On hold until ${hold.until}${isHoldDue(hold, nowMs.value) ? `: ${due}` : ''}.`
 })
 </script>
 
@@ -74,8 +88,16 @@ const closeRefusal = computed(() => {
         <button class="btn gh" type="button" @click="openCloseForm">
           Close <KeyCap scope="work" action="closeWork" />
         </button>
+        <button v-if="holdTarget" class="btn gh" type="button" @click="openHoldForm">
+          Hold <KeyCap scope="work" action="hold" />
+        </button>
+        <StartControl />
       </template>
     </div>
+    <div v-if="heldWords" class="pstage">
+      <p>{{ heldWords }}</p>
+    </div>
+    <p v-if="item.blockedOn.length" class="ink2">Blocked on {{ item.blockedOn.join(', ') }}.</p>
     <div v-if="stage" class="pstage">
       <p><b>Stage</b> {{ stage.words }}</p>
       <p class="ink2">Owes next: {{ stage.owed }}</p>

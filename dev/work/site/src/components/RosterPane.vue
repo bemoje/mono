@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import AgentPane from './AgentPane.vue'
 import CloseWorkForm from './CloseWorkForm.vue'
+import HoldForm from './HoldForm.vue'
 import PaperPane from './PaperPane.vue'
+import StartForm from './StartForm.vue'
+import WaitingPane from './WaitingPane.vue'
 import WorkHead from './WorkHead.vue'
 import WorkList from './WorkList.vue'
 import WorkRowPane from './WorkRowPane.vue'
@@ -13,6 +16,7 @@ import { cursorRow } from '../stores/workPaneState'
 import { filterWords } from '../stores/rosterState'
 import { goBack } from '../stores/workPaneState'
 import { goToSection } from '../stores/workPaneState'
+import { holdTarget } from '../stores/holdState'
 import { isInPane } from '../stores/workPaneState'
 import { isOnPaneLists } from '../stores/workPaneState'
 import { isTaskName } from '../utils/workNames'
@@ -22,12 +26,16 @@ import { moveBy } from '../stores/workPaneState'
 import { moveBySection } from '../stores/workPaneState'
 import { openCloseForm } from '../stores/workPaneState'
 import { openCursorRow } from '../stores/workPaneState'
+import { openHoldForm } from '../stores/holdState'
+import { openStartForm } from '../stores/holdState'
+import { startTarget } from '../stores/holdState'
 import { openFormName } from '../stores/placeState'
 import { paperInView } from '../stores/workPaneState'
 import { showNamedPaper } from '../stores/workPaneState'
 import { shownRow } from '../stores/workPaneState'
 import { useKeys } from '../composables/useKeys'
 import { useListKeys } from '../composables/useListKeys'
+import { waitingInView } from '../stores/workPaneState'
 import { workInView } from '../stores/workPaneState'
 
 // Why no work or task is selected: the words after / leave none, or there is
@@ -70,6 +78,8 @@ useKeys(
       return showNamedPaper('plan')
     },
     closeWork: openCloseForm,
+    hold: openHoldForm,
+    start: openStartForm,
     back: goBack,
   },
   () => {
@@ -86,6 +96,9 @@ useKeys(
       week ago, or it was never opened.
     </p>
   </div>
+  <HoldForm v-else-if="openFormName === 'hold' && holdTarget" :target="holdTarget" />
+  <StartForm v-else-if="openFormName === 'start' && startTarget" :target="startTarget" />
+  <WaitingPane v-else-if="waitingInView" :waiting="waitingInView" />
   <div v-else-if="!workInView" class="pb">
     <p class="meta">{{ noneSelectedWords }}</p>
   </div>

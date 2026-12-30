@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { countOf } from '../utils/countOf'
+import { countOf } from '../../../src/countOf'
 import { clockTimeWithSeconds } from '../utils/times'
 import { computed } from 'vue'
 import { connectionLossWords } from '../utils/refusals'

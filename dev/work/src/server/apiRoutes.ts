@@ -4,6 +4,7 @@ import type { RunGit } from '../git/runGit'
 import { SITE_EVENT_TYPES } from './siteFacts'
 import { AlreadySettledError } from '../events/settlement'
 import type { SiteSettlementRefusal } from './siteFacts'
+import type { NewEvent } from '../events/writtenEvent'
 import type { WrittenEvent } from '../events/writtenEvent'
 import type { RecordingContext } from '../commands/recordingContext'
 import type { ReportDesk } from '../reports/reportDesk'
@@ -11,6 +12,10 @@ import { CLOSE_OUTCOMES } from '../events/writtenEvent'
 import type { CloseOutcome } from '../events/writtenEvent'
 import { agentTextsAndHtml } from './siteTexts'
 import { gateLogAfter } from './gateLogReading'
+import { holdWorkOrTask } from '../commands/holdCommands'
+import { ownerField } from '../commands/holdCommands'
+import { requireHeld } from '../commands/holdCommands'
+import { waitingQueuedItems } from '../queue/queuedItems'
 import { appendEvents } from '../database/eventsTable'
 import { checkedLawDraft } from '../laws/lawBookFile'
 import { closeWorkOrTask } from '../commands/closeCommands'
@@ -234,6 +239,55 @@ function closeTaskForOwner(body: Fields, context: ApiContext): unknown {
   return closeWorkOrTask(recording, { name: handle, outcome })
 }
 
+// The item a body names, by its whole handle: none is looked for by a part of
+// its name. Throws when it is of no open work or task and no queued item
+function requiredHandle(body: Fields, events: readonly WrittenEvent[]): string {
+  const handle = requiredText(body, 'item')
+  const isKnown = [...worksOf(events), ...tasksOf(events), ...waitingQueuedItems(events)].some((item) => {
+    return item.handle === handle && !item.closed
+  })
+  if (!isKnown) {
+    throw new Error(`${handle} is the handle of nothing that is open or queued`)
+  }
+  return handle
+}
+
+// Holds an open work or task for the owner: at once, so no sub agent starts on
+// it before Claude hears of it
+function holdForOwner(body: Fields, context: ApiContext): unknown {
+  const recording = ownerRecordingContext(context)
+  const handle = requiredHandle(body, recording.events)
+  return holdWorkOrTask(recording, handle, { until: requiredText(body, 'until').trim(), starts: 'on-word' })
+}
+
+// The owner asks that what is held or queued be started, once: the site starts
+// no session, so it waits until Claude, who hears of it, starts it
+function askStartForOwner(body: Fields, context: ApiContext): unknown {
+  const events = readEvents(context.mainCheckout)
+  const handle = requiredHandle(body, events)
+  return appendEvents(context.mainCheckout, [startAskedEvent(events, handle)], {
+    check: (held) => {
+      startAskedEvent(held, handle)
+    },
+  })
+}
+
+// Throws for an item that is neither held nor queued, or was asked before
+function startAskedEvent(events: readonly WrittenEvent[], handle: string): NewEvent {
+  const queued = waitingQueuedItems(events).find((item) => {
+    return item.handle === handle
+  })
+  const held = queued ? undefined : requireHeld(events, handle)
+  if (queued?.startedAt !== undefined) {
+    throw new Error(`${handle} is started already`)
+  }
+  if (queued?.startAskedAt ?? held?.hold.startAskedAt) {
+    throw new Error(`you asked to start ${handle} before: Claude hears of it with your next chat message`)
+  }
+  const ofItem = held ? ownerField(held.item) : { queued: handle }
+  return { type: 'start-asked', by: 'owner', ...ofItem }
+}
+
 /** What a write of the law book answers: the book as saved, and why its note was not recorded when it was not. */
 export type SavedBook = { readonly book: LawBook; readonly eventFailed?: string }
 
@@ -440,6 +494,8 @@ const ROUTES: Readonly<Record<string, Route>> = {
   'POST /api/reports/make': makeReports,
   'POST /api/answer': answerQuestion,
   'POST /api/events': recordOwnerEvent,
+  'POST /api/hold': holdForOwner,
+  'POST /api/start': askStartForOwner,
   'POST /api/work/close': closeWorkForOwner,
   'POST /api/task/close': closeTaskForOwner,
   'POST /api/laws/new': newLaw,

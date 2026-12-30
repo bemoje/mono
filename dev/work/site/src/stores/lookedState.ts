@@ -34,7 +34,7 @@ function markLooked(handle: string): void {
 // A work shown in the pane of Works is looked at: again with every answer of
 // the server, so what comes in meanwhile is seen.
 watch([selectedRow, siteFacts], () => {
-  if (place.value === 'works' && selectedRow.value?.item.kind === 'work') {
+  if (place.value === 'works' && selectedRow.value?.item?.kind === 'work') {
     markLooked(selectedRow.value.item.handle)
   }
 })

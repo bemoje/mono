@@ -12,6 +12,7 @@ import { paperPathsOf } from '../works/papers'
 import path from 'node:path'
 import { located } from '../works/workFolders'
 import { tasksOf } from '../tasks/tasks'
+import { waitingSpecPaths } from '../works/waitingSpecs'
 import { worksOf } from '../works/works'
 import { readEvents } from '../database/eventsTable'
 import { readUnendedGateRuns } from '../database/gateRunsTable'
@@ -35,7 +36,7 @@ export type ListenForChanges = (onChange: () => void) => () => void
  * watcher: it starts with the first listener and stops with the last, and tells
  * each listener of every change. A change is one of what the site shows: the
  * database of the work, the law book, a commit, a paper of a work or a task it
- * shows, or the gates running, so a gate whose process died is one too; and
+ * shows, a spec that waits for its work, or the gates running, so a gate whose process died is one too; and
  * whatever makes `otherMark` give another text.
  *
  * Nothing tells a process that another wrote the database, so the files are
@@ -133,13 +134,15 @@ function runningSeqs(unended: readonly GateRun[], isAlive: IsAlive): string {
     .join(',')
 }
 
-// The paths of the papers of `shown`; none when a folder cannot be listed,
+// The paths of the papers of `shown` and of the specs that wait for a work;
+// none when a folder cannot be listed,
 // which the next look finds
 function paperPathsOfShown(mainCheckout: string, shown: readonly WorkOrTask[]): string[] {
   try {
-    return shown.flatMap((item) => {
+    const papers = shown.flatMap((item) => {
       return paperPathsOf(mainCheckout, item)
     })
+    return [...papers, ...waitingSpecPaths(mainCheckout)]
   } catch (error) {
     if (isFileSystemError(error)) {
       return []

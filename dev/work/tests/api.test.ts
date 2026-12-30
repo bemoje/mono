@@ -250,6 +250,49 @@ describe('POST endpoints', () => {
   })
 })
 
+describe('POST /api/hold and /api/start', () => {
+  const openTask = () => {
+    writeEvents(repo.path, OPENED_AT, newEvent('task-opened', { task: 't-1-fix', title: 'fix' }))
+  }
+  const refusalOf = async (path: string, fields: Record<string, unknown>) => {
+    const { status, body } = await api('POST', path, fields)
+    // The cast holds because a refusal answers { error }
+    return [status, (body as { error?: string }).error]
+  }
+
+  it('should hold an open task as the owner, and take one asking to start it, which ends no hold', async () => {
+    openTask()
+    expect((await api('POST', '/api/hold', { item: 't-1-fix', until: 'the release' })).status).toBe(200)
+    expect(readEvents(repo.path).at(-1)).toMatchObject({ type: 'held', by: 'owner', task: 't-1-fix' })
+    expect((await api('POST', '/api/start', { item: 't-1-fix' })).status).toBe(200)
+    expect(readEvents(repo.path).at(-1)).toMatchObject({ type: 'start-asked', by: 'owner', task: 't-1-fix' })
+    expect(await refusalOf('/api/start', { item: 't-1-fix' })).toEqual([400, expect.stringContaining('before')])
+    const { body } = await api('GET', '/api/site')
+    expect(body).toMatchObject({ tasks: [{ group: 'backlog', hold: { until: 'the release' } }] })
+  })
+
+  it('should take an asking to start a queued item once, and refuse to hold it', async () => {
+    writeEvents(repo.path, OPENED_AT, newEvent('queued', { queued: 'b-1-x', title: 'x', start: '/work x' }))
+    expect((await api('POST', '/api/start', { item: 'b-1-x' })).status).toBe(200)
+    expect(await refusalOf('/api/start', { item: 'b-1-x' })).toEqual([400, expect.stringContaining('before')])
+    expect((await refusalOf('/api/hold', { item: 'b-1-x', until: 'x' }))[0]).toBe(400)
+  })
+
+  it('should refuse an item by anything but its whole handle, one not held or not open, and a hold with no until', async () => {
+    openTask()
+    const unknown = expect.stringContaining('is the handle of nothing that is open or queued')
+    for (const item of ['t-1', 'fix', 't-9-gone', '1', '../x', 'w-1-site']) {
+      expect(await refusalOf('/api/hold', { item, until: 'x' }), item).toEqual([400, unknown])
+      expect(await refusalOf('/api/start', { item }), item).toEqual([400, unknown])
+    }
+    expect(await refusalOf('/api/start', { item: 't-1-fix' })).toEqual([400, 't-1-fix is not on hold'])
+    expect(await refusalOf('/api/hold', { item: 't-1-fix' })).toEqual([400, 'until is missing'])
+    writeEvents(repo.path, OPENED_AT, newEvent('task-closed', { task: 't-1-fix', outcome: 'done' }))
+    expect(await refusalOf('/api/hold', { item: 't-1-fix', until: 'x' })).toEqual([400, unknown])
+    expect(await refusalOf('/api/start', { item: 't-1-fix' })).toEqual([400, unknown])
+  })
+})
+
 describe('report endpoints', () => {
   const NO_REPORT = ['nope', 'constructor', '__proto__', '--help', '../tags', 'tags/../../x', 'tags\0']
 

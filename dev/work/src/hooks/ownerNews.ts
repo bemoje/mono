@@ -82,10 +82,23 @@ function ownerDoingLine(event: WrittenEvent, events: readonly WrittenEvent[]): s
     case 'work-closed': {
       return `Work closed: ${event.work ?? ''} (${event.outcome})`
     }
+    case 'start-asked': {
+      const handle = itemOf(event)
+      return `Start ${handle}: run yarn work start ${handle} now, and begin it`
+    }
+    case 'held': {
+      const handle = itemOf(event)
+      return `Hold ${handle} until ${shortened(event.until)}: it is held now, so start nothing more of it before yarn work start ${handle}`
+    }
     default: {
       return `Recorded ${event.type}: ${recordedSummary(event)}`.trimEnd()
     }
   }
+}
+
+// The handle of the work, the task or the queued item an event is of
+function itemOf(event: WrittenEvent): string {
+  return event.work ?? event.task ?? ('queued' in event ? event.queued : undefined) ?? ''
 }
 
 /**

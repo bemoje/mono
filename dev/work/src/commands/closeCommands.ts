@@ -12,7 +12,7 @@ import { located } from '../works/workFolders'
 import { moveFolderToDone } from '../works/workFolders'
 import { namedBy } from '../works/workOrTask'
 import { owedNext } from '../works/workStage'
-import { requireOneOpen } from '../works/workOrTask'
+import { requireOneOpenWorkOrTask } from '../works/requireOneOpenWorkOrTask'
 import { runGit } from '../git/runGit'
 import { settlementOf } from '../events/settlement'
 import { taskNameLines } from './taskCommands'
@@ -136,11 +136,7 @@ function requireToClose(events: readonly WrittenEvent[], name: string | undefine
   if (closing) {
     throw new AlreadySettledError(`${only?.handle} was closed before`, settlementOf(closing))
   }
-  return requireOneOpen(items, name, {
-    them: 'works and tasks',
-    unnamed: 'no name is given',
-    none: 'no work or task is open',
-  })
+  return requireOneOpenWorkOrTask(events, name)
 }
 
 /** The works and tasks `word` names, closed ones too; with no word, the open ones. Each where its folder is now. */

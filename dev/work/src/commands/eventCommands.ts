@@ -42,6 +42,10 @@ const SUMMARY_OF_TYPE: Readonly<Record<EventType, string>> = {
   'awaiting-owner': "A question or decision that is the owner's. It gets its number, Q<n>.",
   'question-reworded': 'A question said anew, in part or in whole, keeping its number.',
   'deferred': 'Something put off, by the owner or by Claude, and until what.',
+  'held': 'A work or a task waits, until what (yarn work hold records it).',
+  'queued': 'A thing to do later that has no spec yet (yarn work queue records it).',
+  'start-asked': 'The owner asked on the site to start what is held or queued (the site records it).',
+  'started': 'A held work or task, or a queued item, was started (yarn work start records it).',
   'law-proposal': 'A new law, a change of one, or a repeal, for the owner to decide. It gets a number, Q<n>.',
   'law-doubted': "A law's check could not be shown (LAW-1).",
   'law-broken': 'A law was broken.',
@@ -83,13 +87,18 @@ const HELP_OF_FIELD: Readonly<Record<string, string>> = {
 // and the task by --task, and an approval only the tool itself asks for
 const FIELDS_WITHOUT_OPTION: ReadonlySet<string> = new Set(['q', 'work', 'task', 'approval'])
 // The types only their own writer records, with what it knows. A work or task
-// opened or closed by hand would have no number taken, or its folder not moved.
+// opened, closed or queued by hand would have no number taken, or its folder
+// not moved.
 const TYPES_NOT_BY_HAND: ReadonlySet<EventType> = new Set([
   'gate-passed',
   'work-opened',
   'work-closed',
   'task-opened',
   'task-closed',
+  'held',
+  'queued',
+  'start-asked',
+  'started',
 ])
 
 const kebabCase = (field: string) => {

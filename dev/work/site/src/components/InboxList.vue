@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { countOf } from '../utils/countOf'
+import { countOf } from '../../../src/countOf'
 import { INBOX_GROUPS } from '../utils/inboxRows'
 import type { InboxGroup } from '../utils/inboxRows'
 import type { InboxRow } from '../utils/inboxRows'

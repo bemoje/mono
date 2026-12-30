@@ -82,6 +82,16 @@ describe(workStage.name, () => {
     expect(workStage(evidenceOf('### Subtask 1: A (build)'))).toMatchObject({ kind: 'no-definition' })
   })
 
+  it('should be on hold for a held work, whatever it owes, until it is started or closed', () => {
+    const hold = eventOf('held', EARLY, { work: WORK, until: 'the release', starts: 'on-word' })
+    const ofOtherWork = eventOf('held', EARLY, { work: 'w-2-other', until: 'x', starts: 'on-word' })
+    const started = eventOf('started', LATE, { work: WORK })
+    expect(workStage(evidenceOf(specOf(1), { events: [hold] }))).toEqual({ kind: 'on-hold', until: 'the release' })
+    expect(workStage(evidenceOf(specOf(1), { events: [ofOtherWork] })).kind).toBe('subtask')
+    expect(workStage(evidenceOf(specOf(1), { events: [hold, started] })).kind).toBe('subtask')
+    expect(workStage(evidenceOf(specOf(1), { events: [hold], isClosed: true })).kind).toBe('closed')
+  })
+
   it('should go through the subtasks in order, each done by its Subtask: N commit or a subtask-done of its work', () => {
     const spec = specOf(1)
     const stageOf = (rest: Partial<StageEvidence>): WorkStage => {

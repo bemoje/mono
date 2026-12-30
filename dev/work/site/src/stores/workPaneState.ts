@@ -43,6 +43,11 @@ export const workInView = computed(() => {
   return place.value === 'tasks' || place.value === 'works' ? selectedRow.value?.item : undefined
 })
 
+/** The queued item or the spec selected in Tasks or Works, which is no work or task yet. */
+export const waitingInView = computed(() => {
+  return place.value === 'tasks' || place.value === 'works' ? selectedRow.value?.waiting : undefined
+})
+
 /** The spec of the work in view: a task has none. */
 export const specInView = computed(() => {
   const item = workInView.value

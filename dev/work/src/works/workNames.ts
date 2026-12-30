@@ -1,4 +1,5 @@
 import { STATE_FOLDER } from '../stateFolder'
+import { localDayOf } from '../events/localDayOf'
 
 /** What a work's spec is named in its folder. */
 export const SPEC_FILE_NAME = 'spec.md'
@@ -9,6 +10,7 @@ const HANDLE_TITLE_MAX_LENGTH = 30
 const SLUG_PATTERN = '[1-9][0-9]*-[a-z0-9]+(?:-[a-z0-9]+)*'
 const WORK_HANDLE_PATTERN = `w-${SLUG_PATTERN}`
 const TASK_HANDLE_PATTERN = `t-${SLUG_PATTERN}`
+const QUEUED_HANDLE_PATTERN = `b-${SLUG_PATTERN}`
 const WORK_LINE_PATTERN = new RegExp(
   String.raw`^Work:[ \t]*(${WORK_HANDLE_PATTERN})(?:\.([a-z0-9-]+))?[ \t]*\r?$`,
   'm'
@@ -60,9 +62,23 @@ export function taskHandle(number: number, title: string): string {
   return handleOf('t', { number, title })
 }
 
-function handleOf(prefix: 'w' | 't', named: { readonly number: number; readonly title: string }): string {
+/**
+ * `b-7-new-command`, b for backlog: the number, then the title as the words of a name.
+ *
+ * @throws When the number is not one, or the title leaves nothing to name the item by.
+ */
+export function queuedHandle(number: number, title: string): string {
+  return handleOf('b', { number, title })
+}
+
+const NAMED_BY_PREFIX = { w: 'work', t: 'task', b: 'queued item' } as const
+
+function handleOf(
+  prefix: keyof typeof NAMED_BY_PREFIX,
+  named: { readonly number: number; readonly title: string }
+): string {
   const { number, title } = named
-  const what = prefix === 'w' ? 'work' : 'task'
+  const what = NAMED_BY_PREFIX[prefix]
   if (!Number.isInteger(number) || number < 1) {
     throw new Error(`${number} is not the number of a ${what}`)
   }
@@ -83,18 +99,18 @@ export function numberOfTaskHandle(handle: string): number | undefined {
   return numberOfHandleLike(handle, TASK_HANDLE_PATTERN)
 }
 
+/** The number of a queued item's handle (`b-7-new-command`: 7), or none when it is not one. */
+export function numberOfQueuedHandle(handle: string): number | undefined {
+  return numberOfHandleLike(handle, QUEUED_HANDLE_PATTERN)
+}
+
 function numberOfHandleLike(handle: string, pattern: string): number | undefined {
   return new RegExp(`^${pattern}$`).test(handle) ? Number(handle.split('-')[1]) : undefined
 }
 
 /** The folder in the state folder named by the local date of `openedAt` (ISO), then the handle: 2026-12-12-w-7-laws. */
 export function folderOfHandle(openedAt: string, handle: string): string {
-  const at = new Date(openedAt)
-  const twoDigits = (n: number) => {
-    return String(n).padStart(2, '0')
-  }
-  const date = `${at.getFullYear()}-${twoDigits(at.getMonth() + 1)}-${twoDigits(at.getDate())}`
-  return `${STATE_FOLDER}/${date}-${handle}`
+  return `${STATE_FOLDER}/${localDayOf(new Date(openedAt))}-${handle}`
 }
 
 /** What a line `Work: w-7-laws.subtask-2` of a brief or of a commit's message names, or nothing. The role is optional. */

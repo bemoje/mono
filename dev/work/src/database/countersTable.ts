@@ -6,6 +6,8 @@ export const QUESTION_COUNTER = 'question'
 export const WORK_COUNTER = 'work'
 /** The counter of the tasks. */
 export const TASK_COUNTER = 'task'
+/** The counter of the queued items. */
+export const QUEUED_COUNTER = 'queued'
 
 // The number the counter gives next, or `atLeast` when that is higher; nothing
 // is taken

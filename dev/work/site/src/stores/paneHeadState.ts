@@ -17,6 +17,7 @@ import { rowsInView } from './workPaneState'
 import { selectedRow as rosterSelectedRow } from './rosterState'
 import { shownRow } from './workPaneState'
 import { shownRows as rosterShownRows } from './rosterState'
+import { waitingInView } from './workPaneState'
 import { workInView } from './workPaneState'
 import { workOrTaskNameOf } from '../utils/workNames'
 
@@ -31,13 +32,17 @@ const LIST_NAMES: Readonly<Record<Place, string>> = {
 
 /** The pane shows a row or a form of the work or task in view: the bar goes back to its lists, in a wide window too. */
 export const isBackToLists = computed(() => {
-  return Boolean(workInView.value) && (Boolean(shownRow.value) || openFormName.value !== '')
+  const isThingInView = Boolean(workInView.value ?? waitingInView.value)
+  return isThingInView && (Boolean(shownRow.value) || openFormName.value !== '')
 })
 
 /** Where Back goes: the work or task, or the name of the list. */
 export const backLabel = computed(() => {
+  if (!isBackToLists.value) {
+    return LIST_NAMES[place.value]
+  }
   const item = workInView.value
-  return isBackToLists.value && item ? `${workOrTaskNameOf(item)} ${item.title}` : LIST_NAMES[place.value]
+  return item ? `${workOrTaskNameOf(item)} ${item.title}` : (rosterSelectedRow.value?.title ?? '')
 })
 
 function positionIn(
@@ -76,7 +81,7 @@ export const selectedPosition = computed(() => {
 export function goBackFromPane(): void {
   if (isBackToLists.value && openFormName.value === 'record') {
     closeRecordForm()
-  } else if (isBackToLists.value && openFormName.value === 'close') {
+  } else if (isBackToLists.value && openFormName.value) {
     openFormName.value = ''
   } else if (shownRow.value) {
     goBack()

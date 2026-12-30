@@ -1,7 +1,7 @@
 import { BLANK_SUBTASK_LINES } from '../works/workDefinition'
 import type { RecordingContext } from './recordingContext'
 import { SPEC_FILE_NAME } from '../works/workNames'
-import { STATE_FOLDER } from '../stateFolder'
+import { SPECS_FOLDER } from '../works/waitingSpecs'
 import type { Work } from '../works/works'
 import { appendEvents } from '../database/eventsTable'
 import { folderOfHandle } from '../works/workNames'
@@ -14,16 +14,13 @@ import { renderTOC } from '@bemoje/devkit/src/lib/readme/renderTOC'
 import { requireOneOpenWork } from '../works/works'
 import { resolveRemovable } from '@bemoje/devkit/src/repo/files/resolveRemovable'
 import { resolveWritable } from '@bemoje/devkit/src/repo/files/resolveWritable'
+import { specTitleIn } from '../works/waitingSpecs'
 import { takeNumber } from '../database/handleNumbers'
 import { timestampedFileName } from '../works/workNames'
 import { titleSlug } from '../works/workNames'
 import { toError } from '@bemoje/fn/toError'
 import { workHandle } from '../works/workNames'
 import { worksOf } from '../works/works'
-
-// Where a spec is written until its work is opened, from the main checkout
-const SPECS_FOLDER = `${STATE_FOLDER}/specs`
-const TITLE_LINE_PATTERN = /^# (.+?)\s*$/m
 
 /**
  * Writes a new spec, named by its title, where specs wait for their work to be opened: its table of contents, its
@@ -77,7 +74,7 @@ export function openWorkFromSpec(
   if ('problems' in reading) {
     throw new Error(`${specFile} defines no work:\n- ${reading.problems.join('\n- ')}`)
   }
-  const title = TITLE_LINE_PATTERN.exec(text)?.[1]
+  const title = specTitleIn(text)
   if (!title || !titleSlug(title)) {
     throw new Error(`${specFile} has no title to name the work by: its first heading is # <title>`)
   }

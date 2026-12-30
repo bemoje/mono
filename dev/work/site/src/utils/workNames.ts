@@ -1,4 +1,5 @@
 import type { SiteFacts } from '../../../src/server/siteFacts'
+import type { SiteQueued } from '../../../src/server/siteFacts'
 import type { SiteWorkOrTask } from '../../../src/server/siteFacts'
 import { SHORT_SHA_LENGTH } from '../../../src/works/commits'
 
@@ -24,6 +25,11 @@ export function workOrTaskNameOf(item: Pick<SiteWorkOrTask, 'kind' | 'number'>):
 // The name of a task: `t-3`.
 function taskNameOf(task: Pick<SiteWorkOrTask, 'number'>): TaskName {
   return `t-${task.number}`
+}
+
+/** The name of a queued item: `b-2`. */
+export function queuedNameOf(queued: Pick<SiteQueued, 'number'>): string {
+  return `b-${queued.number}`
 }
 
 /** Whether a text is a work's name. */

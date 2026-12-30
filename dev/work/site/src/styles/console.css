@@ -844,6 +844,11 @@ button.link {
   background: var(--sunk);
 }
 
+/* The column of the keys is as wide as its widest cap, and several caps wrap, so none lies over the words */
+.g.kt {
+  table-layout: auto;
+}
+
 .kt td {
   height: 30px;
   padding: 4px 10px;
@@ -851,7 +856,6 @@ button.link {
 
 .kt td:first-child {
   width: 38%;
-  white-space: nowrap;
 }
 
 .kt tr:last-child td {

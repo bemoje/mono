@@ -1,9 +1,12 @@
 import type { SiteFacts } from '../../../src/server/siteFacts'
+import type { SiteHold } from '../../../src/server/siteFacts'
 import type { SiteWorkOrTask } from '../../../src/server/siteFacts'
 import type { SiteSubtask } from '../../../src/server/siteFacts'
 import type { Mark } from './look'
 import type { Tone } from './look'
 import { agentStateAt } from '../../../src/agents/agentStatus'
+import { isHoldDue } from '../../../src/works/holds'
+import { shortenedText } from '../../../src/shortenedText'
 
 export type WorkAgentState = 'run' | 'ended' | 'idle'
 
@@ -93,7 +96,8 @@ export function progressWidth(progress: SubtaskProgress | undefined): string {
 }
 
 /**
- * What a work's pill says, and how it is drawn: running, no report, all done, open; a closed work says how it closed.
+ * What a work's pill says, and how it is drawn: running, no report, on hold, blocked, all done, open; a closed work
+ * says how it closed.
  */
 export function workLook(
   work: SiteWorkOrTask,
@@ -108,6 +112,12 @@ export function workLook(
     return state === 'run'
       ? { pill: 'running', tone: 'run', mark: 'dot' }
       : { pill: 'no report', tone: 'quiet', mark: 'dot' }
+  }
+  if (work.hold) {
+    return { pill: 'on hold', tone: 'idle', mark: 'ring' }
+  }
+  if (work.blockedOn.length > 0) {
+    return { pill: 'blocked', tone: 'quiet', mark: 'dot' }
   }
   return progress && progress.done === progress.all
     ? { pill: 'all done', tone: 'done', mark: 'dot' }
@@ -124,6 +134,9 @@ export function stageWords(work: SiteWorkOrTask): string {
   }
   const { stage } = work
   switch (stage.kind) {
+    case 'on-hold': {
+      return 'on hold'
+    }
     case 'no-definition': {
       return 'no definition'
     }
@@ -140,6 +153,18 @@ export function stageWords(work: SiteWorkOrTask): string {
       return ''
     }
   }
+}
+
+// The most of what a hold waits on that a row keeps
+const HOLD_WORDS_MAX_LENGTH = 48
+
+/** Until what a held work or task waits, in the words of its row: `until 2026-12-19, due`. */
+export function holdWords(
+  hold: SiteHold,
+  /** Milliseconds since the epoch. */
+  now: number
+): string {
+  return `until ${shortenedText(hold.until, HOLD_WORDS_MAX_LENGTH)}${isHoldDue(hold, now) ? ', due' : ''}`
 }
 
 /** What a work with no definition is to do: its spec's subtasks made one. */

@@ -17,12 +17,17 @@ import type { WorkDefinition } from '../works/workDefinition'
 import type { WorkStage } from '../works/workStage'
 import type { Situation } from '../laws/lawBook'
 import type { WrittenEvent } from '../events/writtenEvent'
+import type { Hold } from '../works/holds'
+import type { QueuedItem } from '../queue/queuedItems'
+import type { StatusGroup } from '../status/statusGroups'
+import type { WaitingSpec } from '../works/waitingSpecs'
 import type { IsAlive } from '../gates/gateRuns'
 import type { SiteGates } from '../gates/gateRuns'
 import { attentionOf } from '../status/attention'
 import { designAndPlanOf } from '../works/papers'
 import { specOf } from '../works/papers'
 import { gatherStatus } from '../status/gatherStatus'
+import { groupOfQueued } from '../status/statusGroups'
 import type { TextFlags } from '../database/agentTextsTable'
 import { keptTextFlagsByAgent } from '../database/agentTextsTable'
 import { openMatters } from '../events/openMatters'
@@ -186,6 +191,11 @@ type SiteStory = {
   readonly handle: string
   readonly number: number
   readonly title: string
+  readonly group: SiteGroup
+  /** Of an open one that is held. */
+  readonly hold?: SiteHold
+  /** What an open one is blocked on, each. */
+  readonly blockedOn: readonly string[]
   readonly openedAt: string
   readonly closed?: { readonly at: string; readonly outcome: 'done' | 'given-up' }
   /** Its folder, from the main checkout; it may not be there. */
@@ -202,6 +212,15 @@ type SiteStory = {
   /** What Claude is to do about it now, most urgent first. */
   readonly forClaude: readonly string[]
 }
+
+/** Where a work, a task, a queued item or a spec stands: the groups of the lists. */
+export type SiteGroup = StatusGroup
+/** That a work or a task waits, and until what. */
+export type SiteHold = Hold
+/** A thing to do later that has no spec yet, with where it stands. */
+export type SiteQueued = QueuedItem & { readonly group: SiteGroup }
+/** A spec that no work was opened from yet. */
+export type SiteSpec = WaitingSpec
 
 /** A work, open or closed this week. */
 export type SiteWork = SiteStory & {
@@ -263,6 +282,9 @@ export type SiteFacts = {
   readonly works: readonly SiteWork[]
   /** The open tasks and those closed this week, in the order opened. */
   readonly tasks: readonly SiteTask[]
+  /** What is queued and is no work or task yet, in the order queued. */
+  readonly queued: readonly SiteQueued[]
+  readonly specs: readonly SiteSpec[]
   /** By agent. */
   readonly live: Readonly<Record<string, SiteAgentActivity>>
   /** What each agent did, by agent, the newest first: what was kept, for an agent from before they were kept its last. */
@@ -371,6 +393,9 @@ function siteStory(status: WorkStatus | TaskStatus, context: StoryContext): Site
     handle,
     number,
     title,
+    group: status.group,
+    ...(status.hold ? { hold: status.hold } : {}),
+    blockedOn: status.blockedOn,
     openedAt,
     ...(closed ? { closed } : {}),
     folder,
@@ -457,6 +482,10 @@ export function siteFacts(
     tasks: facts.tasks.map((status) => {
       return siteTask(status, context)
     }),
+    queued: facts.queued.map((item) => {
+      return { ...item, group: groupOfQueued(item) }
+    }),
+    specs: facts.specs,
     live,
     dids: didsOfAgents(live, readAllAgentDids(mainCheckout)),
     events: facts.events,

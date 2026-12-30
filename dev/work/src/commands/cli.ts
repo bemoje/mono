@@ -8,10 +8,15 @@ import { closeWorkOrTask } from './closeCommands'
 import { refreshStatus } from '../status/statusFile'
 import { makePaperFolderAndPath } from './workCommands'
 import { nameLinesOf } from './closeCommands'
+import { onHoldWords } from '../works/holds'
 import { openTask } from './taskCommands'
 import { openWorkFromSpec } from './workCommands'
 import { workNameLines } from './workCommands'
+import { dropQueued } from './queueCommands'
 import { finishGate } from './gatePassed'
+import { holdWorkOrTask } from './holdCommands'
+import { queueItem } from './queueCommands'
+import { startItem } from './startCommand'
 import { runGate } from './runGate'
 import { requireMayClose } from './closeCommands'
 import { shownNamedBy } from './closeCommands'
@@ -95,6 +100,76 @@ export const cli = new Command('work')
         }
         const closed = closeWorkOrTask(context, { name, outcome })
         console.log(nameLinesOf(closed).join('\n'))
+        refreshStatusAndPrintAttention(context.mainCheckout)
+      })
+  })
+
+  .addCommand('hold', (cmd) => {
+    return cmd
+      .setSummary(
+        'Hold an open work or task until later: no sub agent starts on it, and no session is told to go on with it, before yarn work start. Held again, it waits for what is said now.'
+      )
+      .addArgument('<item>', {
+        description: 'The work or task, by any of its names (a bare number names a work).',
+      })
+      .addOption('--until <until>', {
+        description:
+          'Until what: a date first (2026-12-19), or what it waits on. A session says when the date has come.',
+      })
+      .addOption('--starts-itself', {
+        description: "Claude starts it once the date has come; without it, only on the owner's word.",
+      })
+      .setAction((item, opts) => {
+        const context = recordingContextIn()
+        const starts = opts.startsItself ? 'itself' : 'on-word'
+        const held = holdWorkOrTask(context, item, { until: opts.until, starts })
+        console.log(onHoldWords(held.handle, opts.until))
+        refreshStatusAndPrintAttention(context.mainCheckout)
+      })
+  })
+
+  .addCommand('start', (cmd) => {
+    return cmd
+      .setSummary(
+        'Start what waits: end the hold of a work or a task, or print the words that start a queued item and mark it started.'
+      )
+      .addArgument('<item>', { description: 'The held work or task, or the queued item, by any of its names.' })
+      .addOption('--as [work-or-task]', {
+        description: 'Of a queued item: the open work or task it became. It closes with that one.',
+      })
+      .setAction((item, opts) => {
+        const context = recordingContextIn()
+        const as = typeof opts.as === 'string' ? { as: opts.as } : {}
+        console.log(startItem(context, { name: item, ...as }).join('\n'))
+        refreshStatusAndPrintAttention(context.mainCheckout)
+      })
+  })
+
+  .addCommand('queue', (cmd) => {
+    return cmd
+      .setSummary(
+        'Queue a thing to do later that has no spec yet. Its handle is printed; yarn work start starts it.'
+      )
+      .addOption('--title <title>', { description: 'A short title: the handle is made of it, and never changes.' })
+      .addOption('--start <words>', {
+        description:
+          'The words that start it: a slash command (in Git Bash with a space before its slash), or a sentence.',
+      })
+      .setAction((opts) => {
+        const context = recordingContextIn()
+        const { handle, title } = queueItem(context, { title: opts.title, start: opts.start })
+        console.log(`${handle}: ${title}`)
+        refreshStatusAndPrintAttention(context.mainCheckout)
+      })
+  })
+
+  .addCommand('drop', (cmd) => {
+    return cmd
+      .setSummary('Drop a queued item that will not be done.')
+      .addArgument('<item>', { description: 'The queued item, by any of its names (b-7).' })
+      .setAction((item) => {
+        const context = recordingContextIn()
+        console.log(`${dropQueued(context, item).handle} is dropped`)
         refreshStatusAndPrintAttention(context.mainCheckout)
       })
   })

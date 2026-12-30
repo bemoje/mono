@@ -179,6 +179,13 @@ function workTitle(handle: string | undefined, facts: SiteFacts): string {
   return workOrTaskOfHandle(facts, handle)?.title ?? handle ?? ''
 }
 
+// The title of the work or task an event is of, else the handle of its queued
+// item.
+function itemTitle(event: SiteEvent, facts: SiteFacts): string {
+  const queued = 'queued' in event ? event.queued : undefined
+  return workTitle(event.work ?? event.task ?? queued, facts)
+}
+
 // The first field of a type the table names, for a type this file does not
 // know.
 function firstFieldOf(event: SiteEvent, facts: SiteFacts): string {
@@ -240,6 +247,19 @@ function lookOfEvent(event: SiteEvent, facts: SiteFacts): ActivityLook {
         headline: `${event.what}, until ${event.until}`,
         isDim: true,
       }
+    }
+    case 'held': {
+      return { ...otherLook('held', `${itemTitle(event, facts)}, until ${event.until}`), mark: 'ring' }
+    }
+    case 'queued': {
+      return { ...otherLook('queued', event.title), mark: 'ring', note: `starts with ${event.start}` }
+    }
+    case 'start-asked': {
+      return otherLook('start asked', itemTitle(event, facts))
+    }
+    case 'started': {
+      const became = event.queued && (event.work ?? event.task)
+      return otherLook('started', became ? `${event.queued} as ${became}` : itemTitle(event, facts))
     }
     case 'law-proposal': {
       return proposalLook(event)
