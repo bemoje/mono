@@ -16,13 +16,18 @@ import { stripVTControlCharacters } from 'node:util'
 import { styleText } from 'node:util'
 import { symbol } from '@clack/prompts'
 
+const CARRIAGE_RETURN = 0x0d
+const LINE_FEED = 0x0a
+const SPACE = 0x20
+
 /**
  * The autocomplete multiselect prompt of `@clack/prompts`, as a class: what is typed narrows the options, space
  * (de)selects the one at the cursor, ctrl+a (de)selects every option shown, and enter with nothing selected
  * selects the one at the cursor, or every option shown when typing, and submits. The options may be a function,
  * called with the prompt as `this` each time what is typed changes, to find the options for it. A second key that
  * submits as enter does may be given, and the prompt tells which of the two did. Page up/down go through what was
- * typed before, as what is typed.
+ * typed before, as what is typed. What is typed is one line: a line break typed or pasted into it is a space, but
+ * a return that nothing follows, which is enter.
  */
 export class AutocompleteMultiselectPrompt<Value> extends AutocompletePrompt<Option<Value>> {
   protected readonly filter: (search: string, option: Option<Value>) => boolean
@@ -85,6 +90,11 @@ export class AutocompleteMultiselectPrompt<Value> extends AutocompletePrompt<Opt
     this.refresh()
   }
 
+  // A break would end the line it is typed into, and lose what is before it
+  protected override _setUserInput(value: string | undefined, write?: boolean): void {
+    super._setUserInput(value?.replaceAll(/\r\n|\r|\n/g, ' '), write)
+  }
+
   /**
    * What is typed, with the cursor at its place in it. That of @clack/core marks the character at the place of the cursor
    * of the list of options: the first, after left arrow or home.
@@ -142,7 +152,12 @@ export class AutocompleteMultiselectPrompt<Value> extends AutocompletePrompt<Opt
     this.addCtrlAKeypressListener()
     this.addSecondConfirmKeypressListener()
     this.addHistoryKeypressListener()
-    return this.prompt() as Promise<Value[] | typeof CANCEL_SYMBOL>
+    // First, so that the keys are read from what it leaves of what came
+    this.input.prependListener('data', spaceLineBreaks)
+    const answer = this.prompt() as Promise<Value[] | typeof CANCEL_SYMBOL>
+    return answer.finally(() => {
+      this.input.off('data', spaceLineBreaks)
+    })
   }
 
   protected addCtrlAKeypressListener() {
@@ -201,6 +216,16 @@ export class AutocompleteMultiselectPrompt<Value> extends AutocompletePrompt<Opt
       })
     })
   }
+}
+
+// In place, for the later listeners. A return that ends what came is enter
+function spaceLineBreaks(received: Buffer): void {
+  const enterAt = received.at(-1) === CARRIAGE_RETURN ? received.length - 1 : -1
+  received.forEach((byte, index) => {
+    if (index !== enterAt && (byte === CARRIAGE_RETURN || byte === LINE_FEED)) {
+      received[index] = SPACE
+    }
+  })
 }
 
 function getFilteredOption<T>(searchText: string, option: Option<T>): boolean {

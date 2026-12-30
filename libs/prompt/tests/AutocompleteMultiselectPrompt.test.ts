@@ -129,6 +129,45 @@ describe(AutocompleteMultiselectPrompt.name, () => {
     expect(await answer).toEqual(['banana'])
   })
 
+  it('should type a line break of what is pasted as a space, and submit on the enter after it', async () => {
+    const { prompt, answer, press } = start()
+    await press('red\rcherry\nplum')
+    expect(prompt.userInput).toBe('red cherry plum')
+    expect(prompt.state).toBe('active')
+    await press(KEY.ctrlC)
+    expect(isCancel(await answer)).toBe(true)
+  })
+
+  it('should submit on a return that ends what came at once', async () => {
+    const { answer, press } = start()
+    await press('yel\r')
+    expect(await answer).toEqual(['banana'])
+  })
+
+  it('should keep the whole of a text of more lines that is typed already, as one line', async () => {
+    const { prompt, press } = start({ initialUserInput: 'red\r\ncherry\nplum' })
+    await press('s')
+    expect(prompt.userInput).toBe('red cherry plums')
+    await press(KEY.ctrlC)
+  })
+
+  it('should type an earlier input of more lines as one line', async () => {
+    const { prompt, press } = start({ history: ['red\ncherry'] })
+    await press(KEY.pageUp, 's')
+    expect(prompt.userInput).toBe('red cherrys')
+    await press(KEY.ctrlC)
+  })
+
+  it('should leave what its input gets as it is once closed', async () => {
+    const { prompt, answer, press } = start()
+    await press(KEY.ctrlC)
+    await answer
+    const { input } = prompt as unknown as { input: PassThrough }
+    const received = Buffer.from('a\nb')
+    input.emit('data', received)
+    expect(String(received)).toBe('a\nb')
+  })
+
   it('should take options from a function and a filter of its own', async () => {
     const { answer, press } = start({
       options: () => {
