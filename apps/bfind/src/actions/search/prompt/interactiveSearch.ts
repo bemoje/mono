@@ -69,7 +69,8 @@ export async function interactiveSearch(
   let found: FoundFor | undefined
   // What the prompt shows: what was found last, unless the search of its
   // contents has not told of itself yet. Then what was shown before stays, so
-  // that the paths do not flash away at each key
+  // that the paths do not flash away at each key. A problem does not stay: it
+  // is of a line that is no longer typed
   let shown: FoundFor | undefined
   const find = (input: string): FoundFor => {
     const problem = quoteProblem(input)
@@ -106,7 +107,7 @@ export async function interactiveSearch(
       if (found?.input !== this.userInput) {
         found = find(this.userInput)
       }
-      if (!shown || !awaitsContent(found)) {
+      if (!shown || shown.problem || !awaitsContent(found)) {
         shown = found
       }
       return pathOptions(shown, this.selectedValues, maxShown)

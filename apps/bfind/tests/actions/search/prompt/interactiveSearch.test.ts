@@ -472,6 +472,25 @@ describe(interactiveSearch.name, () => {
     ).toEqual([GUIDE])
   })
 
+  it('should drop the problem of a quote once it is closed, before the contents are searched', async () => {
+    await saveIndex(testConfig(), Date.now(), FSPATHS)
+    const { prompt } = open(`docs -t 'a gu`)
+    prompt.opts.options.call(prompt)
+    prompt.userInput = `docs -t 'a gu'`
+    prompt.opts.options.call(prompt)
+    expect(prompt.opts.noMatches()).toBe('No matches')
+  })
+
+  it('should drop the problem of a regex once it is one, before the contents are searched', async () => {
+    await saveIndex(testConfig(), Date.now(), FSPATHS)
+    const { prompt } = open('docs -t a(')
+    prompt.opts.options.call(prompt)
+    expect(prompt.opts.noMatches()).toContain('Invalid regular expression')
+    prompt.userInput = 'docs -t a(b)'
+    prompt.opts.options.call(prompt)
+    expect(prompt.opts.noMatches()).toBe('No matches')
+  })
+
   it('should not take enter while a quote is not closed', () => {
     const { prompt } = open(`docs -t "a`)
     expect(prompt.opts.validate()).toBe(`The quote that starts "a is not closed.`)
