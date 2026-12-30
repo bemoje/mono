@@ -45,7 +45,7 @@ describe('bfind files', () => {
       '                             copyPaths, copyCommand, savePreset, print,',
       '                             openInEditor, ...)',
     ])
-    expect(help(77)).toContain(colors.magenta('+noTests'))
+    expect(help(77)).toContain('\u001B[22;35m+noTests\u001B[39m')
   })
 
   it('should show the description of the presets when there are none', async () => {

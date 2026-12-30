@@ -6,6 +6,7 @@ import { formatOptionsHelp } from '../../../../src/actions/search/prompt/formatO
 import { it } from 'vitest'
 import { searchCommand } from '../../../helpers/searchCommand'
 import { searchOptions } from '../../../helpers/searchCommand'
+import { styleText } from 'node:util'
 
 describe(formatOptionsHelp.name, () => {
   it('should list the arguments, then the options, each with its description in one column', () => {
@@ -36,13 +37,13 @@ describe(formatOptionsHelp.name, () => {
     ).toBeLessThanOrEqual(72)
   })
 
-  it('should show all choices of an argument, in magenta, in place of its description', () => {
+  it('should show all choices of an argument, in a magenta that is not dimmed, in place of its description', () => {
     const names = ['+ts', '+noTests', '+mono', '+docs', '+src', '+json', '+md', '+changelogs']
     const command = new Command('files').addArgument('[presets...]', { description: 'Saved.', choices: names })
     expect(formatOptionsHelp(command, [], 200)).toBe(
       `  [presets...]  ${names
         .map((name) => {
-          return colors.magenta(name)
+          return `\u001B[22;35m${name}\u001B[39m`
         })
         .join(' ')}`
     )
@@ -51,6 +52,12 @@ describe(formatOptionsHelp.name, () => {
       '  [presets...]  +ts +noTests +mono +docs +src +json +md',
       '                +changelogs',
     ])
+  })
+
+  it('should keep the choices out of the dim that the prompt puts on a line of its footer', () => {
+    const command = new Command('files').addArgument('[presets...]', { choices: ['+ts', '+mono'] })
+    const dimmed = styleText('dim', formatOptionsHelp(command, [], 200), { validateStream: false })
+    expect(dimmed).toBe('\u001B[2m  [presets...]  \u001B[22;35m+ts\u001B[39m \u001B[22;35m+mono\u001B[39m\u001B[22m')
   })
 
   it('should list only the options it is given', () => {
