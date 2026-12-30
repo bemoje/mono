@@ -16,6 +16,10 @@ import { gitSaying } from './helpers/fixtures'
 import { it } from 'vitest'
 import { newEvent } from './helpers/fixtures'
 import { findMainCheckout } from '../git/mainCheckout'
+import { deleteSiteRun } from '../database/siteRunsTable'
+import { isSiteRunning } from '../server/isSiteRunning'
+import { ownerPromptLine } from '../commands/ownerPromptLine'
+import { saveSiteRun } from '../database/siteRunsTable'
 import { messageOf } from './helpers/assertions'
 import { openWorkFromSpec } from '../commands/workCommands'
 import path from 'node:path'
@@ -94,6 +98,56 @@ describe(eventOfOptions.name, () => {
     }
     const placed = { work: 'w-1-site', commit: '0101010', subtask: 2 }
     expect(eventFromOptions('commit-placed', placed, run)).toMatchObject({ commit: '01'.repeat(20) })
+  })
+})
+
+describe(isSiteRunning.name, () => {
+  const probe = (isAlive: boolean, answeringPort?: number) => {
+    return {
+      isAlive: () => {
+        return isAlive
+      },
+      isListening: async (port: number) => {
+        return port === answeringPort
+      },
+    }
+  }
+
+  it('should be running when a recorded server is alive and its port answers, also a port of its own', async () => {
+    saveSiteRun(repo.path, { port: 6000, pid: 100 })
+    expect(await isSiteRunning(repo.path, probe(true, 6000))).toBe(true)
+  })
+
+  it('should not be running when no server is recorded, whatever answers', async () => {
+    expect(await isSiteRunning(repo.path, probe(true, 5917))).toBe(false)
+  })
+
+  it('should not be running by what a killed server left: its process gone, or its port silent', async () => {
+    saveSiteRun(repo.path, { port: 5917, pid: 100 })
+    expect(await isSiteRunning(repo.path, probe(false, 5917))).toBe(false)
+    expect(await isSiteRunning(repo.path, probe(true))).toBe(false)
+  })
+
+  it('should forget only the server that ends, not a later one of its port', async () => {
+    saveSiteRun(repo.path, { port: 5917, pid: 100 })
+    saveSiteRun(repo.path, { port: 5917, pid: 200 })
+    deleteSiteRun(repo.path, { port: 5917, pid: 100 })
+    expect(await isSiteRunning(repo.path, probe(true, 5917))).toBe(true)
+    deleteSiteRun(repo.path, { port: 5917, pid: 200 })
+    expect(await isSiteRunning(repo.path, probe(true, 5917))).toBe(false)
+  })
+})
+
+describe(ownerPromptLine.name, () => {
+  it('should ask the question itself while the site does not run, also when others wait', () => {
+    for (const isFirstWaiting of [true, false]) {
+      expect(ownerPromptLine({ q: 7, isFirstWaiting, isSiteRunning: false })).toContain('--event Q7')
+    }
+  })
+
+  it('should prompt only for the first question waiting while the site runs', () => {
+    expect(ownerPromptLine({ q: 7, isFirstWaiting: true, isSiteRunning: true })).toContain('confirm they saw Q7')
+    expect(ownerPromptLine({ q: 7, isFirstWaiting: false, isSiteRunning: true })).toBeUndefined()
   })
 })
 

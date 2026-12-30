@@ -31,6 +31,8 @@ import { toError } from '@bemoje/fn/toError'
 import { wholeNumberOfOption } from './wholeNumberOption'
 import { recordingContextIn } from './recordingContext'
 import { keysOf } from '@bemoje/iter/keysOf'
+import { isSiteRunning } from '../server/isSiteRunning'
+import { ownerPromptLine } from './ownerPromptLine'
 
 /** What each type of event is for, as its command's summary. */
 const SUMMARY_OF_TYPE: Readonly<Record<EventType, string>> = {
@@ -302,23 +304,27 @@ function isOwnerWaiting(events: readonly WrittenEvent[]): boolean {
 }
 
 /**
- * Records the event, and gives the lines to print: its id, with `Q<n>` for a question, then for a question that finds
- * none other waiting a line to prompt the owner, then the laws of its situation.
+ * Records the event, and gives the lines to print: its id, with `Q<n>` for a question, then for a question how to
+ * prompt the owner (`ownerPromptLine`), then the laws of its situation.
  */
-function recordEvent(context: RecordingContext, event: NewEvent): string[] {
-  const isFirstWaiting = event.type === 'awaiting-owner' && !isOwnerWaiting(context.events)
+async function recordEvent(context: RecordingContext, event: NewEvent): Promise<string[]> {
   // One event was given, so one is written
   const written = appendEvents(context.mainCheckout, [event])[0]!
   const number = 'q' in written ? written.q : undefined
+  const prompt = written.type === 'awaiting-owner' ? await promptLineFor(context, Number(number)) : undefined
   const when = SITUATION_OF_EVENT_TYPE[written.type]
   const laws = when ? lawsHoldingIn(when, readLawBook(context.mainCheckout)) : ''
   return [
     `${written.id}${number === undefined ? '' : ` Q${number}`}`,
-    ...(isFirstWaiting
-      ? [`Nothing else waits on the owner: prompt them now to confirm they saw Q${number}.`]
-      : []),
+    ...(prompt ? [prompt] : []),
     ...(laws ? [laws] : []),
   ]
+}
+
+/** `ownerPromptLine` of the question `q`, `context` holding the events from before it. */
+async function promptLineFor(context: RecordingContext, q: number): Promise<string | undefined> {
+  const isFirstWaiting = !isOwnerWaiting(context.events)
+  return ownerPromptLine({ q, isFirstWaiting, isSiteRunning: await isSiteRunning(context.mainCheckout) })
 }
 
 /** The command of one type of event, as `addCommand` takes it after the type's name. */
@@ -338,9 +344,9 @@ function commandOfEventType(type: EventType) {
         })
       }
     }
-    return cmd.setAction((options: Record<string, unknown>) => {
+    return cmd.setAction(async (options: Record<string, unknown>) => {
       const context = recordingContextIn()
-      for (const line of recordEvent(context, eventOfOptions({ type, options }, context))) {
+      for (const line of await recordEvent(context, eventOfOptions({ type, options }, context))) {
         console.log(line)
       }
       refreshStatusAndPrintAttention(context.mainCheckout)

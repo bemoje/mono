@@ -50,7 +50,7 @@ git clone https://github.com/bemoje/mono-work.git .work
 cp .work/work.backup.db .work/work.db
 ```
 
-- `.work/work.db`, SQLite: the events, never changed; and the runs of the gates going on and the newest ended, which a gate's start clears.
+- `.work/work.db`, SQLite: the events, never changed; the runs of the gates going on and the newest ended, which a gate's start clears; and where the site listens, while `serve` runs.
 - `.work/status.md`: what a session gets at its start, made from the events (`yarn work views`).
 - `.work/specs/`: specs not yet opened.
 - `.work/<date>-<handle>/`: the folder of a work or a task, moved to `.work/.done/` when it closes. It holds its papers and the log of each gate run for it, `gate-<role>.log`.
@@ -63,7 +63,7 @@ Their types and fields are one table, and every write is checked by it.
 
 - Sessions and sub agents, recorded by the hooks: `session-started`, `agent-dispatched`, `agent-joined`, `agent-reported`. An agent that stops with no report is noticed, and the lead records its `agent-reported`.
 - Works and tasks: `work-opened`, `work-closed`, `task-opened`, `task-closed`, `subtask-done`, `commit-placed`, and `gate-passed` of a gate. Opening and closing are done by their commands, not by `event`.
-- The owner's: `awaiting-owner` (a question, numbered `Q<n>`; when none other waits, `event` prints a line to prompt the owner to confirm they saw it), `question-reworded`, `deferred`, `settled`, `decision`.
+- The owner's: `awaiting-owner` (a question, numbered `Q<n>`; `event` prints how to prompt the owner: with the site running, to confirm they saw it, when none other waits; with it not running, to answer it in the chat), `question-reworded`, `deferred`, `settled`, `decision`.
 - Laws: `law-proposal`, `law-doubted`, `law-broken`. The rest: `blocked`, `found`, `note`.
 
 A gate pass counts for a work or a task when it ran on its newest commit or that commit's parent: a pass on another branch counts for neither. A task closes also on a pass on a later commit that holds its newest one.
