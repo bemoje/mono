@@ -20,9 +20,8 @@ export async function readRepoTexts(): Promise<RepoText[]> {
   )
 }
 
-// The text of a file; undefined for a directory, a file gone since it
-// was listed,
-// or one that is not UTF-8 text (decoding it would change more)
+// The text of a file; undefined for a directory, a file gone since it was
+// listed, or one that is not UTF-8 text (decoding it would change more)
 async function readTextFile(filepath: string): Promise<string | undefined> {
   const stat = await unlessGone(fs.stat(filepath))
   const bytes = stat?.isFile() ? await unlessGone(fs.readFile(filepath)) : undefined

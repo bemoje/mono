@@ -32,9 +32,8 @@ export function diskCaseOf(root: string): (file: string) => string {
     }
     return listings.get(directory)
   }
-  // A directory below a top directory, as it was given, with its case on
-  // disk: '' is
-  // the top itself
+  // A directory below a top directory, as it was given, with its case on disk:
+  // '' is the top itself
   const directories = new Map<string, string>()
   const caseOf = (top: string, below: string, isDirectory: boolean): string => {
     const key = `${top}\n${below}`

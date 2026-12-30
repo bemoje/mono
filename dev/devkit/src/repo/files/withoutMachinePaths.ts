@@ -1,9 +1,8 @@
 import os from 'node:os'
 
 const SEPARATOR = String.raw`[\\/]+`
-// A directory's name may hold spaces: the separator after it says where
-// it ends.
-// A name with none after it ends at a space
+// A directory's name may hold spaces: the separator after it says where it
+// ends. A name with none after it ends at a space
 const DIRECTORY = String.raw`(?! )[^\\/\n\r"'<>|:*?]+(?<! )`
 const NAME_CHARACTER = String.raw`[^\\/\s"'<>|:*?(),;]`
 const DRIVE = String.raw`(?<![A-Za-z])[A-Za-z]:`
@@ -15,9 +14,8 @@ const END = String.raw`(?![^\\/\s"'\x60:;,()<>|\]}])`
 
 const FILE_SCHEME = /file:(?:\/+(?=[a-z]:)|(?=\/\/))/gi
 
-// A user's directory, of this machine or another, also as a Unix shell
-// or a share
-// spells it
+// A user's directory, of this machine or another, also as a Unix shell or a
+// share spells it
 const PROFILE = new RegExp(
   String.raw`(?:${DRIVE}|${START}(?=[\\/]))(?:${SEPARATOR}[^\\/\s]+){0,2}?${SEPARATOR}(?:Users|home)${SEPARATOR}(?:${DIRECTORY}(?=[\\/])|${NAME_CHARACTER}+)`,
   'gi'
@@ -53,9 +51,8 @@ export function withoutMachinePaths(
     .replaceAll(ABSOLUTE, toLastName)
 }
 
-// The directory however its separators are written, and not as the end
-// of another
-// name
+// The directory however its separators are written, and not as the end of
+// another name
 function patternOfDirectory(directory: string): string {
   const names = directory
     .replace(/[\\/]+$/, '')
