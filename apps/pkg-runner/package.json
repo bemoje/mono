@@ -32,6 +32,8 @@
   ],
   "preferGlobal": true,
   "devDependencies": {
+    "@bemoje/fn": "workspace:^",
+    "@bemoje/is": "workspace:^",
     "@bemoje/node": "workspace:^",
     "@bemoje/prompt": "workspace:^",
     "@bemoje/run": "workspace:^",

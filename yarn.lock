@@ -6826,6 +6826,8 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "pkg-runner@workspace:apps/pkg-runner"
   dependencies:
+    "@bemoje/fn": "workspace:^"
+    "@bemoje/is": "workspace:^"
     "@bemoje/node": "workspace:^"
     "@bemoje/prompt": "workspace:^"
     "@bemoje/run": "workspace:^"

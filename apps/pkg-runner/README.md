@@ -45,13 +45,13 @@ Type in the prompt to filter scripts by name. Case is ignored, and what matches 
 
 ### Keyboard shortcuts
 
-| Key       | Action                                            |
-| --------- | ------------------------------------------------- |
-| `↑` / `↓` | Navigate the list                                 |
-| `Space`   | Toggle selection of the focused item              |
-| `Ctrl+A`  | Select or deselect all currently filtered items   |
-| `Enter`   | Confirm selection (or select-and-confirm if none) |
-| `Ctrl+C`  | Cancel and exit                                   |
+| Key       | Action                                             |
+| --------- | -------------------------------------------------- |
+| `↑` / `↓` | Navigate the list                                  |
+| `Space`   | Toggle selection of the focused item               |
+| `Ctrl+A`  | Select or deselect all currently filtered items    |
+| `Enter`   | Confirm selection (or select-and-confirm if none)  |
+| `Ctrl+C`  | Clear the search, keeping the selection, else exit |
 
 ## License
 

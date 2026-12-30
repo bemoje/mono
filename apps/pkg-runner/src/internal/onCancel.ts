@@ -1,4 +1,5 @@
 import type { AutocompleteMultiselectPrompt } from '@bemoje/prompt/AutocompleteMultiselectPrompt'
+import { createSelectionEnv } from './createSelectionEnv'
 import { runFile } from '@bemoje/run/runFile'
 import { runProgram } from '@bemoje/run/runProgram'
 
@@ -9,7 +10,7 @@ export async function onCancel(prompt: AutocompleteMultiselectPrompt<string>) {
     const options = {
       stdio: 'inherit',
       reject: false,
-      env: { INITIAL_VALUES: prompt.selectedValues.join(',') },
+      env: createSelectionEnv(prompt.selectedValues),
     } as const
     let exitCode: number
     try {
@@ -18,7 +19,8 @@ export async function onCancel(prompt: AutocompleteMultiselectPrompt<string>) {
         ? runFile(filepath, args, options)
         : runProgram(process.execPath, [filepath, ...args], options)
       exitCode = (await restarted).exitCode ?? 1
-    } catch {
+    } catch (error) {
+      console.error((error as Error).message)
       exitCode = 1
     }
 
