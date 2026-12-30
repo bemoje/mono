@@ -59,9 +59,9 @@ secondsToMs(45) // => 45000
 import { daysToMs, hasCooldownElapsed, msSinceDate, Timer } from '@bemoje/date'
 
 // Milliseconds elapsed since a date
-const start = new Date('2026-02-01')
+const start = new Date(2026, 1, 1) // 00:00 on 1 February 2026, local time
 msSinceDate(start)
-// => number of ms since Feb 1
+// => number of ms since then
 
 // Check if a cooldown period has passed
 hasCooldownElapsed(start, daysToMs(7))

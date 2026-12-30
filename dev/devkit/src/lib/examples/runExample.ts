@@ -13,7 +13,7 @@ const TIMEOUT_MS = 60_000
 
 /**
  * Runs an example from the root as a program of its own, a file in the
- * directory given, which is removed when it worked.
+ * directory given. When it worked it is removed, and so are the directories it leaves empty.
  *
  * @returns What it printed.
  * @throws When it failed, with what it printed.
@@ -24,7 +24,9 @@ export async function runExample(example: Example, programsDirpath: string): Pro
   const root = getRepoRootDirpath()
   const lib = example.file.split('/')[1]!
   const program = resolveRemovable(root, upath.join(programsDirpath, lib, `${example.name}.ts`))
-  await fs.outputFile(program, exampleProgramOf(example.text, example.specifier))
+  // Examples run at once share a directory, so no await between making it and
+  // writing into it, or between finding it empty and removing it
+  fs.outputFileSync(program, exampleProgramOf(example.text, example.specifier))
   const run = await runFile(program, [], {
     cwd: root,
     env: getColorEnv(),
@@ -35,6 +37,15 @@ export async function runExample(example: Example, programsDirpath: string): Pro
   if (run.failed) {
     throw new Error(`${upath.relative(root, program)} ${describeFailedRun(run)}\n${run.all}`)
   }
-  await fs.remove(program)
+  fs.removeSync(program)
+  const parentDirpath = upath.dirname(program)
+  removeWhenEmpty(root, parentDirpath)
+  removeWhenEmpty(root, upath.dirname(parentDirpath))
   return run.all
+}
+
+function removeWhenEmpty(root: string, dirpath: string) {
+  if (fs.readdirSync(dirpath).length === 0) {
+    fs.rmdirSync(resolveRemovable(root, dirpath))
+  }
 }

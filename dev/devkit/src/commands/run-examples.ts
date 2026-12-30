@@ -62,8 +62,6 @@ export async function runExamplesAction({
   await forEachAsync(files, linkAndRun, { concurrency: CONCURRENT_EXAMPLES })
   if (failed.length) {
     throw new CheckFailedError(`${failed.length} of ${files.length} example(s) failed`)
-  } else {
-    await removeDir()
   }
 }
 

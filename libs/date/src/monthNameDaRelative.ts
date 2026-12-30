@@ -8,5 +8,5 @@ import type * as example from '../examples/monthNameDaRelative.example'
  * @see {@link example}
  */
 export function monthNameDaRelative(n: number) {
-  return monthNameDa(addMonths(new Date(), n).getUTCMonth() + 1)
+  return monthNameDa(addMonths(new Date(), n).getMonth() + 1)
 }
