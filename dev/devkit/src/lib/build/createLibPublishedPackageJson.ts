@@ -40,13 +40,15 @@ export function createLibPublishedPackageJson(options: {
   const dependencies: Record<string, string> = map(pkg.dependencies ?? {}, (range, name) => {
     return getPublishedDependencyRange(name, range!)
   })
+  const rootDependencies = root.dependencies ?? {}
   const unlisted: string[] = []
   for (const name of imported) {
-    if (dependencies[name] || peerDependencies[name]) {
+    if (Object.hasOwn(dependencies, name) || Object.hasOwn(peerDependencies, name)) {
       continue
     }
-    if (root.dependencies?.[name]) {
-      dependencies[name] = root.dependencies[name]
+    if (Object.hasOwn(rootDependencies, name)) {
+      // there is one: the name is its own key
+      dependencies[name] = rootDependencies[name]!
     } else {
       unlisted.push(name)
     }

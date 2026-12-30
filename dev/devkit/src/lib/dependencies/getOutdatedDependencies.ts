@@ -22,8 +22,8 @@ type NpmOutdatedRow = {
 
 /** What keeps a version from being offered: the holds of the repo, the packages a patch pins, and the locked peers. */
 type Rules = {
-  readonly holds: Readonly<Record<string, DependencyHold>>
-  readonly patched: Readonly<Record<string, string>>
+  readonly holds: ReadonlyMap<string, DependencyHold>
+  readonly patched: ReadonlyMap<string, string>
   readonly peers: readonly LockedPeer[]
 }
 
@@ -52,8 +52,9 @@ export async function getOutdatedDependencies(
   const rowsByName = await readNpmOutdated(before)
   const publishedNames = getPublishedDependencyNames()
   const rules: Rules = {
-    holds,
-    patched: getPatchedPackages((await getRootPackageJson()).resolutions),
+    // Maps: a package can be named as a property of every object
+    holds: new Map(Object.entries(holds)),
+    patched: new Map(Object.entries(getPatchedPackages((await getRootPackageJson()).resolutions))),
     peers: (await readLockedPeers()) ?? [],
   }
   const found = Object.keys(rowsByName)
@@ -131,7 +132,7 @@ async function withHighestAllowed(
   rules: Rules
 ): Promise<OutdatedDependency> {
   const { name, wanted, latest } = dependency
-  if (rules.patched[name] || !semver.gt(latest, wanted) || !ruledOut(name, latest, rules)) {
+  if (rules.patched.has(name) || !semver.gt(latest, wanted) || !ruledOut(name, latest, rules)) {
     return dependency
   }
   const times = await readPublishTimes(name)
@@ -228,11 +229,11 @@ function toDependency(
 
 /** Why a version of a package is not offered, or undefined when it is. */
 function ruledOut(name: string, version: string, rules: Rules): string | undefined {
-  const patch = rules.patched[name]
+  const patch = rules.patched.get(name)
   if (patch) {
     return `patched by ${patch}`
   }
-  const hold = rules.holds[name]
+  const hold = rules.holds.get(name)
   if (hold && semver.gte(version, semver.coerce(hold.below) ?? hold.below)) {
     return `held below ${hold.below}: ${hold.why}`
   }

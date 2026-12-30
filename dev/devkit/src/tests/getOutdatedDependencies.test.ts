@@ -158,6 +158,13 @@ describe(getOutdatedDependencies.name, () => {
     })
   })
 
+  it('should neither patch nor hold a package that is only a property of every object', async () => {
+    gateSays('0')
+    npmSays({ constructor: row('1.0.0', '1.1.0', '1.1.0') })
+    const [dependency] = (await getOutdatedDependencies({})).dependencies
+    expect(dependency).toMatchObject({ name: 'constructor', isInRange: true, held: undefined })
+  })
+
   it('should give nothing when npm finds nothing outdated', async () => {
     gateSays('0')
     npmSays('', 0)

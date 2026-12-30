@@ -26,8 +26,14 @@ export function getMissingDependencyCommands(
   packageManager: PackageManager
 ): ProgramCall[] {
   const { name, packageJson } = workspace
+  const isDependency = (dep: string) => {
+    return Object.hasOwn(packageJson.dependencies ?? {}, dep)
+  }
+  const isDevDependency = (dep: string) => {
+    return Object.hasOwn(packageJson.devDependencies ?? {}, dep)
+  }
   const isListed = (dep: string) => {
-    return !!packageJson.dependencies?.[dep] || !!packageJson.devDependencies?.[dep]
+    return isDependency(dep) || isDevDependency(dep)
   }
   // An import of the workspace by its own name is no dependency: ESLint reports it (`bemoje/no-self-imports`)
   const libs = [
@@ -42,12 +48,12 @@ export function getMissingDependencyCommands(
   const libCommands =
     workspace.kind === 'lib'
       ? libs.flatMap((dep) => {
-          return packageJson.dependencies?.[dep]
+          return isDependency(dep)
             ? []
             : [
                 // A package manager leaves a package where it is listed already: from devDependencies it has to be
                 // removed first
-                ...(packageJson.devDependencies?.[dep] ? [packageManager.remove(name, [dep])] : []),
+                ...(isDevDependency(dep) ? [packageManager.remove(name, [dep])] : []),
                 packageManager.add(name, [`${dep}@${packageManager.workspaceRange}`]),
               ]
         })

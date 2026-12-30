@@ -23,7 +23,7 @@ export function getExternalDependencyVersions(modules: GraphModule[]): Record<st
   for (const dependency of modules.flatMap((module) => {
     return module.dependencies
   })) {
-    if (dependency.kind !== 'external' || !dependency.name || dependency.name in versions) {
+    if (dependency.kind !== 'external' || !dependency.name || Object.hasOwn(versions, dependency.name)) {
       continue
     }
     const { name, resolved } = dependency

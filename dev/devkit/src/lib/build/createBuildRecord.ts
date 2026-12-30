@@ -1,3 +1,4 @@
+import { BUILD_RECORD_FILE } from '../../repo/workspaces/BUILD_RECORD_FILE'
 import type { BuildRecord } from './BuildRecord'
 import type { Workspace } from '../../repo/workspaces/Workspace'
 import { findWorkspace } from '../../repo/workspaces/findWorkspace'
@@ -7,9 +8,6 @@ import { getWorkspaceDependencyClosure } from '../../repo/workspaces/getWorkspac
 import { globSync } from 'glob'
 import { runProgramSync } from '@bemoje/run/runProgramSync'
 import upath from 'upath'
-
-// In the finished build, but not among the `files` of the published package.json, so it is not published
-const RECORD_FILE = '.build-record.json'
 
 /** What the record file holds: the commit the build was made at, and every file it wrote, as paths in the build. */
 interface StoredBuild {
@@ -38,7 +36,7 @@ export function createBuildRecord(
 ): BuildRecord {
   const root = getRepoRootDirpath()
   const distDir = upath.join(root, workspace.distDir)
-  const recordFile = upath.join(distDir, RECORD_FILE)
+  const recordFile = upath.join(distDir, BUILD_RECORD_FILE)
 
   const git = (...args: string[]) => {
     return runProgramSync('git', args, { cwd: root }).stdout

@@ -20,6 +20,13 @@ describe(getAppBundleImportProblems.name, () => {
     ).toEqual({ notBundled: ['@fix/a'], unlisted: ['unlisted'] })
   })
 
+  it('should name a package that is only a property of every object as unlisted', () => {
+    const packageJson = { dependencies: {}, peerDependencies: {} }
+    expect(getAppBundleImportProblems({ imported: ['constructor'], packageJson }).unlisted).toEqual([
+      'constructor',
+    ])
+  })
+
   it('should find nothing wrong with a bundle that imports only what is listed', () => {
     expect(getAppBundleImportProblems({ imported: [], packageJson: {} })).toEqual({
       notBundled: [],

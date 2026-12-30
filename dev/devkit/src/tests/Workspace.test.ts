@@ -215,6 +215,30 @@ describe(Workspace.name, () => {
       )
     })
 
+    it('should leave out a copied file that lands where the build writes, or on the file of an entry before it', () => {
+      const kept = ['data/package.json', 'data/x.json', 'app.json']
+      const written = ['package.json', './README.md', 'readme.MD', 'app.cjs', 'app.cjs.map', 'App.mjs']
+      written.push('.build-record.json', 'package.json/x')
+      const twice = ['./data/x.json', 'Data/X.json']
+      const { options, problems } = app({ build: { copy: [...kept, ...written, ...twice] } }).buildOptions
+      expect(options.copy).toEqual(kept)
+      const problem = (entry: string, why: string) => {
+        return `apps/app/package.json (@fix/app): devkit.build.copy: "${entry}" ${why}`
+      }
+      expect(
+        problems.map(({ message }) => {
+          return message
+        })
+      ).toEqual([
+        ...written.map((entry) => {
+          return problem(entry, 'is where the build writes a file of its own, so the build does not copy it.')
+        }),
+        ...twice.map((entry) => {
+          return problem(entry, 'is the same file as an entry before it, so the build does not copy it twice.')
+        }),
+      ])
+    })
+
     it('should give the defaults for what is not set', () => {
       expect(createTestWorkspace('@fix/app', 'apps/app').buildOptions).toEqual({ options: none, problems: [] })
       expect(app({}).buildOptions.options).toEqual(none)

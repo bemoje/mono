@@ -1,5 +1,5 @@
 import repo from '../../../../../repo.config.ts'
-import { AppBuiltFile } from './AppBuiltFile'
+import { AppBuiltFile } from '../../repo/workspaces/AppBuiltFile'
 import type { BuildContext } from './BuildContext'
 import type { BuildOutcome } from './BuildOutcome'
 import type { ConfigProblem } from '../../repo/config/ConfigProblem'
@@ -8,6 +8,7 @@ import type { WorkspaceLog } from '../WorkspaceLog'
 import { checkWithPublint } from './checkWithPublint'
 import { clearForBuild } from './clearForBuild'
 import colors from 'ansi-colors'
+import { copyIntoBuild } from './copyIntoBuild'
 import { createAppPublishedPackageJson } from './createAppPublishedPackageJson'
 import { createBuildRecord } from './createBuildRecord'
 import { finishBuild } from './finishBuild'
@@ -148,11 +149,9 @@ export async function buildApp(
     workspace.absolute(upath.joinSafe(buildDir, repo.workspace.packageJson)),
     JSON.stringify(packageJson, null, 2)
   )
-  for (const file of [repo.workspace.readme, ...copy]) {
-    await fs.copyFile(
-      workspace.absolute(upath.joinSafe(wsDir, file)),
-      workspace.absolute(upath.joinSafe(buildDir, file))
-    )
+  const copyProblem = await copyIntoBuild(workspace, [repo.workspace.readme, ...copy])
+  if (copyProblem) {
+    return fail(copyProblem)
   }
   log.log(colors.green('✓ Build completed'))
 
