@@ -33,7 +33,7 @@ Only laws are final. Nothing else is: not a practice, a doc, a spec, a plan, a c
 - **When planning or implementing → zoom out to the whole repo first**: is there an existing tool/library/pattern that fits? Would a fundamentally different overall approach beat the local change requested? Flag rabbit holes/tech debt and propose the better path rather than silently building a worse one.
 - A rule about code is an ESLint rule in `dev/eslint`. A devkit gate command is only for what ESLint cannot see: more than one file at once, or files it does not read.
 - Build the best and most secure solution, and fix what is already built when it is not that. Time and tokens are not an argument for a shortcut.
-- Never defer anything or leave it open: decide, and fix all of it. Only the owner defers, by saying so. While we design, write a spec or just talk, you may advise a deferral; a spec, a plan and a task never hold one, and what is built leaves nothing open.
+- Never defer anything or leave it open: decide, and fix all of it. Only the owner defers, by saying so. While we design, write a spec or just talk, you may advise a deferral; a spec and a plan never hold one, and what is built leaves nothing open.
 - An edit the owner makes in the tree, committed or not, is always the owner's suggestion for the work at hand. Take it in silently: build on it, never revert it, and commit it with the work it belongs to. Speak only when you have a question or a worry about it. A change that neither you nor a sub agent of yours made is the owner's.
 - Do not change current working directory (cwd) away from the root of the repository.
 - A change to a published workspace gets a changeset or a `seen`, as [/commit](.claude/commands/commit.md) says.
