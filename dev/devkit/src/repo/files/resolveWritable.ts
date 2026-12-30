@@ -4,8 +4,8 @@ import { resolveInFolder } from './resolveInFolder'
 import upath from 'upath'
 
 /**
- * The absolute path of what may be written in a folder. Devkit takes the path of every write from here, so it writes
- * nothing outside the folder it works for. A link that stays in the folder is followed.
+ * The absolute path of what may be written in a folder. Devkit and the work app take the path of every write from here,
+ * so they write nothing outside the folder they work for. A link that stays in the folder is followed.
  *
  * @throws If the path is not inside the folder, or is a link, or behind one, that leads out of it or to nothing.
  */

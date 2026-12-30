@@ -41,7 +41,7 @@ Names tie each commit, sub agent and paper to what it was for.
 
 ## State
 
-In the main checkout, which a worktree reaches too; mono ignores `.work/`.
+In the main checkout, which a worktree reaches too; mono ignores `.work/`. Nothing is written through a link that leads out of the main checkout, nor moved or removed through any: the command fails, naming the link. The same holds for the laws, and for what Vite writes for the site. A spec is opened only from inside the main checkout.
 
 `.work/` is a private git repo of its own. A push of mono commits (`work`) and pushes it (`yarn dk backup`), with `work.backup.db`, a copy of the database, in place of the live one. On a new machine, restore it from the root of mono, before a session of Claude Code or a gate has made a `.work/` there:
 

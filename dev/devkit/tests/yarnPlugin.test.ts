@@ -3,6 +3,7 @@ import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { expectTypeOf } from 'vitest'
 import { factory } from '../../../yarn.plugin.ts'
+import { findLinks } from '../../../yarn.plugin.ts'
 import fs from 'node:fs'
 import fsExtra from 'fs-extra'
 import { getRepoRootDirpath } from '../src/repo/workspaces/getRepoRootDirpath'
@@ -78,5 +79,17 @@ describe('yarn.plugin.ts', () => {
 
   it('should take the require of yarn', () => {
     expectTypeOf(factory).parameter(0).toEqualTypeOf<(name: string) => unknown>()
+  })
+})
+
+describe(findLinks.name, () => {
+  it('should name the first link on the way to each file, once, and not the root', () => {
+    links.add('/repo').add('/repo/a').add('/repo/a/b').add('/repo/c/d')
+    const found = [...findLinks('/repo', ['a/b', 'a/x', './c/d', 'c/e'])]
+    expect(found.map(upath.toUnix)).toEqual(['/repo/a', '/repo/c/d'])
+  })
+
+  it('should give a set of paths', () => {
+    expectTypeOf(findLinks).toEqualTypeOf<(root: string, files: readonly string[]) => Set<string>>()
   })
 })

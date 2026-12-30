@@ -2,6 +2,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { STATE_FOLDER } from '../stateFolder'
 import fs from 'node:fs'
 import path from 'node:path'
+import { resolveWritable } from '@bemoje/devkit/src/repo/files/resolveWritable'
 import { toError } from '@bemoje/fn/toError'
 
 /**
@@ -9,6 +10,9 @@ import { toError } from '@bemoje/fn/toError'
  * it: one file a table.
  */
 export const DATABASE_FILE = `${STATE_FOLDER}/work.db`
+
+// What the engine writes beside the file, by what it adds to the name
+const ENDS_BESIDE_DATABASE = ['-journal', '-shm', '-wal']
 
 /** How long one that waits for another's write waits. */
 export const BUSY_TIMEOUT_MS = 5000
@@ -61,6 +65,19 @@ const CREATE_TABLES = `
   );
 `
 
+/**
+ * The path to open the database by, also to read it only: its log may be written then too.
+ *
+ * @throws When the database, or what is written beside it, is a link, or behind one, that leads out of the main
+ *   checkout or to nothing.
+ */
+export function resolveDatabaseFile(mainCheckout: string): string {
+  for (const end of ENDS_BESIDE_DATABASE) {
+    resolveWritable(mainCheckout, `${DATABASE_FILE}${end}`)
+  }
+  return resolveWritable(mainCheckout, DATABASE_FILE)
+}
+
 /** Whether the main checkout has a database yet: a reader makes none. */
 export function databaseExists(mainCheckout: string): boolean {
   return fs.existsSync(path.join(mainCheckout, DATABASE_FILE))
@@ -72,10 +89,12 @@ export function databaseExists(mainCheckout: string): boolean {
  * hooks and the server each do one thing with it and close it, so several write
  * at once: the journal is a write-ahead log, a writer waits for another, and
  * what belongs together is one transaction.
+ *
+ * @throws When it is behind a link that leads out of the main checkout.
  */
 export function withDatabase<T>(mainCheckout: string, work: (db: DatabaseSync) => T): T {
-  fs.mkdirSync(path.join(mainCheckout, STATE_FOLDER), { recursive: true })
-  const db = new DatabaseSync(path.join(mainCheckout, DATABASE_FILE))
+  fs.mkdirSync(resolveWritable(mainCheckout, STATE_FOLDER), { recursive: true })
+  const db = new DatabaseSync(resolveDatabaseFile(mainCheckout))
   try {
     db.exec(`PRAGMA busy_timeout = ${BUSY_TIMEOUT_MS}; PRAGMA journal_mode = WAL;`)
     db.exec(CREATE_TABLES)

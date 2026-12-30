@@ -3,7 +3,7 @@ import type { RecordingContext } from './recordingContext'
 import type { Task } from '../tasks/tasks'
 import { appendEvents } from '../database/eventsTable'
 import fs from 'node:fs'
-import path from 'node:path'
+import { resolveWritable } from '@bemoje/devkit/src/repo/files/resolveWritable'
 import { takeNumber } from '../database/handleNumbers'
 import { taskHandle } from '../works/workNames'
 import { tasksOf } from '../tasks/tasks'
@@ -28,7 +28,7 @@ export function openTask(
   const written = appendEvents(context.mainCheckout, [opened, ...(asked.alongside?.(handle) ?? [])])
   // The first event written is the task's opening
   const task = tasksOf(written)[0]!
-  fs.mkdirSync(path.join(context.mainCheckout, task.folder), { recursive: true })
+  fs.mkdirSync(resolveWritable(context.mainCheckout, task.folder), { recursive: true })
   return task
 }
 

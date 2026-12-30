@@ -2,6 +2,7 @@ import type { RunGit } from './runGit'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import { resolveWritable } from '@bemoje/devkit/src/repo/files/resolveWritable'
 import { runGit } from './runGit'
 import { secondsToMs } from '@bemoje/date/secondsToMs'
 
@@ -13,9 +14,7 @@ export function writeWorkingTree(cwd: string, run: RunGit = runGit): string {
   const index = run(['rev-parse', '--path-format=absolute', '--git-path', 'index'], cwd).trim()
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'work-index-'))
   try {
-    const copy = path.join(folder, 'index')
-    copyIndex(index, copy)
-    const env = { GIT_INDEX_FILE: copy }
+    const env = { GIT_INDEX_FILE: copyIndex(index, folder) }
     run(['add', '--all'], cwd, env)
     return run(['write-tree'], cwd, env).trim()
   } finally {
@@ -28,9 +27,11 @@ export function writeWorkingTree(cwd: string, run: RunGit = runGit): string {
 // reads again what changed at or after the time of its index, so the copy gets
 // that time, cut to the second as a file's time may lose its fractions on the
 // way.
-function copyIndex(index: string, copy: string): void {
+function copyIndex(index: string, folder: string): string {
+  const copy = resolveWritable(folder, 'index')
   const { mtimeMs } = fs.statSync(index)
   fs.copyFileSync(index, copy)
   const second = Math.floor(mtimeMs / secondsToMs(1))
   fs.utimesSync(copy, second, second)
+  return copy
 }

@@ -1,8 +1,8 @@
 import { resolveInFolder } from './resolveInFolder'
 
 /**
- * The absolute path of what may be removed, emptied, moved or replaced in a folder. Devkit takes the path of every
- * removal from here, so it removes nothing that a link leads to.
+ * The absolute path of what may be removed, emptied, moved or replaced in a folder. Devkit and the work app take
+ * the path of every removal from here, so they remove nothing that a link leads to.
  *
  * @throws If the path is not inside the folder, or is a link or behind one.
  */

@@ -156,6 +156,7 @@ function isIgnoredByGit(mainCheckout: string, relativePath: string, run: RunGit)
 function readSmallTextFile(full: string, real: string): PaperRead {
   let fd: number
   try {
+    // eslint-disable-next-line bemoje/no-unchecked-fs-writes -- opened to read only, by a flag the rule does not know
     fd = fs.openSync(full, OPEN_TO_READ)
   } catch (error) {
     return unreadableOrThrow(error)

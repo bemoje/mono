@@ -1,7 +1,14 @@
+import type { Yarn } from '@yarnpkg/types'
+import { afterEach } from 'vitest'
+import { checkPackageFiles } from '../../../yarn.config.ts'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import { expectTypeOf } from 'vitest'
+import fs from 'node:fs'
 import { it } from 'vitest'
 import { raiseToHighestRange } from '../../../yarn.config.ts'
+import upath from 'upath'
+import yarnConfig from '../../../yarn.config.ts'
 import { vi } from 'vitest'
 
 type Declared = { ident: string; range: string; cwd: string; type?: string }
@@ -87,5 +94,56 @@ describe(raiseToHighestRange.name, () => {
       { ident: 'z', range: 'latest', cwd: 'libs/b' },
     ])
     expect(told).toEqual([expect.stringContaining('x: no semver range to compare')])
+  })
+})
+
+describe(checkPackageFiles.name, () => {
+  const links = new Set<string>()
+  const Yarn = {
+    dependencies: vi.fn(() => {
+      return []
+    }),
+    workspaces: () => {
+      return [{ cwd: '.' }, { cwd: 'libs/a' }]
+    },
+  }
+  const spyOnLinks = (...names: string[]) => {
+    links.clear()
+    names.forEach((name) => {
+      return links.add(name)
+    })
+    vi.spyOn(fs, 'lstatSync').mockImplementation(((path: string) => {
+      return {
+        isSymbolicLink: () => {
+          return links.has(upath.relative(upath.resolve(import.meta.dirname, '../../..'), path))
+        },
+      }
+    }) as never)
+  }
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it.each(['package.json', 'libs', 'libs/a', 'libs/a/package.json'])(
+    'should stop the constraints before any rule when %s is a link',
+    (link) => {
+      spyOnLinks(link)
+      Yarn.dependencies.mockClear()
+      expect(() => {
+        yarnConfig.constraints({ Yarn } as never)
+      }).toThrow('is a link')
+      expect(Yarn.dependencies).not.toHaveBeenCalled()
+    }
+  )
+
+  it('should let them go on by any other link', () => {
+    spyOnLinks('libs/a/README.md', 'libs/b')
+    yarnConfig.constraints({ Yarn } as never)
+    expect(Yarn.dependencies).toHaveBeenCalled()
+  })
+
+  it('should take what the constraints are given', () => {
+    expectTypeOf(checkPackageFiles).parameter(0).toEqualTypeOf<{ Yarn: Yarn.Constraints.Yarn }>()
   })
 })

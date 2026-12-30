@@ -1,4 +1,6 @@
 import type { Yarn } from '@yarnpkg/types'
+import { findLinks } from './yarn.plugin.ts'
+import path from 'node:path'
 import repo from './repo.config.ts'
 import semver from 'semver'
 
@@ -97,4 +99,26 @@ export function raiseToHighestRange({ Yarn }: { Yarn: Yarn.Constraints.Yarn }) {
   }
 }
 
-export default { constraints: raiseToHighestRange }
+/**
+ * Stops `yarn constraints` before `--fix` writes a package.json that a link leads to.
+ *
+ * @throws When a package.json is a link, or behind one. A rule that is only reported as broken does not stop the writes.
+ */
+export function checkPackageFiles({ Yarn }: { Yarn: Yarn.Constraints.Yarn }) {
+  const files = Yarn.workspaces().map(({ cwd }) => {
+    return path.join(cwd, repo.paths.packageJson)
+  })
+  const [link] = findLinks(import.meta.dirname, files)
+  if (link) {
+    throw new Error(
+      `${link} is a link, and no package.json is written through one: remove the link, and run this again.`
+    )
+  }
+}
+
+export default {
+  constraints(context: { Yarn: Yarn.Constraints.Yarn }) {
+    checkPackageFiles(context)
+    raiseToHighestRange(context)
+  },
+}

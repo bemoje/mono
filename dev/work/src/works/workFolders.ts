@@ -3,6 +3,8 @@ import type { WorkOrTask } from './workOrTask'
 import fs from 'node:fs'
 import path from 'node:path'
 import { folderOfHandle } from './workNames'
+import { resolveRemovable } from '@bemoje/devkit/src/repo/files/resolveRemovable'
+import { resolveWritable } from '@bemoje/devkit/src/repo/files/resolveWritable'
 import { toError } from '@bemoje/fn/toError'
 
 const DONE_FOLDER = `${STATE_FOLDER}/.done`
@@ -34,10 +36,12 @@ function folderNow(mainCheckout: string, item: WorkOrTask): string {
  * Nothing for one with no folder.
  *
  * @returns The way back, for a close that is not written after all.
- * @throws When the rename fails (a file in it open, on Windows) or a folder of that name is there already.
+ * @throws When the rename fails (a file in it open, on Windows), a folder of that name is there already, or either is
+ *   behind a link.
  */
 export function moveFolderToDone(mainCheckout: string, item: WorkOrTask): () => void {
-  const [made, done] = [path.join(mainCheckout, madeFolderOf(item)), path.join(mainCheckout, doneFolderOf(item))]
+  const made = resolveRemovable(mainCheckout, madeFolderOf(item))
+  const done = resolveRemovable(mainCheckout, doneFolderOf(item))
   if (!fs.existsSync(made)) {
     return () => {
       // Nothing was moved
@@ -46,7 +50,7 @@ export function moveFolderToDone(mainCheckout: string, item: WorkOrTask): () => 
   if (fs.existsSync(done)) {
     throw new Error(`${doneFolderOf(item)} is there already: ${madeFolderOf(item)} is not moved`)
   }
-  fs.mkdirSync(path.dirname(done), { recursive: true })
+  fs.mkdirSync(resolveWritable(mainCheckout, DONE_FOLDER), { recursive: true })
   try {
     fs.renameSync(made, done)
   } catch (error) {

@@ -454,10 +454,10 @@ export default defineConfig([
   },
 
   {
-    // Devkit writes and removes nothing outside the folder it works for, also
-    // not through a link
-    name: 'mono/devkit-fs-writes',
-    files: ['dev/devkit/src/**/*.ts'],
+    // Devkit and the work app write and remove nothing outside the folder they
+    // work for, also not through a link
+    name: 'mono/dev-fs-writes',
+    files: ['dev/devkit/src/**/*.ts', 'dev/work/src/**/*.ts'],
     rules: {
       'bemoje/no-unchecked-fs-writes': ['error', { write: ['resolveWritable'], remove: ['resolveRemovable'] }],
     },

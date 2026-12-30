@@ -23,10 +23,11 @@ export function factory(requireOfYarn: (name: string) => unknown) {
   return {
     hooks: {
       validateProject(project: Project, report: Report): void {
+        const root = npath.fromPortablePath(project.cwd)
         const workspaces = project.workspaces.map(({ cwd }) => {
-          return npath.fromPortablePath(cwd)
+          return path.relative(root, npath.fromPortablePath(cwd))
         })
-        for (const link of findLinksInstalledThrough(npath.fromPortablePath(project.cwd), workspaces)) {
+        for (const link of findLinks(root, writtenByInstall(workspaces))) {
           report.reportError(
             0,
             `${link} is a link, and nothing is installed through one: remove the link, and run this again.`
@@ -37,26 +38,35 @@ export function factory(requireOfYarn: (name: string) => unknown) {
   }
 }
 
-function findLinksInstalledThrough(root: string, workspaces: readonly string[]): Set<string> {
-  const written = [
-    ...WRITTEN_IN_ROOT.map((file) => {
-      return path.join(root, file)
-    }),
+/**
+ * The links that files of the repo are, or are behind, each named once. What runs before the packages are there, or are
+ * known to be no link, takes them from here.
+ */
+export function findLinks(
+  root: string,
+  /** From the root. */
+  files: readonly string[]
+): Set<string> {
+  return new Set(
+    files.flatMap((file) => {
+      return findFirstLink(root, file) ?? []
+    })
+  )
+}
+
+function writtenByInstall(workspaces: readonly string[]): string[] {
+  return [
+    ...WRITTEN_IN_ROOT,
     ...workspaces.flatMap((workspace) => {
       return WRITTEN_IN_WORKSPACE.map((file) => {
         return path.join(workspace, file)
       })
     }),
   ]
-  return new Set(
-    written.flatMap((file) => {
-      return findFirstLink(root, file) ?? []
-    })
-  )
 }
 
 function findFirstLink(root: string, file: string): string | undefined {
-  const names = path.relative(root, file).split(path.sep)
+  const names = path.normalize(file).split(path.sep)
   return names
     .map((_, index) => {
       return path.join(root, ...names.slice(0, index + 1))

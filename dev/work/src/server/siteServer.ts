@@ -14,11 +14,15 @@ import path from 'node:path'
 import { randomBytes } from 'node:crypto'
 import type { ListenForChanges } from './changeWatcher'
 import { changeListenerOf } from './changeWatcher'
+import { resolveWritable } from '@bemoje/devkit/src/repo/files/resolveWritable'
 import { toError } from '@bemoje/fn/toError'
 import vue from '@vitejs/plugin-vue'
 
 // The site's own code
 const SITE_FOLDER = path.join(import.meta.dirname, '../../site')
+const REPO_ROOT = path.join(import.meta.dirname, '../../../..')
+// Vite empties and writes it, from the root of the repo
+const VITE_CACHE = 'dev/work/node_modules/.vite'
 const API_PREFIX = '/api/'
 // The stream that tells the page when what it shows has changed
 const CHANGES_ROUTE = `${API_PREFIX}changes`
@@ -143,7 +147,7 @@ function siteApiPlugin(mainCheckout: string, served: { port: number; token: stri
  * address only, and lets in only its own page.
  *
  * @throws When the port is taken: it takes no other, so the address is the one
- *   the owner knows.
+ *   the owner knows. When the cache of Vite is behind a link that leads out of the repo.
  */
 export async function startSiteServer(
   mainCheckout: string,
@@ -154,6 +158,7 @@ export async function startSiteServer(
   const server = await createServer({
     configFile: false,
     root: SITE_FOLDER,
+    cacheDir: resolveWritable(REPO_ROOT, VITE_CACHE),
     clearScreen: false,
     logLevel: 'warn',
     html: { cspNonce: nonce },
