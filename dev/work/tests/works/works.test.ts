@@ -4,7 +4,7 @@ import { namedBy } from '../../src/works/workOrTask'
 import fs from 'node:fs'
 import { it } from 'vitest'
 import { messageOf } from '../helpers/assertions'
-import { moveFolderToDone } from '../../src/works/workFolders'
+import { moveDirectoryToDone } from '../../src/works/workDirectories'
 import path from 'node:path'
 import { valuesOf } from '../helpers/assertions'
 import { tasksOf } from '../../src/tasks/tasks'
@@ -14,7 +14,7 @@ import { useTempRepo } from '../helpers/tempRepo'
 import { writeFileIn } from '../helpers/tempRepo'
 
 const repo = useTempRepo()
-/** When the works were opened: on the day their folders are named by, from UTC-10 to UTC+13. */
+/** When the works were opened: on the day their directories are named by, from UTC-10 to UTC+13. */
 const OPENED_AT = '2026-12-05T10:00:00Z'
 const opened = (number: number, title: string) => {
   return storedEvent('e', OPENED_AT, { type: 'work-opened', work: `w-${number}-${title}`, title })
@@ -26,13 +26,13 @@ const works = worksOf([opened(1, 'alpha'), opened(12, 'beta-site'), closed(1, 'a
 // There is the one work
 const alpha = worksOf([opened(1, 'alpha')])[0]!
 const closedAlpha = { ...alpha, closed: { at: '2026-12-06T10:00:00Z', outcome: 'done' as const } }
-const ALPHA_DONE_FOLDER = '.work/.done/2026-12-05-w-1-alpha'
+const ALPHA_DONE_DIRECTORY = '.work/.done/2026-12-05-w-1-alpha'
 
 describe(worksOf.name, () => {
-  it('gives each work opened, with its folder and how it was closed', () => {
+  it('gives each work opened, with its directory and how it was closed', () => {
     expect(works[0]).toMatchObject({
       number: 1,
-      folder: '.work/2026-12-05-w-1-alpha',
+      directory: '.work/2026-12-05-w-1-alpha',
       closed: { outcome: 'done' },
     })
     expect([works[1]?.number, works[1]?.closed]).toEqual([12, undefined])
@@ -56,15 +56,15 @@ describe(namedBy.name, () => {
   })
 })
 
-describe(moveFolderToDone.name, () => {
-  it('gives the way back, refuses a folder there already, and ignores a work with none', () => {
-    expect(messageOf(moveFolderToDone, repo.path, closedAlpha)).toBe('')
-    writeFileIn(repo.path, `${alpha.folder}/a.md`, 'a')
-    const back = moveFolderToDone(repo.path, closedAlpha)
-    expect(fs.existsSync(path.join(repo.path, alpha.folder))).toBe(false)
+describe(moveDirectoryToDone.name, () => {
+  it('gives the way back, refuses a directory there already, and ignores a work with none', () => {
+    expect(messageOf(moveDirectoryToDone, repo.path, closedAlpha)).toBe('')
+    writeFileIn(repo.path, `${alpha.directory}/a.md`, 'a')
+    const back = moveDirectoryToDone(repo.path, closedAlpha)
+    expect(fs.existsSync(path.join(repo.path, alpha.directory))).toBe(false)
     back()
-    expect(fs.existsSync(path.join(repo.path, alpha.folder, 'a.md'))).toBe(true)
-    fs.mkdirSync(path.join(repo.path, ALPHA_DONE_FOLDER), { recursive: true })
-    expect(messageOf(moveFolderToDone, repo.path, closedAlpha)).toContain('is there already')
+    expect(fs.existsSync(path.join(repo.path, alpha.directory, 'a.md'))).toBe(true)
+    fs.mkdirSync(path.join(repo.path, ALPHA_DONE_DIRECTORY), { recursive: true })
+    expect(messageOf(moveDirectoryToDone, repo.path, closedAlpha)).toContain('is there already')
   })
 })

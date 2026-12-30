@@ -1,7 +1,7 @@
 import path from 'node:path'
 import { isObject } from '@bemoje/is/isObject'
 import { stripVTControlCharacters } from 'node:util'
-import { DONE_FOLDER_NAME } from '../commands/gateLog'
+import { DONE_DIRECTORY_NAME } from '../commands/gateLog'
 import { TAIL_LENGTH } from '../commands/gateLog'
 import { bytesAdded } from '../commands/gateLog'
 import { isSameLogMoved } from '../commands/gateLog'
@@ -14,14 +14,14 @@ import type { ReadPoint } from '../commands/gateLog'
 import { shownPath } from '../commands/gateLog'
 import { sizeOf } from '../commands/gateLog'
 import type { SiteGateLog } from './siteFacts'
-import { STATE_FOLDER } from '../stateFolder'
+import { STATE_DIRECTORY } from '../stateDirectory'
 
 // The most one answer reads: a longer log comes in several
 const CHUNK_MAX_BYTES = 256 * 1024
 // How much of the end of the log is looked at for its pass
 const END_LOOKED_AT_BYTES = 512
-// The folder of a work or a task: its date and its handle
-const FOLDER_PATTERN = /^\d{4}-\d{2}-\d{2}-([wt]-[1-9]\d*(?:-[a-z0-9]+)*)$/
+// The directory of a work or a task: its date and its handle
+const DIRECTORY_PATTERN = /^\d{4}-\d{2}-\d{2}-([wt]-[1-9]\d*(?:-[a-z0-9]+)*)$/
 const ROLE_PATTERN = /^gate-(.*)\.log$/
 const ESCAPE = '\u001B'
 const BELL = '\u0007'
@@ -113,20 +113,20 @@ function isPassed(file: string): boolean {
   return lastLine !== undefined && isGatePassedLine(lastLine)
 }
 
-// Who ran the gate, as the path tells: the handle of the folder it is in, when
-// named by one, and the role
+// Who ran the gate, as the path tells: the handle of the directory it is in,
+// when named by one, and the role
 function whoRanIt(shown: string): { handle?: string; role: string } {
   const [, ...below] = shown.split('/')
-  const folder = below[0] === DONE_FOLDER_NAME ? below[1] : below[0]
-  const handle = FOLDER_PATTERN.exec(folder ?? '')?.[1]
+  const directory = below[0] === DONE_DIRECTORY_NAME ? below[1] : below[0]
+  const handle = DIRECTORY_PATTERN.exec(directory ?? '')?.[1]
   const name = below.at(-1) ?? ''
   return { ...(handle ? { handle } : {}), role: ROLE_PATTERN.exec(name)?.[1] ?? name }
 }
 
-// Whether the log found is the one the page was reading, also when its folder
-// has since moved, as that of a finished work does
+// Whether the log found is the one the page was reading, also when its
+// directory has since moved, as that of a finished work does
 function isSameLog(mainCheckout: string, asked: AskedPoint, found: string): boolean {
-  const root = path.join(mainCheckout, STATE_FOLDER)
+  const root = path.join(mainCheckout, STATE_DIRECTORY)
   return (
     asked.log === shownPath(mainCheckout, found) || isSameLogMoved(root, path.join(mainCheckout, asked.log), found)
   )

@@ -14,8 +14,8 @@ import { saveAgentActivityAndPrune } from '../database/liveTable'
 
 // A tool that only reads a file names one too, and writes none
 const FILE_WRITING_TOOLS: ReadonlySet<unknown> = new Set(['Write', 'Edit', 'MultiEdit', 'NotebookEdit'])
-// A command that begins by going to a folder: `cd <path>`, the path in quotes
-// or not, then `&&`, `;` or a new line
+// A command that begins by going to a directory: `cd <path>`, the path in
+// quotes or not, then `&&`, `;` or a new line
 const CD_AT_START_PATTERN = /^\s*cd\s+(?:"([^"]+)"|'([^']+)'|([^\s"';&|]+))\s*(?:&&|;|\r?\n)/
 // Such as `/c` of `/c/Users`, as Git Bash writes a drive
 const GIT_BASH_DRIVE_PATTERN = /^\/([a-z])(?=\/|$)/i
@@ -35,18 +35,18 @@ function toolCallOf(toolInput: Record<string, unknown>, input: Record<string, un
   }
 }
 
-// A file tool may write in a folder it makes
-function nearestExistingFolder(file: string): string {
-  let folder = path.dirname(file)
-  while (!fs.existsSync(folder) && path.dirname(folder) !== folder) {
-    folder = path.dirname(folder)
+// A file tool may write in a directory it makes
+function nearestExistingDirectory(file: string): string {
+  let directory = path.dirname(file)
+  while (!fs.existsSync(directory) && path.dirname(directory) !== directory) {
+    directory = path.dirname(directory)
   }
-  return folder
+  return directory
 }
 
 // On Windows a Git Bash path is read as the Windows one. Evidence, not proof:
 // the command may go elsewhere after.
-function folderCommandStartsIn(command: string): string | undefined {
+function directoryCommandStartsIn(command: string): string | undefined {
   const target = cdTargetOf(command)
   return target === undefined || process.platform !== 'win32' ? target : windowsPathOfGitBashPath(target)
 }
@@ -57,16 +57,16 @@ function cdTargetOf(command: string): string | undefined {
 }
 
 // A Git Bash path as Windows names it; any other path as it is
-function windowsPathOfGitBashPath(folder: string): string {
-  const drive = GIT_BASH_DRIVE_PATTERN.exec(folder)
-  return drive ? `${drive[1]}:/${folder.slice(drive[0].length + 1)}` : folder
+function windowsPathOfGitBashPath(directory: string): string {
+  const drive = GIT_BASH_DRIVE_PATTERN.exec(directory)
+  return drive ? `${drive[1]}:/${directory.slice(drive[0].length + 1)}` : directory
 }
 
 // The main checkout or a worktree of this repository; none for another
 // repository, or none at all
-function checkoutContaining(folder: string, mainCheckout: string, run: RunGit): string | undefined {
+function checkoutContaining(directory: string, mainCheckout: string, run: RunGit): string | undefined {
   try {
-    const said = run(['rev-parse', '--path-format=absolute', '--show-toplevel', '--git-common-dir'], folder)
+    const said = run(['rev-parse', '--path-format=absolute', '--show-toplevel', '--git-common-dir'], directory)
     const [top = '', common = ''] = said.split('\n')
     return isSamePath(path.dirname(common.trim()), mainCheckout) ? path.resolve(top.trim()) : undefined
   } catch {
@@ -75,12 +75,12 @@ function checkoutContaining(folder: string, mainCheckout: string, run: RunGit): 
 }
 
 // Where the agent works: the checkout of the file its file tool wrote, or of
-// the folder its shell command begins by going to; else the worktree it was
-// seen in before; else the session's folder. The folder the hook says it runs
-// in tells nothing of a sub agent that goes to its worktree in its commands: it
-// stays the session's, the main checkout. A worktree once seen stays the
-// agent's: what it writes in the main checkout besides (its papers) does not
-// move it.
+// the directory its shell command begins by going to; else the worktree it was
+// seen in before; else the session's directory. The directory the hook says it
+// runs in tells nothing of a sub agent that goes to its worktree in its
+// commands: it stays the session's, the main checkout. A worktree once seen
+// stays the agent's: what it writes in the main checkout besides (its papers)
+// does not move it.
 function checkoutOfToolCall(
   input: { readonly cwd: string; readonly toolInput: Record<string, unknown> },
   call: ToolCall,
@@ -94,9 +94,9 @@ function checkoutOfToolCall(
 ): string {
   const { cwd, toolInput } = input
   const { mainCheckout, seenIn, run } = context
-  const folder = folderOfToolCall(call, toolInput, cwd)
+  const directory = directoryOfToolCall(call, toolInput, cwd)
   const foundCheckout =
-    folder === undefined ? undefined : checkoutContaining(path.resolve(cwd, folder), mainCheckout, run)
+    directory === undefined ? undefined : checkoutContaining(path.resolve(cwd, directory), mainCheckout, run)
   if (foundCheckout && !isSamePath(foundCheckout, mainCheckout)) {
     return foundCheckout
   }
@@ -108,11 +108,11 @@ function checkoutOfToolCall(
     : (checkoutContaining(cwd, mainCheckout, run) ?? mainCheckout)
 }
 
-function folderOfToolCall(call: ToolCall, toolInput: Record<string, unknown>, cwd: string): string | undefined {
+function directoryOfToolCall(call: ToolCall, toolInput: Record<string, unknown>, cwd: string): string | undefined {
   if (call.file) {
-    return nearestExistingFolder(path.resolve(cwd, call.file))
+    return nearestExistingDirectory(path.resolve(cwd, call.file))
   }
-  return typeof toolInput.command === 'string' ? folderCommandStartsIn(toolInput.command) : undefined
+  return typeof toolInput.command === 'string' ? directoryCommandStartsIn(toolInput.command) : undefined
 }
 
 /**

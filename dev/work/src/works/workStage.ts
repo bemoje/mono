@@ -47,7 +47,7 @@ export type StageEvidence = DoneEvidence & {
   readonly isClosed: boolean
   /** None when it has no spec. */
   readonly reading: DefinitionReading | undefined
-  /** Whether a plan paper is in its folder. */
+  /** Whether a plan paper is in its directory. */
   readonly hasPlan: boolean
 }
 
@@ -184,7 +184,7 @@ export function owedNext(stage: WorkStage, handle: string): string {
       return `a definition, the subtasks of its spec: ${stage.problems.join('; ')}`
     }
     case 'plan': {
-      return `a plan, of what more than one build depends on, by a sub agent whose brief begins Work: ${handle}.plan, into its folder`
+      return `a plan, of what more than one build depends on, by a sub agent whose brief begins Work: ${handle}.plan, into its directory`
     }
     case 'subtask': {
       return owedSubtask(stage, handle)

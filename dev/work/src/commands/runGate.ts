@@ -78,7 +78,7 @@ type GateWhere = {
   readonly branch?: string
 }
 
-// The working folder stands for the checkout when git cannot say
+// The working directory stands for the checkout when git cannot say
 function whereGateRuns(gate: Gate, how: GateHow): GateWhere {
   const cwd = process.cwd()
   const where = recordedOrWarned(gate, how, () => {
@@ -141,8 +141,8 @@ function recordedOrWarned<T>(gate: Gate, how: GateHow, record: () => T): T | und
   try {
     return record()
   } catch (error) {
-    // Any failure: git, the database busy past its timeout, the folder; none of
-    // them is the gate's
+    // Any failure: git, the database busy past its timeout, the directory;
+    // none of them is the gate's
     how.warn(`The run of ${gate} is not recorded: ${toError(error).message}`)
     return undefined
   }

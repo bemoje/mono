@@ -114,7 +114,7 @@ export type SiteAgent = AgentStatus & {
 }
 
 /**
- * A file of a work's folder, or its design or plan: named, never with its text (`GET /api/paper` gives that). A
+ * A file of a work's directory, or its design or plan: named, never with its text (`GET /api/paper` gives that). A
  * hidden one is not listed: one rule decides this and what `GET /api/paper` serves.
  */
 export type SitePaper = {
@@ -171,7 +171,7 @@ export type SiteGateLog =
       readonly isFound: true
       /** Where the log is, from the main checkout. */
       readonly path: string
-      /** The handle of the work or task whose folder holds it, when the folder is named by one. */
+      /** The handle of the work or task whose directory holds it, when the directory is named by one. */
       readonly handle?: string
       /** What ran the gate: `'task'`, `'lead'`, `'subtask-2'`. */
       readonly role: string
@@ -198,8 +198,8 @@ type SiteStory = {
   readonly blockedOn: readonly string[]
   readonly openedAt: string
   readonly closed?: { readonly at: string; readonly outcome: 'done' | 'given-up' }
-  /** Its folder, from the main checkout; it may not be there. */
-  readonly folder: string
+  /** Its directory, from the main checkout; it may not be there. */
+  readonly directory: string
   /** When the newest thing known of it came in: an event of it, a commit. */
   readonly newsAt: string
   /** Newest first. */
@@ -207,7 +207,7 @@ type SiteStory = {
   /** The passes of a gate on one of its commits, oldest first. */
   readonly gatePasses: readonly GatePass[]
   readonly agents: readonly SiteAgent[]
-  /** The files of its folder, newest first; a work's design and plan come first. */
+  /** The files of its directory, newest first; a work's design and plan come first. */
   readonly papers: readonly SitePaper[]
   /** What Claude is to do about it now, most urgent first. */
   readonly forClaude: readonly string[]
@@ -273,7 +273,7 @@ export const SITE_EVENT_TYPES = ['decision', 'note', 'deferred', 'blocked', 'fou
  */
 export type SiteFacts = {
   readonly madeAt: string
-  /** The name of the main checkout's folder. */
+  /** The name of the main checkout's directory. */
   readonly repoName: string
   /** `owner/name` on GitHub, when the origin says it. */
   readonly repo?: string
@@ -388,7 +388,7 @@ type StoryContext = {
 
 // What a work and a task have alike, of the status of either
 function siteStory(status: WorkStatus | TaskStatus, context: StoryContext): SiteStory {
-  const { handle, number, title, openedAt, folder, closed } = 'work' in status ? status.work : status.task
+  const { handle, number, title, openedAt, directory, closed } = 'work' in status ? status.work : status.task
   return {
     handle,
     number,
@@ -398,7 +398,7 @@ function siteStory(status: WorkStatus | TaskStatus, context: StoryContext): Site
     blockedOn: status.blockedOn,
     openedAt,
     ...(closed ? { closed } : {}),
-    folder,
+    directory,
     newsAt: status.newsAt,
     commits: status.commits,
     gatePasses: status.gatePasses,

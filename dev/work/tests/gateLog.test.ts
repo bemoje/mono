@@ -54,7 +54,7 @@ describe('gateLogAfter', () => {
     })
   })
 
-  it('follows a log whose folder moved to .done, and waits for the rest of a character or a code cut by a read', () => {
+  it('follows a log whose directory moved to .done, and waits for the rest of a character or a code cut by a read', () => {
     writeFileIn(repo.path, LOG, 'a\u001B[3')
     const cut = foundAfter()
     expect(cut.text).toBe('a')
@@ -130,11 +130,11 @@ describe('a read of a gate log', () => {
 })
 
 describe(newestGateLog.name, () => {
-  // Makes the read of `folder` fail as `before` leaves it, after its parent listed it
-  function beforeReadOf(folder: string, before: (dirpath: string) => void): void {
+  // Makes the read of `directory` fail as `before` leaves it, after its parent listed it
+  function beforeReadOf(directory: string, before: (dirpath: string) => void): void {
     const readdir = fs.readdirSync
     vi.spyOn(fs, 'readdirSync').mockImplementation(((dirpath: string, options: object) => {
-      if (dirpath === path.join(repo.path, folder)) {
+      if (dirpath === path.join(repo.path, directory)) {
         before(dirpath)
       }
       return readdir(dirpath, options)
@@ -145,7 +145,7 @@ describe(newestGateLog.name, () => {
     vi.restoreAllMocks()
   })
 
-  it('gives the log of the others when a folder is gone by the time it is read', () => {
+  it('gives the log of the others when a directory is gone by the time it is read', () => {
     writeFileIn(repo.path, LOG, 'stays\n')
     writeFileIn(repo.path, '.work/.done/2026-12-14-w-2-site/gate-lead.log', 'goes\n')
     beforeReadOf('.work/.done/2026-12-14-w-2-site', (dirpath) => {
@@ -154,7 +154,7 @@ describe(newestGateLog.name, () => {
     expect(newestGateLog(repo.path)).toBe(path.join(repo.path, LOG))
   })
 
-  it('throws what is not a folder being gone', () => {
+  it('throws what is not a directory being gone', () => {
     writeFileIn(repo.path, LOG, 'held\n')
     beforeReadOf(path.dirname(LOG), () => {
       throw Object.assign(new Error('not allowed'), { code: 'EPERM', syscall: 'scandir' })

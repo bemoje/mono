@@ -79,7 +79,7 @@ describe(siteGatesOf.name, () => {
     ).toEqual(['.:running', '.claude/worktrees/w-1:running'])
   })
 
-  it('should give a checkout outside the main checkout by its folder name, never an absolute path', () => {
+  it('should give a checkout outside the main checkout by its directory name, never an absolute path', () => {
     const outside = path.resolve('/elsewhere/other-checkout')
     const { running } = siteGatesAt([runOf({ checkout: outside })])
     expect(valuesOf(running, 'checkout')).toEqual(['other-checkout'])

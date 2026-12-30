@@ -33,7 +33,7 @@ const WRITTEN_PATHS = new Map([
 /**
  * Require the path of every call that writes or removes through node's file system modules or `fs-extra` to come
  * straight from a function that checks it, which the options name: called in place, or in a `const` above. The path of a
- * temp folder that is made there and then needs no check. A function is known by what the file imports, whatever it is
+ * temp directory that is made there and then needs no check. A function is known by what the file imports, whatever it is
  * called there, and one that is handed on without a call is reported too.
  */
 export const noUncheckedFsWrites = createRule<[Options], 'handed-on' | 'unchecked-path'>({

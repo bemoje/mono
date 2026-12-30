@@ -217,7 +217,7 @@ describe(runGate.name, () => {
   })
 
   describe('a run that cannot be recorded', () => {
-    it('should run the script in the working folder and record nothing when git cannot say the checkout', async () => {
+    it('should run the script in the working directory and record nothing when git cannot say the checkout', async () => {
       const cwd = repo.path
       vi.spyOn(process, 'cwd').mockReturnValue(cwd)
       const { how } = howWith({
@@ -232,7 +232,7 @@ describe(runGate.name, () => {
     })
 
     it('should still run the script and give its exit code when the database cannot be written, and say so on stderr', async () => {
-      fs.writeFileSync(path.join(repo.path, '.work'), 'a file where the folder of the database belongs')
+      fs.writeFileSync(path.join(repo.path, '.work'), 'a file where the directory of the database belongs')
       const { how } = howWith(endingWith({ exitCode: 5 }))
       expect(await runGate('precommit', FLAGS, how)).toBe(5)
       expect(how.start).toHaveBeenCalledOnce()

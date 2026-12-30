@@ -10,7 +10,7 @@ import { isGateRunning } from '../gates/gateRuns'
 import { isProcessAlive } from '../gates/processAlive'
 import { paperPathsOf } from '../works/papers'
 import path from 'node:path'
-import { located } from '../works/workFolders'
+import { located } from '../works/workDirectories'
 import { tasksOf } from '../tasks/tasks'
 import { waitingSpecPaths } from '../works/waitingSpecs'
 import { worksOf } from '../works/works'
@@ -41,7 +41,7 @@ export type ListenForChanges = (onChange: () => void) => () => void
  *
  * Nothing tells a process that another wrote the database, so the files are
  * looked at a few times a second: each is stat'ed for when it was written and
- * its size, and each shown folder listed for its papers. The works and tasks
+ * its size, and each shown directory listed for its papers. The works and tasks
  * shown, and the gate runs not ended, are read again only when the database
  * changed. Whether a gate's process is alive, `isAlive` says.
  */
@@ -115,8 +115,9 @@ function watchForChanges(
   }
 }
 
-// The works and tasks the site shows, open or closed this week, each with its
-// folder where it is now: found with no git, as often as the database changes
+// The works and tasks the site shows, open or closed this week, each with
+// its directory where it is now: found with no git, as often as the
+// database changes
 function shownIn(mainCheckout: string): WorkOrTask[] {
   const events = withoutLongClosed(readEvents(mainCheckout), Date.now())
   return [...worksOf(events), ...tasksOf(events)].map((item) => {
@@ -137,7 +138,7 @@ function runningSeqs(unended: readonly GateRun[], isAlive: IsAlive): string {
 }
 
 // The paths of the papers of `shown` and of the specs that wait for a work;
-// none when a folder cannot be listed,
+// none when a directory cannot be listed,
 // which the next look finds
 function paperPathsOfShown(mainCheckout: string, shown: readonly WorkOrTask[]): string[] {
   try {
@@ -167,9 +168,9 @@ function fingerprint(mainCheckout: string, files: readonly string[]): string {
     .join('|')
 }
 
-// Whether a file is a gate's log, in a work's or a task's folder: written many
-// times a second while a gate runs, and not shown live, so only its coming and
-// going counts as a change
+// Whether a file is a gate's log, in a work's or a task's directory: written
+// many times a second while a gate runs, and not shown live, so only its
+// coming and going counts as a change
 function isGateLog(file: string): boolean {
   return GATE_LOG_NAME_PATTERN.test(path.basename(file))
 }

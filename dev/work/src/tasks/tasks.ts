@@ -1,6 +1,6 @@
 import type { CloseOutcome } from '../events/writtenEvent'
 import type { WrittenEvent } from '../events/writtenEvent'
-import { folderOfHandle } from '../works/workNames'
+import { directoryOfHandle } from '../works/workNames'
 import { numberOfTaskHandle } from '../works/workNames'
 import { requireOneOpen } from '../works/workOrTask'
 
@@ -18,8 +18,8 @@ export type Task = {
   readonly openedAt: string
   /** Who opened it: the hook, for an agent whose brief named neither a work nor a task. */
   readonly openedBy: WrittenEvent['by']
-  /** Its folder where it was made, from the main checkout, with `/`: not where it is once it has moved. */
-  readonly folder: string
+  /** Its directory where it was made, from the main checkout, with `/`: not where it is once it has moved. */
+  readonly directory: string
   readonly closed?: { readonly at: string; readonly outcome: CloseOutcome }
 }
 
@@ -44,7 +44,7 @@ export function tasksOf(events: readonly WrittenEvent[]): Task[] {
         title: event.title,
         openedAt: event.at,
         openedBy: event.by,
-        folder: folderOfHandle(event.at, event.task),
+        directory: directoryOfHandle(event.at, event.task),
         ...(closing?.type === 'task-closed' ? { closed: { at: closing.at, outcome: closing.outcome } } : {}),
       },
     ]

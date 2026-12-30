@@ -17,7 +17,7 @@ const listings = new Map<string, { time: number; byName: Map<string, string[]> }
 
 /**
  * Require every file that the globs of the files option name to have a name that no other of those files has, in
- * another folder. A file exports the name it has, so two files of the same name are two exports of the same name: with
+ * another directory. A file exports the name it has, so two files of the same name are two exports of the same name: with
  * globs of the public files of every lib, no two libs export the same name. The name of a file is its base name without
  * the extension, and case counts (`'Timer'` and `'timer'` are two names).
  * An index file and a file with a semantic extname prefix (`.test.`, `.spec.`, `.example.`, `.benchmark.`, `.temp.`,

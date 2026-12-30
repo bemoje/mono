@@ -7,7 +7,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
-/** A temporary folder for each test of the suite that calls it, removed after the test: `repo.path` is a main checkout with no git. */
+/** A temporary directory for each test of the suite that calls it, removed after the test: `repo.path` is a main checkout with no git. */
 export function useTempRepo(): { readonly path: string } {
   let current: string | undefined
   beforeEach(() => {
@@ -34,7 +34,7 @@ export function writeEvents(mainCheckout: string, at: string, ...events: NewEven
   return appendEvents(mainCheckout, events, { now: Date.parse(at) })
 }
 
-/** Writes a file of `mainCheckout`, its folders made. */
+/** Writes a file of `mainCheckout`, its directories made. */
 export function writeFileIn(mainCheckout: string, file: string, text: string): void {
   fs.mkdirSync(path.dirname(path.join(mainCheckout, file)), { recursive: true })
   fs.writeFileSync(path.join(mainCheckout, file), text)

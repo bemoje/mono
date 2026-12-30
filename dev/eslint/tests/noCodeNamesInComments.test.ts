@@ -18,7 +18,7 @@ const letsStand = (what: string, comments: string[]) => {
     return { name: `${what}: ${comment}`, code: `${comment}\nexport const x = 1` }
   })
 }
-const OWN_NAMES = { folders: ['dev', '.out'], scope: '@acme' }
+const OWN_NAMES = { directories: ['dev', '.out'], scope: '@acme' }
 const refuses = (what: string, namesByComment: Record<string, string>) => {
   return Object.entries(namesByComment).map(([comment, names]) => {
     return { name: `${what}: ${comment}`, code: `${comment}\nexport const x = 1`, errors: [error(names)] }
@@ -153,14 +153,14 @@ new RuleTester({ linterOptions: { reportUnusedDisableDirectives: false } }).run(
       ...letsStand('a path of the project that does not show by its shape, with no option', [
         '// dev/app, .out, @acme/core/parse',
       ]),
-      ...letsStand('what only holds a name of the option folders or scope', [
+      ...letsStand('what only holds a name of the option directories or scope', [
         '// origin/dev, dev, `/dev/null`, devs/app, .output, Node.js',
         '// @acme/core, `@acme/core`, @acme/core/, @acmes/core/parse, acme/core/parse',
       ]).map((test) => {
         return { ...test, options: [{ allow: ['Node.js'], ...OWN_NAMES }] as const }
       }),
       {
-        name: 'a name of the option allow that the option folders takes',
+        name: 'a name of the option allow that the option directories takes',
         code: '// .out, dev/app',
         options: [{ allow: ['.out', 'dev/app'], ...OWN_NAMES }],
       },
@@ -185,7 +185,7 @@ new RuleTester({ linterOptions: { reportUnusedDisableDirectives: false } }).run(
         '// name()': 'name',
       }),
       ...refuses('a word with capitals before a word', { '// ICommand, URLParser': 'ICommand, URLParser' }),
-      ...refuses('the path of a file and of a folder, and the name of a file', {
+      ...refuses('the path of a file and of a directory, and the name of a file', {
         '// src/x.ts:12, ./a, ../b/, .github/x, libs/foo, foo/bar/':
           'src/x.ts, ./a, ../b/, .github/x, libs/foo, foo/bar/',
         '// foo.json, "README.md"': 'foo.json, README.md',
@@ -256,7 +256,7 @@ new RuleTester({ linterOptions: { reportUnusedDisableDirectives: false } }).run(
         options: [{ allow: ['TypeScript', 'package.json'] }],
         errors: [error('libs/package.json, TypeScripts, myTypeScript, typeScript')],
       },
-      ...refuses('a path by the options folders and scope', {
+      ...refuses('a path by the options directories and scope', {
         '// dev/app, dev/, .out, .out/, .out.': 'dev/app, dev/, .out, .out/',
         '// `dev/app`, `.out`, dev\\app': 'dev/app, .out, dev\\app',
         '// @acme/core/parse, `@acme/core/parse`': '@acme/core/parse',
@@ -276,7 +276,7 @@ vitest.describe('no-code-names-in-comments: types', () => {
   vitest.it('should take the names to allow and those of the project, and have one message', () => {
     vitest
       .expectTypeOf<NonNullable<typeof noCodeNamesInComments.defaultOptions>>()
-      .toEqualTypeOf<[{ allow?: string[]; folders?: string[]; scope?: string }]>()
+      .toEqualTypeOf<[{ allow?: string[]; directories?: string[]; scope?: string }]>()
     vitest.expectTypeOf<keyof typeof noCodeNamesInComments.meta.messages>().toEqualTypeOf<'names-code'>()
   })
 })

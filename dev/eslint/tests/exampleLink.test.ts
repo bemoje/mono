@@ -33,7 +33,7 @@ new RuleTester().run('example-link', exampleLink, {
     },
     { name: 'both, for a value', ...source(IMPORT, LINK, 'export function foo() {}') },
     {
-      name: 'both, for a type in a folder of the source',
+      name: 'both, for a type in a directory of the source',
       filename: 'libs/x/src/types/foo.ts',
       code: lines(IMPORT.replace('../', '../../'), LINK, 'export type foo = 1'),
     },
@@ -57,17 +57,17 @@ new RuleTester().run('example-link', exampleLink, {
     },
     { name: 'an example of a type', ...exampleFile("import type { foo } from '../src/types/foo'") },
     {
-      name: 'a file in the folder of the examples that is no example file',
+      name: 'a file in the directory of the examples that is no example file',
       filename: 'libs/x/examples/helper.ts',
       code: "import { bar } from './bar'",
     },
     {
-      name: 'a file in neither folder',
+      name: 'a file in neither directory',
       filename: 'libs/x/tests/foo.ts',
       code: lines(LINK, 'export const foo = 1'),
     },
     {
-      name: 'the folders and the prefix of the options',
+      name: 'the directories and the prefix of the options',
       filename: 'libs/x/lib/foo.ts',
       code: lines("import type * as example from '../demos/foo.demo'", LINK, 'export const foo = 1'),
       options: [{ source: 'lib', examples: 'demos', prefix: 'demo' }],
@@ -148,14 +148,14 @@ new RuleTester().run('example-link', exampleLink, {
       errors: [shownNotImported, otherFile],
     },
     {
-      name: 'a link in the folder of the options',
+      name: 'a link in the directory of the options',
       filename: 'libs/x/lib/foo.ts',
       code: lines(LINK, 'export const foo = 1'),
       options: [{ source: 'lib', examples: 'demos', prefix: 'demo' }],
       errors: [{ ...noImport, data: { expected: "import type * as example from '../demos/foo.demo'" } }],
     },
     {
-      name: 'an example file in the folder of the options',
+      name: 'an example file in the directory of the options',
       filename: 'libs/x/demos/foo.demo.ts',
       code: 'run()',
       options: [{ source: 'lib', examples: 'demos', prefix: 'demo' }],
@@ -165,7 +165,7 @@ new RuleTester().run('example-link', exampleLink, {
 })
 
 vitest.describe('example-link: types', () => {
-  vitest.it('should take the folders and the prefix, and have its messages', () => {
+  vitest.it('should take the directories and the prefix, and have its messages', () => {
     vitest
       .expectTypeOf<NonNullable<typeof exampleLink.defaultOptions>>()
       .toEqualTypeOf<[{ source?: string; examples?: string; prefix?: string }]>()

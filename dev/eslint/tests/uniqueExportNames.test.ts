@@ -12,7 +12,7 @@ RuleTester.it = vitest.it
 RuleTester.itOnly = vitest.it.only
 RuleTester.describe = vitest.describe
 
-// The rule lists real files, from ESLint's cwd, so the test makes them. The RuleTester lints from the folder of
+// The rule lists real files, from ESLint's cwd, so the test makes them. The RuleTester lints from the directory of
 // `tsconfigRootDir` when the filename of a test is relative.
 const root = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'unique-export-names-')))
 vitest.afterAll(() => {
@@ -66,9 +66,9 @@ ruleTester.run('unique-export-names', uniqueExportNames, {
     { code: `export * from './bar'`, filename: 'libs/a/src/types/index.ts', options },
     { code: `test()`, filename: 'libs/a/src/util.test.ts', options },
     { code: `export const thing = 1`, filename: 'libs/a/src/thing.d.ts', options },
-    // Two files of one name in the same folder
+    // Two files of one name in the same directory
     { code: `export const same = 1`, filename: 'libs/a/src/same.ts', options },
-    // Not a file of the globs: in another folder, or left out by `!`
+    // Not a file of the globs: in another directory, or left out by `!`
     { code: `export const unique = 1`, filename: 'libs/a/src/internal/unique.ts', options },
     { code: `export const foo = 1`, filename: 'libs/x/src/foo.ts', options },
     // Not on disk

@@ -138,7 +138,7 @@ function resolveRelative(
   if (!modulePath.startsWith('.')) {
     return undefined
   }
-  // TypeScript reads a file (a folder's package.json) only once it was told
+  // TypeScript reads a file (a directory's package.json) only once it was told
   // that the file exists
   const resolved = ts.resolveModuleName(modulePath, from, COMPILER_OPTIONS, {
     fileExists: exists,

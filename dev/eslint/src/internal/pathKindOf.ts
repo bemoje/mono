@@ -1,9 +1,9 @@
 const FILE_EXTENSION =
   /^(?:[cm]?[jt]sx?|vue|json[c5]?|mdx?|txt|ya?ml|toml|xml|html|s?css|sh|ps1|bat|cmd|exe|[ct]sv|xlsx|docx|pdf|svg|png|lock)$/i
 
-const SOURCE_FOLDER = /^(?:src|apps|libs|packages|tests|examples)$/
+const SOURCE_DIRECTORY = /^(?:src|apps|libs|packages|tests|examples)$/
 
-// The root of a disk, a home folder, a variable, a package or a site
+// The root of a disk, a home directory, a variable, a package or a site
 const STARTS_OUTSIDE =
   /^(?:[/\\~%$]|[a-z]:[\\/]|@[\w-]+\/|(?:node|npm|workspace):|node_modules[\\/]|[\w.-]+\.(?:com|org|net|io)\/)/i
 
@@ -13,7 +13,7 @@ const PART_OF_PATH = /[/\\.~%$:]/
 const NO_NAME = /^[*?.[\]{}!]*$/
 
 /**
- * Whether a word is a path in a project, a folder or a file by its name alone;
+ * Whether a word is a path in a project, a directory or a file by its name alone;
  * or a path outside it, which no move in the project makes false.
  */
 export function pathKindOf(
@@ -43,11 +43,11 @@ function isInProject(word: string): boolean {
     return isFileName(word)
   }
   const startsWithDot = /^\.{1,2}[/\\]|^\.\w/.test(word)
-  const isFolder = /[/\\]$/.test(word)
-  const hasSourceFolder = names.some((name) => {
-    return SOURCE_FOLDER.test(name)
+  const isDirectory = /[/\\]$/.test(word)
+  const hasSourceDirectory = names.some((name) => {
+    return SOURCE_DIRECTORY.test(name)
   })
-  return startsWithDot || isFolder || hasSourceFolder || isFileName(last)
+  return startsWithDot || isDirectory || hasSourceDirectory || isFileName(last)
 }
 
 function isFileName(word: string): boolean {

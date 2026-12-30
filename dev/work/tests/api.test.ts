@@ -27,11 +27,11 @@ import { writeFileIn } from './helpers/tempRepo'
 
 const repo = useTempRepo()
 const NOW_MS = Date.parse('2026-12-13T12:00:00Z')
-const WORK_FOLDER = '.work/2026-12-13-w-1-site'
-const PLAN = `${WORK_FOLDER}/1-plan.md`
-/** When the work was opened: on the day its folder is named by, from UTC-10 to UTC+13. */
+const WORK_DIRECTORY = '.work/2026-12-13-w-1-site'
+const PLAN = `${WORK_DIRECTORY}/1-plan.md`
+/** When the work was opened: on the day its directory is named by, from UTC-10 to UTC+13. */
 const OPENED_AT = '2026-12-13T10:00:00Z'
-const HIDDEN_FILES = ['.git/config', `${WORK_FOLDER}/.env.made-up`, '.work/made-up.md']
+const HIDDEN_FILES = ['.git/config', `${WORK_DIRECTORY}/.env.made-up`, '.work/made-up.md']
 
 /** Requests to the API, as the server hands them over, with `run` for git: a GET's fields are its query. */
 function apiWith(run: RunGit, reports?: ReportDesk) {
@@ -50,8 +50,8 @@ describe('GET endpoints', () => {
     await saveLawBook(repo.path, LAW_BOOK)
     writeEvents(repo.path, OPENED_AT, questionEvent, newEvent('work-opened', { work: 'w-1-site', title: 'site' }))
     writeFileIn(repo.path, PLAN, '# A\nSee Q1 and <script>x</script>\nneedle here\n')
-    writeFileIn(repo.path, `${WORK_FOLDER}/big.txt`, 'x'.repeat(PAPER_MAX_BYTES + 1))
-    writeFileIn(repo.path, `${WORK_FOLDER}/bin.dat`, 'a\0b')
+    writeFileIn(repo.path, `${WORK_DIRECTORY}/big.txt`, 'x'.repeat(PAPER_MAX_BYTES + 1))
+    writeFileIn(repo.path, `${WORK_DIRECTORY}/bin.dat`, 'a\0b')
   }
 
   it('/api/site gives the open questions, the works with their papers named, never a text or a path of the machine', async () => {
@@ -86,10 +86,10 @@ describe('GET endpoints', () => {
     for (const file of hidden) {
       expect(await errorOf(file), file).toBe('no paper of a work or task of this week has this path')
     }
-    expect(await errorOf(`${WORK_FOLDER}/big.txt`)).toContain('larger than 256 KB')
-    expect(await errorOf(`${WORK_FOLDER}/bin.dat`)).toContain('is not text')
-    writeFileIn(repo.path, `${WORK_FOLDER}/exact.txt`, 'x'.repeat(PAPER_MAX_BYTES))
-    expect((await api('GET', '/api/paper', { path: `${WORK_FOLDER}/exact.txt` })).status).toBe(200)
+    expect(await errorOf(`${WORK_DIRECTORY}/big.txt`)).toContain('larger than 256 KB')
+    expect(await errorOf(`${WORK_DIRECTORY}/bin.dat`)).toContain('is not text')
+    writeFileIn(repo.path, `${WORK_DIRECTORY}/exact.txt`, 'x'.repeat(PAPER_MAX_BYTES))
+    expect((await api('GET', '/api/paper', { path: `${WORK_DIRECTORY}/exact.txt` })).status).toBe(200)
   })
 
   const writeHiddenFiles = () => {
@@ -132,7 +132,7 @@ describe('GET endpoints', () => {
     expect((await api('GET', '/api/find', { q: 'made_up' })).body).toMatchObject({ hits: [] })
   })
 
-  it("/api/paper serves a task's gate log, and refuses a gate log in a folder that is no task's", async () => {
+  it("/api/paper serves a task's gate log, and refuses a gate log in a directory that is no task's", async () => {
     writeEvents(repo.path, OPENED_AT, newEvent('task-opened', { task: 't-1-fix', title: 'fix' }))
     const log = '.work/2026-12-13-t-1-fix/gate-lead.log'
     writeFileIn(repo.path, log, 'prepush passed\n')

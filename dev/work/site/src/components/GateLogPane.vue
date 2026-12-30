@@ -41,7 +41,7 @@ const known = computed(() => {
 })
 
 // What runs now, or what failed last: also a gate whose log is not in the work
-// folders, so not the log shown.
+// directories, so not the log shown.
 const runLines = computed(() => {
   return siteFacts.value ? gateLines(siteFacts.value.gates, nowMs.value, log.value?.modifiedAt) : []
 })

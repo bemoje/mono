@@ -68,7 +68,7 @@ type CommonStatus = {
   readonly commits: readonly Commit[]
   /** The gate passes of one of its commits, or of the tip of its branch, there or merged. */
   readonly gatePasses: readonly GatePass[]
-  /** Its design, its plan and every file of its folder, newest first. */
+  /** Its design, its plan and every file of its directory, newest first. */
   readonly papers: readonly Paper[]
   /** When the newest thing known about it came in: an event of it, a commit that names it. */
   readonly newsAt: string
@@ -366,7 +366,7 @@ function taskCloseRefusal(
 // A work's definition: its spec's; none when it has no spec
 function definitionOf(papers: readonly Paper[], work: Work): DefinitionReading | undefined {
   const spec = papers.find((paper) => {
-    return paper.path === `${work.folder}/${SPEC_FILE_NAME}`
+    return paper.path === `${work.directory}/${SPEC_FILE_NAME}`
   })
   if (!spec) {
     return undefined
@@ -382,10 +382,10 @@ function pathsOf(papers: readonly Paper[]): string[] {
   })
 }
 
-// The papers of a work or task: the files of its folder; none that is hidden
+// The papers of a work or task: the files of its directory; none that is hidden
 function readPapers(mainCheckout: string, item: WorkOrTask, run: RunGit): Paper[] {
   return paperPathsOf(mainCheckout, item).flatMap((file) => {
-    const paper = readPaperFile(mainCheckout, file, { folder: item.folder, run })
+    const paper = readPaperFile(mainCheckout, file, { directory: item.directory, run })
     if (isHiddenPaper(paper)) {
       return []
     }
@@ -401,7 +401,7 @@ function readPapers(mainCheckout: string, item: WorkOrTask, run: RunGit): Paper[
 }
 
 // Each agent's activity as last written: when, and its worktree while that
-// folder is there
+// directory is there
 function lastSignsOfLife(mainCheckout: string): LastSignOfLife {
   const live = readAllAgentActivity(mainCheckout)
   return (agent) => {

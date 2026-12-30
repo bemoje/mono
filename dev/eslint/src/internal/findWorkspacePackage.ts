@@ -3,8 +3,8 @@ import path from 'node:path'
 
 /**
  * The real path of the directory of the workspace package that an import of `name` from `filename` loads, as node
- * finds it: in the node_modules folder of the file's directory or the nearest one above it. Undefined when there is no
- * such package, when it is installed and not a link to a workspace (its real path is inside a node_modules folder),
+ * finds it: in the node_modules directory of the file's directory or the nearest one above it. Undefined when there is no
+ * such package, when it is installed and not a link to a workspace (its real path is inside a node_modules directory),
  * and when the file is inside the package: a package that imports itself.
  */
 export function findWorkspacePackage(name: string, filename: string): string | undefined {

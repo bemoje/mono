@@ -8,8 +8,8 @@ import type { WorkStage } from '../works/workStage'
 import type { WrittenEvent } from '../events/writtenEvent'
 import { appendEvents } from '../database/eventsTable'
 import { gatherStatus } from '../status/gatherStatus'
-import { located } from '../works/workFolders'
-import { moveFolderToDone } from '../works/workFolders'
+import { located } from '../works/workDirectories'
+import { moveDirectoryToDone } from '../works/workDirectories'
 import { namedBy } from '../works/workOrTask'
 import { owedNext } from '../works/workStage'
 import { requireOneOpenWorkOrTask } from '../works/requireOneOpenWorkOrTask'
@@ -74,24 +74,24 @@ function workCloseRefusal(stage: WorkStage | undefined, handle: string): string 
 
 /**
  * Closes the open work or task that is asked for (the only open one when no name is given): records its close and,
- * inside the same write lock, moves its folder among the closed ones. A move that fails takes the close back; a close
- * that fails to be written once the folder moved moves it back. Gives it closed, where its folder is now.
+ * inside the same write lock, moves its directory among the closed ones. A move that fails takes the close back; a close
+ * that fails to be written once the directory moved moves it back. Gives it closed, where its directory is now.
  *
  * @throws When the one named is closed, also by another writer at the same moment.
- * @throws When its folder cannot be moved: it stays open.
+ * @throws When its directory cannot be moved: it stays open.
  */
 export function closeWorkOrTask(
   context: RecordingContext,
   asked: { readonly name: string | undefined; readonly outcome: CloseOutcome }
 ): WorkOrTask {
   const item = requireToClose(context.events, asked.name)
-  const closedAt = recordCloseAndMoveFolder(context, item, asked)
+  const closedAt = recordCloseAndMoveDirectory(context, item, asked)
   const closed = { closed: { at: closedAt, outcome: asked.outcome } }
   return located(context.mainCheckout, { ...item, ...closed })
 }
 
 // Both or neither. Gives when it was closed.
-function recordCloseAndMoveFolder(
+function recordCloseAndMoveDirectory(
   context: RecordingContext,
   item: WorkOrTask,
   asked: { readonly name: string | undefined; readonly outcome: CloseOutcome }
@@ -108,7 +108,7 @@ function recordCloseAndMoveFolder(
         requireToClose(held, asked.name)
       },
       whenWritten: () => {
-        moves.push(moveFolderToDone(context.mainCheckout, item))
+        moves.push(moveDirectoryToDone(context.mainCheckout, item))
       },
     })
     // One event was given, so one is written
@@ -139,7 +139,7 @@ function requireToClose(events: readonly WrittenEvent[], name: string | undefine
   return requireOneOpenWorkOrTask(events, name)
 }
 
-/** The works and tasks `word` names, closed ones too; with no word, the open ones. Each where its folder is now. */
+/** The works and tasks `word` names, closed ones too; with no word, the open ones. Each where its directory is now. */
 export function shownNamedBy(context: RecordingContext, word: string | undefined): WorkOrTask[] {
   const items = [...worksOf(context.events), ...tasksOf(context.events)].map((item) => {
     return located<WorkOrTask>(context.mainCheckout, item)

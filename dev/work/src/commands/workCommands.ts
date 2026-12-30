@@ -1,13 +1,13 @@
 import { BLANK_SUBTASK_LINES } from '../works/workDefinition'
 import type { RecordingContext } from './recordingContext'
 import { SPEC_FILE_NAME } from '../works/workNames'
-import { SPECS_FOLDER } from '../works/waitingSpecs'
+import { SPECS_DIRECTORY } from '../works/waitingSpecs'
 import type { Work } from '../works/works'
 import { appendEvents } from '../database/eventsTable'
-import { folderOfHandle } from '../works/workNames'
+import { directoryOfHandle } from '../works/workNames'
 import fs from 'node:fs'
 import { isFileSystemError } from '../fileSystemError'
-import { located } from '../works/workFolders'
+import { located } from '../works/workDirectories'
 import path from 'node:path'
 import { readDefinition } from '../works/workDefinition'
 import { renderTOC } from '@bemoje/devkit/src/lib/readme/renderTOC'
@@ -34,8 +34,8 @@ export function writeNewSpec(mainCheckout: string, title: string): string {
   if (!slug) {
     throw new Error(`the title "${title}" has no letter or digit to name the spec by`)
   }
-  const file = `${SPECS_FOLDER}/${slug}.md`
-  fs.mkdirSync(resolveWritable(mainCheckout, SPECS_FOLDER), { recursive: true })
+  const file = `${SPECS_DIRECTORY}/${slug}.md`
+  fs.mkdirSync(resolveWritable(mainCheckout, SPECS_DIRECTORY), { recursive: true })
   try {
     fs.writeFileSync(resolveWritable(mainCheckout, file), newSpecText(title), { flag: 'wx' })
   } catch (error) {
@@ -57,7 +57,7 @@ function newSpecText(title: string): string {
 
 /**
  * Opens a work from its spec: reads its definition and title, takes its number, records the opening, and inside the
- * same write lock moves the spec into the folder of the work. A move that fails takes the open back; an open that
+ * same write lock moves the spec into the directory of the work. A move that fails takes the open back; an open that
  * fails to be written once the spec moved moves it back.
  *
  * @throws When the spec cannot be read, has no title or a definition with problems (each said), or cannot be
@@ -65,7 +65,7 @@ function newSpecText(title: string): string {
  */
 export function openWorkFromSpec(
   context: RecordingContext,
-  /** The spec, from the folder the command runs in. */
+  /** The spec, from the directory the command runs in. */
   specFile: string
 ): Work {
   const spec = path.resolve(specFile)
@@ -80,7 +80,7 @@ export function openWorkFromSpec(
   }
   const handle = workHandle(takeNumber(context.mainCheckout, 'work'), title)
   const now = Date.now()
-  const folder = folderOfHandle(new Date(now).toISOString(), handle)
+  const directory = directoryOfHandle(new Date(now).toISOString(), handle)
   const moves: (() => void)[] = []
   try {
     const written = appendEvents(
@@ -89,7 +89,7 @@ export function openWorkFromSpec(
       {
         now,
         whenWritten: () => {
-          moves.push(moveSpecIntoFolder(context.mainCheckout, { spec, folder }))
+          moves.push(moveSpecIntoDirectory(context.mainCheckout, { spec, directory }))
         },
       }
     )
@@ -116,28 +116,28 @@ function readSpecText(spec: string): string {
   }
 }
 
-// Gives the way back: the spec where it was, and the folder gone when it was
-// made here. A move that fails leaves no folder it made.
-function moveSpecIntoFolder(mainCheckout: string, paths: { spec: string; folder: string }): () => void {
+// Gives the way back: the spec where it was, and the directory gone when it was
+// made here. A move that fails leaves no directory it made.
+function moveSpecIntoDirectory(mainCheckout: string, paths: { spec: string; directory: string }): () => void {
   const spec = resolveRemovable(mainCheckout, paths.spec)
-  const folder = resolveRemovable(mainCheckout, paths.folder)
-  const moved = resolveRemovable(mainCheckout, path.join(paths.folder, SPEC_FILE_NAME))
-  const isNewFolder = !fs.existsSync(folder)
-  const removeNewFolder = () => {
-    if (isNewFolder) {
-      fs.rmdirSync(folder)
+  const directory = resolveRemovable(mainCheckout, paths.directory)
+  const moved = resolveRemovable(mainCheckout, path.join(paths.directory, SPEC_FILE_NAME))
+  const isNewDirectory = !fs.existsSync(directory)
+  const removeNewDirectory = () => {
+    if (isNewDirectory) {
+      fs.rmdirSync(directory)
     }
   }
-  fs.mkdirSync(folder, { recursive: true })
+  fs.mkdirSync(directory, { recursive: true })
   try {
     fs.renameSync(spec, moved)
   } catch (error) {
-    removeNewFolder()
+    removeNewDirectory()
     throw toError(error)
   }
   return () => {
     fs.renameSync(moved, spec)
-    removeNewFolder()
+    removeNewDirectory()
   }
 }
 
@@ -145,17 +145,17 @@ function moveSpecIntoFolder(mainCheckout: string, paths: { spec: string; folder:
 export function workNameLines(work: Work): string[] {
   return [
     `${work.handle}: ${work.title}${work.closed ? ` (closed: ${work.closed.outcome})` : ''}`,
-    `  folder: ${work.folder}`,
+    `  directory: ${work.directory}`,
     `  a commit of it ends with the lines: Work: ${work.handle}, and Subtask: N of its subtask`,
     `  a sub agent's brief begins with the line: Work: ${work.handle}.<role> (subtask-N for a subtask, plan for its plan)`,
   ]
 }
 
 /**
- * The path of a new paper of a work, from the main checkout: its folders made, not the file, its name stamped with
+ * The path of a new paper of a work, from the main checkout: its directories made, not the file, its name stamped with
  * the time so that the papers sort in the order made.
  */
-export function makePaperFolderAndPath(
+export function makePaperDirectoryAndPath(
   context: RecordingContext,
   asked: {
     readonly name: string
@@ -164,7 +164,7 @@ export function makePaperFolderAndPath(
     readonly now?: number
   }
 ): string {
-  const { folder } = located(context.mainCheckout, requireOneOpenWork(worksOf(context.events), asked.work))
-  fs.mkdirSync(resolveWritable(context.mainCheckout, folder), { recursive: true })
-  return `${folder}/${timestampedFileName(asked.name, asked.now ?? Date.now())}`
+  const { directory } = located(context.mainCheckout, requireOneOpenWork(worksOf(context.events), asked.work))
+  fs.mkdirSync(resolveWritable(context.mainCheckout, directory), { recursive: true })
+  return `${directory}/${timestampedFileName(asked.name, asked.now ?? Date.now())}`
 }

@@ -1,5 +1,5 @@
 import type { RunGit } from '../git/runGit'
-import { STATE_FOLDER } from '../stateFolder'
+import { STATE_DIRECTORY } from '../stateDirectory'
 import fs from 'node:fs'
 import { isFileSystemError } from '../fileSystemError'
 import path from 'node:path'
@@ -14,8 +14,9 @@ const OPEN_TO_READ = fs.constants.O_RDONLY | (fs.constants.O_NONBLOCK ?? 0)
 
 const NOT_IGNORED_EXIT_CODE = 1
 
-// The folder is the one where the work has it now; git is asked what it ignores
-type PaperContext = { readonly folder: string; readonly run: RunGit }
+// The directory is the one where the work has it now; git is asked what
+// it ignores
+type PaperContext = { readonly directory: string; readonly run: RunGit }
 
 // The reason a text is not given is worded to follow the path (`is not text`).
 // A hidden paper is named nowhere; an unreadable one is listed, with its size
@@ -37,8 +38,8 @@ export function hiddenPaperReason(mainCheckout: string, file: string, context: P
  * The paper at `file`, from the main checkout, as the rule reads it: one rule for what is listed, served, read and
  * named. A path is judged by the name the system opens, not as it is spelled. It is hidden, named nowhere, when it is
  * outside the checkout, has a name the app never makes (a `:` or a NUL), is spelled otherwise than the file it opens
- * (a link, a short name, a stream, another case), is in `.git`, is `.env` or `.env.*`, is in the state folder but
- * outside its work's folder, is elsewhere ignored by git, or cannot be judged. A paper not hidden is listed; its text
+ * (a link, a short name, a stream, another case), is in `.git`, is `.env` or `.env.*`, is in the state directory but
+ * outside its work's directory, is elsewhere ignored by git, or cannot be judged. A paper not hidden is listed; its text
  * is given when it is a regular text file that is not too large, still the file judged when it is read.
  */
 export function readPaperFile(mainCheckout: string, file: string, context: PaperContext): PaperRead {
@@ -118,9 +119,9 @@ function foundPath(
 // Takes the path by its own name, from the checkout, with `/`
 function nameReason(mainCheckout: string, relativePath: string, context: PaperContext): string | undefined {
   const parts = relativePath.toLowerCase().split('/')
-  // Git never ignores its own folder, which may hold a remote's credentials
+  // Git never ignores its own directory, which may hold a remote's credentials
   if (parts.includes('.git')) {
-    return "is in git's own folder: its text is not shown"
+    return "is in git's own directory: its text is not shown"
   }
   const isOfSecrets = parts.some((part) => {
     return part === '.env' || part.startsWith('.env.')
@@ -128,9 +129,11 @@ function nameReason(mainCheckout: string, relativePath: string, context: PaperCo
   if (isOfSecrets) {
     return 'is a file of secrets: its text is not shown'
   }
-  if (parts[0] === STATE_FOLDER) {
-    const isInFolder = relativePath.startsWith(`${context.folder}/`)
-    return isInFolder ? undefined : `is in ${STATE_FOLDER} but not in its work's folder: its text is not shown`
+  if (parts[0] === STATE_DIRECTORY) {
+    const isInDirectory = relativePath.startsWith(`${context.directory}/`)
+    return isInDirectory
+      ? undefined
+      : `is in ${STATE_DIRECTORY} but not in its work's directory: its text is not shown`
   }
   return isIgnoredByGit(mainCheckout, relativePath, context.run)
     ? 'is ignored by git: its text is not shown'

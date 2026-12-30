@@ -7,8 +7,8 @@ import { expect } from 'vitest'
 import fs from 'node:fs'
 import { gitSaying } from './helpers/fixtures'
 import { it } from 'vitest'
-import { makePaperFolderAndPath } from '../src/commands/workCommands'
-import { moveFolderToDone } from '../src/works/workFolders'
+import { makePaperDirectoryAndPath } from '../src/commands/workCommands'
+import { moveDirectoryToDone } from '../src/works/workDirectories'
 import { newEvent } from './helpers/fixtures'
 import { openTask } from '../src/commands/taskCommands'
 import { openWorkFromSpec } from '../src/commands/workCommands'
@@ -23,7 +23,7 @@ import { writeFileIn } from './helpers/tempRepo'
 import { writeNewSpec } from '../src/commands/workCommands'
 
 const OPENED_AT = '2026-12-12T10:00:00Z'
-const WORK_FOLDER = '.work/2026-12-12-w-1-site'
+const WORK_DIRECTORY = '.work/2026-12-12-w-1-site'
 const SPEC = [
   '# site',
   '### Subtask 1: A (build, opus)',
@@ -42,7 +42,7 @@ beforeEach(() => {
   fs.mkdirSync(outside)
 })
 
-/** Makes `name` of the main checkout a link to the folder outside it: a junction on Windows. */
+/** Makes `name` of the main checkout a link to the directory outside it: a junction on Windows. */
 const linkOut = (name: string) => {
   const link = path.join(mainCheckout, name)
   fs.mkdirSync(path.dirname(link), { recursive: true })
@@ -112,25 +112,25 @@ describe('a link that leads out of the main checkout', () => {
     expect(fs.existsSync(spec)).toBe(true)
   })
 
-  it('should stop the folder of a work from being used, and moved when it closes', () => {
+  it('should stop the directory of a work from being used, and moved when it closes', () => {
     const work = openSite()
-    linkOut(WORK_FOLDER)
+    linkOut(WORK_DIRECTORY)
     expect(() => {
-      return makePaperFolderAndPath(context(), { name: 'notes.md' })
-    }).toThrow(refusalOf(WORK_FOLDER))
+      return makePaperDirectoryAndPath(context(), { name: 'notes.md' })
+    }).toThrow(refusalOf(WORK_DIRECTORY))
     expect(() => {
-      return moveFolderToDone(mainCheckout, work)
-    }).toThrow(refusalOf(WORK_FOLDER))
+      return moveDirectoryToDone(mainCheckout, work)
+    }).toThrow(refusalOf(WORK_DIRECTORY))
   })
 
-  it('should stop a folder from being moved among the closed ones', () => {
+  it('should stop a directory from being moved among the closed ones', () => {
     const work = openSite()
-    writeFileIn(mainCheckout, `${WORK_FOLDER}/a.md`, 'a')
+    writeFileIn(mainCheckout, `${WORK_DIRECTORY}/a.md`, 'a')
     linkOut('.work/.done')
     expect(() => {
-      return moveFolderToDone(mainCheckout, work)
+      return moveDirectoryToDone(mainCheckout, work)
     }).toThrow(refusalOf('.work/.done'))
-    expect(fs.existsSync(path.join(mainCheckout, WORK_FOLDER, 'a.md'))).toBe(true)
+    expect(fs.existsSync(path.join(mainCheckout, WORK_DIRECTORY, 'a.md'))).toBe(true)
   })
 
   it('should stop both files of the laws when it is one of them', async () => {
@@ -142,6 +142,6 @@ describe('a link that leads out of the main checkout', () => {
   it('should not be asked of the main checkout itself, which may be behind one', () => {
     fs.symlinkSync(mainCheckout, path.join(temp.path, 'alias'), 'junction')
     mainCheckout = path.join(temp.path, 'alias')
-    expect(openTask(context(), { title: 'fix' }).folder).toContain('t-1-fix')
+    expect(openTask(context(), { title: 'fix' }).directory).toContain('t-1-fix')
   })
 })

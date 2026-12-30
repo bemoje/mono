@@ -11,7 +11,7 @@ import { beforeAll } from 'vitest'
 import { beforeEach } from 'vitest'
 import { chromium } from 'playwright-core'
 import { findRepoState } from '../../src/reports/findRepoState'
-import { folderOfHandle } from '../../src/works/workNames'
+import { directoryOfHandle } from '../../src/works/workNames'
 import fs from 'node:fs'
 import { hoursToMs } from '@bemoje/date/hoursToMs'
 import { initGitRepo } from './gitRepo'
@@ -67,7 +67,7 @@ const CANCELLED = 'net::ERR_ABORTED'
 
 /** The site of a seeded checkout, open in a browser. */
 export type BrowserSite = {
-  /** The main checkout the site serves, a temp folder. */
+  /** The main checkout the site serves, a temp directory. */
   readonly checkout: string
   /** A page of its own for each test. */
   readonly page: Page
@@ -137,13 +137,13 @@ function requireThere<Value>(value: Value | undefined): Value {
 
 // Each thing started adds how it is closed, so a start that fails half way leaves nothing behind
 async function serveSeededSite(closers: Closer[]): Promise<Served> {
-  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'work-site-'))
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'work-site-'))
   closers.push(() => {
-    fs.rmSync(folder, { recursive: true, force: true, maxRetries: 5 })
+    fs.rmSync(directory, { recursive: true, force: true, maxRetries: 5 })
   })
-  const checkout = makeSeededCheckout(path.join(folder, 'checkout'))
+  const checkout = makeSeededCheckout(path.join(directory, 'checkout'))
   // A cache of its own: the one in the repo is of the site the owner may be running
-  const site = await startSiteOf(checkout, path.join(folder, 'vite'))
+  const site = await startSiteOf(checkout, path.join(directory, 'vite'))
   closers.push(site.stop)
   const browser = await launchChromium()
   closers.push(() => {
@@ -256,7 +256,7 @@ function seedEvents(checkout: string): void {
   const openedAt = new Date(Date.now() - hoursToMs(1)).toISOString()
   const { handle: work, title } = SEEDED.work
   const { backlog } = SEEDED.items
-  writeFileIn(checkout, `${folderOfHandle(openedAt, work)}/${SPEC_FILE_NAME}`, `${SPEC}\n`)
+  writeFileIn(checkout, `${directoryOfHandle(openedAt, work)}/${SPEC_FILE_NAME}`, `${SPEC}\n`)
   writeEvents(
     checkout,
     openedAt,

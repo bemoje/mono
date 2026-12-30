@@ -1,6 +1,6 @@
 import type { WrittenEvent } from '../events/writtenEvent'
 import type { CloseOutcome } from '../events/writtenEvent'
-import { folderOfHandle } from './workNames'
+import { directoryOfHandle } from './workNames'
 import { numberOfHandle } from './workNames'
 import { requireOneOpen } from './workOrTask'
 
@@ -15,8 +15,8 @@ export type Work = {
   readonly title: string
   /** ISO. */
   readonly openedAt: string
-  /** Its folder of papers where it was made, from the main checkout, with `/`: not where it is once it has moved. */
-  readonly folder: string
+  /** Its directory of papers where it was made, from the main checkout, with `/`: not where it is once it has moved. */
+  readonly directory: string
   readonly closed?: { readonly at: string; readonly outcome: CloseOutcome }
 }
 
@@ -40,7 +40,7 @@ export function worksOf(events: readonly WrittenEvent[]): Work[] {
         number,
         title: event.title,
         openedAt: event.at,
-        folder: folderOfHandle(event.at, event.work),
+        directory: directoryOfHandle(event.at, event.work),
         ...(closing?.type === 'work-closed' ? { closed: { at: closing.at, outcome: closing.outcome } } : {}),
       },
     ]

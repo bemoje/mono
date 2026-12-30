@@ -14,7 +14,7 @@ const SAYS_NO_SUCH_LAW =
   /\bno such law\b|\bnot a (?:real )?law\b|\b(?:does|do|did) not exist\b|\b(?:doesn't|don't|didn't) exist\b|\bnon-?existent\b/i
 
 /**
- * One line per line of a paper (a work's folder) that cites a law that does not exist or
+ * One line per line of a paper (a work's directory) that cites a law that does not exist or
  * was repealed, `file:line:`. A sentence that says no such law exists only speaks of the number and is passed over; a
  * paper's paragraph is one line, so the words count only in the citation's own sentence. A false alarm now and then is
  * better than a missed stale citation, so nothing else is passed over.

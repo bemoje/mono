@@ -12,7 +12,7 @@ import { eventOfOptions } from '../src/commands/eventCommands'
 import { expect } from 'vitest'
 import { shownNamedBy } from '../src/commands/closeCommands'
 import fs from 'node:fs'
-import { folderOfHandle } from '../src/works/workNames'
+import { directoryOfHandle } from '../src/works/workNames'
 import { gitSaying } from './helpers/fixtures'
 import { it } from 'vitest'
 import { newEvent } from './helpers/fixtures'
@@ -49,14 +49,14 @@ const SPEC = [
   '### Subtask 3: C (tests, sonnet)',
   '### Subtask 4: D (gate: yarn prepush)',
 ].join('\n')
-/** Opens the work w-1-site as its opening records it, with `spec` in its folder when one is given. */
+/** Opens the work w-1-site as its opening records it, with `spec` in its directory when one is given. */
 const openSite = (spec?: string): Work => {
   // there is one: the event opens it
   const work = worksOf(
     writeEvents(repo.path, '2026-12-12T10:00:00Z', newEvent('work-opened', { work: 'w-1-site', title: 'site' }))
   )[0]!
   if (spec !== undefined) {
-    writeFileIn(repo.path, `${work.folder}/spec.md`, spec)
+    writeFileIn(repo.path, `${work.directory}/spec.md`, spec)
   }
   return work
 }
@@ -170,7 +170,7 @@ describe(openWorkFromSpec.name, () => {
     writeFileIn(repo.path, SPEC_FILE, SPEC)
     const work = openWorkFromSpec(context(), path.join(repo.path, SPEC_FILE))
     expect(work).toMatchObject({ handle: 'w-1-site', title: 'site' })
-    expect(fs.readFileSync(path.join(repo.path, work.folder, 'spec.md'), 'utf8')).toBe(SPEC)
+    expect(fs.readFileSync(path.join(repo.path, work.directory, 'spec.md'), 'utf8')).toBe(SPEC)
     expect(fs.existsSync(path.join(repo.path, SPEC_FILE))).toBe(false)
   })
 
@@ -197,8 +197,8 @@ describe(openWorkFromSpec.name, () => {
   it('should take the open back when the spec cannot be moved', () => {
     writeFileIn(repo.path, SPEC_FILE, SPEC)
     vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-12-12T10:00:00Z'))
-    // A folder where the spec is to go makes the move fail
-    fs.mkdirSync(path.join(repo.path, folderOfHandle('2026-12-12T10:00:00.000Z', 'w-1-site'), 'spec.md'), {
+    // A directory where the spec is to go makes the move fail
+    fs.mkdirSync(path.join(repo.path, directoryOfHandle('2026-12-12T10:00:00.000Z', 'w-1-site'), 'spec.md'), {
       recursive: true,
     })
     expect(messageOf(openWorkFromSpec, context(), path.join(repo.path, SPEC_FILE))).not.toBe('')
@@ -208,13 +208,13 @@ describe(openWorkFromSpec.name, () => {
 })
 
 describe(closeWorkOrTask.name, () => {
-  it('closes the one open work, moves its folder and gives it where it is now, and throws AlreadySettledError for a work closed before', () => {
-    const { folder } = openSite()
-    writeFileIn(repo.path, `${folder}/5-my-notes.md`, 'n')
-    const done = `.work/.done/${path.basename(folder)}`
+  it('closes the one open work, moves its directory and gives it where it is now, and throws AlreadySettledError for a work closed before', () => {
+    const { directory } = openSite()
+    writeFileIn(repo.path, `${directory}/5-my-notes.md`, 'n')
+    const done = `.work/.done/${path.basename(directory)}`
     expect(closeWorkOrTask(context(), { name: undefined, outcome: 'done' })).toMatchObject({
       handle: 'w-1-site',
-      folder: done,
+      directory: done,
       closed: { outcome: 'done' },
     })
     expect(fs.existsSync(path.join(repo.path, done, '5-my-notes.md'))).toBe(true)
@@ -254,7 +254,7 @@ describe(requireMayClose.name, () => {
     const noSpec = messageOf(requireMayClose, context(), 'w-1', gitSaying())
     expect(noSpec).toContain('w-1-site is not done: it owes a definition')
     expect(noSpec).toContain('yarn work close --given-up closes it all the same')
-    writeFileIn(repo.path, `${work.folder}/spec.md`, SPEC)
+    writeFileIn(repo.path, `${work.directory}/spec.md`, SPEC)
     expect(messageOf(requireMayClose, context(), 'w-1', gitSaying())).toContain('it owes subtask 1 (build), A')
     const allDone = gitSaying([
       { subject: 'c', body: 'Work: w-1-site\nSubtask: 3' },

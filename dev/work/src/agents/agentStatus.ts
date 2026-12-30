@@ -22,7 +22,7 @@ export type AgentStatus = {
   readonly joinedAt: string
   /** Its last sign of life (ISO): when its activity was last written, else when it joined. */
   readonly lastSignAt: string
-  /** Its worktree, from the main checkout, while that folder is there; none for one in the main checkout. */
+  /** Its worktree, from the main checkout, while that directory is there; none for one in the main checkout. */
   readonly worktree?: string
   readonly reportedAt?: string
   /** What it reported: the first of its last message. */

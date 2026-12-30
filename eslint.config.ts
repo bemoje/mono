@@ -150,7 +150,7 @@ const ALLOWED_IN_COMMENTS = [
 // What a path of this repo is known by in a comment, where its shape does not
 // tell
 const OWN_NAMES = {
-  folders: [
+  directories: [
     ...Object.values(repo.kinds),
     repo.root.githooks,
     repo.root.changesets,
