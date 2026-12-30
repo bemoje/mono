@@ -62,6 +62,13 @@ describe(replaceEmDashesInRepoFiles.name, () => {
     await expect(readRepoTexts()).rejects.toThrow('not allowed')
   })
 
+  it('should not edit a file that is not UTF-8', async () => {
+    const onEdited = vi.fn()
+    const files = [{ file: 'a.md', text: `a ${EM_DASH} b`, isUtf8: false }]
+    await replaceEmDashesInRepoFiles({ files, onEdited, onSkipped: vi.fn() })
+    expect(onEdited).not.toHaveBeenCalled()
+  })
+
   it('should give nothing', () => {
     expectTypeOf(replaceEmDashesInRepoFiles).returns.resolves.toBeVoid()
   })

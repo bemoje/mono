@@ -6,10 +6,11 @@ import { getRepoRootDirpath } from '../../repo/workspaces/getRepoRootDirpath'
 import { resolveWritable } from '../../repo/files/resolveWritable'
 
 const FILES_WRITTEN_AT_ONCE = 32
+const EM_DASH = String.fromCharCode(8212)
 
 /**
- * Replaces the em dash with a hyphen in the files of the repo. One that is a link or behind one is not edited: what the
- * link leads to is a file of its own, or of someone else.
+ * Replaces the em dash with a hyphen in the UTF-8 files of the repo. One that is a link or behind one is not edited:
+ * what the link leads to is a file of its own, or of someone else.
  */
 export async function replaceEmDashesInRepoFiles({
   files,
@@ -24,9 +25,8 @@ export async function replaceEmDashesInRepoFiles({
   const root = getRepoRootDirpath()
   await forEachAsync(
     files,
-    async ({ file, text }) => {
-      const replaced = text?.replaceAll(String.fromCharCode(8212), '-')
-      if (replaced === text) {
+    async ({ file, text, isUtf8 }) => {
+      if (!isUtf8 || !text?.includes(EM_DASH)) {
         return
       }
       const [link] = findLinksInPath(root, file)
@@ -34,7 +34,7 @@ export async function replaceEmDashesInRepoFiles({
         onSkipped(file, link)
         return
       }
-      await fs.writeFile(resolveWritable(root, file), replaced!, 'utf8')
+      await fs.writeFile(resolveWritable(root, file), text.replaceAll(EM_DASH, '-'), 'utf8')
       onEdited(file)
     },
     { concurrency: FILES_WRITTEN_AT_ONCE }

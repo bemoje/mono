@@ -35,6 +35,23 @@ describe(findWindowsWordForDirectory.name, () => {
     expect(findWindowsWordForDirectory(files)).toEqual(['a.md:2', 'a.md:3', 'a.ts:1'])
   })
 
+  it('should pair the backticks of a line from its start', () => {
+    const lines = [
+      `\`a\`${WORD}\`b\``,
+      `a \` and \`${WORD}\``,
+      `\\\`${WORD}\\\``,
+      `\`\` \`${WORD}\` \`\``,
+      `\`a\`\`${WORD}\``,
+    ]
+    const files = [{ file: 'a.md', text: lines.join('\n') }]
+    expect(findWindowsWordForDirectory(files)).toEqual(['a.md:1', 'a.md:2', 'a.md:3', 'a.md:4', 'a.md:5'])
+  })
+
+  it('should pass a code span of any number of backticks that holds only the word', () => {
+    const text = `\`a\` \`${CAPITALIZED}\`, \`\`${WORD}\`\`, \\\\\`${WORD}\``
+    expect(findWindowsWordForDirectory([{ file: 'a.md', text }])).toEqual([])
+  })
+
   it('should pass another word that holds the letters', () => {
     const files = [{ file: 'scaffolder.ts', text: 'a Scaffolder' }]
     expect(findWindowsWordForDirectory(files)).toEqual([])

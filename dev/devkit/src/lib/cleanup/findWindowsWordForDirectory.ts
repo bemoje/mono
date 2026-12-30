@@ -7,8 +7,8 @@ import { indexTags } from '@bemoje/tags/indexTags'
 const WORD = ['fol', 'der'].join('')
 // Not where another word holds its letters
 const USE = new RegExp(`(?<!scaf)${WORD}`, 'i')
-// Alone in a code span: a Markdown file names the word there, without using it
-const MENTION = new RegExp(`\`${WORD}\``, 'gi')
+// An escaped character, a code span, or backticks that open none
+const MARKDOWN_PART = /\\.|(`+)(?!`)(.*?)(?<!`)\1(?!`)|`+/g
 
 /**
  * Where the repo says the Windows word for a directory: each path that holds it, and each line of a text, as the path
@@ -29,8 +29,15 @@ export function findWindowsWordForDirectory(files: readonly RepoText[]): string[
 function findPlaces({ file, text = '' }: RepoText): string[] {
   const isMarkdown = /\.mdx?$/i.test(file)
   const inText = text.split('\n').flatMap((line, index) => {
-    const used = isMarkdown ? line.replace(MENTION, '') : line
+    const used = isMarkdown ? dropMentions(line) : line
     return USE.test(used) ? [`${file}:${index + 1}`] : []
   })
   return USE.test(file) ? [file, ...inText] : inText
+}
+
+// A code span that holds only the word names it, without using it
+function dropMentions(line: string): string {
+  return line.replaceAll(MARKDOWN_PART, (part, _backticks, code?: string) => {
+    return code?.toLowerCase() === WORD ? ' ' : part
+  })
 }
