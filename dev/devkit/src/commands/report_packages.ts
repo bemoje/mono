@@ -39,7 +39,8 @@ export async function reportPackagesAction({
 }
 
 function groupByPackage(): Record<string, RangesOfPackage> {
-  const byPackage: Record<string, RangesOfPackage> = {}
+  // No prototype: a package can be named as a property of every object
+  const byPackage = Object.create(null) as Record<string, RangesOfPackage>
   for (const { name, range, workspace, field } of getDependencyRanges()) {
     const ranges = (byPackage[name] ??= {})
     ;(ranges[range] ??= []).push({ workspace, field })

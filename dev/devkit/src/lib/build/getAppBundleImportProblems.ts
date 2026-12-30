@@ -23,8 +23,8 @@ export function getAppBundleImportProblems(options: {
     unlisted: imported.filter((name) => {
       return (
         !isWorkspace(name) &&
-        !packageJson.dependencies?.[name] &&
-        !packageJson.peerDependencies?.[name] &&
+        !Object.hasOwn(packageJson.dependencies ?? {}, name) &&
+        !Object.hasOwn(packageJson.peerDependencies ?? {}, name) &&
         !optionalImports.includes(name)
       )
     }),

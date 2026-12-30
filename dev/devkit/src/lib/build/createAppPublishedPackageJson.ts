@@ -1,5 +1,5 @@
 import repo from '../../../../../repo.config.ts'
-import { AppBuiltFile } from './AppBuiltFile'
+import { AppBuiltFile } from '../../repo/workspaces/AppBuiltFile'
 import type { PackageJson } from 'type-fest'
 import type { Workspace } from '../../repo/workspaces/Workspace'
 import { findImportedWorkspace } from '../../repo/workspaces/findImportedWorkspace'

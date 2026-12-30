@@ -132,6 +132,16 @@ describe(createLibPublishedPackageJson.name, () => {
     expect(packageJson).not.toHaveProperty('peerDependenciesMeta')
   })
 
+  it('should name an import of a package that is only a property of every object', () => {
+    const { unlisted, packageJson } = createLibPublishedPackageJson({
+      workspace: b,
+      rootPackageJson: { name: 'root', dependencies: {} },
+      imported: ['constructor'],
+    })
+    expect(unlisted).toEqual(['constructor'])
+    expect(packageJson.dependencies).toEqual({})
+  })
+
   it('should name the built file of each side-effect entry in sideEffects', () => {
     const lib = workspace('libs/c', {
       name: '@fix/c',

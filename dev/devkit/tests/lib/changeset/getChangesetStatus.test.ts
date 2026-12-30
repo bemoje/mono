@@ -228,6 +228,43 @@ describe(getChangesetStatus.name, () => {
     ])
   })
 
+  it('should ask for a changeset for a changed file that devkit.build.copy names, however it is written', () => {
+    for (const entry of ['x.json', './x.json', './data/../x.json']) {
+      const packageJson = { version: '1.0.0', devkit: { build: { copy: [entry] } } }
+      vi.mocked(getWorkspaces).mockReturnValue([createTestWorkspace(WORKSPACE_NAME, 'apps/x', packageJson)])
+      vi.mocked(readChangesets).mockReturnValue(new Map())
+      vi.mocked(getSeenWhy).mockReturnValue(undefined)
+      vi.mocked(runProgramSync).mockImplementation(((_program: string, args: string[]) => {
+        const stdout = {
+          log: logOf([RELEASED]),
+          diff: 'apps/x/x.json',
+          show: JSON.stringify({ name: WORKSPACE_NAME, ...packageJson }),
+        }[args[0]]
+        return { stdout: stdout ?? '' }
+      }) as never)
+      const [row] = getChangesetStatus({ sharedBuildFiles: [] }).rows
+      expect(row).toMatchObject({ verdict: 'NEEDS A CHANGESET', unreleased: { ownFiles: ['x.json'] } })
+    }
+  })
+
+  it('should not ask git for a file that devkit.build.copy names outside the folder, and report it', () => {
+    const packageJson = { version: '1.0.0', devkit: { build: { copy: ['../x.json', '../../../x.json'] } } }
+    vi.mocked(getWorkspaces).mockReturnValue([createTestWorkspace(WORKSPACE_NAME, 'apps/x', packageJson)])
+    vi.mocked(readChangesets).mockReturnValue(new Map())
+    const asked: string[] = []
+    vi.mocked(runProgramSync).mockImplementation(((_program: string, args: string[]) => {
+      asked.push(...args)
+      return { stdout: '' }
+    }) as never)
+    const { problems } = getChangesetStatus({ sharedBuildFiles: [] })
+    expect(asked.join()).not.toContain('x.json')
+    expect(
+      problems.map(({ key }) => {
+        return key
+      })
+    ).toEqual(['devkit.build.copy', 'devkit.build.copy'])
+  })
+
   describe('of an app that carries a lib', () => {
     const APP_NAME = 'fix-app'
     const APP_FILE = 'apps/x/src/x.ts'

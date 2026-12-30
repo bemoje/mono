@@ -14,7 +14,7 @@ export function getHeldRangeWarnings(
   holds: Readonly<Record<string, DependencyHold>> = repo.holds
 ): string[] {
   return ranges.flatMap(({ workspace, name, range }) => {
-    const hold = holds[name]
+    const hold = Object.hasOwn(holds, name) ? holds[name] : undefined
     const lowest = hold && semver.validRange(range) ? semver.minVersion(range) : null
     return hold && lowest && semver.gte(lowest, semver.coerce(hold.below) ?? hold.below)
       ? [`${workspace}: ${name} ${range} is at or past the hold below ${hold.below}: ${hold.why}`]

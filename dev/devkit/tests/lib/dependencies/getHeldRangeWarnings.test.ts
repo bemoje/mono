@@ -38,6 +38,10 @@ describe(getHeldRangeWarnings.name, () => {
     ).toEqual([])
   })
 
+  it('should hold no package that is only a property of every object', () => {
+    expect(getHeldRangeWarnings([range('a', 'constructor', '^1.0.0')], holds)).toEqual([])
+  })
+
   it('should read the holds of repo.config.ts by default', () => {
     expect(getHeldRangeWarnings([range('a', '@types/node', '^26.0.0')])[0]).toContain('hold below 25')
   })

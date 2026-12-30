@@ -61,6 +61,16 @@ describe(getAppBundleExternals.name, () => {
     }
   })
 
+  it('should count as a dependency only what the package.json itself lists', () => {
+    const external = ['constructor', 'toString']
+    expect(getAppBundleExternals({ workspace: app, bundleDependencies: true, external })).toMatchObject({
+      external: [],
+      problems: external.map((name) => {
+        return problem(`"${name}" has to be listed in the dependencies of apps/app/package.json.`)
+      }),
+    })
+  })
+
   it('should take an app without dependencies', () => {
     expect(getAppBundleExternals({ workspace: lib })).toEqual({
       external: [],

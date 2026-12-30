@@ -44,6 +44,13 @@ describe(getMissingDependencyCommands.name, () => {
     ])
   })
 
+  it('should add a package that is only a property of every object', () => {
+    const lib = workspace('@fix/a', 'libs/a', { dependencies: {}, devDependencies: {} })
+    expect(typedOf(lib, { internal: [], external: { constructor: '^1.0.0' } }, yarn)).toEqual([
+      'yarn workspace @fix/a add constructor@^1.0.0',
+    ])
+  })
+
   it('should not add a workspace to itself when it imports itself by its name', () => {
     const lib = workspace('@fix/a', 'libs/a')
     expect(typedOf(lib, { internal: ['@fix/a', '@fix/a/sub'], external: {} }, yarn)).toEqual([])

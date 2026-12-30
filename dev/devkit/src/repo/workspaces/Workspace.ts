@@ -1,5 +1,7 @@
 import repo from '../../../../../repo.config.ts'
 import type { AppBuildOptions } from './AppBuildOptions'
+import { AppBuiltFile } from './AppBuiltFile'
+import { BUILD_RECORD_FILE } from './BUILD_RECORD_FILE'
 import type { BuiltKind } from './BuiltKind'
 import type { ConfigProblem } from '../config/ConfigProblem'
 import type { DevkitSettings } from './DevkitSettings'
@@ -8,8 +10,10 @@ import type { WorkspaceKind } from './WorkspaceKind'
 import type { WorkspacePackageJson } from './WorkspacePackageJson'
 import fs from 'fs-extra'
 import { getRepoRootDirpath } from './getRepoRootDirpath'
+import { isOutsideFolder } from '../files/isOutsideFolder'
 import { globSync } from 'glob'
 import { isSourceFile } from './isSourceFile'
+import { normalizePackagePath } from '../files/normalizePackagePath'
 import upath from 'upath'
 import { keysOf } from '@bemoje/iter/keysOf'
 import { filterKeys } from '@bemoje/iter/filterKeys'
@@ -234,15 +238,21 @@ export class Workspace {
           problem(`${BUILD}.${key}`, `${BUILD}.${key} has to be a list of strings.`)
         }
       }
-      if (checked.binAliases) {
-        checked.binAliases = checked.binAliases.filter((alias) => {
-          const why = whyNoBinAlias(alias, upath.basename(this.path))
+      // Each item of a list that may not be used is left out, and is a
+      // problem that says why
+      const leaveOut = (key: 'copy' | 'binAliases', whyNot: (item: string) => string | undefined) => {
+        checked[key] &&= checked[key].filter((item) => {
+          const why = whyNot(item)
           if (why) {
-            problem(`${BUILD}.binAliases`, `${BUILD}.binAliases: "${alias}" ${why}`)
+            problem(`${BUILD}.${key}`, `${BUILD}.${key}: "${item}" ${why}`)
           }
           return !why
         })
       }
+      leaveOut('copy', createWhyNotCopied(upath.basename(this.path)))
+      leaveOut('binAliases', (alias) => {
+        return whyNoBinAlias(alias, upath.basename(this.path))
+      })
       settings.build = checked
     }
     return { settings, problems }
@@ -268,7 +278,7 @@ export class Workspace {
         bundleDependencies: build.bundleDependencies ?? false,
         external: build.external ?? [],
         optionalImport: build.optionalImport ?? [],
-        copy: build.copy ?? [],
+        copy: (build.copy ?? []).map(normalizePackagePath),
         binAliases: build.binAliases ?? [],
       },
       problems: problems.filter(({ key }) => {
@@ -291,6 +301,43 @@ export class Workspace {
     return this.files().filter((filepath) => {
       return isSourceFile(filepath)
     })
+  }
+}
+
+// Says why an entry of the files to copy is not copied. Each entry it lets
+// through takes the file it lands on.
+function createWhyNotCopied(dirname: string): (entry: string) => string | undefined {
+  // In lower case: Windows and macOS keep two names that differ in case alone
+  // as one file
+  const written = new Set(
+    [
+      AppBuiltFile.bundle(dirname),
+      AppBuiltFile.sourceMap(dirname),
+      AppBuiltFile.bin(dirname),
+      repo.workspace.packageJson,
+      repo.workspace.readme,
+      BUILD_RECORD_FILE,
+    ].map((file) => {
+      return file.toLowerCase()
+    })
+  )
+  const taken = new Set<string>()
+  return (entry) => {
+    const path = normalizePackagePath(entry)
+    if (isOutsideFolder(path)) {
+      return "is not a relative path to a file inside the app's folder, so the build does not copy it."
+    }
+    const target = path.toLowerCase()
+    // What the build writes is in the build folder itself, so nothing can go
+    // under it either
+    if (written.has(target.split('/')[0])) {
+      return 'is where the build writes a file of its own, so the build does not copy it.'
+    }
+    if (taken.has(target)) {
+      return 'is the same file as an entry before it, so the build does not copy it twice.'
+    }
+    taken.add(target)
+    return
   }
 }
 

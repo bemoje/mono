@@ -34,7 +34,7 @@ export function getAppBundleExternals(options: {
   const valid = wanted.filter((name) => {
     const why = isWorkspace(name)
       ? `"${name}" is a workspace of this repo: it is always bundled, so it cannot be external.`
-      : dependencies[name]
+      : Object.hasOwn(dependencies, name)
         ? undefined
         : `"${name}" has to be listed in the dependencies of ${file}.`
     if (why) {

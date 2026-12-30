@@ -190,10 +190,59 @@ describe(Workspace.name, () => {
       ])
     })
 
+    it('should leave out a copied file that is not inside the folder of the app, with a problem, and keep the rest', () => {
+      const inside = ['x.json', '..x.json', '.x', './a/../b/c.json']
+      const outside = ['', '.', 'a/..', '..', '../x.json', './../x.json', 'a/../../x.json', '..\\x.json']
+      outside.push(
+        '/x.json',
+        '\\x.json',
+        '\\\\server\\share\\x.json',
+        'C:/x.json',
+        'c:\\x.json',
+        'C:x.json',
+        'a/../C:/x'
+      )
+      const { options, problems } = app({ build: { copy: [...inside, ...outside] } }).buildOptions
+      expect(options.copy).toEqual(['x.json', '..x.json', '.x', 'b/c.json'])
+      expect(problems).toEqual(
+        outside.map((entry) => {
+          return {
+            file: 'apps/app/package.json',
+            key: 'devkit.build.copy',
+            message: `apps/app/package.json (@fix/app): devkit.build.copy: "${entry}" is not a relative path to a file inside the app's folder, so the build does not copy it.`,
+          }
+        })
+      )
+    })
+
+    it('should leave out a copied file that lands where the build writes, or on the file of an entry before it', () => {
+      const kept = ['data/package.json', 'data/x.json', 'app.json']
+      const written = ['package.json', './README.md', 'readme.MD', 'app.cjs', 'app.cjs.map', 'App.mjs']
+      written.push('.build-record.json', 'package.json/x')
+      const twice = ['./data/x.json', 'Data/X.json']
+      const { options, problems } = app({ build: { copy: [...kept, ...written, ...twice] } }).buildOptions
+      expect(options.copy).toEqual(kept)
+      const problem = (entry: string, why: string) => {
+        return `apps/app/package.json (@fix/app): devkit.build.copy: "${entry}" ${why}`
+      }
+      expect(
+        problems.map(({ message }) => {
+          return message
+        })
+      ).toEqual([
+        ...written.map((entry) => {
+          return problem(entry, 'is where the build writes a file of its own, so the build does not copy it.')
+        }),
+        ...twice.map((entry) => {
+          return problem(entry, 'is the same file as an entry before it, so the build does not copy it twice.')
+        }),
+      ])
+    })
+
     it('should give the defaults for what is not set', () => {
       expect(createTestWorkspace('@fix/app', 'apps/app').buildOptions).toEqual({ options: none, problems: [] })
       expect(app({}).buildOptions.options).toEqual(none)
-      expect(app({ build: { copy: ['a.json'] } }).buildOptions.options).toEqual({ ...none, copy: ['a.json'] })
+      expect(app({ build: { copy: ['./a.json'] } }).buildOptions.options).toEqual({ ...none, copy: ['a.json'] })
     })
 
     it('should take the platform a workspace declares in the same field (platform reads it)', () => {

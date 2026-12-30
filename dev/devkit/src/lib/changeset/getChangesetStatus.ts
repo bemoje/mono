@@ -140,7 +140,7 @@ export function getChangesetStatus(options: {
     const buildOptions = workspace.buildOptions
     problems.push(...buildOptions.problems)
     const buildFiles = [...BUILD_FILES, ...buildOptions.options.copy].map((file) => {
-      return `${dir}/${file}`
+      return upath.join(dir, file)
     })
     const bundledPackageJsons = bundledLibs.map((lib) => {
       return lib.packageJsonPath
