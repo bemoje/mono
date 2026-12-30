@@ -44,4 +44,28 @@ describe(writeReports.name, () => {
     ])
     expect(logger.error.mock.calls).toEqual([['b: cannot read x.json']])
   })
+
+  it('should store no path of the checkout in any text of a report that was made', async () => {
+    const root = getRepoRootDirpath()
+    const windowsRoot = root.replaceAll('/', '\\')
+    vi.mocked(makeReport).mockResolvedValue({
+      rows: [
+        { file: `${windowsRoot}\\dev\\a.ts`, line: 1, held: null },
+        { file: `${root}/dev/a.ts`, line: 2, held: null },
+        { file: `TS2307: cannot find '${windowsRoot}\\dev\\a.ts' from here`, line: 3, held: null },
+      ],
+      note: `read from ${root}/dev`,
+    })
+
+    await writeReports([reportOf('a')], createRunContext({ logger: { log: vi.fn() } }).logger)
+
+    expect(vi.mocked(writeStoredReport).mock.lastCall![1]).toMatchObject({
+      rows: [
+        { file: 'dev\\a.ts', line: 1, held: null },
+        { file: 'dev/a.ts', line: 2, held: null },
+        { file: "TS2307: cannot find 'dev\\a.ts' from here", line: 3, held: null },
+      ],
+      note: 'read from dev',
+    })
+  })
 })

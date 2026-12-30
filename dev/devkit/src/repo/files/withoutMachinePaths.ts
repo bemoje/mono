@@ -6,8 +6,9 @@ const SEPARATOR = String.raw`[\\/]+`
 const FOLDER = String.raw`(?! )[^\\/\n\r"'<>|:*?]+(?<! )`
 const NAME_CHARACTER = String.raw`[^\\/\s"'<>|:*?(),;]`
 const DRIVE = String.raw`(?<![A-Za-z])[A-Za-z]:`
-// Where a path with no drive starts: not inside a URL or a relative path
-const START = String.raw`(?<![^\s"'\x60(\[{=,;<>|])`
+// Where a path with no drive starts: not inside a URL or a relative path, nor
+// after what a glob of the tags begins with
+const START = String.raw`(?<![^\s"'\x60(\[{=,;<>|])(?<!<(?:lib|workspace)>)`
 // Where the name of a folder ends
 const END = String.raw`(?![^\\/\s"'\x60:;,()<>|\]}])`
 

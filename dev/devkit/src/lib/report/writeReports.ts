@@ -1,6 +1,7 @@
 import type { ReportContent } from './ReportContent'
 import type { ReportDefinition } from './ReportDefinition'
 import type { RunContext } from '@bemoje/cli/RunContext'
+import type { StoredReport } from './StoredReport'
 import { getRepoRootDirpath } from '../../repo/workspaces/getRepoRootDirpath'
 import { makeReport } from './makeReport'
 import { readRepoState } from './readRepoState'
@@ -27,11 +28,12 @@ export async function writeReports(
   for (const { name, title } of reports) {
     const madeAt = new Date().toISOString()
     const started = performance.now()
-    const content = await makeContentOrError(name, root, logger)
+    const content = await makeContentOrError(name, logger)
     const tookMs = Math.round(performance.now() - started)
-    await writeStoredReport(root, { name, title, madeAt, tookMs, ...state, ...content })
-    if ('error' in content) {
-      logger.error(`${name}: ${content.error}`)
+    const report = withoutMachinePathsIn({ name, title, madeAt, tookMs, ...state, ...content }, root)
+    await writeStoredReport(root, report)
+    if ('error' in report) {
+      logger.error(`${name}: ${report.error}`)
       failed.push(name)
     } else {
       logger.log(`${storedReportPath(name)} ${(tookMs / 1000).toFixed(1)} s`)
@@ -42,13 +44,20 @@ export async function writeReports(
 
 async function makeContentOrError(
   name: string,
-  root: string,
   logger: RunContext['logger']
 ): Promise<ReportContent | { error: string }> {
   // Every error is taken: whatever makes one report fail, its file says it
   try {
     return await makeReport(name, logger)
   } catch (error) {
-    return { error: withoutMachinePaths(stripVTControlCharacters(toError(error).message), root) }
+    return { error: stripVTControlCharacters(toError(error).message) }
   }
+}
+
+// The site shows what the file holds, so every text in it is cleaned, at any
+// depth
+function withoutMachinePathsIn(report: StoredReport, root: string): StoredReport {
+  return JSON.parse(JSON.stringify(report), (_key, value: unknown) => {
+    return typeof value === 'string' ? withoutMachinePaths(value, root) : value
+  })
 }

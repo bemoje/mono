@@ -67,6 +67,7 @@ describe(withoutMachinePaths.name, () => {
     'request to http://127.0.0.1:9/linkedin-resume failed, at node:internal/process/task_queues:91:21',
     'see https://example.com/a/b and dev/devkit/src/main.ts, or ../x.ts and ./y/z.ts',
     'and/or 1 / 2 in /tmp',
+    '<lib>/src/*/** !<lib>/src/types/* <workspace>/tests/**',
   ])('should leave a text with no path of the machine as it is: %s', (text) => {
     expect(shown(text)).toBe(text)
   })
