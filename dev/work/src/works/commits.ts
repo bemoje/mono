@@ -56,7 +56,7 @@ export type Commit = {
   readonly placed?: true
   readonly files: readonly string[]
   readonly merge: boolean
-  /** The merge commits that have it as first parent (a `git merge dev` made in its worktree): none a child commit. */
+  /** The merge commits that have it as first parent (a `git merge origin/dev` in its worktree): none a child commit. */
   readonly merges?: readonly string[]
 }
 

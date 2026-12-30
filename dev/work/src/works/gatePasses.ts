@@ -65,8 +65,8 @@ export function headsOfPasses(
 
 /**
  * Whether the pass ran on the commit, on a merge commit that has it as first parent (the gate again after `git merge
- * dev`), or on its first parent before it was made: at the second, as git keeps a commit's time, so a commit made in
- * the second its gate passed counts.
+ * origin/dev`), or on its first parent before it was made: at the second, as git keeps a commit's time, so a commit
+ * made in the second its gate passed counts.
  */
 function isPassOf(pass: GatePass, commit: Commit): boolean {
   return (
