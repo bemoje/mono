@@ -1,5 +1,4 @@
 import repo from '../../../../../repo.config.ts'
-import { REPO_GLOBS_BY_ROOT } from './REPO_GLOBS_BY_ROOT'
 import type { RepoGlobs } from './RepoGlobs'
 import type { RepoTag } from './RepoTag'
 import { TEST_CONFIG_PATHS } from './TEST_CONFIG_PATHS'
@@ -13,17 +12,20 @@ import { listRepoFiles } from '../files/listRepoFiles'
 import { readTestReads } from './readTestReads'
 import { getRepoRootDirpath } from '../workspaces/getRepoRootDirpath'
 
+// Made once in a process, which is one run
+const GLOBS_BY_ROOT = new Map<string, RepoGlobs>()
+
 /**
  * Makes the globs of the commands of the repo from what it says, once for its root, and keeps them for the rest of the
  * run. Git is not asked, unless a query has no globs.
  */
 export async function loadRepoGlobs(): Promise<RepoGlobs> {
   const root = getRepoRootDirpath()
-  const done = REPO_GLOBS_BY_ROOT.get(root)
+  const done = GLOBS_BY_ROOT.get(root)
   if (done) {
     return done
   }
-  const tags = getRepoTags(repo)
+  const tags = getRepoTags()
   const problems = [...tags.problems]
   const { tools } = repo
 
@@ -44,9 +46,9 @@ export async function loadRepoGlobs(): Promise<RepoGlobs> {
       })
     ) {
       problems.push({
-        file: repo.paths.repoConfig,
+        file: repo.root.repoConfig,
         key,
-        message: `${repo.paths.repoConfig}: devkit asks the files of ${formatTagQuery(query)} as globs, and there are none (${globs.reason}). It takes the files as they are when the run starts. Declare a tag that says them with globs.`,
+        message: `${repo.root.repoConfig}: devkit asks the files of ${formatTagQuery(query)} as globs, and there are none (${globs.reason}). It takes the files as they are when the run starts. Declare a tag that says them with globs.`,
       })
     }
     index ??= indexTags(tags.tags, listRepoFiles())
@@ -59,7 +61,7 @@ export async function loadRepoGlobs(): Promise<RepoGlobs> {
     })
   )
   const gitIgnored = not(globsOf('ignored'))
-  const testFiles = globsOf(...tools.vitest.tests)
+  const testFiles = globsOf(...tools.vitest.files)
   const testReads = await readTestReads(testFiles, notTests, gitIgnored)
   problems.push(...testReads.problems)
   const globs: RepoGlobs = {
@@ -75,7 +77,7 @@ export async function loadRepoGlobs(): Promise<RepoGlobs> {
     testReads: testReads.testReads,
     problems,
   }
-  REPO_GLOBS_BY_ROOT.set(root, globs)
+  GLOBS_BY_ROOT.set(root, globs)
   return globs
 }
 

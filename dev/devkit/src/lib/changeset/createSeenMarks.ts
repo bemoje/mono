@@ -1,3 +1,4 @@
+import repo from '../../../../../repo.config.ts'
 import type { ChangesetStatusRow } from './ChangesetStatusRow'
 import type { SeenMarks } from './SeenMarks'
 import { getSeenWhy } from './getSeenWhy'
@@ -31,7 +32,7 @@ export function createSeenMarks(input: {
     const { versionCommit, changedFiles, packageFields, bundled } = row.unreleased
     if (packageFields.length || bundled.length) {
       refusals.push(
-        `${name}: package.json or a carried lib changed too, which a mark does not hold: write a changeset`
+        `${name}: ${repo.workspace.packageJson} or a carried lib changed too, which a mark does not hold: write a changeset`
       )
       continue
     }

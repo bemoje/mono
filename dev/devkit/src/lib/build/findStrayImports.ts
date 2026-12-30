@@ -8,7 +8,7 @@ import upath from 'upath'
 // What stands in front of the path of a file that a plugin of the bundler
 // loads. A drive is one letter.
 const NAMESPACE = /^\(?[\w-]{2,}\)?:/
-const PACKAGES = repo.paths.nodeModules
+const PACKAGES = repo.root.nodeModules
 
 /**
  * The imports by which a bundle took in a file that it may not hold, a line each. It may hold the files of its

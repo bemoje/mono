@@ -1,9 +1,7 @@
 import { findLinks } from '../../../yarn.plugin.ts'
 import fs from 'node:fs'
 import { pathToFileURL } from 'node:url'
-
-// Vite writes the config of vitest there to load it, before a plugin runs
-const VITE_TEMP = 'node_modules/.vite-temp'
+import repo from '../../../repo.config.ts'
 
 // The entry of `yarn vitest`: vitest itself, loaded from the repo root as it is
 // written on disk. Started from a path written in another case (`c:/` for
@@ -14,11 +12,13 @@ const VITE_TEMP = 'node_modules/.vite-temp'
 // Node runs this file without tsx, whose `--import` the workers of vitest would
 // inherit.
 process.chdir(fs.realpathSync.native(process.cwd()))
-const [link] = findLinks(process.cwd(), [VITE_TEMP])
+// Vite writes the config of vitest in one of them to load it, before a plugin
+// runs
+const [link] = findLinks(process.cwd(), repo.root.installedCaches)
 if (link) {
   console.error(`${link} is a link, and vitest writes nothing through one: remove the link, and run this again.`)
   process.exitCode = 1
 } else {
   // eslint-disable-next-line no-restricted-syntax -- a literal is resolved from this file, whose path keeps the case it was started with
-  await import(pathToFileURL('node_modules/vitest/vitest.mjs').href)
+  await import(pathToFileURL(`${repo.root.nodeModules}/vitest/vitest.mjs`).href)
 }

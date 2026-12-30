@@ -1,11 +1,15 @@
 import { getRepoRootDirpath } from '../../repo/workspaces/getRepoRootDirpath'
+import repo from '../../../../../repo.config.ts'
 import { runYarn } from '@bemoje/run/runYarn'
 
-/** Typechecks the repo, `.vue` files included (`vue-tsc -p tsconfig.json --noEmit`), in the repo root. */
+/** Typechecks each project that the repo config names, with the checker it names, in the repo root. */
 export async function typecheckRepo() {
-  return await runYarn(['vue-tsc', ...'-p tsconfig.json'.split(' '), '--noEmit'], {
-    cwd: getRepoRootDirpath(),
-    stderr: 'inherit',
-    stdout: 'inherit',
-  })
+  const { checker, projects } = repo.tools.typescript
+  for (const project of projects) {
+    await runYarn([checker, '-p', project, '--noEmit'], {
+      cwd: getRepoRootDirpath(),
+      stderr: 'inherit',
+      stdout: 'inherit',
+    })
+  }
 }

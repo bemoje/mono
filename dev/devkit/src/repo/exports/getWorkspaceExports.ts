@@ -37,7 +37,7 @@ export function getWorkspaceExports(
     return fs.existsSync(workspace.absolute(entryOf(workspace)))
   })
 
-  const tsConfigPath = upath.join(upath.resolve(getRepoRootDirpath()), repo.paths.tsconfig)
+  const tsConfigPath = upath.join(upath.resolve(getRepoRootDirpath()), repo.root.tsconfig)
   const options = fs.existsSync(tsConfigPath)
     ? ts.getParsedCommandLineOfConfigFile(
         tsConfigPath,

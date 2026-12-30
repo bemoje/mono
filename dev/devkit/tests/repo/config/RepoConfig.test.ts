@@ -18,6 +18,10 @@ describe('repo.config.ts', () => {
       expect(filesOf(['nope'])).toEqual(['nope'])
     })
 
+    it.todo(
+      'should fail to typecheck in the files of vitest, and not for a tag it declares or one that devkit provides'
+    )
+
     it('should fail to typecheck in configuredBy, and not for a tag it declares or one that devkit provides', () => {
       expect(configuredByOf(['a', 'lib'])).toEqual(['a', 'lib'])
       // @ts-expect-error nope is declared by no tag, and devkit provides none of that name

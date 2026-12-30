@@ -1,6 +1,6 @@
 import repo from '../../../../../repo.config.ts'
 
-const NODE_MODULES = `${repo.paths.nodeModules}/`
+const NODE_MODULES = `${repo.root.nodeModules}/`
 
 /**
  * Cuts the path of a file of an installed package at its last node_modules folder: what comes before that folder, the

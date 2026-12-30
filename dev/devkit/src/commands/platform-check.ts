@@ -37,7 +37,7 @@ export async function platformCheckAction({
     return problem.message
   })
   const publicDev = getPublicDevWorkspaces().map((workspace) => {
-    return `${workspace.packageJsonPath}: a workspace of ${repo.kinds.dev}/ is never published, so its package.json says "private": true.`
+    return `${workspace.packageJsonPath}: a workspace of ${repo.kinds.dev}/ is never published, so its ${repo.workspace.packageJson} says "private": true.`
   })
   const { report, warnings, failing } = describeLibPlatforms(workspaces, tiesOf)
   if (invalid.length || ofFiles.length || publicDev.length || failing.length) {
@@ -62,7 +62,7 @@ export async function platformCheckAction({
   }
   if (ofFiles.length) {
     failures.push(
-      `${ofFiles.length} problem${ofFiles.length === 1 ? '' : 's'} of the tags of repo.config.ts: a file git is not to hold, or a place with no file.`
+      `${ofFiles.length} problem${ofFiles.length === 1 ? '' : 's'} of the tags of ${repo.root.repoConfig}: a file git is not to hold, or a place with no file.`
     )
   }
   for (const message of publicDev) {

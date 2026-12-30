@@ -1,6 +1,6 @@
 {
   "js/ts.preferences.autoImportSpecifierExcludeRegexes": [
-    "^(libs|apps|node_modules)/"
+    "^(libs|apps|dev|node_modules)/"
   ],
   "multiCommand.commands": {
     // type text

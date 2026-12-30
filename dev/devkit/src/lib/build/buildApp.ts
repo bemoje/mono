@@ -202,7 +202,7 @@ export async function buildApp(
   }
   if (unlisted.length) {
     fail(
-      `The bundle imports ${unlisted.join(', ')}, which the published package.json does not list: add ${unlisted.length > 1 ? 'them' : 'it'} to the dependencies of ${workspace.path}/package.json, or bundle ${unlisted.length > 1 ? 'them' : 'it'}. For a package that is imported only where it happens to be installed: "devkit": { "build": { "optionalImport": [...] } } in that package.json.`
+      `The bundle imports ${unlisted.join(', ')}, which the published ${repo.workspace.packageJson} does not list: add ${unlisted.length > 1 ? 'them' : 'it'} to the dependencies of ${workspace.packageJsonPath}, or bundle ${unlisted.length > 1 ? 'them' : 'it'}. For a package that is imported only where it happens to be installed: "devkit": { "build": { "optionalImport": [...] } } in that ${repo.workspace.packageJson}.`
     )
   }
   if (notBundled.length || unlisted.length) {

@@ -19,6 +19,6 @@ describe(clearCachesAction.name, () => {
 
   it('should delete the cache folder that repo.config.ts names, and nothing else', async () => {
     await clearCachesAction()
-    expect(fs.remove).toHaveBeenCalledExactlyOnceWith(upath.resolve(repo.paths.cache))
+    expect(fs.remove).toHaveBeenCalledExactlyOnceWith(upath.resolve(repo.root.cache))
   })
 })

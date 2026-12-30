@@ -16,7 +16,7 @@ import { getWorkspaces } from '../workspaces/getWorkspaces'
 import { splitNodeModulesPath } from '../packages/splitNodeModulesPath'
 import upath from 'upath'
 
-const NODE_MODULES = `${repo.paths.nodeModules}/`
+const NODE_MODULES = `${repo.root.nodeModules}/`
 
 /**
  * Analyzes which files import what, using dependency-cruiser, and returns it as a graph of plain data.
@@ -43,7 +43,7 @@ export async function createDependencyGraph(options: CreateDependencyGraphOption
   }
 
   const excludedPrefixes = getExcludedPrefixes(options)
-  const tsConfigPath = upath.join(root, repo.paths.tsconfig)
+  const tsConfigPath = upath.join(root, repo.root.tsconfig)
   const hasTsConfig = fs.existsSync(tsConfigPath)
 
   const modules = await cruiseImports({
@@ -61,7 +61,7 @@ export async function createDependencyGraph(options: CreateDependencyGraphOption
           ...(excludedPrefixes.length
             ? [`^(?!.*${NODE_MODULES}).*[.](${excludedPrefixes.join('|')})[.][^/]+$`]
             : []),
-          `^(?!.*${NODE_MODULES}).*(^|/)(${repo.workspace.build}|${repo.paths.dist})/`,
+          `^(?!.*${NODE_MODULES}).*(^|/)(${repo.workspace.build}|${repo.root.dist})/`,
         ],
       },
       ...(hasTsConfig && { tsConfig: { fileName: tsConfigPath } }),

@@ -17,10 +17,10 @@ import { workspacePatternsOf } from './workspacePatternsOf'
  */
 export function getWorkspaceDirpaths(): string[] {
   const root = getRepoRootDirpath()
-  const packageJsonPath = upath.join(root, repo.paths.packageJson)
+  const packageJsonPath = upath.join(root, repo.root.packageJson)
   const packageJson = fs.readJsonSync(packageJsonPath) as PackageJson
   if (!packageJson.workspaces) {
-    throw new Error(`Root package.json missing 'workspaces' field: ${packageJsonPath}`)
+    throw new Error(`Root ${repo.root.packageJson} missing 'workspaces' field: ${packageJsonPath}`)
   }
   return workspacePatternsOf(packageJson)
     .flatMap((pattern) => {

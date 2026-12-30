@@ -20,13 +20,13 @@ export const getRepoRootDirpath = memoize(
   ) => {
     return (function recurse(dirpath: string): string {
       dirpath = upath.normalizeSafe(dirpath)
-      const pkgpath = upath.joinSafe(dirpath, repo.paths.packageJson)
+      const pkgpath = upath.joinSafe(dirpath, repo.root.packageJson)
       if (fs.existsSync(pkgpath) && workspacePatternsOf(fs.readJsonSync(pkgpath, { throws: false })).length) {
         return dirpath
       }
       const parent = upath.dirname(dirpath)
       if (parent === dirpath) {
-        throw new Error(`No package.json with "workspaces" in ${fspath} or in a directory above it.`)
+        throw new Error(`No ${repo.root.packageJson} with "workspaces" in ${fspath} or in a directory above it.`)
       }
       return recurse(parent)
     })(fspath)

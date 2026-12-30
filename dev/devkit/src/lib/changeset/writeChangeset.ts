@@ -17,7 +17,7 @@ export function writeChangeset(
   now: Date = new Date()
 ): string {
   const time = now.toISOString().slice(0, 19).replaceAll(/[-:T]/g, '')
-  const file = `${repo.paths.changesets}/${prefix}-${time}.md`
+  const file = `${repo.root.changesets}/${prefix}-${time}.md`
   fs.outputFileSync(
     resolveWritable(getRepoRootDirpath(), file),
     `---\n${names

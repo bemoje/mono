@@ -73,8 +73,8 @@ describe('yarn.plugin.ts', () => {
 
   it('should be named in the config of yarn', () => {
     vi.restoreAllMocks()
-    const yarnrc = fsExtra.readFileSync(upath.join(getRepoRootDirpath(), repo.paths.yarnrc), 'utf8')
-    expect(yarnrc).toContain(`- path: ./${repo.paths.yarnPlugin}\n`)
+    const yarnrc = fsExtra.readFileSync(upath.join(getRepoRootDirpath(), repo.root.yarnrc), 'utf8')
+    expect(yarnrc).toContain(`- path: ./${repo.root.yarnPlugin}\n`)
   })
 
   it('should take the require of yarn', () => {

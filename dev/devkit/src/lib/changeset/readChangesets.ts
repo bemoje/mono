@@ -11,7 +11,7 @@ import { getOrCreate } from '@bemoje/object/getOrCreate'
  */
 export function readChangesets(): Map<string, ChangesetNaming[]> {
   const root = getRepoRootDirpath()
-  const dir = upath.join(root, repo.paths.changesets)
+  const dir = upath.join(root, repo.root.changesets)
   const changesets = new Map<string, ChangesetNaming[]>()
   const files = (fs.existsSync(dir) ? fs.readdirSync(dir).sort() : []).filter((file) => {
     return file.endsWith('.md') && file !== repo.workspace.readme
@@ -26,7 +26,7 @@ export function readChangesets(): Map<string, ChangesetNaming[]> {
   let commit = ''
   const { stdout: log } = runProgramSync(
     'git',
-    ['log', '--diff-filter=A', '--format=commit %H', '--name-only', '--', repo.paths.changesets],
+    ['log', '--diff-filter=A', '--format=commit %H', '--name-only', '--', repo.root.changesets],
     { cwd: root }
   )
   for (const line of log.split(/\r?\n/).filter(Boolean)) {
@@ -39,7 +39,7 @@ export function readChangesets(): Map<string, ChangesetNaming[]> {
 
   for (const file of files) {
     const header = fs.readFileSync(upath.join(dir, file), 'utf8').match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1] ?? ''
-    const added = addedBy.get(`${repo.paths.changesets}/${file}`) ?? ''
+    const added = addedBy.get(`${repo.root.changesets}/${file}`) ?? ''
     for (const [, name, bump] of header.matchAll(/^['"]?([^'":\s]+)['"]?\s*:\s*(patch|minor|major)\s*$/gm)) {
       getOrCreate(changesets, name, () => {
         return []

@@ -1,3 +1,4 @@
+import repo from '../../../../repo.config.ts'
 import { CheckFailedError } from '../lib/CheckFailedError'
 import type { DevkitCommands } from '../lib/DevkitCommands'
 import type { RunContextOf } from '@bemoje/cli/RunContextOf'
@@ -8,7 +9,7 @@ import { getWorkspaces } from '../repo/workspaces/getWorkspaces'
 import { runGit } from '../lib/test/runGit'
 
 const HOW_TO_MEND = [
-  'Write .changeset/<what-changed>.md for what changed,',
+  `Write ${repo.root.changesets}/<what-changed>.md for what changed,`,
   'run `yarn dk changeset rebundle` for an app that only bundles a changed lib,',
   'or `yarn dk changeset seen <workspaces...> --why "<one line>"` for a change that alters nothing published.',
 ].join(' ')

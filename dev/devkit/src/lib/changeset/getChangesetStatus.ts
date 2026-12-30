@@ -267,12 +267,12 @@ export function getChangesetStatus(options: {
       ? lines(git('diff', '--name-only', commit, '--', ...options.sharedBuildFiles))
       : []
     const before = packageJsonAt(commit, '.')
-    const now = fs.readJsonSync(upath.join(root, repo.paths.packageJson)) as PackageJson
+    const now = fs.readJsonSync(upath.join(root, repo.root.packageJson)) as PackageJson
     const fields = SHARED_ROOT_FIELDS.filter((field) => {
       return comparable(before?.[field]) !== comparable(now[field])
     })
     if (fields.length) {
-      changed.push(`${repo.paths.packageJson} (${fields.join(', ')})`)
+      changed.push(`${repo.root.packageJson} (${fields.join(', ')})`)
     }
     shared = changed.length ? { commit, changed } : undefined
   }

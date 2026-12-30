@@ -18,14 +18,16 @@ vi.mock('../../../src/repo/config/readIgnoreFileGlobs', () => {
 })
 
 describe(getRepoTags.name, () => {
+  it.todo('should have every tag of repo.config.ts and every tag that devkit provides, and take no config')
+
   it('should give globs and no problems for the vitest tests and coverage tags of repo.config.ts', () => {
     vi.mocked(getWorkspaces).mockReturnValue([
       createTestWorkspace('@fix/a', 'libs/a'),
       createTestWorkspace('@fix/app', 'apps/app'),
     ])
-    const { tags, problems } = getRepoTags(repo)
+    const { tags, problems } = getRepoTags()
     expect(problems).toEqual([])
-    expect(globsOf(tags, ...repo.tools.vitest.tests).ok).toBe(true)
+    expect(globsOf(tags, ...repo.tools.vitest.files).ok).toBe(true)
     expect(globsOf(tags, ...repo.tools.vitest.coverage).ok).toBe(true)
   })
 })

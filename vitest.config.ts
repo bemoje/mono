@@ -33,22 +33,24 @@ function getRepoRoot() {
 // The globs of a query of the tags, as vitest takes them. A query that has no
 // globs is an error: vitest cannot run on a list it does not have. Declare a
 // tag that says it with globs.
-function globsOfQuery(query: typeof repo.tools.vitest.tests | typeof repo.tools.vitest.coverage): {
+function globsOfQuery(query: typeof repo.tools.vitest.files | typeof repo.tools.vitest.coverage): {
   include: string[]
   exclude: string[]
 } {
-  const globs = globsOf(getRepoTags(repo).tags, ...query)
+  const globs = globsOf(getRepoTags().tags, ...query)
   if (!globs.ok) {
-    throw new Error(`vitest.config.ts: the files of tools.vitest in repo.config.ts have no globs: ${globs.reason}`)
+    throw new Error(
+      `${repo.root.vitestConfig}: the files of tools.vitest in ${repo.root.repoConfig} have no globs: ${globs.reason}`
+    )
   }
   return { include: [...globs.include], exclude: [...globs.exclude] }
 }
 
-const tests = globsOfQuery(repo.tools.vitest.tests)
+const tests = globsOfQuery(repo.tools.vitest.files)
 const coverage = globsOfQuery(repo.tools.vitest.coverage)
 
 export default defineConfig({
-  cacheDir: repo.paths.caches.vitest,
+  cacheDir: repo.root.caches.vitest,
   plugins: [createVitestGuardPlugin()],
   // The path aliases of the TypeScript config, which lead from a lib's name to
   // its source: vite reads them itself
@@ -81,7 +83,7 @@ export default defineConfig({
       reporter: ['html', 'json', 'text-summary'],
       include: coverage.include,
       exclude: coverage.exclude,
-      reportsDirectory: repo.paths.coverage,
+      reportsDirectory: repo.root.coverage,
     },
   },
 })

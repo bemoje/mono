@@ -22,7 +22,7 @@ import vueParser from 'vue-eslint-parser'
 // ESLint a glob names a folder at any depth only with `**/` in front: `*.ts` is
 // the TypeScript files of the root folder alone.
 
-const { tags, placeholders } = getRepoTags(repo)
+const { tags, placeholders } = getRepoTags()
 
 // The globs of a query of the tags that a config block takes as the files it
 // holds for or leaves out. Only a query that leaves out nothing has them; any
@@ -31,7 +31,9 @@ function filesOf(...query: TagQuery<(typeof tags.names)[number]>[]): string[] {
   const globs = globsOf(tags, ...query)
   if (!globs.ok || globs.exclude.length) {
     const reason = globs.ok ? `it leaves out ${globs.exclude.join(' ')}` : globs.reason
-    throw new Error(`eslint.config.ts: the files of ${formatTagQuery(query)} are no list of globs: ${reason}`)
+    throw new Error(
+      `${repo.root.eslintConfig}: the files of ${formatTagQuery(query)} are no list of globs: ${reason}`
+    )
   }
   return [...globs.include]
 }
@@ -112,7 +114,7 @@ const EXAMPLE_NAMED_FILES = [
 const NO_COMMENT_RULES = [
   `${EVERY_WORKSPACE}/${repo.workspace.tests}/**`,
   `${EVERY_WORKSPACE}/${repo.workspace.examples}/**`,
-  `${repo.kinds.dev}/playground/*/**`,
+  `${repo.root.playground}/*/**`,
 ]
 
 // What a comment may name, as no rename in this repo can make it false: a
@@ -136,11 +138,11 @@ const ALLOWED_IN_COMMENTS = [
   'VSCode',
   'cmd.exe',
   'macOS',
-  'node_modules',
-  'package.json',
   'pdf.js',
-  'tsconfig.json',
-  'yarn.lock',
+  repo.root.nodeModules,
+  repo.root.packageJson,
+  repo.root.tsconfig,
+  repo.root.lockfile,
 ]
 
 // What a path of this repo is known by in a comment, where its shape does not
@@ -148,10 +150,10 @@ const ALLOWED_IN_COMMENTS = [
 const OWN_NAMES = {
   folders: [
     ...Object.values(repo.kinds),
-    repo.paths.githooks,
-    repo.paths.changesets,
-    repo.paths.dist,
-    repo.paths.cache,
+    repo.root.githooks,
+    repo.root.changesets,
+    repo.root.dist,
+    repo.root.cache,
   ],
   scope: '@bemoje',
 }
@@ -168,7 +170,7 @@ const REPO_BOUNDARY =
 
 const REPO_CONFIG_IMPORT = {
   regex: String.raw`(^|/)repo\.config(\.ts)?$`,
-  message: 'Only devkit and the configs of the root import repo.config.ts.',
+  message: `Only devkit and the configs of the root import ${repo.root.repoConfig}.`,
 }
 
 const NO_DEV_IMPORT = `A lib or an app imports nothing of a workspace of ${repo.kinds.dev}/, which runs from its source and is never published.`
@@ -189,6 +191,30 @@ const COMPUTED_IMPORT = {
   message:
     'import() takes a string literal here: the import graph that selects the tests cannot follow a computed path. Where it has to be computed, say why in an eslint-disable comment.',
 }
+
+// The text of code, but for the module an import names, which is a literal
+const TEXTS = [
+  ':not(ImportDeclaration, ImportExpression, ExportNamedDeclaration, ExportAllDeclaration, TSImportType) > Literal[value=%]',
+  'TemplateElement[value.raw=%]',
+]
+
+// A name of the root, written where the repo's config is to be read. A name of
+// letters alone is left out: it is too often another word.
+const ROOT_NAMES_AS_TEXT = pathsIn(repo.root)
+  .filter(({ path }) => {
+    return !/^[a-z]+$/i.test(path)
+  })
+  .flatMap(({ key, path }) => {
+    const wholeName = String.raw`/(?<![\w.@-])${RegExp.escape(path)}(?![\w-]|\.\w)/`
+    return TEXTS.map((selector) => {
+      return {
+        selector: selector.replace('%', () => {
+          return wholeName
+        }),
+        message: `${path} is a name that ${repo.root.repoConfig} holds: read root.${key} of it, or what it has for a workspace.`,
+      }
+    })
+  })
 
 // Errors, with the options they have by default
 const UNICORN_ERRORS = [
@@ -250,7 +276,9 @@ const UNICORN_ERRORS = [
 // The query of ESLint's files in the repo's config says what it leaves out
 const eslintFiles = globsOf(tags, ...repo.tools.eslint.files)
 if (!eslintFiles.ok) {
-  throw new Error(`eslint.config.ts: tools.eslint.files of repo.config.ts has no globs: ${eslintFiles.reason}`)
+  throw new Error(
+    `${repo.root.eslintConfig}: tools.eslint.files of ${repo.root.repoConfig} has no globs: ${eslintFiles.reason}`
+  )
 }
 
 export default defineConfig([
@@ -269,7 +297,7 @@ export default defineConfig([
       globals: { ...globals.node },
       // The .vue files too: one TypeScript program serves every file, whichever
       // is parsed first
-      parserOptions: { project: `./${repo.paths.tsconfig}`, extraFileExtensions: ['.vue'] },
+      parserOptions: { project: `./${repo.root.tsconfig}`, extraFileExtensions: ['.vue'] },
     },
   },
 
@@ -344,6 +372,17 @@ export default defineConfig([
     ignores: PLAYGROUND_FILES,
     rules: {
       'no-restricted-syntax': ['error', COMPUTED_IMPORT],
+    },
+  },
+
+  {
+    // A later block replaces the options of a rule, so the ban on a computed
+    // import is here again.
+    name: 'mono/root-names',
+    files: ['dev/devkit/src/**/*.ts', '*.ts'],
+    ignores: [repo.root.repoConfig],
+    rules: {
+      'no-restricted-syntax': ['error', COMPUTED_IMPORT, ...ROOT_NAMES_AS_TEXT],
     },
   },
 
@@ -616,6 +655,14 @@ export default defineConfig([
     },
   },
 ])
+
+// Each path in a part of the repo's config, with its key
+function pathsIn(part: object, prefix = ''): { key: string; path: string }[] {
+  return Object.entries(part).flatMap(([name, value]: [string, string | object]) => {
+    const key = `${prefix}${name}`
+    return typeof value === 'string' ? [{ key, path: value }] : pathsIn(value, `${key}.`)
+  })
+}
 
 // The code in the globs, as ESLint takes it: globs in one array all must match
 function codeIn(globs: string[], codeGlobs: string[]): string[][] {

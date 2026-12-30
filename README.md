@@ -15,7 +15,7 @@ TypeScript utility libraries and CLI apps monorepo. The public ones are publishe
 - **Docs**: [TSDoc](#tsdoc) is minimal; a README holds what a developer needs ([README files](#readme-files)).
 - **A new dependency**: first check whether a lib of the repo has it ([New dependencies](#new-dependencies)).
 - **What a file is**: its tags, from `yarn dk report tags` or `yarn dk report files` ([Asking the tags](#asking-the-tags)).
-- **Config**: [`repo.config.ts`](/repo.config.ts) is the one place: the layout, the tags, the holds and the files each tool runs on ([Config](#config)).
+- **Config**: [`repo.config.ts`](/repo.config.ts) is the one place of every path, name and glob: where things are, how a file is named, what a file is, what each tool works on, which dependencies are held ([Config](#config)). ESLint refuses a literal of one.
 
 ## Table of Contents
 
@@ -79,7 +79,7 @@ The scripts of the root [`package.json`](/package.json), beside the [gates](#gat
 - `yarn prepush`, before a push: `precommit` with the install, the [examples](#tsdoc) that the changes affect (it writes the links to them), the READMEs, knip, the search for dead files (a file that nothing uses but its own tests), the platform check and the search for tests that are not written yet (`it.todo`), and the tests that the changes affect: on `dev` and `main` those since the last push, on any other branch all that its pull request brings into `dev`, pushed or not (since the commit it has in common with `origin/dev`). With no upstream, or no `origin/dev`, every test runs.
 - `yarn prepublish`, before a release, once `prepush` passes: `prepush` with the caches cleared, all the examples, and all the tests, with coverage.
 
-Each gate is a bash script of [`scripts/`](/scripts) with the exact list, one step a line: [`precommit.sh`](/scripts/precommit.sh), [`prepush.sh`](/scripts/prepush.sh), [`prepublish.sh`](/scripts/prepublish.sh). So a gate needs bash, which [Git for Windows](https://gitforwindows.org/) gives. `yarn precommit` runs its script through [`yarn work gate precommit`](/dev/work#commands), and so for the others: the same flags, output and exit code, and the run is recorded, so the site of the work app shows a gate that runs. A gate runs its steps in order with `yarn dk run`, stopping at the first that fails: first those that rewrite files (each fixes what it can; there is no `--fix`), then those that only check. It takes the tree between the two and fails, naming the files, when the tree differs at the end; a step that rewrites goes in the first run.
+Each gate is a bash script of [`scripts/`](/scripts) with the exact list, one step a line: [`precommit.sh`](/scripts/precommit.sh), [`prepush.sh`](/scripts/prepush.sh), [`prepublish.sh`](/scripts/prepublish.sh). So a gate needs bash, which [Git for Windows](https://gitforwindows.org/) gives. `yarn precommit` runs its script through [`yarn work gate`](/dev/work#commands), and so for the others: the same flags, output and exit code, and the run is recorded, so the site of the work app shows a gate that runs. A gate runs its steps in order with `yarn dk run`, stopping at the first that fails: first those that rewrite files (each fixes what it can; there is no `--fix`), then those that only check. It takes the tree between the two and fails, naming the files, when the tree differs at the end; a step that rewrites goes in the first run.
 
 Flags, after the gate's name (`yarn precommit -q`), from [`flags.sh`](/scripts/flags.sh):
 
@@ -303,11 +303,18 @@ Before adding a dependency, check whether one of the [libraries](#libraries) alr
 
 ## Config
 
-[`repo.config.ts`](/repo.config.ts) is the one place of the config of the repo: its layout (folders, files, extnames, the files of a build), the caches, the [tags](#tags), the [holds](#holds) and the files of each tool.
+[`repo.config.ts`](/repo.config.ts) is the one place of every path, name and glob of the repo. It answers five questions, in this order:
+
+1. **Where things are**: in the root (`root`), in a workspace (`workspace`, its folder by kind in `kinds`), in the build of a lib (`libBuild`).
+2. **How a file is named**: `extnames`, `extnamePrefixes`.
+3. **What a file is**: its [tags](#tags).
+4. **What each tool works on**: `tools`, as queries of the tags. What starts a tool in devkit, and the tool's own config, take its files and paths from here.
+5. **Which dependencies are held**: the [holds](#holds).
 
 - **Typed**: it is data that imports nothing at run time, so devkit and the configs of the root that are TypeScript import it (`import repo from '../../../repo.config.ts'`), and TypeScript checks it: a wrong name is an error, not a warning.
 - **Not in other workspaces**: ESLint (`mono/repo-config` of [`eslint.config.ts`](/eslint.config.ts)) keeps any other workspace from importing it. Where a lib that stands on its own has a default that this repo names too, devkit hands it the name from the config.
-- **Checked where it cannot be imported**: `yarn dk platform-check` checks the files that cannot import it (`package.json`, the `tsconfig` files, `.gitignore`, `yarn.config.cjs`) against it, and names both on a mismatch. What it checks in each: [`getCopiedNameProblems`](/dev/devkit/src/repo/config/getCopiedNameProblems.ts).
+- **No literal of it**: ESLint (`mono/root-names`) refuses a name of `root` written in a string, in the source of devkit and the TypeScript files of the root, and says which key to read. A name of letters alone (`scripts`) is not refused.
+- **Checked where it cannot be imported**: `yarn dk platform-check` checks the files that cannot import it (`package.json`, the `tsconfig` files, `.gitignore`, `yarn.config.cjs`, `.vscode/settings.json`) against it, and names both on a mismatch. What it checks in each: [`getCopiedNameProblems`](/dev/devkit/src/repo/config/getCopiedNameProblems.ts).
 
 ### Tags
 

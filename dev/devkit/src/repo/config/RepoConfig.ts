@@ -43,7 +43,7 @@ export type RepoConfig<Tag extends string = string> = {
        */
       readonly configuredBy: readonly (NoInfer<Tag> | RepoProvidedTag)[]
       /** The test files, which vitest is handed and the test task works on, as a query of tags. */
-      readonly tests: readonly TagQuery<NoInfer<Tag> | RepoProvidedTag>[]
+      readonly files: readonly TagQuery<NoInfer<Tag> | RepoProvidedTag>[]
       /**
        * What a run with coverage counts, which vitest is handed; the coverage task of devkit fails for a
        * file of them that is not covered in full.

@@ -8,7 +8,7 @@ import upath from 'upath'
  * are read once, for every workspace asked.
  */
 export function IsPlayground(): (workspace: { readonly path: string }) => boolean {
-  const { tags } = getRepoTags(repo)
+  const { tags } = getRepoTags()
   return ({ path }) => {
     return isTagged(tags, upath.join(path, repo.workspace.packageJson), 'playground')
   }

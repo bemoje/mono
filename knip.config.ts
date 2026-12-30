@@ -4,7 +4,7 @@ import { getRepoTags } from './dev/devkit/src/repo/config/getRepoTags.ts'
 import { isTagged } from '@bemoje/tags/isTagged'
 import repo from './repo.config.ts'
 
-const { tags, placeholders } = getRepoTags(repo)
+const { tags, placeholders } = getRepoTags()
 
 // Every kind knip has, so that a kind a new knip adds fails the typecheck until
 // it is named here: left to itself knip leaves out some kinds, such as cycles,

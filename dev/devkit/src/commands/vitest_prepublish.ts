@@ -1,5 +1,6 @@
 import type { DevkitCommands } from '../lib/DevkitCommands'
 import type { RunContextOf } from '@bemoje/cli/RunContextOf'
+import repo from '../../../../repo.config.ts'
 import { runVitest } from '../lib/test/runVitest'
 
 /**
@@ -10,7 +11,7 @@ import { runVitest } from '../lib/test/runVitest'
 export async function vitestPrepublishAction({
   opts,
 }: RunContextOf<DevkitCommands['vitest']['commands']['prepublish']>): Promise<void> {
-  await runVitest(['--config=vitest.config.ts', `--reporter=agent`, '--run', '--coverage'], {
+  await runVitest([`--config=${repo.root.vitestConfig}`, `--reporter=agent`, '--run', '--coverage'], {
     tests: undefined,
     isHeld: !opts.debug,
   })

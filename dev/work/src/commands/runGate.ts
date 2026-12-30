@@ -21,6 +21,9 @@ export type StartedScript = { readonly ended: Promise<ScriptEnd>; readonly stop:
 /** Calls `onSignal` at each signal that stops a gate, until the returned function is called. */
 export type ListenForStops = (onSignal: (signal: NodeJS.Signals) => void) => () => void
 
+/** The folder of the gate scripts, from the root of the checkout, and the flags a script is given. */
+export type GateScripts = { readonly folder: string; readonly flags: readonly string[] }
+
 /** What a gate run starts, asks and records with: the defaults are the real ones. */
 export type GateHow = {
   readonly run: RunGit
@@ -37,17 +40,17 @@ export type GateHow = {
 const STOP_SIGNALS = ['SIGINT', 'SIGTERM', 'SIGHUP'] as const
 const USAGE_EXIT_CODE = 2
 const SIGNAL_EXIT_CODE_BASE = 128
-const GATE_USAGE = `usage: yarn work gate <${GATES.join(' | ')}> [-q | --quiet] [--no-color] [--debug]`
+const GATE_USAGE = `usage: yarn work gate --scripts <folder> <${GATES.join(' | ')}> [-q | --quiet] [--no-color] [--debug]`
 
 /**
- * Runs the script of the gate named `word` in the checkout with `flags`, its output and its exit code, and records in
- * the database of the main checkout that the gate runs and how it ended. A run that cannot be recorded still runs. The
+ * Runs the script of the gate named `word` in the checkout, its output and its exit code, and records in the database
+ * of the main checkout that the gate runs and how it ended. A run that cannot be recorded still runs. The
  * gate scripts of the root package run through this.
  *
  * Gives the exit code to end with: the script's, or as a shell gives it for a signal (130 for SIGINT); 2 for a word
  * that is no gate.
  */
-export async function runGate(word: string, flags: readonly string[], how: GateHow = REAL_HOW): Promise<number> {
+export async function runGate(word: string, scripts: GateScripts, how: GateHow = REAL_HOW): Promise<number> {
   const gate = GATES.find((one) => {
     return one === word
   })
@@ -58,7 +61,7 @@ export async function runGate(word: string, flags: readonly string[], how: GateH
   const where = whereGateRuns(gate, how)
   const saveEnd = saveStart(gate, where, how)
   try {
-    const end = await runScript(gate, { flags, checkout: where.checkout, saveEnd }, how)
+    const end = await runScript(gate, { scripts, checkout: where.checkout, saveEnd }, how)
     saveEnd(end.signal || end.exitCode === undefined ? {} : { exitCode: end.exitCode })
     return exitCodeOf(end)
   } catch (error) {
@@ -114,10 +117,11 @@ function saveStart(gate: Gate, where: GateWhere, how: GateHow): SaveEnd {
 // Ctrl+C: the terminal sent that to the script too
 async function runScript(
   gate: Gate,
-  run: { readonly flags: readonly string[]; readonly checkout: string; readonly saveEnd: SaveEnd },
+  run: { readonly scripts: GateScripts; readonly checkout: string; readonly saveEnd: SaveEnd },
   how: GateHow
 ): Promise<ScriptEnd> {
-  const script = how.start(path.join(run.checkout, 'scripts', `${gate}.sh`), run.flags, run.checkout)
+  const { folder, flags } = run.scripts
+  const script = how.start(path.join(run.checkout, folder, `${gate}.sh`), flags, run.checkout)
   const stopListening = how.listen((signal) => {
     run.saveEnd({})
     if (signal !== 'SIGINT') {

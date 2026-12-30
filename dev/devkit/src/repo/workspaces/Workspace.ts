@@ -157,7 +157,7 @@ export class Workspace {
 
   /** The folder of its finished build: its path, in the dist folder of the repo. */
   get distDir(): string {
-    return upath.join(repo.paths.dist, this.path)
+    return upath.join(repo.root.dist, this.path)
   }
 
   /** Its entry file, by its kind as the repo config declares it: that of a lib when it has none. */
@@ -294,7 +294,7 @@ export class Workspace {
   files(): string[] {
     return globSync(`${this.srcDir}/**/*.{${repo.extnames.ts.join(',')}}`, {
       cwd: this.root,
-      ignore: `**/${repo.paths.nodeModules}/**`,
+      ignore: `**/${repo.root.nodeModules}/**`,
       posix: true,
     }).sort()
   }

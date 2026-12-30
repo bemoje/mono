@@ -20,7 +20,7 @@ export function getEmptyWorkspaceFiles(): string[] {
         dot: true,
         withFileTypes: true,
         stat: true,
-        ignore: [`**/${repo.paths.nodeModules}/**`, `**/${repo.workspace.build}/**`],
+        ignore: [`**/${repo.root.nodeModules}/**`, `**/${repo.workspace.build}/**`],
       })
     })
     .filter((entry) => {

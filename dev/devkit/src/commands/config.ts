@@ -15,7 +15,7 @@ const EDITOR = { command: 'code', args: ['-w'] } as const
  * fails sets its exit code.
  */
 export async function configAction({ logger }: RunContextOf<DevkitCommands['config']>): Promise<void> {
-  const filepath = upath.join(getRepoRootDirpath(), repo.paths.repoConfig)
+  const filepath = upath.join(getRepoRootDirpath(), repo.root.repoConfig)
   const result = await runProgram(EDITOR.command, [...EDITOR.args, filepath], {
     stdio: 'inherit',
     reject: false,

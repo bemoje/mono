@@ -1,3 +1,4 @@
+import repo from '../../../../../repo.config.ts'
 import type { ReportedTag } from './ReportedTag'
 import type { ReportedTags } from './ReportedTags'
 import { braceOfFolders } from '../../repo/config/braceOfFolders'
@@ -23,7 +24,7 @@ export function renderReportedTags({ tags, placeholders }: ReportedTags): string
     return `<${name}> ${dirs.length}`
   })
   return [
-    'Tags of repo.config.ts: the number of files of each, and its globs (`report files <tag>` lists the files)',
+    `Tags of ${repo.root.repoConfig}: the number of files of each, and its globs (\`report files <tag>\` lists the files)`,
     ...rows(false),
     'Tags that devkit provides',
     ...rows(true),

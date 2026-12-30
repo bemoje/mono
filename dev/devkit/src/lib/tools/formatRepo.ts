@@ -1,16 +1,24 @@
 import { getRepoRootDirpath } from '../../repo/workspaces/getRepoRootDirpath'
+import { loadRepoGlobs } from '../../repo/config/loadRepoGlobs'
+import repo from '../../../../../repo.config.ts'
 import { runNpmBin } from '@bemoje/run/runNpmBin'
 
-/** Formats the files of the repo with prettier and its cache, in the repo root, and lists the ones it changed. */
+/**
+ * Formats the files that the repo config gives prettier, with its cache, in the repo root, and lists the ones it
+ * changed.
+ */
 export async function formatRepo() {
+  const { prettier } = await loadRepoGlobs()
   return await runNpmBin(
     'prettier',
     [
-      ...'--cache --cache-strategy content --cache-location .cache/prettier/.prettier-cache'.split(' '),
-      '--ignore-unknown',
+      ...'--cache --cache-strategy content --cache-location'.split(' '),
+      `${repo.root.caches.prettier}/.prettier-cache`,
       '--write',
       '--list-different',
-      '.',
+      // A repo may have no file of one of the globs
+      '--no-error-on-unmatched-pattern',
+      ...prettier.files,
     ],
     { cwd: getRepoRootDirpath(), stderr: 'inherit', stdout: 'inherit' }
   )

@@ -9,7 +9,7 @@ import { splitNodeModulesPath } from '../../repo/packages/splitNodeModulesPath'
 import ts from 'typescript'
 import upath from 'upath'
 
-const NODE_TYPES = `/${repo.paths.nodeModules}/${getTypesPackageName('node')}/`
+const NODE_TYPES = `/${repo.root.nodeModules}/${getTypesPackageName('node')}/`
 
 // The compiler options of the repo are changed to these: no node's types, the
 // globals of a browser's worker
@@ -43,7 +43,7 @@ export function typecheckWithoutNode(
   importsOf: Map<string, Set<string>>
 ): Map<string, NodeTie[]> {
   const root = getRepoRootDirpath()
-  const tsConfigPath = upath.join(root, repo.paths.tsconfig)
+  const tsConfigPath = upath.join(root, repo.root.tsconfig)
   const { config, error } = fs.existsSync(tsConfigPath)
     ? ts.readConfigFile(tsConfigPath, ts.sys.readFile)
     : { config: {}, error: undefined }

@@ -53,9 +53,9 @@ function findPlacesWithoutFile(
       })
       .map((glob) => {
         return {
-          file: repo.paths.repoConfig,
+          file: repo.root.repoConfig,
           key: `tags.${tag}`,
-          message: `${repo.paths.repoConfig}: tags.${tag}: ${glob} is a glob of a place, and takes no file there that git holds or does not ignore.`,
+          message: `${repo.root.repoConfig}: tags.${tag}: ${glob} is a glob of a place, and takes no file there that git holds or does not ignore.`,
         }
       })
   })

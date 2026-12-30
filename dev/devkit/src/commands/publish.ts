@@ -110,13 +110,13 @@ export async function publishAction({
     failRun(
       logger,
       colors.red(
-        `Not publishing: version bumps are pending in ${repo.paths.changesets}.\n${pending.join('\n')}\nRun \`yarn dk changeset version\` first, then build and publish.`
+        `Not publishing: version bumps are pending in ${repo.root.changesets}.\n${pending.join('\n')}\nRun \`yarn dk changeset version\` first, then build and publish.`
       )
     )
     return end([], 'version bumps are pending')
   }
 
-  const envFile = upath.join(getRepoRootDirpath(), repo.paths.env)
+  const envFile = upath.join(getRepoRootDirpath(), repo.root.env)
   const token = process.env.NPM_TOKEN || readEnvFileValue(envFile, 'NPM_TOKEN')
   if (!token) {
     failRun(logger, colors.red(`NPM_TOKEN is not set and was not found in ${envFile}`))
