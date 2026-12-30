@@ -1,9 +1,11 @@
 import type { BuildContext } from '../../../src/lib/build/BuildContext'
+import type { BuildOutcome } from '../../../src/lib/build/BuildOutcome'
 import { Workspace } from '../../../src/repo/workspaces/Workspace'
 import { beforeEach } from 'vitest'
 import { buildLib } from '../../../src/lib/build/buildLib'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import { expectTypeOf } from 'vitest'
 import { findStrayLibImports } from '../../../src/lib/build/findStrayLibImports'
 import fs from 'fs-extra'
 import { it } from 'vitest'
@@ -43,6 +45,13 @@ vi.mock('../../../src/lib/build/findStrayLibImports', () => {
     findStrayLibImports: vi.fn(() => {
       return []
     }),
+  }
+})
+vi.mock('../../../src/repo/files/resolveWritable', () => {
+  return {
+    resolveWritable: (_dirpath: string, path: string) => {
+      return path
+    },
   }
 })
 vi.mock('../../../src/lib/build/createBuildRecord')
@@ -140,5 +149,9 @@ describe('the files that the build of a lib reads', () => {
     expect(await build()).toEqual({ status: 'failed' })
     expect(log.error).toHaveBeenCalledWith(expect.stringContaining('x imports y'))
     expect(runNpmBin).not.toHaveBeenCalled()
+  })
+
+  it('should give how the build ended', () => {
+    expectTypeOf(buildLib).returns.resolves.toEqualTypeOf<BuildOutcome>()
   })
 })

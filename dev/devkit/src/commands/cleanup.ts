@@ -34,8 +34,13 @@ export async function cleanupAction({ logger }: RunContextOf<DevkitCommands['cle
       logger.log(path, '(not deleted)', error)
     }
   })
-  await replaceEmDashesInRepoFiles((file) => {
-    logger.log(file, '(edited)')
+  await replaceEmDashesInRepoFiles({
+    onEdited: (file) => {
+      logger.log(file, '(edited)')
+    },
+    onSkipped: (file, link) => {
+      logger.log(file, '(not edited)', `${link} is a link`)
+    },
   })
   await writeIndexFiles(logger)
   checkTypesAreTested()

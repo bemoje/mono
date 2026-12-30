@@ -1,7 +1,7 @@
 import fs from 'fs-extra'
 import { getRepoRootDirpath } from '../../repo/workspaces/getRepoRootDirpath'
+import { resolveWritable } from '../../repo/files/resolveWritable'
 import { runNpmBin } from '@bemoje/run/runNpmBin'
-import upath from 'upath'
 
 /**
  * Writes the files of a new lib, then formats them with prettier, in place, as the format check of the gate checks them:
@@ -15,7 +15,7 @@ export async function writeFilesOfNewLib(
 ): Promise<void> {
   const root = getRepoRootDirpath()
   for (const [filepath, content] of files) {
-    fs.outputFileSync(upath.join(root, filepath), content)
+    fs.outputFileSync(resolveWritable(root, filepath), content)
   }
   await formatWithPrettier(
     files.map(([filepath]) => {

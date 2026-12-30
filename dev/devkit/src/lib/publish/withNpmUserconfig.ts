@@ -1,5 +1,6 @@
 import fs from 'fs-extra'
 import os from 'node:os'
+import { resolveWritable } from '../../repo/files/resolveWritable'
 import upath from 'upath'
 
 /**
@@ -8,11 +9,12 @@ import upath from 'upath'
  * is in no file.
  */
 export async function withNpmUserconfig<T>(use: (userconfig: string) => Promise<T>): Promise<T> {
-  const userconfig = upath.join(fs.mkdtempSync(upath.join(os.tmpdir(), 'npm-publish-')), 'publish.npmrc')
+  const dirpath = fs.mkdtempSync(upath.join(os.tmpdir(), 'npm-publish-'))
+  const userconfig = resolveWritable(dirpath, 'publish.npmrc')
   fs.writeFileSync(userconfig, '//registry.npmjs.org/:_authToken=${NPM_TOKEN}\n')
   try {
     return await use(userconfig)
   } finally {
-    fs.removeSync(upath.dirname(userconfig))
+    fs.removeSync(dirpath)
   }
 }

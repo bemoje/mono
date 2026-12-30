@@ -1,4 +1,5 @@
 import '@vitest/coverage-v8'
+import type * as CreateCoverageGuardPlugin from './dev/devkit/src/lib/test/createCoverageGuardPlugin.ts'
 import type * as GetRepoTags from './dev/devkit/src/repo/config/getRepoTags.ts'
 import type * as GlobsOf from '@bemoje/tags/globsOf'
 import { defineConfig } from 'vitest/config'
@@ -16,6 +17,10 @@ const { getRepoTags } = (await tsImport(
   './dev/devkit/src/repo/config/getRepoTags.ts',
   import.meta.url
 )) as typeof GetRepoTags
+const { createCoverageGuardPlugin } = (await tsImport(
+  './dev/devkit/src/lib/test/createCoverageGuardPlugin.ts',
+  import.meta.url
+)) as typeof CreateCoverageGuardPlugin
 const { globsOf } = (await tsImport('@bemoje/tags/globsOf', import.meta.url)) as typeof GlobsOf
 
 // This file is in the repo root. Looking for a directory named 'mono' instead
@@ -44,6 +49,7 @@ const coverage = globsOfQuery(repo.tools.vitest.coverage)
 
 export default defineConfig({
   cacheDir: repo.paths.caches.vitest,
+  plugins: [createCoverageGuardPlugin()],
   // The path aliases of the TypeScript config, which lead from a lib's name to
   // its source: vite reads them itself
   resolve: { tsconfigPaths: true },

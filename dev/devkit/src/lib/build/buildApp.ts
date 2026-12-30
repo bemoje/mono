@@ -20,6 +20,7 @@ import { getImportedPackageNames } from '../../repo/graph/getImportedPackageName
 import { getWorkspaces } from '../../repo/workspaces/getWorkspaces'
 import { listBuiltFiles } from './listBuiltFiles'
 import { resolveInWorkspace } from './resolveInWorkspace'
+import { resolveWritable } from '../../repo/files/resolveWritable'
 import { runFile } from '@bemoje/run/runFile'
 import { skipPrivateBuild } from './skipPrivateBuild'
 import { skipUnneededBuild } from './skipUnneededBuild'
@@ -50,6 +51,7 @@ export async function buildApp(
 ): Promise<BuildOutcome> {
   const { rootPackageJson, sharedInputs } = context
   const wsDir = workspace.path
+  const wsDirpath = workspace.absolute(wsDir)
   const wsDirname = upath.basename(wsDir)
   const buildDir = workspace.buildDir
   const fail = (message: string): BuildOutcome => {
@@ -106,7 +108,7 @@ export async function buildApp(
   // file through swc to write that metadata, and with it keeps the name of
   // every function by wrapping it in a call. No app reads decorator metadata,
   // so it is off here: tsup then bundles with esbuild alone.
-  await withBuildTsconfig(workspace.absolute(wsDir), { emitDecoratorMetadata: false }, async (tsconfig) => {
+  await withBuildTsconfig(wsDirpath, { emitDecoratorMetadata: false }, async (tsconfig) => {
     await tsup.build({
       // No config file of tsup is looked for: everything is said here
       config: false,
@@ -165,7 +167,7 @@ export async function buildApp(
   // itself. With them on, the stack trace of an error names the line in the
   // TypeScript source.
   await fs.outputFile(
-    workspace.absolute(upath.joinSafe(buildDir, AppBuiltFile.bin(wsDirname))),
+    resolveWritable(wsDirpath, workspace.absolute(upath.joinSafe(buildDir, AppBuiltFile.bin(wsDirname)))),
     `#!/usr/bin/env node\nprocess.setSourceMapsEnabled?.(true);\nawait import("./${AppBuiltFile.bundle(wsDirname)}");\n`
   )
 
@@ -180,7 +182,7 @@ export async function buildApp(
   })
   const packageJson = createAppPublishedPackageJson({ workspace, rootPackageJson, external, files, binAliases })
   await fs.outputFile(
-    workspace.absolute(upath.joinSafe(buildDir, repo.workspace.packageJson)),
+    resolveWritable(wsDirpath, workspace.absolute(upath.joinSafe(buildDir, repo.workspace.packageJson))),
     JSON.stringify(packageJson, null, 2)
   )
   log.log(colors.green('✓ Build completed'))

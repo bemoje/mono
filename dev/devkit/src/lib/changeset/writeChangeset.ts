@@ -1,7 +1,7 @@
 import repo from '../../../../../repo.config.ts'
 import fs from 'fs-extra'
 import { getRepoRootDirpath } from '../../repo/workspaces/getRepoRootDirpath'
-import upath from 'upath'
+import { resolveWritable } from '../../repo/files/resolveWritable'
 
 /**
  * Writes a changeset file, named after the prefix and the time, that bumps every named package by the same step, with
@@ -19,7 +19,7 @@ export function writeChangeset(
   const time = now.toISOString().slice(0, 19).replaceAll(/[-:T]/g, '')
   const file = `${repo.paths.changesets}/${prefix}-${time}.md`
   fs.outputFileSync(
-    upath.join(getRepoRootDirpath(), file),
+    resolveWritable(getRepoRootDirpath(), file),
     `---\n${names
       .map((name) => {
         return `'${name}': ${bump}`

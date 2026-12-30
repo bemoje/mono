@@ -10,6 +10,7 @@ import { noCodeNamesInComments } from './noCodeNamesInComments'
 import { noIndexImports } from './noIndexImports'
 import { noSelfImports } from './noSelfImports'
 import { noTemplateDisable } from './noTemplateDisable'
+import { noUncheckedFsWrites } from './noUncheckedFsWrites'
 import { oneNamedExport } from './oneNamedExport'
 import { splitImports } from './splitImports'
 import { tsdocOnlyOnExports } from './tsdocOnlyOnExports'
@@ -27,6 +28,7 @@ const rules = {
   'no-index-imports': noIndexImports,
   'no-self-imports': noSelfImports,
   'no-template-disable': noTemplateDisable,
+  'no-unchecked-fs-writes': noUncheckedFsWrites,
   'one-named-export': oneNamedExport,
   'split-imports': splitImports,
   'tsdoc-only-on-exports': tsdocOnlyOnExports,

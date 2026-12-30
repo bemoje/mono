@@ -2,6 +2,7 @@ import type { Workspace } from '../../repo/workspaces/Workspace'
 import { constants } from 'node:fs'
 import fs from 'fs-extra'
 import { resolveInWorkspace } from './resolveInWorkspace'
+import { resolveWritable } from '../../repo/files/resolveWritable'
 import upath from 'upath'
 
 /**
@@ -16,13 +17,14 @@ export async function copyIntoBuild(
   /** Paths in the workspace's folder, which stay in it. */
   files: readonly string[]
 ): Promise<string | undefined> {
+  const wsDirpath = workspace.absolute(workspace.path)
   for (const file of files) {
     const { source, problem } = resolveInWorkspace(workspace, file)
     if (problem) {
       return problem
     }
-    const target = workspace.absolute(upath.joinSafe(workspace.buildDir, file))
-    await fs.ensureDir(upath.dirname(target))
+    const target = resolveWritable(wsDirpath, workspace.absolute(upath.joinSafe(workspace.buildDir, file)))
+    await fs.ensureDir(resolveWritable(wsDirpath, upath.dirname(target)))
     await fs.copyFile(source, target, constants.COPYFILE_EXCL)
   }
   return undefined

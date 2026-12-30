@@ -6,6 +6,7 @@ import fs from 'fs-extra'
 import { getRepoRootDirpath } from '../../repo/workspaces/getRepoRootDirpath'
 import { getWorkspaceDependencyClosure } from '../../repo/workspaces/getWorkspaceDependencyClosure'
 import { globSync } from 'glob'
+import { resolveWritable } from '../../repo/files/resolveWritable'
 import { runProgramSync } from '@bemoje/run/runProgramSync'
 import upath from 'upath'
 
@@ -88,7 +89,10 @@ export function createBuildRecord(
     save(commitBeforeBuild) {
       if (commitBeforeBuild && commitOfInputs() === commitBeforeBuild) {
         const files = globSync('**/*', { cwd: distDir, nodir: true, dot: true, posix: true })
-        fs.writeJsonSync(recordFile, { commit: commitBeforeBuild, files } satisfies StoredBuild)
+        fs.writeJsonSync(resolveWritable(root, recordFile), {
+          commit: commitBeforeBuild,
+          files,
+        } satisfies StoredBuild)
       }
     },
   }

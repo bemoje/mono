@@ -42,14 +42,20 @@ async function writeIndexFiles(
   // the package. The manifest is written only when the entries differ:
   // JSON.stringify does not lay the file out the way prettier does.
   const pkgPath = workspace.absolute(workspace.packageJsonPath)
+  const wsDirpath = workspace.absolute(workspace.path)
   const pkg = await fs.readJson(pkgPath)
   const srcDir = workspace.srcDir
   const changed = [
     JSON.stringify(pkg.exports) === JSON.stringify(exports)
       ? undefined
-      : await outputFileIfChanged(pkgPath, `${JSON.stringify({ ...pkg, exports }, null, 2)}\n`),
-    await outputFileIfChanged(workspace.absolute(upath.joinSafe(srcDir, repo.workspace.entry.lib)), indexTs),
+      : await outputFileIfChanged(wsDirpath, pkgPath, `${JSON.stringify({ ...pkg, exports }, null, 2)}\n`),
     await outputFileIfChanged(
+      wsDirpath,
+      workspace.absolute(upath.joinSafe(srcDir, repo.workspace.entry.lib)),
+      indexTs
+    ),
+    await outputFileIfChanged(
+      wsDirpath,
       workspace.absolute(upath.joinSafe(workspace.testsDir, testFileOf(repo.workspace.entry.lib))),
       indexTestTs
     ),

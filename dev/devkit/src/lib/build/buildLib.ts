@@ -22,6 +22,7 @@ import { getLibTsupArgs } from './getLibTsupArgs'
 import { getRepoRootDirpath } from '../../repo/workspaces/getRepoRootDirpath'
 import { renderEntryDeclaration } from './renderEntryDeclaration'
 import { resolveInWorkspace } from './resolveInWorkspace'
+import { resolveWritable } from '../../repo/files/resolveWritable'
 import { runNpmBin } from '@bemoje/run/runNpmBin'
 import { runProgram } from '@bemoje/run/runProgram'
 import { skipPrivateBuild } from './skipPrivateBuild'
@@ -50,6 +51,7 @@ export async function buildLib(
   const { rootPackageJson, sharedInputs } = context
   const { packageJson: pkg } = workspace
   const wsDir = workspace.path
+  const wsDirpath = workspace.absolute(wsDir)
   const buildDir = workspace.buildDir
   const fail = (message: string): BuildOutcome => {
     log.error(colors.red(message))
@@ -89,7 +91,7 @@ export async function buildLib(
   // path names, before it looks at what is external, so with them every lib of
   // the repo that this one imports would be bundled into it. Without them a lib
   // of the repo is found where yarn installs it, and stays out.
-  const tsup = await withBuildTsconfig(workspace.absolute(wsDir), { baseUrl: null, paths: {} }, async (tsconfig) =>
+  const tsup = await withBuildTsconfig(wsDirpath, { baseUrl: null, paths: {} }, async (tsconfig) =>
     // Each line it prints with the lib's name in front
     {
       return await runNpmBin(
@@ -106,7 +108,7 @@ export async function buildLib(
           tsconfig,
           ...getLibTsupArgs(pkg, rootPackageJson),
         ],
-        { cwd: workspace.absolute(wsDir), reject: false, onLine: log.line }
+        { cwd: wsDirpath, reject: false, onLine: log.line }
       )
     }
   )
@@ -116,8 +118,10 @@ export async function buildLib(
 
   for (const entry of entries) {
     if (entry.kind !== 'index') {
-      const file = workspace.absolute(upath.joinSafe(buildDir, entry.types))
-      await fs.outputFile(file, renderEntryDeclaration(entry))
+      await fs.outputFile(
+        resolveWritable(wsDirpath, workspace.absolute(upath.joinSafe(buildDir, entry.types))),
+        renderEntryDeclaration(entry)
+      )
     }
   }
 
@@ -148,19 +152,21 @@ export async function buildLib(
   const { packageJson, unlisted } = createLibPublishedPackageJson({
     workspace,
     rootPackageJson,
-    imported: await getImportedPackageNames(builtFiles, workspace.absolute(wsDir)),
+    imported: await getImportedPackageNames(builtFiles, wsDirpath),
   })
   if (unlisted.length) {
     return fail(
       `The built files import ${unlisted.join(', ')}, which ${unlisted.length > 1 ? 'are' : 'is'} not bundled and not among the dependencies of ${workspace.path}/package.json: add ${unlisted.length > 1 ? 'them' : 'it'} there.`
     )
   }
-  await fs.outputJson(workspace.absolute(upath.joinSafe(buildDir, repo.workspace.packageJson)), packageJson, {
-    spaces: 2,
-  })
+  await fs.outputJson(
+    resolveWritable(wsDirpath, workspace.absolute(upath.joinSafe(buildDir, repo.workspace.packageJson))),
+    packageJson,
+    { spaces: 2 }
+  )
   const readme = resolveInWorkspace(workspace, repo.workspace.readme)
   await fs.outputFile(
-    workspace.absolute(upath.joinSafe(buildDir, repo.workspace.readme)),
+    resolveWritable(wsDirpath, workspace.absolute(upath.joinSafe(buildDir, repo.workspace.readme))),
     stripReadmeLinks(await fs.readFile(readme.source, 'utf8'))
   )
   log.log(colors.green('✓ Build files created'))
@@ -182,7 +188,7 @@ export async function buildLib(
   const attwArgs = ['--pack', upath.relative(wsDir, buildDir), '--profile', 'esm-only', '--quiet']
   const attw = await runNpmBin('attw', attwArgs, {
     of: '@arethetypeswrong/cli',
-    cwd: workspace.absolute(wsDir),
+    cwd: wsDirpath,
     reject: false,
     onLine: log.line,
   })
@@ -220,7 +226,7 @@ export async function buildLib(
     ],
   ] as const) {
     const { failed, stdout } = await runProgram(process.execPath, args, {
-      cwd: workspace.absolute(wsDir),
+      cwd: wsDirpath,
       // The source of the libs is read with the settings of the repo
       // (decorators), not only of this lib's folder
       env: { TSX_TSCONFIG_PATH: upath.join(getRepoRootDirpath(), repo.paths.tsconfig) },

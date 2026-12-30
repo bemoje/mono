@@ -25,9 +25,9 @@ export async function clearNodeModulesAction({
   const packageManager = getPackageManager()
   const paths = await listCleanInstallPaths(packageManager)
   const root = getRepoRootDirpath()
-  const removable = paths.map((path) => {
-    return resolveRemovable(root, path)
-  })
+  for (const path of paths) {
+    resolveRemovable(root, path)
+  }
 
   log.info('Deleting:')
   paths.forEach((p, i) => {
@@ -47,8 +47,8 @@ export async function clearNodeModulesAction({
     }
   }
 
-  for (const path of removable) {
-    fs.rmSync(path, { recursive: true, force: true })
+  for (const path of paths) {
+    fs.rmSync(resolveRemovable(root, path), { recursive: true, force: true })
   }
 
   for (const [doing, call] of [

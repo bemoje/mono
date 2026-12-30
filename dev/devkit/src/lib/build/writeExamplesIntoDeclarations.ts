@@ -5,6 +5,7 @@ import fs from 'fs-extra'
 import { globSync } from 'glob'
 import { renderExamplesInDeclaration } from './renderExamplesInDeclaration'
 import { resolveInWorkspace } from './resolveInWorkspace'
+import { resolveWritable } from '../../repo/files/resolveWritable'
 import { toError } from '@bemoje/fn/toError'
 import upath from 'upath'
 
@@ -35,7 +36,7 @@ export async function writeExamplesIntoDeclarations(workspace: Workspace): Promi
   for (const file of files) {
     const rendered = renderExamplesInDeclaration(await fs.readFile(file, 'utf8'), codeOf)
     problems.push(...rendered.problems)
-    await fs.writeFile(file, rendered.text)
+    await fs.writeFile(resolveWritable(workspace.absolute(workspace.path), file), rendered.text)
   }
   return problems
 }

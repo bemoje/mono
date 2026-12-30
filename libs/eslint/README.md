@@ -25,6 +25,7 @@ Custom ESLint plugin and rule utilities for consistent code style in TypeScript 
 - [**noIndexImports**](./src/noIndexImports.ts): Require a name imported from a workspace package to come from the subpath of the file that exports it, not from the package's index: `import { filter } from '@bemoje/iter'` becomes `import { filter } from '@bemoje/iter/filter'`. The index loads every file of the package; the subpath loads one. The subpaths are the `exports` of the package's package.json that point at one file.
 - [**noSelfImports**](./src/noSelfImports.ts): Require a file to import the files of its own package by a relative path, not by the package's name or a subpath of it: in `@bemoje/iter`, `import { filter } from '@bemoje/iter'` becomes `from './filter'`. The fix points at the file of the package's `exports` that the import names: the subpath's, the one file that exports every imported name, or else the index. Where `exports` name no such file, or it is not there, it is only reported.
 - [**noTemplateDisable**](./src/noTemplateDisable.ts): Disallow the directives of ESLint in the markup of a `.vue` file, but for an `eslint-disable-next-line` that names its rules. No such directive turns this rule off: one that names it is reported too.
+- [**noUncheckedFsWrites**](./src/noUncheckedFsWrites.ts): Require the path of every call that writes or removes through node's file system modules or `fs-extra` to come straight from a function that checks it, which the options name: called in place, or in a `const` above. The path of a temp folder that is made there and then needs no check. A function is known by what the file imports, whatever it is called there, and one that is handed on without a call is reported too.
 - [**oneNamedExport**](./src/oneNamedExport.ts): Require a file to export one name. Names are counted, not statements: the overloads of a function are one name, and so are a value and a type of the same name (`export const Foo` and `export type Foo`); `export { a, b }` is two names, and `export { a as b }` is one, the new one. Each name after the one that stays is reported. `export * from` is not counted, so an index file of re-exports is left alone. A default export is not a second name, and it is allowed only as the file's named export under a second name (`export function foo` and `export default foo`), so the export has one name everywhere. The one name is also the name of the file, the part of its base name before the first dot; with the option `matchFilename: false`, only the names are counted.
 - [**splitImports**](./src/splitImports.ts): Require one import declaration per imported name: `import { a, b } from 'mod'` becomes two declarations.
 - [**tsdocOnlyOnExports**](./src/tsdocOnlyOnExports.ts): Allow a block comment only as the TSDoc of an exported declaration or of a part of one: a member that is not private, a property, a parameter, and the members of what the file declares and the export takes, returns or holds. In a `.vue` file the component is the export, and its parts are the members of what its compiler macros take.
@@ -108,6 +109,7 @@ export default [
 | `max-comment-line-length`                       | no          | none                                             | A choice of width.                                                         |
 | `no-banner-comments`                            | no          | none                                             | A choice.                                                                  |
 | `no-template-disable`                           | no          | none                                             | `vue-eslint-parser`, for `.vue` files.                                     |
+| `no-unchecked-fs-writes`                        | no          | none                                             | The options: your functions that check a path.                             |
 | `example-link`                                  | no          | none                                             | Example files in a folder beside the source.                               |
 
 ### The rules about comments
@@ -319,6 +321,40 @@ Disallows the directives of ESLint in the markup of a `.vue` file, but for an `e
   <!-- eslint-disable-next-line vue/no-v-html -- the only one allowed -->
 </template>
 ```
+
+### no-unchecked-fs-writes
+
+Requires the path of every call that writes or removes through `fs`, `fs/promises` (with `node:` or not) or `fs-extra` to come straight from a function of yours that checks it, as one that refuses a path outside a folder or behind a link. Not auto-fixable.
+
+```js
+{ rules: { 'bemoje/no-unchecked-fs-writes': ['error', { write: ['resolveWritable'], remove: ['resolveRemovable'] }] } }
+```
+
+**Incorrect:**
+
+```ts
+import fs from 'fs-extra'
+
+await fs.remove(dirpath)
+await fs.writeFile(path.join(resolveWritable(root, 'dist'), name), text)
+dirpaths.map(fs.remove)
+```
+
+**Correct:**
+
+```ts
+import fs from 'fs-extra'
+
+await fs.remove(resolveRemovable(root, dirpath))
+const filepath = resolveWritable(root, path.join('dist', name))
+await fs.writeFile(filepath, text)
+```
+
+- Options: `write`, the functions that give a path to write, and `remove`, those that give one to remove, move or empty, which may be written too. With neither, only a path of `mkdtemp` passes: that folder is new.
+- The path is the call of the function itself, or a `const` declared above with that call. One made from it, as with `path.join`, is checked again.
+- A function of fs is known by its import, whatever the file calls it: a `remove` or `copy` of anything else is not looked at. One that is handed on without a call is reported.
+- `open` is reported unless its flags are left out or `'r'`.
+- Not followed: `require()`, `import()`, a member of a computed name (`fs[name]`), and a file handle.
 
 ### one-named-export
 

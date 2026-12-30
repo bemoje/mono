@@ -454,6 +454,16 @@ export default defineConfig([
   },
 
   {
+    // Devkit writes and removes nothing outside the folder it works for, also
+    // not through a link
+    name: 'mono/devkit-fs-writes',
+    files: ['dev/devkit/src/**/*.ts'],
+    rules: {
+      'bemoje/no-unchecked-fs-writes': ['error', { write: ['resolveWritable'], remove: ['resolveRemovable'] }],
+    },
+  },
+
+  {
     // Each value export of the work app has a TSDoc summary, as a lib's does:
     // what it does or holds. A component's script exports nothing by name, and
     // its default export, the component, needs none: the .vue files are not

@@ -1,5 +1,5 @@
 import repo from '../../../../../repo.config.ts'
-import { findLinkInPath } from '../../repo/files/findLinkInPath'
+import { findLinksInPath } from '../../repo/files/findLinksInPath'
 import fs from 'fs-extra'
 import { getRepoRootDirpath } from '../../repo/workspaces/getRepoRootDirpath'
 import { getWorkspaces } from '../../repo/workspaces/getWorkspaces'
@@ -30,7 +30,7 @@ export function getEmptyWorkspaceFiles(): string[] {
       return upath.relative(root, entry.fullpath())
     })
     .filter((file) => {
-      return !isInNestedRepo(root, file) && !findLinkInPath(root, file)
+      return !isInNestedRepo(root, file) && !findLinksInPath(root, file).length
     })
     .sort()
 }

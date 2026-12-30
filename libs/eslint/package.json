@@ -55,6 +55,7 @@
     "./noIndexImports": "./src/noIndexImports.ts",
     "./noSelfImports": "./src/noSelfImports.ts",
     "./noTemplateDisable": "./src/noTemplateDisable.ts",
+    "./noUncheckedFsWrites": "./src/noUncheckedFsWrites.ts",
     "./oneNamedExport": "./src/oneNamedExport.ts",
     "./splitImports": "./src/splitImports.ts",
     "./tsdocOnlyOnExports": "./src/tsdocOnlyOnExports.ts",

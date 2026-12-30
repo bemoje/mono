@@ -27,6 +27,13 @@ vi.mock('glob', () => {
     },
   }
 })
+vi.mock('../../../src/repo/files/resolveWritable', () => {
+  return {
+    resolveWritable: (_dirpath: string, path: string) => {
+      return path
+    },
+  }
+})
 
 const DECLARATION = '/** @see {@link example} */\ndeclare const a: 1;'
 

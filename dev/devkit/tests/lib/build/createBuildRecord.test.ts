@@ -18,6 +18,13 @@ vi.mock('fs-extra', () => {
 })
 vi.mock('glob')
 vi.mock('@bemoje/run/runProgramSync')
+vi.mock('../../../src/repo/files/resolveWritable', () => {
+  return {
+    resolveWritable: (_dirpath: string, path: string) => {
+      return path
+    },
+  }
+})
 vi.mock('../../../src/repo/workspaces/findWorkspace')
 vi.mock('../../../src/repo/workspaces/getRepoRootDirpath', () => {
   return {

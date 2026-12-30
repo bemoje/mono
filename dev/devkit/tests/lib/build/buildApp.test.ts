@@ -1,10 +1,12 @@
 import type { BuildContext } from '../../../src/lib/build/BuildContext'
+import type { BuildOutcome } from '../../../src/lib/build/BuildOutcome'
 import { Workspace } from '../../../src/repo/workspaces/Workspace'
 import { beforeEach } from 'vitest'
 import { buildApp } from '../../../src/lib/build/buildApp'
 import { constants } from 'node:fs'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import { expectTypeOf } from 'vitest'
 import fs from 'fs-extra'
 import { it } from 'vitest'
 import * as tsup from 'tsup'
@@ -32,6 +34,13 @@ vi.mock('glob', () => {
 })
 vi.mock('tsup', () => {
   return { build: vi.fn() }
+})
+vi.mock('../../../src/repo/files/resolveWritable', () => {
+  return {
+    resolveWritable: (_dirpath: string, path: string) => {
+      return path
+    },
+  }
 })
 vi.mock('../../../src/lib/build/createBuildRecord')
 vi.mock('../../../src/lib/build/skipUnneededBuild')
@@ -216,5 +225,9 @@ describe('the files that the build of an app copies', () => {
     expect(log.error).toHaveBeenCalledWith(
       expect.stringContaining('apps/tool/link.json leads to /nowhere/apps/secret.json')
     )
+  })
+
+  it('should give how the build ended', () => {
+    expectTypeOf(buildApp).returns.resolves.toEqualTypeOf<BuildOutcome>()
   })
 })

@@ -9,6 +9,9 @@ import { lintRepo } from '../lib/lint/lintRepo'
  */
 export async function eslintAction(ctx: RunContextOf<DevkitCommands['eslint']>): Promise<void> {
   const summary = await lintRepo()
+  for (const file of summary.skipped) {
+    ctx.logger.warn(`${file} is not linted: it is a link or behind one.`)
+  }
   if (summary.errors) {
     ctx.logger.log(summary.errors)
   }

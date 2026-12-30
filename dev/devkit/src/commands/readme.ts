@@ -5,8 +5,10 @@ import type { RunContext } from '@bemoje/cli/RunContext'
 import type { RunContextOf } from '@bemoje/cli/RunContextOf'
 import { exitCodeOfRun } from '../repo/run/exitCodeOfRun'
 import fs from 'fs-extra'
+import { getRepoRootDirpath } from '../repo/workspaces/getRepoRootDirpath'
 import { loadRepoGlobs } from '../repo/config/loadRepoGlobs'
 import { renderReadmes } from '../lib/readme/renderReadmes'
+import { resolveWritable } from '../repo/files/resolveWritable'
 import { runNpmBin } from '@bemoje/run/runNpmBin'
 
 /**
@@ -26,7 +28,7 @@ export async function readmeAction({ logger }: RunContextOf<DevkitCommands['read
     const current = fs.existsSync(file) ? await fs.readFile(file, 'utf8') : undefined
     const formatted = await formatAsPrettierDoes(file, rendered, logger)
     if (current !== formatted) {
-      await fs.outputFile(file, formatted)
+      await fs.outputFile(resolveWritable(getRepoRootDirpath(), file), formatted)
       logger.log(file)
     }
   }

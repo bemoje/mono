@@ -1,6 +1,8 @@
+import type { Rule } from 'eslint'
 import { bemojePlugin } from '../src/bemojePlugin'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import { expectTypeOf } from 'vitest'
 import { it } from 'vitest'
 import pkg from '../package.json' with { type: 'json' }
 
@@ -10,7 +12,7 @@ describe('bemojePlugin', () => {
     expect(bemojePlugin.meta.version).toBe(pkg.version)
   })
 
-  it('has the fourteen rules', () => {
+  it('has the fifteen rules', () => {
     expect(Object.keys(bemojePlugin.rules)).toEqual([
       'example-link',
       'max-comment-line-length',
@@ -21,11 +23,16 @@ describe('bemojePlugin', () => {
       'no-index-imports',
       'no-self-imports',
       'no-template-disable',
+      'no-unchecked-fs-writes',
       'one-named-export',
       'split-imports',
       'tsdoc-only-on-exports',
       'tsdoc-tags',
       'unique-export-names',
     ])
+  })
+
+  it('gives each rule as a rule of ESLint', () => {
+    expectTypeOf(bemojePlugin.rules['no-unchecked-fs-writes']).toEqualTypeOf<Rule.RuleModule>()
   })
 })
