@@ -1,6 +1,6 @@
 import type { Work } from './works'
 import type { WorkOrTask } from './workOrTask'
-import fs from 'node:fs'
+import { filesUnder } from '../filesUnder'
 import path from 'node:path'
 import { SPEC_FILE_NAME } from './workNames'
 
@@ -19,17 +19,9 @@ export type Paper = {
 
 /** The files under the folder of a work or task, from the main checkout with `/`, the newest name first; none when it is not there. */
 export function paperPathsOf(mainCheckout: string, item: WorkOrTask): string[] {
-  const dirpath = path.join(mainCheckout, item.folder)
-  if (!fs.existsSync(dirpath)) {
-    return []
-  }
-  return fs
-    .readdirSync(dirpath, { recursive: true, withFileTypes: true })
-    .filter((entry) => {
-      return entry.isFile()
-    })
-    .map((entry) => {
-      return path.relative(mainCheckout, path.join(entry.parentPath, entry.name)).replaceAll('\\', '/')
+  return filesUnder(path.join(mainCheckout, item.folder))
+    .map((file) => {
+      return path.relative(mainCheckout, file).replaceAll('\\', '/')
     })
     .sort((a, b) => {
       return path.basename(b).localeCompare(path.basename(a))

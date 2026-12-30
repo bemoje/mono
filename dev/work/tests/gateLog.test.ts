@@ -1,11 +1,14 @@
+import { afterEach } from 'vitest'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import fs from 'node:fs'
 import { gateLogAfter } from '../src/server/gateLogReading'
 import { it } from 'vitest'
+import { newestGateLog } from '../src/commands/gateLog'
 import path from 'node:path'
 import type { SiteGateLog } from '../src/server/siteFacts'
 import { useTempRepo } from './helpers/tempRepo'
+import { vi } from 'vitest'
 import { writeFileIn } from './helpers/tempRepo'
 
 const repo = useTempRepo()
@@ -68,5 +71,41 @@ describe('gateLogAfter', () => {
   it('does not look into the repo of .work', () => {
     writeFileIn(repo.path, '.work/.git/gate-task.log', 'of git\n')
     expect(gateLogAfter(repo.path, undefined)).toEqual({ isFound: false })
+  })
+})
+
+describe(newestGateLog.name, () => {
+  // Makes the read of `folder` fail as `before` leaves it, after its parent listed it
+  function beforeReadOf(folder: string, before: (dirpath: string) => void): void {
+    const readdir = fs.readdirSync
+    vi.spyOn(fs, 'readdirSync').mockImplementation(((dirpath: string, options: object) => {
+      if (dirpath === path.join(repo.path, folder)) {
+        before(dirpath)
+      }
+      return readdir(dirpath, options)
+    }) as never)
+  }
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('gives the log of the others when a folder is gone by the time it is read', () => {
+    writeFileIn(repo.path, LOG, 'stays\n')
+    writeFileIn(repo.path, '.work/.done/2026-12-14-w-2-site/gate-lead.log', 'goes\n')
+    beforeReadOf('.work/.done/2026-12-14-w-2-site', (dirpath) => {
+      fs.rmSync(dirpath, { recursive: true })
+    })
+    expect(newestGateLog(repo.path)).toBe(path.join(repo.path, LOG))
+  })
+
+  it('throws what is not a folder being gone', () => {
+    writeFileIn(repo.path, LOG, 'held\n')
+    beforeReadOf(path.dirname(LOG), () => {
+      throw Object.assign(new Error('not allowed'), { code: 'EPERM', syscall: 'scandir' })
+    })
+    expect(() => {
+      return newestGateLog(repo.path)
+    }).toThrow('not allowed')
   })
 })

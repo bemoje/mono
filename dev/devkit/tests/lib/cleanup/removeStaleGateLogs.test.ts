@@ -93,6 +93,22 @@ describe(removeStaleGateLogs.name, () => {
     ])
   })
 
+  it('should skip a log and a folder that are gone meanwhile, and go on', async () => {
+    folders = { gone: {}, held: { 'gate-a.log': 2 * HOUR_MS, 'gate-b.log': 2 * HOUR_MS } }
+    const notFound = Object.assign(new Error('no such file'), { code: 'ENOENT' })
+    const readdir = vi.mocked(fs.readdir).getMockImplementation() as unknown as (dirpath: string) => Promise<never>
+    vi.mocked(fs.readdir).mockImplementation((async (dirpath: string) => {
+      if (dirpath === upath.join(DONE, 'gone')) {
+        throw notFound
+      }
+      return readdir(dirpath)
+    }) as never)
+    vi.mocked(fs.lstat).mockRejectedValueOnce(notFound as never)
+    const onRemoval = vi.fn()
+    await removeStaleGateLogs(onRemoval)
+    expect(onRemoval.mock.calls).toEqual([[{ path: `${repo.root.doneWorks}/held/gate-b.log` }]])
+  })
+
   it('should do nothing where there is no done folder', async () => {
     vi.mocked(fs.pathExists).mockResolvedValue(false as never)
     await removeStaleGateLogs(vi.fn())

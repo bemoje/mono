@@ -120,8 +120,8 @@ function runningSeqs(unended: readonly GateRun[], isAlive: IsAlive): string {
     .join(',')
 }
 
-// The paths of the papers of `shown`; none when a folder cannot be listed (one
-// moved while it was), which the next look finds
+// The paths of the papers of `shown`; none when a folder cannot be listed,
+// which the next look finds
 function paperPathsOfShown(mainCheckout: string, shown: readonly WorkOrTask[]): string[] {
   try {
     return shown.flatMap((item) => {
