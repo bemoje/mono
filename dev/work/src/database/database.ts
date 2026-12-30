@@ -59,10 +59,6 @@ const CREATE_TABLES = `
     ended_at TEXT,
     exit_code INTEGER
   );
-  CREATE TABLE IF NOT EXISTS site_runs (
-    port INTEGER PRIMARY KEY,
-    pid INTEGER NOT NULL
-  );
 `
 
 /**

@@ -21,7 +21,7 @@ const CUT_NOTICE_ROOM = 100
  * owner reviews to ask), then where the laws are. Its plain output is added to the session's context. Whatever goes
  * wrong, it gives what it has.
  */
-export async function onSessionStart(input: unknown, mainCheckout: string, run: RunGit = runGit): Promise<string> {
+export function onSessionStart(input: unknown, mainCheckout: string, run: RunGit = runGit): string {
   const source = stringField(input, 'source')
   if (!source) {
     return ''
@@ -31,7 +31,7 @@ export async function onSessionStart(input: unknown, mainCheckout: string, run: 
   if (sessionId) {
     markSessionTold(mainCheckout, sessionId)
   }
-  return statusWithFooter(mainCheckout, await writeStatusAndLeadAttention(mainCheckout, run))
+  return statusWithFooter(mainCheckout, writeStatusAndLeadAttention(mainCheckout, run))
 }
 
 function recordSessionStarted(mainCheckout: string, source: string): void {
@@ -51,10 +51,10 @@ function markSessionTold(mainCheckout: string, sessionId: string): void {
 }
 
 // None when the status file cannot be written
-async function writeStatusAndLeadAttention(mainCheckout: string, run: RunGit): Promise<string[]> {
+function writeStatusAndLeadAttention(mainCheckout: string, run: RunGit): string[] {
   try {
     const attention = attentionLines(refreshStatus(mainCheckout, run), 'lead')
-    const prompts = await approvalPromptLines(mainCheckout)
+    const prompts = approvalPromptLines(mainCheckout)
     return [
       ...attention,
       ...prompts.map((line) => {
