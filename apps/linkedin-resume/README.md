@@ -118,7 +118,7 @@ linkedin-resume config
 
 - `username` - your LinkedIn username, from your profile URL.
 - `outpath` - where to save the generated PDF. Supports environment variables. `$USERPROFILE` is your home folder on every platform. Defaults to `resume.pdf` in it.
-- `social` - additional profiles for the resume header. One without a `network` or a `url` is left out.
+- `social` - additional profiles for the resume header. A `url` without a scheme gets `https://`. One without a `network`, or without a `url` that is a web address, is left out.
 - `ignore` - sections or entries to leave out of the HTML and PDF. `resume.json` and `resume.md` hold everything.
 
 ### Ignore filters

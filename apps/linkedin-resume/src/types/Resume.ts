@@ -120,7 +120,7 @@ export interface ResumeWork {
    */
   mediaLinks?: ResumeMediaLink[]
   /**
-   * Media of a company with several roles that the page does not tie to one of them, on the first of them.
+   * Media of a company with several roles that the page does not tie to one of them, on each of them.
    */
   companyMediaLinks?: ResumeMediaLink[]
   /**
@@ -183,6 +183,10 @@ export interface ResumeMediaLink {
    * Full URL of the linked resource.
    */
   url: string
+  /**
+   * What is written about the linked resource, rendered after the title.
+   */
+  description?: string
 }
 
 /**

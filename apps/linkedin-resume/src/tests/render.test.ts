@@ -196,6 +196,12 @@ describe.each([
     expect(await renderedLinks({ work })).toStrictEqual(['company', 'lead', 'developer'])
   })
 
+  it('should show the description of one beside its title', async () => {
+    const media = [{ ...link('talk'), description: 'About the talk' }]
+    await renderedLinks({ education: [{ name: 'Uni', mediaLinks: media }] })
+    expect(await fs.readFile(`${APP_PATH}/dist/${file}`, 'utf8')).toContain('About the talk')
+  })
+
   it('should hold those of an education', async () => {
     const education = [{ name: 'Uni', startDate: '2020', endDate: '2022', mediaLinks: [link('thesis'), EMPTY] }]
     expect(await renderedLinks({ education })).toStrictEqual(['thesis'])
@@ -203,6 +209,31 @@ describe.each([
 })
 
 describe(`${renderResumeJson.name} social profiles`, () => {
+  async function writtenUrls(url: string | undefined): Promise<string[]> {
+    await writeScraped('profile', { ...PROFILE, social: [{ network: 'GitHub', username: 'jane', url }] })
+    await renderResumeJson(logger)
+    const { basics } = await fs.readJson(`${APP_PATH}/dist/resume.json`)
+    return basics.social.map((profile: { url: string }) => {
+      return profile.url
+    })
+  }
+
+  it.each([
+    ['github.com/jane', 'https://github.com/jane'],
+    ['  www.example.com/a b ', 'https://www.example.com/a%20b'],
+    ['http://example.com/jane', 'http://example.com/jane'],
+    ['mailto:jane@example.com', 'mailto:jane@example.com'],
+  ])('should write "%s" as the whole URL "%s"', async (given, written) => {
+    expect(await writtenUrls(given)).toStrictEqual([written])
+  })
+
+  it.each([undefined, '', 'jane', '@jane', 'jane@example.com', 'my page.com', 'https://'])(
+    'should leave out "%s", which is no URL',
+    async (given) => {
+      expect(await writtenUrls(given)).toStrictEqual([])
+    }
+  )
+
   it('should write none without a URL', async () => {
     const github = { network: 'GitHub', username: 'jane', url: 'https://github.com/jane' }
     await writeScraped('profile', { ...PROFILE, social: [{ network: 'X', username: 'jane', url: '' }, github] })

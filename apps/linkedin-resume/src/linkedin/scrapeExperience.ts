@@ -44,11 +44,12 @@ export async function scrapeExperience(browser: Browser, options: CliOptions, lo
       const extractMedia = (globalThis as any).__extractMedia as (el: Element) => {
         mediaLinks: { title: string; url: string }[]
         contentTexts: string[]
+        mutedTexts: string[]
       }
 
       return topLevelItems.map((li) => {
-        const { mediaLinks, contentTexts: spans } = extractMedia(li)
-        return { spans, logoUrl: li.querySelector('img')?.src ?? '', mediaLinks }
+        const { mediaLinks, contentTexts: spans, mutedTexts } = extractMedia(li)
+        return { spans, mutedTexts, logoUrl: li.querySelector('img')?.src ?? '', mediaLinks }
       })
     })
     if (!rawEntries.length) {
@@ -60,8 +61,9 @@ export async function scrapeExperience(browser: Browser, options: CliOptions, lo
     const WORK_TYPE_RE =
       /^(full-time|part-time|self-employed|contract|freelance|internship|apprenticeship|seasonal)$/i
     const ARRANGEMENT_RE = /^(hybrid|remote|on-site|on site)$/i
+    const ENDS_IN_ARRANGEMENT_RE = /(^|·)\s*(hybrid|remote|on-site|on site)$/i
 
-    for (const { spans, logoUrl, mediaLinks } of rawEntries) {
+    for (const { spans, mutedTexts, logoUrl, mediaLinks } of rawEntries) {
       if (spans.length < 3) {
         continue
       }
@@ -76,7 +78,6 @@ export async function scrapeExperience(browser: Browser, options: CliOptions, lo
         }
 
         // Each role block: [title, (type?), dateRange, location, (summary?), (skills?)]
-        const firstRole = experiences.length
         let i = start
         while (i < spans.length) {
           const position = spans[i++]
@@ -85,7 +86,7 @@ export async function scrapeExperience(browser: Browser, options: CliOptions, lo
             i++
           }
           const dateStr = i < spans.length ? spans[i++] : ''
-          const location = i < spans.length && !spans[i]?.startsWith('Skills:') ? spans[i++] : ''
+          const location = isLocation(spans[i], mutedTexts) ? spans[i++] : ''
           // Collect summary/description lines until Skills: or next role block
           const contentLines: string[] = []
           while (i < spans.length && !spans[i]?.startsWith('Skills:') && !isNextRoleTitle(spans, i)) {
@@ -93,16 +94,12 @@ export async function scrapeExperience(browser: Browser, options: CliOptions, lo
           }
           const skillsStr = i < spans.length && spans[i]?.startsWith('Skills:') ? spans[i++] : ''
 
-          experiences.push(
-            buildEntry(position, companyName, dateStr, location, contentLines, skillsStr, logoUrl, [])
-          )
-        }
-        // The page's media is read from the whole entry of the company, so it cannot be told which role it is of
-        if (mediaLinks.length && experiences.length > firstRole) {
-          experiences[firstRole].companyMediaLinks = mediaLinks
+          const role = buildEntry(position, companyName, dateStr, location, contentLines, skillsStr, logoUrl, [])
+          // The page's media is read from the whole entry of the company, so it cannot be told which role it is of
+          experiences.push(mediaLinks.length ? { ...role, companyMediaLinks: mediaLinks } : role)
         }
       } else {
-        // Single-role: [position, company · type, dateRange, location · arrangement, summary?, skills?]
+        // Single-role: [position, company · type, dateRange, location?, summary?, skills?]
         const position = spans[0]
         const companyRaw = spans[1] ?? ''
         const companyName = companyRaw
@@ -112,10 +109,10 @@ export async function scrapeExperience(browser: Browser, options: CliOptions, lo
           )
           .trim()
         const dateStr = spans[2] ?? ''
-        const location = spans[3] ?? ''
+        const location = isLocation(spans[3], mutedTexts) ? spans[3] : ''
         const contentLines: string[] = []
         let skillsStr = ''
-        for (let i = 4; i < spans.length; i++) {
+        for (let i = location ? 4 : 3; i < spans.length; i++) {
           if (spans[i]?.startsWith('Skills:')) {
             skillsStr = spans[i]
           } else {
@@ -126,6 +123,13 @@ export async function scrapeExperience(browser: Browser, options: CliOptions, lo
           buildEntry(position, companyName, dateStr, location, contentLines, skillsStr, logoUrl, mediaLinks)
         )
       }
+    }
+
+    // The page greys a location out; one with a work arrangement is told by that too
+    function isLocation(text: string | undefined, mutedTexts: readonly string[]): boolean {
+      return text === undefined || text.startsWith('Skills:')
+        ? false
+        : mutedTexts.includes(text) || ENDS_IN_ARRANGEMENT_RE.test(text)
     }
 
     function isNextRoleTitle(spans: string[], idx: number): boolean {

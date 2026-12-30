@@ -11,6 +11,7 @@ import type { ResumeWork } from './types/Resume'
 import fs from 'fs-extra'
 import { isWholeProfile } from './utils/isWholeProfile'
 import { scrapeReadJson } from './linkedin/utils/scrapeReadJson'
+import { toWholeUrl } from './utils/toWholeUrl'
 import upath from 'upath'
 
 export async function renderResumeJson(logger: Logger): Promise<void> {
@@ -27,8 +28,9 @@ export async function renderResumeJson(logger: Logger): Promise<void> {
   const languages = await scrapeReadJson<ResumeLanguage[]>('languages')
 
   // the schema takes no empty URL
-  const social = profile.social.filter(({ url }) => {
-    return Boolean(url)
+  const social = profile.social.flatMap((account) => {
+    const url = toWholeUrl(account.url)
+    return url ? [{ ...account, url }] : []
   })
   const basics = { ...profile, social }
   const resume: Resume = { basics, work, education, projects, languages, recommendations, skills }

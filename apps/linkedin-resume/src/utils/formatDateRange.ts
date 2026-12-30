@@ -1,3 +1,5 @@
+const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
 /**
  * As 'Jan 2024 - Present' for a range without an end. Without a start it is the end alone, or nothing, and a range of
  * one date is that date.
@@ -9,11 +11,9 @@ export function formatDateRange(start: string | undefined, end: string | undefin
   return `${formatDate(start)} - ${end ? formatDate(end) : 'Present'}`
 }
 
+// A date of the resume has no time zone, so no moment in time is made of it
 function formatDate(d: string): string {
-  // a date that is only a year has no month to show
-  if (/^\d{4}$/.test(d)) {
-    return d
-  }
-  const date = new Date(d.length <= 7 ? `${d}-01` : d)
-  return date.toLocaleDateString('en-US', { month: 'short', year: 'numeric' })
+  const [, year, month] = /^(\d{4})-(\d{2})/.exec(d) ?? []
+  const monthName = MONTH_NAMES[Number(month) - 1]
+  return monthName ? `${monthName} ${year}` : d
 }

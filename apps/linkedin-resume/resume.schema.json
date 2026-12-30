@@ -150,13 +150,17 @@
                 "url": {
                   "description": "Full URL of the linked resource.",
                   "type": "string"
+                },
+                "description": {
+                  "description": "What is written about the linked resource, rendered after the title.",
+                  "type": "string"
                 }
               },
               "required": ["title", "url"]
             }
           },
           "companyMediaLinks": {
-            "description": "Media of a company with several roles that the page does not tie to one of them, on the first of them.",
+            "description": "Media of a company with several roles that the page does not tie to one of them, on each of them.",
             "type": "array",
             "items": {
               "type": "object",
@@ -167,6 +171,10 @@
                 },
                 "url": {
                   "description": "Full URL of the linked resource.",
+                  "type": "string"
+                },
+                "description": {
+                  "description": "What is written about the linked resource, rendered after the title.",
                   "type": "string"
                 }
               },
@@ -229,6 +237,10 @@
                 },
                 "url": {
                   "description": "Full URL of the linked resource.",
+                  "type": "string"
+                },
+                "description": {
+                  "description": "What is written about the linked resource, rendered after the title.",
                   "type": "string"
                 }
               },
@@ -304,6 +316,10 @@
                   "description": "Full URL of the linked resource.",
                   "type": "string",
                   "anyOf": [{ "format": "uri" }, { "const": "" }]
+                },
+                "description": {
+                  "description": "What is written about the linked resource, rendered after the title.",
+                  "type": "string"
                 }
               },
               "required": ["title", "url"]

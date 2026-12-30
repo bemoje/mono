@@ -152,11 +152,16 @@ function span(text: string): FakeElement {
   return new FakeElement('SPAN', { 'aria-hidden': 'true' }, [text])
 }
 
+/** A text that the page greys out, as it does dates and locations. */
+function muted(text: string): FakeElement {
+  return new FakeElement('SPAN', { class: 't-14 t-normal t-black--light' }, [span(text)])
+}
+
 const LOGO = 'https://media.example.com/logo.png'
 const FIRST = 'https://media.example.com/first'
 const SECOND = 'https://media.example.com/second'
 
-type MediaLink = { title: string; url: string }
+type MediaLink = { title: string; url: string; description?: string }
 
 function extractMedia(...children: FakeElement[]): { mediaLinks: MediaLink[]; contentTexts: string[] } {
   const entry = el('li', img(LOGO), span('Project'), ...children)
@@ -175,7 +180,7 @@ function anchor(href: string, ...children: FakeElement[]): FakeElement {
 }
 
 beforeEach(async () => {
-  vi.stubGlobal('Node', { TEXT_NODE: 3, DOCUMENT_POSITION_PRECEDING: 2 })
+  vi.stubGlobal('Node', { TEXT_NODE: 3, DOCUMENT_POSITION_PRECEDING: 2, DOCUMENT_POSITION_FOLLOWING: 4 })
   const page = {
     evaluate: async (script: () => unknown) => {
       return script()
@@ -194,7 +199,7 @@ describe(injectBrowserHelpers.name, () => {
         el('ul', el('li', img(FIRST), span('Untitled')), el('li', img(SECOND), span('deck.pdf')))
       )
       expect(links).toStrictEqual([
-        { title: '', url: FIRST },
+        { title: 'Untitled', url: FIRST },
         { title: 'deck.pdf', url: SECOND },
       ])
     })
@@ -227,8 +232,55 @@ describe(injectBrowserHelpers.name, () => {
     })
   })
 
+  describe('the attachments with a title that is no file name', () => {
+    const URL = 'https://example.com/demo'
+
+    it('should title an image by the first text of its list item, and keep the rest as its description', () => {
+      const item = el('li', img(FIRST), span('My talk'), span('About it'))
+      expect(extractMedia(el('ul', item))).toStrictEqual({
+        mediaLinks: [{ title: 'My talk', url: FIRST, description: 'About it' }],
+        contentTexts: ['Project'],
+        mutedTexts: [],
+      })
+    })
+
+    it('should lead an image in a link where the link leads', () => {
+      const item = el('li', anchor(URL, img(FIRST)), span('Article'))
+      expect(extractMediaLinks(el('ul', item))).toStrictEqual([{ title: 'Article', url: URL }])
+    })
+
+    it('should write one titled link for a thumbnail beside a link with the title', () => {
+      const item = el('li', anchor(URL, img(FIRST)), anchor(URL, span('Article'), span('About it')))
+      expect(extractMediaLinks(el('ul', item))).toStrictEqual([
+        { title: '', url: URL },
+        { title: 'Article', url: URL, description: 'About it' },
+      ])
+    })
+
+    it('should keep the texts of an item that no link can be titled by', () => {
+      const item = el('li', img(FIRST), img(SECOND), span('Two pictures'))
+      expect(extractMedia(el('ul', item)).contentTexts).toStrictEqual(['Project', 'Two pictures'])
+    })
+  })
+
   describe('the texts of an entry', () => {
     const URL = 'https://example.com/demo'
+
+    it.each([
+      ['in a list item of its own', el('ul', el('li', span('I wrote report.pdf')))],
+      ['before an attachment', el('div', span('I wrote report.pdf'), img(FIRST), span('a.png'))],
+      ['after the file name of an attachment', el('div', img(FIRST), span('a.png'), span('I wrote report.pdf'))],
+    ])('should keep a sentence that ends like a file name %s', (_, content) => {
+      expect(extractMedia(content).contentTexts).toStrictEqual(['Project', 'I wrote report.pdf'])
+    })
+
+    it('should tell which texts the page greys out', () => {
+      const entry = el('li', span('Developer'), muted('Aarhus'), span('Text'))
+      const { __extractMedia } = globalThis as unknown as {
+        __extractMedia: (li: FakeElement) => { mutedTexts: string[] }
+      }
+      expect(__extractMedia(entry).mutedTexts).toStrictEqual(['Aarhus'])
+    })
 
     it('should leave out all of an attachment that begins its list item', () => {
       const item = el('li', anchor(URL, img(FIRST)), span('Title'), span('About it'))
@@ -291,7 +343,7 @@ async function scrapeEntry(entry: FakeElement): Promise<{ position: string; loca
 
 describe(scrapeExperience.name, () => {
   const role = (position: string, dates: string, ...children: FakeElement[]): FakeElement => {
-    return el('li', span(position), span(dates), span('Aarhus'), ...children)
+    return el('li', span(position), muted(dates), muted('Aarhus'), ...children)
   }
 
   it.each([
@@ -320,4 +372,39 @@ describe(scrapeExperience.name, () => {
       ['Developer', 'Aarhus'],
     ])
   })
+
+  it('should keep the next role and the description of a grouped role without a location', async () => {
+    const lead = el('li', span('Lead'), muted('Jan 2024 - Present · 1 yr'), el('ul', el('li', span('Led it'))))
+    const developer = el('li', span('Developer'), muted('Jan 2022 - Dec 2023 · 2 yrs'))
+    const tester = role('Tester', 'Jan 2021 - Dec 2021 · 1 yr')
+    const roles = await scrapeEntry(
+      el('li', img(LOGO), span('Acme'), span('4 yrs'), el('ul', lead, developer, tester))
+    )
+    expect(roles).toMatchObject([
+      { position: 'Lead', location: '', summary: 'Led it' },
+      { position: 'Developer', location: '', summary: '' },
+      { position: 'Tester', location: 'Aarhus' },
+    ])
+  })
+
+  it('should give a single role without a location none, and its whole description', async () => {
+    const description = el('ul', el('li', span('Built the thing')))
+    const entry = el('li', img(LOGO), span('Developer'), span('Acme'), muted('2022 · 1 yr'), description)
+    expect(await scrapeEntry(entry)).toMatchObject([{ location: '', summary: 'Built the thing' }])
+  })
+
+  it('should not take the skills of a role for its location', async () => {
+    const skills = el('ul', el('li', span('Skills: Go · Remote')))
+    const entry = el('li', img(LOGO), span('Developer'), span('Acme'), muted('2022 · 1 yr'), skills)
+    expect(await scrapeEntry(entry)).toMatchObject([{ location: '', skills: ['Go', 'Remote'] }])
+  })
+
+  it.each(['Aarhus, Denmark · Remote', 'Hybrid'])(
+    'should take "%s" for a location though the page does not grey it out',
+    async (location) => {
+      const entry = el('li', img(LOGO), span('Developer'), span('Acme'), muted('2022 · 1 yr'), span(location))
+      const [{ location: written }] = await scrapeEntry(entry)
+      expect(written).toBe(location.replace(' · Remote', ''))
+    }
+  )
 })

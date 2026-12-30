@@ -6,6 +6,7 @@ import type { ResumeWork } from './types/Resume'
 import css from './renderResumeHtml.css'
 import { formatDateRange } from './utils/formatDateRange'
 import fs from 'fs-extra'
+import { getCompanyMediaLinks } from './utils/getCompanyMediaLinks'
 import { getPrintableLinks } from './utils/getPrintableLinks'
 import { getSocialLinks } from './utils/getSocialLinks'
 import { loadResumeJson } from './LoadResumeJson'
@@ -146,9 +147,7 @@ function renderExperience(resume: Resume): string {
 }
 
 function renderExperienceGroup(group: ExperienceGroup): string {
-  const companyMediaLinks = group.roles.flatMap((job) => {
-    return job.companyMediaLinks ?? []
-  })
+  const companyMediaLinks = getCompanyMediaLinks(group.roles)
   if (group.roles.length === 1) {
     const job = group.roles[0]
     return `
@@ -230,7 +229,8 @@ function renderMediaLinks(links: readonly ResumeMediaLink[] | undefined): string
     return ''
   }
   const anchors = printable.map((m) => {
-    return `<a href="${esc(m.url)}" class="media-link" target="_blank" rel="noopener">${esc(m.title)} ↗</a>`
+    const text = [m.title, m.description].filter(Boolean).join(' - ')
+    return `<a href="${esc(m.url)}" class="media-link" target="_blank" rel="noopener">${esc(text)} ↗</a>`
   })
   return `<div class="media-links">${anchors.join('\n')}</div>`
 }

@@ -1,5 +1,4 @@
 import { afterAll } from 'vitest'
-import { afterEach } from 'vitest'
 import { beforeEach } from 'vitest'
 import type { Browser } from 'puppeteer'
 import type { CliOptions } from '../types/CliOptions'
@@ -9,6 +8,8 @@ import { formatDateRange } from '../utils/formatDateRange'
 import fs from 'fs-extra'
 import { it } from 'vitest'
 import type { Logger } from '@bemoje/node/Logger'
+import type { ResumeWork } from '../types/Resume'
+import { renderResumeHtml } from '../renderResumeHtml'
 import { scrapeEducation } from '../linkedin/scrapeEducation'
 import { scrapeExperience } from '../linkedin/scrapeExperience'
 import { scrapeProjects } from '../linkedin/scrapeProjects'
@@ -26,11 +27,14 @@ const APP_PATH = await vi.hoisted(async () => {
 vi.mock('../constants', () => {
   return { DIST_PATH: `${APP_PATH}/dist`, SCRAPE_PATH: `${APP_PATH}/scrape` }
 })
+const CONFIG = vi.hoisted(() => {
+  return { username: 'jane-doe', social: [], ignore: undefined as object | undefined }
+})
 vi.mock('../userConfigFile', () => {
   return {
     userConfigFile: {
       load: () => {
-        return { username: 'jane-doe', social: [] }
+        return CONFIG
       },
     },
   }
@@ -91,6 +95,7 @@ const SPANS = ['Developer', 'Acme', 'Jan 2024 - Present · 1 yr', 'Aarhus']
 beforeEach(async () => {
   await fs.emptyDir(APP_PATH)
   vi.clearAllMocks()
+  CONFIG.ignore = undefined
 })
 afterAll(async () => {
   await fs.remove(APP_PATH)
@@ -125,7 +130,7 @@ describe.each([
   })
 
   it('should write what it read', async () => {
-    await scrape(scraper, { listed: [{ spans: SPANS, logoUrl: '', mediaLinks: [] }] })
+    await scrape(scraper, { listed: [{ spans: SPANS, mutedTexts: [], logoUrl: '', mediaLinks: [] }] })
     expect(await fs.readJson(pathOf(section))).toHaveLength(1)
   })
 })
@@ -133,18 +138,43 @@ describe.each([
 describe(scrapeExperience.name, () => {
   const LINKS = [{ title: 'deck.pdf', url: 'https://example.com/deck' }]
 
-  it('should write the media links of a company with several roles once, on the company', async () => {
+  async function scrapeCompany(): Promise<ResumeWork[]> {
     const spans = ['Acme', '3 yrs', 'Lead', 'Jan 2024 - Present · 1 yr', 'Aarhus']
     spans.push('Developer', 'Jan 2022 - Dec 2023 · 2 yrs', 'Aarhus')
-    await scrape(scrapeExperience, { listed: [{ spans, logoUrl: '', mediaLinks: LINKS }] })
-    const [lead, developer] = await fs.readJson(pathOf('experience'))
-    expect([lead.mediaLinks, developer.mediaLinks]).toStrictEqual([[], []])
-    expect(lead.companyMediaLinks).toStrictEqual(LINKS)
-    expect(developer).not.toHaveProperty('companyMediaLinks')
+    await scrape(scrapeExperience, {
+      listed: [{ spans, mutedTexts: ['Aarhus'], logoUrl: '', mediaLinks: LINKS }],
+    })
+    return fs.readJson(pathOf('experience'))
+  }
+
+  it('should write the media links of a company with several roles on each of them, as its own', async () => {
+    const roles = await scrapeCompany()
+    expect(
+      roles.map(({ mediaLinks, companyMediaLinks }) => {
+        return [mediaLinks, companyMediaLinks]
+      })
+    ).toStrictEqual([
+      [[], LINKS],
+      [[], LINKS],
+    ])
   })
 
+  it.each(['Lead', 'Developer'])(
+    'should render the media links of a company once when its role "%s" is ignored',
+    async (position) => {
+      const work = await scrapeCompany()
+      CONFIG.ignore = { work: [{ position }] }
+      await fs.outputJson(`${APP_PATH}/dist/resume.json`, { basics: { name: 'Jane', social: [] }, work })
+      await renderResumeHtml(logger)
+      const html = await fs.readFile(`${APP_PATH}/dist/resume.html`, 'utf8')
+      expect(html.match(/href="https:\/\/example\.com\/deck"/g)).toHaveLength(1)
+    }
+  )
+
   it('should write the media links of a single role on the role', async () => {
-    await scrape(scrapeExperience, { listed: [{ spans: SPANS, logoUrl: '', mediaLinks: LINKS }] })
+    await scrape(scrapeExperience, {
+      listed: [{ spans: SPANS, mutedTexts: [], logoUrl: '', mediaLinks: LINKS }],
+    })
     const [role] = await fs.readJson(pathOf('experience'))
     expect(role.mediaLinks).toStrictEqual(LINKS)
     expect(role).not.toHaveProperty('companyMediaLinks')
@@ -157,21 +187,13 @@ describe('the dates of a scraped entry', () => {
     spans: string[]
   ): Promise<string[]> {
     const scraper = { education: scrapeEducation, experience: scrapeExperience, projects: scrapeProjects }[section]
-    await scrape(scraper, { listed: [{ spans, logoUrl: '', mediaLinks: [] }] })
+    await scrape(scraper, { listed: [{ spans, mutedTexts: ['Aarhus'], logoUrl: '', mediaLinks: [] }] })
     return (await fs.readJson(pathOf(section))).map(
       ({ startDate, endDate }: { startDate: string; endDate: string }) => {
         return formatDateRange(startDate, endDate)
       }
     )
   }
-
-  beforeEach(() => {
-    // a month is not the one before it west of UTC
-    vi.stubEnv('TZ', 'UTC')
-  })
-  afterEach(() => {
-    vi.unstubAllEnvs()
-  })
 
   it.each([
     ['2022', '2022'],
