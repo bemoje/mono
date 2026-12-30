@@ -68,6 +68,7 @@ const missingWords = computed(() => {
             :key="report.name"
             :name="report.name"
             :columns="report.columns"
+            :percents="report.percents"
             :rows="askedNow.answer.rows" />
         </template>
       </template>
@@ -83,7 +84,12 @@ const missingWords = computed(() => {
         <pre v-else-if="'error' in content" class="said c-err">{{ content.error }}</pre>
         <template v-else>
           <p v-if="content.note" class="ink2">{{ content.note }}</p>
-          <ReportTable :key="report.name" :name="report.name" :columns="report.columns" :rows="content.rows" />
+          <ReportTable
+            :key="report.name"
+            :name="report.name"
+            :columns="report.columns"
+            :percents="report.percents"
+            :rows="content.rows" />
         </template>
       </template>
     </div>

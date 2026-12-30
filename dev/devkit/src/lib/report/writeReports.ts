@@ -7,7 +7,7 @@ import { readRepoState } from './readRepoState'
 import { storedReportPath } from './storedReportPath'
 import { stripVTControlCharacters } from 'node:util'
 import { toError } from '@bemoje/fn/toError'
-import { withPathsFromRoot } from './withPathsFromRoot'
+import { withoutMachinePaths } from '../../repo/files/withoutMachinePaths'
 import { writeStoredReport } from './writeStoredReport'
 
 /**
@@ -49,6 +49,6 @@ async function makeContentOrError(
   try {
     return await makeReport(name, logger)
   } catch (error) {
-    return { error: withPathsFromRoot(stripVTControlCharacters(toError(error).message), root) }
+    return { error: withoutMachinePaths(stripVTControlCharacters(toError(error).message), root) }
   }
 }

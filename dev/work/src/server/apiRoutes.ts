@@ -44,6 +44,7 @@ import type { Settlement } from '../events/settlement'
 import { highestLawNumber } from '../laws/lawBook'
 import { requireStandingLaw } from '../laws/lawEdits'
 import { toError } from '@bemoje/fn/toError'
+import { withoutMachinePaths } from '@bemoje/devkit/src/repo/files/withoutMachinePaths'
 
 export type ApiRequest = {
   readonly method: string
@@ -269,7 +270,7 @@ async function saveLawBookAndNote(
     appendEvents(context.mainCheckout, [{ type: 'note', by: 'owner', text: said(book) }])
     return { book }
   } catch (error) {
-    return { book, eventFailed: toError(error).message }
+    return { book, eventFailed: withoutMachinePaths(toError(error).message, context.mainCheckout) }
   }
 }
 
@@ -491,7 +492,7 @@ export async function answerApiRequest(
       const body: SiteSettlementRefusal = { error: error.message, settled: error.settled }
       return { status: CONFLICT, body }
     }
-    return { status: BAD_REQUEST, body: { error: toError(error).message } }
+    return { status: BAD_REQUEST, body: { error: withoutMachinePaths(toError(error).message, mainCheckout) } }
   }
 }
 

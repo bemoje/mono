@@ -15,6 +15,8 @@ const props = defineProps<{
   /** The report's name: what its filter and sort are kept by. */
   name: string
   columns: readonly string[]
+  /** The columns shown as percentages. */
+  percents?: readonly string[]
   rows: readonly ReportRow[]
 }>()
 
@@ -23,7 +25,7 @@ const view = computed(() => {
 })
 
 const shown = computed(() => {
-  return rowsInView(props.rows, props.columns, view.value)
+  return rowsInView(props.rows, props.columns, view.value, props.percents)
 })
 
 function sortStateOf(column: string): 'ascending' | 'descending' | undefined {
@@ -61,7 +63,7 @@ function sortStateOf(column: string): 'ascending' | 'descending' | undefined {
       <tbody>
         <tr v-for="(row, at) in shown" :key="at">
           <td v-for="column in columns" :key="column" :class="{ long: hasLongWord(row[column]) }">
-            {{ cellText(row[column]) }}
+            {{ cellText(row[column], percents?.includes(column)) }}
           </td>
         </tr>
       </tbody>

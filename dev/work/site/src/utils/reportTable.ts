@@ -11,8 +11,11 @@ const collator = new Intl.Collator(undefined, { numeric: true })
 
 type Cell = ReportRow[string] | undefined
 
-/** A cell as the table says it: nothing where there is nothing to say. */
-export function cellText(value: Cell): string {
+/** A cell as the table says it: nothing where there is nothing to say; a percentage is of a fraction of one. */
+export function cellText(value: Cell, isPercent = false): string {
+  if (isPercent && typeof value === 'number') {
+    return `${(value * 100).toFixed(1)}%`
+  }
   if (typeof value === 'boolean') {
     return value ? 'yes' : 'no'
   }
@@ -28,13 +31,14 @@ export function hasLongWord(value: Cell): boolean {
 export function rowsInView(
   rows: readonly ReportRow[],
   columns: readonly string[],
-  view: TableView | undefined
+  view: TableView | undefined,
+  percents: readonly string[] = []
 ): readonly ReportRow[] {
   const needle = view?.words.trim().toLowerCase() ?? ''
   const found = needle
     ? rows.filter((row) => {
         return columns.some((column) => {
-          return cellText(row[column]).toLowerCase().includes(needle)
+          return cellText(row[column], percents.includes(column)).toLowerCase().includes(needle)
         })
       })
     : rows

@@ -19,6 +19,7 @@ import { reportMaker } from './reportMaker'
 import { requireReport } from './requireReport'
 import { stateKeyOf } from './reportLooker'
 import { storedReportPath } from '@bemoje/devkit/src/lib/report/storedReportPath'
+import { withoutMachinePaths } from '@bemoje/devkit/src/repo/files/withoutMachinePaths'
 
 /** The reports of one checkout, as the site asks for them. */
 export type ReportDesk = {
@@ -63,7 +64,8 @@ export function reportDeskOf(
   // while the state is the one it was tried for: in another it is tried again
   function whyUnwritten({ name, kind }: ReportDefinition): string | undefined {
     const unwritten = maker.unwrittenOf(name)
-    return kind === 'slow' || unwritten?.stateKey === currentStateKey() ? unwritten?.why : undefined
+    const isSaid = kind === 'slow' || unwritten?.stateKey === currentStateKey()
+    return isSaid && unwritten ? withoutMachinePaths(unwritten.why, checkout) : undefined
   }
 
   // Whether a report is to be made by itself: one a making could not write is

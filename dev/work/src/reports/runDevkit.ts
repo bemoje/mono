@@ -2,7 +2,7 @@ import { DEVKIT_ENTRY } from '@bemoje/devkit/src/repo/config/DEVKIT_ENTRY'
 import { minutesToMs } from '@bemoje/date/minutesToMs'
 import { runFile } from '@bemoje/run/runFile'
 import { stripVTControlCharacters } from 'node:util'
-import { withPathsFromRoot } from '@bemoje/devkit/src/lib/report/withPathsFromRoot'
+import { withoutMachinePaths } from '@bemoje/devkit/src/repo/files/withoutMachinePaths'
 
 const GIVEN_UP_AFTER_MS = minutesToMs(10)
 
@@ -28,7 +28,7 @@ export function devkitIn(checkout: string): RunDevkit {
       timeout: giveUpAfterMs,
       ...(stop ? { cancelSignal: stop } : {}),
     })
-    const said = withPathsFromRoot(stripVTControlCharacters(String(run.stderr ?? '')).trim(), checkout)
+    const said = withoutMachinePaths(stripVTControlCharacters(String(run.stderr ?? '')).trim(), checkout)
     // A process that did not start, or was ended, has said nothing itself
     const stderr = run.failed && !said ? 'devkit failed, and said nothing' : said
     const isGivenUp = run.failed && run.timedOut

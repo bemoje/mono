@@ -17,6 +17,7 @@ import type { ListenForChanges } from './changeWatcher'
 import { changeListenerOf } from './changeWatcher'
 import { resolveWritable } from '@bemoje/devkit/src/repo/files/resolveWritable'
 import { toError } from '@bemoje/fn/toError'
+import { withoutMachinePaths } from '@bemoje/devkit/src/repo/files/withoutMachinePaths'
 import vue from '@vitejs/plugin-vue'
 
 // The site's own code
@@ -109,7 +110,7 @@ function siteApiPlugin(mainCheckout: string, served: { port: number; token: stri
       )
       sendJson(response, answered.status, answered.body)
     } catch (error) {
-      sendJson(response, BAD_REQUEST, { error: toError(error).message })
+      sendJson(response, BAD_REQUEST, { error: withoutMachinePaths(toError(error).message, mainCheckout) })
     }
   }
   return {

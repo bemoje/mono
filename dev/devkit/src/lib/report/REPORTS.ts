@@ -59,7 +59,7 @@ export const REPORTS: readonly ReportDefinition[] = [
     columns: ['about', 'subject', 'isFailure', 'message'],
   },
   { name: 'todo-tests', title: 'Todo tests', kind: 'stored', columns: ['filepath', 'line', 'name'] },
-  { name: 'lint-times', title: 'Lint times', kind: 'slow', columns: ['rule', 'ms', 'share'] },
+  { name: 'lint-times', title: 'Lint times', kind: 'slow', columns: ['rule', 'ms', 'share'], percents: ['share'] },
   {
     name: 'outdated',
     title: 'Outdated dependencies',
