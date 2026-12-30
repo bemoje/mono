@@ -1,5 +1,7 @@
 import { JSON_BACKSLASH_HINT } from '../../constants'
 import type { Option } from '@bemoje/cli/Option'
+import type { SearchOptions } from './SearchOptions'
+import { parseSearchInput } from './prompt/parseSearchInput'
 import { positionalsOf } from './prompt/splitAtOptions'
 import { readOptionWord } from './prompt/splitAtOptions'
 import { splitWords } from '../../util/splitWords'
@@ -51,6 +53,15 @@ export class Presets {
       }
       return splitWords(this.textByName[name])
     })
+  }
+
+  /**
+   * The options that the words say, those of the presets typed in them (`+docs`) among them. A preset is read before
+   * the other words, wherever it is typed: what is typed wins over what it says.
+   */
+  optionsOf(words: readonly string[]): SearchOptions {
+    const typed = this.splitTyped(words)
+    return parseSearchInput(this.options, this.wordsOf(typed.presets), typed.others)
   }
 
   /**

@@ -1,7 +1,31 @@
-import { describe } from 'vitest'
-import { it } from 'vitest'
+import { afterEach } from 'vitest'
 import { assertNoRegexMadePath } from '../../../src/actions/search/assertNoRegexMadePath'
+import { describe } from 'vitest'
+import { expect } from 'vitest'
+import { it } from 'vitest'
+import { vi } from 'vitest'
 
 describe(assertNoRegexMadePath.name, () => {
-  it.todo('should throw in Git Bash only for a regex that is a Windows path, also after !')
+  afterEach(() => {
+    return vi.unstubAllEnvs()
+  })
+
+  it('should throw in Git Bash only for a regex that is a Windows path, also after !', () => {
+    vi.stubEnv('MSYSTEM', 'MINGW64')
+    for (const regex of ['C:/x/i', 'd:/x', '!C:/x', '!!C:/x']) {
+      expect(() => {
+        return assertNoRegexMadePath({ text: ['ok', regex] })
+      }, regex).toThrow(`Git Bash made a regex a path: ${regex}.`)
+    }
+    expect(() => {
+      return assertNoRegexMadePath({ text: ['/x/i', '\\/x/i', '!\\/x/', 'a C:/x', '!x'], filepath: ['C:/x'] })
+    }).not.toThrow()
+    expect(() => {
+      return assertNoRegexMadePath({})
+    }).not.toThrow()
+    vi.stubEnv('MSYSTEM', undefined)
+    expect(() => {
+      return assertNoRegexMadePath({ text: ['C:/x', '!C:/x'] })
+    }).not.toThrow()
+  })
 })

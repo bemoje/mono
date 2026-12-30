@@ -63,17 +63,9 @@ export async function startSearch(ctx: SearchRunContext): Promise<void> {
 function typedParser(config: Config, reading: PromptReading): (words: string[]) => SearchOptions {
   const isRelativeByDefault = config.relativeAtGitRoot && isGitRoot(process.cwd())
   return (words) => {
-    const options = parseTyped(reading, words)
+    const options = reading.presets.optionsOf(words)
     return isRelativeByDefault ? { relative: true, ...options } : options
   }
-}
-
-// A preset typed, as +docs, is read as its words
-function parseTyped({ options, presets }: PromptReading, words: string[]): SearchOptions {
-  const typed = presets.splitTyped(words)
-  // The words of the presets start with an option, which ends the values of the
-  // option before them
-  return parseSearchInput(options, [...typed.others, ...presets.wordsOf(typed.presets)])
 }
 
 // For `bfind files`: presets stay as typed, and globs typed without an option

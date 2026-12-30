@@ -32,6 +32,7 @@ type FakePrompt = {
     secondConfirm?: { key: string; when: (values: string[]) => boolean }
     options(this: FakePrompt): { value: string; label: string }[]
     noMatches(): string | undefined
+    validate(): string | undefined
     footer(): string | undefined
   }
   userInput: string
@@ -458,6 +459,23 @@ describe(interactiveSearch.name, () => {
     })
   })
 
-  it.todo('should show the problem of a quote that nothing closes in place of the paths')
-  it.todo('should not take enter while a quote is not closed')
+  it('should show the problem of a quote that nothing closes in place of the paths', async () => {
+    await saveIndex(testConfig(), Date.now(), FSPATHS)
+    const { prompt } = open(`docs -f 'guide`)
+    expect(prompt.opts.options.call(prompt)).toEqual([])
+    expect(prompt.opts.noMatches()).toBe(`The quote that starts 'guide is not closed.`)
+    prompt.userInput = `docs -f 'guide'`
+    expect(
+      prompt.opts.options.call(prompt).map(({ value }) => {
+        return value
+      })
+    ).toEqual([GUIDE])
+  })
+
+  it('should not take enter while a quote is not closed', () => {
+    const { prompt } = open(`docs -t "a`)
+    expect(prompt.opts.validate()).toBe(`The quote that starts "a is not closed.`)
+    prompt.userInput = `docs -t "a b" ?`
+    expect(prompt.opts.validate()).toBeUndefined()
+  })
 })

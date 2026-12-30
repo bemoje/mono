@@ -288,7 +288,29 @@ describe(`${Command.name} parsing fixes`, () => {
       expect(result.opts.exclude).toEqual([])
     })
 
-    it.todo('should do the same when an option, also one that is not known, or -- comes after it')
+    it('should do the same when an option, also one that is not known, or -- comes after it', () => {
+      const cmd = new Command('x')
+        .addArgument('[rest...]')
+        .addOption('-e, --exclude [globs...]', { defaultValue: ['node_modules'] })
+        .addOption('-f, --force')
+      for (const argv of [
+        ['-e', '-f'],
+        ['--exclude', '--force'],
+        ['-fe', '-f'],
+        ['-e', '-f', '-e'],
+      ]) {
+        const result = cmd.parseArgv(argv)
+        expect(result.errors, argv.join(' ')).toBeUndefined()
+        expect(result.opts, argv.join(' ')).toEqual({ exclude: [], force: true })
+      }
+      const ended = cmd.parseArgv(['-e', '--', 'a'])
+      expect(ended.errors).toBeUndefined()
+      expect(ended.opts.exclude).toEqual([])
+      expect(ended.args).toEqual([['a']])
+      const unknown = cmd.parseArgv(['-e', '--nosuch'])
+      expect(unknown.errors).toEqual([expect.stringContaining('--nosuch')])
+      expect(unknown.opts.exclude).toEqual([])
+    })
   })
 
   describe('words after --', () => {

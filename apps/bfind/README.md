@@ -31,7 +31,7 @@ bfind config history                   # where the copies of earlier configs are
 bfind index                            # build the index anew now, without waiting for a search to do it
 ```
 
-On the command line, the globs of the path are given by `-f`. Presets of the config are typed as `+docs`, on the command line and in the prompt: `"presets": { "docs": "-f docs -e md" }`. On the command line, their options are typed before what else is given, as `-l` types what was searched last. A preset has options and their values only, as they are typed in the prompt.
+On the command line, the globs of the path are given by `-f`. Presets of the config are typed as `+docs`, on the command line and in the prompt: `"presets": { "docs": "-f docs -e md" }`. On the command line, their options are typed before what else is given, as `-l` types what was searched last. What is typed wins over what a preset says, on the command line and in the prompt: `+docs --no-relative` is not relative, though the preset has `-R`. A preset has options and their values only, as they are typed in the prompt.
 
 `bfind presets set <name> <words...>` saves the words as your shell reads them, so what works in the terminal works as a preset, with no JSON to write by hand. In the prompt, the action `savePreset` asks a name and saves the search that was run.
 

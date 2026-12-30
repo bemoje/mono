@@ -31,5 +31,8 @@ describe(positionalsOf.name, () => {
     expect(positionals('-z -fx')).toEqual(['-z', '-fx'])
   })
 
-  it.todo('should take the words after an option with its value in its word (--cwd=dir) for positionals')
+  it('should take the words after an option with its value in its word (--cwd=dir) for positionals', () => {
+    expect(positionals('--cwd=dir a -c=d b')).toEqual(['a', 'b'])
+    expect(positionals('--text=x a b')).toEqual([])
+  })
 })

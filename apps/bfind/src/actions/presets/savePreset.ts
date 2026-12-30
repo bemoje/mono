@@ -3,7 +3,6 @@ import { configFile } from '../../config'
 import { createSearchCommand } from '../search/createSearchCommand'
 import { isCancel } from '@clack/prompts'
 import { optionWordsOf } from '../search/prompt/optionWordsOf'
-import { parseSearchInput } from '../search/prompt/parseSearchInput'
 import { presetNameProblem } from './presetNameProblem'
 import { text } from '@clack/prompts'
 import { writePreset } from './writePreset'
@@ -24,16 +23,12 @@ export async function savePreset(commandLine: readonly string[]): Promise<void> 
   }
 }
 
-// A preset has no preset in it: its words are written in its place, after the
-// others, as they are searched. Nor does it save itself each time it is used
+// A preset has no preset in it: what that one says is written in its place, as
+// it is searched. Nor does it save itself each time it is used
 function presetWordsOf(commandLine: readonly string[]): string[] {
   const { options } = createSearchCommand()
   const presets = new Presets(configFile.load().presets, options)
-  const typed = presets.splitTyped(commandLine)
-  const { action = [], ...search } = parseSearchInput(options, [
-    ...typed.others,
-    ...presets.wordsOf(typed.presets),
-  ])
+  const { action = [], ...search } = presets.optionsOf(commandLine)
   const otherActions = action.filter((name) => {
     return name !== 'savePreset'
   })
