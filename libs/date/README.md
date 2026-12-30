@@ -9,7 +9,7 @@ Lightweight date and time utilities for formatting, time-unit conversion, and du
 <!-- EXPORTS_START generated, overwritten -->
 
 - [**Timer**](./src/Timer.ts): Returns a function that returns the elapsed time since invokation.
-- [**dateString**](./src/dateString.ts): Reutnrs the date formatted as: yyyy-MM-dd
+- [**dateString**](./src/dateString.ts): Returns the local date formatted as: yyyy-MM-dd. A string without a time is that day.
 - [**daysToMs**](./src/daysToMs.ts): Converts days to milliseconds.
 - [**getWeek**](./src/getWeek.ts): Get the week number of the year for a given date using Danish locale.
 - [**hasCooldownElapsed**](./src/hasCooldownElapsed.ts): Determines if a specified cooldown period has elapsed since a given date.
