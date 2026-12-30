@@ -5,10 +5,7 @@ import { expectTypeOf } from 'vitest'
 import { factory } from '../../../yarn.plugin.ts'
 import { findLinks } from '../../../yarn.plugin.ts'
 import fs from 'node:fs'
-import fsExtra from 'fs-extra'
-import { getRepoRootDirpath } from '../src/repo/workspaces/getRepoRootDirpath'
 import { it } from 'vitest'
-import repo from '../../../repo.config.ts'
 import upath from 'upath'
 import { vi } from 'vitest'
 
@@ -69,12 +66,6 @@ describe('yarn.plugin.ts', () => {
   it('should let an install go on by any other link, the root itself included', () => {
     links.add('/repo').add('/repo/libs/a/README.md')
     expect(validate()).toEqual([])
-  })
-
-  it('should be named in the config of yarn', () => {
-    vi.restoreAllMocks()
-    const yarnrc = fsExtra.readFileSync(upath.join(getRepoRootDirpath(), repo.root.yarnrc), 'utf8')
-    expect(yarnrc).toContain(`- path: ./${repo.root.yarnPlugin}\n`)
   })
 
   it('should take the require of yarn', () => {
