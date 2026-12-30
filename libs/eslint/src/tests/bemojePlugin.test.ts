@@ -10,14 +10,20 @@ describe('bemojePlugin', () => {
     expect(bemojePlugin.meta.version).toBe(pkg.version)
   })
 
-  it('has the seven rules', () => {
+  it('has the thirteen rules', () => {
     expect(Object.keys(bemojePlugin.rules)).toEqual([
+      'example-link',
+      'max-comment-line-length',
+      'no-banner-comments',
       'no-bare-rethrow',
       'no-blank-line-between-comment-and-declaration',
+      'no-code-names-in-comments',
       'no-index-imports',
       'no-self-imports',
+      'no-template-disable',
       'one-named-export',
       'split-imports',
+      'tsdoc-only-on-exports',
       'unique-export-names',
     ])
   })

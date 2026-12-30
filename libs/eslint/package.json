@@ -46,12 +46,18 @@
     "./enforceNoIndexImports": "./src/enforceNoIndexImports.ts",
     "./enforceNoSelfImports": "./src/enforceNoSelfImports.ts",
     "./enforceSplitImports": "./src/enforceSplitImports.ts",
+    "./exampleLink": "./src/exampleLink.ts",
+    "./maxCommentLineLength": "./src/maxCommentLineLength.ts",
+    "./noBannerComments": "./src/noBannerComments.ts",
     "./noBareRethrow": "./src/noBareRethrow.ts",
     "./noBlankLineBetweenCommentAndDeclaration": "./src/noBlankLineBetweenCommentAndDeclaration.ts",
+    "./noCodeNamesInComments": "./src/noCodeNamesInComments.ts",
     "./noIndexImports": "./src/noIndexImports.ts",
     "./noSelfImports": "./src/noSelfImports.ts",
+    "./noTemplateDisable": "./src/noTemplateDisable.ts",
     "./oneNamedExport": "./src/oneNamedExport.ts",
     "./splitImports": "./src/splitImports.ts",
+    "./tsdocOnlyOnExports": "./src/tsdocOnlyOnExports.ts",
     "./uniqueExportNames": "./src/uniqueExportNames.ts"
   }
 }

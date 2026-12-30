@@ -16,12 +16,18 @@ Custom ESLint plugin and rule utilities for consistent code style in TypeScript 
 - [**enforceNoIndexImports**](./src/enforceNoIndexImports.ts): A ready-made ESLint flat config entry that turns the rule `no-index-imports` on as an error: a name imported from a workspace package comes from the subpath of its file, not from the package's index. Put it in the list a config file exports, with no plugin to register and no rule name to type.
 - [**enforceNoSelfImports**](./src/enforceNoSelfImports.ts): A ready-made ESLint flat config entry that turns the rule `no-self-imports` on as an error: a file imports its own package by a relative path, not by the package's name. Put it in the list a config file exports, with no plugin to register and no rule name to type.
 - [**enforceSplitImports**](./src/enforceSplitImports.ts): A ready-made ESLint flat config entry that turns the rule `split-imports` on as an error: one import declaration per imported name. Put it in the list a config file exports, with no plugin to register and no rule name to type.
+- [**exampleLink**](./src/exampleLink.ts): Require the example of an export to be linked in one way: the file imports the example file named after it, and the TSDoc of the export links to it with a `@see`, both or none. An example file imports what it shows by a relative path, and everything else from a package, as a user does. The options name the folder of the source, the folder of the examples beside it, and what stands before the extension of an example file.
+- [**maxCommentLineLength**](./src/maxCommentLineLength.ts): Limit the length of a line that a `//` comment stands on, code included: 80 characters, or as many as its option says. A directive has no limit, as the names of its rules cannot be shortened.
+- [**noBannerComments**](./src/noBannerComments.ts): Disallow a banner in a comment: a line that opens or closes with a row of marks. A file whose parts need marking is more than one file.
 - [**noBareRethrow**](./src/noBareRethrow.ts): Disallow throwing a caught value on as it is, as it may be no Error: the parameter of a `catch` clause, or the first parameter of a rejection handler written in place (the first argument of `.catch()`, the second of `.then()`), whatever its name, also through `as`, `!` or `satisfies` and as a branch of `?:`, `??` or `||`. A name is resolved by its scope, so an inner function's own parameter of the same name is not one. An alias, a parameter written to and a handler declared elsewhere are not followed.
 - [**noBlankLineBetweenCommentAndDeclaration**](./src/noBlankLineBetweenCommentAndDeclaration.ts): Enforce no blank lines between block comments and the next declaration. A file's header, the comment that nothing comes before, is left alone.
+- [**noCodeNamesInComments**](./src/noCodeNamesInComments.ts): Disallow a comment to name code, a file or an address: a rename or a move leaves it false, and nothing fails. In backticks a parameter or type parameter of the declaration it is on may be named, and a word of the language. Names from outside the project are allowed by an option.
 - [**noIndexImports**](./src/noIndexImports.ts): Require a name imported from a workspace package to come from the subpath of the file that exports it, not from the package's index: `import { filter } from '@bemoje/iter'` becomes `import { filter } from '@bemoje/iter/filter'`. The index loads every file of the package; the subpath loads one. The subpaths are the `exports` of the package's package.json that point at one file.
 - [**noSelfImports**](./src/noSelfImports.ts): Require a file to import the files of its own package by a relative path, not by the package's name or a subpath of it: in `@bemoje/iter`, `import { filter } from '@bemoje/iter'` becomes `from './filter'`. The fix points at the file of the package's `exports` that the import names: the subpath's, the one file that exports every imported name, or else the index. Where `exports` name no such file, or it is not there, it is only reported.
+- [**noTemplateDisable**](./src/noTemplateDisable.ts): Disallow the directives of ESLint in the markup of a `.vue` file, but for an `eslint-disable-next-line` that names its rules. No such directive turns this rule off: one that names it is reported too.
 - [**oneNamedExport**](./src/oneNamedExport.ts): Require a file to export one name. Names are counted, not statements: the overloads of a function are one name, and so are a value and a type of the same name (`export const Foo` and `export type Foo`); `export { a, b }` is two names, and `export { a as b }` is the name `b`. Each name after the one that stays is reported. `export * from` is not counted, so an index file of re-exports is left alone. A default export is not a second name, and it is allowed only as the file's named export under a second name (`export function foo` and `export default foo`), so the export has one name everywhere. The one name is also the name of the file, the part of its base name before the first dot: `src/foo.ts` exports `foo`; with the option `matchFilename: false`, only the names are counted.
 - [**splitImports**](./src/splitImports.ts): Require one import declaration per imported name: `import { a, b } from 'mod'` becomes two declarations.
+- [**tsdocOnlyOnExports**](./src/tsdocOnlyOnExports.ts): Allow a block comment only as the TSDoc of an exported declaration or of a part of one: a member that is not private, a property, a parameter. In a `.vue` file the component is the export, and its parts are the members of what its compiler macros take.
 - [**uniqueExportNames**](./src/uniqueExportNames.ts): Require every file that the globs of the option `files` name to have a name that no other of those files has, in another folder. A file exports the name it has (`src/foo.ts` exports `foo`), so two files of the same name are two exports of the same name: with globs of the files in `src/` and `src/types/` of every lib, no two libs export the same name. The name of a file is its base name without the extension, and case counts (`Timer` and `timer` are two names). An `index` file and a file with a semantic extname prefix (`.test.`, `.spec.`, `.example.`, `.benchmark.`, `.temp.`, `.wip.`, `.d.`) are never counted. The globs are from ESLint's cwd, and a glob that starts with `!` leaves files out. The rule reads file names only, never the other files. It lists the files once per lint run, and again when the listing is older than five seconds, so an editor sees a file that was added or renamed.
 
 <!-- EXPORTS_END -->
@@ -36,7 +42,8 @@ npm install --save-dev @bemoje/eslint
 
 - ESLint rules for TypeScript projects, written with `@typescript-eslint/utils`
 - One plugin object, `bemojePlugin`, that every ready-made config entry shares
-- A recommended config, and a ready-made config entry for each rule that fits any file
+- A recommended config, and a ready-made config entry for each rule that is no matter of choice
+- Rules that keep comments few, local and about intent
 - Auto-fixable rules where the fix is certain
 - ESM flat config
 
@@ -55,7 +62,7 @@ export default [bemojeRecommended]
 
 ### One rule at a time
 
-Each rule that fits any file has a ready-made config entry that turns it on as an error. Import the ones you want and put them in the list: there is no plugin to register and no rule name to type.
+Each rule that is no matter of choice has a ready-made config entry that turns it on as an error. Import the ones you want and put them in the list: there is no plugin to register and no rule name to type.
 
 ```js
 // eslint.config.mjs
@@ -94,8 +101,66 @@ export default [
 | `no-index-imports`                              | no          | `enforceNoIndexImports`                          | It does nothing without workspace packages whose `exports` list subpaths.  |
 | `one-named-export`                              | no          | none                                             | A choice of files: set `files` on the config entry.                        |
 | `unique-export-names`                           | no          | none                                             | The option `files` (globs), and Node 22.14 or newer.                       |
+| `tsdoc-only-on-exports`                         | no          | none                                             | A choice: see [the rules about comments](#the-rules-about-comments).       |
+| `no-code-names-in-comments`                     | no          | none                                             | The option `allow`, for the names from outside the project.                |
+| `max-comment-line-length`                       | no          | none                                             | A choice of width.                                                         |
+| `no-banner-comments`                            | no          | none                                             | A choice.                                                                  |
+| `no-template-disable`                           | no          | none                                             | `vue-eslint-parser`, for `.vue` files.                                     |
+| `example-link`                                  | no          | none                                             | Example files in a folder beside the source.                               |
+
+### The rules about comments
+
+A comment says what the code cannot: why, a consequence, a constraint from outside. It names no other code, as a rename leaves it false and nothing fails. None of these rules is auto-fixable. They are made to be on together, as warnings:
+
+```js
+{
+  plugins: { bemoje: bemojePlugin },
+  rules: {
+    'bemoje/tsdoc-only-on-exports': 'warn',
+    'bemoje/no-code-names-in-comments': ['warn', { allow: ['TypeScript', 'node_modules', 'package.json'] }],
+    'bemoje/max-comment-line-length': 'warn',
+    'bemoje/no-banner-comments': 'warn',
+    'bemoje/no-template-disable': 'warn',
+    'bemoje/example-link': 'warn',
+  },
+}
+```
+
+Each reports a comment once, at its first line, so one `eslint-disable-next-line` above it covers the whole comment. Line comments that follow each other are one comment.
 
 ## Rules
+
+### example-link
+
+Requires the example of an export to be a file of its own, `examples/<name>.example.ts`, linked in one way from `src/<name>.ts`: a type import, and a `@see` in the TSDoc of the export. The compiler fails when the example is gone.
+
+```ts
+import type * as example from '../examples/foo.example'
+
+/**
+ * What it is for.
+ *
+ * @see {@link example}
+ */
+export function foo() {}
+```
+
+- The import and the link come together, the import leads to the example named after the file, and the link is on the export named as the file. A file with neither is left alone.
+- An example file imports what it shows by its name, from its file in `src/` at any depth (`import { foo } from '../src/foo'`). It imports nothing else by a relative path.
+- Options `source` (default `'src'`), `examples` (`'examples'`) and `prefix` (`'example'`): the names of the two folders, and what stands before the extension of an example file.
+- The rule reads only the file it lints: that an example is linked by no file is not seen.
+
+### max-comment-line-length
+
+Limits the length of a line that a `//` comment stands on, code included, to the option `max` (default `80`). A directive has no limit. A block comment is not looked at.
+
+```js
+{ rules: { 'bemoje/max-comment-line-length': ['warn', { max: 100 }] } }
+```
+
+### no-banner-comments
+
+Disallows a comment line that opens or closes with a row of three or more of the same mark: `// --- Utils ---`, `// ==========`. An `@example` is not looked at, nor a sentence that opens or closes with `===`.
 
 ### no-bare-rethrow
 
@@ -166,6 +231,34 @@ Single-line block comments and line comments between the block comment and the d
 
 A file's header is left alone: the block comment that nothing comes before (a shebang line aside) is about the file, so it keeps the blank line after it.
 
+### no-code-names-in-comments
+
+Disallows a comment that names code, a file or an IP address.
+
+**Incorrect:**
+
+```ts
+// Sorted as `getKeys` does, see src/keys.ts
+/** Used by LruMap, up to MAX_AGE. */
+/** The options of {@link read}. */
+```
+
+**Correct:**
+
+```ts
+// Sorted, as a reader looks a name up
+/** The newest first: `limit` counts from there. */
+export function newest(limit: number) {}
+```
+
+- In backticks, a name alone, joined by `.` or called is a name of code (`getKeys`, `a.b`, `read(path)`). Outside backticks a word is one by its shape: `getKeys`, `LruMap`, `MAX_AGE`, `name()`, `a.b`. A plain word outside backticks passes.
+- A path is one that starts with a dot, ends with a slash or a file name, or has a folder like `src` in it. A path from outside the project passes: `/etc/hosts`, `~/.ssh`, `node_modules/x`, a package name. So does a pattern that names nothing: `*.test.ts`.
+- Allowed in backticks: a parameter or type parameter of the declaration the comment is on, and any other literal, expression or command.
+- Allowed anywhere: a keyword, a built-in of ECMAScript, TypeScript or node and its members (`Map`, `Record`, `process.argv`), and a web address. Not a method by its name alone (`toSorted`), which a project may have too, nor a member of `this`.
+- Allowed as a link: `@see {@link example}` ([example-link](#example-link)).
+- Not looked at: an `@example`, a directive of ESLint or TypeScript, and a `// @reads` line.
+- Option `allow` (default `[]`): names that no rename in the project makes false. Each is a whole name, case included: `package.json` does not allow `libs/fs/package.json`. A called name is listed without its brackets.
+
 ### no-index-imports
 
 Requires a name imported from a workspace package to come from the subpath of the file that exports it, not from the package's index. The index loads every file of the package; the subpath loads one, so tests load fewer modules and a watch session reruns fewer tests. Auto-fixable.
@@ -212,6 +305,17 @@ import { map } from './map'
 - The package is the nearest `package.json` above the file that has a name; one that is not JSON leaves the file's package unknown. `import`, `export ... from`, `import()`, `require()` and `import x = require()` of a string are looked at.
 - The fix points at the file of the subpath in `exports`; for the package name, at the one subpath that exports every imported name (as `no-index-imports` finds it), or else the index (`exports['.']`, or `exports` that are one path). Without such a file, or when it is not there (`exports` of a build, `./dist/...`), the import is reported and not fixed.
 
+### no-template-disable
+
+Disallows the directives of ESLint in the markup of a `.vue` file, but for an `eslint-disable-next-line` that names its rules. No directive in the markup turns this rule off.
+
+```vue
+<template>
+  <!-- eslint-disable -->
+  <!-- eslint-disable-next-line vue/no-v-html -- the only one allowed -->
+</template>
+```
+
 ### one-named-export
 
 Requires a file to export one name. Not auto-fixable.
@@ -241,6 +345,41 @@ export function foo(options: FooOptions) {}
 ```js
 { rules: { 'bemoje/one-named-export': ['error', { matchFilename: false }] } }
 ```
+
+### tsdoc-only-on-exports
+
+Allows a block comment only as the TSDoc of an exported declaration or of a part of one.
+
+**Incorrect:**
+
+```ts
+/** The top of a file. */
+
+/* No TSDoc. */
+export const a = 1
+
+/** Not exported. */
+function helper() {
+  /** Inside a body. */
+}
+```
+
+**Correct:**
+
+```ts
+/** What a user reads. */
+export type Options = {
+  /** A member, at any depth. */
+  limit: number
+}
+
+// Why it is so
+function helper() {}
+```
+
+- A part is a member, a property of an object, a parameter, a type parameter, or a member of a union or an enum. A `private` or `#` member is none, a `protected` one is.
+- `export { a }` further down exports `a` too.
+- In a `.vue` file the component is the export: its parts are the members of what `defineProps`, `defineEmits`, `defineModel`, `defineSlots` and `defineExpose` take, also through a type of the same file.
 
 ### unique-export-names
 

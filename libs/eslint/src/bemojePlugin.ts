@@ -1,24 +1,36 @@
 import type { ESLint } from 'eslint'
 import type { Rule } from 'eslint'
 import pkg from '../package.json' with { type: 'json' }
+import { exampleLink } from './exampleLink'
+import { maxCommentLineLength } from './maxCommentLineLength'
+import { noBannerComments } from './noBannerComments'
 import { noBareRethrow } from './noBareRethrow'
 import { noBlankLineBetweenCommentAndDeclaration } from './noBlankLineBetweenCommentAndDeclaration'
+import { noCodeNamesInComments } from './noCodeNamesInComments'
 import { noIndexImports } from './noIndexImports'
 import { noSelfImports } from './noSelfImports'
+import { noTemplateDisable } from './noTemplateDisable'
 import { oneNamedExport } from './oneNamedExport'
 import { splitImports } from './splitImports'
+import { tsdocOnlyOnExports } from './tsdocOnlyOnExports'
 import { uniqueExportNames } from './uniqueExportNames'
 
 /**
  * The rules, as written with typescript-eslint.
  */
 const rules = {
+  'example-link': exampleLink,
+  'max-comment-line-length': maxCommentLineLength,
+  'no-banner-comments': noBannerComments,
   'no-bare-rethrow': noBareRethrow,
   'no-blank-line-between-comment-and-declaration': noBlankLineBetweenCommentAndDeclaration,
+  'no-code-names-in-comments': noCodeNamesInComments,
   'no-index-imports': noIndexImports,
   'no-self-imports': noSelfImports,
+  'no-template-disable': noTemplateDisable,
   'one-named-export': oneNamedExport,
   'split-imports': splitImports,
+  'tsdoc-only-on-exports': tsdocOnlyOnExports,
   'unique-export-names': uniqueExportNames,
 }
 
