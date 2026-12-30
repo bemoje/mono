@@ -1,5 +1,5 @@
 ---
-description: Start and run a work: write its spec with the owner, open it, build it in a worktree by sub agents, open its pull request, close
+description: Start and run a work: write its spec with the owner, open it, build it in a worktree by sub agents, open its pull request, merge it unless the owner reviews it, close
 argument-hint: '[what the work is]'
 ---
 
@@ -8,7 +8,7 @@ What the user wrote after `/work`: $ARGUMENTS
 A work needs a spec ([concepts](../../dev/work/README.md#concepts)). Run `yarn work` from the repo root, never from a worktree.
 
 1. **The spec is written by the owner and you, together, in the conversation. Never by a sub agent.** `yarn work spec --title "<short title>"` prints the path of a new spec with the lines of its subtasks to fill in.
-2. **Subtasks** are a [definition](../../dev/work/README.md#its-definition) `### Subtask N: <title> (<kind>, <model>)`, in the order: one or more `build`, the `review`, an `owner-review` if the owner wants one, the `tests` unless there is nothing to test, `gate: yarn prepush`, a `browser-check` when there is something to see. As few builds as can be, often one: a second is for another model or a scope too large for one sub agent.
+2. **Subtasks** are a [definition](../../dev/work/README.md#its-definition) `### Subtask N: <title> (<kind>, <model>)`, in the order: one or more `build`, the `review`, an `owner-review` if the owner wants one (the merge is then theirs, step 9), the `tests` unless there is nothing to test, `gate: yarn prepush`, a `browser-check` when there is something to see. As few builds as can be, often one: a second is for another model or a scope too large for one sub agent.
 3. **Open no work before the owner's yes** to the spec, asked as a `Q<n>`, once: after an answer of changes, change the spec and talk on in the chat until the owner says yes; ask again only when the owner seems to have forgotten it.
 4. `yarn work open --spec <file>` prints the handle `<h>`, its folder and the lines its commits and briefs carry.
 5. **Worktree**, from the local `dev`: `git worktree add .claude/worktrees/<h> -b <h> dev`, then `(cd .claude/worktrees/<h> && yarn install)`. Any command of yours in the worktree runs so, in a subshell: your shell never leaves the repo root. Every sub agent works there; give each its absolute path.
@@ -27,8 +27,10 @@ A work needs a spec ([concepts](../../dev/work/README.md#concepts)). Run `yarn w
    - A worktree that a sub agent makes for itself gets no pull request.
    - A subtask that commits nothing: `yarn work event subtask-done --work <h> --subtask N --why "..."`.
 8. **Gate**, in the worktree, logged to the work's folder in the main checkout: `(cd <worktree> && set -o pipefail; yarn precommit --no-color 2>&1 | tee <main checkout>/.work/<folder>/gate-<role>.log | tail -15)`; `yarn prepush` for the gate subtask. The role is `lead`, `merge` or `subtask-N`.
-9. **All done**: `git fetch origin` in the worktree. If `git log <h>..origin/dev` prints anything, a sub agent with the brief `Work: <h>.merge` brings `<h>` up to date, as in step 7. `yarn prepush` passes there, then `git push` and `gh pr ready <h>`. Tell the owner with a question of kind `action`: review and merge it. Never merge it, or `<h>` into the local `dev`, yourself.
-   - After the owner merged it: `git pull` and `yarn install` in the main checkout. With `git log dev..<h>` empty (`git branch -d` alone checks only the pushed branch) and the worktree clean, `git worktree remove .claude/worktrees/<h>` and `git branch -d <h>`, neither forced; else ask. Then `git push origin --delete <h>` if GitHub still has it.
+9. **All done**: `git fetch origin` in the worktree. If `git log <h>..origin/dev` prints anything, a sub agent with the brief `Work: <h>.merge` brings `<h>` up to date, as in step 7. `yarn prepush` passes there, then `git push` and `gh pr ready <h>`.
+   - No `owner-review` subtask: merge it yourself, without asking, with `gh pr merge <h> --merge`: `yarn work` tells a merged work by a merge commit that names its branch.
+   - With one: never merge it, or `<h>` into the local `dev`, yourself. Tell the owner with a question of kind `action`: review and merge it.
+   - After the merge: `git pull` and `yarn install` in the main checkout, and when `git log origin/dev..dev` then prints anything, push as [/push](push.md) says. With `git log dev..<h>` empty (`git branch -d` alone checks only the pushed branch) and the worktree clean, `git worktree remove .claude/worktrees/<h>` and `git branch -d <h>`, neither forced; else ask. Then `git push origin --delete <h>` if GitHub still has it.
 10. `yarn work close <h>`. Report what was built and each question that still waits.
 
 A work given up: `gh pr close <h>` and `yarn work close <h> --given-up`; its worktree and branches go once the owner agrees to lose its commits.

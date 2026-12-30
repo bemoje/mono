@@ -1,5 +1,5 @@
 ---
-description: Do a task right away: open it, one sub agent on dev does it with its tests, gate, commit, close
+description: Do a task right away: open it, one sub agent on dev does it with its tests, gate, commit, close, push
 argument-hint: '[what the task is]'
 ---
 
@@ -9,8 +9,8 @@ A task is done right away, with no spec, no plan, no worktree, on `dev` ([concep
 
 1. `yarn work task --title "<short title>"` prints the handle `<h>` (`t-<n>-<slug>`), its folder and the lines a commit and a brief carry.
 2. One sub agent, with `model`. Its brief begins `Task: <h>`.
-3. It writes the tests of what it changes with it, not as `it.todo` (only those of the [scope](../../README.md#test-scope)), a changeset ([commit](commit.md)) for a published workspace, and ends with a passing gate and one commit whose last line is `Task: <h>`. The gate, from the repo root: `set -o pipefail; yarn precommit --no-color 2>&1 | tee <main checkout>/.work/<folder>/gate-task.log | tail -15`.
+3. It writes the tests of what it changes with it, not as `it.todo` (only those of the [scope](../../README.md#test-scope)), a changeset ([commit](commit.md)) for a published workspace, and ends with a passing gate and one commit whose last line is `Task: <h>`, which it does not push. The gate, from the repo root: `set -o pipefail; yarn precommit --no-color 2>&1 | tee <main checkout>/.work/<folder>/gate-task.log | tail -15`.
 4. When it reports, `yarn work close <h>`; refused while an agent of the task runs or when its newest commit has no gate pass. Given up: `yarn work close <h> --given-up`.
-5. Relay what it did, in a few lines.
+5. Push as [/push](push.md) says (not for a task given up), and relay what it did, in a few lines.
 
 A task the dispatch hook opened for an agent with no brief line of its own is closed the same way once its agent has reported, and by itself when it has no commit.
