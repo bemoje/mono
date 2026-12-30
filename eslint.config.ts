@@ -404,6 +404,13 @@ export default defineConfig([
   },
 
   {
+    // A chain of command definitions does nothing: its length measures nothing
+    name: 'mono/devkit-cli',
+    files: ['dev/devkit/src/cli.ts'],
+    rules: { 'max-lines-per-function': 'off' },
+  },
+
+  {
     // In a block of its own, without the .vue files: a component's script keeps
     // the preset's error.
     name: 'mono/typescript-any',
