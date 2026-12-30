@@ -76,7 +76,7 @@ describe(promptRepo.name, () => {
     expect(options?.filter?.('work', option)).toBe(false)
   })
 
-  it('should give the folder chosen, and undefined when cancelled', async () => {
+  it('should give the directory chosen, and undefined when cancelled', async () => {
     const chosen = useRealPrompt()
     const picked = promptRepo(['/a/bfind', '/a/mono'], 'mon')
     chosen.press(ENTER)

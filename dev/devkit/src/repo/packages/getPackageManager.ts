@@ -1,6 +1,6 @@
 import { PACKAGE_MANAGERS } from './PACKAGE_MANAGERS'
 import type { PackageManager } from './PackageManager'
-import { findPackageManagerOfFolder } from '@bemoje/run/findPackageManagerOfFolder'
+import { findPackageManagerOfDirectory } from '@bemoje/run/findPackageManagerOfDirectory'
 
 /**
  * The package manager of the repo that a directory is in: by the field of a package.json that names it, then the lock
@@ -10,5 +10,5 @@ export function getPackageManager(
   /** Where to look from. */
   dirpath: string = process.cwd()
 ): PackageManager {
-  return PACKAGE_MANAGERS[findPackageManagerOfFolder(dirpath)]
+  return PACKAGE_MANAGERS[findPackageManagerOfDirectory(dirpath)]
 }

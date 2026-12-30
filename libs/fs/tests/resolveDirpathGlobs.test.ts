@@ -81,7 +81,7 @@ describe(resolveDirpathGlobs.name, () => {
     expect(resolveDirpathGlobs([`${base}/links/dead`])).toEqual([])
   })
 
-  it('should leave out a folder that cannot be read', () => {
+  it('should leave out a directory that cannot be read', () => {
     for (const code of ['EPERM', 'EACCES', 'EBUSY', 'UNKNOWN', 'ENOTCONN', 'ESTALE', 'EHOSTDOWN']) {
       failRealpathOnce(code)
       expect(resolveDirpathGlobs([`${base}/apps`])).toEqual([])
@@ -117,13 +117,13 @@ describe(resolveDirpathGlobs.name, () => {
       expect(toldOf([`${base}/apps`])).toEqual([])
     })
 
-    it('should be told once of a named folder that is not matched, however it is written', () => {
+    it('should be told once of a named directory that is not matched, however it is written', () => {
       expect(toldOf([`${base}/none`, `${base}/none/`, `${base}/apps/../none`])).toEqual([
         [`${base}/none`, 'ENOENT'],
       ])
     })
 
-    it('should be told once of a folder that is both named and matched', () => {
+    it('should be told once of a directory that is both named and matched', () => {
       vi.spyOn(fs.realpathSync, 'native').mockImplementation(() => {
         throw Object.assign(new Error('EPERM'), { code: 'EPERM' })
       })
@@ -136,7 +136,7 @@ describe(resolveDirpathGlobs.name, () => {
     it.each([
       ['win32', 1],
       ['linux', 2],
-    ])('should take names that differ in case for one folder on Windows alone (%s)', (platform, times) => {
+    ])('should take names that differ in case for one directory on Windows alone (%s)', (platform, times) => {
       const actual = process.platform
       Object.defineProperty(process, 'platform', { value: platform })
       try {
@@ -146,7 +146,7 @@ describe(resolveDirpathGlobs.name, () => {
       }
     })
 
-    it('should be told of a named folder that the glob cannot match, whatever the error', () => {
+    it('should be told of a named directory that the glob cannot match, whatever the error', () => {
       failRealpathOnce('EIO')
       expect(toldOf([`${base}/none`])).toEqual([[`${base}/none`, 'EIO']])
     })
@@ -155,7 +155,7 @@ describe(resolveDirpathGlobs.name, () => {
       expect(toldOf([`${base}/none*`, `${base}/{none,nor}`, `${base}/data[[]1]`])).toEqual([])
     })
 
-    describe('a folder that cannot be listed for a glob', () => {
+    describe('a directory that cannot be listed for a glob', () => {
       afterEach(() => {
         vi.restoreAllMocks()
       })
@@ -165,7 +165,7 @@ describe(resolveDirpathGlobs.name, () => {
         expect(toldOf([`${base}/libs/*`, `${base}/libs/c*`])).toEqual([[`${base}/libs`, code]])
       })
 
-      it('should not keep the matches of the other folders from being given', () => {
+      it('should not keep the matches of the other directories from being given', () => {
         failFsCall('readdirSync', `${base}/libs`, 'EPERM')
         expect(resolveDirpathGlobs([`${base}/libs/*`, `${base}/apps/*`])).toEqual([
           `${base}/apps/a`,
@@ -196,17 +196,17 @@ describe(resolveDirpathGlobs.name, () => {
       })
     })
 
-    it('should be told nothing of a glob under a folder that is not there, or under a file', () => {
+    it('should be told nothing of a glob under a directory that is not there, or under a file', () => {
       expect(toldOf([`${base}/none/*`, `${base}/apps/file.txt/*`])).toEqual([])
     })
   })
 
-  it('should leave out a folder that became a file after it was matched', () => {
+  it('should leave out a directory that became a file after it was matched', () => {
     vi.spyOn(fs.realpathSync, 'native').mockReturnValueOnce(`${base}/apps/file.txt`)
     expect(resolveDirpathGlobs([`${base}/apps`])).toEqual([])
   })
 
-  it('should throw any other failure to list a folder for a glob', () => {
+  it('should throw any other failure to list a directory for a glob', () => {
     failFsCall('readdirSync', `${base}/libs`, 'EIO')
     expect(() => {
       return resolveDirpathGlobs([`${base}/libs/*`])

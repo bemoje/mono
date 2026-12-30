@@ -10,7 +10,7 @@ describe(root.name, () => {
     ? [
         { input: '/home/user/docs', expected: '/' },
         { input: 'C:\\Users\\User\\Documents', expected: 'C:/' },
-        { input: 'D:\\Folder\\Subfolder', expected: 'D:/' },
+        { input: 'D:\\Directory\\Subdirectory', expected: 'D:/' },
         { input: '/', expected: '/' },
         { input: 'C:/', expected: 'C:/' },
         { input: '', expected: '' },

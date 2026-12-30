@@ -8,7 +8,7 @@ Read the text of the pages of a PDF file, and split it into a file for each page
 
 - [**pdfGetPageTexts**](./src/pdfGetPageTexts.ts): Reads the text of all the pages of a PDF file at once. A page with no text, as a scanned one, is `''`.
 - [**pdfIteratePageTexts**](./src/pdfIteratePageTexts.ts): Reads the text of the pages of a PDF file, each when it is asked for. A page with no text, as a scanned one, is `''`.
-- [**pdfSplitPages**](./src/pdfSplitPages.ts): Writes each page of a PDF file to a file of its own, named by its number, with zeros in front to the same length. Each has the password of the file, when it has one. Makes the folder and replaces files of the same name.
+- [**pdfSplitPages**](./src/pdfSplitPages.ts): Writes each page of a PDF file to a file of its own, named by its number, with zeros in front to the same length. Each has the password of the file, when it has one. Makes the directory and replaces files of the same name.
 
 Types:
 

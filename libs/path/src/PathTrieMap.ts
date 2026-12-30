@@ -21,7 +21,7 @@ const TrieMapOfPaths: new <V>(Token: new () => string[]) => TrieMap<string | rea
 
 /**
  * A trie of paths, given back joined with /, in no set order. Both separators split, `.` and empty segments go, and
- * `..` takes the segment before it: `'./a//b/../c/'` is `a/c`, the current folder is `.` and the root is `/`. Case is
+ * `..` takes the segment before it: `'./a//b/../c/'` is `a/c`, the current directory is `.` and the root is `/`. Case is
  * kept. Of an array of segments, a first empty one is the root: `['', 'usr']` is `/usr`.
  *
  * @see {@link example}
@@ -184,7 +184,7 @@ function createToPath<O extends PathOptions>(options?: O): (segments: string | r
   ) as (segments: string | readonly string[]) => PathType<O>
 }
 
-// `.` for no segments, which is the current folder, and `/` for the root.
+// `.` for no segments, which is the current directory, and `/` for the root.
 function toPathString(segments: readonly string[]): string {
   if (segments.length === 0) {
     return '.'

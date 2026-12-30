@@ -18,8 +18,8 @@ write('Git/cmd/git.exe')
 const bash = write('Git/bin/bash.exe')
 const sh = write('Git/usr/bin/sh.exe')
 const lonelyGit = write('lonely/a/b/c/git.exe')
-const onPath = (folder: string) => {
-  return { env: { PATH: path.join(base, folder), PATHEXT: '.exe' }, extendEnv: false }
+const onPath = (directory: string) => {
+  return { env: { PATH: path.join(base, directory), PATHEXT: '.exe' }, extendEnv: false }
 }
 
 describe.runIf(process.platform === 'win32')(findBashOfGitForWindows.name, () => {

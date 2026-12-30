@@ -9,7 +9,7 @@ import type { TSchema } from '@sinclair/typebox'
 /**
  * Configuration file manager that provides schema validation and file I/O using the Strategy pattern.
  * Ensures that only one instance exists per file path, and allows for loading and updating configuration data with validation and default values applied.
- * With the history option, every config it loads or saves is kept as a copy in the folder of the history, when it
+ * With the history option, every config it loads or saves is kept as a copy in the directory of the history, when it
  * differs from the newest one: only the newest are kept, as many as the limit of the history says.
  * The schema is saved beside the config, which names it, for an editor to check the config by.
  */

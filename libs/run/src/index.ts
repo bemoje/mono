@@ -1,7 +1,7 @@
 export { ExecaError } from './ExecaError'
 export { ExecaSyncError } from './ExecaSyncError'
 export { PACKAGE_MANAGER_LOCKFILES } from './PACKAGE_MANAGER_LOCKFILES'
-export { findPackageManagerOfFolder } from './findPackageManagerOfFolder'
+export { findPackageManagerOfDirectory } from './findPackageManagerOfDirectory'
 export { runBashCommand } from './runBashCommand'
 export { runBashCommandSync } from './runBashCommandSync'
 export { runCmdCommand } from './runCmdCommand'

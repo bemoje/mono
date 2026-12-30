@@ -186,7 +186,7 @@ describe(writeExcelFile.name, () => {
     expect(await fs.readdir(dirpath)).toEqual(['book.xlsx'])
   })
 
-  it('should make missing folders', async () => {
+  it('should make missing directories', async () => {
     filepath = upath.join(dirpath, 'a', 'b', 'book.xlsx')
 
     expect(await writeAndRead({ data: [['a']] })).toEqual({ data: [['a']] })
@@ -207,7 +207,7 @@ describe(writeExcelFile.name, () => {
     }
   })
 
-  it('should throw for a worksheet name that Excel refuses, and write nothing, not even a missing folder', async () => {
+  it('should throw for a worksheet name that Excel refuses, and write nothing, not even a missing directory', async () => {
     for (const name of ['History', 'hISTORY']) {
       await expectRefused({ [name]: [['a']] }, 'Not a name of a worksheet')
     }
@@ -293,7 +293,7 @@ describe(writeExcelFile.name, () => {
   })
 
   it('should leave no partial file when the file cannot be put in place', async () => {
-    // a folder of that name: the rename onto it fails on every system
+    // a directory of that name: the rename onto it fails on every system
     const inside = upath.join(filepath, 'inside.txt')
     await fs.outputFile(inside, 'kept')
 

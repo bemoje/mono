@@ -10,7 +10,7 @@ await runFile('scripts/generate-icons.mjs', ['--size', '64'])
 
 ## A TypeScript file, no build
 
-It runs by node with tsx, the one installed where it runs or in a folder above.
+It runs by node with tsx, the one installed where it runs or in a directory above.
 
 ```ts
 await runFile('scripts/migrate.ts', ['--to', 'latest'])

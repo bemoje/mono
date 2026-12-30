@@ -29,7 +29,7 @@ async function changedFiles(since = 'HEAD'): Promise<string[]> {
 }
 ```
 
-## Is this folder a repo?
+## Is this directory a repo?
 
 An exit code as an answer.
 

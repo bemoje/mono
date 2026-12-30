@@ -3,8 +3,8 @@ import { homedir } from 'node:os'
 /**
  * Expands environment variables in a filepath string.
  * Supports both `$VAR` and `${VAR}` syntax.
- * Unresolved variables are replaced with an empty string, but for the one in which Windows keeps the home folder, which
- * is that folder where it is not set: the default output path of earlier versions, which a saved config holds, starts
+ * Unresolved variables are replaced with an empty string, but for the one in which Windows keeps the home directory, which
+ * is that directory where it is not set: the default output path of earlier versions, which a saved config holds, starts
  * with it.
  */
 export function expandEnvVars(filepath: string): string {

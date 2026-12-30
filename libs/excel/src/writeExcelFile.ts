@@ -20,7 +20,7 @@ const RESERVED_NAME = 'history'
 const UNWRITABLE_IN_NAME = /[\p{Cc}\p{Cs}\p{Noncharacter_Code_Point}\uFFFD]/u
 
 /**
- * Writes worksheets to an `.xlsx` file, replacing an existing one and making missing folders. Throws before anything is
+ * Writes worksheets to an `.xlsx` file, replacing an existing one and making missing directories. Throws before anything is
  * written for no worksheets, and for a name or a value that Excel does not take. Text stays text, also when it looks like
  * a formula or a number. Excel shows a `Date` as its time in UTC.
  */

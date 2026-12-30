@@ -16,7 +16,7 @@ describe(isGitRoot.name, () => {
     return fs.rmSync(root, { recursive: true, force: true })
   })
 
-  it('should be true for a directory with a .git folder or a .git file, and false below it', () => {
+  it('should be true for a directory with a .git directory or a .git file, and false below it', () => {
     expect(isGitRoot(`${root}/repo`)).toBe(true)
     expect(isGitRoot(`${root}/worktree`)).toBe(true)
     expect(isGitRoot(`${root}/repo/src`)).toBe(false)

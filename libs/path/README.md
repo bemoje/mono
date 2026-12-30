@@ -8,9 +8,9 @@ Cross-platform path utilities extending upath with validation, manipulation, and
 
 <!-- EXPORTS_START generated, overwritten -->
 
-- [**PathTrieMap**](./src/PathTrieMap.ts): A trie of paths, given back joined with /, in no set order. Both separators split, `.` and empty segments go, and `..` takes the segment before it: `'./a//b/../c/'` is `a/c`, the current folder is `.` and the root is `/`. Case is kept. Of an array of segments, a first empty one is the root: `['', 'usr']` is `/usr`.
+- [**PathTrieMap**](./src/PathTrieMap.ts): A trie of paths, given back joined with /, in no set order. Both separators split, `.` and empty segments go, and `..` takes the segment before it: `'./a//b/../c/'` is `a/c`, the current directory is `.` and the root is `/`. Case is kept. Of an array of segments, a first empty one is the root: `['', 'usr']` is `/usr`.
 - [**cwd**](./src/cwd.ts): Join paths starting from process.cwd()
-- [**dirnameDeep**](./src/dirnameDeep.ts): The path of the folder that is `depth` levels above the given path, relative when that is.
+- [**dirnameDeep**](./src/dirnameDeep.ts): The path of the directory that is `depth` levels above the given path, relative when that is.
 - [**filename**](./src/filename.ts): Returns the filename without its extension.
 - [**hasBasename**](./src/hasBasename.ts): Checks if a file path has any of the specified basenames.
 - [**hasExtname**](./src/hasExtname.ts): Checks if a file path has any of the specified file extensions. An extension is case-sensitive, with or without its leading dot (`'ts'`, `'.ts'`, `'d.ts'`); an empty one matches nothing.
@@ -24,7 +24,7 @@ Cross-platform path utilities extending upath with validation, manipulation, and
 - [**root**](./src/root.ts): Returns the root directory of a given path.
 - [**suffixFilename**](./src/suffixFilename.ts): Append string to the end of the filename.
 - [**toCwdRelative**](./src/toCwdRelative.ts): The path from the current working directory to the given path: the reverse of resolving it.
-- [**toPathArray**](./src/toPathArray.ts): Splits a path, a string or segments, into its segments, the same on every platform. Both separators split, `.` and empty segments go, and `..` takes the segment before it. The current folder is `[]` and the root is `['']`: an absolute path starts with an empty segment, and a path to a server with two.
+- [**toPathArray**](./src/toPathArray.ts): Splits a path, a string or segments, into its segments, the same on every platform. Both separators split, `.` and empty segments go, and `..` takes the segment before it. The current directory is `[]` and the root is `['']`: an absolute path starts with an empty segment, and a path to a server with two.
 - [**toWin32**](./src/toWin32.ts): Ensures win32 backslashes are used instead of forward slashes.
 
 Types:

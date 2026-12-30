@@ -93,7 +93,7 @@ function matchDirpaths(globs: readonly string[], onUnresolvable: OnUnresolvable)
     }
   )
   // after the glob, which takes any error that is thrown inside it for an empty
-  // folder
+  // directory
   for (const [dirpath, failure] of failures) {
     if (isUnreadableError(failure)) {
       onUnresolvable(dirpath, failure)

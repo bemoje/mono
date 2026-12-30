@@ -6,7 +6,7 @@ import { promptRepo } from './promptRepo'
 
 const NO_REPO_GLOBS =
   'The config has no repoGlobs. Run "orepo config edit" and add the globs of your repos, such as: "repoGlobs": ["~/repos/*"]'
-const NO_REPOS = 'No folder matches the repoGlobs of the config. Run "orepo config edit" to change them.'
+const NO_REPOS = 'No directory matches the repoGlobs of the config. Run "orepo config edit" to change them.'
 
 /** Opens the repo that the search picks, or else the one chosen in the prompt. */
 export async function openRepo(search: string | undefined, logger: Pick<Console, 'log'>): Promise<void> {

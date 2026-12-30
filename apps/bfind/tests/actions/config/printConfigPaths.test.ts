@@ -37,7 +37,7 @@ describe(printConfigPaths.name, () => {
     return line?.trim().split(/\s{2,}/)
   }
 
-  it('should print the folder, then what bfind makes there, each said to be not there before it is', () => {
+  it('should print the directory, then what bfind makes there, each said to be not there before it is', () => {
     fs.removeSync(appData)
     printConfigPaths()
     expect(printed[0]).toBe(appData)
@@ -65,18 +65,18 @@ describe(printConfigPaths.name, () => {
     ])
   })
 
-  it('should print a folder with a slash, how many files are in it and below, and their size together', () => {
+  it('should print a directory with a slash, how many files are in it and below, and their size together', () => {
     fs.outputFileSync(upath.join(INDEX_DATA_DIRPATH, '1', 'files.txt'), 'x'.repeat(1000))
     fs.outputFileSync(upath.join(INDEX_DATA_DIRPATH, '2', 'files.txt'), 'x'.repeat(23))
     printConfigPaths()
     expect(lineOf('index/')?.slice(0, 2)).toEqual([
       'index/',
-      'the index, a folder for each build: the newest 2 are kept',
+      'the index, a directory for each build: the newest 2 are kept',
     ])
     expect(lineOf('index/')?.[2]).toMatch(/^2 files, 1023 B, /)
   })
 
-  it('should print what else is in the folder, without saying what it is', () => {
+  it('should print what else is in the directory, without saying what it is', () => {
     fs.writeFileSync(upath.join(appData, 'search-history.txt'), '')
     printConfigPaths()
     expect(lineOf('search-history.txt')?.[1]).toMatch(/^0 B, /)

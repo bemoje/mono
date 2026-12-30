@@ -9,7 +9,7 @@ export const cli = new Command('open-repo')
   .setVersion(pkg.version, { short: 'v' })
   .setSummary(pkg.description)
   .setDescription(
-    'The repos are the folders that the globs of the config match (open-repo config edit).',
+    'The repos are the directories that the globs of the config match (open-repo config edit).',
     'The word open may be left out: "orepo mono" is "orepo open mono".'
   )
   .addOption('-D, --debug', {

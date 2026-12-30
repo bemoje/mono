@@ -49,15 +49,15 @@ describe('the synchronous functions of run', { timeout: CHILDREN_LIMIT_MS }, () 
   it('should look for a program on the PATH only, never in cwd, as run does', () => {
     const base = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'run-sync-')))
     const name = 'own-tool-of-run-sync'
-    for (const [folder, says] of [
+    for (const [directory, says] of [
       ['cwd', 'cwd'],
       ['bin', 'path'],
     ]) {
-      fs.mkdirSync(path.join(base, folder))
+      fs.mkdirSync(path.join(base, directory))
       if (isWindows) {
-        fs.writeFileSync(path.join(base, folder, `${name}.cmd`), `@echo ${says}\r\n`)
+        fs.writeFileSync(path.join(base, directory, `${name}.cmd`), `@echo ${says}\r\n`)
       } else {
-        fs.writeFileSync(path.join(base, folder, name), `#!/bin/sh\necho ${says}\n`, { mode: 0o755 })
+        fs.writeFileSync(path.join(base, directory, name), `#!/bin/sh\necho ${says}\n`, { mode: 0o755 })
       }
     }
     const cwd = path.join(base, 'cwd')

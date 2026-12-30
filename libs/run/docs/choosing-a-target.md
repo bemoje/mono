@@ -38,7 +38,7 @@ await runNpmBin('tsc', ['--noEmit'], { of: 'typescript' })
 await runNpmBin('attw', ['--pack', '.'], { of: '@arethetypeswrong/cli' })
 ```
 
-## A tool from the node_modules of another folder
+## A tool from the node_modules of another directory
 
 A monorepo script runs the tool that one workspace installed.
 

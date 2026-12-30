@@ -1,7 +1,7 @@
 import upath from 'upath'
 
 /**
- * The path of the folder that is `depth` levels above the given path, relative when that is.
+ * The path of the directory that is `depth` levels above the given path, relative when that is.
  */
 export function dirnameDeep(p: string, depth?: number): string {
   const parent = upath.dirname(p)

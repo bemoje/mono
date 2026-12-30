@@ -9,9 +9,9 @@ import path from 'node:path'
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'find-bin-file-'))
 const install = (name: string, bin: unknown) => {
-  const folder = path.join(root, 'node_modules', name)
-  fs.mkdirSync(folder, { recursive: true })
-  fs.writeFileSync(path.join(folder, 'package.json'), JSON.stringify({ name, bin }))
+  const directory = path.join(root, 'node_modules', name)
+  fs.mkdirSync(directory, { recursive: true })
+  fs.writeFileSync(path.join(directory, 'package.json'), JSON.stringify({ name, bin }))
 }
 install('one', './bin/one.js')
 install('@scope/two', { 'two': 'cli/two.mjs', 'two-other': './cli/other.mjs' })
@@ -24,7 +24,7 @@ describe(findBinFileOfInstalledPackage.name, () => {
     return fs.rmSync(root, { recursive: true, force: true })
   })
 
-  it('should find the bin file, named in the package.json as a string or by name, from a folder up', () => {
+  it('should find the bin file, named in the package.json as a string or by name, from a directory up', () => {
     expect(findBinFileOfInstalledPackage('one', 'one', nested)).toBe(
       path.join(root, 'node_modules/one/bin/one.js')
     )
@@ -51,6 +51,6 @@ describe(findBinFileOfInstalledPackage.name, () => {
   it('should throw when the package is not installed', () => {
     expect(() => {
       return findBinFileOfInstalledPackage('not-installed', 'x', nested)
-    }).toThrow(`The package not-installed is not installed in ${nested} or a folder above it.`)
+    }).toThrow(`The package not-installed is not installed in ${nested} or a directory above it.`)
   })
 })

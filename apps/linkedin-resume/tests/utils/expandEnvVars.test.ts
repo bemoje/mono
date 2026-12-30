@@ -22,7 +22,7 @@ describe(expandEnvVars.name, () => {
   })
 
   // The default of earlier versions, which a saved config still holds, on a platform without the variable
-  it('should read USERPROFILE as the home folder where it is not set', () => {
+  it('should read USERPROFILE as the home directory where it is not set', () => {
     vi.stubEnv('USERPROFILE', undefined)
     expect(expandEnvVars('$USERPROFILE/Desktop/resume.pdf')).toBe(`${homedir()}/Desktop/resume.pdf`)
   })

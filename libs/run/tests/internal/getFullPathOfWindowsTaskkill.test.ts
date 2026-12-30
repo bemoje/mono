@@ -10,7 +10,7 @@ describe(getFullPathOfWindowsTaskkill.name, () => {
     return vi.unstubAllEnvs()
   })
 
-  it('should give the full path in the Windows folder, when it is known', () => {
+  it('should give the full path in the Windows directory, when it is known', () => {
     vi.stubEnv('SystemRoot', 'C:\\Windows')
     expect(getFullPathOfWindowsTaskkill()).toBe('C:\\Windows\\System32\\taskkill.exe')
   })

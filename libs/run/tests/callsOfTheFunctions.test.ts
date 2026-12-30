@@ -69,7 +69,7 @@ const callOf = (start: () => unknown, startSync: () => unknown) => {
   return call
 }
 
-// A folder of fixture repos, one for each package manager, installed packages with bins of each kind, and files
+// A directory of fixture repos, one for each package manager, installed packages with bins of each kind, and files
 const base = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'calls-of-run-')))
 const write = (file: string, content = '') => {
   fs.mkdirSync(path.dirname(path.join(base, file)), { recursive: true })
@@ -153,7 +153,7 @@ describe('the call that each function of run builds', () => {
     expect(ts('b.cts')).toEqual(['--import', tsx, '--no-warnings'])
     expect(() => {
       return file('c.ts')
-    }).toThrow(`A TypeScript file is run with tsx, which is not installed in ${base} or a folder above it.`)
+    }).toThrow(`A TypeScript file is run with tsx, which is not installed in ${base} or a directory above it.`)
     // A bash file: by bash with the file as its argument, and on Windows by Git's bash, arguments by the environment
     if (isWindows) {
       expect(file('a.sh').fileArguments.at(-1)).toBe('bash')

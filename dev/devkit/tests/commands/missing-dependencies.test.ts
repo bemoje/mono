@@ -23,9 +23,9 @@ vi.mock('@bemoje/run/runYarn', () => {
   return { runYarn: vi.fn() }
 })
 // The repo of the fixture, /repo, uses yarn
-vi.mock('@bemoje/run/findPackageManagerOfFolder', () => {
+vi.mock('@bemoje/run/findPackageManagerOfDirectory', () => {
   return {
-    findPackageManagerOfFolder: vi.fn(() => {
+    findPackageManagerOfDirectory: vi.fn(() => {
       return 'yarn'
     }),
   }

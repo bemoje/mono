@@ -92,10 +92,12 @@ describe(openRepo.name, () => {
     expect(runProgram).not.toHaveBeenCalled()
   })
 
-  it('should say so when no folder matches the globs', async () => {
+  it('should say so when no directory matches the globs', async () => {
     setRepoGlobs([`${root}/none/*`])
     await openRepo(undefined, logger)
-    expect(logger.log).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('No folder matches the repoGlobs'))
+    expect(logger.log).toHaveBeenCalledExactlyOnceWith(
+      expect.stringContaining('No directory matches the repoGlobs')
+    )
     expect(autocomplete).not.toHaveBeenCalled()
     expect(runProgram).not.toHaveBeenCalled()
   })

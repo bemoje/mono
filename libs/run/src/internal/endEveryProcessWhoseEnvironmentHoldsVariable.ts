@@ -8,15 +8,15 @@ import path from 'node:path'
  */
 export function endEveryProcessWhoseEnvironmentHoldsVariable(
   name: string,
-  /** Only for a test: the folder read in place of /proc. */
-  procFolder = '/proc'
+  /** Only for a test: the directory read in place of /proc. */
+  procDirectory = '/proc'
 ): void {
-  for (const entry of fs.readdirSync(procFolder)) {
+  for (const entry of fs.readdirSync(procDirectory)) {
     if (!/^\d+$/.test(entry) || Number(entry) === process.pid) {
       continue
     }
     try {
-      const environment = fs.readFileSync(path.join(procFolder, entry, 'environ'), 'latin1')
+      const environment = fs.readFileSync(path.join(procDirectory, entry, 'environ'), 'latin1')
       if (`\0${environment}`.includes(`\0${name}=`)) {
         process.kill(Number(entry), 'SIGKILL')
       }

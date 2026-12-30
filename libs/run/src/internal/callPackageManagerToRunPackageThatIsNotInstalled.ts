@@ -3,7 +3,7 @@ import { PACKAGE_MANAGERS } from './PACKAGE_MANAGERS'
 import type { SyncOptions } from 'execa'
 import { callPackageManager } from './callPackageManager'
 import { cwdOfChild } from './cwdOfChild'
-import { findPackageManagerOfFolder } from '../findPackageManagerOfFolder'
+import { findPackageManagerOfDirectory } from '../findPackageManagerOfDirectory'
 
 /**
  * The execa call that fetches a package that is not installed and runs its bin, by the package manager of the repo of
@@ -15,7 +15,7 @@ export function callPackageManagerToRunPackageThatIsNotInstalled<OptionsType ext
   args: readonly string[],
   options: OptionsType
 ): { file: string; fileArguments: readonly string[]; options: OptionsType } {
-  const manager = findPackageManagerOfFolder(cwdOfChild(options))
+  const manager = findPackageManagerOfDirectory(cwdOfChild(options))
   const binName = bin ?? packageSpec.replace(/^(@[^/]+\/)?([^@]+).*$/, '$2')
   const managerArguments = PACKAGE_MANAGERS[manager].argumentsToRunPackageThatIsNotInstalled(
     packageSpec,

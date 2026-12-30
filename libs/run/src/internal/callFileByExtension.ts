@@ -6,7 +6,7 @@ import { callPosixShell } from './callPosixShell'
 import { callPowerShell } from './callPowerShell'
 import { canSystemStartFileItself } from './canSystemStartFileItself'
 import { cwdOfChild } from './cwdOfChild'
-import { findTsxLoaderInstalledFromFolder } from './findTsxLoaderInstalledFromFolder'
+import { findTsxLoaderInstalledFromDirectory } from './findTsxLoaderInstalledFromDirectory'
 import fs from 'node:fs'
 import path from 'node:path'
 import { platform } from './platform'
@@ -39,7 +39,7 @@ export function callFileByExtension<OptionsType extends Options | SyncOptions>(
     case '.ts':
     case '.mts':
     case '.cts': {
-      return callNode(fullPath, args, options, ['--import', findTsxLoaderInstalledFromFolder(cwd)])
+      return callNode(fullPath, args, options, ['--import', findTsxLoaderInstalledFromDirectory(cwd)])
     }
     case '.sh':
     case '.bash': {

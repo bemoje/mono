@@ -434,7 +434,7 @@ const LEVELS = ['error', 'warn', 'info'] as const
 
 ## Comments (C1-C6)
 
-The code says what it does. A comment says why, or what cannot be read from the code, and only where no rename or refactoring makes that plain (N1, G30). It names no code and no file: what belongs together shows in the code, as a helper in the same file or a file in the same folder.
+The code says what it does. A comment says why, or what cannot be read from the code, and only where no rename or refactoring makes that plain (N1, G30). It names no code and no file: what belongs together shows in the code, as a helper in the same file or a file in the same directory.
 
 ### C1: No history, author or date
 
