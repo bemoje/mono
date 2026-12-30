@@ -31,7 +31,7 @@
           "anyOf": [{ "format": "email" }, { "const": "" }]
         },
         "phone": {
-          "description": "Primary contact phone number, including country code (e.g., '+4525113899'). Empty if none was found.",
+          "description": "Primary contact phone number, including country code (e.g., '+4500000000'). Empty if none was found.",
           "type": "string"
         },
         "summary": {

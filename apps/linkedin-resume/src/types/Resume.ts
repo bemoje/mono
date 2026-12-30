@@ -54,7 +54,7 @@ export interface ResumeProfile {
    */
   email: string
   /**
-   * Primary contact phone number, including country code (e.g., '+4525113899').
+   * Primary contact phone number, including country code (e.g., '+4500000000').
    */
   phone: string
   /**

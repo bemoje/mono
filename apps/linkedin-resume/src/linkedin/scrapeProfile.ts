@@ -9,16 +9,15 @@ import { autoScroll } from './utils/autoScroll'
 import { getPageUrl } from './utils/getPageUrl'
 import { injectBrowserHelpers } from './utils/injectBrowserHelpers'
 import { onScrapeError } from './utils/onScrapeError'
+import { parseLocation } from './utils/parseLocation'
 import { patchEsbuildHelpers } from './utils/patchEsbuildHelpers'
 import { scrapeOutputJson } from './utils/scrapeOutputJson'
 import { userConfigFile } from '../userConfigFile'
 
-// eslint-disable-next-line max-lines-per-function
 export async function scrapeProfile(browser: Browser, options: CliOptions, logger: Logger): Promise<void> {
   const config = userConfigFile.load()
   const username = config.username
 
-  const languages: ResumeLanguage[] = []
   const profileData = {
     social: [{ network: 'LinkedIn', username, url: getPageUrl(username, 'profile') }, ...(config.social ?? [])],
   } as ResumeProfile
@@ -67,11 +66,7 @@ export async function scrapeProfile(browser: Browser, options: CliOptions, logge
         document.querySelector('.pv-text-details__left-panel .text-body-small') ||
         document.querySelector('.text-body-small[class*="break-words"]')
 
-      // Parse location string: "Herning, Midtjylland, Denmark" → { city, region, countryCode }
-      const locParts = (locationEl?.textContent?.trim() ?? '').split(/\s*,\s*/).map((s) => {
-        return s.trim()
-      })
-      const location = { city: locParts[0] ?? '', region: locParts[1] ?? '', countryCode: locParts[2] ?? '' }
+      const locationText = locationEl?.textContent?.trim() ?? ''
 
       // Profile photo
       const imgEl =
@@ -160,15 +155,17 @@ export async function scrapeProfile(browser: Browser, options: CliOptions, logge
         }
       }
 
-      return { profile: { name, headline, location, image, summary, topSkills }, languages }
+      return { profile: { name, headline, locationText, image, summary, topSkills }, languages }
     })
 
-    languages.push(...scraped.languages)
+    if (!scraped.profile.name) {
+      throw new Error('no name on the profile page')
+    }
 
     profileData.name = scraped.profile.name
     profileData.headline = scraped.profile.headline
     profileData.image = scraped.profile.image
-    profileData.location = scraped.profile.location
+    profileData.location = parseLocation(scraped.profile.locationText)
     profileData.summary = scraped.profile.summary
     profileData.topSkills = scraped.profile.topSkills
 
@@ -265,11 +262,13 @@ export async function scrapeProfile(browser: Browser, options: CliOptions, logge
     profileData.email = contactInfo.email
     profileData.phone = contactInfo.phone
     profileData.websites = contactInfo.websites
+
+    // Only here: a scrape that fails writes nothing, and leaves the files of an earlier one
+    await scrapeOutputJson(profileData, 'profile', logger, options)
+    await scrapeOutputJson(scraped.languages, 'languages', logger, options)
   } catch (e) {
     onScrapeError(e, 'profile', options, logger)
   } finally {
-    await scrapeOutputJson(profileData, 'profile', logger, options)
-    await scrapeOutputJson(languages, 'languages', logger, options)
     if (!options.keepOpen) {
       await page.close()
     }

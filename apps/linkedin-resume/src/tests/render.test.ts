@@ -1,0 +1,114 @@
+import { afterAll } from 'vitest'
+import { beforeEach } from 'vitest'
+import { describe } from 'vitest'
+import { expect } from 'vitest'
+import fs from 'fs-extra'
+import { it } from 'vitest'
+import type { Logger } from '@bemoje/node/Logger'
+import { renderResumeHtml } from '../renderResumeHtml'
+import { renderResumeJson } from '../renderResumeJson'
+import { renderResumeMd } from '../renderResumeMd'
+import { vi } from 'vitest'
+
+const APP_PATH = await vi.hoisted(async () => {
+  const { mkdtempSync } = await import('node:fs')
+  const { tmpdir } = await import('node:os')
+  return mkdtempSync(`${tmpdir()}/linkedin-resume-`)
+})
+
+vi.mock('../constants', () => {
+  return { DIST_PATH: `${APP_PATH}/dist`, SCRAPE_PATH: `${APP_PATH}/scrape` }
+})
+vi.mock('../userConfigFile', () => {
+  return {
+    userConfigFile: {
+      load: () => {
+        return { username: 'jane-doe', social: [] }
+      },
+    },
+  }
+})
+
+const logger = { log: vi.fn() } as unknown as Logger
+
+const PROFILE = {
+  name: 'Jane Doe',
+  headline: 'Developer',
+  image: '',
+  email: '',
+  phone: '',
+  location: { city: 'Aarhus', region: '', countryCode: 'Denmark' },
+  social: [],
+}
+
+beforeEach(async () => {
+  await fs.emptyDir(APP_PATH)
+})
+afterAll(async () => {
+  await fs.remove(APP_PATH)
+})
+
+function writeScraped(section: string, data: unknown): Promise<void> {
+  return fs.outputJson(`${APP_PATH}/scrape/${section}-scraped.json`, data)
+}
+
+describe(renderResumeJson.name, () => {
+  it('should refuse to render when no profile was scraped', async () => {
+    await expect(renderResumeJson(logger)).rejects.toThrow(/nothing to render/i)
+    expect(await fs.pathExists(`${APP_PATH}/dist/resume.json`)).toBe(false)
+  })
+
+  it.each([
+    ['only the social links', { social: [] }],
+    ['no contact info', { ...PROFILE, email: undefined, phone: undefined }],
+    ['no name', { ...PROFILE, name: '' }],
+  ])('should refuse to render a profile with %s', async (_, profile) => {
+    await writeScraped('profile', profile)
+    await expect(renderResumeJson(logger)).rejects.toThrow(/nothing to render/i)
+  })
+
+  it('should write the resume of a whole profile', async () => {
+    await writeScraped('profile', PROFILE)
+    await renderResumeJson(logger)
+    expect((await fs.readJson(`${APP_PATH}/dist/resume.json`)).basics).toStrictEqual(PROFILE)
+  })
+})
+
+const MEDIA_LINKS = [
+  { title: '', url: '' },
+  { title: 'no-url.png', url: '' },
+  { title: '', url: 'https://example.com/untitled' },
+  { title: 'Demo', url: 'https://example.com/demo' },
+]
+
+async function writeResume(mediaLinks: { title: string; url: string }[]): Promise<void> {
+  const project = { name: 'Tool', startDate: '2025-01', endDate: '', mediaLinks }
+  await fs.outputJson(`${APP_PATH}/dist/resume.json`, { basics: PROFILE, projects: [project] })
+}
+
+describe(renderResumeMd.name, () => {
+  it('should print only the media links that have a title and a URL', async () => {
+    await writeResume(MEDIA_LINKS)
+    await renderResumeMd(logger)
+    const md = await fs.readFile(`${APP_PATH}/dist/resume.md`, 'utf8')
+    expect(md.match(/\[[^\]]*\]\([^)]*example\.com[^)]*\)|\[[^\]]*\]\(\)/g)).toStrictEqual([
+      '[Demo](https://example.com/demo)',
+    ])
+  })
+})
+
+describe(renderResumeHtml.name, () => {
+  it('should print only the media links that have a title and a URL', async () => {
+    await writeResume(MEDIA_LINKS)
+    await renderResumeHtml(logger)
+    const html = await fs.readFile(`${APP_PATH}/dist/resume.html`, 'utf8')
+    expect(html.match(/class="media-link"/g)).toHaveLength(1)
+    expect(html).toContain('href="https://example.com/demo"')
+  })
+
+  it('should print no media links block when none can be printed', async () => {
+    await writeResume(MEDIA_LINKS.slice(0, 3))
+    await renderResumeHtml(logger)
+    expect(await fs.readFile(`${APP_PATH}/dist/resume.html`, 'utf8')).not.toContain('media-link')
+  })
+})

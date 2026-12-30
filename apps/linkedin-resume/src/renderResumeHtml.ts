@@ -4,6 +4,7 @@ import type { Resume } from './types/Resume'
 import type { ResumeWork } from './types/Resume'
 import css from './renderResumeHtml.css'
 import fs from 'fs-extra'
+import { getPrintableLinks } from './utils/getPrintableLinks'
 import { loadResumeJson } from './LoadResumeJson'
 import upath from 'upath'
 import { userConfigFile } from './userConfigFile'
@@ -282,6 +283,7 @@ function renderProjects(resume: Resume): string {
     <div class="entries">
       ${resume.projects
         .map((proj) => {
+          const mediaLinks = getPrintableLinks(proj.mediaLinks)
           return `
         <div class="entry">
           <div class="entry-logo">${entryLogo(proj)}</div>
@@ -309,8 +311,8 @@ function renderProjects(resume: Resume): string {
                 : ''
             }
             ${
-              proj.mediaLinks?.length
-                ? `<div class="media-links">${proj.mediaLinks
+              mediaLinks.length
+                ? `<div class="media-links">${mediaLinks
                     .map((m) => {
                       return `<a href="${esc(m.url)}" class="media-link" target="_blank" rel="noopener">${esc(m.title)} ↗</a>`
                     })

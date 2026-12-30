@@ -3,6 +3,7 @@ import type { Logger } from '@bemoje/node/Logger'
 import type { Resume } from './types/Resume'
 import type { ResumeWork } from './types/Resume'
 import fs from 'fs-extra'
+import { getPrintableLinks } from './utils/getPrintableLinks'
 import { loadResumeJson } from './LoadResumeJson'
 import upath from 'upath'
 import { userConfigFile } from './userConfigFile'
@@ -290,10 +291,11 @@ function renderProjects(resume: Resume): string {
           .join(' - ')
       )
     }
-    if (proj.mediaLinks?.length) {
+    const mediaLinks = getPrintableLinks(proj.mediaLinks)
+    if (mediaLinks.length) {
       parts.push('')
       parts.push(
-        proj.mediaLinks
+        mediaLinks
           .map((m) => {
             return `[${m.title}](${m.url})`
           })

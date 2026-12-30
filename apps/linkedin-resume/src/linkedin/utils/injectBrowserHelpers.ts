@@ -44,7 +44,6 @@ export async function injectBrowserHelpers(page: Page): Promise<void> {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     ;(globalThis as any).__extractMedia = (
       li: Element
-      // eslint-disable-next-line complexity
     ): { mediaLinks: { title: string; url: string }[]; mediaTexts: string[] } => {
       const FILENAME_RE = /\.(jpe?g|png|gif|webp|svg|bmp|tiff?|pdf|doc|docx|pptx?|xlsx?|mp[34])$/i
       const mediaLinks: { title: string; url: string }[] = []
@@ -52,29 +51,33 @@ export async function injectBrowserHelpers(page: Page): Promise<void> {
       // --- Collect non-logo images ---
       const allImgs = Array.from(li.querySelectorAll('img')) as HTMLImageElement[]
       const logoImg = allImgs[0] // first image is the entity/company logo
-      const mediaImgUrls: string[] = []
-      for (const img of allImgs) {
-        if (img === logoImg) {
-          continue
-        }
-        if (img.src) {
-          mediaImgUrls.push(img.src)
-        }
-      }
+      const mediaImgs = allImgs.filter((img) => {
+        return img !== logoImg && img.src
+      })
 
       // --- Collect filename-matching visible spans ---
-      const filenameTexts: string[] = []
-      for (const span of li.querySelectorAll('span[aria-hidden="true"]')) {
-        const txt = (span.textContent || '').trim()
-        if (FILENAME_RE.test(txt)) {
-          filenameTexts.push(txt)
+      const filenameSpans = Array.from(li.querySelectorAll('span[aria-hidden="true"]')).filter((span) => {
+        return FILENAME_RE.test((span.textContent || '').trim())
+      })
+
+      // The file name of an image is the one in the smallest block around it that has any, when the block holds no
+      // other image or file name and both are of one list item: a title is better left out than given to the wrong URL
+      const findFilename = (img: Element): string => {
+        // the image is inside the li, so each parent up to it exists
+        let block = img.parentElement!
+        const isInBlock = (el: Element): boolean => {
+          return block.contains(el)
         }
+        while (block !== li && !filenameSpans.some(isInBlock)) {
+          block = block.parentElement!
+        }
+        const [span, ...otherSpans] = filenameSpans.filter(isInBlock)
+        const isPair = span && !otherSpans.length && mediaImgs.filter(isInBlock).length === 1
+        return isPair && span.closest('li') === img.closest('li') ? span.textContent!.trim() : ''
       }
 
-      // Pair filenames with image URLs by position
-      const pairCount = Math.max(filenameTexts.length, mediaImgUrls.length)
-      for (let i = 0; i < pairCount; i++) {
-        mediaLinks.push({ title: filenameTexts[i] ?? '', url: mediaImgUrls[i] ?? '' })
+      for (const img of mediaImgs) {
+        mediaLinks.push({ title: findFilename(img), url: img.src })
       }
 
       // --- Collect external / redirect links that are not image wrappers ---
