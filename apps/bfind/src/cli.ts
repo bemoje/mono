@@ -21,7 +21,7 @@ export const cli = new Command('bfind')
 
   .setHelpSettings({
     minWidthToWrap: 30,
-    truncateOrWrap: 'truncate',
+    truncateOrWrap: 'wrap',
     recursive: true,
     sortSubcommands: false,
   })
