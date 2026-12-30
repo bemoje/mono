@@ -3,7 +3,10 @@ import path from 'node:path'
 import { StringDecoder } from 'node:string_decoder'
 import { DONE_FOLDER } from '../stateFolder'
 import { filesUnder } from '../filesUnder'
+import { isFileSystemError } from '../fileSystemError'
 import { STATE_FOLDER } from '../stateFolder'
+import { toError } from '@bemoje/fn/toError'
+import { unlessGone } from '../unlessGone'
 
 const GATE_LOG_PATTERN = /^gate-.*\.log$/
 const POLL_MILLISECONDS = 250
@@ -91,39 +94,63 @@ function gateLogFollower(mainCheckout: string): GateLogFollower {
     return isWrittenAnew(followed.path, followed) ? startFollowing(newest, ' started again') : ''
   }
 
+  function textOfLook(): string {
+    const newest = newestGateLog(mainCheckout)
+    if (newest === undefined) {
+      const words = isWaitingSaid ? '' : `${NO_GATE_LOG_WORDS}\n`
+      isWaitingSaid = true
+      return words
+    }
+    const heading = headingOf(newest)
+    if (heading === undefined || !followed) {
+      return ''
+    }
+    const text = textAdded(followed)
+    if (text !== '') {
+      isAtLineStart = text.endsWith('\n')
+    } else if (heading !== '') {
+      isAtLineStart = true
+    }
+    return heading + text
+  }
+
   return {
+    // A look that throws changes nothing: the next prints what it would have
     tick() {
-      const newest = newestGateLog(mainCheckout)
-      if (newest === undefined) {
-        const words = isWaitingSaid ? '' : `${NO_GATE_LOG_WORDS}\n`
-        isWaitingSaid = true
-        return words
+      const before = followed && { ...followed }
+      try {
+        return textOfLook()
+      } catch (error) {
+        followed = before
+        throw toError(error)
       }
-      const heading = headingOf(newest)
-      if (heading === undefined || !followed) {
-        return ''
-      }
-      const text = textAdded(followed)
-      if (text !== '') {
-        isAtLineStart = text.endsWith('\n')
-      } else if (heading !== '') {
-        isAtLineStart = true
-      }
-      return heading + text
     },
   }
 }
 
 /**
- * Prints the newest gate log of `mainCheckout` and follows it by `write` until the process is ended. Node only, so it
- * runs anywhere.
+ * Prints the newest gate log of `mainCheckout` and follows it by `write` until the process is ended. A file that cannot
+ * be read, as one another program holds, is said as an error and tried again. Node only, so it runs anywhere.
  */
 export function followGateLogs(mainCheckout: string, write: (text: string) => void): void {
   const follower = gateLogFollower(mainCheckout)
+  let saidError = ''
   setInterval(() => {
-    const text = follower.tick()
-    if (text !== '') {
-      write(text)
+    try {
+      const text = follower.tick()
+      saidError = ''
+      if (text !== '') {
+        write(text)
+      }
+    } catch (error) {
+      if (!isFileSystemError(error)) {
+        throw toError(error)
+      }
+      // Once, not at every look for as long as it lasts
+      if (error.message !== saidError) {
+        console.error(`error: ${error.message}`)
+        saidError = error.message
+      }
     }
   }, POLL_MILLISECONDS)
 }
@@ -141,7 +168,7 @@ function textAdded(log: Followed): string {
 }
 
 /**
- * The bytes added to `file` after `offset`, at most `limit` of them; none when it is not longer or cannot be read.
+ * The bytes added to `file` after `offset`, at most `limit` of them; none when it is not longer or is not there.
  */
 export function bytesAdded(file: string, offset: number, limit = Infinity): Buffer | undefined {
   const size = sizeOf(file)
@@ -176,38 +203,36 @@ export function shownPath(mainCheckout: string, file: string): string {
   return path.relative(mainCheckout, file).replaceAll('\\', '/')
 }
 
-/** When `file` was last written, in milliseconds; none when it cannot be read. */
+/** When `file` was last written, in milliseconds; none when it is not there. */
 export function modifiedAt(file: string): number | undefined {
-  try {
-    return fs.statSync(file).mtimeMs
-  } catch {
-    // The log was moved with its closed folder between the walk and the stat
-    return undefined
-  }
+  // Not there: moved with its closed folder since the walk
+  return statOf(file)?.mtimeMs
 }
 
-/** The size of `file` in bytes; none when it cannot be read. */
+/** The size of `file` in bytes; none when it is not there. */
 export function sizeOf(file: string): number | undefined {
-  try {
-    return fs.statSync(file).size
-  } catch {
-    return undefined
-  }
+  return statOf(file)?.size
 }
 
-/** The bytes of `file` from `from` up to `to`, fewer when it is shorter; none when it cannot be read. */
+function statOf(file: string): fs.Stats | undefined {
+  return unlessGone(() => {
+    return fs.statSync(file)
+  })
+}
+
+/** The bytes of `file` from `from` up to `to`, fewer when it is shorter; none when it is not there. */
 export function readBytes(file: string, from: number, to: number): Buffer | undefined {
-  const bytes = Buffer.alloc(to - from)
-  let descriptor: number | undefined
+  const descriptor = unlessGone(() => {
+    return fs.openSync(file, 'r')
+  })
+  if (descriptor === undefined) {
+    return undefined
+  }
   try {
-    descriptor = fs.openSync(file, 'r')
+    const bytes = Buffer.alloc(to - from)
     const count = fs.readSync(descriptor, bytes, 0, bytes.length, from)
     return bytes.subarray(0, count)
-  } catch {
-    return undefined
   } finally {
-    if (descriptor !== undefined) {
-      fs.closeSync(descriptor)
-    }
+    fs.closeSync(descriptor)
   }
 }

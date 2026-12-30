@@ -13,7 +13,6 @@ vi.mock('fs-extra', () => {
     default: {
       lstat: vi.fn(),
       lstatSync: vi.fn(),
-      pathExists: vi.fn(),
       readdir: vi.fn(),
       rmdir: vi.fn(),
       unlink: vi.fn(),
@@ -50,7 +49,6 @@ describe(removeStaleGateLogs.name, () => {
   beforeEach(() => {
     vi.spyOn(Date, 'now').mockReturnValue(NOW)
     removed = []
-    vi.mocked(fs.pathExists).mockResolvedValue(true as never)
     vi.mocked(fs.readdir).mockImplementation((async (dirpath: string) => {
       if (dirpath !== DONE) {
         return Object.keys(folderAt(dirpath))
@@ -110,8 +108,14 @@ describe(removeStaleGateLogs.name, () => {
   })
 
   it('should do nothing where there is no done folder', async () => {
-    vi.mocked(fs.pathExists).mockResolvedValue(false as never)
-    await removeStaleGateLogs(vi.fn())
-    expect(fs.readdir).not.toHaveBeenCalled()
+    vi.mocked(fs.readdir).mockRejectedValue(
+      Object.assign(new Error('no such folder'), { code: 'ENOENT' }) as never
+    )
+    await expect(removeStaleGateLogs(vi.fn())).resolves.toBeUndefined()
+  })
+
+  it('should throw where the done folder cannot be read', async () => {
+    vi.mocked(fs.readdir).mockRejectedValue(Object.assign(new Error('not allowed'), { code: 'EPERM' }) as never)
+    await expect(removeStaleGateLogs(vi.fn())).rejects.toThrow('not allowed')
   })
 })

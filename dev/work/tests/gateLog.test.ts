@@ -1,10 +1,13 @@
 import { afterEach } from 'vitest'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import { followGateLogs } from '../src/commands/gateLog'
 import fs from 'node:fs'
 import { gateLogAfter } from '../src/server/gateLogReading'
 import { it } from 'vitest'
 import { newestGateLog } from '../src/commands/gateLog'
+import { readBytes } from '../src/commands/gateLog'
+import { sizeOf } from '../src/commands/gateLog'
 import path from 'node:path'
 import type { SiteGateLog } from '../src/server/siteFacts'
 import { useTempRepo } from './helpers/tempRepo'
@@ -71,6 +74,58 @@ describe('gateLogAfter', () => {
   it('does not look into the repo of .work', () => {
     writeFileIn(repo.path, '.work/.git/gate-task.log', 'of git\n')
     expect(gateLogAfter(repo.path, undefined)).toEqual({ isFound: false })
+  })
+})
+
+// An error of the file system, as a call throws it
+function fileError(code: string): Error {
+  return Object.assign(new Error(code), { code, syscall: 'open' })
+}
+
+describe(followGateLogs.name, () => {
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+  })
+
+  it('says once that the log cannot be read, goes on, and prints it whole when it can', () => {
+    writeFileIn(repo.path, LOG, 'held\n')
+    vi.useFakeTimers()
+    const said = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const open = vi.spyOn(fs, 'openSync').mockImplementation(() => {
+      throw fileError('EBUSY')
+    })
+    const write = vi.fn()
+    followGateLogs(repo.path, write)
+    vi.advanceTimersByTime(1000)
+    expect(said.mock.calls).toEqual([['error: EBUSY']])
+    expect(write).not.toHaveBeenCalled()
+    open.mockRestore()
+    vi.advanceTimersByTime(1000)
+    expect(write.mock.calls).toEqual([[`--- ${LOG}\nheld\n`]])
+  })
+})
+
+describe('a read of a gate log', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('gives none for a file that is not there, and throws any other error', () => {
+    const file = path.join(repo.path, LOG)
+    expect([sizeOf(file), readBytes(file, 0, 1)]).toEqual([undefined, undefined])
+    vi.spyOn(fs, 'statSync').mockImplementation(() => {
+      throw fileError('EPERM')
+    })
+    vi.spyOn(fs, 'openSync').mockImplementation(() => {
+      throw fileError('EACCES')
+    })
+    expect(() => {
+      return sizeOf(file)
+    }).toThrow('EPERM')
+    expect(() => {
+      return readBytes(file, 0, 1)
+    }).toThrow('EACCES')
   })
 })
 

@@ -52,6 +52,15 @@ describe(replaceEmDashesInRepoFiles.name, () => {
     expect(onSkipped.mock.calls).toEqual([['linked/b.md', '/repo/linked']])
   })
 
+  it('should skip a file gone since it was listed, and throw what is not that', async () => {
+    const onEdited = vi.fn()
+    vi.mocked(fs.stat).mockRejectedValue(Object.assign(new Error('gone'), { code: 'ENOENT' }) as never)
+    await replaceEmDashesInRepoFiles({ onEdited, onSkipped: vi.fn() })
+    expect(onEdited).not.toHaveBeenCalled()
+    vi.mocked(fs.stat).mockRejectedValue(Object.assign(new Error('not allowed'), { code: 'EPERM' }) as never)
+    await expect(replaceEmDashesInRepoFiles({ onEdited, onSkipped: vi.fn() })).rejects.toThrow('not allowed')
+  })
+
   it('should give nothing', () => {
     expectTypeOf(replaceEmDashesInRepoFiles).returns.resolves.toBeVoid()
   })

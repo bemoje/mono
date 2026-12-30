@@ -6,6 +6,7 @@ import { resolveRemovable } from '../../repo/files/resolveRemovable'
 import { runProgramSync } from '@bemoje/run/runProgramSync'
 import upath from 'upath'
 import { toError } from '@bemoje/fn/toError'
+import { unlessGone } from './unlessGone'
 
 /**
  * Removes the folders that removed worktrees left behind: a worktree removed while files were in use leaves its folder,
@@ -15,15 +16,7 @@ import { toError } from '@bemoje/fn/toError'
 export async function removeLeftoverWorktreeFolders(onRemoval: (removal: Removal) => void): Promise<void> {
   const main = findMainCheckout()
   const dir = upath.join(main, repo.root.worktrees)
-  const folders = []
-  for (const name of await fs.readdir(dir).catch(() => {
-    return []
-  })) {
-    const path = upath.join(dir, name)
-    if ((await fs.stat(path)).isDirectory()) {
-      folders.push({ path, entryCount: (await fs.readdir(path)).length })
-    }
-  }
+  const folders = await readFolders(dir)
   const { stdout } = runProgramSync('git', ['worktree', 'list', '--porcelain'], { cwd: main })
   const leftovers = findLeftoverWorktreeFolders(folders, String(stdout))
   for (const path of leftovers) {
@@ -39,6 +32,20 @@ export async function removeLeftoverWorktreeFolders(onRemoval: (removal: Removal
 function findMainCheckout(): string {
   const { stdout } = runProgramSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'])
   return upath.dirname(upath.toUnix(String(stdout).trim()))
+}
+
+// The folders in `dir`, each with the number of its entries. What is gone
+// since it was listed is not among them.
+async function readFolders(dir: string): Promise<{ path: string; entryCount: number }[]> {
+  const folders = []
+  for (const name of (await unlessGone(fs.readdir(dir))) ?? []) {
+    const path = upath.join(dir, name)
+    const entries = (await unlessGone(fs.stat(path)))?.isDirectory() && (await unlessGone(fs.readdir(path)))
+    if (entries) {
+      folders.push({ path, entryCount: entries.length })
+    }
+  }
+  return folders
 }
 
 async function removeFolder(main: string, path: string): Promise<Removal> {

@@ -1,9 +1,11 @@
 import type { Removal } from './Removal'
 import fs from 'fs-extra'
 import { getRepoRootDirpath } from '../../repo/workspaces/getRepoRootDirpath'
+import { isNotFound } from './isNotFound'
 import repo from '../../../../../repo.config.ts'
 import { resolveRemovable } from '../../repo/files/resolveRemovable'
 import { toError } from '@bemoje/fn/toError'
+import { unlessGone } from './unlessGone'
 import upath from 'upath'
 
 const GATE_LOG_NAME = /^gate.*\.log$/
@@ -19,10 +21,7 @@ const KEPT_FOR_MS = 60 * 60 * 1000
 export async function removeStaleGateLogs(onRemoval: (removal: Removal) => void): Promise<void> {
   const root = getRepoRootDirpath()
   const done = upath.join(root, repo.root.doneWorks)
-  if (!(await fs.pathExists(done))) {
-    return
-  }
-  for (const entry of await fs.readdir(done, { withFileTypes: true })) {
+  for (const entry of (await unlessGone(fs.readdir(done, { withFileTypes: true }))) ?? []) {
     if (entry.isDirectory()) {
       await cleanDoneFolder(root, upath.join(repo.root.doneWorks, entry.name), onRemoval)
     }
@@ -52,14 +51,8 @@ async function cleanDoneFolder(root: string, folder: string, onRemoval: (removal
 
 // A file that is gone is not: there is nothing to remove
 async function isStale(filepath: string): Promise<boolean> {
-  try {
-    return Date.now() - (await fs.lstat(filepath)).mtimeMs > KEPT_FOR_MS
-  } catch (error) {
-    if (isNotFound(error)) {
-      return false
-    }
-    throw toError(error)
-  }
+  const stat = await unlessGone(fs.lstat(filepath))
+  return stat !== undefined && Date.now() - stat.mtimeMs > KEPT_FOR_MS
 }
 
 async function attemptRemoval(path: string, onRemoval: (removal: Removal) => void, remove: () => Promise<void>) {
@@ -76,8 +69,4 @@ function reportUnlessGone(path: string, error: unknown, onRemoval: (removal: Rem
   if (!isNotFound(error)) {
     onRemoval({ path, error: toError(error).message })
   }
-}
-
-function isNotFound(error: unknown): boolean {
-  return error instanceof Error && 'code' in error && error.code === 'ENOENT'
 }
