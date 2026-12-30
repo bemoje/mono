@@ -6,6 +6,7 @@ import { AlreadySettledError } from '../events/settlement'
 import type { SiteSettlementRefusal } from './siteFacts'
 import type { WrittenEvent } from '../events/writtenEvent'
 import type { RecordingContext } from '../commands/recordingContext'
+import type { ReportDesk } from '../reports/reportDesk'
 import { CLOSE_OUTCOMES } from '../events/writtenEvent'
 import type { CloseOutcome } from '../events/writtenEvent'
 import { agentTextsAndHtml } from './siteTexts'
@@ -62,6 +63,7 @@ type ApiContext = {
   readonly now: number
   // Whether a gate's process is alive; by default it is looked at
   readonly isAlive?: IsAlive
+  readonly reports?: ReportDesk
 }
 type Fields = Readonly<Record<string, unknown>>
 // A route is given a POST's body, or a GET's query, as its fields
@@ -371,6 +373,43 @@ function describeSituation(body: Fields, context: ApiContext): Promise<SavedBook
   )
 }
 
+// A write under this path is of no work: it writes no status
+const REPORTS_PATH = '/api/reports/'
+
+function reportDeskIn(context: ApiContext): ReportDesk {
+  if (!context.reports) {
+    throw new Error('this server makes no reports')
+  }
+  return context.reports
+}
+
+// The names a body asks to be made; none for every stored one
+function namesToMake(body: Fields): string[] {
+  const { names = [] } = body
+  const isListOfNames =
+    Array.isArray(names) &&
+    names.every((name) => {
+      return typeof name === 'string'
+    })
+  if (!isListOfNames) {
+    throw new Error('names is not a list of report names')
+  }
+  return names
+}
+
+function lookAtReports(body: Fields, context: ApiContext): unknown {
+  const desk = reportDeskIn(context)
+  const shown = body.shown === undefined ? {} : { shown: requiredText(body, 'shown') }
+  desk.look({ isOpened: body.opened === true, ...shown, now: context.now })
+  return { reports: desk.list() }
+}
+
+function makeReports(body: Fields, context: ApiContext): unknown {
+  const desk = reportDeskIn(context)
+  desk.make(namesToMake(body))
+  return { reports: desk.list() }
+}
+
 const ROUTES: Readonly<Record<string, Route>> = {
   'GET /api/site': (_body, context) => {
     return siteFacts(context.mainCheckout, context)
@@ -387,6 +426,17 @@ const ROUTES: Readonly<Record<string, Route>> = {
   'GET /api/gate-log': (query, context) => {
     return gateLogAfter(context.mainCheckout, typeof query.point === 'string' ? query.point : undefined)
   },
+  'GET /api/reports': (_query, context) => {
+    return { reports: reportDeskIn(context).list() }
+  },
+  'GET /api/report': (query, context) => {
+    return reportDeskIn(context).stored(requiredText(query, 'name'))
+  },
+  'GET /api/reports/ask': (query, context) => {
+    return reportDeskIn(context).ask(requiredText(query, 'name'), requiredText(query, 'input'))
+  },
+  'POST /api/reports/look': lookAtReports,
+  'POST /api/reports/make': makeReports,
   'POST /api/answer': answerQuestion,
   'POST /api/events': recordOwnerEvent,
   'POST /api/work/close': closeWorkForOwner,
@@ -408,7 +458,13 @@ const ROUTES: Readonly<Record<string, Route>> = {
 export async function answerApiRequest(
   request: ApiRequest,
   mainCheckout: string,
-  how: { readonly run: RunGit; readonly now?: number; readonly isAlive?: IsAlive }
+  how: {
+    readonly run: RunGit
+    readonly now?: number
+    readonly isAlive?: IsAlive
+    /** Without one, every route of the reports is refused. */
+    readonly reports?: ReportDesk
+  }
 ): Promise<ApiAnswer> {
   const route = ROUTES[`${request.method} ${request.path}`]
   if (!route) {
@@ -424,8 +480,9 @@ export async function answerApiRequest(
       run: how.run,
       now: how.now ?? Date.now(),
       ...(how.isAlive ? { isAlive: how.isAlive } : {}),
+      ...(how.reports ? { reports: how.reports } : {}),
     })
-    if (request.method === 'POST') {
+    if (request.method === 'POST' && !request.path.startsWith(REPORTS_PATH)) {
       writeStatusAfterWrite(mainCheckout, how.run)
     }
     return { status: OK, body }

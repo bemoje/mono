@@ -244,3 +244,9 @@ describe('POST endpoints', () => {
     expect([await post('/api/events', settle), await post('/api/events', settle)]).toEqual([200, 409])
   })
 })
+
+describe('report endpoints', () => {
+  it.todo('should refuse a report name that is none of the known ones')
+  it.todo('should refuse a file that is not inside the repo')
+  it.todo('should refuse a tag query that cannot be read')
+})

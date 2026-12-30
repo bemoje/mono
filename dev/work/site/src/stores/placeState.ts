@@ -8,6 +8,7 @@ import { workOrTaskOfName } from '../utils/workNames'
 import { questionRowName } from '../utils/questionNames'
 import { proposalsOf } from '../utils/lawRows'
 import { reactive } from 'vue'
+import { reports } from './reportData'
 import { ref } from 'vue'
 import { inboxRowNames } from '../utils/inboxRows'
 import { rosterRowNames } from '../utils/rosterRows'
@@ -17,14 +18,14 @@ import { shallowRef } from 'vue'
 import { siteFacts } from './siteData'
 import { watch } from 'vue'
 
-const PLACES = ['inbox', 'tasks', 'works', 'activity', 'laws'] as const
+const PLACES = ['inbox', 'tasks', 'works', 'activity', 'laws', 'reports'] as const
 const ADDRESS_NAME_MAX_LENGTH = 400
 const CONTROL_CHARACTERS = /\p{Cc}/u
 // The history entry a row was shown in, so the back bar goes back to the lists
 // by the history.
 const SHOWN_ROW_STATE = { shownRow: true } as const
 
-/** A place: the Inbox, Tasks, Works, Activity, Laws. */
+/** A place: the Inbox, Tasks, Works, Activity, Laws, Reports. */
 export type Place = (typeof PLACES)[number]
 
 /** What a list is narrowed by: its chip, the words typed after `/`, and a work (Activity). */
@@ -78,7 +79,7 @@ function hashOfAddress(address: Address): string {
 
 // The names a place's rows go by: Q21, an event's id, an agent's id, `w-12`,
 // `t-3`, `LAW-4` (and a law proposal's Q19, answered or not), a commit's sha.
-function rowNamesIn(place: Place, facts: SiteFacts): Set<string> {
+function rowNamesIn(place: Exclude<Place, 'reports'>, facts: SiteFacts): Set<string> {
   if (place === 'inbox') {
     return new Set(inboxRowNames(facts))
   }
@@ -122,8 +123,24 @@ export const place = computed<Place>(() => {
   return address.value.place
 })
 
+// The names of this place's rows; none before the data they come from is here:
+// the reports for Reports, the site's facts for the others.
+const namesOfRows = computed(() => {
+  if (place.value === 'reports') {
+    return (
+      reports.value &&
+      new Set(
+        reports.value.map(({ name }) => {
+          return name
+        })
+      )
+    )
+  }
+  return siteFacts.value && rowNamesIn(place.value, siteFacts.value)
+})
+
 const knownNames = computed(() => {
-  return siteFacts.value ? rowNamesIn(place.value, siteFacts.value) : new Set<string>()
+  return namesOfRows.value ?? new Set<string>()
 })
 
 /** The selected thing's name, only when the site's data holds it in this place; none before the data comes. */
@@ -254,9 +271,9 @@ export function followAddress(): () => void {
     address.value = parseAddress(location.hash)
   }
   const stopCleaning = watch(
-    [siteFacts, place, selectedName, missingName, shownRowName, address],
+    [siteFacts, reports, place, selectedName, missingName, shownRowName, address],
     () => {
-      const shown = siteFacts.value
+      const shown = namesOfRows.value
         ? { place: place.value, name: selectedName.value || missingName.value, row: shownRowName.value }
         : address.value
       if (hashOfAddress(shown) !== location.hash) {

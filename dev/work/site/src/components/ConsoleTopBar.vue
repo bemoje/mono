@@ -66,6 +66,7 @@ function tabClass(isOn: boolean): string {
     <a :class="tabClass(place === 'laws')" :href="hrefOf('laws')">
       Laws<span v-if="hasLawInDoubt" class="dot c-doubt" aria-label="a law in doubt"></span>
     </a>
+    <a :class="tabClass(place === 'reports')" :href="hrefOf('reports')">Reports</a>
     <button
       class="btn gh"
       type="button"

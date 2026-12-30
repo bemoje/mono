@@ -1362,6 +1362,43 @@ div.gh .when {
   border-top: 1px solid var(--line);
 }
 
+/* Reports: the input of an asked one, and a report as a table, each column as wide as what it holds */
+.in.ask {
+  flex: 1 1 auto;
+  height: 26px;
+  font-size: 12.5px;
+}
+
+.data-scroll {
+  overflow-x: auto;
+}
+
+.g.data {
+  overflow: visible;
+  table-layout: auto;
+}
+
+.g.data th,
+.g.data td {
+  padding: 3px 8px;
+  overflow-wrap: break-word;
+  vertical-align: top;
+}
+
+.g.data td {
+  height: 24px;
+}
+
+.sort {
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+  background: none;
+  border: 0;
+}
+
 /* Recording an event and opening a work (Task 14 of w-3) */
 .dlg.ask {
   width: min(640px, calc(100vw - 48px));

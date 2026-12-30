@@ -9,8 +9,10 @@ import { createServer } from 'vite'
 import { localHosts } from './guard'
 import { LOOPBACK } from './guard'
 import { recordSiteRunUntilExit } from './recordSiteRunUntilExit'
+import { reportDeskOf } from '../reports/reportDesk'
 import { pageRefusal } from './guard'
 import path from 'node:path'
+import { isProcessAlive } from '../gates/processAlive'
 import { randomBytes } from 'node:crypto'
 import type { ListenForChanges } from './changeWatcher'
 import { changeListenerOf } from './changeWatcher'
@@ -91,7 +93,9 @@ function streamChanges(listen: ListenForChanges, request: IncomingMessage, respo
 // everything, the API, and the token in the page
 function siteApiPlugin(mainCheckout: string, served: { port: number; token: string; run: RunGit }): Plugin {
   const hosts = localHosts(served.port)
-  const listen = changeListenerOf(mainCheckout)
+  // Of the checkout this code is in, whose devkit has the command
+  const reports = reportDeskOf(REPO_ROOT, { run: served.run })
+  const listen = changeListenerOf(mainCheckout, isProcessAlive, reports.changeMark)
   const answer = async (request: IncomingMessage, response: ServerResponse, url: URL): Promise<void> => {
     if (url.pathname === CHANGES_ROUTE) {
       streamChanges(listen, request, response)
@@ -102,7 +106,7 @@ function siteApiPlugin(mainCheckout: string, served: { port: number; token: stri
       const answered = await answerApiRequest(
         { method: request.method ?? 'GET', path: url.pathname, query: url.searchParams, body },
         mainCheckout,
-        { run: served.run }
+        { run: served.run, reports }
       )
       sendJson(response, answered.status, answered.body)
     } catch (error) {

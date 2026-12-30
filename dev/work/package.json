@@ -20,6 +20,7 @@
     "@bemoje/iter": "workspace:^",
     "@bemoje/object": "workspace:^",
     "@bemoje/run": "workspace:^",
+    "@bemoje/tags": "workspace:^",
     "@types/node": "^24.19.4",
     "prettier": "^3.10.1",
     "typescript": "^6.0.3"
