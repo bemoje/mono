@@ -23,21 +23,22 @@ function linesOf(gate: string) {
     })
 }
 
+const RUN_STEPS = 'held yarn dk run $debug \\'
+const TAKE_TREE = 'tree=$(yarn work gate-tree)'
+
+/** The steps a gate runs before it takes the tree, which may rewrite files, and after, which only check. */
 function partsOf(gate: string) {
   const lines = linesOf(gate)
-  const start = lines.findIndex((line) => {
-    return line.startsWith('held yarn dk run')
-  })
-  const passes = lines.at(-1)
-  const steps = lines
-    .slice(start + 1, -1)
-    .map((line) => {
-      return line.trim().replace(/ \\$/, '')
+  const start = lines.indexOf(RUN_STEPS)
+  const taken = lines.indexOf(TAKE_TREE)
+  const stepsOf = (from: number, to: number) => {
+    return lines.slice(from, to).map((line) => {
+      return line.trim().replace(/ \\$/, '').replaceAll("'", '')
     })
-    .map((step) => {
-      return step.replaceAll("'", '')
-    })
-  return { steps, passes, lines, start }
+  }
+  const writing = stepsOf(start + 1, taken)
+  const checking = stepsOf(taken + 2, -1)
+  return { writing, checking, steps: [...writing, ...checking], passes: lines.at(-1), lines, start, taken }
 }
 
 function stepsWithoutVitest(gate: string) {
@@ -47,33 +48,27 @@ function stepsWithoutVitest(gate: string) {
 }
 
 describe('the gates of scripts/', () => {
-  it('should name the steps of precommit, prepush and prepublish in order', () => {
-    const cleanChecks = ['cleanup', 'missing-dependencies', 'constraints']
-    const checks = ['eslint', 'prettier', 'changeset check', 'typecheck']
-    expect(partsOf('precommit').steps).toEqual([...cleanChecks, ...checks, 'vitest precommit'])
-    expect(partsOf('prepush').steps).toEqual([
-      ...cleanChecks,
-      'run-examples --since-push',
-      'readme',
-      ...checks,
-      'knip',
-      'dead-files',
-      'platform-check',
-      'todo-tests',
-      'vitest prepush',
-    ])
-    expect(partsOf('prepublish').steps).toEqual([
-      'clear-caches',
-      ...cleanChecks,
-      'run-examples',
-      'readme',
-      ...checks,
-      'knip',
-      'dead-files',
-      'platform-check',
-      'todo-tests',
-      'vitest prepublish',
-    ])
+  it('should name the steps of precommit, prepush and prepublish in order, the tree taken after the last that rewrites', () => {
+    const cleaning = ['cleanup', 'missing-dependencies', 'constraints']
+    const fixing = ['eslint', 'prettier']
+    const checking = ['changeset check', 'typecheck']
+    const further = ['knip', 'dead-files', 'platform-check', 'todo-tests']
+    expect(partsOf('precommit')).toMatchObject({
+      writing: [...cleaning, ...fixing],
+      checking: [...checking, 'vitest precommit'],
+    })
+    expect(partsOf('prepush')).toMatchObject({
+      writing: [...cleaning, 'run-examples --since-push', 'readme', ...fixing],
+      checking: [...checking, ...further, 'vitest prepush'],
+    })
+    expect(partsOf('prepublish')).toMatchObject({
+      writing: ['clear-caches', ...cleaning, 'run-examples', 'readme', ...fixing],
+      checking: [...checking, ...further, 'vitest prepublish'],
+    })
+    for (const gate of GATES) {
+      const { lines, taken } = partsOf(gate)
+      expect(lines[taken + 1], gate).toBe(RUN_STEPS)
+    }
   })
 
   it('should make each step of a gate a command of cli', () => {
@@ -100,7 +95,8 @@ describe('the gates of scripts/', () => {
     for (const gate of GATES) {
       expect(linesOf(gate)[0], gate).toBe('set -euo pipefail')
       const { lines, start } = partsOf(gate)
-      expect(lines[start], gate).toBe('held yarn dk run $debug \\')
+      expect(start, gate).toBeGreaterThan(0)
+      expect(lines[start], gate).toBe(RUN_STEPS)
     }
   })
 
@@ -113,16 +109,16 @@ describe('the gates of scripts/', () => {
           return line.startsWith('yarn ')
         }),
         gate
-      ).toEqual([`yarn work gate-passed ${gate}`])
+      ).toEqual([`yarn work gate-passed ${gate} "$tree"`])
       expect(lines.includes('held yarn install') || lines.includes('held yarn install --check-cache'), gate).toBe(
         gate !== 'precommit'
       )
     }
   })
 
-  it('should end each gate with yarn work gate-passed and its own name', () => {
+  it('should end each gate with yarn work gate-passed, its own name and the tree', () => {
     for (const gate of GATES) {
-      expect(partsOf(gate).passes).toBe(`yarn work gate-passed ${gate}`)
+      expect(partsOf(gate).passes).toBe(`yarn work gate-passed ${gate} "$tree"`)
     }
   })
 

@@ -13,6 +13,10 @@ export const LOG_RECORD_SEPARATOR = '\u001e'
 /** What parts the fields of a commit in that output. */
 export const LOG_FIELD_SEPARATOR = '\u001f'
 const SUBTASK_LINE_PATTERN = /^Subtask: (\d+|none)$/i
+// The subject GitHub gives the merge of a pull request, and git that of a
+// branch, with the branch merged
+const MERGE_SUBJECT_PATTERN =
+  /^Merge (?:pull request #\d+ from [^/\s]+\/(?<pulled>\S+)|(?:remote-tracking )?branch '(?:origin\/)?(?<merged>[^']+)'(?: into \S+)?)$/
 
 // The arguments of git itself, as -c comes before log. The range is added at
 // the end.
@@ -22,7 +26,7 @@ const COMMIT_LOG_ARGS: readonly string[] = [
   'log',
   '--no-color',
   '--name-only',
-  `--format=${LOG_RECORD_SEPARATOR}%H${LOG_FIELD_SEPARATOR}%P${LOG_FIELD_SEPARATOR}%cI${LOG_FIELD_SEPARATOR}%s${LOG_FIELD_SEPARATOR}%b${LOG_FIELD_SEPARATOR}`,
+  `--format=${LOG_RECORD_SEPARATOR}%H${LOG_FIELD_SEPARATOR}%T${LOG_FIELD_SEPARATOR}%P${LOG_FIELD_SEPARATOR}%cI${LOG_FIELD_SEPARATOR}%s${LOG_FIELD_SEPARATOR}%b${LOG_FIELD_SEPARATOR}`,
 ]
 
 /** What a commit's `Subtask:` line names. */
@@ -34,8 +38,10 @@ export type CommitSubtask = number | 'none'
  */
 export type Commit = {
   readonly sha: string
-  /** Its first parent: the commit a gate that ran before it was made ran on. */
-  readonly parent?: string
+  /** The sha of its tree: what it holds, whatever its message and its parents. */
+  readonly tree: string
+  /** The shas of its parents, the first the commit it was made on. */
+  readonly parents: readonly string[]
   readonly subject: string
   /** When it was committed, ISO. */
   readonly at: string
@@ -49,19 +55,17 @@ export type Commit = {
   readonly placed?: true
   readonly files: readonly string[]
   readonly merge: boolean
-  /** The merge commits that have it as first parent (a `git merge origin/dev` in its worktree): none a child commit. */
+  /** The merge commits that have it as first parent; only a gate pass with no tree asks. */
   readonly merges?: readonly string[]
 }
 
-/** The commits that name a work or a task, newest first, by its handle; none when git does not say. */
-export function readCommitsByHandle(
-  mainCheckout: string,
-  items: readonly WorkOrTask[],
-  run: RunGit
-): Map<string, Commit[]> {
-  const byHandle = new Map<string, Commit[]>()
+/**
+ * The commits of every branch since the oldest of `items` was opened, newest first and each before its parents; none
+ * with no item, or when git does not say.
+ */
+export function readCommits(mainCheckout: string, items: readonly WorkOrTask[], run: RunGit): Commit[] {
   if (items.length === 0) {
-    return byHandle
+    return []
   }
   // ISO texts of one shape sort as times
   const oldest = items
@@ -69,18 +73,18 @@ export function readCommitsByHandle(
       return item.openedAt
     })
     .sort()[0]
-  let logged: string
-  let loggedMerges: string
   try {
-    const greps = ['--grep=^Work: w-[0-9]', '--grep=^Task: t-[0-9]']
-    const since = [...COMMIT_LOG_ARGS, '--all', `--since=${oldest}`]
-    logged = run([...since, ...greps], mainCheckout)
-    loggedMerges = run([...since, '--merges'], mainCheckout)
+    return commitsOfLog(run([...COMMIT_LOG_ARGS, '--all', '--date-order', `--since=${oldest}`], mainCheckout))
   } catch {
-    return byHandle
+    return []
   }
-  const mergesOf = mergesByFirstParent(commitsOfLog(loggedMerges))
-  for (const commit of commitsOfLog(logged)) {
+}
+
+/** The commits that name a work or a task, by its handle, in the order of `commits`. */
+export function commitsByHandle(commits: readonly Commit[]): Map<string, Commit[]> {
+  const byHandle = new Map<string, Commit[]>()
+  const mergesOf = mergesByFirstParent(commits)
+  for (const commit of commits) {
     const handle = commit.work ?? commit.task
     const merges = mergesOf.get(commit.sha)
     if (handle) {
@@ -92,11 +96,88 @@ export function readCommitsByHandle(
   return byHandle
 }
 
+/** The commit at the tip of a branch. */
+export type BranchTip = Pick<Commit, 'sha' | 'tree'>
+
+/**
+ * The newest commit of the branch of each handle, the local one or origin's, the local one of two made in the same
+ * second; none for a handle with no branch, or when git does not say.
+ */
+export function readBranchTips(
+  mainCheckout: string,
+  handles: readonly string[],
+  run: RunGit
+): Map<string, BranchTip> {
+  // With no pattern git would list every ref
+  if (handles.length === 0) {
+    return new Map()
+  }
+  const refs = handles.flatMap((handle) => {
+    return [`refs/heads/${handle}`, `refs/remotes/origin/${handle}`]
+  })
+  // The last --sort is the first key. Oldest first, so that the newest of a
+  // handle is the one the map keeps
+  const args = [
+    'for-each-ref',
+    '--format=%(objectname) %(tree) %(refname)',
+    '--sort=-refname',
+    '--sort=committerdate',
+    ...refs,
+  ]
+  let listed: string
+  try {
+    listed = run(args, mainCheckout)
+  } catch {
+    return new Map()
+  }
+  return new Map(
+    listed
+      .split(/\r?\n/)
+      .filter(Boolean)
+      .map((line) => {
+        const [sha = '', tree = '', ref = ''] = line.split(' ')
+        return [ref.replace(/^refs\/(heads|remotes\/origin)\//, ''), { sha, tree }]
+      })
+  )
+}
+
+/**
+ * The tip the branch of the handle had when it was merged, by the newest merge commit whose subject names it; none
+ * when there is none, or it does not hold the newest commit of the work.
+ */
+export function mergedTipOf(
+  handle: string,
+  /** The newest commit of the work. */
+  newest: Commit,
+  /** Newest first. */
+  commits: readonly Commit[]
+): BranchTip | undefined {
+  const merge = commits.find((commit) => {
+    const branch = MERGE_SUBJECT_PATTERN.exec(commit.subject)?.groups
+    return commit.merge && (branch?.pulled ?? branch?.merged) === handle
+  })
+  return [newest, ...descendantsOf(newest.sha, commits)].find((commit) => {
+    return commit.sha === merge?.parents[1]
+  })
+}
+
+/**
+ * The commit at the tip of a work's branch: the one of its commits, when it names the work, else one with no parents,
+ * so that a gate pass with no tree on the commit before it is not of it.
+ */
+export function branchTipCommit(tip: BranchTip, commits: readonly Commit[]): Commit {
+  const named = commits.find((commit) => {
+    return commit.sha === tip.sha
+  })
+  return named ?? { ...tip, parents: [], subject: '', at: '', files: [], merge: false }
+}
+
 function mergesByFirstParent(commits: readonly Commit[]): Map<string, string[]> {
   const byParent = new Map<string, string[]>()
   for (const commit of commits) {
-    if (commit.merge && commit.parent) {
-      getOrCreate(byParent, commit.parent, () => {
+    const [firstParent] = commit.parents
+    if (commit.merge && firstParent) {
+      getOrCreate(byParent, firstParent, () => {
         return []
       }).push(commit.sha)
     }
@@ -104,19 +185,17 @@ function mergesByFirstParent(commits: readonly Commit[]): Map<string, string[]> 
   return byParent
 }
 
-/** Whether one of the commits `shas` has the commit `ancestor` as an ancestor. One that git no longer has does not. */
-export function hasDescendantAmong(
-  shas: readonly string[],
-  ancestor: string,
-  git: { readonly run: RunGit; readonly mainCheckout: string }
-): boolean {
-  if (shas.length === 0) {
-    return false
-  }
-  const args = ['rev-list', '--ignore-missing', '--ancestry-path', ...shas, `^${ancestor}`]
-  const descendants = new Set(git.run(args, git.mainCheckout).split(/\r?\n/))
-  return shas.some((sha) => {
-    return descendants.has(sha)
+/** Those of `commits`, each before its parents, that have the commit `sha` as an ancestor, oldest first. */
+export function descendantsOf(sha: string, commits: readonly Commit[]): Commit[] {
+  const holding = new Set([sha])
+  return commits.toReversed().filter((commit) => {
+    const isHolding = commit.parents.some((parent) => {
+      return holding.has(parent)
+    })
+    if (isHolding) {
+      holding.add(commit.sha)
+    }
+    return isHolding
   })
 }
 
@@ -144,7 +223,7 @@ export function commitsOfLog(logOutput: string): Commit[] {
 
 // A record of the log holds the fields, then the files
 function commitOfRecord(record: string): Commit {
-  const [sha = '', parentsText = '', at = '', subject = '', body = '', filesText = ''] =
+  const [sha = '', tree = '', parentsText = '', at = '', subject = '', body = '', filesText = ''] =
     record.split(LOG_FIELD_SEPARATOR)
   const parents = parentsText.trim().split(/\s+/).filter(Boolean)
   const merge = parents.length > 1
@@ -152,7 +231,8 @@ function commitOfRecord(record: string): Commit {
   const task = work === undefined ? taskLineOf(body) : undefined
   return {
     sha,
-    ...(parents[0] ? { parent: parents[0] } : {}),
+    tree,
+    parents,
     subject,
     at: isoTimeOf(at),
     ...(work === undefined ? {} : { work }),

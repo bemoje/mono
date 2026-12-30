@@ -54,7 +54,7 @@ export interface ResumeProfile {
    */
   email: string
   /**
-   * Primary contact phone number, including country code (e.g., '+4525113899').
+   * Primary contact phone number, including country code (e.g., '+4500000000').
    */
   phone: string
   /**
@@ -92,11 +92,11 @@ export interface ResumeWork {
    */
   position: string
   /**
-   * Start date of the position in 'YYYY-MM' format (e.g., '2025-11').
+   * Start date of the position in 'YYYY-MM' or 'YYYY' format (e.g., '2025-11').
    */
   startDate: string
   /**
-   * End date of the position in 'YYYY-MM' format, or an empty string if the position is current (renders as 'Present').
+   * End date of the position in 'YYYY-MM' or 'YYYY' format, or an empty string if the position is current (renders as 'Present').
    */
   endDate: string
   /**
@@ -120,6 +120,10 @@ export interface ResumeWork {
    */
   mediaLinks?: ResumeMediaLink[]
   /**
+   * Media of a company with several roles that the page does not tie to one of them, on each of them.
+   */
+  companyMediaLinks?: ResumeMediaLink[]
+  /**
    * URL to the company logo image (typically a LinkedIn company logo). Falls back to a placeholder initial if empty.
    */
   logoUrl?: string
@@ -142,11 +146,11 @@ export interface ResumeEducation {
    */
   studyType?: string
   /**
-   * Start date of the education in 'YYYY-MM-DD' or 'YYYY-MM' format.
+   * Start date of the education in 'YYYY-MM-DD', 'YYYY-MM' or 'YYYY' format.
    */
   startDate: string
   /**
-   * End date of the education in 'YYYY-MM-DD' or 'YYYY-MM' format, or empty string if ongoing.
+   * End date of the education in 'YYYY-MM-DD', 'YYYY-MM' or 'YYYY' format, or empty string if ongoing.
    */
   endDate: string
   /**
@@ -179,6 +183,10 @@ export interface ResumeMediaLink {
    * Full URL of the linked resource.
    */
   url: string
+  /**
+   * What is written about the linked resource, rendered after the title.
+   */
+  description?: string
 }
 
 /**
@@ -199,11 +207,11 @@ export interface ResumeProject {
    */
   skills?: string[]
   /**
-   * Start date of the project in 'YYYY-MM' format.
+   * Start date of the project in 'YYYY-MM' or 'YYYY' format.
    */
   startDate: string
   /**
-   * End date of the project in 'YYYY-MM' format, or empty string if ongoing.
+   * End date of the project in 'YYYY-MM' or 'YYYY' format, or empty string if ongoing.
    */
   endDate: string
   /**

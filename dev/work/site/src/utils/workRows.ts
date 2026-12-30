@@ -18,6 +18,7 @@ import { subtaskModelWords } from './workLook'
 import { agentRunsOf } from './agentRuns'
 import { AGENT_LOOK } from './agentLook'
 import { agentStateAt } from '../../../src/agents/agentStatus'
+import { gatedNameOf } from '../../../src/works/gatePasses'
 import { agentTitle } from './agentLook'
 
 export type WorkSection = 'subtasks' | 'story' | 'papers'
@@ -193,7 +194,7 @@ const LOOK_OF_EVENT: {
       pill: 'gate passed',
       tone: 'done',
       mark: 'dot',
-      mono: shortSha(event.head),
+      mono: gatedNameOf(event),
       title: `yarn ${event.gate}`,
       ...(event.branch ? { note: event.branch } : {}),
     }
@@ -458,7 +459,7 @@ function byStoryOrder(a: SortableRow, b: SortableRow): number {
  * - An agent's dispatch, join and report are one row, its run.
  * - A commit that carries a subtask is one row, and the subtask's row names it.
  * - An event that only says what another row says is no row.
- * - A gate pass is a row of the story of the work or task whose commit it ran on.
+ * - A gate pass is a row of the story of the work or task whose commit it is of.
  * The same facts and time give the same rows in the same order.
  */
 export function storyRows(

@@ -27,7 +27,6 @@
   "dependencies": {
     "@sinclair/typebox": "^0.34.52",
     "commander": "^15.1.0",
-    "es-toolkit": "^1.53.2",
     "fs-extra": "^11.4.1",
     "puppeteer": "^26.1.0",
     "upath": "^3.0.8"

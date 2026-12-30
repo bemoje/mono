@@ -1,8 +1,13 @@
 import { DIST_PATH } from './constants'
 import type { Logger } from '@bemoje/node/Logger'
 import type { Resume } from './types/Resume'
+import type { ResumeMediaLink } from './types/Resume'
 import type { ResumeWork } from './types/Resume'
+import { formatDateRange } from './utils/formatDateRange'
 import fs from 'fs-extra'
+import { getCompanyMediaLinks } from './utils/getCompanyMediaLinks'
+import { getPrintableLinks } from './utils/getPrintableLinks'
+import { getSocialLinks } from './utils/getSocialLinks'
 import { loadResumeJson } from './LoadResumeJson'
 import upath from 'upath'
 import { userConfigFile } from './userConfigFile'
@@ -56,11 +61,12 @@ function renderProfile(resume: Resume): string {
     lines.push('')
   }
 
-  if (b.social?.length) {
+  const social = getSocialLinks(b.social)
+  if (social.length) {
     lines.push(
-      b.social
+      social
         .map((p) => {
-          return `[${p.network}](${p.url})`
+          return `[${p.title}](${p.url})`
         })
         .join(' | ')
     )
@@ -126,6 +132,7 @@ function renderExperience(resume: Resume): string {
 }
 
 function renderExperienceGroup(group: ExperienceGroup): string {
+  const companyMediaLinks = renderMediaLinks(getCompanyMediaLinks(group.roles))
   if (group.roles.length === 1) {
     const job = group.roles[0]
     const lines: string[] = []
@@ -135,6 +142,9 @@ function renderExperienceGroup(group: ExperienceGroup): string {
     lines.push('')
     lines.push(`${formatDateRange(job.startDate, job.endDate)}${job.duration ? ` - ${job.duration}` : ''}`)
     lines.push(renderJobBody(job))
+    if (companyMediaLinks) {
+      lines.push('', companyMediaLinks)
+    }
     return lines.join('\n').trimEnd()
   }
 
@@ -146,6 +156,9 @@ function renderExperienceGroup(group: ExperienceGroup): string {
   lines.push('')
   lines.push(`${formatDateRange(last.startDate, first.endDate)}`)
   lines.push('')
+  if (companyMediaLinks) {
+    lines.push(companyMediaLinks, '')
+  }
   lines.push(
     group.roles
       .map((job) => {
@@ -194,7 +207,20 @@ function renderJobBody(job: ResumeWork): string {
         .join(' - ')
     )
   }
+  const mediaLinks = renderMediaLinks(job.mediaLinks)
+  if (mediaLinks) {
+    lines.push('', mediaLinks)
+  }
   return lines.join('\n')
+}
+
+function renderMediaLinks(links: readonly ResumeMediaLink[] | undefined): string {
+  return getPrintableLinks(links)
+    .map((m) => {
+      const link = `[${m.title}](${m.url})`
+      return m.description ? `${link} - ${m.description}` : link
+    })
+    .join(' | ')
 }
 
 function renderEducation(resume: Resume): string {
@@ -230,6 +256,10 @@ function renderEducation(resume: Resume): string {
           })
           .join(' - ')
       )
+    }
+    const mediaLinks = renderMediaLinks(edu.mediaLinks)
+    if (mediaLinks) {
+      parts.push('', mediaLinks)
     }
     return parts.join('\n').trimEnd()
   })
@@ -290,15 +320,9 @@ function renderProjects(resume: Resume): string {
           .join(' - ')
       )
     }
-    if (proj.mediaLinks?.length) {
-      parts.push('')
-      parts.push(
-        proj.mediaLinks
-          .map((m) => {
-            return `[${m.title}](${m.url})`
-          })
-          .join(' | ')
-      )
+    const mediaLinks = renderMediaLinks(proj.mediaLinks)
+    if (mediaLinks) {
+      parts.push('', mediaLinks)
     }
     return parts.join('\n').trimEnd()
   })
@@ -350,16 +374,4 @@ function renderRecommendations(resume: Resume): string {
   })
   lines.push(entries.join('\n\n'))
   return lines.join('\n').trimEnd()
-}
-
-function formatDate(d: string | undefined): string {
-  if (!d) {
-    return 'Present'
-  }
-  const date = new Date(d.length <= 7 ? `${d}-01` : d)
-  return date.toLocaleDateString('en-US', { month: 'short', year: 'numeric' })
-}
-
-function formatDateRange(start: string, end: string | undefined): string {
-  return `${formatDate(start)} - ${end ? formatDate(end) : 'Present'}`
 }

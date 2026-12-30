@@ -17,24 +17,28 @@
           "type": "string"
         },
         "image": {
-          "description": "Filename of the profile photo located in the '.dist/' output directory (e.g., 'profile.jpeg').",
+          "description": "URL of the profile photo. Empty if none was found.",
           "type": "string"
         },
+        "websites": {
+          "description": "Websites listed in the LinkedIn contact info. Not rendered.",
+          "type": "array",
+          "items": { "type": "string" }
+        },
         "email": {
-          "description": "Primary contact email address.",
+          "description": "Primary contact email address. Empty if none was found.",
           "type": "string",
-          "format": "email"
+          "anyOf": [{ "format": "email" }, { "const": "" }]
         },
         "phone": {
-          "description": "Primary contact phone number, including country code (e.g., '+4525113899').",
-          "type": "string",
-          "format": "phone"
+          "description": "Primary contact phone number, including country code (e.g., '+4500000000'). Empty if none was found.",
+          "type": "string"
         },
         "summary": {
           "description": "Multiline 'About' text providing a brief overview of the candidate's background, expertise, and current focus. Newlines separate paragraphs in the rendered output.",
           "type": "string"
         },
-        "skills": {
+        "topSkills": {
           "description": "A short list of top-level headline skills displayed as pills in the 'About' section. Keep this concise (3-5 items) to highlight key strengths. Distinct from the root-level 'skills' array, which is the comprehensive list.",
           "type": "array",
           "items": { "type": "string" }
@@ -85,8 +89,6 @@
         "image",
         "email",
         "phone",
-        "summary",
-        "skills",
         "location",
         "social"
       ]
@@ -110,11 +112,11 @@
             "type": "string"
           },
           "startDate": {
-            "description": "Start date of the position in 'YYYY-MM' format (e.g., '2025-11').",
+            "description": "Start date of the position in 'YYYY-MM' or 'YYYY' format (e.g., '2025-11').",
             "type": "string"
           },
           "endDate": {
-            "description": "End date of the position in 'YYYY-MM' format, or an empty string if the position is current (renders as 'Present').",
+            "description": "End date of the position in 'YYYY-MM' or 'YYYY' format, or an empty string if the position is current (renders as 'Present').",
             "type": "string"
           },
           "duration": {
@@ -148,6 +150,32 @@
                 "url": {
                   "description": "Full URL of the linked resource.",
                   "type": "string"
+                },
+                "description": {
+                  "description": "What is written about the linked resource, rendered after the title.",
+                  "type": "string"
+                }
+              },
+              "required": ["title", "url"]
+            }
+          },
+          "companyMediaLinks": {
+            "description": "Media of a company with several roles that the page does not tie to one of them, on each of them.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "description": "Display text for the link.",
+                  "type": "string"
+                },
+                "url": {
+                  "description": "Full URL of the linked resource.",
+                  "type": "string"
+                },
+                "description": {
+                  "description": "What is written about the linked resource, rendered after the title.",
+                  "type": "string"
                 }
               },
               "required": ["title", "url"]
@@ -180,11 +208,11 @@
             "type": "string"
           },
           "startDate": {
-            "description": "Start date of the education in 'YYYY-MM-DD' or 'YYYY-MM' format.",
+            "description": "Start date of the education in 'YYYY-MM-DD', 'YYYY-MM' or 'YYYY' format.",
             "type": "string"
           },
           "endDate": {
-            "description": "End date of the education in 'YYYY-MM-DD' or 'YYYY-MM' format, or empty string if ongoing.",
+            "description": "End date of the education in 'YYYY-MM-DD', 'YYYY-MM' or 'YYYY' format, or empty string if ongoing.",
             "type": "string"
           },
           "courses": {
@@ -209,6 +237,10 @@
                 },
                 "url": {
                   "description": "Full URL of the linked resource.",
+                  "type": "string"
+                },
+                "description": {
+                  "description": "What is written about the linked resource, rendered after the title.",
                   "type": "string"
                 }
               },
@@ -245,11 +277,11 @@
             "items": { "type": "string" }
           },
           "startDate": {
-            "description": "Start date of the project in 'YYYY-MM' format.",
+            "description": "Start date of the project in 'YYYY-MM' or 'YYYY' format.",
             "type": "string"
           },
           "endDate": {
-            "description": "End date of the project in 'YYYY-MM' format, or empty string if ongoing.",
+            "description": "End date of the project in 'YYYY-MM' or 'YYYY' format, or empty string if ongoing.",
             "type": "string"
           },
           "roles": {
@@ -268,7 +300,7 @@
           "url": {
             "description": "Primary URL for the project (e.g., GitHub repository). Can be empty.",
             "type": "string",
-            "oneOf": [{ "format": "uri" }, { "const": "" }]
+            "anyOf": [{ "format": "uri" }, { "const": "" }]
           },
           "mediaLinks": {
             "description": "Additional external links related to the project (e.g., Spotify, demo sites), rendered as link buttons.",
@@ -283,7 +315,11 @@
                 "url": {
                   "description": "Full URL of the linked resource.",
                   "type": "string",
-                  "format": "uri"
+                  "anyOf": [{ "format": "uri" }, { "const": "" }]
+                },
+                "description": {
+                  "description": "What is written about the linked resource, rendered after the title.",
+                  "type": "string"
                 }
               },
               "required": ["title", "url"]
@@ -346,7 +382,7 @@
       }
     },
     "skills": {
-      "description": "Comprehensive list of all professional skills, typically scraped from LinkedIn. Rendered as a flat list of skill pills in the 'Skills' section. Distinct from 'basics.skills', which is only the top headline skills.",
+      "description": "Comprehensive list of all professional skills, typically scraped from LinkedIn. Rendered as a flat list of skill pills in the 'Skills' section. Distinct from 'basics.topSkills', which is only the top headline skills.",
       "type": "array",
       "items": {
         "type": "object",

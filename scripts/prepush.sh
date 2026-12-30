@@ -10,7 +10,10 @@ held yarn dk run $debug \
   'run-examples --since-push' \
   readme \
   eslint \
-  prettier \
+  prettier
+# The checks are of this tree: every step that rewrites is above, every step that only checks below
+tree=$(yarn work gate-tree)
+held yarn dk run $debug \
   'changeset check' \
   typecheck \
   knip \
@@ -18,4 +21,4 @@ held yarn dk run $debug \
   platform-check \
   todo-tests \
   'vitest prepush'
-yarn work gate-passed prepush
+yarn work gate-passed prepush "$tree"

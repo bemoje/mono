@@ -3,6 +3,7 @@ import repo from '../../../../../repo.config.ts'
 import type { ExportFile } from './ExportFile'
 import type { UnusedExports } from './UnusedExports'
 import type { Workspace } from '../workspaces/Workspace'
+import { createIsNamedByPath } from './createIsNamedByPath'
 import { createLibIndexFiles } from './createLibIndexFiles'
 import { findUnusedExports } from './findUnusedExports'
 import { findWorkspaceContaining } from '../workspaces/findWorkspaceContaining'
@@ -67,7 +68,7 @@ export async function getUnusedExports(
     isTagged: (file, tag) => {
       return !!index.byTag.get(tag)?.has(file)
     },
-    isNamedByPath: namedBy(readNamingFiles(graph.root)),
+    isNamedByPath: createIsNamedByPath(readNamingFiles(graph.root), findWorkspaceContaining),
   })
 }
 
@@ -107,14 +108,6 @@ function readNamingFiles(root: string): string {
       return fs.readFileSync(upath.join(root, file), 'utf8')
     })
     .join('\n')
-}
-
-// A file is named by its path from the repo root, or from its workspace
-function namedBy(text: string): (file: string) => boolean {
-  return (file) => {
-    const workspace = findWorkspaceContaining(file)
-    return text.includes(file) || (!!workspace && text.includes(`./${upath.relative(workspace.path, file)}`))
-  }
 }
 
 // What is used without an import of it, as paths from the repo root

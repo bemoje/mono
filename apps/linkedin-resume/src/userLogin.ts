@@ -7,36 +7,13 @@ import puppeteer from 'puppeteer'
 import { toError } from '@bemoje/fn/toError'
 
 /**
- * Ensures the user is logged in to LinkedIn by first checking login status with a headless browser,
- * and only opening a visible browser window if the user needs to log in.
+ * Ensures the user is logged in to LinkedIn by first checking login status with a browser as the scrape opens it,
+ * headless unless told otherwise, and only opening a window to log in if the user needs to.
  */
 export async function userLogin(options: CliOptions, logger: Logger): Promise<void> {
-  let isLoggedIn = false
-
-  if (options.headless) {
-    // First, check login status with a headless browser
-    const headlessBrowser: Browser = await puppeteer.launch({
-      headless: 'shell',
-      userDataDir: CHROME_PROFILE_PATH,
-    })
-
-    try {
-      const page = await headlessBrowser.newPage()
-      await page.goto('https://www.linkedin.com/feed/?locale=en_US', {
-        waitUntil: 'domcontentloaded',
-        timeout: 20_000,
-      })
-      const url = page.url()
-      isLoggedIn = !url.includes('/login') && !url.includes('/authwall')
-    } finally {
-      await closeBrowserPages(headlessBrowser)
-      await headlessBrowser.close()
-    }
-
-    if (isLoggedIn) {
-      logger.info('Already logged in to LinkedIn.')
-      return
-    }
+  if (await hasLinkedInSession(options)) {
+    logger.info('Already logged in to LinkedIn.')
+    return
   }
 
   logger.info('You are not logged in to LinkedIn.')
@@ -68,6 +45,26 @@ export async function userLogin(options: CliOptions, logger: Logger): Promise<vo
   } catch (error) {
     logger.error('Failed to log in to LinkedIn.')
     throw toError(error)
+  } finally {
+    await closeBrowserPages(browser)
+    await browser.close()
+  }
+}
+
+async function hasLinkedInSession({ headless }: CliOptions): Promise<boolean> {
+  const browser: Browser = await puppeteer.launch({
+    headless: headless ? 'shell' : false,
+    userDataDir: CHROME_PROFILE_PATH,
+  })
+
+  try {
+    const page = await browser.newPage()
+    await page.goto('https://www.linkedin.com/feed/?locale=en_US', {
+      waitUntil: 'domcontentloaded',
+      timeout: 20_000,
+    })
+    const url = page.url()
+    return !url.includes('/login') && !url.includes('/authwall')
   } finally {
     await closeBrowserPages(browser)
     await browser.close()

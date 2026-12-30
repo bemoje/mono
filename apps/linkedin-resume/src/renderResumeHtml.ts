@@ -1,9 +1,14 @@
 import { DIST_PATH } from './constants'
 import type { Logger } from '@bemoje/node/Logger'
 import type { Resume } from './types/Resume'
+import type { ResumeMediaLink } from './types/Resume'
 import type { ResumeWork } from './types/Resume'
 import css from './renderResumeHtml.css'
+import { formatDateRange } from './utils/formatDateRange'
 import fs from 'fs-extra'
+import { getCompanyMediaLinks } from './utils/getCompanyMediaLinks'
+import { getPrintableLinks } from './utils/getPrintableLinks'
+import { getSocialLinks } from './utils/getSocialLinks'
 import { loadResumeJson } from './LoadResumeJson'
 import upath from 'upath'
 import { userConfigFile } from './userConfigFile'
@@ -71,9 +76,9 @@ function renderProfile(resume: Resume): string {
           ${b.phone ? `<a href="tel:${esc(b.phone)}">${esc(b.phone)}</a>` : ''}
         </div>
         <div class="profile-links">
-          ${(b.social ?? [])
+          ${getSocialLinks(b.social)
             .map((p) => {
-              return `<a href="${esc(p.url)}" class="profile-link">${esc(p.network)}</a>`
+              return `<a href="${esc(p.url)}" class="profile-link">${esc(p.title)}</a>`
             })
             .join(' ')}
         </div>
@@ -142,6 +147,7 @@ function renderExperience(resume: Resume): string {
 }
 
 function renderExperienceGroup(group: ExperienceGroup): string {
+  const companyMediaLinks = getCompanyMediaLinks(group.roles)
   if (group.roles.length === 1) {
     const job = group.roles[0]
     return `
@@ -152,6 +158,7 @@ function renderExperienceGroup(group: ExperienceGroup): string {
           <p class="entry-subtitle">${esc(job.name)}${job.location ? ` · <span class="entry-meta">${esc(job.location)}</span>` : ''}</p>
           <p class="entry-meta">${formatDateRange(job.startDate, job.endDate)}${job.duration ? ` · ${esc(job.duration)}` : ''}</p>
           ${renderJobBody(job)}
+          ${renderMediaLinks(companyMediaLinks)}
         </div>
       </div>`
   }
@@ -165,6 +172,7 @@ function renderExperienceGroup(group: ExperienceGroup): string {
       <div class="entry-content">
         <h3 class="entry-title">${esc(group.company)}</h3>
         <p class="entry-meta">${formatDateRange(last.startDate, first.endDate)}</p>
+        ${renderMediaLinks(companyMediaLinks)}
         <div class="sub-roles">
           ${group.roles
             .map((job) => {
@@ -212,7 +220,19 @@ function renderJobBody(job: ResumeWork): string {
       })
       .join('\n')}</div>`
   }
-  return html
+  return html + renderMediaLinks(job.mediaLinks)
+}
+
+function renderMediaLinks(links: readonly ResumeMediaLink[] | undefined): string {
+  const printable = getPrintableLinks(links)
+  if (!printable.length) {
+    return ''
+  }
+  const anchors = printable.map((m) => {
+    const text = [m.title, m.description].filter(Boolean).join(' - ')
+    return `<a href="${esc(m.url)}" class="media-link" target="_blank" rel="noopener">${esc(text)} ↗</a>`
+  })
+  return `<div class="media-links">${anchors.join('\n')}</div>`
 }
 
 function renderEducation(resume: Resume): string {
@@ -243,6 +263,7 @@ function renderEducation(resume: Resume): string {
                     .join('\n')}</div>`
                 : ''
             }
+            ${renderMediaLinks(edu.mediaLinks)}
           </div>
         </div>`
         })
@@ -308,15 +329,7 @@ function renderProjects(resume: Resume): string {
                     .join('\n')}</div>`
                 : ''
             }
-            ${
-              proj.mediaLinks?.length
-                ? `<div class="media-links">${proj.mediaLinks
-                    .map((m) => {
-                      return `<a href="${esc(m.url)}" class="media-link" target="_blank" rel="noopener">${esc(m.title)} ↗</a>`
-                    })
-                    .join('\n')}</div>`
-                : ''
-            }
+            ${renderMediaLinks(proj.mediaLinks)}
           </div>
         </div>`
         })
@@ -380,18 +393,6 @@ function esc(s: string): string {
     .replaceAll("'", '&#39;')
 }
 
-function formatDate(d: string | undefined): string {
-  if (!d) {
-    return 'Present'
-  }
-  const date = new Date(d.length <= 7 ? `${d}-01` : d)
-  return date.toLocaleDateString('en-US', { month: 'short', year: 'numeric' })
-}
-
-function formatDateRange(start: string, end: string | undefined): string {
-  return `${formatDate(start)} - ${end ? formatDate(end) : 'Present'}`
-}
-
 function nl2p(text: string): string {
   return text
     .split(/\n+/)
@@ -402,8 +403,9 @@ function nl2p(text: string): string {
 }
 
 function companyInitial(name: string): string {
-  const letter = (name ?? '?')[0].toUpperCase()
-  return `<div class="logo-placeholder">${letter}</div>`
+  // of a string by characters, not by halves of them
+  const [letter = '?'] = name?.trim() ?? ''
+  return `<div class="logo-placeholder">${esc(letter.toUpperCase())}</div>`
 }
 
 function entryLogo(item: { logoUrl?: string; name: string }): string {

@@ -309,17 +309,16 @@ describe(requireMayClose.name, () => {
     })
 
     it('should close a task on a gate pass on a later commit that holds its newest one, and on no other commit', () => {
-      const [NEWEST, LATER, ELSEWHERE] = ['01'.repeat(20), 'a'.repeat(40), 'b'.repeat(40)] as const
-      const log = gitSaying([{ subject: 'fix', body: 'Task: t-1-fix' }])
-      /** Git of a repo where only LATER has NEWEST as an ancestor. */
-      const run: RunGit = (args, cwd) => {
-        if (args[0] !== 'rev-list') {
-          return log(args, cwd)
-        }
-        return args.includes(LATER) && args.includes(`^${NEWEST}`) ? `${LATER}\n` : ''
-      }
-      const passOn = (head: string) => {
-        writeEvents(repo.path, new Date().toISOString(), newEvent('gate-passed', { gate: 'prepush', head }))
+      const [ELSEWHERE, LATER] = ['01'.repeat(20), '02'.repeat(20)] as const
+      // the commits of `gitSaying` have the same parent, but for the one that is given another
+      const run = gitSaying([
+        { subject: 'elsewhere' },
+        { subject: 'later', parent: '03'.repeat(20) },
+        { subject: 'fix', body: 'Task: t-1-fix' },
+      ])
+      const passOn = (sha: string) => {
+        const pass = { gate: 'prepush', head: 'x', tree: sha.replaceAll('0', 'e') }
+        writeEvents(repo.path, new Date().toISOString(), newEvent('gate-passed', pass))
       }
       openTask()
       passOn(ELSEWHERE)

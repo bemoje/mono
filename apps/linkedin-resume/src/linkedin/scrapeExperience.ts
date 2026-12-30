@@ -5,33 +5,27 @@ import type { ResumeWork } from '../types/Resume'
 import { autoScroll } from './utils/autoScroll'
 import { getPageUrl } from './utils/getPageUrl'
 import { injectBrowserHelpers } from './utils/injectBrowserHelpers'
-import { onScrapeError } from './utils/onScrapeError'
-import { parseDate } from './utils/parseDate'
+import { isDateRange } from './utils/isDateRange'
+import { parseDateRange } from './utils/parseDateRange'
 import { patchEsbuildHelpers } from './utils/patchEsbuildHelpers'
-import { scrapeOutputJson } from './utils/scrapeOutputJson'
+import { SectionNotFoundError } from './utils/SectionNotFoundError'
+import { scrapeSection } from './utils/scrapeSection'
 import { userConfigFile } from '../userConfigFile'
+import { waitForSection } from './utils/waitForSection'
 
 /**
  * Scrape LinkedIn experience section.
  */
-// eslint-disable-next-line complexity
 export async function scrapeExperience(browser: Browser, options: CliOptions, logger: Logger): Promise<void> {
-  const page = await browser.newPage()
+  // eslint-disable-next-line complexity
+  await scrapeSection('experience', { browser, options, logger }, async (page) => {
+    const experiences: ResumeWork[] = []
 
-  const experiences: ResumeWork[] = []
-
-  try {
     const username = userConfigFile.load().username
     await page.goto(getPageUrl(username, 'experience'), { waitUntil: 'domcontentloaded', timeout: 20_000 })
 
     // Wait for the experience list to appear
-    try {
-      await page.waitForSelector('.scaffold-finite-scroll__content', { timeout: 15_000 })
-    } catch {
-      logger.warn('No experience section found or it took too long to load.')
-      // eslint-disable-next-line no-throw-literal
-      throw 'ignore'
-    }
+    await waitForSection(page)
 
     // Scroll to load all lazy-loaded entries
     await autoScroll(page)
@@ -46,31 +40,29 @@ export async function scrapeExperience(browser: Browser, options: CliOptions, lo
       const topLevelItems = Array.from(container.querySelector('ul')?.children ?? [])
 
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const getVisibleSpans = (globalThis as any).__getVisibleSpans as (el: Element) => string[]
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const extractMedia = (globalThis as any).__extractMedia as (el: Element) => {
         mediaLinks: { title: string; url: string }[]
-        mediaTexts: string[]
+        contentTexts: string[]
+        mutedTexts: string[]
       }
 
       return topLevelItems.map((li) => {
-        const { mediaLinks, mediaTexts } = extractMedia(li)
-        const mediaTextSet = new Set(mediaTexts)
-        const spans = getVisibleSpans(li).filter((text) => {
-          return !mediaTextSet.has(text)
-        })
-        return { spans, logoUrl: li.querySelector('img')?.src ?? '', mediaLinks }
+        const { mediaLinks, contentTexts: spans, mutedTexts } = extractMedia(li)
+        return { spans, mutedTexts, logoUrl: li.querySelector('img')?.src ?? '', mediaLinks }
       })
     })
+    if (!rawEntries.length) {
+      throw new SectionNotFoundError()
+    }
 
     // Detect whether entry is grouped (multi-role) or single-role, then parse
-    const DATE_RANGE_RE = /^[A-Z][a-z]{2}\s+\d{4}\s*-\s*([A-Z][a-z]{2}\s+\d{4}|Present)\s*·/
     const DURATION_ONLY_RE = /^\d+\s*(yrs?|mos?)\b/
     const WORK_TYPE_RE =
       /^(full-time|part-time|self-employed|contract|freelance|internship|apprenticeship|seasonal)$/i
     const ARRANGEMENT_RE = /^(hybrid|remote|on-site|on site)$/i
+    const ENDS_IN_ARRANGEMENT_RE = /(^|·)\s*(hybrid|remote|on-site|on site)$/i
 
-    for (const { spans, logoUrl, mediaLinks } of rawEntries) {
+    for (const { spans, mutedTexts, logoUrl, mediaLinks } of rawEntries) {
       if (spans.length < 3) {
         continue
       }
@@ -96,7 +88,7 @@ export async function scrapeExperience(browser: Browser, options: CliOptions, lo
             i++
           }
           const dateStr = i < spans.length ? spans[i++] : ''
-          const location = i < spans.length && !spans[i]?.startsWith('Skills:') ? spans[i++] : ''
+          const location = isLocation(spans[i], mutedTexts) ? spans[i++] : ''
           // Collect summary/description lines until Skills: or next role block
           const contentLines: string[] = []
           while (i < spans.length && !spans[i]?.startsWith('Skills:') && !isNextRoleTitle(spans, i)) {
@@ -104,13 +96,14 @@ export async function scrapeExperience(browser: Browser, options: CliOptions, lo
           }
           const skillsStr = i < spans.length && spans[i]?.startsWith('Skills:') ? spans[i++] : ''
 
-          experiences.push(
-            buildEntry(position, companyName, dateStr, location, contentLines, skillsStr, logoUrl, mediaLinks)
-          )
+          const role = buildEntry(position, companyName, dateStr, location, contentLines, skillsStr, logoUrl, [])
+          // The page's media is read from the whole entry of the company, so it
+          // cannot be told which role it is of
+          experiences.push(mediaLinks.length ? { ...role, companyMediaLinks: mediaLinks } : role)
         }
       } else {
-        // Single-role: [position, company · type, date range,
-        // location · arrangement, summary?, skills?]
+        // Single-role: [position, company · type, date range, location?,
+        // summary?, skills?]
         const position = spans[0]
         const companyRaw = spans[1] ?? ''
         const companyName = companyRaw
@@ -120,10 +113,10 @@ export async function scrapeExperience(browser: Browser, options: CliOptions, lo
           )
           .trim()
         const dateStr = spans[2] ?? ''
-        const location = spans[3] ?? ''
+        const location = isLocation(spans[3], mutedTexts) ? spans[3] : ''
         const contentLines: string[] = []
         let skillsStr = ''
-        for (let i = 4; i < spans.length; i++) {
+        for (let i = location ? 4 : 3; i < spans.length; i++) {
           if (spans[i]?.startsWith('Skills:')) {
             skillsStr = spans[i]
           } else {
@@ -136,11 +129,22 @@ export async function scrapeExperience(browser: Browser, options: CliOptions, lo
       }
     }
 
+    // The page greys a location out; one with a work arrangement is told by
+    // that too
+    function isLocation(text: string | undefined, mutedTexts: readonly string[]): boolean {
+      return text === undefined || text.startsWith('Skills:')
+        ? false
+        : mutedTexts.includes(text) || ENDS_IN_ARRANGEMENT_RE.test(text)
+    }
+
     function isNextRoleTitle(spans: string[], idx: number): boolean {
       // A role title is followed by either a work type or a date range
-      return idx + 1 >= spans.length
-        ? false
-        : WORK_TYPE_RE.test(spans[idx + 1]) || DATE_RANGE_RE.test(spans[idx + 1])
+      if (idx + 1 >= spans.length) {
+        return false
+      }
+      // the dates of a role are followed by its duration
+      const [dates, duration] = spans[idx + 1].split('·')
+      return WORK_TYPE_RE.test(spans[idx + 1]) || (duration !== undefined && isDateRange(dates.trim()))
     }
 
     // eslint-disable-next-line @typescript-eslint/max-params
@@ -160,11 +164,7 @@ export async function scrapeExperience(browser: Browser, options: CliOptions, lo
       const timeInfoParts = dateStr.split(/\s*·\s*/g).map((s) => {
         return s.trim()
       })
-      const datePart = timeInfoParts[0] ?? ''
-      const dateMatch = datePart.split(/\s*-\s*/g)
-      const startDate = parseDate(dateMatch[0]?.trim())
-      const rawEnd = dateMatch[1]?.trim() ?? ''
-      const endDate = rawEnd === 'Present' ? '' : parseDate(rawEnd)
+      const { startDate, endDate } = parseDateRange(timeInfoParts[0] ?? '')
       const duration = timeInfoParts[1]
 
       // Skills
@@ -219,12 +219,7 @@ export async function scrapeExperience(browser: Browser, options: CliOptions, lo
         logoUrl,
       }
     }
-  } catch (e) {
-    onScrapeError(e, 'experience', options, logger)
-  } finally {
-    await scrapeOutputJson(experiences, 'experience', logger, options)
-    if (!options.keepOpen) {
-      await page.close()
-    }
-  }
+
+    return { experience: experiences }
+  })
 }
