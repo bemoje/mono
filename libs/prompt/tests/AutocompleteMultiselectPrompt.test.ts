@@ -26,6 +26,8 @@ const KEY = {
 
 const PASTE = { start: '\u001B[200~', end: '\u001B[201~', on: '\u001B[?2004h', off: '\u001B[?2004l' }
 
+const CURSOR = { hide: '\u001B[?25l', show: '\u001B[?25h' }
+
 const FRUITS = [
   { value: 'apple' },
   { value: 'banana', hint: 'yellow' },
@@ -33,9 +35,142 @@ const FRUITS = [
   { value: 'plum', disabled: true },
 ]
 
+/** A PassThrough that is a terminal to the prompt: `isRaw` is the mode set last. */
+function createTerminalInput() {
+  const input = Object.assign(new PassThrough(), {
+    isTTY: true,
+    isRaw: false,
+    setRawMode(isRaw: boolean) {
+      input.isRaw = isRaw
+    },
+  })
+  return input
+}
+
+/** Gives nothing the first time, and throws after that. */
+function throwAfterFirstCall() {
+  let calls = 0
+  return () => {
+    if (calls++ > 0) {
+      throw new Error('broken')
+    }
+    return undefined
+  }
+}
+
+function throwBroken(): never {
+  throw new Error('broken')
+}
+
+type Started = ReturnType<typeof start>
+
+const THROWS: [string, () => Partial<AutocompleteMultiselectPromptOptions<string>>, (open: Started) => unknown][] =
+  [
+    [
+      'as it first draws',
+      () => {
+        return { footer: throwBroken }
+      },
+      () => {},
+    ],
+    [
+      'as it draws after a key',
+      () => {
+        return { footer: throwAfterFirstCall() }
+      },
+      ({ press }) => {
+        return press('a')
+      },
+    ],
+    [
+      'as it draws on resize',
+      () => {
+        return { footer: throwAfterFirstCall() }
+      },
+      ({ output }) => {
+        return output.emit('resize')
+      },
+    ],
+    [
+      'as it draws on refresh',
+      () => {
+        return { footer: throwAfterFirstCall() }
+      },
+      ({ prompt }) => {
+        return prompt.refresh()
+      },
+    ],
+    [
+      'in the options function on a key',
+      () => {
+        let isTyped = false
+        return {
+          options: function () {
+            isTyped ||= !!this?.userInput
+            return isTyped ? throwBroken() : FRUITS
+          },
+          filter: () => {
+            return true
+          },
+        }
+      },
+      ({ press }) => {
+        return press('a')
+      },
+    ],
+    [
+      'in the filter on the input it starts with',
+      () => {
+        return { initialUserInput: 'a', filter: throwBroken }
+      },
+      () => {},
+    ],
+    [
+      'in the filter on page up',
+      () => {
+        return {
+          history: ['old'],
+          filter: (search: string) => {
+            return search === 'old' ? throwBroken() : true
+          },
+        }
+      },
+      ({ press }) => {
+        return press(KEY.pageUp)
+      },
+    ],
+    [
+      'in the validation on enter',
+      () => {
+        return { validate: throwBroken }
+      },
+      ({ press }) => {
+        return press(KEY.enter)
+      },
+    ],
+    [
+      'in a validation that rejects',
+      () => {
+        return {
+          validate: {
+            '~standard': {
+              version: 1,
+              vendor: 'test',
+              validate: async () => {
+                return throwBroken()
+              },
+            },
+          },
+        }
+      },
+      ({ press }) => {
+        return press(KEY.enter)
+      },
+    ],
+  ]
+
 /** Starts the prompt on streams of its own: `press` types keys, `screen` is the frame it drew last. */
-function start(opts: Partial<AutocompleteMultiselectPromptOptions<string>> = {}) {
-  const input = new PassThrough()
+function start(opts: Partial<AutocompleteMultiselectPromptOptions<string>> = {}, input = createTerminalInput()) {
   // Wide enough that no line is wrapped
   const output = Object.assign(new PassThrough(), { columns: 200 })
   let written = ''
@@ -52,6 +187,7 @@ function start(opts: Partial<AutocompleteMultiselectPromptOptions<string>> = {})
   const answer = prompt.start()
   return {
     input,
+    output,
     prompt,
     answer,
     written() {
@@ -222,18 +358,44 @@ describe(AutocompleteMultiselectPrompt.name, () => {
     await press(KEY.ctrlC)
   })
 
-  it('should turn bracketed paste off and remove its listeners when it fails', async () => {
-    const { input, answer, written } = start({
-      footer: () => {
-        throw new Error('broken')
-      },
+  describe('a throw while it is open', () => {
+    it.each(THROWS)('should close it and reject, when %s', async (_, opts, act) => {
+      const exitListeners = process.listenerCount('exit')
+      const open = start(opts())
+      const rejected = expect(open.answer).rejects.toThrow('broken')
+      await act(open)
+      await rejected
+      const written = open.written()
+      expect(written).toContain(PASTE.off)
+      expect(written.lastIndexOf(CURSOR.show)).toBeGreaterThanOrEqual(written.lastIndexOf(CURSOR.hide))
+      expect(open.input.isRaw).toBe(false)
+      // Left is the key decoder of node, which stays after any prompt
+      expect(open.input.listenerCount('data')).toBe(1)
+      expect(open.input.listenerCount('keypress')).toBe(0)
+      expect(open.output.listenerCount('resize')).toBe(0)
+      expect(process.listenerCount('exit')).toBe(exitListeners)
     })
-    await expect(answer).rejects.toThrow('broken')
-    expect(written()).toContain(PASTE.off)
-    // Left are those of the dependencies, which do not close then: the decoder
-    // and the readline of node, and clack
-    expect(input.listenerCount('data')).toBe(1)
-    expect(input.listenerCount('keypress')).toBe(2)
+
+    it('should do nothing more when its signal is aborted after it', async () => {
+      const controller = new AbortController()
+      const { answer, written } = start({ signal: controller.signal, footer: throwBroken })
+      await expect(answer).rejects.toThrow('broken')
+      const before = written()
+      controller.abort()
+      expect(written()).toBe(before)
+    })
+  })
+
+  it('should throw from refresh what throws before it is open', () => {
+    const prompt = new AutocompleteMultiselectPrompt<string>({
+      message: 'Fruits?',
+      options: FRUITS,
+      output: new PassThrough() as never,
+      footer: throwBroken,
+    })
+    expect(() => {
+      prompt.refresh()
+    }).toThrow('broken')
   })
 
   it('should remove every listener it added to its input once closed, and no other', async () => {
@@ -268,13 +430,36 @@ describe(AutocompleteMultiselectPrompt.name, () => {
   })
 
   it('should leave what its input gets as it is once closed', async () => {
-    const { prompt, answer, press } = start()
+    const { input, answer, press } = start()
     await press(KEY.ctrlC)
     await answer
-    const { input } = prompt as unknown as { input: PassThrough }
-    const received = Buffer.from('a\nb')
-    input.emit('data', received)
-    expect(String(received)).toBe('a\nb')
+    const received: string[] = []
+    input.on('data', (chunk) => {
+      received.push(String(chunk))
+    })
+    input.emit('data', Buffer.from('a\nb'))
+    expect(received).toEqual(['a\nb'])
+  })
+
+  it.each([
+    ['buffers', undefined],
+    ['strings', 'utf8'],
+  ] as const)('should read an input that gives %s the same', async (_, encoding) => {
+    const input = createTerminalInput()
+    if (encoding) {
+      input.setEncoding(encoding)
+    }
+    const received: unknown[] = []
+    const { prompt, answer, press } = start({}, input)
+    input.on('data', (chunk) => {
+      received.push(chunk)
+    })
+    await press('rød\r\ncherry\n', `${PASTE.start}plum\t\r${PASTE.end}`)
+    expect(prompt.userInput).toBe('rød cherry plum  ')
+    expect(received.map(String).join('')).toBe(`rød \0cherry ${PASTE.start}plum  ${PASTE.end}`)
+    expect(typeof received[0]).toBe(encoding ? 'string' : 'object')
+    await press(KEY.ctrlC)
+    expect(isCancel(await answer)).toBe(true)
   })
 
   it('should take options from a function and a filter of its own', async () => {
