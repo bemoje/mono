@@ -24,7 +24,7 @@ const note = (text: string, by: 'lead' | 'owner' = 'lead') => {
   return newEvent('note', { by, text })
 }
 const ask = (question: string, q?: number) => {
-  return newEvent('awaiting-owner', { question, options: ['a'], q })
+  return newEvent('awaiting-owner', { question, options: ['a'], pick: 'a', q })
 }
 
 describe(appendEvents.name, () => {

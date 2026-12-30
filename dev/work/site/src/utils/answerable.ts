@@ -22,7 +22,7 @@ export type Answerable = {
 }
 
 const PROPOSAL_OPTIONS: readonly AnswerOption[] = [
-  { say: 'yes', means: 'Make it so.', isPick: false },
+  { say: 'yes', means: 'Make it so.', isPick: true },
   { say: 'no', means: 'Leave the laws as they are.', isPick: false },
 ]
 

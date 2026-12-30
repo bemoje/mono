@@ -206,6 +206,10 @@ export function checkedEvent(input: unknown): NewEvent {
   if (input.work !== undefined && input.task !== undefined) {
     throw new Error(`${type}: it names a work and a task, and an event is of one of them`)
   }
+  // Not required in the table: a question written without one is still read
+  if (type === 'awaiting-owner' && input.pick === undefined) {
+    throw new Error(`${type}: pick is missing: a question always has a pick, the recommended option first`)
+  }
   // The cast holds because the type of a new event is made from the same table,
   // and each field was checked against it
   return input as unknown as NewEvent

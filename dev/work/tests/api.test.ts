@@ -38,7 +38,7 @@ function apiWith(run: RunGit) {
   }
 }
 const api = apiWith(gitSaying())
-const questionEvent = newEvent('awaiting-owner', { question: 'Build it?', options: ['a'] })
+const questionEvent = newEvent('awaiting-owner', { question: 'Build it?', options: ['a'], pick: 'a' })
 
 describe('GET endpoints', () => {
   const setup = async () => {

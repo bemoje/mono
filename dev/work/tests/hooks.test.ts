@@ -39,7 +39,7 @@ afterEach(() => {
 })
 
 const questionEvent = (text: string) => {
-  return newEvent('awaiting-owner', { question: text, options: ['a', 'b'] })
+  return newEvent('awaiting-owner', { question: text, options: ['a', 'b'], pick: 'a' })
 }
 const hookEvent = (type: NewEvent['type'], body: object) => {
   return newEvent(type, { by: 'hook', ...body })

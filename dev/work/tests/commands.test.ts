@@ -67,7 +67,7 @@ describe(eventOfOptions.name, () => {
     const [asked] = writeEvents(
       repo.path,
       '2026-12-12T10:00:00Z',
-      newEvent('awaiting-owner', { question: 'Q?', options }),
+      newEvent('awaiting-owner', { question: 'Q?', options, pick: 'a' }),
       newEvent('law-proposal', { change: 'new', text: 't', reason: 'r' })
     )
     expect(eventFromOptions('settled', { event: 'Q1', how: 'done' })).toMatchObject({ event: asked?.id })
@@ -125,12 +125,12 @@ describe(ownerPromptText.name, () => {
     expect(text).toContain('Closed with no pick')
   })
 
-  it('should show all of four options, the text as the word of one with none, and mark none with no pick', () => {
+  it('should show all of four options, the text as the word of one with none, the first recommended with no pick', () => {
     const options = ["it's `a`", 'b', 'c', 'd']
     const text = asked(options)
-    expect(text).toContain("    it's `a` | it's `a`\n    b | b\n    c | c\n    d | d\n  Record")
+    expect(text).toContain("    Recommended: it's `a`\n")
+    expect(text).toContain("    it's `a` (Recommended) | it's `a`\n    b | b\n    c | c\n    d | d\n  Record")
     expect(text).toContain(`${record} 'it'\\''s \`a\`'`)
-    expect(text).not.toContain('(Recommended)')
   })
 
   it('should ask for a second option where a question has one, as a prompt takes no fewer', () => {
@@ -141,7 +141,8 @@ describe(ownerPromptText.name, () => {
 
   it('should ask a law proposal as yes or no, leaving the law to the owner', () => {
     const text = textOf({ type: 'law-proposal', change: 'repeal', law: 2, text: 'Never.', reason: 'Old.' })
-    expect(text).toContain('Law proposal, repeal of LAW-2: Never.\n    Reason: Old.')
+    expect(text).toContain('Law proposal, repeal of LAW-2: Never.\n    Reason: Old.\n    Recommended: yes\n')
+    expect(text).toContain('yes (Recommended) |')
     expect(text).toContain('the law is yours to make')
     expect(text).toContain(`${record} 'no'`)
   })
@@ -150,7 +151,7 @@ describe(ownerPromptText.name, () => {
 describe(approvalPromptLines.name, () => {
   it('should ask an owner review of an open work until it is answered or its work closed', () => {
     openSite()
-    const review = { question: 'Approved?', options: ['Yes'], work: 'w-1-site', approval: 'review' }
+    const review = { question: 'Approved?', options: ['Yes'], pick: 'Yes', work: 'w-1-site', approval: 'review' }
     const [asked] = writeEvents(repo.path, '2026-12-12T11:00:00Z', newEvent('awaiting-owner', review))
     expect(approvalPromptLines(repo.path)).toEqual([expect.stringContaining('--event Q1')])
     const answer = { event: asked?.id, how: 'answered', answer: 'changes' }

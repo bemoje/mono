@@ -8,9 +8,9 @@ type PromptOption = { readonly answer: string; readonly means: string }
 
 type PromptContent = {
   readonly text: readonly string[]
+  readonly recommended: string
   // The recommended first
   readonly options: readonly PromptOption[]
-  readonly isFirstRecommended: boolean
 }
 
 const PROPOSAL_OPTIONS: readonly PromptOption[] = [
@@ -21,7 +21,7 @@ const PROPOSAL_OPTIONS: readonly PromptOption[] = [
 /** What is printed to say how to ask the owner a question, in a choice prompt in the chat that holds it. */
 export function ownerPromptText(asked: Question): string {
   const name = String(questionName(asked))
-  const { text, options, isFirstRecommended } = contentOf(asked)
+  const { text, recommended, options } = contentOf(asked)
   const record = (answer: string) => {
     return `    yarn work event settled --event ${name} --how answered --answer ${shellQuoted(answer)}`
   }
@@ -31,9 +31,10 @@ export function ownerPromptText(asked: Question): string {
     ...text.map((line) => {
       return `    ${line}`
     }),
+    `    Recommended: ${recommended}`,
     '  Its options, label | description:',
     ...options.map((option, index) => {
-      const mark = index === 0 && isFirstRecommended ? ' (Recommended)' : ''
+      const mark = index === 0 ? ' (Recommended)' : ''
       return `    ${option.answer}${mark} | ${option.means}`
     }),
     ...(options.length < PROMPT_OPTIONS_MIN
@@ -53,22 +54,20 @@ function contentOf(asked: Question): PromptContent {
     const ofLaw = asked.law ? ` of LAW-${asked.law}` : ''
     return {
       text: [`Law proposal, ${asked.change}${ofLaw}: ${asked.text}`, `Reason: ${asked.reason}`],
+      recommended: 'yes',
       options: PROPOSAL_OPTIONS,
-      isFirstRecommended: false,
     }
   }
   // The words are used only when there is one for each option
   const says = asked.says?.length === asked.options.length ? asked.says : undefined
+  const options = asked.options.map((means, index) => {
+    return { answer: says?.[index] ?? means, means }
+  })
   return {
-    text: [
-      asked.question,
-      ...(asked.how ? [`Steps: ${asked.how}`] : []),
-      ...(asked.pick ? [`Recommended: ${asked.pick}`] : []),
-    ],
-    options: asked.options.map((means, index) => {
-      return { answer: says?.[index] ?? means, means }
-    }),
-    isFirstRecommended: asked.pick !== undefined,
+    text: [asked.question, ...(asked.how ? [`Steps: ${asked.how}`] : [])],
+    // A question written without a pick has its recommended option first
+    recommended: asked.pick ?? options[0]!.answer,
+    options,
   }
 }
 

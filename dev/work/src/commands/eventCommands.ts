@@ -61,7 +61,7 @@ const HELP_OF_FIELD: Readonly<Record<string, string>> = {
   question: 'One line that reads cold, with no news of the moment in it: the news goes in --why.',
   options: `What each option means, one line each, the recommended first; at most ${QUESTION_OPTIONS_MAX}.`,
   says: 'What the owner types for each option, a word or two, in the order of --options.',
-  pick: "Claude's recommendation and its reason; left out when there is none.",
+  pick: "Claude's recommendation and its reason: a question always has one, its option first in --options.",
   kind: 'For a question: decision (a choice) or action (something only the owner can do). For an agent: its kind.',
   why: 'What led to it, with its dates.',
   how: "For a question: an action's steps. For settled: how it ended.",
