@@ -4,7 +4,7 @@ import { isUnreadableError } from '@bemoje/fs/isUnreadableError'
 import { toError } from '@bemoje/fn/toError'
 import upath from 'upath'
 
-/** Where Windows keeps the app execution aliases, such as `winget.exe`. */
+// Where Windows keeps its app execution aliases, such as the one of winget
 const APP_ALIAS_DIRPATH = /\/Microsoft\/WindowsApps\//i
 
 /**
@@ -23,7 +23,8 @@ export function leadsToFile(linkpath: string): boolean {
   }
 }
 
-/** To follow an alias fails with `EACCES`, a link whose target there is no right to with `EPERM`. */
+// Following an alias is denied access. A link to a target that there is no
+// right to fails as not permitted instead, and is no alias
 function isAppExecutionAlias(linkpath: string, error: Error): boolean {
   return (error as NodeJS.ErrnoException).code === 'EACCES' && APP_ALIAS_DIRPATH.test(upath.toUnix(linkpath))
 }

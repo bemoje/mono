@@ -29,10 +29,8 @@ export async function scrapeProfile(browser: Browser, options: CliOptions, logge
     await patchEsbuildHelpers(page)
     await injectBrowserHelpers(page)
 
-    // Wait for the profile top card to load
-    // await page.waitForSelector('h1', { timeout: 15_000 })
-
-    // Expand all "...see more" buttons so truncated sections (About, etc.) are fully visible
+    // Expand all "...see more" buttons so truncated sections (About, etc.) are
+    // fully visible
     await page.evaluate(() => {
       const buttons = Array.from(document.querySelectorAll('button, a'))
       for (const btn of buttons) {
@@ -66,7 +64,7 @@ export async function scrapeProfile(browser: Browser, options: CliOptions, logge
         document.querySelector('.pv-text-details__left-panel .text-body-small') ||
         document.querySelector('.text-body-small[class*="break-words"]')
 
-      // Parse location string: "Herning, Midtjylland, Denmark" → { city, region, countryCode }
+      // As "Herning, Midtjylland, Denmark": city, region and country
       const locParts = (locationEl?.textContent?.trim() ?? '').split(/\s*,\s*/).map((s) => {
         return s.trim()
       })
@@ -126,7 +124,6 @@ export async function scrapeProfile(browser: Browser, options: CliOptions, logge
           })
           .filter(Boolean) ?? []
 
-      // --- Scrape languages section ---
       const languages: ResumeLanguage[] = []
 
       // Try #languages anchor first
@@ -171,7 +168,7 @@ export async function scrapeProfile(browser: Browser, options: CliOptions, logge
     profileData.summary = scraped.profile.summary
     profileData.topSkills = scraped.profile.topSkills
 
-    // --- Contact info: click to open the overlay modal ---
+    // The contact info is in a modal, which a click on its link opens
     await page.evaluate(() => {
       const link = document.querySelector('a[href*="/overlay/contact-info/"]') as HTMLElement | undefined
       if (link) {

@@ -2,25 +2,23 @@ import fs from 'node:fs/promises'
 import { isBinary } from 'istextorbinary'
 import upath from 'upath'
 
-/** A megabyte, in bytes. */
 const BYTES_PER_MB = 1024 * 1024
 
-/**
- * The texts kept of the files read have at most this many characters, which is up to twice as many bytes. Over it,
- * the files read first are forgotten, and read again when a search asks for them.
- */
+// Characters, which is up to twice as many bytes. Over it, the texts of the
+// files read first are forgotten, and read again when a search asks for them
 const MAX_KEPT_CHARS = 250_000_000
 
-/** A file with a zero byte among this many of its first bytes is taken for one that is no text. */
+// A file with a zero byte among this many of its first ones is taken for one
+// that is no text
 const BYTES_LOOKED_AT_FOR_TEXT = 8000
 
 /**
- * The texts of the files read, and the files that are not searched: larger than `maxMB` megabytes, binary or
- * unreadable. Over `MAX_KEPT_CHARS`, the texts of the files read first are forgotten.
+ * The texts of the files read, and the files that are not searched: too large, binary or unreadable. When too much
+ * is kept, the texts of the files read first are forgotten.
  */
 export class TextCache {
   private readonly maxBytes: number
-  /** In the order the files were read. */
+  // In the order the files were read
   private readonly textByPath = new Map<string, string>()
   private keptChars = 0
   private readonly unsearchable = new Set<string>()
@@ -51,7 +49,8 @@ export class TextCache {
       this.unsearchable.add(fspath)
       return null
     }
-    // A file is read twice when a search that was stopped is still reading it as the next one asks for it
+    // A file is read twice when a search that was stopped is still reading it
+    // as the next one asks for it
     const replacedChars = this.textByPath.get(fspath)?.length ?? 0
     this.textByPath.set(fspath, text)
     this.keptChars += text.length - replacedChars
@@ -71,7 +70,7 @@ export class TextCache {
 
   private async readFile(fspath: string): Promise<string | null> {
     try {
-      // An extension that is known to be binary is not read; one that is not known is
+      // An extension known to be binary is not read; one that is not known is
       const isKnownBinary = isBinary(upath.basename(fspath))
       if (isKnownBinary || (await fs.stat(fspath)).size > this.maxBytes) {
         return null

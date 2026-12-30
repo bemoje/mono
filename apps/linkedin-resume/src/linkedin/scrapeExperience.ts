@@ -75,16 +75,19 @@ export async function scrapeExperience(browser: Browser, options: CliOptions, lo
         continue
       }
 
-      // Grouped: line[0]=company, line[1]=total duration (e.g. "2 yrs"), then repeating role blocks
+      // Grouped: line[0]=company, line[1]=total duration (e.g. "2 yrs"), then
+      // repeating role blocks
       if (DURATION_ONLY_RE.test(spans[1])) {
         const companyName = spans[0]
-        // Find where role blocks start (skip company, duration, optional arrangement)
+        // Find where role blocks start (skip company, duration, optional
+        // arrangement)
         let start = 2
         if (ARRANGEMENT_RE.test(spans[start])) {
           start++
         }
 
-        // Each role block: [title, (type?), dateRange, location, (summary?), (skills?)]
+        // Each role block: [title, (type?), date range, location, (summary?),
+        // (skills?)]
         let i = start
         while (i < spans.length) {
           const position = spans[i++]
@@ -106,7 +109,8 @@ export async function scrapeExperience(browser: Browser, options: CliOptions, lo
           )
         }
       } else {
-        // Single-role: [position, company · type, dateRange, location · arrangement, summary?, skills?]
+        // Single-role: [position, company · type, date range,
+        // location · arrangement, summary?, skills?]
         const position = spans[0]
         const companyRaw = spans[1] ?? ''
         const companyName = companyRaw

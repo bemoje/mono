@@ -119,7 +119,8 @@ export async function scrapeEducation(browser: Browser, options: CliOptions, log
             .filter(Boolean)
         : []
 
-      // Extract courses from "Completed Courses:" lines, rest goes to studyType
+      // Lines of "Completed Courses:" are courses, the rest is the type of
+      // study
       const courses: string[] = []
       const otherLines: string[] = []
       for (const line of contentLines) {

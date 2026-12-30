@@ -8,20 +8,17 @@ import { isIndexBeingBuilt } from '../../../indexStore/isIndexBeingBuilt'
 import { isIndexOutdated } from '../../../indexStore/isIndexOutdated'
 import { startBackgroundIndex } from '../../../indexStore/startBackgroundIndex'
 
-/** How often it looks for a newer index, and whether one is being built. */
 const POLL_MS = 500
 
 /**
  * The newest index, kept the newest: when there is none or it is outdated as this is made, a build of it starts in
  * the background, and when a build ends (this one, or that of another process), the index it made is the one
- * searched. `onChange` is called when the index or what `status` tells changed. It looks for a newer index until
- * `close`.
+ * searched. It looks for a newer index until it is closed.
  */
 export class NewestIndex implements LiveIndex {
   private readonly config: Config
   private open: { dirpath: string; search: (options: SearchOptions) => string[] } | undefined
   private isBuilding: boolean
-  /** By the build that this index started. */
   private isBuildingHere = false
   private hasFailed = false
   private readonly timer: ReturnType<typeof setInterval>
@@ -65,12 +62,12 @@ export class NewestIndex implements LiveIndex {
     clearInterval(this.timer)
   }
 
-  /** By the build that this index started, or by that of another process. */
+  // Started here, or by another process
   private isBuildRunning(): boolean {
     return this.isBuildingHere || isIndexBeingBuilt()
   }
 
-  /** Opens the newest index, unless it is the one that is open: whether it did. */
+  // Returns whether it did: not when the newest is the one that is open
   private openNewest(): boolean {
     const dirpath = findIndexes()[0]
     if (!dirpath || dirpath === this.open?.dirpath) {

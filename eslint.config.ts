@@ -114,6 +114,7 @@ const ALLOWED_IN_COMMENTS = [
   'FORCE_COLOR',
   'GitHub',
   'JavaScript',
+  'LinkedIn',
   'NO_COLOR',
   'Node.js',
   'PowerShell',
@@ -571,7 +572,7 @@ export default defineConfig([
 
   {
     name: 'mono/own-comments',
-    ignores: [...NO_COMMENT_RULES, `${repo.kinds.app}/**`],
+    ignores: NO_COMMENT_RULES,
     rules: {
       'bemoje/max-comment-line-length': 'warn',
       'bemoje/no-banner-comments': 'warn',

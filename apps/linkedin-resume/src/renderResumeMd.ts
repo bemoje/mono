@@ -352,8 +352,6 @@ function renderRecommendations(resume: Resume): string {
   return lines.join('\n').trimEnd()
 }
 
-// --- Utils ---
-
 function formatDate(d: string | undefined): string {
   if (!d) {
     return 'Present'

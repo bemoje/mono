@@ -3,7 +3,8 @@ import type { SearchOptions } from '../SearchOptions'
 /** The extensions of the files of a search: those it searches, all when none, and those it leaves out. */
 export type Extensions = { wanted: string[]; ignored: string[] }
 
-/** The `!` that an extension starts with, each of which moves it to the other side, as one of a glob does. */
+// Each `!` that an extension starts with moves it to the other side, as with a
+// glob
 const NEGATIONS = /^!*/
 
 /** The extensions of `ext` as written: one that starts with `!` is left out (`-e ts '!json'`). */

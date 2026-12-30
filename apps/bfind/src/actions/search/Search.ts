@@ -9,12 +9,12 @@ import { pathGlobsOf } from './paths/pathGlobs'
 import { regexProblem } from './content/contentTerms'
 import { wantedLiteralsOf } from './paths/pathGlobs'
 
-/** The globs of the path are searched from this many characters beside their wildcards: fewer would find most paths. */
+// Of the text of a path glob, without wildcards: fewer would find most paths
 const MIN_PATH_CHARS = 2
 
 /** What a search found. */
 export type Found = {
-  /** the texts that the globs wanted of the path and of the name are written with (`wantedLiteralsOf`) */
+  /** the texts that the globs wanted of the path and of the name are written with */
   pathLiterals: string[]
   /** the files whose path matches. Nothing when it was not searched: too little is typed, or there is no index yet */
   paths?: string[]
@@ -44,19 +44,23 @@ export function searchesTooMuch(options: SearchOptions): boolean {
  * A search of files, in its two steps:
  *
  * 1. The paths. The index finds the files whose path has the globs of the path, of the kinds and in the
- *    directory asked for (`createPathSearch`). It is in memory, so they are there at once.
+ *    directory asked for. It is in memory, so they are there at once.
  * 2. The contents, when there are regexes of the content (`-t`). The files of step 1 are read and searched in a
- *    thread of its own, and those that the regexes match are the matches (`ThreadedContentSearch`). `onProgress` is
- *    called as they are found.
+ *    thread of its own, and those that the regexes match are the matches.
  *
- * A search stops the one before it. A file larger than `maxContentMB` megabytes is not read. The thread lives until
- * `close`, and the process with it.
+ * A search stops the one before it. The thread lives until the search is closed, and the process with it.
  */
 export class Search {
   private readonly index: LiveIndex
   private readonly contentSearch: ThreadedContentSearch
 
-  constructor(index: LiveIndex, maxContentMB: number, onProgress: () => void) {
+  constructor(
+    index: LiveIndex,
+    /** a file larger than this many megabytes is not read */
+    maxContentMB: number,
+    /** is called as matches of the contents are found */
+    onProgress: () => void
+  ) {
     this.index = index
     this.contentSearch = new ThreadedContentSearch(maxContentMB, onProgress)
   }
@@ -84,7 +88,6 @@ export class Search {
   }
 }
 
-/** The texts that the globs wanted of the path and of the name are written with. */
 function literalsOf(options: SearchOptions): string[] {
   return [...wantedLiteralsOf(pathGlobsOf(options)), ...wantedLiteralsOf(basenameGlobsOf(options))]
 }

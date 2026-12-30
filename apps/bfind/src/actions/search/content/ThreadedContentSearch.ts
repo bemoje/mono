@@ -4,7 +4,7 @@ import type { ContentSearchRequest } from './serveContentSearch'
 import type { ContentTerm } from './contentTerms'
 import { startContentSearchThread } from './startContentSearchThread'
 
-/** The thread of the search, as the thread that asks has it: a `Worker`. */
+/** The thread of the search, as the thread that asks has it: it posts to it, listens to it and ends it. */
 export type ContentSearchThread = {
   postMessage: (request: ContentSearchRequest) => void
   on: (event: 'message', listener: (report: ContentSearchReport) => void) => unknown
@@ -12,21 +12,27 @@ export type ContentSearchThread = {
 }
 
 /**
- * A search of the contents of files (`ContentSearch`) in a thread of its own, so that this one is never held up by
- * it: by a regex that takes long, or by many files. `start` returns the progress at once, with nothing found yet:
- * it grows as the thread tells of it, and `onProgress` is called as it does. The thread starts with the first
- * search and keeps the texts of the files it read. It lives until `close`, and the process with it.
+ * A search of the contents of files in a thread of its own, so that this one is never held up by it: by a regex
+ * that takes long, or by many files. Starting returns the progress at once, with nothing found yet: it grows as
+ * the thread tells of it. The thread starts with the first search and keeps the texts of the files it read. It
+ * lives until the search is closed, and the process with it.
  */
 export class ThreadedContentSearch {
   private readonly maxMB: number
   private readonly onProgress: () => void
   private readonly startThread: () => ContentSearchThread
   private thread: ContentSearchThread | undefined
-  /** Each search has a number: one that is not the last is stopped. */
+  // Each search has a number: one that is not the last is stopped
   private current = 0
   private progress: ContentSearchProgress | undefined
 
-  constructor(maxMB: number, onProgress: () => void, startThread = startContentSearchThread) {
+  constructor(
+    /** a file larger than this many megabytes is not searched */
+    maxMB: number,
+    /** is called as the progress grows */
+    onProgress: () => void,
+    startThread = startContentSearchThread
+  ) {
     this.maxMB = maxMB
     this.onProgress = onProgress
     this.startThread = startThread
@@ -41,7 +47,7 @@ export class ThreadedContentSearch {
     return progress
   }
 
-  /** Stops the search that goes on: its progress grows no more, and `onProgress` is not called for it. */
+  /** Stops the search that goes on: its progress grows no more, and its caller hears no more of it. */
   stop(): void {
     this.current++
     this.thread?.postMessage({ type: 'stop' })

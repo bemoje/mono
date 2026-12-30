@@ -31,7 +31,8 @@ export function addFilesOfPATH(build: IndexBuild): void {
   }
 }
 
-/** The paths of what is directly in a directory and is no directory, nor a link to one or to nothing. */
+// Only what is directly in the directory, without directories and without links
+// that lead to a directory or to nothing
 function filesIn(dirpath: string, build: IndexBuild): string[] {
   try {
     const entries = fs.readdirSync(dirpath, { withFileTypes: true })
@@ -52,7 +53,6 @@ function filesIn(dirpath: string, build: IndexBuild): string[] {
   }
 }
 
-/** Logs why a directory of the PATH is left out, when the config says so. */
 function tellScanError({ config, log }: IndexBuild, error: Error): void {
   if (config.printScanErrors) {
     log(error.message)

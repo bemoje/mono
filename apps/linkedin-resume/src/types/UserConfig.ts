@@ -60,5 +60,5 @@ export interface UserConfigIgnore {
   recommendations?: true | EntryMatch<ResumeRecommendation>[]
 }
 
-/** The primitive values of an entry to match it by, no nested ones. */
+// An entry is matched by its primitive values, never by nested ones
 type EntryMatch<T> = Partial<ConditionalPick<T, JsonPrimitive | undefined>>

@@ -1,6 +1,6 @@
 /**
  * Expands environment variables in a filepath string.
- * Supports both `$VAR` and `${VAR}` syntax.
+ * Supports a dollar sign before a name, with or without braces around the name.
  * Unresolved variables are replaced with an empty string.
  */
 export function expandEnvVars(filepath: string): string {

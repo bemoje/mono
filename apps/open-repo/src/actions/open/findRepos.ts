@@ -4,7 +4,7 @@ import { isWindows } from '@bemoje/os/isWindows'
 import { resolveDirpathGlobs } from '@bemoje/fs/resolveDirpathGlobs'
 import upath from 'upath'
 
-/** `~` as the whole of the first part of a path, not as in `~name`. */
+// `~` as the whole of the first part of a path, not as in `~name`
 const HOME_MARK = /^~(?=$|[/\\])/
 
 /** The folders that the globs match, sorted by name. */

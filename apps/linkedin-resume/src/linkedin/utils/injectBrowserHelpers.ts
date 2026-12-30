@@ -2,7 +2,7 @@ import type { Page } from 'puppeteer'
 
 /**
  * Injects shared DOM helper functions into the browser page context.
- * Call once per page, after navigation, before any page.evaluate that needs them.
+ * Call once per page, after navigation, before anything evaluated in the page needs them.
  */
 export async function injectBrowserHelpers(page: Page): Promise<void> {
   await page.evaluate(() => {
@@ -34,13 +34,11 @@ export async function injectBrowserHelpers(page: Page): Promise<void> {
         })
     }
 
-    /**
-     * Extracts media items (images, external links) from a LinkedIn detail list item.
-     * Returns the media links and a list of span texts that belong to the media section
-     * (filenames, captions, noise labels) so they can be filtered from content spans.
-     *
-     * Convention: the first <img> in a <li> is the entity logo and is skipped.
-     */
+    // The media items (images, external links) of a LinkedIn detail list item:
+    // their links, and the span texts of the media section (filenames,
+    // captions, noise labels), so that those can be left out of the content
+    // spans. The first <img> in a <li> is the logo of the entity and is
+    // skipped.
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     ;(globalThis as any).__extractMedia = (
       li: Element
@@ -49,7 +47,6 @@ export async function injectBrowserHelpers(page: Page): Promise<void> {
       const FILENAME_RE = /\.(jpe?g|png|gif|webp|svg|bmp|tiff?|pdf|doc|docx|pptx?|xlsx?|mp[34])$/i
       const mediaLinks: { title: string; url: string }[] = []
 
-      // --- Collect non-logo images ---
       const allImgs = Array.from(li.querySelectorAll('img')) as HTMLImageElement[]
       const logoImg = allImgs[0] // first image is the entity/company logo
       const mediaImgUrls: string[] = []
@@ -62,7 +59,7 @@ export async function injectBrowserHelpers(page: Page): Promise<void> {
         }
       }
 
-      // --- Collect filename-matching visible spans ---
+      // The visible text is in the spans that are hidden from screen readers
       const filenameTexts: string[] = []
       for (const span of li.querySelectorAll('span[aria-hidden="true"]')) {
         const txt = (span.textContent || '').trim()
@@ -77,7 +74,8 @@ export async function injectBrowserHelpers(page: Page): Promise<void> {
         mediaLinks.push({ title: filenameTexts[i] ?? '', url: mediaImgUrls[i] ?? '' })
       }
 
-      // --- Collect external / redirect links that are not image wrappers ---
+      // Links out, also by a redirect, but none around an image other than the
+      // logo
       for (const a of li.querySelectorAll('a[href]')) {
         const href = a.getAttribute('href') ?? ''
         const isRedirect = href.includes('/redirect')
@@ -97,14 +95,14 @@ export async function injectBrowserHelpers(page: Page): Promise<void> {
             url = redir
           }
         } catch {
-          /* ignore malformed URLs */
+          // A URL that does not parse stays as written
         }
         const titleEl = a.querySelector('span[aria-hidden="true"]')
         const title = titleEl ? titleEl.textContent!.trim() : (a.textContent || '').trim()
         mediaLinks.push({ title, url })
       }
 
-      // --- Build mediaTexts: everything from the first filename onward is media ---
+      // Everything from the first filename on is media
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const allSpans: string[] = (globalThis as any).__getVisibleSpans(li)
       const cutIdx = allSpans.findIndex((s: string) => {

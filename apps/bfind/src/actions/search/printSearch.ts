@@ -35,10 +35,8 @@ export async function printSearch(config: Config, options: SearchOptions): Promi
   }
 }
 
-/**
- * The paths that a search finds, once there is an index and the contents are searched, and how many files that
- * search gave up. Rejects when there is no index and it cannot be built.
- */
+// Waits for an index and for the search of the contents. Rejects when there is
+// no index and it cannot be built
 async function findAll(config: Config, options: SearchOptions): Promise<{ fspaths: string[]; tooSlow: number }> {
   const all = Promise.withResolvers<{ fspaths: string[]; tooSlow: number }>()
   let found: Found | undefined

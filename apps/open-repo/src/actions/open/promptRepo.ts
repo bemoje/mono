@@ -1,6 +1,6 @@
 import { autocomplete } from '@clack/prompts'
 import { hasInName } from './hasInName'
-// Not isCancel of @bemoje/prompt: that one is for the prompts of that lib, and does not know the cancel of this one
+// From the package that makes this prompt: no other knows its cancel
 import { isCancel } from '@clack/prompts'
 import upath from 'upath'
 
@@ -18,7 +18,8 @@ export async function promptRepo(dirpaths: readonly string[], search = ''): Prom
     filter: (text, option) => {
       return hasInName(option.value, text)
     },
-    // Enter with no match picks nothing, which would end the prompt without a word
+    // Enter with no match picks nothing, which would end the prompt without a
+    // word
     validate: (dirpath) => {
       return dirpath ? undefined : 'Change the search to pick a repo, or leave with esc.'
     },
@@ -26,7 +27,8 @@ export async function promptRepo(dirpaths: readonly string[], search = ''): Prom
   return isCancel(picked) ? undefined : picked
 }
 
-/** The path is shown for the repo under the cursor, and always for repos of the same name. */
+// The path is shown for the repo under the cursor, and always for repos of the
+// same name
 function toOptions(dirpaths: readonly string[]) {
   const names = dirpaths.map((dirpath) => {
     return upath.basename(dirpath)

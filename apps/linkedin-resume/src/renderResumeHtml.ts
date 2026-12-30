@@ -371,8 +371,6 @@ function renderRecommendations(resume: Resume): string {
   </div>`
 }
 
-// --- Utils ---
-
 function esc(s: string): string {
   return (s ?? '')
     .replaceAll('&', '&amp;')

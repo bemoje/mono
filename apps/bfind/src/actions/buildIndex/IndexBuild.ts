@@ -4,7 +4,7 @@ import type { PathFilter } from './PathFilter'
 /** A build of the index while it runs: what it goes by, and what it has found so far. */
 export type IndexBuild = {
   config: Config
-  /** which directories and files are indexed: what a `PathFilter` tells, so a test gives one of its own */
+  /** tells which directories and files are indexed. Only that much of a filter, so a test gives its own */
   filter: Pick<PathFilter, 'dir' | 'file'>
   /** is told how far the build is, what is ignored and what could not be read */
   log: (line: string) => void

@@ -11,7 +11,8 @@ export function getPageUrl(
 ): string {
   const url = new URL(`https://www.linkedin.com/in/${username}/`)
 
-  // ! ensure locale is set to en_US to get consistent structure and English text needed for correct scraping
+  // ! Keep the English (US) locale: the scraping depends on its text and on the
+  // structure that comes with it
   url.searchParams.set('locale', 'en_US')
 
   if (section === 'profile') {

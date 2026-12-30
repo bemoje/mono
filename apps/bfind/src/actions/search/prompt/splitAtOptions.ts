@@ -6,7 +6,7 @@ const NEGATION = '--no-'
 /** An option as it is typed, with the words up to the next one. Without an option: the words before the first. */
 export type TypedOption = { option?: Option; word: string; following: string[] }
 
-/** Words split into those that are no option nor the value of one (`positionals`), and the others, in their order. */
+/** Words split into those that are no option nor the value of one, and the others, in their order. */
 export type SplitWords = { positionals: string[]; rest: string[] }
 
 /**

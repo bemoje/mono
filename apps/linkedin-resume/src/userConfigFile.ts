@@ -110,10 +110,5 @@ const UserConfigSchema = Type.Object(
 
 export const userConfigFile = new ConfigFile(UserConfigSchema, CONFIG_PATH)
 
-// ensure UserConfig type is same as schema
+// Fails the typecheck when what the schema gives is no longer of the type
 const _: UserConfig = userConfigFile.load()
-
-//
-
-// import { Value } from '@sinclair/typebox/value'
-// console.dir(Value.Default(UserConfigSchema, undefined), { depth: null })

@@ -2,7 +2,7 @@ import type { SearchOptions } from '../SearchOptions'
 import picomatch from 'picomatch'
 import upath from 'upath'
 
-/** A glob of the path of a search, as it is matched (`createPathSearch`). */
+/** A glob of the path of a search, as it is matched. */
 export type PathGlob = {
   /** as it is written, with forward slashes */
   pattern: string
@@ -15,28 +15,31 @@ export type PathGlobs = { wanted: PathGlob[][]; ignored: PathGlob[] }
 
 type Side = keyof PathGlobs
 
-/** The `!` that a glob starts with: an odd number of them makes it ignored. Before `(`, it is of the glob itself. */
+// An odd number of `!` at the start makes a glob ignored. One before `(` is of
+// the glob itself
 const NEGATIONS = /^!+(?!\()/
 
-/** The `|` between the alternatives of a glob: within parentheses, it is of the glob itself (`@(a|b)`). */
+// The `|` between alternatives. Within parentheses it is of the glob itself, as
+// in `@(a|b)`
 const ALTERNATIVE_SEPARATOR = /\|(?![^()]*\))/
 
 const BRACKET_EXPRESSION = /\[[^\]]*\]/g
 
-/** What of a glob is not a text of the path: its wildcards, with the slashes of `**`. */
+// Splits a glob into its texts of the path: the slashes of `**` are cut with it
 const WILDCARDS = /(?:\/?\*\*\/?|[!+@]\(|[*?{}()|,])+/
 
-/** The globs of the path that the options ask for: those of `filepath` (`globsOf`). */
+/** The globs of the path that the options ask for. */
 export function pathGlobsOf(options: SearchOptions): PathGlobs {
   return globsOf(options.filepath)
 }
 
-/** The globs of the name of a file that the options ask for: those of `basename` (`globsOf`). */
+/** The globs of the name of a file that the options ask for. */
 export function basenameGlobsOf(options: SearchOptions): PathGlobs {
   return globsOf(options.basename)
 }
 
-/** The globs as written: wanted, but one that starts with `!` ignored. A backslash is a slash. One without alternatives is left out. */
+// Wanted, but one that starts with `!` is ignored. A backslash is a slash, and
+// a glob without alternatives is left out
 function globsOf(written: string[] | undefined): PathGlobs {
   const sided = sidedGlobs(written)
   const alternativesOf = (side: Side) => {

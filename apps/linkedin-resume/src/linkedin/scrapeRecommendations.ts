@@ -58,7 +58,8 @@ export async function scrapeRecommendations(browser: Browser, options: CliOption
     // [0] = recommender name
     // [1] = connection degree, e.g. "· 1st" (skip)
     // [2] = recommender headline/title
-    // [3] = date + relationship, e.g. "June 13, 2025, Peter managed Benjamin directly"
+    // [3] = date + relationship, e.g.
+    // "June 13, 2025, Peter managed Benjamin directly"
     // [4] = visibility, e.g. "All LinkedIn members"
     // [5] = "On"/"Off" - only include recommendations toggled "On"
     // [6+] = recommendation body text (skip per user request)
@@ -70,7 +71,8 @@ export async function scrapeRecommendations(browser: Browser, options: CliOption
         continue
       }
 
-      // Check visibility toggle: find "All LinkedIn members" and check the next span
+      // Check visibility toggle: find "All LinkedIn members" and check the next
+      // span
       const visIdx = spans.indexOf('All LinkedIn members')
       if (visIdx !== -1 && spans[visIdx + 1] === 'Off') {
         continue

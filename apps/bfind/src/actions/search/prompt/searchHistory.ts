@@ -10,7 +10,7 @@ export function readSearchHistory(): string[] {
     : []
 }
 
-/** Adds `input` last to the history, once: an earlier same one is taken out. Keeps the last `MAX_ENTRIES`. */
+/** Adds `input` last to the history, once: an earlier same one is taken out. A limited number of the last is kept. */
 export function saveToSearchHistory(input: string): void {
   const searched = input.trim()
   if (!searched) {
