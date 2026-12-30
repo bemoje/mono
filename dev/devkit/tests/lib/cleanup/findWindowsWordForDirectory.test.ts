@@ -1,12 +1,47 @@
 import { describe } from 'vitest'
+import { expect } from 'vitest'
 import { findWindowsWordForDirectory } from '../../../src/lib/cleanup/findWindowsWordForDirectory'
 import { it } from 'vitest'
 
+// From parts, so that this file passes the guard
+const WORD = ['fol', 'der'].join('')
+const CAPITALIZED = ['Fol', 'der'].join('')
+
 describe(findWindowsWordForDirectory.name, () => {
-  it.todo('should name the file and the line of a use in a text')
-  it.todo('should name a file that holds the word in its path')
-  it.todo('should leave out a file of the exempt tag, in its path and its text')
-  it.todo('should pass the word alone in a code span of a Markdown file')
-  it.todo('should pass another word that holds the letters')
-  it.todo('should name nothing for a file without the word')
+  it('should name the file and the line of a use in a text', () => {
+    const text = `a directory\nthe ${WORD}\nnone\nget${CAPITALIZED}Path`
+    expect(findWindowsWordForDirectory([{ file: 'a.ts', text }])).toEqual(['a.ts:2', 'a.ts:4'])
+  })
+
+  it('should name a file that holds the word in its path', () => {
+    const files = [{ file: `src/get${CAPITALIZED}.ts`, text: 'none' }, { file: `${WORD}s/logo.png` }]
+    expect(findWindowsWordForDirectory(files)).toEqual([`src/get${CAPITALIZED}.ts`, `${WORD}s/logo.png`])
+  })
+
+  it('should leave out a file of the exempt tag, in its path and its text', () => {
+    const files = [
+      { file: 'libs/run/CHANGELOG.md', text: `the ${WORD}` },
+      { file: `.changeset/${WORD}-renamed.md`, text: `the ${WORD}` },
+    ]
+    expect(findWindowsWordForDirectory(files)).toEqual([])
+  })
+
+  it('should pass the word alone in a code span of a Markdown file', () => {
+    const mention = `never \`${WORD}\``
+    const files = [
+      { file: 'a.md', text: `${mention}\n${mention}, a ${WORD}\n\`${WORD} path\`` },
+      { file: 'a.ts', text: mention },
+    ]
+    expect(findWindowsWordForDirectory(files)).toEqual(['a.md:2', 'a.md:3', 'a.ts:1'])
+  })
+
+  it('should pass another word that holds the letters', () => {
+    const files = [{ file: 'scaffolder.ts', text: 'a Scaffolder' }]
+    expect(findWindowsWordForDirectory(files)).toEqual([])
+  })
+
+  it('should name nothing for a file without the word', () => {
+    const files = [{ file: 'a.ts', text: 'a directory' }, { file: 'logo.png' }]
+    expect(findWindowsWordForDirectory(files)).toEqual([])
+  })
 })
