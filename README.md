@@ -221,7 +221,7 @@ A comment says what the code cannot: why, a consequence, a constraint from outsi
 - **Directives**: `eslint-disable-next-line` with the names of its rules, and `@ts-expect-error`. Neither needs a reason.
 - **An example**, only when the use is not obvious, is a file that runs: `examples/<name>.example.ts` of the lib, the code as a user writes it, which imports what it shows from `../src/` and everything else from its package. It runs from the repo root on every push, so it is fast and safe: no network, nothing written outside a temp folder. [`yarn dk run-examples`](/dev/devkit/README.md#usage) runs it and links it from the TSDoc (`@see {@link example}`), and the build writes its code there as an `@example`.
 
-The lint warns of what breaks these, and does not fail on it: [the rules about comments](/libs/eslint/README.md#the-rules-about-comments). Which files each holds for is in [`eslint.config.ts`](/eslint.config.ts).
+The lint warns of what breaks these, and does not fail on it: [the rules about comments](/dev/eslint/README.md#the-rules-about-comments). Which files each holds for is in [`eslint.config.ts`](/eslint.config.ts).
 
 ### README files
 
@@ -336,9 +336,9 @@ The workspaces, found by the globs of `workspaces` in [`package.json`](/package.
 
 <!-- WORKSPACES_START generated, overwritten -->
 
-- lib (`libs/`): cli, cli-config, config, crypto, date, decorators, eslint, excel, fn, fs, is, iter, matrix, md, node, number, object, os, path, pdf, prompt, queue, regex, run, spreadsheet, stacktrace, string, table, tags, template, terminal, text, tschema, types
+- lib (`libs/`): cli, cli-config, config, crypto, date, decorators, excel, fn, fs, is, iter, matrix, md, node, number, object, os, path, pdf, prompt, queue, regex, run, spreadsheet, stacktrace, string, table, tags, template, terminal, text, tschema, types
 - app (`apps/`): bfind, linkedin-resume, open-repo, pkg-runner
-- dev (`dev/`): devkit, playground, work
+- dev (`dev/`): devkit, eslint, playground, work
 
 <!-- WORKSPACES_END -->
 
@@ -360,6 +360,7 @@ In [`dev/`](/dev/): they run from their source and are never built or published.
 <!-- DEV_WORKSPACES_START generated, overwritten -->
 
 - [devkit](/dev/devkit/README.md) - Development utilities for the monorepo.
+- [eslint](/dev/eslint/README.md) - Custom ESLint plugin and rule utilities for consistent code style in TypeScript projects.
 - [playground](/dev/playground/README.md) - Scratch/dev workspace for experimentation.
 - [work](/dev/work/README.md) - How work is done in this repo with Claude Code: laws, works, tasks, typed events, and their status as a text and as a page.
 
@@ -375,7 +376,6 @@ In [`dev/`](/dev/): they run from their source and are never built or published.
 - [**libs/crypto**](/libs/crypto/README.md): Encryption, decryption, and string hashing utilities built on the Web Crypto API, for node and the browser.
 - [**libs/date**](/libs/date/README.md): Lightweight date and time utilities for formatting, time-unit conversion, and duration measurement.
 - [**libs/decorators**](/libs/decorators/README.md): TypeScript decorators for lazy property initialization and method memoization.
-- [**libs/eslint**](/libs/eslint/README.md): Custom ESLint plugin and rule utilities for consistent code style in TypeScript projects.
 - [**libs/excel**](/libs/excel/README.md): Read and write .xlsx files: every worksheet by its name, with typed cells.
 - [**libs/fn**](/libs/fn/README.md): Higher-order function utilities for argument binding, context manipulation, spying, and method wrapping.
 - [**libs/fs**](/libs/fs/README.md): File system utilities for reading, updating, and managing files and directories.

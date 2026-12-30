@@ -280,20 +280,16 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@bemoje/eslint@workspace:^, @bemoje/eslint@workspace:libs/eslint":
+"@bemoje/eslint@workspace:^, @bemoje/eslint@workspace:dev/eslint":
   version: 0.0.0-use.local
-  resolution: "@bemoje/eslint@workspace:libs/eslint"
+  resolution: "@bemoje/eslint@workspace:dev/eslint"
   dependencies:
     "@bemoje/fn": "workspace:^"
     "@typescript-eslint/rule-tester": "npm:^8.74.0"
     "@typescript-eslint/typescript-estree": "npm:^8.74.0"
     "@typescript-eslint/utils": "npm:^8.74.0"
     eslint: "npm:^10.16.0"
-    tsup: "npm:^9.0.0"
     typescript: "npm:^6.0.3"
-  peerDependencies:
-    eslint: ^8.57.0 || ^9.0.0 || ^10.0.0
-    typescript: ">=4.8.4 <6.1.0"
   languageName: unknown
   linkType: soft
 

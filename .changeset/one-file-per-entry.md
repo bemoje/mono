@@ -5,7 +5,6 @@
 '@bemoje/crypto': patch
 '@bemoje/date': patch
 '@bemoje/decorators': patch
-'@bemoje/eslint': patch
 '@bemoje/excel': patch
 '@bemoje/fn': patch
 '@bemoje/fs': patch
