@@ -24,4 +24,9 @@ describe(writeImplicitValues.name, () => {
     expect(write('--cwd=.', '-cx')).toEqual(['--cwd=.', '-cx'])
     expect(write()).toEqual([])
   })
+
+  it('should write the implicit value before an option with its value in its word (-c --text=x)', () => {
+    expect(write('-c', '--text=x')).toEqual(['-c', '.', '--text=x'])
+    expect(write('--cwd', '-t=x')).toEqual(['--cwd', '.', '-t=x'])
+  })
 })

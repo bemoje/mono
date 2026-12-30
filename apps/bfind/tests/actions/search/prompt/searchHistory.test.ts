@@ -42,6 +42,13 @@ describe(saveToSearchHistory.name, () => {
     expect(fs.existsSync(SEARCH_HISTORY_FILEPATH)).toBe(false)
   })
 
+  it('should leave out a search with a line break, and keep the others', () => {
+    saveToSearchHistory('one')
+    saveToSearchHistory(`-f 'a\nb'`)
+    saveToSearchHistory('two\n')
+    expect(readSearchHistory()).toEqual(['one', 'two'])
+  })
+
   it('should move a search that is made again to the end', () => {
     for (const input of ['one', 'two', 'three', ' one ']) {
       saveToSearchHistory(input)

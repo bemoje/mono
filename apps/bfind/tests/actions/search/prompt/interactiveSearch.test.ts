@@ -32,6 +32,7 @@ type FakePrompt = {
     secondConfirm?: { key: string; when: (values: string[]) => boolean }
     options(this: FakePrompt): { value: string; label: string }[]
     noMatches(): string | undefined
+    validate(): string | undefined
     footer(): string | undefined
   }
   userInput: string
@@ -414,7 +415,7 @@ describe(interactiveSearch.name, () => {
       prompt.answer([GUIDE])
       await done
       expect(ui.warn).toHaveBeenCalledExactlyOnceWith(
-        'Not an action: nosuch, src. The actions are copyPaths, copyCommand, print, openInEditor, openWithDefaultApp.'
+        'Not an action: nosuch, src. The actions are copyPaths, copyCommand, savePreset, print, openInEditor, openWithDefaultApp.'
       )
       expect(ui.chooseActions).toHaveBeenCalledExactlyOnceWith(1, ['print'])
       expect(ui.runSearchActions).toHaveBeenCalledExactlyOnceWith(
@@ -456,5 +457,44 @@ describe(interactiveSearch.name, () => {
     it('should not be there when enter asks', () => {
       expect(open('docs', { defaultActions: ['ask', 'print'] }).prompt.opts.secondConfirm).toBeUndefined()
     })
+  })
+
+  it('should show the problem of a quote that nothing closes in place of the paths', async () => {
+    await saveIndex(testConfig(), Date.now(), FSPATHS)
+    const { prompt } = open(`docs -f 'guide`)
+    expect(prompt.opts.options.call(prompt)).toEqual([])
+    expect(prompt.opts.noMatches()).toBe(`The quote that starts 'guide is not closed.`)
+    prompt.userInput = `docs -f 'guide'`
+    expect(
+      prompt.opts.options.call(prompt).map(({ value }) => {
+        return value
+      })
+    ).toEqual([GUIDE])
+  })
+
+  it('should drop the problem of a quote once it is closed, before the contents are searched', async () => {
+    await saveIndex(testConfig(), Date.now(), FSPATHS)
+    const { prompt } = open(`docs -t 'a gu`)
+    prompt.opts.options.call(prompt)
+    prompt.userInput = `docs -t 'a gu'`
+    prompt.opts.options.call(prompt)
+    expect(prompt.opts.noMatches()).toBe('No matches')
+  })
+
+  it('should drop the problem of a regex once it is one, before the contents are searched', async () => {
+    await saveIndex(testConfig(), Date.now(), FSPATHS)
+    const { prompt } = open('docs -t a(')
+    prompt.opts.options.call(prompt)
+    expect(prompt.opts.noMatches()).toContain('Invalid regular expression')
+    prompt.userInput = 'docs -t a(b)'
+    prompt.opts.options.call(prompt)
+    expect(prompt.opts.noMatches()).toBe('No matches')
+  })
+
+  it('should not take enter while a quote is not closed', () => {
+    const { prompt } = open(`docs -t "a`)
+    expect(prompt.opts.validate()).toBe(`The quote that starts "a is not closed.`)
+    prompt.userInput = `docs -t "a b" ?`
+    expect(prompt.opts.validate()).toBeUndefined()
   })
 })

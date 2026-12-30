@@ -19,6 +19,7 @@ import { readSearchHistory } from './searchHistory'
 import { runSearchActions } from './runSearchActions'
 import { saveToSearchHistory } from './searchHistory'
 import { splitWords } from '../../../util/splitWords'
+import { toError } from '@bemoje/fn/toError'
 
 const DEFAULT_COLUMNS = 80
 const PROMPT_BAR_COLUMNS = 3
@@ -68,10 +69,14 @@ export async function interactiveSearch(
   let found: FoundFor | undefined
   // What the prompt shows: what was found last, unless the search of its
   // contents has not told of itself yet. Then what was shown before stays, so
-  // that the paths do not flash away at each key
+  // that the paths do not flash away at each key. A problem does not stay: it
+  // is of a line that is no longer typed
   let shown: FoundFor | undefined
   const find = (input: string): FoundFor => {
-    return { input, ...search.find(commandOptions.parse(splitWords(withoutHelp(input)))) }
+    const problem = quoteProblem(input)
+    return problem
+      ? { input, pathLiterals: [], problem }
+      : { input, ...search.find(commandOptions.parse(splitWords(withoutHelp(input)))) }
   }
 
   const prompt: AutocompleteMultiselectPrompt<string> = new AutocompleteMultiselectPrompt<string>({
@@ -81,6 +86,9 @@ export async function interactiveSearch(
     history: readSearchHistory(),
     maxItems: pathRows(),
     required: true,
+    validate: () => {
+      return quoteProblem(prompt.userInput)
+    },
     // Without default actions, enter asks what to do
     secondConfirm: defaults.asks
       ? undefined
@@ -99,7 +107,7 @@ export async function interactiveSearch(
       if (found?.input !== this.userInput) {
         found = find(this.userInput)
       }
-      if (!shown || !awaitsContent(found)) {
+      if (!shown || shown.problem || !awaitsContent(found)) {
         shown = found
       }
       return pathOptions(shown, this.selectedValues, maxShown)
@@ -145,6 +153,16 @@ function asksForHelp(input: string): boolean {
 // A `?` typed last, as a word of its own, asks for the help of the options
 function withoutHelp(input: string): string {
   return input.replace(/(?:^|\s)\?\s*$/, '')
+}
+
+// What is wrong with a quote that is not closed, as one is while it is typed
+function quoteProblem(input: string): string | undefined {
+  try {
+    splitWords(withoutHelp(input))
+    return undefined
+  } catch (error) {
+    return toError(error).message
+  }
 }
 
 // Nothing is known of the contents yet, which reads as nothing found

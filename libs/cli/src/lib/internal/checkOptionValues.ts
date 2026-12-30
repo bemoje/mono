@@ -1,3 +1,4 @@
+import { NO_VALUES } from './NO_VALUES'
 import type { Option } from '../../types/Option'
 import { isOptionLike } from './isOptionLike'
 import { isOptionValue } from './isOptionValue'
@@ -121,11 +122,7 @@ function checkValueAfter(
   if (needsValue(option)) {
     return rejected(option, `Option --${option.long} requires a value`, flagsBefore)
   }
-  const hasImplicitValue = option.implicitValue !== undefined
-  return {
-    keep: hasImplicitValue ? [...flagsBefore, `--${option.name}=${option.implicitValue}`] : [word],
-    read: 1,
-  }
+  return { keep: [...flagsBefore, `--${option.name}=${option.implicitValue ?? NO_VALUES}`], read: 1 }
 }
 
 function needsValue(option: Option): boolean {

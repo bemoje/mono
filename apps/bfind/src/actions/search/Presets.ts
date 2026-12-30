@@ -1,12 +1,23 @@
+import { JSON_BACKSLASH_HINT } from '../../constants'
 import type { Option } from '@bemoje/cli/Option'
-import { splitPositionals } from './prompt/splitAtOptions'
+import type { SearchOptions } from './SearchOptions'
+import { parseSearchInput } from './prompt/parseSearchInput'
+import { positionalsOf } from './prompt/splitAtOptions'
+import { readOptionWord } from './prompt/splitAtOptions'
 import { splitWords } from '../../util/splitWords'
+import { toError } from '@bemoje/fn/toError'
 
 /**
  * What a preset is typed with before its name, on the command line and in the prompt (`+docs`): in the prompt, a word
  * without an option is a glob of the path.
  */
 export const PRESET_MARK = '+'
+
+// Written as an option, alone or with a value: -x, --long, --long=value
+const OPTION_LIKE = /^(?:-[a-z]|--[a-z][\w-]*)(?:=.*)?$/i
+
+// JSON makes one of a backslash that is written once: \b, \n
+const CONTROL_CHARACTER = /\p{Cc}/u
 
 /** The words typed: the presets (`+docs`), and the others. */
 export type TypedPresets = { presets: string[]; others: string[] }
@@ -44,12 +55,27 @@ export class Presets {
     })
   }
 
-  /** Throws for the first preset with a word that is no option it can have nor the value of one. */
+  /**
+   * The options that the words say, those of the presets typed in them (`+docs`) among them. A preset is read before
+   * the other words, wherever it is typed: what is typed wins over what it says.
+   */
+  optionsOf(words: readonly string[]): SearchOptions {
+    const typed = this.splitTyped(words)
+    return parseSearchInput(this.options, this.wordsOf(typed.presets), typed.others)
+  }
+
+  /**
+   * Throws for the first preset that cannot be read: one with a control character, with a quote that nothing closes, or
+   * with a word that is no option it can have nor the value of one.
+   */
   assertValid(): void {
-    for (const [name, text] of Object.entries(this.textByName)) {
-      const [stray] = splitPositionals(this.options, splitWords(text)).positionals
+    for (const [name, line] of Object.entries(this.textByName)) {
+      const [stray] = this.strayWords(this.readableWords(name, line))
       if (stray !== undefined) {
-        throw new Error(`The preset ${name} has ${stray}, which is no option of a search nor the value of one.`)
+        const hint = stray.startsWith('-') ? ' A value that starts with a dash is written as in --text=-x.' : ''
+        throw new Error(
+          `The preset ${name} has ${stray}, which is no option of a search nor the value of one.${hint}`
+        )
       }
     }
   }
@@ -62,6 +88,29 @@ export class Presets {
       side.push(word)
     }
     return typed
+  }
+
+  private readableWords(name: string, line: string): string[] {
+    const control = CONTROL_CHARACTER.exec(line)?.[0]
+    if (control) {
+      throw new Error(
+        `The preset ${name} cannot be read: it has the control character ${JSON.stringify(control)}.\n${JSON_BACKSLASH_HINT}`
+      )
+    }
+    try {
+      return splitWords(line)
+    } catch (error) {
+      throw new Error(`The preset ${name} cannot be read: ${toError(error).message}`, { cause: error })
+    }
+  }
+
+  // First those written as an option that there is none of, which would else be
+  // taken for a value of the option before them
+  private strayWords(words: string[]): string[] {
+    const unknownOptions = words.filter((word) => {
+      return OPTION_LIKE.test(word) && !readOptionWord(this.options, word)
+    })
+    return [...unknownOptions, ...positionalsOf(this.options, words)]
   }
 
   // The preset that a word such as +docs types, if it types one

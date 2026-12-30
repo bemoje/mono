@@ -67,6 +67,43 @@ describe(contentTermsOf.name, () => {
       return contentTermsOf({ text: ['/a/q'] })
     }).toThrow(SyntaxError)
   })
+
+  it('should negate a plain term that starts with !', () => {
+    expect(contentTermsOf({ text: ['!foo', '!a(b)'] })).toEqual([
+      { regex: /foo/m, alternatives: ['foo'], isNegated: true },
+      { regex: /a(b)/m, isNegated: true },
+    ])
+  })
+
+  it('should negate a /regex/flags term that starts with !, also after a backslash, and one with alternatives', () => {
+    expect(contentTermsOf({ text: ['!/a.b/i', '!\\/x\\s/', '!c|d', '!/e|F/i'] })).toEqual([
+      { regex: /a.b/im, isNegated: true },
+      { regex: /x\s/m, isNegated: true },
+      { regex: /c|d/m, alternatives: ['c', 'd'], isNegated: true },
+      { regex: /e|F/im, alternatives: ['e', 'F'], isNegated: true },
+    ])
+  })
+
+  it('should negate for an odd number of ! only', () => {
+    expect(contentTermsOf({ text: ['!!a', '!!!b', '!!!!c', 'd!'] })).toEqual([
+      { regex: /a/m, alternatives: ['a'] },
+      { regex: /b/m, alternatives: ['b'], isNegated: true },
+      { regex: /c/m, alternatives: ['c'] },
+      { regex: /d!/m, alternatives: ['d!'] },
+    ])
+  })
+
+  it('should take \\!== for the text !==, not negated', () => {
+    const [term, negated] = contentTermsOf({ text: ['\\!==', '!\\!=='] })
+    expect(term.isNegated).toBeUndefined()
+    expect(term.regex.test('a !== b')).toBe(true)
+    expect(term.regex.test('a == b')).toBe(false)
+    expect(negated).toMatchObject({ isNegated: true, regex: term.regex })
+  })
+
+  it('should leave out a negated term without an alternative', () => {
+    expect(contentTermsOf({ text: ['!', '!|', '!/|/i', '!!'] })).toEqual([])
+  })
 })
 
 describe(regexProblem.name, () => {

@@ -47,6 +47,13 @@ describe('configFile', () => {
       return configFile.load()
     }).toThrow()
   })
+
+  it('should have relativeAtGitRoot off by default, and not as a setting of the index', () => {
+    fs.outputJsonSync(CONFIG_FILEPATH, {})
+    const config = configFile.load()
+    expect(config.relativeAtGitRoot).toBe(false)
+    expect(indexedConfig({ ...config, relativeAtGitRoot: true })).not.toHaveProperty('relativeAtGitRoot')
+  })
 })
 
 describe(indexedConfig.name, () => {

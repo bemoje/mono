@@ -80,6 +80,28 @@ describe(parseSearchInput.name, () => {
     }
   })
 
+  it('should read --option=value and -o=value as the option and its value, also one that starts with a dash', () => {
+    expect(parse('--text=name -c=dir x')).toEqual({ text: ['name'], cwd: 'dir', filepath: ['x'] })
+    expect(parse('-t=-x y --ext=--z')).toEqual({ text: ['-x', 'y'], ext: ['--z'] })
+    expect(parse('--text=a=b')).toEqual({ text: ['a=b'] })
+    expect(parse('--cwd= x')).toEqual({ cwd: '', filepath: ['x'] })
+  })
+
+  it('should take a flag with a value, as --relative=true, for a glob', () => {
+    expect(parse('--relative=true -R=1')).toEqual({ filepath: ['--relative=true', '-R=1'] })
+  })
+
+  it('should read each list of words on its own, and let what a later one says win', () => {
+    expect(
+      parseSearchInput(searchOptions, ['-t', 'a', '-R', '-c', 'y'], ['src', '--no-relative', '-c', 'x'])
+    ).toEqual({
+      text: ['a'],
+      filepath: ['src'],
+      relative: false,
+      cwd: 'x',
+    })
+  })
+
   it('should read every option of a search at once', () => {
     expect(parse('-c . -b !*.md -t x|y -e ts !.json -R p')).toEqual({
       cwd: '.',

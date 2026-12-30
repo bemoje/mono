@@ -1,7 +1,7 @@
 import { CONFIG_FILEPATH } from './constants'
 import { CONFIG_HISTORY_DIRPATH } from './constants'
 import { CONFIG_HISTORY_MAX } from './constants'
-import { ConfigFile } from '@bemoje/config/ConfigFile'
+import { BfindConfigFile } from './BfindConfigFile'
 import { SEARCH_ACTIONS } from './actions/search/prompt/SearchAction'
 import type { Static } from '@sinclair/typebox'
 import { Type } from '@sinclair/typebox'
@@ -9,6 +9,9 @@ import { getHomeDirectory } from '@bemoje/os/getHomeDirectory'
 import { isWindows } from '@bemoje/os/isWindows'
 import { pick } from 'es-toolkit/object/pick'
 import upath from 'upath'
+
+/** A name of a preset: no whitespace in it, and not `+` or `-` first. */
+export const PRESET_NAME_PATTERN = '^[^\\s+-]\\S*$'
 
 const ConfigSchema = Type.Object(
   {
@@ -101,11 +104,16 @@ const ConfigSchema = Type.Object(
         minItems: 1,
       }
     ),
-    presets: Type.Record(Type.String({ pattern: '^[^\\s+-]\\S*$' }), Type.String(), {
+    presets: Type.Record(Type.String({ pattern: PRESET_NAME_PATTERN }), Type.String(), {
       description:
-        'Presets of bfind files, by name: options and their values, as they are typed in the prompt ("-f docs -e md"), which bfind files <name> types before what is given, as -l does. In the prompt, +<name> searches with a preset.',
+        'Presets of bfind files, by name: options and their values, as they are typed in the prompt ("-f docs -e md"), which bfind files +<name> types before what is given, as -l does. In the prompt, +<name> searches with a preset. bfind presets set <name> <words...> saves one.',
       default: {},
       additionalProperties: false,
+    }),
+    relativeAtGitRoot: Type.Boolean({
+      description:
+        'Whether bfind files runs as with --relative when the current working directory is the root of a git repository. --no-relative turns it off.',
+      default: false,
     }),
     maxResults: Type.Integer({
       description: 'The maximum number of search results to display. Set to zero to disable.',
@@ -117,7 +125,7 @@ const ConfigSchema = Type.Object(
 
 export type Config = Static<typeof ConfigSchema>
 
-export const configFile = new ConfigFile(ConfigSchema, CONFIG_FILEPATH, {
+export const configFile = new BfindConfigFile(ConfigSchema, CONFIG_FILEPATH, {
   history: { dirpath: CONFIG_HISTORY_DIRPATH, max: CONFIG_HISTORY_MAX },
 })
 
