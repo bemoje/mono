@@ -274,16 +274,6 @@ export const cli = new Command('devkit')
       })
   })
 
-  .addCommand('od | outdated', (cmd) => {
-    return cmd
-      .setSummary('List the dependencies of every workspace that have a newer version, by npm outdated.')
-      .setDescription(
-        `One row a package, in three groups: in range (raising it changes only the lock file), beyond the range (it rewrites a ${repo.workspace.packageJson}) and held (a newer version is not offered: a hold of ${repo.root.repoConfig}, a patch that pins the package, or a peer range of an installed package that forbids it, with why). No version younger than the age gate of the package manager is listed.`,
-        'Exits with 0 when the listing worked, whether or not something is outdated.'
-      )
-      .setAction((ctx): Promise<void> => actions.outdated(ctx), { onlyCtx: true })
-  })
-
   .addCommand('swa | start-work-app', (cmd) => {
     return cmd
       .setSummary('Start the site of the work app, and open it in the browser.')
@@ -453,6 +443,17 @@ export const cli = new Command('devkit')
             'A report: exits with 0 whatever it finds. It exits with 1 when npm cannot be asked.'
           )
           .setAction((ctx): Promise<void> => actions.reportNpm(ctx), { onlyCtx: true })
+      })
+
+      .addCommand('od | outdated', (cmd) => {
+        return cmd
+          .setSummary('List the dependencies of every workspace that have a newer version, by npm outdated.')
+          .setDescription(
+            `One row a package, in three groups: in range (raising it changes only the lock file), beyond the range (it rewrites a ${repo.workspace.packageJson}) and held (a newer version is not offered: a hold of ${repo.root.repoConfig}, a patch that pins the package, or a peer range of an installed package that forbids it, with why). No version younger than the age gate of the package manager is listed.`,
+            'With --json: rows of { name, installed, wanted, highestAllowed, latest, dependents, isPublishedDependency, isInRange, isBeyondRange, held }, one a package.',
+            'A report: exits with 0 whatever it finds. It exits with 1 when npm cannot be asked.'
+          )
+          .setAction((ctx): Promise<void> => actions.reportOutdated(ctx), { onlyCtx: true })
       })
 
       .addCommand('pk | packages', (cmd) => {

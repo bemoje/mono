@@ -128,7 +128,6 @@ ESLint lints a file that had a message every run, and one that came out with no 
   - `prepush` - Run the tests that the changes since the last push affect, on a work branch all its changes.
   - `prepublish` - Run all the tests with coverage, and check that every file is covered in full.
   - `open-coverage` - Open the coverage report of the last run with coverage.
-- `outdated` - List the dependencies of every workspace that have a newer version, by npm outdated.
 - `start-work-app` - Start the site of the work app, and open it in the browser.
 - `report` - Print a report on the repo: its config, files, imports, exports or lines of code.
   - `tags` - Print every tag with its globs and number of files, or the tags of given files.
@@ -146,6 +145,7 @@ ESLint lints a file that had a message every run, and one that came out with no 
   - `lib-exports` - List all available modules and their exports from the libs directory.
   - `changed` - Print the files changed since the last commit or push, and the tests the gate runs for them.
   - `npm` - Print each published workspace: its version here, the latest on npm, and how they compare.
+  - `outdated` - List the dependencies of every workspace that have a newer version, by npm outdated.
   - `packages` - Print each package the repo depends on, with its ranges and who declares each.
   - `builds` - Print, for each lib and app that is not private, whether .dist holds a current build.
   - `tests-of` - Print the tests that run for a change to the given files.
@@ -295,7 +295,7 @@ The rules are in [`yarn.config.ts`](/yarn.config.ts); `yarn.config.cjs` only loa
 A dependency that is not raised past a version is an entry of `holds` in [`repo.config.ts`](/repo.config.ts): its name, the bound (`below`) and why. A hold is advice: no gate fails because of it.
 
 - **Held without an entry**: a package that a `patch:` of the root `resolutions` pins, and a version that the peer range of an installed package forbids (read from `yarn.lock`).
-- **`yarn dk outdated`** lists the held in a group of their own, "Held", with why. A newer version below the bound is still offered; when `latest` is held, the highest version allowed is offered beyond the range, as "raise to".
+- **`yarn dk report outdated`** lists the held in a group of their own, "Held", with why. A newer version below the bound is still offered; when `latest` is held, the highest version allowed is offered beyond the range, as "raise to".
 - **`yarn dk constraints`** warns, on stderr, for a workspace that declares a package of `holds` with a range that starts at or past the bound.
 
 ### New dependencies

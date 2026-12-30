@@ -5,7 +5,7 @@ import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { getOutdatedDependencies } from '../../src/lib/dependencies/getOutdatedDependencies'
 import { it } from 'vitest'
-import { outdatedAction } from '../../src/commands/outdated'
+import { reportOutdatedAction } from '../../src/commands/report_outdated'
 import { vi } from 'vitest'
 
 vi.mock('../../src/lib/dependencies/getOutdatedDependencies')
@@ -23,13 +23,13 @@ const both: OutdatedDependency = {
   held: undefined,
 }
 
-async function run() {
+async function run(opts: object = {}) {
   const logger = { log: vi.fn(), error: vi.fn() }
-  await outdatedAction(createRunContext<Parameters<typeof outdatedAction>[0]>({ logger }))
+  await reportOutdatedAction(createRunContext<Parameters<typeof reportOutdatedAction>[0]>({ opts, logger }))
   return logger.log.mock.calls.flat().join('\n')
 }
 
-describe(outdatedAction.name, () => {
+describe(reportOutdatedAction.name, () => {
   afterEach(() => {
     vi.resetAllMocks()
     process.exitCode = undefined
@@ -76,6 +76,15 @@ describe(outdatedAction.name, () => {
     expect(beyond).toMatch(/raise to +latest/)
     expect(beyond).toMatch(/@fix\/allowed +1\.0\.0 +1\.1\.0 +25\.3\.0 +26\.1\.0 +3 +yes +held below 26: x/)
     expect(heldGroup).toMatch(/@fix\/allowed +1\.0\.0 +1\.1\.0 +26\.1\.0 +3 +yes +held below 26: x/)
+  })
+
+  it('should print every package as JSON, null where there is nothing to say', async () => {
+    const missing = { ...both, name: '@fix/missing', installed: undefined }
+    vi.mocked(getOutdatedDependencies).mockResolvedValue({ ageGateMinutes: 90, dependencies: [both, missing] })
+    expect(JSON.parse(await run({ json: true }))).toEqual([
+      { ...both, highestAllowed: null, held: null },
+      { ...missing, installed: null, highestAllowed: null, held: null },
+    ])
   })
 
   it('should pass when nothing is outdated', async () => {

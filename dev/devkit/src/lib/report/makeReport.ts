@@ -24,6 +24,7 @@ import { getReportedWorkspaces } from './getReportedWorkspaces'
 import { getUnusedExports } from '../../repo/exports/getUnusedExports'
 import { testFilesOfRepo } from '../test/testFilesOfRepo'
 import { toChangesetStatusContent } from './toChangesetStatusContent'
+import { toOutdatedRows } from './toOutdatedRows'
 import { toPlatformCheckRows } from './toPlatformCheckRows'
 import { toToolRows } from './toToolRows'
 
@@ -186,13 +187,7 @@ async function makeLintTimes(): Promise<ReportContent> {
 
 async function makeOutdated(): Promise<ReportContent> {
   const { ageGateMinutes, dependencies } = await getOutdatedDependencies()
-  return {
-    rows: dependencies.map((dependency) => {
-      const { installed = null, highestAllowed = null, held = null } = dependency
-      return { ...dependency, installed, highestAllowed, held }
-    }),
-    note: describeAgeGate(ageGateMinutes),
-  }
+  return { rows: toOutdatedRows(dependencies), note: describeAgeGate(ageGateMinutes) }
 }
 
 async function makeNpm(): Promise<ReportContent> {
