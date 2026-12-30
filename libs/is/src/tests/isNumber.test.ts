@@ -26,8 +26,17 @@ describe(isNumber.name, () => {
     expect(isNumber(undefined)).toBe(false)
   })
 
-  it('should take any value and return a boolean', () => {
+  it('should take any value and guard the type number', () => {
     expectTypeOf(isNumber).parameter(0).toBeUnknown()
-    expectTypeOf(isNumber).returns.toEqualTypeOf<boolean>()
+    expectTypeOf(isNumber).guards.toBeNumber()
+  })
+
+  it('should narrow the type in both branches', () => {
+    const value = 1 as string | number
+    if (isNumber(value)) {
+      expectTypeOf(value).toEqualTypeOf<number>()
+    } else {
+      expectTypeOf(value).toEqualTypeOf<string>()
+    }
   })
 })

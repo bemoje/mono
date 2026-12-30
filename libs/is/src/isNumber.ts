@@ -1,6 +1,6 @@
 /**
  * Checks if the provided value is `typeof 'number'`
  */
-export function isNumber(number: unknown): boolean {
+export function isNumber(number: unknown): number is number {
   return typeof number === 'number'
 }
