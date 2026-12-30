@@ -22,6 +22,10 @@ import RosterPane from './components/RosterPane.vue'
 import RosterTools from './components/RosterTools.vue'
 import type { Place } from './stores/placeState'
 import RecordPane from './components/RecordPane.vue'
+import ReportKeyHints from './components/ReportKeyHints.vue'
+import ReportList from './components/ReportList.vue'
+import ReportPane from './components/ReportPane.vue'
+import ReportTools from './components/ReportTools.vue'
 import { closeOverlay } from './stores/placeState'
 import { computed } from 'vue'
 import { followChanges } from './api/changeStream'
@@ -34,6 +38,7 @@ import { openPalette } from './stores/paletteState'
 import { openRecordForm } from './stores/recordState'
 import { overlay } from './stores/placeState'
 import { place } from './stores/placeState'
+import { refreshReports } from './stores/reportData'
 import { refreshSiteFacts } from './stores/siteData'
 import { followClock } from './stores/siteData'
 import { followKeys } from './composables/useKeys'
@@ -58,6 +63,7 @@ const VIEWS_OF_PLACE: Readonly<Record<Place, PlaceViews>> = {
   works: { tools: RosterTools, list: RosterList, pane: RosterPane, keys: RosterKeyHints },
   activity: { tools: ActivityChips, list: ActivityList, pane: ActivityRowPane, keys: ActivityKeyHints },
   laws: { tools: LawChips, list: LawList, pane: LawPane, keys: LawKeyHints },
+  reports: { tools: ReportTools, list: ReportList, pane: ReportPane, keys: ReportKeyHints },
 }
 
 const stops: (() => void)[] = []
@@ -82,6 +88,9 @@ useKeys('everywhere', {
   goLaws: () => {
     goTo('laws')
   },
+  goReports: () => {
+    goTo('reports')
+  },
   keys: () => {
     showOverlay('keys')
   },
@@ -105,7 +114,7 @@ onMounted(() => {
   refreshSiteFacts()
   stops.push(
     followClock(),
-    followChanges({ onChange: refreshSiteFacts, onRefused: reloadPage }),
+    followChanges({ onChange: refreshWhatIsShown, onRefused: reloadPage }),
     followAddress(),
     followNarrowHistory(),
     followKeys()
@@ -117,6 +126,14 @@ onUnmounted(() => {
     stop()
   }
 })
+
+// A change may be of the facts, or a report that landed
+function refreshWhatIsShown(): void {
+  refreshSiteFacts()
+  if (place.value === 'reports') {
+    void refreshReports()
+  }
+}
 
 // The server was started again, with a new token that only a new page has. What
 // is typed in a form is kept as a draft.

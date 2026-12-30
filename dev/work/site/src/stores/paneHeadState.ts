@@ -8,6 +8,8 @@ import { goBack } from './workPaneState'
 import { selectedRow as inboxSelectedRow } from './inboxState'
 import { shownRows as inboxShownRows } from './inboxState'
 import { selectedRow as lawSelectedRow } from './lawState'
+import { selectedReport } from './reportState'
+import { shownRows as reportShownRows } from './reportState'
 import { shownRows as lawShownRows } from './lawState'
 import { openFormName } from './placeState'
 import { place } from './placeState'
@@ -24,6 +26,7 @@ const LIST_NAMES: Readonly<Record<Place, string>> = {
   works: 'Works',
   activity: 'Activity',
   laws: 'Laws',
+  reports: 'Reports',
 }
 
 /** The pane shows a row or a form of the work or task in view: the bar goes back to its lists, in a wide window too. */
@@ -62,6 +65,8 @@ export const selectedPosition = computed(() => {
       return positionIn(activityShownRows.value, activitySelectedRow.value)
     case 'laws':
       return positionIn(lawShownRows.value, lawSelectedRow.value)
+    case 'reports':
+      return positionIn(reportShownRows.value, selectedReport.value)
     default:
       return positionIn(rosterShownRows.value, rosterSelectedRow.value)
   }

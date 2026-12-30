@@ -82,6 +82,8 @@ const root = {
   playground: `${kinds.dev}/playground`,
   /** The entry of the work app, which devkit starts. */
   workApp: `${kinds.dev}/work/${workspace.src}/${workspace.entry.dev}`,
+  /** The entry of devkit, which the site of the work app starts. */
+  devkit: `${kinds.dev}/devkit/${workspace.src}/${workspace.entry.dev}`,
   /** The papers and the database of the work app: a git repo of its own. */
   works: WORKS,
   /** Where the folder of a work or a task moves when it closes. */
@@ -92,6 +94,8 @@ const root = {
   /** The finished builds, one folder a workspace. */
   dist: DIST,
   coverage: `${DIST}/coverage`,
+  /** The stored reports of devkit, one JSON file each, which the site of the work app shows. */
+  reports: `${DIST}/reports`,
   cache: CACHE,
   /** The cache of each tool, which its runner in devkit hands it. */
   caches: {

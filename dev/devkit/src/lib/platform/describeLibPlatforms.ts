@@ -7,14 +7,14 @@ import { describeNodeTies } from './describeNodeTies'
  * The platform each lib declares in its package.json (`"devkit": { "platform": "node" | "neutral" }`) against what
  * ties it to node. The report lists the libs declared node and those declared neutral, each tied one with its reasons;
  * the warnings have one for each lib that declares nothing, that it can be declared neutral today, or what ties it to
- * node; the failing names are the libs declared neutral that are tied to node. A lib whose declaration is not valid is
- * in none of them: its problem says what is wrong.
+ * node; the failing names are the libs declared neutral that are tied to node, the undeclared names those that declare
+ * nothing. A lib whose declaration is not valid is in none of them: its problem says what is wrong.
  */
 export function describeLibPlatforms(
   workspaces: readonly Workspace[],
   /** What ties each lib to node, by the lib's name. */
   tiesOf: ReadonlyMap<string, readonly NodeTie[]>
-): { report: string; warnings: string[]; failing: string[] } {
+): { report: string; warnings: string[]; failing: string[]; undeclared: string[] } {
   const declared = new Map<string, LibPlatform | undefined>()
   for (const ws of workspaces.filter((ws) => {
     return tiesOf.has(ws.name)
@@ -80,7 +80,7 @@ export function describeLibPlatforms(
       ).join('\n')
     }),
   ]
-  return { report, warnings, failing }
+  return { report, warnings, failing, undeclared: libsWhere(undefined) }
 }
 
 function section(heading: string, lines: readonly string[]): string[] {

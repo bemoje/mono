@@ -1,6 +1,7 @@
 import repo from '../../../../../repo.config.ts'
 import type { OutdatedDependencies } from './OutdatedDependencies'
 import type { OutdatedDependency } from './OutdatedDependency'
+import { describeAgeGate } from './describeAgeGate'
 
 const HEADER = ['', 'installed', 'in range', 'latest', 'dependents', 'published dependency']
 const BEYOND_HEADER = [
@@ -14,7 +15,6 @@ const BEYOND_HEADER = [
   'newer held',
 ]
 const HELD_HEADER = [...HEADER, 'held']
-const MINUTES_OF_A_DAY = 1440
 
 type Group = {
   readonly title: string
@@ -79,7 +79,7 @@ const GROUPS: readonly Group[] = [
  */
 export function renderOutdatedDependencies({ ageGateMinutes, dependencies }: OutdatedDependencies): string[] {
   return [
-    `No version younger than ${durationOf(ageGateMinutes)} is listed: the package manager installs none.`,
+    describeAgeGate(ageGateMinutes),
     ...GROUPS.flatMap((group) => {
       return renderGroup(group, dependencies.filter(group.isListed))
     }),
@@ -92,10 +92,6 @@ function installedOf(dependency: OutdatedDependency): string {
 
 function tail(dependency: OutdatedDependency): string[] {
   return [String(dependency.dependents), dependency.isPublishedDependency ? 'yes' : '']
-}
-
-function durationOf(minutes: number): string {
-  return minutes % MINUTES_OF_A_DAY === 0 ? `${minutes / MINUTES_OF_A_DAY} days` : `${minutes} minutes`
 }
 
 function renderGroup({ title, header, toRow }: Group, dependencies: readonly OutdatedDependency[]): string[] {

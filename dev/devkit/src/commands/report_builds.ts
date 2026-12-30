@@ -1,12 +1,8 @@
 import type { DevkitCommands } from '../lib/DevkitCommands'
 import type { RunContextOf } from '@bemoje/cli/RunContextOf'
-import { createBuildRecord } from '../lib/build/createBuildRecord'
-import { getBuildSharedInputs } from '../lib/build/getBuildSharedInputs'
-import { getWorkspaces } from '../repo/workspaces/getWorkspaces'
+import { getReportedBuilds } from '../lib/report/getReportedBuilds'
 import { printReport } from '../lib/report/printReport'
 import { renderColumns } from '../lib/report/renderColumns'
-
-type BuildRow = { name: string; path: string; status: 'current' | 'not current' }
 
 /**
  * `dk report builds`: prints each lib and app that is not private, `'current'` when its finished build is of the files
@@ -16,18 +12,8 @@ export async function reportBuildsAction({
   opts,
   logger,
 }: RunContextOf<DevkitCommands['report']['commands']['builds']>): Promise<void> {
-  const sharedInputs = getBuildSharedInputs()
-  const rows = getWorkspaces()
-    .filter((workspace) => {
-      return workspace.builtKind !== undefined && !workspace.isPrivate
-    })
-    .map((workspace): BuildRow => {
-      const { name, path } = workspace
-      const { isCurrent } = createBuildRecord(workspace, sharedInputs)
-      return { name, path, status: isCurrent() ? 'current' : 'not current' }
-    })
   printReport(logger, {
-    data: rows,
+    data: getReportedBuilds(),
     isJson: opts.json,
     toText: (found) => {
       return renderColumns(

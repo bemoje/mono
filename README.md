@@ -150,6 +150,7 @@ ESLint lints a file that had a message every run, and one that came out with no 
   - `builds` - Print, for each lib and app that is not private, whether .dist holds a current build.
   - `tests-of` - Print the tests that run for a change to the given files.
   - `playground-file-ages` - List the files of the playground's source with their ages in days, the youngest first.
+  - `write` - Make reports and store each as a JSON file in .dist/reports, for the work site.
 - `build` - Build each selected lib and app in its dist folder.
 - `publish` - Publish each selected workspace to npm, each after those it depends on.
 - `for` - Workspace actions
@@ -311,6 +312,7 @@ Before adding a dependency, check whether one of the [libraries](#libraries) alr
 4. **What each tool works on**: `tools`, as queries of the tags. What starts a tool in devkit, and the tool's own config, take its files and paths from here.
 5. **Which dependencies are held**: the [holds](#holds).
 
+- **Stored reports**: [`yarn dk report write`](/dev/devkit/README.md#usage) stores the reports of the repo in `root.reports` (`.dist/reports/`).
 - **Typed**: it is data that imports nothing at run time, so devkit and the configs of the root that are TypeScript import it (`import repo from '../../../repo.config.ts'`), and TypeScript checks it: a wrong name is an error, not a warning.
 - **Not in other workspaces**: ESLint (`mono/repo-config` of [`eslint.config.ts`](/eslint.config.ts)) keeps any other workspace from importing it. Where a lib that stands on its own has a default that this repo names too, devkit hands it the name from the config.
 - **No literal of it**: ESLint (`mono/root-names`) refuses a name of `root` written in a string, in the source of devkit and the TypeScript files of the root, and says which key to read. A name of letters alone (`scripts`) is not refused.

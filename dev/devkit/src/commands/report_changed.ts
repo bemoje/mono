@@ -1,14 +1,11 @@
 import type { DevkitCommands } from '../lib/DevkitCommands'
-import type { RunContext } from '@bemoje/cli/RunContext'
+import type { ReportedChanges } from '../lib/report/ReportedChanges'
 import type { RunContextOf } from '@bemoje/cli/RunContextOf'
 import colors from 'ansi-colors'
 import { getChangedFilesSinceLastCommit } from '../lib/test/getChangedFilesSinceLastCommit'
 import { getChangedFilesSinceBaseCommit } from '../lib/test/getChangedFilesSinceBaseCommit'
-import { getTestsRunForFiles } from '../lib/report/getTestsRunForFiles'
+import { getReportedChanges } from '../lib/report/getReportedChanges'
 import { printReport } from '../lib/report/printReport'
-import { testFilesOfRepo } from '../lib/test/testFilesOfRepo'
-
-type Changed = { files: string[]; tests: string[] }
 
 /**
  * `dk report changed`: prints the files changed since the last commit, or with `--since-push` the base commit, and the
@@ -21,21 +18,13 @@ export async function reportChangedAction({
 }: RunContextOf<DevkitCommands['report']['commands']['changed']>): Promise<void> {
   const files = opts.sincePush ? await getChangedFilesSinceBaseCommit() : await getChangedFilesSinceLastCommit()
   printReport(logger, {
-    data: await withTests(files, logger),
+    data: await getReportedChanges(files, logger),
     isJson: opts.json,
     toText: render,
   })
 }
 
-async function withTests(files: string[] | undefined, logger: RunContext['logger']): Promise<Changed> {
-  if (files === undefined) {
-    logger.warn('No base commit: what changed is not known, so every test runs.')
-    return { files: [], tests: await testFilesOfRepo() }
-  }
-  return { files, tests: await getTestsRunForFiles(files, logger) }
-}
-
-function render({ files, tests }: Changed): string {
+function render({ files, tests }: ReportedChanges): string {
   return [section('Changed', files), section('Tests', tests)].join('\n\n')
 }
 
