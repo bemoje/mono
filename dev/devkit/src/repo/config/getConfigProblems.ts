@@ -9,9 +9,8 @@ import { tagProblems } from '@bemoje/tags/tagProblems'
 
 /**
  * Every problem in the config that devkit reads, which its commands leave out with a warning: what the commands read when
- * a run starts (the ignore files, what the tests declare they read), what TypeScript cannot check of the
- * tags (a cycle, a tag that says nothing), a name of the repo config that a file which cannot import it
- * writes otherwise, the workspaces as the root package.json lists them, what the package.json of every workspace
+ * a run starts (the ignore files, what the tests declare they read), a tag with no glob, a name of the repo config that
+ * a file which cannot import it writes otherwise, the workspaces as the root package.json lists them, what the package.json of every workspace
  * sets for devkit, and the externals of every app.
  */
 export async function getConfigProblems(): Promise<ConfigProblem[]> {

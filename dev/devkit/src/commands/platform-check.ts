@@ -17,8 +17,8 @@ import { loadRepoGlobs } from '../repo/config/loadRepoGlobs'
  *
  * It is also where the config that devkit reads is checked strictly, the config of the repo too: the commands that read
  * it leave out what they cannot take, with a warning, and go on. Here every such problem in the repo is printed, and
- * fails the check. So do the files of the repo by their tags: a file git holds that is tagged as temporary or that no
- * tag takes, and a file or a place a tag names where nothing is. And so does a dev workspace that is not private.
+ * fails the check. So do a file git holds that is tagged as temporary, a place that a tag names and that holds no
+ * file, and a dev workspace that is not private.
  *
  * @throws When a lib declared neutral is tied to node, the config has a problem, a file of the
  * repo has one by its tags, or a dev workspace is not private, after it has printed each of them. A lib that declares
@@ -62,7 +62,7 @@ export async function platformCheckAction({
   }
   if (ofFiles.length) {
     failures.push(
-      `${ofFiles.length} file${ofFiles.length === 1 ? '' : 's'} of the repo that the tags of repo.config.ts do not explain, or that git is not to hold.`
+      `${ofFiles.length} problem${ofFiles.length === 1 ? '' : 's'} of the tags of repo.config.ts: a file git is not to hold, or a place with no file.`
     )
   }
   for (const message of publicDev) {

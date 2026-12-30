@@ -50,7 +50,6 @@
     "semver": "^7.8.6",
     "tsup": "^9.0.0",
     "tsx": "^4.23.15",
-    "type-fest": "^6.0.3",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.74.0",
     "upath": "^3.0.8",

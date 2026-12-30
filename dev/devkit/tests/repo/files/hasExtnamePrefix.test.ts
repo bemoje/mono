@@ -12,7 +12,6 @@ describe(hasExtnamePrefix.name, () => {
 
   it('should match files with other semantic prefixes', () => {
     expect(hasExtnamePrefix('demo.example.ts')).toBe(true)
-    expect(hasExtnamePrefix('perf.benchmark.js')).toBe(true)
     expect(hasExtnamePrefix('scratch.temp.ts')).toBe(true)
     expect(hasExtnamePrefix('feature.temp.ts')).toBe(true)
   })

@@ -51,19 +51,19 @@ const VUE_PRESET = pluginVue.configs['flat/recommended'].map((block) => {
 })
 
 // The TypeScript of the source and tests folders: what the strict rules are for
-const SOURCE_FILES = [...filesOf('sourceTs'), ...codeIn(filesOf('testsFolder'), TS_FILES)]
+const SOURCE_FILES = [...filesOf('source'), ...codeIn(filesOf('testsFolder'), TS_FILES)]
 
 // Tried out by hand, and not part of the import graph that selects the tests
 const PLAYGROUND_FILES = filesOf('playground')
 
 // The files that the rules for source files are not for: the tests, the
 // playground and the config files (this one among them)
-const RELAXED_FILES = filesOf({ or: ['test', 'playground', 'config'] })
+const RELAXED_FILES = filesOf({ or: ['test', 'playground', 'codeConfig'] })
 
 // The relaxed files that are code, as the files of a config block: an array in
 // them is globs that all have to match. Such a glob makes ESLint lint what it
-// matches when it is given a folder, so a block names code only (the relaxed
-// files take a package.json and a TypeScript config too).
+// matches when it is given a folder, so a block names code only (the
+// playground holds other files too).
 const RELAXED_CODE_FILES = codeIn(RELAXED_FILES, [...TS_FILES, ...JS_FILES])
 
 const LIB_SRC = `${repo.kinds.lib}/*/${repo.workspace.src}`
@@ -416,7 +416,7 @@ export default defineConfig([
     // stands on its own: devkit gives it what it needs of it.
     name: 'mono/repo-config',
     files: WORKSPACE_CODE_FILES,
-    ignores: filesOf('devkit'),
+    ignores: ['dev/devkit/**'],
     rules: {
       'no-restricted-imports': ['error', { patterns: [REPO_CONFIG_IMPORT] }],
     },

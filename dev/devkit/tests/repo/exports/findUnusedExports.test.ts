@@ -37,11 +37,10 @@ describe(findUnusedExports.name, () => {
     return {
       testsFolder: /^(libs|apps)\/[^/]+\/tests\//.test(file),
       example: /\.example\./.test(file) || file.includes('/examples/'),
-      benchmark: /\.benchmark\./.test(file),
       temp: /\.temp\./.test(file),
-      config: /\.config\./.test(file),
+      codeConfig: /\.config\./.test(file),
       playground: file.startsWith('dev/playground/'),
-      internal: /^libs\/[^/]+\/src\/[^/]+\/./.test(file) && !/\/types\/[^/]+$/.test(file),
+      libInternal: /^libs\/[^/]+\/src\/[^/]+\/./.test(file) && !/\/types\/[^/]+$/.test(file),
     }[tag]!
   }
   const modules: Record<string, string[]> = {

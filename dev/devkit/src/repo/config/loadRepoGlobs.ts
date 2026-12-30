@@ -10,7 +10,6 @@ import { globsOf as globsOfQuery } from '@bemoje/tags/globsOf'
 import { indexTags } from '@bemoje/tags/indexTags'
 import { listRepoFiles } from '../files/listRepoFiles'
 import { readTestReads } from './readTestReads'
-import { tagsReachedBy } from '@bemoje/tags/tagsReachedBy'
 import { getRepoRootDirpath } from '../workspaces/getRepoRootDirpath'
 
 /**
@@ -52,33 +51,6 @@ export async function loadRepoGlobs(): Promise<RepoGlobs> {
     index ??= indexTags(tags.tags, listRepoFiles())
     return filesTagged(index, ...query)
   }
-  // The files of the tags devkit provides that a query reaches: they decide
-  // what it selects
-  const readFromOf = (query: readonly TagQuery<RepoTag>[]) => {
-    return tagsReachedBy(tags.tags, ...query).flatMap((name) => {
-      // A tag of the config can be named as a property of every object
-      return Object.hasOwn(tags.readFrom, name) ? tags.readFrom[name]! : []
-    })
-  }
-  // The config files of some tags, the files those a query reaches are read
-  // from, and what every tool depends on: the config of the repo and the
-  // versions installed
-  const decidedBy = (
-    configuredBy: readonly RepoTag[],
-    query: readonly TagQuery<RepoTag>[],
-    more: readonly string[] = []
-  ) => {
-    return [
-      ...new Set([
-        ...(configuredBy.length ? globsOf({ or: configuredBy }) : []),
-        ...readFromOf(query),
-        ...more,
-        repo.paths.repoConfig,
-        repo.paths.packageJson,
-        repo.paths.lockfile,
-      ]),
-    ]
-  }
   // A test decides the result of no tool
   const notTests = not(
     globsOf('test').filter((glob) => {
@@ -97,7 +69,13 @@ export async function loadRepoGlobs(): Promise<RepoGlobs> {
     prettier: { files: globsOf(...tools.prettier.files) },
     tests: {
       files: testFiles,
-      config: decidedBy(tools.vitest.configuredBy, [...tools.vitest.tests, ...tools.vitest.coverage]),
+      config: [
+        ...globsOf({ or: tools.vitest.configuredBy }),
+        repo.paths.gitignore,
+        repo.paths.repoConfig,
+        repo.paths.packageJson,
+        repo.paths.lockfile,
+      ],
     },
     testReads: testReads.testReads,
     problems,

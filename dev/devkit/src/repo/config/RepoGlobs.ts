@@ -7,9 +7,8 @@ import type { ToolGlobs } from './ToolGlobs'
 
 /**
  * The globs that the commands of devkit share, all from the root, made when a run starts: the files of each tool as the
- * tags of the repo config select them, with what decides the result of every test added: the repo config, the
- * root package.json and the lock file (the versions installed), the files that a tag devkit provides is read from
- * (.gitignore for what it leaves out), and the files that each test declares it reads.
+ * tags of the repo config select them, with what decides the result of every test added (the repo config, the root
+ * package.json, the lock file, .gitignore), and the files that each test declares it reads.
  */
 export interface RepoGlobs {
   /** Its tags, and those devkit provides. */

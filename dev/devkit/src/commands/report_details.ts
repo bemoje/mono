@@ -7,9 +7,9 @@ import { renderRepoReport } from '../lib/report/renderRepoReport'
 
 /**
  * `dk report details`: prints what the repo says of itself in its config and what follows from it, as devkit has it:
- * every tag with what it means, its definition and the number of files of the repo that have it, the tags devkit
- * provides, the placeholders, the files git holds that no tag takes, the query of the files of each tool and the config
- * of vitest, the workspaces with their kind; and the files of each tool and those that decide the result of the tests.
+ * every tag with its globs and the number of files of the repo that have it, the tags devkit provides, the
+ * placeholders, the query of the files of each tool and the config of vitest, the workspaces with their kind; and the
+ * files of each tool and those that decide the result of the tests.
  * The lists of files are counted, and listed with `--files`. With `--json`, the report as JSON. Each problem of the
  * config it read is a warning first, and the report is printed all the same.
  */

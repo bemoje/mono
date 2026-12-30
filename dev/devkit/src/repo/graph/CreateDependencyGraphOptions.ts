@@ -8,7 +8,7 @@ export interface CreateDependencyGraphOptions {
   /** Whether to include test files, by their extname prefixes. Defaults to false. */
   includeTests?: boolean
   /**
-   * Whether to include the example, benchmark and temp files, by their extname prefixes, which are in the folders it
+   * Whether to include the example and temp files, by their extname prefixes, which are in the folders it
    * starts from, or are given as entries (a folder of examples is in no source folder). Defaults to false.
    */
   includeExamples?: boolean
@@ -18,7 +18,7 @@ export interface CreateDependencyGraphOptions {
    */
   includeConfigs?: boolean
   /**
-   * Whether to include the files of every extname prefix (examples, benchmarks, declarations, tests, configs): every
+   * Whether to include the files of every extname prefix (examples, declarations, tests, configs): every
    * file the entries name or import. Defaults to false.
    */
   includeEveryPrefix?: boolean

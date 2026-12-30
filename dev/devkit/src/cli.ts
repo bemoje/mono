@@ -290,7 +290,7 @@ export const cli = new Command('devkit')
       .setDescription(
         'Fails on a lib declared neutral (see Platform in the README) that is tied to node. Warns for each lib that declares no platform.',
         'Fails also on config that devkit reads and that other commands leave out, with a warning: a key it does not know, a value of the wrong form.',
-        'And on the files of the repo by their tags: a file git holds that is tagged temp, or that no tag of repo.config.ts takes; a path that a tag names where nothing is (unless .gitignore leaves it out, as the file of one machine), or a place of a tag that holds no file.'
+        'And on the files of the repo by their tags: a file git holds that is tagged temp, and a place that a tag names and that holds no file.'
       )
       .setAction(
         async (ctx): Promise<void> => {
@@ -412,7 +412,7 @@ export const cli = new Command('devkit')
           return cmd
             .setDescription(
               'Print what repo.config.ts declares and what follows from it.',
-              'Every tag with its files, the files no tag takes, the workspaces with their kind, and the files of each tool.'
+              'Every tag with its files, the workspaces with their kind, and the files of each tool.'
             )
             .addOption('-f, --files', {
               description: 'List the files, where only their number is printed without it.',
@@ -559,7 +559,7 @@ export const cli = new Command('devkit')
               'List the exports of libs that no file imports, and the files of workspaces that only their own tests use.'
             )
             .setDescription(
-              'An export is a file of src/ or src/types/ of a lib. It is used by a file that imports it by its subpath, through the index of the lib, or by a relative path, a type-only import included. A test of another workspace is a use. Not a use: the index, and the tests, examples and benchmarks of the workspace itself, and the playground.',
+              'An export is a file of src/ or src/types/ of a lib. It is used by a file that imports it by its subpath, through the index of the lib, or by a relative path, a type-only import included. A test of another workspace is a use. Not a use: the index, and the tests and examples of the workspace itself, and the playground.',
               'Two groups: exports imported by nothing, and dead files: the internal files of a lib and any file of an app that nothing imports but its own tests, with every file only dead files use. A published lib may export something for users outside this repo, so a line of an export there is a question; a dead file is dead all the same.',
               'Not reported: the entry of an app, the entries of the workspace in knip.config.ts, a side-effect entry of a lib, and a file that a package.json or a script names by its path.',
               'A report: exits with 0 whatever it finds.'

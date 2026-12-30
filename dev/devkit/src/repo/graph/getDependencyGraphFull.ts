@@ -16,7 +16,7 @@ const CODE_FILE = /\.([cm]?[jt]sx?|vue)$/
 export async function getDependencyGraphFull(
   options: {
     /**
-     * Also the example, benchmark and temp files, and the examples folder of every workspace that has one.
+     * Also the example and temp files, and the examples folder of every workspace that has one.
      */
     includeExamples?: boolean
   } = {}

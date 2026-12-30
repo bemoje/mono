@@ -7,8 +7,8 @@ import strip from 'strip-comments'
 /**
  * Calculates the total lines of code in the workspaces by category, by the tags of the repo: of the TypeScript of their
  * source, tests and examples, without temp files and the playground. The tests are all of the tests folders, helpers
- * too; the examples take the benchmarks; the source is the rest. Not by being private: a new lib is private too until
- * it is published, and its code counts.
+ * too; the source is the rest. Not by being private: a new lib is private too until it is published, and its code
+ * counts.
  *
  * @throws When the repo has no config for its tags, with what it is for.
  */
@@ -17,29 +17,19 @@ export async function getLinesOfCode(): Promise<
 > {
   const index = await loadRepoIndex()
   const ts = filesTagged(index, 'ts', { or: ['source', 'testsFolder', 'example'] }, '!temp', '!playground')
-  const has = (file: string, ...names: string[]) => {
-    return names.some((name) => {
-      return isTagged(index.tags, file, name)
-    })
+  const isOfTests = (file: string) => {
+    return isTagged(index.tags, file, 'testsFolder')
   }
   const isExample = (file: string) => {
-    return has(file, 'example', 'benchmark')
+    return isTagged(index.tags, file, 'example')
   }
   const source = countLines(
     ts.filter((file) => {
-      return !has(file, 'testsFolder') && !isExample(file)
+      return !isOfTests(file) && !isExample(file)
     })
   )
-  const test = countLines(
-    ts.filter((file) => {
-      return has(file, 'testsFolder')
-    })
-  )
-  const examples = countLines(
-    ts.filter((file) => {
-      return isExample(file)
-    })
-  )
+  const test = countLines(ts.filter(isOfTests))
+  const examples = countLines(ts.filter(isExample))
   const total = {
     files: source.files + test.files + examples.files,
     lines: source.lines + test.lines + examples.lines,

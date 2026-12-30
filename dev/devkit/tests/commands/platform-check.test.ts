@@ -223,7 +223,7 @@ describe(platformCheckAction.name, () => {
   it('should fail on each problem of what the tasks read, of the tags, and of a name that a JSON file copies', async () => {
     vi.mocked(loadRepoGlobs).mockResolvedValueOnce({
       problems: [{ file: 'a.test.ts', key: 'line 1', message: 'a.test.ts: line 1: an @reads line names no glob' }],
-      tags: { tags: defineTags({ a: { any: ['b'] }, b: { any: ['a'] } }) },
+      tags: { tags: defineTags({ a: [] }) },
     } as never)
     vi.mocked(getCopiedNameProblems).mockReturnValueOnce([
       { file: 'tsconfig.json', key: 'extends', message: 'tsconfig.json: extends is "x"' },
@@ -243,10 +243,10 @@ describe(platformCheckAction.name, () => {
     expect(errors).toContain('ERROR tsconfig.json: extends is "x"')
   })
 
-  it('should fail on a tag that says nothing, as on a cycle of tags, naming repo.config.ts and the tag', async () => {
+  it('should fail on a tag with no glob, naming repo.config.ts and the tag', async () => {
     vi.mocked(loadRepoGlobs).mockResolvedValueOnce({
       problems: [],
-      tags: { tags: defineTags({ a: 'a', lonely: { what: 'says nothing' } }) },
+      tags: { tags: defineTags({ a: 'a', lonely: [] }) },
     } as never)
     await expect(check([lib('array', 'node')], { '@fix/array': [] })).rejects.toThrow(
       '1 problem in the config that devkit reads'

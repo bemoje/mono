@@ -7,7 +7,7 @@ import { getOrCreate } from '@bemoje/object/getOrCreate'
 
 // What is not a use of a file of a lib, by tag: what the owner reads as a real
 // use
-const NOT_USE_BY_OWN_LIB = ['testsFolder', 'example', 'benchmark', 'temp'] as const
+const NOT_USE_BY_OWN_LIB = ['testsFolder', 'example', 'temp'] as const
 const NOT_USE_BY_ANYONE = ['playground'] as const
 
 /**
@@ -17,7 +17,7 @@ const NOT_USE_BY_ANYONE = ['playground'] as const
  * all). Type-only imports and dynamic imports count.
  *
  * Not a use: the index of the lib (it re-exports all), what is in the tests folder of the lib itself (a test of another
- * workspace is a use), an example, benchmark or temp file of the lib itself, and anything in the playground.
+ * workspace is a use), an example or a temp file of the lib itself, and anything in the playground.
  *
  * Each lib gives its exports that are used by nothing, and its dead files: its internal files (in a subfolder of the
  * source other than that of the types), and for an app or a dev workspace all its files, that nothing uses but what is
@@ -102,14 +102,14 @@ export function findUnusedExports(input: FindUnusedExportsInput): UnusedExports[
   })
 
   // The files that can be dead: of a lib its internal files, of any other all
-  // of them, but an example, a benchmark, a temp or a config file, and what is
-  // in the tests folder
+  // of them, but an example, a temp or a config file, and what is in the tests
+  // folder
   function findCandidates(workspace: Workspace): string[] {
     return [...graph.modules.keys()].filter((file) => {
       return (
         workspaceOf(file)?.path === workspace.path &&
-        (workspace.kind !== 'lib' || isTagged(file, 'internal')) &&
-        ![...NOT_USE_BY_OWN_LIB, 'config' as const].some((tag) => {
+        (workspace.kind !== 'lib' || isTagged(file, 'libInternal')) &&
+        ![...NOT_USE_BY_OWN_LIB, 'codeConfig' as const].some((tag) => {
           return isTagged(file, tag)
         })
       )

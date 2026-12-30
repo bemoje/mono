@@ -6268,7 +6268,6 @@ __metadata:
     semver: "npm:^7.8.6"
     tsup: "npm:^9.0.0"
     tsx: "npm:^4.23.15"
-    type-fest: "npm:^6.0.3"
     typescript: "npm:^6.0.3"
     typescript-eslint: "npm:^8.74.0"
     upath: "npm:^3.0.8"

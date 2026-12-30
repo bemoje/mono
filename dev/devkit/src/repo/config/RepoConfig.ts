@@ -1,7 +1,6 @@
 import type { DependencyHold } from './DependencyHold'
 import type { RepoProvidedTag } from './RepoProvidedTag'
 import type { RepoToolFiles } from './RepoToolFiles'
-import type { TagDefinition } from '@bemoje/tags/TagDefinition'
 import type { TagQuery } from '@bemoje/tags/TagQuery'
 
 /**
@@ -14,12 +13,11 @@ import type { TagQuery } from '@bemoje/tags/TagQuery'
  */
 export type RepoConfig<Tag extends string = string> = {
   /**
-   * What each file of the repo is, as tags: a glob, a list of globs, or files,
-   * any, all, not and what. A file has every tag that takes it. In a glob, `<workspace>` stands for the folders of the
-   * workspaces, and `<lib>` and `<app>` for those of a lib and of an app. The tags that devkit provides
-   * can be named as these can. Every file that git holds is to have a tag, which the platform check sees to.
+   * What each file of the repo is, as tags: a glob, or a list of globs read in order as .gitignore is. A file has every
+   * tag that takes it. In a glob, `<workspace>` stands for the folders of the workspaces, and `<lib>`, `<app>` and
+   * `<dev>` for those of that kind.
    */
-  readonly tags: { readonly [Name in Tag]: TagDefinition<NoInfer<Tag> | RepoProvidedTag> }
+  readonly tags: { readonly [Name in Tag]: string | readonly string[] }
   /**
    * The dependencies that are not raised to a version, by package name: written by hand, with a reason each. A package
    * that a `patch:` resolution of the root package.json pins is held without an entry.
@@ -39,8 +37,8 @@ export type RepoConfig<Tag extends string = string> = {
     }
     readonly vitest: {
       /**
-       * The tags whose files decide the result of every test: a change in one runs all the tests. With them, the three
-       * that every tool depends on decide it: the repo config, the root package.json and the lock file.
+       * The tags whose files decide the result of every test: a change in one runs all the tests. With them, the repo
+       * config, the root package.json, the lock file and .gitignore decide it.
        * Prettier and tsc work again on what their own caches say, so only vitest names them.
        */
       readonly configuredBy: readonly (NoInfer<Tag> | RepoProvidedTag)[]

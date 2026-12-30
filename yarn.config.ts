@@ -8,11 +8,11 @@ type Dependency = Yarn.Constraints.Dependency
 
 // From the tag of the repo's config that says which files are tried out by hand
 function playgroundFolder(): string {
-  const { files } = repo.tags.playground
-  if (!files.endsWith('/**')) {
-    throw new Error(`yarn.config.ts: the tag playground of repo.config.ts is not one folder (${files}).`)
+  const glob = repo.tags.playground
+  if (!glob.endsWith('/**')) {
+    throw new Error(`yarn.config.ts: the tag playground of repo.config.ts is not one folder (${glob}).`)
   }
-  return files.slice(0, -'/**'.length)
+  return glob.slice(0, -'/**'.length)
 }
 
 // Undefined for what is no semver range (a URL, a tag, `patch:`)

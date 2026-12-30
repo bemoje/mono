@@ -63,12 +63,8 @@ function declared({ root, tags, placeholders }: RepoReport, { isListed }: ListOp
 }
 
 // What follows from what the config of the repo declares
-function derived({ untagged, workspaces, testReads }: RepoReport): string[] {
+function derived({ workspaces, testReads }: RepoReport): string[] {
   return [
-    `Files that git holds and no tag takes: ${untagged.length}`,
-    ...untagged.map((file) => {
-      return `  ${file}`
-    }),
     `Workspaces: ${workspaces.length}`,
     ...renderColumns(
       workspaces.map(({ path, name, kind }) => {

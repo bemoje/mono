@@ -1,6 +1,6 @@
 /**
  * A reason why a lib cannot be declared `'neutral'`: something that ties it to node. A file is named by its path from the
- * repo root, and only a published source file of the lib counts (not its tests, example files, benchmarks etc.).
+ * repo root, and only a published source file of the lib counts (not its tests, example files etc.).
  *
  * - `'builtin'`: a file of the lib imports a node built-in. A type-only import counts too: the lib's declaration file
  *   then needs node's types.

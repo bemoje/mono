@@ -1,11 +1,9 @@
 import repo from '../../../../../repo.config.ts'
-import type { ReportedTag } from '../report/ReportedTag'
 import type { ReportedWorkspace } from '../report/ReportedWorkspace'
 import type { WorkspaceKind } from '../../repo/workspaces/WorkspaceKind'
 import fs from 'fs-extra'
 import { getLibWorkspaces } from '../../repo/workspaces/getLibWorkspaces'
 import { getLibsExportsTsDoc } from './getLibsExportsTsDoc'
-import { getReportedTags } from '../report/getReportedTags'
 import { getReportedWorkspaces } from '../report/getReportedWorkspaces'
 import { getRootPackageJson } from '../../repo/workspaces/getRootPackageJson'
 import { getWorkspaces } from '../../repo/workspaces/getWorkspaces'
@@ -38,7 +36,6 @@ export async function renderReadmes(
   putPart('REPO_NAME', rootPackageJson.name)
   putPart('REPO_DESCRIPTION', rootPackageJson.description)
   putPart('EXPORTED_MODULES', libsExportedModules)
-  putPart('TAGS', renderTags(await getReportedTags()))
   putPart('WORKSPACES', renderWorkspaces(getReportedWorkspaces()))
   putPart('DEVKIT_COMMANDS', commandList)
   putPart('APPS', renderWorkspacesOf('app'))
@@ -76,67 +73,6 @@ async function renderLibsExportedModules(libReadmes: Map<string, string>): Promi
     )
   }
   return lines.join('\n')
-}
-
-// One tag of each kind: of globs, of other tags, and one that devkit provides
-const EXAMPLE_TAGS = ['test', 'shipped', 'published']
-
-// The example tags: each with what it means, and the globs of its definition
-// nested below it, as written. Of a tag devkit provides: where it makes it
-// from, and no globs. Then the command that lists them all. No count of files:
-// the README would change with every file added. It throws when an example is
-// no tag of the repo.
-function renderTags(tags: ReportedTag[]): string {
-  const examples = EXAMPLE_TAGS.map((name) => {
-    const tag = tags.find((candidate) => {
-      return candidate.name === name
-    })
-    if (!tag) {
-      throw new Error(
-        `The README shows the tag "${name}" as an example, and repo.config.ts has none: see EXAMPLE_TAGS.`
-      )
-    }
-    return tag
-  })
-  return [
-    ...examples.flatMap(renderTag),
-    '',
-    'All tags: `yarn dk report details` lists each with what it means and its globs.',
-  ].join('\n')
-}
-
-// The item of a tag, with the globs of its definition nested below it
-function renderTag(tag: ReportedTag): string[] {
-  const what = tag.what ? `: ${tag.what}` : ''
-  const globs = tag.isProvided ? [] : partsOfDefinition(tag.definition)
-  return [
-    `- \`${tag.name}\`${byDevkit(tag)}${what}`,
-    ...globs.map((glob) => {
-      return `  - \`${glob}\``
-    }),
-  ]
-}
-
-// The globs of a definition as it is written out, then each of its `any:`,
-// `all:` and `not:`
-function partsOfDefinition(definition: string): string[] {
-  return definition.split(/ (?=(?:any|all|not): )/).flatMap((part) => {
-    return /^(?:any|all|not): /.test(part) ? [part] : part.split(' ')
-  })
-}
-
-// ` (devkit, from .gitignore)`: that devkit provides the tag, and where it
-// makes it from
-function byDevkit({ isProvided, readFrom }: ReportedTag): string {
-  if (!isProvided) {
-    return ''
-  }
-  const from = readFrom
-    .map((file) => {
-      return file.includes(' ') ? file : `\`${file}\``
-    })
-    .join(' and ')
-  return ` (devkit${from ? `, from ${from}` : ''})`
 }
 
 // The list of the workspaces, an item for each kind: its folder, then the

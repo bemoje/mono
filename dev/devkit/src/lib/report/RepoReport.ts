@@ -12,8 +12,6 @@ export interface RepoReport {
   root: string
   /** Every tag, those of the repo config first, with the files of the repo that have it. */
   tags: ReportedTag[]
-  /** The files of the repo that git holds and that no tag of the repo config takes (those of devkit explain nothing). */
-  untagged: string[]
   /** The placeholders of a glob, each with the folders it stands for. */
   placeholders: Readonly<Record<string, readonly string[]>>
   workspaces: ReportedWorkspace[]

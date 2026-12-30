@@ -1,31 +1,11 @@
+import type { RepoGlobs } from '../../../src/repo/config/RepoGlobs'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import { expectTypeOf } from 'vitest'
 import { it } from 'vitest'
 import { loadRepoGlobs } from '../../../src/repo/config/loadRepoGlobs'
 import { vi } from 'vitest'
 
-vi.mock('../../../src/repo/config/getRepoTags', () => {
-  return {
-    getRepoTags: () => {
-      return { tags: {}, readFrom: { workspace: ['package.json'] }, placeholders: {}, problems: [] }
-    },
-  }
-})
-// A tag of the repo config, which devkit reads from no file
-vi.mock('@bemoje/tags/tagsReachedBy', () => {
-  return {
-    tagsReachedBy: () => {
-      return ['constructor', 'workspace']
-    },
-  }
-})
-vi.mock('@bemoje/tags/globsOf', () => {
-  return {
-    globsOf: () => {
-      return { ok: true, include: [], exclude: [] }
-    },
-  }
-})
 vi.mock('../../../src/repo/config/readTestReads', () => {
   return {
     readTestReads: async () => {
@@ -33,22 +13,25 @@ vi.mock('../../../src/repo/config/readTestReads', () => {
     },
   }
 })
-vi.mock('../../../src/repo/workspaces/getRepoRootDirpath', () => {
-  return {
-    getRepoRootDirpath: () => {
-      return '/nowhere'
-    },
-  }
-})
 
 describe(loadRepoGlobs.name, () => {
-  it('should read no file for a tag named as a property of every object', async () => {
-    const { tests } = await loadRepoGlobs()
-    expect(tests.config).toContain('package.json')
-    expect(
-      tests.config.filter((glob) => {
-        return typeof glob !== 'string'
-      })
-    ).toEqual([])
+  it('should run every test for a change in the config of vitest, a tsconfig, or what every tool depends on', async () => {
+    const { tests, problems } = await loadRepoGlobs()
+    expect(problems).toEqual([])
+    expect(tests.config).toEqual(
+      expect.arrayContaining([
+        'vitest.config.ts',
+        'tsconfig.json',
+        'tsconfig.paths.json',
+        '.gitignore',
+        'repo.config.ts',
+        'package.json',
+        'yarn.lock',
+      ])
+    )
+  })
+
+  it('should give the globs of the repo', () => {
+    expectTypeOf(loadRepoGlobs).returns.resolves.toEqualTypeOf<RepoGlobs>()
   })
 })

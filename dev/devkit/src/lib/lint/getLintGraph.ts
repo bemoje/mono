@@ -7,6 +7,7 @@ import fs from 'node:fs'
 import { getLintImports } from './getLintImports'
 import { getRepoRootDirpath } from '../../repo/workspaces/getRepoRootDirpath'
 import { getRepoTags } from '../../repo/config/getRepoTags'
+import { hasExtnamePrefix } from '../../repo/files/hasExtnamePrefix'
 import { indexTags } from '@bemoje/tags/indexTags'
 import { listRepoFiles } from '../../repo/files/listRepoFiles'
 import repo from '../../../../../repo.config.ts'
@@ -39,16 +40,16 @@ export async function getLintGraph(
   const repoFiles = listRepoFiles()
   const index = indexTags(getRepoTags(repo).tags, repoFiles)
   const files = filesTagged(index, ...repo.tools.eslint.files)
-  const tsconfigs = filesTagged(index, 'typescript')
-  const resolving = [...filesTagged(index, 'package'), ...tsconfigs, INSTALL_STATE]
+  const tsconfigs = filesTagged(index, 'tsconfig')
+  const resolving = [...filesTagged(index, 'packageJson'), ...tsconfigs, INSTALL_STATE]
   return {
     files,
     ...(await getLintImports({ files, repoFiles, resolving }, hashOf, cached)),
     global: [
-      ...filesTagged(index, 'eslint'),
+      repo.paths.eslintConfig,
       ...tsconfigs,
-      ...filesTagged(index, 'lockfile'),
-      ...filesTagged(index, 'git'),
+      repo.paths.lockfile,
+      repo.paths.gitignore,
       INSTALL_STATE,
       upath.relative(getRepoRootDirpath(), fileURLToPath(new URL('./eslintWorker.ts', import.meta.url))),
       ...ambientFiles(index),
@@ -61,9 +62,11 @@ export async function getLintGraph(
 // or a module, or that are scripts
 function ambientFiles(index: TagIndex): string[] {
   const root = getRepoRootDirpath()
-  const declaring = filesTagged(index, ...repo.tools.eslint.files, 'ts').filter((file) => {
+  return filesTagged(index, ...repo.tools.eslint.files, 'ts').filter((file) => {
+    if (hasExtnamePrefix(file, repo.extnamePrefixes.declaration)) {
+      return true
+    }
     const content = fs.readFileSync(upath.join(root, file), 'utf8')
     return AMBIENT_DECLARATION.test(content) || !MODULE_SYNTAX.test(content)
   })
-  return [...new Set([...filesTagged(index, 'declaration'), ...declaring])]
 }

@@ -22,7 +22,7 @@ export interface FindUnusedExportsInput {
   /** Whether a file of the graph has the tag. */
   isTagged: (
     file: string,
-    tag: 'testsFolder' | 'example' | 'benchmark' | 'temp' | 'config' | 'internal' | 'playground'
+    tag: 'testsFolder' | 'example' | 'temp' | 'codeConfig' | 'libInternal' | 'playground'
   ) => boolean
   /** Whether something other than an import names the file, so that it is used: a package.json or a script names its path. */
   isNamedByPath?: (file: string) => boolean

@@ -49,7 +49,7 @@ const SHARED_ROOT_FIELDS = ['dependencies', 'devDependencies', 'repository', 'au
  *
  * Unreleased is what its build reads and that differs from the commit of its last release (a commit that added it or
  * lowered its version is none), or all of it when it was never released: the files of its source folder that are
- * published (not benchmarks and temp files), the example files of a lib, which its build writes into its declaration,
+ * published (not temp files), the example files of a lib, which its build writes into its declaration,
  * its readme, compiler and bundler configs, the files its build settings publish as they are, the fields of its
  * package.json that reach the published one (the version apart) and its build settings. And of an app, of every lib it
  * carries in its bundle, the source files and the dependencies, less the files that a mark of the lib covers. A lib

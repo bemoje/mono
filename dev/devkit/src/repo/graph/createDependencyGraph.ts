@@ -23,7 +23,7 @@ const NODE_MODULES = `${repo.paths.nodeModules}/`
  *
  * Imports are resolved the same way the repo's TypeScript code is: with the 'paths' of the TypeScript config in the
  * repo root and the 'exports' of package.json files. Files with a semantic extname prefix are left out: declarations
- * always, and example, benchmark, temp, test and config files unless the options include them. Packages in
+ * always, and example, temp, test and config files unless the options include them. Packages in
  * node_modules are not followed, unless the options say so. The string that a module is imported by through the API
  * of tsx is an import too.
  *

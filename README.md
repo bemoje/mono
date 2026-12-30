@@ -298,7 +298,7 @@ A dependency that is not raised past a version is an entry of `holds` in [`repo.
 
 ### New dependencies
 
-Before adding a dependency, check whether one of the [libraries](#libraries) already does what you need: the repo keeps as few dependencies as it can, and no two that do the same thing.
+Before adding a dependency, check whether one of the [libraries](#libraries) already does what you need: the repo keeps as few dependencies as it can, and no two that do the same thing. A process is started by [`@bemoje/run`](/libs/run/README.md) alone: no other source imports `child_process`, `cross-spawn` or `execa` to start one.
 
 ## Config
 
@@ -310,26 +310,12 @@ Before adding a dependency, check whether one of the [libraries](#libraries) alr
 
 ### Tags
 
-A file is rarely one thing: `libs/fs/tests/getFileAge.test.ts` is a test, TypeScript, in a lib, and the `tsconfig.json` of a lib is a config file, TypeScript's, in a lib. So [`repo.config.ts`](/repo.config.ts) says what each file is by tags, a file has every tag that takes it, and a question combines them: `ts !test lib`. A tag is one of:
+A file is rarely one thing: `libs/fs/tests/getFileAge.test.ts` is a test, TypeScript, in a lib. So [`repo.config.ts`](/repo.config.ts) says what each file is by tags, a file has every tag that takes it, and a question combines them: `ts !test lib`.
 
-- **A glob, or a list of globs**, read in order as `.gitignore` is: a later match decides over an earlier one, and `!` in front takes the file out again (`['.changeset/*.md', '!.changeset/README.md']`).
-- **An object** of `files` (a glob or a list of them), `any`, `all` and `not` (other tags) and `what` (what it means). It has the files of its globs and of its `any` tags (every file when it has neither), keeps only those that every `all` tag has, and drops those that a `not` tag has.
-- **Made by devkit**, marked (devkit): devkit makes it from the files the mark names, so it has no globs; it can be named as any other.
-
-In a glob, `<workspace>`, `<lib>`, `<app>` and `<dev>` stand for the folders of a workspace, a lib, an app and a dev workspace. Every file that git holds is to have a tag: `yarn dk platform-check` fails on one that has none. Three examples, one of each:
-
-<!-- TAGS_START generated, overwritten -->
-
-- `test`: vitest test suite (`.test.` or `.spec.`), in the tests folder of its workspace
-  - `<workspace>/tests/**/*.{test,spec}.ts`
-- `shipped`: what the build of a workspace publishes
-  - `all: source`
-  - `not: benchmark temp config`
-- `published` (devkit, from `package.json` and the package.json of each workspace): in a workspace that is published: its package.json does not say `"private": true`
-
-All tags: `yarn dk report details` lists each with what it means and its globs.
-
-<!-- TAGS_END -->
+- **A tag** is a glob, or a list of globs read in order as `.gitignore` is: a later match decides over an earlier one, and `!` in front takes the file out again. `<workspace>`, `<lib>`, `<app>` and `<dev>` in a glob stand for the folders of a workspace, a lib, an app and a dev workspace.
+- **Made by devkit**: `ignored` (what `.gitignore` leaves out), `workspace`, `lib`, `app` and `dev` (what is in those folders).
+- **Each has a use**: a tool, a config of the root or devkit asks for its files. Not every file has a tag.
+- **Checked**: `yarn dk platform-check` fails on a tag that names a place with no file, and on a file tagged `temp` that git holds.
 
 #### Asking the tags
 
