@@ -1,6 +1,7 @@
 import type { AutocompleteMultiselectPromptOptions } from './types/AutocompleteMultiselectPromptOptions'
 import { AutocompletePrompt } from '@clack/core'
 import type { CANCEL_SYMBOL } from '@clack/core'
+import type { Interface } from 'node:readline'
 import type { Key } from 'node:readline'
 import type { Option } from '@clack/prompts'
 import { S_BAR } from '@clack/prompts'
@@ -33,8 +34,9 @@ const PASTE_END = '\u001B[201~'
 
 type KeypressListener = (char: string, key: Key) => void
 
-// Private to TypeScript in clack: what it runs on a key, and to draw
-type ClackHandlers = {
+// Private to TypeScript in clack: its readline, and what reads a key and draws
+type ClackInternals = {
+  rl?: Interface
   onKeypress: (char: string, key: Key) => Promise<void>
   render: () => void
 }
@@ -48,7 +50,8 @@ type ClackHandlers = {
  * typed before, as what is typed. What is typed is one line: a line break typed or pasted into it is a space, but
  * a return that nothing follows, which is enter. While open, it has the terminal mark what is pasted (bracketed
  * paste), and takes that as text, with no enter in it. While a validation is pending, only a key that cancels is
- * read: no listener of the input gets a key then.
+ * read: no listener of the input gets a key then. Ctrl+d on an empty line, and the end of the input, cancel it as
+ * ctrl+c does.
  */
 export class AutocompleteMultiselectPrompt<Value> extends AutocompletePrompt<Option<Value>> {
   protected readonly filter: (search: string, option: Option<Value>) => boolean
@@ -112,7 +115,7 @@ export class AutocompleteMultiselectPrompt<Value> extends AutocompletePrompt<Opt
 
   // Else what they throw reaches no one who awaits the prompt
   private catchClackThrows(): void {
-    const clack = this as unknown as ClackHandlers
+    const clack = this as unknown as ClackInternals
     const { onKeypress, render } = clack
     clack.onKeypress = (char, key) => {
       return onKeypress(char, key).catch(this.fail)
@@ -214,7 +217,7 @@ export class AutocompleteMultiselectPrompt<Value> extends AutocompletePrompt<Opt
         return !search || this.filter(search, option)
       })
       this.focusedValue = this.filteredOptions[this.cursor]?.value
-      ;(this as unknown as ClackHandlers).render()
+      ;(this as unknown as ClackInternals).render()
     })
   }
 
@@ -239,7 +242,24 @@ export class AutocompleteMultiselectPrompt<Value> extends AutocompletePrompt<Opt
   /** As that of @clack/core, but an abort of the signal does nothing once the prompt has ended. */
   override prompt() {
     this.followSignal()
-    return super.prompt()
+    const answer = super.prompt()
+    this.cancelWhenReadlineCloses()
+    return answer
+  }
+
+  // It closes itself on ctrl+d on an empty line and at the end of the input,
+  // and clack leaves the prompt open then
+  private cancelWhenReadlineCloses(): void {
+    ;(this as unknown as ClackInternals).rl?.once('close', () => {
+      // Later: it closes on ctrl+c too, before clack reads that key and cancels
+      process.nextTick(() => {
+        if (!this.isClosed) {
+          this.failOnThrow(() => {
+            this.cancel()
+          })
+        }
+      })
+    })
   }
 
   private followSignal(): void {
@@ -330,11 +350,15 @@ export class AutocompleteMultiselectPrompt<Value> extends AutocompletePrompt<Opt
       return pressed !== undefined && settings.aliases.get(pressed) === 'cancel'
     })
     if (isCancelKey) {
-      this.state = 'cancel'
-      this.emit('finalize')
-      ;(this as unknown as ClackHandlers).render()
-      this.close()
+      this.cancel()
     }
+  }
+
+  private cancel(): void {
+    this.state = 'cancel'
+    this.emit('finalize')
+    ;(this as unknown as ClackInternals).render()
+    this.close()
   }
 
   private startBracketedPaste(): () => void {
