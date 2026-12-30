@@ -7,7 +7,7 @@ A CLI tool to run npm/yarn scripts with an interactive prompt to select which sc
 - **Interactive multi-select prompt** - Browse and select one or more scripts from your `package.json` with a searchable, scrollable list.
 - **Search with highlighting** - Type to filter scripts by name ([Search and filter](#search-and-filter)).
 - **Script preview as hints** - Each script's command is displayed as a hint next to its name, with automatic line-wrapping to fit the terminal width.
-- **Auto-detects package manager** - `yarn`, `pnpm` or `npm run`, by the `packageManager` of your `package.json`.
+- **Auto-detects package manager** - `yarn run`, `pnpm run` or `npm run`, by the `packageManager` of your `package.json`.
 - **Forward CLI arguments** - To the selected scripts ([Forward arguments to scripts](#forward-arguments-to-scripts)).
 - **Keyboard driven** - See [Keyboard shortcuts](#keyboard-shortcuts).
 - **Sequential execution** - Runs selected scripts one at a time, stopping on the first non-zero exit code.
@@ -28,7 +28,7 @@ pkg-runner
 
 ### Forward arguments to scripts
 
-Any arguments after `pkg-runner` are forwarded to each selected script, but `-h` and `--help`, which print the help of `pkg-runner`:
+Any arguments after `pkg-runner` are forwarded as they are to each selected script, with no need for a `--`, but `-h` and `--help`, which print the help of `pkg-runner`:
 
 ```sh
 # Passes --watch to the selected script(s)

@@ -5,6 +5,7 @@ import colors from 'ansi-colors'
 import { createFilterMemoized } from './createFilterMemoized'
 import { createHints } from './createHints'
 import { executeScripts } from './executeScripts'
+import { findPackageManager } from './findPackageManager'
 import fs from 'fs-extra'
 import { isCancel } from '@bemoje/prompt/isCancel'
 import { onCancel } from './onCancel'
@@ -24,10 +25,6 @@ if (
 export async function main() {
   clearTerminal()
 
-  process.argv = process.argv.filter((arg) => {
-    return !!arg.trim()
-  })
-
   if (!fs.existsSync('package.json')) {
     console.error('No package.json found in the current directory')
     process.exit(1)
@@ -36,12 +33,7 @@ export async function main() {
   const pkg = JSON.parse(json)
   const scripts = (pkg.scripts || {}) as Record<string, string>
   const names = Object.keys(scripts)
-  const knownPackageManagers = ['yarn', 'pnpm', 'npm']
-  const packageManager =
-    knownPackageManagers.find((pm) => {
-      return pkg.packageManager?.startsWith(`${pm}@`)
-    }) ?? 'npm'
-  const pkgManRun = packageManager === 'npm' ? 'npm run' : packageManager
+  const packageManager = findPackageManager(pkg.packageManager)
   const hints = createHints(names, scripts)
   const filterMemoized = createFilterMemoized(names)
 
@@ -89,5 +81,5 @@ export async function main() {
 
   const selections = await prompt.start()
 
-  await (isCancel(selections) ? onCancel(prompt) : executeScripts(selections, pkgManRun))
+  await (isCancel(selections) ? onCancel(prompt) : executeScripts(selections, packageManager))
 }
