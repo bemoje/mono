@@ -39,6 +39,7 @@ const cli = new Command('bfind').addOption('-D, --debug').addCommand('search', (
     .addOption('-R, --relative')
     .addOption('-l, --last')
     .addOption('-I, --no-interactive')
+    .addOption('--save-preset [name]')
     .setAction(startSearch, { onlyCtx: true })
 })
 
@@ -294,6 +295,102 @@ describe(startSearch.name, () => {
       'Git Bash made a regex a path: !C:/Program Files/Git/x/.'
     )
     expect(started.interactiveSearch).not.toHaveBeenCalled()
+  })
+
+  describe('the preset default', () => {
+    beforeEach(() => {
+      fs.outputJsonSync(CONFIG_FILEPATH, { presets: { default: '-R -t ts', abs: '--no-relative' } })
+    })
+
+    it('should be read before what is given and the presets named, which win over it', async () => {
+      await search('-t', 'js', '-I')
+      await search('+abs', '-I')
+      expect(started.printSearch.mock.calls[0][1]).toEqual({ relative: true, text: ['ts', 'js'] })
+      expect(started.printSearch.mock.calls[1][1]).toEqual({ relative: false, text: ['ts'] })
+    })
+
+    it('should be read in the prompt before a preset typed there, without being typed', async () => {
+      await search()
+      expect(typed()).toBe('')
+      const { parse } = started.interactiveSearch.mock.calls[0][2]
+      expect(parse([])).toEqual({ relative: true, text: ['ts'] })
+      expect(parse(['+abs'])).toEqual({ relative: false, text: ['ts'] })
+    })
+
+    it('should be read once when it is named too', async () => {
+      await search('+default', '-I')
+      expect(started.printSearch.mock.calls[0][1]).toEqual({ relative: true, text: ['ts'] })
+      await search('+default')
+      expect(typed()).toBe('')
+      const { parse } = started.interactiveSearch.mock.calls[0][2]
+      expect(parse(['+default'])).toEqual({ relative: true, text: ['ts'] })
+    })
+
+    it('should be nothing when it is empty or only whitespace', async () => {
+      for (const line of ['', '  ']) {
+        fs.outputJsonSync(CONFIG_FILEPATH, { presets: { default: line } })
+        started.printSearch.mockReset()
+        await search('+default', '-I')
+        expect(started.printSearch.mock.calls[0][1]).toEqual({})
+      }
+    })
+  })
+
+  describe('--save-preset', () => {
+    const saved = () => {
+      return fs.readJsonSync(CONFIG_FILEPATH).presets
+    }
+    beforeEach(() => {
+      fs.outputJsonSync(CONFIG_FILEPATH, { presets: { default: '-R', docs: '-f docs', tests: '-t js' } })
+      vi.spyOn(console, 'log').mockImplementation(() => {})
+    })
+    afterEach(() => {
+      return vi.restoreAllMocks()
+    })
+
+    it('should save the words as they are typed in place of the preset of the name, and search nothing', async () => {
+      await search('--filepath', '**/*.test.ts', '--save-preset', 'tests')
+      expect(saved().tests).toBe('--filepath **/*.test.ts')
+      expect(console.log).toHaveBeenCalledWith('Saved the preset tests: --filepath **/*.test.ts')
+      expect(started.interactiveSearch).not.toHaveBeenCalled()
+      expect(started.printSearch).not.toHaveBeenCalled()
+    })
+
+    it('should not save itself, however it is written', async () => {
+      await search('--save-preset=a', '-R')
+      await search('-c', '--savePreset', 'b')
+      expect(saved()).toMatchObject({ a: '-R', b: '-c' })
+    })
+
+    it('should save what the presets named say in their place, and not the preset default', async () => {
+      await search('+docs', '-t', 'x', '--save-preset', 'x')
+      expect(saved().x).toBe('-f docs -t x')
+    })
+
+    it('should save what default says when it is named, so that it can be added to', async () => {
+      fs.outputJsonSync(CONFIG_FILEPATH, { presets: { default: '-R -t ts' } })
+      await search('+default', '-f', 'ts', '--save-preset', 'default')
+      expect(saved().default).toBe('-R -t ts -f ts')
+    })
+
+    it('should replace a preset that cannot be read', async () => {
+      fs.outputJsonSync(CONFIG_FILEPATH, { presets: { bad: 'word' } })
+      await search('-R', '--save-preset', 'bad')
+      expect(saved().bad).toBe('-R')
+    })
+
+    it('should save nothing for a name or words that cannot be saved', async () => {
+      const refused = [
+        ['--save-preset', '+a'],
+        ['--save-preset', 'a', '-I'],
+        ['--save-preset', 'a', '-l'],
+        ['+nosuch', '--save-preset', 'a'],
+      ]
+      for (const words of refused) {
+        await expect(search(...words), words.join(' ')).rejects.toThrow()
+      }
+      expect(Object.keys(saved())).toEqual(['default', 'docs', 'tests'])
+    })
   })
 
   describe('at a git root', () => {

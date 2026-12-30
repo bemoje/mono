@@ -377,4 +377,53 @@ describe(Command.name, () => {
       expect(parent.commands).toEqual({})
     })
   })
+
+  describe(Command.prototype.setDefaultCommand.name, () => {
+    const app = () => {
+      return new Command('app')
+        .setVersion('1.0.0')
+        .addCommand('s | search', (cmd) => {
+          return cmd
+            .addArgument('[words...]')
+            .addOption('-c, --cwd [dir]')
+            .addOption('-t, --text [text]')
+            .setAction((words, opts) => {
+              return { words, opts }
+            })
+        })
+        .addCommand('i | index', (cmd) => {
+          return cmd.setAction(() => {
+            return 'indexed'
+          })
+        })
+        .setDefaultCommand('search')
+    }
+
+    it('should run a command line that names no subcommand by it', async () => {
+      expect(app().parseArgv(['a', 'b']).name).toBe('search')
+      expect(app().parseArgv([]).name).toBe('search')
+      expect(await app().parseArgv(['a', '-t', 'x']).execute()).toEqual({ words: ['a'], opts: { text: 'x' } })
+    })
+
+    it('should leave one that names a subcommand to it, read by the options of the default', () => {
+      expect(app().parseArgv(['index']).name).toBe('index')
+      expect(app().parseArgv(['s', 'index']).args).toEqual([['index']])
+      expect(app().parseArgv(['-c', 'index']).opts).toMatchObject({ cwd: 'index' })
+    })
+
+    it('should keep --help and --version for the command itself', () => {
+      for (const words of [['--help'], ['a', '-h'], ['-t', 'x', '--version']]) {
+        expect(app().parseArgv(words).name, words.join(' ')).toBe('app')
+      }
+      expect(app().parseArgv(['search', '--help']).name).toBe('search')
+      // the value of an option of the default, not flags
+      expect(app().parseArgv(['-th']).name).toBe('search')
+    })
+
+    it('should refuse what is no subcommand', () => {
+      expect(() => {
+        return new Command('app').setDefaultCommand('nosuch')
+      }).toThrow('Cannot make "nosuch" the default of "app" because it is no subcommand of it.')
+    })
+  })
 })

@@ -1044,4 +1044,29 @@ describe(Help.name, () => {
       ).toEqual(['v', 'o'])
     })
   })
+
+  describe('a command with a default subcommand', () => {
+    const app = new Command('app')
+      .setSummary('An app.')
+      .addCommand('search', (cmd) => {
+        return cmd
+          .setHidden()
+          .setSummary('Search.')
+          .addArgument('[words...]', { description: 'What to look for.' })
+          .addOption('-t, --text', { description: 'In the text.' })
+          .addExample('foo', 'Look for foo.')
+      })
+      .addCommand('index')
+      .setDefaultCommand('search')
+
+    it('should list what the default takes, as what the command takes', () => {
+      const help = app.renderHelp({ noColor: true })
+      expect(help).toContain('Usage app [cmd] [opts] [words...]')
+      expect(help).toContain('An app.\n\nSearch.')
+      expect(help).toContain('What to look for.')
+      expect(help).toContain('-t, --text')
+      expect(help).toContain('app foo')
+      expect(help).not.toContain('app search')
+    })
+  })
 })

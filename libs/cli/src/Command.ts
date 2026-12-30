@@ -44,6 +44,7 @@ import { createOption } from './lib/internal/createOption'
 import { filter } from '@bemoje/iter/filter'
 import { findCommand } from './findCommand'
 import { findCommandLineErrors } from './lib/internal/findCommandLineErrors'
+import { findDefaultCommand } from './lib/internal/findDefaultCommand'
 import { findFirstArgumentIndex } from './lib/internal/findFirstArgumentIndex'
 import { findOption } from './findOption'
 import { findOptionAction } from './lib/internal/findOptionAction'
@@ -191,6 +192,8 @@ export class Command<
   examples: Example[]
   hidden?: boolean
   group?: string
+  /** the name of the subcommand that runs a command line which names none */
+  defaultCommand?: string
   /** whether the first option this command does not know begins its arguments */
   unknownOptionsAsArguments?: boolean
   /** whether the first argument ends the options of this command */
@@ -344,6 +347,19 @@ export class Command<
   /** sets whether command is hidden from help */
   setHidden(hidden: boolean | undefined = true): this {
     this.hidden = hidden
+    return this
+  }
+
+  /**
+   * run a command line that names no subcommand by one of them, as if it were named: what that one takes, this command
+   * takes too, and its help lists the arguments, options, description and examples of that one. `--help` and
+   * `--version` stay this command's. The subcommand is one that is added already.
+   */
+  setDefaultCommand(name: keyof Subs & string): this {
+    if (!Object.hasOwn(this.commands, name)) {
+      throw new Error(`Cannot make "${name}" the default of "${this.name}" because it is no subcommand of it.`)
+    }
+    this.defaultCommand = name
     return this
   }
 
@@ -617,13 +633,16 @@ export class Command<
 
   /**
    * parses command-line arguments with subcommand support and type-safe validation: a word that names a subcommand
-   * gives the rest to it. Nothing runs until the result is executed.
+   * gives the rest to it, and without one the default subcommand, if there is one, gets them all. Nothing runs until
+   * the result is executed.
    */
   parseArgv(
     words: string[] = process.argv.slice(2)
   ): ParseArgvResult<Arguments, Options & O, SubCommands, ActionResult<Subs, R>> {
     type Result = ParseArgvResult<Arguments, Options & O, SubCommands, ActionResult<Subs, R>>
-    const subIndex = findSubcommandIndex(this, words)
+    const defaultSub = findDefaultCommand(this)
+    // the words are read as the command that would take them reads them
+    const subIndex = findSubcommandIndex(this, words, defaultSub)
     if (subIndex !== -1) {
       // there is one: the index is of a word that names it
       const sub = findCommand(this, words[subIndex])!
@@ -631,6 +650,11 @@ export class Command<
         return i !== subIndex
       })
       return sub.parseArgv(wordsOfSub) as unknown as Result
+    }
+    const byDefault = defaultSub?.parseArgv(words)
+    // an option with an action that this command has too, as --help, is its own
+    if (byDefault && !findOption(this, byDefault.optionAction?.name ?? '')) {
+      return byDefault as unknown as Result
     }
 
     const argv = this.markEndOfOptions(words)

@@ -22,6 +22,10 @@ export interface IHelp {
   /** whether a line too long for the help is wrapped onto the next, or cut to fit, ending in ` ...`; default `'wrap'` */
   truncateOrWrap: 'truncate' | 'wrap'
   /**
+   * Get the command whose arguments and options the command takes: its default subcommand, else itself.
+   */
+  takingCommand(): ICommand
+  /**
    * Get an array of the visible subcommands.
    */
   visibleCommands(cmd?: ICommand): ICommand[]

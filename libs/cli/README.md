@@ -286,6 +286,15 @@ new Command('app').addCommand('install', (cmd) => cmd.setAliases('i', 'add'))
 new Command('app').addCommand('i | add | install') // the same: the aliases, each before a |, then the name
 ```
 
+**A default subcommand** runs a command line that names no subcommand, as if it were named: `app src` runs `app search src`. The help of the parent lists its arguments, options, description and examples, and `--help` and `--version` stay the parent's.
+
+```ts
+new Command('app')
+  .addCommand('search', (cmd) => cmd.addArgument('[words...]').setHidden())
+  .addCommand('index')
+  .setDefaultCommand('search')
+```
+
 **A command made elsewhere** can be given to `.addCommand()` in place of the callback. It gets the name given, and is then as one made there: it inherits `--help` in place of its own.
 
 ```ts

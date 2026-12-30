@@ -27,13 +27,13 @@ const DEFAULT_PATH_ROWS = 20
 const MIN_PATH_ROWS = 5
 const ROWS_WITHOUT_PATHS = 8
 
-// The options of `bfind files`, as the prompt takes them
+// The options of a search, as the prompt takes them
 type CommandOptions = {
   /** reads the words typed as the options: `key1 key2 -f someMethodName` */
   parse: (words: string[]) => SearchOptions
   /** lists them with their descriptions, in lines of at most `width` */
   help: (width: number) => string
-  /** the words of the command line of `bfind files` that searches for the words typed */
+  /** the words of the command line of bfind that searches for the words typed */
   commandLine: (words: string[]) => string[]
 }
 
@@ -45,7 +45,7 @@ type EnterActions = { asks: boolean; actions: SearchAction[] }
  * Searches as the user types, in a prompt where any number of the paths found can be selected. Enter does the actions
  * of `-a` with those selected, or else the default ones of the config; when those say to ask, or cannot be done with
  * so many files, it asks what to do with them chosen already, as ctrl+o always does. What is typed is read as the
- * options of `bfind files`. It starts with `initialInput` typed, and shows at most as many paths as the config says
+ * options of a search. It starts with `initialInput` typed, and shows at most as many paths as the config says
  * (all when that is zero). The contents of the files (`-t`) are searched in the background: the matches show as they
  * are found, and until the first are, what was found before stays. The index is built in the background when there
  * is none or it is outdated, and what is typed is then searched anew.
@@ -81,7 +81,7 @@ export async function interactiveSearch(
 
   const prompt: AutocompleteMultiselectPrompt<string> = new AutocompleteMultiselectPrompt<string>({
     message: 'Search files',
-    placeholder: 'Type to search... (the options of bfind files work too: end with ? to see them)',
+    placeholder: 'Type to search... (the options of bfind work too: end with ? to see them)',
     initialUserInput: initialInput,
     history: readSearchHistory(),
     maxItems: pathRows(),

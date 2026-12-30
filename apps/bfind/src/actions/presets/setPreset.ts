@@ -8,7 +8,7 @@ import { parseSearchInput } from '../search/prompt/parseSearchInput'
 import { writePreset } from './writePreset'
 
 /**
- * Saves the words of a command line of `bfind files` as the preset of the name: as they are, unless a preset reads
+ * Saves the words of a command line of a search as the preset of the name: as they are, unless a preset reads
  * them otherwise than the command line does, as `-tfoo`. Then each option is written as a word of its own. Throws for
  * what the command line would refuse.
  */

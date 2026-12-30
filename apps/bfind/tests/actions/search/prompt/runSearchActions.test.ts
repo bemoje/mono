@@ -86,19 +86,19 @@ describe(runSearchActions.name, () => {
 
   it('should copy the command that searches for what was typed, and say it', async () => {
     await runSearchActions(['copyCommand'], ['/a/b.ts'], ['docs', '-f', 'src', 'index.ts', '-t', 'useMemo'])
-    const command = 'bfind f docs -f src index.ts -t useMemo'
+    const command = 'bfind docs -f src index.ts -t useMemo'
     expect(done.steps).toEqual([`copied: ${command}`, `printed: Copied the command: ${command} to the clipboard.`])
   })
 
   it('should quote a word of the command that a shell would read otherwise, as a POSIX shell takes it', async () => {
     await runSearchActions(['copyCommand'], [], ['-f', 'a|b', '*.ts', `it's`, 'C:/x-y_z@1%+=,.ts'])
-    expect(done.steps[0]).toBe(`copied: bfind f -f 'a|b' '*.ts' 'it'\\''s' C:/x-y_z@1%+=,.ts`)
+    expect(done.steps[0]).toBe(`copied: bfind -f 'a|b' '*.ts' 'it'\\''s' C:/x-y_z@1%+=,.ts`)
   })
 
   it('should double a single quote in a quoted word on Windows', async () => {
     done.isWindows = true
     await runSearchActions(['copyCommand'], [], ['-f', `it's`])
-    expect(done.steps[0]).toBe(`copied: bfind f -f 'it''s'`)
+    expect(done.steps[0]).toBe(`copied: bfind -f 'it''s'`)
   })
 
   it('should open the files in the editor, and with the app of their type', async () => {
@@ -114,8 +114,8 @@ describe(runSearchActions.name, () => {
       'printed: /a.ts',
       'copied: /a.ts',
       'printed: Copied 1 path to the clipboard.',
-      'copied: bfind f -f src',
-      'printed: Copied the command: bfind f -f src to the clipboard.',
+      'copied: bfind -f src',
+      'printed: Copied the command: bfind -f src to the clipboard.',
       'in editor: /a.ts',
       'with app: /a.ts',
     ])

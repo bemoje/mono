@@ -13,6 +13,9 @@ import { toError } from '@bemoje/fn/toError'
  */
 export const PRESET_MARK = '+'
 
+// The preset that every search starts from
+const DEFAULT_PRESET = 'default'
+
 // Written as an option, alone or with a value: -x, --long, --long=value
 const OPTION_LIKE = /^(?:-[a-z]|--[a-z][\w-]*)(?:=.*)?$/i
 
@@ -23,7 +26,7 @@ const CONTROL_CHARACTER = /\p{Cc}/u
 export type TypedPresets = { presets: string[]; others: string[] }
 
 /**
- * The presets of the config, by name: options of `bfind files` with their values, as they are typed in the prompt
+ * The presets of the config, by name: options of a search with their values, as they are typed in the prompt
  * (`-f docs -e md`), which are typed before what is given, as `--last` types what was searched last. A preset is typed
  * as its name after a plus sign: `+docs`.
  */
@@ -60,8 +63,23 @@ export class Presets {
    * the other words, wherever it is typed: what is typed wins over what it says.
    */
   optionsOf(words: readonly string[]): SearchOptions {
-    const typed = this.splitTyped(words)
-    return parseSearchInput(this.options, this.wordsOf(typed.presets), typed.others)
+    return parseSearchInput(this.options, ...this.wordListsOf(words))
+  }
+
+  /**
+   * The options of a search for the words: those they say, after those of the preset `default`, which every search
+   * loads first, so that what is typed wins over it.
+   */
+  searchOptionsOf(words: readonly string[]): SearchOptions {
+    const byDefault = splitWords(this.textByName[DEFAULT_PRESET] ?? '')
+    return parseSearchInput(this.options, byDefault, ...this.wordListsOf(this.withoutDefault(words)))
+  }
+
+  /** The words without `+default` where the config has that preset: a search loads it already. */
+  withoutDefault(words: readonly string[]): string[] {
+    return words.filter((word) => {
+      return this.nameOf(word) !== DEFAULT_PRESET
+    })
   }
 
   /**
@@ -88,6 +106,12 @@ export class Presets {
       side.push(word)
     }
     return typed
+  }
+
+  // Those of the presets typed, then the others
+  private wordListsOf(words: readonly string[]): string[][] {
+    const typed = this.splitTyped(words)
+    return [this.wordsOf(typed.presets), typed.others]
   }
 
   private readableWords(name: string, line: string): string[] {

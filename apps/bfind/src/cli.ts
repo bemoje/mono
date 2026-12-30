@@ -33,9 +33,12 @@ export const cli = new Command('bfind')
     description: 'Show the stack trace of an error.',
   })
 
+  // The search: also what bfind does without a command, which the name is from
+  // before
   .addCommand('f | files', (cmd) => {
     return (
       addSearchOptions(cmd)
+        .setHidden()
         .setSummary(
           'Search files, in a prompt that searches as you type: the options fill in what it starts with.'
         )
@@ -55,7 +58,8 @@ export const cli = new Command('bfind')
           'typed \\/x/i in Git Bash. ^ and $ are the ends of a line; \\s for a space.',
           '',
           'Presets of the config are typed as +<name>, in the prompt too. Their options',
-          'go before the others, as -l types what was searched last.',
+          'go before the others, as -l types what was searched last. The preset default',
+          'is part of every search, before all else.',
           '-a: what enter does without asking, in place of defaultActions of the config.',
           '-I: a path a line, for a pipe. Exit code 1 when none is found.'
         )
@@ -72,6 +76,9 @@ export const cli = new Command('bfind')
         .addOption('-l, --last', {
           description: 'Start with the last search.',
         })
+        .addOption('--save-preset [name]', {
+          description: 'Save as a preset; no search.',
+        })
         .setAction(startSearch, { onlyCtx: true })
 
         .addExample('-f src index.ts', 'Both words anywhere in the path.')
@@ -79,6 +86,7 @@ export const cli = new Command('bfind')
         .addExample("-f src '!test'", "No 'test' in the path.")
         .addExample("-t useEffect '/usememo/i'", 'Both in the content; /i: any case.')
         .addExample('+docs -t foo', 'With the options of preset docs.')
+        .addExample("-f '**/*.test.ts' --save-preset tests", 'Save it as preset tests.')
     )
   })
 
@@ -97,7 +105,7 @@ export const cli = new Command('bfind')
   .addCommand('p | presets', (cmd) => {
     return (
       cmd
-        .setSummary('The presets of bfind files: list them, or set or remove one.')
+        .setSummary('The presets of a search: list them, or set or remove one.')
         // A command with subcommands has no action: without one, this lists
         .use((ctx, next) => {
           return ctx.name === 'presets' ? printPresets() : next()
@@ -108,14 +116,14 @@ export const cli = new Command('bfind')
               .setSummary('Save the words as a preset, in place of one of that name.')
               .addArgument('<name>', { description: 'What it is typed with, after a +.' })
               .addArgument('<words...>', {
-                description: 'Options of bfind files and their values, as they are typed there.',
+                description: 'Options of a search and their values, as they are typed there.',
               })
               // The words are options of another command
               .setFirstArgumentEndsOptions()
               .setAction((name, words) => {
                 setPreset(name, words)
               })
-              .addExample("docs --text '/\\bfoo\\b/i' -e md", 'Then: bfind files +docs')
+              .addExample("docs --text '/\\bfoo\\b/i' -e md", 'Then: bfind +docs')
           )
         })
         .addCommand('r | remove', (sub) => {
@@ -142,7 +150,9 @@ export const cli = new Command('bfind')
       })
   )
 
-// As `bfind files` takes them, as +docs. None also for a config that cannot be
+  .setDefaultCommand('files')
+
+// As a search takes them, as +docs. None also for a config that cannot be
 // read: the search says why, and `bfind config` can still mend it
 function getPresetChoices(): string[] | undefined {
   try {

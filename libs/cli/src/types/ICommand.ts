@@ -25,6 +25,8 @@ export interface ICommand {
   hidden?: boolean
   /** the group it is listed under in the help of its parent */
   group?: string
+  /** the name of the subcommand that runs a command line which names none */
+  defaultCommand?: string
   /** its positional arguments */
   arguments: Argument[]
   /** the options added to it, without those it inherits */

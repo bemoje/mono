@@ -2,7 +2,7 @@ import type { Command } from '@bemoje/cli/Command'
 import { SEARCH_ACTIONS } from './prompt/SearchAction'
 
 /**
- * Adds the options of `bfind files` that say what is searched and what is done with what is found: those that the
+ * Adds the options of a search that say what is searched and what is done with what is found: those that the
  * prompt and a preset take too.
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- whatever the command has already

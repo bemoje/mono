@@ -7,6 +7,7 @@ import type { HelpSettings } from './types/HelpSettings'
 import type { ICommand } from './types/ICommand'
 import type { IHelp } from './types/IHelp'
 import type { Option } from './types/Option'
+import { findDefaultCommand } from './lib/internal/findDefaultCommand'
 import { getCommandOptions } from './getCommandOptions'
 import { namesFromRoot } from './lib/internal/namesFromRoot'
 import { setPropertyAttributes } from '@bemoje/object/setPropertyAttributes'
@@ -60,6 +61,11 @@ export class Help implements IHelp {
   setSettings(settings: HelpSettings): this {
     Object.assign(this, settings)
     return this
+  }
+
+  /** the command whose arguments and options the command takes: its default subcommand, else itself */
+  takingCommand(): ICommand {
+    return findDefaultCommand(this.cmd) ?? this.cmd
   }
 
   visibleCommands(cmd: ICommand = this.cmd): ICommand[] {
@@ -128,7 +134,7 @@ export class Help implements IHelp {
   }
 
   visibleOptions(): Option[] {
-    const visible = getCommandOptions(this.cmd).filter((option: Option) => {
+    const visible = getCommandOptions(this.takingCommand()).filter((option: Option) => {
       return !option.hidden
     })
     if (this.sortOptions) {
@@ -138,7 +144,7 @@ export class Help implements IHelp {
   }
 
   visibleArguments(): Argument[] {
-    return this.cmd.arguments.slice()
+    return this.takingCommand().arguments.slice()
   }
 
   subcommandTerm(sub: ICommand): string {
@@ -206,10 +212,11 @@ export class Help implements IHelp {
 
   commandUsage(): string {
     const { cmd } = this
+    const taking = this.takingCommand()
     const parts = [
       ...(Object.keys(cmd.commands).length ? [this.usageDisplaySubcommandAs] : []),
-      ...(getCommandOptions(cmd).length ? [this.usageDisplayOptionsAs] : []),
-      ...cmd.arguments.map(usageOf),
+      ...(getCommandOptions(taking).length ? [this.usageDisplayOptionsAs] : []),
+      ...taking.arguments.map(usageOf),
     ]
     return `${namesFromRoot(cmd).join(' ')} ${parts.join(' ')}`.trim()
   }
@@ -217,14 +224,18 @@ export class Help implements IHelp {
   commandDescription(): string {
     const { aliases, summary, description } = this.cmd
     const aliasesLine = aliases.length ? `Aliases: ${aliases.join(', ')}\n\n` : ''
-    return aliasesLine + [summary, description].filter(Boolean).join('\n\n')
+    const byDefault = findDefaultCommand(this.cmd)
+    const parts = [summary, description, byDefault?.summary, byDefault?.description]
+    return aliasesLine + parts.filter(Boolean).join('\n\n')
   }
 
   commandExamples(cmd: ICommand = this.cmd): Example[] {
     const names = namesFromRoot(cmd)
-    const own = cmd.examples.map(([commandLine, description]): Example => {
-      return [[...names, commandLine].filter(Boolean).join(' '), description]
-    })
+    const own = [...cmd.examples, ...(findDefaultCommand(cmd)?.examples ?? [])].map(
+      ([commandLine, description]): Example => {
+        return [[...names, commandLine].filter(Boolean).join(' '), description]
+      }
+    )
     return [
       ...own,
       ...this.visibleCommands(cmd).flatMap((sub) => {
@@ -447,7 +458,7 @@ export class Help implements IHelp {
       '',
       ...descriptionLines(this),
       ...argumentLines(this, termWidth),
-      ...optionLines(this, this.cmd, termWidth),
+      ...optionLines(this, this.takingCommand(), termWidth),
       ...commandLines(this, this.cmd, termWidth),
       ...exampleLines(this),
     ].join('\n')

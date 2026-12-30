@@ -1,4 +1,4 @@
-/** The options of `bfind files`, as what is typed in its prompt gives them. */
+/** The options of a search, as what is typed in its prompt gives them. */
 export type SearchOptions = {
   /**
    * globs that each must match the path of a file: one without wildcards is found anywhere in it, and none with `!`

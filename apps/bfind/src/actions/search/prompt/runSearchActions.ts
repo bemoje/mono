@@ -27,7 +27,7 @@ const RUNNERS: Record<SearchAction, (selection: Selection) => Promise<void> | vo
 
 /**
  * Does the actions with the files selected in the prompt of the search. `commandLine` is the words of the command
- * line of `bfind files` that searches for what was typed.
+ * line of bfind that searches for what was typed.
  */
 export async function runSearchActions(
   actions: SearchAction[],
@@ -53,7 +53,7 @@ async function copyPaths({ fspaths }: Selection): Promise<void> {
 }
 
 async function copyCommand({ commandLine }: Selection): Promise<void> {
-  const command = ['bfind', 'f', ...commandLine.map(quoteForShell)].join(' ')
+  const command = ['bfind', ...commandLine.map(quoteForShell)].join(' ')
   await copyToClipboard(command, `the command: ${command}`)
 }
 
