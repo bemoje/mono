@@ -66,8 +66,30 @@ export function agentsOf(
   handle: string,
   lastSignOfLife: LastSignOfLife = noSignOfLife
 ): AgentStatus[] {
+  return agentsJoined(events, lastSignOfLife, (join) => {
+    return join.work === handle || join.task === handle
+  })
+}
+
+/** The agents of no work and no task, lookups: as those of a work, each with its description for a role. */
+export function agentsOfNoWork(
+  events: readonly WrittenEvent[],
+  lastSignOfLife: LastSignOfLife = noSignOfLife
+): AgentStatus[] {
+  return agentsJoined(events, lastSignOfLife, (join) => {
+    return join.work === undefined && join.task === undefined
+  })
+}
+
+type Join = Extract<WrittenEvent, { readonly type: 'agent-joined' }>
+
+function agentsJoined(
+  events: readonly WrittenEvent[],
+  lastSignOfLife: LastSignOfLife,
+  isAsked: (join: Join) => boolean
+): AgentStatus[] {
   return events.flatMap((event) => {
-    if (event.type !== 'agent-joined' || !event.agent || (event.work !== handle && event.task !== handle)) {
+    if (event.type !== 'agent-joined' || !event.agent || !isAsked(event)) {
       return []
     }
     // Anywhere in the events: a foreground agent's join is recorded after its

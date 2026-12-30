@@ -23,6 +23,7 @@ import type { StageEvidence } from '../works/workStage'
 import type { WorkStage } from '../works/workStage'
 import { agentStateAt } from '../agents/agentStatus'
 import { agentsOf } from '../agents/agentStatus'
+import { agentsOfNoWork } from '../agents/agentStatus'
 import { approvalOf } from '../works/ownerApprovals'
 import { branchTipCommit } from '../works/commits'
 import { commitsByHandle } from '../works/commits'
@@ -103,6 +104,8 @@ export type StatusFacts = {
   readonly works: readonly WorkStatus[]
   /** The open tasks, and those closed in the week. */
   readonly tasks: readonly TaskStatus[]
+  /** The agents of no work and no task, those that reported in the week too. */
+  readonly lookups: readonly AgentStatus[]
   /** What is queued and is no work or task yet. */
   readonly queued: readonly QueuedItem[]
   /** The specs no work was opened from yet. */
@@ -178,6 +181,7 @@ export function gatherStatus(
     tasks: week.tasks.map((task) => {
       return gatherTaskStatus(task, gathering)
     }),
+    lookups: agentsOfNoWork(week.events, gathering.lastSignOfLife),
     queued: waitingQueuedItems(week.events),
     specs: readWaitingSpecs(mainCheckout, how.run),
     staleCitations: staleCitationsOf(works, how.laws),

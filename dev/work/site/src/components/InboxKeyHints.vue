@@ -16,6 +16,12 @@ const kind = computed(() => {
   return selectedRow.value?.thing.kind
 })
 
+// An agent of a work or a task, which a key opens.
+const isOfWork = computed(() => {
+  const thing = selectedRow.value?.thing
+  return thing?.kind === 'agent' && thing.work !== ''
+})
+
 // The selected question or proposal, as the pane answers it.
 const answerable = computed(() => {
   return selectedRow.value ? answerableOf(selectedRow.value) : undefined
@@ -35,7 +41,7 @@ const isConfirming = computed(() => {
 <template>
   <CopyHint :copied="copied" :failed="copyFailed" />
   <span><KeyCap scope="list" action="next" /> <KeyCap scope="list" action="previous" /> move</span>
-  <span v-if="kind === 'agent'"><KeyCap scope="list" action="openWork" /> its work or task</span>
+  <span v-if="isOfWork"><KeyCap scope="list" action="openWork" /> its work or task</span>
   <template v-if="answerable">
     <span v-if="optionCount === 1"
       ><span class="kbd">{{ DIGITS[0] }}</span> choose</span
@@ -53,7 +59,6 @@ const isConfirming = computed(() => {
   <template v-else-if="kind === 'leftOpen'">
     <span><KeyCap scope="selectedThing" action="leftOpenDone" /> done</span>
     <span><KeyCap scope="selectedThing" action="leftOpenDropped" /> drop</span>
-    <span><KeyCap scope="selectedThing" action="leftOpenTask" /> as task</span>
     <span><KeyCap scope="selectedThing" action="leftOpenWork" /> as work</span>
   </template>
   <span v-else-if="kind === 'doubt'"><KeyCap scope="selectedThing" action="stillHolds" /> still holds</span>

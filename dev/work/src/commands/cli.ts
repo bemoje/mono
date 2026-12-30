@@ -2,6 +2,7 @@ import { Command } from '@bemoje/cli/Command'
 import { STATUS_FILE } from '../status/statusFile'
 import { SPEC_FILE_NAME } from '../works/workNames'
 import { addEventCommands } from './eventCommands'
+import { addSubtask } from './subtaskCommand'
 import { approvalPromptLines } from './approvalPromptLines'
 import { backUpDatabase } from '../database/backUpDatabase'
 import { closeWorkOrTask } from './closeCommands'
@@ -9,8 +10,10 @@ import { refreshStatus } from '../status/statusFile'
 import { makePaperDirectoryAndPath } from './workCommands'
 import { nameLinesOf } from './closeCommands'
 import { onHoldWords } from '../works/holds'
-import { openTask } from './taskCommands'
-import { openWorkFromSpec } from './workCommands'
+import { openWork } from './openCommand'
+import { giveUpWork } from './giveUpCommand'
+import { landWork } from './landCommand'
+import { subtaskModelText } from '../works/workDefinition'
 import { workNameLines } from './workCommands'
 import { dropQueued } from './queueCommands'
 import { finishGate } from './gatePassed'
@@ -20,9 +23,10 @@ import { startItem } from './startCommand'
 import { runGate } from './runGate'
 import { requireMayClose } from './closeCommands'
 import { shownNamedBy } from './closeCommands'
-import { taskNameLines } from './taskCommands'
 import { toError } from '@bemoje/fn/toError'
 import { refreshStatusAndPrintAttention } from './statusAfterCommand'
+import type { RecordingContext } from './recordingContext'
+import type { WorkOrTask } from '../works/workOrTask'
 import pkg from '../../package.json' with { type: 'json' }
 import { readLawBook } from '../laws/lawBookFile'
 import { runGit } from '../git/runGit'
@@ -32,11 +36,12 @@ import { wholeNumberOfOption } from './wholeNumberOption'
 import { writeNewSpec } from './workCommands'
 import { followGateLogs } from './gateLog'
 import { findMainCheckout } from '../git/mainCheckout'
+import { worktreePathOf } from '../git/worktrees'
 import { writeWorkingTree } from '../git/workingTree'
 
 const DEFAULT_SITE_PORT = 5917
 
-/** The command line of work: works and tasks, events, the status file, the site and the laws. */
+/** The command line of work: works, events, the status file, the site and the laws. */
 export const cli = new Command('work')
   .setVersion(pkg.version)
   .setSummary(pkg.description)
@@ -45,7 +50,7 @@ export const cli = new Command('work')
   .addCommand('spec', (cmd) => {
     return cmd
       .setSummary(
-        'Write a new spec of a work, .work/specs/<slug>.md, with the lines of its subtasks to fill in, and print its path. The owner and the lead write it; yarn work open --spec opens its work once the owner said yes.'
+        'Write a new spec of a work, .work/specs/<slug>.md, with the lines of its subtasks to fill in, and print its path. The owner and the lead write it; yarn work open --spec opens its work.'
       )
       .addOption('--title <title>', { description: 'A short title: the work is named by it.' })
       .setAction((opts) => {
@@ -56,49 +61,82 @@ export const cli = new Command('work')
   .addCommand('open', (cmd) => {
     return cmd
       .setSummary(
-        "Open a work from its spec: its subtasks must be a definition. The spec moves into the work's directory as spec.md; its names are printed."
+        "Open a work, with a worktree on a branch of its own from the local dev, installed: from a spec whose subtasks are a definition, which moves into the work's directory as spec.md; or by its title and text, which become its spec.md with one build. Its names are printed."
       )
-      .addOption('--spec <file>', {
-        description: 'The spec, as yarn work spec wrote it and the owner approved it.',
-      })
-      .setAction((opts) => {
+      .addOption('--spec [file]', { description: 'The spec, as yarn work spec wrote it.' })
+      .addOption('--title [title]', { description: 'With no spec: a short title, which the work is named by.' })
+      .addOption('--text [text]', { description: 'With no spec: what is to be done, in a few lines.' })
+      .addOption('--model [model]', { description: 'With no spec: the model of the sub agent that builds it.' })
+      .setAction(async (opts) => {
         const context = recordingContextIn()
-        const work = openWorkFromSpec(context, opts.spec)
-        console.log([...workNameLines(work), `  spec: ${work.directory}/${SPEC_FILE_NAME}`].join('\n'))
+        const work = await openWork(context, opts)
+        const lines = [
+          ...workNameLines(work),
+          `  spec: ${work.directory}/${SPEC_FILE_NAME}`,
+          `  worktree: ${worktreePathOf(context.mainCheckout, work.handle)}`,
+        ]
+        console.log(lines.join('\n'))
+        refreshStatusAndPrintAttention(context.mainCheckout)
+      })
+  })
+
+  .addCommand('subtask', (cmd) => {
+    return cmd
+      .setSummary('Add a subtask to an open work, after the ones there: it is written into its spec.md.')
+      .addArgument('<work>', { description: 'The work, by any of its names.' })
+      .addOption('--add <line>', {
+        description: 'The subtask, as its line of the spec has it after the number: "<title> (<kind>, <model>)".',
+      })
+      .setAction((name, opts) => {
+        const context = recordingContextIn()
+        const { work, subtask } = addSubtask(context, name, opts.add)
+        console.log(`subtask ${subtask.n} of ${work.handle}: ${subtask.title} (${subtaskModelText(subtask)})`)
+        refreshStatusAndPrintAttention(context.mainCheckout)
+      })
+  })
+
+  .addCommand('land', (cmd) => {
+    return cmd
+      .setSummary(
+        'Land a work on dev and close it, from the main checkout: rebase its branch on dev, yarn prepush, fast-forward dev, push it, and remove the worktree and the branch, nothing forced. A work with an owner review gets dev merged in, and its pull request ready for the owner; once that is merged, run it again. One that stopped is run again, and goes on.'
+      )
+      .addArgument('<work>', { description: 'The work, by any of its names.' })
+      .setAction(async (name) => {
+        const context = recordingContextIn()
+        console.log(nameLinesOf(await landWork(context, name)).join('\n'))
         refreshStatusAndPrintAttention(context.mainCheckout)
       })
   })
 
   .addCommand('task', (cmd) => {
     return cmd
-      .setSummary(
-        'Open a task: a thing done right away, with no spec, of no work. Its directory is made; its names are printed.'
-      )
-      .addOption('--title <title>', { description: 'A short title: the handle is made of it, and never changes.' })
-      .setAction((opts) => {
-        const context = recordingContextIn()
-        console.log(taskNameLines(openTask(context, { title: opts.title })).join('\n'))
-        refreshStatusAndPrintAttention(context.mainCheckout)
+      .setSummary('Gone: yarn work open --title "..." --text "..." --model <model>.')
+      .addOption('--title [title]', { description: 'Taken, and not used.' })
+      .setAction(() => {
+        throw new Error('yarn work task is gone: yarn work open --title "..." --text "..." --model <model>')
       })
   })
 
   .addCommand('close', (cmd) => {
     return cmd
       .setSummary(
-        'Close a work or a task: as done, a work once every subtask of its definition is, a task once no agent of it runs and a gate passed on its newest commit; or as given up.'
+        'Close a work as given up, or as done one whose branch is gone, once every subtask of its definition is: yarn work land closes a work whose branch is there. Or an open task, once no agent of it runs and a gate passed on its newest commit.'
       )
       .addArgument('[name]', {
         description:
           'The work or task, by any of its names (a bare number names a work). Not needed when one is open.',
       })
-      .addOption('--given-up', { description: 'It was given up, not done: it closes whatever its stage.' })
-      .setAction((name, opts) => {
+      .addOption('--given-up', {
+        description:
+          'It was given up, not done: it closes whatever its stage. Its worktree and branch go too when nothing would be lost with them.',
+      })
+      .addOption('--lose-commits', {
+        description:
+          'With --given-up, once the owner agreed to lose them: its worktree and branch go with the commits that dev lacks.',
+      })
+      .setAction(async (name, opts) => {
         const context = recordingContextIn()
-        const outcome = opts.givenUp ? 'given-up' : 'done'
-        if (outcome === 'done') {
-          requireMayClose(context, name)
-        }
-        const closed = closeWorkOrTask(context, { name, outcome })
+        const closed = await closeAsAsked(context, name, opts)
         console.log(nameLinesOf(closed).join('\n'))
         refreshStatusAndPrintAttention(context.mainCheckout)
       })
@@ -135,7 +173,7 @@ export const cli = new Command('work')
       )
       .addArgument('<item>', { description: 'The held work or task, or the queued item, by any of its names.' })
       .addOption('--as [work-or-task]', {
-        description: 'Of a queued item: the open work or task it became. It closes with that one.',
+        description: 'Of a queued item: the open work it became. It closes with that one.',
       })
       .setAction((item, opts) => {
         const context = recordingContextIn()
@@ -307,3 +345,18 @@ export const cli = new Command('work')
         console.log(written.join('\n'))
       })
   })
+
+async function closeAsAsked(
+  context: RecordingContext,
+  name: string | undefined,
+  opts: { readonly givenUp?: boolean; readonly loseCommits?: boolean }
+): Promise<WorkOrTask> {
+  if (opts.givenUp) {
+    return await giveUpWork(context, { name, losesCommits: Boolean(opts.loseCommits) })
+  }
+  if (opts.loseCommits) {
+    throw new Error('--lose-commits goes with --given-up')
+  }
+  requireMayClose(context, name)
+  return closeWorkOrTask(context, { name, outcome: 'done' })
+}

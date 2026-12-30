@@ -54,7 +54,7 @@ function startOrTieQueued(context: RecordingContext, item: QueuedItem, as: strin
   return [
     `${item.handle}: ${item.title}. Act on its start words now:`,
     `  ${item.start}`,
-    `Once its work or task is open: yarn work start ${item.handle} --as <its handle>. When it becomes neither: yarn work drop ${item.handle}`,
+    `Once its work is open: yarn work start ${item.handle} --as <its handle>. When it becomes none: yarn work drop ${item.handle}`,
   ]
 }
 

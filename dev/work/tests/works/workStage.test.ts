@@ -77,7 +77,7 @@ describe(workStage.name, () => {
     expect(workStage(evidenceOf(specOf(1), { isClosed: true })).kind).toBe('closed')
     expect(workStage(evidenceOf('', { reading: undefined }))).toEqual({
       kind: 'no-definition',
-      problems: ['it has no spec.md: yarn work open --spec moves its spec there'],
+      problems: ['it has no spec.md: yarn work open puts its spec there'],
     })
     expect(workStage(evidenceOf('### Subtask 1: A (build)'))).toMatchObject({ kind: 'no-definition' })
   })
@@ -138,7 +138,7 @@ describe(workStage.name, () => {
       subtask: { n: 3, kind: 'gate' },
     })
     const passed = eventOf('gate-passed', LATE, { gate: 'prepush', head: 'c2' })
-    expect(workStage(evidenceOf(noTests, { commits: reviewed, events: [passed] })).kind).toBe('ready-to-close')
+    expect(workStage(evidenceOf(noTests, { commits: reviewed, events: [passed] })).kind).toBe('ready-to-land')
 
     const withOwner = specOf(1, { owner: true, noTests: true })
     const approved = [asked('q-1', 8), settled('q-1', 'yes')]
@@ -156,7 +156,13 @@ describe(workStage.name, () => {
     expect(workStage(evidenceOf(specOf(1))).kind).toBe('subtask')
   })
 
+  it.todo(
+    'should be at a subtask added later once the ones before it are done, with no plan owed for a second build'
+  )
+
   describe('at its gate', () => {
+    it.todo('should keep a gate as done when a subtask after it commits')
+
     const AFTER = '2026-12-01T13:00:00.000Z'
     const passOn = (head: string, at: string) => {
       return eventOf('gate-passed', at, { gate: 'prepush', head })
@@ -171,7 +177,7 @@ describe(workStage.name, () => {
 
     it('should count a gate as done only by a pass after the subtask before it', () => {
       expect(stageAtGate(newestFirst, passOn('c3', EARLY))).toBe('subtask')
-      expect(stageAtGate(newestFirst, passOn('c3', AFTER))).toBe('ready-to-close')
+      expect(stageAtGate(newestFirst, passOn('c3', AFTER))).toBe('ready-to-land')
     })
 
     it('should count a gate as done only by a pass on the tree of the newest commit, saying which that is', () => {
@@ -179,7 +185,7 @@ describe(workStage.name, () => {
         return workStage(evidenceOf(specOf(1), { commits: newestFirst, events: [passOnTree(tree)] }))
       }
       expect(stageOf('tree of c2')).toMatchObject({ subtask: { kind: 'gate' }, newest: 'c3' })
-      expect(stageOf('tree of c3').kind).toBe('ready-to-close')
+      expect(stageOf('tree of c3').kind).toBe('ready-to-land')
     })
 
     it('should go by the tip of the branch, there or merged, whatever other commit of the work is newer or gated', () => {
@@ -190,10 +196,10 @@ describe(workStage.name, () => {
       }
       for (const tips of [{ tip }, { mergedTip: tip }]) {
         expect(kindWith(tips, passOnTree('tree of c3'))).toBe('subtask')
-        expect(kindWith(tips, passOnTree('tree of u4'))).toBe('ready-to-close')
+        expect(kindWith(tips, passOnTree('tree of u4'))).toBe('ready-to-land')
       }
       const older = branchTipCommit({ sha: 'c2', tree: 'tree of c2' }, newestFirst)
-      expect(kindWith({ tip: older }, passOnTree('tree of c2'))).toBe('ready-to-close')
+      expect(kindWith({ tip: older }, passOnTree('tree of c2'))).toBe('ready-to-land')
     })
 
     it('should count a pass with no tree on the tip of the branch, and once that is gone on the newest named commit', () => {
@@ -203,8 +209,8 @@ describe(workStage.name, () => {
         return workStage(evidenceOf(specOf(1), { commits: newestFirst, events, ...tips })).kind
       }
       expect(kindWith({ tip }, 'c3')).toBe('subtask')
-      expect(kindWith({ tip }, 'u4')).toBe('ready-to-close')
-      expect(kindWith({ mergedTip: tip }, 'c3')).toBe('ready-to-close')
+      expect(kindWith({ tip }, 'u4')).toBe('ready-to-land')
+      expect(kindWith({ mergedTip: tip }, 'c3')).toBe('ready-to-land')
     })
   })
 })

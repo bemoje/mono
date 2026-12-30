@@ -21,7 +21,8 @@ import { ownerPromptText } from '../src/commands/ownerPromptText'
 import type { Question } from '../src/events/questions'
 import { storedEvent } from './helpers/fixtures'
 import { messageOf } from './helpers/assertions'
-import { openWorkFromSpec } from '../src/commands/workCommands'
+import { OPEN_HOW } from './helpers/fixtures'
+import { openWork } from '../src/commands/openCommand'
 import path from 'node:path'
 import { readEvents } from '../src/database/eventsTable'
 import { requireMayClose } from '../src/commands/closeCommands'
@@ -163,45 +164,46 @@ describe(approvalPromptLines.name, () => {
   })
 })
 
-describe(openWorkFromSpec.name, () => {
+describe(openWork.name, () => {
   const SPEC_FILE = '.work/specs/site.md'
+  const openFromSpec = () => {
+    return openWork(context(), { spec: path.join(repo.path, SPEC_FILE) }, OPEN_HOW)
+  }
 
-  it('should open a work from a valid spec and move it to spec.md', () => {
+  it('should open a work from a valid spec and move it to spec.md', async () => {
     writeFileIn(repo.path, SPEC_FILE, SPEC)
-    const work = openWorkFromSpec(context(), path.join(repo.path, SPEC_FILE))
+    const work = await openFromSpec()
     expect(work).toMatchObject({ handle: 'w-1-site', title: 'site' })
     expect(fs.readFileSync(path.join(repo.path, work.directory, 'spec.md'), 'utf8')).toBe(SPEC)
     expect(fs.existsSync(path.join(repo.path, SPEC_FILE))).toBe(false)
   })
 
-  it('should read a spec that opens with a table of contents above its title', () => {
+  it('should read a spec that opens with a table of contents above its title', async () => {
     const contents = ['- [site](#site)', '  - [Subtask 1: A (build, opus)](#subtask-1-a-build-opus)', '']
     writeFileIn(repo.path, SPEC_FILE, [...contents, SPEC].join('\n'))
-    const work = openWorkFromSpec(context(), path.join(repo.path, SPEC_FILE))
+    const work = await openFromSpec()
     expect(work).toMatchObject({ handle: 'w-1-site', title: 'site' })
   })
 
-  it('should refuse a spec whose definition has problems, saying each, and take no number', () => {
+  it('should refuse a spec whose definition has problems, saying each, and take no number', async () => {
     writeFileIn(
       repo.path,
       SPEC_FILE,
       ['# site', '### Subtask 1: A (build, opus)', '### Subtask 3: B (tests)'].join('\n')
     )
-    const message = messageOf(openWorkFromSpec, context(), path.join(repo.path, SPEC_FILE))
-    expect(message).toContain('defines no work')
-    expect(message.split('\n- ').length).toBeGreaterThan(2)
+    await expect(openFromSpec()).rejects.toThrow(/defines no work:\n- .+\n- /)
     writeFileIn(repo.path, SPEC_FILE, SPEC)
-    expect(openWorkFromSpec(context(), path.join(repo.path, SPEC_FILE)).handle).toBe('w-1-site')
+    expect((await openFromSpec()).handle).toBe('w-1-site')
   })
 
-  it('should take the open back when the spec cannot be moved', () => {
+  it('should take the open back when the spec cannot be moved', async () => {
     writeFileIn(repo.path, SPEC_FILE, SPEC)
     vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-12-12T10:00:00Z'))
     // A directory where the spec is to go makes the move fail
     fs.mkdirSync(path.join(repo.path, directoryOfHandle('2026-12-12T10:00:00.000Z', 'w-1-site'), 'spec.md'), {
       recursive: true,
     })
-    expect(messageOf(openWorkFromSpec, context(), path.join(repo.path, SPEC_FILE))).not.toBe('')
+    await expect(openFromSpec()).rejects.toThrow()
     expect(readEvents(repo.path)).toEqual([])
     expect(fs.existsSync(path.join(repo.path, SPEC_FILE))).toBe(true)
   })

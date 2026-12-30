@@ -282,6 +282,8 @@ export type SiteFacts = {
   readonly works: readonly SiteWork[]
   /** The open tasks and those closed this week, in the order opened. */
   readonly tasks: readonly SiteTask[]
+  /** The agents of no work and no task, those that reported this week too, in the order joined. */
+  readonly lookups: readonly SiteAgent[]
   /** What is queued and is no work or task yet, in the order queued. */
   readonly queued: readonly SiteQueued[]
   readonly specs: readonly SiteSpec[]
@@ -482,6 +484,7 @@ export function siteFacts(
     tasks: facts.tasks.map((status) => {
       return siteTask(status, context)
     }),
+    lookups: withKeptTextFlags(facts.lookups, texts),
     queued: facts.queued.map((item) => {
       return { ...item, group: groupOfQueued(item) }
     }),

@@ -33,7 +33,7 @@ export type AttentionItem = {
 // How urgent each kind of item is: lower is more urgent
 const RANK_OF_KIND = {
   toStart: 0,
-  readyToClose: 1,
+  readyToLand: 1,
   unansweredReport: 1,
   endedWithoutReport: 1,
   commitWithNoSubtask: 2,
@@ -83,8 +83,8 @@ function commitsWithNoSubtaskItems(status: WorkStatus): AttentionItem[] {
 }
 
 // An open work whose subtasks are all done: what it owes on its way to be
-// closed, said once a stage
-function readyToCloseItems(status: WorkStatus): AttentionItem[] {
+// landed, said once a stage
+function readyToLandItems(status: WorkStatus): AttentionItem[] {
   const work = status.work.handle
   const isEverySubtaskDone =
     status.subtasks.length > 0 &&
@@ -98,9 +98,9 @@ function readyToCloseItems(status: WorkStatus): AttentionItem[] {
     {
       who: 'lead',
       say: `every subtask of ${work} is done and it is still open; next: ${owedNext(status.stage, work)}`,
-      key: `close:${work}:${status.stage.kind}`,
+      key: `land:${work}:${status.stage.kind}`,
       work,
-      rank: RANK_OF_KIND.readyToClose,
+      rank: RANK_OF_KIND.readyToLand,
     },
   ]
 }
@@ -342,7 +342,7 @@ export function attentionOf(facts: StatusFacts, now: number): AttentionItem[] {
   })
   const items = [
     ...openWorks.flatMap((status) => {
-      return [...commitsWithNoSubtaskItems(status), ...readyToCloseItems(status)]
+      return [...commitsWithNoSubtaskItems(status), ...readyToLandItems(status)]
     }),
     ...unansweredReportItems(facts, now),
     ...endedWithoutReportItems(facts, now),

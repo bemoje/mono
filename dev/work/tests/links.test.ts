@@ -11,7 +11,8 @@ import { makePaperDirectoryAndPath } from '../src/commands/workCommands'
 import { moveDirectoryToDone } from '../src/works/workDirectories'
 import { newEvent } from './helpers/fixtures'
 import { openTask } from '../src/commands/taskCommands'
-import { openWorkFromSpec } from '../src/commands/workCommands'
+import { OPEN_HOW } from './helpers/fixtures'
+import { openWork } from '../src/commands/openCommand'
 import path from 'node:path'
 import { readEvents } from '../src/database/eventsTable'
 import { refreshStatus } from '../src/status/statusFile'
@@ -90,25 +91,22 @@ describe('a link that leads out of the main checkout', () => {
     expect(fs.readdirSync(path.join(mainCheckout, '.work'))).not.toContainEqual(expect.stringMatching(/\.tmp$/))
   })
 
-  it('should stop a new spec, and the move of one, which stays where it is with no work opened', () => {
+  it('should stop a new spec, and the move of one, which stays where it is with no work opened', async () => {
     linkOut('.work/specs')
     expect(() => {
       return writeNewSpec(mainCheckout, 'site')
     }).toThrow(refusalOf('.work/specs'))
     fs.writeFileSync(path.join(outside, 'site.md'), SPEC)
-    expect(() => {
-      return openWorkFromSpec(context(), path.join(mainCheckout, '.work/specs/site.md'))
-    }).toThrow(refusalOf('.work/specs'))
+    const spec = path.join(mainCheckout, '.work/specs/site.md')
+    await expect(openWork(context(), { spec }, OPEN_HOW)).rejects.toThrow(refusalOf('.work/specs'))
     expect(fs.readdirSync(outside)).toEqual(['site.md'])
     expect(readEvents(mainCheckout)).toEqual([])
   })
 
-  it('should stop a spec outside the main checkout from being moved', () => {
+  it('should stop a spec outside the main checkout from being moved', async () => {
     const spec = path.join(outside, 'site.md')
     fs.writeFileSync(spec, SPEC)
-    expect(() => {
-      return openWorkFromSpec(context(), spec)
-    }).toThrow('is not inside')
+    await expect(openWork(context(), { spec }, OPEN_HOW)).rejects.toThrow('is not inside')
     expect(fs.existsSync(spec)).toBe(true)
   })
 

@@ -53,21 +53,17 @@ describe(readDefinition.name, () => {
     ).toHaveProperty('definition')
   })
 
-  it('should refuse a definition out of the order build, review, owner-review, tests, gate, browser-check', () => {
-    const reading = readDefinition(specOf('build, opus', 'tests, sonnet', 'review, opus', 'gate: yarn prepush'))
-    expect(reading).toMatchObject({
-      problems: [expect.stringContaining('the subtasks are build, tests, review, gate: yarn prepush')],
-    })
+  it('should read any kinds in any order, one subtask alone too', () => {
+    expect(readDefinition(specOf('build, opus'))).toHaveProperty('definition')
+    const reading = readDefinition(
+      specOf('tests, sonnet', 'gate: yarn prepush', 'build, opus', 'gate: yarn prepush')
+    )
+    expect(reading).toHaveProperty('definition')
   })
 
-  it('should name the tests as optional in a refusal, and refuse tests twice or after the gate', () => {
-    const reading = readDefinition(specOf('build, opus', 'gate: yarn prepush'))
-    expect(reading).toMatchObject({ problems: [expect.stringContaining('[owner-review], [tests], gate')] })
-    expect(
-      readDefinition(specOf('build, opus', 'review, opus', 'tests, sonnet', 'tests, sonnet', 'gate: yarn prepush'))
-    ).toHaveProperty('problems')
-    expect(
-      readDefinition(specOf('build, opus', 'review, opus', 'gate: yarn prepush', 'tests, sonnet'))
-    ).toHaveProperty('problems')
+  it('should refuse a gate that is not yarn prepush', () => {
+    expect(readDefinition(specOf('build, opus', 'gate: yarn precommit'))).toEqual({
+      problems: ['subtask 2: gate names "yarn precommit", not yarn prepush'],
+    })
   })
 })

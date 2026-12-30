@@ -8,24 +8,27 @@ type Fence = { readonly char: string; readonly length: number }
 
 /** The `### Subtask N: ...` lines of a Markdown text, wherever they stand but inside a fenced code block. */
 export function definitionLines(markdown: string): DefinitionLine[] {
-  return linesOutsideFences(markdown).flatMap((line) => {
-    const heading = SUBTASK_HEADING_PATTERN.exec(line)
+  return linesOutsideFences(markdown).flatMap(({ text }) => {
+    const heading = SUBTASK_HEADING_PATTERN.exec(text)
     return heading ? [{ n: Number(heading[1]), rest: heading[2] ?? '' }] : []
   })
 }
 
-// The lines of the fences themselves are left out too
-function linesOutsideFences(markdown: string): string[] {
-  const lines: string[] = []
+/**
+ * The lines of a Markdown text outside fenced code blocks, each with its index among all its lines; those of the fences
+ * themselves are left out too.
+ */
+export function linesOutsideFences(markdown: string): { readonly text: string; readonly index: number }[] {
+  const lines: { readonly text: string; readonly index: number }[] = []
   let openFence: Fence | undefined
-  for (const line of markdown.split(/\r?\n/)) {
+  for (const [index, text] of markdown.split(/\r?\n/).entries()) {
     if (openFence) {
-      openFence = closesFence(line, openFence) ? undefined : openFence
+      openFence = closesFence(text, openFence) ? undefined : openFence
       continue
     }
-    openFence = fenceOf(line)
+    openFence = fenceOf(text)
     if (!openFence) {
-      lines.push(line)
+      lines.push({ text, index })
     }
   }
   return lines

@@ -48,6 +48,7 @@ export type InboxThing =
   | { readonly kind: 'doubt'; readonly event: SiteEventOf<'law-doubted'> }
   | { readonly kind: 'breach'; readonly event: SiteEventOf<'law-broken'> }
   | { readonly kind: 'leftOpen'; readonly event: LeftOpenEvent }
+  /** An agent, with the handle of its work or task: empty for a lookup, an agent of neither. */
   | { readonly kind: 'agent'; readonly agent: SiteAgent; readonly work: string }
 
 export type InboxRow = {
@@ -55,7 +56,7 @@ export type InboxRow = {
   readonly name: string
   /**
    * What the first column says, and the copy key copies: Q21, `LAW-5`, `t-3`, the name of an agent's work or task,
-   * `1`.
+   * lookup for an agent of neither, `1`.
    */
   readonly label: string
   readonly group: InboxGroup
@@ -222,7 +223,10 @@ function leftOpenRows(facts: SiteFacts): RowDraft[] {
 }
 
 function runningRows(facts: SiteFacts, now: number): RowDraft[] {
-  return [...facts.works, ...facts.tasks]
+  const lookups = facts.lookups.flatMap((agent) => {
+    return agentStateAt(agent, now) === 'running' ? [lookupRow(agent, facts, now)] : []
+  })
+  const ofWorksAndTasks = [...facts.works, ...facts.tasks]
     .filter((item) => {
       return !item.closed
     })
@@ -231,7 +235,26 @@ function runningRows(facts: SiteFacts, now: number): RowDraft[] {
         return agentStateAt(agent, now) === 'reported' ? [] : [agentRow(agent, item, facts, now)]
       })
     })
-    .sort(byRankThenNewest)
+  return [...ofWorksAndTasks, ...lookups].sort(byRankThenNewest)
+}
+
+// An agent of no work, running: what it was sent to do, then what it does.
+function lookupRow(agent: SiteAgent, facts: SiteFacts, now: number): RowDraft {
+  const changes = agentChanges(facts, agent)
+  return {
+    name: agent.id,
+    label: 'lookup',
+    group: 'running',
+    ...AGENT_LOOK.running,
+    mark: 'dot',
+    title: agent.role,
+    detail: agentTitle(agent, facts, now),
+    ...workOfRow(undefined),
+    at: agent.lastSignAt,
+    ...(changes ? { changes } : {}),
+    rank: 0,
+    thing: { kind: 'agent', agent, work: '' },
+  }
 }
 
 // An agent is one row with its work or task: its name, its title, then what the

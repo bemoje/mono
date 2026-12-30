@@ -94,6 +94,8 @@ const FIELDS_OF_TYPE = {
   'agent-joined': { role: REQUIRED_TEXT, what: OPTIONAL_TEXT },
   'agent-reported': { did: REQUIRED_TEXT, needs: OPTIONAL_TEXT, kind: OPTIONAL_TEXT },
   'work-closed': { outcome: { kind: 'text', required: true, values: CLOSE_OUTCOMES } },
+  /** The dev of the origin has the work in it: the sha is that of the tip its branch had. */
+  'work-landed': { work: REQUIRED_TEXT, head: REQUIRED_TEXT },
   'task-closed': { task: REQUIRED_TEXT, outcome: { kind: 'text', required: true, values: CLOSE_OUTCOMES } },
   // Its question and options are required. A key written again after the spread
   // keeps the spread's place, so the command's options keep their order

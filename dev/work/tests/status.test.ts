@@ -129,12 +129,12 @@ describe(gatherStatus.name, () => {
 
   it('should count a pass on the new tip of the branch', () => {
     const [work] = gatheredWith(`${UNNAMED} ${TREE} refs/heads/${WORK}\n`, UNNAMED).works
-    expect(work?.stage.kind).toBe('ready-to-close')
+    expect(work?.stage.kind).toBe('ready-to-land')
     expect(work?.gatePasses).toHaveLength(1)
   })
 
   it('should go by the commit messages for a work with no branch', () => {
-    expect(owedWith('')).toContain('to be closed')
+    expect(owedWith('')).toContain('to be landed')
   })
 
   it('should gate a task by the commits that name it, whatever branches there are', () => {

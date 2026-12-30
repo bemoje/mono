@@ -3,15 +3,18 @@ import type { CloseOutcome } from '../events/writtenEvent'
 import type { NewEvent } from '../events/writtenEvent'
 import type { RecordingContext } from './recordingContext'
 import type { RunGit } from '../git/runGit'
+import type { Work } from '../works/works'
 import type { WorkOrTask } from '../works/workOrTask'
 import type { WorkStage } from '../works/workStage'
 import type { WrittenEvent } from '../events/writtenEvent'
 import { appendEvents } from '../database/eventsTable'
 import { gatherStatus } from '../status/gatherStatus'
+import { hasBranch } from '../git/branches'
 import { located } from '../works/workDirectories'
 import { moveDirectoryToDone } from '../works/workDirectories'
 import { namedBy } from '../works/workOrTask'
 import { owedNext } from '../works/workStage'
+import { readEvents } from '../database/eventsTable'
 import { requireOneOpenWorkOrTask } from '../works/requireOneOpenWorkOrTask'
 import { runGit } from '../git/runGit'
 import { settlementOf } from '../events/settlement'
@@ -37,8 +40,9 @@ export function requireMayClose(context: RecordingContext, name: string | undefi
 }
 
 /**
- * Why the open work or task `name` names may not close as done, and its handle; none when it may. A work may once every
- * subtask of its definition is done, a task when no agent of it runs and its newest commit has a gate pass.
+ * Why the open work or task `name` names may not close as done, and its handle; none when it may. A work whose branch is
+ * there may not: it is closed by landing. One with no branch may once every subtask of its definition is done, a task
+ * when no agent of it runs and its newest commit has a gate pass.
  *
  * @throws When `name` names no open work or task, or several.
  */
@@ -48,6 +52,9 @@ export function closeRefusalOf(
   run: RunGit = runGit
 ): { readonly handle: string; readonly why: string } | undefined {
   const { handle, kind } = requireToClose(context.events, name)
+  if (kind === 'work' && hasBranch(context.mainCheckout, handle, run)) {
+    return { handle, why: `its branch is there, and yarn work land ${handle} lands it and closes it` }
+  }
   // No laws: they decide nothing of a close, and a broken law book does not
   // stop this
   const facts = gatherStatus(context.mainCheckout, { run, laws: [] })
@@ -66,7 +73,7 @@ export function closeRefusalOf(
 }
 
 function workCloseRefusal(stage: WorkStage | undefined, handle: string): string | undefined {
-  if (stage?.kind === 'ready-to-close') {
+  if (stage?.kind === 'ready-to-land') {
     return undefined
   }
   return `it owes ${stage ? owedNext(stage, handle) : 'a definition: it is not found'}`
@@ -88,6 +95,13 @@ export function closeWorkOrTask(
   const closedAt = recordCloseAndMoveDirectory(context, item, asked)
   const closed = { closed: { at: closedAt, outcome: asked.outcome } }
   return located(context.mainCheckout, { ...item, ...closed })
+}
+
+/** Closes the open work `handle`, as above, by the events there are now. */
+export function closeWork(context: RecordingContext, handle: string, outcome: CloseOutcome): Work {
+  const now = { ...context, events: readEvents(context.mainCheckout) }
+  // The cast holds because the handle of a work names no task
+  return closeWorkOrTask(now, { name: handle, outcome }) as Work
 }
 
 // Both or neither. Gives when it was closed.

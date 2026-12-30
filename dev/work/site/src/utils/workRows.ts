@@ -122,6 +122,9 @@ const LOOK_OF_EVENT: {
   'work-closed': (event) => {
     return { pill: 'closed', tone: 'done', title: event.outcome === 'done' ? 'done' : 'given up' }
   },
+  'work-landed': () => {
+    return { pill: 'landed', tone: 'done', mark: 'dot', title: 'in the dev of the origin' }
+  },
   'task-opened': (event) => {
     return { pill: 'opened', title: event.title }
   },
