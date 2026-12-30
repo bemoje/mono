@@ -80,6 +80,9 @@ describe(parseSearchInput.name, () => {
     }
   })
 
+  it.todo('should read --option=value and -o=value as the option and its value, also one that starts with a dash')
+  it.todo('should take a flag with a value, as --relative=true, for a glob')
+
   it('should read every option of a search at once', () => {
     expect(parse('-c . -b !*.md -t x|y -e ts !.json -R p')).toEqual({
       cwd: '.',

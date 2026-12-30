@@ -77,6 +77,8 @@ describe(Presets.name, () => {
     expect(presetsOf({ docs: '', ts: '' }).typedNames()).toEqual(['+docs', '+ts'])
   })
 
+  it.todo('should throw for a preset with a control character, naming the preset and how a backslash is written')
+  it.todo('should take a value that starts with a dash in the word of its option, as --text=--foo')
   it.todo('should throw for a preset with a quote that nothing closes, naming the preset and the word')
   it.todo(
     'should throw for a word written as an option that files does not have, also after an option that takes values'

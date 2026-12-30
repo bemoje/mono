@@ -1,6 +1,7 @@
+import { JSON_BACKSLASH_HINT } from '../../constants'
 import type { Option } from '@bemoje/cli/Option'
-import { splitAtOptions } from './prompt/splitAtOptions'
-import { splitPositionals } from './prompt/splitAtOptions'
+import { positionalsOf } from './prompt/splitAtOptions'
+import { readOptionWord } from './prompt/splitAtOptions'
 import { splitWords } from '../../util/splitWords'
 import { toError } from '@bemoje/fn/toError'
 
@@ -10,8 +11,11 @@ import { toError } from '@bemoje/fn/toError'
  */
 export const PRESET_MARK = '+'
 
-// Written as an option: -x, --long, --long=value
-const OPTION_LIKE = /^(?:-[a-z]|--[a-z][\w-]*(?:=.*)?)$/i
+// Written as an option, alone or with a value: -x, --long, --long=value
+const OPTION_LIKE = /^(?:-[a-z]|--[a-z][\w-]*)(?:=.*)?$/i
+
+// JSON makes one of a backslash that is written once: \b, \n
+const CONTROL_CHARACTER = /\p{Cc}/u
 
 /** The words typed: the presets (`+docs`), and the others. */
 export type TypedPresets = { presets: string[]; others: string[] }
@@ -50,14 +54,17 @@ export class Presets {
   }
 
   /**
-   * Throws for the first preset that cannot be read: one with a quote that nothing closes, or with a word that is no
-   * option it can have nor the value of one.
+   * Throws for the first preset that cannot be read: one with a control character, with a quote that nothing closes, or
+   * with a word that is no option it can have nor the value of one.
    */
   assertValid(): void {
     for (const [name, line] of Object.entries(this.textByName)) {
       const [stray] = this.strayWords(this.readableWords(name, line))
       if (stray !== undefined) {
-        throw new Error(`The preset ${name} has ${stray}, which is no option of a search nor the value of one.`)
+        const hint = stray.startsWith('-') ? ' A value that starts with a dash is written as in --text=-x.' : ''
+        throw new Error(
+          `The preset ${name} has ${stray}, which is no option of a search nor the value of one.${hint}`
+        )
       }
     }
   }
@@ -73,6 +80,12 @@ export class Presets {
   }
 
   private readableWords(name: string, line: string): string[] {
+    const control = CONTROL_CHARACTER.exec(line)?.[0]
+    if (control) {
+      throw new Error(
+        `The preset ${name} cannot be read: it has the control character ${JSON.stringify(control)}.\n${JSON_BACKSLASH_HINT}`
+      )
+    }
     try {
       return splitWords(line)
     } catch (error) {
@@ -83,14 +96,10 @@ export class Presets {
   // First those written as an option that there is none of, which would else be
   // taken for a value of the option before them
   private strayWords(words: string[]): string[] {
-    const unknownOptions = splitAtOptions(this.options, words)
-      .flatMap(({ following }) => {
-        return following
-      })
-      .filter((word) => {
-        return OPTION_LIKE.test(word)
-      })
-    return [...unknownOptions, ...splitPositionals(this.options, words).positionals]
+    const unknownOptions = words.filter((word) => {
+      return OPTION_LIKE.test(word) && !readOptionWord(this.options, word)
+    })
+    return [...unknownOptions, ...positionalsOf(this.options, words)]
   }
 
   // The preset that a word such as +docs types, if it types one

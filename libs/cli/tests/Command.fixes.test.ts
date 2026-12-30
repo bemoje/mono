@@ -287,6 +287,8 @@ describe(`${Command.name} parsing fixes`, () => {
       expect(result.errors).toBeUndefined()
       expect(result.opts.exclude).toEqual([])
     })
+
+    it.todo('should do the same when an option, also one that is not known, or -- comes after it')
   })
 
   describe('words after --', () => {

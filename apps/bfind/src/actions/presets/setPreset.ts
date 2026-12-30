@@ -1,21 +1,30 @@
-import { PRESET_NAME_PATTERN } from '../../config'
-import { configFile } from '../../config'
-import { Presets } from '../search/Presets'
-import { getSearchOptions } from '../search/getSearchOptions'
-import { joinWords } from '../../util/joinWords'
+import { CommandLineError } from '@bemoje/cli/CommandLineError'
+import type { SearchOptions } from '../search/SearchOptions'
+import { assertNoRegexMadePath } from '../search/assertNoRegexMadePath'
+import { createSearchCommand } from '../search/createSearchCommand'
+import { isEqual } from 'es-toolkit/predicate/isEqual'
+import { optionWordsOf } from '../search/prompt/optionWordsOf'
+import { parseSearchInput } from '../search/prompt/parseSearchInput'
+import { writePreset } from './writePreset'
 
 /**
- * Saves the words as the preset of the name, in place of one of that name, and says so. Throws for a name or words
- * that the config would refuse.
+ * Saves the words of a command line of `bfind files` as the preset of the name: as they are, unless a preset reads
+ * them otherwise than the command line does, as `-tfoo`. Then each option is written as a word of its own. Throws for
+ * what the command line would refuse.
  */
-export function setPreset(name: string, words: readonly string[]): void {
-  if (!new RegExp(PRESET_NAME_PATTERN).test(name)) {
-    throw new Error(`${name} cannot name a preset: a name has no whitespace, and does not start with + or -.`)
+export function setPreset(name: string, words: string[]): void {
+  const command = createSearchCommand()
+  const { opts, errors } = command.parseArgv(words)
+  if (errors) {
+    throw new CommandLineError(errors)
   }
-  const line = joinWords(words)
-  new Presets({ [name]: line }, getSearchOptions()).assertValid()
-  configFile.update((config) => {
-    return { ...config, presets: { ...config.presets, [name]: line } }
-  })
-  console.log(`Saved the preset ${name}: ${line}`)
+  // The cast holds: the options are those the type is made of
+  const read = opts as SearchOptions
+  assertNoRegexMadePath(read)
+  const written = optionWordsOf(command.options, read)
+  const isReadTheSame = isEqual(
+    parseSearchInput(command.options, words),
+    parseSearchInput(command.options, written)
+  )
+  writePreset(name, isReadTheSame ? words : written)
 }

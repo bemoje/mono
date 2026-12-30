@@ -1,4 +1,5 @@
 import { ConfigFile } from '@bemoje/config/ConfigFile'
+import { JSON_BACKSLASH_HINT } from './constants'
 import type { Static } from '@sinclair/typebox'
 import type { TSchema } from '@sinclair/typebox'
 import fs from 'fs-extra'
@@ -6,8 +7,8 @@ import { toError } from '@bemoje/fn/toError'
 
 const BYTE_ORDER_MARK = /^\uFEFF/
 const POSITION = /at position (\d+)/
-// Where the message of the parser says where it is
-const PLACE = /,? (?:in JSON )?at position \d+.*$/s
+// Where the message of the parser says where it is, or quotes the text there
+const PLACE = /(?:,? (?:in JSON )?at position \d+|, (?:\.{3})?").*$/s
 const UNEXPECTED_TOKEN = 'Unexpected token'
 
 /** The config file of bfind: for one that is no JSON, the error says where, and what is often wrong. */
@@ -26,8 +27,7 @@ export class BfindConfigFile<Schema extends TSchema> extends ConfigFile<Schema> 
     const lines = text.slice(0, offsetOf(cause.message, text)).split('\n')
     const place = `line ${lines.length}, column ${lines[lines.length - 1].length + 1}`
     return new Error(
-      `${this.filepath} is no JSON at ${place}: ${cause.message.replace(PLACE, '')}\n` +
-        'A backslash in a JSON string is written twice (\\\\). Or save the preset with: bfind presets set <name> <words...>',
+      `${this.filepath} is no JSON at ${place}: ${cause.message.replace(PLACE, '')}\n${JSON_BACKSLASH_HINT}`,
       { cause }
     )
   }

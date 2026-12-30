@@ -174,7 +174,7 @@ describe(startSearch.name, () => {
 
   it('should type the implicit value of an option that is given none', async () => {
     await search('-c', '-R', '-f', 'src')
-    expect(typed()).toBe('-c . -R -f src ')
+    expect(typed()).toBe('-c . -f src -R ')
   })
 
   it('should not type the options that the prompt does not read', async () => {
@@ -218,6 +218,12 @@ describe(startSearch.name, () => {
 
   it.todo(
     'should keep a word with whitespace from the command line one word, without the prompt and typed in it in quotes'
+  )
+  it.todo(
+    'should read --text=one, -tone and flags given together as the option parser does, without the prompt and in it'
+  )
+  it.todo(
+    'should give the prompt a command line in which a value that starts with a dash is in the word of its option'
   )
   it.todo('should cut what was searched last as a line, without the prompt')
   it.todo('should fail for a negated regex that Git Bash made a path')

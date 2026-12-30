@@ -1,12 +1,9 @@
 import { Command } from '@bemoje/cli/Command'
 import { PRESET_MARK } from './actions/search/Presets'
 import { addSearchOptions } from './actions/search/addSearchOptions'
-import { assertNoRegexMadePath } from './actions/search/assertNoRegexMadePath'
 import { buildIndex } from './actions/buildIndex/buildIndex'
 import { configCommand } from '@bemoje/cli-config/configCommand'
 import { configFile } from './config'
-import { getSearchOptions } from './actions/search/getSearchOptions'
-import { parseSearchInput } from './actions/search/prompt/parseSearchInput'
 import pkg from '../package.json' with { type: 'json' }
 import { printConfigPaths } from './actions/config/printConfigPaths'
 import { printPresets } from './actions/presets/printPresets'
@@ -98,7 +95,6 @@ export const cli = new Command('bfind')
               // The words are options of another command
               .setFirstArgumentEndsOptions()
               .setAction((name, words) => {
-                assertNoRegexMadePath(parseSearchInput(getSearchOptions(), words))
                 setPreset(name, words)
               })
               .addExample("docs --text '/\\bfoo\\b/i' -e md", 'Then: bfind files +docs')

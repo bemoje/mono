@@ -1,21 +1,18 @@
 import type { Config } from '../../config'
 import type { ICommand } from '@bemoje/cli/ICommand'
 import type { Option } from '@bemoje/cli/Option'
-import { PATH_TERMS } from './prompt/parseSearchInput'
 import { Presets } from './Presets'
 import type { SearchOptions } from './SearchOptions'
 import { assertNoRegexMadePath } from './assertNoRegexMadePath'
 import { formatOptionsHelp } from './prompt/formatOptionsHelp'
-import { getCommandOptions } from '@bemoje/cli/getCommandOptions'
 import { interactiveSearch } from './prompt/interactiveSearch'
 import { isGitRoot } from '../../util/isGitRoot'
-import { isOptionWord } from '../../util/isOptionWord'
 import { joinWords } from '../../util/joinWords'
 import { loadConfig } from '../../loadConfig'
+import { optionWordsOf } from './prompt/optionWordsOf'
 import { parseSearchInput } from './prompt/parseSearchInput'
 import { printSearch } from './printSearch'
 import { readSearchHistory } from './prompt/searchHistory'
-import { splitPositionals } from './prompt/splitAtOptions'
 import { splitWords } from '../../util/splitWords'
 import { writeImplicitValues } from './prompt/writeImplicitValues'
 
@@ -24,7 +21,7 @@ type StartOptions = { last?: boolean; noInteractive?: boolean }
 
 const START_OPTION_NAMES: ReadonlySet<string> = new Set<keyof StartOptions>(['last', 'noInteractive'])
 
-type SearchRunContext = { cmd: ICommand; argv: string[]; opts: StartOptions }
+type SearchRunContext = { cmd: ICommand; args: [presets?: string[]]; opts: SearchOptions & StartOptions }
 
 type PromptReading = { options: Option[]; presets: Presets }
 
@@ -38,7 +35,7 @@ export async function startSearch(ctx: SearchRunContext): Promise<void> {
   const config = loadConfig()
   const options = promptOptionsOf(ctx.cmd)
   const reading: PromptReading = { options, presets: new Presets(config.presets, options) }
-  assertNoRegexMadePath(parseSearchInput(options, ctx.argv))
+  assertNoRegexMadePath(ctx.opts)
   const words = commandLineWords(ctx, reading)
   const searchedLast = ctx.opts.last ? readSearchHistory().at(-1) : undefined
   const parse = typedParser(config, reading)
@@ -83,13 +80,7 @@ function parseTyped({ options, presets }: PromptReading, words: string[]): Searc
 // go after `--filepath`, as the command line takes them
 function commandLineOf({ options, presets }: PromptReading, words: string[]): string[] {
   const typed = presets.splitTyped(words)
-  const { positionals: globs, rest } = splitPositionals(options, typed.others)
-  // there is one: the prompt reads the words without an option as its values
-  const pathOption = options.find((option) => {
-    return option.name === PATH_TERMS
-  })!
-  const pathFlag = pathOption.short ? `-${pathOption.short}` : `--${pathOption.long}`
-  return [...typed.presets, ...(globs.length ? [pathFlag, ...globs] : []), ...rest]
+  return [...typed.presets, ...optionWordsOf(options, parseSearchInput(options, typed.others))]
 }
 
 // Not the builtin ones, nor those that say how the search is started
@@ -99,20 +90,9 @@ function promptOptionsOf(cmd: ICommand): Option[] {
   })
 }
 
-// The words of the presets named, then the rest, less what the prompt does not
-// read, as --debug
-function commandLineWords({ cmd, argv }: SearchRunContext, { options, presets }: PromptReading): string[] {
-  const commandOptions = getCommandOptions(cmd)
-  const otherOptions = commandOptions.filter((option) => {
-    return !options.includes(option)
-  })
-  const isOfPrompt = (word: string) => {
-    return !otherOptions.some((option) => {
-      return isOptionWord(word, option)
-    })
-  }
-  // The presets are the words of the command line that are no option nor the
-  // value of one
-  const { positionals: typedPresets, rest } = splitPositionals(commandOptions, argv)
-  return writeImplicitValues([...presets.wordsOf(typedPresets), ...rest.filter(isOfPrompt)], options)
+// The words of the presets named, then the options given: of those, the ones
+// that the prompt reads
+function commandLineWords({ args, opts }: SearchRunContext, { options, presets }: PromptReading): string[] {
+  const [typedPresets = []] = args
+  return [...writeImplicitValues(presets.wordsOf(typedPresets), options), ...optionWordsOf(options, opts)]
 }
