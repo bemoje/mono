@@ -16,13 +16,14 @@ import { repoGlobsOf } from '../../repo/config/repoGlobsOf'
  * them selects every test.
  *
  * All as paths from the root with forward slashes.
- *
- * @param testReads - The tests that read files without importing them, and globs of those files. Default: what the
- * tests declare, read when the run started (`repoGlobsOf().testReads`).
- * @param testConfigGlobs - Globs of the files that decide the result of every test. Default: `repoGlobsOf().tests.config`.
  */
 export async function createImportGraph(
+  /**
+   * The tests that read files without importing them, and globs of those files. Default: what the tests
+   * declare, read when the run started.
+   */
   testReads: Readonly<Record<string, readonly string[]>> = repoGlobsOf().testReads,
+  /** Globs of the files that decide the result of every test. */
   testConfigGlobs: readonly string[] = repoGlobsOf().tests.config
 ): Promise<Map<string, string[]>> {
   const root = getRepoRootDirpath()

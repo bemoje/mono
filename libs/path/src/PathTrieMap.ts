@@ -4,7 +4,7 @@ import { toPathArray } from './toPathArray'
 import type * as example from '../examples/PathTrieMap.example'
 
 type PathOptions = {
-  /** Return paths as arrays of segments instead of strings. */
+  // Return paths as arrays of segments instead of strings.
   array?: boolean
 }
 
@@ -20,9 +20,9 @@ const SENTINEL = (TrieMap as typeof TrieMap & { SENTINEL: string }).SENTINEL! as
 const TrieMapOfPaths: new <V>(Token: new () => string[]) => TrieMap<string | readonly string[], V> = TrieMap
 
 /**
- * A TrieMap of paths, split as `toPathArray` does and given back joined with /, in no set order: `./a//b/../c/` is `a/c`,
- * the current folder is `.` and the root is `/`. Case is kept. Segments are taken as `toPathArray` returns them:
- * `['', 'usr']` is `/usr`.
+ * A trie of paths, given back joined with /, in no set order. Both separators split, `.` and empty segments go, and
+ * `..` takes the segment before it: `'./a//b/../c/'` is `a/c`, the current folder is `.` and the root is `/`. Case is
+ * kept. Of an array of segments, a first empty one is the root: `['', 'usr']` is `/usr`.
  *
  * @see {@link example}
  */
@@ -56,7 +56,7 @@ export class PathTrieMap<V> extends TrieMapOfPaths<V> {
 
   declare private root: TrieNode<V>
 
-  /** Makes an empty trie; `from` makes one with entries. */
+  /** Makes an empty trie; the static factory makes one with entries. */
   constructor() {
     super(Array)
   }
@@ -131,7 +131,7 @@ export class PathTrieMap<V> extends TrieMapOfPaths<V> {
     })
   }
 
-  /** The same as `keys`: each path that was set, as an array of segments with `{ array: true }`. */
+  /** The same as the keys: each path that was set, as an array of segments with `{ array: true }`. */
   override *prefixes<O extends PathOptions = { array?: false }>(options?: O): IterableIterator<PathType<O>> {
     yield* this.keys(options)
   }
@@ -152,18 +152,18 @@ export class PathTrieMap<V> extends TrieMapOfPaths<V> {
     }
   }
 
-  /** The same as `entries()`, with paths as strings. */
+  /** The entries, with paths as strings. */
   override [Symbol.iterator](): IterableIterator<[string, V]> {
     return this.entries()
   }
 
-  /** What `JSON.stringify` saves, and `from` loads. */
+  /** What JSON.stringify saves, and what loads again. */
   protected toJSON() {
     return { root: this.root, size: this.size }
   }
 }
 
-/** `toPathArray`, but throws a TypeError for a segment that is a NUL character. */
+// Also throws a TypeError for a segment that is a NUL character.
 function toSegments(path: string | readonly string[]): string[] {
   const segments = toPathArray(path)
   if (segments.includes(SENTINEL)) {
@@ -172,7 +172,6 @@ function toSegments(path: string | readonly string[]): string[] {
   return segments
 }
 
-/** Creates a function that converts segments to the appropriate path type based on the options. */
 function createToPath<O extends PathOptions>(options?: O): (segments: string | readonly string[]) => PathType<O> {
   return (
     options?.array
@@ -185,7 +184,7 @@ function createToPath<O extends PathOptions>(options?: O): (segments: string | r
   ) as (segments: string | readonly string[]) => PathType<O>
 }
 
-/** The segments as one path: `.` for none, which is the current folder, and `/` for the root. */
+// `.` for no segments, which is the current folder, and `/` for the root.
 function toPathString(segments: readonly string[]): string {
   if (segments.length === 0) {
     return '.'
@@ -194,12 +193,14 @@ function toPathString(segments: readonly string[]): string {
   return isRoot ? '/' : segments.join('/')
 }
 
-/** A node without prototype: in a plain object the segment `__proto__` leads to `Object.prototype`. */
+// Without prototype: in a plain object the segment `'__proto__'` leads to
+// Object.prototype.
 function createNode<V>(): TrieNode<V> {
   return Object.create(null) as TrieNode<V>
 }
 
-/** Adds the nodes of the path that the trie of `root` does not have, and returns the last one. */
+// Adds the nodes of the path that the trie of `root` does not have, and
+// returns the last one.
 function addNodes<V>(root: TrieNode<V>, segments: readonly string[]): TrieNode<V> {
   let node = root
   for (const segment of segments) {
@@ -208,7 +209,8 @@ function addNodes<V>(root: TrieNode<V>, segments: readonly string[]): TrieNode<V
   return node
 }
 
-/** Copies the node and all below it into nodes without prototype, and counts the values. Without recursion. */
+// Copies the node and all below it into nodes without prototype, and counts
+// the values. Without recursion.
 function copyNodes<V>(root: TrieNode<V>): { root: TrieNode<V>; size: number } {
   const rootCopy = createNode<V>()
   let size = 0

@@ -11,11 +11,9 @@ import upath from 'upath'
  *
  * Unlike `createDependencyGraph` it also reads built files (a 'dist' directory, declaration files), so it tells what
  * a published package has to list as its dependencies.
- *
- * @param filepaths - The files to read. Relative paths are resolved against `baseDir`.
- * @param baseDir - Defaults to the current working directory.
  */
 export async function getImportedPackageNames(
+  /** Relative paths are resolved against the base directory. */
   filepaths: string[],
   baseDir: string = process.cwd()
 ): Promise<string[]> {

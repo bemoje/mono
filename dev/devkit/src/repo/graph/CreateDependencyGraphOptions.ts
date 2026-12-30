@@ -1,6 +1,3 @@
-/**
- * Options of `createDependencyGraph`.
- */
 export interface CreateDependencyGraphOptions {
   /**
    * The files and directories to start from. Relative paths are resolved against the repo root.

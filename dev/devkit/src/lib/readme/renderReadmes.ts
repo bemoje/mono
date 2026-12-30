@@ -21,10 +21,12 @@ import { keysOf } from '@bemoje/iter/keysOf'
  * tags. Before Prettier formats them. What repo.config.ts says that cannot be taken (`loadRepoGlobs`) is left out of
  * the lists.
  *
- * @param commandList - The list of the commands of devkit, for its part of the root README.
  * @returns Each README, by its path from the root, the root's first.
  */
-export async function renderReadmes(commandList: string): Promise<Map<string, string>> {
+export async function renderReadmes(
+  /** The list of the commands of devkit, for its part of the root README. */
+  commandList: string
+): Promise<Map<string, string>> {
   let md = await fs.readFile(repo.paths.readme, 'utf8')
   const putPart = (name: string, content: string) => {
     md = spliceReadmePart(md, name, content, repo.paths.readme)
@@ -85,7 +87,7 @@ const EXAMPLE_TAGS = ['test', 'shipped', 'published']
  * it, as written. Of a tag devkit provides: where it makes it from, and no globs. Then the command that lists them all.
  * No count of files: the README would change with every file added.
  *
- * @throws {Error} When an example is no tag of the repo.
+ * @throws When an example is no tag of the repo.
  */
 function renderTags(tags: ReportedTag[]): string {
   const examples = EXAMPLE_TAGS.map((name) => {

@@ -1,4 +1,4 @@
-/** No `nodePath` and no `nodeOptions`: execa starts no node by its `node` option, and does nothing with them. */
+/** No path and no options of node: execa starts no node by its node option, and does nothing with them. */
 export type WithoutNodeChildOptions = {
   /** @deprecated Not taken: the child is not started by node. */
   nodePath?: never

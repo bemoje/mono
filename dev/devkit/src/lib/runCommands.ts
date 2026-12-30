@@ -17,8 +17,8 @@ type AnyCommand = Command<any, any, any>
  * Each step gives an `[OK]` line when done, the run a `[PASS]` line ([withStartLine](./withStartLine.ts) says what a terminal shows).
  * With `isDebug` each step is run as if `--debug` were on its line, and it adds no start and done line of its own.
  *
- * @throws {CheckFailedError} When a line names no command of `cli`.
- * @throws {CommandLineError} When a line is not valid for its command.
+ * @throws When a line names no command of `cli`.
+ * @throws When a line is not valid for its command.
  */
 export async function runCommands(
   cli: AnyCommand,

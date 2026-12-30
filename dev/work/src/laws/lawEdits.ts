@@ -26,8 +26,8 @@ export class RepealedLawError extends Error {
 /**
  * The law of a number, standing.
  *
- * @throws {Error} When no law has the number.
- * @throws {RepealedLawError} When the law is repealed.
+ * @throws When no law has the number.
+ * @throws When the law is repealed.
  */
 export function requireStandingLaw(book: LawBook, number: number): Law {
   const law = book.laws.find((one) => {

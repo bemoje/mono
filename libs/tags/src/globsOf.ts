@@ -7,13 +7,14 @@ import type * as example from '../examples/globsOf.example'
 type Globs = { include: string[]; exclude: string[] }
 
 /**
- * The globs of a query as the tags write them, for a tool's config that takes patterns only (ESLint's `files` and
- * `ignores`, vitest's `include` and `exclude`): no glob is made, those written are put together. A tag has the globs of
- * its `files` (its `!` globs as excludes, after the others), those of the tags of its `any`, and the globs of the tags
- * of its `not` as excludes; a query those of an argument or an `or`, and of each `!name` as excludes. Where nothing is
- * taken, every path is (`**`). There are no globs for an `all` or an `and` (the files of two tags at once), for an
- * `!` glob that a later glob takes back from, and for a part of an `any` or an `or` that leaves out with `!` what
- * another part takes: the value says which. Then declare a tag that says the files with globs.
+ * The globs of a query as the tags write them, for the config of a tool that takes patterns only, such as ESLint
+ * or vitest: no glob is made, those written are put together. A tag has the globs of its files (its `!` globs as
+ * excludes, after the others), those of the tags of its any, and the globs of the tags of its not as excludes; a
+ * query those of an argument or a group of alternatives, and of each `!name` as excludes. Where nothing is taken,
+ * every path is (`**`). There are no globs for an all, or a group of which all must hold (the files of two tags at
+ * once), for an `!` glob that a later glob takes back from, and for a part of an any or of a group of alternatives
+ * that leaves out with `!` what another part takes: the value says which. Then declare a tag that says the files
+ * with globs.
  *
  * @see {@link example}
  */
@@ -103,7 +104,8 @@ export function globsOf<Name extends string>(tags: Tags<Name>, ...args: TagQuery
   return { ok: true, include, exclude: include.length ? [...new Set(globs.exclude)] : [] }
 }
 
-/** The globs of parts that any of them takes: when more than one takes paths, none may leave out with a `!` glob. */
+// The globs of parts that any of them takes: when more than one takes paths,
+// none may leave out with a `!` glob
 function union(parts: (Globs | string)[], name: string): Globs | string {
   const reason = parts.find((part) => {
     return typeof part === 'string'

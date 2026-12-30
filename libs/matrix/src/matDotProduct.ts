@@ -3,7 +3,7 @@ import type { ReadonlyMatrix } from './types/ReadonlyMatrix'
 
 /**
  * The matrix product `matrix · other`.
- * @throws {RangeError} If `other` does not have as many rows as `matrix` has columns.
+ * @throws A RangeError if `other` does not have as many rows as `matrix` has columns.
  */
 export function matDotProduct(matrix: ReadonlyMatrix, other: ReadonlyMatrix): Matrix {
   const cols = matrix[0].length

@@ -14,7 +14,7 @@ const RETRY_CODES = new Set(['EPERM', 'EBUSY', 'ENOTEMPTY', 'EACCES'])
  *
  * A move that fails because a file is open elsewhere is tried again, `attempts` times in all, `waitMs` apart.
  *
- * @throws {Error} If the move fails (rejects): the build is then still in the workspace's dist folder.
+ * @throws If the move fails (rejects): the build is then still in the workspace's dist folder.
  */
 export async function moveWorkspaceBuild(
   workspace: Pick<Workspace, 'buildDir' | 'distDir'>,

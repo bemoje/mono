@@ -77,10 +77,13 @@ function byNewest(a: RosterRow, b: RosterRow): number {
 
 /**
  * Every row of the list of a kind, in the order of its groups (`ROSTER_GROUPS`).
- *
- * @param now - Milliseconds since the epoch.
  */
-export function rosterRows(facts: SiteFacts, kind: RosterKind, now: number): RosterRow[] {
+export function rosterRows(
+  facts: SiteFacts,
+  kind: RosterKind,
+  /** Milliseconds since the epoch. */
+  now: number
+): RosterRow[] {
   const rows = [...facts.works, ...facts.tasks]
     .filter((item) => {
       return item.kind === kind

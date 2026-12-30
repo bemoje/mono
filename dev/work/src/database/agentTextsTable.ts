@@ -26,12 +26,11 @@ type AgentTextKind = 'brief' | 'report'
 
 /**
  * Saves an agent's brief or report, in place of the one kept before.
- *
- * @param now - Milliseconds since 1970.
  */
 export function saveAgentText(
   mainCheckout: string,
   saved: { readonly agent: string; readonly kind: AgentTextKind; readonly text: string },
+  /** Milliseconds since 1970. */
   now = Date.now()
 ): void {
   const insertSql =

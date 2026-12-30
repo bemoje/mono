@@ -14,10 +14,8 @@ const WEB_CRYPTO_NAMES = new Map<string, string>([
 /**
  * Hashes a string, read as UTF-8, into its bytes with the Web Crypto API.
  *
- * @param string - The string to hash.
- * @param algorithm - `sha1`, `sha256`, `sha384` or `sha512`, or their Web Crypto names (`SHA-256` and so on).
  * @returns A promise of the bytes of the hash.
- * @throws {Error} If the algorithm is not one of these. The promise is rejected with it.
+ * @throws If the algorithm is not a known one. The promise is rejected with it.
  */
 export async function hashToUint8Array(
   string: string,

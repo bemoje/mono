@@ -1,14 +1,14 @@
 /**
- * The PowerShell script of the job helper: it writes `ready 1`, or `ready 0` where Ctrl+C is not taken, or `failed`
- * where Add-Type is not allowed, to the file that BEMOJE_RUN_JOB_HELPER_STATUS names, then keeps a Windows job object
+ * The PowerShell script of the job helper: it writes `ready 1`, or `ready 0` where Ctrl+C is not taken, or `'failed'`
+ * where Add-Type is not allowed, to the status file its environment names, then keeps a Windows job object
  * for each child it is told of, by lines on its stdin, until this process ends:
  *
- * - `add <pid> <startedAtMs> <1|0>`: a job with the child, and every living process whose chain of living parents
+ * - `'add <pid> <startedAtMs> <1|0>'`: a job with the child, and every living process whose chain of living parents
  *   leads to it (started before it was added); `1`: the job ends its processes when the helper ends (kill on close).
- *   A process created before `startedAtMs` is not the child: its id was taken again.
- * - `end <pid>`: ends every process of the job, whatever its parent ids say.
- * - `release <pid>`: closes the job without ending what is in it.
- * - `ask <pid> <startedAtMs>`: a real Ctrl+C to the console of the child. One it cannot attach to is ended with the
+ *   A process created before the time given is not the child: its id was taken again.
+ * - `'end <pid>'`: ends every process of the job, whatever its parent ids say.
+ * - `'release <pid>'`: closes the job without ending what is in it.
+ * - `'ask <pid> <startedAtMs>'`: a real Ctrl+C to the console of the child. One it cannot attach to is ended with the
  *   exit code of Ctrl+C. Never Ctrl+Break: ignoring Ctrl+C does not cover it, and it would end the helper.
  *
  * Whether Ctrl+C is taken it finds once, by a Ctrl+C to its own hidden console: where an ancestor turned it off (Git

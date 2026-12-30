@@ -54,7 +54,7 @@ export function tasksOf(events: readonly WrittenEvent[]): Task[] {
 /**
  * The one open task a word names; with no word, the one open task there is.
  *
- * @throws {Error} When none or several are named: the message lists the open tasks.
+ * @throws When none or several are named: the message lists the open tasks.
  */
 export function requireOneOpenTask(tasks: readonly Task[], word: string | undefined): Task {
   return requireOneOpen(tasks, word, {

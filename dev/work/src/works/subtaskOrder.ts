@@ -33,12 +33,13 @@ export function subtaskOfRole(role: string): RoleSubtask | undefined {
 /**
  * Why a sub agent may not start what `subtask` names of the open work `work`, in one line that says what to do
  * instead; none when it may.
- *
- * @param asked.model - The model the agent is started on; none when the call names none.
  */
 export function subtaskRefusal(
   subtask: RoleSubtask,
-  asked: { readonly model?: string },
+  asked: {
+    /** The model the agent is started on; none when the call names none. */
+    readonly model?: string
+  },
   work: { readonly handle: string; readonly stage: WorkStage; readonly definition?: WorkDefinition }
 ): string | undefined {
   const { handle, stage, definition } = work

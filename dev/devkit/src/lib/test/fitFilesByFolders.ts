@@ -10,12 +10,15 @@ import { getOrCreate } from '@bemoje/object/getOrCreate'
  * A tool given the result works on every file given, and on the other files of those folders too: more than it was
  * asked to, which is never wrong.
  *
- * @param files - From the root, with forward slashes.
  * @returns The list as it is when it fits; otherwise the files and folders, sorted. Undefined when not even the
  * folders at the top fit: then it is the whole repo, a tool with no list.
- * @throws {TypeError} If `maxChars` is not a positive number.
+ * @throws A TypeError if `maxChars` is not a positive number.
  */
-export function fitFilesByFolders(files: readonly string[], maxChars: number): string[] | undefined {
+export function fitFilesByFolders(
+  /** From the root, with forward slashes. */
+  files: readonly string[],
+  maxChars: number
+): string[] | undefined {
   if (!(maxChars > 0)) {
     throw new TypeError(`maxChars must be a positive number, got ${maxChars}`)
   }

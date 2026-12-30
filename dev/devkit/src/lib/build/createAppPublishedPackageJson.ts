@@ -14,16 +14,15 @@ import { filterKeys } from '@bemoje/iter/filterKeys'
  *
  * Its dependencies are the external ones alone, with the ranges the app lists. A workspace of the repo is left out of
  * the peer dependencies, peerDependenciesMeta and optionalDependencies: it is in the bundle.
- *
- * @param options.external - The dependencies that the bundle leaves out (`getAppBundleExternals`).
- * @param options.copy - The files of the app's folder that are published as they are.
- * @param options.binAliases - Names of the bin beside the app's directory (`devkit.build.binAliases`).
  */
 export function createAppPublishedPackageJson(options: {
   workspace: Workspace
   rootPackageJson: PackageJson
+  /** The dependencies that the bundle leaves out. */
   external: string[]
+  /** The files of the app's folder that are published as they are. */
   copy?: string[]
+  /** Further names of the bin, beside the app's directory. */
   binAliases?: string[]
 }): Record<string, unknown> {
   const { workspace, rootPackageJson: root, external, copy = [], binAliases = [] } = options

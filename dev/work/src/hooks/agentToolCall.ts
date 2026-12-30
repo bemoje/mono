@@ -80,13 +80,17 @@ function checkoutContaining(folder: string, mainCheckout: string, run: RunGit): 
  * going to; else the worktree it was seen in before; else the session's folder. The hook's `cwd` alone tells nothing
  * of a sub agent that goes to its worktree in its commands: it stays the session's, the main checkout. A worktree once
  * seen stays the agent's: what it writes in the main checkout besides (its papers in `.work/`) does not move it.
- *
- * @param context - `seenIn`: the worktree of the agent's last saved row, absolute; none for the main checkout or none.
  */
 function checkoutOfToolCall(
   input: { readonly cwd: string; readonly toolInput: Record<string, unknown> },
   call: ToolCall,
-  context: { readonly mainCheckout: string; readonly seenIn: string | undefined; readonly run: RunGit }
+  context: {
+    readonly mainCheckout: string
+    // The worktree of the agent's last saved row, absolute; unset for the main
+    // checkout or no row.
+    readonly seenIn: string | undefined
+    readonly run: RunGit
+  }
 ): string {
   const { cwd, toolInput } = input
   const { mainCheckout, seenIn, run } = context

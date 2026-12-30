@@ -1,6 +1,6 @@
 /**
  * Writes rows as a Markdown table, the first row as the header, the columns padded to one width. A `|` in a cell is
- * written `\|` and a line break `<br>`, as GitHub reads them. `mdParseTable` reads it back.
+ * written `\|` and a line break `<br>`, as GitHub reads them, so that it can be parsed back.
  * @throws when there is no row or no column, or the rows are not of one length
  */
 export function mdFormatTable(table: readonly (readonly string[])[]): string {

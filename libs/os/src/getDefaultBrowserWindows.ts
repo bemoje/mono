@@ -3,7 +3,7 @@ import { runProgramSync } from '@bemoje/run/runProgramSync'
 /**
  * Gets the default browser identifier on Windows by querying the registry.
  *
- * @throws {ExecaSyncError} When reg fails.
+ * @throws when the reg command fails.
  */
 export function getDefaultBrowserWindows() {
   const { stdout } = runProgramSync('reg', [

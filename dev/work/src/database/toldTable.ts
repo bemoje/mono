@@ -17,10 +17,13 @@ const MARK_KEPT_MS = daysToMs(7)
 
 /**
  * A session starts: what the owner did until now is in the status it is given, so it is told of what comes after.
- *
- * @param now - Milliseconds since 1970.
  */
-export function markSessionToldUntilNow(mainCheckout: string, session: string, now = Date.now()): void {
+export function markSessionToldUntilNow(
+  mainCheckout: string,
+  session: string,
+  /** Milliseconds since 1970. */
+  now = Date.now()
+): void {
   withDatabase(mainCheckout, (db) => {
     inWriteTransaction(db, () => {
       saveToldMarkAndForgetOld(db, { session, seq: lastEventSeq(db) }, now)
@@ -32,10 +35,13 @@ export function markSessionToldUntilNow(mainCheckout: string, session: string, n
  * The events the owner wrote since the session was last told, oldest first, and the session is told of them now. A
  * session with no mark (it started before marks were kept) is told nothing and gets one. A checkout with no
  * database has none.
- *
- * @param now - Milliseconds since 1970.
  */
-export function takeOwnerEventsUntold(mainCheckout: string, session: string, now = Date.now()): WrittenEvent[] {
+export function takeOwnerEventsUntold(
+  mainCheckout: string,
+  session: string,
+  /** Milliseconds since 1970. */
+  now = Date.now()
+): WrittenEvent[] {
   if (!databaseExists(mainCheckout)) {
     return []
   }

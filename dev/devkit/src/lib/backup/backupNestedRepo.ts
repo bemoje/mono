@@ -11,7 +11,7 @@ const NEVER_ASK = { GIT_TERMINAL_PROMPT: '0', GCM_INTERACTIVE: 'never' }
  * Commits everything in a nested repo and pushes it. Does nothing where that repo is not, as in a worktree.
  *
  * @returns Whether there was something to commit.
- * @throws {Error} When preparing it or a git command fails.
+ * @throws When preparing it or a git command fails.
  */
 export async function backupNestedRepo({ folder, message, prepare }: NestedRepo): Promise<boolean> {
   const cwd = upath.join(getRepoRootDirpath(), folder)

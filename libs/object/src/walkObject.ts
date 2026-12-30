@@ -36,7 +36,8 @@ export function* walkObject<T extends object>(root: T): Generator<ObjectNode<T>>
   }
 }
 
-/** An object or array that is being walked: what is left of its entries, and the path to it. */
+// An object or array that is being walked: what is left of its entries, and the
+// path to it.
 type Holder = {
   object: object
   entries: Iterator<[key: string | number, value: unknown], undefined>

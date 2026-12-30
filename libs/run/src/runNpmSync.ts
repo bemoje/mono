@@ -4,12 +4,13 @@ import { callPackageManager } from './internal/callPackageManager'
 import { startChildAsRunSyncDoes } from './internal/startChildAsRunSyncDoes'
 
 /**
- * Starts what `runNpm` starts, with `execaSync`, as `runProgramSync` does.
+ * Runs npm itself and waits for it: what the asynchronous run of it starts, run as any synchronous program.
  *
- * @throws {Error} As `runNpm` does, and as `execaSync` does.
+ * @throws As the asynchronous run does, and as execa's synchronous method does.
  */
 export function runNpmSync(args?: readonly string[]): SyncResult<{}>
-// Without a default for the options, so that a callback in them (`verbose`, a transform) is typed by them
+// No default for the options, so that a callback in them, such as a
+// transform, is typed by them
 export function runNpmSync<OptionsType extends RunPackageManagerSyncOptions>(
   args?: readonly string[],
   options?: OptionsType

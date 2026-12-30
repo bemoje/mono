@@ -2,7 +2,7 @@ import type { SortKey } from '../types/SortKey'
 import type { SortOrder } from '../types/SortOrder'
 
 /**
- * A key of `sortBy` as its selector and its order: a key that is a selector or the name of a property has no order,
+ * A sort key as its selector and its order: a key that is a selector or the name of a property has no order,
  * and the name of a property becomes the selector that reads it from the value.
  */
 export function resolveSortKey<Args extends unknown[], IsAwaited extends boolean = false>(

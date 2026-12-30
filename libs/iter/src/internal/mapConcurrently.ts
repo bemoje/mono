@@ -2,10 +2,11 @@ import { iteratorOf } from './iteratorOf'
 import { stopContext } from './stopContext'
 
 /**
- * Runs the callback for each entry and gives what each gave, at its index. An entry is read only when its callback can
- * start: in order, at most `concurrency` at once, the next when one finishes. With no `concurrency` all are read and
- * started at once. Once a callback calls `ctx.stop()`, none starts: the results are those of the entries started. Once
- * one rejects or throws, none starts and the result rejects with the first rejection. The entries are then closed.
+ * Runs the callback for each entry and gives what each gave, at its index. An entry is read only when its callback
+ * can start: in order, at most as many at once as the concurrency limit, the next when one finishes. With no limit
+ * all are read and started at once. Once a callback calls for a stop, none starts: the results are those of the
+ * entries started. Once one rejects or throws, none starts and the result rejects with the first rejection. The
+ * entries are then closed.
  */
 export async function mapConcurrently<T, R>(
   entries: Iterable<readonly [index: number, value: T]>,
@@ -26,7 +27,8 @@ export async function mapConcurrently<T, R>(
         }
       }
     } finally {
-      // A worker ends only when nothing more is to start: all is read, a callback stopped it, or one failed
+      // A worker ends only when nothing more is to start: all is read, a
+      // callback stopped it, or one failed
       ctx.stop()
     }
   }

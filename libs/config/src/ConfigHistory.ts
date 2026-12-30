@@ -2,12 +2,13 @@ import fs from 'fs-extra'
 import upath from 'upath'
 
 /**
- * Copies of a config file in a directory, each named by the local time it was taken, as `2026-12-09_19-30-02.json`.
- * The newest `max` are kept.
+ * Copies of a config file in a directory, each named by the local time it was taken, as `'2026-12-09_19-30-02'` with
+ * the extension of the file. Only the newest are kept.
  */
 export class ConfigHistory {
   constructor(
     readonly dirpath: string,
+    /** How many copies are kept. */
     readonly max = 100
   ) {}
 
@@ -16,7 +17,8 @@ export class ConfigHistory {
     if (!fs.existsSync(this.dirpath)) {
       return []
     }
-    // By a key of one length, with no space, which sorts as text: when it was taken, then which of that second
+    // By a key of one length, with no space, which sorts as text: when it was
+    // taken, then which of that second
     const keyed = fs.readdirSync(this.dirpath).map((name) => {
       const { taken, nth } = order(name)
       return `${taken}_${String(nth).padStart(6, '0')} ${name}`
@@ -52,7 +54,7 @@ export class ConfigHistory {
     return copy
   }
 
-  /** A path for a copy taken now: one more in the same second gets `_2`, `_3` and so on. */
+  /** A path for a copy taken now: one more in the same second gets `'_2'`, `'_3'` and so on. */
   protected nameCopy(ext: string): string {
     const d = new Date()
     const pad = (n: number) => {
@@ -76,7 +78,7 @@ export class ConfigHistory {
   }
 }
 
-/** When a copy was taken, from its name, and which of that second it is, from 1. */
+// When a copy was taken, from its name, and which of that second it is, from 1.
 function order(name: string): { taken: string; nth: number } {
   const nth = /^.{19}_(\d+)\./.exec(name)?.[1]
   return { taken: name.slice(0, 19), nth: nth ? Number(nth) : 1 }

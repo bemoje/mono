@@ -8,11 +8,11 @@ import path from 'node:path'
 /**
  * Require a file to export one name. Names are counted, not statements: the overloads of a function are one name, and
  * so are a value and a type of the same name (`export const Foo` and `export type Foo`); `export { a, b }` is two
- * names, and `export { a as b }` is the name `b`. Each name after the one that stays is reported. `export * from` is
+ * names, and `export { a as b }` is one, the new one. Each name after the one that stays is reported. `export * from` is
  * not counted, so an index file of re-exports is left alone. A default export is not a second name, and it is allowed
  * only as the file's named export under a second name (`export function foo` and `export default foo`), so the export
- * has one name everywhere. The one name is also the name of the file, the part of its base name before the first dot:
- * `src/foo.ts` exports `foo`; with the option `matchFilename: false`, only the names are counted.
+ * has one name everywhere. The one name is also the name of the file, the part of its base name before the first dot;
+ * with the option `matchFilename: false`, only the names are counted.
  */
 export const oneNamedExport = createRule<
   [{ matchFilename?: boolean }],
@@ -51,7 +51,8 @@ export const oneNamedExport = createRule<
         )
         const first = exports[0]
         if (first) {
-          // The name that stays: the file's own, where the option asks for it and the file exports it, else the first
+          // The name that stays: the file's own, where the option asks for it
+          // and the file exports it, else the first
           const filename = path.basename(context.filename).replace(/\..*$/, '')
           const kept = matchFilename && names.has(filename) ? filename : first.name
           if (matchFilename && kept !== filename) {
@@ -74,16 +75,16 @@ export const oneNamedExport = createRule<
   },
 })
 
-/**
- * The default exports of a module that are not one of its named exports under the name `default`.
- */
+// The default exports of a module that are not one of its named exports under
+// the name `default`.
 function defaultExportsOfOtherNames(program: TSESTree.Program, names: Set<string>): TSESTree.Node[] {
   return program.body.flatMap((statement): TSESTree.Node[] => {
     if (statement.type === AST_NODE_TYPES.ExportDefaultDeclaration) {
       return names.has(defaultDeclarationName(statement.declaration) ?? 'default') ? [] : [statement]
     }
     if (statement.type === AST_NODE_TYPES.ExportNamedDeclaration) {
-      // `export { foo as default }` of a name of the file; one from another module is that module's name
+      // `export { foo as default }` of a name of the file; one from another
+      // module is that module's name
       return statement.specifiers.filter((specifier) => {
         return (
           moduleExportName(specifier.exported) === 'default' &&
@@ -95,10 +96,9 @@ function defaultExportsOfOtherNames(program: TSESTree.Program, names: Set<string
   })
 }
 
-/**
- * The name of the module's binding that `export default` exports: a name (`export default foo`), or that of a
- * function or a class it declares (`export default function foo() {}`).
- */
+// The name of the module's binding that `export default` exports: a name
+// (`export default foo`), or that of a function or a class it declares
+// (`export default function foo() {}`).
 function defaultDeclarationName(
   declaration: TSESTree.ExportDefaultDeclaration['declaration']
 ): string | undefined {

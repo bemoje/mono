@@ -8,7 +8,7 @@ import { testFilesOfRepo } from '../lib/test/testFilesOfRepo'
  * The command `todo-tests`: fails while a test file of the repo (`testFilesOfRepo`) holds a test that is only named
  * (`findTodoTests`), and prints each.
  *
- * @throws {CheckFailedError} Naming how many there are.
+ * @throws Naming how many there are.
  */
 export async function todoTestsAction({ logger }: RunContextOf<DevkitCommands['todo-tests']>): Promise<void> {
   const found = await findTodoTests(await testFilesOfRepo())

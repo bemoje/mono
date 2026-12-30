@@ -29,11 +29,10 @@ interface StoredBuild {
  *
  * The files are the workspace's folder, the folder of every workspace it depends on, however deep, and the shared
  * inputs. That is more than a build reads (tests, changelogs), so that nothing it does read is left out.
- *
- * @param sharedInputs - What every build reads besides the workspaces, as paths from the repo root.
  */
 export function createBuildRecord(
   workspace: Pick<Workspace, 'path' | 'distDir'>,
+  /** What every build reads besides the workspaces, as paths from the repo root. */
   sharedInputs: string[]
 ): BuildRecord {
   const root = getRepoRootDirpath()

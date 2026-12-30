@@ -5,8 +5,8 @@ import { npmRunPathEnv } from 'npm-run-path'
 import { platform } from './platform'
 
 /**
- * The value of a variable of the environment that execa builds for the child (`env`, `extendEnv`, `preferLocal`); on
- * Windows by its name in any case, as node takes the first in order.
+ * The value of a variable of the environment that execa builds for the child from the options; on Windows by its name
+ * in any case, as node takes the first in order.
  */
 export function valueOfVariableInEnvironmentOfChild(
   name: string,

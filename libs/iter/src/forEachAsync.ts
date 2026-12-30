@@ -10,7 +10,7 @@ import { kindOf } from './internal/kindOf'
 import { onPair } from './internal/onPair'
 
 /**
- * Calls the awaited callback for each value. `ctx.stop()` keeps further ones from starting: with no `concurrency` all start at once, so after an `await` it stops nothing. For an array, a Map, a Set or a plain object. `forEachAsync.iterable` takes that, and reads a value only when its callback can start.
+ * Calls the awaited callback for each value. A callback can call for a stop, which keeps further ones from starting: with no concurrency limit all start at once, so after an `await` it stops nothing. For an array, a Map, a Set or a plain object. Its form for an iterable reads a value only when its callback can start.
  */
 export function forEachAsync<T>(
   collection: AnyOnly<T>,

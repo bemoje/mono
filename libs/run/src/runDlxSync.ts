@@ -4,12 +4,14 @@ import { callPackageManagerToRunPackageThatIsNotInstalled } from './internal/cal
 import { startChildAsRunSyncDoes } from './internal/startChildAsRunSyncDoes'
 
 /**
- * Starts what `runDlx` starts, with `execaSync`, as `runProgramSync` does.
+ * Runs the bin of a package that is not installed and waits for it: what the asynchronous run of it starts, run as
+ * any synchronous program.
  *
- * @throws {Error} As `runDlx` does, and as `execaSync` does.
+ * @throws As the asynchronous run does, and as execa's synchronous method does.
  */
 export function runDlxSync(packageSpec: string, args?: readonly string[]): SyncResult<{}>
-// Without a default for the options, so that a callback in them (`verbose`, a transform) is typed by them
+// No default for the options, so that a callback in them, such as a
+// transform, is typed by them
 export function runDlxSync<OptionsType extends RunDlxSyncOptions>(
   packageSpec: string,
   args?: readonly string[],

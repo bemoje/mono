@@ -10,9 +10,11 @@ import path from 'node:path'
 export function findWorkspacePackage(name: string, filename: string): string | undefined {
   const file = realpathOrResolved(filename)
 
-  // Node's own lookup of node_modules/<name>/package.json, by hand: `require.resolve('<name>/package.json')` throws
-  // for a package whose `exports` does not name its package.json, and `module.findPackageJSON(name, base)` is not
-  // stable yet in Node 24 (and gives the path of the link). It can replace this loop once Node marks it stable.
+  // Node's own lookup of node_modules/<name>/package.json, by hand:
+  // `require.resolve('<name>/package.json')` throws for a package whose
+  // `exports` does not name its package.json, and the finder of a package.json
+  // that `node:module` has is not stable yet in Node 24 (and gives the path of
+  // the link). That finder can replace this loop once Node marks it stable.
   for (let dir = path.dirname(file); ; dir = path.dirname(dir)) {
     const packageDir = path.join(dir, 'node_modules', name)
     if (fs.existsSync(path.join(packageDir, 'package.json'))) {
@@ -27,7 +29,8 @@ export function findWorkspacePackage(name: string, filename: string): string | u
   }
 }
 
-// A file that is linted from an editor buffer may not be on disk yet: then its path as it is
+// A file that is linted from an editor buffer may not be on disk yet: then its
+// path as it is
 function realpathOrResolved(filename: string) {
   try {
     return fs.realpathSync(filename)

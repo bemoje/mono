@@ -29,7 +29,7 @@ describe(lintFilesWithEslint.name, () => {
   })
 
   it('should lint the files in a worker without the loader of this process, and give what it reports', async () => {
-    const report = { output: '', errorCount: 0, clean: ['a.ts'], fixed: [] }
+    const report = { errors: '', warnings: '', errorCount: 0, clean: ['a.ts'], fixed: [] }
     nextWorker('message', report)
     await expect(lintFilesWithEslint(['a.ts'])).resolves.toBe(report)
     const [url, options] = vi.mocked(Worker).mock.calls[0]!

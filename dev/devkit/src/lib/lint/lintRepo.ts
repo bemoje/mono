@@ -20,7 +20,7 @@ export async function lintRepo(): Promise<LintSummary> {
   const files = chooseFilesToLint(getLintStamps(graph, hashOf), cache.stamps)
   const report = files.length
     ? await lintFilesWithEslint(files)
-    : { output: '', errorCount: 0, clean: [], fixed: [] }
+    : { errors: '', warnings: '', errorCount: 0, clean: [], fixed: [] }
   const fixed = new Set(report.fixed)
   const after = getLintStamps(graph, (file) => {
     return fixed.has(file) ? hashOfFile(file) : hashOf(file)
@@ -30,5 +30,6 @@ export async function lintRepo(): Promise<LintSummary> {
     imports: { imports, unknown, hashes },
     stamps: getLintStampsAfterRun(after, cache.stamps, { ...report, linted: files }),
   })
-  return { files: graph.files.length, linted: files.length, output: report.output, errorCount: report.errorCount }
+  const { errors, warnings, errorCount } = report
+  return { files: graph.files.length, linted: files.length, errors, warnings, errorCount }
 }

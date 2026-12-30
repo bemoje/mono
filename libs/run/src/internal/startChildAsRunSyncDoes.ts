@@ -11,12 +11,12 @@ import { showWindowOfGuiProgramOnWindows } from './showWindowOfGuiProgramOnWindo
 import { throwWhenCommandLineIsTooLongForWindows } from './throwWhenCommandLineIsTooLongForWindows'
 
 /**
- * Starts with `execaSync` the call that `callOf` builds from the options as execa takes them, as every synchronous
- * function of run does (see `runProgramSync`). On Windows the child is put in the console of this process, unless
- * `isLeftInConsoleOfItsOwn` and `ctrlC` does not ask for the child.
+ * Starts with execa's synchronous method the call that `callOf` builds from the options as execa takes them, as every
+ * synchronous function of run does. On Windows the child is put in the console of this process, unless
+ * `isLeftInConsoleOfItsOwn` and the child is not asked to get Ctrl+C.
  *
- * @throws {Error} As `runProgram` does, and as `execaSync` does.
- * @throws {TypeError} For `onLine` and `background`, which a synchronous run cannot keep.
+ * @throws As a run of a program does, and as execa's synchronous method does.
+ * @throws A TypeError for a line listener or a start in the background, which a synchronous run cannot keep.
  */
 export function startChildAsRunSyncDoes(
   options: SyncOptions & Pick<RunProgramOptions, 'ctrlC'>,

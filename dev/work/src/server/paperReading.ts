@@ -33,7 +33,7 @@ export function listedPapers(mainCheckout: string, items: readonly WorkOrTask[],
 /**
  * The text of the paper at `asked`, a path the browser sent, when it is one of `listed`.
  *
- * @throws {Error} With a plain reason, never the text, when it is not given.
+ * @throws With a plain reason, never the text, when it is not given.
  */
 export function readPaper(
   mainCheckout: string,

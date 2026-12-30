@@ -13,11 +13,11 @@ import { platform } from './platform'
 import { readShebangOfFile } from './readShebangOfFile'
 
 /**
- * The execa call that runs a file by what its extension says. A file of no such extension is run by the interpreter its
- * shebang names, on every system; with no shebang it is started itself where the system can (`.exe`, `.cmd`: execa
- * runs a .cmd or .bat file by cmd.exe, each argument escaped). A relative path is taken from cwd.
+ * The execa call that runs a file by what its extension says. A file of no such extension is run by the interpreter
+ * its shebang names, on every system; with no shebang it is started itself where the system can (`.exe`, `.cmd`:
+ * execa runs a .cmd or .bat file by cmd.exe, each argument escaped). A relative path is taken from cwd.
  *
- * @throws {Error} If the file is not there, is no program the system starts, or what runs it is not there: the
+ * @throws If the file is not there, is no program the system starts, or what runs it is not there: the
  * interpreter of its shebang, or tsx for a TypeScript file.
  */
 export function callFileByExtension<OptionsType extends Options | SyncOptions>(

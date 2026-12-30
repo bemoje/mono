@@ -1,5 +1,5 @@
 /**
- * The functions that color each kind of text in a table formatted by TableFormatter.
+ * The functions that color each kind of text in a formatted table.
  */
 export interface FormatTableColors {
   separator: (s: string) => string

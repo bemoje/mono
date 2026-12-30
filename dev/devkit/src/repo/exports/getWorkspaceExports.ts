@@ -24,10 +24,11 @@ const KINDS: [ts.SymbolFlags, WorkspaceExport['kind']][] = [
  * give all the workspaces in one call. A workspace without a src/index.ts has no exports.
  *
  * The tsconfig.json of the repo root is used if it has one.
- *
- * @param workspaces - The exports come in the order of the workspaces, and sorted by name within each.
  */
-export function getWorkspaceExports(workspaces: readonly Workspace[]): WorkspaceExport[] {
+export function getWorkspaceExports(
+  /** The exports come in the order of the workspaces, and sorted by name within each. */
+  workspaces: readonly Workspace[]
+): WorkspaceExport[] {
   const entryOf = (workspace: Workspace) => {
     return upath.join(workspace.srcDir, repo.workspace.entry.lib)
   }

@@ -9,10 +9,12 @@ import upath from 'upath'
  * global files with what they import, the file with what it imports however deep (imports of types and the package.json
  * of each workspace on the way included), and the files of the same name, which `bemoje/unique-export-names` compares
  * it with. Where an import on the way is not known, every file of the repo.
- *
- * @param hashOf - The hash of the content of a file (`hashOfFile`).
  */
-export function getLintStamps(graph: LintGraph, hashOf: (file: string) => string): LintStamps {
+export function getLintStamps(
+  graph: LintGraph,
+  /** The hash of the content of a file. */
+  hashOf: (file: string) => string
+): LintStamps {
   const global = [...closureOf(graph.imports, graph.global)]
   const byName = Map.groupBy(graph.files, nameOf)
   const unknown = new Set(graph.unknown)

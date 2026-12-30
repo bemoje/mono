@@ -171,10 +171,12 @@ function worksSection(facts: StatusFacts): Section {
 
 /**
  * One open work in one line, with what it owes next.
- *
- * @param now - Milliseconds since 1970: when the facts were gathered.
  */
-function workLine(status: WorkStatus, now: number): string {
+function workLine(
+  status: WorkStatus,
+  // Milliseconds since 1970: when the facts were gathered.
+  now: number
+): string {
   const { work } = status
   const done = status.subtasks.filter((subtask) => {
     return subtask.state === 'done'
@@ -210,10 +212,12 @@ function tasksSection(facts: StatusFacts): Section {
 
 /**
  * One open task in one line, with whether it can close.
- *
- * @param now - Milliseconds since 1970: when the facts were gathered.
  */
-function taskLine(status: TaskStatus, now: number): string {
+function taskLine(
+  status: TaskStatus,
+  // Milliseconds since 1970: when the facts were gathered.
+  now: number
+): string {
   const { task } = status
   const facts = [
     ...agentsFact(status.agents, now),

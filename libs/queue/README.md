@@ -18,14 +18,14 @@ Types:
 - [**AsyncDependencyQueueOptions**](./src/types/AsyncDependencyQueueOptions.ts): What a queue is made with: its tasks, how many run at once, and what it tells as they run.
 - [**Decision**](./src/types/Decision.ts): What a task's turn decides before it runs: run it (with why, when that is worth telling), or skip it for the reason given.
 - [**EndedState**](./src/types/EndedState.ts): The states a node ends in.
-- [**IAsyncDependencyQueueOptions**](./src/types/IAsyncDependencyQueueOptions.ts): The name that {@link AsyncDependencyQueueOptions} had in version 1.
+- [**IAsyncDependencyQueueOptions**](./src/types/IAsyncDependencyQueueOptions.ts): The name that the options of the queue had in version 1.
 - [**QueueReport**](./src/types/QueueReport.ts): The end of a run: every task's report, and why the run was ended when it could not go on.
-- [**RunControl**](./src/types/RunControl.ts): What a running task is given: `stopSignal` is aborted to ask it to stop where that is safe, and `killSignal` is aborted to say that it is being ended now.
-- [**StopMode**](./src/types/StopMode.ts): How a running node may be stopped: left to end (`wait`), asked through its stop signal and ended after a time (`signal`), asked through its stop signal and left to end however long it takes (`signalAndWait`), or ended at once (`kill`).
+- [**RunControl**](./src/types/RunControl.ts): What a running task is given to learn that it is to end.
+- [**StopMode**](./src/types/StopMode.ts): How a running node may be stopped: left to end (`'wait'`), asked through its stop signal and ended after a time (`'signal'`), asked through its stop signal and left to end however long it takes (`'signalAndWait'`), or ended at once (`'kill'`).
 - [**StoredTaskDefinition**](./src/types/StoredTaskDefinition.ts): A definition as the queue holds it, whichever task it is of: every task definition of the map is one.
 - [**TaskDefinition**](./src/types/TaskDefinition.ts): One task of the queue: what it waits for, its work, and how it is decided, ordered and stopped.
 - [**TaskDefinitions**](./src/types/TaskDefinitions.ts): A map of task definitions by name. If T is not provided, it will not be used.
-- [**TaskMap**](./src/types/TaskMap.ts): The name that {@link TaskDefinitions} had in version 1.
+- [**TaskMap**](./src/types/TaskMap.ts): The name that the map of task definitions had in version 1.
 - [**TaskReport**](./src/types/TaskReport.ts): What became of one task: its state, why, its result or what it threw, and when and how long it ran.
 - [**TaskState**](./src/types/TaskState.ts): What a node is in: waiting on others, ready for a free place, running, or ended in one of the five ways.
 

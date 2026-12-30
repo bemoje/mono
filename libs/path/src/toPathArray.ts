@@ -25,7 +25,8 @@ export function toPathArray(path: string | readonly string[]): string[] {
   return [...rootOf(separatorCount, segments), ...segments]
 }
 
-/** What the path starts with: nothing when relative, an empty segment when absolute, two when it leads to a server. */
+// What the path starts with: nothing when relative, an empty segment when
+// absolute, two when it leads to a server.
 function rootOf(separatorCount: number, segments: readonly string[]): string[] {
   if (separatorCount === 0) {
     return []
@@ -34,7 +35,8 @@ function rootOf(separatorCount: number, segments: readonly string[]): string[] {
   return isToServer ? ['', ''] : ['']
 }
 
-/** How many separators the path starts with. Of segments as `toPathArray` returns them: how many empty ones. */
+// How many separators the path starts with. Of normalized segments: how many
+// empty ones.
 function countLeadingSeparators(path: string | readonly string[]): number {
   if (typeof path === 'string') {
     return path.length - path.replace(LEADING_SEPARATORS, '').length
@@ -46,7 +48,8 @@ function countLeadingSeparators(path: string | readonly string[]): number {
   return emptyCount > 0 ? emptyCount : countLeadingSeparators(path[0] ?? '')
 }
 
-/** The segments one `..` further: without the last one, the same at a root or a drive, and with `..` above the start. */
+// The segments one `..` further: without the last one, the same at a root or a
+// drive, and with `..` above the start.
 function parentOf(segments: readonly string[], isAbsolute: boolean): string[] {
   const last = segments.at(-1)
   if (last === undefined || last === '..') {

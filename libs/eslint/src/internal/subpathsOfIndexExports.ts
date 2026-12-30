@@ -4,8 +4,8 @@ import path from 'node:path'
 import { readPackageJson } from './readPackageJson'
 import { toError } from '@bemoje/fn/toError'
 
-// Per package directory: what was found, and the mtime of every file that was read or looked for to find it (none for a
-// file that was not there)
+// Per package directory: what was found, and the mtime of every file that was
+// read or looked for to find it (none for a file that was not there)
 const cache = new Map<string, { mtimes: Map<string, number | undefined>; subpaths: Map<string, string> }>()
 
 /**
@@ -50,7 +50,8 @@ export function subpathsOfIndexExports(packageDir: string): Map<string, string> 
 function findSubpaths(packageDir: string, read: (file: string) => string, exists: (file: string) => boolean) {
   const subpaths = new Map<string, string>()
 
-  // Only string values count: a subpath with conditions, or with a `*` in it, is not one file
+  // Only string values count: a subpath with conditions, or with a `*` in it,
+  // is not one file
   const exports = readExports(packageDir, read)
   const index = exports['.']
   if (typeof index !== 'string') {
@@ -63,8 +64,9 @@ function findSubpaths(packageDir: string, read: (file: string) => string, exists
     }
   }
 
-  // The index itself is never the answer, and a file that exports the name by another name is not either: an import
-  // from there would have to be written differently.
+  // The index itself is never the answer, and a file that exports the name by
+  // another name is not either: an import from there would have to be written
+  // differently.
   const indexFile = path.resolve(packageDir, index)
   for (const [name, chain] of exportChains(indexFile, read, exists)) {
     const subpath = chain

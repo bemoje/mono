@@ -2,7 +2,6 @@ import { Readable } from 'stream'
 
 /**
  * Extension of Node's native Readable class for converting a string into a Readable stream.
- * @param string - The string to create the stream from.
  */
 export class StringStream extends Readable {
   string: string

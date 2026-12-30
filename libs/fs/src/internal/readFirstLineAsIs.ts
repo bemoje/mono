@@ -10,7 +10,8 @@ export async function readFirstLineAsIs(filepath: string): Promise<string> {
     }
     return ''
   } finally {
-    // The rest of the file is not read, so the stream does not close the file by itself
+    // The rest of the file is not read, so the stream does not close the file
+    // by itself
     stream.destroy()
   }
 }

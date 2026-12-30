@@ -14,7 +14,7 @@ import { titleSlug } from '../works/workNames'
  * Opens a task: takes its number, records `task-opened` with the events `alongside` makes of its handle, in one write,
  * and makes its folder. Gives the task.
  *
- * @throws {Error} When its title names nothing, or an event is of the wrong shape: none is written then.
+ * @throws When its title names nothing, or an event is of the wrong shape: none is written then.
  */
 export function openTask(
   context: RecordingContext,

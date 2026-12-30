@@ -17,7 +17,7 @@ const HOW_TO_MEND = [
  * `changeset check`, a step of the gates: fails while a published workspace NEEDS A CHANGESET, and on what
  * `changeset version` refuses (`describeVersionBlockers`). Prints only what fails, and writes nothing.
  *
- * @throws {CheckFailedError} Saying what to do. Also in a shallow clone, where the last releases cannot be told.
+ * @throws Saying what to do. Also in a shallow clone, where the last releases cannot be told.
  */
 export async function changesetCheckAction({
   logger,

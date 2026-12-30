@@ -29,14 +29,15 @@ export type RemoveArrayElements<
               ]
           : T
 
-/** Whether the first element is a rest element that has others after it. */
+// Whether the first element is a rest element that has others after it
 type StartsWithRest<T extends readonly unknown[]> = T extends readonly [unknown, ...unknown[]]
   ? false
   : T extends readonly [...unknown[], infer _Last]
     ? true
     : false
 
-/** The first element as a tuple of one, with its name where there is no rest element. */
+// The first element as a tuple of one, with its name where there is no rest
+// element
 type HeadOf<T extends readonly unknown[], Rest extends readonly unknown[], First> = number extends T['length']
   ? T extends readonly [unknown, ...unknown[]]
     ? [First]

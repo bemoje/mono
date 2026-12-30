@@ -22,8 +22,9 @@ export function importDeclarationText(
   )
 }
 
-// What kind of import a specifier is comes from the syntax tree, never from its text: a name inside the braces keeps
-// its braces whether or not it carries the `type` keyword.
+// What kind of import a specifier is comes from the syntax tree, never from its
+// text: a name inside the braces keeps its braces whether or not it carries the
+// `type` keyword.
 function importClause(sourceCode: Readonly<TSESLint.SourceCode>, specifier: TSESTree.ImportClause) {
   const local = specifier.local.name
 

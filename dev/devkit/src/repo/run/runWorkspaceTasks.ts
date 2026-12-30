@@ -16,7 +16,7 @@ class FailedResult {
  * With `dependenciesFirst` the dependencies are followed through the whole repo (`getWorkspaces`), so a task also waits
  * for a given workspace that it depends on through one that is not given. A task that fails never makes it reject.
  *
- * @throws {Error} If the workspaces depend on each other in a cycle, with `dependenciesFirst`.
+ * @throws If the workspaces depend on each other in a cycle, with `dependenciesFirst`.
  */
 export async function runWorkspaceTasks<R>(
   workspaces: readonly Workspace[],

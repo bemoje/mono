@@ -47,10 +47,12 @@ export type LastSignOfLife = (
 
 /**
  * The state of an agent at `now`: as the module's head says.
- *
- * @param now - Milliseconds since 1970.
  */
-export function agentStateAt(agent: Pick<AgentStatus, 'lastSignAt' | 'reportedAt'>, now: number): AgentState {
+export function agentStateAt(
+  agent: Pick<AgentStatus, 'lastSignAt' | 'reportedAt'>,
+  /** Milliseconds since 1970. */
+  now: number
+): AgentState {
   const signMs = Date.parse(agent.lastSignAt)
   const isSilent = now - signMs > SILENT_END_MS
   if (agent.reportedAt === undefined) {

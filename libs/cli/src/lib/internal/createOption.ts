@@ -19,7 +19,6 @@ export function createOption<Long extends string>(
   )
 }
 
-/** What the flags say of the value of an option: none (a boolean flag), or one that is required, optional or variadic */
 function valueTraits(
   flags: string,
   argName: string | undefined

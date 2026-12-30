@@ -4,7 +4,7 @@ import { PREFIX_OF_HELD_VARIABLE } from './PREFIX_OF_HELD_VARIABLE'
 import { argumentsThatHoldChildInHiddenConsole } from './argumentsThatHoldChildInHiddenConsole'
 import { isHeldInHiddenConsoleOnWindows } from './isHeldInHiddenConsoleOnWindows'
 
-/** What node hands to `ChildProcess.prototype.spawn`, which its types leave out. */
+// What node's spawn of a child process takes, which its types leave out
 type SpawnOptions = {
   file: string
   args: string[]
@@ -16,11 +16,10 @@ type Spawn = (this: ChildProcess, options: SpawnOptions) => number
 const prototype = ChildProcess.prototype as unknown as { spawn: Spawn }
 
 /**
- * Starts the child by `startChild`, an execa call, so that a `detached` one has a hidden console on Windows
- * (`isHeldInHiddenConsoleOnWindows`). Node starts a detached child with no console, and then every console program that
- * it starts opens a window; one that is not detached ends with this process, by node's job. So the detached child is a
- * node that starts the one asked for, hidden, and lives as long as it: the `pid` is of that node, and ending it ends
- * both.
+ * Starts the child by `startChild`, an execa call, so that a detached one has a hidden console on Windows. Node
+ * starts a detached child with no console, and then every console program that it starts opens a window; one that is
+ * not detached ends with this process, by node's job. So the detached child is a node that starts the one asked for,
+ * hidden, and lives as long as it: the process id is of that node, and ending it ends both.
  *
  * execa works out the command line while it starts the child, so node's spawn is swapped only for the start.
  */

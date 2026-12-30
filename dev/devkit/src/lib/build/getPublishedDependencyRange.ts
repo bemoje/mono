@@ -5,7 +5,7 @@ import { findImportedWorkspace } from '../../repo/workspaces/findImportedWorkspa
  * the workspace of that name has now, as yarn publishes it: 'workspace:^' is '^1.2.3', 'workspace:~' is '~1.2.3',
  * 'workspace:*' is '1.2.3', and 'workspace:^1.0.0' is '^1.0.0'. Any other range is published as it is.
  *
- * @throws {Error} If a `workspace:` range names a package that no workspace has the name of.
+ * @throws If a `workspace:` range names a package that no workspace has the name of.
  */
 export function getPublishedDependencyRange(name: string, range: string): string {
   if (!range.startsWith('workspace:')) {

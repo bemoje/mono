@@ -23,15 +23,13 @@ const ENCODERS = new Map<string, (bytes: Uint8Array) => string>([
 /**
  * Hashes a string, read as UTF-8, with the Web Crypto API, and writes the hash as a string.
  *
- * @param string - The string to hash.
- * @param algorithm - `sha1`, `sha256`, `sha384` or `sha512`, or their Web Crypto names (`SHA-256` and so on).
- * @param encoding - `hex`, `base64`, `base64url` (no padding), or `latin1` and `binary` (one character for each byte).
- * @returns A promise of the hash, written as node's `Buffer.toString(encoding)` writes it.
- * @throws {Error} If the algorithm or the encoding is not one of these. The promise is rejected with it.
+ * @returns A promise of the hash, written as node writes a Buffer in that encoding.
+ * @throws If the algorithm or the encoding is not a known one. The promise is rejected with it.
  */
 export async function hashToString(
   string: string,
   algorithm: TCryptoAlgorithm = 'sha256',
+  /** `'base64url'` has no padding; `'latin1'` and `'binary'` are one character for each byte. */
   encoding: 'hex' | 'base64' | 'base64url' | 'latin1' | 'binary' = 'base64'
 ): Promise<string> {
   const encode = ENCODERS.get(encoding)
@@ -43,7 +41,8 @@ export async function hashToString(
   return encode(await hashToUint8Array(string, algorithm))
 }
 
-/** One character for each byte, of the same code. A hash is at most 64 bytes, so they fit as arguments. */
+// One character for each byte, of the same code. A hash is at most 64 bytes,
+// so they fit as arguments.
 function latin1(bytes: Uint8Array): string {
   return String.fromCharCode(...bytes)
 }

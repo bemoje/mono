@@ -33,8 +33,10 @@ export const noBlankLineBetweenCommentAndDeclaration = createRule({
             return
           }
 
-          // A file's header is about the file, not about the first declaration: the comment that nothing comes before
-          // (a shebang line aside) keeps its blank line, so the editor does not show it as that declaration's own.
+          // A file's header is about the file, not about the first declaration:
+          // the comment that nothing comes before (a shebang line aside) keeps
+          // its blank line, so the editor does not show it as that
+          // declaration's own.
           const before = context.sourceCode.getTokenBefore(comment, { includeComments: true })
           if (!before || (before.type as string) === 'Shebang') {
             return
@@ -46,8 +48,10 @@ export const noBlankLineBetweenCommentAndDeclaration = createRule({
             return
           }
 
-          // Only the comment right before the code is judged. A comment followed by another comment of any kind (a
-          // file header before a doc comment, a license before a note) is not the comment of a declaration.
+          // Only the comment right before the code is judged. A comment
+          // followed by another comment of any kind (a file header before a doc
+          // comment, a license before a note) is not the comment of a
+          // declaration.
           if (nextToken.type === AST_TOKEN_TYPES.Block || nextToken.type === AST_TOKEN_TYPES.Line) {
             return
           }
@@ -60,12 +64,14 @@ export const noBlankLineBetweenCommentAndDeclaration = createRule({
           }
 
           return context.report({
-            // Where the gap is: from the end of the comment to the start of the code after it
+            // Where the gap is: from the end of the comment to the start of the
+            // code after it
             loc: { start: comment.loc.end, end: nextToken.loc.start },
             messageId: 'no-blank-line-between-comment-and-declaration',
             fix(fixer) {
-              // Between the comment and the code there is only whitespace: it becomes one line break, of the kind the
-              // file uses, and the indentation the code's line had.
+              // Between the comment and the code there is only whitespace: it
+              // becomes one line break, of the kind the file uses, and the
+              // indentation the code's line had.
               const gap = context.sourceCode.text.slice(comment.range[1], nextToken.range[0])
               const lineBreak = gap.includes('\r\n') ? '\r\n' : '\n'
               const indentation = gap.slice(gap.lastIndexOf('\n') + 1)

@@ -9,11 +9,10 @@ import { describeNodeTies } from './describeNodeTies'
  * `warnings` has one for each lib that declares nothing, that it can be declared neutral today, or what ties it to node;
  * `failing` names the libs declared neutral that are tied to node. A lib whose declaration is not valid is in none of
  * them: its problem says what is wrong.
- *
- * @param tiesOf - Of `getLibNodeTies`: the libs, by name.
  */
 export function describeLibPlatforms(
   workspaces: readonly Workspace[],
+  /** What ties each lib to node, by the lib's name. */
   tiesOf: ReadonlyMap<string, readonly NodeTie[]>
 ): { report: string; warnings: string[]; failing: string[] } {
   const declared = new Map<string, LibPlatform | undefined>()
@@ -50,8 +49,7 @@ export function describeLibPlatforms(
     ]
   }
 
-  // TODO: every lib is to declare its platform, and the undeclared ones are to be cleaned up or declared. Until then a
-  // lib that declares nothing counts as node.
+  // A lib that declares nothing counts as node
   const platformOf = (lib: string): LibPlatform => {
     return declared.get(lib) ?? 'node'
   }

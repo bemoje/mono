@@ -16,7 +16,8 @@ export function bindArgs<
   Index extends number = never,
 >(
   fn: T,
-  // The first part infers the indices, the second types the parameters of a callback
+  // The first part infers the indices, the second types the parameters of a
+  // callback
   boundArgs: { [K in Index]: Parameters<T>[K] } & Partial<TupleToObject<Parameters<T>>>
 ): RemoveArgument<T, Index> {
   const boundIndices = Object.keys(boundArgs).map(argumentIndexOf)
@@ -25,7 +26,8 @@ export function bindArgs<
   })
 
   function bound(this: unknown, ...args: unknown[]): unknown {
-    // Object.keys gives the lowest index first, so each is put in where it stays
+    // Object.keys gives the lowest index first, so each is put in where it
+    // stays
     for (const index of boundIndices) {
       args.length = Math.max(args.length, index)
       args.splice(index, 0, boundArgs[index as Index])

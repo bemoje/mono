@@ -3,7 +3,7 @@ import { assertHasRow } from './internal/assertHasRow'
 
 /**
  * Calls the callback for each value of the row, until it returns `false`.
- * @throws {RangeError} If there is no such row.
+ * @throws A RangeError if there is no such row.
  */
 export function matForEachInRow(
   matrix: ReadonlyMatrix,

@@ -13,8 +13,8 @@ import { toUnusedExportsJson } from '../lib/report/toUnusedExportsJson'
  * users outside the repo, a dead file is dead all the same. With `--json`, every workspace looked at, a clean one with
  * empty lists. A report: it exits with 0 whatever it finds, with 1 for a workspace that it does not report on.
  *
- * @param args.workspace - A workspace by its directory name, its path or its package name. Default: every lib, app and
- * dev workspace but the playground.
+ * The workspace to report on may be given by its directory name, its path or its package name. Default: every lib, app
+ * and dev workspace but the playground.
  */
 export async function reportUnusedExportsAction({
   args,

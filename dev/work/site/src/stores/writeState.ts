@@ -25,7 +25,7 @@ export type WriteTarget = { readonly name: string; readonly label: string; reado
 /** What a write sends: the route it posts to, and the JSON body. */
 export type WriteRequest = { readonly path: string; readonly body: unknown }
 
-/** The write under way. */
+/** What is being sent to the server and has no answer yet. */
 export const writeUnderWay = ref<WriteTarget>()
 
 /** What the server said of a write that did not go through, by the row's name, until it is dismissed. */

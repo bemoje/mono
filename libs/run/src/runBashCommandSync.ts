@@ -4,12 +4,13 @@ import { callPosixShell } from './internal/callPosixShell'
 import { startChildAsRunSyncDoes } from './internal/startChildAsRunSyncDoes'
 
 /**
- * Starts what `runBashCommand` starts, with `execaSync`, as `runProgramSync` does.
+ * Runs bash code and waits for it: what the asynchronous run of it starts, run as any synchronous program.
  *
- * @throws {Error} As `runBashCommand` does, and as `execaSync` does.
+ * @throws As the asynchronous run does, and as execa's synchronous method does.
  */
 export function runBashCommandSync(code: string, args?: readonly string[]): SyncResult<{}>
-// Without a default for the options, so that a callback in them (`verbose`, a transform) is typed by them
+// No default for the options, so that a callback in them, such as a
+// transform, is typed by them
 export function runBashCommandSync<OptionsType extends RunBashCommandSyncOptions>(
   code: string,
   args?: readonly string[],

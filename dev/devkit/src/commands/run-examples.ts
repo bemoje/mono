@@ -19,7 +19,7 @@ const CONCURRENT_EXAMPLES = 15
  * Links each chosen example from what it shows, runs it, and says whether it
  * worked.
  *
- * @throws {CheckFailedError} When one failed, or none was found to run.
+ * @throws When one failed, or none was found to run.
  */
 export async function runExamplesAction({
   args,

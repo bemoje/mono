@@ -1,15 +1,14 @@
 import type { TagQuery } from './types/TagQuery'
 
 /**
- * A query written as words, as on a command line, where nothing has to be quoted: each word an argument, a tag's name
- * or `!name`, and words joined by `+` the `or` of them. `ts !test lib source+config` is
- * `['ts', '!test', 'lib', or('source', 'config')]`. A name that is not among `names` (when given) is a problem, and
- * selects nothing; an empty word is left out with one.
- *
- * @param names - The names of the tags that may be named. Default: any name.
+ * A query written as words, as on a command line, where nothing has to be quoted: each word an argument, a tag's
+ * name or `!name`, and words joined by `+` alternatives. `ts !test lib source+config` is
+ * `['ts', '!test', 'lib', or('source', 'config')]`. A name that is not among `names` (when given) is a problem,
+ * and selects nothing; an empty word is left out with one.
  */
 export function parseTagQuery(
   words: readonly string[],
+  /** The names of the tags that may be named. Default: any name. */
   names?: readonly string[]
 ): { query: TagQuery[]; problems: string[] } {
   const problems: string[] = []

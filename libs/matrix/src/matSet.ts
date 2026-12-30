@@ -6,7 +6,7 @@ import { matClone } from './matClone'
 
 /**
  * A copy with the value at the position.
- * @throws {RangeError} If there is no such row or column.
+ * @throws A RangeError if there is no such row or column.
  */
 export function matSet(matrix: ReadonlyMatrix, row: number, col: number, value: number): Matrix {
   assertHasRow(matrix, row)

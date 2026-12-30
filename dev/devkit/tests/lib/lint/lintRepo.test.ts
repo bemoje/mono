@@ -44,7 +44,13 @@ describe(lintRepo.name, () => {
     vi.mocked(getLintGraph).mockResolvedValue(GRAPH)
     vi.mocked(hashOfFile).mockImplementation(String)
     vi.mocked(readLintCache).mockReturnValue({ stamps: STAMPS })
-    await expect(lintRepo()).resolves.toEqual({ files: 2, linted: 0, output: '', errorCount: 0 })
+    await expect(lintRepo()).resolves.toEqual({
+      files: 2,
+      linted: 0,
+      errors: '',
+      warnings: '',
+      errorCount: 0,
+    })
     expect(lintFilesWithEslint).not.toHaveBeenCalled()
     expect(writeLintCache).toHaveBeenCalledExactlyOnceWith({
       imports: { imports: GRAPH.imports, unknown: [], hashes: GRAPH.hashes },
@@ -59,12 +65,19 @@ describe(lintRepo.name, () => {
     })
     vi.mocked(readLintCache).mockReturnValue({ stamps: STAMPS })
     vi.mocked(lintFilesWithEslint).mockResolvedValue({
-      output: 'b.ts: 1 error',
+      errors: 'b.ts: 1 error',
+      warnings: 'a.ts: 1 warning',
       errorCount: 1,
       clean: ['a.ts'],
       fixed: [],
     })
-    await expect(lintRepo()).resolves.toEqual({ files: 2, linted: 2, output: 'b.ts: 1 error', errorCount: 1 })
+    await expect(lintRepo()).resolves.toEqual({
+      files: 2,
+      linted: 2,
+      errors: 'b.ts: 1 error',
+      warnings: 'a.ts: 1 warning',
+      errorCount: 1,
+    })
     expect(lintFilesWithEslint).toHaveBeenCalledExactlyOnceWith(['a.ts', 'b.ts'])
     const { stamps } = vi.mocked(writeLintCache).mock.calls[0]![0]
     expect(Object.keys(stamps)).toEqual(['a.ts'])

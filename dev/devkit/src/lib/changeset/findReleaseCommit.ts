@@ -31,10 +31,9 @@ interface VersionChange {
  *
  * It asks git for the newest commit that changed a version line, and for the whole history only when that one is no
  * release.
- *
- * @param versions - The version each file has now, by its path from the repo root.
  */
 export function findReleaseCommit(
+  /** The version each file has now, by its path from the repo root. */
   versions: Readonly<Record<string, string | undefined>>,
   git: (...args: string[]) => string
 ): string {

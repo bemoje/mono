@@ -44,14 +44,15 @@ function textOf(input: unknown): string {
     : String(input).slice(0, 15)
 }
 
-/** The type of the input of a predicate: `unknown` where it is written with no type. */
+// The type of the input of a predicate: `unknown` where it is written with no
+// type.
 type InputOf<P> = P extends (input: infer Input) => boolean ? (IsAny<Input> extends true ? unknown : Input) : never
 
-/**
- * What `ensure` returns for an input of the type given: `never` where the guard leaves nothing of it, else that type
- * narrowed to what the predicate guards. A guard with a type parameter is read at its widest input, as TypeScript
- * cannot apply the type of a function to one type. No guard: the type given.
- */
+// What a checked input is typed as, for an input of the type given: `never`
+// where the guard leaves nothing of it, else that type narrowed to what the
+// predicate guards. A guard with a type parameter is read at its widest input,
+// as TypeScript cannot apply the type of a function to one type. No guard: the
+// type given.
 type Ensured<P, Given> = P extends (input: Given) => input is never
   ? never
   : // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -59,13 +60,13 @@ type Ensured<P, Given> = P extends (input: Given) => input is never
     ? Given & Guarded
     : Given
 
-/**
- * The methods of a validator. Never constructed, as constructing a Function compiles code from text, which a
- * Content-Security-Policy forbids: `createValidator` gives its function this prototype.
- */
+// The methods of a validator. Never constructed, as constructing a Function
+// compiles code from text, which a Content-Security-Policy forbids: the
+// validator function is given this prototype.
 class Valid<P> extends Function {
   declare private readonly message: (input: InputOf<P>) => { expected: string; got: string }
 
+  // eslint-disable-next-line bemoje/tsdoc-only-on-exports
   /**
    * Whether the input is valid: the same as calling the validator.
    */
@@ -73,6 +74,7 @@ class Valid<P> extends Function {
     return this(input)
   }
 
+  // eslint-disable-next-line bemoje/tsdoc-only-on-exports
   /**
    * The validator, typed as the predicate: called, it narrows the type of the input as the predicate does.
    */
@@ -80,10 +82,10 @@ class Valid<P> extends Function {
     return this as unknown as P
   }
 
+  // eslint-disable-next-line bemoje/tsdoc-only-on-exports
   /**
-   * The TypeError that says what was expected and what was got, or `undefined` for a valid input.
-   *
-   * @param isValid Whether the input is valid, when that is known: the input is then not checked.
+   * The TypeError that says what was expected and what was got, or `undefined` for a valid input. When `isValid` is
+   * given, it is taken as the result and the input is not checked.
    */
   error<IsValid extends boolean>(
     input: InputOf<P>,
@@ -104,8 +106,10 @@ class Valid<P> extends Function {
         : TypeError | undefined
   }
 
+  // eslint-disable-next-line bemoje/tsdoc-only-on-exports
   /**
-   * The input, typed as the predicate guards it, when it is valid. Throws the TypeError of `error` otherwise.
+   * The input, typed as the predicate guards it, when it is valid. Throws a TypeError that says what was expected and
+   * got otherwise.
    */
   ensure<Given extends InputOf<P>>(input: Given): Ensured<P, Given> {
     if (!this(input)) {

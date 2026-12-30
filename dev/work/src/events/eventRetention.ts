@@ -25,10 +25,12 @@ const HOOK_RECORD_TYPES: ReadonlySet<EventType> = new Set([
  * - of the events that name neither (nothing closes them): what the hooks record once it is that old, and a thing
  *   settled that long ago with its settling. A `gate-passed` names no work, so it stays while a work or task opened
  *   before it is still open: it may be of that one.
- *
- * @param now - Milliseconds since 1970.
  */
-export function withoutLongClosed(events: readonly WrittenEvent[], now: number): WrittenEvent[] {
+export function withoutLongClosed(
+  events: readonly WrittenEvent[],
+  /** Milliseconds since 1970. */
+  now: number
+): WrittenEvent[] {
   const isOlderThanAWeek = (event: WrittenEvent) => {
     return now - Date.parse(event.at) > KEPT_AFTER_OVER_MS
   }

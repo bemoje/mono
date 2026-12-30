@@ -183,7 +183,7 @@ function recordOwnerEvent(body: Fields, context: ApiContext): unknown {
  * The handle of the one of `items`, open or closed, that `word` names, so that a close of one closed is refused as
  * settled; else of the one open it names.
  *
- * @throws {Error} When it names no open one, or several.
+ * @throws When it names no open one, or several.
  */
 function handleNamedBy<Item extends WorkOrTask>(
   items: readonly Item[],

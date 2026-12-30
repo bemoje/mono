@@ -9,12 +9,11 @@ import { moveWorkspaceBuild } from './moveWorkspaceBuild'
  * The last step of a build that passed every check, of a lib and of an app alike: moves it from the dist folder of the
  * workspace to .dist, and only then saves its build record, which is kept in .dist. A build that cannot be moved has
  * failed: it stays in the workspace, and leaves no record that it is current.
- *
- * @param commitBeforeBuild - What `buildRecord.commitOfInputs()` gave before the build wrote anything.
  */
 export async function finishBuild(
   workspace: Workspace,
   buildRecord: BuildRecord,
+  /** The commit of the inputs, taken before the build wrote anything. */
   commitBeforeBuild: string | undefined,
   log: WorkspaceLog
 ): Promise<BuildOutcome> {

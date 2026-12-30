@@ -3,15 +3,15 @@ import cp from 'node:child_process'
 import { getFullPathOfWindowsTaskkill } from './getFullPathOfWindowsTaskkill'
 import { onExit } from 'signal-exit'
 
-/** Each child, with whether its tree is ended otherwise by then */
+// Each child, with whether its tree is ended otherwise by then
 const childrenWhoseTreeEndsOnExit = new Map<ChildProcess, () => boolean>()
 let stopListening: () => void
 
-/**
- * Ends every tree that runs, and waits for it: a process that this one starts on Windows is in a job of node's that
- * ends it when this process ends, so a taskkill that is not waited for would end with this process, and the child of
- * each tree with it, before taskkill has found the rest of the tree by the child's id. One taskkill, hidden.
- */
+// Ends every tree that runs, and waits for it: a process that this one starts
+// on Windows is in a job of node's that ends it when this process ends, so a
+// taskkill that is not waited for would end with this process, and the child of
+// each tree with it, before taskkill has found the rest of the tree by the
+// child's id. One taskkill, hidden.
 const endEveryChildTreeThatStillRuns = () => {
   const running = [...childrenWhoseTreeEndsOnExit]
     .filter(([child, isEndedOtherwise]) => {

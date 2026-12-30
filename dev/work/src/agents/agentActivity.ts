@@ -217,13 +217,17 @@ type DiffRange = {
  * What differs in the worktree from the commit the agent began at, of `files` when given: the tracked files by git's
  * numbers, then the files git does not track yet. A file keeps the time it was last seen to change, unless the tool
  * call touched it.
- *
- * @param seen - `touched`: the file the tool call wrote, from the worktree; `previous`: the agent's files as last saved.
  */
 function changedFilesSince(
   git: GitInFolder,
   range: DiffRange,
-  seen: { readonly previous: readonly ChangedFile[]; readonly touched: string | undefined; readonly at: string }
+  seen: {
+    // The agent's files as last saved.
+    readonly previous: readonly ChangedFile[]
+    // The file the tool call wrote, from the worktree.
+    readonly touched: string | undefined
+    readonly at: string
+  }
 ): ChangedFile[] {
   const { uncommitted, untracked } = uncommittedFiles(git, range.files)
   const { states, counts } = diffStates(git, range, untracked)
@@ -297,13 +301,15 @@ type CallAndLastRow = { readonly previous: AgentActivity | undefined; readonly c
 
 /**
  * The row of an agent in a worktree of its own as it is now, from git in the worktree and from what the tool call says.
- *
- * @param how.now - Milliseconds since 1970.
  */
 export function activityInWorktree(
   folders: { readonly mainCheckout: string; readonly worktree: string },
   seen: CallAndLastRow,
-  how: { readonly run: RunGit; readonly now?: number }
+  how: {
+    readonly run: RunGit
+    /** Milliseconds since 1970. */
+    readonly now?: number
+  }
 ): AgentActivity {
   const { mainCheckout, worktree } = folders
   const { previous, call } = seen
@@ -329,13 +335,15 @@ function isoTime(now: number | undefined): string {
 /**
  * The row of an agent that works in the main checkout. Before a tool runs nothing is new of its files, and git is not
  * asked; a row of before its `start` was kept begins now.
- *
- * @param how.now - Milliseconds since 1970.
  */
 export function activityInMainCheckout(
   mainCheckout: string,
   seen: CallAndLastRow,
-  how: { readonly run: RunGit; readonly now?: number }
+  how: {
+    readonly run: RunGit
+    /** Milliseconds since 1970. */
+    readonly now?: number
+  }
 ): AgentActivity {
   const { previous, call } = seen
   const at = isoTime(how.now)

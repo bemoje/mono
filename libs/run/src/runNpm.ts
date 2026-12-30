@@ -5,10 +5,11 @@ import { callPackageManager } from './internal/callPackageManager'
 import { startChildAsRunDoes } from './internal/startChildAsRunDoes'
 
 /**
- * Starts npm itself with its own `args`, as `runProgram` starts a program.
+ * Starts npm itself with its own `args`, as run starts any program.
  */
 export function runNpm(args?: readonly string[]): ResultPromise<ExecaOptionsOfRun<{}>>
-// Without a default for the options, so that a callback in them (`onLine`, `verbose`, a transform) is typed by them
+// No default for the options, so that a callback in them, such as a line
+// listener or a transform, is typed by them
 export function runNpm<OptionsType extends RunPackageManagerOptions>(
   args?: readonly string[],
   options?: OptionsType

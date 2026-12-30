@@ -30,8 +30,6 @@ const TEMP = 'temp'
  *   that takes no file git holds or does not ignore: the place was moved or is gone.
  *
  * The files git holds are tagged here (`listRepoFiles`, `indexTags`).
- *
- * @param repoTags - The tags of the repo (`getRepoTags`).
  */
 export function getRepoFileProblems(
   config: Pick<RepoConfig, 'tags'>,

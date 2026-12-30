@@ -109,12 +109,15 @@ type Gathering = {
 
 /**
  * Everything there is, gathered once: what the status file and the site are made of.
- *
- * @param how.now - Milliseconds since 1970.
  */
 export function gatherStatus(
   mainCheckout: string,
-  how: { readonly run: RunGit; readonly laws: readonly Law[]; readonly now?: number }
+  how: {
+    readonly run: RunGit
+    readonly laws: readonly Law[]
+    /** Milliseconds since 1970. */
+    readonly now?: number
+  }
 ): StatusFacts {
   const now = how.now ?? Date.now()
   const week = shownWeek(mainCheckout, now)

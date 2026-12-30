@@ -70,10 +70,11 @@ const SHARED_ROOT_FIELDS = ['dependencies', 'devDependencies', 'repository', 'au
  *
  * A changeset that names a private workspace is never applied by `changeset version`: each such name is in
  * `privateNamed`. One that names no workspace makes it throw: each such name is in `unknownNamed`.
- *
- * @param options.sharedBuildFiles - What every build reads besides the workspaces, as paths from the repo root.
  */
-export function getChangesetStatus(options: { sharedBuildFiles: string[] }): ChangesetStatus {
+export function getChangesetStatus(options: {
+  /** What every build reads besides the workspaces, as paths from the repo root. */
+  sharedBuildFiles: string[]
+}): ChangesetStatus {
   const root = getRepoRootDirpath()
   const git = (...args: string[]) => {
     return runProgramSync('git', args, { cwd: root }).stdout
@@ -253,9 +254,7 @@ export function getChangesetStatus(options: { sharedBuildFiles: string[] }): Cha
       bundleOnly: isBundledChanged && (!own || ownSeen !== undefined),
     })
   }
-  rows.sort((a, b) => {
-    return ORDER.indexOf(a.verdict) - ORDER.indexOf(b.verdict) || (a.name < b.name ? -1 : 1)
-  })
+  rows.sort(byVerdictThenName)
 
   // What every build reads: since the last release of any lib or app
   // Without a file, git would log the whole repo
@@ -287,6 +286,10 @@ export function getChangesetStatus(options: { sharedBuildFiles: string[] }): Cha
   }
 }
 
+function byVerdictThenName(a: ChangesetStatusRow, b: ChangesetStatusRow): number {
+  return ORDER.indexOf(a.verdict) - ORDER.indexOf(b.verdict) || (a.name < b.name ? -1 : 1)
+}
+
 function lines(text: string): string[] {
   return text.split('\n').filter(Boolean)
 }
@@ -294,13 +297,12 @@ function lines(text: string): string[] {
 /**
  * The files of a carried lib, changed since the release of the app, that no mark of the lib covers. A mark compares with
  * the release of the lib, so it says nothing of a file that changed between the two releases.
- *
- * @param lib.releases - The commits of the last releases, '' or undefined where there is none.
  */
 function unseenFilesOf(
   files: string[],
   lib: {
     readonly marks: SeenMark[]
+    // The commits of the last releases, '' or undefined where there is none.
     readonly releases: { readonly app: string; readonly lib: string | undefined }
     readonly git: (...args: string[]) => string
   }

@@ -5,7 +5,7 @@ import type { OptionalVariadicOptionOptions } from './OptionalVariadicOptionOpti
 import type { RequiredOptionOptions } from './RequiredOptionOptions'
 import type { RequiredVariadicOptionOptions } from './RequiredVariadicOptionOptions'
 
-/** Union of all addOption options types */
+/** The options of an option of any kind: the fields of all kinds in one */
 export type OptionOptions = AllUnionFields<
   | BooleanOptionOptions
   | RequiredOptionOptions

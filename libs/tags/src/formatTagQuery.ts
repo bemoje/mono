@@ -1,8 +1,9 @@
 import type { TagQuery } from './types/TagQuery'
 
 /**
- * A query as words, as `parseTagQuery` reads them, where it can be said so: `ts !test source+config`. An `or` of
- * other than names is written `or(...)`, and an `and` `and(...)`, with a comma and a space between their arguments.
+ * A query as words, as they are typed on a command line, where it can be said so: `ts !test source+config`. A
+ * group of alternatives that are not all names is written `'or(...)'`, and a group of which all must hold
+ * `'and(...)'`, with a comma and a space between their arguments.
  */
 export function formatTagQuery(query: readonly TagQuery[]): string {
   return query

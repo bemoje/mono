@@ -41,8 +41,7 @@ const MS_OF_A_MINUTE = 60_000
  * of that package, and the highest one beyond `wanted` that is no prerelease, not younger than the age gate and not ruled
  * out is `highestAllowed`. A package with a version that is ruled out has the reason in `held`.
  *
- * @param holds - The holds. Defaults to those of repo.config.ts.
- * @throws {Error} If the age gate cannot be read, or npm cannot be asked (no network, npm down).
+ * @throws If the age gate cannot be read, or npm cannot be asked (no network, npm down).
  */
 export async function getOutdatedDependencies(
   holds: Readonly<Record<string, DependencyHold>> = repo.holds

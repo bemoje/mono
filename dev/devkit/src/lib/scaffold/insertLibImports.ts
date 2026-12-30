@@ -7,11 +7,11 @@ import ts from 'typescript'
  * of its own (`identifiersOf`), and it neither imports nor declares it. The new statements go in order of their names
  * after the last import, or at the top when there is none. The rest of the source is kept as it is.
  *
- * @param fileName - Its extension tells the script kind, .tsx or not.
  * @returns The source, and the candidates it was given.
  */
 export function insertLibImports(
   source: string,
+  /** Its extension tells the script kind, TSX or not. */
   fileName: string,
   candidates: readonly LibImport[]
 ): { source: string; inserted: LibImport[] } {

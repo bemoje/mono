@@ -10,7 +10,7 @@ import { reduceIterable } from './core/reduceIterable'
 import { reduceWith } from './internal/reduceWith'
 
 /**
- * Reduces to one value, with a first value or none, as `Array.prototype.reduce`. For an array, a Map, a Set or a plain object. `reduce.iterable` and `reduce.asyncIterable` take those.
+ * Reduces to one value, with a first value or none, as `Array.prototype.reduce`. For an array, a Map, a Set or a plain object. It has a form for an iterable and one for an async iterable.
  */
 export function reduce<T>(collection: AnyOnly<T>, reducer: Callback): T
 export function reduce<T, R>(

@@ -13,8 +13,8 @@ import { runProgramCallOnTerminal } from '../repo/run/runProgramCallOnTerminal'
  * repo (`getPackageManager`) and installs everything again. It lists what it will remove and asks first, unless `yes`;
  * with `dryRun` it only lists.
  *
- * @throws {CheckFailedError} When it has to ask and stdin is no terminal: it removes nothing.
- * @throws {Error} When the package manager fails to clear its cache or to install.
+ * @throws When it has to ask and stdin is no terminal: it removes nothing.
+ * @throws When the package manager fails to clear its cache or to install.
  */
 export async function clearNodeModulesAction({
   opts,

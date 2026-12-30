@@ -13,7 +13,7 @@ import { toError } from '@bemoje/fn/toError'
  * (`getRepoMissingDependencyCommands`). Each command runs in the root, one after the other, without waiting in this
  * process; the lines it prints go to the logger (what it writes to stderr to its `error`).
  *
- * @throws {Error} If a command fails, after the commands after it have run.
+ * @throws If a command fails, after the commands after it have run.
  */
 export async function missingDependenciesAction({
   logger,

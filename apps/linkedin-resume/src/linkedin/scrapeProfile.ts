@@ -1,5 +1,3 @@
-/* eslint-disable complexity */
-
 import type { Browser } from 'puppeteer'
 import type { CliOptions } from '../types/CliOptions'
 import type { Logger } from '@bemoje/node/Logger'
@@ -51,6 +49,7 @@ export async function scrapeProfile(browser: Browser, options: CliOptions, logge
     await autoScroll(page)
 
     // Scrape profile top card
+    // eslint-disable-next-line complexity
     const scraped = await page.evaluate(() => {
       // Name
       const name = document.querySelector('h1')?.textContent?.trim() ?? ''

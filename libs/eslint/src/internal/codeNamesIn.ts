@@ -1,3 +1,5 @@
+import { WEB_ADDRESS } from './WEB_ADDRESS'
+import { codeNameOf } from './codeNameOf'
 import { isIP } from 'node:net'
 import { isOfLanguage } from './isOfLanguage'
 import { pathKindOf } from './pathKindOf'
@@ -6,18 +8,11 @@ const LINK = /\{@(?:link|linkcode|linkplain|inheritDoc)\s+([^}]*)\}/g
 const SEE_NAME = /^\s*@see\s+([\w$.#]+)\s*$/gm
 const FENCED_CODE = /```.*?(?:```|$)/gs
 const CODE_SPAN = /(`+)((?:(?!\1)[^\n]|\n(?!\s*\n))+?)\1/g
-const WEB_ADDRESS = /\b[a-z][a-z\d+.-]*:\/\/[^\s)`'">\]}|]*|\bwww\.[^\s)`'">\]}|]+|\bmailto:\S+/gi
 const EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g
 const IP_ADDRESS = /(?<![\w.:])[\da-f:.]*[\da-f](?:::)?(?![\w:])/gi
 const TOKEN = /[^\s'"()[\]<>,;`|=]+/g
 
 const IDENTIFIER = String.raw`#?[A-Za-z_$][\w$]*`
-// No pattern counts brackets: one mark stands for a pair and what is in it
-const CALL = '\u2026'
-const CHAIN = String.raw`${IDENTIFIER}(?:\??\.${IDENTIFIER})*`
-const CODE_NAME = new RegExp(
-  `^(?:new |await )?(?:(${CHAIN})(${CALL}?)|\\.(${CHAIN})${CALL})(?:\\??\\.${IDENTIFIER}|${CALL})*$`
-)
 const WORD = new RegExp(
   String.raw`(?<![\w$@\\.]|(?:^|[^\w-])--?)(${IDENTIFIER}(?:\.${IDENTIFIER})*)(\((?!e?s\)))?`,
   'g'
@@ -59,14 +54,8 @@ function namesInSpan(span: string, parameters: ReadonlySet<string>): string[] {
   if (isWord && (isIP(span) || pathKindOf(span) === 'project')) {
     return [span]
   }
-  const [, plain, call, method] = CODE_NAME.exec(withMarkedCalls(span)) ?? []
-  const name = plain ?? method
-  return name === undefined || parameters.has(name) || isOfLanguage(name, Boolean(call ?? method)) ? [] : [name]
-}
-
-function withMarkedCalls(code: string): string {
-  const marked = code.replaceAll(/\([^()]*\)/g, CALL)
-  return marked === code ? code : withMarkedCalls(marked)
+  const { name, isCalled = false } = codeNameOf(span) ?? {}
+  return name === undefined || parameters.has(name) || isOfLanguage(name, isCalled) ? [] : [name]
 }
 
 function namesInProse(text: string): string[] {

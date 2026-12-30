@@ -138,7 +138,7 @@ function isSameLog(mainCheckout: string, asked: AskedPoint, found: string): bool
  * The newest gate log of `mainCheckout` from `point`, the text on from there as the log has it, or from its start
  * when it is another log than the page read or was written anew.
  *
- * @throws {Error} When `point` is none that this gave.
+ * @throws When `point` is none that this gave.
  */
 export function gateLogAfter(mainCheckout: string, point: string | undefined): SiteGateLog {
   const file = newestGateLog(mainCheckout)

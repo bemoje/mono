@@ -5,12 +5,10 @@
 export class CheckFailedError extends Error {
   override name = 'CheckFailedError'
 
-  /**
-   * @param message - What failed.
-   * @param exitCode - The exit code that the command line ends with. A tool that the check ran has one of its own.
-   */
   constructor(
+    /** What failed. */
     message: string,
+    /** The exit code that the command line ends with. A tool that the check ran has one of its own. */
     readonly exitCode: number = 1
   ) {
     super(message)

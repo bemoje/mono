@@ -6,8 +6,8 @@ import type { WithoutCommandLineOptions } from '../internal/WithoutCommandLineOp
 import type { WithoutNodeChildOptions } from '../internal/WithoutNodeChildOptions'
 
 /**
- * The options of `runCmdCommandSync`: those of `runBashCommandSync`, and `ctrlC: 'parent'`: cmd code keeps a console of
- * its own unless `ctrlC` asks for the child.
+ * The options of a synchronous run of cmd code: those of one of bash code, and `'parent'` for who gets Ctrl+C: cmd
+ * code keeps a console of its own unless the child is asked to get it.
  */
 export type RunCmdCommandSyncOptions = Pick<RunProgramOptions, 'ctrlC'> &
   Pick<RunProgramSyncOptions, 'onLine' | 'background'> &

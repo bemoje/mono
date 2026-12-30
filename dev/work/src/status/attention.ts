@@ -101,10 +101,12 @@ function readyToCloseItems(status: WorkStatus): AttentionItem[] {
 /**
  * An agent reported, and nothing of its work or task followed: its last report alone (an agent that stops while it
  * waits on work of its own reports at every stop), while its work or task is open and the agent is not running again.
- *
- * @param now - Milliseconds since 1970.
  */
-function unansweredReportItems(facts: StatusFacts, now: number): AttentionItem[] {
+function unansweredReportItems(
+  facts: StatusFacts,
+  // Milliseconds since 1970.
+  now: number
+): AttentionItem[] {
   const { events } = facts
   const lastReportOfAgent = new Map<
     string,
@@ -168,10 +170,12 @@ function ownerField(owner: string, facts: StatusFacts): { readonly work: string 
 /**
  * An agent of an open work or task that ended without a report, until a report of it is recorded: its last sign, its
  * worktree while it is there, and the command that records what it did.
- *
- * @param now - Milliseconds since 1970.
  */
-function endedWithoutReportItems(facts: StatusFacts, now: number): AttentionItem[] {
+function endedWithoutReportItems(
+  facts: StatusFacts,
+  // Milliseconds since 1970.
+  now: number
+): AttentionItem[] {
   return [...openOwnersAgents(facts)].flatMap(([owner, agents]) => {
     return agents.flatMap((agent): AttentionItem[] => {
       if (agentStateAt(agent, now) !== 'ended') {
@@ -297,10 +301,12 @@ export function attentionOf(facts: StatusFacts, now: number): AttentionItem[] {
 
 /**
  * At most `MAX_LINES_PER_READER` lines for one reader, the most urgent first, then how many more there are.
- *
- * @param items - As `attentionOf` gives them: the most urgent first.
  */
-export function attentionLines(items: readonly AttentionItem[], who: AttentionItem['who']): string[] {
+export function attentionLines(
+  /** The most urgent first. */
+  items: readonly AttentionItem[],
+  who: AttentionItem['who']
+): string[] {
   const readersItems = items.filter((item) => {
     return item.who === who
   })

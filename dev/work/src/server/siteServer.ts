@@ -139,7 +139,7 @@ function siteApiPlugin(mainCheckout: string, served: { port: number; token: stri
 /**
  * Starts the server of the site for `mainCheckout`, and gives its address and how to stop it.
  *
- * @throws {Error} When the port is taken: it takes no other, so the address is the one the owner knows.
+ * @throws When the port is taken: it takes no other, so the address is the one the owner knows.
  */
 export async function startSiteServer(
   mainCheckout: string,

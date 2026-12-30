@@ -1,7 +1,7 @@
 import type { RunProgramOptions } from './RunProgramOptions'
 import type { Without } from '../internal/Without'
 
-/** The options of `runFile`: those of `runProgram`, but `node`, which is run's to set by the file. */
+/** The options of a run of a file: those of a run of a program, but the choice of node, which the file makes. */
 export type RunFileOptions = Without<
   RunProgramOptions,
   {

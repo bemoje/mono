@@ -23,13 +23,12 @@ import upath from 'upath'
  * The dependencies are those of the lib's package.json, a lib of the repo with the range its `workspace:` range
  * stands for, and what the built files import from the root's dependencies. Of each dependency whose types are in
  * an `@types` package that the lib or the root lists, that package too.
- *
- * @param options.workspace - The lib.
- * @param options.imported - The packages that the built files import (`getImportedPackageNames`).
  */
 export function createLibPublishedPackageJson(options: {
+  /** The lib. */
   workspace: Workspace
   rootPackageJson: PackageJson
+  /** The packages that the built files import. */
   imported: string[]
 }): LibPublishedPackageJson {
   const { workspace, rootPackageJson: root, imported } = options

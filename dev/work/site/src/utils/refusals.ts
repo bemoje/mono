@@ -47,13 +47,12 @@ export function refusalOf(thrown: unknown, write: FailedWrite): Refusal {
 /**
  * Why the console is not live, as the status bar says it: the server was started again, refused, or stopped, and
  * since when; none while it is live.
- *
- * @param madeAt - When the facts shown were made; none when none came.
- * @param now - Milliseconds since the epoch.
  */
 export function connectionLossWords(
   loss: ConnectionLoss | undefined,
+  /** When the facts shown were made; none when none came. */
   madeAt: string | undefined,
+  /** Milliseconds since the epoch. */
   now: number
 ): string {
   if (!loss) {

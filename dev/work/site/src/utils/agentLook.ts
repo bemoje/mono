@@ -19,10 +19,13 @@ export const AGENT_LOOK: Readonly<Record<AgentState, { readonly pill: string; re
 /**
  * What an agent is about: running, what it does now, else what it did last; reported, its report; ended, that it ended
  * without a report, its last sign and what it was doing.
- *
- * @param now - Milliseconds since the epoch.
  */
-export function agentTitle(agent: SiteAgent, facts: SiteFacts, now: number): string {
+export function agentTitle(
+  agent: SiteAgent,
+  facts: SiteFacts,
+  /** Milliseconds since the epoch. */
+  now: number
+): string {
   const state = agentStateAt(agent, now)
   const live = facts.live[agent.id]
   if (state === 'reported') {

@@ -26,10 +26,12 @@ const APP_FIELDS_LEFT_OUT = new Set(['scripts', 'devkit', 'devDependencies', 'pa
  *
  * It is the one definition that the builds (`createLibPublishedPackageJson`, `createAppPublishedPackageJson`) and the
  * changeset status read.
- *
- * @param origin - The folder the workspace is in: 'libs' for a lib (`repo.kinds.lib`), anything else for an app.
  */
-export function getPackageJsonPublishedFields(packageJson: PackageJson, origin: string): Record<string, unknown> {
+export function getPackageJsonPublishedFields(
+  packageJson: PackageJson,
+  /** The folder the workspace is in: 'libs' for a lib, anything else for an app. */
+  origin: string
+): Record<string, unknown> {
   const fields =
     origin === repo.kinds.lib
       ? LIB_FIELDS.map((field) => {

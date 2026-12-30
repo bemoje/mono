@@ -4,9 +4,10 @@ import { isPlainObject } from './isPlainObject'
 import { refusalOf } from './refusalOf'
 
 /**
- * The kind of a collection that the function `name` was given. A kind that is not `taken` is refused, and so is what is
- * of none: another iterable, `null`, a string, and an object that is not plain, such as a Promise or an instance of a
- * class. The message says what to do: it names the form of the function (`helper`) for an iterable, `map.iterable`.
+ * The kind of a collection that the function `name` was given. A kind that is not `taken` is refused, and so is
+ * what is of none: another iterable, `null`, a string, and an object that is not plain, such as a Promise or an
+ * instance of a class. The message says what to do: it names the form of the function (`helper`) for an iterable,
+ * if it has one.
  */
 export function kindOf(
   name: string,
@@ -35,7 +36,7 @@ function findKind(collection: unknown): Kind | undefined {
   return isPlainObject(collection) ? KINDS.object : undefined
 }
 
-/** 'an array, a Map or a plain object' */
+// 'an array, a Map or a plain object'
 function wordsOf(kinds: readonly Kind[]): string {
   const words = kinds.map((kind) => {
     return kind.word

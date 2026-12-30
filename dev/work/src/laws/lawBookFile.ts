@@ -28,10 +28,13 @@ class LawFieldProblem extends Error {}
 
 /**
  * Throws that `what` is not as it has to be.
- *
- * @param what - The field, by its place in the file (`laws[0].when`), as every check here names it.
  */
-function throwBookProblem(what: string, problem: string): never {
+function throwBookProblem(
+  // The field, by its place in the file, such as `'laws[0].when'`, as every
+  // check names it.
+  what: string,
+  problem: string
+): never {
   throw new LawFieldProblem(`${what} ${problem}`)
 }
 
@@ -147,7 +150,7 @@ function checkedLaw(value: unknown, whens: LawBook['whens'], what: string): Law 
  * `value` as a law book: every field of the shape it has to have, every situation a law names described, and no
  * number given to two laws.
  *
- * @throws {Error} That names the first thing that is not so, by its place in the file.
+ * @throws That names the first thing that is not so, by its place in the file.
  */
 export function checkedLawBook(value: unknown): LawBook {
   try {
@@ -179,7 +182,7 @@ function checkedBook(value: unknown): LawBook {
  * `value`, a law as the owner wrote it, checked by the rules of the book before it is put in: what is not the
  * owner's to write (its number, the day made, a repeal) is left out.
  *
- * @throws {Error} That names the first field that is missing or not as it has to be, as the form shows it.
+ * @throws That names the first field that is missing or not as it has to be, as the form shows it.
  */
 export function checkedLawDraft(value: unknown, whens: LawBook['whens']): LawDraft {
   return checkedDraft(checkedObject(value, 'law'), whens, '')
@@ -188,7 +191,7 @@ export function checkedLawDraft(value: unknown, whens: LawBook['whens']): LawDra
 /**
  * The law book of the checkout `root`. A checkout with no file has no laws.
  *
- * @throws {Error} When the file cannot be read, is not JSON, or is not a law book (`checkedLawBook`).
+ * @throws When the file cannot be read, is not JSON, or is not a law book (`checkedLawBook`).
  */
 export function readLawBook(root: string): LawBook {
   const file = path.join(root, LAW_BOOK_FILE)
@@ -211,7 +214,7 @@ export function readLawBook(root: string): LawBook {
 /**
  * The law book as the text of its file.
  *
- * @throws {Error} When the book is no law book (`checkedLawBook`).
+ * @throws When the book is no law book (`checkedLawBook`).
  */
 export function lawBookJson(book: LawBook): string {
   return `${JSON.stringify(checkedLawBook(book), undefined, 2)}\n`

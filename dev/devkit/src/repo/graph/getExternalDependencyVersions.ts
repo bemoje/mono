@@ -13,8 +13,6 @@ import { sortKeys } from '@bemoje/iter/sortKeys'
  * 'dependencies' of a package.json. Sorted by package name.
  *
  * If a package ships no types of its own and its `@types/` package is installed, that is included too.
- *
- * @param modules - Modules of a dependency graph.
  */
 export function getExternalDependencyVersions(modules: GraphModule[]): Record<string, string> {
   const root = getRepoRootDirpath()

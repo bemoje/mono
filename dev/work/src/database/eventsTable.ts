@@ -68,14 +68,18 @@ function typeOfBody(body: unknown): unknown {
  * thing at once cannot both pass it. `whenWritten` does what goes with them, still inside the lock: a throw takes them
  * back.
  *
- * @param how.now - Milliseconds since 1970.
- * @throws {Error} When one is of the wrong shape (`checkedEvent`), or `check` or `whenWritten` throws: none is
+ * @throws When one is of the wrong shape (`checkedEvent`), or `check` or `whenWritten` throws: none is
  *   written then.
  */
 export function appendEvents(
   mainCheckout: string,
   events: readonly NewEvent[],
-  how: { now?: number; check?: (held: readonly WrittenEvent[]) => void; whenWritten?: () => void } = {}
+  how: {
+    /** Milliseconds since 1970. */
+    now?: number
+    check?: (held: readonly WrittenEvent[]) => void
+    whenWritten?: () => void
+  } = {}
 ): WrittenEvent[] {
   const made = checkAndStamp(events, how.now ?? Date.now())
   return withDatabase(mainCheckout, (db) => {
@@ -124,10 +128,12 @@ function numberNewQuestions(db: DatabaseSync, events: readonly WrittenEvent[]): 
 
 /**
  * Deletes what `withoutLongClosed` leaves out at `now`: only what is open is kept at hand. How many went.
- *
- * @param now - Milliseconds since 1970.
  */
-export function deleteEventsClosedLongAgo(mainCheckout: string, now = Date.now()): number {
+export function deleteEventsClosedLongAgo(
+  mainCheckout: string,
+  /** Milliseconds since 1970. */
+  now = Date.now()
+): number {
   if (!databaseExists(mainCheckout)) {
     return 0
   }

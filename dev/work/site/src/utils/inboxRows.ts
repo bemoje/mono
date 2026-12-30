@@ -270,10 +270,12 @@ const ROWS_OF_GROUP: Readonly<Record<InboxGroup, (facts: SiteFacts, now: number)
 
 /**
  * Every row of the Inbox, in the order of its groups (`INBOX_GROUPS`).
- *
- * @param now - Milliseconds since the epoch.
  */
-export function inboxRows(facts: SiteFacts, now: number): InboxRow[] {
+export function inboxRows(
+  facts: SiteFacts,
+  /** Milliseconds since the epoch. */
+  now: number
+): InboxRow[] {
   return INBOX_GROUPS.flatMap((group) => {
     return ROWS_OF_GROUP[group.id](facts, now)
   }).map(({ rank: _rank, isDim, ...draft }) => {

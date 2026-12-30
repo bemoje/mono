@@ -8,10 +8,10 @@ export function lazyProp(target: object, key: string, descriptor: PropertyDescri
 
 /**
  * Decorator to memoize a method or getter accessor property, for each instance, until the value is of the given age.
- * @param maxAge In ms or as a text ('10 min'), from 1 ms to 2147483647 ms (24.8 days).
  * @throws a RangeError for any other `maxAge`
  */
 export function lazyProp(
+  /** In ms or as a text ('10 min'), from 1 ms to 2147483647 ms (24.8 days). */
   maxAge: number | string
 ): (target: object, key: string, descriptor: PropertyDescriptor) => PropertyDescriptor
 

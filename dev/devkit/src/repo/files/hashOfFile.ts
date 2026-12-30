@@ -7,10 +7,11 @@ import upath from 'upath'
 /**
  * The hash of the content of a file as it is on disk, with line ends as LF so that a checkout does not change it, or
  * `DELETED_FILE_HASH` when no file is there (nothing, or a folder).
- *
- * @param file - A path from the repo root.
  */
-export function hashOfFile(file: string): string {
+export function hashOfFile(
+  /** A path from the repo root. */
+  file: string
+): string {
   const path = upath.join(getRepoRootDirpath(), file)
   if (!fs.statSync(path, { throwIfNoEntry: false })?.isFile()) {
     return DELETED_FILE_HASH

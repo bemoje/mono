@@ -1,5 +1,3 @@
-/* eslint-disable complexity */
-
 import type { Browser } from 'puppeteer'
 import type { CliOptions } from '../types/CliOptions'
 import type { Logger } from '@bemoje/node/Logger'
@@ -16,6 +14,7 @@ import { userConfigFile } from '../userConfigFile'
 /**
  * Scrape LinkedIn experience section.
  */
+// eslint-disable-next-line complexity
 export async function scrapeExperience(browser: Browser, options: CliOptions, logger: Logger): Promise<void> {
   const page = await browser.newPage()
 

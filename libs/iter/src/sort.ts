@@ -12,7 +12,7 @@ import { sortIterable } from './core/sortIterable'
 import { sortPairs } from './internal/sortPairs'
 
 /**
- * A new collection in the order of the comparator, or as `toSorted` with none, by the strings of the values: a number, a bigint, a Date or an object needs a comparator. `undefined` comes last. The whole-number keys of an object stay first, ascending: the language puts them there. For an array, a Map, a Set or a plain object, whose symbol keys are left out. `sort.iterable` and `sort.asyncIterable` take those.
+ * A new collection in the order of the comparator, or as `Array.prototype.toSorted` with none, by the strings of the values: a number, a bigint, a Date or an object needs a comparator. `undefined` comes last. The whole-number keys of an object stay first, ascending: the language puts them there. For an array, a Map, a Set or a plain object, whose symbol keys are left out. It has a form for an iterable and one for an async iterable.
  */
 export function sort<T>(collection: AnyOnly<T>, compare?: (a: NoInfer<T>, b: NoInfer<T>) => number): T
 export function sort<T>(array: readonly T[], compare: (a: T, b: T) => number): T[]

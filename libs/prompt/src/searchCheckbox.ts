@@ -68,7 +68,7 @@ const prompt = createPrompt((config: SearchCheckboxConfig<unknown>, done: (value
       return
     }
     if (isUpKey(key) || isDownKey(key) || isTabKey(key)) {
-      // These keys are not typed into the search: the line is put back as it was
+      // These keys are not typed into the search: the line is put back
       rl.clearLine(0)
       rl.write(term)
       if (isTabKey(key)) {
@@ -143,10 +143,10 @@ const prompt = createPrompt((config: SearchCheckboxConfig<unknown>, done: (value
 
 /**
  * A prompt of `@inquirer/core` that checks any number of choices, where what is typed narrows the choices to those
- * whose names have every word of it, best first and highlighted (`rankByKeywords`). Tab checks or unchecks the choice
+ * whose names have every word of it, best first and highlighted. Tab checks or unchecks the choice
  * under the cursor, so that a space separates the words typed, and enter submits. It resolves to the values checked, in
- * the order of the choices, and rejects as the prompts of `@inquirer/prompts` do when it is cancelled
- * (`ExitPromptError`).
+ * the order of the choices, and rejects with the exit error of inquirer when it is cancelled, as the prompts of
+ * `@inquirer/prompts` do.
  */
 export const searchCheckbox = prompt as <Value>(
   config: SearchCheckboxConfig<Value>,

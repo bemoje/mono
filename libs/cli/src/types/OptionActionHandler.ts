@@ -5,7 +5,7 @@ import type { SubCommands } from './SubCommands'
 
 /**
  * The action of an option, which runs in place of the action of the command when the option is given, as `--help`
- * does. What it returns (or resolves to) is what `execute()` of the parse result gives back.
+ * does. What it returns (or resolves to) is what running the parse result gives back.
  */
 export type OptionActionHandler<
   A extends Arguments = Arguments,

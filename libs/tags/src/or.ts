@@ -3,7 +3,7 @@ import type * as example from '../examples/or.example'
 
 /**
  * An argument of a query that selects what any of its arguments selects: `{ or: [...] }`, which can be written as
- * such too (a repo.config.ts that imports nothing).
+ * such too, so a config file can do without an import.
  *
  * @see {@link example}
  */

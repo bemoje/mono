@@ -14,13 +14,12 @@ import upath from 'upath'
  * changed since are read again. All are read again where a file was added or removed (one the last run read or found
  * imported included), where a file that decides how an import resolves changed (`resolving`), and where a changed file
  * imports one the last run did not know.
- *
- * @param hashOf - The hash of the content of a file (`hashOfFile`).
- * @param cached - The imports of the last run.
  */
 export async function getLintImports(
   scope: LintImportsScope,
+  /** The hash of the content of a file. */
   hashOf: (file: string) => string,
+  /** The imports of the last run. */
   cached: LintImports | undefined
 ): Promise<LintImports> {
   if (!cached) {

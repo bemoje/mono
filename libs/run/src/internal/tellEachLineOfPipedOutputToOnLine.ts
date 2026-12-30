@@ -8,10 +8,10 @@ const STREAMS = [
 const ENCODINGS_IN_BYTES = new Set(['buffer', 'hex', 'base64', 'base64url', 'latin1', 'ascii'])
 
 /**
- * The options with a transform first on stdout and on stderr, where it is piped, that tells `onLine` each line without
- * its line break and passes it on as it is. It is put where the caller set the stream: `stdout`, `stderr` or `stdio`.
+ * The options with a transform first on stdout and on stderr, where it is piped, that tells `onLine` each line
+ * without its line break and passes it on as it is. It is put in the option where the caller set the stream.
  *
- * @throws {Error} For an encoding in which execa gives a transform bytes, or when neither stream is piped.
+ * @throws For an encoding in which execa gives a transform bytes, or when neither stream is piped.
  */
 export function tellEachLineOfPipedOutputToOnLine(options: Options, onLine: RunProgramOptions['onLine']): Options {
   if (!onLine) {
@@ -52,7 +52,7 @@ export function tellEachLineOfPipedOutputToOnLine(options: Options, onLine: RunP
   return { ...options, ...told } as Options
 }
 
-/** Whether execa gives the child the value itself, not a pipe: no transform can see what is written there. */
+// Not a pipe, so no transform can see what is written there
 function isHandedToTheChildAsItIs(value: unknown): boolean {
   return (
     value === 'inherit' ||

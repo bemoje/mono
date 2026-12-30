@@ -12,34 +12,39 @@ vi.mock('../../src/lib/lint/lintRepo', () => {
   return { lintRepo: vi.fn() }
 })
 
+const NOTHING = { files: 9, linted: 0, errors: '', warnings: '', errorCount: 0 }
+
 describe(eslintAction.name, () => {
-  const logger = { log: vi.fn(), debug: vi.fn() }
+  const logger = { log: vi.fn(), warn: vi.fn(), debug: vi.fn() }
 
   afterEach(() => {
     vi.clearAllMocks()
   })
 
-  it('should print what ESLint reported, and pass without an error', async () => {
-    vi.mocked(lintRepo).mockResolvedValue({ files: 9, linted: 2, output: 'a.ts: 1 warning', errorCount: 0 })
+  it('should print the warnings to stderr, and pass on them', async () => {
+    vi.mocked(lintRepo).mockResolvedValue({ ...NOTHING, warnings: 'a.ts: 1 warning' })
     await eslintAction(createRunContext({ logger }))
-    expect(logger.log.mock.calls).toEqual([['a.ts: 1 warning']])
+    expect(logger.warn.mock.calls).toEqual([['a.ts: 1 warning']])
+    expect(logger.log).not.toHaveBeenCalled()
     expect(logger.debug).not.toHaveBeenCalled()
   })
 
   it('should print nothing when ESLint reported nothing', async () => {
-    vi.mocked(lintRepo).mockResolvedValue({ files: 9, linted: 0, output: '', errorCount: 0 })
+    vi.mocked(lintRepo).mockResolvedValue(NOTHING)
     await eslintAction(createRunContext({ logger }))
     expect(logger.log).not.toHaveBeenCalled()
+    expect(logger.warn).not.toHaveBeenCalled()
   })
 
   it('should say how many files were linted with --debug only', async () => {
-    vi.mocked(lintRepo).mockResolvedValue({ files: 9, linted: 2, output: '', errorCount: 0 })
+    vi.mocked(lintRepo).mockResolvedValue({ ...NOTHING, linted: 2 })
     await eslintAction(createRunContext({ logger, opts: { debug: true } }))
     expect(logger.debug).toHaveBeenCalledWith('2 of 9 files linted.')
   })
 
-  it('should fail when ESLint found an error', async () => {
-    vi.mocked(lintRepo).mockResolvedValue({ files: 9, linted: 1, output: 'a.ts: 1 error', errorCount: 1 })
+  it('should print the errors and fail on them', async () => {
+    vi.mocked(lintRepo).mockResolvedValue({ ...NOTHING, errors: 'a.ts: 1 error', errorCount: 1 })
     await expect(eslintAction(createRunContext({ logger }))).rejects.toThrow(CheckFailedError)
+    expect(logger.log.mock.calls).toEqual([['a.ts: 1 error']])
   })
 })

@@ -8,8 +8,8 @@ Encryption, decryption, and string hashing utilities built on the Web Crypto API
 
 <!-- EXPORTS_START generated, overwritten -->
 
-- [**decrypt**](./src/decrypt.ts): Decrypts what `encrypt` returned. Built on the Web Crypto API, so it runs in node and in a browser. It also decrypts what `encrypt` returned before it sealed its data: hex from the first character, the IV (32 characters) and then the data, AES-256-CBC. Of that format a wrong key is not always noticed: now and then the result is a string of garbage and no error.
-- [**encrypt**](./src/encrypt.ts): Encrypts a string with AES-256-GCM, which also seals it: `decrypt` throws for a wrong key and for data that was changed. The key is derived from `privateKey` with PBKDF2 (100k iterations) and a salt of its own for each call. Built on the Web Crypto API, so it runs in node and in a browser.
+- [**decrypt**](./src/decrypt.ts): Decrypts a string that was encrypted with a private key. Built on the Web Crypto API, so it runs in node and in a browser. It also decrypts the older, unsealed format: hex from the first character, the IV (32 characters) and then the data, AES-256-CBC. Of that format a wrong key is not always noticed: now and then the result is a string of garbage and no error.
+- [**encrypt**](./src/encrypt.ts): Encrypts a string with AES-256-GCM, which also seals it: decrypting throws for a wrong key and for data that was changed. The key is derived from `privateKey` with PBKDF2 (100k iterations) and a salt of its own for each call. Built on the Web Crypto API, so it runs in node and in a browser.
 - [**hashToString**](./src/hashToString.ts): Hashes a string, read as UTF-8, with the Web Crypto API, and writes the hash as a string.
 - [**hashToUint32Array**](./src/hashToUint32Array.ts): Hashes a string, read as UTF-8, with the Web Crypto API, into unsigned 32-bit integers: each four bytes of the hash are one integer, in the byte order of the platform (little-endian on nearly all).
 - [**hashToUint32DJB2**](./src/hashToUint32DJB2.ts): Hashes a string using the DJB2 algorithm, returning a numeric hash value: an unsigned 32-bit integer.
@@ -17,7 +17,7 @@ Encryption, decryption, and string hashing utilities built on the Web Crypto API
 
 Types:
 
-- [**TCryptoAlgorithm**](./src/types/TCryptoAlgorithm.ts): A hash algorithm that the `hashTo*` functions take: the ones the Web Crypto API has, by the name node's crypto module gives them or by their Web Crypto name.
+- [**TCryptoAlgorithm**](./src/types/TCryptoAlgorithm.ts): A hash algorithm that can be asked for: the ones the Web Crypto API has, by the name node's crypto module gives them or by their Web Crypto name.
 
 <!-- EXPORTS_END -->
 

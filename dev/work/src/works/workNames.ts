@@ -55,7 +55,7 @@ export function titleSlug(title: string): string {
 /**
  * `w-7-laws`: the number, then what `titleSlug` makes of the title.
  *
- * @throws {Error} When the number is not one, or the title leaves nothing to name the work by.
+ * @throws When the number is not one, or the title leaves nothing to name the work by.
  */
 export function workHandle(number: number, title: string): string {
   return handleOf('w', { number, title })
@@ -64,7 +64,7 @@ export function workHandle(number: number, title: string): string {
 /**
  * `t-7-fix-the-link`: the number, then what `titleSlug` makes of the title.
  *
- * @throws {Error} When the number is not one, or the title leaves nothing to name the task by.
+ * @throws When the number is not one, or the title leaves nothing to name the task by.
  */
 export function taskHandle(number: number, title: string): string {
   return handleOf('t', { number, title })
@@ -125,9 +125,11 @@ export function taskLineOf(text: string): string | undefined {
 /**
  * `1795109614310-review-notes.md`: the time, then the name with anything but letters, digits, `.`, `_` and `-` made a
  * hyphen.
- *
- * @param now - Milliseconds since 1970.
  */
-export function timestampedFileName(name: string, now: number): string {
+export function timestampedFileName(
+  name: string,
+  /** Milliseconds since 1970. */
+  now: number
+): string {
   return `${Math.floor(now)}-${name.replaceAll(/[^A-Za-z0-9._-]/g, '-')}`
 }

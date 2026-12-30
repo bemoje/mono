@@ -7,10 +7,11 @@ import { getWorkspaces } from '../../repo/workspaces/getWorkspaces'
  * published, so npm does not have it: a package that is published with one of them cannot be installed. `publish`
  * refuses such a build. What is needed only to build (devDependencies) and what may be missing
  * (optionalDependencies) is left out.
- *
- * @param packageJson - The package.json that is published: that of a build, or of a workspace.
  */
-export function getPrivateWorkspaceDependencies(packageJson: PackageJson): string[] {
+export function getPrivateWorkspaceDependencies(
+  /** The one that is published: that of a build, or of a workspace. */
+  packageJson: PackageJson
+): string[] {
   const needed = new Set(Object.keys({ ...packageJson.dependencies, ...packageJson.peerDependencies }))
   return getWorkspaces()
     .filter((ws) => {

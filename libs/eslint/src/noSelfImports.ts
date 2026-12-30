@@ -80,12 +80,13 @@ export const noSelfImports = createRule({
   },
 })
 
-/** Whether a module specifier names the package or a subpath of it. */
+// Whether a module specifier names the package or a subpath of it.
 function isOwnPackageSpecifier(packageName: string, specifier: string): boolean {
   return specifier === packageName || specifier.startsWith(`${packageName}/`)
 }
 
-/** The names a declaration imports, as the module has them; undefined when it takes the module as a whole. */
+// The names a declaration imports, as the module has them; undefined when it
+// takes the module as a whole.
 function importedNames(node: TSESTree.ImportDeclaration): string[] | undefined {
   const named = node.specifiers.filter((specifier) => {
     return specifier.type === AST_NODE_TYPES.ImportSpecifier
@@ -98,10 +99,9 @@ function importedNames(node: TSESTree.ImportDeclaration): string[] | undefined {
     : undefined
 }
 
-/**
- * The file that an import of the package's own name stands for: that of its subpath, or, for the package name, the
- * one file of a subpath that exports all the names, or else the index. Undefined when `exports` name no file there.
- */
+// The file that an import of the package's own name stands for: that of its
+// subpath, or, for the package name, the one file of a subpath that exports all
+// the names, or else the index. Undefined when `exports` name no file there.
 function targetFile(
   ownPackage: OwnPackage,
   specifier: string,
@@ -116,7 +116,8 @@ function targetFile(
   return filepath && fs.existsSync(filepath) ? filepath : undefined
 }
 
-/** The subpath of the index's exports (`./foo`) that every one of the names comes from, if there is one. */
+// The subpath of the index's exports (`'./foo'`) that every one of the names
+// comes from, if there is one.
 function subpathOfAll(dir: string, names: readonly string[] | undefined): string | undefined {
   const subpathOfName = subpathsOfIndexExports(dir)
   const subpaths = new Set(
@@ -128,7 +129,8 @@ function subpathOfAll(dir: string, names: readonly string[] | undefined): string
   return subpaths.size === 1 && only !== undefined ? `./${only}` : undefined
 }
 
-/** The fix that puts the relative path of the target in place of the specifier, in the same quotes; none without one. */
+// The fix that puts the relative path of the target in place of the specifier,
+// in the same quotes; none without one.
 function selfImportFix(
   source: TSESTree.Literal,
   target: string | undefined,

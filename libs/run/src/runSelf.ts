@@ -6,16 +6,17 @@ import { startChildAsRunDoes } from './internal/startChildAsRunDoes'
 import type * as example from '../examples/runSelf.example'
 
 /**
- * Starts the program of this process again, with `args`, as `runProgram` starts a program: the same node, with its
- * flags (`process.execArgv`, such as the loader of tsx), and the same script (`process.argv[1]`). As node's `fork`, but
- * with no IPC channel unless `ipc`. For a CLI that runs one of its commands as a child: with `detached: true` one that
- * goes on when this process ends.
+ * Starts the program of this process again, with `args`, as run starts any program: the same node, with its flags
+ * (`process.execArgv`, such as the loader of tsx), and the same script (`process.argv[1]`). As node's fork, but with
+ * no IPC channel unless one is asked for. For a CLI that runs one of its commands as a child: with `detached: true`
+ * one that goes on when this process ends.
  *
- * @throws {Error} Before the start, if this process runs no script (`node -e`, the REPL).
+ * @throws Before the start, if this process runs no script (`node -e`, the REPL).
  * @see {@link example}
  */
 export function runSelf(args?: readonly string[]): ResultPromise<ExecaOptionsOfRun<{}>>
-// Without a default for the options, so that a callback in them (`onLine`, `verbose`, a transform) is typed by them
+// No default for the options, so that a callback in them, such as a line
+// listener or a transform, is typed by them
 export function runSelf<OptionsType extends RunSelfOptions>(
   args?: readonly string[],
   options?: OptionsType

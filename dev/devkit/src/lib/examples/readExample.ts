@@ -9,7 +9,7 @@ import upath from 'upath'
 /**
  * Reads an example file, given by its path from the root.
  *
- * @throws {Error} When it does not import the export it is named after from a
+ * @throws When it does not import the export it is named after from a
  * file of the lib.
  */
 export async function readExample(file: string): Promise<Example> {

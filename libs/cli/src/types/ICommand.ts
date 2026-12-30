@@ -3,8 +3,8 @@ import type { Example } from './Example'
 import type { Option } from './Option'
 
 /**
- * A command as it is read: what `Help`, the parser and the `getCommand*` helpers take. `Command` implements it. Any
- * command is one, whatever its typed arguments, options and action, which make two `Command` types unassignable.
+ * A command as it is read: what the help, the parser and the helpers that walk the tree of commands take. Any command
+ * is one, whatever its typed arguments, options and action, which make two command types unassignable.
  */
 export interface ICommand {
   /** the command above it; undefined for the root */
@@ -19,7 +19,7 @@ export interface ICommand {
   summary?: string
   /** what more there is to say, shown after the summary in its help */
   description: string
-  /** its examples (`addExample`), each what follows its name path on the command line */
+  /** its examples, each what follows its name path on the command line */
   examples: Example[]
   /** whether help listings leave it out */
   hidden?: boolean
@@ -27,7 +27,7 @@ export interface ICommand {
   group?: string
   /** its positional arguments */
   arguments: Argument[]
-  /** the options added to it; `getCommandOptions` gives these and the inherited ones */
+  /** the options added to it, without those it inherits */
   options: Option[]
   /** its subcommands, by name */
   commands: { [name: string]: ICommand }

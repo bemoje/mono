@@ -9,7 +9,7 @@ import { pathOfCwdOption } from './pathOfCwdOption'
  * (`getPackageManager`), started by its function of `@bemoje/run` with the options given.
  *
  * @returns The run, which has failed when a rule is broken. Nothing when the package manager has no such check.
- * @throws {Error} As that function does: an `ExecaError` when the run fails, unless `reject: false`.
+ * @throws As that function does: an `ExecaError` when the run fails, unless `reject: false`.
  */
 export async function runConstraints(options: RunConstraintsOptions = {}): Promise<RunResult | undefined> {
   const { fix, ...runOptions } = options

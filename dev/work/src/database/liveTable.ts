@@ -43,12 +43,11 @@ export function readAllAgentActivity(mainCheckout: string): Record<string, Agent
 /**
  * Saves an agent's row as `activityAfterSave` makes it of the row before and the one given, and deletes every row not
  * written for a week before `now`, with the texts and doings of the agents that have none.
- *
- * @param now - Milliseconds since 1970.
  */
 export function saveAgentActivityAndPrune(
   mainCheckout: string,
   saved: { readonly agent: string; readonly activity: AgentActivity },
+  /** Milliseconds since 1970. */
   now = Date.now()
 ): void {
   withDatabase(mainCheckout, (db) => {

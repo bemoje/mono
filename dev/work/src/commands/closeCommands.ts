@@ -25,7 +25,7 @@ import { worksOf } from '../works/works'
 /**
  * Throws unless the open work or task `name` names may close as done (`closeRefusalOf`).
  *
- * @throws {Error} Saying what it owes, and that `--given-up` closes it all the same; or when `name` names no open work
+ * @throws Saying what it owes, and that `--given-up` closes it all the same; or when `name` names no open work
  *   or task, or several.
  */
 export function requireMayClose(context: RecordingContext, name: string | undefined, run: RunGit = runGit): void {
@@ -42,7 +42,7 @@ export function requireMayClose(context: RecordingContext, name: string | undefi
  * subtask of its definition is done, a task when no agent of it runs and its newest commit has a gate pass
  * (../status/gatherStatus.ts).
  *
- * @throws {Error} When `name` names no open work or task, or several.
+ * @throws When `name` names no open work or task, or several.
  */
 export function closeRefusalOf(
   context: RecordingContext,
@@ -79,8 +79,8 @@ function workCloseRefusal(stage: WorkStage | undefined, handle: string): string 
  * same write lock, moves its folder to `.work/.done/`. A move that fails takes the close back; a close that fails to
  * be written once the folder moved moves it back. Gives it closed, where its folder is now.
  *
- * @throws {AlreadySettledError} When `name` names one, and it is closed, also by another writer at the same moment.
- * @throws {Error} When its folder cannot be moved: it stays open.
+ * @throws When `name` names one, and it is closed, also by another writer at the same moment.
+ * @throws When its folder cannot be moved: it stays open.
  */
 export function closeWorkOrTask(
   context: RecordingContext,
@@ -126,8 +126,8 @@ function recordCloseAndMoveFolder(
 /**
  * The open work or task `name` names, to close.
  *
- * @throws {AlreadySettledError} When `name` names one, and it is closed.
- * @throws {Error} When it names none open, or several.
+ * @throws When `name` names one, and it is closed.
+ * @throws When it names none open, or several.
  */
 function requireToClose(events: readonly WrittenEvent[], name: string | undefined): WorkOrTask {
   const items: WorkOrTask[] = [...worksOf(events), ...tasksOf(events)]

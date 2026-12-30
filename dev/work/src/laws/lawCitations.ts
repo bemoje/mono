@@ -50,11 +50,13 @@ export function paperCitationProblems(
 
 /**
  * One line per citation of a law that does not exist or was repealed.
- *
- * @param files - `file` names where the text is, and may end in `:line` (`paperCitationProblems`).
  */
 export function citationProblems(
-  files: readonly { file: string; text: string }[],
+  files: readonly {
+    /** Where the text is; may end in `':line'`. */
+    file: string
+    text: string
+  }[],
   laws: readonly Law[]
 ): string[] {
   const byNumber = new Map(

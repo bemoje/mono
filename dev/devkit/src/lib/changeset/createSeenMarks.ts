@@ -8,12 +8,11 @@ import { hashOfFile } from '../../repo/files/hashOfFile'
  * changed files (`getSeenWhy`), with the hash of each and why. `marked` says how many files each mark holds. All or
  * nothing: a workspace that does not need a changeset, or whose package.json or a carried lib changed too (a mark holds
  * files), is a refusal, and then nothing is to be written.
- *
- * @param input.rows - Of `getChangesetStatus`.
  */
 export function createSeenMarks(input: {
   names: readonly string[]
   why: string
+  /** The changeset status of the workspaces. */
   rows: readonly ChangesetStatusRow[]
   marks: SeenMarks
 }): { marks: SeenMarks; marked: string[]; refusals: string[] } {

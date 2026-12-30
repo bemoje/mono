@@ -13,6 +13,8 @@ describe('no-code-names-in-comments', () => {
   it.todo('should refuse a link to code, also by a see tag, and let the link to the example stand')
   it.todo('should refuse an IP address of either version, and let a version and a time stand')
   it.todo('should refuse a member of this')
+  it.todo('should refuse a call with type arguments, a private member by its mark and a method after a dot')
+  it.todo('should name what is before the first call, and let a computed member stand')
   it.todo(
     'should let a parameter and a type parameter of the declaration stand in backticks, and refuse one that is not there or is outside backticks'
   )

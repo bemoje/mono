@@ -9,7 +9,7 @@ import { platform } from './platform'
  * The execa call that runs a file by the interpreter its shebang names, with the shebang's arguments, then the file,
  * then `args`: node as a .js file is run, bash and sh on Windows by Git's, any other by its name on the PATH.
  *
- * @throws {Error} If the interpreter is not on the PATH.
+ * @throws If the interpreter is not on the PATH.
  */
 export function callInterpreterOfShebang<OptionsType extends Options | SyncOptions>(
   file: string,

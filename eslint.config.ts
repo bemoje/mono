@@ -3,6 +3,7 @@ import type { TagQuery } from '@bemoje/tags/TagQuery'
 import { bemojePlugin } from '@bemoje/eslint/bemojePlugin'
 import { defineConfig } from 'eslint/config'
 import eslintConfigPrettier from 'eslint-config-prettier'
+import eslintPluginComments from '@eslint-community/eslint-plugin-eslint-comments'
 import eslintPluginJsdoc from 'eslint-plugin-jsdoc'
 import eslintPluginUnicorn from 'eslint-plugin-unicorn'
 import { formatTagQuery } from '@bemoje/tags/formatTagQuery'
@@ -114,6 +115,28 @@ const NO_COMMENT_RULES = [
   `${EVERY_WORKSPACE}/${repo.workspace.examples}/**`,
   `${repo.kinds.dev}/playground/*/**`,
 ]
+
+// What a comment may name, as no rename in this repo can make it false: a
+// product, a name that a tool fixes, a name of a package from outside
+const ALLOWED_IN_COMMENTS = [
+  'CommonMark',
+  'GitHub',
+  'JavaScript',
+  'Node.js',
+  'PowerShell',
+  'STATUS_CONTROL_C_EXIT',
+  'TypeBox',
+  'TypeScript',
+  'cmd.exe',
+  'macOS',
+  'node_modules',
+  'package.json',
+  'pdf.js',
+]
+
+// The tags that say what a signature cannot, and the one for the link to the
+// example
+const TSDOC_TAGS = ['default', 'deprecated', 'remarks', 'returns', 'see', 'template', 'throws']
 
 const NO_DEFAULT_EXPORT =
   'A file of a lib exports by name, the name of the file, and has no default export: write `export function foo` or `export const foo` in foo.ts, and import it as `import { foo } from ./foo`.'
@@ -255,9 +278,10 @@ export default defineConfig([
   {
     name: 'mono/plugins',
     plugins: {
-      unicorn: eslintPluginUnicorn,
-      jsdoc: eslintPluginJsdoc,
-      bemoje: bemojePlugin,
+      '@eslint-community/eslint-comments': eslintPluginComments,
+      'unicorn': eslintPluginUnicorn,
+      'jsdoc': eslintPluginJsdoc,
+      'bemoje': bemojePlugin,
     },
   },
 
@@ -491,9 +515,60 @@ export default defineConfig([
               message:
                 'An example is a file, which the gates run: write examples/<name>.example.ts, and `yarn dk run-examples` links it.',
             },
+            {
+              comment: 'JsdocBlock:has(JsdocTag[tag="param"])',
+              context: 'any',
+              message:
+                'No @param, which names the parameter: what is to be said of one is the TSDoc on the parameter.',
+            },
+            {
+              comment: 'JsdocBlock:has(JsdocTag[rawType!=""])',
+              context: 'any',
+              message: 'A tag holds no type: the signature says it.',
+            },
+            {
+              comment: `JsdocBlock:has(JsdocTag:not([tag=/^(example|param|${TSDOC_TAGS.join('|')})$/]))`,
+              context: 'any',
+              message: `A tag says what the signature cannot: @${TSDOC_TAGS.join(', @')}.`,
+            },
           ],
         },
       ],
+    },
+  },
+
+  {
+    // Where comments are ruled: no unfinished work noted, no directive but for
+    // one line, and a TSDoc that says more than its name
+    name: 'mono/all-comments',
+    ignores: NO_COMMENT_RULES,
+    linterOptions: { reportUnusedDisableDirectives: 'warn' },
+    rules: {
+      '@eslint-community/eslint-comments/no-restricted-disable': ['warn', '@typescript-eslint/ban-ts-comment'],
+      '@eslint-community/eslint-comments/no-use': ['warn', { allow: ['eslint-disable-next-line'] }],
+      '@typescript-eslint/ban-ts-comment': ['warn', { 'ts-expect-error': false }],
+      'bemoje/no-template-disable': 'warn',
+      'jsdoc/check-template-names': 'warn',
+      // A default is often punctuation, which has no words to tell from the name
+      'jsdoc/informative-docs': ['warn', { excludedTags: ['default'] }],
+      'jsdoc/no-bad-blocks': 'warn',
+      'jsdoc/no-types': 'warn',
+      'no-warning-comments': [
+        'warn',
+        { terms: ['todo', 'fixme', 'xxx', 'hack'], location: 'start', decoration: ['*', '-', '/'] },
+      ],
+      'unicorn/no-abusive-eslint-disable': 'warn',
+    },
+  },
+
+  {
+    name: 'mono/own-comments',
+    ignores: [...NO_COMMENT_RULES, `${repo.kinds.dev}/**`, `${repo.kinds.app}/**`, '*.{ts,cjs}'],
+    rules: {
+      'bemoje/max-comment-line-length': 'warn',
+      'bemoje/no-banner-comments': 'warn',
+      'bemoje/no-code-names-in-comments': ['warn', { allow: ALLOWED_IN_COMMENTS }],
+      'bemoje/tsdoc-only-on-exports': 'warn',
     },
   },
 

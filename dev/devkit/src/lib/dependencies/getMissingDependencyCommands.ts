@@ -11,10 +11,6 @@ import { isTypesPackageName } from '../../repo/packages/isTypesPackageName'
  * an app has them as devDependencies, because it bundles them. A package that is needed only for its types is a
  * devDependency: one that the files import only with `import type` (`typeOnly`), and a package of DefinitelyTyped
  * (`isTypesPackageName`), which holds the types of another.
- *
- * @param imports - What the workspace's files import (`getImportsRecursively(...).local`): the libs of the repo, by
- * the specifier they are imported by, the other packages with the version that is installed, and those of them that
- * are imported only for their types.
  */
 export function getMissingDependencyCommands(
   workspace: Workspace,
@@ -22,7 +18,14 @@ export function getMissingDependencyCommands(
     internal,
     external,
     typeOnly = [],
-  }: { internal: string[]; external: Record<string, string>; typeOnly?: string[] },
+  }: {
+    /** The libs of the repo that the workspace's files import, by the specifier they are imported by. */
+    internal: string[]
+    /** The other packages they import, with the version that is installed. */
+    external: Record<string, string>
+    /** Those of them that are imported only for their types. */
+    typeOnly?: string[]
+  },
   packageManager: PackageManager
 ): ProgramCall[] {
   const { name, packageJson } = workspace

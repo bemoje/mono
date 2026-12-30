@@ -10,7 +10,7 @@ import { someInAsyncIterable } from './core/someInAsyncIterable'
 import { someInIterable } from './core/someInIterable'
 
 /**
- * Whether the predicate holds for any value. For an array, a Map, a Set or a plain object. `some.iterable` and `some.asyncIterable` take those.
+ * Whether the predicate holds for any value. For an array, a Map, a Set or a plain object. It has a form for an iterable and one for an async iterable.
  */
 export function some<T>(collection: AnyOnly<T>, predicate: Callback): boolean
 export function some<T>(

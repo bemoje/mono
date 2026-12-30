@@ -4,7 +4,7 @@ import type { MethodWrapper } from './MethodWrapper'
 import type { SetterWrapper } from './SetterWrapper'
 
 /**
- * What wrapMethods wraps, and how it wraps methods, getters and setters.
+ * Which methods, getters and setters of a target are wrapped, and how.
  */
 export interface WrapMethodsStrategy<T extends object = object> {
   filter?: MethodFilter<T>

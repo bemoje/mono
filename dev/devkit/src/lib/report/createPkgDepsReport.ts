@@ -7,10 +7,9 @@ import { getOrCreate } from '@bemoje/object/getOrCreate'
  * Per workspace, what it depends on (`internal` and `external`, followed through the repo; `node`, its own) and the
  * workspaces that depend on it, directly or through others (`dependents`), sorted. Dependents are found over all
  * workspaces, also when only some are reported.
- *
- * @param names - The package names of the workspaces to report. Default: every workspace.
  */
 export async function createPkgDepsReport(
+  /** The package names of the workspaces to report. Default: every workspace. */
   names?: readonly string[]
 ): Promise<
   Record<

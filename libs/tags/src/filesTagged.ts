@@ -4,8 +4,9 @@ import { queryMatches } from './internal/queryMatches'
 import type * as example from '../examples/filesTagged.example'
 
 /**
- * The paths of the index that a query selects (`TagQuery`), in the order of the index: those that have every
- * argument's tag, without those of a `!name`, with `or` and `and` for any and all. No argument selects every path.
+ * The paths of the index that a query selects, in the order of the index: those that have every argument's tag,
+ * without those of a `!name`, with `{ or: [...] }` and `{ and: [...] }` for any and all. No argument selects every
+ * path.
  *
  * @see {@link example}
  */

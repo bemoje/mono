@@ -20,7 +20,7 @@ import { loadRepoGlobs } from '../repo/config/loadRepoGlobs'
  * by their tags (`getRepoFileProblems`): a file git holds that is tagged `temp` or that no tag takes, and a file or a
  * place a tag names where nothing is. And so does a dev workspace that is not private (`getPublicDevWorkspaces`).
  *
- * @throws {CheckFailedError} When a lib declared neutral is tied to node, the config has a problem, a file of the
+ * @throws When a lib declared neutral is tied to node, the config has a problem, a file of the
  * repo has one by its tags, or a dev workspace is not private, after it has printed each of them. A lib that declares nothing is not there yet, and never fails the check.
  */
 export async function platformCheckAction({

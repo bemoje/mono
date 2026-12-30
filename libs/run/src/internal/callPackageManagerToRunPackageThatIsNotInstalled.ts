@@ -7,7 +7,7 @@ import { findPackageManagerOfFolder } from '../findPackageManagerOfFolder'
 
 /**
  * The execa call that fetches a package that is not installed and runs its bin, by the package manager of the repo of
- * cwd. The bin is by default the one named as the package, without its scope and version: `@scope/cli@1` is `cli`.
+ * cwd. The bin is by default the one named as the package, without its scope and version: `@scope/cli@1` is `'cli'`.
  */
 export function callPackageManagerToRunPackageThatIsNotInstalled<OptionsType extends Options | SyncOptions>(
   packageSpec: string,

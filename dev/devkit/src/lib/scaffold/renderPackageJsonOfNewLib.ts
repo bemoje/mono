@@ -7,11 +7,10 @@ const INDEX = `${repo.workspace.src}/${repo.workspace.entry.lib}`
 /**
  * The package.json of a new lib. It is private: nothing builds or publishes it until "private" is taken out, and then
  * it is published under the name it has. It has no scripts: devkit builds and publishes it from the repo root.
- *
- * @param root - The `packageManager` and the tsup range of the root package.json.
  */
 export function renderPackageJsonOfNewLib(
   libraryName: string,
+  /** What the new lib takes over from the root: the package manager and the range of tsup. */
   root: { packageManager?: string; devDependencies: { tsup: string } }
 ): string {
   return renderJson({

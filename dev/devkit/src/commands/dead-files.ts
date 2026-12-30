@@ -7,7 +7,7 @@ import { getUnusedExports } from '../repo/exports/getUnusedExports'
  * The command `dead-files`: fails while a file of a workspace is dead (`getUnusedExports`): an internal file of a lib,
  * or any file of an app or a dev workspace, that nothing uses but its own tests. Prints them by workspace. An unused export of a lib never fails it.
  *
- * @throws {CheckFailedError} Naming how many there are.
+ * @throws Naming how many there are.
  */
 export async function deadFilesAction({ logger }: RunContextOf<DevkitCommands['dead-files']>): Promise<void> {
   const withDead = (await getUnusedExports()).filter(({ deadFiles }) => {

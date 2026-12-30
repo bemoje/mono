@@ -57,23 +57,28 @@ export type SiteGates = {
 
 /**
  * Whether a run is running at `now`: as the module's head says.
- *
- * @param now - Milliseconds since 1970.
  */
-export function isGateRunning(run: GateRun, now: number, isAlive: IsAlive): boolean {
+export function isGateRunning(
+  run: GateRun,
+  /** Milliseconds since 1970. */
+  now: number,
+  isAlive: IsAlive
+): boolean {
   const isYoung = now - Date.parse(run.startedAt) < GATE_RUN_MAX_MS
   return run.endedAt === undefined && isYoung && isAlive(run.pid)
 }
 
 /**
  * What the site shows of the runs at `now`: those running, and the one that ended last when nothing started since.
- *
- * @param now - Milliseconds since 1970.
  */
 export function siteGatesOf(
   runs: readonly GateRun[],
   mainCheckout: string,
-  at: { readonly now: number; readonly isAlive: IsAlive }
+  at: {
+    /** Milliseconds since 1970. */
+    readonly now: number
+    readonly isAlive: IsAlive
+  }
 ): SiteGates {
   const shown = runs.map((run) => {
     return siteGateRunOf(run, mainCheckout, at)

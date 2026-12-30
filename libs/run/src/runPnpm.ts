@@ -5,11 +5,12 @@ import { callPackageManager } from './internal/callPackageManager'
 import { startChildAsRunDoes } from './internal/startChildAsRunDoes'
 
 /**
- * Starts pnpm itself with its own `args`, as `runProgram` starts a program: by corepack where corepack started this
- * process, the version the `packageManager` field of the repo pins.
+ * Starts pnpm itself with its own `args`, as run starts any program: by corepack where corepack started this process,
+ * the version that the package manager field of the repo pins.
  */
 export function runPnpm(args?: readonly string[]): ResultPromise<ExecaOptionsOfRun<{}>>
-// Without a default for the options, so that a callback in them (`onLine`, `verbose`, a transform) is typed by them
+// No default for the options, so that a callback in them, such as a line
+// listener or a transform, is typed by them
 export function runPnpm<OptionsType extends RunPackageManagerOptions>(
   args?: readonly string[],
   options?: OptionsType

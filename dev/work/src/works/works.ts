@@ -51,7 +51,7 @@ export function worksOf(events: readonly WrittenEvent[]): Work[] {
 /**
  * The one open work a word names; with no word, the one open work there is.
  *
- * @throws {Error} When none or several are named: the message lists the open works.
+ * @throws When none or several are named: the message lists the open works.
  */
 export function requireOneOpenWork(works: readonly Work[], word: string | undefined): Work {
   return requireOneOpen(works, word, {

@@ -1,4 +1,9 @@
 import type { RunFileOptions } from './RunFileOptions'
 
-/** The options of `runNpmBin`: those of `runFile`, and `of`, the package of the bin (by default the one named as it). */
-export type RunNpmBinOptions = RunFileOptions & { of?: string }
+/**
+ * The options of a run of the bin of an installed package: those of a run of a file, and the package of the bin.
+ */
+export type RunNpmBinOptions = RunFileOptions & {
+  /** The package of the bin: by default the one named as the bin. */
+  of?: string
+}

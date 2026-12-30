@@ -5,7 +5,7 @@ import { matMap } from './matMap'
 
 /**
  * A copy with the values of the column replaced by what the callback returns.
- * @throws {RangeError} If there is no such column.
+ * @throws A RangeError if there is no such column.
  */
 export function matMapCol(
   matrix: ReadonlyMatrix,

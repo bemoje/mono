@@ -1,8 +1,5 @@
 /**
- * Checks if a given number is a positive integer.
- * @remarks This function uses the `Number.isInteger` method and a simple greater than or equal to zero.
- * @param int The number to check.
- * @returns A boolean indicating whether the input is a positive integer.
+ * Checks if a given number is a positive integer. Zero counts as positive here.
  */
 export function isPositiveInteger(int: unknown): boolean {
   return typeof int === 'number' && Number.isInteger(int) && int >= 0

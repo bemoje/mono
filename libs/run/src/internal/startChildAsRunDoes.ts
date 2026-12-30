@@ -20,10 +20,10 @@ import { throwWhenCommandLineIsTooLongForWindows } from './throwWhenCommandLineI
 
 /**
  * Starts with execa the call that `callOf` builds from the options as execa takes them, as every function of run
- * does (see `runProgram`): Ctrl+C, the console on Windows, the tree, the ask, a `cancelSignal` aborted already, and
- * `background`.
+ * does: Ctrl+C, the console on Windows, the tree, the ask, a cancel signal aborted already, and a start in the
+ * background.
  *
- * @throws {Error} Before the start, as `runProgram` documents.
+ * @throws Before the start, as a run of a program does.
  */
 export function startChildAsRunDoes(
   options: RunProgramOptions,

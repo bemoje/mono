@@ -6,10 +6,11 @@ import { getRepoRootDirpath } from '../../repo/workspaces/getRepoRootDirpath'
  * Lints the files with ESLint and its config in the repo root, without its cache, and writes the fixes: as `eslint
  * --fix <files>` does, with no limit to the length of the command line. ESLint runs in a worker thread without the
  * loader of this process (`eslintWorker.ts`).
- *
- * @param files - Paths from the repo root; at least one, as ESLint lints every file for none.
  */
-export async function lintFilesWithEslint(files: readonly string[]): Promise<EslintReport> {
+export async function lintFilesWithEslint(
+  /** Paths from the repo root; at least one, as ESLint lints every file for none. */
+  files: readonly string[]
+): Promise<EslintReport> {
   const worker = new Worker(new URL('./eslintWorker.ts', import.meta.url), {
     execArgv: [],
     workerData: { cwd: getRepoRootDirpath(), files },

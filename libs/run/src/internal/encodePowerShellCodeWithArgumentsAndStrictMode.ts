@@ -9,7 +9,7 @@ const STRICT_MODE_AND_UTF8_OUTPUT = [
 
 /**
  * PowerShell code for `-EncodedCommand` (UTF-16LE in base64, which no command line quoting touches): strict, with
- * output in UTF-8, and run as a script block that gets the arguments as `$args`, each as a literal.
+ * output in UTF-8, and run as a script block that gets `args` as its own arguments, each as a literal.
  */
 export function encodePowerShellCodeWithArgumentsAndStrictMode(code: string, args: readonly string[]): string {
   const script = `${STRICT_MODE_AND_UTF8_OUTPUT}\n& {\n${code}\n} ${args.map(quoteAsPowerShellSingleQuotedLiteral).join(' ')}`

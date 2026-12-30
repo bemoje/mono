@@ -4,12 +4,13 @@ import { callNode } from './internal/callNode'
 import { startChildAsRunSyncDoes } from './internal/startChildAsRunSyncDoes'
 
 /**
- * Starts what `runNodeCommand` starts, with `execaSync`, as `runProgramSync` does.
+ * Runs node code and waits for it: what the asynchronous run of it starts, run as any synchronous program.
  *
- * @throws {Error} As `runNodeCommand` does, and as `execaSync` does.
+ * @throws As the asynchronous run does, and as execa's synchronous method does.
  */
 export function runNodeCommandSync(code: string, args?: readonly string[]): SyncResult<{}>
-// Without a default for the options, so that a callback in them (`verbose`, a transform) is typed by them
+// No default for the options, so that a callback in them, such as a
+// transform, is typed by them
 export function runNodeCommandSync<OptionsType extends RunNodeCommandSyncOptions>(
   code: string,
   args?: readonly string[],

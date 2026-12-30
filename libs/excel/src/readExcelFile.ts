@@ -2,7 +2,7 @@
  * Reads the rows of every worksheet of an `.xlsx` file, by its name. They are in the order of the file, but names that are
  * whole numbers, as `2024`, come first, as in any object. A formula is its result, a link and rich text are their text,
  * text is trimmed, and an empty cell and an error are `undefined`. Every row of a worksheet is as long as its widest.
- * With `returnFirstSheet`, only the rows of the first of them.
+ * Asked for the first sheet only, it gives just the rows of that one.
  */
 export async function readExcelFile<O extends { returnFirstSheet?: boolean }>(
   filepath: string,
@@ -18,7 +18,8 @@ export async function readExcelFile<O extends { returnFirstSheet?: boolean }>(
   const worksheets = sheets.filter(({ data }) => {
     return data
   })
-  // fromEntries, so that a worksheet named __proto__ is a property like any other
+  // built from entries, so that a worksheet named __proto__ is a property like
+  // any other
   const result = Object.fromEntries(
     worksheets.map(({ sheet, data }) => {
       return [

@@ -6,13 +6,12 @@ import type * as example from '../examples/runCli.example'
 
 /**
  * Runs a command as the CLI that the process is: parses the command line, runs what it asks for and gives back what
- * that returned. An error, of a command line that is not valid (`CommandLineError`) or thrown by what ran, is logged
- * in red with the logger of the command that matched, and the exit code of the process is set to 1: nothing is
- * thrown, and the process is not ended, so what is still to be done is done. `stack` tells, by the options parsed,
- * whether to log an error whole, with its stack, as for a `--debug` option; only its message otherwise.
+ * that returned. An error, of a command line that is not valid or thrown by what ran, is logged in red with the
+ * logger of the command that matched, and the exit code of the process is set to 1: nothing is thrown, and the
+ * process is not ended, so what is still to be done is done.
  *
- * It is what the entry file of a CLI ends with. A program that calls a command as a function calls
- * `parseArgv(argv).execute()` itself, and decides what an error means.
+ * It is what the entry file of a CLI ends with. A program that calls a command as a function parses the words and
+ * executes the result itself, and decides what an error means.
  *
  * @see {@link example}
  */
@@ -21,7 +20,14 @@ export async function runCli<
   Cli extends Command<any, any, any, any>,
 >(
   cli: Cli,
-  options: { argv?: string[]; stack?: (opts: Options) => boolean } = {}
+  options: {
+    argv?: string[]
+    /**
+     * tells, by the options parsed, whether to log an error whole, with its stack, as for a `--debug` option; only its
+     * message is logged otherwise
+     */
+    stack?: (opts: Options) => boolean
+  } = {}
 ): Promise<Awaited<ReturnType<ReturnType<Cli['parseArgv']>['execute']>> | undefined> {
   const parsed = cli.parseArgv(options.argv ?? process.argv.slice(2))
   try {

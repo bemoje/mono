@@ -4,7 +4,7 @@ import { getNpmPackageVersions } from './getNpmPackageVersions'
  * Waits until npm serves a version of a package: npm accepts a publish before the registry has it, for minutes.
  * Asks every `intervalMs` (5 seconds), for at most `timeoutMs` (15 minutes).
  *
- * @throws {Error} If npm does not serve the version in time, or cannot be asked.
+ * @throws If npm does not serve the version in time, or cannot be asked.
  */
 export async function waitUntilNpmPublishUpdatesRegistry(
   pkgName: string,

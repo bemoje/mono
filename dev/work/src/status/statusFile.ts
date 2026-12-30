@@ -34,7 +34,7 @@ function writeFileAtomically(file: string, text: string): void {
  * of the book, asks the owner the approvals that are due (./approvalQuestions.ts), and writes `.work/status.md`, whole
  * or not at all. What needs attention is given back.
  *
- * @throws {Error} When the law book cannot be read (`readLawBook`), or the file cannot be written.
+ * @throws When the law book cannot be read (`readLawBook`), or the file cannot be written.
  */
 export function refreshStatus(mainCheckout: string, run: RunGit): AttentionItem[] {
   const now = Date.now()

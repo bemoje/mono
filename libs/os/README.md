@@ -12,11 +12,11 @@ Operating system detection and platform-specific utilities.
 - [**getAppDataPath**](./src/getAppDataPath.ts): Get the app data path, depending on the current OS (win, osx, linux).
 - [**getDefaultBrowserWindows**](./src/getDefaultBrowserWindows.ts): Gets the default browser identifier on Windows by querying the registry.
 - [**getHomeDirectory**](./src/getHomeDirectory.ts): Returns the home directory of the current user.
-- [**getOS**](./src/getOS.ts): Determines the current operating system. It uses the isWindows, isOSX, and isLinux functions to determine the current operating system.
+- [**getOS**](./src/getOS.ts): Determines the current operating system, `'unknown'` for one that is not Windows, macOS or Linux.
 - [**getTempDataPath**](./src/getTempDataPath.ts): Returns a path to the os tmpdir location.
 - [**getTempFilepath**](./src/getTempFilepath.ts): Returns a path to a temporary file with the given basename and subpath.
 - [**isLinux**](./src/isLinux.ts): Checks if the current platform is Linux. It checks the 'process' object and the 'platform' property to determine if the platform is 'linux'.
-- [**isLinuxProgramInstalled**](./src/isLinuxProgramInstalled.ts): LINUX ONLY: Returns whether a program is installed on the system, as `which` finds it. Always returns false of OS is not linux.
+- [**isLinuxProgramInstalled**](./src/isLinuxProgramInstalled.ts): LINUX ONLY: Returns whether a program is installed on the system, as which finds it. Always returns false if the OS is not Linux.
 - [**isOSX**](./src/isOSX.ts): Checks if the current platform is OSX. It checks the 'process' object and the 'platform' property to determine if the platform is 'darwin'.
 - [**isVsCodeInstalled**](./src/isVsCodeInstalled.ts): Returns whether Visual Studio Code is installed on the system.
 - [**isWindows**](./src/isWindows.ts): Checks if the current platform is Windows.

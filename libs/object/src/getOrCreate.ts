@@ -16,7 +16,8 @@ export function getOrCreate<K extends WeakKey, V>(
 ): V
 export function getOrCreate<T>(array: T[], index: number, create: (index: number) => NoInfer<T>): T
 export function getOrCreate<T extends object, K extends keyof T>(
-  // no iterable, and no WeakMap: a key that the overload for it refuses is not one of its methods
+  // no iterable, and no WeakMap: a key that the overload for it refuses is not
+  // one of its methods
   object: T & { [Symbol.iterator]?: never; [Symbol.toStringTag]?: never },
   key: K,
   create: (key: K) => T[K]
@@ -24,7 +25,8 @@ export function getOrCreate<T extends object, K extends keyof T>(
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the overloads hold the type of the key
 export function getOrCreate(collection: object, key: PropertyKey, create: (key: any) => unknown): unknown {
   if (collection instanceof Map || collection instanceof WeakMap) {
-    // a WeakMap has the members that are used, and the overloads give it only keys that it takes
+    // a WeakMap has the members that are used, and the overloads give it only
+    // keys that it takes
     return getOrCreateEntry(collection as Map<unknown, unknown>, key, create)
   }
   if (Array.isArray(collection)) {
@@ -43,7 +45,8 @@ function getOrCreateEntry(map: Map<unknown, unknown>, key: unknown, create: (key
   return value
 }
 
-/** The length of an array is below 2 ** 32: what is written at a higher index is a property, not an element. */
+// The length of an array is below 2 ** 32: what is written at a higher index is
+// a property, not an element.
 const MAX_ARRAY_INDEX = 2 ** 32 - 2
 
 function assertArrayIndex(index: PropertyKey): void {
@@ -57,7 +60,7 @@ function assertArrayIndex(index: PropertyKey): void {
 
 function getOrCreateProperty(object: object, key: PropertyKey, create: (key: PropertyKey) => unknown): unknown {
   if (!Object.hasOwn(object, key)) {
-    // an assignment would call an inherited setter, as that of `__proto__`
+    // an assignment would call an inherited setter, as that of `'__proto__'`
     Object.defineProperty(object, key, {
       value: create(key),
       configurable: true,

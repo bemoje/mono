@@ -20,7 +20,7 @@ const TYPES_LIB = `${repo.kinds.lib}/types`
  * removed worktrees left behind, replaces the em dash with a hyphen in the files of the repo, and writes the index
  * files of the libs, so that an index never exports a file that was deleted before it. It names each file it changes.
  *
- * @throws {Error} For what breaks the rule of what a lib exports, and for a type of libs/types with no test of its name,
+ * @throws For what breaks the rule of what a lib exports, and for a type of libs/types with no test of its name,
  * after the rest is written.
  */
 export async function cleanupAction({ logger }: RunContextOf<DevkitCommands['cleanup']>): Promise<void> {

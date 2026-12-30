@@ -262,7 +262,7 @@ function checkedOnWork(event: NewEvent, mainCheckout: string, run: RunGit): NewE
  * The event the options of `yarn work event <type>` ask for: one option a field of the type, named as the field,
  * with `--work` (an open work, by any of its names), `--task` (an open task, likewise) and `--agent`.
  *
- * @throws {Error} When a value is of the wrong kind, a required field is missing, `--work` names no open work or
+ * @throws When a value is of the wrong kind, a required field is missing, `--work` names no open work or
  *   `--task` no open task, both are given, or a subtask or a commit is none of its work (`checkedOnWork`).
  */
 export function eventOfOptions(

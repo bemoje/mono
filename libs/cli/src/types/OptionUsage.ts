@@ -11,5 +11,4 @@ export type OptionUsage<Long extends string> =
   // optional variadic option
   | `${OptionShortFlag}--${Long} [${string}...]`
 
-/** what comes before the long name of an option: its short flag, or nothing */
 type OptionShortFlag = '' | `-${string}, `

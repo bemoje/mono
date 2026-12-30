@@ -2,11 +2,14 @@ import { colToLetter } from './colToLetter'
 
 /**
  * Converts a column and row index to A1 notation.
- * @param CR Column and row.
- * @param zeroIndexed Whether column and row are counted from 0.
  * @throws If `CR` is not two integers, or one is below the first index.
  */
-export function colRowToA1(CR: readonly number[], zeroIndexed = false): string {
+export function colRowToA1(
+  /** Column and row. */
+  CR: readonly number[],
+  /** Whether column and row are counted from 0. */
+  zeroIndexed = false
+): string {
   if (CR.length !== 2) {
     throw new TypeError(`Expected CR to be length 2. Got: ${CR.length}`)
   }

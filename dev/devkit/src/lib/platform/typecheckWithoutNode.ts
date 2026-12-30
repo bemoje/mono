@@ -30,15 +30,15 @@ const WITHOUT_NODE: ts.CompilerOptions = {
  * typechecked by itself, in the order of their imports. A lib whose own program loads them gets a `node-types` tie
  * instead. A lib that imports a lib tied this way gets nothing here: it is tied through that lib.
  *
- * @param libs - Libs that every lib they import from is one of.
- * @param filesOf - The published source files of each lib, by path relative to the root.
- * @param importsOf - The libs each lib imports from.
  * @returns The ties of each of the given libs, by name.
- * @throws {Error} If the compiler options are not valid, rather than trust the typecheck.
+ * @throws If the compiler options are not valid, rather than trust the typecheck.
  */
 export function typecheckWithoutNode(
+  /** Has to hold every lib that one of them imports from. */
   libs: string[],
+  /** The published source files of each lib, by path relative to the root. */
   filesOf: Map<string, string[]>,
+  /** The libs each lib imports from. */
   importsOf: Map<string, Set<string>>
 ): Map<string, NodeTie[]> {
   const root = getRepoRootDirpath()

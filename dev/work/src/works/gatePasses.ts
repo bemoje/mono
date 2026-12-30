@@ -17,10 +17,13 @@ const SECOND_MS = secondsToMs(1)
 
 /**
  * The passes of a work or a task, as the module's head says, oldest first.
- *
- * @param since - ISO; only passes after it.
  */
-export function gatePassesOf(commits: readonly Commit[], events: readonly WrittenEvent[], since = ''): GatePass[] {
+export function gatePassesOf(
+  commits: readonly Commit[],
+  events: readonly WrittenEvent[],
+  /** ISO; only passes after it. */
+  since = ''
+): GatePass[] {
   return events.filter((event): event is GatePass => {
     return (
       event.type === 'gate-passed' &&
@@ -35,10 +38,9 @@ export function gatePassesOf(commits: readonly Commit[], events: readonly Writte
 /**
  * The newest pass of a gate that runs `gate`, or more, on the newest of `commits` or before it on its parent, after
  * `since` (ISO); none when there is none.
- *
- * @param commits - Newest first.
  */
 export function passOnNewestCommit(
+  /** Newest first. */
   commits: readonly Commit[],
   events: readonly WrittenEvent[],
   asked: { readonly gate: Gate; readonly since: string }

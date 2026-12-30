@@ -1,10 +1,9 @@
 import type * as example from '../examples/isHexOrUnicode.example'
 
 /**
- * Checks if a given string is a hexadecimal or unicode.
- * @remarks This function uses a regular expression to test if the input string is a hexadecimal or unicode.
- * @param s The string to be tested.
- * @returns A boolean value indicating whether the string is a hexadecimal or unicode.
+ * Whether a string is hexadecimal digits, alone or after `0x` or the `\u` of a unicode escape, whose backslash may be
+ * doubled.
+ *
  * @see {@link example}
  */
 export function isHexOrUnicode(s: string): boolean {

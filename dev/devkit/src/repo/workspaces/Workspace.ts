@@ -79,10 +79,14 @@ export class Workspace {
   /**
    * A workspace from a package.json at hand, with no file read.
    *
-   * @param options.path - The workspace directory, absolute or from the repo root (not resolved against the cwd).
-   * @throws {Error} If the package.json has no name.
+   * @throws If the package.json has no name.
    */
-  constructor(options: { path: string; root: string; packageJson: WorkspacePackageJson }) {
+  constructor(options: {
+    /** The workspace directory, absolute or from the repo root (not resolved against the cwd). */
+    path: string
+    root: string
+    packageJson: WorkspacePackageJson
+  }) {
     const { root, path, packageJson } = options
     this.root = upath.normalizeTrim(root)
     this.path = upath.isAbsolute(path) ? upath.relative(this.root, path) : upath.normalizeTrim(path)

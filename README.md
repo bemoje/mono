@@ -87,6 +87,8 @@ Flags, after the gate's name (`yarn precommit -q`), from [`flags.sh`](/scripts/f
 - `--no-color`: no color, on a terminal too.
 - `--debug`: every step prints in full what it holds back (the ESLint summary, vitest's report).
 
+A warning of ESLint goes to stderr, also with `-q`, and fails no gate. The rules against a directive for a whole file run a second time with inline config off, so no comment turns them off.
+
 ESLint lints a file that had a message every run, and one that came out with no message only when something that can alter its result changed since (the stamps are in `.cache/eslint/`):
 
 - the file, a file it imports however deep (imports of types too), or the package.json of their workspace;
@@ -208,9 +210,15 @@ export type Options = { verbose: boolean }
 
 ### TSDoc
 
-- **Minimal**: the reader knows node, JS and TS. Use `@param` and `@returns` only for what is not obvious.
-- **Read in an IDE**: leave out what the code, the types or the IDE show, such as the params or the references to other files.
+A comment says what the code cannot: why, a consequence, a constraint from outside. It names no other code and no file, as a rename leaves that false and nothing fails.
+
+- **Only on exports**: a block comment is the TSDoc of an export or of a part of one. Everything else is a `//` comment, on a line of at most 80 characters.
+- **Minimal**: the reader knows node, JS and TS. Leave out what the code, the types or the IDE show.
+- **No `@param`**: what is to be said of a parameter is the TSDoc on the parameter, which the IDE shows the same. The tags are `@returns`, `@throws`, `@deprecated`, `@default`, `@remarks` and `@template`, none with a type, and the `@see` of the example.
+- **Directives**: `eslint-disable-next-line` with the names of its rules, and `@ts-expect-error`. Neither needs a reason.
 - **An example**, only when the use is not obvious, is a file that runs: `examples/<name>.example.ts` of the lib, the code as a user writes it, which imports what it shows from `../src/` and everything else from its package. It runs from the repo root on every push, so it is fast and safe: no network, nothing written outside a temp folder. [`yarn dk run-examples`](/dev/devkit/README.md#usage) runs it and links it from the TSDoc (`@see {@link example}`), and the build writes its code there as an `@example`.
+
+The lint warns of what breaks these, and does not fail on it: [the rules about comments](/libs/eslint/README.md#the-rules-about-comments). Which files each holds for is in [`eslint.config.ts`](/eslint.config.ts).
 
 ### README files
 

@@ -4,15 +4,12 @@ import type { IFunctionSpyStrategy } from './types/IFunctionSpyStrategy'
 import type { IgnorePredicate } from './types/IgnorePredicate'
 import { setNameAndLength } from './setNameAndLength'
 
-// What an async function says it is. An async generator function says 'AsyncGeneratorFunction': what it returns is a
-// generator, not a promise.
+// What an async function says it is. An async generator function says
+// 'AsyncGeneratorFunction': what it returns is a generator, not a promise.
 const ASYNC_FUNCTION = '[object AsyncFunction]'
 
 /**
- * Wraps a function so that the given @see IFunctionSpyStrategy will be applied.
- * @param func The function to wrap.
- * @param spy The strategy to apply.
- * @param options Options.
+ * Wraps a function so that the given strategy runs before each call and before it returns.
  */
 export function functionSpy<T, Data, F extends AnyFunction = AnyFunction>(
   func: F,
@@ -24,7 +21,8 @@ export function functionSpy<T, Data, F extends AnyFunction = AnyFunction>(
   return wrap(func, spy, options) as Spied<T, F>
 }
 
-/** The function that is wrapped, called on a `this` that both it and the strategy take. */
+// The function that is wrapped, called on a `this` that both it and the
+// strategy take.
 type Spied<T, F extends AnyFunction> = (this: T & ThisParameterType<F>, ...args: Parameters<F>) => ReturnType<F>
 
 function wrapperFor(func: AnyFunction, isAsync?: boolean) {

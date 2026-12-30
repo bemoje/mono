@@ -9,7 +9,7 @@ import { findWhichStreamsAreInherited } from './findWhichStreamsAreInherited'
  * first would change what the file sees). No profile, plain text on stderr (`-OutputFormat Text`, not CLIXML), and
  * `-NonInteractive` unless the child reads the terminal.
  *
- * @throws {Error} If pwsh is not on the PATH. Windows PowerShell 5 is not taken for it.
+ * @throws If pwsh is not on the PATH. Windows PowerShell 5 is not taken for it.
  */
 export function callPowerShell<OptionsType extends Options | SyncOptions>(
   script: { code: string } | { file: string },

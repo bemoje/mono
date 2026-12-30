@@ -4,7 +4,7 @@ import { runProgram } from '@bemoje/run/runProgram'
  * Asks npm which version of a package it has: its latest, or, given a version, that version when npm has it. Nothing
  * when npm has no such package or version. This process does not wait for npm, so several can be asked at once.
  *
- * @throws {Error} If npm cannot be asked (no network, npm down): that leaves the question open.
+ * @throws If npm cannot be asked (no network, npm down): that leaves the question open.
  */
 export async function getPublishedVersion(packageName: string, version?: string): Promise<string | undefined> {
   const spec = version ? `${packageName}@${version}` : packageName

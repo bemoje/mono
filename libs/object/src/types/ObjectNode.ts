@@ -1,5 +1,5 @@
 /**
- * What `walkObject` gives for each value that it finds in an object.
+ * What a walk of an object gives for each value that it finds in it.
  */
 export type ObjectNode<Root extends object = object> = {
   root: Root
@@ -11,6 +11,6 @@ export type ObjectNode<Root extends object = object> = {
   /** `a.b[0].c`; a key that is empty or holds `.`, `[` or `]` is written `["a.b"]`. */
   propertyPath: string
   isLeaf: boolean
-  /** What `value` is. */
+  /** What the value is. */
   nodeType: 'object' | 'array' | 'leaf'
 }

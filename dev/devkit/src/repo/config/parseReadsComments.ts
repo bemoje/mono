@@ -18,10 +18,12 @@ const READS = /^\s*\/\/\s*@reads\b(.*)$/
  * It never throws for what the lines say. Each line it cannot take as it should be is a problem (`ConfigProblem`) that
  * names the test and the line: one that names no glob is left out, and one after the first line of code, where a
  * reader would overlook it, is taken all the same, so that the test is run again when a file it names changes.
- *
- * @param file - The test file, as a path from the root: what a problem names.
  */
-export function parseReadsComments(code: string, file: string): { globs: string[]; problems: ConfigProblem[] } {
+export function parseReadsComments(
+  code: string,
+  /** The test file, as a path from the root: what a problem names. */
+  file: string
+): { globs: string[]; problems: ConfigProblem[] } {
   const globs: string[] = []
   const problems: ConfigProblem[] = []
   const problem = (key: string, text: string) => {

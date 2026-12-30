@@ -26,15 +26,15 @@ export interface IHelp {
    */
   visibleCommands(cmd?: ICommand): ICommand[]
   /**
-   * Get the help group heading of a subcommand: `Commands`, or its group in start case ending in `Commands`.
+   * Get the help group heading of a subcommand: `'Commands'`, or its group in start case ending in `'Commands'`.
    */
   commandGroup(sub: ICommand): string
   /**
-   * Get the subcommand, followed by its visible descendants depth first when `recursive`.
+   * Get the subcommand, followed by its visible descendants depth first when the whole tree is listed.
    */
   withDescendants(sub: ICommand): ICommand[]
   /**
-   * Get the visible subcommands, and their descendants when `recursive`.
+   * Get the visible subcommands, and their descendants when the whole tree is listed.
    */
   commandTree(): ICommand[]
   /**
@@ -207,19 +207,19 @@ export interface IHelp {
   /**
    * Format the "item", which consists of a term and description. Pad the term and wrap the description, indenting the following lines.
    *
-   * So "TTT", 5, "DDD DDDD DD DDD" might be formatted for this.helpWidth=17 like so:
+   * So "TTT", 5, "DDD DDDD DD DDD" might be formatted for a help width of 17 like so:
    *   TTT  DDD DDDD
    *        DD DDD
    */
   formatItem(term: string, termWidth: number, description: string): string
   /**
    * Wrap a string at whitespace, preserving existing line breaks.
-   * Wrapping is skipped if the width is less than `minWidthToWrap`.
+   * Wrapping is skipped if the width is below the minimum to wrap.
    */
   boxWrap(str: string, width: number): string
   /**
-   * Fit a string to the width: wrapped (`boxWrap`) or each line truncated, as `truncateOrWrap` says. Neither when the
-   * width is less than `minWidthToWrap`.
+   * Fit a string to the width: wrapped or each line truncated, as this help is set to. Neither when the width is below
+   * the minimum to wrap.
    */
   fitToWidth(str: string, width: number): string
   /**

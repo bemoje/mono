@@ -14,7 +14,7 @@ const locales: Map<string, [string, string]> = new Map([
  *
  * @remarks
  * The class maintains a static registry of locales with their respective thousand and decimal separators.
- * Before using a locale, it must be defined using the `defineLocale` static method.
+ * A locale must be added to the registry before it is used.
  * @see {@link example}
  */
 export class NumberFormatter {
@@ -27,11 +27,7 @@ export class NumberFormatter {
   // The character to use as decimal separator.
   public decimalSeparator = '.'
 
-  /**
-   * Create a new number formatter.
-   * @param precision The number of decimals to round to.
-   */
-  constructor(precision = 2) {
+  constructor(/** The number of decimals to round to. */ precision = 2) {
     this.precision = precision
   }
 

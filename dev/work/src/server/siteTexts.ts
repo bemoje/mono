@@ -84,7 +84,7 @@ export function paperTextAndHtml(mainCheckout: string, asked: string, how: How):
 /**
  * An agent's brief and report, by its ID.
  *
- * @throws {Error} When none is kept of an agent of that ID.
+ * @throws When none is kept of an agent of that ID.
  */
 export function agentTextsAndHtml(mainCheckout: string, id: string, how: How): SiteAgentTexts {
   const kept = id.length > AGENT_ID_MAX_LENGTH ? undefined : readAgentTexts(mainCheckout, id)

@@ -40,7 +40,7 @@ export function namedBy<T extends WorkOrTask>(items: readonly T[], word: string)
 /**
  * The one open of `items` a word names; with no word, the one open there is.
  *
- * @throws {Error} When none or several are named: the message lists the open ones.
+ * @throws When none or several are named: the message lists the open ones.
  */
 export function requireOneOpen<T extends WorkOrTask>(
   items: readonly T[],

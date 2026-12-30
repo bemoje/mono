@@ -2,16 +2,18 @@ import fs from 'node:fs'
 import path from 'node:path'
 
 /**
- * The bin file of an installed package, as an absolute path: the file that the `bin` of the package's package.json
- * names. The package is looked for in the node_modules of the folder, then of each folder above it, as node looks for
- * it.
+ * The bin file of an installed package, as an absolute path: the file that the bin field of the package's
+ * package.json names. The package is looked for in the node_modules of the folder, then of each folder above it, as
+ * node looks for it.
  *
- * @throws {Error} If the package is not installed there, or names no such bin.
+ * @throws If the package is not installed there, or names no such bin.
  */
 export function findBinFileOfInstalledPackage(packageName: string, binName: string, fromFolder: string): string {
-  // Node's own lookup of node_modules/<name>/package.json, by hand: `require.resolve('<name>/package.json')` throws for
-  // a package whose `exports` does not name its package.json, as those of knip and dependency-cruiser do, and
-  // `module.findPackageJSON` is not stable yet in Node 24.
+  // Node's own lookup of a package's package.json, by hand:
+  // `require.resolve('<name>/package.json')` throws for a package whose
+  // `exports` does not name its package.json, as those of knip and
+  // dependency-cruiser do, and node's own finder of a package.json is not
+  // stable yet in Node 24.
   for (let folder = path.resolve(fromFolder); ; folder = path.dirname(folder)) {
     const packageFolder = path.join(folder, 'node_modules', packageName)
     const packageJsonPath = path.join(packageFolder, 'package.json')

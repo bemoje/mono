@@ -3,12 +3,14 @@ import type { Tags } from './types/Tags'
 import { tagTester } from './internal/tagTester'
 
 /**
- * Tags each path once, with every tag of the set: the index that `filesTagged`, `tagsOf`, `untaggedFiles`,
- * `filesByTag` and the others answer from. Each path is taken once, in the order given.
- *
- * @param paths - With forward slashes, from the root the globs of the tags are from.
+ * Tags each path once, with every tag of the set: the index that the questions about many paths are answered from.
+ * Each path is taken once, in the order given.
  */
-export function indexTags<Name extends string>(tags: Tags<Name>, paths: Iterable<string>): TagIndex<Name> {
+export function indexTags<Name extends string>(
+  tags: Tags<Name>,
+  /** With forward slashes, from the root the globs of the tags are from. */
+  paths: Iterable<string>
+): TagIndex<Name> {
   const unique = [...new Set(paths)]
   const byTag = new Map<Name, Set<string>>(
     tags.names.map((name) => {

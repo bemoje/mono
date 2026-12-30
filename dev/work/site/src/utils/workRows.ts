@@ -455,10 +455,13 @@ function byStoryOrder(a: SortableRow, b: SortableRow): number {
 
 /**
  * The story, newest first: agents running, then what is for Claude, then everything else by its time.
- *
- * @param now - Milliseconds since the epoch.
  */
-export function storyRows(work: SiteWorkOrTask, facts: SiteFacts, now: number): WorkRow[] {
+export function storyRows(
+  work: SiteWorkOrTask,
+  facts: SiteFacts,
+  /** Milliseconds since the epoch. */
+  now: number
+): WorkRow[] {
   const lookups = settledLookupsOf(facts)
   const passes = new Set(
     work.gatePasses.map((pass) => {

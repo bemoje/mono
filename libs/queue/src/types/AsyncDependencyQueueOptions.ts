@@ -9,7 +9,7 @@ export interface AsyncDependencyQueueOptions<TaskNames extends string> {
   taskDefinitions: TaskDefinitions<TaskNames>
   /** After a failure, go on with what does not need the failed one, instead of starting nothing new. */
   keepGoing?: boolean
-  /** How long a node stopped with `signal` is given before it is ended. Default: 10 seconds. */
+  /** How long a node stopped with `'signal'` is given before it is ended. Default: 10 seconds. */
   stopGracePeriodMs?: number
   /**
    * How long a node that was ended is given to be gone before the run ends saying it does not stop. Default: 5 seconds.

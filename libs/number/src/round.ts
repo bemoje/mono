@@ -1,7 +1,4 @@
 /**
- * Round a number to a specified number of decimal places.
- * @param num The number to round.
- * @param decimalPlaces The number of decimal places to round to (default is 0).
- * @returns The rounded number.
+ * Round a number to a specified number of decimal places, none by default.
  */
 export { round } from 'es-toolkit/math/round'

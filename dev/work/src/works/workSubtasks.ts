@@ -18,12 +18,11 @@ export type WorkSubtask = DefinedSubtask & {
  * The subtasks of the definition with their state: now when the role of an agent running names it (`subtask-N`); else
  * done when `done` has its time; else now for the first not done and not named, while an agent whose role names no
  * subtask is running.
- *
- * @param evidence.done - When each subtask was done, in the definition's order.
  */
 export function workSubtasks(
   definition: WorkDefinition,
   evidence: {
+    /** When each subtask was done, in the definition's order. */
     readonly done: readonly (string | undefined)[]
     readonly commits: readonly Commit[]
     readonly runningRoles: readonly string[]

@@ -16,7 +16,7 @@ export function constructorOf<T>(value: T): Constructor<Instance<T>> {
   return ctor as Constructor<Instance<T>>
 }
 
-/** A primitive is boxed: `new String()` is an object. */
+// A primitive is boxed: `new String()` is an object.
 type Instance<T> = T extends AnyFunction | AbstractConstructor<unknown>
   ? AnyFunction
   : T extends object

@@ -1,8 +1,8 @@
 import type { AsyncDependencyQueueOptions } from './AsyncDependencyQueueOptions'
 
 /**
- * The name that {@link AsyncDependencyQueueOptions} had in version 1.
+ * The name that the options of the queue had in version 1.
  *
- * @deprecated Use {@link AsyncDependencyQueueOptions}.
+ * @deprecated Use the type it stands for.
  */
 export type IAsyncDependencyQueueOptions<TaskNames extends string> = AsyncDependencyQueueOptions<TaskNames>

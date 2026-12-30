@@ -1,7 +1,7 @@
 import type { DescriptorMethodType } from './DescriptorMethodType'
 
 /**
- * Decides whether wrapMethods wraps a method, getter or setter of the target.
+ * Decides whether a method, getter or setter of the target is wrapped.
  */
 export type MethodFilter<T extends object = object> = (
   target: T,

@@ -4,7 +4,7 @@ import { runNpm } from '@bemoje/run/runNpm'
  * Asks npm for every version of a package. Empty when npm has no such package: a package published for the first time
  * has no page on npm until the registry has caught up.
  *
- * @throws {Error} If npm cannot be asked (no network, npm down).
+ * @throws If npm cannot be asked (no network, npm down).
  */
 export async function getNpmPackageVersions(packageName: string): Promise<string[]> {
   const fail = (detail: string, cause?: unknown) => {

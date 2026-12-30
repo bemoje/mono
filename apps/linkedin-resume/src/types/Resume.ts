@@ -185,9 +185,6 @@ export interface ResumeMediaLink {
  * Notable personal, open-source, or professional side project.
  */
 export interface ResumeProject {
-  /**
-   * Name of the project.
-   */
   name: string
   /**
    * Brief description of the project's purpose and scope.

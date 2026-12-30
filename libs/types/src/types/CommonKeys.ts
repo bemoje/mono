@@ -12,17 +12,18 @@ export type CommonKeys<T extends readonly object[]> = T extends unknown
   ? KeysOrAny<KeyOfEach<T[number]> & string>
   : never
 
-/** Not distributed: one array of all keys. */
+// Not distributed: one array of all keys
 type KeysOrAny<K extends string> = [K] extends [never] ? string[] : K[]
 
-/** The keys of each member of a union, as parameters: what is inferred for all of them is their intersection. */
+// The keys of each member of a union, as parameters: what is inferred for all
+// of them is their intersection
 type KeyOfEach<T> = (T extends unknown ? (key: ObjectKey<WithoutLacking<T>>) => void : never) extends (
   key: infer K
 ) => void
   ? K
   : never
 
-/** An object type without the optional keys that can only be `undefined`. */
+// An object type without the optional keys that can only be `undefined`
 type WithoutLacking<T> = {
   [
     K in keyof T as Record<never, never> extends Pick<T, K>

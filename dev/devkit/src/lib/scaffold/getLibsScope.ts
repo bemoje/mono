@@ -3,7 +3,7 @@ import { getLibWorkspaces } from '../../repo/workspaces/getLibWorkspaces'
 /**
  * The npm scope that the libs of the repo are published under, e.g. '@bemoje'.
  *
- * @throws {Error} If the libs do not all have one and the same scope.
+ * @throws If the libs do not all have one and the same scope.
  */
 export function getLibsScope(): string {
   const scopes = new Set(

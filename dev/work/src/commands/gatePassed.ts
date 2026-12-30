@@ -25,7 +25,7 @@ export function isGatePassedLine(line: string): boolean {
 /**
  * Records `gate-passed` of `gate` with what git says where it ran: the sha of HEAD and the branch.
  *
- * @throws {Error} When git cannot say HEAD, or `gate` is no gate (`checkedEvent`).
+ * @throws When git cannot say HEAD, or `gate` is no gate (`checkedEvent`).
  */
 export function recordGatePassed(context: RecordingContext, gate: string, run: RunGit = runGit): GatePassedEvent {
   const cwd = process.cwd()

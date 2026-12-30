@@ -21,7 +21,7 @@ async function formatLikePrettier(file: string, text: string): Promise<string> {
 /**
  * The two files of the laws of `book` as they are written, by their path from the root.
  *
- * @throws {Error} When the book is no law book (`checkedLawBook`).
+ * @throws When the book is no law book (`checkedLawBook`).
  */
 export async function lawFileTexts(root: string, book: LawBook): Promise<Readonly<Record<string, string>>> {
   const texts = [
@@ -41,7 +41,7 @@ export async function lawFileTexts(root: string, book: LawBook): Promise<Readonl
  * written, so a book that is none changes nothing.
  *
  * @returns The files written, from the root.
- * @throws {Error} When the book is no law book (`checkedLawBook`).
+ * @throws When the book is no law book (`checkedLawBook`).
  */
 export async function saveLawBook(root: string, book: LawBook): Promise<string[]> {
   const formatted = await lawFileTexts(root, book)

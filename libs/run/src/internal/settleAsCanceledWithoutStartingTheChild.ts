@@ -7,12 +7,12 @@ import { getFullPathOfWindowsTaskkill } from './getFullPathOfWindowsTaskkill'
 import { platform } from './platform'
 
 /**
- * A subprocess for a `cancelSignal` that is aborted before the start: nothing is started, and it settles as execa
+ * A subprocess for a cancel signal that is aborted before the start: nothing is started, and it settles as execa
  * settles a run that was canceled (execa itself would start the child, then end it).
  *
  * The subprocess is execa's for a child that did not start, with the empty output its options give: a null byte in
- * `argv0` makes node refuse the spawn before anything starts. Should a node take it, the child is ended at once, with
- * its tree unless `killDescendants: false`.
+ * the name it is started as makes node refuse the spawn before anything starts. Should a node take it, the child is
+ * ended at once, with its tree unless `killDescendants: false`.
  */
 export function settleAsCanceledWithoutStartingTheChild(
   file: string,
@@ -27,7 +27,8 @@ export function settleAsCanceledWithoutStartingTheChild(
     gracefulCancel: false,
     reject: false,
     verbose: 'none',
-    // Off Windows a process group of its own, which is its tree; on Windows a hidden taskkill, not execa's
+    // Off Windows a process group of its own, which is its tree; on Windows a
+    // hidden taskkill, not execa's
     killDescendants: !platform.isWindows() && options.killDescendants !== false,
   })
   if (neverStarted.pid !== undefined) {
@@ -49,7 +50,7 @@ export function settleAsCanceledWithoutStartingTheChild(
   return Object.assign(settled, neverStarted) as unknown as ResultPromise
 }
 
-/** Ends a child that started, and with `withTree` what it started; taskkill first, while the tree is whole. */
+// Taskkill first, while the tree is whole
 function endAtOnceWithItsTree(subprocess: ResultPromise, withTree: boolean): void {
   if (withTree && platform.isWindows()) {
     cp.spawnSync(getFullPathOfWindowsTaskkill(), ['/pid', String(subprocess.pid), '/T', '/F'], {

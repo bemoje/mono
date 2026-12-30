@@ -1,12 +1,11 @@
 import { PREFIX_OF_HELD_VARIABLE } from './PREFIX_OF_HELD_VARIABLE'
 
 /**
- * The arguments with which node starts a child in a hidden console, with these `args`, streams and exit code, and ends
- * with it. The child is in node's own job, so it ends too when that node is killed.
- *
- * @param args - Of the child, from `argv0` on.
+ * The arguments with which node starts a child in a hidden console, with these `args`, streams and exit code, and
+ * ends with it. The child is in node's own job, so it ends too when that node is killed.
  */
 export function argumentsThatHoldChildInHiddenConsole(
+  /** Of the child, from the name it is started as on. */
   args: readonly string[],
   spawnOptions: {
     file: string

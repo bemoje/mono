@@ -1,7 +1,7 @@
 import { stopContext } from '../internal/stopContext'
 
 /**
- * Runs the callback for each value, awaiting each before the next is read. After `ctx.stop()` no callback starts and
+ * Runs the callback for each value, awaiting each before the next is read. After a stop no callback starts and
  * the input is read no further.
  */
 export async function forEachInAsyncIterable<T>(

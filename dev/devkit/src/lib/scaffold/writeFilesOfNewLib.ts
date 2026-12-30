@@ -7,10 +7,12 @@ import upath from 'upath'
  * Writes the files of a new lib (`renderFilesOfNewLib`), then formats them with prettier, in place, as prettier-check
  * checks them: JSON.stringify does not lay out JSON the way prettier does (an array of one path on one line).
  *
- * @param files - Each by its path from the repo root, with its text.
- * @throws {Error} If prettier fails, with what it wrote.
+ * @throws If prettier fails, with what it wrote.
  */
-export async function writeFilesOfNewLib(files: readonly (readonly [string, string])[]): Promise<void> {
+export async function writeFilesOfNewLib(
+  /** Each by its path from the repo root, with its text. */
+  files: readonly (readonly [string, string])[]
+): Promise<void> {
   const root = getRepoRootDirpath()
   for (const [filepath, content] of files) {
     fs.outputFileSync(upath.join(root, filepath), content)

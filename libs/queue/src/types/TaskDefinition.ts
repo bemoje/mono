@@ -2,10 +2,8 @@ import type { Decision } from './Decision'
 import type { RunControl } from './RunControl'
 import type { StopMode } from './StopMode'
 
-/**
- * The other names: with names known to the compiler a task cannot depend on itself; with any string, the queue refuses
- * it.
- */
+// The other names: with names known to the compiler a task cannot depend on
+// itself; with any string, the queue refuses it.
 type ExcludeSelf<TaskNames extends string, T extends string> = string extends TaskNames
   ? TaskNames
   : Exclude<TaskNames, T>
@@ -22,7 +20,7 @@ export type TaskDefinition<TaskNames extends string, T extends string> = {
   decideAtTurn?: () => Decision | Promise<Decision>
   /** Among nodes ready at the same time, the higher runs first; the same, the one defined first. */
   priority?: number
-  /** How it may be stopped while it runs. Default: `wait`. */
+  /** How it may be stopped while it runs. Default: `'wait'`. */
   stopMode?: StopMode
   /** Starts also while the queue is stopping (a failure, a stop asked): the place for cleanup. */
   runsEvenAfterFailure?: boolean

@@ -5,9 +5,8 @@ import type { Options } from './Options'
 import type { SubCommands } from './SubCommands'
 
 /**
- * What `parseArgv` gives: the command that matched, its parsed arguments and options, and a function that runs its action.
- *
- * @see Command.prototype.parseArgv
+ * What parsing a command line gives: the command that matched, its parsed arguments and options, and a function that
+ * runs its action.
  */
 export type ParseArgvResult<
   A extends Arguments = Arguments,
@@ -33,9 +32,9 @@ export type ParseArgvResult<
   optionAction?: { name: keyof O & string; action: OptionActionHandler<A, O, Subs> }
 
   /**
-   * Calls the action handler with its expected args, and gives back what it returned (see `ActionResult`). Rejects
-   * with a `CommandLineError` when there are `errors`, and with what the action or a middleware throws: it logs no
-   * error and does not touch the exit code of the process (see `runCli`).
+   * Calls the action handler with its expected args, and gives back what it returned. Rejects with a command line
+   * error when the command line is not valid, and with what the action or a middleware throws: it logs no error and
+   * does not touch the exit code of the process.
    */
   execute: () => Promise<R>
 }

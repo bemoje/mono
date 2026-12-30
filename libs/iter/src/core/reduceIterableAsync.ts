@@ -2,7 +2,7 @@ import { enumerate } from '../internal/enumerate'
 import { reduceWithAsync } from '../internal/reduceWithAsync'
 
 /**
- * Reduces, as `reduceAsync` does an array.
+ * Reduces to one value with an awaited reducer, one step after another.
  */
 export function reduceIterableAsync<T>(
   iterable: Iterable<T>,

@@ -42,10 +42,11 @@ export function paperPathsOf(mainCheckout: string, item: WorkOrTask): string[] {
 
 /**
  * A work's design and plan: the newest `*-design.md` / `*-plan.md` of `paths`.
- *
- * @param paths - Newest first, as `paperPathsOf` gives them.
  */
-export function designAndPlanOf(paths: readonly string[]): { readonly design?: string; readonly plan?: string } {
+export function designAndPlanOf(
+  /** Newest first. */
+  paths: readonly string[]
+): { readonly design?: string; readonly plan?: string } {
   const newestOfKind = (kind: 'design' | 'plan') => {
     return paths.find((file) => {
       return new RegExp(`(?:^|-)${kind}\\.md$`, 'i').test(path.basename(file))

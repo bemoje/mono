@@ -11,25 +11,29 @@ import { findCycle } from './findCycle'
 import { topologicalOrder } from './topologicalOrder'
 import { toError } from '@bemoje/fn/toError'
 
-/** What a node waits for of another: that it passed (or was skipped), or only that it ended. */
+// What a node waits for of another: that it passed (or was skipped), or only
+// that it ended.
 type WaitsUntil = 'passed' | 'ended'
 
-/** A task as the queue holds it while it runs: its definition, its edges and its report so far. */
+// A task as the queue holds it while it runs: its definition, its edges and its
+// report so far.
 interface Node<TaskNames extends string> {
   name: TaskNames
   definition: StoredTaskDefinition<TaskNames>
-  /** What it waits on, and for what. */
+  // What it waits on, and for what.
   waitsOn: Map<TaskNames, WaitsUntil>
-  /** What waits on it: the lookup of dependents. */
+  // What waits on it: the lookup of dependents.
   waitedOnBy: Set<TaskNames>
   report: TaskReport
-  /** Set by an invalidation: it runs whatever its decision would say. */
+  // Set by an invalidation: it runs whatever its decision would say.
   isForcedToRun: boolean
-  /** Set when it is invalidated while it runs: when it ends, it waits again. */
+  // Set when it is invalidated while it runs: when it ends, it waits again.
   shouldRerunWhenEnded: boolean
-  /** Why it was invalidated, for the message when it would be invalidated once too often. */
+  // Why it was invalidated, for the message when it would be invalidated once
+  // too often.
   invalidationReasons: string[]
-  /** When it became free to start, as a count: among equal priorities, the one free first starts first. */
+  // When it became free to start, as a count: among equal priorities, the one
+  // free first starts first.
   readySince?: number
   stopController?: AbortController
   killController?: AbortController
@@ -39,7 +43,7 @@ interface Node<TaskNames extends string> {
 const ENDED: ReadonlySet<string> = new Set<EndedState>(['passed', 'failed', 'skipped', 'not run', 'stopped'])
 const BLOCKING: ReadonlySet<string> = new Set<EndedState>(['failed', 'not run', 'stopped'])
 
-/** How many times one node may be invalidated in a run: once. A second time ends the run. */
+// How many times one node may be invalidated in a run. Once more ends the run.
 const MAX_RERUNS = 1
 
 /**
@@ -47,12 +51,13 @@ const MAX_RERUNS = 1
  *
  * @remarks
  * A task starts when every one it depends on has passed (or was skipped) and every one it is ordered after has ended,
- * at most `concurrency` at once, the higher priority first and the one defined first among equals. A task that fails
- * does not make {@link AsyncDependencyQueue.run} reject: what became of every task is in the report it resolves with.
+ * as many at once as the concurrency option allows, the higher priority first and the one defined first among equals.
+ * A task that fails does not make the run reject: what became of every task is in the report it resolves with.
  */
 export class AsyncDependencyQueue<TaskNames extends string> {
   private readonly nodes = new Map<TaskNames, Node<TaskNames>>()
-  /** The names in the order they are looked at: by priority, then as defined, never before what they wait on. */
+  // The names in the order they are looked at: by priority, then as defined,
+  // never before what they wait on.
   private readonly order: TaskNames[]
   private readonly concurrency: number
   private readonly options: AsyncDependencyQueueOptions<TaskNames>
@@ -61,21 +66,20 @@ export class AsyncDependencyQueue<TaskNames extends string> {
   private stopReason: string | undefined
   private fatalReason: string | undefined
   private started = false
-  /** A pass of the pump is under way. */
+  // A pass of the pump is under way.
   private isPumping = false
-  /** The queue was changed from within the pass that is under way. */
+  // The queue was changed from within the pass that is under way.
   private isPassStale = false
   private finish: ((report: QueueReport<TaskNames>) => void) | undefined
 
   /**
-   * Creates an instance of {@link AsyncDependencyQueue}.
-   *
-   * @throws {TypeError} If `concurrency` is not a number. One below 1 counts as 1.
-   * @throws {Error} If a task depends on, or is ordered after, a name that is not a task of the map.
+   * @throws TypeError if the concurrency option is not a number. One below 1 counts as 1.
+   * @throws Error if a task depends on, or is ordered after, a name that is not a task of the map.
    */
   constructor(queueOptions: AsyncDependencyQueueOptions<TaskNames>) {
     this.options = queueOptions
-    // With a limit that is not a number nothing could ever start: it is refused, as version 1 refused it
+    // With a limit that is not a number nothing could ever start: it is
+    // refused, as version 1 refused it
     const concurrency = Math.floor(queueOptions.concurrency)
     if (Number.isNaN(concurrency)) {
       throw new TypeError(`Expected \`concurrency\` to be a number, got \`${String(queueOptions.concurrency)}\``)
@@ -119,7 +123,7 @@ export class AsyncDependencyQueue<TaskNames extends string> {
    * Initiates the execution of the task queue, and resolves when every task has ended: a failed one is in the report,
    * never a rejection.
    *
-   * @throws {Error} If the task definitions are empty, or contain a cycle (named).
+   * @throws Error if the task definitions are empty, or contain a cycle (named).
    */
   async run(): Promise<QueueReport<TaskNames>> {
     if (this.nodes.size === 0) {
@@ -197,8 +201,8 @@ export class AsyncDependencyQueue<TaskNames extends string> {
   }
 
   /**
-   * Stops the run: nothing new starts but the tasks marked `runsEvenAfterFailure`, what runs is stopped as its stop
-   * mode allows, and the rest is not run.
+   * Stops the run: nothing new starts but the tasks marked to run even after a failure, what runs is stopped as its
+   * stop mode allows, and the rest is not run.
    */
   stop(reason: string): void {
     this.stopWithoutPump(reason)
@@ -206,7 +210,7 @@ export class AsyncDependencyQueue<TaskNames extends string> {
   }
 
   /**
-   * Ends the run because something cannot be put right: it is stopped, and the report's `fatalReason` says why.
+   * Ends the run because something cannot be put right: it is stopped, and the report says why as its fatal reason.
    */
   end(reason: string): void {
     this.fatalReason ??= reason
@@ -214,13 +218,14 @@ export class AsyncDependencyQueue<TaskNames extends string> {
     this.pump()
   }
 
-  /** The stop's own work, for a step that pumps after it. */
+  // The stop's own work, for a step that pumps after it.
   private stopWithoutPump(reason: string): void {
     if (this.stopReason !== undefined) {
       return
     }
     this.stopReason = reason
-    // A pass of the pump that is under way took its tasks to be free to start before the stop
+    // A pass of the pump that is under way took its tasks to be free to start
+    // before the stop
     this.isPassStale = true
     for (const node of this.nodes.values()) {
       if (node.report.state === 'running') {
@@ -229,7 +234,7 @@ export class AsyncDependencyQueue<TaskNames extends string> {
     }
   }
 
-  /** A task's name as the messages show it. */
+  // A task's name as the messages show it.
   private displayNameOf(name: TaskNames): string {
     return this.options.displayNameOf?.(name) ?? name
   }
@@ -242,7 +247,8 @@ export class AsyncDependencyQueue<TaskNames extends string> {
     return node
   }
 
-  /** The task and all that waits on it, directly or through others, each once, in the queue's order. */
+  // The task and all that waits on it, directly or through others, each once,
+  // in the queue's order.
   private withDependents(name: TaskNames): TaskNames[] {
     const visited = new Set<TaskNames>([name])
     const todo = [name]
@@ -259,9 +265,8 @@ export class AsyncDependencyQueue<TaskNames extends string> {
     })
   }
 
-  /**
-   * A topological order that takes, of the names free to go, the highest priority first, then the one defined first.
-   */
+  // A topological order that takes, of the names free to go, the highest
+  // priority first, then the one defined first.
   private sortedNames(): TaskNames[] {
     return topologicalOrder(
       [...this.nodes.keys()],
@@ -274,10 +279,9 @@ export class AsyncDependencyQueue<TaskNames extends string> {
     )
   }
 
-  /**
-   * Tells `onStateChange`. What it throws ends the run at once, as `end` does, the pump that follows every change
-   * doing the rest; so it is never an unhandled rejection of the step that ended a node.
-   */
+  // What the listener of state changes throws ends the run at once, the pump
+  // that follows every change doing the rest; so it is never an unhandled
+  // rejection of the step that ended a node.
   private changed(node: Node<TaskNames>): void {
     try {
       this.options.onStateChange?.(node.name, node.report)
@@ -293,7 +297,8 @@ export class AsyncDependencyQueue<TaskNames extends string> {
     this.changed(node)
   }
 
-  /** What it waits on that ended in a way that blocks it, with that state; undefined when nothing does. */
+  // What it waits on that ended in a way that blocks it, with that state;
+  // undefined when nothing does.
   private blockerOf(node: Node<TaskNames>): { name: TaskNames; state: string } | undefined {
     for (const [other, until] of node.waitsOn) {
       const { state } = this.nodeOf(other).report
@@ -313,13 +318,14 @@ export class AsyncDependencyQueue<TaskNames extends string> {
     return true
   }
 
-  /**
-   * Starts what may start, ends what cannot, and finishes the run when nothing runs and nothing can start.
-   *
-   * What it tells (`onStateChange`) may call the queue back while a pass is under way: `stop`, `end`, `invalidate`.
-   * Such a call does not start a pass inside the pass. It marks the pass as stale: that pass starts nothing more,
-   * since what it took to be free may no longer be, and another pass follows it.
-   */
+  // Starts what may start, ends what cannot, and finishes the run when nothing
+  // runs and nothing can start.
+  //
+  // What it tells of state changes may call the queue back while a pass is
+  // under way, to stop, end or invalidate. Such a call does not start a pass
+  // inside the pass. It marks the pass as stale: that pass starts nothing more,
+  // since what it took to be free may no longer be, and another pass follows
+  // it.
   private pump(): void {
     if (this.isPumping) {
       this.isPassStale = true
@@ -336,7 +342,6 @@ export class AsyncDependencyQueue<TaskNames extends string> {
     }
   }
 
-  /** One pass of `pump`. */
   private pumpOnce(): void {
     if (!this.finish) {
       return
@@ -366,7 +371,8 @@ export class AsyncDependencyQueue<TaskNames extends string> {
       node.readySince ??= this.readyCount++
       candidates.push({ node, readySince: node.readySince })
     }
-    // Of those free to go: the higher priority first, then the one free first, as version 1 of this queue did
+    // Of those free to go: the higher priority first, then the one free first,
+    // as version 1 of this queue did
     candidates.sort((a, b) => {
       return (b.node.definition.priority ?? 0) - (a.node.definition.priority ?? 0) || a.readySince - b.readySince
     })
@@ -387,7 +393,8 @@ export class AsyncDependencyQueue<TaskNames extends string> {
     if (this.runningCount === 0) {
       const finish = this.finish
       this.finish = undefined
-      // Every node has ended here: one that waits is, in each pass, ended, kept for one that runs, or started
+      // Every node has ended here: one that waits is, in each pass, ended, kept
+      // for one that runs, or started
       const taskReports = new Map<TaskNames, Readonly<TaskReport>>()
       for (const [name, node] of this.nodes) {
         taskReports.set(name, node.report)
@@ -403,7 +410,8 @@ export class AsyncDependencyQueue<TaskNames extends string> {
     node.stopController = stopController
     node.killController = killController
     const startedAtMs = Date.now()
-    // Told once its decision says it runs (runNode): a node skipped is never said to have run
+    // Told only once its decision says it runs: a node skipped is never said to
+    // have run
     node.report = { state: 'running', startedAtMs, rerunCount: node.report.rerunCount }
     const control: RunControl = { stopSignal: stopController.signal, killSignal: killController.signal }
     void this.runNode(node, control).then((report) => {
@@ -436,7 +444,7 @@ export class AsyncDependencyQueue<TaskNames extends string> {
     })
   }
 
-  /** Decides and runs one node; never rejects. */
+  // Never rejects: what a node throws is in its report.
   private async runNode(node: Node<TaskNames>, control: RunControl): Promise<Omit<TaskReport, 'rerunCount'>> {
     try {
       if (!node.isForcedToRun && node.definition.decideAtTurn) {
@@ -444,7 +452,8 @@ export class AsyncDependencyQueue<TaskNames extends string> {
         if ('skipReason' in decision) {
           return { state: 'skipped', reason: decision.skipReason }
         }
-        // Why it runs, when the decision says so, is the running node's reason, which onStateChange is told
+        // Why it runs, when the decision says so, is the running node's reason,
+        // which the listener of state changes is told
         if (decision.runReason !== undefined) {
           node.report = { ...node.report, reason: decision.runReason }
         }
@@ -459,10 +468,6 @@ export class AsyncDependencyQueue<TaskNames extends string> {
     }
   }
 
-  /**
-   * Stops a running node as its stop mode allows: `wait` leaves it, `signal` asks and ends it after a time,
-   * `signalAndWait` asks and leaves it, `kill` ends it.
-   */
   private stopNode(node: Node<TaskNames>): void {
     const stopMode: StopMode = node.definition.stopMode ?? 'wait'
     if (stopMode === 'wait') {

@@ -10,7 +10,7 @@ const STACK_SIZE_MB = 64
  * The modules that dependency-cruiser finds from the entries, with what each imports. It runs in a worker thread
  * (`cruiseWorker.ts`), as only a thread can be given a larger stack.
  *
- * @throws {Error} What dependency-cruiser throws, or if it cannot read TypeScript files (`loadDependencyCruiser`).
+ * @throws What dependency-cruiser throws, or if it cannot read TypeScript files (`loadDependencyCruiser`).
  */
 export async function cruiseImports(request: CruiseRequest): Promise<IModule[]> {
   const worker = new Worker(new URL('./cruiseWorker.ts', import.meta.url), {

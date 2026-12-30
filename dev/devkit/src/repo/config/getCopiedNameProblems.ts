@@ -29,8 +29,6 @@ type Copy = { file: string; key: string; written: unknown; said: string; isSame:
  * - the tsconfig.json of each workspace: it extends that of the root;
  * - .gitignore: it leaves out the builds, the cache and the installed packages (the tag `ignored`);
  * - yarn.config.cjs: it loads yarn.config.ts, the rules of yarn constraints.
- *
- * @param tags - The tags of the repo (`getRepoTags`).
  */
 export function getCopiedNameProblems(tags: Tags<string>): ConfigProblem[] {
   const copies = [

@@ -4,7 +4,7 @@ import type { TSchema } from '@sinclair/typebox'
 import { Value } from '@sinclair/typebox/value'
 
 /**
- * Asserts that data conforms to a TypeBox schema, throwing a SchemaValidationError if it doesn't.
+ * Asserts that data conforms to a TypeBox schema, and throws with each violation if it does not.
  */
 export function assertValidSchema<Schema extends TSchema>(
   schema: Schema,

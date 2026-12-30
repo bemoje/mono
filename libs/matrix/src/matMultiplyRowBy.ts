@@ -4,7 +4,7 @@ import { matMapRow } from './matMapRow'
 
 /**
  * A copy with every value of the row multiplied by `n`.
- * @throws {RangeError} If there is no such row.
+ * @throws A RangeError if there is no such row.
  */
 export function matMultiplyRowBy(matrix: ReadonlyMatrix, row: number, n: number): Matrix {
   return matMapRow(matrix, row, (value) => {

@@ -12,12 +12,14 @@ const CODE_FILE = /\.([cm]?[jt]sx?|vue)$/
  * What every file of the repo imports, tests and config files included: the graph from the source and tests folders of
  * every workspace, and from each file of code outside them that git holds or does not ignore: a config file, and the
  * site of the work app, its Vue files too.
- *
- * @param options.includeExamples - Also the example, benchmark and temp files, and the `examples` folder of every
- * workspace that has one.
  */
 export async function getDependencyGraphFull(
-  options: { includeExamples?: boolean } = {}
+  options: {
+    /**
+     * Also the example, benchmark and temp files, and the examples folder of every workspace that has one.
+     */
+    includeExamples?: boolean
+  } = {}
 ): Promise<DependencyGraph> {
   const sourceDirpaths = [
     ...getWorkspaceSrcDirpaths(getWorkspaces()),

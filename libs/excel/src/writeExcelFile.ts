@@ -6,7 +6,7 @@ import upath from 'upath'
 
 // write-excel-file refuses a Date without one
 const DATE_FORMAT = 'yyyy-mm-dd hh:mm:ss'
-// Excel shows a date that does not fit its column as ########
+// Excel shows a date that does not fit its column as a row of hash marks
 const DATE_COLUMN_WIDTH = DATE_FORMAT.length + 1
 
 // Excel does not open a file that goes past one of these
@@ -16,23 +16,26 @@ const MAX_TEXT_LENGTH = 32_767
 // Excel keeps this name of a worksheet for itself, in any case
 const RESERVED_NAME = 'history'
 
-// what write-excel-file would leave out of a name or change in it, without saying so
+// what write-excel-file would leave out of a name or change in it, unannounced
 const UNWRITABLE_IN_NAME = /[\p{Cc}\p{Cs}\p{Noncharacter_Code_Point}\uFFFD]/u
 
 /**
  * Writes worksheets to an `.xlsx` file, replacing an existing one and making missing folders. Throws before anything is
  * written for no worksheets, and for a name or a value that Excel does not take. Text stays text, also when it looks like
  * a formula or a number. Excel shows a `Date` as its time in UTC.
- * @param sheets The rows of each worksheet by its name, written in the order of `Object.keys`: names that are whole
- * numbers, as `2024`, come first.
  */
 export async function writeExcelFile(
   filepath: string,
+  /**
+   * The rows of each worksheet by its name, written in the order of `Object.keys`: names that are whole numbers,
+   * as `2024`, come first.
+   */
   sheets: Record<string, (ExcelCell | undefined)[][]>
 ): Promise<void> {
   const worksheets = toWorksheets(sheets)
   const { default: writeXlsxFile } = await import('write-excel-file/node')
-  // all of the content before any of it is on disk: a name that is refused leaves nothing behind
+  // all of the content before any of it is on disk: a name that is refused
+  // leaves nothing behind
   const content = await writeXlsxFile(worksheets).toBuffer()
   await replaceFile(filepath, content)
 }
@@ -120,17 +123,20 @@ function isExcelValue(cell: ExcelCell): boolean {
   return !(cell instanceof Date) || Number.isFinite(cell.getTime())
 }
 
-// write-excel-file writes straight into a file, so that a write that fails would leave the existing one cut off
+// write-excel-file writes straight into a file, so that a write that fails
+// would leave the existing one cut off
 async function replaceFile(filepath: string, content: Buffer): Promise<void> {
   const dirpath = upath.dirname(filepath)
   await fs.ensureDir(dirpath)
-  // not named after the file, so that it fits also where the file's name is as long as a name can be
+  // not named after the file, so that it fits also where the file's name is as
+  // long as a name can be
   const partialFilepath = upath.join(dirpath, `${randomUUID()}.partial`)
   try {
     await writeFile(partialFilepath, content)
     await fs.rename(partialFilepath, filepath)
   } finally {
-    // there is none left once it is renamed, and what fails to clean up does not hide why the write failed
+    // there is none left once it is renamed, and what fails to clean up does
+    // not hide why the write failed
     await fs.rm(partialFilepath, { force: true }).catch(ignore)
   }
 }

@@ -27,11 +27,9 @@ import upath from 'upath'
  * workspace, a side-effect entry of a lib (`getLibSideEffectEntries`, no export), the entries that knip.config.ts declares for the
  * workspace, and a file that a package.json or a script names by its path. Every workspace gives an entry, also one with
  * nothing to show.
- *
- * @param workspaces - The workspaces to report on. Default: every lib, app and dev workspace but the playground. What the
- * others import still counts.
  */
 export async function getUnusedExports(
+  /** What the others import still counts. Default: every lib, app and dev workspace but the playground. */
   workspaces: readonly Workspace[] = getUnusedExportsWorkspaces()
 ): Promise<UnusedExports[]> {
   const graph = withUrlLoads(await getDependencyGraphFull({ includeExamples: true }))

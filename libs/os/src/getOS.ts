@@ -3,9 +3,7 @@ import { isOSX } from './isOSX'
 import { isWindows } from './isWindows'
 
 /**
- * Determines the current operating system.
- * It uses the isWindows, isOSX, and isLinux functions to determine the current operating system.
- * @returns A string indicating the current operating system. It can be 'windows', 'osx', 'linux', or 'unknown'.
+ * Determines the current operating system, `'unknown'` for one that is not Windows, macOS or Linux.
  */
 export function getOS(): 'windows' | 'osx' | 'linux' | 'unknown' {
   if (isLinux()) {

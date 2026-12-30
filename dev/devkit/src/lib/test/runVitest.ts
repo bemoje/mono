@@ -11,13 +11,15 @@ import { toError } from '@bemoje/fn/toError'
  * only when it fails, and the failure is passed on, to end the process as a failed tool does; not held, it prints as it
  * goes. When it passes, its own report must list each test file that was to run (`checkTestsRan`). It is given color
  * when devkit prints color, as it has none in a pipe.
- *
- * @param run.tests - The test files that were to run, undefined for every test of the repo. Undefined for the whole
- * `run`: no check, as for a person who runs the tests to see them.
  */
 export async function runVitest(
   args: string[],
-  run?: { tests: readonly string[] | undefined; isHeld: boolean }
+  /** Left out: no check, as for a person who runs the tests to see them. */
+  run?: {
+    /** The test files that were to run, undefined for every test of the repo. */
+    tests: readonly string[] | undefined
+    isHeld: boolean
+  }
 ): Promise<void> {
   if (!run) {
     await runNpmBin('vitest', args, { stdio: 'inherit' })

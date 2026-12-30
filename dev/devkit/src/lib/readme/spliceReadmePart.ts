@@ -5,11 +5,16 @@ import { readmePartTags } from './readmePartTags'
  * else of it changes. A part is a block, with an empty line before and after it, or, when its tags stand in one line,
  * a part of that line.
  *
- * @param file - What the README is called in the error.
- * @throws {Error} If a tag is missing, or the end tag comes before the start tag, or `content` has more than one line
+ * @throws If a tag is missing, or the end tag comes before the start tag, or `content` has more than one line
  * where the part is in a line.
  */
-export function spliceReadmePart(readme: string, name: string, content: string, file: string): string {
+export function spliceReadmePart(
+  readme: string,
+  name: string,
+  content: string,
+  /** What the README is called in the error. */
+  file: string
+): string {
   const [startTag, endTag] = readmePartTags(name)
   const start = readme.indexOf(startTag)
   if (start === -1) {

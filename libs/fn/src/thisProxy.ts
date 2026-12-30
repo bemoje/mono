@@ -30,9 +30,6 @@ export function thisProxy<ThisTarget extends This, This extends object, Args ext
   return isFunction(proxy) ? thisProxyCallback(fn, proxy) : thisProxyKey(fn, proxy)
 }
 
-/**
- *
- */
 function thisProxyKey<ThisTarget extends This, This extends object, Args extends AnyArgs, Ret>(
   fn: (this: This, ...args: Args) => Ret,
   proxy: PropertyKey
@@ -43,9 +40,6 @@ function thisProxyKey<ThisTarget extends This, This extends object, Args extends
   })
 }
 
-/**
- *
- */
 function thisProxyCallback<ThisTarget extends This, This extends object, Args extends AnyArgs, Ret>(
   fn: (this: This, ...args: Args) => Ret,
   proxy: (object: ThisTarget) => This

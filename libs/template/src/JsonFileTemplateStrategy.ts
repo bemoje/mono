@@ -3,7 +3,8 @@ import type { TObject } from '@sinclair/typebox'
 import type { TemplateStrategy } from './types/TemplateStrategy'
 import { Type } from '@sinclair/typebox'
 
-/** A string, with the colon after it when it is a key, or the start or end of an object. */
+// A string, with the colon after it when it is a key, or the start or end of an
+// object
 const KEY_OR_BRACE = /"[^"]*"\s*(:?)|[{}]/g
 
 /**
@@ -18,13 +19,10 @@ const KEY_OR_BRACE = /"[^"]*"\s*(:?)|[{}]/g
 export class JsonFileTemplateStrategy<Schema extends TObject = TObject> implements TemplateStrategy<Schema> {
   readonly templateSchema: Schema
 
-  /**
-   * Creates a JSON file template strategy with optional schema validation.
-   *
-   * @param templateSchema - TypeBox object schema for template validation.
-   *                        Defaults to empty object schema if not provided.
-   */
-  constructor(templateSchema?: Schema) {
+  constructor(
+    /** TypeBox object schema for template validation: one with no properties when left out. */
+    templateSchema?: Schema
+  ) {
     this.templateSchema = templateSchema ?? (Type.Object({}) as Schema)
   }
 
@@ -45,7 +43,7 @@ export class JsonFileTemplateStrategy<Schema extends TObject = TObject> implemen
   /**
    * Parses JSON string back to typed object conforming to schema.
    *
-   * @throws {Error} When an object has the same key twice, as when a placeholder in a key renders a key that is there
+   * @throws When an object has the same key twice, as when a placeholder in a key renders a key that is there
    */
   render(populated: string): Static<Schema> {
     const rendered = JSON.parse(populated)
@@ -54,10 +52,11 @@ export class JsonFileTemplateStrategy<Schema extends TObject = TObject> implemen
   }
 }
 
-/** `JSON.parse` lets the last of two equal keys replace the first without a word. */
+// `JSON.parse` lets the last of two equal keys replace the first without a word
 function assertNoDuplicateKeys(validJson: string) {
   const keysOfOpenObjects: Set<string>[] = []
-  // with these two escapes as code points, a double quote is only the start or end of a string
+  // with these two escapes as code points, a double quote is only the start or
+  // end of a string
   const json = validJson.replaceAll('\\\\', '\\u005c').replaceAll('\\"', '\\u0022')
   for (const [token, colon] of json.matchAll(KEY_OR_BRACE)) {
     if (token === '{') {

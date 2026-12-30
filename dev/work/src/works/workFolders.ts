@@ -39,7 +39,7 @@ function folderNow(mainCheckout: string, item: WorkOrTask): string {
  * one with no folder.
  *
  * @returns The way back, for a close that is not written after all.
- * @throws {Error} When the rename fails (a file in it open, on Windows) or a folder of that name is there already.
+ * @throws When the rename fails (a file in it open, on Windows) or a folder of that name is there already.
  */
 export function moveFolderToDone(mainCheckout: string, item: WorkOrTask): () => void {
   const [made, done] = [path.join(mainCheckout, madeFolderOf(item)), path.join(mainCheckout, doneFolderOf(item))]

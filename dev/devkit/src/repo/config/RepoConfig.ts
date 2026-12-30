@@ -10,7 +10,7 @@ import type { TagQuery } from '@bemoje/tags/TagQuery'
  * devkit provides. What the files of a tool hold stays in them: what .gitignore leaves
  * out (the tag `ignored`), where the workspaces are (the `workspaces` of the root package.json), what tsc takes in.
  *
- * @typeParam Tag - The names of the tags it declares.
+ * @template Tag - The names of the tags it declares.
  */
 export type RepoConfig<Tag extends string = string> = {
   /**

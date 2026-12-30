@@ -10,7 +10,7 @@ import upath from 'upath'
  * those (`'libs/*'`, `'@bemoje/st*'`, `'@bemoje/{string,object}'`). A comma separates selectors too, but not one inside
  * a glob's braces: `string,object` is the same as `string object`.
  *
- * @throws {Error} If no selector is given, or one of them matches no workspace.
+ * @throws If no selector is given, or one of them matches no workspace.
  */
 export function selectWorkspaces(selectors: string[]): Workspace[] {
   const patterns = selectors

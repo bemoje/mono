@@ -6,16 +6,16 @@ import upath from 'upath'
  * Strategy for loading and saving configuration data as JSON files. The file is read once when it is loaded: a save
  * after it writes only data that differs from what was read, without another look at the file.
  *
- * With `schema`, a JSON Schema of the data, the schema is saved beside the file, in `schemaFilepath`, and the file
- * names it by its `$schema`: an editor that reads it, as VS Code, describes, completes and checks the file as it is
- * written. What is loaded is then without `$schema`.
+ * With a JSON Schema of the data, that schema is saved beside the file, and the file names it by its `'$schema'`
+ * property: an editor that reads it, as VS Code, describes, completes and checks the file as it is written. What is
+ * loaded is then without that property.
  */
 export class JsonFileStrategy<T> implements ConfigDataStrategy<T> {
-  /** where `schema` is saved: `config.json` has `config.schema.json` beside it */
+  /** where the schema is saved: beside the file, with the extension `'.schema.json'` */
   readonly schemaFilepath: string
   /** the content of the file as it was last loaded or saved: nothing when there was no file */
   text?: string
-  /** the data of `text` as JSON without whitespace, which a save compares with: nothing when it is not valid JSON */
+  /** the data of that content as JSON without whitespace, which a save compares with: nothing when not valid JSON */
   protected json?: string
   protected isSchemaSaved = false
 
@@ -31,7 +31,8 @@ export class JsonFileStrategy<T> implements ConfigDataStrategy<T> {
    * is not valid JSON, naming the file, so that it is not saved over with defaults.
    */
   load(filepath = this.filepath): T | undefined {
-    // First: also a file that is not valid is edited with the schema it has to keep to
+    // First: also a file that is not valid is edited with the schema it has to
+    // keep to
     this.saveSchema()
     const isOwn = filepath === this.filepath
     const text = fs.existsSync(filepath) ? fs.readFileSync(filepath, 'utf8') : undefined
@@ -75,7 +76,9 @@ export class JsonFileStrategy<T> implements ConfigDataStrategy<T> {
     fs.outputFileSync(this.filepath, this.text)
   }
 
-  /** Saves the schema, when it differs from the one saved: with `$schema` of the file, which it may have. */
+  /**
+   * Saves the schema, when it differs from the one saved: with the `'$schema'` property of the file, which it may have.
+   */
   protected saveSchema(): void {
     this.isSchemaSaved = true
     if (!this.schema) {

@@ -14,7 +14,7 @@ import { sortArrayByAsync } from './core/sortArrayByAsync'
 import { sortIterableByAsync } from './core/sortIterableByAsync'
 
 /**
- * A new collection in the order of what the awaited selector gives for each value, compared as `SortOrder` says. The whole-number keys of an object stay first, ascending: the language puts them there. For an array, a Map, a Set or a plain object, whose symbol keys are left out. `sortByAsync.iterable` takes that.
+ * A new collection in the order of what the awaited selector gives for each value, compared as the options say. The whole-number keys of an object stay first, ascending: the language puts them there. For an array, a Map, a Set or a plain object, whose symbol keys are left out. It has a form for an iterable.
  */
 export function sortByAsync<T, const Options extends AsyncSortOptions = NoMethod>(
   collection: AnyOnly<T>,

@@ -1,9 +1,9 @@
 import type { RankColumn } from './RankColumn'
 
 /**
- * The values in the order of their ranks, a new array: by the first column, then by the next where that one ranks two
- * values the same. Values that every column ranks the same keep their order. A hole of a sparse array comes last, as
- * `undefined`, as `toSorted` gives it.
+ * The values in the order of their ranks, a new array: by the first column, then by the next where that one ranks
+ * two values the same. Values that every column ranks the same keep their order. A hole of a sparse array comes
+ * last, as `undefined`, as `Array.prototype.toSorted` gives it.
  */
 export function sortByRankColumns<T>(values: readonly T[], columns: readonly RankColumn[]): T[] {
   const order = Array.from(values.keys()).sort((a, b) => {

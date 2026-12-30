@@ -17,7 +17,7 @@ Spreadsheet utilities: read CSV files, and convert between column numbers, colum
 
 Types:
 
-- [**CsvFileOptions**](./src/types/CsvFileOptions.ts): The options of csv-parser, without `raw`: with it, the headers of the file give an empty object for every row.
+- [**CsvFileOptions**](./src/types/CsvFileOptions.ts): The options of csv-parser, without the raw one: with it, the headers of the file give an empty object for every row.
 
 <!-- EXPORTS_END -->
 

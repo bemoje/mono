@@ -10,7 +10,7 @@ import upath from 'upath'
  * A removal that fails because a file is open elsewhere (on Windows: an editor, a virus scanner, the search indexer) is
  * tried again by node, `attempts` times in all, `waitMs` apart.
  *
- * @throws {Error} If the folder cannot be removed (rejects).
+ * @throws If the folder cannot be removed (rejects).
  */
 export async function removeWorkspaceBuild(
   workspace: Pick<Workspace, 'distDir'>,

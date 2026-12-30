@@ -1,7 +1,10 @@
 import type { RunProgramSyncOptions } from './RunProgramSyncOptions'
 import type { Without } from '../internal/Without'
 
-/** The options of `runFileSync`: those of `runProgramSync`, but `node`, which is run's to set by the file. */
+/**
+ * The options of a synchronous run of a file: those of a synchronous run of a program, but the choice of node, which
+ * the file makes.
+ */
 export type RunFileSyncOptions = Without<
   RunProgramSyncOptions,
   {

@@ -6,7 +6,7 @@ import type { BuiltKind } from '../../repo/workspaces/BuiltKind'
  * The workspaces to build, in the order of `everyWorkspace`: those that were named, and every lib and app that the
  * options ask for: never a dev workspace.
  *
- * @throws {Error} If nothing is selected.
+ * @throws If nothing is selected.
  */
 export function selectBuilds(
   everyWorkspace: readonly Workspace[],

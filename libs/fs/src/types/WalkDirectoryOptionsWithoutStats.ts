@@ -1,7 +1,7 @@
 import type { WalkDirectoryOptions } from './WalkDirectoryOptions'
 
 /**
- * Options for walkDirectory that return paths only, without stats.
+ * Options of a directory walk that gives paths only, without stats.
  */
 export interface WalkDirectoryOptionsWithoutStats extends WalkDirectoryOptions {
   stats?: false

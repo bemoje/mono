@@ -9,7 +9,7 @@ import ts from 'typescript'
  * the example file, and a tag at the end of the TSDoc of the export. Whichever
  * of the two is there stays as it is.
  *
- * @throws {Error} When the file declares no such export.
+ * @throws When the file declares no such export.
  */
 export function withExampleLink(
   text: string,

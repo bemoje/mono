@@ -24,7 +24,7 @@ export class AlreadySettledError extends Error {
 /**
  * What a `settled`, a `work-closed` or a `task-closed` event says of the thing it settled.
  *
- * @throws {TypeError} For an event of another type.
+ * @throws A TypeError for an event of another type.
  */
 export function settlementOf(event: WrittenEvent): Settlement {
   const { at, by } = event

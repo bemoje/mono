@@ -8,7 +8,7 @@ import { pathOfCwdOption } from './pathOfCwdOption'
  * Installs what the package.json files of the repo ask for, by the package manager of the repo (`getPackageManager`),
  * in the folder it runs in (`cwd`), started by its function of `@bemoje/run` with the options given.
  *
- * @throws {Error} As that function does: an `ExecaError` when the install fails, unless `reject: false`.
+ * @throws As that function does: an `ExecaError` when the install fails, unless `reject: false`.
  */
 export async function runInstall(): Promise<RunResult<{}>>
 // Without a default for the options, so that a callback in them (`onLine`) is typed by them

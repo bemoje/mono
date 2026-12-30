@@ -14,7 +14,7 @@ const TIMEOUT_MS = 60_000
  * given, which is removed when it worked.
  *
  * @returns What it printed.
- * @throws {Error} When it failed, with what it printed.
+ * @throws When it failed, with what it printed.
  */
 export async function runExample(example: Example, programsDirpath: string): Promise<string> {
   // Also what the build does with it: fail here first

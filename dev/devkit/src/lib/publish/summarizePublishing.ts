@@ -7,16 +7,15 @@ import { formatRunSummary } from '../formatRunSummary'
 /**
  * The summary at the end of a publish run: published, published but not served by npm yet, already on npm, private,
  * failed, not started, each with the names; and when one is not served, that publishing again later is safe.
- *
- * @param run.plans - Of `planPublishing`, one for each selected workspace.
- * @param run.published - Of the workspaces whose plan is to publish: none when the run stopped before.
- * @param run.notStartedReason - Why none of those was started, when the run stopped before.
  */
 export function summarizePublishing(run: {
   selected: readonly Workspace[]
+  /** One for each selected workspace. */
   plans: readonly WorkspaceTaskReport<PublishPlan>[]
+  /** Of the workspaces whose plan is to publish: none when the run stopped before. */
   published: readonly WorkspaceTaskReport<PublishOutcome>[]
   isDryRun: boolean
+  /** Why none of those was started, when the run stopped before. */
   notStartedReason?: string
 }): string[] {
   const { selected, plans, published, isDryRun, notStartedReason } = run

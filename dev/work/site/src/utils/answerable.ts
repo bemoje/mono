@@ -64,11 +64,10 @@ function answerableOfQuestion(question: SiteQuestion, name: string): Answerable 
  * The option that is Claude's pick, by its index: the one whose word or text the pick is in whole; when none is, the one
  * whose word or text before a colon the pick's part before its colon is (`amber: it warns`). None when no option, or
  * more than one, matches.
- *
- * @param says - The word of each option, one per option; none when the question gives none.
  */
 function pickedOptionIndex(
   asked: SiteEventOf<'awaiting-owner'>,
+  // The word of each option; none when the question gives none.
   says: readonly string[] | undefined
 ): number | undefined {
   if (asked.pick === undefined) {

@@ -77,10 +77,8 @@ function isBody(node: TSESTree.Node): boolean {
 }
 
 function isExported(statement: TSESTree.Node): boolean {
-  if (statement.type === AST_NODE_TYPES.ExportNamedDeclaration) {
-    return statement.declaration !== null
-  }
   if (
+    statement.type === AST_NODE_TYPES.ExportNamedDeclaration ||
     statement.type === AST_NODE_TYPES.ExportDefaultDeclaration ||
     statement.type === AST_NODE_TYPES.TSExportAssignment
   ) {

@@ -1,9 +1,12 @@
 /**
  * Converts a column number to a column letter (e.g. 1 => 'A', 27 => 'AA').
- * @param zeroIndexed Whether `col` is counted from 0.
  * @throws If `col` is not an integer, or is below the first index.
  */
-export function colToLetter(col: number, zeroIndexed = false): string {
+export function colToLetter(
+  col: number,
+  /** Whether the column is counted from 0. */
+  zeroIndexed = false
+): string {
   const firstIndex = zeroIndexed ? 0 : 1
   if (!Number.isInteger(col)) {
     throw new TypeError(`Expected col to be an integer. Got: ${col}`)

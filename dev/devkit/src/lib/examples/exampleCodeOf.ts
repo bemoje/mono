@@ -8,7 +8,7 @@ const TAG_START = /(?:^|\s)@\S+/
  * The code of an example file as the TSDoc of what it shows holds it: without
  * the import of that.
  *
- * @throws {Error} For code with a word that starts with `@`, as a decorator:
+ * @throws For code with a word that starts with `@`, as a decorator:
  * in a TSDoc the example would end there.
  */
 export function exampleCodeOf(text: string): string {

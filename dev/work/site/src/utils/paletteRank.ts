@@ -76,10 +76,13 @@ function tierOfItem(item: PaletteItem, words: readonly string[]): number | undef
  * then one with each word at the start of a word of it (`w-1` starts `w-14`); then one with a word only inside;
  * and within each of these what is open before what is closed, then what is of the work or task in view, then the
  * kind (work, task, question, law, event, paper, file, thing to do). With nothing typed: the open works, tasks and questions.
- *
- * @param view - Where the owner is: an item of the work or task in view ranks before an equal one of another.
  */
-export function rankItems(items: readonly PaletteItem[], query: string, view: PaletteView): PaletteItem[] {
+export function rankItems(
+  items: readonly PaletteItem[],
+  query: string,
+  /** Where the owner is: an item of the work or task in view ranks before an equal one of another. */
+  view: PaletteView
+): PaletteItem[] {
   const words = queryWords(query)
   const inViewScore = (one: PaletteItem): number => {
     return Number(view.work !== '' && one.work === view.work)

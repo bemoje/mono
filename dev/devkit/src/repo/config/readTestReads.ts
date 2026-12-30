@@ -14,15 +14,15 @@ import { parseReadsComments } from './parseReadsComments'
  * repo (`**\/*`): an edge to another test carries on to all that test reads, as an import does, where a test that
  * reads a file reads its text alone.
  *
- * @param testFiles - Globs from the root of the test files, the ones that exclude among them.
- * @param notTests - Globs that exclude the test files.
- * @param gitIgnored - Globs that exclude what git ignores.
  * @returns With the problems of the `@reads` lines that cannot be taken as they are (`parseReadsComments`), which the
  * caller prints: it never throws for what a line says.
  */
 export async function readTestReads(
+  /** Globs from the root of the test files, the ones that exclude among them. */
   testFiles: readonly string[],
+  /** Globs that exclude the test files. */
   notTests: readonly string[],
+  /** Globs that exclude what git ignores. */
   gitIgnored: readonly string[]
 ): Promise<{ testReads: Record<string, string[]>; problems: ConfigProblem[] }> {
   const testReads: Record<string, string[]> = {}

@@ -7,7 +7,7 @@ import { sortByRankColumns } from '../internal/sortByRankColumns'
 
 /**
  * The values that the array holds at the call in a new array, ordered by what the selector gives, awaited once for
- * each, the ranks compared as the options say (`SortOrder`): with no method, by their strings. Equal ranks keep their
+ * each, the ranks compared as the options say: with no method, by their strings. Equal ranks keep their
  * order. A hole, its selector not called, comes last as `undefined`.
  */
 export async function sortArrayByAsync<T, const Options extends AsyncSortOptions = NoMethod>(

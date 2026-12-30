@@ -15,7 +15,7 @@ import { runNpmBin } from '@bemoje/run/runNpmBin'
  * not so already: the command `readme`. It warns of each problem of repo.config.ts (`loadRepoGlobs`): what it cannot
  * take is left out of the lists.
  *
- * @throws {CheckFailedError} When prettier fails, with the exit code that prettier gave, after it has printed what
+ * @throws When prettier fails, with the exit code that prettier gave, after it has printed what
  * prettier wrote to stderr.
  */
 export async function readmeAction({ logger }: RunContextOf<DevkitCommands['readme']>): Promise<void> {
@@ -57,7 +57,7 @@ function renderCommandList({ commands }: Pick<ICommand, 'commands'>, depth = 0):
  * A README as Prettier formats it at its path, with the config of the repo, without writing it: given on stdin
  * (`--stdin-filepath`).
  *
- * @throws {CheckFailedError} When prettier fails, with its exit code, after printing what it wrote to stderr.
+ * @throws When prettier fails, with its exit code, after printing what it wrote to stderr.
  */
 async function formatAsPrettierDoes(file: string, text: string, logger: RunContext['logger']): Promise<string> {
   const result = await runNpmBin('prettier', ['--stdin-filepath', file], {

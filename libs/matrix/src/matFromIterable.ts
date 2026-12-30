@@ -4,7 +4,7 @@ import { assertPositiveInteger } from './internal/assertPositiveInteger'
 
 /**
  * A new matrix of the given rows, each read once.
- * @throws {RangeError} If there is no row or no column, or the rows differ in length.
+ * @throws A RangeError if there is no row or no column, or the rows differ in length.
  */
 export function matFromIterable(rows: Iterable<Iterable<number>>): Matrix {
   const matrix = Array.from(rows, (values) => {

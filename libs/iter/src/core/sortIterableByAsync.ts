@@ -4,7 +4,8 @@ import type { RankOf } from '../types/RankOf'
 import { sortArrayByAsync } from './sortArrayByAsync'
 
 /**
- * The values in an array, ordered by what the selector gives, awaited once for each. As `sortArrayByAsync`.
+ * The values in an array, ordered by what the selector gives, awaited once for each. The ranks are compared
+ * as the options say; equal ranks keep their order.
  */
 export async function sortIterableByAsync<T, const Options extends AsyncSortOptions = NoMethod>(
   iterable: Iterable<T>,

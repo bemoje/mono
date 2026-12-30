@@ -2,15 +2,15 @@ import type { Option } from '../../types/Option'
 import { isOptionLike } from './isOptionLike'
 import { isOptionValue } from './isOptionValue'
 
-/** What a word that reads as an option says to a command: `--name`, `--name=value`, `--no-name`, `-s`, `-abc`. */
+// what a word that reads as an option says to a command
 type OptionWord = {
-  /** whether every option it names is one of the command's */
+  // whether every option it names is one of the command's
   isKnown: boolean
-  /** the option it names last that takes a value and has none in the word: the next word is its value, if it is one */
+  // the option it names last that takes a value and has none in the word: the
+  // next word is its value, if it is one
   awaitsValue?: Option
 }
 
-/** A word of a command line and its place in it; `option` when it reads as an option. */
 type Word = { index: number; option?: OptionWord }
 
 /**
@@ -35,7 +35,8 @@ function readOptionWord(word: string, options: Option[]): OptionWord {
   return word.startsWith('--') ? readLong(word.slice(2), options) : readShorts(word.slice(1), options)
 }
 
-/** `name`, `name=value` or `no-name`: by the long name of the option or its camelCased one */
+// 'name', 'name=value' or 'no-name', by the long name of the option or by its
+// name in camel case
 function readLong(written: string, options: Option[]): OptionWord {
   const [name, value] = written.split(/=(.*)/s)
   const option = options.find((o) => {
@@ -48,7 +49,8 @@ function readLong(written: string, options: Option[]): OptionWord {
   return { isKnown: !!option || isNegated, awaitsValue }
 }
 
-/** Short flags given together: the first that takes a value takes the rest of the word, or else the next word */
+// short flags given together: the first that takes a value takes the rest of
+// the word, or else the next word
 function readShorts(letters: string, options: Option[]): OptionWord {
   let isKnown = true
   for (let at = 0; at < letters.length; at++) {

@@ -19,10 +19,12 @@ export type ShownWeek = {
 
 /**
  * The events, the works and the tasks of the main checkout's week of work.
- *
- * @param now - Milliseconds since 1970.
  */
-export function shownWeek(mainCheckout: string, now: number): ShownWeek {
+export function shownWeek(
+  mainCheckout: string,
+  /** Milliseconds since 1970. */
+  now: number
+): ShownWeek {
   const events = withoutLongClosed(readEvents(mainCheckout), now)
   const works = worksOf(events).map((work) => {
     return located(mainCheckout, work)

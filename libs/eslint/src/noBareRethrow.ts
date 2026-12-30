@@ -6,7 +6,7 @@ import { createRule } from './createRule'
 
 /**
  * Disallow throwing a caught value on as it is, as it may be no Error: the parameter of a `catch` clause, or the first
- * parameter of a rejection handler written in place (the first argument of `.catch()`, the second of `.then()`),
+ * parameter of a rejection handler written in place (the first argument of a catch call, the second of a then call),
  * whatever its name, also through `as`, `!` or `satisfies` and as a branch of `?:`, `??` or `||`. A name is resolved by
  * its scope, so an inner function's own parameter of the same name is not one. An alias, a parameter written to and a
  * handler declared elsewhere are not followed.
@@ -37,7 +37,8 @@ export const noBareRethrow = createRule({
   },
 })
 
-/** The names the expression may throw: itself, or the branches of `?:`, `??` and `||`, each without assertions. */
+// The names the expression may throw: itself, or the branches of `?:`, `??` and
+// `||`, each without assertions.
 function thrownNames(node: TSESTree.Expression): TSESTree.Identifier[] {
   const expression = withoutAssertions(node)
   if (expression.type === AST_NODE_TYPES.ConditionalExpression) {
@@ -52,7 +53,7 @@ function thrownNames(node: TSESTree.Expression): TSESTree.Identifier[] {
   return expression.type === AST_NODE_TYPES.Identifier ? [expression] : []
 }
 
-/** The expression under any type assertion, non-null assertion and `satisfies`. */
+// The expression under any type assertion, non-null assertion and `satisfies`.
 function withoutAssertions(node: TSESTree.Expression): TSESTree.Expression {
   const isAssertion =
     node.type === AST_NODE_TYPES.TSAsExpression ||
@@ -62,7 +63,8 @@ function withoutAssertions(node: TSESTree.Expression): TSESTree.Expression {
   return isAssertion ? withoutAssertions(node.expression) : node
 }
 
-/** Whether a variable is a caught value that nothing writes to after it is caught. */
+// Whether a variable is a caught value that nothing writes to after it is
+// caught.
 function isUnchangedCaughtValue(variable: TSESLint.Scope.Variable): boolean {
   const isWritten = variable.references.some((ref) => {
     return ref.isWrite() && !ref.init
@@ -70,7 +72,8 @@ function isUnchangedCaughtValue(variable: TSESLint.Scope.Variable): boolean {
   return !isWritten && variable.defs.some(isCaughtValue)
 }
 
-/** Whether a definition is of a caught value: a whole `catch` parameter, or the first parameter of a rejection handler. */
+// Whether a definition is of a caught value: a whole `catch` parameter, or the
+// first parameter of a rejection handler.
 function isCaughtValue(def: TSESLint.Scope.Definition): boolean {
   if (def.type === TSESLint.Scope.DefinitionType.CatchClause) {
     return def.node.param === def.name
@@ -82,7 +85,8 @@ function isCaughtValue(def: TSESLint.Scope.Definition): boolean {
   return fn.params[0] === def.name && isRejectionHandler(fn)
 }
 
-/** Whether a function is the first argument of a call of a method named `catch`, or the second of one named `then`. */
+// Whether a function is the first argument of a call of a method named `catch`,
+// or the second of one named `'then'`.
 function isRejectionHandler(fn: TSESTree.Node): boolean {
   const call = fn.parent
   if (call?.type !== AST_NODE_TYPES.CallExpression || call.callee.type !== AST_NODE_TYPES.MemberExpression) {
@@ -92,7 +96,8 @@ function isRejectionHandler(fn: TSESTree.Node): boolean {
   return (method === 'catch' && call.arguments[0] === fn) || (method === 'then' && call.arguments[1] === fn)
 }
 
-/** The name of the member a member expression reads: `catch` of `p.catch` and of `p['catch']`. */
+// The name of the member a member expression reads, written after a dot or as a
+// string in brackets.
 function memberName(member: TSESTree.MemberExpression): string | undefined {
   const { property } = member
   if (!member.computed && property.type === AST_NODE_TYPES.Identifier) {

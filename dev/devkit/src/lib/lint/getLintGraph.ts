@@ -1,6 +1,7 @@
 import type { LintGraph } from './LintGraph'
 import type { LintImports } from './LintImports'
 import type { TagIndex } from '@bemoje/tags/TagIndex'
+import { fileURLToPath } from 'node:url'
 import { filesTagged } from '@bemoje/tags/filesTagged'
 import fs from 'node:fs'
 import { getLintImports } from './getLintImports'
@@ -23,13 +24,13 @@ const MODULE_SYNTAX = /^\s*(?:import|export)\b/m
 /**
  * What decides the lint result of each file ESLint lints (`tools.eslint.files` of repo.config.ts), read from the repo:
  * their imports (`getLintImports`), and the global files: ESLint's config, the tsconfig files, the lockfile and what
- * yarn installed, the .gitignore that the config reads, and the declarations that TypeScript gives every file.
- *
- * @param hashOf - The hash of the content of a file (`hashOfFile`).
- * @param cached - The imports of the last run.
+ * yarn installed, the .gitignore that the config reads, the declarations that TypeScript gives every file, and the
+ * program that runs ESLint, which says which rules run twice.
  */
 export async function getLintGraph(
+  /** The hash of the content of a file. */
   hashOf: (file: string) => string,
+  /** The imports of the last run. */
   cached: LintImports | undefined
 ): Promise<LintGraph> {
   const repoFiles = listRepoFiles()
@@ -46,6 +47,7 @@ export async function getLintGraph(
       ...filesTagged(index, 'lockfile'),
       ...filesTagged(index, 'git'),
       INSTALL_STATE,
+      upath.relative(getRepoRootDirpath(), fileURLToPath(new URL('./eslintWorker.ts', import.meta.url))),
       ...ambientFiles(index),
     ],
     repoFiles,

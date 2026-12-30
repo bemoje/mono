@@ -16,10 +16,11 @@ import upath from 'upath'
  * before it that it takes one name back from: `.env.*` then `!.env.yarn` is `**\/.env.!(yarn)`. Empty when there is
  * no such file. It never throws for what the file says: a pattern with a leading `!` that cannot be folded so is left
  * out, which leaves out more and not less, with a problem (`ConfigProblem`) that names its line.
- *
- * @param file - The ignore file, as a path from the root.
  */
-export function readIgnoreFileGlobs(file: string): { globs: string[]; problems: ConfigProblem[] } {
+export function readIgnoreFileGlobs(
+  /** The ignore file, as a path from the root. */
+  file: string
+): { globs: string[]; problems: ConfigProblem[] } {
   const filepath = upath.join(getRepoRootDirpath(), file)
   if (!fs.existsSync(filepath)) {
     return { globs: [], problems: [] }

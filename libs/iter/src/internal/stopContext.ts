@@ -1,5 +1,5 @@
 /**
- * The `ctx` handed to a callback, and whether its `stop` was called.
+ * The context handed to a callback, by which it calls for a stop, and whether it did.
  */
 export function stopContext(): { ctx: { stop: () => void }; isStopped: () => boolean } {
   let isStopped = false

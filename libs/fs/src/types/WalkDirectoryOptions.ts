@@ -1,5 +1,5 @@
 /**
- * Options for @see walkDirectory
+ * Which paths of a directory tree are walked, and what is given for each.
  */
 export interface WalkDirectoryOptions {
   /**
@@ -29,7 +29,7 @@ export interface WalkDirectoryOptions {
 
   /**
    * On filesystems where inodes are not unique (eg. windows), some files may not be walked due to inode collision.
-   * Turning off this behavior may be required but at the same time may lead to hitting max_depth via link loop.
+   * Turning off this behavior may be required but at the same time may lead to hitting the depth limit via a link loop.
    */
   ignoreInodes?: boolean
 }

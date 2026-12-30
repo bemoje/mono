@@ -459,12 +459,11 @@ function runTimeText(times: {
 /**
  * A row as it reads now: an open run is running, or ended without a report at its last sign (its activity's time, else
  * when it was sent). As it was made while the facts are not there yet.
- *
- * @param now - Milliseconds since the epoch.
  */
 export function rowAsNow(
   row: ActivityRow,
   facts: SiteFacts | undefined,
+  /** Milliseconds since the epoch. */
   now: number
 ): { readonly tone: Tone; readonly text: string } {
   const { run } = row

@@ -14,10 +14,11 @@ import upath from 'upath'
  *
  * It parses each file by itself, and nothing is resolved by TypeScript or a bundler, so it is quick: for when what a
  * program reads has to be known every time it runs.
- *
- * @param entries - Paths from the repo root, or absolute.
  */
-export function getLocalImportClosure(entries: string[]): string[] {
+export function getLocalImportClosure(
+  /** Paths from the repo root, or absolute. */
+  entries: string[]
+): string[] {
   const root = getRepoRootDirpath()
   const seen = new Set<string>()
   const visit = (filepath: string) => {

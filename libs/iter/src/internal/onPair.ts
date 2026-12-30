@@ -2,8 +2,8 @@ import type { Callback } from './Callback'
 import type { Pair } from './Pair'
 
 /**
- * A callback `(value, key, collection, ctx)` as one that an array or iterable form calls with a pair. `ctx` is handed
- * on only when the form gives one, after the index and the pairs.
+ * A callback `(value, key, collection, ctx)` as one that an array or iterable form calls with a pair. The context
+ * is handed on only when the form gives one, after the index and the pairs.
  */
 export function onPair(
   callback: Callback,

@@ -32,11 +32,14 @@ export function gateTitle(gates: SiteGates): string {
 /**
  * The lines under the dialog's heading, of the gates and not of the log it shows: one a gate running, with how long it
  * has; else the one that failed, and when. A run that started after the log shown was last written says it is not its.
- *
- * @param now - Milliseconds since the epoch.
- * @param logWrittenAt - When the log shown was last written, in milliseconds since the epoch; none while none is shown.
  */
-export function gateLines(gates: SiteGates, now: number, logWrittenAt?: number): string[] {
+export function gateLines(
+  gates: SiteGates,
+  /** Milliseconds since the epoch. */
+  now: number,
+  /** When the log shown was last written, in milliseconds since the epoch; none while none is shown. */
+  logWrittenAt?: number
+): string[] {
   const failed = failedRun(gates)
   if (gates.running.length === 0) {
     if (!failed?.endedAt) {

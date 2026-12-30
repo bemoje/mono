@@ -5,7 +5,7 @@ import { matClone } from './matClone'
 
 /**
  * A copy with the two columns swapped.
- * @throws {RangeError} If there is no such column.
+ * @throws A RangeError if there is no such column.
  */
 export function matSwapCols(matrix: ReadonlyMatrix, col1: number, col2: number): Matrix {
   assertHasCol(matrix, col1)

@@ -15,7 +15,7 @@ export function topologicalOrder<Name>(
   }
 ): Name[] {
   const index = new Set(names)
-  /** A name with how many of the names it waits on are not placed yet. */
+  // A name with how many of the names it waits on are not placed yet.
   const entries = names.map((name) => {
     const dependencies = [...new Set(waitsOn(name))].filter((one) => {
       return index.has(one)
