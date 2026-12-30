@@ -1,9 +1,17 @@
 import { ms } from 'enhanced-ms'
+import en from 'enhanced-ms/locales/en'
 
 // the longest that a timer runs: a longer one fires at once
 const MAX_TIMEOUT_MS = 2 ** 31 - 1
-// the parser ignores the sign: it reads '-5 min' as 5 minutes
-const MINUS_SIGN_FIRST = /^\s*[-\u2212]/
+// the parser reads these by their first letters only, and rightly
+const SHORT_UNIT_NAMES = ['msec', 'msecs', 'sec', 'secs', 'min', 'mins', 'hr', 'hrs', 'wk', 'wks']
+// the parser skips what it does not know: it reads '-5 min foo' as 5 minutes
+const WHOLE_TIME = toWholeTimePattern([
+  ...Object.values(en.units).flatMap((unit) => {
+    return unit.matches
+  }),
+  ...SHORT_UNIT_NAMES,
+])
 
 /**
  * A `maxAge` in ms, or `undefined`, for no expiry, when there is none.
@@ -24,5 +32,12 @@ export function toTimeoutMs(maxAge: number | string | undefined): number | undef
 }
 
 function parseTime(text: string): number {
-  return MINUS_SIGN_FIRST.test(text) ? NaN : (ms(text) ?? NaN)
+  return WHOLE_TIME.test(text.toLowerCase()) ? (ms(text) ?? NaN) : NaN
+}
+
+function toWholeTimePattern(unitNames: string[]): RegExp {
+  const part = String.raw`\d+(?:\.\d+)?\s*(?:${unitNames.join('|')})`
+  // nothing, a space, a comma, 'and', or a comma before 'and'
+  const separator = String.raw`(?:\s*,)?(?:\s+and(?=\s))?\s*`
+  return new RegExp(String.raw`^\s*${part}(?:${separator}${part})*\s*$`)
 }
