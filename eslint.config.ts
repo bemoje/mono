@@ -271,7 +271,7 @@ export default defineConfig([
         'warn',
         {
           argsIgnorePattern: '^_|^args$',
-          varsIgnorePattern: '^_',
+          varsIgnorePattern: '^_|^example$',
           caughtErrorsIgnorePattern: '^_',
           destructuredArrayIgnorePattern: '^_',
           vars: 'local',

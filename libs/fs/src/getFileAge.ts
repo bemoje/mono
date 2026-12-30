@@ -1,8 +1,10 @@
 import fs from 'fs-extra'
+import type * as example from '../examples/getFileAge.example'
 
 /**
- * Retrieves the age of a file in milliseconds.
- * @param filepath - The path to the file.
+ * Milliseconds since a file was created.
+ *
+ * @see {@link example}
  */
 export async function getFileAge(filepath: string): Promise<number> {
   const stats = await fs.stat(filepath)

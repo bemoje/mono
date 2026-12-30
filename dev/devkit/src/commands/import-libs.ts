@@ -1,7 +1,6 @@
 import { CheckFailedError } from '../lib/CheckFailedError'
 import type { DevkitCommands } from '../lib/DevkitCommands'
 import type { RunContextOf } from '@bemoje/cli/RunContextOf'
-import { findWorkspaceContaining } from '../repo/workspaces/findWorkspaceContaining'
 import fse from 'fs-extra'
 import { insertLibImports } from '../lib/scaffold/insertLibImports'
 import { listLibImports } from '../repo/exports/listLibImports'
@@ -24,10 +23,9 @@ export async function importLibsAction({
   if (!fse.existsSync(absolute)) {
     throw new CheckFailedError(`${filepath} does not exist.`)
   }
-  const ownPackage = findWorkspaceContaining(absolute)?.name
-  const candidates = listLibImports().filter(({ packageName }) => {
-    return packageName !== ownPackage
-  })
+  // const ownPackage = findWorkspaceContaining(absolute)?.name; const candidates = listLibImports().filter(({ packageName }) => { return packageName !== ownPackage })
+  const candidates = listLibImports()
+
   const { source, inserted } = insertLibImports(fse.readFileSync(absolute, 'utf8'), absolute, candidates)
   if (!inserted.length) {
     logger.log('Nothing is missing.')

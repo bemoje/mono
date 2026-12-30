@@ -62,6 +62,7 @@
     "./isNonZeroPositiveInteger": "./src/isNonZeroPositiveInteger.ts",
     "./isNonZeroPositiveNumber": "./src/isNonZeroPositiveNumber.ts",
     "./isNumArrayAscending": "./src/isNumArrayAscending.ts",
+    "./isNumber": "./src/isNumber.ts",
     "./isNumericString": "./src/isNumericString.ts",
     "./isObject": "./src/isObject.ts",
     "./isObjectType": "./src/isObjectType.ts",
