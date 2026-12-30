@@ -15,6 +15,7 @@ import { runValidation } from '@clack/core'
 import { stripVTControlCharacters } from 'node:util'
 import { styleText } from 'node:util'
 import { symbol } from '@clack/prompts'
+import { toError } from '@bemoje/fn/toError'
 
 const CARRIAGE_RETURN = 0x0d
 const LINE_FEED = 0x0a
@@ -30,6 +31,12 @@ const PASTE_START = '\u001B[200~'
 const PASTE_END = '\u001B[201~'
 
 type KeypressListener = (char: string, key: Key) => void
+
+// Private to TypeScript in clack: what it runs on a key, and to draw
+type ClackHandlers = {
+  onKeypress: (char: string, key: Key) => Promise<void>
+  render: () => void
+}
 
 /**
  * The autocomplete multiselect prompt of `@clack/prompts`, as a class: what is typed narrows the options, space
@@ -52,6 +59,15 @@ export class AutocompleteMultiselectPrompt<Value> extends AutocompletePrompt<Opt
   /** what was typed before going back to an earlier input */
   protected typedBeforeHistory = ''
   private readonly keypressListeners: KeypressListener[] = []
+  // Hands a throw to who awaits the prompt; before it is open, throws it
+  private fail = (error: unknown): void => {
+    throw toError(error)
+  }
+  private readonly signal: AbortSignal | undefined
+  // clack listens to a signal as long as that lives, and would close an ended
+  // prompt again: it gets this one, which follows the given one while open
+  private readonly openAbort: AbortController
+  private stopFollowingSignal = (): void => {}
 
   constructor(opts: AutocompleteMultiselectPromptOptions<Value>) {
     const filter =
@@ -59,6 +75,7 @@ export class AutocompleteMultiselectPrompt<Value> extends AutocompletePrompt<Opt
       ((search: string, opt: Option<Value>) => {
         return getFilteredOption(search, opt)
       })
+    const openAbort = new AbortController()
     super({
       options: opts.options,
       multiple: true,
@@ -75,15 +92,38 @@ export class AutocompleteMultiselectPrompt<Value> extends AutocompletePrompt<Opt
       },
       initialValue: opts.initialValues,
       initialUserInput: opts.initialUserInput,
-      signal: opts.signal,
+      signal: openAbort.signal,
       input: opts.input,
       output: opts.output,
       render: renderAutocompleteMultiselect(opts),
     })
     this.filter = filter
+    this.signal = opts.signal
+    this.openAbort = openAbort
     this.secondConfirm = opts.secondConfirm
     this.history = opts.history ?? []
     this.historyIndex = this.history.length
+    this.catchClackThrows()
+  }
+
+  // Else what they throw reaches no one who awaits the prompt
+  private catchClackThrows(): void {
+    const clack = this as unknown as ClackHandlers
+    const { onKeypress, render } = clack
+    clack.onKeypress = (char, key) => {
+      return onKeypress(char, key).catch(this.fail)
+    }
+    clack.render = () => {
+      this.failOnThrow(render)
+    }
+  }
+
+  private failOnThrow(run: () => void): void {
+    try {
+      run()
+    } catch (error) {
+      this.fail(error)
+    }
   }
 
   /** Types the earlier input `step` away from the one shown, or past the last, what was typed before them. */
@@ -147,18 +187,19 @@ export class AutocompleteMultiselectPrompt<Value> extends AutocompletePrompt<Opt
     if (this.state === 'submit' || this.state === 'cancel') {
       return
     }
-    const search = this.userInput
-    this.filteredOptions = this.options.filter((option) => {
-      return !search || this.filter(search, option)
+    this.failOnThrow(() => {
+      const search = this.userInput
+      this.filteredOptions = this.options.filter((option) => {
+        return !search || this.filter(search, option)
+      })
+      this.focusedValue = this.filteredOptions[this.cursor]?.value
+      ;(this as unknown as ClackHandlers).render()
     })
-    this.focusedValue = this.filteredOptions[this.cursor]?.value
-    // A private method to TypeScript only: the prompt draws itself with it
-    ;(this as unknown as { render(): void }).render()
   }
 
   /**
    * Shows the prompt: resolves to the values selected, or the cancel symbol, which the cancel check of this lib
-   * tells.
+   * tells. What is thrown while it is open, as by drawing it, closes it and rejects.
    */
   start(): Promise<Value[] | typeof CANCEL_SYMBOL> {
     this.addReturnKeypressListener()
@@ -167,18 +208,68 @@ export class AutocompleteMultiselectPrompt<Value> extends AutocompletePrompt<Opt
     this.addHistoryKeypressListener()
     const removeLineBreakSpacer = this.addLineBreakSpacer()
     const stopBracketedPaste = this.startBracketedPaste()
-    const answer = this.prompt() as Promise<Value[] | typeof CANCEL_SYMBOL>
-    return answer.finally(() => {
+    return this.promptUntilThrow().finally(() => {
       stopBracketedPaste()
       removeLineBreakSpacer()
       this.removeKeypressListeners()
     })
   }
 
+  /** As that of @clack/core, but an abort of the signal does nothing once the prompt has ended. */
+  override prompt() {
+    this.followSignal()
+    return super.prompt()
+  }
+
+  private followSignal(): void {
+    const { signal, openAbort } = this
+    const abort = () => {
+      openAbort.abort()
+    }
+    if (signal?.aborted) {
+      abort()
+    }
+    signal?.addEventListener('abort', abort, { once: true })
+    this.stopFollowingSignal = () => {
+      signal?.removeEventListener('abort', abort)
+    }
+  }
+
+  // Every end of the prompt comes here
+  protected override close(): void {
+    this.stopFollowingSignal()
+    super.close()
+  }
+
+  // clack leaves the prompt open on a throw
+  private promptUntilThrow(): Promise<Value[] | typeof CANCEL_SYMBOL> {
+    const answer = new Promise<Value[] | typeof CANCEL_SYMBOL>((resolve, reject) => {
+      this.fail = reject
+      ;(this.prompt() as Promise<Value[] | typeof CANCEL_SYMBOL>).then(resolve, reject)
+    })
+    return answer.catch((error: unknown) => {
+      this.closeAfterThrow()
+      throw toError(error)
+    })
+  }
+
+  // As an abort closes it. A validation that is still pending would close it
+  // again
+  private closeAfterThrow(): void {
+    this.state = 'cancel'
+    this.close()
+    this.close = () => {}
+  }
+
   /** Listens to the keys of the input until the prompt closes. */
   protected addKeypressListener(listener: KeypressListener): void {
-    this.input.on('keypress', listener)
-    this.keypressListeners.push(listener)
+    const guarded: KeypressListener = (char, key) => {
+      this.failOnThrow(() => {
+        listener(char, key)
+      })
+    }
+    this.input.on('keypress', guarded)
+    this.keypressListeners.push(guarded)
   }
 
   // One left on the input would act on the keys of the next prompt on it
@@ -190,10 +281,15 @@ export class AutocompleteMultiselectPrompt<Value> extends AutocompletePrompt<Opt
 
   private addLineBreakSpacer(): () => void {
     const spaceLineBreaks = createLineBreakSpacer()
-    // First, so that the keys are read from what it leaves of what came
-    this.input.prependListener('data', spaceLineBreaks)
+    const { input } = this
+    const { emit } = input
+    // What came is replaced before the keys are read from it: an input with an
+    // encoding gives strings, which no listener can change for the next one
+    input.emit = (event: string | symbol, ...args: unknown[]) => {
+      return emit.call(input, event, ...(event === 'data' ? [spaceLineBreaks(args[0] as Buffer | string)] : args))
+    }
     return () => {
-      this.input.off('data', spaceLineBreaks)
+      input.emit = emit
     }
   }
 
@@ -268,26 +364,34 @@ export class AutocompleteMultiselectPrompt<Value> extends AutocompletePrompt<Opt
   }
 }
 
-// In place, for the later listeners. A line break is one space, but a return
-// that ends what came, which is enter. In what is pasted, that return and every
-// other key of one byte, as tab, is a space too
-function createLineBreakSpacer(): (received: Buffer) => void {
+// A line break is one space, but a return that ends what came, which is enter.
+// In what is pasted, that return and every other key of one byte, as tab, is a
+// space too
+function createLineBreakSpacer(): (received: Buffer | string) => Buffer | string {
   let isPasting = false
   // As many as a paste mark has, also from what came before: a mark or a
   // line break may come in two parts
-  let lastBytes = ''
-  return (received) => {
-    received.forEach((byte, index) => {
-      const isEndOfBreak = byte === LINE_FEED && lastBytes.endsWith('\r')
-      lastBytes = `${lastBytes}${String.fromCharCode(byte)}`.slice(-PASTE_START.length)
-      isPasting = lastBytes === PASTE_START || (isPasting && lastBytes !== PASTE_END)
+  let lastChars = ''
+  const spaceText = (received: string) => {
+    return received.replaceAll(/[\s\S]/g, (char, index: number) => {
+      const byte = char.charCodeAt(0)
+      const isEndOfBreak = byte === LINE_FEED && lastChars.endsWith('\r')
+      lastChars = `${lastChars}${char}`.slice(-PASTE_START.length)
+      isPasting = lastChars === PASTE_START || (isPasting && lastChars !== PASTE_END)
       const isEnter = byte === CARRIAGE_RETURN && index === received.length - 1
       const isLineBreak = byte === CARRIAGE_RETURN || byte === LINE_FEED
-      if (isPasting ? isControlByte(byte) : isLineBreak && !isEnter) {
-        // A byte cannot be taken out: NUL is read as a key that types nothing
-        received[index] = isEndOfBreak ? NUL : SPACE
+      if (isPasting ? !isControlByte(byte) : !isLineBreak || isEnter) {
+        return char
       }
+      // Not taken out: NUL is read as a key that types nothing
+      return String.fromCharCode(isEndOfBreak ? NUL : SPACE)
     })
+  }
+  return (received) => {
+    // latin1 has one character for each byte
+    return typeof received === 'string'
+      ? spaceText(received)
+      : Buffer.from(spaceText(received.toString('latin1')), 'latin1')
   }
 }
 
