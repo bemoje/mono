@@ -308,6 +308,28 @@ export function foo(options: FooOptions) {}
 { rules: { 'bemoje/one-named-export': ['error', { matchFilename: false }] } }
 ```
 
+### split-imports
+
+Requires an import declaration for each imported name. Auto-fixable.
+
+**Incorrect:**
+
+```ts
+import path, { join, type ParsedPath } from 'node:path'
+```
+
+**Correct:**
+
+```ts
+import path from 'node:path'
+import { join } from 'node:path'
+import type { ParsedPath } from 'node:path'
+```
+
+- A default, a namespace and a named import each count as a name. A name is imported with `import type` when it or its declaration has `type`.
+- A declaration with a comment inside is reported and not fixed, so the comment is not lost.
+- `export { a, b } from` is not looked at.
+
 ### tsdoc-only-on-exports
 
 Allows a block comment only as the TSDoc of an exported declaration or of a part of one.
