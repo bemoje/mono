@@ -76,4 +76,73 @@ describe(Presets.name, () => {
   it('should give the presets as they are typed', () => {
     expect(presetsOf({ docs: '', ts: '' }).typedNames()).toEqual(['+docs', '+ts'])
   })
+
+  describe(Presets.prototype.optionsOf.name, () => {
+    it('should read the words with those of the presets typed, wherever those are typed', () => {
+      const presets = presetsOf({ docs: '-f docs -t a -c' })
+      expect(presets.optionsOf(['src', '+docs', '-t', 'b'])).toEqual({
+        filepath: ['docs', 'src'],
+        text: ['a', 'b'],
+        cwd: '.',
+      })
+      // A word typed before any option is a glob, not a value of the preset
+      expect(presets.optionsOf(['src'])).toEqual({ filepath: ['src'] })
+    })
+
+    it('should let what is typed win over what a preset says, before its name and after it', () => {
+      const presets = presetsOf({ rel: '-R -c y', abs: '--no-relative' })
+      for (const words of [
+        ['+rel', '--no-relative', '-c', 'x'],
+        ['--no-relative', '-c', 'x', '+rel'],
+      ]) {
+        expect(presets.optionsOf(words), words.join(' ')).toEqual({ relative: false, cwd: 'x' })
+      }
+      expect(presets.optionsOf(['-R', '+abs'])).toEqual({ relative: true })
+    })
+
+    it('should let the preset typed last win over the one before it', () => {
+      const presets = presetsOf({ rel: '-R', abs: '--no-relative' })
+      expect(presets.optionsOf(['+rel', '+abs'])).toEqual({ relative: false })
+      expect(presets.optionsOf(['+abs', '+rel'])).toEqual({ relative: true })
+    })
+  })
+
+  it('should throw for a preset with a control character, naming the preset and how a backslash is written', () => {
+    // What JSON makes of \b and of \n written once
+    for (const [character, written] of [
+      ['\b', '"\\b"'],
+      ['\n', '"\\n"'],
+    ]) {
+      expect(() => {
+        return presetsOf({ docs: `-t a${character}b` }).assertValid()
+      }).toThrow(
+        `The preset docs cannot be read: it has the control character ${written}.\nA backslash in a JSON string is written twice`
+      )
+    }
+  })
+
+  it('should take a value that starts with a dash in the word of its option, as --text=--foo', () => {
+    const presets = presetsOf({ docs: '--text=--foo -e=-x' })
+    expect(() => {
+      return presets.assertValid()
+    }).not.toThrow()
+    expect(presets.optionsOf(['+docs'])).toEqual({ text: ['--foo'], ext: ['-x'] })
+  })
+
+  it('should throw for a preset with a quote that nothing closes, naming the preset and the word', () => {
+    expect(() => {
+      return presetsOf({ docs: `-t 'a b` }).assertValid()
+    }).toThrow(`The preset docs cannot be read: The quote that starts 'a is not closed.`)
+  })
+
+  it('should throw for a word written as an option that files does not have, also after an option that takes values', () => {
+    for (const word of ['--nosuch', '-z', '--nosuch=1', '--relative=true']) {
+      expect(() => {
+        return presetsOf({ docs: `-t a ${word}` }).assertValid()
+      }, word).toThrow(`The preset docs has ${word}, which is no option of a search nor the value of one.`)
+    }
+    expect(() => {
+      return presetsOf({ docs: '-t --foo' }).assertValid()
+    }).toThrow('A value that starts with a dash is written as in --text=-x.')
+  })
 })

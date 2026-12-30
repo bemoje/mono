@@ -4,6 +4,10 @@ import upath from 'upath'
 /** The directory where the app stores its data. */
 export const APPDATA_DIRPATH = getAppDataPath('bemoje', 'bfind')
 
+/** What to do about a backslash of a preset that is written once in the config file. */
+export const JSON_BACKSLASH_HINT =
+  'A backslash in a JSON string is written twice (\\\\). Or save the preset with: bfind presets set <name> <words...>'
+
 /** The path to the main config file. */
 export const CONFIG_FILEPATH = upath.join(APPDATA_DIRPATH, 'config.json')
 

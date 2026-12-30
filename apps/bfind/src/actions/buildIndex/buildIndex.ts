@@ -2,7 +2,7 @@ import type { IndexBuild } from './IndexBuild'
 import { PathFilter } from './PathFilter'
 import { acquireIndexLock } from '../../indexStore/acquireIndexLock'
 import { addFilesOfPATH } from './addFilesOfPATH'
-import { configFile } from '../../config'
+import { loadConfig } from '../../loadConfig'
 import { limitAsync } from 'es-toolkit/promise/limitAsync'
 import { resolveRootdirs } from './resolveRootdirs'
 import { saveIndex } from './saveIndex'
@@ -22,7 +22,7 @@ export async function buildIndex(
     json?: boolean
   } = {}
 ): Promise<void> {
-  const config = configFile.load()
+  const config = loadConfig()
   const release = acquireIndexLock()
   if (!release) {
     throw new Error('The index is being built already, as a search does in the background. Try again in a moment.')

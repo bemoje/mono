@@ -319,4 +319,56 @@ describe(ContentSearch.name, { timeout: 2 * DONE_LIMIT_MS }, () => {
     expect(await matchesOf(second)).toEqual(['guide.md'])
     expect(first).toMatchObject({ matches: [], done: false })
   })
+
+  it('should leave out the files that a negated term matches', async () => {
+    const search = newSearch()
+    expect(await matchesOf(search.start(ALL, termsOf('/usememo/i', '!things')))).toEqual(['hook.ts'])
+    expect(await matchesOf(search.start(ALL, termsOf('/usememo/i', '!/GUIDE|class/i')))).toEqual([])
+  })
+
+  it('should match the files that have every term and no negated one', async () => {
+    const search = newSearch()
+    const progress = search.start(ALL, termsOf('/usememo/i', 'class', '!things', '!zzz'))
+    expect(await matchesOf(progress)).toEqual(['hook.ts'])
+    expect(progress).toMatchObject({ searched: ALL.length, total: ALL.length })
+  })
+
+  it('should match every file that is read and that no negated term matches, without other terms', async () => {
+    const search = newSearch()
+    expect(await matchesOf(search.start(ALL, termsOf('!useMemo')))).toEqual(['empty.txt', 'guide.md'])
+    expect(await matchesOf(search.start(ALL, termsOf('!zzz')))).toEqual(['empty.txt', 'guide.md', 'hook.ts'])
+  })
+
+  it('should not match a file that is not read, with negated terms only', async () => {
+    const unread = ['large.txt', 'binary.bin', 'nosuch.txt', 'photo.png'].map(file)
+    const search = newSearch()
+    const progress = search.start(unread, termsOf('!zzz'))
+    expect(await matchesOf(progress)).toEqual([])
+    expect(progress).toMatchObject({ searched: unread.length, tooSlow: 0 })
+    // Nor when it is known by now that the file is not read
+    expect(await matchesOf(search.start(unread, termsOf('!yyy')))).toEqual([])
+  })
+
+  it('should search again with what it knows of a regex when the term becomes negated, or is both', async () => {
+    const search = newSearch()
+    const things = counted(termsOf('things'))
+    expect(await matchesOf(search.start(ALL, things))).toEqual(['guide.md'])
+    const searchedBefore = searchesOf(things)
+    const negated = search.start(ALL, termsOf('!things'))
+    expect(negated.done).toBe(true)
+    expect(await matchesOf(negated)).toEqual(['empty.txt', 'hook.ts'])
+    const both = search.start(ALL, termsOf('things', '!things'))
+    expect(both.done).toBe(true)
+    expect(await matchesOf(both)).toEqual([])
+    expect(await matchesOf(search.start(ALL, termsOf('things')))).toEqual(['guide.md'])
+    expect(searchesOf(things)).toEqual(searchedBefore)
+  })
+
+  it('should give up a file in which a negated regex takes too long', async () => {
+    const search = newSearch(() => {}, FILE_LIMIT_MS)
+    const paths = [file('slow.txt'), file('hook.ts')]
+    const progress = search.start(paths, termsOf('!(a+)+$'))
+    expect(await matchesOf(progress)).toEqual(['hook.ts'])
+    expect(progress).toMatchObject({ searched: 2, tooSlow: 1, total: 2 })
+  })
 })

@@ -18,6 +18,7 @@ type OfferedAction = { value: SearchAction; label: string; group?: ActionGroup; 
 const ACTIONS: OfferedAction[] = [
   { value: 'copyPaths', label: 'Copy the paths to the clipboard', group: 'clipboard' },
   { value: 'copyCommand', label: 'Copy the command of the search to the clipboard', group: 'clipboard' },
+  { value: 'savePreset', label: 'Save the search as a preset' },
   { value: 'print', label: 'Print the paths' },
   { value: 'openInEditor', label: 'Open in the text editor', group: 'open', maxFiles: 25 },
   { value: 'openWithDefaultApp', label: 'Open each with the default app of its type', group: 'open', maxFiles: 3 },

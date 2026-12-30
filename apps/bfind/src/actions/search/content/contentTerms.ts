@@ -8,6 +8,9 @@ const LINE_FLAG = 'm'
 // only has to match
 const STATEFUL_FLAGS = /[gy]/g
 
+// Before a term: an odd number of them leaves out the files that have it
+const NEGATIONS = /^!+/
+
 // `/regex/flags` as in JavaScript, with something between the slashes. It may
 // start `\/`, which Git Bash leaves as it is: it makes a path of a word that
 // starts with `/`
@@ -21,23 +24,34 @@ export type ContentTerm = {
   regex: RegExp
   /** of a regex that is plain text: the texts that it finds, by which what a search knows is reused */
   alternatives?: string[]
+  /** a file that has it is left out */
+  isNegated?: boolean
 }
 
 /**
  * The terms of the content that the options ask for, one a regex. One is written plain (`^export`), which matches
  * the case, or as in JavaScript with its flags (`/^export/i`, or `\/^export/i`). The anchors of each are the ends of
- * a line, and none goes on from where it last matched. One that is plain text without an alternative (`|`) is left
- * out. Throws for a regex that is none: check them first.
+ * a line, and none goes on from where it last matched. One with `!` before it is negated, and `\!` is a `!`. One that
+ * is plain text without an alternative (`|`) is left out. Throws for a regex that is none: check them first.
  */
 export function contentTermsOf(options: SearchOptions): ContentTerm[] {
   return (options.text ?? []).flatMap((written) => {
-    const { pattern, flags } = readRegex(written)
-    if (REGEX_OPERATOR.test(pattern)) {
-      return [{ regex: new RegExp(pattern, flags) }]
-    }
-    const texts = alternatives(pattern)
-    return texts.length ? [{ regex: new RegExp(texts.join('|'), flags), alternatives: texts }] : []
+    const unnegated = written.replace(NEGATIONS, '')
+    const isNegated = (written.length - unnegated.length) % 2 === 1
+    return termsOf(unnegated).map((term) => {
+      return isNegated ? { ...term, isNegated } : term
+    })
   })
+}
+
+// One, or none for plain text without an alternative
+function termsOf(written: string): ContentTerm[] {
+  const { pattern, flags } = readRegex(written)
+  if (REGEX_OPERATOR.test(pattern)) {
+    return [{ regex: new RegExp(pattern, flags) }]
+  }
+  const texts = alternatives(pattern)
+  return texts.length ? [{ regex: new RegExp(texts.join('|'), flags), alternatives: texts }] : []
 }
 
 /** What is wrong with the first regex of the content that is none, as the engine says it. */

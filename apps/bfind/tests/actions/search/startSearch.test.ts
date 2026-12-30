@@ -8,6 +8,8 @@ import { describe } from 'vitest'
 import { expect } from 'vitest'
 import fs from 'fs-extra'
 import { it } from 'vitest'
+import { makeTempDir } from '../../helpers/makeTempDir'
+import { splitWords } from '../../../src/util/splitWords'
 import { startSearch } from '../../../src/actions/search/startSearch'
 import { vi } from 'vitest'
 
@@ -55,6 +57,9 @@ describe(startSearch.name, () => {
     fs.outputJsonSync(CONFIG_FILEPATH, { maxResults: 7 })
     started.interactiveSearch.mockReset()
     started.printSearch.mockReset()
+  })
+  afterEach(() => {
+    return vi.unstubAllEnvs()
   })
 
   describe('in Git Bash, which makes a word that starts with / a Windows path', () => {
@@ -123,11 +128,11 @@ describe(startSearch.name, () => {
       expect(started.interactiveSearch).not.toHaveBeenCalled()
     })
 
-    it('should give the prompt how to read a preset typed in it, after what else is typed', async () => {
+    it('should give the prompt how to read a preset typed in it, before what else is typed', async () => {
       await search()
       const { parse } = started.interactiveSearch.mock.calls[0][2]
       expect(parse(['src', '+types', '+ts', '-t', 'y'])).toEqual({
-        filepath: ['src', '+types', '*.ts'],
+        filepath: ['*.ts', 'src', '+types'],
         text: ['y'],
       })
     })
@@ -174,7 +179,7 @@ describe(startSearch.name, () => {
 
   it('should type the implicit value of an option that is given none', async () => {
     await search('-c', '-R', '-f', 'src')
-    expect(typed()).toBe('-c . -R -f src ')
+    expect(typed()).toBe('-c . -f src -R ')
   })
 
   it('should not type the options that the prompt does not read', async () => {
@@ -214,5 +219,139 @@ describe(startSearch.name, () => {
     const [config, options] = started.printSearch.mock.calls[0]
     expect(config).toMatchObject({ maxResults: 7 })
     expect(options).toEqual({ filepath: ['src'], cwd: '.', text: ['a', 'b'] })
+  })
+
+  describe('what is typed, against what a preset says', () => {
+    beforeEach(() => {
+      fs.outputJsonSync(CONFIG_FILEPATH, { presets: { rel: '-R -c y', abs: '--no-relative' } })
+    })
+
+    it('should win on the command line, without the prompt and in it', async () => {
+      await search('+rel', '--no-relative', '-c', 'x', '-I')
+      await search('+abs', '-R', '-I')
+      expect(started.printSearch.mock.calls[0][1]).toEqual({ relative: false, cwd: 'x' })
+      expect(started.printSearch.mock.calls[1][1]).toEqual({ relative: true })
+      await search('+rel', '--no-relative', '-c', 'x')
+      const [, input, { parse }] = started.interactiveSearch.mock.calls[0]
+      expect(input).toBe('-R -c y -c x --no-relative ')
+      expect(parse(splitWords(input))).toEqual({ relative: false, cwd: 'x' })
+    })
+
+    it('should win in the prompt, wherever the preset is typed, and in the command line it gives', async () => {
+      await search()
+      const { parse, commandLine } = started.interactiveSearch.mock.calls[0][2]
+      expect(parse(['+rel', '--no-relative', '-c', 'x'])).toEqual({ relative: false, cwd: 'x' })
+      expect(parse(['--no-relative', '+rel'])).toEqual({ relative: false, cwd: 'y' })
+      expect(parse(['-R', '+abs'])).toEqual({ relative: true })
+      expect(commandLine(['+rel', '--no-relative'])).toEqual(['+rel', '--no-relative'])
+    })
+
+    it('should win over a preset named in what was searched last', async () => {
+      fs.outputFileSync(SEARCH_HISTORY_FILEPATH, '+rel\n')
+      await search('-l', '--no-relative', '-I')
+      expect(started.printSearch.mock.calls[0][1]).toEqual({ relative: false, cwd: 'y' })
+    })
+  })
+
+  it('should keep a word with whitespace from the command line one word, without the prompt and typed in it in quotes', async () => {
+    await search('-f', 'data/a b', '-I')
+    expect(started.printSearch.mock.calls[0][1]).toEqual({ filepath: ['data/a b'] })
+    await search('-f', 'data/a b', '-t', `it's here`)
+    expect(typed()).toBe(`-f 'data/a b' -t 'it's here' `)
+  })
+
+  it('should read --text=one, -tone and flags given together as the option parser does, without the prompt and in it', async () => {
+    for (const words of [['--text=one'], ['-t=one'], ['-tone']]) {
+      started.printSearch.mockReset()
+      started.interactiveSearch.mockReset()
+      await search(...words, '-I')
+      expect(started.printSearch.mock.calls[0][1], words[0]).toEqual({ text: ['one'] })
+      await search(...words)
+      expect(typed(), words[0]).toBe('-t one ')
+    }
+    started.printSearch.mockReset()
+    await search('-RI', '-tone')
+    expect(started.printSearch.mock.calls[0][1]).toEqual({ relative: true, text: ['one'] })
+  })
+
+  it('should give the prompt a command line in which a value that starts with a dash is in the word of its option', async () => {
+    await search('--text=-x', 'a')
+    expect(typed()).toBe('--text=-x a ')
+    const { commandLine } = started.interactiveSearch.mock.calls[0][2]
+    expect(commandLine(splitWords(typed()))).toEqual(['--text=-x', 'a'])
+    expect(commandLine(['-t', 'a', '--text=-y', '-c=-d'])).toEqual(['-t', 'a', '--text=-y', '--cwd=-d'])
+  })
+
+  it('should cut what was searched last as a line, without the prompt', async () => {
+    fs.outputFileSync(SEARCH_HISTORY_FILEPATH, `-f 'a b' -t "c 'd"\n`)
+    await search('-l', '-I')
+    expect(started.printSearch.mock.calls[0][1]).toEqual({ filepath: ['a b'], text: [`c 'd`] })
+  })
+
+  it('should fail for a negated regex that Git Bash made a path', async () => {
+    vi.stubEnv('MSYSTEM', 'MINGW64')
+    await expect(search('-t', '!C:/Program Files/Git/x/')).rejects.toThrow(
+      'Git Bash made a regex a path: !C:/Program Files/Git/x/.'
+    )
+    expect(started.interactiveSearch).not.toHaveBeenCalled()
+  })
+
+  describe('at a git root', () => {
+    const repo = makeTempDir('startSearch', {
+      'folder/.git/HEAD': '',
+      'folder/below/file.txt': '',
+      'worktree/.git': 'gitdir: elsewhere',
+    })
+    afterAll(() => {
+      return fs.rmSync(repo, { recursive: true, force: true })
+    })
+    afterEach(() => {
+      return vi.restoreAllMocks()
+    })
+
+    /** Whether a search of `-t x` in the directory, with the words, is relative. */
+    const relativeIn = async (dirname: string, ...words: string[]) => {
+      vi.spyOn(process, 'cwd').mockReturnValue(`${repo}/${dirname}`)
+      started.printSearch.mockReset()
+      await search(...words, '-t', 'x', '-I')
+      return started.printSearch.mock.calls[0][1].relative
+    }
+
+    const configure = (relativeAtGitRoot: boolean) => {
+      fs.outputJsonSync(CONFIG_FILEPATH, { relativeAtGitRoot, presets: { abs: '--no-relative' } })
+    }
+
+    it('should not be relative at a git root when relativeAtGitRoot is off', async () => {
+      configure(false)
+      expect(await relativeIn('folder')).toBeUndefined()
+      expect(await relativeIn('worktree')).toBeUndefined()
+    })
+
+    it('should be relative when relativeAtGitRoot is on and .git in the cwd is a folder', async () => {
+      configure(true)
+      expect(await relativeIn('folder')).toBe(true)
+    })
+
+    it('should be relative when relativeAtGitRoot is on and .git in the cwd is a file', async () => {
+      configure(true)
+      expect(await relativeIn('worktree')).toBe(true)
+    })
+
+    it('should not be relative below the root of a git repository', async () => {
+      configure(true)
+      expect(await relativeIn('folder/below')).toBeUndefined()
+    })
+
+    it('should not be relative with --no-relative on the command line, in the prompt or in a preset used', async () => {
+      configure(true)
+      expect(await relativeIn('folder', '--no-relative')).toBe(false)
+      expect(await relativeIn('folder', '+abs')).toBe(false)
+      await search()
+      const { parse } = started.interactiveSearch.mock.calls[0][2]
+      expect(parse(['-t', 'x'])).toMatchObject({ relative: true })
+      expect(parse(['--no-relative'])).toEqual({ relative: false })
+      expect(parse(['+abs'])).toEqual({ relative: false })
+      expect(parse(['-R', '+abs'])).toEqual({ relative: true })
+    })
   })
 })

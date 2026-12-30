@@ -1,3 +1,4 @@
+import { NO_VALUES } from './NO_VALUES'
 import type { Option } from '../../types/Option'
 
 // a token of the parser of Node.js, as far as it is read here
@@ -32,7 +33,7 @@ export function collectVariadicOptionValues(
       target.push(token.value)
     } else if (token.kind === 'option' && isVariadic(token.name)) {
       collecting = values[token.name] ??= []
-      if (token.value !== undefined) {
+      if (token.value !== undefined && token.value !== NO_VALUES) {
         collecting.push(token.value)
       }
     } else {
