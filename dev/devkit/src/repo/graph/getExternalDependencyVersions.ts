@@ -13,8 +13,6 @@ import { sortKeys } from '@bemoje/iter/sortKeys'
  * 'dependencies' of a package.json. Sorted by package name.
  *
  * If a package ships no types of its own and its `@types/` package is installed, that is included too.
- *
- * @param modules - Modules of a dependency graph.
  */
 export function getExternalDependencyVersions(modules: GraphModule[]): Record<string, string> {
   const root = getRepoRootDirpath()
@@ -27,7 +25,8 @@ export function getExternalDependencyVersions(modules: GraphModule[]): Record<st
       continue
     }
     const { name, resolved } = dependency
-    // An external dependency is resolved to a file in node_modules: the package is in the same one
+    // An external dependency is resolved to a file in node_modules: the package
+    // is in the same one
     const [installedFor] = splitNodeModulesPath(resolved)!
     const packageDir = upath.join(root, installedFor, repo.paths.nodeModules, name)
     const pkg = readPackageJson(packageDir)

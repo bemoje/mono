@@ -13,13 +13,15 @@ import upath from 'upath'
 /**
  * Follows the imports of the given entry points through the repo and lists what is depended on along the way.
  *
- * @param entryPoints - Files of a single workspace. Relative paths are resolved against the repo root.
- * @param options.graph - A dependency graph to read from. By default one is created from the entry points.
  * @throws If the entry points are not all in the same workspace, or if an import cannot be resolved.
  */
 export async function getImportsRecursively(
+  /** Files of a single workspace. Relative paths are resolved against the repo root. */
   entryPoints: string[],
-  options: { graph?: DependencyGraph } = {}
+  options: {
+    /** A dependency graph to read from. By default one is created from the entry points. */
+    graph?: DependencyGraph
+  } = {}
 ): Promise<ImportsRecursivelyResult> {
   const root = upath.resolve(options.graph?.root ?? getRepoRootDirpath())
   const entries = entryPoints.map((entry) => {

@@ -2,7 +2,7 @@ import type { DevkitCommands } from '../lib/DevkitCommands'
 import type { RunContextOf } from '@bemoje/cli/RunContextOf'
 import { runInWorkspaces } from '../lib/runInWorkspaces'
 
-/** `for workspaces-parallel <workspaces> <command> [...args]`: up to 10 workspaces at a time (`runInWorkspaces`). */
+/** `for workspaces-parallel <workspaces> <command> [...args]`: up to 10 workspaces at a time. */
 export async function forWorkspacesParallelAction({
   args: [selectors, command],
   logger,

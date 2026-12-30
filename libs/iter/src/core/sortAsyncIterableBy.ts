@@ -5,8 +5,8 @@ import { resolveSortKey } from '../internal/resolveSortKey'
 import { sortByRankColumns } from '../internal/sortByRankColumns'
 
 /**
- * Reads all of it, and gives the values in an array, ordered as `sortBy` does by the same keys: what a key gives is
- * awaited, for all values and keys at once.
+ * Reads all of it, and gives the values in an array, ordered by the keys, a later one for what the earlier ones
+ * rank the same: what a key gives is awaited, for all values and keys at once.
  */
 export async function sortAsyncIterableBy<T>(
   iterable: AsyncIterable<T>,

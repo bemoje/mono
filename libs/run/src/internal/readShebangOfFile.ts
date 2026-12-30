@@ -1,9 +1,9 @@
 import fs from 'node:fs'
 
 /**
- * The interpreter that the shebang of a file names, by its base name, and the arguments the shebang gives it; undefined
- * for a file with no shebang. `#!/usr/bin/env node` and `#!/usr/bin/node` are both `node`, and
- * `#!/usr/bin/env -S deno run -A` is `deno` with `run -A`.
+ * The interpreter that the shebang of a file names, by its base name, and the arguments the shebang gives it;
+ * undefined for a file with no shebang. `#!/usr/bin/env node` and `#!/usr/bin/node` are both `'node'`, and
+ * `#!/usr/bin/env -S deno run -A` is `'deno'` with `run -A`.
  */
 export function readShebangOfFile(
   file: string
@@ -30,7 +30,7 @@ export function readShebangOfFile(
   return interpreter ? { interpreter: baseNameOf(interpreter), interpreterArguments } : undefined
 }
 
-/** The last part of a path, by `/` or `\`. */
+// By `/` or `\`, on every system
 function baseNameOf(file: string): string {
   return file.split(/[\\/]/).at(-1)!
 }

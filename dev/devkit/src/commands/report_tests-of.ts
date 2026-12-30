@@ -6,7 +6,7 @@ import upath from 'upath'
 
 /**
  * `dk report tests-of <files...>`: prints the tests that run for a change to the files, one a line, as `vitest
- * precommit` chooses them (`getTestsRunForFiles`). With `--json`, the paths.
+ * precommit` chooses them. With `--json`, the paths.
  */
 export async function reportTestsOfAction({
   args,

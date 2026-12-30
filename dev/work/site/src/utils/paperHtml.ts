@@ -1,8 +1,3 @@
-/**
- * A paper's HTML as the pane draws it. The HTML is made by the server (markdown-it with `html: false`); this is a
- * second guard that keeps only what Markdown makes, in the browser's inert parser: nothing
- * runs and nothing is fetched while it is read.
- */
 import { isReference } from './references'
 
 const ALLOWED_TAGS = new Set([
@@ -32,7 +27,7 @@ const ALLOWED_TAGS = new Set([
   'tr',
   'ul',
 ])
-/** Gone with what is inside them. */
+// Gone with what is inside them.
 const DROPPED_TAGS = new Set(['embed', 'iframe', 'noscript', 'object', 'script', 'style', 'template'])
 const ALLOWED_ATTRIBUTES: Readonly<Record<string, readonly string[]>> = {
   a: ['href', 'data-ref'],
@@ -68,7 +63,8 @@ function removeDisallowedAttributes(element: Element): void {
   }
 }
 
-/** A link goes where it says only to the web; a name the server made a link of stays one. */
+// A link goes where it says only to the web; a name the server made a link of
+// stays one.
 function guardLink(link: Element): void {
   const ref = link.getAttribute('data-ref')
   const href = link.getAttribute('href') ?? ''
@@ -112,7 +108,11 @@ function keepOnlyMarkdownElements(parent: Element): void {
   }
 }
 
-/** The HTML with only what Markdown makes: images are their alt text, a link not to the web is no link. */
+/**
+ * The HTML of a paper with only what Markdown makes: images are their alt text, a link not to the web is no link.
+ * The server already makes it with raw HTML off; this is a second guard, in the browser's inert parser: nothing
+ * runs and nothing is fetched while it is read.
+ */
 export function safeHtml(html: string): string {
   const { body } = new DOMParser().parseFromString(html, 'text/html')
   keepOnlyMarkdownElements(body)

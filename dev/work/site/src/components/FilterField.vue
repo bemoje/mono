@@ -9,10 +9,8 @@ import { ref } from 'vue'
 import { useKeys } from '../composables/useKeys'
 import { useTemplateRef } from 'vue'
 
-/**
- * The words that narrow a list: `/` or its button types in the field, Enter keeps what it narrowed, Esc gives the
- * list back. Shared by the lists of the Inbox (`filter`) and of Activity (`find`).
- */
+// Typed into by / or its button; Enter keeps what it narrowed, Esc gives the
+// list back.
 const props = defineProps<{ words: string; verb: string }>()
 const emit = defineEmits<{ change: [words: string] }>()
 

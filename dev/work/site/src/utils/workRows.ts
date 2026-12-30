@@ -1,12 +1,3 @@
-/**
- * A work or a task as the rows of its lists in the pane: a work's subtasks; the story: events, commits, gate passes and agent runs in
- * one list, newest first, with what Claude is to do about it on top; and its papers. Pure: the same facts and time
- * give the same rows in the same order.
- *
- * An agent's dispatch, join and report are one row, its run. A commit that carries a subtask is one row of the story,
- * and the subtask's row names it. An event that only says what another row says (`commit-placed`, `settled`) is no row.
- * A gate pass is a row of the story of the work or task whose commit it is of (`gatePasses` of the facts).
- */
 import type { SiteAgent } from '../../../src/server/siteFacts'
 import type { SiteCommit } from '../../../src/server/siteFacts'
 import type { SiteEvent } from '../../../src/server/siteFacts'
@@ -32,7 +23,7 @@ import { agentTitle } from './agentLook'
 
 export type WorkSection = 'subtasks' | 'story' | 'papers'
 
-/** The one thing of the site's data a row stands for. */
+// The one thing of the site's data a row stands for.
 type WorkThing =
   | { readonly kind: 'subtask'; readonly subtask: SiteSubtask }
   | { readonly kind: 'commit'; readonly commit: SiteCommit }
@@ -42,7 +33,10 @@ type WorkThing =
   | { readonly kind: 'paper'; readonly paper: SitePaper }
 
 export type WorkRow = {
-  /** What the address, the aria ids and `y` go by: `subtask-3`, a sha, an event's id, an agent's id, `for-claude-1`, a paper's path. */
+  /**
+   * What the address, the aria ids and the copy key go by: `subtask-3`, a sha, an event's id, an agent's id,
+   * `for-claude-1`, a paper's path.
+   */
   readonly name: string
   readonly section: WorkSection
   /** A subtask's number; nothing in the story. */
@@ -86,22 +80,24 @@ type SettledLookups = {
   readonly settledHow: ReadonlyMap<string, string>
 }
 
-/** Where a row of the story is pinned: an agent running on top, then what is for Claude, then the rest by time. */
+// Where a row of the story is pinned: an agent running on top, then what is for
+// Claude, then the rest by time.
 const PIN = { running: 0, forClaude: 1, rest: 2 } as const
-/** What comes first of two things that share a time. */
+// What comes first of two things that share a time.
 const RANK = { run: 0, commit: 1, event: 2 } as const
 
 type SortableRow = {
   readonly row: WorkRow
   readonly pin: (typeof PIN)[keyof typeof PIN]
-  /** When it came about, in milliseconds since the epoch. */
+  // When it came about, in milliseconds since the epoch.
   readonly atMs: number
   readonly rank: (typeof RANK)[keyof typeof RANK]
-  /** Within its kind: a later thing has the higher number. */
+  // Within its kind: a later thing has the higher number.
   readonly seq: number
 }
 
-/** What an event of each type says in the story; none for one that another row says. */
+// What an event of each type says in the story; none for one that another row
+// says.
 const LOOK_OF_EVENT: {
   readonly [Type in SiteEvent['type']]: (
     event: SiteEventOf<Type>,
@@ -191,7 +187,8 @@ const LOOK_OF_EVENT: {
   'commit-placed': () => {
     return undefined
   },
-  // Of no work or task by itself: its row is made of a work's or a task's `gatePasses`
+  // Of no work or task by itself: its row is made of a work's or a task's gate
+  // passes
   'gate-passed': (event) => {
     return {
       pill: 'gate passed',
@@ -209,7 +206,7 @@ function monoOfQuestion(event: SiteEvent): Pick<StoryLook, 'mono'> {
   return mono === undefined ? {} : { mono }
 }
 
-/** The handle of the work or task an event is of. */
+// The handle of the work or task an event is of.
 function ownerOf(event: SiteEvent | undefined): string | undefined {
   return event?.work ?? event?.task
 }
@@ -319,7 +316,8 @@ function storyRow(row: StoryDraft): WorkRow {
 }
 
 function eventRow(event: SiteEvent, lookups: SettledLookups): WorkRow | undefined {
-  // The cast holds because the table's function for a type takes the event of that type, which event is
+  // The cast holds because the table's function for a type takes the event of
+  // that type, which event is
   const lookOf = LOOK_OF_EVENT[event.type] as (event: SiteEvent, lookups: SettledLookups) => StoryLook | undefined
   const look = lookOf(event, lookups)
   return look
@@ -361,12 +359,12 @@ function commitRow(commit: SiteCommit, item: SiteWorkOrTask): WorkRow {
   })
 }
 
-/** The subtasks of a work's definition; a task has none. */
+// The subtasks of a work's definition; a task has none.
 function subtasksOf(item: SiteWorkOrTask): readonly SiteSubtask[] {
   return item.kind === 'task' ? [] : item.subtasks
 }
 
-/** An agent of the work, and the dispatch that sent it when one is known. */
+// An agent of the work, and the dispatch that sent it when one is known.
 type AgentOfRun = { readonly agent: SiteAgent; readonly dispatch: SiteEvent | undefined }
 
 function runRow(run: AgentOfRun, facts: SiteFacts, now: number): SortableRow {
@@ -392,7 +390,8 @@ function runRow(run: AgentOfRun, facts: SiteFacts, now: number): SortableRow {
     : { row, pin: PIN.rest, atMs: Date.parse(at), rank: RANK.run, seq: 0 }
 }
 
-/** The runs of the agents of a work or a task (`agentRunsOf`); a dispatch nothing answered yet is a run of its own, `sent`. */
+// The runs of the agents of a work or a task; a dispatch nothing answered yet
+// is a run of its own, still sent.
 function runRows(work: SiteWorkOrTask, facts: SiteFacts, now: number): SortableRow[] {
   const runs = agentRunsOf(facts.events)
   const dispatchOfAgent = new Map(
@@ -455,11 +454,20 @@ function byStoryOrder(a: SortableRow, b: SortableRow): number {
 }
 
 /**
- * The story, newest first: agents running, then what is for Claude, then everything else by its time.
- *
- * @param now - Milliseconds since the epoch.
+ * The story, newest first: agents running, then what is for Claude, then everything else by its time: events,
+ * commits, gate passes and agent runs in one list.
+ * - An agent's dispatch, join and report are one row, its run.
+ * - A commit that carries a subtask is one row, and the subtask's row names it.
+ * - An event that only says what another row says is no row.
+ * - A gate pass is a row of the story of the work or task whose commit it is of.
+ * The same facts and time give the same rows in the same order.
  */
-export function storyRows(work: SiteWorkOrTask, facts: SiteFacts, now: number): WorkRow[] {
+export function storyRows(
+  work: SiteWorkOrTask,
+  facts: SiteFacts,
+  /** Milliseconds since the epoch. */
+  now: number
+): WorkRow[] {
   const lookups = settledLookupsOf(facts)
   const passes = new Set(
     work.gatePasses.map((pass) => {

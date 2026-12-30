@@ -1,11 +1,12 @@
 import type { IsEqual } from 'type-fest'
+import type * as example from '../../examples/RemoveArrayElements.example'
 
 /**
  * A tuple without the elements at the given indices, a union in any order. An optional and a rest element stay so, and an
  * index that is not there removes nothing. One that falls where a rest element has others after it gives an array of any
  * of them, as which one it removes is not known.
- * @example
- * RemoveArrayElements<[1, 2, 3, 4], 2 | 0> // [2, 4]
+ *
+ * @see {@link example}
  */
 export type RemoveArrayElements<
   T extends readonly unknown[],
@@ -28,14 +29,15 @@ export type RemoveArrayElements<
               ]
           : T
 
-/** Whether the first element is a rest element that has others after it. */
+// Whether the first element is a rest element that has others after it
 type StartsWithRest<T extends readonly unknown[]> = T extends readonly [unknown, ...unknown[]]
   ? false
   : T extends readonly [...unknown[], infer _Last]
     ? true
     : false
 
-/** The first element as a tuple of one, with its name where there is no rest element. */
+// The first element as a tuple of one, with its name where there is no rest
+// element
 type HeadOf<T extends readonly unknown[], Rest extends readonly unknown[], First> = number extends T['length']
   ? T extends readonly [unknown, ...unknown[]]
     ? [First]

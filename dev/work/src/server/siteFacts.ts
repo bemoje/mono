@@ -1,14 +1,3 @@
-/**
- * What `GET /api/site` gives the console: the work as typed things, not rows. Every type the site needs is exported
- * here, for `import type`.
- *
- * - A text is as it was recorded, never HTML. A path is from the main checkout; no absolute path of the machine and no
- *   value of the environment is in it, but in what an event's own words say.
- * - A paper is named with its size, never its text; an agent says only whether its brief and report are kept.
- * - Its size is bounded by what ../events/eventRetention.ts `withoutLongClosed` keeps, about a week of work: a closed
- *   work goes with its events, commits and papers a week after it closed, an agent's activity a week after it was
- *   last written. Only decisions and notes of no work, and what is still open, stay longer.
- */
 import type { AgentStatus } from '../agents/agentStatus'
 import type { AttentionItem } from '../status/attention'
 import type { Paper } from '../works/papers'
@@ -58,11 +47,12 @@ export type SiteEvent = WrittenEvent
 export type SiteEventOf<Type extends SiteEvent['type']> = Extract<SiteEvent, { readonly type: Type }>
 /** A commit that names a work (`Work:`), with the subtask its `Subtask:` line or a `commit-placed` gives it. */
 export type SiteCommit = Commit
-/** What an agent is doing, its files and commits, as the hook around its tool calls last wrote it. */
+// What an agent is doing, its files and commits, as the hook around its tool
+// calls last wrote it
 type SiteAgentActivity = AgentActivity
 /** A field of a type of event the owner records: the form for it is drawn from it. */
 export type SiteEventField = EventField
-/** A situation a law may hold in. */
+// A situation a law may hold in
 type SiteSituation = Situation
 /** What settled a thing: when, who, how, and the answer when there was one. */
 export type SiteSettlement = Settlement
@@ -75,11 +65,11 @@ export type SiteQuestion = {
   readonly asked: SiteEventOf<'awaiting-owner'>
   /** When it was last said anew. */
   readonly rewordedAt?: string
-  /** The subtask of its work its `holdsUp` names, by the rule of ../works/subtaskNamedIn.ts. */
+  /** The subtask of its work that what it holds up names. */
   readonly holdsUpSubtask?: number
 }
 
-/** What is open until a `settled` names it, by kind. */
+// What is open until it is settled, by kind
 type SiteOpenMatters = {
   readonly questions: readonly SiteQuestion[]
   /** A law proposed, changed or repealed: answered as a question, by its number. */
@@ -99,9 +89,9 @@ export type SiteSubtask = {
   readonly kind: WorkSubtask['kind']
   /** The model of its sub agent; none of an owner review and a gate. */
   readonly model?: string
-  /** The gate of a `gate`. */
+  /** The gate, of a gate's subtask. */
   readonly gate?: WorkSubtask['gate']
-  /** As ../works/workSubtasks.ts `workSubtasks` decides it. */
+  /** Whether it is done, the one being done now, or still to do. */
   readonly state: 'done' | 'now' | 'todo'
   /** The commits that carry it, by hash, newest first. */
   readonly commits: readonly string[]
@@ -111,7 +101,7 @@ export type SiteSubtask = {
   readonly waitsOn: readonly number[]
 }
 
-/** A sub agent, by its `agent-joined`; what it is at a time, `agentStateAt` of ../agents/agentStatus.ts says. */
+/** A sub agent, by its `agent-joined`. Its state depends on when it is asked, so it is not a field. */
 export type SiteAgent = AgentStatus & {
   /** Whether its brief and its whole report are kept: `GET /api/agent` gives them. */
   readonly hasBrief: boolean
@@ -120,7 +110,7 @@ export type SiteAgent = AgentStatus & {
 
 /**
  * A file of a work's folder, or its design or plan: named, never with its text (`GET /api/paper` gives that). A
- * hidden one is not listed: one rule decides this and what `GET /api/paper` serves (../works/paperJudging.ts).
+ * hidden one is not listed: one rule decides this and what `GET /api/paper` serves.
  */
 export type SitePaper = {
   readonly name: string
@@ -132,9 +122,9 @@ export type SitePaper = {
   readonly unreadable?: string
 }
 
-/** A work's definition: each subtask's kind, and its model or gate (../works/workDefinition.ts). */
+/** A work's definition: each subtask's kind, and its model or gate. */
 export type SiteDefinition = WorkDefinition
-/** Where a work stands (../works/workStage.ts). */
+/** Where a work stands. */
 export type SiteStage = WorkStage
 
 /** A text as it is, and as HTML: Markdown made by markdown-it with raw HTML off, what it names made links. */
@@ -167,8 +157,8 @@ export type SiteHit = {
 export type SiteFound = { readonly hits: readonly SiteHit[]; readonly more: boolean }
 
 /**
- * `GET /api/gate-log?point=`: the newest gate log from `point`, the one the last answer gave; none the first time. Its
- * `text` goes after what the page has, or replaces it when `isAnew`.
+ * `GET /api/gate-log?point=`: the newest gate log from the point the last answer gave; none the first time. Its text
+ * goes after what the page has, or replaces it when the answer says it is anew.
  */
 export type SiteGateLog =
   | { readonly isFound: false }
@@ -178,7 +168,7 @@ export type SiteGateLog =
       readonly path: string
       /** The handle of the work or task whose folder holds it, when the folder is named by one. */
       readonly handle?: string
-      /** What ran the gate: `task`, `lead`, `subtask-2`. */
+      /** What ran the gate: `'task'`, `'lead'`, `'subtask-2'`. */
       readonly role: string
       /** When it was last written, in milliseconds since the epoch. */
       readonly modifiedAt: number
@@ -190,7 +180,8 @@ export type SiteGateLog =
       readonly point: string
     }
 
-/** What a work and a task have alike on the site: the story of their agents, commits, gate passes and papers. */
+// What a work and a task have alike on the site: the story of their agents,
+// commits, gate passes and papers
 type SiteStory = {
   readonly handle: string
   readonly number: number
@@ -203,7 +194,7 @@ type SiteStory = {
   readonly newsAt: string
   /** Newest first. */
   readonly commits: readonly SiteCommit[]
-  /** The passes of a gate on one of its commits (../works/gatePasses.ts), oldest first. */
+  /** The passes of a gate on one of its commits, oldest first. */
   readonly gatePasses: readonly GatePass[]
   readonly agents: readonly SiteAgent[]
   /** The files of its folder, newest first; a work's design and plan come first. */
@@ -221,7 +212,7 @@ export type SiteWork = SiteStory & {
   readonly plan?: string
   /** The subtasks of its definition; none with no definition. */
   readonly subtasks: readonly SiteSubtask[]
-  /** Its spec's subtasks, when they are a definition: `stage` says what keeps them from being one. */
+  /** Its spec's subtasks, when they are a definition: where the work stands says what keeps them from being one. */
   readonly definition?: SiteDefinition
   readonly stage: SiteStage
   /** What it owes next, in a line. */
@@ -246,7 +237,21 @@ export type SiteLaw = Law & {
 /** The types of event the owner records by hand on the site. */
 export const SITE_EVENT_TYPES = ['decision', 'note', 'deferred', 'blocked', 'found'] as const
 
-/** Everything the console shows. */
+/**
+ * Everything the console shows: the work as typed things, not rows.
+ *
+ * - A text is as it was recorded, never HTML. A path is from the main checkout;
+ *   no absolute path of the machine and no value of the environment is in it,
+ *   but in what an event's own words say.
+ * - A paper is named with its size, never its text; an agent says only whether
+ *   its brief and report are kept.
+ * - Its size is bounded to about a week of work: a closed work goes with its
+ *   events, commits and papers a week after it closed, an agent's activity a
+ *   week after it was last written. Only decisions and notes of no work, and
+ *   what is still open, stay longer.
+ *
+ * Every type the site needs is exported beside it, for a type-only import.
+ */
 export type SiteFacts = {
   readonly madeAt: string
   /** The name of the main checkout's folder. */
@@ -359,7 +364,7 @@ type StoryContext = {
   readonly texts: KeptTexts
 }
 
-/** What a work and a task have alike, of the status of either. */
+// What a work and a task have alike, of the status of either
 function siteStory(status: WorkStatus | TaskStatus, context: StoryContext): SiteStory {
   const { handle, number, title, openedAt, folder, closed } = 'work' in status ? status.work : status.task
   return {
@@ -417,7 +422,8 @@ function siteLaws(facts: StatusFacts, open: SiteOpenMatters): SiteLaw[] {
   })
 }
 
-/** Of an agent that has none kept, the one its row of `live` has: it ran before the doings were kept. */
+// Of an agent that has no doings kept, the one its activity has: it ran before
+// the doings were kept
 function didsOfAgents(
   live: Readonly<Record<string, SiteAgentActivity>>,
   kept: Readonly<Record<string, readonly AgentDid[]>>
@@ -428,7 +434,7 @@ function didsOfAgents(
   return { ...kept, ...Object.fromEntries(fromRows) }
 }
 
-/** Everything the console shows of the main checkout, gathered now; whether a gate's process is alive, by `isAlive`. */
+/** Everything the console shows of the main checkout, gathered now; `how` may say whether a gate's process is alive. */
 export function siteFacts(
   mainCheckout: string,
   how: { readonly run: RunGit; readonly now?: number; readonly isAlive?: IsAlive }

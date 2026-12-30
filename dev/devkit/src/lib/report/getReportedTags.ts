@@ -7,8 +7,8 @@ import { loadRepoGlobs } from '../../repo/config/loadRepoGlobs'
 import { loadRepoIndex } from '../../repo/files/loadRepoIndex'
 
 /**
- * Every tag of a repo, those of its repo.config.ts first, then those devkit provides, each with what it means, its
- * definition as written (or where devkit reads it from) and the files of the repo that have it (`loadRepoIndex`).
+ * Every tag of a repo, those of its config first, then those devkit provides, each with what it means, its definition as
+ * written (or where devkit reads it from) and the files of the repo that have it.
  */
 export async function getReportedTags(): Promise<ReportedTag[]> {
   const { tags } = await loadRepoGlobs()
@@ -19,7 +19,8 @@ export async function getReportedTags(): Promise<ReportedTag[]> {
   }
   return index.tags.names.map((name): ReportedTag => {
     const isProvided = Object.hasOwn(RepoProvidedTag, name)
-    // One of devkit by the globs it made, one of repo.config.ts as written, with its placeholders
+    // One of devkit by the globs it made, one of the repo config as written,
+    // with its placeholders
     const definition: TagDefinition = isProvided
       ? tags.tags.definitions[name]
       : repo.tags[name as keyof typeof repo.tags]

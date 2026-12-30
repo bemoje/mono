@@ -6,8 +6,8 @@ import { onlyTestsOfRepo } from '../lib/test/onlyTestsOfRepo'
 import { runSelectedTests } from '../lib/test/runSelectedTests'
 
 /**
- * `dk vitest prepush`: runs the tests that the changes since the base commit affect (`findBaseCommit`), or every test
- * when there is none; what vitest prints is held (not with `--debug`), and every test that was to run must have run.
+ * `dk vitest prepush`: runs the tests that the changes since the base commit affect, or every test when there is none;
+ * what vitest prints is held (not with `--debug`), and every test that was to run must have run.
  */
 export async function vitestPrepushAction({
   logger,

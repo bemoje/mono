@@ -20,16 +20,17 @@ export const splitImports = createRule({
         if (node.specifiers.length > 1) {
           const sourceCode = context.sourceCode
 
-          // What follows the imported names, as written: the module path in its own quotes, import attributes
-          // (`with { type: 'json' }`) and the semicolon, if the declaration has them.
+          // What follows the imported names, as written: the module path in its
+          // own quotes, import attributes (`with { type: 'json' }`) and the
+          // semicolon, if the declaration has them.
           const fromModule = sourceCode.getText(node).slice(node.source.range[0] - node.range[0])
 
           const importStrings = node.specifiers.map((specifier) => {
             return importDeclarationText(sourceCode, node, specifier, fromModule)
           })
 
-          // A comment inside the declaration would be lost by the rewrite, so such a declaration is reported and
-          // left for a person to split.
+          // A comment inside the declaration would be lost by the rewrite, so
+          // such a declaration is reported and left for a person to split.
           const hasCommentInside = sourceCode.getCommentsInside(node).length > 0
 
           context.report({

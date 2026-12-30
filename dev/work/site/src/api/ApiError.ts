@@ -1,4 +1,3 @@
-/** A request the server refused, as the site reads it. */
 import type { SiteSettlement } from '../../../src/server/siteFacts'
 
 const FORBIDDEN = 403

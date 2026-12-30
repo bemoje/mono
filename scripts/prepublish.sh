@@ -1,4 +1,4 @@
-# Before a release: prepush with the caches cleared and all the tests, with coverage.
+# Before a release: prepush with the caches cleared and all the examples and tests, with coverage.
 set -euo pipefail
 source "$(dirname "$0")/flags.sh" "$@"
 
@@ -8,6 +8,7 @@ held yarn dk run $debug \
   cleanup \
   missing-dependencies \
   constraints \
+  run-examples \
   readme \
   eslint \
   prettier

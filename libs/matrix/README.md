@@ -47,8 +47,8 @@ A matrix is a plain `number[][]`: rows of the same length, at least one row and 
 
 Types:
 
-- [**Matrix**](./src/types/Matrix.ts): Rows of the same length, at least one row and one column. `matFromIterable` checks that. The other functions take it as given: an array from elsewhere may be ragged or empty.
-- [**ReadonlyMatrix**](./src/types/ReadonlyMatrix.ts): A `Matrix` that is only read: what the functions take, so also a frozen one or one made `as const`.
+- [**Matrix**](./src/types/Matrix.ts): Rows of the same length, at least one row and one column. It is checked only where one is made from an iterable. Elsewhere it is taken as given: an array from outside may be ragged or empty.
+- [**ReadonlyMatrix**](./src/types/ReadonlyMatrix.ts): A matrix that is only read: what the functions take, so also a frozen one or one made `as const`.
 
 <!-- EXPORTS_END -->
 

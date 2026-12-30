@@ -1,5 +1,3 @@
-/* eslint-disable complexity */
-
 import type { Browser } from 'puppeteer'
 import type { CliOptions } from '../types/CliOptions'
 import type { Logger } from '@bemoje/node/Logger'
@@ -19,6 +17,7 @@ import { waitForSection } from './utils/waitForSection'
  * Scrape LinkedIn experience section.
  */
 export async function scrapeExperience(browser: Browser, options: CliOptions, logger: Logger): Promise<void> {
+  // eslint-disable-next-line complexity
   await scrapeSection('experience', { browser, options, logger }, async (page) => {
     const experiences: ResumeWork[] = []
 
@@ -68,16 +67,19 @@ export async function scrapeExperience(browser: Browser, options: CliOptions, lo
         continue
       }
 
-      // Grouped: line[0]=company, line[1]=total duration (e.g. "2 yrs"), then repeating role blocks
+      // Grouped: line[0]=company, line[1]=total duration (e.g. "2 yrs"), then
+      // repeating role blocks
       if (DURATION_ONLY_RE.test(spans[1])) {
         const companyName = spans[0]
-        // Find where role blocks start (skip company, duration, optional arrangement)
+        // Find where role blocks start (skip company, duration, optional
+        // arrangement)
         let start = 2
         if (ARRANGEMENT_RE.test(spans[start])) {
           start++
         }
 
-        // Each role block: [title, (type?), dateRange, location, (summary?), (skills?)]
+        // Each role block: [title, (type?), date range, location, (summary?),
+        // (skills?)]
         let i = start
         while (i < spans.length) {
           const position = spans[i++]
@@ -95,11 +97,13 @@ export async function scrapeExperience(browser: Browser, options: CliOptions, lo
           const skillsStr = i < spans.length && spans[i]?.startsWith('Skills:') ? spans[i++] : ''
 
           const role = buildEntry(position, companyName, dateStr, location, contentLines, skillsStr, logoUrl, [])
-          // The page's media is read from the whole entry of the company, so it cannot be told which role it is of
+          // The page's media is read from the whole entry of the company, so it
+          // cannot be told which role it is of
           experiences.push(mediaLinks.length ? { ...role, companyMediaLinks: mediaLinks } : role)
         }
       } else {
-        // Single-role: [position, company · type, dateRange, location?, summary?, skills?]
+        // Single-role: [position, company · type, date range, location?,
+        // summary?, skills?]
         const position = spans[0]
         const companyRaw = spans[1] ?? ''
         const companyName = companyRaw
@@ -125,7 +129,8 @@ export async function scrapeExperience(browser: Browser, options: CliOptions, lo
       }
     }
 
-    // The page greys a location out; one with a work arrangement is told by that too
+    // The page greys a location out; one with a work arrangement is told by
+    // that too
     function isLocation(text: string | undefined, mutedTexts: readonly string[]): boolean {
       return text === undefined || text.startsWith('Skills:')
         ? false

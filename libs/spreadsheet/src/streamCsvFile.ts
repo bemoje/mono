@@ -7,18 +7,19 @@ const BYTE_ORDER_MARK = Buffer.from('\uFEFF')
 
 /**
  * Opens a CSV file as a stream of its rows.
- * @param filepath The path to the CSV file.
  */
 export async function streamCsvFile(filepath: string, options: CsvFileOptions): Promise<CsvParser> {
   const parser = (await import('csv-parser')).default(options)
-  // not pipe: it does not pass on an error of the read stream, which pipeline destroys the parser with
+  // not pipe: it does not pass on an error of the read stream, which pipeline
+  // destroys the parser with
   return pipeline(fs.createReadStream(filepath), skipByteOrderMark(parser), parser, ignore)
 }
 
-// csv-parser would keep the mark, as Excel writes it, in the first header or value
+// csv-parser would keep the mark, as Excel writes it, in the first header or
+// value
 function skipByteOrderMark(parser: CsvParser) {
   return async function* (chunks: AsyncIterable<Buffer>): AsyncGenerator<Buffer> {
-    // null once enough of the file is read to tell whether it starts with the mark
+    // null once enough of the file is read to tell if it starts with the mark
     let head: Buffer | null = Buffer.alloc(0)
     for await (const chunk of chunks) {
       if (!head) {
@@ -30,7 +31,8 @@ function skipByteOrderMark(parser: CsvParser) {
         continue
       }
       if (head.subarray(0, BYTE_ORDER_MARK.length).equals(BYTE_ORDER_MARK)) {
-        // csv-parser's count of the bytes, so that outputByteOffset stays the offset in the file
+        // csv-parser's count of the bytes, so that the byte offset it can put
+        // out stays the offset in the file
         Object.assign(parser, { bytesRead: BYTE_ORDER_MARK.length })
         head = head.subarray(BYTE_ORDER_MARK.length)
       }

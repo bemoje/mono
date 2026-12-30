@@ -3,12 +3,11 @@ import upath from 'upath'
 /**
  * The folders that a removed worktree left behind: fewer than two entries, and either not a worktree of git or one that
  * git lists as prunable. A worktree being made has the folder before its files, so a live one is never among them.
- *
- * @param folders - The folders under `.claude/worktrees/`, with the number of their entries.
- * @param porcelain - The output of `git worktree list --porcelain`.
  */
 export function findLeftoverWorktreeFolders(
+  /** The folders of the worktrees, each with the number of its entries. */
   folders: readonly { path: string; entryCount: number }[],
+  /** The output of `git worktree list --porcelain`. */
   porcelain: string
 ): string[] {
   const live = new Set<string>()
@@ -35,7 +34,8 @@ export function findLeftoverWorktreeFolders(
     })
 }
 
-/** Lower case, so that a path written in another case is still the same: a worktree kept by mistake costs nothing. */
+// Lower case, so that a path written in another case is still the same: a
+// worktree kept by mistake costs nothing
 function normalized(path: string): string {
   return upath.normalize(path).toLowerCase()
 }

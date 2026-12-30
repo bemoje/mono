@@ -1,5 +1,4 @@
 <script setup lang="ts">
-/** The law book as a table, the law in doubt first; a row is an option of the shell's listbox. */
 import ListRow from './ListRow.vue'
 import { activeChip } from '../stores/lawState'
 import { computed } from 'vue'

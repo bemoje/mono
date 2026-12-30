@@ -4,14 +4,14 @@ import { getRepoRootDirpath } from '../../repo/workspaces/getRepoRootDirpath'
 import { runGit } from '../test/runGit'
 import upath from 'upath'
 
-/** git fails in place of asking for a password, its credential manager too. */
+// git fails in place of asking for a password, its credential manager too
 const NEVER_ASK = { GIT_TERMINAL_PROMPT: '0', GCM_INTERACTIVE: 'never' }
 
 /**
  * Commits everything in a nested repo and pushes it. Does nothing where that repo is not, as in a worktree.
  *
  * @returns Whether there was something to commit.
- * @throws {Error} When preparing it or a git command fails.
+ * @throws When preparing it or a git command fails.
  */
 export async function backupNestedRepo({ folder, message, prepare }: NestedRepo): Promise<boolean> {
   const cwd = upath.join(getRepoRootDirpath(), folder)
@@ -19,7 +19,8 @@ export async function backupNestedRepo({ folder, message, prepare }: NestedRepo)
     return false
   }
   await prepare?.()
-  // Named, so that git never acts on mono: not by looking upwards, nor by the GIT_DIR a hook of mono sets
+  // Named, so that git never acts on mono: not by looking upwards, nor by the
+  // git folder that a hook of mono sets in the environment
   const git = (...args: string[]) => {
     return runGit(['--git-dir=.git', '--work-tree=.', ...args], { cwd, env: NEVER_ASK })
   }

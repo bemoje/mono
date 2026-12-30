@@ -19,7 +19,6 @@ export class SchemaConfigStrategy<Schema extends TSchema> implements ConfigValid
   }
 
   applyDefaults(config: Partial<Static<Schema>> = {}): Static<Schema> {
-    // Use Value.Default to properly apply default values from schema
     const merged = Value.Default(this.schema, config)
     this.assertValid(merged)
     return merged

@@ -2,7 +2,7 @@ import { ms } from 'enhanced-ms'
 
 // the longest that a timer runs: a longer one fires at once
 const MAX_TIMEOUT_MS = 2 ** 31 - 1
-// `ms` ignores the sign: it reads '-5 min' as 5 minutes
+// the parser ignores the sign: it reads '-5 min' as 5 minutes
 const MINUS_SIGN_FIRST = /^\s*[-\u2212]/
 
 /**

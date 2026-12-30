@@ -1,14 +1,14 @@
-/**
- * The tasks, as the events say them: a thing done right away, with no spec, of no work, opened by a `task-opened`
- * (`yarn work task`, or the dispatch hook for an agent whose brief names neither a work nor a task) and ended by a
- * `task-closed`. An event names it by its handle, a commit and a sub agent's brief by a line `Task: <handle>`.
- */
 import type { CloseOutcome } from '../events/writtenEvent'
 import type { WrittenEvent } from '../events/writtenEvent'
 import { folderOfHandle } from '../works/workNames'
 import { numberOfTaskHandle } from '../works/workNames'
 import { requireOneOpen } from '../works/workOrTask'
 
+/**
+ * A thing done right away, with no spec, of no work, opened by command, or by the hook for an agent whose brief names
+ * neither a work nor a task. An event names it by its handle, a commit and a sub agent's brief by a line
+ * `Task: <handle>`.
+ */
 export type Task = {
   readonly kind: 'task'
   readonly handle: string
@@ -16,9 +16,9 @@ export type Task = {
   readonly title: string
   /** ISO. */
   readonly openedAt: string
-  /** Who opened it: `hook` for an agent whose brief named neither a work nor a task. */
+  /** Who opened it: the hook, for an agent whose brief named neither a work nor a task. */
   readonly openedBy: WrittenEvent['by']
-  /** Its folder where it was made, from the main checkout, with `/`: ../works/workFolders.ts says where it is now. */
+  /** Its folder where it was made, from the main checkout, with `/`: not where it is once it has moved. */
   readonly folder: string
   readonly closed?: { readonly at: string; readonly outcome: CloseOutcome }
 }
@@ -54,7 +54,7 @@ export function tasksOf(events: readonly WrittenEvent[]): Task[] {
 /**
  * The one open task a word names; with no word, the one open task there is.
  *
- * @throws {Error} When none or several are named: the message lists the open tasks.
+ * @throws When none or several are named: the message lists the open tasks.
  */
 export function requireOneOpenTask(tasks: readonly Task[], word: string | undefined): Task {
   return requireOneOpen(tasks, word, {

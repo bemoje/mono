@@ -1,2 +1,2 @@
-/** Whether subcommands are typed: those `addCommand` added. False for none, and for `SubCommands`, which names none. */
+/** Whether subcommands are typed: those added one by one. False for none, and for subcommands of no particular name. */
 export type HasSubcommands<Subs> = string extends keyof Subs ? false : [keyof Subs] extends [never] ? false : true

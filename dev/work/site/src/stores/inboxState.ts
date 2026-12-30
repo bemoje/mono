@@ -1,8 +1,3 @@
-/**
- * The Inbox as the owner sees it: its rows, narrowed by a chip and the words after `/`, the one selected (the top
- * row while none is), and what became of the selected thing when it went away. The data comes from `siteData`, the
- * selection lives in the address (`placeState`).
- */
 import type { InboxChip } from '../utils/inboxRows'
 import type { InboxRow } from '../utils/inboxRows'
 import { INBOX_CHIPS } from '../utils/inboxRows'
@@ -26,7 +21,8 @@ import { watch } from 'vue'
 /** What a thing left open or in doubt would be settled as, or started as, once confirmed. */
 export type Settling = 'done' | 'dropped' | 'holds' | 'task' | 'work'
 
-/** A thing that left the list while it was selected, and what became of it; whether it was a law proposal. */
+// A thing that left the list while it was selected, and what became of it;
+// whether it was a law proposal.
 type Gone = {
   readonly words: string
   readonly name: string
@@ -36,7 +32,8 @@ type Gone = {
   readonly isOwnWrite: boolean
 }
 
-/** The row that takes the place of a thing that went: the next one that is still there, else the one before. */
+// The row that takes the place of a thing that went: the next one that is still
+// there, else the one before.
 function neighbourOf(
   name: string,
   rowsBefore: readonly InboxRow[],
@@ -63,17 +60,17 @@ function neighbourOf(
 
 const { copied, failed, copy } = useCopy()
 
-/** What `y` copied, for a moment; and that the browser refused it, for a few seconds. */
+/** What was last copied, for a moment; and that the browser refused it, for a few seconds. */
 export { copied, failed as copyFailed }
 
-/** Every row of the Inbox: the groups in order. */
+// Every row of the Inbox: the groups in order.
 const allRows = computed(() => {
   return siteFacts.value ? inboxRows(siteFacts.value, nowMs.value) : []
 })
 
 /** The chip the Inbox is narrowed by; none for all. */
 export const activeChip = computed(() => {
-  // The cast holds because only setChip sets the chip, with a chip of this list
+  // The cast holds because the chip is only ever set to a chip of this list
   return (filters.inbox?.chip ?? '') as InboxChip
 })
 
@@ -159,7 +156,7 @@ const cursor = rowCursor({
 
 const { indexOfCurrent } = cursor
 
-/** `moveBy`: the next row, or the one before. `moveByGroup`: the first row of the next group, or of the one before. */
+/** The next row, or the one before; and the first row of the next group, or of the one before. */
 export const { moveBy, moveByGroup } = cursor
 
 /** The next row that waits on the owner, after the selected one and round to the top. */
@@ -187,7 +184,7 @@ export function setWords(typed: string): void {
   filter.words = typed
 }
 
-/** Copies the selected row's name: `Q21`, `LAW-5`, `t-3`. */
+/** Copies the selected row's name: Q21, `LAW-5`, `t-3`. */
 export function copyName(): boolean {
   const row = selectedRow.value
   if (row) {
@@ -204,10 +201,9 @@ watch(selectedName, (name) => {
   }
 })
 
-/**
- * The list never jumps: the selection is a thing, not an index. When the selected thing leaves the data (answered
- * elsewhere, an agent reported), the selection goes to its neighbour and `gone` says what became of it.
- */
+// The list never jumps: the selection is a thing, not an index. When the
+// selected thing leaves the data (answered elsewhere, an agent reported), the
+// selection goes to its neighbour, and what became of it is said.
 watch(allRows, (rows, before) => {
   const was = before.find((row) => {
     return row.name === lastSelectedName

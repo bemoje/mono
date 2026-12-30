@@ -1,8 +1,3 @@
-/**
- * Which gate passes are of a commit. A `gate-passed` says the `tree` the gate passed on, and is of each commit that has
- * that tree, whatever its message, its branch or when it was made. One recorded before that has no tree:
- * ./treelessPasses.ts.
- */
 import type { Commit } from './commits'
 import { GATES } from '../events/writtenEvent'
 import type { Gate } from '../events/writtenEvent'
@@ -13,11 +8,15 @@ import { isTreelessPassOf } from './treelessPasses'
 export type GatePass = Extract<WrittenEvent, { readonly type: 'gate-passed' }>
 
 /**
- * The passes of any of `commits`, oldest first.
- *
- * @param since - ISO; only passes after it.
+ * The passes of any of the given commits, oldest first. A pass says the tree the gate passed on, and is of each commit
+ * that has that tree, whatever its message, its branch or when it was made.
  */
-export function gatePassesOf(commits: readonly Commit[], events: readonly WrittenEvent[], since = ''): GatePass[] {
+export function gatePassesOf(
+  commits: readonly Commit[],
+  events: readonly WrittenEvent[],
+  /** ISO; only passes after it. */
+  since = ''
+): GatePass[] {
   return events.filter((event): event is GatePass => {
     return (
       event.type === 'gate-passed' &&
@@ -29,7 +28,7 @@ export function gatePassesOf(commits: readonly Commit[], events: readonly Writte
   })
 }
 
-/** The newest pass, of any of `commits`, of a gate that runs `gate` or more, after `since` (ISO); none with no such. */
+/** The newest pass of the gate asked for, or of one that runs more, of any of the commits; none with no such. */
 export function lastPassOf(
   commits: readonly Commit[],
   events: readonly WrittenEvent[],
@@ -51,7 +50,7 @@ function isPassOf(pass: GatePass, commit: Commit): boolean {
   return pass.tree === undefined ? isTreelessPassOf(pass, commit) : pass.tree === commit.tree
 }
 
-/** Whether `passed` runs what `asked` runs: a gate runs what the gates before it in `GATES` run. */
+// A gate runs all that the gates listed before it run
 function runsAtLeast(passed: Gate, asked: Gate): boolean {
   return GATES.indexOf(passed) >= GATES.indexOf(asked)
 }

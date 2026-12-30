@@ -1,7 +1,3 @@
-/**
- * Where the pane is scrolled: from its top for another thing or another row, and back where the lists were when a row
- * shown from them closes. With no earlier position (the row came from an address) the cursor row is scrolled into view.
- */
 import { cursorRow } from '../stores/workPaneState'
 import { isOnPaneLists } from '../stores/workPaneState'
 import { nextTick } from 'vue'
@@ -10,7 +6,11 @@ import { selectedName } from '../stores/placeState'
 import { shownRowName } from '../stores/placeState'
 import { watch } from 'vue'
 
-/** Scrolls the element `pane` gives as described above, as the selected thing and the row shown change. */
+/**
+ * Scrolls the element `pane` gives, as the selected thing and the row shown change: from its top for another thing
+ * or another row, and back where the lists were when a row shown from them closes. With no earlier position (the
+ * row came from an address) the cursor row is scrolled into view.
+ */
 export function usePaneScroll(pane: () => HTMLElement | null): void {
   let listsScrollTop: number | undefined
 

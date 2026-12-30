@@ -1,4 +1,3 @@
-/** The keys as the sheet, the hints and the buttons write them: `Ctrl K`, `↓`, `g` `i`, `1` to `9`. */
 import type { ActionOf } from './keyTable'
 import { KEY_ROWS } from './keyTable'
 import type { KeyRow } from './keyTable'
@@ -17,7 +16,7 @@ const KEY_GLYPHS: Readonly<Record<string, string>> = {
   ' ': 'Space',
 }
 
-/** What the sheet draws of a row's keys, as the frame draws them: `Ctrl K`, `g` `i`, `1` to `9`. */
+/** What the sheet draws of a row's keys, as the frame draws them: `Ctrl K`, a cap each for `g i`, `1` to `9`. */
 export function keyLabelsOf(row: KeyRow): KeyLabel[] {
   const labels = row.keys.flatMap((key): KeyLabel[] => {
     return key.chord.split(SEQUENCE_SEPARATOR).map((step) => {
@@ -28,12 +27,15 @@ export function keyLabelsOf(row: KeyRow): KeyLabel[] {
   return row.range && first && last ? [first, { text: 'to' }, last] : labels
 }
 
-/** How a text writes the key of an action of a scope: `y`, `Shift Alt Home`, `g i`; none for no key. */
+/** How a text writes the key of an action of a scope: `Shift Alt Home`, `g i`; none for no key. */
 export function keyLabelOf<Scope extends KeyScope>(scope: Scope, action: ActionOf<Scope>): string {
   return keyCapsOf(scope, action).join(' ')
 }
 
-/** The key caps a hint or a button draws for an action of a scope: `Shift Alt Home`, or `g` and `i`; none for no key. */
+/**
+ * The key caps a hint or a button draws for an action of a scope: `Shift Alt Home`, or one for each key of `g i`;
+ * none for no key.
+ */
 export function keyCapsOf<Scope extends KeyScope>(scope: Scope, action: ActionOf<Scope>): string[] {
   const rows: readonly KeyRow[] = KEY_ROWS
   const key = rows

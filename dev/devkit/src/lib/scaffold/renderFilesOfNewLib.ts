@@ -12,8 +12,8 @@ import { renderTsupConfigOfNewLib } from './renderTsupConfigOfNewLib'
 import upath from 'upath'
 
 /**
- * The files of a new lib in the libs folder, each by its path from the repo root, and tsconfig.paths.json with the path
- * of the lib in it. The lib is named as it is published: in the scope of the libs that are there (`getLibsScope`).
+ * The files of a new lib in the libs folder, each by its path from the repo root, and the compiler config of the paths
+ * with the path of the lib in it. The lib is named as it is published: in the scope of the libs that are there.
  */
 export function renderFilesOfNewLib(dirname: string): { name: string; files: [string, string][] } {
   const name = `${getLibsScope()}/${dirname}`

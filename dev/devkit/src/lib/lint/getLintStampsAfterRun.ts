@@ -6,12 +6,11 @@ import type { LintStamps } from './LintStamps'
  * stamp as it is on disk after the fixes, unless a fix changed another of its dependencies, or a global file: then it
  * was linted against what is no longer there. A file that is not there any more is left out, and so is one with a
  * message, which is linted again by the next run.
- *
- * @param after - The stamps made from the files as they are after the run.
- * @param stored - The stamps the run started from (`LintCache`).
  */
 export function getLintStampsAfterRun(
+  /** The stamps made from the files as they are after the run. */
   after: LintStamps,
+  /** The stamps the run started from. */
   stored: Readonly<Record<string, string>>,
   run: LintRun
 ): Record<string, string> {

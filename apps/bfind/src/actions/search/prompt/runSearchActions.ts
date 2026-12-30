@@ -5,10 +5,10 @@ import { isWindows } from '@bemoje/os/isWindows'
 import { openInEditor } from './openInEditor'
 import { openWithDefaultApp } from './openWithDefaultApp'
 
-/** What was selected in the prompt of the search: the files, and the words of the command line that finds them. */
+// The files selected in the prompt, and the command line that finds them
 type Selection = { fspaths: string[]; commandLine: string[] }
 
-/** What each action does. They are done in this order, in whichever order they are chosen. */
+// Actions are done in this order, in whichever order they are chosen
 const RUNNERS: Record<SearchAction, (selection: Selection) => Promise<void> | void> = {
   print: printPaths,
   copyPaths,
@@ -54,16 +54,17 @@ async function copyCommand({ commandLine }: Selection): Promise<void> {
 }
 
 async function copyToClipboard(text: string, what: string): Promise<void> {
-  // Imported where it runs: the bundle is CommonJS, and its interop with this ES module misses the default export
+  // Imported where it runs: the bundle is CommonJS, and its interop with this
+  // ES module misses the default export
   await (await import('clipboardy')).default.write(text)
   console.log(colors.dim(`Copied ${what} to the clipboard.`))
 }
 
-/** A word as a shell reads it as one: in single quotes, unless it has nothing the shell would read otherwise. */
 function quoteForShell(word: string): string {
   if (/^[\w./:@%+=,-]+$/.test(word)) {
     return word
   }
-  // PowerShell doubles a single quote in single quotes, and a POSIX shell ends the quotes around it
+  // PowerShell doubles a single quote in single quotes, and a POSIX shell ends
+  // the quotes around it
   return `'${word.replaceAll("'", isWindows() ? "''" : "'\\''")}'`
 }

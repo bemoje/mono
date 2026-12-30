@@ -27,7 +27,8 @@ export function dirpathsOfPATH(
   return [...new Set(dirpaths)]
 }
 
-/** The directory as written on disk, with forward slashes, or none where there is no directory to read. */
+// Cased as on disk, with forward slashes. Empty where there is no directory to
+// read
 function resolveDirpath(dirpath: string, onUnresolvable: (error: Error) => void): string[] {
   try {
     return fs.statSync(dirpath).isDirectory() ? [upath.toUnix(fs.realpathSync.native(dirpath))] : []

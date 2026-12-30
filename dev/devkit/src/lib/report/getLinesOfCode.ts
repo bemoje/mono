@@ -5,18 +5,18 @@ import { loadRepoIndex } from '../../repo/files/loadRepoIndex'
 import strip from 'strip-comments'
 
 /**
- * Calculates the total lines of code in the workspaces by category, by the tags of repo.config.ts: of the TypeScript
- * of a workspace's source and examples (`ts`, any of `source` and `example`), without temp files and the playground
- * (`temp`, `playground`), the tests (`test`), the examples (`example`, `benchmark`), and the source, the rest. Not by
- * being private: a new lib is private too until it is published, and its code counts.
+ * Calculates the total lines of code in the workspaces by category, by the tags of the repo: of the TypeScript of their
+ * source, tests and examples, without temp files and the playground. The tests are all of the tests folders, helpers
+ * too; the examples take the benchmarks; the source is the rest. Not by being private: a new lib is private too until
+ * it is published, and its code counts.
  *
- * @throws {Error} When the repo has no repo.config.ts, with what it is for.
+ * @throws When the repo has no config for its tags, with what it is for.
  */
 export async function getLinesOfCode(): Promise<
   Record<'source' | 'test' | 'examples' | 'total', { files: number; lines: number }>
 > {
   const index = await loadRepoIndex()
-  const ts = filesTagged(index, 'ts', { or: ['source', 'example'] }, '!temp', '!playground')
+  const ts = filesTagged(index, 'ts', { or: ['source', 'testsFolder', 'example'] }, '!temp', '!playground')
   const has = (file: string, ...names: string[]) => {
     return names.some((name) => {
       return isTagged(index.tags, file, name)
@@ -27,12 +27,12 @@ export async function getLinesOfCode(): Promise<
   }
   const source = countLines(
     ts.filter((file) => {
-      return !has(file, 'test') && !isExample(file)
+      return !has(file, 'testsFolder') && !isExample(file)
     })
   )
   const test = countLines(
     ts.filter((file) => {
-      return has(file, 'test')
+      return has(file, 'testsFolder')
     })
   )
   const examples = countLines(

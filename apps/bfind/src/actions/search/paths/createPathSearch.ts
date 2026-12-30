@@ -12,21 +12,17 @@ import { pathGlobsOf } from './pathGlobs'
 import picomatch from 'picomatch'
 import upath from 'upath'
 
-/** Whether a path is one that a search asks for, by one of its options. */
 type PathMatcher = (fspath: string) => boolean
 
-/**
- * Whether a path has a glob. `casedPath` is all of the path, and `casedBelow` its part below the directory searched,
- * which is all of it without one: both in the case of the search.
- */
+// Takes all of the path, and its part below the directory searched, which is
+// all of it without one: both in the case of the search
 type GlobMatcher = (casedPath: string, casedBelow: string) => boolean
 
 /**
- * Searches the paths of the index in `indexDirpath`, which are in memory: the files whose path has the globs of
- * `filepath` (`pathGlobsOf`), whose name has those of `basename`, of the extensions of `ext` (`extensionsOf`), in the
- * directory of the search. Every path is looked at for every search: nothing is missed, and it takes a few
- * milliseconds for 50 000 paths. Not by the contents of the files (`text`): `ContentSearch` reads the files found
- * here.
+ * Searches the paths of the index in `indexDirpath`, which are in memory: the files whose path has the globs of the
+ * path, whose name has those of the name, of the extensions asked for, in the directory of the search. Every path is
+ * looked at for every search: nothing is missed, and it takes a few milliseconds for 50 000 paths. Not by the
+ * contents of the files: those are read for the files found here.
  */
 export function createPathSearch(config: Config, indexDirpath: string): (options: SearchOptions) => string[] {
   const { caseInsensitive } = config
@@ -39,7 +35,8 @@ export function createPathSearch(config: Config, indexDirpath: string): (options
   return (options) => {
     const { hasEveryWanted, hasAnIgnored } = globMatchersOf(pathGlobsOf(options), caseInsensitive)
     const name = globMatchersOf(basenameGlobsOf(options), caseInsensitive)
-    // A path that has a glob below the directory searched has it in all of it, which is cased already
+    // A path that has a glob below the directory searched has it in all of it,
+    // which is cased already
     const withWanted = hasEveryWanted
       ? fspaths.filter((_, i) => {
           return hasEveryWanted(casedPaths[i], casedPaths[i])
@@ -83,7 +80,6 @@ export function createPathSearch(config: Config, indexDirpath: string): (options
   }
 }
 
-/** Whether a path is not one that the matcher takes. Nothing without a matcher. */
 function not(isMatch: PathMatcher | undefined): PathMatcher | undefined {
   return isMatch
     ? (fspath) => {
@@ -92,10 +88,6 @@ function not(isMatch: PathMatcher | undefined): PathMatcher | undefined {
     : undefined
 }
 
-/**
- * What tells whether a path or a name has every glob wanted, by any of its alternatives, and whether it has one that
- * is ignored. Nothing for a side without globs.
- */
 function globMatchersOf(
   globs: PathGlobs,
   caseInsensitive: boolean
@@ -126,10 +118,9 @@ function globMatchersOf(
   }
 }
 
-/**
- * Whether a path has the glob. A plain one is found anywhere in the part below the directory searched. One with
- * wildcards must match that part to its end, at any depth, or all of the path when it is absolute.
- */
+// A plain glob is found anywhere below the directory searched. One with
+// wildcards must match that part to its end, at any depth, or all of the path
+// when it is absolute
 function matcherOfGlob({ pattern, isPlain }: PathGlob, caseInsensitive: boolean): GlobMatcher {
   if (isPlain) {
     const word = caseInsensitive ? pattern.toLowerCase() : pattern
@@ -144,7 +135,7 @@ function matcherOfGlob({ pattern, isPlain }: PathGlob, caseInsensitive: boolean)
   }
 }
 
-/** Whether a path has one of the extensions, with or without the dot, in any case. Nothing without extensions. */
+// With or without the dot, in any case
 function matcherOfExtensions(exts: string[]): PathMatcher | undefined {
   const wanted = new Set(exts.map(normalizeFileExtension).filter(Boolean))
   return wanted.size
@@ -154,7 +145,7 @@ function matcherOfExtensions(exts: string[]): PathMatcher | undefined {
     : undefined
 }
 
-/** Whether a path is the directory or below it. */
+// Takes the directory itself and what is below it
 function matcherOfDirectory(dirpath: string): PathMatcher {
   // Windows paths ignore case: the drive letter of the cwd can be either
   const cased = (fspath: string) => {

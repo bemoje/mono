@@ -3,7 +3,7 @@ import { getChangedFilesSinceBaseCommit } from './getChangedFilesSinceBaseCommit
 import { getTestsDependentOnFilesOfRepo } from './getTestsDependentOnFilesOfRepo'
 
 /**
- * The tests to run for the changes since the base commit (`getChangedFilesSinceBaseCommit`, `getTestsDependentOnFiles`).
+ * The tests to run for the changes since the base commit.
  *
  * @returns `undefined` when there is no base commit.
  */

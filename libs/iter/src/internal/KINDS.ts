@@ -25,7 +25,7 @@ export const KINDS: { readonly [K in 'array' | 'map' | 'set' | 'object']: Kind }
   set: {
     word: 'a Set',
     pairs: (set: ReadonlySet<unknown>) => {
-      // Not `entries`: a subclass may iterate in an order of its own
+      // Not `Set.prototype.entries`: a subclass may iterate in its own order
       return iteratorOf(set).map(pairOfValue)
     },
     of: (pairs) => {

@@ -7,30 +7,29 @@ import { getWindowsJobHelperOfThisProcess } from './getWindowsJobHelperOfThisPro
 import path from 'node:path'
 import { platform } from './platform'
 
-/** The exit code of a process that Ctrl+C ended on Windows (STATUS_CONTROL_C_EXIT). */
+// STATUS_CONTROL_C_EXIT of Windows
 const EXIT_CODE_OF_CTRL_C = 3_221_225_786
 
 /**
- * Starts the child by `startChild`, an execa call, so that on Windows execa's SIGINT or SIGTERM (`kill()`, `timeout`,
- * `cancelSignal`, `maxBuffer`) asks it to end by a real Ctrl+C from the job helper, as a signal does elsewhere. It is
- * ended at once, as execa does, for another signal, and when it cannot be asked:
+ * Starts the child by `startChild`, an execa call, so that on Windows execa's SIGINT or SIGTERM (a kill, a timeout, a
+ * cancel signal, too much output) asks it to end by a real Ctrl+C from the job helper, as a signal does elsewhere. It
+ * is ended at once, as execa does, for another signal, and when it cannot be asked:
  *
- * - In the console of this process, Ctrl+C would reach this process and the terminal too. A `detached`
- *   one is held by another process (`startChildHeldInHiddenConsoleOnWindows`), and a GUI program has none.
- * - cmd.exe, also of a `.cmd` file or a `shell`, would print `Terminate batch job (Y/N)?` and run on.
+ * - In the console of this process, Ctrl+C would reach this process and the terminal too. A detached one is held by
+ *   another process, and a GUI program has none.
+ * - cmd.exe, also of a `.cmd` file or a shell, would print `Terminate batch job (Y/N)?` and run on.
  * - An msys program (Git's bash and sh, what its usr\bin holds) ignores Ctrl+C of a console that is not its terminal.
- * - The helper is not ready, or found that Ctrl+C is not taken (`startWindowsJobHelper`).
+ * - The helper is not ready, or found that Ctrl+C is not taken.
  *
  * execa binds the kill of the child while it starts it, so that kill is swapped in only for the start. An exit by
  * Ctrl+C after an ask is told as the signal first asked, as execa tells it elsewhere.
- *
- * @param program - The full path of the program that execa starts.
- * @param options - As execa is called with them.
- * @param isMsys - Whether the call runs msys code (`orphansWhatItStarts`): Git's bash or sh, by its launcher.
  */
 export function startChildAskingItToEndByCtrlCOnWindows(
+  /** Its full path: the one execa starts. */
   program: string,
+  /** As execa is called with them. */
   options: Options,
+  /** Whether the call runs msys code, which orphans what it starts: Git's bash or sh, by its launcher. */
   isMsys: boolean,
   startChild: () => ResultPromise
 ): ResultPromise {
@@ -75,7 +74,7 @@ export function startChildAskingItToEndByCtrlCOnWindows(
   const child = subprocess.nodeChildProcess
   started.child = child
   const emit = child.emit as (event: string | symbol, ...args: unknown[]) => boolean
-  // 'close' tells what 'exit' left in exitCode and signalCode
+  // 'close' tells the exit code and the signal that 'exit' left on the child
   child.emit = function (this: ChildProcess, event: string | symbol, ...args: unknown[]) {
     if (event === 'exit' && askedSignal && args[0] === EXIT_CODE_OF_CTRL_C) {
       Object.assign(this, { exitCode: null, signalCode: askedSignal })

@@ -4,13 +4,16 @@ import type { RunContextOf } from '@bemoje/cli/RunContextOf'
 import { lintRepo } from '../lib/lint/lintRepo'
 
 /**
- * `dk eslint`: lints the files whose lint result can have changed, fixing what it can, prints what ESLint reports (with
- * `--debug`, and how many files it linted), and fails on an error.
+ * `dk eslint`: lints the files whose lint result can have changed, fixing what it can, prints what ESLint reports, the
+ * warnings to stderr (with `--debug`, and how many files it linted), and fails on an error alone.
  */
 export async function eslintAction(ctx: RunContextOf<DevkitCommands['eslint']>): Promise<void> {
   const summary = await lintRepo()
-  if (summary.output) {
-    ctx.logger.log(summary.output)
+  if (summary.errors) {
+    ctx.logger.log(summary.errors)
+  }
+  if (summary.warnings) {
+    ctx.logger.warn(summary.warnings)
   }
   if (ctx.opts.debug) {
     ctx.logger.debug(`${summary.linted} of ${summary.files} files linted.`)

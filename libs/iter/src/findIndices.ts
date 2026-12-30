@@ -6,7 +6,7 @@ import { findIndicesInIterable } from './core/findIndicesInIterable'
 import { kindOf } from './internal/kindOf'
 
 /**
- * Every index the predicate holds for, ascending, or `[]`. A hole is visited, as `undefined`. For an array. `findIndices.iterable` and `findIndices.asyncIterable` take those, lazily, one value at a time.
+ * Every index the predicate holds for, ascending, or `[]`. A hole is visited, as `undefined`. For an array. Its forms for an iterable and an async iterable are lazy, one value at a time.
  */
 export function findIndices<T>(
   array: readonly T[],

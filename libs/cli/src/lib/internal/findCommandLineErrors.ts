@@ -17,7 +17,6 @@ export function findCommandLineErrors(cmd: ICommand, line: CommandLine): string[
   return errors.length ? errors : undefined
 }
 
-/** A message for each argument that is required and missing, or that is none of its choices. */
 function argumentErrors(args: Argument[], values: unknown[]): string[] {
   return args.flatMap((argument, index) => {
     const place = `[${index}] ${argument.usage}`
@@ -29,7 +28,6 @@ function argumentErrors(args: Argument[], values: unknown[]): string[] {
   })
 }
 
-/** A message for each option with a value that the command does not have, or whose value is none of its choices. */
 function givenOptionErrors({ values, options, rawNames }: CommandLine): string[] {
   return Object.entries(values).flatMap(([name, value]) => {
     const option = options.find((o) => {
@@ -43,7 +41,7 @@ function givenOptionErrors({ values, options, rawNames }: CommandLine): string[]
   })
 }
 
-/** A message for each required option without a value, unless its value already has an error (`invalid`). */
+// not for one whose value already has an error
 function missingOptionErrors({ values, options, invalid }: CommandLine): string[] {
   return options
     .filter((option) => {
@@ -54,7 +52,7 @@ function missingOptionErrors({ values, options, invalid }: CommandLine): string[
     })
 }
 
-/** A message for the words after the arguments of the command, which takes any number when one is variadic. */
+// a variadic argument takes any number of words
 function unexpectedWordErrors(cmd: ICommand, positionals: string[]): string[] {
   if (
     cmd.arguments.some((argument) => {
@@ -64,7 +62,8 @@ function unexpectedWordErrors(cmd: ICommand, positionals: string[]): string[] {
     return []
   }
   const unexpected = positionals.slice(cmd.arguments.length)
-  // a command with subcommands has no arguments of its own: the words after an unknown name were meant for it
+  // a command with subcommands has no arguments of its own: the words after an
+  // unknown name were meant for it
   const hasSubcommands = Object.keys(cmd.commands).length > 0
   return hasSubcommands
     ? unexpected.slice(0, 1).map((word) => {
@@ -75,12 +74,12 @@ function unexpectedWordErrors(cmd: ICommand, positionals: string[]): string[] {
       })
 }
 
-/** Whether there is no value: none at all, or none of a variadic argument or option. */
+// an empty list is a variadic argument or option without values
 function isEmpty(value: unknown): boolean {
   return value === undefined || (Array.isArray(value) && value.length === 0)
 }
 
-/** What a value is and what it may be, when it has choices and is not of them (not each of them, when variadic). */
+// each value of a variadic one has to be among the choices
 function choiceProblem(value: unknown, choices: string[] | undefined): string | undefined {
   const isAllowed =
     !choices ||

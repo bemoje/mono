@@ -1,4 +1,3 @@
-/** Copying text, with a word for the button to say for a moment afterwards: what was copied, or that it was not. */
 import type { Ref } from 'vue'
 import { ref } from 'vue'
 import { toError } from '@bemoje/fn/toError'
@@ -7,7 +6,7 @@ const COPIED_MS = 1500
 const FAILED_MS = 4000
 
 /**
- * Copies text: `copied` holds it for a moment afterwards, so its button can say so, and `failed` says for a few
+ * Copies text, and says for a moment afterwards what was copied, so that its button can say so, or for a few
  * seconds that the browser refused. A copy that comes meanwhile says its own for as long.
  */
 export function useCopy(): {
@@ -34,7 +33,8 @@ export function useCopy(): {
       try {
         await navigator.clipboard.writeText(text)
       } catch (error) {
-        // The browser refuses with a DOMException: no permission, or the page has no focus
+        // The browser refuses with a DOMException: no permission, or the page
+        // has no focus
         if (!(error instanceof DOMException)) {
           throw toError(error)
         }

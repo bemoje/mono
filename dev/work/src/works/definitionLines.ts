@@ -1,5 +1,3 @@
-/** The lines of a work's definition in its spec, `### Subtask N: <title> (<kind>, <model>)`, and nothing more. */
-
 /** A `### Subtask N: ...` line: its number, and what follows the colon. */
 export type DefinitionLine = { readonly n: number; readonly rest: string }
 
@@ -16,7 +14,7 @@ export function definitionLines(markdown: string): DefinitionLine[] {
   })
 }
 
-/** The lines of a Markdown text that are not of a fenced code block, its fences' own lines left out too. */
+// The lines of the fences themselves are left out too
 function linesOutsideFences(markdown: string): string[] {
   const lines: string[] = []
   let openFence: Fence | undefined
@@ -33,14 +31,14 @@ function linesOutsideFences(markdown: string): string[] {
   return lines
 }
 
-/** The fence a line opens or closes: its character and how many of them, with what follows them on the line. */
 function fenceOf(line: string): (Fence & { readonly rest: string }) | undefined {
   const marker = FENCE_LINE_PATTERN.exec(line)
   const run = marker?.[1]
   return run ? { char: run.charAt(0), length: run.length, rest: marker[2] ?? '' } : undefined
 }
 
-/** Whether a line closes the open fence: the same character, at least as many, and nothing after them. */
+// As Markdown has it: closed by the same character, at least as many of them,
+// with nothing after them
 function closesFence(line: string, open: Fence): boolean {
   const marker = fenceOf(line)
   return marker !== undefined && marker.char === open.char && marker.length >= open.length && !marker.rest.trim()

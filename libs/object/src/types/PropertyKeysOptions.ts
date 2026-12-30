@@ -1,4 +1,4 @@
-/** Which keys `propertyKeysOf` gives. */
+/** Which of the property keys of an object are given. */
 export type PropertyKeysOptions = {
   /** Only string keys or only symbol keys; both when left out. */
   type?: 'string' | 'symbol'

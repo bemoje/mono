@@ -9,18 +9,16 @@ import { dismissOrClose } from '../stores/writeState'
 import { isAnyWriteUnderWay } from '../stores/writeState'
 import { useKeys } from '../composables/useKeys'
 
-/**
- * What the forms in the pane share (a law, an event): the head, the refusal or the Not live banner, the footer with
- * the one key that sends. While a write is under way nothing is sent twice and Esc waits; Esc dismisses a refusal
- * first, then closes the form and keeps the draft; Cancel closes it and drops the draft.
- */
+// While a write is under way nothing is sent twice and Esc waits; Esc dismisses
+// a refusal first, then closes the form and keeps the draft; Cancel closes it
+// and drops the draft.
 const props = defineProps<{
   title: string
-  /** Says more of the form, after its title: `on`, `numbers are never reused`. */
+  /** Says more of the form, after its title: "on", "numbers are never reused". */
   subtitle: string
   /** The send button's words: `Make LAW-6`. */
   sendLabel: string
-  /** Its words while its write is under way: `Making`. */
+  /** Its words while its write is under way: "Making". */
   sendingLabel: string
   /** Whether what is filled in is enough to send. */
   canSend: boolean
@@ -44,7 +42,8 @@ useKeys('form', {
   },
 })
 
-/** Esc in the list's filter field is the filter's, though the form was opened after it. */
+// Esc in the list's filter field is the filter's, though the form was opened
+// after it.
 useKeys(
   'form',
   {

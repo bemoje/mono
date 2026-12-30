@@ -1,20 +1,20 @@
-/**
- * The table `agent_dids`: what each agent did, one row for each time a tool call of it ended (the `did` of its row of
- * `live`, ./liveTable.ts, which keeps only the newest). The newest `DIDS_KEPT_PER_AGENT` of an agent are kept: the list
- * of one long run (a call every few seconds) stays as large as the site can show at once, and what the site is sent
- * with every change stays small. They go with the agent's row of `live`, a week after it was last written.
- */
 import type { AgentActivity } from '../agents/agentActivity'
 import { databaseExists } from './database'
 import { withDatabase } from './database'
 
-/** The most of an agent's earlier doings that are kept. */
+// The most of an agent's earlier doings that are kept: the list of one long run
+// (a call every few seconds) stays as large as the site can show at once, and
+// what the site is sent with every change stays small
 const DIDS_KEPT_PER_AGENT = 100
 
 /** What an agent did, and when. */
 export type AgentDid = NonNullable<AgentActivity['did']>
 
-/** Saves what an agent did, and deletes the doings it did before the newest `DIDS_KEPT_PER_AGENT`. */
+/**
+ * Saves what an agent did, one row for each time a tool call of it ended, and
+ * deletes all but its newest doings. They are deleted with the agent's
+ * activity, a week after it was last written.
+ */
 export function saveAgentDid(
   mainCheckout: string,
   saved: { readonly agent: string; readonly did: AgentDid }

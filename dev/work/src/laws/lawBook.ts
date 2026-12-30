@@ -1,8 +1,3 @@
-/**
- * The law book: what a law is, and which laws stand. The laws of a repository are a `LawBook`, given to the code that
- * shows, checks and reminds of them: no law is written in that code.
- */
-
 /** A situation a law holds in. */
 export type Situation = {
   /** What the situation covers. */
@@ -19,9 +14,9 @@ export type Law = {
   readonly number: number
   /** The rule, in one sentence. */
   readonly law: string
-  /** The situations it holds in, each a key of the book's `whens`. At least one. */
+  /** The situations it holds in, each named as a situation of the book. At least one. */
   readonly when: readonly { readonly when: string; readonly reason: string; readonly check: string }[]
-  /** The situations it does not hold in, though a `when` matches. */
+  /** The situations it does not hold in, though one it holds in matches. */
   readonly unless: readonly { readonly when: string; readonly reason?: string }[]
   readonly severity: LawSeverity
   /** What a breach breaks and where to go to mend it. */
@@ -37,7 +32,10 @@ export type Law = {
 /** A law as the owner writes it: its number and the date it is made are given when it is added. */
 export type LawDraft = Omit<Law, 'number' | 'made' | 'repealed'>
 
-/** The laws of a repository, and the situations they name. */
+/**
+ * The laws of a repository, and the situations they name. It is given to the code that shows, checks and reminds of
+ * them: no law is written in that code.
+ */
 export type LawBook = {
   readonly laws: readonly Law[]
   readonly whens: Readonly<Record<string, Situation>>

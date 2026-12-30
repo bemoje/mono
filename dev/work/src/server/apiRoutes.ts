@@ -1,7 +1,3 @@
-/**
- * What the site asks of the server: the work, the texts it names, and what the owner does on the site. Every write
- * is the owner's: an event the site records is written by `owner`, and goes through the same check as any other.
- */
 import type { LawBook } from '../laws/lawBook'
 import type { IsAlive } from '../gates/gateRuns'
 import type { RunGit } from '../git/runGit'
@@ -64,11 +60,11 @@ type ApiContext = {
   readonly mainCheckout: string
   readonly run: RunGit
   readonly now: number
-  /** Whether a gate's process is alive; by default it is looked at. */
+  // Whether a gate's process is alive; by default it is looked at
   readonly isAlive?: IsAlive
 }
 type Fields = Readonly<Record<string, unknown>>
-/** A route is given a POST's body, or a GET's query, as its fields. */
+// A route is given a POST's body, or a GET's query, as its fields
 type Route = (body: Fields, context: ApiContext) => unknown
 
 const OK = 200
@@ -76,12 +72,12 @@ const BAD_REQUEST = 400
 const NOT_FOUND = 404
 const CONFLICT = 409
 
-/** The day of a time in milliseconds, as an ISO date (UTC). */
+// The day of a time in milliseconds, as an ISO date (UTC)
 function dayOfTime(now: number): string {
   return dayOf(new Date(now).toISOString())
 }
 
-/** A field of a body that has to be a text. Throws when it is none. */
+// A field of a body that has to be a text. Throws when it is none
 function requiredText(body: Fields, field: string): string {
   const value = body[field]
   if (typeof value !== 'string' || !value.trim()) {
@@ -90,7 +86,7 @@ function requiredText(body: Fields, field: string): string {
   return value
 }
 
-/** A field of a body that has to be the number of a law. Throws when it is none. */
+// A field of a body that has to be the number of a law. Throws when it is none
 function requiredLawNumber(body: Fields): number {
   if (!Number.isInteger(body.number)) {
     throw new TypeError('number is not the number of a law')
@@ -98,7 +94,8 @@ function requiredLawNumber(body: Fields): number {
   return Number(body.number)
 }
 
-/** The owner answers a question on the site: `Q12`, and the answer in their words. */
+// The owner answers a question on the site: by its name (`'Q12'`), and the
+// answer in their words
 function answerQuestion(body: Fields, context: ApiContext): unknown {
   const [name, answer] = [requiredText(body, 'question'), requiredText(body, 'answer')]
   const asked = requireOpenQuestion(readEvents(context.mainCheckout), name)
@@ -113,7 +110,8 @@ function answerQuestion(body: Fields, context: ApiContext): unknown {
   )
 }
 
-/** The question `name` names (`Q12`), open. Throws when none has its number, or it is settled already. */
+// The question of that name, open. Throws when none has its number, or it is
+// settled already
 function requireOpenQuestion(events: readonly WrittenEvent[], name: string): WrittenEvent {
   const number = questionNumberOfName(name)
   const asked = number === undefined ? undefined : findQuestion(events, number)
@@ -126,10 +124,9 @@ function requireOpenQuestion(events: readonly WrittenEvent[], name: string): Wri
   return asked.event
 }
 
-/**
- * The check of a `settled` the owner records, as done or dropped: a question is answered (`answerQuestion`). It
- * throws unless the thing it names is still open when it is written.
- */
+// The check of a thing the owner settles as done or dropped: a question is
+// answered instead. It throws unless the thing it names is still open when it
+// is written
 function settlementCheck(fields: Fields, context: ApiContext): (held: readonly WrittenEvent[]) => void {
   if (fields.how !== 'done' && fields.how !== 'dropped') {
     throw new Error('settled: how is done or dropped; a question is answered')
@@ -151,10 +148,8 @@ function settlementCheck(fields: Fields, context: ApiContext): (held: readonly W
   }
 }
 
-/**
- * The owner records an event on the site: its type and its fields, and the open work or the open task it belongs to by
- * any name, never both.
- */
+// The owner records an event on the site: its type and its fields, and the open
+// work or the open task it belongs to by any name, never both
 function recordOwnerEvent(body: Fields, context: ApiContext): unknown {
   // Who wrote it and a question's number are never the site's to say
   const { work, task, by: _by, q: _q, ...fields } = body
@@ -179,12 +174,9 @@ function recordOwnerEvent(body: Fields, context: ApiContext): unknown {
   return appendEvents(context.mainCheckout, [event], { ...(check ? { check } : {}) })
 }
 
-/**
- * The handle of the one of `items`, open or closed, that `word` names, so that a close of one closed is refused as
- * settled; else of the one open it names.
- *
- * @throws {Error} When it names no open one, or several.
- */
+// The handle of the one of `items`, open or closed, that `word` names, so that
+// a close of one closed is refused as settled; else of the one open it names.
+// Throws when it names no open one, or several
 function handleNamedBy<Item extends WorkOrTask>(
   items: readonly Item[],
   word: string,
@@ -194,12 +186,13 @@ function handleNamedBy<Item extends WorkOrTask>(
   return only && others.length === 0 ? only.handle : requireOneOpen(items, word).handle
 }
 
-/** What a work's command records the owner's write with: it reads every event, so it is made only for that write. */
+// What a work's command records the owner's write with: it reads every event,
+// so it is made only for that write
 function ownerRecordingContext(context: ApiContext): RecordingContext {
   return { mainCheckout: context.mainCheckout, events: readEvents(context.mainCheckout), by: 'owner' }
 }
 
-/** The outcome a body asks for. Throws when it is none of `CLOSE_OUTCOMES`. */
+// The outcome a body asks for. Throws when it is none a close may have
 function requiredOutcome(body: Fields): CloseOutcome {
   const asked = requiredText(body, 'outcome')
   const outcome = CLOSE_OUTCOMES.find((one) => {
@@ -211,7 +204,8 @@ function requiredOutcome(body: Fields): CloseOutcome {
   return outcome
 }
 
-/** Closes a work, done or given up: answered with the work where its folder is now. The owner decides at any stage. */
+// Closes a work, done or given up: answered with the work where its folder is
+// now. The owner decides at any stage
 function closeWorkForOwner(body: Fields, context: ApiContext): unknown {
   const outcome = requiredOutcome(body)
   const events = readEvents(context.mainCheckout)
@@ -219,10 +213,9 @@ function closeWorkForOwner(body: Fields, context: ApiContext): unknown {
   return closeWorkOrTask(ownerRecordingContext(context), { name: handle, outcome })
 }
 
-/**
- * Closes a task, done or given up: answered with the task where its folder is now. As done it is refused as the
- * command is, while an agent of it runs or its newest commit has no gate pass; as given up it closes anyway.
- */
+// Closes a task, done or given up: answered with the task where its folder is
+// now. As done it is refused as the command is, while an agent of it runs or
+// its newest commit has no gate pass; as given up it closes anyway
 function closeTaskForOwner(body: Fields, context: ApiContext): unknown {
   const outcome = requiredOutcome(body)
   const handle = handleNamedBy(
@@ -238,17 +231,17 @@ function closeTaskForOwner(body: Fields, context: ApiContext): unknown {
   return closeWorkOrTask(recording, { name: handle, outcome })
 }
 
-/** What the site gives back of a law change: the book saved, and why its event was not recorded when it was not. */
 /** What a write of the law book answers: the book as saved, and why its note was not recorded when it was not. */
 export type SavedBook = { readonly book: LawBook; readonly eventFailed?: string }
 
-/** The site's writes of the law book, one after another: each changes the book the one before saved. */
+// The site's writes of the law book, one after another: each changes the book
+// the one before saved
 let lawBookWriteQueue: Promise<unknown> = Promise.resolve()
 
-/**
- * Saves the law book as the owner changed it, with the laws as text, then records a note of the owner's that says
- * what changed (`said`), so the timeline and a running session learn of it. The book stays saved when the note fails.
- */
+// Saves the law book as the owner changed it, with the laws as text, then
+// records a note of the owner's that says what changed (`said`), so the
+// timeline and a running session learn of it. The book stays saved when the
+// note fails
 function queueLawBookChange(
   context: ApiContext,
   change: (book: LawBook) => LawBook,
@@ -278,7 +271,8 @@ async function saveLawBookAndNote(
   }
 }
 
-/** The book as `change` makes it of the one saved; a change of a repealed law is refused as settled already. */
+// The book as `change` makes it of the one saved; a change of a repealed law is
+// refused as settled already
 function changedBookOrRefused(context: ApiContext, change: (book: LawBook) => LawBook): LawBook {
   try {
     return change(readLawBook(context.mainCheckout))
@@ -293,7 +287,8 @@ function changedBookOrRefused(context: ApiContext, change: (book: LawBook) => La
   }
 }
 
-/** What settled a repealed law: the note the site recorded of its repeal, or the book's date. */
+// What settled a repealed law: the note the site recorded of its repeal, or the
+// book's date
 function repealOf(context: ApiContext, { number, repealed }: RepealedLawError): Settlement {
   const note = readEvents(context.mainCheckout).findLast((event) => {
     return event.type === 'note' && event.text === repealNoteText(number, repealed.why)
@@ -306,7 +301,7 @@ const repealNoteText = (number: number, why: string) => {
   return `LAW-${number} repealed: ${why}`
 }
 
-/** The sentence of the law `number` of a book that has it. */
+// The sentence of the law `number` of a book that has it
 function sentenceOf(book: LawBook, number: number): string {
   // The book was saved with it
   return book.laws.find((one) => {
@@ -314,7 +309,7 @@ function sentenceOf(book: LawBook, number: number): string {
   })!.law
 }
 
-/** The owner makes a law of a draft: its number is one more than the highest. */
+// The owner makes a law of a draft: its number is one more than the highest
 function newLaw(body: Fields, context: ApiContext): Promise<SavedBook> {
   return queueLawBookChange(
     context,
@@ -328,7 +323,7 @@ function newLaw(body: Fields, context: ApiContext): Promise<SavedBook> {
   )
 }
 
-/** The owner says a standing law anew. */
+// The owner says a standing law anew
 function changeLaw(body: Fields, context: ApiContext): Promise<SavedBook> {
   const number = requiredLawNumber(body)
   return queueLawBookChange(
@@ -344,7 +339,7 @@ function changeLaw(body: Fields, context: ApiContext): Promise<SavedBook> {
   )
 }
 
-/** The owner repeals a standing law, and says why. */
+// The owner repeals a standing law, and says why
 function repealLaw(body: Fields, context: ApiContext): Promise<SavedBook> {
   const [number, why] = [requiredLawNumber(body), requiredText(body, 'why')]
   return queueLawBookChange(
@@ -358,7 +353,7 @@ function repealLaw(body: Fields, context: ApiContext): Promise<SavedBook> {
   )
 }
 
-/** The owner describes a situation a law may hold in, or describes it anew. */
+// The owner describes a situation a law may hold in, or describes it anew
 function describeSituation(body: Fields, context: ApiContext): Promise<SavedBook> {
   const [name, what, seenBy] = [
     requiredText(body, 'name'),
@@ -403,9 +398,12 @@ const ROUTES: Readonly<Record<string, Route>> = {
 }
 
 /**
- * Answers a request to the API. What the owner asked for that cannot be done (a field missing, a law that is none)
- * is a 400 with the reason, never a throw; what is settled already, a 409 that says by what. After a write the status
- * file is written again, so a session that starts next prints what the owner did.
+ * Answers a request to the API. What the owner asked for that cannot be done (a
+ * field missing, a law that is none) is a 400 with the reason, never a throw;
+ * what is settled already, a 409 that says by what. After a write the status
+ * file is written again, so a session that starts next prints what the owner
+ * did. Every write is the owner's: an event the site records is written as the
+ * owner's, and goes through the same check as any other.
  */
 export async function answerApiRequest(
   request: ApiRequest,
@@ -440,7 +438,8 @@ export async function answerApiRequest(
   }
 }
 
-/** Writes the status file after a write, which is made whatever comes of this: the answer says the write. */
+// Writes the status file after a write, which is made whatever comes of this:
+// the answer says the write
 function writeStatusAfterWrite(mainCheckout: string, run: RunGit): void {
   try {
     refreshStatus(mainCheckout, run)

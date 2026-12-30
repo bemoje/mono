@@ -1,7 +1,7 @@
 import type { IgnorePredicate } from './IgnorePredicate'
 
 /**
- * Options of functionSpy.
+ * What changes how a function is spied on.
  */
 export interface FunctionSpyOptions<T, Data> {
   /**

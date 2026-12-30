@@ -2,7 +2,7 @@ import type { FormatTableColors } from './FormatTableColors'
 import type { CellValue } from '../internal/CellValue'
 
 /**
- * Options for @see formatTable
+ * How a table is formatted for the terminal.
  */
 export interface FormatTableOptions {
   /**

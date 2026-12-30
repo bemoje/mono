@@ -1,8 +1,4 @@
 <script setup lang="ts">
-/**
- * The head of a work or a task in the pane: its name, title, state and what the owner does with it; a work's subtasks
- * done, stage and what it owes next; a task's why it cannot close yet.
- */
 import KeyCap from './KeyCap.vue'
 import type { SiteWorkOrTask } from '../../../src/server/siteFacts'
 import { computed } from 'vue'
@@ -43,7 +39,6 @@ const stage = computed(() => {
   }
 })
 
-/** Why an open task may not close as done yet. */
 const closeRefusal = computed(() => {
   const task = props.item
   return task.kind === 'task' && !task.closed ? task.closeRefusal : undefined

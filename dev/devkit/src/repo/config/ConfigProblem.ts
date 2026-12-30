@@ -6,7 +6,7 @@
 export interface ConfigProblem {
   /** The file, as a path from the repo root. */
   file: string
-  /** The key in the file, with dots: 'devkit.build.copy'. */
+  /** The key in the file, with a dot between a key and one inside it. */
   key: string
   /** One line to print as a warning: it names the file, the key, and what is unknown or what was expected. */
   message: string

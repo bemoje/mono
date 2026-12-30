@@ -1,6 +1,6 @@
-/** How an app is built: the `devkit.build` field of its package.json, with the defaults for what it does not set. */
+/** How an app is built: what its package.json sets for that, with the defaults for what it does not set. */
 export interface AppBuildOptions {
-  /** The app's dependencies go into the bundle too, all but `external`. Default: false, every dependency stays out. */
+  /** The app's dependencies go into the bundle too, all but the external ones. Default: false, all stay out. */
   bundleDependencies: boolean
   /** Dependencies that stay outside the bundle, and that the published package lists. */
   external: string[]

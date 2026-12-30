@@ -4,10 +4,12 @@ import { toError } from '@bemoje/fn/toError'
 
 /**
  * The JSON of a file, or undefined when the file is not there. Throws a SyntaxError when it is not JSON.
- *
- * @param read - How the file is read: by default as UTF-8 from disk.
  */
-export function readJsonIfThere(file: string, read: (file: string) => string = readText): unknown {
+export function readJsonIfThere(
+  file: string,
+  /** How the file is read: by default as UTF-8 from disk. */
+  read: (file: string) => string = readText
+): unknown {
   let text: string
   try {
     text = read(file)

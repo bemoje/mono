@@ -1,4 +1,4 @@
-# Before a push: precommit with the install, the READMEs, knip, the dead files, the platform check and the unwritten tests.
+# Before a push: precommit with the install, the examples, the READMEs, knip, the dead files, the platform check and the unwritten tests.
 set -euo pipefail
 source "$(dirname "$0")/flags.sh" "$@"
 
@@ -7,6 +7,7 @@ held yarn dk run $debug \
   cleanup \
   missing-dependencies \
   constraints \
+  'run-examples --since-push' \
   readme \
   eslint \
   prettier

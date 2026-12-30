@@ -1,14 +1,14 @@
 import { braceOfFolders } from './braceOfFolders'
 
 /**
- * A glob of a tag with each placeholder (`<lib>`) made one glob of its folders: `{libs/a,libs/b}/src/**`.
+ * A glob of a tag with each placeholder (`<lib>`) made one glob of its folders, in braces.
  *
- * @param onUnknown - Called with each placeholder, as written, that is not known.
  * @returns Undefined when a placeholder is not known or has no folder.
  */
 export function expandTagGlob(
   glob: string,
   placeholders: Readonly<Record<string, readonly string[]>>,
+  /** Called with each placeholder, as written, that is not known. */
   onUnknown: (written: string) => void = () => {}
 ): string | undefined {
   let isEmpty = false

@@ -20,6 +20,7 @@ import { getWorkspaceDependencyClosure } from '../../repo/workspaces/getWorkspac
 import { getWorkspaces } from '../../repo/workspaces/getWorkspaces'
 import { hasExtnamePrefix } from '../../repo/files/hasExtnamePrefix'
 import { hashOfFile } from '../../repo/files/hashOfFile'
+import { isExampleFile } from '../../repo/files/isExampleFile'
 import { isVersionRaised } from './isVersionRaised'
 import { readChangesets } from './readChangesets'
 import { readSeenMarks } from './readSeenMarks'
@@ -35,44 +36,44 @@ const ORDER: ChangesetVerdict[] = [
   'ok: seen',
 ]
 const EMPTY_TREE = '4b825dc642cb6eb9a060e54bf8d69288fbee4904'
-// What a build reads of a workspace's folder besides src and package.json. An app's build settings can name more files,
-// which are published as they are (devkit.build.copy).
+// What a build reads of a workspace's folder besides its source and manifest.
+// An app's build settings can name more files, which are published as they are.
 const BUILD_FILES = [repo.workspace.readme, repo.workspace.tsconfig, repo.workspace.tsupConfig]
-// The fields of the root package.json that the builds read. The node range of `engines` goes into the published
-// package.json of every lib.
+// The fields of the root package.json that the builds read. The node range of
+// its engines goes into the published package.json of every lib.
 const SHARED_ROOT_FIELDS = ['dependencies', 'devDependencies', 'repository', 'author', 'license', 'engines']
 
 /**
  * Tells, for every published workspace of the repo (a lib or an app that is not private), whether it has
  * something unreleased and whether a changeset or a version bumped by hand accounts for it.
  *
- * Unreleased is what its build reads and that differs from the commit of its last release (`findReleaseCommit`: a
- * commit that added it or lowered its version is none), or all of it when it was never released: the files of its
- * src folder that are published (not tests, example files, benchmarks and temp files), its README.md, tsconfig.json and
- * tsup.config.ts, the files its build settings publish as they are (`devkit.build.copy`), the
- * fields of its package.json that reach the published one (`getPackageJsonPublishedFields`, the version apart) and its
- * build settings (`devkit.build`, `Workspace.buildOptions`). And of an app, of every lib it carries in its bundle, the src
- * files and the dependencies, less the files that a mark of the lib covers. A lib carries no other lib: a change in a
- * lib that other libs depend on reaches them through the range of their dependency.
+ * Unreleased is what its build reads and that differs from the commit of its last release (a commit that added it or
+ * lowered its version is none), or all of it when it was never released: the files of its source folder that are
+ * published (not benchmarks and temp files), the example files of a lib, which its build writes into its declaration,
+ * its readme, compiler and bundler configs, the files its build settings publish as they are, the fields of its
+ * package.json that reach the published one (the version apart) and its build settings. And of an app, of every lib it
+ * carries in its bundle, the source files and the dependencies, less the files that a mark of the lib covers. A lib
+ * carries no other lib: a change in a lib that other libs depend on reaches them through the range of their dependency.
  *
  * It never throws for what the build settings say: what cannot be read of them is left out, as the build leaves it out,
- * and is among the `problems`.
+ * and is among the problems.
  *
  * - `NEEDS A CHANGESET`: something unreleased, and no changeset names it.
  * - `ok: changeset`: a changeset names it.
  * - `ok: bumped by hand`: its version in package.json is higher than the committed one. A lowered one is no bump, and
  *   neither is one where either of the two is missing or not valid semver.
  * - `ok: seen`: only files changed, and each is named in a mark of `changeset seen` with the content it has now, made
- *   against the release it is at (`getSeenWhy`). A mark never counts for a changeset or a bump by hand.
+ *   against the release it is at. A mark never counts for a changeset or a bump by hand.
  * - `DOUBLE BUMP`: bumped by hand and still named in a changeset that was written before the bump, so that
  *   `changeset version` would bump it once more.
  *
- * A changeset that names a private workspace is never applied by `changeset version`: each such name is in
- * `privateNamed`. One that names no workspace makes it throw: each such name is in `unknownNamed`.
- *
- * @param options.sharedBuildFiles - What every build reads besides the workspaces, as paths from the repo root.
+ * A changeset that names a private workspace is never applied by `changeset version`, and one that names no
+ * workspace makes it throw: the status lists both kinds of name.
  */
-export function getChangesetStatus(options: { sharedBuildFiles: string[] }): ChangesetStatus {
+export function getChangesetStatus(options: {
+  /** What every build reads besides the workspaces, as paths from the repo root. */
+  sharedBuildFiles: string[]
+}): ChangesetStatus {
   const root = getRepoRootDirpath()
   const git = (...args: string[]) => {
     return runProgramSync('git', args, { cwd: root }).stdout
@@ -135,6 +136,7 @@ export function getChangesetStatus(options: { sharedBuildFiles: string[] }): Cha
       return `${ws.srcDir}/`
     }
     const srcDirs = [workspace, ...bundledLibs].map(srcDirOf)
+    const examplesDir = `${workspace.examplesDir}/`
     const buildOptions = workspace.buildOptions
     problems.push(...buildOptions.problems)
     const buildFiles = [...BUILD_FILES, ...buildOptions.options.copy].map((file) => {
@@ -152,6 +154,7 @@ export function getChangesetStatus(options: { sharedBuildFiles: string[] }): Cha
           versionCommit || EMPTY_TREE,
           '--',
           ...srcDirs,
+          examplesDir,
           ...buildFiles,
           ...bundledPackageJsons
         )
@@ -172,8 +175,9 @@ export function getChangesetStatus(options: { sharedBuildFiles: string[] }): Cha
       })
       const releases = { app: versionCommit, lib: releasedAt[lib.name] }
       const files = unseenFilesOf(changedOfLib, { marks: seenMarks[lib.name] ?? [], releases, git }).length
-      // A carried lib's dependencies become the app's own when it is published. A lib that was not there at the
-      // release is new as a whole, and its src files already count.
+      // A carried lib's dependencies become the app's own when it is published.
+      // A lib that was not there at the release is new as a whole, and its
+      // source files already count.
       const before =
         versionCommit && changed.includes(lib.packageJsonPath) ? packageJsonAt(versionCommit, lib.path) : undefined
       const dependencies =
@@ -187,16 +191,20 @@ export function getChangesetStatus(options: { sharedBuildFiles: string[] }): Cha
     const ownSrc = changedSrc.filter((file) => {
       return file.startsWith(srcDirs[0])
     })
+    const ownExamples = changed.filter((file) => {
+      return file.startsWith(examplesDir) && isExampleFile(file)
+    })
     const ownFilesFromRoot = changed.filter((file) => {
       return buildFiles.includes(file)
     })
     return {
       versionCommit,
       ownSrc,
+      ownExamples,
       ownFiles: ownFilesFromRoot.map((file) => {
         return file.slice(dir.length + 1)
       }),
-      changedFiles: [...ownSrc, ...ownFilesFromRoot],
+      changedFiles: [...ownSrc, ...ownExamples, ...ownFilesFromRoot],
       packageFields: released
         ? changedFields(builtFields(workspace.origin, released), builtFields(workspace.origin, pkg))
         : [],
@@ -246,9 +254,7 @@ export function getChangesetStatus(options: { sharedBuildFiles: string[] }): Cha
       bundleOnly: isBundledChanged && (!own || ownSeen !== undefined),
     })
   }
-  rows.sort((a, b) => {
-    return ORDER.indexOf(a.verdict) - ORDER.indexOf(b.verdict) || (a.name < b.name ? -1 : 1)
-  })
+  rows.sort(byVerdictThenName)
 
   // What every build reads: since the last release of any lib or app
   // Without a file, git would log the whole repo
@@ -280,20 +286,22 @@ export function getChangesetStatus(options: { sharedBuildFiles: string[] }): Cha
   }
 }
 
+function byVerdictThenName(a: ChangesetStatusRow, b: ChangesetStatusRow): number {
+  return ORDER.indexOf(a.verdict) - ORDER.indexOf(b.verdict) || (a.name < b.name ? -1 : 1)
+}
+
 function lines(text: string): string[] {
   return text.split('\n').filter(Boolean)
 }
 
-/**
- * The files of a carried lib, changed since the release of the app, that no mark of the lib covers. A mark compares with
- * the release of the lib, so it says nothing of a file that changed between the two releases.
- *
- * @param lib.releases - The commits of the last releases, '' or undefined where there is none.
- */
+// The files of a carried lib, changed since the release of the app, that no
+// mark of the lib covers. A mark compares with the release of the lib, so it
+// says nothing of a file that changed between the two releases.
 function unseenFilesOf(
   files: string[],
   lib: {
     readonly marks: SeenMark[]
+    // The commits of the last releases, '' or undefined where there is none.
     readonly releases: { readonly app: string; readonly lib: string | undefined }
     readonly git: (...args: string[]) => string
   }
@@ -312,13 +320,14 @@ function unseenFilesOf(
   })
 }
 
-/** Why what changed of a workspace itself alters nothing, when its marks cover all of it: a mark holds files only. */
+// Why what changed of a workspace itself alters nothing, when its marks cover
+// all of it: a mark holds files only
 function getOwnSeenWhy(unreleased: UnreleasedChanges, marks: SeenMark[]): string | undefined {
   const { changedFiles, packageFields, versionCommit } = unreleased
   return packageFields.length ? undefined : getSeenWhy(changedFiles, marks, versionCommit, hashOfFile)
 }
 
-/** The private workspaces that the changesets name, by name. */
+// The private workspaces that the changesets name, by name
 function privateNamedIn(changesets: Map<string, ChangesetNaming[]>): ChangesetStatus['privateNamed'] {
   const names = new Set(
     getWorkspaces()
@@ -334,7 +343,7 @@ function privateNamedIn(changesets: Map<string, ChangesetNaming[]>): ChangesetSt
   })
 }
 
-/** The names in the changesets that no workspace has, by name. */
+// The names in the changesets that no workspace has, by name
 function unknownNamedIn(changesets: Map<string, ChangesetNaming[]>): ChangesetStatus['unknownNamed'] {
   const names = new Set(
     getWorkspaces().map((ws) => {
@@ -359,11 +368,11 @@ function namedBy(changesets: Map<string, ChangesetNaming[]>, keep: (name: string
     })
 }
 
-/**
- * What the build of a workspace reads of its package.json: the fields that reach the published one, without the
- * version, and its build settings. The name is the one it was published under: a release made before each workspace had
- * that name gave a lib a scope of the repo's own, and put the scope it was published under in its publishConfig.
- */
+// What the build of a workspace reads of its package.json: the fields that
+// reach the published one, without the version, and its build settings. The
+// name is the one it was published under: a release made before each workspace
+// had that name gave a lib a scope of the repo's own, and put the scope it was
+// published under in its publish settings.
 function builtFields(origin: string, pkg: WorkspacePackageJson): Record<string, unknown> {
   const { version: _, ...fields } = getPackageJsonPublishedFields(pkg, origin)
   const scope = (pkg.publishConfig as { scope?: string } | undefined)?.scope
@@ -371,7 +380,7 @@ function builtFields(origin: string, pkg: WorkspacePackageJson): Record<string, 
   return { ...fields, name, 'devkit.build': pkg.devkit?.build }
 }
 
-/** The names of the fields that differ between two sets of them, sorted. */
+// The names of the fields that differ between two sets of them, sorted
 function changedFields(before: Record<string, unknown>, after: Record<string, unknown>): string[] {
   return [...new Set([...Object.keys(before), ...Object.keys(after)])]
     .filter((field) => {
@@ -380,10 +389,8 @@ function changedFields(before: Record<string, unknown>, after: Record<string, un
     .sort()
 }
 
-/**
- * A value of a package.json in a form that compares. The order of an object's keys does not count, and an empty
- * object or list is the same as none.
- */
+// A value of a package.json in a form that compares. The order of an object's
+// keys does not count, and an empty object or list is the same as none.
 function comparable(value: unknown): string | undefined {
   return JSON.stringify(value, (_key, part: unknown) => {
     if (!part || typeof part !== 'object') {

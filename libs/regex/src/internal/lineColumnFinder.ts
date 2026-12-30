@@ -31,8 +31,8 @@ export function lineColumnFinder(getString: () => string): (index: number) => { 
     let low = 0
     let high = lineStarts.length - 1
     if (lineStarts[line] <= index) {
-      // At or after the line of the lookup before: step on from it, twice as far each time, until a line starts
-      // after the index
+      // At or after the line of the lookup before: step on from it, twice as
+      // far each time, until a line starts after the index
       low = line
       let step = 1
       while (low + step <= high && lineStarts[low + step] <= index) {

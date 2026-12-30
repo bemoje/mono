@@ -4,5 +4,5 @@
  */
 export type ObjectValue<T> = T extends unknown ? ValueAt<T, Exclude<keyof T, symbol>> : never
 
-/** Told apart, as `Record<symbol, V>[never]` is `V`. */
+// Told apart, as a record of symbol keys indexed by never still gives a value
 type ValueAt<T, K extends keyof T> = [K] extends [never] ? never : T[K]

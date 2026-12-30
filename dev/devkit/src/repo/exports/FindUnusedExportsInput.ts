@@ -2,7 +2,7 @@ import type { DependencyGraph } from '../graph/DependencyGraph'
 import type { ExportFile } from './ExportFile'
 import type { Workspace } from '../workspaces/Workspace'
 
-/** What `findUnusedExports` reads. */
+/** What the search for unused exports reads. */
 export interface FindUnusedExportsInput {
   /** What every file imports, tests, examples and config files included, type-only imports too. */
   graph: DependencyGraph
@@ -22,7 +22,7 @@ export interface FindUnusedExportsInput {
   /** Whether a file of the graph has the tag. */
   isTagged: (
     file: string,
-    tag: 'test' | 'example' | 'benchmark' | 'temp' | 'config' | 'internal' | 'playground'
+    tag: 'testsFolder' | 'example' | 'benchmark' | 'temp' | 'config' | 'internal' | 'playground'
   ) => boolean
   /** Whether something other than an import names the file, so that it is used: a package.json or a script names its path. */
   isNamedByPath?: (file: string) => boolean

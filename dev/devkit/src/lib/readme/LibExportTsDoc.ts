@@ -1,4 +1,4 @@
-/** An export of a lib with its TSDoc summary (`getLibsExportsTsDoc`). */
+/** An export of a lib with its TSDoc summary. */
 export interface LibExportTsDoc {
   /** The directory name of the lib, e.g. 'string'. */
   lib: string

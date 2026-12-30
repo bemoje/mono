@@ -4,12 +4,14 @@ import { callPackageManagerToRunScript } from './internal/callPackageManagerToRu
 import { startChildAsRunSyncDoes } from './internal/startChildAsRunSyncDoes'
 
 /**
- * Starts what `runPkgScript` starts, with `execaSync`, as `runProgramSync` does.
+ * Runs a script of the package.json and waits for it: what the asynchronous run of it starts, run as any synchronous
+ * program.
  *
- * @throws {Error} As `runPkgScript` does, and as `execaSync` does.
+ * @throws As the asynchronous run does, and as execa's synchronous method does.
  */
 export function runPkgScriptSync(script: string, args?: readonly string[]): SyncResult<{}>
-// Without a default for the options, so that a callback in them (`verbose`, a transform) is typed by them
+// No default for the options, so that a callback in them, such as a
+// transform, is typed by them
 export function runPkgScriptSync<OptionsType extends RunPkgScriptSyncOptions>(
   script: string,
   args?: readonly string[],

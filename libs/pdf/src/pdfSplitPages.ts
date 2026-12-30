@@ -4,8 +4,9 @@ import path from 'node:path'
 import { openPdf } from './internal/openPdf'
 
 /**
- * Writes each page of a PDF file to a file of its own: `1.pdf`, `2.pdf`, with zeros in front to the same length. Each has
- * the password of the file, when it has one. Makes the folder and replaces files of the same name.
+ * Writes each page of a PDF file to a file of its own, named by its number, with zeros in front to the same
+ * length. Each has the password of the file, when it has one. Makes the folder and replaces files of the same
+ * name.
  * @returns The paths of the files, in the order of the pages.
  */
 export async function pdfSplitPages(

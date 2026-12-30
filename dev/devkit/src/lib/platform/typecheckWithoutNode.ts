@@ -4,13 +4,15 @@ import fs from 'fs-extra'
 import { getDependencyName } from '../../repo/packages/getDependencyName'
 import { getRepoRootDirpath } from '../../repo/workspaces/getRepoRootDirpath'
 import { getTypesPackageName } from '../../repo/packages/getTypesPackageName'
+import { isExampleFile } from '../../repo/files/isExampleFile'
 import { splitNodeModulesPath } from '../../repo/packages/splitNodeModulesPath'
 import ts from 'typescript'
 import upath from 'upath'
 
 const NODE_TYPES = `/${repo.paths.nodeModules}/${getTypesPackageName('node')}/`
 
-// The compiler options of the repo are changed to these: no node's types, the globals of a browser's worker
+// The compiler options of the repo are changed to these: no node's types, the
+// globals of a browser's worker
 const WITHOUT_NODE: ts.CompilerOptions = {
   types: [],
   lib: ['lib.esnext.d.ts', 'lib.webworker.d.ts'],
@@ -21,23 +23,23 @@ const WITHOUT_NODE: ts.CompilerOptions = {
 
 /**
  * Typechecks the published source files of the given libs without node's types: with the compiler options of the
- * tsconfig.json in the repo root, but `types: []` and `lib: esnext + webworker`. Each diagnostic in a lib's own file is
- * a `typecheck` tie of that lib.
+ * compiler config in the repo root, but `types: []` and `lib: esnext + webworker`. Each diagnostic in a lib's own file
+ * is a `'typecheck'` tie of that lib.
  *
  * The result holds only as long as no file of node's types gets into the program: one import of a package whose types
  * reference them loads them for the whole program, and every error goes away. So when they are loaded, each lib is
- * typechecked by itself, in the order of their imports. A lib whose own program loads them gets a `node-types` tie
+ * typechecked by itself, in the order of their imports. A lib whose own program loads them gets a `'node-types'` tie
  * instead. A lib that imports a lib tied this way gets nothing here: it is tied through that lib.
  *
- * @param libs - Libs that every lib they import from is one of.
- * @param filesOf - The published source files of each lib, by path relative to the root.
- * @param importsOf - The libs each lib imports from.
  * @returns The ties of each of the given libs, by name.
- * @throws {Error} If the compiler options are not valid, rather than trust the typecheck.
+ * @throws If the compiler options are not valid, rather than trust the typecheck.
  */
 export function typecheckWithoutNode(
+  /** Has to hold every lib that one of them imports from. */
   libs: string[],
+  /** The published source files of each lib, by path relative to the root. */
   filesOf: Map<string, string[]>,
+  /** The libs each lib imports from. */
   importsOf: Map<string, Set<string>>
 ): Map<string, NodeTie[]> {
   const root = getRepoRootDirpath()
@@ -54,7 +56,13 @@ export function typecheckWithoutNode(
   const getSourceFile = host.getSourceFile.bind(host)
   host.getSourceFile = (fileName, languageVersion, ...rest) => {
     if (!parsedFiles.has(fileName)) {
-      parsedFiles.set(fileName, getSourceFile(fileName, languageVersion, ...rest))
+      parsedFiles.set(
+        fileName,
+        // The link to an example brings it in, and it may use what node has
+        isExampleFile(fileName)
+          ? ts.createSourceFile(fileName, 'export {}', languageVersion)
+          : getSourceFile(fileName, languageVersion, ...rest)
+      )
     }
     return parsedFiles.get(fileName)
   }
@@ -86,7 +94,8 @@ export function typecheckWithoutNode(
     })
   }
 
-  // The packages and files of the repo that reference node's types, or undefined when they are not loaded
+  // The packages and files of the repo that reference node's types, or
+  // undefined when they are not loaded
   const nodeTypesReferrers = (program: ts.Program): string[] | undefined => {
     const files = program.getSourceFiles().filter((file) => {
       return !file.fileName.includes(NODE_TYPES)
@@ -131,7 +140,8 @@ export function typecheckWithoutNode(
     )
   }
 
-  // Each lib after the libs it imports from, so that one that imports a tied lib is known to be tied through it
+  // Each lib after the libs it imports from, so that one that imports a tied
+  // lib is known to be tied through it
   const ordered = new Set<string>()
   const visited = new Set<string>()
   const visit = (lib: string) => {

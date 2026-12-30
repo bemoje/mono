@@ -1,11 +1,8 @@
 import type { TagDefinition } from './types/TagDefinition'
 
 /**
- * A definition of a tag as one line to read (`TagDefinition`): its globs as written, and `any`, `all` and `not` by name.
- * `what` is left out.
- *
- * @example
- * formatTagDefinition({ files: ['src/**', '!**\/*.d.ts'], not: ['test'], what: 'code' }) // 'src/** !**\/*.d.ts not: test'
+ * A definition of a tag as one line to read: its globs as written, then the names of other tags, each list after
+ * its key (`'any'`, `'all'`, `'not'`). What the tag means in words is left out.
  */
 export function formatTagDefinition(definition: TagDefinition): string {
   const isLong = typeof definition === 'object' && !Array.isArray(definition)

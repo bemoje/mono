@@ -14,8 +14,8 @@ import { tagsReachedBy } from '@bemoje/tags/tagsReachedBy'
 import { getRepoRootDirpath } from '../workspaces/getRepoRootDirpath'
 
 /**
- * Makes the globs of the commands of the repo from what it says, once for its root: what `repoGlobsOf` gives after. Git
- * is not asked, unless a query has no globs.
+ * Makes the globs of the commands of the repo from what it says, once for its root, and keeps them for the rest of the
+ * run. Git is not asked, unless a query has no globs.
  */
 export async function loadRepoGlobs(): Promise<RepoGlobs> {
   const root = getRepoRootDirpath()
@@ -27,9 +27,10 @@ export async function loadRepoGlobs(): Promise<RepoGlobs> {
   const problems = [...tags.problems]
   const { tools } = repo
 
-  // The files of the repo, tagged: only for a query that has no globs, the first time one is asked. Such a list is the
-  // files when the run starts: a file that is written later is not in it, so it is a problem, which a tag that says
-  // the files with globs takes away.
+  // The files of the repo, tagged: only for a query that has no globs, the
+  // first time one is asked. Such a list is the files when the run starts: a
+  // file that is written later is not in it, so it is a problem, which a tag
+  // that says the files with globs takes away.
   let index: ReturnType<typeof indexTags> | undefined
   const globsOf = (...query: TagQuery<RepoTag>[]): string[] => {
     const globs = globsOfQuery(tags.tags, ...query)
@@ -51,14 +52,16 @@ export async function loadRepoGlobs(): Promise<RepoGlobs> {
     index ??= indexTags(tags.tags, listRepoFiles())
     return filesTagged(index, ...query)
   }
-  // The files of the tags devkit provides that a query reaches: they decide what it selects
+  // The files of the tags devkit provides that a query reaches: they decide
+  // what it selects
   const readFromOf = (query: readonly TagQuery<RepoTag>[]) => {
     return tagsReachedBy(tags.tags, ...query).flatMap((name) => {
       return tags.readFrom[name] ?? []
     })
   }
-  // The config files of some tags, the files those a query reaches are read from, and what every tool depends on: the
-  // config of the repo and the versions installed
+  // The config files of some tags, the files those a query reaches are read
+  // from, and what every tool depends on: the config of the repo and the
+  // versions installed
   const decidedBy = (
     configuredBy: readonly RepoTag[],
     query: readonly TagQuery<RepoTag>[],
@@ -102,7 +105,7 @@ export async function loadRepoGlobs(): Promise<RepoGlobs> {
   return globs
 }
 
-/** Globs that exclude what the given globs name. */
+// Globs that exclude what the given globs name
 function not(globs: readonly string[]): string[] {
   return globs.map((glob) => {
     return `!${glob}`

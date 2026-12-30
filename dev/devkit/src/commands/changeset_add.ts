@@ -18,11 +18,11 @@ const BUMPS: Bump[] = ['patch', 'minor', 'major']
 
 /**
  * `changeset add`, step 3. Without --all it is the changesets CLI: it lists the changed packages first, space selects,
- * enter confirms, and it writes .changeset/<random-name>.md, which is yours to commit. With --all it writes a changeset
- * for every workspace that step 1 marks NEEDS A CHANGESET, then stages every change in the repo and commits it, with
- * the summary as the commit message. The summary is asked for when --message is left out. --bump (patch when left out)
- * is for the workspaces whose own code or dependencies changed; an app that only carries a changed lib always gets a
- * patch.
+ * enter confirms, and it writes a changeset file under a random name, which is yours to commit. With --all it writes a
+ * changeset for every workspace that step 1 marks NEEDS A CHANGESET, then stages every change in the repo and commits
+ * it, with the summary as the commit message. The summary is asked for when --message is left out. --bump (patch when
+ * left out) is for the workspaces whose own code or dependencies changed; an app that only carries a changed lib always
+ * gets a patch.
  */
 export async function changesetAddAction({
   opts,
@@ -70,7 +70,8 @@ export async function changesetAddAction({
   await commitAll(message, logger)
 }
 
-/** The summary: the one given, or else asked for on a terminal. Undefined when there is none: the run has failed. */
+// The summary: the one given, or else asked for on a terminal. Undefined when
+// there is none: the run has failed.
 async function askSummary(given: string | undefined, logger: RunContext['logger']): Promise<string | undefined> {
   const message = (given ?? '').trim()
   if (message) {
@@ -89,7 +90,8 @@ async function askSummary(given: string | undefined, logger: RunContext['logger'
   return asked
 }
 
-/** Stages every change in the repo and commits it with the message, when there is something to commit. */
+// Stages every change in the repo and commits it with the message, when there
+// is something to commit
 async function commitAll(message: string, logger: RunContext['logger']): Promise<void> {
   await git('add', '--all')
   if (!(await git('status', '--porcelain'))) {

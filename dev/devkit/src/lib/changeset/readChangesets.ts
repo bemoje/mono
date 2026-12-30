@@ -7,7 +7,7 @@ import upath from 'upath'
 import { getOrCreate } from '@bemoje/object/getOrCreate'
 
 /**
- * The changesets in the .changeset folder of the repo, by the name of each package they name.
+ * The changesets of the repo, by the name of each package they name.
  */
 export function readChangesets(): Map<string, ChangesetNaming[]> {
   const root = getRepoRootDirpath()
@@ -20,7 +20,8 @@ export function readChangesets(): Map<string, ChangesetNaming[]> {
     return changesets
   }
 
-  // The commit that last added each file, from one `git log`, newest first: a line with the commit, then its files
+  // The commit that last added each file, from one `git log`, newest first: a
+  // line with the commit, then its files
   const addedBy = new Map<string, string>()
   let commit = ''
   const { stdout: log } = runProgramSync(

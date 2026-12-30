@@ -15,15 +15,15 @@ import { keysOf } from '@bemoje/iter/keysOf'
 import { map } from '@bemoje/iter/map'
 
 /**
- * The tags of a repo, from its repo.config.ts (`RepoConfig`) and what devkit knows of the repo, as `@bemoje/tags` asks
- * them. In a glob of a tag, `<workspace>` is made the folders of the workspaces (the `workspaces` of the root
- * package.json, `getWorkspaces`), and `<lib>`, `<app>` and `<dev>` (a placeholder for each of `kinds`) those of that
- * kind, as one glob: `{libs/a,libs/b}/src/**`. A `<` and a `>` are in no file name on Windows, so a placeholder is
- * never a real path. A placeholder that is not known is a problem, and the glob is left out.
+ * The tags of a repo, from its repo config and what devkit knows of the repo. In a glob of a tag, `<workspace>` is
+ * made the folders of the workspaces (as the root package.json lists them), and `<lib>`, `<app>` and `<dev>` (a
+ * placeholder for each kind of workspace) those of that kind, as one glob in braces. A `<` and a `>` are in no file
+ * name on Windows, so a placeholder is never a real path. A placeholder that is not known is a problem, and the glob
+ * is left out.
  *
- * The tags devkit provides (`RepoProvidedTag`) are added: `ignored` the globs of the .gitignore of the root
- * (`readIgnoreFileGlobs`), `workspace`, `lib`, `app`, `dev`, `private` and `published` the folders of the workspaces as globs (escaped),
- * and `root` every file that is in no workspace. Nothing here throws for what the config says.
+ * The tags devkit provides are added: the ignored files as the globs of the .gitignore of the root, those of the
+ * workspaces, of each kind and of the private and published ones as the folders of the workspaces as globs
+ * (escaped), and that of the root as every file that is in no workspace. Nothing here throws for what the config says.
  */
 export function getRepoTags<Tag extends string>(
   config: Pick<RepoConfig<Tag>, 'tags'>
@@ -52,7 +52,6 @@ export function getRepoTags<Tag extends string>(
     ),
   }
 
-  // A glob with each placeholder made one glob of its folders; undefined when one is not known or has no folder
   const expand = (glob: string, tag: string): string | undefined => {
     return expandTagGlob(glob, placeholders, (written) => {
       return problems.push({

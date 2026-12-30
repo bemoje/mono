@@ -4,18 +4,11 @@ import { normalizeWorkspacePath } from './normalizeWorkspacePath'
 import upath from 'upath'
 
 /**
- * Finds a workspace by its package name, its directory name or its path, relative to the repo root or absolute. For
- * the workspace that a file is in, see `findWorkspaceContaining`; for the one that an import names,
- * `findImportedWorkspace`.
- *
- * @example
- * findWorkspace('@bemoje/string') // by package name
- * findWorkspace('string') // by directory name
- * findWorkspace('libs/string') // by path relative to the repo root
- * findWorkspace('C:/repo/libs/string') // by absolute path
+ * Finds a workspace by its package name, its directory name or its path, relative to the repo root or absolute. Not
+ * by a file that is in it, nor by the specifier of an import.
  */
 export function findWorkspace(query: string): Workspace | undefined {
-  // 'libs/string/', '.\libs\string\' and 'string/' are paths like any other
+  // With a slash at its end or with backslashes, a path is one like any other
   const normalized = normalizeWorkspacePath(query)
   const workspaces = getWorkspaces()
   return (

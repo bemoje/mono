@@ -1,7 +1,3 @@
-/**
- * `yarn work gate-passed <gate> <checked-tree>`: what a gate's script ends with once its checks passed, so that the stage
- * of a work knows it. The tree is the one `yarn work gate-tree` printed before the checks.
- */
 import type { RecordingContext } from './recordingContext'
 import type { GatePass } from '../works/gatePasses'
 import type { RunGit } from '../git/runGit'
@@ -25,14 +21,15 @@ export function gatePassedLine(event: GatePass): string {
   return `gate passed: ${event.gate} on ${gatedNameOf(event)}`
 }
 
-/** Whether a line of a log is the one `gatePassedLine` makes, or made before a pass had a tree. */
+/** Whether a line of a log is the one that says a gate passed, also as it was before a pass had a tree. */
 export function isGatePassedLine(line: string): boolean {
   return GATE_PASSED_LINE.test(line)
 }
 
 /**
  * Records the pass and prints its line, and gives the exit code to end with. A tree that changed while the checks ran
- * fails the gate; a pass that cannot be recorded for any other reason only says so.
+ * fails the gate; a pass that cannot be recorded for any other reason only says so. A gate's script ends with it once
+ * its checks passed, so that the stage of a work knows it.
  */
 export function finishGate(checked: CheckedGate, contextOf: () => RecordingContext, run: RunGit = runGit): 0 | 1 {
   try {
@@ -49,10 +46,10 @@ export function finishGate(checked: CheckedGate, contextOf: () => RecordingConte
 }
 
 /**
- * Records `gate-passed` of the gate with what git says where it ran: the tree there is now, the sha of HEAD and the branch.
+ * Records that the gate passed with what git says where it ran: the tree there is now, the sha of HEAD and the branch.
  *
- * @throws {TreeChangedError} When the tree is not the checked one, naming the files that differ.
- * @throws {Error} When git cannot say the tree or HEAD, now or before the checks, or the gate is none (`checkedEvent`).
+ * @throws When the tree is not the checked one, naming the files that differ.
+ * @throws When git cannot say the tree or HEAD, now or before the checks, or the gate is none.
  */
 export function recordGatePassed(context: RecordingContext, checked: CheckedGate, run: RunGit = runGit): GatePass {
   const { gate, checkedTree } = checked
@@ -70,6 +67,6 @@ export function recordGatePassed(context: RecordingContext, checked: CheckedGate
     )
   }
   const event = { type: 'gate-passed', by: context.by, gate, head, tree, ...(branch ? { branch } : {}) }
-  // One event was given, so one is written, and it is the gate-passed that was made
+  // One event was given, so one is written: the pass made above
   return appendEvents(context.mainCheckout, [checkedEvent(event)])[0]! as GatePass
 }

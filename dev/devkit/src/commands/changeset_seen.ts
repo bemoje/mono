@@ -12,7 +12,7 @@ import { writeSeenMarks } from '../lib/changeset/writeSeenMarks'
 
 /**
  * `changeset seen`, step 3 for a change that alters nothing: marks what is uncovered of the files of the selected
- * workspaces as seen, with why (`createSeenMarks`). All or nothing: one refusal, and nothing is marked.
+ * workspaces as seen, with why. All or nothing: one refusal, and nothing is marked.
  */
 export async function changesetSeenAction({
   args,

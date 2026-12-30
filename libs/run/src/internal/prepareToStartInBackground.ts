@@ -3,18 +3,18 @@ import type { ResultPromise } from 'execa'
 import fs from 'node:fs'
 import path from 'node:path'
 
-/** What does not keep this process waiting for the child: no stream between them. */
+// What does not keep this process waiting for the child: no stream between them
 const isApart = (value: unknown) => {
   return value === 'ignore' || value === 'inherit' || typeof value === 'number'
 }
 
 /**
- * The options for a child that goes on when this process ends (`background`), and what to do once it is started: it
- * is `detached`, not ended with this process (`killDescendants: false`), does not reject unless `reject` says so, and
- * is unref'd. Its stdout and stderr are `'ignore'` unless given: a `{ file }` is opened here, and the child gets it
- * by its descriptor, so this process does not write it, and does not wait.
+ * The options for a child that goes on when this process ends, and what to do once it is started: it is detached, not
+ * ended with this process (`killDescendants: false`), does not reject unless the reject option says so, and is
+ * unref'd. Its stdout and stderr are `'ignore'` unless given: a `{ file }` is opened here, and the child gets it by
+ * its descriptor, so this process does not write it, and does not wait.
  *
- * @throws {TypeError} For what keeps this process waiting for the child: a piped stream, `onLine`, an IPC channel.
+ * @throws A TypeError for what keeps this process waiting for the child: a piped stream, `onLine`, an IPC channel.
  */
 export function prepareToStartInBackground(
   options: Options,

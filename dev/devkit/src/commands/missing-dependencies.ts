@@ -9,11 +9,11 @@ import { getRepoMissingDependencyCommands } from '../lib/dependencies/getRepoMis
 import { toError } from '@bemoje/fn/toError'
 
 /**
- * Adds the dependencies that the workspaces miss: names and runs each command that adds one
- * (`getRepoMissingDependencyCommands`). Each command runs in the root, one after the other, without waiting in this
- * process; the lines it prints go to the logger (what it writes to stderr to its `error`).
+ * Adds the dependencies that the workspaces miss: names and runs each command that adds one. Each command runs in the
+ * root, one after the other, without waiting in this process; the lines it prints go to the logger (what it writes to
+ * stderr as errors).
  *
- * @throws {Error} If a command fails, after the commands after it have run.
+ * @throws If a command fails, after the commands after it have run.
  */
 export async function missingDependenciesAction({
   logger,
@@ -24,9 +24,10 @@ export async function missingDependenciesAction({
   await runProgramCalls(commands, logger)
 }
 
-/** Runs the commands in the root, one after the other. */
+// Runs the commands in the root, one after the other
 async function runProgramCalls(commands: readonly ProgramCall[], logger: RunContext['logger']): Promise<void> {
-  // A command that fails does not stop the ones after it, but it fails the whole: a dependency is still missing
+  // A command that fails does not stop the ones after it, but it fails the
+  // whole: a dependency is still missing
   const failed: string[] = []
   const options = {
     reject: false,

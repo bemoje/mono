@@ -4,8 +4,8 @@ import { assertIterable } from './internal/assertIterable'
 import { objectOf } from './internal/objectOf'
 
 /**
- * An object of the pairs, a later key over an earlier one. Each key is an own key: a `__proto__` key never sets the
- * prototype.
+ * An object of the pairs, a later key over an earlier one. Each key is an own key: a `'__proto__'` key never sets
+ * the prototype.
  */
 export function toObject<T>(pairs: AnyOnly<T>): Record<string, T>
 export function toObject<K extends PropertyKey, P extends readonly [K, unknown]>(

@@ -1,7 +1,7 @@
 import { reduceWithAsync } from '../internal/reduceWithAsync'
 
 /**
- * Reduces, as `reduceAsync` does an array. After `ctx.stop()` the input is read no further.
+ * Reduces to one value with an awaited reducer, one step after another. After a stop the input is read no further.
  */
 export function reduceAsyncIterable<T>(
   iterable: AsyncIterable<T>,

@@ -24,11 +24,9 @@ import { siteFacts } from '../stores/siteData'
 import { useFieldsDraft } from '../composables/useFieldsDraft'
 import { useTemplateRef } from 'vue'
 
-/**
- * Making a law, or changing one (also filled from a proposal): the law, the situations it holds in with why and the
- * check, the situations it does not hold in, its severity, what a breach breaks, who keeps it. Every field is kept in
- * the draft of the form as it is typed. Nothing is sent but by Ctrl Enter; what the server refuses is shown here.
- */
+// Every field is kept in the draft of the form as it is typed. Nothing is sent
+// but by Ctrl Enter; what the server refuses is shown here. A change may be
+// filled from a proposal.
 const props = defineProps<{ form: Extract<LawPaneForm, { kind: 'law' }> }>()
 
 const fields = useFieldsDraft(props.form.key, props.form.start, parseLawFieldsDraft)
@@ -38,7 +36,7 @@ const isChange = computed(() => {
   return props.form.number !== undefined
 })
 
-/** `Make LAW-6`, `Change LAW-4`: the form's title and what its button does. */
+// `Make LAW-6`, `Change LAW-4`: the form's title and what its button does.
 const doWords = computed(() => {
   return `${isChange.value ? 'Change' : 'Make'} ${props.form.label}`
 })
@@ -55,7 +53,7 @@ const situations = computed(() => {
   return siteFacts.value?.situations ?? {}
 })
 
-/** What becomes of the law's number. */
+// What becomes of the law's number.
 const numberNote = computed(() => {
   const { from } = props.form
   if (from) {
@@ -76,14 +74,15 @@ function addUnless(): void {
   fields.unless.push({ when: '', reason: '' })
 }
 
-/** The route and the body of the form's write. */
+// The route and the body of the form's write.
 function lawWriteOf(number: number | undefined): WriteRequest {
   return number === undefined
     ? { path: '/api/laws/new', body: newLawBody(fields) }
     : { path: '/api/laws/change', body: changedLawBody(number, fields) }
 }
 
-/** Sends the form; a law made is shown by the number the server gave it, which another made meanwhile may change. */
+// Sends the form; a law made is shown by the number the server gave it, which
+// another made meanwhile may change.
 async function sendLawForm(): Promise<void> {
   const { key, number, label } = props.form
   const book = await sendLawWrite({ key, label }, lawWriteOf(number))
@@ -98,7 +97,8 @@ async function sendLawForm(): Promise<void> {
   }
 }
 
-/** A proposal's form, shown as the owner moves through the list, leaves the focus there. */
+// A proposal's form, shown as the owner moves through the list, leaves the
+// focus there.
 onMounted(() => {
   if (!props.form.from || !isListFocused()) {
     lawTextarea.value?.focus()

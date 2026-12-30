@@ -1,9 +1,10 @@
 import type { Join } from 'type-fest'
 import type { RepoConfig } from './dev/devkit/src/repo/config/RepoConfig.ts'
 
-// The one place of the config of this repo. It imports nothing at run time, so every config of a tool that is TypeScript
-// and the code of devkit can import it: `import repo from '<path to the root>/repo.config.ts'`. What a file that cannot
-// import it (the JSON files, and yarn.config.cjs) writes of it is checked by platform-check (README, Config).
+// The one place of the config of this repo. It imports nothing at run time, so
+// every config of a tool that is TypeScript, and the code of devkit, can import
+// it. What a file that cannot import it (a JSON file, a CommonJS config) writes
+// of it, the platform check holds against it.
 
 const CACHE = '.cache'
 const DIST = '.dist'
@@ -17,7 +18,7 @@ const extnames = {
   js: ['js', 'mjs', 'cjs', 'jsx'],
 } as const
 
-/** The part of a file name before its extname that says what the file is: `x.test.ts`. */
+// The part of a file name before its extname, which says what the file is
 const extnamePrefixes = {
   tests: ['test', 'spec'],
   declaration: 'd',
@@ -27,25 +28,31 @@ const extnamePrefixes = {
   temp: 'temp',
 } as const
 
-/** Folders and files of the root, as paths from it. */
+// Folders and files of the root, as paths from it
 const paths = {
   packageJson: PACKAGE_JSON,
   readme: README,
   tsconfig: TSCONFIG,
-  /** The `paths` of the libs, which tsconfig.json extends. */
+  /** The path aliases of the libs, which the TypeScript config extends. */
   tsconfigPaths: 'tsconfig.paths.json',
   prettierConfig: 'prettier.config.ts',
   knipConfig: 'knip.config.ts',
-  /** What the tsup.config.ts of every lib spreads. */
+  /** What the tsup config of every lib spreads. */
   tsupBase: 'tsup.config.ts',
   repoConfig: 'repo.config.ts',
   gitignore: '.gitignore',
-  /** The git hooks, which `yarn install` turns on (`core.hooksPath`). */
+  /** The git hooks, which `yarn install` turns on. */
   githooks: '.githooks',
   yarnrc: '.yarnrc.yml',
-  /** The rules of `yarn constraints`: TypeScript, which node loads without tsx (erasable types, no import of the repo's packages). */
+  /**
+   * The rules of `yarn constraints`: TypeScript, which node loads without tsx (erasable types, no import of the
+   * repo's packages).
+   */
   yarnConfig: 'yarn.config.ts',
-  /** The only config that is not TypeScript, because yarn reads no other: it loads `yarnConfig` and holds nothing else. */
+  /**
+   * The only config that is not TypeScript, because yarn reads no other: it loads the TypeScript rules and holds
+   * nothing else.
+   */
   yarnConfigLoader: 'yarn.config.cjs',
   lockfile: 'yarn.lock',
   /** The patches of dependencies that yarn applies at install, made with `yarn patch`. */
@@ -56,7 +63,7 @@ const paths = {
   env: '.env',
   nodeModules: 'node_modules',
   changesets: '.changeset',
-  /** The finished builds, each in `.dist/<workspace>`. */
+  /** The finished builds, one folder a workspace. */
   dist: DIST,
   coverage: `${DIST}/coverage`,
   cache: CACHE,
@@ -68,32 +75,34 @@ const paths = {
   },
 } as const
 
-/** Folders and files in the folder of each workspace. package.json and README.md are also those of its build. */
+// Folders and files in the folder of each workspace. Its package.json and its
+// readme are also those of its build.
 const workspace = {
   packageJson: PACKAGE_JSON,
   readme: README,
   tsconfig: TSCONFIG,
   src: SRC,
-  /** Beside src: run by hand. */
+  /** Beside src: every test of the workspace, and what only tests use. */
+  tests: 'tests',
+  /** Beside src: the example files of a lib, run by the gates. */
   examples: 'examples',
-  /** Where a build is made and checked, before it moves to `paths.dist`. */
+  /** Where a build is made and checked, before it moves to the finished builds. */
   build: 'dist',
   /** In src of a lib: the exported types. */
   types: 'types',
-  /** In src of a lib: the test of the index. */
-  tests: 'tests',
   entry: { lib: 'index.ts', app: 'main.ts', dev: 'main.ts' },
   tsupConfig: 'tsup.config.ts',
 } as const
 
-/** The folder of the root that the workspaces of each kind are in. */
+// The folder of the root that the workspaces of each kind are in
 const kinds = { lib: 'libs', app: 'apps', dev: 'dev' } as const
 
-/** The index of the build of a lib, in its build folder. The other entries are beside it. */
+// The index of the build of a lib, in its build folder. The other entries are
+// beside it.
 const libBuild = { code: 'lib/index.js', types: 'lib/index.d.ts' } as const
 
 const brace = <const Names extends readonly string[]>(names: Names) => {
-  // `join` gives a string: this is the text it makes of these names
+  // Joining gives a string: this is the text it makes of these names
   return `{${names.join(',')}}` as `{${Join<Names, ','>}}`
 }
 const TS = brace(extnames.ts)
@@ -105,10 +114,17 @@ const tags = {
   vue: { files: '**/*.vue', what: 'Vue single-file components' },
   code: { any: ['ts', 'js', 'vue'] },
   declaration: { files: `**/*.${extnamePrefixes.declaration}.{ts,mts,cts}`, what: 'declarations' },
-  test: { files: `**/*.${brace(extnamePrefixes.tests)}.ts`, what: 'vitest test suite (`.test.` or `.spec.`)' },
+  test: {
+    files: `<workspace>/${workspace.tests}/**/*.${brace(extnamePrefixes.tests)}.ts`,
+    what: 'vitest test suite (`.test.` or `.spec.`), in the tests folder of its workspace',
+  },
+  testsFolder: {
+    files: `<workspace>/${workspace.tests}/**`,
+    what: 'the tests folder of a workspace: its test suites, and the helpers and fixtures that only they use',
+  },
   example: {
-    files: [`**/*.${extnamePrefixes.example}.*`, `<workspace>/${workspace.examples}/**`],
-    what: 'working, tested example usage: an example file anywhere, and the examples folder of a workspace',
+    files: `<workspace>/${workspace.examples}/*.${extnamePrefixes.example}.ts`,
+    what: 'working example usage, run by the gates: an example file in the examples folder of a workspace',
   },
   benchmark: { files: `**/*.${extnamePrefixes.benchmark}.*`, what: 'benchmark files' },
   temp: { files: `**/*.${extnamePrefixes.temp}.*`, what: 'can be deleted at any time with no harm; never in git' },
@@ -130,7 +146,7 @@ const tags = {
   libPackage: `<lib>/${PACKAGE_JSON}`,
   shipped: {
     all: ['source'],
-    not: ['test', 'example', 'benchmark', 'temp', 'config'],
+    not: ['benchmark', 'temp', 'config'],
     what: 'what the build of a workspace publishes',
   },
   playground: { files: 'dev/playground/**', what: 'tried out by hand' },

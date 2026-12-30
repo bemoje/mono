@@ -9,19 +9,21 @@ const READS = /^\s*\/\/\s*@reads\b(.*)$/
  * line of code, as vitest takes `// @vitest-environment` for one file.
  *
  * What one test reads is a dependency of that test, declared in the test as its imports are, and no structure of the
- * repo: it is not in repo.config.ts. The import graph cannot see such a read, so the task that runs the tests reruns a
+ * repo: it is not in the repo config. The import graph cannot see such a read, so the task that runs the tests reruns a
  * test when a file it declares changes only through these lines. A test reads the repo in this way by a function that
  * reads the repo of the current working directory, by a path built from the repo root or from `import.meta.dirname`,
  * or by a child process run on the repo: search a test for those when it is written. A
  * test of this kind without the line is not run again when a file it reads changes.
  *
- * It never throws for what the lines say. Each line it cannot take as it should be is a problem (`ConfigProblem`) that
+ * It never throws for what the lines say. Each line it cannot take as it should be is a problem that
  * names the test and the line: one that names no glob is left out, and one after the first line of code, where a
  * reader would overlook it, is taken all the same, so that the test is run again when a file it names changes.
- *
- * @param file - The test file, as a path from the root: what a problem names.
  */
-export function parseReadsComments(code: string, file: string): { globs: string[]; problems: ConfigProblem[] } {
+export function parseReadsComments(
+  code: string,
+  /** The test file, as a path from the root: what a problem names. */
+  file: string
+): { globs: string[]; problems: ConfigProblem[] } {
   const globs: string[] = []
   const problems: ConfigProblem[] = []
   const problem = (key: string, text: string) => {

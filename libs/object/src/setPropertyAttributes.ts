@@ -1,12 +1,13 @@
 import { omitUndefined } from './omitUndefined'
 import type { PropertyAttributes } from './types/PropertyAttributes'
+import type * as example from '../examples/setPropertyAttributes.example'
 
 /**
  * Sets the given attributes of own properties and leaves their other attributes and their value as they are. Throws a
- * TypeError, with nothing set, for a key that is not own, for `writable` on an accessor and for a change that a
+ * TypeError, with nothing set, for a key that is not own, for `'writable'` on an accessor and for a change that a
  * property that is not configurable does not take.
- * @example
- * setPropertyAttributes(error, ['code', 'path'], { enumerable: false })
+ *
+ * @see {@link example}
  */
 export function setPropertyAttributes<T extends object>(
   object: T,
@@ -23,7 +24,8 @@ export function setPropertyAttributes<T extends object>(
   return object
 }
 
-/** The attributes alone: a whole property descriptor has the type of `PropertyAttributes` too. */
+// Only the attributes: a whole property descriptor passes the type of the
+// attributes too.
 function givenAttributes({ configurable, enumerable, writable }: PropertyAttributes): PropertyAttributes {
   return omitUndefined({ configurable, enumerable, writable })
 }
@@ -36,6 +38,7 @@ function assertTakesAttributes(object: object, key: PropertyKey, attributes: Pro
   if ('writable' in attributes && !('writable' in descriptor)) {
     throw new TypeError(`The property '${String(key)}' is an accessor: it cannot be writable or not.`)
   }
-  // tried on a copy of the property: throws where it is not configurable and does not take the change
+  // tried on a copy of the property: throws where it is not configurable and
+  // does not take the change
   Object.defineProperty(Object.defineProperty({}, key, descriptor), key, attributes)
 }

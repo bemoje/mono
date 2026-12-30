@@ -10,7 +10,7 @@ Type checking and validation utilities with composable validators and detailed e
 
 - [**IsArrayWhereEach**](./src/IsArrayWhereEach.ts): Creates a validator function that checks whether the input is an array where all elements are valid according to every validator provided.
 - [**IsFileExt**](./src/IsFileExt.ts): Creates a validator function that checks if a string has the specified file extension (case-insensitive).
-- [**IsLength**](./src/IsLength.ts): Creates a function that validates if the length of the input is equal to the specified length. The returned function accepts any value with a 'length' property and is named 'isLen' concatenated with the specified length.
+- [**IsLength**](./src/IsLength.ts): Creates a function that validates if the length of the input is equal to the specified length. The returned function accepts any value with a 'length' property and is named `'isLen'` followed by the length.
 - [**ValidatorError**](./src/ValidatorError.ts): Custom error class for validation failures, providing detailed information about the input, expected outcome, and cause of failure.
 - [**createGtValidator**](./src/createGtValidator.ts): Creates a validator function that checks if a value is a number greater than the specified limit.
 - [**createGteValidator**](./src/createGteValidator.ts): Creates a validator function that checks if a value is a number greater than or equal to the specified limit.
@@ -21,18 +21,18 @@ Type checking and validation utilities with composable validators and detailed e
 - [**isArray**](./src/isArray.ts): Checks if the provided value is an array.
 - [**isClass**](./src/isClass.ts): Checks if the given value is a constructor function using 'class' syntax. WARNING: If the running code is minified or mangled, this function may not work as expected. However, it should be resistant to minification/mangling if the 'class' keyword is present in the first line of the function.
 - [**isConstructor**](./src/isConstructor.ts): Checks if the given value is a valid constructor function.
-- [**isDefined**](./src/isDefined.ts): This function checks if a value is defined or not. It performs a strict comparison against `undefined`.
+- [**isDefined**](./src/isDefined.ts): Whether a value is not `undefined`, so `null` counts as defined. Narrows the type.
 - [**isDigit**](./src/isDigit.ts): Whether the string is one digit, '0' to '9'.
 - [**isDigits**](./src/isDigits.ts): Returns true if the given string is a string of digits between 0 and 9.
-- [**isEven**](./src/isEven.ts): Checks if a number is even.
-- [**isHex**](./src/isHex.ts): Checks if a string is a hexadecimal number. Understands prefixes for hex colors, hex decimal and regexp unicode hex.
-- [**isHexOrUnicode**](./src/isHexOrUnicode.ts): Checks if a given string is a hexadecimal or unicode.
+- [**isEven**](./src/isEven.ts): Whether a number is divisible by two. A fraction is not.
+- [**isHex**](./src/isHex.ts): Whether a string is a hexadecimal number, with or without a prefix: `#` of colors, `0x`, `0h` or `'u'`, the last also with a backslash before it, as in a regular expression.
+- [**isHexOrUnicode**](./src/isHexOrUnicode.ts): Whether a string is hexadecimal digits, alone or after `0x` or the `\u` of a unicode escape, whose backslash may be doubled.
 - [**isIntRange**](./src/isIntRange.ts): Determine whether the input is an array of two integers in ascending order.
 - [**isInteger**](./src/isInteger.ts): Checks if the provided number is an integer.
 - [**isLen2**](./src/isLen2.ts): Determine whether the input has length of 2.
 - [**isNamedFunction**](./src/isNamedFunction.ts): Checks if the provided value is a named function.
 - [**isNamedFunctionArray**](./src/isNamedFunctionArray.ts): Checks if the provided value is an array containing only named functions.
-- [**isNegativeInteger**](./src/isNegativeInteger.ts): Checks if a given number is a negative integer.
+- [**isNegativeInteger**](./src/isNegativeInteger.ts): Checks if a given number is a negative integer. Zero counts as negative here.
 - [**isNegativeNumber**](./src/isNegativeNumber.ts): Checks if a given number is negative or zero.
 - [**isNonZeroNegativeInteger**](./src/isNonZeroNegativeInteger.ts): Checks if a given number is a negative non-zero integer.
 - [**isNonZeroNegativeNumber**](./src/isNonZeroNegativeNumber.ts): Checks if a given value is a negative number less than zero.
@@ -42,11 +42,11 @@ Type checking and validation utilities with composable validators and detailed e
 - [**isNumber**](./src/isNumber.ts): Checks if the provided value is `typeof 'number'`
 - [**isNumericString**](./src/isNumericString.ts): Checks if a given string is numeric.
 - [**isObject**](./src/isObject.ts): Checks if the provided value is an object (null, arrays and functions not included).
-- [**isObjectType**](./src/isObjectType.ts): Checks if the provided value is an object type (null and functions included, array not included).
-- [**isOdd**](./src/isOdd.ts): Checks if a number is odd.
+- [**isObjectType**](./src/isObjectType.ts): Checks if the provided value is an object type (arrays included, null and functions not).
+- [**isOdd**](./src/isOdd.ts): Whether a number is an odd integer. A fraction is not, nor is `NaN` or `Infinity`.
 - [**isPosIntArray**](./src/isPosIntArray.ts): Determine whether the input is a positive (including zero) integer array.
 - [**isPosIntRange**](./src/isPosIntRange.ts): Checks if the input is an array of exactly two positive integers in ascending order, representing a valid range.
-- [**isPositiveInteger**](./src/isPositiveInteger.ts): Checks if a given number is a positive integer.
+- [**isPositiveInteger**](./src/isPositiveInteger.ts): Checks if a given number is a positive integer. Zero counts as positive here.
 - [**isPositiveNumber**](./src/isPositiveNumber.ts): Checks if a given value is a positive number (including zero).
 - [**isPrototype**](./src/isPrototype.ts): Checks if the given value is a prototype object
 - [**isStringArray**](./src/isStringArray.ts): Determine whether the input is a string array.

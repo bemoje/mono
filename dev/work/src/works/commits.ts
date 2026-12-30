@@ -1,12 +1,3 @@
-/**
- * What a commit says of a work or a task: a commit whose message has a whole line `Work: <handle>` belongs to that
- * work, and one with a whole line `Subtask: N` carries subtask N of its definition, or the subtask a `commit-placed`
- * event gives it; a merge commit carries none. A commit with a whole line `Task: <handle>` belongs to that task.
- * `readCommits` and `readBranchTips` run git; the rest reads what they give.
- *
- * The lines are read here, not by git's trailer reading: git reads a trailer only from the message's last paragraph,
- * and a commit often ends with a `Co-Authored-By:` paragraph after them.
- */
 import type { RunGit } from '../git/runGit'
 import type { WorkOrTask } from './workOrTask'
 import type { WrittenEvent } from '../events/writtenEvent'
@@ -17,19 +8,18 @@ import { getOrCreate } from '@bemoje/object/getOrCreate'
 /** How many characters of a commit's sha name it where a person reads it. */
 export const SHORT_SHA_LENGTH = 7
 
-/** What parts the commits in the output of `git log` with `COMMIT_LOG_ARGS`. */
+/** What parts the commits in the output of the log. */
 export const LOG_RECORD_SEPARATOR = '\u001e'
 /** What parts the fields of a commit in that output. */
 export const LOG_FIELD_SEPARATOR = '\u001f'
 const SUBTASK_LINE_PATTERN = /^Subtask: (\d+|none)$/i
-/** The subject GitHub gives the merge of a pull request, and git that of a branch, with the branch merged. */
+// The subject GitHub gives the merge of a pull request, and git that of a
+// branch, with the branch merged
 const MERGE_SUBJECT_PATTERN =
   /^Merge (?:pull request #\d+ from [^/\s]+\/(?<pulled>\S+)|(?:remote-tracking )?branch '(?:origin\/)?(?<merged>[^']+)'(?: into \S+)?)$/
 
-/**
- * The arguments of `git` (not of `git log`: `-c` comes before `log`) whose output `commitsOfLog` reads; the caller
- * adds the range at the end.
- */
+// The arguments of git itself, as -c comes before log. The range is added at
+// the end.
 const COMMIT_LOG_ARGS: readonly string[] = [
   '-c',
   'core.quotepath=false',
@@ -42,6 +32,10 @@ const COMMIT_LOG_ARGS: readonly string[] = [
 /** What a commit's `Subtask:` line names. */
 export type CommitSubtask = number | 'none'
 
+/**
+ * A commit whose message has a whole line `Work: <handle>` belongs to that work, and one with a whole line
+ * `Subtask: N` carries that subtask of its definition; one with a whole line `Task: <handle>` belongs to that task.
+ */
 export type Commit = {
   readonly sha: string
   /** The sha of its tree: what it holds, whatever its message and its parents. */
@@ -61,7 +55,7 @@ export type Commit = {
   readonly placed?: true
   readonly files: readonly string[]
   readonly merge: boolean
-  /** The merge commits that have it as first parent; only a gate pass with no tree asks (./treelessPasses.ts). */
+  /** The merge commits that have it as first parent; only a gate pass with no tree asks. */
   readonly merges?: readonly string[]
 }
 
@@ -121,7 +115,8 @@ export function readBranchTips(
   const refs = handles.flatMap((handle) => {
     return [`refs/heads/${handle}`, `refs/remotes/origin/${handle}`]
   })
-  // The last --sort is the first key. Oldest first, so that the newest of a handle is the one the map keeps
+  // The last --sort is the first key. Oldest first, so that the newest of a
+  // handle is the one the map keeps
   const args = [
     'for-each-ref',
     '--format=%(objectname) %(tree) %(refname)',
@@ -147,10 +142,16 @@ export function readBranchTips(
 }
 
 /**
- * The tip the branch `handle` had when it was merged, by the newest merge commit whose subject names it, among
- * `commits`; none when there is none, or it does not hold `newest`, the newest commit of the work.
+ * The tip the branch of the handle had when it was merged, by the newest merge commit whose subject names it; none
+ * when there is none, or it does not hold the newest commit of the work.
  */
-export function mergedTipOf(handle: string, newest: Commit, commits: readonly Commit[]): BranchTip | undefined {
+export function mergedTipOf(
+  handle: string,
+  /** The newest commit of the work. */
+  newest: Commit,
+  /** Newest first. */
+  commits: readonly Commit[]
+): BranchTip | undefined {
   const merge = commits.find((commit) => {
     const branch = MERGE_SUBJECT_PATTERN.exec(commit.subject)?.groups
     return commit.merge && (branch?.pulled ?? branch?.merged) === handle
@@ -162,7 +163,7 @@ export function mergedTipOf(handle: string, newest: Commit, commits: readonly Co
 
 /**
  * The commit at the tip of a work's branch: the one of its commits, when it names the work, else one with no parents,
- * so that a gate pass with no tree on the commit before it is not of it (./treelessPasses.ts).
+ * so that a gate pass with no tree on the commit before it is not of it.
  */
 export function branchTipCommit(tip: BranchTip, commits: readonly Commit[]): Commit {
   const named = commits.find((commit) => {
@@ -171,7 +172,6 @@ export function branchTipCommit(tip: BranchTip, commits: readonly Commit[]): Com
   return named ?? { ...tip, parents: [], subject: '', at: '', files: [], merge: false }
 }
 
-/** The shas of the merge commits among `commits`, by the sha of the first parent of each; an ordinary commit is none. */
 function mergesByFirstParent(commits: readonly Commit[]): Map<string, string[]> {
   const byParent = new Map<string, string[]>()
   for (const commit of commits) {
@@ -207,7 +207,11 @@ export function filesOfCommits(commits: readonly Commit[]): string[] {
   return [...new Set(changed)].sort()
 }
 
-/** The commits in the output of `git log` run with `COMMIT_LOG_ARGS`, newest first as git gave them. */
+/**
+ * The commits in the output of `git log`, run with the arguments used here, newest first as git gave them. The `Work:`,
+ * `Task:` and `Subtask:` lines are read from the whole message, not by git's trailer reading: git reads a trailer only
+ * from the message's last paragraph, and a commit often ends with a `Co-Authored-By:` paragraph after them.
+ */
 export function commitsOfLog(logOutput: string): Commit[] {
   return logOutput
     .split(LOG_RECORD_SEPARATOR)
@@ -217,7 +221,7 @@ export function commitsOfLog(logOutput: string): Commit[] {
     .map(commitOfRecord)
 }
 
-/** The commit of one record of the log: its fields, then its files. */
+// A record of the log holds the fields, then the files
 function commitOfRecord(record: string): Commit {
   const [sha = '', tree = '', parentsText = '', at = '', subject = '', body = '', filesText = ''] =
     record.split(LOG_FIELD_SEPARATOR)
@@ -244,7 +248,8 @@ function commitOfRecord(record: string): Commit {
   }
 }
 
-/** The subtask a work's commit names: its last whole line `Subtask: N|none`; a mention inside a sentence is not one. */
+// The last whole line `Subtask: N|none` counts; a mention inside a sentence
+// does not
 function subtaskOfBody(body: string): Pick<Commit, 'subtask'> {
   let subtask: CommitSubtask | undefined
   for (const line of body.split(/\r?\n/)) {
@@ -256,7 +261,8 @@ function subtaskOfBody(body: string): Pick<Commit, 'subtask'> {
   return subtask === undefined ? {} : { subtask }
 }
 
-/** A time git printed, as the ISO text the events have (UTC), so that the two compare as texts; empty when it is none. */
+// As the ISO text the events have (UTC), so that the two compare as texts;
+// empty when git printed no time
 function isoTimeOf(time: string): string {
   const at = new Date(time.trim())
   return Number.isNaN(at.getTime()) ? '' : at.toISOString()

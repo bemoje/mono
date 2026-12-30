@@ -1,9 +1,9 @@
 import type { Tags } from './Tags'
 
 /**
- * A list of paths, each tagged once (`indexTags`): what the functions that answer about many paths read.
+ * A list of paths, each tagged once: what the functions that answer about many paths read.
  *
- * @typeParam Name - The names of the tags.
+ * @template Name - The names of the tags.
  */
 export type TagIndex<Name extends string = string> = {
   readonly tags: Tags<Name>

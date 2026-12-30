@@ -22,13 +22,11 @@ import { useKeys } from '../composables/useKeys'
 import { useTemplateRef } from 'vue'
 import { watch } from 'vue'
 
-/**
- * Closing a work or a task, in the pane: the owner chooses how it ends (`1` done, `2` given up) and `Ctrl Enter`
- * sends. Nothing is sent by the choice. The write is the console's one way of writing (`writeState`): the form is
- * locked while it is under way, and a refusal stays in it, with who and when when it was closed before, until Esc
- * dismisses it. A task is refused as done while an agent of it runs or its newest commit has no gate pass: given up
- * closes it all the same.
- */
+// Nothing is sent by the choice: only Ctrl Enter sends. The write goes by the
+// console's one way of writing: the form is locked while it is under way, and a
+// refusal stays in it, with who and when when it was closed before, until Esc
+// dismisses it. A task is refused as done while an agent of it runs or its
+// newest commit has no gate pass: given up closes it all the same.
 const props = defineProps<{ item: SiteWorkOrTask }>()
 
 type Outcome = 'done' | 'given-up'
@@ -52,7 +50,7 @@ const itemName = computed(() => {
   return workOrTaskNameOf(props.item)
 })
 
-/** What the write, and its refusal, are named by. */
+// What the write, and its refusal, are named by.
 const writeName = computed(() => {
   return `close/${itemName.value}`
 })
@@ -79,7 +77,8 @@ const notDoneCount = computed(() => {
   }).length
 })
 
-/** Why a task may not close as done yet; none for a work, which the owner may close at any stage. */
+// Why a task may not close as done yet; none for a work, which the owner may
+// close at any stage.
 const closeRefusal = computed(() => {
   return props.item.kind === 'task' ? props.item.closeRefusal : undefined
 })
@@ -120,7 +119,7 @@ function closeForm(): boolean {
   return true
 }
 
-/** Esc, as in every form (`dismissOrClose`). */
+// Esc, as in every form.
 function escapeForm(): boolean {
   dismissOrClose(refusal.value, {
     dismiss: () => {
@@ -143,13 +142,15 @@ useKeys(
   }
 )
 
-/** The form takes the focus from where it was opened, and gives it back when it closes, if that is still there. */
+// The form takes the focus from where it was opened, and gives it back when it
+// closes, if that is still there.
 onMounted(() => {
   focusedBefore = document.activeElement
   optionsGroup.value?.querySelector<HTMLElement>('[role="radio"]')?.focus()
 })
 
-/** The form is of this work or task: it ends when another is selected, and when the pane shows it no more. */
+// The form is of this work or task: it ends when another is selected, and when
+// the pane shows it no more.
 watch(itemName, closeForm)
 onBeforeUnmount(() => {
   dismissRefusal(writeName.value)

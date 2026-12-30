@@ -9,8 +9,8 @@ import { renderColumns } from '../lib/report/renderColumns'
 type BuildRow = { name: string; path: string; status: 'current' | 'not current' }
 
 /**
- * `dk report builds`: prints each lib and app that is not private, `current` when .dist holds a build of the files as
- * they are now (`createBuildRecord`), else `not current`. With `--json`, rows of `{ name, path, status }`.
+ * `dk report builds`: prints each lib and app that is not private, `'current'` when its finished build is of the files
+ * as they are now, else `'not current'`. With `--json`, rows of `{ name, path, status }`.
  */
 export async function reportBuildsAction({
   opts,

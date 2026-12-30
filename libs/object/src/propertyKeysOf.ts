@@ -1,13 +1,14 @@
 import type { PropertyKeysOptions } from './types/PropertyKeysOptions'
 import { getPrototypeChain } from './getPrototypeChain'
 import { isEnumerable } from './isEnumerable'
+import type * as example from '../examples/propertyKeysOf.example'
 
 /**
  * The own property keys of an object, in the order of `Reflect.ownKeys`: all, or those that the options keep. With
- * `chain`, those of its prototypes follow, `Object.prototype` included. A key that several of them have is that of the
- * nearest, which says whether it is enumerable. A number key is a string, also in `ignore`.
- * @example
- * propertyKeysOf(new Dog(), { type: 'string', chain: true, ignore: propertyKeysOf(Object.prototype) })
+ * the chain option, those of its prototypes follow, `Object.prototype` included. A key that several of them have is
+ * that of the nearest, which says whether it is enumerable. A number key is a string, also among the keys to ignore.
+ *
+ * @see {@link example}
  */
 export function propertyKeysOf(object: object, options: PropertyKeysOptions & { type: 'string' }): string[]
 export function propertyKeysOf(object: object, options: PropertyKeysOptions & { type: 'symbol' }): symbol[]
@@ -27,7 +28,7 @@ export function propertyKeysOf(object: object, options: PropertyKeysOptions = {}
     })
 }
 
-/** Each key with the first object that has it. */
+// Each key with the first object that has it.
 function holdersByKey(objects: readonly object[]): Map<string | symbol, object> {
   const holders = new Map<string | symbol, object>()
   for (const object of objects) {

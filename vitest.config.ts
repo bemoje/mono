@@ -6,26 +6,28 @@ import repo from './repo.config.ts'
 import { tsImport } from 'tsx/esm/api'
 import upath from 'upath'
 
-// The libs of the repo are TypeScript, whose files import each other without an extension: vite's loader of a config
-// leaves a package of the repo to node, which cannot load them, so tsx loads them, for this file only. The import graph
-// that selects the tests follows each `tsImport('<specifier>')` as an import (`createDependencyGraph`), so a change in
-// them, or in what they import, runs every test. The imports of their types above are only for the casts.
+// The libs of the repo are TypeScript, whose files import each other without an
+// extension: vite's loader of a config leaves a package of the repo to node,
+// which cannot load them, so tsx loads them, for this file only. The import
+// graph that selects the tests follows each of those loads as an import, so a
+// change in them, or in what they import, runs every test. The imports of their
+// types above are only for the casts.
 const { getRepoTags } = (await tsImport(
   './dev/devkit/src/repo/config/getRepoTags.ts',
   import.meta.url
 )) as typeof GetRepoTags
 const { globsOf } = (await tsImport('@bemoje/tags/globsOf', import.meta.url)) as typeof GlobsOf
 
-// This file is in the repo root. Looking for a directory named 'mono' instead breaks in a git worktree,
-// where it finds the main checkout and runs its tests.
+// This file is in the repo root. Looking for a directory named 'mono' instead
+// breaks in a git worktree, where it finds the main checkout and runs its
+// tests.
 function getRepoRoot() {
   return upath.normalizeSafe(import.meta.dirname)
 }
 
-/**
- * The globs of a query of the tags of repo.config.ts (`tools.vitest`), as vitest takes them. A query that has no globs
- * (`globsOf`) is an error: vitest cannot run on a list it does not have. Declare a tag that says it with globs.
- */
+// The globs of a query of the tags, as vitest takes them. A query that has no
+// globs is an error: vitest cannot run on a list it does not have. Declare a
+// tag that says it with globs.
 function globsOfQuery(query: typeof repo.tools.vitest.tests | typeof repo.tools.vitest.coverage): {
   include: string[]
   exclude: string[]
@@ -42,7 +44,8 @@ const coverage = globsOfQuery(repo.tools.vitest.coverage)
 
 export default defineConfig({
   cacheDir: repo.paths.caches.vitest,
-  // The path aliases of the tsconfig files (`@bemoje/string` to libs/string/src): vite reads them itself
+  // The path aliases of the TypeScript config, which lead from a lib's name to
+  // its source: vite reads them itself
   resolve: { tsconfigPaths: true },
   test: {
     isolate: true,
@@ -50,9 +53,6 @@ export default defineConfig({
     silent: 'passed-only',
     fileParallelism: true,
     maxConcurrency: 10,
-    // cache: true,
-    // fsModuleCache: true,
-    // fsModuleCachePath: `${repo.paths.caches.vitest}/modules`,
     root: getRepoRoot(),
     include: tests.include,
     exclude: tests.exclude,
@@ -67,9 +67,10 @@ export default defineConfig({
         lines: 100,
       },
 
-      // In a watch session (`yarn vitest --coverage`) the coverage of the tests that are not run again is kept,
-      // so the report stays whole when only the tests of a changed file run. A run that is not a watch session
-      // always starts from nothing.
+      // In a watch session (`yarn vitest --coverage`) the coverage of the tests
+      // that are not run again is kept, so the report stays whole when only the
+      // tests of a changed file run. A run that is not a watch session always
+      // starts from nothing.
       cleanOnRerun: false,
       reporter: ['html', 'json', 'text-summary'],
       include: coverage.include,

@@ -7,8 +7,8 @@ import { readPackageJson } from './readPackageJson'
 const cache = new Map<string, { stamp: string; packageJson: PackageJson | undefined }>()
 
 /**
- * As `readPackageJson`, but the file is read and parsed only when stat says that it has changed, so that a long-lived
- * ESLint process, as in an editor, sees the change. Not seen: a rewrite that leaves its inode, size, mtime and ctime as
+ * The `package.json` of the folder. It is read and parsed again only when stat says that it has changed, so that a
+ * long-lived ESLint process, as in an editor, sees the change. Not seen: a rewrite that leaves its inode, size, mtime and ctime as
  * they were, as two of one size within one tick of the file system's clock.
  */
 export function cachedPackageJson(dir: string): PackageJson | undefined {

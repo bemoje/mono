@@ -10,12 +10,15 @@ import { getOrCreate } from '@bemoje/object/getOrCreate'
  * A tool given the result works on every file given, and on the other files of those folders too: more than it was
  * asked to, which is never wrong.
  *
- * @param files - From the root, with forward slashes.
  * @returns The list as it is when it fits; otherwise the files and folders, sorted. Undefined when not even the
  * folders at the top fit: then it is the whole repo, a tool with no list.
- * @throws {TypeError} If `maxChars` is not a positive number.
+ * @throws A TypeError if `maxChars` is not a positive number.
  */
-export function fitFilesByFolders(files: readonly string[], maxChars: number): string[] | undefined {
+export function fitFilesByFolders(
+  /** From the root, with forward slashes. */
+  files: readonly string[],
+  maxChars: number
+): string[] | undefined {
   if (!(maxChars > 0)) {
     throw new TypeError(`maxChars must be a positive number, got ${maxChars}`)
   }
@@ -25,11 +28,12 @@ export function fitFilesByFolders(files: readonly string[], maxChars: number): s
   if (chars <= maxChars) {
     return [...files]
   }
-  // The paths by the folder each is in, in the order of the list, and the folders by their depth
+  // The paths by the folder each is in, in the order of the list, and the
+  // folders by their depth
   const atTop = new Set<string>()
   const pathsByFolder = new Map<string, Set<string>>()
   const foldersByDepth = new Map<number, string[]>()
-  /** Puts a path in its folder, and says whether it was not there yet. */
+  // Puts a path in its folder, and says whether it was not there yet
   const put = (path: string): boolean => {
     const folder = folderOf(path)
     let siblings = folder === undefined ? atTop : pathsByFolder.get(folder)
@@ -46,7 +50,8 @@ export function fitFilesByFolders(files: readonly string[], maxChars: number): s
     return isNew
   }
   files.forEach(put)
-  // A folder that is replaced is a path of its parent, one level up: no folder of the level it was on changes
+  // A folder that is replaced is a path of its parent, one level up: no folder
+  // of the level it was on changes
   for (let depth = Math.max(...foldersByDepth.keys()); chars > maxChars; depth--) {
     const folders = foldersByDepth.get(depth)
     if (folders === undefined) {
@@ -76,7 +81,8 @@ export function fitFilesByFolders(files: readonly string[], maxChars: number): s
   ].sort()
 }
 
-/** The folder a path is in, with a `/` at the end. Undefined for a path at the top. */
+// The folder a path is in, with a `/` at the end. Undefined for a path at the
+// top.
 function folderOf(path: string): string | undefined {
   const at = path.lastIndexOf('/', path.length - 2)
   return at === -1 ? undefined : path.slice(0, at + 1)

@@ -6,9 +6,9 @@ import { isClassPrototype } from './internal/isClassPrototype'
 /**
  * The superclasses of a class, or of the class of a prototype or an instance, the nearest first. They end in the
  * `Object` of the target's realm. The class itself is left out, so the chain of `Object` and of a plain object is
- * empty, as is that of an object that has no class. With `includeSelf`, the class comes before its superclasses.
+ * empty, as is that of an object that has no class. With the option to include itself, the class comes first.
  *
- * A class stands for itself here, where `className` and `constructorOf` take it as a `Function`.
+ * A class stands for itself here: it is not taken as an instance of `Function`.
  */
 export function getClassChain(target: object, options?: { includeSelf?: boolean }): Constructor<object>[] {
   const ownClass = isClass(target) ? target : findClass(target)
@@ -23,12 +23,13 @@ export function getClassChain(target: object, options?: { includeSelf?: boolean 
   return options?.includeSelf ? [ownClass, ...superClasses] : superClasses
 }
 
-/** An arrow function, a method, an async function and `Function.prototype` have no `prototype`: they are instances. */
+// An arrow function, a method, an async function and `Function.prototype` have
+// no prototype property: they are instances.
 function isClass(value: object): value is Constructor<object> {
   return typeof value === 'function' && Object.hasOwn(value, 'prototype') && isConstructor(value)
 }
 
-/** A generator function has a `prototype` too, but `new` refuses it. */
+// A generator function has a prototype property too, but `new` refuses it.
 function isConstructor(value: object): boolean {
   try {
     // makes a plain object, and does not call the function

@@ -17,7 +17,8 @@ export async function winExplorerOpenDirectory(fspath: string) {
   }
   const stats = await fs.stat(fspath)
   const dirpath = stats.isFile() ? upath.dirname(fspath) : fspath
-  // Explorer opens another folder for a path with forward slashes. Its exit code is 1 also when it opened the folder.
+  // Explorer opens another folder for a path with forward slashes. Its exit
+  // code is 1 also when it opened the folder.
   const explorer = runProgram('explorer.exe', [path.win32.normalize(dirpath)], {
     detached: true,
     stdio: 'ignore',

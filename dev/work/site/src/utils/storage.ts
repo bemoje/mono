@@ -1,13 +1,12 @@
-/**
- * What the site keeps in the browser's storage, by key. A storage that is blocked or full keeps nothing: what was to
- * be kept then lasts as long as the page.
- */
 import { toError } from '@bemoje/fn/toError'
 
-/** Which storage: one that lasts (`localStorage`), or one for the session of the tab (`sessionStorage`). */
+// Which storage: one that lasts, or one for the session of the tab.
 type StorageKind = 'localStorage' | 'sessionStorage'
 
-/** The text kept by `key`; none when there is none, or the storage is blocked. */
+/**
+ * The text kept by `key`; none when there is none, or the storage is blocked. A storage that is blocked or full
+ * keeps nothing: what was to be kept then lasts as long as the page.
+ */
 export function readStored(kind: StorageKind, key: string): string | undefined {
   try {
     return window[kind].getItem(key) ?? undefined
@@ -40,7 +39,8 @@ export function removeStored(kind: StorageKind, key: string): void {
   }
 }
 
-/** Nothing for a storage that refuses, as the browser says it: a DOMException. Another error is thrown. */
+// Nothing for a storage that refuses, as the browser says it: a DOMException.
+// Another error is thrown.
 function undefinedForBlocked(error: unknown): undefined {
   if (!(error instanceof DOMException)) {
     throw toError(error)

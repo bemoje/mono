@@ -39,7 +39,8 @@ const SCRAPERS = {
   education: scrapeEducation,
 }
 
-/** Runs each to its end, so that one that fails does not close the browser on the others. */
+// Runs each to its end, so that one that fails does not close the browser on
+// the others
 async function runScrapers(browser: Browser, options: CliOptions, logger: Logger): Promise<void> {
   const scrapers = entriesOf(SCRAPERS)
   const results = await Promise.allSettled(

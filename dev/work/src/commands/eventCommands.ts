@@ -1,7 +1,3 @@
-/**
- * `yarn work event <type>`: a command for each type of event, its options made from the one table of the types and
- * their fields (`EVENT_FIELDS`), so a field added there is an option here.
- */
 import type { Command } from '@bemoje/cli/Command'
 import { EVENT_FIELDS } from '../events/eventFields'
 import type { EventField } from '../events/eventFields'
@@ -36,7 +32,6 @@ import { keysOf } from '@bemoje/iter/keysOf'
 import { isSiteRunning } from '../server/isSiteRunning'
 import { ownerPromptLine } from './ownerPromptLine'
 
-/** What each type of event is for, as its command's summary. */
 const SUMMARY_OF_TYPE: Readonly<Record<EventType, string>> = {
   'session-started': 'A session started (the SessionStart hook records it).',
   'work-opened': 'A work was opened (yarn work open records it).',
@@ -63,7 +58,7 @@ const SUMMARY_OF_TYPE: Readonly<Record<EventType, string>> = {
   'gate-passed': 'A gate passed (yarn work gate-passed records it, run by the gate itself).',
 }
 
-/** What a field holds, as its option's description. A field not named here is described by its name alone. */
+// A field not named here is described by its name alone
 const HELP_OF_FIELD: Readonly<Record<string, string>> = {
   question: 'One line that reads cold, with no news of the moment in it: the news goes in --why.',
   options: 'What each option means, one line each, the recommended first.',
@@ -86,15 +81,11 @@ const HELP_OF_FIELD: Readonly<Record<string, string>> = {
   commit: `A commit of the work: its sha, or the first ${SHORT_SHA_LENGTH} or more characters of it.`,
 }
 
-/**
- * The fields no option of their own gives: a question's number is given when the event is written, the work by
- * --work and the task by --task, and an approval only `yarn work` asks for.
- */
+// A question's number is given when the event is written, the work by --work
+// and the task by --task, and an approval only the tool itself asks for
 const FIELDS_WITHOUT_OPTION: ReadonlySet<string> = new Set(['q', 'work', 'task', 'approval'])
-/**
- * The types only their own writer records, with what it knows: no command records one by hand. A work or task opened
- * or closed by hand would have no number taken, or its folder not moved.
- */
+// The types only their own writer records, with what it knows. A work or task
+// opened or closed by hand would have no number taken, or its folder not moved.
 const TYPES_NOT_BY_HAND: ReadonlySet<EventType> = new Set([
   'gate-passed',
   'work-opened',
@@ -109,14 +100,14 @@ const kebabCase = (field: string) => {
   })
 }
 
-/** The value part of a field's option: `<text>` for a required one, `[texts...]` for an optional list. */
+// Such as <text> for a required one, [texts...] for an optional list
 function optionValueUsage(field: EventField): string {
   const isList = field.kind === 'texts' || field.kind === 'numbers'
   const word = `${field.kind}${isList ? '...' : ''}`
   return field.required ? `<${word}>` : `[${word}]`
 }
 
-/** The id of the event `--event` names: a question's when it is given by its number, else the word itself. */
+// A question may be named by its number, any event by its id
 function eventIdNamedBy(value: string, events: readonly WrittenEvent[]): string {
   const number = questionNumberOfName(value)
   if (number === undefined) {
@@ -129,10 +120,8 @@ function eventIdNamedBy(value: string, events: readonly WrittenEvent[]): string 
   return asked.event.id
 }
 
-/**
- * The name `--of` gives a question, `Q<n>`. Only a question (`awaiting-owner`) that is there may be named: a rewording
- * of another would say nothing anew.
- */
+// Only a question for the owner that is there may be named: a rewording of
+// anything else would say nothing anew
 function questionNameOf(value: string, events: readonly WrittenEvent[]): string {
   const number = questionNumberOfName(value)
   if (number === undefined || findQuestion(events, number)?.event.type !== 'awaiting-owner') {
@@ -141,7 +130,6 @@ function questionNameOf(value: string, events: readonly WrittenEvent[]): string 
   return `Q${number}`
 }
 
-/** A field's value as the event holds it, from what its option gave. */
 function valueOfField(
   name: { readonly type: EventType; readonly field: string },
   spec: EventField,
@@ -170,10 +158,9 @@ function valueOfField(
   return value
 }
 
-/** A subtask or a commit that is none of its work as the status sees it: `checkedOnWork` says the event's type. */
+// Its message leaves out the event's type, which is added where it is caught
 class WorkCheckProblem extends Error {}
 
-/** Throws unless `subtask` is one of the work's subtasks. */
 function requireSubtaskOfWork(status: WorkStatus, subtask: number): void {
   const numbers = status.subtasks.map((one) => {
     return one.n
@@ -185,12 +172,9 @@ function requireSubtaskOfWork(status: WorkStatus, subtask: number): void {
   }
 }
 
-/** The characters of a whole sha. */
 const FULL_SHA_LENGTH = 40
-/** A sha, or its first `SHORT_SHA_LENGTH` or more characters. */
 const SHA_PREFIX_PATTERN = new RegExp(`^[\\da-f]{${SHORT_SHA_LENGTH},${FULL_SHA_LENGTH}}$`, 'i')
 
-/** The whole sha of the commit of the work that `commit` begins, when its message has no `Subtask:` line. */
 function fullShaOfWorkCommit(status: WorkStatus, commit: string): string {
   const { handle } = status.work
   if (!SHA_PREFIX_PATTERN.test(commit)) {
@@ -217,7 +201,7 @@ function fullShaOfWorkCommit(status: WorkStatus, commit: string): string {
   return found.sha
 }
 
-/** Throws unless `subtask` is one a `subtask-done` may mark: not done yet, and done by a sub agent. */
+// Only a subtask that a sub agent does, not done yet, may be marked done
 function requireSubtaskToMark(status: WorkStatus, subtask: number): void {
   const marked = status.subtasks.find((one) => {
     return one.n === subtask
@@ -233,16 +217,15 @@ function requireSubtaskToMark(status: WorkStatus, subtask: number): void {
   }
 }
 
-/**
- * A `subtask-done` or `commit-placed` checked against its work as the status sees it: a subtask of its definition not
- * done yet, a commit of it that is no merge and has no `Subtask:` line, given then by its whole sha. Any other event as
- * it is.
- */
+// An event that marks a subtask done or places a commit, no merge, is checked
+// against its work as the status sees it, and the commit is then given by its
+// whole sha. Any other event is given as it is.
 function checkedOnWork(event: NewEvent, mainCheckout: string, run: RunGit): NewEvent {
   if (event.type !== 'subtask-done' && event.type !== 'commit-placed') {
     return event
   }
-  // No laws: they decide nothing of a work's subtasks and commits, and a broken law book does not stop this
+  // No laws: they decide nothing of a work's subtasks and commits, and a broken
+  // law book does not stop this
   const status = gatherStatus(mainCheckout, { run, laws: [] }).works.find((one) => {
     return one.work.handle === event.work
   })
@@ -267,11 +250,11 @@ function checkedOnWork(event: NewEvent, mainCheckout: string, run: RunGit): NewE
 }
 
 /**
- * The event the options of `yarn work event <type>` ask for: one option a field of the type, named as the field,
+ * The event that the options of an event command ask for: one option a field of the type, named as the field,
  * with `--work` (an open work, by any of its names), `--task` (an open task, likewise) and `--agent`.
  *
- * @throws {Error} When a value is of the wrong kind, a required field is missing, `--work` names no open work or
- *   `--task` no open task, both are given, or a subtask or a commit is none of its work (`checkedOnWork`).
+ * @throws When a value is of the wrong kind, a required field is missing, `--work` names no open work or
+ *   `--task` no open task, both are given, or a subtask or a commit is none of its work.
  */
 export function eventOfOptions(
   asked: { readonly type: EventType; readonly options: Readonly<Record<string, unknown>> },
@@ -302,17 +285,15 @@ export function eventOfOptions(
   return checkedOnWork(checkedEvent(event), context.mainCheckout, run)
 }
 
-/** Whether the events leave a question (`awaiting-owner`) waiting on the owner: the status's list of them. */
+// A question counts, a law proposal does not
 function isOwnerWaiting(events: readonly WrittenEvent[]): boolean {
   return openMatters(events, []).some((one) => {
     return one.type === 'awaiting-owner'
   })
 }
 
-/**
- * Records the event, and gives the lines to print: its id, with `Q<n>` for a question, then for a question how to
- * prompt the owner (`ownerPromptLine`), then the laws of its situation.
- */
+// Gives the lines to print: the id (with its number for a question), how to
+// prompt the owner of a question, then the laws of the event's situation
 async function recordEvent(context: RecordingContext, event: NewEvent): Promise<string[]> {
   // One event was given, so one is written
   const written = appendEvents(context.mainCheckout, [event])[0]!
@@ -327,7 +308,7 @@ async function recordEvent(context: RecordingContext, event: NewEvent): Promise<
   ]
 }
 
-/** `ownerPromptLine` of a question just written, `context` holding the events from before it. */
+// The context holds the events from before the question was written
 async function promptLineFor(context: RecordingContext, { type, q }: Question): Promise<string | undefined> {
   const isFirstWaiting = !isOwnerWaiting(context.events)
   const isRunning = await isSiteRunning(context.mainCheckout)
@@ -335,7 +316,6 @@ async function promptLineFor(context: RecordingContext, { type, q }: Question): 
   return ownerPromptLine({ type, q: Number(q), isFirstWaiting, isSiteRunning: isRunning })
 }
 
-/** The command of one type of event, as `addCommand` takes it after the type's name. */
 function commandOfEventType(type: EventType) {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the options are made from a table, so no type follows them
   return (cmd: Command<[], any, any>) => {
@@ -362,8 +342,11 @@ function commandOfEventType(type: EventType) {
   }
 }
 
-/** Adds a command for each type of event to the `event` command. */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- as commandOfEventType
+/**
+ * Adds a command for each type of event, its options made from the one table of the types and their fields, so that a
+ * field added to that table is an option of the command.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- as above
 export function addEventCommands(cmd: Command<[], any, any>) {
   for (const type of keysOf(EVENT_FIELDS)) {
     if (!TYPES_NOT_BY_HAND.has(type)) {

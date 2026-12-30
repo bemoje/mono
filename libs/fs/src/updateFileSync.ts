@@ -1,7 +1,7 @@
 import fs from 'fs-extra'
 
 /**
- * Synchronous version of `updateFile`.
+ * Hands the content of a file to a function and writes back what it returns, synchronously. A missing file is created.
  */
 export function updateFileSync(filepath: string, update: (fileContent: string) => string): void {
   fs.ensureFileSync(filepath)

@@ -4,8 +4,7 @@ import { getOutdatedDependencies } from '../lib/dependencies/getOutdatedDependen
 import { renderOutdatedDependencies } from '../lib/dependencies/renderOutdatedDependencies'
 
 /**
- * Prints the outdated dependencies of every workspace (`getOutdatedDependencies`, `renderOutdatedDependencies`). Exits
- * with 1 when npm cannot be asked.
+ * Prints the outdated dependencies of every workspace. Exits with 1 when npm cannot be asked.
  */
 export async function outdatedAction({ logger }: RunContextOf<DevkitCommands['outdated']>): Promise<void> {
   let outdated

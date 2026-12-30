@@ -1,14 +1,15 @@
-/**
- * The owner's yes that a work's definition asks for: its owner review. It is a question `yarn work` records by itself
- * (../status/approvalQuestions.ts), marked with its `approval`; its newest one decides. An answer that begins with "yes" approves; any other leaves it refused until it is asked again.
- */
 import type { OwnerApproval } from '../events/writtenEvent'
 import type { WrittenEvent } from '../events/writtenEvent'
 
+/**
+ * Where the owner's yes stands that a work's definition asks for: its owner review. It is a question the tool records
+ * by itself; the newest one decides. An answer that begins with "yes" approves; any other leaves it refused until it is
+ * asked again.
+ */
 export type ApprovalState =
   | { readonly kind: 'unasked' }
   | { readonly kind: 'open'; readonly q?: number }
-  /** `at`: when it was settled. */
+  /** When it was settled. */
   | { readonly kind: 'approved'; readonly at: string }
   | { readonly kind: 'refused'; readonly at: string }
 

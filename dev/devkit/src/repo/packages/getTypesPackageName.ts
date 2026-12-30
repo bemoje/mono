@@ -1,5 +1,5 @@
 /**
- * The name of the package in DefinitelyTyped that holds the types of a package: '@types/fs-extra' for 'fs-extra',
+ * The name of the package in the `@types` scope that holds the types of a package: '@types/fs-extra' for 'fs-extra',
  * '@types/scope__name' for '@scope/name'.
  */
 export function getTypesPackageName(packageName: string): string {

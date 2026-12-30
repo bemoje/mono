@@ -1,8 +1,4 @@
 <script setup lang="ts">
-/**
- * The lists of a work or a task in the pane: a work's subtasks, the story, then the papers, rows of one listbox. A row
- * chosen is shown in the whole pane; the cursor is drawn only while the keys are on these lists.
- */
 import KeyCap from './KeyCap.vue'
 import ListRow from './ListRow.vue'
 import type { WorkRow } from '../utils/workRows'
@@ -95,7 +91,8 @@ function cursorRowName(): string | undefined {
   return isOnPaneLists.value ? cursorRow.value?.name : undefined
 }
 
-/** Back from a row with the keys: the lists take the focus; the pane's scroll is put by `usePaneScroll`. */
+// Back from a row with the keys: the lists take the focus; where the pane
+// scrolls to is not theirs.
 onMounted(() => {
   if (isOnPaneLists.value) {
     focusPaneRows()

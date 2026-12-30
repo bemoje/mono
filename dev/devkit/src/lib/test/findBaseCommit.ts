@@ -7,8 +7,8 @@ const PULL_REQUEST_BASE = 'refs/remotes/origin/dev'
 const NO_SUCH_REF = 1
 
 /**
- * The commit that `yarn prepush` tests the changes since: what HEAD has in common with the upstream on `dev` and
- * `main`, and with `origin/dev`, which its pull request goes into, on any other branch.
+ * The commit that `yarn prepush` tests the changes since: what HEAD has in common with the upstream on the branches
+ * dev and main, and with `origin/dev`, which its pull request goes into, on any other branch.
  *
  * @returns `undefined` when there is no such upstream or `origin/dev`.
  */
@@ -25,7 +25,8 @@ export async function findBaseCommit(): Promise<string | undefined> {
 }
 
 async function hasRef(ref: string, cwd: string): Promise<boolean> {
-  // With --quiet, git exits with 1 and writes nothing when there is no such ref; another failure shows in the next call
+  // With --quiet, git exits with 1 and writes nothing when there is no such
+  // ref; another failure shows in the next call
   const { exitCode } = await runProgram('git', ['rev-parse', '--verify', '--quiet', ref], { cwd, reject: false })
   return exitCode !== NO_SUCH_REF
 }

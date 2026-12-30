@@ -1,22 +1,17 @@
 import { isLen2 } from './isLen2'
+import type * as example from '../examples/isIntRange.example'
 
 /**
  * Determine whether the input is an array of two integers in ascending order.
  *
- * @example
- * isIntRange([1, 2]) //=> true
- * isIntRange([1, 1]) //=> true
- * isIntRange([-1, 0]) //=> true
- * isIntRange([2, 1]) //=> false : not ascending
- * isIntRange([1, 2, 3]) //=> false : length not 2
- * isIntRange([1]) //=> false : length not 2
+ * @see {@link example}
  */
 export const isIntRange = (v: unknown): boolean => {
   if (!Array.isArray(v) || !isLen2(v)) {
     return false
   }
 
-  // Check if both elements are integers, and in ascending order (equal values allowed)
+  // Equal values are allowed
   const [first, second] = v
   return Number.isInteger(first) && Number.isInteger(second) && first <= second
 }

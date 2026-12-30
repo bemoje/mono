@@ -3,7 +3,7 @@ import { assertPositiveInteger } from './internal/assertPositiveInteger'
 
 /**
  * A new matrix of zeros.
- * @throws {RangeError} If `rows` or `cols` is not a positive integer.
+ * @throws A RangeError if `rows` or `cols` is not a positive integer.
  */
 export function matCreate(rows: number, cols: number): Matrix {
   assertPositiveInteger(rows, 'rows')

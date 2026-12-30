@@ -11,14 +11,14 @@ import { withStartLine } from './withStartLine'
 type AnyCommand = Command<any, any, any>
 
 /**
- * Runs the command lines in order, in this process, and stops at the first that fails. A line is a command of `cli`
- * with its subcommand and arguments, split as a shell does: a quoted argument with a space is one argument. Every line
- * is parsed before the first runs, so a command that is unknown or a line that is wrong fails the whole.
- * Each step gives an `[OK]` line when done, the run a `[PASS]` line ([withStartLine](./withStartLine.ts) says what a terminal shows).
- * With `isDebug` each step is run as if `--debug` were on its line, and it adds no start and done line of its own.
+ * Runs the command lines in order, in this process, and stops at the first that fails. A line is a command of the
+ * command line given, with its subcommand and arguments, split as a shell does: a quoted argument with a space is one
+ * argument. Every line is parsed before the first runs, so a command that is unknown or a line that is wrong fails the
+ * whole. Each step gives an `[OK]` line when done, the run a `[PASS]` line. A terminal also shows that a step has started.
+ * When debugging, each step is run as if `--debug` were on its line, and it adds no start and done line of its own.
  *
- * @throws {CheckFailedError} When a line names no command of `cli`.
- * @throws {CommandLineError} When a line is not valid for its command.
+ * @throws When a line names no command of the command line given.
+ * @throws When a line is not valid for its command.
  */
 export async function runCommands(
   cli: AnyCommand,
@@ -45,7 +45,8 @@ function took(since: number) {
   return [colors.gray(((performance.now() - since) / 1000).toFixed(1)), colors.gray('s')]
 }
 
-/** Finds the command of a line and parses the line, with the flags after the command. */
+// Finds the command of a line and parses the line, with the flags after the
+// command
 function prepare(cli: AnyCommand, line: string, flags: readonly string[]) {
   const [name = '', ...args] = stringArgv(line)
   const command = findCommand<AnyCommand>(cli, name)
@@ -59,7 +60,8 @@ function prepare(cli: AnyCommand, line: string, flags: readonly string[]) {
   return { line, command, parsed }
 }
 
-/** Runs a parsed command line without the middleware of the root: `run` is inside it, and it ends the process. */
+// Runs a parsed command line without the middleware of the root: the command
+// that runs lines is inside it, and it ends the process
 function executeWithoutParent(command: AnyCommand, parsed: { execute: () => Promise<unknown> }): Promise<unknown> {
   const parent = command.parent
   command.parent = undefined

@@ -6,7 +6,8 @@ import { tsDocExtractAllComments } from './tsDocExtractAllComments'
  * first block tag (`@param`, `@example` etc.), in one line. Undefined when it has none.
  */
 export function getNamedExportTsDocSummary(name: string, code: string): string | undefined {
-  // The name that the export declares or re-exports, as a whole word: 'foo' is not `export function fooBar`
+  // The name that the export declares or re-exports, as a whole word, so that a
+  // longer name that starts with it is not taken
   const word = String.raw`${escapeRegExp(name)}(?![\w$])`
   const declares = new RegExp(
     String.raw`^export\s+(?:(?:declare\s+)?(?:abstract\s+)?(?:async\s+)?(?:function\s*\*?|class|const|let|var|interface|type|enum|namespace)\s*${word}|(?:type\s+)?\{[^}]*(?<![\w$])${word}[^}]*\})`
@@ -25,7 +26,8 @@ export function getNamedExportTsDocSummary(name: string, code: string): string |
     if (!comment.nextLine || comment.nextLine.startsWith('export default ') || !declares.test(comment.nextLine)) {
       continue
     }
-    // The text is on the lines between the first and the last, or between the opening and the closing of a one-line comment
+    // The text is on the lines between the first and the last, or between the
+    // opening and the closing of a one-line comment
     const lines = comment.match.includes('\n')
       ? comment.match
           .split('\n')

@@ -1,110 +1,72 @@
-import fs from 'fs-extra'
-import upath from 'upath'
-import { glob } from 'glob'
+import { CheckFailedError } from '../lib/CheckFailedError'
+import type { DevkitCommands } from '../lib/DevkitCommands'
+import type { RunContextOf } from '@bemoje/cli/RunContextOf'
+import { exampleFilesOfRepo } from '../lib/examples/exampleFilesOfRepo'
+import { expandGlobs } from '../repo/files/expandGlobs'
 import { forEachAsync } from '@bemoje/iter/forEachAsync'
-import { runFile } from '@bemoje/run/runFile'
+import fs from 'fs-extra'
+import { getExamplesDependentOnChangesSinceBaseCommit } from '../lib/examples/getExamplesDependentOnChangesSinceBaseCommit'
+import { getRepoRootDirpath } from '../repo/workspaces/getRepoRootDirpath'
+import { linkExample } from '../lib/examples/linkExample'
+import { readExample } from '../lib/examples/readExample'
+import { runExample } from '../lib/examples/runExample'
+import { toError } from '@bemoje/fn/toError'
 
-const args = process.argv.slice(2)
+const PROGRAMS_DIRPATH = '.temp/run-examples'
+const CONCURRENT_EXAMPLES = 15
 
-const opts = Object.fromEntries(
-  args
-    .filter((a) => {
-      return a.startsWith('--')
-    })
-    .map((a) => {
-      return [a.slice(2), true]
-    })
-) as {
-  verbose?: boolean
-}
+/**
+ * Links each chosen example from what it shows, runs it, and says whether it
+ * worked.
+ *
+ * @throws When one failed, or none was found to run.
+ */
+export async function runExamplesAction({
+  args,
+  opts,
+  logger,
+}: RunContextOf<DevkitCommands['run-examples']>): Promise<void> {
+  const globs = args.flat()
+  const files = await chooseExamples(globs, Boolean(opts.sincePush))
+  if (files.length === 0 && opts.sincePush && globs.length === 0) {
+    logger.log('No example is reached by the changes.')
+    return
+  }
+  if (files.length === 0) {
+    throw new CheckFailedError(`No example file matches: ${globs.join(' ') || 'the repo has none'}`)
+  }
 
-const globs = args.filter((a) => {
-  return !a.startsWith('--')
-})
-
-const files = (await glob(globs)).flat().filter((file) => {
-  return file.endsWith('.example.ts')
-})
-
-if (files.length === 0) {
-  console.error(
-    `❌ ` +
-      `No files found. Got globs: [ ${globs
-        .map((g) => {
-          return `'${g}'`
-        })
-        .join(', ')} ]`
-  )
-  process.exit(1)
-}
-
-if (opts.verbose) {
-  console.log('Files found:', files.length)
-}
-
-const tmpDir = '.temp/runExample'
-await fs.remove(tmpDir)
-
-await forEachAsync(
-  files,
-  async (file) => {
-    file = upath.normalizeSafe(file)
-    const lib = file.split('/')[1]!
-    const basename = upath.basename(file)
-    const exp = basename.split('.')[0]!
-
-    const content = await fs.readFile(file, 'utf8')
-    const lines = content.trim().split('\n')
-
-    const imports = lines
-      .filter((line) => {
-        return line.startsWith(`import `) && !line.includes(exp)
-      })
-      .join('\n')
-      .trim()
-
-    const example = lines
-      .filter((line) => {
-        return !line.startsWith(`import `)
-      })
-      .join('\n')
-      .trim()
-
-    const code = [
-      `import assert from 'assert'`,
-      `import { ${exp} } from '@bemoje/${lib}/${exp}'`,
-      `${imports}`,
-      `const result = (${example})`,
-      `console.log(result)`,
-      `assert(result)`,
-    ]
-
-    const tmpFile = upath.joinSafe(tmpDir, basename)
-    await fs.outputFile(tmpFile, code.join('\n'))
-
-    const res = await runFile(tmpFile, [], {
-      stdout: 'pipe',
-      stderr: 'inherit',
-      reject: false,
-      lines: true,
-      onLine: opts.verbose
-        ? (line, stream) => {
-            if (stream === 'stdout') {
-              console.log(`[${exp}]:`, line)
-            }
-          }
-        : undefined,
-    })
-
-    if (res.exitCode) {
-      process.exitCode = res.exitCode
-      console.error(`❌ ${file} (${tmpFile})`)
-    } else {
-      await fs.remove(tmpFile)
-      console.log('✅', file)
+  await fs.remove(PROGRAMS_DIRPATH)
+  const failed: string[] = []
+  const linkAndRun = async (file: string) => {
+    try {
+      const example = await readExample(file)
+      if (await linkExample(example)) {
+        logger.log(`${example.source}: linked to its example`)
+      }
+      const printed = await runExample(example, PROGRAMS_DIRPATH)
+      logger.log(`✅ ${file}`)
+      if (opts.verbose && printed) {
+        logger.log(printed)
+      }
+    } catch (error) {
+      failed.push(file)
+      logger.error(`❌ ${file}\n${toError(error).message}`)
     }
-  },
-  { concurrency: 15 }
-)
+  }
+  await forEachAsync(files, linkAndRun, { concurrency: CONCURRENT_EXAMPLES })
+  if (failed.length) {
+    throw new CheckFailedError(`${failed.length} of ${files.length} example(s) failed`)
+  }
+}
 
-process.exit(process.exitCode)
+async function chooseExamples(globs: string[], isSincePush: boolean): Promise<string[]> {
+  const files = isSincePush ? await getExamplesDependentOnChangesSinceBaseCommit() : await exampleFilesOfRepo()
+  if (globs.length === 0) {
+    return files
+  }
+  const named = new Set(await expandGlobs(globs, { root: getRepoRootDirpath() }))
+  return files.filter((file) => {
+    return named.has(file)
+  })
+}

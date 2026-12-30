@@ -1,8 +1,7 @@
 import { setNameAndLength } from './setNameAndLength'
 
 /**
- * Converts a function from a class method by by making the first argument take the place of the 'this' context.
- * The reverse of @see thisify.
+ * Converts a class method to a function that takes the 'this' context as its first argument.
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function dethisify<T extends object, Args extends any[], Ret>(

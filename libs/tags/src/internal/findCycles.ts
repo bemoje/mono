@@ -2,10 +2,11 @@
  * The cycles of a graph: each group of nodes that reach each other (a strongly connected component, by Tarjan's
  * algorithm) of more than one node, or of one node with an edge to itself. Each group in the order its nodes were
  * given, the groups in the order of their first node.
- *
- * @param edges - For each node, the nodes it has an edge to. A node that is not a key has no edges.
  */
-export function findCycles(edges: ReadonlyMap<string, readonly string[]>): string[][] {
+export function findCycles(
+  /** For each node, the nodes it has an edge to. A node that is not a key has no edges. */
+  edges: ReadonlyMap<string, readonly string[]>
+): string[][] {
   const order = [...edges.keys()]
   const index = new Map<string, number>()
   const low = new Map<string, number>()

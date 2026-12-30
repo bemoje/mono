@@ -1,8 +1,3 @@
-/**
- * The Inbox as rows: what waits on the owner, who is running or ended without a report, and what is left open (put
- * off, blocked, found), each row one thing of the site's data with the words of its columns. Pure: the same facts and
- * time give the same rows.
- */
 import type { SiteAgent } from '../../../src/server/siteFacts'
 import type { SiteEventOf } from '../../../src/server/siteFacts'
 import type { SiteFacts } from '../../../src/server/siteFacts'
@@ -43,10 +38,10 @@ export const INBOX_CHIPS: readonly ListChip<InboxChip>[] = [
   }),
 ]
 
-/** The one thing of the site's data a row stands for. */
 /** A thing that stays open until someone settles it, and that waits on nobody in particular. */
 export type LeftOpenEvent = SiteEventOf<'deferred'> | SiteEventOf<'blocked'> | SiteEventOf<'found'>
 
+/** The one thing of the site's data a row stands for. */
 export type InboxThing =
   | { readonly kind: 'question'; readonly question: SiteQuestion }
   | { readonly kind: 'proposal'; readonly event: SiteEventOf<'law-proposal'> }
@@ -56,9 +51,12 @@ export type InboxThing =
   | { readonly kind: 'agent'; readonly agent: SiteAgent; readonly work: string }
 
 export type InboxRow = {
-  /** What the address and the aria ids go by: `Q21`, an event's id, an agent's id. */
+  /** What the address and the aria ids go by: Q21, an event's id, an agent's id. */
   readonly name: string
-  /** What the first column says, and `y` copies: `Q21`, `LAW-5`, `t-3`, the name of an agent's work or task, `1`. */
+  /**
+   * What the first column says, and the copy key copies: Q21, `LAW-5`, `t-3`, the name of an agent's work or task,
+   * `1`.
+   */
   readonly label: string
   readonly group: InboxGroup
   readonly tone: Tone
@@ -86,22 +84,22 @@ export type InboxRow = {
 
 type RowDraft = Omit<InboxRow, 'needsYou' | 'isDim'> & { readonly isDim?: boolean; readonly rank?: number }
 
-/** What waits longest first. */
+// What waits longest first.
 function byRankThenAge(a: RowDraft, b: RowDraft): number {
   return (a.rank ?? 0) - (b.rank ?? 0) || a.at.localeCompare(b.at)
 }
 
-/** What came in last first. */
+// What came in last first.
 function byRankThenNewest(a: RowDraft, b: RowDraft): number {
   return (a.rank ?? 0) - (b.rank ?? 0) || b.at.localeCompare(a.at)
 }
 
-/** A row's work or task, by the handle an event or an agent names. */
+// A row's work or task, by the handle an event or an agent names.
 function workOfRow(handle: string | undefined): Pick<InboxRow, 'workName' | 'workHandle'> {
   return { workName: shortWorkOrTaskName(handle), workHandle: handle ?? '' }
 }
 
-/** How a question waits on the owner: what its pill says, and how high it ranks. */
+// How a question waits on the owner: what its pill says, and how high it ranks.
 function questionStanding(asked: SiteEventOf<'awaiting-owner'>): { readonly pill: string; readonly rank: number } {
   if (asked.holdsUp) {
     return { pill: 'holds up', rank: 0 }
@@ -165,10 +163,12 @@ function lawMatterRow(event: SiteEventOf<'law-doubted'> | SiteEventOf<'law-broke
     : { ...base, thing: { kind: 'breach', event } }
 }
 
-/** The most of what is left open a row's label keeps: it names the row in its first column, the gone notice and a copy. */
+// The most of what is left open a row's label keeps: it names the row in its
+// first column, the gone notice and a copy.
 const LEFT_OPEN_LABEL_MAX_LENGTH = 40
 
-/** What a thing left open says of itself, by its type: its pill, its title, and what its label is made from. */
+// What a thing left open says of itself, by its type: its pill, its title, and
+// what its label is made from.
 function leftOpenWords(event: LeftOpenEvent): {
   readonly pill: string
   readonly title: string
@@ -215,7 +215,7 @@ function needsRows(facts: SiteFacts): RowDraft[] {
   ].sort(byRankThenAge)
 }
 
-/** Everything put off, blocked or found that is still open, the oldest first. */
+// Everything put off, blocked or found that is still open, the oldest first.
 function leftOpenRows(facts: SiteFacts): RowDraft[] {
   const { putOff, blocked, found } = facts.open
   return [...putOff, ...blocked, ...found].map(leftOpenRow).sort(byRankThenAge)
@@ -234,7 +234,8 @@ function runningRows(facts: SiteFacts, now: number): RowDraft[] {
     .sort(byRankThenNewest)
 }
 
-/** An agent is one row with its work or task: its name, its title, then what the agent does. */
+// An agent is one row with its work or task: its name, its title, then what the
+// agent does.
 function agentRow(agent: SiteAgent, item: SiteWorkOrTask, facts: SiteFacts, now: number): RowDraft {
   const state = agentStateAt(agent, now)
   const isRunning = state === 'running'
@@ -269,11 +270,15 @@ const ROWS_OF_GROUP: Readonly<Record<InboxGroup, (facts: SiteFacts, now: number)
 }
 
 /**
- * Every row of the Inbox, in the order of its groups (`INBOX_GROUPS`).
- *
- * @param now - Milliseconds since the epoch.
+ * Every row of the Inbox, in the order of its groups: what waits on the owner, who is running or ended without a
+ * report, and what is left open (put off, blocked, found). Each row is one thing of the site's data with the words
+ * of its columns. The same facts and time give the same rows.
  */
-export function inboxRows(facts: SiteFacts, now: number): InboxRow[] {
+export function inboxRows(
+  facts: SiteFacts,
+  /** Milliseconds since the epoch. */
+  now: number
+): InboxRow[] {
   return INBOX_GROUPS.flatMap((group) => {
     return ROWS_OF_GROUP[group.id](facts, now)
   }).map(({ rank: _rank, isDim, ...draft }) => {

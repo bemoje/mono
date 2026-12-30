@@ -5,10 +5,12 @@ import { readJsonIfThere } from './readJsonIfThere'
 /**
  * The name and the `exports` of the package.json of a folder, or undefined when it has none. `exports` that are one
  * path are those of the index (`'.'`). Throws a SyntaxError when it is not JSON.
- *
- * @param read - How the file is read: by default as UTF-8 from disk.
  */
-export function readPackageJson(dir: string, read?: (file: string) => string): PackageJson | undefined {
+export function readPackageJson(
+  dir: string,
+  /** How the file is read: by default as UTF-8 from disk. */
+  read?: (file: string) => string
+): PackageJson | undefined {
   const json = readJsonIfThere(path.join(dir, 'package.json'), read)
   if (json === undefined) {
     return undefined

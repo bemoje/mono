@@ -4,7 +4,7 @@ import semver from 'semver'
 
 type Dependency = Yarn.Constraints.Dependency
 
-/** The folder of the playground, from the tag `playground` of repo.config.ts (`dev/playground/**`). */
+// From the tag of the repo's config that says which files are tried out by hand
 function playgroundFolder(): string {
   const { files } = repo.tags.playground
   if (!files.endsWith('/**')) {
@@ -13,7 +13,7 @@ function playgroundFolder(): string {
   return files.slice(0, -'/**'.length)
 }
 
-/** The lowest version a range allows, or undefined for what is no semver range (a URL, a tag, `patch:`). */
+// Undefined for what is no semver range (a URL, a tag, `patch:`)
 function lowestVersion(range: string): semver.SemVer | undefined {
   return semver.validRange(range) ? (semver.minVersion(range) ?? undefined) : undefined
 }
@@ -26,10 +26,9 @@ function namesOf(dependencies: readonly Dependency[]): string {
     .join(', ')
 }
 
-/**
- * The range that wins among those the sources declare: the one with the highest lowest version. Not guessed when two
- * different ranges tie, or one is no semver range: the error names the workspaces, for a person to decide.
- */
+// The range that wins among those the sources declare: the one with the highest
+// lowest version. Not guessed when two different ranges tie, or one is no
+// semver range: the error names the workspaces, for a person to decide.
 function winningRange(sources: readonly Dependency[]): string | { error: string } {
   const ranges = [
     ...new Set(
@@ -60,9 +59,10 @@ function winningRange(sources: readonly Dependency[]): string | { error: string 
 }
 
 /**
- * The rules of `yarn constraints`: every workspace, the root included, declares for a package the highest range that a
- * workspace declares for it. The playground (the tag `playground` of repo.config.ts) follows and never leads: it is no
- * source, and a package that only it lists is left as it is. Peer ranges and `workspace:` ranges are left alone.
+ * The rules of `yarn constraints`: every workspace, the root included, declares
+ * for a package the highest range that a workspace declares for it. The
+ * playground follows and never leads: it is no source, and a package that only
+ * it lists is left as it is. Peer ranges and `workspace:` ranges are left alone.
  */
 export function raiseToHighestRange({ Yarn }: { Yarn: Yarn.Constraints.Yarn }) {
   const playground = playgroundFolder()

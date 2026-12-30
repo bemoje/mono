@@ -11,11 +11,12 @@ import { onPair } from './internal/onPair'
 import { sortArrayBy } from './core/sortArrayBy'
 import { sortAsyncIterableBy } from './core/sortAsyncIterableBy'
 import { sortIterableBy } from './core/sortIterableBy'
+import type * as example from '../examples/sortBy.example'
 
 /**
- * A new collection in the order of what the keys give for each value, a later one for what the earlier ones rank the same: a selector or the name of a property, compared as `SortOrder` says. The whole-number keys of an object stay first, ascending: the language puts them there. For an array, a Map, a Set or a plain object, whose symbol keys are left out. `sortBy.iterable` and `sortBy.asyncIterable` take those, the last one awaiting the selectors.
- * @example
- * sortBy(users, 'name', { by: (user) => user.age, numeric: true, descending: true })
+ * A new collection in the order of what the keys give for each value, a later one for what the earlier ones rank the same: a selector or the name of a property, compared as the order of each key says. The whole-number keys of an object stay first, ascending: the language puts them there. For an array, a Map, a Set or a plain object, whose symbol keys are left out. It has a form for an iterable and one for an async iterable, which awaits the selectors.
+ *
+ * @see {@link example}
  */
 export function sortBy<T>(
   collection: AnyOnly<T>,

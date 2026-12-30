@@ -21,7 +21,8 @@ export function createLogger(name: string): Logger {
   const yellowArgs = createColoredArgs(colors.yellow)
 
   return {
-    // status lines, on stderr: on stdout they would end up in what the output of a command is piped into
+    // status lines, on stderr: on stdout they would end up in what the output
+    // of a command is piped into
     start: (...args: unknown[]) => {
       return console.error(...START, ...args)
     },
@@ -48,10 +49,7 @@ export function createLogger(name: string): Logger {
   }
 }
 
-/**
- * Creates a function that applies the given color function to string and primitive arguments.
- * Non-string and non-primitive arguments are returned unchanged.
- */
+// A string that is colored already, and what is no primitive, stay as they are
 function createColoredArgs(colorFn: (str: string) => string) {
   return (args: unknown[]) => {
     return args.map((arg) => {

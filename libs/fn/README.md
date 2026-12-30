@@ -10,14 +10,14 @@ Higher-order function utilities for argument binding, context manipulation, spyi
 
 - [**bindArg**](./src/bindArg.ts): Binds the argument at the given index, and returns a function that takes only the remaining ones and hands on its `this`. The type of the index has to say which one it is: a union of two is refused.
 - [**bindArgs**](./src/bindArgs.ts): Binds the arguments at the given indices, and returns a function that takes only the remaining ones and hands on its `this`.
-- [**dethisify**](./src/dethisify.ts): Converts a function from a class method by by making the first argument take the place of the 'this' context. The reverse of @see thisify.
-- [**functionSpy**](./src/functionSpy.ts): Wraps a function so that the given @see IFunctionSpyStrategy will be applied.
+- [**dethisify**](./src/dethisify.ts): Converts a class method to a function that takes the 'this' context as its first argument.
+- [**functionSpy**](./src/functionSpy.ts): Wraps a function so that the given strategy runs before each call and before it returns.
 - [**setLength**](./src/setLength.ts): Set the length of a function.
 - [**setName**](./src/setName.ts): Set the name of a function.
 - [**setNameAndLength**](./src/setNameAndLength.ts): Preserves the name and length of a function or class constructor
 - [**thisProxy**](./src/thisProxy.ts): Returns a function that redirects or 'proxies' the 'this' context of the input function to a property of a given key.
 - [**thisify**](./src/thisify.ts): Converts a function to a class method by making the 'this' context the first argument.
-- [**toError**](./src/toError.ts): The thrown value as an Error: an Error as it is, also of another realm where the runtime has `Error.isError`, any other value wrapped, as the `cause` of an Error with its text as the message ('Unknown error occurred.' for `null`, `undefined`, `''` and a value that cannot be made text). Never throws.
+- [**toError**](./src/toError.ts): The thrown value as an Error: an Error as it is, also of another realm where the runtime has `Error.isError`, any other value wrapped, as the cause of an Error with its text as the message ('Unknown error occurred.' for `null`, `undefined`, `''` and a value that cannot be made text). Never throws.
 - [**transformReturnValue**](./src/transformReturnValue.ts): Wraps a function to transform its return value using a transform function.
 - [**tryCatch**](./src/tryCatch.ts): Executes a function and returns its result, or an Error instance if thrown.
 - [**tryCatchAsync**](./src/tryCatchAsync.ts): Executes an async function and returns its result, or an Error instance if thrown.
@@ -25,16 +25,16 @@ Higher-order function utilities for argument binding, context manipulation, spyi
 
 Types:
 
-- [**DescriptorMethodType**](./src/types/DescriptorMethodType.ts): The kind of a property that wrapMethods wraps: a getter, a setter or a method.
-- [**FunctionSpyOptions**](./src/types/FunctionSpyOptions.ts): Options of functionSpy.
-- [**GetterWrapper**](./src/types/GetterWrapper.ts): Returns the function that replaces a getter in wrapMethods, or undefined to leave it as it is.
-- [**IFunctionSpyStrategy**](./src/types/IFunctionSpyStrategy.ts): What a function wrapped by functionSpy does before it is invoked and before it returns.
-- [**IgnorePredicate**](./src/types/IgnorePredicate.ts): Decides whether a call of a function wrapped by functionSpy skips the spy.
-- [**MethodFilter**](./src/types/MethodFilter.ts): Decides whether wrapMethods wraps a method, getter or setter of the target.
-- [**MethodWrapper**](./src/types/MethodWrapper.ts): Returns the function that replaces a method in wrapMethods, or undefined to leave it as it is.
-- [**SetterWrapper**](./src/types/SetterWrapper.ts): Returns the function that replaces a setter in wrapMethods, or undefined to leave it as it is.
+- [**DescriptorMethodType**](./src/types/DescriptorMethodType.ts): The kind of a wrapped property: a getter, a setter or a method.
+- [**FunctionSpyOptions**](./src/types/FunctionSpyOptions.ts): What changes how a function is spied on.
+- [**GetterWrapper**](./src/types/GetterWrapper.ts): Returns the replacement of a getter of the target, or undefined to leave it as it is.
+- [**IFunctionSpyStrategy**](./src/types/IFunctionSpyStrategy.ts): What runs around each call of a spied function: before it is invoked and before it returns.
+- [**IgnorePredicate**](./src/types/IgnorePredicate.ts): Decides whether a call of a spied function skips the spy.
+- [**MethodFilter**](./src/types/MethodFilter.ts): Decides whether a method, getter or setter of the target is wrapped.
+- [**MethodWrapper**](./src/types/MethodWrapper.ts): Returns the replacement of a method of the target, or undefined to leave it as it is.
+- [**SetterWrapper**](./src/types/SetterWrapper.ts): Returns the replacement of a setter of the target, or undefined to leave it as it is.
 - [**Thisify**](./src/types/Thisify.ts): The type of a function F converted to a method of T by thisify: its first argument becomes the 'this' context.
-- [**WrapMethodsStrategy**](./src/types/WrapMethodsStrategy.ts): What wrapMethods wraps, and how it wraps methods, getters and setters.
+- [**WrapMethodsStrategy**](./src/types/WrapMethodsStrategy.ts): Which methods, getters and setters of a target are wrapped, and how.
 
 <!-- EXPORTS_END -->
 

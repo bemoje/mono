@@ -1,6 +1,6 @@
 import fs from 'fs-extra'
 
-/** What was found of each root. */
+// What was found of each root
 const found = new Map<string, boolean>()
 
 /**

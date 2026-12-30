@@ -1,15 +1,3 @@
-/**
- * Everything there is about the work, gathered once: the events, each work and task with its papers, its commits, its
- * gate passes and its agents, a work's subtasks and stage, and the citations of laws that do not stand.
- * ./statusText.ts makes it into `.work/status.md` (./statusFile.ts runs it), ../server/siteFacts.ts into what the
- * console shows.
- *
- * - The commits of a work or task are those whose message names it (`Work: <handle>`, `Task: <handle>`), on any branch.
- * - A work is gated on the tip of the branch of its handle, or the tip it had when merged, whatever its message says.
- * - Which agents are running: ../agents/agentStatus.ts.
- * - Its last news is the newest of its events and of its commits.
- * - A work's definition is in its spec, its stage what it owes next (../works/workStage.ts).
- */
 import type { AgentStatus } from '../agents/agentStatus'
 import type { LastSignOfLife } from '../agents/agentStatus'
 import type { Law } from '../laws/lawBook'
@@ -56,12 +44,12 @@ import { readPaperFile } from '../works/paperJudging'
 import { withPlacedSubtasks } from '../works/commits'
 import { shownWeek } from '../works/shownWeek'
 
-/** What a work and a task have alike in the status. */
+// What a work and a task have alike in the status
 type CommonStatus = {
   readonly agents: readonly AgentStatus[]
   /** The commits that name it, newest first; a work's with the subtask a `commit-placed` gives one. */
   readonly commits: readonly Commit[]
-  /** The gate passes of one of its commits, or of the tip of its branch, there or merged (../works/gatePasses.ts). */
+  /** The gate passes of one of its commits, or of the tip of its branch, there or merged. */
   readonly gatePasses: readonly GatePass[]
   /** Its design, its plan and every file of its folder, newest first. */
   readonly papers: readonly Paper[]
@@ -102,29 +90,42 @@ export type StatusFacts = {
   readonly staleCitations: readonly string[]
 }
 
-/** What gathering the status of each work or task needs. */
+// What gathering the status of each work or task needs
 type Gathering = {
   readonly mainCheckout: string
   readonly events: readonly WrittenEvent[]
-  /** Every commit since the oldest work or task was opened, newest first. */
+  // Every commit since the oldest work or task was opened, newest first
   readonly commits: readonly Commit[]
   readonly commitsByHandle: ReadonlyMap<string, readonly Commit[]>
-  /** The tip of the branch of each open work that has one. */
+  // The tip of the branch of each open work that has one
   readonly tipsByHandle: ReadonlyMap<string, BranchTip>
   readonly lastSignOfLife: LastSignOfLife
   readonly run: RunGit
-  /** Milliseconds since 1970. */
+  // Milliseconds since 1970
   readonly now: number
 }
 
 /**
- * Everything there is, gathered once: what the status file and the site are made of.
+ * Everything there is about the work, gathered once, which the status file and
+ * the site are made of: the events, each work and task with its papers, its
+ * commits, its gate passes and its agents, a work's subtasks and stage, and the
+ * citations of laws that do not stand.
  *
- * @param how.now - Milliseconds since 1970.
+ * - The commits of a work or task are those whose message names it
+ *   (`Work: <handle>`, `Task: <handle>`), on any branch.
+ * - A work is gated on the tip of the branch of its handle, or the tip it had
+ *   when merged, whatever its message says.
+ * - Its last news is the newest of its events and of its commits.
+ * - A work's definition is in its spec, its stage what it owes next.
  */
 export function gatherStatus(
   mainCheckout: string,
-  how: { readonly run: RunGit; readonly laws: readonly Law[]; readonly now?: number }
+  how: {
+    readonly run: RunGit
+    readonly laws: readonly Law[]
+    /** Milliseconds since 1970. */
+    readonly now?: number
+  }
 ): StatusFacts {
   const now = how.now ?? Date.now()
   const week = shownWeek(mainCheckout, now)
@@ -163,7 +164,7 @@ function openHandlesOf(works: readonly Work[]): string[] {
   })
 }
 
-/** A work with its agents, subtasks, commits, gate passes, papers and stage. */
+// A work with its agents, subtasks, commits, gate passes, papers and stage
 function gatherWorkStatus(work: Work, gathering: Gathering): WorkStatus {
   const { events, mainCheckout } = gathering
   const ownEvents = events.filter((event) => {
@@ -197,7 +198,8 @@ function gatherWorkStatus(work: Work, gathering: Gathering): WorkStatus {
   }
 }
 
-/** The commit at the tip of a work's branch, or, with no branch, the one that was when it was merged. */
+// The commit at the tip of a work's branch, or, with no branch, the one that
+// was when it was merged
 function tipsOf(
   work: Work,
   commits: readonly Commit[],
@@ -212,7 +214,8 @@ function tipsOf(
   return mergedTip ? { mergedTip: branchTipCommit(mergedTip, commits) } : {}
 }
 
-/** A task with its agents, commits, gate passes and papers, and why it may not close yet. */
+// A task with its agents, commits, gate passes and papers, and why it may not
+// close yet
 function gatherTaskStatus(task: Task, gathering: Gathering): TaskStatus {
   const { events } = gathering
   const ownEvents = events.filter((event) => {
@@ -229,12 +232,13 @@ function gatherTaskStatus(task: Task, gathering: Gathering): TaskStatus {
   }
 }
 
-/** What a work and a task have alike in the status, of their own events, commits, agents and papers. */
+// What a work and a task have alike in the status, of their own events,
+// commits, agents and papers
 function commonStatus(
   own: {
     readonly ownEvents: readonly WrittenEvent[]
     readonly commits: readonly Commit[]
-    /** A work's: the commit at the tip of its branch, there or merged. */
+    // A work's: the commit at the tip of its branch, there or merged
     readonly tip?: Commit | undefined
     readonly agents: readonly AgentStatus[]
     readonly papers: readonly Paper[]
@@ -243,7 +247,8 @@ function commonStatus(
   events: readonly WrittenEvent[]
 ): CommonStatus {
   const { commits, tip } = own
-  // A branch with no commit of its own yet is at a commit of `dev`: its passes are not of the work
+  // A branch with no commit of its own yet is at a commit of the branch it was
+  // made from: its passes are not of the work
   const gated = tip && commits.length > 0 ? [tip, ...commits] : commits
   const times: [string, ...string[]] = [
     own.openedAt,
@@ -264,10 +269,9 @@ function commonStatus(
   }
 }
 
-/**
- * Why an open task may not close as done now: an agent of it is running, or no gate passed, since the task was opened,
- * on its newest commit or on a later one that holds it; none when it may.
- */
+// Why an open task may not close as done now: an agent of it is running, or no
+// gate passed, since the task was opened, on its newest commit or on a later
+// one that holds it; none when it may
 function taskCloseRefusal(
   of: {
     readonly task: Task
@@ -292,7 +296,7 @@ function taskCloseRefusal(
   return `its newest commit ${sha} has no yarn precommit or yarn prepush that passed on it or on a later commit that holds it`
 }
 
-/** A work's definition: its spec's; none when it has no spec. */
+// A work's definition: its spec's; none when it has no spec
 function definitionOf(papers: readonly Paper[], work: Work): DefinitionReading | undefined {
   const spec = papers.find((paper) => {
     return paper.path === `${work.folder}/${SPEC_FILE_NAME}`
@@ -311,7 +315,7 @@ function pathsOf(papers: readonly Paper[]): string[] {
   })
 }
 
-/** The papers of a work or task: the files of its folder; none that is hidden. */
+// The papers of a work or task: the files of its folder; none that is hidden
 function readPapers(mainCheckout: string, item: WorkOrTask, run: RunGit): Paper[] {
   return paperPathsOf(mainCheckout, item).flatMap((file) => {
     const paper = readPaperFile(mainCheckout, file, { folder: item.folder, run })
@@ -329,7 +333,8 @@ function readPapers(mainCheckout: string, item: WorkOrTask, run: RunGit): Paper[
   })
 }
 
-/** Each agent's row of `live`: when it was written, and its worktree while that folder is there. */
+// Each agent's activity as last written: when, and its worktree while that
+// folder is there
 function lastSignsOfLife(mainCheckout: string): LastSignOfLife {
   const live = readAllAgentActivity(mainCheckout)
   return (agent) => {
@@ -342,16 +347,17 @@ function lastSignsOfLife(mainCheckout: string): LastSignOfLife {
   }
 }
 
-/** The newest of ISO times of one shape, which sort as texts. */
+// The newest of ISO times of one shape, which sort as texts
 function newestTimestampOf(times: readonly [string, ...string[]]): string {
   return times.reduce((newest, time) => {
     return time > newest ? time : newest
   })
 }
 
-/** The citations of a law that does not stand in the papers of the open works. */
+// The citations of a law that does not stand in the papers of the open works
 function staleCitationsOf(works: readonly WorkStatus[], laws: readonly Law[]): string[] {
-  // Not a closed work's papers: they are history, cited what stood when they were written, and nobody edits them
+  // Not a closed work's papers: they are history, cited what stood when they
+  // were written, and nobody edits them
   const openPapers = works.flatMap((one) => {
     return one.work.closed ? [] : one.papers
   })
@@ -363,7 +369,7 @@ function staleCitationsOf(works: readonly WorkStatus[], laws: readonly Law[]): s
   )
 }
 
-/** The repository on GitHub as the origin's address names it, `owner/name`. */
+// The repository on GitHub as the origin's address names it, `owner/name`
 function githubRepoOf(mainCheckout: string, run: RunGit): string | undefined {
   try {
     const url = run(['remote', 'get-url', 'origin'], mainCheckout).trim()

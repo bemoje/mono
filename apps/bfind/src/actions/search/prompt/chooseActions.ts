@@ -4,7 +4,8 @@ import { isCancel } from '@clack/prompts'
 import { log } from '@clack/prompts'
 import { multiselect } from '@clack/prompts'
 
-/** The actions of a group exclude each other. Its `name` is how it is called where two of it are chosen. */
+// The actions of a group exclude each other. Its name is how the group is
+// called where two of it are chosen
 const GROUPS = [
   { id: 'clipboard', name: 'clipboard' },
   { id: 'open', name: 'ones that open' },
@@ -12,15 +13,14 @@ const GROUPS = [
 
 type ActionGroup = (typeof GROUPS)[number]['id']
 
-/** An action as it is offered: with `max` files at most. */
-type OfferedAction = { value: SearchAction; label: string; group?: ActionGroup; max?: number }
+type OfferedAction = { value: SearchAction; label: string; group?: ActionGroup; maxFiles?: number }
 
 const ACTIONS: OfferedAction[] = [
   { value: 'copyPaths', label: 'Copy the paths to the clipboard', group: 'clipboard' },
   { value: 'copyCommand', label: 'Copy the command of the search to the clipboard', group: 'clipboard' },
   { value: 'print', label: 'Print the paths' },
-  { value: 'openInEditor', label: 'Open in the text editor', group: 'open', max: 25 },
-  { value: 'openWithDefaultApp', label: 'Open each with the default app of its type', group: 'open', max: 3 },
+  { value: 'openInEditor', label: 'Open in the text editor', group: 'open', maxFiles: 25 },
+  { value: 'openWithDefaultApp', label: 'Open each with the default app of its type', group: 'open', maxFiles: 3 },
 ]
 
 /**
@@ -44,12 +44,12 @@ export function actionsProblem(actions: readonly SearchAction[], count: number):
   const over = chosen.find((action) => {
     return !canBeDoneWith(action, count)
   })
-  return over && `${over.label}: at most ${over.max} files.`
+  return over && `${over.label}: at most ${over.maxFiles} files.`
 }
 
 /**
- * Asks which actions to do with `count` files, until they can be done (`actionsProblem`), with `preselected` chosen
- * already. An action that opens more files than it may is disabled. Nothing when the user cancels.
+ * Asks which actions to do with `count` files, until they can be done, with `preselected` chosen already. An action
+ * that opens more files than it may is disabled. Nothing when the user cancels.
  */
 export async function chooseActions(
   count: number,
@@ -69,7 +69,7 @@ export async function chooseActions(
         value: action.value,
         label: action.label,
         disabled: !canBeDoneWith(action, count),
-        hint: action.max === undefined ? undefined : `at most ${action.max} files`,
+        hint: action.maxFiles === undefined ? undefined : `at most ${action.maxFiles} files`,
       }
     }),
     initialValues: preselected.filter((value) => {
@@ -89,5 +89,5 @@ export async function chooseActions(
 }
 
 function canBeDoneWith(action: OfferedAction, count: number): boolean {
-  return action.max === undefined || count <= action.max
+  return action.maxFiles === undefined || count <= action.maxFiles
 }

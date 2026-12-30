@@ -1,8 +1,8 @@
 import type { RunContext } from '@bemoje/cli/RunContext'
 
 /**
- * Prints a report: its JSON (`toJson`, the data as it is by default), indented by two spaces, when `isJson`, else its
- * text. Both go to stdout, in one piece.
+ * Prints a report: its JSON (the data as it is by default), indented by two spaces, when asked for JSON, else its text.
+ * Both go to stdout, in one piece.
  */
 export function printReport<Data>(
   logger: Pick<RunContext['logger'], 'log'>,

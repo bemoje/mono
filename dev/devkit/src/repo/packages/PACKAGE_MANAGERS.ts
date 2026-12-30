@@ -4,7 +4,6 @@ import type { PackageManagerName } from './PackageManagerName'
 import type { ProgramCall } from './ProgramCall'
 import { parseYarnLockfilePeers } from './parseYarnLockfilePeers'
 
-/** A package manager with its arguments, as its function of `@bemoje/run` starts it and as it is typed. */
 function callOf(name: PackageManagerName, args: readonly string[]): ProgramCall {
   return { packageManager: name, args: [...args], typed: [name, ...args].join(' ') }
 }
@@ -104,7 +103,8 @@ const pnpm: PackageManager = {
 const npm: PackageManager = {
   name: 'npm',
   lockfile: PACKAGE_MANAGER_LOCKFILES.npm,
-  // npm has no protocol for a workspace: any version is the one of the workspace, which it links
+  // npm has no protocol for a workspace: any version is the one of the
+  // workspace, which it links
   workspaceRange: '*',
   install: ({ frozen } = {}) => {
     return callOf('npm', [frozen ? 'ci' : 'install'])
@@ -115,7 +115,8 @@ const npm: PackageManager = {
   inWorkspace: (workspace, args) => {
     return callOf('npm', ['--workspace', workspace, ...args])
   },
-  // npm runs them one at a time, in the order of the workspaces of the root package.json
+  // npm runs them one at a time, in the order of the workspaces of the root
+  // package.json
   inWorkspaces: (workspaces, args) => {
     return callOf('npm', [
       ...workspaces.flatMap((workspace) => {
@@ -142,5 +143,5 @@ const npm: PackageManager = {
   },
 }
 
-/** Each package manager that devkit can start, by its name (`PackageManager`). */
+/** Each package manager that devkit can start, by its name. */
 export const PACKAGE_MANAGERS: Readonly<Record<PackageManagerName, PackageManager>> = { yarn, pnpm, npm }

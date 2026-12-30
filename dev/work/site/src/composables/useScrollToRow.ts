@@ -1,4 +1,3 @@
-/** Keeps the selected row of a list in view as it moves: by the id of its element. */
 import { nextTick } from 'vue'
 import { rowElementId } from '../utils/focusList'
 import { watch } from 'vue'

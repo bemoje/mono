@@ -1,8 +1,3 @@
-/**
- * What Search or do (Ctrl K) offers, as plain items: the things of the site's data to go to, what the server found
- * in papers and in paths, and what can be done. Pure: the same data gives the same items, and none is made of the
- * query (that is `paletteRank`'s).
- */
 import type { ActivityRow } from './activityRows'
 import type { Place } from '../stores/placeState'
 import type { SiteFacts } from '../../../src/server/siteFacts'
@@ -21,7 +16,10 @@ import { subtaskProgress } from './workLook'
 
 export type PaletteKind = 'work' | 'task' | 'question' | 'law' | 'event' | 'paper' | 'file' | 'do'
 
-/** What `Enter` does: go to a thing of a place, to a work or a task in its list (and a row of it in the pane), copy a path, or do one of the two things. */
+/**
+ * What Enter does: go to a thing of a place, to a work or a task in its list (and a row of it in the pane), copy a
+ * path, or do one of the two things.
+ */
 export type PaletteAction =
   | { readonly to: Place; readonly name: string }
   | { readonly workOrTask: WorkOrTaskName; readonly row: string }
@@ -32,7 +30,9 @@ export type PaletteItem = {
   /** Unique among the items shown, and what the element's id is made of. */
   readonly id: string
   readonly kind: PaletteKind
-  /** The first column: `w-14`, `t-3`, `Q20`, `LAW-4`, a commit's hash, `paper`, `file`, the key of a thing to do. */
+  /**
+   * The first column: `w-14`, `t-3`, Q20, `LAW-4`, a commit's hash, `'paper'`, `'file'`, the key of a thing to do.
+   */
   readonly label: string
   /** Before the text, not matched: where a paper's line is. */
   readonly lead: string
@@ -72,7 +72,7 @@ function workItem(work: SiteWorkOrTask, now: number): PaletteItem {
   })
 }
 
-/** The names of the open questions and law proposals, as the Inbox names them. */
+// The names of the open questions and law proposals, as the Inbox names them.
 function openQuestionNames(facts: SiteFacts): Set<string> {
   return new Set([
     ...facts.open.questions.map(({ asked }) => {
@@ -82,7 +82,8 @@ function openQuestionNames(facts: SiteFacts): Set<string> {
   ])
 }
 
-/** The question of a line of Activity, and a law proposal too: it is asked as one. */
+// The question of a line of Activity, and a law proposal too: it is asked as
+// one.
 function questionItem(row: ActivityRow, open: ReadonlySet<string>): PaletteItem | undefined {
   const asked = row.events[0]
   const name = asked ? questionName(asked) : undefined
@@ -120,7 +121,8 @@ function eventItem(row: ActivityRow, open: ReadonlySet<string>): PaletteItem {
   })
 }
 
-/** The ids of what is open and not a question: a thing put off, a block, a find, a doubt, a breach. */
+// The ids of what is open and not a question: a thing put off, a block, a find,
+// a doubt, a breach.
 function openEventIds(facts: SiteFacts): Set<string> {
   const { putOff, blocked, found, doubts, breaches } = facts.open
   return new Set(
@@ -208,7 +210,7 @@ export function serverHitItems(found: SiteFound, facts: SiteFacts): PaletteItem[
   })
 }
 
-/** A line of a paper the server found the words in. */
+// A line of a paper the server found the words in.
 type PaperLine = { readonly path: string; readonly line: NonNullable<SiteHit['line']> }
 
 function paperLineItem(hit: PaperLine, work: SiteWorkOrTask): PaletteItem {
@@ -227,10 +229,10 @@ function paperLineItem(hit: PaperLine, work: SiteWorkOrTask): PaletteItem {
 
 /**
  * The two things to do, whatever the query is: record on the work or task in view (or on none, elsewhere), make a
- * law. `recordLabel` is what the record form says it is on: `w-14`, `t-3`, `none`, or nothing when it cannot be done
- * (the work or task is closed or the data lacks it). A page that is not live says so on each.
+ * law. A page that is not live says so on each.
  */
 export function doItems(how: {
+  /** What the record form says it is on: `w-14`, `t-3`, `'none'`, or nothing for a closed or missing one. */
   readonly recordLabel: string | undefined
   readonly isConnectionLost: boolean
 }): PaletteItem[] {

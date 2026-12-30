@@ -10,12 +10,15 @@ const MAX_NAMED = 10
 /**
  * Fails unless vitest's own report lists every test file that was to run: a gate that says OK has run its tests.
  *
- * @param reportFile - The file of vitest's json reporter.
- * @param tests - The files that were to run; undefined: every test file of the repo. Vitest may have run more.
- * @throws {CheckFailedError} For a file missing from the report, and when the report is missing or cannot be read: the
+ * @throws For a file missing from the report, and when the report is missing or cannot be read: the
  * check could not be made.
  */
-export async function checkTestsRan(reportFile: string, tests: readonly string[] | undefined): Promise<void> {
+export async function checkTestsRan(
+  /** The file of vitest's json reporter. */
+  reportFile: string,
+  /** The files that were to run; undefined: every test file of the repo. Vitest may have run more. */
+  tests: readonly string[] | undefined
+): Promise<void> {
   const root = getRepoRootDirpath()
   const expected = tests ?? (await testFilesOfRepo())
   let missing: string[]

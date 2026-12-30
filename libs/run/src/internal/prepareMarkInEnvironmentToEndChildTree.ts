@@ -8,21 +8,19 @@ import { filterKeys } from '@bemoje/iter/filterKeys'
 const PREFIX_OF_MARK = 'BEMOJE_RUN_TREE_'
 
 /**
- * How the tree of a child is ended where `/proc` is there (Linux), prepared before it starts (when is
- * `prepareToEndChildTree`'s); `undefined` where it is not. The child gets a mark of its own in its environment, which
- * what it starts inherits, also what leaves its process group. The marks of this process are kept with `extendEnv:
- * false` too, so that the tree of an outer run holds that of a run inside it.
+ * How the tree of a child is ended where `/proc` is there (Linux), prepared before it starts; `undefined` where it is
+ * not. The child gets a mark of its own in its environment, which what it starts inherits, also what leaves its
+ * process group. The marks of this process are kept with `extendEnv: false` too, so that the tree of an outer run
+ * holds that of a run inside it.
  *
- * Ending the tree is SIGKILL of every process whose environment holds the mark: when told, and when this process exits
- * (signal-exit) if `endsWithThisProcess`.
- *
- * @param options - As the caller gave them.
- * @param endsWithThisProcess - Whether the tree is ended when this process ends.
- * @param procFolder - Only for a test: the folder of `/proc`.
+ * Ending the tree is SIGKILL of every process whose environment holds the mark: when told, and when this process
+ * exits (signal-exit) if `endsWithThisProcess`.
  */
 export function prepareMarkInEnvironmentToEndChildTree(
+  /** As the caller gave them. */
   options: Options,
   endsWithThisProcess: boolean,
+  /** Only for a test: the folder read in place of /proc. */
   procFolder = '/proc'
 ):
   | {

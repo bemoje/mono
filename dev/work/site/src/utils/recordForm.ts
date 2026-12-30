@@ -1,15 +1,10 @@
-/**
- * The form that records an event, drawn from the table of the fields of each type that `GET /api/site` gives
- * (`eventFields`), so a field added to a type shows without a change here: the words below only name what the
- * frame names, and a field or kind without words shows under its own name. The server checks everything again.
- */
 import type { SiteEventField } from '../../../src/server/siteFacts'
 import { DIGITS } from './keyTable'
 
-/** The fields of each type that the site records, as the site's data gives them. */
+// The fields of each type that the site records, as the site's data gives them.
 type EventFieldTable = Readonly<Record<string, Readonly<Record<string, SiteEventField>>>>
 
-/** A kind of event, as the form names it, with the key that chooses it. */
+// A kind of event, as the form names it, with the key that chooses it.
 type RecordKind = { readonly type: string; readonly title: string; readonly key: string }
 
 /** A field of a kind: its name, its words, what it holds and the values it may take. */
@@ -59,7 +54,11 @@ export function recordKindsOf(table: EventFieldTable): RecordKind[] {
     })
 }
 
-/** The fields of a kind, in the table's order. */
+/**
+ * The fields of a kind, in the table's order. The table comes with the site's data, so a field added to a type
+ * shows in the form by itself, under its own name when the site has no words for it. The server checks everything
+ * again.
+ */
 export function recordFieldsOf(type: string, table: EventFieldTable): RecordField[] {
   return Object.entries(table[type] ?? {}).map(([name, field]) => {
     return {
@@ -88,7 +87,7 @@ function nonEmptyLines(text: string): string[] {
     .filter(Boolean)
 }
 
-/** What a field's text sends, as its kind; none when it is empty. */
+// What a field's text sends, as its kind; none when it is empty.
 function sentValueOf(field: RecordField, text: string): unknown {
   const typed = text.trim()
   if (!typed) {

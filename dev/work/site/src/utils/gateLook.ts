@@ -1,14 +1,13 @@
-/**
- * What the site says of the gates (`siteGatesOf` of src/gates/gateRuns.ts): the mark of Watch gate log, its title, and
- * the line of the gate log dialog. A gate running pulses; else the newest ended, when it failed, is red. Pure.
- */
 import type { SiteGateRun } from '../../../src/server/siteFacts'
 import type { SiteGates } from '../../../src/server/siteFacts'
 import { ago } from './times'
 import { shortWorkOrTaskName } from './workNames'
 import { timeText } from './times'
 
-/** The classes of the mark: a running agent's pulsing dot, the red dot, or none. */
+/**
+ * The classes of the mark: a pulsing dot while a gate runs, else a red dot when the newest ended one failed, or
+ * none.
+ */
 export function gateMark(gates: SiteGates): string {
   if (gates.running.length > 0) {
     return 'dot c-run pulse'
@@ -32,11 +31,14 @@ export function gateTitle(gates: SiteGates): string {
 /**
  * The lines under the dialog's heading, of the gates and not of the log it shows: one a gate running, with how long it
  * has; else the one that failed, and when. A run that started after the log shown was last written says it is not its.
- *
- * @param now - Milliseconds since the epoch.
- * @param logWrittenAt - When the log shown was last written, in milliseconds since the epoch; none while none is shown.
  */
-export function gateLines(gates: SiteGates, now: number, logWrittenAt?: number): string[] {
+export function gateLines(
+  gates: SiteGates,
+  /** Milliseconds since the epoch. */
+  now: number,
+  /** When the log shown was last written, in milliseconds since the epoch; none while none is shown. */
+  logWrittenAt?: number
+): string[] {
   const failed = failedRun(gates)
   if (gates.running.length === 0) {
     if (!failed?.endedAt) {
@@ -52,7 +54,7 @@ export function gateLines(gates: SiteGates, now: number, logWrittenAt?: number):
   })
 }
 
-/** Says that the log shown is older than the run, so it is another run's. */
+// Says that the log shown is older than the run, so it is another run's.
 function notItsLog(run: SiteGateRun, logWrittenAt: number | undefined): string {
   const isOlder = logWrittenAt !== undefined && logWrittenAt < Date.parse(run.startedAt)
   return isOlder ? ". The log below is older: it is not this run's." : ''
@@ -66,7 +68,8 @@ function runName(run: SiteGateRun): string {
   return `yarn ${run.gate}`
 }
 
-/** Its branch, as `w-12` when it names a work or a task; its checkout on a detached HEAD. */
+// Its branch, as `w-12` when it names a work or a task; its checkout on a
+// detached HEAD.
 function whereOf(run: SiteGateRun): string {
   return run.branch ? shortWorkOrTaskName(run.branch) || run.branch : run.checkout
 }

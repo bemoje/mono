@@ -11,11 +11,13 @@ import { workspacePatternsOf } from './workspacePatternsOf'
  * @remarks Git is not asked. The package.json is what makes a directory the root, also where there is no checkout (an
  * unpacked archive, a container image) and where the monorepo is a folder of a larger checkout.
  *
- * @param fspath - Where to look from. Defaults to the current working directory, as it is at each call.
- * @throws {Error} If no directory, from the given one and up, has such a package.json.
+ * @throws If no directory, from the given one and up, has such a package.json.
  */
 export const getRepoRootDirpath = memoize(
-  (fspath: string = process.cwd()) => {
+  (
+    /** Where to look from. Defaults to the current working directory, as it is at each call. */
+    fspath: string = process.cwd()
+  ) => {
     return (function recurse(dirpath: string): string {
       dirpath = upath.normalizeSafe(dirpath)
       const pkgpath = upath.joinSafe(dirpath, repo.paths.packageJson)
@@ -29,7 +31,8 @@ export const getRepoRootDirpath = memoize(
       return recurse(parent)
     })(fspath)
   },
-  // Without an argument the answer is that of the current working directory, so that is what it is remembered by
+  // Without an argument the answer is that of the current working directory, so
+  // that is what it is remembered by
   {
     getCacheKey: (fspath: string = process.cwd()) => {
       return fspath

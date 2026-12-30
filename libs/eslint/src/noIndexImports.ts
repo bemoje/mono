@@ -6,8 +6,9 @@ import { importDeclarationText } from './internal/importDeclarationText'
 import { moduleExportName } from './internal/moduleExportName'
 import { subpathsOfIndexExports } from './internal/subpathsOfIndexExports'
 
-// A package name and nothing after it: `pkg` or `@scope/pkg`. Not a relative or absolute path, a subpath of a
-// package, or a builtin with a protocol (`node:fs`).
+// A package name and nothing after it: `'pkg'` or `'@scope/pkg'`. Not a
+// relative or absolute path, a subpath of a package, or a builtin with a
+// protocol (`node:fs`).
 const PACKAGE_NAME = /^(?:@[^./:\\][^/:\\]*\/)?[^./:\\@][^/:\\]*$/
 
 /**
@@ -40,7 +41,8 @@ export const noIndexImports = createRule({
           return
         }
 
-        // A default or namespace import takes the index as a whole and never moves
+        // A default or namespace import takes the index as a whole and never
+        // moves
         const subpaths = subpathsOfIndexExports(packageDir)
         const moved = node.specifiers.map((specifier) => {
           if (specifier.type !== AST_NODE_TYPES.ImportSpecifier) {
@@ -64,7 +66,8 @@ export const noIndexImports = createRule({
         })
 
         const fix = (fixer: TSESLint.RuleFixer) => {
-          // All to one subpath: only the module path changes, and everything else stays as written
+          // All to one subpath: only the module path changes, and everything
+          // else stays as written
           if (
             sources.every((moveTo) => {
               return moveTo === sources[0]
@@ -73,8 +76,9 @@ export const noIndexImports = createRule({
             return fixer.replaceText(node.source, `${quote}${sources[0]}${quote}`)
           }
 
-          // What follows the module path, as written: import attributes and the semicolon, if the declaration has
-          // them. Each name gets a declaration of its own, from where it goes.
+          // What follows the module path, as written: import attributes and the
+          // semicolon, if the declaration has them. Each name gets a
+          // declaration of its own, from where it goes.
           const afterSource = sourceCode.getText(node).slice(node.source.range[1] - node.range[0])
           const declarations = node.specifiers.map((specifier, i) => {
             return importDeclarationText(
@@ -87,8 +91,8 @@ export const noIndexImports = createRule({
           return fixer.replaceText(node, declarations.join('\n'))
         }
 
-        // A comment inside the declaration would be lost by the rewrite, so such a declaration is reported and left
-        // for a person to change.
+        // A comment inside the declaration would be lost by the rewrite, so
+        // such a declaration is reported and left for a person to change.
         const hasCommentInside = sourceCode.getCommentsInside(node).length > 0
 
         context.report({

@@ -2,7 +2,7 @@ import type { Page } from 'puppeteer'
 
 /**
  * Injects shared DOM helper functions into the browser page context.
- * Call once per page, after navigation, before any page.evaluate that needs them.
+ * Call once per page, after navigation, before anything evaluated in the page needs them.
  */
 export async function injectBrowserHelpers(page: Page): Promise<void> {
   await page.evaluate(() => {
@@ -34,14 +34,12 @@ export async function injectBrowserHelpers(page: Page): Promise<void> {
       })
     }
 
-    /**
-     * Extracts media items (images, external links) from a LinkedIn detail list item.
-     * Returns the media links, the texts of the visible spans that no media link shows and that are not a noise label,
-     * and the texts that the page greys out, as it does dates and locations. The entry's first text is its name, never
-     * an attachment's.
-     *
-     * Convention: the first <img> in a <li> is the entity logo and is skipped.
-     */
+    // The media items (images, external links) of a LinkedIn detail list item:
+    // their links, the texts of the visible spans that no media link shows and
+    // that are not a noise label, and the texts that the page greys out, as it
+    // does dates and locations. The entry's first text is its name, never an
+    // attachment's. The first <img> in a <li> is the logo of the entity and is
+    // skipped.
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     ;(globalThis as any).__extractMedia = (
       li: Element
@@ -61,7 +59,6 @@ export async function injectBrowserHelpers(page: Page): Promise<void> {
         return text === 'Other contributors'
       }
 
-      // --- Collect non-logo images ---
       const allImgs = Array.from(li.querySelectorAll('img')) as HTMLImageElement[]
       const logoImg = allImgs[0] // first image is the entity/company logo
       const mediaImgs = allImgs.filter((img) => {
@@ -83,14 +80,16 @@ export async function injectBrowserHelpers(page: Page): Promise<void> {
         }
       }
 
-      // --- Collect external / redirect links that are not image wrappers ---
+      // Links out, also by a redirect, but none around an image other than the
+      // logo
       const textLinks = Array.from(li.querySelectorAll('a[href]')).filter((a) => {
         const img = a.querySelector('img')
         return findTarget(a) !== undefined && (!img || img === logoImg)
       })
 
-      // An attachment's element is its list item when that begins with it, or else its link or the image alone.
-      // A list item with a list of its own is a role, not an attachment
+      // An attachment's element is its list item when that begins with it, or
+      // else its link or the image alone. A list item with a list of its own is
+      // a role, not an attachment
       const findAttachmentElement = (attachment: Element): Element => {
         // the attachment is inside the entry, which is a list item
         const item = attachment.closest('li')!
@@ -101,7 +100,8 @@ export async function injectBrowserHelpers(page: Page): Promise<void> {
         return isOwnItem ? item : (attachment.closest('a') ?? attachment)
       }
 
-      // Without an element of its own, an image's file name is the first text after it
+      // Without an element of its own, an image's file name is the first text
+      // after it
       const isNextText = (img: Element, span: Element): boolean => {
         const next = findVisibleSpans(img.closest('li')!).find((other) => {
           return img.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING
@@ -118,8 +118,10 @@ export async function injectBrowserHelpers(page: Page): Promise<void> {
         )
       })
 
-      // The file name of an image is the one in the smallest block around it that has any, when the block holds no
-      // other image or file name and both are of one list item: a title is better left out than given to the wrong URL
+      // The file name of an image is the one in the smallest block around it
+      // that has any, when the block holds no other image or file name and both
+      // are of one list item: a title is better left out than given to the
+      // wrong URL
       const findFilename = (img: Element): Element | undefined => {
         // the image is inside the li, so each parent up to it exists
         let block = img.parentElement!
@@ -134,7 +136,8 @@ export async function injectBrowserHelpers(page: Page): Promise<void> {
         return isPair && span.closest('li') === img.closest('li') ? span : undefined
       }
 
-      // The texts of an image's own element title it, unless that holds another image, or a link that they are of
+      // The texts of an image's own element title it, unless that holds another
+      // image, or a link that they are of
       const findImageTexts = (img: Element): Element[] => {
         const element = findAttachmentElement(img)
         const isOfThisImage =

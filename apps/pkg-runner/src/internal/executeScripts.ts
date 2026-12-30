@@ -31,7 +31,8 @@ export async function executeScripts(selections: string[], pkgManRun: string) {
         .filter(Boolean)
       const program = spawnArgs.shift()!
 
-      // No shell: each argument given to pkg-runner reaches the script as it is, also one with a space
+      // No shell: each argument given to pkg-runner reaches the script as it
+      // is, also one with a space
       let exitCode: number
       try {
         exitCode = (await runProgram(program, spawnArgs, { stdio: 'inherit', reject: false })).exitCode ?? 1

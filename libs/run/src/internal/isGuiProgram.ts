@@ -1,12 +1,14 @@
 import fs from 'node:fs'
 
-/** In the header of a Windows program, which starts where the DOS header in front of it says. */
+// In the header of a Windows program, which starts where the DOS header in
+// front of it says
 const PE_HEADER = { startIsAt: 0x3c, signature: 'PE\0\0', subsystemIsAt: 92, length: 94 }
 const SUBSYSTEM_GUI = 2
 
 /**
- * Whether a file is a Windows program with a window and no console (subsystem GUI), by its header. An app alias of the
- * Store (in `WindowsApps`) cannot be opened, but is a link to its program. False for what cannot be read.
+ * Whether a file is a Windows program with a window and no console (subsystem GUI), by its header. An app alias of
+ * the Store (in the folder `'WindowsApps'`) cannot be opened, but is a link to its program. False for what cannot be
+ * read.
  */
 export function isGuiProgram(file: string): boolean {
   let fd: number | undefined
@@ -38,7 +40,7 @@ function openProgram(file: string): number {
   }
 }
 
-/** Zeros past the end of the file. */
+// Zeros past the end of the file
 function readBytes(fd: number, start: number, length: number): Buffer {
   const bytes = Buffer.alloc(length)
   fs.readSync(fd, bytes, 0, length, start)

@@ -2,8 +2,8 @@ import type { Options } from 'execa'
 import type { SyncOptions } from 'execa'
 
 /**
- * The options with `stdin: 'ignore'` where the caller did not say what the child reads (`stdin`, `stdio`, `input`,
- * `inputFile`): a child that reads its input would otherwise wait forever on execa's default, a pipe left open.
+ * The options with `stdin: 'ignore'` where the caller did not say what the child reads (stdin, stdio, input or an
+ * input file): a child that reads its input would otherwise wait forever on execa's default, a pipe left open.
  */
 export function ignoreStdinUnlessInputIsGiven<OptionsType extends Options | SyncOptions>(
   options: OptionsType

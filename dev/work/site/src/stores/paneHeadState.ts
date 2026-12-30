@@ -1,7 +1,3 @@
-/**
- * The back bar over the pane: in a narrow window back to the list, and over a row or a form of the work or task in
- * view, in any window, back to its lists; and where the thing is in its list.
- */
 import type { Place } from './placeState'
 import { selectedRow as activitySelectedRow } from './activityState'
 import { shownRows as activityShownRows } from './activityState'

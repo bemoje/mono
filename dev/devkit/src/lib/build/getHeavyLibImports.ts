@@ -4,7 +4,8 @@ import { getLibEntries } from '../../repo/exports/getLibEntries'
 import { measureImports } from './measureImports'
 import upath from 'upath'
 
-/** How much more code an import of the built lib may take than the same import of its source. */
+// How much more code an import of the built lib may take than the same import
+// of its source
 const MAX_FACTOR = 1.02
 const MAX_EXTRA_BYTES = 32
 

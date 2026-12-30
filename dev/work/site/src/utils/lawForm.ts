@@ -1,7 +1,3 @@
-/**
- * The law form's fields as the owner types them, and the bodies the law routes take from them. Pure: the form sends
- * exactly what a route takes; the number and the date made are the server's, and so is every check.
- */
 import type { Law } from '../../../src/laws/lawBook'
 import { toError } from '@bemoje/fn/toError'
 
@@ -77,7 +73,8 @@ function isBlank(...texts: string[]): boolean {
   })
 }
 
-/** The law as the server takes it: what is blank is left out, and the server says what is missing. */
+// The law as the server takes it: what is blank is left out, and the server
+// says what is missing.
 function lawBodyOf(fields: LawFields): Record<string, unknown> {
   const through = fields.through.trim()
   return {
@@ -103,7 +100,10 @@ function lawBodyOf(fields: LawFields): Record<string, unknown> {
   }
 }
 
-/** The body of `POST /api/laws/new`. */
+/**
+ * The body of `POST /api/laws/new`. A body is exactly what its route takes: the number and the date made are the
+ * server's, and so is every check.
+ */
 export function newLawBody(fields: LawFields): Record<string, unknown> {
   return { law: lawBodyOf(fields) }
 }
@@ -154,7 +154,7 @@ export function parseSituationDraft(text: string | undefined): SituationFields |
   return isSituationFields(kept) ? kept : undefined
 }
 
-/** What a draft's text holds; none for none, or for a text that is no JSON. */
+// What a draft's text holds; none for none, or for a text that is no JSON.
 function jsonOrNone(text: string | undefined): unknown {
   try {
     return JSON.parse(text ?? 'null')

@@ -4,7 +4,8 @@ import { normalizePackagePath } from '../files/normalizePackagePath'
 import path from 'node:path'
 import upath from 'upath'
 
-// The fields of a package.json, `files` apart, whose strings name files of its folder
+// The fields of a package.json whose strings name files of its folder, but for
+// the list of what is published, which holds globs too
 const PATH_FIELDS = [
   'bin',
   'browser',
@@ -23,13 +24,15 @@ const AROUND_A_PATH = /[\s"'`=;&|<>()\\]+/
 /**
  * Whether a file is named by its path, whole: by a package.json, from its folder (a field, a script, and for an app
  * what its build copies into the package), or from the repo root by a script.
- *
- * @param root.packageJson - The root's package.json.
- * @param root.scripts - The text of each script of the root's scripts folder.
  */
 export function createIsNamedByPath(
   workspaces: readonly Workspace[],
-  root: { readonly packageJson: WorkspacePackageJson; readonly scripts: readonly string[] }
+  root: {
+    /** The one of the root. */
+    readonly packageJson: WorkspacePackageJson
+    /** The text of each script of the root's scripts folder. */
+    readonly scripts: readonly string[]
+  }
 ): (file: string) => boolean {
   const folders = [{ dir: '.', packageJson: root.packageJson }, ...workspaces.map(toFolder)]
   const named = new Set([
@@ -56,7 +59,8 @@ function toFolder({ path: dir, packageJson }: Workspace) {
   return { dir, packageJson }
 }
 
-/** A script of a package.json can also go by the repo root, as the commands of devkit do. */
+// A script of a package.json can also go by the repo root, as the commands of
+// devkit do
 function pathsNamedByPackageJson(dir: string, packageJson: WorkspacePackageJson): string[] {
   const inFields = PATH_FIELDS.flatMap((field) => {
     return stringsIn(packageJson[field])
@@ -72,7 +76,7 @@ function pathsInScript(script: string): string[] {
   return script.split(AROUND_A_PATH).filter(Boolean).map(normalizePackagePath)
 }
 
-/** Every string of a value of a package.json, the keys of its objects too: `browser` names files by them. */
+// The keys of objects too: the browser field names files by them
 function stringsIn(value: unknown): string[] {
   if (typeof value === 'string') {
     return [value]
@@ -90,7 +94,8 @@ function pathsCopiedByBuild(workspace: Workspace): string[] {
   })
 }
 
-/** As npm reads `files`: each entry a file, a folder or a glob, and one with `!` takes out what it matches. */
+// As npm reads the list of what is published: each entry a file, a folder or a
+// glob, and one with `!` takes out what it matches
 function createIsListed(dir: string, entries: readonly string[]): (file: string) => boolean {
   const toPattern = (entry: string) => {
     return upath.join(dir, normalizePackagePath(entry))
@@ -111,7 +116,7 @@ function createIsListed(dir: string, entries: readonly string[]): (file: string)
   }
 }
 
-/** Whether a pattern matches the file, or a folder that it is in. */
+// A pattern matches the file, or a folder that it is in
 function isMatched(file: string, patterns: readonly string[]): boolean {
   const names = file.split('/')
   return names.some((_name, index) => {

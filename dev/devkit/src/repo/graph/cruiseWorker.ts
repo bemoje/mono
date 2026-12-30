@@ -1,5 +1,5 @@
-// Runs in a worker thread that node loads without tsx (`cruiseImports`): only erasable TypeScript, and an import of a
-// file has its extension.
+// Runs in a worker thread that node loads without tsx: only erasable
+// TypeScript, and an import of a file has its extension.
 import type { CruiseRequest } from './CruiseRequest'
 import extractTSConfig from 'dependency-cruiser/config-utl/extract-ts-config'
 import { loadDependencyCruiser } from './loadDependencyCruiser.ts'

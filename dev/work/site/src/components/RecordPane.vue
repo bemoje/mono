@@ -22,11 +22,10 @@ import { typeInto } from '../stores/recordState'
 import { useKeys } from '../composables/useKeys'
 import { useTemplateRef } from 'vue'
 
-/**
- * Recording an event, in the pane: a kind (`1` to `5`, while no field has the focus), the fields of that kind as
- * the site's data gives them, and Ctrl Enter, which alone sends. What is typed is a draft of this work or task and kind;
- * a refusal keeps it all. The focus starts on the chosen kind, so the number keys work from the first press.
- */
+// Only Ctrl Enter sends. What is typed is a draft of this work or task and
+// kind; a refusal keeps it all. The focus starts on the chosen kind, so the
+// number keys, which choose a kind while no field has the focus, work from the
+// first press.
 const kindRow = useTemplateRef<HTMLElement>('kindRow')
 
 const ROWS_OF_A_LIST = 6
@@ -36,13 +35,14 @@ const sendLabel = computed(() => {
   return `Record ${chosenKind.value?.title.toLowerCase() ?? 'event'}`
 })
 
-/** A field of several values, one a line, is taller than one of a text. */
+// A field of several values, one a line, is taller than one of a text.
 function rowsOfField(field: RecordField): number {
   return field.valueType === 'texts' || field.valueType === 'numbers' ? ROWS_OF_A_LIST : ROWS_OF_A_TEXT
 }
 
 function typeFromInput(field: RecordField, event: Event): void {
-  // The cast holds because the listener is the field's own: an input or a textarea
+  // The cast holds because the listener is the field's own: an input or a
+  // textarea
   typeInto(field, (event.target as HTMLInputElement | HTMLTextAreaElement).value)
 }
 
@@ -62,7 +62,8 @@ useKeys('form', {
   },
 })
 
-/** The chosen kind holds the focus of the kinds' row, so its ring and its colour mark one kind. */
+// The chosen kind holds the focus of the kinds' row, so its ring and its colour
+// mark one kind.
 function focusChosenKind(): void {
   kindRow.value?.querySelector<HTMLElement>('[aria-selected="true"]')?.focus()
 }

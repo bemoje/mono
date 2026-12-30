@@ -2,7 +2,7 @@ import type { DependencyGraph } from './DependencyGraph'
 
 /**
  * What each file imports of the repo, as paths from the root: its local and workspace imports, not the imports of
- * types only unless `includeTypeOnly` is set.
+ * types only unless they are asked for.
  */
 export function getImportDependencyGraph(
   graph: DependencyGraph,

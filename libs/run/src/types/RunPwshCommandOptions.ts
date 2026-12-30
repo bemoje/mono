@@ -1,4 +1,4 @@
 import type { RunBashCommandOptions } from './RunBashCommandOptions'
 
-/** The options of `runPwshCommand`: those of `runBashCommand`. */
+/** The options of a run of PowerShell code: those of a run of bash code. */
 export type RunPwshCommandOptions = RunBashCommandOptions

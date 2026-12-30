@@ -1,8 +1,3 @@
-/**
- * The Tasks list and the Works list as rows: the open ones, then those closed this week, each group the newest first.
- * Each row is one task or work of the site's data with the words of its columns. Pure: the same facts and time give
- * the same rows.
- */
 import type { Mark } from './look'
 import type { SiteFacts } from '../../../src/server/siteFacts'
 import type { SiteWorkOrTask } from '../../../src/server/siteFacts'
@@ -31,7 +26,7 @@ export const ROSTER_GROUPS: readonly {
 ]
 
 export type RosterRow = {
-  /** What the address and the aria ids go by, and `y` copies: `w-12`, `t-3`. */
+  /** What the address and the aria ids go by, and the copy key copies: `w-12`, `t-3`. */
   readonly name: WorkOrTaskName
   readonly group: RosterGroup
   readonly tone: Tone
@@ -70,17 +65,20 @@ function rosterRow(item: SiteWorkOrTask, now: number): RosterRow {
   }
 }
 
-/** Newest first. */
 function byNewest(a: RosterRow, b: RosterRow): number {
   return b.at.localeCompare(a.at) || b.item.number - a.item.number
 }
 
 /**
- * Every row of the list of a kind, in the order of its groups (`ROSTER_GROUPS`).
- *
- * @param now - Milliseconds since the epoch.
+ * Every row of the list of a kind, in the order of its groups: the open ones, then those closed this week, each
+ * group the newest first. The same facts and time give the same rows.
  */
-export function rosterRows(facts: SiteFacts, kind: RosterKind, now: number): RosterRow[] {
+export function rosterRows(
+  facts: SiteFacts,
+  kind: RosterKind,
+  /** Milliseconds since the epoch. */
+  now: number
+): RosterRow[] {
   const rows = [...facts.works, ...facts.tasks]
     .filter((item) => {
       return item.kind === kind

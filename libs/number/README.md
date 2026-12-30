@@ -12,7 +12,7 @@ Number formatting, rounding, and mathematical utilities.
 - [**bytesToKilobytes**](./src/bytesToKilobytes.ts): Converts a given number of bytes into kilobytes.
 - [**bytesToMegabytes**](./src/bytesToMegabytes.ts): Converts a given number of bytes into megabytes.
 - [**countDecimals**](./src/countDecimals.ts): The number of decimals of the shortest text that gives the number: 1.5e-7 has 8.
-- [**round**](./src/round.ts): Round a number to a specified number of decimal places.
+- [**round**](./src/round.ts): Round a number to a specified number of decimal places, none by default.
 - [**roundDown**](./src/roundDown.ts): Round a given number down with a given precision. Shifts with exponential notation to avoid floating-point issues.
 - [**roundToNearest**](./src/roundToNearest.ts): The multiple of `nearest` that is closest to the number, a half rounding up. A fraction can leave a floating-point error, and `NaN` or a `nearest` of 0 gives `NaN`.
 - [**roundUp**](./src/roundUp.ts): Round a given number up with a given precision. Shifts with exponential notation to avoid floating-point issues.

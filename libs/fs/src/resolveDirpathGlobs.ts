@@ -7,7 +7,7 @@ import { toError } from '@bemoje/fn/toError'
 import { unescape } from 'glob'
 import upath from 'upath'
 
-/** Told of a directory that is left out for an error. */
+// Told of a directory that is left out for an error.
 type OnUnresolvable = (dirpath: string, error: Error) => void
 
 /**
@@ -46,7 +46,7 @@ export function resolveDirpathGlobs(
     .sort()
 }
 
-/** Tells of each directory once, however its path is written. */
+// Tells of each directory once, however its path is written.
 function tellingOnce(onUnresolvable: OnUnresolvable): OnUnresolvable {
   const told = new Set<string>()
   return (dirpath, error) => {
@@ -58,7 +58,8 @@ function tellingOnce(onUnresolvable: OnUnresolvable): OnUnresolvable {
   }
 }
 
-/** What the globs match. Tells of what cannot be listed or looked at for it: `glob` says nothing of that. */
+// What the globs match. Tells of what cannot be listed or looked at for it:
+// glob says nothing of that.
 function matchDirpaths(globs: readonly string[], onUnresolvable: OnUnresolvable): string[] {
   const failures: [dirpath: string, error: Error][] = []
   const noting = <T>(dirpath: string, call: () => T): T => {
@@ -91,7 +92,8 @@ function matchDirpaths(globs: readonly string[], onUnresolvable: OnUnresolvable)
       },
     }
   )
-  // after the glob, which takes any error that is thrown inside it for an empty folder
+  // after the glob, which takes any error that is thrown inside it for an empty
+  // folder
   for (const [dirpath, failure] of failures) {
     if (isUnreadableError(failure)) {
       onUnresolvable(dirpath, failure)
@@ -102,7 +104,8 @@ function matchDirpaths(globs: readonly string[], onUnresolvable: OnUnresolvable)
   return matches
 }
 
-/** The directory as written on disk, or none where there is no directory to walk. */
+// The directory as written on disk, or none where there is no directory to
+// walk.
 function resolveDirpath(dirpath: string, onUnresolvable: OnUnresolvable): string[] {
   try {
     const resolved = fs.realpathSync.native(dirpath)
@@ -117,7 +120,8 @@ function resolveDirpath(dirpath: string, onUnresolvable: OnUnresolvable): string
   }
 }
 
-/** Tells why a directory that is named without wildcards and not matched fails: the glob says nothing of it. */
+// Tells why a directory that is named without wildcards and not matched fails:
+// the glob says nothing of it.
 function tellUnmatched(globs: readonly string[], matches: string[], onUnresolvable: OnUnresolvable): void {
   const matched = new Set(matches.map(toDirpathKey))
   for (const dirpath of namedDirpaths(globs)) {
@@ -132,7 +136,8 @@ function tellUnmatched(globs: readonly string[], matches: string[], onUnresolvab
   }
 }
 
-/** The absolute paths of the globs that name one directory, as they have no wildcards. */
+// The absolute paths of the globs that name one directory, as they have no
+// wildcards.
 function namedDirpaths(globs: readonly string[]): string[] {
   const options = { magicalBraces: true, windowsPathsNoEscape: process.platform === 'win32' }
   return globs
@@ -144,7 +149,7 @@ function namedDirpaths(globs: readonly string[]): string[] {
     })
 }
 
-/** The same for every way to write the path of one directory. */
+// The same for every way to write the path of one directory.
 function toDirpathKey(dirpath: string): string {
   const absolute = upath.resolve(dirpath)
   return process.platform === 'win32' ? absolute.toLowerCase() : absolute

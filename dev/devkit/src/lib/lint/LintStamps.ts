@@ -1,6 +1,6 @@
 import type { LintStamp } from './LintStamp'
 
-/** The stamp of each file the linter lints (`getLintStamps`). */
+/** The stamp of each file the linter lints. */
 export interface LintStamps {
   /** The files that decide the result of every file, with what they import. */
   global: readonly string[]

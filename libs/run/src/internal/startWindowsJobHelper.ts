@@ -8,24 +8,27 @@ import path from 'node:path'
 type Status = 'starting' | 'ready' | 'failed'
 
 /**
- * Starts the job helper (`WINDOWS_JOB_HELPER_SCRIPT`), a hidden Windows PowerShell, without waiting for it: what is
- * sent before it is ready waits in its stdin. A command is there once its function returns, however busy the thread is
- * then. It does not keep this process running. It is a child of this one in node's own job, so when this process ends in
- * any way, a forced kill included, Windows ends the helper, closes its jobs, and ends what is in those that end with it.
- *
- * Its status is read from the file it writes when asked while `'starting'`; `'failed'` where Windows PowerShell is
- * missing or in Constrained Language Mode, which does not allow Add-Type, and when the helper ends. It `canAsk` a child
- * to end by Ctrl+C while it is `'ready'` and found that Ctrl+C is taken; `ask` sends nothing and says `false` otherwise.
- *
- * @param script - Only for a test: what the helper runs.
+ * Starts the job helper, a hidden Windows PowerShell, without waiting for it: what is sent before it is ready waits
+ * in its stdin. A command is there once its function returns, however busy the thread is then. It does not keep this
+ * process running. It is a child of this one in node's own job, so when this process ends in any way, a forced kill
+ * included, Windows ends the helper, closes its jobs, and ends what is in those that end with it.
  */
-export function startWindowsJobHelper(script = WINDOWS_JOB_HELPER_SCRIPT): {
+export function startWindowsJobHelper(
+  /** Only for a test: what the helper runs. */
+  script = WINDOWS_JOB_HELPER_SCRIPT
+): {
+  /**
+   * Read from the file it writes, when asked while `'starting'`; `'failed'` where Windows PowerShell is missing or in
+   * Constrained Language Mode, which does not allow Add-Type, and when the helper ends.
+   */
   status: () => Status
   waitWhileStarting: (atMostMs: number) => Status
   add: (pid: number, startedAtMs: number, endsWithThisProcess: boolean) => void
   end: (pid: number) => void
   release: (pid: number) => void
+  /** Whether a child can be asked to end by Ctrl+C: the helper is `'ready'` and found that Ctrl+C is taken. */
   canAsk: () => boolean
+  /** Sends nothing and says `false` where no child can be asked. */
   ask: (pid: number, startedAtMs: number) => boolean
 } {
   const statusFile = path.join(os.tmpdir(), `bemoje-run-job-helper-${crypto.randomUUID()}`)
@@ -36,7 +39,7 @@ export function startWindowsJobHelper(script = WINDOWS_JOB_HELPER_SCRIPT): {
     {
       stdio: ['pipe', 'ignore', 'ignore'],
       windowsHide: true,
-      // Windows PowerShell does not start without SystemRoot
+      // Windows PowerShell does not start without %SystemRoot%
       env: { ...process.env, SystemRoot, BEMOJE_RUN_JOB_HELPER_STATUS: statusFile },
     }
   )
@@ -68,8 +71,10 @@ export function startWindowsJobHelper(script = WINDOWS_JOB_HELPER_SCRIPT): {
   ;(helper.stdin as unknown as { unref: () => void }).unref()
   const send = (line: string) => {
     if (status !== 'failed') {
-      // Not `write`: while an earlier one completes, it holds the line back until the event loop turns, and what msys
-      // starts before its `add` is read is never found. `_write` hands it to Windows at once, in order, never blocking
+      // Not the stream's public write: while an earlier one completes, it holds
+      // the line back until the event loop turns, and what msys starts before
+      // the child is added is never found. The private one hands it to Windows
+      // at once, in order, never blocking
       helper.stdin._write(`${line}\n`, 'utf8', (error) => {
         if (error) {
           fail()
@@ -110,7 +115,8 @@ function toEncodedCommand(script: string): string {
   return Buffer.from(script, 'utf16le').toString('base64')
 }
 
-/** Its content, or `''` while it is not there or cannot be read yet: its writer or a scanner may hold it open. */
+// `''` while the file is not there or cannot be read yet: its writer or a
+// scanner may hold it open
 function readStatusFile(file: string): string {
   try {
     return fs.readFileSync(file, 'utf8').trim()

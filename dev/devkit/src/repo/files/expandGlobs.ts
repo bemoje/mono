@@ -9,15 +9,17 @@ import upath from 'upath'
 /**
  * The files that globs from the root name: from the root with forward slashes, or absolute when outside it; sorted,
  * each once, in the case they have on disk. Files that begin with a dot are found as any other; folders are not given.
- * A glob without wildcards that names a folder names everything in it (`src` is `src/**`). Where the file system of the
- * root finds a path whatever its case, so do the globs.
- *
- * @param globs - From the root, or absolute. A leading `!` excludes.
- * @param options.ignore - Left out, and not looked into. Default: {@link defaultIgnore}.
+ * A glob without wildcards that names a folder names everything in it. Where the file system of the root finds a path
+ * whatever its case, so do the globs.
  */
 export async function expandGlobs(
+  /** From the root, or absolute. A leading `!` excludes. */
   globs: readonly string[],
-  options: { readonly root: string; readonly ignore?: readonly string[] }
+  options: {
+    readonly root: string
+    /** Left out, and not looked into. */
+    readonly ignore?: readonly string[]
+  }
 ): Promise<string[]> {
   const root = upath.resolve(options.root)
   // A glob without wildcards may name a folder: it names what is in it too

@@ -2,12 +2,11 @@ import type { Config } from '../../config'
 import { createMatcher } from '../../util/createMatcher'
 import upath from 'upath'
 
-/** What of a path an ignore setting of the config is about. */
 type IgnoredBy = 'directory path' | 'directory name' | 'file path' | 'file name' | 'file extension'
 
 /**
- * Whether a directory or a file is to be indexed, by the ignore settings of the config. `log` is told what is
- * ignored. `dir` and `file` can be passed on by themselves, as to `filter` of an array.
+ * Whether a directory or a file is to be indexed, by the ignore settings of the config, and logs what is ignored.
+ * What it answers about a directory and about a file can be passed on by itself, as to the filter of an array.
  */
 export class PathFilter {
   private readonly config: Config
@@ -49,7 +48,6 @@ export class PathFilter {
   }
 }
 
-/** What matches the ignore settings of the config, each by what of a path it is about. */
 function ignoresOf(config: Config): Record<IgnoredBy, (text: string) => boolean> {
   const nocase = config.caseInsensitive
   return {

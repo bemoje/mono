@@ -1,8 +1,9 @@
 import type { TagQuery } from '../types/TagQuery'
 
 /**
- * Whether a path is selected by a query, given whether it has each tag: what all the arguments select, a `!name` what
- * the tag does not have, `or` what any of its arguments selects, `and` what all of them do. No argument selects all.
+ * Whether a path is selected by a query, given whether it has each tag: what all the arguments select, a `!name`
+ * what the tag does not have, a group of alternatives what any of its arguments selects, the other group what all
+ * of them do. No argument selects all.
  */
 export function queryMatches(query: readonly TagQuery[], has: (name: string) => boolean): boolean {
   return query.every((arg) => {

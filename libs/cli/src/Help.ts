@@ -11,38 +11,33 @@ import { getCommandOptions } from './getCommandOptions'
 import { namesFromRoot } from './lib/internal/namesFromRoot'
 import { setPropertyAttributes } from '@bemoje/object/setPropertyAttributes'
 
-/** The width of the help when the output is no terminal, which has a width of its own */
+// the width of the help when the output is no terminal, which has its own
 const DEFAULT_HELP_WIDTH = 80
 
-/** How many spaces an item (a term and its description) is indented by */
 const ITEM_INDENT = 2
 
-/** How many spaces are between a term and its description */
+// between a term and its description
 const SPACER_WIDTH = 2
 
-/** How many of the choices of an option or an argument its description lists, before `...` */
 const MAX_CHOICES_SHOWN = 5
 
-/** A code that styles text in a terminal: it takes no place on the screen */
+// styles text in a terminal: it takes no place on the screen
 // eslint-disable-next-line no-control-regex
 const STYLE_CODE = /\u001b\[\d*(?:;\d*)*m/g
 
-/** A style code, or a character of the text */
 const STYLE_CODE_OR_CHARACTER = new RegExp(`${STYLE_CODE.source}|.`, 'gs')
 
-/** What comes between the column of the aliases of a subcommand and its name */
 const ALIAS_SEPARATOR = ' | '
 
-/** What ends a line that is cut to fit (`truncateOrWrap`) */
 const ELLIPSIS = ' ...'
 
-/** The whitespace that a line starts with, which style codes may come before */
+// the whitespace a line starts with, which style codes may come before
 const INDENT = new RegExp(`^(?:${STYLE_CODE.source})*(\\s*)`)
 
 /**
  * This is a fork of the Help class from the 'commander' npm package. The Help class method names as well as the
  * expected interface of the Command instance to parse, are both similar, but different and not compatible without
- * custom adaptations, @see ICommand
+ * custom adaptations.
  */
 export class Help implements IHelp {
   /** the command whose help this renders */
@@ -61,7 +56,7 @@ export class Help implements IHelp {
     setPropertyAttributes(this, ['cmd'], { enumerable: false })
   }
 
-  /** sets the settings given (`helpWidth`, `sortOptions`, ...) and leaves the others as they are */
+  /** sets the settings given and leaves the others as they are */
   setSettings(settings: HelpSettings): this {
     Object.assign(this, settings)
     return this
@@ -123,7 +118,8 @@ export class Help implements IHelp {
   }
 
   compareOptions(a: Option, b: Option): number {
-    // WYSIWYG for order displayed in help. Short used for comparison if present. No special handling for negated.
+    // WYSIWYG for order displayed in help. Short used for comparison if
+    // present. No special handling for negated.
     const sortKey = (option: Option): string => {
       return option.short ? option.short.replace(/^-/, '') : option.long.replace(/^--/, '')
     }
@@ -146,8 +142,9 @@ export class Help implements IHelp {
   }
 
   subcommandTerm(sub: ICommand): string {
-    // The aliases are a column of their own, also for a subcommand without one, so that the names line up. When no
-    // subcommand has an alias there is no column.
+    // The aliases are a column of their own, also for a subcommand without one,
+    // so that the names line up. When no subcommand has an alias there is no
+    // column.
     const aliasWidth = this.longestSubcommandAliasLength()
     const subAlias = this.subcommandAlias(sub)
     const alias = aliasWidth
@@ -258,7 +255,8 @@ export class Help implements IHelp {
     visibleItems: T[],
     getGroup: (item: T) => string
   ): Map<string, T[]> {
-    // The groups in order of appearance in unsortedItems, each with its items in order of appearance in visibleItems.
+    // The groups come in the order of the unsorted items, and the items of each
+    // in the order of the visible ones.
     const groups = new Map<string, T[]>(
       unsortedItems.map((item) => {
         return [getGroup(item), []]
@@ -282,7 +280,8 @@ export class Help implements IHelp {
   }
 
   styleUsage(str: string): string {
-    // Usage has lots of parts the user might like to color separately! Assume default usage string which is formed like:
+    // Usage has lots of parts the user might like to color separately! Assume
+    // default usage string which is formed like:
     //    command subcommand [opts] [cmd] <foo> [bar]
     return str
       .split(' ')
@@ -302,7 +301,7 @@ export class Help implements IHelp {
         if (arr[index + 1]?.startsWith('[')) {
           return C.magenta(word)
         }
-        return this.styleCommandText(word) // Restrict to initial words?
+        return this.styleCommandText(word)
       })
       .join(' ')
   }
@@ -336,7 +335,8 @@ export class Help implements IHelp {
   }
 
   styleSubcommandTerm(str: string): string {
-    // Formed like `s | subcommand [opts] <foo> [bar]`: the column of the aliases only when there is one
+    // Formed like `s | subcommand [opts] <foo> [bar]`: the column of the
+    // aliases is there only when there is one
     const separatorAt = str.indexOf(ALIAS_SEPARATOR)
     const aliases = separatorAt === -1 ? '' : str.slice(0, separatorAt)
     const term = separatorAt === -1 ? str : str.slice(separatorAt + ALIAS_SEPARATOR.length)
@@ -394,7 +394,8 @@ export class Help implements IHelp {
     // Pad the term out to a consistent width, so descriptions are aligned.
     const paddedTerm = term.padEnd(termWidth + term.length - this.displayWidth(term))
     const descriptionWidth = this.helpWidth - termWidth - SPACER_WIDTH - ITEM_INDENT
-    // wrapping would break the lines that the description is laid out in; cutting them keeps them
+    // wrapping would break the lines that the description is laid out in;
+    // cutting them keeps them
     const isLaidOutByHand = this.truncateOrWrap === 'wrap' && this.preformatted(description)
     const isFitted = descriptionWidth >= this.minWidthToWrap && !isLaidOutByHand
     const lines = isFitted
@@ -453,13 +454,11 @@ export class Help implements IHelp {
   }
 }
 
-/** The usage of an argument, as it is written when it is added: `<name>`, `[name]`, `<name...>` or `[name...]` */
 function usageOf({ name, required, variadic }: Argument): string {
   const dots = variadic ? '...' : ''
   return required ? `<${name}${dots}>` : `[${name}${dots}]`
 }
 
-/** The description of an option or an argument, then in brackets its choices, its default and its environment variable */
 function describe(
   item: Pick<Option, 'description' | 'choices' | 'defaultValue' | 'defaultValueDescription' | 'env'>
 ): string {
@@ -483,7 +482,8 @@ function describe(
   return description ? `${description} ${inBrackets}` : inBrackets
 }
 
-/** The line as lines of at most `width`, broken at whitespace: one that goes on starts at the indent of the line */
+// the line broken at whitespace into lines of at most `width`: one that goes on
+// starts at the indent of the line
 function wrapLine(line: string, width: number, displayWidth: (text: string) => number): string[] {
   const chunks = line.match(/\s*\S+/g)
   if (!chunks) {
@@ -509,10 +509,8 @@ function wrapLine(line: string, width: number, displayWidth: (text: string) => n
   return [...lines, current]
 }
 
-/**
- * The line cut to `width`, ending in `ELLIPSIS` where it is cut: `'some info ab ...'`. Its style codes are all kept, so
- * a style that is cut still ends.
- */
+// the line cut to `width`, the ellipsis included: `'some info ab ...'`. The
+// style codes are all kept, so a style that is cut still ends
 function truncateLine(line: string, width: number, displayWidth: (text: string) => number): string {
   if (displayWidth(line) <= width) {
     return line
@@ -537,13 +535,11 @@ function truncateLine(line: string, width: number, displayWidth: (text: string) 
   return head.slice(0, end).join('') + ELLIPSIS + codesAfter.join('')
 }
 
-/** The description of the command, fitted to the width, and an empty line: nothing when it has none */
 function descriptionLines(help: Help): string[] {
   const description = help.commandDescription()
   return description ? [help.fitToWidth(help.styleCommandDescription(description), help.helpWidth), ''] : []
 }
 
-/** The list of the arguments, under its heading */
 function argumentLines(help: Help, termWidth: number): string[] {
   const items = help.visibleArguments().map((argument) => {
     const term = help.styleArgumentTerm(help.argumentTerm(argument))
@@ -552,7 +548,6 @@ function argumentLines(help: Help, termWidth: number): string[] {
   return help.formatItemList('Arguments', items)
 }
 
-/** The lists of the options, one for each group, under its heading */
 function optionLines(help: Help, cmd: ICommand, termWidth: number): string[] {
   const groups = help.groupItems(getCommandOptions(cmd), help.visibleOptions(), (option) => {
     return option.group == null ? 'Options' : ensureEndsWith(startCase(option.group), ' Options').trim()
@@ -566,7 +561,6 @@ function optionLines(help: Help, cmd: ICommand, termWidth: number): string[] {
   })
 }
 
-/** The lists of the subcommands, one for each group, under its heading: each with those below it when `recursive` */
 function commandLines(help: Help, cmd: ICommand, termWidth: number): string[] {
   const visible = help.visibleCommands()
   const inOrderOfGroups = help.sortSubcommands ? visible : Object.values(cmd.commands)
@@ -586,7 +580,6 @@ function commandLines(help: Help, cmd: ICommand, termWidth: number): string[] {
   })
 }
 
-/** The examples of the command and those below it, last: their command lines in a column as wide as the longest */
 function exampleLines(help: Help): string[] {
   const examples = help.commandExamples().map(([commandLine, description = '']) => {
     return { term: help.styleExampleTerm(commandLine), description: help.styleExampleDescription(description) }

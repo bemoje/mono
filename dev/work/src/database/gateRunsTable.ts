@@ -1,8 +1,3 @@
-/**
- * The table `gate_runs`: the runs of the gates, a row each, written by `yarn work gate` at its start and its end
- * (../commands/runGate.ts). A fact of what runs, as `live` is of an agent: not an event. A start deletes what the site
- * no longer needs, so the table holds the runs going on and the newest ended.
- */
 import type { DatabaseSync } from 'node:sqlite'
 import type { Gate } from '../events/writtenEvent'
 import type { GateRun } from '../gates/gateRuns'
@@ -16,8 +11,11 @@ import { withDatabase } from './database'
 export type GateStart = Omit<GateRun, 'seq' | 'endedAt' | 'exitCode'>
 
 /**
- * Saves the start of a run and gives its `seq`, in one transaction that first deletes each run not running: ended,
- * or stopped. Runs going on stay, also of the same checkout: agents on `dev` run gates in the main checkout at once.
+ * Saves the start of a run and gives its number, in one transaction that first
+ * deletes each run not running: ended, or stopped, so only the runs going on and
+ * the newest ended are kept. Runs going on stay, also of the same checkout:
+ * agents on the dev branch run gates in the main checkout at once. A run is a
+ * fact of what runs, as an agent's activity is, not an event.
  */
 export function saveGateStartAndPrune(mainCheckout: string, start: GateStart, isAlive: IsAlive): number {
   return withDatabase(mainCheckout, (db) => {
@@ -70,7 +68,8 @@ function selectRuns(db: DatabaseSync): GateRun[] {
 function gateRunOfRow(row: Record<string, unknown>): GateRun {
   return {
     seq: Number(row.seq),
-    // The cast holds because only `saveGateStartAndPrune` writes a row, of a `Gate`
+    // The cast holds because a row is written only where a run starts, with
+    // the name of a gate
     gate: String(row.gate) as Gate,
     ...(row.branch === null ? {} : { branch: String(row.branch) }),
     checkout: String(row.checkout),

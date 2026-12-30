@@ -2,24 +2,23 @@ import type { Option } from '../../types/Option'
 import { isOptionLike } from './isOptionLike'
 import { isOptionValue } from './isOptionValue'
 
-/** What is wrong with how an option is given, and the name of that option */
 type Problem = { message: string; optionName: string }
 
-/** What the check of a word gives: the words to keep for it, how many words of argv it read, and what is wrong */
+// what the check of a word gives; read is how many words it took
 type Checked = { keep: string[]; read: number; problem?: Problem }
 
 /**
- * Check, before node's parseArgs sees them, the options in argv (long names camelCased) against what they take, which
- * parseArgs in its non-strict mode does not do. Returns argv without the words that are wrong, the errors for them,
- * and the names of the options they named.
+ * Check, before the parser of Node.js sees them, the options in argv (long names in camel case) against what they
+ * take, which that parser in its non-strict mode does not do. Returns argv without the words that are wrong, the
+ * errors for them, and the names of the options they named.
  *
  * - an option that takes a value, given without one (at the end, or followed by another option or `--`), is an
- *   error, where parseArgs would make it `true` or take the next option as its value; an optional variadic option
+ *   error, where the parser would make it `true` or take the next option as its value; an optional variadic option
  *   (`[values...]`) may be given without values and is then an empty array, and so may an option with an
- *   `implicitValue`, which is then its value
- * - a boolean flag given a value with `=` is an error, where parseArgs would make it that string
- * - `--no-<name>` of an option that takes a value is an error, where parseArgs would make it `false`
- * - `-s=value` of a short option that takes a value gives it `value`, where parseArgs would give it `=value`
+ *   implicit value, which is then its value
+ * - a boolean flag given a value with `=` is an error, where the parser would make it that string
+ * - `--no-<name>` of an option that takes a value is an error, where the parser would make it `false`
+ * - `-s=value` of a short option that takes a value gives it `'value'`, where the parser would give it `'=value'`
  */
 export function checkOptionValues(
   argv: string[],
@@ -56,12 +55,12 @@ function checkWord(word: string, next: string | undefined, options: Option[]): C
   return isOptionLike(word) ? checkShorts(word, next, options) : { keep: [word], read: 1 }
 }
 
-/** Check a word `--name`, `--name=value` or `--no-name` */
+// `--name`, `--name=value` or `--no-name`
 function checkLong(word: string, next: string | undefined, options: Option[]): Checked {
   const equalsAt = word.indexOf('=')
   const hasValue = equalsAt !== -1
   const name = hasValue ? word.slice(2, equalsAt) : word.slice(2)
-  // parseArgs leaves it out of its values, where an unknown option is found
+  // the parser leaves it out of its values, where an unknown option is found
   if (name === '__proto__') {
     return { keep: [], read: 1, problem: { message: 'Unknown option --__proto__', optionName: name } }
   }
@@ -88,7 +87,8 @@ function checkLong(word: string, next: string | undefined, options: Option[]): C
   return checkValueAfter(option, next, { word, flagsBefore: [] })
 }
 
-/** Check a short flag, or flags given together: the first that takes a value takes the rest of the word, or the next one */
+// a short flag, or flags given together: the first that takes a value takes
+// the rest of the word, or the next one
 function checkShorts(word: string, next: string | undefined, options: Option[]): Checked {
   for (let at = 1; at < word.length; at++) {
     const option = options.find((o) => {
@@ -102,16 +102,14 @@ function checkShorts(word: string, next: string | undefined, options: Option[]):
     if (!rest) {
       return checkValueAfter(option, next, { word, flagsBefore })
     }
-    // parseArgs would take `=value` whole for its value
+    // the parser would take `'=value'` whole for its value
     return { keep: rest.startsWith('=') ? [...flagsBefore, `--${option.name}${rest}`] : [word], read: 1 }
   }
   return { keep: [word], read: 1 }
 }
 
-/**
- * Check an option that takes a value and is written last in a word, without one: the next word is its value, or it
- * has its implicit value, or none where it needs none. `flagsBefore` is the short flags written before it, as a word.
- */
+// for an option written last in a word, without its value. `flagsBefore` is the
+// short flags written before it, as a word
 function checkValueAfter(
   option: Option,
   next: string | undefined,
@@ -130,13 +128,11 @@ function checkValueAfter(
   }
 }
 
-/** Whether an option must be given a value: any that takes one, but an optional variadic one and one with an implicit value */
 function needsValue(option: Option): boolean {
   const isOptionalVariadic = option.variadic && !option.required
   return option.type === 'string' && !isOptionalVariadic && option.implicitValue === undefined
 }
 
-/** A word that is not kept, for what is wrong with the option it names */
 function rejected(option: Option, message: string, keep: string[] = []): Checked {
   return { keep, read: 1, problem: { message, optionName: option.name } }
 }

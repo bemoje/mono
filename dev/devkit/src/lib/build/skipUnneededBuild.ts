@@ -8,9 +8,9 @@ import { getPublishedVersion } from '../../repo/packages/getPublishedVersion'
 import upath from 'upath'
 
 /**
- * Skips a build that would give what is there: when .dist holds a build of the files as they are now, and in CI when
- * the version is already on npm. npm is asked only in CI: elsewhere a build that is not current is made, also offline.
- * `force` builds anyway.
+ * Skips a build that would give what is there: when the finished build is of the files as they are now, and in CI
+ * when the version is already on npm. npm is asked only in CI: elsewhere a build that is not current is made, also
+ * offline. `force` builds anyway.
  *
  * @returns The outcome when the build is skipped, or undefined when it goes on.
  */

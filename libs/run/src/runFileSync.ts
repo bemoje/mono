@@ -4,12 +4,14 @@ import { callFileByExtension } from './internal/callFileByExtension'
 import { startChildAsRunSyncDoes } from './internal/startChildAsRunSyncDoes'
 
 /**
- * Starts what `runFile` starts, with `execaSync`, as `runProgramSync` does.
+ * Runs a file by its extension and waits for it: what the asynchronous run of it starts, run as any synchronous
+ * program.
  *
- * @throws {Error} As `runFile` does, and as `execaSync` does.
+ * @throws As the asynchronous run does, and as execa's synchronous method does.
  */
 export function runFileSync(file: string, args?: readonly string[]): SyncResult<{}>
-// Without a default for the options, so that a callback in them (`verbose`, a transform) is typed by them
+// No default for the options, so that a callback in them, such as a
+// transform, is typed by them
 export function runFileSync<OptionsType extends RunFileSyncOptions>(
   file: string,
   args?: readonly string[],

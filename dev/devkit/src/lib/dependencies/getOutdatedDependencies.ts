@@ -12,7 +12,8 @@ import { readLockedPeers } from './readLockedPeers'
 import { runProgram } from '@bemoje/run/runProgram'
 import semver from 'semver'
 
-/** A row of `npm outdated --json`: one for each workspace that depends on the package. */
+// A row of `npm outdated --json`: one for each workspace that depends on the
+// package
 type NpmOutdatedRow = {
   readonly current?: string
   readonly wanted: string
@@ -20,7 +21,8 @@ type NpmOutdatedRow = {
   readonly dependent: string
 }
 
-/** What keeps a version from being offered: the holds of the repo, the packages a patch pins, and the locked peers. */
+// What keeps a version from being offered: the holds of the repo, the packages
+// a patch pins, and the locked peers
 type Rules = {
   readonly holds: ReadonlyMap<string, DependencyHold>
   readonly patched: ReadonlyMap<string, string>
@@ -34,15 +36,14 @@ const MS_OF_A_MINUTE = 60_000
  * finds in what is installed, one entry a package. A version younger than the age gate of the package manager of the
  * repo is passed over, as that package manager passes it over.
  *
- * A version is not offered when it is ruled out: by a hold (`holds` of repo.config.ts, the versions at or past its
- * bound), because the package is pinned by a `patch:` of the `resolutions` of the root package.json (every version), or
+ * A version is not offered when it is ruled out: by a hold of the repo config (the versions at or past its bound),
+ * because the package is pinned by a `patch:` entry among the resolutions of the root package.json (every version), or
  * because an installed package declares a peer range that it is not in. A newer version that is not ruled out is still
- * offered. When `latest` is ruled out by a hold or a peer range (not by a patch), the registry is asked for the versions
- * of that package, and the highest one beyond `wanted` that is no prerelease, not younger than the age gate and not ruled
- * out is `highestAllowed`. A package with a version that is ruled out has the reason in `held`.
+ * offered. When the newest is ruled out by a hold or a peer range (not by a patch), the registry is asked for the
+ * versions of that package, and the highest one beyond what the range wants that is no prerelease, not younger than the
+ * age gate and not ruled out is the one to raise to. A package with a version that is ruled out has the reason with it.
  *
- * @param holds - The holds. Defaults to those of repo.config.ts.
- * @throws {Error} If the age gate cannot be read, or npm cannot be asked (no network, npm down).
+ * @throws If the age gate cannot be read, or npm cannot be asked (no network, npm down).
  */
 export async function getOutdatedDependencies(
   holds: Readonly<Record<string, DependencyHold>> = repo.holds
@@ -91,7 +92,8 @@ async function readNpmOutdated(before: Date): Promise<Record<string, NpmOutdated
   const fail = (detail: string, cause?: unknown) => {
     return new Error(`Could not ask npm which dependencies are outdated.\n${detail}`, { cause })
   }
-  // --before: npm gives no version published after it, for `wanted` and `latest` alike
+  // --before: npm gives no version published after it, as the newest and as
+  // what the range wants alike
   const args = ['outdated', '--json', '--workspaces', '--include-workspace-root', '--before', before.toISOString()]
   const result = await runProgram('npm', args, { reject: false })
   let parsed: object
@@ -100,7 +102,8 @@ async function readNpmOutdated(before: Date): Promise<Record<string, NpmOutdated
   } catch (error) {
     throw fail(result.stderr || result.stdout, error)
   }
-  // npm exits with 1 when something is outdated, and when it fails: then its JSON is an error
+  // npm exits with 1 when something is outdated, and when it fails: then its
+  // JSON is an error
   if (result.exitCode !== 0 && result.exitCode !== 1) {
     throw fail(result.stderr)
   }
@@ -125,7 +128,8 @@ async function readPublishTimes(name: string): Promise<Record<string, string>> {
   }
 }
 
-/** When `latest` is ruled out, but not by a patch: the highest version beyond `wanted` that is allowed, if any. */
+// When the newest version is ruled out, but not by a patch: the highest one
+// beyond what the range wants that is allowed, if any
 async function withHighestAllowed(
   dependency: OutdatedDependency,
   before: Date,
@@ -152,7 +156,7 @@ async function withHighestAllowed(
   return highestAllowed ? { ...dependency, highestAllowed, isBeyondRange: true } : dependency
 }
 
-/** The packages that a user of a published workspace installs with it. */
+// The packages that a user of a published workspace installs with it
 function getPublishedDependencyNames(): ReadonlySet<string> {
   return new Set(
     getWorkspaces()
@@ -165,7 +169,8 @@ function getPublishedDependencyNames(): ReadonlySet<string> {
   )
 }
 
-/** Not a row of a dependency from git or a folder, whose versions npm gives as words. */
+// Not a row of a dependency from git or a folder, whose versions npm gives as
+// words
 function hasVersions(row: NpmOutdatedRow): boolean {
   const isInstalled = row.current !== undefined
   return !!semver.valid(row.wanted) && !!semver.valid(row.latest) && (!isInstalled || !!semver.valid(row.current))
@@ -227,7 +232,7 @@ function toDependency(
   }
 }
 
-/** Why a version of a package is not offered, or undefined when it is. */
+// Why a version of a package is not offered, or undefined when it is
 function ruledOut(name: string, version: string, rules: Rules): string | undefined {
   const patch = rules.patched.get(name)
   if (patch) {
@@ -248,7 +253,8 @@ function ruledOut(name: string, version: string, rules: Rules): string | undefin
   return forbidden.size ? `forbidden by ${[...forbidden].map(describeForbidders).join(', ')}` : undefined
 }
 
-/** The first package of a range, by name, and how many others have the same range: `a +2 (^1.0.0)`. */
+// The first package of a range, by name, and how many others have the same
+// range: `a +2 (^1.0.0)`
 function describeForbidders([range, peers]: [string, LockedPeer[]]): string {
   const [first, ...others] = [
     ...new Set(

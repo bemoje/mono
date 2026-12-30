@@ -13,7 +13,7 @@ interface ScrapeContext {
   logger: Logger
 }
 
-/** What a scrape read, by the section whose file it goes in. */
+// What a scrape read, by the section whose file it goes in
 type ScrapedParts = Partial<Record<ResumeSection, object>>
 
 /**

@@ -6,8 +6,8 @@ import { isPlainObject } from 'es-toolkit/predicate/isPlainObject'
 import upath from 'upath'
 
 /**
- * The cache of `lintRepo`: an empty one when the file is not there, cannot be read, is no JSON or is not of the shape this
- * code writes, so that every file is linted.
+ * The lint cache of devkit: an empty one when the file is not there, cannot be read, is no JSON or is not of the shape
+ * this code writes, so that every file is linted.
  */
 export function readLintCache(): LintCache {
   const path = upath.join(getRepoRootDirpath(), LINT_CACHE_FILE)

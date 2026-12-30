@@ -12,6 +12,7 @@ export function omitValues<T extends Record<string, any>, const V>(
   const kept = filterKeys(obj as Record<string, unknown>, (_key, value) => {
     return !(values as readonly unknown[]).includes(value)
   })
-  // the compiler cannot tell which entries are left: the tests hold the type and the function against each other
+  // the compiler cannot tell which entries are left: the tests hold the type
+  // and the function against each other
   return kept as OmitValues<T, V>
 }

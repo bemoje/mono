@@ -1,13 +1,12 @@
-/** Why a request to the server failed, as the site says it. */
 import { ApiError } from './ApiError'
 import { REQUEST_TIMEOUT_MS } from './siteApi'
 
 const SECOND_MS = 1000
 
-/** That no answer came within `REQUEST_TIMEOUT_MS`, as a sentence ends. */
+/** That no answer came within the time a request waits, as a sentence ends. */
 export const NO_ANSWER_WORDS = `the server gave no answer in ${REQUEST_TIMEOUT_MS / SECOND_MS} s`
 
-/** Whether a request was given up because no answer came within `REQUEST_TIMEOUT_MS`. */
+/** Whether a request was given up because no answer came in time. */
 export function isRequestTimeout(thrown: unknown): boolean {
   return thrown instanceof DOMException && thrown.name === 'TimeoutError'
 }

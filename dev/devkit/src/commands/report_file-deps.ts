@@ -5,8 +5,7 @@ import { printReport } from '../lib/report/printReport'
 import { renderTree } from '../lib/report/renderTree'
 
 /**
- * `dk report file-deps <filepaths...>`: prints what the imports of the files lead to, and the files that import
- * them (`createFileDepsReport`).
+ * `dk report file-deps <filepaths...>`: prints what the imports of the files lead to, and the files that import them.
  */
 export async function reportFileDepsAction({
   args,

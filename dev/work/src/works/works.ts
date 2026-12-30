@@ -1,14 +1,13 @@
-/**
- * The works, as the events say them: a work is a label on the branch at hand, opened by a `work-opened` and ended by
- * a `work-closed`. It has no branch and no pull request: an event names it by its handle, a commit by a line
- * `Work: <handle>`, a sub agent's brief by the same line.
- */
 import type { WrittenEvent } from '../events/writtenEvent'
 import type { CloseOutcome } from '../events/writtenEvent'
 import { folderOfHandle } from './workNames'
 import { numberOfHandle } from './workNames'
 import { requireOneOpen } from './workOrTask'
 
+/**
+ * A work as the events say it: opened by one event and ended by another. An event names it by its handle, a commit by a
+ * line `Work: <handle>`, a sub agent's brief by the same line.
+ */
 export type Work = {
   readonly kind: 'work'
   readonly handle: string
@@ -16,7 +15,7 @@ export type Work = {
   readonly title: string
   /** ISO. */
   readonly openedAt: string
-  /** Its folder of papers where it was made, from the main checkout, with `/`; ./workFolders.ts says where it is now. */
+  /** Its folder of papers where it was made, from the main checkout, with `/`: not where it is once it has moved. */
   readonly folder: string
   readonly closed?: { readonly at: string; readonly outcome: CloseOutcome }
 }
@@ -51,7 +50,7 @@ export function worksOf(events: readonly WrittenEvent[]): Work[] {
 /**
  * The one open work a word names; with no word, the one open work there is.
  *
- * @throws {Error} When none or several are named: the message lists the open works.
+ * @throws When none or several are named: the message lists the open works.
  */
 export function requireOneOpenWork(works: readonly Work[], word: string | undefined): Work {
   return requireOneOpen(works, word, {

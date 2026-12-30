@@ -1,5 +1,5 @@
 /**
- * Returns the function that replaces a setter in wrapMethods, or undefined to leave it as it is.
+ * Returns the replacement of a setter of the target, or undefined to leave it as it is.
  */
 export type SetterWrapper<T extends object = object> = (
   target: T,

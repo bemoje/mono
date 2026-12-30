@@ -1,11 +1,3 @@
-/**
- * The width of the console's pane: by default a share of what the list and the pane have (`area`), so it follows the
- * window; dragged at the border between them, or set by a key, it is that width, kept in this browser, read once at
- * start and written when a drag or a key ends, until a double click puts the default back. A kept value that is no
- * whole number between the smallest and `STORED_MAX_WIDTH_PX` is taken for none. It is shown clamped to what `area`
- * has room for, the kept value is not lost by a small window. Its keys are the table's (scope `splitter`), while the
- * border has the focus.
- */
 import { computed } from 'vue'
 import { onBeforeUnmount } from 'vue'
 import { onMounted } from 'vue'
@@ -16,16 +8,17 @@ import { useKeys } from './useKeys'
 import { writeStored } from '../utils/storage'
 
 const STORAGE_KEY = 'work.paneWidth'
-/** The pane's share of the area by default, as `.body` in the stylesheet has it before the script runs. */
+// The pane's share of the area by default, as the stylesheet also has it before
+// the script runs.
 const DEFAULT_SHARE = 0.4
-/** Below this the pane's chips and buttons no longer reflow into its width. */
+// Below this the pane's chips and buttons no longer reflow into its width.
 const MIN_WIDTH_PX = 320
-/** The list keeps at least this: its title, chips and the time of a row. */
+// The list keeps at least this: its title, chips and the time of a row.
 const LIST_MIN_WIDTH_PX = 480
 const STORED_MAX_WIDTH_PX = 4000
 const KEY_STEP_PX = 24
 
-/** The width kept; none when none is, or it is no width. */
+// The width kept; none when none is, or it is no width.
 function readStoredWidth(): number | undefined {
   const width = Number(readStored('localStorage', STORAGE_KEY))
   return Number.isInteger(width) && width >= MIN_WIDTH_PX && width <= STORED_MAX_WIDTH_PX ? width : undefined
@@ -35,7 +28,14 @@ function writeStoredWidth(width: number): void {
   writeStored('localStorage', STORAGE_KEY, String(Math.round(width)))
 }
 
-/** `area` is the element that holds the list and the pane, `border` the one dragged between them. */
+/**
+ * The width of the console's pane: by default a share of what the list and the pane have, so it follows the
+ * window; dragged at the border between them, or set by a key, it is that width, kept in this browser, read once
+ * at start and written when a drag or a key ends, until a double click puts the default back. A kept value that is
+ * no whole number between the smallest and the largest is taken for none. It is shown clamped to what there is
+ * room for, so the kept value is not lost by a small window. Its keys work while the border has the focus.
+ * `area` is the element that holds the list and the pane, `border` the one dragged between them.
+ */
 export function usePaneWidth(area: () => HTMLElement | null, border: () => HTMLElement | null) {
   const keptWidth = ref<number | undefined>(readStoredWidth())
   const areaWidth = ref(window.innerWidth)
@@ -49,7 +49,8 @@ export function usePaneWidth(area: () => HTMLElement | null, border: () => HTMLE
   const paneWidth = computed(() => {
     return clampWidth(keptWidth.value ?? areaWidth.value * DEFAULT_SHARE)
   })
-  /** For the element that holds the list and the pane: the grid reads `--pane-width`. */
+  // For the element that holds the list and the pane: its grid takes the width
+  // from this.
   const paneStyle = computed(() => {
     return { '--pane-width': `${paneWidth.value}px` }
   })
@@ -73,7 +74,7 @@ export function usePaneWidth(area: () => HTMLElement | null, border: () => HTMLE
     }
   }
 
-  /** A press that did not move, as each of a double click, keeps no width. */
+  // A press that did not move, as each of a double click, keeps no width.
   function endDrag(): void {
     if (!drag) {
       return

@@ -63,12 +63,13 @@ import { valuesOf } from '@bemoje/iter/valuesOf'
 import { withAddedOption } from './lib/internal/withAddedOption'
 import { withoutShort } from './lib/internal/withoutShort'
 
-/** Logs the help of the command that matched: what `--help` does, and a command that has no action of its own. */
+// what `--help` does, and also a command that has no action of its own
 const printHelp: OptionActionHandler = ({ cmd, logger }) => {
   return logger.log(cmd.renderHelp())
 }
 
-/** Logs the version of the command that matched, or of the nearest one above it that has one: what `--version` does. */
+// what `--version` does: a command without a version of its own takes that of
+// the nearest one above it
 const printVersion: OptionActionHandler = ({ cmd, logger }) => {
   return logger.log(
     getCommandAndAncestors(cmd).find((command) => {
@@ -77,24 +78,23 @@ const printVersion: OptionActionHandler = ({ cmd, logger }) => {
   )
 }
 
-/** a command of any arguments, options and subcommands */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyCommand = Command<any, any, any>
 
-/** Whether a command is called by the word: it is its name or one of its aliases. */
 function isCalled(command: ICommand, word: string): boolean {
   return command.name === word || command.aliases.includes(word)
 }
 
-/** Throws when the command cannot have a subcommand of the name: for what it has, or for a sibling called so. */
 function assertCanAddSubcommand(parent: AnyCommand, name: string): void {
-  // A word after the name of the command would be a subcommand or an argument, and nothing tells which
+  // A word after the name of the command would be a subcommand or an argument,
+  // and nothing tells which
   if (parent.arguments.length) {
     throw new Error(
       `Cannot add subcommand "${name}" to "${parent.name}" because it already has arguments defined.`
     )
   }
-  // A word after the name of the command would run its action or name a subcommand, and it could not do both
+  // A word after the name of the command would run its action or name a
+  // subcommand, and it could not do both
   if (parent.action) {
     throw new Error(`Cannot add subcommand "${name}" to "${parent.name}" because it has an action.`)
   }
@@ -114,7 +114,6 @@ function assertCanAddSubcommand(parent: AnyCommand, name: string): void {
   }
 }
 
-/** Throws when the argument cannot come after the last one: none after a variadic one, none required after an optional one. */
 function assertArgumentCanFollow(argument: Argument, previous: Argument | undefined): void {
   const { usage, required } = argument
   if (previous?.variadic) {
@@ -130,10 +129,8 @@ function assertArgumentCanFollow(argument: Argument, previous: Argument | undefi
   }
 }
 
-/**
- * The name and the aliases of a subcommand as it is added: its name alone, or after its aliases, each before a `|`:
- * `'s | search'` is `search`, with the alias `s`.
- */
+// a subcommand is added by its name alone, or after its aliases, each before
+// a |: 's | search' is 'search', with the alias 's'
 function readSubcommandSpec(spec: string): { name: string; aliases: string[] } {
   const words = spec.split('|').map((word) => {
     return word.trim()
@@ -148,7 +145,7 @@ function readSubcommandSpec(spec: string): { name: string; aliases: string[] } {
   return { name, aliases: words }
 }
 
-/** Throws when one of the options, of the user, has the long name or the short flag of the option. */
+// a built-in option does not count: it gives way to one of the user's
 function assertOptionNamesAreFree(option: Option, others: Option[]): void {
   for (const other of others.filter((o) => {
     return !o.builtin
@@ -162,14 +159,12 @@ function assertOptionNamesAreFree(option: Option, others: Option[]): void {
   }
 }
 
-/** the options added to the commands below the command */
 function optionsBelow(command: ICommand): Option[] {
   return valuesOf(command.commands).flatMap((sub) => {
     return [...sub.options, ...optionsBelow(sub)]
   })
 }
 
-/** An action as the command calls it, with the arguments, the options and the context: it gives `fn` the context. */
 function withContextLast<Ctx>(fn: (ctx: Ctx) => unknown): (...argsOptsAndCtx: unknown[]) => unknown {
   return (...argsOptsAndCtx) => {
     // the context is last: it comes after the arguments and the options
@@ -184,7 +179,7 @@ export class Command<
   A extends Arguments = [],
   O extends Options = { help?: boolean },
   Subs extends SubCommands = SubCommands,
-  /** what the action returns (see `setAction`), which `execute()` gives back; undefined for a subcommand without one */
+  /** what the action returns, which running the parse result gives back; undefined for a subcommand without one */
   R = unknown,
 > implements ICommand {
   parent?: Command<Arguments, Options & O>
@@ -196,20 +191,19 @@ export class Command<
   examples: Example[]
   hidden?: boolean
   group?: string
-  /** whether the first option this command does not know begins its arguments (`setUnknownOptionsAsArguments`) */
+  /** whether the first option this command does not know begins its arguments */
   unknownOptionsAsArguments?: boolean
-  /** whether the first argument ends the options of this command (`setFirstArgumentEndsOptions`) */
+  /** whether the first argument ends the options of this command */
   firstArgumentEndsOptions?: boolean
   arguments: Argument[]
   options: Option[]
   commands: Subs
   /** main action handler executed when command is invoked */
   action?: ActionHandler<A, O, Subs, R>
-  /** the logger set on this command, if any */
   #logger?: ConsoleLike
   /** the middleware added to this command; a subcommand runs those of its ancestors around its own */
   protected middleware: Middleware<O>[]
-  /** the callbacks of `extendHelp` of this command */
+  /** the callbacks that extend the help of this command, in the order added */
   protected helpExtensions: ((help: Help) => void)[]
 
   constructor(name: string, parent?: ICommand) {
@@ -223,7 +217,7 @@ export class Command<
     this.middleware = []
     this.helpExtensions = []
 
-    // make parent non-enumerable to avoid circular references for toJSON compatibility
+    // not enumerable: the way up would make the JSON of a command circular
     Object.defineProperty(this, 'parent', {
       value: parent,
       enumerable: false,
@@ -237,23 +231,23 @@ export class Command<
   }
 
   /**
-   * extend the help of this command and of the commands below it: the callback is called with the `Help` of each
-   * render, to set its settings or replace its methods. Those of the ancestors are called first, so a later one wins,
-   * and that of a subcommand over that of its parent.
+   * extend the help of this command and of the commands below it: the callback is called for each render with what
+   * renders it, to set its settings or replace its methods. Those of the ancestors are called first, so a later one
+   * wins, and that of a subcommand over that of its parent.
    */
   extendHelp(extend: (help: Help) => void): this {
     this.helpExtensions.push(extend)
     return this
   }
 
-  /** sets the settings of the help of this command and of the commands below it (see `extendHelp`) */
+  /** sets the settings of the help of this command and of the commands below it, as one more extension of it */
   setHelpSettings(settings: HelpSettings): this {
     return this.extendHelp((help) => {
       help.setSettings(settings)
     })
   }
 
-  /** renders the help text of the command, with a `Help` made for this render */
+  /** renders the help text of the command, from a help object made for this render */
   renderHelp(config: { noColor?: boolean } = {}): string {
     const help = new Help(this)
     for (const extend of this.helpExtensionsFor()) {
@@ -275,7 +269,7 @@ export class Command<
     return this
   }
 
-  /** this command as the `ICommand` it is, where its own type would be taken for a type parameter */
+  /** this command as it is read, where its own type would be taken for a type parameter */
   protected asICommand(): ICommand {
     return this
   }
@@ -361,7 +355,7 @@ export class Command<
 
   /**
    * take the first option that this command does not know, and every word after it, as arguments, as if `--` came
-   * before them: for a command that hands them on to another program. `argv` of the parse result has that `--`.
+   * before them: for a command that hands them on to another program. The argv of the parse result has that `--`.
    * Without it, such an option is an error.
    */
   setUnknownOptionsAsArguments(enabled: boolean | undefined = true): this {
@@ -372,7 +366,7 @@ export class Command<
   /**
    * take the first argument, and every word after it, as arguments, as if `--` came before it: for a command whose
    * words after the first argument go to another program as they are, also an option that this command knows.
-   * `argv` of the parse result has that `--`. Options are given before the first argument.
+   * The argv of the parse result has that `--`. Options are given before the first argument.
    */
   setFirstArgumentEndsOptions(enabled: boolean | undefined = true): this {
     this.firstArgumentEndsOptions = enabled
@@ -380,8 +374,8 @@ export class Command<
   }
 
   /**
-   * add a subcommand by its aliases and its name, each alias before a `|`: `'s | search'` is `search` with the alias
-   * `s`. `Name` is its name. Returns this command, with the subcommand typed in `commands`.
+   * add a subcommand by its aliases and its name, each alias before a `|`: `'s | search'` is `'search'` with the alias
+   * `'s'`. `Name` is its name. Returns this command, with the subcommand typed among its subcommands.
    */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   addCommand<Name extends string, Sub extends Command<any, any, any> = Command<[], O, {}, undefined>>(
@@ -390,8 +384,8 @@ export class Command<
   ): Command<A, O, (SubCommands extends Subs ? {} : Subs) & { [K in SubcommandNameOf<Name>]: Sub }, R>
 
   /**
-   * add a subcommand, configured by the callback, and return this command, with the subcommand typed in `commands`. It
-   * inherits the options of this command, also those added after it.
+   * add a subcommand, configured by the callback, and return this command, with the subcommand typed among its
+   * subcommands. It inherits the options of this command, also those added after it.
    */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   addCommand<Name extends string, Sub extends Command<any, any, any> = Command<[], O, {}, undefined>>(
@@ -406,7 +400,7 @@ export class Command<
   ): Command<A, O, (SubCommands extends Subs ? {} : Subs) & { [K in SubcommandNameOf<Name>]: Made }, R>
 
   /**
-   * add a command that was made elsewhere (`new Command(name)`) as a subcommand, and return this command. It is then as
+   * add a command that was made on its own, with no parent, as a subcommand, and return this command. It is then as
    * one made here: it gets the name given, and inherits --help in place of its own.
    */
   addCommand<Name extends string, Made extends AnyCommand>(
@@ -423,7 +417,7 @@ export class Command<
     if (made) {
       this.adoptAsSubcommand(name, made)
     }
-    // defined, not assigned: assigning `__proto__` sets the prototype of the commands
+    // defined, not assigned: to assign `'__proto__'` would set a prototype
     Object.defineProperty(this.commands, name, {
       value: sub,
       enumerable: true,
@@ -519,7 +513,8 @@ export class Command<
   // implementation
   addArgument(usage: ArgumentUsage, options: ArgumentOptions = {}) {
     const argument = createArgument(usage, options)
-    // A word after the name of the command would be a subcommand or an argument, and nothing tells which
+    // A word after the name of the command would be a subcommand or an
+    // argument, and nothing tells which
     if (Object.keys(this.commands).length) {
       throw new Error(`Cannot add argument ${usage} to "${this.name}" because it already has subcommands defined.`)
     }
@@ -571,8 +566,8 @@ export class Command<
     const option = createOption(flags, opts)
     const optionsAbove = this.parent ? getCommandOptions(this.parent) : []
     assertOptionNamesAreFree(option, [...optionsAbove, ...this.options, ...optionsBelow(this)])
-    // A built-in of this command gives way to it. For one of an ancestor, `getCommandOptions` does the same when the
-    // options of this command are asked for.
+    // A built-in of this command gives way to it. One of an ancestor does so
+    // too, but only when the options of this command are collected
     this.options = withAddedOption(this.options, option)
     return this as never
   }
@@ -592,8 +587,8 @@ export class Command<
   }
 
   /**
-   * what this command logs with (`ctx.logger`): the logger set on it, or that of its parent, and `console` when none
-   * is set. Setting it reaches the commands below this one.
+   * what this command logs with, and gives its actions to log with: the logger set on it, or that of its parent, and
+   * `console` when none is set. Setting it reaches the commands below this one.
    */
   get logger(): ConsoleLike {
     return this.#logger ?? this.parent?.logger ?? console
@@ -603,7 +598,7 @@ export class Command<
     this.#logger = logger
   }
 
-  /** sets the logger of this command and those below it (`logger`) */
+  /** sets the logger of this command and of those below it */
   setLogger(logger: ConsoleLike): this {
     this.logger = logger
     return this
@@ -612,8 +607,8 @@ export class Command<
   /**
    * add a middleware: a function around the action of this command and of every command below it, also those added
    * before it. It does not run for the action of an option (`--help`), nor when the command line is invalid. Those of
-   * the root run outermost, each command's in the order added. `next()` runs what is inside and resolves to what the
-   * action returned; not calling it ends the run.
+   * the root run outermost, each command's in the order added. Calling next, the second argument, runs what is inside
+   * and resolves to what the action returned; not calling it ends the run.
    */
   use(fn: Middleware<O>): this {
     this.middleware.push(fn)
@@ -622,7 +617,7 @@ export class Command<
 
   /**
    * parses command-line arguments with subcommand support and type-safe validation: a word that names a subcommand
-   * gives the rest to it. Nothing runs until `execute()` of the result is called.
+   * gives the rest to it. Nothing runs until the result is executed.
    */
   parseArgv(
     words: string[] = process.argv.slice(2)
@@ -650,7 +645,8 @@ export class Command<
       argv,
       args: line.args as Arguments,
       opts: filter(line.values, (value, name) => {
-        // an undefined of its own keeps an option named as `constructor` from reading as that property
+        // an undefined of its own keeps an option named as `'constructor'` from
+        // reading as the property of that name
         return value !== undefined || name in Object.prototype
       }) as Options & O,
       errors: findCommandLineErrors(this, line),
@@ -667,7 +663,7 @@ export class Command<
 
   /**
    * the words with `--` where the options end without one, when the command is set to end them there: at the first
-   * option it does not know (`setUnknownOptionsAsArguments`), or at its first argument (`setFirstArgumentEndsOptions`)
+   * option it does not know, or at its first argument
    */
   protected markEndOfOptions(words: string[]): string[] {
     const ends = [
@@ -689,15 +685,18 @@ export class Command<
    * undefined, and a command line that is not valid rejects.
    */
   protected async runParsed(ctx: RunContext<A, O, Subs>, optionAction?: OptionActionHandler): Promise<unknown> {
-    // an option with an action (--help) runs in place of the command, also for an invalid command line
+    // an option with an action (--help) runs in place of the command, also for
+    // an invalid command line
     if (optionAction) {
       return await optionAction(ctx)
     }
-    // nothing is logged and the process is left as it is: what an error means is for the caller (see `runCli`)
+    // nothing is logged and the process is left as it is: what an error means
+    // is for the caller to decide
     if (ctx.errors) {
       throw new CommandLineError(ctx.errors)
     }
-    // a command without an action, as one that only groups subcommands, shows its help
+    // a command without an action, as one that only groups subcommands, shows
+    // its help
     return await runMiddleware(this.middlewareFor(), ctx, async () => {
       return this.action ? await this.action(...ctx.args, ctx.opts, ctx) : printHelp(ctx)
     })
@@ -706,7 +705,7 @@ export class Command<
   /**
    * sets the main action handler for this command, which is executed inside the middleware when the command is invoked.
    * The handler receives parsed arguments and options with correct typings. It may return a value (or a promise of one):
-   * `execute()` of the parse result gives it back, typed. With `onlyCtx`, it receives the context of the run alone.
+   * running the parse result gives it back, typed. It may ask for the context of the run alone in their place.
    */
   setAction<Result>(
     fn: ActionHandler<A, O, Subs, Result>,
@@ -714,7 +713,10 @@ export class Command<
   ): Command<A, O, Subs, Awaited<Result>>
   setAction<Result>(
     fn: (ctx: RunContext<A, O, Subs>) => Promise<Result> | Result,
-    options: { onlyCtx: true }
+    options: {
+      /** the handler receives the context of the run alone */
+      onlyCtx: true
+    }
   ): Command<A, O, Subs, Awaited<Result>>
   setAction<Result>(
     fn: ActionHandler<A, O, Subs, Result> | ((ctx: RunContext<A, O, Subs>) => Promise<Result> | Result),

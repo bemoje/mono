@@ -14,11 +14,11 @@ export type TypedPresets = { presets: string[]; others: string[] }
 /**
  * The presets of the config, by name: options of `bfind files` with their values, as they are typed in the prompt
  * (`-f docs -e md`), which are typed before what is given, as `--last` types what was searched last. A preset is typed
- * as its name after `PRESET_MARK`: `+docs`.
+ * as its name after a plus sign: `+docs`.
  */
 export class Presets {
   private readonly textByName: Readonly<Record<string, string>>
-  /** the options that a preset may have: those that the prompt reads */
+  // Those that the prompt reads: a preset may have no other
   private readonly options: Option[]
 
   constructor(textByName: Readonly<Record<string, string>>, options: Option[]) {
@@ -64,13 +64,13 @@ export class Presets {
     return typed
   }
 
-  /** The name of the preset that a word types (`+docs`), if it types one. */
+  // The preset that a word such as +docs types, if it types one
   private nameOf(word: string): string | undefined {
     const name = word.slice(PRESET_MARK.length)
     return word.startsWith(PRESET_MARK) && Object.hasOwn(this.textByName, name) ? name : undefined
   }
 
-  /** What is wrong with a word, given on the command line, that types no preset. */
+  // What is wrong with a word of the command line that types no preset
   private unknownProblem(word: string): string {
     const typedNames = this.typedNames()
     const presets = typedNames.length

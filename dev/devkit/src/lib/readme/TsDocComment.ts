@@ -1,4 +1,4 @@
-/** A TSDoc block comment that `tsDocExtractAllComments` found. */
+/** A TSDoc block comment found in a file. */
 export interface TsDocComment {
   /** The line it starts on, counted from 0. */
   start: number

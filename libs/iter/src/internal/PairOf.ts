@@ -1,5 +1,5 @@
 import type { ElementOf } from './ElementOf'
 import type { Pair } from './Pair'
 
-/** As `ElementOf`, for a callback that gives pairs. */
+/** The pairs in the iterable that a callback gives, or gives a promise of. */
 export type PairOf<R> = Extract<ElementOf<R>, Pair>

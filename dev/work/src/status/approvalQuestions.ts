@@ -1,8 +1,3 @@
-/**
- * The owner's approvals that `yarn work` asks for by itself (../works/ownerApprovals.ts): once, when an open work's
- * stage reaches its owner review. An answer that is no yes asks for changes: it is asked again once they are in, a
- * commit of the work after the answer.
- */
 import type { NewEvent } from '../events/writtenEvent'
 import type { OwnerApproval } from '../events/writtenEvent'
 import type { WorkStatus } from './gatherStatus'
@@ -12,12 +7,15 @@ import { approvalOf } from '../works/ownerApprovals'
 import { isDeepStrictEqual } from 'node:util'
 import { toError } from '@bemoje/fn/toError'
 
-/** Another writer asked the same approval while this one looked. */
+// Another writer asked the same approval while this one looked
 class AskedMeanwhileError extends Error {}
 
 /**
- * Records each approval question that is due, each once also when two writers look at the same moment. How many it
- * asked.
+ * Records each approval question that is due, each once also when two writers
+ * look at the same moment. How many it asked. `yarn work` asks the owner's
+ * approval by itself: once, when an open work's stage reaches its owner review.
+ * An answer that is no yes asks for changes: it is asked again once they are in,
+ * a commit of the work after the answer.
  */
 export function askDueApprovals(mainCheckout: string, facts: StatusFacts): number {
   let asked = 0
@@ -46,7 +44,8 @@ type ApprovalQuestion = Extract<NewEvent, { readonly type: 'awaiting-owner' }> &
   readonly approval: OwnerApproval
 }
 
-/** The approval questions due now: of each open work whose stage waits on its owner review not asked, or asked again. */
+// The approval questions due now: of each open work whose stage waits on its
+// owner review not asked, or asked again
 function dueApprovalQuestions(facts: StatusFacts): ApprovalQuestion[] {
   return facts.works.flatMap((status) => {
     const { stage } = status
@@ -59,14 +58,14 @@ function dueApprovalQuestions(facts: StatusFacts): ApprovalQuestion[] {
   })
 }
 
-/** Whether the work has a commit after the answer that asked for changes. */
+// Whether the work has a commit after the answer that asked for changes
 function isChangedSince(status: WorkStatus, answeredAt: string): boolean {
   return status.commits.some((commit) => {
     return commit.at > answeredAt
   })
 }
 
-/** The question of a work's owner review, its subtask `n`. */
+// The question of a work's owner review, its subtask `n`
 function approvalQuestion(status: WorkStatus, n: number): ApprovalQuestion {
   const { handle: work, title } = status.work
   return {

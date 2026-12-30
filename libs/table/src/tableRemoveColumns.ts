@@ -3,8 +3,6 @@ import { headersOf } from './internal/headersOf'
 /**
  * A copy of a table without the columns of the given headers. The first row holds the headers, read as text. Every
  * column of a header is removed, and a header that is not there is no error.
- * @example
- * tableRemoveColumns([['a', 'b', 'c'], [1, 2, 3]], 'a', 'c') // => [['b'], [2]]
  */
 export function tableRemoveColumns<Row extends readonly unknown[]>(
   table: readonly Row[],

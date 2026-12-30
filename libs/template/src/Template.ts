@@ -6,6 +6,7 @@ import type { TemplateStrategy } from './types/TemplateStrategy'
 import { Type } from '@sinclair/typebox'
 import { Value } from '@sinclair/typebox/value'
 import { assertValidSchema } from '@bemoje/tschema/assertValidSchema'
+import type * as example from '../examples/Template.example'
 
 const PLACEHOLDER = /{{(\w+)}}/g
 const PLACEHOLDER_NAME = /^\w+$/
@@ -16,21 +17,7 @@ const PLACEHOLDER_NAME = /^\w+$/
  *
  * Supports mustache-style `{{variable}}` syntax for variable substitution.
  *
- * @example
- * const strategy = new StringTemplateStrategy()
- * const optionsSchema = Type.Object({
- *   name: Type.String({ default: 'World' }),
- *   greeting: Type.String({ default: 'Hello' })
- * })
- *
- * const template = new Template({
- *   strategy,
- *   optionsSchema,
- *   template: "{{greeting}} {{name}}!"
- * })
- *
- * const result = template.render({ name: 'TypeScript' })
- * // Returns: "Hello TypeScript!"
+ * @see {@link example}
  */
 export class Template<TemplateSchema extends TSchema, OptionsSchema extends TObject> {
   protected readonly strategy: TemplateStrategy<TemplateSchema>
@@ -48,7 +35,7 @@ export class Template<TemplateSchema extends TSchema, OptionsSchema extends TObj
    * Returns a copy of the strategy's template schema, with the template as its default value.
    */
   createSchema(): TemplateSchema {
-    // a copy: the strategy, and so its schema, may be shared by several templates
+    // a copy: the strategy, and so its schema, may be shared by templates
     return { ...this.strategy.templateSchema, default: this.template }
   }
 
@@ -57,20 +44,18 @@ export class Template<TemplateSchema extends TSchema, OptionsSchema extends TObj
    *
    * Variables in the template using `{{variableName}}` syntax are replaced with corresponding
    * values from the data object. Data is validated against the options schema before rendering.
-   * Any option may be left out or given as `undefined`, also one that is `Type.Optional`: it gets its default, or
+   * Any option may be left out or given as `undefined`, also an optional one: it gets its default, or
    * else the empty value of its type (`''`, `0`). A value is put in as text: a placeholder in it is not replaced.
    *
-   * @throws {SchemaValidationError} When a value is not of its option's type, naming the option and what was expected
-   *
-   * @example
-   * const result = template.render({ name: 'John', age: 30 })
+   * @throws A validation error that names the option and what was expected, when a value is not of its option's
+   *   type
    */
   render(data: Partial<Static<OptionsSchema>> = {}): Static<TemplateSchema> {
     const stringTemplate = this.strategy.templateToString(this.template)
     const options = resolveOptions(this.optionsSchema, data)
     assertValidSchema(this.optionsSchema, options, 'Invalid options')
     const populated = stringTemplate.replaceAll(PLACEHOLDER, (_, key) => {
-      // an option of a type such as `Type.Any` has no empty value of its own
+      // an option that takes any value has no empty value of its own
       const text = options[key] === undefined ? '' : String(options[key])
       return this.strategy.escapeValue?.(text) ?? text
     })
@@ -79,7 +64,6 @@ export class Template<TemplateSchema extends TSchema, OptionsSchema extends TObj
 
   /**
    * Renders the template and returns the result as a string representation.
-   * Convenience method that combines `render()` and `templateToString()`.
    */
   renderString(data: Partial<Static<OptionsSchema>> = {}): string {
     return this.strategy.templateToString(this.render(data))
@@ -88,7 +72,7 @@ export class Template<TemplateSchema extends TSchema, OptionsSchema extends TObj
   /**
    * Validates that the placeholders of the template and the options of the schema match.
    *
-   * @throws {Error} When an option has a name that no placeholder can have, a placeholder has no option, or an option
+   * @throws When an option has a name that no placeholder can have, a placeholder has no option, or an option
    * is not found in the template
    */
   protected assertValidTemplate() {
@@ -129,13 +113,16 @@ function assertEveryPlaceholderHasOption(template: string, schema: TObject) {
   }
 }
 
-/** The data, with each option that is left out given its default or else the empty value of its type. */
+// The data, with each option that is left out given its default or else the
+// empty value of its type
 function resolveOptions(schema: TObject, data: Readonly<Record<string, unknown>>): Record<string, unknown> {
   const options = { ...data }
   for (const [key, property] of Object.entries(schema.properties)) {
-    // own only: an option may have the name of a member of Object, such as `constructor`
+    // own only: an option may have the name of a member of Object, as its
+    // constructor has
     if (!Object.hasOwn(options, key) || options[key] === undefined) {
-      // `Value.Cast` passes over the default of a type that takes undefined, such as `Type.Any`
+      // casting alone passes over the default of a type that takes undefined,
+      // as one for any value does
       options[key] = Value.Cast(property, Value.Default(property, undefined))
     }
   }

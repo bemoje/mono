@@ -1,4 +1,5 @@
-/** Codes of a file system call that come from a bug, a closed or wrong descriptor or argument, not from the file. */
+// Codes of a file system call that come from a bug, a closed or wrong
+// descriptor or argument, not from the file
 const CODES_OF_A_BUG: ReadonlySet<unknown> = new Set(['EBADF', 'EINVAL', 'EFAULT'])
 
 /** An error of a call of the file system about the file, as ENOENT or EBUSY; not a bug of the caller, as EBADF. */

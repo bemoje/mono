@@ -1,7 +1,3 @@
-/**
- * The state of each subtask of a work's definition: done as ./workStage.ts `doneTimes` says, and now while an agent
- * whose role names it is running.
- */
 import type { Commit } from './commits'
 import type { DefinedSubtask } from './workDefinition'
 import type { WorkDefinition } from './workDefinition'
@@ -16,14 +12,13 @@ export type WorkSubtask = DefinedSubtask & {
 
 /**
  * The subtasks of the definition with their state: now when the role of an agent running names it (`subtask-N`); else
- * done when `done` has its time; else now for the first not done and not named, while an agent whose role names no
- * subtask is running.
- *
- * @param evidence.done - When each subtask was done, in the definition's order.
+ * done when it has a time it was done at; else now for the first not done and not named, while an agent whose role
+ * names no subtask is running.
  */
 export function workSubtasks(
   definition: WorkDefinition,
   evidence: {
+    /** When each subtask was done, in the definition's order. */
     readonly done: readonly (string | undefined)[]
     readonly commits: readonly Commit[]
     readonly runningRoles: readonly string[]

@@ -1,7 +1,3 @@
-/**
- * Which items Search or do shows for what was typed, and in what order, and where in a text the words stand. Pure,
- * and plain: the query is never made into a pattern, it is cut into words and each is looked for as text, small.
- */
 import type { PaletteItem } from './paletteItems'
 import type { PaletteKind } from './paletteItems'
 
@@ -26,10 +22,13 @@ const KIND_ORDER: Readonly<Record<PaletteKind, number>> = {
   file: 6,
   do: 7,
 }
-/** With nothing typed only what is open of these kinds is offered. */
+// With nothing typed only what is open of these kinds is offered.
 const KINDS_OFFERED_WITH_NO_QUERY = new Set<PaletteKind>(['work', 'task', 'question'])
 
-/** The words of a query: small, apart by white space, the first eight. */
+/**
+ * The words of a query: small, apart by white space, the first eight. The query is never made into a pattern: each
+ * word is looked for as text.
+ */
 export function queryWords(query: string): string[] {
   return [...new Set(query.toLowerCase().split(/\s+/).filter(Boolean))].slice(0, QUERY_WORDS_MAX)
 }
@@ -38,7 +37,8 @@ function isWordStart(text: string, at: number): boolean {
   return at === 0 || !/[\p{L}\p{N}]/u.test(text.charAt(at - 1))
 }
 
-/** How a word stands in a small text: at the start of a word, inside one, or not in it. */
+// How a word stands in a small text: at the start of a word, inside one, or not
+// in it.
 function tierOfWord(text: string, word: string): number | undefined {
   let at = text.indexOf(word)
   if (at === -1) {
@@ -53,7 +53,8 @@ function tierOfWord(text: string, word: string): number | undefined {
   return TIER_INSIDE
 }
 
-/** How well an item answers the words: the worst of its words, and none when one is nowhere in it. */
+// How well an item answers the words: the worst of its words, and none when one
+// is nowhere in it.
 function tierOfItem(item: PaletteItem, words: readonly string[]): number | undefined {
   if (words.length === 1 && item.names.includes(words[0] ?? '')) {
     return TIER_EXACT
@@ -72,14 +73,18 @@ function tierOfItem(item: PaletteItem, words: readonly string[]): number | undef
 
 /**
  * The items that hold every word of the query, in this order, and for a tie in the order they came in (the sort is
- * stable): first an item the query names exactly (`Q21`, `q21`, `21`, `w-12`, `LAW-4`: a number or a handle, alone);
- * then one with each word at the start of a word of it (`w-1` starts `w-14`); then one with a word only inside;
- * and within each of these what is open before what is closed, then what is of the work or task in view, then the
- * kind (work, task, question, law, event, paper, file, thing to do). With nothing typed: the open works, tasks and questions.
- *
- * @param view - Where the owner is: an item of the work or task in view ranks before an equal one of another.
+ * stable): first an item the query names exactly (Q21 in either case, `21`, `w-12`, `LAW-4`: a number or a handle,
+ * alone); then one with each word at the start of a word of it (`w-1` starts `w-14`); then one with a word only
+ * inside; and within each of these what is open before what is closed, then what is of the work or task in view,
+ * then the kind (work, task, question, law, event, paper, file, thing to do). With nothing typed: the open works,
+ * tasks and questions.
  */
-export function rankItems(items: readonly PaletteItem[], query: string, view: PaletteView): PaletteItem[] {
+export function rankItems(
+  items: readonly PaletteItem[],
+  query: string,
+  /** Where the owner is: an item of the work or task in view ranks before an equal one of another. */
+  view: PaletteView
+): PaletteItem[] {
   const words = queryWords(query)
   const inViewScore = (one: PaletteItem): number => {
     return Number(view.work !== '' && one.work === view.work)

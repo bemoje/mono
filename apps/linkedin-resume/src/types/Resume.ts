@@ -193,9 +193,6 @@ export interface ResumeMediaLink {
  * Notable personal, open-source, or professional side project.
  */
 export interface ResumeProject {
-  /**
-   * Name of the project.
-   */
   name: string
   /**
    * Brief description of the project's purpose and scope.
@@ -284,7 +281,7 @@ export interface ResumeRecommendation {
 }
 
 /**
- * Professional skill entry, typically scraped from LinkedIn. Rendered as a skill pill in the 'Skills' section. Distinct from 'basics.skills', which is only the top headline skills.
+ * Professional skill entry, typically scraped from LinkedIn. Rendered as a skill pill in the 'Skills' section. Distinct from the few top headline skills of the profile.
  */
 export interface ResumeSkill {
   /**
@@ -326,7 +323,7 @@ export interface Resume {
    */
   recommendations?: ResumeRecommendation[]
   /**
-   * Comprehensive list of all professional skills, typically scraped from LinkedIn. Rendered as a flat list of skill pills in the 'Skills' section. Distinct from 'basics.skills', which is only the top headline skills.
+   * Comprehensive list of all professional skills, typically scraped from LinkedIn. Rendered as a flat list of skill pills in the 'Skills' section. Distinct from the few top headline skills of the profile.
    */
   skills?: ResumeSkill[]
 }

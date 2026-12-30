@@ -209,7 +209,7 @@ Nothing, one, the last, too many, not there. Do not trust that it works: write t
 
 ### G4: No safety overridden
 
-A cast, a `!`, `as never`, a disabled lint rule or a skipped test turns a check off. Each has a comment that says why it holds, or it is not there.
+A cast, a `!`, `as never` or a skipped test turns a check off. Each has a comment that says why it holds, or it is not there. A disabled lint rule turns one off too, for one line and by its name (`eslint-disable-next-line <rule>`): it requires no reason.
 
 ```ts
 // there is one: the index is of a word that names it
@@ -434,7 +434,7 @@ const LEVELS = ['error', 'warn', 'info'] as const
 
 ## Comments (C1-C6)
 
-The code says what it does. A comment says why, or what cannot be read from the code. Before a comment that explains what the code does: a better name or a function (N1, G30).
+The code says what it does. A comment says why, or what cannot be read from the code, and only where no rename or refactoring makes that plain (N1, G30). It names no code and no file: what belongs together shows in the code, as a helper in the same file or a file in the same folder.
 
 ### C1: No history, author or date
 
@@ -469,7 +469,8 @@ No line of dashes or slashes to mark a part of a file. A file whose parts need m
 
 ### Where the repo decides (comments)
 
-- TSDoc is minimal: [README, TSDoc](../../../README.md#tsdoc).
+- Where a comment may be and what a TSDoc holds: [README, TSDoc](../../../README.md#tsdoc).
+- No name of code also where the lint cannot see it: a plain word, a command, a package of this repo.
 - Every value export of a lib has a TSDoc summary: ESLint fails without it (`jsdoc/require-jsdoc`, `jsdoc/require-description`).
 - A quarter of what you first would write (CLAUDE.md).
 

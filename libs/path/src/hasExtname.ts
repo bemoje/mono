@@ -4,7 +4,7 @@ import { escapeRegExp } from 'es-toolkit/string/escapeRegExp'
 
 /**
  * Checks if a file path has any of the specified file extensions.
- * An extension is case-sensitive, with or without its leading dot (`ts`, `.ts`, `d.ts`); an empty one matches nothing.
+ * An extension is case-sensitive, with or without its leading dot (`'ts'`, `'.ts'`, `'d.ts'`); an empty one matches nothing.
  */
 export function hasExtname(filepath: string, extnames: Arrayable<string>): boolean {
   const alternatives = [extnames].flat(2).map(stripLeadingDot).filter(Boolean).map(escapeRegExp)

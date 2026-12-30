@@ -5,8 +5,7 @@ import type { LockedPeer } from '../../repo/packages/LockedPeer'
 import upath from 'upath'
 
 /**
- * The peer dependencies that the installed packages declare, read from the lock file of the repo by its package manager
- * (`PackageManager.lockedPeers`).
+ * The peer dependencies that the installed packages declare, read from the lock file of the repo by its package manager.
  *
  * @returns Nothing when the package manager cannot read its lock file, or the repo has none.
  */

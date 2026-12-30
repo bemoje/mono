@@ -5,10 +5,8 @@ import { hashToUint8Array } from './hashToUint8Array'
  * Hashes a string, read as UTF-8, with the Web Crypto API, into unsigned 32-bit integers: each four bytes of the hash
  * are one integer, in the byte order of the platform (little-endian on nearly all).
  *
- * @param string - The string to hash.
- * @param algorithm - `sha1`, `sha256`, `sha384` or `sha512`, or their Web Crypto names (`SHA-256` and so on).
  * @returns A promise of the integers.
- * @throws {Error} If the algorithm is not one of these. The promise is rejected with it.
+ * @throws If the algorithm is not a known one. The promise is rejected with it.
  */
 export async function hashToUint32Array(
   string: string,

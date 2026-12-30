@@ -8,8 +8,7 @@ import { tasksOf } from '../tasks/tasks'
 import { withoutLongClosed } from '../events/eventRetention'
 
 /**
- * The events not long over (`withoutLongClosed`), and their works and tasks where their folders are now: what the site
- * and the status show.
+ * The events not long over, and their works and tasks where their folders are now: what the site and the status show.
  */
 export type ShownWeek = {
   readonly events: readonly WrittenEvent[]
@@ -19,10 +18,12 @@ export type ShownWeek = {
 
 /**
  * The events, the works and the tasks of the main checkout's week of work.
- *
- * @param now - Milliseconds since 1970.
  */
-export function shownWeek(mainCheckout: string, now: number): ShownWeek {
+export function shownWeek(
+  mainCheckout: string,
+  /** Milliseconds since 1970. */
+  now: number
+): ShownWeek {
   const events = withoutLongClosed(readEvents(mainCheckout), now)
   const works = worksOf(events).map((work) => {
     return located(mainCheckout, work)

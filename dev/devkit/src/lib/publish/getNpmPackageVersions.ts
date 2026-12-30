@@ -4,7 +4,7 @@ import { runNpm } from '@bemoje/run/runNpm'
  * Asks npm for every version of a package. Empty when npm has no such package: a package published for the first time
  * has no page on npm until the registry has caught up.
  *
- * @throws {Error} If npm cannot be asked (no network, npm down).
+ * @throws If npm cannot be asked (no network, npm down).
  */
 export async function getNpmPackageVersions(packageName: string): Promise<string[]> {
   const fail = (detail: string, cause?: unknown) => {
@@ -12,7 +12,8 @@ export async function getNpmPackageVersions(packageName: string): Promise<string
   }
   let result
   try {
-    // --workspaces=false: see getPublishedVersion
+    // --workspaces=false: run in the folder of a workspace, npm would take the
+    // command to be about that workspace, and warn
     result = await runNpm(['view', packageName, 'versions', '--json', '--workspaces=false'], { reject: false })
   } catch (error) {
     throw fail(String(error), error)

@@ -1,11 +1,3 @@
-/**
- * When what the site shows has changed: the database of the work, the law book, a commit, or a paper of a work or a task it
- * shows. Nothing tells a process that another wrote the database, so the server looks at the files a few times a
- * second: when one was written since, has another size, or a paper was added or removed, the site asks for its rows
- * again. The works and tasks shown, and the gate runs not ended, are read again only when the database changed: a look is a
- * stat of each file, a listing of each shown folder, and whether the process of each run not ended is alive, so a gate
- * whose process died is a change too.
- */
 import { LAWS_TEXT_FILE } from '../laws/lawsText'
 import { LAW_BOOK_FILE } from '../laws/lawBookFile'
 import { DATABASE_FILE } from '../database/database'
@@ -28,19 +20,28 @@ import { withoutLongClosed } from '../events/eventRetention'
 
 const LOOK_EVERY_MS = 500
 
-/** The name of a gate's log: `gate-<role>.log`. */
+// The name of a gate's log: `gate-<role>.log`
 const GATE_LOG_NAME_PATTERN = /^gate-.*\.log$/
 
-/** The files whose change changes what the site shows: the database with its write-ahead log, the laws, git's log of commits. */
+// The files whose change changes what the site shows: the database with its
+// write-ahead log, the laws, git's log of commits
 const WATCHED_FILES = [DATABASE_FILE, `${DATABASE_FILE}-wal`, LAW_BOOK_FILE, LAWS_TEXT_FILE, '.git/logs/HEAD']
 
 /** Listens for changes: calls `onChange` at each, and gives how to stop listening. */
 export type ListenForChanges = (onChange: () => void) => () => void
 
 /**
- * How to listen for changes of the main checkout, all listeners sharing one watcher: it starts with the first
- * listener and stops with the last, and tells each listener of every change. Whether a gate's process is alive, by
- * `isAlive`.
+ * How to listen for changes of the main checkout, all listeners sharing one
+ * watcher: it starts with the first listener and stops with the last, and tells
+ * each listener of every change. A change is one of what the site shows: the
+ * database of the work, the law book, a commit, a paper of a work or a task it
+ * shows, or the gates running, so a gate whose process died is one too.
+ *
+ * Nothing tells a process that another wrote the database, so the files are
+ * looked at a few times a second: each is stat'ed for when it was written and
+ * its size, and each shown folder listed for its papers. The works and tasks
+ * shown, and the gate runs not ended, are read again only when the database
+ * changed. Whether a gate's process is alive, `isAlive` says.
  */
 export function changeListenerOf(mainCheckout: string, isAlive: IsAlive = isProcessAlive): ListenForChanges {
   const listeners = new Set<() => void>()
@@ -63,10 +64,9 @@ export function changeListenerOf(mainCheckout: string, isAlive: IsAlive = isProc
   }
 }
 
-/**
- * Calls `onChange` each time the watched files, the papers of the shown works and tasks, or the gates running have
- * changed, until the returned function is called.
- */
+// Calls `onChange` each time the watched files, the papers of the shown works
+// and tasks, or the gates running have changed, until the returned function is
+// called
 function watchForChanges(mainCheckout: string, isAlive: IsAlive, onChange: () => void): () => void {
   let shown = shownIn(mainCheckout)
   let unended = readUnendedGateRuns(mainCheckout)
@@ -99,7 +99,8 @@ function watchForChanges(mainCheckout: string, isAlive: IsAlive, onChange: () =>
   }
 }
 
-/** The works and tasks the site shows, open or closed this week, each with its folder where it is now: found with no git, as often as the database changes. */
+// The works and tasks the site shows, open or closed this week, each with its
+// folder where it is now: found with no git, as often as the database changes
 function shownIn(mainCheckout: string): WorkOrTask[] {
   const events = withoutLongClosed(readEvents(mainCheckout), Date.now())
   return [...worksOf(events), ...tasksOf(events)].map((item) => {
@@ -107,7 +108,7 @@ function shownIn(mainCheckout: string): WorkOrTask[] {
   })
 }
 
-/** Which of the runs not ended are running now, as one text. */
+// Which of the runs not ended are running now, as one text
 function runningSeqs(unended: readonly GateRun[], isAlive: IsAlive): string {
   return unended
     .filter((run) => {
@@ -119,7 +120,8 @@ function runningSeqs(unended: readonly GateRun[], isAlive: IsAlive): string {
     .join(',')
 }
 
-/** The paths of the papers of `shown`; none when a folder cannot be listed (one moved while it was), which the next look finds. */
+// The paths of the papers of `shown`; none when a folder cannot be listed (one
+// moved while it was), which the next look finds
 function paperPathsOfShown(mainCheckout: string, shown: readonly WorkOrTask[]): string[] {
   try {
     return shown.flatMap((item) => {
@@ -133,7 +135,8 @@ function paperPathsOfShown(mainCheckout: string, shown: readonly WorkOrTask[]): 
   }
 }
 
-/** What the files of the main checkout look like now, as one text: another text means something changed. */
+// What the files of the main checkout look like now, as one text: another text
+// means something changed
 function fingerprint(mainCheckout: string, files: readonly string[]): string {
   return files
     .map((file) => {
@@ -146,10 +149,9 @@ function fingerprint(mainCheckout: string, files: readonly string[]): string {
     .join('|')
 }
 
-/**
- * Whether a file is a gate's log, `gate-<role>.log` in a work's or a task's folder: written many times a second while a gate runs,
- * and not shown live, so only its coming and going counts as a change.
- */
+// Whether a file is a gate's log, in a work's or a task's folder: written many
+// times a second while a gate runs, and not shown live, so only its coming and
+// going counts as a change
 function isGateLog(file: string): boolean {
   return GATE_LOG_NAME_PATTERN.test(path.basename(file))
 }

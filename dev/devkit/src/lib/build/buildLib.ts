@@ -26,17 +26,18 @@ import { skipUnneededBuild } from './skipUnneededBuild'
 import { stripReadmeLinks } from './stripReadmeLinks'
 import upath from 'upath'
 import { withBuildTsconfig } from './withBuildTsconfig'
+import { writeExamplesIntoDeclarations } from './writeExamplesIntoDeclarations'
 
 /**
- * Builds a lib into its dist folder with tsup: the code in dist/lib, as ESM only, a file of each entry
- * (`getLibEntries`) with a declaration file and a source map, the package.json that is published, and the README. Then
- * checks what it built: how much code an import of one name takes (`getHeavyLibImports`), publint and attw (as a
- * package that is ESM only) on the packed package, and that each entry loads by import and the index by require() from
- * CommonJS. A build that passed is moved to .dist/libs/<dirname> (`Workspace.distDir`), which is what `publish`
- * publishes. One that failed stays in the lib's dist folder, to be looked at.
+ * Builds a lib into its dist folder with tsup: the code in the folder lib of it, as ESM only, a file of each entry with a
+ * declaration file, which holds the examples, and a source map, the package.json that is published, and the README.
+ * Then checks what it built: how much code an import of one name takes, publint and attw (as a package that is ESM
+ * only) on the packed package, and that each entry loads by import and the index by require() from CommonJS. A build
+ * that passed is moved to the lib's folder among the finished builds, which is what the publish command publishes. One
+ * that failed stays in the lib's dist folder, to be looked at.
  *
- * A build is skipped when the lib is private, when .dist holds a build of the files as they are now, and in CI when
- * its version is already on npm. `force` builds anyway, but not a lib that is private.
+ * A build is skipped when the lib is private, when its finished build is of the files as they are now, and in CI
+ * when its version is already on npm. Forced, it builds anyway, but not a lib that is private.
  */
 export async function buildLib(
   workspace: Workspace,
@@ -57,7 +58,8 @@ export async function buildLib(
     return privateSkip
   }
 
-  // The libs of the repo depend on each other as packages do: a cycle among them cannot be published
+  // The libs of the repo depend on each other as packages do: a cycle among
+  // them cannot be published
   const cycle = findWorkspaceDependencyCycle(workspace)
   if (cycle) {
     return fail(`The libs of the repo depend on each other in a cycle: ${cycle.join(' -> ')}`)
@@ -74,8 +76,9 @@ export async function buildLib(
     return cleared
   }
 
-  // tsup gets a tsconfig without the paths of the repo: it bundles whatever a path names, before it looks at what is
-  // external, so with them every lib of the repo that this one imports would be bundled into it. Without them a lib
+  // tsup gets a tsconfig without the paths of the repo: it bundles whatever a
+  // path names, before it looks at what is external, so with them every lib of
+  // the repo that this one imports would be bundled into it. Without them a lib
   // of the repo is found where yarn installs it, and stays out.
   const tsup = await withBuildTsconfig(workspace.absolute(wsDir), { baseUrl: null, paths: {} }, async (tsconfig) =>
     // Each line it prints with the lib's name in front
@@ -110,14 +113,21 @@ export async function buildLib(
     }
   }
 
+  const exampleProblems = await writeExamplesIntoDeclarations(workspace)
+  if (exampleProblems.length) {
+    return fail(exampleProblems.join('\n'))
+  }
+
   const builtFiles = globSync('**/*.{js,d.ts}', {
     cwd: workspace.absolute(upath.joinSafe(buildDir, upath.dirname(repo.libBuild.code))),
     absolute: true,
   })
 
-  // A program that bundles the lib leaves out what it does not use (the package.json says `sideEffects: false`), but
-  // not a function or class whose name is set by a call, and esbuild's keepNames writes such a call after each of
-  // them. tsup turns it on by itself when the tsconfig has emitDecoratorMetadata.
+  // A program that bundles the lib leaves out what it does not use (the
+  // manifest says it has no side effects), but not a function or class whose
+  // name is set by a call, and esbuild writes such a call after each of them
+  // when it keeps names. tsup turns that on by itself when the tsconfig asks
+  // for decorator metadata.
   const setsNames = builtFiles.some((file) => {
     return fs.readFileSync(file, 'utf8').includes('__name(')
   })
@@ -158,8 +168,8 @@ export async function buildLib(
   if (publintProblem) {
     return fail(publintProblem)
   }
-  // The package is ESM only: without the profile, attw counts it a problem that require() resolves to ESM, which node
-  // 22.12 and later load
+  // The package is ESM only: without the profile, attw counts it a problem that
+  // require() resolves to ESM, which node 22.12 and later load
   const attwArgs = ['--pack', upath.relative(wsDir, buildDir), '--profile', 'esm-only', '--quiet']
   const attw = await runNpmBin('attw', attwArgs, {
     of: '@arethetypeswrong/cli',
@@ -171,12 +181,15 @@ export async function buildLib(
     return fail('attw found problems in the types of the packed package')
   }
 
-  // The index is loaded by import, and by require() from CommonJS, as a CommonJS program on node 22.12 and later
-  // loads it (a module with top-level await does not load that way). A lib of the repo that it imports is loaded from
-  // its source here, so tsx is there to load TypeScript: how the published package loads its siblings from npm is not
-  // something this repo can run. For require() it is tsx/esm, without the hooks of tsx for CommonJS: those would
-  // compile the file to CommonJS themselves, and node's own require() of an ES module would not be what is checked.
-  // That it is, the module namespace that require() returns tells. Each entry is loaded by import.
+  // The index is loaded by import, and by require() from CommonJS, as a
+  // CommonJS program on node 22.12 and later loads it (a module with top-level
+  // await does not load that way). A lib of the repo that it imports is loaded
+  // from its source here, so tsx is there to load TypeScript: how the published
+  // package loads its siblings from npm is not something this repo can run. For
+  // require() it is tsx/esm, without the hooks of tsx for CommonJS: those would
+  // compile the file to CommonJS themselves, and node's own require() of an ES
+  // module would not be what is checked. That it is, the module namespace that
+  // require() returns tells. Each entry is loaded by import.
   const builtPathOf = (code: string) => {
     return `./${upath.relative(wsDir, upath.joinSafe(buildDir, code))}`
   }
@@ -199,7 +212,8 @@ export async function buildLib(
   ] as const) {
     const { failed, stdout } = await runProgram(process.execPath, args, {
       cwd: workspace.absolute(wsDir),
-      // The source of the libs is read with the settings of the repo (decorators), not only of this lib's folder
+      // The source of the libs is read with the settings of the repo
+      // (decorators), not only of this lib's folder
       env: { TSX_TSCONFIG_PATH: upath.join(getRepoRootDirpath(), repo.paths.tsconfig) },
       reject: false,
       // What it writes to stdout is the answer, not something to print

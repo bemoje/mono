@@ -13,6 +13,6 @@ export function describeFailedRun({ isCanceled, timedOut, exitCode, signal, shor
   if (exitCode !== undefined) {
     return `failed with exit code ${exitCode}`
   }
-  // Not started (`shortMessage` says why), or ended by a signal
+  // Not started (the message says why), or ended by a signal
   return signal ? `was ended by ${signal}` : `failed: ${shortMessage}`
 }

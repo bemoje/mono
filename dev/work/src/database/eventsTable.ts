@@ -1,13 +1,3 @@
-/**
- * The table `events`: one row an event, in the order written. An event is never changed: what is over is said by a
- * later event. Only what is long over is deleted (`deleteEventsClosedLongAgo`).
- *
- * A row of a type of event the code does not know is read as none, and left in the database: the database is shared
- * by every checkout, and one of older code must not delete what newer code wrote.
- *
- * A question to the owner (`awaiting-owner`, `law-proposal`) gets its number from a counter (./countersTable.ts),
- * above every number the events hold, and never one used before.
- */
 import type { DatabaseSync } from 'node:sqlite'
 import type { NewEvent } from '../events/writtenEvent'
 import { QUESTION_COUNTER } from './countersTable'
@@ -24,7 +14,8 @@ import { takeCounterNumbers } from './countersTable'
 import { withDatabase } from './database'
 import { withoutLongClosed } from '../events/eventRetention'
 
-/** The ids of one append count up from a random start below this, so that they stay eight hex digits. */
+// The ids of one append count up from a random start below this, so that they
+// stay eight hex digits
 const ID_START_BELOW = 0xf0_00_00_00
 const ID_DIGITS = 8
 
@@ -46,15 +37,18 @@ export function selectOwnerEventsAfter(db: DatabaseSync, seq: number): WrittenEv
     .flatMap(parseEventRow)
 }
 
-/** The `seq` of the last row written, 0 when there is none. */
+/** The number of the last row written, 0 when there is none. */
 export function lastEventSeq(db: DatabaseSync): number {
   return Number(db.prepare('SELECT COALESCE(MAX(seq), 0) AS top FROM events').get()?.top ?? 0)
 }
 
-/** The event a row holds, or none when the code does not know its type. */
+// The event a row holds, or none when the code does not know its type: that row
+// is left in the database, which every checkout shares, and one of older code
+// must not delete what newer code wrote
 function parseEventRow(row: Record<string, unknown>): WrittenEvent[] {
   const body: unknown = JSON.parse(String(row.body))
-  // The cast holds because `appendEvents` writes a body only after `checkedEvent` passed it, and its type is known
+  // The cast holds because a body is written only after it was checked, and
+  // its type is known
   return isEventType(typeOfBody(body)) ? [body as WrittenEvent] : []
 }
 
@@ -63,19 +57,26 @@ function typeOfBody(body: unknown): unknown {
 }
 
 /**
- * Writes events to the main checkout: each gets its id and time, a question its number. All of them or none.
- * `check` is given the events held, inside the write lock, and refuses by a throw: two writers that settle the same
- * thing at once cannot both pass it. `whenWritten` does what goes with them, still inside the lock: a throw takes them
+ * Writes events to the main checkout: each gets its id and time, a question its
+ * number, above every number the events hold and never one used before. All of
+ * them or none. An event is never changed: what is over is said by a later
+ * event. `how` may check the events held, inside the write lock, and refuse by a
+ * throw: two writers that settle the same thing at once cannot both pass it. It
+ * may also do what goes with them, still inside the lock: a throw takes them
  * back.
  *
- * @param how.now - Milliseconds since 1970.
- * @throws {Error} When one is of the wrong shape (`checkedEvent`), or `check` or `whenWritten` throws: none is
- *   written then.
+ * @throws When one is of the wrong shape, or a function of `how` throws: none
+ *   is written then.
  */
 export function appendEvents(
   mainCheckout: string,
   events: readonly NewEvent[],
-  how: { now?: number; check?: (held: readonly WrittenEvent[]) => void; whenWritten?: () => void } = {}
+  how: {
+    /** Milliseconds since 1970. */
+    now?: number
+    check?: (held: readonly WrittenEvent[]) => void
+    whenWritten?: () => void
+  } = {}
 ): WrittenEvent[] {
   const made = checkAndStamp(events, how.now ?? Date.now())
   return withDatabase(mainCheckout, (db) => {
@@ -92,7 +93,8 @@ export function appendEvents(
   })
 }
 
-/** `events` checked and given their time and their ids: `<milliseconds since 1970>-<8 hex digits>`, in order, never the same twice. */
+// The events checked and given their time and their ids:
+// `<milliseconds since 1970>-<8 hex digits>`, in order, never the same twice
 function checkAndStamp(events: readonly NewEvent[], now: number): WrittenEvent[] {
   const checked = events.map((event) => {
     return checkedEvent(event)
@@ -101,12 +103,14 @@ function checkAndStamp(events: readonly NewEvent[], now: number): WrittenEvent[]
   const at = new Date(now).toISOString()
   return checked.map((event, i) => {
     const id = `${Math.floor(now)}-${(start + i).toString(16).padStart(ID_DIGITS, '0')}`
-    // The cast holds because the id and the time are what a new event lacks of a written one
+    // The cast holds because the id and the time are what a new event lacks of
+    // a written one
     return { id, at, ...event } as WrittenEvent
   })
 }
 
-/** Gives each question of `events` that has none its number: taken from the counter, above every number the events hold. */
+// Gives each question that has no number one: taken from the counter, above
+// every number the events hold
 function numberNewQuestions(db: DatabaseSync, events: readonly WrittenEvent[]): WrittenEvent[] {
   const count = events.filter(isUnnumberedQuestion).length
   if (count === 0) {
@@ -117,17 +121,21 @@ function numberNewQuestions(db: DatabaseSync, events: readonly WrittenEvent[]): 
   })
   let next = takeCounterNumbers(db, QUESTION_COUNTER, { count, atLeast: Math.max(0, ...used) + 1 })
   return events.map((event) => {
-    // The cast holds because only a question, whose type has `q`, is given one
+    // The cast holds because only a question, whose type has a number, is
+    // given one
     return isUnnumberedQuestion(event) ? ({ ...event, q: next++ } as WrittenEvent) : event
   })
 }
 
 /**
- * Deletes what `withoutLongClosed` leaves out at `now`: only what is open is kept at hand. How many went.
- *
- * @param now - Milliseconds since 1970.
+ * Deletes what is long over at `now`, so only what is open is kept at hand. How
+ * many went.
  */
-export function deleteEventsClosedLongAgo(mainCheckout: string, now = Date.now()): number {
+export function deleteEventsClosedLongAgo(
+  mainCheckout: string,
+  /** Milliseconds since 1970. */
+  now = Date.now()
+): number {
   if (!databaseExists(mainCheckout)) {
     return 0
   }

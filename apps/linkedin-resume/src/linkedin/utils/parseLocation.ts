@@ -5,7 +5,7 @@ const REGION_NAMES = new Intl.DisplayNames(['en'], { type: 'region', fallback: '
 
 /**
  * Splits a profile location as 'City, Region, Country' into its fields: the last of several parts is the country, and a
- * lone part is one when it names a country. `countryCode` holds the country's name, not its code.
+ * lone part is one when it names a country. The country is given by its name, not its code.
  */
 export function parseLocation(text: string): ResumeLocation {
   const parts = text
@@ -20,7 +20,7 @@ export function parseLocation(text: string): ResumeLocation {
   return { city, region: region.join(', '), countryCode: country ?? '' }
 }
 
-/** Whether it is the English name of a region that has a two-letter code. */
+// The English name of a region that has a two-letter code
 function isCountryName(name: string): boolean {
   return LETTERS.some((first) => {
     return LETTERS.some((second) => {

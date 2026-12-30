@@ -1,11 +1,10 @@
 /**
  * The files that import each file, directly or through other files.
- *
- * @param dependents - What `getImportDependentsGraph` gives.
- * @param files - Only these files, of those that are imported by one. Defaults to all.
  */
 export function getImportDependentsGraphRecursive(
+  /** The files that import each file directly. */
   dependents: ReadonlyMap<string, ReadonlySet<string>>,
+  /** Only these files, of those that are imported by one. Defaults to all. */
   files?: readonly string[]
 ): Map<string, Set<string>> {
   const only = files ? new Set(files) : undefined

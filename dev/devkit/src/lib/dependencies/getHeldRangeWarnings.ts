@@ -4,14 +4,12 @@ import type { DependencyRange } from './DependencyRange'
 import semver from 'semver'
 
 /**
- * One warning for each workspace that declares a held package (`holds` of repo.config.ts) with a range that starts at
- * or past the bound of its hold, naming the hold and its reason. Advice: it is the person's to raise or to take back.
- * A range that is no semver range (`workspace:`, a URL) is left out.
- *
- * @param ranges - What the workspaces declare (`getDependencyRanges`).
- * @param holds - The holds. Defaults to those of repo.config.ts.
+ * One warning for each workspace that declares a held package with a range that starts at or past the bound of its
+ * hold, naming the hold and its reason. Advice: it is the person's to raise or to take back. A range that is no semver
+ * range (`workspace:`, a URL) is left out.
  */
 export function getHeldRangeWarnings(
+  /** What the workspaces declare. */
   ranges: readonly DependencyRange[],
   holds: Readonly<Record<string, DependencyHold>> = repo.holds
 ): string[] {

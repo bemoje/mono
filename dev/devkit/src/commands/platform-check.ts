@@ -11,17 +11,18 @@ import { getWorkspaces } from '../repo/workspaces/getWorkspaces'
 import { loadRepoGlobs } from '../repo/config/loadRepoGlobs'
 
 /**
- * Checks the platform each lib declares in its package.json against what ties it to node (`getLibNodeTies`,
- * `describeLibPlatforms`): the task `platform-check`. When the check fails it prints the libs declared node and the libs
- * declared neutral. For each lib that declares nothing it warns.
+ * Checks the platform each lib declares in its package.json against what ties it to node: the task `platform-check`.
+ * When the check fails it prints the libs declared node and the libs declared neutral. For each lib that declares
+ * nothing it warns.
  *
- * It is also where the config that devkit reads is checked strictly (`getConfigProblems`), repo.config.ts too: the commands that read it
- * leave out what they cannot take, with a warning, and go on. Here every such problem in the repo is printed, and fails the check. So do the files of the repo
- * by their tags (`getRepoFileProblems`): a file git holds that is tagged `temp` or that no tag takes, and a file or a
- * place a tag names where nothing is. And so does a dev workspace that is not private (`getPublicDevWorkspaces`).
+ * It is also where the config that devkit reads is checked strictly, the config of the repo too: the commands that read
+ * it leave out what they cannot take, with a warning, and go on. Here every such problem in the repo is printed, and
+ * fails the check. So do the files of the repo by their tags: a file git holds that is tagged as temporary or that no
+ * tag takes, and a file or a place a tag names where nothing is. And so does a dev workspace that is not private.
  *
- * @throws {CheckFailedError} When a lib declared neutral is tied to node, the config has a problem, a file of the
- * repo has one by its tags, or a dev workspace is not private, after it has printed each of them. A lib that declares nothing is not there yet, and never fails the check.
+ * @throws When a lib declared neutral is tied to node, the config has a problem, a file of the
+ * repo has one by its tags, or a dev workspace is not private, after it has printed each of them. A lib that declares
+ * nothing is not there yet, and never fails the check.
  */
 export async function platformCheckAction({
   logger: log,

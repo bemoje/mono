@@ -8,7 +8,7 @@ Small functions for Markdown text: wrap and parse fenced code blocks, and write 
 
 <!-- EXPORTS_START generated, overwritten -->
 
-- [**mdFormatTable**](./src/mdFormatTable.ts): Writes rows as a Markdown table, the first row as the header, the columns padded to one width. A `|` in a cell is written `\|` and a line break `<br>`, as GitHub reads them. `mdParseTable` reads it back.
+- [**mdFormatTable**](./src/mdFormatTable.ts): Writes rows as a Markdown table, the first row as the header, the columns padded to one width. A `|` in a cell is written `\|` and a line break `<br>`, as GitHub reads them, so that it can be parsed back.
 - [**mdParseCodeBlock**](./src/mdParseCodeBlock.ts): Parses the first fenced code block of a Markdown text. A block that is not closed runs to the end of the text.
 - [**mdParseTable**](./src/mdParseTable.ts): Parses a Markdown table into its rows, the header first. As on GitHub, each row gets as many cells as the header.
 - [**mdWrapCodeBlock**](./src/mdWrapCodeBlock.ts): Wraps code in a fenced Markdown code block, with a fence that no line of the code can end.

@@ -5,13 +5,13 @@ import { goToWorkOrTask } from '../stores/placeState'
 import { placeOfReference } from '../utils/references'
 import { safeHtml } from '../utils/paperHtml'
 
-/**
- * A paper, drawn: the one `v-html` of the console. The HTML is made by the server from the paper's Markdown by
- * markdown-it with `html: false`, so no HTML of the paper's own is in it, and `safeHtml` keeps only what Markdown
- * makes (no script, no style, no image: its alt text). The page's Content-Security-Policy allows no inline script
- * and none from elsewhere, so a script could not run in any case. A click never leaves the console: a name goes to
- * its place, a link to the web opens in a new tab with no way back, any other link does nothing.
- */
+// The one place the console sets markup. The server makes the HTML from the
+// paper's Markdown with raw HTML off, so none of the paper's own is in it; it
+// is then cut down to what Markdown makes (no script, no style, no image: its
+// alt text); and the page's Content-Security-Policy allows no inline script and
+// none from elsewhere, so a script could not run in any case. A click never
+// leaves the console: a name goes to its place, a link to the web opens in a
+// new tab with no way back, any other link does nothing.
 const props = defineProps<{ html: string }>()
 
 const safe = computed(() => {

@@ -1,9 +1,3 @@
-/**
- * The laws as text for Claude: the file `.claude/laws.md`, which CLAUDE.md takes in, and the same text for a sub
- * agent's context (../hooks/hookOutput.ts). Only the standing laws, and of each what a reader needs to keep it: what it
- * says, where it holds and why, what to look at today, what a breach breaks. When it was made and how it is kept stay
- * in the law book.
- */
 import type { Law } from './lawBook'
 import type { LawBook } from './lawBook'
 import { standingLaws } from './lawBook'
@@ -37,7 +31,11 @@ export function markdownOfLaw(law: Law, whens: LawBook['whens']): string {
   ].join('\n')
 }
 
-/** What to do when a law is in doubt, then the standing laws by number. */
+/**
+ * The laws as text for Claude, for the project's instructions and a sub agent's context: what to do when a law is in
+ * doubt, then the standing laws by number. Of each, what a reader needs to keep it: what it says, where it holds and
+ * why, what to look at today, what a breach breaks. When it was made and how it is kept stay in the law book.
+ */
 export function standingLawsMarkdown(book: LawBook): string {
   const laws = standingLaws(book.laws).map((law) => {
     return markdownOfLaw(law, book.whens)
@@ -45,7 +43,10 @@ export function standingLawsMarkdown(book: LawBook): string {
   return [...DOUBT_PARAGRAPHS, ...laws].join('\n\n')
 }
 
-/** The text of `.claude/laws.md`: that it is made, then the laws. It has no heading: it stands under one of CLAUDE.md. */
+/**
+ * The text of the laws' file: that it is made, then the laws. It has no heading: it stands under one of the file that
+ * takes it in.
+ */
 export function lawsFileText(book: LawBook): string {
   return `${MADE_NOTICE}\n\n${standingLawsMarkdown(book)}\n`
 }

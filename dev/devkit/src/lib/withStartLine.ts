@@ -43,7 +43,8 @@ function eraseLine() {
   readline.clearLine(process.stdout, 0)
 }
 
-/** Watches what this process writes to stdout and stderr, and puts a line break before the first of it. */
+// Watches what this process writes to stdout and stderr, and puts a line break
+// before the first of it
 function watchOutput() {
   const { stdout, stderr } = process
   const originalWrites = { stdout: stdout.write, stderr: stderr.write }

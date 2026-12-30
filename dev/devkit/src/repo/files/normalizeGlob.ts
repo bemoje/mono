@@ -1,6 +1,6 @@
 /**
- * A glob as `expandGlobs` uses it: forward slashes (a backslash is taken as a path separator, never as an escape),
- * without a leading `./` or a trailing `/`. A leading `!` is kept.
+ * A glob in the form that files are searched by: forward slashes (a backslash is taken as a path separator, never as
+ * an escape), without a leading `./` or a trailing `/`. A leading `!` is kept.
  */
 export function normalizeGlob(glob: string): string {
   const isExclude = glob.startsWith('!')

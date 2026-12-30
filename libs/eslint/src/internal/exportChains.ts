@@ -6,7 +6,7 @@ import { parse } from '@typescript-eslint/typescript-estree'
 import path from 'node:path'
 import ts from 'typescript'
 
-/** A file on the way of an exported name, and the name it exports it by. */
+// A file on the way of an exported name, and the name it exports it by.
 interface ExportLink {
   file: string
   name: string
@@ -15,10 +15,10 @@ interface ExportLink {
 /**
  * Every name that `entry` exports, each with the way it takes from `entry` to the file that declares it: `entry`
  * first, then each file that a re-export (`export * from './x'`, `export { a as b } from './x'`) leads to. Only
- * relative module paths are followed, to the file that TypeScript resolves them to as a bundler does (`./x.js` is
- * x.ts when that is there), and never into a declaration file. `read` gives a file's content; a file that it cannot
- * read, or that cannot be parsed, exports nothing. `exists` tells whether a file is there, for each path the
- * resolution looks at.
+ * relative module paths are followed, to the file that TypeScript resolves them to as a bundler does (a JavaScript
+ * extension finds the TypeScript file where that is there), and never into a declaration file. `read` gives a file's
+ * content; a file that it cannot read, or that cannot be parsed, exports nothing. `exists` tells whether a file is
+ * there, for each path the resolution looks at.
  */
 export function exportChains(
   entry: string,
@@ -36,8 +36,8 @@ export function exportChains(
       return known
     }
 
-    // Known before it is filled: a file that a cycle of re-exports leads back to gives what it has so far, and the
-    // cycle ends there.
+    // Known before it is filled: a file that a cycle of re-exports leads back
+    // to gives what it has so far, and the cycle ends there.
     const table = new Map<string, ExportLink[]>()
     tables.set(file, table)
 
@@ -82,7 +82,8 @@ export function exportChains(
       }
     }
 
-    // A name exported by name wins over the same name from an `export *`, and an `export *` passes on no default
+    // A name exported by name wins over the same name from an `export *`, and
+    // an `export *` passes on no default
     for (const star of stars) {
       for (const [name, chain] of tableOf(star)) {
         if (name !== 'default' && !table.has(name)) {
@@ -105,8 +106,8 @@ function statementsOf(file: string, read: (file: string) => string): TSESTree.Pr
   }
 }
 
-// What a declaration that follows `export` declares by a plain name: a destructured variable, or a namespace with a
-// dotted name, is not looked into.
+// What a declaration that follows `export` declares by a plain name: a
+// destructured variable, or a namespace with a dotted name, is not looked into.
 function declaredNames(declaration: TSESTree.NamedExportDeclarations): string[] {
   if (declaration.type === AST_NODE_TYPES.VariableDeclaration) {
     return declaration.declarations.flatMap((declarator) => {
@@ -117,14 +118,17 @@ function declaredNames(declaration: TSESTree.NamedExportDeclarations): string[] 
   return id?.type === AST_NODE_TYPES.Identifier ? [id.name] : []
 }
 
-// How TypeScript resolves a module path for a bundler, JavaScript files included: './x.js' is x.ts where that is there
+// How TypeScript resolves a module path for a bundler, JavaScript files
+// included: a JavaScript extension finds the TypeScript file where that is
+// there
 const COMPILER_OPTIONS: ts.CompilerOptions = {
   module: ts.ModuleKind.ESNext,
   moduleResolution: ts.ModuleResolutionKind.Bundler,
   allowJs: true,
 }
 
-// The file of a relative module path, as TypeScript finds it. A declaration file declares and is not followed.
+// The file of a relative module path, as TypeScript finds it. A declaration
+// file declares and is not followed.
 function resolveRelative(
   from: string,
   modulePath: string,
@@ -134,7 +138,8 @@ function resolveRelative(
   if (!modulePath.startsWith('.')) {
     return undefined
   }
-  // TypeScript reads a file (a folder's package.json) only after `fileExists` has found it
+  // TypeScript reads a file (a folder's package.json) only once it was told
+  // that the file exists
   const resolved = ts.resolveModuleName(modulePath, from, COMPILER_OPTIONS, {
     fileExists: exists,
     readFile: read,
@@ -147,7 +152,8 @@ function resolveRelative(
 // What TypeScript names the extension of a declaration file it resolves to
 const DECLARATION_EXTENSIONS = new Set<string>([ts.Extension.Dts, ts.Extension.Dmts, ts.Extension.Dcts])
 
-// Whether a file is there: what TypeScript's module resolution asks of the file system
+// Whether a file is there: what TypeScript's module resolution asks of the file
+// system
 function fileExists(file: string): boolean {
   return fs.statSync(file, { throwIfNoEntry: false })?.isFile() ?? false
 }

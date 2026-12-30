@@ -3,7 +3,7 @@ import type { RunContextOf } from '@bemoje/cli/RunContextOf'
 import { listLibImports } from '../repo/exports/listLibImports'
 import { printReport } from '../lib/report/printReport'
 
-/** `dk report import-statements`: prints an import statement for each export of every lib (`listLibImports`). */
+/** `dk report import-statements`: prints an import statement for each export of every lib. */
 export async function reportImportStatementsAction({
   opts,
   logger,

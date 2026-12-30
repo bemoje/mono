@@ -1,10 +1,3 @@
-/**
- * What needs attention: a short list of what someone must do now, each saying who and
- * what, made from what ./gatherStatus.ts gathered.
- *
- * An item is said to its reader and nowhere else: the page shows the owner none of them, but with the work one
- * belongs to. At most `MAX_LINES_PER_READER` lines are printed to one reader, the most urgent first.
- */
 import type { AgentStatus } from '../agents/agentStatus'
 import type { WorkStatus } from './gatherStatus'
 import type { StatusFacts } from './gatherStatus'
@@ -17,6 +10,11 @@ import { openMatters } from '../events/openMatters'
 import { owedNext } from '../works/workStage'
 import { questionName } from '../events/questions'
 
+/**
+ * One thing someone must do now: who, and what. It is said to its reader and
+ * nowhere else: the page shows the owner none of them, but with the work one
+ * belongs to.
+ */
 export type AttentionItem = {
   readonly who: 'lead' | 'owner'
   /** What to do, one line. */
@@ -30,7 +28,7 @@ export type AttentionItem = {
   readonly rank: number
 }
 
-/** How urgent each kind of item is: lower is more urgent. */
+// How urgent each kind of item is: lower is more urgent
 const RANK_OF_KIND = {
   readyToClose: 1,
   unansweredReport: 1,
@@ -40,17 +38,18 @@ const RANK_OF_KIND = {
   longOpen: 4,
   leftOpen: 5,
 } as const
-/** A thing the owner has to settle is said once it is open this long. */
+// A thing the owner has to settle is said once it is open this long
 const LONG_OPEN_AFTER_MS = daysToMs(1)
-/** What is put off, blocked or found is asked to be looked at again once it has been open this long. */
+// What is put off, blocked or found is asked to be looked at again once it has
+// been open this long
 const LEFT_OPEN_DAYS = 3
 const LEFT_OPEN_AFTER_MS = daysToMs(LEFT_OPEN_DAYS)
-/** An ISO time to the minute, `2026-12-15T20:25` of `2026-12-15T20:25:41.000Z`. */
+// An ISO time to the minute, `2026-12-15T20:25` of `2026-12-15T20:25:41.000Z`
 const MINUTE_LENGTH = '2026-12-15T20:25'.length
-/** The most lines one reader is given at a time. */
+// The most lines one reader is given at a time
 const MAX_LINES_PER_READER = 10
 
-/** What the hooks record by themselves: no answer to an agent's report. */
+// What the hooks record by themselves: no answer to an agent's report
 const TYPES_THAT_DO_NOT_ANSWER_A_REPORT: ReadonlySet<WrittenEvent['type']> = new Set([
   'agent-reported',
   // An agent-joined may land after the report it belongs to
@@ -58,10 +57,10 @@ const TYPES_THAT_DO_NOT_ANSWER_A_REPORT: ReadonlySet<WrittenEvent['type']> = new
   'session-started',
 ])
 
-/** The things left open until someone settles them. */
+// The things left open until someone settles them
 const LEFT_OPEN_TYPES: ReadonlySet<WrittenEvent['type']> = new Set(['deferred', 'blocked', 'found'])
 
-/** The commits of an open work with a definition that name no subtask of it. */
+// The commits of an open work with a definition that name no subtask of it
 function commitsWithNoSubtaskItems(status: WorkStatus): AttentionItem[] {
   const work = status.work.handle
   return status.commitsWithNoSubtask.map((commit) => {
@@ -76,7 +75,8 @@ function commitsWithNoSubtaskItems(status: WorkStatus): AttentionItem[] {
   })
 }
 
-/** An open work whose subtasks are all done: what it owes on its way to be closed, said once a stage. */
+// An open work whose subtasks are all done: what it owes on its way to be
+// closed, said once a stage
 function readyToCloseItems(status: WorkStatus): AttentionItem[] {
   const work = status.work.handle
   const isEverySubtaskDone =
@@ -98,13 +98,14 @@ function readyToCloseItems(status: WorkStatus): AttentionItem[] {
   ]
 }
 
-/**
- * An agent reported, and nothing of its work or task followed: its last report alone (an agent that stops while it
- * waits on work of its own reports at every stop), while its work or task is open and the agent is not running again.
- *
- * @param now - Milliseconds since 1970.
- */
-function unansweredReportItems(facts: StatusFacts, now: number): AttentionItem[] {
+// An agent reported, and nothing of its work or task followed: its last report
+// alone (an agent that stops while it waits on work of its own reports at every
+// stop), while its work or task is open and the agent is not running again
+function unansweredReportItems(
+  facts: StatusFacts,
+  // Milliseconds since 1970
+  now: number
+): AttentionItem[] {
   const { events } = facts
   const lastReportOfAgent = new Map<
     string,
@@ -145,7 +146,7 @@ function unansweredReportItems(facts: StatusFacts, now: number): AttentionItem[]
   })
 }
 
-/** The agents of each open work and task, by its handle. */
+// The agents of each open work and task, by its handle
 function openOwnersAgents(facts: StatusFacts): Map<string, readonly AgentStatus[]> {
   return new Map([
     ...facts.works.flatMap((status) => {
@@ -157,7 +158,7 @@ function openOwnersAgents(facts: StatusFacts): Map<string, readonly AgentStatus[
   ])
 }
 
-/** The field that ties an item to the work or the task it is of. */
+// The field that ties an item to the work or the task it is of
 function ownerField(owner: string, facts: StatusFacts): { readonly work: string } | { readonly task: string } {
   const isWork = facts.works.some((status) => {
     return status.work.handle === owner
@@ -165,13 +166,14 @@ function ownerField(owner: string, facts: StatusFacts): { readonly work: string 
   return isWork ? { work: owner } : { task: owner }
 }
 
-/**
- * An agent of an open work or task that ended without a report, until a report of it is recorded: its last sign, its
- * worktree while it is there, and the command that records what it did.
- *
- * @param now - Milliseconds since 1970.
- */
-function endedWithoutReportItems(facts: StatusFacts, now: number): AttentionItem[] {
+// An agent of an open work or task that ended without a report, until a report
+// of it is recorded: its last sign, its worktree while it is there, and the
+// command that records what it did
+function endedWithoutReportItems(
+  facts: StatusFacts,
+  // Milliseconds since 1970
+  now: number
+): AttentionItem[] {
   return [...openOwnersAgents(facts)].flatMap(([owner, agents]) => {
     return agents.flatMap((agent): AttentionItem[] => {
       if (agentStateAt(agent, now) !== 'ended') {
@@ -196,7 +198,7 @@ function endedWithoutReportText(agent: AgentStatus, owner: string): string {
   return `the ${agent.role} ${agent.id} of ${owner} ended without a report (its last sign ${lastSign}${worktree}): find what it did, and record it with yarn work event agent-reported --agent ${agent.id} --did ... --needs ...`
 }
 
-/** A paper of an open work that cites a law that does not stand. */
+// A paper of an open work that cites a law that does not stand
 function staleCitationItems(facts: StatusFacts): AttentionItem[] {
   return facts.staleCitations.map((citation) => {
     return {
@@ -208,7 +210,8 @@ function staleCitationItems(facts: StatusFacts): AttentionItem[] {
   })
 }
 
-/** What a thing that is the owner's to settle says; nothing of a thing that is not the owner's. */
+// What a thing that is the owner's to settle says; nothing of a thing that is
+// not the owner's
 function ownersMatterText(matter: WrittenEvent): string | undefined {
   switch (matter.type) {
     case 'awaiting-owner': {
@@ -229,7 +232,7 @@ function ownersMatterText(matter: WrittenEvent): string | undefined {
   }
 }
 
-/** Something to settle that is the owner's, open for more than a day. */
+// Something to settle that is the owner's, open for more than a day
 function longOpenItems(facts: StatusFacts, now: number): AttentionItem[] {
   return openMatters(facts.events, facts.laws).flatMap((matter): AttentionItem[] => {
     const what = ownersMatterText(matter)
@@ -250,7 +253,8 @@ function longOpenItems(facts: StatusFacts, now: number): AttentionItem[] {
   })
 }
 
-/** What is left open (put off, blocked, found) for more than `LEFT_OPEN_AFTER_MS`: one line for all of it, its count and its oldest. */
+// What is left open (put off, blocked, found) for too long: one line for all of
+// it, its count and its oldest
 function leftOpenItems(facts: StatusFacts, now: number): AttentionItem[] {
   const old = openMatters(facts.events, facts.laws).filter((matter) => {
     return LEFT_OPEN_TYPES.has(matter.type) && now - Date.parse(matter.at) > LEFT_OPEN_AFTER_MS
@@ -296,11 +300,14 @@ export function attentionOf(facts: StatusFacts, now: number): AttentionItem[] {
 }
 
 /**
- * At most `MAX_LINES_PER_READER` lines for one reader, the most urgent first, then how many more there are.
- *
- * @param items - As `attentionOf` gives them: the most urgent first.
+ * The lines for one reader, the most urgent first: no more than a reader is
+ * given at a time, then how many more there are.
  */
-export function attentionLines(items: readonly AttentionItem[], who: AttentionItem['who']): string[] {
+export function attentionLines(
+  /** The most urgent first. */
+  items: readonly AttentionItem[],
+  who: AttentionItem['who']
+): string[] {
   const readersItems = items.filter((item) => {
     return item.who === who
   })

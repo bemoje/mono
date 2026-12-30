@@ -6,7 +6,7 @@ import { openPdf } from './internal/openPdf'
 
 /**
  * Reads the text of the pages of a PDF file, each when it is asked for. A page with no text, as a scanned one, is `''`.
- * @throws A `RangeError` for a `begin` or `end` that is no page of the file, or a `begin` after the `end`.
+ * @throws A `RangeError` for a first or last page that is no page of the file, or a first after the last.
  */
 export async function* pdfIteratePageTexts(
   filepath: string,
@@ -36,11 +36,10 @@ export async function* pdfIteratePageTexts(
 type DataFolders = { cMapUrl?: string | null; standardFontDataUrl?: string | null }
 type DataFile = { kind: keyof DataFolders; filename: string }
 
-/**
- * What pdf.js reads its data files with. It leaves out a text whose character map is not there, as in some Chinese,
- * Japanese and Korean files, and says so only on the console: the names of those maps are kept here. unpdf comes with
- * none, and gives the folder of `pdfjs-dist` when that is installed.
- */
+// What pdf.js reads its data files with. It leaves out a text whose character
+// map is not there, as in some Chinese, Japanese and Korean files, and says so
+// only on the console: the names of those maps are kept here. unpdf comes with
+// none, and gives the folder of `pdfjs-dist` when that is installed.
 function createDataReader() {
   const missingCharacterMaps: string[] = []
 
@@ -82,7 +81,8 @@ function isPageNumber(pageNumber: number, pageCount: number): boolean {
   return Number.isInteger(pageNumber) && pageNumber >= 1 && pageNumber <= pageCount
 }
 
-/** Throws for a page whose content cannot be unpacked: pdf.js reads one as a page with no text. */
+// Throws for a page whose content cannot be unpacked: pdf.js reads one as a
+// page with no text
 async function assertContentIsWhole(pdf: PDFDocumentProxy, pageNumber: number): Promise<void> {
   try {
     for (const { filter, data } of await readContentStreams(pdf, pageNumber)) {
@@ -101,17 +101,20 @@ async function assertContentIsWhole(pdf: PDFDocumentProxy, pageNumber: number): 
 const STANDARD_FILTER =
   /^(?:ASCIIHex|ASCII85|LZW|Flate|RunLength|CCITTFax|JBIG2|DCT|JPX|Brotli)Decode$|^(?:AHx|A85|LZW|Fl|RL|CCF|DCT|Crypt)$/
 
-/** Without the two bytes in front and the checksum at the end, and also when it is cut off. */
+// Without the two bytes in front and the checksum at the end, and also when it
+// is cut off
 function unpackAsPdfReadersDo(data: Buffer): Buffer {
   return zlib.inflateRawSync(data.subarray(2), { finishFlush: zlib.constants.Z_SYNC_FLUSH })
 }
 
-/** The content of a page as it is in the file, still packed: read from the file that pdf.js writes of the page alone. */
+// The content of a page as it is in the file, still packed: read from the file
+// that pdf.js writes of the page alone
 async function readContentStreams(pdf: PDFDocumentProxy, pageNumber: number) {
   const extracted: Uint8Array | null = await pdf.extractPages([
     { document: null, includePages: [pageNumber - 1] },
-    // pdf.js encrypts what it writes of an encrypted file, but not of two files. It reads the whole buffer of the
-    // second, so not a Buffer, which shares its buffer with others
+    // pdf.js encrypts what it writes of an encrypted file, but not of two
+    // files. It reads the whole buffer of the second, so not a Buffer, which
+    // shares its buffer with others
     { document: new TextEncoder().encode(BLANK_PDF) },
   ])
   // pdf.js says why only on the console
@@ -131,12 +134,13 @@ async function readContentStreams(pdf: PDFDocumentProxy, pageNumber: number) {
   })
 }
 
-/** The file from the start of the object of this number, `''` when it has none of its own. */
+// The file from the start of the object of this number, `''` when it has none
+// of its own
 function findObject(file: string, id: string | undefined): string {
   return file.split(`\n${id} 0 obj\n`)[1] ?? ''
 }
 
-/** The stream that an object starts with, when it is one. */
+// The stream that an object starts with, when it is one
 function readStream(object: string) {
   const [head, dictionary] = /^(<<[^]*?>>) stream\n/.exec(object) ?? []
   if (!head || !dictionary) {
@@ -147,10 +151,9 @@ function readStream(object: string) {
   return { dictionary, filter, data: Buffer.from(object.slice(head.length, head.length + length), 'latin1') }
 }
 
-/**
- * The list that has this number, `''` when it is none. pdf.js packs each object that is no stream into one stream: the
- * number and the offset of each, and from `/First` on the objects.
- */
+// The list that has this number, `''` when it is none. pdf.js packs each
+// object that is no stream into one stream: the number and the offset of each,
+// and from `/First` on the objects.
 function readPackedList(file: string, id: string): string {
   const objects = file.split(/\n\d+ 0 obj\n/).find((object) => {
     return object.startsWith('<< /Type /ObjStm')

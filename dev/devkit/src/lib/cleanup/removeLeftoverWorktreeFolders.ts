@@ -6,9 +6,9 @@ import upath from 'upath'
 import { toError } from '@bemoje/fn/toError'
 
 /**
- * Removes the folders that removed worktrees left behind (`findLeftoverWorktreeFolders`): a worktree removed while
- * files were in use leaves its folder, with node_modules. `onRemoval` is given each folder as it is done with, with why
- * when it cannot be removed: it is left for the next run.
+ * Removes the folders that removed worktrees left behind: a worktree removed while files were in use leaves its folder,
+ * with node_modules. `onRemoval` is given each folder as it is done with, with why when it cannot be removed: it is left
+ * for the next run.
  */
 export async function removeLeftoverWorktreeFolders(onRemoval: (removal: FolderRemoval) => void): Promise<void> {
   const main = findMainCheckout()
@@ -32,7 +32,8 @@ export async function removeLeftoverWorktreeFolders(onRemoval: (removal: FolderR
   }
 }
 
-/** The main checkout of the repo: worktrees are made under it, whichever worktree this runs in. */
+// The main checkout of the repo: worktrees are made under it, whichever
+// worktree this runs in
 function findMainCheckout(): string {
   const { stdout } = runProgramSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'])
   return upath.dirname(upath.toUnix(String(stdout).trim()))

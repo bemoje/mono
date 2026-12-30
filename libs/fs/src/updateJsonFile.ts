@@ -12,11 +12,13 @@ import { toError } from '@bemoje/fn/toError'
 export async function updateJsonFile<T extends object = Record<string, unknown>, R extends object = T>(
   filepath: string,
   update: (parsedFileContent: T) => R | Promise<R>,
-  // The cast holds only when T allows an empty object: a caller with required keys passes its own default.
+  // The cast holds only when T allows an empty object: a caller with required
+  // keys passes its own default.
   defaultValue: T = {} as T
 ): Promise<R> {
-  // What the file holds, taken before the update runs: an update may change the object it is given in place.
-  // Nothing when there is no file, and then the file is written whatever the update returns.
+  // What the file holds, taken before the update runs: an update may change the
+  // object it is given in place. Nothing when there is no file, and then the
+  // file is written whatever the update returns.
   let content = defaultValue
   let before: string | undefined
   try {

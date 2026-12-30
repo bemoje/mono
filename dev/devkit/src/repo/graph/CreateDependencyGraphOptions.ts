@@ -1,24 +1,20 @@
-/**
- * Options of `createDependencyGraph`.
- */
 export interface CreateDependencyGraphOptions {
   /**
    * The files and directories to start from. Relative paths are resolved against the repo root.
-   * Everything they import is followed, also into other workspaces. Defaults to the 'src' directory of every
-   * workspace (`getWorkspaceSrcDirpaths`).
+   * Everything they import is followed, also into other workspaces. Defaults to the source directory of every
+   * workspace.
    */
   entries?: string[]
-  /** Whether to include test files (`extnamePrefixes.tests` of repo.config.ts). Defaults to false. */
+  /** Whether to include test files, by their extname prefixes. Defaults to false. */
   includeTests?: boolean
   /**
-   * Whether to include the example, benchmark and temp files (`extnamePrefixes` of repo.config.ts), which are in the
-   * folders it starts from, or are given in `entries` (an `examples` folder is in no src folder). Defaults to false.
+   * Whether to include the example, benchmark and temp files, by their extname prefixes, which are in the folders it
+   * starts from, or are given as entries (a folder of examples is in no source folder). Defaults to false.
    */
   includeExamples?: boolean
   /**
-   * Whether to include the files named as config (*.config.*), which a config of code
-   * is (eslint.config.ts), with what they import: give them in `entries` too, as they are in no src folder. Defaults
-   * to false.
+   * Whether to include the files named as config (*.config.*), as the config of a tool written in code is, with what
+   * they import: give them as entries too, as they are in no source folder. Defaults to false.
    */
   includeConfigs?: boolean
   /**

@@ -10,7 +10,7 @@ export const PATH_TERMS = 'filepath' satisfies keyof SearchOptions
 
 type OptionValue = string[] | string | boolean | undefined
 
-/** A value read for the option of the name. A list is added to what the option has. */
+// A list is added to what the option of the name has
 type NamedValue = [name: string, value: OptionValue]
 
 /**
@@ -24,7 +24,7 @@ export function parseSearchInput(options: Option[], words: string[]): SearchOpti
   for (const [name, value] of splitAtOptions(options, words).flatMap(readTyped)) {
     values[name] = Array.isArray(value) ? [...listOf(values[name]), ...value] : value
   }
-  // The names are those of the options of the command, which SearchOptions has the types of
+  // The cast holds: the names are those of the options the type is made of
   return values as SearchOptions
 }
 
@@ -44,7 +44,6 @@ function readTyped(typed: TypedOption): NamedValue[] {
   return [[option.name, values[0] ?? option.implicitValue], ...globs]
 }
 
-/** The terms as read for the option of the name, when there are any. */
 function termsOf(name: string, terms: string[]): NamedValue[] {
   return terms.length ? [[name, terms]] : []
 }

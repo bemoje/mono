@@ -1,7 +1,7 @@
 import { defaultOpenInEditorCommand } from '@bemoje/os/defaultOpenInEditorCommand'
 import { runProgram } from '@bemoje/run/runProgram'
 
-/** The flag of an editor that makes its command wait until the file is closed. */
+// Makes an editor's command wait until the file is closed
 const WAIT_FLAG = '-w'
 
 /** Opens each file in the text editor that `bfind config edit` uses, without waiting for it to be closed. */

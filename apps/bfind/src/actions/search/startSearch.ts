@@ -15,18 +15,17 @@ import { splitPositionals } from './prompt/splitAtOptions'
 import { splitWords } from '../../util/splitWords'
 import { writeImplicitValues } from './prompt/writeImplicitValues'
 
-/** The options of `bfind files` that say how the search is started. The prompt does not read them. */
+// Options that say how the search is started. The prompt does not read them
 type StartOptions = { last?: boolean; noInteractive?: boolean }
 
 const START_OPTION_NAMES: ReadonlySet<string> = new Set<keyof StartOptions>(['last', 'noInteractive'])
 
-/** The start of a Windows path, as Git Bash makes of a word that starts with `/`: `C:/`. */
+// The start of a Windows path, as `C:/`: Git Bash makes one of a word that
+// starts with `/`
 const WINDOWS_PATH = /^[A-Za-z]:\//
 
-/** What the action of `bfind files` is given of its run: the command, its words as written and its options. */
 type SearchRunContext = { cmd: ICommand; argv: string[]; opts: StartOptions }
 
-/** How the prompt reads what is typed: with the options it reads, and the presets of the config. */
 type PromptReading = { options: Option[]; presets: Presets }
 
 /**
@@ -61,17 +60,16 @@ export async function startSearch(ctx: SearchRunContext): Promise<void> {
   })
 }
 
-/** What is typed in the prompt as the options of the search: the presets typed in it (`+docs`) read as their words. */
+// A preset typed, as +docs, is read as its words
 function parseTyped({ options, presets }: PromptReading, words: string[]): SearchOptions {
   const typed = presets.splitTyped(words)
-  // The words of the presets start with an option, which ends the values of the option before them
+  // The words of the presets start with an option, which ends the values of the
+  // option before them
   return parseSearchInput(options, [...typed.others, ...presets.wordsOf(typed.presets)])
 }
 
-/**
- * The words of the command line of `bfind files` that searches for what is typed: the presets typed in the prompt
- * as they are typed (`+docs`), and the globs typed without an option after `--filepath`, as the command line takes them.
- */
+// For `bfind files`: presets stay as typed, and globs typed without an option
+// go after `--filepath`, as the command line takes them
 function commandLineOf({ options, presets }: PromptReading, words: string[]): string[] {
   const typed = presets.splitTyped(words)
   const { positionals: globs, rest } = splitPositionals(options, typed.others)
@@ -83,10 +81,9 @@ function commandLineOf({ options, presets }: PromptReading, words: string[]): st
   return [...typed.presets, ...(globs.length ? [pathFlag, ...globs] : []), ...rest]
 }
 
-/**
- * Throws for a regex of the content that Git Bash made a Windows path, as it does with a word that starts with `/`:
- * `/usememo/i` becomes `C:/Program Files/Git/usememo/i`, and its backslashes slashes. `\/usememo/i` it leaves as it is.
- */
+// Git Bash makes a Windows path of a word that starts with `/`: `/usememo/i`
+// becomes `C:/Program Files/Git/usememo/i`, and its backslashes slashes. It
+// leaves `\/usememo/i` as it is
 function assertNoRegexMadePath(options: SearchOptions): void {
   if (!process.env.MSYSTEM) {
     return
@@ -101,18 +98,15 @@ function assertNoRegexMadePath(options: SearchOptions): void {
   }
 }
 
-/** The options that the prompt reads too: those of the command itself that do not say how the search is started. */
+// Not the builtin ones, nor those that say how the search is started
 function promptOptionsOf(cmd: ICommand): Option[] {
   return cmd.options.filter((option) => {
     return !option.builtin && !START_OPTION_NAMES.has(option.name)
   })
 }
 
-/**
- * The command line as what is typed in the prompt: after what was searched last, with `--last`, then the words of
- * the presets it names, then the rest of it, without the options that the prompt does not read, as `--debug` of bfind
- * itself.
- */
+// What was searched last comes first, with --last, then the words of the
+// presets named, then the rest, less what the prompt does not read, as --debug
 function writtenForPrompt({ cmd, argv, opts }: SearchRunContext, { options, presets }: PromptReading): string {
   const commandOptions = getCommandOptions(cmd)
   const otherOptions = commandOptions.filter((option) => {
@@ -123,7 +117,8 @@ function writtenForPrompt({ cmd, argv, opts }: SearchRunContext, { options, pres
       return isOptionWord(word, option)
     })
   }
-  // The presets are the words of the command line that are no option nor the value of one
+  // The presets are the words of the command line that are no option nor the
+  // value of one
   const { positionals: typedPresets, rest } = splitPositionals(commandOptions, argv)
   const searchedLast = opts.last ? readSearchHistory().at(-1) : undefined
   const words = writeImplicitValues([...presets.wordsOf(typedPresets), ...rest.filter(isOfPrompt)], options)

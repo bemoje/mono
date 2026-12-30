@@ -1,10 +1,3 @@
-/**
- * Search or do (Ctrl K) as the owner uses it: what was typed, the kind it is narrowed to, the results, the one
- * chosen, and what Enter does with it. The things of the page's own data are found at once; the papers and the
- * paths of changed files are asked of the server after a pause, one request at a time (a newer one gives up the
- * older). The palette sends nothing else: what it does opens a form, and the owner sends from there.
- * What was typed is no draft: the box starts empty each time it opens.
- */
 import type { PaletteItem } from '../utils/paletteItems'
 import type { PaletteKind } from '../utils/paletteItems'
 import type { SiteFound } from '../../../src/server/siteFacts'
@@ -39,7 +32,9 @@ import { workOrTaskNameOf } from '../utils/workNames'
 /** A kind Tab narrows to; none shows everything. */
 export type PaletteNarrowing = '' | Exclude<PaletteKind, 'do'>
 
-/** What the server is asked after a keystroke has been still this long, and for at least this many characters. */
+// What the server is asked after a keystroke has been still this long, and for
+// at least this many characters; the things of the page's own data are found at
+// once.
 const SEARCH_PAUSE_MS = 250
 const SEARCH_MIN_LENGTH = 2
 /** The longest query: the server's own limit. */
@@ -49,7 +44,7 @@ const PAPERS_MAX = 5
 const FILES_MAX = 4
 const NARROWED_ITEMS_MAX = 30
 
-/** The kinds Tab goes through, round to everything. */
+// The kinds Tab goes through, round to everything.
 const NARROWINGS: readonly PaletteNarrowing[] = ['', 'work', 'task', 'question', 'law', 'event', 'paper', 'file']
 
 /** What the footer says Tab does, for each kind: `only works`. */
@@ -113,7 +108,8 @@ const isServerAsked = computed(() => {
   )
 })
 
-/** What the server found for what is typed now: never what it found for an older query. */
+// What the server found for what is typed now: never what it found for an older
+// query.
 const serverItemsNow = computed(() => {
   const answer = serverHits.value?.query === trimmedQuery.value ? serverHits.value.hits : undefined
   return siteFacts.value && answer ? serverHitItems(answer, siteFacts.value) : []
@@ -213,10 +209,9 @@ async function searchServer(): Promise<void> {
   }
 }
 
-/**
- * Gives up the search under way or waiting, with what it found or refused; a new one starts once the typing has been
- * still, unless what it would find is known.
- */
+// Gives up the search under way or waiting, with what it found or refused; a
+// new one starts once the typing has been still, unless what it would find is
+// known. One request at a time.
 function restartServerSearch(): void {
   clearTimeout(searchTimer)
   searchController?.abort()
@@ -237,7 +232,10 @@ watch(paletteQuery, () => {
   chosenId.value = ''
 })
 
-/** Opens the palette empty, narrowed to a kind or to none. */
+/**
+ * Opens the palette empty, narrowed to a kind or to none: what was typed is no draft. The palette sends nothing
+ * but its search: what it does opens a form, and the owner sends from there.
+ */
 export function openPalette(to: PaletteNarrowing = ''): void {
   paletteQuery.value = ''
   paletteNarrowing.value = to
@@ -278,21 +276,22 @@ export function chooseItem(one: PaletteItem): void {
   chosenId.value = one.id
 }
 
-/** Goes where the palette leaves for: the overlay closes, and the list of the place has the focus. */
+// Goes where the palette leaves for: the overlay closes, and the list of the
+// place has the focus.
 function closePaletteAnd(act: () => void): void {
   overlay.value = ''
   act()
   void nextTick(focusList)
 }
 
-/** The palette stays open when the browser refuses the copy: its footer says so. */
+// The palette stays open when the browser refuses the copy: its footer says so.
 async function copyPathAndClose(path: string): Promise<void> {
   if (await copy(path)) {
     overlay.value = ''
   }
 }
 
-/** The law form is in Laws: it opens once the place is. */
+// The law form is in Laws: it opens once the place is.
 async function openMakeLawForm(): Promise<void> {
   overlay.value = ''
   goTo('laws')

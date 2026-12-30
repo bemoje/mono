@@ -9,9 +9,9 @@ import { runInstall } from '../repo/packages/runInstall'
 
 /**
  * Brings every workspace to the range that the rules of the repo want (`yarn constraints --fix`), and says which
- * ranges it changed. After a change the install runs, so that the lock file and the installed packages follow, also when a
- * rule is left. Fails when a rule is broken that the fix cannot mend. A workspace that declares a held package past its
- * hold (`getHeldRangeWarnings`) is a warning only: it changes no exit code.
+ * ranges it changed. After a change the install runs, so that the lock file and the installed packages follow, also when
+ * a rule is left. Fails when a rule is broken that the fix cannot mend. A workspace that declares a held package past its
+ * hold is a warning only: it changes no exit code.
  */
 export async function constraintsAction({ logger }: RunContextOf<DevkitCommands['constraints']>): Promise<void> {
   const before = getDependencyRanges()
@@ -31,7 +31,8 @@ export async function constraintsAction({ logger }: RunContextOf<DevkitCommands[
   getHeldRangeWarnings(after).forEach((warning) => {
     return logger.warn(`warning: ${warning}`)
   })
-  // Also when a rule is left: the manifests and the lock file never leave this step apart
+  // Also when a rule is left: the manifests and the lock file never leave this
+  // step apart
   const installed = lines.length ? exitCodeOfRun(await runInstall({ stdio: 'inherit', reject: false })) : 0
   process.exitCode = exitCodeOfRun(result) || installed
 }

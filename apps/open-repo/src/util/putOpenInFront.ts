@@ -1,7 +1,7 @@
 import type { Command } from '@bemoje/cli/Command'
 
 /**
- * The command line with `open` in front, when it is for that command: it names no command of the CLI. With only
+ * The command line with `'open'` in front, when it is for that command: it names no command of the CLI. With only
  * options, one that does something of its own, as --help, stays with the CLI.
  */
 export function putOpenInFront(cli: Pick<Command, 'parseArgv'>, argv: readonly string[]): string[] {

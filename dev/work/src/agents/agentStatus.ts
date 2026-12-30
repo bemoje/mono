@@ -1,20 +1,9 @@
-/**
- * Which agents are running, and how each ended. Time decides it, here alone (`agentStateAt`), for the status, what
- * needs attention and the site:
- *
- * - An agent is running from its `agent-joined` until an `agent-reported` of it comes: its report.
- * - One with no report and no sign of life for `SILENT_END_MS` has ended without a report. Its sign of life is its row
- *   of the table `live` (../database/liveTable.ts), else its join. A new sign makes it running again.
- * - A sign of life well after its report is its own work again: it was sent on, and no event says so. Fallen silent
- *   again, it is reported again.
- */
 import type { WrittenEvent } from '../events/writtenEvent'
 import { minutesToMs } from '@bemoje/date/minutesToMs'
 
-/**
- * A sign of life this long after an agent's last report is its own work again: it was sent on (or woken by its own
- * background work) after it stopped. Less is the last tool call's hook landing after the report: they run async.
- */
+// A sign of life this long after an agent's last report is its own work again:
+// it was sent on (or woken by its own background work) after it stopped. Less
+// is the last tool call's hook landing after the report: they run async
 const RESUMED_AFTER_MS = minutesToMs(2)
 /**
  * An agent with no sign of life for this long is no longer running: a tool call lasts 10 minutes at most, and an agent
@@ -31,7 +20,7 @@ export type AgentStatus = {
   /** What it was sent to do: the description of its dispatch. */
   readonly what?: string
   readonly joinedAt: string
-  /** Its last sign of life (ISO): when its row of `live` was last written, else when it joined. */
+  /** Its last sign of life (ISO): when its activity was last written, else when it joined. */
   readonly lastSignAt: string
   /** Its worktree, from the main checkout, while that folder is there; none for one in the main checkout. */
   readonly worktree?: string
@@ -40,17 +29,25 @@ export type AgentStatus = {
   readonly did?: string
 }
 
-/** An agent's row of `live`, as `agentsOf` needs it: when it was written, and its worktree while it is there. */
+/** The last activity written of an agent, as its status needs it: when, and its worktree while it is there. */
 export type LastSignOfLife = (
   agent: string
 ) => (Pick<AgentStatus, 'worktree'> & { readonly at: string }) | undefined
 
 /**
- * The state of an agent at `now`: as the module's head says.
+ * The state of an agent at `now`. Time decides it, here alone:
  *
- * @param now - Milliseconds since 1970.
+ * - An agent is running from its join until a report of it comes.
+ * - One with no report and no sign of life for too long has ended without a
+ *   report. A new sign makes it running again.
+ * - A sign of life well after its report is its own work again: it was sent on,
+ *   and no event says so. Fallen silent again, it is reported again.
  */
-export function agentStateAt(agent: Pick<AgentStatus, 'lastSignAt' | 'reportedAt'>, now: number): AgentState {
+export function agentStateAt(
+  agent: Pick<AgentStatus, 'lastSignAt' | 'reportedAt'>,
+  /** Milliseconds since 1970. */
+  now: number
+): AgentState {
   const signMs = Date.parse(agent.lastSignAt)
   const isSilent = now - signMs > SILENT_END_MS
   if (agent.reportedAt === undefined) {
@@ -73,7 +70,8 @@ export function agentsOf(
     if (event.type !== 'agent-joined' || !event.agent || (event.work !== handle && event.task !== handle)) {
       return []
     }
-    // Anywhere in the events: a foreground agent's PostToolUse (agent-joined) comes after its SubagentStop
+    // Anywhere in the events: a foreground agent's join is recorded after its
+    // report, as the hook after the call runs later than the one at its stop
     const report = events.findLast((other) => {
       return other.type === 'agent-reported' && other.agent === event.agent
     })
@@ -92,7 +90,7 @@ export function agentsOf(
   })
 }
 
-/** No agent has a row of `live`: only the events say what each did. */
+// No agent has any activity written: only the events say what each did
 function noSignOfLife(): undefined {
   return
 }

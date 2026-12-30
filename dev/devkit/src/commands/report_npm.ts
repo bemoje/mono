@@ -15,9 +15,9 @@ type NpmStatus = 'same' | 'ahead' | 'behind' | 'not on npm'
 type NpmRow = { name: string; version: string; npm: string | undefined; status: NpmStatus }
 
 /**
- * `dk report npm`: prints each lib and app that is not private with its version here, the latest on npm
- * (`getPublishedVersion`), and whether they are the same, here is ahead or behind, or npm has no such package. With
- * `--json`, the rows. Exits with 1 when npm cannot be asked.
+ * `dk report npm`: prints each lib and app that is not private with its version here, the latest on npm, and whether
+ * they are the same, here is ahead or behind, or npm has no such package. With `--json`, the rows. Exits with 1 when npm
+ * cannot be asked.
  */
 export async function reportNpmAction({
   opts,

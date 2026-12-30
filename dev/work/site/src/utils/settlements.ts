@@ -1,4 +1,3 @@
-/** How a thing was settled and who recorded it, in the owner's words, and what became of an Inbox row. Pure. */
 import type { InboxRow } from './inboxRows'
 import type { InboxThing } from './inboxRows'
 import type { SiteFacts } from '../../../src/server/siteFacts'
@@ -23,7 +22,7 @@ export function settledHowWords(how: string): string {
   return SETTLED_HOW_WORDS[how] ?? how
 }
 
-/** Who recorded something, in words: `the lead`, `you`. */
+/** Who recorded something, in words: `the lead`, you. */
 export function whoWords(by: string): string {
   return WRITER_WORDS[by] ?? by
 }
@@ -44,7 +43,7 @@ export function goneWords(row: InboxRow, facts: SiteFacts): string {
   return `${row.label} is no longer open.`
 }
 
-/** The event that stands for a row, when one does: what a `settled` names. */
+// The event that stands for a row, when one does: what a settling names.
 function eventIdOf(thing: InboxThing): string | undefined {
   if (thing.kind === 'question') {
     return thing.question.asked.id

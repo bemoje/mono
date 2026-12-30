@@ -13,7 +13,7 @@ import { kindOf } from './internal/kindOf'
 import { onPair } from './internal/onPair'
 
 /**
- * A new collection of everything the mapper gives for each value: pairs for a Map and an object. A string that it gives is one value. For an array, a Map, a Set or a plain object, whose symbol keys are left out. `flatMap.iterable` and `flatMap.asyncIterable` take those, lazily, one value at a time.
+ * A new collection of everything the mapper gives for each value: pairs for a Map and an object. A string that it gives is one value. For an array, a Map, a Set or a plain object, whose symbol keys are left out. Its forms for an iterable and an async iterable are lazy, one value at a time.
  */
 export function flatMap<T>(collection: AnyOnly<T>, mapper: Callback): T
 export function flatMap<T, R>(

@@ -5,7 +5,7 @@ import { matMap } from './matMap'
 
 /**
  * A new square matrix with ones on the diagonal and zeros elsewhere.
- * @throws {RangeError} If `size` is not a positive integer.
+ * @throws A RangeError if `size` is not a positive integer.
  */
 export function matIdentity(size: number): Matrix {
   assertPositiveInteger(size, 'size')

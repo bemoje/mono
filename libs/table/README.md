@@ -9,16 +9,16 @@ Utilities for tables of data: rows of objects, 2D arrays and CSV.
 <!-- EXPORTS_START generated, overwritten -->
 
 - [**formatAsStringTable**](./src/formatAsStringTable.ts): Formats an array of objects into a string table with customizable column formatters.
-- [**objectsToTable**](./src/objectsToTable.ts): A table of the objects: the header row, then a row for each object. With no `headers`, the columns are the keys of the objects as first seen. A property that is missing or `undefined` gives `emptyCell`; `null` is kept.
-- [**parseCsvHeaderLine**](./src/parseCsvHeaderLine.ts): The column names of the header line of a CSV text, as `tableToCsv` writes it: a delimiter inside quotes is part of the name, and doubled quotes there are one quote. Whitespace around a name is left out, but not inside its quotes. A quote that is never closed is a character as any other.
+- [**objectsToTable**](./src/objectsToTable.ts): A table of the objects: the header row, then a row for each object.
+- [**parseCsvHeaderLine**](./src/parseCsvHeaderLine.ts): The column names of the header line of a CSV text: a delimiter inside quotes is part of the name, and doubled quotes there are one quote. Whitespace around a name is left out, but not inside its quotes. A quote that is never closed is a character as any other.
 - [**tableEachToString**](./src/tableEachToString.ts): A copy of a table with the text of each cell, `''` for `null` and `undefined`.
 - [**tableRemoveColumns**](./src/tableRemoveColumns.ts): A copy of a table without the columns of the given headers. The first row holds the headers, read as text. Every column of a header is removed, and a header that is not there is no error.
-- [**tableToCsv**](./src/tableToCsv.ts): The CSV text of a table: a line for each row, `null` and `undefined` as an empty cell. A cell that holds the delimiter, a quote or a line break is quoted, and its quotes are doubled, so that a CSV reader gives the text of each cell back. A byte order mark is not written. Excel needs one to read letters as `æ`: `'\uFEFF' + tableToCsv(table)`. For the same reason one that the first cell starts with is left as it is, and a CSV reader takes it for that of the file.
-- [**tableToObjects**](./src/tableToObjects.ts): An object for each row, by the headers. With no `headers`, the first row holds them, as in what `objectsToTable` gives. A header is always an own key, `__proto__` too, and of equal headers the last wins.
+- [**tableToCsv**](./src/tableToCsv.ts): The CSV text of a table: a line for each row, `null` and `undefined` as an empty cell. A cell that holds the delimiter, a quote or a line break is quoted, and its quotes are doubled, so that a CSV reader gives the text of each cell back. A byte order mark is not written. Excel needs one to read letters as æ: put `'\uFEFF'` in front. For the same reason one that the first cell starts with is left as it is, and a CSV reader takes it for that of the file.
+- [**tableToObjects**](./src/tableToObjects.ts): An object for each row, by the headers. With no headers given, the first row holds them. A header is always an own key, even `'__proto__'`, and of equal headers the last wins.
 
 Types:
 
-- [**FormatAsStringTableOptions**](./src/types/FormatAsStringTableOptions.ts): Options of formatAsStringTable: the rows, the formatters of named columns and a default formatter.
+- [**FormatAsStringTableOptions**](./src/types/FormatAsStringTableOptions.ts): The rows to write as a text table, the formatters of named columns and a default formatter.
 
 <!-- EXPORTS_END -->
 

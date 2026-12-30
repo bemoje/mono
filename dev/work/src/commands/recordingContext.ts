@@ -1,4 +1,3 @@
-/** Where a command runs: the main checkout, its events, and who records. */
 import type { RunGit } from '../git/runGit'
 import type { WrittenEvent } from '../events/writtenEvent'
 import { findMainCheckout } from '../git/mainCheckout'

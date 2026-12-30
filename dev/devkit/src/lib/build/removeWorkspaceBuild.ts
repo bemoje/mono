@@ -4,13 +4,13 @@ import { getRepoRootDirpath } from '../../repo/workspaces/getRepoRootDirpath'
 import upath from 'upath'
 
 /**
- * Removes the finished build of a workspace from .dist (`Workspace.distDir`), if there is one. A build does this
- * before it starts: when it fails, the build of the version before is then not left there to be published.
+ * Removes the finished build of a workspace, if there is one. A build does this before it starts: when it
+ * fails, the build of the version before is then not left there to be published.
  *
  * A removal that fails because a file is open elsewhere (on Windows: an editor, a virus scanner, the search indexer) is
  * tried again by node, `attempts` times in all, `waitMs` apart.
  *
- * @throws {Error} If the folder cannot be removed (rejects).
+ * @throws If the folder cannot be removed (rejects).
  */
 export async function removeWorkspaceBuild(
   workspace: Pick<Workspace, 'distDir'>,

@@ -4,13 +4,15 @@ import type { SyncOptions } from 'execa'
 const NAMES = ['stdin', 'stdout', 'stderr'] as const
 
 /**
- * Which streams of this process the child gets as its own (`'inherit'`, a file descriptor, `process.stdout`): its
- * `input` (stdin), its `output` (stdout or stderr), or an `other` entry of `stdio`, from fd 3 on. A list of more than
- * one value is piped by execa.
+ * Which streams of this process the child gets as its own (`'inherit'`, a file descriptor, `process.stdout`). A list
+ * of more than one value is piped by execa.
  */
 export function findWhichStreamsAreInherited(options: Options | SyncOptions): {
+  /** Its stdin. */
   input: boolean
+  /** Its stdout or stderr. */
   output: boolean
+  /** An entry of stdio from fd 3 on. */
   other: boolean
 } {
   const stdio: readonly unknown[] = Array.isArray(options.stdio) ? options.stdio : []

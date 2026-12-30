@@ -7,13 +7,14 @@ import { testFileOf } from './testFileOf'
 import upath from 'upath'
 
 /**
- * The files in src/types/ of a lib that have no test of their name in src/tests/, each with the test it lacks, as paths
- * from the root. Only a file with the test can tell: coverage does not see a type.
+ * The type files of a lib that have no test of their name among the tests of its types, each with the test it lacks, as
+ * paths from the root. Only a file with the test can tell: coverage does not see a type.
  */
 export function getUntestedTypes(workspace: Workspace): { file: string; test: string }[] {
   const typesDir = upath.join(workspace.srcDir, repo.workspace.types)
-  const testsDir = upath.join(workspace.srcDir, repo.workspace.tests)
-  const tests = new Set(fs.readdirSync(workspace.absolute(testsDir)))
+  const testsDir = upath.join(workspace.testsDir, repo.workspace.types)
+  const hasTests = fs.existsSync(workspace.absolute(testsDir))
+  const tests = new Set(hasTests ? fs.readdirSync(workspace.absolute(testsDir)) : [])
   return fs
     .readdirSync(workspace.absolute(typesDir))
     .filter((name) => {

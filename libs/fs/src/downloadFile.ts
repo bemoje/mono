@@ -10,7 +10,8 @@ import upath from 'upath'
  */
 export async function downloadFile(options: { url: string; filepath: string }): Promise<string | Error> {
   const { url, filepath } = options
-  // Not named after the file, so that it fits also where the file's name is as long as a name can be
+  // Not named after the file, so that it fits also where the file's name is as
+  // long as a name can be
   const partialFilepath = upath.join(upath.dirname(filepath), `${randomUUID()}.partial`)
   let response: Response | undefined
   try {
@@ -23,8 +24,9 @@ export async function downloadFile(options: { url: string; filepath: string }): 
     await fs.rename(partialFilepath, filepath)
     return filepath
   } catch (error) {
-    // What fails to clean up does not hide why the download failed: an errored body cannot be cancelled, and a path
-    // that no file can have cannot be removed
+    // What fails to clean up does not hide why the download failed: an errored
+    // body cannot be cancelled, and a path that no file can have cannot be
+    // removed
     await response?.body?.cancel().catch(ignore)
     await fs.remove(partialFilepath).catch(ignore)
     return toError(error)

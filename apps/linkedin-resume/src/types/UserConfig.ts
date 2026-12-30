@@ -15,7 +15,7 @@ export interface UserConfig {
   username: string
 
   /**
-   * Filepath where the generated PDF resume will be saved. Supports environment variables (e.g., $USERPROFILE) which will be expanded to their actual values. The directory will be created if it does not exist. Defaults to resume.pdf in the user's home folder.
+   * Filepath where the generated PDF resume will be saved. Supports environment variables (e.g., $USERPROFILE) which will be expanded to their actual values. The directory will be created if it does not exist. Defaults to a PDF named 'resume' in the user's home folder.
    */
   outpath: string
 
@@ -60,5 +60,5 @@ export interface UserConfigIgnore {
   recommendations?: true | EntryMatch<ResumeRecommendation>[]
 }
 
-/** The primitive values of an entry to match it by, no nested ones. */
+// An entry is matched by its primitive values, never by nested ones
 type EntryMatch<T> = Partial<ConditionalPick<T, JsonPrimitive | undefined>>

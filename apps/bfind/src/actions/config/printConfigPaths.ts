@@ -10,8 +10,7 @@ import { countOf } from '../../util/countOf'
 import fs from 'fs-extra'
 import upath from 'upath'
 
-/** What each path that bfind makes in the folder of the config is. */
-const DESCRIPTIONS: Record<string, string> = {
+const DESCRIPTIONS_OF_OWN_PATHS: Record<string, string> = {
   [CONFIG_FILEPATH]: 'the config: bfind config edit',
   [CONFIG_HISTORY_DIRPATH]: 'copies of earlier configs: bfind config history',
   [INDEX_DATA_DIRPATH]: `the index, a folder for each build: the newest ${INDEXES_KEPT} are kept`,
@@ -33,7 +32,7 @@ export function printConfigPaths(): void {
     ) + 3
   const descriptionWidth =
     Math.max(
-      ...Object.values(DESCRIPTIONS).map((description) => {
+      ...Object.values(DESCRIPTIONS_OF_OWN_PATHS).map((description) => {
         return description.length
       })
     ) + 2
@@ -41,22 +40,21 @@ export function printConfigPaths(): void {
   for (const filepath of filepaths) {
     const stat = fs.existsSync(filepath) ? fs.statSync(filepath) : undefined
     const name = `${upath.basename(filepath)}${stat?.isDirectory() ? '/' : ''}`.padEnd(nameWidth)
-    const description = (DESCRIPTIONS[filepath] ?? '').padEnd(descriptionWidth)
+    const description = (DESCRIPTIONS_OF_OWN_PATHS[filepath] ?? '').padEnd(descriptionWidth)
     const facts = stat ? `${sizeOf(filepath, stat)}, ${formatTime(stat.mtime)}` : 'not there'
     console.log(`  ${name}${description}${colors.dim(facts)}`)
   }
 }
 
-/** What is in the folder, and what bfind makes there also when it is not there, sorted. */
+// Also lists what bfind makes in the folder and is not there yet
 function listedFilepaths(): string[] {
   const names = fs.existsSync(APPDATA_DIRPATH) ? fs.readdirSync(APPDATA_DIRPATH) : []
   const present = names.map((name) => {
     return upath.join(APPDATA_DIRPATH, name)
   })
-  return [...new Set([...Object.keys(DESCRIPTIONS), ...present])].sort()
+  return [...new Set([...Object.keys(DESCRIPTIONS_OF_OWN_PATHS), ...present])].sort()
 }
 
-/** The size of a file, or of the files in a directory and below it, with how many they are. */
 function sizeOf(filepath: string, stat: fs.Stats): string {
   if (!stat.isDirectory()) {
     return formatBytes(stat.size)
@@ -79,7 +77,7 @@ function formatBytes(bytes: number): string {
     : `${(bytes / BYTES_PER_MB).toFixed(1)} MB`
 }
 
-/** A time as `2026-01-31 09:05`, in the time zone of the machine. */
+// As 2026-01-31 09:05, in the time zone of the machine
 function formatTime(date: Date): string {
   const pad = (n: number) => {
     return String(n).padStart(2, '0')

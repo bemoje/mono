@@ -1,7 +1,7 @@
 import type { PDFDocumentProxy } from 'unpdf/pdfjs'
 import type { PdfOptions } from '../types/PdfOptions'
 
-// VerbosityLevel.ERRORS of pdf.js: its warnings would go to the console
+// pdf.js would write its warnings to the console
 const ERRORS_ONLY = 0
 
 /** Opens a PDF file with pdf.js, which says what is wrong with one that it cannot open. */

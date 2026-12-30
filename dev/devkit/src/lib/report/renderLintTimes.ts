@@ -1,7 +1,7 @@
 import type { LintTimesReport } from './LintTimesReport'
 import { formatTableForTerminal } from '@bemoje/node/formatTableForTerminal'
 
-/** A rule is slow from this share of the time of all rules. */
+// A rule is slow from this share of the time of all rules
 const SLOW_SHARE = 0.01
 
 /** The text of the report: the totals, then the slow rules in a table, or every rule. */

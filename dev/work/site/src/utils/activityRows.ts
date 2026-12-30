@@ -1,17 +1,3 @@
-/**
- * Activity as rows: one line for each thing that happened, newest first, grouped by the owner's local day. Pure: the
- * same facts give the same rows, and every event of the data is behind exactly one row (the pane lists them).
- *
- * The folding rule:
- * - A `settled` event is no line: it joins the row of the event it names (a question and its answer, a put-off
- *   thing and what became of it), and so does a `question-reworded` that names a question by its number. The row
- *   stands at the time of the last of its events: an answer brings the question to the day it was answered on.
- * - An agent's run is one line from sent to reported: its `agent-dispatched`, `agent-joined` and every
- *   `agent-reported` (the hook's and the lead's), tied together as `agentRunsOf` says. The run stands at its first
- *   report, or at its dispatch while it is open.
- * - A commit is a line of its own, from the commits of the works and tasks.
- * - Every other event is one line. A type this file does not know is shown by its type, with its first field.
- */
 import type { SiteCommit } from '../../../src/server/siteFacts'
 import type { SiteEvent } from '../../../src/server/siteFacts'
 import type { SiteEventOf } from '../../../src/server/siteFacts'
@@ -35,7 +21,7 @@ import { getOrCreate } from '@bemoje/object/getOrCreate'
 
 export type ActivityKind = 'question' | 'decision' | 'agent' | 'commit' | 'law' | 'note' | 'other'
 
-/** An agent's run: sent, joined, reported. */
+// An agent's run: sent, joined, reported.
 type AgentRun = {
   readonly role: string
   /** The agent's ID; none for one that never joined. */
@@ -45,13 +31,16 @@ type AgentRun = {
 }
 
 export type ActivityRow = {
-  /** What the address and the aria ids go by, and `y` copies: the id of its first event, or a commit's hash. */
+  /**
+   * What the address and the aria ids go by, and the copy key copies: the id of its first event, or a commit's
+   * hash.
+   */
   readonly name: string
   readonly kind: ActivityKind
   readonly tone: Tone
   readonly mark: Mark | ''
   readonly pill: string
-  /** Bold, or a hash in mono, before the text: `Q21`, `LAW-5`, `builder`, `a3f9c21`. */
+  /** Bold, or a hash in mono, before the text: Q21, `LAW-5`, builder, a hash. */
   readonly lead?: string
   readonly isLeadMono: boolean
   readonly text: string
@@ -64,7 +53,7 @@ export type ActivityRow = {
   /** The name of its work or task, `w-12`, `t-3`, or none. */
   readonly workName: WorkOrTaskName | ''
   readonly at: string
-  /** `at` in milliseconds since the epoch: what the rows are sorted by. */
+  /** The time in milliseconds since the epoch: what the rows are sorted by. */
   readonly atMs: number
   /** Its local day, `2026-12-13`: what it is grouped under. */
   readonly day: string
@@ -190,7 +179,8 @@ function workTitle(handle: string | undefined, facts: SiteFacts): string {
   return workOrTaskOfHandle(facts, handle)?.title ?? handle ?? ''
 }
 
-/** The first field of a type the table names, for a type this file does not know. */
+// The first field of a type the table names, for a type this file does not
+// know.
 function firstFieldOf(event: SiteEvent, facts: SiteFacts): string {
   const names = Object.keys(facts.eventFields[event.type] ?? {})
   const fields = fieldsOfEvent(event)
@@ -200,9 +190,10 @@ function firstFieldOf(event: SiteEvent, facts: SiteFacts): string {
   return name ? textOfValue(fields[name]) : event.type
 }
 
-/** An event's fields by name, for reading a field the table names. */
+// An event's fields by name, for reading a field the table names.
 function fieldsOfEvent(event: SiteEvent): Readonly<Record<string, unknown>> {
-  // The cast holds because an event is a plain object of fields: JSON from the server
+  // The cast holds because an event is a plain object of fields: JSON from the
+  // server
   return event as unknown as Readonly<Record<string, unknown>>
 }
 
@@ -311,7 +302,7 @@ function lookOfEvent(event: SiteEvent, facts: SiteFacts): ActivityLook {
       return otherLook('settled', `${settledHowWords(event.how)}${event.answer ? `: ${event.answer}` : ''}`)
     }
     default: {
-      // A question (`foldedEventRow` gives it to questionLook), or a type a newer server records
+      // A question (its look is made apart), or a type a newer server records
       return otherLook(event.type, firstFieldOf(event, facts))
     }
   }
@@ -327,7 +318,8 @@ function searchTextOf(parts: readonly unknown[]): string {
     .slice(0, SEARCH_TEXT_MAX_LENGTH)
 }
 
-/** What a row is made of besides its look: its name, its time, its work, and the events, commit or run behind it. */
+// What a row is made of besides its look: its name, its time, its work, and the
+// events, commit or run behind it.
 type RowSource = {
   readonly name: string
   readonly at: string
@@ -406,7 +398,8 @@ function runRow(run: RunEvents): ActivityRow {
     reports.findLast((report) => {
       return report.by === 'lead'
     }) ?? ended
-  // A foreground agent's join comes after its report: it says nothing of when the agent began
+  // A foreground agent's join comes after its report: it says nothing of when
+  // the agent began
   const began = dispatched?.at ?? (joined && (!ended || joined.at <= ended.at) ? joined.at : undefined)
   const sentAt = began ?? first?.at ?? ''
   const what = joined?.what ?? dispatched?.what ?? ''
@@ -441,7 +434,8 @@ function runRow(run: RunEvents): ActivityRow {
   })
 }
 
-/** When a run ran: from when it began to its report, or when it reported, or when it was sent while it is open. */
+// When a run ran: from when it began to its report, or when it reported, or
+// when it was sent while it is open.
 function runTimeText(times: {
   readonly began?: string
   readonly endedAt?: string
@@ -460,12 +454,11 @@ function runTimeText(times: {
 /**
  * A row as it reads now: an open run is running, or ended without a report at its last sign (its activity's time, else
  * when it was sent). As it was made while the facts are not there yet.
- *
- * @param now - Milliseconds since the epoch.
  */
 export function rowAsNow(
   row: ActivityRow,
   facts: SiteFacts | undefined,
+  /** Milliseconds since the epoch. */
   now: number
 ): { readonly tone: Tone; readonly text: string } {
   const { run } = row
@@ -481,13 +474,15 @@ export function rowAsNow(
     : { tone: row.tone, text: `sent ${clockTime(run.sentAt)}, running` }
 }
 
-/** The key a question is found by, small: `q12`; none for another event, or a question with no number. */
+// The key a question is found by, small: q12; none for another event, or a
+// question with no number.
 function questionKey(event: SiteEvent): string | undefined {
   const isQuestion = event.type === 'awaiting-owner' || event.type === 'law-proposal'
   return isQuestion && event.q !== undefined ? `q${event.q}` : undefined
 }
 
-/** The key of the question a rewording names, as `questionKey` writes it: its `of`, small. */
+// The key of the question a rewording names, written as a question's own key
+// is.
 function rewordedTargetKey(event: SiteEventOf<'question-reworded'>): string {
   return event.of.trim().toLowerCase()
 }
@@ -508,7 +503,20 @@ function foldedEventRow(
   })
 }
 
-/** Every thing that happened, newest first; a stable order when two share a time. */
+/**
+ * Every thing that happened, newest first, for the pane to group by the owner's local day; a stable order when two
+ * share a time. The same facts give the same rows, and every event of the data is behind exactly one row.
+ * The folding rule:
+ * - An event that settles another is no line: it joins the row of the event it names (a question and its answer, a
+ *   put-off thing and what became of it), and so does a `question-reworded` that names a question by its number.
+ *   The row stands at the time of the last of its events: an answer brings the question to the day it was answered
+ *   on.
+ * - An agent's run is one line from sent to reported: its `agent-dispatched`, `agent-joined` and every
+ *   `agent-reported` (the hook's and the lead's), tied together as one run. The run stands at its first report, or
+ *   at its dispatch while it is open.
+ * - A commit is a line of its own, from the commits of the works and tasks.
+ * - Every other event is one line. A type the site does not know is shown by its type, with its first field.
+ */
 export function activityRows(facts: SiteFacts): ActivityRow[] {
   const { events } = facts
   const index = indexEvents(events)
@@ -539,7 +547,8 @@ export function activityRows(facts: SiteFacts): ActivityRow[] {
   })
 }
 
-/** The events by id, each `settled` by the event it settles, each question by its key, and the rewordings of each. */
+// The events by id, each settling event by the one it settles, each question by
+// its key, and the rewordings of each.
 function indexEvents(events: readonly SiteEvent[]): {
   readonly byId: ReadonlyMap<string, SiteEvent>
   readonly settledOf: ReadonlyMap<string, SettledEvent>

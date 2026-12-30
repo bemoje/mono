@@ -1,4 +1,3 @@
-/** The commands of a task: open it, and its names. Its close is a work's (./closeCommands.ts). */
 import type { NewEvent } from '../events/writtenEvent'
 import type { RecordingContext } from './recordingContext'
 import type { Task } from '../tasks/tasks'
@@ -11,10 +10,10 @@ import { tasksOf } from '../tasks/tasks'
 import { titleSlug } from '../works/workNames'
 
 /**
- * Opens a task: takes its number, records `task-opened` with the events `alongside` makes of its handle, in one write,
- * and makes its folder. Gives the task.
+ * Opens a task: takes its number, records its opening together with the events asked for alongside, made of its
+ * handle, in one write, and makes its folder. Gives the task.
  *
- * @throws {Error} When its title names nothing, or an event is of the wrong shape: none is written then.
+ * @throws When its title names nothing, or an event is of the wrong shape: none is written then.
  */
 export function openTask(
   context: RecordingContext,
@@ -33,7 +32,7 @@ export function openTask(
   return task
 }
 
-/** A task with all its names, as the lines `task`, `close` and `find` print. */
+/** The lines that show a task with all its names. */
 export function taskNameLines(task: Task): string[] {
   return [
     `${task.handle}: ${task.title}${task.closed ? ` (closed: ${task.closed.outcome})` : ''}`,

@@ -7,17 +7,16 @@ import { toTimeoutMs } from './internal/toTimeoutMs'
 
 /**
  * Decorator to memoize an async method. Uses memoizee library, so if params are objects, the decorator needs a normalizer function.
- * @param maxAge In ms or as a text ('10 min'), from 1 ms to 2147483647 ms (24.8 days). Left out, a value is kept.
  * @throws a RangeError for any other `maxAge`
  */
 export function memoizeAsync(
+  /** In ms or as a text ('10 min'), from 1 ms to 2147483647 ms (24.8 days). Left out, a value is kept. */
   maxAge?: number | string
 ): (target: object, key: string, descriptor: PropertyDescriptor) => PropertyDescriptor
 
 /**
  * Decorator to memoize an async method.
- * @param options The options for memoization.
- * @throws a RangeError for a `maxAge` that is not from 1 ms to 2147483647 ms (24.8 days)
+ * @throws a RangeError for a maximum age that is not from 1 ms to 2147483647 ms (24.8 days)
  */
 export function memoizeAsync(
   options: MemoizeAsyncOptions

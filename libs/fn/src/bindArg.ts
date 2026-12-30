@@ -16,6 +16,7 @@ export function bindArg<
   boundArgIndex: IsUnion<Index> extends true ? never : Index,
   boundArgValue: Parameters<T>[Index]
 ): RemoveArgument<T, Index> {
-  // The parameters hold the value to the index: TypeScript types a computed key as any number
+  // The parameters hold the value to the index: TypeScript types a computed key
+  // as any number
   return bindArgs<T, Index>(fn, { [boundArgIndex]: boundArgValue } as Parameters<typeof bindArgs<T, Index>>[1])
 }

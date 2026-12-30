@@ -1,7 +1,3 @@
-/**
- * The law book as rows of a table: each law, standing or repealed, and each law proposal still open as a row of its
- * own. The one in doubt (or broken) comes first. Pure: the same facts give the same rows.
- */
 import type { SiteEventOf } from '../../../src/server/siteFacts'
 import type { SiteFacts } from '../../../src/server/siteFacts'
 import type { SiteLaw } from '../../../src/server/siteFacts'
@@ -13,13 +9,13 @@ import { questionRowName } from './questionNames'
 type LawGroup = 'needs' | 'standing' | 'proposed' | 'repealed'
 export type LawProposal = SiteEventOf<'law-proposal'>
 
-/** A pill of a row: what it says and how it is drawn. */
+// A pill of a row: what it says and how it is drawn.
 type LawPill = { readonly text: string; readonly tone: Tone; readonly isDot: boolean }
 
 export type LawRow = {
-  /** What the address goes by: `LAW-5`, or the proposal's `Q19`. */
+  /** What the address goes by: `LAW-5`, or the proposal's Q19. */
   readonly name: string
-  /** What the first column says, and `y` copies. */
+  /** What the first column says, and the copy key copies. */
   readonly label: string
   readonly group: LawGroup
   readonly severity: LawPill
@@ -93,7 +89,7 @@ function openPills(law: SiteLaw): LawPill[] {
   })
 }
 
-/** The day as the table writes it: without the year when it is this year's. */
+// The day as the table writes it: without the year when it is this year's.
 function madeDayText(made: string, year: number): string {
   return made.startsWith(`${year}-`) ? made.slice(MONTH_DAY_FROM) : made
 }
@@ -116,7 +112,8 @@ function lawRow(law: SiteLaw, year: number): LawRow {
   }
 }
 
-/** What the first column says of a proposal of a new law: it has no number until it is made. */
+// What the first column says of a proposal of a new law: it has no number until
+// it is made.
 const NEW_LAW_LABEL = 'new'
 
 function proposalRow(event: LawProposal, facts: SiteFacts): LawRow {

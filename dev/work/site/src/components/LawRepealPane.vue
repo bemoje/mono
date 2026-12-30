@@ -17,10 +17,8 @@ import { closeFormAndShowLaw } from '../stores/lawFormState'
 import { useDraftText } from '../composables/useDraftText'
 import { useTemplateRef } from 'vue'
 
-/**
- * Repealing a law, asking why: Shift R puts this in front and sends nothing. The law stays in the book as history,
- * so its number is never given to another. The reason is kept as a draft while it is typed.
- */
+// The law stays in the book as history, so its number is never given to
+// another. The reason is kept as a draft while it is typed.
 const props = defineProps<{ form: Extract<LawPaneForm, { kind: 'repeal' }> }>()
 
 const whyField = useTemplateRef<HTMLTextAreaElement>('whyField')
@@ -47,7 +45,8 @@ function isRepealed(law: SiteLaw): boolean {
   return Boolean(law.repealed)
 }
 
-/** A proposal's form, shown as the owner moves through the list, leaves the focus there. */
+// A proposal's form, shown as the owner moves through the list, leaves the
+// focus there.
 onMounted(() => {
   if (!props.form.from || !isListFocused()) {
     whyField.value?.focus()

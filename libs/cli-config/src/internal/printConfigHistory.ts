@@ -15,13 +15,15 @@ export function printConfigHistory(
   logger: ConsoleLike
 ): void {
   try {
-    // A change made by hand is kept as a copy when the config is loaded, which also writes a config that is not there
+    // A change made by hand is kept as a copy when the config is loaded, which
+    // also writes a config that is not there
     configFile.load()
   } catch {
     // Not valid: it is not kept, and a copy is what to restore
   }
   const filepaths = history.filepaths()
-  // Not there when it could not be written: its schema has a setting without a default
+  // Not there when it could not be written: its schema has a setting without a
+  // default
   const current = fs.existsSync(configFile.filepath) ? fs.readFileSync(configFile.filepath, 'utf8') : undefined
   logger.log(
     [

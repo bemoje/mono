@@ -4,18 +4,18 @@ import type { ReportedTests } from './ReportedTests'
 import { formatTagQuery } from '@bemoje/tags/formatTagQuery'
 import { renderColumns } from './renderColumns'
 
-/** Whether the files are listed, or only counted. */
+// Whether the files are listed, or only counted
 type ListOptions = { readonly isListed: boolean }
 
 /**
- * The text of a report of the repo (`createRepoReport`): what repo.config.ts declares, what follows from it, and the
- * files of each tool. The files are counted, or listed with `isListed`.
+ * The text of a report of the repo: what its config declares, what follows from it, and the files of each tool. The
+ * files are counted, or listed when the options say so.
  */
 export function renderRepoReport(report: RepoReport, options: ListOptions): string {
   return [...declared(report, options), '', ...derived(report), '', ...ofTools(report, options)].join('\n')
 }
 
-/** What repo.config.ts declares, and what devkit provides. */
+// What the config of the repo declares, and what devkit provides
 function declared({ root, tags, placeholders }: RepoReport, { isListed }: ListOptions): string[] {
   const tagRows = (isProvided: boolean) => {
     const of = tags.filter((tag) => {
@@ -62,7 +62,7 @@ function declared({ root, tags, placeholders }: RepoReport, { isListed }: ListOp
   ]
 }
 
-/** What follows from what repo.config.ts declares. */
+// What follows from what the config of the repo declares
 function derived({ untagged, workspaces, testReads }: RepoReport): string[] {
   return [
     `Files that git holds and no tag takes: ${untagged.length}`,
@@ -79,7 +79,8 @@ function derived({ untagged, workspaces, testReads }: RepoReport): string[] {
   ]
 }
 
-/** The files of each tool and those that decide the result of the tests: their numbers, or the lists. */
+// The files of each tool and those that decide the result of the tests: their
+// numbers, or the lists
 function ofTools({ tools }: RepoReport, { isListed }: ListOptions): string[] {
   if (!isListed) {
     return [
@@ -109,7 +110,7 @@ function ofTools({ tools }: RepoReport, { isListed }: ListOptions): string[] {
   ]
 }
 
-/** The files that decide the result of a tool: their number and the list. */
+// The files that decide the result of a tool: their number and the list
 function decidingFiles(name: string, { globs, config }: ReportedTests): string[] {
   return [
     `${name}: ${count(config.length, 'file')} ${config.length === 1 ? 'decides' : 'decide'} its result, from ${globs.config.join(' ')}`,
@@ -119,7 +120,7 @@ function decidingFiles(name: string, { globs, config }: ReportedTests): string[]
   ]
 }
 
-/** `1 line`, `2 lines`. */
+// `1 line`, `2 lines`
 function count(n: number, noun: string): string {
   return `${n} ${noun}${n === 1 ? '' : 's'}`
 }

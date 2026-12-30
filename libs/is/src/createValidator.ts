@@ -1,30 +1,11 @@
 import type { IsAny } from 'type-fest'
+import type * as example from '../examples/createValidator.example'
 
 /**
  * A function of the predicate's name and input that tells whether the input is valid, and has the validator methods.
  * The predicate is not changed.
  *
- * @example
- * const isString = createValidator(function isString(input) {
- *   return typeof input === 'string'
- * })
- *
- * const str = 'bob'
- * console.log({ input: str })
- * console.log('isString(str):', isString(str))
- * console.log('isString.valid(str):', isString.valid(str))
- * console.log('isString.guard(str):', isString.guard(str))
- * console.log('isString.error(str):', isString.error(str))
- * console.log('isString.ensure(str):', isString.ensure(str))
- * console.log()
- *
- * const int = 23
- * console.log({ input: int })
- * console.log('isString(int):', isString(int))
- * console.log('isString.valid(int):', isString.valid(int))
- * console.log('isString.guard(int):', isString.guard(int))
- * console.log('isString.error(int):', isString.error(int))
- * console.log('isString.ensure(int):', isString.ensure(int))
+ * @see {@link example}
  */
 export function createValidator<
   // any: a predicate written with no type for its input takes anything
@@ -63,14 +44,15 @@ function textOf(input: unknown): string {
     : String(input).slice(0, 15)
 }
 
-/** The type of the input of a predicate: `unknown` where it is written with no type. */
+// The type of the input of a predicate: `unknown` where it is written with no
+// type.
 type InputOf<P> = P extends (input: infer Input) => boolean ? (IsAny<Input> extends true ? unknown : Input) : never
 
-/**
- * What `ensure` returns for an input of the type given: `never` where the guard leaves nothing of it, else that type
- * narrowed to what the predicate guards. A guard with a type parameter is read at its widest input, as TypeScript
- * cannot apply the type of a function to one type. No guard: the type given.
- */
+// What a checked input is typed as, for an input of the type given: `never`
+// where the guard leaves nothing of it, else that type narrowed to what the
+// predicate guards. A guard with a type parameter is read at its widest input,
+// as TypeScript cannot apply the type of a function to one type. No guard: the
+// type given.
 type Ensured<P, Given> = P extends (input: Given) => input is never
   ? never
   : // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -78,10 +60,9 @@ type Ensured<P, Given> = P extends (input: Given) => input is never
     ? Given & Guarded
     : Given
 
-/**
- * The methods of a validator. Never constructed, as constructing a Function compiles code from text, which a
- * Content-Security-Policy forbids: `createValidator` gives its function this prototype.
- */
+// The methods of a validator. Never constructed, as constructing a Function
+// compiles code from text, which a Content-Security-Policy forbids: the
+// validator function is given this prototype.
 class Valid<P> extends Function {
   declare private readonly message: (input: InputOf<P>) => { expected: string; got: string }
 
@@ -100,9 +81,8 @@ class Valid<P> extends Function {
   }
 
   /**
-   * The TypeError that says what was expected and what was got, or `undefined` for a valid input.
-   *
-   * @param isValid Whether the input is valid, when that is known: the input is then not checked.
+   * The TypeError that says what was expected and what was got, or `undefined` for a valid input. When `isValid` is
+   * given, it is taken as the result and the input is not checked.
    */
   error<IsValid extends boolean>(
     input: InputOf<P>,
@@ -124,7 +104,8 @@ class Valid<P> extends Function {
   }
 
   /**
-   * The input, typed as the predicate guards it, when it is valid. Throws the TypeError of `error` otherwise.
+   * The input, typed as the predicate guards it, when it is valid. Throws a TypeError that says what was expected and
+   * got otherwise.
    */
   ensure<Given extends InputOf<P>>(input: Given): Ensured<P, Given> {
     if (!this(input)) {

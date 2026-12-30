@@ -1,7 +1,3 @@
-/**
- * The names of a work or a task as the site writes them: `w-12`, `t-3`, made of its number; read back from its name or
- * from its handle (`w-12-search-index`). And a commit's short sha.
- */
 import type { SiteFacts } from '../../../src/server/siteFacts'
 import type { SiteWorkOrTask } from '../../../src/server/siteFacts'
 import { SHORT_SHA_LENGTH } from '../../../src/works/commits'
@@ -15,11 +11,9 @@ export type TaskName = `t-${number}`
 /** The name of a work or a task. */
 export type WorkOrTaskName = WorkName | TaskName
 
-/** A work's name: `w-` and a number of at most six digits. */
 const WORK_NAME_PATTERN = /^w-[1-9]\d{0,5}$/
-/** A task's name: `t-` and a number of at most six digits. */
 const TASK_NAME_PATTERN = /^t-[1-9]\d{0,5}$/
-/** A name, or a handle: the name and the words of its title (as `src/works/workNames.ts` makes it). */
+// A name, or a handle: the name and the words of its title.
 const NAME_OR_HANDLE_PATTERN = /^([wt]-[1-9]\d*)(?:-[a-z0-9]+)*$/
 
 /** The name of a work or a task: `w-12`, `t-3`. */
@@ -27,7 +21,7 @@ export function workOrTaskNameOf(item: Pick<SiteWorkOrTask, 'kind' | 'number'>):
   return item.kind === 'task' ? taskNameOf(item) : `w-${item.number}`
 }
 
-/** The name of a task: `t-3`. */
+// The name of a task: `t-3`.
 function taskNameOf(task: Pick<SiteWorkOrTask, 'number'>): TaskName {
   return `t-${task.number}`
 }

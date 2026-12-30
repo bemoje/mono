@@ -71,10 +71,10 @@ const GROUPS: readonly Group[] = [
 ]
 
 /**
- * The outdated dependencies of every workspace (`getOutdatedDependencies`) as lines to print, one row a package, in two
- * groups: in range, and beyond the range, and a third, held: those with a version that is not offered, with why. A
- * package with a step of each kind is in both. Beyond the range, the version to raise to is shown: `highestAllowed`
- * when `latest` is held, with why the newer ones are.
+ * The outdated dependencies of every workspace as lines to print, one row a package, in two groups: in range, and beyond
+ * the range, and a third, held: those with a version that is not offered, with why. A package with a step of each kind
+ * is in both. Beyond the range, the version to raise to is shown: the highest one allowed when the newest is held, with
+ * why the newer ones are.
  */
 export function renderOutdatedDependencies({ ageGateMinutes, dependencies }: OutdatedDependencies): string[] {
   return [

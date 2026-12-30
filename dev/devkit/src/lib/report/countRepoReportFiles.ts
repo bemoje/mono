@@ -3,7 +3,7 @@ import type { ReportedFiles } from './ReportedFiles'
 import type { ReportedTag } from './ReportedTag'
 import { map } from '@bemoje/iter/map'
 
-/** A report of the repo (`createRepoReport`) with the number of files in place of each list of files. */
+/** A report of the repo with the number of files in place of each list of files. */
 export function countRepoReportFiles(report: RepoReport): Omit<RepoReport, 'tags' | 'tools'> & {
   tags: (Omit<ReportedTag, 'files'> & { files: number })[]
   tools: Record<string, Pick<ReportedFiles, 'query' | 'globs'> & { files: number; config?: number }>

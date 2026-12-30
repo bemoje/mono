@@ -5,15 +5,14 @@ import { callPowerShell } from './internal/callPowerShell'
 import { startChildAsRunDoes } from './internal/startChildAsRunDoes'
 
 /**
- * Starts PowerShell 7 code, strict (errors and failing programs stop it), output in UTF-8, with `args` as `$args`, as
- * `runProgram` starts a program.
+ * Starts PowerShell 7 code, strict (errors and failing programs stop it), output in UTF-8, with `args` as its
+ * arguments (`$args[0]` on), as run starts any program.
  *
- * @example
- * await runPwshCommand('(Get-ChildItem $args[0]).Count', ['my dir'])
- * @throws {Error} Before the start, if pwsh is not on the PATH.
+ * @throws Before the start, if pwsh is not on the PATH.
  */
 export function runPwshCommand(code: string, args?: readonly string[]): ResultPromise<ExecaOptionsOfRun<{}>>
-// Without a default for the options, so that a callback in them (`onLine`, `verbose`, a transform) is typed by them
+// No default for the options, so that a callback in them, such as a line
+// listener or a transform, is typed by them
 export function runPwshCommand<OptionsType extends RunPwshCommandOptions>(
   code: string,
   args?: readonly string[],

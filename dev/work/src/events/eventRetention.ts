@@ -2,13 +2,12 @@ import type { WrittenEvent } from './writtenEvent'
 import type { EventType } from './writtenEvent'
 import { daysToMs } from '@bemoje/date/daysToMs'
 
-/** What is over for longer than this is left out. */
+// What is over for longer than this is left out
 const KEPT_AFTER_OVER_MS = daysToMs(7)
 
-/**
- * What the hooks record of a session and of an agent, and the gates of their passing: of use while it is new, and with
- * no work or task nothing ever closes it.
- */
+// What the hooks record of a session and of an agent, and the gates of their
+// passing: of use while it is new, and with no work or task nothing ever closes
+// it
 const HOOK_RECORD_TYPES: ReadonlySet<EventType> = new Set([
   'session-started',
   'agent-dispatched',
@@ -25,10 +24,12 @@ const HOOK_RECORD_TYPES: ReadonlySet<EventType> = new Set([
  * - of the events that name neither (nothing closes them): what the hooks record once it is that old, and a thing
  *   settled that long ago with its settling. A `gate-passed` names no work, so it stays while a work or task opened
  *   before it is still open: it may be of that one.
- *
- * @param now - Milliseconds since 1970.
  */
-export function withoutLongClosed(events: readonly WrittenEvent[], now: number): WrittenEvent[] {
+export function withoutLongClosed(
+  events: readonly WrittenEvent[],
+  /** Milliseconds since 1970. */
+  now: number
+): WrittenEvent[] {
   const isOlderThanAWeek = (event: WrittenEvent) => {
     return now - Date.parse(event.at) > KEPT_AFTER_OVER_MS
   }
@@ -61,12 +62,12 @@ export function withoutLongClosed(events: readonly WrittenEvent[], now: number):
   })
 }
 
-/** The handle of the work or task an event is of; none of an event of neither. */
+// The handle of the work or task an event is of; none of an event of neither
 function ownerOf(event: WrittenEvent | undefined): string | undefined {
   return event?.work ?? event?.task
 }
 
-/** When the works and tasks not closed were opened, in milliseconds since 1970. */
+// When the works and tasks not closed were opened, in milliseconds since 1970
 function openedTimesOfOpen(events: readonly WrittenEvent[]): number[] {
   const closedOwners = new Set(
     events.flatMap((event) => {
@@ -81,7 +82,7 @@ function openedTimesOfOpen(events: readonly WrittenEvent[]): number[] {
   })
 }
 
-/** The handles of the works and tasks closed long ago. */
+// The handles of the works and tasks closed long ago
 function closedLongAgo(
   events: readonly WrittenEvent[],
   isOlderThanAWeek: (event: WrittenEvent) => boolean
@@ -95,7 +96,8 @@ function closedLongAgo(
   )
 }
 
-/** The ids of what was settled long ago and of its settling: they go together, when neither names a work or task. */
+// The ids of what was settled long ago and of its settling: they go together,
+// when neither names a work or task
 function idsSettledLongAgo(
   events: readonly WrittenEvent[],
   context: {

@@ -5,17 +5,15 @@ import { readEvents } from '../database/eventsTable'
 import { shortenedText } from '../shortenedText'
 import { takeOwnerEventsUntold } from '../database/toldTable'
 
-/** The longest a text of an event is in a line of news. */
+// The longest a text of an event is in a line of news
 const SUMMARY_MAX_LENGTH = 80
-/** The most lines of news a session is told at once. */
+// The most lines of news a session is told at once
 const MAX_NEWS_LINES = 20
 
-/** A text in one line, shortened to `SUMMARY_MAX_LENGTH`. */
 function shortened(text: string): string {
   return shortenedText(text.replaceAll(/\s+/g, ' ').trim(), SUMMARY_MAX_LENGTH)
 }
 
-/** What a thing to settle is, in short. */
 function matterSummary(event: WrittenEvent, events: readonly WrittenEvent[]): string {
   switch (event.type) {
     case 'awaiting-owner':
@@ -92,8 +90,8 @@ function ownerDoingLine(event: WrittenEvent, events: readonly WrittenEvent[]): s
 
 /**
  * What the owner did on the site that this session has not been told: one line each, with the words to put in front,
- * or nothing. Told once: the session is marked as told (`takeOwnerEventsUntold`). Every event is read only when there
- * is news, to name what the owner's events refer to.
+ * or nothing. Told once: the session is marked as told. Every event is read only when there is news, to name what the
+ * owner's events refer to.
  */
 export function takeOwnerNews(mainCheckout: string, sessionId: string): string {
   const untold = takeOwnerEventsUntold(mainCheckout, sessionId)

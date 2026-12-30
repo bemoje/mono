@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { hrefOf } from '../stores/placeState'
 
-/** What a yes to a law proposal does, and where its law is made: `name` is the proposal's row (`Q19`). */
-defineProps<{ name: string }>()
+defineProps<{
+  /** The proposal's row, as Q19. */
+  name: string
+}>()
 </script>
 
 <template>

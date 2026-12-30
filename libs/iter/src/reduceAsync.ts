@@ -8,7 +8,7 @@ import { reduceIterableAsync } from './core/reduceIterableAsync'
 import { reduceWithAsync } from './internal/reduceWithAsync'
 
 /**
- * Reduces to one value with an awaited reducer, one step after another. For an array, a Map, a Set or a plain object. `reduceAsync.iterable` takes that.
+ * Reduces to one value with an awaited reducer, one step after another. For an array, a Map, a Set or a plain object. It has a form for an iterable.
  */
 export function reduceAsync<T>(collection: AnyOnly<T>, reducer: Callback): Promise<T>
 export function reduceAsync<T, R>(

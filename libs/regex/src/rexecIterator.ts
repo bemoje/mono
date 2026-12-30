@@ -1,12 +1,10 @@
 import { lineColumnFinder } from './internal/lineColumnFinder'
 
-// The key under which node's inspect (console.log) looks for a method that says how to show an object. It is the same
-// symbol as `inspect.custom` of node's util module, which is not imported, so that this also loads outside node.
+// The key under which node's inspect (console.log) looks for a method that says
+// how to show an object. Node's util module has the same symbol, but is not
+// imported, so that this also loads outside node.
 const INSPECT: unique symbol = Symbol.for('nodejs.util.inspect.custom')
 
-/**
- * Represents a capturing group within a regular expression match.
- */
 class RegexGroup {
   constructor(
     protected getString: () => string,
@@ -15,23 +13,17 @@ class RegexGroup {
     public lastIndex: number
   ) {}
 
-  /**
-   * The location of the start of the match in terms of line and column. It is looked up when it is read.
-   */
+  /** The location of the start of the match in terms of line and column. It is looked up when it is read. */
   get location(): { line: number; column: number } {
     return this.findLineColumn(this.index)
   }
 
-  /**
-   * The location of the end of the match in terms of line and column. It is looked up when it is read.
-   */
+  /** The location of the end of the match in terms of line and column. It is looked up when it is read. */
   get lastLocation(): { line: number; column: number } {
     return this.findLineColumn(this.lastIndex)
   }
 
-  /**
-   * The substring of the original string that this group matches.
-   */
+  /** The substring of the original string that this group matches. */
   get match(): string {
     return this.getString().slice(this.index, this.lastIndex)
   }
@@ -51,13 +43,8 @@ class RegexGroup {
   }
 }
 
-/**
- * Represents a full match of a regular expression, including its capturing groups.
- */
 class RexecMatch<GroupNames extends string = string> extends RegexGroup {
-  /**
-   * The capturing groups of the match, keyed by their names.
-   */
+  /** The capturing groups of the match, keyed by their names. */
   public groups: Record<GroupNames, RegexGroup | undefined>
 
   constructor(
@@ -90,8 +77,9 @@ export function* rexecIterator<GroupNames extends string = string>(
   regex: RegExp,
   string: string
 ): Generator<RexecMatch<GroupNames>> {
-  // A regex of its own, with the g flag to find every match and the d flag to get where each group is. The given
-  // regex may have either already, and a flag given twice is an error.
+  // A regex of its own, with the g flag to find every match and the d flag to
+  // get where each group is. The given regex may have either already, and a
+  // flag given twice is an error.
   const clone = new RegExp(regex.source, [...new Set(`${regex.flags}gd`)].join(''))
   const getString = () => {
     return string
@@ -102,8 +90,9 @@ export function* rexecIterator<GroupNames extends string = string>(
   while ((match = clone.exec(string)) !== null) {
     yield new RexecMatch<GroupNames>(getString, findLineColumn, match, clone)
 
-    // After a match that is empty, exec would find it again at the same place, forever: step past it, a whole
-    // character with the u or v flag, as matchAll does
+    // After a match that is empty, exec would find it again at the same place,
+    // forever: step past it, a whole character with the u or v flag, as the
+    // built-in iteration over all matches does
     if (match[0] === '') {
       const wholeCharacters = clone.unicode || clone.unicodeSets
       clone.lastIndex += wholeCharacters && string.codePointAt(clone.lastIndex)! > 0xff_ff ? 2 : 1

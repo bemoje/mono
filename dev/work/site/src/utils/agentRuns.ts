@@ -1,13 +1,3 @@
-/**
- * The runs of sub agents: each agent's dispatch, join and reports tied together. Pure.
- *
- * - A join and the reports of the same agent's ID are one run.
- * - A dispatch has no ID. It is the run of the newest join after it, of the same work or task, that kept its description
- *   (`agent-joined` keeps it trimmed and cut to `DESCRIPTION_MAX_LENGTH`); a join that kept none, of its role.
- * - The reports of an agent that never joined answer the oldest dispatch before them, of the same work or task and of their
- *   kind of agent (one with no kind is of any), each dispatch once.
- * - A dispatch nothing answers is a run of its own.
- */
 import type { SiteEvent } from '../../../src/server/siteFacts'
 import type { SiteEventOf } from '../../../src/server/siteFacts'
 import { DESCRIPTION_MAX_LENGTH } from '../../../src/agents/agentHookEvents'
@@ -23,10 +13,19 @@ export type RunEvents = {
   readonly reports: readonly Report[]
 }
 
-/** As `agent-joined` names an agent of a work that names no role, and an agent of a task. */
+// As `agent-joined` names an agent of a work that names no role, and an agent
+// of a task.
 const DEFAULT_ROLE = 'agent'
 
-/** Every run, its join's first, then of reports with no join, then of a dispatch alone; each in the events' order. */
+/**
+ * Every run, its join's first, then of reports with no join, then of a dispatch alone; each in the events' order.
+ * - A join and the reports of the same agent's ID are one run.
+ * - A dispatch has no ID. It is the run of the newest join after it, of the same work or task, that kept its
+ *   description (a join keeps it trimmed and cut to a length); a join that kept none, of its role.
+ * - The reports of an agent that never joined answer the oldest dispatch before them, of the same work or task and
+ *   of their kind of agent (one with no kind is of any), each dispatch once.
+ * - A dispatch nothing answers is a run of its own.
+ */
 export function agentRunsOf(events: readonly SiteEvent[]): RunEvents[] {
   const dispatches = events.filter((event): event is Dispatch => {
     return event.type === 'agent-dispatched'
@@ -50,7 +49,8 @@ function joinsOf(events: readonly SiteEvent[]): Join[] {
   })
 }
 
-/** Each join with the newest dispatch before it that is its, and that no join before took. */
+// Each join with the newest dispatch before it that is its, and that no join
+// before took.
 function matchDispatchesToJoins(
   joins: readonly Join[],
   dispatches: readonly Dispatch[]
@@ -69,7 +69,8 @@ function matchDispatchesToJoins(
 }
 
 function dispatchMatching(join: Join): (dispatch: Dispatch) => boolean {
-  // A join of a work or a task keeps the description as `what`; a join of neither keeps it as its role
+  // A join of a work or a task keeps the description apart; a join of neither
+  // keeps it as its role
   const kept = ownerOf(join) ? join.what : join.role
   return (dispatch) => {
     const isOfJoin = kept ? dispatchText(dispatch) === kept : (dispatch.role ?? DEFAULT_ROLE) === join.role
@@ -77,12 +78,12 @@ function dispatchMatching(join: Join): (dispatch: Dispatch) => boolean {
   }
 }
 
-/** The description of a dispatch as its join keeps it. */
+// The description of a dispatch as its join keeps it.
 function dispatchText(dispatch: Dispatch): string {
   return dispatch.what.trim().slice(0, DESCRIPTION_MAX_LENGTH)
 }
 
-/** The handle of the work or task an event is of. */
+// The handle of the work or task an event is of.
 function ownerOf(event: SiteEvent): string | undefined {
   return event.work ?? event.task
 }
@@ -105,7 +106,8 @@ function joinedAgentIds(runs: readonly RunEvents[]): Set<string | undefined> {
   )
 }
 
-/** The reports of each agent that never joined, in the order of its first; a report with no agent is one alone. */
+// The reports of each agent that never joined, in the order of its first; a
+// report with no agent is one alone.
 function reportsByAgentWithNoJoin(
   reports: readonly Report[],
   joined: ReadonlySet<string | undefined>
@@ -130,7 +132,8 @@ function dispatchesNotIn(dispatches: readonly Dispatch[], runs: readonly RunEven
   })
 }
 
-/** Each agent's reports with the oldest dispatch before its first that they answer, each dispatch once. */
+// Each agent's reports with the oldest dispatch before its first that they
+// answer, each dispatch once.
 function runsOfUnjoinedReports(groups: readonly Report[][], dispatches: readonly Dispatch[]): RunEvents[] {
   const taken = new Set<string>()
   return groups.map((reports) => {

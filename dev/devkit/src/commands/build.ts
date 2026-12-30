@@ -23,7 +23,7 @@ import { selectWorkspaces } from '../repo/workspaces/selectWorkspaces'
 import { summarizeBuilds } from '../lib/build/summarizeBuilds'
 import { toError } from '@bemoje/fn/toError'
 
-/** What builds one workspace: `buildLib` or `buildApp`. */
+// What builds one workspace, a lib or an app
 type BuildWorkspace = (workspace: Workspace, context: BuildContext, log: WorkspaceLog) => Promise<BuildOutcome>
 
 const BUILDERS: Record<BuiltKind, BuildWorkspace> = { lib: buildLib, app: buildApp }
@@ -61,7 +61,7 @@ export async function buildAction({ args, opts, logger }: RunContextOf<DevkitCom
     async (workspace) => {
       const log = createWorkspaceLog(workspace.name, logger)
       try {
-        // checkEachIsLibOrApp let only a lib or an app through
+        // The check above let only a lib or an app through
         return await BUILDERS[workspace.builtKind!](workspace, context, log)
       } catch (error) {
         const { stack, message } = toError(error)

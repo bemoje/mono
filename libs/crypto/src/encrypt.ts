@@ -3,7 +3,7 @@ import { deriveKey } from './internal/deriveKey'
 import { encryptedFormat } from './internal/encryptedFormat'
 
 /**
- * Encrypts a string with AES-256-GCM, which also seals it: `decrypt` throws for a wrong key and for data that was
+ * Encrypts a string with AES-256-GCM, which also seals it: decrypting throws for a wrong key and for data that was
  * changed. The key is derived from `privateKey` with PBKDF2 (100k iterations) and a salt of its own for each call.
  * Built on the Web Crypto API, so it runs in node and in a browser.
  *
@@ -22,7 +22,7 @@ export async function encrypt(privateKey: string, data: string): Promise<string>
       new TextEncoder().encode(data)
     )
   )
-  // Web Crypto puts the tag after the data, and what encrypt returns has it before
+  // Web Crypto puts the tag after the data, the encrypted string has it before
   const tagStart = sealed.length - tagBytes
   return (
     prefix +

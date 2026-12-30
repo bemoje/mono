@@ -5,7 +5,7 @@ export function describeChangesetStatusRow(row: ChangesetStatusRow): string {
   return `${row.name.padEnd(22)} ${row.version.padEnd(7)} ${row.verdict.padEnd(19)} ${detailOf(row)}`
 }
 
-/** The words that go with the verdict of a row */
+// The words that go with the verdict of a row
 function detailOf(row: ChangesetStatusRow): string {
   const files = (namings: ChangesetStatusRow['changesets']) => {
     return namings
@@ -30,10 +30,14 @@ function detailOf(row: ChangesetStatusRow): string {
     }
     default: {
       const { packageFields, bundled } = row.unreleased
-      // Of a row that is bundleOnly, what changed of its own is covered by marks
-      const { ownSrc, ownFiles } = row.bundleOnly ? { ownSrc: [], ownFiles: [] } : row.unreleased
+      // Of a row that is for a changed lib alone, what changed of its own is
+      // covered by marks
+      const { ownSrc, ownExamples, ownFiles } = row.bundleOnly
+        ? { ownSrc: [], ownExamples: [], ownFiles: [] }
+        : row.unreleased
       return [
-        ownSrc.length ? `own src: ${ownSrc.length} file${ownSrc.length > 1 ? 's' : ''}` : '',
+        countFiles('own src', ownSrc),
+        countFiles('own examples', ownExamples),
         ownFiles.length ? `own files: ${ownFiles.join(', ')}` : '',
         packageFields.length ? `package.json: ${packageFields.join(', ')}` : '',
         bundled.length
@@ -49,4 +53,8 @@ function detailOf(row: ChangesetStatusRow): string {
         .join('; ')
     }
   }
+}
+
+function countFiles(what: string, files: readonly string[]): string {
+  return files.length ? `${what}: ${files.length} file${files.length > 1 ? 's' : ''}` : ''
 }

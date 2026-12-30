@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url'
  * The file URL of tsx, for `node --import`: the tsx installed in the folder or a folder above it, as node finds a
  * package.
  *
- * @throws {Error} If tsx is not installed there.
+ * @throws If tsx is not installed there.
  */
 export function findTsxLoaderInstalledFromFolder(folder: string): string {
   const absoluteFolder = path.resolve(folder)

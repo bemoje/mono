@@ -1,7 +1,7 @@
 import fs from 'fs-extra'
 
 /**
- * Synchronous version of `updateFileLines`.
+ * Hands the lines of a file to a function and writes back what it returns, synchronously. A missing file is created.
  */
 export function updateFileLinesSync(
   filepath: string,

@@ -1,4 +1,3 @@
-/** `yarn work gate-log`: the newest gate log under `.work/`, followed as it grows. Node only, so it runs anywhere. */
 import fs from 'node:fs'
 import path from 'node:path'
 import { StringDecoder } from 'node:string_decoder'
@@ -6,36 +5,39 @@ import { STATE_FOLDER } from '../stateFolder'
 
 const GATE_LOG_PATTERN = /^gate-.*\.log$/
 const POLL_MILLISECONDS = 250
-/** The folder under `.work/` a closed work's or task's folder moves to, with its logs. */
+/** The folder, beside those of the open works and tasks, that a closed one's folder moves to, with its logs. */
 export const DONE_FOLDER_NAME = '.done'
 /**
  * How many of the last bytes printed are read again at each look: other bytes there mean that the log was written
  * anew, also when the new run has grown past the old one's size since the last look.
  */
 export const TAIL_LENGTH = 256
-/** What it says once while there is no gate log. */
 const NO_GATE_LOG_WORDS = `No gate log under ${STATE_FOLDER}/ yet: waiting for the first.`
 
 /** Where a read of a log stopped: how far it got, and the last bytes it got, to know the log again. */
 export type ReadPoint = {
   offset: number
-  /** The last bytes read, up to `TAIL_LENGTH`. */
+  /** The last bytes read, no more than are compared at the next look. */
   tail: Buffer
 }
 
 type Followed = ReadPoint & {
   path: string
-  /** Its modified time when last looked at. */
+  // When last looked at
   modified: number
   decoder: StringDecoder
 }
 
-/** What reads a followed log from the point it has printed to: `tick` gives what is new since the last call. */
+/** What prints a followed log on from where it got to. */
 export type GateLogFollower = {
+  /** What is new since the last call. */
   tick(): string
 }
 
-/** The newest `gate-*.log` at any depth under `.work/` of `mainCheckout` by modified time, the greater path on a tie. */
+/**
+ * The newest `gate-*.log` at any depth in the state folder of `mainCheckout` by modified time, the greater path on a
+ * tie.
+ */
 export function newestGateLog(mainCheckout: string): string | undefined {
   const root = path.join(mainCheckout, STATE_FOLDER)
   if (!fs.existsSync(root)) {
@@ -52,7 +54,7 @@ export function newestGateLog(mainCheckout: string): string | undefined {
   return logs[0]?.file
 }
 
-/** The gate logs at any depth in `folder`, not looked for in git's own folder: `.work/` is a repo. */
+// Git's own folder is skipped: the folder of the logs is a repo
 function gateLogsIn(folder: string): string[] {
   return fs.readdirSync(folder, { withFileTypes: true }).flatMap((entry) => {
     const file = path.join(folder, entry.name)
@@ -63,24 +65,23 @@ function gateLogsIn(folder: string): string[] {
   })
 }
 
-/**
- * A follower of the gate logs of `mainCheckout`. Each `tick` reads the disk and returns the text to print next: a
- * newer log from its start, under a heading; the followed one again from its start when it was written anew; else
- * what was added to it. A log whose folder moved to `.work/.done/` is the same log.
- */
+// Each look reads the disk and returns the text to print next: a newer log from
+// its start, under a heading; the followed one again from its start when it was
+// written anew; else what was added to it. A log whose folder moved among the
+// closed ones is the same log.
 function gateLogFollower(mainCheckout: string): GateLogFollower {
   const root = path.join(mainCheckout, STATE_FOLDER)
   let followed: Followed | undefined
   let isWaitingSaid = false
   let isAtLineStart = true
 
-  /** Follows `file` from its start; gives the heading that says so. */
+  // Gives the heading that says so
   function startFollowing(file: string, note: string): string {
     followed = { path: file, modified: modifiedAt(file) ?? 0, offset: 0, tail: Buffer.alloc(0), decoder: utf8() }
     return `${isAtLineStart ? '' : '\n'}--- ${shownPath(mainCheckout, file)}${note}\n`
   }
 
-  /** The heading to print before the text of the log followed now, empty when it goes on; none to print nothing yet. */
+  // Empty when the followed log goes on; none to print nothing yet
   function headingOf(newest: string): string | undefined {
     if (!followed) {
       return startFollowing(newest, '')
@@ -91,7 +92,8 @@ function gateLogFollower(mainCheckout: string): GateLogFollower {
       } else if ((modifiedAt(newest) ?? 0) >= followed.modified) {
         return startFollowing(newest, '')
       } else {
-        // The followed log is gone from where it was, and the newest is older: its folder is moving, or was removed
+        // The followed log is gone from where it was, and the newest is older:
+        // its folder is moving, or was removed
         return undefined
       }
     }
@@ -121,7 +123,10 @@ function gateLogFollower(mainCheckout: string): GateLogFollower {
   }
 }
 
-/** Prints the newest gate log of `mainCheckout` and follows it by `write` until the process is ended. */
+/**
+ * Prints the newest gate log of `mainCheckout` and follows it by `write` until the process is ended. Node only, so it
+ * runs anywhere.
+ */
 export function followGateLogs(mainCheckout: string, write: (text: string) => void): void {
   const follower = gateLogFollower(mainCheckout)
   setInterval(() => {
@@ -132,7 +137,7 @@ export function followGateLogs(mainCheckout: string, write: (text: string) => vo
   }, POLL_MILLISECONDS)
 }
 
-/** What was added to the log since the last look, decoded; the followed state moved past it. */
+// Moves the followed state past what it gives
 function textAdded(log: Followed): string {
   const bytes = bytesAdded(log.path, log.offset)
   log.modified = modifiedAt(log.path) ?? log.modified
@@ -165,7 +170,7 @@ export function isWrittenAnew(file: string, point: ReadPoint): boolean {
   return there !== undefined && !there.equals(point.tail)
 }
 
-/** Whether `to` is the log `from`, its folder moved under `.work/.done/`. */
+/** Whether `to` is the log `from`, its folder moved among those of the closed works and tasks. */
 export function isSameLogMoved(root: string, from: string, to: string): boolean {
   const inDone = path.join(root, DONE_FOLDER_NAME)
   return path.relative(inDone, to) === path.relative(root, from)
@@ -185,7 +190,7 @@ export function modifiedAt(file: string): number | undefined {
   try {
     return fs.statSync(file).mtimeMs
   } catch {
-    // The log was moved to .done/ between the walk and the stat
+    // The log was moved with its closed folder between the walk and the stat
     return undefined
   }
 }

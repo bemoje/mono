@@ -25,7 +25,7 @@ function renderStack(error: Error, options: { omitStack?: boolean; omitProps?: b
 
   const frames: StackFrame[] = parse(error.stack)
 
-  // width of the first column = the longest frame.cell string
+  // width of the first column: the longest method name
   const offset = frames.reduce((acc: number, frame) => {
     return Math.max(acc, frame.methodName.length)
   }, 0)
@@ -79,6 +79,5 @@ function renderProps(error: Error, options: { omitStack?: boolean; omitProps?: b
       data[k] = v
     }
   }
-  // const data = _.pick(error, keys)
   return inspect(data, { colors: colors.enabled })
 }

@@ -3,13 +3,12 @@ import type { SeenMark } from './SeenMark'
 /**
  * The reasons of the marks that together cover every changed file, or undefined when one file is not covered. A file is
  * covered by a mark made against the same release (`since`) that names it with the hash of its content now.
- *
- * @param hashOf - The hash of the content of a file now.
  */
 export function getSeenWhy(
   changed: string[],
   marks: SeenMark[],
   since: string,
+  /** The hash of the content of a file now. */
   hashOf: (file: string) => string
 ): string | undefined {
   const valid = marks.filter((mark) => {

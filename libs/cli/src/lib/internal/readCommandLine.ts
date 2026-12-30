@@ -38,8 +38,9 @@ export function readCommandLine(cmd: ICommand, argv: string[]): CommandLine {
     })
   )
   const variadic = collectVariadicOptionValues(parsed.tokens, options)
-  // A later one wins. parseArgs gives the default of an option that is not given, and the environment has a value
-  // only for such an option: it wins over the default
+  // A later one wins. The parser gives the default of an option that is not
+  // given, and the environment has a value only for such an option: it wins
+  // over the default
   const values = {
     ...noValueOfInheritedNames(options),
     ...parsed.values,
@@ -63,7 +64,8 @@ export function readCommandLine(cmd: ICommand, argv: string[]): CommandLine {
   }
 }
 
-/** No value for each option named as a property of every object, which would else be read as its value. */
+// without this, an option named as a property of every object would have that
+// property read as its value
 function noValueOfInheritedNames(options: Option[]): Record<string, undefined> {
   const inherited = options.filter((option) => {
     return option.name in Object.prototype
@@ -75,7 +77,6 @@ function noValueOfInheritedNames(options: Option[]): Record<string, undefined> {
   )
 }
 
-/** An option as `parseArgs` of node takes it. */
 function parseArgsOption(option: Option) {
   return {
     type: option.type,
@@ -85,7 +86,6 @@ function parseArgsOption(option: Option) {
   }
 }
 
-/** Orders the options by their value: those with a value first, then the flags that are on, then those that are off. */
 function valuesBeforeFlags(a: unknown, b: unknown): number {
   return rankOfValue(a) - rankOfValue(b)
 }

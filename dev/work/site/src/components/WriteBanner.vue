@@ -3,12 +3,13 @@ import type { Refusal } from '../utils/refusals'
 import { connectionLost } from '../stores/siteData'
 import { notLiveWords } from '../utils/refusals'
 
-/**
- * What a form says of its write: the server's refusal, or else that the server is not live. `kept` says what stays
- * in the form (`Everything you typed is kept.`). The refusal has its own Dismiss where the form listens for `dismiss`;
- * a form with its own button for it does not.
- */
-defineProps<{ refusal?: Refusal | undefined; kept?: string; onDismiss?: () => void }>()
+defineProps<{
+  refusal?: Refusal | undefined
+  /** What stays in the form: "Everything you typed is kept." */
+  kept?: string
+  /** Given, the refusal has its own Dismiss: a form with its own button for it gives none. */
+  onDismiss?: () => void
+}>()
 </script>
 
 <template>

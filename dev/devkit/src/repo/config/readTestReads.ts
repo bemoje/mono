@@ -6,23 +6,23 @@ import { parseReadsComments } from './parseReadsComments'
 
 /**
  * The tests that read files of the repo while they run without importing them, each with globs from the root of the
- * files it reads: the `// @reads` lines of each test file (`parseReadsComments`). A test without such a line is left
- * out. `createImportGraph` adds an edge from the test to each file the globs name, so that a change in one of them
- * runs that test, and no other. Read when a run starts (`loadRepoGlobs`).
+ * files it reads: the `// @reads` lines of each test file. A test without such a line is left
+ * out. The import graph gets an edge from the test to each file the globs name, so that a change in one of them
+ * runs that test, and no other. Read when a run starts.
  *
  * What git ignores is left out of each declaration, and so are the test files, but from a declaration of the whole
  * repo (`**\/*`): an edge to another test carries on to all that test reads, as an import does, where a test that
  * reads a file reads its text alone.
  *
- * @param testFiles - Globs from the root of the test files, the ones that exclude among them.
- * @param notTests - Globs that exclude the test files.
- * @param gitIgnored - Globs that exclude what git ignores.
- * @returns With the problems of the `@reads` lines that cannot be taken as they are (`parseReadsComments`), which the
+ * @returns With the problems of the `@reads` lines that cannot be taken as they are, which the
  * caller prints: it never throws for what a line says.
  */
 export async function readTestReads(
+  /** Globs from the root of the test files, the ones that exclude among them. */
   testFiles: readonly string[],
+  /** Globs that exclude the test files. */
   notTests: readonly string[],
+  /** Globs that exclude what git ignores. */
   gitIgnored: readonly string[]
 ): Promise<{ testReads: Record<string, string[]>; problems: ConfigProblem[] }> {
   const testReads: Record<string, string[]> = {}

@@ -10,7 +10,7 @@ import { kindOf } from './internal/kindOf'
 import { onPair } from './internal/onPair'
 
 /**
- * Whether the predicate holds for every value. For an array, a Map, a Set or a plain object. `every.iterable` and `every.asyncIterable` take those.
+ * Whether the predicate holds for every value. For an array, a Map, a Set or a plain object. It has a form for an iterable and one for an async iterable.
  */
 export function every<T>(collection: AnyOnly<T>, predicate: Callback): boolean
 export function every<T, S extends T>(

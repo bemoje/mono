@@ -7,11 +7,10 @@ import upath from 'upath'
 
 /**
  * Output scraped section data to a JSON file in the scrape directory, and log the result.
- * @param data The data to write to the JSON file
- * @param section The resume section being scraped (used for filename and logging)
  */
 export async function scrapeOutputJson(
   data: object | object[],
+  /** Names the file, and is said in the log. */
   section: ResumeSection,
   logger: Logger,
   options: CliOptions

@@ -5,7 +5,7 @@ import { matClone } from './matClone'
 
 /**
  * A copy with the two rows swapped.
- * @throws {RangeError} If there is no such row.
+ * @throws A RangeError if there is no such row.
  */
 export function matSwapRows(matrix: ReadonlyMatrix, row1: number, row2: number): Matrix {
   assertHasRow(matrix, row1)

@@ -7,8 +7,8 @@ import fs from 'fs-extra'
 import upath from 'upath'
 
 /**
- * Deletes the indexes that are no longer needed. The newest stay (`INDEXES_KEPT`), and so does one that another process
- * is building.
+ * Deletes the indexes that are no longer needed. A few of the newest stay, and so does one that another process is
+ * building.
  */
 export async function pruneIndexes(): Promise<void> {
   const complete = findIndexes()
@@ -22,7 +22,8 @@ export async function pruneIndexes(): Promise<void> {
     if (keep.has(fspath) || isBeingBuilt) {
       continue
     }
-    // One that cannot be deleted now (a file of it is being read) is deleted after the next build
+    // One that cannot be deleted now (a file of it is being read) is deleted
+    // after the next build
     await fs.remove(fspath).catch(() => {})
   }
 }

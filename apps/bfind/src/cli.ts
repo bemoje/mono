@@ -111,7 +111,7 @@ export const cli = new Command('bfind')
       .setAction(buildIndex)
   })
 
-  // What every config file has (configCommand), and what is bfind's own
+  // What every config file has, and what is bfind's own
   .addCommand(
     'config',
     configCommand(configFile) //
@@ -124,10 +124,8 @@ export const cli = new Command('bfind')
       })
   )
 
-/**
- * The presets of the config, as `bfind files` takes them: `+docs`. Nothing when there are none, or the config cannot be
- * read: the search says why, and `bfind config` can still mend it.
- */
+// As `bfind files` takes them, as +docs. None also for a config that cannot be
+// read: the search says why, and `bfind config` can still mend it
 function getPresetChoices(): string[] | undefined {
   try {
     const names = Object.keys(configFile.load().presets)

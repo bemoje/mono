@@ -8,8 +8,8 @@ import { printReport } from '../lib/report/printReport'
 
 /**
  * `dk report files <query...>`: prints the files of the repo that a query of tags selects, one a line: each word a tag
- * or `!tag`, and words joined by `+` the files of any of them (`parseTagQuery`), so nothing needs quotes. A name that
- * is no tag is a warning, and selects nothing. With `--json`, the list as JSON.
+ * or `!tag`, and words joined by `+` the files of any of them, so nothing needs quotes. A name that is no tag is a
+ * warning, and selects nothing. With `--json`, the list as JSON.
  */
 export async function reportFilesAction({
   args,

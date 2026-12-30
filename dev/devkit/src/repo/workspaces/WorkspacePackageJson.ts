@@ -3,7 +3,7 @@ import type { Merge } from 'type-fest'
 import type { PackageJson } from 'type-fest'
 
 /**
- * The package.json of a workspace: a package.json (`PackageJson` of type-fest) with the settings of devkit in its
- * `devkit` field (`DevkitSettings`).
+ * The package.json of a workspace: a package.json, as type-fest types one, with the settings of devkit in a field of
+ * its own.
  */
 export type WorkspacePackageJson = Merge<PackageJson, { devkit?: DevkitSettings }>

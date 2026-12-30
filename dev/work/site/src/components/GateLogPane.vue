@@ -20,11 +20,9 @@ import { watch } from 'vue'
 import { workOrTaskNameOf } from '../utils/workNames'
 import { workOrTaskOfHandle } from '../utils/workNames'
 
-/**
- * The newest gate log (`g g`), in the console's dialog: the heading says who wrote it and its state, the text
- * grows as the gate writes and follows its end unless the reader scrolled up. The server is asked only while this is
- * mounted.
- */
+// The heading says who wrote the log and its state; the text grows as the gate
+// writes and follows its end unless the reader scrolled up. The server is asked
+// only while this is mounted.
 const emit = defineEmits<{ close: [] }>()
 
 const NEAR_END_PX = 24
@@ -35,18 +33,20 @@ const log = computed(() => {
   return gateLog.value?.isFound ? gateLog.value : undefined
 })
 
-/** The work or task that runs it when the site knows it; a closed one older than this week is named by its handle only. */
+// The work or task that runs it when the site knows it; a closed one older than
+// this week is named by its handle only.
 const known = computed(() => {
   const handle = log.value?.handle
   return siteFacts.value ? workOrTaskOfHandle(siteFacts.value, handle) : undefined
 })
 
-/** What runs now, or what failed last: also a gate whose log is not under .work/, so not the log shown. */
+// What runs now, or what failed last: also a gate whose log is not in the work
+// folders, so not the log shown.
 const runLines = computed(() => {
   return siteFacts.value ? gateLines(siteFacts.value.gates, nowMs.value, log.value?.modifiedAt) : []
 })
 
-/** The state of the log shown, not of the gates. */
+// The state of the log shown, not of the gates.
 const state = computed(() => {
   if (!log.value) {
     return ''

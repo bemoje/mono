@@ -4,6 +4,7 @@ import type { WithoutIpcOptions } from '../internal/WithoutIpcOptions'
 import type { WithoutNodeChildOptions } from '../internal/WithoutNodeChildOptions'
 
 /**
- * The options of `runPkgScript`: those of `runFile`, but `nodePath`, `nodeOptions` and the options of an IPC channel.
+ * The options of a run of a script of the package.json: those of a run of a file, but the path of node, its options
+ * and those of an IPC channel.
  */
 export type RunPkgScriptOptions = Without<RunFileOptions, WithoutNodeChildOptions & WithoutIpcOptions>

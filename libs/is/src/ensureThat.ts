@@ -4,23 +4,16 @@ import { ValidatorError } from './ValidatorError'
 import type { ValidatorResult } from './types/ValidatorResult'
 import { isPromise } from 'es-toolkit/predicate'
 import { isString } from 'es-toolkit/predicate'
+import type * as example from '../examples/ensureThat.example'
 
 /**
  * Validates a value using the provided sync or async validator function(s).
  * If validation fails, an error is thrown with details about the failure.
  * Validators can return strings indicating the reason for failure, which will be included in the error message.
  *
- * @param value - The value to be validated.
- * @param validator - A single validator function or an array of validator functions to validate the value against.
- * @param options - Optional settings for validation, including negation and custom error handling.
- * @returns The original value if validation is successful; otherwise, an error is thrown.
- * @throws {ValidatorError} if validation fails, containing details about the input, expected outcome, and cause of failure.
- *
- * @example
- * ensureThat(42, Number.isInteger)
- * //=> 42
- * ensureThat(-3.142, [Number.isInteger, (n: number) => n > 0 ? true : 'Must be positive'])
- * // => throws ValidatorError { cause: { isInteger: false, '[1]': 'Must be positive' } }
+ * @returns The value itself.
+ * @throws a validator error when validation fails, with details of the input, the expected outcome and the cause.
+ * @see {@link example}
  */
 export function ensureThat<T extends Validator, V extends Parameters<T>[0]>(
   value: V,
@@ -46,14 +39,13 @@ export function ensureThat<T extends Validator, V extends Parameters<T>[0]>(
   }
 }
 
-/**
- * A promise of the value where a validator is async, and either where one may give a promise or not. A validator that
- * returns `any`, or that only throws, counts as sync.
- */
+// A promise of the value where a validator is async, and either where one may
+// give a promise or not. A validator that returns `any`, or that only throws,
+// counts as sync.
 type Ensured<T extends Validator, V> =
   'async' extends TimingOf<T> ? Promise<V> : 'either' extends TimingOf<T> ? V | Promise<V> : V
 
-/** Of a union, as the validators of an array are, that of each. */
+// Of a union, as the validators of an array are, that of each.
 type TimingOf<T extends Validator> = T extends unknown
   ? [Extract<ReturnType<T>, Promise<unknown>>] extends [never]
     ? 'sync'

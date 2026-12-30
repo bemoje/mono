@@ -1,4 +1,3 @@
-/** What `close` and `find` do with a work or a task alike: the one a name names, its close, its names. */
 import { AlreadySettledError } from '../events/settlement'
 import type { CloseOutcome } from '../events/writtenEvent'
 import type { NewEvent } from '../events/writtenEvent'
@@ -23,9 +22,9 @@ import { workNameLines } from './workCommands'
 import { worksOf } from '../works/works'
 
 /**
- * Throws unless the open work or task `name` names may close as done (`closeRefusalOf`).
+ * Throws unless the open work or task `name` names may close as done.
  *
- * @throws {Error} Saying what it owes, and that `--given-up` closes it all the same; or when `name` names no open work
+ * @throws Saying what it owes, and that `--given-up` closes it all the same; or when `name` names no open work
  *   or task, or several.
  */
 export function requireMayClose(context: RecordingContext, name: string | undefined, run: RunGit = runGit): void {
@@ -39,10 +38,9 @@ export function requireMayClose(context: RecordingContext, name: string | undefi
 
 /**
  * Why the open work or task `name` names may not close as done, and its handle; none when it may. A work may once every
- * subtask of its definition is done, a task when no agent of it runs and its newest commit has a gate pass
- * (../status/gatherStatus.ts).
+ * subtask of its definition is done, a task when no agent of it runs and its newest commit has a gate pass.
  *
- * @throws {Error} When `name` names no open work or task, or several.
+ * @throws When `name` names no open work or task, or several.
  */
 export function closeRefusalOf(
   context: RecordingContext,
@@ -50,7 +48,8 @@ export function closeRefusalOf(
   run: RunGit = runGit
 ): { readonly handle: string; readonly why: string } | undefined {
   const { handle, kind } = requireToClose(context.events, name)
-  // No laws: they decide nothing of a close, and a broken law book does not stop this
+  // No laws: they decide nothing of a close, and a broken law book does not
+  // stop this
   const facts = gatherStatus(context.mainCheckout, { run, laws: [] })
   const why =
     kind === 'work'
@@ -66,7 +65,6 @@ export function closeRefusalOf(
   return why === undefined ? undefined : { handle, why }
 }
 
-/** Why a work at `stage` may not close: what it owes; none when it is ready. */
 function workCloseRefusal(stage: WorkStage | undefined, handle: string): string | undefined {
   if (stage?.kind === 'ready-to-close') {
     return undefined
@@ -75,12 +73,12 @@ function workCloseRefusal(stage: WorkStage | undefined, handle: string): string 
 }
 
 /**
- * Closes the open work or task `name` names (the only open one when none is given): records its close and, inside the
- * same write lock, moves its folder to `.work/.done/`. A move that fails takes the close back; a close that fails to
- * be written once the folder moved moves it back. Gives it closed, where its folder is now.
+ * Closes the open work or task that is asked for (the only open one when no name is given): records its close and,
+ * inside the same write lock, moves its folder among the closed ones. A move that fails takes the close back; a close
+ * that fails to be written once the folder moved moves it back. Gives it closed, where its folder is now.
  *
- * @throws {AlreadySettledError} When `name` names one, and it is closed, also by another writer at the same moment.
- * @throws {Error} When its folder cannot be moved: it stays open.
+ * @throws When the one named is closed, also by another writer at the same moment.
+ * @throws When its folder cannot be moved: it stays open.
  */
 export function closeWorkOrTask(
   context: RecordingContext,
@@ -92,7 +90,7 @@ export function closeWorkOrTask(
   return located(context.mainCheckout, { ...item, ...closed })
 }
 
-/** Records the close of `item` and moves its folder, both or neither. Gives when it was closed. */
+// Both or neither. Gives when it was closed.
 function recordCloseAndMoveFolder(
   context: RecordingContext,
   item: WorkOrTask,
@@ -123,12 +121,6 @@ function recordCloseAndMoveFolder(
   }
 }
 
-/**
- * The open work or task `name` names, to close.
- *
- * @throws {AlreadySettledError} When `name` names one, and it is closed.
- * @throws {Error} When it names none open, or several.
- */
 function requireToClose(events: readonly WrittenEvent[], name: string | undefined): WorkOrTask {
   const items: WorkOrTask[] = [...worksOf(events), ...tasksOf(events)]
   const [only, ...others] = name === undefined ? [] : namedBy(items, name)
@@ -164,7 +156,7 @@ export function shownNamedBy(context: RecordingContext, word: string | undefined
   })
 }
 
-/** A work or a task with all its names, as `close` and `find` print them. */
+/** The lines that show a work or a task with all its names. */
 export function nameLinesOf(item: WorkOrTask): string[] {
   return item.kind === 'work' ? workNameLines(item) : taskNameLines(item)
 }

@@ -10,7 +10,7 @@ import { kindOf } from './internal/kindOf'
 import { onPair } from './internal/onPair'
 
 /**
- * The first value the predicate holds for, or `undefined`. A type guard narrows. For an array, a Map, a Set or a plain object. `find.iterable` and `find.asyncIterable` take those.
+ * The first value the predicate holds for, or `undefined`. A type guard narrows. For an array, a Map, a Set or a plain object. It has a form for an iterable and one for an async iterable.
  */
 export function find<T>(collection: AnyOnly<T>, predicate: Callback): T
 export function find<T, S extends T>(

@@ -9,13 +9,11 @@ import upath from 'upath'
  * `import()`, `require()` and type import of a package, in the files and in the files they import by relative path.
  * The modules of node are left out. A package is named whether it is installed or not.
  *
- * Unlike `createDependencyGraph` it also reads built files (a 'dist' directory, declaration files), so it tells what
- * a published package has to list as its dependencies.
- *
- * @param filepaths - The files to read. Relative paths are resolved against `baseDir`.
- * @param baseDir - Defaults to the current working directory.
+ * Unlike the dependency graph of the repo it also reads built files (a 'dist' directory, declaration files), so it
+ * tells what a published package has to list as its dependencies.
  */
 export async function getImportedPackageNames(
+  /** Relative paths are resolved against the base directory. */
   filepaths: string[],
   baseDir: string = process.cwd()
 ): Promise<string[]> {
@@ -33,8 +31,8 @@ export async function getImportedPackageNames(
       // A declaration file imports types only, and those count
       tsPreCompilationDeps: true,
       doNotFollow: { path: [`${repo.paths.nodeModules}/`] },
-      // A package that node_modules links to a folder outside it (a workspace, as yarn installs it) is in
-      // node_modules too: it is not followed
+      // A package that node_modules links to a folder outside it (a workspace,
+      // as yarn installs it) is in node_modules too: it is not followed
       preserveSymlinks: true,
       enhancedResolveOptions: enhancedResolveOptionsFor('node'),
     },

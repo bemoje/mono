@@ -6,8 +6,8 @@ import { printReport } from '../lib/report/printReport'
 import { renderTree } from '../lib/report/renderTree'
 
 /**
- * `dk report pkg-deps [workspaces...]`: prints, per workspace, what it depends on and the workspaces that depend on it
- * (`createPkgDepsReport`). Exits with 1 for a workspace that is not found.
+ * `dk report pkg-deps [workspaces...]`: prints, per workspace, what it depends on and the workspaces that depend on it.
+ * Exits with 1 for a workspace that is not found.
  */
 export async function reportPkgDepsAction({
   args,

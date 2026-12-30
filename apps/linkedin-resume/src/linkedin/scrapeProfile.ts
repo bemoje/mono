@@ -1,5 +1,3 @@
-/* eslint-disable complexity */
-
 import type { Browser } from 'puppeteer'
 import type { CliOptions } from '../types/CliOptions'
 import type { Logger } from '@bemoje/node/Logger'
@@ -27,10 +25,8 @@ export async function scrapeProfile(browser: Browser, options: CliOptions, logge
     await patchEsbuildHelpers(page)
     await injectBrowserHelpers(page)
 
-    // Wait for the profile top card to load
-    // await page.waitForSelector('h1', { timeout: 15_000 })
-
-    // Expand all "...see more" buttons so truncated sections (About, etc.) are fully visible
+    // Expand all "...see more" buttons so truncated sections (About, etc.) are
+    // fully visible
     await page.evaluate(() => {
       const buttons = Array.from(document.querySelectorAll('button, a'))
       for (const btn of buttons) {
@@ -47,6 +43,7 @@ export async function scrapeProfile(browser: Browser, options: CliOptions, logge
     await autoScroll(page)
 
     // Scrape profile top card
+    // eslint-disable-next-line complexity
     const scraped = await page.evaluate(() => {
       // Name
       const name = document.querySelector('h1')?.textContent?.trim() ?? ''
@@ -119,7 +116,6 @@ export async function scrapeProfile(browser: Browser, options: CliOptions, logge
           })
           .filter(Boolean) ?? []
 
-      // --- Scrape languages section ---
       const languages: ResumeLanguage[] = []
 
       // Try #languages anchor first
@@ -166,7 +162,7 @@ export async function scrapeProfile(browser: Browser, options: CliOptions, logge
     profileData.summary = scraped.profile.summary
     profileData.topSkills = scraped.profile.topSkills
 
-    // --- Contact info: click to open the overlay modal ---
+    // The contact info is in a modal, which a click on its link opens
     await page.evaluate(() => {
       const link = document.querySelector('a[href*="/overlay/contact-info/"]') as HTMLElement | undefined
       if (link) {

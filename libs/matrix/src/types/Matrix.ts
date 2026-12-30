@@ -1,6 +1,7 @@
 /**
  * Rows of the same length, at least one row and one column.
  *
- * `matFromIterable` checks that. The other functions take it as given: an array from elsewhere may be ragged or empty.
+ * It is checked only where one is made from an iterable. Elsewhere it is taken as given: an array from outside may
+ * be ragged or empty.
  */
 export type Matrix = number[][]

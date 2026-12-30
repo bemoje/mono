@@ -5,7 +5,7 @@ import { matMap } from './matMap'
 
 /**
  * A copy with the values of the row replaced by what the callback returns.
- * @throws {RangeError} If there is no such row.
+ * @throws A RangeError if there is no such row.
  */
 export function matMapRow(
   matrix: ReadonlyMatrix,

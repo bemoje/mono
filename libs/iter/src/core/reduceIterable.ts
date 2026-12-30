@@ -19,6 +19,7 @@ export function reduceIterable(
   ...rest: [reducer: Callback, initial?: unknown]
 ): unknown {
   const iterator = iteratorOf(iterable)
-  // The arguments as they were given: a first value of `undefined` is not the same as none
+  // The arguments as they were given: a first value of `undefined` is not the
+  // same as none
   return Reflect.apply(iterator.reduce, iterator, rest)
 }

@@ -1,6 +1,6 @@
 import type { Option } from '../../types/Option'
 
-/** A token of node's parseArgs, as far as it is read here */
+// a token of the parser of Node.js, as far as it is read here
 type Token =
   | { kind: 'option'; name: string; value?: string }
   | { kind: 'positional'; value: string }
@@ -20,7 +20,7 @@ export function collectVariadicOptionValues(
     })
     return !!option?.variadic && option.type === 'string'
   }
-  // without a prototype: an option may be named `toString`
+  // without a prototype: an option may be named `'toString'`
   const values: Record<string, string[]> = Object.create(null)
   const positionals: string[] = []
   // The values of the variadic option that the positionals now go to

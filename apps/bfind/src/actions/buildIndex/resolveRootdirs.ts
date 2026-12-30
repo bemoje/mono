@@ -4,8 +4,8 @@ import { isUnreadableError } from '@bemoje/fs/isUnreadableError'
 import { resolveDirpathGlobs } from '@bemoje/fs/resolveDirpathGlobs'
 
 /**
- * The directories to walk: what `rootdirs` of the config names and matches. Logs why one that cannot be read is left
- * out, when the config says so.
+ * The directories to walk: what the root directories of the config name and match. Logs why one that cannot be read
+ * is left out, when the config says so.
  */
 export function resolveRootdirs({ config, log }: IndexBuild): string[] {
   return resolveDirpathGlobs(config.rootdirs, (_dirpath, error) => {

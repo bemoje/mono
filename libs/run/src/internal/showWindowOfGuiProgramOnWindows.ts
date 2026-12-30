@@ -5,12 +5,11 @@ import { platform } from './platform'
 
 /**
  * The options with which a GUI program shows its window on Windows: `windowsHide: false`, unless the caller gave it.
- * With `windowsHide` node hides not only a console, but also the first window that the program shows. A program that
- * cmd.exe starts (a `.cmd` file, `shell`) is not hidden by it.
- *
- * @param program - The full path of the program that execa starts.
+ * A hidden child of node hides not only a console, but also the first window that the program shows. A program that
+ * cmd.exe starts (a `.cmd` file, or with a shell) is not hidden by it.
  */
 export function showWindowOfGuiProgramOnWindows<OptionsType extends Options | SyncOptions>(
+  /** Its full path: the one execa starts. */
   program: string,
   options: OptionsType
 ): OptionsType {

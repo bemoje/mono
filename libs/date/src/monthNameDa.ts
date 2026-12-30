@@ -1,14 +1,9 @@
 /**
  * Returns the name, in Danish language, of the month corresponding to the provided month number.
  *
- * @param month - A month number between 1 and 12.
- *
  * @throws if the provided month number is not a valid month.
- *
- * @example
- * monthNameDA(9) //=> 'September'
  */
-export function monthNameDa(month: number): string {
+export function monthNameDa(/** From 1, January, to 12. */ month: number): string {
   if (month < 1 || month > 12) {
     throw new Error(`Invalid month number. Got: ${month}`)
   }

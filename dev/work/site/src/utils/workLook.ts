@@ -1,4 +1,3 @@
-/** What the mark and the row of a work or a task say: an agent running, one that ended without a report, or none. */
 import type { SiteFacts } from '../../../src/server/siteFacts'
 import type { SiteWorkOrTask } from '../../../src/server/siteFacts'
 import type { SiteSubtask } from '../../../src/server/siteFacts'
@@ -13,10 +12,12 @@ export type SubtaskProgress = { readonly done: number; readonly all: number }
 
 /**
  * Run while an agent of it is running; ended when none is and one ended without a report; else idle.
- *
- * @param now - Milliseconds since the epoch.
  */
-export function workAgentState(work: SiteWorkOrTask, now: number): WorkAgentState {
+export function workAgentState(
+  work: SiteWorkOrTask,
+  /** Milliseconds since the epoch. */
+  now: number
+): WorkAgentState {
   const states = work.agents.map((agent) => {
     return agentStateAt(agent, now)
   })
@@ -28,12 +29,11 @@ export function workAgentState(work: SiteWorkOrTask, now: number): WorkAgentStat
 
 /**
  * A work's mark as it is now; a ring while the facts are not there yet.
- *
- * @param now - Milliseconds since the epoch.
  */
 export function workMarkNow(
   work: SiteWorkOrTask,
   facts: SiteFacts | undefined,
+  /** Milliseconds since the epoch. */
   now: number
 ): { readonly mark: Mark; readonly toneClass: string } {
   return workMark(facts ? workAgentState(work, now) : 'idle')
@@ -41,10 +41,12 @@ export function workMarkNow(
 
 /**
  * A work's agents in words: how many, and of them how many are running and how many ended without a report.
- *
- * @param now - Milliseconds since the epoch.
  */
-export function workAgentsWords(work: SiteWorkOrTask, now: number): string {
+export function workAgentsWords(
+  work: SiteWorkOrTask,
+  /** Milliseconds since the epoch. */
+  now: number
+): string {
   const states = work.agents.map((agent) => {
     return agentStateAt(agent, now)
   })
@@ -64,10 +66,11 @@ export function workAgentsWords(work: SiteWorkOrTask, now: number): string {
   return [String(states.length), ...counts.filter(Boolean)].join(', ')
 }
 
-/** The tone of a work by its agents' state. */
+// The tone of a work by its agents' state.
 const TONE_OF_STATE: Readonly<Record<WorkAgentState, Tone>> = { run: 'run', ended: 'quiet', idle: 'idle' }
 
-/** A work's mark in the top bar and the Works tab: a dot while an agent is running or ended without a report, else a ring. */
+// A work's mark in the top bar and the Works tab: a dot while an agent is
+// running or ended without a report, else a ring.
 function workMark(state: WorkAgentState): { readonly mark: Mark; readonly toneClass: string } {
   return { mark: state === 'idle' ? 'ring' : 'dot', toneClass: `c-${TONE_OF_STATE[state]}` }
 }
@@ -91,12 +94,11 @@ export function progressWidth(progress: SubtaskProgress | undefined): string {
 
 /**
  * What a work's pill says, and how it is drawn: running, no report, all done, open; a closed work says how it closed.
- *
- * @param progress - Its subtasks done of all (`subtaskProgress`); none when it has no plan.
  */
 export function workLook(
   work: SiteWorkOrTask,
   state: WorkAgentState,
+  /** Its subtasks done of all; none when it has no plan. */
   progress: SubtaskProgress | undefined
 ): { readonly pill: string; readonly tone: Tone; readonly mark: Mark } {
   if (work.closed) {

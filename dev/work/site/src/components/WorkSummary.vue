@@ -6,7 +6,6 @@ import { nowMs } from '../stores/siteData'
 import { siteFacts } from '../stores/siteData'
 import { workAgentsWords } from '../utils/workLook'
 
-/** What a work or a task says under its head: what is for Claude, its commits, its last gate pass, its agents and decisions. */
 const props = defineProps<{ item: SiteWorkOrTask }>()
 
 const decisions = computed(() => {

@@ -4,11 +4,11 @@ import { findProgramOnPathOfChild } from './findProgramOnPathOfChild'
 import { isProgramGivenAsPath } from './isProgramGivenAsPath'
 
 /**
- * The full path of the program that execa starts for a call; under a `shell`, which finds it itself, the file as it
+ * The full path of the program that execa starts for a call; under a shell, which finds it itself, the file as it
  * is. A program that is not there is an error before the start, the same on every system: on Windows execa would
  * start cmd.exe for it, which fails with exit code 1, as a program that ran could.
  *
- * @throws {Error} If the program is not found.
+ * @throws If the program is not found.
  */
 export function findProgramOfCallOrThrow(call: { file: string; options: Options | SyncOptions }): string {
   const { file, options } = call

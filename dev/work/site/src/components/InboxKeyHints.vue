@@ -10,22 +10,23 @@ import { chipCounts } from '../stores/inboxState'
 import { selectedRow } from '../stores/inboxState'
 import { settling } from '../stores/inboxState'
 
-/** The kind of what is selected, as far as its keys go: a question and a proposal are answered, the rest settled. */
+// The kind of what is selected, as far as its keys go: a question and a
+// proposal are answered, the rest settled.
 const kind = computed(() => {
   return selectedRow.value?.thing.kind
 })
 
-/** The selected question or proposal, as the pane answers it. */
+// The selected question or proposal, as the pane answers it.
 const answerable = computed(() => {
   return selectedRow.value ? answerableOf(selectedRow.value) : undefined
 })
 
-/** How many options the digit keys choose: `1` to the last. */
+// How many options the digit keys choose: `1` to the last.
 const optionCount = computed(() => {
   return Math.min(answerable.value?.options.length ?? 0, DIGITS.length)
 })
 
-/** A thing left open or a doubt, with the choice made and not yet confirmed. */
+// A thing left open or a doubt, with the choice made and not yet confirmed.
 const isConfirming = computed(() => {
   return Boolean(selectedRow.value && settling[selectedRow.value.name])
 })

@@ -5,10 +5,12 @@ import path from 'node:path'
  * Sends SIGKILL to every process but this one whose environment, as `/proc` gives it, holds a variable of this name.
  * Synchronous, so that it is done also as this process exits. A process whose environment cannot be read (another
  * user's, gone) is passed.
- *
- * @param procFolder - Only for a test: the folder of `/proc`.
  */
-export function endEveryProcessWhoseEnvironmentHoldsVariable(name: string, procFolder = '/proc'): void {
+export function endEveryProcessWhoseEnvironmentHoldsVariable(
+  name: string,
+  /** Only for a test: the folder read in place of /proc. */
+  procFolder = '/proc'
+): void {
   for (const entry of fs.readdirSync(procFolder)) {
     if (!/^\d+$/.test(entry) || Number(entry) === process.pid) {
       continue

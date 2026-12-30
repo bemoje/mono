@@ -12,7 +12,7 @@ import { writeLibIndexFiles } from '../lib/cleanup/writeLibIndexFiles'
 const LIB_EXPORTS_RULE =
   'the rule of what a lib exports (one export a file, named as the file, values in src/ and types in src/types/)'
 
-/** The lib that holds only types, which no coverage sees. */
+// The lib that holds only types, which no coverage sees
 const TYPES_LIB = `${repo.kinds.lib}/types`
 
 /**
@@ -20,7 +20,7 @@ const TYPES_LIB = `${repo.kinds.lib}/types`
  * removed worktrees left behind, replaces the em dash with a hyphen in the files of the repo, and writes the index
  * files of the libs, so that an index never exports a file that was deleted before it. It names each file it changes.
  *
- * @throws {Error} For what breaks the rule of what a lib exports, and for a type of libs/types with no test of its name,
+ * @throws For what breaks the rule of what a lib exports, and for a type of the types lib with no test of its name,
  * after the rest is written.
  */
 export async function cleanupAction({ logger }: RunContextOf<DevkitCommands['cleanup']>): Promise<void> {
@@ -45,9 +45,6 @@ async function writeIndexFiles(logger: RunContext['logger']): Promise<void> {
   const problems = await writeLibIndexFiles({
     onWritten: (file) => {
       logger.log(file)
-    },
-    onRemoved: (file) => {
-      logger.log(`${file}: removed`)
     },
   })
   for (const { message } of problems) {

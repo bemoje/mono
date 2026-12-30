@@ -10,8 +10,8 @@ import { readLintCache } from './readLintCache'
 import { writeLintCache } from './writeLintCache'
 
 /**
- * Lints the files of the repo with ESLint, fixing what it can: those whose stamp (`getLintStamps`) changed since they
- * last came out clean. Then it stores the stamps of those that came out clean now (`getLintStampsAfterRun`).
+ * Lints the files of the repo with ESLint, fixing what it can: those whose stamp changed since they last came out clean.
+ * Then it stores the stamps of those that came out clean now.
  */
 export async function lintRepo(): Promise<LintSummary> {
   const cache = readLintCache()
@@ -20,7 +20,7 @@ export async function lintRepo(): Promise<LintSummary> {
   const files = chooseFilesToLint(getLintStamps(graph, hashOf), cache.stamps)
   const report = files.length
     ? await lintFilesWithEslint(files)
-    : { output: '', errorCount: 0, clean: [], fixed: [] }
+    : { errors: '', warnings: '', errorCount: 0, clean: [], fixed: [] }
   const fixed = new Set(report.fixed)
   const after = getLintStamps(graph, (file) => {
     return fixed.has(file) ? hashOfFile(file) : hashOf(file)
@@ -30,5 +30,6 @@ export async function lintRepo(): Promise<LintSummary> {
     imports: { imports, unknown, hashes },
     stamps: getLintStampsAfterRun(after, cache.stamps, { ...report, linted: files }),
   })
-  return { files: graph.files.length, linted: files.length, output: report.output, errorCount: report.errorCount }
+  const { errors, warnings, errorCount } = report
+  return { files: graph.files.length, linted: files.length, errors, warnings, errorCount }
 }

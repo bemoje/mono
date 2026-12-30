@@ -5,11 +5,11 @@ import fs from 'node:fs'
 import path from 'node:path'
 
 /**
- * The bash or sh of Git for Windows, found from the git on the PATH (`<Git>\cmd\git.exe` or `<Git>\bin\git.exe`):
- * `<Git>\bin\<name>.exe`, which sets up Git Bash's environment, or else `<Git>\usr\bin\<name>.exe`. A plain `bash` on
- * the PATH of Windows is often WSL's launcher, which runs in another system.
+ * The bash or sh of Git for Windows, found from the git on the PATH, which is in the cmd or bin folder of Git: the
+ * shell in Git's bin folder, which sets up Git Bash's environment, or else the one in the bin folder under usr. A
+ * plain bash on the PATH of Windows is often WSL's launcher, which runs in another system.
  *
- * @throws {Error} If no git is on the PATH, or it has no such shell.
+ * @throws If no git is on the PATH, or it has no such shell.
  */
 export function findBashOfGitForWindows(name: 'bash' | 'sh', options: Options | SyncOptions): string {
   const git = findProgramOnPathOfChild('git', options)

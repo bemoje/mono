@@ -23,11 +23,11 @@ export function writeWorkingTree(cwd: string, run: RunGit = runGit): string {
   }
 }
 
-/**
- * Copies a git index. A copy, not an empty one: it holds the modes that a file system without them does not say, and
- * spares git reading the files that did not change. Git reads again what changed at or after the time of its index, so
- * the copy gets that time, cut to the second as a file's time may lose its fractions on the way.
- */
+// A copy, not an empty index: it holds the modes that a file system without
+// them does not say, and spares git reading the files that did not change. Git
+// reads again what changed at or after the time of its index, so the copy gets
+// that time, cut to the second as a file's time may lose its fractions on the
+// way.
 function copyIndex(index: string, copy: string): void {
   const { mtimeMs } = fs.statSync(index)
   fs.copyFileSync(index, copy)

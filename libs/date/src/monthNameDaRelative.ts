@@ -1,14 +1,11 @@
 import { addMonths } from 'date-fns'
 import { monthNameDa } from './monthNameDa'
+import type * as example from '../examples/monthNameDaRelative.example'
 
 /**
  * Get the (Danish) name of the month relative to the current month.
  *
- * @example
- * // assuming current month is August
- * monthNameDaRelative(-1) //=> 'Juli'
- * monthNameDaRelative(0) //=> 'August'
- * monthNameDaRelative(1) //=> 'September'
+ * @see {@link example}
  */
 export function monthNameDaRelative(n: number) {
   return monthNameDa(addMonths(new Date(), n).getUTCMonth() + 1)

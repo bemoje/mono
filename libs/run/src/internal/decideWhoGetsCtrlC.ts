@@ -13,11 +13,11 @@ type CtrlC = NonNullable<RunProgramOptions['ctrlC']>
  * `'parent'` for one that does not touch it.
  *
  * What decides it: on Windows Ctrl+C reaches the processes of the console, and a hidden child that inherits no handle
- * has one of its own (`putChildInConsoleOfThisProcessOnWindows`). Elsewhere it reaches the terminal's foreground
- * process group, which `detached` and `killDescendants: true` take the child out of, `killDescendants: false` keeps it
- * in, and which a synchronous run cannot take it out of; otherwise it is left to this decision (`endWholeTreeByDefault`).
+ * has one of its own. Elsewhere it reaches the terminal's foreground process group, which a detached child and
+ * `killDescendants: true` take the child out of, `killDescendants: false` keeps it in, and which a synchronous run
+ * cannot take it out of; otherwise whether the child gets a group of its own is left to this decision.
  *
- * @throws {Error} If the value asked for cannot be kept with these options on this system.
+ * @throws If the value asked for cannot be kept with these options on this system.
  */
 export function decideWhoGetsCtrlC(
   asked: CtrlC | undefined,
@@ -74,9 +74,10 @@ const WHY_APART = {
   elsewhere: 'the child is in a process group of its own (detached, or killDescendants: true)',
 }
 
+// Of a child and Ctrl+C of the terminal: apart from it, together with this
+// process, or free to be either
 type Place = 'apart' | 'together' | 'free'
 
-/** Whether the child is apart from Ctrl+C of the terminal, together with this process, or free to be either. */
 function placeOfChild(options: Options | SyncOptions, isSync: boolean): Place {
   if (platform.isWindows()) {
     return doesChildShareConsoleOnWindows(options) ? 'together' : 'apart'

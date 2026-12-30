@@ -22,14 +22,10 @@ import { setSettling } from '../stores/inboxState'
 import { settling } from '../stores/inboxState'
 import { useKeys } from '../composables/useKeys'
 
-/**
- * What the owner does with a thing left open, a law in doubt and a law broken: a thing left open is done, dropped, or
- * asked of Claude as a task or a work; a doubt still holds, a breach is done. A choice is put in front of the owner
- * and only Ctrl Enter confirms it, so a stray key writes nothing; Esc takes it back.
- *
- * To start a thing is a `decision` of the owner, which Claude hears of as of any write: the thing stays open until
- * Claude settles it.
- */
+// A choice is put in front of the owner and only Ctrl Enter confirms it, so a
+// stray key writes nothing; Esc takes it back. To start a thing is a decision
+// of the owner, which Claude hears of as of any write: the thing stays open
+// until Claude settles it.
 const props = defineProps<{ row: InboxRow }>()
 
 type StartAs = 'task' | 'work'
@@ -40,7 +36,8 @@ type Offer = {
   readonly ask: string
 } & ({ readonly how: 'done' | 'dropped'; readonly answer?: string } | { readonly startAs: StartAs })
 
-/** The `why` of the decision that asks Claude to start a thing left open: it names the thing, then what as. */
+// The reason of the decision that asks Claude to start a thing left open: it
+// names the thing, then what as.
 const START_WHY = 'Asked on the site: start the thing left open'
 
 const OFFERS: Partial<Record<InboxThing['kind'], readonly Offer[]>> = {
@@ -91,7 +88,8 @@ const chosen = computed(() => {
   })
 })
 
-/** The owner's newest asking to start this thing, when there is one: what as, and how long ago. */
+// The owner's newest asking to start this thing, when there is one: what as,
+// and how long ago.
 const startAsked = computed(() => {
   const why = `${START_WHY} ${props.row.name} as a `
   const asked = siteFacts.value?.events.findLast((event) => {
@@ -118,7 +116,8 @@ const canConfirm = computed(() => {
   return !isFrozen.value && !connectionLost.value && (isBreach.value || Boolean(chosen.value))
 })
 
-/** The choice is asked about while nothing the server said, or its being away, stands in front of it. */
+// The choice is asked about while nothing the server said, or its being away,
+// stands in front of it.
 const isAsking = computed(() => {
   return Boolean(chosen.value) && !refusal.value && !connectionLost.value
 })
@@ -140,7 +139,8 @@ function chooseOffer(id: Settling): boolean {
   return known
 }
 
-/** Whether the offer is to start the thing, and the owner asked for that before: it is asked once. */
+// Whether the offer is to start the thing, and the owner asked for that before:
+// it is asked once.
 function isAskedAlready(id: Settling): boolean {
   return Boolean(startAsked.value) && (id === 'task' || id === 'work')
 }
@@ -199,7 +199,8 @@ useKeys('selectedThing', {
   },
 })
 
-/** Esc takes a choice back, or dismisses a refusal: the key `answering` has for it. */
+// Esc takes a choice back, or dismisses a refusal, with the key that answering
+// has for it.
 useKeys('answering', {
   unchoose: () => {
     if (refusal.value) {

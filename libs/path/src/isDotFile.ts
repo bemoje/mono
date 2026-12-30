@@ -1,7 +1,5 @@
 /**
- * Determines if a given filepath is a dotfile.
- * @param filepath - The filepath to evaluate.
- * @returns A boolean indicating whether the filepath is a dotfile.
+ * Whether the last segment of a path is a dotfile: a single dot with more after it, not `..` or a second dot.
  */
 export function isDotFile(filepath: string): boolean {
   return /(?:^|[/\\])(\.(?!\.)[^/\\]+)$/.test(filepath)

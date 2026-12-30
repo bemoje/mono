@@ -5,10 +5,12 @@ import upath from 'upath'
 
 /**
  * Read scraped section data from a JSON file in the scrape directory.
- * @param section The resume section to read (used for filename)
  * @returns The parsed data from the JSON file
  */
-export async function scrapeReadJson<Ret>(section: ResumeSection) {
+export async function scrapeReadJson<Ret>(
+  /** Names the file to read. */
+  section: ResumeSection
+) {
   const filepath = upath.join(SCRAPE_PATH, `${section}-scraped.json`)
   return (await fs.pathExists(filepath)) ? ((await fs.readJson(filepath)) as Ret) : ([] as unknown as Ret)
 }

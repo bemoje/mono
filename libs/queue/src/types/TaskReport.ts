@@ -5,9 +5,9 @@ export interface TaskReport {
   state: TaskState
   /** Why it is in its state, when that is not plain: skipped, not run, stopped, invalidated. */
   reason?: string
-  /** What `run` returned, when it passed. */
+  /** What the work of the task returned, when it passed. */
   result?: unknown
-  /** What `run` threw, when it failed or was stopped. */
+  /** What the work of the task threw, when it failed or was stopped. */
   thrownError?: unknown
   /** When it last started, in milliseconds since 1970 (`Date.now()`). */
   startedAtMs?: number

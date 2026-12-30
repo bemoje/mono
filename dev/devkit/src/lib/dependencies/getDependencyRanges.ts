@@ -9,8 +9,8 @@ import upath from 'upath'
 const FIELDS = ['dependencies', 'devDependencies', 'optionalDependencies'] as const
 
 /**
- * The ranges by which the root and every workspace depend on a package: `dependencies`, `devDependencies` and
- * `optionalDependencies`, read from the package.json files as they are now (not the copy `getWorkspaces` shares).
+ * The ranges by which the root and every workspace depend on a package: the runtime, development and optional
+ * dependencies, read from the package.json files as they are now (not the copy that is shared in this process).
  */
 export function getDependencyRanges(): DependencyRange[] {
   const root = getRepoRootDirpath()

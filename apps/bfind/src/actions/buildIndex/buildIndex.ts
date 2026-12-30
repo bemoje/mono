@@ -9,15 +9,19 @@ import { saveIndex } from './saveIndex'
 import { summarizeBuild } from './summarizeBuild'
 import { walkDirectory } from './walkDirectory'
 
-/** How many of the root directories are walked at once. */
-const WALKS_AT_ONCE = 3
+const ROOTDIRS_WALKED_AT_ONCE = 3
 
 /**
- * Builds the index anew: walks the directories of the config, saves the paths found and prints what it did. With
- * `counts`, also how many files there are of each extension and of each file type, which takes longer. With `json`,
- * what it did is printed as JSON, and nothing else to stdout: how far it is goes to stderr.
+ * Builds the index anew: walks the directories of the config, saves the paths found and prints what it did.
  */
-export async function buildIndex(opts: { counts?: boolean; json?: boolean } = {}): Promise<void> {
+export async function buildIndex(
+  opts: {
+    /** also prints how many files there are of each extension and of each file type, which takes longer */
+    counts?: boolean
+    /** prints what it did as JSON, and nothing else to stdout: how far it is goes to stderr */
+    json?: boolean
+  } = {}
+): Promise<void> {
   const config = configFile.load()
   const release = acquireIndexLock()
   if (!release) {
@@ -35,7 +39,7 @@ export async function buildIndex(opts: { counts?: boolean; json?: boolean } = {}
     }
     const walk = limitAsync((dirpath: string) => {
       return walkDirectory(build, dirpath)
-    }, WALKS_AT_ONCE)
+    }, ROOTDIRS_WALKED_AT_ONCE)
     await Promise.all(resolveRootdirs(build).map(walk))
     if (config.rootdirsIncludePATH) {
       addFilesOfPATH(build)

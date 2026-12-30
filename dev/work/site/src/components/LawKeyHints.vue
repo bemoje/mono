@@ -1,5 +1,4 @@
 <script setup lang="ts">
-/** What the status bar says of Laws: the keys of a form while one is in the pane, else of the selected law. */
 import CopyHint from './CopyHint.vue'
 import KeyCap from './KeyCap.vue'
 import { computed } from 'vue'

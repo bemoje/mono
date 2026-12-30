@@ -16,8 +16,9 @@ export const cli = new Command('devkit')
   .setHelpSettings({ recursive: true })
   .addOption('-D, --debug', { description: 'Say when each command starts and how long it took.' })
 
-  // With --debug, every command says when it starts and how long it took. Not the help, the version or a command line
-  // that is wrong: a middleware runs around the action of a command only.
+  // With --debug, every command says when it starts and how long it took. Not
+  // the help, the version or a command line that is wrong: a middleware runs
+  // around the action of a command only.
   .use(async (ctx, next) => {
     const name = colors.dim.cyan([...ctx.path, ctx.name].join(' '))
     if (ctx.opts.debug && ctx.cmd.summary) {
@@ -31,8 +32,9 @@ export const cli = new Command('devkit')
     }
   })
 
-  // A tool that fails, or a check, ends the process with its exit code, and prints one line. Inside the middleware above,
-  // which tells when a command is done only if the process has no exit code.
+  // A tool that fails, or a check, ends the process with its exit code, and
+  // prints one line. Inside the middleware above, which tells when a command is
+  // done only if the process has no exit code.
   .use(endWithExitCode)
 
   // config
@@ -86,7 +88,7 @@ export const cli = new Command('devkit')
     return cmd
       .setSummary('Insert the imports of the libs that a file uses and does not have.')
       .setDescription(
-        'Every export of a lib, except those of the workspace the file is in, whose name stands in the file as an identifier of its own: not after a dot, not a property key, not in a string or a comment, not one the file imports or declares. The statements are those of `report import-statements`.'
+        'Every export of a lib, those of the workspace the file is in too, whose name stands in the file as an identifier of its own: not after a dot, not a property key, not in a string or a comment, not one the file imports or declares. The statements are those of `report import-statements`.'
       )
       .addArgument('<filepath>', {
         description: 'A TypeScript file, absolute or from the folder devkit was started in.',
@@ -165,6 +167,26 @@ export const cli = new Command('devkit')
       .setAction(
         async (ctx): Promise<void> => {
           return await (await import('./commands/constraints')).constraintsAction(ctx)
+        },
+        { onlyCtx: true }
+      )
+  })
+
+  .addCommand('re | run-examples', (cmd) => {
+    return cmd
+      .setGroup('Gate')
+      .setSummary('Run the example files of the libs, and link each from the TSDoc of what it shows.')
+      .setDescription(
+        'Each runs from the repo root as a program of its own, which imports what it shows by its package. It works when it does not throw. Fails when one does not work, or no file matches.'
+      )
+      .addArgument('[globs...]', { description: "Only these files: 'libs/fs/examples/**'. Default: every one." })
+      .addOption('-p, --since-push', {
+        description: 'Those that the changes since the last push reach, chosen as vitest prepush chooses tests.',
+      })
+      .addOption('-v, --verbose', { description: 'Print what each prints, and the value of its last expression.' })
+      .setAction(
+        async (ctx): Promise<void> => {
+          return await (await import('./commands/run-examples')).runExamplesAction(ctx)
         },
         { onlyCtx: true }
       )
@@ -619,8 +641,9 @@ export const cli = new Command('devkit')
       )
   })
 
-  // workspace runners: the words after the workspace go to the package manager of the repo as they are, also an option
-  // that devkit knows (`ws string add -D vitest`)
+  // workspace runners: the words after the workspace go to the package manager
+  // of the repo as they are, also an option that devkit knows
+  // (`ws string add -D vitest`)
   .addCommand('f | for', (cmd) => {
     return cmd
       .setSummary('Workspace actions')
@@ -772,10 +795,8 @@ export const cli = new Command('devkit')
       })
   })
 
-/**
- * The reports on the state of the repo: what changed, what npm has, what the package.json files ask for, what .dist
- * holds, and which tests a change runs.
- */
+// The reports on the state of the repo: what changed, what npm has, what the
+// manifests ask for, what the builds hold, and which tests a change runs
 function addStateReports<O extends Options, S extends SubCommands>(reports: Command<[], O, S, undefined>) {
   return reports
     .addCommand('ch | changed', (cmd) => {

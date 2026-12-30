@@ -10,7 +10,7 @@ import { kindOf } from './internal/kindOf'
 import { onPair } from './internal/onPair'
 
 /**
- * Calls the callback for each value. For an array, a Map, a Set or a plain object. `forEach.iterable` and `forEach.asyncIterable` take those.
+ * Calls the callback for each value. For an array, a Map, a Set or a plain object. It has a form for an iterable and one for an async iterable.
  */
 export function forEach<T>(collection: AnyOnly<T>, callback: Callback): void
 export function forEach<T>(

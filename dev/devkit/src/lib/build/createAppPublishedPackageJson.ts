@@ -8,22 +8,21 @@ import { filterKeys } from '@bemoje/iter/filterKeys'
 
 /**
  * The package.json that an app is published with: the app's own package.json, without what only the repo needs
- * (scripts, the settings of devkit, devDependencies, packageManager and publishConfig), with the author, license and
- * repository of the root, a bin named after the app's directory, and one for each alias, that point to `<dirname>.mjs`,
- * and as files the bundle, its source map, that bin file (`AppBuiltFile`) and the copied files.
+ * (scripts, the settings of devkit, dev dependencies and what says how to install and publish), with the author,
+ * license and repository of the root, a bin named after the app's directory, and one for each alias, that point to the
+ * file that turns source maps on, and as files the bundle, its source map, that bin file and the copied files.
  *
  * Its dependencies are the external ones alone, with the ranges the app lists. A workspace of the repo is left out of
- * the peer dependencies, peerDependenciesMeta and optionalDependencies: it is in the bundle.
- *
- * @param options.external - The dependencies that the bundle leaves out (`getAppBundleExternals`).
- * @param options.copy - The files of the app's folder that are published as they are.
- * @param options.binAliases - Names of the bin beside the app's directory (`devkit.build.binAliases`).
+ * the peer dependencies, their settings and the optional dependencies: it is in the bundle.
  */
 export function createAppPublishedPackageJson(options: {
   workspace: Workspace
   rootPackageJson: PackageJson
+  /** The dependencies that the bundle leaves out. */
   external: string[]
+  /** The files of the app's folder that are published as they are. */
   copy?: string[]
+  /** Further names of the bin, beside the app's directory. */
   binAliases?: string[]
 }): Record<string, unknown> {
   const { workspace, rootPackageJson: root, external, copy = [], binAliases = [] } = options

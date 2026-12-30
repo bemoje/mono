@@ -18,9 +18,11 @@ export async function saveIndex(config: Config, startedAt: number, fspaths: stri
   try {
     await writeIndex(dirpath, config, fspaths)
   } catch (error) {
-    // Here, as indexes are pruned only after a build that succeeds: while every build fails, as on a full disk, they
-    // would pile up. Only this build's own directory, so that one which builds at the same time keeps its own.
-    // One that cannot be deleted now is deleted after a later build: why it could not be written is what is thrown
+    // Here, as indexes are pruned only after a build that succeeds: while every
+    // build fails, as on a full disk, they would pile up. Only this build's own
+    // directory, so that one which builds at the same time keeps its own. One
+    // that cannot be deleted now is deleted after a later build: why it could
+    // not be written is what is thrown
     await fs.remove(dirpath).catch(() => {})
     throw toError(error)
   }

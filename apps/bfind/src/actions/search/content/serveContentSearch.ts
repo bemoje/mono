@@ -12,16 +12,15 @@ export type ContentSearchReport = { search: number } & Pick<
   'matches' | 'searched' | 'tooSlow' | 'done'
 >
 
-/** The thread that asks, as the thread of the search has it: `parentPort`. */
+// The thread that asks, as the thread of the search has it: the port to it
 type AskingThread = {
   postMessage: (report: ContentSearchReport) => void
   on: (event: 'message', listener: (request: ContentSearchRequest) => void) => unknown
 }
 
 /**
- * Serves a search of the contents of files (`ContentSearch`) to the thread that asks: what the thread of the search
- * does (`ThreadedContentSearch` is the one that asks). It tells of each search as it starts, as it goes on and when
- * it is done.
+ * Serves a search of the contents of files to the thread that asks: what the thread of the search does. It tells of
+ * each search as it starts, as it goes on and when it is done.
  */
 export function serveContentSearch(asking: AskingThread): void {
   let contentSearch: ContentSearch | undefined

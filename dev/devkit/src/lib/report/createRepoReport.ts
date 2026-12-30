@@ -17,8 +17,8 @@ import { loadRepoIndex } from '../../repo/files/loadRepoIndex'
 import { untaggedFiles } from '@bemoje/tags/untaggedFiles'
 
 /**
- * Makes the report of a repo: its tags and their files (`loadRepoIndex`), the globs of `loadRepoGlobs`, and the files
- * they name, found as a run of devkit finds them (`expandGlobs`).
+ * Makes the report of a repo: its tags and their files, the globs that devkit makes of its config, and the files they
+ * name, found as a run of devkit finds them.
  */
 export async function createRepoReport(): Promise<RepoReport> {
   const root = getRepoRootDirpath()
@@ -34,7 +34,8 @@ export async function createRepoReport(): Promise<RepoReport> {
   return {
     root,
     tags,
-    // Whether git holds a file is a question of its list: the files it holds, tagged
+    // Whether git holds a file is a question of its list: the files it holds,
+    // tagged
     untagged: untaggedFiles(indexTags(index.tags, listRepoFiles({ isHeld: true })), Object.keys(RepoProvidedTag)),
     placeholders: globs.tags.placeholders,
     workspaces: getReportedWorkspaces(),

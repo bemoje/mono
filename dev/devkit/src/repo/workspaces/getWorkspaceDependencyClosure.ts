@@ -6,8 +6,6 @@ import { getWorkspaces } from './getWorkspaces'
  * The workspaces that a workspace depends on, however deep: the ones named in the given fields of its package.json,
  * then the ones named in the same fields of theirs, and so on. In the order they are found, each once. The workspace
  * itself is among them only when a cycle leads back to it.
- *
- * @param fields - Which fields count. Defaults to dependencies, devDependencies and peerDependencies.
  */
 export function getWorkspaceDependencyClosure(
   workspace: Workspace,

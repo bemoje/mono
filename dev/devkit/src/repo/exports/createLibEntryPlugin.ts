@@ -7,20 +7,21 @@ type EsbuildPlugin = NonNullable<Options['esbuildPlugins']>[number]
 const RELATIVE = /^\.\.?\//
 
 /**
- * The esbuild plugin of the build of a lib: an import of an entry (`getLibEntries`) stays an import, of the file the
+ * The esbuild plugin of the build of a lib: an import of an entry stays an import, of the file the
  * entry is built into, and is not bundled. So the code of an entry is in its own file only, and loads once whichever
  * way it is imported. An internal file is bundled into the entry that uses it, or into a file that the entries which
- * use it share (`splitting`). Every file with code is directly in the output folder: the entries in a folder of it are
- * types, which nothing imports when it runs.
+ * use it share (code splitting). Every file with code is directly in the output folder: the entries in a folder of it
+ * are types, which nothing imports when it runs.
  *
- * The root tsup.config.ts imports this file by its path, and its bundler bundles it: it imports no package of the
+ * The root config of tsup imports this file by its path, and its bundler bundles it: it imports no package of the
  * repo, which node cannot load from TypeScript.
  */
 export function createLibEntryPlugin(): EsbuildPlugin {
   return {
     name: 'lib-entries',
     setup(build) {
-      // tsup hands over the entries as dk build names them: the source of each by its path in the output folder
+      // tsup hands over the entries as the build names them: the source of each
+      // by its path in the output folder
       const entryPoints = Object.entries(build.initialOptions.entryPoints as Record<string, string>)
       const builtBySource = new Map(
         entryPoints.map(([name, source]) => {

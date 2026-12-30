@@ -11,7 +11,7 @@ import { kindOf } from './internal/kindOf'
 import { onPair } from './internal/onPair'
 
 /**
- * Keeps what the awaited predicate holds for, in the order of the input. With no `concurrency` all start at once, so a `ctx.stop()` after an `await` stops nothing. For an array, a Map, a Set or a plain object, whose symbol keys are left out. `filterAsync.iterable` takes that, lazily, one at a time.
+ * Keeps what the awaited predicate holds for, in the order of the input. With no concurrency limit all start at once, so a stop called after an `await` stops nothing. For an array, a Map, a Set or a plain object, whose symbol keys are left out. Its form for an iterable is lazy, one at a time.
  */
 export function filterAsync<T>(
   collection: AnyOnly<T>,

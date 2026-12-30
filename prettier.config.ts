@@ -1,12 +1,12 @@
 import type { Options } from 'prettier'
 
-/**
- * Prettier's own `Config` takes any key beside its options (`[_: string]: unknown`, for the options of a plugin), so
- * a misspelt option would pass it. Its options without that key, so that a wrong name is an error as a wrong value is.
- */
+// Prettier's own config type takes any key beside its options (an index
+// signature, for the options of a plugin), so a misspelt option would pass it.
+// Its options without that key, so that a wrong name is an error as a wrong
+// value is.
 type KnownOptions = { [K in keyof Options as string extends K ? never : K]: Options[K] }
 
-/** Prettier's `Config`, of the options above. */
+// Prettier's config type, of the options above
 interface StrictConfig extends KnownOptions {
   overrides?: { files: string | string[]; excludeFiles?: string | string[]; options?: KnownOptions }[]
 }

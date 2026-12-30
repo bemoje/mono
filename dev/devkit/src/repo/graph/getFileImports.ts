@@ -4,7 +4,8 @@ import { isBuiltin } from 'node:module'
 import { loadTypescript } from './loadTypescript'
 import type ts from 'typescript'
 
-// A path from a root: it starts with a slash or a backslash, or with a drive letter and one of them
+// A path from a root: it starts with a slash or a backslash, or with a drive
+// letter and one of them
 const ABSOLUTE = /^(?:[/\\]|[A-Za-z]:[/\\])/
 // A path from the file: '.', '..', or one of them and a slash
 const RELATIVE = /^\.\.?(?:\/|$)/
@@ -35,10 +36,8 @@ export function getFileImports(filepath: string): FileImport[] {
   return imports
 }
 
-/** What `getFileImports` reads of an import, without the file it is in. */
 type ReadImport = Omit<FileImport, 'filepath'>
 
-/** The import that the node is, if it is one. */
 function readImport(node: ts.Node, sourceFile: ts.SourceFile): ReadImport | undefined {
   const typescript = loadTypescript()
   return typescript.isImportDeclaration(node)
@@ -52,7 +51,6 @@ function readImport(node: ts.Node, sourceFile: ts.SourceFile): ReadImport | unde
           : undefined
 }
 
-/** `import ... from '...'` and `import '...'`. */
 function readImportDeclaration(node: ts.ImportDeclaration, sourceFile: ts.SourceFile): ReadImport | undefined {
   const typescript = loadTypescript()
   if (!typescript.isStringLiteral(node.moduleSpecifier)) {
@@ -72,7 +70,7 @@ function readImportDeclaration(node: ts.ImportDeclaration, sourceFile: ts.Source
   }
 }
 
-/** `export ... from '...'`. An export without a module is no import. */
+// An export without a module is no import
 function readExportDeclaration(node: ts.ExportDeclaration, sourceFile: ts.SourceFile): ReadImport | undefined {
   const typescript = loadTypescript()
   if (!node.moduleSpecifier || !typescript.isStringLiteral(node.moduleSpecifier)) {
@@ -90,7 +88,7 @@ function readExportDeclaration(node: ts.ExportDeclaration, sourceFile: ts.Source
   }
 }
 
-/** `import x = require('...')`. One of a namespace (`import x = A.B`) is no import. */
+// One that names a namespace and no module is no import
 function readImportEquals(node: ts.ImportEqualsDeclaration, sourceFile: ts.SourceFile): ReadImport | undefined {
   const typescript = loadTypescript()
   const reference = node.moduleReference
@@ -108,7 +106,7 @@ function readImportEquals(node: ts.ImportEqualsDeclaration, sourceFile: ts.Sourc
   }
 }
 
-/** `import('...')` and `require('...')`, of a string alone. */
+// `import()` and `require()`, of a string alone
 function readCall(node: ts.CallExpression, sourceFile: ts.SourceFile): ReadImport | undefined {
   const typescript = loadTypescript()
   const [argument] = node.arguments
@@ -128,7 +126,6 @@ function readCall(node: ts.CallExpression, sourceFile: ts.SourceFile): ReadImpor
   }
 }
 
-/** The specifier of a module, and what it names. */
 function readSpecifier(literal: ts.StringLiteralLike) {
   const specifier = literal.text
   return {
@@ -143,7 +140,7 @@ function readSpecifier(literal: ts.StringLiteralLike) {
   }
 }
 
-/** The names in braces. A name is type-only by its own `type` keyword or by the statement's. */
+// A name is type-only by its own `type` keyword or by the statement's
 function readNamed(elements: ts.NodeArray<ts.ImportSpecifier | ts.ExportSpecifier>, isTypeOnly: boolean) {
   return elements.map((element) => {
     return {
@@ -154,7 +151,7 @@ function readNamed(elements: ts.NodeArray<ts.ImportSpecifier | ts.ExportSpecifie
   })
 }
 
-/** The text of the node as it is in the file, and where it is, without the comments and whitespace before it. */
+// Without the comments and whitespace before it
 function readPosition(node: ts.Node, sourceFile: ts.SourceFile) {
   const start = node.getStart(sourceFile)
   return { code: sourceFile.text.slice(start, node.end), start, end: node.end }

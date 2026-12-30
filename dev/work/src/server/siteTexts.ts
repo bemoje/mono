@@ -1,12 +1,3 @@
-/**
- * The texts the console asks for one at a time, `/api/site` naming them: a paper's, an agent's brief and report, and
- * where words are found (Ctrl K). Each is given as text and as HTML made by ./markdownHtml.ts; the HTML of a text never
- * gets HTML of its own through.
- *
- * Searching is bounded: the phrase is plain text (no pattern is built of it), `SEARCH_QUERY_MIN_LENGTH` to
- * `SEARCH_QUERY_MAX_LENGTH` characters; at most `SEARCH_PAPERS_MAX` papers are read, each by the rule `/api/paper`
- * serves it by; at most `SEARCH_HITS_MAX` hits, each line cut to `HIT_LINE_MAX_LENGTH` characters.
- */
 import type { ReferenceTargets } from './markdownHtml'
 import type { ListedPaper } from './paperReading'
 import type { RunGit } from '../git/runGit'
@@ -38,14 +29,15 @@ const SEARCH_QUERY_MAX_LENGTH = 200
 const SEARCH_PAPERS_MAX = 100
 const SEARCH_HITS_MAX = 30
 const HIT_LINE_MAX_LENGTH = 160
-/** How much of a long line is kept before the hit. */
+// How much of a long line is kept before the hit
 const HIT_LINE_CONTEXT_BEFORE = 60
-/** The longest an agent's ID is taken to be. */
+// The longest an agent's ID is taken to be
 const AGENT_ID_MAX_LENGTH = 100
 
 type How = { readonly run: RunGit; readonly now: number }
 
-/** What a text may name: the questions, the laws, and the works and tasks of this week. */
+// What a text may name: the questions, the laws, and the works and tasks of
+// this week
 function referenceTargetsOf(mainCheckout: string, week: ShownWeek): ReferenceTargets {
   const questions = week.events.flatMap((event) => {
     const name = event.type === 'awaiting-owner' ? questionName(event) : undefined
@@ -72,7 +64,7 @@ function referenceTargetsOf(mainCheckout: string, week: ShownWeek): ReferenceTar
   }
 }
 
-/** A paper's text, by the path `/api/site` lists it at. */
+/** A paper's text, by the path `/api/site` lists it at, as text and as HTML. */
 export function paperTextAndHtml(mainCheckout: string, asked: string, how: How): SitePaperText {
   const week = shownWeek(mainCheckout, how.now)
   const text = readPaper(mainCheckout, asked, {
@@ -85,7 +77,7 @@ export function paperTextAndHtml(mainCheckout: string, asked: string, how: How):
 /**
  * An agent's brief and report, by its ID.
  *
- * @throws {Error} When none is kept of an agent of that ID.
+ * @throws When none is kept of an agent of that ID.
  */
 export function agentTextsAndHtml(mainCheckout: string, id: string, how: How): SiteAgentTexts {
   const kept = id.length > AGENT_ID_MAX_LENGTH ? undefined : readAgentTexts(mainCheckout, id)
@@ -104,7 +96,8 @@ export function agentTextsAndHtml(mainCheckout: string, id: string, how: How): S
   }
 }
 
-/** The phrase searched for, as it is compared. Throws when it is too short or too long. */
+// The phrase searched for, as it is compared. Throws when it is too short or
+// too long
 function checkedSearchPhrase(query: string): string {
   const phrase = query.trim().toLowerCase()
   if (phrase.length < SEARCH_QUERY_MIN_LENGTH || phrase.length > SEARCH_QUERY_MAX_LENGTH) {
@@ -115,7 +108,7 @@ function checkedSearchPhrase(query: string): string {
   return phrase
 }
 
-/** A line cut to `HIT_LINE_MAX_LENGTH` characters around the hit at `at`. */
+// A line cut to the length a hit shows, around the hit at `at`
 function cutAround(line: string, at: number): string {
   if (line.length <= HIT_LINE_MAX_LENGTH) {
     return line
@@ -125,7 +118,7 @@ function cutAround(line: string, at: number): string {
   return `${start > 0 ? '...' : ''}${cut}${start + HIT_LINE_MAX_LENGTH < line.length ? '...' : ''}`
 }
 
-/** The field of a hit that names the work or the task it is of. */
+// The field of a hit that names the work or the task it is of
 function ownerOfHit(of: {
   readonly kind: WorkOrTask['kind']
   readonly handle: string
@@ -133,7 +126,7 @@ function ownerOfHit(of: {
   return of.kind === 'work' ? { work: of.handle } : { task: of.handle }
 }
 
-/** The lines of a paper the phrase is in. */
+// The lines of a paper the phrase is in
 function hitsInPaper(paper: ListedPaper, text: string, phrase: string): SiteHit[] {
   return text.split(/\r?\n/).flatMap((line, index) => {
     const at = line.toLowerCase().indexOf(phrase)
@@ -143,7 +136,8 @@ function hitsInPaper(paper: ListedPaper, text: string, phrase: string): SiteHit[
   })
 }
 
-/** The files the commits of each work and task and the agents of them changed, each once with its work or task. */
+// The files the commits of each work and task and the agents of them changed,
+// each once with its work or task
 function changedFilesOfWeek(mainCheckout: string, week: ShownWeek, run: RunGit): SiteHit[] {
   const items = [...week.works, ...week.tasks]
   const commits = commitsByHandle(readCommits(mainCheckout, items, run))
@@ -175,7 +169,13 @@ function changedFilesOfWeek(mainCheckout: string, week: ShownWeek, run: RunGit):
   return [...byOwnerAndPath.values()]
 }
 
-/** Where the phrase of `query` is: in the papers of the newest works and tasks first, then in the paths of changed files. */
+/**
+ * Where the phrase of `query` is: in the papers of the newest works and tasks
+ * first, then in the paths of changed files. The search is bounded: the phrase
+ * is plain text (no pattern is built of it) of a limited length, and only so
+ * many papers are read, each by the rule the site serves it by, and so many hits
+ * given, each line cut short.
+ */
 export function searchPapersAndChangedFiles(mainCheckout: string, query: string, how: How): SiteFound {
   const phrase = checkedSearchPhrase(query)
   const week = shownWeek(mainCheckout, how.now)

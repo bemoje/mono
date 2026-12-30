@@ -1,13 +1,5 @@
-/**
- * Citations of laws: which laws a text cites, and which citations name a law that does not exist or was repealed. A
- * test runs it over CLAUDE.md, the commands and the READMEs (../tests/repoLaws.test.ts), the gathering over the papers
- * of the open works.
- */
 import type { Law } from './lawBook'
 
-/**
- * The numbers of the laws `text` cites, each once, in the order met: /\bLAW-(\d+)\b/.
- */
 function citedLawNumbers(text: string): number[] {
   const numbers = [...text.matchAll(/\bLAW-(\d+)\b/g)].map((match) => {
     return Number(match[1])
@@ -15,11 +7,9 @@ function citedLawNumbers(text: string): number[] {
   return [...new Set(numbers)]
 }
 
-/**
- * A sentence that speaks about a law's number rather than leaning on it: it says that no such law exists (an example of
- * a citation that would be stale). Kept simple: the words "no such law", "not a law", or "does not exist" and its kin
- * in the same sentence.
- */
+// A sentence that speaks about a law's number rather than leaning on it: it
+// says that no such law exists, as an example of a stale citation would. Kept
+// simple, by such words in the same sentence.
 const SAYS_NO_SUCH_LAW =
   /\bno such law\b|\bnot a (?:real )?law\b|\b(?:does|do|did) not exist\b|\b(?:doesn't|don't|didn't) exist\b|\bnon-?existent\b/i
 
@@ -50,11 +40,13 @@ export function paperCitationProblems(
 
 /**
  * One line per citation of a law that does not exist or was repealed.
- *
- * @param files - `file` names where the text is, and may end in `:line` (`paperCitationProblems`).
  */
 export function citationProblems(
-  files: readonly { file: string; text: string }[],
+  files: readonly {
+    /** Where the text is; may end in `':line'`. */
+    file: string
+    text: string
+  }[],
   laws: readonly Law[]
 ): string[] {
   const byNumber = new Map(

@@ -2,7 +2,8 @@ import { deleteSiteRun } from '../database/siteRunsTable'
 import os from 'node:os'
 import { saveSiteRun } from '../database/siteRunsTable'
 
-/** Ctrl+C, a kill and a closed terminal: none of them runs the `exit` listeners by itself. */
+// Ctrl+C, a kill and a closed terminal: none of them runs the listeners of the
+// process's exit by itself
 const STOP_SIGNALS = ['SIGINT', 'SIGTERM', 'SIGHUP'] as const
 const SIGNAL_EXIT_CODE_BASE = 128
 

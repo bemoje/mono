@@ -18,20 +18,21 @@ import { symbol } from '@clack/prompts'
 
 /**
  * The autocomplete multiselect prompt of `@clack/prompts`, as a class: what is typed narrows the options, space
- * (de)selects the one at the cursor, ctrl+a (de)selects every option shown, and enter with nothing selected selects
- * the one at the cursor, or every option shown when typing, and submits. `options` may be a function, called with the
- * prompt as `this` each time what is typed changes, to find the options for it. `secondConfirm` adds a key that submits
- * as enter does: `confirmedWithSecond` tells which one did. Page up/down go through `history`, as what is typed.
+ * (de)selects the one at the cursor, ctrl+a (de)selects every option shown, and enter with nothing selected
+ * selects the one at the cursor, or every option shown when typing, and submits. The options may be a function,
+ * called with the prompt as `this` each time what is typed changes, to find the options for it. A second key that
+ * submits as enter does may be given, and the prompt tells which of the two did. Page up/down go through what was
+ * typed before, as what is typed.
  */
 export class AutocompleteMultiselectPrompt<Value> extends AutocompletePrompt<Option<Value>> {
   protected readonly filter: (search: string, option: Option<Value>) => boolean
   protected readonly secondConfirm: AutocompleteMultiselectPromptOptions<Value>['secondConfirm']
-  /** whether the prompt was submitted with the key of `secondConfirm`, not enter */
+  /** whether the prompt was submitted with the second key, not enter */
   confirmedWithSecond = false
   protected readonly history: string[]
-  /** where in `history` what is typed is from: its length while it is not from there */
+  /** where in the earlier inputs what is typed is from: their number while it is not from there */
   protected historyIndex: number
-  /** what was typed before going into `history` */
+  /** what was typed before going back to an earlier input */
   protected typedBeforeHistory = ''
 
   constructor(opts: AutocompleteMultiselectPromptOptions<Value>) {
@@ -49,7 +50,7 @@ export class AutocompleteMultiselectPrompt<Value> extends AutocompletePrompt<Opt
           return 'Please select at least one item'
         }
         if (opts.validate) {
-          // A function or a Standard Schema: runValidation runs either
+          // It is a function or a Standard Schema: clack runs either
           return runValidation(opts.validate, this.selectedValues)
         }
         return
@@ -67,7 +68,7 @@ export class AutocompleteMultiselectPrompt<Value> extends AutocompletePrompt<Opt
     this.historyIndex = this.history.length
   }
 
-  /** Types the entry of `history` `step` from the one typed, or what was typed before, past the last. */
+  /** Types the earlier input `step` away from the one shown, or past the last, what was typed before them. */
   protected goThroughHistory(step: number): void {
     const index = Math.min(Math.max(this.historyIndex + step, 0), this.history.length)
     if (index === this.historyIndex) {
@@ -108,15 +109,16 @@ export class AutocompleteMultiselectPrompt<Value> extends AutocompletePrompt<Opt
     })
   }
 
-  /** Whether the key of `secondConfirm` submits now. */
+  /** Whether the second key submits now. */
   canConfirmWithSecond(): boolean {
     return !!this.secondConfirm && (this.secondConfirm.when?.(this.valuesToConfirm()) ?? true)
   }
 
   /**
-   * Finds the options for what is typed anew, and draws the prompt again: for options that are found after `options`
-   * returned, as by a search that runs in the background. The cursor stays at its place in the list, so options found
-   * later go after those shown, to keep the one at the cursor there. Once the prompt is closed, it does nothing.
+   * Finds the options for what is typed anew, and draws the prompt again: for options that are found after the
+   * function that gives them has returned, as by a search that runs in the background. The cursor stays at its
+   * place in the list, so options found later go after those shown, to keep the one at the cursor there. Once the
+   * prompt is closed, it does nothing.
    */
   refresh(): void {
     if (this.state === 'submit' || this.state === 'cancel') {
@@ -131,7 +133,10 @@ export class AutocompleteMultiselectPrompt<Value> extends AutocompletePrompt<Opt
     ;(this as unknown as { render(): void }).render()
   }
 
-  /** Shows the prompt: resolves to the values selected, or the cancel symbol (`isCancel` of this lib tells). */
+  /**
+   * Shows the prompt: resolves to the values selected, or the cancel symbol, which the cancel check of this lib
+   * tells.
+   */
   start(): Promise<Value[] | typeof CANCEL_SYMBOL> {
     this.addReturnKeypressListener()
     this.addCtrlAKeypressListener()
@@ -186,7 +191,8 @@ export class AutocompleteMultiselectPrompt<Value> extends AutocompletePrompt<Opt
       if (!key.ctrl || key.name !== this.secondConfirm?.key || !this.canConfirmWithSecond()) {
         return
       }
-      // Selected now: the prompt reads any other key as the end of navigating, which changes what enter selects
+      // Selected now: the prompt reads any other key as the end of navigating,
+      // which changes what enter selects
       this.selectedValues = this.valuesToConfirm()
       // Enter, marked as this key's, once the prompt has read this key
       const enter = { name: 'return', sequence: '\r', ctrl: false, meta: false, shift: false, secondConfirm: true }
@@ -285,7 +291,7 @@ function renderAutocompleteMultiselect<Value>(opts: AutocompleteMultiselectPromp
         const errorMessage =
           this.state === 'error' ? [`${styleText(barStyle, S_BAR)}  ${styleText('yellow', this.error)}`] : []
 
-        // Calculate header and footer line counts for rowPadding
+        // The lines above and below the options leave them the rows between
         const headerLines = [
           ...`${title}${styleText(barStyle, S_BAR)}`.split('\n'),
           `${styleText(barStyle, S_BAR)}  ${searchText}`,
@@ -330,7 +336,7 @@ function renderAutocompleteMultiselect<Value>(opts: AutocompleteMultiselectPromp
   }
 }
 
-/** The parts joined by `separator` in lines of at most `width` columns, as seen: a part longer is a line of its own. */
+// Lines of at most this many columns, as seen: a longer part has its own line
 function joinInLines(parts: string[], separator: string, width: number): string[] {
   const lines: string[] = []
   for (const part of parts) {

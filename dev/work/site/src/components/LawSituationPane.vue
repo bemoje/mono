@@ -15,10 +15,8 @@ import { newSituationBody } from '../utils/lawForm'
 import { useFieldsDraft } from '../composables/useFieldsDraft'
 import { useTemplateRef } from 'vue'
 
-/**
- * Describing a situation a law holds in: its name in capitals, what it covers, what can see the moment. A new one,
- * or one of the book said anew. Sent first when a law names one the book does not have; the law form is back after.
- */
+// Describes a new situation, or says one of the book anew. It is sent first
+// when a law names one the book does not have; the law form is back after.
 const props = defineProps<{ form: Extract<LawPaneForm, { kind: 'situation' }> }>()
 
 const fields = useFieldsDraft(props.form.key, props.form.start, parseSituationDraft)

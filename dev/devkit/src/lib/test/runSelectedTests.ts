@@ -3,7 +3,7 @@ import { choosePathsForToolCommandLine } from './choosePathsForToolCommandLine'
 import fs from 'fs-extra'
 import { runVitest } from './runVitest'
 
-/** The run of a gate: what the changes are since, and whether it is debugged. */
+// The run of a gate: what the changes are since, and whether it is debugged
 type TestGate = {
   /** What the changes are since: `last commit`. */
   readonly since: string
@@ -14,12 +14,16 @@ type TestGate = {
 
 /**
  * Runs vitest on the tests; a deleted test is left out, and none runs when none is left.
- *
- * @param tests - Undefined: every test.
- * @param gate - Set for a gate: its run is checked, and held unless debugged (see `runVitest`). Not set: a person's
- * run, live and not checked.
  */
-export async function runSelectedTests(tests: readonly string[] | undefined, gate?: TestGate): Promise<void> {
+export async function runSelectedTests(
+  /** Undefined: every test. */
+  tests: readonly string[] | undefined,
+  /**
+   * Set for a gate: its run is checked, and held unless debugged. Not set: a person's run, live and not
+   * checked.
+   */
+  gate?: TestGate
+): Promise<void> {
   const existing = tests?.filter((test) => {
     return fs.existsSync(test)
   })

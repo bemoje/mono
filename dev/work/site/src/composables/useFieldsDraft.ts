@@ -1,4 +1,3 @@
-/** Fields the owner fills in, kept as one draft by its key. */
 import type { UnwrapNestedRefs } from 'vue'
 import { drafts } from '../stores/draftState'
 import { reactive } from 'vue'
@@ -14,7 +13,8 @@ export function useFieldsDraft<Fields extends object>(
   parseDraft: (text: string | undefined) => Fields | undefined
 ): UnwrapNestedRefs<Fields> {
   const startText = JSON.stringify(start)
-  // A copy of the start: the fields are typed into, and the start stays as it was
+  // A copy of the start: the fields are typed into, and the start stays as it
+  // was
   const fields = reactive(parseDraft(drafts[key]) ?? (JSON.parse(startText) as Fields))
   watch(
     fields,

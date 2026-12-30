@@ -11,7 +11,7 @@ import { mapIterableAsync } from './core/mapIterableAsync'
 import { onPair } from './internal/onPair'
 
 /**
- * A new collection of the same kind, each value what the awaited mapper gives. For an array, a Map, a Set or a plain object, whose symbol keys are left out. `mapAsync.iterable` takes that, lazily, one at a time.
+ * A new collection of the same kind, each value what the awaited mapper gives. For an array, a Map, a Set or a plain object, whose symbol keys are left out. Its form for an iterable is lazy, one at a time.
  */
 export function mapAsync<T>(
   collection: AnyOnly<T>,

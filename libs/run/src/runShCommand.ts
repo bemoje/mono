@@ -5,14 +5,13 @@ import { callPosixShell } from './internal/callPosixShell'
 import { startChildAsRunDoes } from './internal/startChildAsRunDoes'
 
 /**
- * Starts sh code, strict (`-e`), with `args` as `"$@"`, as `runProgram` starts a program. On Windows the sh of Git.
+ * Starts sh code, strict (`-e`), with `args` as `"$@"`, as run starts any program. On Windows the sh of Git.
  *
- * @example
- * await runShCommand('echo "$# args: $@"', ['a', 'b c'])
- * @throws {Error} Before the start, if sh is not there.
+ * @throws Before the start, if sh is not there.
  */
 export function runShCommand(code: string, args?: readonly string[]): ResultPromise<ExecaOptionsOfRun<{}>>
-// Without a default for the options, so that a callback in them (`onLine`, `verbose`, a transform) is typed by them
+// No default for the options, so that a callback in them, such as a line
+// listener or a transform, is typed by them
 export function runShCommand<OptionsType extends RunShCommandOptions>(
   code: string,
   args?: readonly string[],

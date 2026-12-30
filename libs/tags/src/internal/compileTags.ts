@@ -5,18 +5,20 @@ import type { Tags } from '../types/Tags'
 import { findCycles } from './findCycles'
 import { normalizeDefinition } from './normalizeDefinition'
 
-/** A tag of a set, ready to be asked: its definition, and whether its `files` take a path. Undefined has no path. */
+// A tag of a set, ready to be asked: its definition, and whether its files
+// take a path. Undefined has no path.
 type CompiledTag = { definition: NormalizedDefinition; files: (path: string) => boolean } | undefined
 
-/** A set of tags, each one ready to be asked, with what is wrong with their definitions. */
+// A set of tags, each one ready to be asked, with what is wrong with their
+// definitions
 type CompiledTags = { byName: ReadonlyMap<string, CompiledTag>; problems: TagProblem[] }
 
 const compiled = new WeakMap<Tags<string>, CompiledTags>()
 
 /**
- * Each tag of a set ready to be asked, once for a set: the definitions in one form (`normalizeDefinition`), the list of
- * `files` one function, read in order as a .gitignore is, and the tags that cannot be asked (a name of no tag, a cycle,
- * a tag that says nothing) tags with no path, each with a problem.
+ * Each tag of a set ready to be asked, once for a set: the definitions in one form, the list of files one
+ * function, read in order as a .gitignore is, and the tags that cannot be asked (a name of no tag, a cycle, a tag
+ * that says nothing) tags with no path, each with a problem.
  */
 export function compileTags(tags: Tags<string>): CompiledTags {
   const done = compiled.get(tags)
@@ -61,7 +63,8 @@ export function compileTags(tags: Tags<string>): CompiledTags {
   return result
 }
 
-/** A list of globs as one, read in order: the last glob that matches decides, and a `!` glob says no. */
+// A list of globs as one, read in order: the last glob that matches decides,
+// and a `!` glob says no
 function filesOf(globs: string[]): (path: string) => boolean {
   const tests = globs.map((glob) => {
     const isIn = !glob.startsWith('!')

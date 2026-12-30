@@ -7,12 +7,14 @@ import upath from 'upath'
 /**
  * The stamp of each file the linter lints: a hash of every file whose content can alter its lint result. Those are the
  * global files with what they import, the file with what it imports however deep (imports of types and the package.json
- * of each workspace on the way included), and the files of the same name, which `bemoje/unique-export-names` compares
- * it with. Where an import on the way is not known, every file of the repo.
- *
- * @param hashOf - The hash of the content of a file (`hashOfFile`).
+ * of each workspace on the way included), and the files of the same name, which the rule of unique export names
+ * compares it with. Where an import on the way is not known, every file of the repo.
  */
-export function getLintStamps(graph: LintGraph, hashOf: (file: string) => string): LintStamps {
+export function getLintStamps(
+  graph: LintGraph,
+  /** The hash of the content of a file. */
+  hashOf: (file: string) => string
+): LintStamps {
   const global = [...closureOf(graph.imports, graph.global)]
   const byName = Map.groupBy(graph.files, nameOf)
   const unknown = new Set(graph.unknown)
@@ -30,7 +32,7 @@ export function getLintStamps(graph: LintGraph, hashOf: (file: string) => string
   return { global: global.sort(), files }
 }
 
-/** The files, with what they import however deep. */
+// The files, with what they import however deep
 function closureOf(imports: LintGraph['imports'], files: readonly string[]): Set<string> {
   const seen = new Set(files)
   const stack = [...files]
@@ -45,7 +47,8 @@ function closureOf(imports: LintGraph['imports'], files: readonly string[]): Set
   return seen
 }
 
-/** The name of a file as `bemoje/unique-export-names` reads it: its base name without the extension. */
+// The name of a file as the rule against two exports of one name reads it: its
+// base name without the extension
 function nameOf(file: string): string {
   return upath.basename(file, upath.extname(file))
 }

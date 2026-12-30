@@ -1,4 +1,3 @@
-/** Times as the site writes them. */
 const MONTH_NAMES = [
   'January',
   'February',
@@ -20,21 +19,21 @@ const MINUTE_S = 60
 const HOUR_S = 60 * MINUTE_S
 const DAY_S = 24 * HOUR_S
 const WEEK_S = 7 * DAY_S
-/** An age below this is `now`. */
+// An age below this is "now".
 const JUST_NOW_S = 10
-/** An age below a minute is said in steps of this. */
+// An age below a minute is said in steps of this.
 const SECONDS_STEP_S = 10
 
 function twoDigits(n: number): string {
   return String(n).padStart(2, '0')
 }
 
-/**
- * How long ago, in a word: now, 20 s, 4 min, 5 h, 3 d, then the day.
- *
- * @param now - Milliseconds since the epoch.
- */
-function age(now: number, iso: string): string {
+// How long ago, in a word: now, 20 s, 4 min, 5 h, 3 d, then the day.
+function age(
+  // Milliseconds since the epoch.
+  now: number,
+  iso: string
+): string {
   const then = Date.parse(iso)
   if (Number.isNaN(then)) {
     return ''
@@ -61,10 +60,12 @@ function age(now: number, iso: string): string {
 
 /**
  * How long ago, as a sentence ends: "just now", "4 min ago".
- *
- * @param now - Milliseconds since the epoch.
  */
-export function ago(now: number, iso: string): string {
+export function ago(
+  /** Milliseconds since the epoch. */
+  now: number,
+  iso: string
+): string {
   const span = age(now, iso)
   return span === 'now' ? 'just now' : `${span} ago`
 }
@@ -83,10 +84,12 @@ export function shortSpan(ms: number): string {
 
 /**
  * How long ago, as the list's columns write it: 6s, 47m, 2h, 3d.
- *
- * @param now - Milliseconds since the epoch.
  */
-export function shortAge(now: number, iso: string): string {
+export function shortAge(
+  /** Milliseconds since the epoch. */
+  now: number,
+  iso: string
+): string {
   const then = Date.parse(iso)
   return Number.isNaN(then) ? '' : shortSpan(now - then)
 }
@@ -116,7 +119,7 @@ export function fullTime(iso: string): string {
   return localDay(iso) ? `${localDay(iso)} ${clockTime(iso)}` : iso
 }
 
-/** The clock today, else the day; nothing for a time that is none. */
+// The clock today, else the day; nothing for a time that is none.
 function shortTime(now: number, iso: string): string {
   const time = new Date(iso)
   if (Number.isNaN(time.getTime())) {
@@ -129,10 +132,13 @@ function shortTime(now: number, iso: string): string {
 
 /**
  * A time in a style: its age, its clock or its short form; in full with no style.
- *
- * @param now - Milliseconds since the epoch.
  */
-export function timeText(now: number, time: string, style?: 'age' | 'clock' | 'short'): string {
+export function timeText(
+  /** Milliseconds since the epoch. */
+  now: number,
+  time: string,
+  style?: 'age' | 'clock' | 'short'
+): string {
   if (style === 'age') {
     return age(now, time)
   }
@@ -142,13 +148,13 @@ export function timeText(now: number, time: string, style?: 'age' | 'clock' | 's
   return style === 'short' ? shortTime(now, time) : fullTime(time)
 }
 
-/**
- * A heading's words for a local day: `Today` with `Monday 14`, `Yesterday`, or the day in full.
- *
- * @param now - Milliseconds since the epoch.
- * @param day - A local day, as `localDay` writes it: `2026-12-13`.
- */
-export function dayHeading(now: number, day: string): { readonly title: string; readonly sub: string } {
+/** A heading's words for a local day: "Today" with "Monday 14", "Yesterday", or the day in full. */
+export function dayHeading(
+  /** Milliseconds since the epoch. */
+  now: number,
+  /** A local day, such as `'2026-12-13'`. */
+  day: string
+): { readonly title: string; readonly sub: string } {
   const [year = 0, month = 1, date = 1] = day.split('-').map(Number)
   const named = new Date(year, month - 1, date)
   const name = `${DAY_NAMES[named.getDay()]} ${date}`
@@ -167,10 +173,12 @@ export function dayHeading(now: number, day: string): { readonly title: string; 
 
 /**
  * A time as the pane words it: `10:40 today`, `17:12 yesterday`, `09:15, 12 December`.
- *
- * @param now - Milliseconds since the epoch.
  */
-export function whenWords(now: number, iso: string): string {
+export function whenWords(
+  /** Milliseconds since the epoch. */
+  now: number,
+  iso: string
+): string {
   const { title } = dayHeading(now, localDay(iso))
   const time = new Date(iso)
   return title === 'Today' || title === 'Yesterday'

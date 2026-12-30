@@ -10,7 +10,7 @@ TypeScript utility libraries and CLI apps monorepo. The public ones are publishe
 
 - **Gates**: `yarn precommit` before a commit, `yarn prepush` before a push, `yarn prepublish` before a release ([Gates](#gates)). One test file: `yarn vitest run <file> --reporter=agent` ([Tests](#tests)).
 - **What gets a test**: in the workspaces of `dev/`, only what the [Test scope](#test-scope) names; every other workspace in full.
-- **A test file**: `describe` by the function's `name`, an `examples` block of `assert`, then the cases ([Test patterns](#test-patterns)).
+- **A test file**: in `tests/` of its workspace ([Tests](#tests)); `describe` by the function's `name`, an `examples` block of `assert`, then the cases ([Test patterns](#test-patterns)).
 - **Exports**: one export a file, named as the file; a lib's public API is the files directly in `src/` and `src/types/` ([Exports](#exports)).
 - **Docs**: [TSDoc](#tsdoc) is minimal; a README holds what a developer needs ([README files](#readme-files)).
 - **A new dependency**: first check whether a lib of the repo has it ([New dependencies](#new-dependencies)).
@@ -76,8 +76,8 @@ The scripts of the root [`package.json`](/package.json), beside the [gates](#gat
 ### Gates
 
 - `yarn precommit`, before a commit: the cleanup, missing dependencies, constraints, ESLint, Prettier, the changesets (it fails while a published workspace needs one, uncommitted changes included, so write the changeset first), the typecheck (which also fails on an import of what this checkout does not have, as a worktree inside the main checkout finds it there), and the tests that the changes since the last commit affect. It rewrites files, so commit after it.
-- `yarn prepush`, before a push: `precommit` with the install, the READMEs, knip, the search for dead files (a file that nothing uses but its own tests), the platform check and the search for tests that are not written yet (`it.todo`), and the tests that the changes affect: on `dev` and `main` those since the last push, on any other branch all that its pull request brings into `dev`, pushed or not (since the commit it has in common with `origin/dev`). With no upstream, or no `origin/dev`, every test runs.
-- `yarn prepublish`, before a release, once `prepush` passes: `prepush` with the caches cleared and all the tests, with coverage.
+- `yarn prepush`, before a push: `precommit` with the install, the [examples](#tsdoc) that the changes affect (it writes the links to them), the READMEs, knip, the search for dead files (a file that nothing uses but its own tests), the platform check and the search for tests that are not written yet (`it.todo`), and the tests that the changes affect: on `dev` and `main` those since the last push, on any other branch all that its pull request brings into `dev`, pushed or not (since the commit it has in common with `origin/dev`). With no upstream, or no `origin/dev`, every test runs.
+- `yarn prepublish`, before a release, once `prepush` passes: `prepush` with the caches cleared, all the examples, and all the tests, with coverage.
 
 Each gate is a bash script of [`scripts/`](/scripts) with the exact list, one step a line: [`precommit.sh`](/scripts/precommit.sh), [`prepush.sh`](/scripts/prepush.sh), [`prepublish.sh`](/scripts/prepublish.sh). So a gate needs bash, which [Git for Windows](https://gitforwindows.org/) gives. `yarn precommit` runs its script through [`yarn work gate precommit`](/dev/work#commands), and so for the others: the same flags, output and exit code, and the run is recorded, so the site of the work app shows a gate that runs. A gate runs its steps in order with `yarn dk run`, stopping at the first that fails: first those that rewrite files (each fixes what it can; there is no `--fix`), then those that only check. It takes the tree between the two and fails, naming the files, when the tree differs at the end; a step that rewrites goes in the first run.
 
@@ -86,6 +86,8 @@ Flags, after the gate's name (`yarn precommit -q`), from [`flags.sh`](/scripts/f
 - `-q`: hold the stdout of the steps and print it only when the gate fails; the gate then exits with the code of the failing step. A passing gate prints just `gate passed: ...`. Without it, everything shows as it happens.
 - `--no-color`: no color, on a terminal too.
 - `--debug`: every step prints in full what it holds back (the ESLint summary, vitest's report).
+
+A warning of ESLint goes to stderr, also with `-q`, and fails no gate. The rules against a directive for a whole file run a second time with inline config off, so no comment turns them off.
 
 ESLint lints a file that had a message every run, and one that came out with no message only when something that can alter its result changed since (the stamps are in `.cache/eslint/`):
 
@@ -110,6 +112,7 @@ ESLint lints a file that had a message every run, and one that came out with no 
 - `cleanup` - Run repo quick cleanup jobs
 - `missing-dependencies` - Add each imported package that package.json does not list (yarn add).
 - `constraints` - Bring every workspace to the highest range of a package that any workspace declares (yarn constraints --fix).
+- `run-examples` - Run the example files of the libs, and link each from the TSDoc of what it shows.
 - `readme` - Write each part of a README that is out of date.
 - `clear-caches` - Delete the cache folder of the repo.
 - `eslint` - Lint the repo with eslint, fixing what it can.
@@ -171,7 +174,7 @@ All source code of a workspace is in its `src/`.
 - **One export a file.** Every file of a lib, public or internal, exports one name, the name of the file, never as a default: `export function foo` in `foo.ts`, imported as `import { foo } from './foo'`. ESLint fails on a default export in `libs/*/src`, `yarn dk cleanup` on an export that is not the name of the file.
 - **Public files** are directly in `src/` (a value: function, class, const, enum) or `src/types/` (a type: interface, type alias). `yarn dk cleanup` fails on one that breaks this or exports nothing.
 - **Internal files** are in any other folder of `src/`, such as `src/internal/`. Each exports its own name or nothing.
-- **The index**, `src/index.ts`, is written by `yarn dk cleanup`: it re-exports each public file by its name and nothing else of it (`export { foo } from './foo'`, `export type { Foo } from './types/Foo'`). Cleanup also writes the `exports` of the lib's package.json, one entry a public file, and the test of the index, `src/tests/index.test.ts`.
+- **The index**, `src/index.ts`, is written by `yarn dk cleanup`: it re-exports each public file by its name and nothing else of it (`export { foo } from './foo'`, `export type { Foo } from './types/Foo'`). Cleanup also writes the `exports` of the lib's package.json, one entry a public file, and the test of the index, `tests/index.test.ts`.
 - **A helper**, an internal type or other internal thing stays unexported in the file that uses it. Used by several files, it gets an internal file of its own, named as it; an internal type goes in the folder of the file it came from, never in `src/types/`. One that needs a test of its own points to a design to fix; when it stays, it gets an internal file and a test file of the same name.
 - **PascalCase** names a constructor-like function, one that returns other functions, often validators: `IsLength()`, `IsFileExt()`.
 - **A side-effect entry** is an internal file that is loaded for what it does and exports nothing:
@@ -194,7 +197,7 @@ function helperOfOneFile() {}
 // src/internal/helperOfSeveralFiles.ts: two.ts uses it too, so a file of its own; not in src/index.ts
 export function helperOfSeveralFiles() {}
 
-// src/internal/helperWithItsOwnTest.ts, beside helperWithItsOwnTest.test.ts; not in src/index.ts
+// src/internal/helperWithItsOwnTest.ts, tested by tests/internal/helperWithItsOwnTest.test.ts; not in src/index.ts
 export function helperWithItsOwnTest() {}
 
 // src/internal/Options.ts: an internal type that one.ts and two.ts use, not in src/types/
@@ -208,9 +211,15 @@ export type Options = { verbose: boolean }
 
 ### TSDoc
 
-- **Minimal**: the reader knows node, JS and TS. Use `@param` and `@returns` only for what is not obvious.
-- **Read in an IDE**: leave out what the code, the types or the IDE show, such as the params or the references to other files.
-- **`@example`**: only when the use is not obvious, to grasp an interface in a second or two; pseudo code is fine. The code follows the tag with no code block: a code block only where the example also holds prose, more than one block, or code that is not TypeScript. Longer examples go in the test file ([Test patterns](#test-patterns)).
+A comment says what the code cannot: why, a consequence, a constraint from outside. It names no other code and no file, as a rename leaves that false and nothing fails.
+
+- **Only on exports**: a block comment is the TSDoc of an export or of a part of one, a member of a type that it takes too. Everything else is a `//` comment, on a line of at most 80 characters.
+- **Minimal**: the reader knows node, JS and TS. Leave out what the code, the types or the IDE show.
+- **No `@param`**: what is to be said of a parameter is the TSDoc on the parameter, which the IDE shows the same. The tags are `@returns`, `@throws`, `@deprecated`, `@default`, `@remarks` and `@template`, none with a type, and the `@see` of the example.
+- **Directives**: `eslint-disable-next-line` with the names of its rules, and `@ts-expect-error`. Neither needs a reason.
+- **An example**, only when the use is not obvious, is a file that runs: `examples/<name>.example.ts` of the lib, the code as a user writes it, which imports what it shows from `../src/` and everything else from its package. It runs from the repo root on every push, so it is fast and safe: no network, nothing written outside a temp folder. [`yarn dk run-examples`](/dev/devkit/README.md#usage) runs it and links it from the TSDoc (`@see {@link example}`), and the build writes its code there as an `@example`.
+
+The lint warns of what breaks these, and does not fail on it: [the rules about comments](/libs/eslint/README.md#the-rules-about-comments). Which files each holds for is in [`eslint.config.ts`](/eslint.config.ts).
 
 ### README files
 
@@ -220,6 +229,8 @@ A README holds what a developer needs: concepts, lists and other documentation. 
 
 Vitest runs the unit tests. One test file: `yarn vitest run <file> --reporter=agent`. The gates run the tests that a change affects, found from the imports of each test (`yarn dk vitest precommit`, `yarn dk vitest prepush`); what they print is in [devkit's README](/dev/devkit/README.md#usage).
 
+The test files of a workspace are in its `tests/`, with what only they use. The folders of `src/` repeat under it: the test of `src/internal/x.ts` is `tests/internal/x.test.ts`. ESLint refuses a test file anywhere else.
+
 ### Test scope
 
 The [dev workspaces](#dev-workspaces) exist to work on this repo, and are tested to this scope. Every other workspace is tested in full.
@@ -228,7 +239,7 @@ The [dev workspaces](#dev-workspaces) exist to work on this repo, and are tested
 2. **The gates, the build and the release pipeline** are tested, so we know they work, and so is what says the repo config is correct.
 3. **Nothing else**: not a trivial helper, formatting or wording, the look of a page, a report, or a test that only repeats the implementation.
 4. **A unit test** gives a function its input and checks what comes back. It starts no process and uses no network; a mock stands at such a boundary. In `dev/devkit` it makes no file or folder either; in `dev/work` it may make a temp folder, as its events are a file. Reading the repo's own config files (`package.json`, `repo.config.ts`) is allowed.
-5. **A gate** is tested by unit tests of the logic of each step, and by [`gates.test.ts`](/dev/devkit/src/tests/gates.test.ts), which reads the scripts of the gates and checks that each names its steps in order and records its own pass. No test runs a whole gate.
+5. **A gate** is tested by unit tests of the logic of each step, and by [`gates.test.ts`](/dev/devkit/tests/gates.test.ts), which reads the scripts of the gates and checks that each names its steps in order and records its own pass. No test runs a whole gate.
 
 ### Test patterns
 
@@ -237,7 +248,7 @@ import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'
 import assert from 'node:assert'
-import { functionToTest } from './functionToTest'
+import { functionToTest } from '../src/functionToTest'
 
 // by name: renaming the function in the IDE renames the suite
 describe(functionToTest.name, () => {
@@ -266,7 +277,7 @@ describe(ClassToTest.name, () => {
 
 `yarn dk vitest prepublish` (in `yarn prepublish`) runs every test with coverage, and fails naming each file that is not covered in full. Covered is the source of each lib, as `tools.vitest.coverage` of [`repo.config.ts`](/repo.config.ts) says. The report is written to `.dist/coverage/`, next to the builds; `yarn dk vitest open-coverage` opens it.
 
-Coverage does not see a type, so `yarn dk cleanup` fails on a type of `libs/types` with no test file of its name: `src/tests/<Name>.test.ts`, with `expectTypeOf`.
+Coverage does not see a type, so `yarn dk cleanup` fails on a type of `libs/types` with no test file of its name: `tests/types/<Name>.test.ts`, with `expectTypeOf`.
 
 ## Dependencies
 
@@ -298,7 +309,7 @@ Before adding a dependency, check whether one of the [libraries](#libraries) alr
 
 ### Tags
 
-A file is rarely one thing: `Command.example.test.ts` is an example and a test, and the `tsconfig.json` of a lib is a config file, TypeScript's, in a lib. So [`repo.config.ts`](/repo.config.ts) says what each file is by tags, a file has every tag that takes it, and a question combines them: `ts !test lib`. A tag is one of:
+A file is rarely one thing: `libs/fs/tests/getFileAge.test.ts` is a test, TypeScript, in a lib, and the `tsconfig.json` of a lib is a config file, TypeScript's, in a lib. So [`repo.config.ts`](/repo.config.ts) says what each file is by tags, a file has every tag that takes it, and a question combines them: `ts !test lib`. A tag is one of:
 
 - **A glob, or a list of globs**, read in order as `.gitignore` is: a later match decides over an earlier one, and `!` in front takes the file out again (`['.changeset/*.md', '!.changeset/README.md']`).
 - **An object** of `files` (a glob or a list of them), `any`, `all` and `not` (other tags) and `what` (what it means). It has the files of its globs and of its `any` tags (every file when it has neither), keeps only those that every `all` tag has, and drops those that a `not` tag has.
@@ -308,11 +319,11 @@ In a glob, `<workspace>`, `<lib>`, `<app>` and `<dev>` stand for the folders of 
 
 <!-- TAGS_START generated, overwritten -->
 
-- `test`: vitest test suite (`.test.` or `.spec.`)
-  - `**/*.{test,spec}.ts`
+- `test`: vitest test suite (`.test.` or `.spec.`), in the tests folder of its workspace
+  - `<workspace>/tests/**/*.{test,spec}.ts`
 - `shipped`: what the build of a workspace publishes
   - `all: source`
-  - `not: test example benchmark temp config`
+  - `not: benchmark temp config`
 - `published` (devkit, from `package.json` and the package.json of each workspace): in a workspace that is published: its package.json does not say `"private": true`
 
 All tags: `yarn dk report details` lists each with what it means and its globs.
@@ -411,14 +422,14 @@ libs/<package-name>/
 ├── README.md
 ├── tsconfig.json         # extends ../../tsconfig.json
 ├── tsup.config.ts        # spreads ../../tsup.config.ts, and adds only what the lib builds differently
-├── examples/             # optional: example usage, run by hand (one example file anywhere is *.example.*)
-└── src/
-    ├── index.ts          # the index, written by yarn dk cleanup
-    ├── *.ts              # the exported values
-    ├── types/*.ts        # the exported types
-    ├── tests/            # index.test.ts, the test of the index, written by yarn dk cleanup
-    ├── <folder>/**/*.ts  # internal: no export, but a side-effect entry
-    └── **/*.test.ts      # the tests
+├── examples/             # optional: <public file>.example.ts, the examples of its usage, and nothing else
+├── src/
+│   ├── index.ts          # the index, written by yarn dk cleanup
+│   ├── *.ts              # the exported values
+│   ├── types/*.ts        # the exported types
+│   └── <folder>/**/*.ts  # internal: no export, but a side-effect entry
+└── tests/                # the tests and what only they use, the folders of src/ repeating
+    └── index.test.ts     # the test of the index, written by yarn dk cleanup
 ```
 
 ### Platform

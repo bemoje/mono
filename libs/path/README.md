@@ -8,28 +8,28 @@ Cross-platform path utilities extending upath with validation, manipulation, and
 
 <!-- EXPORTS_START generated, overwritten -->
 
-- [**PathTrieMap**](./src/PathTrieMap.ts): A TrieMap of paths, split as `toPathArray` does and given back joined with /, in no set order: `./a//b/../c/` is `a/c`, the current folder is `.` and the root is `/`. Case is kept. Segments are taken as `toPathArray` returns them: `['', 'usr']` is `/usr`.
+- [**PathTrieMap**](./src/PathTrieMap.ts): A trie of paths, given back joined with /, in no set order. Both separators split, `.` and empty segments go, and `..` takes the segment before it: `'./a//b/../c/'` is `a/c`, the current folder is `.` and the root is `/`. Case is kept. Of an array of segments, a first empty one is the root: `['', 'usr']` is `/usr`.
 - [**cwd**](./src/cwd.ts): Join paths starting from process.cwd()
-- [**dirnameDeep**](./src/dirnameDeep.ts): Returns the absolute path of the parent directory of the given path.
+- [**dirnameDeep**](./src/dirnameDeep.ts): The path of the folder that is `depth` levels above the given path, relative when that is.
 - [**filename**](./src/filename.ts): Returns the filename without its extension.
 - [**hasBasename**](./src/hasBasename.ts): Checks if a file path has any of the specified basenames.
-- [**hasExtname**](./src/hasExtname.ts): Checks if a file path has any of the specified file extensions. An extension is case-sensitive, with or without its leading dot (`ts`, `.ts`, `d.ts`); an empty one matches nothing.
+- [**hasExtname**](./src/hasExtname.ts): Checks if a file path has any of the specified file extensions. An extension is case-sensitive, with or without its leading dot (`'ts'`, `'.ts'`, `'d.ts'`); an empty one matches nothing.
 - [**hasParentDirname**](./src/hasParentDirname.ts): Whether fspath is a subpath of a parent directory with the given name.
-- [**isDotFile**](./src/isDotFile.ts): Determines if a given filepath is a dotfile.
+- [**isDotFile**](./src/isDotFile.ts): Whether the last segment of a path is a dotfile: a single dot with more after it, not `..` or a second dot.
 - [**isExtValid**](./src/isExtValid.ts): Check if a file extension is valid. Invalid: - empty string - single dot: "." - illegal characters: <>"|?*:
 - [**isRelative**](./src/isRelative.ts): Whether a path is a relative string, ie. not absolute.
-- [**isUnc**](./src/isUnc.ts): Determines if a given filepath is a UNC path.
+- [**isUnc**](./src/isUnc.ts): Determines if a given filepath is a UNC path: two or more separators, a server and a share.
 - [**isValidWin32**](./src/isValidWin32.ts): Check whether a provided windows filesystem path string is valid according to: https://msdn.microsoft.com/en-us/library/windows/desktop/aa365247(v=vs.85).aspx
 - [**prefixFilename**](./src/prefixFilename.ts): Append string to the beginning of the filename.
 - [**root**](./src/root.ts): Returns the root directory of a given path.
 - [**suffixFilename**](./src/suffixFilename.ts): Append string to the end of the filename.
-- [**toCwdRelative**](./src/toCwdRelative.ts): Solve the relative path from the process.cwd() path to the {p} path. At times we have two absolute paths, and we need to derive the relative path from one to the other. This is actually the reverse transform of path.resolve.
+- [**toCwdRelative**](./src/toCwdRelative.ts): The path from the current working directory to the given path: the reverse of resolving it.
 - [**toPathArray**](./src/toPathArray.ts): Splits a path, a string or segments, into its segments, the same on every platform. Both separators split, `.` and empty segments go, and `..` takes the segment before it. The current folder is `[]` and the root is `['']`: an absolute path starts with an empty segment, and a path to a server with two.
 - [**toWin32**](./src/toWin32.ts): Ensures win32 backslashes are used instead of forward slashes.
 
 Types:
 
-- [**TrieNode**](./src/types/TrieNode.ts): A node of a `PathTrieMap`: the nodes below it by their segment, and under the key `'\0'` its value, if it has one.
+- [**TrieNode**](./src/types/TrieNode.ts): A node of a trie of paths: the nodes below it by their segment, and under the key `'\0'` its value, if it has one.
 
 <!-- EXPORTS_END -->
 

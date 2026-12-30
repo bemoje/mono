@@ -1,7 +1,6 @@
 import { getAppDataPath } from '@bemoje/os/getAppDataPath'
 import upath from 'upath'
 
-/** The directory where the app stores its data. */
 const APPDATA_DIRPATH = getAppDataPath('bemoje', 'open-repo')
 
 /** The path to the config file. */

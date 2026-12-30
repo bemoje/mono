@@ -3,7 +3,7 @@ import type { RunContext } from '@bemoje/cli/RunContext'
 import { describeChangesetStatus } from './describeChangesetStatus'
 
 /**
- * Prints the table of `changeset status` (`describeChangesetStatus`).
+ * Prints the table of `changeset status`.
  *
  * @returns Whether `changeset version` may run.
  */

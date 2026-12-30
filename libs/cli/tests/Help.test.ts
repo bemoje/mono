@@ -1,0 +1,1047 @@
+import type { Argument } from '../src/types/Argument'
+import C from 'ansi-colors'
+import { Command } from '../src/Command'
+import { Help } from '../src/Help'
+import type { ICommand } from '../src/types/ICommand'
+import type { IHelp } from '../src/types/IHelp'
+import type { Option } from '../src/types/Option'
+import { describe } from 'vitest'
+import { expect } from 'vitest'
+import { it } from 'vitest'
+import { stripVTControlCharacters } from 'node:util'
+
+function mockOption(overrides: Partial<Option> = {}): Option {
+  return {
+    type: 'boolean',
+    flags: '-v, --verbose',
+    short: 'v',
+    long: 'verbose',
+    name: 'verbose',
+    description: 'Enable verbose mode',
+    ...overrides,
+  }
+}
+
+function mockArgument(overrides: Partial<Argument> = {}): Argument {
+  return { usage: '<file>', name: 'file', description: 'File to process', required: true, ...overrides }
+}
+
+function mockCmd(overrides: Partial<ICommand> = {}): ICommand {
+  const cmd = {
+    name: 'test',
+    aliases: [],
+    description: 'A test command',
+    examples: [],
+    arguments: [],
+    options: [],
+    commands: {},
+    help: undefined as unknown as IHelp,
+    ...overrides,
+  } as ICommand
+  Object.defineProperty(cmd, 'help', { value: new Help(cmd), writable: true })
+  return cmd
+}
+
+describe(Help.name, () => {
+  describe('constructor', () => {
+    it('should make cmd non-enumerable', () => {
+      const cmd = mockCmd()
+      const help = new Help(cmd)
+      expect(Object.keys(help)).not.toContain('cmd')
+    })
+
+    it('should use process.stdout.columns when isTTY', () => {
+      const origIsTTY = process.stdout.isTTY
+      const origColumns = process.stdout.columns
+      try {
+        Object.defineProperty(process.stdout, 'isTTY', { value: true, configurable: true })
+        Object.defineProperty(process.stdout, 'columns', { value: 120, configurable: true })
+        const help = new Help(mockCmd())
+        expect(help.helpWidth).toBe(120)
+      } finally {
+        Object.defineProperty(process.stdout, 'isTTY', { value: origIsTTY, configurable: true })
+        Object.defineProperty(process.stdout, 'columns', { value: origColumns, configurable: true })
+      }
+    })
+
+    it('should use 80 when not a TTY', () => {
+      const origIsTTY = process.stdout.isTTY
+      try {
+        Object.defineProperty(process.stdout, 'isTTY', { value: undefined, configurable: true })
+        const help = new Help(mockCmd())
+        expect(help.helpWidth).toBe(80)
+      } finally {
+        Object.defineProperty(process.stdout, 'isTTY', { value: origIsTTY, configurable: true })
+      }
+    })
+  })
+
+  describe(Help.prototype.setSettings.name, () => {
+    it('should set the settings given, leave the others, and return the help', () => {
+      const help = new Help(mockCmd())
+      expect(help.setSettings({ recursive: true, helpWidth: 50 })).toBe(help)
+      expect([help.recursive, help.helpWidth, help.sortOptions]).toEqual([true, 50, true])
+    })
+  })
+
+  describe(Help.prototype.visibleCommands.name, () => {
+    it('should filter hidden commands', () => {
+      const cmd = mockCmd({
+        commands: { visible: mockCmd({ name: 'visible' }), hidden: mockCmd({ name: 'hidden', hidden: true }) },
+      })
+      const help = new Help(cmd)
+      const result = help.visibleCommands()
+      expect(result).toHaveLength(1)
+      expect(result[0].name).toBe('visible')
+    })
+
+    it('should sort subcommands by name', () => {
+      const cmd = mockCmd({ commands: { beta: mockCmd({ name: 'beta' }), alpha: mockCmd({ name: 'alpha' }) } })
+      const help = new Help(cmd)
+      const result = help.visibleCommands()
+      expect(result[0].name).toBe('alpha')
+      expect(result[1].name).toBe('beta')
+    })
+
+    it('should not sort when sortSubcommands is false', () => {
+      const cmd = mockCmd({ commands: { beta: mockCmd({ name: 'beta' }), alpha: mockCmd({ name: 'alpha' }) } })
+      const help = new Help(cmd)
+      help.sortSubcommands = false
+      const result = help.visibleCommands()
+      expect(result[0].name).toBe('beta')
+    })
+
+    it('should sort the commands without a group first, then by group, then by name', () => {
+      const cmd = mockCmd({
+        commands: {
+          d: mockCmd({ name: 'd', group: 'B' }),
+          c: mockCmd({ name: 'c', group: 'A' }),
+          b: mockCmd({ name: 'b' }),
+          a: mockCmd({ name: 'a', group: 'A' }),
+        },
+      })
+      expect(
+        new Help(cmd).visibleCommands().map((c) => {
+          return c.name
+        })
+      ).toEqual(['b', 'a', 'c', 'd'])
+    })
+  })
+
+  describe('recursive', () => {
+    function tree() {
+      const root = new Command('root')
+      root.addCommand('zed').commands.zed.setGroup('Z').setSummary('zed')
+      const sub = root.addCommand('sub').commands.sub.setAliases('s').setSummary('sub') as Command
+      sub
+        .addCommand('deep')
+        .commands.deep.setAliases('d')
+        .setSummary('deep')
+        .addCommand('deeper')
+        .commands.deeper.setSummary('deeper')
+      root.addCommand('beta').commands.beta.setSummary('beta')
+      return root
+    }
+
+    it('should list every subcommand, indented, with the alias path of its ancestors', () => {
+      const root = tree().extendHelp((help) => {
+        return (help.recursive = true)
+      })
+      const commands = root.renderHelp({ noColor: true }).split('Commands\n')[1].split('\n').slice(0, 4)
+      expect(commands).toEqual([
+        '      | beta [opts]        beta',
+        '  s   | sub [opts]         sub',
+        '  s d |   deep [opts]      deep',
+        '      |     deeper [opts]  deeper',
+      ])
+    })
+
+    it('should put the name of an ancestor without an alias in the alias path', () => {
+      const root = new Command('root').extendHelp((help) => {
+        return (help.recursive = true)
+      })
+      ;(root.addCommand('beta').commands.beta as Command)
+        .addCommand('kid')
+        .commands.kid.setAliases('k')
+        .setSummary('kid')
+      expect(root.renderHelp({ noColor: true })).toContain('  beta k |   kid')
+    })
+
+    it('should list only the direct subcommands when not recursive', () => {
+      const text = tree().renderHelp({ noColor: true })
+      expect(text).not.toContain('deep')
+    })
+
+    it('should list the groups in the order of the commands when sortSubcommands is false', () => {
+      const root = tree().extendHelp((help) => {
+        return (help.sortSubcommands = false)
+      })
+      const headings = root
+        .renderHelp({ noColor: true })
+        .split('\n')
+        .filter((line) => {
+          return /^\S/.test(line)
+        })
+      expect(headings.slice(-2)).toEqual(['Z Commands', 'Commands'])
+    })
+  })
+
+  describe(Help.prototype.commandGroup.name, () => {
+    it('should be Commands for a command with no group, and the group in start case ending in Commands for one with', () => {
+      const help = new Help(mockCmd())
+      const heading = (group?: string) => {
+        return help.commandGroup(mockCmd({ name: 'x', group }))
+      }
+      expect(heading()).toBe('Commands')
+      expect(heading('gate')).toBe('Gate Commands')
+      expect(heading('Dev:')).toBe('Dev Commands')
+      expect(heading('my-checks')).toBe('My Checks Commands')
+      expect(heading('Check Commands')).toBe('Check Commands')
+    })
+  })
+
+  describe('the heading of an option group', () => {
+    it('should be Options for an option with no group, and the group in start case ending in Options for one with', () => {
+      const headings = (...groups: (string | undefined)[]) => {
+        const options = groups.map((group, i) => {
+          return mockOption({ name: `o${i}`, long: `o${i}`, flags: `--o${i}`, group })
+        })
+        return stripVTControlCharacters(new Help(mockCmd({ options })).render())
+          .split('\n')
+          .filter((line) => {
+            return line.endsWith('Options')
+          })
+      }
+      expect(headings(undefined)).toEqual(['Options'])
+      expect(headings('network', 'Logging Options')).toEqual(['Network Options', 'Logging Options'])
+    })
+  })
+
+  describe(Help.prototype.compareOptions.name, () => {
+    it('should compare by short name', () => {
+      const cmd = mockCmd()
+      const help = new Help(cmd)
+      const a = mockOption({ short: 'a', long: 'alpha' })
+      const b = mockOption({ short: 'b', long: 'beta' })
+      expect(help.compareOptions(a, b)).toBeLessThan(0)
+    })
+
+    it('should compare by long name when short is missing', () => {
+      const cmd = mockCmd()
+      const help = new Help(cmd)
+      const a = mockOption({ short: '', long: 'alpha' })
+      const b = mockOption({ short: '', long: 'beta' })
+      expect(help.compareOptions(a, b)).toBeLessThan(0)
+    })
+  })
+
+  describe(Help.prototype.visibleOptions.name, () => {
+    it('should filter hidden options and sort', () => {
+      const cmd = mockCmd({
+        options: [
+          mockOption({ short: 'b', long: 'beta', name: 'beta' }),
+          mockOption({ short: 'a', long: 'alpha', name: 'alpha' }),
+          mockOption({ short: 'h', long: 'hidden', name: 'hidden', hidden: true }),
+        ],
+      })
+      const help = new Help(cmd)
+      const result = help.visibleOptions()
+      expect(result).toHaveLength(2)
+      expect(result[0].name).toBe('alpha')
+    })
+
+    it('should not sort when sortOptions is false', () => {
+      const cmd = mockCmd({
+        options: [
+          mockOption({ short: 'b', long: 'beta', name: 'beta' }),
+          mockOption({ short: 'a', long: 'alpha', name: 'alpha' }),
+          mockOption({ short: 'h', long: 'hidden', name: 'hidden', hidden: true }),
+        ],
+      })
+      const help = new Help(cmd)
+      help.sortOptions = false
+      const result = help.visibleOptions()
+      expect(
+        result.map((option) => {
+          return option.name
+        })
+      ).toEqual(['beta', 'alpha'])
+    })
+  })
+
+  describe(Help.prototype.visibleArguments.name, () => {
+    it('should return all arguments', () => {
+      const cmd = mockCmd({
+        arguments: [
+          mockArgument({ name: 'a', description: 'First' }),
+          mockArgument({ name: 'b', description: '' }),
+        ],
+      })
+      const help = new Help(cmd)
+      expect(help.visibleArguments()).toHaveLength(2)
+    })
+  })
+
+  describe(Help.prototype.subcommandTerm.name, () => {
+    it('should format subcommand with alias, options, and args', () => {
+      const sub = mockCmd({
+        name: 'serve',
+        aliases: ['s'],
+        options: [mockOption()],
+        arguments: [mockArgument({ usage: '<port>' })],
+      })
+      const cmd = mockCmd({ commands: { serve: sub } })
+      const help = new Help(cmd)
+      const result = help.subcommandTerm(sub)
+      expect(result).toContain('s')
+      expect(result).toContain('serve')
+      expect(result).toContain('[opts]')
+      expect(result).toContain('<port>')
+    })
+
+    it('should format subcommand without alias, options, or args', () => {
+      const sub = mockCmd({ name: 'serve' })
+      const cmd = mockCmd()
+      const help = new Help(cmd)
+      const result = help.subcommandTerm(sub)
+      expect(result).toBe('serve')
+    })
+
+    it('should keep the column of the aliases for a subcommand without one, so that the names line up', () => {
+      const serve = mockCmd({ name: 'serve', aliases: ['sv'] })
+      const ts = mockCmd({ name: 'ts' })
+      const help = new Help(mockCmd({ commands: { serve, ts } }))
+      expect(help.subcommandTerm(serve)).toBe('sv | serve')
+      expect(help.subcommandTerm(ts)).toBe('   | ts')
+    })
+
+    it('should have no column of aliases when no subcommand has one', () => {
+      const serve = mockCmd({ name: 'serve' })
+      const ts = mockCmd({ name: 'ts' })
+      const help = new Help(mockCmd({ commands: { serve, ts } }))
+      expect(help.subcommandTerm(serve)).toBe('serve')
+      expect(help.subcommandTerm(ts)).toBe('ts')
+    })
+  })
+
+  describe(Help.prototype.optionTerm.name, () => {
+    it('should return flags', () => {
+      const cmd = mockCmd()
+      const help = new Help(cmd)
+      expect(help.optionTerm(mockOption({ flags: '-v, --verbose' }))).toBe('-v, --verbose')
+    })
+  })
+
+  describe(Help.prototype.argumentTerm.name, () => {
+    it('should return argument name', () => {
+      const cmd = mockCmd()
+      const help = new Help(cmd)
+      expect(help.argumentTerm(mockArgument({ name: 'file' }))).toBe('<file>')
+    })
+  })
+
+  describe(Help.prototype.commandUsage.name, () => {
+    it('should include parent path', () => {
+      const parent = mockCmd({ name: 'parent' })
+      const cmd = mockCmd({ name: 'child', parent })
+      const help = new Help(cmd)
+      expect(help.commandUsage()).toContain('parent child')
+    })
+
+    it('should include alias', () => {
+      const cmd = mockCmd({ name: 'serve', aliases: ['s'] })
+      const help = new Help(cmd)
+      expect(help.commandUsage()).toContain('serve')
+    })
+
+    it('should include [cmd] when commands exist', () => {
+      const cmd = mockCmd({ commands: { sub: mockCmd({ name: 'sub' }) } })
+      const help = new Help(cmd)
+      expect(help.commandUsage()).toContain('[cmd]')
+    })
+
+    it('should not include [cmd] when no commands exist', () => {
+      const cmd = mockCmd({ commands: {} })
+      const help = new Help(cmd)
+      expect(help.commandUsage()).not.toContain('[cmd]')
+    })
+
+    it('should include [opts] when options exist', () => {
+      const cmd = mockCmd({ options: [mockOption()] })
+      const help = new Help(cmd)
+      expect(help.commandUsage()).toContain('[opts]')
+    })
+
+    it('should format required arg', () => {
+      const cmd = mockCmd({ arguments: [mockArgument({ name: 'file', required: true, variadic: false })] })
+      const help = new Help(cmd)
+      expect(help.commandUsage()).toContain('<file>')
+    })
+
+    it('should format required variadic arg', () => {
+      const cmd = mockCmd({ arguments: [mockArgument({ name: 'files', required: true, variadic: true })] })
+      const help = new Help(cmd)
+      expect(help.commandUsage()).toContain('<files...>')
+    })
+
+    it('should format optional arg', () => {
+      const cmd = mockCmd({ arguments: [mockArgument({ name: 'file', required: false, variadic: false })] })
+      const help = new Help(cmd)
+      expect(help.commandUsage()).toContain('[file]')
+    })
+
+    it('should format optional variadic arg', () => {
+      const cmd = mockCmd({ arguments: [mockArgument({ name: 'files', required: false, variadic: true })] })
+      const help = new Help(cmd)
+      expect(help.commandUsage()).toContain('[files...]')
+    })
+  })
+
+  describe(Help.prototype.commandDescription.name, () => {
+    it('should return description', () => {
+      const cmd = mockCmd({ description: 'My command' })
+      const help = new Help(cmd)
+      expect(help.commandDescription()).toBe('My command')
+    })
+
+    it('should start with the summary, and go on with the description, which says the rest', () => {
+      const both = mockCmd({ summary: 'Lint the code.', description: 'Errors only.\nWith --fix, repair.' })
+      expect(new Help(both).commandDescription()).toBe('Lint the code.\n\nErrors only.\nWith --fix, repair.')
+      const alone = mockCmd({ summary: 'Lint the code.', description: '' })
+      expect(new Help(alone).commandDescription()).toBe('Lint the code.')
+    })
+
+    it('should include aliases when present', () => {
+      const cmd = mockCmd({ description: 'My command', aliases: ['mc', 'm'] })
+      const help = new Help(cmd)
+      const result = help.commandDescription()
+      expect(result).toContain('Aliases: mc, m')
+      expect(result).toContain('My command')
+    })
+  })
+
+  describe(Help.prototype.subcommandDescription.name, () => {
+    it('should return summary when available', () => {
+      const sub = mockCmd({ summary: 'Short summary', description: 'Long description' })
+      const cmd = mockCmd()
+      const help = new Help(cmd)
+      expect(help.subcommandDescription(sub)).toBe('Short summary')
+    })
+
+    it('should return first line of description when multiline', () => {
+      const sub = mockCmd({ description: 'First line\nSecond line' })
+      const cmd = mockCmd()
+      const help = new Help(cmd)
+      expect(help.subcommandDescription(sub)).toBe('First line')
+    })
+
+    it('should return description for single-line description without summary', () => {
+      const sub = mockCmd({ summary: undefined, description: 'Single line' })
+      const cmd = mockCmd()
+      const help = new Help(cmd)
+      expect(help.subcommandDescription(sub)).toBe('Single line')
+    })
+  })
+
+  describe(Help.prototype.optionDescription.name, () => {
+    it('should return plain description', () => {
+      const cmd = mockCmd()
+      const help = new Help(cmd)
+      expect(help.optionDescription(mockOption({ description: 'Help text' }))).toBe('Help text')
+    })
+
+    it('should include choices', () => {
+      const cmd = mockCmd()
+      const help = new Help(cmd)
+      const result = help.optionDescription(mockOption({ description: 'Choose', choices: ['a', 'b'] }))
+      expect(result).toContain('choices: a, b')
+    })
+
+    it('should truncate choices when more than 5', () => {
+      const cmd = mockCmd()
+      const help = new Help(cmd)
+      const result = help.optionDescription(
+        mockOption({ description: 'Pick', choices: ['a', 'b', 'c', 'd', 'e', 'f', 'g'] })
+      )
+      expect(result).toContain('choices: a, b, c, d, e, ...')
+      expect(result).not.toContain('f')
+    })
+
+    it('should include default value', () => {
+      const cmd = mockCmd()
+      const help = new Help(cmd)
+      const result = help.optionDescription(mockOption({ description: 'Output', defaultValue: '/tmp' }))
+      expect(result).toContain('default: /tmp')
+    })
+
+    it('should use defaultValueDescription when provided', () => {
+      const cmd = mockCmd()
+      const help = new Help(cmd)
+      const result = help.optionDescription(
+        mockOption({ description: 'Output', defaultValue: '/tmp', defaultValueDescription: 'temp dir' })
+      )
+      expect(result).toContain('default: temp dir')
+    })
+
+    it('should skip empty array as defaultValue', () => {
+      const cmd = mockCmd()
+      const help = new Help(cmd)
+      const result = help.optionDescription(mockOption({ description: 'Tags', defaultValue: [] }))
+      expect(result).not.toContain('default:')
+    })
+
+    it('should include env', () => {
+      const cmd = mockCmd()
+      const help = new Help(cmd)
+      const result = help.optionDescription(mockOption({ description: 'Verbose', env: 'VERBOSE' }))
+      expect(result).toContain('env: VERBOSE')
+    })
+
+    it('should return only extra info when no description', () => {
+      const cmd = mockCmd()
+      const help = new Help(cmd)
+      const result = help.optionDescription(mockOption({ description: '', env: 'VERBOSE' }))
+      expect(result).toBe('(env: VERBOSE)')
+    })
+
+    it('should return empty string when description is undefined and no extra info', () => {
+      const cmd = mockCmd()
+      const help = new Help(cmd)
+      const result = help.optionDescription(mockOption({ description: undefined as unknown as string }))
+      expect(result).toBe('')
+    })
+  })
+
+  describe(Help.prototype.argumentDescription.name, () => {
+    it('should return plain description', () => {
+      const cmd = mockCmd()
+      const help = new Help(cmd)
+      expect(help.argumentDescription(mockArgument({ description: 'File path' }))).toBe('File path')
+    })
+
+    it('should include choices', () => {
+      const cmd = mockCmd()
+      const help = new Help(cmd)
+      const result = help.argumentDescription(mockArgument({ description: 'Mode', choices: ['dev', 'prod'] }))
+      expect(result).toContain('choices: dev, prod')
+    })
+
+    it('should truncate choices when more than 5', () => {
+      const cmd = mockCmd()
+      const help = new Help(cmd)
+      const result = help.argumentDescription(
+        mockArgument({ description: 'Pick', choices: ['a', 'b', 'c', 'd', 'e', 'f', 'g'] })
+      )
+      expect(result).toContain('choices: a, b, c, d, e, ...')
+      expect(result).not.toContain('f')
+    })
+
+    it('should include default value', () => {
+      const cmd = mockCmd()
+      const help = new Help(cmd)
+      const result = help.argumentDescription(mockArgument({ description: 'Port', defaultValue: '3000' }))
+      expect(result).toContain('default: 3000')
+    })
+
+    it('should use defaultValueDescription when provided', () => {
+      const cmd = mockCmd()
+      const help = new Help(cmd)
+      const result = help.argumentDescription(
+        mockArgument({ description: 'Port', defaultValue: '3000', defaultValueDescription: 'default port' })
+      )
+      expect(result).toContain('default: default port')
+    })
+
+    it('should skip empty array as defaultValue', () => {
+      const cmd = mockCmd()
+      const help = new Help(cmd)
+      const result = help.argumentDescription(mockArgument({ description: 'Tags', defaultValue: [] }))
+      expect(result).not.toContain('default:')
+    })
+
+    it('should return only extra info when no description', () => {
+      const cmd = mockCmd()
+      const help = new Help(cmd)
+      const result = help.argumentDescription(mockArgument({ description: '', defaultValue: '3000' }))
+      expect(result).toBe('(default: 3000)')
+    })
+
+    it('should return empty string when description is undefined and no extra info', () => {
+      const cmd = mockCmd()
+      const help = new Help(cmd)
+      const result = help.argumentDescription(mockArgument({ description: undefined as unknown as string }))
+      expect(result).toBe('')
+    })
+  })
+
+  describe(Help.prototype.formatItemList.name, () => {
+    it('should return empty for no items', () => {
+      const cmd = mockCmd()
+      const help = new Help(cmd)
+      expect(help.formatItemList('Options:', [])).toEqual([])
+    })
+
+    it('should return heading with items', () => {
+      const cmd = mockCmd()
+      const help = new Help(cmd)
+      const result = help.formatItemList('Options:', ['  -v  verbose'])
+      expect(result).toHaveLength(3)
+      expect(result[2]).toBe('')
+    })
+  })
+
+  describe(Help.prototype.groupItems.name, () => {
+    it('should group items by group key', () => {
+      const cmd = mockCmd()
+      const help = new Help(cmd)
+      const items = [mockOption({ name: 'a', group: 'A' }), mockOption({ name: 'b', group: 'B' })]
+      const result = help.groupItems(items, items, (o) => {
+        return o.group ?? 'default'
+      })
+      expect(result.size).toBe(2)
+      expect(result.get('A')).toHaveLength(1)
+    })
+
+    it('should handle visible item with group not in unsorted', () => {
+      const cmd = mockCmd()
+      const help = new Help(cmd)
+      const unsorted = [mockOption({ name: 'a', group: 'A' })]
+      const visible = [mockOption({ name: 'a', group: 'A' }), mockOption({ name: 'c', group: 'C' })]
+      const result = help.groupItems(unsorted, visible, (o) => {
+        return o.group ?? 'default'
+      })
+      expect(result.has('C')).toBe(true)
+      expect(result.get('C')).toHaveLength(1)
+    })
+  })
+
+  describe(Help.prototype.displayWidth.name, () => {
+    it('should return length for plain text', () => {
+      const cmd = mockCmd()
+      const help = new Help(cmd)
+      expect(help.displayWidth('hello')).toBe(5)
+    })
+
+    it('should ignore ANSI escape codes', () => {
+      const cmd = mockCmd()
+      const help = new Help(cmd)
+      expect(help.displayWidth('\x1b[31mhello\x1b[0m')).toBe(5)
+    })
+  })
+
+  describe(Help.prototype.preformatted.name, () => {
+    it('should return true for preformatted text', () => {
+      const cmd = mockCmd()
+      const help = new Help(cmd)
+      expect(help.preformatted('line1\n  indented')).toBe(true)
+    })
+
+    it('should return false for non-preformatted text', () => {
+      const cmd = mockCmd()
+      const help = new Help(cmd)
+      expect(help.preformatted('no newline')).toBe(false)
+    })
+  })
+
+  describe(Help.prototype.formatItem.name, () => {
+    it('should return indented term when no description', () => {
+      const cmd = mockCmd()
+      const help = new Help(cmd)
+      expect(help.formatItem('--verbose', 10, '')).toBe('  --verbose')
+    })
+
+    it('should wrap long descriptions', () => {
+      const cmd = mockCmd()
+      const help = new Help(cmd)
+      help.helpWidth = 50
+      const longDesc =
+        'A very long description that should definitely wrap around because it exceeds the available width'
+      const result = help.formatItem('--out', 5, longDesc)
+      expect(result).toContain('\n')
+    })
+
+    it('should not wrap preformatted descriptions', () => {
+      const cmd = mockCmd()
+      const help = new Help(cmd)
+      help.helpWidth = 80
+      const result = help.formatItem('--out', 5, 'Line 1\n  indented line')
+      expect(result).toContain('Line 1\n')
+      expect(result).toContain('indented line')
+    })
+
+    it('should not wrap when remaining width < minWidthToWrap', () => {
+      const cmd = mockCmd()
+      const help = new Help(cmd)
+      help.helpWidth = 20
+      help.minWidthToWrap = 40
+      const result = help.formatItem('--verbose', 10, 'Some description text here')
+      expect(result).toContain('Some description text here')
+    })
+  })
+
+  describe(Help.prototype.boxWrap.name, () => {
+    it('should return as-is when width < minWidthToWrap', () => {
+      const cmd = mockCmd()
+      const help = new Help(cmd)
+      expect(help.boxWrap('text', 10)).toBe('text')
+    })
+
+    it('should handle empty lines', () => {
+      const cmd = mockCmd()
+      const help = new Help(cmd)
+      const result = help.boxWrap('line1\n\nline3', 80)
+      expect(result).toBe('line1\n\nline3')
+    })
+
+    it('should wrap long lines', () => {
+      const cmd = mockCmd()
+      const help = new Help(cmd)
+      const longText = 'word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 word11 word12'
+      const result = help.boxWrap(longText, 40)
+      expect(result).toContain('\n')
+    })
+
+    it('should go on at the indent of a line that is wrapped', () => {
+      const help = new Help(mockCmd())
+      // 7 words of 5 fit in 40 after the indent
+      expect(help.boxWrap(`  ${'word '.repeat(8)}last`, 40)).toBe(`  ${'word '.repeat(6)}word\n  word last`)
+      const styled = `\u001B[90m  ${'word '.repeat(8)}last\u001B[39m`
+      expect(help.boxWrap(styled, 40)).toBe(`\u001B[90m  ${'word '.repeat(6)}word\n  word last\u001B[39m`)
+    })
+  })
+
+  describe(Help.prototype.fitToWidth.name, () => {
+    const truncating = () => {
+      return new Help(mockCmd()).setSettings({ truncateOrWrap: 'truncate', minWidthToWrap: 10 })
+    }
+
+    it('should wrap, by default', () => {
+      const help = new Help(mockCmd())
+      const text = `${'word '.repeat(10)}last`
+      expect(help.truncateOrWrap).toBe('wrap')
+      expect(help.fitToWidth(text, 40)).toBe(help.boxWrap(text, 40))
+    })
+
+    it('should cut each line that is too long, ending it in " ..."', () => {
+      expect(truncating().fitToWidth('short\nsome info about it', 16)).toBe('short\nsome info ab ...')
+    })
+
+    it('should not end the text before the ellipsis in whitespace', () => {
+      expect(truncating().fitToWidth('some info  about', 15)).toBe('some info ...')
+      expect(truncating().fitToWidth(`${' '.repeat(14)}x`, 10)).toBe(' ...')
+    })
+
+    it('should keep the style codes, so that a style that is cut still ends', () => {
+      const help = truncating()
+      expect(help.fitToWidth('\u001B[90msome info about it\u001B[39m', 16)).toBe(
+        '\u001B[90msome info ab ...\u001B[39m'
+      )
+      expect(help.fitToWidth('some info ab\u001B[1mout it\u001B[22m', 16)).toBe(
+        'some info ab ...\u001B[1m\u001B[22m'
+      )
+    })
+
+    it('should leave it as it is when the width is less than minWidthToWrap', () => {
+      expect(truncating().fitToWidth('some info about it', 9)).toBe('some info about it')
+    })
+
+    it('should cut the lines of a description that is laid out by hand, keeping them', () => {
+      const help = truncating().setSettings({ helpWidth: 30 })
+      expect(help.formatItem('--out', 5, 'Line 1\n  an indented line that is long')).toBe(
+        '  --out  Line 1\n           an indented lin ...'
+      )
+    })
+  })
+
+  describe(Help.prototype.styleUsage.name, () => {
+    it('should style different usage parts', () => {
+      const cmd = mockCmd({
+        commands: { sub: mockCmd({ name: 'sub' }) },
+        options: [mockOption()],
+        arguments: [mockArgument({ name: 'req', required: true }), mockArgument({ name: 'opt', required: false })],
+      })
+      const help = new Help(cmd)
+      const usage = help.commandUsage()
+      const styled = help.styleUsage(usage)
+      // Should not throw and should return a string
+      expect(typeof styled).toBe('string')
+      expect(styled.length).toBeGreaterThan(0)
+    })
+  })
+
+  describe(Help.prototype.styleSubcommandTerm.name, () => {
+    it('should style subcommand term with opts and args', () => {
+      const cmd = mockCmd()
+      const help = new Help(cmd)
+      const result = help.styleSubcommandTerm('serve [opts] <port> [host]')
+      expect(result).toContain('serve')
+      expect(result).toContain('[opts]')
+    })
+
+    it('should style alias prefix green when term contains pipe separator', () => {
+      const cmd = mockCmd()
+      const help = new Help(cmd)
+      const result = help.styleSubcommandTerm('s | serve [opts]')
+      expect(result).toContain('|')
+      expect(result).toContain('serve')
+    })
+
+    it('should color the name alone cyan, not the options and arguments after it', () => {
+      const help = new Help(mockCmd())
+      expect(help.styleSubcommandTerm('s |   serve [opts] <port>')).toBe(
+        `${C.green('s')} ${C.dim.gray('|')}   ${C.cyan('serve')} ${C.dim('[opts]')} ${C.dim('<port>')}`
+      )
+      expect(help.styleSubcommandTerm('serve [opts]')).toBe(`${C.cyan('serve')} ${C.dim('[opts]')}`)
+    })
+  })
+
+  describe('longest* methods', () => {
+    it('longestSubcommandAliasLength should return 0 for no commands', () => {
+      const help = new Help(mockCmd())
+      expect(help.longestSubcommandAliasLength()).toBe(0)
+    })
+
+    it('longestSubcommandAliasLength should return alias length', () => {
+      const cmd = mockCmd({
+        commands: {
+          serve: mockCmd({ name: 'serve', aliases: ['s'] }),
+          build: mockCmd({ name: 'build', aliases: [] }),
+        },
+      })
+      const help = new Help(cmd)
+      expect(help.longestSubcommandAliasLength()).toBe(1)
+    })
+
+    it('longestSubcommandTermLength should measure terms', () => {
+      const cmd = mockCmd({
+        commands: { serve: mockCmd({ name: 'serve' }), buildSomething: mockCmd({ name: 'build-something' }) },
+      })
+      const help = new Help(cmd)
+      expect(help.longestSubcommandTermLength()).toBeGreaterThan(0)
+    })
+
+    it('longestOptionTermLength should measure option flags', () => {
+      const cmd = mockCmd({ options: [mockOption({ flags: '-v, --verbose' })] })
+      const help = new Help(cmd)
+      expect(help.longestOptionTermLength()).toBeGreaterThan(0)
+    })
+
+    it('longestArgumentTermLength should measure argument names', () => {
+      const cmd = mockCmd({ arguments: [mockArgument({ name: 'filename', description: 'The file' })] })
+      const help = new Help(cmd)
+      expect(help.longestArgumentTermLength()).toBeGreaterThan(0)
+    })
+  })
+
+  describe(Help.prototype.padWidth.name, () => {
+    it('should return max of all longest term lengths', () => {
+      const cmd = mockCmd({
+        options: [mockOption({ flags: '-v, --verbose' })],
+        arguments: [mockArgument({ name: 'file', description: 'The file' })],
+        commands: { sub: mockCmd({ name: 'sub' }) },
+      })
+      const help = new Help(cmd)
+      expect(help.padWidth()).toBeGreaterThan(0)
+    })
+  })
+
+  describe('style pass-through methods', () => {
+    it('should pass through text', () => {
+      const help = new Help(mockCmd())
+      expect(help.styleDescriptionText('desc')).toContain('desc')
+      expect(help.styleOptionText('opt')).toBe('opt')
+      expect(help.styleArgumentText('arg')).toBe('arg')
+      expect(help.styleSubcommandText('sub')).toBe('sub')
+      expect(help.styleCommandText('cmd')).toBe('cmd')
+    })
+
+    it('should apply styling', () => {
+      const help = new Help(mockCmd())
+      expect(typeof help.styleTitle('Title')).toBe('string')
+      expect(typeof help.styleCommandDescription('desc')).toBe('string')
+      expect(typeof help.styleOptionDescription('desc')).toBe('string')
+      expect(typeof help.styleSubcommandDescription('desc')).toBe('string')
+      expect(typeof help.styleArgumentDescription('desc')).toBe('string')
+      expect(typeof help.styleOptionTerm('-v')).toBe('string')
+      expect(typeof help.styleArgumentTerm('file')).toBe('string')
+    })
+  })
+
+  describe(Help.prototype.render.name, () => {
+    it('should render minimal command', () => {
+      const help = new Help(mockCmd({ name: 'app', description: '' }))
+      const output = help.render()
+      expect(output).toContain('Usage')
+      expect(output).toContain('app')
+    })
+
+    it('should render command with description', () => {
+      const help = new Help(mockCmd({ name: 'app', description: 'My application' }))
+      const output = help.render()
+      expect(output).toContain('My application')
+    })
+
+    it('should render full command with args, opts, and subcommands', () => {
+      const cmd = mockCmd({
+        name: 'app',
+        description: 'Full app',
+        arguments: [mockArgument({ name: 'input', description: 'Input file' })],
+        options: [mockOption({ flags: '-v, --verbose', description: 'Verbose' })],
+        commands: {
+          serve: mockCmd({ name: 'serve', description: 'Start server', summary: 'Start' }),
+          build: mockCmd({ name: 'build', description: 'Build project', summary: 'Build' }),
+        },
+      })
+      const help = new Help(cmd)
+      const output = help.render()
+      expect(stripVTControlCharacters(output).split('\n')).toEqual(
+        expect.arrayContaining(['Arguments', 'Options', 'Commands'])
+      )
+    })
+
+    it('should render with option groups', () => {
+      const cmd = mockCmd({
+        name: 'app',
+        options: [
+          mockOption({
+            short: 'v',
+            long: 'verbose',
+            name: 'verbose',
+            flags: '-v, --verbose',
+            group: 'Debug',
+            description: 'Verbose',
+          }),
+          mockOption({
+            short: 'q',
+            long: 'quiet',
+            name: 'quiet',
+            flags: '-q, --quiet',
+            group: 'Debug',
+            description: 'Quiet',
+          }),
+        ],
+      })
+      const help = new Help(cmd)
+      const output = help.render()
+      expect(stripVTControlCharacters(output).split('\n')).toContain('Debug Options')
+    })
+
+    it('should render with command groups', () => {
+      const cmd = mockCmd({
+        name: 'app',
+        commands: {
+          serve: mockCmd({ name: 'serve', summary: 'Start server', group: 'Dev' }),
+          build: mockCmd({ name: 'build', summary: 'Build project', group: 'Build' }),
+        },
+      })
+      const help = new Help(cmd)
+      const output = help.render()
+      expect(stripVTControlCharacters(output).split('\n')).toEqual(
+        expect.arrayContaining(['Dev Commands', 'Build Commands'])
+      )
+    })
+  })
+
+  describe('the examples', () => {
+    /** app, with a subcommand serve that has one below it, watch, and a hidden one, debug: each with an example */
+    const tree = () => {
+      return new Command('app')
+        .addOption('-v, --verbose', { description: 'Verbose' })
+        .addExample('-v', 'Verbosely.')
+        .addCommand('serve', (serve) => {
+          return serve
+            .addExample('--port 80', 'Serves on 80.')
+            .addExample('')
+            .addCommand('watch', (watch) => {
+              return watch.addExample('src', 'Watches src.')
+            })
+        })
+        .addCommand('debug', (debug) => {
+          return debug.setHidden().addExample('', 'Hidden.')
+        })
+    }
+
+    it('should give those of the command, then of each visible command below it, after the names from the root', () => {
+      const cli = tree()
+      expect(new Help(cli).commandExamples()).toEqual([
+        ['app -v', 'Verbosely.'],
+        ['app serve --port 80', 'Serves on 80.'],
+        ['app serve', undefined],
+        ['app serve watch src', 'Watches src.'],
+      ])
+      const serve = cli.commands.serve
+      expect(new Help(serve).commandExamples()).toEqual([
+        ['app serve --port 80', 'Serves on 80.'],
+        ['app serve', undefined],
+        ['app serve watch src', 'Watches src.'],
+      ])
+    })
+
+    it('should list them last, each command line in green, what it does in gray', () => {
+      const output = new Help(
+        new Command('app')
+          .addCommand('serve', (serve) => {
+            return serve
+          })
+          .addExample('-v', 'Verbosely.')
+      ).render()
+      expect(output.indexOf('Examples')).toBeGreaterThan(output.indexOf('Commands'))
+      expect(output.trimEnd().split('\n').slice(-2)).toEqual([
+        C.yellow('Examples'),
+        `  ${'app -v'}  ${C.gray('Verbosely.')}`,
+      ])
+    })
+
+    it('should line up what they do, in a column after the longest command line', () => {
+      expect(tree().renderHelp({ noColor: true }).split('Examples\n')[1]).toBe(
+        [
+          '  app -v               Verbosely.',
+          '  app serve --port 80  Serves on 80.',
+          '  app serve',
+          '  app serve watch src  Watches src.',
+          '',
+        ].join('\n')
+      )
+    })
+
+    it('should wrap what an example does below where it starts', () => {
+      const help = new Help(
+        new Command('app').addExample('-v', 'one two three four five six seven eight nine ten')
+      )
+      help.helpWidth = 52
+      expect(stripVTControlCharacters(help.render()).split('Examples\n')[1]).toBe(
+        ['  app -v  one two three four five six seven eight', '          nine ten', ''].join('\n')
+      )
+    })
+
+    it('should not be there without examples', () => {
+      expect(
+        new Help(
+          new Command('app').addCommand('serve', (serve) => {
+            return serve
+          })
+        ).render()
+      ).not.toContain('Examples')
+    })
+  })
+
+  describe('a command that changes after its Help was made', () => {
+    it('should show in what the Help gives next: nothing is kept from the last time', () => {
+      const cmd = mockCmd({ options: [mockOption()] })
+      const help = new Help(cmd)
+      expect(help.visibleOptions()).toHaveLength(1)
+      const widthBefore = help.padWidth()
+      cmd.options.push(
+        mockOption({ flags: '-o, --output-directory <path>', short: 'o', long: 'output-directory' })
+      )
+      expect(help.visibleOptions()).toHaveLength(2)
+      expect(help.padWidth()).toBeGreaterThan(widthBefore)
+      help.sortOptions = false
+      expect(
+        help.visibleOptions().map((o) => {
+          return o.short
+        })
+      ).toEqual(['v', 'o'])
+    })
+  })
+})

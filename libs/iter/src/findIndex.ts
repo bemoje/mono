@@ -5,7 +5,7 @@ import { findIndexInIterable } from './core/findIndexInIterable'
 import { kindOf } from './internal/kindOf'
 
 /**
- * The first index the predicate holds for, or `-1`. For an array. `findIndex.iterable` and `findIndex.asyncIterable` take those.
+ * The first index the predicate holds for, or `-1`. For an array. It has a form for an iterable and one for an async iterable.
  */
 export function findIndex<T>(
   array: readonly T[],

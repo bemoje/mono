@@ -2,8 +2,9 @@ import { mapConcurrently } from '../internal/mapConcurrently'
 import { presentEntries } from '../internal/presentEntries'
 
 /**
- * Runs the callback for each value that the array holds at the call. After `ctx.stop()` no callback starts; with no
- * `concurrency` all have started at once, so it holds only when called before the callback's first `await`.
+ * Runs the callback for each value that the array holds at the call. After a stop no callback starts; with no
+ * concurrency limit all have started at once, so a stop holds only when called before the callback's first
+ * `await`.
  */
 export async function forEachInArrayAsync<T>(
   array: readonly T[],

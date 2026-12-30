@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** The tabs of a narrow window: Inbox, Tasks, Works, Activity, Laws. Hidden by the stylesheet while the window is wide. */
+// Hidden by the stylesheet while the window is wide.
 import { hasLawInDoubt } from '../stores/siteData'
 import { hrefOf } from '../stores/placeState'
 import { needsYouCount } from '../stores/siteData'

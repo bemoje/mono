@@ -1,4 +1,3 @@
-/** The old site's addresses (`#tab/row/dialog`, `#/inbox/w-12`, `#/w-12/<row>`) and where each now goes. */
 import { shortWorkOrTaskName } from './workNames'
 
 const OLD_ADDRESS = /^#(now|waiting|decisions|laws|timeline)(?:\/([^/]*).*)?$/
@@ -13,12 +12,12 @@ const PLACE_OF_TAB: Readonly<Record<string, string>> = {
   timeline: 'activity',
 }
 
-/** A work or a task in its list: `#/works/w-12`. */
+// A work or a task in its list: `#/works/w-12`.
 function listAddress(name: string): string {
   return `#/${LIST_OF_KIND[name.charAt(0)]}/${name}`
 }
 
-/** A row of Now: a work by its handle goes to its row in its list. */
+// A row of Now: a work by its handle goes to its row in its list.
 function nowAddress(row: string): string {
   const work = shortWorkOrTaskName(row)
   return work ? listAddress(work) : `#/inbox/${row}`
@@ -32,7 +31,8 @@ function newAddress(tab: string, row: string): string {
   return tab === 'now' ? nowAddress(row) : `#/${place}/${row}`
 }
 
-/** The page of a work or a task (`#/w-12`, `#/w-12/<row>`) is its row in its list. */
+// The page of a work or a task (`#/w-12`, `#/w-12/<row>`) is its row in its
+// list.
 function pageAddress(kind: string, number: string, row: string): string {
   return `${listAddress(`${kind}${number}`)}${row}`
 }

@@ -1,7 +1,7 @@
 import { toError } from '@bemoje/fn/toError'
 /**
- * What a prompt of inquirer answers, or undefined when it is cancelled with Ctrl+C: inquirer rejects with an
- * `ExitPromptError` then. Any other error is thrown on.
+ * What a prompt of inquirer answers, or undefined when it is cancelled with Ctrl+C: inquirer rejects with an error of
+ * its own then. Any other error is thrown on.
  */
 export async function unlessCancelled<T>(answer: Promise<T>): Promise<T | undefined> {
   try {

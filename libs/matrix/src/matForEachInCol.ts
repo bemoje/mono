@@ -3,7 +3,7 @@ import { assertHasCol } from './internal/assertHasCol'
 
 /**
  * Calls the callback for each value of the column, until it returns `false`.
- * @throws {RangeError} If there is no such column.
+ * @throws A RangeError if there is no such column.
  */
 export function matForEachInCol(
   matrix: ReadonlyMatrix,
