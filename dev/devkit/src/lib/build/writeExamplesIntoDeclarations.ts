@@ -4,6 +4,7 @@ import { exampleCodeOf } from '../examples/exampleCodeOf'
 import fs from 'fs-extra'
 import { globSync } from 'glob'
 import { renderExamplesInDeclaration } from './renderExamplesInDeclaration'
+import { toError } from '@bemoje/fn/toError'
 
 /**
  * Writes the examples of a lib into the declaration files of its build, as the
@@ -13,8 +14,16 @@ import { renderExamplesInDeclaration } from './renderExamplesInDeclaration'
  */
 export async function writeExamplesIntoDeclarations(workspace: Workspace): Promise<string[]> {
   const codeOf = (name: string) => {
-    const file = workspace.absolute(`${workspace.examplesDir}/${name}.${repo.extnamePrefixes.example}.ts`)
-    return fs.existsSync(file) ? exampleCodeOf(fs.readFileSync(file, 'utf8')) : undefined
+    const file = `${workspace.examplesDir}/${name}.${repo.extnamePrefixes.example}.ts`
+    const filepath = workspace.absolute(file)
+    if (!fs.existsSync(filepath)) {
+      return
+    }
+    try {
+      return exampleCodeOf(fs.readFileSync(filepath, 'utf8'))
+    } catch (error) {
+      throw new Error(`${file}: ${toError(error).message}`, { cause: error })
+    }
   }
   const files = globSync('**/*.d.ts', { cwd: workspace.absolute(workspace.buildDir), absolute: true })
   const problems: string[] = []

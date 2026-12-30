@@ -121,6 +121,7 @@ const ALLOWED_IN_COMMENTS = [
   'CommonJS',
   'CommonMark',
   'DefinitelyTyped',
+  'ESLint',
   'FORCE_COLOR',
   'GitHub',
   'JavaScript',
@@ -129,8 +130,10 @@ const ALLOWED_IN_COMMENTS = [
   'Node.js',
   'PowerShell',
   'STATUS_CONTROL_C_EXIT',
+  'TSDoc',
   'TypeBox',
   'TypeScript',
+  'VSCode',
   'cmd.exe',
   'macOS',
   'node_modules',
@@ -523,33 +526,16 @@ export default defineConfig([
     name: 'mono/tsdoc-tags',
     ignores: NO_COMMENT_RULES,
     rules: {
-      'jsdoc/no-restricted-syntax': [
+      'bemoje/tsdoc-tags': [
         'warn',
         {
-          contexts: [
-            {
-              comment: 'JsdocBlock:has(JsdocTag[tag="example"])',
-              context: 'any',
-              message:
-                'An example is a file, which the gates run: write examples/<name>.example.ts, and `yarn dk run-examples` links it.',
-            },
-            {
-              comment: 'JsdocBlock:has(JsdocTag[tag="param"])',
-              context: 'any',
-              message:
-                'No @param, which names the parameter: what is to be said of one is the TSDoc on the parameter.',
-            },
-            {
-              comment: 'JsdocBlock:has(JsdocTag[rawType!=""])',
-              context: 'any',
-              message: 'A tag holds no type: the signature says it.',
-            },
-            {
-              comment: `JsdocBlock:has(JsdocTag:not([tag=/^(example|param|${TSDOC_TAGS.join('|')})$/]))`,
-              context: 'any',
-              message: `A tag says what the signature cannot: @${TSDOC_TAGS.join(', @')}.`,
-            },
-          ],
+          allow: TSDOC_TAGS,
+          refuse: {
+            example:
+              'An example is a file, which the gates run: write examples/<name>.example.ts, and `yarn dk run-examples` links it.',
+            param:
+              'No @param, which names the parameter: what is to be said of one is the TSDoc on the parameter.',
+          },
         },
       ],
     },

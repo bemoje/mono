@@ -10,13 +10,13 @@ const LINE_COUNT_MAX_BYTES = 512 * 1024
 const STATUS_PREFIX_LENGTH = '?? '.length
 
 type ChangedFile = {
-  // From the worktree's root, with `/`
+  /** From the worktree's root, with `/`. */
   readonly path: string
   readonly state: 'added' | 'changed' | 'deleted'
   readonly plus: number
   readonly minus: number
   readonly committed: boolean
-  // When it was last seen to change
+  /** When it was last seen to change. */
   readonly at: string
 }
 

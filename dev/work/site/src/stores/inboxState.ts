@@ -28,8 +28,7 @@ type Gone = {
   readonly name: string
   readonly label: string
   readonly isProposal: boolean
-  // It went by the owner's own answer or settling in the pane: Claude hears of
-  // it.
+  /** It went by the owner's own answer or settling in the pane: Claude hears of it. */
   readonly isOwnWrite: boolean
 }
 

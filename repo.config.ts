@@ -33,35 +33,37 @@ const paths = {
   packageJson: PACKAGE_JSON,
   readme: README,
   tsconfig: TSCONFIG,
-  // The path aliases of the libs, which the TypeScript config extends
+  /** The path aliases of the libs, which the TypeScript config extends. */
   tsconfigPaths: 'tsconfig.paths.json',
   prettierConfig: 'prettier.config.ts',
   knipConfig: 'knip.config.ts',
-  // What the tsup config of every lib spreads
+  /** What the tsup config of every lib spreads. */
   tsupBase: 'tsup.config.ts',
   repoConfig: 'repo.config.ts',
   gitignore: '.gitignore',
-  // The git hooks, which `yarn install` turns on
+  /** The git hooks, which `yarn install` turns on. */
   githooks: '.githooks',
   yarnrc: '.yarnrc.yml',
-  // The rules of `yarn constraints`: TypeScript, which node loads without tsx
-  // (erasable types, no import of the repo's packages)
+  /**
+   * The rules of `yarn constraints`: TypeScript, which node loads without tsx (erasable types, no import of the
+   * repo's packages).
+   */
   yarnConfig: 'yarn.config.ts',
-  // The only config that is not TypeScript, because yarn reads no other: it
-  // loads the TypeScript rules and holds nothing else
+  /**
+   * The only config that is not TypeScript, because yarn reads no other: it loads the TypeScript rules and holds
+   * nothing else.
+   */
   yarnConfigLoader: 'yarn.config.cjs',
   lockfile: 'yarn.lock',
-  // The patches of dependencies that yarn applies at install, made with
-  // `yarn patch`
+  /** The patches of dependencies that yarn applies at install, made with `yarn patch`. */
   yarnPatches: '.yarn/patches',
-  // The gates, one bash script each: `yarn precommit`, `yarn prepush` and
-  // `yarn prepublish` run them
+  /** The gates, one bash script each: `yarn precommit`, `yarn prepush` and `yarn prepublish` run them. */
   scripts: 'scripts',
-  // The secrets of this machine, as the npm token: never in git
+  /** The secrets of this machine, as the npm token: never in git. */
   env: '.env',
   nodeModules: 'node_modules',
   changesets: '.changeset',
-  // The finished builds, one folder a workspace
+  /** The finished builds, one folder a workspace. */
   dist: DIST,
   coverage: `${DIST}/coverage`,
   cache: CACHE,
@@ -80,13 +82,13 @@ const workspace = {
   readme: README,
   tsconfig: TSCONFIG,
   src: SRC,
-  // Beside src: every test of the workspace, and what only tests use
+  /** Beside src: every test of the workspace, and what only tests use. */
   tests: 'tests',
-  // Beside src: the example files of a lib, run by the gates
+  /** Beside src: the example files of a lib, run by the gates. */
   examples: 'examples',
-  // Where a build is made and checked, before it moves to the finished builds
+  /** Where a build is made and checked, before it moves to the finished builds. */
   build: 'dist',
-  // In the source folder of a lib: the exported types
+  /** In src of a lib: the exported types. */
   types: 'types',
   entry: { lib: 'index.ts', app: 'main.ts', dev: 'main.ts' },
   tsupConfig: 'tsup.config.ts',

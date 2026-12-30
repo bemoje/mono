@@ -13,7 +13,7 @@ export type Comment = {
   lines: [first: number, last: number]
   /** The text by line, without the marks that make it a comment. */
   content: string[]
-  /** What a tool reads from it, with the reason given after two dashes. */
+  /** What a tool reads from it, with the reason given to a reader. */
   directive?: { name: string; rules: string[]; reason?: string }
   /**
    * What it is about: what starts on the next line, or for a trailing comment

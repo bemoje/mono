@@ -7,6 +7,8 @@ const SOURCE_FOLDER = /^(?:src|apps|libs|packages|tests|examples)$/
 const STARTS_OUTSIDE =
   /^(?:[/\\~%$]|[a-z]:[\\/]|@[\w-]+\/|(?:node|npm|workspace):|node_modules[\\/]|[\w.-]+\.(?:com|org|net|io)\/)/i
 
+const PART_OF_PATH = /[/\\.~%$:]/
+
 // A pattern or a step up
 const NO_NAME = /^[*?.[\]{}!]*$/
 
@@ -15,6 +17,9 @@ const NO_NAME = /^[*?.[\]{}!]*$/
  * or a path outside it, which no move in the project makes false.
  */
 export function pathKindOf(word: string): 'project' | 'outside' | undefined {
+  if (!PART_OF_PATH.test(word)) {
+    return undefined
+  }
   if (STARTS_OUTSIDE.test(word)) {
     return 'outside'
   }

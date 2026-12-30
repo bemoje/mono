@@ -88,7 +88,7 @@ export const cli = new Command('devkit')
     return cmd
       .setSummary('Insert the imports of the libs that a file uses and does not have.')
       .setDescription(
-        'Every export of a lib, except those of the workspace the file is in, whose name stands in the file as an identifier of its own: not after a dot, not a property key, not in a string or a comment, not one the file imports or declares. The statements are those of `report import-statements`.'
+        'Every export of a lib, those of the workspace the file is in too, whose name stands in the file as an identifier of its own: not after a dot, not a property key, not in a string or a comment, not one the file imports or declares. The statements are those of `report import-statements`.'
       )
       .addArgument('<filepath>', {
         description: 'A TypeScript file, absolute or from the folder devkit was started in.',

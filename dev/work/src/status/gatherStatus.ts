@@ -42,17 +42,15 @@ import { shownWeek } from '../works/shownWeek'
 // What a work and a task have alike in the status
 type CommonStatus = {
   readonly agents: readonly AgentStatus[]
-  // Newest first; a work's with the subtask a `commit-placed` gives one
+  /** The commits that name it, newest first; a work's with the subtask a `commit-placed` gives one. */
   readonly commits: readonly Commit[]
-  // The gate passes run on one of its commits, or on its parent before it was
-  // made
+  /** The gate passes run on one of its commits, or on its parent before it was made. */
   readonly gatePasses: readonly GatePass[]
-  // Its design, its plan and every file of its folder, newest first
+  /** Its design, its plan and every file of its folder, newest first. */
   readonly papers: readonly Paper[]
-  // When the newest thing known about it came in: an event of it, a commit that
-  // names it
+  /** When the newest thing known about it came in: an event of it, a commit that names it. */
   readonly newsAt: string
-  // The files its commits changed, each once (a merge's are left out)
+  /** The files its commits changed, each once (a merge's are left out). */
   readonly files: readonly string[]
 }
 

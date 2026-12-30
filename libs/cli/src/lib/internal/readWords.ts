@@ -4,10 +4,11 @@ import { isOptionValue } from './isOptionValue'
 
 // what a word that reads as an option says to a command
 type OptionWord = {
-  // whether every option it names is one of the command's
+  /** whether every option it names is one of the command's */
   isKnown: boolean
-  // the option it names last that takes a value and has none in the word: the
-  // next word is its value, if it is one
+  /**
+   * the option it names last that takes a value and has none in the word: the next word is its value, if it is one
+   */
   awaitsValue?: Option
 }
 

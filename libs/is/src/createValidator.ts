@@ -66,7 +66,6 @@ type Ensured<P, Given> = P extends (input: Given) => input is never
 class Valid<P> extends Function {
   declare private readonly message: (input: InputOf<P>) => { expected: string; got: string }
 
-  // eslint-disable-next-line bemoje/tsdoc-only-on-exports
   /**
    * Whether the input is valid: the same as calling the validator.
    */
@@ -74,7 +73,6 @@ class Valid<P> extends Function {
     return this(input)
   }
 
-  // eslint-disable-next-line bemoje/tsdoc-only-on-exports
   /**
    * The validator, typed as the predicate: called, it narrows the type of the input as the predicate does.
    */
@@ -82,7 +80,6 @@ class Valid<P> extends Function {
     return this as unknown as P
   }
 
-  // eslint-disable-next-line bemoje/tsdoc-only-on-exports
   /**
    * The TypeError that says what was expected and what was got, or `undefined` for a valid input. When `isValid` is
    * given, it is taken as the result and the input is not checked.
@@ -106,7 +103,6 @@ class Valid<P> extends Function {
         : TypeError | undefined
   }
 
-  // eslint-disable-next-line bemoje/tsdoc-only-on-exports
   /**
    * The input, typed as the predicate guards it, when it is valid. Throws a TypeError that says what was expected and
    * got otherwise.

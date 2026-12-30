@@ -13,6 +13,7 @@ import { noTemplateDisable } from './noTemplateDisable'
 import { oneNamedExport } from './oneNamedExport'
 import { splitImports } from './splitImports'
 import { tsdocOnlyOnExports } from './tsdocOnlyOnExports'
+import { tsdocTags } from './tsdocTags'
 import { uniqueExportNames } from './uniqueExportNames'
 
 // The rules, as written with typescript-eslint.
@@ -29,6 +30,7 @@ const rules = {
   'one-named-export': oneNamedExport,
   'split-imports': splitImports,
   'tsdoc-only-on-exports': tsdocOnlyOnExports,
+  'tsdoc-tags': tsdocTags,
   'unique-export-names': uniqueExportNames,
 }
 

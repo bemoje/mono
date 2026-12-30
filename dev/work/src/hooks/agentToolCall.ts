@@ -14,8 +14,8 @@ import { saveAgentActivityAndPrune } from '../database/liveTable'
 
 // A tool that only reads a file names one too, and writes none
 const FILE_WRITING_TOOLS: ReadonlySet<unknown> = new Set(['Write', 'Edit', 'MultiEdit', 'NotebookEdit'])
-// A command that begins by changing folder, the path in quotes or not, then &&,
-// ; or a new line
+// A command that begins by going to a folder: `cd <path>`, the path in quotes
+// or not, then `&&`, `;` or a new line
 const CD_AT_START_PATTERN = /^\s*cd\s+(?:"([^"]+)"|'([^']+)'|([^\s"';&|]+))\s*(?:&&|;|\r?\n)/
 // Such as `/c` of `/c/Users`, as Git Bash writes a drive
 const GIT_BASH_DRIVE_PATTERN = /^\/([a-z])(?=\/|$)/i

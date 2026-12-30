@@ -5,6 +5,6 @@ export type NormalizedDefinition = {
   all: string[]
   not: string[]
   what?: string
-  /** It says none of files, any, all and not: it has no path. */
+  /** It says none of `'files'`, `'any'`, `'all'` and `'not'`: it has no path. */
   isEmpty: boolean
 }

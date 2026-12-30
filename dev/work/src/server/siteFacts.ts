@@ -72,7 +72,7 @@ export type SiteQuestion = {
 // What is open until it is settled, by kind
 type SiteOpenMatters = {
   readonly questions: readonly SiteQuestion[]
-  // A law proposed, changed or repealed: answered as a question, by its number
+  /** A law proposed, changed or repealed: answered as a question, by its number. */
   readonly proposals: readonly SiteEventOf<'law-proposal'>[]
   readonly doubts: readonly SiteEventOf<'law-doubted'>[]
   readonly breaches: readonly SiteEventOf<'law-broken'>[]
@@ -188,19 +188,18 @@ type SiteStory = {
   readonly title: string
   readonly openedAt: string
   readonly closed?: { readonly at: string; readonly outcome: 'done' | 'given-up' }
-  // Its folder, from the main checkout; it may not be there
+  /** Its folder, from the main checkout; it may not be there. */
   readonly folder: string
-  // When the newest thing known of it came in: an event of it, a commit
+  /** When the newest thing known of it came in: an event of it, a commit. */
   readonly newsAt: string
-  // Newest first
+  /** Newest first. */
   readonly commits: readonly SiteCommit[]
-  // The passes of a gate run on one of its commits, or on a parent of one
-  // before it was made, oldest first
+  /** The passes of a gate run on one of its commits, or on a parent of one before it was made, oldest first. */
   readonly gatePasses: readonly GatePass[]
   readonly agents: readonly SiteAgent[]
-  // The files of its folder, newest first; a work's design and plan come first
+  /** The files of its folder, newest first; a work's design and plan come first. */
   readonly papers: readonly SitePaper[]
-  // What Claude is to do about it now, most urgent first
+  /** What Claude is to do about it now, most urgent first. */
   readonly forClaude: readonly string[]
 }
 

@@ -23,7 +23,11 @@ export class NewestIndex implements LiveIndex {
   private hasFailed = false
   private readonly timer: ReturnType<typeof setInterval>
 
-  constructor(config: Config, onChange: () => void) {
+  constructor(
+    config: Config,
+    /** Called when the index or what is told of it changed. */
+    onChange: () => void
+  ) {
     this.config = config
     this.openNewest()
     if ((!this.open || isIndexOutdated(config, this.open.dirpath)) && !isIndexBeingBuilt()) {

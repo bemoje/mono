@@ -4,8 +4,7 @@ import type { TSchema } from '@sinclair/typebox'
 /**
  * Strategy interface for template processing operations.
  *
- * @template TemplateSchema - The schema type that defines the structure of templates,
- *                           must extend TSchema.
+ * @template TemplateSchema - The type of the schema that says what the values of a template are.
  */
 export interface TemplateStrategy<TemplateSchema extends TSchema> {
   /**

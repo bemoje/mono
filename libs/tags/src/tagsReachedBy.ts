@@ -4,8 +4,8 @@ import { compileTags } from './internal/compileTags'
 
 /**
  * Every tag that a query depends on: those it names, and those their definitions are made of, however deep
- * (through any, all and not), each once, in the order they are reached. With it a caller knows which facts decide
- * what a query selects, such as the file a tag of a function is read from.
+ * (through `'any'`, `'all'` and `'not'`), each once, in the order they are reached. With it a caller knows which
+ * facts decide what a query selects, such as the file a tag of a function is read from.
  */
 export function tagsReachedBy<Name extends string>(tags: Tags<Name>, ...query: TagQuery<NoInfer<Name>>[]): Name[] {
   const { byName } = compileTags(tags)

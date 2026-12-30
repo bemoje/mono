@@ -1,14 +1,17 @@
+import type { Comment } from './internal/Comment'
 import type { TSESTree } from '@typescript-eslint/utils'
 import { commentsOf } from './internal/commentsOf'
 import { createRule } from './createRule'
+import { declarationsReachedFrom } from './internal/declarationsReachedFrom'
+import { isExported } from './internal/isExported'
 import { isInExport } from './internal/isInExport'
 import { locOf } from './internal/locOf'
-import { typesTakenBy } from './internal/typesTakenBy'
 
 /**
  * Allow a block comment only as the TSDoc of an exported declaration or of a
- * part of one: a member that is not private, a property, a parameter. In a
- * `.vue` file the component is the export, and its parts are the members of
+ * part of one: a member that is not private, a property, a parameter, and the
+ * members of what the file declares and the export takes, returns or holds. In
+ * a `.vue` file the component is the export, and its parts are the members of
  * what its compiler macros take.
  */
 export const tsdocOnlyOnExports = createRule({
@@ -25,28 +28,30 @@ export const tsdocOnlyOnExports = createRule({
 
   create(context) {
     const { sourceCode } = context
-    const partsOfComponent = new Set<TSESTree.Node>()
+    const macros = new Set<TSESTree.Node>()
+    let seen: ReadonlySet<TSESTree.Node> | undefined
 
-    const takeMacro = (call: TSESTree.CallExpression) => {
-      if (context.filename.endsWith('.vue')) {
-        partsOfComponent.add(call)
-        typesTakenBy(call, sourceCode.ast).forEach((declaration) => {
-          return partsOfComponent.add(declaration)
-        })
-      }
+    // The nodes whose members a user sees, though they are not exported
+    const seenThroughExports = () => {
+      const exported = [...sourceCode.ast.body.filter(isExported), ...macros]
+      return new Set([...macros, ...declarationsReachedFrom(exported, sourceCode)])
+    }
+
+    const isTsdocOfExport = ({ kind, place, on }: Comment) => {
+      const isTsdocOfCode = kind === 'tsdoc' && place !== 'trailing' && on !== undefined
+      return isTsdocOfCode && (isInExport(on, macros) || isInExport(on, (seen ??= seenThroughExports())))
     }
 
     return {
-      'CallExpression[callee.name=/^define(?:Props|Emits|Model|Slots|Expose)$/]': takeMacro,
+      'CallExpression[callee.name=/^define(?:Props|Emits|Model|Slots|Expose)$/]'(call: TSESTree.CallExpression) {
+        if (context.filename.endsWith('.vue')) {
+          macros.add(call)
+        }
+      },
 
       'Program:exit'() {
         for (const comment of commentsOf(sourceCode)) {
-          const isTsdocOfExport =
-            comment.kind === 'tsdoc' &&
-            comment.place !== 'trailing' &&
-            comment.on !== undefined &&
-            isInExport(comment.on, partsOfComponent)
-          if (comment.kind !== 'line' && !isTsdocOfExport) {
+          if (comment.kind !== 'line' && !isTsdocOfExport(comment)) {
             context.report({ loc: locOf(sourceCode, comment), messageId: 'not-on-an-export' })
           }
         }

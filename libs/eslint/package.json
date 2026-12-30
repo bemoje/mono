@@ -58,6 +58,7 @@
     "./oneNamedExport": "./src/oneNamedExport.ts",
     "./splitImports": "./src/splitImports.ts",
     "./tsdocOnlyOnExports": "./src/tsdocOnlyOnExports.ts",
+    "./tsdocTags": "./src/tsdocTags.ts",
     "./uniqueExportNames": "./src/uniqueExportNames.ts"
   }
 }

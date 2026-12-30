@@ -3,9 +3,9 @@
  *
  * The list of files is read for a path the way a .gitignore is read: in order, each glob that matches decides, a
  * later one over an earlier one, and a glob with `!` in front takes the path out again
- * (`['.changeset/*.md', '!.changeset/README.md']`). The tag has the paths of its files and of the tags of its any
- * (every path, when it has neither), of those only the ones every tag of its all has, and of those the ones no tag
- * of its not has. A tag that says none of them has no path, and is a problem. Globs are minimatch's, with
+ * (`['.changeset/*.md', '!.changeset/README.md']`). The tag has the paths of its files and of the tags in its
+ * `'any'` (every path, when it has neither), of those only the ones every tag in its `'all'` has, and of those the
+ * ones no tag in its `'not'` has. A tag that says none of them has no path, and is a problem. Globs are minimatch's, with
  * `dot: true`.
  *
  * @template Name - The names of the other tags that a tag may be made of.

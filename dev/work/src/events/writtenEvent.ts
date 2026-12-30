@@ -42,10 +42,9 @@ type WrittenEventOf<Type extends EventType> = Flat<Stamp & NewEventOf<Type>>
 
 // What writing an event gives it
 interface Stamp {
-  // `<milliseconds since 1970>-<8 hex digits>`: in order of time, never the
-  // same twice
+  /** `<milliseconds since 1970>-<8 hex digits>`: in order of time, never the same twice. */
   readonly id: string
-  // The time, as ISO text
+  /** The time, as ISO text. */
   readonly at: string
 }
 

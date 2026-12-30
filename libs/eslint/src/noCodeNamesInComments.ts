@@ -42,9 +42,6 @@ export const noCodeNamesInComments = createRule<[{ allow?: string[] }], 'names-c
     return {
       Program() {
         for (const comment of commentsOf(sourceCode)) {
-          if (comment.directive) {
-            continue
-          }
           const parameters = comment.on ? parameterNamesOf(comment.on) : new Set<string>()
           const names = codeNamesIn(proseOf(comment), { parameters, words })
           if (names.length > 0) {
@@ -60,7 +57,11 @@ export const noCodeNamesInComments = createRule<[{ allow?: string[] }], 'names-c
   },
 })
 
+// Of a directive, what it says to a reader: why it is there
 function proseOf(comment: Comment): string {
+  if (comment.directive) {
+    return comment.directive.reason ?? ''
+  }
   const text = withoutExamples(comment).join('\n')
   return comment.kind === 'tsdoc' ? text.replaceAll(LINK_TO_EXAMPLE, '').replaceAll(TAG_WITH_NAME, '') : text
 }

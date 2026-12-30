@@ -28,6 +28,16 @@ describe('no-code-names-in-comments', () => {
   it.todo('should let an abbreviation, a unit, a plural in brackets and an order of growth stand')
   it.todo('should let the name after a param tag stand, and not read an example')
   it.todo('should let a name of the option allow stand as a whole word only, case included')
-  it.todo('should not check a directive')
+  it.todo('should check of a directive only the reason it gives')
+  it.todo(
+    'should refuse a word with capitals before a word, as ICommand, and let a plural of an abbreviation stand'
+  )
+  it.todo(
+    'should refuse a pattern of names in backticks, and let a pattern of files and a generator keyword stand'
+  )
+  it.todo('should refuse a name after a dot with a shape of its own, and let a file extension stand')
+  it.todo('should refuse a see tag to a name in the middle of a line')
+  it.todo('should let a sign alone, a shell variable, a word in brackets and a placeholder in backticks stand')
+  it.todo('should let the errors and the signals of the system stand')
   it.todo('should report each name of a comment once, in one report at its first line')
 })

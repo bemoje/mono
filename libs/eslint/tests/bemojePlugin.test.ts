@@ -10,7 +10,7 @@ describe('bemojePlugin', () => {
     expect(bemojePlugin.meta.version).toBe(pkg.version)
   })
 
-  it('has the thirteen rules', () => {
+  it('has the fourteen rules', () => {
     expect(Object.keys(bemojePlugin.rules)).toEqual([
       'example-link',
       'max-comment-line-length',
@@ -24,6 +24,7 @@ describe('bemojePlugin', () => {
       'one-named-export',
       'split-imports',
       'tsdoc-only-on-exports',
+      'tsdoc-tags',
       'unique-export-names',
     ])
   })

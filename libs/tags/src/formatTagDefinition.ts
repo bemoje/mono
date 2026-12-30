@@ -2,7 +2,7 @@ import type { TagDefinition } from './types/TagDefinition'
 
 /**
  * A definition of a tag as one line to read: its globs as written, then the names of other tags, each list after
- * its key (any, all, not). What the tag means in words is left out.
+ * its key (`'any'`, `'all'`, `'not'`). What the tag means in words is left out.
  */
 export function formatTagDefinition(definition: TagDefinition): string {
   const isLong = typeof definition === 'object' && !Array.isArray(definition)

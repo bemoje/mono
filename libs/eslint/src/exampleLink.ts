@@ -10,6 +10,8 @@ import { relativeSpecifier } from './internal/relativeSpecifier'
 
 const LINKED_NAME = 'example'
 
+const LINK_TAG = '{@link example}'
+
 const LINK = /^\s*@see\s+\{@link example\}\s*$/m
 
 type Options = { source?: string; examples?: string; prefix?: string }
@@ -70,11 +72,13 @@ export const exampleLink = createRule<[Options], MessageId>({
 
     const checkSource = (program: TSESTree.Program, workspace: string) => {
       const imports = relativeImports(program).filter((node) => {
-        return isInside(path.join(workspace, examples), targetOf(filename, node))
+        const isNamed = node.source.value.includes(examples)
+        return isNamed && isInside(path.join(workspace, examples), targetOf(filename, node))
       })
-      const links = commentsOf(sourceCode).filter((comment) => {
-        return comment.kind === 'tsdoc' && LINK.test(comment.content.join('\n'))
-      })
+      const links = sourceCode.text.includes(LINK_TAG) ? commentsOf(sourceCode).filter(isLink) : []
+      if (imports.length === 0 && links.length === 0) {
+        return
+      }
       const specifier = relativeSpecifier(filename, path.join(workspace, examples, `${basename}.${prefix}`))
       const expected = `import type * as ${LINKED_NAME} from '${specifier}'`
 
@@ -128,12 +132,15 @@ export const exampleLink = createRule<[Options], MessageId>({
   },
 })
 
+function isLink({ kind, content }: Comment): boolean {
+  return kind === 'tsdoc' && LINK.test(content.join('\n'))
+}
+
+// The folder that holds the nearest folder of that name above the file
 function folderHolding(name: string, filename: string): string | undefined {
-  const folder = path.dirname(filename)
-  if (path.basename(folder) === name) {
-    return path.dirname(folder)
-  }
-  return folder === path.dirname(folder) ? undefined : folderHolding(name, folder)
+  const folders = path.dirname(path.normalize(filename)).split(path.sep)
+  const at = folders.lastIndexOf(name)
+  return at === -1 ? undefined : folders.slice(0, at).join(path.sep)
 }
 
 function relativeImports(program: TSESTree.Program): TSESTree.ImportDeclaration[] {

@@ -9,8 +9,17 @@ type SourceCode = Readonly<TSESLint.SourceCode>
 
 const BLANK_LINE = /\n[^\S\n]*\n/
 
+// Each rule about comments asks for those of the same file
+const known = new WeakMap<SourceCode, readonly Comment[]>()
+
 /** The comments of a file, in their order; of a component, only of its scripts. */
-export function commentsOf(sourceCode: SourceCode): Comment[] {
+export function commentsOf(sourceCode: SourceCode): readonly Comment[] {
+  const comments = known.get(sourceCode) ?? readComments(sourceCode)
+  known.set(sourceCode, comments)
+  return comments
+}
+
+function readComments(sourceCode: SourceCode): Comment[] {
   const comments: Comment[] = []
   for (const token of sourceCode.getAllComments()) {
     // The first line of a script that names its program comes as a comment

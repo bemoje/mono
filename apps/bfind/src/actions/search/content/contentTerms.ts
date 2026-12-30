@@ -1,7 +1,7 @@
 import type { SearchOptions } from '../SearchOptions'
 import { alternatives } from '../../../util/alternatives'
 
-// Makes the anchors of every regex of the content the ends of a line
+// Every regex of the content has it: `^` and `$` are the ends of a line
 const LINE_FLAG = 'm'
 
 // They make a regex go on from where it last matched: of no use when a file

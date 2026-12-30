@@ -27,7 +27,7 @@ const GATE_LOG_NAME_PATTERN = /^gate-.*\.log$/
 // write-ahead log, the laws, git's log of commits
 const WATCHED_FILES = [DATABASE_FILE, `${DATABASE_FILE}-wal`, LAW_BOOK_FILE, LAWS_TEXT_FILE, '.git/logs/HEAD']
 
-/** Listens for changes: calls its argument at each, and gives how to stop listening. */
+/** Listens for changes: calls `onChange` at each, and gives how to stop listening. */
 export type ListenForChanges = (onChange: () => void) => () => void
 
 /**

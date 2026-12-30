@@ -213,7 +213,7 @@ export type Options = { verbose: boolean }
 
 A comment says what the code cannot: why, a consequence, a constraint from outside. It names no other code and no file, as a rename leaves that false and nothing fails.
 
-- **Only on exports**: a block comment is the TSDoc of an export or of a part of one. Everything else is a `//` comment, on a line of at most 80 characters.
+- **Only on exports**: a block comment is the TSDoc of an export or of a part of one, a member of a type that it takes too. Everything else is a `//` comment, on a line of at most 80 characters.
 - **Minimal**: the reader knows node, JS and TS. Leave out what the code, the types or the IDE show.
 - **No `@param`**: what is to be said of a parameter is the TSDoc on the parameter, which the IDE shows the same. The tags are `@returns`, `@throws`, `@deprecated`, `@default`, `@remarks` and `@template`, none with a type, and the `@see` of the example.
 - **Directives**: `eslint-disable-next-line` with the names of its rules, and `@ts-expect-error`. Neither needs a reason.

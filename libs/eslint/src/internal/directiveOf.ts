@@ -17,11 +17,13 @@ export function directiveOf(kind: Comment['kind'], text: string): Comment['direc
   for (const pattern of PATTERNS[kind]) {
     const [, name, rest] = pattern.exec(text.trim()) ?? []
     if (name !== undefined && rest !== undefined) {
-      const [rules = '', ...reason] = rest.split(/\s-{2,}\s/)
+      const [rules = '', ...afterDashes] = rest.split(/\s-{2,}\s/)
+      // TypeScript reads nothing after the name: all of it is for a reader
+      const reason = name.startsWith('@ts-') ? rest.replace(/^[\s:-]+/, '') : afterDashes.join(' -- ')
       return {
         name,
         rules: name.startsWith('eslint-') ? (rules.match(/[^\s,]+/g) ?? []) : [],
-        ...(reason.length > 0 && { reason: reason.join(' -- ').trim() }),
+        ...(reason.trim() && { reason: reason.trim() }),
       }
     }
   }

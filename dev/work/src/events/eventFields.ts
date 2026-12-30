@@ -32,33 +32,32 @@ const REQUIRED_TEXTS = { kind: 'texts', required: true } as const
 
 // The fields every event may have; who recorded it, it must
 const BASE_FIELDS = {
-  // Who recorded it
+  /** Who recorded it. */
   by: { kind: 'text', required: true, values: EVENT_WRITERS },
-  // The work's handle
+  /** The work's handle. */
   work: OPTIONAL_TEXT,
-  // The task's handle: an event is of a work or of a task, never of both
+  /** The task's handle: an event is of a work or of a task, never of both. */
   task: OPTIONAL_TEXT,
-  // The agent's ID, as Claude Code gives it
+  /** The agent's ID, as Claude Code gives it. */
   agent: OPTIONAL_TEXT,
   session: OPTIONAL_TEXT,
 } as const satisfies EventFields
 
 // What a question says, each part of which a `question-reworded` may say anew
 const QUESTION_PARTS = {
-  // One line that reads cold, with no news of the moment in it: the news goes
-  // in the reason it is asked
+  /** One line that reads cold, with no news of the moment in it: the news goes in the reason it is asked. */
   question: OPTIONAL_TEXT,
-  // What each option means, one line each
+  /** What each option means, one line each. */
   options: OPTIONAL_TEXTS,
-  // What the owner types for each option, a word or two, in the options' order
+  /** What the owner types for each option, a word or two, in the options' order. */
   says: OPTIONAL_TEXTS,
   pick: OPTIONAL_TEXT,
-  // A choice, or something only the owner can do or confirm
+  /** A choice, or something only the owner can do or confirm. */
   kind: { kind: 'text', values: QUESTION_KINDS },
   why: OPTIONAL_TEXT,
-  // An action's steps: the command, the page
+  /** An action's steps: the command, the page. */
   how: OPTIONAL_TEXT,
-  // What is held up or wrong while it is open
+  /** What is held up or wrong while it is open. */
   holdsUp: OPTIONAL_TEXT,
 } as const satisfies EventFields
 
@@ -74,11 +73,10 @@ const FIELDS_OF_TYPE = {
   'agent-dispatched': {
     what: REQUIRED_TEXT,
     role: OPTIONAL_TEXT,
-    // The kind of agent, as Claude Code names it (`general-purpose`)
+    /** The kind of agent, as Claude Code names it (`general-purpose`). */
     kind: OPTIONAL_TEXT,
     model: OPTIONAL_TEXT,
-    // Claude Code's ID of the call that starts the agent: the agent's join
-    // finds its work or task by it
+    /** Claude Code's ID of the call that starts the agent: the agent's join finds its work or task by it. */
     call: OPTIONAL_TEXT,
   },
   'agent-joined': { role: REQUIRED_TEXT, what: OPTIONAL_TEXT },
@@ -92,14 +90,12 @@ const FIELDS_OF_TYPE = {
     ...QUESTION_PARTS,
     question: REQUIRED_TEXT,
     options: REQUIRED_TEXTS,
-    // The approval of its work it asks for: only `yarn work` asks one, by
-    // itself
+    /** The approval of its work it asks for: only `yarn work` asks one, by itself. */
     approval: { kind: 'text', values: OWNER_APPROVALS },
   },
-  // A question said anew, in part or in whole: what it names replaces the
-  // question's own, the newest last
+  /** A question said anew, in part or in whole: what it names replaces the question's own, the newest last. */
   'question-reworded': {
-    // The question, by its number: `'Q15'`
+    /** The question, by its number: `'Q15'`. */
     of: REQUIRED_TEXT,
     ...QUESTION_PARTS,
   },
@@ -116,7 +112,7 @@ const FIELDS_OF_TYPE = {
   'blocked': { on: REQUIRED_TEXT },
   'found': { where: REQUIRED_TEXT, what: REQUIRED_TEXT },
   'settled': {
-    // The id of the event that is over
+    /** The id of the event that is over. */
     event: REQUIRED_TEXT,
     how: { kind: 'text', required: true, values: SETTLED_HOWS },
     answer: OPTIONAL_TEXT,
@@ -127,16 +123,19 @@ const FIELDS_OF_TYPE = {
     why: REQUIRED_TEXT,
   },
   'note': { text: REQUIRED_TEXT },
-  // A subtask of the work's definition finished with no commit that names it
+  /** A subtask of the work's definition finished with no commit that names it. */
   'subtask-done': { work: REQUIRED_TEXT, subtask: REQUIRED_NUMBER, why: REQUIRED_TEXT },
-  // A commit of the work with no `Subtask:` line: it carries the subtask the
-  // event gives, or none when it gives none
+  /**
+   * A commit of the work with no `Subtask:` line: it carries the subtask the event gives, or none when it gives
+   * none.
+   */
   'commit-placed': { work: REQUIRED_TEXT, commit: REQUIRED_TEXT, subtask: OPTIONAL_NUMBER },
-  // A gate passed on the working tree: the gate's script records it
-  // (`yarn work gate-passed`), with what git says
+  /**
+   * A gate passed on the working tree: the gate's script records it (`yarn work gate-passed`), with what git says.
+   */
   'gate-passed': {
     gate: { kind: 'text', required: true, values: GATES },
-    // The sha of HEAD where it ran
+    /** The sha of HEAD where it ran. */
     head: REQUIRED_TEXT,
     branch: OPTIONAL_TEXT,
   },

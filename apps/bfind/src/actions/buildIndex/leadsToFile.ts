@@ -23,8 +23,8 @@ export function leadsToFile(linkpath: string): boolean {
   }
 }
 
-// Following an alias is denied access. A link to a target that there is no
-// right to fails as not permitted instead, and is no alias
+// To follow an alias fails with `EACCES`, a link whose target there is no right
+// to with `EPERM`
 function isAppExecutionAlias(linkpath: string, error: Error): boolean {
   return (error as NodeJS.ErrnoException).code === 'EACCES' && APP_ALIAS_DIRPATH.test(upath.toUnix(linkpath))
 }

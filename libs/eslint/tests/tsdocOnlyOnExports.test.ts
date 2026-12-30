@@ -20,6 +20,13 @@ describe('tsdoc-only-on-exports', () => {
   it.todo(
     'should let a TSDoc stand on what the compiler macros of a component take, written in place, named, joined and extended'
   )
+  it.todo(
+    'should let a TSDoc stand on a member of what the file declares and an export takes, returns, extends or holds, however deep'
+  )
+  it.todo('should let a TSDoc stand on a member of the constants that a default export is made of')
+  it.todo(
+    'should refuse a TSDoc on that declaration itself, on its private members, and on the members of one that only a body, a private member or no export uses'
+  )
   it.todo('should refuse a TSDoc on the call of a macro, on the type it takes and on the members of another type')
   it.todo('should not take a macro for one outside a component')
   it.todo('should be turned off for a comment of several lines by a directive above it')

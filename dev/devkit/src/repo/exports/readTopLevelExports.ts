@@ -1,18 +1,20 @@
 import ts from 'typescript'
 
 interface TopLevelExports {
-  // Each name it exports, with whether it is a value or a type only. A name
-  // that is both (a const and a type of one name, a class and an interface
-  // merged into it) is one name, a value.
+  /**
+   * Each name it exports, with whether it is a value or a type only. A name that is both (a const and a type of
+   * one name, a class and an interface merged into it) is one name, a value.
+   */
   names: Map<string, 'value' | 'type'>
-  // `export default`, `export =` or `export { x as default }`
+  /** Whether it has a default export: `export default`, `export =` or `export { x as default }`. */
   hasDefault: boolean
-  // The name in the module that the default export is of, in each of the forms
-  // that name one. Undefined when there is no default export, or it is of no
-  // name of the module: an expression, an anonymous function or class,
-  // `export =`, or a default re-exported from another module.
+  /**
+   * The name in the module that the default export is of, in each of the forms that name one. Undefined when there
+   * is no default export, or it is of no name of the module: an expression, an anonymous function or class,
+   * `export =`, or a default re-exported from another module.
+   */
   defaultOf: string | undefined
-  // An `export * from`, whose names only the module it is from knows
+  /** Whether it has an `export * from`, whose names only the module it is from knows. */
   hasExportStar: boolean
 }
 

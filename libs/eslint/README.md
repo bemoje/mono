@@ -27,7 +27,8 @@ Custom ESLint plugin and rule utilities for consistent code style in TypeScript 
 - [**noTemplateDisable**](./src/noTemplateDisable.ts): Disallow the directives of ESLint in the markup of a `.vue` file, but for an `eslint-disable-next-line` that names its rules. No such directive turns this rule off: one that names it is reported too.
 - [**oneNamedExport**](./src/oneNamedExport.ts): Require a file to export one name. Names are counted, not statements: the overloads of a function are one name, and so are a value and a type of the same name (`export const Foo` and `export type Foo`); `export { a, b }` is two names, and `export { a as b }` is one, the new one. Each name after the one that stays is reported. `export * from` is not counted, so an index file of re-exports is left alone. A default export is not a second name, and it is allowed only as the file's named export under a second name (`export function foo` and `export default foo`), so the export has one name everywhere. The one name is also the name of the file, the part of its base name before the first dot; with the option `matchFilename: false`, only the names are counted.
 - [**splitImports**](./src/splitImports.ts): Require one import declaration per imported name: `import { a, b } from 'mod'` becomes two declarations.
-- [**tsdocOnlyOnExports**](./src/tsdocOnlyOnExports.ts): Allow a block comment only as the TSDoc of an exported declaration or of a part of one: a member that is not private, a property, a parameter. In a `.vue` file the component is the export, and its parts are the members of what its compiler macros take.
+- [**tsdocOnlyOnExports**](./src/tsdocOnlyOnExports.ts): Allow a block comment only as the TSDoc of an exported declaration or of a part of one: a member that is not private, a property, a parameter, and the members of what the file declares and the export takes, returns or holds. In a `.vue` file the component is the export, and its parts are the members of what its compiler macros take.
+- [**tsdocTags**](./src/tsdocTags.ts): Allow only the TSDoc tags of the option, none with a type: a type is what the signature says. Another option says for a tag that is refused why it is, and what to write in its place.
 - [**uniqueExportNames**](./src/uniqueExportNames.ts): Require every file that the globs of the files option name to have a name that no other of those files has, in another folder. A file exports the name it has, so two files of the same name are two exports of the same name: with globs of the public files of every lib, no two libs export the same name. The name of a file is its base name without the extension, and case counts (`'Timer'` and `'timer'` are two names). An index file and a file with a semantic extname prefix (`.test.`, `.spec.`, `.example.`, `.benchmark.`, `.temp.`, `.wip.`, `.d.`) are never counted. The globs are from ESLint's cwd, and a glob that starts with `!` leaves files out. The rule reads file names only, never the other files. It lists the files once per lint run, and again when the listing is older than five seconds, so an editor sees a file that was added or renamed.
 
 <!-- EXPORTS_END -->
@@ -102,6 +103,7 @@ export default [
 | `one-named-export`                              | no          | none                                             | A choice of files: set `files` on the config entry.                        |
 | `unique-export-names`                           | no          | none                                             | The option `files` (globs), and Node 22.14 or newer.                       |
 | `tsdoc-only-on-exports`                         | no          | none                                             | A choice: see [the rules about comments](#the-rules-about-comments).       |
+| `tsdoc-tags`                                    | no          | none                                             | The tags are a choice.                                                     |
 | `no-code-names-in-comments`                     | no          | none                                             | The option `allow`, for the names from outside the project.                |
 | `max-comment-line-length`                       | no          | none                                             | A choice of width.                                                         |
 | `no-banner-comments`                            | no          | none                                             | A choice.                                                                  |
@@ -117,6 +119,7 @@ A comment says what the code cannot: why, a consequence, a constraint from outsi
   plugins: { bemoje: bemojePlugin },
   rules: {
     'bemoje/tsdoc-only-on-exports': 'warn',
+    'bemoje/tsdoc-tags': 'warn',
     'bemoje/no-code-names-in-comments': ['warn', { allow: ['TypeScript', 'node_modules', 'package.json'] }],
     'bemoje/max-comment-line-length': 'warn',
     'bemoje/no-banner-comments': 'warn',
@@ -251,12 +254,12 @@ Disallows a comment that names code, a file or an IP address.
 export function newest(limit: number) {}
 ```
 
-- What is in backticks is read as code: a name alone, joined by `.` or called is a name of code (`getKeys`, `a.b`, `read(path)`). Outside backticks a word is one by its shape: `getKeys`, `LruMap`, `MAX_AGE`, `name()`, `a.b`. A plain word outside backticks passes.
+- What is in backticks is read as code: a name alone, joined by `.` or called is a name of code (`getKeys`, `a.b`, `read(path)`). So is a pattern of names (`hash*`). Outside backticks a word is one by its shape: `getKeys`, `LruMap`, `DOMTable`, `MAX_AGE`, `name()`, `a.b`. What has no shape of its own passes: a plain word outside backticks, and one after a dot (`.length`), which reads as a file extension.
 - A path is one that starts with a dot, ends with a slash or a file name, or has a folder like `src` in it. A path from outside the project passes: `/etc/hosts`, `~/.ssh`, `node_modules/x`, a package name. So does a pattern that names nothing: `*.test.ts`.
-- Allowed in backticks: a parameter or type parameter of the declaration the comment is on, and any other literal, expression or command.
-- Allowed anywhere: a keyword, a built-in of ECMAScript, TypeScript or node and its members (`Map`, `Record`, `process.argv`), and a web address. Not a method by its name alone (`toSorted`), which a project may have too, nor a member of `this`.
+- Allowed in backticks: a parameter or type parameter of the declaration the comment is on, and any other literal, expression or command, such as `'a'`, `$HOME`, `(none)` or `Q<n>`. A command of one word reads as a name: the option `allow` takes it.
+- Allowed anywhere: a keyword, a built-in of ECMAScript, TypeScript or node and its members (`Map`, `Record`, `process.argv`), an error or a signal of the system (`ENOENT`, `SIGINT`), and a web address. Not a method by its name alone (`toSorted`), which a project may have too, nor a member of `this`.
 - Allowed as a link: `@see {@link example}` ([example-link](#example-link)).
-- Not looked at: an `@example`, a directive of ESLint or TypeScript, and a `// @reads` line.
+- Not looked at: an `@example`, a `// @reads` line, and a directive of ESLint or TypeScript but for the reason it gives.
 - Option `allow` (default `[]`): names that no rename in the project makes false. Each is a whole name, case included: `package.json` does not allow `libs/fs/package.json`. A called name is listed without its brackets.
 
 ### no-index-imports
@@ -379,7 +382,16 @@ function helper() {}
 
 - A part is a member, a property of an object, a parameter, a type parameter, or a member of a union or an enum. A `private` or `#` member is none, a `protected` one is.
 - `export { a }` further down exports `a` too.
+- The members of what the file declares without `export` are parts where an export takes, returns, extends or holds it: those of `Options` in `export function f(options: Options) {}`, those of `paths` in `export default { paths }`. The TSDoc on `Options` or `paths` itself is not.
 - In a `.vue` file the component is the export: its parts are the members of what `defineProps`, `defineEmits`, `defineModel`, `defineSlots` and `defineExpose` take, also through a type of the same file.
+
+### tsdoc-tags
+
+Allows only the tags of the option `allow` in a TSDoc (default `default`, `deprecated`, `remarks`, `returns`, `see`, `template`, `throws`), none with a type. The option `refuse` says for a tag why it is refused, in place of the list.
+
+```js
+{ rules: { 'bemoje/tsdoc-tags': ['warn', { refuse: { param: 'Write the TSDoc on the parameter.' } }] } }
+```
 
 ### unique-export-names
 

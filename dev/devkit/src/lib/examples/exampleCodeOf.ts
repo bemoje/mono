@@ -18,7 +18,9 @@ export function exampleCodeOf(text: string): string {
   ).trim()
   const tag = TAG_START.exec(code)
   if (tag) {
-    throw new Error(`"${tag[0].trim()}" would end the example in a TSDoc, as a tag starts so.`)
+    throw new Error(
+      `"${tag[0].trim()}" would end the example in the TSDoc it is written into, where a word that starts with @ is a tag: write the example without it.`
+    )
   }
   return code
 }

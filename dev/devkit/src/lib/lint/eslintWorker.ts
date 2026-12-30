@@ -3,6 +3,7 @@
 // TypeScript, and no import of the repo's files.
 import { ESLint } from 'eslint'
 import type { EslintReport } from './EslintReport'
+import fs from 'node:fs'
 import path from 'node:path'
 import { workerData } from 'node:worker_threads'
 import { parentPort } from 'node:worker_threads'
@@ -19,15 +20,19 @@ const { cwd, files } = workerData as { cwd: string; files: string[] }
 const eslint = new ESLint({ cwd, fix: true, errorOnUnmatchedPattern: false })
 const results = await eslint.lintFiles(files)
 await ESLint.outputFixes(results)
-const notTurnedOff = await new ESLint({
-  cwd,
-  allowInlineConfig: false,
-  ruleFilter: ({ ruleId }) => {
-    return RULES_NO_COMMENT_TURNS_OFF.has(ruleId)
-  },
-  errorOnUnmatchedPattern: false,
-}).lintFiles(files)
-addMissingMessages(results, notTurnedOff)
+// For no file at all it would lint every one
+const withDirective = files.filter(holdsDirective)
+if (withDirective.length > 0) {
+  const again = new ESLint({
+    cwd,
+    allowInlineConfig: false,
+    ruleFilter: ({ ruleId }) => {
+      return RULES_NO_COMMENT_TURNS_OFF.has(ruleId)
+    },
+    errorOnUnmatchedPattern: false,
+  })
+  addMissingMessages(results, await again.lintFiles(withDirective))
+}
 
 const formatter = await eslint.loadFormatter('stylish')
 const pathsOf = (filtered: ESLint.LintResult[]) => {
@@ -53,6 +58,13 @@ const report: EslintReport = {
   ),
 }
 parentPort?.postMessage(report)
+
+// Whether a comment of the file may turn a rule off: ESLint's name is in each
+// that does
+function holdsDirective(file: string): boolean {
+  const filepath = path.join(cwd, file)
+  return fs.existsSync(filepath) && fs.readFileSync(filepath, 'utf8').includes('eslint')
+}
 
 // Adds to the results what only the second run saw
 function addMissingMessages(into: ESLint.LintResult[], from: ESLint.LintResult[]): void {

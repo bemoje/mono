@@ -20,15 +20,13 @@ type PlainKey = {
   readonly chord: string
   readonly action: string
   readonly sends?: never
-  // Acts on a held key's repeats too: it only moves.
+  /** Acts on a held key's repeats too: it only moves. */
   readonly repeats?: true
-  // Acts while a field has the focus: Esc, Ctrl K (it types nothing), and the
-  // palette's own keys.
+  /** Acts while a field has the focus: Esc, Ctrl K (it types nothing), and the palette's own keys. */
   readonly inField?: true
-  // Never reaches the browser from the page, even with no handler: the browser
-  // has a meaning for it.
+  /** Never reaches the browser from the page, even with no handler: the browser has a meaning for it. */
   readonly claims?: true
-  // The browser's own: drawn in the sheet, never acted on.
+  /** The browser's own: drawn in the sheet, never acted on. */
   readonly native?: true
 }
 

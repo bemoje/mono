@@ -2,15 +2,20 @@ import { WEB_ADDRESS } from './WEB_ADDRESS'
 import { codeNameOf } from './codeNameOf'
 import { isIP } from 'node:net'
 import { isOfLanguage } from './isOfLanguage'
+import { isShapedLikeName } from './isShapedLikeName'
 import { pathKindOf } from './pathKindOf'
 
 const LINK = /\{@(?:link|linkcode|linkplain|inheritDoc)\s+([^}]*)\}/g
-const SEE_NAME = /^\s*@see\s+([\w$.#]+)\s*$/gm
+const SEE_NAME = /(?<!\S)@see\s+([\w$.#]+)\s*$/gm
 const FENCED_CODE = /```.*?(?:```|$)/gs
 const CODE_SPAN = /(`+)((?:(?!\1)[^\n]|\n(?!\s*\n))+?)\1/g
 const EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g
 const IP_ADDRESS = /(?<![\w.:])[\da-f:.]*[\da-f](?:::)?(?![\w:])/gi
+const PART_OF_IP_ADDRESS = /\d\.\d|:[\da-f]*:/i
 const TOKEN = /[^\s'"()[\]<>,;`|=]+/g
+
+// Every name that starts or ends so
+const PATTERN_OF_NAMES = /^(?:\*([A-Za-z_$][\w$]*)|([A-Za-z_$][\w$]*)\*)$/
 
 const IDENTIFIER = String.raw`#?[A-Za-z_$][\w$]*`
 const WORD = new RegExp(
@@ -18,7 +23,6 @@ const WORD = new RegExp(
   'g'
 )
 
-const SHAPED_LIKE_A_NAME = /[a-z][A-Z]|[A-Za-z\d]_[A-Za-z\d]/
 const UNIT = /^(?:[kKMGTPE]i?B|k?Hz|kW|dB|pH|mA|mV)$/
 const ABBREVIATION = /^(?:e\.g|i\.e|a\.m|p\.m|n\.b|a\.k\.a|u\.s(?:\.a)?|ph\.d|v\d+(?:\.x)+)$/i
 const DOMAIN = /\.(?:com|org|net|edu|gov|io)$/
@@ -30,7 +34,8 @@ type Allowed = { parameters: ReadonlySet<string>; words: ReadonlySet<string> }
  * parameter may be named as code, in backticks, and an allowed word anywhere.
  */
 export function codeNamesIn(text: string, { parameters, words }: Allowed): string[] {
-  const links = [...matchesOf(LINK, text), ...matchesOf(SEE_NAME, text)].filter((target) => {
+  const seen = matchesOf(SEE_NAME, text).map(withoutPunctuation)
+  const links = [...matchesOf(LINK, text), ...seen].filter((target) => {
     return target.search(WEB_ADDRESS) < 0
   })
   const unlinked = text.replaceAll(LINK, ' ').replaceAll(SEE_NAME, ' ').replaceAll(FENCED_CODE, ' ')
@@ -54,20 +59,26 @@ function namesInSpan(span: string, parameters: ReadonlySet<string>): string[] {
   if (isWord && (isIP(span) || pathKindOf(span) === 'project')) {
     return [span]
   }
+  const [, end, start] = PATTERN_OF_NAMES.exec(span) ?? []
+  const part = end ?? start
+  if (part !== undefined) {
+    return isOfLanguage(part, false) ? [] : [span]
+  }
   const { name, isCalled = false } = codeNameOf(span) ?? {}
   return name === undefined || parameters.has(name) || isOfLanguage(name, isCalled) ? [] : [name]
 }
 
 function namesInProse(text: string): string[] {
   const prose = text.replaceAll(WEB_ADDRESS, ' ').replaceAll(EMAIL, ' ')
-  const addresses = matchesOf(IP_ADDRESS, prose, 0).filter(isIP)
-  const paths = matchesOf(TOKEN, prose, 0)
-    .map(withoutPunctuation)
-    .filter((token) => {
-      return pathKindOf(token) === 'project'
-    })
+  const addresses = PART_OF_IP_ADDRESS.test(prose) ? matchesOf(IP_ADDRESS, prose, 0).filter(isIP) : []
+  const paths: string[] = []
   const words = prose.replaceAll(TOKEN, (token) => {
-    return pathKindOf(withoutPunctuation(token)) ? ' ' : token
+    const word = withoutPunctuation(token)
+    const kind = pathKindOf(word)
+    if (kind === 'project') {
+      paths.push(word)
+    }
+    return kind ? ' ' : token
   })
   return [...addresses, ...paths, ...namesShapedLikeCode(words)]
 }
@@ -81,7 +92,7 @@ function namesShapedLikeCode(text: string): string[] {
     // One letter with a bracket is mathematics: a function, an order of growth
     const isCalled = bracket !== undefined && name.length > 1
     const isDotted = name.includes('.') && !ABBREVIATION.test(name) && !DOMAIN.test(name)
-    const isShaped = SHAPED_LIKE_A_NAME.test(name) && !UNIT.test(name)
+    const isShaped = isShapedLikeName(name) && !UNIT.test(name)
     return (isCalled || isDotted || isShaped) && !isOfLanguage(name, isCalled) ? [name] : []
   })
 }

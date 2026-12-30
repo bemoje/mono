@@ -3,7 +3,7 @@ import type { Question } from '../events/questions'
 type AskedQuestion = {
   readonly type: Question['type']
   readonly q: number
-  // No other question waited on the owner when it was asked
+  /** No other question waited on the owner when it was asked. */
   readonly isFirstWaiting: boolean
   readonly isSiteRunning: boolean
 }

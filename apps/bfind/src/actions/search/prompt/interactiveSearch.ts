@@ -28,13 +28,10 @@ const ROWS_WITHOUT_PATHS = 8
 
 // The options of `bfind files`, as the prompt takes them
 type CommandOptions = {
-  // eslint-disable-next-line bemoje/tsdoc-only-on-exports
   /** reads the words typed as the options: `key1 key2 -f someMethodName` */
   parse: (words: string[]) => SearchOptions
-  // eslint-disable-next-line bemoje/tsdoc-only-on-exports
   /** lists them with their descriptions, in lines of at most `width` */
   help: (width: number) => string
-  // eslint-disable-next-line bemoje/tsdoc-only-on-exports
   /** the words of the command line of `bfind files` that searches for the words typed */
   commandLine: (words: string[]) => string[]
 }

@@ -14,7 +14,7 @@ const KEY_OR_BRACE = /"[^"]*"\s*(:?)|[{}]/g
  * back to typed objects. Uses pretty-printing with 2-space indentation for
  * human-readable output. A value is always put in as text: it cannot change the structure of the JSON.
  *
- * @template Schema - Object schema type extending TObject, defaults to empty object
+ * @template Schema - The type of the schema of the object, by default any object
  */
 export class JsonFileTemplateStrategy<Schema extends TObject = TObject> implements TemplateStrategy<Schema> {
   readonly templateSchema: Schema

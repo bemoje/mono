@@ -23,7 +23,7 @@ export type ActivityKind = 'question' | 'decision' | 'agent' | 'commit' | 'law' 
 // An agent's run: sent, joined, reported.
 type AgentRun = {
   readonly role: string
-  // The agent's ID; none for one that never joined.
+  /** The agent's ID; none for one that never joined. */
   readonly agent?: string
   readonly sentAt: string
   readonly reportedAt?: string

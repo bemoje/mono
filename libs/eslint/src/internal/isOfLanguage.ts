@@ -1,3 +1,5 @@
+import { getSystemErrorMap } from 'node:util'
+
 const KEYWORDS = wordsOf(`
   abstract accessor any as asserts async await bigint boolean break case catch class const continue debugger
   declare default delete do else enum export extends false finally for from function get global if implements
@@ -28,12 +30,18 @@ const TYPES_OF_TYPESCRIPT = wordsOf(`
 
 // Without the names that a project may well give to something of its own
 const GLOBALS_OF_NODE = wordsOf(`
-  AbortController AbortSignal Buffer NodeJS TextDecoder TextEncoder URL URLSearchParams __dirname __filename
-  clearInterval clearTimeout console exports fetch process queueMicrotask require setImmediate setInterval
-  setTimeout structuredClone
+  AbortController AbortSignal Buffer DOMException NodeJS TextDecoder TextEncoder URL URLSearchParams __dirname
+  __filename clearInterval clearTimeout console exports fetch process queueMicrotask require setImmediate
+  setInterval setTimeout structuredClone
 `)
 
-const GLOBALS = new Set([...BUILT_INS, ...TYPES_OF_TYPESCRIPT, ...GLOBALS_OF_NODE])
+// What a system calls its errors and signals
+const SYSTEM_ERRORS = [...getSystemErrorMap().values()].flatMap(([name]) => {
+  return name.startsWith('E') ? [name] : []
+})
+const SIGNAL = /^SIG[A-Z\d]{2,}$/
+
+const GLOBALS = new Set([...BUILT_INS, ...TYPES_OF_TYPESCRIPT, ...GLOBALS_OF_NODE, ...SYSTEM_ERRORS])
 
 const OF_THE_MODULE = /^(?:import\.meta|new\.target|module\.exports)(?:\.|$)/
 
@@ -42,7 +50,7 @@ export function isOfLanguage(name: string, isCalled: boolean): boolean {
   const [head = name] = name.split('.')
   const isAlone = head === name
   const keywords = isCalled ? CALLED_KEYWORDS : KEYWORDS
-  return GLOBALS.has(head) || OF_THE_MODULE.test(name) || (isAlone && keywords.has(name))
+  return GLOBALS.has(head) || SIGNAL.test(name) || OF_THE_MODULE.test(name) || (isAlone && keywords.has(name))
 }
 
 function wordsOf(list: string): Set<string> {

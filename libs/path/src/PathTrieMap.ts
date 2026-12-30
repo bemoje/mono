@@ -4,7 +4,7 @@ import { toPathArray } from './toPathArray'
 import type * as example from '../examples/PathTrieMap.example'
 
 type PathOptions = {
-  // Return paths as arrays of segments instead of strings.
+  /** Return paths as arrays of segments instead of strings. */
   array?: boolean
 }
 
@@ -157,7 +157,7 @@ export class PathTrieMap<V> extends TrieMapOfPaths<V> {
     return this.entries()
   }
 
-  /** What JSON.stringify saves, and what loads again. */
+  /** What JSON.stringify saves of it, which a trie can be made from again. */
   protected toJSON() {
     return { root: this.root, size: this.size }
   }

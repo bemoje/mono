@@ -13,15 +13,17 @@ class RegexGroup {
     public lastIndex: number
   ) {}
 
-  // Lines and columns are looked up only when they are read
+  /** The location of the start of the match in terms of line and column. It is looked up when it is read. */
   get location(): { line: number; column: number } {
     return this.findLineColumn(this.index)
   }
 
+  /** The location of the end of the match in terms of line and column. It is looked up when it is read. */
   get lastLocation(): { line: number; column: number } {
     return this.findLineColumn(this.lastIndex)
   }
 
+  /** The substring of the original string that this group matches. */
   get match(): string {
     return this.getString().slice(this.index, this.lastIndex)
   }
@@ -42,6 +44,7 @@ class RegexGroup {
 }
 
 class RexecMatch<GroupNames extends string = string> extends RegexGroup {
+  /** The capturing groups of the match, keyed by their names. */
   public groups: Record<GroupNames, RegexGroup | undefined>
 
   constructor(
