@@ -1,4 +1,7 @@
 import type { SiteAgentTexts } from '../../../src/server/siteFacts'
+import type { SiteAskedReport } from '../../../src/server/siteReports'
+import type { SiteReports } from '../../../src/server/siteReports'
+import type { StoredReport } from '../../../src/server/siteReports'
 import type { SiteFacts } from '../../../src/server/siteFacts'
 import type { SiteGateLog } from '../../../src/server/siteFacts'
 import type { SiteFound } from '../../../src/server/siteFacts'
@@ -8,6 +11,8 @@ import { jsonOrThrow } from './jsonOrThrow'
 
 /** How long a request waits for the server before it is given up; the change stream is not given up. */
 export const REQUEST_TIMEOUT_MS = 10_000
+// An asked report is a run of devkit: a few seconds
+const ASK_TIMEOUT_MS = 60_000
 
 // The token the server put into the page.
 function pageToken(): string {
@@ -26,8 +31,8 @@ export function requestWithToken(path: string, init: RequestInit = {}): Promise<
 
 // A request to the API, given up when its signal aborts or after the time a
 // request waits.
-function timedRequest(path: string, init: RequestInit = {}): Promise<Response> {
-  const timeout = AbortSignal.timeout(REQUEST_TIMEOUT_MS)
+function timedRequest(path: string, init: RequestInit = {}, waitMs = REQUEST_TIMEOUT_MS): Promise<Response> {
+  const timeout = AbortSignal.timeout(waitMs)
   return requestWithToken(path, {
     ...init,
     signal: init.signal ? AbortSignal.any([init.signal, timeout]) : timeout,
@@ -58,6 +63,22 @@ export async function searchPapersAndFiles(words: string, signal: AbortSignal): 
 export async function fetchGateLog(point: string | undefined, signal: AbortSignal): Promise<SiteGateLog> {
   const query = point === undefined ? '' : `?point=${encodeURIComponent(point)}`
   return jsonOrThrow<SiteGateLog>(await timedRequest(`/api/gate-log${query}`, { signal }))
+}
+
+/** Every report with its state: `GET /api/reports`. */
+export async function fetchReports(): Promise<SiteReports> {
+  return jsonOrThrow<SiteReports>(await timedRequest('/api/reports'))
+}
+
+/** What a stored report says: `GET /api/report`. */
+export async function fetchStoredReport(name: string): Promise<StoredReport> {
+  return jsonOrThrow<StoredReport>(await timedRequest(`/api/report?name=${encodeURIComponent(name)}`))
+}
+
+/** The rows of an asked report for the reader's input: `GET /api/reports/ask`. */
+export async function fetchAskedReport(name: string, input: string): Promise<SiteAskedReport> {
+  const query = new URLSearchParams({ name, input })
+  return jsonOrThrow<SiteAskedReport>(await timedRequest(`/api/reports/ask?${query}`, {}, ASK_TIMEOUT_MS))
 }
 
 /** A write of the owner's. Throws with the server's reason when it refused. */

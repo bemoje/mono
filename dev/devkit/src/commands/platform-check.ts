@@ -1,14 +1,8 @@
 import repo from '../../../../repo.config.ts'
 import { CheckFailedError } from '../lib/CheckFailedError'
+import { checkPlatforms } from '../lib/platform/checkPlatforms'
 import type { DevkitCommands } from '../lib/DevkitCommands'
 import type { RunContextOf } from '@bemoje/cli/RunContextOf'
-import { describeLibPlatforms } from '../lib/platform/describeLibPlatforms'
-import { getConfigProblems } from '../repo/config/getConfigProblems'
-import { getLibNodeTies } from '../lib/platform/getLibNodeTies'
-import { getPublicDevWorkspaces } from '../repo/workspaces/getPublicDevWorkspaces'
-import { getRepoFileProblems } from '../repo/config/getRepoFileProblems'
-import { getWorkspaces } from '../repo/workspaces/getWorkspaces'
-import { loadRepoGlobs } from '../repo/config/loadRepoGlobs'
 
 /**
  * Checks the platform each lib declares in its package.json against what ties it to node: the task `platform-check`.
@@ -27,19 +21,7 @@ import { loadRepoGlobs } from '../repo/config/loadRepoGlobs'
 export async function platformCheckAction({
   logger: log,
 }: RunContextOf<DevkitCommands['platform-check']>): Promise<void> {
-  const workspaces = getWorkspaces()
-  const tiesOf = await getLibNodeTies()
-
-  const invalid = (await getConfigProblems()).map((problem) => {
-    return problem.message
-  })
-  const ofFiles = getRepoFileProblems(repo, (await loadRepoGlobs()).tags).map((problem) => {
-    return problem.message
-  })
-  const publicDev = getPublicDevWorkspaces().map((workspace) => {
-    return `${workspace.packageJsonPath}: a workspace of ${repo.kinds.dev}/ is never published, so its ${repo.workspace.packageJson} says "private": true.`
-  })
-  const { report, warnings, failing } = describeLibPlatforms(workspaces, tiesOf)
+  const { invalid, ofFiles, publicDev, report, warnings, failing } = await checkPlatforms()
   if (invalid.length || ofFiles.length || publicDev.length || failing.length) {
     log.log(report)
   }
@@ -48,7 +30,7 @@ export async function platformCheckAction({
     log.warn(warning)
   }
 
-  for (const message of invalid) {
+  for (const { message } of invalid) {
     log.error(message)
   }
   const failures: string[] = []
@@ -57,7 +39,7 @@ export async function platformCheckAction({
       `${invalid.length} problem${invalid.length === 1 ? '' : 's'} in the config that devkit reads: the commands leave ${invalid.length === 1 ? 'it' : 'them'} out, with a warning.`
     )
   }
-  for (const message of ofFiles) {
+  for (const { message } of ofFiles) {
     log.error(message)
   }
   if (ofFiles.length) {
@@ -65,7 +47,7 @@ export async function platformCheckAction({
       `${ofFiles.length} problem${ofFiles.length === 1 ? '' : 's'} of the tags of ${repo.root.repoConfig}: a file git is not to hold, or a place with no file.`
     )
   }
-  for (const message of publicDev) {
+  for (const { message } of publicDev) {
     log.error(message)
   }
   if (publicDev.length) {

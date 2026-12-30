@@ -35,7 +35,8 @@ export type ListenForChanges = (onChange: () => void) => () => void
  * watcher: it starts with the first listener and stops with the last, and tells
  * each listener of every change. A change is one of what the site shows: the
  * database of the work, the law book, a commit, a paper of a work or a task it
- * shows, or the gates running, so a gate whose process died is one too.
+ * shows, or the gates running, so a gate whose process died is one too; and
+ * whatever makes `otherMark` give another text.
  *
  * Nothing tells a process that another wrote the database, so the files are
  * looked at a few times a second: each is stat'ed for when it was written and
@@ -43,7 +44,13 @@ export type ListenForChanges = (onChange: () => void) => () => void
  * shown, and the gate runs not ended, are read again only when the database
  * changed. Whether a gate's process is alive, `isAlive` says.
  */
-export function changeListenerOf(mainCheckout: string, isAlive: IsAlive = isProcessAlive): ListenForChanges {
+export function changeListenerOf(
+  mainCheckout: string,
+  isAlive: IsAlive = isProcessAlive,
+  otherMark: () => string = () => {
+    return ''
+  }
+): ListenForChanges {
   const listeners = new Set<() => void>()
   let stopWatching: (() => void) | undefined
   const tellAll = () => {
@@ -53,7 +60,7 @@ export function changeListenerOf(mainCheckout: string, isAlive: IsAlive = isProc
   }
   return (onChange) => {
     listeners.add(onChange)
-    stopWatching ??= watchForChanges(mainCheckout, isAlive, tellAll)
+    stopWatching ??= watchForChanges(mainCheckout, { isAlive, otherMark }, tellAll)
     return () => {
       listeners.delete(onChange)
       if (listeners.size === 0) {
@@ -67,7 +74,11 @@ export function changeListenerOf(mainCheckout: string, isAlive: IsAlive = isProc
 // Calls `onChange` each time the watched files, the papers of the shown works
 // and tasks, or the gates running have changed, until the returned function is
 // called
-function watchForChanges(mainCheckout: string, isAlive: IsAlive, onChange: () => void): () => void {
+function watchForChanges(
+  mainCheckout: string,
+  { isAlive, otherMark }: { readonly isAlive: IsAlive; readonly otherMark: () => string },
+  onChange: () => void
+): () => void {
   let shown = shownIn(mainCheckout)
   let unended = readUnendedGateRuns(mainCheckout)
   const lookWith = (watchedFiles: string) => {
@@ -75,6 +86,7 @@ function watchForChanges(mainCheckout: string, isAlive: IsAlive, onChange: () =>
       watchedFiles,
       papers: fingerprint(mainCheckout, paperPathsOfShown(mainCheckout, shown)),
       gates: runningSeqs(unended, isAlive),
+      other: otherMark(),
     }
   }
   let lastSeen = lookWith(fingerprint(mainCheckout, WATCHED_FILES))
@@ -88,7 +100,8 @@ function watchForChanges(mainCheckout: string, isAlive: IsAlive, onChange: () =>
     const isChanged =
       seen.watchedFiles !== lastSeen.watchedFiles ||
       seen.papers !== lastSeen.papers ||
-      seen.gates !== lastSeen.gates
+      seen.gates !== lastSeen.gates ||
+      seen.other !== lastSeen.other
     if (isChanged) {
       lastSeen = seen
       onChange()

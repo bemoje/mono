@@ -9,6 +9,7 @@ export const KEY_SCOPES = [
   'answering',
   'selectedThing',
   'work',
+  'report',
   'splitter',
   'list',
   'everywhere',
@@ -60,6 +61,7 @@ export const SHEET_COLUMNS = [
   [
     { scope: 'answering', title: 'Answering, with the question selected' },
     { scope: 'selectedThing', title: 'On other things that need you' },
+    { scope: 'report', title: 'On Reports' },
   ],
 ] as const satisfies readonly (readonly { readonly scope: KeyScope; readonly title: string }[])[]
 
@@ -156,6 +158,7 @@ export const KEY_ROWS = checkedKeyRows([
   { scope: 'everywhere', words: 'Works', keys: [{ chord: 'g o', action: 'goWorks' }] },
   { scope: 'everywhere', words: 'Activity', keys: [{ chord: 'g a', action: 'goActivity' }] },
   { scope: 'everywhere', words: 'Laws', keys: [{ chord: 'g l', action: 'goLaws' }] },
+  { scope: 'everywhere', words: 'Reports', keys: [{ chord: 'g r', action: 'goReports' }] },
   {
     scope: 'everywhere',
     words: 'A work: Ctrl K, showing only works',
@@ -242,6 +245,14 @@ export const KEY_ROWS = checkedKeyRows([
     words: 'Close the work or task: asks done or given up',
     keys: [{ chord: 'Shift+C', action: 'closeWork' }],
   },
+
+  {
+    scope: 'report',
+    words: 'Make this report again; a slow one, make it',
+    keys: [{ chord: 'm', action: 'makeReport' }],
+  },
+  { scope: 'report', words: 'Make all again', keys: [{ chord: 'Shift+M', action: 'makeAll' }] },
+  { scope: 'report', words: 'An asked report: type its input', keys: [{ chord: 'i', action: 'askInput' }] },
 
   {
     scope: 'splitter',

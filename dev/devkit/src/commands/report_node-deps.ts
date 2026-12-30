@@ -1,7 +1,6 @@
 import type { DevkitCommands } from '../lib/DevkitCommands'
 import type { RunContextOf } from '@bemoje/cli/RunContextOf'
-import { createDependencyGraph } from '../repo/graph/createDependencyGraph'
-import { getWorkspaceDependencies } from '../lib/report/getWorkspaceDependencies'
+import { getReportedNodeDeps } from '../lib/report/getReportedNodeDeps'
 import { printReport } from '../lib/report/printReport'
 
 /** `dk report node-deps`: prints the built-in modules of node that each workspace imports, those with any first. */
@@ -9,14 +8,8 @@ export async function reportNodeDepsAction({
   opts,
   logger,
 }: RunContextOf<DevkitCommands['report']['commands']['node-deps']>): Promise<void> {
-  const graph = await createDependencyGraph()
-  const builtinsByWorkspace = Object.fromEntries(
-    graph.workspaces.map((ws) => {
-      return [ws.name, getWorkspaceDependencies(ws, graph).builtin]
-    })
-  )
   printReport(logger, {
-    data: builtinsByWorkspace,
+    data: await getReportedNodeDeps(),
     isJson: opts.json,
     toText: (byWorkspace) => {
       const withBuiltins = Object.entries(byWorkspace).filter(([, builtins]) => {

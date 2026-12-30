@@ -1,8 +1,8 @@
 import type { DevkitCommands } from '../lib/DevkitCommands'
 import type { RunContextOf } from '@bemoje/cli/RunContextOf'
 import colors from 'ansi-colors'
-import { getLibsExports } from '../repo/exports/getLibsExports'
 import { getLibsExportsTsDoc } from '../lib/readme/getLibsExportsTsDoc'
+import { getReportedLibExports } from '../lib/report/getReportedLibExports'
 import { printReport } from '../lib/report/printReport'
 
 type ByLib<Entry> = Record<string, Entry[]>
@@ -26,25 +26,12 @@ export async function reportLibExportsAction({
     return
   }
   printReport(logger, {
-    data: kindsByLib(),
+    data: getReportedLibExports(),
     isJson: opts.json,
     toText: renderByLib(({ name, kind }) => {
       return `${name}: ${colors.yellow.dim(`[${kind}]`)}`
     }),
   })
-}
-
-function kindsByLib(): ByLib<{ name: string; kind: string }> {
-  return Object.fromEntries(
-    [...getLibsExports()].map(([lib, exports]) => {
-      return [
-        lib,
-        exports.map(({ name, kind }) => {
-          return { name, kind }
-        }),
-      ]
-    })
-  )
 }
 
 function summariesByLib(): ByLib<{ name: string; summary: string | null }> {

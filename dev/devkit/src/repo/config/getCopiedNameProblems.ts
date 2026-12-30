@@ -33,7 +33,7 @@ type Copy = { file: string; key: string; written: unknown; said: string; isSame:
  * names the file, the key, what it writes and what the repo config says. The platform check fails on them. The files:
  *
  * - package.json: its list of workspaces is the folders of the kinds of workspace, its postinstall sets the folder of
- *   the git hooks, and its work script starts the work app;
+ *   the git hooks, and its work and dk scripts start the work app and devkit;
  * - the TypeScript config of the root: it extends the one with the paths, keeps its build info in the cache, and leaves
  *   out the builds, the playground and the temp files;
  * - the TypeScript config with the paths: the path of each lib is its entry file;
@@ -85,6 +85,7 @@ function copiesOfPackageJson(): Copy[] {
     { file, key: 'workspaces', written, said: `${JSON.stringify(said)} (kinds)`, isSame },
     copyOfScript('postinstall', scripts.postinstall, `core.hooksPath ${repo.root.githooks}`),
     copyOfScript('work', scripts.work, repo.root.workApp),
+    copyOfScript('dk', scripts.dk, repo.root.devkit),
   ]
 }
 

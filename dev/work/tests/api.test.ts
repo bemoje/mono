@@ -1,5 +1,7 @@
 import { LAW_BOOK } from './helpers/fixtures'
 import { PAPER_MAX_BYTES } from '../src/works/paperJudging'
+import type { ReportDesk } from '../src/reports/reportDesk'
+import type { RunDevkit } from '../src/reports/runDevkit'
 import type { RunGit } from '../src/git/runGit'
 import { answerApiRequest } from '../src/server/apiRoutes'
 import type { SiteGateLog } from '../src/server/siteFacts'
@@ -12,9 +14,12 @@ import { gitSaying } from './helpers/fixtures'
 import fs from 'node:fs'
 import { it } from 'vitest'
 import { newEvent } from './helpers/fixtures'
+import os from 'node:os'
 import { valuesOf } from './helpers/assertions'
+import { vi } from 'vitest'
 import { readEvents } from '../src/database/eventsTable'
 import path from 'node:path'
+import { reportDeskOf } from '../src/reports/reportDesk'
 import { saveLawBook } from '../src/laws/saveLawBook'
 import { useTempRepo } from './helpers/tempRepo'
 import { writeEvents } from './helpers/tempRepo'
@@ -29,12 +34,12 @@ const OPENED_AT = '2026-12-13T10:00:00Z'
 const HIDDEN_FILES = ['.git/config', `${WORK_FOLDER}/.env.made-up`, '.work/made-up.md']
 
 /** Requests to the API, as the server hands them over, with `run` for git: a GET's fields are its query. */
-function apiWith(run: RunGit) {
+function apiWith(run: RunGit, reports?: ReportDesk) {
   return async (method: 'GET' | 'POST', path: string, fields: Record<string, unknown> = {}) => {
     // The cast holds because the tests give a GET's fields as texts only
     const query = new URLSearchParams(method === 'GET' ? (fields as Record<string, string>) : {})
     const request = { method, path, query, body: method === 'POST' ? fields : undefined }
-    return await answerApiRequest(request, repo.path, { run, now: NOW_MS })
+    return await answerApiRequest(request, repo.path, { run, now: NOW_MS, ...(reports ? { reports } : {}) })
   }
 }
 const api = apiWith(gitSaying())
@@ -242,5 +247,80 @@ describe('POST endpoints', () => {
     // there is one: writeEvents gives each event it writes
     const settle = { type: 'settled', event: put!.id, how: 'done' }
     expect([await post('/api/events', settle), await post('/api/events', settle)]).toEqual([200, 409])
+  })
+})
+
+describe('report endpoints', () => {
+  const NO_REPORT = ['nope', 'constructor', '__proto__', '--help', '../tags', 'tags/../../x', 'tags\0']
+
+  /** The API with the reports of the temporary repo, whose devkit is a mock. */
+  const reportApi = () => {
+    const runDevkit = vi.fn<RunDevkit>().mockResolvedValue({ isFailed: false, stdout: '[]', stderr: '' })
+    const findState = () => {
+      return { tree: 't', commit: 'c', ignored: 'i' }
+    }
+    const reports = reportDeskOf(repo.path, { run: gitSaying(), runDevkit, findState })
+    const call = apiWith(gitSaying(), reports)
+    const ask = (name: string, input: string) => {
+      return call('GET', '/api/reports/ask', { name, input })
+    }
+    return { call, ask, runDevkit }
+  }
+
+  it('should refuse a report name that is none of the known ones', async () => {
+    const { call, ask, runDevkit } = reportApi()
+    const refused = { status: 400, body: { error: expect.stringContaining('there is no such report') } }
+    for (const name of NO_REPORT) {
+      expect(await call('GET', '/api/report', { name }), name).toEqual(refused)
+      expect(await ask(name, 'x'), name).toEqual(refused)
+      expect(await call('POST', '/api/reports/look', { opened: true, shown: name }), name).toEqual(refused)
+      expect(await call('POST', '/api/reports/make', { names: ['tags', name] }), name).toEqual(refused)
+    }
+    expect(runDevkit).not.toHaveBeenCalled()
+  })
+
+  it('should refuse a file that is not inside the repo', async () => {
+    const { ask, runDevkit } = reportApi()
+    const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'work-outside-'))
+    writeFileIn(outside, 'secret.txt', 'x')
+    writeFileIn(repo.path, 'src/a.ts', '')
+    // A junction needs no rights on Windows, and is a plain link elsewhere
+    fs.symlinkSync(outside, path.join(repo.path, 'out'), 'junction')
+    fs.symlinkSync(path.join(outside, 'gone'), path.join(repo.path, 'gone'), 'junction')
+    const secret = path.join(outside, 'secret.txt')
+    const upToSecret = path.relative(repo.path, secret)
+    const files = [
+      ...[secret, upToSecret, `src/../${upToSecret}`, `./${secret}`, 'out/secret.txt', 'gone', 'gone/a.ts'],
+      ...[path.join(repo.path, 'src/a.ts'), '/etc/passwd', 'C:x', 'file:///etc/passwd'],
+      ...['\\\\server\\share\\a.ts', '\\\\?\\C:\\a.ts', '..', '.', 'src', 'src/none.ts', 'src/a.ts\0', '--help'],
+    ]
+    try {
+      for (const file of files) {
+        expect(await ask('file-deps', file), file).toEqual({
+          status: 400,
+          body: { error: expect.stringMatching(/is not a (file inside the repo|path from the root)/) },
+        })
+      }
+      expect(runDevkit).not.toHaveBeenCalled()
+      expect((await ask('tests-of', 'src/a.ts')).status).toBe(200)
+      expect(runDevkit.mock.calls[0]?.[0]).toEqual(['report', 'tests-of', '--json', '--', 'src/a.ts'])
+    } finally {
+      fs.rmSync(outside, { recursive: true, force: true })
+    }
+  })
+
+  it('should refuse a tag query that cannot be read', async () => {
+    const { ask, runDevkit } = reportApi()
+    for (const query of ['!', '+', 'ts !', 'ts++lib', 'ts \u0001', '   ', 'x'.repeat(1001)]) {
+      expect(await ask('files', query), query).toEqual({
+        status: 400,
+        body: { error: expect.stringMatching(/the tag query cannot be read|^input is|the input is/) },
+      })
+    }
+    expect(runDevkit).not.toHaveBeenCalled()
+    // What reads as tag names is handed on after `--`, one a word: none is an option
+    await ask('files', '--help -- $(calc) %PATH%')
+    const words = ['--help', '--', '$(calc)', '%PATH%']
+    expect(runDevkit.mock.calls[0]?.[0]).toEqual(['report', 'files', '--json', '--', ...words])
   })
 })
