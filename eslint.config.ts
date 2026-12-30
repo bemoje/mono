@@ -44,8 +44,8 @@ const JS_FILES = filesOf('js')
 /** Every Vue single-file component (the tag `vue`). */
 const VUE_FILES = filesOf('vue')
 
-/** The source of the apps and the libs (the tag `sourceTs`): what the strict rules are for. */
-const SOURCE_FILES = filesOf('sourceTs')
+// The TypeScript of the source and tests folders: what the strict rules are for
+const SOURCE_FILES = [...filesOf('sourceTs'), ...codeIn(filesOf('testsFolder'), TS_FILES)]
 
 /** The playground (the tag `playground`): tried out by hand, and not part of the import graph that selects the tests. */
 const PLAYGROUND_FILES = filesOf('playground')
@@ -61,11 +61,7 @@ const RELAXED_FILES = filesOf({ or: ['test', 'playground', 'config'] })
  * glob of `files` makes ESLint lint what it matches when it is given a folder, so a block's `files` names code only (the
  * tags of RELAXED_FILES take a package.json and a tsconfig.json too).
  */
-const RELAXED_CODE_FILES = RELAXED_FILES.flatMap((glob) => {
-  return [...TS_FILES, ...JS_FILES].map((code) => {
-    return [glob, code]
-  })
-})
+const RELAXED_CODE_FILES = codeIn(RELAXED_FILES, [...TS_FILES, ...JS_FILES])
 
 /** The src folder of every lib. */
 const LIB_SRC = `${repo.kinds.lib}/*/${repo.workspace.src}`
@@ -95,20 +91,20 @@ const TSDOC_ON_VALUE_EXPORTS: Linter.RulesRecord = {
 /** The files with an extname prefix (`x.test.ts`): no export of a lib. */
 const NOT_EXPORT_FILES = [`**/*.{${Object.values(repo.extnamePrefixes).flat().join(',')}}.*`]
 
-/** The code in the globs, as ESLint's `files` takes it: an array in it is globs that all have to match. */
-function codeIn(globs: string[]): string[][] {
-  return globs.flatMap((glob) => {
-    return [...TS_FILES, ...VUE_FILES].map((code) => {
-      return [glob, code]
-    })
-  })
-}
-
 /** The code of the workspaces. */
-const WORKSPACE_CODE_FILES = codeIn(filesOf('workspace'))
+const WORKSPACE_CODE_FILES = codeIn(filesOf('workspace'), [...TS_FILES, ...VUE_FILES])
 
 /** The code of the libs and the apps, which are built and published. */
-const BUILT_CODE_FILES = codeIn(filesOf({ or: ['lib', 'app'] }))
+const BUILT_CODE_FILES = codeIn(filesOf({ or: ['lib', 'app'] }), [...TS_FILES, ...VUE_FILES])
+
+// The files named as tests, wherever they are
+const TEST_NAMED_FILES = [`**/*.{${repo.extnamePrefixes.tests.join(',')}}.*`]
+
+// The files named as examples wherever they are, and all of an examples folder
+const EXAMPLE_NAMED_FILES = [
+  `**/*.${repo.extnamePrefixes.example}.*`,
+  `{${Object.values(repo.kinds).join(',')}}/*/${repo.workspace.examples}/**`,
+]
 
 const NO_DEFAULT_EXPORT =
   'A file of a lib exports by name, the name of the file, and has no default export: write `export function foo` or `export const foo` in foo.ts, and import it as `import { foo } from ./foo`.'
@@ -397,7 +393,7 @@ export default defineConfig([
     // Each value export of dev/work has a TSDoc summary, as a lib's does: what it does or holds. A component's script
     // exports nothing by name, and its default export, the component, needs none: the .vue files are not here.
     name: 'mono/work-exports',
-    files: ['dev/work/src/**/*.ts', 'dev/work/site/src/**/*.ts'],
+    files: ['dev/work/src/**/*.ts', 'dev/work/site/src/**/*.ts', 'dev/work/tests/**/*.ts'],
     ignores: RELAXED_FILES,
     rules: TSDOC_ON_VALUE_EXPORTS,
   },
@@ -433,6 +429,25 @@ export default defineConfig([
   },
 
   {
+    // vitest runs no other test, so one anywhere else would be left out without a word
+    name: 'mono/tests-place',
+    files: codeIn(TEST_NAMED_FILES, [...TS_FILES, ...JS_FILES, ...VUE_FILES]),
+    ignores: filesOf('test'),
+    rules: refuseFile(
+      `A test file is a .ts file in ${repo.workspace.tests}/ of its workspace, in the same folders as what it tests has in ${repo.workspace.src}/.`
+    ),
+  },
+
+  {
+    name: 'mono/examples-place',
+    files: codeIn(EXAMPLE_NAMED_FILES, [...TS_FILES, ...JS_FILES, ...VUE_FILES]),
+    ignores: filesOf('example'),
+    rules: refuseFile(
+      `${repo.workspace.examples}/ of a workspace holds its example files and nothing else, each named <name>.${repo.extnamePrefixes.example}.ts, and they are nowhere else.`
+    ),
+  },
+
+  {
     // What the presets and the blocks for every file turn on, and the relaxed files do without.
     name: 'mono/relaxed',
     files: RELAXED_CODE_FILES,
@@ -445,6 +460,20 @@ export default defineConfig([
     },
   },
 ])
+
+// The code in the globs, as ESLint takes it: globs in one array all must match
+function codeIn(globs: string[], codeGlobs: string[]): string[][] {
+  return globs.flatMap((glob) => {
+    return codeGlobs.map((code) => {
+      return [glob, code]
+    })
+  })
+}
+
+// The rules that refuse a file as a whole, with why
+function refuseFile(message: string): Linter.RulesRecord {
+  return { 'no-restricted-syntax': ['error', { selector: 'Program', message }] }
+}
 
 /** The rules of a plugin, each an error: `asErrors('unicorn', ['no-lonely-if'])` is `{ 'unicorn/no-lonely-if': 'error' }`. */
 function asErrors(plugin: string, rules: string[]): Record<string, 'error'> {

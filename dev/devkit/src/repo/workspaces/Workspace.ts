@@ -121,7 +121,12 @@ export class Workspace {
     return upath.join(this.path, repo.workspace.src)
   }
 
-  /** The examples folder beside src. Its files are run by hand. */
+  /** The tests folder beside src: its test files, and what only they use. */
+  get testsDir(): string {
+    return upath.join(this.path, repo.workspace.tests)
+  }
+
+  /** The examples folder beside src. */
   get examplesDir(): string {
     return upath.join(this.path, repo.workspace.examples)
   }
@@ -264,7 +269,7 @@ export class Workspace {
     }
   }
 
-  /** Reads all TypeScript files in `srcDir`, test files included, sorted; none in node_modules. */
+  /** Reads all TypeScript files of its source folder, sorted; none in node_modules. */
   files(): string[] {
     return globSync(`${this.srcDir}/**/*.{${repo.extnames.ts.join(',')}}`, {
       cwd: this.root,
@@ -273,7 +278,7 @@ export class Workspace {
     }).sort()
   }
 
-  /** Reads its source files (`files` without a semantic extname prefix: no tests, examples, declarations). */
+  /** Reads its source files: those whose name has no semantic extname prefix. */
   sourceFiles(): string[] {
     return this.files().filter((filepath) => {
       return isSourceFile(filepath)

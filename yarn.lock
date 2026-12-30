@@ -269,7 +269,6 @@ __metadata:
     glob: "npm:^15.0.0"
     memoizee: "npm:^0.4.17"
     minimatch: "npm:^11.0.10"
-    mnemonist: "npm:^0.40.8"
     semver: "npm:^7.8.6"
     string-argv: "npm:^0.4.0"
     strip-comments: "npm:^2.0.1"

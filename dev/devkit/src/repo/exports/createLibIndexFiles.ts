@@ -27,7 +27,7 @@ const FOLDER_OF = {
 } as const
 
 const INDEX_TEST_TS = [
-  `import * as EXPORTS from '../index'`,
+  `import * as EXPORTS from '../${repo.workspace.src}/index'`,
   `import { describe } from 'vitest'`,
   `import { expect } from 'vitest'`,
   `import { it } from 'vitest'`,
@@ -44,8 +44,8 @@ const INDEX_TEST_TS = [
 ].join('\n')
 
 /**
- * Computes the barrel file of a lib (src/index.ts), its test (src/tests/index.test.ts), and the `exports` of its
- * package.json, from the files of its src folder. Nothing is written.
+ * Computes the index of a lib, its test, and the exports of its package.json, from the files of its source folder.
+ * Nothing is written.
  *
  * The exports of a lib are the files directly in src/ and directly in src/types/, and nothing else: what is in any
  * other folder of src/ is internal to the lib. Each such file exports one name, the name of the file: a value

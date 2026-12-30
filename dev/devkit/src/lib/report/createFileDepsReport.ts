@@ -1,5 +1,5 @@
 import type { ImportsRecursivelyResult } from '../../repo/graph/ImportsRecursivelyResult'
-import { createDependencyGraph } from '../../repo/graph/createDependencyGraph'
+import { getDependencyGraphFull } from '../../repo/graph/getDependencyGraphFull'
 import { getImportDependencyGraph } from '../../repo/graph/getImportDependencyGraph'
 import { getImportDependentsGraph } from '../../repo/graph/getImportDependentsGraph'
 import { getImportDependentsGraphRecursive } from '../../repo/graph/getImportDependentsGraphRecursive'
@@ -8,7 +8,7 @@ import { getRepoRootDirpath } from '../../repo/workspaces/getRepoRootDirpath'
 import upath from 'upath'
 import memoizee from 'memoizee'
 
-const createDependencyGraphMemoized = memoizee(createDependencyGraph, {
+const getDependencyGraphFullMemoized = memoizee(getDependencyGraphFull, {
   promise: true,
   normalizer: (args) => {
     return JSON.stringify(args)
@@ -25,7 +25,7 @@ const createDependencyGraphMemoized = memoizee(createDependencyGraph, {
 export async function createFileDepsReport(
   filepaths: string[]
 ): Promise<ImportsRecursivelyResult & { dependents: string[] }> {
-  const graph = await createDependencyGraphMemoized()
+  const graph = await getDependencyGraphFullMemoized()
   const result = await getImportsRecursively(filepaths, { graph })
   const root = getRepoRootDirpath()
   const given = new Set(

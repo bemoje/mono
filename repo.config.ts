@@ -74,14 +74,14 @@ const workspace = {
   readme: README,
   tsconfig: TSCONFIG,
   src: SRC,
-  /** Beside src: run by hand. */
+  // Beside src: every test of the workspace, and what only tests use
+  tests: 'tests',
+  // Beside src: the example files of a lib, run by the gates
   examples: 'examples',
   /** Where a build is made and checked, before it moves to `paths.dist`. */
   build: 'dist',
   /** In src of a lib: the exported types. */
   types: 'types',
-  /** In src of a lib: the test of the index. */
-  tests: 'tests',
   entry: { lib: 'index.ts', app: 'main.ts', dev: 'main.ts' },
   tsupConfig: 'tsup.config.ts',
 } as const
@@ -105,10 +105,17 @@ const tags = {
   vue: { files: '**/*.vue', what: 'Vue single-file components' },
   code: { any: ['ts', 'js', 'vue'] },
   declaration: { files: `**/*.${extnamePrefixes.declaration}.{ts,mts,cts}`, what: 'declarations' },
-  test: { files: `**/*.${brace(extnamePrefixes.tests)}.ts`, what: 'vitest test suite (`.test.` or `.spec.`)' },
+  test: {
+    files: `<workspace>/${workspace.tests}/**/*.${brace(extnamePrefixes.tests)}.ts`,
+    what: 'vitest test suite (`.test.` or `.spec.`), in the tests folder of its workspace',
+  },
+  testsFolder: {
+    files: `<workspace>/${workspace.tests}/**`,
+    what: 'the tests folder of a workspace: its test suites, and the helpers and fixtures that only they use',
+  },
   example: {
-    files: [`**/*.${extnamePrefixes.example}.*`, `<workspace>/${workspace.examples}/**`],
-    what: 'working, tested example usage: an example file anywhere, and the examples folder of a workspace',
+    files: `<workspace>/${workspace.examples}/*.${extnamePrefixes.example}.ts`,
+    what: 'working example usage, run by the gates: an example file in the examples folder of a workspace',
   },
   benchmark: { files: `**/*.${extnamePrefixes.benchmark}.*`, what: 'benchmark files' },
   temp: { files: `**/*.${extnamePrefixes.temp}.*`, what: 'can be deleted at any time with no harm; never in git' },
@@ -130,7 +137,7 @@ const tags = {
   libPackage: `<lib>/${PACKAGE_JSON}`,
   shipped: {
     all: ['source'],
-    not: ['test', 'example', 'benchmark', 'temp', 'config'],
+    not: ['benchmark', 'temp', 'config'],
     what: 'what the build of a workspace publishes',
   },
   playground: { files: 'dev/playground/**', what: 'tried out by hand' },

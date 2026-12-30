@@ -37,7 +37,7 @@ In the repo, devkit runs from its source with `yarn dk <command>` from the repo 
   4. A small helper of one handler: unexported in that handler's file, below the handler.
 - **`src/lib/`** has a folder a tool: `build`, `lint` (`eslint`), `test` (`vitest`, `todo-tests`), `changeset`, `publish`, `report`, `platform` (`platform-check`), `dependencies` (`constraints`, `outdated`, `missing-dependencies`, `clear-node-modules`), `scaffold` (`create-libs-workspace`, `import-libs`), `backup` (`backup`), `readme`, `cleanup`, `tools` (`knip`, `prettier`, `typecheck`) and `work-app` (`start-work-app`). A file has one export, named as the file, and no two files share a name; a type is in the folder of its tool. The one file that exports nothing is `lint/eslintWorker.ts`, the entry of a worker thread, as `graph/cruiseWorker.ts` is in `src/repo/`.
 - **`src/repo/`** has a folder a topic: `workspaces`, `config`, `files`, `graph`, `packages`, `exports` and `run`. A type is beside the code it is of.
-- **Tests** are in `src/tests/`, each named as the file it tests: `dead-files.test.ts`.
+- **Tests** are in `tests/`, each named as the file it tests, in the same folders as in `src/`: `tests/commands/dead-files.test.ts`.
 
 ## License
 

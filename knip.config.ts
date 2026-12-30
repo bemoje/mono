@@ -56,15 +56,14 @@ export default {
       entry: [`${repo.workspace.src}/${repo.workspace.entry.app}`],
     },
 
-    // The examples of a lib are run by hand; its `exports` knip reads by itself.
+    // The gates run the examples of a lib, which nothing imports
     [`${repo.kinds.lib}/*`]: {
-      entry: [`${repo.workspace.examples}/*.ts`],
+      entry: [`${repo.workspace.examples}/*.${repo.extnamePrefixes.example}.ts`],
     },
 
-    // A dev workspace runs from its source: main.ts of devkit and work, `yarn dk` and `yarn work`, knip finds in the
-    // root's scripts. The examples of devkit are run by hand, and a test reads its fixtures by their path.
-    [`${repo.kinds.dev}/*`]: {
-      entry: [`${repo.workspace.examples}/*.ts`, `${repo.workspace.src}/${repo.workspace.tests}/fixtures/*.ts`],
+    // A script run by hand
+    [`${repo.kinds.dev}/devkit`]: {
+      entry: ['src/commands/run-examples.ts'],
     },
 
     [`${repo.kinds.dev}/work`]: {

@@ -16,7 +16,6 @@
     "glob": "^15.0.0",
     "memoizee": "^0.4.17",
     "minimatch": "^11.0.10",
-    "mnemonist": "^0.40.8",
     "semver": "^7.8.6",
     "string-argv": "^0.4.0",
     "strip-comments": "^2.0.1",

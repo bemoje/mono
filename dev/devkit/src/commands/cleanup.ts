@@ -46,9 +46,6 @@ async function writeIndexFiles(logger: RunContext['logger']): Promise<void> {
     onWritten: (file) => {
       logger.log(file)
     },
-    onRemoved: (file) => {
-      logger.log(`${file}: removed`)
-    },
   })
   for (const { message } of problems) {
     logger.error(message)

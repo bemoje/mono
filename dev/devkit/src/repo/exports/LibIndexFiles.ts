@@ -8,7 +8,7 @@ export interface LibIndexFiles {
    * does.
    */
   indexTs: string
-  /** The content of src/tests/index.test.ts: a test that every export of the index loads. */
+  /** The content of the test of the index: a test that every export of the index loads. */
   indexTestTs: string
   /**
    * The `exports` of the lib's package.json: the index, each file of src/ and of src/types/ by its own name, and each

@@ -6,7 +6,7 @@ import upath from 'upath'
 import { getOrCreate } from '@bemoje/object/getOrCreate'
 
 // What is not a use of a file of a lib, by tag: the owner's reading of "real use"
-const NOT_USE_BY_OWN_LIB = ['test', 'example', 'benchmark', 'temp'] as const
+const NOT_USE_BY_OWN_LIB = ['testsFolder', 'example', 'benchmark', 'temp'] as const
 const NOT_USE_BY_ANYONE = ['playground'] as const
 
 /**
@@ -15,9 +15,8 @@ const NOT_USE_BY_ANYONE = ['playground'] as const
  * (`@bemoje/lib/name`), by a relative path, or through the index of the lib (`@bemoje/lib`), where the names taken from
  * the index are the files used (`import *` and `export *` take all). Type-only imports and dynamic imports count.
  *
- * Not a use: the index of the lib (it re-exports all), the test support of the lib (its `src/tests/` folder), a test,
- * example, benchmark or temp file of the lib itself (a test of another workspace is a use), and anything in the
- * playground.
+ * Not a use: the index of the lib (it re-exports all), what is in the tests folder of the lib itself (a test of another
+ * workspace is a use), an example, benchmark or temp file of the lib itself, and anything in the playground.
  *
  * Each lib gives its exports that are used by nothing, and its dead files: its internal files (a subfolder of src/
  * other than types/), and for an app or a dev workspace all its files, that nothing uses but what is not a use, or
@@ -101,15 +100,14 @@ export function findUnusedExports(input: FindUnusedExportsInput): UnusedExports[
     }
   })
 
-  // The files that can be dead: of a lib its internal files, of any other all of them, but a test, an example, a
-  // benchmark, a temp or a config file, and the test support
+  // The files that can be dead: of a lib its internal files, of any other all
+  // of them, but an example, a benchmark, a temp or a config file, and what is
+  // in the tests folder
   function findCandidates(workspace: Workspace): string[] {
-    const support = `${upath.join(workspace.srcDir, repo.workspace.tests)}/`
     return [...graph.modules.keys()].filter((file) => {
       return (
         workspaceOf(file)?.path === workspace.path &&
         (workspace.kind !== 'lib' || isTagged(file, 'internal')) &&
-        !file.startsWith(support) &&
         ![...NOT_USE_BY_OWN_LIB, 'config' as const].some((tag) => {
           return isTagged(file, tag)
         })
@@ -119,7 +117,6 @@ export function findUnusedExports(input: FindUnusedExportsInput): UnusedExports[
 
   function isUseBy(lib: Workspace) {
     const index = upath.join(lib.srcDir, repo.workspace.entry.lib)
-    const support = `${upath.join(lib.srcDir, repo.workspace.tests)}/`
     return (user: string): boolean => {
       const isOwn = workspaceOf(user)?.path === lib.path
       return (
@@ -129,10 +126,9 @@ export function findUnusedExports(input: FindUnusedExportsInput): UnusedExports[
         }) &&
         !(
           isOwn &&
-          (user.startsWith(support) ||
-            NOT_USE_BY_OWN_LIB.some((tag) => {
-              return isTagged(user, tag)
-            }))
+          NOT_USE_BY_OWN_LIB.some((tag) => {
+            return isTagged(user, tag)
+          })
         )
       )
     }
