@@ -55,9 +55,15 @@ export const SEEDED = {
 } as const
 
 const LOOPBACK = '127.0.0.1'
-const BROWSER_CHANNELS = ['chrome', 'msedge'] as const
 // Shorter than a test's own, so what was waited for is named
 const WAIT_MS = 10_000
+// Shorter than the hook that starts it, for the same reason
+const LAUNCH_MS = 20_000
+const DOWNLOAD_COMMAND = 'yarn workspace @bemoje/work download-browser'
+// A 304 is no failure: the page has the file already
+const FIRST_ERROR_STATUS = 400
+// Nor is a request the page gave up itself, as it does when another row is chosen
+const CANCELLED = 'net::ERR_ABORTED'
 
 /** The site of a seeded checkout, open in a browser. */
 export type BrowserSite = {
@@ -75,19 +81,21 @@ type Served = { readonly checkout: string; readonly url: string; readonly browse
 type Visit = { readonly context: BrowserContext; readonly page: Page; readonly faults: string[] }
 type Closer = () => unknown
 
-// What a test does on the site is done for real: only these are served
+// What a test does on the site is done for real: only these are served, by their real paths, so no link leads elsewhere
 const madeCheckouts = new Set<string>()
 
 /**
- * The site of a seeded temp checkout for the suite that calls it, in the installed Chrome or Edge: one server and one
+ * The site of a seeded temp checkout for the suite that calls it, in the Chromium of Playwright: one server and one
  * browser for the suite, a fresh page for each test.
  */
 export function useBrowserSite(): BrowserSite {
   const closers: Closer[] = []
+  let starting: Promise<Served> | undefined
   let served: Served | undefined
   let visit: Visit | undefined
   beforeAll(async () => {
-    served = await serveSeededSite(closers)
+    starting = serveSeededSite(closers)
+    served = await starting
   })
   beforeEach(async () => {
     visit = await visitWith(requireThere(served).browser)
@@ -99,6 +107,8 @@ export function useBrowserSite(): BrowserSite {
   })
   afterAll(async () => {
     served = undefined
+    // A start that outlasted its hook still goes on, and would open what nothing closes
+    await Promise.allSettled([starting])
     await closeAll(closers)
   })
   return {
@@ -135,7 +145,7 @@ async function serveSeededSite(closers: Closer[]): Promise<Served> {
   // A cache of its own: the one in the repo is of the site the owner may be running
   const site = await startSiteOf(checkout, path.join(folder, 'vite'))
   closers.push(site.stop)
-  const browser = await launchInstalledBrowser()
+  const browser = await launchChromium()
   closers.push(() => {
     return browser.close()
   })
@@ -143,7 +153,7 @@ async function serveSeededSite(closers: Closer[]): Promise<Served> {
 }
 
 async function startSiteOf(checkout: string, viteCache: string): ReturnType<typeof startSiteServer> {
-  if (!madeCheckouts.has(checkout)) {
+  if (!madeCheckouts.has(fs.realpathSync.native(checkout))) {
     throw new Error(`${checkout} is not a checkout made for a test: no site is started on it`)
   }
   return await startSiteServer(checkout, {
@@ -168,19 +178,13 @@ async function closeAll(closers: Closer[]): Promise<void> {
   }
 }
 
-async function launchInstalledBrowser(): Promise<Browser> {
-  const failures: Error[] = []
-  for (const channel of BROWSER_CHANNELS) {
-    try {
-      return await chromium.launch({ channel, headless: true })
-    } catch (error) {
-      failures.push(toError(error))
-    }
+async function launchChromium(): Promise<Browser> {
+  try {
+    return await chromium.launch({ headless: true, timeout: LAUNCH_MS })
+  } catch (error) {
+    const advice = `if it is not there, run this, not what Playwright says: ${DOWNLOAD_COMMAND}`
+    throw new Error(`the Chromium of Playwright did not start; ${advice}`, { cause: error })
   }
-  const why = failures.map(({ message }) => {
-    return message
-  })
-  throw new Error(`a browser test needs Chrome or Edge installed:\n${why.join('\n')}`)
 }
 
 async function visitWith(browser: Browser): Promise<Visit> {
@@ -201,10 +205,13 @@ function faultsOf(page: Page): string[] {
     faults.push(error.message)
   })
   page.on('requestfailed', (request) => {
-    faults.push(`${request.url()}: ${request.failure()?.errorText}`)
+    const why = request.failure()?.errorText
+    if (why !== CANCELLED) {
+      faults.push(`${request.url()}: ${why}`)
+    }
   })
   page.on('response', (response) => {
-    if (!response.ok()) {
+    if (response.status() >= FIRST_ERROR_STATUS) {
       faults.push(`${response.url()}: ${response.status()}`)
     }
   })
@@ -226,7 +233,7 @@ function findFreePort(): Promise<number> {
 
 function makeSeededCheckout(checkout: string): string {
   fs.mkdirSync(checkout)
-  madeCheckouts.add(checkout)
+  madeCheckouts.add(fs.realpathSync.native(checkout))
   const repo = initGitRepo(checkout)
   repo.write('.gitignore', '.work/\n.dist/\n')
   writeFileIn(checkout, LAW_BOOK_FILE, lawBookJson(LAW_BOOK))

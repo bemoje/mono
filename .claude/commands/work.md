@@ -22,7 +22,7 @@ A work needs a spec ([concepts](../../dev/work/README.md#concepts)). Run `yarn w
    - `owner-review`: no sub agent. `yarn work` asks the owner: run `yarn work views`, which prints how to ask them. Changes asked for are committed before it asks again.
    - `tests`: fills in every `it.todo`, passes `yarn prepush`; adds none the scope leaves out.
    - `gate`: you run it yourself in the worktree.
-   - `browser-check`: a sub agent opens the site and tries things by hand, all as one check. No other subtask opens a browser.
+   - `browser-check`: a sub agent opens the site and tries things by hand, all as one check. No other subtask does so; a browser test is run as every test.
    - After each subtask, `git push` in the worktree and tick it in the pull request (`gh pr edit <h>`).
    - A worktree that a sub agent makes for itself gets no pull request.
    - A subtask that commits nothing: `yarn work event subtask-done --work <h> --subtask N --why "..."`.

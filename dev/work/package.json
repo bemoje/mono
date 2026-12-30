@@ -5,6 +5,10 @@
   "packageManager": "yarn@4.19.0",
   "type": "module",
   "private": true,
+  "scripts": {
+    "download-browser": "playwright-core install --only-shell --no-remove chromium",
+    "postinstall": "yarn download-browser || echo 'warning: the browser of the browser tests was not downloaded: yarn workspace @bemoje/work download-browser' >&2"
+  },
   "dependencies": {
     "@vitejs/plugin-vue": "^6.1.1",
     "markdown-it": "^15.0.3",
