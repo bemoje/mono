@@ -32,6 +32,7 @@
   ],
   "preferGlobal": true,
   "devDependencies": {
+    "@bemoje/node": "workspace:^",
     "@bemoje/prompt": "workspace:^",
     "@bemoje/run": "workspace:^",
     "@types/fs-extra": "^11.0.4",

@@ -1,5 +1,6 @@
 import Table from 'cli-table'
 import colors from 'ansi-colors'
+import { stripVTControlCharacters } from 'node:util'
 
 /**
  * Formats a 2D array of strings as a terminal table with optional headers and styling.
@@ -19,7 +20,7 @@ export function formatTableForTerminal(rows: string[][], headers?: string[], opt
   for (const row of rows) {
     table.push(row)
   }
-  return options?.noBorders
+  const text = options?.noBorders
     ? table
         .toString()
         .replaceAll(/[─│┌┐└┘├┤┬┴┼]/g, '')
@@ -32,4 +33,6 @@ export function formatTableForTerminal(rows: string[][], headers?: string[], opt
         })
         .join('\n')
     : table.toString()
+  // the table colors its borders also where color is turned off
+  return colors.enabled === false ? stripVTControlCharacters(text) : text
 }

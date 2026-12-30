@@ -1,4 +1,5 @@
 import Table from 'cli-table'
+import { afterEach } from 'vitest'
 import assert from 'assert'
 import { beforeEach } from 'vitest'
 import colors from 'ansi-colors'
@@ -232,6 +233,21 @@ describe(formatTableForTerminal.name, () => {
       for (const line of lines) {
         expect(line).toBe(line.trim())
       }
+    })
+  })
+
+  describe('colors turned off', () => {
+    const enabledBefore = colors.enabled
+
+    afterEach(() => {
+      colors.enabled = enabledBefore
+    })
+
+    it('should remove the color that the table adds', () => {
+      colors.enabled = false
+      mockTable.toString.mockReturnValue('\x1B[90m│\x1B[39m Data \x1B[90m│\x1B[39m')
+
+      expect(formatTableForTerminal([['Data']])).toBe('│ Data │')
     })
   })
 

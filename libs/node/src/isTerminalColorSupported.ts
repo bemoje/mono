@@ -9,7 +9,7 @@ export const isTerminalColorSupported = once(function isTerminalColorSupported()
   return (colors.enabled =
     colors.enabled &&
     !NODE_DISABLE_COLORS &&
-    NO_COLOR == null &&
+    !NO_COLOR &&
     TERM !== 'dumb' &&
     process.stdout &&
     process.stdout.isTTY)

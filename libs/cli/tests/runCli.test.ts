@@ -1,5 +1,7 @@
 import { Command } from '../src/Command'
 import { afterEach } from 'vitest'
+import { beforeEach } from 'vitest'
+import colors from 'ansi-colors'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { expectTypeOf } from 'vitest'
@@ -40,8 +42,19 @@ function create() {
 
 describe(runCli.name, () => {
   const argv = process.argv
+  const isTTY = process.stdout.isTTY
+  const colorsEnabled = colors.enabled
+
+  beforeEach(() => {
+    vi.stubEnv('NO_COLOR', '')
+    vi.stubEnv('NODE_DISABLE_COLORS', '')
+    vi.stubEnv('TERM', 'xterm')
+  })
 
   afterEach(() => {
+    vi.unstubAllEnvs()
+    colors.enabled = colorsEnabled
+    process.stdout.isTTY = isTTY
     process.argv = argv
     process.exitCode = undefined
   })
@@ -68,6 +81,26 @@ describe(runCli.name, () => {
     expect(stripVTControlCharacters(String(errors[0]))).toContain('Missing argument [0] <n>')
     expect(String(errors[0])).not.toBe(stripVTControlCharacters(String(errors[0])))
     expect(process.exitCode).toBe(1)
+  })
+
+  it.each([
+    ['1', false],
+    ['', true],
+    [undefined, true],
+  ])('should, on a terminal with NO_COLOR=%j, print a help that has color: %j', async (value, isColored) => {
+    vi.stubEnv('NO_COLOR', value)
+    process.stdout.isTTY = true
+    colors.enabled = true
+    // the environment is read once a process
+    vi.resetModules()
+    const { runCli: runFirst } = await import('../src/runCli')
+    const { cli } = create()
+    const log = vi.fn()
+    cli.setLogger({ ...console, log })
+    await runFirst(cli, { argv: ['--help'] })
+    const help = String(log.mock.lastCall?.[0])
+    expect(help).toContain('--debug')
+    expect(help !== stripVTControlCharacters(help)).toBe(isColored)
   })
 
   it('should log the message of an error that is thrown, and set the exit code to 1, without throwing', async () => {
