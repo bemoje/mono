@@ -1,11 +1,11 @@
 ---
-description: Review the repo against its own docs and rules: mend the docs, index the rules, open a work for what the repo does not uphold
+description: Align the repo with its own docs and rules: mend the docs, index the rules, open a work for what the repo does not uphold
 argument-hint: '[a part of the repo, "docs only" or "changed"; nothing means all]'
 ---
 
-What the user wrote after `/review-repo`: $ARGUMENTS
+What the user wrote after `/align-repo`: $ARGUMENTS
 
-With no text: all of it, every doc and the whole repo. A part named there (a workspace, a folder) limits steps 2 and 6 to it; "docs only" ends after step 4; "changed" takes what changed since the last review (the commit its `note` event names, `git diff --name-only <commit>..HEAD`).
+With no text: all of it, every doc and the whole repo. A part named there (a workspace, a folder) limits steps 2 and 6 to it; "docs only" ends after step 4; "changed" takes what changed since the last run (the commit its `note` event names, `git diff --name-only <commit>..HEAD`).
 
 Sub agents read and sweep, as few as can be: one a group of docs, one a group of rules. You decide. Every change is a task or a work, as `CLAUDE.md` says.
 
@@ -23,11 +23,11 @@ Sub agents read and sweep, as few as can be: one a group of docs, one a group of
    - whether it is **checkable** (a yes or no for each place in the repo) or **taste**;
    - what **holds** it: the ESLint rule, the gate step or the test that fails when it is broken, by name, or nothing. Look it up; do not guess.
 6. **Sweep** each rule that is checkable and held by nothing: the places that break it, each with file and line. Not swept: a rule something holds (the gate that passes is the proof), and a taste rule (it is for the review of new code).
-7. **The work.** `yarn work spec --title "Repo review <date>"`. Its definition always has a `review` and an `owner-review` among its subtasks, so it is built in its own worktree, with a pull request that the owner merges, never you. Its spec holds the index as a table, and for each swept rule its places and one proposal, the first of these that fits:
+7. **The work.** `yarn work spec --title "Repo alignment <date>"`. Its definition always has a `review` and an `owner-review` among its subtasks, so it is built in its own worktree, with a pull request that the owner merges, never you. Its spec holds the index as a table, and for each swept rule its places and one proposal, the first of these that fits:
    - a check that holds it from now on (an ESLint rule in `dev/eslint`; a devkit gate step only for what ESLint cannot see), and the places mended;
    - the places mended, when no check can see it;
    - the rule dropped or reworded, when the repo is right and the rule is not: a `Q<n>`.
 
    The index is in the spec and nowhere in the repo. Then the yes to the spec, as [/work](work.md) says.
 
-8. `yarn work event note` with the commit that was reviewed. Report: the docs mended, each question, how many rules are held, taste and swept, and the work.
+8. `yarn work event note` with the commit it ran on. Report: the docs mended, each question, how many rules are held, taste and swept, and the work.
