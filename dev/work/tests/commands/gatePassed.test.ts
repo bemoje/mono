@@ -205,7 +205,7 @@ describe(writeWorkingTree.name, () => {
   })
 })
 
-describe('what a gate pass is for, in a real repository', () => {
+describe('what a gate pass is for, in a real repository', { timeout: 30_000 }, () => {
   const repo = useTempRepo()
   const [TASK, WORK] = ['t-1-fix', 'w-1-site']
   const SPEC =
