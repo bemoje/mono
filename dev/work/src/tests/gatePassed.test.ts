@@ -1,10 +1,15 @@
 import type { RecordingContext } from '../commands/recordingContext'
+import type { RunGit } from '../git/runGit'
+import { afterEach } from 'vitest'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'
+import { vi } from 'vitest'
 import fs from 'node:fs'
 import path from 'node:path'
 import { readEvents } from '../database/eventsTable'
+import { TreeChangedError } from '../commands/gatePassed'
+import { finishGate } from '../commands/gatePassed'
 import { gatePassedLine } from '../commands/gatePassed'
 import { gatherStatus } from '../status/gatherStatus'
 import { initGitRepo } from './helpers/gitRepo'
@@ -17,6 +22,11 @@ import { writeEvents } from './helpers/tempRepo'
 import { writeFileIn } from './helpers/tempRepo'
 import { writeWorkingTree } from '../git/workingTree'
 
+/** A gate that changed nothing while it checked. */
+function untouched(gate: string, run: RunGit, folder: string) {
+  return { gate, checkedTree: writeWorkingTree(folder, run) }
+}
+
 describe(recordGatePassed.name, () => {
   const repo = useTempRepo()
   const contextOf = (): RecordingContext => {
@@ -26,10 +36,10 @@ describe(recordGatePassed.name, () => {
   it('should record gate-passed of the gate with the tree, the sha of HEAD, and the branch unless HEAD is detached', () => {
     const { run, git } = initGitRepo(repo.path)
     const [head, tree] = [git('rev-parse', 'HEAD'), git('rev-parse', 'HEAD^{tree}')]
-    const event = recordGatePassed(contextOf(), 'prepush', run)
+    const event = recordGatePassed(contextOf(), untouched('prepush', run, repo.path), run)
     expect(event).toMatchObject({ type: 'gate-passed', by: 'lead', gate: 'prepush', head, tree, branch: 'dev' })
     git('switch', '--quiet', '--detach')
-    const detached = recordGatePassed(contextOf(), 'precommit', run)
+    const detached = recordGatePassed(contextOf(), untouched('precommit', run, repo.path), run)
     expect(detached).toMatchObject({ gate: 'precommit', head, tree })
     expect(detached).not.toHaveProperty('branch')
     expect(readEvents(repo.path)).toEqual([event, detached])
@@ -41,16 +51,94 @@ describe(recordGatePassed.name, () => {
   it('should throw for a word that is no gate, and when git cannot say the tree', () => {
     const { run } = initGitRepo(repo.path)
     expect(() => {
-      return recordGatePassed(contextOf(), 'ci', run)
+      return recordGatePassed(contextOf(), untouched('ci', run, repo.path), run)
     }).toThrow(/gate/)
+    const checked = untouched('prepush', run, repo.path)
     expect(() => {
-      return recordGatePassed(contextOf(), 'prepush', (args, cwd, env) => {
+      return recordGatePassed(contextOf(), checked, (args, cwd, env) => {
         if (args[0] === 'write-tree') {
           throw new Error('fatal: error building trees')
         }
         return run(args, cwd, env)
       })
     }).toThrow('error building trees')
+    expect(readEvents(repo.path)).toEqual([])
+  })
+
+  it.each([
+    [
+      'changed',
+      'M\ta.txt',
+      (folder: string) => {
+        return fs.writeFileSync(path.join(folder, 'a.txt'), 'two\n')
+      },
+    ],
+    [
+      'added',
+      'A\tnew.txt',
+      (folder: string) => {
+        return fs.writeFileSync(path.join(folder, 'new.txt'), 'new\n')
+      },
+    ],
+    [
+      'removed',
+      'D\ta.txt',
+      (folder: string) => {
+        return fs.rmSync(path.join(folder, 'a.txt'))
+      },
+    ],
+  ])('should refuse the pass and name a file %s since the checks began', (_how, line, edit) => {
+    const { run } = initGitRepo(repo.path)
+    const checked = untouched('precommit', run, repo.path)
+    edit(repo.path)
+    const record = () => {
+      return recordGatePassed(contextOf(), checked, run)
+    }
+    expect(record).toThrow(TreeChangedError)
+    expect(record).toThrow(`Changed:\n${line}`)
+    expect(readEvents(repo.path)).toEqual([])
+  })
+})
+
+describe(finishGate.name, () => {
+  const repo = useTempRepo()
+  const contextOf = (): RecordingContext => {
+    return { mainCheckout: repo.path, events: [], by: 'lead' }
+  }
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  /** What it ends with and prints for a gate whose checks began on `checkedTree`. */
+  const finish = (checkedTree: string, run: RunGit) => {
+    const printed = vi.spyOn(console, 'log').mockImplementation(() => {})
+    const warned = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const code = finishGate({ gate: 'precommit', checkedTree }, contextOf, run)
+    return { code, printed: printed.mock.calls.join('\n'), warned: warned.mock.calls.join('\n') }
+  }
+
+  it('should end with 0 and the line of the pass for a tree that did not change', () => {
+    const { run } = initGitRepo(repo.path)
+    const { code, printed } = finish(writeWorkingTree(repo.path, run), run)
+    expect(code).toBe(0)
+    expect(isGatePassedLine(printed)).toBe(true)
+  })
+
+  it('should end with 1 for a tree that changed', () => {
+    const { run, write } = initGitRepo(repo.path)
+    const checkedTree = writeWorkingTree(repo.path, run)
+    write('a.txt', 'two\n')
+    expect(finish(checkedTree, run)).toMatchObject({
+      code: 1,
+      printed: '',
+      warned: expect.stringContaining('a.txt'),
+    })
+  })
+
+  it('should end with 0 and say that the pass is not recorded when the tree before the checks is not known', () => {
+    const { run } = initGitRepo(repo.path)
+    expect(finish('', run)).toMatchObject({ code: 0, warned: expect.stringContaining('is not recorded') })
     expect(readEvents(repo.path)).toEqual([])
   })
 })
@@ -140,7 +228,8 @@ describe('what a gate pass is for, in a real repository', () => {
     return {
       ...repository,
       passGate: () => {
-        recordGatePassed({ mainCheckout: repo.path, events: [], by: 'lead' }, 'prepush', run)
+        const context: RecordingContext = { mainCheckout: repo.path, events: [], by: 'lead' }
+        recordGatePassed(context, untouched('prepush', run, repo.path), run)
       },
       isTaskGated: () => {
         return statusNow().tasks[0]!.closeRefusal === undefined

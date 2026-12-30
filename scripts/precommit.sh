@@ -7,8 +7,11 @@ held yarn dk run $debug \
   missing-dependencies \
   constraints \
   eslint \
-  prettier \
+  prettier
+# The checks are of this tree: every step that rewrites is above, every step that only checks below
+tree=$(yarn work gate-tree)
+held yarn dk run $debug \
   'changeset check' \
   typecheck \
   'vitest precommit'
-yarn work gate-passed precommit
+yarn work gate-passed precommit "$tree"

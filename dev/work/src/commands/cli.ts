@@ -11,8 +11,7 @@ import { nameLinesOf } from './closeCommands'
 import { openTask } from './taskCommands'
 import { openWorkFromSpec } from './workCommands'
 import { workNameLines } from './workCommands'
-import { gatePassedLine } from './gatePassed'
-import { recordGatePassed } from './gatePassed'
+import { finishGate } from './gatePassed'
 import { runGate } from './runGate'
 import { requireMayClose } from './closeCommands'
 import { shownNamedBy } from './closeCommands'
@@ -28,6 +27,7 @@ import { wholeNumberOfOption } from './wholeNumberOption'
 import { writeNewSpec } from './workCommands'
 import { followGateLogs } from './gateLog'
 import { findMainCheckout } from '../git/mainCheckout'
+import { writeWorkingTree } from '../git/workingTree'
 
 const DEFAULT_SITE_PORT = 5917
 
@@ -137,17 +137,30 @@ export const cli = new Command('work')
       })
   })
 
+  .addCommand('gate-tree', (cmd) => {
+    return cmd
+      .setSummary(
+        'Print the tree of what is in the checkout: a gate script takes it before its checks, for gate-passed.'
+      )
+      .setAction(() => {
+        try {
+          console.log(writeWorkingTree(process.cwd()))
+        } catch (error) {
+          // No tree, so gate-passed records no pass: the checks still run
+          console.error(`The tree is not taken: ${toError(error).message}`)
+        }
+      })
+  })
+
   .addCommand('gate-passed', (cmd) => {
     return cmd
-      .setSummary('Record that a gate passed, with what git says: the gate scripts of scripts/ run it.')
+      .setSummary(
+        'Record that a gate passed, with what git says, unless the tree changed while it checked: then it fails.'
+      )
       .addArgument('<gate>', { description: 'precommit, prepush or prepublish.' })
-      .setAction((gate) => {
-        try {
-          console.log(gatePassedLine(recordGatePassed(recordingContextIn(), String(gate))))
-        } catch (error) {
-          // The gate passed: a pass that cannot be recorded does not fail it
-          console.error(`The pass of ${String(gate)} is not recorded: ${toError(error).message}`)
-        }
+      .addArgument('<checked-tree>', { description: 'What gate-tree printed before the checks.' })
+      .setAction((gate, checkedTree) => {
+        process.exitCode = finishGate({ gate: String(gate), checkedTree: String(checkedTree) }, recordingContextIn)
       })
   })
 
