@@ -1,10 +1,58 @@
-import { describe } from 'vitest'
-import { it } from 'vitest'
+import * as vitest from 'vitest'
+import { RuleTester } from '@typescript-eslint/rule-tester'
 import { noBannerComments } from '../src/noBannerComments'
 
-describe('no-banner-comments', () => {
-  it.todo('should refuse a line that opens with a row of marks, one that closes with it, and one of marks alone')
-  it.todo('should refuse a banner in a block comment and in a TSDoc')
-  it.todo('should let the operator of three marks at one end of a sentence, an arrow and a glob stand')
-  it.todo('should let an example stand')
+RuleTester.afterAll = vitest.afterAll
+RuleTester.it = vitest.it
+RuleTester.itOnly = vitest.it.only
+RuleTester.describe = vitest.describe
+
+const named = (code: string) => {
+  return { name: code, code }
+}
+const refused = (code: string) => {
+  return { name: code, code, errors: [{ messageId: 'banner', line: 1 } as const] }
+}
+
+new RuleTester().run('no-banner-comments', noBannerComments, {
+  valid: [
+    named('// === compares, and so does'),
+    named('// this: ==='),
+    named('// a -> b, a -- b, a --- b'),
+    named('// ** a pattern of files: **/*.ts'),
+    named('// see dir/**/'),
+    named('// - one'),
+    named('//'),
+    named("const row = '// ---'"),
+    { name: 'an example', code: ['/**', ' * @example', ' * // --- One ---', ' */'].join('\n') },
+  ],
+
+  invalid: [
+    refused('// --- Utils ---'),
+    refused('// Utils ---'),
+    refused('// ### Utils'),
+    refused('// === Utils ==='),
+    refused('// ==='),
+    refused('// ---------'),
+    refused('////////// Utils'),
+    refused('// - - -'),
+    refused('// \u2500\u2500\u2500 Utils'),
+    refused('/* --- Utils */'),
+    {
+      name: 'a line of a TSDoc, reported at its first line',
+      code: ['/**', ' * One.', ' * ***', ' */'].join('\n'),
+      errors: [{ messageId: 'banner', line: 1, endLine: 4 }],
+    },
+    {
+      name: 'a comment with two banners once',
+      code: ['// ------', '// Utils', '// ------'].join('\n'),
+      errors: [{ messageId: 'banner' }],
+    },
+  ],
+})
+
+vitest.describe('no-banner-comments: types', () => {
+  vitest.it('should have one message', () => {
+    vitest.expectTypeOf<keyof typeof noBannerComments.meta.messages>().toEqualTypeOf<'banner'>()
+  })
 })

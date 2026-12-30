@@ -1,8 +1,10 @@
+import type { ChangesetStatus } from '../../../src/lib/changeset/ChangesetStatus'
 import type { ChangesetNaming } from '../../../src/lib/changeset/ChangesetNaming'
 import type { SeenMarks } from '../../../src/lib/changeset/SeenMarks'
 import { createTestWorkspace } from '../../helpers/createTestWorkspace'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import { expectTypeOf } from 'vitest'
 import { getChangesetStatus } from '../../../src/lib/changeset/getChangesetStatus'
 import { getSeenWhy } from '../../../src/lib/changeset/getSeenWhy'
 import { getWorkspaces } from '../../../src/repo/workspaces/getWorkspaces'
@@ -300,5 +302,45 @@ describe(getChangesetStatus.name, () => {
     })
   })
 
-  it.todo('should count a changed example file of a lib as a change of the lib, and not of an app that bundles it')
+  it('should count a changed example file of a lib as a change of the lib, and not of an app that bundles it', () => {
+    const exampleFile = 'libs/a/examples/a.example.ts'
+    vi.mocked(getWorkspaces).mockReturnValue([
+      createTestWorkspace(WORKSPACE_NAME, 'libs/a', { version: '1.0.0' }),
+      createTestWorkspace('fix-app', 'apps/x', {
+        version: '1.0.0',
+        devDependencies: { [WORKSPACE_NAME]: '1.0.0' },
+      }),
+    ])
+    vi.mocked(readChangesets).mockReturnValue(new Map())
+    vi.mocked(getSeenWhy).mockReturnValue(undefined)
+    vi.mocked(runProgramSync).mockImplementation(((_program: string, args: string[]) => {
+      // As git, only what is in the folders asked for
+      const changed = [exampleFile, 'libs/a/examples/notes.md'].filter((file) => {
+        return args.some((arg) => {
+          return arg.endsWith('/') && file.startsWith(arg)
+        })
+      })
+      const stdout = {
+        'log': logOf([RELEASED]),
+        'diff': changed.join('\n'),
+        'ls-files': 'libs/b/examples/b.example.ts',
+        'show': JSON.stringify(
+          args[1].includes('apps/x')
+            ? { name: 'fix-app', version: '1.0.0', devDependencies: { [WORKSPACE_NAME]: '1.0.0' } }
+            : { name: WORKSPACE_NAME, version: '1.0.0' }
+        ),
+      }[args[0]]
+      return { stdout: stdout ?? '' }
+    }) as never)
+    const { rows } = getChangesetStatus({ sharedBuildFiles: [] })
+    expect(
+      rows.map(({ name, verdict, unreleased }) => {
+        return { name, verdict, ownExamples: unreleased.ownExamples }
+      })
+    ).toEqual([{ name: WORKSPACE_NAME, verdict: 'NEEDS A CHANGESET', ownExamples: [exampleFile] }])
+  })
+
+  it('should give rows', () => {
+    expectTypeOf(getChangesetStatus).returns.toEqualTypeOf<ChangesetStatus>()
+  })
 })
