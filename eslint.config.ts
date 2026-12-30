@@ -413,6 +413,13 @@ export default defineConfig([
   },
 
   {
+    // An action is wired in one line: a block body would make it three
+    name: 'mono/devkit-cli-actions',
+    files: ['dev/devkit/src/cli.ts', 'dev/devkit/src/actions.ts'],
+    rules: { 'arrow-body-style': 'off' },
+  },
+
+  {
     // In a block of its own, without the .vue files: a component's script keeps
     // the preset's error.
     name: 'mono/typescript-any',
