@@ -5,6 +5,7 @@ import type { WorkspaceLog } from '../WorkspaceLog'
 import colors from 'ansi-colors'
 import fs from 'fs-extra'
 import { removeWorkspaceBuild } from './removeWorkspaceBuild'
+import { resolveRemovable } from '../../repo/files/resolveRemovable'
 
 /**
  * Clears the way for a build, before it writes anything: the finished build of the version before goes now, not
@@ -12,7 +13,8 @@ import { removeWorkspaceBuild } from './removeWorkspaceBuild'
  * version and find it on npm already. Then the workspace's own dist folder is emptied.
  *
  * @returns The commit that held every input before the build wrote anything, to record with the finished build; or the
- * outcome of a build that failed, when the finished build of the version before cannot be removed.
+ * outcome of a build that failed, when one of the two cannot be cleared. Nothing is removed when the dist folder is a
+ * link.
  */
 export async function clearForBuild(
   workspace: Workspace,
@@ -21,11 +23,15 @@ export async function clearForBuild(
 ): Promise<{ commitBeforeBuild: string | undefined } | BuildOutcome> {
   const commitBeforeBuild = buildRecord.commitOfInputs()
   try {
+    const buildDirpath = resolveRemovable(
+      workspace.absolute(workspace.path),
+      workspace.absolute(workspace.buildDir)
+    )
     await removeWorkspaceBuild(workspace)
+    await fs.emptyDir(buildDirpath)
   } catch (error) {
     log.error(colors.red((error as Error).message))
     return { status: 'failed' }
   }
-  await fs.emptyDir(workspace.absolute(workspace.buildDir))
   return { commitBeforeBuild }
 }

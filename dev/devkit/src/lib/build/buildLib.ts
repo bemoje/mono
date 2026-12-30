@@ -1,6 +1,7 @@
 import repo from '../../../../../repo.config.ts'
 import type { BuildContext } from './BuildContext'
 import type { BuildOutcome } from './BuildOutcome'
+import type { LibEntry } from '../../repo/exports/LibEntry'
 import type { Workspace } from '../../repo/workspaces/Workspace'
 import type { WorkspaceLog } from '../WorkspaceLog'
 import { checkPackedBuild } from './checkPackedBuild'
@@ -9,6 +10,7 @@ import colors from 'ansi-colors'
 import { createBuildRecord } from './createBuildRecord'
 import { createLibPublishedPackageJson } from './createLibPublishedPackageJson'
 import { describeFailedRun } from '../../repo/run/describeFailedRun'
+import { findStrayLibImports } from './findStrayLibImports'
 import { findWorkspaceDependencyCycle } from './findWorkspaceDependencyCycle'
 import { finishBuild } from './finishBuild'
 import fs from 'fs-extra'
@@ -78,16 +80,9 @@ export async function buildLib(
   }
 
   const entries = getLibEntries(pkg)
-  const sources = entries.map(({ source }) => {
-    return source
-  })
-  const outside = [repo.workspace.readme, ...sources]
-    .map((file) => {
-      return resolveInWorkspace(workspace, file).problem
-    })
-    .find(Boolean)
-  if (outside) {
-    return fail(outside)
+  const outside = findWhatLeadsOut(workspace, entries)
+  if (outside.length) {
+    return fail(outside.join('\n'))
   }
 
   // tsup gets a tsconfig without the paths of the repo: it bundles whatever a
@@ -244,4 +239,16 @@ export async function buildLib(
 
   log.log(colors.green('✓ Build validation success'))
   return await finishBuild(workspace, buildRecord, cleared.commitBeforeBuild, log)
+}
+
+// What the build would read outside the lib's folder: its README and entries
+// first, then what they import
+function findWhatLeadsOut(workspace: Workspace, entries: readonly LibEntry[]): string[] {
+  const sources = entries.map(({ source }) => {
+    return source
+  })
+  const problems = [repo.workspace.readme, ...sources].flatMap((file) => {
+    return resolveInWorkspace(workspace, file).problem ?? []
+  })
+  return problems.length ? problems : findStrayLibImports(workspace)
 }

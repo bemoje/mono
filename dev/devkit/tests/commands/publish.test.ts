@@ -22,6 +22,7 @@ vi.mock('fs-extra', () => {
       existsSync: vi.fn(),
       readJsonSync: vi.fn(),
       ensureDirSync: vi.fn(),
+      lstatSync: vi.fn(),
       mkdtempSync: () => {
         return '/tmp/npm-publish-x'
       },

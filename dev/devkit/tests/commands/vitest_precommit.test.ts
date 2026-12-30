@@ -13,6 +13,7 @@ import { importGraphOfRepo } from '../../src/lib/test/importGraphOfRepo'
 import { it } from 'vitest'
 import { runNpmBin } from '@bemoje/run/runNpmBin'
 import { testFilesOfRepo } from '../../src/lib/test/testFilesOfRepo'
+import upath from 'upath'
 import { vi } from 'vitest'
 import { vitestPrecommitAction } from '../../src/commands/vitest_precommit'
 
@@ -32,7 +33,7 @@ vi.mock('../../src/lib/test/testFilesOfRepo', () => {
   return { testFilesOfRepo: vi.fn() }
 })
 vi.mock('fs-extra', () => {
-  return { default: { existsSync: vi.fn(), remove: vi.fn() } }
+  return { default: { existsSync: vi.fn(), lstatSync: vi.fn(), remove: vi.fn() } }
 })
 
 const REPORT_FILE = `.cache/vitest/report-${process.pid}.json`
@@ -157,7 +158,7 @@ describe(vitestPrecommitAction.name, () => {
     })
     await vitestPrecommitAction(ctxOf())
     expect(checkTestsRan).toHaveBeenCalledWith(REPORT_FILE, ['a.test.ts'])
-    expect(fs.remove).toHaveBeenCalledWith(REPORT_FILE)
+    expect(fs.remove).toHaveBeenCalledWith(upath.resolve(REPORT_FILE))
   })
 
   it('should fail, printing nothing, when the check finds a test that did not run', async () => {
@@ -167,7 +168,7 @@ describe(vitestPrecommitAction.name, () => {
     vi.mocked(checkTestsRan).mockRejectedValue(notRun)
     await expect(vitestPrecommitAction(ctxOf())).rejects.toBe(notRun)
     expect(written).not.toHaveBeenCalled()
-    expect(fs.remove).toHaveBeenCalledWith(REPORT_FILE)
+    expect(fs.remove).toHaveBeenCalledWith(upath.resolve(REPORT_FILE))
   })
 
   it('should not check a run that failed, and take the report away', async () => {
@@ -176,7 +177,7 @@ describe(vitestPrecommitAction.name, () => {
     vi.mocked(runNpmBin).mockRejectedValue(failedRun('FAIL'))
     await expect(vitestPrecommitAction(ctxOf())).rejects.toBeInstanceOf(ExecaError)
     expect(checkTestsRan).not.toHaveBeenCalled()
-    expect(fs.remove).toHaveBeenCalledWith(REPORT_FILE)
+    expect(fs.remove).toHaveBeenCalledWith(upath.resolve(REPORT_FILE))
   })
 
   it('should pass on an error that is not a failed run, printing nothing', async () => {

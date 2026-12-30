@@ -5,13 +5,16 @@ import type { RunContextOf } from '@bemoje/cli/RunContextOf'
 import { describeFailedRun } from '../repo/run/describeFailedRun'
 import fs from 'fs'
 import { getPackageManager } from '../repo/packages/getPackageManager'
+import { getRepoRootDirpath } from '../repo/workspaces/getRepoRootDirpath'
 import { listCleanInstallPaths } from '../lib/dependencies/listCleanInstallPaths'
+import { resolveRemovable } from '../repo/files/resolveRemovable'
 import { runProgramCallOnTerminal } from '../repo/run/runProgramCallOnTerminal'
 
 /**
  * Removes what a clean install removes, then clears the cache of the package manager of the repo and installs
  * everything again. It lists what it will remove and asks first, unless told yes; on a dry run it only lists.
  *
+ * @throws When one of them is a link or behind one: it removes nothing.
  * @throws When it has to ask and stdin is no terminal: it removes nothing.
  * @throws When the package manager fails to clear its cache or to install.
  */
@@ -21,6 +24,10 @@ export async function clearNodeModulesAction({
 }: RunContextOf<DevkitCommands['clear-node-modules']>): Promise<void> {
   const packageManager = getPackageManager()
   const paths = await listCleanInstallPaths(packageManager)
+  const root = getRepoRootDirpath()
+  const removable = paths.map((path) => {
+    return resolveRemovable(root, path)
+  })
 
   log.info('Deleting:')
   paths.forEach((p, i) => {
@@ -40,8 +47,8 @@ export async function clearNodeModulesAction({
     }
   }
 
-  for (const p of paths) {
-    fs.rmSync(p, { recursive: true, force: true })
+  for (const path of removable) {
+    fs.rmSync(path, { recursive: true, force: true })
   }
 
   for (const [doing, call] of [

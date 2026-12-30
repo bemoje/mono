@@ -16,7 +16,7 @@ import { runExamplesAction } from '../../src/commands/run-examples'
 import { vi } from 'vitest'
 
 vi.mock('fs-extra', () => {
-  return { default: { remove: vi.fn() } }
+  return { default: { lstatSync: vi.fn(), remove: vi.fn() } }
 })
 vi.mock('../../src/repo/workspaces/getRepoRootDirpath', () => {
   return {

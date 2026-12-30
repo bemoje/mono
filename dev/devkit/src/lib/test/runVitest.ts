@@ -3,6 +3,7 @@ import { checkTestsRan } from './checkTestsRan'
 import colors from 'ansi-colors'
 import fs from 'fs-extra'
 import repo from '../../../../../repo.config.ts'
+import { resolveRemovable } from '../../repo/files/resolveRemovable'
 import { runNpmBin } from '@bemoje/run/runNpmBin'
 import { toError } from '@bemoje/fn/toError'
 
@@ -26,6 +27,7 @@ export async function runVitest(
     return
   }
   const reportFile = `${repo.paths.caches.vitest}/report-${process.pid}.json`
+  const removable = resolveRemovable(process.cwd(), reportFile)
   const reportArgs = [...args, '--reporter=json', `--outputFile.json=${reportFile}`]
   try {
     if (run.isHeld) {
@@ -40,6 +42,6 @@ export async function runVitest(
     }
     throw toError(error)
   } finally {
-    await fs.remove(reportFile)
+    await fs.remove(removable)
   }
 }

@@ -32,7 +32,7 @@ vi.mock('../../src/lib/test/testFilesOfRepo', () => {
   return { testFilesOfRepo: vi.fn() }
 })
 vi.mock('fs-extra', () => {
-  return { default: { existsSync: vi.fn(), remove: vi.fn() } }
+  return { default: { existsSync: vi.fn(), lstatSync: vi.fn(), remove: vi.fn() } }
 })
 
 const REPORT_FILE = `.cache/vitest/report-${process.pid}.json`

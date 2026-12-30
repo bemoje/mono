@@ -1,6 +1,6 @@
 import repo from '../../../../../repo.config.ts'
 import fs from 'fs-extra'
-import upath from 'upath'
+import { resolveRemovable } from '../../repo/files/resolveRemovable'
 
 /**
  * Runs a build with a tsconfig of its own: a file in the workspace's folder that extends the workspace's own compiler
@@ -13,7 +13,7 @@ export async function withBuildTsconfig<T>(
   /** Given the path of the tsconfig. */
   build: (tsconfig: string) => Promise<T>
 ): Promise<T> {
-  const tsconfig = upath.join(wsDirpath, 'tsconfig.build.temp.json')
+  const tsconfig = resolveRemovable(wsDirpath, 'tsconfig.build.temp.json')
   fs.outputJsonSync(tsconfig, { extends: `./${repo.workspace.tsconfig}`, compilerOptions })
   try {
     return await build(tsconfig)

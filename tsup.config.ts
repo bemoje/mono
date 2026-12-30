@@ -1,4 +1,5 @@
 import type { Options } from 'tsup'
+import { createBundleGuardPlugin } from './dev/devkit/src/lib/build/createBundleGuardPlugin.ts'
 import { createLibEntryPlugin } from './dev/devkit/src/repo/exports/createLibEntryPlugin.ts'
 import path from 'node:path'
 import repo from './repo.config.ts'
@@ -21,7 +22,8 @@ const base: Options = {
   format: ['esm'],
   outDir: path.posix.join(repo.workspace.build, path.posix.dirname(repo.libBuild.code)),
   removeNodeProtocol: false,
-  esbuildPlugins: [createLibEntryPlugin()],
+  // `dk build` runs tsup in the lib's folder, the only one it bundles from
+  esbuildPlugins: [createLibEntryPlugin(), createBundleGuardPlugin([{ dirpath: process.cwd() }])],
 }
 
 export default base

@@ -7,10 +7,11 @@ import fs from 'fs-extra'
 import { it } from 'vitest'
 import { runExample } from '../../../src/lib/examples/runExample'
 import { runFile } from '@bemoje/run/runFile'
+import upath from 'upath'
 import { vi } from 'vitest'
 
 vi.mock('fs-extra', () => {
-  return { default: { outputFile: vi.fn(), remove: vi.fn() } }
+  return { default: { lstatSync: vi.fn(), outputFile: vi.fn(), remove: vi.fn() } }
 })
 vi.mock('@bemoje/run/runFile')
 vi.mock('../../../src/repo/workspaces/getRepoRootDirpath', () => {
@@ -28,7 +29,7 @@ const EXAMPLE: Example = {
   source: 'libs/x/src/a.ts',
   specifier: '@fix/x/a',
 }
-const PROGRAM = '/repo/.temp/x/a.ts'
+const PROGRAM = upath.resolve('/repo/.temp/x/a.ts')
 
 describe(runExample.name, () => {
   afterEach(() => {

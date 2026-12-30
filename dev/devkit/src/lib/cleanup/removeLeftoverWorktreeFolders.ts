@@ -1,6 +1,7 @@
 import type { FolderRemoval } from './FolderRemoval'
 import { findLeftoverWorktreeFolders } from './findLeftoverWorktreeFolders'
 import fs from 'fs-extra'
+import { resolveRemovable } from '../../repo/files/resolveRemovable'
 import { runProgramSync } from '@bemoje/run/runProgramSync'
 import upath from 'upath'
 import { toError } from '@bemoje/fn/toError'
@@ -25,7 +26,7 @@ export async function removeLeftoverWorktreeFolders(onRemoval: (removal: FolderR
   const { stdout } = runProgramSync('git', ['worktree', 'list', '--porcelain'], { cwd: main })
   const leftovers = findLeftoverWorktreeFolders(folders, String(stdout))
   for (const path of leftovers) {
-    onRemoval(await removeFolder(path))
+    onRemoval(await removeFolder(main, path))
   }
   if (leftovers.length) {
     runProgramSync('git', ['worktree', 'prune'], { cwd: main })
@@ -39,9 +40,9 @@ function findMainCheckout(): string {
   return upath.dirname(upath.toUnix(String(stdout).trim()))
 }
 
-async function removeFolder(path: string): Promise<FolderRemoval> {
+async function removeFolder(main: string, path: string): Promise<FolderRemoval> {
   try {
-    await fs.remove(path)
+    await fs.remove(resolveRemovable(main, path))
     return { path }
   } catch (error) {
     return { path, error: toError(error).message }

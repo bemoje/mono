@@ -1,5 +1,6 @@
 import repo from '../../../../../repo.config.ts'
 import fs from 'fs-extra'
+import { resolveRemovable } from '../../repo/files/resolveRemovable'
 import { runChangesetCli } from '../changeset/runChangesetCli'
 import upath from 'upath'
 
@@ -9,7 +10,10 @@ import upath from 'upath'
  * changeset at all: nothing is pending then.
  */
 export async function getPendingVersionBumps(): Promise<string[] | undefined> {
-  const statusFile = upath.join(repo.paths.cache, `changeset-status.${process.pid}.json`)
+  const statusFile = resolveRemovable(
+    process.cwd(),
+    upath.join(repo.paths.cache, `changeset-status.${process.pid}.json`)
+  )
   fs.ensureDirSync(upath.dirname(statusFile))
   const { failed, all } = await runChangesetCli(['status', `--output=${statusFile}`], {
     reject: false,

@@ -31,7 +31,7 @@ export async function cleanupAction({ logger }: RunContextOf<DevkitCommands['cle
     if (error === undefined) {
       logger.log(path, '(deleted)')
     } else {
-      logger.log(path, '(not deleted, in use)', error)
+      logger.log(path, '(not deleted)', error)
     }
   })
   await replaceEmDashesInRepoFiles((file) => {

@@ -4,6 +4,7 @@ import { exampleCodeOf } from './exampleCodeOf'
 import { exampleProgramOf } from './exampleProgramOf'
 import fs from 'fs-extra'
 import { getRepoRootDirpath } from '../../repo/workspaces/getRepoRootDirpath'
+import { resolveRemovable } from '../../repo/files/resolveRemovable'
 import { runFile } from '@bemoje/run/runFile'
 import upath from 'upath'
 
@@ -21,7 +22,7 @@ export async function runExample(example: Example, programsDirpath: string): Pro
   exampleCodeOf(example.text)
   const root = getRepoRootDirpath()
   const lib = example.file.split('/')[1]!
-  const program = upath.join(root, programsDirpath, lib, `${example.name}.ts`)
+  const program = resolveRemovable(root, upath.join(programsDirpath, lib, `${example.name}.ts`))
   await fs.outputFile(program, exampleProgramOf(example.text, example.specifier))
   const run = await runFile(program, [], { cwd: root, all: true, reject: false, timeout: TIMEOUT_MS })
   if (run.failed) {

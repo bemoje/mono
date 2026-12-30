@@ -20,7 +20,7 @@ vi.mock('../../src/lib/test/checkTestsRan', () => {
   return { checkTestsRan: vi.fn() }
 })
 vi.mock('fs-extra', () => {
-  return { default: { existsSync: vi.fn(), remove: vi.fn() } }
+  return { default: { existsSync: vi.fn(), lstatSync: vi.fn(), remove: vi.fn() } }
 })
 
 const SELECTED = [

@@ -1,4 +1,5 @@
 import repo from '../../../../../repo.config.ts'
+import { findLinkInPath } from '../../repo/files/findLinkInPath'
 import fs from 'fs-extra'
 import { getRepoRootDirpath } from '../../repo/workspaces/getRepoRootDirpath'
 import { getWorkspaces } from '../../repo/workspaces/getWorkspaces'
@@ -7,7 +8,8 @@ import upath from 'upath'
 
 /**
  * The empty files (0 bytes) in the folders of the workspaces, as paths from the repo root, sorted. What is installed
- * or built is left out: node_modules and dist. So is a folder that is a git repo of its own.
+ * or built is left out: node_modules and dist. So is a folder that is a git repo of its own, and what a
+ * link leads to.
  */
 export function getEmptyWorkspaceFiles(): string[] {
   const root = getRepoRootDirpath()
@@ -28,7 +30,7 @@ export function getEmptyWorkspaceFiles(): string[] {
       return upath.relative(root, entry.fullpath())
     })
     .filter((file) => {
-      return !isInNestedRepo(root, file)
+      return !isInNestedRepo(root, file) && !findLinkInPath(root, file)
     })
     .sort()
 }

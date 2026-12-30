@@ -9,6 +9,7 @@ import { getExamplesDependentOnChangesSinceBaseCommit } from '../lib/examples/ge
 import { getRepoRootDirpath } from '../repo/workspaces/getRepoRootDirpath'
 import { linkExample } from '../lib/examples/linkExample'
 import { readExample } from '../lib/examples/readExample'
+import { resolveRemovable } from '../repo/files/resolveRemovable'
 import { runExample } from '../lib/examples/runExample'
 import { toError } from '@bemoje/fn/toError'
 
@@ -36,7 +37,7 @@ export async function runExamplesAction({
     throw new CheckFailedError(`No example file matches: ${globs.join(' ') || 'the repo has none'}`)
   }
 
-  await fs.remove(PROGRAMS_DIRPATH)
+  await fs.remove(resolveRemovable(getRepoRootDirpath(), PROGRAMS_DIRPATH))
   const failed: string[] = []
   const linkAndRun = async (file: string) => {
     try {

@@ -10,12 +10,14 @@ import { clearForBuild } from './clearForBuild'
 import colors from 'ansi-colors'
 import { copyIntoBuild } from './copyIntoBuild'
 import { createAppPublishedPackageJson } from './createAppPublishedPackageJson'
+import { createBundleGuardPlugin } from './createBundleGuardPlugin'
 import { createBuildRecord } from './createBuildRecord'
 import { finishBuild } from './finishBuild'
 import fs from 'fs-extra'
 import { getAppBundleExternals } from '../../repo/packages/getAppBundleExternals'
 import { getAppBundleImportProblems } from './getAppBundleImportProblems'
 import { getImportedPackageNames } from '../../repo/graph/getImportedPackageNames'
+import { getWorkspaces } from '../../repo/workspaces/getWorkspaces'
 import { listBuiltFiles } from './listBuiltFiles'
 import { resolveInWorkspace } from './resolveInWorkspace'
 import { runFile } from '@bemoje/run/runFile'
@@ -138,6 +140,13 @@ export async function buildApp(
       // A name here is bundled even where tsup would leave it out (it leaves
       // out dependencies and peer dependencies)
       noExternal,
+      esbuildPlugins: [
+        createBundleGuardPlugin(
+          getWorkspaces().map(({ name, path }) => {
+            return { name, dirpath: workspace.absolute(path) }
+          })
+        ),
+      ],
       banner: { js: '#!/usr/bin/env node' },
       // Writes a source map next to the bundle, with the source it maps to
       // inside it

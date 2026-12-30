@@ -4,6 +4,7 @@ import { beforeEach } from 'vitest'
 import { buildLib } from '../../../src/lib/build/buildLib'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import { findStrayLibImports } from '../../../src/lib/build/findStrayLibImports'
 import fs from 'fs-extra'
 import { it } from 'vitest'
 import { runNpmBin } from '@bemoje/run/runNpmBin'
@@ -37,6 +38,13 @@ vi.mock('@bemoje/run/runNpmBin', () => {
   }
 })
 vi.mock('../../../src/lib/build/findWorkspaceDependencyCycle')
+vi.mock('../../../src/lib/build/findStrayLibImports', () => {
+  return {
+    findStrayLibImports: vi.fn(() => {
+      return []
+    }),
+  }
+})
 vi.mock('../../../src/lib/build/createBuildRecord')
 vi.mock('../../../src/lib/build/skipUnneededBuild')
 vi.mock('../../../src/lib/build/clearForBuild', () => {
@@ -124,6 +132,13 @@ describe('the files that the build of a lib reads', () => {
     expect(await build({ './x': './../b/src/x.ts' })).toEqual({ status: 'failed' })
     links.set('/nowhere/libs/a/src/index.ts', '/nowhere/secret.ts')
     expect(await build()).toEqual({ status: 'failed' })
+    expect(runNpmBin).not.toHaveBeenCalled()
+  })
+
+  it('should fail before tsup for an import that leads out of the folder of the lib', async () => {
+    vi.mocked(findStrayLibImports).mockReturnValueOnce(['x imports y'])
+    expect(await build()).toEqual({ status: 'failed' })
+    expect(log.error).toHaveBeenCalledWith(expect.stringContaining('x imports y'))
     expect(runNpmBin).not.toHaveBeenCalled()
   })
 })

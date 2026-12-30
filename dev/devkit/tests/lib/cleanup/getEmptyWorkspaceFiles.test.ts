@@ -22,7 +22,7 @@ vi.mock('../../../src/repo/workspaces/getWorkspaces', () => {
 vi.mock('glob', () => {
   return {
     globSync: () => {
-      return ['empty.ts', 'src/empty.ts', 'src/.git/FETCH_HEAD'].map((file) => {
+      return ['empty.ts', 'src/empty.ts', 'src/.git/FETCH_HEAD', 'linked/empty.ts'].map((file) => {
         return {
           size: 0,
           isFile: () => {
@@ -42,12 +42,19 @@ vi.mock('fs-extra', () => {
       existsSync: (path: string) => {
         return path === '/repo/dev/playground/src/.git'
       },
+      lstatSync: (path: string) => {
+        return {
+          isSymbolicLink: () => {
+            return path === '/repo/dev/playground/linked'
+          },
+        }
+      },
     },
   }
 })
 
 describe(getEmptyWorkspaceFiles.name, () => {
-  it('should leave out the files of a folder that is a git repo of its own', () => {
+  it('should leave out the files of a folder that is a git repo of its own, and those behind a link', () => {
     expect(getEmptyWorkspaceFiles()).toEqual(['dev/playground/empty.ts'])
   })
 })
