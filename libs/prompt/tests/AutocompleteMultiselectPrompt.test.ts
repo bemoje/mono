@@ -6,6 +6,7 @@ import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { isCancel } from '../src/isCancel'
 import { it } from 'vitest'
+import { settings } from '@clack/core'
 import { stripVTControlCharacters } from 'node:util'
 
 const KEY = {
@@ -19,7 +20,10 @@ const KEY = {
   tab: '\t',
   ctrlA: '\u0001',
   ctrlC: '\u0003',
+  ctrlD: '\u0004',
   ctrlO: '\u000F',
+  ctrlU: '\u0015',
+  escape: '\u001B',
   pageUp: '\u001B[5~',
   pageDown: '\u001B[6~',
 }
@@ -66,11 +70,13 @@ function throwBroken(): never {
 function createPendingValidation() {
   let settle: (issue?: string) => void = () => {}
   let fail: (error: Error) => void = () => {}
+  let runCount = 0
   const validate: AutocompleteMultiselectPromptOptions<string>['validate'] = {
     '~standard': {
       version: 1,
       vendor: 'test',
       validate: () => {
+        runCount++
         return new Promise((resolve, reject) => {
           settle = (issue) => {
             resolve(issue ? { issues: [{ message: issue }] } : { value: undefined })
@@ -82,6 +88,9 @@ function createPendingValidation() {
   }
   return {
     validate,
+    runCount() {
+      return runCount
+    },
     settle(issue?: string) {
       settle(issue)
     },
@@ -596,6 +605,108 @@ describe(AutocompleteMultiselectPrompt.name, () => {
       expect(isCancel(await answer)).toBe(true)
       expect(prompt.state).toBe('cancel')
       expect(written().endsWith(PASTE.off)).toBe(true)
+    })
+  })
+
+  describe('a key while a validation is pending', () => {
+    async function startPending(opts: Partial<AutocompleteMultiselectPromptOptions<string>> = {}) {
+      const pending = createPendingValidation()
+      const open = start({ validate: pending.validate, ...opts })
+      await open.press('a', KEY.enter)
+      return { ...open, pending }
+    }
+
+    describe.each([
+      ['ctrl+c', KEY.ctrlC],
+      ['escape', KEY.escape],
+    ])('%s', (_, key) => {
+      it.each(SETTLEMENTS)('should cancel it at once, and change nothing when it %s', async (_, settle) => {
+        const exitListeners = process.listenerCount('exit')
+        const { input, output, prompt, answer, press, written, screen, pending } = await startPending()
+        await press(key)
+        expect(isCancel(await answer)).toBe(true)
+        expect(prompt.state).toBe('cancel')
+        expect(screen()).toBe('│\n■  Fruits?\n│  a')
+        expect(input.isRaw).toBe(false)
+        expect(input.isPaused()).toBe(true)
+        expect(written().endsWith(`${CURSOR.show}${PASTE.off}`)).toBe(true)
+        expect(input.listenerCount('keypress')).toBe(0)
+        expect(output.listenerCount('resize')).toBe(0)
+        expect(process.listenerCount('exit')).toBe(exitListeners)
+        const before = written()
+        input.isRaw = true
+        settle(pending)
+        await press('')
+        expect(prompt.state).toBe('cancel')
+        expect(written()).toBe(before)
+        expect(input.isRaw).toBe(true)
+      })
+    })
+
+    it('should cancel it on a key that is set to cancel', async () => {
+      settings.aliases.set('q', 'cancel')
+      try {
+        const pending = createPendingValidation()
+        const { answer, press } = start({ validate: pending.validate })
+        await press(KEY.enter, 'q')
+        expect(isCancel(await answer)).toBe(true)
+      } finally {
+        settings.aliases.delete('q')
+      }
+    })
+
+    it('should reject when drawing it as cancelled throws', async () => {
+      const pending = createPendingValidation()
+      let isBroken = false
+      const { prompt, answer, press } = start({ validate: pending.validate })
+      const rejected = expect(answer).rejects.toThrow('broken')
+      await press(KEY.enter)
+      prompt.on('finalize', () => {
+        isBroken = true
+        throwBroken()
+      })
+      await press(KEY.ctrlC)
+      await rejected
+      expect(isBroken).toBe(true)
+    })
+
+    it.each([
+      ['enter', KEY.enter],
+      ['typing', 'x'],
+      ['space', ' '],
+      ['tab', KEY.tab],
+      ['ctrl+a', KEY.ctrlA],
+      ['ctrl+d', KEY.ctrlD],
+      ['ctrl+u', KEY.ctrlU],
+      ['the second key', KEY.ctrlO],
+      ['up', KEY.up],
+      ['down', KEY.down],
+      ['left', KEY.left],
+      ['page up', KEY.pageUp],
+      ['page down', KEY.pageDown],
+      ['a paste', `${PASTE.start}x\u0003\u001B${PASTE.end}`],
+    ])('should do nothing on %s', async (_, key) => {
+      const { input, prompt, answer, press, written, pending } = await startPending({
+        history: ['old'],
+        secondConfirm: { key: 'o', label: 'open' },
+      })
+      const before = written()
+      const selected = prompt.selectedValues
+      await press(key)
+      expect(prompt.state).toBe('validating')
+      expect(prompt.userInput).toBe('a')
+      expect(prompt.selectedValues).toEqual(selected)
+      expect(written()).toBe(before)
+      expect(input.isRaw).toBe(true)
+      expect(input.isPaused()).toBe(false)
+      pending.settle('No')
+      await press('', 'p')
+      expect(prompt.userInput).toBe('ap')
+      await press(KEY.enter)
+      pending.settle()
+      expect(await answer).toEqual(selected)
+      expect(prompt.confirmedWithSecond).toBe(false)
+      expect(pending.runCount()).toBe(2)
     })
   })
 

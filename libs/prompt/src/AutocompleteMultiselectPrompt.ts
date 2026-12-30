@@ -12,6 +12,7 @@ import colors from 'ansi-colors'
 import { getColumns } from '@clack/core'
 import { limitOptions } from '@clack/prompts'
 import { runValidation } from '@clack/core'
+import { settings } from '@clack/core'
 import { stripVTControlCharacters } from 'node:util'
 import { styleText } from 'node:util'
 import { symbol } from '@clack/prompts'
@@ -46,7 +47,8 @@ type ClackHandlers = {
  * submits as enter does may be given, and the prompt tells which of the two did. Page up/down go through what was
  * typed before, as what is typed. What is typed is one line: a line break typed or pasted into it is a space, but
  * a return that nothing follows, which is enter. While open, it has the terminal mark what is pasted (bracketed
- * paste), and takes that as text, with no enter in it.
+ * paste), and takes that as text, with no enter in it. While a validation is pending, only a key that cancels is
+ * read: no listener of the input gets a key then.
  */
 export class AutocompleteMultiselectPrompt<Value> extends AutocompletePrompt<Option<Value>> {
   protected readonly filter: (search: string, option: Option<Value>) => boolean
@@ -225,11 +227,11 @@ export class AutocompleteMultiselectPrompt<Value> extends AutocompletePrompt<Opt
     this.addCtrlAKeypressListener()
     this.addSecondConfirmKeypressListener()
     this.addHistoryKeypressListener()
-    const removeLineBreakSpacer = this.addLineBreakSpacer()
+    const stopFilteringInput = this.filterInput()
     const stopBracketedPaste = this.startBracketedPaste()
     return this.promptUntilThrow().finally(() => {
       stopBracketedPaste()
-      removeLineBreakSpacer()
+      stopFilteringInput()
       this.removeKeypressListeners()
     })
   }
@@ -300,17 +302,38 @@ export class AutocompleteMultiselectPrompt<Value> extends AutocompletePrompt<Opt
     })
   }
 
-  private addLineBreakSpacer(): () => void {
+  private filterInput(): () => void {
     const spaceLineBreaks = createLineBreakSpacer()
     const { input } = this
     const { emit } = input
-    // What came is replaced before the keys are read from it: an input with an
-    // encoding gives strings, which no listener can change for the next one
     input.emit = (event: string | symbol, ...args: unknown[]) => {
+      // Held back from all: readline closes on ctrl+c and ctrl+d, and keeps
+      // what is typed, to show it after an error
+      if (event === 'keypress' && this.state === 'validating') {
+        this.failOnThrow(() => {
+          this.cancelOnCancelKey(args[0] as string | undefined, args[1] as Key)
+        })
+        return true
+      }
+      // What came is replaced before the keys are read from it: an input with
+      // an encoding gives strings, which no listener can change for another
       return emit.call(input, event, ...(event === 'data' ? [spaceLineBreaks(args[0] as Buffer | string)] : args))
     }
     return () => {
       input.emit = emit
+    }
+  }
+
+  // As clack cancels on a key, which it does not do while validating
+  private cancelOnCancelKey(char: string | undefined, key: Key): void {
+    const isCancelKey = [char, key.name, key.sequence].some((pressed) => {
+      return pressed !== undefined && settings.aliases.get(pressed) === 'cancel'
+    })
+    if (isCancelKey) {
+      this.state = 'cancel'
+      this.emit('finalize')
+      ;(this as unknown as ClackHandlers).render()
+      this.close()
     }
   }
 
