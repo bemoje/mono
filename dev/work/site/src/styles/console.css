@@ -1389,6 +1389,11 @@ div.gh .when {
   height: 24px;
 }
 
+/* Breaks anywhere, so that the other columns keep their room */
+.g.data td.long {
+  overflow-wrap: anywhere;
+}
+
 .sort {
   padding: 0;
   font: inherit;

@@ -80,9 +80,8 @@ function realFileInRepo(checkout: string, file: string): string {
 // `@bemoje/tags` cannot read one
 function requireTagQuery(query: string): string[] {
   const words = query.split(/\s+/)
-  const { problems } = parseTagQuery(words)
-  if (problems.length || CONTROL_CHARACTERS.test(words.join(''))) {
-    throw new Error(`the tag query cannot be read. ${problems.join(' ')}`.trim())
+  if (parseTagQuery(words).problems.length || CONTROL_CHARACTERS.test(words.join(''))) {
+    throw new Error(`the tag query cannot be read: ${JSON.stringify(query)} has a part that names no tag`)
   }
   return words
 }

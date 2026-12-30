@@ -3,6 +3,7 @@ import FilterField from './FilterField.vue'
 import type { ReportRow } from '../../../src/server/siteReports'
 import { cellText } from '../utils/reportTable'
 import { computed } from 'vue'
+import { hasLongWord } from '../utils/reportTable'
 import { rowsInView } from '../utils/reportTable'
 import { setTableWords } from '../stores/reportContent'
 import { sortByColumn } from '../stores/reportContent'
@@ -59,7 +60,9 @@ function sortStateOf(column: string): 'ascending' | 'descending' | undefined {
       </thead>
       <tbody>
         <tr v-for="(row, at) in shown" :key="at">
-          <td v-for="column in columns" :key="column">{{ cellText(row[column]) }}</td>
+          <td v-for="column in columns" :key="column" :class="{ long: hasLongWord(row[column]) }">
+            {{ cellText(row[column]) }}
+          </td>
         </tr>
       </tbody>
     </table>

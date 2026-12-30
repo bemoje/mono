@@ -19,6 +19,11 @@ export function cellText(value: Cell): string {
   return String(value ?? '')
 }
 
+/** Whether a cell holds a word that no line holds, as a long list in braces. */
+export function hasLongWord(value: Cell): boolean {
+  return /\S{80}/.test(cellText(value))
+}
+
 /** The rows that hold the words in one of their columns, in the order of the sort, as given without one. */
 export function rowsInView(
   rows: readonly ReportRow[],
