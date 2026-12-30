@@ -161,6 +161,8 @@ const tags = {
   playground: `${root.playground}/**`,
   /** Can be deleted at any time with no harm, and is never in git. */
   temp: `**/*.${extnamePrefixes.temp}.*`,
+  /** Held to no rule of wording: the history of releases, and the notes that become it. */
+  wordingExempt: [`**/${workspace.changelog}`, `${root.changesets}/*.md`],
 } as const
 type Tag = keyof typeof tags
 
