@@ -20,9 +20,9 @@ export async function getConfigProblems(): Promise<ConfigProblem[]> {
     ...problems,
     ...tagProblems(tags.tags).map(({ tag, message }) => {
       return {
-        file: repo.paths.repoConfig,
+        file: repo.root.repoConfig,
         key: `tags.${tag}`,
-        message: `${repo.paths.repoConfig}: tags.${tag}: ${message}`,
+        message: `${repo.root.repoConfig}: tags.${tag}: ${message}`,
       }
     }),
     ...getCopiedNameProblems(tags.tags),

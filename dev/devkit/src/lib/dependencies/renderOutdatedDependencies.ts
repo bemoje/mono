@@ -1,3 +1,4 @@
+import repo from '../../../../../repo.config.ts'
 import type { OutdatedDependencies } from './OutdatedDependencies'
 import type { OutdatedDependency } from './OutdatedDependency'
 
@@ -34,7 +35,7 @@ const GROUPS: readonly Group[] = [
     },
   },
   {
-    title: 'Beyond the range: raising it rewrites a package.json.',
+    title: `Beyond the range: raising it rewrites a ${repo.workspace.packageJson}.`,
     header: BEYOND_HEADER,
     isListed: (dependency) => {
       return dependency.isBeyondRange

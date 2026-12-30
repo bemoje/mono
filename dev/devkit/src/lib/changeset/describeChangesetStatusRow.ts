@@ -1,3 +1,4 @@
+import repo from '../../../../../repo.config.ts'
 import type { ChangesetStatusRow } from './ChangesetStatusRow'
 
 /** The line of a workspace in the table of `changeset status`: its name, version and verdict, and why. */
@@ -39,7 +40,7 @@ function detailOf(row: ChangesetStatusRow): string {
         countFiles('own src', ownSrc),
         countFiles('own examples', ownExamples),
         ownFiles.length ? `own files: ${ownFiles.join(', ')}` : '',
-        packageFields.length ? `package.json: ${packageFields.join(', ')}` : '',
+        packageFields.length ? `${repo.workspace.packageJson}: ${packageFields.join(', ')}` : '',
         bundled.length
           ? `bundles ${bundled
               .map(({ lib, files, dependencies }) => {

@@ -17,7 +17,7 @@ import { workspacePatternsOf } from './workspacePatternsOf'
  */
 export function getWorkspaceProblems(): ConfigProblem[] {
   const root = getRepoRootDirpath()
-  const file = repo.paths.packageJson
+  const file = repo.root.packageJson
   const patterns = workspacePatternsOf(fs.readJsonSync(upath.join(root, file)) as { workspaces?: unknown })
   const rootPatterns = patterns
     .filter((pattern) => {

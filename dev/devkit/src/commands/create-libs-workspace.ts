@@ -1,3 +1,4 @@
+import repo from '../../../../repo.config.ts'
 import type { DevkitCommands } from '../lib/DevkitCommands'
 import type { RunContextOf } from '@bemoje/cli/RunContextOf'
 import { getPackageManager } from '../repo/packages/getPackageManager'
@@ -26,7 +27,7 @@ export async function createLibsWorkspaceAction({
     }
   }
   logger.info(
-    `${name} is private: it is not built and not published. To publish it, take "private" out of its package.json.`
+    `${name} is private: it is not built and not published. To publish it, take "private" out of its ${repo.workspace.packageJson}.`
   )
 
   // The new lib is a workspace of the repo once it is installed: one install of

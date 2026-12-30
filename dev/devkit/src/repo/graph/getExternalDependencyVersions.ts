@@ -28,7 +28,7 @@ export function getExternalDependencyVersions(modules: GraphModule[]): Record<st
     // An external dependency is resolved to a file in node_modules: the package
     // is in the same one
     const [installedFor] = splitNodeModulesPath(resolved)!
-    const packageDir = upath.join(root, installedFor, repo.paths.nodeModules, name)
+    const packageDir = upath.join(root, installedFor, repo.root.nodeModules, name)
     const pkg = readPackageJson(packageDir)
     versions[name] = toCaretRange(pkg?.version)
 
@@ -36,7 +36,7 @@ export function getExternalDependencyVersions(modules: GraphModule[]): Record<st
     const typesPkg =
       isTypesPackageName(name) || hasOwnTypes(packageDir, pkg)
         ? undefined
-        : readPackageJson(upath.join(root, repo.paths.nodeModules, typesName))
+        : readPackageJson(upath.join(root, repo.root.nodeModules, typesName))
     if (typesPkg) {
       versions[typesName] = toCaretRange(typesPkg.version)
     }

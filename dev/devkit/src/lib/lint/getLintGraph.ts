@@ -13,10 +13,6 @@ import { listRepoFiles } from '../../repo/files/listRepoFiles'
 import repo from '../../../../../repo.config.ts'
 import upath from 'upath'
 
-// What yarn writes of what it installed: it changes with node_modules, also
-// where the lockfile does not
-const INSTALL_STATE = `${repo.paths.nodeModules}/.yarn-state.yml`
-
 // A declaration that TypeScript gives every file: of the global scope, or of a
 // module that others import
 const AMBIENT_DECLARATION = /^\s*(?:export\s+)?declare\s+(?:global|module)\b/m
@@ -38,19 +34,21 @@ export async function getLintGraph(
   cached: LintImports | undefined
 ): Promise<LintGraph> {
   const repoFiles = listRepoFiles()
-  const index = indexTags(getRepoTags(repo).tags, repoFiles)
+  const index = indexTags(getRepoTags().tags, repoFiles)
   const files = filesTagged(index, ...repo.tools.eslint.files)
   const tsconfigs = filesTagged(index, 'tsconfig')
-  const resolving = [...filesTagged(index, 'packageJson'), ...tsconfigs, INSTALL_STATE]
+  // The install state changes with node_modules, also where the lockfile does
+  // not
+  const resolving = [...filesTagged(index, 'packageJson'), ...tsconfigs, repo.root.installState]
   return {
     files,
     ...(await getLintImports({ files, repoFiles, resolving }, hashOf, cached)),
     global: [
-      repo.paths.eslintConfig,
+      repo.root.eslintConfig,
       ...tsconfigs,
-      repo.paths.lockfile,
-      repo.paths.gitignore,
-      INSTALL_STATE,
+      repo.root.lockfile,
+      repo.root.gitignore,
+      repo.root.installState,
       upath.relative(getRepoRootDirpath(), fileURLToPath(new URL('./eslintWorker.ts', import.meta.url))),
       ...ambientFiles(index),
     ],

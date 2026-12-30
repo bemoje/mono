@@ -23,14 +23,14 @@ export function renderFilesOfNewLib(dirname: string): { name: string; files: [st
     packageJson: { name },
   })
   const indexTsPath = upath.join(lib.srcDir, repo.workspace.entry.lib)
-  const tsconfigPathsJson = fs.readJsonSync(repo.paths.tsconfigPaths)
+  const tsconfigPathsJson = fs.readJsonSync(repo.root.tsconfigPaths)
   tsconfigPathsJson.compilerOptions.paths[name] = [`./${indexTsPath}`]
   return {
     name,
     files: [
-      [repo.paths.tsconfigPaths, renderJson(tsconfigPathsJson)],
+      [repo.root.tsconfigPaths, renderJson(tsconfigPathsJson)],
       [upath.join(lib.path, repo.workspace.tsupConfig), renderTsupConfigOfNewLib()],
-      [lib.packageJsonPath, renderPackageJsonOfNewLib(name, fs.readJsonSync(repo.paths.packageJson))],
+      [lib.packageJsonPath, renderPackageJsonOfNewLib(name, fs.readJsonSync(repo.root.packageJson))],
       [upath.join(lib.path, repo.workspace.readme), renderReadmeOfNewLib(name)],
       [upath.join(lib.path, repo.workspace.tsconfig), renderTsconfigJsonOfNewLib()],
       [indexTsPath, renderIndexTsOfNewLib()],

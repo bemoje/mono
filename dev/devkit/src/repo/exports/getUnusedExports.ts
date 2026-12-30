@@ -34,7 +34,7 @@ export async function getUnusedExports(
   workspaces: readonly Workspace[] = getUnusedExportsWorkspaces()
 ): Promise<UnusedExports[]> {
   const graph = withUrlLoads(await getDependencyGraphFull({ includeExamples: true }))
-  const index = indexTags(getRepoTags(repo).tags, graph.modules.keys())
+  const index = indexTags(getRepoTags().tags, graph.modules.keys())
   const importsOf = new Map<string, ReturnType<typeof getFileImports>>()
   return findUnusedExports({
     graph,
@@ -98,7 +98,7 @@ function getExportFiles(lib: Workspace): ExportFile[] {
 function readScripts(root: string): string[] {
   return listRepoFiles()
     .filter((file) => {
-      return file.startsWith(`${repo.paths.scripts}/`)
+      return file.startsWith(`${repo.root.scripts}/`)
     })
     .map((file) => {
       return fs.readFileSync(upath.join(root, file), 'utf8')

@@ -2,6 +2,7 @@ import type { Gate } from '../events/writtenEvent'
 import type { IsAlive } from '../gates/gateRuns'
 import type { RunGit } from '../git/runGit'
 import { GATES } from '../events/writtenEvent'
+import { WORK_APP_FOLDERS } from '@bemoje/devkit/src/repo/config/WORK_APP_FOLDERS'
 import { findMainCheckout } from '../git/mainCheckout'
 import { isProcessAlive } from '../gates/processAlive'
 import os from 'node:os'
@@ -117,7 +118,11 @@ async function runScript(
   run: { readonly flags: readonly string[]; readonly checkout: string; readonly saveEnd: SaveEnd },
   how: GateHow
 ): Promise<ScriptEnd> {
-  const script = how.start(path.join(run.checkout, 'scripts', `${gate}.sh`), run.flags, run.checkout)
+  const script = how.start(
+    path.join(run.checkout, WORK_APP_FOLDERS.scripts, `${gate}.sh`),
+    run.flags,
+    run.checkout
+  )
   const stopListening = how.listen((signal) => {
     run.saveEnd({})
     if (signal !== 'SIGINT') {

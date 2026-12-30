@@ -26,7 +26,7 @@ export async function runVitest(
     await runNpmBin('vitest', args, { stdio: 'inherit' })
     return
   }
-  const reportFile = `${repo.paths.caches.vitest}/report-${process.pid}.json`
+  const reportFile = `${repo.root.caches.vitest}/report-${process.pid}.json`
   const removable = resolveRemovable(process.cwd(), reportFile)
   const reportArgs = [...args, '--reporter=json', `--outputFile.json=${reportFile}`]
   try {

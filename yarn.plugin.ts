@@ -1,12 +1,14 @@
 import fs from 'node:fs'
 import path from 'node:path'
+import repo from './repo.config.ts'
 
 // Yarn loads this file itself, on every command and before anything is
-// installed: only erasable TypeScript, and only what node has.
+// installed: only erasable TypeScript, and only what node has or what imports
+// nothing itself.
 
 // What an install writes, or empties first
-const WRITTEN_IN_ROOT = ['node_modules', '.yarn', 'yarn.lock']
-const WRITTEN_IN_WORKSPACE = ['node_modules', 'package.json']
+const WRITTEN_IN_ROOT = [repo.root.nodeModules, repo.root.yarnFolder, repo.root.lockfile]
+const WRITTEN_IN_WORKSPACE = [repo.root.nodeModules, repo.workspace.packageJson]
 
 type Project = { cwd: string; workspaces: readonly { cwd: string }[] }
 type Report = { reportError: (code: number, message: string) => void }

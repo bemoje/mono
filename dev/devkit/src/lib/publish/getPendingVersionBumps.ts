@@ -13,9 +13,9 @@ import upath from 'upath'
 export async function getPendingVersionBumps(): Promise<string[] | undefined> {
   const statusFile = resolveRemovable(
     process.cwd(),
-    upath.join(repo.paths.cache, `changeset-status.${process.pid}.json`)
+    upath.join(repo.root.cache, `changeset-status.${process.pid}.json`)
   )
-  fs.ensureDirSync(resolveWritable(process.cwd(), repo.paths.cache))
+  fs.ensureDirSync(resolveWritable(process.cwd(), repo.root.cache))
   const { failed, all } = await runChangesetCli(['status', `--output=${statusFile}`], {
     reject: false,
     all: true,

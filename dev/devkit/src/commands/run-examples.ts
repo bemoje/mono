@@ -9,11 +9,11 @@ import { getExamplesDependentOnChangesSinceBaseCommit } from '../lib/examples/ge
 import { getRepoRootDirpath } from '../repo/workspaces/getRepoRootDirpath'
 import { linkExample } from '../lib/examples/linkExample'
 import { readExample } from '../lib/examples/readExample'
+import repo from '../../../../repo.config.ts'
 import { resolveRemovable } from '../repo/files/resolveRemovable'
 import { runExample } from '../lib/examples/runExample'
 import { toError } from '@bemoje/fn/toError'
 
-const PROGRAMS_DIRPATH = '.temp/run-examples'
 const CONCURRENT_EXAMPLES = 15
 
 /**
@@ -37,7 +37,7 @@ export async function runExamplesAction({
     throw new CheckFailedError(`No example file matches: ${globs.join(' ') || 'the repo has none'}`)
   }
 
-  await fs.remove(resolveRemovable(getRepoRootDirpath(), PROGRAMS_DIRPATH))
+  await fs.remove(resolveRemovable(getRepoRootDirpath(), repo.root.exampleRuns))
   const failed: string[] = []
   const linkAndRun = async (file: string) => {
     try {
@@ -45,7 +45,7 @@ export async function runExamplesAction({
       if (await linkExample(example)) {
         logger.log(`${example.source}: linked to its example`)
       }
-      const printed = await runExample(example, PROGRAMS_DIRPATH)
+      const printed = await runExample(example, repo.root.exampleRuns)
       logger.log(`✅ ${file}`)
       if (opts.verbose && printed) {
         logger.log(printed)

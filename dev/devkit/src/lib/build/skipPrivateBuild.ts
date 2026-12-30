@@ -1,3 +1,4 @@
+import repo from '../../../../../repo.config.ts'
 import type { BuildOutcome } from './BuildOutcome'
 import type { Workspace } from '../../repo/workspaces/Workspace'
 import type { WorkspaceLog } from '../WorkspaceLog'
@@ -14,7 +15,7 @@ export function skipPrivateBuild(workspace: Workspace, log: WorkspaceLog): Build
     return undefined
   }
   log.log(
-    `${workspace.name} is private: it is not published, so it is not built. To publish it, take "private" out of its package.json.`
+    `${workspace.name} is private: it is not published, so it is not built. To publish it, take "private" out of its ${repo.workspace.packageJson}.`
   )
   return { status: 'skipped', reason: 'private' }
 }

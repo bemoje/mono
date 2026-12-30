@@ -1,6 +1,7 @@
 import type { RunContext } from '@bemoje/cli/RunContext'
 import { choosePathsForToolCommandLine } from './choosePathsForToolCommandLine'
 import fs from 'fs-extra'
+import repo from '../../../../../repo.config.ts'
 import { runVitest } from './runVitest'
 
 // The run of a gate: what the changes are since, and whether it is debugged
@@ -35,9 +36,10 @@ export async function runSelectedTests(
   if (chosen) {
     await runVitest(
       [
-        '--config=vitest.config.ts',
+        `--config=${repo.root.vitestConfig}`,
         `--reporter=agent`,
-        ...'--cache --fs-module-cache --fs-module-cache-path .cache/vitest/modules'.split(' '),
+        ...'--cache --fs-module-cache --fs-module-cache-path'.split(' '),
+        `${repo.root.caches.vitest}/modules`,
         '--run',
         ...chosen.paths,
       ],

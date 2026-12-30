@@ -10,8 +10,8 @@ export function getBuildSharedInputs(): string[] {
   return [
     ...getBuildCommandFiles(),
     ...getBuildRootConfigs(),
-    repo.paths.packageJson,
-    repo.paths.lockfile,
-    repo.paths.yarnrc,
+    repo.root.packageJson,
+    repo.root.lockfile,
+    repo.root.yarnrc,
   ]
 }

@@ -8,6 +8,9 @@ describe('repo.config.ts', () => {
     const filesOf = (query: RepoConfig<'a'>['tools']['eslint']['files']) => {
       return query
     }
+    const vitestFilesOf = (query: RepoConfig<'a'>['tools']['vitest']['files']) => {
+      return query
+    }
     const configuredByOf = (names: RepoConfig<'a'>['tools']['vitest']['configuredBy']) => {
       return names
     }
@@ -16,6 +19,12 @@ describe('repo.config.ts', () => {
       expect(filesOf(['a', '!ignored'])).toEqual(['a', '!ignored'])
       // @ts-expect-error nope is declared by no tag, and devkit provides none of that name
       expect(filesOf(['nope'])).toEqual(['nope'])
+    })
+
+    it('should fail to typecheck in the files of vitest, and not for a tag it declares or one that devkit provides', () => {
+      expect(vitestFilesOf(['a', '!ignored'])).toEqual(['a', '!ignored'])
+      // @ts-expect-error nope is declared by no tag, and devkit provides none of that name
+      expect(vitestFilesOf(['nope'])).toEqual(['nope'])
     })
 
     it('should fail to typecheck in configuredBy, and not for a tag it declares or one that devkit provides', () => {

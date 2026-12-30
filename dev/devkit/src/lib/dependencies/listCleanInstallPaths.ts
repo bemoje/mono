@@ -13,18 +13,18 @@ export async function listCleanInstallPaths(packageManager: Pick<PackageManager,
   const workspaces = getWorkspaces()
   const paths = await glob([
     packageManager.lockfile,
-    repo.paths.nodeModules,
+    repo.root.nodeModules,
     // A package manager puts a package here when a workspace asks for another
     // version of it than the root has
     ...workspaces.map((workspace) => {
-      return upath.join(workspace.path, repo.paths.nodeModules)
+      return upath.join(workspace.path, repo.root.nodeModules)
     }),
-    repo.paths.dist,
+    repo.root.dist,
     // Where a build is made and checked, and left when it failed
     ...workspaces.map((workspace) => {
       return workspace.buildDir
     }),
-    repo.paths.cache,
+    repo.root.cache,
   ])
   return paths
     .map((path) => {

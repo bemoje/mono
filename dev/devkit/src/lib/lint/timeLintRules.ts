@@ -15,6 +15,6 @@ export async function timeLintRules(): Promise<LintTimes> {
 }
 
 function lintedFiles(): string[] {
-  const index = indexTags(getRepoTags(repo).tags, listRepoFiles())
+  const index = indexTags(getRepoTags().tags, listRepoFiles())
   return filesTagged(index, ...repo.tools.eslint.files)
 }

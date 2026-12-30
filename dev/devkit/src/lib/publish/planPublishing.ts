@@ -31,7 +31,7 @@ export async function planPublishing(workspace: Workspace): Promise<PublishPlan>
   const held = getPrivateWorkspaceDependencies(built)
   if (held.length) {
     throw new Error(
-      `${name}@${version} depends on what is private, and so not on npm: ${held.join(', ')}. ${name} could not be installed. Take "private" out of the package.json of each so that it is published too, or take the dependency out.`
+      `${name}@${version} depends on what is private, and so not on npm: ${held.join(', ')}. ${name} could not be installed. Take "private" out of the ${repo.workspace.packageJson} of each so that it is published too, or take the dependency out.`
     )
   }
   return { status: 'publish', name, version }

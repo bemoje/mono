@@ -26,7 +26,7 @@ export async function getReportedTools(): Promise<ReportedTools> {
     prettier: await select(prettier.files, globs.prettier.files),
     typescript: { projects: typescript.projects },
     vitest: {
-      ...(await select(vitest.tests, globs.tests.files)),
+      ...(await select(vitest.files, globs.tests.files)),
       configuredBy: vitest.configuredBy,
       config: await expandGlobs(globs.tests.config, { root }),
       testReads: declaredReads(globs),

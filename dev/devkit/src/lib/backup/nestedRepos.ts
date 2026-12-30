@@ -1,5 +1,6 @@
 import type { NestedRepo } from './NestedRepo'
 import { PLAYGROUND_SRC } from '../../repo/workspaces/PLAYGROUND_SRC'
+import repo from '../../../../../repo.config.ts'
 import { runTsFile } from '../work-app/runTsFile'
 
 /** The nested repos that are backed up. */
@@ -10,12 +11,12 @@ export const nestedRepos: readonly NestedRepo[] = [
     message: 'play',
   },
   {
-    name: '.work',
-    folder: '.work',
+    name: repo.root.works,
+    folder: repo.root.works,
     message: 'work',
     // Git holds a copy of the database: the work app, which owns it, makes it
     prepare: () => {
-      return runTsFile('dev/work/src/main.ts', ['backup-database'])
+      return runTsFile(repo.root.workApp, ['backup-database'])
     },
   },
 ]

@@ -1,3 +1,4 @@
+import repo from '../../../repo.config.ts'
 import { applyColorRule } from './lib/applyColorRule'
 import { checkToolFolders } from './repo/files/checkToolFolders'
 import { cli } from './cli'
@@ -16,7 +17,7 @@ async function main() {
   // the action of an option (--help, --version) needs no repo
   if (!repoRoot && !cli.parseArgv(argv).optionAction) {
     console.error(
-      `devkit works on a monorepo: there is no package.json with "workspaces" in ${process.cwd()} or in a directory above it.`
+      `devkit works on a monorepo: there is no ${repo.root.packageJson} with "workspaces" in ${process.cwd()} or in a directory above it.`
     )
     process.exitCode = 1
     return

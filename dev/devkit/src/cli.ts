@@ -1,3 +1,4 @@
+import repo from '../../../repo.config.ts'
 import { Command } from '@bemoje/cli/Command'
 import type { Options } from '@bemoje/cli/Options'
 import type { SubCommands } from '@bemoje/cli/SubCommands'
@@ -11,7 +12,7 @@ export const cli = new Command('devkit')
   .setSummary(pkg.description)
   .setDescription(
     'It works from the repo root, wherever in the repo it is started.',
-    'Devkit leaves out a setting of a package.json that it does not understand, with a warning, and goes on; `dk platform-check` fails on it.'
+    `Devkit leaves out a setting of a ${repo.workspace.packageJson} that it does not understand, with a warning, and goes on; \`dk platform-check\` fails on it.`
   )
   .setHelpSettings({ recursive: true })
   .addOption('-D, --debug', { description: 'Say when each command starts and how long it took.' })
@@ -41,7 +42,7 @@ export const cli = new Command('devkit')
   .addCommand('cfg | config', (cmd) => {
     return cmd
       .setDescription(
-        'Open repo.config.ts in the editor.', //
+        `Open ${repo.root.repoConfig} in the editor.`, //
         'It holds the config of the repo.'
       )
       .setAction(
@@ -103,7 +104,9 @@ export const cli = new Command('devkit')
 
   .addCommand('cnm | clear-node-modules', (cmd) => {
     return cmd
-      .setSummary('Remove node_modules, lock file, .dist, coverage, .cache, yarn cache. Then installs again.')
+      .setSummary(
+        `Remove ${repo.root.nodeModules}, lock file, ${repo.root.dist}, coverage, ${repo.root.cache}, yarn cache. Then installs again.`
+      )
       .addOption('-d, --dry-run', { description: 'Only list what would be removed.' })
       .addOption('-y, --yes', { description: 'Skip confirmation.' })
       .setAction(
@@ -116,9 +119,9 @@ export const cli = new Command('devkit')
 
   .addCommand('bu | backup', (cmd) => {
     return cmd
-      .setSummary("Commit and push the playground's source and .work/, git repos of their own.")
+      .setSummary(`Commit and push the playground's source and ${repo.root.works}/, git repos of their own.`)
       .setDescription(
-        'The pre-push hook of .githooks/ runs it. It never fails: what keeps the backup from being made is a warning.'
+        `The pre-push hook of ${repo.root.githooks}/ runs it. It never fails: what keeps the backup from being made is a warning.`
       )
       .setAction(
         async (ctx): Promise<void> => {
@@ -145,8 +148,8 @@ export const cli = new Command('devkit')
   .addCommand('msdp | missing-dependencies', (cmd) => {
     return cmd
       .setGroup('Gate')
-      .setSummary('Add each imported package that package.json does not list (yarn add).')
-      .setDescription('In the code of each workspace, against its own package.json.')
+      .setSummary(`Add each imported package that ${repo.workspace.packageJson} does not list (yarn add).`)
+      .setDescription(`In the code of each workspace, against its own ${repo.workspace.packageJson}.`)
       .setAction(
         async (ctx): Promise<void> => {
           return await (await import('./commands/missing-dependencies')).missingDependenciesAction(ctx)
@@ -162,7 +165,7 @@ export const cli = new Command('devkit')
         'Bring every workspace to the highest range of a package that any workspace declares (yarn constraints --fix).'
       )
       .setDescription(
-        'The rules are in yarn.config.ts: the playground follows and never leads, peer ranges are left alone. It says which ranges it changed, and installs after a change. Fails for what it cannot mend. Warns, and does not fail, for a held package (`holds` of repo.config.ts) declared past its bound.'
+        `The rules are in ${repo.root.yarnConfig}: the playground follows and never leads, peer ranges are left alone. It says which ranges it changed, and installs after a change. Fails for what it cannot mend. Warns, and does not fail, for a held package (\`holds\` of ${repo.root.repoConfig}) declared past its bound.`
       )
       .setAction(
         async (ctx): Promise<void> => {
@@ -285,7 +288,7 @@ export const cli = new Command('devkit')
     return cmd
       .setGroup('Gate')
       .setSummary(
-        'Check that the platform-neutral libs reach nothing of node, and that the files that cannot import repo.config.ts agree with it.'
+        `Check that the platform-neutral libs reach nothing of node, and that the files that cannot import ${repo.root.repoConfig} agree with it.`
       )
       .setDescription(
         'Fails on a lib declared neutral (see Platform in the README) that is tied to node. Warns for each lib that declares no platform.',
@@ -361,7 +364,7 @@ export const cli = new Command('devkit')
       .addCommand('ppl | prepublish', (cmd) => {
         return cmd
           .setSummary('Run all the tests with coverage, and check that every file is covered in full.')
-          .setDescription('Writes the report to .dist/coverage.')
+          .setDescription(`Writes the report to ${repo.root.coverage}.`)
           .setAction(
             async (ctx): Promise<void> => {
               return await (await import('./commands/vitest_prepublish')).vitestPrepublishAction(ctx)
@@ -381,7 +384,7 @@ export const cli = new Command('devkit')
     return cmd
       .setSummary('List the dependencies of every workspace that have a newer version, by npm outdated.')
       .setDescription(
-        'One row a package, in three groups: in range (raising it changes only the lock file), beyond the range (it rewrites a package.json) and held (a newer version is not offered: a hold of repo.config.ts, a patch that pins the package, or a peer range of an installed package that forbids it, with why). No version younger than the age gate of the package manager is listed.',
+        `One row a package, in three groups: in range (raising it changes only the lock file), beyond the range (it rewrites a ${repo.workspace.packageJson}) and held (a newer version is not offered: a hold of ${repo.root.repoConfig}, a patch that pins the package, or a peer range of an installed package that forbids it, with why). No version younger than the age gate of the package manager is listed.`,
         'Exits with 0 when the listing worked, whether or not something is outdated.'
       )
       .setAction(
@@ -412,7 +415,7 @@ export const cli = new Command('devkit')
           return cmd
             .setSummary('Print every tag with its globs and number of files, or the tags of given files.')
             .setDescription(
-              'With no file: each tag of repo.config.ts and of devkit, and the folders of each placeholder; `report files <tag>` lists the files of one.',
+              `With no file: each tag of ${repo.root.repoConfig} and of devkit, and the folders of each placeholder; \`report files <tag>\` lists the files of one.`,
               'With files: the tags of each, one line a file.'
             )
             .addArgument('[files...]', { description: 'Paths from the repo root. A file need not be there.' })
@@ -570,7 +573,7 @@ export const cli = new Command('devkit')
             .setDescription(
               'An export is a file of src/ or src/types/ of a lib. It is used by a file that imports it by its subpath, through the index of the lib, or by a relative path, a type-only import included. A test of another workspace is a use. Not a use: the index, and the tests and examples of the workspace itself, and the playground.',
               'Two groups: exports imported by nothing, and dead files: the internal files of a lib and any file of an app that nothing imports but its own tests, with every file only dead files use. A published lib may export something for users outside this repo, so a line of an export there is a question; a dead file is dead all the same.',
-              'Not reported: the entry of an app, the entries of the workspace in knip.config.ts, a side-effect entry of a lib, and a file that a package.json or a script names by its path.',
+              `Not reported: the entry of an app, the entries of the workspace in ${repo.root.knipConfig}, a side-effect entry of a lib, and a file that a ${repo.workspace.packageJson} or a script names by its path.`,
               'A report: exits with 0 whatever it finds.'
             )
             .addArgument('[workspace]', {
@@ -606,9 +609,9 @@ export const cli = new Command('devkit')
     return cmd
       .setSummary('Build each selected lib and app in its dist folder.')
       .setDescription(
-        "Made and checked in the workspace's dist folder. A build that passed is moved to .dist/libs/<dirname> or .dist/apps/<dirname>; one that failed stays in dist, to be looked at.",
-        'A lib is ESM only: the index and a file for each subpath that the exports of its package.json name (dk cleanup writes them), each with its source map and declaration file. Its published package.json exports those and no other. Checked with publint and attw, that every file loads by import and the index by require(), and that an import of one name takes no more code than its source needs.',
-        'An app is one bundle, as the "devkit": { "build": ... } field of its package.json says. Checked with publint, and that the bundle and its bin run.',
+        `Made and checked in the workspace's dist folder. A build that passed is moved to ${repo.root.dist}/${repo.kinds.lib}/<dirname> or ${repo.root.dist}/${repo.kinds.app}/<dirname>; one that failed stays in dist, to be looked at.`,
+        `A lib is ESM only: the index and a file for each subpath that the exports of its ${repo.workspace.packageJson} name (dk cleanup writes them), each with its source map and declaration file. Its published ${repo.workspace.packageJson} exports those and no other. Checked with publint and attw, that every file loads by import and the index by require(), and that an import of one name takes no more code than its source needs.`,
+        `An app is one bundle, as the "devkit": { "build": ... } field of its ${repo.workspace.packageJson} says. Checked with publint, and that the bundle and its bin run.`,
         'The selectors and the options add up.'
       )
       .addArgument('[workspaces...]', {
@@ -619,8 +622,7 @@ export const cli = new Command('devkit')
       .addOption('-L, --all-libs', { description: 'Every lib.' })
       .addOption('-A, --all-apps', { description: 'Every app.' })
       .addOption('-f, --force', {
-        description:
-          'Build even when the build in .dist is current, or the version is on npm (CI). A private workspace is never built.',
+        description: `Build even when the build in ${repo.root.dist} is current, or the version is on npm (CI). A private workspace is never built.`,
       })
       .addOption('-c, --concurrency [n]', { description: 'How many builds run at once.', defaultValue: '10' })
       .setAction(
@@ -635,7 +637,7 @@ export const cli = new Command('devkit')
     return cmd
       .setSummary('Publish each selected workspace to npm, each after those it depends on.')
       .setDescription(
-        'The builds in .dist, which build makes. A version that npm has is left alone. After npm accepts a package, waits until npm serves that version (not on a dry run), as it takes minutes: what depends on it starts then. A version not served in time is listed apart from the failed, and the run exits with 1; publishing again later is safe.'
+        `The builds in ${repo.root.dist}, which build makes. A version that npm has is left alone. After npm accepts a package, waits until npm serves that version (not on a dry run), as it takes minutes: what depends on it starts then. A version not served in time is listed apart from the failed, and the run exits with 1; publishing again later is safe.`
       )
       .addArgument('<workspaces...>', {
         description: "Directory names, paths, package names or globs over them, also comma-separated: 'libs/*'.",
@@ -772,7 +774,7 @@ export const cli = new Command('devkit')
         return sub
           .setSummary('3. Mark changes that alter nothing that is built or published as seen: no changeset.')
           .setDescription(
-            'Marks the changed files of the workspaces, as they are now, in .changeset/seen.json. A file that changes again needs a changeset.'
+            `Marks the changed files of the workspaces, as they are now, in ${repo.root.changesets}/seen.json. A file that changes again needs a changeset.`
           )
           .addArgument('<workspaces...>', {
             description:
@@ -793,7 +795,7 @@ export const cli = new Command('devkit')
       })
       .addCommand('v | version', (sub) => {
         return sub
-          .setSummary('5. Apply them: bump versions, write CHANGELOG.md, delete the changesets.')
+          .setSummary(`5. Apply them: bump versions, write ${repo.workspace.changelog}, delete the changesets.`)
           .setDescription('Refuses on a DOUBLE BUMP or a private or unknown workspace in a changeset.')
           .setAction(
             async (ctx): Promise<void> => {
@@ -847,7 +849,7 @@ function addStateReports<O extends Options, S extends SubCommands>(reports: Comm
       return cmd
         .setSummary('Print each package the repo depends on, with its ranges and who declares each.')
         .setDescription(
-          'A range is listed with the workspaces that declare it and the field of their package.json (dependencies, devDependencies or optionalDependencies); the root is a workspace too. With --json: by package, then by range.',
+          `A range is listed with the workspaces that declare it and the field of their ${repo.workspace.packageJson} (dependencies, devDependencies or optionalDependencies); the root is a workspace too. With --json: by package, then by range.`,
           'A report: exits with 0 whatever it finds.'
         )
         .addArgument('[names...]', {
@@ -866,9 +868,11 @@ function addStateReports<O extends Options, S extends SubCommands>(reports: Comm
 
     .addCommand('b | builds', (cmd) => {
       return cmd
-        .setSummary('Print, for each lib and app that is not private, whether .dist holds a current build.')
+        .setSummary(
+          `Print, for each lib and app that is not private, whether ${repo.root.dist} holds a current build.`
+        )
         .setDescription(
-          'Current: .dist holds a build of the files as they are now (the check `build` makes to skip a build). With --json: rows of { name, path, status }.',
+          `Current: ${repo.root.dist} holds a build of the files as they are now (the check \`build\` makes to skip a build). With --json: rows of { name, path, status }.`,
           'A report: exits with 0 whatever it finds.'
         )
         .setAction(

@@ -6,15 +6,6 @@ import semver from 'semver'
 
 type Dependency = Yarn.Constraints.Dependency
 
-// From the tag of the repo's config that says which files are tried out by hand
-function playgroundFolder(): string {
-  const glob = repo.tags.playground
-  if (!glob.endsWith('/**')) {
-    throw new Error(`yarn.config.ts: the tag playground of repo.config.ts is not one folder (${glob}).`)
-  }
-  return glob.slice(0, -'/**'.length)
-}
-
 // Undefined for what is no semver range (a URL, a tag, `patch:`)
 function lowestVersion(range: string): semver.SemVer | undefined {
   return semver.validRange(range) ? (semver.minVersion(range) ?? undefined) : undefined
@@ -67,7 +58,6 @@ function winningRange(sources: readonly Dependency[]): string | { error: string 
  * it lists is left as it is. Peer ranges and `workspace:` ranges are left alone.
  */
 export function raiseToHighestRange({ Yarn }: { Yarn: Yarn.Constraints.Yarn }) {
-  const playground = playgroundFolder()
   const declared = Yarn.dependencies().filter((dependency) => {
     return dependency.type !== 'peerDependencies' && !dependency.range.startsWith('workspace:')
   })
@@ -81,7 +71,7 @@ export function raiseToHighestRange({ Yarn }: { Yarn: Yarn.Constraints.Yarn }) {
       return dependency.ident === ident
     })
     const sources = all.filter((dependency) => {
-      return dependency.workspace.cwd !== playground
+      return dependency.workspace.cwd !== repo.root.playground
     })
     if (!sources.length) {
       continue
@@ -106,12 +96,12 @@ export function raiseToHighestRange({ Yarn }: { Yarn: Yarn.Constraints.Yarn }) {
  */
 export function checkPackageFiles({ Yarn }: { Yarn: Yarn.Constraints.Yarn }) {
   const files = Yarn.workspaces().map(({ cwd }) => {
-    return path.join(cwd, repo.paths.packageJson)
+    return path.join(cwd, repo.root.packageJson)
   })
   const [link] = findLinks(import.meta.dirname, files)
   if (link) {
     throw new Error(
-      `${link} is a link, and no package.json is written through one: remove the link, and run this again.`
+      `${link} is a link, and no ${repo.root.packageJson} is written through one: remove the link, and run this again.`
     )
   }
 }

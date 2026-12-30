@@ -156,7 +156,7 @@ export async function buildLib(
   })
   if (unlisted.length) {
     return fail(
-      `The built files import ${unlisted.join(', ')}, which ${unlisted.length > 1 ? 'are' : 'is'} not bundled and not among the dependencies of ${workspace.path}/package.json: add ${unlisted.length > 1 ? 'them' : 'it'} there.`
+      `The built files import ${unlisted.join(', ')}, which ${unlisted.length > 1 ? 'are' : 'is'} not bundled and not among the dependencies of ${workspace.packageJsonPath}: add ${unlisted.length > 1 ? 'them' : 'it'} there.`
     )
   }
   await fs.outputJson(
@@ -174,7 +174,7 @@ export async function buildLib(
   const heavyImports = await getHeavyLibImports(workspace)
   if (heavyImports.length) {
     return fail(
-      `A program that imports one name of the lib gets more than that name needs:\n${heavyImports.join('\n')}\nEach entry has to be a file of its own (the tsup.config.ts of the root), and the package.json has to say \`"sideEffects": false\`.`
+      `A program that imports one name of the lib gets more than that name needs:\n${heavyImports.join('\n')}\nEach entry has to be a file of its own (the ${repo.root.tsupBase} of the root), and the ${repo.workspace.packageJson} has to say \`"sideEffects": false\`.`
     )
   }
 
@@ -229,7 +229,7 @@ export async function buildLib(
       cwd: wsDirpath,
       // The source of the libs is read with the settings of the repo
       // (decorators), not only of this lib's folder
-      env: { TSX_TSCONFIG_PATH: upath.join(getRepoRootDirpath(), repo.paths.tsconfig) },
+      env: { TSX_TSCONFIG_PATH: upath.join(getRepoRootDirpath(), repo.root.tsconfig) },
       reject: false,
       // What it writes to stdout is the answer, not something to print
       onLine: (line, stream) => {

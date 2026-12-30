@@ -3,7 +3,6 @@ import { getDependencyGraphFull } from '../../repo/graph/getDependencyGraphFull'
 import { getImportDependencyGraph } from '../../repo/graph/getImportDependencyGraph'
 import { getRepoRootDirpath } from '../../repo/workspaces/getRepoRootDirpath'
 import { isTestFile } from '../../repo/files/isTestFile'
-import { repoGlobsOf } from '../../repo/config/repoGlobsOf'
 
 /**
  * What each file of the repo imports of the repo, for the selection of the tests a change affects: the import graph of
@@ -17,13 +16,10 @@ import { repoGlobsOf } from '../../repo/config/repoGlobsOf'
  * All as paths from the root with forward slashes.
  */
 export async function createImportGraph(
-  /**
-   * The tests that read files without importing them, and globs of those files. Default: what the tests
-   * declare, read when the run started.
-   */
-  testReads: Readonly<Record<string, readonly string[]>> = repoGlobsOf().testReads,
+  /** The tests that read files without importing them, and globs of those files. */
+  testReads: Readonly<Record<string, readonly string[]>>,
   /** Globs of the files that decide the result of every test. */
-  testConfigGlobs: readonly string[] = repoGlobsOf().tests.config
+  testConfigGlobs: readonly string[]
 ): Promise<Map<string, string[]>> {
   const root = getRepoRootDirpath()
   const importGraph = getImportDependencyGraph(await getDependencyGraphFull())

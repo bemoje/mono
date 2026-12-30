@@ -49,7 +49,7 @@ export async function buildAction({ args, opts, logger }: RunContextOf<DevkitCom
   }
 
   const context: BuildContext = {
-    rootPackageJson: fs.readJsonSync(repo.paths.packageJson),
+    rootPackageJson: fs.readJsonSync(repo.root.packageJson),
     sharedInputs: getBuildSharedInputs(),
     force: !!opts.force,
   }

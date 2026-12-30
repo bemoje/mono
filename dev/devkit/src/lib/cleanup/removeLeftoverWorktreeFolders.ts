@@ -1,6 +1,7 @@
 import type { FolderRemoval } from './FolderRemoval'
 import { findLeftoverWorktreeFolders } from './findLeftoverWorktreeFolders'
 import fs from 'fs-extra'
+import repo from '../../../../../repo.config.ts'
 import { resolveRemovable } from '../../repo/files/resolveRemovable'
 import { runProgramSync } from '@bemoje/run/runProgramSync'
 import upath from 'upath'
@@ -13,7 +14,7 @@ import { toError } from '@bemoje/fn/toError'
  */
 export async function removeLeftoverWorktreeFolders(onRemoval: (removal: FolderRemoval) => void): Promise<void> {
   const main = findMainCheckout()
-  const dir = upath.join(main, '.claude/worktrees')
+  const dir = upath.join(main, repo.root.worktrees)
   const folders = []
   for (const name of await fs.readdir(dir).catch(() => {
     return []

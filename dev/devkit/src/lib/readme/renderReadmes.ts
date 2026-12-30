@@ -24,9 +24,9 @@ export async function renderReadmes(
   /** The list of the commands of devkit, for its part of the root README. */
   commandList: string
 ): Promise<Map<string, string>> {
-  let md = await fs.readFile(repo.paths.readme, 'utf8')
+  let md = await fs.readFile(repo.root.readme, 'utf8')
   const putPart = (name: string, content: string) => {
-    md = spliceReadmePart(md, name, content, repo.paths.readme)
+    md = spliceReadmePart(md, name, content, repo.root.readme)
   }
   const rootPackageJson = await getRootPackageJson()
 
@@ -44,7 +44,7 @@ export async function renderReadmes(
   // them
   putPart('TOC', renderTOC(md))
 
-  return new Map([[repo.paths.readme, md], ...libReadmes])
+  return new Map([[repo.root.readme, md], ...libReadmes])
 }
 
 // The list of the libs for the root README, and the README of each lib with the
