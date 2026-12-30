@@ -50,7 +50,7 @@ git clone https://github.com/bemoje/mono-work.git .work
 cp .work/work.backup.db .work/work.db
 ```
 
-- `.work/work.db`, SQLite: the events, never changed; the runs of the gates going on and the newest ended, which a gate's start clears; and where the site listens, while `serve` runs.
+- `.work/work.db`, SQLite: the events, never changed; the runs of the gates going on and the newest ended, which a gate's start clears.
 - `.work/status.md`: what a session gets at its start, made from the events (`yarn work views`).
 - `.work/specs/`: specs not yet opened.
 - `.work/<date>-<handle>/`: the folder of a work or a task, moved to `.work/.done/` when it closes. It holds its papers and the log of each gate run for it, `gate-<role>.log`.
@@ -63,8 +63,8 @@ Their types and fields are one table, and every write is checked by it.
 
 - Sessions and sub agents, recorded by the hooks: `session-started`, `agent-dispatched`, `agent-joined`, `agent-reported`. An agent that stops with no report is noticed, and the lead records its `agent-reported`.
 - Works and tasks: `work-opened`, `work-closed`, `task-opened`, `task-closed`, `subtask-done`, `commit-placed`, and `gate-passed` of a gate. Opening and closing are done by their commands, not by `event`.
-- The owner's: `awaiting-owner` (a question, numbered `Q<n>`; `event` prints how to prompt the owner: with the site running, to confirm they saw it, when none other waits; with it not running, to answer it in the chat), `question-reworded`, `deferred`, `settled`, `decision`. An owner review, which `yarn work` asks itself, is asked in the chat too: with the site not running, a session's start and each command that writes the status file print how, until it is answered.
-- Laws: `law-proposal` (numbered too, and asked in the chat when the site is not running; a yes makes no law), `law-doubted`, `law-broken`. The rest: `blocked`, `found`, `note`.
+- The owner's: `awaiting-owner` (a question, numbered `Q<n>`, of at most four options, as many as a choice prompt takes; `event` prints how to ask it in one), `question-reworded`, `deferred`, `settled`, `decision`. An owner review, which `yarn work` asks itself, is asked the same way: a session's start and each command that writes the status file print how, until it is answered.
+- Laws: `law-proposal` (numbered and asked the same way; a yes makes no law), `law-doubted`, `law-broken`. The rest: `blocked`, `found`, `note`.
 
 A gate pass records the tree it passed on, what `git add --all` would commit, and is refused when that changed while the checks ran, though not for an edit made while the earlier, rewriting steps ran. It is of each commit that has that tree: one made with a further edit, or of only a part, has none. A work needs a pass on its newest commit: the tip of its branch, also once a merge commit that names the branch has merged it and it is gone, else the newest that names the work. A task needs one on its newest commit, or on a later one that holds it. A pass recorded with no tree, as before, is of the commit it ran on, a merge of it, or the commit made on it next.
 

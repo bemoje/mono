@@ -4,6 +4,8 @@ import fs from 'fs-extra'
 import { getRepoRootDirpath } from '../../repo/workspaces/getRepoRootDirpath'
 import { listRepoFiles } from '../../repo/files/listRepoFiles'
 import { resolveWritable } from '../../repo/files/resolveWritable'
+import { unlessGone } from './unlessGone'
+import upath from 'upath'
 
 const FILES_READ_AT_ONCE = 32
 
@@ -24,7 +26,7 @@ export async function replaceEmDashesInRepoFiles({
   await forEachAsync(
     listRepoFiles(),
     async (file) => {
-      const text = await readTextFile(file)
+      const text = await readTextFile(upath.join(root, file))
       if (text === undefined) {
         return
       }
@@ -44,14 +46,14 @@ export async function replaceEmDashesInRepoFiles({
   )
 }
 
-// The text of a file; undefined for a folder, or a file that is not UTF-8 text
-// (decoding it would change more)
+// The text of a file; undefined for a folder, a file gone since it was listed,
+// or one that is not UTF-8 text (decoding it would change more)
 async function readTextFile(filepath: string): Promise<string | undefined> {
-  const stat = await fs.stat(filepath)
-  if (!stat.isFile()) {
+  const stat = await unlessGone(fs.stat(filepath))
+  const bytes = stat?.isFile() ? await unlessGone(fs.readFile(filepath)) : undefined
+  if (!bytes) {
     return undefined
   }
-  const bytes = await fs.readFile(filepath)
   const text = bytes.toString('utf8')
   const isUtf8Text = !text.includes('\0') && Buffer.from(text, 'utf8').equals(bytes)
   return isUtf8Text ? text : undefined

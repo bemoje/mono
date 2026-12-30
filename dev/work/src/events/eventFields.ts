@@ -18,6 +18,8 @@ export interface EventField {
   readonly required?: true
   /** The only values it may take. */
   readonly values?: readonly string[]
+  /** The most texts a list of them holds, and why. */
+  readonly limit?: { readonly max: number; readonly why: string }
 }
 
 /** The fields of an event, by name. */
@@ -28,7 +30,16 @@ const REQUIRED_TEXT = { kind: 'text', required: true } as const
 const OPTIONAL_NUMBER = { kind: 'number' } as const
 const REQUIRED_NUMBER = { kind: 'number', required: true } as const
 const OPTIONAL_TEXTS = { kind: 'texts' } as const
-const REQUIRED_TEXTS = { kind: 'texts', required: true } as const
+
+/** The most options a question has. */
+export const QUESTION_OPTIONS_MAX = 4
+const QUESTION_OPTIONS = {
+  kind: 'texts',
+  limit: {
+    max: QUESTION_OPTIONS_MAX,
+    why: 'the chat prompt takes no more, and the owner is never sent to the site to answer',
+  },
+} as const
 
 // The fields every event may have; who recorded it, it must
 const BASE_FIELDS = {
@@ -48,7 +59,7 @@ const QUESTION_PARTS = {
   /** One line that reads cold, with no news of the moment in it: the news goes in the reason it is asked. */
   question: OPTIONAL_TEXT,
   /** What each option means, one line each. */
-  options: OPTIONAL_TEXTS,
+  options: QUESTION_OPTIONS,
   /** What the owner types for each option, a word or two, in the options' order. */
   says: OPTIONAL_TEXTS,
   pick: OPTIONAL_TEXT,
@@ -89,7 +100,7 @@ const FIELDS_OF_TYPE = {
     q: OPTIONAL_NUMBER,
     ...QUESTION_PARTS,
     question: REQUIRED_TEXT,
-    options: REQUIRED_TEXTS,
+    options: { ...QUESTION_OPTIONS, required: true },
     /** The approval of its work it asks for: only `yarn work` asks one, by itself. */
     approval: { kind: 'text', values: OWNER_APPROVALS },
   },
@@ -216,12 +227,7 @@ function fieldValueProblem(value: unknown, field: EventField): string | undefine
       return Number.isInteger(value) ? undefined : 'is not a whole number'
     }
     case 'texts': {
-      return Array.isArray(value) &&
-        value.every((one) => {
-          return typeof one === 'string' && one.trim()
-        })
-        ? undefined
-        : 'is not a list of texts'
+      return textsProblem(value, field)
     }
     case 'numbers': {
       return Array.isArray(value) &&
@@ -232,4 +238,19 @@ function fieldValueProblem(value: unknown, field: EventField): string | undefine
         : 'is not a list of whole numbers'
     }
   }
+}
+
+function textsProblem(value: unknown, { limit }: EventField): string | undefined {
+  const isTexts =
+    Array.isArray(value) &&
+    value.every((one) => {
+      return typeof one === 'string' && one.trim()
+    })
+  if (!isTexts) {
+    return 'is not a list of texts'
+  }
+  if (limit && value.length > limit.max) {
+    return `holds ${value.length}, at most ${limit.max}: ${limit.why}`
+  }
+  return undefined
 }

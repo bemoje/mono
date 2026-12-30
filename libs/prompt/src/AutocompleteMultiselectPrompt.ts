@@ -16,13 +16,30 @@ import { stripVTControlCharacters } from 'node:util'
 import { styleText } from 'node:util'
 import { symbol } from '@clack/prompts'
 
+const CARRIAGE_RETURN = 0x0d
+const LINE_FEED = 0x0a
+const SPACE = 0x20
+const NUL = 0x00
+const ESCAPE = 0x1b
+const DELETE = 0x7f
+
+// Has a terminal put the two marks around what is pasted into it, and stop
+const BRACKETED_PASTE_ON = '\u001B[?2004h'
+const BRACKETED_PASTE_OFF = '\u001B[?2004l'
+const PASTE_START = '\u001B[200~'
+const PASTE_END = '\u001B[201~'
+
+type KeypressListener = (char: string, key: Key) => void
+
 /**
  * The autocomplete multiselect prompt of `@clack/prompts`, as a class: what is typed narrows the options, space
  * (de)selects the one at the cursor, ctrl+a (de)selects every option shown, and enter with nothing selected
  * selects the one at the cursor, or every option shown when typing, and submits. The options may be a function,
  * called with the prompt as `this` each time what is typed changes, to find the options for it. A second key that
  * submits as enter does may be given, and the prompt tells which of the two did. Page up/down go through what was
- * typed before, as what is typed.
+ * typed before, as what is typed. What is typed is one line: a line break typed or pasted into it is a space, but
+ * a return that nothing follows, which is enter. While open, it has the terminal mark what is pasted (bracketed
+ * paste), and takes that as text, with no enter in it.
  */
 export class AutocompleteMultiselectPrompt<Value> extends AutocompletePrompt<Option<Value>> {
   protected readonly filter: (search: string, option: Option<Value>) => boolean
@@ -34,6 +51,7 @@ export class AutocompleteMultiselectPrompt<Value> extends AutocompletePrompt<Opt
   protected historyIndex: number
   /** what was typed before going back to an earlier input */
   protected typedBeforeHistory = ''
+  private readonly keypressListeners: KeypressListener[] = []
 
   constructor(opts: AutocompleteMultiselectPromptOptions<Value>) {
     const filter =
@@ -83,6 +101,11 @@ export class AutocompleteMultiselectPrompt<Value> extends AutocompletePrompt<Opt
     this._cursor = this.userInput.length
     this.isNavigating = false
     this.refresh()
+  }
+
+  // A break would end the line it is typed into, and lose what is before it
+  protected override _setUserInput(value: string | undefined, write?: boolean): void {
+    super._setUserInput(value?.replaceAll(/\r\n|\r|\n/g, ' '), write)
   }
 
   /**
@@ -142,11 +165,53 @@ export class AutocompleteMultiselectPrompt<Value> extends AutocompletePrompt<Opt
     this.addCtrlAKeypressListener()
     this.addSecondConfirmKeypressListener()
     this.addHistoryKeypressListener()
-    return this.prompt() as Promise<Value[] | typeof CANCEL_SYMBOL>
+    const removeLineBreakSpacer = this.addLineBreakSpacer()
+    const stopBracketedPaste = this.startBracketedPaste()
+    const answer = this.prompt() as Promise<Value[] | typeof CANCEL_SYMBOL>
+    return answer.finally(() => {
+      stopBracketedPaste()
+      removeLineBreakSpacer()
+      this.removeKeypressListeners()
+    })
+  }
+
+  /** Listens to the keys of the input until the prompt closes. */
+  protected addKeypressListener(listener: KeypressListener): void {
+    this.input.on('keypress', listener)
+    this.keypressListeners.push(listener)
+  }
+
+  // One left on the input would act on the keys of the next prompt on it
+  private removeKeypressListeners(): void {
+    this.keypressListeners.splice(0).forEach((listener) => {
+      this.input.off('keypress', listener)
+    })
+  }
+
+  private addLineBreakSpacer(): () => void {
+    const spaceLineBreaks = createLineBreakSpacer()
+    // First, so that the keys are read from what it leaves of what came
+    this.input.prependListener('data', spaceLineBreaks)
+    return () => {
+      this.input.off('data', spaceLineBreaks)
+    }
+  }
+
+  private startBracketedPaste(): () => void {
+    const turnOff = () => {
+      this.output.write(BRACKETED_PASTE_OFF)
+    }
+    this.output.write(BRACKETED_PASTE_ON)
+    // Also when the program ends while the prompt is open, as by an error
+    process.once('exit', turnOff)
+    return () => {
+      process.off('exit', turnOff)
+      turnOff()
+    }
   }
 
   protected addCtrlAKeypressListener() {
-    this.input.on('keypress', (_, key: Key) => {
+    this.addKeypressListener((_, key) => {
       if (key.name === 'a' && key.ctrl) {
         const allSelected = this.filteredOptions.every((option) => {
           return this.selectedValues.includes(option.value)
@@ -167,7 +232,7 @@ export class AutocompleteMultiselectPrompt<Value> extends AutocompletePrompt<Opt
   }
 
   protected addReturnKeypressListener() {
-    this.input.on('keypress', (_, key: Key) => {
+    this.addKeypressListener((_, key) => {
       if (key.name !== 'return') {
         return
       }
@@ -179,7 +244,7 @@ export class AutocompleteMultiselectPrompt<Value> extends AutocompletePrompt<Opt
   }
 
   protected addHistoryKeypressListener() {
-    this.input.on('keypress', (_, key: Key) => {
+    this.addKeypressListener((_, key) => {
       if (key.name === 'pageup' || key.name === 'pagedown') {
         this.goThroughHistory(key.name === 'pageup' ? -1 : 1)
       }
@@ -187,7 +252,7 @@ export class AutocompleteMultiselectPrompt<Value> extends AutocompletePrompt<Opt
   }
 
   protected addSecondConfirmKeypressListener() {
-    this.input.on('keypress', (_, key: Key) => {
+    this.addKeypressListener((_, key) => {
       if (!key.ctrl || key.name !== this.secondConfirm?.key || !this.canConfirmWithSecond()) {
         return
       }
@@ -201,6 +266,34 @@ export class AutocompleteMultiselectPrompt<Value> extends AutocompletePrompt<Opt
       })
     })
   }
+}
+
+// In place, for the later listeners. A line break is one space, but a return
+// that ends what came, which is enter. In what is pasted, that return and every
+// other key of one byte, as tab, is a space too
+function createLineBreakSpacer(): (received: Buffer) => void {
+  let isPasting = false
+  // As many as a paste mark has, also from what came before: a mark or a
+  // line break may come in two parts
+  let lastBytes = ''
+  return (received) => {
+    received.forEach((byte, index) => {
+      const isEndOfBreak = byte === LINE_FEED && lastBytes.endsWith('\r')
+      lastBytes = `${lastBytes}${String.fromCharCode(byte)}`.slice(-PASTE_START.length)
+      isPasting = lastBytes === PASTE_START || (isPasting && lastBytes !== PASTE_END)
+      const isEnter = byte === CARRIAGE_RETURN && index === received.length - 1
+      const isLineBreak = byte === CARRIAGE_RETURN || byte === LINE_FEED
+      if (isPasting ? isControlByte(byte) : isLineBreak && !isEnter) {
+        // A byte cannot be taken out: NUL is read as a key that types nothing
+        received[index] = isEndOfBreak ? NUL : SPACE
+      }
+    })
+  }
+}
+
+// Not escape, which a mark starts with
+function isControlByte(byte: number): boolean {
+  return (byte < SPACE && byte !== ESCAPE) || byte === DELETE
 }
 
 function getFilteredOption<T>(searchText: string, option: Option<T>): boolean {

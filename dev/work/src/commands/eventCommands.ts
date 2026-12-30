@@ -1,5 +1,6 @@
 import type { Command } from '@bemoje/cli/Command'
 import { EVENT_FIELDS } from '../events/eventFields'
+import { QUESTION_OPTIONS_MAX } from '../events/eventFields'
 import type { EventField } from '../events/eventFields'
 import type { NewEvent } from '../events/writtenEvent'
 import type { WorkStatus } from '../status/gatherStatus'
@@ -13,7 +14,6 @@ import { appendEvents } from '../database/eventsTable'
 import { checkedEvent } from '../events/eventFields'
 import { gatherStatus } from '../status/gatherStatus'
 import { lawsHoldingIn } from '../laws/lawReminders'
-import { openMatters } from '../events/openMatters'
 import { requireOneOpenTask } from '../tasks/tasks'
 import { requireOneOpenWork } from '../works/works'
 import { tasksOf } from '../tasks/tasks'
@@ -21,7 +21,6 @@ import { worksOf } from '../works/works'
 import { refreshStatusAndPrintAttention } from './statusAfterCommand'
 import { findQuestion } from '../events/questions'
 import { isQuestion } from '../events/questions'
-import type { Question } from '../events/questions'
 import { questionNumberOfName } from '../events/questions'
 import { readLawBook } from '../laws/lawBookFile'
 import { runGit } from '../git/runGit'
@@ -29,8 +28,7 @@ import { toError } from '@bemoje/fn/toError'
 import { wholeNumberOfOption } from './wholeNumberOption'
 import { recordingContextIn } from './recordingContext'
 import { keysOf } from '@bemoje/iter/keysOf'
-import { isSiteRunning } from '../server/isSiteRunning'
-import { ownerPromptLine } from './ownerPromptLine'
+import { ownerPromptText } from './ownerPromptText'
 
 const SUMMARY_OF_TYPE: Readonly<Record<EventType, string>> = {
   'session-started': 'A session started (the SessionStart hook records it).',
@@ -61,9 +59,9 @@ const SUMMARY_OF_TYPE: Readonly<Record<EventType, string>> = {
 // A field not named here is described by its name alone
 const HELP_OF_FIELD: Readonly<Record<string, string>> = {
   question: 'One line that reads cold, with no news of the moment in it: the news goes in --why.',
-  options: 'What each option means, one line each, the recommended first.',
+  options: `What each option means, one line each, the recommended first; at most ${QUESTION_OPTIONS_MAX}.`,
   says: 'What the owner types for each option, a word or two, in the order of --options.',
-  pick: "Claude's recommendation and its reason.",
+  pick: "Claude's recommendation and its reason; left out when there is none.",
   kind: 'For a question: decision (a choice) or action (something only the owner can do). For an agent: its kind.',
   why: 'What led to it, with its dates.',
   how: "For a question: an action's steps. For settled: how it ended.",
@@ -285,20 +283,13 @@ export function eventOfOptions(
   return checkedOnWork(checkedEvent(event), context.mainCheckout, run)
 }
 
-// A question counts, a law proposal does not
-function isOwnerWaiting(events: readonly WrittenEvent[]): boolean {
-  return openMatters(events, []).some((one) => {
-    return one.type === 'awaiting-owner'
-  })
-}
-
 // Gives the lines to print: the id (with its number for a question), how to
-// prompt the owner of a question, then the laws of the event's situation
-async function recordEvent(context: RecordingContext, event: NewEvent): Promise<string[]> {
+// ask the owner a question, then the laws of the event's situation
+function recordEvent(context: RecordingContext, event: NewEvent): string[] {
   // One event was given, so one is written
   const written = appendEvents(context.mainCheckout, [event])[0]!
   const number = 'q' in written ? written.q : undefined
-  const prompt = isQuestion(written) ? await promptLineFor(context, written) : undefined
+  const prompt = isQuestion(written) ? ownerPromptText(written) : undefined
   const when = SITUATION_OF_EVENT_TYPE[written.type]
   const laws = when ? lawsHoldingIn(when, readLawBook(context.mainCheckout)) : ''
   return [
@@ -306,14 +297,6 @@ async function recordEvent(context: RecordingContext, event: NewEvent): Promise<
     ...(prompt ? [prompt] : []),
     ...(laws ? [laws] : []),
   ]
-}
-
-// The context holds the events from before the question was written
-async function promptLineFor(context: RecordingContext, { type, q }: Question): Promise<string | undefined> {
-  const isFirstWaiting = !isOwnerWaiting(context.events)
-  const isRunning = await isSiteRunning(context.mainCheckout)
-  // A written question has its number
-  return ownerPromptLine({ type, q: Number(q), isFirstWaiting, isSiteRunning: isRunning })
 }
 
 function commandOfEventType(type: EventType) {
@@ -332,12 +315,12 @@ function commandOfEventType(type: EventType) {
         })
       }
     }
-    return cmd.setAction(async (options: Record<string, unknown>) => {
+    return cmd.setAction((options: Record<string, unknown>) => {
       const context = recordingContextIn()
-      for (const line of await recordEvent(context, eventOfOptions({ type, options }, context))) {
+      for (const line of recordEvent(context, eventOfOptions({ type, options }, context))) {
         console.log(line)
       }
-      await refreshStatusAndPrintAttention(context.mainCheckout)
+      refreshStatusAndPrintAttention(context.mainCheckout)
     })
   }
 }

@@ -1,11 +1,13 @@
 import repo from '../../../../repo.config.ts'
 import type { DevkitCommands } from '../lib/DevkitCommands'
+import type { Removal } from '../lib/cleanup/Removal'
 import type { RunContext } from '@bemoje/cli/RunContext'
 import type { RunContextOf } from '@bemoje/cli/RunContextOf'
 import { Workspace } from '../repo/workspaces/Workspace'
 import { deleteEmptyWorkspaceFiles } from '../lib/cleanup/deleteEmptyWorkspaceFiles'
 import { getUntestedTypes } from '../lib/cleanup/getUntestedTypes'
 import { removeLeftoverWorktreeFolders } from '../lib/cleanup/removeLeftoverWorktreeFolders'
+import { removeStaleGateLogs } from '../lib/cleanup/removeStaleGateLogs'
 import { replaceEmDashesInRepoFiles } from '../lib/cleanup/replaceEmDashesInRepoFiles'
 import { writeLibIndexFiles } from '../lib/cleanup/writeLibIndexFiles'
 
@@ -17,8 +19,9 @@ const TYPES_LIB = `${repo.kinds.lib}/types`
 
 /**
  * Runs repo cleanup and quick fixes, in this order: deletes the empty files of the workspaces, removes the folders that
- * removed worktrees left behind, replaces the em dash with a hyphen in the files of the repo, and writes the index
- * files of the libs, so that an index never exports a file that was deleted before it. It names each file it changes.
+ * removed worktrees left behind, removes the old gate logs of closed works and tasks, replaces the em dash with a
+ * hyphen in the files of the repo, and writes the index files of the libs, so that an index never exports a file that
+ * was deleted before it. It names each file it changes.
  *
  * @throws For what breaks the rule of what a lib exports, and for a type of the types lib with no test of its name,
  * after the rest is written.
@@ -27,13 +30,15 @@ export async function cleanupAction({ logger }: RunContextOf<DevkitCommands['cle
   await deleteEmptyWorkspaceFiles((file) => {
     logger.log(file, '(deleted)')
   })
-  await removeLeftoverWorktreeFolders(({ path, error }) => {
+  const logRemoval = ({ path, error }: Removal) => {
     if (error === undefined) {
       logger.log(path, '(deleted)')
     } else {
       logger.log(path, '(not deleted)', error)
     }
-  })
+  }
+  await removeLeftoverWorktreeFolders(logRemoval)
+  await removeStaleGateLogs(logRemoval)
   await replaceEmDashesInRepoFiles({
     onEdited: (file) => {
       logger.log(file, '(edited)')

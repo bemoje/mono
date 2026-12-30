@@ -38,6 +38,18 @@ describe(checkedEvent.name, () => {
     }
   })
 
+  it('should refuse a question of more than four options, new or reworded, saying why', () => {
+    const options = ['a', 'b', 'c', 'd']
+    const asked = { type: 'awaiting-owner', by: 'lead', question: 'Q?', options }
+    const reworded = { type: 'question-reworded', by: 'lead', of: 'Q1', options }
+    for (const event of [asked, reworded]) {
+      expect(messageOf(checkedEvent, event)).toBe('')
+      expect(messageOf(checkedEvent, { ...event, options: [...options, 'e'] })).toContain(
+        'options holds 5, at most 4: the chat prompt takes no more'
+      )
+    }
+  })
+
   it('should refuse an event that names a work and a task', () => {
     const note = { type: 'note', by: 'lead', text: 'a' }
     expect(messageOf(checkedEvent, { ...note, work: 'w-1-a', task: 't-1-b' })).toContain('names a work and a task')

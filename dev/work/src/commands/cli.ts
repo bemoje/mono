@@ -56,11 +56,11 @@ export const cli = new Command('work')
       .addOption('--spec <file>', {
         description: 'The spec, as yarn work spec wrote it and the owner approved it.',
       })
-      .setAction(async (opts) => {
+      .setAction((opts) => {
         const context = recordingContextIn()
         const work = openWorkFromSpec(context, opts.spec)
         console.log([...workNameLines(work), `  spec: ${work.folder}/${SPEC_FILE_NAME}`].join('\n'))
-        await refreshStatusAndPrintAttention(context.mainCheckout)
+        refreshStatusAndPrintAttention(context.mainCheckout)
       })
   })
 
@@ -70,10 +70,10 @@ export const cli = new Command('work')
         'Open a task: a thing done right away, with no spec, of no work. Its folder is made; its names are printed.'
       )
       .addOption('--title <title>', { description: 'A short title: the handle is made of it, and never changes.' })
-      .setAction(async (opts) => {
+      .setAction((opts) => {
         const context = recordingContextIn()
         console.log(taskNameLines(openTask(context, { title: opts.title })).join('\n'))
-        await refreshStatusAndPrintAttention(context.mainCheckout)
+        refreshStatusAndPrintAttention(context.mainCheckout)
       })
   })
 
@@ -87,7 +87,7 @@ export const cli = new Command('work')
           'The work or task, by any of its names (a bare number names a work). Not needed when one is open.',
       })
       .addOption('--given-up', { description: 'It was given up, not done: it closes whatever its stage.' })
-      .setAction(async (name, opts) => {
+      .setAction((name, opts) => {
         const context = recordingContextIn()
         const outcome = opts.givenUp ? 'given-up' : 'done'
         if (outcome === 'done') {
@@ -95,7 +95,7 @@ export const cli = new Command('work')
         }
         const closed = closeWorkOrTask(context, { name, outcome })
         console.log(nameLinesOf(closed).join('\n'))
-        await refreshStatusAndPrintAttention(context.mainCheckout)
+        refreshStatusAndPrintAttention(context.mainCheckout)
       })
   })
 
@@ -193,11 +193,11 @@ export const cli = new Command('work')
   .addCommand('views', (cmd) => {
     return cmd
       .setSummary('Make the status file again: .work/status.md. Print how to ask the owner reviews that are due.')
-      .setAction(async () => {
+      .setAction(() => {
         const { mainCheckout } = recordingContextIn()
         refreshStatus(mainCheckout, runGit)
         console.log(STATUS_FILE)
-        for (const line of await approvalPromptLines(mainCheckout)) {
+        for (const line of approvalPromptLines(mainCheckout)) {
           console.error(line)
         }
       })

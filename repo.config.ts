@@ -8,6 +8,7 @@ import type { RepoConfig } from './dev/devkit/src/repo/config/RepoConfig.ts'
 const CACHE = '.cache'
 const DIST = '.dist'
 const NODE_MODULES = 'node_modules'
+const WORKS = '.work'
 
 // 1. Where things are: in the root, in a workspace, in the build of a lib
 
@@ -84,7 +85,9 @@ const root = {
   /** The entry of devkit, which the site of the work app starts. */
   devkit: `${kinds.dev}/devkit/${workspace.src}/${workspace.entry.dev}`,
   /** The papers and the database of the work app: a git repo of its own. */
-  works: '.work',
+  works: WORKS,
+  /** Where the folder of a work or a task moves when it closes. */
+  doneWorks: `${WORKS}/.done`,
   worktrees: '.claude/worktrees',
   /** Where the examples run, each as a program. */
   exampleRuns: '.temp/run-examples',

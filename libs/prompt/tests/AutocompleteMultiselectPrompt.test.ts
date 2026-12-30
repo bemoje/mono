@@ -24,6 +24,8 @@ const KEY = {
   pageDown: '\u001B[6~',
 }
 
+const PASTE = { start: '\u001B[200~', end: '\u001B[201~', on: '\u001B[?2004h', off: '\u001B[?2004l' }
+
 const FRUITS = [
   { value: 'apple' },
   { value: 'banana', hint: 'yellow' },
@@ -36,6 +38,10 @@ function start(opts: Partial<AutocompleteMultiselectPromptOptions<string>> = {})
   const input = new PassThrough()
   // Wide enough that no line is wrapped
   const output = Object.assign(new PassThrough(), { columns: 200 })
+  let written = ''
+  output.on('data', (chunk) => {
+    written += chunk
+  })
   const prompt = new AutocompleteMultiselectPrompt<string>({
     message: 'Fruits?',
     options: FRUITS,
@@ -45,8 +51,12 @@ function start(opts: Partial<AutocompleteMultiselectPromptOptions<string>> = {})
   })
   const answer = prompt.start()
   return {
+    input,
     prompt,
     answer,
+    written() {
+      return written
+    },
     async press(...keys: string[]) {
       for (const key of keys) {
         input.write(key)
@@ -127,6 +137,144 @@ describe(AutocompleteMultiselectPrompt.name, () => {
     expect(screen()).toContain('No apples')
     await press(KEY.tab, KEY.down, KEY.tab, KEY.enter)
     expect(await answer).toEqual(['banana'])
+  })
+
+  it('should type a line break of what is pasted as a space, and submit on the enter after it', async () => {
+    const { prompt, answer, press } = start()
+    await press('red\rcherry\nplum')
+    expect(prompt.userInput).toBe('red cherry plum')
+    expect(prompt.state).toBe('active')
+    await press(KEY.ctrlC)
+    expect(isCancel(await answer)).toBe(true)
+  })
+
+  it('should submit on a return that ends what came at once', async () => {
+    const { answer, press } = start()
+    await press('yel\r')
+    expect(await answer).toEqual(['banana'])
+  })
+
+  it('should keep the whole of a text of more lines that is typed already, as one line', async () => {
+    const { prompt, press } = start({ initialUserInput: 'red\r\ncherry\nplum' })
+    await press('s')
+    expect(prompt.userInput).toBe('red cherry plums')
+    await press(KEY.ctrlC)
+  })
+
+  it('should type an earlier input of more lines as one line', async () => {
+    const { prompt, press } = start({ history: ['red\ncherry'] })
+    await press(KEY.pageUp, 's')
+    expect(prompt.userInput).toBe('red cherrys')
+    await press(KEY.ctrlC)
+  })
+
+  it('should type a return and line feed as one space, also when what came ends between them', async () => {
+    const { prompt, press } = start()
+    await press('red\r\ncherry\n\nplum')
+    expect(prompt.userInput).toBe('red cherry  plum')
+    await press(KEY.ctrlC)
+  })
+
+  it('should take what is pasted between the marks as text: no line break or tab in it is a key', async () => {
+    const { prompt, answer, press } = start()
+    await press(`${PASTE.start}red\r`, '\ncherry\r', `plum\t\u0003\u007F!\r${PASTE.end}`)
+    expect(prompt.userInput).toBe('red cherry plum   ! ')
+    expect(prompt.selectedValues).toEqual([])
+    expect(prompt.state).toBe('active')
+    await press(KEY.ctrlC)
+    expect(isCancel(await answer)).toBe(true)
+  })
+
+  it('should know the marks of a paste that come in parts, and take enter as enter after it', async () => {
+    const { prompt, answer, press } = start()
+    await press('\u001B[20', '0~yel\r', '\u001B[2', '01~')
+    expect(prompt.userInput).toBe('yel ')
+    await press(KEY.ctrlC)
+    await answer
+    const next = start()
+    await next.press(`${PASTE.start}yel${PASTE.end}`, KEY.enter)
+    expect(await next.answer).toEqual(['banana'])
+  })
+
+  it.each([
+    ['submit', KEY.enter],
+    ['cancel', KEY.ctrlC],
+  ])('should turn bracketed paste on, and off on %s', async (_, key) => {
+    const exitListeners = process.listenerCount('exit')
+    const { answer, press, written } = start()
+    expect(written()).toContain(PASTE.on)
+    expect(written()).not.toContain(PASTE.off)
+    await press(key)
+    await answer
+    expect(written()).toContain(PASTE.off)
+    expect(process.listenerCount('exit')).toBe(exitListeners)
+  })
+
+  it('should turn bracketed paste off when the program ends while it is open', async () => {
+    const before = process.listeners('exit')
+    const { press, written } = start()
+    const added = process.listeners('exit').filter((listener) => {
+      return !before.includes(listener)
+    })
+    expect(added).toHaveLength(1)
+    added[0](0)
+    expect(written()).toContain(PASTE.off)
+    await press(KEY.ctrlC)
+  })
+
+  it('should turn bracketed paste off and remove its listeners when it fails', async () => {
+    const { input, answer, written } = start({
+      footer: () => {
+        throw new Error('broken')
+      },
+    })
+    await expect(answer).rejects.toThrow('broken')
+    expect(written()).toContain(PASTE.off)
+    // Left are those of the dependencies, which do not close then: the decoder
+    // and the readline of node, and clack
+    expect(input.listenerCount('data')).toBe(1)
+    expect(input.listenerCount('keypress')).toBe(2)
+  })
+
+  it('should remove every listener it added to its input once closed, and no other', async () => {
+    const input = new PassThrough()
+    const own = () => {}
+    input.on('keypress', own)
+    for (const close of [KEY.enter, KEY.ctrlC]) {
+      const { answer, press } = start({ input: input as never })
+      input.write(close)
+      await press()
+      await answer
+      expect(input.listeners('keypress')).toEqual([own])
+    }
+    const controller = new AbortController()
+    const { answer } = start({ input: input as never, signal: controller.signal })
+    controller.abort()
+    await answer
+    expect(input.listeners('keypress')).toEqual([own])
+  })
+
+  it('should not be submitted by the second key of a prompt closed before it', async () => {
+    const input = new PassThrough()
+    const first = start({ input: input as never, secondConfirm: { key: 'o', label: 'open' } })
+    input.write(KEY.ctrlC)
+    await first.answer
+    const next = start({ input: input as never })
+    input.write(KEY.ctrlO)
+    await next.press('')
+    expect(next.prompt.state).toBe('active')
+    input.write(KEY.ctrlC)
+    await next.answer
+  })
+
+  it('should leave what its input gets as it is once closed', async () => {
+    const { prompt, answer, press } = start()
+    await press(KEY.ctrlC)
+    await answer
+    const { input } = prompt as unknown as { input: PassThrough }
+    const received = Buffer.from('a\nb')
+    input.emit('data', received)
+    expect(String(received)).toBe('a\nb')
   })
 
   it('should take options from a function and a filter of its own', async () => {

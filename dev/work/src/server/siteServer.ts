@@ -8,7 +8,6 @@ import { apiRefusal } from './guard'
 import { createServer } from 'vite'
 import { localHosts } from './guard'
 import { LOOPBACK } from './guard'
-import { recordSiteRunUntilExit } from './recordSiteRunUntilExit'
 import { reportDeskOf } from '../reports/reportDesk'
 import { pageRefusal } from './guard'
 import path from 'node:path'
@@ -175,11 +174,9 @@ export async function startSiteServer(
     plugins: [vue(), siteApiPlugin(mainCheckout, { port: how.port, token, run: how.run })],
   })
   await server.listen()
-  const forgetSiteRun = recordSiteRunUntilExit(mainCheckout, how.port)
   return {
     url: `http://${LOOPBACK}:${how.port}/`,
     stop: async () => {
-      forgetSiteRun()
       await server.close()
     },
   }
