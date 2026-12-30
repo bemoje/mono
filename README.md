@@ -148,6 +148,7 @@ ESLint lints a file that had a message every run, and one that came out with no 
   - `packages` - Print each package the repo depends on, with its ranges and who declares each.
   - `builds` - Print, for each lib and app that is not private, whether .dist holds a current build.
   - `tests-of` - Print the tests that run for a change to the given files.
+  - `playground-file-ages` - List the files of the playground's source with their ages in days, the youngest first.
 - `build` - Build each selected lib and app in its dist folder.
 - `publish` - Publish each selected workspace to npm, each after those it depends on.
 - `for` - Workspace actions

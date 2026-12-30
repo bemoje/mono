@@ -796,7 +796,8 @@ export const cli = new Command('devkit')
   })
 
 // The reports on the state of the repo: what changed, what npm has, what the
-// manifests ask for, what the builds hold, and which tests a change runs
+// manifests ask for, what the builds hold, which tests a change runs, and how
+// old the playground is
 function addStateReports<O extends Options, S extends SubCommands>(reports: Command<[], O, S, undefined>) {
   return reports
     .addCommand('ch | changed', (cmd) => {
@@ -882,6 +883,24 @@ function addStateReports<O extends Options, S extends SubCommands>(reports: Comm
         .setAction(
           async (ctx): Promise<void> => {
             return await (await import('./commands/report_tests-of')).reportTestsOfAction(ctx)
+          },
+          { onlyCtx: true }
+        )
+    })
+
+    .addCommand('pfa | playground-file-ages', (cmd) => {
+      return cmd
+        .setSummary("List the files of the playground's source with their ages in days, the youngest first.")
+        .setDescription(
+          "A file is as old as the earliest of its birth time on disk and the first commit that added it, or a file it was renamed from, in the playground's repo or in mono.",
+          'With --json: rows of { filepath, age }.',
+          'A report: exits with 0 whatever it finds.'
+        )
+        .setAction(
+          async (ctx): Promise<void> => {
+            return await (
+              await import('./commands/report_playground-file-ages')
+            ).reportPlaygroundFileAgesAction(ctx)
           },
           { onlyCtx: true }
         )
