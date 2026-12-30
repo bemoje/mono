@@ -1,4 +1,5 @@
 import repo from '../../../repo.config.ts'
+import { IMPORTED_FILES_BY_DEFAULT } from './lib/report/IMPORTED_FILES_BY_DEFAULT'
 import { Command } from '@bemoje/cli/Command'
 import type { Options } from '@bemoje/cli/Options'
 import type { SubCommands } from '@bemoje/cli/SubCommands'
@@ -482,7 +483,7 @@ export const cli = new Command('devkit')
             .setSummary('List the most imported files across the repo.')
             .addArgument('[n]', {
               description: 'Print top n most frequent import statements',
-              defaultValue: '5000',
+              defaultValue: String(IMPORTED_FILES_BY_DEFAULT),
             })
             .setAction(
               async (ctx): Promise<void> => {
@@ -807,8 +808,8 @@ export const cli = new Command('devkit')
   })
 
 // The reports on the state of the repo: what changed, what npm has, what the
-// manifests ask for, what the builds hold, which tests a change runs, and how
-// old the playground is
+// manifests ask for, what the builds hold, which tests a change runs, how old
+// the playground is, and the storing of reports for the site of the work app
 function addStateReports<O extends Options, S extends SubCommands>(reports: Command<[], O, S, undefined>) {
   return reports
     .addCommand('ch | changed', (cmd) => {
@@ -914,6 +915,23 @@ function addStateReports<O extends Options, S extends SubCommands>(reports: Comm
             return await (
               await import('./commands/report_playground-file-ages')
             ).reportPlaygroundFileAgesAction(ctx)
+          },
+          { onlyCtx: true }
+        )
+    })
+
+    .addCommand('w | write', (cmd) => {
+      return cmd
+        .setSummary(`Make reports and store each as a JSON file in ${repo.root.reports}, for the work site.`)
+        .setDescription(
+          'With no name: every report that is made by itself. The three slow ones (lint-times, outdated, npm) are made only with --slow and their name.',
+          'A report that fails is stored as its error, the others are still made, and the run exits with 1.'
+        )
+        .addArgument('[names...]', { description: 'Reports, by name. Default: every one but the slow ones.' })
+        .addOption('-s, --slow', { description: 'Also make the slow reports that are named.' })
+        .setAction(
+          async (ctx): Promise<void> => {
+            return await (await import('./commands/report_write')).reportWriteAction(ctx)
           },
           { onlyCtx: true }
         )

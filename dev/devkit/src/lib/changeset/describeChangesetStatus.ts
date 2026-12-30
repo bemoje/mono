@@ -1,5 +1,6 @@
 import type { ChangesetStatus } from './ChangesetStatus'
 import { describeChangesetStatusRow } from './describeChangesetStatusRow'
+import { describeUnchanged } from './describeUnchanged'
 import { describeVersionBlockers } from './describeVersionBlockers'
 import { indentLines } from './indentLines'
 
@@ -16,7 +17,7 @@ export function describeChangesetStatus(status: ChangesetStatus): {
   const blockers = describeVersionBlockers(status)
   const lines = [
     ...rows.map(describeChangesetStatusRow),
-    `\n${unchanged} more published workspace${unchanged === 1 ? ' has' : 's have'} nothing unreleased.`,
+    `\n${describeUnchanged(unchanged)}`,
     ...(shared ? [describeShared(shared)] : []),
     ...blockers,
   ]
