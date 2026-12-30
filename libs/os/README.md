@@ -63,7 +63,7 @@ import { isVsCodeInstalled, openInDefaultBrowserCommand, defaultOpenInEditorComm
 isVsCodeInstalled() // true if `code` command exists
 
 openInDefaultBrowserCommand('https://example.com')
-// 'msedge "https://example.com"' (Windows) or 'open safari "https://example.com"' (macOS)
+// 'start "" msedge "https://example.com"' (Windows) or 'open "https://example.com"' (macOS)
 
 defaultOpenInEditorCommand()
 // 'code -w' if VS Code is installed, otherwise OS default editor

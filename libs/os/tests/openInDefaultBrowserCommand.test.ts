@@ -1,11 +1,13 @@
-import assert from 'assert'
+import assert from 'node:assert'
 import { beforeEach } from 'vitest'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import { getDefaultBrowserWindows } from '../src/getDefaultBrowserWindows'
+import { getOS } from '../src/getOS'
 import { it } from 'vitest'
+import { openInDefaultBrowserCommand } from '../src/openInDefaultBrowserCommand'
 import { vi } from 'vitest'
 
-// Mock dependencies
 vi.mock('../src/getOS', () => {
   return { getOS: vi.fn() }
 })
@@ -13,100 +15,78 @@ vi.mock('../src/getDefaultBrowserWindows', () => {
   return { getDefaultBrowserWindows: vi.fn() }
 })
 
-describe('openInDefaultBrowserCommand', () => {
-  let mockGetOS: any
-  let mockGetDefaultBrowserWindows: any
-  let openInDefaultBrowserCommand: any
+const onOS = (os: ReturnType<typeof getOS>) => {
+  return vi.mocked(getOS).mockReturnValue(os)
+}
 
-  beforeEach(async () => {
+describe(openInDefaultBrowserCommand.name, () => {
+  beforeEach(() => {
     vi.clearAllMocks()
-    vi.resetModules()
-
-    // Get fresh mocks
-    const { getOS } = await import('../src/getOS')
-    const { getDefaultBrowserWindows } = await import('../src/getDefaultBrowserWindows')
-
-    mockGetOS = vi.mocked(getOS)
-    mockGetDefaultBrowserWindows = vi.mocked(getDefaultBrowserWindows)
-
-    // Import fresh module
-    const module = await import('../src/openInDefaultBrowserCommand')
-    openInDefaultBrowserCommand = module.openInDefaultBrowserCommand
+    vi.mocked(getDefaultBrowserWindows).mockReturnValue({ name: 'Chrome', run: 'chrome', id: 'com.google.chrome' })
   })
 
   it('examples', () => {
     expect(() => {
-      mockGetOS.mockReturnValue('windows')
-      mockGetDefaultBrowserWindows.mockReturnValue({ run: 'start chrome' })
-
-      const result = openInDefaultBrowserCommand('https://example.com')
-
-      assert.strictEqual(result, 'start chrome "https://example.com"', 'windows command with URL')
+      onOS('osx')
+      assert.strictEqual(openInDefaultBrowserCommand('https://example.com'), 'open "https://example.com"', 'macOS')
     }).not.toThrow()
   })
 
-  it('should return Windows browser command with URL', () => {
-    mockGetOS.mockReturnValue('windows')
-    mockGetDefaultBrowserWindows.mockReturnValue({ run: 'start chrome' })
-
-    const result = openInDefaultBrowserCommand('https://example.com')
-
-    expect(result).toBe('start chrome "https://example.com"')
-    expect(mockGetDefaultBrowserWindows).toHaveBeenCalledOnce()
+  it.each([
+    ['windows', 'start "" chrome'],
+    ['osx', 'open'],
+    ['linux', 'xdg-open'],
+  ] as const)('should give the command of %s, with a URL and without', (os, command) => {
+    onOS(os)
+    expect(openInDefaultBrowserCommand()).toBe(command)
+    expect(openInDefaultBrowserCommand('https://example.com/?a=1&b=2')).toBe(
+      `${command} "https://example.com/?a=1&b=2"`
+    )
   })
 
-  it('should return Windows browser command without URL', () => {
-    mockGetOS.mockReturnValue('windows')
-    mockGetDefaultBrowserWindows.mockReturnValue({ run: 'start chrome' })
-
-    const result = openInDefaultBrowserCommand()
-
-    expect(result).toBe('start chrome')
-    expect(mockGetDefaultBrowserWindows).toHaveBeenCalledOnce()
+  it('should ask for the browser on Windows only', () => {
+    onOS('linux')
+    openInDefaultBrowserCommand()
+    expect(getDefaultBrowserWindows).not.toHaveBeenCalled()
   })
 
-  it('should return OSX command with URL', () => {
-    mockGetOS.mockReturnValue('osx')
-
-    const result = openInDefaultBrowserCommand('https://example.com')
-
-    expect(result).toBe('open safari "https://example.com"')
-    expect(mockGetDefaultBrowserWindows).not.toHaveBeenCalled()
-  })
-
-  it('should return OSX command without URL', () => {
-    mockGetOS.mockReturnValue('osx')
-
-    const result = openInDefaultBrowserCommand()
-
-    expect(result).toBe('open safari')
-    expect(mockGetDefaultBrowserWindows).not.toHaveBeenCalled()
-  })
-
-  it('should return Linux command with URL', () => {
-    mockGetOS.mockReturnValue('linux')
-
-    const result = openInDefaultBrowserCommand('https://example.com')
-
-    expect(result).toBe('xdg-open "https://example.com"')
-    expect(mockGetDefaultBrowserWindows).not.toHaveBeenCalled()
-  })
-
-  it('should return Linux command without URL', () => {
-    mockGetOS.mockReturnValue('linux')
-
-    const result = openInDefaultBrowserCommand()
-
-    expect(result).toBe('xdg-open')
-    expect(mockGetDefaultBrowserWindows).not.toHaveBeenCalled()
-  })
-
-  it('should throw error for unknown OS', () => {
-    mockGetOS.mockReturnValue('unknown')
-
+  it('should throw for an unknown OS', () => {
+    onOS('unknown')
     expect(() => {
       return openInDefaultBrowserCommand()
     }).toThrow('Unknown OS: unknown')
-    expect(mockGetDefaultBrowserWindows).not.toHaveBeenCalled()
+  })
+
+  describe('a URL a shell would read more into', () => {
+    it.each(['windows', 'osx', 'linux'] as const)('should encode quotes and control characters on %s', (os) => {
+      onOS(os)
+      expect(openInDefaultBrowserCommand(' https://x/"a\nb\0 ')).toMatch(/ "https:\/\/x\/.*22a.*0Ab.*00"$/)
+    })
+
+    it.each(['osx', 'linux'] as const)('should escape what sh expands between quotes on %s', (os) => {
+      onOS(os)
+      expect(openInDefaultBrowserCommand('https://x/$(a)`b`\\')).toContain(String.raw`"https://x/\$(a)\`b\`\\"`)
+    })
+
+    it.each([
+      ['https://x/%PATH%', String.raw`"https://x/"^%"PATH"^%""`],
+      ['https://x/a\\%20', String.raw`"https://x/a\\"^%"20"`],
+      ['https://x/a\\', String.raw`"https://x/a\\"`],
+    ])('should keep cmd from expanding %s', (url, quoted) => {
+      onOS('windows')
+      expect(openInDefaultBrowserCommand(url)).toBe(`start "" chrome ${quoted}`)
+    })
+
+    it.each([
+      ['windows', '--gpu-launcher=calc'],
+      ['windows', ' /prefetch'],
+      ['osx', '-a Calculator'],
+      ['linux', '--help'],
+    ] as const)('should refuse on %s what would be an option: %s', (os, url) => {
+      onOS(os)
+      expect(() => {
+        return openInDefaultBrowserCommand(url)
+      }).toThrow('Not a URL')
+    })
   })
 })
