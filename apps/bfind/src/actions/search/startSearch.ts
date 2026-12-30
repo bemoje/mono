@@ -1,13 +1,17 @@
+import type { Config } from '../../config'
 import type { ICommand } from '@bemoje/cli/ICommand'
 import type { Option } from '@bemoje/cli/Option'
 import { PATH_TERMS } from './prompt/parseSearchInput'
 import { Presets } from './Presets'
 import type { SearchOptions } from './SearchOptions'
-import { configFile } from '../../config'
+import { assertNoRegexMadePath } from './assertNoRegexMadePath'
 import { formatOptionsHelp } from './prompt/formatOptionsHelp'
 import { getCommandOptions } from '@bemoje/cli/getCommandOptions'
 import { interactiveSearch } from './prompt/interactiveSearch'
+import { isGitRoot } from '../../util/isGitRoot'
 import { isOptionWord } from '../../util/isOptionWord'
+import { joinWords } from '../../util/joinWords'
+import { loadConfig } from '../../loadConfig'
 import { parseSearchInput } from './prompt/parseSearchInput'
 import { printSearch } from './printSearch'
 import { readSearchHistory } from './prompt/searchHistory'
@@ -20,10 +24,6 @@ type StartOptions = { last?: boolean; noInteractive?: boolean }
 
 const START_OPTION_NAMES: ReadonlySet<string> = new Set<keyof StartOptions>(['last', 'noInteractive'])
 
-// The start of a Windows path, as `C:/`: Git Bash makes one of a word that
-// starts with `/`
-const WINDOWS_PATH = /^[A-Za-z]:\//
-
 type SearchRunContext = { cmd: ICommand; argv: string[]; opts: StartOptions }
 
 type PromptReading = { options: Option[]; presets: Presets }
@@ -31,22 +31,23 @@ type PromptReading = { options: Option[]; presets: Presets }
 /**
  * The action of `bfind files`: searches for what the command line asks for, in the prompt, which starts with it
  * typed, or at once with `--no-interactive`. What is typed in the prompt is read as the command line is. The presets
- * named on the command line are typed before the rest of it, and a preset typed in the prompt as `@name` is read in
+ * named on the command line are typed before the rest of it, and a preset typed in the prompt as `+name` is read in
  * place of its name.
  */
 export async function startSearch(ctx: SearchRunContext): Promise<void> {
-  const config = configFile.load()
+  const config = loadConfig()
   const options = promptOptionsOf(ctx.cmd)
   const reading: PromptReading = { options, presets: new Presets(config.presets, options) }
-  reading.presets.assertValid()
   assertNoRegexMadePath(parseSearchInput(options, ctx.argv))
-  const input = writtenForPrompt(ctx, reading)
-  const parse = (words: string[]) => {
-    return parseTyped(reading, words)
-  }
+  const words = commandLineWords(ctx, reading)
+  const searchedLast = ctx.opts.last ? readSearchHistory().at(-1) : undefined
+  const parse = typedParser(config, reading)
   if (ctx.opts.noInteractive) {
-    return await printSearch(config, parse(splitWords(input)))
+    return await printSearch(config, parse([...splitWords(searchedLast ?? ''), ...words]))
   }
+  // What was searched last as it was typed, also with a quote that is not
+  // closed, to mend it in the prompt
+  const input = [searchedLast, joinWords(words)].filter(Boolean).join(' ')
   // A space after it: the next word is typed at once
   const typed = input ? `${input} ` : ''
   return await interactiveSearch(config, typed, {
@@ -54,10 +55,20 @@ export async function startSearch(ctx: SearchRunContext): Promise<void> {
     help: (width) => {
       return formatOptionsHelp(ctx.cmd, options, width)
     },
-    commandLine: (words) => {
-      return commandLineOf(reading, words)
+    commandLine: (typedWords) => {
+      return commandLineOf(reading, typedWords)
     },
   })
+}
+
+// At the root of a git repository the search is relative when the config says
+// so, unless it is said otherwise
+function typedParser(config: Config, reading: PromptReading): (words: string[]) => SearchOptions {
+  const isRelativeByDefault = config.relativeAtGitRoot && isGitRoot(process.cwd())
+  return (words) => {
+    const options = parseTyped(reading, words)
+    return isRelativeByDefault ? { relative: true, ...options } : options
+  }
 }
 
 // A preset typed, as +docs, is read as its words
@@ -81,23 +92,6 @@ function commandLineOf({ options, presets }: PromptReading, words: string[]): st
   return [...typed.presets, ...(globs.length ? [pathFlag, ...globs] : []), ...rest]
 }
 
-// Git Bash makes a Windows path of a word that starts with `/`: `/usememo/i`
-// becomes `C:/Program Files/Git/usememo/i`, and its backslashes slashes. It
-// leaves `\/usememo/i` as it is
-function assertNoRegexMadePath(options: SearchOptions): void {
-  if (!process.env.MSYSTEM) {
-    return
-  }
-  const madePath = options.text?.find((regex) => {
-    return WINDOWS_PATH.test(regex)
-  })
-  if (madePath) {
-    throw new Error(
-      `Git Bash made a regex a path: ${madePath}. Write a backslash before it, as in '\\/usememo/i', which it leaves as it is.`
-    )
-  }
-}
-
 // Not the builtin ones, nor those that say how the search is started
 function promptOptionsOf(cmd: ICommand): Option[] {
   return cmd.options.filter((option) => {
@@ -105,9 +99,9 @@ function promptOptionsOf(cmd: ICommand): Option[] {
   })
 }
 
-// What was searched last comes first, with --last, then the words of the
-// presets named, then the rest, less what the prompt does not read, as --debug
-function writtenForPrompt({ cmd, argv, opts }: SearchRunContext, { options, presets }: PromptReading): string {
+// The words of the presets named, then the rest, less what the prompt does not
+// read, as --debug
+function commandLineWords({ cmd, argv }: SearchRunContext, { options, presets }: PromptReading): string[] {
   const commandOptions = getCommandOptions(cmd)
   const otherOptions = commandOptions.filter((option) => {
     return !options.includes(option)
@@ -120,7 +114,5 @@ function writtenForPrompt({ cmd, argv, opts }: SearchRunContext, { options, pres
   // The presets are the words of the command line that are no option nor the
   // value of one
   const { positionals: typedPresets, rest } = splitPositionals(commandOptions, argv)
-  const searchedLast = opts.last ? readSearchHistory().at(-1) : undefined
-  const words = writeImplicitValues([...presets.wordsOf(typedPresets), ...rest.filter(isOfPrompt)], options)
-  return [searchedLast, ...words].filter(Boolean).join(' ')
+  return writeImplicitValues([...presets.wordsOf(typedPresets), ...rest.filter(isOfPrompt)], options)
 }

@@ -414,7 +414,7 @@ describe(interactiveSearch.name, () => {
       prompt.answer([GUIDE])
       await done
       expect(ui.warn).toHaveBeenCalledExactlyOnceWith(
-        'Not an action: nosuch, src. The actions are copyPaths, copyCommand, print, openInEditor, openWithDefaultApp.'
+        'Not an action: nosuch, src. The actions are copyPaths, copyCommand, savePreset, print, openInEditor, openWithDefaultApp.'
       )
       expect(ui.chooseActions).toHaveBeenCalledExactlyOnceWith(1, ['print'])
       expect(ui.runSearchActions).toHaveBeenCalledExactlyOnceWith(
@@ -457,4 +457,7 @@ describe(interactiveSearch.name, () => {
       expect(open('docs', { defaultActions: ['ask', 'print'] }).prompt.opts.secondConfirm).toBeUndefined()
     })
   })
+
+  it.todo('should show the problem of a quote that nothing closes in place of the paths')
+  it.todo('should not take enter while a quote is not closed')
 })

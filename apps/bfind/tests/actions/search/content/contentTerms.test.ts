@@ -67,6 +67,14 @@ describe(contentTermsOf.name, () => {
       return contentTermsOf({ text: ['/a/q'] })
     }).toThrow(SyntaxError)
   })
+
+  it.todo('should negate a plain term that starts with !')
+  it.todo(
+    'should negate a /regex/flags term that starts with !, also after a backslash, and one with alternatives'
+  )
+  it.todo('should negate for an odd number of ! only')
+  it.todo('should take \\!== for the text !==, not negated')
+  it.todo('should leave out a negated term without an alternative')
 })
 
 describe(regexProblem.name, () => {

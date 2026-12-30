@@ -215,4 +215,15 @@ describe(startSearch.name, () => {
     expect(config).toMatchObject({ maxResults: 7 })
     expect(options).toEqual({ filepath: ['src'], cwd: '.', text: ['a', 'b'] })
   })
+
+  it.todo(
+    'should keep a word with whitespace from the command line one word, without the prompt and typed in it in quotes'
+  )
+  it.todo('should cut what was searched last as a line, without the prompt')
+  it.todo('should fail for a negated regex that Git Bash made a path')
+  it.todo('should not be relative at a git root when relativeAtGitRoot is off')
+  it.todo('should be relative when relativeAtGitRoot is on and .git in the cwd is a folder')
+  it.todo('should be relative when relativeAtGitRoot is on and .git in the cwd is a file')
+  it.todo('should not be relative below the root of a git repository')
+  it.todo('should not be relative with --no-relative on the command line, in the prompt or in a preset used')
 })

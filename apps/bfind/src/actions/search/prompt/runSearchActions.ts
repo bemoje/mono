@@ -4,6 +4,7 @@ import { countOf } from '../../../util/countOf'
 import { isWindows } from '@bemoje/os/isWindows'
 import { openInEditor } from './openInEditor'
 import { openWithDefaultApp } from './openWithDefaultApp'
+import { savePreset } from '../../presets/savePreset'
 
 // The files selected in the prompt, and the command line that finds them
 type Selection = { fspaths: string[]; commandLine: string[] }
@@ -13,6 +14,9 @@ const RUNNERS: Record<SearchAction, (selection: Selection) => Promise<void> | vo
   print: printPaths,
   copyPaths,
   copyCommand,
+  savePreset: ({ commandLine }) => {
+    return savePreset(commandLine)
+  },
   openInEditor: ({ fspaths }) => {
     return openInEditor(fspaths)
   },

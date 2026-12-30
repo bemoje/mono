@@ -47,6 +47,8 @@ describe('configFile', () => {
       return configFile.load()
     }).toThrow()
   })
+
+  it.todo('should have relativeAtGitRoot off by default, and not as a setting of the index')
 })
 
 describe(indexedConfig.name, () => {

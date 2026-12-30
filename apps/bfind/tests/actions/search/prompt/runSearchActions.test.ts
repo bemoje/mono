@@ -113,4 +113,6 @@ describe(runSearchActions.name, () => {
       'with app: /a.ts',
     ])
   })
+
+  it.todo('should save the search as a preset after the clipboard and before what opens')
 })

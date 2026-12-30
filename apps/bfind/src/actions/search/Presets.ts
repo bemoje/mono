@@ -1,12 +1,17 @@
 import type { Option } from '@bemoje/cli/Option'
+import { splitAtOptions } from './prompt/splitAtOptions'
 import { splitPositionals } from './prompt/splitAtOptions'
 import { splitWords } from '../../util/splitWords'
+import { toError } from '@bemoje/fn/toError'
 
 /**
  * What a preset is typed with before its name, on the command line and in the prompt (`+docs`): in the prompt, a word
  * without an option is a glob of the path.
  */
 export const PRESET_MARK = '+'
+
+// Written as an option: -x, --long, --long=value
+const OPTION_LIKE = /^(?:-[a-z]|--[a-z][\w-]*(?:=.*)?)$/i
 
 /** The words typed: the presets (`+docs`), and the others. */
 export type TypedPresets = { presets: string[]; others: string[] }
@@ -44,10 +49,13 @@ export class Presets {
     })
   }
 
-  /** Throws for the first preset with a word that is no option it can have nor the value of one. */
+  /**
+   * Throws for the first preset that cannot be read: one with a quote that nothing closes, or with a word that is no
+   * option it can have nor the value of one.
+   */
   assertValid(): void {
-    for (const [name, text] of Object.entries(this.textByName)) {
-      const [stray] = splitPositionals(this.options, splitWords(text)).positionals
+    for (const [name, line] of Object.entries(this.textByName)) {
+      const [stray] = this.strayWords(this.readableWords(name, line))
       if (stray !== undefined) {
         throw new Error(`The preset ${name} has ${stray}, which is no option of a search nor the value of one.`)
       }
@@ -62,6 +70,27 @@ export class Presets {
       side.push(word)
     }
     return typed
+  }
+
+  private readableWords(name: string, line: string): string[] {
+    try {
+      return splitWords(line)
+    } catch (error) {
+      throw new Error(`The preset ${name} cannot be read: ${toError(error).message}`, { cause: error })
+    }
+  }
+
+  // First those written as an option that there is none of, which would else be
+  // taken for a value of the option before them
+  private strayWords(words: string[]): string[] {
+    const unknownOptions = splitAtOptions(this.options, words)
+      .flatMap(({ following }) => {
+        return following
+      })
+      .filter((word) => {
+        return OPTION_LIKE.test(word)
+      })
+    return [...unknownOptions, ...splitPositionals(this.options, words).positionals]
   }
 
   // The preset that a word such as +docs types, if it types one

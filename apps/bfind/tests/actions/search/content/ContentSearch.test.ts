@@ -319,4 +319,11 @@ describe(ContentSearch.name, { timeout: 2 * DONE_LIMIT_MS }, () => {
     expect(await matchesOf(second)).toEqual(['guide.md'])
     expect(first).toMatchObject({ matches: [], done: false })
   })
+
+  it.todo('should leave out the files that a negated term matches')
+  it.todo('should match the files that have every term and no negated one')
+  it.todo('should match every file that is read and that no negated term matches, without other terms')
+  it.todo('should not match a file that is not read, with negated terms only')
+  it.todo('should search again with what it knows of a regex when the term becomes negated, or is both')
+  it.todo('should give up a file in which a negated regex takes too long')
 })

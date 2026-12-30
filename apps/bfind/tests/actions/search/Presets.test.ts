@@ -76,4 +76,9 @@ describe(Presets.name, () => {
   it('should give the presets as they are typed', () => {
     expect(presetsOf({ docs: '', ts: '' }).typedNames()).toEqual(['+docs', '+ts'])
   })
+
+  it.todo('should throw for a preset with a quote that nothing closes, naming the preset and the word')
+  it.todo(
+    'should throw for a word written as an option that files does not have, also after an option that takes values'
+  )
 })

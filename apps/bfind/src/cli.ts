@@ -1,11 +1,17 @@
 import { Command } from '@bemoje/cli/Command'
 import { PRESET_MARK } from './actions/search/Presets'
-import { SEARCH_ACTIONS } from './actions/search/prompt/SearchAction'
+import { addSearchOptions } from './actions/search/addSearchOptions'
+import { assertNoRegexMadePath } from './actions/search/assertNoRegexMadePath'
 import { buildIndex } from './actions/buildIndex/buildIndex'
 import { configCommand } from '@bemoje/cli-config/configCommand'
 import { configFile } from './config'
+import { getSearchOptions } from './actions/search/getSearchOptions'
+import { parseSearchInput } from './actions/search/prompt/parseSearchInput'
 import pkg from '../package.json' with { type: 'json' }
 import { printConfigPaths } from './actions/config/printConfigPaths'
+import { printPresets } from './actions/presets/printPresets'
+import { removePreset } from './actions/presets/removePreset'
+import { setPreset } from './actions/presets/setPreset'
 import { startSearch } from './actions/search/startSearch'
 
 /** The command line of bfind. */
@@ -32,7 +38,7 @@ export const cli = new Command('bfind')
 
   .addCommand('f | files', (cmd) => {
     return (
-      cmd
+      addSearchOptions(cmd)
         .setSummary(
           'Search files, in a prompt that searches as you type: the options fill in what it starts with.'
         )
@@ -43,39 +49,6 @@ export const cli = new Command('bfind')
           choices: getPresetChoices(),
         })
 
-        // path
-        .addOption('-f, --filepath [globs...]', {
-          description:
-            "Globs that each must match the file path: a plain word anywhere in it, one with wildcards (src/*.ts) to its end, at any depth unless absolute. None with ! may match: '!test', quoted in bash. In the prompt, a word typed before any option is one too.",
-          group: 'Filepath Options',
-        })
-        .addOption('-b, --basename [globs...]', {
-          description: "Globs of the file name, as those of -f the path: -b '*.test.ts' '!e2e'.",
-          group: 'Filepath Options',
-        })
-        .addOption('-e, --ext [exts...]', {
-          description:
-            "Search only files with these extensions, with or without the dot: ts tsx .json. Not those with !: '!json'.",
-          group: 'Filepath Options',
-        })
-        .addOption('-c, --cwd [dir]', {
-          description: 'Search only this directory: the current working directory when none is given.',
-          implicitValue: '.',
-          group: 'Filepath Options',
-        })
-        .addOption('-R, --relative', {
-          description:
-            'Show the paths relative to the current working directory, and search only it unless -c gives another.',
-          group: 'Filepath Options',
-        })
-
-        // content
-        .addOption('-t, --text [regexes...]', {
-          description:
-            'Regexes that each must match file content: plain, which match the case, or /regex/flags (/x/i ignores it; \\/x/i in Git Bash). ^ and $ are the ends of a line; \\s for a space.',
-          group: 'File Content Options',
-        })
-
         // other
         .addOption('-I, --no-interactive', {
           description:
@@ -84,11 +57,6 @@ export const cli = new Command('bfind')
         .addOption('-l, --last', {
           description: 'Start with what was searched last typed, and what else is given after it.',
         })
-        .addOption('-a, --action [actions...]', {
-          description: 'Preset actions, skipping pick action prompt. See also defaultActions in config.',
-          choices: [...SEARCH_ACTIONS],
-        })
-
         .setAction(startSearch, { onlyCtx: true })
 
         .addExample('-f src index.ts', 'Both words anywhere in the path.')
@@ -109,6 +77,42 @@ export const cli = new Command('bfind')
         description: 'Print what it did as JSON, and nothing else to stdout: how far it is goes to stderr.',
       })
       .setAction(buildIndex)
+  })
+
+  .addCommand('p | presets', (cmd) => {
+    return (
+      cmd
+        .setSummary('The presets of bfind files: list them, or set or remove one.')
+        // A command with subcommands has no action: without one, this lists
+        .use((ctx, next) => {
+          return ctx.name === 'presets' ? printPresets() : next()
+        })
+        .addCommand('s | set', (sub) => {
+          return (
+            sub
+              .setSummary('Save the words as a preset, in place of one of that name.')
+              .addArgument('<name>', { description: 'What it is typed with, after a +.' })
+              .addArgument('<words...>', {
+                description: 'Options of bfind files and their values, as they are typed there.',
+              })
+              // The words are options of another command
+              .setFirstArgumentEndsOptions()
+              .setAction((name, words) => {
+                assertNoRegexMadePath(parseSearchInput(getSearchOptions(), words))
+                setPreset(name, words)
+              })
+              .addExample("docs --text '/\\bfoo\\b/i' -e md", 'Then: bfind files +docs')
+          )
+        })
+        .addCommand('r | remove', (sub) => {
+          return sub
+            .setSummary('Remove a preset.')
+            .addArgument('<name>', { description: 'The name of the preset.' })
+            .setAction((name) => {
+              removePreset(name)
+            })
+        })
+    )
   })
 
   // What every config file has, and what is bfind's own
