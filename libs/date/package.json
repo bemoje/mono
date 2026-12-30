@@ -41,9 +41,6 @@
     "./monthNameDa": "./src/monthNameDa.ts",
     "./monthNameDaRelative": "./src/monthNameDaRelative.ts",
     "./msSinceDate": "./src/msSinceDate.ts",
-    "./secondsToMs": "./src/secondsToMs.ts",
-    "./stripTime": "./src/stripTime.ts",
-    "./today": "./src/today.ts",
-    "./yesterday": "./src/yesterday.ts"
+    "./secondsToMs": "./src/secondsToMs.ts"
   }
 }

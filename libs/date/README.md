@@ -19,9 +19,6 @@ Lightweight date and time utilities for formatting, time-unit conversion, and du
 - [**monthNameDaRelative**](./src/monthNameDaRelative.ts): Get the (Danish) name of the month relative to the current month.
 - [**msSinceDate**](./src/msSinceDate.ts): Calculates the number of milliseconds that have elapsed since the given date.
 - [**secondsToMs**](./src/secondsToMs.ts): Converts seconds to milliseconds.
-- [**stripTime**](./src/stripTime.ts): Remove the time component from a date, returning only the date part.
-- [**today**](./src/today.ts): Get the UTC date today, time stripped
-- [**yesterday**](./src/yesterday.ts): Get the UTC date yesterday, time stripped
 
 <!-- EXPORTS_END -->
 
@@ -36,19 +33,13 @@ npm install @bemoje/date
 ### Date Formatting
 
 ```ts
-import { dateString, today, yesterday } from '@bemoje/date'
+import { dateString } from '@bemoje/date'
 
 dateString()
 // => '2026-02-28'
 
 dateString(new Date(2025, 0, 15))
 // => '2025-01-15'
-
-today()
-// => Date object for today at 00:00:00
-
-yesterday()
-// => Date object for yesterday at 00:00:00
 ```
 
 ### Time Unit Conversion
@@ -83,17 +74,13 @@ elapsed()
 // => '142ms' (human-readable duration string)
 ```
 
-### Week & Date Operations
+### Week Numbers
 
 ```ts
-import { getWeek, stripTime } from '@bemoje/date'
+import { getWeek } from '@bemoje/date'
 
 getWeek(new Date('2026-02-28'))
 // => 9
-
-// Remove time component from a Date
-stripTime(new Date('2026-02-28T15:30:00'))
-// => Date('2026-02-28T00:00:00')
 ```
 
 ### Danish Month Names

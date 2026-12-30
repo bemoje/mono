@@ -37,7 +37,11 @@ export async function runExamplesAction({
     throw new CheckFailedError(`No example file matches: ${globs.join(' ') || 'the repo has none'}`)
   }
 
-  await fs.remove(resolveRemovable(getRepoRootDirpath(), repo.root.exampleRuns))
+  const removeDir = async () => {
+    return await fs.remove(resolveRemovable(getRepoRootDirpath(), repo.root.exampleRuns))
+  }
+
+  await removeDir()
   const failed: string[] = []
   const linkAndRun = async (file: string) => {
     try {
@@ -58,6 +62,8 @@ export async function runExamplesAction({
   await forEachAsync(files, linkAndRun, { concurrency: CONCURRENT_EXAMPLES })
   if (failed.length) {
     throw new CheckFailedError(`${failed.length} of ${files.length} example(s) failed`)
+  } else {
+    await removeDir()
   }
 }
 
