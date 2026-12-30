@@ -1,6 +1,6 @@
 import repo from '../../../repo.config.ts'
 import { applyColorRule } from './lib/applyColorRule'
-import { checkToolFolders } from './repo/files/checkToolFolders'
+import { checkToolDirectories } from './repo/files/checkToolDirectories'
 import { cli } from './cli'
 import { enterRepoRoot } from './lib/enterRepoRoot'
 import { runCli } from '@bemoje/cli/runCli'
@@ -24,7 +24,7 @@ async function main() {
   }
   if (repoRoot) {
     try {
-      checkToolFolders(repoRoot)
+      checkToolDirectories(repoRoot)
     } catch (error) {
       console.error(toError(error).message)
       process.exitCode = 1

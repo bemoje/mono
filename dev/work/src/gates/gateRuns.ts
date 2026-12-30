@@ -31,7 +31,7 @@ export type IsAlive = (pid: number) => boolean
 export type SiteGateRun = {
   readonly gate: Gate
   readonly branch?: string
-  /** From the main checkout, `/` between folders; `.` for it. */
+  /** From the main checkout, `/` between directories; `.` for it. */
   readonly checkout: string
   readonly startedAt: string
   readonly endedAt?: string
@@ -106,7 +106,7 @@ function siteGateRunOf(
   }
 }
 
-// One outside the main checkout is named by its folder, so that no absolute
+// One outside the main checkout is named by its directory, so that no absolute
 // path goes to the site
 function checkoutFromMain(checkout: string, mainCheckout: string): string {
   const relative = path.relative(mainCheckout, checkout)

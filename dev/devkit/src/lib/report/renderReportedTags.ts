@@ -1,7 +1,7 @@
 import repo from '../../../../../repo.config.ts'
 import type { ReportedTag } from './ReportedTag'
 import type { ReportedTags } from './ReportedTags'
-import { braceOfFolders } from '../../repo/config/braceOfFolders'
+import { braceOfDirectories } from '../../repo/config/braceOfDirectories'
 import { renderColumns } from './renderColumns'
 
 // A tag with more globs is told by their number
@@ -20,7 +20,7 @@ export function renderReportedTags({ tags, placeholders }: ReportedTags): string
       { right: [1] }
     )
   }
-  const folders = Object.entries(placeholders).map(([name, dirs]) => {
+  const directories = Object.entries(placeholders).map(([name, dirs]) => {
     return `<${name}> ${dirs.length}`
   })
   return [
@@ -28,21 +28,22 @@ export function renderReportedTags({ tags, placeholders }: ReportedTags): string
     ...rows(false),
     'Tags that devkit provides',
     ...rows(true),
-    `Folders a placeholder stands for (\`report workspaces\` lists them): ${folders.join(', ')}`,
+    `Directories a placeholder stands for (\`report workspaces\` lists them): ${directories.join(', ')}`,
   ].join('\n')
 }
 
-// The globs of a tag, a long list as its length, folders as their placeholder
+// The globs of a tag, a long list as its length, directories as their
+// placeholder
 function shortGlobs({ globs }: ReportedTag, placeholders: ReportedTags['placeholders']): string {
   if (globs.length > MAX_GLOBS_SHOWN) {
     return `${globs.length} globs (--json lists them)`
   }
   return globs
     .map((glob) => {
-      const folders = Object.entries(placeholders).find(([, dirs]) => {
-        return dirs.length > 0 && glob === `${braceOfFolders(dirs)}/**`
+      const directories = Object.entries(placeholders).find(([, dirs]) => {
+        return dirs.length > 0 && glob === `${braceOfDirectories(dirs)}/**`
       })
-      return folders ? `<${folders[0]}>/**` : glob
+      return directories ? `<${directories[0]}>/**` : glob
     })
     .join(' ')
 }

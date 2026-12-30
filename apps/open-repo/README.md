@@ -28,7 +28,7 @@ With only options, `orepo --debug` opens the prompt, but `--help` and `--version
 
 ## Config
 
-Set the globs of your repo folders first, with `orepo config edit`:
+Set the globs of your repo directories first, with `orepo config edit`:
 
 ```json
 {
@@ -37,5 +37,5 @@ Set the globs of your repo folders first, with `orepo config edit`:
 }
 ```
 
-- `repoGlobs`: every folder they match is a repo, with or without a `.git`; a folder inside another one that matched is not listed. `~` at the start is the home folder. They are read at each start.
-- `ideLaunchCommand`: the command that opens a repo, `code` by default. The folder is its last argument. Quote a path with spaces: `"\"C:/Program Files/x/x.exe\" -n"`. It is started without a shell.
+- `repoGlobs`: every directory they match is a repo, with or without a `.git`; a directory inside another one that matched is not listed. `~` at the start is the home directory. They are read at each start.
+- `ideLaunchCommand`: the command that opens a repo, `code` by default. The directory is its last argument. Quote a path with spaces: `"\"C:/Program Files/x/x.exe\" -n"`. It is started without a shell.

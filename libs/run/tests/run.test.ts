@@ -185,10 +185,10 @@ describe('the functions of run, as they start a child', { timeout: 4 * EVENT_LIM
     it('should look for a program on the PATH only, never in cwd, whatever NoDefaultCurrentDirectoryInExePath is', async () => {
       const cwd = path.join(base, 'own-cwd')
       const name = 'own-tool-of-run'
-      const program = (folder: string, says: string) => {
+      const program = (directory: string, says: string) => {
         return isWindows
-          ? write(`${folder}/${name}.cmd`, `@echo ${says}\r\n`)
-          : write(`${folder}/${name}`, `#!/bin/sh\necho ${says}\n`, 0o755)
+          ? write(`${directory}/${name}.cmd`, `@echo ${says}\r\n`)
+          : write(`${directory}/${name}`, `#!/bin/sh\necho ${says}\n`, 0o755)
       }
       program('own-cwd', 'cwd')
       program('own-path', 'path')
@@ -204,7 +204,7 @@ describe('the functions of run, as they start a child', { timeout: 4 * EVENT_LIM
     })
 
     it.runIf(!isWindows)(
-      'should start the program found on the PATH, not the one of cwd that an empty folder of the PATH names to the system',
+      'should start the program found on the PATH, not the one of cwd that an empty directory of the PATH names to the system',
       async () => {
         const name = 'own-tool-of-run-empty'
         write(`empty-cwd/${name}`, '#!/bin/sh\necho cwd\n', 0o755)

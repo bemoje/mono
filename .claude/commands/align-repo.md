@@ -5,7 +5,7 @@ argument-hint: '[a part of the repo, "docs only" or "changed"; nothing means all
 
 What the user wrote after `/align-repo`: $ARGUMENTS
 
-With no text: all of it, every doc and the whole repo. A part named there (a workspace, a folder) limits steps 2 and 6 to it; "docs only" ends after step 4; "changed" takes what changed since the last run (the commit its `note` event names, `git diff --name-only <commit>..HEAD`).
+With no text: all of it, every doc and the whole repo. A part named there (a workspace, a directory) limits steps 2 and 6 to it; "docs only" ends after step 4; "changed" takes what changed since the last run (the commit its `note` event names, `git diff --name-only <commit>..HEAD`).
 
 Sub agents read and sweep, as few as can be: one a group of docs, one a group of rules. You decide. Every change is a task or a work, as `CLAUDE.md` says.
 

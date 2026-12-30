@@ -11,7 +11,7 @@ import { workspacePatternsOf } from './workspacePatternsOf'
 
 /**
  * The problems of the workspaces as the root package.json lists them, which the commands leave out and go on: each
- * 'workspaces' pattern that names the repo root, and each folder whose package.json has no name, both of which are no
+ * 'workspaces' pattern that names the repo root, and each directory whose package.json has no name, both of which are no
  * workspace. It never throws for what the files say, and is empty when there are none. The platform check names each
  * of them.
  */
@@ -41,7 +41,7 @@ export function getWorkspaceProblems(): ConfigProblem[] {
       return {
         file: packageJson,
         key: 'name',
-        message: `${packageJson}: it has no name, so the folder is no workspace to devkit, which leaves it out. yarn and npm want a name too.`,
+        message: `${packageJson}: it has no name, so the directory is no workspace to devkit, which leaves it out. yarn and npm want a name too.`,
       }
     })
   return [...rootPatterns, ...nameless]

@@ -3,7 +3,7 @@ import { findInnermostWorkspace } from './findInnermostWorkspace'
 import { getWorkspaces } from './getWorkspaces'
 
 /**
- * The workspace that a file or folder is in, its own folder included. When one workspace is nested in another, the
+ * The workspace that a file or directory is in, its own directory included. When one workspace is nested in another, the
  * innermost one: the one with the longest path.
  */
 export function findWorkspaceContaining(

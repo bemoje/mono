@@ -5,7 +5,7 @@ import upath from 'upath'
 
 /**
  * Makes bfind keep its data in a temp directory, which is deleted after the tests of the file, and gives the path of
- * its folder there. To be called in `vi.hoisted`, so before the imports of the test: `constants.ts` reads where the
+ * its directory there. To be called in `vi.hoisted`, so before the imports of the test: `constants.ts` reads where the
  * app data is when it is imported. Throws when bfind would still write elsewhere, as to the config and the index of
  * whoever runs the tests.
  */

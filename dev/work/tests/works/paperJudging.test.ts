@@ -19,23 +19,23 @@ describe(readPaperFile.name, () => {
     }
   }
   const [notIgnored, broken] = [git(1), git(128)]
-  const folder = '.work/2026-12-05-w-1-alpha'
+  const directory = '.work/2026-12-05-w-1-alpha'
   const read = (file: string, run: RunGit = notIgnored) => {
-    return readPaperFile(repo.path, file, { folder, run })
+    return readPaperFile(repo.path, file, { directory, run })
   }
 
-  it("hides a path outside the repository, in git's folder, of secrets, in .work outside its work's folder, behind a link, or ignored by git", () => {
+  it("hides a path outside the repository, in git's directory, of secrets, in .work outside its work's directory, behind a link, or ignored by git", () => {
     writeFileIn(repo.path, 'docs/a.md', 'doc')
-    writeFileIn(repo.path, `${folder}/a.md`, 'paper')
-    fs.symlinkSync(path.join(repo.path, 'docs'), path.join(repo.path, folder, 'linked'), 'junction')
-    const secrets = ['.env', `${folder}/.env`, `${folder}/.ENV.made-up`, 'a/.env.local/x.md']
+    writeFileIn(repo.path, `${directory}/a.md`, 'paper')
+    fs.symlinkSync(path.join(repo.path, 'docs'), path.join(repo.path, directory, 'linked'), 'junction')
+    const secrets = ['.env', `${directory}/.env`, `${directory}/.ENV.made-up`, 'a/.env.local/x.md']
     for (const file of secrets) {
       writeFileIn(repo.path, file, 'MADE_UP=1')
     }
     const outsideReason = 'is not a file inside the repository'
-    const gitReason = "is in git's own folder"
+    const gitReason = "is in git's own directory"
     const secretsReason = 'is a file of secrets'
-    const folderReason = "but not in its work's folder"
+    const directoryReason = "but not in its work's directory"
     const refused: [string, string][] = [
       ['../x.md', outsideReason],
       [path.resolve(os.tmpdir(), 'elsewhere.md'), outsideReason],
@@ -45,14 +45,14 @@ describe(readPaperFile.name, () => {
       ...secrets.map((file): [string, string] => {
         return [file, secretsReason]
       }),
-      ['.work/work.db', folderReason],
-      [`${folder}/../work.db`, folderReason],
-      ['.work/2026-12-05-w-2-beta/a.md', folderReason],
+      ['.work/work.db', directoryReason],
+      [`${directory}/../work.db`, directoryReason],
+      ['.work/2026-12-05-w-2-beta/a.md', directoryReason],
     ]
     for (const [file, reason] of refused) {
       expect(read(file), file).toMatchObject({ refused: 'hidden', reason: expect.stringContaining(reason) })
     }
-    expect(read(`${folder}/linked/a.md`)).toMatchObject({
+    expect(read(`${directory}/linked/a.md`)).toMatchObject({
       refused: 'hidden',
       reason: expect.stringContaining('link'),
     })
@@ -60,29 +60,29 @@ describe(readPaperFile.name, () => {
       refused: 'hidden',
       reason: expect.stringContaining('ignored'),
     })
-    expect([read(`${folder}/a.md`, broken), read('docs/a.md')]).toEqual([
+    expect([read(`${directory}/a.md`, broken), read('docs/a.md')]).toEqual([
       { text: 'paper', bytes: 5 },
       { text: 'doc', bytes: 3 },
     ])
   })
 
   it('hides, and never throws for, a path the app never makes or that cannot be judged: a colon, a NUL, too long', () => {
-    for (const file of [`${folder}/a:b.md`, `${folder}/a\0b`, `${folder}/${'x'.repeat(40_000)}`]) {
+    for (const file of [`${directory}/a:b.md`, `${directory}/a\0b`, `${directory}/${'x'.repeat(40_000)}`]) {
       expect(read(file), file.slice(0, 40)).toMatchObject({ refused: 'hidden' })
     }
   })
 
-  it('does not follow a link put in place of a folder between the judging and the opening', () => {
-    writeFileIn(repo.path, `${folder}/sub/a.md`, 'paper')
+  it('does not follow a link put in place of a directory between the judging and the opening', () => {
+    writeFileIn(repo.path, `${directory}/sub/a.md`, 'paper')
     writeFileIn(repo.path, 'docs/a.md', 'MADE_UP=1')
     const open = fs.openSync
     const swapIn = vi.spyOn(fs, 'openSync').mockImplementationOnce((...args: Parameters<typeof fs.openSync>) => {
-      fs.renameSync(path.join(repo.path, folder, 'sub'), path.join(repo.path, folder, 'old'))
-      fs.symlinkSync(path.join(repo.path, 'docs'), path.join(repo.path, folder, 'sub'), 'junction')
+      fs.renameSync(path.join(repo.path, directory, 'sub'), path.join(repo.path, directory, 'old'))
+      fs.symlinkSync(path.join(repo.path, 'docs'), path.join(repo.path, directory, 'sub'), 'junction')
       return open(...args)
     })
     try {
-      expect(read(`${folder}/sub/a.md`)).toMatchObject({
+      expect(read(`${directory}/sub/a.md`)).toMatchObject({
         refused: 'hidden',
         reason: expect.stringContaining('changed'),
       })
@@ -93,16 +93,16 @@ describe(readPaperFile.name, () => {
 
   it('hides a file with another name too: a hard link', () => {
     writeFileIn(repo.path, '.env', 'MADE_UP=1')
-    fs.mkdirSync(path.join(repo.path, folder), { recursive: true })
-    fs.linkSync(path.join(repo.path, '.env'), path.join(repo.path, folder, 'hard.md'))
-    expect(read(`${folder}/hard.md`)).toMatchObject({
+    fs.mkdirSync(path.join(repo.path, directory), { recursive: true })
+    fs.linkSync(path.join(repo.path, '.env'), path.join(repo.path, directory, 'hard.md'))
+    expect(read(`${directory}/hard.md`)).toMatchObject({
       refused: 'hidden',
       reason: expect.stringContaining('hard link'),
     })
   })
 
   it('hides a file whose file number is 0, as some shares give every file: it cannot be judged', () => {
-    writeFileIn(repo.path, `${folder}/a.md`, 'paper')
+    writeFileIn(repo.path, `${directory}/a.md`, 'paper')
     const fstat = fs.fstatSync
     const noNumber = vi
       .spyOn(fs, 'fstatSync')
@@ -110,7 +110,7 @@ describe(readPaperFile.name, () => {
         return Object.assign(fstat(...args), { ino: 0n })
       })
     try {
-      expect(read(`${folder}/a.md`)).toMatchObject({
+      expect(read(`${directory}/a.md`)).toMatchObject({
         refused: 'hidden',
         reason: expect.stringContaining('cannot be judged'),
       })
@@ -120,8 +120,8 @@ describe(readPaperFile.name, () => {
   })
 
   describe.runIf(process.platform !== 'win32')('where a name may hold a backslash and a FIFO can be made', () => {
-    it('asks git of a file of the root whose name holds backslashes, which are no folders', () => {
-      const file = `${folder.replaceAll('/', '\\')}\\a.md`
+    it('asks git of a file of the root whose name holds backslashes, which are no directories', () => {
+      const file = `${directory.replaceAll('/', '\\')}\\a.md`
       writeFileIn(repo.path, file, 'MADE_UP=1')
       const ignored = () => {
         return ''

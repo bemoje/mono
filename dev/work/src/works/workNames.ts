@@ -1,7 +1,7 @@
-import { STATE_FOLDER } from '../stateFolder'
+import { STATE_DIRECTORY } from '../stateDirectory'
 import { localDayOf } from '../events/localDayOf'
 
-/** What a work's spec is named in its folder. */
+/** What a work's spec is named in its directory. */
 export const SPEC_FILE_NAME = 'spec.md'
 
 // Of a title's part of a handle: paths stay short on Windows
@@ -108,9 +108,9 @@ function numberOfHandleLike(handle: string, pattern: string): number | undefined
   return new RegExp(`^${pattern}$`).test(handle) ? Number(handle.split('-')[1]) : undefined
 }
 
-/** The folder in the state folder named by the local date of `openedAt` (ISO), then the handle: 2026-12-12-w-7-laws. */
-export function folderOfHandle(openedAt: string, handle: string): string {
-  return `${STATE_FOLDER}/${localDayOf(new Date(openedAt))}-${handle}`
+/** The directory in the state directory named by the local date of `openedAt` (ISO), then the handle: 2026-12-12-w-7-laws. */
+export function directoryOfHandle(openedAt: string, handle: string): string {
+  return `${STATE_DIRECTORY}/${localDayOf(new Date(openedAt))}-${handle}`
 }
 
 /** What a line `Work: w-7-laws.subtask-2` of a brief or of a commit's message names, or nothing. The role is optional. */

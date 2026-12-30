@@ -61,7 +61,7 @@ export const cli = new Command('devkit')
   // dev
   .addCommand('clw | create-libs-workspace', (cmd) => {
     return cmd
-      .setSummary('Create a new library in the libs folder.')
+      .setSummary('Create a new library in the libs directory.')
       .addArgument('<workspace>', { description: 'The name of the library to create.' })
       .addOption('-y, --yes', { description: 'Skip confirmation.' })
       .addOption('-d, --dryRun', { description: 'Dry run. No changes made.' })
@@ -77,7 +77,7 @@ export const cli = new Command('devkit')
         'Every export of a lib, those of the workspace the file is in too, whose name stands in the file as an identifier of its own: not after a dot, not a property key, not in a string or a comment, not one the file imports or declares. The statements are those of `report import-statements`.'
       )
       .addArgument('<filepath>', {
-        description: 'A TypeScript file, absolute or from the folder devkit was started in.',
+        description: 'A TypeScript file, absolute or from the directory devkit was started in.',
       })
       .setAction((ctx): Promise<void> => actions.importLibs(ctx), { onlyCtx: true })
   })
@@ -156,7 +156,7 @@ export const cli = new Command('devkit')
   .addCommand('cc | clear-caches', (cmd) => {
     return cmd
       .setGroup('Gate')
-      .setSummary('Delete the cache folder of the repo.')
+      .setSummary('Delete the cache directory of the repo.')
       .setDescription(
         'The caches of eslint, knip, prettier, tsc and vitest in it are made again by the next gate.'
       )
@@ -303,7 +303,7 @@ export const cli = new Command('devkit')
         return cmd
           .setSummary('Print every tag with its globs and number of files, or the tags of given files.')
           .setDescription(
-            `With no file: each tag of ${repo.root.repoConfig} and of devkit, and the folders of each placeholder; \`report files <tag>\` lists the files of one.`,
+            `With no file: each tag of ${repo.root.repoConfig} and of devkit, and the directories of each placeholder; \`report files <tag>\` lists the files of one.`,
             'With files: the tags of each, one line a file.'
           )
           .addArgument('[files...]', { description: 'Paths from the repo root. A file need not be there.' })
@@ -523,9 +523,9 @@ export const cli = new Command('devkit')
   // build and publish
   .addCommand('b | build', (cmd) => {
     return cmd
-      .setSummary('Build each selected lib and app in its dist folder.')
+      .setSummary('Build each selected lib and app in its dist directory.')
       .setDescription(
-        `Made and checked in the workspace's dist folder. A build that passed is moved to ${repo.root.dist}/${repo.kinds.lib}/<dirname> or ${repo.root.dist}/${repo.kinds.app}/<dirname>; one that failed stays in dist, to be looked at.`,
+        `Made and checked in the workspace's dist directory. A build that passed is moved to ${repo.root.dist}/${repo.kinds.lib}/<dirname> or ${repo.root.dist}/${repo.kinds.app}/<dirname>; one that failed stays in dist, to be looked at.`,
         `A lib is ESM only: the index and a file for each subpath that the exports of its ${repo.workspace.packageJson} name (dk cleanup writes them), each with its source map and declaration file. Its published ${repo.workspace.packageJson} exports those and no other. Checked with publint and attw, that every file loads by import and the index by require(), and that an import of one name takes no more code than its source needs.`,
         `An app is one bundle, as the "devkit": { "build": ... } field of its ${repo.workspace.packageJson} says. Checked with publint, and that the bundle and its bin run.`,
         'The selectors and the options add up.'

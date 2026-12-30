@@ -1,14 +1,14 @@
 import type { Task } from '../tasks/tasks'
 import type { Work } from './works'
 import type { WrittenEvent } from '../events/writtenEvent'
-import { located } from './workFolders'
+import { located } from './workDirectories'
 import { worksOf } from './works'
 import { readEvents } from '../database/eventsTable'
 import { tasksOf } from '../tasks/tasks'
 import { withoutLongClosed } from '../events/eventRetention'
 
 /**
- * The events not long over, and their works and tasks where their folders are now: what the site and the status show.
+ * The events not long over, and their works and tasks where their directories are now: what the site and the status show.
  */
 export type ShownWeek = {
   readonly events: readonly WrittenEvent[]

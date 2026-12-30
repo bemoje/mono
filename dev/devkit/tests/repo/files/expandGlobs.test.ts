@@ -57,7 +57,7 @@ describe(expandGlobs.name, () => {
     expect(askedOf().options.cwd).toBe(root)
   })
 
-  it('should ask for files that begin with a dot, and for no folders', async () => {
+  it('should ask for files that begin with a dot, and for no directories', async () => {
     globFinds('.prettierrc')
     expect(await expandGlobs(['*'], { root })).toEqual(['.prettierrc'])
     expect(askedOf().options).toMatchObject({ dot: true, nodir: true })
@@ -92,7 +92,7 @@ describe(expandGlobs.name, () => {
     expect(glob).not.toHaveBeenCalled()
   })
 
-  it('should take a glob that names a folder as everything in it, also to exclude', async () => {
+  it('should take a glob that names a directory as everything in it, also to exclude', async () => {
     globFinds()
     await expandGlobs(['a', 'b/', './c\\d', '!e'], { root })
     expect(askedOf().patterns).toEqual(['a', 'a/**', 'b', 'b/**', 'c/d', 'c/d/**'])
@@ -101,8 +101,8 @@ describe(expandGlobs.name, () => {
 
   it('should match without case where the file system does, and give each file once, as the disk has it', async () => {
     vi.mocked(isCaseInsensitive).mockReturnValue(true)
-    vi.mocked(fs.readdirSync).mockImplementation(((folder: string) => {
-      return folder === root ? ['Src'] : ['Foo.ts']
+    vi.mocked(fs.readdirSync).mockImplementation(((directory: string) => {
+      return directory === root ? ['Src'] : ['Foo.ts']
     }) as unknown as typeof fs.readdirSync)
     globFinds('src/foo.ts', 'Src/Foo.ts')
     expect(await expandGlobs(['SRC/foo.ts', 'Src/*.TS'], { root })).toEqual(['Src/Foo.ts'])

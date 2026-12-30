@@ -9,7 +9,7 @@ import { workspacePatternsOf } from './workspacePatternsOf'
  * has 'workspaces' patterns.
  *
  * @remarks Git is not asked. The package.json is what makes a directory the root, also where there is no checkout (an
- * unpacked archive, a container image) and where the monorepo is a folder of a larger checkout.
+ * unpacked archive, a container image) and where the monorepo is a directory of a larger checkout.
  *
  * @throws If no directory, from the given one and up, has such a package.json.
  */

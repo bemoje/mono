@@ -3,7 +3,7 @@ import { describe } from 'vitest'
 import { expect } from 'vitest'
 import fs from 'fs-extra'
 import { it } from 'vitest'
-import { removeLeftoverWorktreeFolders } from '../../../src/lib/cleanup/removeLeftoverWorktreeFolders'
+import { removeLeftoverWorktreeDirectories } from '../../../src/lib/cleanup/removeLeftoverWorktreeDirectories'
 import repo from '../../../../../repo.config.ts'
 import upath from 'upath'
 import { vi } from 'vitest'
@@ -32,7 +32,7 @@ function errorOf(code: string): Error {
   return Object.assign(new Error(code), { code })
 }
 
-describe(removeLeftoverWorktreeFolders.name, () => {
+describe(removeLeftoverWorktreeDirectories.name, () => {
   beforeEach(() => {
     vi.resetAllMocks()
     vi.mocked(fs.readdir).mockImplementation((async (dirpath: string) => {
@@ -45,17 +45,17 @@ describe(removeLeftoverWorktreeFolders.name, () => {
     } as never)
   })
 
-  it('should skip a folder gone since it was listed, and go on', async () => {
+  it('should skip a directory gone since it was listed, and go on', async () => {
     vi.mocked(fs.stat).mockRejectedValueOnce(errorOf('ENOENT') as never)
     const onRemoval = vi.fn()
-    await removeLeftoverWorktreeFolders(onRemoval)
+    await removeLeftoverWorktreeDirectories(onRemoval)
     expect(onRemoval.mock.calls).toEqual([[{ path: `${WORKTREES}/left` }]])
   })
 
-  it('should throw what is not a folder being gone', async () => {
+  it('should throw what is not a directory being gone', async () => {
     vi.mocked(fs.stat).mockRejectedValueOnce(errorOf('EPERM') as never)
-    await expect(removeLeftoverWorktreeFolders(vi.fn())).rejects.toThrow('EPERM')
+    await expect(removeLeftoverWorktreeDirectories(vi.fn())).rejects.toThrow('EPERM')
     vi.mocked(fs.readdir).mockRejectedValueOnce(errorOf('EACCES') as never)
-    await expect(removeLeftoverWorktreeFolders(vi.fn())).rejects.toThrow('EACCES')
+    await expect(removeLeftoverWorktreeDirectories(vi.fn())).rejects.toThrow('EACCES')
   })
 })

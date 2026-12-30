@@ -11,7 +11,7 @@ import { titleSlug } from '../works/workNames'
 
 /**
  * Opens a task: takes its number, records its opening together with the events asked for alongside, made of its
- * handle, in one write, and makes its folder. Gives the task.
+ * handle, in one write, and makes its directory. Gives the task.
  *
  * @throws When its title names nothing, or an event is of the wrong shape: none is written then.
  */
@@ -28,7 +28,7 @@ export function openTask(
   const written = appendEvents(context.mainCheckout, [opened, ...(asked.alongside?.(handle) ?? [])])
   // The first event written is the task's opening
   const task = tasksOf(written)[0]!
-  fs.mkdirSync(resolveWritable(context.mainCheckout, task.folder), { recursive: true })
+  fs.mkdirSync(resolveWritable(context.mainCheckout, task.directory), { recursive: true })
   return task
 }
 
@@ -36,7 +36,7 @@ export function openTask(
 export function taskNameLines(task: Task): string[] {
   return [
     `${task.handle}: ${task.title}${task.closed ? ` (closed: ${task.closed.outcome})` : ''}`,
-    `  folder: ${task.folder}`,
+    `  directory: ${task.directory}`,
     `  a commit of it ends with the line: Task: ${task.handle}`,
     `  a sub agent's brief begins with the line: Task: ${task.handle}`,
   ]

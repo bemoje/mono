@@ -6,7 +6,7 @@ const DRIVE = /^[A-Za-z]:$/
 
 /**
  * Splits a path, a string or segments, into its segments, the same on every platform. Both separators split, `.` and
- * empty segments go, and `..` takes the segment before it. The current folder is `[]` and the root is `['']`: an
+ * empty segments go, and `..` takes the segment before it. The current directory is `[]` and the root is `['']`: an
  * absolute path starts with an empty segment, and a path to a server with two.
  *
  * @see {@link example}

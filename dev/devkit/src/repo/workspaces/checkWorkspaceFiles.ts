@@ -9,7 +9,7 @@ import upath from 'upath'
  * @throws If one is a link, or behind one, that leads out of the repo or to nothing.
  */
 export function checkWorkspaceFiles(
-  /** From the folder of each. */
+  /** From the directory of each. */
   files: readonly string[]
 ): void {
   const root = getRepoRootDirpath()

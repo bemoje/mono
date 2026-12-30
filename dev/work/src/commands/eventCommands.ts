@@ -87,7 +87,7 @@ const HELP_OF_FIELD: Readonly<Record<string, string>> = {
 // and the task by --task, and an approval only the tool itself asks for
 const FIELDS_WITHOUT_OPTION: ReadonlySet<string> = new Set(['q', 'work', 'task', 'approval'])
 // The types only their own writer records, with what it knows. A work or task
-// opened, closed or queued by hand would have no number taken, or its folder
+// opened, closed or queued by hand would have no number taken, or its directory
 // not moved.
 const TYPES_NOT_BY_HAND: ReadonlySet<EventType> = new Set([
   'gate-passed',

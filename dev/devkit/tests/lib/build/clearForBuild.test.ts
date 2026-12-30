@@ -47,7 +47,7 @@ beforeEach(() => {
 })
 
 describe(clearForBuild.name, () => {
-  it('should remove the finished build and empty the dist folder of the workspace', async () => {
+  it('should remove the finished build and empty the dist directory of the workspace', async () => {
     expect(await clear()).toEqual({ commitBeforeBuild: 'abc' })
     expect(vi.mocked(nodeFs.promises.rm).mock.calls.map(String)).toEqual([
       expect.stringMatching(/\/repo\/\.dist\/libs\/a,/),
@@ -56,9 +56,9 @@ describe(clearForBuild.name, () => {
   })
 
   it.each([
-    ['the folder of the workspaces', '/repo/libs'],
-    ['the dist folder of the workspace', '/repo/libs/a/dist'],
-    ['the folder of the finished builds', '/repo/.dist'],
+    ['the directory of the workspaces', '/repo/libs'],
+    ['the dist directory of the workspace', '/repo/libs/a/dist'],
+    ['the directory of the finished builds', '/repo/.dist'],
     ['the finished build', '/repo/.dist/libs/a'],
   ])('should fail and remove nothing when %s is a link', async (_what, link) => {
     links.add(link)

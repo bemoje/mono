@@ -17,7 +17,7 @@ export interface LibIndexFiles {
   exports: Record<string, string>
   /**
    * What breaks the rule of what a lib exports: a file that is not one export named as the file, a value among the
-   * types or a type among the values, the same file name among both, and a file of any other folder of the source
+   * types or a type among the values, the same file name among both, and a file of any other directory of the source
    * that exports more than its own name. The cleanup fails for them.
    */
   problems: ConfigProblem[]

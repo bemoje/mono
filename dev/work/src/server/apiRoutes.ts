@@ -212,8 +212,8 @@ function requiredOutcome(body: Fields): CloseOutcome {
   return outcome
 }
 
-// Closes a work, done or given up: answered with the work where its folder is
-// now. The owner decides at any stage
+// Closes a work, done or given up: answered with the work where its directory
+// is now. The owner decides at any stage
 function closeWorkForOwner(body: Fields, context: ApiContext): unknown {
   const outcome = requiredOutcome(body)
   const events = readEvents(context.mainCheckout)
@@ -221,9 +221,9 @@ function closeWorkForOwner(body: Fields, context: ApiContext): unknown {
   return closeWorkOrTask(ownerRecordingContext(context), { name: handle, outcome })
 }
 
-// Closes a task, done or given up: answered with the task where its folder is
-// now. As done it is refused as the command is, while an agent of it runs or
-// its newest commit has no gate pass; as given up it closes anyway
+// Closes a task, done or given up: answered with the task where its directory
+// is now. As done it is refused as the command is, while an agent of it runs
+// or its newest commit has no gate pass; as given up it closes anyway
 function closeTaskForOwner(body: Fields, context: ApiContext): unknown {
   const outcome = requiredOutcome(body)
   const handle = handleNamedBy(

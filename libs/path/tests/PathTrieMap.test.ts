@@ -265,7 +265,7 @@ describe(PathTrieMap.name, () => {
       expect(trie.get('usr/bin')).toBeUndefined()
     })
 
-    it('should keep a value for the current folder and one for the root', () => {
+    it('should keep a value for the current directory and one for the root', () => {
       const trie = new PathTrieMap<number>().set('.', 1).set('/', 2).set('a', 3)
       expect(trie.size).toBe(3)
       expect(trie.delete('')).toBe(true)
@@ -538,7 +538,7 @@ describe(PathTrieMap.name, () => {
       expect(trie.find('/c')).toEqual([['/c/d', 5]])
     })
 
-    it.each(['', '.', []])('should return every entry for the current folder, written as %j', (path) => {
+    it.each(['', '.', []])('should return every entry for the current directory, written as %j', (path) => {
       expect(trie.find(path)).toHaveLength(5)
       expect(trie.find(path).sort()).toEqual([...trie.entries()].sort())
     })

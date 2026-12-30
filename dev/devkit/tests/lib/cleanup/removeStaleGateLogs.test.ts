@@ -31,18 +31,19 @@ const NOW = Date.parse('2026-06-01T12:00:00Z')
 const HOUR_MS = 60 * 60 * 1000
 const DONE = upath.join('/repo', repo.root.doneWorks)
 
-// The folders of the done folder, each file with how long ago it was written
-let folders: Record<string, Record<string, number>>
+// The directories of the done directory, each file with how long ago it
+// was written
+let directories: Record<string, Record<string, number>>
 let removed: string[]
 
-function folderAt(dirpath: string) {
-  return folders[upath.relative(DONE, dirpath)]!
+function directoryAt(dirpath: string) {
+  return directories[upath.relative(DONE, dirpath)]!
 }
 
 async function remove(path: string) {
   const inDone = upath.relative(DONE, path)
   removed.push(inDone)
-  delete folders[upath.dirname(inDone)]?.[upath.basename(inDone)]
+  delete directories[upath.dirname(inDone)]?.[upath.basename(inDone)]
 }
 
 describe(removeStaleGateLogs.name, () => {
@@ -51,9 +52,9 @@ describe(removeStaleGateLogs.name, () => {
     removed = []
     vi.mocked(fs.readdir).mockImplementation((async (dirpath: string) => {
       if (dirpath !== DONE) {
-        return Object.keys(folderAt(dirpath))
+        return Object.keys(directoryAt(dirpath))
       }
-      return Object.keys(folders).map((name) => {
+      return Object.keys(directories).map((name) => {
         return {
           name,
           isDirectory: () => {
@@ -63,14 +64,14 @@ describe(removeStaleGateLogs.name, () => {
       })
     }) as never)
     vi.mocked(fs.lstat).mockImplementation((async (file: string) => {
-      return { mtimeMs: NOW - folderAt(upath.dirname(file))[upath.basename(file)]! }
+      return { mtimeMs: NOW - directoryAt(upath.dirname(file))[upath.basename(file)]! }
     }) as never)
     vi.mocked(fs.unlink).mockImplementation(remove as never)
     vi.mocked(fs.rmdir).mockImplementation(remove as never)
   })
 
-  it('should delete only the gate logs written over an hour ago, then the folders that are empty', async () => {
-    folders = {
+  it('should delete only the gate logs written over an hour ago, then the directories that are empty', async () => {
+    directories = {
       stale: { 'gate-lead.log': HOUR_MS + 1, 'gate.log': 2 * HOUR_MS },
       young: { 'gate-lead.log': HOUR_MS },
       papers: { 'spec.md': 2 * HOUR_MS, 'gate-lead.txt': 2 * HOUR_MS, 'other.log': 2 * HOUR_MS },
@@ -81,7 +82,7 @@ describe(removeStaleGateLogs.name, () => {
   })
 
   it('should say why a log is not deleted, and go on', async () => {
-    folders = { held: { 'gate-a.log': 2 * HOUR_MS, 'gate-b.log': 2 * HOUR_MS } }
+    directories = { held: { 'gate-a.log': 2 * HOUR_MS, 'gate-b.log': 2 * HOUR_MS } }
     vi.mocked(fs.unlink).mockRejectedValueOnce(new Error('busy') as never)
     const onRemoval = vi.fn()
     await removeStaleGateLogs(onRemoval)
@@ -91,8 +92,8 @@ describe(removeStaleGateLogs.name, () => {
     ])
   })
 
-  it('should skip a log and a folder that are gone meanwhile, and go on', async () => {
-    folders = { gone: {}, held: { 'gate-a.log': 2 * HOUR_MS, 'gate-b.log': 2 * HOUR_MS } }
+  it('should skip a log and a directory that are gone meanwhile, and go on', async () => {
+    directories = { gone: {}, held: { 'gate-a.log': 2 * HOUR_MS, 'gate-b.log': 2 * HOUR_MS } }
     const notFound = Object.assign(new Error('no such file'), { code: 'ENOENT' })
     const readdir = vi.mocked(fs.readdir).getMockImplementation() as unknown as (dirpath: string) => Promise<never>
     vi.mocked(fs.readdir).mockImplementation((async (dirpath: string) => {
@@ -107,14 +108,14 @@ describe(removeStaleGateLogs.name, () => {
     expect(onRemoval.mock.calls).toEqual([[{ path: `${repo.root.doneWorks}/held/gate-b.log` }]])
   })
 
-  it('should do nothing where there is no done folder', async () => {
+  it('should do nothing where there is no done directory', async () => {
     vi.mocked(fs.readdir).mockRejectedValue(
-      Object.assign(new Error('no such folder'), { code: 'ENOENT' }) as never
+      Object.assign(new Error('no such directory'), { code: 'ENOENT' }) as never
     )
     await expect(removeStaleGateLogs(vi.fn())).resolves.toBeUndefined()
   })
 
-  it('should throw where the done folder cannot be read', async () => {
+  it('should throw where the done directory cannot be read', async () => {
     vi.mocked(fs.readdir).mockRejectedValue(Object.assign(new Error('not allowed'), { code: 'EPERM' }) as never)
     await expect(removeStaleGateLogs(vi.fn())).rejects.toThrow('not allowed')
   })

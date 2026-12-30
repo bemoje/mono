@@ -8,17 +8,17 @@ import os from 'node:os'
 import path from 'node:path'
 import { vi } from 'vitest'
 
-const procFolder = fs.mkdtempSync(path.join(os.tmpdir(), 'proc-'))
+const procDirectory = fs.mkdtempSync(path.join(os.tmpdir(), 'proc-'))
 const writeEnviron = (entry: string, environment?: string) => {
-  fs.mkdirSync(path.join(procFolder, entry))
+  fs.mkdirSync(path.join(procDirectory, entry))
   if (environment !== undefined) {
-    fs.writeFileSync(path.join(procFolder, entry, 'environ'), environment)
+    fs.writeFileSync(path.join(procDirectory, entry, 'environ'), environment)
   }
 }
 
 describe(endEveryProcessWhoseEnvironmentHoldsVariable.name, () => {
   afterAll(() => {
-    return fs.rmSync(procFolder, { recursive: true, force: true })
+    return fs.rmSync(procDirectory, { recursive: true, force: true })
   })
 
   it('should SIGKILL every other process whose environment holds the variable, and pass what cannot be read', () => {
@@ -36,7 +36,7 @@ describe(endEveryProcessWhoseEnvironmentHoldsVariable.name, () => {
       return true
     })
     try {
-      endEveryProcessWhoseEnvironmentHoldsVariable('MARK', procFolder)
+      endEveryProcessWhoseEnvironmentHoldsVariable('MARK', procDirectory)
       expect(kill.mock.calls.sort()).toEqual([
         [11, 'SIGKILL'],
         [12, 'SIGKILL'],

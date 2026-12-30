@@ -7,10 +7,10 @@ export interface AppBuildOptions {
   /** Packages that the bundle imports only where they happen to be installed: not bundled, and not listed. */
   optionalImport: string[]
   /**
-   * Files of the app's folder that are published as they are, by relative paths that stay in it, each named once and
+   * Files of the app's directory that are published as they are, by relative paths that stay in it, each named once and
    * none where the build writes a file of its own.
    */
   copy: string[]
-  /** Names of the bin beside that of the app's folder, which start the same file. */
+  /** Names of the bin beside that of the app's directory, which start the same file. */
   binAliases: string[]
 }

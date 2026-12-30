@@ -6,7 +6,7 @@ import strip from 'strip-comments'
 
 /**
  * Calculates the total lines of code in the workspaces by category, by the tags of the repo: of the TypeScript of their
- * source, tests and examples, without temp files and the playground. The tests are all of the tests folders, helpers
+ * source, tests and examples, without temp files and the playground. The tests are all of the tests directories, helpers
  * too; the source is the rest. Not by being private: a new lib is private too until it is published, and its code
  * counts.
  *
@@ -16,9 +16,9 @@ export async function getLinesOfCode(): Promise<
   Record<'source' | 'test' | 'examples' | 'total', { files: number; lines: number }>
 > {
   const index = await loadRepoIndex()
-  const ts = filesTagged(index, 'ts', { or: ['source', 'testsFolder', 'example'] }, '!temp', '!playground')
+  const ts = filesTagged(index, 'ts', { or: ['source', 'testsDirectory', 'example'] }, '!temp', '!playground')
   const isOfTests = (file: string) => {
-    return isTagged(index.tags, file, 'testsFolder')
+    return isTagged(index.tags, file, 'testsDirectory')
   }
   const isExample = (file: string) => {
     return isTagged(index.tags, file, 'example')

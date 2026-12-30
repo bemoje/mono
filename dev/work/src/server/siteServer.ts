@@ -21,7 +21,7 @@ import { withoutMachinePaths } from '@bemoje/devkit/src/repo/files/withoutMachin
 import vue from '@vitejs/plugin-vue'
 
 // The site's own code
-const SITE_FOLDER = path.join(import.meta.dirname, '../../site')
+const SITE_DIRECTORY = path.join(import.meta.dirname, '../../site')
 const REPO_ROOT = path.join(import.meta.dirname, '../../../..')
 // Vite empties and writes it, from the root of the repo
 const VITE_CACHE = 'dev/work/node_modules/.vite'
@@ -160,7 +160,7 @@ function siteApiPlugin(
  *
  * By default the reports are those of the checkout this code is in, and are
  * made there; Vite keeps what it prepares in that checkout too, unless given an
- * absolute folder of its own.
+ * absolute directory of its own.
  *
  * @throws When the port is taken: it takes no other, so the address is the one
  *   the owner knows. When the cache of Vite is behind a link that leads out of the repo.
@@ -178,7 +178,7 @@ export async function startSiteServer(
   const nonce = randomBytes(NONCE_BYTES).toString('base64')
   const server = await createServer({
     configFile: false,
-    root: SITE_FOLDER,
+    root: SITE_DIRECTORY,
     cacheDir: how.viteCache ?? resolveWritable(REPO_ROOT, VITE_CACHE),
     clearScreen: false,
     logLevel: 'warn',

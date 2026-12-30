@@ -3,7 +3,7 @@ export type NestedRepo = {
   /** What the reader calls it. */
   name: string
   /** From the repo root. */
-  folder: string
+  directory: string
   /** The message of its commits. */
   message: string
   /** Makes its files ready to be added. */

@@ -185,7 +185,7 @@ describe(pdfIteratePageTexts.name, () => {
       )
     })
 
-    it('should read the character maps from the folder of pdfjs-dist, when unpdf gives it', async () => {
+    it('should read the character maps from the directory of pdfjs-dist, when unpdf gives it', async () => {
       // binary character maps of one entry each: the code 0x0041 is the character 1, which is `日`
       writeCharacterMap('90ms-RKSJ-H', [0, 0x01, 1, 0, 0, 0x83, 0xff, 0x7f, 0x41, 1, 0, 0x41, 1])
       writeCharacterMap('Adobe-Japan1-UCS2', [0, 0x81, 1, 0, 1, 0x65, 0xe5])

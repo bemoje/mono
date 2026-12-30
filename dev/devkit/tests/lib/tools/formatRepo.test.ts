@@ -20,7 +20,7 @@ vi.mock('../../../src/repo/config/readTestReads', () => {
 })
 
 describe(formatRepo.name, () => {
-  it('should hand prettier the globs of tools.prettier.files and the cache folder of repo.config.ts', async () => {
+  it('should hand prettier the globs of tools.prettier.files and the cache directory of repo.config.ts', async () => {
     const globs = globsOf(getRepoTags().tags, ...repo.tools.prettier.files)
     assert(globs.ok)
     const files = [

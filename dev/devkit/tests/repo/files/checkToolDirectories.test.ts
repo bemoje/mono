@@ -5,7 +5,7 @@ import { expectTypeOf } from 'vitest'
 import fs from 'fs-extra'
 import { it } from 'vitest'
 import { vi } from 'vitest'
-import { checkToolFolders } from '../../../src/repo/files/checkToolFolders'
+import { checkToolDirectories } from '../../../src/repo/files/checkToolDirectories'
 
 vi.mock('fs-extra', () => {
   return { default: { existsSync: vi.fn(), lstatSync: vi.fn() } }
@@ -25,7 +25,7 @@ beforeEach(() => {
   vi.resetAllMocks()
 })
 
-describe(checkToolFolders.name, () => {
+describe(checkToolDirectories.name, () => {
   it.each([
     '/repo/.cache',
     '/repo/.cache/eslint',
@@ -40,18 +40,18 @@ describe(checkToolFolders.name, () => {
   ])('should refuse %s when it is a link to nothing', (link) => {
     linkAt(link)
     expect(() => {
-      return checkToolFolders('/repo')
+      return checkToolDirectories('/repo')
     }).toThrow(`${link} is a link`)
   })
 
-  it('should take folders that are no links', () => {
+  it('should take directories that are no links', () => {
     linkAt()
     expect(() => {
-      return checkToolFolders('/repo')
+      return checkToolDirectories('/repo')
     }).not.toThrow()
   })
 
   it('should give nothing', () => {
-    expectTypeOf(checkToolFolders).toEqualTypeOf<(root: string) => void>()
+    expectTypeOf(checkToolDirectories).toEqualTypeOf<(root: string) => void>()
   })
 })

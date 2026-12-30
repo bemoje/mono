@@ -65,8 +65,8 @@ describe(pdfSplitPages.name, () => {
       expect(fs.readdirSync(path.join(temp.dirpath, 'zeros')).sort()).toEqual(names)
     })
 
-    it('should make the output folder, also a nested one', async () => {
-      const paths = await split(toTextPdf(['one']), 'nested/in/folders')
+    it('should make the output directory, also a nested one', async () => {
+      const paths = await split(toTextPdf(['one']), 'nested/in/directories')
       expect(
         paths.every((filepath) => {
           return fs.existsSync(filepath)
@@ -170,13 +170,13 @@ describe(pdfSplitPages.name, () => {
   })
 
   describe('refusals', () => {
-    it('should make no folder and write nothing for a file that is missing', async () => {
+    it('should make no directory and write nothing for a file that is missing', async () => {
       const outputDirpath = path.join(temp.dirpath, 'of-missing')
       await expect(pdfSplitPages(path.join(temp.dirpath, 'missing.pdf'), outputDirpath)).rejects.toThrow('ENOENT')
       expect(fs.existsSync(outputDirpath)).toBe(false)
     })
 
-    it('should make no folder and write nothing for a file that is no PDF, empty or cut off', async () => {
+    it('should make no directory and write nothing for a file that is no PDF, empty or cut off', async () => {
       const refused = {
         'this is no PDF': 'Invalid PDF structure',
         '': 'The PDF file is empty',
@@ -188,7 +188,7 @@ describe(pdfSplitPages.name, () => {
       expect(fs.existsSync(path.join(temp.dirpath, 'of-no-pdf'))).toBe(false)
     })
 
-    it('should make no folder and write nothing for a password that is wrong or not given', async () => {
+    it('should make no directory and write nothing for a password that is wrong or not given', async () => {
       await expect(split(USER_PASSWORD_PDF, 'of-password')).rejects.toThrow('No password given')
       await expect(split(USER_PASSWORD_PDF, 'of-password', 'wrong')).rejects.toThrow('Incorrect Password')
       expect(fs.existsSync(path.join(temp.dirpath, 'of-password'))).toBe(false)
@@ -227,8 +227,8 @@ describe(pdfSplitPages.name, () => {
   })
 })
 
-function split(bytes: Buffer | string, folder: string, password?: string): Promise<string[]> {
-  return pdfSplitPages(temp.writePdf(bytes), path.join(temp.dirpath, folder), { password })
+function split(bytes: Buffer | string, directory: string, password?: string): Promise<string[]> {
+  return pdfSplitPages(temp.writePdf(bytes), path.join(temp.dirpath, directory), { password })
 }
 
 async function readAnnotations(filepath: string) {

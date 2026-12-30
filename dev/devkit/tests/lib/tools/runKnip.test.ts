@@ -10,7 +10,7 @@ import { vi } from 'vitest'
 vi.mock('@bemoje/run/runNpmBin')
 
 describe(runKnip.name, () => {
-  it('should hand knip the config file and the cache folder of repo.config.ts', async () => {
+  it('should hand knip the config file and the cache directory of repo.config.ts', async () => {
     await runKnip()
     expect(runNpmBin).toHaveBeenCalledExactlyOnceWith(
       'knip',

@@ -274,7 +274,7 @@ describe(getChangesetStatus.name, () => {
     }
   })
 
-  it('should not ask git for a file that devkit.build.copy names outside the folder, and report it', () => {
+  it('should not ask git for a file that devkit.build.copy names outside the directory, and report it', () => {
     const packageJson = { version: '1.0.0', devkit: { build: { copy: ['../x.json', '../../../x.json'] } } }
     vi.mocked(getWorkspaces).mockReturnValue([createTestWorkspace(WORKSPACE_NAME, 'apps/x', packageJson)])
     vi.mocked(readChangesets).mockReturnValue(new Map())
@@ -378,7 +378,7 @@ describe(getChangesetStatus.name, () => {
     vi.mocked(readChangesets).mockReturnValue(new Map())
     vi.mocked(getSeenWhy).mockReturnValue(undefined)
     vi.mocked(runProgramSync).mockImplementation(((_program: string, args: string[]) => {
-      // As git, only what is in the folders asked for
+      // As git, only what is in the directories asked for
       const changed = [exampleFile, 'libs/a/examples/notes.md'].filter((file) => {
         return args.some((arg) => {
           return arg.endsWith('/') && file.startsWith(arg)

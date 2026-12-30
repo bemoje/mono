@@ -20,14 +20,14 @@ interface StoredBuild {
 /**
  * Tells whether the finished build of a workspace is a build of the files as they are now, so that a build which would
  * give the same result can be left out. Nothing is hashed here: git is asked. What is left in the
- * workspace's own dist folder (a build that failed a check) does not count.
+ * workspace's own dist directory (a build that failed a check) does not count.
  *
  * A build that is made while git sees no change in the files it reads leaves a record in it: the commit it was made at
  * and the files it wrote. As long as git sees no difference between that commit and the files on disk, and each file it
  * wrote is there, that build is current. A build made from files with changes that are not committed leaves no record,
  * so the next build is always made.
  *
- * The files are the workspace's folder, the folder of every workspace it depends on, however deep, and the shared
+ * The files are the workspace's directory, the directory of every workspace it depends on, however deep, and the shared
  * inputs. That is more than a build reads (tests, changelogs), so that nothing it does read is left out.
  */
 export function createBuildRecord(

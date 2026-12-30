@@ -1,5 +1,5 @@
 import { DatabaseSync } from 'node:sqlite'
-import { STATE_FOLDER } from '../stateFolder'
+import { STATE_DIRECTORY } from '../stateDirectory'
 import fs from 'node:fs'
 import path from 'node:path'
 import { resolveWritable } from '@bemoje/devkit/src/repo/files/resolveWritable'
@@ -9,7 +9,7 @@ import { toError } from '@bemoje/fn/toError'
  * The database file, relative to the main checkout. Only the database code opens
  * it: one file a table.
  */
-export const DATABASE_FILE = `${STATE_FOLDER}/work.db`
+export const DATABASE_FILE = `${STATE_DIRECTORY}/work.db`
 
 // What the engine writes beside the file, by what it adds to the name
 const ENDS_BESIDE_DATABASE = ['-journal', '-shm', '-wal']
@@ -81,7 +81,7 @@ export function databaseExists(mainCheckout: string): boolean {
 
 /**
  * Opens the database of the main checkout, gives it to `work`, and closes it.
- * Makes the folder and the tables when they are not there. The commands, the
+ * Makes the directory and the tables when they are not there. The commands, the
  * hooks and the server each do one thing with it and close it, so several write
  * at once: the journal is a write-ahead log, a writer waits for another, and
  * what belongs together is one transaction.
@@ -89,7 +89,7 @@ export function databaseExists(mainCheckout: string): boolean {
  * @throws When it is behind a link that leads out of the main checkout.
  */
 export function withDatabase<T>(mainCheckout: string, work: (db: DatabaseSync) => T): T {
-  fs.mkdirSync(resolveWritable(mainCheckout, STATE_FOLDER), { recursive: true })
+  fs.mkdirSync(resolveWritable(mainCheckout, STATE_DIRECTORY), { recursive: true })
   const db = new DatabaseSync(resolveDatabaseFile(mainCheckout))
   try {
     db.exec(`PRAGMA busy_timeout = ${BUSY_TIMEOUT_MS}; PRAGMA journal_mode = WAL;`)

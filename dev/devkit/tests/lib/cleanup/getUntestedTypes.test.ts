@@ -18,9 +18,9 @@ vi.mock('fs-extra', () => {
   }
 })
 
-function untestedOf(folders: { types: string[]; tests: string[] }) {
+function untestedOf(directories: { types: string[]; tests: string[] }) {
   vi.mocked(fs.readdirSync).mockImplementation(((dirpath: string) => {
-    return dirpath === '/repo/libs/types/src/types' ? folders.types : folders.tests
+    return dirpath === '/repo/libs/types/src/types' ? directories.types : directories.tests
   }) as never)
   return getUntestedTypes(createTestWorkspace('@fix/types', 'libs/types'))
 }

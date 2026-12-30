@@ -18,7 +18,7 @@ await runProgram('notepad', ['notes.txt'], { background: true })
 
 ## Batch files and npm shims
 
-A `.cmd` or `.bat` file needs no `cmd /c` and no `shell: true` from you. A program is found with the extensions of `PATHEXT`, on the PATH only: not in the current folder, where cmd.exe looks first.
+A `.cmd` or `.bat` file needs no `cmd /c` and no `shell: true` from you. A program is found with the extensions of `PATHEXT`, on the PATH only: not in the current directory, where cmd.exe looks first.
 
 ```ts
 await runProgram('npm', ['--version']) // npm.cmd

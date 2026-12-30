@@ -9,7 +9,7 @@ import { whichCommandSync } from 'which-command'
 
 /**
  * The full path of a program, or undefined when there is none: a name (no `/`, on Windows no `\` or `:`) in the
- * folders of the PATH of the child's environment only, never in cwd unless the PATH names it; a path from cwd. On
+ * directories of the PATH of the child's environment only, never in cwd unless the PATH names it; a path from cwd. On
  * Windows with an extension of PATHEXT, by which-command, which execa uses.
  */
 export function findProgramOnPathOfChild(program: string, options: Options | SyncOptions): string | undefined {
@@ -23,8 +23,8 @@ export function findProgramOnPathOfChild(program: string, options: Options | Syn
   if (isProgramGivenAsPath(program)) {
     return whichCommandSync(path.resolve(cwd, program), lookup)
   }
-  for (const folder of (valueOfVariableInEnvironmentOfChild('PATH', options) ?? '').split(path.delimiter)) {
-    const unquoted = platform.isWindows() ? folder.replace(/^"(.+)"$/, '$1') : folder
+  for (const directory of (valueOfVariableInEnvironmentOfChild('PATH', options) ?? '').split(path.delimiter)) {
+    const unquoted = platform.isWindows() ? directory.replace(/^"(.+)"$/, '$1') : directory
     const found = unquoted ? whichCommandSync(path.resolve(cwd, unquoted, program), lookup) : undefined
     if (found) {
       return found

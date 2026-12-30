@@ -23,8 +23,8 @@ import { writeFileIn } from '../helpers/tempRepo'
 import { writeWorkingTree } from '../../src/git/workingTree'
 
 /** A gate that changed nothing while it checked. */
-function untouched(gate: string, run: RunGit, folder: string) {
-  return { gate, checkedTree: writeWorkingTree(folder, run) }
+function untouched(gate: string, run: RunGit, directory: string) {
+  return { gate, checkedTree: writeWorkingTree(directory, run) }
 }
 
 describe(recordGatePassed.name, () => {
@@ -69,22 +69,22 @@ describe(recordGatePassed.name, () => {
     [
       'changed',
       'M\ta.txt',
-      (folder: string) => {
-        return fs.writeFileSync(path.join(folder, 'a.txt'), 'two\n')
+      (directory: string) => {
+        return fs.writeFileSync(path.join(directory, 'a.txt'), 'two\n')
       },
     ],
     [
       'added',
       'A\tnew.txt',
-      (folder: string) => {
-        return fs.writeFileSync(path.join(folder, 'new.txt'), 'new\n')
+      (directory: string) => {
+        return fs.writeFileSync(path.join(directory, 'new.txt'), 'new\n')
       },
     ],
     [
       'removed',
       'D\ta.txt',
-      (folder: string) => {
-        return fs.rmSync(path.join(folder, 'a.txt'))
+      (directory: string) => {
+        return fs.rmSync(path.join(directory, 'a.txt'))
       },
     ],
   ])('should refuse the pass and name a file %s since the checks began', (_how, line, edit) => {
@@ -146,16 +146,16 @@ describe(finishGate.name, () => {
 describe(writeWorkingTree.name, () => {
   const repo = useTempRepo()
 
-  /** The tree `writeWorkingTree` gives in `folder`, then the one a commit of all there is makes; the index and files the same between. */
-  const treesIn = (folder: string) => {
+  /** The tree `writeWorkingTree` gives in `directory`, then the one a commit of all there is makes; the index and files the same between. */
+  const treesIn = (directory: string) => {
     const indexAndFiles = () => {
-      return [runGit(['ls-files', '--stage'], folder), runGit(['status', '--porcelain'], folder)]
+      return [runGit(['ls-files', '--stage'], directory), runGit(['status', '--porcelain'], directory)]
     }
     const before = indexAndFiles()
-    const taken = writeWorkingTree(folder)
+    const taken = writeWorkingTree(directory)
     expect(indexAndFiles()).toEqual(before)
-    runGit(['add', '--all'], folder)
-    return [taken, runGit(['write-tree'], folder).trim()]
+    runGit(['add', '--all'], directory)
+    return [taken, runGit(['write-tree'], directory).trim()]
   }
 
   it('should give the tree a commit of all there is makes, and leave the index and the files as they were', () => {
@@ -191,7 +191,7 @@ describe(writeWorkingTree.name, () => {
     expect(git('show', `${writeWorkingTree(repo.path)}:a.txt`)).toBe('six')
   })
 
-  it('should give the tree of the worktree it is asked in, from a folder below its root too', () => {
+  it('should give the tree of the worktree it is asked in, from a directory below its root too', () => {
     const { git } = initGitRepo(repo.path)
     const worktree = path.join(repo.path, '.work', 'wt')
     git('worktree', 'add', '--quiet', worktree, '-b', 'other')

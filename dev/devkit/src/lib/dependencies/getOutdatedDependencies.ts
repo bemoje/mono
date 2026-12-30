@@ -172,8 +172,8 @@ function getPublishedDependencyNames(): ReadonlySet<string> {
   )
 }
 
-// Not a row of a dependency from git or a folder, whose versions npm gives as
-// words
+// Not a row of a dependency from git or a directory, whose versions npm gives
+// as words
 function hasVersions(row: NpmOutdatedRow): boolean {
   const isInstalled = row.current !== undefined
   return !!semver.valid(row.wanted) && !!semver.valid(row.latest) && (!isInstalled || !!semver.valid(row.current))

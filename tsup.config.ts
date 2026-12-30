@@ -6,9 +6,9 @@ import repo from './repo.config.ts'
 
 // What every lib is built with. A lib's own config spreads this and adds only
 // what it builds differently, as another platform. The paths are from the lib's
-// folder, where `dk build` runs tsup. The entries are not here: the build names
-// them, one for each export of the lib, and builds a file and a declaration
-// file of each.
+// directory, where `dk build` runs tsup. The entries are not here: the build
+// names them, one for each export of the lib, and builds a file and a
+// declaration file of each.
 const base: Options = {
   // What entries share is a file they import: code in two files would run
   // twice, and keep its state twice
@@ -22,7 +22,7 @@ const base: Options = {
   format: ['esm'],
   outDir: path.posix.join(repo.workspace.build, path.posix.dirname(repo.libBuild.code)),
   removeNodeProtocol: false,
-  // `dk build` runs tsup in the lib's folder, the only one it bundles from
+  // `dk build` runs tsup in the lib's directory, the only one it bundles from
   esbuildPlugins: [createLibEntryPlugin(), createBundleGuardPlugin([{ dirpath: process.cwd() }])],
 }
 

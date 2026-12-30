@@ -16,10 +16,10 @@ const TAG_WITH_NAME = /^\s*@(?:param|arg|argument|template|typeParam)\s+(?:\{[^}
  * leaves it false, and nothing fails. In backticks a parameter or type
  * parameter of the declaration it is on may be named, and a word of the
  * language. Options allow names from outside the project, and say the names of
- * its own folders and packages, whose paths a word does not show by its shape.
+ * its own directories and packages, whose paths a word does not show by its shape.
  */
 export const noCodeNamesInComments = createRule<
-  [{ allow?: string[]; folders?: string[]; scope?: string }],
+  [{ allow?: string[]; directories?: string[]; scope?: string }],
   'names-code'
 >({
   name: 'no-code-names-in-comments',
@@ -35,7 +35,7 @@ export const noCodeNamesInComments = createRule<
         type: 'object',
         properties: {
           allow: { type: 'array', items: { type: 'string' } },
-          folders: { type: 'array', items: { type: 'string' } },
+          directories: { type: 'array', items: { type: 'string' } },
           scope: { type: 'string' },
         },
         additionalProperties: false,

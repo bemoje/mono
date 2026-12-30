@@ -11,8 +11,8 @@ import upath from 'upath'
 const TIMEOUT_MS = 60_000
 
 /**
- * Runs an example from the root as a program of its own, a file in the folder
- * given, which is removed when it worked.
+ * Runs an example from the root as a program of its own, a file in the
+ * directory given, which is removed when it worked.
  *
  * @returns What it printed.
  * @throws When it failed, with what it printed.

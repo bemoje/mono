@@ -23,7 +23,7 @@ vi.mock('../../src/internal/endEveryProcessWhoseEnvironmentHoldsVariable', () =>
   return { endEveryProcessWhoseEnvironmentHoldsVariable: vi.fn() }
 })
 
-const procFolder = os.tmpdir()
+const procDirectory = os.tmpdir()
 const markOf = (env: Record<string, string | undefined> = {}) => {
   return Object.keys(env).find((name) => {
     return /^BEMOJE_RUN_TREE_[\da-f]{16}$/.test(name) && !(name in process.env)
@@ -37,12 +37,14 @@ describe(prepareMarkInEnvironmentToEndChildTree.name, () => {
   })
 
   it('should prepare nothing where there is no /proc', () => {
-    expect(prepareMarkInEnvironmentToEndChildTree({}, true, path.join(procFolder, 'no-proc-here'))).toBeUndefined()
+    expect(
+      prepareMarkInEnvironmentToEndChildTree({}, true, path.join(procDirectory, 'no-proc-here'))
+    ).toBeUndefined()
   })
 
   it('should give the child a mark of its own, besides its env', () => {
-    const first = prepareMarkInEnvironmentToEndChildTree({ env: { A: 'a' } }, true, procFolder)!.options
-    const second = prepareMarkInEnvironmentToEndChildTree({}, true, procFolder)!.options
+    const first = prepareMarkInEnvironmentToEndChildTree({ env: { A: 'a' } }, true, procDirectory)!.options
+    const second = prepareMarkInEnvironmentToEndChildTree({}, true, procDirectory)!.options
     expect(first.env).toEqual({ A: 'a', [markOf(first.env)]: '1' })
     expect(markOf(second.env)).not.toBe(markOf(first.env))
   })
@@ -53,18 +55,18 @@ describe(prepareMarkInEnvironmentToEndChildTree.name, () => {
     const marks = Object.keys(process.env).filter((name) => {
       return name.startsWith('BEMOJE_RUN_TREE_')
     })
-    const { env } = prepareMarkInEnvironmentToEndChildTree({ extendEnv: false }, true, procFolder)!.options
+    const { env } = prepareMarkInEnvironmentToEndChildTree({ extendEnv: false }, true, procDirectory)!.options
     expect(Object.keys(env!)).toEqual([...marks, markOf(env)])
     expect(marks).toContain('BEMOJE_RUN_TREE_0123456789abcdef')
   })
 
   it('should end the tree when told: when is prepareToEndChildTree to say', () => {
-    const prepared = prepareMarkInEnvironmentToEndChildTree({}, false, procFolder)!
+    const prepared = prepareMarkInEnvironmentToEndChildTree({}, false, procDirectory)!
     const tree = prepared.follow()
     tree.end()
     expect(endEveryProcessWhoseEnvironmentHoldsVariable).toHaveBeenCalledExactlyOnceWith(
       markOf(prepared.options.env),
-      procFolder
+      procDirectory
     )
     tree.release()
     tree.stopFollowing()
@@ -72,12 +74,12 @@ describe(prepareMarkInEnvironmentToEndChildTree.name, () => {
   })
 
   it('should end the tree when this process exits while it is followed, if it ends with this process', () => {
-    const prepared = prepareMarkInEnvironmentToEndChildTree({}, true, procFolder)!
+    const prepared = prepareMarkInEnvironmentToEndChildTree({}, true, procDirectory)!
     const tree = prepared.follow()
     vi.mocked(onExit).mock.calls[0][0](0, null)
     expect(endEveryProcessWhoseEnvironmentHoldsVariable).toHaveBeenCalledWith(
       markOf(prepared.options.env),
-      procFolder
+      procDirectory
     )
     tree.stopFollowing()
     expect(stopListening).toHaveBeenCalledOnce()

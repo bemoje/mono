@@ -23,7 +23,7 @@ type MessageId = 'no-link' | 'no-import' | 'misplaced-link' | 'other-import' | '
  * the example file named after it, and the TSDoc of the export links to it with
  * a `@see`, both or none. An example file imports what it shows by a relative
  * path, and everything else from a package, as a user does. The options name
- * the folder of the source, the folder of the examples beside it, and what
+ * the directory of the source, the directory of the examples beside it, and what
  * stands before the extension of an example file.
  */
 export const exampleLink = createRule<[Options], MessageId>({
@@ -120,8 +120,8 @@ export const exampleLink = createRule<[Options], MessageId>({
 
     return {
       Program(program) {
-        const workspaceOfSource = folderHolding(source, filename)
-        const workspaceOfExample = folderHolding(examples, filename)
+        const workspaceOfSource = directoryHolding(source, filename)
+        const workspaceOfExample = directoryHolding(examples, filename)
         if (workspaceOfExample !== undefined && basename.endsWith(`.${prefix}`)) {
           checkExample(program, workspaceOfExample)
         } else if (workspaceOfSource !== undefined) {
@@ -136,11 +136,11 @@ function isLink({ kind, content }: Comment): boolean {
   return kind === 'tsdoc' && LINK.test(content.join('\n'))
 }
 
-// The folder that holds the nearest folder of that name above the file
-function folderHolding(name: string, filename: string): string | undefined {
-  const folders = path.dirname(path.normalize(filename)).split(path.sep)
-  const at = folders.lastIndexOf(name)
-  return at === -1 ? undefined : folders.slice(0, at).join(path.sep)
+// The directory that holds the nearest directory of that name above the file
+function directoryHolding(name: string, filename: string): string | undefined {
+  const directories = path.dirname(path.normalize(filename)).split(path.sep)
+  const at = directories.lastIndexOf(name)
+  return at === -1 ? undefined : directories.slice(0, at).join(path.sep)
 }
 
 function relativeImports(program: TSESTree.Program): TSESTree.ImportDeclaration[] {
@@ -157,8 +157,8 @@ function withoutExtension(specifier: string): string {
   return specifier.replace(/\.[cm]?[jt]sx?$/, '')
 }
 
-function isInside(folder: string, target: string): boolean {
-  return target.startsWith(path.resolve(folder) + path.sep)
+function isInside(directory: string, target: string): boolean {
+  return target.startsWith(path.resolve(directory) + path.sep)
 }
 
 function isLinkImport(node: TSESTree.ImportDeclaration, specifier: string): boolean {

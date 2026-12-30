@@ -6,7 +6,7 @@ import upath from 'upath'
 
 /**
  * The hash of the content of a file as it is on disk, with line ends as LF so that a checkout does not change it, or a
- * fixed marker when no file is there (nothing, or a folder).
+ * fixed marker when no file is there (nothing, or a directory).
  */
 export function hashOfFile(
   /** A path from the repo root. */

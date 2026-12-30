@@ -178,7 +178,7 @@ describe(buildIndex.name, () => {
     }
   )
 
-  it('should name a folder that a glob cannot list, only when the config says so', async () => {
+  it('should name a directory that a glob cannot list, only when the config says so', async () => {
     const settings = { ...SETTINGS, rootdirs: [`${root}/src`, `${root}/node_modules/*`] }
     fs.outputJsonSync(CONFIG_FILEPATH, settings)
     failFsCall('readdirSync', `${root}/node_modules`, 'EPERM')
@@ -195,7 +195,7 @@ describe(buildIndex.name, () => {
     ])
   })
 
-  it('should fail when a folder that a glob lists fails in a way that is not expected', async () => {
+  it('should fail when a directory that a glob lists fails in a way that is not expected', async () => {
     fs.outputJsonSync(CONFIG_FILEPATH, { ...SETTINGS, rootdirs: [`${root}/node_modules/*`] })
     failFsCall('readdirSync', `${root}/node_modules`, 'EIO')
     await expect(buildIndex()).rejects.toThrow('EIO')
@@ -208,7 +208,7 @@ describe(buildIndex.name, () => {
     expect(printed.out).toEqual([expect.objectContaining({ filesIndexed: 2 })])
   })
 
-  it('should tell once of a folder that rootdirs names and a glob matches', async () => {
+  it('should tell once of a directory that rootdirs names and a glob matches', async () => {
     const rootdirs = [`${root}/node_modules`, `${root}/*`, `${root}/node_modules/`]
     fs.outputJsonSync(CONFIG_FILEPATH, { ...SETTINGS, rootdirs, printScanErrors: true })
     failRealpath(`${root}/node_modules`, 'EPERM')

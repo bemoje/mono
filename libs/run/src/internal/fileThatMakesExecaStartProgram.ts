@@ -9,7 +9,7 @@ import path from 'node:path'
  * The file that execa is handed for the program of a call: the file as it is, so that the command execa reports reads
  * as written (`git status`), or the program's full path where the system could start another file: for a name that a
  * program in cwd has, which Windows takes first (unless `%NoDefaultCurrentDirectoryInExePath%` is set), and elsewhere
- * an empty folder of the PATH names.
+ * an empty directory of the PATH names.
  */
 export function fileThatMakesExecaStartProgram(
   call: { file: string; options: Options | SyncOptions },

@@ -32,7 +32,7 @@ describe(toPathArray.name, () => {
   })
 
   it.each(['', '.', './', 'a/..', [], ['.'], ['a', '..']])(
-    'should give no segments for the current folder, written as %j',
+    'should give no segments for the current directory, written as %j',
     (path) => {
       expect(toPathArray(path)).toEqual([])
     }

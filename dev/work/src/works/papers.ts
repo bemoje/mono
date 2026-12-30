@@ -17,9 +17,9 @@ export type Paper = {
   readonly bytes?: number
 }
 
-/** The files under the folder of a work or task, from the main checkout with `/`, the newest name first; none when it is not there. */
+/** The files under the directory of a work or task, from the main checkout with `/`, the newest name first; none when it is not there. */
 export function paperPathsOf(mainCheckout: string, item: WorkOrTask): string[] {
-  return filesUnder(path.join(mainCheckout, item.folder))
+  return filesUnder(path.join(mainCheckout, item.directory))
     .map((file) => {
       return path.relative(mainCheckout, file).replaceAll('\\', '/')
     })
@@ -48,6 +48,6 @@ export function designAndPlanOf(
 
 /** The path of a work's spec among `paths`; none when it is not among them. */
 export function specOf(work: Work, paths: readonly string[]): string | undefined {
-  const spec = `${work.folder}/${SPEC_FILE_NAME}`
+  const spec = `${work.directory}/${SPEC_FILE_NAME}`
   return paths.includes(spec) ? spec : undefined
 }

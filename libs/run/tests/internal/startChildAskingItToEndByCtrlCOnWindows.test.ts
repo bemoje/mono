@@ -67,8 +67,8 @@ describe(startChildAskingItToEndByCtrlCOnWindows.name, () => {
       expect(ChildProcess.prototype.kill).toBe(realKill)
       return {} as ResultPromise
     })
-    const msysFolder = fs.mkdtempSync(path.join(os.tmpdir(), 'msys-'))
-    fs.writeFileSync(path.join(msysFolder, 'msys-2.0.dll'), '')
+    const msysDirectory = fs.mkdtempSync(path.join(os.tmpdir(), 'msys-'))
+    fs.writeFileSync(path.join(msysDirectory, 'msys-2.0.dll'), '')
     const notAsked: [string, Options, boolean][] = [
       [node, { stdout: 'inherit' }, false],
       [node, { stdio: ['ignore', 'pipe', 'pipe', 3] }, false],
@@ -78,14 +78,14 @@ describe(startChildAskingItToEndByCtrlCOnWindows.name, () => {
       ['C:\\tools\\A.BAT', {}, false],
       ['C:\\Windows\\System32\\CMD.EXE', {}, false],
       ['C:\\Git\\bin\\bash.exe', {}, true],
-      [path.join(msysFolder, 'sleep.exe'), {}, false],
+      [path.join(msysDirectory, 'sleep.exe'), {}, false],
     ]
     try {
       for (const [program, given, isMsys] of notAsked) {
         startChildAskingItToEndByCtrlCOnWindows(program, given, isMsys, startChild)
       }
     } finally {
-      fs.rmSync(msysFolder, { recursive: true, force: true })
+      fs.rmSync(msysDirectory, { recursive: true, force: true })
     }
     vi.mocked(platform.isWindows).mockReturnValue(false)
     startChildAskingItToEndByCtrlCOnWindows(node, {}, false, startChild)

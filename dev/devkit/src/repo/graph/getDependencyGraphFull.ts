@@ -9,14 +9,14 @@ import { listRepoFiles } from '../files/listRepoFiles'
 const CODE_FILE = /\.([cm]?[jt]sx?|vue)$/
 
 /**
- * What every file of the repo imports, tests and config files included: the graph from the source and tests folders of
+ * What every file of the repo imports, tests and config files included: the graph from the source and tests directories of
  * every workspace, and from each file of code outside them that git holds or does not ignore: a config file, and the
  * site of the work app, its Vue files too.
  */
 export async function getDependencyGraphFull(
   options: {
     /**
-     * Also the example and temp files, and the examples folder of every workspace that has one.
+     * Also the example and temp files, and the examples directory of every workspace that has one.
      */
     includeExamples?: boolean
   } = {}

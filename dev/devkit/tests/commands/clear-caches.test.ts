@@ -17,7 +17,7 @@ describe(clearCachesAction.name, () => {
     vi.clearAllMocks()
   })
 
-  it('should delete the cache folder that repo.config.ts names, and nothing else', async () => {
+  it('should delete the cache directory that repo.config.ts names, and nothing else', async () => {
     await clearCachesAction()
     expect(fs.remove).toHaveBeenCalledExactlyOnceWith(upath.resolve(repo.root.cache))
   })

@@ -3,7 +3,7 @@ import path from 'node:path'
 import { readJsonIfThere } from './readJsonIfThere'
 
 /**
- * The name and the `exports` of the package.json of a folder, or undefined when it has none. `exports` that are one
+ * The name and the `exports` of the package.json of a directory, or undefined when it has none. `exports` that are one
  * path are those of the index (`'.'`). Throws a SyntaxError when it is not JSON.
  */
 export function readPackageJson(

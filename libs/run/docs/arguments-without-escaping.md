@@ -34,8 +34,8 @@ const { stdout } = await runNodeCommand('console.log(process.argv.slice(1))', ['
 Read it as a positional parameter. Quote the parameter in the code (`"$1"`), as in any bash script.
 
 ```ts
-const folder = "Bob's files"
-const { stdout } = await runBashCommand('ls -1 "$1" | wc -l', [folder])
+const directory = "Bob's files"
+const { stdout } = await runBashCommand('ls -1 "$1" | wc -l', [directory])
 ```
 
 ## Many values for bash code

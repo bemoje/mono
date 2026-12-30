@@ -6,7 +6,7 @@ import { approvalPromptLines } from './approvalPromptLines'
 import { backUpDatabase } from '../database/backUpDatabase'
 import { closeWorkOrTask } from './closeCommands'
 import { refreshStatus } from '../status/statusFile'
-import { makePaperFolderAndPath } from './workCommands'
+import { makePaperDirectoryAndPath } from './workCommands'
 import { nameLinesOf } from './closeCommands'
 import { onHoldWords } from '../works/holds'
 import { openTask } from './taskCommands'
@@ -56,7 +56,7 @@ export const cli = new Command('work')
   .addCommand('open', (cmd) => {
     return cmd
       .setSummary(
-        "Open a work from its spec: its subtasks must be a definition. The spec moves into the work's folder as spec.md; its names are printed."
+        "Open a work from its spec: its subtasks must be a definition. The spec moves into the work's directory as spec.md; its names are printed."
       )
       .addOption('--spec <file>', {
         description: 'The spec, as yarn work spec wrote it and the owner approved it.',
@@ -64,7 +64,7 @@ export const cli = new Command('work')
       .setAction((opts) => {
         const context = recordingContextIn()
         const work = openWorkFromSpec(context, opts.spec)
-        console.log([...workNameLines(work), `  spec: ${work.folder}/${SPEC_FILE_NAME}`].join('\n'))
+        console.log([...workNameLines(work), `  spec: ${work.directory}/${SPEC_FILE_NAME}`].join('\n'))
         refreshStatusAndPrintAttention(context.mainCheckout)
       })
   })
@@ -72,7 +72,7 @@ export const cli = new Command('work')
   .addCommand('task', (cmd) => {
     return cmd
       .setSummary(
-        'Open a task: a thing done right away, with no spec, of no work. Its folder is made; its names are printed.'
+        'Open a task: a thing done right away, with no spec, of no work. Its directory is made; its names are printed.'
       )
       .addOption('--title <title>', { description: 'A short title: the handle is made of it, and never changes.' })
       .setAction((opts) => {
@@ -187,11 +187,11 @@ export const cli = new Command('work')
 
   .addCommand('file', (cmd) => {
     return cmd
-      .setSummary('Print the path of a new paper of a work, its folders made, its name stamped with the time.')
+      .setSummary('Print the path of a new paper of a work, its directories made, its name stamped with the time.')
       .addOption('--name <name>', { description: 'The name of the file: notes.md, plan.md.' })
       .addOption('--work [work]', { description: 'The work, by any of its names. Not needed when one is open.' })
       .setAction((opts) => {
-        console.log(makePaperFolderAndPath(recordingContextIn(), opts))
+        console.log(makePaperDirectoryAndPath(recordingContextIn(), opts))
       })
   })
 

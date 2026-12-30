@@ -20,15 +20,15 @@ export function prepareMarkInEnvironmentToEndChildTree(
   /** As the caller gave them. */
   options: Options,
   endsWithThisProcess: boolean,
-  /** Only for a test: the folder read in place of /proc. */
-  procFolder = '/proc'
+  /** Only for a test: the directory read in place of /proc. */
+  procDirectory = '/proc'
 ):
   | {
       options: Options
       follow: () => { end: () => void; release: () => void; stopFollowing: () => void }
     }
   | undefined {
-  if (!fs.existsSync(procFolder)) {
+  if (!fs.existsSync(procDirectory)) {
     return undefined
   }
   const mark = PREFIX_OF_MARK + crypto.randomBytes(8).toString('hex')
@@ -39,7 +39,7 @@ export function prepareMarkInEnvironmentToEndChildTree(
         })
       : {}
   const endTree = () => {
-    return endEveryProcessWhoseEnvironmentHoldsVariable(mark, procFolder)
+    return endEveryProcessWhoseEnvironmentHoldsVariable(mark, procDirectory)
   }
   return {
     options: { ...options, env: { ...marksOfThisProcess, ...options.env, [mark]: '1' } },

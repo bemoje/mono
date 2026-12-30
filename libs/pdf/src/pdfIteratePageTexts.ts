@@ -33,32 +33,32 @@ export async function* pdfIteratePageTexts(
   }
 }
 
-type DataFolders = { cMapUrl?: string | null; standardFontDataUrl?: string | null }
-type DataFile = { kind: keyof DataFolders; filename: string }
+type DataDirectories = { cMapUrl?: string | null; standardFontDataUrl?: string | null }
+type DataFile = { kind: keyof DataDirectories; filename: string }
 
 // What pdf.js reads its data files with. It leaves out a text whose character
 // map is not there, as in some Chinese, Japanese and Korean files, and says so
 // only on the console: the names of those maps are kept here. unpdf comes with
-// none, and gives the folder of `pdfjs-dist` when that is installed.
+// none, and gives the directory of `pdfjs-dist` when that is installed.
 function createDataReader() {
   const missingCharacterMaps: string[] = []
 
   class BinaryDataFactory {
-    readonly folders: DataFolders
+    readonly directories: DataDirectories
 
-    constructor(folders: DataFolders) {
-      this.folders = folders
+    constructor(directories: DataDirectories) {
+      this.directories = directories
     }
 
     async fetch({ kind, filename }: DataFile): Promise<Uint8Array> {
-      const folder = this.folders[kind]
-      if (folder) {
-        return new Uint8Array(await fs.promises.readFile(folder + filename))
+      const directory = this.directories[kind]
+      if (directory) {
+        return new Uint8Array(await fs.promises.readFile(directory + filename))
       }
       if (kind === 'cMapUrl') {
         missingCharacterMaps.push(filename.replace('.bcmap', ''))
       }
-      throw new Error(`There is no folder for ${filename}`)
+      throw new Error(`There is no directory for ${filename}`)
     }
   }
 

@@ -57,7 +57,7 @@ describe(subpathsOfIndexExports.name, () => {
     expect([...subpathsOfIndexExports(dir)]).toEqual([['c', 'c']])
   })
 
-  it('finds nothing in a folder without package.json', () => {
+  it('finds nothing in a directory without package.json', () => {
     fs.mkdirSync(path.join(dir, 'bare'))
     expect([...subpathsOfIndexExports(path.join(dir, 'bare'))]).toEqual([])
   })

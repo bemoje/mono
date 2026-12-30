@@ -7,12 +7,12 @@ import { runTsFile } from '../work-app/runTsFile'
 export const nestedRepos: readonly NestedRepo[] = [
   {
     name: 'the playground',
-    folder: PLAYGROUND_SRC,
+    directory: PLAYGROUND_SRC,
     message: 'play',
   },
   {
     name: repo.root.works,
-    folder: repo.root.works,
+    directory: repo.root.works,
     message: 'work',
     // Git holds a copy of the database: the work app, which owns it, makes it
     prepare: () => {

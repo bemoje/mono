@@ -5,10 +5,10 @@ import { resolveWritable } from '../../repo/files/resolveWritable'
  * Writes content to a file only if the file doesn't exist or if the content has changed.
  *
  * @returns The file, when it is written.
- * @throws When the file is outside the folder, or a link leads out of the folder to it.
+ * @throws When the file is outside the directory, or a link leads out of the directory to it.
  */
 export async function outputFileIfChanged(
-  /** The folder the caller works for. */
+  /** The directory the caller works for. */
   dirpath: string,
   filepath: string,
   content: string

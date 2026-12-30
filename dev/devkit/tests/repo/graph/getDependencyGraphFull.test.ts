@@ -17,7 +17,7 @@ describe(getDependencyGraphFull.name, () => {
     graph = await getDependencyGraphFull()
   }, BUILD_TIMEOUT)
 
-  it('should hold a file of a src folder, a test and a config file, and no example', () => {
+  it('should hold a file of a src directory, a test and a config file, and no example', () => {
     const files = [...graph.modules.keys()]
     expect(files).toEqual(
       expect.arrayContaining(['libs/iter/src/map.ts', 'libs/iter/tests/map.test.ts', 'eslint.config.ts'])
@@ -25,7 +25,7 @@ describe(getDependencyGraphFull.name, () => {
     expect(files.filter(isExampleFile)).toEqual([])
   })
 
-  it('should hold the .vue files outside a src folder, with what their script imports', () => {
+  it('should hold the .vue files outside a src directory, with what their script imports', () => {
     const app = graph.modules.get('dev/work/site/src/App.vue')
     expect(app?.dependencies).toContainEqual({
       specifier: './api/changeStream',

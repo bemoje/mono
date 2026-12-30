@@ -13,7 +13,7 @@ import upath from 'upath'
  * The package.json that a lib is published with. It is written from the lib's own package.json and the root
  * package.json: name, version, description, whether it has side effects, keywords, the dependencies and peer
  * dependencies, and the author, license and repository of the root, and, for a lib of platform node only, the node
- * range of the root's engines. Its code is in the folder lib of the package, as ESM only, with a declaration file.
+ * range of the root's engines. Its code is in the directory lib of the package, as ESM only, with a declaration file.
  * CommonJS loads it with require() on node 22.12 and later.
  *
  * It exports the package itself and the subpaths that the exports of the lib's package.json name, which `dk cleanup`

@@ -19,8 +19,8 @@ import tseslint from 'typescript-eslint'
 import vueParser from 'vue-eslint-parser'
 
 // The globs are those of the tags in the repo's config, from the repo root. In
-// ESLint a glob names a folder at any depth only with `**/` in front: `*.ts` is
-// the TypeScript files of the root folder alone.
+// ESLint a glob names a directory at any depth only with `**/` in front:
+// `*.ts` is the TypeScript files of the root directory alone.
 
 const { tags, placeholders } = getRepoTags()
 
@@ -52,8 +52,9 @@ const VUE_PRESET = pluginVue.configs['flat/recommended'].map((block) => {
   return block.rules && !block.files ? { ...block, files: VUE_CODE_FILES } : block
 })
 
-// The TypeScript of the source and tests folders: what the strict rules are for
-const SOURCE_FILES = [...filesOf('source'), ...codeIn(filesOf('testsFolder'), TS_FILES)]
+// The TypeScript of the source and tests directories: what the strict rules
+// are for
+const SOURCE_FILES = [...filesOf('source'), ...codeIn(filesOf('testsDirectory'), TS_FILES)]
 
 // Tried out by hand, and not part of the import graph that selects the tests
 const PLAYGROUND_FILES = filesOf('playground')
@@ -64,7 +65,7 @@ const RELAXED_FILES = filesOf({ or: ['test', 'playground', 'codeConfig'] })
 
 // The relaxed files that are code, as the files of a config block: an array in
 // them is globs that all have to match. Such a glob makes ESLint lint what it
-// matches when it is given a folder, so a block names code only (the
+// matches when it is given a directory, so a block names code only (the
 // playground holds other files too).
 const RELAXED_CODE_FILES = codeIn(RELAXED_FILES, [...TS_FILES, ...JS_FILES])
 
@@ -104,7 +105,8 @@ const EVERY_WORKSPACE = `{${Object.values(repo.kinds).join(',')}}/*`
 // The files named as tests, wherever they are
 const TEST_NAMED_FILES = [`**/*.{${repo.extnamePrefixes.tests.join(',')}}.*`]
 
-// The files named as examples wherever they are, and all of an examples folder
+// The files named as examples wherever they are, and all of an
+// examples directory
 const EXAMPLE_NAMED_FILES = [
   `**/*.${repo.extnamePrefixes.example}.*`,
   `${EVERY_WORKSPACE}/${repo.workspace.examples}/**`,
@@ -148,7 +150,7 @@ const ALLOWED_IN_COMMENTS = [
 // What a path of this repo is known by in a comment, where its shape does not
 // tell
 const OWN_NAMES = {
-  folders: [
+  directories: [
     ...Object.values(repo.kinds),
     repo.root.githooks,
     repo.root.changesets,
@@ -175,7 +177,7 @@ const REPO_CONFIG_IMPORT = {
 
 const NO_DEV_IMPORT = `A lib or an app imports nothing of a workspace of ${repo.kinds.dev}/, which runs from its source and is never published.`
 
-// By a relative path that climbs out of a lib or an app into the dev folder,
+// By a relative path that climbs out of a lib or an app into the dev directory,
 // or by the name of the workspace
 const DEV_IMPORTS = [
   { regex: String.raw`^(\.\./){3,}${repo.kinds.dev}/`, message: NO_DEV_IMPORT },
@@ -489,8 +491,9 @@ export default defineConfig([
 
   {
     // What devkit knows of the repo is free of the command line: it imports no
-    // other file of devkit and not the CLI lib. Its files are one folder deep,
-    // so a path that climbs two folders and not five leaves it for devkit.
+    // other file of devkit and not the CLI lib. Its files are one
+    // directory deep, so a path that climbs two directories and not five
+    // leaves it for devkit.
     name: 'mono/repo-boundary',
     files: ['dev/devkit/src/repo/**/*.ts'],
     rules: {
@@ -507,8 +510,8 @@ export default defineConfig([
   },
 
   {
-    // Devkit and the work app write and remove nothing outside the folder they
-    // work for, also not through a link
+    // Devkit and the work app write and remove nothing outside the
+    // directory they work for, also not through a link
     name: 'mono/dev-fs-writes',
     files: ['dev/devkit/src/**/*.ts', 'dev/work/src/**/*.ts'],
     rules: {
@@ -566,7 +569,7 @@ export default defineConfig([
     files: codeIn(TEST_NAMED_FILES, [...TS_FILES, ...JS_FILES, ...VUE_FILES]),
     ignores: filesOf('test'),
     rules: refuseFile(
-      `A test file is a .ts file in ${repo.workspace.tests}/ of its workspace, in the same folders as what it tests has in ${repo.workspace.src}/.`
+      `A test file is a .ts file in ${repo.workspace.tests}/ of its workspace, in the same directories as what it tests has in ${repo.workspace.src}/.`
     ),
   },
 

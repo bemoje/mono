@@ -10,11 +10,11 @@ import { hasExtnamePrefix } from '../files/hasExtnamePrefix'
 import { readTopLevelExports } from './readTopLevelExports'
 import upath from 'upath'
 
-// The two folders of a lib whose files are its exports, from its source folder,
-// each with what its files export
-const FOLDERS = [
-  { folder: '', kind: 'value' },
-  { folder: `${repo.workspace.types}/`, kind: 'type' },
+// The two directories of a lib whose files are its exports, from its
+// source directory, each with what its files export
+const DIRECTORIES = [
+  { directory: '', kind: 'value' },
+  { directory: `${repo.workspace.types}/`, kind: 'type' },
 ] as const
 
 // What to do with an export beside the name of the file, for a problem to say
@@ -22,7 +22,7 @@ const ONE_NAME_FIX =
   'A thing that only this file uses stays in it, without export; one that another file uses has a file of its own, named after it.'
 
 // Where each kind of export goes, for a problem to say
-const FOLDER_OF = {
+const DIRECTORY_OF = {
   value: `${repo.workspace.src}/`,
   type: `${repo.workspace.src}/${repo.workspace.types}/`,
 } as const
@@ -45,34 +45,34 @@ const INDEX_TEST_TS = [
 ].join('\n')
 
 /**
- * Computes the index of a lib, its test, and the exports of its package.json, from the files of its source folder.
+ * Computes the index of a lib, its test, and the exports of its package.json, from the files of its source directory.
  * Nothing is written.
  *
- * The exports of a lib are the files directly in its source folder and directly in the folder of types in it, and
- * nothing else: what is in any other folder of the source is internal to the lib. Each such file exports one name, the
- * name of the file: a value (function, class, const, enum) in the source folder, a type (interface, type alias) among
+ * The exports of a lib are the files directly in its source directory and directly in the directory of types in it, and
+ * nothing else: what is in any other directory of the source is internal to the lib. Each such file exports one name, the
+ * name of the file: a value (function, class, const, enum) in the source directory, a type (interface, type alias) among
  * the types. A default export is a problem. Left out are the index itself, and the files that no build publishes, with
  * a semantic extname prefix (`.test.`, `.example.`, `.temp.` etc.).
  *
- * A file in any other folder of the source is internal, and follows the rule of one name too: it exports its own name
+ * A file in any other directory of the source is internal, and follows the rule of one name too: it exports its own name
  * and nothing else (a type or a function, and no default export), or nothing at all, as a file that is only run does.
  * A name beside its own is a problem.
  *
  * The index re-exports each file by its own name, and nothing else of it, so that no other name of a file can get out
  * of the lib: `export { foo } from './foo'`, or `export type { Foo } from './types/Foo'` for a name the file exports
- * as a type only. That kind is what the file exports, and not its folder, so that the index of a lib with a misplaced
+ * as a type only. That kind is what the file exports, and not its directory, so that the index of a lib with a misplaced
  * file still loads. A file that breaks the rule is a problem; it is still in the index when it exports its own name,
  * and is not when it does not, as there is nothing to name. Every file is in the `exports`.
  *
- * So is each side-effect entry, by the name of its file: a file in a folder of the source, other than that of the
+ * So is each side-effect entry, by the name of its file: a file in a directory of the source, other than that of the
  * types, that exports nothing, as it is loaded for what it does. Anything else is a problem.
  */
 export function createLibIndexFiles(workspace: Workspace): LibIndexFiles {
   const srcDir = workspace.srcDir
-  // Each file by its path from the source folder, without the extension, sorted
-  // in each folder
-  const files = FOLDERS.flatMap(({ folder, kind }) => {
-    const dirpath = upath.join(srcDir, folder)
+  // Each file by its path from the source directory, without the
+  // extension, sorted in each directory
+  const files = DIRECTORIES.flatMap(({ directory, kind }) => {
+    const dirpath = upath.join(srcDir, directory)
     const names = fs.existsSync(workspace.absolute(dirpath))
       ? fs
           .readdirSync(workspace.absolute(dirpath), { withFileTypes: true })
@@ -95,8 +95,8 @@ export function createLibIndexFiles(workspace: Workspace): LibIndexFiles {
       return {
         name,
         kind,
-        path: `${folder}${name}`,
-        fromRoot: `${srcDir}/${folder}${basename}`,
+        path: `${directory}${name}`,
+        fromRoot: `${srcDir}/${directory}${basename}`,
         exported: readTopLevelExports(fs.readFileSync(workspace.absolute(upath.join(dirpath, basename)), 'utf8')),
       }
     })
@@ -110,7 +110,7 @@ export function createLibIndexFiles(workspace: Workspace): LibIndexFiles {
       problems.push({
         file: fromRoot,
         key: 'export',
-        message: `${fromRoot}: a file in ${FOLDER_OF[kind]} is one export of the lib: a ${kind} named as the file (${name}), and nothing else: no default export. It exports: ${found.join(', ') || 'nothing'}. ${ONE_NAME_FIX}`,
+        message: `${fromRoot}: a file in ${DIRECTORY_OF[kind]} is one export of the lib: a ${kind} named as the file (${name}), and nothing else: no default export. It exports: ${found.join(', ') || 'nothing'}. ${ONE_NAME_FIX}`,
       })
     } else if (names.get(name) !== kind) {
       // Its one export is of the other kind
@@ -118,7 +118,7 @@ export function createLibIndexFiles(workspace: Workspace): LibIndexFiles {
       problems.push({
         file: fromRoot,
         key: 'export',
-        message: `${fromRoot}: ${name} is a ${is}, and a ${is} of a lib goes in ${FOLDER_OF[is]}. Move the file there.`,
+        message: `${fromRoot}: ${name} is a ${is}, and a ${is} of a lib goes in ${DIRECTORY_OF[is]}. Move the file there.`,
       })
     }
   }
@@ -127,8 +127,8 @@ export function createLibIndexFiles(workspace: Workspace): LibIndexFiles {
   const sideEffectEntries = getLibSideEffectEntries(workspace.packageJson)
   problems.push(...findSideEffectEntryProblems(workspace, sideEffectEntries))
 
-  // An entry of the exports is the name of a file without its folder: a name of
-  // two files is one entry
+  // An entry of the exports is the name of a file without its directory: a
+  // name of two files is one entry
   const packageJson = workspace.packageJsonPath
   const named = [
     ...files,
@@ -152,7 +152,7 @@ export function createLibIndexFiles(workspace: Workspace): LibIndexFiles {
   }
 
   // Each file by its own name, and nothing else of it: of the kind the file
-  // exports it as, and not of its folder, so that the index of a lib with a
+  // exports it as, and not of its directory, so that the index of a lib with a
   // misplaced file still loads (where each file is compiled on its own, a type
   // has to be exported as a type)
   const indexLines = files.flatMap(({ name, path, exported }) => {
@@ -206,11 +206,11 @@ function findInternalFileProblems(workspace: Workspace): ConfigProblem[] {
   return fs
     .readdirSync(srcPath, { recursive: true, withFileTypes: true })
     .filter((entry) => {
-      const folder = upath.relative(srcPath, entry.parentPath)
+      const directory = upath.relative(srcPath, entry.parentPath)
       return (
         entry.isFile() &&
         entry.name.endsWith('.ts') &&
-        !['', 'types'].includes(folder) &&
+        !['', 'types'].includes(directory) &&
         !hasExtnamePrefix(entry.name, NOT_PUBLISHED_PREFIXES)
       )
     })
@@ -239,14 +239,19 @@ function findSideEffectEntryProblems(workspace: Workspace, entries: LibSideEffec
   return entries.flatMap(({ name, source }) => {
     const file = upath.joinSafe(workspace.path, source)
     const path = workspace.absolute(file)
-    const folder = upath.dirname(upath.relative(srcPath, path))
+    const directory = upath.dirname(upath.relative(srcPath, path))
     const what = `${workspace.packageJsonPath}: sideEffects names ${source}, which is exported as ${workspace.name}/${name} and built by itself, to be loaded for what it does:`
-    if (folder === '.' || folder === repo.workspace.types || folder.startsWith('..') || !path.endsWith('.ts')) {
+    if (
+      directory === '.' ||
+      directory === repo.workspace.types ||
+      directory.startsWith('..') ||
+      !path.endsWith('.ts')
+    ) {
       return [
         {
           file,
           key: 'sideEffects',
-          message: `${what} it is a .ts file in a folder of src/ other than types/, such as src/internal/.`,
+          message: `${what} it is a .ts file in a directory of src/ other than types/, such as src/internal/.`,
         },
       ]
     }

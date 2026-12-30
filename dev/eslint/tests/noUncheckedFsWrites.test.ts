@@ -44,7 +44,7 @@ new RuleTester().run('no-unchecked-fs-writes', noUncheckedFsWrites, {
       options: OPTIONS,
     },
     {
-      name: 'the folder that mkdtemp makes, with no options',
+      name: 'the directory that mkdtemp makes, with no options',
       code: [
         "import fs from 'node:fs'",
         'const a = await fs.promises.mkdtemp(x)',

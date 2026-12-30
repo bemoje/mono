@@ -45,12 +45,12 @@ describe(findProgramOnPathOfChild.name, () => {
     expect(lower(findProgramOnPathOfChild('script.sh', { env }))).toBe(lower(script))
   })
 
-  it('should look for a name in the folders of the PATH only, in cwd only where the PATH names it', () => {
+  it('should look for a name in the directories of the PATH only, in cwd only where the PATH names it', () => {
     const cwd = path.join(base, 'here')
     const own = write(isWindows ? 'here/own.cmd' : 'here/own')
     const bin = path.join(base, 'bin')
     expect(findProgramOnPathOfChild('own', { cwd, env: { PATH: bin } })).toBeUndefined()
-    // An empty folder of the PATH is not cwd
+    // An empty directory of the PATH is not cwd
     expect(findProgramOnPathOfChild('own', { cwd, env: { PATH: `${path.delimiter}${bin}` } })).toBeUndefined()
     expect(lower(findProgramOnPathOfChild('own', { cwd, env: { PATH: `${bin}${path.delimiter}.` } }))).toBe(
       lower(own)
@@ -59,7 +59,7 @@ describe(findProgramOnPathOfChild.name, () => {
     expect(lower(findProgramOnPathOfChild('./own', { cwd }))).toBe(lower(own))
   })
 
-  it('should take a folder of the PATH in quotes, and a name with a colon as a path, on Windows only', () => {
+  it('should take a directory of the PATH in quotes, and a name with a colon as a path, on Windows only', () => {
     const env = { PATH: `"${path.join(base, 'bin')}"` }
     vi.spyOn(platform, 'isWindows').mockReturnValue(false)
     expect(findProgramOnPathOfChild('tool', { env })).toBeUndefined()

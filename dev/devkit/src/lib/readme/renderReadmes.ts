@@ -75,7 +75,7 @@ async function renderLibsExportedModules(libReadmes: Map<string, string>): Promi
   return lines.join('\n')
 }
 
-// The list of the workspaces, an item for each kind: its folder, then the
+// The list of the workspaces, an item for each kind: its directory, then the
 // workspaces in it. Those of no kind last.
 function renderWorkspaces(workspaces: ReportedWorkspace[]): string {
   const kinds = [...keysOf(repo.kinds), null]
@@ -84,11 +84,11 @@ function renderWorkspaces(workspaces: ReportedWorkspace[]): string {
       const ofKind = workspaces.filter((workspace) => {
         return workspace.kind === kind
       })
-      const folder = kind && repo.kinds[kind]
+      const directory = kind && repo.kinds[kind]
       const names = ofKind.map(({ path }) => {
-        return folder ? upath.relative(folder, path) : `\`${path}\``
+        return directory ? upath.relative(directory, path) : `\`${path}\``
       })
-      return { head: kind ? `${kind} (\`${folder}/\`)` : 'no kind', names }
+      return { head: kind ? `${kind} (\`${directory}/\`)` : 'no kind', names }
     })
     .filter(({ names }) => {
       return names.length > 0

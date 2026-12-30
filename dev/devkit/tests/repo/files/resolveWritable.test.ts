@@ -33,13 +33,13 @@ beforeEach(() => {
 })
 
 describe(resolveWritable.name, () => {
-  it('should give the absolute path of what is in the folder', () => {
+  it('should give the absolute path of what is in the directory', () => {
     for (const path of ['a/b', '/repo/a/b', './a/x/../b']) {
       expect(resolveWritable('/repo', path)).toBe(upath.resolve('/repo/a/b'))
     }
   })
 
-  it('should refuse the folder itself and what is outside it', () => {
+  it('should refuse the directory itself and what is outside it', () => {
     for (const path of ['', '..', 'a/../../x', '/repository/x']) {
       expect(() => {
         return resolveWritable('/repo', path)
@@ -47,7 +47,7 @@ describe(resolveWritable.name, () => {
     }
   })
 
-  it('should refuse a link that leads out of the folder, and what is behind one', () => {
+  it('should refuse a link that leads out of the directory, and what is behind one', () => {
     links.set('/repo/a/b', '/repository')
     for (const path of ['a/b', 'a/b/c']) {
       expect(() => {
@@ -63,7 +63,7 @@ describe(resolveWritable.name, () => {
     }).toThrow('/repo/a is a link')
   })
 
-  it('should follow a link that stays in the folder, and refuse one behind it that does not', () => {
+  it('should follow a link that stays in the directory, and refuse one behind it that does not', () => {
     links.set('/repo/a', '/repo/real')
     expect(resolveWritable('/repo', 'a/b')).toBe(upath.resolve('/repo/a/b'))
     links.set('/repo/a/b', '/elsewhere')
@@ -72,7 +72,7 @@ describe(resolveWritable.name, () => {
     }).toThrow('/repo/a/b is a link')
   })
 
-  it('should judge by the real path of the folder when that is a link', () => {
+  it('should judge by the real path of the directory when that is a link', () => {
     links.set('/repo', '/disk/repo')
     links.set('/repo/a', '/disk/repo/real')
     expect(resolveWritable('/repo', 'a')).toBe(upath.resolve('/repo/a'))

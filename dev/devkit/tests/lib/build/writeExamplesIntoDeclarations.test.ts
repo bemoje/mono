@@ -70,7 +70,7 @@ describe(writeExamplesIntoDeclarations.name, () => {
     await expect(write('@a() class B {}')).rejects.toThrow('libs/x/examples/a.example.ts: "@a()"')
   })
 
-  it('should not read an example file that is a link out of the folder of the lib', async () => {
+  it('should not read an example file that is a link out of the directory of the lib', async () => {
     await expect(write('a()', '/repo/libs/secret.ts')).rejects.toThrow('leads to /repo/libs/secret.ts')
     expect(fs.readFileSync).not.toHaveBeenCalled()
     expect(fs.writeFile).not.toHaveBeenCalled()

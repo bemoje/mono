@@ -1,12 +1,12 @@
 import { BUSY_TIMEOUT_MS } from './database'
 import { DatabaseSync } from 'node:sqlite'
-import { STATE_FOLDER } from '../stateFolder'
+import { STATE_DIRECTORY } from '../stateDirectory'
 import { databaseExists } from './database'
 import fs from 'node:fs'
 import { resolveDatabaseFile } from './database'
 import { resolveRemovable } from '@bemoje/devkit/src/repo/files/resolveRemovable'
 
-const COPY_FILE = `${STATE_FOLDER}/work.backup.db`
+const COPY_FILE = `${STATE_DIRECTORY}/work.backup.db`
 
 /**
  * Writes a copy of the database for git to hold: the live file is written at any moment, and in parts (its

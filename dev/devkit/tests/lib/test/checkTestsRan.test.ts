@@ -45,7 +45,7 @@ describe(checkTestsRan.name, () => {
     await expect(checkTestsRan('report.json', ['a.test.ts', 'b.test.ts'])).resolves.toBeUndefined()
   })
 
-  it('should pass when vitest ran more files than were selected, as it does for a folder', async () => {
+  it('should pass when vitest ran more files than were selected, as it does for a directory', async () => {
     vi.mocked(fs.readFile).mockResolvedValue(reportOf('src/a.test.ts', 'src/b.test.ts') as never)
     await expect(checkTestsRan('report.json', ['src/a.test.ts'])).resolves.toBeUndefined()
   })

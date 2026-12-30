@@ -1,12 +1,12 @@
 import type { RunGit } from '../git/runGit'
-import { STATE_FOLDER } from '../stateFolder'
+import { STATE_DIRECTORY } from '../stateDirectory'
 import { filesUnder } from '../filesUnder'
 import fs from 'node:fs'
 import path from 'node:path'
 import { readPaperFile } from './paperJudging'
 
 /** Where a spec is written until its work is opened, from the main checkout. */
-export const SPECS_FOLDER = `${STATE_FOLDER}/specs`
+export const SPECS_DIRECTORY = `${STATE_DIRECTORY}/specs`
 
 /** A spec that no work was opened from yet. */
 export type WaitingSpec = {
@@ -26,7 +26,7 @@ export function specTitleIn(text: string): string | undefined {
 
 /** The paths of the specs that wait, from the main checkout with `/`: opening its work moves a spec away. */
 export function waitingSpecPaths(mainCheckout: string): string[] {
-  return filesUnder(path.join(mainCheckout, SPECS_FOLDER)).flatMap((file) => {
+  return filesUnder(path.join(mainCheckout, SPECS_DIRECTORY)).flatMap((file) => {
     return file.endsWith('.md') ? [path.relative(mainCheckout, file).replaceAll('\\', '/')] : []
   })
 }
@@ -34,7 +34,7 @@ export function waitingSpecPaths(mainCheckout: string): string[] {
 /** The specs that wait; one that cannot be read is named by its file. */
 export function readWaitingSpecs(mainCheckout: string, run: RunGit): WaitingSpec[] {
   return waitingSpecPaths(mainCheckout).flatMap((file) => {
-    const read = readPaperFile(mainCheckout, file, { folder: SPECS_FOLDER, run })
+    const read = readPaperFile(mainCheckout, file, { directory: SPECS_DIRECTORY, run })
     const stats = fs.statSync(path.join(mainCheckout, file), { throwIfNoEntry: false })
     if (!stats || ('refused' in read && read.refused === 'hidden')) {
       return []

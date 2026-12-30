@@ -268,7 +268,7 @@ describe(isSamePath.name, () => {
     }
   }
 
-  it('tells two folders whose names differ in case apart, but on Windows', () => {
+  it('tells two directories whose names differ in case apart, but on Windows', () => {
     const differInCase = () => {
       return isSamePath('/repo/Work', '/repo/work')
     }

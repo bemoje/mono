@@ -8,7 +8,7 @@ import { vi } from 'vitest'
 describe(cwd.name, () => {
   it('should join paths starting from process.cwd()', () => {
     const mockCwd = '/mocked/current/directory'
-    const paths = ['folder', 'file.txt']
+    const paths = ['directory', 'file.txt']
     vi.spyOn(process, 'cwd').mockReturnValue(mockCwd)
     const joinSafeSpy = vi.spyOn(upath, 'joinSafe')
     const result = cwd(...paths)
@@ -27,7 +27,7 @@ describe(cwd.name, () => {
 
   it('should handle a single path', () => {
     const mockCwd = '/mocked/current/directory'
-    const singlePath = 'folder'
+    const singlePath = 'directory'
     vi.spyOn(process, 'cwd').mockReturnValue(mockCwd)
     const result = cwd(singlePath)
     expect(result).toBe(upath.joinSafe(mockCwd, singlePath))
@@ -36,7 +36,7 @@ describe(cwd.name, () => {
 
   it('should handle multiple paths', () => {
     const mockCwd = '/mocked/current/directory'
-    const paths = ['folder1', 'folder2', 'file.txt']
+    const paths = ['directory1', 'directory2', 'file.txt']
     vi.spyOn(process, 'cwd').mockReturnValue(mockCwd)
     const result = cwd(...paths)
     expect(result).toBe(upath.joinSafe(mockCwd, ...paths))

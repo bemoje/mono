@@ -54,7 +54,7 @@ await runProgram('git', ['commit', '-m', 'a message with spaces'])
 await runProgram('C:/Program Files/Git/cmd/git.exe', ['--version'])
 ```
 
-A name is looked for in the folders of the PATH only, never in `cwd` unless the PATH names it; a path is taken from `cwd`. A program that does not exist throws `The program x is not found on the PATH.` before anything starts, on every system.
+A name is looked for in the directories of the PATH only, never in `cwd` unless the PATH names it; a path is taken from `cwd`. A program that does not exist throws `The program x is not found on the PATH.` before anything starts, on every system.
 
 ### The bin of a package
 
@@ -278,7 +278,7 @@ The same call gives the same result on both wherever the systems allow it. This 
 
 | Scenario                                       | Windows                                                                                                                                                               | Linux                                                                                                     |
 | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| A program by its name                          | Found in the PATH's folders with an extension of PATHEXT (`git.exe`, `yarn.cmd`). A `.cmd` or `.bat` is run by cmd.exe, each argument escaped for it.                 | Found in the PATH's folders by its exec bit.                                                              |
+| A program by its name                          | Found in the PATH's directories with an extension of PATHEXT (`git.exe`, `yarn.cmd`). A `.cmd` or `.bat` is run by cmd.exe, each argument escaped for it.             | Found in the PATH's directories by its exec bit.                                                          |
 | A file with a shebang                          | Windows knows no shebang: `runFile` reads it and starts the interpreter.                                                                                              | `runFile` reads it the same way, so no exec bit is needed.                                                |
 | A file with no shebang                         | Started when its extension is one of PATHEXT, a `.py` or `.vbs` by the program registered for it.                                                                     | Started when it has the exec bit.                                                                         |
 | `runBashCommand`, `runShCommand`, a `.sh` file | Git's bash, which must be installed. sh is that bash too, so bash syntax passes.                                                                                      | The system's. sh is often dash, where bash syntax fails: use `runBashCommand` for the same shell on both. |
@@ -329,7 +329,7 @@ Everything else is in [execa's docs](https://github.com/sindresorhus/execa/tree/
 - [**ExecaError**](./src/ExecaError.ts): execa's error of a run that failed: what a function of run rejects with, or resolves with for `reject: false`.
 - [**ExecaSyncError**](./src/ExecaSyncError.ts): execa's error of a synchronous run that failed: what a `...Sync` function throws, or returns for `reject: false`.
 - [**PACKAGE_MANAGER_LOCKFILES**](./src/PACKAGE_MANAGER_LOCKFILES.ts): The lock file that each package manager writes in the root of a repo.
-- [**findPackageManagerOfFolder**](./src/findPackageManagerOfFolder.ts): The package manager of the repo that a folder is in, as the repo says it: from the folder up, the first folder whose package.json names one (`"packageManager": "yarn@4.19.0"`), or that has the lock file of one. npm, which comes with node, where nothing says.
+- [**findPackageManagerOfDirectory**](./src/findPackageManagerOfDirectory.ts): The package manager of the repo that a directory is in, as the repo says it: from the directory up, the first directory whose package.json names one (`"packageManager": "yarn@4.19.0"`), or that has the lock file of one. npm, which comes with node, where nothing says.
 - [**runBashCommand**](./src/runBashCommand.ts): Starts bash code, strict (`-e`, `-o pipefail`), with `args` as `"$@"`, as run starts any program. On Windows the bash of Git.
 - [**runBashCommandSync**](./src/runBashCommandSync.ts): Runs bash code and waits for it: what the asynchronous run of it starts, run as any synchronous program.
 - [**runCmdCommand**](./src/runCmdCommand.ts): Starts cmd.exe code, on Windows, as run starts any program. It has no strict mode, and takes no args: put them in the code, or run a .cmd file as a file. Its output is UTF-8 where it does not share the terminal.

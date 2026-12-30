@@ -7,7 +7,7 @@ import { toError } from '@bemoje/fn/toError'
  * Delete files older than a given timestamp. A link that leads nowhere has no age, and is left.
  */
 export async function deleteOlderThan(
-  /** The path of the folder to delete files from. */
+  /** The path of the directory to delete files from. */
   dp: string,
   /** In milliseconds. */
   ageThreshold: number
@@ -21,7 +21,7 @@ export async function deleteOlderThan(
 }
 
 // Not so for a path that leads nowhere, as a dead link or a file that is gone
-// since the folder was read.
+// since the directory was read.
 async function isOlderThan(filepath: string, ageThreshold: number): Promise<boolean> {
   try {
     return (await getFileAge(filepath)) > ageThreshold

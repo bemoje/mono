@@ -7,7 +7,7 @@ const SUBSYSTEM_GUI = 2
 
 /**
  * Whether a file is a Windows program with a window and no console (subsystem GUI), by its header. An app alias of
- * the Store (in the folder `'WindowsApps'`) cannot be opened, but is a link to its program. False for what cannot be
+ * the Store (in the directory `'WindowsApps'`) cannot be opened, but is a link to its program. False for what cannot be
  * read.
  */
 export function isGuiProgram(file: string): boolean {

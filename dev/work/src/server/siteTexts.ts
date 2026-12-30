@@ -182,7 +182,7 @@ export function searchPapersAndChangedFiles(mainCheckout: string, query: string,
   const listed = listedPapers(mainCheckout, [...week.works, ...week.tasks].reverse(), how.run)
   const hits: SiteHit[] = []
   for (const paper of listed.slice(0, SEARCH_PAPERS_MAX)) {
-    const read = readPaperFile(mainCheckout, paper.path, { folder: paper.folder, run: how.run })
+    const read = readPaperFile(mainCheckout, paper.path, { directory: paper.directory, run: how.run })
     hits.push(...('text' in read ? hitsInPaper(paper, read.text, phrase) : []))
     if (hits.length > SEARCH_HITS_MAX) {
       return { hits: hits.slice(0, SEARCH_HITS_MAX), more: true }

@@ -10,7 +10,7 @@ import { resolveRemovable } from '../../repo/files/resolveRemovable'
  * A removal that fails because a file is open elsewhere (on Windows: an editor, a virus scanner, the search indexer) is
  * tried again by node, `attempts` times in all, `waitMs` apart.
  *
- * @throws If the folder cannot be removed, or is a link or behind one (rejects).
+ * @throws If the directory cannot be removed, or is a link or behind one (rejects).
  */
 export async function removeWorkspaceBuild(
   workspace: Pick<Workspace, 'distDir'>,

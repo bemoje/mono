@@ -298,8 +298,8 @@ describe(startSearch.name, () => {
 
   describe('at a git root', () => {
     const repo = makeTempDir('startSearch', {
-      'folder/.git/HEAD': '',
-      'folder/below/file.txt': '',
+      'directory/.git/HEAD': '',
+      'directory/below/file.txt': '',
       'worktree/.git': 'gitdir: elsewhere',
     })
     afterAll(() => {
@@ -323,13 +323,13 @@ describe(startSearch.name, () => {
 
     it('should not be relative at a git root when relativeAtGitRoot is off', async () => {
       configure(false)
-      expect(await relativeIn('folder')).toBeUndefined()
+      expect(await relativeIn('directory')).toBeUndefined()
       expect(await relativeIn('worktree')).toBeUndefined()
     })
 
-    it('should be relative when relativeAtGitRoot is on and .git in the cwd is a folder', async () => {
+    it('should be relative when relativeAtGitRoot is on and .git in the cwd is a directory', async () => {
       configure(true)
-      expect(await relativeIn('folder')).toBe(true)
+      expect(await relativeIn('directory')).toBe(true)
     })
 
     it('should be relative when relativeAtGitRoot is on and .git in the cwd is a file', async () => {
@@ -339,13 +339,13 @@ describe(startSearch.name, () => {
 
     it('should not be relative below the root of a git repository', async () => {
       configure(true)
-      expect(await relativeIn('folder/below')).toBeUndefined()
+      expect(await relativeIn('directory/below')).toBeUndefined()
     })
 
     it('should not be relative with --no-relative on the command line, in the prompt or in a preset used', async () => {
       configure(true)
-      expect(await relativeIn('folder', '--no-relative')).toBe(false)
-      expect(await relativeIn('folder', '+abs')).toBe(false)
+      expect(await relativeIn('directory', '--no-relative')).toBe(false)
+      expect(await relativeIn('directory', '+abs')).toBe(false)
       await search()
       const { parse } = started.interactiveSearch.mock.calls[0][2]
       expect(parse(['-t', 'x'])).toMatchObject({ relative: true })

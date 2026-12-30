@@ -4,8 +4,8 @@ import { normalizePackagePath } from '../files/normalizePackagePath'
 import path from 'node:path'
 import upath from 'upath'
 
-// The fields of a package.json whose strings name files of its folder, but for
-// the list of what is published, which holds globs too
+// The fields of a package.json whose strings name files of its directory, but
+// for the list of what is published, which holds globs too
 const PATH_FIELDS = [
   'bin',
   'browser',
@@ -22,7 +22,7 @@ const PATH_FIELDS = [
 const AROUND_A_PATH = /[\s"'`=;&|<>()\\]+/
 
 /**
- * Whether a file is named by its path, whole: by a package.json, from its folder (a field, a script, and for an app
+ * Whether a file is named by its path, whole: by a package.json, from its directory (a field, a script, and for an app
  * what its build copies into the package), or from the repo root by a script.
  */
 export function createIsNamedByPath(
@@ -30,19 +30,19 @@ export function createIsNamedByPath(
   root: {
     /** The one of the root. */
     readonly packageJson: WorkspacePackageJson
-    /** The text of each script of the root's scripts folder. */
+    /** The text of each script of the root's scripts directory. */
     readonly scripts: readonly string[]
   }
 ): (file: string) => boolean {
-  const folders = [{ dir: '.', packageJson: root.packageJson }, ...workspaces.map(toFolder)]
+  const directories = [{ dir: '.', packageJson: root.packageJson }, ...workspaces.map(toDirectory)]
   const named = new Set([
     ...root.scripts.flatMap(pathsInScript),
-    ...folders.flatMap(({ dir, packageJson }) => {
+    ...directories.flatMap(({ dir, packageJson }) => {
       return pathsNamedByPackageJson(dir, packageJson)
     }),
     ...workspaces.flatMap(pathsCopiedByBuild),
   ])
-  const listings = folders.map(({ dir, packageJson }) => {
+  const listings = directories.map(({ dir, packageJson }) => {
     return createIsListed(dir, stringsIn(packageJson.files))
   })
   return (file) => {
@@ -55,7 +55,7 @@ export function createIsNamedByPath(
   }
 }
 
-function toFolder({ path: dir, packageJson }: Workspace) {
+function toDirectory({ path: dir, packageJson }: Workspace) {
   return { dir, packageJson }
 }
 
@@ -66,10 +66,10 @@ function pathsNamedByPackageJson(dir: string, packageJson: WorkspacePackageJson)
     return stringsIn(packageJson[field])
   })
   const inScripts = stringsIn(packageJson.scripts).flatMap(pathsInScript)
-  const fromFolder = [...inFields, ...inScripts].map((named) => {
+  const fromDirectory = [...inFields, ...inScripts].map((named) => {
     return upath.join(dir, normalizePackagePath(named))
   })
-  return [...fromFolder, ...inScripts]
+  return [...fromDirectory, ...inScripts]
 }
 
 function pathsInScript(script: string): string[] {
@@ -94,8 +94,8 @@ function pathsCopiedByBuild(workspace: Workspace): string[] {
   })
 }
 
-// As npm reads the list of what is published: each entry a file, a folder or a
-// glob, and one with `!` takes out what it matches
+// As npm reads the list of what is published: each entry a file, a directory
+// or a glob, and one with `!` takes out what it matches
 function createIsListed(dir: string, entries: readonly string[]): (file: string) => boolean {
   const toPattern = (entry: string) => {
     return upath.join(dir, normalizePackagePath(entry))
@@ -116,7 +116,7 @@ function createIsListed(dir: string, entries: readonly string[]): (file: string)
   }
 }
 
-// A pattern matches the file, or a folder that it is in
+// A pattern matches the file, or a directory that it is in
 function isMatched(file: string, patterns: readonly string[]): boolean {
   const names = file.split('/')
   return names.some((_name, index) => {

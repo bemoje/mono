@@ -2,7 +2,7 @@ import { afterAll } from 'vitest'
 import { afterEach } from 'vitest'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
-import { findPackageManagerOfFolder } from '../src/findPackageManagerOfFolder'
+import { findPackageManagerOfDirectory } from '../src/findPackageManagerOfDirectory'
 import fs from 'node:fs'
 import { it } from 'vitest'
 import os from 'node:os'
@@ -21,7 +21,7 @@ const repo = (name: string, files: Record<string, unknown>) => {
 }
 const pnpmRepo = repo('pnpm', { 'package.json': { packageManager: 'pnpm@9.15.0' }, 'libs/a/package.json': {} })
 const npmRepo = repo('npm', { 'package.json': {}, 'package-lock.json': {} })
-// The field says it before a lock file of the same folder; a nearer folder before a farther one
+// The field says it before a lock file of the same directory; a nearer directory before a farther one
 const both = repo('both', { 'package.json': { packageManager: 'pnpm@9.0.0' }, 'yarn.lock': '' })
 const nested = repo('nested', {
   'package.json': { packageManager: 'yarn@4.19.0' },
@@ -32,7 +32,7 @@ const nested = repo('nested', {
   'fourth/package.json': 'null',
 })
 
-describe(findPackageManagerOfFolder.name, () => {
+describe(findPackageManagerOfDirectory.name, () => {
   afterEach(() => {
     return vi.restoreAllMocks()
   })
@@ -40,17 +40,17 @@ describe(findPackageManagerOfFolder.name, () => {
     return fs.rmSync(base, { recursive: true, force: true })
   })
 
-  it('should know it by the packageManager field, from a folder of the repo up', () => {
-    expect(findPackageManagerOfFolder(pnpmRepo)).toBe('pnpm')
-    expect(findPackageManagerOfFolder(path.join(pnpmRepo, 'libs/a'))).toBe('pnpm')
-    expect(findPackageManagerOfFolder(both)).toBe('pnpm')
+  it('should know it by the packageManager field, from a directory of the repo up', () => {
+    expect(findPackageManagerOfDirectory(pnpmRepo)).toBe('pnpm')
+    expect(findPackageManagerOfDirectory(path.join(pnpmRepo, 'libs/a'))).toBe('pnpm')
+    expect(findPackageManagerOfDirectory(both)).toBe('pnpm')
   })
 
-  it('should know it by the lock file where no field says, the nearest folder first', () => {
-    expect(findPackageManagerOfFolder(npmRepo)).toBe('npm')
-    expect(findPackageManagerOfFolder(path.join(nested, 'inner'))).toBe('pnpm')
-    for (const folder of ['other', 'third', 'fourth']) {
-      expect(findPackageManagerOfFolder(path.join(nested, folder))).toBe('yarn')
+  it('should know it by the lock file where no field says, the nearest directory first', () => {
+    expect(findPackageManagerOfDirectory(npmRepo)).toBe('npm')
+    expect(findPackageManagerOfDirectory(path.join(nested, 'inner'))).toBe('pnpm')
+    for (const directory of ['other', 'third', 'fourth']) {
+      expect(findPackageManagerOfDirectory(path.join(nested, directory))).toBe('yarn')
     }
   })
 
@@ -59,6 +59,6 @@ describe(findPackageManagerOfFolder.name, () => {
     vi.spyOn(fs, 'existsSync').mockImplementation((file) => {
       return String(file).startsWith(base) && exists(file)
     })
-    expect(findPackageManagerOfFolder(path.join(base, 'nowhere'))).toBe('npm')
+    expect(findPackageManagerOfDirectory(path.join(base, 'nowhere'))).toBe('npm')
   })
 })

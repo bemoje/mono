@@ -8,7 +8,7 @@ import upath from 'upath'
 import { workspacePatternsOf } from './workspacePatternsOf'
 
 /**
- * Where the workspaces of the repo are: the folders that the 'workspaces' patterns of the root package.json match and
+ * Where the workspaces of the repo are: the directories that the 'workspaces' patterns of the root package.json match and
  * that have a package.json, as paths from the repo root, sorted. The repo root is the repo, not one of its
  * workspaces: what a pattern matches of it is left out, and is a problem of the workspaces that names the pattern
  * (yarn makes the root a workspace by itself, so it changes nothing for yarn).

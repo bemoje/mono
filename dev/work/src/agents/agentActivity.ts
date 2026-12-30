@@ -104,13 +104,13 @@ function doingAndDid(
   return { did: { what: when.touched ? `edited ${when.touched}` : fallback, at: when.at } }
 }
 
-type GitInFolder = (args: readonly string[]) => string
+type GitInDirectory = (args: readonly string[]) => string
 
-// Git in `folder`, its paths unquoted, and a path given to it taken as it is,
-// never as a pattern
-function gitIn(folder: string, run: RunGit): GitInFolder {
+// Git in `directory`, its paths unquoted, and a path given to it taken as
+// it is, never as a pattern
+function gitIn(directory: string, run: RunGit): GitInDirectory {
   return (args) => {
-    return run(['-c', 'core.quotepath=false', '--literal-pathspecs', ...args], folder)
+    return run(['-c', 'core.quotepath=false', '--literal-pathspecs', ...args], directory)
   }
 }
 
@@ -134,7 +134,7 @@ type LineCounts = { readonly plus: number; readonly minus: number }
 // differs from it. When the commit it began at is gone (a history made anew),
 // it begins again at the head, or no row would ever be written again
 function diffSinceStart(
-  git: GitInFolder,
+  git: GitInDirectory,
   startBefore: string | undefined,
   files?: readonly string[]
 ): { start: string; numstat: string } {
@@ -157,7 +157,7 @@ function diffSinceStart(
 // The files `git status` lists: those not committed, and of them the ones git
 // does not track yet
 function uncommittedFiles(
-  git: GitInFolder,
+  git: GitInDirectory,
   files?: readonly string[]
 ): { uncommitted: Set<string>; untracked: string[] } {
   const uncommitted = new Set<string>()
@@ -226,7 +226,7 @@ type DiffRange = {
 // git does not track yet. A file keeps the time it was last seen to change,
 // unless the tool call touched it
 function changedFilesSince(
-  git: GitInFolder,
+  git: GitInDirectory,
   range: DiffRange,
   seen: {
     // The agent's files as last saved
@@ -257,7 +257,7 @@ function changedFilesSince(
 // Whether each file differs and by how many lines: the tracked by git, then
 // those git does not track yet, as added
 function diffStates(
-  git: GitInFolder,
+  git: GitInDirectory,
   range: DiffRange,
   untracked: readonly string[]
 ): { states: Map<string, ChangedFile['state']>; counts: Map<string, LineCounts> } {
@@ -295,7 +295,7 @@ function mergeWithPrevious(
 
 // How many commits the worktree has since `start`, only those that touch
 // `files` when given; none when the start is gone from its history (a rebase)
-function countCommitsSince(git: GitInFolder, start: string, files?: readonly string[]): number {
+function countCommitsSince(git: GitInDirectory, start: string, files?: readonly string[]): number {
   try {
     return Number(git(['rev-list', '--count', `${start}..HEAD`, ...pathspecArgs(files)]).trim()) || 0
   } catch {
@@ -311,7 +311,7 @@ type CallAndLastRow = { readonly previous: AgentActivity | undefined; readonly c
  * The row of an agent in a worktree of its own as it is now, from git in the worktree and from what the tool call says.
  */
 export function activityInWorktree(
-  folders: { readonly mainCheckout: string; readonly worktree: string },
+  directories: { readonly mainCheckout: string; readonly worktree: string },
   seen: CallAndLastRow,
   how: {
     readonly run: RunGit
@@ -319,7 +319,7 @@ export function activityInWorktree(
     readonly now?: number
   }
 ): AgentActivity {
-  const { mainCheckout, worktree } = folders
+  const { mainCheckout, worktree } = directories
   const { previous, call } = seen
   const at = isoTime(how.now)
   const git = gitIn(worktree, how.run)

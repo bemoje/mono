@@ -2,8 +2,8 @@ import repo from '../../../../../repo.config.ts'
 import type { LibImport } from './LibImport'
 import fse from 'fs-extra'
 
-// As a part of a path from the folder of a lib
-const TYPES_FOLDER = `${repo.workspace.src}/${repo.workspace.types}/`
+// As a part of a path from the directory of a lib
+const TYPES_DIRECTORY = `${repo.workspace.src}/${repo.workspace.types}/`
 
 /** An import statement for each export of every lib, by its package name, in the order of the libs. */
 export function listLibImports(): LibImport[] {
@@ -20,7 +20,7 @@ export function listLibImports(): LibImport[] {
         })
         .map(([k, v]) => {
           const name = k.slice(2)
-          const isType = v.endsWith('.d.ts') || v.includes(TYPES_FOLDER)
+          const isType = v.endsWith('.d.ts') || v.includes(TYPES_DIRECTORY)
           const statement = `import ${isType ? 'type ' : ''}{ ${name} } from '${pkg.name}/${name}'`
           return { name, packageName: pkg.name, statement }
         })

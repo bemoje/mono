@@ -118,7 +118,7 @@ export const cli = new Command('bfind')
       .addCommand('ps | paths', (sub) => {
         return sub
           .setSummary(
-            'Print what is in the folder of the config file: what each is, its size and when it changed.'
+            'Print what is in the directory of the config file: what each is, its size and when it changed.'
           )
           .setAction(printConfigPaths)
       })

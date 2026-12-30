@@ -68,14 +68,14 @@ describe(getCopiedNameProblems.name, () => {
     ])
   })
 
-  it('should name .vscode/settings.json when its pattern of folders does not name every kind', () => {
+  it('should name .vscode/settings.json when its pattern of directories does not name every kind', () => {
     const file = repo.root.vscodeSettings
     expect(problemsWithReplaced(file, `|${repo.kinds.dev}|`, '|')).toEqual([
       problemOf(file, 'js/ts.preferences.autoImportSpecifierExcludeRegexes'),
     ])
   })
 
-  it('should name package.json when its postinstall sets another folder of git hooks', () => {
+  it('should name package.json when its postinstall sets another directory of git hooks', () => {
     const file = repo.root.packageJson
     const hooks = `core.hooksPath ${repo.root.githooks}`
     expect(problemsWithReplaced(file, hooks, `${hooks}-other`)).toEqual([problemOf(file, 'scripts.postinstall')])
@@ -95,8 +95,8 @@ describe(getCopiedNameProblems.name, () => {
     ['.work', `${repo.root.works}/`, repo.root.works],
     ['the worktrees', `${repo.root.worktrees}/**`, repo.root.worktrees],
     ['where the examples run', '.temp', repo.root.exampleRuns],
-  ])('should name .gitignore when it does not ignore %s', (_name, line, folder) => {
-    expect(problemsWithout(line)).toEqual([problemOf(repo.root.gitignore, folder)])
+  ])('should name .gitignore when it does not ignore %s', (_name, line, directory) => {
+    expect(problemsWithout(line)).toEqual([problemOf(repo.root.gitignore, directory)])
   })
 
   it.each([repo.root.tsconfig, repo.root.tsconfigPaths, repo.root.packageJson])(

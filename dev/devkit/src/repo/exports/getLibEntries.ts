@@ -7,7 +7,7 @@ const INDEX = { '.': `./${repo.workspace.src}/${repo.workspace.entry.lib}` }
 
 /**
  * The entries of a lib, the index first: what the `exports` of its package.json name, which the cleanup writes. The
- * files of each are directly in the folder of the built code, but those of a type are in a folder of types, as its
+ * files of each are directly in the directory of the built code, but those of a type are in a directory of types, as its
  * source is: a type and a value whose names differ only in case are one file name on Windows and macOS.
  */
 export function getLibEntries(packageJson: PackageJson): LibEntry[] {

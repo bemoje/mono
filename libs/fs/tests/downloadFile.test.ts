@@ -55,7 +55,7 @@ describe(downloadFile.name, () => {
       expect(await fs.readFile(filepath, 'utf8')).toBe('new')
     })
 
-    it('should make the missing parent folders', async () => {
+    it('should make the missing parent directories', async () => {
       const nested = upath.join(dirpath, 'a', 'b', 'file.txt')
       respondWith(new Response('content'))
 

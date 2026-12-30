@@ -218,14 +218,14 @@ ruleTester.run('no-index-imports', noIndexImports, {
       output: `import type { T } from '@fx/ws/b'`,
     },
     {
-      name: 'the deepest file with a subpath: a folder index, when the declaring file has none',
+      name: 'the deepest file with a subpath: a directory index, when the declaring file has none',
       filename,
       code: `import { inner } from '@fx/ws'`,
       errors: [{ messageId: 'no-index-import' }],
       output: `import { inner } from '@fx/ws/group'`,
     },
     {
-      name: 'a name that passes a folder index on its way from a file with a subpath',
+      name: 'a name that passes a directory index on its way from a file with a subpath',
       filename,
       code: `import { dNamed } from '@fx/ws'`,
       errors: [{ messageId: 'no-index-import' }],

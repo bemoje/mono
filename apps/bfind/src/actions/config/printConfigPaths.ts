@@ -13,7 +13,7 @@ import upath from 'upath'
 const DESCRIPTIONS_OF_OWN_PATHS: Record<string, string> = {
   [CONFIG_FILEPATH]: 'the config: bfind config edit',
   [CONFIG_HISTORY_DIRPATH]: 'copies of earlier configs: bfind config history',
-  [INDEX_DATA_DIRPATH]: `the index, a folder for each build: the newest ${INDEXES_KEPT} are kept`,
+  [INDEX_DATA_DIRPATH]: `the index, a directory for each build: the newest ${INDEXES_KEPT} are kept`,
   [INDEX_LOG_FILEPATH]: 'what the last build in the background printed',
   [INDEX_LOCK_FILEPATH]: 'there while the index is being built',
 }
@@ -21,7 +21,7 @@ const DESCRIPTIONS_OF_OWN_PATHS: Record<string, string> = {
 const BYTES_PER_KB = 1024
 const BYTES_PER_MB = 1024 ** 2
 
-/** Prints what is in the folder of the config: each file, what it is, its size and when it changed. */
+/** Prints what is in the directory of the config: each file, what it is, its size and when it changed. */
 export function printConfigPaths(): void {
   const filepaths = listedFilepaths()
   const nameWidth =
@@ -46,7 +46,7 @@ export function printConfigPaths(): void {
   }
 }
 
-// Also lists what bfind makes in the folder and is not there yet
+// Also lists what bfind makes in the directory and is not there yet
 function listedFilepaths(): string[] {
   const names = fs.existsSync(APPDATA_DIRPATH) ? fs.readdirSync(APPDATA_DIRPATH) : []
   const present = names.map((name) => {

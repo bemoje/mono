@@ -23,7 +23,7 @@ afterAll(async () => {
 })
 
 describe('userConfigFile', () => {
-  it('should save the resume in the home folder by default', () => {
+  it('should save the resume in the home directory by default', () => {
     expect(userConfigFile.load().outpath).toBe(upath.join(homedir(), 'resume.pdf'))
   })
 })

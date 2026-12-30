@@ -4,13 +4,13 @@ import path from 'node:path'
 import { keysOf } from '@bemoje/iter/keysOf'
 
 /**
- * The package manager of the repo that a folder is in, as the repo says it: from the folder up, the first folder
+ * The package manager of the repo that a directory is in, as the repo says it: from the directory up, the first directory
  * whose package.json names one (`"packageManager": "yarn@4.19.0"`), or that has the lock file of one. npm, which
  * comes with node, where nothing says.
  */
-export function findPackageManagerOfFolder(folder: string): 'yarn' | 'pnpm' | 'npm' {
+export function findPackageManagerOfDirectory(directory: string): 'yarn' | 'pnpm' | 'npm' {
   const names = keysOf(PACKAGE_MANAGER_LOCKFILES)
-  for (let current = path.resolve(folder); ; current = path.dirname(current)) {
+  for (let current = path.resolve(directory); ; current = path.dirname(current)) {
     const field = readPackageManagerField(path.join(current, 'package.json'))
     const found =
       names.find((name) => {

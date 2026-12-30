@@ -25,7 +25,7 @@ const mockFs = vi.mocked(fs)
 const mockRun = vi.mocked(runProgram)
 const mockIsWindows = vi.mocked(isWindows)
 
-/** A path that exists: a file or a folder. */
+/** A path that exists: a file or a directory. */
 const exists = (isFile: boolean) => {
   mockIsWindows.mockReturnValue(true)
   mockFs.exists.mockResolvedValue(true as never)
@@ -53,20 +53,20 @@ describe(winExplorerOpenDirectory.name, () => {
     assert.strictEqual(mockRun.mock.calls.length, 1, 'explorer started')
   })
 
-  it('should open a folder in Explorer, on its own, and resolve once Explorer has taken it', async () => {
+  it('should open a directory in Explorer, on its own, and resolve once Explorer has taken it', async () => {
     exists(false)
     await winExplorerOpenDirectory('C:\\Users')
     expect(mockRun).toHaveBeenCalledWith('explorer.exe', ['C:\\Users'], asOnItsOwn)
     expect(unref).toHaveBeenCalledOnce()
   })
 
-  it('should give Explorer the folder with backslashes, which it needs', async () => {
+  it('should give Explorer the directory with backslashes, which it needs', async () => {
     exists(false)
     await winExplorerOpenDirectory('C:/Users/me')
     expect(mockRun).toHaveBeenCalledWith('explorer.exe', ['C:\\Users\\me'], asOnItsOwn)
   })
 
-  it('should open the folder of a file', async () => {
+  it('should open the directory of a file', async () => {
     exists(true)
     await winExplorerOpenDirectory('C:\\Users\\file.txt')
     expect(mockRun).toHaveBeenCalledWith('explorer.exe', ['C:\\Users'], asOnItsOwn)

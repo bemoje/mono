@@ -12,7 +12,7 @@ afterAll(() => {
   return fs.rmSync(root, { recursive: true, force: true })
 })
 
-/** A folder of its own for each test, with the files given, and the chains of the names its index.ts exports. */
+/** A directory of its own for each test, with the files given, and the chains of the names its index.ts exports. */
 let count = 0
 function chainsOf(files: Record<string, string>) {
   const dir = path.join(root, String(count++))
@@ -51,7 +51,7 @@ describe(exportChains.name, () => {
     })
   })
 
-  it('follows a module path with no extension, with the extension of the file, and to the index of a folder', () => {
+  it('follows a module path with no extension, with the extension of the file, and to the index of a directory', () => {
     expect(chainsOf({ 'index.ts': `export * from './x'\n`, 'x.ts': `export const a = 1\n` })).toEqual({
       a: ['index.ts:a', 'x.ts:a'],
     })
@@ -66,7 +66,7 @@ describe(exportChains.name, () => {
     })
   })
 
-  it('follows a folder to the file that its package.json names, as TypeScript does', () => {
+  it('follows a directory to the file that its package.json names, as TypeScript does', () => {
     expect(
       chainsOf({
         'index.ts': `export * from './lib'\n`,

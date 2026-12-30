@@ -2,7 +2,7 @@ import type { Gate } from '../events/writtenEvent'
 import type { IsAlive } from '../gates/gateRuns'
 import type { RunGit } from '../git/runGit'
 import { GATES } from '../events/writtenEvent'
-import { WORK_APP_FOLDERS } from '@bemoje/devkit/src/repo/config/WORK_APP_FOLDERS'
+import { WORK_APP_DIRECTORIES } from '@bemoje/devkit/src/repo/config/WORK_APP_DIRECTORIES'
 import { findMainCheckout } from '../git/mainCheckout'
 import { isProcessAlive } from '../gates/processAlive'
 import os from 'node:os'
@@ -78,7 +78,7 @@ type GateWhere = {
   readonly branch?: string
 }
 
-// The working folder stands for the checkout when git cannot say
+// The working directory stands for the checkout when git cannot say
 function whereGateRuns(gate: Gate, how: GateHow): GateWhere {
   const cwd = process.cwd()
   const where = recordedOrWarned(gate, how, () => {
@@ -119,7 +119,7 @@ async function runScript(
   how: GateHow
 ): Promise<ScriptEnd> {
   const script = how.start(
-    path.join(run.checkout, WORK_APP_FOLDERS.scripts, `${gate}.sh`),
+    path.join(run.checkout, WORK_APP_DIRECTORIES.scripts, `${gate}.sh`),
     run.flags,
     run.checkout
   )
@@ -141,8 +141,8 @@ function recordedOrWarned<T>(gate: Gate, how: GateHow, record: () => T): T | und
   try {
     return record()
   } catch (error) {
-    // Any failure: git, the database busy past its timeout, the folder; none of
-    // them is the gate's
+    // Any failure: git, the database busy past its timeout, the directory;
+    // none of them is the gate's
     how.warn(`The run of ${gate} is not recorded: ${toError(error).message}`)
     return undefined
   }

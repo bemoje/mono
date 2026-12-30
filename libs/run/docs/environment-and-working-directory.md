@@ -2,7 +2,7 @@
 
 Where the child runs and what it sees. Every example assumes that what it calls is imported from `@bemoje/run`.
 
-## Run in another folder
+## Run in another directory
 
 A monorepo script that works on one workspace.
 
@@ -11,7 +11,7 @@ await runPkgScript('build', [], { cwd: 'apps/web' })
 const { stdout: branch } = await runProgram('git', ['branch', '--show-current'], { cwd: '../other-repo' })
 ```
 
-## Run in the folder of this file
+## Run in the directory of this file
 
 A script that must work wherever it is called from.
 
@@ -84,7 +84,7 @@ await runProgram('npm', ['publish'], { env: { NODE_AUTH_TOKEN: token } })
 
 ## Another PATH
 
-Prefer the tools of one folder.
+Prefer the tools of one directory.
 
 ```ts
 import path from 'node:path'
@@ -114,7 +114,7 @@ await runNpmBin('vitest', ['--run', 'src/dates.test.ts'], {
 
 ## Where the functions of packages look
 
-`runNpmBin`, `runPkgScript` and `runDlx` work from `cwd`: the bin is found in the node_modules of that folder or one above, and the package manager is the one of that folder's repo.
+`runNpmBin`, `runPkgScript` and `runDlx` work from `cwd`: the bin is found in the node_modules of that directory or one above, and the package manager is the one of that directory's repo.
 
 ```ts
 await runNpmBin('vite', ['build'], { cwd: 'apps/web' })

@@ -29,10 +29,10 @@ export default [
 | `no-index-imports`          | It does nothing without workspace packages whose `exports` list subpaths.  |
 | `one-named-export`          | A choice of files: set `files` on the config entry.                        |
 | `unique-export-names`       | The option `files` (globs), and Node 22.14 or newer.                       |
-| `no-code-names-in-comments` | The options: names from outside, and folders and scope of the project.     |
+| `no-code-names-in-comments` | The options: names from outside, and directories and scope of the project. |
 | `no-template-disable`       | `vue-eslint-parser`, for `.vue` files.                                     |
 | `no-unchecked-fs-writes`    | The options: your functions that check a path.                             |
-| `example-link`              | Example files in a folder beside the source.                               |
+| `example-link`              | Example files in a directory beside the source.                            |
 
 ### The rules about comments
 
@@ -74,7 +74,7 @@ export function foo() {}
 
 - The import and the link come together, the import leads to the example named after the file, and the link is on the export named as the file. A file with neither is left alone.
 - An example file imports what it shows by its name, from its file in `src/` at any depth (`import { foo } from '../src/foo'`). It imports nothing else by a relative path.
-- Options `source` (default `'src'`), `examples` (`'examples'`) and `prefix` (`'example'`): the names of the two folders, and what stands before the extension of an example file.
+- Options `source` (default `'src'`), `examples` (`'examples'`) and `prefix` (`'example'`): the names of the two directories, and what stands before the extension of an example file.
 - The rule reads only the file it lints: that an example is linked by no file is not seen.
 
 ### max-comment-line-length
@@ -179,8 +179,8 @@ export function newest(limit: number) {}
 ```
 
 - What is in backticks is read as code: a name alone, joined by `.` or called is a name of code (`getKeys`, `a.b`, `read(path)`). So is a pattern of names (`hash*`). Outside backticks a word is one by its shape: `getKeys`, `LruMap`, `DOMTable`, `MAX_AGE`, `name()`, `a.b`. What has no shape of its own passes: a plain word outside backticks, and one after a dot (`.length`), which reads as a file extension.
-- A path is one that starts with a dot, ends with a slash or a file name, or has a folder like `src` in it. A path from outside the project passes: `/etc/hosts`, `~/.ssh`, `node_modules/x`, a package name. So does a pattern that names nothing: `*.test.ts`.
-- Options: `allow`, the names that pass, each a whole word; `folders`, the folders at the root of the project; and `scope`, the npm scope of its packages. With `{ folders: ['web', '.out'], scope: '@acme' }`, `web/app` and `.out` are paths of the project, and so is `@acme/core/parse`, a subpath that names a file. `web` alone may be a word, and `@acme/core` is a package: both pass.
+- A path is one that starts with a dot, ends with a slash or a file name, or has a directory like `src` in it. A path from outside the project passes: `/etc/hosts`, `~/.ssh`, `node_modules/x`, a package name. So does a pattern that names nothing: `*.test.ts`.
+- Options: `allow`, the names that pass, each a whole word; `directories`, the directories at the root of the project; and `scope`, the npm scope of its packages. With `{ directories: ['web', '.out'], scope: '@acme' }`, `web/app` and `.out` are paths of the project, and so is `@acme/core/parse`, a subpath that names a file. `web` alone may be a word, and `@acme/core` is a package: both pass.
 - Allowed in backticks: a parameter or type parameter of the declaration the comment is on, and any other literal, expression or command, such as `'a'`, `$HOME`, `(none)` or `Q<n>`. A command of one word reads as a name: the option `allow` takes it.
 - Allowed anywhere: a keyword, a built-in of ECMAScript, TypeScript or node and its members (`Map`, `Record`, `process.argv`), an error or a signal of the system (`ENOENT`, `SIGINT`), and a web address. Not a method by its name alone (`toSorted`), which a project may have too, nor a member of `this`.
 - Allowed as a link: `@see {@link example}` ([example-link](#example-link)).
@@ -205,8 +205,8 @@ import { filter } from '@bemoje/iter/filter'
 import type { ObjectValue } from '@bemoje/types/ObjectValue'
 ```
 
-- Only an import of a package name with no subpath (`pkg`, `@scope/pkg`) is looked at, and only when the package is a workspace: the one that node finds in a `node_modules` folder from the linted file is a link whose real path is not inside a `node_modules` folder. An installed package, and a workspace that imports itself, are left alone.
-- The subpaths are the `exports` of the package's `package.json` whose value is a string and whose key has no `*`. The rule follows each name from the index (`exports['.']`) through its re-exports (`export * from './x'`, `export { a as b } from './x'`) and takes the deepest file on the way that has a subpath and exports the name by the same name. A file that is not a subpath itself may be reached through a folder index that is one: a name declared in `src/lib/helpers/findCommand.ts` moves to the subpath `./helpers` of `src/lib/helpers/index.ts`.
+- Only an import of a package name with no subpath (`pkg`, `@scope/pkg`) is looked at, and only when the package is a workspace: the one that node finds in a `node_modules` directory from the linted file is a link whose real path is not inside a `node_modules` directory. An installed package, and a workspace that imports itself, are left alone.
+- The subpaths are the `exports` of the package's `package.json` whose value is a string and whose key has no `*`. The rule follows each name from the index (`exports['.']`) through its re-exports (`export * from './x'`, `export { a as b } from './x'`) and takes the deepest file on the way that has a subpath and exports the name by the same name. A file that is not a subpath itself may be reached through a directory index that is one: a name declared in `src/lib/helpers/findCommand.ts` moves to the subpath `./helpers` of `src/lib/helpers/index.ts`.
 - A name that is declared in the index, renamed on the way, or a default export further down stays on the index, and so do default and namespace imports.
 - When every name of a declaration moves to the same subpath, only the module path changes. Otherwise the declaration is split into one declaration per name, each from where it goes. A declaration with a comment inside is reported and not fixed, so the comment is not lost.
 - What the rule found for a package is kept until a file it read for it changes, so an editor sees new exports.
@@ -246,7 +246,7 @@ Disallows the directives of ESLint in the markup of a `.vue` file, but for an `e
 
 ### no-unchecked-fs-writes
 
-Requires the path of every call that writes or removes through `fs`, `fs/promises` (with `node:` or not) or `fs-extra` to come straight from a function of yours that checks it, as one that refuses a path outside a folder or behind a link. Not auto-fixable.
+Requires the path of every call that writes or removes through `fs`, `fs/promises` (with `node:` or not) or `fs-extra` to come straight from a function of yours that checks it, as one that refuses a path outside a directory or behind a link. Not auto-fixable.
 
 ```js
 { rules: { 'bemoje/no-unchecked-fs-writes': ['error', { write: ['resolveWritable'], remove: ['resolveRemovable'] }] } }
@@ -272,7 +272,7 @@ const filepath = resolveWritable(root, path.join('dist', name))
 await fs.writeFile(filepath, text)
 ```
 
-- Options: `write`, the functions that give a path to write, and `remove`, those that give one to remove, move or empty, which may be written too. With neither, only a path of `mkdtemp` passes: that folder is new.
+- Options: `write`, the functions that give a path to write, and `remove`, those that give one to remove, move or empty, which may be written too. With neither, only a path of `mkdtemp` passes: that directory is new.
 - The path is the call of the function itself, or a `const` declared above with that call. One made from it, as with `path.join`, is checked again.
 - A function of fs is known by its import, whatever the file calls it: a `remove` or `copy` of anything else is not looked at. One that is handed on without a call is reported.
 - `open` is reported unless its flags are left out or `'r'`.
@@ -376,7 +376,7 @@ Allows only the tags of the option `allow` in a TSDoc (default `default`, `depre
 
 ### unique-export-names
 
-Requires each of the files that the globs of the option `files` name to have a name that no other of them has in another folder. Where a file exports the name it has (`src/foo.ts` exports `foo`), two files of the same name are two exports of the same name. Not auto-fixable.
+Requires each of the files that the globs of the option `files` name to have a name that no other of them has in another directory. Where a file exports the name it has (`src/foo.ts` exports `foo`), two files of the same name are two exports of the same name. Not auto-fixable.
 
 ```js
 {

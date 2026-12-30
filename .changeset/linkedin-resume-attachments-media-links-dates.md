@@ -7,4 +7,4 @@
 - A lone date ('2022', 'Sep 2022') shows as that, not as running to "Present", and projects and grouped roles dated by the year are read. Scrape again to get this. A year is now '2022' in `resume.json`, not '2022-01': change an `ignore` rule that matches such a date.
 - A social profile without a URL is not written to `resume.json`.
 - With `--no-headless` a logged in user is no longer told to log in.
-- The default `outpath` is `resume.pdf` in your home folder. An earlier default in your config still works, also outside Windows.
+- The default `outpath` is `resume.pdf` in your home directory. An earlier default in your config still works, also outside Windows.

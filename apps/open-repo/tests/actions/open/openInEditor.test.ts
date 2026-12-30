@@ -8,7 +8,7 @@ import { vi } from 'vitest'
 vi.mock('@bemoje/run/runProgram')
 
 describe(openInEditor.name, () => {
-  it('should start the program in the background with the folder as the last argument', async () => {
+  it('should start the program in the background with the directory as the last argument', async () => {
     await openInEditor('/r/my repo', 'code -n')
     expect(runProgram).toHaveBeenCalledExactlyOnceWith('code', ['-n', '/r/my repo'], { background: true })
   })

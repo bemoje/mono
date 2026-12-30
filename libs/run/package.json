@@ -37,7 +37,7 @@
     "./ExecaError": "./src/ExecaError.ts",
     "./ExecaSyncError": "./src/ExecaSyncError.ts",
     "./PACKAGE_MANAGER_LOCKFILES": "./src/PACKAGE_MANAGER_LOCKFILES.ts",
-    "./findPackageManagerOfFolder": "./src/findPackageManagerOfFolder.ts",
+    "./findPackageManagerOfDirectory": "./src/findPackageManagerOfDirectory.ts",
     "./runBashCommand": "./src/runBashCommand.ts",
     "./runBashCommandSync": "./src/runBashCommandSync.ts",
     "./runCmdCommand": "./src/runCmdCommand.ts",

@@ -88,11 +88,11 @@ const allFilesTotals = computed(() => {
 
 // Where it works, never an absolute path of the machine.
 const workplace = computed(() => {
-  const folder = live.value?.worktree ?? ''
-  if (!folder) {
+  const directory = live.value?.worktree ?? ''
+  if (!directory) {
     return 'the main checkout'
   }
-  return ABSOLUTE_PATH.test(folder) ? (folder.split('/').findLast(Boolean) ?? 'a worktree') : folder
+  return ABSOLUTE_PATH.test(directory) ? (directory.split('/').findLast(Boolean) ?? 'a worktree') : directory
 })
 
 const hasKeptTexts = computed(() => {

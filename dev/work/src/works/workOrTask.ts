@@ -2,7 +2,7 @@ import type { QueuedItem } from '../queue/queuedItems'
 import type { Task } from '../tasks/tasks'
 import type { Work } from './works'
 
-/** A work or a task, which have alike a handle, a number, a title, a folder and a close. */
+/** A work or a task, which have alike a handle, a number, a title, a directory and a close. */
 export type WorkOrTask = Work | Task
 
 // What a word may name

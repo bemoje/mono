@@ -14,7 +14,7 @@ describe(Workspace.name, () => {
     it('should throw for a package.json without a name, which is no workspace', () => {
       expect(() => {
         return new Workspace({ path: '/repo/libs/x', root: '/repo', packageJson: {} })
-      }).toThrow('libs/x/package.json has no name, so the folder is no workspace.')
+      }).toThrow('libs/x/package.json has no name, so the directory is no workspace.')
     })
   })
 
@@ -24,14 +24,14 @@ describe(Workspace.name, () => {
       expect(createTestWorkspace('app', 'apps/app').kind).toBe('app')
     })
 
-    it('should give no kind to a workspace in another folder, or not directly in libs/ or apps/', () => {
+    it('should give no kind to a workspace in another directory, or not directly in libs/ or apps/', () => {
       expect(createTestWorkspace('scripts', 'scripts').kind).toBeUndefined()
       expect(createTestWorkspace('pkg', 'packages/pkg').kind).toBeUndefined()
       expect(createTestWorkspace('inner', 'libs/a/inner').kind).toBeUndefined()
     })
 
-    it('should go by the path from the repo root, not by the name of the folder the workspace is in', () => {
-      // A workspace in the repo root has the name of the root's own folder as its origin, whatever that is named
+    it('should go by the path from the repo root, not by the name of the directory the workspace is in', () => {
+      // A workspace in the repo root has the name of the root's own directory as its origin, whatever that is named
       const inRootNamedLibs = new Workspace({
         path: '/libs/scripts',
         root: '/libs',
@@ -59,7 +59,7 @@ describe(Workspace.name, () => {
   })
 
   describe('distDir and entryPoint', () => {
-    it('should give the folder of its finished build in .dist of the repo root, at the path of the workspace', () => {
+    it('should give the directory of its finished build in .dist of the repo root, at the path of the workspace', () => {
       expect(string.distDir).toBe('.dist/libs/string')
       expect(createTestWorkspace('tool', 'apps/tool').distDir).toBe('.dist/apps/tool')
     })
@@ -177,7 +177,7 @@ describe(Workspace.name, () => {
       )
     })
 
-    it("should leave out an alias of the bin that is the name of the app's folder, with a problem", () => {
+    it("should leave out an alias of the bin that is the name of the app's directory, with a problem", () => {
       const { options, problems } = app({ build: { binAliases: ['app', 'sn'] } }).buildOptions
       expect(options.binAliases).toEqual(['sn'])
       expect(problems).toEqual([
@@ -185,12 +185,12 @@ describe(Workspace.name, () => {
           file: 'apps/app/package.json',
           key: 'devkit.build.binAliases',
           message:
-            'apps/app/package.json (@fix/app): devkit.build.binAliases: "app" is the name of the app\'s folder, which is its bin already.',
+            'apps/app/package.json (@fix/app): devkit.build.binAliases: "app" is the name of the app\'s directory, which is its bin already.',
         },
       ])
     })
 
-    it('should leave out a copied file that is not inside the folder of the app, with a problem, and keep the rest', () => {
+    it('should leave out a copied file that is not inside the directory of the app, with a problem, and keep the rest', () => {
       const inside = ['x.json', '..x.json', '.x', './a/../b/c.json']
       const outside = ['', '.', 'a/..', '..', '../x.json', './../x.json', 'a/../../x.json', '..\\x.json']
       outside.push(
@@ -209,7 +209,7 @@ describe(Workspace.name, () => {
           return {
             file: 'apps/app/package.json',
             key: 'devkit.build.copy',
-            message: `apps/app/package.json (@fix/app): devkit.build.copy: "${entry}" is not a relative path to a file inside the app's folder, so the build does not copy it.`,
+            message: `apps/app/package.json (@fix/app): devkit.build.copy: "${entry}" is not a relative path to a file inside the app's directory, so the build does not copy it.`,
           }
         })
       )

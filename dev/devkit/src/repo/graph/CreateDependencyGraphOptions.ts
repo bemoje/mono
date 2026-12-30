@@ -8,13 +8,13 @@ export interface CreateDependencyGraphOptions {
   /** Whether to include test files, by their extname prefixes. Defaults to false. */
   includeTests?: boolean
   /**
-   * Whether to include the example and temp files, by their extname prefixes, which are in the folders it
-   * starts from, or are given as entries (a folder of examples is in no source folder). Defaults to false.
+   * Whether to include the example and temp files, by their extname prefixes, which are in the directories it
+   * starts from, or are given as entries (a directory of examples is in no source directory). Defaults to false.
    */
   includeExamples?: boolean
   /**
    * Whether to include the files named as config (*.config.*), as the config of a tool written in code is, with what
-   * they import: give them as entries too, as they are in no source folder. Defaults to false.
+   * they import: give them as entries too, as they are in no source directory. Defaults to false.
    */
   includeConfigs?: boolean
   /**

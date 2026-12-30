@@ -6,13 +6,13 @@ import { it } from 'vitest'
 describe(expandTagGlob.name, () => {
   const placeholders = { lib: ['libs/a', 'libs/b'], app: ['apps/one'], none: [] }
 
-  it('should make a placeholder one glob of its folders, and leave a glob without one as it is', () => {
+  it('should make a placeholder one glob of its directories, and leave a glob without one as it is', () => {
     expect(expandTagGlob('<lib>/src/**', placeholders)).toBe('{libs/a,libs/b}/src/**')
     expect(expandTagGlob('<app>/src/**', placeholders)).toBe('apps/one/src/**')
     expect(expandTagGlob('**/*.ts', placeholders)).toBe('**/*.ts')
   })
 
-  it('should give none for a placeholder with no folder', () => {
+  it('should give none for a placeholder with no directory', () => {
     expect(expandTagGlob('<none>/src/**', placeholders)).toBeUndefined()
   })
 

@@ -2,11 +2,11 @@
 export interface UnreleasedChanges {
   /** The commit of its last release, or '' when it has none. */
   versionCommit: string
-  /** The files of its own src folder that a build publishes and that changed, as paths from the repo root. */
+  /** The files of its own src directory that a build publishes and that changed, as paths from the repo root. */
   ownSrc: string[]
   /** Its example files that changed, as paths from the repo root. */
   ownExamples: string[]
-  /** The other files of its folder that its build reads and that changed, as paths in the folder. */
+  /** The other files of its directory that its build reads and that changed, as paths in the directory. */
   ownFiles: string[]
   /** All the files of its own that changed, as paths from the repo root. */
   changedFiles: string[]

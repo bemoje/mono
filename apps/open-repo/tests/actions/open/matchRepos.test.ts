@@ -29,7 +29,7 @@ describe(matchRepos.name, () => {
     expect(matchRepos(['/r/MonoRepo'], 'orep')).toEqual(['/r/MonoRepo'])
   })
 
-  it('should match the name of the folder alone, not the path above it', () => {
+  it('should match the name of the directory alone, not the path above it', () => {
     expect(matchRepos(['/mono/bfind'], 'mono')).toEqual([])
   })
 })

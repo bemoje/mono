@@ -124,27 +124,27 @@ describe('the files that the build of a lib reads', () => {
     }) as never)
   })
 
-  it('should fail the build for a README that is a link out of the folder of the lib', async () => {
+  it('should fail the build for a README that is a link out of the directory of the lib', async () => {
     links.set('/nowhere/libs/a/README.md', '/nowhere/secret.md')
     expect(await build()).toEqual({ status: 'failed' })
     expect(fs.readFile).not.toHaveBeenCalled()
     expect(log.error).toHaveBeenCalledWith(expect.stringContaining('libs/a/README.md leads to /nowhere/secret.md'))
   })
 
-  it('should read a README by the file its link points to, when that is inside the folder', async () => {
+  it('should read a README by the file its link points to, when that is inside the directory', async () => {
     links.set('/nowhere/libs/a/README.md', '/nowhere/libs/a/docs/real.md')
     await build()
     expect(fs.readFile).toHaveBeenCalledWith('/nowhere/libs/a/docs/real.md', 'utf8')
   })
 
-  it('should fail before tsup for an entry that is outside the folder of the lib, or a link out of it', async () => {
+  it('should fail before tsup for an entry that is outside the directory of the lib, or a link out of it', async () => {
     expect(await build({ './x': './../b/src/x.ts' })).toEqual({ status: 'failed' })
     links.set('/nowhere/libs/a/src/index.ts', '/nowhere/secret.ts')
     expect(await build()).toEqual({ status: 'failed' })
     expect(runNpmBin).not.toHaveBeenCalled()
   })
 
-  it('should fail before tsup for an import that leads out of the folder of the lib', async () => {
+  it('should fail before tsup for an import that leads out of the directory of the lib', async () => {
     vi.mocked(findStrayLibImports).mockReturnValueOnce(['x imports y'])
     expect(await build()).toEqual({ status: 'failed' })
     expect(log.error).toHaveBeenCalledWith(expect.stringContaining('x imports y'))

@@ -54,7 +54,7 @@ vi.mock('fs-extra', () => {
 })
 
 describe(getEmptyWorkspaceFiles.name, () => {
-  it('should leave out the files of a folder that is a git repo of its own, and those behind a link', () => {
+  it('should leave out the files of a directory that is a git repo of its own, and those behind a link', () => {
     expect(getEmptyWorkspaceFiles()).toEqual(['dev/playground/empty.ts'])
   })
 })

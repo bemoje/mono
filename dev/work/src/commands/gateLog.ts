@@ -1,23 +1,23 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { StringDecoder } from 'node:string_decoder'
-import { DONE_FOLDER } from '../stateFolder'
+import { DONE_DIRECTORY } from '../stateDirectory'
 import { filesUnder } from '../filesUnder'
 import { isFileSystemError } from '../fileSystemError'
-import { STATE_FOLDER } from '../stateFolder'
+import { STATE_DIRECTORY } from '../stateDirectory'
 import { toError } from '@bemoje/fn/toError'
 import { unlessGone } from '../unlessGone'
 
 const GATE_LOG_PATTERN = /^gate-.*\.log$/
 const POLL_MILLISECONDS = 250
-/** The folder, beside those of the open works and tasks, that a closed one's folder moves to, with its logs. */
-export const DONE_FOLDER_NAME = path.posix.basename(DONE_FOLDER)
+/** The directory, beside those of the open works and tasks, that a closed one's directory moves to, with its logs. */
+export const DONE_DIRECTORY_NAME = path.posix.basename(DONE_DIRECTORY)
 /**
  * How many of the last bytes printed are read again at each look: other bytes there mean that the log was written
  * anew, also when the new run has grown past the old one's size since the last look.
  */
 export const TAIL_LENGTH = 256
-const NO_GATE_LOG_WORDS = `No gate log under ${STATE_FOLDER}/ yet: waiting for the first.`
+const NO_GATE_LOG_WORDS = `No gate log under ${STATE_DIRECTORY}/ yet: waiting for the first.`
 
 /** Where a read of a log stopped: how far it got, and the last bytes it got, to know the log again. */
 export type ReadPoint = {
@@ -40,12 +40,12 @@ export type GateLogFollower = {
 }
 
 /**
- * The newest `gate-*.log` at any depth in the state folder of `mainCheckout` by modified time, the greater path on a
+ * The newest `gate-*.log` at any depth in the state directory of `mainCheckout` by modified time, the greater path on a
  * tie.
  */
 export function newestGateLog(mainCheckout: string): string | undefined {
-  // Git's own folder is skipped: the folder of the logs is a repo
-  const logs = filesUnder(path.join(mainCheckout, STATE_FOLDER), '.git')
+  // Git's own directory is skipped: the directory of the logs is a repo
+  const logs = filesUnder(path.join(mainCheckout, STATE_DIRECTORY), '.git')
     .filter((file) => {
       return GATE_LOG_PATTERN.test(path.basename(file))
     })
@@ -61,10 +61,10 @@ export function newestGateLog(mainCheckout: string): string | undefined {
 
 // Each look reads the disk and returns the text to print next: a newer log from
 // its start, under a heading; the followed one again from its start when it was
-// written anew; else what was added to it. A log whose folder moved among the
-// closed ones is the same log.
+// written anew; else what was added to it. A log whose directory moved among
+// the closed ones is the same log.
 function gateLogFollower(mainCheckout: string): GateLogFollower {
-  const root = path.join(mainCheckout, STATE_FOLDER)
+  const root = path.join(mainCheckout, STATE_DIRECTORY)
   let followed: Followed | undefined
   let isWaitingSaid = false
   let isAtLineStart = true
@@ -87,7 +87,7 @@ function gateLogFollower(mainCheckout: string): GateLogFollower {
         return startFollowing(newest, '')
       } else {
         // The followed log is gone from where it was, and the newest is older:
-        // its folder is moving, or was removed
+        // its directory is moving, or was removed
         return undefined
       }
     }
@@ -188,9 +188,9 @@ export function isWrittenAnew(file: string, point: ReadPoint): boolean {
   return there !== undefined && !there.equals(point.tail)
 }
 
-/** Whether `to` is the log `from`, its folder moved among those of the closed works and tasks. */
+/** Whether `to` is the log `from`, its directory moved among those of the closed works and tasks. */
 export function isSameLogMoved(root: string, from: string, to: string): boolean {
-  const inDone = path.join(root, DONE_FOLDER_NAME)
+  const inDone = path.join(root, DONE_DIRECTORY_NAME)
   return path.relative(inDone, to) === path.relative(root, from)
 }
 
@@ -205,7 +205,7 @@ export function shownPath(mainCheckout: string, file: string): string {
 
 /** When `file` was last written, in milliseconds; none when it is not there. */
 export function modifiedAt(file: string): number | undefined {
-  // Not there: moved with its closed folder since the walk
+  // Not there: moved with its closed directory since the walk
   return statOf(file)?.mtimeMs
 }
 

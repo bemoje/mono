@@ -40,7 +40,7 @@ describe(runChangesetCli.name, () => {
     })
   })
 
-  it('should not start it when the folder of the changesets is a link to nothing', () => {
+  it('should not start it when the directory of the changesets is a link to nothing', () => {
     vi.mocked(fs.lstatSync).mockReturnValue({
       isSymbolicLink: () => {
         return true

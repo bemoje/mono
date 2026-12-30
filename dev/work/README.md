@@ -18,7 +18,7 @@ Claude starts each session with no memory of the ones before, so what is going o
 - **Hold**: an open work or task that waits, until a date or what was said. No sub agent starts on it, and no session is told to go on with it, before it is started.
 - **Queued item**: a thing to do later that has no spec yet, with the words that start it. Once started it becomes a work or a task, and closes with it.
 - **Group**: where a thing stands, [computed](#the-groups) as the stage is: backlog, in progress, paused, waiting on the owner, done.
-- **Paper**: a spec, design, plan, handoff, note or gate log, a file in the folder of a work or a task.
+- **Paper**: a spec, design, plan, handoff, note or gate log, a file in the directory of a work or a task.
 - **Event**: a typed record, never changed once written. It outlives the session; the status and the site are made from the events.
 - **Status**: `.work/status.md`, printed when a session starts, and the site, where the owner reads, answers and records.
 - **Question**: a matter that is the owner's, recorded with a number `Q<n>`, so it waits, not lost, until the owner answers in the chat or on the site.
@@ -27,21 +27,21 @@ Claude starts each session with no memory of the ones before, so what is going o
 
 Names tie each commit, sub agent and paper to what it was for.
 
-- A work: the handle `w-7-laws` and its folder `.work/2026-12-12-w-7-laws/`. A commit of it ends with `Work: w-7-laws` and `Subtask: N` for its subtask; a commit with no `Subtask:` line gets its subtask, or none, by `commit-placed`; a merge commit is of no subtask. A sub agent's brief begins `Work: w-7-laws.subtask-N`, or `Work: w-7-laws.plan` for its plan. A subtask that commits nothing is done by a `subtask-done` event.
-- A task: the handle `t-3-fix-typo` (its own counter) and its folder `.work/2026-12-12-t-3-fix-typo/`. A commit of it ends with `Task: t-3-fix-typo`; a sub agent's brief begins with that line.
-- A queued item: the handle `b-2-new-command`, b for backlog (a q would read as a question), with its own counter. It has no folder, and no commit or brief names it.
+- A work: the handle `w-7-laws` and its directory `.work/2026-12-12-w-7-laws/`. A commit of it ends with `Work: w-7-laws` and `Subtask: N` for its subtask; a commit with no `Subtask:` line gets its subtask, or none, by `commit-placed`; a merge commit is of no subtask. A sub agent's brief begins `Work: w-7-laws.subtask-N`, or `Work: w-7-laws.plan` for its plan. A subtask that commits nothing is done by a `subtask-done` event.
+- A task: the handle `t-3-fix-typo` (its own counter) and its directory `.work/2026-12-12-t-3-fix-typo/`. A commit of it ends with `Task: t-3-fix-typo`; a sub agent's brief begins with that line.
+- A queued item: the handle `b-2-new-command`, b for backlog (a q would read as a question), with its own counter. It has no directory, and no commit or brief names it.
 - An event names its work with `--work` and its task with `--task`, never both.
 
 ## Commands
 
 - `spec --title "..."` writes a new spec, `.work/specs/<slug>.md`, with the lines of its subtasks to fill in, and prints its path.
-- `open --spec <file>` opens a work from a spec whose subtasks are a [definition](#its-definition): the spec moves into the work's folder as `spec.md`, its names are printed. It is the only way to open a work.
+- `open --spec <file>` opens a work from a spec whose subtasks are a [definition](#its-definition): the spec moves into the work's directory as `spec.md`, its names are printed. It is the only way to open a work.
 - `task --title "..."` opens a task and prints its names.
 - `close [name]` closes a work or a task, by any of its names, once it may; `--given-up` closes it whatever it owes.
 - `hold <item> --until <when> [--starts-itself]` holds an open work or task: until a date, first in the text (`2026-12-19`), or what it waits on. Once the date has come (by the local day, that day included) a session's start says so, and the lead starts it on the owner's word only, or at once with `--starts-itself`, which needs a date. Held again, the new `--until` counts.
 - `queue --title "..." --start "..."` queues an item with the words that start it: a slash command or a sentence. Git Bash makes a path of a word that begins with `/`, so there a space goes before it: `--start " /work ..."`.
 - `start <item>` ends a hold; of a queued item it prints the start words, to act on, and marks it started. `start <queued item> --as <work or task>` ties it to the open one it became. `drop <queued item>` removes one that will not be done.
-- `find [word]` prints the open works and tasks, or those a word names. `file --name <name>` prints the path of a new paper in a work's folder.
+- `find [word]` prints the open works and tasks, or those a word names. `file --name <name>` prints the path of a new paper in a work's directory.
 - `event <type>` records an event by hand, an option for each of its fields.
 - `gate <gate> [flags...]` is what `yarn precommit`, `yarn prepush` and `yarn prepublish` run: `scripts/<gate>.sh` with the flags, its output and exit code (128 and the signal's number for a signal). It records in `work.db` that the gate runs and how it ended; a run that cannot be recorded still runs. A run is running while not ended and its process alive, for at most 2 hours; Ctrl+C, a kill or a closed terminal makes it stopped, neither passed nor failed.
 - `gate-tree` prints the tree of the checkout, and `gate-passed <gate> <checked-tree>` ends a gate: both are run by the gate scripts of `scripts/`. `gate-passed` fails, naming the files, when the tree is no longer `checked-tree`; else it prints `gate passed: <gate> on tree <short sha>` once it has recorded the pass, so a passing run's log ends with it. `gate-log` prints the newest gate log and follows it until Ctrl+C; a newer one is followed when it starts. `views` writes the status file again, and prints how to ask an [owner review](#events) that is due. `serve` runs the site. `laws` writes `.claude/laws.md`. `backup-database` copies the database to `.work/work.backup.db`.
@@ -60,7 +60,7 @@ cp .work/work.backup.db .work/work.db
 - `.work/work.db`, SQLite: the events, never changed; the runs of the gates going on and the newest ended, which a gate's start clears.
 - `.work/status.md`: what a session gets at its start, made from the events (`yarn work views`).
 - `.work/specs/`: specs not yet opened.
-- `.work/<date>-<handle>/`: the folder of a work or a task, moved to `.work/.done/` when it closes. It holds its papers and the log of each gate run for it, `gate-<role>.log`.
+- `.work/<date>-<handle>/`: the directory of a work or a task, moved to `.work/.done/` when it closes. It holds its papers and the log of each gate run for it, `gate-<role>.log`.
 
 A work's worktree is `.claude/worktrees/<handle>`, on a branch of the same name; `/work` gives the git commands, `yarn work` makes none.
 
@@ -96,7 +96,7 @@ The head of its spec: its subtasks in order, one line each.
 
 The kinds are `build`, `review`, `owner-review`, `tests`, `gate` and `browser-check`. A definition is one or more builds, the review, an `owner-review` if there is one, the `tests` if there is something to test, a `gate: yarn prepush`, and a `browser-check` only when the owner asks for one, in that order. `owner-review` and `gate` take no model, the rest do. `yarn work spec` writes the tests line; its author removes it when there is nothing to test, and then no build writes an `it.todo`. A build that changes the site writes the browser test of what it changed, as an `it.todo` like its other tests. `open --spec` names every problem it finds.
 
-A work of one build has no plan: its builder designs it. A work of more than one build has a plan, by a sub agent of role `plan`, into its folder, of what more than one subtask depends on.
+A work of one build has no plan: its builder designs it. A work of more than one build has a plan, by a sub agent of role `plan`, into its directory, of what more than one subtask depends on.
 
 ### Its stage
 
@@ -154,7 +154,7 @@ The server is that of the checkout it runs from: its tree, its reports and its d
 
 ### Security
 
-What it records goes into Claude's context, so it listens on `127.0.0.1` only, checks the `Host` and `Origin` of a request and the run's token, lets the page load nothing but its own, serves only what the repository and git allow (never `.env`, `.git` or another work's or task's folder), and checks every write by its type. A report's name is one of the known ones, an asked report's input goes to devkit as arguments after `--` with no shell (a file only inside the repo, a tag query only if it can be read), and what a report holds is shown as text.
+What it records goes into Claude's context, so it listens on `127.0.0.1` only, checks the `Host` and `Origin` of a request and the run's token, lets the page load nothing but its own, serves only what the repository and git allow (never `.env`, `.git` or another work's or task's directory), and checks every write by its type. A report's name is one of the known ones, an asked report's input goes to devkit as arguments after `--` with no shell (a file only inside the repo, a tag query only if it can be read), and what a report holds is shown as text.
 
 ## Tests
 
