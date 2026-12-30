@@ -1,2 +1,2 @@
-/** A file or folder that was to be removed, and why it was not, when it was not. */
+/** A file or directory that was to be removed, and why it was not, when it was not. */
 export type Removal = { readonly path: string; readonly error?: string }

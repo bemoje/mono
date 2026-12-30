@@ -4,19 +4,19 @@ import { getRepoRootDirpath } from '../../repo/workspaces/getRepoRootDirpath'
 import { resolveRemovable } from '../../repo/files/resolveRemovable'
 import { setTimeout as wait } from 'node:timers/promises'
 
-// What Windows answers, for a while, when a folder is renamed while another
+// What Windows answers, for a while, when a directory is renamed while another
 // program (an editor, a virus scanner, the search indexer) has a file in it
 // open
 const RETRY_CODES = new Set(['EPERM', 'EBUSY', 'ENOTEMPTY', 'EACCES'])
 
 /**
- * Moves the dist folder of a workspace, where its build was made and checked, to the folder of its finished build,
- * in place of what is there. Resolves with that folder, from the repo root.
+ * Moves the dist directory of a workspace, where its build was made and checked, to the directory of its finished build,
+ * in place of what is there. Resolves with that directory, from the repo root.
  *
  * A move that fails because a file is open elsewhere is tried again, `attempts` times in all, `waitMs` apart.
  *
- * @throws If the move fails, or a folder is a link or behind one (rejects): the build is then still in the workspace's
- * dist folder.
+ * @throws If the move fails, or a directory is a link or behind one (rejects): the build is then still in the workspace's
+ * dist directory.
  */
 export async function moveWorkspaceBuild(
   workspace: Pick<Workspace, 'path' | 'buildDir' | 'distDir' | 'absolute'>,
@@ -38,7 +38,7 @@ export async function moveWorkspaceBuild(
       }
       if (attempt >= attempts) {
         throw new Error(
-          `Could not move ${what} in ${attempts} attempts: ${message}. Another program may have a file in one of the folders open: close it, and build again.`,
+          `Could not move ${what} in ${attempts} attempts: ${message}. Another program may have a file in one of the directories open: close it, and build again.`,
           { cause: error }
         )
       }

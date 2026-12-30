@@ -6,7 +6,7 @@
  */
 export const RepoProvidedTag = {
   ignored: 'left out by the ignore file of git in the root',
-  workspace: 'in a workspace: in a folder that the `workspaces` of the root manifest name',
+  workspace: 'in a workspace: in a directory that the `workspaces` of the root manifest name',
   lib: 'in a lib (`<lib>`)',
   app: 'in an app (`<app>`)',
   dev: 'in a dev workspace (`<dev>`): run from its source, never built or published',

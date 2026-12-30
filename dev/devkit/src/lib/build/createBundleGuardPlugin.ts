@@ -4,7 +4,7 @@ import { findStrayImports } from './findStrayImports'
 
 /**
  * The esbuild plugin that fails a build whose bundle holds a file it may not: one that a path or a link leads to
- * outside the workspace's folder. It reads what esbuild says it bundled, so no way to import a file gets past it.
+ * outside the workspace's directory. It reads what esbuild says it bundled, so no way to import a file gets past it.
  *
  * The root config of tsup imports this file by its path, and its bundler bundles it: it imports no package of the
  * repo, which node cannot load from TypeScript.

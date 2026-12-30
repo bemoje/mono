@@ -29,14 +29,14 @@ beforeEach(() => {
 })
 
 describe(resolveRemovable.name, () => {
-  it('should give the absolute path of what is in the folder, there or not', () => {
+  it('should give the absolute path of what is in the directory, there or not', () => {
     missing.add('/repo/.dist/libs/a')
     for (const path of ['.dist/libs/a', '/repo/.dist/libs/a', './.dist/x/../libs/a']) {
       expect(resolveRemovable('/repo', path)).toBe(upath.resolve('/repo/.dist/libs/a'))
     }
   })
 
-  it('should refuse the folder itself and what is outside it', () => {
+  it('should refuse the directory itself and what is outside it', () => {
     for (const path of ['', '.', '..', '../x', 'a/../../x', '/repository/x', '/']) {
       expect(() => {
         return resolveRemovable('/repo', path)
@@ -44,7 +44,7 @@ describe(resolveRemovable.name, () => {
     }
   })
 
-  it('should refuse a link, one that leads into the folder too, and what is behind one', () => {
+  it('should refuse a link, one that leads into the directory too, and what is behind one', () => {
     links.add('/repo/a/b')
     for (const path of ['a/b', 'a/b/c', 'a/b/c/d']) {
       expect(() => {
@@ -54,7 +54,7 @@ describe(resolveRemovable.name, () => {
     expect(resolveRemovable('/repo', 'a/bc')).toBe(upath.resolve('/repo/a/bc'))
   })
 
-  it('should follow a link to the folder itself', () => {
+  it('should follow a link to the directory itself', () => {
     links.add('/repo')
     expect(resolveRemovable('/repo', 'a')).toBe(upath.resolve('/repo/a'))
   })

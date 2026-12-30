@@ -4,9 +4,9 @@ import { pathFromRoot } from './pathFromRoot'
 import upath from 'upath'
 
 /**
- * Gives a path from the root (or absolute when outside it) in the case its folders and file have on disk, so that one
+ * Gives a path from the root (or absolute when outside it) in the case its directories and file have on disk, so that one
  * file is never kept under two keys. Where the file system of the root is case-sensitive, a path is given as it is. A
- * part of a path that is not on disk keeps the case it was given in. Each folder is listed once, and its own case is
+ * part of a path that is not on disk keeps the case it was given in. Each directory is listed once, and its own case is
  * found once, for all the files in it.
  */
 export function diskCaseOf(root: string): (file: string) => string {
@@ -16,28 +16,29 @@ export function diskCaseOf(root: string): (file: string) => string {
     }
   }
   const listings = new Map<string, Map<string, string> | undefined>()
-  const namesIn = (folder: string) => {
-    if (!listings.has(folder)) {
+  const namesIn = (directory: string) => {
+    if (!listings.has(directory)) {
       let names: Map<string, string> | undefined
       try {
         names = new Map(
-          fs.readdirSync(folder).map((name) => {
+          fs.readdirSync(directory).map((name) => {
             return [name.toLowerCase(), name]
           })
         )
       } catch {
         names = undefined
       }
-      listings.set(folder, names)
+      listings.set(directory, names)
     }
-    return listings.get(folder)
+    return listings.get(directory)
   }
-  // A folder below a top folder, as it was given, with its case on disk: '' is
+  // A directory below a top directory, as it was given, with its case on
+  // disk: '' is
   // the top itself
-  const folders = new Map<string, string>()
-  const caseOf = (top: string, below: string, isFolder: boolean): string => {
+  const directories = new Map<string, string>()
+  const caseOf = (top: string, below: string, isDirectory: boolean): string => {
     const key = `${top}\n${below}`
-    const found = isFolder ? folders.get(key) : undefined
+    const found = isDirectory ? directories.get(key) : undefined
     if (found !== undefined || below === '') {
       return found ?? ''
     }
@@ -45,12 +46,12 @@ export function diskCaseOf(root: string): (file: string) => string {
     const parent = caseOf(top, cut < 0 ? '' : below.slice(0, cut), true)
     const part = cut < 0 ? below : below.slice(cut + 1)
     // The top with one slash at its end: the top of a drive has it already, any
-    // other folder does not
+    // other directory does not
     const name =
       namesIn(parent === '' ? top : `${top.replace(/\/?$/, '/')}${parent}`)?.get(part.toLowerCase()) ?? part
     const cased = parent === '' ? name : `${parent}/${name}`
-    if (isFolder) {
-      folders.set(key, cased)
+    if (isDirectory) {
+      directories.set(key, cased)
     }
     return cased
   }

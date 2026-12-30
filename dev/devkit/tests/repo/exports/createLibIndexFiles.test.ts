@@ -26,10 +26,10 @@ function indexOfLib(filesInSrc: Record<string, string>, packageJson: object = {}
     })
   })
   vi.mocked(fs.readdirSync).mockImplementation(((dir: string, options: { recursive?: boolean }) => {
-    const folder = dir.replace(/\/$/, '')
+    const directory = dir.replace(/\/$/, '')
     return paths
       .filter((file) => {
-        return options.recursive ? file.startsWith(`${folder}/`) : upath.dirname(file) === folder
+        return options.recursive ? file.startsWith(`${directory}/`) : upath.dirname(file) === directory
       })
       .map((file) => {
         return {
@@ -97,7 +97,7 @@ describe(createLibIndexFiles.name, () => {
       expect(problems).toMatchObject([{ file: 'libs/lib/src/internal/enable.ts', key: 'export' }])
     })
 
-    it('should report a file that is not in a folder of src other than types, or is not there', () => {
+    it('should report a file that is not in a directory of src other than types, or is not there', () => {
       for (const source of [
         './src/enable.ts',
         './src/types/enable.ts',

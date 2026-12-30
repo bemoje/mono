@@ -6,7 +6,7 @@ import upath from 'upath'
  * file, with its TSDoc summary ('?' when it has none).
  */
 export function renderLibExportLines(
-  /** The folder of the lib, as a path from the repo root. */
+  /** The directory of the lib, as a path from the repo root. */
   libPath: string,
   exports: readonly LibExportTsDoc[]
 ): string[] {

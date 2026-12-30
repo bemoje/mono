@@ -117,7 +117,7 @@ describe(getLintStamps.name, () => {
     expect(chosenAfterRemovalOf(withoutFiles('tsconfig.json'))).toEqual(GRAPH.files)
   })
 
-  it('should choose a file when a file of the same name is added in another folder', () => {
+  it('should choose a file when a file of the same name is added in another directory', () => {
     const before = { ...GRAPH, files: ['src/leaf.ts', 'src/app.ts'], imports: {} }
     const stored = Object.fromEntries(
       [...getLintStamps(before, String).files].map(([file, { stamp }]) => {

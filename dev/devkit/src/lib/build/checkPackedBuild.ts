@@ -8,7 +8,7 @@ import { runProgram } from '@bemoje/run/runProgram'
 import upath from 'upath'
 
 /**
- * Checks a build as npm packs it from the build's folder: every file of the build has to be in the package, and publint,
+ * Checks a build as npm packs it from the build's directory: every file of the build has to be in the package, and publint,
  * which fails on a warning too, has to find nothing. npm packs the tarball here and publint is given it, so that publint
  * starts no package manager itself. npm is started as a program, publint as the bin of the package that the lock file
  * holds. What publint prints goes to the log, and what npm wrote when it fails.

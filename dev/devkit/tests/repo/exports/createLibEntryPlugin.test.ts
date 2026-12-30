@@ -32,8 +32,8 @@ function onResolveOfPlugin(): OnResolve {
 
 describe(createLibEntryPlugin.name, () => {
   const onResolve = onResolveOfPlugin()
-  const resolve = (path: string, folder = SRC, kind = 'import-statement') => {
-    return onResolve({ kind, path, resolveDir: folder })
+  const resolve = (path: string, directory = SRC, kind = 'import-statement') => {
+    return onResolve({ kind, path, resolveDir: directory })
   }
 
   it('should keep an import of an entry an import, of its built file', () => {

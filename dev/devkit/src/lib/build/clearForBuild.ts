@@ -12,10 +12,10 @@ import { resolveWritable } from '../../repo/files/resolveWritable'
 /**
  * Clears the way for a build, before it writes anything: the finished build of the version before goes now, not
  * when this one has passed, since a build that fails must not leave it there, where publish would take it for this
- * version and find it on npm already. Then the workspace's own dist folder is emptied.
+ * version and find it on npm already. Then the workspace's own dist directory is emptied.
  *
  * @returns The commit that held every input before the build wrote anything, to record with the finished build; or the
- * outcome of a build that failed, when one of the two cannot be cleared. Nothing is removed when the dist folder is a
+ * outcome of a build that failed, when one of the two cannot be cleared. Nothing is removed when the dist directory is a
  * link, or the workspace is behind one that leads out of the repo.
  */
 export async function clearForBuild(

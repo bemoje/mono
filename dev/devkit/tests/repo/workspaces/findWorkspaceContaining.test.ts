@@ -24,7 +24,7 @@ describe(findWorkspaceContaining.name, () => {
     expect(findWorkspaceContaining('apps/app/package.json')?.name).toBe('app')
   })
 
-  it('should not take a folder whose name only starts with the name of a workspace folder', () => {
+  it('should not take a directory whose name only starts with the name of a workspace directory', () => {
     expect(findWorkspaceContaining('libs/abc/src/one.ts')).toBeUndefined()
   })
 

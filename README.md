@@ -105,7 +105,7 @@ ESLint lints a file that had a message every run, and one that came out with no 
 
 - `config` - Open repo.config.ts in the editor.
 - `run` - Run several commands in one process, in order, and stop at the first that fails.
-- `create-libs-workspace` - Create a new library in the libs folder.
+- `create-libs-workspace` - Create a new library in the libs directory.
 - `import-libs` - Insert the imports of the libs that a file uses and does not have.
 - `clear-node-modules` - Remove node_modules, lock file, .dist, coverage, .cache, yarn cache. Then installs again.
 - `backup` - Commit and push the playground's source and .work/, git repos of their own.
@@ -114,7 +114,7 @@ ESLint lints a file that had a message every run, and one that came out with no 
 - `constraints` - Bring every workspace to the highest range of a package that any workspace declares (yarn constraints --fix).
 - `run-examples` - Run the example files of the libs, and link each from the TSDoc of what it shows.
 - `readme` - Write each part of a README that is out of date.
-- `clear-caches` - Delete the cache folder of the repo.
+- `clear-caches` - Delete the cache directory of the repo.
 - `eslint` - Lint the repo with eslint, fixing what it can.
 - `prettier` - Format the repo with prettier, and list the files it changed.
 - `typecheck` - Typecheck the repo, .vue files included.
@@ -151,7 +151,7 @@ ESLint lints a file that had a message every run, and one that came out with no 
   - `tests-of` - Print the tests that run for a change to the given files.
   - `playground-file-ages` - List the files of the playground's source with their ages in days, the youngest first.
   - `write` - Make reports and store each as a JSON file in .dist/reports, for the work site.
-- `build` - Build each selected lib and app in its dist folder.
+- `build` - Build each selected lib and app in its dist directory.
 - `publish` - Publish each selected workspace to npm, each after those it depends on.
 - `for` - Workspace actions
   - `workspace` - Run a command of the package manager in one workspace.

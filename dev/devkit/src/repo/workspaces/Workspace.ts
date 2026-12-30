@@ -10,7 +10,7 @@ import type { WorkspaceKind } from './WorkspaceKind'
 import type { WorkspacePackageJson } from './WorkspacePackageJson'
 import fs from 'fs-extra'
 import { getRepoRootDirpath } from './getRepoRootDirpath'
-import { isOutsideFolder } from '../files/isOutsideFolder'
+import { isOutsideDirectory } from '../files/isOutsideDirectory'
 import { globSync } from 'glob'
 import { isSourceFile } from './isSourceFile'
 import { normalizePackagePath } from '../files/normalizePackagePath'
@@ -42,10 +42,10 @@ const PLATFORM = `${DEVKIT}.${'platform' satisfies keyof DevkitSettings}`
 const BUILD = `${DEVKIT}.${'build' satisfies keyof DevkitSettings}`
 
 /**
- * A workspace of the monorepo: a folder with a package.json that has a name. Read one from its folder, or make one
+ * A workspace of the monorepo: a directory with a package.json that has a name. Read one from its directory, or make one
  * from a package.json at hand: neither needs another workspace.
  *
- * A member uses only the workspace's own folder and package.json, and the repo root for paths. What needs other
+ * A member uses only the workspace's own directory and package.json, and the repo root for paths. What needs other
  * workspaces or a heavy tool stays a function.
  * Getters read no file; methods read the disk at each call and cache nothing.
  *
@@ -58,12 +58,12 @@ const BUILD = `${DEVKIT}.${'build' satisfies keyof DevkitSettings}`
 export class Workspace {
   /** The package name from the workspace's package.json. */
   readonly name: string
-  /** The workspace folder, from the repo root. */
+  /** The workspace directory, from the repo root. */
   readonly path: string
   /**
-   * The folder the workspace is in: that of its kind, as the repo config declares it, or whatever folder a pattern of
+   * The directory the workspace is in: that of its kind, as the repo config declares it, or whatever directory a pattern of
    * the workspaces of the root package.json names; for a workspace directly in the repo root, the name of the root's
-   * own folder.
+   * own directory.
    */
   readonly origin: string
   /** The parsed package.json of the workspace, with the settings of devkit. */
@@ -72,7 +72,7 @@ export class Workspace {
   readonly root: string
 
   /**
-   * Reads the workspace in a folder, resolved against the repo root (that of the cwd).
+   * Reads the workspace in a directory, resolved against the repo root (that of the cwd).
    *
    * @returns Undefined when its package.json has no name.
    */
@@ -103,19 +103,19 @@ export class Workspace {
     this.origin = upath.basename(upath.dirname(this.absolute(this.path)))
     this.packageJson = packageJson
     if (!packageJson.name) {
-      throw new Error(`${this.packageJsonPath} has no name, so the folder is no workspace.`)
+      throw new Error(`${this.packageJsonPath} has no name, so the directory is no workspace.`)
     }
     this.name = packageJson.name
   }
 
   /**
-   * Lib, app or dev: directly in the folder of its kind, else undefined. Told by the whole path of its folder and not
-   * by the name, which for a workspace in the root is the root's own folder name.
+   * Lib, app or dev: directly in the directory of its kind, else undefined. Told by the whole path of its directory and not
+   * by the name, which for a workspace in the root is the root's own directory name.
    */
   get kind(): WorkspaceKind | undefined {
-    const folder = upath.dirname(this.path)
+    const directory = upath.dirname(this.path)
     return keysOf(repo.kinds).find((kind) => {
-      return repo.kinds[kind] === folder
+      return repo.kinds[kind] === directory
     })
   }
 
@@ -130,17 +130,17 @@ export class Workspace {
     return this.packageJson.private === true
   }
 
-  /** The folder that holds its source. */
+  /** The directory that holds its source. */
   get srcDir(): string {
     return upath.join(this.path, repo.workspace.src)
   }
 
-  /** The tests folder beside src: its test files, and what only they use. */
+  /** The tests directory beside src: its test files, and what only they use. */
   get testsDir(): string {
     return upath.join(this.path, repo.workspace.tests)
   }
 
-  /** The examples folder beside src. */
+  /** The examples directory beside src. */
   get examplesDir(): string {
     return upath.join(this.path, repo.workspace.examples)
   }
@@ -150,12 +150,12 @@ export class Workspace {
     return upath.join(this.path, repo.workspace.packageJson)
   }
 
-  /** The dist folder in its own folder: where a build is made and checked before it is moved as the finished one. */
+  /** The dist directory in its own directory: where a build is made and checked before it is moved as the finished one. */
   get buildDir(): string {
     return upath.join(this.path, repo.workspace.build)
   }
 
-  /** The folder of its finished build: its path, in the dist folder of the repo. */
+  /** The directory of its finished build: its path, in the dist directory of the repo. */
   get distDir(): string {
     return upath.join(repo.root.dist, this.path)
   }
@@ -290,7 +290,7 @@ export class Workspace {
     }
   }
 
-  /** Reads all TypeScript files of its source folder, sorted; none in node_modules. */
+  /** Reads all TypeScript files of its source directory, sorted; none in node_modules. */
   files(): string[] {
     return globSync(`${this.srcDir}/**/*.{${repo.extnames.ts.join(',')}}`, {
       cwd: this.root,
@@ -327,14 +327,14 @@ function createWhyNotCopied(dirname: string): (entry: string) => string | undefi
   const taken = new Set<string>()
   return (entry) => {
     const path = normalizePackagePath(entry)
-    if (isOutsideFolder(path)) {
-      return "is not a relative path to a file inside the app's folder, so the build does not copy it."
+    if (isOutsideDirectory(path)) {
+      return "is not a relative path to a file inside the app's directory, so the build does not copy it."
     }
     if (NO_PUBLISHED_NAME.test(path)) {
       return 'holds a `*` or a line break, or ends in a space: npm cannot publish it by that name, so the build does not copy it.'
     }
     const target = path.toLowerCase()
-    // What the build writes is in the build folder itself, so nothing can go
+    // What the build writes is in the build directory itself, so nothing can go
     // under it either
     if (written.has(target.split('/')[0])) {
       return 'is where the build writes a file of its own, so the build does not copy it.'
@@ -351,5 +351,5 @@ function whyNoBinAlias(alias: string, dirname: string): string | undefined {
   if (!BIN_NAME.test(alias)) {
     return 'is no name of a bin: letters, digits, ".", "_" and "-", a letter or digit first.'
   }
-  return alias === dirname ? "is the name of the app's folder, which is its bin already." : undefined
+  return alias === dirname ? "is the name of the app's directory, which is its bin already." : undefined
 }

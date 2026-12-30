@@ -16,7 +16,7 @@ describe(withoutMachinePaths.name, () => {
     [String.raw`cwd C:\Users\ann, gone`, 'cwd ~, gone'],
     [String.raw`C:\\Users\\ann\\notes`, String.raw`~\\notes`],
     ['open /c/Users/ann/.npmrc', 'open ~/.npmrc'],
-  ])('should show the home folder as ~ in %s', (text, expected) => {
+  ])('should show the home directory as ~ in %s', (text, expected) => {
     expect(shown(text)).toBe(expected)
   })
 
@@ -25,7 +25,7 @@ describe(withoutMachinePaths.name, () => {
     [String.raw`C:\Users\Bo Berg\secret\a.ts`, String.raw`~\secret\a.ts`],
     ['/home/bo', '~'],
     [String.raw`\\nas\share\Users\bo\a.ts`, String.raw`~\a.ts`],
-  ])("should name no other user's folder in %s", (text, expected) => {
+  ])("should name no other user's directory in %s", (text, expected) => {
     expect(shown(text)).toBe(expected)
   })
 
@@ -88,7 +88,7 @@ describe(withoutMachinePaths.name, () => {
     ],
     [String.raw`open "D:\My Projects\Acme Corp (old)\a b.ts"`, 'open ".../a b.ts"'],
     ['open /Volumes/My Disk/acme/a.ts failed', 'open .../a.ts failed'],
-  ])('should name no folder of a path with spaces in %s', (text, expected) => {
+  ])('should name no directory of a path with spaces in %s', (text, expected) => {
     expect(shown(text)).toBe(expected)
   })
 })

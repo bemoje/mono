@@ -8,8 +8,8 @@ import upath from 'upath'
 
 /**
  * The files that globs from the root name: from the root with forward slashes, or absolute when outside it; sorted,
- * each once, in the case they have on disk. Files that begin with a dot are found as any other; folders are not given.
- * A glob without wildcards that names a folder names everything in it. Where the file system of the root finds a path
+ * each once, in the case they have on disk. Files that begin with a dot are found as any other; directories are not given.
+ * A glob without wildcards that names a directory names everything in it. Where the file system of the root finds a path
  * whatever its case, so do the globs.
  */
 export async function expandGlobs(
@@ -22,8 +22,8 @@ export async function expandGlobs(
   }
 ): Promise<string[]> {
   const root = upath.resolve(options.root)
-  // A glob without wildcards may name a folder: it names what is in it too
-  const withFolder = (one: string) => {
+  // A glob without wildcards may name a directory: it names what is in it too
+  const withDirectory = (one: string) => {
     return hasMagic(one) ? [one] : [one, `${one}/**`]
   }
   const normalized = globs.map(normalizeGlob)
@@ -31,13 +31,13 @@ export async function expandGlobs(
     .filter((one) => {
       return !one.startsWith('!')
     })
-    .flatMap(withFolder)
+    .flatMap(withDirectory)
   const excludes = normalized
     .filter((one) => {
       return one.startsWith('!')
     })
     .flatMap((one) => {
-      return withFolder(one.slice(1))
+      return withDirectory(one.slice(1))
     })
   if (includes.length === 0) {
     return []

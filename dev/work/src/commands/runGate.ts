@@ -2,7 +2,7 @@ import type { Gate } from '../events/writtenEvent'
 import type { IsAlive } from '../gates/gateRuns'
 import type { RunGit } from '../git/runGit'
 import { GATES } from '../events/writtenEvent'
-import { WORK_APP_FOLDERS } from '@bemoje/devkit/src/repo/config/WORK_APP_FOLDERS'
+import { WORK_APP_DIRECTORIES } from '@bemoje/devkit/src/repo/config/WORK_APP_DIRECTORIES'
 import { findMainCheckout } from '../git/mainCheckout'
 import { isProcessAlive } from '../gates/processAlive'
 import os from 'node:os'
@@ -119,7 +119,7 @@ async function runScript(
   how: GateHow
 ): Promise<ScriptEnd> {
   const script = how.start(
-    path.join(run.checkout, WORK_APP_FOLDERS.scripts, `${gate}.sh`),
+    path.join(run.checkout, WORK_APP_DIRECTORIES.scripts, `${gate}.sh`),
     run.flags,
     run.checkout
   )

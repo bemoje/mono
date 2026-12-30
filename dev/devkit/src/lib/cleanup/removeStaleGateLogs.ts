@@ -14,7 +14,7 @@ const GATE_LOG_NAME = /^gate.*\.log$/
 const KEPT_FOR_MS = 60 * 60 * 1000
 
 /**
- * Removes the gate logs of closed works and tasks that were last written over an hour ago, then their folders that are
+ * Removes the gate logs of closed works and tasks that were last written over an hour ago, then their directories that are
  * empty. `onRemoval` is given each as it is done with, with why when it cannot be removed. What is gone meanwhile, as by
  * the cleanup of another gate, is skipped.
  */
@@ -23,29 +23,29 @@ export async function removeStaleGateLogs(onRemoval: (removal: Removal) => void)
   const done = upath.join(root, repo.root.doneWorks)
   for (const entry of (await unlessGone(fs.readdir(done, { withFileTypes: true }))) ?? []) {
     if (entry.isDirectory()) {
-      await cleanDoneFolder(root, upath.join(repo.root.doneWorks, entry.name), onRemoval)
+      await cleanDoneDirectory(root, upath.join(repo.root.doneWorks, entry.name), onRemoval)
     }
   }
 }
 
-async function cleanDoneFolder(root: string, folder: string, onRemoval: (removal: Removal) => void) {
-  const dirpath = upath.join(root, folder)
+async function cleanDoneDirectory(root: string, directory: string, onRemoval: (removal: Removal) => void) {
+  const dirpath = upath.join(root, directory)
   try {
     for (const name of await fs.readdir(dirpath)) {
       if (GATE_LOG_NAME.test(name) && (await isStale(upath.join(dirpath, name)))) {
-        const log = upath.join(folder, name)
+        const log = upath.join(directory, name)
         await attemptRemoval(log, onRemoval, () => {
           return fs.unlink(resolveRemovable(root, log))
         })
       }
     }
     if ((await fs.readdir(dirpath)).length === 0) {
-      await attemptRemoval(folder, onRemoval, () => {
-        return fs.rmdir(resolveRemovable(root, folder))
+      await attemptRemoval(directory, onRemoval, () => {
+        return fs.rmdir(resolveRemovable(root, directory))
       })
     }
   } catch (error) {
-    reportUnlessGone(folder, error, onRemoval)
+    reportUnlessGone(directory, error, onRemoval)
   }
 }
 

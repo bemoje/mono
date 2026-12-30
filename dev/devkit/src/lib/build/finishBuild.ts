@@ -6,7 +6,7 @@ import colors from 'ansi-colors'
 import { moveWorkspaceBuild } from './moveWorkspaceBuild'
 
 /**
- * The last step of a build that passed every check, of a lib and of an app alike: moves it from the dist folder of the
+ * The last step of a build that passed every check, of a lib and of an app alike: moves it from the dist directory of the
  * workspace to the finished builds, and only then saves its build record, which is kept in it. A build that cannot be
  * moved has failed: it stays in the workspace, and leaves no record that it is current.
  */

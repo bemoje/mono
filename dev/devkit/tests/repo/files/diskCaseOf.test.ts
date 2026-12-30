@@ -18,18 +18,18 @@ vi.mock('fs-extra', () => {
 const base = upath.resolve('/Base')
 const root = `${base}/root`
 
-/** The files on disk: a folder lists the names below it, in their case; one that is not there throws. */
+/** The files on disk: a directory lists the names below it, in their case; one that is not there throws. */
 const DISK = [`${root}/Src/Foo.ts`, `${base}/Outside/Bar.ts`]
 
-function listDisk(folder: string): string[] {
-  const prefix = folder.endsWith('/') ? folder : `${folder}/`
+function listDisk(directory: string): string[] {
+  const prefix = directory.endsWith('/') ? directory : `${directory}/`
   const names = DISK.filter((file) => {
     return file.startsWith(prefix)
   }).map((file) => {
     return file.slice(prefix.length).split('/')[0]
   })
   if (!names.length) {
-    throw Object.assign(new Error(`ENOENT: ${folder}`), { code: 'ENOENT' })
+    throw Object.assign(new Error(`ENOENT: ${directory}`), { code: 'ENOENT' })
   }
   return [...new Set(names)]
 }

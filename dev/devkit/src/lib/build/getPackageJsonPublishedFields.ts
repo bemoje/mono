@@ -30,7 +30,7 @@ const APP_FIELDS_LEFT_OUT = new Set(['scripts', 'devkit', 'devDependencies', 'pa
  */
 export function getPackageJsonPublishedFields(
   packageJson: PackageJson,
-  /** The folder the workspace is in: 'libs' for a lib, anything else for an app. */
+  /** The directory the workspace is in: 'libs' for a lib, anything else for an app. */
   origin: string
 ): Record<string, unknown> {
   const fields =

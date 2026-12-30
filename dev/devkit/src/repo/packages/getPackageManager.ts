@@ -3,7 +3,7 @@ import type { PackageManager } from './PackageManager'
 import { findPackageManagerOfFolder } from '@bemoje/run/findPackageManagerOfFolder'
 
 /**
- * The package manager of the repo that a folder is in: by the field of a package.json that names it, then the lock
+ * The package manager of the repo that a directory is in: by the field of a package.json that names it, then the lock
  * file, else npm.
  */
 export function getPackageManager(

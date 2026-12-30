@@ -6,7 +6,7 @@ import { getWorkspaceExamplesDirpaths } from '../../../src/repo/workspaces/getWo
 import { it } from 'vitest'
 
 describe(getWorkspaceExamplesDirpaths.name, () => {
-  it('should give the examples folders that are there, as paths from the repo root', () => {
+  it('should give the examples directories that are there, as paths from the repo root', () => {
     expect(getWorkspaceExamplesDirpaths([findWorkspace('libs/fs')!])).toEqual(['libs/fs/examples'])
   })
 

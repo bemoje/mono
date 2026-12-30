@@ -11,7 +11,7 @@ import upath from 'upath'
 /**
  * `dk import-libs <filepath>`: inserts the import of each export of a lib that the file uses and does not have, and says
  * how many. A relative path is from where devkit was started, as yarn
- * says, else from the folder devkit is in.
+ * says, else from the directory devkit is in.
  *
  * @throws For a file outside the repo, or that a link leads out of it to: it is not written.
  */

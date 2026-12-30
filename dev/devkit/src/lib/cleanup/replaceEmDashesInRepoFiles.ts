@@ -46,7 +46,8 @@ export async function replaceEmDashesInRepoFiles({
   )
 }
 
-// The text of a file; undefined for a folder, a file gone since it was listed,
+// The text of a file; undefined for a directory, a file gone since it
+// was listed,
 // or one that is not UTF-8 text (decoding it would change more)
 async function readTextFile(filepath: string): Promise<string | undefined> {
   const stat = await unlessGone(fs.stat(filepath))

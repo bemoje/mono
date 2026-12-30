@@ -2,7 +2,7 @@ import type { Workspace } from './Workspace'
 import { normalizeWorkspacePath } from './normalizeWorkspacePath'
 import upath from 'upath'
 
-/** The workspace among `workspaces` that a file or folder is in (its own folder included): the one with the longest path. */
+/** The workspace among `workspaces` that a file or directory is in (its own directory included): the one with the longest path. */
 export function findInnermostWorkspace(fspath: string, workspaces: readonly Workspace[]): Workspace | undefined {
   const query = normalizeWorkspacePath(fspath)
   let found: Workspace | undefined

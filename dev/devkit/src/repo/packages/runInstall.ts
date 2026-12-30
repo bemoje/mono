@@ -5,7 +5,7 @@ import { getPackageManager } from './getPackageManager'
 import { pathOfCwdOption } from './pathOfCwdOption'
 
 /**
- * Installs what the package.json files of the repo ask for, by the package manager of the repo, in the folder it runs
+ * Installs what the package.json files of the repo ask for, by the package manager of the repo, in the directory it runs
  * in, started with the options given.
  *
  * @throws As a run of a package manager does: when the install fails, unless `reject: false`.

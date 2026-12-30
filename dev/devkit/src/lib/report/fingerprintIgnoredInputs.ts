@@ -6,7 +6,7 @@ import fs from 'fs-extra'
 import { globSync } from 'glob'
 import upath from 'upath'
 
-// The records of the finished builds, one folder a kind and a workspace, and
+// The records of the finished builds, one directory a kind and a workspace, and
 // the source of the playground
 const IGNORED_INPUTS = [`${repo.root.dist}/*/*/${BUILD_RECORD_FILE}`, `${PLAYGROUND_SRC}/**/*`]
 

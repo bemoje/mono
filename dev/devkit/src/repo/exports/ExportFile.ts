@@ -4,6 +4,6 @@ export interface ExportFile {
   name: string
   /** The file, a path from the repo root. */
   file: string
-  /** A value, from the folder of the source, or a type, from the folder of types in it. */
+  /** A value, from the directory of the source, or a type, from the directory of types in it. */
   kind: 'value' | 'type'
 }

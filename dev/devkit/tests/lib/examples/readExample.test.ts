@@ -34,7 +34,7 @@ function read(text: string, sources = ['src/a.ts', 'src/types/a.ts', 'src/b.ts',
 }
 
 describe(readExample.name, () => {
-  it('should say what the example shows, in src and in its types folder, and how a user imports it', async () => {
+  it('should say what the example shows, in src and in its types directory, and how a user imports it', async () => {
     const text = "import { a } from '../src/a'\na()"
     const example = { file: FILE, name: 'a', text, source: 'libs/x/src/a.ts', specifier: '@fix/x/a' }
     await expect(read(text)).resolves.toEqual(example)

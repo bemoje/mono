@@ -1,9 +1,9 @@
-import { braceOfFolders } from './braceOfFolders'
+import { braceOfDirectories } from './braceOfDirectories'
 
 /**
- * A glob of a tag with each placeholder (`<lib>`) made one glob of its folders, in braces.
+ * A glob of a tag with each placeholder (`<lib>`) made one glob of its directories, in braces.
  *
- * @returns Undefined when a placeholder is not known or has no folder.
+ * @returns Undefined when a placeholder is not known or has no directory.
  */
 export function expandTagGlob(
   glob: string,
@@ -19,7 +19,7 @@ export function expandTagGlob(
       return written
     }
     isEmpty ||= placeholders[name].length === 0
-    return braceOfFolders(placeholders[name])
+    return braceOfDirectories(placeholders[name])
   })
   return isEmpty ? undefined : expanded
 }

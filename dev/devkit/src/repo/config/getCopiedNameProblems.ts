@@ -22,7 +22,7 @@ type JsonConfig = {
 }
 
 // What the tools write, and nobody searches
-const GENERATED_FOLDERS = [repo.root.dist, repo.root.cache, repo.root.nodeModules]
+const GENERATED_DIRECTORIES = [repo.root.dist, repo.root.cache, repo.root.nodeModules]
 
 // A name that a file which cannot import the repo config writes, and what the
 // config says it is
@@ -32,7 +32,7 @@ type Copy = { file: string; key: string; written: unknown; said: string; isSame:
  * Where a file that cannot import the repo config writes a name of it otherwise, each a problem that
  * names the file, the key, what it writes and what the repo config says. The platform check fails on them. The files:
  *
- * - package.json: its list of workspaces is the folders of the kinds of workspace, its postinstall sets the folder of
+ * - package.json: its list of workspaces is the directories of the kinds of workspace, its postinstall sets the directory of
  *   the git hooks, and its work and dk scripts start the work app and devkit;
  * - the TypeScript config of the root: it extends the one with the paths, keeps its build info in the cache, and leaves
  *   out the builds, the playground and the temp files;
@@ -40,7 +40,7 @@ type Copy = { file: string; key: string; written: unknown; said: string; isSame:
  * - the TypeScript config of each workspace: it extends that of the root;
  * - .gitignore: it leaves out the builds, the cache, the installed packages, the secrets, and what is a git repo or a
  *   checkout of its own;
- * - the settings of VS Code: the search leaves out what tools write, no import is suggested from a path in a folder of
+ * - the settings of VS Code: the search leaves out what tools write, no import is suggested from a path in a directory of
  *   the root, and the schemas are of the config files;
  * - the config of Yarn: it loads the plugin;
  * - the constraints file of Yarn: it loads the rules, which are written in TypeScript.
@@ -72,8 +72,8 @@ export function getCopiedNameProblems(tags: Tags<string>): ConfigProblem[] {
 function copiesOfPackageJson(): Copy[] {
   const file = repo.root.packageJson
   const { workspaces: written, scripts = {} } = readJson(file)
-  const said = Object.values(repo.kinds).map((folder) => {
-    return `${folder}/*`
+  const said = Object.values(repo.kinds).map((directory) => {
+    return `${directory}/*`
   })
   const isSame =
     Array.isArray(written) &&
@@ -166,8 +166,8 @@ function copiesOfWorkspaceTsconfigs(): Copy[] {
 
 function copiesOfGitignore(tags: Tags<string>): Copy[] {
   const file = repo.root.gitignore
-  const folders = [
-    ...GENERATED_FOLDERS,
+  const directories = [
+    ...GENERATED_DIRECTORIES,
     `${repo.kinds.lib}/any/${repo.workspace.build}`,
     repo.root.exampleRuns,
     repo.root.works,
@@ -184,8 +184,8 @@ function copiesOfGitignore(tags: Tags<string>): Copy[] {
     }
   }
   return [
-    ...folders.map((folder) => {
-      return copyOf(folder, `${folder}/any`)
+    ...directories.map((directory) => {
+      return copyOf(directory, `${directory}/any`)
     }),
     copyOf(repo.root.env, repo.root.env),
   ]
@@ -219,10 +219,10 @@ function copiesOfVscodeSettings(): Copy[] {
 }
 
 function copiesOfSearchExclude(search: Record<string, unknown>): Copy[] {
-  const folders = [...GENERATED_FOLDERS, repo.root.yarnFolder, repo.root.worktrees]
+  const directories = [...GENERATED_DIRECTORIES, repo.root.yarnDirectory, repo.root.worktrees]
   const globs = [
-    ...folders.map((folder) => {
-      return `${folder}/`
+    ...directories.map((directory) => {
+      return `${directory}/`
     }),
     repo.root.lockfile,
     `**/${repo.workspace.changelog}`,

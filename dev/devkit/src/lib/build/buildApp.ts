@@ -28,15 +28,15 @@ import upath from 'upath'
 import { withBuildTsconfig } from './withBuildTsconfig'
 
 /**
- * Builds an app into its dist folder: one CommonJS bundle of its main file, its source map, the file that the bin of
+ * Builds an app into its dist directory: one CommonJS bundle of its main file, its source map, the file that the bin of
  * the package points to, and the package.json that is published, which publishes every file it wrote. Then checks what
  * it built. A build that passed is
- * moved to the app's folder among the finished builds, which is what the publish command publishes. One that failed
- * stays in the app's dist folder, to be looked at.
+ * moved to the app's directory among the finished builds, which is what the publish command publishes. One that failed
+ * stays in the app's dist directory, to be looked at.
  *
  * How it is built is read from the settings for devkit in the app's package.json: whether its dependencies are bundled,
  * which stay external, which are imported only where they happen to be installed, which files are published as they
- * are, and which names the bin has beside that of the folder. Whatever it says, the workspaces of this repo are always
+ * are, and which names the bin has beside that of the directory. Whatever it says, the workspaces of this repo are always
  * bundled: an app carries everything of the repo that it uses in its one file. The build fails if the bundle still
  * imports one, or imports a package that the published package.json does not list.
  *

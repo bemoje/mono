@@ -12,8 +12,8 @@ export async function getNpmPackageVersions(packageName: string): Promise<string
   }
   let result
   try {
-    // --workspaces=false: run in the folder of a workspace, npm would take the
-    // command to be about that workspace, and warn
+    // --workspaces=false: run in the directory of a workspace, npm would
+    // take the command to be about that workspace, and warn
     result = await runNpm(['view', packageName, 'versions', '--json', '--workspaces=false'], { reject: false })
   } catch (error) {
     throw fail(String(error), error)

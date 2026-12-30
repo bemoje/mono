@@ -7,8 +7,8 @@ import { globSync } from 'glob'
 import upath from 'upath'
 
 /**
- * The empty files (0 bytes) in the folders of the workspaces, as paths from the repo root, sorted. What is installed
- * or built is left out: node_modules and dist. So is a folder that is a git repo of its own, and what a
+ * The empty files (0 bytes) in the directories of the workspaces, as paths from the repo root, sorted. What is installed
+ * or built is left out: node_modules and dist. So is a directory that is a git repo of its own, and what a
  * link leads to.
  */
 export function getEmptyWorkspaceFiles(): string[] {

@@ -34,7 +34,7 @@ describe(readLintCache.name, () => {
     expect(readLintCache()).toEqual({ stamps: CACHE.stamps })
   })
 
-  it('should give an empty cache when the file cannot be read: not there, a folder, or no JSON', () => {
+  it('should give an empty cache when the file cannot be read: not there, a directory, or no JSON', () => {
     for (const code of ['ENOENT', 'EISDIR', 'EACCES']) {
       vi.mocked(fs.readJsonSync).mockImplementationOnce(() => {
         throw Object.assign(new Error(code), { code })

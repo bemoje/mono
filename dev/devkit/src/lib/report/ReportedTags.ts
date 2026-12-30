@@ -4,6 +4,6 @@ import type { ReportedTag } from './ReportedTag'
 export interface ReportedTags {
   /** Those of the repo config first. */
   tags: ReportedTag[]
-  /** Each placeholder with the folders it stands for. */
+  /** Each placeholder with the directories it stands for. */
   placeholders: Readonly<Record<string, readonly string[]>>
 }

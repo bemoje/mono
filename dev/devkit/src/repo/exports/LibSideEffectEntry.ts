@@ -3,7 +3,7 @@ export interface LibSideEffectEntry {
   /** The name of its file, and of its subpath: `<lib>/<name>`. */
   name: string
   /**
-   * Its source file, as the list of files with side effects in the lib's package.json names it: from the folder of the
+   * Its source file, as the list of files with side effects in the lib's package.json names it: from the directory of the
    * lib, with a dot and a slash in front.
    */
   source: string

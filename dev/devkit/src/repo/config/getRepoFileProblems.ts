@@ -15,7 +15,7 @@ const TEMP = 'temp'
  * What is wrong with the files of a repo by its tags, each a problem that the platform check fails on:
  *
  * - a file that git holds and that is tagged as temporary: a temp file can be deleted at any time, and is never in git;
- * - a glob of a place (with no `**` folder in front, which is of a name anywhere) that takes no file git holds or does
+ * - a glob of a place (with no `**` directory in front, which is of a name anywhere) that takes no file git holds or does
  *   not ignore: the place was moved or is gone.
  */
 export function getRepoFileProblems(

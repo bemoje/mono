@@ -6,7 +6,7 @@ import type { RunContextOf } from '@bemoje/cli/RunContextOf'
 import { Workspace } from '../repo/workspaces/Workspace'
 import { deleteEmptyWorkspaceFiles } from '../lib/cleanup/deleteEmptyWorkspaceFiles'
 import { getUntestedTypes } from '../lib/cleanup/getUntestedTypes'
-import { removeLeftoverWorktreeFolders } from '../lib/cleanup/removeLeftoverWorktreeFolders'
+import { removeLeftoverWorktreeDirectories } from '../lib/cleanup/removeLeftoverWorktreeDirectories'
 import { removeStaleGateLogs } from '../lib/cleanup/removeStaleGateLogs'
 import { replaceEmDashesInRepoFiles } from '../lib/cleanup/replaceEmDashesInRepoFiles'
 import { writeLibIndexFiles } from '../lib/cleanup/writeLibIndexFiles'
@@ -18,7 +18,7 @@ const LIB_EXPORTS_RULE =
 const TYPES_LIB = `${repo.kinds.lib}/types`
 
 /**
- * Runs repo cleanup and quick fixes, in this order: deletes the empty files of the workspaces, removes the folders that
+ * Runs repo cleanup and quick fixes, in this order: deletes the empty files of the workspaces, removes the directories that
  * removed worktrees left behind, removes the old gate logs of closed works and tasks, replaces the em dash with a
  * hyphen in the files of the repo, and writes the index files of the libs, so that an index never exports a file that
  * was deleted before it. It names each file it changes.
@@ -37,7 +37,7 @@ export async function cleanupAction({ logger }: RunContextOf<DevkitCommands['cle
       logger.log(path, '(not deleted)', error)
     }
   }
-  await removeLeftoverWorktreeFolders(logRemoval)
+  await removeLeftoverWorktreeDirectories(logRemoval)
   await removeStaleGateLogs(logRemoval)
   await replaceEmDashesInRepoFiles({
     onEdited: (file) => {

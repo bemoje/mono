@@ -14,6 +14,6 @@ export interface BuildRecord {
    * is among the finished builds.
    */
   save(commitBeforeBuild: string | undefined): void
-  /** The folders and files the build reads, as paths from the repo root. */
+  /** The directories and files the build reads, as paths from the repo root. */
   inputs(): string[]
 }

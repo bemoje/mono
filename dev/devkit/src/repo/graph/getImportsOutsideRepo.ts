@@ -7,7 +7,7 @@ const ABOVE_ROOT = '../'
 
 /**
  * The imports that lead to no file of the repo: to one above its root, or to none. TypeScript, node and vitest look for
- * a package in every folder above a file, so in a git worktree inside the main checkout they find there what the
+ * a package in every directory above a file, so in a git worktree inside the main checkout they find there what the
  * worktree no longer has: a lib, or a subpath of one. The playground and the temp files are left out, as the typecheck
  * leaves them out.
  */

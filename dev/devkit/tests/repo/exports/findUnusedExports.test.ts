@@ -35,7 +35,7 @@ describe(findUnusedExports.name, () => {
   ]
   const isTagged = (file: string, tag: string): boolean => {
     return {
-      testsFolder: /^(libs|apps)\/[^/]+\/tests\//.test(file),
+      testsDirectory: /^(libs|apps)\/[^/]+\/tests\//.test(file),
       example: /\.example\./.test(file) || file.includes('/examples/'),
       temp: /\.temp\./.test(file),
       codeConfig: /\.config\./.test(file),

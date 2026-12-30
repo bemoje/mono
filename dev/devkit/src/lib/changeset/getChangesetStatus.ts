@@ -36,7 +36,8 @@ const ORDER: ChangesetVerdict[] = [
   'ok: seen',
 ]
 const EMPTY_TREE = '4b825dc642cb6eb9a060e54bf8d69288fbee4904'
-// What a build reads of a workspace's folder besides its source and manifest.
+// What a build reads of a workspace's directory besides its source
+// and manifest.
 // An app's build settings can name more files, which are published as they are.
 const BUILD_FILES = [repo.workspace.readme, repo.workspace.tsconfig, repo.workspace.tsupConfig]
 // The fields of the root package.json that the builds read. The node range of
@@ -48,7 +49,7 @@ const SHARED_ROOT_FIELDS = ['dependencies', 'devDependencies', 'repository', 'au
  * something unreleased and whether a changeset or a version bumped by hand accounts for it.
  *
  * Unreleased is what its build reads and that differs from the commit of its last release (a commit that added it or
- * lowered its version is none), or all of it when it was never released: the files of its source folder that are
+ * lowered its version is none), or all of it when it was never released: the files of its source directory that are
  * published (not temp files), the example files of a lib, which its build writes into its declaration,
  * its readme, compiler and bundler configs, the files its build settings publish as they are, the fields of its
  * package.json that reach the published one (the version apart) and its build settings. And of an app, of every lib it

@@ -50,7 +50,7 @@ describe(findStrayLibImports.name, () => {
     "export type X = import('../../b/src/secret').Secret",
     "export const x = import('../../b/src/secret')",
   ])('should find a path out of the lib: %s', (code) => {
-    expect(find(code)).toEqual([expect.stringContaining(`which is ${SECRET}: outside the folder of the lib`)])
+    expect(find(code)).toEqual([expect.stringContaining(`which is ${SECRET}: outside the directory of the lib`)])
   })
 
   it('should find a link out of the lib, however deep, by the file that imports it', () => {

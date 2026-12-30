@@ -69,7 +69,7 @@ describe(createIsNamedByPath.name, () => {
     expect(isNamed('src/b.ts')).toBe(true)
   })
 
-  it('should take a file under a folder that files names, or that a glob of files matches', () => {
+  it('should take a file under a directory that files names, or that a glob of files matches', () => {
     const isNamed = isNamedBy({ files: ['./data/', 'src/*.ts', 'man*'] })
     for (const file of ['data/a.ts', 'data/deep/b.ts', 'src/a.ts', 'manual/c.ts']) {
       expect(isNamed(file)).toBe(true)

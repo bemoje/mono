@@ -31,8 +31,9 @@ export async function getImportedPackageNames(
       // A declaration file imports types only, and those count
       tsPreCompilationDeps: true,
       doNotFollow: { path: [`${repo.root.nodeModules}/`] },
-      // A package that node_modules links to a folder outside it (a workspace,
-      // as yarn installs it) is in node_modules too: it is not followed
+      // A package that node_modules links to a directory outside it (a
+      // workspace, as yarn installs it) is in node_modules too: it is not
+      // followed
       preserveSymlinks: true,
       enhancedResolveOptions: enhancedResolveOptionsFor('node'),
     },

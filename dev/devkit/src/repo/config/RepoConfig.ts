@@ -14,7 +14,7 @@ import type { TagQuery } from '@bemoje/tags/TagQuery'
 export type RepoConfig<Tag extends string = string> = {
   /**
    * What each file of the repo is, as tags: a glob, or a list of globs read in order as .gitignore is. A file has every
-   * tag that takes it. In a glob, `<workspace>` stands for the folders of the workspaces, and `<lib>`, `<app>` and
+   * tag that takes it. In a glob, `<workspace>` stands for the directories of the workspaces, and `<lib>`, `<app>` and
    * `<dev>` for those of that kind.
    */
   readonly tags: { readonly [Name in Tag]: string | readonly string[] }

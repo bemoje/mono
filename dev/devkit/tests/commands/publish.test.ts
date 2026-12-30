@@ -77,7 +77,7 @@ async function publish(selected: Workspace[], pendingBumps: object[] = [], dryRu
   )
 }
 
-const publishedFolders = () => {
+const publishedDirectories = () => {
   return vi.mocked(runProgram).mock.calls.map(([, , options]) => {
     return options?.cwd
   })
@@ -138,7 +138,7 @@ describe(publishAction.name, () => {
     const a = workspace('a')
     const b = workspace('b', { dependencies: { '@fix/a': 'workspace:^' } })
     await publish([b, a])
-    expect(publishedFolders()).toEqual(['/repo/.dist/libs/a', '/repo/.dist/libs/b'])
+    expect(publishedDirectories()).toEqual(['/repo/.dist/libs/a', '/repo/.dist/libs/b'])
     expect(process.exitCode).toBeUndefined()
   })
 
@@ -147,7 +147,7 @@ describe(publishAction.name, () => {
     const a = workspace('a')
     const b = workspace('b', { dependencies: { '@fix/a': 'workspace:^' } })
     await publish([a, b])
-    expect(publishedFolders()).toEqual(['/repo/.dist/libs/a'])
+    expect(publishedDirectories()).toEqual(['/repo/.dist/libs/a'])
     expect(process.exitCode).toBe(1)
   })
 
@@ -199,7 +199,7 @@ describe(publishAction.name, () => {
       const a = workspace('a')
       const b = workspace('b', { dependencies: { '@fix/a': 'workspace:^' } })
       await publish([a, b])
-      expect(publishedFolders()).toEqual(['/repo/.dist/libs/a'])
+      expect(publishedDirectories()).toEqual(['/repo/.dist/libs/a'])
       expect(printed()).toContain('not started')
       expect(printed()).toContain('@fix/b')
     })

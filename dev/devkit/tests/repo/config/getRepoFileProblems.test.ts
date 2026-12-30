@@ -43,13 +43,13 @@ describe(getRepoFileProblems.name, () => {
     ).toEqual(['tags.path', 'tags.wildcard', 'tags.placeholder', 'tags.excluded'])
   })
 
-  it('should find nothing for a place with a file, also one git does not hold yet, a name anywhere, or a placeholder with no folder', () => {
+  it('should find nothing for a place with a file, also one git does not hold yet, a name anywhere, or a placeholder with no directory', () => {
     expect(
       keysOfProblems({
         path: 'a.config.ts',
         places: ['<lib>/src/**', '!<lib>/src/index.ts', '<lib>/tests/**'],
         anywhere: ['**/*.gone', '!**/*.gone'],
-        noFolder: '<app>/src/**',
+        noDirectory: '<app>/src/**',
       })
     ).toEqual([])
   })

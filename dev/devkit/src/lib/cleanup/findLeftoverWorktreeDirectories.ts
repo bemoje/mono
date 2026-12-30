@@ -1,12 +1,12 @@
 import upath from 'upath'
 
 /**
- * The folders that a removed worktree left behind: fewer than two entries, and either not a worktree of git or one that
- * git lists as prunable. A worktree being made has the folder before its files, so a live one is never among them.
+ * The directories that a removed worktree left behind: fewer than two entries, and either not a worktree of git or one that
+ * git lists as prunable. A worktree being made has the directory before its files, so a live one is never among them.
  */
-export function findLeftoverWorktreeFolders(
-  /** The folders of the worktrees, each with the number of its entries. */
-  folders: readonly { path: string; entryCount: number }[],
+export function findLeftoverWorktreeDirectories(
+  /** The directories of the worktrees, each with the number of its entries. */
+  directories: readonly { path: string; entryCount: number }[],
   /** The output of `git worktree list --porcelain`. */
   porcelain: string
 ): string[] {
@@ -25,12 +25,12 @@ export function findLeftoverWorktreeFolders(
       live.add(normalized(worktree.slice('worktree '.length)))
     }
   }
-  return folders
-    .filter((folder) => {
-      return folder.entryCount < 2 && !live.has(normalized(folder.path))
+  return directories
+    .filter((directory) => {
+      return directory.entryCount < 2 && !live.has(normalized(directory.path))
     })
-    .map((folder) => {
-      return folder.path
+    .map((directory) => {
+      return directory.path
     })
 }
 

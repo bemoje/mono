@@ -43,7 +43,7 @@ describe(readChangesets.name, () => {
     ).toEqual(['patch', 'minor', 'major'])
   })
 
-  it('should skip the README of the changesets folder', () => {
+  it('should skip the README of the changesets directory', () => {
     const changesets = changesetsOf({ 'README.md': `---\n"a": patch\n---\n`, 'one.md': `---\n"b": patch\n---\n` })
     expect([...changesets.keys()]).toEqual(['b'])
   })

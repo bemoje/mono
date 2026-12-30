@@ -33,12 +33,12 @@ import { withBuildTsconfig } from './withBuildTsconfig'
 import { writeExamplesIntoDeclarations } from './writeExamplesIntoDeclarations'
 
 /**
- * Builds a lib into its dist folder with tsup: the code in the folder lib of it, as ESM only, a file of each entry with a
+ * Builds a lib into its dist directory with tsup: the code in the directory lib of it, as ESM only, a file of each entry with a
  * declaration file, which holds the examples, and a source map, the package.json that is published, and the README.
  * Then checks what it built: how much code an import of one name takes, publint and attw (as a package that is ESM
  * only) on the packed package, and that each entry loads by import and the index by require() from CommonJS. A build
- * that passed is moved to the lib's folder among the finished builds, which is what the publish command publishes. One
- * that failed stays in the lib's dist folder, to be looked at.
+ * that passed is moved to the lib's directory among the finished builds, which is what the publish command publishes. One
+ * that failed stays in the lib's dist directory, to be looked at.
  *
  * A build is skipped when the lib is private, when its finished build is of the files as they are now, and in CI
  * when its version is already on npm. Forced, it builds anyway, but not a lib that is private.
@@ -228,7 +228,7 @@ export async function buildLib(
     const { failed, stdout } = await runProgram(process.execPath, args, {
       cwd: wsDirpath,
       // The source of the libs is read with the settings of the repo
-      // (decorators), not only of this lib's folder
+      // (decorators), not only of this lib's directory
       env: { TSX_TSCONFIG_PATH: upath.join(getRepoRootDirpath(), repo.root.tsconfig) },
       reject: false,
       // What it writes to stdout is the answer, not something to print
@@ -247,7 +247,7 @@ export async function buildLib(
   return await finishBuild(workspace, buildRecord, cleared.commitBeforeBuild, log)
 }
 
-// What the build would read outside the lib's folder: its README and entries
+// What the build would read outside the lib's directory: its README and entries
 // first, then what they import
 function findWhatLeadsOut(workspace: Workspace, entries: readonly LibEntry[]): string[] {
   const sources = entries.map(({ source }) => {

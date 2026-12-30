@@ -33,7 +33,7 @@ beforeEach(() => {
 })
 
 describe(createVitestGuardPlugin.name, () => {
-  it('should fail a run with coverage whose folder is a link or behind one, naming the link', () => {
+  it('should fail a run with coverage whose directory is a link or behind one, naming the link', () => {
     for (const link of ['/repo/.dist', '/repo/.dist/coverage']) {
       linkAt(link)
       expect(() => {

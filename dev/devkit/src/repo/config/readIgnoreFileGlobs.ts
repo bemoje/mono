@@ -9,8 +9,9 @@ import upath from 'upath'
  * takes a list of globs to leave out. Its lines are read as ESLint reads those of an ignore file (trimmed, without
  * blank lines and comments), and each is turned into a glob by the converter ESLint uses for them,
  * which puts `**\/` in front exactly where the ignore file means any depth: a
- * pattern means the same here as to ESLint. A folder pattern (one that ends in a slash) names what is in it; a pattern
- * that may name a file or a folder names both (`*.temp.*` and `*.temp.*\/**`).
+ * pattern means the same here as to ESLint. A directory pattern (one that ends in a slash) names what is in it; a pattern
+ * that may name a file or a directory names both (`*.temp.*` and
+ * `*.temp.*\/**`).
  *
  * A list of globs to leave out cannot take anything back, so a pattern with a leading `!` is folded into the pattern
  * before it that it takes one name back from: `.env.*` then `!.env.yarn` is `**\/.env.!(yarn)`. Empty when there is

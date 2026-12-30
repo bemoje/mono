@@ -2,7 +2,7 @@ import repo from '../../../../../repo.config.ts'
 import type { BundledWorkspace } from './BundledWorkspace'
 import type { Metafile } from 'esbuild'
 import fs from 'fs-extra'
-import { isOutsideFolder } from '../../repo/files/isOutsideFolder'
+import { isOutsideDirectory } from '../../repo/files/isOutsideDirectory'
 import upath from 'upath'
 
 // What stands in front of the path of a file that a plugin of the bundler
@@ -12,7 +12,7 @@ const PACKAGES = repo.root.nodeModules
 
 /**
  * The imports by which a bundle took in a file that it may not hold, a line each. It may hold the files of its
- * workspace's folder, those of another workspace that is imported by its package name, and installed packages. A file
+ * workspace's directory, those of another workspace that is imported by its package name, and installed packages. A file
  * is where its real path is, whatever link led to it.
  */
 export function findStrayImports(
@@ -49,10 +49,10 @@ export function findStrayImports(
   })
   return [
     ...strays.map(({ importer, path, specifier }) => {
-      return `${importer} imports "${specifier}", which is ${fileOf(path)}: not in its workspace's folder, not a package, and not a workspace imported by its name.`
+      return `${importer} imports "${specifier}", which is ${fileOf(path)}: not in its workspace's directory, not a package, and not a workspace imported by its name.`
     }),
     ...strayEntries.map((input) => {
-      return `${fileOf(input)} is bundled, and is in no workspace's folder and no package.`
+      return `${fileOf(input)} is bundled, and is in no workspace's directory and no package.`
     }),
   ]
 }
@@ -75,15 +75,15 @@ function realPathOf(path: string): string {
 function createOwnerOf(
   workspaces: readonly BundledWorkspace[]
 ): (file: string) => BundledWorkspace | typeof PACKAGES | undefined {
-  const folders = workspaces.map((workspace) => {
-    return { workspace, folder: realPathOf(workspace.dirpath) }
+  const directories = workspaces.map((workspace) => {
+    return { workspace, directory: realPathOf(workspace.dirpath) }
   })
   return (file) => {
     if (file.split('/').includes(PACKAGES)) {
       return PACKAGES
     }
-    return folders.find(({ folder }) => {
-      return !isOutsideFolder(upath.relative(folder, file))
+    return directories.find(({ directory }) => {
+      return !isOutsideDirectory(upath.relative(directory, file))
     })?.workspace
   }
 }
