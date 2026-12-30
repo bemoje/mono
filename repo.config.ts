@@ -21,6 +21,7 @@ const workspace = {
   readme: 'README.md',
   tsconfig: 'tsconfig.json',
   tsupConfig: 'tsup.config.ts',
+  changelog: 'CHANGELOG.md',
   src: 'src',
   /** Beside src: every test of the workspace, and what only tests use. */
   tests: 'tests',
@@ -66,13 +67,25 @@ const root = {
   /** The plugin of yarn, which stops an install through a link. */
   yarnPlugin: 'yarn.plugin.ts',
   lockfile: 'yarn.lock',
+  /** What yarn keeps beside the installed packages, as its patches. */
+  yarnFolder: '.yarn',
+  vscodeSettings: '.vscode/settings.json',
   /** The gates, one bash script each: `yarn precommit`, `yarn prepush` and `yarn prepublish` run them. */
   scripts: 'scripts',
   /** The secrets of this machine, as the npm token: never in git. */
   env: '.env',
   nodeModules: NODE_MODULES,
+  /** What yarn writes of what it installed. */
+  installState: `${NODE_MODULES}/.yarn-state.yml`,
   changesets: '.changeset',
   playground: `${kinds.dev}/playground`,
+  /** The entry of the work app, which devkit starts. */
+  workApp: `${kinds.dev}/work/${workspace.src}/${workspace.entry.dev}`,
+  /** The papers and the database of the work app: a git repo of its own. */
+  works: '.work',
+  worktrees: '.claude/worktrees',
+  /** Where the examples run, each as a program. */
+  exampleRuns: '.temp/run-examples',
   /** The finished builds, one folder a workspace. */
   dist: DIST,
   coverage: `${DIST}/coverage`,

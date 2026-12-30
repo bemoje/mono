@@ -119,7 +119,7 @@ export const cli = new Command('devkit')
 
   .addCommand('bu | backup', (cmd) => {
     return cmd
-      .setSummary("Commit and push the playground's source and .work/, git repos of their own.")
+      .setSummary(`Commit and push the playground's source and ${repo.root.works}/, git repos of their own.`)
       .setDescription(
         `The pre-push hook of ${repo.root.githooks}/ runs it. It never fails: what keeps the backup from being made is a warning.`
       )
@@ -795,7 +795,7 @@ export const cli = new Command('devkit')
       })
       .addCommand('v | version', (sub) => {
         return sub
-          .setSummary('5. Apply them: bump versions, write CHANGELOG.md, delete the changesets.')
+          .setSummary(`5. Apply them: bump versions, write ${repo.workspace.changelog}, delete the changesets.`)
           .setDescription('Refuses on a DOUBLE BUMP or a private or unknown workspace in a changeset.')
           .setAction(
             async (ctx): Promise<void> => {

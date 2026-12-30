@@ -5,8 +5,8 @@
  * the root package.json. Whether git holds a file is no tag: it is a list of files.
  */
 export const RepoProvidedTag = {
-  ignored: 'what git ignores, as the root says it',
-  workspace: 'in a workspace: in a folder that the `workspaces` of the root package name',
+  ignored: 'left out by the ignore file of git in the root',
+  workspace: 'in a workspace: in a folder that the `workspaces` of the root manifest name',
   lib: 'in a lib (`<lib>`)',
   app: 'in an app (`<app>`)',
   dev: 'in a dev workspace (`<dev>`): run from its source, never built or published',

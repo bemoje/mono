@@ -49,11 +49,10 @@ export default {
   // pattern that matches it: what it needs of them is repeated.
   workspaces: {
     '.': {
-      // The typecheck of devkit starts vue-tsc when the repo's config says so,
-      // and `dk build` starts publint and attw (the bin of
-      // @arethetypeswrong/cli) from node_modules: nothing imports them and no
-      // script names them.
-      ignoreDependencies: ['vue-tsc', 'publint', '@arethetypeswrong/cli'],
+      // The typecheck of devkit starts the checker, and `dk build` starts
+      // publint and attw (the bin of @arethetypeswrong/cli) from node_modules:
+      // nothing imports them and no script names them.
+      ignoreDependencies: [repo.tools.typescript.checker, 'publint', '@arethetypeswrong/cli'],
     },
 
     [`${repo.kinds.app}/*`]: {

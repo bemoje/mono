@@ -5,7 +5,6 @@ import fs from 'fs-extra'
 import { findCommand } from '@bemoje/cli/findCommand'
 import { getRepoRootDirpath } from '../src/repo/workspaces/getRepoRootDirpath'
 import { it } from 'vitest'
-import repo from '../../../repo.config.ts'
 import { spawnSync } from 'node:child_process'
 import upath from 'upath'
 
@@ -87,7 +86,7 @@ describe('the gates of scripts/', () => {
 
   it('should be run by the script of the same name in package.json, through yarn work gate', () => {
     for (const gate of GATES) {
-      expect(scripts[gate]).toBe(`yarn work gate --scripts ${repo.root.scripts} ${gate}`)
+      expect(scripts[gate]).toBe(`yarn work gate ${gate}`)
     }
     expect(scripts.work).toBe('node --import tsx dev/work/src/main.ts')
   })

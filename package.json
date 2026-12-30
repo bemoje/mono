@@ -17,9 +17,9 @@
     "work": "node --import tsx dev/work/src/main.ts",
     "vitest": "node dev/devkit/src/vitest.ts",
     "bfind": "yarn ts apps/bfind/src/main.ts",
-    "precommit": "yarn work gate --scripts scripts precommit",
-    "prepush": "yarn work gate --scripts scripts prepush",
-    "prepublish": "yarn work gate --scripts scripts prepublish",
+    "precommit": "yarn work gate precommit",
+    "prepush": "yarn work gate prepush",
+    "prepublish": "yarn work gate prepublish",
     "gateLog": "yarn work gate-log",
     "startWorkApp": "yarn dk start-work-app",
     "postinstall": "git --git-dir=.git config core.hooksPath .githooks || true"

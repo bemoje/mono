@@ -1,6 +1,7 @@
 import type { ConfigProblem } from './ConfigProblem'
 import type { Tags } from '@bemoje/tags/Tags'
 import fs from 'fs-extra'
+import { PLAYGROUND_SRC } from '../workspaces/PLAYGROUND_SRC'
 import { getRepoRootDirpath } from '../workspaces/getRepoRootDirpath'
 import { getWorkspaces } from '../workspaces/getWorkspaces'
 import { isTagged } from '@bemoje/tags/isTagged'
@@ -16,12 +17,9 @@ type JsonConfig = {
   'exclude'?: unknown
   'search.exclude'?: Record<string, unknown>
   'js/ts.preferences.autoImportSpecifierExcludeRegexes'?: unknown
+  'json.schemas'?: { fileMatch?: unknown }[]
   'compilerOptions'?: { tsBuildInfoFile?: unknown; paths?: Record<string, unknown> }
 }
-
-const VSCODE_SETTINGS = '.vscode/settings.json'
-
-const GATES = ['precommit', 'prepush', 'prepublish']
 
 // What the tools write, and nobody searches
 const GENERATED_FOLDERS = [repo.root.dist, repo.root.cache, repo.root.nodeModules]
@@ -35,14 +33,16 @@ type Copy = { file: string; key: string; written: unknown; said: string; isSame:
  * names the file, the key, what it writes and what the repo config says. The platform check fails on them. The files:
  *
  * - package.json: its list of workspaces is the folders of the kinds of workspace, its postinstall sets the folder of
- *   the git hooks, and each gate is handed the folder of the scripts;
+ *   the git hooks, and its work script starts the work app;
  * - the TypeScript config of the root: it extends the one with the paths, keeps its build info in the cache, and leaves
- *   out the builds;
+ *   out the builds, the playground and the temp files;
  * - the TypeScript config with the paths: the path of each lib is its entry file;
  * - the TypeScript config of each workspace: it extends that of the root;
- * - .gitignore: it leaves out the builds, the cache, the installed packages and the secrets;
- * - the settings of VS Code: the search leaves out the builds, the cache and the installed packages, and no import is
- *   suggested from a path in a folder of the root;
+ * - .gitignore: it leaves out the builds, the cache, the installed packages, the secrets, and what is a git repo or a
+ *   checkout of its own;
+ * - the settings of VS Code: the search leaves out what tools write, no import is suggested from a path in a folder of
+ *   the root, and the schemas are of the config files;
+ * - the config of Yarn: it loads the plugin;
  * - the constraints file of Yarn: it loads the rules, which are written in TypeScript.
  */
 export function getCopiedNameProblems(tags: Tags<string>): ConfigProblem[] {
@@ -52,6 +52,7 @@ export function getCopiedNameProblems(tags: Tags<string>): ConfigProblem[] {
     ...copiesOfTsconfigPaths(),
     ...copiesOfWorkspaceTsconfigs(),
     ...copiesOfGitignore(tags),
+    ...copiesOfYarnrc(),
     ...copiesOfYarnConfigLoader(),
     ...copiesOfVscodeSettings(),
   ]
@@ -83,9 +84,7 @@ function copiesOfPackageJson(): Copy[] {
   return [
     { file, key: 'workspaces', written, said: `${JSON.stringify(said)} (kinds)`, isSame },
     copyOfScript('postinstall', scripts.postinstall, `core.hooksPath ${repo.root.githooks}`),
-    ...GATES.map((gate) => {
-      return copyOfScript(gate, scripts[gate], `--scripts ${repo.root.scripts} ${gate}`)
-    }),
+    copyOfScript('work', scripts.work, repo.root.workApp),
   ]
 }
 
@@ -101,7 +100,12 @@ function copiesOfTsconfig(): Copy[] {
   const extended = `./${repo.root.tsconfigPaths}`
   const buildInfo = json.compilerOptions?.tsBuildInfoFile
   const exclude: unknown[] = Array.isArray(json.exclude) ? json.exclude : []
-  const builds = [`**/${repo.workspace.build}/`, `**/${repo.root.dist}/`]
+  const leftOut = [
+    `**/${repo.workspace.build}/`,
+    `**/${repo.root.dist}/`,
+    `**/${repo.root.playground}/`,
+    repo.tags.temp,
+  ]
   return [
     { file, key: 'extends', written: json.extends, said: extended, isSame: json.extends === extended },
     {
@@ -111,12 +115,12 @@ function copiesOfTsconfig(): Copy[] {
       said: `a file in ${repo.root.caches.tsc}`,
       isSame: typeof buildInfo === 'string' && buildInfo.startsWith(`${repo.root.caches.tsc}/`),
     },
-    ...builds.map((glob) => {
+    ...leftOut.map((glob) => {
       return {
         file,
         key: 'exclude',
         written: exclude,
-        said: `the builds, ${glob}`,
+        said: `that it has ${glob}`,
         isSame: exclude.includes(glob),
       }
     }),
@@ -161,7 +165,14 @@ function copiesOfWorkspaceTsconfigs(): Copy[] {
 
 function copiesOfGitignore(tags: Tags<string>): Copy[] {
   const file = repo.root.gitignore
-  const folders = [...GENERATED_FOLDERS, `${repo.kinds.lib}/any/${repo.workspace.build}`]
+  const folders = [
+    ...GENERATED_FOLDERS,
+    `${repo.kinds.lib}/any/${repo.workspace.build}`,
+    repo.root.exampleRuns,
+    repo.root.works,
+    repo.root.worktrees,
+    PLAYGROUND_SRC,
+  ]
   const copyOf = (key: string, path: string): Copy => {
     return {
       file,
@@ -179,9 +190,18 @@ function copiesOfGitignore(tags: Tags<string>): Copy[] {
   ]
 }
 
+function copiesOfYarnrc(): Copy[] {
+  const file = repo.root.yarnrc
+  const written = Array.from(readText(file).matchAll(/^\s*- path: (\S+)\s*$/gm), ([, path]) => {
+    return path
+  })
+  const said = `./${repo.root.yarnPlugin}`
+  return [{ file, key: 'plugins', written, said, isSame: written.includes(said) }]
+}
+
 function copiesOfYarnConfigLoader(): Copy[] {
   const file = repo.root.yarnConfigLoader
-  const written = fs.readFileSync(upath.join(getRepoRootDirpath(), file), 'utf8')
+  const written = readText(file)
   const said = `require('./${repo.root.yarnConfig}')`
   return [
     { file, key: 'require', written: written.trim().split('\n').at(-1), said, isSame: written.includes(said) },
@@ -189,30 +209,63 @@ function copiesOfYarnConfigLoader(): Copy[] {
 }
 
 function copiesOfVscodeSettings(): Copy[] {
-  const file = VSCODE_SETTINGS
-  const settings = readJson(file)
-  const search = settings['search.exclude'] ?? {}
-  const importPatterns = settings['js/ts.preferences.autoImportSpecifierExcludeRegexes']
-  const folders = `^(${[...Object.values(repo.kinds), repo.root.nodeModules].join('|')})/`
+  const settings = readJson(repo.root.vscodeSettings)
   return [
-    ...GENERATED_FOLDERS.map((folder) => {
-      const written = search[`${folder}/`]
-      return {
-        file,
-        key: `search.exclude.${folder}/`,
-        written,
-        said: 'that it is generated: true',
-        isSame: written === true,
-      }
-    }),
-    {
-      file,
-      key: 'js/ts.preferences.autoImportSpecifierExcludeRegexes',
-      written: importPatterns,
-      said: `${folders} (kinds)`,
-      isSame: Array.isArray(importPatterns) && importPatterns.includes(folders),
-    },
+    ...copiesOfSearchExclude(settings['search.exclude'] ?? {}),
+    copyOfImportPattern(settings['js/ts.preferences.autoImportSpecifierExcludeRegexes']),
+    ...copiesOfSchemas(settings['json.schemas'] ?? []),
   ]
+}
+
+function copiesOfSearchExclude(search: Record<string, unknown>): Copy[] {
+  const folders = [...GENERATED_FOLDERS, repo.root.yarnFolder, repo.root.worktrees]
+  const globs = [
+    ...folders.map((folder) => {
+      return `${folder}/`
+    }),
+    repo.root.lockfile,
+    `**/${repo.workspace.changelog}`,
+  ]
+  return globs.map((glob) => {
+    const written = search[glob]
+    return {
+      file: repo.root.vscodeSettings,
+      key: `search.exclude.${glob}`,
+      written,
+      said: 'that a tool writes it: true',
+      isSame: written === true,
+    }
+  })
+}
+
+function copyOfImportPattern(written: unknown): Copy {
+  const said = `^(${[...Object.values(repo.kinds), repo.root.nodeModules].join('|')})/`
+  return {
+    file: repo.root.vscodeSettings,
+    key: 'js/ts.preferences.autoImportSpecifierExcludeRegexes',
+    written,
+    said: `${said} (kinds)`,
+    isSame: Array.isArray(written) && written.includes(said),
+  }
+}
+
+function copiesOfSchemas(schemas: { fileMatch?: unknown }[]): Copy[] {
+  const written = schemas.flatMap(({ fileMatch }) => {
+    return fileMatch
+  })
+  return [repo.root.packageJson, repo.root.tsconfig, repo.root.tsconfigPaths].map((said) => {
+    return {
+      file: repo.root.vscodeSettings,
+      key: 'json.schemas',
+      written,
+      said,
+      isSame: written.includes(said),
+    }
+  })
+}
+
+function readText(file: string): string {
+  return fs.readFileSync(upath.join(getRepoRootDirpath(), file), 'utf8')
 }
 
 // Comments are allowed, as TypeScript allows them; empty when there is no file

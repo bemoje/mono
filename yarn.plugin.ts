@@ -7,7 +7,7 @@ import repo from './repo.config.ts'
 // nothing itself.
 
 // What an install writes, or empties first
-const WRITTEN_IN_ROOT = [repo.root.nodeModules, '.yarn', repo.root.lockfile]
+const WRITTEN_IN_ROOT = [repo.root.nodeModules, repo.root.yarnFolder, repo.root.lockfile]
 const WRITTEN_IN_WORKSPACE = [repo.root.nodeModules, repo.workspace.packageJson]
 
 type Project = { cwd: string; workspaces: readonly { cwd: string }[] }

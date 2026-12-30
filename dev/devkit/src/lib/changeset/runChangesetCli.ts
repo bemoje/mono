@@ -16,6 +16,6 @@ export function runChangesetCli<OptionsType extends RunNpmBinOptions>(
   options: OptionsType
 ) {
   resolveWritable(getRepoRootDirpath(), repo.root.changesets)
-  checkWorkspaceFiles([repo.workspace.packageJson, 'CHANGELOG.md'])
+  checkWorkspaceFiles([repo.workspace.packageJson, repo.workspace.changelog])
   return runNpmBin('changeset', args, { ...options, of: '@changesets/cli' })
 }

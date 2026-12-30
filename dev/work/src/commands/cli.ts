@@ -125,18 +125,15 @@ export const cli = new Command('work')
   .addCommand('gate', (cmd) => {
     return cmd
       .setSummary(
-        'Run a gate: bash <folder>/<gate>.sh with the flags, its output and its exit code, recorded in .work/work.db while it runs and how it ended. The gate scripts of package.json run it.'
+        'Run a gate: bash scripts/<gate>.sh with the flags, its output and its exit code, recorded in .work/work.db while it runs and how it ended. The gate scripts of package.json run it.'
       )
-      .addOption('--scripts <folder>', {
-        description: 'The folder of the gate scripts, from the root. Before the gate.',
-      })
       .addArgument('<gate>', { description: 'precommit, prepush or prepublish.' })
       .addArgument('[flags...]', {
         description: "The gate's flags, handed on: -q or --quiet, --no-color, --debug.",
       })
       .setFirstArgumentEndsOptions()
-      .setAction(async (gate, flags, opts) => {
-        process.exitCode = await runGate(String(gate), { folder: opts.scripts, flags })
+      .setAction(async (gate, flags) => {
+        process.exitCode = await runGate(String(gate), flags)
       })
   })
 

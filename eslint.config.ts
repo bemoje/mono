@@ -195,7 +195,7 @@ const COMPUTED_IMPORT = {
 // The text of code, but for the module an import names, which is a literal
 const TEXTS = [
   ':not(ImportDeclaration, ImportExpression, ExportNamedDeclaration, ExportAllDeclaration, TSImportType) > Literal[value=%]',
-  'TemplateElement[value.raw=%]',
+  'TemplateElement[value.cooked=%]',
 ]
 
 // A name of the root, written where the repo's config is to be read. A name of

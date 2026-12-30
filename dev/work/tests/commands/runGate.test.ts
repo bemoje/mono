@@ -14,7 +14,6 @@ import { vi } from 'vitest'
 
 const NOW = Date.parse('2026-12-20T12:00:00Z')
 const FLAGS = ['--no-color', '-q']
-const SCRIPTS = { folder: 'scripts', flags: FLAGS }
 
 const repo = useTempRepo()
 
@@ -87,7 +86,7 @@ describe(runGate.name, () => {
     it('should start scripts/<gate>.sh of the root of the checkout, in that root, with the flags as given', async () => {
       const checkout = path.join(repo.path, '.claude', 'worktrees', 'w-1')
       const { how } = howWith({ run: gitIn(checkout, 'w-1', repo.path) })
-      await runGate('prepush', SCRIPTS, how)
+      await runGate('prepush', FLAGS, how)
       expect(how.start).toHaveBeenCalledExactlyOnceWith(
         path.join(checkout, 'scripts', 'prepush.sh'),
         FLAGS,
@@ -97,7 +96,7 @@ describe(runGate.name, () => {
 
     it('should start nothing for a word that is no gate, print the usage line and give exit code 2', async () => {
       const { how } = howWith()
-      expect(await runGate('precommmit', SCRIPTS, how)).toBe(2)
+      expect(await runGate('precommmit', FLAGS, how)).toBe(2)
       expect(how.start).not.toHaveBeenCalled()
       expect(how.warn).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('usage: yarn work gate'))
     })
@@ -111,7 +110,7 @@ describe(runGate.name, () => {
           return script
         },
       })
-      const done = runGate('prepush', SCRIPTS, how)
+      const done = runGate('prepush', FLAGS, how)
       expect(readGateRuns(repo.path)).toEqual([
         {
           seq: 1,
@@ -129,26 +128,26 @@ describe(runGate.name, () => {
     it('should record the start from a worktree in the database of the main checkout', async () => {
       const checkout = path.join(repo.path, '.claude', 'worktrees', 'w-1')
       const { how } = howWith({ run: gitIn(checkout, 'w-1', repo.path) })
-      await runGate('precommit', SCRIPTS, how)
+      await runGate('precommit', FLAGS, how)
       expect(readGateRuns(repo.path)).toMatchObject([{ checkout, branch: 'w-1' }])
       expect(fs.existsSync(path.join(checkout, '.work'))).toBe(false)
     })
 
     it('should record no branch on a detached HEAD', async () => {
       const { how } = howWith({ run: gitIn(repo.path, undefined, repo.path) })
-      await runGate('precommit', SCRIPTS, how)
+      await runGate('precommit', FLAGS, how)
       expect(readGateRuns(repo.path)[0]).not.toHaveProperty('branch')
     })
 
     it('should record the end with the exit code of the script', async () => {
       const { how } = howWith(endingWith({ exitCode: 3 }))
-      await runGate('precommit', SCRIPTS, how)
+      await runGate('precommit', FLAGS, how)
       expect(readGateRuns(repo.path)).toMatchObject([{ endedAt: new Date(NOW).toISOString(), exitCode: 3 }])
     })
 
     it('should record the end with no exit code when a signal ended the script', async () => {
       const { how } = howWith(endingWith({ signal: 'SIGKILL' }))
-      await runGate('precommit', SCRIPTS, how)
+      await runGate('precommit', FLAGS, how)
       const [run] = readGateRuns(repo.path)
       expect(run).toHaveProperty('endedAt')
       expect(run).not.toHaveProperty('exitCode')
@@ -162,7 +161,7 @@ describe(runGate.name, () => {
             return script
           },
         })
-        const done = runGate('precommit', SCRIPTS, gate.how)
+        const done = runGate('precommit', FLAGS, gate.how)
         gate.signal(signal)
         const [stopped] = readGateRuns(repo.path).slice(-1)
         script.end({ exitCode: 1 })
@@ -180,7 +179,7 @@ describe(runGate.name, () => {
           return script
         },
       })
-      const done = runGate('precommit', SCRIPTS, gate.how)
+      const done = runGate('precommit', FLAGS, gate.how)
       gate.signal('SIGINT')
       expect(script.stop).not.toHaveBeenCalled()
       gate.signal('SIGTERM')
@@ -198,7 +197,7 @@ describe(runGate.name, () => {
           throw cannotStart
         },
       })
-      await expect(runGate('precommit', SCRIPTS, how)).rejects.toThrow('spawn failed')
+      await expect(runGate('precommit', FLAGS, how)).rejects.toThrow('spawn failed')
       expect(readGateRuns(repo.path)).toMatchObject([{ exitCode: 1 }])
     })
   })
@@ -207,13 +206,13 @@ describe(runGate.name, () => {
     it('should give the exit code of the script', async () => {
       const failing = howWith(endingWith({ exitCode: 3 }))
       const passing = howWith(endingWith({ exitCode: 0 }))
-      expect(await runGate('precommit', SCRIPTS, failing.how)).toBe(3)
-      expect(await runGate('precommit', SCRIPTS, passing.how)).toBe(0)
+      expect(await runGate('precommit', FLAGS, failing.how)).toBe(3)
+      expect(await runGate('precommit', FLAGS, passing.how)).toBe(0)
     })
 
     it('should give 128 and the number of the signal that ended the script: 130 for SIGINT', async () => {
       const { how } = howWith(endingWith({ signal: 'SIGINT' }))
-      expect(await runGate('precommit', SCRIPTS, how)).toBe(130)
+      expect(await runGate('precommit', FLAGS, how)).toBe(130)
     })
   })
 
@@ -227,7 +226,7 @@ describe(runGate.name, () => {
         },
         ...endingWith({ exitCode: 4 }),
       })
-      expect(await runGate('precommit', SCRIPTS, how)).toBe(4)
+      expect(await runGate('precommit', FLAGS, how)).toBe(4)
       expect(how.start).toHaveBeenCalledExactlyOnceWith(path.join(cwd, 'scripts', 'precommit.sh'), FLAGS, cwd)
       expect(fs.readdirSync(cwd)).toEqual([])
     })
@@ -235,7 +234,7 @@ describe(runGate.name, () => {
     it('should still run the script and give its exit code when the database cannot be written, and say so on stderr', async () => {
       fs.writeFileSync(path.join(repo.path, '.work'), 'a file where the folder of the database belongs')
       const { how } = howWith(endingWith({ exitCode: 5 }))
-      expect(await runGate('precommit', SCRIPTS, how)).toBe(5)
+      expect(await runGate('precommit', FLAGS, how)).toBe(5)
       expect(how.start).toHaveBeenCalledOnce()
       expect(how.warn).toHaveBeenCalledWith(expect.stringContaining('not recorded'))
     })
