@@ -1,14 +1,15 @@
 import type { DevkitCommands } from '../lib/DevkitCommands'
 import type { RunContextOf } from '@bemoje/cli/RunContextOf'
-import { isTagged } from '@bemoje/tags/isTagged'
+import { getReportedTags } from '../lib/report/getReportedTags'
+import { getTagsOfFiles } from '../lib/report/getTagsOfFiles'
 import { loadRepoGlobs } from '../repo/config/loadRepoGlobs'
 import { printReport } from '../lib/report/printReport'
-import { renderColumns } from '../lib/report/renderColumns'
-import upath from 'upath'
+import { renderReportedTags } from '../lib/report/renderReportedTags'
+import { renderTagsOfFiles } from '../lib/report/renderTagsOfFiles'
 
 /**
- * `dk report tags <file...>`: prints the tags of each file, a path from the repo root, one line each. A file need not be
- * there: the tags are asked of its path. With `--json`, an object of each file and its tags.
+ * `dk report tags [files...]`: prints every tag with its globs and number of files, or, given files, paths from the
+ * repo root, the tags of each. With `--json`, `{ tags, placeholders }`, or an object of each file and its tags.
  */
 export async function reportTagsAction({
   args,
@@ -20,28 +21,10 @@ export async function reportTagsAction({
   for (const { message } of globs.problems) {
     logger.warn(message)
   }
-  const { tags } = globs.tags
-  const byFile = Object.fromEntries(
-    files.map((file) => {
-      const path = upath.normalize(file)
-      return [
-        path,
-        tags.names.filter((name) => {
-          return isTagged(tags, path, name)
-        }),
-      ]
-    })
-  )
-  printReport(logger, {
-    data: byFile,
-    isJson: opts.json,
-    toText: (byFile) => {
-      return renderColumns(
-        Object.entries(byFile).map(([file, names]) => {
-          return [file, names.join(' ') || '(no tag)']
-        }),
-        { indent: '' }
-      ).join('\n')
-    },
-  })
+  if (files?.length) {
+    const data = getTagsOfFiles(globs.tags.tags, files)
+    printReport(logger, { data, isJson: opts.json, toText: renderTagsOfFiles })
+    return
+  }
+  printReport(logger, { data: await getReportedTags(), isJson: opts.json, toText: renderReportedTags })
 }

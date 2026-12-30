@@ -131,8 +131,9 @@ ESLint lints a file that had a message every run, and one that came out with no 
 - `outdated` - List the dependencies of every workspace that have a newer version, by npm outdated.
 - `start-work-app` - Start the site of the work app, and open it in the browser.
 - `report` - Print a report on the repo: its config, files, imports, exports or lines of code.
-  - `details` - Print what repo.config.ts declares and what follows from it.
-  - `tags` - Print the tags of each file, a path from the repo root.
+  - `tags` - Print every tag with its globs and number of files, or the tags of given files.
+  - `tools` - Print each tool with the query of its files and their number.
+  - `workspaces` - Print each workspace with its kind and package name.
   - `files` - Print the files of the repo that a query of tags selects.
   - `import-statements` - Print an import statement for each value export of every lib, by its package name.
   - `imported-files` - List the most imported files across the repo.
@@ -319,7 +320,7 @@ A file is rarely one thing: `libs/fs/tests/getFileAge.test.ts` is a test, TypeSc
 
 #### Asking the tags
 
-- **In a terminal**: `yarn dk report details` for every tag, `yarn dk report tags` for the tags of each file, `yarn dk report files` for the files of a query; `--help` on each says how.
+- **In a terminal**: `yarn dk report tags` for every tag, or with files for the tags of each; `yarn dk report files` for the files of a query; `--help` on each says how.
 - **In code**: [`@bemoje/tags`](/libs/tags/README.md), and [`getRepoTags`](/dev/devkit/src/repo/config/getRepoTags.ts) of devkit for the tags of this repo.
 
 ## Workspaces

@@ -408,32 +408,41 @@ export const cli = new Command('devkit')
           'With --json, a report prints only its JSON to stdout, with every entry; a warning or an error goes to stderr. Without it, the text lists every entry too.'
         )
         .addOption('-j, --json', { description: 'Print the report as JSON.' })
-        .addCommand('dt | details', (cmd) => {
-          return cmd
-            .setDescription(
-              'Print what repo.config.ts declares and what follows from it.',
-              'Every tag with its files, the workspaces with their kind, and the files of each tool.'
-            )
-            .addOption('-f, --files', {
-              description: 'List the files, where only their number is printed without it.',
-            })
-            .setAction(
-              async (ctx): Promise<void> => {
-                return await (await import('./commands/report_details')).reportDetailsAction(ctx)
-              },
-              { onlyCtx: true }
-            )
-        })
         .addCommand('t | tags', (cmd) => {
           return cmd
-            .setSummary('Print the tags of each file, a path from the repo root.')
-            .addArgument('<files...>', { description: 'Paths from the repo root. A file need not be there.' })
+            .setSummary('Print every tag with its globs and number of files, or the tags of given files.')
+            .setDescription(
+              'With no file: each tag of repo.config.ts and of devkit, and the folders of each placeholder; `report files <tag>` lists the files of one.',
+              'With files: the tags of each, one line a file.'
+            )
+            .addArgument('[files...]', { description: 'Paths from the repo root. A file need not be there.' })
             .setAction(
               async (ctx): Promise<void> => {
                 return await (await import('./commands/report_tags')).reportTagsAction(ctx)
               },
               { onlyCtx: true }
             )
+        })
+        .addCommand('tl | tools', (cmd) => {
+          return cmd
+            .setSummary('Print each tool with the query of its files and their number.')
+            .setDescription(
+              '`report files <query>` lists the files. For vitest also what runs every test, and the tests that name files they read.'
+            )
+            .setAction(
+              async (ctx): Promise<void> => {
+                return await (await import('./commands/report_tools')).reportToolsAction(ctx)
+              },
+              { onlyCtx: true }
+            )
+        })
+        .addCommand('ws | workspaces', (cmd) => {
+          return cmd.setSummary('Print each workspace with its kind and package name.').setAction(
+            async (ctx): Promise<void> => {
+              return await (await import('./commands/report_workspaces')).reportWorkspacesAction(ctx)
+            },
+            { onlyCtx: true }
+          )
         })
         .addCommand('f | files', (cmd) => {
           return cmd

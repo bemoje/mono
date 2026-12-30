@@ -6,6 +6,7 @@ import { cli } from '../src/cli'
 import { describe } from 'vitest'
 import { findCommand } from '@bemoje/cli/findCommand'
 import { expect } from 'vitest'
+import { expectTypeOf } from 'vitest'
 import { it } from 'vitest'
 import { stripVTControlCharacters } from 'node:util'
 import { vi } from 'vitest'
@@ -88,7 +89,10 @@ describe('cli', () => {
     for (const [alias, name] of Object.entries(vitestAliases)) {
       expect(findCommand(cli.commands.vitest, alias)?.name, alias).toBe(name)
     }
-    expect(findCommand(cli.commands.report, 'dt')?.name).toBe('details')
+    expect(findCommand(cli.commands.report, 'tl')?.name).toBe('tools')
+    expect(findCommand(cli.commands.report, 'ws')?.name).toBe('workspaces')
+    expectTypeOf(cli.commands.report.commands).toHaveProperty('tools')
+    expectTypeOf(cli.commands.report.commands).not.toHaveProperty('details')
     expect(findCommand(cli.commands.report, 'ue')?.name).toBe('unused-exports')
   })
 

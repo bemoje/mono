@@ -2,6 +2,7 @@ import repo from '../../../../../repo.config.ts'
 import { REPO_GLOBS_BY_ROOT } from './REPO_GLOBS_BY_ROOT'
 import type { RepoGlobs } from './RepoGlobs'
 import type { RepoTag } from './RepoTag'
+import { TEST_CONFIG_PATHS } from './TEST_CONFIG_PATHS'
 import type { TagQuery } from '@bemoje/tags/TagQuery'
 import { filesTagged } from '@bemoje/tags/filesTagged'
 import { formatTagQuery } from '@bemoje/tags/formatTagQuery'
@@ -69,13 +70,7 @@ export async function loadRepoGlobs(): Promise<RepoGlobs> {
     prettier: { files: globsOf(...tools.prettier.files) },
     tests: {
       files: testFiles,
-      config: [
-        ...globsOf({ or: tools.vitest.configuredBy }),
-        repo.paths.gitignore,
-        repo.paths.repoConfig,
-        repo.paths.packageJson,
-        repo.paths.lockfile,
-      ],
+      config: [...globsOf({ or: tools.vitest.configuredBy }), ...TEST_CONFIG_PATHS],
     },
     testReads: testReads.testReads,
     problems,
