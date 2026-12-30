@@ -54,15 +54,6 @@ export function workHandle(number: number, title: string): string {
 }
 
 /**
- * `t-7-fix-the-link`: the number, then the title as the words of a name.
- *
- * @throws When the number is not one, or the title leaves nothing to name the task by.
- */
-export function taskHandle(number: number, title: string): string {
-  return handleOf('t', { number, title })
-}
-
-/**
  * `b-7-new-command`, b for backlog: the number, then the title as the words of a name.
  *
  * @throws When the number is not one, or the title leaves nothing to name the item by.
@@ -71,7 +62,7 @@ export function queuedHandle(number: number, title: string): string {
   return handleOf('b', { number, title })
 }
 
-const NAMED_BY_PREFIX = { w: 'work', t: 'task', b: 'queued item' } as const
+const NAMED_BY_PREFIX = { w: 'work', b: 'queued item' } as const
 
 function handleOf(
   prefix: keyof typeof NAMED_BY_PREFIX,

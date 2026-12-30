@@ -28,13 +28,12 @@ import { useKeys } from '../composables/useKeys'
 // until Claude settles it.
 const props = defineProps<{ row: InboxRow }>()
 
-type StartAs = 'task' | 'work'
 type Offer = {
   readonly id: Settling
   readonly label: string
   readonly keyAction: ActionOf<'selectedThing'>
   readonly ask: string
-} & ({ readonly how: 'done' | 'dropped'; readonly answer?: string } | { readonly startAs: StartAs })
+} & ({ readonly how: 'done' | 'dropped'; readonly answer?: string } | { readonly startAs: 'work' })
 
 // The reason of the decision that asks Claude to start a thing left open: it
 // names the thing, then what as.
@@ -44,13 +43,6 @@ const OFFERS: Partial<Record<InboxThing['kind'], readonly Offer[]>> = {
   leftOpen: [
     { id: 'done', label: 'Done', keyAction: 'leftOpenDone', ask: 'Mark it done?', how: 'done' },
     { id: 'dropped', label: 'Drop it', keyAction: 'leftOpenDropped', ask: 'Drop it?', how: 'dropped' },
-    {
-      id: 'task',
-      label: 'Start as task',
-      keyAction: 'leftOpenTask',
-      ask: 'Ask Claude to start it as a task?',
-      startAs: 'task',
-    },
     {
       id: 'work',
       label: 'Start as work',
@@ -142,7 +134,7 @@ function chooseOffer(id: Settling): boolean {
 // Whether the offer is to start the thing, and the owner asked for that before:
 // it is asked once.
 function isAskedAlready(id: Settling): boolean {
-  return Boolean(startAsked.value) && (id === 'task' || id === 'work')
+  return Boolean(startAsked.value) && id === 'work'
 }
 
 function settlementOf(offer: Offer | undefined): Record<string, string> {
@@ -150,7 +142,7 @@ function settlementOf(offer: Offer | undefined): Record<string, string> {
   return { type: 'settled', event: props.row.name, how, ...(answer ? { answer } : {}) }
 }
 
-function startDecisionOf(startAs: StartAs): Record<string, string> {
+function startDecisionOf(startAs: 'work'): Record<string, string> {
   const { name, title } = props.row
   return {
     type: 'decision',
@@ -190,9 +182,6 @@ useKeys('selectedThing', {
   },
   leftOpenDropped: () => {
     return chooseOffer('dropped')
-  },
-  leftOpenTask: () => {
-    return chooseOffer('task')
   },
   leftOpenWork: () => {
     return chooseOffer('work')

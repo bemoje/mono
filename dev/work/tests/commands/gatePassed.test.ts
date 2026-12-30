@@ -235,7 +235,7 @@ describe('what a gate pass is for, in a real repository', { timeout: 30_000 }, (
         return statusNow().tasks[0]!.closeRefusal === undefined
       },
       isWorkGated: () => {
-        return statusNow().works[0]!.stage.kind === 'ready-to-close'
+        return statusNow().works[0]!.stage.kind === 'ready-to-land'
       },
     }
   }

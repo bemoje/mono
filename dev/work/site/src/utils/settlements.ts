@@ -38,7 +38,8 @@ export function goneWords(row: InboxRow, facts: SiteFacts): string {
     return `${row.label} was ${settledHowWords(settled.how)} at ${clockTime(settled.at)} by ${whoWords(settled.by)}${answer}.`
   }
   if (row.thing.kind === 'agent') {
-    return `The ${row.thing.agent.role} of ${row.label} reported.`
+    const { agent, work } = row.thing
+    return work ? `The ${agent.role} of ${row.label} reported.` : `The lookup "${agent.role}" reported.`
   }
   return `${row.label} is no longer open.`
 }

@@ -10,7 +10,7 @@ The rules of `Robert C. Martin`'s `Clean Code` principles, adapted for TypeScrip
 ## How to use it
 
 - Writing or changing code: keep the rules, and say nothing of it.
-- Leave what you touch cleaner than it was, within what you change. A cleanup beyond it: report it, and it is fixed in the work at hand or in a task of its own (CLAUDE.md, Left open).
+- Leave what you touch cleaner than it was, within what you change. A cleanup beyond it: report it, and it is fixed in the work at hand or in a work of its own (CLAUDE.md, Left open).
 - Refactoring changes no behaviour: the tests pass before and after, unchanged.
 - Not a helper for one plain line, and not a rule kept where it makes the code harder to read: say which, and why not.
 

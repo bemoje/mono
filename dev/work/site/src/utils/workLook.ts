@@ -126,7 +126,7 @@ export function workLook(
 
 /**
  * A work's stage in the words of its row: `its plan`, `subtask 2` (its count of subtasks done stands beside), `your
- * review`, `ready to close`; none once closed.
+ * review`, `ready to land`; none once closed.
  */
 export function stageWords(work: SiteWorkOrTask): string {
   if (work.kind === 'task') {
@@ -146,8 +146,8 @@ export function stageWords(work: SiteWorkOrTask): string {
     case 'subtask': {
       return stage.subtask.kind === 'owner-review' ? 'your review' : `subtask ${stage.subtask.n}`
     }
-    case 'ready-to-close': {
-      return 'ready to close'
+    case 'ready-to-land': {
+      return 'ready to land'
     }
     case 'closed': {
       return ''
@@ -169,7 +169,7 @@ export function holdWords(
 
 /** What a work with no definition is to do: its spec's subtasks made one. */
 export const NO_DEFINITION_WORDS =
-  'Its spec gives its subtasks: a "### Subtask N: <title> (<kind>, <model>)" line for each, at least build, review and "(gate: yarn prepush)", with tests before the gate when there is something to test, in that order.'
+  'Its spec gives its subtasks: a "### Subtask N: <title> (<kind>, <model>)" line for each, numbered from 1 in the order they are done, with no model for "(owner-review)" and "(gate: yarn prepush)".'
 
 /** A subtask's model, or the gate it runs, as its definition says them. */
 export function subtaskModelWords(subtask: SiteSubtask): string {

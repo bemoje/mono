@@ -5,4 +5,5 @@ export const WORK_APP_DIRECTORIES = {
   scripts: repo.root.scripts,
   state: repo.root.works,
   done: repo.root.doneWorks,
+  worktrees: repo.root.worktrees,
 } as const

@@ -26,6 +26,7 @@ import { refreshStatus } from '../status/statusFile'
 import { namedBy } from '../works/workOrTask'
 import type { WorkOrTask } from '../works/workOrTask'
 import { closeRefusalOf } from '../commands/closeCommands'
+import { requireMayClose } from '../commands/closeCommands'
 import { requireOneOpenTask } from '../tasks/tasks'
 import { requireOneOpenWork } from '../works/works'
 import { tasksOf } from '../tasks/tasks'
@@ -213,12 +214,15 @@ function requiredOutcome(body: Fields): CloseOutcome {
 }
 
 // Closes a work, done or given up: answered with the work where its directory
-// is now. The owner decides at any stage
+// is now. As done it is refused as the command is; as given up it closes anyway
 function closeWorkForOwner(body: Fields, context: ApiContext): unknown {
   const outcome = requiredOutcome(body)
-  const events = readEvents(context.mainCheckout)
-  const handle = handleNamedBy(worksOf(events), requiredText(body, 'work'), requireOneOpenWork)
-  return closeWorkOrTask(ownerRecordingContext(context), { name: handle, outcome })
+  const recording = ownerRecordingContext(context)
+  const handle = handleNamedBy(worksOf(recording.events), requiredText(body, 'work'), requireOneOpenWork)
+  if (outcome === 'done') {
+    requireMayClose(recording, handle, context.run)
+  }
+  return closeWorkOrTask(recording, { name: handle, outcome })
 }
 
 // Closes a task, done or given up: answered with the task where its directory

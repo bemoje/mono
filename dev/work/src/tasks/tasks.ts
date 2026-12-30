@@ -5,9 +5,8 @@ import { numberOfTaskHandle } from '../works/workNames'
 import { requireOneOpen } from '../works/workOrTask'
 
 /**
- * A thing done right away, with no spec, of no work, opened by command, or by the hook for an agent whose brief names
- * neither a work nor a task. An event names it by its handle, a commit and a sub agent's brief by a line
- * `Task: <handle>`.
+ * A thing done right away, with no spec, of no work: it is read and closed, and none is opened. An event names it by its
+ * handle, a commit by a line `Task: <handle>`.
  */
 export type Task = {
   readonly kind: 'task'
@@ -16,8 +15,6 @@ export type Task = {
   readonly title: string
   /** ISO. */
   readonly openedAt: string
-  /** Who opened it: the hook, for an agent whose brief named neither a work nor a task. */
-  readonly openedBy: WrittenEvent['by']
   /** Its directory where it was made, from the main checkout, with `/`: not where it is once it has moved. */
   readonly directory: string
   readonly closed?: { readonly at: string; readonly outcome: CloseOutcome }
@@ -43,7 +40,6 @@ export function tasksOf(events: readonly WrittenEvent[]): Task[] {
         number,
         title: event.title,
         openedAt: event.at,
-        openedBy: event.by,
         directory: directoryOfHandle(event.at, event.task),
         ...(closing?.type === 'task-closed' ? { closed: { at: closing.at, outcome: closing.outcome } } : {}),
       },
@@ -60,6 +56,6 @@ export function requireOneOpenTask(tasks: readonly Task[], word: string | undefi
   return requireOneOpen(tasks, word, {
     them: 'tasks',
     unnamed: 'no --task is given',
-    none: 'no task is open: yarn work task --title "<short title>" opens one',
+    none: 'no task is open',
   })
 }

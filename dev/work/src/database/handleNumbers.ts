@@ -1,27 +1,24 @@
 import type { DatabaseSync } from 'node:sqlite'
 import type { WrittenEvent } from '../events/writtenEvent'
 import { QUEUED_COUNTER } from './countersTable'
-import { TASK_COUNTER } from './countersTable'
 import { WORK_COUNTER } from './countersTable'
 import { inWriteTransaction } from './database'
 import { selectEvents } from './eventsTable'
 import { takeCounterNumbers } from './countersTable'
 import { withDatabase } from './database'
 
-/** What is numbered: a work (`w-7-laws`), a task (`t-7-fix`) or a queued item (`b-7-new-command`). */
-export type HandleKind = 'work' | 'task' | 'queued'
+/** What is numbered: a work (`w-7-laws`) or a queued item (`b-7-new-command`). */
+export type HandleKind = 'work' | 'queued'
 
 const COUNTER_OF_KIND: Readonly<Record<HandleKind, string>> = {
   work: WORK_COUNTER,
-  task: TASK_COUNTER,
   queued: QUEUED_COUNTER,
 }
 
-// The number in a handle (`w-7-laws`, `t-7-fix`: 7), read here so that the
+// The number in a handle (`w-7-laws`: 7), read here so that the
 // database code depends on nothing of the works
 const HANDLE_NUMBER_PATTERN_OF_KIND: Readonly<Record<HandleKind, RegExp>> = {
   work: /^w-([1-9]\d*)-/,
-  task: /^t-([1-9]\d*)-/,
   queued: /^b-([1-9]\d*)-/,
 }
 
@@ -55,9 +52,6 @@ function handleOpened(event: WrittenEvent, kind: HandleKind): string | undefined
   switch (kind) {
     case 'work': {
       return event.type === 'work-opened' ? event.work : undefined
-    }
-    case 'task': {
-      return event.type === 'task-opened' ? event.task : undefined
     }
     case 'queued': {
       return event.type === 'queued' ? event.queued : undefined

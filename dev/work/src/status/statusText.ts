@@ -73,6 +73,7 @@ type Section = {
  * start. Its sections: the laws proposed, doubted or broken; what waits on the
  * owner; the works, the tasks and what is to become one, by where they stand (a
  * group with none is left out, and those closed in the last week are a count);
+ * the agents of no work that run, when one does;
  * what is left open, oldest first: put off, blocked and found, each with the id
  * that `yarn work event settled --event` takes.
  *
@@ -89,7 +90,13 @@ export function statusText(facts: StatusFacts): string {
 // The sections, in the order they are written, each with all its items
 function statusSections(facts: StatusFacts): Section[] {
   const open = openMatters(facts.events, facts.laws)
-  return [lawsSection(open), waitingSection(facts, open), ...groupSections(facts), leftOpenSection(open)]
+  return [
+    lawsSection(open),
+    waitingSection(facts, open),
+    ...groupSections(facts),
+    ...lookupsSection(facts),
+    leftOpenSection(open),
+  ]
 }
 
 function lawsSection(open: readonly WrittenEvent[]): Section {
@@ -184,6 +191,15 @@ function groupSections(facts: StatusFacts): Section[] {
   return [...openSections, ...doneSection(entries)]
 }
 
+// The agents of no work that are running
+function lookupsSection({ lookups, madeAt }: StatusFacts): Section[] {
+  const now = Date.parse(madeAt)
+  const items = lookups.flatMap((agent) => {
+    return agentStateAt(agent, now) === 'running' ? [`- ${agent.role} (${agent.id})`] : []
+  })
+  return items.length > 0 ? [{ heading: '## Lookups', items, after: [], none: '' }] : []
+}
+
 function doneSection(entries: readonly StatusEntry[]): Section[] {
   const countDone = (kind: StatusEntry['kind']) => {
     return entries.filter((entry) => {
@@ -221,7 +237,7 @@ function queuedLine(item: QueuedItem): string {
   if (startedAt === undefined) {
     return `- ${handle}: ${title} (queued ${dayOf(queuedAt)}${startAskedAt ? `; ${START_ASKED}` : ''})`
   }
-  return `- ${handle}: ${title} (started ${dayOf(startedAt)}). Next: yarn work start ${handle} --as <the work or task it became>, or yarn work drop ${handle}`
+  return `- ${handle}: ${title} (started ${dayOf(startedAt)}). Next: yarn work start ${handle} --as <the work it became>, or yarn work drop ${handle}`
 }
 
 // Until what a work or a task waits, in place of what it owes next

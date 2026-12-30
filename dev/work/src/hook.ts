@@ -1,5 +1,5 @@
 import fs from 'node:fs'
-import { findMainCheckout } from './git/mainCheckout'
+import path from 'node:path'
 import { toError } from '@bemoje/fn/toError'
 
 type HookHandler = (input: unknown, mainCheckout: string) => string | Promise<string>
@@ -27,6 +27,21 @@ const HANDLER_OF_HOOK: Readonly<Record<string, () => Promise<HookHandler>>> = {
   'agent-tool-call': async () => {
     return (await import('./hooks/agentToolCall')).onAgentToolCall
   },
+  'agent-write': async () => {
+    return (await import('./hooks/agentWrite')).onAgentWrite
+  },
+}
+
+// A main checkout has a directory .git, a worktree a file of that name. Git is
+// asked only for a worktree: its code takes long to load, and a tool call waits
+// for some hooks.
+async function mainCheckoutOf(directory: string): Promise<string> {
+  const git = fs.statSync(path.join(directory, '.git'), { throwIfNoEntry: false })
+  if (git?.isDirectory()) {
+    return directory
+  }
+  const { findMainCheckout } = await import('./git/mainCheckout')
+  return findMainCheckout(directory)
 }
 
 // The entry of every hook of Claude Code that this repo sets, by the name given
@@ -42,7 +57,7 @@ async function runHook(name: string | undefined): Promise<void> {
     }
     const handler = await load()
     const input: unknown = JSON.parse(fs.readFileSync(0, 'utf8'))
-    process.stdout.write(await handler(input, findMainCheckout(process.cwd())))
+    process.stdout.write(await handler(input, await mainCheckoutOf(process.cwd())))
   } catch (error) {
     // The session, the prompt or the tool call goes on without the hook
     process.stderr.write(`The hook ${name} failed: ${toError(error).message}\n`)

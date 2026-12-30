@@ -1,5 +1,4 @@
 import type { DefinitionLine } from './definitionLines'
-import { GATES } from '../events/writtenEvent'
 import type { Gate } from '../events/writtenEvent'
 import { definitionLines } from './definitionLines'
 
@@ -19,9 +18,8 @@ export type DefinedSubtask = {
 
 /**
  * The subtasks a work's spec names, in order, each in a line `### Subtask N: <title> (<kind>, <model>)`, an owner
- * review `(owner-review)` and a gate `(gate: yarn <gate>)` with no model. A definition is at least one build, then a
- * review, then a `yarn prepush`; an owner review may follow the review, tests the owner review (or the review), a
- * browser check the gate.
+ * review `(owner-review)` and a gate `(gate: yarn prepush)` with no model. A definition is one subtask or more, of any
+ * kinds, numbered from 1 in the order they are done.
  */
 export type WorkDefinition = { readonly subtasks: readonly DefinedSubtask[] }
 
@@ -30,7 +28,7 @@ export type DefinitionReading = { readonly definition: WorkDefinition } | { read
 
 type Reading<T> = { readonly value: T } | { readonly problem: string }
 
-/** The lines a new spec holds for its subtasks, to fill in. Its author removes the tests when there is nothing to test. */
+/** The lines a new spec holds for its subtasks, to fill in: its author removes those the work does not need. */
 export const BLANK_SUBTASK_LINES = [
   '### Subtask 1: <title> (build, <model>)',
   '### Subtask 2: <title> (review, <model>)',
@@ -45,9 +43,8 @@ const MODEL_PATTERN = /^[a-z][\w.-]*$/
 const TITLE_AND_PARENTHESES_PATTERN = /^([^()]*?)\s*\(([^()]*)\)$/
 const GATE_KIND_PATTERN = /^gate:\s*(.*)$/
 const BLANK_TITLE = '<title>'
-// The kinds of a definition in their order, separated by commas
-const ORDER_PATTERN = /^(?:build, )+review, (?:owner-review, )?(?:tests, )?gate: yarn prepush(?:, browser-check)?$/
-const ORDER_FORM = 'build..., review, [owner-review], [tests], gate: yarn prepush, [browser-check]'
+// The one gate a subtask runs: what is landed or merged has passed it
+const SUBTASK_GATE: Gate = 'prepush'
 
 /** The definition a spec's text gives, or every problem of it, each in one line that says the form. */
 export function readDefinition(spec: string): DefinitionReading {
@@ -61,7 +58,6 @@ export function readDefinition(spec: string): DefinitionReading {
       return 'problem' in reading ? [reading.problem] : []
     }),
     ...numberingProblems(lines),
-    ...(subtasks.length === readings.length ? orderProblems(subtasks) : []),
   ]
   return problems.length > 0 ? { problems } : { definition: { subtasks } }
 }
@@ -92,6 +88,14 @@ function definedSubtaskOf(line: DefinitionLine): Reading<DefinedSubtask> {
   return { value: { n: line.n, title, kind, model } }
 }
 
+/** The kind of a subtask with its model or its gate, as its line has them: `build, opus`. */
+export function subtaskModelText({ kind, model, gate }: DefinedSubtask): string {
+  if (gate) {
+    return `gate: yarn ${gate}`
+  }
+  return model === undefined ? kind : `${kind}, ${model}`
+}
+
 function isKindWithModel(kind: string): kind is Exclude<SubtaskKind, 'owner-review' | 'gate'> {
   return KINDS_WITH_MODEL.has(kind)
 }
@@ -103,19 +107,12 @@ function gateSubtaskOf(line: {
   readonly hasModel: boolean
 }): Reading<DefinedSubtask> {
   const { n, title } = line
-  const gate = GATES.find((one) => {
-    return `yarn ${one}` === line.gate
-  })
-  if (!gate) {
-    const named = GATES.map((one) => {
-      return `yarn ${one}`
-    })
-    const choices = `${named.slice(0, -1).join(', ')} or ${named.at(-1)}`
-    return { problem: `subtask ${n}: gate names "${line.gate}", not ${choices}` }
+  if (line.gate !== `yarn ${SUBTASK_GATE}`) {
+    return { problem: `subtask ${n}: gate names "${line.gate}", not yarn ${SUBTASK_GATE}` }
   }
   return line.hasModel
     ? { problem: `subtask ${n} (gate) takes no model` }
-    : { value: { n, title, kind: 'gate', gate } }
+    : { value: { n, title, kind: 'gate', gate: SUBTASK_GATE } }
 }
 
 function numberingProblems(lines: readonly DefinitionLine[]): string[] {
@@ -129,18 +126,4 @@ function numberingProblems(lines: readonly DefinitionLine[]): string[] {
     return n === i + 1
   })
   return isInOrder ? [] : [`the subtasks are numbered ${numbers.join(', ')}, not 1 to ${numbers.length} in order`]
-}
-
-function orderProblems(subtasks: readonly DefinedSubtask[]): string[] {
-  const kinds = kindsInOrder(subtasks)
-  return ORDER_PATTERN.test(kinds) ? [] : [`the subtasks are ${kinds}: a definition is ${ORDER_FORM}`]
-}
-
-// Such as `build, review, tests, gate: yarn prepush`
-function kindsInOrder(subtasks: readonly DefinedSubtask[]): string {
-  return subtasks
-    .map((subtask) => {
-      return subtask.gate ? `gate: yarn ${subtask.gate}` : subtask.kind
-    })
-    .join(', ')
 }

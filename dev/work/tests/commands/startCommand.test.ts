@@ -7,7 +7,7 @@ import { gitSaying } from '../helpers/fixtures'
 import { holdWorkOrTask } from '../../src/commands/holdCommands'
 import { it } from 'vitest'
 import { messageOf } from '../helpers/assertions'
-import { openTask } from '../../src/commands/taskCommands'
+import { newEvent } from '../helpers/fixtures'
 import { queueItem } from '../../src/commands/queueCommands'
 import { queuedItemsOf } from '../../src/queue/queuedItems'
 import { readEvents } from '../../src/database/eventsTable'
@@ -15,6 +15,8 @@ import { startItem } from '../../src/commands/startCommand'
 import { useTempRepo } from '../helpers/tempRepo'
 import { waitingQueuedItems } from '../../src/queue/queuedItems'
 import { withoutLongClosed } from '../../src/events/eventRetention'
+import { WRITTEN_AT } from '../helpers/fixtures'
+import { writeEvents } from '../helpers/tempRepo'
 
 const repo = useTempRepo()
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000
@@ -29,22 +31,27 @@ const eventsAfterAWeek = () => {
   return withoutLongClosed(readEvents(repo.path), Date.now() + WEEK_MS + 1000)
 }
 
+// Of before: a task is read, held, started and closed, and none is opened
+const writeTask = (handle: string) => {
+  writeEvents(repo.path, WRITTEN_AT, newEvent('task-opened', { task: handle, title: handle }))
+}
+
 describe(startItem.name, () => {
-  it('should take a queued item through its start and its tie to a task, and close it with that task', () => {
-    const { handle } = queueItem(context(), { title: 'New command', start: ' /task a new command ' })
+  it('should take a queued item through its start and its tie to a work, and close it with that work', () => {
+    const { handle } = queueItem(context(), { title: 'New command', start: ' /work a new command ' })
     expect(handle).toBe('b-1-new-command')
-    expect(start('b-1')).toContain('  /task a new command')
+    expect(start('b-1')).toContain('  /work a new command')
     // The words again, and no second start
-    expect(start('b-1')).toContain('  /task a new command')
+    expect(start('b-1')).toContain('  /work a new command')
     expect(readEvents(repo.path)).toHaveLength(2)
-    openTask(context(), { title: 'A new command' })
-    start('b-1', 't-1')
+    writeEvents(repo.path, WRITTEN_AT, newEvent('work-opened', { work: 'w-1-a-new-command', title: 'x' }))
+    start('b-1', 'w-1')
     expect(waitingQueuedItems(readEvents(repo.path))).toEqual([])
-    const became = { handle, became: 't-1-a-new-command' }
+    const became = { handle, became: 'w-1-a-new-command' }
     expect(queuedItemsOf(readEvents(repo.path))).toEqual([expect.objectContaining(became)])
     expect(queuedItemsOf(readEvents(repo.path))[0]).not.toHaveProperty('closed')
     expect(messageOf(dropQueued, context(), handle)).not.toBe('')
-    closeWorkOrTask(context(), { name: 't-1', outcome: 'done' })
+    closeWorkOrTask(context(), { name: 'w-1', outcome: 'done' })
     expect(queuedItemsOf(readEvents(repo.path))[0]?.closed).toBeDefined()
     expect(eventsAfterAWeek()).toEqual([])
   })
@@ -60,7 +67,7 @@ describe(startItem.name, () => {
   })
 
   it('should end a hold, and refuse what is not held, and to tie a work or a task', () => {
-    openTask(context(), { title: 'fix' })
+    writeTask('t-1-fix')
     expect(messageOf(start, 't-1')).toBe('t-1-fix is not on hold')
     holdWorkOrTask(context(), 't-1', { until: 'later', starts: 'on-word' })
     expect(messageOf(start, 't-1', 't-1')).toContain('--as is for a queued item')
@@ -71,7 +78,7 @@ describe(startItem.name, () => {
 
 describe(holdWorkOrTask.name, () => {
   it('should refuse a hold that would never come due as asked', () => {
-    openTask(context(), { title: 'fix' })
+    writeTask('t-1-fix')
     const hold = (until: string, starts: 'itself' | 'on-word') => {
       return messageOf(holdWorkOrTask, context(), 't-1', { until, starts })
     }

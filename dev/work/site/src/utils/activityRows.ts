@@ -275,6 +275,9 @@ function lookOfEvent(event: SiteEvent, facts: SiteFacts): ActivityLook {
       const text = `${workTitle(event.work, facts)}, ${event.outcome === 'done' ? 'done' : 'given up'}`
       return otherLook('closed', text, 'done')
     }
+    case 'work-landed': {
+      return otherLook('landed', workTitle(event.work, facts), 'done')
+    }
     case 'task-opened': {
       return otherLook('opened', event.title)
     }

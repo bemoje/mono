@@ -2,6 +2,7 @@ import type { Law } from '../../src/laws/lawBook'
 import type { LawBook } from '../../src/laws/lawBook'
 import type { NewEvent } from '../../src/events/writtenEvent'
 import type { Commit } from '../../src/works/commits'
+import type { OpenHow } from '../../src/commands/openCommand'
 import type { RunGit } from '../../src/git/runGit'
 import type { WrittenEvent } from '../../src/events/writtenEvent'
 import { LOG_FIELD_SEPARATOR } from '../../src/works/commits'
@@ -93,4 +94,16 @@ export function gitSaying(commits: readonly LoggedCommit[] = []): RunGit {
       })
       .join('')
   }
+}
+
+/** What a work is opened with where git makes any worktree, and every install passes. */
+export const OPEN_HOW: OpenHow = {
+  run: gitSaying(),
+  runYarn: () => {
+    return Promise.resolve({ exitCode: 0, output: '' })
+  },
+  removeLeftovers: () => {
+    return Promise.resolve()
+  },
+  say: () => {},
 }

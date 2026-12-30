@@ -33,7 +33,8 @@ import { ownerPromptText } from './ownerPromptText'
 const SUMMARY_OF_TYPE: Readonly<Record<EventType, string>> = {
   'session-started': 'A session started (the SessionStart hook records it).',
   'work-opened': 'A work was opened (yarn work open records it).',
-  'task-opened': 'A task was opened (yarn work task, or the dispatch hook for an agent of no work, records it).',
+  'task-opened': 'A task was opened. None is any more.',
+  'work-landed': 'A work is in the dev of the origin (yarn work land records it).',
   'work-closed': 'A work ended (yarn work close records it).',
   'task-closed': 'A task ended (yarn work close records it).',
   'agent-dispatched': 'A sub agent was started (a hook records it).',
@@ -93,6 +94,7 @@ const TYPES_NOT_BY_HAND: ReadonlySet<EventType> = new Set([
   'gate-passed',
   'work-opened',
   'work-closed',
+  'work-landed',
   'task-opened',
   'task-closed',
   'held',

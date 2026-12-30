@@ -56,6 +56,6 @@ export function requireOneOpenWork(works: readonly Work[], word: string | undefi
   return requireOneOpen(works, word, {
     them: 'works',
     unnamed: 'no --work is given',
-    none: 'no work is open: yarn work open --spec <file> opens one',
+    none: 'no work is open: yarn work open opens one',
   })
 }

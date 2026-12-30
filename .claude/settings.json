@@ -36,6 +36,16 @@
     ],
     "PreToolUse": [
       {
+        "matcher": "Write|Edit|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && [ -d node_modules/tsx ] && input=$(cat) && case \"$input\" in *'\"agent_id\"'*) printf '%s' \"$input\" | node --import tsx dev/work/src/hook.ts agent-write ;; esac || true",
+            "timeout": 60
+          }
+        ]
+      },
+      {
         "matcher": "Agent|Task",
         "hooks": [
           {

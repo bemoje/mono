@@ -39,6 +39,13 @@ export function lastPassOf(
   })
 }
 
+/** The newest pass on a tree of the gate asked for, or of one that runs more; none with no such. */
+export function passOfTree(events: readonly WrittenEvent[], tree: string, asked: Gate): GatePass | undefined {
+  return events.findLast((event): event is GatePass => {
+    return event.type === 'gate-passed' && event.tree === tree && runsAtLeast(event.gate, asked)
+  })
+}
+
 /** What a pass was on, as a person reads it: `tree 3d851f4`, or the commit it ran on for one with no tree. */
 export function gatedNameOf(pass: Pick<GatePass, 'tree' | 'head'>): string {
   return pass.tree === undefined

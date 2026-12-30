@@ -1,5 +1,4 @@
 import type { NewEvent } from '../src/events/writtenEvent'
-import type { RunGit } from '../src/git/runGit'
 import { afterEach } from 'vitest'
 import { onAgentDispatched } from '../src/hooks/agentHooks'
 import { onAgentJoined } from '../src/hooks/agentHooks'
@@ -43,18 +42,6 @@ const questionEvent = (text: string) => {
 }
 const hookEvent = (type: NewEvent['type'], body: object) => {
   return newEvent(type, { by: 'hook', ...body })
-}
-const rewrittenOf = (printed: string) => {
-  // The cast holds because a hook that rewrites the input prints this shape
-  const { hookSpecificOutput } = JSON.parse(printed) as {
-    hookSpecificOutput: {
-      hookEventName: string
-      permissionDecision: string
-      additionalContext: string
-      updatedInput: { prompt: string }
-    }
-  }
-  return hookSpecificOutput
 }
 const stopOf = (agent: string) => {
   return { agent_id: agent, agent_type: 'general-purpose', last_assistant_message: 'done' }
@@ -121,73 +108,21 @@ describe(onAgentDispatched.name, () => {
     expect(valuesOf(readEvents(repo.path), 'type')).toEqual(['work-opened', 'agent-dispatched'])
   })
 
-  it('should open a task for a brief that names neither and begin the brief with its line', () => {
-    const printed = onAgentDispatched({ tool_input: { prompt: 'Do it', description: 'fix typo' } }, repo.path, git)
-    expect(rewrittenOf(printed).updatedInput.prompt).toBe('Task: t-1-fix-typo\n\nDo it')
-    expect(readEvents(repo.path)).toMatchObject([
-      { type: 'task-opened', by: 'hook', task: 't-1-fix-typo' },
-      { type: 'agent-dispatched', task: 't-1-fix-typo' },
-    ])
+  it('should record a lookup for a brief that names no work, and rewrite nothing', () => {
+    writeEvents(repo.path, WRITTEN_AT, newEvent('task-opened', { task: 't-1-fix', title: 'fix' }))
+    for (const prompt of ['Do it', 'Task: t-1-fix\nDo it']) {
+      expect(onAgentDispatched({ tool_input: { prompt, description: 'look' } }, repo.path, git)).toBe('')
+      expect(readEvents(repo.path).at(-1)).toMatchObject({ type: 'agent-dispatched', what: 'look' })
+      expect(readEvents(repo.path).at(-1)).not.toHaveProperty('work')
+      expect(readEvents(repo.path).at(-1)).not.toHaveProperty('task')
+    }
   })
 
-  it('should open a task for a brief that names a work or a task that is not open, and say so', () => {
+  it('should refuse a brief that names a work that is not open', () => {
     const printed = onAgentDispatched({ tool_input: { prompt: 'Work: w-9-gone.builder\nDo it' } }, repo.path, git)
-    expect(rewrittenOf(printed).additionalContext).toContain('The brief names w-9-gone, which is not open')
-    const second = onAgentDispatched({ tool_input: { prompt: 'Task: t-9-gone\nDo it' } }, repo.path, git)
-    expect(rewrittenOf(second).additionalContext).toContain('The brief names t-9-gone, which is not open')
-    expect(valuesOf(readEvents(repo.path), 'type')).toEqual([
-      'task-opened',
-      'agent-dispatched',
-      'task-opened',
-      'agent-dispatched',
-    ])
-  })
-
-  it('should give two agents dispatched at once two tasks', () => {
-    const dispatch = () => {
-      const { prompt } = rewrittenOf(
-        onAgentDispatched({ tool_input: { prompt: 'Do it', description: 'fix' } }, repo.path, git)
-      ).updatedInput
-      return prompt.split('\n')[0]
-    }
-    expect([dispatch(), dispatch()]).toEqual(['Task: t-1-fix', 'Task: t-2-fix'])
-  })
-
-  it('should start the agent unchanged when opening its task fails', () => {
-    const tool_input = {
-      prompt: 'Do it',
-      get description(): string {
-        throw new Error('boom')
-      },
-    }
-    const stderr = vi.spyOn(process.stderr, 'write').mockReturnValue(true)
-    try {
-      expect(onAgentDispatched({ tool_input }, repo.path, git)).toBe('')
-      expect(stderr).toHaveBeenCalledWith('No task was opened for the agent, so it starts as it is: boom\n')
-    } finally {
-      stderr.mockRestore()
-    }
+    expect(printed).toContain('"permissionDecision":"deny"')
+    expect(printed).toContain('w-9-gone is not open')
     expect(readEvents(repo.path)).toEqual([])
-  })
-
-  it('should rewrite the brief with the permission decision allow', () => {
-    const tool_input = { prompt: 'Do it', description: 'fix typo', model: 'haiku' }
-    const output = rewrittenOf(onAgentDispatched({ tool_input }, repo.path, git))
-    expect(output).toMatchObject({ hookEventName: 'PreToolUse', permissionDecision: 'allow' })
-    expect(output.updatedInput).toEqual({ ...tool_input, prompt: 'Task: t-1-fix-typo\n\nDo it' })
-  })
-
-  it('should go by the first line that names a work or a task, so a rewritten brief is of its new task', () => {
-    writeEvents(
-      repo.path,
-      WRITTEN_AT,
-      newEvent('work-opened', { work: 'w-3-x', title: 'x' }),
-      newEvent('task-opened', { task: 't-1-fix', title: 'fix' })
-    )
-    const prompt = 'Task: t-1-fix\n\nWork: w-3-x.builder\nDo it'
-    expect(onAgentDispatched({ tool_input: { prompt } }, repo.path, git)).toBe('')
-    expect(readEvents(repo.path).at(-1)).toMatchObject({ type: 'agent-dispatched', task: 't-1-fix' })
-    expect(readEvents(repo.path).at(-1)).not.toHaveProperty('work')
   })
 })
 
@@ -196,62 +131,20 @@ describe(onAgentJoined.name, () => {
     return { tool_input: { prompt, description: 'fix' }, tool_response: { agentId: 'a1' }, tool_use_id: call }
   }
 
-  it("should tie a joined agent to its task by its dispatch's call, else by its brief", () => {
-    writeEvents(
-      repo.path,
-      WRITTEN_AT,
-      newEvent('task-opened', { task: 't-1-fix', title: 'fix' }),
-      newEvent('task-opened', { task: 't-2-other', title: 'other' }),
-      hookEvent('agent-dispatched', { task: 't-1-fix', what: 'fix', call: 'c1' })
-    )
-    onAgentJoined(joinedInput('Task: t-2-other\nDo it', 'c1'), repo.path, git)
-    expect(readEvents(repo.path).at(-1)).toMatchObject({ type: 'agent-joined', agent: 'a1', task: 't-1-fix' })
-    onAgentJoined(joinedInput('Task: t-2-other\nDo it', 'unknown'), repo.path, git)
-    expect(readEvents(repo.path).at(-1)).toMatchObject({ type: 'agent-joined', agent: 'a1', task: 't-2-other' })
-  })
-
-  it('should close the task the hook opened when its foreground agent reported before it joined', () => {
-    const dispatched = onAgentDispatched(
-      { tool_use_id: 'c1', tool_input: { prompt: 'Do it', description: 'fix' } },
-      repo.path,
-      git
-    )
-    const { prompt } = rewrittenOf(dispatched).updatedInput
-    onAgentReported(stopOf('a1'), repo.path, git)
-    expect(typesWritten()).not.toContain('task-closed')
-    onAgentJoined(joinedInput(prompt, 'c1'), repo.path, git)
-    expect(readEvents(repo.path).at(-1)).toMatchObject({ type: 'task-closed', task: 't-1-fix', outcome: 'done' })
+  it("should tie a joined agent to its work by its dispatch's call, else by its brief", () => {
+    writeEvents(repo.path, WRITTEN_AT, hookEvent('agent-dispatched', { work: 'w-1-x', what: 'fix', call: 'c1' }))
+    onAgentJoined(joinedInput('Work: w-2-other\nDo it', 'c1'), repo.path)
+    expect(readEvents(repo.path).at(-1)).toMatchObject({ type: 'agent-joined', agent: 'a1', work: 'w-1-x' })
+    onAgentJoined(joinedInput('Work: w-2-other\nDo it', 'unknown'), repo.path)
+    expect(readEvents(repo.path).at(-1)).toMatchObject({ type: 'agent-joined', agent: 'a1', work: 'w-2-other' })
   })
 })
 
 describe(onAgentReported.name, () => {
-  const dispatchAndJoin = (run: RunGit) => {
-    const dispatched = onAgentDispatched(
-      { tool_use_id: 'c1', tool_input: { prompt: 'Do it', description: 'fix' } },
-      repo.path,
-      run
-    )
-    const { prompt } = rewrittenOf(dispatched).updatedInput
-    const joined = { tool_input: { prompt }, tool_response: { agentId: 'a1' }, tool_use_id: 'c1' }
-    onAgentJoined(joined, repo.path, run)
-  }
-
-  it('should close the task the hook opened when its agent reports and it has no commit', () => {
-    dispatchAndJoin(git)
+  it('should record a report with the task of its agent join', () => {
+    writeEvents(repo.path, WRITTEN_AT, hookEvent('agent-joined', { task: 't-1-fix', agent: 'a1', role: 'agent' }))
     onAgentReported(stopOf('a1'), repo.path, git)
-    expect(readEvents(repo.path).at(-1)).toMatchObject({ type: 'task-closed', by: 'hook', task: 't-1-fix' })
-  })
-
-  it('should leave open a task with a commit, and one the lead opened', () => {
-    dispatchAndJoin(gitSaying([{ subject: 'fix', body: 'Task: t-1-fix' }]))
-    onAgentReported(stopOf('a1'), repo.path, gitSaying([{ subject: 'fix', body: 'Task: t-1-fix' }]))
-    writeEvents(
-      repo.path,
-      WRITTEN_AT,
-      newEvent('task-opened', { task: 't-2-lead', title: 'lead' }),
-      hookEvent('agent-joined', { task: 't-2-lead', agent: 'a2', role: 'agent' })
-    )
-    onAgentReported(stopOf('a2'), repo.path, git)
+    expect(readEvents(repo.path).at(-1)).toMatchObject({ type: 'agent-reported', task: 't-1-fix', did: 'done' })
     expect(typesWritten()).not.toContain('task-closed')
   })
 })
@@ -302,8 +195,7 @@ describe(onAgentToolCall.name, () => {
   })
 })
 
-describe('onAgentDispatched, the stop of a held work or task', () => {
-  const hold = { until: 'the release', starts: 'on-word' }
+describe('onAgentDispatched, the stop of a held work', () => {
   const dispatch = (line: string) => {
     return onAgentDispatched({ tool_input: { prompt: `${line}\nDo it`, description: 'x' } }, repo.path, git)
   }
@@ -312,26 +204,19 @@ describe('onAgentDispatched, the stop of a held work or task', () => {
       repo.path,
       WRITTEN_AT,
       newEvent('work-opened', { work: 'w-3-x', title: 'x' }),
-      newEvent('task-opened', { task: 't-1-fix', title: 'fix' }),
-      newEvent('held', { work: 'w-3-x', ...hold }),
-      newEvent('held', { task: 't-1-fix', ...hold })
+      newEvent('held', { work: 'w-3-x', until: 'the release', starts: 'on-word' })
     )
   })
 
-  it('should refuse a brief of any role of a held work, or of a held task, until it is started', () => {
-    for (const [line, handle] of [
-      ['Work: w-3-x.subtask-1', 'w-3-x'],
-      ['Work: w-3-x.plan', 'w-3-x'],
-      ['Work: w-3-x', 'w-3-x'],
-      ['Task: t-1-fix', 't-1-fix'],
-    ] as const) {
+  it('should refuse a brief of any role of a held work, until it is started', () => {
+    for (const line of ['Work: w-3-x.subtask-1', 'Work: w-3-x.plan', 'Work: w-3-x']) {
       const printed = dispatch(line)
       expect(printed, line).toContain('"permissionDecision":"deny"')
-      expect(printed, line).toContain(`${handle} is on hold until the release, and yarn work start ${handle} ends`)
+      expect(printed, line).toContain('w-3-x is on hold until the release, and yarn work start w-3-x ends')
     }
     expect(typesWritten()).not.toContain('agent-dispatched')
-    writeEvents(repo.path, WRITTEN_AT, newEvent('started', { task: 't-1-fix' }))
-    expect(dispatch('Task: t-1-fix')).toBe('')
+    writeEvents(repo.path, WRITTEN_AT, newEvent('started', { work: 'w-3-x' }))
+    expect(dispatch('Work: w-3-x')).toBe('')
     expect(typesWritten()).toContain('agent-dispatched')
   })
 
@@ -344,7 +229,7 @@ describe('onAgentDispatched, the stop of a held work or task', () => {
         if (reads === 1) {
           throw new Error('boom')
         }
-        return 'Task: t-1-fix\nDo it'
+        return 'Work: w-3-x\nDo it'
       },
       description: 'x',
     }

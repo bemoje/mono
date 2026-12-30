@@ -25,8 +25,10 @@ export type WorkStage =
       readonly q?: number
       /** The sha of the commit a gate waits on. */
       readonly newest?: string
+      /** Of a gate with none but gates after it: the landing runs it. */
+      readonly isRunByLanding?: true
     }
-  | { readonly kind: 'ready-to-close' }
+  | { readonly kind: 'ready-to-land' }
   | { readonly kind: 'closed' }
 
 /** What says which subtasks of a work are done. */
@@ -54,16 +56,18 @@ export type StageEvidence = DoneEvidence & {
 // When a subtask of a kind was done, or none; given when the one before it was
 type DoneAt = (subtask: DefinedSubtask, evidence: DoneEvidence, before: string | undefined) => string | undefined
 
-const NO_SPEC = 'it has no spec.md: yarn work open --spec moves its spec there'
+const NO_SPEC = 'it has no spec.md: yarn work open puts its spec there'
 
 /**
  * The stage of a work: the first of its plan and its subtasks not done, computed from its definition, its commits and
- * the events, and kept nowhere. A work of more than one build has a plan. A held work is on hold in place of it.
+ * the events, and kept nowhere. A work of more than one build has a plan before its first subtask: a build added later
+ * owes none. A held work is on hold in place of it.
  *
  * - A build, a review, the tests and a browser check are done by a commit with its `Subtask: N`, or a `subtask-done`.
  * - The owner review by the owner's yes, which the tool asks for by itself.
  * - A gate by a pass of its gate, or of one that runs more, on the work's newest commit, after the subtask before it
- *   was done. The newest commit is the tip of its branch, there or merged, else of its commits.
+ *   was done. The newest commit is the tip of its branch, there or merged, else of its commits; of a gate with
+ *   subtasks after it, the newest that is of none of those.
  */
 export function workStage(evidence: StageEvidence): WorkStage {
   const { reading } = evidence
@@ -77,17 +81,32 @@ export function workStage(evidence: StageEvidence): WorkStage {
   if (!reading || 'problems' in reading) {
     return { kind: 'no-definition', problems: reading?.problems ?? [NO_SPEC] }
   }
-  const { subtasks } = reading.definition
-  if (isPlanOwed(reading.definition, evidence.hasPlan)) {
+  const { definition } = reading
+  const done = doneTimes(definition, evidence)
+  const isAnyDone = done.some((at) => {
+    return at !== undefined
+  })
+  if (!isAnyDone && isPlanOwed(definition, evidence.hasPlan)) {
     return { kind: 'plan' }
   }
-  const done = doneTimes(reading.definition, evidence)
-  const subtask = subtasks.find((_, i) => {
+  const subtask = definition.subtasks.find((_, i) => {
     return done[i] === undefined
   })
   return subtask
-    ? { kind: 'subtask', subtask, ...openQuestionOf(subtask, evidence), ...newestToGate(subtask, evidence) }
-    : { kind: 'ready-to-close' }
+    ? {
+        kind: 'subtask',
+        subtask,
+        ...openQuestionOf(subtask, evidence),
+        ...newestToGate(subtask, evidence),
+        ...(isRunByLanding(subtask, definition) ? { isRunByLanding: true } : {}),
+      }
+    : { kind: 'ready-to-land' }
+}
+
+function isRunByLanding(subtask: DefinedSubtask, definition: WorkDefinition): boolean {
+  return definition.subtasks.every((one) => {
+    return one.n < subtask.n || one.kind === 'gate'
+  })
 }
 
 function isPlanOwed(definition: WorkDefinition, hasPlan: boolean): boolean {
@@ -130,9 +149,7 @@ const DONE_AT_OF_KIND: Readonly<Record<SubtaskKind, DoneAt>> = {
     return review.kind === 'approved' ? review.at : undefined
   },
   'gate': (subtask, evidence, before) => {
-    return before === undefined
-      ? undefined
-      : passOnNewestCommit(evidence, { gate: subtask.gate ?? 'prepush', since: before })?.at
+    return before === undefined ? undefined : passOnNewestCommit(evidence, { subtask, since: before })?.at
   },
 }
 
@@ -140,14 +157,42 @@ const DONE_AT_OF_KIND: Readonly<Record<SubtaskKind, DoneAt>> = {
 // is, once the branch is gone, of the newest commit that names the work.
 function passOnNewestCommit(
   evidence: DoneEvidence,
-  asked: { readonly gate: Gate; readonly since: string }
+  of: { readonly subtask: DefinedSubtask; readonly since: string }
 ): GatePass | undefined {
   const { tip, commits, events } = evidence
-  const newest = newestCommitOf(evidence)
+  const asked: { readonly gate: Gate; readonly since: string } = {
+    gate: of.subtask.gate ?? 'prepush',
+    since: of.since,
+  }
   const newestNamed = tip ? [] : commits.slice(0, 1)
   return (
-    lastPassOf(newest ? [newest] : [], events, asked) ?? lastPassOf(newestNamed, withoutTreePasses(events), asked)
+    lastPassOf(commitsToGate(of.subtask, evidence), events, asked) ??
+    lastPassOf(newestNamed, withoutTreePasses(events), asked)
   )
+}
+
+// The commits a pass of a gate may be on, the newest first: the newest of the
+// work. One of a subtask after the gate came once it had passed, and so did a
+// merge made for that one: then the newest before those, and any such merge.
+function commitsToGate(gate: DefinedSubtask, evidence: DoneEvidence): Commit[] {
+  const newest = newestCommitOf(evidence)
+  if (!newest || !isOfLaterSubtask(newest, gate)) {
+    return newest ? [newest] : []
+  }
+  const newestIndex = evidence.commits.findIndex((commit) => {
+    return commit.sha === newest.sha
+  })
+  const earlier = evidence.commits.slice(newestIndex + 1).filter((commit) => {
+    return !isOfLaterSubtask(commit, gate)
+  })
+  const newestOfWork = earlier.findIndex((commit) => {
+    return !commit.merge
+  })
+  return newestOfWork === -1 ? earlier : earlier.slice(0, newestOfWork + 1)
+}
+
+function isOfLaterSubtask(commit: Commit, gate: DefinedSubtask): boolean {
+  return typeof commit.subtask === 'number' && commit.subtask > gate.n
 }
 
 function openQuestionOf(subtask: DefinedSubtask, evidence: DoneEvidence): { readonly q?: number } {
@@ -159,8 +204,8 @@ function openQuestionOf(subtask: DefinedSubtask, evidence: DoneEvidence): { read
 }
 
 function newestToGate(subtask: DefinedSubtask, evidence: DoneEvidence): { readonly newest?: string } {
-  const newest = newestCommitOf(evidence)
-  return subtask.kind === 'gate' && newest ? { newest: newest.sha } : {}
+  const [newest] = subtask.kind === 'gate' ? commitsToGate(subtask, evidence) : []
+  return newest ? { newest: newest.sha } : {}
 }
 
 // The commit that holds all of a work: the tip of its branch, there or merged,
@@ -189,8 +234,8 @@ export function owedNext(stage: WorkStage, handle: string): string {
     case 'subtask': {
       return owedSubtask(stage, handle)
     }
-    case 'ready-to-close': {
-      return `to be closed: yarn work close ${handle}`
+    case 'ready-to-land': {
+      return `to be landed: yarn work land ${handle}`
     }
     case 'closed': {
       return 'nothing: it is closed'
@@ -208,7 +253,10 @@ function owedSubtask(stage: Extract<WorkStage, { readonly kind: 'subtask' }>, ha
   }
   if (kind === 'gate') {
     const newest = stage.newest ? ` ${stage.newest.slice(0, SHORT_SHA_LENGTH)}` : ''
-    return `${named}: yarn ${gate ?? 'prepush'} passing on its newest commit${newest}, after subtask ${n - 1}`
+    const pass = `yarn ${gate ?? 'prepush'} passing on its newest commit${newest}`
+    return stage.isRunByLanding
+      ? `${named}: ${pass}, which yarn work land ${handle} runs before it lands it`
+      : `${named}: ${pass}${n > 1 ? `, after subtask ${n - 1}` : ''}`
   }
   const agent = `a sub agent${model ? ` on ${model}` : ''} whose brief begins Work: ${handle}.subtask-${n}`
   return `${named}: ${agent}, and a commit that ends with Work: ${handle} and Subtask: ${n} (or yarn work event subtask-done when it commits nothing)`
