@@ -1,3 +1,5 @@
+import { Command } from '@bemoje/cli/Command'
+import colors from 'ansi-colors'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { formatOptionsHelp } from '../../../../src/actions/search/prompt/formatOptionsHelp'
@@ -32,6 +34,23 @@ describe(formatOptionsHelp.name, () => {
         })
       )
     ).toBeLessThanOrEqual(72)
+  })
+
+  it('should show all choices of an argument, in magenta, in place of its description', () => {
+    const names = ['+ts', '+noTests', '+mono', '+docs', '+src', '+json', '+md', '+changelogs']
+    const command = new Command('files').addArgument('[presets...]', { description: 'Saved.', choices: names })
+    expect(formatOptionsHelp(command, [], 200)).toBe(
+      `  [presets...]  ${names
+        .map((name) => {
+          return colors.magenta(name)
+        })
+        .join(' ')}`
+    )
+    const wrapped = colors.stripColor(formatOptionsHelp(command, [], 60))
+    expect(wrapped.split('\n')).toEqual([
+      '  [presets...]  +ts +noTests +mono +docs +src +json +md',
+      '                +changelogs',
+    ])
   })
 
   it('should list only the options it is given', () => {

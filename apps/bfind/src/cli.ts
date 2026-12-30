@@ -39,20 +39,38 @@ export const cli = new Command('bfind')
         .setSummary(
           'Search files, in a prompt that searches as you type: the options fill in what it starts with.'
         )
+        .setDescription(
+          'Path globs (-f), each of which must match:',
+          'A plain word matches anywhere in the path. !glob excludes, quoted in bash.',
+          'One with wildcards (src/*.ts) matches to its end, at any depth unless absolute.',
+          'In the prompt, a word typed before any option is a path glob too.',
+          '-b: the same for the file name.',
+          '',
+          '-e: with or without the dot: ts tsx .json. !json excludes.',
+          '-c: the current working directory when no value is given.',
+          '-R: paths relative to the cwd, and only it is searched unless -c gives another.',
+          '',
+          'Content regexes (-t), each of which must match. !foo: no file that has foo.',
+          'A plain one matches the case. /regex/flags has flags: /x/i ignores case,',
+          'typed \\/x/i in Git Bash. ^ and $ are the ends of a line; \\s for a space.',
+          '',
+          'Presets of the config are typed as +<name>, in the prompt too. Their options',
+          'go before the others, as -l types what was searched last.',
+          '-a: what enter does without asking, in place of defaultActions of the config.',
+          '-I: a path a line, for a pipe. Exit code 1 when none is found.'
+        )
 
         .addArgument('[presets...]', {
-          description:
-            'Presets of the config (presets), as +<name>, whose options are typed before the others, as -l types what was searched last. In the prompt too.',
+          description: 'Saved options, as +<name>.',
           choices: getPresetChoices(),
         })
 
         // other
         .addOption('-I, --no-interactive', {
-          description:
-            'Print the paths found, a line each, without the prompt: for a pipe. Exit code 1 when none.',
+          description: 'Print the paths, no prompt.',
         })
         .addOption('-l, --last', {
-          description: 'Start with what was searched last typed, and what else is given after it.',
+          description: 'Start with the last search.',
         })
         .setAction(startSearch, { onlyCtx: true })
 

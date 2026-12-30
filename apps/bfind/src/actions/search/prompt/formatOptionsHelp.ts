@@ -1,14 +1,19 @@
+import type { Argument } from '@bemoje/cli/Argument'
 import { Help } from '@bemoje/cli/Help'
 import type { ICommand } from '@bemoje/cli/ICommand'
 import type { Option } from '@bemoje/cli/Option'
+import colors from 'ansi-colors'
 
-/** The arguments of `cmd` and `options`, each with its description, wrapped to `width`: as its help lists them. */
+/**
+ * The arguments of `cmd` and `options`, each with its description, wrapped to `width`: as its help lists them. An
+ * argument with choices, as the presets, has all of them in place of its description.
+ */
 export function formatOptionsHelp(cmd: ICommand, options: Option[], width: number): string {
   const help = new Help(cmd)
   help.helpWidth = width
   const items = [
     ...cmd.arguments.map((argument) => {
-      return [help.argumentTerm(argument), help.argumentDescription(argument)]
+      return [help.argumentTerm(argument), argumentText(help, argument)]
     }),
     ...options.map((option) => {
       return [help.optionTerm(option), help.optionDescription(option)]
@@ -24,4 +29,13 @@ export function formatOptionsHelp(cmd: ICommand, options: Option[], width: numbe
       return help.formatItem(term, termWidth, description)
     })
     .join('\n')
+}
+
+// The names are what is to be remembered. Each is colored by itself: the prompt
+// draws a bar on each line, which ends a color that goes on to the next
+function argumentText(help: Help, argument: Argument): string {
+  const names = argument.choices?.map((choice) => {
+    return colors.magenta(choice)
+  })
+  return names?.join(' ') ?? help.argumentDescription(argument)
 }
