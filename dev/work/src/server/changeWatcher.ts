@@ -80,6 +80,8 @@ function watchForChanges(
   { isAlive, otherMark }: { readonly isAlive: IsAlive; readonly otherMark: () => string },
   onChange: () => void
 ): () => void {
+  // Looked at before what is read from them, so a write in between is a change
+  const firstWatchedFiles = fingerprint(mainCheckout, WATCHED_FILES)
   let shown = shownIn(mainCheckout)
   let unended = readUnendedGateRuns(mainCheckout)
   const lookWith = (watchedFiles: string) => {
@@ -90,7 +92,7 @@ function watchForChanges(
       other: otherMark(),
     }
   }
-  let lastSeen = lookWith(fingerprint(mainCheckout, WATCHED_FILES))
+  let lastSeen = lookWith(firstWatchedFiles)
   const timer = setInterval(() => {
     const watchedFiles = fingerprint(mainCheckout, WATCHED_FILES)
     if (watchedFiles !== lastSeen.watchedFiles) {

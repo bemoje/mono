@@ -26,12 +26,11 @@ const MESSAGE_END = '\n\n'
 export function followChanges(handlers: ChangeHandlers): () => void {
   const stopper = new AbortController()
   const follow = async (): Promise<void> => {
-    let isFirstOpen = true
     while (!stopper.signal.aborted) {
       const end = await openOnce(stopper.signal, (data) => {
-        // The first report of listening is the page's own start: it asks for
-        // its rows by itself
-        if (data === 'changed' || (data === 'listening' && !isFirstOpen)) {
+        // The server tells of no change made before it listens, also one the
+        // page's first read did not see: so the first listening asks too
+        if (data === 'changed' || data === 'listening') {
           callReporting(handlers.onChange)
         }
       })
@@ -39,7 +38,6 @@ export function followChanges(handlers: ChangeHandlers): () => void {
         callReporting(handlers.onRefused)
         return
       }
-      isFirstOpen = false
       if (end === 'ended' && !stopper.signal.aborted) {
         callReporting(handlers.onChange)
       }
