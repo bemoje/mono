@@ -1,12 +1,13 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { StringDecoder } from 'node:string_decoder'
+import { DONE_FOLDER } from '../stateFolder'
 import { STATE_FOLDER } from '../stateFolder'
 
 const GATE_LOG_PATTERN = /^gate-.*\.log$/
 const POLL_MILLISECONDS = 250
 /** The folder, beside those of the open works and tasks, that a closed one's folder moves to, with its logs. */
-export const DONE_FOLDER_NAME = '.done'
+export const DONE_FOLDER_NAME = path.posix.basename(DONE_FOLDER)
 /**
  * How many of the last bytes printed are read again at each look: other bytes there mean that the log was written
  * anew, also when the new run has grown past the old one's size since the last look.

@@ -1,4 +1,4 @@
-import { STATE_FOLDER } from '../stateFolder'
+import { DONE_FOLDER } from '../stateFolder'
 import type { WorkOrTask } from './workOrTask'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -6,8 +6,6 @@ import { folderOfHandle } from './workNames'
 import { resolveRemovable } from '@bemoje/devkit/src/repo/files/resolveRemovable'
 import { resolveWritable } from '@bemoje/devkit/src/repo/files/resolveWritable'
 import { toError } from '@bemoje/fn/toError'
-
-const DONE_FOLDER = `${STATE_FOLDER}/.done`
 
 function madeFolderOf(item: WorkOrTask): string {
   return folderOfHandle(item.openedAt, item.handle)

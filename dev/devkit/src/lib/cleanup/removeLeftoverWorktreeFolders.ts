@@ -1,4 +1,4 @@
-import type { FolderRemoval } from './FolderRemoval'
+import type { Removal } from './Removal'
 import { findLeftoverWorktreeFolders } from './findLeftoverWorktreeFolders'
 import fs from 'fs-extra'
 import repo from '../../../../../repo.config.ts'
@@ -12,7 +12,7 @@ import { toError } from '@bemoje/fn/toError'
  * with node_modules. `onRemoval` is given each folder as it is done with, with why when it cannot be removed: it is left
  * for the next run.
  */
-export async function removeLeftoverWorktreeFolders(onRemoval: (removal: FolderRemoval) => void): Promise<void> {
+export async function removeLeftoverWorktreeFolders(onRemoval: (removal: Removal) => void): Promise<void> {
   const main = findMainCheckout()
   const dir = upath.join(main, repo.root.worktrees)
   const folders = []
@@ -41,7 +41,7 @@ function findMainCheckout(): string {
   return upath.dirname(upath.toUnix(String(stdout).trim()))
 }
 
-async function removeFolder(main: string, path: string): Promise<FolderRemoval> {
+async function removeFolder(main: string, path: string): Promise<Removal> {
   try {
     await fs.remove(resolveRemovable(main, path))
     return { path }
