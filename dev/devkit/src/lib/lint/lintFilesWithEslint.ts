@@ -1,6 +1,5 @@
 import type { EslintReport } from './EslintReport'
-import { Worker } from 'node:worker_threads'
-import { getRepoRootDirpath } from '../../repo/workspaces/getRepoRootDirpath'
+import { runLintWorker } from './runLintWorker'
 
 /**
  * Lints the files with ESLint and its config in the repo root, without its cache, and writes the fixes: as `eslint
@@ -10,15 +9,5 @@ import { getRepoRootDirpath } from '../../repo/workspaces/getRepoRootDirpath'
  * @param files - Paths from the repo root; at least one, as ESLint lints every file for none.
  */
 export async function lintFilesWithEslint(files: readonly string[]): Promise<EslintReport> {
-  const worker = new Worker(new URL('./eslintWorker.ts', import.meta.url), {
-    execArgv: [],
-    workerData: { cwd: getRepoRootDirpath(), files },
-  })
-  return await new Promise((resolve, reject) => {
-    worker.once('message', resolve)
-    worker.once('error', reject)
-    worker.once('exit', (code) => {
-      reject(new Error(`The ESLint worker stopped with code ${code} and no report.`))
-    })
-  })
+  return await runLintWorker(new URL('./eslintWorker.ts', import.meta.url), files)
 }

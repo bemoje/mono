@@ -137,6 +137,7 @@ ESLint lints a file that had a message every run, and one that came out with no 
   - `pkg-deps` - Print, per workspace, the workspaces and packages it depends on, and the workspaces that depend on it.
   - `node-deps` - List all imported built-in node dependencies for each workspace.
   - `count-lines` - Count lines of code in the repo.
+  - `lint-times` - Lint every file with no cache and print the rules that take the most time.
   - `unused-exports` - List the exports of libs that no file imports, and the files of workspaces that only their own tests use.
   - `lib-exports` - List all available modules and their exports from the libs directory.
   - `changed` - Print the files changed since the last commit or push, and the tests the gate runs for them.

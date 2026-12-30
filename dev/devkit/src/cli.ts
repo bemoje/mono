@@ -514,6 +514,23 @@ export const cli = new Command('devkit')
           )
         })
 
+        .addCommand('lt | lint-times', (cmd) => {
+          return cmd
+            .setSummary('Lint every file with no cache and print the rules that take the most time.')
+            .setDescription(
+              'ESLint measures each rule itself. A rule is listed when it takes at least 1% of the time of all rules. The first rule that asks for type information also pays for loading it, so compare a rule with itself between two runs, not with another rule. Nothing is fixed, and the lint cache is neither read nor written.',
+              'With --json: { files, parseMs, rulesMs, rules }, the rules as rows of { rule, ms, share }, every rule, the slowest first.',
+              'A report: exits with 0 whatever it finds.'
+            )
+            .addOption('-a, --all', { description: 'List every rule.' })
+            .setAction(
+              async (ctx): Promise<void> => {
+                return await (await import('./commands/report_lint-times')).reportLintTimesAction(ctx)
+              },
+              { onlyCtx: true }
+            )
+        })
+
         .addCommand('ue | unused-exports', (cmd) => {
           return cmd
             .setSummary(
