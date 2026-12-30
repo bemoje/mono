@@ -120,6 +120,10 @@ export interface ResumeWork {
    */
   mediaLinks?: ResumeMediaLink[]
   /**
+   * Media of a company with several roles that the page does not tie to one of them, on the first of them.
+   */
+  companyMediaLinks?: ResumeMediaLink[]
+  /**
    * URL to the company logo image (typically a LinkedIn company logo). Falls back to a placeholder initial if empty.
    */
   logoUrl?: string

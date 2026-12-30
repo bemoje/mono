@@ -5,28 +5,21 @@ import type { ResumeEducation } from '../types/Resume'
 import { autoScroll } from './utils/autoScroll'
 import { getPageUrl } from './utils/getPageUrl'
 import { injectBrowserHelpers } from './utils/injectBrowserHelpers'
-import { onScrapeError } from './utils/onScrapeError'
 import { parseDate } from './utils/parseDate'
 import { patchEsbuildHelpers } from './utils/patchEsbuildHelpers'
-import { scrapeOutputJson } from './utils/scrapeOutputJson'
+import { SectionNotFoundError } from './utils/SectionNotFoundError'
+import { scrapeSection } from './utils/scrapeSection'
 import { userConfigFile } from '../userConfigFile'
+import { waitForSection } from './utils/waitForSection'
 
 export async function scrapeEducation(browser: Browser, options: CliOptions, logger: Logger): Promise<void> {
-  const page = await browser.newPage()
+  await scrapeSection('education', { browser, options, logger }, async (page) => {
+    const entries: ResumeEducation[] = []
 
-  const entries: ResumeEducation[] = []
-
-  try {
     const username = userConfigFile.load().username
     await page.goto(getPageUrl(username, 'education'), { waitUntil: 'domcontentloaded', timeout: 20_000 })
 
-    try {
-      await page.waitForSelector('.scaffold-finite-scroll__content', { timeout: 15_000 })
-    } catch {
-      logger.warn('No education section found or it took too long to load.')
-      // eslint-disable-next-line no-throw-literal
-      throw 'ignore'
-    }
+    await waitForSection(page)
     await autoScroll(page)
     await patchEsbuildHelpers(page)
     await injectBrowserHelpers(page)
@@ -55,6 +48,9 @@ export async function scrapeEducation(browser: Browser, options: CliOptions, log
         return { spans, logoUrl: li.querySelector('img')?.src ?? '', mediaLinks }
       })
     })
+    if (!rawEntries.length) {
+      throw new SectionNotFoundError()
+    }
 
     // Date pattern: "2022 - 2024" or "Sep 2022 - Oct 2024" or just "2022"
     const EDU_DATE_RE =
@@ -147,12 +143,7 @@ export async function scrapeEducation(browser: Browser, options: CliOptions, log
 
       entries.push(entry)
     }
-  } catch (e) {
-    onScrapeError(e, 'education', options, logger)
-  } finally {
-    await scrapeOutputJson(entries, 'education', logger, options)
-    if (!options.keepOpen) {
-      await page.close()
-    }
-  }
+
+    return { education: entries }
+  })
 }

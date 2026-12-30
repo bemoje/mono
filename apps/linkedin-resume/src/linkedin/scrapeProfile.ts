@@ -8,10 +8,9 @@ import type { ResumeProfile } from '../types/Resume'
 import { autoScroll } from './utils/autoScroll'
 import { getPageUrl } from './utils/getPageUrl'
 import { injectBrowserHelpers } from './utils/injectBrowserHelpers'
-import { onScrapeError } from './utils/onScrapeError'
 import { parseLocation } from './utils/parseLocation'
 import { patchEsbuildHelpers } from './utils/patchEsbuildHelpers'
-import { scrapeOutputJson } from './utils/scrapeOutputJson'
+import { scrapeSection } from './utils/scrapeSection'
 import { userConfigFile } from '../userConfigFile'
 
 export async function scrapeProfile(browser: Browser, options: CliOptions, logger: Logger): Promise<void> {
@@ -22,9 +21,7 @@ export async function scrapeProfile(browser: Browser, options: CliOptions, logge
     social: [{ network: 'LinkedIn', username, url: getPageUrl(username, 'profile') }, ...(config.social ?? [])],
   } as ResumeProfile
 
-  const page = await browser.newPage()
-
-  try {
+  await scrapeSection('profile', { browser, options, logger }, async (page) => {
     await page.goto(getPageUrl(username, 'profile'), { waitUntil: 'domcontentloaded', timeout: 20_000 })
 
     await patchEsbuildHelpers(page)
@@ -263,14 +260,6 @@ export async function scrapeProfile(browser: Browser, options: CliOptions, logge
     profileData.phone = contactInfo.phone
     profileData.websites = contactInfo.websites
 
-    // Only here: a scrape that fails writes nothing, and leaves the files of an earlier one
-    await scrapeOutputJson(profileData, 'profile', logger, options)
-    await scrapeOutputJson(scraped.languages, 'languages', logger, options)
-  } catch (e) {
-    onScrapeError(e, 'profile', options, logger)
-  } finally {
-    if (!options.keepOpen) {
-      await page.close()
-    }
-  }
+    return { profile: profileData, languages: scraped.languages }
+  })
 }

@@ -112,3 +112,50 @@ describe(renderResumeHtml.name, () => {
     expect(await fs.readFile(`${APP_PATH}/dist/resume.html`, 'utf8')).not.toContain('media-link')
   })
 })
+
+describe('the renderers', () => {
+  const RENDERERS = [
+    ['resume.html', renderResumeHtml],
+    ['resume.md', renderResumeMd],
+  ] as const
+
+  async function render([file, renderer]: (typeof RENDERERS)[number], resume: object): Promise<string> {
+    await fs.outputJson(`${APP_PATH}/dist/resume.json`, resume)
+    await renderer(logger)
+    return fs.readFile(`${APP_PATH}/dist/${file}`, 'utf8')
+  }
+
+  it.each(RENDERERS)('should print no social link to %s without a URL', async (...renderer) => {
+    const social = [
+      { network: 'Blank', username: 'jane', url: '' },
+      { network: 'GitHub', username: 'jane', url: 'https://example.com/jane' },
+    ]
+    const output = await render(renderer, { basics: { ...PROFILE, social } })
+    expect(output).not.toContain('Blank')
+    expect(output).toContain('GitHub')
+  })
+
+  it.each(RENDERERS)('should write %s for entries with empty and missing values', async (...renderer) => {
+    const entry = { name: '', position: '', startDate: '', endDate: '' }
+    const output = await render(renderer, {
+      basics: PROFILE,
+      work: [entry],
+      education: [{}],
+      recommendations: [{ name: '' }],
+    })
+    expect(output).not.toContain('Present')
+    expect(output).not.toContain('undefined - ')
+  })
+
+  it('should show a placeholder for a logo without a name', async () => {
+    const html = await render(RENDERERS[0], { basics: PROFILE, education: [{ name: ' ' }, {}] })
+    expect(html.match(/<div class="logo-placeholder">\?<\/div>/g)).toHaveLength(2)
+  })
+
+  it.each(RENDERERS)('should print the end alone to %s of a range without a start', async (...renderer) => {
+    const education = [{ name: 'School', startDate: '', endDate: '2020-06' }]
+    const output = await render(renderer, { basics: PROFILE, education })
+    expect(output).toContain('Jun 2020')
+    expect(output).not.toContain('Present')
+  })
+})

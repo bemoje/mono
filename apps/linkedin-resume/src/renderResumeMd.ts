@@ -2,8 +2,10 @@ import { DIST_PATH } from './constants'
 import type { Logger } from '@bemoje/node/Logger'
 import type { Resume } from './types/Resume'
 import type { ResumeWork } from './types/Resume'
+import { formatDateRange } from './utils/formatDateRange'
 import fs from 'fs-extra'
 import { getPrintableLinks } from './utils/getPrintableLinks'
+import { getSocialLinks } from './utils/getSocialLinks'
 import { loadResumeJson } from './LoadResumeJson'
 import upath from 'upath'
 import { userConfigFile } from './userConfigFile'
@@ -57,11 +59,12 @@ function renderProfile(resume: Resume): string {
     lines.push('')
   }
 
-  if (b.social?.length) {
+  const social = getSocialLinks(b.social)
+  if (social.length) {
     lines.push(
-      b.social
+      social
         .map((p) => {
-          return `[${p.network}](${p.url})`
+          return `[${p.title}](${p.url})`
         })
         .join(' | ')
     )
@@ -352,18 +355,4 @@ function renderRecommendations(resume: Resume): string {
   })
   lines.push(entries.join('\n\n'))
   return lines.join('\n').trimEnd()
-}
-
-// --- Utils ---
-
-function formatDate(d: string | undefined): string {
-  if (!d) {
-    return 'Present'
-  }
-  const date = new Date(d.length <= 7 ? `${d}-01` : d)
-  return date.toLocaleDateString('en-US', { month: 'short', year: 'numeric' })
-}
-
-function formatDateRange(start: string, end: string | undefined): string {
-  return `${formatDate(start)} - ${end ? formatDate(end) : 'Present'}`
 }

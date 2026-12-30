@@ -4,27 +4,20 @@ import type { Logger } from '@bemoje/node/Logger'
 import type { ResumeRecommendation } from '../types/Resume'
 import { autoScroll } from './utils/autoScroll'
 import { getPageUrl } from './utils/getPageUrl'
-import { onScrapeError } from './utils/onScrapeError'
 import { patchEsbuildHelpers } from './utils/patchEsbuildHelpers'
-import { scrapeOutputJson } from './utils/scrapeOutputJson'
+import { SectionNotFoundError } from './utils/SectionNotFoundError'
+import { scrapeSection } from './utils/scrapeSection'
 import { userConfigFile } from '../userConfigFile'
+import { waitForSection } from './utils/waitForSection'
 
 export async function scrapeRecommendations(browser: Browser, options: CliOptions, logger: Logger): Promise<void> {
-  const page = await browser.newPage()
+  await scrapeSection('recommendations', { browser, options, logger }, async (page) => {
+    const recommendations: ResumeRecommendation[] = []
 
-  const recommendations: ResumeRecommendation[] = []
-
-  try {
     const username = userConfigFile.load().username
     await page.goto(getPageUrl(username, 'recommendations'), { waitUntil: 'domcontentloaded', timeout: 20_000 })
 
-    try {
-      await page.waitForSelector('.scaffold-finite-scroll__content', { timeout: 15_000 })
-    } catch {
-      logger.warn('No recommendations section found or it took too long to load.')
-      // eslint-disable-next-line no-throw-literal
-      throw 'ignore'
-    }
+    await waitForSection(page)
 
     await autoScroll(page)
     await patchEsbuildHelpers(page)
@@ -53,6 +46,9 @@ export async function scrapeRecommendations(browser: Browser, options: CliOption
         }
       })
     })
+    if (!rawEntries.length) {
+      throw new SectionNotFoundError()
+    }
 
     // Each recommendation entry spans:
     // [0] = recommender name
@@ -115,12 +111,7 @@ export async function scrapeRecommendations(browser: Browser, options: CliOption
 
       recommendations.push({ name, headline, date, relationship, logoUrl })
     }
-  } catch (e) {
-    onScrapeError(e, 'recommendations', options, logger)
-  } finally {
-    await scrapeOutputJson(recommendations, 'recommendations', logger, options)
-    if (!options.keepOpen) {
-      await page.close()
-    }
-  }
+
+    return { recommendations }
+  })
 }

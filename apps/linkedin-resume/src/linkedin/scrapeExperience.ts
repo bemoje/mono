@@ -7,32 +7,25 @@ import type { ResumeWork } from '../types/Resume'
 import { autoScroll } from './utils/autoScroll'
 import { getPageUrl } from './utils/getPageUrl'
 import { injectBrowserHelpers } from './utils/injectBrowserHelpers'
-import { onScrapeError } from './utils/onScrapeError'
 import { parseDate } from './utils/parseDate'
 import { patchEsbuildHelpers } from './utils/patchEsbuildHelpers'
-import { scrapeOutputJson } from './utils/scrapeOutputJson'
+import { SectionNotFoundError } from './utils/SectionNotFoundError'
+import { scrapeSection } from './utils/scrapeSection'
 import { userConfigFile } from '../userConfigFile'
+import { waitForSection } from './utils/waitForSection'
 
 /**
  * Scrape LinkedIn experience section.
  */
 export async function scrapeExperience(browser: Browser, options: CliOptions, logger: Logger): Promise<void> {
-  const page = await browser.newPage()
+  await scrapeSection('experience', { browser, options, logger }, async (page) => {
+    const experiences: ResumeWork[] = []
 
-  const experiences: ResumeWork[] = []
-
-  try {
     const username = userConfigFile.load().username
     await page.goto(getPageUrl(username, 'experience'), { waitUntil: 'domcontentloaded', timeout: 20_000 })
 
     // Wait for the experience list to appear
-    try {
-      await page.waitForSelector('.scaffold-finite-scroll__content', { timeout: 15_000 })
-    } catch {
-      logger.warn('No experience section found or it took too long to load.')
-      // eslint-disable-next-line no-throw-literal
-      throw 'ignore'
-    }
+    await waitForSection(page)
 
     // Scroll to load all lazy-loaded entries
     await autoScroll(page)
@@ -63,6 +56,9 @@ export async function scrapeExperience(browser: Browser, options: CliOptions, lo
         return { spans, logoUrl: li.querySelector('img')?.src ?? '', mediaLinks }
       })
     })
+    if (!rawEntries.length) {
+      throw new SectionNotFoundError()
+    }
 
     // Detect whether entry is grouped (multi-role) or single-role, then parse
     const DATE_RANGE_RE = /^[A-Z][a-z]{2}\s+\d{4}\s*-\s*([A-Z][a-z]{2}\s+\d{4}|Present)\s*·/
@@ -86,6 +82,7 @@ export async function scrapeExperience(browser: Browser, options: CliOptions, lo
         }
 
         // Each role block: [title, (type?), dateRange, location, (summary?), (skills?)]
+        const firstRole = experiences.length
         let i = start
         while (i < spans.length) {
           const position = spans[i++]
@@ -103,8 +100,12 @@ export async function scrapeExperience(browser: Browser, options: CliOptions, lo
           const skillsStr = i < spans.length && spans[i]?.startsWith('Skills:') ? spans[i++] : ''
 
           experiences.push(
-            buildEntry(position, companyName, dateStr, location, contentLines, skillsStr, logoUrl, mediaLinks)
+            buildEntry(position, companyName, dateStr, location, contentLines, skillsStr, logoUrl, [])
           )
+        }
+        // The page's media is read from the whole entry of the company, so it cannot be told which role it is of
+        if (mediaLinks.length && experiences.length > firstRole) {
+          experiences[firstRole].companyMediaLinks = mediaLinks
         }
       } else {
         // Single-role: [position, company · type, dateRange, location · arrangement, summary?, skills?]
@@ -216,12 +217,7 @@ export async function scrapeExperience(browser: Browser, options: CliOptions, lo
         logoUrl,
       }
     }
-  } catch (e) {
-    onScrapeError(e, 'experience', options, logger)
-  } finally {
-    await scrapeOutputJson(experiences, 'experience', logger, options)
-    if (!options.keepOpen) {
-      await page.close()
-    }
-  }
+
+    return { experience: experiences }
+  })
 }

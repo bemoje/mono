@@ -44,6 +44,7 @@ const RESUME_SHAPE: ShapeOf<Resume> = {
       'highlights?': ['string'],
       'skills?': ['string'],
       'mediaLinks?': [{ title: 'string', url: 'string' }],
+      'companyMediaLinks?': [{ title: 'string', url: 'string' }],
       'logoUrl?': 'string',
     },
   ],

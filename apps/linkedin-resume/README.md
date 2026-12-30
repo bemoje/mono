@@ -7,7 +7,7 @@ A CLI tool that scrapes your LinkedIn profile and generates a professionally sty
 - **Automated LinkedIn scraping** - Extracts your profile, work experience, education, projects, skills, recommendations, and languages using Puppeteer.
 - **HTML resume generation** - Renders a clean, LinkedIn-style HTML resume with grouped work experience, skill pills, and recommendation links.
 - **Markdown resume generation** - Generates a readable, well-structured Markdown resume (`resume.md`) for easy editing or sharing.
-- **PDF output** - Converts the HTML resume to PDF via headless Chrome (Windows).
+- **PDF output** - Converts the HTML resume to PDF via headless Chrome.
 - **Configurable** - Control output path, extra profiles (e.g. GitHub), and selectively ignore resume sections or specific entries.
 - **Persistent login** - Uses a dedicated Chrome profile so you only need to log in to LinkedIn once.
 
@@ -40,23 +40,22 @@ linkedin-resume --render
 ## Usage
 
 ```
-Usage: linkedin-resume [options] [command] [outputFilepath]
+Usage: linkedin-resume [options] [command]
 
 A CLI tool to generate a LinkedIn resume in PDF, HTML, and Markdown formats.
 
-Arguments:
-  outputFilepath    Optional filepath. Defaults to value set in config file.
-
 Options:
-  -V, --version     output the version number
-  --debug           enable debug output
-  --render          skip scraping, only render
-  --no-headless     show scraping browser window
-  --keep-open       keep browser open after scraping
-  -h, --help        display help for command
+  -V, --version             output the version number
+  -o, --outpath <filepath>  output filepath (overrides config)
+  -d, --debug               enable debug output
+  -r, --render              skip scraping, only render
+  -n, --no-headless         show scraping browser window
+  -k, --keep-open           keep browser open after scraping
+  -h, --help                display help for command
 
 Commands:
-  config [options]  Create or update config file with LinkedIn username and other settings
+  config [options]          Create or update config file with LinkedIn username
+                            and other settings
 ```
 
 ### Examples
@@ -73,7 +72,7 @@ linkedin-resume --no-headless
 linkedin-resume --render
 
 # Output PDF to a custom path
-linkedin-resume ~/Documents/my-resume.pdf
+linkedin-resume -o ~/Documents/my-resume.pdf
 
 # Print the config file path
 linkedin-resume config --path
@@ -85,7 +84,7 @@ linkedin-resume config
 ## How it works
 
 1. **Login check** - Ensures you are logged in to LinkedIn via a persistent Chrome profile.
-2. **Scrape** - Opens multiple LinkedIn pages in parallel (profile, experience, education, projects, skills, recommendations) and saves the scraped data as JSON files.
+2. **Scrape** - Opens multiple LinkedIn pages in parallel (profile, experience, education, projects, skills, recommendations) and saves the scraped data as JSON files. A part that fails keeps the file of an earlier run; the others are saved, and the run ends with an error that names the failed parts, rendering nothing (`--render` renders what is saved). A section the page does not show, or lists nothing in, also keeps its earlier file, with a warning.
 3. **Render JSON** - Merges all scraped data into a single `resume.json` conforming to the [Resume schema](./resume.schema.json).
 4. **Render HTML** - Generates a styled `resume.html` from the resume data, applying any ignore filters from your config.
 5. **Render Markdown** - Generates a readable `resume.md` for easy editing, sharing, or conversion to other formats.
@@ -101,29 +100,26 @@ linkedin-resume config
 
 ### Config file structure
 
-```jsonc
+```json
 {
-  // Your LinkedIn username (from your profile URL)
-  "linkedInUsername": "johndoe",
-
-  // Where to save the generated PDF. Supports environment variables.
-  "outputFilepath": "$USERPROFILE/Desktop/resume.pdf",
-
-  // Additional profiles to display in the resume header
+  "username": "johndoe",
+  "outpath": "$USERPROFILE/Desktop/resume.pdf",
   "social": [{ "network": "GitHub", "username": "johndoe", "url": "https://github.com/johndoe" }],
-
-  // Selectively ignore sections or specific entries when rendering
   "ignore": {
-    // Set to true to hide the entire section, or an array to hide specific entries
     "work": [{ "name": "Company Inc.", "position": "Intern" }],
     "education": true,
     "projects": [{ "name": "Old Project" }],
     "skills": [{ "name": "Microsoft Word" }],
     "languages": true,
-    "recommendations": true,
-  },
+    "recommendations": true
+  }
 }
 ```
+
+- `username` - your LinkedIn username, from your profile URL.
+- `outpath` - where to save the generated PDF. Supports environment variables.
+- `social` - additional profiles for the resume header. One without a `network` or a `url` is left out.
+- `ignore` - sections or entries to leave out of the HTML and PDF. `resume.json` and `resume.md` hold everything.
 
 ### Ignore filters
 
@@ -145,8 +141,9 @@ Supported fields per section:
 
 ## Requirements
 
-- **Node.js** >= 18
-- **Google Chrome** - Required for PDF generation (Windows only; uses headless Chrome at the default install path).
+- **Node.js** >= 22.12
+- **Chrome** - Puppeteer downloads its own on install.
+- **Windows** - The default `outpath` uses `$USERPROFILE`; elsewhere set your own.
 - **LinkedIn account** - You will be prompted to log in on first run.
 
 ## Uninstall

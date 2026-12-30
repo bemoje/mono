@@ -1,0 +1,150 @@
+import { afterAll } from 'vitest'
+import { beforeEach } from 'vitest'
+import type { Browser } from 'puppeteer'
+import type { CliOptions } from '../types/CliOptions'
+import { describe } from 'vitest'
+import { expect } from 'vitest'
+import fs from 'fs-extra'
+import { it } from 'vitest'
+import type { Logger } from '@bemoje/node/Logger'
+import { scrapeEducation } from '../linkedin/scrapeEducation'
+import { scrapeExperience } from '../linkedin/scrapeExperience'
+import { scrapeProjects } from '../linkedin/scrapeProjects'
+import { scrapeRecommendations } from '../linkedin/scrapeRecommendations'
+import { scrapeSkills } from '../linkedin/scrapeSkills'
+import { TimeoutError } from 'puppeteer'
+import { vi } from 'vitest'
+
+const APP_PATH = await vi.hoisted(async () => {
+  const { mkdtempSync } = await import('node:fs')
+  const { tmpdir } = await import('node:os')
+  return mkdtempSync(`${tmpdir()}/linkedin-resume-`)
+})
+
+vi.mock('../constants', () => {
+  return { DIST_PATH: `${APP_PATH}/dist`, SCRAPE_PATH: `${APP_PATH}/scrape` }
+})
+vi.mock('../userConfigFile', () => {
+  return {
+    userConfigFile: {
+      load: () => {
+        return { username: 'jane-doe', social: [] }
+      },
+    },
+  }
+})
+// What runs in a real page only
+vi.mock('../linkedin/utils/autoScroll', () => {
+  return { autoScroll: vi.fn() }
+})
+vi.mock('../linkedin/utils/injectBrowserHelpers', () => {
+  return { injectBrowserHelpers: vi.fn() }
+})
+vi.mock('timers/promises', () => {
+  return { setTimeout: vi.fn() }
+})
+
+const logger = { log: vi.fn(), debug: vi.fn(), warn: vi.fn(), error: vi.fn() } as unknown as Logger
+const EARLIER = [{ name: 'Earlier' }]
+
+interface PageBehaviour {
+  goto?: () => Promise<void>
+  waitForSelector?: () => Promise<void>
+  /** what the page lists, as the script that reads it returns it */
+  listed?: unknown[]
+}
+
+type Scraper = (browser: Browser, options: CliOptions, logger: Logger) => Promise<void>
+
+function scrape(scraper: Scraper, { listed = [], ...behaviour }: PageBehaviour): Promise<void> {
+  const page = {
+    goto: vi.fn(),
+    waitForSelector: vi.fn(),
+    close: vi.fn(),
+    evaluate: async (script: unknown) => {
+      return typeof script === 'function' ? listed : undefined
+    },
+    ...behaviour,
+  }
+  const browser = {
+    newPage: async () => {
+      return page
+    },
+  } as unknown as Browser
+  return scraper(browser, {}, logger)
+}
+
+function pathOf(section: string): string {
+  return `${APP_PATH}/scrape/${section}-scraped.json`
+}
+
+function rejectWith(error: Error): () => Promise<never> {
+  return () => {
+    return Promise.reject(error)
+  }
+}
+
+const SPANS = ['Developer', 'Acme', 'Jan 2024 - Present · 1 yr', 'Aarhus']
+
+beforeEach(async () => {
+  await fs.emptyDir(APP_PATH)
+  vi.clearAllMocks()
+})
+afterAll(async () => {
+  await fs.remove(APP_PATH)
+})
+
+describe.each([
+  ['education', scrapeEducation],
+  ['experience', scrapeExperience],
+  ['projects', scrapeProjects],
+  ['recommendations', scrapeRecommendations],
+  ['skills', scrapeSkills],
+] as const)('the %s scraper', (section, scraper) => {
+  beforeEach(async () => {
+    await fs.outputJson(pathOf(section), EARLIER)
+  })
+
+  it.each([
+    ['the page does not load', { goto: rejectWith(new Error('net down')) }],
+    ['the wait for the section breaks', { waitForSelector: rejectWith(new Error('page crashed')) }],
+  ])('should fail and keep the earlier data when %s', async (_, behaviour) => {
+    await expect(scrape(scraper, behaviour)).rejects.toThrow(`Error scraping ${section}`)
+    expect(await fs.readJson(pathOf(section))).toStrictEqual(EARLIER)
+  })
+
+  it.each([
+    ['the section does not show in time', { waitForSelector: rejectWith(new TimeoutError('slow')) }],
+    ['the section lists nothing', { listed: [] }],
+  ])('should warn and keep the earlier data when %s', async (_, behaviour) => {
+    await scrape(scraper, behaviour)
+    expect(await fs.readJson(pathOf(section))).toStrictEqual(EARLIER)
+    expect(logger.warn).toHaveBeenCalledWith(expect.stringMatching(`No ${section} section.*is kept`))
+  })
+
+  it('should write what it read', async () => {
+    await scrape(scraper, { listed: [{ spans: SPANS, logoUrl: '', mediaLinks: [] }] })
+    expect(await fs.readJson(pathOf(section))).toHaveLength(1)
+  })
+})
+
+describe(scrapeExperience.name, () => {
+  const LINKS = [{ title: 'deck.pdf', url: 'https://example.com/deck' }]
+
+  it('should write the media links of a company with several roles once, on the company', async () => {
+    const spans = ['Acme', '3 yrs', 'Lead', 'Jan 2024 - Present · 1 yr', 'Aarhus']
+    spans.push('Developer', 'Jan 2022 - Dec 2023 · 2 yrs', 'Aarhus')
+    await scrape(scrapeExperience, { listed: [{ spans, logoUrl: '', mediaLinks: LINKS }] })
+    const [lead, developer] = await fs.readJson(pathOf('experience'))
+    expect([lead.mediaLinks, developer.mediaLinks]).toStrictEqual([[], []])
+    expect(lead.companyMediaLinks).toStrictEqual(LINKS)
+    expect(developer).not.toHaveProperty('companyMediaLinks')
+  })
+
+  it('should write the media links of a single role on the role', async () => {
+    await scrape(scrapeExperience, { listed: [{ spans: SPANS, logoUrl: '', mediaLinks: LINKS }] })
+    const [role] = await fs.readJson(pathOf('experience'))
+    expect(role.mediaLinks).toStrictEqual(LINKS)
+    expect(role).not.toHaveProperty('companyMediaLinks')
+  })
+})

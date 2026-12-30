@@ -5,18 +5,17 @@ import type { ResumeSkill } from '../types/Resume'
 import { autoScroll } from './utils/autoScroll'
 import { getPageUrl } from './utils/getPageUrl'
 import { injectBrowserHelpers } from './utils/injectBrowserHelpers'
-import { onScrapeError } from './utils/onScrapeError'
 import { patchEsbuildHelpers } from './utils/patchEsbuildHelpers'
-import { scrapeOutputJson } from './utils/scrapeOutputJson'
+import { SectionNotFoundError } from './utils/SectionNotFoundError'
+import { scrapeSection } from './utils/scrapeSection'
 import { setTimeout } from 'timers/promises'
 import { userConfigFile } from '../userConfigFile'
+import { waitForSection } from './utils/waitForSection'
 
 export async function scrapeSkills(browser: Browser, options: CliOptions, logger: Logger): Promise<void> {
-  const page = await browser.newPage()
+  await scrapeSection('skills', { browser, options, logger }, async (page) => {
+    const skills: ResumeSkill[] = []
 
-  const skills: ResumeSkill[] = []
-
-  try {
     const username = userConfigFile.load().username
     await page.goto(getPageUrl(username, 'skills'), { waitUntil: 'domcontentloaded', timeout: 20_000 })
 
@@ -25,13 +24,7 @@ export async function scrapeSkills(browser: Browser, options: CliOptions, logger
     await patchEsbuildHelpers(page)
     await injectBrowserHelpers(page)
 
-    try {
-      await page.waitForSelector('.scaffold-finite-scroll__content', { timeout: 15_000 })
-    } catch {
-      logger.warn('No skills section found or it took too long to load.')
-      // eslint-disable-next-line no-throw-literal
-      throw 'ignore'
-    }
+    await waitForSection(page)
 
     await autoScroll(page)
 
@@ -52,6 +45,9 @@ export async function scrapeSkills(browser: Browser, options: CliOptions, logger
         }
       })
     })
+    if (!rawEntries.length) {
+      throw new SectionNotFoundError()
+    }
 
     // Each skill entry typically has spans:
     // [0] = skill name
@@ -72,12 +68,7 @@ export async function scrapeSkills(browser: Browser, options: CliOptions, logger
 
       skills.push({ name, associations })
     }
-  } catch (e) {
-    onScrapeError(e, 'skills', options, logger)
-  } finally {
-    await scrapeOutputJson(skills, 'skills', logger, options)
-    if (!options.keepOpen) {
-      await page.close()
-    }
-  }
+
+    return { skills }
+  })
 }

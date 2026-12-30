@@ -3,8 +3,10 @@ import type { Logger } from '@bemoje/node/Logger'
 import type { Resume } from './types/Resume'
 import type { ResumeWork } from './types/Resume'
 import css from './renderResumeHtml.css'
+import { formatDateRange } from './utils/formatDateRange'
 import fs from 'fs-extra'
 import { getPrintableLinks } from './utils/getPrintableLinks'
+import { getSocialLinks } from './utils/getSocialLinks'
 import { loadResumeJson } from './LoadResumeJson'
 import upath from 'upath'
 import { userConfigFile } from './userConfigFile'
@@ -72,9 +74,9 @@ function renderProfile(resume: Resume): string {
           ${b.phone ? `<a href="tel:${esc(b.phone)}">${esc(b.phone)}</a>` : ''}
         </div>
         <div class="profile-links">
-          ${(b.social ?? [])
+          ${getSocialLinks(b.social)
             .map((p) => {
-              return `<a href="${esc(p.url)}" class="profile-link">${esc(p.network)}</a>`
+              return `<a href="${esc(p.url)}" class="profile-link">${esc(p.title)}</a>`
             })
             .join(' ')}
         </div>
@@ -384,18 +386,6 @@ function esc(s: string): string {
     .replaceAll("'", '&#39;')
 }
 
-function formatDate(d: string | undefined): string {
-  if (!d) {
-    return 'Present'
-  }
-  const date = new Date(d.length <= 7 ? `${d}-01` : d)
-  return date.toLocaleDateString('en-US', { month: 'short', year: 'numeric' })
-}
-
-function formatDateRange(start: string, end: string | undefined): string {
-  return `${formatDate(start)} - ${end ? formatDate(end) : 'Present'}`
-}
-
 function nl2p(text: string): string {
   return text
     .split(/\n+/)
@@ -406,8 +396,9 @@ function nl2p(text: string): string {
 }
 
 function companyInitial(name: string): string {
-  const letter = (name ?? '?')[0].toUpperCase()
-  return `<div class="logo-placeholder">${letter}</div>`
+  // of a string by characters, not by halves of them
+  const [letter = '?'] = name?.trim() ?? ''
+  return `<div class="logo-placeholder">${esc(letter.toUpperCase())}</div>`
 }
 
 function entryLogo(item: { logoUrl?: string; name: string }): string {

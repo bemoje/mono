@@ -155,6 +155,24 @@
               "required": ["title", "url"]
             }
           },
+          "companyMediaLinks": {
+            "description": "Media of a company with several roles that the page does not tie to one of them, on the first of them.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "description": "Display text for the link.",
+                  "type": "string"
+                },
+                "url": {
+                  "description": "Full URL of the linked resource.",
+                  "type": "string"
+                }
+              },
+              "required": ["title", "url"]
+            }
+          },
           "logoUrl": {
             "description": "URL to the company logo image (typically a LinkedIn company logo). Falls back to a placeholder initial if empty.",
             "type": "string"

@@ -7,28 +7,21 @@ import type { ResumeProject } from '../types/Resume'
 import { autoScroll } from './utils/autoScroll'
 import { getPageUrl } from './utils/getPageUrl'
 import { injectBrowserHelpers } from './utils/injectBrowserHelpers'
-import { onScrapeError } from './utils/onScrapeError'
 import { parseDate } from './utils/parseDate'
 import { patchEsbuildHelpers } from './utils/patchEsbuildHelpers'
-import { scrapeOutputJson } from './utils/scrapeOutputJson'
+import { SectionNotFoundError } from './utils/SectionNotFoundError'
+import { scrapeSection } from './utils/scrapeSection'
 import { userConfigFile } from '../userConfigFile'
+import { waitForSection } from './utils/waitForSection'
 
 export async function scrapeProjects(browser: Browser, options: CliOptions, logger: Logger): Promise<void> {
-  const page = await browser.newPage()
+  await scrapeSection('projects', { browser, options, logger }, async (page) => {
+    const projects: ResumeProject[] = []
 
-  const projects: ResumeProject[] = []
-
-  try {
     const username = userConfigFile.load().username
     await page.goto(getPageUrl(username, 'projects'), { waitUntil: 'domcontentloaded', timeout: 20_000 })
 
-    try {
-      await page.waitForSelector('.scaffold-finite-scroll__content', { timeout: 15_000 })
-    } catch {
-      logger.warn('No projects section found or it took too long to load.')
-      // eslint-disable-next-line no-throw-literal
-      throw 'ignore'
-    }
+    await waitForSection(page)
     await autoScroll(page)
     await patchEsbuildHelpers(page)
     await injectBrowserHelpers(page)
@@ -58,6 +51,9 @@ export async function scrapeProjects(browser: Browser, options: CliOptions, logg
         return { spans, logoUrl: li.querySelector('img')?.src ?? '', mediaLinks }
       })
     })
+    if (!rawEntries.length) {
+      throw new SectionNotFoundError()
+    }
 
     // Date patterns for project entries
     const PROJ_DATE_RE = /^[A-Z][a-z]{2}\s+\d{4}\s*-\s*([A-Z][a-z]{2}\s+\d{4}|Present)$|^[A-Z][a-z]{2}\s+\d{4}$/
@@ -150,12 +146,7 @@ export async function scrapeProjects(browser: Browser, options: CliOptions, logg
         logoUrl,
       })
     }
-  } catch (e) {
-    onScrapeError(e, 'projects', options, logger)
-  } finally {
-    await scrapeOutputJson(projects, 'projects', logger, options)
-    if (!options.keepOpen) {
-      await page.close()
-    }
-  }
+
+    return { projects }
+  })
 }

@@ -5982,7 +5982,6 @@ __metadata:
     "@types/fs-extra": "npm:^11.0.4"
     "@types/node": "npm:^24.19.4"
     commander: "npm:^15.1.0"
-    es-toolkit: "npm:^1.53.2"
     fs-extra: "npm:^11.4.1"
     puppeteer: "npm:^26.1.0"
     type-fest: "npm:^6.0.3"
