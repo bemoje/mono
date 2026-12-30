@@ -15,6 +15,8 @@ vi.mock('../src/getDefaultBrowserWindows', () => {
   return { getDefaultBrowserWindows: vi.fn() }
 })
 
+const START_CHROME = 'set "NoDefaultCurrentDirectoryInExePath=1"&start "" chrome'
+
 const onOS = (os: ReturnType<typeof getOS>) => {
   return vi.mocked(getOS).mockReturnValue(os)
 }
@@ -33,7 +35,7 @@ describe(openInDefaultBrowserCommand.name, () => {
   })
 
   it.each([
-    ['windows', 'start "" chrome'],
+    ['windows', START_CHROME],
     ['osx', 'open'],
     ['linux', 'xdg-open'],
   ] as const)('should give the command of %s, with a URL and without', (os, command) => {
@@ -48,6 +50,11 @@ describe(openInDefaultBrowserCommand.name, () => {
     onOS('linux')
     openInDefaultBrowserCommand()
     expect(getDefaultBrowserWindows).not.toHaveBeenCalled()
+  })
+
+  it('should keep cmd from starting a program in the cwd that is named as the browser', () => {
+    onOS('windows')
+    expect(openInDefaultBrowserCommand()).toMatch(/^set "NoDefaultCurrentDirectoryInExePath=1"&start /)
   })
 
   it('should throw for an unknown OS', () => {
@@ -72,9 +79,10 @@ describe(openInDefaultBrowserCommand.name, () => {
       ['https://x/%PATH%', String.raw`"https://x/"^%"PATH"^%""`],
       ['https://x/a\\%20', String.raw`"https://x/a\\"^%"20"`],
       ['https://x/a\\', String.raw`"https://x/a\\"`],
+      ['https://x/!PATH!', String.raw`"https://x/"^%"21PATH"^%"21"`],
     ])('should keep cmd from expanding %s', (url, quoted) => {
       onOS('windows')
-      expect(openInDefaultBrowserCommand(url)).toBe(`start "" chrome ${quoted}`)
+      expect(openInDefaultBrowserCommand(url)).toBe(`${START_CHROME} ${quoted}`)
     })
 
     it.each([
