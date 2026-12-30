@@ -27,6 +27,7 @@ function rowOf(name: string, verdict: ChangesetVerdict): ChangesetStatusRow {
     unreleased: {
       versionCommit: 'r1',
       ownSrc: ['libs/a/src/a.ts'],
+      ownExamples: [],
       ownFiles: [],
       changedFiles: ['libs/a/src/a.ts'],
       packageFields: [],

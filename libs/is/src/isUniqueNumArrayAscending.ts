@@ -1,11 +1,6 @@
 /**
  * Determine whether the input is an array of numbers in ascending order.
  * Duplicate values are not allowed.
- *
- * @example
- * isUniqueNumArrayAscending([1, 2]) //=> true
- * isUniqueNumArrayAscending([1, 1]) //=> false : duplicate value
- * isUniqueNumArrayAscending([1, 0]) //=> false : not ascending
  */
 export const isUniqueNumArrayAscending = (v: unknown) => {
   if (!Array.isArray(v)) {

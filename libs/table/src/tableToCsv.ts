@@ -7,8 +7,6 @@ import { tableEachToString } from './tableEachToString'
  * A byte order mark is not written. Excel needs one to read letters as `æ`: `'\uFEFF' + tableToCsv(table)`. For the same
  * reason one that the first cell starts with is left as it is, and a CSV reader takes it for that of the file.
  * @throws for a delimiter that is not one character, or is a quote or a line break
- * @example
- * tableToCsv([['name', 'note'], ['Ann', 'a;b']]) // => 'name;note\nAnn;"a;b"'
  */
 export function tableToCsv(table: readonly (readonly unknown[])[], delimiter = ';'): string {
   if (delimiter.length !== 1 || QUOTE_OR_LINE_BREAK.test(delimiter)) {

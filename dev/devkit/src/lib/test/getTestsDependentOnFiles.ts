@@ -1,5 +1,4 @@
-import { getImportDependentsGraph } from '../../repo/graph/getImportDependentsGraph'
-import { getImportDependentsGraphRecursive } from '../../repo/graph/getImportDependentsGraphRecursive'
+import { getFilesDependentOn } from '../../repo/graph/getFilesDependentOn'
 import { isTestFile } from '../../repo/files/isTestFile'
 
 /**
@@ -12,12 +11,5 @@ export function getTestsDependentOnFiles(
   files: readonly string[],
   imports: ReadonlyMap<string, readonly string[]>
 ): string[] {
-  const dependents = getImportDependentsGraphRecursive(getImportDependentsGraph(imports), files)
-  const affected = new Set([
-    ...files,
-    ...[...dependents.values()].flatMap((set) => {
-      return [...set]
-    }),
-  ])
-  return [...affected].filter(isTestFile).sort()
+  return getFilesDependentOn(files, imports).filter(isTestFile)
 }

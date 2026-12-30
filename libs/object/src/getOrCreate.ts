@@ -1,10 +1,12 @@
+import type * as example from '../examples/getOrCreate.example'
+
 /**
  * The value of a key of a Map, a WeakMap or an object, or of an index of an array. When it is not there, `create` makes
  * the value and it is stored first. A key whose value is `undefined` is there, a hole of an array is not. Of an object
  * only own properties are read and written, so `'constructor'` and `'__proto__'` are keys as any other. An array grows
  * to an index past its end, with holes before it. Throws a RangeError for an index that no array can have, as `-1`.
- * @example
- * getOrCreate(namesByTeam, team, () => []).push(name)
+ *
+ * @see {@link example}
  */
 export function getOrCreate<K, V>(map: Map<K, V>, key: NoInfer<K>, create: (key: K) => NoInfer<V>): V
 export function getOrCreate<K extends WeakKey, V>(

@@ -26,11 +26,12 @@ import { skipUnneededBuild } from './skipUnneededBuild'
 import { stripReadmeLinks } from './stripReadmeLinks'
 import upath from 'upath'
 import { withBuildTsconfig } from './withBuildTsconfig'
+import { writeExamplesIntoDeclarations } from './writeExamplesIntoDeclarations'
 
 /**
  * Builds a lib into its dist folder with tsup: the code in dist/lib, as ESM only, a file of each entry
- * (`getLibEntries`) with a declaration file and a source map, the package.json that is published, and the README. Then
- * checks what it built: how much code an import of one name takes (`getHeavyLibImports`), publint and attw (as a
+ * (`getLibEntries`) with a declaration file, which holds the examples, and a source map, the package.json that is
+ * published, and the README. Then checks what it built: how much code an import of one name takes (`getHeavyLibImports`), publint and attw (as a
  * package that is ESM only) on the packed package, and that each entry loads by import and the index by require() from
  * CommonJS. A build that passed is moved to .dist/libs/<dirname> (`Workspace.distDir`), which is what `publish`
  * publishes. One that failed stays in the lib's dist folder, to be looked at.
@@ -108,6 +109,11 @@ export async function buildLib(
       const file = workspace.absolute(upath.joinSafe(buildDir, entry.types))
       await fs.outputFile(file, renderEntryDeclaration(entry))
     }
+  }
+
+  const exampleProblems = await writeExamplesIntoDeclarations(workspace)
+  if (exampleProblems.length) {
+    return fail(exampleProblems.join('\n'))
   }
 
   const builtFiles = globSync('**/*.{js,d.ts}', {

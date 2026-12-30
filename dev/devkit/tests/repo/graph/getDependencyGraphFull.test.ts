@@ -4,6 +4,7 @@ import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { expectTypeOf } from 'vitest'
 import { getDependencyGraphFull } from '../../../src/repo/graph/getDependencyGraphFull'
+import { isExampleFile } from '../../../src/repo/files/isExampleFile'
 import { it } from 'vitest'
 
 // The graph of this whole repo: 3 s alone, 14 s among the other tests, 29 s with a second suite beside them
@@ -21,11 +22,7 @@ describe(getDependencyGraphFull.name, () => {
     expect(files).toEqual(
       expect.arrayContaining(['libs/iter/src/map.ts', 'libs/iter/tests/map.test.ts', 'eslint.config.ts'])
     )
-    expect(
-      files.filter((file) => {
-        return file.includes('/examples/')
-      })
-    ).toEqual([])
+    expect(files.filter(isExampleFile)).toEqual([])
   })
 
   it('should hold the .vue files outside a src folder, with what their script imports', () => {

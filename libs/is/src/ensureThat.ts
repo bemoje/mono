@@ -4,6 +4,7 @@ import { ValidatorError } from './ValidatorError'
 import type { ValidatorResult } from './types/ValidatorResult'
 import { isPromise } from 'es-toolkit/predicate'
 import { isString } from 'es-toolkit/predicate'
+import type * as example from '../examples/ensureThat.example'
 
 /**
  * Validates a value using the provided sync or async validator function(s).
@@ -15,12 +16,7 @@ import { isString } from 'es-toolkit/predicate'
  * @param options - Optional settings for validation, including negation and custom error handling.
  * @returns The original value if validation is successful; otherwise, an error is thrown.
  * @throws {ValidatorError} if validation fails, containing details about the input, expected outcome, and cause of failure.
- *
- * @example
- * ensureThat(42, Number.isInteger)
- * //=> 42
- * ensureThat(-3.142, [Number.isInteger, (n: number) => n > 0 ? true : 'Must be positive'])
- * // => throws ValidatorError { cause: { isInteger: false, '[1]': 'Must be positive' } }
+ * @see {@link example}
  */
 export function ensureThat<T extends Validator, V extends Parameters<T>[0]>(
   value: V,

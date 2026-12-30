@@ -2,6 +2,7 @@ import type { Command } from './Command'
 import type { Options } from './types/Options'
 import colors from 'ansi-colors'
 import { toError } from '@bemoje/fn/toError'
+import type * as example from '../examples/runCli.example'
 
 /**
  * Runs a command as the CLI that the process is: parses the command line, runs what it asks for and gives back what
@@ -13,8 +14,7 @@ import { toError } from '@bemoje/fn/toError'
  * It is what the entry file of a CLI ends with. A program that calls a command as a function calls
  * `parseArgv(argv).execute()` itself, and decides what an error means.
  *
- * @example
- * void runCli(cli, { stack: (opts) => !!opts.debug })
+ * @see {@link example}
  */
 export async function runCli<
   // eslint-disable-next-line @typescript-eslint/no-explicit-any

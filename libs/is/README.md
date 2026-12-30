@@ -42,7 +42,7 @@ Type checking and validation utilities with composable validators and detailed e
 - [**isNumber**](./src/isNumber.ts): Checks if the provided value is `typeof 'number'`
 - [**isNumericString**](./src/isNumericString.ts): Checks if a given string is numeric.
 - [**isObject**](./src/isObject.ts): Checks if the provided value is an object (null, arrays and functions not included).
-- [**isObjectType**](./src/isObjectType.ts): Checks if the provided value is an object type (null and functions included, array not included).
+- [**isObjectType**](./src/isObjectType.ts): Checks if the provided value is an object type (arrays included, null and functions not).
 - [**isOdd**](./src/isOdd.ts): Checks if a number is odd.
 - [**isPosIntArray**](./src/isPosIntArray.ts): Determine whether the input is a positive (including zero) integer array.
 - [**isPosIntRange**](./src/isPosIntRange.ts): Checks if the input is an array of exactly two positive integers in ascending order, representing a valid range.

@@ -76,8 +76,8 @@ The scripts of the root [`package.json`](/package.json), beside the [gates](#gat
 ### Gates
 
 - `yarn precommit`, before a commit: the cleanup, missing dependencies, constraints, ESLint, Prettier, the changesets (it fails while a published workspace needs one, uncommitted changes included, so write the changeset first), the typecheck (which also fails on an import of what this checkout does not have, as a worktree inside the main checkout finds it there), and the tests that the changes since the last commit affect. It rewrites files, so commit after it.
-- `yarn prepush`, before a push: `precommit` with the install, the READMEs, knip, the search for dead files (a file that nothing uses but its own tests), the platform check and the search for tests that are not written yet (`it.todo`), and the tests that the changes affect: on `dev` and `main` those since the last push, on any other branch all that its pull request brings into `dev`, pushed or not (since the commit it has in common with `origin/dev`). With no upstream, or no `origin/dev`, every test runs.
-- `yarn prepublish`, before a release, once `prepush` passes: `prepush` with the caches cleared and all the tests, with coverage.
+- `yarn prepush`, before a push: `precommit` with the install, the [examples](#tsdoc) that the changes affect (it writes the links to them), the READMEs, knip, the search for dead files (a file that nothing uses but its own tests), the platform check and the search for tests that are not written yet (`it.todo`), and the tests that the changes affect: on `dev` and `main` those since the last push, on any other branch all that its pull request brings into `dev`, pushed or not (since the commit it has in common with `origin/dev`). With no upstream, or no `origin/dev`, every test runs.
+- `yarn prepublish`, before a release, once `prepush` passes: `prepush` with the caches cleared, all the examples, and all the tests, with coverage.
 
 Each gate is a bash script of [`scripts/`](/scripts) with the exact list, one step a line: [`precommit.sh`](/scripts/precommit.sh), [`prepush.sh`](/scripts/prepush.sh), [`prepublish.sh`](/scripts/prepublish.sh). So a gate needs bash, which [Git for Windows](https://gitforwindows.org/) gives. `yarn precommit` runs its script through [`yarn work gate precommit`](/dev/work#commands), and so for the others: the same flags, output and exit code, and the run is recorded, so the site of the work app shows a gate that runs. A gate runs its steps with `yarn dk run`: in one process, in order, stopping at the first that fails. Each step fixes what it can; there is no `--fix`.
 
@@ -110,6 +110,7 @@ ESLint lints a file that had a message every run, and one that came out with no 
 - `cleanup` - Run repo quick cleanup jobs
 - `missing-dependencies` - Add each imported package that package.json does not list (yarn add).
 - `constraints` - Bring every workspace to the highest range of a package that any workspace declares (yarn constraints --fix).
+- `run-examples` - Run the example files of the libs, and link each from the TSDoc of what it shows.
 - `readme` - Write each part of a README that is out of date.
 - `clear-caches` - Delete the cache folder of the repo.
 - `eslint` - Lint the repo with eslint, fixing what it can.
@@ -209,7 +210,7 @@ export type Options = { verbose: boolean }
 
 - **Minimal**: the reader knows node, JS and TS. Use `@param` and `@returns` only for what is not obvious.
 - **Read in an IDE**: leave out what the code, the types or the IDE show, such as the params or the references to other files.
-- **`@example`**: only when the use is not obvious, to grasp an interface in a second or two; pseudo code is fine. The code follows the tag with no code block: a code block only where the example also holds prose, more than one block, or code that is not TypeScript. Longer examples go in the test file ([Test patterns](#test-patterns)).
+- **An example**, only when the use is not obvious, is a file that runs: `examples/<name>.example.ts` of the lib, the code as a user writes it, which imports what it shows from `../src/` and everything else from its package. It runs from the repo root on every push, so it is fast and safe: no network, nothing written outside a temp folder. [`yarn dk run-examples`](/dev/devkit/README.md#usage) runs it and links it from the TSDoc (`@see {@link example}`), and the build writes its code there as an `@example`.
 
 ### README files
 

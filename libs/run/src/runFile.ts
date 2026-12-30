@@ -10,8 +10,6 @@ import { startChildAsRunDoes } from './internal/startChildAsRunDoes'
  * shebang names, on every system; with no shebang it is started itself (`.exe`, `.cmd`). A relative path is taken from
  * cwd.
  *
- * @example
- * await runFile('scripts/build.ts', ['--prod'], { stdout: 'inherit' })
  * @throws {Error} Before the start, if the file is not there, is no program the system starts, or what runs it is
  * not there: the interpreter of its shebang, or tsx for a TypeScript file.
  */

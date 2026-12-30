@@ -97,13 +97,22 @@ const WORKSPACE_CODE_FILES = codeIn(filesOf('workspace'), [...TS_FILES, ...VUE_F
 /** The code of the libs and the apps, which are built and published. */
 const BUILT_CODE_FILES = codeIn(filesOf({ or: ['lib', 'app'] }), [...TS_FILES, ...VUE_FILES])
 
+const EVERY_WORKSPACE = `{${Object.values(repo.kinds).join(',')}}/*`
+
 // The files named as tests, wherever they are
 const TEST_NAMED_FILES = [`**/*.{${repo.extnamePrefixes.tests.join(',')}}.*`]
 
 // The files named as examples wherever they are, and all of an examples folder
 const EXAMPLE_NAMED_FILES = [
   `**/*.${repo.extnamePrefixes.example}.*`,
-  `{${Object.values(repo.kinds).join(',')}}/*/${repo.workspace.examples}/**`,
+  `${EVERY_WORKSPACE}/${repo.workspace.examples}/**`,
+]
+
+// Where a comment is free
+const NO_COMMENT_RULES = [
+  `${EVERY_WORKSPACE}/${repo.workspace.tests}/**`,
+  `${EVERY_WORKSPACE}/${repo.workspace.examples}/**`,
+  `${repo.kinds.dev}/playground/*/**`,
 ]
 
 const NO_DEFAULT_EXPORT =
@@ -445,6 +454,47 @@ export default defineConfig([
     rules: refuseFile(
       `${repo.workspace.examples}/ of a workspace holds its example files and nothing else, each named <name>.${repo.extnamePrefixes.example}.ts, and they are nowhere else.`
     ),
+  },
+
+  {
+    // An example imports its own lib as a user of the lib does
+    name: 'mono/examples',
+    files: filesOf('example'),
+    rules: { 'bemoje/no-self-imports': 'off' },
+  },
+
+  {
+    name: 'mono/example-link',
+    rules: {
+      'bemoje/example-link': [
+        'warn',
+        {
+          source: repo.workspace.src,
+          examples: repo.workspace.examples,
+          prefix: repo.extnamePrefixes.example,
+        },
+      ],
+    },
+  },
+
+  {
+    name: 'mono/tsdoc-tags',
+    ignores: NO_COMMENT_RULES,
+    rules: {
+      'jsdoc/no-restricted-syntax': [
+        'warn',
+        {
+          contexts: [
+            {
+              comment: 'JsdocBlock:has(JsdocTag[tag="example"])',
+              context: 'any',
+              message:
+                'An example is a file, which the gates run: write examples/<name>.example.ts, and `yarn dk run-examples` links it.',
+            },
+          ],
+        },
+      ],
+    },
   },
 
   {

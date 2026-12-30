@@ -20,6 +20,7 @@ import { getWorkspaceDependencyClosure } from '../../repo/workspaces/getWorkspac
 import { getWorkspaces } from '../../repo/workspaces/getWorkspaces'
 import { hasExtnamePrefix } from '../../repo/files/hasExtnamePrefix'
 import { hashOfFile } from '../../repo/files/hashOfFile'
+import { isExampleFile } from '../../repo/files/isExampleFile'
 import { isVersionRaised } from './isVersionRaised'
 import { readChangesets } from './readChangesets'
 import { readSeenMarks } from './readSeenMarks'
@@ -48,9 +49,9 @@ const SHARED_ROOT_FIELDS = ['dependencies', 'devDependencies', 'repository', 'au
  *
  * Unreleased is what its build reads and that differs from the commit of its last release (`findReleaseCommit`: a
  * commit that added it or lowered its version is none), or all of it when it was never released: the files of its
- * src folder that are published (not tests, example files, benchmarks and temp files), its README.md, tsconfig.json and
- * tsup.config.ts, the files its build settings publish as they are (`devkit.build.copy`), the
- * fields of its package.json that reach the published one (`getPackageJsonPublishedFields`, the version apart) and its
+ * src folder that are published (not benchmarks and temp files), the example files of a lib, which its build writes
+ * into its declaration, its README.md, tsconfig.json and tsup.config.ts, the files its build settings publish as they
+ * are (`devkit.build.copy`), the fields of its package.json that reach the published one (`getPackageJsonPublishedFields`, the version apart) and its
  * build settings (`devkit.build`, `Workspace.buildOptions`). And of an app, of every lib it carries in its bundle, the src
  * files and the dependencies, less the files that a mark of the lib covers. A lib carries no other lib: a change in a
  * lib that other libs depend on reaches them through the range of their dependency.
@@ -135,6 +136,7 @@ export function getChangesetStatus(options: { sharedBuildFiles: string[] }): Cha
       return `${ws.srcDir}/`
     }
     const srcDirs = [workspace, ...bundledLibs].map(srcDirOf)
+    const examplesDir = `${workspace.examplesDir}/`
     const buildOptions = workspace.buildOptions
     problems.push(...buildOptions.problems)
     const buildFiles = [...BUILD_FILES, ...buildOptions.options.copy].map((file) => {
@@ -152,6 +154,7 @@ export function getChangesetStatus(options: { sharedBuildFiles: string[] }): Cha
           versionCommit || EMPTY_TREE,
           '--',
           ...srcDirs,
+          examplesDir,
           ...buildFiles,
           ...bundledPackageJsons
         )
@@ -187,16 +190,20 @@ export function getChangesetStatus(options: { sharedBuildFiles: string[] }): Cha
     const ownSrc = changedSrc.filter((file) => {
       return file.startsWith(srcDirs[0])
     })
+    const ownExamples = changed.filter((file) => {
+      return file.startsWith(examplesDir) && isExampleFile(file)
+    })
     const ownFilesFromRoot = changed.filter((file) => {
       return buildFiles.includes(file)
     })
     return {
       versionCommit,
       ownSrc,
+      ownExamples,
       ownFiles: ownFilesFromRoot.map((file) => {
         return file.slice(dir.length + 1)
       }),
-      changedFiles: [...ownSrc, ...ownFilesFromRoot],
+      changedFiles: [...ownSrc, ...ownExamples, ...ownFilesFromRoot],
       packageFields: released
         ? changedFields(builtFields(workspace.origin, released), builtFields(workspace.origin, pkg))
         : [],

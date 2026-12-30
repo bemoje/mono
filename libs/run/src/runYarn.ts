@@ -7,9 +7,6 @@ import { startChildAsRunDoes } from './internal/startChildAsRunDoes'
 /**
  * Starts yarn itself with its own `args`, as `runProgram` starts a program: by corepack where corepack started this
  * process, the version the `packageManager` field of the repo pins.
- *
- * @example
- * await runYarn(['install'])
  */
 export function runYarn(args?: readonly string[]): ResultPromise<ExecaOptionsOfRun<{}>>
 // Without a default for the options, so that a callback in them (`onLine`, `verbose`, a transform) is typed by them

@@ -1,6 +1,7 @@
 import type { TrieNode } from './types/TrieNode'
 import { TrieMap } from 'mnemonist'
 import { toPathArray } from './toPathArray'
+import type * as example from '../examples/PathTrieMap.example'
 
 type PathOptions = {
   /** Return paths as arrays of segments instead of strings. */
@@ -23,23 +24,12 @@ const TrieMapOfPaths: new <V>(Token: new () => string[]) => TrieMap<string | rea
  * the current folder is `.` and the root is `/`. Case is kept. Segments are taken as `toPathArray` returns them:
  * `['', 'usr']` is `/usr`.
  *
- * @example
- * const trie = new PathTrieMap<number>()
- * trie.set('src/index.ts', 1)
- * trie.get('src\\index.ts') // 1
- * trie.find('src') // [['src/index.ts', 1]]
- * for (const [path, value] of trie) {
- *   console.log(path, value) // src/index.ts 1
- * }
+ * @see {@link example}
  */
 export class PathTrieMap<V> extends TrieMapOfPaths<V> {
   /**
    * Takes the entries of a Map or another trie, pairs of path and value, or the parsed JSON of a trie. `revive` makes each
    * value from the one in the source.
-   *
-   * @example
-   * const json = JSON.stringify(trie)
-   * const again = PathTrieMap.from(JSON.parse(json))
    */
   static from<V>(
     source: Iterable<readonly [string | readonly string[], V]> | { root: TrieNode<V>; size: number },

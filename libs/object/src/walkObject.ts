@@ -1,14 +1,13 @@
 import type { ObjectNode } from './types/ObjectNode'
+import type * as example from '../examples/walkObject.example'
 
 /**
  * Walks an object or array in depth: each value in it, a holder before what it holds, with the path to it. Of an
  * object, the own enumerable string keys are walked. A value that is no object is a leaf, a function too.
  *
  * An object that is found at several places is walked at each. Only one that is inside itself is left out there.
- * @example
- * for (const { propertyPath, value, isLeaf } of walkObject({ a: { b: [1] } })) {
- *   // 'a', then 'a.b', then the leaf 'a.b[0]'
- * }
+ *
+ * @see {@link example}
  */
 export function* walkObject<T extends object>(root: T): Generator<ObjectNode<T>> {
   const holders: Holder[] = [holderOf(root, [], '')]

@@ -2,8 +2,6 @@
  * The column names of the header line of a CSV text, as `tableToCsv` writes it: a delimiter inside quotes is part of the
  * name, and doubled quotes there are one quote. Whitespace around a name is left out, but not inside its quotes. A quote
  * that is never closed is a character as any other.
- * @example
- * parseCsvHeaderLine('id;"a;b"') // => ['id', 'a;b']
  */
 export function parseCsvHeaderLine(headerLine: string, delimiter = ';'): string[] {
   const names: string[] = []

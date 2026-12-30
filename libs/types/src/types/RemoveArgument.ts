@@ -1,9 +1,10 @@
 import type { ParametersWithout } from './ParametersWithout'
+import type * as example from '../../examples/RemoveArgument.example'
 
 /**
  * A function without the parameters at the given indices, a union in any order. A `this` parameter stays.
- * @example
- * RemoveArgument<(this: Date, a: string, b: number) => void, 0> // (this: Date, b: number) => void
+ *
+ * @see {@link example}
  */
 export type RemoveArgument<
   // eslint-disable-next-line @typescript-eslint/no-explicit-any

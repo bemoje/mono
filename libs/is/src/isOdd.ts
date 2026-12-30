@@ -4,11 +4,6 @@
  * @param n The number to check.
  * @returns A boolean indicating whether the number is odd.
  * @throws Will throw an error if the input is not an integer.
- * @example
- * isOdd(5);
- * //=> true
- * isOdd(4);
- * //=> false
  */
 export function isOdd(n: number): boolean {
   return n % 2 !== 0

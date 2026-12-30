@@ -1,11 +1,10 @@
 import upath from 'upath'
+import type * as example from '../examples/suffixFilename.example'
 
 /**
  * Append string to the end of the filename.
  *
- * @example
- * path.suffixFilename('path/to/file-name.ext', '-old')
- * // => path/to/file-name-old.ext
+ * @see {@link example}
  */
 export function suffixFilename(filePath: string, suffix: string) {
   const { dir, ext, name } = upath.parse(filePath)

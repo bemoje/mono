@@ -61,11 +61,6 @@ export default {
       entry: [`${repo.workspace.examples}/*.${repo.extnamePrefixes.example}.ts`],
     },
 
-    // A script run by hand
-    [`${repo.kinds.dev}/devkit`]: {
-      entry: ['src/commands/run-examples.ts'],
-    },
-
     [`${repo.kinds.dev}/work`]: {
       // hook.ts is the entry of every hook of Claude Code (.claude/settings.json); the site's code is loaded by its
       // page, site/index.html. main.ts, `yarn work`, knip finds in the root's script.

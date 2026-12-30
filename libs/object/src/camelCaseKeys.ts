@@ -7,9 +7,6 @@ import { mapKeys } from '@bemoje/iter/mapKeys'
  * Of keys that become the same, the value of the last wins.
  *
  * The type differs for non-ASCII symbols, emoji and letters without case: `'Area m²'` becomes `areaM`, typed `areaM²`.
- *
- * @example
- * camelCaseKeys({ 'one two': 'str', n: 5 }) // { oneTwo: string; n: number }
  */
 export function camelCaseKeys<T extends object>(
   obj: T & { [Symbol.iterator]?: never; [Symbol.toStringTag]?: never }

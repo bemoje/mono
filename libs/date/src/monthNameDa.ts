@@ -4,9 +4,6 @@
  * @param month - A month number between 1 and 12.
  *
  * @throws if the provided month number is not a valid month.
- *
- * @example
- * monthNameDA(9) //=> 'September'
  */
 export function monthNameDa(month: number): string {
   if (month < 1 || month > 12) {

@@ -28,6 +28,7 @@ vi.mock('../../src/lib/changeset/runChangesetCli')
 const unreleased = {
   versionCommit: 'r1',
   ownSrc: [],
+  ownExamples: [],
   ownFiles: [],
   packageFields: [],
   changedFiles: [],

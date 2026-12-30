@@ -53,6 +53,7 @@ describe('the gates of scripts/', () => {
     expect(partsOf('precommit').steps).toEqual([...cleanChecks, ...checks, 'vitest precommit'])
     expect(partsOf('prepush').steps).toEqual([
       ...cleanChecks,
+      'run-examples --since-push',
       'readme',
       ...checks,
       'knip',
@@ -64,6 +65,7 @@ describe('the gates of scripts/', () => {
     expect(partsOf('prepublish').steps).toEqual([
       'clear-caches',
       ...cleanChecks,
+      'run-examples',
       'readme',
       ...checks,
       'knip',
@@ -77,7 +79,9 @@ describe('the gates of scripts/', () => {
   it('should make each step of a gate a command of cli', () => {
     for (const gate of GATES) {
       for (const step of partsOf(gate).steps) {
-        const [name, subcommand] = step.split(' ')
+        const [name, subcommand] = step.split(' ').filter((word) => {
+          return !word.startsWith('--')
+        })
         const command = findCommand(cli, name)
         expect(command, `${gate}: ${step}`).toBeDefined()
         expect(!subcommand || findCommand(command!, subcommand), `${gate}: ${step}`).toBeTruthy()
@@ -130,12 +134,15 @@ describe('the gates of scripts/', () => {
     ).toEqual(stepsWithoutVitest('precommit'))
   })
 
-  it('should make prepublish cover the steps of prepush', () => {
+  it('should make prepublish cover the steps of prepush, all the examples too', () => {
+    const steps = stepsWithoutVitest('prepush').map((step) => {
+      return step.replace(' --since-push', '')
+    })
     expect(
       stepsWithoutVitest('prepublish').filter((step) => {
-        return stepsWithoutVitest('prepush').includes(step)
+        return steps.includes(step)
       })
-    ).toEqual(stepsWithoutVitest('prepush'))
+    ).toEqual(steps)
   })
 })
 

@@ -4,9 +4,11 @@ export interface UnreleasedChanges {
   versionCommit: string
   /** The files of its own src folder that a build publishes and that changed, as paths from the repo root. */
   ownSrc: string[]
+  /** Its example files that changed, as paths from the repo root. */
+  ownExamples: string[]
   /** The other files of its folder that its build reads and that changed, as paths in the folder. */
   ownFiles: string[]
-  /** The files of `ownSrc` and `ownFiles`, as paths from the repo root. */
+  /** All the files of its own that changed, as paths from the repo root. */
   changedFiles: string[]
   /** The fields of its package.json that reach the published one, and its build settings (devkit.build), that changed. */
   packageFields: string[]

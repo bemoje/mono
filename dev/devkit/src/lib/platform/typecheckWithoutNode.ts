@@ -4,6 +4,7 @@ import fs from 'fs-extra'
 import { getDependencyName } from '../../repo/packages/getDependencyName'
 import { getRepoRootDirpath } from '../../repo/workspaces/getRepoRootDirpath'
 import { getTypesPackageName } from '../../repo/packages/getTypesPackageName'
+import { isExampleFile } from '../../repo/files/isExampleFile'
 import { splitNodeModulesPath } from '../../repo/packages/splitNodeModulesPath'
 import ts from 'typescript'
 import upath from 'upath'
@@ -54,7 +55,13 @@ export function typecheckWithoutNode(
   const getSourceFile = host.getSourceFile.bind(host)
   host.getSourceFile = (fileName, languageVersion, ...rest) => {
     if (!parsedFiles.has(fileName)) {
-      parsedFiles.set(fileName, getSourceFile(fileName, languageVersion, ...rest))
+      parsedFiles.set(
+        fileName,
+        // The link to an example brings it in, and it may use what node has
+        isExampleFile(fileName)
+          ? ts.createSourceFile(fileName, 'export {}', languageVersion)
+          : getSourceFile(fileName, languageVersion, ...rest)
+      )
     }
     return parsedFiles.get(fileName)
   }

@@ -7,8 +7,6 @@ import { startChildAsRunDoes } from './internal/startChildAsRunDoes'
 /**
  * Starts sh code, strict (`-e`), with `args` as `"$@"`, as `runProgram` starts a program. On Windows the sh of Git.
  *
- * @example
- * await runShCommand('echo "$# args: $@"', ['a', 'b c'])
  * @throws {Error} Before the start, if sh is not there.
  */
 export function runShCommand(code: string, args?: readonly string[]): ResultPromise<ExecaOptionsOfRun<{}>>

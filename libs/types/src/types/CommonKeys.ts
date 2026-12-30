@@ -1,11 +1,12 @@
 import type { ObjectKey } from './ObjectKey'
+import type * as example from '../../examples/CommonKeys.example'
 
 /**
  * An array of the keys that every object of an array has, as `Object.keys` gives them: a number key as its string, no
  * symbol key. An optional key counts, but not one that can only be `undefined`: TypeScript adds such a key to an object
  * of an array literal that lacks it. `string[]` where no common key is known, as for `[]`.
- * @example
- * CommonKeys<[{ a: 1; b: 2 }, { a: 1; c: 3 }]> // 'a'[]
+ *
+ * @see {@link example}
  */
 export type CommonKeys<T extends readonly object[]> = T extends unknown
   ? KeysOrAny<KeyOfEach<T[number]> & string>

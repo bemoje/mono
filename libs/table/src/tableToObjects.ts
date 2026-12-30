@@ -1,11 +1,11 @@
 import { headersOf } from './internal/headersOf'
+import type * as example from '../examples/tableToObjects.example'
 
 /**
  * An object for each row, by the headers. With no `headers`, the first row holds them, as in what `objectsToTable`
  * gives. A header is always an own key, `__proto__` too, and of equal headers the last wins.
  * @throws for a row with more or fewer cells than there are headers
- * @example
- * tableToObjects([['a', 'b'], [1, 2]]) // => [{ a: 1, b: 2 }]
+ * @see {@link example}
  */
 export function tableToObjects<Row extends readonly unknown[]>(
   rows: readonly Row[],

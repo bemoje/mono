@@ -10,7 +10,7 @@ Cross-platform path utilities extending upath with validation, manipulation, and
 
 - [**PathTrieMap**](./src/PathTrieMap.ts): A TrieMap of paths, split as `toPathArray` does and given back joined with /, in no set order: `./a//b/../c/` is `a/c`, the current folder is `.` and the root is `/`. Case is kept. Segments are taken as `toPathArray` returns them: `['', 'usr']` is `/usr`.
 - [**cwd**](./src/cwd.ts): Join paths starting from process.cwd()
-- [**dirnameDeep**](./src/dirnameDeep.ts): Returns the absolute path of the parent directory of the given path.
+- [**dirnameDeep**](./src/dirnameDeep.ts): The path of the folder that is `depth` levels above the given path, relative when that is.
 - [**filename**](./src/filename.ts): Returns the filename without its extension.
 - [**hasBasename**](./src/hasBasename.ts): Checks if a file path has any of the specified basenames.
 - [**hasExtname**](./src/hasExtname.ts): Checks if a file path has any of the specified file extensions. An extension is case-sensitive, with or without its leading dot (`ts`, `.ts`, `d.ts`); an empty one matches nothing.

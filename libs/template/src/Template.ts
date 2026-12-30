@@ -6,6 +6,7 @@ import type { TemplateStrategy } from './types/TemplateStrategy'
 import { Type } from '@sinclair/typebox'
 import { Value } from '@sinclair/typebox/value'
 import { assertValidSchema } from '@bemoje/tschema/assertValidSchema'
+import type * as example from '../examples/Template.example'
 
 const PLACEHOLDER = /{{(\w+)}}/g
 const PLACEHOLDER_NAME = /^\w+$/
@@ -16,21 +17,7 @@ const PLACEHOLDER_NAME = /^\w+$/
  *
  * Supports mustache-style `{{variable}}` syntax for variable substitution.
  *
- * @example
- * const strategy = new StringTemplateStrategy()
- * const optionsSchema = Type.Object({
- *   name: Type.String({ default: 'World' }),
- *   greeting: Type.String({ default: 'Hello' })
- * })
- *
- * const template = new Template({
- *   strategy,
- *   optionsSchema,
- *   template: "{{greeting}} {{name}}!"
- * })
- *
- * const result = template.render({ name: 'TypeScript' })
- * // Returns: "Hello TypeScript!"
+ * @see {@link example}
  */
 export class Template<TemplateSchema extends TSchema, OptionsSchema extends TObject> {
   protected readonly strategy: TemplateStrategy<TemplateSchema>
@@ -61,9 +48,6 @@ export class Template<TemplateSchema extends TSchema, OptionsSchema extends TObj
    * else the empty value of its type (`''`, `0`). A value is put in as text: a placeholder in it is not replaced.
    *
    * @throws {SchemaValidationError} When a value is not of its option's type, naming the option and what was expected
-   *
-   * @example
-   * const result = template.render({ name: 'John', age: 30 })
    */
   render(data: Partial<Static<OptionsSchema>> = {}): Static<TemplateSchema> {
     const stringTemplate = this.strategy.templateToString(this.template)

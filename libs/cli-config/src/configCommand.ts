@@ -5,6 +5,7 @@ import { editConfig } from './internal/editConfig'
 import { printConfigHistory } from './internal/printConfigHistory'
 import { resetConfig } from './internal/resetConfig'
 import { restoreConfig } from './internal/restoreConfig'
+import type * as example from '../examples/configCommand.example'
 
 /**
  * Makes the command `config` of a CLI, for a config file that keeps a history: `edit` opens it in a text editor,
@@ -12,13 +13,8 @@ import { restoreConfig } from './internal/restoreConfig'
  * another file, and `reset` with the defaults. Add it to the CLI as a command made elsewhere, with subcommands of the
  * app's own when it has any. It then inherits the options and the logger of the CLI.
  *
- * @example
- * const configFile = new ConfigFile(Schema, filepath, { history: { dirpath } })
- * const cli = new Command('app').addCommand(
- *   'config',
- *   configCommand(configFile).addCommand('types', (sub) => sub.setAction(printTypes))
- * )
  * @throws {Error} For a config file that keeps no history.
+ * @see {@link example}
  */
 export function configCommand(configFile: ConfigFile<TSchema>) {
   const history = configFile.history

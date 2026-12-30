@@ -170,6 +170,26 @@ export const cli = new Command('devkit')
       )
   })
 
+  .addCommand('re | run-examples', (cmd) => {
+    return cmd
+      .setGroup('Gate')
+      .setSummary('Run the example files of the libs, and link each from the TSDoc of what it shows.')
+      .setDescription(
+        'Each runs from the repo root as a program of its own, which imports what it shows by its package. It works when it does not throw. Fails when one does not work, or no file matches.'
+      )
+      .addArgument('[globs...]', { description: "Only these files: 'libs/fs/examples/**'. Default: every one." })
+      .addOption('-p, --since-push', {
+        description: 'Those that the changes since the last push reach, chosen as vitest prepush chooses tests.',
+      })
+      .addOption('-v, --verbose', { description: 'Print what each prints, and the value of its last expression.' })
+      .setAction(
+        async (ctx): Promise<void> => {
+          return await (await import('./commands/run-examples')).runExamplesAction(ctx)
+        },
+        { onlyCtx: true }
+      )
+  })
+
   .addCommand('rm | readme', (cmd) => {
     return cmd
       .setGroup('Gate')

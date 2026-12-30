@@ -1,9 +1,10 @@
+import type * as example from '../examples/objectsToTable.example'
+
 /**
  * A table of the objects: the header row, then a row for each object. With no `headers`, the columns are the keys of
  * the objects as first seen. A property that is missing or `undefined` gives `emptyCell`; `null` is kept.
- * @example
- * objectsToTable([{ a: 1 }, { a: 2, b: 3 }], { emptyCell: '' })
- * // => [['a', 'b'], [1, ''], [2, 3]]
+ *
+ * @see {@link example}
  */
 export function objectsToTable<T extends object, E = undefined>(
   objects: readonly T[],

@@ -1,4 +1,5 @@
 import { round } from './round'
+import type * as example from '../examples/NumberFormatter.example'
 
 const locales: Map<string, [string, string]> = new Map([
   ['en-US', [',', '.']],
@@ -11,22 +12,10 @@ const locales: Map<string, [string, string]> = new Map([
  * This class allows for customizing thousand and decimal separators, setting precision
  * for decimal places, and supports different locales for international number formatting.
  *
- * @example
- * // Create a formatter with 2 decimal places
- * const formatter = new NumberFormatter(2);
- *
- * // Format a number
- * formatter.format(1234.56); // "1,234.56"
- *
- * // Parse a formatted string
- * formatter.parse("1,234.56"); // 1234.56
- *
- * // Use a different locale
- * formatter.locale("fr").format(1234.56); // "1 234,56" (assuming French locale is defined)
- *
  * @remarks
  * The class maintains a static registry of locales with their respective thousand and decimal separators.
  * Before using a locale, it must be defined using the `defineLocale` static method.
+ * @see {@link example}
  */
 export class NumberFormatter {
   // The number of decimals to round to.

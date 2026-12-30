@@ -299,4 +299,6 @@ describe(getChangesetStatus.name, () => {
       expect(await appRowOf({ changed: [APP_FILE], marks })).toMatchObject({ verdict: 'ok: seen' })
     })
   })
+
+  it.todo('should count a changed example file of a lib as a change of the lib, and not of an app that bundles it')
 })

@@ -2,6 +2,7 @@ import type { ExecaOptionsOfRun } from './internal/ExecaOptionsOfRun'
 import type { ResultPromise } from 'execa'
 import type { RunProgramOptions } from './types/RunProgramOptions'
 import { startChildAsRunDoes } from './internal/startChildAsRunDoes'
+import type * as example from '../examples/runProgram.example'
 
 /**
  * Starts a program, by its name on the PATH or a path, with execa: the options (and `ctrlC`), the subprocess, the
@@ -22,10 +23,9 @@ import { startChildAsRunDoes } from './internal/startChildAsRunDoes'
  * - On Windows a GUI program is not hidden: `windowsHide` is `false` for it.
  * - A `cancelSignal` aborted already starts nothing: it settles as a canceled run (execa would start, then end it).
  *
- * @example
- * const { stdout } = await runProgram('git', ['status', '--short'])
  * @throws {Error} Before the start, if the program is not there (`program not found on the PATH`), its command line
  * is too long for Windows, or `ctrlC` cannot be kept.
+ * @see {@link example}
  */
 export function runProgram(program: string, args?: readonly string[]): ResultPromise<ExecaOptionsOfRun<{}>>
 // Without a default for the options, so that a callback in them (`onLine`, `verbose`, a transform) is typed by them

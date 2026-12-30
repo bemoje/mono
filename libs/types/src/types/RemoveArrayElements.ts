@@ -1,11 +1,12 @@
 import type { IsEqual } from 'type-fest'
+import type * as example from '../../examples/RemoveArrayElements.example'
 
 /**
  * A tuple without the elements at the given indices, a union in any order. An optional and a rest element stay so, and an
  * index that is not there removes nothing. One that falls where a rest element has others after it gives an array of any
  * of them, as which one it removes is not known.
- * @example
- * RemoveArrayElements<[1, 2, 3, 4], 2 | 0> // [2, 4]
+ *
+ * @see {@link example}
  */
 export type RemoveArrayElements<
   T extends readonly unknown[],

@@ -2,13 +2,6 @@
  * Converts a column number to a column letter (e.g. 1 => 'A', 27 => 'AA').
  * @param zeroIndexed Whether `col` is counted from 0.
  * @throws If `col` is not an integer, or is below the first index.
- * @example
- * colToLetter(1)
- * //=> 'A'
- * colToLetter(27)
- * //=> 'AA'
- * colToLetter(1, true)
- * //=> 'B'
  */
 export function colToLetter(col: number, zeroIndexed = false): string {
   const firstIndex = zeroIndexed ? 0 : 1

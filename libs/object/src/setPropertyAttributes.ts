@@ -1,12 +1,13 @@
 import { omitUndefined } from './omitUndefined'
 import type { PropertyAttributes } from './types/PropertyAttributes'
+import type * as example from '../examples/setPropertyAttributes.example'
 
 /**
  * Sets the given attributes of own properties and leaves their other attributes and their value as they are. Throws a
  * TypeError, with nothing set, for a key that is not own, for `writable` on an accessor and for a change that a
  * property that is not configurable does not take.
- * @example
- * setPropertyAttributes(error, ['code', 'path'], { enumerable: false })
+ *
+ * @see {@link example}
  */
 export function setPropertyAttributes<T extends object>(
   object: T,

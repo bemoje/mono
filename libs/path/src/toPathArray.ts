@@ -1,3 +1,5 @@
+import type * as example from '../examples/toPathArray.example'
+
 const SEPARATOR = /[\\/]/
 const LEADING_SEPARATORS = /^[\\/]+/
 const DRIVE = /^[A-Za-z]:$/
@@ -7,11 +9,7 @@ const DRIVE = /^[A-Za-z]:$/
  * empty segments go, and `..` takes the segment before it. The current folder is `[]` and the root is `['']`: an
  * absolute path starts with an empty segment, and a path to a server with two.
  *
- * @example
- * toPathArray('/usr//lib/../bin/') // ['', 'usr', 'bin']
- * toPathArray(['src', 'a\\b']) // ['src', 'a', 'b']
- * toPathArray('C:\\Users\\') // ['C:', 'Users']
- * toPathArray('//server/share') // ['', '', 'server', 'share']
+ * @see {@link example}
  */
 export function toPathArray(path: string | readonly string[]): string[] {
   const separatorCount = countLeadingSeparators(path)

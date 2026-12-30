@@ -6,11 +6,6 @@
  * @param precision the number of decimal points.
  * @param round the rounding function to use.
  * @returns The rounded number.
- * @example
- * roundWith(1.2345, 2);
- * //=> 1.23
- * roundWith(1.2345, 2, Math.ceil);
- * //=> 1.24
  */
 export function roundWith(number: number, precision: number, round: (n: number) => number = Math.round): number {
   const shifted = shiftDecimalPoint(number, precision)

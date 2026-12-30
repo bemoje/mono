@@ -2,6 +2,7 @@ import type { TagGlobs } from './types/TagGlobs'
 import type { TagQuery } from './types/TagQuery'
 import type { Tags } from './types/Tags'
 import { compileTags } from './internal/compileTags'
+import type * as example from '../examples/globsOf.example'
 
 type Globs = { include: string[]; exclude: string[] }
 
@@ -14,9 +15,7 @@ type Globs = { include: string[]; exclude: string[] }
  * `!` glob that a later glob takes back from, and for a part of an `any` or an `or` that leaves out with `!` what
  * another part takes: the value says which. Then declare a tag that says the files with globs.
  *
- * @example
- * globsOf(tags, 'code', '!ignored') // { ok: true, include: ['**\/*.ts', '**\/*.js'], exclude: ['**\/node_modules/**'] }
- * globsOf(tags, 'ts', 'lib') // { ok: false, reason: '"ts" and "lib" both have to match, which globs do not say.' }
+ * @see {@link example}
  */
 export function globsOf<Name extends string>(tags: Tags<Name>, ...args: TagQuery<NoInfer<Name>>[]): TagGlobs {
   const query: readonly TagQuery[] = args

@@ -1,5 +1,6 @@
 import type { RexecResult } from './types/RexecResult'
 import { lineColumnFinder } from './internal/lineColumnFinder'
+import type * as example from '../examples/rexec.example'
 
 /**
  * Easily perform regex 'exec' on a string. An iterable is returned which steps through the exec process and yields all the details you might need.
@@ -7,26 +8,7 @@ import { lineColumnFinder } from './internal/lineColumnFinder'
  * @returns An array with an object for each match, in the order they are found.
  * @throws If the provided regex is not a RegExp instance.
  * @param string The string to perform the operation on
- * @example
- * const regex = /(?<g1>a)/g
- * const str = 'Anthony wants a girlfriend.'
- * console.log([...rexec(regex, str)])
- * // [
- * // 	{
- * //     index: 9,
- * //     lastIndex: 10,
- * //     location: [1, 9],
- * //     groups: { g1: 'a' },
- * //     match: 'a',
- * //   },
- * //   {
- * //     index: 14,
- * //     lastIndex: 15,
- * //     location: [1, 14],
- * //     groups: { g1: 'a' },
- * //     match: 'a',
- * //   },
- * // ]
+ * @see {@link example}
  */
 export function rexec(regex: RegExp, string: string): RexecResult[] {
   // A regex of its own: the given one keeps its lastIndex, and every match is found, also without the g flag

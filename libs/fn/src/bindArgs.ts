@@ -1,13 +1,13 @@
 import type { RemoveArgument } from '@bemoje/types/RemoveArgument'
 import type { TupleToObject } from 'type-fest'
 import { setNameAndLength } from './setNameAndLength'
+import type * as example from '../examples/bindArgs.example'
 
 /**
  * Binds the arguments at the given indices, and returns a function that takes only the remaining ones and hands on its
  * `this`.
  * @throws a RangeError for an index that is no whole number from 0
- * @example
- * bindArgs((a: string, b: number, c: boolean) => [a, b, c], { 0: 'x', 2: true })(1) // ['x', 1, true]
+ * @see {@link example}
  */
 export function bindArgs<
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
