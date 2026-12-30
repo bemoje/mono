@@ -139,7 +139,22 @@ const ALLOWED_IN_COMMENTS = [
   'node_modules',
   'package.json',
   'pdf.js',
+  'tsconfig.json',
+  'yarn.lock',
 ]
+
+// What a path of this repo is known by in a comment, where its shape does not
+// tell
+const OWN_NAMES = {
+  folders: [
+    ...Object.values(repo.kinds),
+    repo.paths.githooks,
+    repo.paths.changesets,
+    repo.paths.dist,
+    repo.paths.cache,
+  ],
+  scope: '@bemoje',
+}
 
 // The tags that say what a signature cannot, and the one for the link to the
 // example
@@ -270,7 +285,7 @@ export default defineConfig([
   },
 
   {
-    // The site of dev/work runs in the browser
+    // The site of the work app runs in the browser
     name: 'mono/browser',
     files: ['dev/work/site/**'],
     languageOptions: { globals: { ...globals.browser } },
@@ -572,7 +587,7 @@ export default defineConfig([
     rules: {
       'bemoje/max-comment-line-length': 'warn',
       'bemoje/no-banner-comments': 'warn',
-      'bemoje/no-code-names-in-comments': ['warn', { allow: ALLOWED_IN_COMMENTS }],
+      'bemoje/no-code-names-in-comments': ['warn', { allow: ALLOWED_IN_COMMENTS, ...OWN_NAMES }],
       'bemoje/tsdoc-only-on-exports': 'warn',
     },
   },

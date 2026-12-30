@@ -29,10 +29,11 @@ const HANDLER_OF_HOOK: Readonly<Record<string, () => Promise<HookHandler>>> = {
   },
 }
 
-// A hook never fails its session, prompt or tool call: whatever goes wrong, it
-// says so on stderr, prints nothing else and ends with exit code 0, so a hook
-// that refuses a tool call lets it through on its own error. Its input is JSON
-// on stdin.
+// The entry of every hook of Claude Code that this repo sets, by the name given
+// to it, with the hook's input as JSON on stdin. A hook never fails its
+// session, prompt or tool call: whatever goes wrong, it says so on stderr,
+// prints nothing else and ends with exit code 0, so a hook that refuses a tool
+// call lets it through on its own error.
 async function runHook(name: string | undefined): Promise<void> {
   try {
     const load = name === undefined ? undefined : HANDLER_OF_HOOK[name]

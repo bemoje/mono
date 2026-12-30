@@ -20,8 +20,8 @@ interface StoredBuild {
 }
 
 /**
- * Tells whether the finished build of a workspace, in .dist, is a build of the files as they are now, so that a build
- * which would give the same result can be left out. Nothing is hashed here: git is asked. What is left in the
+ * Tells whether the finished build of a workspace is a build of the files as they are now, so that a build which would
+ * give the same result can be left out. Nothing is hashed here: git is asked. What is left in the
  * workspace's own dist folder (a build that failed a check) does not count.
  *
  * A build that is made while git sees no change in the files it reads leaves a record in it: the commit it was made at

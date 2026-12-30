@@ -29,11 +29,11 @@ import { withNpmUserconfig } from '../lib/publish/withNpmUserconfig'
 type NpmPublish = { readonly userconfig: string; readonly token: string; readonly isDryRun: boolean }
 
 /**
- * `publish <workspaces...>`: publishes the finished build of each selected workspace, in .dist (the build command puts
- * it there), to npm, authenticating with the npm token, in this process, up to `--concurrency` at a time
- * (10), each only when the selected workspaces it depends on are published. After npm accepts a package, the task
- * waits until npm serves that version (not on a dry run): npm takes minutes to serve what it accepted, and a workspace
- * that depends on it starts only then. After a failure nothing new is started. A summary ends the run. The process exits
+ * `publish <workspaces...>`: publishes the finished build of each selected workspace, as the build command left it, to
+ * npm, authenticating with the npm token, in this process, up to `--concurrency` at a time (10), each only when the
+ * selected workspaces it depends on are published. After npm accepts a package, the task waits until npm serves that
+ * version (not on a dry run): npm takes minutes to serve what it accepted, and a workspace that depends on it starts
+ * only then. After a failure nothing new is started. A summary ends the run. The process exits
  * with 1 when anything failed, was not served in time or was not started.
  *
  * Nothing is done, and that is success, for a workspace that is private and for one whose version in the package.json
@@ -148,7 +148,7 @@ export async function publishAction({
   })
 }
 
-// Publishes the build of a workspace in .dist with npm, and waits until npm
+// Publishes the finished build of a workspace with npm, and waits until npm
 // serves it (not on a dry run)
 async function publishWorkspace(
   workspace: Workspace,

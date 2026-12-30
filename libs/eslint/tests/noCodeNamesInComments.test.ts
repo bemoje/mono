@@ -18,6 +18,7 @@ const letsStand = (what: string, comments: string[]) => {
     return { name: `${what}: ${comment}`, code: `${comment}\nexport const x = 1` }
   })
 }
+const OWN_NAMES = { folders: ['dev', '.out'], scope: '@acme' }
 const refuses = (what: string, namesByComment: Record<string, string>) => {
   return Object.entries(namesByComment).map(([comment, names]) => {
     return { name: `${what}: ${comment}`, code: `${comment}\nexport const x = 1`, errors: [error(names)] }
@@ -149,6 +150,20 @@ new RuleTester({ linterOptions: { reportUnusedDisableDirectives: false } }).run(
         code: '// TypeScript, package.json, libs/, `vi.mock(x)`',
         options: [{ allow: ['TypeScript', 'package.json', 'libs', 'vi.mock'] }],
       },
+      ...letsStand('a path of the project that does not show by its shape, with no option', [
+        '// dev/app, .out, @acme/core/parse',
+      ]),
+      ...letsStand('what only holds a name of the option folders or scope', [
+        '// origin/dev, dev, `/dev/null`, devs/app, .output, Node.js',
+        '// @acme/core, `@acme/core`, @acme/core/, @acmes/core/parse, acme/core/parse',
+      ]).map((test) => {
+        return { ...test, options: [{ allow: ['Node.js'], ...OWN_NAMES }] as const }
+      }),
+      {
+        name: 'a name of the option allow that the option folders takes',
+        code: '// .out, dev/app',
+        options: [{ allow: ['.out', 'dev/app'], ...OWN_NAMES }],
+      },
     ],
 
     invalid: [
@@ -241,6 +256,13 @@ new RuleTester({ linterOptions: { reportUnusedDisableDirectives: false } }).run(
         options: [{ allow: ['TypeScript', 'package.json'] }],
         errors: [error('libs/package.json, TypeScripts, myTypeScript, typeScript')],
       },
+      ...refuses('a path by the options folders and scope', {
+        '// dev/app, dev/, .out, .out/, .out.': 'dev/app, dev/, .out, .out/',
+        '// `dev/app`, `.out`, dev\\app': 'dev/app, .out, dev\\app',
+        '// @acme/core/parse, `@acme/core/parse`': '@acme/core/parse',
+      }).map((test) => {
+        return { ...test, options: [OWN_NAMES] as const }
+      }),
       {
         name: 'each name once, in one report at the first line of the comment',
         code: lines('export const x = 1', '', '// One.', '// fooBar, `fooBar`', '// fooBar, bazQux'),
@@ -251,10 +273,10 @@ new RuleTester({ linterOptions: { reportUnusedDisableDirectives: false } }).run(
 )
 
 vitest.describe('no-code-names-in-comments: types', () => {
-  vitest.it('should take the names to allow, and have one message', () => {
+  vitest.it('should take the names to allow and those of the project, and have one message', () => {
     vitest
       .expectTypeOf<NonNullable<typeof noCodeNamesInComments.defaultOptions>>()
-      .toEqualTypeOf<[{ allow?: string[] }]>()
+      .toEqualTypeOf<[{ allow?: string[]; folders?: string[]; scope?: string }]>()
     vitest.expectTypeOf<keyof typeof noCodeNamesInComments.meta.messages>().toEqualTypeOf<'names-code'>()
   })
 })

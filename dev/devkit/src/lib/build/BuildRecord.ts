@@ -6,11 +6,12 @@ export interface BuildRecord {
    * anything, and save the answer when the build is done.
    */
   commitOfInputs(): string | undefined
-  /** Whether the finished build in .dist is a build of the files as they are now, and has every file it wrote. */
+  /** Whether the finished build is a build of the files as they are now, and has every file it wrote. */
   isCurrent(): boolean
   /**
-   * Leaves the commit and the list of the built files in the finished build in .dist, when the files are at that same
-   * commit after the build: a file that changed while the build ran may or may not be in it. Call it when the build passed and is in .dist.
+   * Leaves the commit and the list of the built files in the finished build, when the files are at that same commit
+   * after the build: a file that changed while the build ran may or may not be in it. Call it when the build passed and
+   * is among the finished builds.
    */
   save(commitBeforeBuild: string | undefined): void
   /** The folders and files the build reads, as paths from the repo root. */

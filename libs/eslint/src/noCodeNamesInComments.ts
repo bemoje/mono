@@ -1,6 +1,7 @@
 import type { Comment } from './internal/Comment'
 import { codeNamesIn } from './internal/codeNamesIn'
 import { commentsOf } from './internal/commentsOf'
+import { createIsOwnPath } from './internal/createIsOwnPath'
 import { createRule } from './createRule'
 import { locOf } from './internal/locOf'
 import { parameterNamesOf } from './internal/parameterNamesOf'
@@ -14,9 +15,13 @@ const TAG_WITH_NAME = /^\s*@(?:param|arg|argument|template|typeParam)\s+(?:\{[^}
  * Disallow a comment to name code, a file or an address: a rename or a move
  * leaves it false, and nothing fails. In backticks a parameter or type
  * parameter of the declaration it is on may be named, and a word of the
- * language. Names from outside the project are allowed by an option.
+ * language. Options allow names from outside the project, and say the names of
+ * its own folders and packages, whose paths a word does not show by its shape.
  */
-export const noCodeNamesInComments = createRule<[{ allow?: string[] }], 'names-code'>({
+export const noCodeNamesInComments = createRule<
+  [{ allow?: string[]; folders?: string[]; scope?: string }],
+  'names-code'
+>({
   name: 'no-code-names-in-comments',
   meta: {
     docs: { description: 'Disallow comments that name code, a file or an address, which a rename makes false' },
@@ -28,22 +33,27 @@ export const noCodeNamesInComments = createRule<[{ allow?: string[] }], 'names-c
     schema: [
       {
         type: 'object',
-        properties: { allow: { type: 'array', items: { type: 'string' } } },
+        properties: {
+          allow: { type: 'array', items: { type: 'string' } },
+          folders: { type: 'array', items: { type: 'string' } },
+          scope: { type: 'string' },
+        },
         additionalProperties: false,
       },
     ],
   },
   defaultOptions: [{ allow: [] }],
 
-  create(context, [{ allow }]) {
+  create(context, [{ allow, ...ownNames }]) {
     const { sourceCode } = context
     const words = new Set(allow)
+    const isOwnPath = createIsOwnPath(ownNames)
 
     return {
       Program() {
         for (const comment of commentsOf(sourceCode)) {
           const parameters = comment.on ? parameterNamesOf(comment.on) : new Set<string>()
-          const names = codeNamesIn(proseOf(comment), { parameters, words })
+          const names = codeNamesIn(proseOf(comment), { parameters, words, isOwnPath })
           if (names.length > 0) {
             context.report({
               loc: locOf(sourceCode, comment),

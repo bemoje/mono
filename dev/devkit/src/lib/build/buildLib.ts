@@ -33,11 +33,11 @@ import { writeExamplesIntoDeclarations } from './writeExamplesIntoDeclarations'
  * declaration file, which holds the examples, and a source map, the package.json that is published, and the README.
  * Then checks what it built: how much code an import of one name takes, publint and attw (as a package that is ESM
  * only) on the packed package, and that each entry loads by import and the index by require() from CommonJS. A build
- * that passed is moved to the lib's folder in .dist, which is what the publish command publishes. One that failed stays in the
- * lib's dist folder, to be looked at.
+ * that passed is moved to the lib's folder among the finished builds, which is what the publish command publishes. One
+ * that failed stays in the lib's dist folder, to be looked at.
  *
- * A build is skipped when the lib is private, when .dist holds a build of the files as they are now, and in CI when
- * its version is already on npm. Forced, it builds anyway, but not a lib that is private.
+ * A build is skipped when the lib is private, when its finished build is of the files as they are now, and in CI
+ * when its version is already on npm. Forced, it builds anyway, but not a lib that is private.
  */
 export async function buildLib(
   workspace: Workspace,

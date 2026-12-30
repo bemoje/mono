@@ -110,7 +110,9 @@ function readNamingFiles(root: string): string {
     .join('\n')
 }
 
-// What is used without an import of it, as paths from the repo root
+// What is used without an import of it, as paths from the repo root: the entry
+// of an app or a dev workspace, a side-effect entry of a lib, and the entries
+// that the config of knip declares for the workspace
 function getEntries(workspace: Workspace): string[] {
   const configs = knipConfig.workspaces as Record<string, { entry?: string[] }>
   const key =

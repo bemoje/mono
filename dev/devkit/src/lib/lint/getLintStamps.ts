@@ -7,8 +7,8 @@ import upath from 'upath'
 /**
  * The stamp of each file the linter lints: a hash of every file whose content can alter its lint result. Those are the
  * global files with what they import, the file with what it imports however deep (imports of types and the package.json
- * of each workspace on the way included), and the files of the same name, which `bemoje/unique-export-names` compares
- * it with. Where an import on the way is not known, every file of the repo.
+ * of each workspace on the way included), and the files of the same name, which the rule of unique export names
+ * compares it with. Where an import on the way is not known, every file of the repo.
  */
 export function getLintStamps(
   graph: LintGraph,

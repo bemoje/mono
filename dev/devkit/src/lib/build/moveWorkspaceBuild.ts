@@ -10,8 +10,8 @@ import { setTimeout as wait } from 'node:timers/promises'
 const RETRY_CODES = new Set(['EPERM', 'EBUSY', 'ENOTEMPTY', 'EACCES'])
 
 /**
- * Moves the dist folder of a workspace, where its build was made and checked, to the folder of its finished build in
- * .dist, in place of what is there. Resolves with that folder, from the repo root.
+ * Moves the dist folder of a workspace, where its build was made and checked, to the folder of its finished build,
+ * in place of what is there. Resolves with that folder, from the repo root.
  *
  * A move that fails because a file is open elsewhere is tried again, `attempts` times in all, `waitMs` apart.
  *

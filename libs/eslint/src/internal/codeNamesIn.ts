@@ -27,22 +27,26 @@ const UNIT = /^(?:[kKMGTPE]i?B|k?Hz|kW|dB|pH|mA|mV)$/
 const ABBREVIATION = /^(?:e\.g|i\.e|a\.m|p\.m|n\.b|a\.k\.a|u\.s(?:\.a)?|ph\.d|v\d+(?:\.x)+)$/i
 const DOMAIN = /\.(?:com|org|net|edu|gov|io)$/
 
-type Allowed = { parameters: ReadonlySet<string>; words: ReadonlySet<string> }
+type Known = {
+  parameters: ReadonlySet<string>
+  words: ReadonlySet<string>
+  isOwnPath: (word: string) => boolean
+}
 
 /**
  * The names of code, files and addresses in the text of a comment, each once. A
  * parameter may be named as code, in backticks, and an allowed word anywhere.
  */
-export function codeNamesIn(text: string, { parameters, words }: Allowed): string[] {
+export function codeNamesIn(text: string, { parameters, words, isOwnPath }: Known): string[] {
   const seen = matchesOf(SEE_NAME, text).map(withoutPunctuation)
   const links = [...matchesOf(LINK, text), ...seen].filter((target) => {
     return target.search(WEB_ADDRESS) < 0
   })
   const unlinked = text.replaceAll(LINK, ' ').replaceAll(SEE_NAME, ' ').replaceAll(FENCED_CODE, ' ')
   const spans = matchesOf(CODE_SPAN, unlinked, 2).flatMap((span) => {
-    return namesInSpan(span.replaceAll(/\s+/g, ' ').trim(), parameters)
+    return namesInSpan(span.replaceAll(/\s+/g, ' ').trim(), { parameters, isOwnPath })
   })
-  const names = [...links, ...spans, ...namesInProse(unlinked.replaceAll(CODE_SPAN, ' '))]
+  const names = [...links, ...spans, ...namesInProse(unlinked.replaceAll(CODE_SPAN, ' '), isOwnPath)]
   return [...new Set(names)].filter((name) => {
     return !words.has(name) && !words.has(name.replace(/[/\\]$/, ''))
   })
@@ -54,9 +58,9 @@ function matchesOf(pattern: RegExp, text: string, group = 1): string[] {
   })
 }
 
-function namesInSpan(span: string, parameters: ReadonlySet<string>): string[] {
+function namesInSpan(span: string, { parameters, isOwnPath }: Omit<Known, 'words'>): string[] {
   const isWord = !/[\s'"()[\]]/.test(span)
-  if (isWord && (isIP(span) || pathKindOf(span) === 'project')) {
+  if (isWord && (isIP(span) || pathKindOf(span, isOwnPath) === 'project')) {
     return [span]
   }
   const [, end, start] = PATTERN_OF_NAMES.exec(span) ?? []
@@ -68,13 +72,13 @@ function namesInSpan(span: string, parameters: ReadonlySet<string>): string[] {
   return name === undefined || parameters.has(name) || isOfLanguage(name, isCalled) ? [] : [name]
 }
 
-function namesInProse(text: string): string[] {
+function namesInProse(text: string, isOwnPath: Known['isOwnPath']): string[] {
   const prose = text.replaceAll(WEB_ADDRESS, ' ').replaceAll(EMAIL, ' ')
   const addresses = PART_OF_IP_ADDRESS.test(prose) ? matchesOf(IP_ADDRESS, prose, 0).filter(isIP) : []
   const paths: string[] = []
   const words = prose.replaceAll(TOKEN, (token) => {
     const word = withoutPunctuation(token)
-    const kind = pathKindOf(word)
+    const kind = pathKindOf(word, isOwnPath)
     if (kind === 'project') {
       paths.push(word)
     }

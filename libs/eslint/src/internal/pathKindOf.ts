@@ -16,9 +16,16 @@ const NO_NAME = /^[*?.[\]{}!]*$/
  * Whether a word is a path in a project, a folder or a file by its name alone;
  * or a path outside it, which no move in the project makes false.
  */
-export function pathKindOf(word: string): 'project' | 'outside' | undefined {
+export function pathKindOf(
+  word: string,
+  /** What the project says of its own names, which goes before what a word looks like. */
+  isOwnPath: (word: string) => boolean
+): 'project' | 'outside' | undefined {
   if (!PART_OF_PATH.test(word)) {
     return undefined
+  }
+  if (isOwnPath(word)) {
+    return 'project'
   }
   if (STARTS_OUTSIDE.test(word)) {
     return 'outside'

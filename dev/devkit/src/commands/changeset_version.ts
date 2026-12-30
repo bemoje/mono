@@ -13,7 +13,7 @@ import { writeSeenMarks } from '../lib/changeset/writeSeenMarks'
 /**
  * `changeset version`, step 5: applies the changesets, refusing on a DOUBLE BUMP or a private or unknown workspace in a
  * changeset, then installs with the package manager of the repo, and removes the marks of what is released and the
- * dead ones. Nothing is committed or published: that is the /release command.
+ * dead ones. Nothing is committed or published: that is the command that releases.
  */
 export async function changesetVersionAction({
   logger,

@@ -6,7 +6,7 @@ import upath from 'upath'
 
 /**
  * What a clean install removes that is there, sorted: the lock file, the node_modules folder of the repo and of every
- * workspace, .dist (the finished builds and the coverage report), the dist folder that a failed build left in a
+ * workspace, the finished builds and the coverage report, the dist folder that a failed build left in a
  * workspace, and the caches.
  */
 export async function listCleanInstallPaths(packageManager: Pick<PackageManager, 'lockfile'>): Promise<string[]> {

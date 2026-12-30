@@ -24,8 +24,8 @@ import { withBuildTsconfig } from './withBuildTsconfig'
 /**
  * Builds an app into its dist folder: one CommonJS bundle of its main file, its source map, the file that the bin of
  * the package points to, and the package.json that is published. Then checks what it built. A build that passed is
- * moved to the app's folder in .dist, which is what the publish command publishes. One that failed stays in the app's dist
- * folder, to be looked at.
+ * moved to the app's folder among the finished builds, which is what the publish command publishes. One that failed
+ * stays in the app's dist folder, to be looked at.
  *
  * How it is built is read from the settings for devkit in the app's package.json: whether its dependencies are bundled,
  * which stay external, which are imported only where they happen to be installed, which files are published as they
@@ -33,9 +33,9 @@ import { withBuildTsconfig } from './withBuildTsconfig'
  * bundled: an app carries everything of the repo that it uses in its one file. The build fails if the bundle still
  * imports one, or imports a package that the published package.json does not list.
  *
- * A build is skipped when the app is private, when .dist holds a build of the files as they are now, and in CI when
- * the version is already on npm. Forced, it builds anyway, but not an app that is private. tsup is loaded only here:
- * where it is not installed, the build says so.
+ * A build is skipped when the app is private, when its finished build is of the files as they are now, and in CI
+ * when the version is already on npm. Forced, it builds anyway, but not an app that is private. tsup is loaded only
+ * here: where it is not installed, the build says so.
  */
 export async function buildApp(
   workspace: Workspace,

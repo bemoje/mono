@@ -7,7 +7,7 @@ import upath from 'upath'
 import { getOrCreate } from '@bemoje/object/getOrCreate'
 
 /**
- * The changesets in the .changeset folder of the repo, by the name of each package they name.
+ * The changesets of the repo, by the name of each package they name.
  */
 export function readChangesets(): Map<string, ChangesetNaming[]> {
   const root = getRepoRootDirpath()
