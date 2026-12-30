@@ -28,6 +28,9 @@ const BUILD_KEYS = keysOf({
 const PLATFORMS = keysOf({ node: true, neutral: true } satisfies Record<LibPlatform, true>)
 // A name that is a command on every system: no path, no space, and no dot or dash in front
 const BIN_NAME = /^[a-z0-9][a-z0-9._-]*$/i
+// A normalised path that is no file inside its folder: the folder itself or above it, or from a root or a drive.
+// Windows normalises a drive that stands behind a step to "./C:..."
+const NOT_INSIDE_FOLDER = /^(\.\.?(\/|$)|\/|[a-z]:)/i
 // The field of devkit in a package.json, and its parts, as a problem names them
 const DEVKIT = 'devkit' satisfies keyof WorkspacePackageJson
 const PLATFORM = `${DEVKIT}.${'platform' satisfies keyof DevkitSettings}`
@@ -222,15 +225,20 @@ export class Workspace {
           problem(`${BUILD}.${key}`, `${BUILD}.${key} has to be a list of strings.`)
         }
       }
-      if (checked.binAliases) {
-        checked.binAliases = checked.binAliases.filter((alias) => {
-          const why = whyNoBinAlias(alias, upath.basename(this.path))
+      // Each item of a list that may not be used is left out, and is a problem that says why
+      const leaveOut = (key: 'copy' | 'binAliases', whyNot: (item: string) => string | undefined) => {
+        checked[key] &&= checked[key].filter((item) => {
+          const why = whyNot(item)
           if (why) {
-            problem(`${BUILD}.binAliases`, `${BUILD}.binAliases: "${alias}" ${why}`)
+            problem(`${BUILD}.${key}`, `${BUILD}.${key}: "${item}" ${why}`)
           }
           return !why
         })
       }
+      leaveOut('copy', whyNoCopiedFile)
+      leaveOut('binAliases', (alias) => {
+        return whyNoBinAlias(alias, upath.basename(this.path))
+      })
       settings.build = checked
     }
     return { settings, problems }
@@ -280,6 +288,12 @@ export class Workspace {
       return isSourceFile(filepath)
     })
   }
+}
+
+function whyNoCopiedFile(entry: string): string | undefined {
+  return NOT_INSIDE_FOLDER.test(normalizePackagePath(entry))
+    ? "is not a relative path to a file inside the app's folder, so the build does not copy it."
+    : undefined
 }
 
 function whyNoBinAlias(alias: string, dirname: string): string | undefined {

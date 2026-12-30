@@ -190,6 +190,31 @@ describe(Workspace.name, () => {
       ])
     })
 
+    it('should leave out a copied file that is not inside the folder of the app, with a problem, and keep the rest', () => {
+      const inside = ['x.json', '..x.json', '.x', './a/../b/c.json']
+      const outside = ['', '.', 'a/..', '..', '../x.json', './../x.json', 'a/../../x.json', '..\\x.json']
+      outside.push(
+        '/x.json',
+        '\\x.json',
+        '\\\\server\\share\\x.json',
+        'C:/x.json',
+        'c:\\x.json',
+        'C:x.json',
+        'a/../C:/x'
+      )
+      const { options, problems } = app({ build: { copy: [...inside, ...outside] } }).buildOptions
+      expect(options.copy).toEqual(['x.json', '..x.json', '.x', 'b/c.json'])
+      expect(problems).toEqual(
+        outside.map((entry) => {
+          return {
+            file: 'apps/app/package.json',
+            key: 'devkit.build.copy',
+            message: `apps/app/package.json (@fix/app): devkit.build.copy: "${entry}" is not a relative path to a file inside the app's folder, so the build does not copy it.`,
+          }
+        })
+      )
+    })
+
     it('should give the defaults for what is not set', () => {
       expect(createTestWorkspace('@fix/app', 'apps/app').buildOptions).toEqual({ options: none, problems: [] })
       expect(app({}).buildOptions.options).toEqual(none)

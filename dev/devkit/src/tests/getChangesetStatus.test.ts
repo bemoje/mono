@@ -245,6 +245,24 @@ describe(getChangesetStatus.name, () => {
     }
   })
 
+  it('should not ask git for a file that devkit.build.copy names outside the folder, and report it', () => {
+    const packageJson = { version: '1.0.0', devkit: { build: { copy: ['../x.json', '../../../x.json'] } } }
+    vi.mocked(getWorkspaces).mockReturnValue([createTestWorkspace(WORKSPACE_NAME, 'apps/x', packageJson)])
+    vi.mocked(readChangesets).mockReturnValue(new Map())
+    const asked: string[] = []
+    vi.mocked(runProgramSync).mockImplementation(((_program: string, args: string[]) => {
+      asked.push(...args)
+      return { stdout: '' }
+    }) as never)
+    const { problems } = getChangesetStatus({ sharedBuildFiles: [] })
+    expect(asked.join()).not.toContain('x.json')
+    expect(
+      problems.map(({ key }) => {
+        return key
+      })
+    ).toEqual(['devkit.build.copy', 'devkit.build.copy'])
+  })
+
   describe('of an app that carries a lib', () => {
     const APP_NAME = 'fix-app'
     const APP_FILE = 'apps/x/src/x.ts'
