@@ -24,6 +24,8 @@ import { tasksOf } from '../tasks/tasks'
 import { worksOf } from '../works/works'
 import { refreshStatusAndPrintAttention } from './statusAfterCommand'
 import { findQuestion } from '../events/questions'
+import { isQuestion } from '../events/questions'
+import type { Question } from '../events/questions'
 import { questionNumberOfName } from '../events/questions'
 import { readLawBook } from '../laws/lawBookFile'
 import { runGit } from '../git/runGit'
@@ -311,7 +313,7 @@ async function recordEvent(context: RecordingContext, event: NewEvent): Promise<
   // One event was given, so one is written
   const written = appendEvents(context.mainCheckout, [event])[0]!
   const number = 'q' in written ? written.q : undefined
-  const prompt = written.type === 'awaiting-owner' ? await promptLineFor(context, Number(number)) : undefined
+  const prompt = isQuestion(written) ? await promptLineFor(context, written) : undefined
   const when = SITUATION_OF_EVENT_TYPE[written.type]
   const laws = when ? lawsHoldingIn(when, readLawBook(context.mainCheckout)) : ''
   return [
@@ -321,10 +323,12 @@ async function recordEvent(context: RecordingContext, event: NewEvent): Promise<
   ]
 }
 
-/** `ownerPromptLine` of the question `q`, `context` holding the events from before it. */
-async function promptLineFor(context: RecordingContext, q: number): Promise<string | undefined> {
+/** `ownerPromptLine` of a question just written, `context` holding the events from before it. */
+async function promptLineFor(context: RecordingContext, { type, q }: Question): Promise<string | undefined> {
   const isFirstWaiting = !isOwnerWaiting(context.events)
-  return ownerPromptLine({ q, isFirstWaiting, isSiteRunning: await isSiteRunning(context.mainCheckout) })
+  const isRunning = await isSiteRunning(context.mainCheckout)
+  // A written question has its number
+  return ownerPromptLine({ type, q: Number(q), isFirstWaiting, isSiteRunning: isRunning })
 }
 
 /** The command of one type of event, as `addCommand` takes it after the type's name. */
@@ -349,7 +353,7 @@ function commandOfEventType(type: EventType) {
       for (const line of await recordEvent(context, eventOfOptions({ type, options }, context))) {
         console.log(line)
       }
-      refreshStatusAndPrintAttention(context.mainCheckout)
+      await refreshStatusAndPrintAttention(context.mainCheckout)
     })
   }
 }

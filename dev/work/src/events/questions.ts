@@ -4,7 +4,7 @@ import type { WrittenEvent } from './writtenEvent'
 import type { EventType } from './writtenEvent'
 
 /** A question to the owner. */
-type Question = Extract<WrittenEvent, { readonly type: 'awaiting-owner' | 'law-proposal' }>
+export type Question = Extract<WrittenEvent, { readonly type: 'awaiting-owner' | 'law-proposal' }>
 type Settled = Extract<WrittenEvent, { readonly type: 'settled' }>
 type Asked = Extract<WrittenEvent, { readonly type: 'awaiting-owner' }>
 type Rewording = Extract<WrittenEvent, { readonly type: 'question-reworded' }>
@@ -37,7 +37,8 @@ export function isUnnumberedQuestion(event: WrittenEvent): boolean {
   return isQuestion(event) && questionNumber(event) === undefined
 }
 
-function isQuestion(event: WrittenEvent): event is Question {
+/** Whether an event is a question to the owner. */
+export function isQuestion(event: WrittenEvent): event is Question {
   return QUESTION_TYPES.has(event.type)
 }
 

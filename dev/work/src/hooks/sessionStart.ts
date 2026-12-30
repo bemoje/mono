@@ -1,6 +1,7 @@
 import type { RunGit } from '../git/runGit'
 import { STATUS_FILE } from '../status/statusFile'
 import { appendEvents } from '../database/eventsTable'
+import { approvalPromptLines } from '../commands/approvalPromptLines'
 import { attentionLines } from '../status/attention'
 import fs from 'node:fs'
 import { refreshStatus } from '../status/statusFile'
@@ -17,10 +18,10 @@ const CUT_NOTICE_ROOM = 100
 /**
  * The `SessionStart` hook, for every kind of start (`source`: `startup`, `resume`, `clear`, `compact`): records
  * `session-started`, marks the session as told of the owner's doings up to now, writes the status file, and gives
- * `.work/status.md`, then what needs the lead's attention, then where the laws are. Its plain output is added to the
+ * `.work/status.md`, then what needs the lead's attention (with the owner reviews to ask), then where the laws are. Its plain output is added to the
  * session's context. Whatever goes wrong, it gives what it has.
  */
-export function onSessionStart(input: unknown, mainCheckout: string, run: RunGit = runGit): string {
+export async function onSessionStart(input: unknown, mainCheckout: string, run: RunGit = runGit): Promise<string> {
   const source = stringField(input, 'source')
   if (!source) {
     return ''
@@ -30,7 +31,7 @@ export function onSessionStart(input: unknown, mainCheckout: string, run: RunGit
   if (sessionId) {
     markSessionTold(mainCheckout, sessionId)
   }
-  return statusWithFooter(mainCheckout, writeStatusAndLeadAttention(mainCheckout, run))
+  return statusWithFooter(mainCheckout, await writeStatusAndLeadAttention(mainCheckout, run))
 }
 
 function recordSessionStarted(mainCheckout: string, source: string): void {
@@ -50,9 +51,16 @@ function markSessionTold(mainCheckout: string, sessionId: string): void {
 }
 
 /** Writes the status file, and gives what needs the lead's attention; none when it cannot be written. */
-function writeStatusAndLeadAttention(mainCheckout: string, run: RunGit): string[] {
+async function writeStatusAndLeadAttention(mainCheckout: string, run: RunGit): Promise<string[]> {
   try {
-    return attentionLines(refreshStatus(mainCheckout, run), 'lead')
+    const attention = attentionLines(refreshStatus(mainCheckout, run), 'lead')
+    const prompts = await approvalPromptLines(mainCheckout)
+    return [
+      ...attention,
+      ...prompts.map((line) => {
+        return `- ${line}`
+      }),
+    ]
   } catch {
     // The status file as it was last written
     return []

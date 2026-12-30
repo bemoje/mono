@@ -8,7 +8,7 @@ import fs from 'node:fs'
 import { findMainCheckout } from './git/mainCheckout'
 import { toError } from '@bemoje/fn/toError'
 
-type HookHandler = (input: unknown, mainCheckout: string) => string
+type HookHandler = (input: unknown, mainCheckout: string) => string | Promise<string>
 
 const HANDLER_OF_HOOK: Readonly<Record<string, () => Promise<HookHandler>>> = {
   'session-start': async () => {
@@ -42,7 +42,7 @@ async function runHook(name: string | undefined): Promise<void> {
     }
     const handler = await load()
     const input: unknown = JSON.parse(fs.readFileSync(0, 'utf8'))
-    process.stdout.write(handler(input, findMainCheckout(process.cwd())))
+    process.stdout.write(await handler(input, findMainCheckout(process.cwd())))
   } catch (error) {
     // The session, the prompt or the tool call goes on without the hook
     process.stderr.write(`The hook ${name} failed: ${toError(error).message}\n`)

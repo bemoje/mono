@@ -6,6 +6,8 @@ import type { NewEvent } from '../events/writtenEvent'
 import type { Work } from '../works/works'
 import { closeWorkOrTask } from '../commands/closeCommands'
 import { afterEach } from 'vitest'
+import { approvalPromptLines } from '../commands/approvalPromptLines'
+import type { Question } from '../events/questions'
 import { describe } from 'vitest'
 import { eventOfOptions } from '../commands/eventCommands'
 import { expect } from 'vitest'
@@ -139,15 +141,39 @@ describe(isSiteRunning.name, () => {
 })
 
 describe(ownerPromptLine.name, () => {
+  const line = (type: Question['type'], isFirstWaiting: boolean, isSiteRunning: boolean) => {
+    return ownerPromptLine({ type, q: 7, isFirstWaiting, isSiteRunning })
+  }
+
   it('should ask the question itself while the site does not run, also when others wait', () => {
     for (const isFirstWaiting of [true, false]) {
-      expect(ownerPromptLine({ q: 7, isFirstWaiting, isSiteRunning: false })).toContain('--event Q7')
+      expect(line('awaiting-owner', isFirstWaiting, false)).toContain('--event Q7')
     }
   })
 
   it('should prompt only for the first question waiting while the site runs', () => {
-    expect(ownerPromptLine({ q: 7, isFirstWaiting: true, isSiteRunning: true })).toContain('confirm they saw Q7')
-    expect(ownerPromptLine({ q: 7, isFirstWaiting: false, isSiteRunning: true })).toBeUndefined()
+    expect(line('awaiting-owner', true, true)).toContain('confirm they saw Q7')
+    expect(line('awaiting-owner', false, true)).toBeUndefined()
+  })
+
+  it('should ask a law proposal only while the site does not run, leaving the law to the owner', () => {
+    expect(line('law-proposal', false, false)).toContain("the law is the owner's to make")
+    expect(line('law-proposal', true, true)).toBeUndefined()
+  })
+})
+
+describe(approvalPromptLines.name, () => {
+  it('should ask an owner review of an open work until it is answered or its work closed', async () => {
+    openSite()
+    const review = { question: 'Approved?', options: ['Yes'], work: 'w-1-site', approval: 'review' }
+    const [asked] = writeEvents(repo.path, '2026-12-12T11:00:00Z', newEvent('awaiting-owner', review))
+    expect(await approvalPromptLines(repo.path)).toEqual([expect.stringContaining('--event Q1')])
+    const answer = { event: asked?.id, how: 'answered', answer: 'changes' }
+    writeEvents(repo.path, '2026-12-12T12:00:00Z', newEvent('settled', answer))
+    expect(await approvalPromptLines(repo.path)).toEqual([])
+    writeEvents(repo.path, '2026-12-12T13:00:00Z', newEvent('awaiting-owner', review))
+    closeWorkOrTask(context(), { name: 'w-1-site', outcome: 'given-up' })
+    expect(await approvalPromptLines(repo.path)).toEqual([])
   })
 })
 
