@@ -85,6 +85,7 @@ describe(eventOfOptions.name, () => {
     const run = gitSaying([
       { subject: 'a', body: 'Work: w-1-site' },
       { subject: 'b', body: 'Work: w-1-site\nSubtask: 1' },
+      { subject: 'c', body: 'Work: w-1-site', parents: 2 },
     ])
     const cases: [EventType, Record<string, unknown>, string][] = [
       ['subtask-done', { subtask: 9, why: 'y' }, 'subtask 9 is no subtask of w-1-site (1, 2, 3, 4)'],
@@ -92,6 +93,7 @@ describe(eventOfOptions.name, () => {
       ['subtask-done', { why: 'y' }, 'subtask-done: subtask is missing'],
       ['subtask-done', { subtask: 4, why: 'y' }, 'subtask 4 is a gate: it is done by a pass of the gate'],
       ['commit-placed', { commit: '0202020' }, 'has a Subtask: line of its own'],
+      ['commit-placed', { commit: '0303030' }, 'is a merge: it is of no subtask'],
       ['commit-placed', { commit: '9999999' }, 'is no commit of w-1-site'],
       ['commit-placed', { commit: 'xyz' }, 'not a sha'],
     ]

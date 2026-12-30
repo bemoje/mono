@@ -3,8 +3,10 @@ import type { WorkStage } from '../works/workStage'
 import type { StageEvidence } from '../works/workStage'
 import type { WrittenEvent } from '../events/writtenEvent'
 import { approvalOf } from '../works/ownerApprovals'
+import { commitsOfLog } from '../works/commits'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import { gitSaying } from './helpers/fixtures'
 import { it } from 'vitest'
 import { workCommit } from './helpers/fixtures'
 import { workStage } from '../works/workStage'
@@ -93,17 +95,10 @@ describe(workStage.name, () => {
     expect(stageOf({ commits: [commitOf('none')] })).toMatchObject({ subtask: { n: 1 } })
   })
 
-  it('should count no subtask as done by a merge commit, with or without a Subtask: line', () => {
-    const stageAfter = (...commits: Commit[]) => {
-      return workStage(evidenceOf(specOf(1), { commits }))
-    }
-    const mergeOf = (subtask?: number): Commit => {
-      return { ...commitOf(subtask), merge: true }
-    }
-    expect(stageAfter(mergeOf(1))).toMatchObject({ subtask: { n: 1 } })
-    expect(stageAfter(mergeOf())).toMatchObject({ subtask: { n: 1 } })
-    expect(stageAfter(mergeOf(), commitOf(1))).toMatchObject({ subtask: { n: 2 } })
-    expect(stageAfter(mergeOf(2), commitOf(1))).toMatchObject({ subtask: { n: 2 } })
+  it('should count no subtask as done by a merge commit that has a Subtask: line', () => {
+    const merged = gitSaying([{ subject: 'm', body: `Work: ${WORK}\nSubtask: 1`, parents: 2 }])
+    const commits = commitsOfLog(merged(['log'], ''))
+    expect(workStage(evidenceOf(specOf(1), { commits }))).toMatchObject({ subtask: { n: 1 } })
   })
 
   it('should be the owner review after the Claude review,with its open question, until the owner says yes, also after an answer of changes', () => {

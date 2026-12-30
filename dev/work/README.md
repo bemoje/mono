@@ -24,7 +24,7 @@ Claude starts each session with no memory of the ones before, so what is going o
 
 Names tie each commit, sub agent and paper to what it was for.
 
-- A work: the handle `w-7-laws` and its folder `.work/2026-12-12-w-7-laws/`. A commit of it ends with `Work: w-7-laws` and `Subtask: N` for its subtask; a commit with no `Subtask:` line gets its subtask, or none, by `commit-placed`. A sub agent's brief begins `Work: w-7-laws.subtask-N`, or `Work: w-7-laws.plan` for its plan. A subtask that commits nothing is done by a `subtask-done` event.
+- A work: the handle `w-7-laws` and its folder `.work/2026-12-12-w-7-laws/`. A commit of it ends with `Work: w-7-laws` and `Subtask: N` for its subtask; a commit with no `Subtask:` line gets its subtask, or none, by `commit-placed`; a merge commit is of no subtask. A sub agent's brief begins `Work: w-7-laws.subtask-N`, or `Work: w-7-laws.plan` for its plan. A subtask that commits nothing is done by a `subtask-done` event.
 - A task: the handle `t-3-fix-typo` (its own counter) and its folder `.work/2026-12-12-t-3-fix-typo/`. A commit of it ends with `Task: t-3-fix-typo`; a sub agent's brief begins with that line.
 - An event names its work with `--work` and its task with `--task`, never both.
 
@@ -66,7 +66,7 @@ Their types and fields are one table, and every write is checked by it.
 - The owner's: `awaiting-owner` (a question, numbered `Q<n>`; `event` prints how to prompt the owner: with the site running, to confirm they saw it, when none other waits; with it not running, to answer it in the chat), `question-reworded`, `deferred`, `settled`, `decision`. An owner review, which `yarn work` asks itself, is asked in the chat too: with the site not running, a session's start and each command that writes the status file print how, until it is answered.
 - Laws: `law-proposal` (numbered too, and asked in the chat when the site is not running; a yes makes no law), `law-doubted`, `law-broken`. The rest: `blocked`, `found`, `note`.
 
-A gate pass counts for a work or a task when it ran on its newest commit or that commit's parent: a pass on another branch counts for neither. A task closes also on a pass on a later commit that holds its newest one.
+A gate pass counts for a work or a task when it ran on its newest commit, a merge of it, or, unless it is a merge itself, its parent: a pass from before a merge does not count for the merged tree, and one on another branch counts for neither. A task closes also on a pass on a later commit that holds its newest one.
 
 ## Works
 
@@ -92,7 +92,7 @@ A work of one build has no plan: its builder designs it. A work of more than one
 
 ### Its stage
 
-Computed from the definition, the commits and the events, and kept nowhere: the first that is not done of the plan (when it has one), each subtask in order, then ready to close. A build, review, tests or browser check is done by a commit that is no merge with its `Subtask:` line, or a `subtask-done`; the owner review by the owner's approval, which `yarn work` asks as a question; a gate by a pass of its gate after the subtask before it.
+Computed from the definition, the commits and the events, and kept nowhere: the first that is not done of the plan (when it has one), each subtask in order, then ready to close. A build, review, tests or browser check is done by a commit with its `Subtask:` line, or a `subtask-done`; the owner review by the owner's approval, which `yarn work` asks as a question; a gate by a pass of its gate after the subtask before it.
 
 ### The stops
 

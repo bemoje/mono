@@ -1,7 +1,7 @@
 /**
  * What a commit says of a work or a task: a commit whose message has a whole line `Work: <handle>` belongs to that
  * work, and one with a whole line `Subtask: N` carries subtask N of its definition, or the subtask a `commit-placed`
- * event gives it; a commit with a whole line `Task: <handle>` belongs to that task.
+ * event gives it; a merge commit carries none. A commit with a whole line `Task: <handle>` belongs to that task.
  * `readCommitsByHandle` runs `git log`; the rest reads what it gives.
  *
  * The lines are read here, not by git's trailer reading: git reads a trailer only from the message's last paragraph,
@@ -50,7 +50,7 @@ export type Commit = {
   readonly work?: string
   /** The task its `Task: <handle>` line names, when it names no work. */
   readonly task?: string
-  /** The subtask its `Subtask:` line names; `'none'` when the line says none; nothing when it has no such line. */
+  /** The subtask its `Subtask:` line names, `'none'` when it says none; nothing with no such line, and for a merge. */
   readonly subtask?: CommitSubtask
   /** Its subtask was given by a `commit-placed` event, not by its message. */
   readonly placed?: true
@@ -151,6 +151,7 @@ function commitOfRecord(record: string): Commit {
   const [sha = '', parentsText = '', at = '', subject = '', body = '', filesText = ''] =
     record.split(LOG_FIELD_SEPARATOR)
   const parents = parentsText.trim().split(/\s+/).filter(Boolean)
+  const merge = parents.length > 1
   const work = workLineOf(body)?.handle
   const task = work === undefined ? taskLineOf(body) : undefined
   return {
@@ -160,14 +161,14 @@ function commitOfRecord(record: string): Commit {
     at: isoTimeOf(at),
     ...(work === undefined ? {} : { work }),
     ...(task === undefined ? {} : { task }),
-    ...(work === undefined ? {} : subtaskOfBody(body)),
+    ...(work === undefined || merge ? {} : subtaskOfBody(body)),
     files: filesText
       .split(/\r?\n/)
       .map((file) => {
         return file.trim()
       })
       .filter(Boolean),
-    merge: parents.length > 1,
+    merge,
   }
 }
 
@@ -189,13 +190,13 @@ function isoTimeOf(time: string): string {
   return Number.isNaN(at.getTime()) ? '' : at.toISOString()
 }
 
-/** The commits with the subtask each one's newest `commit-placed` of `events` gives it, when its message names none. */
+/** The commits, each that is no merge and names no subtask with the one its newest `commit-placed` gives it. */
 export function withPlacedSubtasks(commits: readonly Commit[], events: readonly WrittenEvent[]): Commit[] {
   return commits.map((commit) => {
     const placing = events.findLast((event) => {
       return event.type === 'commit-placed' && commit.sha.startsWith(event.commit)
     })
-    return commit.subtask === undefined && placing?.type === 'commit-placed'
+    return commit.subtask === undefined && !commit.merge && placing?.type === 'commit-placed'
       ? { ...commit, subtask: placing.subtask ?? 'none', placed: true }
       : commit
   })

@@ -1,3 +1,4 @@
+import type { Commit } from '../works/commits'
 import type { RunGit } from '../git/runGit'
 import { LOG_FIELD_SEPARATOR } from '../works/commits'
 import { LOG_RECORD_SEPARATOR } from '../works/commits'
@@ -10,6 +11,7 @@ import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'
 import { gatePassesOf } from '../works/gatePasses'
+import { passOnNewestCommit } from '../works/gatePasses'
 import { gitSaying } from './helpers/fixtures'
 import { storedEvent } from './helpers/fixtures'
 import { valuesOf } from './helpers/assertions'
@@ -24,7 +26,8 @@ describe(commitsOfLog.name, () => {
     ])(['log'], '')
     const [one, two, three] = commitsOfLog(log)
     expect(one).toMatchObject({ work: 'w-1-x', subtask: 3, files: ['a.ts', 'b.ts'], merge: false })
-    expect(two).toMatchObject({ work: 'w-2-y', subtask: 'none', merge: true })
+    expect(two).toMatchObject({ work: 'w-2-y', merge: true })
+    expect(two?.subtask).toBeUndefined()
     expect([three?.subject, three?.work, three?.subtask]).toEqual(['c', undefined, undefined])
     expect(commitsOfLog('')).toEqual([])
   })
@@ -42,6 +45,43 @@ describe(withPlacedSubtasks.name, () => {
     )
     expect(valuesOf(placedSubtasks, 'subtask')).toEqual(['none', 5, undefined])
     expect(placedSubtasks[0]?.placed).toBe(true)
+  })
+
+  it('should give a merge commit no subtask', () => {
+    const placed = storedEvent('e', WRITTEN_AT, { type: 'commit-placed', commit: 'abc', subtask: 1 })
+    const [merge] = withPlacedSubtasks([{ ...workCommit('abc123'), merge: true }], [placed])
+    expect(merge?.subtask).toBeUndefined()
+  })
+})
+
+describe(passOnNewestCommit.name, () => {
+  const BEFORE_MERGE = '2026-12-12T10:00:00Z'
+  const tip: Commit = { ...workCommit('tip'), at: '2026-12-12T09:00:00Z', parent: 'base' }
+  const merge: Commit = { ...workCommit('merge'), at: '2026-12-12T11:00:00Z', parent: 'tip', merge: true }
+  const later: Commit = { ...workCommit('later'), at: '2026-12-12T13:00:00Z', parent: 'merge' }
+  const isPassed = (commits: Commit[], head: string, at: string) => {
+    const pass = storedEvent('e', at, { type: 'gate-passed', gate: 'prepush', head })
+    return passOnNewestCommit(commits, [pass], { gate: 'precommit', since: '' }) !== undefined
+  }
+
+  it('should count a pass on a tree for the commit made of it', () => {
+    expect(isPassed([tip], 'base', '2026-12-12T08:00:00Z')).toBe(true)
+  })
+
+  it('should count no pass from before a merge, on a staged one neither, for the merge or a commit after it', () => {
+    expect(isPassed([tip], 'tip', BEFORE_MERGE)).toBe(true)
+    expect(isPassed([merge, tip], 'tip', BEFORE_MERGE)).toBe(false)
+    expect(isPassed([later, merge, tip], 'tip', BEFORE_MERGE)).toBe(false)
+  })
+
+  it('should count a pass on the merged tree, for the merge and for the commit made of it', () => {
+    expect(isPassed([merge, tip], 'merge', '2026-12-12T12:00:00Z')).toBe(true)
+    expect(isPassed([later, merge, tip], 'merge', '2026-12-12T12:00:00Z')).toBe(true)
+  })
+
+  it('should count a pass on what a fast-forward pull left for the commit made on it', () => {
+    const afterPull: Commit = { ...workCommit('fix'), at: '2026-12-12T11:00:00Z', parent: 'pulled' }
+    expect(isPassed([afterPull, tip], 'pulled', BEFORE_MERGE)).toBe(true)
   })
 })
 
