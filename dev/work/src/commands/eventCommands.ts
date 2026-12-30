@@ -54,7 +54,7 @@ const SUMMARY_OF_TYPE: Readonly<Record<EventType, string>> = {
   'note': 'A fact from the conversation that no committed file holds.',
   'subtask-done': 'A subtask of a work (--work) finished with no commit that names it, and why.',
   'commit-placed':
-    'A commit of a work (--work) with no Subtask: line carries --subtask, or no subtask when none is given.',
+    'A commit of a work (--work), no merge, with no Subtask: line carries --subtask, or no subtask when none is given.',
   'gate-passed': 'A gate passed (yarn work gate-passed records it, run by the gate itself).',
 }
 
@@ -192,6 +192,9 @@ function fullShaOfWorkCommit(status: WorkStatus, commit: string): string {
   if (named.length > 1) {
     throw new WorkCheckProblem(`commit ${commit} begins more than one commit of ${handle}: give more of it`)
   }
+  if (found.merge) {
+    throw new WorkCheckProblem(`commit ${commit} is a merge: it is of no subtask`)
+  }
   if (found.subtask !== undefined && !found.placed) {
     throw new WorkCheckProblem(`commit ${commit} has a Subtask: line of its own`)
   }
@@ -214,9 +217,9 @@ function requireSubtaskToMark(status: WorkStatus, subtask: number): void {
   }
 }
 
-// An event that marks a subtask done or places a commit is checked against its
-// work as the status sees it, and the commit is then given by its whole sha.
-// Any other event is given as it is.
+// An event that marks a subtask done or places a commit, no merge, is checked
+// against its work as the status sees it, and the commit is then given by its
+// whole sha. Any other event is given as it is.
 function checkedOnWork(event: NewEvent, mainCheckout: string, run: RunGit): NewEvent {
   if (event.type !== 'subtask-done' && event.type !== 'commit-placed') {
     return event

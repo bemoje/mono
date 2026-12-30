@@ -1,9 +1,13 @@
 import * as vitest from 'vitest'
+import { Linter } from 'eslint'
 import { RuleTester } from '@typescript-eslint/rule-tester'
+import { cachedPackageJson } from '../src/internal/cachedPackageJson'
+import { enforceNoSelfImports } from '../src/enforceNoSelfImports'
 import fs from 'node:fs'
 import { noSelfImports } from '../src/noSelfImports'
 import os from 'node:os'
 import path from 'node:path'
+import { readPackageJson } from '../src/internal/readPackageJson'
 
 RuleTester.afterAll = vitest.afterAll
 RuleTester.it = vitest.it
@@ -209,4 +213,63 @@ ruleTester.run('no-self-imports', noSelfImports, {
       output: null,
     },
   ],
+})
+
+// A change of the same size made in the same tick of the file system's clock is not seen: each gets a time of its own
+let time = Date.now() / 1000
+const rewrite = (file: string, content: string) => {
+  write(file, content)
+  time += 10
+  fs.utimesSync(path.join(root, file), time, time)
+}
+
+vitest.describe(cachedPackageJson.name, () => {
+  const dir = path.join(root, 'cached')
+
+  vitest.it('should give what a fresh read gives, and keep it while the file is unchanged', () => {
+    write('cached/package.json', JSON.stringify({ name: 'kept', exports: './a.js' }))
+    const first = cachedPackageJson(dir)
+    vitest.expect(first).toEqual(readPackageJson(dir))
+    vitest.expect(cachedPackageJson(dir)).toBe(first)
+  })
+
+  vitest.it('should see a rewrite of the same size, a removal and a new file', () => {
+    rewrite('cached/package.json', JSON.stringify({ name: 'aaaa' }))
+    vitest.expect(cachedPackageJson(dir)?.name).toBe('aaaa')
+    rewrite('cached/package.json', JSON.stringify({ name: 'bbbb' }))
+    vitest.expect(cachedPackageJson(dir)?.name).toBe('bbbb')
+    fs.rmSync(path.join(dir, 'package.json'))
+    vitest.expect(cachedPackageJson(dir)).toBeUndefined()
+    write('cached/package.json', JSON.stringify({ name: 'bbbb' }))
+    vitest.expect(cachedPackageJson(dir)?.name).toBe('bbbb')
+  })
+
+  vitest.it('should keep nothing of a file that is not JSON', () => {
+    rewrite('cached/package.json', '{')
+    const read = () => {
+      return cachedPackageJson(dir)
+    }
+    vitest.expect(read).toThrow(SyntaxError)
+    vitest.expect(read).toThrow(SyntaxError)
+    rewrite('cached/package.json', JSON.stringify({ name: 'mended' }))
+    vitest.expect(read()?.name).toBe('mended')
+  })
+})
+
+vitest.describe('no-self-imports between two lints of one process', () => {
+  const countReports = (specifier: string) => {
+    const filename = path.join(root, 'late/src/user.js')
+    return new Linter({ cwd: root }).verify(`import '${specifier}'`, [enforceNoSelfImports], { filename }).length
+  }
+
+  vitest.it('should see a package.json that appears, changes and goes away', () => {
+    vitest.expect(countReports('@fx/late')).toBe(0)
+    write('late/package.json', JSON.stringify({ name: '@fx/late' }))
+    vitest.expect(countReports('@fx/late')).toBe(1)
+    write('late/package.json', JSON.stringify({ name: '@fx/renamed' }))
+    vitest.expect(countReports('@fx/late')).toBe(0)
+    vitest.expect(countReports('@fx/renamed')).toBe(1)
+    fs.rmSync(path.join(root, 'late/package.json'))
+    vitest.expect(countReports('@fx/renamed')).toBe(0)
+  })
 })

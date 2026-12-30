@@ -43,13 +43,13 @@ export type Commit = {
   readonly work?: string
   /** The task its `Task: <handle>` line names, when it names no work. */
   readonly task?: string
-  /** The subtask its `Subtask:` line names; `'none'` when the line says none; nothing when it has no such line. */
+  /** The subtask its `Subtask:` line names, `'none'` when it says none; nothing with no such line, and for a merge. */
   readonly subtask?: CommitSubtask
   /** Its subtask was given by a `commit-placed` event, not by its message. */
   readonly placed?: true
   readonly files: readonly string[]
   readonly merge: boolean
-  /** The merge commits that have it as first parent (a `git merge dev` made in its worktree): none a child commit. */
+  /** The merge commits that have it as first parent (a `git merge origin/dev` in its worktree): none a child commit. */
   readonly merges?: readonly string[]
 }
 
@@ -147,6 +147,7 @@ function commitOfRecord(record: string): Commit {
   const [sha = '', parentsText = '', at = '', subject = '', body = '', filesText = ''] =
     record.split(LOG_FIELD_SEPARATOR)
   const parents = parentsText.trim().split(/\s+/).filter(Boolean)
+  const merge = parents.length > 1
   const work = workLineOf(body)?.handle
   const task = work === undefined ? taskLineOf(body) : undefined
   return {
@@ -156,14 +157,14 @@ function commitOfRecord(record: string): Commit {
     at: isoTimeOf(at),
     ...(work === undefined ? {} : { work }),
     ...(task === undefined ? {} : { task }),
-    ...(work === undefined ? {} : subtaskOfBody(body)),
+    ...(work === undefined || merge ? {} : subtaskOfBody(body)),
     files: filesText
       .split(/\r?\n/)
       .map((file) => {
         return file.trim()
       })
       .filter(Boolean),
-    merge: parents.length > 1,
+    merge,
   }
 }
 
@@ -187,13 +188,13 @@ function isoTimeOf(time: string): string {
   return Number.isNaN(at.getTime()) ? '' : at.toISOString()
 }
 
-/** The commits with the subtask each one's newest `commit-placed` of `events` gives it, when its message names none. */
+/** The commits, each that is no merge and names no subtask with the one its newest `commit-placed` gives it. */
 export function withPlacedSubtasks(commits: readonly Commit[], events: readonly WrittenEvent[]): Commit[] {
   return commits.map((commit) => {
     const placing = events.findLast((event) => {
       return event.type === 'commit-placed' && commit.sha.startsWith(event.commit)
     })
-    return commit.subtask === undefined && placing?.type === 'commit-placed'
+    return commit.subtask === undefined && !commit.merge && placing?.type === 'commit-placed'
       ? { ...commit, subtask: placing.subtask ?? 'none', placed: true }
       : commit
   })

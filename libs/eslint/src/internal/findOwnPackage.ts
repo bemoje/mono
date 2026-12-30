@@ -1,6 +1,6 @@
 import type { OwnPackage } from './OwnPackage'
+import { cachedPackageJson } from './cachedPackageJson'
 import path from 'node:path'
-import { readPackageJson } from './readPackageJson'
 import { toError } from '@bemoje/fn/toError'
 
 /**
@@ -12,7 +12,7 @@ export function findOwnPackage(filename: string): OwnPackage | undefined {
   for (let dir = path.dirname(path.resolve(filename)); ; dir = path.dirname(dir)) {
     let packageJson
     try {
-      packageJson = readPackageJson(dir)
+      packageJson = cachedPackageJson(dir)
     } catch (error) {
       if (error instanceof SyntaxError) {
         return undefined

@@ -11,8 +11,8 @@ const SECOND_MS = secondsToMs(1)
 /**
  * The passes of a work or a task, oldest first. A pass names no work: it ran on a commit. It is of a work or task when
  * it ran on one of its commits, on a merge commit of that commit, or on that commit's first parent before the commit
- * was made (a gate runs on the working tree, before the commit). A pass on another branch, or on a later ordinary
- * commit, is of none of them.
+ * was made (a gate runs on the working tree, before the commit). A merge commit has none of its parent: the gate there
+ * did not see the merged tree. A pass on another branch, or on a later ordinary commit, is of none of them.
  */
 export function gatePassesOf(
   commits: readonly Commit[],
@@ -65,14 +65,14 @@ export function headsOfPasses(
 }
 
 // The pass ran on the commit, on a merge commit that has it as first parent
-// (the gate again after `git merge dev`), or on its first parent before it was
-// made: at the second, as git keeps a commit's time, so a commit made in the
-// second its gate passed counts.
+// (the gate again after `git merge origin/dev`), or, for a commit that is no
+// merge, on its first parent before it was made: at the second, as git keeps a
+// commit's time, so a commit made in the second its gate passed counts.
 function isPassOf(pass: GatePass, commit: Commit): boolean {
   return (
     pass.head === commit.sha ||
     (commit.merges?.includes(pass.head) ?? false) ||
-    (pass.head === commit.parent && wholeSecondOf(pass.at) <= Date.parse(commit.at))
+    (!commit.merge && pass.head === commit.parent && wholeSecondOf(pass.at) <= Date.parse(commit.at))
   )
 }
 

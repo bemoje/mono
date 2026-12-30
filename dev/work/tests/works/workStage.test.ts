@@ -3,8 +3,10 @@ import type { WorkStage } from '../../src/works/workStage'
 import type { StageEvidence } from '../../src/works/workStage'
 import type { WrittenEvent } from '../../src/events/writtenEvent'
 import { approvalOf } from '../../src/works/ownerApprovals'
+import { commitsOfLog } from '../../src/works/commits'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import { gitSaying } from '../helpers/fixtures'
 import { it } from 'vitest'
 import { workCommit } from '../helpers/fixtures'
 import { workStage } from '../../src/works/workStage'
@@ -93,7 +95,13 @@ describe(workStage.name, () => {
     expect(stageOf({ commits: [commitOf('none')] })).toMatchObject({ subtask: { n: 1 } })
   })
 
-  it('should be the owner review after the Claude review, with its open question, until the owner says yes, also after an answer of changes', () => {
+  it('should count no subtask as done by a merge commit that has a Subtask: line', () => {
+    const merged = gitSaying([{ subject: 'm', body: `Work: ${WORK}\nSubtask: 1`, parents: 2 }])
+    const commits = commitsOfLog(merged(['log'], ''))
+    expect(workStage(evidenceOf(specOf(1), { commits }))).toMatchObject({ subtask: { n: 1 } })
+  })
+
+  it('should be the owner review after the Claude review,with its open question, until the owner says yes, also after an answer of changes', () => {
     const spec = specOf(1, { owner: true })
     const reviewed = [commitOf(1), commitOf(2)]
     const stageOf = (events: WrittenEvent[]) => {
