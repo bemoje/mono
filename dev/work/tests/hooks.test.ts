@@ -69,7 +69,7 @@ const additionalContextOf = (printed: string): string => {
 }
 
 describe(onSessionStart.name, () => {
-  it('records the start, prints the status, what needs the lead, then where the laws are', () => {
+  it('records the start, prints the status, what needs the lead, then where the laws are', async () => {
     writeEvents(
       repo.path,
       WRITTEN_AT,
@@ -78,12 +78,12 @@ describe(onSessionStart.name, () => {
       hookEvent('agent-joined', { work: 'w-3-x', agent: 'a1', role: 'builder' }),
       hookEvent('agent-reported', { work: 'w-3-x', agent: 'a1', did: 'built' })
     )
-    const printed = onSessionStart({ source: 'startup', session_id: 's1' }, repo.path, git)
+    const printed = await onSessionStart({ source: 'startup', session_id: 's1' }, repo.path, git)
     expect(valuesOf(readEvents(repo.path), 'type')).toContain('session-started')
     expect(printed).toContain('Build it?')
     expect(printed).toContain('Needs your attention (the lead):\n- the builder a1 of w-3-x has reported')
     expect(printed.trimEnd().endsWith('use one only as LAW-1 says.')).toBe(true)
-    expect(onSessionStart({}, repo.path, git)).toBe('')
+    expect(await onSessionStart({}, repo.path, git)).toBe('')
   })
 })
 

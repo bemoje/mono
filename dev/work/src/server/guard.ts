@@ -6,6 +6,9 @@
  */
 import { timingSafeEqual } from 'node:crypto'
 
+/** The only address the server listens on. */
+export const LOOPBACK = '127.0.0.1'
+
 export type RequestHeaders = {
   readonly host: string | undefined
   /** The `Origin` header: a browser sends it with every request another page makes, and with every POST. */
@@ -16,7 +19,7 @@ export type RequestHeaders = {
 
 /** The addresses the server is reached at: the loopback address and its name, with the port. */
 export function localHosts(port: number): string[] {
-  return [`127.0.0.1:${port}`, `localhost:${port}`]
+  return [`${LOOPBACK}:${port}`, `localhost:${port}`]
 }
 
 function isEqualInConstantTime(a: string, b: string): boolean {

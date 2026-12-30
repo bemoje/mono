@@ -58,6 +58,10 @@ const CREATE_TABLES = `
     ended_at TEXT,
     exit_code INTEGER
   );
+  CREATE TABLE IF NOT EXISTS site_runs (
+    port INTEGER PRIMARY KEY,
+    pid INTEGER NOT NULL
+  );
 `
 
 /** Whether the main checkout has a database yet: a reader makes none. */

@@ -6,6 +6,8 @@ import type { NewEvent } from '../src/events/writtenEvent'
 import type { Work } from '../src/works/works'
 import { closeWorkOrTask } from '../src/commands/closeCommands'
 import { afterEach } from 'vitest'
+import { approvalPromptLines } from '../src/commands/approvalPromptLines'
+import type { Question } from '../src/events/questions'
 import { describe } from 'vitest'
 import { eventOfOptions } from '../src/commands/eventCommands'
 import { expect } from 'vitest'
@@ -16,6 +18,10 @@ import { gitSaying } from './helpers/fixtures'
 import { it } from 'vitest'
 import { newEvent } from './helpers/fixtures'
 import { findMainCheckout } from '../src/git/mainCheckout'
+import { deleteSiteRun } from '../src/database/siteRunsTable'
+import { isSiteRunning } from '../src/server/isSiteRunning'
+import { ownerPromptLine } from '../src/commands/ownerPromptLine'
+import { saveSiteRun } from '../src/database/siteRunsTable'
 import { messageOf } from './helpers/assertions'
 import { openWorkFromSpec } from '../src/commands/workCommands'
 import path from 'node:path'
@@ -94,6 +100,80 @@ describe(eventOfOptions.name, () => {
     }
     const placed = { work: 'w-1-site', commit: '0101010', subtask: 2 }
     expect(eventFromOptions('commit-placed', placed, run)).toMatchObject({ commit: '01'.repeat(20) })
+  })
+})
+
+describe(isSiteRunning.name, () => {
+  const probe = (isAlive: boolean, answeringPort?: number) => {
+    return {
+      isAlive: () => {
+        return isAlive
+      },
+      isListening: async (port: number) => {
+        return port === answeringPort
+      },
+    }
+  }
+
+  it('should be running when a recorded server is alive and its port answers, also a port of its own', async () => {
+    saveSiteRun(repo.path, { port: 6000, pid: 100 })
+    expect(await isSiteRunning(repo.path, probe(true, 6000))).toBe(true)
+  })
+
+  it('should not be running when no server is recorded, whatever answers', async () => {
+    expect(await isSiteRunning(repo.path, probe(true, 5917))).toBe(false)
+  })
+
+  it('should not be running by what a killed server left: its process gone, or its port silent', async () => {
+    saveSiteRun(repo.path, { port: 5917, pid: 100 })
+    expect(await isSiteRunning(repo.path, probe(false, 5917))).toBe(false)
+    expect(await isSiteRunning(repo.path, probe(true))).toBe(false)
+  })
+
+  it('should forget only the server that ends, not a later one of its port', async () => {
+    saveSiteRun(repo.path, { port: 5917, pid: 100 })
+    saveSiteRun(repo.path, { port: 5917, pid: 200 })
+    deleteSiteRun(repo.path, { port: 5917, pid: 100 })
+    expect(await isSiteRunning(repo.path, probe(true, 5917))).toBe(true)
+    deleteSiteRun(repo.path, { port: 5917, pid: 200 })
+    expect(await isSiteRunning(repo.path, probe(true, 5917))).toBe(false)
+  })
+})
+
+describe(ownerPromptLine.name, () => {
+  const line = (type: Question['type'], isFirstWaiting: boolean, isSiteRunning: boolean) => {
+    return ownerPromptLine({ type, q: 7, isFirstWaiting, isSiteRunning })
+  }
+
+  it('should ask the question itself while the site does not run, also when others wait', () => {
+    for (const isFirstWaiting of [true, false]) {
+      expect(line('awaiting-owner', isFirstWaiting, false)).toContain('--event Q7')
+    }
+  })
+
+  it('should prompt only for the first question waiting while the site runs', () => {
+    expect(line('awaiting-owner', true, true)).toContain('confirm they saw Q7')
+    expect(line('awaiting-owner', false, true)).toBeUndefined()
+  })
+
+  it('should ask a law proposal only while the site does not run, leaving the law to the owner', () => {
+    expect(line('law-proposal', false, false)).toContain("the law is the owner's to make")
+    expect(line('law-proposal', true, true)).toBeUndefined()
+  })
+})
+
+describe(approvalPromptLines.name, () => {
+  it('should ask an owner review of an open work until it is answered or its work closed', async () => {
+    openSite()
+    const review = { question: 'Approved?', options: ['Yes'], work: 'w-1-site', approval: 'review' }
+    const [asked] = writeEvents(repo.path, '2026-12-12T11:00:00Z', newEvent('awaiting-owner', review))
+    expect(await approvalPromptLines(repo.path)).toEqual([expect.stringContaining('--event Q1')])
+    const answer = { event: asked?.id, how: 'answered', answer: 'changes' }
+    writeEvents(repo.path, '2026-12-12T12:00:00Z', newEvent('settled', answer))
+    expect(await approvalPromptLines(repo.path)).toEqual([])
+    writeEvents(repo.path, '2026-12-12T13:00:00Z', newEvent('awaiting-owner', review))
+    closeWorkOrTask(context(), { name: 'w-1-site', outcome: 'given-up' })
+    expect(await approvalPromptLines(repo.path)).toEqual([])
   })
 })
 

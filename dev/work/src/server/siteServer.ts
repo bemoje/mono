@@ -12,6 +12,8 @@ import { answerApiRequest } from './apiRoutes'
 import { apiRefusal } from './guard'
 import { createServer } from 'vite'
 import { localHosts } from './guard'
+import { LOOPBACK } from './guard'
+import { recordSiteRunUntilExit } from './recordSiteRunUntilExit'
 import { pageRefusal } from './guard'
 import path from 'node:path'
 import { randomBytes } from 'node:crypto'
@@ -22,7 +24,6 @@ import vue from '@vitejs/plugin-vue'
 
 /** The site's own code: `dev/work/site`. */
 const SITE_FOLDER = path.join(import.meta.dirname, '../../site')
-const LOOPBACK = '127.0.0.1'
 const API_PREFIX = '/api/'
 /** The stream that tells the page when what it shows has changed. */
 const CHANGES_ROUTE = `${API_PREFIX}changes`
@@ -162,9 +163,11 @@ export async function startSiteServer(
     plugins: [vue(), siteApiPlugin(mainCheckout, { port: how.port, token, run: how.run })],
   })
   await server.listen()
+  const forgetSiteRun = recordSiteRunUntilExit(mainCheckout, how.port)
   return {
     url: `http://${LOOPBACK}:${how.port}/`,
     stop: async () => {
+      forgetSiteRun()
       await server.close()
     },
   }

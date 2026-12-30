@@ -18,7 +18,7 @@ A work needs a spec ([concepts](../../dev/work/README.md#concepts)). Run `yarn w
    - Its brief begins `Work: <h>.subtask-N`, then the subtask's text of the spec, the worktree path, what earlier subtasks handed over, and the gate command of step 8. Each commit of it ends with the lines `Work: <h>` and `Subtask: N`.
    - `build`: the implementation, its tests as `it.todo('should ...')` with no body (only those of the [scope](../../README.md#test-scope); none when the work has no `tests`), a changeset ([commit](commit.md)) for a published workspace, a passing `yarn precommit`, one commit.
    - `review`: once, after all builds, by a sub agent that wrote none of it, given the diff (`git diff dev...<h>`), not your opinion. It applies its fixes and commits after a passing `yarn precommit`.
-   - `owner-review`: no sub agent. `yarn work` asks the owner; changes asked for are committed before it asks again.
+   - `owner-review`: no sub agent. `yarn work` asks the owner: run `yarn work views`, which prints how to ask them when the site is not running. Changes asked for are committed before it asks again.
    - `tests`: fills in every `it.todo`, passes `yarn prepush`; adds none the scope leaves out.
    - `gate`: you run it yourself in the worktree.
    - `browser-check`: a sub agent opens the site and tries things by hand, all as one check. No other subtask opens a browser.
