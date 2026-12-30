@@ -62,6 +62,58 @@ function throwBroken(): never {
   throw new Error('broken')
 }
 
+/** A validation that is pending until `settle` or `fail` is called, for the value it was run for last. */
+function createPendingValidation() {
+  let settle: (issue?: string) => void = () => {}
+  let fail: (error: Error) => void = () => {}
+  const validate: AutocompleteMultiselectPromptOptions<string>['validate'] = {
+    '~standard': {
+      version: 1,
+      vendor: 'test',
+      validate: () => {
+        return new Promise((resolve, reject) => {
+          settle = (issue) => {
+            resolve(issue ? { issues: [{ message: issue }] } : { value: undefined })
+          }
+          fail = reject
+        })
+      },
+    },
+  }
+  return {
+    validate,
+    settle(issue?: string) {
+      settle(issue)
+    },
+    fail(error: Error) {
+      fail(error)
+    },
+  }
+}
+
+type PendingValidation = ReturnType<typeof createPendingValidation>
+
+const SETTLEMENTS: [string, (pending: PendingValidation) => void][] = [
+  [
+    'passes',
+    ({ settle }) => {
+      settle()
+    },
+  ],
+  [
+    'gives an error text',
+    ({ settle }) => {
+      settle('No')
+    },
+  ],
+  [
+    'rejects',
+    ({ fail }) => {
+      fail(new Error('broken'))
+    },
+  ],
+]
+
 type Started = ReturnType<typeof start>
 
 const THROWS: [string, () => Partial<AutocompleteMultiselectPromptOptions<string>>, (open: Started) => unknown][] =
@@ -376,34 +428,6 @@ describe(AutocompleteMultiselectPrompt.name, () => {
       expect(process.listenerCount('exit')).toBe(exitListeners)
     })
 
-    it('should leave raw mode as it is when a validation pending at the throw resolves', async () => {
-      let resolve = () => {}
-      const { input, output, answer, press } = start({
-        footer: throwAfterFirstCall(),
-        validate: {
-          '~standard': {
-            version: 1,
-            vendor: 'test',
-            validate: () => {
-              return new Promise((done) => {
-                resolve = () => {
-                  done({ value: undefined })
-                }
-              })
-            },
-          },
-        },
-      })
-      const rejected = expect(answer).rejects.toThrow('broken')
-      await press(KEY.enter)
-      output.emit('resize')
-      await rejected
-      input.isRaw = true
-      resolve()
-      await press()
-      expect(input.isRaw).toBe(true)
-    })
-
     it('should do nothing more when its signal is aborted after it', async () => {
       const controller = new AbortController()
       const { answer, written } = start({ signal: controller.signal, footer: throwBroken })
@@ -482,6 +506,96 @@ describe(AutocompleteMultiselectPrompt.name, () => {
       const { input, answer } = start({ signal: AbortSignal.abort() })
       expect(isCancel(await answer)).toBe(true)
       expect(input.isRaw).toBe(false)
+    })
+  })
+
+  describe('a validation that settles', () => {
+    it('should be taken while it is open', async () => {
+      const pending = createPendingValidation()
+      const { prompt, answer, press, screen } = start({ validate: pending.validate })
+      await press(KEY.enter)
+      expect(prompt.state).toBe('validating')
+      pending.settle('No fruit')
+      await press('')
+      expect(prompt.state).toBe('error')
+      expect(screen()).toContain('No fruit')
+      await press(KEY.enter)
+      pending.settle()
+      expect(await answer).toEqual(['apple', 'banana', 'cherry', 'plum'])
+      expect(prompt.state).toBe('submit')
+    })
+
+    it.each(SETTLEMENTS)('should change nothing after an abort, when it %s', async (_, settle) => {
+      const controller = new AbortController()
+      const pending = createPendingValidation()
+      const { input, prompt, answer, press, written } = start({
+        signal: controller.signal,
+        validate: pending.validate,
+      })
+      await press(KEY.enter)
+      controller.abort()
+      expect(isCancel(await answer)).toBe(true)
+      const before = written()
+      input.isRaw = true
+      settle(pending)
+      await press('')
+      expect(prompt.state).toBe('cancel')
+      expect(written()).toBe(before)
+      expect(input.isRaw).toBe(true)
+    })
+
+    it.each(SETTLEMENTS)('should change nothing after a throw, when it %s', async (_, settle) => {
+      const pending = createPendingValidation()
+      const { input, output, prompt, answer, press, written } = start({
+        footer: throwAfterFirstCall(),
+        validate: pending.validate,
+      })
+      const rejected = expect(answer).rejects.toThrow('broken')
+      await press(KEY.enter)
+      output.emit('resize')
+      await rejected
+      const before = written()
+      input.isRaw = true
+      settle(pending)
+      await press('')
+      expect(prompt.state).toBe('cancel')
+      expect(written()).toBe(before)
+      expect(input.isRaw).toBe(true)
+    })
+
+    it('should change nothing when it settles at once and drawing it as pending throws', async () => {
+      const { prompt, answer, press, written } = start({
+        footer: throwAfterFirstCall(),
+        validate: {
+          '~standard': {
+            version: 1,
+            vendor: 'test',
+            validate: async () => {
+              return { value: undefined }
+            },
+          },
+        },
+      })
+      const rejected = expect(answer).rejects.toThrow('broken')
+      await press(KEY.enter)
+      await rejected
+      expect(prompt.state).toBe('cancel')
+      expect(written().endsWith(PASTE.off)).toBe(true)
+    })
+
+    it('should change nothing when it has aborted the prompt itself', async () => {
+      const controller = new AbortController()
+      const { prompt, answer, press, written } = start({
+        signal: controller.signal,
+        validate: () => {
+          controller.abort()
+          return undefined
+        },
+      })
+      await press(KEY.enter)
+      expect(isCancel(await answer)).toBe(true)
+      expect(prompt.state).toBe('cancel')
+      expect(written().endsWith(PASTE.off)).toBe(true)
     })
   })
 
