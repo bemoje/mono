@@ -1,4 +1,5 @@
 import { ensureThat } from './ensureThat'
+import { isEveryElement } from './internal/isEveryElement'
 import { isNamedFunctionArray } from './isNamedFunctionArray'
 
 /**
@@ -24,7 +25,7 @@ export function IsArrayWhereEach<O>(
   const result = function (array: unknown): boolean {
     return (
       Array.isArray(array) &&
-      array.every((value) => {
+      isEveryElement(array, (value) => {
         return validators.every((isValid) => {
           return isValid(value)
         })

@@ -46,6 +46,14 @@ describe(isPosIntArray.name, () => {
       expect(isPosIntArray([{}])).toBe(false)
     })
 
+    it('should return false for arrays with a hole', () => {
+      const withHole = [1]
+      withHole[2] = 3
+      expect(isPosIntArray(withHole)).toBe(false)
+      expect(isPosIntArray(new Array(3))).toBe(false)
+      expect(isPosIntArray(Object.assign(new Array(2), [1]))).toBe(false)
+    })
+
     it('should return false for arrays with NaN or Infinity', () => {
       expect(isPosIntArray([NaN])).toBe(false)
       expect(isPosIntArray([Infinity])).toBe(false)

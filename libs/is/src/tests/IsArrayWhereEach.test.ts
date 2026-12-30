@@ -20,6 +20,26 @@ describe(IsArrayWhereEach.name, () => {
     expect(isValid(['ab', 'c'])).toBe(false)
   })
 
+  it('should read a hole as the undefined it gives', () => {
+    const isStrings = IsArrayWhereEach([isString])
+    const withHole = ['a']
+    withHole[2] = 'c'
+    expect(isStrings(withHole)).toBe(false)
+    expect(isStrings(new Array(3))).toBe(false)
+    expect(isStrings(Object.assign(new Array(2), ['a']))).toBe(false)
+    expect(isStrings(['a', undefined])).toBe(false)
+
+    const isAnything = IsArrayWhereEach(
+      [
+        (value: unknown) => {
+          return value === undefined
+        },
+      ],
+      'isUndefinedArray'
+    )
+    expect(isAnything(new Array(3))).toBe(true)
+  })
+
   it('should have the default name if none provided', () => {
     expect(isValid.name).toBe('isArrayWhereEachIsLengthOf2AndIsString')
   })

@@ -13,5 +13,15 @@ describe(isNamedFunctionArray.name, () => {
     it('not named function array', () => {
       expect(isNamedFunctionArray([() => {}])).toBe(false)
     })
+
+    it('array with a hole or undefined', () => {
+      const named = function f() {}
+      const withHole = [named]
+      withHole[2] = named
+      expect(isNamedFunctionArray(withHole)).toBe(false)
+      expect(isNamedFunctionArray(new Array(3))).toBe(false)
+      expect(isNamedFunctionArray(Object.assign(new Array(2), [named]))).toBe(false)
+      expect(isNamedFunctionArray([named, undefined])).toBe(false)
+    })
   })
 })
