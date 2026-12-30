@@ -1,6 +1,7 @@
 import { DIST_PATH } from './constants'
 import type { Logger } from '@bemoje/node/Logger'
 import type { Resume } from './types/Resume'
+import type { ResumeMediaLink } from './types/Resume'
 import type { ResumeWork } from './types/Resume'
 import { formatDateRange } from './utils/formatDateRange'
 import fs from 'fs-extra'
@@ -130,6 +131,11 @@ function renderExperience(resume: Resume): string {
 }
 
 function renderExperienceGroup(group: ExperienceGroup): string {
+  const companyMediaLinks = renderMediaLinks(
+    group.roles.flatMap((job) => {
+      return job.companyMediaLinks ?? []
+    })
+  )
   if (group.roles.length === 1) {
     const job = group.roles[0]
     const lines: string[] = []
@@ -139,6 +145,9 @@ function renderExperienceGroup(group: ExperienceGroup): string {
     lines.push('')
     lines.push(`${formatDateRange(job.startDate, job.endDate)}${job.duration ? ` - ${job.duration}` : ''}`)
     lines.push(renderJobBody(job))
+    if (companyMediaLinks) {
+      lines.push('', companyMediaLinks)
+    }
     return lines.join('\n').trimEnd()
   }
 
@@ -150,6 +159,9 @@ function renderExperienceGroup(group: ExperienceGroup): string {
   lines.push('')
   lines.push(`${formatDateRange(last.startDate, first.endDate)}`)
   lines.push('')
+  if (companyMediaLinks) {
+    lines.push(companyMediaLinks, '')
+  }
   lines.push(
     group.roles
       .map((job) => {
@@ -198,7 +210,19 @@ function renderJobBody(job: ResumeWork): string {
         .join(' - ')
     )
   }
+  const mediaLinks = renderMediaLinks(job.mediaLinks)
+  if (mediaLinks) {
+    lines.push('', mediaLinks)
+  }
   return lines.join('\n')
+}
+
+function renderMediaLinks(links: readonly ResumeMediaLink[] | undefined): string {
+  return getPrintableLinks(links)
+    .map((m) => {
+      return `[${m.title}](${m.url})`
+    })
+    .join(' | ')
 }
 
 function renderEducation(resume: Resume): string {
@@ -234,6 +258,10 @@ function renderEducation(resume: Resume): string {
           })
           .join(' - ')
       )
+    }
+    const mediaLinks = renderMediaLinks(edu.mediaLinks)
+    if (mediaLinks) {
+      parts.push('', mediaLinks)
     }
     return parts.join('\n').trimEnd()
   })
@@ -294,16 +322,9 @@ function renderProjects(resume: Resume): string {
           .join(' - ')
       )
     }
-    const mediaLinks = getPrintableLinks(proj.mediaLinks)
-    if (mediaLinks.length) {
-      parts.push('')
-      parts.push(
-        mediaLinks
-          .map((m) => {
-            return `[${m.title}](${m.url})`
-          })
-          .join(' | ')
-      )
+    const mediaLinks = renderMediaLinks(proj.mediaLinks)
+    if (mediaLinks) {
+      parts.push('', mediaLinks)
     }
     return parts.join('\n').trimEnd()
   })

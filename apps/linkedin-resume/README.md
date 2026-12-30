@@ -103,7 +103,7 @@ linkedin-resume config
 ```json
 {
   "username": "johndoe",
-  "outpath": "$USERPROFILE/Desktop/resume.pdf",
+  "outpath": "$USERPROFILE/Documents/resume.pdf",
   "social": [{ "network": "GitHub", "username": "johndoe", "url": "https://github.com/johndoe" }],
   "ignore": {
     "work": [{ "name": "Company Inc.", "position": "Intern" }],
@@ -117,7 +117,7 @@ linkedin-resume config
 ```
 
 - `username` - your LinkedIn username, from your profile URL.
-- `outpath` - where to save the generated PDF. Supports environment variables.
+- `outpath` - where to save the generated PDF. Supports environment variables. `$USERPROFILE` is your home folder on every platform. Defaults to `resume.pdf` in it.
 - `social` - additional profiles for the resume header. One without a `network` or a `url` is left out.
 - `ignore` - sections or entries to leave out of the HTML and PDF. `resume.json` and `resume.md` hold everything.
 
@@ -143,7 +143,6 @@ Supported fields per section:
 
 - **Node.js** >= 22.12
 - **Chrome** - Puppeteer downloads its own on install.
-- **Windows** - The default `outpath` uses `$USERPROFILE`; elsewhere set your own.
 - **LinkedIn account** - You will be prompted to log in on first run.
 
 ## Uninstall

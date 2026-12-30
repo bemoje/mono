@@ -1,6 +1,7 @@
 import { DIST_PATH } from './constants'
 import type { Logger } from '@bemoje/node/Logger'
 import type { Resume } from './types/Resume'
+import type { ResumeMediaLink } from './types/Resume'
 import type { ResumeWork } from './types/Resume'
 import css from './renderResumeHtml.css'
 import { formatDateRange } from './utils/formatDateRange'
@@ -145,6 +146,9 @@ function renderExperience(resume: Resume): string {
 }
 
 function renderExperienceGroup(group: ExperienceGroup): string {
+  const companyMediaLinks = group.roles.flatMap((job) => {
+    return job.companyMediaLinks ?? []
+  })
   if (group.roles.length === 1) {
     const job = group.roles[0]
     return `
@@ -155,6 +159,7 @@ function renderExperienceGroup(group: ExperienceGroup): string {
           <p class="entry-subtitle">${esc(job.name)}${job.location ? ` · <span class="entry-meta">${esc(job.location)}</span>` : ''}</p>
           <p class="entry-meta">${formatDateRange(job.startDate, job.endDate)}${job.duration ? ` · ${esc(job.duration)}` : ''}</p>
           ${renderJobBody(job)}
+          ${renderMediaLinks(companyMediaLinks)}
         </div>
       </div>`
   }
@@ -168,6 +173,7 @@ function renderExperienceGroup(group: ExperienceGroup): string {
       <div class="entry-content">
         <h3 class="entry-title">${esc(group.company)}</h3>
         <p class="entry-meta">${formatDateRange(last.startDate, first.endDate)}</p>
+        ${renderMediaLinks(companyMediaLinks)}
         <div class="sub-roles">
           ${group.roles
             .map((job) => {
@@ -215,7 +221,18 @@ function renderJobBody(job: ResumeWork): string {
       })
       .join('\n')}</div>`
   }
-  return html
+  return html + renderMediaLinks(job.mediaLinks)
+}
+
+function renderMediaLinks(links: readonly ResumeMediaLink[] | undefined): string {
+  const printable = getPrintableLinks(links)
+  if (!printable.length) {
+    return ''
+  }
+  const anchors = printable.map((m) => {
+    return `<a href="${esc(m.url)}" class="media-link" target="_blank" rel="noopener">${esc(m.title)} ↗</a>`
+  })
+  return `<div class="media-links">${anchors.join('\n')}</div>`
 }
 
 function renderEducation(resume: Resume): string {
@@ -246,6 +263,7 @@ function renderEducation(resume: Resume): string {
                     .join('\n')}</div>`
                 : ''
             }
+            ${renderMediaLinks(edu.mediaLinks)}
           </div>
         </div>`
         })
@@ -285,7 +303,6 @@ function renderProjects(resume: Resume): string {
     <div class="entries">
       ${resume.projects
         .map((proj) => {
-          const mediaLinks = getPrintableLinks(proj.mediaLinks)
           return `
         <div class="entry">
           <div class="entry-logo">${entryLogo(proj)}</div>
@@ -312,15 +329,7 @@ function renderProjects(resume: Resume): string {
                     .join('\n')}</div>`
                 : ''
             }
-            ${
-              mediaLinks.length
-                ? `<div class="media-links">${mediaLinks
-                    .map((m) => {
-                      return `<a href="${esc(m.url)}" class="media-link" target="_blank" rel="noopener">${esc(m.title)} ↗</a>`
-                    })
-                    .join('\n')}</div>`
-                : ''
-            }
+            ${renderMediaLinks(proj.mediaLinks)}
           </div>
         </div>`
         })

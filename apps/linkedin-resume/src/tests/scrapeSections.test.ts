@@ -1,9 +1,11 @@
 import { afterAll } from 'vitest'
+import { afterEach } from 'vitest'
 import { beforeEach } from 'vitest'
 import type { Browser } from 'puppeteer'
 import type { CliOptions } from '../types/CliOptions'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import { formatDateRange } from '../utils/formatDateRange'
 import fs from 'fs-extra'
 import { it } from 'vitest'
 import type { Logger } from '@bemoje/node/Logger'
@@ -146,5 +148,61 @@ describe(scrapeExperience.name, () => {
     const [role] = await fs.readJson(pathOf('experience'))
     expect(role.mediaLinks).toStrictEqual(LINKS)
     expect(role).not.toHaveProperty('companyMediaLinks')
+  })
+})
+
+describe('the dates of a scraped entry', () => {
+  async function scrapeDates(
+    section: 'education' | 'experience' | 'projects',
+    spans: string[]
+  ): Promise<string[]> {
+    const scraper = { education: scrapeEducation, experience: scrapeExperience, projects: scrapeProjects }[section]
+    await scrape(scraper, { listed: [{ spans, logoUrl: '', mediaLinks: [] }] })
+    return (await fs.readJson(pathOf(section))).map(
+      ({ startDate, endDate }: { startDate: string; endDate: string }) => {
+        return formatDateRange(startDate, endDate)
+      }
+    )
+  }
+
+  beforeEach(() => {
+    // a month is not the one before it west of UTC
+    vi.stubEnv('TZ', 'UTC')
+  })
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
+  it.each([
+    ['2022', '2022'],
+    ['Sep 2022', 'Sep 2022'],
+    ['2020 - 2022', '2020 - 2022'],
+    ['Sep 2022 - Present', 'Sep 2022 - Present'],
+    ['2022 - Present', '2022 - Present'],
+  ])('should show an education dated "%s" as "%s"', async (dates, shown) => {
+    expect(await scrapeDates('education', ['Uni', 'Computer Science', dates])).toStrictEqual([shown])
+  })
+
+  it.each([
+    ['2022', '2022'],
+    ['Sep 2022', 'Sep 2022'],
+    ['2020 - 2022', '2020 - 2022'],
+    ['2022 - Present', '2022 - Present'],
+  ])('should show a project dated "%s" as "%s"', async (dates, shown) => {
+    expect(await scrapeDates('projects', ['Tool', dates, 'Does a thing'])).toStrictEqual([shown])
+  })
+
+  it.each([
+    ['2022 · 1 yr', '2022'],
+    ['2020 - 2022 · 3 yrs', '2020 - 2022'],
+    ['2022 - Present · 1 yr', '2022 - Present'],
+  ])('should show a role dated "%s" as "%s"', async (dates, shown) => {
+    expect(await scrapeDates('experience', ['Developer', 'Acme', dates, 'Aarhus'])).toStrictEqual([shown])
+  })
+
+  it('should part the roles of a company that are dated by the year', async () => {
+    const spans = ['Acme', '5 yrs', 'Lead', '2022 - Present · 3 yrs', 'Aarhus', 'Led the team']
+    spans.push('Developer', '2020 - 2022 · 2 yrs', 'Aarhus')
+    expect(await scrapeDates('experience', spans)).toStrictEqual(['2022 - Present', '2020 - 2022'])
   })
 })

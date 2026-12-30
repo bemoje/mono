@@ -1,5 +1,3 @@
-/* eslint-disable complexity */
-
 import type { Browser } from 'puppeteer'
 import type { CliOptions } from '../types/CliOptions'
 import type { Logger } from '@bemoje/node/Logger'
@@ -7,7 +5,8 @@ import type { ResumeProject } from '../types/Resume'
 import { autoScroll } from './utils/autoScroll'
 import { getPageUrl } from './utils/getPageUrl'
 import { injectBrowserHelpers } from './utils/injectBrowserHelpers'
-import { parseDate } from './utils/parseDate'
+import { isDateRange } from './utils/isDateRange'
+import { parseDateRange } from './utils/parseDateRange'
 import { patchEsbuildHelpers } from './utils/patchEsbuildHelpers'
 import { SectionNotFoundError } from './utils/SectionNotFoundError'
 import { scrapeSection } from './utils/scrapeSection'
@@ -34,20 +33,13 @@ export async function scrapeProjects(browser: Browser, options: CliOptions, logg
       const topLevelItems = Array.from(container.querySelector('ul')?.children ?? [])
 
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const getVisibleSpans = (globalThis as any).__getVisibleSpans as (el: Element) => string[]
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const extractMedia = (globalThis as any).__extractMedia as (el: Element) => {
         mediaLinks: { title: string; url: string }[]
-        mediaTexts: string[]
+        contentTexts: string[]
       }
 
       return topLevelItems.map((li) => {
-        const { mediaLinks, mediaTexts } = extractMedia(li)
-        const mediaTextSet = new Set(mediaTexts)
-        const spans = getVisibleSpans(li).filter((text) => {
-          return !mediaTextSet.has(text)
-        })
-
+        const { mediaLinks, contentTexts: spans } = extractMedia(li)
         return { spans, logoUrl: li.querySelector('img')?.src ?? '', mediaLinks }
       })
     })
@@ -55,8 +47,6 @@ export async function scrapeProjects(browser: Browser, options: CliOptions, logg
       throw new SectionNotFoundError()
     }
 
-    // Date patterns for project entries
-    const PROJ_DATE_RE = /^[A-Z][a-z]{2}\s+\d{4}\s*-\s*([A-Z][a-z]{2}\s+\d{4}|Present)$|^[A-Z][a-z]{2}\s+\d{4}$/
     const ASSOC_RE = /^Associated with\s+/
 
     for (const { spans, logoUrl, mediaLinks } of rawEntries) {
@@ -71,7 +61,7 @@ export async function scrapeProjects(browser: Browser, options: CliOptions, logg
 
       // Consume date and "Associated with" in any order
       for (let j = 0; j < 2 && idx < spans.length; j++) {
-        if (PROJ_DATE_RE.test(spans[idx])) {
+        if (isDateRange(spans[idx])) {
           dateStr = spans[idx++]
         } else if (ASSOC_RE.test(spans[idx])) {
           entity = spans[idx++].replace(ASSOC_RE, '').trim()
@@ -91,11 +81,7 @@ export async function scrapeProjects(browser: Browser, options: CliOptions, logg
         }
       }
 
-      // Parse dates
-      const dateParts = dateStr.split(/\s*-\s*/)
-      const startDate = parseDate(dateParts[0]?.trim())
-      const rawEnd = dateParts[1]?.trim() ?? ''
-      const endDate = rawEnd === 'Present' ? '' : parseDate(rawEnd)
+      const { startDate, endDate } = parseDateRange(dateStr)
 
       // Keywords from skills
       const skills = skillsStr

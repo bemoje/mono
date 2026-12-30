@@ -92,11 +92,11 @@ export interface ResumeWork {
    */
   position: string
   /**
-   * Start date of the position in 'YYYY-MM' format (e.g., '2025-11').
+   * Start date of the position in 'YYYY-MM' or 'YYYY' format (e.g., '2025-11').
    */
   startDate: string
   /**
-   * End date of the position in 'YYYY-MM' format, or an empty string if the position is current (renders as 'Present').
+   * End date of the position in 'YYYY-MM' or 'YYYY' format, or an empty string if the position is current (renders as 'Present').
    */
   endDate: string
   /**
@@ -146,11 +146,11 @@ export interface ResumeEducation {
    */
   studyType?: string
   /**
-   * Start date of the education in 'YYYY-MM-DD' or 'YYYY-MM' format.
+   * Start date of the education in 'YYYY-MM-DD', 'YYYY-MM' or 'YYYY' format.
    */
   startDate: string
   /**
-   * End date of the education in 'YYYY-MM-DD' or 'YYYY-MM' format, or empty string if ongoing.
+   * End date of the education in 'YYYY-MM-DD', 'YYYY-MM' or 'YYYY' format, or empty string if ongoing.
    */
   endDate: string
   /**
@@ -206,11 +206,11 @@ export interface ResumeProject {
    */
   skills?: string[]
   /**
-   * Start date of the project in 'YYYY-MM' format.
+   * Start date of the project in 'YYYY-MM' or 'YYYY' format.
    */
   startDate: string
   /**
-   * End date of the project in 'YYYY-MM' format, or empty string if ongoing.
+   * End date of the project in 'YYYY-MM' or 'YYYY' format, or empty string if ongoing.
    */
   endDate: string
   /**

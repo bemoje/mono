@@ -26,7 +26,12 @@ export async function renderResumeJson(logger: Logger): Promise<void> {
   const recommendations = await scrapeReadJson<ResumeRecommendation[]>('recommendations')
   const languages = await scrapeReadJson<ResumeLanguage[]>('languages')
 
-  const resume: Resume = { basics: profile, work, education, projects, languages, recommendations, skills }
+  // the schema takes no empty URL
+  const social = profile.social.filter(({ url }) => {
+    return Boolean(url)
+  })
+  const basics = { ...profile, social }
+  const resume: Resume = { basics, work, education, projects, languages, recommendations, skills }
 
   // render dist html resume
   const distResumeJsonPath = upath.joinSafe(DIST_PATH, 'resume.json')

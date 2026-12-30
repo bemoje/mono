@@ -1,11 +1,42 @@
+import { afterAll } from 'vitest'
 import { afterEach } from 'vitest'
 import { beforeEach } from 'vitest'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import fs from 'fs-extra'
 import { injectBrowserHelpers } from '../linkedin/utils/injectBrowserHelpers'
 import { it } from 'vitest'
+import type { Logger } from '@bemoje/node/Logger'
 import type { Page } from 'puppeteer'
+import type { Browser } from 'puppeteer'
+import { scrapeExperience } from '../linkedin/scrapeExperience'
 import { vi } from 'vitest'
+
+const APP_PATH = await vi.hoisted(async () => {
+  const { mkdtempSync } = await import('node:fs')
+  const { tmpdir } = await import('node:os')
+  return mkdtempSync(`${tmpdir()}/linkedin-resume-`)
+})
+
+vi.mock('../constants', () => {
+  return { SCRAPE_PATH: APP_PATH }
+})
+vi.mock('../userConfigFile', () => {
+  return {
+    userConfigFile: {
+      load: () => {
+        return { username: 'jane-doe' }
+      },
+    },
+  }
+})
+vi.mock('../linkedin/utils/autoScroll', () => {
+  return { autoScroll: vi.fn() }
+})
+
+afterAll(async () => {
+  await fs.remove(APP_PATH)
+})
 
 /** As much of a DOM element as the injected helpers use. */
 class FakeElement {
@@ -24,6 +55,12 @@ class FakeElement {
       }
       child.parentElement = this
       return child
+    })
+  }
+
+  get children(): FakeElement[] {
+    return this.childNodes.filter((node) => {
+      return node instanceof FakeElement
     })
   }
 
@@ -53,6 +90,30 @@ class FakeElement {
 
   contains(other: FakeElement): boolean {
     return other === this || (other.parentElement !== null && this.contains(other.parentElement))
+  }
+
+  compareDocumentPosition(other: FakeElement): number {
+    if (other === this) {
+      return 0
+    }
+    if (other.contains(this)) {
+      return 8 | 2
+    }
+    if (this.contains(other)) {
+      return 16 | 4
+    }
+    const order = this.root.descendants()
+    return order.indexOf(other) < order.indexOf(this) ? 2 : 4
+  }
+
+  private get root(): FakeElement {
+    return this.parentElement?.root ?? this
+  }
+
+  private descendants(): FakeElement[] {
+    return this.children.flatMap((child) => {
+      return [child, ...child.descendants()]
+    })
   }
 
   closest(tag: string): FakeElement | null {
@@ -97,16 +158,24 @@ const SECOND = 'https://media.example.com/second'
 
 type MediaLink = { title: string; url: string }
 
-function extractMediaLinks(...children: FakeElement[]): MediaLink[] {
+function extractMedia(...children: FakeElement[]): { mediaLinks: MediaLink[]; contentTexts: string[] } {
   const entry = el('li', img(LOGO), span('Project'), ...children)
   const { __extractMedia } = globalThis as unknown as {
-    __extractMedia: (li: FakeElement) => { mediaLinks: MediaLink[] }
+    __extractMedia: (li: FakeElement) => { mediaLinks: MediaLink[]; contentTexts: string[] }
   }
-  return __extractMedia(entry).mediaLinks
+  return __extractMedia(entry)
+}
+
+function extractMediaLinks(...children: FakeElement[]): MediaLink[] {
+  return extractMedia(...children).mediaLinks
+}
+
+function anchor(href: string, ...children: FakeElement[]): FakeElement {
+  return new FakeElement('A', { href }, children)
 }
 
 beforeEach(async () => {
-  vi.stubGlobal('Node', { TEXT_NODE: 3 })
+  vi.stubGlobal('Node', { TEXT_NODE: 3, DOCUMENT_POSITION_PRECEDING: 2 })
   const page = {
     evaluate: async (script: () => unknown) => {
       return script()
@@ -153,8 +222,102 @@ describe(injectBrowserHelpers.name, () => {
     })
 
     it('should write an external link with its text', () => {
-      const anchor = new FakeElement('A', { href: 'https://example.com/demo' }, [span('Demo')])
-      expect(extractMediaLinks(anchor)).toStrictEqual([{ title: 'Demo', url: 'https://example.com/demo' }])
+      const link = anchor('https://example.com/demo', span('Demo'))
+      expect(extractMediaLinks(link)).toStrictEqual([{ title: 'Demo', url: 'https://example.com/demo' }])
     })
+  })
+
+  describe('the texts of an entry', () => {
+    const URL = 'https://example.com/demo'
+
+    it('should leave out all of an attachment that begins its list item', () => {
+      const item = el('li', anchor(URL, img(FIRST)), span('Title'), span('About it'))
+      expect(extractMedia(span('Text'), el('ul', item)).contentTexts).toStrictEqual(['Project', 'Text'])
+    })
+
+    it('should leave out only the file name and the link of an attachment among other texts', () => {
+      const texts = extractMedia(span('Text'), img(FIRST), span('a.png'), anchor(URL, span('Demo')), span('More'))
+      expect(texts.contentTexts).toStrictEqual(['Project', 'Text', 'More'])
+    })
+
+    it('should keep a text that an attachment holds too where it stands on its own', () => {
+      const item = el('li', img(FIRST), span('Aarhus'))
+      expect(extractMedia(span('Aarhus'), el('ul', item)).contentTexts).toStrictEqual(['Project', 'Aarhus'])
+    })
+
+    it('should keep a text with a link in it', () => {
+      const text = new FakeElement('SPAN', { 'aria-hidden': 'true' }, ['See ', anchor(URL, el('b', 'here'))])
+      expect(extractMedia(el('ul', el('li', text))).contentTexts).toStrictEqual(['Project', 'See here'])
+    })
+
+    it('should keep the name of an entry that is a link', () => {
+      const entry = el('li', anchor(URL, span('Tool')), span('Jan 2024'))
+      const { __extractMedia } = globalThis as unknown as {
+        __extractMedia: (li: FakeElement) => { contentTexts: string[] }
+      }
+      expect(__extractMedia(entry).contentTexts).toStrictEqual(['Tool', 'Jan 2024'])
+    })
+
+    it('should leave out the label of the contributors', () => {
+      expect(extractMedia(span('Other contributors')).contentTexts).toStrictEqual(['Project'])
+    })
+  })
+})
+
+/** What the experience scraper writes for a page that lists the one entry. */
+async function scrapeEntry(entry: FakeElement): Promise<{ position: string; location: string }[]> {
+  const container = el('div', el('ul', entry))
+  vi.stubGlobal('document', {
+    querySelector: () => {
+      return container
+    },
+  })
+  const page = {
+    goto: vi.fn(),
+    waitForSelector: vi.fn(),
+    close: vi.fn(),
+    evaluate: async (script: unknown) => {
+      return typeof script === 'function' ? script() : undefined
+    },
+  }
+  const browser = {
+    newPage: async () => {
+      return page
+    },
+  } as unknown as Browser
+  await scrapeExperience(browser, {}, { log: vi.fn() } as unknown as Logger)
+  return fs.readJson(`${APP_PATH}/experience-scraped.json`)
+}
+
+describe(scrapeExperience.name, () => {
+  const role = (position: string, dates: string, ...children: FakeElement[]): FakeElement => {
+    return el('li', span(position), span(dates), span('Aarhus'), ...children)
+  }
+
+  it.each([
+    ['in a list item of its own', el('ul', el('li', img(FIRST), span('a.pdf')))],
+    ['in no list item of its own', el('div', img(FIRST), span('a.pdf'))],
+  ])('should keep the later roles of a company when an earlier one has an attachment %s', async (_, media) => {
+    const roles = await scrapeEntry(
+      el(
+        'li',
+        img(LOGO),
+        span('Acme'),
+        span('3 yrs'),
+        el(
+          'ul',
+          role('Lead', 'Jan 2024 - Present · 1 yr', media),
+          role('Developer', 'Jan 2022 - Dec 2023 · 2 yrs')
+        )
+      )
+    )
+    expect(
+      roles.map(({ position, location }) => {
+        return [position, location]
+      })
+    ).toStrictEqual([
+      ['Lead', 'Aarhus'],
+      ['Developer', 'Aarhus'],
+    ])
   })
 })

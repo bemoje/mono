@@ -159,3 +159,54 @@ describe('the renderers', () => {
     expect(output).not.toContain('Present')
   })
 })
+
+function workEntry(fields: object): object {
+  return { name: 'Acme', position: 'Lead', startDate: '2025-01', endDate: '', ...fields }
+}
+
+function link(name: string): { title: string; url: string } {
+  return { title: name, url: `https://example.com/${name}` }
+}
+
+const EMPTY = { title: '', url: 'https://example.com/untitled' }
+
+describe.each([
+  ['resume.html', renderResumeHtml, /href="https:\/\/example\.com\/([\w-]*)"/g],
+  ['resume.md', renderResumeMd, /\]\(https:\/\/example\.com\/([\w-]*)\)/g],
+])('the media links in %s', (file, render, linkPattern) => {
+  async function renderedLinks(resume: object): Promise<string[]> {
+    await fs.outputJson(`${APP_PATH}/dist/resume.json`, { basics: PROFILE, ...resume })
+    await render(logger)
+    const text = await fs.readFile(`${APP_PATH}/dist/${file}`, 'utf8')
+    return [...text.matchAll(linkPattern)].map((match) => {
+      return match[1]
+    })
+  }
+
+  it('should hold those of a single role and of its company', async () => {
+    const work = [workEntry({ mediaLinks: [link('role'), EMPTY], companyMediaLinks: [link('company'), EMPTY] })]
+    expect(await renderedLinks({ work })).toStrictEqual(['role', 'company'])
+  })
+
+  it('should hold those of a company with several roles once, above its roles', async () => {
+    const work = [
+      workEntry({ mediaLinks: [link('lead')], companyMediaLinks: [link('company'), EMPTY] }),
+      workEntry({ position: 'Developer', mediaLinks: [link('developer'), EMPTY] }),
+    ]
+    expect(await renderedLinks({ work })).toStrictEqual(['company', 'lead', 'developer'])
+  })
+
+  it('should hold those of an education', async () => {
+    const education = [{ name: 'Uni', startDate: '2020', endDate: '2022', mediaLinks: [link('thesis'), EMPTY] }]
+    expect(await renderedLinks({ education })).toStrictEqual(['thesis'])
+  })
+})
+
+describe(`${renderResumeJson.name} social profiles`, () => {
+  it('should write none without a URL', async () => {
+    const github = { network: 'GitHub', username: 'jane', url: 'https://github.com/jane' }
+    await writeScraped('profile', { ...PROFILE, social: [{ network: 'X', username: 'jane', url: '' }, github] })
+    await renderResumeJson(logger)
+    expect((await fs.readJson(`${APP_PATH}/dist/resume.json`)).basics.social).toStrictEqual([github])
+  })
+})

@@ -112,11 +112,11 @@
             "type": "string"
           },
           "startDate": {
-            "description": "Start date of the position in 'YYYY-MM' format (e.g., '2025-11').",
+            "description": "Start date of the position in 'YYYY-MM' or 'YYYY' format (e.g., '2025-11').",
             "type": "string"
           },
           "endDate": {
-            "description": "End date of the position in 'YYYY-MM' format, or an empty string if the position is current (renders as 'Present').",
+            "description": "End date of the position in 'YYYY-MM' or 'YYYY' format, or an empty string if the position is current (renders as 'Present').",
             "type": "string"
           },
           "duration": {
@@ -200,11 +200,11 @@
             "type": "string"
           },
           "startDate": {
-            "description": "Start date of the education in 'YYYY-MM-DD' or 'YYYY-MM' format.",
+            "description": "Start date of the education in 'YYYY-MM-DD', 'YYYY-MM' or 'YYYY' format.",
             "type": "string"
           },
           "endDate": {
-            "description": "End date of the education in 'YYYY-MM-DD' or 'YYYY-MM' format, or empty string if ongoing.",
+            "description": "End date of the education in 'YYYY-MM-DD', 'YYYY-MM' or 'YYYY' format, or empty string if ongoing.",
             "type": "string"
           },
           "courses": {
@@ -265,11 +265,11 @@
             "items": { "type": "string" }
           },
           "startDate": {
-            "description": "Start date of the project in 'YYYY-MM' format.",
+            "description": "Start date of the project in 'YYYY-MM' or 'YYYY' format.",
             "type": "string"
           },
           "endDate": {
-            "description": "End date of the project in 'YYYY-MM' format, or empty string if ongoing.",
+            "description": "End date of the project in 'YYYY-MM' or 'YYYY' format, or empty string if ongoing.",
             "type": "string"
           },
           "roles": {

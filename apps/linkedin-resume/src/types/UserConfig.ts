@@ -15,7 +15,7 @@ export interface UserConfig {
   username: string
 
   /**
-   * Filepath where the generated PDF resume will be saved. Supports environment variables (e.g., $USERPROFILE) which will be expanded to their actual values. The directory will be created if it does not exist. Defaults to: "$USERPROFILE/Desktop/resume.pdf".
+   * Filepath where the generated PDF resume will be saved. Supports environment variables (e.g., $USERPROFILE) which will be expanded to their actual values. The directory will be created if it does not exist. Defaults to resume.pdf in the user's home folder.
    */
   outpath: string
 

@@ -1,12 +1,14 @@
 import { CONFIG_PATH } from './constants'
 import { ConfigFile } from '@bemoje/config/ConfigFile'
 import { Type } from '@sinclair/typebox'
+import { homedir } from 'node:os'
+import upath from 'upath'
 import type { UserConfig } from './types/UserConfig'
 
 const UserConfigSchema = Type.Object(
   {
     username: Type.String({ default: '' }),
-    outpath: Type.String({ default: '$USERPROFILE/Desktop/resume.pdf' }),
+    outpath: Type.String({ default: upath.join(homedir(), 'resume.pdf') }),
     social: Type.Array(
       Type.Object({
         network: Type.String({ default: '' }),

@@ -7,7 +7,8 @@ import type { ResumeWork } from '../types/Resume'
 import { autoScroll } from './utils/autoScroll'
 import { getPageUrl } from './utils/getPageUrl'
 import { injectBrowserHelpers } from './utils/injectBrowserHelpers'
-import { parseDate } from './utils/parseDate'
+import { isDateRange } from './utils/isDateRange'
+import { parseDateRange } from './utils/parseDateRange'
 import { patchEsbuildHelpers } from './utils/patchEsbuildHelpers'
 import { SectionNotFoundError } from './utils/SectionNotFoundError'
 import { scrapeSection } from './utils/scrapeSection'
@@ -40,19 +41,13 @@ export async function scrapeExperience(browser: Browser, options: CliOptions, lo
       const topLevelItems = Array.from(container.querySelector('ul')?.children ?? [])
 
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const getVisibleSpans = (globalThis as any).__getVisibleSpans as (el: Element) => string[]
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const extractMedia = (globalThis as any).__extractMedia as (el: Element) => {
         mediaLinks: { title: string; url: string }[]
-        mediaTexts: string[]
+        contentTexts: string[]
       }
 
       return topLevelItems.map((li) => {
-        const { mediaLinks, mediaTexts } = extractMedia(li)
-        const mediaTextSet = new Set(mediaTexts)
-        const spans = getVisibleSpans(li).filter((text) => {
-          return !mediaTextSet.has(text)
-        })
+        const { mediaLinks, contentTexts: spans } = extractMedia(li)
         return { spans, logoUrl: li.querySelector('img')?.src ?? '', mediaLinks }
       })
     })
@@ -61,7 +56,6 @@ export async function scrapeExperience(browser: Browser, options: CliOptions, lo
     }
 
     // Detect whether entry is grouped (multi-role) or single-role, then parse
-    const DATE_RANGE_RE = /^[A-Z][a-z]{2}\s+\d{4}\s*-\s*([A-Z][a-z]{2}\s+\d{4}|Present)\s*·/
     const DURATION_ONLY_RE = /^\d+\s*(yrs?|mos?)\b/
     const WORK_TYPE_RE =
       /^(full-time|part-time|self-employed|contract|freelance|internship|apprenticeship|seasonal)$/i
@@ -136,9 +130,12 @@ export async function scrapeExperience(browser: Browser, options: CliOptions, lo
 
     function isNextRoleTitle(spans: string[], idx: number): boolean {
       // A role title is followed by either a work type or a date range
-      return idx + 1 >= spans.length
-        ? false
-        : WORK_TYPE_RE.test(spans[idx + 1]) || DATE_RANGE_RE.test(spans[idx + 1])
+      if (idx + 1 >= spans.length) {
+        return false
+      }
+      // the dates of a role are followed by its duration
+      const [dates, duration] = spans[idx + 1].split('·')
+      return WORK_TYPE_RE.test(spans[idx + 1]) || (duration !== undefined && isDateRange(dates.trim()))
     }
 
     // eslint-disable-next-line @typescript-eslint/max-params
@@ -158,11 +155,7 @@ export async function scrapeExperience(browser: Browser, options: CliOptions, lo
       const timeInfoParts = dateStr.split(/\s*·\s*/g).map((s) => {
         return s.trim()
       })
-      const datePart = timeInfoParts[0] ?? ''
-      const dateMatch = datePart.split(/\s*-\s*/g)
-      const startDate = parseDate(dateMatch[0]?.trim())
-      const rawEnd = dateMatch[1]?.trim() ?? ''
-      const endDate = rawEnd === 'Present' ? '' : parseDate(rawEnd)
+      const { startDate, endDate } = parseDateRange(timeInfoParts[0] ?? '')
       const duration = timeInfoParts[1]
 
       // Skills
