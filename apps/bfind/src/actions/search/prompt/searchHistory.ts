@@ -10,10 +10,13 @@ export function readSearchHistory(): string[] {
     : []
 }
 
-/** Adds `input` last to the history, once: an earlier same one is taken out. A limited number of the last is kept. */
+/**
+ * Adds `input` last to the history, once: an earlier same one is taken out. A limited number of the last is kept. One
+ * with a line break, which only a word of the command line can hold, is left out: a line cannot hold it.
+ */
 export function saveToSearchHistory(input: string): void {
   const searched = input.trim()
-  if (!searched) {
+  if (!searched || searched.includes('\n')) {
     return
   }
   const history = [

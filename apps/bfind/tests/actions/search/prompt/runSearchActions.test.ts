@@ -37,6 +37,13 @@ vi.mock('../../../../src/actions/search/prompt/openWithDefaultApp', () => {
     },
   }
 })
+vi.mock('../../../../src/actions/presets/savePreset', () => {
+  return {
+    savePreset: async (commandLine: string[]) => {
+      return void done.steps.push(`saved: ${commandLine.join(' ')}`)
+    },
+  }
+})
 vi.mock('@bemoje/os/isWindows', () => {
   return {
     isWindows: () => {
@@ -111,6 +118,16 @@ describe(runSearchActions.name, () => {
       'printed: Copied the command: bfind f -f src to the clipboard.',
       'in editor: /a.ts',
       'with app: /a.ts',
+    ])
+  })
+
+  it('should save the search as a preset after the clipboard and before what opens', async () => {
+    await runSearchActions(['openInEditor', 'savePreset', 'copyPaths'], ['/a.ts'], ['-f', 'src'])
+    expect(done.steps).toEqual([
+      'copied: /a.ts',
+      'printed: Copied 1 path to the clipboard.',
+      'saved: -f src',
+      'in editor: /a.ts',
     ])
   })
 })

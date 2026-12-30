@@ -19,7 +19,7 @@ const FILE_LIMIT_MS = 200
 
 /** How far a search of the contents of files has come. */
 export type ContentSearchProgress = {
-  /** the paths whose files have every term, in the order they were found */
+  /** the paths whose files have every term and no negated one, in the order they were found */
   matches: string[]
   /** how many of the files are searched */
   searched: number
@@ -29,7 +29,10 @@ export type ContentSearchProgress = {
   done: boolean
 }
 
-type KnownTerm = { term: ContentTerm; matched: Set<string>; missed: Set<string>; tooSlow: Set<string> }
+// The files that its regex is found in and is not, whether it is negated or not
+type KnownRegex = { term: ContentTerm; matched: Set<string>; missed: Set<string>; tooSlow: Set<string> }
+
+type KnownTerm = KnownRegex & { isNegated: boolean }
 
 type Outcome = 'match' | 'miss' | 'tooSlow'
 
@@ -49,7 +52,8 @@ type RunningSearch = {
 
 /**
  * Searches the contents of files for terms in the background: starting returns the progress at once, which grows as
- * files are read and searched. A file matches when its text has every term; without terms, every file does, unread.
+ * files are read and searched. A file matches when its text has every term and no negated one; without terms, every
+ * file does, unread.
  * The text of a file read is kept, so a file read before is searched again without reading it. What a search finds
  * of a term is kept for the next one: a file is not searched again for a term that stays, as when another is typed,
  * nor for one that only narrows a term it did not have, as when more of it is typed. Of a term that the next search
@@ -258,25 +262,31 @@ function rememberTooSlow(fspath: string, known: KnownTerm[]): void {
   slow?.tooSlow.add(fspath)
 }
 
-// A term of the search before keeps all that is known of it, and one that
-// narrows such a term starts with the files that did not have that one
+// A regex of the search before keeps all that is known of it, and one that
+// narrows such a regex starts with the files that did not have that one
 function knownOf(terms: ContentTerm[], before: KnownTerm[]): KnownTerm[] {
-  const byRegex = new Map<string, KnownTerm>()
+  const byTerm = new Map<string, KnownTerm>()
   for (const term of terms) {
     // With its flags: the same pattern finds other files when the case counts
     const regex = String(term.regex)
+    const isNegated = !!term.isNegated
+    const key = `${isNegated}${regex}`
     // A term that is given twice is one
-    const same =
-      byRegex.get(regex) ??
-      before.find((known) => {
-        return String(known.term.regex) === regex
-      })
-    byRegex.set(
-      regex,
-      same ?? { term, matched: new Set(), missed: missedByNarrowed(term, before), tooSlow: new Set() }
-    )
+    if (byTerm.has(key)) {
+      continue
+    }
+    const same = before.find((known) => {
+      return String(known.term.regex) === regex
+    })
+    const known = same ?? {
+      term,
+      matched: new Set<string>(),
+      missed: missedByNarrowed(term, before),
+      tooSlow: new Set<string>(),
+    }
+    byTerm.set(key, { ...known, isNegated })
   }
-  return [...byRegex.values()]
+  return [...byTerm.values()]
 }
 
 function missedByNarrowed(term: ContentTerm, before: KnownTerm[]): Set<string> {
@@ -305,8 +315,8 @@ function narrows(term: ContentTerm, wider: ContentTerm): boolean {
 
 // Undefined when only the text of the file can tell
 function knownOutcome(fspath: string, known: KnownTerm[]): Outcome | undefined {
-  const isMissed = known.some(({ missed }) => {
-    return missed.has(fspath)
+  const isMissed = known.some(({ isNegated, matched, missed }) => {
+    return (isNegated ? matched : missed).has(fspath)
   })
   if (isMissed) {
     return 'miss'
@@ -317,21 +327,19 @@ function knownOutcome(fspath: string, known: KnownTerm[]): Outcome | undefined {
   if (isTooSlow) {
     return 'tooSlow'
   }
-  const isMatched = known.every(({ matched }) => {
-    return matched.has(fspath)
+  const isMatched = known.every(({ isNegated, matched, missed }) => {
+    return (isNegated ? missed : matched).has(fspath)
   })
   return isMatched ? 'match' : undefined
 }
 
 function findAndRemember({ fspath, text }: ReadyFile, known: KnownTerm[]): Outcome {
-  const hasEach = known.every(({ term, matched, missed }) => {
-    if (matched.has(fspath)) {
-      return true
-    }
-    const isFound = term.regex.test(text)
+  const passesEach = known.every(({ term, isNegated, matched, missed }) => {
+    const isKnown = matched.has(fspath) || missed.has(fspath)
+    const isFound = isKnown ? matched.has(fspath) : term.regex.test(text)
     const found = isFound ? matched : missed
     found.add(fspath)
-    return isFound
+    return isFound !== isNegated
   })
-  return hasEach ? 'match' : 'miss'
+  return passesEach ? 'match' : 'miss'
 }
