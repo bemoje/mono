@@ -631,6 +631,7 @@ __metadata:
     "@types/node": "npm:^24.19.4"
     "@vitejs/plugin-vue": "npm:^6.1.1"
     markdown-it: "npm:^15.0.3"
+    playwright-core: "npm:^1.66.1"
     prettier: "npm:^3.10.1"
     typescript: "npm:^6.0.3"
     vite: "npm:^8.4.0"
@@ -6902,7 +6903,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"playwright-core@npm:1.66.1":
+"playwright-core@npm:1.66.1, playwright-core@npm:^1.66.1":
   version: 1.66.1
   resolution: "playwright-core@npm:1.66.1"
   bin:

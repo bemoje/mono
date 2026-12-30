@@ -89,12 +89,20 @@ function streamChanges(listen: ListenForChanges, request: IncomingMessage, respo
   request.on('close', stop)
 }
 
+/** Whose stored reports the site shows, and whether it makes any. */
+export type ReportSource = { readonly checkout: string; readonly isMaking: boolean }
+
+// Of the checkout this code is in, whose devkit has the command
+const OWN_REPORTS: ReportSource = { checkout: REPO_ROOT, isMaking: true }
+
 // The part of the server that is the work's own: the guard in front of
 // everything, the API, and the token in the page
-function siteApiPlugin(mainCheckout: string, served: { port: number; token: string; run: RunGit }): Plugin {
+function siteApiPlugin(
+  mainCheckout: string,
+  served: { port: number; token: string; run: RunGit; reports: ReportSource }
+): Plugin {
   const hosts = localHosts(served.port)
-  // Of the checkout this code is in, whose devkit has the command
-  const reports = reportDeskOf(REPO_ROOT, { run: served.run })
+  const reports = reportDeskOf(served.reports.checkout, { run: served.run, isMaking: served.reports.isMaking })
   const listen = changeListenerOf(mainCheckout, isProcessAlive, reports.changeMark)
   const answer = async (request: IncomingMessage, response: ServerResponse, url: URL): Promise<void> => {
     if (url.pathname === CHANGES_ROUTE) {
@@ -150,19 +158,28 @@ function siteApiPlugin(mainCheckout: string, served: { port: number; token: stri
  * browser as it is asked for, and answers the API. It listens on the loopback
  * address only, and lets in only its own page.
  *
+ * By default the reports are those of the checkout this code is in, and are
+ * made there; Vite keeps what it prepares in that checkout too, unless given an
+ * absolute folder of its own.
+ *
  * @throws When the port is taken: it takes no other, so the address is the one
  *   the owner knows. When the cache of Vite is behind a link that leads out of the repo.
  */
 export async function startSiteServer(
   mainCheckout: string,
-  how: { readonly port: number; readonly run: RunGit }
+  how: {
+    readonly port: number
+    readonly run: RunGit
+    readonly reports?: ReportSource
+    readonly viteCache?: string
+  }
 ): Promise<{ url: string; stop: () => Promise<void> }> {
   const token = randomBytes(TOKEN_BYTES).toString('hex')
   const nonce = randomBytes(NONCE_BYTES).toString('base64')
   const server = await createServer({
     configFile: false,
     root: SITE_FOLDER,
-    cacheDir: resolveWritable(REPO_ROOT, VITE_CACHE),
+    cacheDir: how.viteCache ?? resolveWritable(REPO_ROOT, VITE_CACHE),
     clearScreen: false,
     logLevel: 'warn',
     html: { cspNonce: nonce },
@@ -172,7 +189,10 @@ export async function startSiteServer(
       strictPort: true,
       headers: { 'content-security-policy': contentSecurityPolicy(nonce) },
     },
-    plugins: [vue(), siteApiPlugin(mainCheckout, { port: how.port, token, run: how.run })],
+    plugins: [
+      vue(),
+      siteApiPlugin(mainCheckout, { port: how.port, token, run: how.run, reports: how.reports ?? OWN_REPORTS }),
+    ],
   })
   await server.listen()
   return {
