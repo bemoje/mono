@@ -376,6 +376,34 @@ describe(AutocompleteMultiselectPrompt.name, () => {
       expect(process.listenerCount('exit')).toBe(exitListeners)
     })
 
+    it('should leave raw mode as it is when a validation pending at the throw resolves', async () => {
+      let resolve = () => {}
+      const { input, output, answer, press } = start({
+        footer: throwAfterFirstCall(),
+        validate: {
+          '~standard': {
+            version: 1,
+            vendor: 'test',
+            validate: () => {
+              return new Promise((done) => {
+                resolve = () => {
+                  done({ value: undefined })
+                }
+              })
+            },
+          },
+        },
+      })
+      const rejected = expect(answer).rejects.toThrow('broken')
+      await press(KEY.enter)
+      output.emit('resize')
+      await rejected
+      input.isRaw = true
+      resolve()
+      await press()
+      expect(input.isRaw).toBe(true)
+    })
+
     it('should do nothing more when its signal is aborted after it', async () => {
       const controller = new AbortController()
       const { answer, written } = start({ signal: controller.signal, footer: throwBroken })
@@ -383,6 +411,77 @@ describe(AutocompleteMultiselectPrompt.name, () => {
       const before = written()
       controller.abort()
       expect(written()).toBe(before)
+    })
+  })
+
+  describe('an abort of its signal', () => {
+    it.each([
+      ['submit', KEY.enter, 'submit'],
+      ['cancel', KEY.ctrlC, 'cancel'],
+    ])('should write and change nothing after %s', async (_, key, state) => {
+      const controller = new AbortController()
+      const { input, prompt, answer, press, written } = start({ signal: controller.signal })
+      await press(key)
+      await answer
+      const before = written()
+      input.isRaw = true
+      controller.abort()
+      expect(written()).toBe(before)
+      expect(input.isRaw).toBe(true)
+      expect(prompt.state).toBe(state)
+    })
+
+    it('should leave a later prompt on the same input open', async () => {
+      const input = createTerminalInput()
+      const controller = new AbortController()
+      const first = start({ signal: controller.signal }, input)
+      await first.press(KEY.enter)
+      await first.answer
+      const next = start({}, input)
+      const before = first.written()
+      controller.abort()
+      expect(first.written()).toBe(before)
+      expect(input.isRaw).toBe(true)
+      await next.press(KEY.enter)
+      expect(await next.answer).toEqual(['apple', 'banana', 'cherry', 'plum'])
+    })
+
+    it('should do nothing as the prompt submits', async () => {
+      const controller = new AbortController()
+      const { prompt, answer, press } = start({ signal: controller.signal })
+      prompt.on('submit', () => {
+        controller.abort()
+      })
+      await press(KEY.enter)
+      await answer
+      expect(prompt.state).toBe('submit')
+    })
+
+    it.each([
+      ['open', [], {}],
+      [
+        'showing an error',
+        [KEY.enter],
+        {
+          validate: () => {
+            return 'No'
+          },
+        },
+      ],
+    ])('should cancel it while it is %s', async (_, keys, opts) => {
+      const controller = new AbortController()
+      const { input, answer, press, written } = start({ signal: controller.signal, ...opts })
+      await press(...keys)
+      controller.abort()
+      expect(isCancel(await answer)).toBe(true)
+      expect(input.isRaw).toBe(false)
+      expect(written()).toContain(PASTE.off)
+    })
+
+    it('should cancel it as it starts when aborted before', async () => {
+      const { input, answer } = start({ signal: AbortSignal.abort() })
+      expect(isCancel(await answer)).toBe(true)
+      expect(input.isRaw).toBe(false)
     })
   })
 

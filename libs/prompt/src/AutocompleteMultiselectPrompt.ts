@@ -63,6 +63,11 @@ export class AutocompleteMultiselectPrompt<Value> extends AutocompletePrompt<Opt
   private fail = (error: unknown): void => {
     throw toError(error)
   }
+  private readonly signal: AbortSignal | undefined
+  // clack listens to a signal as long as that lives, and would close an ended
+  // prompt again: it gets this one, which follows the given one while open
+  private readonly openAbort: AbortController
+  private stopFollowingSignal = (): void => {}
 
   constructor(opts: AutocompleteMultiselectPromptOptions<Value>) {
     const filter =
@@ -70,6 +75,7 @@ export class AutocompleteMultiselectPrompt<Value> extends AutocompletePrompt<Opt
       ((search: string, opt: Option<Value>) => {
         return getFilteredOption(search, opt)
       })
+    const openAbort = new AbortController()
     super({
       options: opts.options,
       multiple: true,
@@ -86,12 +92,14 @@ export class AutocompleteMultiselectPrompt<Value> extends AutocompletePrompt<Opt
       },
       initialValue: opts.initialValues,
       initialUserInput: opts.initialUserInput,
-      signal: opts.signal,
+      signal: openAbort.signal,
       input: opts.input,
       output: opts.output,
       render: renderAutocompleteMultiselect(opts),
     })
     this.filter = filter
+    this.signal = opts.signal
+    this.openAbort = openAbort
     this.secondConfirm = opts.secondConfirm
     this.history = opts.history ?? []
     this.historyIndex = this.history.length
@@ -207,6 +215,32 @@ export class AutocompleteMultiselectPrompt<Value> extends AutocompletePrompt<Opt
     })
   }
 
+  /** As that of @clack/core, but an abort of the signal does nothing once the prompt has ended. */
+  override prompt() {
+    this.followSignal()
+    return super.prompt()
+  }
+
+  private followSignal(): void {
+    const { signal, openAbort } = this
+    const abort = () => {
+      openAbort.abort()
+    }
+    if (signal?.aborted) {
+      abort()
+    }
+    signal?.addEventListener('abort', abort, { once: true })
+    this.stopFollowingSignal = () => {
+      signal?.removeEventListener('abort', abort)
+    }
+  }
+
+  // Every end of the prompt comes here
+  protected override close(): void {
+    this.stopFollowingSignal()
+    super.close()
+  }
+
   // clack leaves the prompt open on a throw
   private promptUntilThrow(): Promise<Value[] | typeof CANCEL_SYMBOL> {
     const answer = new Promise<Value[] | typeof CANCEL_SYMBOL>((resolve, reject) => {
@@ -219,8 +253,8 @@ export class AutocompleteMultiselectPrompt<Value> extends AutocompletePrompt<Opt
     })
   }
 
-  // As an abort closes it. clack listens to the signal as long as that lives,
-  // and would close it again
+  // As an abort closes it. A validation that is still pending would close it
+  // again
   private closeAfterThrow(): void {
     this.state = 'cancel'
     this.close()
