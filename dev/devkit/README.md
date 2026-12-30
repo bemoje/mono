@@ -32,7 +32,7 @@ In the repo, devkit runs from its source with `yarn dk <command>` from the repo 
 
 ## Code
 
-[`src/cli.ts`](src/cli.ts) declares the commands. Each `.setAction()` loads its handler lazily from `src/commands/`.
+[`src/cli.ts`](src/cli.ts) declares the commands. Each `.setAction()` calls its handler through [`src/actions.ts`](src/actions.ts), which loads it from `src/commands/` when the command runs.
 
 - **`src/commands/`** holds the handlers and nothing else: one file a command that has an action, with one export, its handler. The file is named as the command by its full name, not its alias, a subcommand with its path in front joined by `_`; the handler is that name in camelCase with `Action`: `dead-files.ts` exports `deadFilesAction`, `report_unused-exports.ts` exports `reportUnusedExportsAction`.
 - **A handler** holds what is about the arguments, the options and the context: it reads them, branches on them and prints. What it calls takes plain values, never the context. A handler that needs nothing of the context takes no parameter.

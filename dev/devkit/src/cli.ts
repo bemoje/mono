@@ -4,6 +4,7 @@ import { Command } from '@bemoje/cli/Command'
 import colors from 'ansi-colors'
 import { endWithExitCode } from './lib/endWithExitCode'
 import pkg from '../package.json' with { type: 'json' }
+import { actions } from './actions.ts'
 
 /** The command line of devkit. Each command loads what it needs when it runs. */
 export const cli = new Command('devkit')
@@ -44,12 +45,7 @@ export const cli = new Command('devkit')
         `Open ${repo.root.repoConfig} in the editor.`, //
         'It holds the config of the repo.'
       )
-      .setAction(
-        async (ctx): Promise<void> => {
-          return await (await import('./commands/config')).configAction(ctx)
-        },
-        { onlyCtx: true }
-      )
+      .setAction((ctx): Promise<void> => actions.config(ctx), { onlyCtx: true })
   })
 
   .addCommand('r | run', (cmd) => {
@@ -59,12 +55,7 @@ export const cli = new Command('devkit')
         "Each command is one word of the command line, in quotes when it has more: eslint 'vitest precommit'."
       )
       .addArgument('<commands...>', { description: 'The commands to run, each with its arguments.' })
-      .setAction(
-        async (ctx): Promise<void> => {
-          return await (await import('./commands/run')).runAction(ctx)
-        },
-        { onlyCtx: true }
-      )
+      .setAction((ctx): Promise<void> => actions.run(ctx), { onlyCtx: true })
   })
 
   // dev
@@ -76,12 +67,7 @@ export const cli = new Command('devkit')
       .addOption('-d, --dryRun', { description: 'Dry run. No changes made.' })
       .addOption('-q, --quiet', { description: 'Omit output from package manager.' })
       .addOption('-s, --silent', { description: 'No output.' })
-      .setAction(
-        async (ctx): Promise<void> => {
-          return await (await import('./commands/create-libs-workspace')).createLibsWorkspaceAction(ctx)
-        },
-        { onlyCtx: true }
-      )
+      .setAction((ctx): Promise<void> => actions.createLibsWorkspace(ctx), { onlyCtx: true })
   })
 
   .addCommand('imp | import-libs', (cmd) => {
@@ -93,12 +79,7 @@ export const cli = new Command('devkit')
       .addArgument('<filepath>', {
         description: 'A TypeScript file, absolute or from the folder devkit was started in.',
       })
-      .setAction(
-        async (ctx): Promise<void> => {
-          return await (await import('./commands/import-libs')).importLibsAction(ctx)
-        },
-        { onlyCtx: true }
-      )
+      .setAction((ctx): Promise<void> => actions.importLibs(ctx), { onlyCtx: true })
   })
 
   .addCommand('cnm | clear-node-modules', (cmd) => {
@@ -108,12 +89,7 @@ export const cli = new Command('devkit')
       )
       .addOption('-d, --dry-run', { description: 'Only list what would be removed.' })
       .addOption('-y, --yes', { description: 'Skip confirmation.' })
-      .setAction(
-        async (ctx): Promise<void> => {
-          return await (await import('./commands/clear-node-modules')).clearNodeModulesAction(ctx)
-        },
-        { onlyCtx: true }
-      )
+      .setAction((ctx): Promise<void> => actions.clearNodeModules(ctx), { onlyCtx: true })
   })
 
   .addCommand('bu | backup', (cmd) => {
@@ -122,12 +98,7 @@ export const cli = new Command('devkit')
       .setDescription(
         `The pre-push hook of ${repo.root.githooks}/ runs it. It never fails: what keeps the backup from being made is a warning.`
       )
-      .setAction(
-        async (ctx): Promise<void> => {
-          return await (await import('./commands/backup')).backupAction(ctx)
-        },
-        { onlyCtx: true }
-      )
+      .setAction((ctx): Promise<void> => actions.backup(ctx), { onlyCtx: true })
   })
 
   // checks, in the order of the gates
@@ -136,12 +107,7 @@ export const cli = new Command('devkit')
     return cmd //
       .setSummary('Run repo quick cleanup jobs')
       .setGroup('Gate')
-      .setAction(
-        async (ctx): Promise<void> => {
-          return await (await import('./commands/cleanup')).cleanupAction(ctx)
-        },
-        { onlyCtx: true }
-      )
+      .setAction((ctx): Promise<void> => actions.cleanup(ctx), { onlyCtx: true })
   })
 
   .addCommand('msdp | missing-dependencies', (cmd) => {
@@ -149,12 +115,7 @@ export const cli = new Command('devkit')
       .setGroup('Gate')
       .setSummary(`Add each imported package that ${repo.workspace.packageJson} does not list (yarn add).`)
       .setDescription(`In the code of each workspace, against its own ${repo.workspace.packageJson}.`)
-      .setAction(
-        async (ctx): Promise<void> => {
-          return await (await import('./commands/missing-dependencies')).missingDependenciesAction(ctx)
-        },
-        { onlyCtx: true }
-      )
+      .setAction((ctx): Promise<void> => actions.missingDependencies(ctx), { onlyCtx: true })
   })
 
   .addCommand('cs | constraints', (cmd) => {
@@ -166,12 +127,7 @@ export const cli = new Command('devkit')
       .setDescription(
         `The rules are in ${repo.root.yarnConfig}: the playground follows and never leads, peer ranges are left alone. It says which ranges it changed, and installs after a change. Fails for what it cannot mend. Warns, and does not fail, for a held package (\`holds\` of ${repo.root.repoConfig}) declared past its bound.`
       )
-      .setAction(
-        async (ctx): Promise<void> => {
-          return await (await import('./commands/constraints')).constraintsAction(ctx)
-        },
-        { onlyCtx: true }
-      )
+      .setAction((ctx): Promise<void> => actions.constraints(ctx), { onlyCtx: true })
   })
 
   .addCommand('re | run-examples', (cmd) => {
@@ -186,12 +142,7 @@ export const cli = new Command('devkit')
         description: 'Those that the changes since the last push reach, chosen as vitest prepush chooses tests.',
       })
       .addOption('-v, --verbose', { description: 'Print what each prints, and the value of its last expression.' })
-      .setAction(
-        async (ctx): Promise<void> => {
-          return await (await import('./commands/run-examples')).runExamplesAction(ctx)
-        },
-        { onlyCtx: true }
-      )
+      .setAction((ctx): Promise<void> => actions.runExamples(ctx), { onlyCtx: true })
   })
 
   .addCommand('rm | readme', (cmd) => {
@@ -199,12 +150,7 @@ export const cli = new Command('devkit')
       .setGroup('Gate')
       .setSummary('Write each part of a README that is out of date.')
       .setDescription('Each part of a README between its generated tags is written from the repo.')
-      .setAction(
-        async (ctx): Promise<void> => {
-          return await (await import('./commands/readme')).readmeAction(ctx)
-        },
-        { onlyCtx: true }
-      )
+      .setAction((ctx): Promise<void> => actions.readme(ctx), { onlyCtx: true })
   })
 
   .addCommand('cc | clear-caches', (cmd) => {
@@ -214,9 +160,7 @@ export const cli = new Command('devkit')
       .setDescription(
         'The caches of eslint, knip, prettier, tsc and vitest in it are made again by the next gate.'
       )
-      .setAction(async () => {
-        return await (await import('./commands/clear-caches')).clearCachesAction()
-      })
+      .setAction((): Promise<void> => actions.clearCaches())
   })
 
   .addCommand('l | eslint', (cmd) => {
@@ -226,12 +170,7 @@ export const cli = new Command('devkit')
       .setDescription(
         'Only the files whose result can have changed since they last came out with no message: see the README, Gates.'
       )
-      .setAction(
-        async (ctx): Promise<void> => {
-          return await (await import('./commands/eslint')).eslintAction(ctx)
-        },
-        { onlyCtx: true }
-      )
+      .setAction((ctx): Promise<void> => actions.eslint(ctx), { onlyCtx: true })
   })
 
   .addCommand('pte | prettier', (cmd) => {
@@ -239,9 +178,7 @@ export const cli = new Command('devkit')
 
       .setGroup('Gate')
       .setSummary('Format the repo with prettier, and list the files it changed.')
-      .setAction(async () => {
-        return await (await import('./commands/prettier')).prettierAction()
-      })
+      .setAction((): Promise<void> => actions.prettier())
   })
 
   .addCommand('tc | typecheck', (cmd) => {
@@ -251,21 +188,14 @@ export const cli = new Command('devkit')
       .setDescription(
         'Fails too on an import that leads to no file of the repo: in a worktree inside the main checkout, TypeScript takes what the worktree no longer has from there.'
       )
-      .setAction(
-        async (ctx): Promise<void> => {
-          return await (await import('./commands/typecheck')).typecheckAction(ctx)
-        },
-        { onlyCtx: true }
-      )
+      .setAction((ctx): Promise<void> => actions.typecheck(ctx), { onlyCtx: true })
   })
 
   .addCommand('k | knip', (cmd) => {
     return cmd
       .setGroup('Gate')
       .setSummary('Find unused files, exports and dependencies with knip.')
-      .setAction(async () => {
-        return await (await import('./commands/knip')).knipAction()
-      })
+      .setAction((): Promise<void> => actions.knip())
   })
 
   .addCommand('df | dead-files', (cmd) => {
@@ -275,12 +205,7 @@ export const cli = new Command('devkit')
       .setDescription(
         'An internal file of a lib, or any file of an app, with the files that only dead files use. knip cannot see them, as it takes a test file for an entry. An unused export of a lib is no failure: see `report unused-exports`.'
       )
-      .setAction(
-        async (ctx): Promise<void> => {
-          return await (await import('./commands/dead-files')).deadFilesAction(ctx)
-        },
-        { onlyCtx: true }
-      )
+      .setAction((ctx): Promise<void> => actions.deadFiles(ctx), { onlyCtx: true })
   })
 
   .addCommand('pfc | platform-check', (cmd) => {
@@ -294,12 +219,7 @@ export const cli = new Command('devkit')
         'Fails also on config that devkit reads and that other commands leave out, with a warning: a key it does not know, a value of the wrong form.',
         'And on the files of the repo by their tags: a file git holds that is tagged temp, and a place that a tag names and that holds no file.'
       )
-      .setAction(
-        async (ctx): Promise<void> => {
-          return await (await import('./commands/platform-check')).platformCheckAction(ctx)
-        },
-        { onlyCtx: true }
-      )
+      .setAction((ctx): Promise<void> => actions.platformCheck(ctx), { onlyCtx: true })
   })
 
   .addCommand('tdt | todo-tests', (cmd) => {
@@ -307,12 +227,7 @@ export const cli = new Command('devkit')
       .setGroup('Gate')
       .setSummary('Fail while a test is it.todo.')
       .setDescription('Also test.todo and describe.todo, read from the syntax of each test file.')
-      .setAction(
-        async (ctx): Promise<void> => {
-          return await (await import('./commands/todo-tests')).todoTestsAction(ctx)
-        },
-        { onlyCtx: true }
-      )
+      .setAction((ctx): Promise<void> => actions.todoTests(ctx), { onlyCtx: true })
   })
 
   .addCommand('t | vitest', (cmd) => {
@@ -323,12 +238,7 @@ export const cli = new Command('devkit')
         return cmd
           .setSummary('Run selected test files')
           .addArgument('[files...]', { description: 'Specific test files to run.' })
-          .setAction(
-            async (ctx): Promise<void> => {
-              return await (await import('./commands/vitest_run')).vitestRunAction(ctx)
-            },
-            { onlyCtx: true }
-          )
+          .setAction((ctx): Promise<void> => actions.vitestRun(ctx), { onlyCtx: true })
       })
       .addCommand('pcm | precommit', (cmd) => {
         return cmd
@@ -336,12 +246,7 @@ export const cli = new Command('devkit')
           .setDescription(
             'The changed tests and those that import a changed file, directly or through others. A test that reads files of the repo without importing them names them in a line at its top, `// @reads <glob> ...`. A change to the config of the tests runs them all.'
           )
-          .setAction(
-            async (ctx): Promise<void> => {
-              return await (await import('./commands/vitest_precommit')).vitestPrecommitAction(ctx)
-            },
-            { onlyCtx: true }
-          )
+          .setAction((ctx): Promise<void> => actions.vitestPrecommit(ctx), { onlyCtx: true })
       })
 
       .addCommand('pp | prepush', (cmd) => {
@@ -352,30 +257,20 @@ export const cli = new Command('devkit')
           .setDescription(
             'On dev and main, the changes are those since the commit in common with the upstream. On any other branch, those since the commit in common with origin/dev, pushed or not. Every test when there is no such upstream or origin/dev. Otherwise as vitest precommit.'
           )
-          .setAction(
-            async (ctx): Promise<void> => {
-              return await (await import('./commands/vitest_prepush')).vitestPrepushAction(ctx)
-            },
-            { onlyCtx: true }
-          )
+          .setAction((ctx): Promise<void> => actions.vitestPrepush(ctx), { onlyCtx: true })
       })
 
       .addCommand('ppl | prepublish', (cmd) => {
         return cmd
           .setSummary('Run all the tests with coverage, and check that every file is covered in full.')
           .setDescription(`Writes the report to ${repo.root.coverage}.`)
-          .setAction(
-            async (ctx): Promise<void> => {
-              return await (await import('./commands/vitest_prepublish')).vitestPrepublishAction(ctx)
-            },
-            { onlyCtx: true }
-          )
+          .setAction((ctx): Promise<void> => actions.vitestPrepublish(ctx), { onlyCtx: true })
       })
 
       .addCommand('oc | open-coverage', (cmd) => {
-        return cmd.setSummary('Open the coverage report of the last run with coverage.').setAction(async () => {
-          return await (await import('./commands/vitest_open-coverage')).vitestOpenCoverageAction()
-        })
+        return cmd
+          .setSummary('Open the coverage report of the last run with coverage.')
+          .setAction((): Promise<void> => actions.vitestOpenCoverage())
       })
   })
 
@@ -386,18 +281,13 @@ export const cli = new Command('devkit')
         `One row a package, in three groups: in range (raising it changes only the lock file), beyond the range (it rewrites a ${repo.workspace.packageJson}) and held (a newer version is not offered: a hold of ${repo.root.repoConfig}, a patch that pins the package, or a peer range of an installed package that forbids it, with why). No version younger than the age gate of the package manager is listed.`,
         'Exits with 0 when the listing worked, whether or not something is outdated.'
       )
-      .setAction(
-        async (ctx): Promise<void> => {
-          return await (await import('./commands/outdated')).outdatedAction(ctx)
-        },
-        { onlyCtx: true }
-      )
+      .setAction((ctx): Promise<void> => actions.outdated(ctx), { onlyCtx: true })
   })
 
   .addCommand('swa | start-work-app', (cmd) => {
-    return cmd.setSummary('Start the site of the work app, and open it in the browser.').setAction(async () => {
-      return await (await import('./commands/start-work-app')).startWorkAppAction()
-    })
+    return cmd
+      .setSummary('Start the site of the work app, and open it in the browser.')
+      .setAction((): Promise<void> => actions.startWorkApp())
   })
 
   // reports
@@ -417,12 +307,7 @@ export const cli = new Command('devkit')
             'With files: the tags of each, one line a file.'
           )
           .addArgument('[files...]', { description: 'Paths from the repo root. A file need not be there.' })
-          .setAction(
-            async (ctx): Promise<void> => {
-              return await (await import('./commands/report_tags')).reportTagsAction(ctx)
-            },
-            { onlyCtx: true }
-          )
+          .setAction((ctx): Promise<void> => actions.reportTags(ctx), { onlyCtx: true })
       })
       .addCommand('tl | tools', (cmd) => {
         return cmd
@@ -430,20 +315,12 @@ export const cli = new Command('devkit')
           .setDescription(
             '`report files <query>` lists the files. For vitest also what runs every test, and the tests that name files they read.'
           )
-          .setAction(
-            async (ctx): Promise<void> => {
-              return await (await import('./commands/report_tools')).reportToolsAction(ctx)
-            },
-            { onlyCtx: true }
-          )
+          .setAction((ctx): Promise<void> => actions.reportTools(ctx), { onlyCtx: true })
       })
       .addCommand('ws | workspaces', (cmd) => {
-        return cmd.setSummary('Print each workspace with its kind and package name.').setAction(
-          async (ctx): Promise<void> => {
-            return await (await import('./commands/report_workspaces')).reportWorkspacesAction(ctx)
-          },
-          { onlyCtx: true }
-        )
+        return cmd
+          .setSummary('Print each workspace with its kind and package name.')
+          .setAction((ctx): Promise<void> => actions.reportWorkspaces(ctx), { onlyCtx: true })
       })
       .addCommand('f | files', (cmd) => {
         return cmd
@@ -454,23 +331,13 @@ export const cli = new Command('devkit')
           .addArgument('<query...>', {
             description: 'Each word a tag or !tag; tags joined by + for any of them.',
           })
-          .setAction(
-            async (ctx): Promise<void> => {
-              return await (await import('./commands/report_files')).reportFilesAction(ctx)
-            },
-            { onlyCtx: true }
-          )
+          .setAction((ctx): Promise<void> => actions.reportFiles(ctx), { onlyCtx: true })
       })
 
       .addCommand('ipsm | import-statements', (cmd) => {
         return cmd
           .setSummary('Print an import statement for each value export of every lib, by its package name.')
-          .setAction(
-            async (ctx): Promise<void> => {
-              return await (await import('./commands/report_import-statements')).reportImportStatementsAction(ctx)
-            },
-            { onlyCtx: true }
-          )
+          .setAction((ctx): Promise<void> => actions.reportImportStatements(ctx), { onlyCtx: true })
       })
 
       .addCommand('fptf | imported-files', (cmd) => {
@@ -480,12 +347,7 @@ export const cli = new Command('devkit')
             description: 'Print top n most frequent import statements',
             defaultValue: String(IMPORTED_FILES_BY_DEFAULT),
           })
-          .setAction(
-            async (ctx): Promise<void> => {
-              return await (await import('./commands/report_imported-files')).reportImportedFilesAction(ctx)
-            },
-            { onlyCtx: true }
-          )
+          .setAction((ctx): Promise<void> => actions.reportImportedFiles(ctx), { onlyCtx: true })
       })
       .addCommand('fd | file-deps', (cmd) => {
         return cmd
@@ -498,12 +360,7 @@ export const cli = new Command('devkit')
           .addArgument('<filepaths...>', {
             description: 'Files of one workspace, paths from the repo root.',
           })
-          .setAction(
-            async (ctx): Promise<void> => {
-              return await (await import('./commands/report_file-deps')).reportFileDepsAction(ctx)
-            },
-            { onlyCtx: true }
-          )
+          .setAction((ctx): Promise<void> => actions.reportFileDeps(ctx), { onlyCtx: true })
       })
 
       .addCommand('pd | pkg-deps', (cmd) => {
@@ -518,30 +375,19 @@ export const cli = new Command('devkit')
             description:
               'A workspace by its directory name, its path or its package name. Default: every workspace.',
           })
-          .setAction(
-            async (ctx): Promise<void> => {
-              return await (await import('./commands/report_pkg-deps')).reportPkgDepsAction(ctx)
-            },
-            { onlyCtx: true }
-          )
+          .setAction((ctx): Promise<void> => actions.reportPkgDeps(ctx), { onlyCtx: true })
       })
 
       .addCommand('nd | node-deps', (cmd) => {
-        return cmd.setSummary('List all imported built-in node dependencies for each workspace.').setAction(
-          async (ctx): Promise<void> => {
-            return await (await import('./commands/report_node-deps')).reportNodeDepsAction(ctx)
-          },
-          { onlyCtx: true }
-        )
+        return cmd
+          .setSummary('List all imported built-in node dependencies for each workspace.')
+          .setAction((ctx): Promise<void> => actions.reportNodeDeps(ctx), { onlyCtx: true })
       })
 
       .addCommand('cl | count-lines', (cmd) => {
-        return cmd.setSummary('Count lines of code in the repo.').setAction(
-          async (ctx): Promise<void> => {
-            return await (await import('./commands/report_count-lines')).reportCountLinesAction(ctx)
-          },
-          { onlyCtx: true }
-        )
+        return cmd
+          .setSummary('Count lines of code in the repo.')
+          .setAction((ctx): Promise<void> => actions.reportCountLines(ctx), { onlyCtx: true })
       })
 
       .addCommand('lt | lint-times', (cmd) => {
@@ -553,12 +399,7 @@ export const cli = new Command('devkit')
             'A report: exits with 0 whatever it finds.'
           )
           .addOption('-a, --all', { description: 'List every rule.' })
-          .setAction(
-            async (ctx): Promise<void> => {
-              return await (await import('./commands/report_lint-times')).reportLintTimesAction(ctx)
-            },
-            { onlyCtx: true }
-          )
+          .setAction((ctx): Promise<void> => actions.reportLintTimes(ctx), { onlyCtx: true })
       })
 
       .addCommand('ue | unused-exports', (cmd) => {
@@ -576,12 +417,7 @@ export const cli = new Command('devkit')
             description:
               'A workspace by its directory name, its path or its package name. Default: every workspace but the playground.',
           })
-          .setAction(
-            async (ctx): Promise<void> => {
-              return await (await import('./commands/report_unused-exports')).reportUnusedExportsAction(ctx)
-            },
-            { onlyCtx: true }
-          )
+          .setAction((ctx): Promise<void> => actions.reportUnusedExports(ctx), { onlyCtx: true })
       })
 
       .addCommand('lep | lib-exports', (cmd) => {
@@ -590,12 +426,7 @@ export const cli = new Command('devkit')
           .addOption('-d, --docs', {
             description: 'Print each export with its TSDoc summary, or (no summary), in place of its kind.',
           })
-          .setAction(
-            async (ctx): Promise<void> => {
-              return await (await import('./commands/report_lib-exports')).reportLibExportsAction(ctx)
-            },
-            { onlyCtx: true }
-          )
+          .setAction((ctx): Promise<void> => actions.reportLibExports(ctx), { onlyCtx: true })
       })
 
       .addCommand('ch | changed', (cmd) => {
@@ -611,12 +442,7 @@ export const cli = new Command('devkit')
           .addOption('-p, --since-push', {
             description: 'Since the last push, on a work branch since origin/dev, in place of the last commit.',
           })
-          .setAction(
-            async (ctx): Promise<void> => {
-              return await (await import('./commands/report_changed')).reportChangedAction(ctx)
-            },
-            { onlyCtx: true }
-          )
+          .setAction((ctx): Promise<void> => actions.reportChanged(ctx), { onlyCtx: true })
       })
 
       .addCommand('n | npm', (cmd) => {
@@ -626,12 +452,7 @@ export const cli = new Command('devkit')
             'The status is same, ahead (here is newer), behind (npm is newer) or not on npm. npm is asked for up to 10 workspaces at a time. With --json: rows of { name, version, npm, status }.',
             'A report: exits with 0 whatever it finds. It exits with 1 when npm cannot be asked.'
           )
-          .setAction(
-            async (ctx): Promise<void> => {
-              return await (await import('./commands/report_npm')).reportNpmAction(ctx)
-            },
-            { onlyCtx: true }
-          )
+          .setAction((ctx): Promise<void> => actions.reportNpm(ctx), { onlyCtx: true })
       })
 
       .addCommand('pk | packages', (cmd) => {
@@ -647,12 +468,7 @@ export const cli = new Command('devkit')
           .addOption('-m, --mismatched', {
             description: 'Only the packages with more than one range.',
           })
-          .setAction(
-            async (ctx): Promise<void> => {
-              return await (await import('./commands/report_packages')).reportPackagesAction(ctx)
-            },
-            { onlyCtx: true }
-          )
+          .setAction((ctx): Promise<void> => actions.reportPackages(ctx), { onlyCtx: true })
       })
 
       .addCommand('b | builds', (cmd) => {
@@ -664,12 +480,7 @@ export const cli = new Command('devkit')
             `Current: ${repo.root.dist} holds a build of the files as they are now (the check \`build\` makes to skip a build). With --json: rows of { name, path, status }.`,
             'A report: exits with 0 whatever it finds.'
           )
-          .setAction(
-            async (ctx): Promise<void> => {
-              return await (await import('./commands/report_builds')).reportBuildsAction(ctx)
-            },
-            { onlyCtx: true }
-          )
+          .setAction((ctx): Promise<void> => actions.reportBuilds(ctx), { onlyCtx: true })
       })
 
       .addCommand('to | tests-of', (cmd) => {
@@ -682,12 +493,7 @@ export const cli = new Command('devkit')
           .addArgument('<files...>', {
             description: 'Paths from the repo root. A file need not be there.',
           })
-          .setAction(
-            async (ctx): Promise<void> => {
-              return await (await import('./commands/report_tests-of')).reportTestsOfAction(ctx)
-            },
-            { onlyCtx: true }
-          )
+          .setAction((ctx): Promise<void> => actions.reportTestsOf(ctx), { onlyCtx: true })
       })
 
       .addCommand('pfa | playground-file-ages', (cmd) => {
@@ -698,14 +504,7 @@ export const cli = new Command('devkit')
             'With --json: rows of { filepath, age }.',
             'A report: exits with 0 whatever it finds.'
           )
-          .setAction(
-            async (ctx): Promise<void> => {
-              return await (
-                await import('./commands/report_playground-file-ages')
-              ).reportPlaygroundFileAgesAction(ctx)
-            },
-            { onlyCtx: true }
-          )
+          .setAction((ctx): Promise<void> => actions.reportPlaygroundFileAges(ctx), { onlyCtx: true })
       })
 
       .addCommand('w | write', (cmd) => {
@@ -717,12 +516,7 @@ export const cli = new Command('devkit')
           )
           .addArgument('[names...]', { description: 'Reports, by name. Default: every one but the slow ones.' })
           .addOption('-s, --slow', { description: 'Also make the slow reports that are named.' })
-          .setAction(
-            async (ctx): Promise<void> => {
-              return await (await import('./commands/report_write')).reportWriteAction(ctx)
-            },
-            { onlyCtx: true }
-          )
+          .setAction((ctx): Promise<void> => actions.reportWrite(ctx), { onlyCtx: true })
       })
   })
 
@@ -747,12 +541,7 @@ export const cli = new Command('devkit')
         description: `Build even when the build in ${repo.root.dist} is current, or the version is on npm (CI). A private workspace is never built.`,
       })
       .addOption('-c, --concurrency [n]', { description: 'How many builds run at once.', defaultValue: '10' })
-      .setAction(
-        async (ctx): Promise<void> => {
-          return await (await import('./commands/build')).buildAction(ctx)
-        },
-        { onlyCtx: true }
-      )
+      .setAction((ctx): Promise<void> => actions.build(ctx), { onlyCtx: true })
   })
 
   .addCommand('pub | publish', (cmd) => {
@@ -766,12 +555,7 @@ export const cli = new Command('devkit')
       })
       .addOption('-d, --dry-run', { description: 'Let npm do everything but publish.' })
       .addOption('-c, --concurrency [n]', { description: 'How many run at once.', defaultValue: '10' })
-      .setAction(
-        async (ctx): Promise<void> => {
-          return await (await import('./commands/publish')).publishAction(ctx)
-        },
-        { onlyCtx: true }
-      )
+      .setAction((ctx): Promise<void> => actions.publish(ctx), { onlyCtx: true })
   })
 
   // workspace runners: the words after the workspace go to the package manager
@@ -789,12 +573,7 @@ export const cli = new Command('devkit')
             description: 'The command of the package manager and its arguments, which go to it as they are.',
           })
           .setFirstArgumentEndsOptions()
-          .setAction(
-            async (ctx): Promise<void> => {
-              return await (await import('./commands/for_workspace')).forWorkspaceAction(ctx)
-            },
-            { onlyCtx: true }
-          )
+          .setAction((ctx): Promise<void> => actions.forWorkspace(ctx), { onlyCtx: true })
       })
       .addCommand('wsp | workspaces-parallel', (cmd) => {
         return cmd
@@ -808,12 +587,7 @@ export const cli = new Command('devkit')
             description: 'The command of the package manager and its arguments, which go to it as they are.',
           })
           .setFirstArgumentEndsOptions()
-          .setAction(
-            async (ctx): Promise<void> => {
-              return await (await import('./commands/for_workspaces-parallel')).forWorkspacesParallelAction(ctx)
-            },
-            { onlyCtx: true }
-          )
+          .setAction((ctx): Promise<void> => actions.forWorkspacesParallel(ctx), { onlyCtx: true })
       })
       .addCommand('wss | workspaces-sequential', (cmd) => {
         return cmd
@@ -827,14 +601,7 @@ export const cli = new Command('devkit')
             description: 'The command of the package manager and its arguments, which go to it as they are.',
           })
           .setFirstArgumentEndsOptions()
-          .setAction(
-            async (ctx): Promise<void> => {
-              return await (
-                await import('./commands/for_workspaces-sequential')
-              ).forWorkspacesSequentialAction(ctx)
-            },
-            { onlyCtx: true }
-          )
+          .setAction((ctx): Promise<void> => actions.forWorkspacesSequential(ctx), { onlyCtx: true })
       })
   })
 
@@ -843,12 +610,9 @@ export const cli = new Command('devkit')
       .setGroup('Changeset')
       .setSummary('From a change to a new version on npm, one step per command.')
       .addCommand('s | status', (sub) => {
-        return sub.setSummary('1. What is unreleased, what has a changeset, what would go wrong.').setAction(
-          async (ctx): Promise<void> => {
-            return await (await import('./commands/changeset_status')).changesetStatusAction(ctx)
-          },
-          { onlyCtx: true }
-        )
+        return sub
+          .setSummary('1. What is unreleased, what has a changeset, what would go wrong.')
+          .setAction((ctx): Promise<void> => actions.changesetStatus(ctx), { onlyCtx: true })
       })
       .addCommand('c | check', (sub) => {
         return sub
@@ -856,20 +620,12 @@ export const cli = new Command('devkit')
           .setDescription(
             'The rows of step 1 that say NEEDS A CHANGESET or DOUBLE BUMP, and the changesets that name a private or unknown workspace. A step of the gates.'
           )
-          .setAction(
-            async (ctx): Promise<void> => {
-              return await (await import('./commands/changeset_check')).changesetCheckAction(ctx)
-            },
-            { onlyCtx: true }
-          )
+          .setAction((ctx): Promise<void> => actions.changesetCheck(ctx), { onlyCtx: true })
       })
       .addCommand('rb | rebundle', (sub) => {
-        return sub.setSummary('2. Write the changeset for the apps that only carry a changed lib.').setAction(
-          async (ctx): Promise<void> => {
-            return await (await import('./commands/changeset_rebundle')).changesetRebundleAction(ctx)
-          },
-          { onlyCtx: true }
-        )
+        return sub
+          .setSummary('2. Write the changeset for the apps that only carry a changed lib.')
+          .setAction((ctx): Promise<void> => actions.changesetRebundle(ctx), { onlyCtx: true })
       })
       .addCommand('a | add', (sub) => {
         return sub
@@ -885,12 +641,7 @@ export const cli = new Command('devkit')
             description: 'With --all: the bump for what changed (an app that only carries a lib gets a patch).',
             choices: ['patch', 'minor', 'major'] as const,
           })
-          .setAction(
-            async (ctx): Promise<void> => {
-              return await (await import('./commands/changeset_add')).changesetAddAction(ctx)
-            },
-            { onlyCtx: true }
-          )
+          .setAction((ctx): Promise<void> => actions.changesetAdd(ctx), { onlyCtx: true })
       })
       .addCommand('se | seen', (sub) => {
         return sub
@@ -903,27 +654,17 @@ export const cli = new Command('devkit')
               "Directory names, paths, package names or globs over them: string, libs/string, 'libs/*'.",
           })
           .addOption('-w, --why <why>', { description: 'One line: why the change alters nothing.' })
-          .setAction(
-            async (ctx): Promise<void> => {
-              return await (await import('./commands/changeset_seen')).changesetSeenAction(ctx)
-            },
-            { onlyCtx: true }
-          )
+          .setAction((ctx): Promise<void> => actions.changesetSeen(ctx), { onlyCtx: true })
       })
       .addCommand('p | plan', (sub) => {
-        return sub.setSummary('4. The versions that the changesets add up to.').setAction(async () => {
-          return await (await import('./commands/changeset_plan')).changesetPlanAction()
-        })
+        return sub
+          .setSummary('4. The versions that the changesets add up to.')
+          .setAction((): Promise<void> => actions.changesetPlan())
       })
       .addCommand('v | version', (sub) => {
         return sub
           .setSummary(`5. Apply them: bump versions, write ${repo.workspace.changelog}, delete the changesets.`)
           .setDescription('Refuses on a DOUBLE BUMP or a private or unknown workspace in a changeset.')
-          .setAction(
-            async (ctx): Promise<void> => {
-              return await (await import('./commands/changeset_version')).changesetVersionAction(ctx)
-            },
-            { onlyCtx: true }
-          )
+          .setAction((ctx): Promise<void> => actions.changesetVersion(ctx), { onlyCtx: true })
       })
   })
