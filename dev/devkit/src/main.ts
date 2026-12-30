@@ -1,7 +1,9 @@
 import { applyColorRule } from './lib/applyColorRule'
+import { checkToolFolders } from './repo/files/checkToolFolders'
 import { cli } from './cli'
 import { enterRepoRoot } from './lib/enterRepoRoot'
 import { runCli } from '@bemoje/cli/runCli'
+import { toError } from '@bemoje/fn/toError'
 
 // The entry of devkit: runs its command line in the repo root. Outside a repo
 // it only shows its help and version.
@@ -18,6 +20,15 @@ async function main() {
     )
     process.exitCode = 1
     return
+  }
+  if (repoRoot) {
+    try {
+      checkToolFolders(repoRoot)
+    } catch (error) {
+      console.error(toError(error).message)
+      process.exitCode = 1
+      return
+    }
   }
   return await runCli(cli, { argv })
 }

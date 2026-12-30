@@ -54,6 +54,8 @@ const paths = {
    * nothing else.
    */
   yarnConfigLoader: 'yarn.config.cjs',
+  /** The plugin of yarn, which stops an install through a link. */
+  yarnPlugin: 'yarn.plugin.ts',
   lockfile: 'yarn.lock',
   /** The patches of dependencies that yarn applies at install, made with `yarn patch`. */
   yarnPatches: '.yarn/patches',
@@ -72,6 +74,7 @@ const paths = {
     prettier: `${CACHE}/prettier`,
     knip: `${CACHE}/knip`,
     vitest: `${CACHE}/vitest`,
+    tsc: `${CACHE}/tsc`,
   },
 } as const
 
@@ -190,7 +193,14 @@ const tags = {
   // whose config a file is
   package: [PACKAGE_JSON, `<workspace>/${PACKAGE_JSON}`],
   repo: paths.repoConfig,
-  yarn: [paths.yarnrc, paths.yarnConfigLoader, paths.yarnConfig, '.env.yarn', `${paths.yarnPatches}/*.patch`],
+  yarn: [
+    paths.yarnrc,
+    paths.yarnConfigLoader,
+    paths.yarnConfig,
+    paths.yarnPlugin,
+    '.env.yarn',
+    `${paths.yarnPatches}/*.patch`,
+  ],
   git: ['.gitattributes', paths.gitignore, `${paths.githooks}/*`],
   typescript: [TSCONFIG, paths.tsconfigPaths, `<workspace>/${TSCONFIG}`],
   eslint: 'eslint.config.ts',

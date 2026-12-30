@@ -1,6 +1,7 @@
 import type { DependencyRange } from '../../src/lib/dependencies/DependencyRange'
 import { afterEach } from 'vitest'
 import { beforeEach } from 'vitest'
+import { checkWorkspaceFiles } from '../../src/repo/workspaces/checkWorkspaceFiles'
 import { constraintsAction } from '../../src/commands/constraints'
 import { createRunContext } from '../helpers/createRunContext'
 import { describe } from 'vitest'
@@ -12,6 +13,7 @@ import { runConstraints } from '../../src/repo/packages/runConstraints'
 import { runInstall } from '../../src/repo/packages/runInstall'
 import { vi } from 'vitest'
 
+vi.mock('../../src/repo/workspaces/checkWorkspaceFiles')
 vi.mock('../../src/repo/packages/runConstraints')
 vi.mock('../../src/repo/packages/runInstall')
 vi.mock('../../src/lib/dependencies/getDependencyRanges')
@@ -51,6 +53,15 @@ describe(constraintsAction.name, () => {
     expect(runConstraints).toHaveBeenCalledExactlyOnceWith({ fix: true, stdio: 'inherit', reject: false })
     expect(runInstall).not.toHaveBeenCalled()
     expect(process.exitCode).toBe(0)
+  })
+
+  it('should not start yarn when a package.json is behind a link out of the repo', async () => {
+    vi.mocked(checkWorkspaceFiles).mockImplementation(() => {
+      throw new Error('libs/a is a link')
+    })
+    await expect(run()).rejects.toThrow('libs/a is a link')
+    expect(checkWorkspaceFiles).toHaveBeenCalledExactlyOnceWith(['package.json'])
+    expect(runConstraints).not.toHaveBeenCalled()
   })
 
   it('should name each package that got a new range and where, then install', async () => {

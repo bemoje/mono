@@ -10,7 +10,7 @@ import nodeFs from 'node:fs'
 import { vi } from 'vitest'
 
 vi.mock('fs-extra', () => {
-  return { default: { emptyDir: vi.fn(), lstatSync: vi.fn() } }
+  return { default: { emptyDir: vi.fn(), existsSync: vi.fn(), lstatSync: vi.fn() } }
 })
 vi.mock('node:fs', () => {
   return { default: { promises: { rm: vi.fn() } } }
@@ -56,6 +56,7 @@ describe(clearForBuild.name, () => {
   })
 
   it.each([
+    ['the folder of the workspaces', '/repo/libs'],
     ['the dist folder of the workspace', '/repo/libs/a/dist'],
     ['the folder of the finished builds', '/repo/.dist'],
     ['the finished build', '/repo/.dist/libs/a'],

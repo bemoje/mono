@@ -82,8 +82,8 @@ function copiesOfTsconfig(): Copy[] {
       file,
       key: 'compilerOptions.tsBuildInfoFile',
       written: buildInfo,
-      said: `a file in ${repo.paths.cache}`,
-      isSame: typeof buildInfo === 'string' && buildInfo.startsWith(`${repo.paths.cache}/`),
+      said: `a file in ${repo.paths.caches.tsc}`,
+      isSame: typeof buildInfo === 'string' && buildInfo.startsWith(`${repo.paths.caches.tsc}/`),
     },
     ...builds.map((glob) => {
       return {

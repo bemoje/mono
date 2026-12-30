@@ -1,5 +1,7 @@
+import repo from '../../../../repo.config.ts'
 import type { DevkitCommands } from '../lib/DevkitCommands'
 import type { RunContextOf } from '@bemoje/cli/RunContextOf'
+import { checkWorkspaceFiles } from '../repo/workspaces/checkWorkspaceFiles'
 import { describeDependencyRangeChanges } from '../lib/dependencies/describeDependencyRangeChanges'
 import { exitCodeOfRun } from '../repo/run/exitCodeOfRun'
 import { getHeldRangeWarnings } from '../lib/dependencies/getHeldRangeWarnings'
@@ -12,8 +14,11 @@ import { runInstall } from '../repo/packages/runInstall'
  * ranges it changed. After a change the install runs, so that the lock file and the installed packages follow, also when
  * a rule is left. Fails when a rule is broken that the fix cannot mend. A workspace that declares a held package past its
  * hold is a warning only: it changes no exit code.
+ *
+ * @throws If a package.json is a link that leads out of the repo, or behind one: yarn would write through it.
  */
 export async function constraintsAction({ logger }: RunContextOf<DevkitCommands['constraints']>): Promise<void> {
+  checkWorkspaceFiles([repo.workspace.packageJson])
   const before = getDependencyRanges()
   const result = await runConstraints({ fix: true, stdio: 'inherit', reject: false })
   if (!result) {

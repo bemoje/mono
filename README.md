@@ -57,7 +57,7 @@ TypeScript utility libraries and CLI apps monorepo. The public ones are publishe
 ## Getting started
 
 1. Install Node 24 or later (`engines` of [`package.json`](/package.json)) and bash, which the [gates](#gates) need. Yarn fetches native packages for Windows and Linux only (`supportedArchitectures` of [`.yarnrc.yml`](/.yarnrc.yml)).
-2. `corepack enable` gives the Yarn that `packageManager` of `package.json` pins. Then `yarn install`, and `yarn precommit` to see that all passes.
+2. `corepack enable` gives the Yarn that `packageManager` of `package.json` pins. Then `yarn install`, and `yarn precommit` to see that all passes. An install fails, naming the link, when what it writes (`node_modules`, `.yarn`, a `package.json`...) is a link or behind one ([`yarn.plugin.ts`](/yarn.plugin.ts)).
 
 ## Commands
 

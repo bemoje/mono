@@ -13,7 +13,7 @@ import { runTsFile } from '../../src/lib/work-app/runTsFile'
 import { vi } from 'vitest'
 
 vi.mock('fs-extra', () => {
-  return { default: { existsSync: vi.fn() } }
+  return { default: { existsSync: vi.fn(), lstatSync: vi.fn(), realpathSync: { native: vi.fn() } } }
 })
 vi.mock('../../src/repo/workspaces/getRepoRootDirpath', () => {
   return {
@@ -112,6 +112,24 @@ describe(backupAction.name, () => {
     expect(stepsIn(WORK)).toEqual([])
     expect(stepsIn(PLAYGROUND)).toContain('push')
     expect(logger.warn).toHaveBeenCalledExactlyOnceWith('Could not back up .work: error: database is locked')
+  })
+
+  it('should not touch a nested repo that a link out of the repo leads to, and back up the other', async () => {
+    givenRepos()
+    vi.mocked(fs.lstatSync).mockImplementation(((path: string) => {
+      return {
+        isSymbolicLink: () => {
+          return path === WORK
+        },
+      }
+    }) as never)
+    vi.mocked(fs.realpathSync.native).mockImplementation(((path: string) => {
+      return path === WORK ? '/elsewhere' : path
+    }) as never)
+    await backUp()
+    expect(stepsIn(WORK)).toEqual([])
+    expect(stepsIn(PLAYGROUND)).toContain('push')
+    expect(logger.warn).toHaveBeenCalledExactlyOnceWith(expect.stringContaining(`${WORK} is a link`))
   })
 
   it('should warn with what git says when a push fails, and back up the other', async () => {

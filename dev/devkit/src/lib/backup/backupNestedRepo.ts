@@ -1,6 +1,7 @@
 import type { NestedRepo } from './NestedRepo'
 import fs from 'fs-extra'
 import { getRepoRootDirpath } from '../../repo/workspaces/getRepoRootDirpath'
+import { resolveWritable } from '../../repo/files/resolveWritable'
 import { runGit } from '../test/runGit'
 import upath from 'upath'
 
@@ -11,13 +12,15 @@ const NEVER_ASK = { GIT_TERMINAL_PROMPT: '0', GCM_INTERACTIVE: 'never' }
  * Commits everything in a nested repo and pushes it. Does nothing where that repo is not, as in a worktree.
  *
  * @returns Whether there was something to commit.
- * @throws When preparing it or a git command fails.
+ * @throws When it is behind a link that leads out of the repo, and when preparing it or a git command fails.
  */
 export async function backupNestedRepo({ folder, message, prepare }: NestedRepo): Promise<boolean> {
-  const cwd = upath.join(getRepoRootDirpath(), folder)
+  const root = getRepoRootDirpath()
+  const cwd = upath.join(root, folder)
   if (!fs.existsSync(upath.join(cwd, '.git'))) {
     return false
   }
+  resolveWritable(root, upath.join(folder, '.git'))
   await prepare?.()
   // Named, so that git never acts on mono: not by looking upwards, nor by the
   // git folder that a hook of mono sets in the environment

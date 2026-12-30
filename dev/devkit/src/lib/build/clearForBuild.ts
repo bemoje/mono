@@ -4,8 +4,10 @@ import type { Workspace } from '../../repo/workspaces/Workspace'
 import type { WorkspaceLog } from '../WorkspaceLog'
 import colors from 'ansi-colors'
 import fs from 'fs-extra'
+import { getRepoRootDirpath } from '../../repo/workspaces/getRepoRootDirpath'
 import { removeWorkspaceBuild } from './removeWorkspaceBuild'
 import { resolveRemovable } from '../../repo/files/resolveRemovable'
+import { resolveWritable } from '../../repo/files/resolveWritable'
 
 /**
  * Clears the way for a build, before it writes anything: the finished build of the version before goes now, not
@@ -14,7 +16,7 @@ import { resolveRemovable } from '../../repo/files/resolveRemovable'
  *
  * @returns The commit that held every input before the build wrote anything, to record with the finished build; or the
  * outcome of a build that failed, when one of the two cannot be cleared. Nothing is removed when the dist folder is a
- * link.
+ * link, or the workspace is behind one that leads out of the repo.
  */
 export async function clearForBuild(
   workspace: Workspace,
@@ -23,6 +25,8 @@ export async function clearForBuild(
 ): Promise<{ commitBeforeBuild: string | undefined } | BuildOutcome> {
   const commitBeforeBuild = buildRecord.commitOfInputs()
   try {
+    // tsup writes beside the config of the workspace too
+    resolveWritable(getRepoRootDirpath(), workspace.path)
     const buildDirpath = resolveRemovable(
       workspace.absolute(workspace.path),
       workspace.absolute(workspace.buildDir)
