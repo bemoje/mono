@@ -18,6 +18,9 @@ describe(checkedEvent.name, () => {
         const placeholder = field.kind === 'number' ? 1 : field.kind === 'texts' ? ['a'] : 'a'
         input[name] = field.required ? (field.values?.[0] ?? placeholder) : undefined
       }
+      if (type === 'awaiting-owner') {
+        input.pick = 'a'
+      }
       expect(messageOf(checkedEvent, input), type).toBe('')
     }
   })
@@ -30,7 +33,10 @@ describe(checkedEvent.name, () => {
       [{ ...note, text: undefined }, 'note: text is missing'],
       [{ ...note, extra: 1 }, 'extra is not a field'],
       [{ ...note, by: 'nobody' }, 'by is "nobody"'],
-      [{ type: 'awaiting-owner', by: 'lead', question: 'q', options: ['a', ' '] }, 'not a list of texts'],
+      [
+        { type: 'awaiting-owner', by: 'lead', question: 'q', options: ['a', ' '], pick: 'a' },
+        'not a list of texts',
+      ],
       [{ type: 'order-set', by: 'lead', list: ['a'] }, '"order-set" is no type'],
     ]
     for (const [input, message] of cases) {
@@ -40,7 +46,7 @@ describe(checkedEvent.name, () => {
 
   it('should refuse a question of more than four options, new or reworded, saying why', () => {
     const options = ['a', 'b', 'c', 'd']
-    const asked = { type: 'awaiting-owner', by: 'lead', question: 'Q?', options }
+    const asked = { type: 'awaiting-owner', by: 'lead', question: 'Q?', options, pick: 'a' }
     const reworded = { type: 'question-reworded', by: 'lead', of: 'Q1', options }
     for (const event of [asked, reworded]) {
       expect(messageOf(checkedEvent, event)).toBe('')
@@ -50,6 +56,16 @@ describe(checkedEvent.name, () => {
     }
   })
 
+  it('should refuse a question without a pick, a decision and an action, and take a rewording without one', () => {
+    const asked = { type: 'awaiting-owner', by: 'lead', question: 'Q?', options: ['a', 'b'] }
+    for (const kind of ['decision', 'action']) {
+      expect(messageOf(checkedEvent, { ...asked, kind })).toBe(
+        'awaiting-owner: pick is missing: a question always has a pick, the recommended option first'
+      )
+    }
+    expect(messageOf(checkedEvent, { type: 'question-reworded', by: 'lead', of: 'Q1', options: ['b'] })).toBe('')
+  })
+
   it('should refuse an event that names a work and a task', () => {
     const note = { type: 'note', by: 'lead', text: 'a' }
     expect(messageOf(checkedEvent, { ...note, work: 'w-1-a', task: 't-1-b' })).toContain('names a work and a task')
@@ -57,7 +73,7 @@ describe(checkedEvent.name, () => {
   })
 
   it('should refuse an awaiting-owner without its question or options, and take a question-reworded with neither', () => {
-    const asked = { type: 'awaiting-owner', by: 'lead', question: 'Q?', options: ['a'] }
+    const asked = { type: 'awaiting-owner', by: 'lead', question: 'Q?', options: ['a'], pick: 'a' }
     expect(messageOf(checkedEvent, asked)).toBe('')
     expect(messageOf(checkedEvent, { ...asked, question: undefined })).toBe('awaiting-owner: question is missing')
     expect(messageOf(checkedEvent, { ...asked, options: undefined })).toBe('awaiting-owner: options is missing')

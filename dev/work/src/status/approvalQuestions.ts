@@ -42,6 +42,7 @@ export function askDueApprovals(mainCheckout: string, facts: StatusFacts): numbe
 type ApprovalQuestion = Extract<NewEvent, { readonly type: 'awaiting-owner' }> & {
   readonly work: string
   readonly approval: OwnerApproval
+  readonly pick: string
 }
 
 // The approval questions due now: of each open work whose stage waits on its
@@ -75,6 +76,7 @@ function approvalQuestion(status: WorkStatus, n: number): ApprovalQuestion {
     approval: 'review',
     kind: 'decision',
     says: ['yes', 'changes'],
+    pick: 'yes: the subtasks before the review are done',
     question: `Is the work of ${work} (${title}) approved?`,
     options: ['Yes: on to the next subtask', 'Changes: say which; it is asked again after a commit of them'],
     why: `Its definition has an owner review, subtask ${n}, and the subtasks before it are done.`,
