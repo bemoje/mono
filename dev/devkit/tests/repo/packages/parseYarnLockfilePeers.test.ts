@@ -8,9 +8,9 @@ __metadata:
   version: 8
   cacheKey: 10c0
 
-"@bemoje/eslint@workspace:^, @bemoje/eslint@workspace:libs/eslint":
+"@bemoje/eslint@workspace:^, @bemoje/eslint@workspace:dev/eslint":
   version: 0.0.0-use.local
-  resolution: "@bemoje/eslint@workspace:libs/eslint"
+  resolution: "@bemoje/eslint@workspace:dev/eslint"
   peerDependencies:
     typescript: ">=4.8.4 <6.1.0"
   languageName: unknown
