@@ -10,6 +10,7 @@ import fs from 'fs-extra'
 import { getRepoRootDirpath } from './getRepoRootDirpath'
 import { globSync } from 'glob'
 import { isSourceFile } from './isSourceFile'
+import { normalizePackagePath } from '../files/normalizePackagePath'
 import upath from 'upath'
 import { keysOf } from '@bemoje/iter/keysOf'
 import { filterKeys } from '@bemoje/iter/filterKeys'
@@ -255,7 +256,7 @@ export class Workspace {
         bundleDependencies: build.bundleDependencies ?? false,
         external: build.external ?? [],
         optionalImport: build.optionalImport ?? [],
-        copy: build.copy ?? [],
+        copy: (build.copy ?? []).map(normalizePackagePath),
         binAliases: build.binAliases ?? [],
       },
       problems: problems.filter(({ key }) => {

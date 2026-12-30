@@ -193,7 +193,7 @@ describe(Workspace.name, () => {
     it('should give the defaults for what is not set', () => {
       expect(createTestWorkspace('@fix/app', 'apps/app').buildOptions).toEqual({ options: none, problems: [] })
       expect(app({}).buildOptions.options).toEqual(none)
-      expect(app({ build: { copy: ['a.json'] } }).buildOptions.options).toEqual({ ...none, copy: ['a.json'] })
+      expect(app({ build: { copy: ['./a.json'] } }).buildOptions.options).toEqual({ ...none, copy: ['a.json'] })
     })
 
     it('should take the platform a workspace declares in the same field (platform reads it)', () => {

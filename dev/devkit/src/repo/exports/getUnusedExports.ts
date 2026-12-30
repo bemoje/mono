@@ -6,11 +6,11 @@ import type { Workspace } from '../workspaces/Workspace'
 import { createIsNamedByPath } from './createIsNamedByPath'
 import { createLibIndexFiles } from './createLibIndexFiles'
 import { findUnusedExports } from './findUnusedExports'
-import { findWorkspaceContaining } from '../workspaces/findWorkspaceContaining'
 import { getDependencyGraphFull } from '../graph/getDependencyGraphFull'
 import { getFileImports } from '../graph/getFileImports'
 import { getLibSideEffectEntries } from './getLibSideEffectEntries'
 import { getRepoTags } from '../config/getRepoTags'
+import { getRootPackageJson } from '../workspaces/getRootPackageJson'
 import { getUnusedExportsWorkspaces } from './getUnusedExportsWorkspaces'
 import fs from 'fs-extra'
 import { getWorkspaces } from '../workspaces/getWorkspaces'
@@ -70,7 +70,10 @@ export async function getUnusedExports(
     isTagged: (file, tag) => {
       return !!index.byTag.get(tag)?.has(file)
     },
-    isNamedByPath: createIsNamedByPath(readNamingFiles(graph.root), findWorkspaceContaining),
+    isNamedByPath: createIsNamedByPath(getWorkspaces(), {
+      packageJson: await getRootPackageJson(),
+      scripts: readScripts(graph.root),
+    }),
   })
 }
 
@@ -95,22 +98,15 @@ function getExportFiles(lib: Workspace): ExportFile[] {
     })
 }
 
-/** The text of the files that name other files by path: the package.json of the repo and of each workspace, and the scripts. */
-function readNamingFiles(root: string): string {
-  const files = [
-    repo.paths.packageJson,
-    ...getWorkspaces().map((ws) => {
-      return upath.join(ws.path, repo.workspace.packageJson)
-    }),
-    ...listRepoFiles().filter((file) => {
+/** The text of each script of the root's scripts folder. */
+function readScripts(root: string): string[] {
+  return listRepoFiles()
+    .filter((file) => {
       return file.startsWith(`${repo.paths.scripts}/`)
-    }),
-  ]
-  return files
+    })
     .map((file) => {
       return fs.readFileSync(upath.join(root, file), 'utf8')
     })
-    .join('\n')
 }
 
 /**
