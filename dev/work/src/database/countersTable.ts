@@ -4,8 +4,6 @@ import type { DatabaseSync } from 'node:sqlite'
 export const QUESTION_COUNTER = 'question'
 /** The counter of the works: stored as 'work', its name from before works were called so. */
 export const WORK_COUNTER = 'work'
-/** The counter of the tasks. */
-export const TASK_COUNTER = 'task'
 /** The counter of the queued items. */
 export const QUEUED_COUNTER = 'queued'
 

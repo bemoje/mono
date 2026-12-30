@@ -10,7 +10,6 @@ import { it } from 'vitest'
 import { makePaperDirectoryAndPath } from '../src/commands/workCommands'
 import { moveDirectoryToDone } from '../src/works/workDirectories'
 import { newEvent } from './helpers/fixtures'
-import { openTask } from '../src/commands/taskCommands'
 import { OPEN_HOW } from './helpers/fixtures'
 import { openWork } from '../src/commands/openCommand'
 import path from 'node:path'
@@ -140,6 +139,7 @@ describe('a link that leads out of the main checkout', () => {
   it('should not be asked of the main checkout itself, which may be behind one', () => {
     fs.symlinkSync(mainCheckout, path.join(temp.path, 'alias'), 'junction')
     mainCheckout = path.join(temp.path, 'alias')
-    expect(openTask(context(), { title: 'fix' }).directory).toContain('t-1-fix')
+    openSite()
+    expect(makePaperDirectoryAndPath(context(), { name: 'notes.md' })).toContain('w-1-site')
   })
 })

@@ -27,6 +27,9 @@ const HANDLER_OF_HOOK: Readonly<Record<string, () => Promise<HookHandler>>> = {
   'agent-tool-call': async () => {
     return (await import('./hooks/agentToolCall')).onAgentToolCall
   },
+  'agent-write': async () => {
+    return (await import('./hooks/agentWrite')).onAgentWrite
+  },
 }
 
 // The entry of every hook of Claude Code that this repo sets, by the name given

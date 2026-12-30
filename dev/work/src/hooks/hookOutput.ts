@@ -10,22 +10,6 @@ export function additionalContextOutput(hookEventName: ContextHookEventName, tex
   return `${JSON.stringify({ hookSpecificOutput: { hookEventName, additionalContext: text } })}\n`
 }
 
-/**
- * What a hook before a tool call prints to run the call with `updatedInput` in place of its whole input, and to add
- * `text` to the model's context. Claude Code takes `updatedInput` only with a decision; the owner chose to allow, so
- * that auto mode does not refuse a call a hook changed. It skips the prompt of the permission mode and may skip auto
- * mode's review of the brief; deny and ask rules still win.
- */
-export function rewrittenInputOutput(updatedInput: Readonly<Record<string, unknown>>, text: string): string {
-  const output = {
-    hookEventName: 'PreToolUse',
-    permissionDecision: 'allow',
-    updatedInput,
-    additionalContext: text,
-  }
-  return `${JSON.stringify({ hookSpecificOutput: output })}\n`
-}
-
 /** What a hook before a tool call prints to refuse the call: Claude is given `reason`. */
 export function denyOutput(reason: string): string {
   const output = { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: reason }

@@ -67,7 +67,7 @@ The scripts of the root [`package.json`](/package.json), beside the [gates](#gat
 
 - `yarn ts <file>`: run a TypeScript file.
 - `yarn dk`: [devkit](/dev/devkit), the one tool of the repo: builds, publishing, checks and fixes, reports and the READMEs ([Devkit commands](#devkit-commands)).
-- `yarn work`: works and tasks with Claude Code ([work](/dev/work)).
+- `yarn work`: works with Claude Code ([work](/dev/work)).
 - `yarn vitest`: vitest, started so that a directory written in another case (`c:` for `C:`) does not fail every test ([`vitest.ts`](/dev/devkit/src/vitest.ts)).
 - `yarn bfind`: fast search of file paths and content ([bfind](/apps/bfind)).
 - `yarn gateLog`: follow the newest gate log live ([work](/dev/work#commands)).
@@ -364,7 +364,7 @@ In [`dev/`](/dev/): they run from their source and are never built or published.
 - [devkit](/dev/devkit/README.md) - Development utilities for the monorepo.
 - [eslint](/dev/eslint/README.md) - Custom ESLint plugin and rule utilities for consistent code style in TypeScript projects.
 - [playground](/dev/playground/README.md) - Scratch/dev workspace for experimentation.
-- [work](/dev/work/README.md) - How work is done in this repo with Claude Code: laws, works, tasks, typed events, and their status as a text and as a page.
+- [work](/dev/work/README.md) - How work is done in this repo with Claude Code: laws, works, typed events, and their status as a text and as a page.
 
 <!-- DEV_WORKSPACES_END -->
 

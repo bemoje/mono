@@ -2,15 +2,13 @@ import type { NewEvent } from '../events/writtenEvent'
 import type { WrittenEvent } from '../events/writtenEvent'
 import { isObject } from '@bemoje/is/isObject'
 import { shortenedText } from '../shortenedText'
-import { taskLineOf } from '../works/workNames'
 import { workLineOf } from '../works/workNames'
 
 /**
- * What an agent is of: a work, with its role in it when the brief names one, or
- * a task. The hooks learn it from the brief's line `Work: <handle>.<role>` or
- * `Task: <handle>`, or from the task opened for it when it was dispatched.
+ * The work an agent is of, with its role in it when the brief names one. The hooks learn it from the brief's line
+ * `Work: <handle>.<role>`. An agent with no such line is of no work: it looks things up.
  */
-export type AgentOwner = { readonly work: string; readonly role?: string } | { readonly task: string }
+export type AgentWork = { readonly work: string; readonly role?: string }
 
 // The most of an agent's last message a report event keeps
 const REPORT_MAX_LENGTH = 500
@@ -38,36 +36,28 @@ export function descriptionOf(toolInput: unknown): string {
   return description.replaceAll(/\s+/g, ' ').trim().slice(0, DESCRIPTION_MAX_LENGTH)
 }
 
-/**
- * What a brief names by its first line `Work: <handle>.<role>` or `Task: <handle>`: the dispatch hook puts a task's
- * line first, before one the brief had. None when it has neither.
- */
-export function ownerNamedIn(brief: string): AgentOwner | undefined {
-  for (const line of brief.split(/\r?\n/)) {
-    const work = workLineOf(line)
-    if (work) {
-      return { work: work.handle, ...(work.role ? { role: work.role } : {}) }
-    }
-    const task = taskLineOf(line)
-    if (task !== undefined) {
-      return { task }
-    }
-  }
-  return undefined
+/** What a brief names by its first line `Work: <handle>.<role>`; none when it has none. */
+export function workNamedIn(brief: string): AgentWork | undefined {
+  const line = workLineOf(brief)
+  return line && { work: line.handle, ...(line.role ? { role: line.role } : {}) }
 }
 
 /**
  * The `agent-dispatched` event of the input of a call that starts a sub agent,
- * of its work or task, with Claude Code's ID of the call.
+ * of its work when it is of one, with Claude Code's ID of the call.
  */
-export function dispatchedEventOf(toolInput: unknown, owner: AgentOwner, call: string | undefined): NewEvent {
+export function dispatchedEventOf(
+  toolInput: unknown,
+  named: AgentWork | undefined,
+  call: string | undefined
+): NewEvent {
   const input = isObject(toolInput) ? toolInput : {}
   const kind = nonEmptyText(input.subagent_type)
   const model = nonEmptyText(input.model)
   return {
     type: 'agent-dispatched',
     by: 'hook',
-    ...owner,
+    ...named,
     what: descriptionOf(input) || '(no description)',
     ...(kind ? { kind } : {}),
     ...(model ? { model } : {}),
@@ -91,9 +81,9 @@ function agentIdOf(toolResponse: unknown): string | undefined {
 
 /**
  * What the hook after a sub agent is started records: `agent-joined`, the new
- * agent's ID, of the work or task of its dispatch, found by the call's ID; else
- * of what its brief names. One of neither (its dispatch hook failed) has its
- * description for a role. Nothing for a response with no ID.
+ * agent's ID, of the work of its dispatch, found by the call's ID; else of what
+ * its brief names. One of no work has its description for a role. Nothing for a
+ * response with no ID.
  */
 export function joinedEventOf(
   call: { readonly toolInput: unknown; readonly toolResponse: unknown; readonly id: string | undefined },
@@ -104,30 +94,26 @@ export function joinedEventOf(
     return undefined
   }
   const what = descriptionOf(call.toolInput)
-  const owner = ownerOfDispatch(events, call.id) ?? ownerNamedIn(briefOf(call.toolInput) ?? '')
-  if (!owner) {
+  const named = workOfDispatch(events, call.id) ?? workNamedIn(briefOf(call.toolInput) ?? '')
+  if (!named) {
     return { type: 'agent-joined', by: 'hook', agent, role: what || DEFAULT_ROLE }
   }
-  const role = 'role' in owner ? (owner.role ?? DEFAULT_ROLE) : DEFAULT_ROLE
-  const ofOwner = 'work' in owner ? { work: owner.work } : { task: owner.task }
-  return { type: 'agent-joined', by: 'hook', ...ofOwner, agent, role, ...(what ? { what } : {}) }
+  const { work, role = DEFAULT_ROLE } = named
+  return { type: 'agent-joined', by: 'hook', work, agent, role, ...(what ? { what } : {}) }
 }
 
-// The work or task the dispatch of the call `id` is of; none when no dispatch
-// has that ID
-function ownerOfDispatch(events: readonly WrittenEvent[], id: string | undefined): AgentOwner | undefined {
+// The work the dispatch of the call `id` is of; none when no dispatch has that
+// ID, or it is of no work
+function workOfDispatch(events: readonly WrittenEvent[], id: string | undefined): AgentWork | undefined {
   const dispatch = id
     ? events.findLast((event) => {
         return event.type === 'agent-dispatched' && event.call === id
       })
     : undefined
-  if (dispatch?.type !== 'agent-dispatched') {
+  if (dispatch?.type !== 'agent-dispatched' || !dispatch.work) {
     return undefined
   }
-  if (dispatch.work) {
-    return { work: dispatch.work, ...(dispatch.role ? { role: dispatch.role } : {}) }
-  }
-  return dispatch.task ? { task: dispatch.task } : undefined
+  return { work: dispatch.work, ...(dispatch.role ? { role: dispatch.role } : {}) }
 }
 
 /**
