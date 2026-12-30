@@ -2,7 +2,7 @@ import fs from 'fs-extra'
 import type * as example from '../examples/getFileAge.example'
 
 /**
- * Milliseconds since a file was created.
+ * Milliseconds since a file last changed: its content or its metadata.
  *
  * @see {@link example}
  */

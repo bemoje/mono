@@ -39,6 +39,7 @@ Type checking and validation utilities with composable validators and detailed e
 - [**isNonZeroPositiveInteger**](./src/isNonZeroPositiveInteger.ts): Checks if a given number is a positive non-zero integer.
 - [**isNonZeroPositiveNumber**](./src/isNonZeroPositiveNumber.ts): Checks if a given value is a positive number greater than zero.
 - [**isNumArrayAscending**](./src/isNumArrayAscending.ts): Determine whether the input is an array of numbers in ascending order. Duplicate values are allowed.
+- [**isNumber**](./src/isNumber.ts): Checks if the provided value is `typeof 'number'`
 - [**isNumericString**](./src/isNumericString.ts): Checks if a given string is numeric.
 - [**isObject**](./src/isObject.ts): Checks if the provided value is an object (null, arrays and functions not included).
 - [**isObjectType**](./src/isObjectType.ts): Checks if the provided value is an object type (null and functions included, array not included).
