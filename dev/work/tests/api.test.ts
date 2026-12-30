@@ -250,6 +250,21 @@ describe('POST endpoints', () => {
   })
 })
 
+describe('POST /api/work/close', () => {
+  it('should refuse as done a work whose branch is there, as the command does, and record nothing', async () => {
+    writeEvents(repo.path, OPENED_AT, newEvent('work-opened', { work: 'w-1-site', title: 'site' }))
+    const withBranch: RunGit = (args, cwd) => {
+      return args[0] === 'for-each-ref' ? 'refs/heads/w-1-site\n' : gitSaying()(args, cwd)
+    }
+    const answer = await apiWith(withBranch)('POST', '/api/work/close', { work: 'w-1', outcome: 'done' })
+    expect(answer).toMatchObject({
+      status: 400,
+      body: { error: expect.stringContaining('yarn work land w-1-site lands it and closes it') },
+    })
+    expect(readEvents(repo.path)).toHaveLength(1)
+  })
+})
+
 describe('POST /api/hold and /api/start', () => {
   const openTask = () => {
     writeEvents(repo.path, OPENED_AT, newEvent('task-opened', { task: 't-1-fix', title: 'fix' }))

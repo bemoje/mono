@@ -25,8 +25,9 @@ import { watch } from 'vue'
 // Nothing is sent by the choice: only Ctrl Enter sends. The write goes by the
 // console's one way of writing: the form is locked while it is under way, and a
 // refusal stays in it, with who and when when it was closed before, until Esc
-// dismisses it. A task is refused as done while an agent of it runs or its
-// newest commit has no gate pass: given up closes it all the same.
+// dismisses it. A work is refused as done as `yarn work close` refuses it, and
+// a task while an agent of it runs or its newest commit has no gate pass: given
+// up closes either all the same.
 const props = defineProps<{ item: SiteWorkOrTask }>()
 
 type Outcome = 'done' | 'given-up'
@@ -77,8 +78,8 @@ const notDoneCount = computed(() => {
   }).length
 })
 
-// Why a task may not close as done yet; none for a work, which the owner may
-// close at any stage.
+// Why a task may not close as done yet; why a work may not is said by the
+// refusal of the write.
 const closeRefusal = computed(() => {
   return props.item.kind === 'task' ? props.item.closeRefusal : undefined
 })

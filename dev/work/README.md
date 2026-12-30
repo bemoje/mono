@@ -130,7 +130,7 @@ A work with an `owner-review` has a pull request and is never rebased, as its br
 1. On `Agent`, a hook that fails open (on its own error it lets the call through): a brief that names a work that is not open is refused, and so is one of a held work, whatever its role, saying until what and that `yarn work start` ends it. A brief whose role is a subtask (`subtask-N`) is refused unless the work is at that subtask and the model is its definition's; the first build of a work of more than one build is refused until its plan is there; a role of several subtasks is refused.
 2. On `Write`, `Edit` and `NotebookEdit`, the write guard, which fails open too: in the main checkout and the worktrees of works a sub agent writes only in the worktree and the directory of its own work, a lookup nowhere. Any other worktree, as one Claude Code makes for an agent, and what is outside the repository are open to all. An agent is known by its join, or before that by the call that dispatched it, which Claude Code notes beside the transcript; one known by neither writes in the worktree and the directory of any open work. The lead is not checked. It sees the file tools only: a shell command writes where it will.
 3. `yarn dk todo-tests`, which `yarn prepush` and `yarn prepublish` run, fails while a test is `it.todo`.
-4. `yarn work land` refuses as [above](#landing), and `yarn work close` without `--given-up` a work whose branch is there.
+4. `yarn work land` refuses as [above](#landing), and `yarn work close` without `--given-up`, as the site's close as done, a work whose branch is there.
 
 ## Tasks
 
