@@ -6,33 +6,7 @@ Private: the repo's [`eslint.config.ts`](/eslint.config.ts) registers `bemojePlu
 
 ## Usage
 
-Every way in registers the same plugin under the name `bemoje`: a rule's full name, for an `eslint-disable` comment, is `bemoje/<rule>`.
-
-### Recommended
-
-```js
-// eslint.config.mjs
-import { bemojeRecommended } from '@bemoje/eslint'
-
-export default [bemojeRecommended]
-```
-
-### One rule at a time
-
-Each rule that is no matter of choice has a ready-made config entry that turns it on as an error. Import the ones you want and put them in the list: there is no plugin to register and no rule name to type.
-
-```js
-// eslint.config.mjs
-import { enforceNoBareRethrow, enforceSplitImports } from '@bemoje/eslint'
-
-export default [enforceSplitImports, enforceNoBareRethrow]
-```
-
-The entries fit ESLint's own config type, so a typed `eslint.config.ts` (`const config: Linter.Config[] = [...]`) takes them with no cast.
-
-### By hand
-
-Register `bemojePlugin` for a rule's options, or to limit it to `files`:
+Register `bemojePlugin` under the name `bemoje`: a rule's full name, for an `eslint-disable` comment, is `bemoje/<rule>`.
 
 ```js
 // eslint.config.mjs
@@ -47,25 +21,18 @@ export default [
 ]
 ```
 
-### The rules in the recommended config
+### What a rule needs first
 
-| Rule                                            | Recommended | Ready-made entry                                 | What it needs first                                                        |
-| ----------------------------------------------- | ----------- | ------------------------------------------------ | -------------------------------------------------------------------------- |
-| `no-blank-line-between-comment-and-declaration` | error       | `enforceNoBlankLineBetweenCommentAndDeclaration` |                                                                            |
-| `no-self-imports`                               | error       | `enforceNoSelfImports`                           |                                                                            |
-| `no-bare-rethrow`                               | warn        | `enforceNoBareRethrow` (error)                   |                                                                            |
-| `split-imports`                                 | no          | `enforceSplitImports`                            | It contradicts ESLint's `no-duplicate-imports` and `import/no-duplicates`. |
-| `no-index-imports`                              | no          | `enforceNoIndexImports`                          | It does nothing without workspace packages whose `exports` list subpaths.  |
-| `one-named-export`                              | no          | none                                             | A choice of files: set `files` on the config entry.                        |
-| `unique-export-names`                           | no          | none                                             | The option `files` (globs), and Node 22.14 or newer.                       |
-| `tsdoc-only-on-exports`                         | no          | none                                             | A choice: see [the rules about comments](#the-rules-about-comments).       |
-| `tsdoc-tags`                                    | no          | none                                             | The tags are a choice.                                                     |
-| `no-code-names-in-comments`                     | no          | none                                             | The options: names from outside, and folders and scope of the project.     |
-| `max-comment-line-length`                       | no          | none                                             | A choice of width.                                                         |
-| `no-banner-comments`                            | no          | none                                             | A choice.                                                                  |
-| `no-template-disable`                           | no          | none                                             | `vue-eslint-parser`, for `.vue` files.                                     |
-| `no-unchecked-fs-writes`                        | no          | none                                             | The options: your functions that check a path.                             |
-| `example-link`                                  | no          | none                                             | Example files in a folder beside the source.                               |
+| Rule                        | What it needs first                                                        |
+| --------------------------- | -------------------------------------------------------------------------- |
+| `split-imports`             | It contradicts ESLint's `no-duplicate-imports` and `import/no-duplicates`. |
+| `no-index-imports`          | It does nothing without workspace packages whose `exports` list subpaths.  |
+| `one-named-export`          | A choice of files: set `files` on the config entry.                        |
+| `unique-export-names`       | The option `files` (globs), and Node 22.14 or newer.                       |
+| `no-code-names-in-comments` | The options: names from outside, and folders and scope of the project.     |
+| `no-template-disable`       | `vue-eslint-parser`, for `.vue` files.                                     |
+| `no-unchecked-fs-writes`    | The options: your functions that check a path.                             |
+| `example-link`              | Example files in a folder beside the source.                               |
 
 ### The rules about comments
 

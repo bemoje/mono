@@ -18,13 +18,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./bemojePlugin": "./src/bemojePlugin.ts",
-    "./bemojeRecommended": "./src/bemojeRecommended.ts",
     "./createRule": "./src/createRule.ts",
-    "./enforceNoBareRethrow": "./src/enforceNoBareRethrow.ts",
-    "./enforceNoBlankLineBetweenCommentAndDeclaration": "./src/enforceNoBlankLineBetweenCommentAndDeclaration.ts",
-    "./enforceNoIndexImports": "./src/enforceNoIndexImports.ts",
-    "./enforceNoSelfImports": "./src/enforceNoSelfImports.ts",
-    "./enforceSplitImports": "./src/enforceSplitImports.ts",
     "./exampleLink": "./src/exampleLink.ts",
     "./maxCommentLineLength": "./src/maxCommentLineLength.ts",
     "./noBannerComments": "./src/noBannerComments.ts",

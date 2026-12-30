@@ -37,10 +37,8 @@ const rules = {
 }
 
 /**
- * The one plugin object that every ready-made config entry of this package registers, under the name `'bemoje'`.
- * ESLint accepts the same plugin name in several config entries only when it is the same object each time, so the
- * entries share this one. A rule's full name is `'bemoje/<rule>'`, for an `eslint-disable` comment. Its metadata holds
- * the version of this package.
+ * The plugin of this package's rules, registered under the name `'bemoje'`: a rule's full name is `'bemoje/<rule>'`,
+ * for an `eslint-disable` comment. Its metadata holds the version of this package.
  */
 export const bemojePlugin = {
   meta: { name: '@bemoje/eslint', version: pkg.version },

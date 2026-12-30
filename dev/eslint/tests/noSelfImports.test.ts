@@ -1,8 +1,8 @@
 import * as vitest from 'vitest'
 import { Linter } from 'eslint'
 import { RuleTester } from '@typescript-eslint/rule-tester'
+import { bemojePlugin } from '../src/bemojePlugin'
 import { cachedPackageJson } from '../src/internal/cachedPackageJson'
-import { enforceNoSelfImports } from '../src/enforceNoSelfImports'
 import fs from 'node:fs'
 import { noSelfImports } from '../src/noSelfImports'
 import os from 'node:os'
@@ -259,7 +259,11 @@ vitest.describe(cachedPackageJson.name, () => {
 vitest.describe('no-self-imports between two lints of one process', () => {
   const countReports = (specifier: string) => {
     const filename = path.join(root, 'late/src/user.js')
-    return new Linter({ cwd: root }).verify(`import '${specifier}'`, [enforceNoSelfImports], { filename }).length
+    const config: Linter.Config = {
+      plugins: { bemoje: bemojePlugin },
+      rules: { 'bemoje/no-self-imports': 'error' },
+    }
+    return new Linter({ cwd: root }).verify(`import '${specifier}'`, [config], { filename }).length
   }
 
   vitest.it('should see a package.json that appears, changes and goes away', () => {
