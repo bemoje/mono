@@ -10,6 +10,7 @@ import { expect } from 'vitest'
 import { gitSaying } from '../helpers/fixtures'
 import { it } from 'vitest'
 import { workCommit } from '../helpers/fixtures'
+import { withAddedSubtask } from '../../src/works/specText'
 import { workStage } from '../../src/works/workStage'
 import { readDefinition } from '../../src/works/workDefinition'
 import { storedEvent } from '../helpers/fixtures'
@@ -156,13 +157,20 @@ describe(workStage.name, () => {
     expect(workStage(evidenceOf(specOf(1))).kind).toBe('subtask')
   })
 
-  it.todo(
-    'should be at a subtask added later once the ones before it are done, with no plan owed for a second build'
-  )
+  it('should be at a subtask added later once the ones before it are done, with no plan owed for a second build', () => {
+    const added = withAddedSubtask(specOf(1), 'More (build, opus)').spec
+    const stageOf = (commits: Commit[], ...events: WrittenEvent[]) => {
+      return workStage(evidenceOf(added, { commits, events }))
+    }
+    const passed = eventOf('gate-passed', LATE, { gate: 'prepush', head: 'c3' })
+    const before = [commitOf(3), commitOf(2), commitOf(1)]
+
+    expect(stageOf([commitOf(1)])).toMatchObject({ kind: 'subtask', subtask: { n: 2 } })
+    expect(stageOf(before, passed)).toMatchObject({ kind: 'subtask', subtask: { n: 5, title: 'More' } })
+    expect(stageOf([commitOf(5, LATE), ...before], passed).kind).toBe('ready-to-land')
+  })
 
   describe('at its gate', () => {
-    it.todo('should keep a gate as done when a subtask after it commits')
-
     const AFTER = '2026-12-01T13:00:00.000Z'
     const passOn = (head: string, at: string) => {
       return eventOf('gate-passed', at, { gate: 'prepush', head })
@@ -174,6 +182,13 @@ describe(workStage.name, () => {
       return workStage(evidenceOf(specOf(1), { commits, events })).kind
     }
     const newestFirst = [commitOf(3, LATE), commitOf(2), commitOf(1)]
+
+    it('should keep a gate as done when a subtask after it commits', () => {
+      const spec = withAddedSubtask(specOf(1), 'More (build, opus)').spec
+      const commits = [commitOf(5, AFTER), ...newestFirst]
+      const stageAfter = workStage(evidenceOf(spec, { commits, events: [passOnTree('tree of c3')] }))
+      expect(stageAfter.kind).toBe('ready-to-land')
+    })
 
     it('should count a gate as done only by a pass after the subtask before it', () => {
       expect(stageAtGate(newestFirst, passOn('c3', EARLY))).toBe('subtask')
