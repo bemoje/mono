@@ -44,6 +44,14 @@ const JS_FILES = filesOf('js')
 /** Every Vue single-file component (the tag `vue`). */
 const VUE_FILES = filesOf('vue')
 
+/** Where Vue is written: the components, and the TypeScript of the site of dev/work. */
+const VUE_CODE_FILES = [...VUE_FILES, 'dev/work/site/**/*.ts']
+
+/** The Vue preset, its rules for the files of Vue code alone: on every other file they only cost time. */
+const VUE_PRESET = pluginVue.configs['flat/recommended'].map((block) => {
+  return block.rules && !block.files ? { ...block, files: VUE_CODE_FILES } : block
+})
+
 /** The source of the apps and the libs (the tag `sourceTs`): what the strict rules are for. */
 const SOURCE_FILES = filesOf('sourceTs')
 
@@ -209,7 +217,7 @@ export default defineConfig([
   globalIgnores([...eslintFiles.exclude], 'mono/ignored'),
   pluginJs.configs.recommended,
   tseslint.configs.recommended,
-  pluginVue.configs['flat/recommended'],
+  VUE_PRESET,
   // Turns off the rules that Prettier's formatting would fight with. Last of the presets, so it wins over them.
   eslintConfigPrettier,
 
