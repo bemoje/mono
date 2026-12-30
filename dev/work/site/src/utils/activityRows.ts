@@ -22,6 +22,7 @@ import type { Mark } from './look'
 import type { Tone } from './look'
 import { agentRunsOf } from './agentRuns'
 import { agentStateAt } from '../../../src/agents/agentStatus'
+import { gatedNameOf } from '../../../src/works/gatePasses'
 import { clockTime } from './times'
 import { localDay } from './times'
 import { workOrTaskOfHandle } from './workNames'
@@ -279,7 +280,7 @@ function lookOfEvent(event: SiteEvent, facts: SiteFacts): ActivityLook {
       return otherLook('placed', `${shortSha(event.commit)} placed on ${subtask}`)
     }
     case 'gate-passed': {
-      return otherLook('gate passed', `yarn ${event.gate} on ${shortSha(event.head)}`, 'done')
+      return otherLook('gate passed', `yarn ${event.gate} on ${gatedNameOf(event)}`, 'done')
     }
     case 'session-started': {
       return { ...otherLook('session', `A session began: ${event.how}`), kind: 'agent', isDim: true }

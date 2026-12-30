@@ -26,6 +26,8 @@ export function storedEvent(id: string, at: string, body: object): WrittenEvent 
 export function workCommit(sha: string, subtask?: Commit['subtask'], files: readonly string[] = []): Commit {
   return {
     sha,
+    tree: `tree of ${sha}`,
+    parents: [],
     subject: 's',
     at: WRITTEN_AT,
     ...(subtask === undefined ? {} : { subtask }),
@@ -64,11 +66,16 @@ export const LAW_BOOK = {
   ] as const,
 } satisfies LawBook
 
-type LoggedCommit = { subject: string; body?: string; files?: string[]; parents?: number }
+type LoggedCommit = { subject: string; body?: string; files?: string[]; parents?: number; parent?: string }
 
 /** A sha of 40 hex digits for each number up to 255, with its first 7 apart from every other's. */
 const shaOf = (number: number) => {
   return number.toString(16).padStart(2, '0').repeat(20)
+}
+
+/** The sha of the tree of the commit `shaOf` gives. */
+const treeOf = (number: number) => {
+  return shaOf(number).replaceAll('0', 'e')
 }
 
 /** A git that says what a test gives it: `log` the commits as `git log` with COMMIT_LOG_ARGS prints them, `remote` an origin. */
@@ -80,8 +87,8 @@ export function gitSaying(commits: readonly LoggedCommit[] = []): RunGit {
     const [record, field] = [LOG_RECORD_SEPARATOR, LOG_FIELD_SEPARATOR]
     return commits
       .map((one, i) => {
-        const parents = new Array(one.parents ?? 1).fill('p'.repeat(40)).join(' ')
-        const head = [shaOf(i + 1), parents, '2026-12-12T11:00:00+01:00', one.subject]
+        const parents = new Array(one.parents ?? 1).fill(one.parent ?? 'p'.repeat(40)).join(' ')
+        const head = [shaOf(i + 1), treeOf(i + 1), parents, '2026-12-12T11:00:00+01:00', one.subject]
         return `${record}${head.join(field)}${field}${one.body ?? ''}\n${field}\n\n${(one.files ?? []).join('\n')}\n`
       })
       .join('')

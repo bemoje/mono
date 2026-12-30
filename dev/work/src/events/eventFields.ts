@@ -135,6 +135,8 @@ const FIELDS_OF_TYPE = {
     gate: { kind: 'text', required: true, values: GATES },
     /** The sha of HEAD where it ran. */
     head: REQUIRED_TEXT,
+    /** The sha of the tree it passed on (../git/workingTree.ts); none in an event from before it was recorded. */
+    tree: OPTIONAL_TEXT,
     branch: OPTIONAL_TEXT,
   },
 } as const satisfies Readonly<Record<string, EventFields>>

@@ -203,7 +203,7 @@ type SiteStory = {
   readonly newsAt: string
   /** Newest first. */
   readonly commits: readonly SiteCommit[]
-  /** The passes of a gate run on one of its commits, or on a parent of one before it was made, oldest first. */
+  /** The passes of a gate on one of its commits (../works/gatePasses.ts), oldest first. */
   readonly gatePasses: readonly GatePass[]
   readonly agents: readonly SiteAgent[]
   /** The files of its folder, newest first; a work's design and plan come first. */

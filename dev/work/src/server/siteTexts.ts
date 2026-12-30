@@ -17,7 +17,8 @@ import type { SitePaperText } from './siteFacts'
 import type { SiteText } from './siteFacts'
 import { markdownHtml } from './markdownHtml'
 import { agentsOf } from '../agents/agentStatus'
-import { readCommitsByHandle } from '../works/commits'
+import { commitsByHandle } from '../works/commits'
+import { readCommits } from '../works/commits'
 import { filesOfCommits } from '../works/commits'
 import { listedPapers } from './paperReading'
 import { paperHtml } from './markdownHtml'
@@ -145,7 +146,7 @@ function hitsInPaper(paper: ListedPaper, text: string, phrase: string): SiteHit[
 /** The files the commits of each work and task and the agents of them changed, each once with its work or task. */
 function changedFilesOfWeek(mainCheckout: string, week: ShownWeek, run: RunGit): SiteHit[] {
   const items = [...week.works, ...week.tasks]
-  const commits = readCommitsByHandle(mainCheckout, items, run)
+  const commits = commitsByHandle(readCommits(mainCheckout, items, run))
   const ofCommits = items.flatMap((item) => {
     return filesOfCommits(commits.get(item.handle) ?? []).map((file) => {
       return { path: file, ...ownerOfHit(item) }

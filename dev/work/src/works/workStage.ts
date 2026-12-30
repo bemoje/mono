@@ -5,27 +5,30 @@
  * - A build, a review, the tests and a browser check are done by a commit with its `Subtask: N`, or a `subtask-done`.
  * - The owner review by the owner's yes, which `yarn work` asks (./ownerApprovals.ts).
  * - A gate by a pass of its gate, or of one that runs more, on the work's newest commit, after the subtask before it
- *   was done (./gatePasses.ts). The newest commit is the tip of its branch, when it has one, else of its commits.
+ *   was done (./gatePasses.ts). The newest commit is the tip of its branch, there or merged, else of its commits.
  */
 import type { Commit } from './commits'
 import type { DefinedSubtask } from './workDefinition'
+import type { Gate } from '../events/writtenEvent'
+import type { GatePass } from './gatePasses'
 import type { DefinitionReading } from './workDefinition'
 import type { SubtaskKind } from './workDefinition'
 import type { WorkDefinition } from './workDefinition'
 import type { WrittenEvent } from '../events/writtenEvent'
 import { SHORT_SHA_LENGTH } from './commits'
 import { approvalOf } from './ownerApprovals'
-import { passOnNewestCommit } from './gatePasses'
+import { lastPassOf } from './gatePasses'
+import { withoutTreePasses } from './treelessPasses'
 
 export type WorkStage =
   | { readonly kind: 'no-definition'; readonly problems: readonly string[] }
   | { readonly kind: 'plan' }
-  /** `q`: the open question of an owner review. `unnamedTip`: the tip of its branch a gate waits on, not naming it. */
+  /** `q`: the open question of an owner review. `newest`: the sha of the commit a gate waits on. */
   | {
       readonly kind: 'subtask'
       readonly subtask: DefinedSubtask
       readonly q?: number
-      readonly unnamedTip?: string
+      readonly newest?: string
     }
   | { readonly kind: 'ready-to-close' }
   | { readonly kind: 'closed' }
@@ -37,6 +40,8 @@ export type DoneEvidence = {
   readonly commits: readonly Commit[]
   /** The commit at the tip of its branch; none when it has no branch. */
   readonly tip?: Commit
+  /** The commit that was at the tip of its branch, now gone, when it was merged. */
+  readonly mergedTip?: Commit
   /** Every event: a gate's pass and an answer of the owner name no work. */
   readonly events: readonly WrittenEvent[]
 }
@@ -73,7 +78,7 @@ export function workStage(evidence: StageEvidence): WorkStage {
     return done[i] === undefined
   })
   return subtask
-    ? { kind: 'subtask', subtask, ...openQuestionOf(subtask, evidence), ...unnamedTipOf(subtask, evidence) }
+    ? { kind: 'subtask', subtask, ...openQuestionOf(subtask, evidence), ...newestToGate(subtask, evidence) }
     : { kind: 'ready-to-close' }
 }
 
@@ -118,10 +123,26 @@ const DONE_AT_OF_KIND: Readonly<Record<SubtaskKind, DoneAt>> = {
     return review.kind === 'approved' ? review.at : undefined
   },
   'gate': (subtask, evidence, before) => {
-    const asked = { gate: subtask.gate ?? 'prepush', since: before ?? '' }
-    const newestFirst = evidence.tip ? [evidence.tip] : evidence.commits
-    return before === undefined ? undefined : passOnNewestCommit(newestFirst, evidence.events, asked)?.at
+    return before === undefined
+      ? undefined
+      : passOnNewestCommit(evidence, { gate: subtask.gate ?? 'prepush', since: before })?.at
   },
+}
+
+/**
+ * The newest pass of a gate on the newest commit of a work. A pass with no tree is, once the branch is gone, of the
+ * newest commit that names the work.
+ */
+function passOnNewestCommit(
+  evidence: DoneEvidence,
+  asked: { readonly gate: Gate; readonly since: string }
+): GatePass | undefined {
+  const { tip, commits, events } = evidence
+  const newest = newestCommitOf(evidence)
+  const newestNamed = tip ? [] : commits.slice(0, 1)
+  return (
+    lastPassOf(newest ? [newest] : [], events, asked) ?? lastPassOf(newestNamed, withoutTreePasses(events), asked)
+  )
 }
 
 /** The number of the open question of an owner review the stage waits on, when it has one. */
@@ -133,13 +154,15 @@ function openQuestionOf(subtask: DefinedSubtask, evidence: DoneEvidence): { read
   return state.kind === 'open' && state.q !== undefined ? { q: state.q } : {}
 }
 
-/** The tip of the branch a gate waits on, when it is none of the work's commits: why a pass before it counts no more. */
-function unnamedTipOf(subtask: DefinedSubtask, evidence: DoneEvidence): { readonly unnamedTip?: string } {
-  const { tip, commits } = evidence
-  const isNamed = commits.some((commit) => {
-    return commit.sha === tip?.sha
-  })
-  return subtask.kind === 'gate' && tip && !isNamed ? { unnamedTip: tip.sha } : {}
+/** The commit a gate waits on, when the subtask is one. */
+function newestToGate(subtask: DefinedSubtask, evidence: DoneEvidence): { readonly newest?: string } {
+  const newest = newestCommitOf(evidence)
+  return subtask.kind === 'gate' && newest ? { newest: newest.sha } : {}
+}
+
+/** The commit that holds all of a work: the tip of its branch, there or merged, else the newest that names it. */
+function newestCommitOf(evidence: DoneEvidence): Commit | undefined {
+  return evidence.tip ?? evidence.mergedTip ?? evidence.commits[0]
 }
 
 /** The later of two ISO times of one shape, which sort as texts. */
@@ -178,10 +201,8 @@ function owedSubtask(stage: Extract<WorkStage, { readonly kind: 'subtask' }>, ha
       : `${named}: the owner's review (Q${stage.q})`
   }
   if (kind === 'gate') {
-    const why = stage.unnamedTip
-      ? `; its branch's newest commit ${stage.unnamedTip.slice(0, SHORT_SHA_LENGTH)} does not name the work`
-      : ''
-    return `${named}: yarn ${gate ?? 'prepush'} passing on its newest commit, after subtask ${n - 1}${why}`
+    const newest = stage.newest ? ` ${stage.newest.slice(0, SHORT_SHA_LENGTH)}` : ''
+    return `${named}: yarn ${gate ?? 'prepush'} passing on its newest commit${newest}, after subtask ${n - 1}`
   }
   const agent = `a sub agent${model ? ` on ${model}` : ''} whose brief begins Work: ${handle}.subtask-${n}`
   return `${named}: ${agent}, and a commit that ends with Work: ${handle} and Subtask: ${n} (or yarn work event subtask-done when it commits nothing)`

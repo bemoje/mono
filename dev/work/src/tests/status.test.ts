@@ -89,7 +89,7 @@ describe(gatherStatus.name, () => {
   const repo = useTempRepo()
   const WORK = 'w-1-x'
   const TASK = 't-1-y'
-  const [REVIEWED, UNNAMED] = ['01'.repeat(20), 'ff'.repeat(20)]
+  const [REVIEWED, UNNAMED, TREE] = ['01'.repeat(20), 'ff'.repeat(20), 'aa'.repeat(20)]
   const SPEC = ['build, opus', 'review, opus', 'gate: yarn prepush']
     .map((kind, i) => {
       return `### Subtask ${i + 1}: S (${kind})`
@@ -122,13 +122,13 @@ describe(gatherStatus.name, () => {
   }
 
   it('should owe the gate again for a commit on the branch of a work that does not name it', () => {
-    const owed = owedWith(`${UNNAMED} refs/heads/${WORK}\n`)
+    const owed = owedWith(`${UNNAMED} ${TREE} refs/heads/${WORK}\n`)
     expect(owed).toContain('subtask 3 (gate)')
-    expect(owed).toContain('newest commit fffffff does not name the work')
+    expect(owed).toContain('newest commit fffffff')
   })
 
   it('should count a pass on the new tip of the branch', () => {
-    const [work] = gatheredWith(`${UNNAMED} refs/heads/${WORK}\n`, UNNAMED).works
+    const [work] = gatheredWith(`${UNNAMED} ${TREE} refs/heads/${WORK}\n`, UNNAMED).works
     expect(work?.stage.kind).toBe('ready-to-close')
     expect(work?.gatePasses).toHaveLength(1)
   })
@@ -138,7 +138,7 @@ describe(gatherStatus.name, () => {
   })
 
   it('should gate a task by the commits that name it, whatever branches there are', () => {
-    const [task] = gatheredWith(`${UNNAMED} refs/heads/${TASK}\n`, '03'.repeat(20)).tasks
+    const [task] = gatheredWith(`${UNNAMED} ${TREE} refs/heads/${TASK}\n`, '03'.repeat(20)).tasks
     expect(task?.closeRefusal).toBeUndefined()
   })
 })

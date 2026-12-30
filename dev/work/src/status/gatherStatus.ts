@@ -5,7 +5,7 @@
  * console shows.
  *
  * - The commits of a work or task are those whose message names it (`Work: <handle>`, `Task: <handle>`), on any branch.
- * - An open work with a branch of its handle is gated on that branch's tip, whatever the tip's message says.
+ * - A work is gated on the tip of the branch of its handle, or the tip it had when merged, whatever its message says.
  * - Which agents are running: ../agents/agentStatus.ts.
  * - Its last news is the newest of its events and of its commits.
  * - A work's definition is in its spec, its stage what it owes next (../works/workStage.ts).
@@ -15,6 +15,7 @@ import type { LastSignOfLife } from '../agents/agentStatus'
 import type { Law } from '../laws/lawBook'
 import type { RunGit } from '../git/runGit'
 import type { Paper } from '../works/papers'
+import type { BranchTip } from '../works/commits'
 import type { Commit } from '../works/commits'
 import type { DefinitionReading } from '../works/workDefinition'
 import type { GatePass } from '../works/gatePasses'
@@ -26,13 +27,15 @@ import type { WrittenEvent } from '../events/writtenEvent'
 import type { Work } from '../works/works'
 import type { WorkDefinition } from '../works/workDefinition'
 import type { WorkOrTask } from '../works/workOrTask'
+import type { StageEvidence } from '../works/workStage'
 import type { WorkStage } from '../works/workStage'
 import { agentStateAt } from '../agents/agentStatus'
 import { agentsOf } from '../agents/agentStatus'
 import { branchTipCommit } from '../works/commits'
+import { commitsByHandle } from '../works/commits'
+import { descendantsOf } from '../works/commits'
 import { filesOfCommits } from '../works/commits'
-import { hasDescendantAmong } from '../works/commits'
-import { headsOfPasses } from '../works/gatePasses'
+import { mergedTipOf } from '../works/commits'
 import { commitsWithNoSubtask } from '../works/commits'
 import { designAndPlanOf } from '../works/papers'
 import { doneTimes } from '../works/workStage'
@@ -41,12 +44,12 @@ import { paperPathsOf } from '../works/papers'
 import { paperCitationProblems } from '../laws/lawCitations'
 import fs from 'node:fs'
 import path from 'node:path'
-import { passOnNewestCommit } from '../works/gatePasses'
+import { lastPassOf } from '../works/gatePasses'
 import { workStage } from '../works/workStage'
 import { workSubtasks } from '../works/workSubtasks'
 import { readAllAgentActivity } from '../database/liveTable'
 import { readBranchTips } from '../works/commits'
-import { readCommitsByHandle } from '../works/commits'
+import { readCommits } from '../works/commits'
 import { readDefinition } from '../works/workDefinition'
 import { isHiddenPaper } from '../works/paperJudging'
 import { readPaperFile } from '../works/paperJudging'
@@ -58,7 +61,7 @@ type CommonStatus = {
   readonly agents: readonly AgentStatus[]
   /** The commits that name it, newest first; a work's with the subtask a `commit-placed` gives one. */
   readonly commits: readonly Commit[]
-  /** The gate passes of one of its commits, or of the tip of its branch (../works/gatePasses.ts). */
+  /** The gate passes of one of its commits, or of the tip of its branch, there or merged (../works/gatePasses.ts). */
   readonly gatePasses: readonly GatePass[]
   /** Its design, its plan and every file of its folder, newest first. */
   readonly papers: readonly Paper[]
@@ -103,9 +106,11 @@ export type StatusFacts = {
 type Gathering = {
   readonly mainCheckout: string
   readonly events: readonly WrittenEvent[]
+  /** Every commit since the oldest work or task was opened, newest first. */
+  readonly commits: readonly Commit[]
   readonly commitsByHandle: ReadonlyMap<string, readonly Commit[]>
-  /** The sha at the tip of the branch of each open work that has one. */
-  readonly tipsByHandle: ReadonlyMap<string, string>
+  /** The tip of the branch of each open work that has one. */
+  readonly tipsByHandle: ReadonlyMap<string, BranchTip>
   readonly lastSignOfLife: LastSignOfLife
   readonly run: RunGit
   /** Milliseconds since 1970. */
@@ -123,10 +128,12 @@ export function gatherStatus(
 ): StatusFacts {
   const now = how.now ?? Date.now()
   const week = shownWeek(mainCheckout, now)
+  const commits = readCommits(mainCheckout, [...week.works, ...week.tasks], how.run)
   const gathering: Gathering = {
     mainCheckout,
     events: week.events,
-    commitsByHandle: readCommitsByHandle(mainCheckout, [...week.works, ...week.tasks], how.run),
+    commits,
+    commitsByHandle: commitsByHandle(commits),
     tipsByHandle: readBranchTips(mainCheckout, openHandlesOf(week.works), how.run),
     lastSignOfLife: lastSignsOfLife(mainCheckout),
     run: how.run,
@@ -166,9 +173,8 @@ function gatherWorkStatus(work: Work, gathering: Gathering): WorkStatus {
   const reading = definitionOf(papers, work)
   const definition = reading && 'definition' in reading ? reading.definition : undefined
   const commits = withPlacedSubtasks(gathering.commitsByHandle.get(work.handle) ?? [], ownEvents)
-  const sha = gathering.tipsByHandle.get(work.handle)
-  const tip = sha === undefined ? undefined : branchTipCommit(sha, commits)
-  const evidence = { handle: work.handle, commits, events, ...(tip ? { tip } : {}) }
+  const tips = tipsOf(work, commits, gathering)
+  const evidence = { handle: work.handle, commits, events, ...tips }
   const agents = agentsOf(events, work.handle, gathering.lastSignOfLife)
   const runningRoles = agents.flatMap((agent) => {
     return agentStateAt(agent, gathering.now) === 'running' ? [agent.role] : []
@@ -178,7 +184,10 @@ function gatherWorkStatus(work: Work, gathering: Gathering): WorkStatus {
     : []
   const hasPlan = designAndPlanOf(pathsOf(papers)).plan !== undefined
   return {
-    ...commonStatus({ ownEvents, commits, tip, agents, papers, openedAt: work.openedAt }, events),
+    ...commonStatus(
+      { ownEvents, commits, tip: tips.tip ?? tips.mergedTip, agents, papers, openedAt: work.openedAt },
+      events
+    ),
     work,
     subtasks,
     // Only a work with a definition has subtasks for a commit to name
@@ -186,6 +195,21 @@ function gatherWorkStatus(work: Work, gathering: Gathering): WorkStatus {
     ...(definition ? { definition } : {}),
     stage: workStage({ ...evidence, isClosed: work.closed !== undefined, reading, hasPlan }),
   }
+}
+
+/** The commit at the tip of a work's branch, or, with no branch, the one that was when it was merged. */
+function tipsOf(
+  work: Work,
+  commits: readonly Commit[],
+  gathering: Gathering
+): Pick<StageEvidence, 'tip' | 'mergedTip'> {
+  const tip = gathering.tipsByHandle.get(work.handle)
+  if (tip) {
+    return { tip: branchTipCommit(tip, commits) }
+  }
+  const [newest] = commits
+  const mergedTip = newest && mergedTipOf(work.handle, newest, gathering.commits)
+  return mergedTip ? { mergedTip: branchTipCommit(mergedTip, commits) } : {}
 }
 
 /** A task with its agents, commits, gate passes and papers, and why it may not close yet. */
@@ -210,7 +234,7 @@ function commonStatus(
   own: {
     readonly ownEvents: readonly WrittenEvent[]
     readonly commits: readonly Commit[]
-    /** A work's: the commit at the tip of its branch. */
+    /** A work's: the commit at the tip of its branch, there or merged. */
     readonly tip?: Commit | undefined
     readonly agents: readonly AgentStatus[]
     readonly papers: readonly Paper[]
@@ -241,8 +265,8 @@ function commonStatus(
 }
 
 /**
- * Why an open task may not close as done now: an agent of it is running, or its newest commit has no pass of a gate on
- * it, just before it or on a later commit that holds it, since the task was opened; none when it may.
+ * Why an open task may not close as done now: an agent of it is running, or no gate passed, since the task was opened,
+ * on its newest commit or on a later one that holds it; none when it may.
  */
 function taskCloseRefusal(
   of: {
@@ -261,15 +285,11 @@ function taskCloseRefusal(
   }
   const [newest] = of.commits
   const asked = { gate: 'precommit', since: of.task.openedAt } as const
-  const isPassed =
-    !newest ||
-    passOnNewestCommit(of.commits, events, asked) !== undefined ||
-    hasDescendantAmong(headsOfPasses(events, asked), newest.sha, gathering)
-  if (isPassed) {
+  if (!newest || lastPassOf([newest, ...descendantsOf(newest.sha, gathering.commits)], events, asked)) {
     return undefined
   }
   const sha = newest.sha.slice(0, SHORT_SHA_LENGTH)
-  return `its newest commit ${sha} has no yarn precommit or yarn prepush that passed on it, just before it or on a later commit that holds it`
+  return `its newest commit ${sha} has no yarn precommit or yarn prepush that passed on it or on a later commit that holds it`
 }
 
 /** A work's definition: its spec's; none when it has no spec. */
