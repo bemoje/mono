@@ -58,6 +58,9 @@ function howWith(overrides: Partial<GateHow> = {}) {
     isAlive: () => {
       return true
     },
+    treeOf: () => {
+      return ''
+    },
     listen: vi.fn((onSignal) => {
       listeners.push(onSignal)
       return stopListening
@@ -189,6 +192,8 @@ describe(runGate.name, () => {
       await runGate('precommit', FLAGS, how)
       expect(readGateRuns(repo.path)).toMatchObject([{ endedAt: new Date(NOW).toISOString(), exitCode: 3 }])
     })
+
+    it.todo('should record the tree there is when a run passes or fails, and none when it is stopped')
 
     it('should record the end with no exit code when a signal ended the script', async () => {
       const { how } = howWith(endingWith({ signal: 'SIGKILL' }))

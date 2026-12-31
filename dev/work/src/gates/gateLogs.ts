@@ -150,7 +150,7 @@ export function newestRunningGate(
   return runs
     .filter((run) => {
       const isAsked = at.branch === undefined || run.branch === at.branch
-      return isAsked && isGateRunning(run, at.now, at.isAlive) && hasLog(mainCheckout, run)
+      return isAsked && isGateRunning(run, at.now, at.isAlive) && hasGateLog(mainCheckout, run)
     })
     .toSorted((one, other) => {
       return one.startedAt.localeCompare(other.startedAt)
@@ -167,7 +167,7 @@ export function newestFailedGate(
   return runs
     .filter((run) => {
       const isAsked = checkout === undefined || isSamePath(run.checkout, checkout)
-      return isAsked && isFailedGate(run) && hasLog(mainCheckout, run)
+      return isAsked && isFailedGate(run) && hasGateLog(mainCheckout, run)
     })
     .toSorted((one, other) => {
       return one.endedAt!.localeCompare(other.endedAt!)
@@ -175,6 +175,7 @@ export function newestFailedGate(
     .at(-1)
 }
 
-function hasLog(mainCheckout: string, run: GateRun): boolean {
+/** Whether the log of a run is there. */
+export function hasGateLog(mainCheckout: string, run: GateRun): boolean {
   return fs.existsSync(resolveWritable(mainCheckout, gateLogName(run)))
 }

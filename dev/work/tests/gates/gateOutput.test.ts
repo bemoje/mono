@@ -102,6 +102,9 @@ describe(gateOutputOf.name, () => {
       isAlive: () => {
         return true
       },
+      treeOf: () => {
+        return ''
+      },
       listen: () => {
         return () => {}
       },

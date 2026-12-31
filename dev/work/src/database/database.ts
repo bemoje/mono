@@ -57,7 +57,8 @@ const CREATE_TABLES = `
     pid INTEGER NOT NULL,
     started_at TEXT NOT NULL,
     ended_at TEXT,
-    exit_code INTEGER
+    exit_code INTEGER,
+    tree TEXT
   );
   CREATE TABLE IF NOT EXISTS waits (
     seq INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -102,9 +103,30 @@ export function withDatabase<T>(mainCheckout: string, work: (db: DatabaseSync) =
   try {
     db.exec(`PRAGMA busy_timeout = ${BUSY_TIMEOUT_MS}; PRAGMA journal_mode = WAL;`)
     db.exec(CREATE_TABLES)
+    addMissingColumns(db)
     return work(db)
   } finally {
     db.close()
+  }
+}
+
+// A table made before it got a column is not made anew by CREATE_TABLES. Asked
+// again under the write lock, as another may add it in between
+function addMissingColumns(db: DatabaseSync): void {
+  const hasTree = () => {
+    return db
+      .prepare('PRAGMA table_info(gate_runs)')
+      .all()
+      .some((column) => {
+        return column.name === 'tree'
+      })
+  }
+  if (!hasTree()) {
+    inWriteTransaction(db, () => {
+      if (!hasTree()) {
+        db.exec('ALTER TABLE gate_runs ADD COLUMN tree TEXT')
+      }
+    })
   }
 }
 

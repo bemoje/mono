@@ -153,6 +153,8 @@ describe('the gate_runs table', () => {
 
     it.todo('should keep the newest run that is over of each other checkout that is there')
 
+    it.todo('should add the tree column to a gate_runs table made without it')
+
     it('should keep each run running, of the same checkout as of another', () => {
       saveGateStartAndPrune(repo.path, startOf({ pid: 1, checkout: MAIN }), everyProcessAlive)
       saveGateStartAndPrune(repo.path, startOf({ pid: 2, checkout: MAIN }), everyProcessAlive)

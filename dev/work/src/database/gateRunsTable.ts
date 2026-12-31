@@ -12,7 +12,7 @@ import { isSamePath } from '../isSamePath'
 import { withDatabase } from './database'
 
 /** A run as it starts. */
-export type GateStart = Omit<GateRun, 'seq' | 'endedAt' | 'exitCode'>
+export type GateStart = Omit<GateRun, 'seq' | 'endedAt' | 'exitCode' | 'tree'>
 
 /**
  * Saves the start of a run and gives its number, in one transaction that first
@@ -69,16 +69,20 @@ function pruneRuns(db: DatabaseSync, start: GateStart, isAlive: IsAlive): GateRu
   return logLeft
 }
 
-/** Saves the end of the run `seq`: its exit code, none when a signal ended it. A run deleted since is left so. */
+/**
+ * Saves the end of the run `seq`: its exit code, none when a signal ended it, and the tree it ended on. A run deleted
+ * since is left so.
+ */
 export function saveGateEnd(
   mainCheckout: string,
   seq: number,
-  end: { readonly endedAt: string; readonly exitCode?: number }
+  end: Pick<GateRun, 'exitCode' | 'tree'> & { readonly endedAt: string }
 ): void {
   withDatabase(mainCheckout, (db) => {
-    db.prepare('UPDATE gate_runs SET ended_at = ?, exit_code = ? WHERE seq = ?').run(
+    db.prepare('UPDATE gate_runs SET ended_at = ?, exit_code = ?, tree = ? WHERE seq = ?').run(
       end.endedAt,
       end.exitCode ?? null,
+      end.tree ?? null,
       seq
     )
   })
@@ -112,5 +116,6 @@ function gateRunOfRow(row: Record<string, unknown>): GateRun {
     startedAt: String(row.started_at),
     ...(row.ended_at === null ? {} : { endedAt: String(row.ended_at) }),
     ...(row.exit_code === null ? {} : { exitCode: Number(row.exit_code) }),
+    ...(row.tree === null ? {} : { tree: String(row.tree) }),
   }
 }

@@ -22,6 +22,8 @@ export type GateRun = {
   readonly endedAt?: string
   /** None for an ended run: it ended by a signal. */
   readonly exitCode?: number
+  /** The tree of the checkout when the run passed or failed; none when git could not say it. */
+  readonly tree?: string
 }
 
 /** Whether the process of a pid is alive. */

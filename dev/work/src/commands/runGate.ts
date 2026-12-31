@@ -30,6 +30,7 @@ import { saveGateStartAndPrune } from '../database/gateRunsTable'
 import { stepLimitOf } from '../gates/stepLimit'
 import { toError } from '@bemoje/fn/toError'
 import { watchScript } from '../gates/watchScript'
+import { writeWorkingTree } from '../git/workingTree'
 
 /** What a script is started with besides its flags and its directory. */
 export type ScriptStart = {
@@ -50,6 +51,8 @@ export type GateHow = {
   /** Starts the script in `cwd`, its stdin closed. */
   readonly start: (script: string, flags: readonly string[], cwd: string, how: ScriptStart) => StartedScript
   readonly isAlive: IsAlive
+  /** The tree of a checkout as it is now. */
+  readonly treeOf: (checkout: string) => string
   readonly listen: ListenForStops
   /** Milliseconds since 1970. */
   readonly now: () => number
@@ -143,7 +146,7 @@ function recordStart(gate: Gate, where: GateWhere, how: GateHow): GateRecord {
     deleteLeftGateLogs(mainCheckout, { logLeft, kept }, { now: how.now(), warn: how.warn })
   })
   return {
-    saveEnd: saveEndOnce(gate, { mainCheckout, seq }, how),
+    saveEnd: saveEndOnce(gate, { mainCheckout, checkout, seq }, how),
     log: openGateLog(mainCheckout, start, how.warn),
   }
 }
@@ -151,19 +154,34 @@ function recordStart(gate: Gate, where: GateWhere, how: GateHow): GateRecord {
 // Gives how to save the end, once: an exit code, or none when it was stopped
 function saveEndOnce(
   gate: Gate,
-  saved: { readonly mainCheckout: string; readonly seq: number | undefined },
+  saved: { readonly mainCheckout: string; readonly checkout: string; readonly seq: number | undefined },
   how: GateHow
 ): SaveEnd {
-  const { mainCheckout, seq } = saved
+  const { mainCheckout, checkout, seq } = saved
   let isSaved = false
   return (end) => {
     if (seq === undefined || isSaved) {
       return
     }
     isSaved = true
+    // A stopped run asks git nothing: its process may be ended at once
+    const tree = end.exitCode === undefined ? undefined : treeOrWarned(gate, checkout, how)
     recordedOrWarned(gate, how, () => {
-      saveGateEnd(mainCheckout, seq, { endedAt: new Date(how.now()).toISOString(), ...end })
+      saveGateEnd(mainCheckout, seq, {
+        endedAt: new Date(how.now()).toISOString(),
+        ...end,
+        ...(tree ? { tree } : {}),
+      })
     })
+  }
+}
+
+function treeOrWarned(gate: Gate, checkout: string, how: GateHow): string | undefined {
+  try {
+    return how.treeOf(checkout)
+  } catch (error) {
+    how.warn(`The tree of the run of ${gate} is not known: ${toError(error).message}`)
+    return undefined
   }
 }
 
@@ -321,6 +339,9 @@ const REAL_HOW: GateHow = {
   run: runGit,
   start: startScript,
   isAlive: isProcessAlive,
+  treeOf: (checkout) => {
+    return writeWorkingTree(checkout)
+  },
   listen: listenForStops,
   now: Date.now,
   warn: (text) => {

@@ -4,6 +4,7 @@ import { waitForEvent } from '../../src/waits/waitForEvent'
 
 describe(waitForEvent.name, () => {
   it.todo('should return at once for a gate when none runs in the worktree, saying how the last one ended')
+  it.todo('should say the tree the last run ended on and how long ago it ended')
   it.todo('should return once the gate that runs ends, naming its log when it failed')
   it.todo('should say that a gate was stopped, or that how it ended is no longer recorded')
   it.todo('should return at once for an agent when none of the work runs, saying who reported')

@@ -5,24 +5,24 @@ import { DEV_NAME } from './waitTargets'
 import type { GateRun } from '../gates/gateRuns'
 import type { WaitTarget } from './waitTargets'
 import type { WrittenEvent } from '../events/writtenEvent'
+import { SHORT_SHA_LENGTH } from '../works/commits'
 import { agentStateAt } from '../agents/agentStatus'
 import { agentsOf } from '../agents/agentStatus'
 import { agentsOfNoWork } from '../agents/agentStatus'
 import { byGateEnd } from '../gates/gateRuns'
 import { findQuestion } from '../events/questions'
-import fs from 'node:fs'
+import { gateLogName } from '../gates/gateLogs'
+import { hasGateLog } from '../gates/gateLogs'
 import { isGateRunning } from '../gates/gateRuns'
 import { isSamePath } from '../isSamePath'
 import { lastSignAtOf } from '../agents/agentActivity'
-import { located } from '../works/workDirectories'
-import path from 'node:path'
+import { minutesToMs } from '@bemoje/date/minutesToMs'
 import { questionNumberOfName } from '../events/questions'
+import { secondsToMs } from '@bemoje/date/secondsToMs'
 import { waitTargetNamed } from './waitTargets'
 import { waitTargetText } from './waitTargets'
 import { worksOf } from '../works/works'
 import { worktreePathOf } from '../git/worktrees'
-
-const GATE_LOG_PATTERN = /^gate-.*\.log$/
 
 /** What a look at a wait is made of: what the hooks, the gates and the events recorded. */
 export type WaitSources = Clock & {
@@ -83,41 +83,25 @@ function endedGateText(
   }
   const { gate, exitCode } = last
   if (exitCode === undefined) {
-    return `yarn ${gate} was stopped in ${name}`
+    return `yarn ${gate} was stopped in ${name}${whenAndOnWhat(last, sources.now)}`
   }
   if (exitCode === 0) {
-    return `yarn ${gate} passed in ${name}`
+    return `yarn ${gate} passed in ${name}${whenAndOnWhat(last, sources.now)}`
   }
-  const log = name === DEV_NAME ? undefined : gateLogSince(name, Date.parse(last.startedAt), sources)
-  return `yarn ${gate} failed in ${name} with exit code ${exitCode}${log ? `; its log: ${log}` : ''}`
+  const log = hasGateLog(sources.mainCheckout, last) ? `; its log: ${gateLogName(last)}` : ''
+  return `yarn ${gate} failed in ${name} with exit code ${exitCode}${whenAndOnWhat(last, sources.now)}${log}`
 }
 
-// The newest gate log in the work's directory written since the run started
-function gateLogSince(handle: string, startedAtMs: number, sources: WaitSources): string | undefined {
-  const work = worksOf(sources.events).find((one) => {
-    return one.handle === handle
-  })
-  if (!work) {
-    return undefined
-  }
-  const { directory } = located(sources.mainCheckout, work)
-  const absolute = path.join(sources.mainCheckout, directory)
-  const names = fs.existsSync(absolute) ? fs.readdirSync(absolute) : []
-  const newest = names
-    .filter((file) => {
-      return GATE_LOG_PATTERN.test(file)
-    })
-    .map((file) => {
-      return { file, modified: fs.statSync(path.join(absolute, file)).mtimeMs }
-    })
-    .filter((log) => {
-      return log.modified >= startedAtMs
-    })
-    .toSorted((one, other) => {
-      return one.modified - other.modified
-    })
-    .at(-1)
-  return newest && `${directory}/${newest.file}`
+// What tells a run from an earlier one: the tree it ended on, and how long ago
+function whenAndOnWhat({ tree, startedAt, endedAt }: GateRun, now: number): string {
+  const on = tree ? ` on tree ${tree.slice(0, SHORT_SHA_LENGTH)}` : ''
+  const ago = agoText(now - Date.parse(endedAt ?? startedAt))
+  return `${on}, ${endedAt ? '' : 'started '}${ago}`
+}
+
+function agoText(ms: number): string {
+  const minutes = Math.floor(ms / minutesToMs(1))
+  return minutes > 0 ? `${minutes} min ago` : `${Math.max(0, Math.floor(ms / secondsToMs(1)))} s ago`
 }
 
 function lookAtAgents(target: WaitTarget, sources: WaitSources, watched: Watched): WaitLook {
