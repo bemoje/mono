@@ -10,6 +10,10 @@ import { made } from './helpers/describable'
 import { named } from './helpers/describable'
 import path from 'node:path'
 
+// The first case builds the TypeScript program of the workspace, which takes longer than a test may while every test of
+// the repo runs
+vitest.vi.setConfig({ testTimeout: 30_000 })
+
 RuleTester.afterAll = vitest.afterAll
 RuleTester.it = vitest.it
 RuleTester.itOnly = vitest.it.only

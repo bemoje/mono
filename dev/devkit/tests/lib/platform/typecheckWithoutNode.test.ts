@@ -49,7 +49,8 @@ function tiesOf(source: string, example: string): NodeTie[] | undefined {
 
 const USES_NODE = '/// <reference types="node" />\nexport const cwd = process.cwd()\n'
 
-describe(typecheckWithoutNode.name, () => {
+// Each call builds a TypeScript program, which takes longer than a test may while every test of the repo runs
+describe(typecheckWithoutNode.name, { timeout: 30_000 }, () => {
   it('should not tie a lib to node through an example it links to', () => {
     expect(tiesOf('export const a = 1\n', USES_NODE)).toEqual([])
   })
