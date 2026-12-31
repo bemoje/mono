@@ -47,6 +47,7 @@ import { openMatters } from '../events/openMatters'
 import { paperPathsOf } from '../works/papers'
 import { paperCitationProblems } from '../laws/lawCitations'
 import fs from 'node:fs'
+import { getOrCreate } from '@bemoje/object/getOrCreate'
 import path from 'node:path'
 import { lastPassOf } from '../works/gatePasses'
 import { lastSignAtOf } from '../agents/agentActivity'
@@ -54,8 +55,13 @@ import { workStage } from '../works/workStage'
 import { workSubtasks } from '../works/workSubtasks'
 import { readLastingWaits } from '../database/waitsTable'
 import { readWaitSources } from '../waits/readWaitSources'
-import { readBranchTips } from '../works/commits'
-import { readCommits } from '../works/commits'
+import { branchTipsQuery } from '../works/commits'
+import { commitsQuery } from '../works/commits'
+import type { GitQuery } from '../git/gitQuery'
+import type { ReadGit } from '../git/readGit'
+import type { ShownWeek } from '../works/shownWeek'
+import { answerOf } from '../git/gitQuery'
+import { awaitedAnswerOf } from '../git/gitQuery'
 import { readDefinition } from '../works/workDefinition'
 import { isHiddenPaper } from '../works/paperJudging'
 import { readPaperFile } from '../works/paperJudging'
@@ -126,7 +132,34 @@ export type StatusFacts = {
   readonly staleCitations: readonly string[]
 }
 
-// What gathering the status of each work or task needs
+/** What git says for the status: read by the caller, which waits for git in its own way. */
+export type StatusGit = {
+  /** Every commit since the oldest work or task was opened, newest first. */
+  readonly commits: readonly Commit[]
+  /** The tip of the branch of each open work that has one. */
+  readonly tipsByHandle: ReadonlyMap<string, BranchTip>
+  readonly repo?: string
+}
+
+// Of a work all but what its agents say: they move while nothing else does
+type WorkStanding = Omit<WorkStatus, 'agents' | 'subtasks'> & {
+  /** When each subtask of its definition was done, in its order. */
+  readonly done: readonly (string | undefined)[]
+}
+
+type TaskStanding = Omit<TaskStatus, 'agents' | 'closeRefusal'>
+
+/**
+ * The status but for the agents and the time: what stands until an event is written, a commit is made or a branch
+ * moves, a paper or the law book changes.
+ */
+export type StatusStanding = Omit<StatusFacts, 'madeAt' | 'works' | 'tasks' | 'lookups'> & {
+  readonly commits: readonly Commit[]
+  readonly works: readonly WorkStanding[]
+  readonly tasks: readonly TaskStanding[]
+}
+
+// What gathering what stands of each work or task needs
 type Gathering = {
   readonly mainCheckout: string
   readonly events: readonly WrittenEvent[]
@@ -137,11 +170,7 @@ type Gathering = {
   readonly commitsByHandle: ReadonlyMap<string, readonly Commit[]>
   // The tip of the branch of each open work that has one
   readonly tipsByHandle: ReadonlyMap<string, BranchTip>
-  readonly lastSignOfLife: LastSignOfLife
-  readonly steps: StepSources
   readonly run: RunGit
-  // Milliseconds since 1970
-  readonly now: number
 }
 
 /**
@@ -169,43 +198,143 @@ export function gatherStatus(
 ): StatusFacts {
   const now = how.now ?? Date.now()
   const week = shownWeek(mainCheckout, now)
-  const commits = readCommits(mainCheckout, [...week.works, ...week.tasks], how.run)
-  const clock = { now, isAlive: how.isAlive ?? isProcessAlive }
-  const steps = {
-    ...readWaitSources(mainCheckout, clock, week.events),
-    waits: readLastingWaits(mainCheckout, clock),
+  const asked = statusQueries(week)
+  const repo = answerOf(asked.repo, mainCheckout, how.run)
+  const git = {
+    commits: answerOf(asked.commits, mainCheckout, how.run),
+    tipsByHandle: answerOf(asked.tips, mainCheckout, how.run),
+    ...(repo ? { repo } : {}),
   }
+  const standing = gatherStanding(mainCheckout, week, { run: how.run, laws: how.laws, git })
+  return withAgentsNow(mainCheckout, standing, { now, ...(how.isAlive ? { isAlive: how.isAlive } : {}) })
+}
+
+// What the status asks git
+function statusQueries(week: ShownWeek) {
+  return {
+    commits: commitsQuery([...week.works, ...week.tasks]),
+    tips: branchTipsQuery(openHandlesOf(week.works)),
+    repo: REPO_QUERY,
+  }
+}
+
+/** What the status asks git, all of it at once, while the process does other things. */
+export async function readStatusGit(mainCheckout: string, week: ShownWeek, ask: ReadGit): Promise<StatusGit> {
+  const asked = statusQueries(week)
+  const [commits, tipsByHandle, repo] = await Promise.all([
+    awaitedAnswerOf(asked.commits, mainCheckout, ask),
+    awaitedAnswerOf(asked.tips, mainCheckout, ask),
+    awaitedAnswerOf(asked.repo, mainCheckout, ask),
+  ])
+  return { commits, tipsByHandle, ...(repo ? { repo } : {}) }
+}
+
+/** What stands of the status of the week, of what git said of it. */
+export function gatherStanding(
+  mainCheckout: string,
+  week: ShownWeek,
+  how: {
+    /** Asked only whether it ignores a paper outside the state directory. */
+    readonly run: RunGit
+    readonly laws: readonly Law[]
+    readonly git: StatusGit
+  }
+): StatusStanding {
+  const { commits, tipsByHandle, repo } = how.git
   const gathering: Gathering = {
     mainCheckout,
     events: week.events,
     open: openMatters(week.events, how.laws),
     commits,
     commitsByHandle: commitsByHandle(commits),
-    tipsByHandle: readBranchTips(mainCheckout, openHandlesOf(week.works), how.run),
-    lastSignOfLife: lastSignsOfLife(mainCheckout, steps.activity),
-    steps,
+    tipsByHandle,
     run: how.run,
-    now,
   }
   const works = week.works.map((work) => {
-    return gatherWorkStatus(work, gathering)
+    return gatherWorkStanding(work, gathering)
   })
-  const repo = githubRepoOf(mainCheckout, how.run)
   return {
-    madeAt: new Date(now).toISOString(),
     root: path.resolve(mainCheckout).replaceAll('\\', '/'),
     ...(repo ? { repo } : {}),
     laws: how.laws,
     events: week.events,
+    commits,
     works,
     tasks: week.tasks.map((task) => {
-      return gatherTaskStatus(task, gathering)
+      return gatherTaskStanding(task, gathering)
     }),
-    lookups: withRunningSteps(agentsOfNoWork(week.events, gathering.lastSignOfLife), steps),
     queued: waitingQueuedItems(week.events),
     specs: readWaitingSpecs(mainCheckout, how.run),
     staleCitations: staleCitationsOf(works, how.laws),
   }
+}
+
+/**
+ * The status as it is at the time asked for: what stands, with the agents as they are, each running one with its step,
+ * the subtasks they are at, and why a task may not close.
+ */
+export function withAgentsNow(
+  mainCheckout: string,
+  standing: StatusStanding,
+  how: {
+    /** Milliseconds since 1970. */
+    readonly now: number
+    readonly isAlive?: IsAlive
+  }
+): StatusFacts {
+  const { now } = how
+  const { events, commits, ...rest } = standing
+  const clock = { now, isAlive: how.isAlive ?? isProcessAlive }
+  const steps = {
+    ...readWaitSources(mainCheckout, clock, events),
+    waits: readLastingWaits(mainCheckout, clock),
+  }
+  const agentsNow = { events, commits, steps, now, lastSignOfLife: lastSignsOfLife(mainCheckout, steps.activity) }
+  return {
+    ...rest,
+    madeAt: new Date(now).toISOString(),
+    events,
+    works: standing.works.map((work) => {
+      return workStatusNow(work, agentsNow)
+    }),
+    tasks: standing.tasks.map((task) => {
+      return taskStatusNow(task, agentsNow)
+    }),
+    lookups: withRunningSteps(agentsOfNoWork(events, agentsNow.lastSignOfLife), steps),
+  }
+}
+
+// What the agents of a work or task are read from
+type AgentsNow = {
+  readonly events: readonly WrittenEvent[]
+  readonly commits: readonly Commit[]
+  readonly steps: StepSources
+  readonly lastSignOfLife: LastSignOfLife
+  // Milliseconds since 1970
+  readonly now: number
+}
+
+function agentsNowOf(handle: string, { events, lastSignOfLife, steps }: AgentsNow): AgentStatus[] {
+  return withRunningSteps(agentsOf(events, handle, lastSignOfLife), steps)
+}
+
+function workStatusNow(standing: WorkStanding, context: AgentsNow): WorkStatus {
+  const { done, ...work } = standing
+  const agents = agentsNowOf(work.work.handle, context)
+  const runningRoles = agents.flatMap((agent) => {
+    return agentStateAt(agent, context.now) === 'running' ? [agent.role] : []
+  })
+  const subtasks = work.definition
+    ? workSubtasks(work.definition, { done, commits: work.commits, runningRoles })
+    : []
+  return { ...work, agents, subtasks }
+}
+
+function taskStatusNow(standing: TaskStanding, context: AgentsNow): TaskStatus {
+  const { task, commits } = standing
+  const agents = agentsNowOf(task.handle, context)
+  const why = task.closed ? undefined : taskCloseRefusal({ task, agents, commits }, context)
+  return { ...standing, agents, ...(why === undefined ? {} : { closeRefusal: why }) }
 }
 
 function openHandlesOf(works: readonly Work[]): string[] {
@@ -214,8 +343,8 @@ function openHandlesOf(works: readonly Work[]): string[] {
   })
 }
 
-// A work with its agents, subtasks, commits, gate passes, papers and stage
-function gatherWorkStatus(work: Work, gathering: Gathering): WorkStatus {
+// A work with its commits, gate passes, papers and stage
+function gatherWorkStanding(work: Work, gathering: Gathering): WorkStanding {
   const { events, mainCheckout } = gathering
   const ownEvents = events.filter((event) => {
     return event.work === work.handle
@@ -227,13 +356,7 @@ function gatherWorkStatus(work: Work, gathering: Gathering): WorkStatus {
   const tips = tipsOf(work, commits, gathering)
   const mergedPullRequest = mergedPullRequestOf(work.handle, gathering.commits)
   const evidence = { handle: work.handle, commits, events, ...tips }
-  const agents = withRunningSteps(agentsOf(events, work.handle, gathering.lastSignOfLife), gathering.steps)
-  const runningRoles = agents.flatMap((agent) => {
-    return agentStateAt(agent, gathering.now) === 'running' ? [agent.role] : []
-  })
-  const subtasks = definition
-    ? workSubtasks(definition, { done: doneTimes(definition, evidence), commits, runningRoles })
-    : []
+  const done = definition ? doneTimes(definition, evidence) : []
   const hasPlan = designAndPlanOf(pathsOf(papers)).plan !== undefined
   const stage = workStage({ ...evidence, isClosed: work.closed !== undefined, reading, hasPlan })
   const isAtOwnerReview = stage.kind === 'subtask' && stage.subtask.kind === 'owner-review'
@@ -241,13 +364,13 @@ function gatherWorkStatus(work: Work, gathering: Gathering): WorkStatus {
   const isReviewWaiting = isAtOwnerReview && approvalOf(events, work.handle, 'review').kind !== 'refused'
   return {
     ...commonStatus(
-      { item: work, ownEvents, commits, tip: tips.tip ?? tips.mergedTip, agents, papers, isReviewWaiting },
+      { item: work, ownEvents, commits, tip: tips.tip ?? tips.mergedTip, papers, isReviewWaiting },
       gathering
     ),
     work,
-    subtasks,
+    done,
     // Only a work with a definition has subtasks for a commit to name
-    commitsWithNoSubtask: subtasks.length > 0 ? commitsWithNoSubtask(commits) : [],
+    commitsWithNoSubtask: definition ? commitsWithNoSubtask(commits) : [],
     ...(definition ? { definition } : {}),
     stage,
     ...(gathering.tipsByHandle.has(work.handle) ? { branch: work.handle } : {}),
@@ -271,26 +394,18 @@ function tipsOf(
   return mergedTip ? { mergedTip: branchTipCommit(mergedTip, commits) } : {}
 }
 
-// A task with its agents, commits, gate passes and papers, and why it may not
-// close yet
-function gatherTaskStatus(task: Task, gathering: Gathering): TaskStatus {
-  const { events } = gathering
-  const ownEvents = events.filter((event) => {
+// A task with its commits, gate passes and papers
+function gatherTaskStanding(task: Task, gathering: Gathering): TaskStanding {
+  const ownEvents = gathering.events.filter((event) => {
     return event.task === task.handle
   })
   const commits = gathering.commitsByHandle.get(task.handle) ?? []
-  const agents = withRunningSteps(agentsOf(events, task.handle, gathering.lastSignOfLife), gathering.steps)
   const papers = readPapers(gathering.mainCheckout, task, gathering.run)
-  const why = task.closed ? undefined : taskCloseRefusal({ task, agents, commits }, gathering)
-  return {
-    ...commonStatus({ item: task, ownEvents, commits, agents, papers }, gathering),
-    task,
-    ...(why === undefined ? {} : { closeRefusal: why }),
-  }
+  return { ...commonStatus({ item: task, ownEvents, commits, papers }, gathering), task }
 }
 
-// What a work and a task have alike in the status, of their own events,
-// commits, agents and papers
+// What a work and a task have alike in what stands, of their own events,
+// commits and papers
 function commonStatus(
   own: {
     readonly item: WorkOrTask
@@ -298,13 +413,12 @@ function commonStatus(
     readonly commits: readonly Commit[]
     // A work's: the commit at the tip of its branch, there or merged
     readonly tip?: Commit | undefined
-    readonly agents: readonly AgentStatus[]
     readonly papers: readonly Paper[]
     // A work's: it waits for its owner review
     readonly isReviewWaiting?: boolean
   },
   { events, open }: Gathering
-): CommonStatus {
+): Omit<CommonStatus, 'agents'> {
   const { item, commits, tip } = own
   // A branch with no commit of its own yet is at a commit of the branch it was
   // made from: its passes are not of the work
@@ -320,7 +434,6 @@ function commonStatus(
   ]
   return {
     ...standingOf(own, { events, open }),
-    agents: own.agents,
     commits,
     gatePasses: gatePassesOf(gated, events, item.openedAt),
     papers: own.papers,
@@ -368,9 +481,9 @@ function taskCloseRefusal(
     readonly agents: readonly AgentStatus[]
     readonly commits: readonly Commit[]
   },
-  gathering: Gathering
+  context: AgentsNow
 ): string | undefined {
-  const { events, now } = gathering
+  const { events, now } = context
   const hold = holdOf(events, of.task.handle)
   if (hold) {
     return onHoldWords(of.task.handle, hold.until)
@@ -383,7 +496,7 @@ function taskCloseRefusal(
   }
   const [newest] = of.commits
   const asked = { gate: 'precommit', since: of.task.openedAt } as const
-  if (!newest || lastPassOf([newest, ...descendantsOf(newest.sha, gathering.commits)], events, asked)) {
+  if (!newest || lastPassOf([newest, ...descendantsOf(newest.sha, context.commits)], events, asked)) {
     return undefined
   }
   const sha = newest.sha.slice(0, SHORT_SHA_LENGTH)
@@ -430,12 +543,19 @@ function readPapers(mainCheckout: string, item: WorkOrTask, run: RunGit): Paper[
 // Each agent's activity as last written: when, and its worktree while that
 // directory is there
 function lastSignsOfLife(mainCheckout: string, live: StepSources['activity']): LastSignOfLife {
+  // Many agents share a directory: each is looked for once
+  const thereByWorktree = new Map<string, boolean>()
+  const isThere = (worktree: string) => {
+    return getOrCreate(thereByWorktree, worktree, () => {
+      return fs.existsSync(path.join(mainCheckout, worktree))
+    })
+  }
   return (agent) => {
     const row = live[agent]
     if (!row) {
       return
     }
-    const isWorktreeThere = row.worktree !== '' && fs.existsSync(path.join(mainCheckout, row.worktree))
+    const isWorktreeThere = row.worktree !== '' && isThere(row.worktree)
     return {
       at: lastSignAtOf(row),
       ...(row.startedAt ? { startedAt: row.startedAt } : {}),
@@ -452,7 +572,7 @@ function newestTimestampOf(times: readonly [string, ...string[]]): string {
 }
 
 // The citations of a law that does not stand in the papers of the open works
-function staleCitationsOf(works: readonly WorkStatus[], laws: readonly Law[]): string[] {
+function staleCitationsOf(works: readonly Pick<WorkStatus, 'work' | 'papers'>[], laws: readonly Law[]): string[] {
   // Not a closed work's papers: they are history, cited what stood when they
   // were written, and nobody edits them
   const openPapers = works.flatMap((one) => {
@@ -467,11 +587,10 @@ function staleCitationsOf(works: readonly WorkStatus[], laws: readonly Law[]): s
 }
 
 // The repository on GitHub as the origin's address names it, `owner/name`
-function githubRepoOf(mainCheckout: string, run: RunGit): string | undefined {
-  try {
-    const url = run(['remote', 'get-url', 'origin'], mainCheckout).trim()
-    return /github\.com[:/]([^/\s]+\/[^/\s]+?)(?:\.git)?$/.exec(url)?.[1]
-  } catch {
-    return undefined
-  }
+const REPO_QUERY: GitQuery<string | undefined> = {
+  args: ['remote', 'get-url', 'origin'],
+  read: (url) => {
+    return /github\.com[:/]([^/\s]+\/[^/\s]+?)(?:\.git)?$/.exec(url.trim())?.[1]
+  },
+  none: undefined,
 }

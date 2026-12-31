@@ -5,7 +5,8 @@ import type { LastSignOfLife } from './agentStatus'
 import { countLines } from '../git/changedFiles'
 import { gitIn } from '../git/changedFiles'
 import { splitNul } from '../git/changedFiles'
-import { uncommittedFiles } from '../git/changedFiles'
+import { statusArgs } from '../git/changedFiles'
+import { uncommittedFilesOf } from '../git/changedFiles'
 import path from 'node:path'
 
 type ChangedFile = {
@@ -197,7 +198,7 @@ function changedFilesSince(
     readonly at: string
   }
 ): ChangedFile[] {
-  const { uncommitted, untracked } = uncommittedFiles(git, range.files)
+  const { uncommitted, untracked } = uncommittedFilesOf(git(statusArgs(range.files)))
   const { states, counts } = diffStates(git, range, untracked)
   const previousByPath = new Map(
     seen.previous.map((file) => {

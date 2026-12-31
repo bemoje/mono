@@ -5,7 +5,9 @@ import type { Hold } from '../works/holds'
 import type { IsAlive } from '../gates/gateRuns'
 import type { PullRequestDesk } from './pullRequestDesk'
 import type { ReferenceTargets } from './markdownHtml'
-import type { RunGit } from '../git/runGit'
+import type { ReadingHow } from './keptReads'
+import type { ShownWeek } from '../works/shownWeek'
+import type { Work } from '../works/works'
 import type { ShownGateRun } from '../gates/gateRuns'
 import type { SiteEventOf } from './siteTypes'
 import type { SiteFile } from './siteTypes'
@@ -23,9 +25,10 @@ import type { StatusFacts } from '../status/gatherStatus'
 import type { TaskStatus } from '../status/gatherStatus'
 import type { WorkStatus } from '../status/gatherStatus'
 import type { WrittenEvent } from '../events/writtenEvent'
-import { filesOfWorkOrTask } from '../works/workFiles'
+import { filesOfCommitsWithCounts } from '../works/workFiles'
+import { keptStatus } from './keptReads'
+import { keptWorktreeFiles } from './keptReads'
 import { findQuestion } from '../events/questions'
-import { gatherStatus } from '../status/gatherStatus'
 import { hasOwnerReview } from '../works/landing'
 import { isHoldDue } from '../works/holds'
 import { isProcessAlive } from '../gates/processAlive'
@@ -59,7 +62,7 @@ export type SiteHtml = {
 /** What the front page and the page of a work are made of, gathered once for an answer. */
 export type SiteSources = {
   readonly mainCheckout: string
-  readonly run: RunGit
+  readonly reading: ReadingHow
   /** Milliseconds since 1970. */
   readonly now: number
   readonly facts: StatusFacts
@@ -68,17 +71,18 @@ export type SiteSources = {
   readonly targets: ReferenceTargets
   readonly html: SiteHtml
   readonly gates: readonly ShownGateRun[]
-  readonly pullRequests?: PullRequestDesk
+  /** The files of the worktrees read for this answer, by the handle of the work. */
+  readonly worktreeFiles: ReadonlyMap<string, Promise<SiteFile[] | undefined>>
+  readonly pullRequests?: Pick<PullRequestDesk, 'of'>
 }
 
 /** How an answer is asked for. */
-export type SiteHow = {
-  readonly run: RunGit
+export type SiteHow = ReadingHow & {
   /** Milliseconds since 1970. */
   readonly now: number
   readonly isAlive?: IsAlive
   /** Without one, no pull request is shown but a merged one. */
-  readonly pullRequests?: PullRequestDesk
+  readonly pullRequests?: Pick<PullRequestDesk, 'of'>
 }
 
 /** A work or a task as both pages show it. */
@@ -95,12 +99,26 @@ export type SiteItemParts = {
 
 export type LeftOpenEvent = SiteEventOf<'deferred'> | SiteEventOf<'blocked'> | SiteEventOf<'found'>
 
-/** Gathers, once, what an answer is made of. */
-export function siteSourcesOf(mainCheckout: string, how: SiteHow): SiteSources {
-  const { run, now, pullRequests } = how
+/**
+ * Gathers, once, what an answer is made of. The worktrees of the works `isShown` takes are read while the status is
+ * gathered.
+ */
+export async function siteSourcesOf(
+  mainCheckout: string,
+  how: SiteHow,
+  isShown: (work: Work) => boolean
+): Promise<SiteSources> {
+  const { run, readGit, memory, now, pullRequests } = how
   const isAlive = how.isAlive ?? isProcessAlive
   const { laws } = readLawBook(mainCheckout)
-  const facts = gatherStatus(mainCheckout, { run, laws, now, isAlive })
+  const reading = { run, readGit, memory }
+  const worktreeFiles = new Map<string, Promise<SiteFile[] | undefined>>()
+  const onWeek = ({ works }: ShownWeek) => {
+    for (const work of works.filter(isShown)) {
+      worktreeFiles.set(work.handle, keptWorktreeFiles(mainCheckout, work, reading))
+    }
+  }
+  const facts = await keptStatus(mainCheckout, { ...reading, laws, now, isAlive, onWeek })
   const items = [
     ...facts.works.map(({ work }) => {
       return work
@@ -112,7 +130,7 @@ export function siteSourcesOf(mainCheckout: string, how: SiteHow): SiteSources {
   const targets = referenceTargetsOf({ events: facts.events, items, laws })
   return {
     mainCheckout,
-    run,
+    reading,
     now,
     facts,
     open: openMatters(facts.events, laws),
@@ -126,6 +144,7 @@ export function siteSourcesOf(mainCheckout: string, how: SiteHow): SiteSources {
       },
     },
     gates: shownGateRuns(readGateRuns(mainCheckout), { now, isAlive }),
+    worktreeFiles,
     ...(pullRequests ? { pullRequests } : {}),
   }
 }
@@ -446,15 +465,21 @@ function gatesOfWork(handle: string, sources: SiteSources): ShownGateRun[] {
   })
 }
 
+// Of an open work with its worktree from that, else from its commits
+async function filesOfStatus(status: WorkStatus | TaskStatus, sources: SiteSources): Promise<SiteFile[]> {
+  const { mainCheckout, reading } = sources
+  const inWorktree = await sources.worktreeFiles.get(itemOf(status).handle)
+  return inWorktree ?? filesOfCommitsWithCounts(status.commits, mainCheckout, reading.readGit)
+}
+
 /** A work or a task with its row, its running agents and its files. */
-export function siteItemOf(status: WorkStatus | TaskStatus, sources: SiteSources): SiteItemParts {
+export async function siteItemOf(status: WorkStatus | TaskStatus, sources: SiteSources): Promise<SiteItemParts> {
   const item = itemOf(status)
   const work = 'work' in status ? status : undefined
   const { running, gate } = runningAgentsOf(status.agents, {
     ...(work ? { subtasks: work.definition?.subtasks ?? [], gates: gatesOfWork(item.handle, sources) } : {}),
   })
-  const { mainCheckout, run } = sources
-  const files = filesOfWorkOrTask(mainCheckout, { item, commits: status.commits }, run)
+  const files = await filesOfStatus(status, sources)
   const pullRequest = work ? pullRequestOf(work, sources) : undefined
   const signs = status.agents.map((agent) => {
     return agent.lastSignAt

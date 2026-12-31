@@ -1,6 +1,7 @@
 import type { IncomingMessage } from 'node:http'
 import type { Plugin } from 'vite'
-import type { AskGh } from './pullRequestDesk'
+import type { PageDesk } from './pageDesk'
+import { pageDeskOf } from './pageDesk'
 import { pullRequestDeskOf } from './pullRequestDesk'
 import type { RunGit } from '../git/runGit'
 import type { ServerResponse } from 'node:http'
@@ -28,6 +29,8 @@ const REPO_ROOT = path.join(import.meta.dirname, '../../../..')
 // Vite empties and writes it, from the root of the repo
 const VITE_CACHE = 'dev/work/node_modules/.vite'
 const API_PREFIX = '/api/'
+// The reads that take long enough that others are not to wait for them
+const PAGE_ROUTES: ReadonlySet<string> = new Set(['/api/front', '/api/work', '/api/find'])
 // The stream that tells the page when what it shows has changed
 const CHANGES_ROUTE = `${API_PREFIX}changes`
 const OK = 200
@@ -100,14 +103,17 @@ const OWN_REPORTS: ReportSource = { checkout: REPO_ROOT, isMaking: true }
 // The part of the server that is the work's own: the guard in front of
 // everything, the API, and the token in the page
 function siteApiPlugin(
-  mainCheckout: string,
-  served: { port: number; token: string; run: RunGit; reports: ReportSource; askGh?: AskGh }
+  {
+    mainCheckout,
+    pullRequests,
+  }: { readonly mainCheckout: string; readonly pullRequests: ReturnType<typeof pullRequestDeskOf> },
+  served: { port: number; token: string; run: RunGit; reports: ReportSource; pages: PageDesk }
 ): Plugin {
   const hosts = localHosts(served.port)
   const reports = reportDeskOf(served.reports.checkout, { run: served.run, isMaking: served.reports.isMaking })
-  const pullRequests = pullRequestDeskOf(mainCheckout, served.askGh)
+  const { pages } = served
   const listen = changeListenerOf(mainCheckout, isProcessAlive, () => {
-    return `${reports.changeMark()} ${pullRequests.mark()}`
+    return `${reports.changeMark()} ${pullRequests.mark()} ${pages.mark()}`
   })
   const answer = async (request: IncomingMessage, response: ServerResponse, url: URL): Promise<void> => {
     if (url.pathname === CHANGES_ROUTE) {
@@ -115,6 +121,11 @@ function siteApiPlugin(
       return
     }
     try {
+      if (request.method === 'GET' && PAGE_ROUTES.has(url.pathname)) {
+        const answered = await pages.ask(url.pathname, url.searchParams)
+        sendJson(response, answered.status, answered.body)
+        return
+      }
       const body = await readJsonBody(request)
       const answered = await answerApiRequest(
         { method: request.method ?? 'GET', path: url.pathname, query: url.searchParams, body },
@@ -177,12 +188,12 @@ export async function startSiteServer(
     readonly run: RunGit
     readonly reports?: ReportSource
     readonly viteCache?: string
-    /** How GitHub is asked for pull requests; by default gh is run. */
-    readonly askGh?: AskGh
   }
 ): Promise<{ url: string; stop: () => Promise<void> }> {
   const token = randomBytes(TOKEN_BYTES).toString('hex')
   const nonce = randomBytes(NONCE_BYTES).toString('base64')
+  const pullRequests = pullRequestDeskOf(mainCheckout)
+  const pages = pageDeskOf(mainCheckout, pullRequests)
   const server = await createServer({
     configFile: false,
     root: SITE_DIRECTORY,
@@ -198,20 +209,23 @@ export async function startSiteServer(
     },
     plugins: [
       vue(),
-      siteApiPlugin(mainCheckout, {
-        port: how.port,
-        token,
-        run: how.run,
-        reports: how.reports ?? OWN_REPORTS,
-        ...(how.askGh ? { askGh: how.askGh } : {}),
-      }),
+      siteApiPlugin(
+        { mainCheckout, pullRequests },
+        { port: how.port, token, run: how.run, reports: how.reports ?? OWN_REPORTS, pages }
+      ),
     ],
   })
-  await server.listen()
+  try {
+    await server.listen()
+  } catch (error) {
+    await pages.close()
+    throw toError(error)
+  }
   return {
     url: `http://${LOOPBACK}:${how.port}/`,
     stop: async () => {
       await server.close()
+      await pages.close()
     },
   }
 }

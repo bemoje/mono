@@ -5,6 +5,10 @@ import { SITE_EVENT_TYPES } from './shellFacts'
 import { AlreadySettledError } from '../events/settlement'
 import type { SiteSettlementRefusal } from './siteTypes'
 import type { PullRequestDesk } from './pullRequestDesk'
+import type { PageMemory } from './pageMemory'
+import type { ReadGit } from '../git/readGit'
+import { NO_MEMORY } from './pageMemory'
+import { readGitBy } from '../git/readGit'
 import { frontFacts } from './frontFacts'
 import { gateLogOfRun } from './gateLogReading'
 import { isLeftOpen } from './siteParts'
@@ -81,7 +85,9 @@ type ApiContext = {
   // Whether a gate's process is alive; by default it is looked at
   readonly isAlive?: IsAlive
   readonly reports?: ReportDesk
-  readonly pullRequests?: PullRequestDesk
+  readonly pullRequests?: Pick<PullRequestDesk, 'of'>
+  readonly readGit: ReadGit
+  readonly memory: PageMemory
 }
 type Fields = Readonly<Record<string, unknown>>
 // A route is given a POST's body, or a GET's query, as its fields
@@ -516,8 +522,9 @@ function makeReports(body: Fields, context: ApiContext): unknown {
 
 // How the pages are asked for
 function pageHow(context: ApiContext) {
-  const { run, now, isAlive, pullRequests } = context
-  return { run, now, ...(isAlive ? { isAlive } : {}), ...(pullRequests ? { pullRequests } : {}) }
+  const { run, readGit, memory, now, isAlive, pullRequests } = context
+  const given = { ...(isAlive ? { isAlive } : {}), ...(pullRequests ? { pullRequests } : {}) }
+  return { run, readGit, memory, now, ...given }
 }
 
 // The number of a run of a gate. Throws when the query gives none
@@ -560,7 +567,7 @@ const ROUTES: Readonly<Record<string, Route>> = {
     return agentTextsAndHtml(context.mainCheckout, requiredText(query, 'id'), context)
   },
   'GET /api/find': (query, context) => {
-    return searchPapersAndChangedFiles(context.mainCheckout, requiredText(query, 'q'), context)
+    return searchPapersAndChangedFiles(context.mainCheckout, requiredText(query, 'q'), pageHow(context))
   },
   'GET /api/gate-log': (query, context) => {
     const point = typeof query.point === 'string' ? query.point : undefined
@@ -608,7 +615,11 @@ export async function answerApiRequest(
     /** Without one, every route of the reports is refused. */
     readonly reports?: ReportDesk
     /** Without one, a page shows no pull request but a merged one. */
-    readonly pullRequests?: PullRequestDesk
+    readonly pullRequests?: Pick<PullRequestDesk, 'of'>
+    /** How git is asked without waiting for it; by default the other is waited for. */
+    readonly readGit?: ReadGit
+    /** What the pages keep from one answer to the next; by default nothing. */
+    readonly memory?: PageMemory
   }
 ): Promise<ApiAnswer> {
   const route = ROUTES[`${request.method} ${request.path}`]
@@ -627,6 +638,8 @@ export async function answerApiRequest(
       ...(how.isAlive ? { isAlive: how.isAlive } : {}),
       ...(how.reports ? { reports: how.reports } : {}),
       ...(how.pullRequests ? { pullRequests: how.pullRequests } : {}),
+      readGit: how.readGit ?? readGitBy(how.run),
+      memory: how.memory ?? NO_MEMORY,
     })
     if (request.method === 'POST' && !request.path.startsWith(REPORTS_PATH)) {
       writeStatusAfterWrite(mainCheckout, how.run)

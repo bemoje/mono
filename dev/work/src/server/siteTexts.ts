@@ -6,12 +6,15 @@ import type { SiteFound } from './siteTypes'
 import type { SiteHit } from './siteTypes'
 import type { SitePaperText } from './siteTypes'
 import type { SiteText } from './siteTypes'
-import { filesInWorktreeOf } from '../works/workFiles'
 import { readAgentMessages } from '../database/agentMessagesTable'
 import { referenceTargetsOf } from './referenceTargets'
 import { markdownHtml } from './markdownHtml'
 import { commitsByHandle } from '../works/commits'
-import { readCommits } from '../works/commits'
+import { commitsQuery } from '../works/commits'
+import type { ReadingHow } from './keptReads'
+import { awaitedAnswerOf } from '../git/gitQuery'
+import { keptWorktreeFiles } from './keptReads'
+import { refsStamp } from './stamps'
 import { filesOfCommits } from '../works/commits'
 import { listedPapers } from './paperReading'
 import { paperHtml } from './markdownHtml'
@@ -122,17 +125,23 @@ function hitsInPaper(paper: ListedPaper, text: string, phrase: string): SiteHit[
 
 // The files each work and task changed, each once with it: of an open work from
 // its worktree, else from its commits
-function changedFilesOfWeek(mainCheckout: string, week: ShownWeek, run: RunGit): SiteHit[] {
+async function changedFilesOfWeek(mainCheckout: string, week: ShownWeek, how: ReadingHow): Promise<SiteHit[]> {
   const items = [...week.works, ...week.tasks]
-  const commits = commitsByHandle(readCommits(mainCheckout, items, run))
-  return items.flatMap((item) => {
-    const inWorktree = filesInWorktreeOf(mainCheckout, item, run)?.map((file) => {
-      return file.path
-    })
-    return (inWorktree ?? filesOfCommits(commits.get(item.handle) ?? [])).map((file) => {
-      return { path: file, ...ownerOfHit(item) }
-    })
+  const stamp = `${week.events.length} ${week.events.at(-1)?.id ?? ''}\n${refsStamp(mainCheckout)}`
+  const commits = await how.memory.recall('commits of the week', stamp, async () => {
+    return commitsByHandle(await awaitedAnswerOf(commitsQuery(items), mainCheckout, how.readGit))
   })
+  const ofItems = await Promise.all(
+    items.map(async (item) => {
+      const inWorktree = (await keptWorktreeFiles(mainCheckout, item, how))?.map((file) => {
+        return file.path
+      })
+      return (inWorktree ?? filesOfCommits(commits.get(item.handle) ?? [])).map((file) => {
+        return { path: file, ...ownerOfHit(item) }
+      })
+    })
+  )
+  return ofItems.flat()
 }
 
 /**
@@ -142,7 +151,11 @@ function changedFilesOfWeek(mainCheckout: string, week: ShownWeek, run: RunGit):
  * many papers are read, each by the rule the site serves it by, and so many hits
  * given, each line cut short.
  */
-export function searchPapersAndChangedFiles(mainCheckout: string, query: string, how: How): SiteFound {
+export async function searchPapersAndChangedFiles(
+  mainCheckout: string,
+  query: string,
+  how: ReadingHow & { readonly now: number }
+): Promise<SiteFound> {
   const phrase = checkedSearchPhrase(query)
   const week = shownWeek(mainCheckout, how.now)
   const listed = listedPapers(mainCheckout, [...week.works, ...week.tasks].reverse(), how.run)
@@ -154,7 +167,7 @@ export function searchPapersAndChangedFiles(mainCheckout: string, query: string,
       return { hits: hits.slice(0, SEARCH_HITS_MAX), more: true }
     }
   }
-  const files = changedFilesOfWeek(mainCheckout, week, how.run).filter((file) => {
+  const files = (await changedFilesOfWeek(mainCheckout, week, how)).filter((file) => {
     return file.path.toLowerCase().includes(phrase)
   })
   hits.push(...files)

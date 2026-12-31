@@ -11,13 +11,12 @@ import { readAllAgentActivity } from '../database/liveTable'
 import { signsOfLifeIn } from '../agents/agentActivity'
 import { stepDotOf } from '../agents/agentSteps'
 import type { WorkOrTask } from '../works/workOrTask'
-import fs from 'node:fs'
 import { isFileSystemError } from '../fileSystemError'
 import { isGateRunning } from '../gates/gateRuns'
 import { isProcessAlive } from '../gates/processAlive'
 import { paperPathsOf } from '../works/papers'
-import path from 'node:path'
 import { located } from '../works/workDirectories'
+import { fingerprint } from './stamps'
 import { tasksOf } from '../tasks/tasks'
 import { waitingSpecPaths } from '../works/waitingSpecs'
 import { worksOf } from '../works/works'
@@ -201,15 +200,4 @@ function paperPathsOfShown(mainCheckout: string, shown: readonly WorkOrTask[]): 
     }
     throw toError(error)
   }
-}
-
-// What the files of the main checkout look like now, as one text: another text
-// means something changed
-function fingerprint(mainCheckout: string, files: readonly string[]): string {
-  return files
-    .map((file) => {
-      const stats = fs.statSync(path.join(mainCheckout, file), { throwIfNoEntry: false })
-      return stats ? `${file}:${stats.mtimeMs}:${stats.size}` : `${file}:none`
-    })
-    .join('|')
 }

@@ -1,7 +1,6 @@
 import type { Commit } from './commits'
 import type { DiffedFile } from '../git/changedFiles'
-import type { GitInDirectory } from '../git/changedFiles'
-import type { RunGit } from '../git/runGit'
+import type { ReadGit } from '../git/readGit'
 import type { SiteFile } from '../server/siteTypes'
 import type { WorkOrTask } from './workOrTask'
 import { DEV_REF } from '../git/branches'
@@ -9,10 +8,11 @@ import { ORIGIN_DEV_REF } from '../git/branches'
 import { countLines } from '../git/changedFiles'
 import { diffedFilesOf } from '../git/changedFiles'
 import fs from 'node:fs'
-import { gitIn } from '../git/changedFiles'
+import { readingArgs } from '../git/changedFiles'
 import path from 'node:path'
 import { secretFileReason } from './paperJudging'
-import { uncommittedFiles } from '../git/changedFiles'
+import { statusArgs } from '../git/changedFiles'
+import { uncommittedFilesOf } from '../git/changedFiles'
 import { worktreePathOf } from '../git/worktrees'
 
 // The most commits or paths one call of git is given: its command line is
@@ -30,13 +30,16 @@ const changesOfCommit = new Map<string, readonly DiffedFile[]>()
  * What the worktree of a work differs in from the commit it has in common with dev, committed or not, and what git does
  * not track yet, by path. No file of secrets is among them.
  */
-export function filesOfWorktree(mainCheckout: string, handle: string, run: RunGit): SiteFile[] {
+export async function filesOfWorktree(mainCheckout: string, handle: string, ask: ReadGit): Promise<SiteFile[]> {
   const worktree = worktreePathOf(mainCheckout, handle)
-  const git = gitIn(worktree, run)
-  const base = forkPointOf(git)
-  const { uncommitted, untracked } = uncommittedFiles(git)
+  const git = (args: readonly string[]) => {
+    return ask(readingArgs(args), worktree)
+  }
+  const [base, status] = await Promise.all([forkPointOf(git), git(statusArgs())])
+  const { uncommitted, untracked } = uncommittedFilesOf(status)
+  const committed = diffedFilesOf(await git(['diff', ...DIFF_ARGS, base, 'HEAD', '--']))
   const files = new Map(
-    diffedFilesOf(git(['diff', ...DIFF_ARGS, base, 'HEAD', '--'])).map((diffed) => {
+    committed.map((diffed) => {
       return [diffed.path, workFileOf(diffed, true)]
     })
   )
@@ -50,7 +53,7 @@ export function filesOfWorktree(mainCheckout: string, handle: string, run: RunGi
   }
   for (let at = 0; at < edited.length; at += PATHS_PER_CALL) {
     const paths = edited.slice(at, at + PATHS_PER_CALL)
-    for (const diffed of diffedFilesOf(git(['diff', ...DIFF_ARGS, base, '--', ...paths]))) {
+    for (const diffed of diffedFilesOf(await git(['diff', ...DIFF_ARGS, base, '--', ...paths]))) {
       files.set(diffed.path, workFileOf(diffed, false))
     }
   }
@@ -71,12 +74,12 @@ function workFileOf({ path: file, letter, plus, minus }: DiffedFile, isCommitted
 
 // The commit the worktree has in common with dev and, when the origin has one,
 // its dev: one that merged the origin's dev has none of the files of others
-function forkPointOf(git: GitInDirectory): string {
+async function forkPointOf(git: (args: readonly string[]) => Promise<string>): Promise<string> {
   try {
-    return git(['merge-base', 'HEAD', DEV_REF, ORIGIN_DEV_REF]).trim()
+    return (await git(['merge-base', 'HEAD', DEV_REF, ORIGIN_DEV_REF])).trim()
   } catch {
     // No dev of the origin
-    return git(['merge-base', 'HEAD', DEV_REF]).trim()
+    return (await git(['merge-base', 'HEAD', DEV_REF])).trim()
   }
 }
 
@@ -86,7 +89,11 @@ function forkPointOf(git: GitInDirectory): string {
  *
  * @throws When git does not have a commit.
  */
-export function readCommitChanges(commits: readonly Commit[], mainCheckout: string, run: RunGit): void {
+export async function readCommitChanges(
+  commits: readonly Commit[],
+  mainCheckout: string,
+  ask: ReadGit
+): Promise<void> {
   const unread = commits.filter((commit) => {
     return !commit.merge && !changesOfCommit.has(commit.sha)
   })
@@ -95,7 +102,8 @@ export function readCommitChanges(commits: readonly Commit[], mainCheckout: stri
       return commit.sha
     })
     const args = ['log', '--no-walk=unsorted', ...DIFF_ARGS, `--format=%x01%H`, ...shas, '--']
-    for (const record of gitIn(mainCheckout, run)(args).split(COMMIT_MARK).slice(1)) {
+    const printed = await ask(readingArgs(args), mainCheckout)
+    for (const record of printed.split(COMMIT_MARK).slice(1)) {
       const [sha = ''] = record.split('\0')
       changesOfCommit.set(sha.trim(), diffedFilesOf(record))
     }
@@ -108,13 +116,13 @@ export function readCommitChanges(commits: readonly Commit[], mainCheckout: stri
  *
  * @throws When git does not have a commit.
  */
-export function filesOfCommitsWithCounts(
+export async function filesOfCommitsWithCounts(
   /** Newest first. */
   commits: readonly Commit[],
   mainCheckout: string,
-  run: RunGit
-): SiteFile[] {
-  readCommitChanges(commits, mainCheckout, run)
+  ask: ReadGit
+): Promise<SiteFile[]> {
+  await readCommitChanges(commits, mainCheckout, ask)
   const changes = new Map<string, DiffedFile[]>()
   for (const commit of commits.toReversed()) {
     for (const file of commit.merge ? [] : (changesOfCommit.get(commit.sha) ?? [])) {
@@ -126,28 +134,6 @@ export function filesOfCommitsWithCounts(
       return fileOfChanges(file, ofFile)
     })
   )
-}
-
-/** The files of a work or task: of an open work with its worktree, from that; else from its commits. */
-export function filesOfWorkOrTask(
-  mainCheckout: string,
-  of: { readonly item: WorkOrTask; readonly commits: readonly Commit[] },
-  run: RunGit
-): SiteFile[] {
-  return filesInWorktreeOf(mainCheckout, of.item, run) ?? filesOfCommitsWithCounts(of.commits, mainCheckout, run)
-}
-
-/** The files of the worktree of an open work; none for another, or when git cannot say. */
-export function filesInWorktreeOf(mainCheckout: string, item: WorkOrTask, run: RunGit): SiteFile[] | undefined {
-  if (!hasWorktreeToRead(mainCheckout, item)) {
-    return undefined
-  }
-  try {
-    return filesOfWorktree(mainCheckout, item.handle, run)
-  } catch {
-    // Its commits say what it did
-    return undefined
-  }
 }
 
 /** Whether the files of a work or task are those of its worktree: an open work whose worktree is there. */

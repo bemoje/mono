@@ -16,6 +16,8 @@ export type AskGh = (args: readonly string[], cwd: string) => Promise<string>
 export type PullRequestDesk = {
   /** What is known of it now, asked again when it was not for a while. */
   readonly of: (handle: string, now: number) => SitePullRequest | undefined
+  /** What is known of each work asked about, by its handle, with nothing asked. */
+  readonly known: () => Readonly<Record<string, SitePullRequest>>
   /** Another text once one of them has changed. */
   readonly mark: () => string
 }
@@ -48,6 +50,13 @@ export function pullRequestDeskOf(mainCheckout: string, ask: AskGh = askGh): Pul
         void askAbout(handle, entry)
       }
       return entry.pullRequest
+    },
+    known: () => {
+      return Object.fromEntries(
+        [...known].flatMap(([handle, { pullRequest }]) => {
+          return pullRequest ? [[handle, pullRequest] as const] : []
+        })
+      )
     },
     mark: () => {
       return String(changes)

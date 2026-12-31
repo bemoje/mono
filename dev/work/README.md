@@ -200,6 +200,8 @@ A stored report is stale when the tree is no longer the one it was made of, and 
 
 The server is that of the checkout it runs from: its tree, its reports and its devkit.
 
+`/api/front`, `/api/work` and `/api/find` are answered in a thread of their own, so the server answers others meanwhile, with git read while it goes on and the worktrees side by side. What the thread keeps from one answer to the next is made again when what it was made of has changed ([`keptReads.ts`](src/server/keptReads.ts)): the status but for the agents, at an event, a moved branch, a paper or the law book; the files of a worktree, at its head, its index, dev, or anything under it, which the thread watches on Windows and macOS (elsewhere they are read each time). The first read of a worktree may be done twice, as Windows reports the access times it touches as a change.
+
 ### Security
 
 The HTML of a text is Markdown with raw HTML off, in which only a link to the web is a link and no image is fetched. `/api/shell`, `/api/front`, `/api/work?name=`, `/api/laws`, `/api/things` and `/api/gate?run=` answer as [`siteTypes.ts`](src/server/siteTypes.ts) has it. What it records goes into Claude's context, so it listens on `127.0.0.1` only, checks the `Host` and `Origin` of a request and the run's token, lets the page load nothing but its own, serves only what the repository and git allow (never `.env`, `.git` or another work's or task's directory), and checks every write by its type. A report's name is one of the known ones, an asked report's input goes to devkit as arguments after `--` with no shell (a file only inside the repo, a tag query only if it can be read), and what a report holds is shown as text.

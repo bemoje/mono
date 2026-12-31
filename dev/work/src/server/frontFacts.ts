@@ -1,4 +1,5 @@
-import type { RunGit } from '../git/runGit'
+import type { ReadGit } from '../git/readGit'
+import { shaOfRef } from './stamps'
 import type { RowPlacing } from '../status/workRowOrder'
 import type { SiteFront } from './siteTypes'
 import type { SiteFrontAgent } from './siteTypes'
@@ -39,9 +40,14 @@ const SAID_SHOWN = 100
 type PlacedRow = RowPlacing & { readonly row: SiteWorkRow; readonly item?: SiteItemParts }
 
 /** Everything the front page shows of the main checkout, gathered now. */
-export function frontFacts(mainCheckout: string, how: SiteHow): SiteFront {
-  const sources = siteSourcesOf(mainCheckout, how)
-  const rows = [...itemRows(sources), ...queuedRows(sources), ...specRows(sources)].toSorted(compareWorkRows)
+export async function frontFacts(mainCheckout: string, how: SiteHow): Promise<SiteFront> {
+  // Read while the status is gathered
+  const notPushedRead = notPushedIn(mainCheckout, how)
+  const sources = await siteSourcesOf(mainCheckout, how, (work) => {
+    return !work.closed
+  })
+  const [ofItems, notPushed] = await Promise.all([itemRows(sources), notPushedRead])
+  const rows = [...ofItems, ...queuedRows(sources), ...specRows(sources)].toSorted(compareWorkRows)
   return {
     madeAt: sources.facts.madeAt,
     questions: openQuestions(sources),
@@ -49,7 +55,7 @@ export function frontFacts(mainCheckout: string, how: SiteHow): SiteFront {
       return row
     }),
     agents: frontAgents(rows, sources),
-    notPushed: notPushedIn(mainCheckout, sources.run),
+    notPushed,
     gates: sources.gates
       .filter(({ run }) => {
         return isOfMainCheckout(run, mainCheckout)
@@ -64,7 +70,7 @@ export function frontFacts(mainCheckout: string, how: SiteHow): SiteFront {
 }
 
 // The open works and tasks, and those closed today
-function itemRows(sources: SiteSources): PlacedRow[] {
+async function itemRows(sources: SiteSources): Promise<PlacedRow[]> {
   const shown = [...sources.facts.works, ...sources.facts.tasks].filter((status) => {
     const { closed } = itemOf(status)
     return !closed || isDoneToday(closed.at, sources.now)
@@ -73,19 +79,22 @@ function itemRows(sources: SiteSources): PlacedRow[] {
   const fromCommits = shown.filter((status) => {
     return !hasWorktreeToRead(sources.mainCheckout, itemOf(status))
   })
-  readCommitChanges(
+  await readCommitChanges(
     fromCommits.flatMap((status) => {
       return status.commits
     }),
     sources.mainCheckout,
-    sources.run
+    sources.reading.readGit
   )
-  return shown.map((status) => {
-    const item = siteItemOf(status, sources)
-    const { openedAt, closed, kind } = itemOf(status)
-    const group = closed ? 'done' : status.hold ? 'next' : 'running'
-    return { group, kind, since: closed?.at ?? openedAt, item, row: { ...item.row, group } }
-  })
+  // Each worktree is read while the others are
+  return Promise.all(
+    shown.map(async (status): Promise<PlacedRow> => {
+      const item = await siteItemOf(status, sources)
+      const { openedAt, closed, kind } = itemOf(status)
+      const group = closed ? 'done' : status.hold ? 'next' : 'running'
+      return { group, kind, since: closed?.at ?? openedAt, item, row: { ...item.row, group } }
+    })
+  )
 }
 
 // A row of what is no work or task yet: it is up next
@@ -166,18 +175,26 @@ function agentsOfItem({ status, row, running }: SiteItemParts, sources: SiteSour
   })
 }
 
-// Against the dev of the origin as last fetched
-function notPushedIn(mainCheckout: string, run: RunGit): SiteFront['notPushed'] {
+// Against the dev of the origin as last fetched; read again when one of the two
+// has moved
+function notPushedIn(mainCheckout: string, { memory, readGit }: SiteHow): Promise<SiteFront['notPushed']> {
+  const stamp = `${shaOfRef(mainCheckout, DEV_REF)} ${shaOfRef(mainCheckout, ORIGIN_DEV_REF)}`
+  return memory.recall('not pushed', stamp, () => {
+    return readNotPushed(mainCheckout, readGit)
+  })
+}
+
+async function readNotPushed(mainCheckout: string, ask: ReadGit): Promise<SiteFront['notPushed']> {
   const unknown = { head: '', count: 0, commits: [], isKnown: false }
   let head: string
   try {
-    head = run(['rev-parse', '--verify', DEV_REF], mainCheckout).trim()
+    head = (await ask(['rev-parse', '--verify', DEV_REF], mainCheckout)).trim()
   } catch {
     return unknown
   }
   try {
     const range = `${ORIGIN_DEV_REF}..${DEV_REF}`
-    const lines = run(['log', '--no-color', '--format=%H%x1f%s', range, '--'], mainCheckout)
+    const lines = (await ask(['log', '--no-color', '--format=%H%x1f%s', range, '--'], mainCheckout))
       .split(/\r?\n/)
       .filter(Boolean)
     const commits = lines.slice(0, COMMITS_SHOWN).map((line) => {

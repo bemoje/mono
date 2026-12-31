@@ -12,6 +12,8 @@ import type { SiteWorkPage } from './siteTypes'
 import type { TaskStatus } from '../status/gatherStatus'
 import type { WorkStatus } from '../status/gatherStatus'
 import type { Commit } from '../works/commits'
+import { awaitedAnswerOf } from '../git/gitQuery'
+import { refsStamp } from './stamps'
 import { SPEC_FILE_NAME } from '../works/workNames'
 import { shortNameOf } from '../works/workNames'
 import { agentStateAt } from '../agents/agentStatus'
@@ -43,21 +45,28 @@ const PAPER_KINDS = ['spec', 'plan', 'design', 'other'] as const
  * Everything that belongs to the work or task `name` names, by its short name or its handle, gathered now. One not of
  * this week is not found.
  */
-export function workFacts(mainCheckout: string, name: string, how: SiteHow): SiteWorkAnswer {
-  const sources = siteSourcesOf(mainCheckout, how)
-  const status = [...sources.facts.works, ...sources.facts.tasks].find((one) => {
-    const { handle } = itemOf(one)
+export async function workFacts(mainCheckout: string, name: string, how: SiteHow): Promise<SiteWorkAnswer> {
+  const isAsked = (handle: string) => {
     return handle === name || shortNameOf(handle) === name
+  }
+  const sources = await siteSourcesOf(mainCheckout, how, (work) => {
+    return isAsked(work.handle)
   })
-  return status ? { isFound: true, work: workPageOf(siteItemOf(status, sources), sources) } : { isFound: false }
+  const status = [...sources.facts.works, ...sources.facts.tasks].find((one) => {
+    return isAsked(itemOf(one).handle)
+  })
+  if (!status) {
+    return { isFound: false }
+  }
+  const parts = await siteItemOf(status, sources)
+  return { isFound: true, work: workPageOf(parts, await siteCommits(status, sources), sources) }
 }
 
-function workPageOf(parts: SiteItemParts, sources: SiteSources): SiteWorkPage {
+function workPageOf(parts: SiteItemParts, commits: readonly SiteCommit[], sources: SiteSources): SiteWorkPage {
   const { status, row, files } = parts
   const item = itemOf(status)
   const { events } = sources.facts
   const questions = questionsOfItem(item.handle, sources)
-  const commits = siteCommits(status, sources)
   const { subtasks, otherAgents } = subtasksAndAgents(parts, { questions, commits }, sources)
   const origin = originOf(events, item.handle)
   const cameFrom = origin === undefined ? undefined : linkOfOrigin(origin, sources)
@@ -112,10 +121,11 @@ function questionsOfItem(handle: string, sources: SiteSources): SiteQuestion[] {
 }
 
 // Its commits, newest first, each with its address once the origin has it
-function siteCommits(status: WorkStatus | TaskStatus, sources: SiteSources): SiteCommit[] {
+async function siteCommits(status: WorkStatus | TaskStatus, sources: SiteSources): Promise<SiteCommit[]> {
   const { repo } = sources.facts
-  const { openedAt } = itemOf(status)
-  const onOrigin = repo && status.commits.length > 0 ? shasOnOrigin(openedAt, sources) : new Set<string>()
+  const { handle, openedAt } = itemOf(status)
+  const onOrigin =
+    repo && status.commits.length > 0 ? await shasOnOrigin({ handle, openedAt }, sources) : new Set<string>()
   return status.commits.map((commit) => {
     return siteCommitOf(commit, onOrigin.has(commit.sha) ? repo : undefined)
   })
@@ -125,14 +135,20 @@ function siteCommitOf({ sha, subject, at }: Commit, repo: string | undefined): S
   return { sha, subject, at, ...(repo ? { url: `https://github.com/${repo}/commit/${sha}` } : {}) }
 }
 
-// The commits since `openedAt` that a branch of the origin has
-function shasOnOrigin(openedAt: string, sources: SiteSources): Set<string> {
-  try {
+// The commits since it was opened that a branch of the origin has; read again
+// when a branch has moved
+function shasOnOrigin(
+  { handle, openedAt }: { readonly handle: string; readonly openedAt: string },
+  { mainCheckout, reading }: SiteSources
+): Promise<Set<string>> {
+  return reading.memory.recall(`origin ${handle}`, refsStamp(mainCheckout), async () => {
     const args = ['log', '--remotes=origin', '--format=%H', `--since=${openedAt}`, '--']
-    return new Set(sources.run(args, sources.mainCheckout).split(/\r?\n/).filter(Boolean))
-  } catch {
-    return new Set()
-  }
+    const none = new Set<string>()
+    const read = (printed: string) => {
+      return new Set(printed.split(/\r?\n/).filter(Boolean))
+    }
+    return awaitedAnswerOf({ args, read, none }, mainCheckout, reading.readGit)
+  })
 }
 
 function specOfWork({ work, papers }: WorkStatus, sources: SiteSources): SiteWorkPage['spec'] {

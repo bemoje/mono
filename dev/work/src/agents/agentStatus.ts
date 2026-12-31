@@ -121,42 +121,59 @@ function agentsJoined(
   lastSignOfLife: LastSignOfLife,
   isAsked: (join: Join) => boolean
 ): AgentStatus[] {
-  return events.flatMap((event) => {
-    if (event.type !== 'agent-joined' || !event.agent || !isAsked(event)) {
-      return []
-    }
+  const joins = events.filter((event): event is Join => {
+    return event.type === 'agent-joined' && Boolean(event.agent) && isAsked(event as Join)
+  })
+  if (joins.length === 0) {
+    return []
+  }
+  // Read once for all of them: the events are many
+  const reports = lastReportOfAgents(events)
+  const startsAnew = lastStartAnewOfSessions(events)
+  return joins.map((join) => {
+    // It has one: it was filtered by that
+    const agent = join.agent!
     // Anywhere in the events: a foreground agent's join is recorded after its
     // report, as the hook after the call runs later than the one at its stop
-    const report = events.findLast((other) => {
-      return other.type === 'agent-reported' && other.agent === event.agent
-    })
-    const live = lastSignOfLife(event.agent)
-    const sessionStartedAt = lastStartAnewOf(events, event.session)
-    return [
-      {
-        id: event.agent,
-        role: event.role,
-        ...(event.what ? { what: event.what } : {}),
-        ...(event.model ? { model: event.model } : {}),
-        joinedAt: event.at,
-        lastSignAt: live?.at ?? event.at,
-        ...(live?.worktree ? { worktree: live.worktree } : {}),
-        ...(live?.startedAt ? { startedAt: live.startedAt } : {}),
-        ...(report?.type === 'agent-reported' ? { reportedAt: report.at, did: report.did } : {}),
-        ...(sessionStartedAt ? { sessionStartedAt } : {}),
-      },
-    ]
+    const report = reports.get(agent)
+    const live = lastSignOfLife(agent)
+    const sessionStartedAt = join.session === undefined ? undefined : startsAnew.get(join.session)
+    return {
+      id: agent,
+      role: join.role,
+      ...(join.what ? { what: join.what } : {}),
+      ...(join.model ? { model: join.model } : {}),
+      joinedAt: join.at,
+      lastSignAt: live?.at ?? join.at,
+      ...(live?.worktree ? { worktree: live.worktree } : {}),
+      ...(live?.startedAt ? { startedAt: live.startedAt } : {}),
+      ...(report ? { reportedAt: report.at, did: report.did } : {}),
+      ...(sessionStartedAt ? { sessionStartedAt } : {}),
+    }
   })
 }
 
-// None for a join that names no session
-function lastStartAnewOf(events: readonly WrittenEvent[], session: string | undefined): string | undefined {
-  if (session === undefined) {
-    return undefined
+type Report = Extract<WrittenEvent, { readonly type: 'agent-reported' }>
+
+function lastReportOfAgents(events: readonly WrittenEvent[]): Map<string, Report> {
+  const reports = new Map<string, Report>()
+  for (const event of events) {
+    if (event.type === 'agent-reported' && event.agent) {
+      reports.set(event.agent, event)
+    }
   }
-  return events.findLast((event) => {
-    return event.type === 'session-started' && event.session === session && STARTS_ANEW.has(event.how)
-  })?.at
+  return reports
+}
+
+// When each session last started anew
+function lastStartAnewOfSessions(events: readonly WrittenEvent[]): Map<string, string> {
+  const starts = new Map<string, string>()
+  for (const event of events) {
+    if (event.type === 'session-started' && STARTS_ANEW.has(event.how) && event.session !== undefined) {
+      starts.set(event.session, event.at)
+    }
+  }
+  return starts
 }
 
 // No agent has any activity written: only the events say what each did

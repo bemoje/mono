@@ -20,13 +20,20 @@ export type DiffedFile = {
   readonly minus: number
 }
 
-/**
- * Git in `directory`, its paths unquoted, and a path given to it taken as it is, never as a pattern. It takes no lock it
- * can do without, so that it never stops a git command that works in that directory.
- */
+// Before the command of each call that reads a checkout: paths unquoted, a path
+// given to git taken as it is and never as a pattern, and no lock it can do
+// without, so that it never stops a git command that works there
+const READING_ARGS = ['--no-optional-locks', '-c', 'core.quotepath=false', '--literal-pathspecs'] as const
+
+/** The arguments of git that read a checkout by the command `args`. */
+export function readingArgs(args: readonly string[]): string[] {
+  return [...READING_ARGS, ...args]
+}
+
+/** Git in `directory`, reading it. */
 export function gitIn(directory: string, run: RunGit): GitInDirectory {
   return (args) => {
-    return run(['--no-optional-locks', '-c', 'core.quotepath=false', '--literal-pathspecs', ...args], directory)
+    return run(readingArgs(args), directory)
   }
 }
 
@@ -60,24 +67,16 @@ export function diffedFilesOf(output: string): DiffedFile[] {
   })
 }
 
-/**
- * The files `git status` lists, of the paths of `files` when given: those not committed, and of them the ones git does
- * not track yet.
- */
-export function uncommittedFiles(
-  git: GitInDirectory,
-  files?: readonly string[]
-): { uncommitted: Set<string>; untracked: string[] } {
+/** The command of `git status` that lists what is not committed, of the paths of `files` when given. */
+export function statusArgs(files?: readonly string[]): string[] {
+  const args = ['status', '--porcelain=v1', '-z', '--untracked-files=all', '--no-renames']
+  return files ? [...args, '--', ...files] : args
+}
+
+/** In what that printed: the files not committed, and of them the ones git does not track yet. */
+export function uncommittedFilesOf(status: string): { uncommitted: Set<string>; untracked: string[] } {
   const uncommitted = new Set<string>()
   const untracked: string[] = []
-  const status = git([
-    'status',
-    '--porcelain=v1',
-    '-z',
-    '--untracked-files=all',
-    '--no-renames',
-    ...(files ? ['--', ...files] : []),
-  ])
   for (const entry of splitNul(status)) {
     const file = entry.slice(STATUS_PREFIX_LENGTH)
     uncommitted.add(file)
