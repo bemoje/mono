@@ -35,9 +35,10 @@ export const cli = new Command('bfind')
 
   // The search: also what bfind does without a command, which the name is from
   // before
-  .addCommand('f | files', (cmd) => {
+  .addCommand('s | search', (cmd) => {
     return (
       addSearchOptions(cmd)
+        .addAliases('f', 'files')
         .setHidden()
         .setSummary(
           'Search files, in a prompt that searches as you type: the options fill in what it starts with.'
@@ -150,7 +151,7 @@ export const cli = new Command('bfind')
       })
   )
 
-  .setDefaultCommand('files')
+  .setDefaultCommand('search')
 
 // As a search takes them, as +docs. None also for a config that cannot be
 // read: the search says why, and `bfind config` can still mend it
