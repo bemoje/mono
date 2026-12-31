@@ -10,6 +10,8 @@ import upath from 'upath'
 // Told of a directory that is left out for an error.
 type OnUnresolvable = (dirpath: string, error: Error) => void
 
+type Failure = [dirpath: string, error: Error]
+
 /**
  * The directories that the globs match, without those inside another of them, sorted: as roots to walk, which then
  * find each file once. Each is the path as written on disk, with forward slashes: `c:/x`, `C:\x\` and `C:/X` are one
@@ -61,16 +63,8 @@ function tellingOnce(onUnresolvable: OnUnresolvable): OnUnresolvable {
 // What the globs match. Tells of what cannot be listed or looked at for it:
 // glob says nothing of that.
 function matchDirpaths(globs: readonly string[], onUnresolvable: OnUnresolvable): string[] {
-  const failures: [dirpath: string, error: Error][] = []
-  const noting = <T>(dirpath: string, call: () => T): T => {
-    try {
-      return call()
-    } catch (error) {
-      const failure = toError(error)
-      failures.push([upath.resolve(dirpath), failure])
-      throw failure
-    }
-  }
+  const failures: Failure[] = []
+  const linkFailures: Failure[] = []
   const matches = globSync(
     globs.map((glob) => {
       return `${glob}/`
@@ -80,13 +74,20 @@ function matchDirpaths(globs: readonly string[], onUnresolvable: OnUnresolvable)
       windowsPathsNoEscape: process.platform === 'win32',
       fs: {
         lstatSync: (dirpath) => {
-          return noting(dirpath, () => {
+          return noting(failures, dirpath, () => {
             return fs.lstatSync(dirpath)
           })
         },
         readdirSync: (dirpath, options) => {
-          return noting(dirpath, () => {
+          return noting(failures, dirpath, () => {
             return fs.readdirSync(dirpath, options)
+          })
+        },
+        // glob follows a link to see whether it leads to a directory,
+        // and leaves it out when that fails
+        realpathSync: (linkpath) => {
+          return noting(linkFailures, linkpath, () => {
+            return fs.realpathSync.native(linkpath)
           })
         },
       },
@@ -101,7 +102,21 @@ function matchDirpaths(globs: readonly string[], onUnresolvable: OnUnresolvable)
       throw failure
     }
   }
+  for (const [linkpath, failure] of linkFailures) {
+    tellLeftOut(linkpath, failure, onUnresolvable)
+  }
   return matches
+}
+
+// Keeps a failure of a call that glob makes, which glob itself tells no one of.
+function noting<T>(failures: Failure[], dirpath: string, call: () => T): T {
+  try {
+    return call()
+  } catch (error) {
+    const failure = toError(error)
+    failures.push([upath.resolve(dirpath), failure])
+    throw failure
+  }
 }
 
 // The directory as written on disk, or none where there is no directory to
@@ -111,13 +126,18 @@ function resolveDirpath(dirpath: string, onUnresolvable: OnUnresolvable): string
     const resolved = fs.realpathSync.native(dirpath)
     return fs.statSync(resolved).isDirectory() ? [upath.toUnix(resolved)] : []
   } catch (error) {
-    const failure = toError(error)
-    if (!isDeadPathError(failure) && !isUnreadableError(failure)) {
-      throw failure
-    }
-    onUnresolvable(upath.resolve(dirpath), failure)
+    tellLeftOut(upath.resolve(dirpath), toError(error), onUnresolvable)
     return []
   }
+}
+
+// Tells of a directory left out because it leads nowhere or cannot be read,
+// and throws any other failure.
+function tellLeftOut(dirpath: string, failure: Error, onUnresolvable: OnUnresolvable): void {
+  if (!isDeadPathError(failure) && !isUnreadableError(failure)) {
+    throw failure
+  }
+  onUnresolvable(dirpath, failure)
 }
 
 // Tells why a directory that is named without wildcards and not matched fails:
