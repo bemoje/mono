@@ -5,6 +5,7 @@ import type { RepoText } from '../lib/cleanup/RepoText'
 import type { RunContext } from '@bemoje/cli/RunContext'
 import type { RunContextOf } from '@bemoje/cli/RunContextOf'
 import { Workspace } from '../repo/workspaces/Workspace'
+import { clearDoneWorks } from '../lib/cleanup/clearDoneWorks'
 import { deleteEmptyWorkspaceFiles } from '../lib/cleanup/deleteEmptyWorkspaceFiles'
 import { findWindowsWordForDirectory } from '../lib/cleanup/findWindowsWordForDirectory'
 import { getUntestedTypes } from '../lib/cleanup/getUntestedTypes'
@@ -21,7 +22,7 @@ const TYPES_LIB = `${repo.kinds.lib}/types`
 
 /**
  * Runs repo cleanup and quick fixes, in this order: deletes the empty files of the workspaces, removes the directories that
- * removed worktrees left behind, replaces the em dash with a
+ * removed worktrees left behind, clears the done works, replaces the em dash with a
  * hyphen in the files of the repo, and writes the index files of the libs, so that an index never exports a file that
  * was deleted before it. It names each file it changes.
  *
@@ -32,13 +33,15 @@ export async function cleanupAction({ logger }: RunContextOf<DevkitCommands['cle
   await deleteEmptyWorkspaceFiles((file) => {
     logger.log(file, '(deleted)')
   })
-  await removeLeftoverWorktreeDirectories(({ path, error }: Removal) => {
+  const logRemoval = ({ path, error }: Removal): void => {
     if (error === undefined) {
       logger.log(path, '(deleted)')
     } else {
       logger.log(path, '(not deleted)', error)
     }
-  })
+  }
+  await removeLeftoverWorktreeDirectories(logRemoval)
+  await clearDoneWorks(logRemoval)
   const files = await readRepoTexts()
   await replaceEmDashesInRepoFiles({
     files,
