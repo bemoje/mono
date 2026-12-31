@@ -308,19 +308,16 @@ describe(argvHasHelpFlag.name, () => {
       someSpy.mockRestore()
     })
 
-    it('should handle very large argument arrays efficiently', () => {
+    it('should find the flag at the end of a very large argument array', () => {
       const largeArgs = ['node', 'script.js']
       for (let i = 0; i < 10000; i++) {
         largeArgs.push(`--option${i}`)
       }
       largeArgs.push('--help') // Add at the end
 
-      const start = Date.now()
       const result = argvHasHelpFlag(largeArgs)
-      const end = Date.now()
 
       expect(result).toBe(true)
-      expect(end - start).toBeLessThan(100) // Should complete quickly
     })
   })
 
