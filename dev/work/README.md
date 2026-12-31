@@ -33,6 +33,7 @@ Names tie each commit, sub agent and paper to what it was for.
 
 ## Commands
 
+- `open --from <event or work>`, with either form of `open`, records what the work came from: a work or a task by any of its names, `Q<n>`, or the id of an event. A name that fits nothing or several things stops it before a number is taken; a queued item is tied by `start --as` instead. What a work led to follows from it.
 - `spec --title "..."` writes a new spec, `.work/specs/<slug>.md`, with the lines of its subtasks to fill in, and prints its path.
 - `open --spec <file>` opens a work from a spec whose subtasks are a [definition](#its-definition): the spec moves into the work's directory as `spec.md`. `open --title "..." --text "..." --model <model>` opens one whose spec is those lines, with one build. Either makes the worktree on a branch of its own from the local `dev`, installs there and prints the names; when the worktree cannot be made, no work is opened.
 - `subtask <work> --add "<title> (<kind>, <model>)"` adds a subtask to an open work, after the ones there, and writes it into its `spec.md`.
@@ -74,7 +75,7 @@ Nobody sleeps to wait for something the work app knows: `yarn work wait <what> <
 
 ## Steps
 
-A step of a sub agent is one tool call, or the time between two. The hooks around its tool calls keep the step that runs now, and only that one: the tool with a short form of its input (a file, a description or what it waits for, never a command) or that it thinks, and since when. Of calls that run at the same time the one started last is shown.
+A step of a sub agent is one tool call, or the time between two. The hooks around its tool calls keep the step that runs now, and the two tool calls that were the step before it. Of each: the tool with a short form of its input (a file, a description or what it waits for, never a command) or that it thinks, and since when. Of calls that run at the same time the one started last is shown.
 
 A step that runs longer than 10 minutes has a yellow dot, longer than 20 a red one (`workSteps` of [`repo.config.ts`](/repo.config.ts)). A step that runs `yarn work wait` for what has happened is yellow at once. The dot is computed when it is read and kept nowhere. Each running agent's step, its age, its dot and what it waits for are in the status, as of when that was written (`yarn work views`), and in `/api/site`.
 
@@ -89,7 +90,7 @@ git clone https://github.com/bemoje/mono-work.git .work
 cp .work/work.backup.db .work/work.db
 ```
 
-- `.work/work.db`, SQLite: the events, never changed; the runs of the gates going on, the newest ended of each other checkout and the failed ones whose log is kept, a gate's start clearing those ended in its own; the [waits](#waiting) that last; of each sub agent what it does and the [step](#steps) it is at.
+- `.work/work.db`, SQLite: the events, never changed; the runs of the gates going on, the newest ended of each other checkout and the failed ones whose log is kept, a gate's start clearing those ended in its own; the [waits](#waiting) that last; of each sub agent what it does, the [step](#steps) it is at, its brief, report and what the lead told it, deleted a week after its last sign.
 - `.work/status.md`: what a session gets at its start, made from the events (`yarn work views`).
 - `.work/specs/`: specs not yet opened.
 - `.work/gates/`: the logs of the gates going on and of failed ones, made when first needed and ignored by the repo of `.work/`.
@@ -101,7 +102,7 @@ Their types and fields are one table, and every write is checked by it.
 
 - Sessions and sub agents, recorded by the hooks: `session-started`, `agent-dispatched`, `agent-joined`, `agent-reported`. An agent that stops with no report is noticed, and the lead records its `agent-reported`.
 - Works: `work-opened`, `work-landed`, `work-closed`, `subtask-done`, `commit-placed`, and `gate-passed` of a gate. Opening, landing and closing are done by their commands, not by `event`.
-- What waits, recorded by the commands and the site: `held` (of a work; `deferred` puts off one matter and holds nothing), `queued`, `start-asked` (the owner's, on the site), `started` (a hold is over; a queued item is started, as the work it names). A dropped item is `settled`.
+- What waits, recorded by the commands and the site: `held` (of a work; `deferred` puts off one matter and holds nothing), `queued`, `start-asked` (the owner's, on the site, also of something left open, by its event), `started` (a hold is over; a queued item is started, as the work it names). A dropped item is `settled`.
 - The owner's: `awaiting-owner` (a question, numbered `Q<n>`, of at most four options, as many as a choice prompt takes, and always a pick, the recommended option first; `event` prints how to ask it in one), `question-reworded`, `deferred`, `settled`, `decision`. An owner review, which `yarn work` asks itself, is asked the same way: a session's start and each command that writes the status file print how, until it is answered.
 - Laws: `law-proposal` (numbered and asked the same way; a yes makes no law), `law-doubted`, `law-broken`. The rest: `blocked`, `found`, `note`.
 
@@ -176,6 +177,7 @@ Set in [`.claude/settings.json`](/.claude/settings.json). None fails the session
 - `session-start` writes the status and prints it, with what needs the lead's attention.
 - `user-prompt-submit` settles a chat line that begins `Q<n>` as that question's answer, and tells the session what the owner did on the site. `/q` asks for the same.
 - `agent-dispatched` is the first [stop](#the-stops), and records the call of a sub agent, of its work or of none; it rewrites nothing. `agent-joined` and `agent-reported` record what an agent is and reports, `agent-started` notes each of its starts, and `agent-tool-call` its [step](#steps), after a failed call too, and of a shell or file tool what it is doing. `agent-write` is the write guard. `agent-started` also gives every sub agent the laws.
+- `agent-told`, before the lead's `SendMessage`, keeps the message with the sub agent it goes to, by its ID or the description of exactly one that runs. It is async, about 0.2 s of its own process, and prints nothing.
 - A sub agent's shell command that sleeps longer than 30 seconds (`sleep`, `Start-Sleep`, `timeout /t`, in all or in a loop) gets one line saying to use `yarn work wait`, and is never refused. Only a hook that is waited for reaches the agent for sure, so the settings run `agent-tool-call` before such a call without `async`, picked by a pattern of the shell: one process either way.
 
 ## Laws
@@ -200,7 +202,7 @@ The server is that of the checkout it runs from: its tree, its reports and its d
 
 ### Security
 
-What it records goes into Claude's context, so it listens on `127.0.0.1` only, checks the `Host` and `Origin` of a request and the run's token, lets the page load nothing but its own, serves only what the repository and git allow (never `.env`, `.git` or another work's or task's directory), and checks every write by its type. A report's name is one of the known ones, an asked report's input goes to devkit as arguments after `--` with no shell (a file only inside the repo, a tag query only if it can be read), and what a report holds is shown as text.
+The HTML of a text is Markdown with raw HTML off, in which only a link to the web is a link and no image is fetched. `/api/shell`, `/api/front`, `/api/work?name=`, `/api/laws`, `/api/things` and `/api/gate?run=` answer as [`siteTypes.ts`](src/server/siteTypes.ts) has it. What it records goes into Claude's context, so it listens on `127.0.0.1` only, checks the `Host` and `Origin` of a request and the run's token, lets the page load nothing but its own, serves only what the repository and git allow (never `.env`, `.git` or another work's or task's directory), and checks every write by its type. A report's name is one of the known ones, an asked report's input goes to devkit as arguments after `--` with no shell (a file only inside the repo, a tag query only if it can be read), and what a report holds is shown as text.
 
 ## Tests
 

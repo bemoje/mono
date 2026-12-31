@@ -3,6 +3,8 @@ import type { DatabaseSync } from 'node:sqlite'
 import type { StepChange } from '../agents/agentSteps'
 import { stepAfter } from '../agents/agentSteps'
 import { activityAfterSave } from '../agents/agentActivity'
+import type { AgentStep } from '../agents/agentSteps'
+import { insertAgentDid } from './agentDidsTable'
 import { databaseExists } from './database'
 import { daysToMs } from '@bemoje/date/daysToMs'
 import { inWriteTransaction } from './database'
@@ -55,6 +57,9 @@ export function saveAgentActivityAndPrune(
       const activity = activityAfterSave(previous, saved.activity)
       const step = saved.change && stepAfter(previous?.step, saved.change)
       upsertActivity(db, saved.agent, { ...activity, ...(step ? { step } : {}) })
+      if (saved.change) {
+        keepEndedStep(db, saved.agent, { before: previous?.step, after: step, at: saved.change.at })
+      }
       deleteOldActivityTextsAndDids(db, new Date(now - ACTIVITY_KEPT_MS).toISOString())
     })
   })
@@ -87,9 +92,24 @@ function updateActivity(
   withDatabase(mainCheckout, (db) => {
     inWriteTransaction(db, () => {
       const row = selectActivity(db, agent) ?? { at, worktree: '', start: '', commits: 0, files: [] }
-      upsertActivity(db, agent, change(row))
+      const changed = change(row)
+      upsertActivity(db, agent, changed)
+      keepEndedStep(db, agent, { before: row.step, after: changed.step, at })
     })
   })
+}
+
+// A tool call that was the step, and no more is: the agent thinks again, or
+// another call of it is the step now
+function keepEndedStep(
+  db: DatabaseSync,
+  agent: string,
+  step: { readonly before?: AgentStep | undefined; readonly after?: AgentStep | undefined; readonly at: string }
+): void {
+  const { before, after, at } = step
+  if (before?.what !== undefined && (after?.what === undefined || after.call !== before.call)) {
+    insertAgentDid(db, { agent, did: { what: before.what, at } })
+  }
 }
 
 function upsertActivity(db: DatabaseSync, agent: string, activity: AgentActivity): void {
@@ -108,10 +128,11 @@ function parseActivityRow(row: Record<string, unknown>): AgentActivity {
   return JSON.parse(String(row.entry)) as AgentActivity
 }
 
-// Deletes the rows written before `oldest` (ISO), and the texts and doings kept
-// before it of every agent that has no row: it went, or never had one
+// Deletes the rows written before `oldest` (ISO), and the texts, doings and
+// messages kept before it of every agent with no row: it went, or had none
 function deleteOldActivityTextsAndDids(db: DatabaseSync, oldest: string): void {
   db.prepare("DELETE FROM live WHERE json_extract(entry, '$.at') < ?").run(oldest)
   db.prepare('DELETE FROM agent_texts WHERE at < ? AND agent NOT IN (SELECT agent FROM live)').run(oldest)
   db.prepare('DELETE FROM agent_dids WHERE at < ? AND agent NOT IN (SELECT agent FROM live)').run(oldest)
+  db.prepare('DELETE FROM agent_messages WHERE at < ? AND agent NOT IN (SELECT agent FROM live)').run(oldest)
 }

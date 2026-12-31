@@ -116,8 +116,11 @@ function foundPath(
   return { relative, real: nearest === full ? real : undefined }
 }
 
-// Takes the path by its own name, from the checkout, with `/`
-function nameReason(mainCheckout: string, relativePath: string, context: PaperContext): string | undefined {
+/**
+ * Why a file is never shown by its path alone, from the checkout with `/`: it is in `.git`, or is `.env` or `.env.*`.
+ * Nothing for any other.
+ */
+export function secretFileReason(relativePath: string): string | undefined {
   const parts = relativePath.toLowerCase().split('/')
   // Git never ignores its own directory, which may hold a remote's credentials
   if (parts.includes('.git')) {
@@ -126,10 +129,16 @@ function nameReason(mainCheckout: string, relativePath: string, context: PaperCo
   const isOfSecrets = parts.some((part) => {
     return part === '.env' || part.startsWith('.env.')
   })
-  if (isOfSecrets) {
-    return 'is a file of secrets: its text is not shown'
+  return isOfSecrets ? 'is a file of secrets: its text is not shown' : undefined
+}
+
+// Takes the path by its own name, from the checkout, with `/`
+function nameReason(mainCheckout: string, relativePath: string, context: PaperContext): string | undefined {
+  const secret = secretFileReason(relativePath)
+  if (secret) {
+    return secret
   }
-  if (parts[0] === STATE_DIRECTORY) {
+  if (relativePath.toLowerCase().split('/')[0] === STATE_DIRECTORY) {
     const isInDirectory = relativePath.startsWith(`${context.directory}/`)
     return isInDirectory
       ? undefined

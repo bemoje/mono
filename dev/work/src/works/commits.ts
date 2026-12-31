@@ -13,6 +13,7 @@ export const LOG_RECORD_SEPARATOR = '\u001e'
 /** What parts the fields of a commit in that output. */
 export const LOG_FIELD_SEPARATOR = '\u001f'
 const SUBTASK_LINE_PATTERN = /^Subtask: (\d+|none)$/i
+const PULL_REQUEST_SUBJECT_PATTERN = /^Merge pull request #(\d+) from [^/\s]+\/(\S+)$/
 // The subject GitHub gives the merge of a pull request, and git that of a
 // branch, with the branch merged
 const MERGE_SUBJECT_PATTERN =
@@ -159,6 +160,17 @@ export function mergedTipOf(
   return [newest, ...descendantsOf(newest.sha, commits)].find((commit) => {
     return commit.sha === merge?.parents[1]
   })
+}
+
+/** The number of the pull request of a work that GitHub's merge commit of it names, when there is one. */
+export function mergedPullRequestOf(handle: string, commits: readonly Commit[]): number | undefined {
+  for (const commit of commits) {
+    const merged = commit.merge ? PULL_REQUEST_SUBJECT_PATTERN.exec(commit.subject) : undefined
+    if (merged?.[2] === handle) {
+      return Number(merged[1])
+    }
+  }
+  return undefined
 }
 
 /**

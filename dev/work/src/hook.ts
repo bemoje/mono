@@ -24,6 +24,9 @@ const HANDLER_OF_HOOK: Readonly<Record<string, () => Promise<HookHandler>>> = {
   'agent-started': async () => {
     return (await import('./hooks/agentHooks')).onAgentStarted
   },
+  'agent-told': async () => {
+    return (await import('./hooks/agentTold')).onAgentTold
+  },
   'agent-tool-call': async () => {
     return (await import('./hooks/agentToolCall')).onAgentToolCall
   },

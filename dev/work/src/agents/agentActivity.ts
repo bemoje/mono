@@ -1,14 +1,12 @@
 import type { AgentStep } from './agentSteps'
 import type { RunGit } from '../git/runGit'
-import fs from 'node:fs'
-import { isFileSystemError } from '../fileSystemError'
+import type { GitInDirectory } from '../git/changedFiles'
+import type { LastSignOfLife } from './agentStatus'
+import { countLines } from '../git/changedFiles'
+import { gitIn } from '../git/changedFiles'
+import { splitNul } from '../git/changedFiles'
+import { uncommittedFiles } from '../git/changedFiles'
 import path from 'node:path'
-import { toError } from '@bemoje/fn/toError'
-
-// A new file larger than this is not read to count its lines
-const LINE_COUNT_MAX_BYTES = 512 * 1024
-// What git's porcelain status writes before a file: two letters and a space
-const STATUS_PREFIX_LENGTH = '?? '.length
 
 type ChangedFile = {
   /** From the worktree's root, with `/`. */
@@ -76,29 +74,23 @@ export type ToolCall = {
   readonly shell?: true
 }
 
+/** The signs of life of agents as their rows say them, by agent. */
+export function signsOfLifeIn(activity: Readonly<Record<string, AgentActivity>>): LastSignOfLife {
+  return (agent) => {
+    const row = activity[agent]
+    return (
+      row && {
+        at: lastSignAtOf(row),
+        worktree: row.worktree,
+        ...(row.startedAt ? { startedAt: row.startedAt } : {}),
+      }
+    )
+  }
+}
+
 /** When an agent last gave a sign of life: its row was written, or its step began. */
 export function lastSignAtOf({ at, step }: Pick<AgentActivity, 'at' | 'step'>): string {
   return step && step.since > at ? step.since : at
-}
-
-// The lines of a new file, or 0 when it is large, gone or not text
-function countLines(file: string): number {
-  try {
-    if (fs.statSync(file).size > LINE_COUNT_MAX_BYTES) {
-      return 0
-    }
-    const bytes = fs.readFileSync(file)
-    if (bytes.includes(0)) {
-      return 0
-    }
-    const text = bytes.toString('utf8')
-    return text ? text.split('\n').length - (text.endsWith('\n') ? 1 : 0) : 0
-  } catch (error) {
-    if (isFileSystemError(error)) {
-      return 0
-    }
-    throw toError(error)
-  }
 }
 
 // What the agent is doing now, or did last, as the tool call says it
@@ -112,16 +104,6 @@ function doingAndDid(
     return { doing: { what: fallback, since: when.at }, ...(previous?.did ? { did: previous.did } : {}) }
   }
   return { did: { what: when.touched ? `edited ${when.touched}` : fallback, at: when.at } }
-}
-
-type GitInDirectory = (args: readonly string[]) => string
-
-// Git in `directory`, its paths unquoted, and a path given to it taken as
-// it is, never as a pattern
-function gitIn(directory: string, run: RunGit): GitInDirectory {
-  return (args) => {
-    return run(['-c', 'core.quotepath=false', '--literal-pathspecs', ...args], directory)
-  }
 }
 
 // The file a tool call wrote, from `root` with `/`; none when there is none or
@@ -162,37 +144,6 @@ function diffSinceStart(
   } catch {
     return numstatSince(head())
   }
-}
-
-// The files `git status` lists: those not committed, and of them the ones git
-// does not track yet
-function uncommittedFiles(
-  git: GitInDirectory,
-  files?: readonly string[]
-): { uncommitted: Set<string>; untracked: string[] } {
-  const uncommitted = new Set<string>()
-  const untracked: string[] = []
-  const status = git([
-    'status',
-    '--porcelain=v1',
-    '-z',
-    '--untracked-files=all',
-    '--no-renames',
-    ...pathspecArgs(files),
-  ])
-  for (const entry of splitNul(status)) {
-    const file = entry.slice(STATUS_PREFIX_LENGTH)
-    uncommitted.add(file)
-    if (entry.startsWith('??')) {
-      untracked.push(file)
-    }
-  }
-  return { uncommitted, untracked }
-}
-
-// The parts of what git wrote with `-z`, the empty ones left out
-function splitNul(text: string): string[] {
-  return text.split('\0').filter(Boolean)
 }
 
 // The lines added and removed of each tracked file, from

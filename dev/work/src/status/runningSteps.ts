@@ -40,7 +40,7 @@ function shownStepOf(agent: AgentStatus, sources: StepSources): ShownStep {
     since,
     ageMs,
     ...(dot ? { dot } : {}),
-    ...(wait ? { wait } : {}),
+    ...(wait ? { wait: wait.target, waitSince: wait.startedAt } : {}),
   }
 }
 
@@ -55,7 +55,7 @@ function targetOf(words: WaitWords, sources: StepSources): WaitTarget | undefine
 
 // The wait its step runs, else the one in its worktree, as one in the
 // background is
-function waitOf(agent: AgentStatus, stepTarget: string | undefined, sources: StepSources): string | undefined {
+function waitOf(agent: AgentStatus, stepTarget: string | undefined, sources: StepSources): WaitRun | undefined {
   const own = sources.waits.find((wait) => {
     return wait.target === stepTarget
   })
@@ -63,5 +63,5 @@ function waitOf(agent: AgentStatus, stepTarget: string | undefined, sources: Ste
   const inWorktree = sources.waits.find((wait) => {
     return Boolean(worktree) && isSamePath(wait.checkout, worktree ?? '')
   })
-  return (own ?? inWorktree)?.target
+  return own ?? inWorktree
 }

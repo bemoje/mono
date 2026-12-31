@@ -1,6 +1,10 @@
 import type { GateRun } from '../gates/gateRuns'
 import type { IsAlive } from '../gates/gateRuns'
 import type { SiteGateLog } from './siteFacts'
+import type { SiteGateLog as SiteRunLog } from './siteTypes'
+import { hasGateLog } from '../gates/gateLogs'
+import { isFailedGate } from '../gates/gateRuns'
+import { isGateRunning } from '../gates/gateRuns'
 import fs from 'node:fs'
 import { gateLogName } from '../gates/gateLogs'
 import { isObject } from '@bemoje/is/isObject'
@@ -14,6 +18,9 @@ import { worksOf } from '../works/works'
 
 // The most one answer reads: a longer log comes in several
 const CHUNK_MAX_BYTES = 256 * 1024
+// What a page that opens a log gets of it first: its end
+const TAIL_BYTES = 16 * 1024
+const NEWLINE = 0x0a
 const NOT_A_POINT = 'point is not one this server gave'
 const UTF8_LONGEST = 4
 const UTF8_CONTINUATION = 0b1000_0000
@@ -79,6 +86,78 @@ function bytesFrom(file: string, offset: number): Buffer {
     return bytes.subarray(0, fs.readSync(descriptor, bytes, 0, bytes.length, offset))
   } finally {
     fs.closeSync(descriptor)
+  }
+}
+
+// Where the end of a log starts: at a line's start when the end holds one, else
+// at a character's
+function tailStartOf(file: string): number {
+  const size = unlessGone(() => {
+    return fs.statSync(file).size
+  })
+  if (size === undefined || size <= TAIL_BYTES) {
+    return 0
+  }
+  const start = size - TAIL_BYTES
+  const bytes = bytesFrom(file, start)
+  const newline = bytes.indexOf(NEWLINE)
+  if (newline !== -1 && newline + 1 < bytes.length) {
+    return start + newline + 1
+  }
+  const lead = bytes.findIndex((byte) => {
+    return (byte & UTF8_CONTINUATION_MASK) !== UTF8_CONTINUATION
+  })
+  return start + Math.max(0, lead)
+}
+
+// The run of `seq`, when it goes on or failed
+function loggedRun(
+  mainCheckout: string,
+  seq: number,
+  at: { readonly now: number; readonly isAlive: IsAlive }
+): { run: GateRun; outcome: 'running' | 'failed' } | undefined {
+  const run = readGateRuns(mainCheckout).find((one) => {
+    return one.seq === seq
+  })
+  if (!run) {
+    return undefined
+  }
+  if (isGateRunning(run, at.now, at.isAlive)) {
+    return { run, outcome: 'running' }
+  }
+  return isFailedGate(run) ? { run, outcome: 'failed' } : undefined
+}
+
+/**
+ * The log of the run `seq` from `point`: the text on from there, or its end when there is no point or it is of another
+ * log. Not found once the run passed or was stopped: its log is gone. The run is found by its row, and the log it opens
+ * is the one that row names, so no request names a file.
+ *
+ * @throws When `point` is none that this gave.
+ */
+export function gateLogOfRun(
+  mainCheckout: string,
+  seq: number,
+  point: string | undefined,
+  at: { readonly now: number; readonly isAlive: IsAlive }
+): SiteRunLog {
+  const asked = point === undefined ? undefined : pointOf(point)
+  const found = loggedRun(mainCheckout, seq, at)
+  if (!found || !hasGateLog(mainCheckout, found.run)) {
+    return { isFound: false }
+  }
+  const log = gateLogName(found.run)
+  const continued = asked?.log === log ? asked : undefined
+  const file = resolveWritable(mainCheckout, log)
+  const offset = continued?.offset ?? tailStartOf(file)
+  const bytes = bytesFrom(file, offset)
+  const read = bytes.subarray(0, wholeCharactersLength(bytes))
+  return {
+    isFound: true,
+    outcome: found.outcome,
+    text: read.toString('utf8'),
+    isAnew: continued === undefined,
+    point: pointText({ log, offset: offset + read.length }),
   }
 }
 

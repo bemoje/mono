@@ -9,6 +9,7 @@ import type { WorkStatus } from '../status/gatherStatus'
 import { DEV_REF } from '../git/branches'
 import { ORIGIN_DEV_REF } from '../git/branches'
 import { REAL_REMOVAL_HOW } from './worktreeRemoval'
+import { agentName } from '../agents/agentStatus'
 import { agentStateAt } from '../agents/agentStatus'
 import { appendEvents } from '../database/eventsTable'
 import { branchRef } from '../git/branches'
@@ -190,7 +191,7 @@ function factsOf({ context, work, worktree, how }: Landing, status: WorkStatus):
   const { run } = how
   const now = Date.now()
   const running = status.agents.flatMap((agent) => {
-    return agentStateAt(agent, now) === 'running' ? [`${agent.role} ${agent.id}`] : []
+    return agentStateAt(agent, now) === 'running' ? [agentName(agent)] : []
   })
   return {
     handle: work.handle,

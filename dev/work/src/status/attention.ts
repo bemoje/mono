@@ -11,6 +11,7 @@ import { isHoldDue } from '../works/holds'
 import { openMatters } from '../events/openMatters'
 import { owedNext } from '../works/workStage'
 import { questionName } from '../events/questions'
+import { worksFrom } from '../works/workOrigins'
 
 /**
  * One thing someone must do now: who, and what. It is said to its reader and
@@ -297,8 +298,26 @@ function toStartItems(facts: StatusFacts, now: number): AttentionItem[] {
   const queued = facts.queued.flatMap(({ handle, startAskedAt }) => {
     return startAskedAt ? [{ handle, say: startAskedText(handle) }] : []
   })
-  return [...held, ...queued].map(({ handle, say }) => {
+  return [...held, ...queued, ...leftOpenToStart(facts)].map(({ handle, say }) => {
     return { who: 'lead', say, key: `start:${handle}`, rank: RANK_OF_KIND.toStart }
+  })
+}
+
+// What was left open and the owner asked on the site to start as a work, until
+// one is opened from it or it is settled; each by the id of its event
+function leftOpenToStart(facts: StatusFacts): { handle: string; say: string }[] {
+  const open = new Set(
+    openMatters(facts.events, facts.laws).map((matter) => {
+      return matter.id
+    })
+  )
+  return facts.events.flatMap((event) => {
+    const id = event.type === 'start-asked' ? event.event : undefined
+    if (id === undefined || !open.has(id) || worksFrom(facts.events, new Set([id])).length > 0) {
+      return []
+    }
+    const say = `the owner asked on the site to start ${id} as a work: open it with yarn work open --from ${id} (with --spec, or --title, --text and --model), and begin it`
+    return [{ handle: id, say }]
   })
 }
 

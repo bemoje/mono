@@ -2,12 +2,14 @@ import type { ReferenceTargets } from './markdownHtml'
 import type { ListedPaper } from './paperReading'
 import type { RunGit } from '../git/runGit'
 import type { SiteAgentTexts } from './siteFacts'
-import type { SiteFound } from './siteFacts'
-import type { SiteHit } from './siteFacts'
-import type { SitePaperText } from './siteFacts'
-import type { SiteText } from './siteFacts'
+import type { SiteFound } from './siteTypes'
+import type { SiteHit } from './siteTypes'
+import type { SitePaperText } from './siteTypes'
+import type { SiteText } from './siteTypes'
+import { filesInWorktreeOf } from '../works/workFiles'
+import { readAgentMessages } from '../database/agentMessagesTable'
+import { referenceTargetsOf } from './referenceTargets'
 import { markdownHtml } from './markdownHtml'
-import { agentsOf } from '../agents/agentStatus'
 import { commitsByHandle } from '../works/commits'
 import { readCommits } from '../works/commits'
 import { filesOfCommits } from '../works/commits'
@@ -15,9 +17,7 @@ import { listedPapers } from './paperReading'
 import { paperHtml } from './markdownHtml'
 import path from 'node:path'
 import { readAgentTexts } from '../database/agentTextsTable'
-import { readAllAgentActivity } from '../database/liveTable'
 import { readLawBook } from '../laws/lawBookFile'
-import { questionName } from '../events/questions'
 import { readPaper } from './paperReading'
 import { readPaperFile } from '../works/paperJudging'
 import type { ShownWeek } from '../works/shownWeek'
@@ -36,63 +36,47 @@ const AGENT_ID_MAX_LENGTH = 100
 
 type How = { readonly run: RunGit; readonly now: number }
 
-// What a text may name: the questions, the laws, and the works and tasks of
-// this week
-function referenceTargetsOf(mainCheckout: string, week: ShownWeek): ReferenceTargets {
-  const questions = week.events.flatMap((event) => {
-    const name = event.type === 'awaiting-owner' ? questionName(event) : undefined
-    return name === undefined ? [] : [name]
-  })
-  const laws = readLawBook(mainCheckout).laws.map((law) => {
-    return `LAW-${law.number}`
-  })
+// What a text may name of this week
+function targetsOfWeek(mainCheckout: string, week: ShownWeek): ReferenceTargets {
   const items = [...week.works, ...week.tasks]
-  const handles = items.map((item) => {
-    return item.handle
-  })
-  const handlesByNumber = (kind: WorkOrTask['kind']) => {
-    return new Map(
-      items.flatMap((item) => {
-        return item.kind === kind ? [[item.number, item.handle] as const] : []
-      })
-    )
-  }
-  return {
-    ids: new Set([...questions, ...laws, ...handles]),
-    works: handlesByNumber('work'),
-    tasks: handlesByNumber('task'),
-  }
+  return referenceTargetsOf({ events: week.events, items, laws: readLawBook(mainCheckout).laws })
 }
 
-/** A paper's text, by the path `/api/site` lists it at, as text and as HTML. */
+/** A paper's text, by the path a page lists it at, as text and as HTML. */
 export function paperTextAndHtml(mainCheckout: string, asked: string, how: How): SitePaperText {
   const week = shownWeek(mainCheckout, how.now)
   const text = readPaper(mainCheckout, asked, {
     listed: listedPapers(mainCheckout, [...week.works, ...week.tasks], how.run),
     run: how.run,
   })
-  return { path: asked, text, html: paperHtml(path.basename(asked), text, referenceTargetsOf(mainCheckout, week)) }
+  return { path: asked, text, html: paperHtml(path.basename(asked), text, targetsOfWeek(mainCheckout, week)) }
 }
 
 /**
- * An agent's brief and report, by its ID.
+ * An agent's brief, what the lead told it since and its report, by its ID, with when the newest of them was kept.
  *
  * @throws When none is kept of an agent of that ID.
  */
 export function agentTextsAndHtml(mainCheckout: string, id: string, how: How): SiteAgentTexts {
-  const kept = id.length > AGENT_ID_MAX_LENGTH ? undefined : readAgentTexts(mainCheckout, id)
-  if (!kept) {
+  const isShort = id.length <= AGENT_ID_MAX_LENGTH
+  const kept = isShort ? readAgentTexts(mainCheckout, id) : undefined
+  const messages = isShort ? readAgentMessages(mainCheckout, id) : []
+  const at = kept?.at ?? messages.at(-1)?.at
+  if (at === undefined) {
     throw new Error('no brief or report is kept of an agent of this ID')
   }
-  const targets = referenceTargetsOf(mainCheckout, shownWeek(mainCheckout, how.now))
+  const targets = targetsOfWeek(mainCheckout, shownWeek(mainCheckout, how.now))
   const asHtml = (text: string): SiteText => {
     return { text, html: markdownHtml(text, targets) }
   }
   return {
     id,
-    ...(kept.brief === undefined ? {} : { brief: asHtml(kept.brief) }),
-    ...(kept.report === undefined ? {} : { report: asHtml(kept.report) }),
-    at: kept.at,
+    ...(kept?.brief === undefined ? {} : { brief: asHtml(kept.brief) }),
+    told: messages.map((message) => {
+      return { ...asHtml(message.text), at: message.at }
+    }),
+    ...(kept?.report === undefined ? {} : { report: asHtml(kept.report) }),
+    at,
   }
 }
 
@@ -136,37 +120,19 @@ function hitsInPaper(paper: ListedPaper, text: string, phrase: string): SiteHit[
   })
 }
 
-// The files the commits of each work and task and the agents of them changed,
-// each once with its work or task
+// The files each work and task changed, each once with it: of an open work from
+// its worktree, else from its commits
 function changedFilesOfWeek(mainCheckout: string, week: ShownWeek, run: RunGit): SiteHit[] {
   const items = [...week.works, ...week.tasks]
   const commits = commitsByHandle(readCommits(mainCheckout, items, run))
-  const ofCommits = items.flatMap((item) => {
-    return filesOfCommits(commits.get(item.handle) ?? []).map((file) => {
+  return items.flatMap((item) => {
+    const inWorktree = filesInWorktreeOf(mainCheckout, item, run)?.map((file) => {
+      return file.path
+    })
+    return (inWorktree ?? filesOfCommits(commits.get(item.handle) ?? [])).map((file) => {
       return { path: file, ...ownerOfHit(item) }
     })
   })
-  const ownerOfAgent = new Map(
-    items.flatMap((item) => {
-      return agentsOf(week.events, item.handle).map((agent) => {
-        return [agent.id, ownerOfHit(item)] as const
-      })
-    })
-  )
-  const ofAgents = Object.entries(readAllAgentActivity(mainCheckout)).flatMap(([agent, activity]) => {
-    const owner = ownerOfAgent.get(agent)
-    return activity.files.map((file) => {
-      return { path: file.path, ...owner }
-    })
-  })
-  const byOwnerAndPath = new Map<string, SiteHit>()
-  for (const file of [...ofCommits, ...ofAgents]) {
-    const key = `${file.work ?? ''} ${file.task ?? ''} ${file.path}`
-    if (!byOwnerAndPath.has(key)) {
-      byOwnerAndPath.set(key, file)
-    }
-  }
-  return [...byOwnerAndPath.values()]
 }
 
 /**

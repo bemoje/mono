@@ -2,6 +2,8 @@ import type { ShownStep } from './agentSteps'
 import type { WrittenEvent } from '../events/writtenEvent'
 import { minutesToMs } from '@bemoje/date/minutesToMs'
 
+/** The role of an agent whose brief names no role. */
+export const DEFAULT_ROLE = 'agent'
 // A sign of life this long after an agent's last report is its own work again:
 // it was sent on (or woken by its own background work) after it stopped. Less
 // is the last tool call's hook landing after the report: they run async
@@ -23,6 +25,8 @@ export type AgentStatus = {
   readonly role: string
   /** What it was sent to do: the description of its dispatch. */
   readonly what?: string
+  /** The model the call that started it named. */
+  readonly model?: string
   readonly joinedAt: string
   /** Its last sign of life (ISO): when its activity was last written, else when it joined. */
   readonly lastSignAt: string
@@ -85,6 +89,21 @@ export function agentsOf(
   })
 }
 
+/** Every agent that joined, of a work, a task or neither. */
+export function allAgentsOf(
+  events: readonly WrittenEvent[],
+  lastSignOfLife: LastSignOfLife = noSignOfLife
+): AgentStatus[] {
+  return agentsJoined(events, lastSignOfLife, () => {
+    return true
+  })
+}
+
+/** An agent as it is named in a sentence: its role and its ID, the ID alone with no role of its own. */
+export function agentName({ id, role }: Pick<AgentStatus, 'id' | 'role'>): string {
+  return role === DEFAULT_ROLE ? id : `${role} ${id}`
+}
+
 /** The agents of no work and no task, lookups: as those of a work, each with its description for a role. */
 export function agentsOfNoWork(
   events: readonly WrittenEvent[],
@@ -118,6 +137,7 @@ function agentsJoined(
         id: event.agent,
         role: event.role,
         ...(event.what ? { what: event.what } : {}),
+        ...(event.model ? { model: event.model } : {}),
         joinedAt: event.at,
         lastSignAt: live?.at ?? event.at,
         ...(live?.worktree ? { worktree: live.worktree } : {}),

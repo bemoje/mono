@@ -56,6 +56,17 @@
         ]
       },
       {
+        "matcher": "SendMessage",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && [ -d node_modules/tsx ] && input=$(cat) && case \"$input\" in *'\"agent_id\"'*) ;; *) printf '%s' \"$input\" | node --import tsx dev/work/src/hook.ts agent-told ;; esac || true",
+            "timeout": 60,
+            "async": true
+          }
+        ]
+      },
+      {
         "matcher": "^(?!(Write|Edit|NotebookEdit|Agent|Task|Bash|PowerShell)$)",
         "hooks": [
           {

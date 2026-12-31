@@ -11,6 +11,7 @@ import { directoryOfHandle } from '../works/workNames'
 import fs from 'node:fs'
 import { isFileSystemError } from '../fileSystemError'
 import { oneBuildSpecText } from '../works/specText'
+import { originNamed } from '../works/workOrigins'
 import path from 'node:path'
 import { readDefinition } from '../works/workDefinition'
 import { removeWorktreeAndLeftovers } from './worktreeRemoval'
@@ -33,6 +34,8 @@ export type OpenOptions = {
   readonly title?: string
   readonly text?: string
   readonly model?: string
+  /** What the work came from: a work, a task, `Q<n>` or the id of an event. */
+  readonly from?: string
 }
 
 /** What opening a work is done with. */
@@ -48,12 +51,12 @@ type Opening = {
 const USAGE = 'a work is opened by --spec <file>, or by --title, --text and --model together'
 
 /**
- * Opens a work, from its spec or by its text: takes its number, makes its worktree on a branch of its own from the
+ * Opens a work, from its spec or by its text, noting what it came from when that is said: takes its number, makes its worktree on a branch of its own from the
  * local dev, installs there, then records the opening and inside the same write lock puts the spec into the directory
  * of the work. What fails takes back all that came before it but the number.
  *
  * @throws When the options are of neither form or of both, what they give is no definition with a title, the worktree
- *   cannot be made, or the spec cannot be put in its place: no work is opened then.
+ *   cannot be made, what it came from is nothing known, or the spec cannot be put in its place: no work is opened then.
  */
 export async function openWork(
   context: RecordingContext,
@@ -62,11 +65,13 @@ export async function openWork(
 ): Promise<Work> {
   const { mainCheckout } = context
   const opening = openingOf(options, mainCheckout)
+  // Before a number is taken: a name that fits nothing opens no work
+  const from = options.from === undefined ? undefined : originNamed(context.events, options.from)
   const handle = workHandle(takeNumber(mainCheckout, 'work'), opening.title)
   addWorktreeOrThrow(mainCheckout, handle, how)
   try {
     await installIn(worktreePathOf(mainCheckout, handle), how)
-    return recordOpening(context, handle, opening)
+    return recordOpening(context, handle, { ...opening, ...(from ? { from } : {}) })
   } catch (error) {
     await takeWorktreeBack(mainCheckout, handle, how)
     throw toError(error)
@@ -162,13 +167,14 @@ async function takeWorktreeBack(mainCheckout: string, handle: string, how: OpenH
   }
 }
 
-function recordOpening(context: RecordingContext, handle: string, opening: Opening): Work {
+function recordOpening(context: RecordingContext, handle: string, opening: Opening & { from?: string }): Work {
   const { mainCheckout, by } = context
   const now = Date.now()
   const directory = directoryOfHandle(new Date(now).toISOString(), handle)
   const takeSpecBack: (() => void)[] = []
   try {
-    const event = { type: 'work-opened', by, work: handle, title: opening.title } as const
+    const { title, from } = opening
+    const event = { type: 'work-opened', by, work: handle, title, ...(from ? { from } : {}) } as const
     const written = appendEvents(mainCheckout, [event], {
       now,
       whenWritten: () => {

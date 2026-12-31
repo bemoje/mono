@@ -15,7 +15,7 @@ import { gateLogName } from '../gates/gateLogs'
 import { hasGateLog } from '../gates/gateLogs'
 import { isGateRunning } from '../gates/gateRuns'
 import { isSamePath } from '../isSamePath'
-import { lastSignAtOf } from '../agents/agentActivity'
+import { signsOfLifeIn } from '../agents/agentActivity'
 import { minutesToMs } from '@bemoje/date/minutesToMs'
 import { questionNumberOfName } from '../events/questions'
 import { secondsToMs } from '@bemoje/date/secondsToMs'
@@ -126,10 +126,7 @@ function lookAtAgents(target: WaitTarget, sources: WaitSources, watched: Watched
 }
 
 function agentsWaitedFor(name: string, sources: WaitSources): AgentStatus[] {
-  const signOf = (agent: string) => {
-    const row = sources.activity[agent]
-    return row && { at: lastSignAtOf(row), worktree: row.worktree, startedAt: row.startedAt }
-  }
+  const signOf = signsOfLifeIn(sources.activity)
   return name === DEV_NAME ? agentsOfNoWork(sources.events, signOf) : agentsOf(sources.events, name, signOf)
 }
 

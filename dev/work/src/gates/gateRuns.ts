@@ -1,5 +1,6 @@
 import type { Gate } from '../events/writtenEvent'
 import { hoursToMs } from '@bemoje/date/hoursToMs'
+import { isSamePath } from '../isSamePath'
 import path from 'node:path'
 
 /**
@@ -48,6 +49,45 @@ export type SiteGates = {
   readonly running: readonly SiteGateRun[]
   /** The run that ended last, only when no run started after it ended. */
   readonly ended?: SiteGateRun
+}
+
+/** A run the page of the site shows: one going on, or one that failed. */
+export type ShownGateRun = { readonly run: GateRun; readonly outcome: 'running' | 'failed' }
+
+/**
+ * The runs going on, and those that failed with no run started in their checkout since: the failed first, then the
+ * running, each in the order started.
+ */
+export function shownGateRuns(
+  runs: readonly GateRun[],
+  at: {
+    /** Milliseconds since 1970. */
+    readonly now: number
+    readonly isAlive: IsAlive
+  }
+): ShownGateRun[] {
+  const isStartedSince = (failed: GateRun) => {
+    return runs.some((other) => {
+      return (
+        other.seq !== failed.seq &&
+        isSamePath(other.checkout, failed.checkout) &&
+        other.startedAt >= (failed.endedAt ?? failed.startedAt)
+      )
+    })
+  }
+  return runs
+    .toSorted((one, other) => {
+      return one.startedAt.localeCompare(other.startedAt)
+    })
+    .flatMap((run): ShownGateRun[] => {
+      if (isGateRunning(run, at.now, at.isAlive)) {
+        return [{ run, outcome: 'running' }]
+      }
+      return isFailedGate(run) && !isStartedSince(run) ? [{ run, outcome: 'failed' }] : []
+    })
+    .toSorted((one, other) => {
+      return Number(one.outcome === 'running') - Number(other.outcome === 'running')
+    })
 }
 
 /** Whether a run is running at `now`: it has not ended, its process is alive, and it did not start too long ago. */

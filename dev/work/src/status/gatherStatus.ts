@@ -23,6 +23,7 @@ import type { WorkDefinition } from '../works/workDefinition'
 import type { WorkOrTask } from '../works/workOrTask'
 import type { StageEvidence } from '../works/workStage'
 import type { WorkStage } from '../works/workStage'
+import { agentName } from '../agents/agentStatus'
 import { agentStateAt } from '../agents/agentStatus'
 import { agentsOf } from '../agents/agentStatus'
 import { agentsOfNoWork } from '../agents/agentStatus'
@@ -32,6 +33,7 @@ import { commitsByHandle } from '../works/commits'
 import { descendantsOf } from '../works/commits'
 import { filesOfCommits } from '../works/commits'
 import { mergedTipOf } from '../works/commits'
+import { mergedPullRequestOf } from '../works/commits'
 import { commitsWithNoSubtask } from '../works/commits'
 import { designAndPlanOf } from '../works/papers'
 import { doneTimes } from '../works/workStage'
@@ -91,6 +93,10 @@ export type WorkStatus = CommonStatus & {
   /** Its spec's subtasks, when they are a definition: the stage says what keeps them from being one. */
   readonly definition?: WorkDefinition
   readonly stage: WorkStage
+  /** The branch of an open work, while it is there. */
+  readonly branch?: string
+  /** The number of its pull request, once GitHub's merge of it is a commit. */
+  readonly mergedPullRequest?: number
 }
 
 export type TaskStatus = CommonStatus & {
@@ -219,6 +225,7 @@ function gatherWorkStatus(work: Work, gathering: Gathering): WorkStatus {
   const definition = reading && 'definition' in reading ? reading.definition : undefined
   const commits = withPlacedSubtasks(gathering.commitsByHandle.get(work.handle) ?? [], ownEvents)
   const tips = tipsOf(work, commits, gathering)
+  const mergedPullRequest = mergedPullRequestOf(work.handle, gathering.commits)
   const evidence = { handle: work.handle, commits, events, ...tips }
   const agents = withRunningSteps(agentsOf(events, work.handle, gathering.lastSignOfLife), gathering.steps)
   const runningRoles = agents.flatMap((agent) => {
@@ -243,6 +250,8 @@ function gatherWorkStatus(work: Work, gathering: Gathering): WorkStatus {
     commitsWithNoSubtask: subtasks.length > 0 ? commitsWithNoSubtask(commits) : [],
     ...(definition ? { definition } : {}),
     stage,
+    ...(gathering.tipsByHandle.has(work.handle) ? { branch: work.handle } : {}),
+    ...(mergedPullRequest === undefined ? {} : { mergedPullRequest }),
   }
 }
 
@@ -367,7 +376,7 @@ function taskCloseRefusal(
     return onHoldWords(of.task.handle, hold.until)
   }
   const running = of.agents.flatMap((agent) => {
-    return agentStateAt(agent, now) === 'running' ? [`${agent.role} ${agent.id}`] : []
+    return agentStateAt(agent, now) === 'running' ? [agentName(agent)] : []
   })
   if (running.length > 0) {
     return `its agent ${running.join(', ')} is running: close it once its agent reported`

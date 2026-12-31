@@ -36,6 +36,8 @@ export type ShownStep = {
   readonly dot?: StepDot
   /** What the agent waits for with `yarn work wait`, as `gate w-1-laws`. */
   readonly wait?: string
+  /** When that wait started. */
+  readonly waitSince?: string
 }
 
 /**

@@ -49,6 +49,13 @@ const CREATE_TABLES = `
     at TEXT NOT NULL
   );
   CREATE INDEX IF NOT EXISTS agent_dids_by_agent ON agent_dids (agent, seq);
+  CREATE TABLE IF NOT EXISTS agent_messages (
+    seq INTEGER PRIMARY KEY AUTOINCREMENT,
+    agent TEXT NOT NULL,
+    text TEXT NOT NULL,
+    at TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS agent_messages_by_agent ON agent_messages (agent, seq);
   CREATE TABLE IF NOT EXISTS gate_runs (
     seq INTEGER PRIMARY KEY AUTOINCREMENT,
     gate TEXT NOT NULL,

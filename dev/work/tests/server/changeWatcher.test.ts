@@ -54,6 +54,8 @@ const lookOnce = () => {
 }
 
 describe(changeListenerOf.name, () => {
+  it.todo('should tell of a change when a dot turns and when an agent falls silent')
+
   describe('the gates', () => {
     it('should tell of a change when a gate starts and when it ends: the database is written', () => {
       const onChange = listeningWith(() => {

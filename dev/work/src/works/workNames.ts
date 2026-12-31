@@ -80,6 +80,11 @@ function handleOf(
   return `${prefix}-${number}-${slug}`
 }
 
+/** The short name of a handle of a work, a task or a queued item: `w-7` of `w-7-laws`. */
+export function shortNameOf(handle: string): string {
+  return handle.split('-').slice(0, 2).join('-')
+}
+
 /** The number of a work's handle (`w-7-laws`: 7), or none when it is not one. */
 export function numberOfHandle(handle: string): number | undefined {
   return numberOfHandleLike(handle, WORK_HANDLE_PATTERN)

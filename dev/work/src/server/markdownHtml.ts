@@ -1,33 +1,47 @@
 import MarkdownIt from 'markdown-it'
 
-/** What a reference in a text may name: ids, and the works and tasks by their number. */
-export type ReferenceTargets = {
-  readonly ids: ReadonlySet<string>
-  /** A work's handle by its number. */
-  readonly works: ReadonlyMap<number, string>
-  /** A task's handle by its number. */
-  readonly tasks: ReadonlyMap<number, string>
-}
+/** The address on the site of each thing a text may name, by each name it may be written as. */
+export type ReferenceTargets = ReadonlyMap<string, string>
+
+// A token of a text's inline part, as much as is asked of one here
+type InlineToken = { type: string; hidden: boolean; attrGet: (name: string) => unknown }
 
 const MARKDOWN = new MarkdownIt({ html: false, linkify: true })
 
+// The only addresses a link of a text may go to
+const WEB_ADDRESS_PATTERN = /^https?:\/\//i
 // A name a text may link: a question, a law, a handle of a work or a task or
 // its short form (`w-7`, `t-7`); not inside a path or a longer name
 const REFERENCE_PATTERN = /(?<![\w./-])(Q\d+|LAW-\d+|[wt]-\d+(?:-[a-z0-9]+)*)(?![\w./-]*[\w/-])/g
 
-function escapeHtml(text: string): string {
-  return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
+// A link to anything but the web is its words alone: a relative one goes
+// nowhere on the site, and another scheme may start a program
+MARKDOWN.core.ruler.push('web_links_only', (state) => {
+  const isEveryLinkHidden = state.env.isUnlinked === true
+  for (const token of state.tokens) {
+    hideLinks(token.children ?? [], isEveryLinkHidden)
+  }
+})
+
+// No image is fetched: its alternative text stands for it
+MARKDOWN.renderer.rules.image = (tokens, index) => {
+  return escapeHtml(`[image: ${tokens[index]?.content.trim() || 'no description'}]`)
 }
 
-// What a name stands for: a short name of a work or a task gives its handle;
-// any other name is its own id
-function referencedId(name: string, targets: ReferenceTargets): string | undefined {
-  const short = /^([wt])-(\d+)$/.exec(name)
-  if (!short) {
-    return name
+function hideLinks(tokens: readonly InlineToken[], isEveryLinkHidden: boolean): void {
+  let isHiding = false
+  for (const token of tokens) {
+    if (token.type === 'link_open') {
+      isHiding = isEveryLinkHidden || !WEB_ADDRESS_PATTERN.test(String(token.attrGet('href')))
+    }
+    if (token.type === 'link_open' || token.type === 'link_close') {
+      token.hidden = isHiding
+    }
   }
-  const handles = short[1] === 'w' ? targets.works : targets.tasks
-  return handles.get(Number(short[2]))
+}
+
+function escapeHtml(text: string): string {
+  return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
 }
 
 // `text` with what it names made into links that jump to it, by a data
@@ -36,8 +50,8 @@ function linkReferencesInText(text: string, targets: ReferenceTargets): string {
   // Not inside a path or a longer name: the path of a paper holds the handle of
   // its work, but names a file, not the work
   return text.replaceAll(REFERENCE_PATTERN, (name: string) => {
-    const id = referencedId(name, targets)
-    return id && targets.ids.has(id) ? `<a href="#" data-ref="${escapeHtml(id)}">${name}</a>` : name
+    const address = targets.get(name)
+    return address === undefined ? name : `<a href="#" data-ref="${escapeHtml(address)}">${name}</a>`
   })
 }
 
@@ -61,11 +75,24 @@ function linkReferences(html: string, targets: ReferenceTargets): string {
 
 /**
  * A text as the site draws it: Markdown made HTML by markdown-it with
- * `html: false`, so no HTML of the text's own gets through, and what it names (a
- * question, a law, a work) made a link to it.
+ * `html: false`, so no HTML of the text's own gets through, only a link to the
+ * web stays one, an image is its alternative text, and what it names (a
+ * question, a law, a work) is made a link to it.
  */
 export function markdownHtml(text: string, targets: ReferenceTargets): string {
   return linkReferences(MARKDOWN.render(text), targets)
+}
+
+/** A text as above, one paragraph without its `<p>`: for a text that stands in a row. */
+export function rowHtml(text: string, targets: ReferenceTargets): string {
+  const html = markdownHtml(text, targets)
+  const paragraph = /^<p>([\s\S]*)<\/p>\n?$/.exec(html)?.[1]
+  return paragraph === undefined || paragraph.includes('<p>') ? html : paragraph
+}
+
+/** A title, or a text inside a link or a button: inline, and with no link of its own. */
+export function titleHtml(text: string): string {
+  return MARKDOWN.renderInline(text, { isUnlinked: true })
 }
 
 /** A paper's text as HTML: Markdown when its `fileName` ends in `.md`, any other text in a `<pre>`. */

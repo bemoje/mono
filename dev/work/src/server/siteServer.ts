@@ -1,5 +1,7 @@
 import type { IncomingMessage } from 'node:http'
 import type { Plugin } from 'vite'
+import type { AskGh } from './pullRequestDesk'
+import { pullRequestDeskOf } from './pullRequestDesk'
 import type { RunGit } from '../git/runGit'
 import type { ServerResponse } from 'node:http'
 import { TOKEN_HEADER } from './tokenHeader'
@@ -99,11 +101,14 @@ const OWN_REPORTS: ReportSource = { checkout: REPO_ROOT, isMaking: true }
 // everything, the API, and the token in the page
 function siteApiPlugin(
   mainCheckout: string,
-  served: { port: number; token: string; run: RunGit; reports: ReportSource }
+  served: { port: number; token: string; run: RunGit; reports: ReportSource; askGh?: AskGh }
 ): Plugin {
   const hosts = localHosts(served.port)
   const reports = reportDeskOf(served.reports.checkout, { run: served.run, isMaking: served.reports.isMaking })
-  const listen = changeListenerOf(mainCheckout, isProcessAlive, reports.changeMark)
+  const pullRequests = pullRequestDeskOf(mainCheckout, served.askGh)
+  const listen = changeListenerOf(mainCheckout, isProcessAlive, () => {
+    return `${reports.changeMark()} ${pullRequests.mark()}`
+  })
   const answer = async (request: IncomingMessage, response: ServerResponse, url: URL): Promise<void> => {
     if (url.pathname === CHANGES_ROUTE) {
       streamChanges(listen, request, response)
@@ -114,7 +119,7 @@ function siteApiPlugin(
       const answered = await answerApiRequest(
         { method: request.method ?? 'GET', path: url.pathname, query: url.searchParams, body },
         mainCheckout,
-        { run: served.run, reports }
+        { run: served.run, reports, pullRequests }
       )
       sendJson(response, answered.status, answered.body)
     } catch (error) {
@@ -172,6 +177,8 @@ export async function startSiteServer(
     readonly run: RunGit
     readonly reports?: ReportSource
     readonly viteCache?: string
+    /** How GitHub is asked for pull requests; by default gh is run. */
+    readonly askGh?: AskGh
   }
 ): Promise<{ url: string; stop: () => Promise<void> }> {
   const token = randomBytes(TOKEN_BYTES).toString('hex')
@@ -191,7 +198,13 @@ export async function startSiteServer(
     },
     plugins: [
       vue(),
-      siteApiPlugin(mainCheckout, { port: how.port, token, run: how.run, reports: how.reports ?? OWN_REPORTS }),
+      siteApiPlugin(mainCheckout, {
+        port: how.port,
+        token,
+        run: how.run,
+        reports: how.reports ?? OWN_REPORTS,
+        ...(how.askGh ? { askGh: how.askGh } : {}),
+      }),
     ],
   })
   await server.listen()

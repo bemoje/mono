@@ -70,6 +70,10 @@ export const cli = new Command('work')
       .addOption('--title [title]', { description: 'With no spec: a short title, which the work is named by.' })
       .addOption('--text [text]', { description: 'With no spec: what is to be done, in a few lines.' })
       .addOption('--model [model]', { description: 'With no spec: the model of the sub agent that builds it.' })
+      .addOption('--from [work-or-event]', {
+        description:
+          'What it came from: a work or a task by any of its names, a question as Q12, or the id of an event.',
+      })
       .setAction(async (opts) => {
         const context = recordingContextIn()
         const work = await openWork(context, opts)

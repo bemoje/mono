@@ -21,6 +21,8 @@ const context = (): RecordingContext => {
 const asked = { title: 'Fix the typo', text: 'It says "teh".', model: 'sonnet' }
 
 describe(openWork.name, () => {
+  it.todo('should open no work, and take no number, for a --from that names nothing')
+
   it('should make of a title, a text and a model a spec with exactly one build', async () => {
     const work = await openWork(context(), asked, OPEN_HOW)
 

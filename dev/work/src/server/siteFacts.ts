@@ -3,15 +3,17 @@ import type { AgentStatus } from '../agents/agentStatus'
 import type { AttentionItem } from '../status/attention'
 import type { Paper } from '../works/papers'
 import { EVENT_FIELDS } from '../events/eventFields'
-import type { EventField } from '../events/eventFields'
-import type { Law } from '../laws/lawBook'
+import { SITE_EVENT_TYPES } from './shellFacts'
+import type { SiteAgentTexts as AgentTexts } from './siteTypes'
+import type { SiteEventField } from './siteTypes'
+import type { SiteEventOf } from './siteTypes'
+import type { SiteLaw } from './siteTypes'
 import type { AgentActivity } from '../agents/agentActivity'
 import type { TaskStatus } from '../status/gatherStatus'
 import type { WorkStatus } from '../status/gatherStatus'
 import type { GatePass } from '../works/gatePasses'
 import type { WorkSubtask } from '../works/workSubtasks'
 import type { RunGit } from '../git/runGit'
-import type { Settlement } from '../events/settlement'
 import type { StatusFacts } from '../status/gatherStatus'
 import type { Commit } from '../works/commits'
 import type { WorkDefinition } from '../works/workDefinition'
@@ -48,23 +50,28 @@ import { siteGatesOf } from '../gates/gateRuns'
 export type { SiteGateRun } from '../gates/gateRuns'
 export type { SiteGates } from '../gates/gateRuns'
 
+export type { SiteEventField } from './siteTypes'
+export type { SiteFound } from './siteTypes'
+export type { SiteHit } from './siteTypes'
+export type { SiteLaw } from './siteTypes'
+export type { SitePaperText } from './siteTypes'
+export type { SiteSettlement } from './siteTypes'
+export type { SiteSettlementRefusal } from './siteTypes'
+export type { SiteText } from './siteTypes'
+
+/** An agent's texts as the old page reads them, with when either was last kept. */
+export type SiteAgentTexts = AgentTexts & { readonly at: string }
+
 /** An event as it was recorded, oldest first: Activity and a work's story are made of them. */
 export type SiteEvent = WrittenEvent
-export type SiteEventOf<Type extends SiteEvent['type']> = Extract<SiteEvent, { readonly type: Type }>
+export type { SiteEventOf } from './siteTypes'
 /** A commit that names a work (`Work:`), with the subtask its `Subtask:` line or a `commit-placed` gives it. */
 export type SiteCommit = Commit
 // What an agent is doing, its files and commits, as the hook around its tool
 // calls last wrote it
 type SiteAgentActivity = AgentActivity
-/** A field of a type of event the owner records: the form for it is drawn from it. */
-export type SiteEventField = EventField
 // A situation a law may hold in
 type SiteSituation = Situation
-/** What settled a thing: when, who, how, and the answer when there was one. */
-export type SiteSettlement = Settlement
-/** The body of a 409: a write refused because what it would settle is settled already, and by what. */
-export type SiteSettlementRefusal = { readonly error: string; readonly settled: SiteSettlement }
-
 /** A question to the owner that is open, as it reads now. */
 export type SiteQuestion = {
   /** Its own words, with what each `question-reworded` of it said anew laid over them. */
@@ -135,35 +142,6 @@ export type SitePaper = {
 export type SiteDefinition = WorkDefinition
 /** Where a work stands. */
 export type SiteStage = WorkStage
-
-/** A text as it is, and as HTML: Markdown made by markdown-it with raw HTML off, what it names made links. */
-export type SiteText = { readonly text: string; readonly html: string }
-
-/** `GET /api/paper?path=`: a paper `/api/site` lists, by its path. */
-export type SitePaperText = SiteText & { readonly path: string }
-
-/** `GET /api/agent?id=`: an agent's brief and its whole report, those that are kept. */
-export type SiteAgentTexts = {
-  readonly id: string
-  readonly brief?: SiteText
-  readonly report?: SiteText
-  /** When either was last kept. */
-  readonly at: string
-}
-
-/** Where `GET /api/find?q=` found the words: in a paper's line, or in the path of a file a commit or an agent wrote. */
-export type SiteHit = {
-  readonly path: string
-  /** The work of the paper, the commit or the agent. */
-  readonly work?: string
-  /** The task of the paper, the commit or the agent. */
-  readonly task?: string
-  /** In a paper: the line's number, from 1, and the line cut around the hit. */
-  readonly line?: { readonly n: number; readonly text: string }
-}
-
-/** `GET /api/find?q=`: the first hits, and whether there were more. */
-export type SiteFound = { readonly hits: readonly SiteHit[]; readonly more: boolean }
 
 /**
  * `GET /api/gate-log?point=`: the log of the gate that runs now, or else of the newest failed one, from the point the
@@ -249,14 +227,6 @@ export type SiteTask = SiteStory & {
 
 /** A work or a task: what the console lists and gives a page. */
 export type SiteWorkOrTask = SiteWork | SiteTask
-
-/** A law of the book, standing or repealed, with what is open about it. */
-export type SiteLaw = Law & {
-  readonly open: readonly (SiteEventOf<'law-doubted'> | SiteEventOf<'law-broken'> | SiteEventOf<'law-proposal'>)[]
-}
-
-/** The types of event the owner records by hand on the site. */
-export const SITE_EVENT_TYPES = ['decision', 'note', 'deferred', 'blocked', 'found'] as const
 
 /**
  * Everything the console shows: the work as typed things, not rows.

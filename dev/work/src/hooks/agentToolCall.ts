@@ -11,7 +11,6 @@ import { isLongSleep } from '../agents/shellCommands'
 import path from 'node:path'
 import { readAgentActivity } from '../database/liveTable'
 import { runGit } from '../git/runGit'
-import { saveAgentDid } from '../database/agentDidsTable'
 import { saveAgentActivityAndPrune } from '../database/liveTable'
 import { saveAgentStep } from '../database/liveTable'
 import { stepChangeOf } from '../agents/agentSteps'
@@ -154,9 +153,6 @@ export function onAgentToolCall(input: unknown, mainCheckout: string, run: RunGi
     : activityInWorktree({ mainCheckout, worktree: checkout }, { previous: previousActivity, call }, { run })
   const change = stepChangeOf(input, at, mainCheckout)
   saveAgentActivityAndPrune(mainCheckout, { agent, activity, change })
-  if (!call.isPreToolUse && activity.did) {
-    saveAgentDid(mainCheckout, { agent, did: activity.did })
-  }
   const isSleeping = call.isPreToolUse && typeof toolInput.command === 'string' && isLongSleep(toolInput.command)
   return isSleeping ? additionalContextOutput('PreToolUse', SLEEP_ADVICE) : ''
 }
