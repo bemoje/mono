@@ -41,6 +41,24 @@ describe(openInEditor.name, () => {
     expect(os.runProgram.mock.calls).toEqual([['open', ['-t', '/a/b.ts'], { background: true }]])
   })
 
+  it('should open VS Code at the place of a file that has one', async () => {
+    os.command = 'code -w'
+    await openInEditor(['C:/a/b.ts', '/c.ts'], new Map([['C:/a/b.ts', '250:15']]))
+    expect(os.runProgram.mock.calls).toEqual([
+      ['code', ['-g', 'C:/a/b.ts:250:15'], { background: true }],
+      ['code', ['/c.ts'], { background: true }],
+    ])
+  })
+
+  it('should give an editor that takes no place the path alone', async () => {
+    for (const command of ['notepad', 'open -t', 'xdg-open']) {
+      os.command = command
+      os.runProgram.mockReset()
+      await openInEditor(['/a/b.ts'], new Map([['/a/b.ts', '2:3']]))
+      expect(os.runProgram.mock.calls[0][1].at(-1), command).toBe('/a/b.ts')
+    }
+  })
+
   it('should start nothing for no files', async () => {
     await openInEditor([])
     expect(os.runProgram).not.toHaveBeenCalled()

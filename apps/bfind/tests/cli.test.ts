@@ -53,6 +53,13 @@ describe('bfind without a command', () => {
     expect(cli.renderHelp({ noColor: true })).toContain('-I, --[no-]interactive')
   })
 
+  it('should take -n and --no-line-numbers, the later one winning, and show -n in its help', () => {
+    expect(cli.parseArgv(['-n']).opts).toMatchObject({ lineNumbers: true })
+    expect(cli.parseArgv(['-n', '--no-line-numbers']).opts).toMatchObject({ lineNumbers: false })
+    expect(cli.parseArgv(['--no-line-numbers', '-Rn']).opts).toMatchObject({ relative: true, lineNumbers: true })
+    expect(cli.renderHelp({ noColor: true })).toContain('-n, --line-numbers')
+  })
+
   it('should leave a command line that names a subcommand to it', () => {
     const commandOf = (...words: string[]) => {
       return cli.parseArgv(words).name
@@ -90,6 +97,7 @@ describe('bfind search', () => {
       '  -c, --cwd [dir]            Search only this directory.',
       '  -R, --relative             Relative paths; search only the cwd.',
       '  -t, --text [regexes...]    Content regexes. !regex excludes.',
+      '  -n, --line-numbers         Add :line:column of the first -t match.',
       '  -a, --action [actions...]  Actions to run, skipping the pick. (choices:',
       '                             copyPaths, copyCommand, savePreset, print,',
       '                             openInEditor, ...)',

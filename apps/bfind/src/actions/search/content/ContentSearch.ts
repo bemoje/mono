@@ -1,6 +1,8 @@
 import type { ContentTerm } from './contentTerms'
 import { TextCache } from './TextCache'
+import { hasPlacedTerm } from './contentTerms'
 import { limitAsync } from 'es-toolkit/promise/limitAsync'
+import { placeAt } from './places'
 import { runWithTimeLimit } from '../../../util/runWithTimeLimit'
 
 const FILES_READ_AT_ONCE = 16
@@ -21,6 +23,8 @@ const FILE_LIMIT_MS = 200
 export type ContentSearchProgress = {
   /** the paths whose files have every term and no negated one, in the order they were found */
   matches: string[]
+  /** the `line:column` of each match, by its path. Only when a term is placed */
+  places?: Map<string, string>
   /** how many of the files are searched */
   searched: number
   /** how many of those were given up, and do not match: a regex took too long in them */
@@ -29,10 +33,17 @@ export type ContentSearchProgress = {
   done: boolean
 }
 
-// The files that its regex is found in and is not, whether it is negated or not
-type KnownRegex = { term: ContentTerm; matched: Set<string>; missed: Set<string>; tooSlow: Set<string> }
+// The files that its regex is found in and is not, whether it is negated or
+// not, and where it is in those it was placed in
+type KnownRegex = {
+  term: ContentTerm
+  matched: Set<string>
+  missed: Set<string>
+  tooSlow: Set<string>
+  places: Map<string, string>
+}
 
-type KnownTerm = KnownRegex & { isNegated: boolean }
+type KnownTerm = KnownRegex & { isNegated: boolean; isPlaced: boolean }
 
 type Outcome = 'match' | 'miss' | 'tooSlow'
 
@@ -98,6 +109,7 @@ export class ContentSearch {
     }
     const progress: ContentSearchProgress = {
       matches: [],
+      places: hasPlacedTerm(terms) ? new Map() : undefined,
       searched: 0,
       tooSlow: 0,
       total: paths.length,
@@ -147,7 +159,7 @@ export class ContentSearch {
       const outcome = this.texts.isUnsearchable(fspath) ? 'miss' : knownOutcome(fspath, run.known)
       const text = this.texts.textOf(fspath)
       if (outcome) {
-        count(run.progress, fspath, outcome)
+        count(run, fspath, outcome)
       } else if (text === undefined) {
         unread.push(fspath)
       } else {
@@ -163,7 +175,7 @@ export class ContentSearch {
     }
     run.filesBeingRead--
     if (text === null) {
-      count(run.progress, fspath, 'miss')
+      count(run, fspath, 'miss')
     } else {
       run.ready.push({ fspath, text })
     }
@@ -195,12 +207,12 @@ export class ContentSearch {
     }
     const { outcomes, givenUp } = searchForSlice(run, this.fileLimitMs)
     for (const outcome of outcomes) {
-      count(run.progress, run.ready[run.next].fspath, outcome)
+      count(run, run.ready[run.next].fspath, outcome)
       run.next++
     }
     if (givenUp) {
       rememberTooSlow(givenUp.fspath, run.known)
-      count(run.progress, givenUp.fspath, 'tooSlow')
+      count(run, givenUp.fspath, 'tooSlow')
       run.next++
     }
     // The texts of the files searched are let go of
@@ -224,13 +236,24 @@ function isFinished(run: RunningSearch): boolean {
   return run.filesBeingRead === 0 && run.next === run.ready.length
 }
 
-function count(progress: ContentSearchProgress, fspath: string, outcome: Outcome): void {
+function count({ progress, known }: RunningSearch, fspath: string, outcome: Outcome): void {
   progress.searched++
   if (outcome === 'match') {
     progress.matches.push(fspath)
+    notePlace(progress, known, fspath)
   }
   if (outcome === 'tooSlow') {
     progress.tooSlow++
+  }
+}
+
+function notePlace({ places }: ContentSearchProgress, known: KnownTerm[], fspath: string): void {
+  const placed = known.find(({ isPlaced }) => {
+    return isPlaced
+  })
+  const place = placed?.places.get(fspath)
+  if (place) {
+    places?.set(fspath, place)
   }
 }
 
@@ -256,8 +279,8 @@ function searchForSlice(run: RunningSearch, fileLimitMs: number): { outcomes: Ou
 
 // It was being searched for the first term not yet known to be in it or not
 function rememberTooSlow(fspath: string, known: KnownTerm[]): void {
-  const slow = known.find(({ matched, missed }) => {
-    return !matched.has(fspath) && !missed.has(fspath)
+  const slow = known.find((term) => {
+    return !isSearchedIn(term, fspath)
   })
   slow?.tooSlow.add(fspath)
 }
@@ -283,8 +306,12 @@ function knownOf(terms: ContentTerm[], before: KnownTerm[]): KnownTerm[] {
       matched: new Set<string>(),
       missed: missedByNarrowed(term, before),
       tooSlow: new Set<string>(),
+      places: new Map<string, string>(),
     }
-    byTerm.set(key, { ...known, isNegated })
+    const isPlaced = !!term.isPlaced
+    // The places of a term that is not placed are not kept
+    const places = isPlaced ? known.places : new Map<string, string>()
+    byTerm.set(key, { ...known, places, isNegated, isPlaced })
   }
   return [...byTerm.values()]
 }
@@ -327,19 +354,37 @@ function knownOutcome(fspath: string, known: KnownTerm[]): Outcome | undefined {
   if (isTooSlow) {
     return 'tooSlow'
   }
-  const isMatched = known.every(({ isNegated, matched, missed }) => {
-    return (isNegated ? missed : matched).has(fspath)
+  const isMatched = known.every((term) => {
+    return isSearchedIn(term, fspath) && (term.isNegated ? term.missed : term.matched).has(fspath)
   })
   return isMatched ? 'match' : undefined
 }
 
-function findAndRemember({ fspath, text }: ReadyFile, known: KnownTerm[]): Outcome {
-  const passesEach = known.every(({ term, isNegated, matched, missed }) => {
-    const isKnown = matched.has(fspath) || missed.has(fspath)
-    const isFound = isKnown ? matched.has(fspath) : term.regex.test(text)
+// Whether all that is asked of the term in the file is known: of a placed one,
+// also where it is
+function isSearchedIn({ isPlaced, matched, missed, places }: KnownTerm, fspath: string): boolean {
+  return missed.has(fspath) || (matched.has(fspath) && (!isPlaced || places.has(fspath)))
+}
+
+function findAndRemember(file: ReadyFile, known: KnownTerm[]): Outcome {
+  const passesEach = known.every((term) => {
+    const { isNegated, matched, missed } = term
+    const isFound = isSearchedIn(term, file.fspath) ? !missed.has(file.fspath) : findIn(term, file)
     const found = isFound ? matched : missed
-    found.add(fspath)
+    found.add(file.fspath)
     return isFound !== isNegated
   })
   return passesEach ? 'match' : 'miss'
+}
+
+// The regex of a placed term is run once all the same: what finds it says where
+function findIn({ term, isPlaced, places }: KnownTerm, { fspath, text }: ReadyFile): boolean {
+  if (!isPlaced) {
+    return term.regex.test(text)
+  }
+  const match = term.regex.exec(text)
+  if (match) {
+    places.set(fspath, placeAt(text, match.index))
+  }
+  return !!match
 }

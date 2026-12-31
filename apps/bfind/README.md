@@ -23,6 +23,7 @@ bfind -f 'src/**/*.ts' '!test'   # files whose path matches the glob, and has no
 bfind -f src -e ts tsx json      # files with the extension .ts, .tsx or .json
 bfind -b '*.test.ts' '!e2e'      # files whose name matches the glob, and has no 'e2e' in it
 bfind -f src -t foo '!bar'       # ... with 'foo' in the content, and no 'bar'
+bfind -f src -t foo -n           # ... each path with the line and column of 'foo': src/a.ts:250:15
 bfind +docs -t foo               # with the options of the preset docs of the config typed first
 bfind -e ts -s ts                # save '-e ts' as the preset ts, without searching
 bfind presets set docs -f docs -e md   # save those words as the preset docs
@@ -37,6 +38,8 @@ On the command line, the globs of the path are given by `-f`. Presets of the con
 The preset named `default` is part of every search, before all else, so what is typed or a preset named says otherwise wins (`--no-relative` over `-R`; values of a list, as `-e`, add up). It is not typed in the prompt. An empty one does nothing.
 
 `-I, --no-interactive` prints the paths, a line each, without the prompt. A preset has it too, as `bfind -s default --no-interactive`, and `--interactive` takes it back: of the two, the later one wins, the preset `default` first, then those named, then what is typed. `--no-relative` takes back `-R` likewise. In the prompt the two change nothing, but are saved with the search.
+
+`-n, --line-numbers` puts the place of a match after each path, as `path:line:column`: of the first match in the file of the first `-t` term that is not negated. Both count from 1, the column as VS Code takes it (a tab is one, an emoji two). The paths shown, printed and copied have it, and `openInEditor` opens VS Code there; else a file is opened by its path alone. Without `-t` it does nothing, so a preset may have it, and `--no-line-numbers` takes it back.
 
 `-s, --save-preset <name>` saves the command line as a preset, without searching: `bfind -e ts -s default` sets the default. With presets named, as `bfind +docs -t foo -s x`, what they say is saved in their place.
 

@@ -10,6 +10,6 @@ describe(createSearchCommand.name, () => {
       options.map((option) => {
         return option.name
       })
-    ).toEqual(['filepath', 'basename', 'ext', 'cwd', 'relative', 'text', 'action', 'interactive'])
+    ).toEqual(['filepath', 'basename', 'ext', 'cwd', 'relative', 'text', 'lineNumbers', 'action', 'interactive'])
   })
 })

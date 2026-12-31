@@ -36,6 +36,10 @@ export function addSearchOptions<Files extends Command<any, any, any, any>>(file
       description: 'Content regexes. !regex excludes.',
       group: 'File Content Options',
     })
+    .addOption('-n, --line-numbers', {
+      description: 'Add :line:column of the first -t match.',
+      group: 'File Content Options',
+    })
 
     // other
     .addOption('-a, --action [actions...]', {

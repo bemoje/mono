@@ -57,6 +57,7 @@ export const cli = new Command('bfind')
           'Content regexes (-t), each of which must match. !foo: no file that has foo.',
           'A plain one matches the case. /regex/flags has flags: /x/i ignores case,',
           'typed \\/x/i in Git Bash. ^ and $ are the ends of a line; \\s for a space.',
+          '-n: path:line:column, of the first match of the first -t term.',
           '',
           'Presets of the config are typed as +<name>, in the prompt too. Their options',
           'go before the others, as -l types what was searched last. The preset default',

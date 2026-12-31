@@ -63,6 +63,12 @@ describe(ThreadedContentSearch.name, () => {
       expect(onProgress).toHaveBeenCalled()
     })
 
+    it('should tell of the places of the matches, when a term is placed', async () => {
+      const progress = open().start(ALL, contentTermsOf({ text: ['class'], lineNumbers: true }))
+      expect(progress.places).toEqual(new Map())
+      expect((await done(progress)).places).toEqual(new Map([[HOOK, '2:1']]))
+    })
+
     it('should search by regexes as they are, sent to the thread', async () => {
       const progress = open().start(ALL, contentTermsOf({ text: ['^class\\s', 'use\\w+'] }))
       expect((await done(progress)).matches).toEqual([HOOK])

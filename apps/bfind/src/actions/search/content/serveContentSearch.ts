@@ -6,10 +6,13 @@ import type { ContentTerm } from './contentTerms'
 export type ContentSearchRequest =
   { type: 'start'; search: number; maxMB: number; paths: string[]; terms: ContentTerm[] } | { type: 'stop' }
 
-/** How far the search of the number has come: the matches are those found since it was last told of. */
+/**
+ * How far the search of the number has come: the matches are those found since it was last told of, and the places
+ * are theirs.
+ */
 export type ContentSearchReport = { search: number } & Pick<
   ContentSearchProgress,
-  'matches' | 'searched' | 'tooSlow' | 'done'
+  'matches' | 'places' | 'searched' | 'tooSlow' | 'done'
 >
 
 // The thread that asks, as the thread of the search has it: the port to it
@@ -37,9 +40,20 @@ export function serveContentSearch(asking: AskingThread): void {
     let told = 0
     tell = () => {
       const { matches, searched, tooSlow, done } = progress
-      asking.postMessage({ search: request.search, matches: matches.slice(told), searched, tooSlow, done })
+      const found = matches.slice(told)
+      const places = progress.places && placesOfMatches(found, progress.places)
+      asking.postMessage({ search: request.search, matches: found, places, searched, tooSlow, done })
       told = matches.length
     }
     tell()
   })
+}
+
+function placesOfMatches(fspaths: string[], places: ReadonlyMap<string, string>): Map<string, string> {
+  return new Map(
+    fspaths.flatMap((fspath) => {
+      const place = places.get(fspath)
+      return place ? [[fspath, place]] : []
+    })
+  )
 }

@@ -16,12 +16,15 @@ describe(addSearchOptions.name, () => {
       added.map((option) => {
         return option.name
       })
-    ).toEqual(['filepath', 'basename', 'ext', 'cwd', 'relative', 'text', 'action', 'interactive'])
+    ).toEqual(['filepath', 'basename', 'ext', 'cwd', 'relative', 'text', 'lineNumbers', 'action', 'interactive'])
     expect(added.at(-2)?.choices).toEqual([...SEARCH_ACTIONS])
     expect(command.parseArgv(['-c', '-t', 'a', 'b', '--no-relative']).opts).toMatchObject({
       cwd: '.',
       text: ['a', 'b'],
       relative: false,
     })
+    expect(command.parseArgv(['-n']).opts).toMatchObject({ lineNumbers: true })
+    expect(command.parseArgv(['-n', '--no-line-numbers']).opts).toMatchObject({ lineNumbers: false })
+    expect(command.parseArgv(['--no-line-numbers', '--line-numbers']).opts).toMatchObject({ lineNumbers: true })
   })
 })
