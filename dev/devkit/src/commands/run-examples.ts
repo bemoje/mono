@@ -50,9 +50,11 @@ export async function runExamplesAction({
         logger.log(`${example.source}: linked to its example`)
       }
       const printed = await runExample(example, repo.root.exampleRuns)
-      logger.log(`✅ ${file}`)
-      if (opts.verbose && printed) {
-        logger.log(printed)
+      if (opts.verbose) {
+        logger.log(`✅ ${file}`)
+        if (printed) {
+          logger.log(printed)
+        }
       }
     } catch (error) {
       failed.push(file)
@@ -60,6 +62,7 @@ export async function runExamplesAction({
     }
   }
   await forEachAsync(files, linkAndRun, { concurrency: CONCURRENT_EXAMPLES })
+  logger.log(`✅ ${files.length - failed.length} of ${files.length} example(s) succeeded`)
   if (failed.length) {
     throw new CheckFailedError(`${failed.length} of ${files.length} example(s) failed`)
   }

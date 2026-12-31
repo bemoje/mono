@@ -90,7 +90,7 @@ const root = {
   doneWorks: `${WORKS}/.done`,
   worktrees: '.claude/worktrees',
   /** Where the examples run, each as a program. */
-  exampleRuns: '.temp/run-examples',
+  exampleRuns: `${DIST}/example-runs`,
   /** The finished builds, one directory a workspace. */
   dist: DIST,
   coverage: `${DIST}/coverage`,
