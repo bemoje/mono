@@ -13,7 +13,6 @@ import path from 'node:path'
 import { readGateRuns } from '../../src/database/gateRunsTable'
 import { saveGateEnd } from '../../src/database/gateRunsTable'
 import { saveGateStartAndPrune } from '../../src/database/gateRunsTable'
-import { siteGatesOf } from '../../src/gates/gateRuns'
 import { useTempRepo } from '../helpers/tempRepo'
 import { vi } from 'vitest'
 import { valuesOf } from '../helpers/assertions'
@@ -61,63 +60,6 @@ describe(isGateRunning.name, () => {
     const atTheBound = runOf({ startedAt: isoAt(NOW - GATE_RUN_MAX_MS) })
     expect(isGateRunning(atTheBound, NOW, everyProcessAlive)).toBe(false)
     expect(isGateRunning(atTheBound, NOW, noProcessAlive)).toBe(false)
-  })
-})
-
-describe(siteGatesOf.name, () => {
-  const siteGatesAt = (runs: readonly GateRun[], isAlive = everyProcessAlive) => {
-    return siteGatesOf(runs, MAIN, { now: NOW, isAlive })
-  }
-  const worktree = path.join(MAIN, '.claude', 'worktrees', 'w-1')
-
-  it('should list the runs running, oldest first, with their checkout from the main checkout and . for it', () => {
-    const newer = runOf({ seq: 1, checkout: worktree, startedAt: isoAt(NOW - 1000) })
-    const older = runOf({ seq: 2, checkout: MAIN, startedAt: isoAt(NOW - 5000) })
-    const { running } = siteGatesAt([newer, older])
-    expect(
-      running.map((run) => {
-        return `${run.checkout}:${run.outcome}`
-      })
-    ).toEqual(['.:running', '.claude/worktrees/w-1:running'])
-  })
-
-  it('should give a checkout outside the main checkout by its directory name, never an absolute path', () => {
-    const outside = path.resolve('/elsewhere/other-checkout')
-    const { running } = siteGatesAt([runOf({ checkout: outside })])
-    expect(valuesOf(running, 'checkout')).toEqual(['other-checkout'])
-  })
-
-  it('should give the run that ended last as ended, passed by exit code 0 and failed by any other', () => {
-    const first = runOf({ seq: 1, endedAt: isoAt(NOW - 3000), exitCode: 1 })
-    const last = runOf({ seq: 2, endedAt: isoAt(NOW - 1000), exitCode: 0 })
-    expect(siteGatesAt([first, last]).ended).toMatchObject({ outcome: 'passed', exitCode: 0 })
-    expect(siteGatesAt([first]).ended).toMatchObject({ outcome: 'failed', exitCode: 1 })
-  })
-
-  it('should give a run ended with no exit code, or not ended with its process gone, as stopped', () => {
-    const killedBySignal = runOf({ endedAt: isoAt(NOW - 1000) })
-    expect(siteGatesAt([killedBySignal]).ended).toMatchObject({ outcome: 'stopped' })
-    const processGone = siteGatesAt([runOf()], noProcessAlive)
-    expect(processGone.running).toEqual([])
-    expect(processGone.ended).toBeUndefined()
-  })
-
-  it('should give no ended run when a run started after it ended', () => {
-    const ended = runOf({ seq: 1, endedAt: isoAt(NOW - 3000), exitCode: 0 })
-    const startedAfter = runOf({ seq: 2, startedAt: isoAt(NOW - 2000) })
-    const startedBefore = runOf({ seq: 3, startedAt: isoAt(NOW - 4000) })
-    expect(siteGatesAt([ended, startedAfter]).ended).toBeUndefined()
-    expect(siteGatesAt([ended, startedBefore]).ended).toMatchObject({ outcome: 'passed' })
-  })
-
-  it('should leave out the branch on a detached HEAD', () => {
-    const { running } = siteGatesAt([runOf({ seq: 1, branch: 'dev' }), runOf({ seq: 2 })])
-    expect(running[0]).toHaveProperty('branch', 'dev')
-    expect(running[1]).not.toHaveProperty('branch')
-  })
-
-  it('should give nothing running and no ended run of no runs', () => {
-    expect(siteGatesAt([])).toEqual({ running: [] })
   })
 })
 

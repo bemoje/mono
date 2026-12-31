@@ -5,7 +5,8 @@ import { copyName } from '../stores/reportState'
 import { followReports } from '../stores/reportState'
 import { moveBy } from '../stores/reportState'
 import { moveByGroup } from '../stores/reportState'
-import { nowMs } from '../stores/siteData'
+import { fullTime } from '../utils/times'
+import { nowMs } from '../stores/shellData'
 import { onMounted } from 'vue'
 import { onUnmounted } from 'vue'
 import { reportMarkOf } from '../utils/reportLook'
@@ -13,7 +14,7 @@ import { reports } from '../stores/reportData'
 import { reportsFailure } from '../stores/reportData'
 import { selectName } from '../stores/placeState'
 import { selectedReport } from '../stores/reportState'
-import { shortAge } from '../utils/times'
+import { timeText } from '../utils/times'
 import { shownRows } from '../stores/reportState'
 import { useListKeys } from '../composables/useListKeys'
 
@@ -99,7 +100,9 @@ onUnmounted(() => {
                 ><span :class="mark.mark"></span>{{ mark.text }}</span
               >
             </td>
-            <td class="t">{{ report.madeAt ? shortAge(nowMs, report.madeAt) : '' }}</td>
+            <td class="t" :title="report.madeAt ? fullTime(report.madeAt) : undefined">
+              {{ report.madeAt ? timeText(nowMs, report.madeAt) : '' }}
+            </td>
           </ListRow>
         </tbody>
       </table>

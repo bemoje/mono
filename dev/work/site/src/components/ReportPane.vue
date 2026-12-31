@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import ReportTable from './ReportTable.vue'
-import { ago } from '../utils/times'
+import { timeText } from '../utils/times'
 import { asked } from '../stores/reportContent'
 import { computed } from 'vue'
-import { nowMs } from '../stores/siteData'
+import { nowMs } from '../stores/shellData'
 import { reportMarkOf } from '../utils/reportLook'
 import { selectedReport } from '../stores/reportState'
 import { storedContent } from '../stores/reportContent'
@@ -34,7 +34,7 @@ const madeWords = computed(() => {
   if (!madeAt) {
     return ''
   }
-  return `Made ${ago(nowMs.value, madeAt)}, in ${((tookMs ?? 0) / MS_PER_SECOND).toFixed(1)} s.`
+  return `Made ${timeText(nowMs.value, madeAt)}, in ${((tookMs ?? 0) / MS_PER_SECOND).toFixed(1)} s.`
 })
 
 const missingWords = computed(() => {

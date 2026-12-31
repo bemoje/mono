@@ -1,7 +1,7 @@
 import type { ReferenceTargets } from './markdownHtml'
 import type { ListedPaper } from './paperReading'
 import type { RunGit } from '../git/runGit'
-import type { SiteAgentTexts } from './siteFacts'
+import type { SiteAgentTexts } from './siteTypes'
 import type { SiteFound } from './siteTypes'
 import type { SiteHit } from './siteTypes'
 import type { SitePaperText } from './siteTypes'
@@ -56,7 +56,7 @@ export function paperTextAndHtml(mainCheckout: string, asked: string, how: How):
 }
 
 /**
- * An agent's brief, what the lead told it since and its report, by its ID, with when the newest of them was kept.
+ * An agent's brief, what the lead told it since and its report, by its ID.
  *
  * @throws When none is kept of an agent of that ID.
  */
@@ -64,8 +64,7 @@ export function agentTextsAndHtml(mainCheckout: string, id: string, how: How): S
   const isShort = id.length <= AGENT_ID_MAX_LENGTH
   const kept = isShort ? readAgentTexts(mainCheckout, id) : undefined
   const messages = isShort ? readAgentMessages(mainCheckout, id) : []
-  const at = kept?.at ?? messages.at(-1)?.at
-  if (at === undefined) {
+  if (!kept && messages.length === 0) {
     throw new Error('no brief or report is kept of an agent of this ID')
   }
   const targets = targetsOfWeek(mainCheckout, shownWeek(mainCheckout, how.now))
@@ -79,7 +78,6 @@ export function agentTextsAndHtml(mainCheckout: string, id: string, how: How): S
       return { ...asHtml(message.text), at: message.at }
     }),
     ...(kept?.report === undefined ? {} : { report: asHtml(kept.report) }),
-    at,
   }
 }
 

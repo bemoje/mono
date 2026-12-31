@@ -1,19 +1,21 @@
 <script setup lang="ts">
 import KeyCap from './KeyCap.vue'
-import MatterActions from './MatterActions.vue'
-import type { SiteLaw } from '../../../src/server/siteFacts'
-import { clockTime } from '../utils/times'
+import SettleActions from './SettleActions.vue'
+import type { SiteLaw } from '../../../src/server/siteTypes'
+import { dayText } from '../utils/times'
+import { fullTime } from '../utils/times'
+import { timeText } from '../utils/times'
 import { computed } from 'vue'
 import { doubtsOf } from '../utils/lawRows'
 import { isLawStanding } from '../utils/lawRows'
-import { matterRowsOfLaw } from '../stores/inboxState'
 import { selectedRow } from '../stores/lawState'
 import { openLawForm } from '../stores/lawFormState'
 import { questionRowName } from '../utils/questionNames'
 import { receipts } from '../stores/writeState'
 import { selectName } from '../stores/placeState'
 import { shortWorkOrTaskName } from '../utils/workNames'
-import { siteFacts } from '../stores/siteData'
+import { lawBook } from '../stores/lawData'
+import { nowMs } from '../stores/shellData'
 import { useKeys } from '../composables/useKeys'
 import { whoWords } from '../utils/settlements'
 
@@ -45,10 +47,14 @@ const proposals = computed(() => {
   })
 })
 
-// The doubts and breaches of the law as the Inbox settles them, shown here as
-// there.
+// The doubts and breaches of the law, settled here as on the front page.
 const matters = computed(() => {
-  return matterRowsOfLaw(selectedLaw.value?.number)
+  return (selectedLaw.value?.open ?? []).flatMap((event) => {
+    if (event.type === 'law-proposal') {
+      return []
+    }
+    return [{ id: event.id, kind: event.type === 'law-broken' ? ('breach' as const) : ('doubt' as const) }]
+  })
 })
 
 const keptByWords = computed(() => {
@@ -68,7 +74,7 @@ function keptByWordsOf(enforced: SiteLaw['enforced']): string {
 }
 
 function situationWhat(name: string): string {
-  return siteFacts.value?.situations[name]?.what ?? name
+  return lawBook.value?.situations[name]?.what ?? name
 }
 
 function raisedByWords(event: {
@@ -109,24 +115,26 @@ useKeys('selectedThing', { change: openChangeForm, repeal: openRepealForm })
     <div class="ph">
       <span class="ref">{{ selectedRow.label }}</span>
       <span :class="['pill', `p-${selectedRow.severity.tone}`]">{{ selectedRow.severity.text }}</span>
-      <span v-if="selectedLaw.repealed" class="pill p-idle">repealed {{ selectedLaw.repealed.on }}</span>
-      <span v-for="event in breaches" :key="event.id" class="pill p-err"
-        ><span class="dot"></span>broken since {{ clockTime(event.at) }}</span
+      <span v-if="selectedLaw.repealed" class="pill p-idle"
+        >repealed {{ dayText(nowMs, selectedLaw.repealed.on) }}</span
       >
-      <span v-for="event in doubts" :key="event.id" class="pill p-doubt"
-        ><span class="dot"></span>in doubt since {{ clockTime(event.at) }}</span
+      <span v-for="event in breaches" :key="event.id" class="pill p-err" :title="fullTime(event.at)"
+        ><span class="dot"></span>broken since {{ timeText(nowMs, event.at) }}</span
+      >
+      <span v-for="event in doubts" :key="event.id" class="pill p-doubt" :title="fullTime(event.at)"
+        ><span class="dot"></span>in doubt since {{ timeText(nowMs, event.at) }}</span
       >
     </div>
     <div class="pb">
       <p class="q">{{ selectedLaw.law }}</p>
       <div v-if="receipt" class="banner p-done" role="status">
         <span>
-          <b>{{ receipt }}</b> Claude hears of it with your next chat message; it is in Activity.
+          <b>{{ receipt }}</b> Claude hears of it with your next chat message.
         </span>
       </div>
       <div v-if="selectedLaw.repealed" class="banner p-quiet">
         <span>
-          <b>Repealed {{ selectedLaw.repealed.on }}.</b> {{ selectedLaw.repealed.why }}
+          <b>Repealed {{ dayText(nowMs, selectedLaw.repealed.on) }}.</b> {{ selectedLaw.repealed.why }}
         </span>
       </div>
       <div v-for="event in doubts" :key="event.id" class="banner p-doubt">
@@ -161,9 +169,14 @@ useKeys('selectedThing', { change: openChangeForm, repeal: openRepealForm })
         <dt>Kept by</dt>
         <dd>{{ keptByWords }}</dd>
         <dt>Made</dt>
-        <dd>{{ selectedLaw.made }}</dd>
+        <dd>{{ dayText(nowMs, selectedLaw.made) }}</dd>
       </dl>
-      <MatterActions v-for="row in matters" :key="row.name" :row="row" />
+      <SettleActions
+        v-for="matter in matters"
+        :id="matter.id"
+        :key="matter.id"
+        :kind="matter.kind"
+        keys-anywhere />
       <div v-if="isStanding" class="row wrap">
         <button class="btn" type="button" @click="openChangeForm">
           Change <KeyCap scope="selectedThing" action="change" />

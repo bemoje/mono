@@ -184,16 +184,14 @@ describe(onAgentStarted.name, () => {
 })
 
 describe(onAgentToolCall.name, () => {
-  it('passes over the lead own calls, and notes what an agent does and did last: the description, never the command', () => {
+  it('passes over the lead own calls, and notes where an agent works and its step: never the command', () => {
     const tool_input = { command: 'echo SECRET', description: 'run the tests' }
     const call = { cwd: repo.path, tool_name: 'Bash', agent_id: 'a1', tool_input }
     onAgentToolCall({ ...call, agent_id: undefined }, repo.path, git)
     expect(readAgentActivity(repo.path, 'a1')).toBeUndefined()
     onAgentToolCall({ ...call, hook_event_name: 'PreToolUse' }, repo.path, git)
-    expect(readAgentActivity(repo.path, 'a1')).toMatchObject({ doing: { what: 'run the tests' }, byShell: true })
-    onAgentToolCall({ ...call, hook_event_name: 'PostToolUse' }, repo.path, git)
     const entry = readAgentActivity(repo.path, 'a1')
-    expect([entry?.did?.what, entry?.doing]).toEqual(['run the tests', undefined])
+    expect(entry).toMatchObject({ worktree: '', step: { what: 'Bash: run the tests' } })
     expect(JSON.stringify(entry)).not.toContain('SECRET')
   })
 

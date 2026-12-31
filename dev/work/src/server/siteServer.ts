@@ -1,3 +1,4 @@
+import type { AskGh } from './pullRequestDesk'
 import type { IncomingMessage } from 'node:http'
 import type { Plugin } from 'vite'
 import type { PageDesk } from './pageDesk'
@@ -12,6 +13,7 @@ import { createServer } from 'vite'
 import { localHosts } from './guard'
 import { LOOPBACK } from './guard'
 import { reportDeskOf } from '../reports/reportDesk'
+import { runGit } from '../git/runGit'
 import { pageRefusal } from './guard'
 import path from 'node:path'
 import { isProcessAlive } from '../gates/processAlive'
@@ -107,13 +109,13 @@ function siteApiPlugin(
     mainCheckout,
     pullRequests,
   }: { readonly mainCheckout: string; readonly pullRequests: ReturnType<typeof pullRequestDeskOf> },
-  served: { port: number; token: string; run: RunGit; reports: ReportSource; pages: PageDesk }
+  served: { port: number; token: string; run: RunGit; reports: ReportSource; pages: PageDesk | undefined }
 ): Plugin {
   const hosts = localHosts(served.port)
   const reports = reportDeskOf(served.reports.checkout, { run: served.run, isMaking: served.reports.isMaking })
   const { pages } = served
   const listen = changeListenerOf(mainCheckout, isProcessAlive, () => {
-    return `${reports.changeMark()} ${pullRequests.mark()} ${pages.mark()}`
+    return `${reports.changeMark()} ${pullRequests.mark()} ${pages?.mark() ?? ''}`
   })
   const answer = async (request: IncomingMessage, response: ServerResponse, url: URL): Promise<void> => {
     if (url.pathname === CHANGES_ROUTE) {
@@ -121,7 +123,7 @@ function siteApiPlugin(
       return
     }
     try {
-      if (request.method === 'GET' && PAGE_ROUTES.has(url.pathname)) {
+      if (pages && request.method === 'GET' && PAGE_ROUTES.has(url.pathname)) {
         const answered = await pages.ask(url.pathname, url.searchParams)
         sendJson(response, answered.status, answered.body)
         return
@@ -176,7 +178,9 @@ function siteApiPlugin(
  *
  * By default the reports are those of the checkout this code is in, and are
  * made there; Vite keeps what it prepares in that checkout too, unless given an
- * absolute directory of its own.
+ * absolute directory of its own. Given another git than the real one, every
+ * answer is made with it, in the server's own thread. By default pull requests
+ * are asked of GitHub.
  *
  * @throws When the port is taken: it takes no other, so the address is the one
  *   the owner knows. When the cache of Vite is behind a link that leads out of the repo.
@@ -188,12 +192,14 @@ export async function startSiteServer(
     readonly run: RunGit
     readonly reports?: ReportSource
     readonly viteCache?: string
+    readonly askGh?: AskGh
   }
 ): Promise<{ url: string; stop: () => Promise<void> }> {
   const token = randomBytes(TOKEN_BYTES).toString('hex')
   const nonce = randomBytes(NONCE_BYTES).toString('base64')
-  const pullRequests = pullRequestDeskOf(mainCheckout)
-  const pages = pageDeskOf(mainCheckout, pullRequests)
+  const pullRequests = pullRequestDeskOf(mainCheckout, how.askGh)
+  // A thread can be given no function: it runs the real git
+  const pages = how.run === runGit ? pageDeskOf(mainCheckout, pullRequests) : undefined
   const server = await createServer({
     configFile: false,
     root: SITE_DIRECTORY,
@@ -218,14 +224,14 @@ export async function startSiteServer(
   try {
     await server.listen()
   } catch (error) {
-    await pages.close()
+    await pages?.close()
     throw toError(error)
   }
   return {
     url: `http://${LOOPBACK}:${how.port}/`,
     stop: async () => {
       await server.close()
-      await pages.close()
+      await pages?.close()
     },
   }
 }

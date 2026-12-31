@@ -1,6 +1,7 @@
-import { addressHasName } from './placeState'
+import { addressName } from './placeState'
 import { isAddressInView } from './placeState'
 import { openFormName } from './placeState'
+import { place } from './placeState'
 import { ref } from 'vue'
 import { watch } from 'vue'
 
@@ -28,7 +29,7 @@ function paneStateOfHistoryEntry(): boolean | undefined {
 
 // Shows the pane as the history entry says, else as the address does.
 function showPaneAsHistorySays(): void {
-  isPaneOpen.value = paneStateOfHistoryEntry() ?? addressHasName()
+  isPaneOpen.value = paneStateOfHistoryEntry() ?? Boolean(addressName.value)
 }
 
 // Back from a pane's entry: in a wide window, to the same thing, nothing would
@@ -48,7 +49,9 @@ function onPopState(): void {
  * still selected.
  */
 export function openPane(): void {
-  if (!isNarrow() || isPaneOpen.value) {
+  // The front page and a work's page have no pane: each is one page
+  const hasPane = place.value === 'laws' || place.value === 'reports'
+  if (!hasPane || !isNarrow() || isPaneOpen.value) {
     return
   }
   history.replaceState({ narrowPane: false }, '')

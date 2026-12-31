@@ -24,7 +24,6 @@ import type { ReportDesk } from '../reports/reportDesk'
 import { CLOSE_OUTCOMES } from '../events/writtenEvent'
 import type { CloseOutcome } from '../events/writtenEvent'
 import { agentTextsAndHtml } from './siteTexts'
-import { gateLogAfter } from './gateLogReading'
 import { isProcessAlive } from '../gates/processAlive'
 import { holdWorkOrTask } from '../commands/holdCommands'
 import { ownerField } from '../commands/holdCommands'
@@ -54,7 +53,6 @@ import { readEvents } from '../database/eventsTable'
 import { readLawBook } from '../laws/lawBookFile'
 import { saveLawBook } from '../laws/saveLawBook'
 import { settlementOf } from '../events/settlement'
-import { siteFacts } from './siteFacts'
 import { withChangedLaw } from '../laws/lawEdits'
 import { withNewLaw } from '../laws/lawEdits'
 import { withRepealedLaw } from '../laws/lawEdits'
@@ -68,7 +66,7 @@ import { withoutMachinePaths } from '@bemoje/devkit/src/repo/files/withoutMachin
 
 export type ApiRequest = {
   readonly method: string
-  /** The path of the request, without its query: `/api/site`. */
+  /** The path of the request, without its query: `/api/front`. */
   readonly path: string
   /** The query: a GET's fields. */
   readonly query: URLSearchParams
@@ -557,9 +555,6 @@ const ROUTES: Readonly<Record<string, Route>> = {
     const at = { now: context.now, isAlive: context.isAlive ?? isProcessAlive }
     return gateLogOfRun(context.mainCheckout, requiredRun(query), point, at)
   },
-  'GET /api/site': (_body, context) => {
-    return siteFacts(context.mainCheckout, context)
-  },
   'GET /api/paper': (query, context) => {
     return paperTextAndHtml(context.mainCheckout, requiredText(query, 'path'), context)
   },
@@ -568,11 +563,6 @@ const ROUTES: Readonly<Record<string, Route>> = {
   },
   'GET /api/find': (query, context) => {
     return searchPapersAndChangedFiles(context.mainCheckout, requiredText(query, 'q'), pageHow(context))
-  },
-  'GET /api/gate-log': (query, context) => {
-    const point = typeof query.point === 'string' ? query.point : undefined
-    const at = { now: context.now, isAlive: context.isAlive ?? isProcessAlive }
-    return gateLogAfter(context.mainCheckout, point, at)
   },
   'GET /api/reports': (_query, context) => {
     return { reports: reportDeskIn(context).list() }

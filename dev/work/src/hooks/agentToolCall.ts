@@ -1,12 +1,9 @@
 import type { RunGit } from '../git/runGit'
-import type { ToolCall } from '../agents/agentActivity'
 import { additionalContextOutput } from './hookOutput'
 import fs from 'node:fs'
 import { isObject } from '@bemoje/is/isObject'
 import { isSamePath } from '../isSamePath'
 import { stringField } from './hookInput'
-import { activityInWorktree } from '../agents/agentActivity'
-import { activityInMainCheckout } from '../agents/agentActivity'
 import { isLongSleep } from '../agents/shellCommands'
 import path from 'node:path'
 import { readAgentActivity } from '../database/liveTable'
@@ -17,8 +14,8 @@ import { stepChangeOf } from '../agents/agentSteps'
 
 // A tool that only reads a file names one too, and writes none
 const FILE_WRITING_TOOLS: ReadonlySet<unknown> = new Set(['Write', 'Edit', 'MultiEdit', 'NotebookEdit'])
-// The calls that say what an agent changed or ran; of others, only its step
-const ACTIVITY_TOOLS: ReadonlySet<unknown> = new Set([...FILE_WRITING_TOOLS, 'Bash', 'PowerShell'])
+// The calls that say where an agent works; of others, only its step is kept
+const PLACING_TOOLS: ReadonlySet<unknown> = new Set([...FILE_WRITING_TOOLS, 'Bash', 'PowerShell'])
 const SLEEP_ADVICE =
   'This command sleeps more than 30 seconds. To wait for a gate, an agent, an answer or a landing, use yarn work wait <gate|agent|answer|landed> <name>: it returns the moment it happens.'
 // A command that begins by going to a directory: `cd <path>`, the path in
@@ -27,19 +24,10 @@ const CD_AT_START_PATTERN = /^\s*cd\s+(?:"([^"]+)"|'([^']+)'|([^\s"';&|]+))\s*(?
 // Such as `/c` of `/c/Users`, as Git Bash writes a drive
 const GIT_BASH_DRIVE_PATTERN = /^\/([a-z])(?=\/|$)/i
 
-// Of a shell command only its description is kept, never the command
-function toolCallOf(toolInput: Record<string, unknown>, input: Record<string, unknown>): ToolCall {
-  const file = FILE_WRITING_TOOLS.has(input.tool_name)
-    ? (toolInput.file_path ?? toolInput.notebook_path)
-    : undefined
-  const { description } = toolInput
-  return {
-    isPreToolUse: input.hook_event_name === 'PreToolUse',
-    tool: stringField(input, 'tool_name') ?? 'tool',
-    ...(typeof file === 'string' && file ? { file } : {}),
-    ...(typeof description === 'string' && description.trim() ? { description: description.trim() } : {}),
-    ...(typeof toolInput.command === 'string' ? { shell: true } : {}),
-  }
+// The file a file tool writes, absolute or from the directory it runs in
+function writtenFileOf(toolInput: Record<string, unknown>, tool: unknown): string | undefined {
+  const file = FILE_WRITING_TOOLS.has(tool) ? (toolInput.file_path ?? toolInput.notebook_path) : undefined
+  return typeof file === 'string' && file ? file : undefined
 }
 
 // A file tool may write in a directory it makes
@@ -89,8 +77,7 @@ function checkoutContaining(directory: string, mainCheckout: string, run: RunGit
 // stays the agent's: what it writes in the main checkout besides (its papers)
 // does not move it.
 function checkoutOfToolCall(
-  input: { readonly cwd: string; readonly toolInput: Record<string, unknown> },
-  call: ToolCall,
+  input: { readonly cwd: string; readonly toolInput: Record<string, unknown>; readonly file: string | undefined },
   context: {
     readonly mainCheckout: string
     // The worktree of the agent's last saved row, absolute; unset for the main
@@ -99,9 +86,9 @@ function checkoutOfToolCall(
     readonly run: RunGit
   }
 ): string {
-  const { cwd, toolInput } = input
+  const { cwd } = input
   const { mainCheckout, seenIn, run } = context
-  const directory = directoryOfToolCall(call, toolInput, cwd)
+  const directory = directoryOfToolCall(input)
   const foundCheckout =
     directory === undefined ? undefined : checkoutContaining(path.resolve(cwd, directory), mainCheckout, run)
   if (foundCheckout && !isSamePath(foundCheckout, mainCheckout)) {
@@ -115,18 +102,26 @@ function checkoutOfToolCall(
     : (checkoutContaining(cwd, mainCheckout, run) ?? mainCheckout)
 }
 
-function directoryOfToolCall(call: ToolCall, toolInput: Record<string, unknown>, cwd: string): string | undefined {
-  if (call.file) {
-    return nearestExistingDirectory(path.resolve(cwd, call.file))
+function directoryOfToolCall({
+  cwd,
+  toolInput,
+  file,
+}: {
+  readonly cwd: string
+  readonly toolInput: Record<string, unknown>
+  readonly file: string | undefined
+}): string | undefined {
+  if (file) {
+    return nearestExistingDirectory(path.resolve(cwd, file))
   }
   return typeof toolInput.command === 'string' ? directoryCommandStartsIn(toolInput.command) : undefined
 }
 
 /**
- * The hook before and after a sub agent's tool calls: notes the step that runs now, what the agent is doing and which
- * files it has changed, for the status and the site. The lead's own calls name no agent and are passed over. It records
- * no event. It is async, so that it never holds a call up, but before a command that may sleep long, which it prints
- * the advice to wait for: that only reaches the agent from a hook it waits for.
+ * The hook before and after a sub agent's tool calls: notes the step that runs now and the worktree the agent works in,
+ * for the status and the site. The lead's own calls name no agent and are passed over. It records no event. It is async,
+ * so that it never holds a call up, but before a command that may sleep long, which it prints the advice to wait for:
+ * that only reaches the agent from a hook it waits for.
  */
 export function onAgentToolCall(input: unknown, mainCheckout: string, run: RunGit = runGit): string {
   const agent = stringField(input, 'agent_id')
@@ -136,23 +131,21 @@ export function onAgentToolCall(input: unknown, mainCheckout: string, run: RunGi
   }
   // Before git is asked: the order of the hooks' times is what tells a late one
   const at = new Date().toISOString()
-  if (!ACTIVITY_TOOLS.has(input.tool_name)) {
+  if (!PLACING_TOOLS.has(input.tool_name)) {
     saveAgentStep(mainCheckout, agent, stepChangeOf(input, at, mainCheckout))
     return ''
   }
   const toolInput = isObject(input.tool_input) ? input.tool_input : {}
-  const call = toolCallOf(toolInput, input)
+  const file = writtenFileOf(toolInput, input.tool_name)
   const savedActivity = readAgentActivity(mainCheckout, agent)
   const seenIn = savedActivity?.worktree ? path.join(mainCheckout, savedActivity.worktree) : undefined
-  const checkout = checkoutOfToolCall({ cwd, toolInput }, call, { mainCheckout, seenIn, run })
-  // A row of another checkout is no start for this one
-  const isOfThisCheckout = savedActivity && isSamePath(path.join(mainCheckout, savedActivity.worktree), checkout)
-  const previousActivity = isOfThisCheckout ? savedActivity : undefined
-  const activity = isSamePath(checkout, mainCheckout)
-    ? activityInMainCheckout(mainCheckout, { previous: previousActivity, call }, { run })
-    : activityInWorktree({ mainCheckout, worktree: checkout }, { previous: previousActivity, call }, { run })
+  const checkout = checkoutOfToolCall({ cwd, toolInput, file }, { mainCheckout, seenIn, run })
+  const activity = { at, worktree: path.relative(mainCheckout, checkout).replaceAll('\\', '/') }
   const change = stepChangeOf(input, at, mainCheckout)
   saveAgentActivityAndPrune(mainCheckout, { agent, activity, change })
-  const isSleeping = call.isPreToolUse && typeof toolInput.command === 'string' && isLongSleep(toolInput.command)
+  const isSleeping =
+    input.hook_event_name === 'PreToolUse' &&
+    typeof toolInput.command === 'string' &&
+    isLongSleep(toolInput.command)
   return isSleeping ? additionalContextOutput('PreToolUse', SLEEP_ADVICE) : ''
 }

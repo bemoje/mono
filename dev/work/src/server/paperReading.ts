@@ -16,7 +16,7 @@ export type ListedPaper = {
   readonly directory: string
 }
 
-/** The papers of `items` that are not hidden, as `/api/site` lists them, each with its work or task. */
+/** The papers of `items` that are not hidden, as a page lists them, each with its work or task. */
 export function listedPapers(mainCheckout: string, items: readonly WorkOrTask[], run: RunGit): ListedPaper[] {
   return items.flatMap((item) => {
     return paperPathsOf(mainCheckout, item).flatMap((file) => {

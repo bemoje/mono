@@ -5,7 +5,7 @@ import { computed } from 'vue'
 import { dismissRefusal } from '../stores/writeState'
 import { holdFormKey } from '../stores/holdState'
 import { holdRefusalOf } from '../stores/holdState'
-import type { holdTarget } from '../stores/holdState'
+import type { HoldTarget } from '../stores/holdState'
 import { isAnyWriteUnderWay } from '../stores/writeState'
 import { isWriteUnderWay } from '../stores/writeState'
 import { onMounted } from 'vue'
@@ -15,7 +15,7 @@ import { useTemplateRef } from 'vue'
 
 // The hold is recorded as it is sent, so no sub agent starts on it from then
 // on; Claude hears of it with the next chat message.
-const props = defineProps<{ target: NonNullable<typeof holdTarget.value> }>()
+const props = defineProps<{ target: HoldTarget }>()
 
 const key = computed(() => {
   return holdFormKey('hold', props.target)

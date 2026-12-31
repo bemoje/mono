@@ -1,16 +1,22 @@
 <script setup lang="ts">
 import KeyCap from './KeyCap.vue'
-import { ago } from '../utils/times'
-import { nowMs } from '../stores/siteData'
-import { openStartForm } from '../stores/holdState'
-import { startTarget } from '../stores/holdState'
+import { nowMs } from '../stores/shellData'
+import { timeText } from '../utils/times'
+
+defineProps<{
+  /** When the owner asked before: it is asked once. */
+  askedAt?: string
+  /** Shows the key that starts it, where the page has one. */
+  hasKey?: boolean
+}>()
+const emit = defineEmits<{ start: [] }>()
 </script>
 
 <template>
-  <p v-if="startTarget?.askedAt" class="ink2">
-    You asked {{ ago(nowMs, startTarget.askedAt) }} to start it: Claude hears of it with your next chat message.
-  </p>
-  <button v-else-if="startTarget" class="btn" type="button" @click="openStartForm">
-    Start <KeyCap scope="work" action="start" />
+  <span v-if="askedAt" class="meta">
+    You asked {{ timeText(nowMs, askedAt) }} to start it: Claude hears of it with your next chat message.
+  </span>
+  <button v-else class="btn" type="button" @click="emit('start')">
+    Start <KeyCap v-if="hasKey" scope="work" action="start" />
   </button>
 </template>

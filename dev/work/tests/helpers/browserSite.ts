@@ -30,10 +30,10 @@ import { writeFileIn } from './tempRepo'
 
 /** What the seeded checkout holds, as the site shows it; a `name` is what an address and a row go by. */
 export const SEEDED = {
-  /** Open, of the task that waits: in the Inbox. */
+  /** Open, of the task that waits: on the front page. */
   question: { name: 'Q1', text: 'Is the seeded question answered?', says: ['yes', 'no'] },
   work: { name: 'w-1', handle: 'w-1-seeded-work', title: 'Seeded work' },
-  /** One thing of each group of the Tasks list; all but `backlog`, a queued item, are tasks. */
+  /** One thing of each group of the status; all but `backlog`, a queued item, are tasks. */
   items: {
     backlog: { name: 'b-1', handle: 'b-1-seeded-queued-item', title: 'Seeded queued item' },
     inProgress: { name: 't-1', handle: 't-1-seeded-running-task', title: 'Seeded running task' },
@@ -41,7 +41,7 @@ export const SEEDED = {
     waiting: { name: 't-3', handle: 't-3-seeded-waiting-task', title: 'Seeded waiting task' },
     done: { name: 't-4', handle: 't-4-seeded-done-task', title: 'Seeded done task' },
   },
-  /** In Activity. */
+  /** Of no work. */
   note: 'A seeded note',
   law: LAW_BOOK.laws[0].law,
   /** Stored, its rows not in the order of any column. */
@@ -161,7 +161,13 @@ async function startSiteOf(checkout: string, viteCache: string): ReturnType<type
     run: runGit,
     reports: { checkout, isMaking: false },
     viteCache,
+    askGh: refuseGh,
   })
+}
+
+// No test asks GitHub anything
+async function refuseGh(): Promise<string> {
+  throw new Error('a test calls no gh')
 }
 
 async function closeAll(closers: Closer[]): Promise<void> {

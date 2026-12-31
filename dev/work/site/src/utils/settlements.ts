@@ -1,8 +1,3 @@
-import type { InboxRow } from './inboxRows'
-import type { InboxThing } from './inboxRows'
-import type { SiteFacts } from '../../../src/server/siteFacts'
-import { clockTime } from './times'
-
 const SETTLED_HOW_WORDS: Readonly<Record<string, string>> = {
   'answered': 'answered',
   'done': 'done',
@@ -25,29 +20,4 @@ export function settledHowWords(how: string): string {
 /** Who recorded something, in words: `the lead`, you. */
 export function whoWords(by: string): string {
   return WRITER_WORDS[by] ?? by
-}
-
-/** What became of a row that left the Inbox: by what the data says of it, in a sentence the pane can lead with. */
-export function goneWords(row: InboxRow, facts: SiteFacts): string {
-  const id = eventIdOf(row.thing)
-  const settled = facts.events.findLast((event) => {
-    return event.type === 'settled' && event.event === id
-  })
-  if (settled?.type === 'settled') {
-    const answer = settled.answer ? `: ${settled.answer}` : ''
-    return `${row.label} was ${settledHowWords(settled.how)} at ${clockTime(settled.at)} by ${whoWords(settled.by)}${answer}.`
-  }
-  if (row.thing.kind === 'agent') {
-    const { agent, work } = row.thing
-    return work ? `The ${agent.role} of ${row.label} reported.` : `The lookup "${agent.role}" reported.`
-  }
-  return `${row.label} is no longer open.`
-}
-
-// The event that stands for a row, when one does: what a settling names.
-function eventIdOf(thing: InboxThing): string | undefined {
-  if (thing.kind === 'question') {
-    return thing.question.asked.id
-  }
-  return 'event' in thing ? thing.event.id : undefined
 }

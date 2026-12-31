@@ -1,23 +1,18 @@
 <script setup lang="ts">
-import type { Answerable } from '../utils/answerable'
 import KeyCap from './KeyCap.vue'
+import MarkdownText from './MarkdownText.vue'
 import ProposalYesNote from './ProposalYesNote.vue'
+import type { SiteQuestion } from '../../../src/server/siteTypes'
 import WriteBanner from './WriteBanner.vue'
 import { answerDraftKey } from '../stores/draftState'
-import { answerText } from '../utils/answerable'
 import { choiceDraftKey } from '../stores/draftState'
 import { computed } from 'vue'
-import { copyName } from '../stores/inboxState'
+import { connectionLost } from '../stores/shellData'
 import { dismissRefusal } from '../stores/writeState'
 import { drafts } from '../stores/draftState'
-import { focusList } from '../utils/focusList'
-import { connectionLost } from '../stores/siteData'
 import { isAnyWriteUnderWay } from '../stores/writeState'
 import { isWriteFrozen } from '../stores/writeState'
 import { isWriteUnderWay } from '../stores/writeState'
-import { keyLabelOf } from '../utils/keyLabels'
-import { moveBy } from '../stores/inboxState'
-import { moveToNextNeed } from '../stores/inboxState'
 import { refusals } from '../stores/writeState'
 import { sendWrite } from '../stores/writeState'
 import { useCopy } from '../composables/useCopy'
@@ -25,204 +20,195 @@ import { useDraftText } from '../composables/useDraftText'
 import { useKeys } from '../composables/useKeys'
 import { useTemplateRef } from 'vue'
 
-// Only Ctrl Enter sends. A choice and the words are a draft of the thing, kept
-// until the answer is written. A refusal is shown here and keeps the draft.
-const props = defineProps<{ thing: Answerable }>()
+// A click chooses, and only the button Answer or Ctrl Enter sends. The choice
+// and the words are a draft of the thing, kept until the answer is written. A
+// refusal is shown here and keeps the draft. Its keys act while its card holds
+// the focus.
+const props = defineProps<{
+  /** The number the server finds it by; its id when it has none. */
+  name: string
+  /** The recommended first; an action shows none of them. */
+  options: SiteQuestion['options']
+  /** Something only the owner can do: answering it with nothing says it is done. */
+  isAction: boolean
+  isProposal: boolean
+}>()
 
-const WORDS_KEY = keyLabelOf('answering', 'words')
-const FIRST_OPTION_KEY = keyLabelOf('answering', 'choose')
+const NUMBER_NAME = /^Q\d+$/
 
 const { copied, failed: copyFailed, copy } = useCopy()
-const wordsField = useTemplateRef<HTMLTextAreaElement>('wordsField')
-
-const choiceKey = computed(() => {
-  return choiceDraftKey(props.thing.name)
-})
+const root = useTemplateRef<HTMLElement>('root')
+const wordsField = useTemplateRef<HTMLInputElement>('wordsField')
 
 const ownWords = useDraftText(() => {
-  return answerDraftKey(props.thing.name)
+  return answerDraftKey(props.name)
+})
+
+const offered = computed(() => {
+  return props.isAction ? [] : props.options
 })
 
 const chosenIndex = computed(() => {
-  const kept = drafts[choiceKey.value]
+  const kept = drafts[choiceDraftKey(props.name)]
   const index = kept === undefined ? -1 : Number(kept)
-  return Number.isInteger(index) && index >= 0 && index < props.thing.options.length ? index : -1
+  return Number.isInteger(index) && index >= 0 && index < offered.value.length ? index : -1
+})
+
+const chosen = computed(() => {
+  return offered.value[chosenIndex.value]
 })
 
 const refusal = computed(() => {
-  return refusals[props.thing.name]
+  return refusals[props.name]
 })
 
 // Nothing changes while a write is under way, nor under a refusal that is not
 // yet dismissed.
 const isFrozen = computed(() => {
-  return isWriteFrozen(props.thing.name)
+  return isWriteFrozen(props.name)
 })
 
-const isThisWriteUnderWay = computed(() => {
-  return isWriteUnderWay(props.thing.name)
+const isNumbered = computed(() => {
+  return NUMBER_NAME.test(props.name)
 })
 
-// What an answer sends: the choice and the words; an action with neither is
-// done.
+// What an answer says: the chosen option's word, then the owner's own words; an
+// action with neither is done.
 const answerToSend = computed(() => {
-  const said = answerText(props.thing.options[chosenIndex.value], ownWords.value)
-  return said || (props.thing.isAction ? 'done' : '')
+  const word = chosen.value?.say ?? ''
+  const typed = ownWords.value.trim()
+  const said = word && typed ? `${word}, ${typed}` : word || typed
+  return said || (props.isAction ? 'done' : '')
 })
 
 const canSend = computed(() => {
-  return !isFrozen.value && !connectionLost.value && Boolean(props.thing.number) && Boolean(answerToSend.value)
+  return !isFrozen.value && !connectionLost.value && isNumbered.value && Boolean(answerToSend.value)
 })
 
+const sendWords = computed(() => {
+  if (isWriteUnderWay(props.name)) {
+    return 'Sending'
+  }
+  return props.isAction && !ownWords.value.trim() ? 'Done' : 'Answer'
+})
+
+// What will be sent, once something is chosen or typed
 const sendPreview = computed(() => {
-  if (!props.thing.number) {
+  if (!isNumbered.value) {
     return 'This one has no number: answer it in the chat.'
   }
-  const withOption = props.thing.options.length ? ` with ${FIRST_OPTION_KEY}` : ''
-  return answerToSend.value
-    ? `Sends: "${props.thing.number} ${answerToSend.value}"`
-    : `Nothing to send yet: choose an option${withOption} or write with ${WORDS_KEY}.`
+  const isBegun = chosen.value !== undefined || ownWords.value.trim() !== ''
+  return isBegun ? `Sends: "${props.name} ${answerToSend.value}"` : ''
 })
 
-const wordsPlaceholder = computed(() => {
-  return props.thing.options.length
-    ? `Your own words, with or without an option (${WORDS_KEY})`
-    : `Your own words (${WORDS_KEY})`
-})
-
-const copyDraftWords = computed(() => {
-  if (copied.value) {
-    return 'Copied'
+function toggleOption(index: number): void {
+  if (index === chosenIndex.value) {
+    delete drafts[choiceDraftKey(props.name)]
+  } else {
+    drafts[choiceDraftKey(props.name)] = String(index)
   }
-  return copyFailed.value ? 'Not copied' : 'Copy the draft'
-})
-
-function chooseOption(index: number): void {
-  drafts[choiceKey.value] = String(index)
-}
-
-function clearChoice(): void {
-  delete drafts[choiceKey.value]
 }
 
 function copyDraft(): void {
-  void copy([props.thing.options[chosenIndex.value]?.say, ownWords.value].filter(Boolean).join(', '))
-}
-
-// Leaves it open and moves on: to the next that needs the owner, else the next
-// row.
-function leaveForNext(): boolean {
-  return !isAnyWriteUnderWay.value && (moveToNextNeed() || moveBy(1))
+  void copy([chosen.value?.say, ownWords.value].filter(Boolean).join(', '))
 }
 
 async function sendAnswer(): Promise<void> {
-  const { name, number } = props.thing
-  const said = answerToSend.value
-  const target = { name, label: number ?? name, kind: 'answer' } as const
-  const written = await sendWrite(target, { path: '/api/answer', body: { question: number, answer: said } })
-  if (written) {
+  if (!canSend.value) {
+    return
+  }
+  const { name } = props
+  const body = { question: name, answer: answerToSend.value }
+  if (await sendWrite({ name, label: name, kind: 'answer' }, { path: '/api/answer', body })) {
     ownWords.value = ''
-    clearChoice()
-    focusList()
+    delete drafts[choiceDraftKey(name)]
   }
 }
 
-useKeys('answering', {
-  choose: (chord) => {
-    const index = Number(chord) - 1
-    if (index >= props.thing.options.length) {
-      return false
-    }
-    if (!isFrozen.value) {
-      chooseOption(index)
-    }
-    return true
-  },
-  words: () => {
-    wordsField.value?.focus()
-    return Boolean(wordsField.value)
-  },
-  answer: () => {
-    if (!canSend.value) {
-      return false
-    }
-    void sendAnswer()
-    return true
-  },
-  later: leaveForNext,
-  unchoose: () => {
-    if (refusal.value) {
-      dismissRefusal(props.thing.name)
-      return true
-    }
-    if (isFrozen.value || chosenIndex.value < 0) {
-      return false
-    }
-    clearChoice()
-    return true
-  },
-})
+function hasKeys(): boolean {
+  return Boolean(root.value?.closest('.qcard')?.contains(document.activeElement))
+}
 
-// The copy key copies the draft under a refusal, else the row's name as the
-// list does.
-useKeys('list', {
-  copy: () => {
-    if (!refusal.value) {
-      return copyName()
-    }
-    copyDraft()
-    return true
+useKeys(
+  'answering',
+  {
+    choose: (chord) => {
+      const index = Number(chord) - 1
+      if (index >= offered.value.length) {
+        return false
+      }
+      if (!isFrozen.value) {
+        drafts[choiceDraftKey(props.name)] = String(index)
+      }
+      return true
+    },
+    words: () => {
+      wordsField.value?.focus()
+      return Boolean(wordsField.value)
+    },
+    answer: () => {
+      if (!canSend.value) {
+        return false
+      }
+      void sendAnswer()
+      return true
+    },
+    unchoose: () => {
+      if (refusal.value) {
+        dismissRefusal(props.name)
+        return true
+      }
+      if (isFrozen.value || chosenIndex.value < 0) {
+        return false
+      }
+      toggleOption(chosenIndex.value)
+      return true
+    },
   },
-})
+  hasKeys
+)
 </script>
 
 <template>
-  <WriteBanner :refusal="refusal" kept="Your draft is kept." />
-  <div v-if="thing.how" class="code">{{ thing.how }}</div>
-  <div class="col opts">
-    <template v-for="(option, index) in thing.options" :key="index">
+  <div ref="root" class="answer">
+    <WriteBanner class="full" :refusal="refusal" kept="Your draft is kept." />
+    <div class="answer-row">
       <button
-        v-if="!refusal || index === chosenIndex"
-        :class="['opt', { sel: index === chosenIndex }]"
+        v-for="(option, index) in offered"
+        :key="index"
+        :class="['btn', 'choice', { sel: index === chosenIndex, pick: option.isPick }]"
         type="button"
+        :title="option.means.text"
         :aria-pressed="index === chosenIndex"
         :disabled="isFrozen"
-        @click="chooseOption(index)">
-        <span class="kbd">{{ index + 1 }}</span>
-        <span
-          ><span v-if="option.say" class="say">{{ option.say }}</span
-          >{{ option.means }}</span
-        >
-        <span v-if="option.isPick" class="pill p-idle">pick</span>
-        <span v-else></span>
+        @click="toggleOption(index)">
+        <MarkdownText v-if="option.say === option.means.text" inline :text="option.means" />
+        <template v-else>{{ option.say }}</template>
+        <span v-if="option.isPick" class="recommended">recommended</span>
       </button>
-    </template>
-  </div>
-  <textarea
-    ref="wordsField"
-    v-model="ownWords"
-    class="in ta"
-    aria-label="Your words"
-    :placeholder="wordsPlaceholder"
-    :readonly="isAnyWriteUnderWay"></textarea>
-  <div v-if="refusal" class="row">
-    <button class="btn" type="button" @click="copyDraft">
-      {{ copyDraftWords }} <KeyCap scope="list" action="copy" />
-    </button>
-    <button class="btn gh" type="button" @click="dismissRefusal(thing.name)">
-      Dismiss <KeyCap scope="answering" action="unchoose" />
-    </button>
-  </div>
-  <template v-else>
-    <div class="row answer-bar">
-      <button class="btn pri" type="button" :disabled="!canSend" @click="sendAnswer">
-        {{ isThisWriteUnderWay ? 'Sending' : 'Answer' }} <KeyCap scope="answering" action="answer" />
+      <input
+        ref="wordsField"
+        v-model="ownWords"
+        class="in own"
+        type="text"
+        autocomplete="off"
+        aria-label="Your own answer"
+        placeholder="or type your own answer"
+        :readonly="isAnyWriteUnderWay" />
+      <button class="btn pri" type="button" :disabled="!canSend" @click="sendAnswer">{{ sendWords }}</button>
+    </div>
+    <p v-if="sendPreview" class="meta full">
+      {{ sendPreview }}
+      <MarkdownText v-if="chosen && chosen.say !== chosen.means.text" inline :text="chosen.means" />
+    </p>
+    <p v-if="isProposal" class="meta full"><ProposalYesNote :name="name" /></p>
+    <div v-if="refusal" class="row full">
+      <button class="btn" type="button" @click="copyDraft">
+        {{ copied ? 'Copied' : copyFailed ? 'Not copied' : 'Copy the draft' }}
       </button>
-      <button class="btn" type="button" :disabled="isAnyWriteUnderWay" @click="leaveForNext">
-        Later <KeyCap scope="answering" action="later" />
+      <button class="btn gh" type="button" @click="dismissRefusal(name)">
+        Dismiss <KeyCap scope="answering" action="unchoose" />
       </button>
     </div>
-    <p class="meta">{{ sendPreview }}</p>
-    <p v-if="thing.isProposal" class="meta"><ProposalYesNote :name="thing.name" /></p>
-  </template>
+  </div>
 </template>

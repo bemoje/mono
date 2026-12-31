@@ -16,6 +16,7 @@ import { nextTick } from 'vue'
 import { recordTarget } from '../stores/recordState'
 import { recordRefusal } from '../stores/recordState'
 import { isAnyWriteUnderWay } from '../stores/writeState'
+import { isThingFocused } from '../utils/focusList'
 import { sendRecordForm } from '../stores/recordState'
 import { fieldText } from '../stores/recordState'
 import { typeInto } from '../stores/recordState'
@@ -46,21 +47,27 @@ function typeFromInput(field: RecordField, event: Event): void {
   typeInto(field, (event.target as HTMLInputElement | HTMLTextAreaElement).value)
 }
 
-useKeys('form', {
-  pick: (chord) => {
-    const chosen = recordKinds.value.find((one) => {
-      return one.key === chord
-    })
-    if (!chosen || isAnyWriteUnderWay.value) {
-      return false
-    }
-    chooseKind(chosen.type)
-    if (kindRow.value?.contains(document.activeElement)) {
-      void nextTick(focusChosenKind)
-    }
-    return true
+useKeys(
+  'form',
+  {
+    pick: (chord) => {
+      const chosen = recordKinds.value.find((one) => {
+        return one.key === chord
+      })
+      if (!chosen || isAnyWriteUnderWay.value) {
+        return false
+      }
+      chooseKind(chosen.type)
+      if (kindRow.value?.contains(document.activeElement)) {
+        void nextTick(focusChosenKind)
+      }
+      return true
+    },
   },
-})
+  () => {
+    return !isThingFocused()
+  }
+)
 
 // The chosen kind holds the focus of the kinds' row, so its ring and its colour
 // mark one kind.
@@ -74,7 +81,7 @@ onMounted(focusChosenKind)
 <template>
   <FormFrame
     title="Record"
-    :subtitle="recordTarget?.owner ? 'on' : 'on no work or task'"
+    :subtitle="recordTarget?.owner ? 'on' : 'on no work'"
     :send-label="sendLabel"
     sending-label="Recording"
     :can-send="canSendRecord"

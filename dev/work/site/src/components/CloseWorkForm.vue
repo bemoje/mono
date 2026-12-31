@@ -2,19 +2,20 @@
 import { countOf } from '../../../src/countOf'
 import { DIGITS } from '../utils/keyTable'
 import KeyCap from './KeyCap.vue'
-import type { SiteWorkOrTask } from '../../../src/server/siteFacts'
+import MarkdownText from './MarkdownText.vue'
+import type { SiteWorkPage } from '../../../src/server/siteTypes'
 import WriteBanner from './WriteBanner.vue'
 import { computed } from 'vue'
-import { connectionLost } from '../stores/siteData'
+import { connectionLost } from '../stores/shellData'
 import { dismissOrClose } from '../stores/writeState'
 import { dismissRefusal } from '../stores/writeState'
 import { isAnyWriteUnderWay } from '../stores/writeState'
+import { isThingFocused } from '../utils/focusList'
 import { isWriteUnderWay } from '../stores/writeState'
 import { keyLabelOf } from '../utils/keyLabels'
 import { onBeforeUnmount } from 'vue'
 import { onMounted } from 'vue'
 import { openFormName } from '../stores/placeState'
-import { workOrTaskNameOf } from '../utils/workNames'
 import { ref } from 'vue'
 import { refusals } from '../stores/writeState'
 import { sendWrite } from '../stores/writeState'
@@ -28,7 +29,7 @@ import { watch } from 'vue'
 // dismisses it. A work is refused as done as `yarn work close` refuses it, and
 // a task while an agent of it runs or its newest commit has no gate pass: given
 // up closes either all the same.
-const props = defineProps<{ item: SiteWorkOrTask }>()
+const props = defineProps<{ item: SiteWorkPage }>()
 
 type Outcome = 'done' | 'given-up'
 const OUTCOMES: readonly {
@@ -48,7 +49,7 @@ const optionsGroup = useTemplateRef<HTMLElement>('optionsGroup')
 let focusedBefore: Element | null = null
 
 const itemName = computed(() => {
-  return workOrTaskNameOf(props.item)
+  return props.item.name
 })
 
 // What the write, and its refusal, are named by.
@@ -68,20 +69,10 @@ const canSend = computed(() => {
   return Boolean(outcome.value) && !isAnyWriteUnderWay.value && !connectionLost.value
 })
 
-const subtasks = computed(() => {
-  return props.item.kind === 'work' ? props.item.subtasks : []
-})
-
 const notDoneCount = computed(() => {
-  return subtasks.value.filter((subtask) => {
+  return props.item.subtasks.filter((subtask) => {
     return subtask.state !== 'done'
   }).length
-})
-
-// Why a task may not close as done yet; why a work may not is said by the
-// refusal of the write.
-const closeRefusal = computed(() => {
-  return props.item.kind === 'task' ? props.item.closeRefusal : undefined
 })
 
 function chooseOutcome(chord: string): boolean {
@@ -139,7 +130,7 @@ useKeys(
     close: escapeForm,
   },
   () => {
-    return openFormName.value === 'close'
+    return openFormName.value === 'close' && !isThingFocused()
   }
 )
 
@@ -171,7 +162,7 @@ onBeforeUnmount(() => {
   </div>
   <div class="pb">
     <WriteBanner :refusal="refusal" kept="Your choice is kept." @dismiss="dismissRefusal(writeName)" />
-    <p class="q">How does {{ item.title }} end?</p>
+    <p class="q">How does <MarkdownText inline :text="item.title" /> end?</p>
     <div ref="optionsGroup" class="col opts" role="radiogroup" aria-label="How it ends">
       <button
         v-for="one in OUTCOMES"
@@ -189,11 +180,8 @@ onBeforeUnmount(() => {
       </button>
     </div>
     <p v-if="outcome === 'done' && notDoneCount" class="meta">
-      {{ notDoneCount }} of {{ countOf(subtasks.length, 'subtask') }}
-      {{ subtasks.length === 1 ? 'is' : 'are' }} not done.
-    </p>
-    <p v-if="outcome === 'done' && closeRefusal" class="meta">
-      It cannot close as done yet: {{ closeRefusal }}. Given up closes it all the same.
+      {{ notDoneCount }} of {{ countOf(item.subtasks.length, 'subtask') }}
+      {{ item.subtasks.length === 1 ? 'is' : 'are' }} not done.
     </p>
     <p v-if="!outcome" class="meta">Choose one: nothing is sent until you press {{ SEND_KEY }}.</p>
   </div>

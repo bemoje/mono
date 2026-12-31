@@ -77,7 +77,7 @@ Nobody sleeps to wait for something the work app knows: `yarn work wait <what> <
 
 A step of a sub agent is one tool call, or the time between two. The hooks around its tool calls keep the step that runs now, and the two tool calls that were the step before it. Of each: the tool with a short form of its input (a file, a description or what it waits for, never a command) or that it thinks, and since when. Of calls that run at the same time the one started last is shown.
 
-A step that runs longer than 10 minutes has a yellow dot, longer than 20 a red one (`workSteps` of [`repo.config.ts`](/repo.config.ts)). A step that runs `yarn work wait` for what has happened is yellow at once. The dot is computed when it is read and kept nowhere. Each running agent's step, its age, its dot and what it waits for are in the status, as of when that was written (`yarn work views`), and in `/api/site`.
+A step that runs longer than 10 minutes has a yellow dot, longer than 20 a red one (`workSteps` of [`repo.config.ts`](/repo.config.ts)). A step that runs `yarn work wait` for what has happened is yellow at once. The dot is computed when it is read and kept nowhere. Each running agent's step, its age, its dot and what it waits for are in the status, as of when that was written (`yarn work views`), and on the site.
 
 ## State
 
@@ -90,7 +90,7 @@ git clone https://github.com/bemoje/mono-work.git .work
 cp .work/work.backup.db .work/work.db
 ```
 
-- `.work/work.db`, SQLite: the events, never changed; the runs of the gates going on, the newest ended of each other checkout and the failed ones whose log is kept, a gate's start clearing those ended in its own; the [waits](#waiting) that last; of each sub agent what it does, the [step](#steps) it is at, its brief, report and what the lead told it, deleted a week after its last sign.
+- `.work/work.db`, SQLite: the events, never changed; the runs of the gates going on, the newest ended of each other checkout and the failed ones whose log is kept, a gate's start clearing those ended in its own; the [waits](#waiting) that last; of each sub agent the worktree it works in, the [step](#steps) it is at and the two before, its brief, report and what the lead told it, deleted a week after its last sign.
 - `.work/status.md`: what a session gets at its start, made from the events (`yarn work views`).
 - `.work/specs/`: specs not yet opened.
 - `.work/gates/`: the logs of the gates going on and of failed ones, made when first needed and ignored by the repo of `.work/`.
@@ -136,7 +136,7 @@ Computed from the definition, the commits and the events, and kept nowhere: the 
 
 ### The groups
 
-The status and the lists of the site show, in this order:
+The status shows, in this order:
 
 1. **Backlog**, the oldest first: queued items, specs with no work opened, held works with no commit of theirs.
 2. **In progress**: open, not held and not waiting on the owner; a blocked one is marked. A queued item that is started and not yet tied is here.
@@ -176,7 +176,7 @@ Set in [`.claude/settings.json`](/.claude/settings.json). None fails the session
 
 - `session-start` writes the status and prints it, with what needs the lead's attention.
 - `user-prompt-submit` settles a chat line that begins `Q<n>` as that question's answer, and tells the session what the owner did on the site. `/q` asks for the same.
-- `agent-dispatched` is the first [stop](#the-stops), and records the call of a sub agent, of its work or of none; it rewrites nothing. `agent-joined` and `agent-reported` record what an agent is and reports, `agent-started` notes each of its starts, and `agent-tool-call` its [step](#steps), after a failed call too, and of a shell or file tool what it is doing. `agent-write` is the write guard. `agent-started` also gives every sub agent the laws.
+- `agent-dispatched` is the first [stop](#the-stops), and records the call of a sub agent, of its work or of none; it rewrites nothing. `agent-joined` and `agent-reported` record what an agent is and reports, `agent-started` notes each of its starts, and `agent-tool-call` its [step](#steps), after a failed call too, and of a shell or file tool the worktree it works in. `agent-write` is the write guard. `agent-started` also gives every sub agent the laws.
 - `agent-told`, before the lead's `SendMessage`, keeps the message with the sub agent it goes to, by its ID or the description of exactly one that runs. It is async, about 0.2 s of its own process, and prints nothing.
 - A sub agent's shell command that sleeps longer than 30 seconds (`sleep`, `Start-Sleep`, `timeout /t`, in all or in a loop) gets one line saying to use `yarn work wait`, and is never refused. Only a hook that is waited for reaches the agent for sure, so the settings run `agent-tool-call` before such a call without `async`, picked by a pattern of the shell: one process either way.
 
@@ -186,11 +186,24 @@ Set in [`.claude/settings.json`](/.claude/settings.json). None fails the session
 
 ## The site
 
-`yarn work serve` runs the site, a Vue 3 page and its API: the Inbox (what needs the owner, what is running, what is left open; a running agent is one row with its work or task, which `o` goes to, a lookup's labelled `lookup`), the Tasks and Works lists (`g t`, `g o`: by [group](#the-groups), a queued item in both, a spec in Works; the tabs count the works and tasks open), Activity, Laws and [Reports](#reports) (`g r`). `?` shows the keys. The pane beside the Tasks or Works list holds all of the selected one: its head (state, a work's stage and the buttons Spec, Design and Plan, Record, Close, Hold or Start), and its lists (a work's subtasks, the story, the papers). A row chosen there fills the pane, with a bar back to the lists; `Enter` takes the keys into the pane and `Esc` back. The address keeps it: `#/works/w-7`, `#/tasks/t-3/<row>`. A filter (`/`) that hides the selected one selects the top row it leaves; a link to one it hides clears it. By default the pane is 40% of the width; a width dragged is kept, a double click on the border puts it back. `yarn startWorkApp` (`yarn dk start-work-app`) opens it in the browser too.
+`yarn work serve` runs the site, a Vue 3 page and its API; `yarn startWorkApp` (`yarn dk start-work-app`) opens it in the browser too. It shows what is so now, in four places: the front page, the page of a work, Laws and [Reports](#reports). `?` shows the keys, `Ctrl+K` searches, the closed works of the week and the tasks among what it finds.
 
-Hold (`Shift+H`) holds a work or a task at once. Start (`Shift+S`), on what is held or queued, only asks: the site starts no session. Both are told to Claude with the owner's next message, by the prompt hook, with what to do; an asking stays in the status and its attention until `yarn work start`.
+The front page:
 
-The top bar's button Watch gate log (`g g`), after the tabs, pulses while a gate runs, is red when none runs and the newest that ended failed, and names them in its title. It opens the log of the gate that runs now, the newest of several, live, under a heading with the work it runs for and the gate; with none running it says so, and shows the kept log of the newest failed run, if any. A line under the heading is of the gates: which runs where and since when, or which failed. The gates come in `/api/site`, and the change stream counts a gate starting, ending or its process dying. It asks `GET /api/gate-log?point=` every 250 ms only while it is open; the server finds the run in `work.db`, reads its log from the `point` its last answer gave, keeps nothing between requests, and opens no path a request names. The page keeps the last 400,000 characters.
+- **Waiting for you**: each open question, answered in place. A click chooses an option, the recommended first, and Answer sends it with what is typed beside it. An action shows its steps and Done.
+- **Work items**: a row a work or task: what it is at, its agents and files, its branch or pull request, when it last changed. Running first, then up next (held, queued, specs not opened), then what was done today, of which five show at first. A click opens its page; a queued item opens in place, with what starts it.
+- **Agents**: a row a running agent, with the dot and age of its step, what it waits for and its gate. A click goes to its subtask.
+- **Other things**: what is not pushed, the gates of the main checkout with the end of their logs, what is left open (done, drop it, start as a work), the notes and decisions of no work, and laws proposed, doubted or broken. Record records on no work.
+
+The page of a work (`#/w-7`, `#/t-3`) has Record, Hold or Start, and Close; its open questions; the opening of its spec and its links (branch, worktree, pull request, commits, what it came from and led to); its subtasks, a running one with its agent's step, the two before, its wait and its gate, and each with its agents' brief, what they were told and their report; its files with what each gained and lost; what was said in it; and its papers, rendered. A closed work has it for a week.
+
+The address says the place, the question, subtask or paper (`#/Q21`, `#/w-7/subtask-2`, `#/w-7/spec.md`, `#/laws/LAW-3`). A link of before opens the page of the work or task it names, else the front page.
+
+Hold (`Shift+H`) holds a work or a task at once. Start (`Shift+S`), on what is held or queued, only asks: the site starts no session. Start as a work, on something left open, asks the same way, and Claude opens the work with `--from`. All are told to Claude with the owner's next message, by the prompt hook, with what to do; an asking of what is held or queued stays in the status and its attention until `yarn work start`.
+
+A gate's log is asked for by the run, every half second while the page shows it: the server finds the run in `work.db`, reads its log from the `point` its last answer gave, keeps nothing between requests, and opens no path a request names. The page keeps the last 100,000 characters.
+
+A pull request is asked of `gh` in the background, of open works with an owner review, at most once a minute each, while a page asks.
 
 ### Reports
 
@@ -200,11 +213,11 @@ A stored report is stale when the tree is no longer the one it was made of, and 
 
 The server is that of the checkout it runs from: its tree, its reports and its devkit.
 
-`/api/front`, `/api/work` and `/api/find` are answered in a thread of their own, so the server answers others meanwhile, with git read while it goes on and the worktrees side by side. What the thread keeps from one answer to the next is made again when what it was made of has changed ([`keptReads.ts`](src/server/keptReads.ts)): the status but for the agents, at an event, a moved branch, a paper or the law book; the files of a worktree, at its head, its index, dev, or anything under it, which the thread watches on Windows and macOS (elsewhere they are read each time). The first read of a worktree may be done twice, as Windows reports the access times it touches as a change.
+`/api/front`, `/api/work` and `/api/find` are answered in a thread of their own (unless the server is given another git than the real one, as a thread takes no function), so the server answers others meanwhile, with git read while it goes on and the worktrees side by side. What the thread keeps from one answer to the next is made again when what it was made of has changed ([`keptReads.ts`](src/server/keptReads.ts)): the status but for the agents, at an event, a moved branch, a paper or the law book; the files of a worktree, at its head, its index, dev, or anything under it, which the thread watches on Windows and macOS (elsewhere they are read each time). The first read of a worktree may be done twice, as Windows reports the access times it touches as a change.
 
 ### Security
 
-The HTML of a text is Markdown with raw HTML off, in which only a link to the web is a link and no image is fetched. `/api/shell`, `/api/front`, `/api/work?name=`, `/api/laws`, `/api/things` and `/api/gate?run=` answer as [`siteTypes.ts`](src/server/siteTypes.ts) has it. What it records goes into Claude's context, so it listens on `127.0.0.1` only, checks the `Host` and `Origin` of a request and the run's token, lets the page load nothing but its own, serves only what the repository and git allow (never `.env`, `.git` or another work's or task's directory), and checks every write by its type. A report's name is one of the known ones, an asked report's input goes to devkit as arguments after `--` with no shell (a file only inside the repo, a tag query only if it can be read), and what a report holds is shown as text.
+The HTML of a text is Markdown with raw HTML off, in which only a link to the web is a link and no image is fetched; the page cuts it down again before it shows it. `/api/shell`, `/api/front`, `/api/work?name=`, `/api/laws`, `/api/things` and `/api/gate?run=` answer as [`siteTypes.ts`](src/server/siteTypes.ts) has it. What it records goes into Claude's context, so it listens on `127.0.0.1` only, checks the `Host` and `Origin` of a request and the run's token, lets the page load nothing but its own, serves only what the repository and git allow (never `.env`, `.git` or another work's or task's directory), and checks every write by its type. A report's name is one of the known ones, an asked report's input goes to devkit as arguments after `--` with no shell (a file only inside the repo, a tag query only if it can be read), and what a report holds is shown as text.
 
 ## Tests
 

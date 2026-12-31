@@ -1,9 +1,10 @@
-import type { SiteEventOf } from '../../../src/server/siteFacts'
-import type { SiteFacts } from '../../../src/server/siteFacts'
-import type { SiteLaw } from '../../../src/server/siteFacts'
+import type { SiteEventOf } from '../../../src/server/siteTypes'
+import type { SiteLaw } from '../../../src/server/siteTypes'
+import type { SiteLaws } from '../../../src/server/siteTypes'
 import type { Tone } from './look'
 import { nextLawNumber } from '../../../src/laws/lawBook'
-import { questionName } from './questionNames'
+import { dayText } from './times'
+import { questionName } from '../../../src/events/questions'
 import { questionRowName } from './questionNames'
 
 type LawGroup = 'needs' | 'standing' | 'proposed' | 'repealed'
@@ -24,35 +25,25 @@ export type LawRow = {
   readonly from?: string
   /** What is open about the law, by what needs the owner most. */
   readonly open: readonly LawPill[]
-  /** The day it was made: `12-01` this year, else the whole date; none for a proposal. */
+  /** The day it was made: `1 Dec`, with the year when it is not this one; none for a proposal. */
   readonly made: string
   readonly isDim: boolean
   readonly law?: SiteLaw
   readonly proposal?: LawProposal
 }
 
-const MONTH_DAY_FROM = 5
-const YEAR_LENGTH = 4
-
-/** The proposals of the data, open or answered, by their names. */
-export function proposalsOf(facts: SiteFacts): LawProposal[] {
-  return facts.events.filter((event): event is LawProposal => {
-    return event.type === 'law-proposal'
-  })
-}
-
 /**
  * The law a proposal's form writes: the one it changes or repeals, or, when it makes a law or names none of the book,
  * the next number, as the make form says: a number is given only when a law is made.
  */
-export function proposalLawLabel(event: LawProposal, facts: SiteFacts): string {
-  return `LAW-${isOfNewLaw(event, facts) ? nextLawNumber(facts.laws) : event.law}`
+export function proposalLawLabel(event: LawProposal, book: SiteLaws): string {
+  return `LAW-${isOfNewLaw(event, book) ? nextLawNumber(book.laws) : event.law}`
 }
 
-function isOfNewLaw(event: LawProposal, facts: SiteFacts): boolean {
+function isOfNewLaw(event: LawProposal, book: SiteLaws): boolean {
   return (
     event.change === 'new' ||
-    !facts.laws.some((law) => {
+    !book.laws.some((law) => {
       return law.number === event.law
     })
   )
@@ -89,12 +80,7 @@ function openPills(law: SiteLaw): LawPill[] {
   })
 }
 
-// The day as the table writes it: without the year when it is this year's.
-function madeDayText(made: string, year: number): string {
-  return made.startsWith(`${year}-`) ? made.slice(MONTH_DAY_FROM) : made
-}
-
-function lawRow(law: SiteLaw, year: number): LawRow {
+function lawRow(law: SiteLaw, now: number): LawRow {
   const open = openPills(law)
   const needsYou = law.open.some((event) => {
     return event.type !== 'law-proposal'
@@ -106,7 +92,7 @@ function lawRow(law: SiteLaw, year: number): LawRow {
     severity: severityPill(law),
     text: law.law,
     open,
-    made: madeDayText(law.made, year),
+    made: dayText(now, law.made),
     isDim: Boolean(law.repealed),
     law,
   }
@@ -116,11 +102,11 @@ function lawRow(law: SiteLaw, year: number): LawRow {
 // it is made.
 const NEW_LAW_LABEL = 'new'
 
-function proposalRow(event: LawProposal, facts: SiteFacts): LawRow {
+function proposalRow(event: LawProposal, book: SiteLaws): LawRow {
   const words = { new: 'proposed', change: 'change proposed', repeal: 'repeal proposed' }[event.change]
   return {
     name: questionRowName(event),
-    label: isOfNewLaw(event, facts) ? NEW_LAW_LABEL : proposalLawLabel(event, facts),
+    label: isOfNewLaw(event, book) ? NEW_LAW_LABEL : proposalLawLabel(event, book),
     group: 'proposed',
     severity: { text: words, tone: 'attn', isDot: true },
     text: event.text,
@@ -138,18 +124,22 @@ function fromWords(event: LawProposal): string {
 }
 
 /** The rows of the book: laws needing the owner, standing laws, open proposals, then repealed laws. */
-export function lawRows(facts: SiteFacts): LawRow[] {
-  const year = Number(facts.madeAt.slice(0, YEAR_LENGTH))
-  const laws = facts.laws
+export function lawRows(book: SiteLaws): LawRow[] {
+  const now = Date.parse(book.madeAt)
+  const laws = book.laws
     .map((law) => {
-      return lawRow(law, year)
+      return lawRow(law, now)
     })
     .sort((a, b) => {
       return (a.law?.number ?? 0) - (b.law?.number ?? 0)
     })
-  const proposals = facts.open.proposals.map((event) => {
-    return proposalRow(event, facts)
-  })
+  const proposals = book.proposals
+    .filter((event) => {
+      return event.isOpen
+    })
+    .map((event) => {
+      return proposalRow(event, book)
+    })
   const inGroup = (group: LawGroup): LawRow[] => {
     return [...laws, ...proposals].filter((row) => {
       return row.group === group

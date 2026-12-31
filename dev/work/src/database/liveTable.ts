@@ -91,7 +91,7 @@ function updateActivity(
 ): void {
   withDatabase(mainCheckout, (db) => {
     inWriteTransaction(db, () => {
-      const row = selectActivity(db, agent) ?? { at, worktree: '', start: '', commits: 0, files: [] }
+      const row = selectActivity(db, agent) ?? { at, worktree: '' }
       const changed = change(row)
       upsertActivity(db, agent, changed)
       keepEndedStep(db, agent, { before: row.step, after: changed.step, at })

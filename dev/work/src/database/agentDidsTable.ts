@@ -1,4 +1,3 @@
-import type { AgentActivity } from '../agents/agentActivity'
 import type { DatabaseSync } from 'node:sqlite'
 import { databaseExists } from './database'
 import { withDatabase } from './database'
@@ -7,7 +6,7 @@ import { withDatabase } from './database'
 const DIDS_KEPT_PER_AGENT = 2
 
 /** What an agent did, and when. */
-export type AgentDid = NonNullable<AgentActivity['did']>
+export type AgentDid = { readonly what: string; readonly at: string }
 
 /**
  * Saves a step of an agent that is over, and deletes all but its two newest. They are deleted with the agent's

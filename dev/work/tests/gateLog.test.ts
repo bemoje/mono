@@ -3,11 +3,11 @@ import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { followRunningGate } from '../src/commands/gateLog'
 import fs from 'node:fs'
-import { gateLogAfter } from '../src/server/gateLogReading'
+import { gateLogOfRun } from '../src/server/gateLogReading'
 import { it } from 'vitest'
 import { newEvent } from './helpers/fixtures'
 import path from 'node:path'
-import type { SiteGateLog } from '../src/server/siteFacts'
+import type { SiteGateLog } from '../src/server/siteTypes'
 import { saveGateEnd } from '../src/database/gateRunsTable'
 import { saveGateStartAndPrune } from '../src/database/gateRunsTable'
 import { useTempRepo } from './helpers/tempRepo'
@@ -63,47 +63,20 @@ function openWork(work: string): void {
   writeEvents(repo.path, '2026-12-20T10:00:00Z', newEvent('work-opened', { work, title: 'site' }))
 }
 
-function foundAfter(point?: string): Extract<SiteGateLog, { isFound: true }> {
-  const found = gateLogAfter(repo.path, point, AT)
-  if (!found.isFound) {
-    throw new Error('no gate log found')
-  }
-  return found
-}
-
-describe(gateLogAfter.name, () => {
-  it('should say there is no log, then start over at the log of a run started later', () => {
-    expect(gateLogAfter(repo.path, undefined, AT)).toEqual({ isFound: false })
-    writeFileIn(repo.path, recordRun(20).log, 'older\n')
-    const first = foundAfter()
-    const later = recordRun(10).log
-    writeFileIn(repo.path, later, 'later\n')
-    expect(foundAfter(first.point)).toMatchObject({ path: later, text: 'later\n', isAnew: true })
-  })
-
+describe(gateLogOfRun.name, () => {
   it('should wait for the rest of a character cut by a read', () => {
-    const log = recordRun(10).log
+    const { seq, log } = recordRun(10)
     const file = path.join(repo.path, log)
+    const foundAfter = (point?: string) => {
+      // The cast holds because the run goes on and has its log
+      return gateLogOfRun(repo.path, seq, point, AT) as Extract<SiteGateLog, { isFound: true }>
+    }
     writeFileIn(repo.path, log, 'a')
     fs.appendFileSync(file, Buffer.from('é').subarray(0, 1))
     const cut = foundAfter()
     expect(cut.text).toBe('a')
     fs.appendFileSync(file, Buffer.from('é').subarray(1))
     expect(foundAfter(cut.point)).toMatchObject({ text: 'é', isAnew: false })
-  })
-
-  it('should give the kept log of the newest failed run when none runs', () => {
-    const newest = failedRun(10, worktreeOf('w-1-site'))
-    failedRun(20)
-    expect(foundAfter()).toMatchObject({ path: newest, isRunning: false, text: 'failed 10 seconds ago\n' })
-  })
-
-  it('should give the handle of the open work whose branch the run is on', () => {
-    openWork('w-1-site')
-    startRun(20, { branch: 'w-1-site' })
-    expect(foundAfter().handle).toBe('w-1-site')
-    startRun(10, { branch: 'dev' })
-    expect(foundAfter()).not.toHaveProperty('handle')
   })
 })
 

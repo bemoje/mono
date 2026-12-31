@@ -1,8 +1,6 @@
-import type { Work } from './works'
 import type { WorkOrTask } from './workOrTask'
 import { filesUnder } from '../filesUnder'
 import path from 'node:path'
-import { SPEC_FILE_NAME } from './workNames'
 
 /** A paper of a work or a task that is not hidden. */
 export type Paper = {
@@ -44,10 +42,4 @@ export function designAndPlanOf(
   const design = newestOfKind('design')
   const plan = newestOfKind('plan')
   return { ...(design ? { design } : {}), ...(plan ? { plan } : {}) }
-}
-
-/** The path of a work's spec among `paths`; none when it is not among them. */
-export function specOf(work: Work, paths: readonly string[]): string | undefined {
-  const spec = `${work.directory}/${SPEC_FILE_NAME}`
-  return paths.includes(spec) ? spec : undefined
 }

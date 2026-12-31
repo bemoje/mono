@@ -1,20 +1,15 @@
 import type { GateRun } from '../gates/gateRuns'
 import type { IsAlive } from '../gates/gateRuns'
-import type { SiteGateLog } from './siteFacts'
-import type { SiteGateLog as SiteRunLog } from './siteTypes'
+import type { SiteGateLog } from './siteTypes'
 import { hasGateLog } from '../gates/gateLogs'
 import { isFailedGate } from '../gates/gateRuns'
 import { isGateRunning } from '../gates/gateRuns'
 import fs from 'node:fs'
 import { gateLogName } from '../gates/gateLogs'
 import { isObject } from '@bemoje/is/isObject'
-import { newestFailedGate } from '../gates/gateLogs'
-import { newestRunningGate } from '../gates/gateLogs'
-import { readEvents } from '../database/eventsTable'
 import { readGateRuns } from '../database/gateRunsTable'
 import { resolveWritable } from '@bemoje/devkit/src/repo/files/resolveWritable'
 import { unlessGone } from '../unlessGone'
-import { worksOf } from '../works/works'
 
 // The most one answer reads: a longer log comes in several
 const CHUNK_MAX_BYTES = 256 * 1024
@@ -140,7 +135,7 @@ export function gateLogOfRun(
   seq: number,
   point: string | undefined,
   at: { readonly now: number; readonly isAlive: IsAlive }
-): SiteRunLog {
+): SiteGateLog {
   const asked = point === undefined ? undefined : pointOf(point)
   const found = loggedRun(mainCheckout, seq, at)
   if (!found || !hasGateLog(mainCheckout, found.run)) {
@@ -155,63 +150,6 @@ export function gateLogOfRun(
   return {
     isFound: true,
     outcome: found.outcome,
-    text: read.toString('utf8'),
-    isAnew: continued === undefined,
-    point: pointText({ log, offset: offset + read.length }),
-  }
-}
-
-// The run whose log is shown: the newest going on, else the newest failed
-function shownRun(
-  mainCheckout: string,
-  at: { readonly now: number; readonly isAlive: IsAlive }
-): { run: GateRun; isRunning: boolean } | undefined {
-  const runs = readGateRuns(mainCheckout)
-  const running = newestRunningGate(mainCheckout, runs, at)
-  const run = running ?? newestFailedGate(mainCheckout, runs)
-  return run ? { run, isRunning: run === running } : undefined
-}
-
-// The open work whose branch a run is on
-function workOfRun(mainCheckout: string, run: GateRun): string | undefined {
-  return worksOf(readEvents(mainCheckout)).find((work) => {
-    return !work.closed && work.handle === run.branch
-  })?.handle
-}
-
-/**
- * The log of the gate that runs now in `mainCheckout`, or of the newest failed one, from `point`: the text on from there,
- * or from its start when the point is of another log than this.
- *
- * Nothing is kept on the server: a request carries the point the last answer gave, and the run is found in the database.
- * A point is only compared with the log found, never opened, so no request names a file. The text is given up to a whole
- * character: what is cut at the end of a read waits for the next.
- *
- * @throws When `point` is none that this gave.
- */
-export function gateLogAfter(
-  mainCheckout: string,
-  point: string | undefined,
-  at: { readonly now: number; readonly isAlive: IsAlive }
-): SiteGateLog {
-  const asked = point === undefined ? undefined : pointOf(point)
-  const shown = shownRun(mainCheckout, at)
-  if (!shown) {
-    return { isFound: false }
-  }
-  const { run, isRunning } = shown
-  const log = gateLogName(run)
-  const continued = asked?.log === log ? asked : undefined
-  const offset = continued?.offset ?? 0
-  const bytes = bytesFrom(resolveWritable(mainCheckout, log), offset)
-  const read = bytes.subarray(0, wholeCharactersLength(bytes))
-  const work = workOfRun(mainCheckout, run)
-  return {
-    isFound: true,
-    path: log,
-    gate: run.gate,
-    isRunning,
-    ...(work ? { handle: work } : {}),
     text: read.toString('utf8'),
     isAnew: continued === undefined,
     point: pointText({ log, offset: offset + read.length }),

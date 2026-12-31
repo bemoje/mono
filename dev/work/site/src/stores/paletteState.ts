@@ -1,7 +1,6 @@
 import type { PaletteItem } from '../utils/paletteItems'
 import type { PaletteKind } from '../utils/paletteItems'
-import type { SiteFound } from '../../../src/server/siteFacts'
-import { allRows } from './activityState'
+import type { SiteFound } from '../../../src/server/siteTypes'
 import { computed } from 'vue'
 import { doItems } from '../utils/paletteItems'
 import { failureWords } from '../api/requestFailure'
@@ -9,11 +8,12 @@ import { searchPapersAndFiles } from '../api/siteApi'
 import { focusList } from '../utils/focusList'
 import { serverHitItems } from '../utils/paletteItems'
 import { goTo } from './placeState'
-import { goToWorkOrTask } from './placeState'
-import { siteDataItems } from '../utils/paletteItems'
-import { connectionLost } from './siteData'
+import { goToAddress } from './placeState'
+import { thingItems } from '../utils/paletteItems'
+import { fetchThings } from '../api/siteApi'
+import { keptAnswer } from './shellData'
+import { connectionLost } from './shellData'
 import { nextTick } from 'vue'
-import { nowMs } from './siteData'
 import { openLawForm } from './lawFormState'
 import { openRecordForm } from './recordState'
 import { overlay } from './placeState'
@@ -23,11 +23,12 @@ import { recordTarget } from './recordState'
 import { ref } from 'vue'
 import { writeUnderWay } from './writeState'
 import { shallowRef } from 'vue'
-import { siteFacts } from './siteData'
 import { useCopy } from '../composables/useCopy'
 import { watch } from 'vue'
-import { workInView } from './workPaneState'
-import { workOrTaskNameOf } from '../utils/workNames'
+import { workInView } from './workData'
+
+// Asked as the palette opens
+const things = keptAnswer(fetchThings)
 
 /** A kind Tab narrows to; none shows everything. */
 export type PaletteNarrowing = '' | Exclude<PaletteKind, 'do'>
@@ -88,13 +89,12 @@ export const markedPhrase = computed(() => {
 })
 
 const paletteView = computed(() => {
-  return { work: workInView.value ? workOrTaskNameOf(workInView.value) : '' }
+  return { work: workInView.value?.name ?? '' }
 })
 
 const localItemsRanked = computed(() => {
-  return siteFacts.value
-    ? rankItems(siteDataItems(siteFacts.value, allRows.value, nowMs.value), paletteQuery.value, paletteView.value)
-    : []
+  const { value } = things.answer
+  return value ? rankItems(thingItems(value), paletteQuery.value, paletteView.value) : []
 })
 
 const isServerAsked = computed(() => {
@@ -112,7 +112,7 @@ const isServerAsked = computed(() => {
 // query.
 const serverItemsNow = computed(() => {
   const answer = serverHits.value?.query === trimmedQuery.value ? serverHits.value.hits : undefined
-  return siteFacts.value && answer ? serverHitItems(answer, siteFacts.value) : []
+  return answer ? serverHitItems(answer) : []
 })
 
 const isAwaitingServerHits = computed(() => {
@@ -237,6 +237,7 @@ watch(paletteQuery, () => {
  * but its search: what it does opens a form, and the owner sends from there.
  */
 export function openPalette(to: PaletteNarrowing = ''): void {
+  things.refresh()
   paletteQuery.value = ''
   paletteNarrowing.value = to
   chosenId.value = ''
@@ -302,13 +303,9 @@ async function openMakeLawForm(): Promise<void> {
 /** Does what Enter does on an item: goes there, copies its path, or opens the form of the thing to do. */
 export function runItem(one: PaletteItem): void {
   const { go } = one
-  if ('to' in go) {
+  if ('address' in go) {
     closePaletteAnd(() => {
-      goTo(go.to, go.name)
-    })
-  } else if ('workOrTask' in go) {
-    closePaletteAnd(() => {
-      goToWorkOrTask(go.workOrTask, go.row)
+      goToAddress(go.address)
     })
   } else if ('copy' in go) {
     void copyPathAndClose(go.copy)

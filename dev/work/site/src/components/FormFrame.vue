@@ -3,10 +3,11 @@ import KeyCap from './KeyCap.vue'
 import type { Refusal } from '../utils/refusals'
 import WriteBanner from './WriteBanner.vue'
 import { computed } from 'vue'
-import { connectionLost } from '../stores/siteData'
+import { connectionLost } from '../stores/shellData'
 import { hasFilterFieldFocus } from '../stores/filterFieldState'
 import { dismissOrClose } from '../stores/writeState'
 import { isAnyWriteUnderWay } from '../stores/writeState'
+import { isThingFocused } from '../utils/focusList'
 import { useKeys } from '../composables/useKeys'
 
 // While a write is under way nothing is sent twice and Esc waits; Esc dismisses
@@ -32,15 +33,21 @@ const isSendable = computed(() => {
   return props.canSend && !isAnyWriteUnderWay.value && !connectionLost.value
 })
 
-useKeys('form', {
-  send: () => {
-    if (!isSendable.value) {
-      return false
-    }
-    emit('send')
-    return true
+useKeys(
+  'form',
+  {
+    send: () => {
+      if (!isSendable.value) {
+        return false
+      }
+      emit('send')
+      return true
+    },
   },
-})
+  () => {
+    return !isThingFocused()
+  }
+)
 
 // Esc in the list's filter field is the filter's, though the form was opened
 // after it.
@@ -60,7 +67,7 @@ useKeys(
     },
   },
   () => {
-    return !hasFilterFieldFocus.value
+    return !hasFilterFieldFocus.value && !isThingFocused()
   }
 )
 </script>

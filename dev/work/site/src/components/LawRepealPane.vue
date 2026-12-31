@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import FormFrame from './FormFrame.vue'
 import type { LawPaneForm } from '../stores/lawFormState'
-import type { SiteLaw } from '../../../src/server/siteFacts'
+import type { SiteLaw } from '../../../src/server/siteTypes'
 import { closeLawForm } from '../stores/lawFormState'
 import { computed } from 'vue'
 import { discardLawForm } from '../stores/lawFormState'

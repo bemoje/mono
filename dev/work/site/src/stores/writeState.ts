@@ -2,16 +2,16 @@ import { ApiError } from '../api/ApiError'
 import type { WriteKind } from '../utils/refusals'
 import type { Refusal } from '../utils/refusals'
 import { computed } from 'vue'
-import { connectionLost } from './siteData'
-import { markServerRestarted } from './siteData'
+import { connectionLost } from './shellData'
+import { markServerRestarted } from './shellData'
 import { postWrite } from '../api/siteApi'
 import { reactive } from 'vue'
 import { ref } from 'vue'
-import { refreshSiteFacts } from './siteData'
+import { openNamesInView } from './shownData'
+import { refreshShown } from './shownData'
 import { refusalOf } from '../utils/refusals'
-import { inboxRowNames } from '../utils/inboxRows'
+import { sayDeclined } from './declinedState'
 import { selectedName } from './placeState'
-import { siteFacts } from './siteData'
 import { watch } from 'vue'
 
 /**
@@ -31,10 +31,6 @@ export const refusals = reactive<Record<string, Refusal>>({})
 
 /** What a write of the law book that went through said, by its law (`LAW-4`), until another row is selected. */
 export const receipts = reactive<Record<string, string>>({})
-
-// The name of the row the owner wrote last, until a gone notice asks: then the
-// Inbox says Claude hears of it.
-let lastWrittenName = ''
 
 /** Whether a write is under way: no other may start, and the forms are read only meanwhile. */
 export const isAnyWriteUnderWay = computed(() => {
@@ -91,8 +87,7 @@ export async function sendWrite(
   writeUnderWay.value = target
   try {
     const answer = await postWrite(request.path, request.body)
-    lastWrittenName = target.name
-    refreshSiteFacts()
+    refreshShown()
     return { answer }
   } catch (thrown) {
     recordRefusal(target, thrown)
@@ -102,32 +97,28 @@ export async function sendWrite(
   }
 }
 
-/** Whether the owner's last write was of the row `name`; told once, to the gone notice that asks. */
-export function consumeLastWrite(name: string): boolean {
-  const isLast = lastWrittenName === name
-  lastWrittenName = ''
-  return isLast
-}
-
 // Keeps why a write failed; the server is asked again, unless it refused the
-// token.
+// token. What was settled meanwhile goes from the page, so it is said too.
 function recordRefusal(target: WriteTarget, thrown: unknown): void {
-  refusals[target.name] = refusalOf(thrown, target)
+  const refusal = refusalOf(thrown, target)
+  refusals[target.name] = refusal
   if (thrown instanceof ApiError && thrown.isRestarted) {
     markServerRestarted()
-  } else {
-    refreshSiteFacts()
-  }
-}
-
-// A refusal goes with the thing it is about: when the thing is no longer open,
-// the pane that showed it is gone. A form's (its name has a `/`, as its
-// draft's) goes with the form, which dismisses it.
-watch(siteFacts, (facts) => {
-  if (!facts) {
     return
   }
-  const open = new Set(inboxRowNames(facts))
+  if (thrown instanceof ApiError && thrown.settled) {
+    sayDeclined(`${refusal.head} ${refusal.reason}`)
+  }
+  refreshShown()
+}
+
+// A refusal goes with the thing it is about: when the page shows it open no
+// more, what showed it is gone. A form's (its name has a `/`, as its draft's)
+// goes with the form, which dismisses it.
+watch(openNamesInView, (open) => {
+  if (!open) {
+    return
+  }
   for (const name of Object.keys(refusals)) {
     if (!open.has(name) && !name.includes('/')) {
       delete refusals[name]

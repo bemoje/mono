@@ -1,4 +1,3 @@
-import type { RunGit } from './runGit'
 import fs from 'node:fs'
 import { isFileSystemError } from '../fileSystemError'
 import { toError } from '@bemoje/fn/toError'
@@ -9,8 +8,6 @@ const LINE_COUNT_MAX_BYTES = 512 * 1024
 const STATUS_PREFIX_LENGTH = '?? '.length
 const RAW_ENTRY_MARK = ':'
 const NUMSTAT_PATTERN = /^(\d+|-)\t(\d+|-)\t([\s\S]+)$/
-
-export type GitInDirectory = (args: readonly string[]) => string
 
 /** A file of a diff: git's letter for what became of it, and its lines. */
 export type DiffedFile = {
@@ -30,15 +27,8 @@ export function readingArgs(args: readonly string[]): string[] {
   return [...READING_ARGS, ...args]
 }
 
-/** Git in `directory`, reading it. */
-export function gitIn(directory: string, run: RunGit): GitInDirectory {
-  return (args) => {
-    return run(readingArgs(args), directory)
-  }
-}
-
-/** The parts of what git wrote with `-z`, the empty ones left out. */
-export function splitNul(text: string): string[] {
+// The parts of what git wrote with `-z`, the empty ones left out
+function splitNul(text: string): string[] {
   return text.split('\0').filter(Boolean)
 }
 

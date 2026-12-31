@@ -1,11 +1,15 @@
-import type { SiteAgentTexts } from '../../../src/server/siteFacts'
+import type { SiteAgentTexts } from '../../../src/server/siteTypes'
 import type { SiteAskedReport } from '../../../src/server/siteReports'
+import type { SiteFound } from '../../../src/server/siteTypes'
+import type { SiteFront } from '../../../src/server/siteTypes'
+import type { SiteGateLog } from '../../../src/server/siteTypes'
+import type { SiteLaws } from '../../../src/server/siteTypes'
+import type { SitePaperText } from '../../../src/server/siteTypes'
 import type { SiteReports } from '../../../src/server/siteReports'
+import type { SiteShell } from '../../../src/server/siteTypes'
+import type { SiteThings } from '../../../src/server/siteTypes'
+import type { SiteWorkAnswer } from '../../../src/server/siteTypes'
 import type { StoredReport } from '../../../src/server/siteReports'
-import type { SiteFacts } from '../../../src/server/siteFacts'
-import type { SiteGateLog } from '../../../src/server/siteFacts'
-import type { SiteFound } from '../../../src/server/siteFacts'
-import type { SitePaperText } from '../../../src/server/siteFacts'
 import { TOKEN_HEADER } from '../../../src/server/tokenHeader'
 import { jsonOrThrow } from './jsonOrThrow'
 
@@ -39,43 +43,67 @@ function timedRequest(path: string, init: RequestInit = {}, waitMs = REQUEST_TIM
   })
 }
 
-/** What the console shows: `GET /api/site`. */
-export async function fetchSiteFacts(): Promise<SiteFacts> {
-  return jsonOrThrow<SiteFacts>(await timedRequest('/api/site'))
+// What a GET answers, given up when `signal` aborts
+async function answerTo<Body>(path: string, signal?: AbortSignal): Promise<Body> {
+  return jsonOrThrow<Body>(await timedRequest(path, signal ? { signal } : {}))
 }
 
-/** A paper's text, by its path as `/api/site` lists it: `GET /api/paper`. */
-export async function fetchPaper(path: string, signal: AbortSignal): Promise<SitePaperText> {
-  return jsonOrThrow<SitePaperText>(await timedRequest(`/api/paper?path=${encodeURIComponent(path)}`, { signal }))
+/** What every page needs: `GET /api/shell`. */
+export function fetchShell(): Promise<SiteShell> {
+  return answerTo('/api/shell')
 }
 
-/** An agent's brief and whole report, those that are kept: `GET /api/agent`. */
-export async function fetchAgentTexts(id: string, signal: AbortSignal): Promise<SiteAgentTexts> {
-  return jsonOrThrow<SiteAgentTexts>(await timedRequest(`/api/agent?id=${encodeURIComponent(id)}`, { signal }))
+/** What the front page shows: `GET /api/front`. */
+export function fetchFront(): Promise<SiteFront> {
+  return answerTo('/api/front')
+}
+
+/** What the page of a work or a task shows, by its short name: `GET /api/work`. */
+export function fetchWork(name: string): Promise<SiteWorkAnswer> {
+  return answerTo(`/api/work?name=${encodeURIComponent(name)}`)
+}
+
+/** The law book, with what is open about it: `GET /api/laws`. */
+export function fetchLaws(): Promise<SiteLaws> {
+  return answerTo('/api/laws')
+}
+
+/** What Search ranks: `GET /api/things`. */
+export function fetchThings(): Promise<SiteThings> {
+  return answerTo('/api/things')
+}
+
+/** A paper's text, by the path its page lists it at: `GET /api/paper`. */
+export function fetchPaper(path: string, signal: AbortSignal): Promise<SitePaperText> {
+  return answerTo(`/api/paper?path=${encodeURIComponent(path)}`, signal)
+}
+
+/** An agent's brief, what it was told and its report, those that are kept: `GET /api/agent`. */
+export function fetchAgentTexts(id: string, signal: AbortSignal): Promise<SiteAgentTexts> {
+  return answerTo(`/api/agent?id=${encodeURIComponent(id)}`, signal)
 }
 
 /** Where words stand in the papers and in the paths of changed files: `GET /api/find`, given up when `signal` aborts. */
-export async function searchPapersAndFiles(words: string, signal: AbortSignal): Promise<SiteFound> {
-  return jsonOrThrow<SiteFound>(await timedRequest(`/api/find?q=${encodeURIComponent(words)}`, { signal }))
+export function searchPapersAndFiles(words: string, signal: AbortSignal): Promise<SiteFound> {
+  return answerTo(`/api/find?q=${encodeURIComponent(words)}`, signal)
 }
 
 /**
- * The log of the gate that runs, or of the newest failed one, from where the last answer got to: `GET /api/gate-log`;
- * the first time from its start.
+ * The log of one run of a gate, from where the last answer got to, its end the first time: `GET /api/gate`.
  */
-export async function fetchGateLog(point: string | undefined, signal: AbortSignal): Promise<SiteGateLog> {
-  const query = point === undefined ? '' : `?point=${encodeURIComponent(point)}`
-  return jsonOrThrow<SiteGateLog>(await timedRequest(`/api/gate-log${query}`, { signal }))
+export function fetchGateLog(run: number, point: string | undefined, signal: AbortSignal): Promise<SiteGateLog> {
+  const query = point === undefined ? '' : `&point=${encodeURIComponent(point)}`
+  return answerTo(`/api/gate?run=${run}${query}`, signal)
 }
 
 /** Every report with its state: `GET /api/reports`. */
-export async function fetchReports(): Promise<SiteReports> {
-  return jsonOrThrow<SiteReports>(await timedRequest('/api/reports'))
+export function fetchReports(): Promise<SiteReports> {
+  return answerTo('/api/reports')
 }
 
 /** What a stored report says: `GET /api/report`. */
-export async function fetchStoredReport(name: string): Promise<StoredReport> {
-  return jsonOrThrow<StoredReport>(await timedRequest(`/api/report?name=${encodeURIComponent(name)}`))
+export function fetchStoredReport(name: string): Promise<StoredReport> {
+  return answerTo(`/api/report?name=${encodeURIComponent(name)}`)
 }
 
 /** The rows of an asked report for the reader's input: `GET /api/reports/ask`. */
