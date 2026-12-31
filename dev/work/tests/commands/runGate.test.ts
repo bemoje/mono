@@ -1,6 +1,6 @@
 import type { GateHow } from '../../src/commands/runGate'
 import type { RunGit } from '../../src/git/runGit'
-import type { ScriptEnd } from '../../src/commands/runGate'
+import type { ScriptEnd } from '../../src/gates/watchScript'
 import { afterEach } from 'vitest'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
@@ -37,7 +37,7 @@ function gitIn(checkout: string, branch: string | undefined, mainCheckout: strin
 /** A script that has not ended yet, and how to end it. */
 function pendingScript() {
   const { promise, resolve } = Promise.withResolvers<ScriptEnd>()
-  return { ended: promise, stop: vi.fn(), end: resolve }
+  return { ended: promise, stop: vi.fn(), letGo: vi.fn(), end: resolve }
 }
 
 /** How `runGate` runs in a test: git says the main checkout is the temp repo, a script is started by nothing but this. */
@@ -47,7 +47,7 @@ function howWith(overrides: Partial<GateHow> = {}) {
   const how: GateHow = {
     run: gitIn(repo.path, 'dev', repo.path),
     start: vi.fn(() => {
-      return { ended: Promise.resolve<ScriptEnd>({ exitCode: 0 }), stop: vi.fn() }
+      return { ended: Promise.resolve<ScriptEnd>({ exitCode: 0 }), stop: vi.fn(), letGo: vi.fn() }
     }),
     isAlive: () => {
       return true
@@ -77,7 +77,7 @@ function howWith(overrides: Partial<GateHow> = {}) {
 const endingWith = (end: ScriptEnd): Partial<GateHow> => {
   return {
     start: vi.fn(() => {
-      return { ended: Promise.resolve(end), stop: vi.fn() }
+      return { ended: Promise.resolve(end), stop: vi.fn(), letGo: vi.fn() }
     }),
   }
 }
@@ -256,5 +256,9 @@ describe(runGate.name, () => {
 
   describe('the step limit', () => {
     it.todo('should stop a step past its limit with its children, and fail the gate with the line that says so')
+    it.todo(
+      'should end, and say that something may still be alive, when stopping the script fails or does nothing'
+    )
+    it.todo('should stop what holds the output open after the script exited, and keep its exit code')
   })
 })

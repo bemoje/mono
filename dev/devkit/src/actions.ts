@@ -14,7 +14,6 @@ export const actions = {
   importLibs: lazy(() => import('./commands/import-libs'), 'importLibsAction'),
   clearNodeModules: lazy(() => import('./commands/clear-node-modules'), 'clearNodeModulesAction'),
   backup: lazy(() => import('./commands/backup'), 'backupAction'),
-  install: lazy(() => import('./commands/install'), 'installAction'),
   cleanup: lazy(() => import('./commands/cleanup'), 'cleanupAction'),
   missingDependencies: lazy(() => import('./commands/missing-dependencies'), 'missingDependenciesAction'),
   constraints: lazy(() => import('./commands/constraints'), 'constraintsAction'),

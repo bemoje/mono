@@ -3,9 +3,8 @@ set -euo pipefail
 source "$(dirname "$0")/flags.sh" "$@"
 
 before=$(yarn work gate-tree)
-# A run of its own, so that the steps after it run what it installed
-yarn dk run $debug \
-  'install --check-cache'
+# No step of dk run, which cannot start where it lacks a package that a merge added
+yarn work gate-install --check-cache
 yarn dk run $debug \
   clear-caches \
   cleanup \

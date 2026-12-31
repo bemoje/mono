@@ -103,14 +103,6 @@ export const cli = new Command('devkit')
 
   // checks, in the order of the gates
 
-  .addCommand('i | install', (cmd) => {
-    return cmd
-      .setGroup('Gate')
-      .setSummary(`Install what the ${repo.workspace.packageJson} files ask for (yarn install).`)
-      .addOption('-c, --check-cache', { description: 'Fetch what the cache holds again, and compare.' })
-      .setAction((ctx): Promise<void> => actions.install(ctx), { onlyCtx: true })
-  })
-
   .addCommand('cu | cleanup', (cmd) => {
     return cmd //
       .setSummary('Run repo quick cleanup jobs')

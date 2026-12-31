@@ -36,6 +36,7 @@ import { wholeNumberOfOption } from './wholeNumberOption'
 import { writeNewSpec } from './workCommands'
 import { followRunningGate } from './gateLog'
 import { rewroteText } from './gateRewrote'
+import { runInstallStep } from './gateInstall'
 import { findMainCheckout } from '../git/mainCheckout'
 import { worktreePathOf } from '../git/worktrees'
 import { writeWorkingTree } from '../git/workingTree'
@@ -248,6 +249,15 @@ export const cli = new Command('work')
       .setFirstArgumentEndsOptions()
       .setAction(async (gate, flags) => {
         process.exitCode = await runGate(String(gate), flags)
+      })
+  })
+
+  .addCommand('gate-install', (cmd) => {
+    return cmd
+      .setSummary('Run yarn install as a step of a gate: a gate script that installs runs it.')
+      .addOption('-c, --check-cache', { description: 'Fetch what the cache holds again, and compare.' })
+      .setAction(async (opts) => {
+        await runInstallStep(opts.checkCache ? ['--check-cache'] : [])
       })
   })
 

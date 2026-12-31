@@ -4,7 +4,10 @@ import type { GateOutput } from '../gates/gateOutput'
 import type { GateRun } from '../gates/gateRuns'
 import type { IsAlive } from '../gates/gateRuns'
 import type { RunGit } from '../git/runGit'
+import type { ScriptEnd } from '../gates/watchScript'
+import type { ScriptOutcome } from '../gates/watchScript'
 import type { Screen } from '../gates/gateOutput'
+import type { StartedScript } from '../gates/watchScript'
 import { GATES } from '../events/writtenEvent'
 import { NO_GATE_LOG } from '../gates/gateLogs'
 import { STEP_MARKS_VARIABLE } from '@bemoje/devkit/src/lib/steps/stepMarks'
@@ -24,15 +27,9 @@ import { runBashCommand } from '@bemoje/run/runBashCommand'
 import { runGit } from '../git/runGit'
 import { saveGateEnd } from '../database/gateRunsTable'
 import { saveGateStartAndPrune } from '../database/gateRunsTable'
-import { secondsToMs } from '@bemoje/date/secondsToMs'
 import { stepLimitOf } from '../gates/stepLimit'
 import { toError } from '@bemoje/fn/toError'
-
-/** How a script ended: by its exit code, or by a signal. */
-export type ScriptEnd = { readonly exitCode?: number; readonly signal?: NodeJS.Signals }
-
-/** A script that runs: when it ends, and how to stop it with every process it started. */
-export type StartedScript = { readonly ended: Promise<ScriptEnd>; readonly stop: () => void }
+import { watchScript } from '../gates/watchScript'
 
 /** What a script is started with besides its flags and its directory. */
 export type ScriptStart = {
@@ -40,6 +37,8 @@ export type ScriptStart = {
   readonly env: NodeJS.ProcessEnv
   /** Told each line the script prints, on stdout or stderr, in the order printed. */
   readonly onLine: (line: string) => void
+  /** Told how the script's own process exited, which may be before its output ends. */
+  readonly onExit: (end: ScriptEnd) => void
 }
 
 /** Calls `onSignal` at each signal that stops a gate, until the returned function is called. */
@@ -64,14 +63,14 @@ const FAILED_EXIT_CODE = 1
 const USAGE_EXIT_CODE = 2
 const SIGNAL_EXIT_CODE_BASE = 128
 const GATE_USAGE = `usage: yarn work gate <${GATES.join(' | ')}> [--debug]`
-// How long what a script left running may hold its output open once it ended
-const LEFTOVER_MAX_MS = secondsToMs(5)
+const MAY_BE_ALIVE = 'Something the gate started may still be alive: it did not end when stopped.'
 
 /**
  * Runs the script of the gate named `word` in the checkout with `flags`, prints what it says, writes all of it to a log
  * under the main checkout, and records in the database there that the gate runs and how it ended. A step that runs
- * longer than it may, and a signal that stops the gate, stop the script with every process it started. A run that cannot
- * be recorded or logged still runs. The gate scripts of the root package run through this.
+ * longer than it may, and a signal that stops the gate, stop the script with every process it started; a script that
+ * does not end then is let go, and it is said that something may still be alive. A run that cannot be recorded or logged
+ * still runs. The gate scripts of the root package run through this.
  *
  * Gives the exit code to end with: the script's, 1 for a step past its limit, or as a shell gives it for a signal (130
  * for SIGINT); 2 for a word that is no gate.
@@ -172,40 +171,40 @@ async function runRecorded(run: RecordedRun, how: GateHow): Promise<number> {
   const { gate, record } = run
   const isInFull = how.screen.isTerminal || run.flags.includes('--debug')
   const output = gateOutputOf({ gate, screen: how.screen, isInFull, log: record.log.write })
-  const { end, stoppedBy, exceeded } = await runScript(run, output, how)
-  if (stoppedBy) {
-    return exitCodeOfSignal(stoppedBy)
-  }
+  const { end, isLetGo, stoppedBy, exceeded } = await runScript(run, output, how)
+  const leftAlive = isLetGo ? MAY_BE_ALIVE : undefined
   const exitCode = exceeded ? FAILED_EXIT_CODE : exitCodeOf(end)
-  if (end.signal && !exceeded) {
-    record.saveEnd({})
-    record.log.delete()
-  } else if (exitCode === 0) {
-    record.saveEnd({ exitCode })
+  const isStopped = stoppedBy !== undefined || (end.signal !== undefined && !exceeded)
+  if (isStopped || exitCode === 0) {
+    if (leftAlive) {
+      how.warn(leftAlive)
+    }
+    record.saveEnd(isStopped ? {} : { exitCode })
     record.log.delete()
   } else {
+    const why = [exceeded, leftAlive].filter(Boolean).join('\n')
     output.failed({
-      ...(exceeded ? { why: exceeded } : {}),
+      ...(why ? { why } : {}),
       ...(record.log.path ? { log: record.log.path } : {}),
     })
     record.saveEnd({ exitCode })
     record.log.close()
   }
-  return exitCode
+  return stoppedBy ? exitCodeOfSignal(stoppedBy) : exitCode
 }
 
-// Runs the script to its end. A stop signal saves the run as stopped at once,
-// as this process may be ended before the script is
+// Runs the script to its end, or lets it go. A stop signal saves the run as
+// stopped at once, as this process may be ended before the script is
 async function runScript(
   { gate, flags, checkout, record }: RecordedRun,
   output: GateOutput,
   how: GateHow
-): Promise<{ end: ScriptEnd; stoppedBy?: NodeJS.Signals; exceeded?: string }> {
+): Promise<ScriptOutcome & { stoppedBy?: NodeJS.Signals; exceeded?: string }> {
   let stoppedBy: NodeJS.Signals | undefined
   let exceeded: string | undefined
   const limit = stepLimitOf((why) => {
     exceeded = why
-    script.stop()
+    watch.stop()
   })
   const onLine = (line: string) => {
     const { printed, mark } = readStepMark(line)
@@ -221,16 +220,20 @@ async function runScript(
   const script = how.start(path.join(checkout, WORK_APP_DIRECTORIES.scripts, `${gate}.sh`), flags, checkout, {
     env: { ...getColorEnv(), [STEP_MARKS_VARIABLE]: '1' },
     onLine,
+    onExit: (end) => {
+      watch.exited(end)
+    },
   })
+  const watch = watchScript(script, how.warn)
   const stopListening = how.listen((signal) => {
     stoppedBy ??= signal
     record.saveEnd({})
     record.log.delete()
-    script.stop()
+    watch.stop()
   })
   try {
-    const end = await script.ended
-    return { end, ...(stoppedBy ? { stoppedBy } : {}), ...(exceeded ? { exceeded } : {}) }
+    const outcome = await watch.outcome
+    return { ...outcome, ...(stoppedBy ? { stoppedBy } : {}), ...(exceeded ? { exceeded } : {}) }
   } finally {
     stopListening()
     limit.stop()
@@ -266,7 +269,7 @@ function startScript(
   script: string,
   flags: readonly string[],
   cwd: string,
-  { env, onLine }: ScriptStart
+  { env, onLine, onExit }: ScriptStart
 ): StartedScript {
   const child = runBashCommand('exec bash "$@" 2>&1', [script.replaceAll('\\', '/'), ...flags], {
     cwd,
@@ -276,30 +279,31 @@ function startScript(
     ctrlC: 'parent',
     reject: false,
   })
-  const stop = () => {
-    child.kill('SIGKILL')
-  }
-  stopWhatOutlives(child.nodeChildProcess, stop)
+  const spawned = child.nodeChildProcess
+  spawned.once('exit', (exitCode, signal) => {
+    onExit(scriptEndOf(exitCode ?? undefined, signal ?? undefined))
+  })
   return {
     ended: child.then((result) => {
       const { exitCode, signal } = result
       if (exitCode === undefined && !signal) {
         throw toError(result)
       }
-      return { ...(exitCode === undefined ? {} : { exitCode }), ...(signal ? { signal } : {}) }
+      return scriptEndOf(exitCode, signal)
     }),
-    stop,
+    stop: () => {
+      child.kill('SIGKILL')
+    },
+    letGo: () => {
+      spawned.stdout?.destroy()
+      spawned.stderr?.destroy()
+      spawned.unref()
+    },
   }
 }
 
-// What a script leaves running keeps its output open, and the gate waiting
-function stopWhatOutlives(child: ReturnType<typeof runBashCommand>['nodeChildProcess'], stop: () => void): void {
-  child.once('exit', () => {
-    const timer = setTimeout(stop, LEFTOVER_MAX_MS)
-    child.once('close', () => {
-      clearTimeout(timer)
-    })
-  })
+function scriptEndOf(exitCode: number | undefined, signal: NodeJS.Signals | undefined): ScriptEnd {
+  return { ...(exitCode === undefined ? {} : { exitCode }), ...(signal ? { signal } : {}) }
 }
 
 function listenForStops(onSignal: (signal: NodeJS.Signals) => void): () => void {

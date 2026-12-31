@@ -24,6 +24,7 @@ function linesOf(gate: string) {
 }
 
 const RUN_STEPS = 'yarn dk run $debug \\'
+const INSTALL_STEP = 'yarn work gate-install'
 const TAKE_FIRST_TREE = 'before=$(yarn work gate-tree)'
 const TAKE_TREE = 'tree=$(yarn work gate-tree)'
 const SAY_REWRITTEN = 'yarn work gate-rewrote "$before" "$tree"'
@@ -35,10 +36,10 @@ function partsOf(gate: string) {
   const stepsOf = (part: readonly string[]) => {
     return part
       .filter((line) => {
-        return line.startsWith('  ')
+        return line.startsWith('  ') || line.startsWith(INSTALL_STEP)
       })
       .map((line) => {
-        return line.trim().replace(/ \\$/, '').replaceAll("'", '')
+        return line.replace('yarn work gate-', '').trim().replace(/ \\$/, '').replaceAll("'", '')
       })
   }
   const writing = stepsOf(lines.slice(0, taken))
@@ -78,7 +79,11 @@ describe('the gates of scripts/', () => {
 
   it('should make each step of a gate a command of cli', () => {
     for (const gate of GATES) {
-      for (const step of partsOf(gate).steps) {
+      // The install is a command of yarn work
+      const ofCli = partsOf(gate).steps.filter((step) => {
+        return !step.startsWith('install')
+      })
+      for (const step of ofCli) {
         const [name, subcommand] = step.split(' ').filter((word) => {
           return !word.startsWith('--')
         })
