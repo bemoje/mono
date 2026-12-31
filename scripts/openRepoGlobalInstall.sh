@@ -1,4 +1,4 @@
-# Builds bfind and installs that build globally, in place of the one from npm: bash scripts/bfindGlobalInstall.sh
+# Builds open-repo and installs that build globally, in place of the one from npm: bash scripts/openRepoGlobalInstall.sh
 set -euo pipefail
 cd "$(dirname "$0")/.."
 

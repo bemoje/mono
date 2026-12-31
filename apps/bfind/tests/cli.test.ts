@@ -36,6 +36,20 @@ describe('bfind without a command', () => {
     }
   })
 
+  it('should take -s with a name, also that of a subcommand, and search without it', async () => {
+    expect(cli.parseArgv([]).errors).toBeUndefined()
+    expect(cli.parseArgv(['-s', 'index']).name).toBe('files')
+    expect(cli.parseArgv(['-s', 'index']).opts).toMatchObject({ savePreset: 'index' })
+    expect(cli.parseArgv(['-s']).errors).toEqual(['Option --save-preset requires a value'])
+  })
+
+  it('should take --interactive and --no-interactive, -I as the latter, and show them in its help', () => {
+    expect(cli.parseArgv(['-I']).opts).toMatchObject({ interactive: false })
+    expect(cli.parseArgv(['--no-interactive']).opts).toMatchObject({ interactive: false })
+    expect(cli.parseArgv(['-I', '--interactive']).opts).toMatchObject({ interactive: true })
+    expect(cli.renderHelp({ noColor: true })).toContain('-I, --[no-]interactive')
+  })
+
   it('should leave a command line that names a subcommand to it', () => {
     const commandOf = (...words: string[]) => {
       return cli.parseArgv(words).name
@@ -51,7 +65,7 @@ describe('bfind without a command', () => {
     const help = cli.renderHelp({ noColor: true })
     expect(help).toContain('Usage bfind [cmd] [opts] [presets...]')
     expect(help).toContain('--filepath [globs...]')
-    expect(help).toContain('--save-preset [name]')
+    expect(help).toMatch(/-s, --save-preset <name> +Save as a preset; no search\./)
     expect(help).toContain('bfind -f src index.ts')
     expect(help).toMatch(/i +\| index/)
     expect(help).not.toContain('f | files')
@@ -76,6 +90,7 @@ describe('bfind files', () => {
       '  -a, --action [actions...]  Actions to run, skipping the pick. (choices:',
       '                             copyPaths, copyCommand, savePreset, print,',
       '                             openInEditor, ...)',
+      '  -I, --[no-]interactive     Search in the prompt; -I: print the paths.',
     ])
     expect(help(77)).toContain('\u001B[22;35m+noTests\u001B[39m')
   })

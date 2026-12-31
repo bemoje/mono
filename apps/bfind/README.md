@@ -24,7 +24,7 @@ bfind -f src -e ts tsx json      # files with the extension .ts, .tsx or .json
 bfind -b '*.test.ts' '!e2e'      # files whose name matches the glob, and has no 'e2e' in it
 bfind -f src -t foo '!bar'       # ... with 'foo' in the content, and no 'bar'
 bfind +docs -t foo               # with the options of the preset docs of the config typed first
-bfind -e ts --save-preset ts     # save '-e ts' as the preset ts, without searching
+bfind -e ts -s ts                # save '-e ts' as the preset ts, without searching
 bfind presets set docs -f docs -e md   # save those words as the preset docs
 bfind presets                    # list the presets; bfind presets remove docs removes one
 bfind config edit                # edit the config file: what is indexed, ignored, and how many results are shown
@@ -36,7 +36,9 @@ On the command line, the globs of the path are given by `-f`. Presets of the con
 
 The preset named `default` is part of every search, before all else, so what is typed or a preset named says otherwise wins (`--no-relative` over `-R`; values of a list, as `-e`, add up). It is not typed in the prompt. An empty one does nothing.
 
-`--save-preset <name>` saves the command line as a preset, without searching: `bfind -e ts --save-preset default` sets the default. With presets named, as `bfind +docs -t foo --save-preset x`, what they say is saved in their place.
+`-I, --no-interactive` prints the paths, a line each, without the prompt. A preset has it too, as `bfind -s default --no-interactive`, and `--interactive` takes it back: of the two, the later one wins, the preset `default` first, then those named, then what is typed. `--no-relative` takes back `-R` likewise. In the prompt the two change nothing, but are saved with the search.
+
+`-s, --save-preset <name>` saves the command line as a preset, without searching: `bfind -e ts -s default` sets the default. With presets named, as `bfind +docs -t foo -s x`, what they say is saved in their place.
 
 `bfind presets set <name> <words...>` saves the words as your shell reads them, so what works in the terminal works as a preset, with no JSON to write by hand. In the prompt, the action `savePreset` asks a name and saves the search that was run.
 

@@ -158,7 +158,7 @@ const cmd = new Command('deploy').addArgument('<env>', { choices: ['dev', 'stagi
 
 Options are named flags parsed from `argv`. The format is `-<short>, --<long> [value-syntax]`, or `--<long> [value-syntax]` for an option without a short flag.
 
-An option written with `<value>` is required: when it is not given and has no `defaultValue` and no `env` value, `parseArgv()` reports `Missing option ...` in `errors`. Write it `[value]` when it may be left out. Either way, an option that takes a value must be given one: `--output` at the end of argv, or followed by another option, is the error `Option --output requires a value`. A `[value]` option with an `implicitValue` is the exception: given without a value, it has that one (`.addOption('-c, --cwd [dir]', { implicitValue: '.' })`: `--cwd` is `.`). So is a `[values...]` option: given without a value, it is an empty list, also when it has a `defaultValue`, which is how that is cleared. A value is given as `--output dist`, `--output=dist`, `-o dist`, `-odist` or `-o=dist`; a negative number or a lone `-` is taken as a value, and any value that starts with `-` can be given with `=` (`--output=-x`).
+An option written with `<value>` is required: when it is not given and has no `defaultValue` and no `env` value, `parseArgv()` reports `Missing option ...` in `errors`. Write it `[value]` when it may be left out, or give it `required: false`, which keeps `<value>` in the help. In every case, an option that takes a value must be given one: `--output` at the end of argv, or followed by another option, is the error `Option --output requires a value`. A `[value]` option with an `implicitValue` is the exception: given without a value, it has that one (`.addOption('-c, --cwd [dir]', { implicitValue: '.' })`: `--cwd` is `.`). So is a `[values...]` option: given without a value, it is an empty list, also when it has a `defaultValue`, which is how that is cleared. A value is given as `--output dist`, `--output=dist`, `-o dist`, `-odist` or `-o=dist`; a negative number or a lone `-` is taken as a value, and any value that starts with `-` can be given with `=` (`--output=-x`).
 
 ```ts
 const cmd = new Command('build')
@@ -230,6 +230,17 @@ const cmd = new Command('build').addOption('-c, --color', { description: 'Colori
 
 cmd.parseArgv(['--no-color'])
 // opts.color: false
+```
+
+A short flag turns a flag on, or off with `negate: true`; the help then shows `--[no-]<name>`. A later word wins:
+
+```ts
+const cmd = new Command('build').addOption('-I, --interactive', { negate: true })
+
+cmd.parseArgv(['-I'])
+// opts.interactive: false
+cmd.parseArgv(['-I', '--interactive'])
+// opts.interactive: true
 ```
 
 **kebab-case to camelCase** - multi-word option names are automatically camelCased:

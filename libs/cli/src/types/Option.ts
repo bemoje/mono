@@ -11,6 +11,7 @@ export interface Option {
   description?: string
   required?: boolean
   variadic?: boolean
+  /** of a boolean option: its short flag turns it off, as `--no-<long>` does, and the help shows `--[no-]<long>` */
   negate?: boolean
   defaultValue?: boolean | string | string[]
   defaultValueDescription?: string

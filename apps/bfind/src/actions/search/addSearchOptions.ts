@@ -42,5 +42,9 @@ export function addSearchOptions<Files extends Command<any, any, any, any>>(file
       description: 'Actions to run, skipping the pick.',
       choices: [...SEARCH_ACTIONS],
     })
+    .addOption('-I, --interactive', {
+      description: 'Search in the prompt; -I: print the paths.',
+      negate: true,
+    })
   return files
 }
