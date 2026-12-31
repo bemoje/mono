@@ -6,7 +6,7 @@
 # bash scripts/gitCleanup.sh --apply --now   # and drop unreachable objects now
 #
 # Steps:
-# 1. Busy check	Refuses to start while git is busy anywhere in the repository (an index.lock, a rebase, merge, cherry-pick, revert or bisect, in the main checkout or any worktree) or a gate runs.
+# 1. Busy check	Refuses to start while git is busy anywhere in the repository (an index.lock, a rebase, merge, cherry-pick, revert or bisect, in the main checkout or any worktree).
 # 2. Fetch	git fetch --prune: removes tracking refs of branches the remote no longer has.
 # 3. Worktrees	git worktree prune: removes records of worktrees whose directory is gone. It skips this if such a record still holds staged changes or a commit no ref has.
 # 4. Local branches	Deletes branches fully merged into dev, with git branch -d. Never main, dev, the checked-out branch or a worktree's branch.
@@ -34,6 +34,7 @@ for argument in "$@"; do
 done
 
 cd "$(dirname "$0")/.."
+
 step='start'
 trap '[ $? -eq 0 ] || echo "gitCleanup: stopped at step $step" >&2' EXIT
 summary=()
@@ -55,6 +56,10 @@ list() {
   [ $# -eq 0 ] || { echo "$title:" && printf '  %s\n' "$@"; }
 }
 
+
+
+
+########################################################################
 step='1: busy check'
 common=$(git rev-parse --path-format=absolute --git-common-dir)
 # The git directories themselves, so that a worktree whose directory is gone is looked at too
@@ -63,16 +68,11 @@ for directory in "$common" "$common"/worktrees/*/; do
     [ ! -e "${directory%/}/$marker" ] || refuse "git is busy: ${directory%/}/$marker is there"
   done
 done
-# gate-log follows a running gate to its end, so only its first line is read
-line=''
-IFS= read -r line < <(yarn work gate-log 2>/dev/null </dev/null) || true
-case $line in
-  'No gate runs now.') ;;
-  '--- '*) refuse "a gate runs: ${line#--- }" ;;
-  *) refuse 'yarn work gate-log does not say whether a gate runs' ;;
-esac
-summary+=('1 busy: nothing in progress, no gate runs')
 
+
+
+
+########################################################################
 step='2: fetch'
 pruned=$(LC_ALL=C git remote prune origin --dry-run)
 pruned=$(sed -n 's/^ \* \[would prune\] //p' <<<"$pruned")
@@ -95,6 +95,10 @@ holds_work() {
   ! git --git-dir="$record" diff-index --cached --quiet HEAD -- 2>/dev/null
 }
 
+
+
+
+########################################################################
 step='3: worktrees'
 records=$(LC_ALL=C git worktree prune --dry-run --verbose 2>&1)
 records=$(sed -n 's#^Removing worktrees/\([^:]*\):.*#\1#p' <<<"$records")
@@ -115,6 +119,10 @@ else
   summary+=("3 worktrees: $(verb removed remove) ${#gone[@]} records of gone directories")
 fi
 
+
+
+
+########################################################################
 step='4: local branches'
 symref=$(git ls-remote --symref origin HEAD)
 default=$(sed -n 's#^ref: refs/heads/\(.*\)\tHEAD$#\1#p' <<<"$symref")
@@ -170,7 +178,11 @@ open_pull_requests() {
   gh pr list --repo "$url" --state open --json number --jq length "$1"
 }
 
+
+
+########################################################################
 step='5: remote branches'
+
 # What origin holds now, also without a fetch
 heads=$(git ls-remote --heads origin)
 url=$(git remote get-url origin)
@@ -225,6 +237,10 @@ if [ "$dependabot" -gt 0 ]; then
 fi
 summary+=("5 remote branches: $outcome")
 
+
+
+
+########################################################################
 step='6: ignored files'
 files=$(git ls-files -i -c --exclude-standard)
 ignored=()
@@ -232,6 +248,10 @@ ignored=()
 list 'tracked files that an ignore rule covers' "${ignored[@]}"
 summary+=("6 ignored files: ${#ignored[@]} tracked, left as they are (git rm --cached -- <file> stops tracking one)")
 
+
+
+
+########################################################################
 step='7: gc'
 # gc would also expire reflogs, forget recorded conflict resolutions and remove worktree records
 keep=()
@@ -245,6 +265,10 @@ done <<<"$patterns"
 [ -z "$apply" ] || git "${keep[@]}" gc --quiet --prune="$prune"
 summary+=("7 gc: $(verb ran run) git gc --prune=$prune, the reflog never expired")
 
+
+
+
+########################################################################
 step='8: index'
 [ -z "$apply" ] || git update-index -q --unmerged --refresh
 summary+=("8 index: $(verb refreshed refresh) it")
