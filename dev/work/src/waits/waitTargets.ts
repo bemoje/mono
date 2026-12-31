@@ -5,7 +5,7 @@ import { questionNumberOfName } from '../events/questions'
 import { worksOf } from '../works/works'
 
 /** What can be waited for. */
-export const WAIT_KINDS = ['gate', 'agent', 'answer', 'landed'] as const
+const WAIT_KINDS = ['gate', 'agent', 'answer', 'landed'] as const
 type WaitKind = (typeof WAIT_KINDS)[number]
 
 /** In place of a work: the main checkout, and the agents of no work at all. */

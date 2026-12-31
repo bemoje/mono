@@ -193,7 +193,19 @@ describe(runGate.name, () => {
       expect(readGateRuns(repo.path)).toMatchObject([{ endedAt: new Date(NOW).toISOString(), exitCode: 3 }])
     })
 
-    it.todo('should record the tree there is when a run passes or fails, and none when it is stopped')
+    it('should record the tree there is when a run passes or fails, and none when it is stopped', async () => {
+      const treeOf = vi.fn(() => {
+        return 'abc123'
+      })
+      for (const exitCode of [0, 1]) {
+        await runGate('precommit', FLAGS, howWith({ treeOf, ...endingWith({ exitCode }) }).how)
+        expect(readGateRuns(repo.path).at(-1)).toMatchObject({ exitCode, tree: 'abc123' })
+      }
+      treeOf.mockClear()
+      await runGate('precommit', FLAGS, howWith({ treeOf, ...endingWith({ signal: 'SIGKILL' }) }).how)
+      expect(readGateRuns(repo.path).at(-1)).not.toHaveProperty('tree')
+      expect(treeOf).not.toHaveBeenCalled()
+    })
 
     it('should record the end with no exit code when a signal ended the script', async () => {
       const { how } = howWith(endingWith({ signal: 'SIGKILL' }))

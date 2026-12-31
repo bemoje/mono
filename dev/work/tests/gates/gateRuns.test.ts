@@ -1,3 +1,5 @@
+import { DATABASE_FILE } from '../../src/database/database'
+import { DatabaseSync } from 'node:sqlite'
 import type { GateRun } from '../../src/gates/gateRuns'
 import { GATE_RUN_MAX_MS } from '../../src/gates/gateRuns'
 import type { GateStart } from '../../src/database/gateRunsTable'
@@ -151,9 +153,53 @@ describe('the gate_runs table', () => {
       expect(pidsOfRuns()).toEqual([4, 5])
     })
 
-    it.todo('should keep the newest run that is over of each other checkout that is there')
+    it('should keep the newest run that is over of each other checkout that is there', () => {
+      const checkout = (name: string) => {
+        fs.mkdirSync(path.join(repo.path, name), { recursive: true })
+        return path.join(repo.path, name)
+      }
+      const [a, b, c] = [checkout('a'), checkout('b'), checkout('c')]
+      const gone = path.join(repo.path, 'gone')
+      const save = (pid: number, at: string) => {
+        return saveGateStartAndPrune(repo.path, startOf({ pid, checkout: at }), everyProcessAlive)
+      }
+      const runs = [a, a, b, b, c, gone, repo.path, a].map((at, i) => {
+        return save(i + 1, at)
+      })
+      // By the run's pid: how long after its start it ended, and its exit code. The last one goes on
+      const ends = [
+        [3000, 0],
+        [1000, 0],
+        [1000, 1],
+        [2000, 0],
+        [2000, undefined],
+        [2000, 0],
+        [2000, 0],
+      ] as const
+      ends.forEach(([after, exitCode], i) => {
+        const end = { endedAt: isoAt(NOW + after), ...(exitCode === undefined ? {} : { exitCode }) }
+        // there is one: a run was saved for each
+        saveGateEnd(repo.path, runs[i]!, end)
+      })
+      save(9, repo.path)
+      expect(pidsOfRuns()).toEqual([1, 3, 4, 5, 8, 9])
+    })
 
-    it.todo('should add the tree column to a gate_runs table made without it')
+    it('should add the tree column to a gate_runs table made without it', () => {
+      fs.mkdirSync(path.join(repo.path, '.work'))
+      const db = new DatabaseSync(path.join(repo.path, DATABASE_FILE))
+      db.exec(`
+        CREATE TABLE gate_runs (
+          seq INTEGER PRIMARY KEY AUTOINCREMENT, gate TEXT NOT NULL, branch TEXT, checkout TEXT NOT NULL,
+          pid INTEGER NOT NULL, started_at TEXT NOT NULL, ended_at TEXT, exit_code INTEGER
+        );
+        INSERT INTO gate_runs (gate, checkout, pid, started_at) VALUES ('precommit', 'x', 100, '${isoAt(NOW)}');
+      `)
+      db.close()
+      expect(readGateRuns(repo.path)).toEqual([{ seq: 1, ...startOf({ checkout: 'x' }) }])
+      saveGateEnd(repo.path, 1, { endedAt: isoAt(NOW + 1000), exitCode: 0, tree: 'abc123' })
+      expect(readGateRuns(repo.path)).toMatchObject([{ exitCode: 0, tree: 'abc123' }])
+    })
 
     it('should keep each run running, of the same checkout as of another', () => {
       saveGateStartAndPrune(repo.path, startOf({ pid: 1, checkout: MAIN }), everyProcessAlive)
