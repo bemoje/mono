@@ -29,7 +29,7 @@ export default [
 | `no-index-imports`          | It does nothing without workspace packages whose `exports` list subpaths.  |
 | `one-named-export`          | A choice of files: set `files` on the config entry.                        |
 | `unique-export-names`       | The option `files` (globs), and Node 22.14 or newer.                       |
-| `no-code-names-in-comments` | The options: names from outside, and directories and scope of the project. |
+| `no-code-names-in-comments` | The options: names from outside, and the project's own names and commands. |
 | `no-template-disable`       | `vue-eslint-parser`, for `.vue` files.                                     |
 | `no-unchecked-fs-writes`    | The options: your functions that check a path.                             |
 | `describe-by-name`          | Type information: a TypeScript program for the tests.                      |
@@ -37,7 +37,7 @@ export default [
 
 ### The rules about comments
 
-They hold [what a comment may say](/README.md#tsdoc). None of them is auto-fixable. They are made to be on together, as warnings:
+They hold [what a comment may say](/README.md#tsdoc). None of them is auto-fixable. They are made to be on together, as warnings. This repository makes `no-code-names-in-comments` an error:
 
 ```js
 {
@@ -214,7 +214,7 @@ A file's header is left alone: the block comment that nothing comes before (a sh
 
 ### no-code-names-in-comments
 
-Disallows a comment that names code, a file or an IP address.
+Disallows a comment that names code, a file, an IP address, or a command or package of the project.
 
 **Incorrect:**
 
@@ -233,9 +233,9 @@ export function newest(limit: number) {}
 ```
 
 - What is in backticks is read as code: a name alone, joined by `.` or called is a name of code (`getKeys`, `a.b`, `read(path)`). So is a pattern of names (`hash*`). Outside backticks a word is one by its shape: `getKeys`, `LruMap`, `DOMTable`, `MAX_AGE`, `name()`, `a.b`. What has no shape of its own passes: a plain word outside backticks, and one after a dot (`.length`), which reads as a file extension.
-- A path is one that starts with a dot, ends with a slash or a file name, or has a directory like `src` in it. A path from outside the project passes: `/etc/hosts`, `~/.ssh`, `node_modules/x`, a package name. So does a pattern that names nothing: `*.test.ts`.
-- Options: `allow`, the names that pass, each a whole word; `directories`, the directories at the root of the project; and `scope`, the npm scope of its packages. With `{ directories: ['web', '.out'], scope: '@acme' }`, `web/app` and `.out` are paths of the project, and so is `@acme/core/parse`, a subpath that names a file. `web` alone may be a word, and `@acme/core` is a package: both pass.
-- Allowed in backticks: a parameter or type parameter of the declaration the comment is on, and any other literal, expression or command, such as `'a'`, `$HOME`, `(none)` or `Q<n>`. A command of one word reads as a name: the option `allow` takes it.
+- A path is one that starts with a dot, ends with a slash or a file name, or has a directory like `src` in it. A path from outside the project passes: `/etc/hosts`, `~/.ssh`, `node_modules/x`, the name of a package from outside. So does a pattern that names nothing: `*.test.ts`.
+- Options: `allow`, the names that pass, each a whole word; `directories`, the directories at the root of the project; `scope`, the npm scope of its packages; and `commands`, the first words of a command of the project, as `yarn test`. With `{ directories: ['web', '.out'], scope: '@acme', commands: ['yarn test'] }`, `web/app` and `.out` are paths of the project, the package `@acme/core` and its subpaths are refused, and so is `yarn test --watch` in backticks. `web` alone may be a word: it passes.
+- Allowed in backticks: a parameter or type parameter of the declaration the comment is on, and any other literal, expression or command, such as `'a'`, `$HOME`, `(none)`, `Q<n>` or a command that the option `commands` does not list. A command of one word reads as a name: the option `allow` takes it.
 - Allowed anywhere: a keyword, a built-in of ECMAScript, TypeScript or node and its members (`Map`, `Record`, `process.argv`), an error or a signal of the system (`ENOENT`, `SIGINT`), and a web address. Not a method by its name alone (`toSorted`), which a project may have too, nor a member of `this`.
 - Allowed as a link: `@see {@link example}` ([example-link](#example-link)).
 - Not looked at: an `@example`, a `// @reads` line, and a directive of ESLint or TypeScript but for the reason it gives.

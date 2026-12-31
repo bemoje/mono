@@ -108,7 +108,7 @@ const FIELDS_OF_TYPE = {
     ...QUESTION_PARTS,
     question: REQUIRED_TEXT,
     options: { ...QUESTION_OPTIONS, required: true },
-    /** The approval of its work it asks for: only `yarn work` asks one, by itself. */
+    /** The approval of its work it asks for: only the work app asks one, by itself. */
     approval: { kind: 'text', values: OWNER_APPROVALS },
   },
   /** A question said anew, in part or in whole: what it names replaces the question's own, the newest last. */
@@ -159,9 +159,7 @@ const FIELDS_OF_TYPE = {
    * none.
    */
   'commit-placed': { work: REQUIRED_TEXT, commit: REQUIRED_TEXT, subtask: OPTIONAL_NUMBER },
-  /**
-   * A gate passed on the working tree: the gate's script records it (`yarn work gate-passed`), with what git says.
-   */
+  /** A gate passed on the working tree: the gate's script records it, with what git says. */
   'gate-passed': {
     gate: { kind: 'text', required: true, values: GATES },
     /** The sha of HEAD where it ran. */
@@ -181,7 +179,7 @@ export type FieldsOfType = typeof FIELDS_OF_TYPE
 /**
  * Each type's own fields, and which are required, as their readers take them:
  * any field of any kind. The type of each event, the check of an event and the
- * options of `yarn work event` follow from this one table.
+ * options of the command that records one follow from this one table.
  */
 export const EVENT_FIELDS: Readonly<Record<EventType, EventFields>> = FIELDS_OF_TYPE
 

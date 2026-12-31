@@ -31,20 +31,21 @@ type Known = {
   parameters: ReadonlySet<string>
   words: ReadonlySet<string>
   isOwnPath: (word: string) => boolean
+  commands: readonly string[]
 }
 
 /**
  * The names of code, files and addresses in the text of a comment, each once. A
  * parameter may be named as code, in backticks, and an allowed word anywhere.
  */
-export function codeNamesIn(text: string, { parameters, words, isOwnPath }: Known): string[] {
+export function codeNamesIn(text: string, { parameters, words, isOwnPath, commands }: Known): string[] {
   const seen = matchesOf(SEE_NAME, text).map(withoutPunctuation)
   const links = [...matchesOf(LINK, text), ...seen].filter((target) => {
     return target.search(WEB_ADDRESS) < 0
   })
   const unlinked = text.replaceAll(LINK, ' ').replaceAll(SEE_NAME, ' ').replaceAll(FENCED_CODE, ' ')
   const spans = matchesOf(CODE_SPAN, unlinked, 2).flatMap((span) => {
-    return namesInSpan(span.replaceAll(/\s+/g, ' ').trim(), { parameters, isOwnPath })
+    return namesInSpan(span.replaceAll(/\s+/g, ' ').trim(), { parameters, isOwnPath, commands })
   })
   const names = [...links, ...spans, ...namesInProse(unlinked.replaceAll(CODE_SPAN, ' '), isOwnPath)]
   return [...new Set(names)].filter((name) => {
@@ -58,9 +59,9 @@ function matchesOf(pattern: RegExp, text: string, group = 1): string[] {
   })
 }
 
-function namesInSpan(span: string, { parameters, isOwnPath }: Omit<Known, 'words'>): string[] {
+function namesInSpan(span: string, { parameters, isOwnPath, commands }: Omit<Known, 'words'>): string[] {
   const isWord = !/[\s'"()[\]]/.test(span)
-  if (isWord && (isIP(span) || pathKindOf(span, isOwnPath) === 'project')) {
+  if (isCommand(span, commands) || (isWord && (isIP(span) || pathKindOf(span, isOwnPath) === 'project'))) {
     return [span]
   }
   const [, end, start] = PATTERN_OF_NAMES.exec(span) ?? []
@@ -70,6 +71,12 @@ function namesInSpan(span: string, { parameters, isOwnPath }: Omit<Known, 'words
   }
   const { name, isCalled = false } = codeNameOf(span) ?? {}
   return name === undefined || parameters.has(name) || isOfLanguage(name, { isCalled }) ? [] : [name]
+}
+
+function isCommand(span: string, commands: readonly string[]): boolean {
+  return commands.some((command) => {
+    return span === command || span.startsWith(`${command} `)
+  })
 }
 
 function namesInProse(text: string, isOwnPath: Known['isOwnPath']): string[] {

@@ -28,7 +28,7 @@ const RUNNERS: Readonly<Record<SearchAction, (selection: Selection) => Promise<v
 }
 
 /**
- * Does the actions with the files selected in the prompt of the search. `commandLine` is the words of the command
+ * Does the actions with the files selected in the prompt of the search. With them come the words of the command
  * line of bfind that searches for what was typed. A path that is printed or copied has its place after it, as it
  * was shown.
  */

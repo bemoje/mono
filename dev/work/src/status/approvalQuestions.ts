@@ -12,7 +12,7 @@ class AskedMeanwhileError extends Error {}
 
 /**
  * Records each approval question that is due, each once also when two writers
- * look at the same moment. How many it asked. `yarn work` asks the owner's
+ * look at the same moment. How many it asked. The work app asks the owner's
  * approval by itself: once, when an open work's stage reaches its owner review.
  * An answer that is no yes asks for changes: it is asked again once they are in,
  * a commit of the work after the answer.

@@ -1,6 +1,7 @@
 import type { AttentionItem } from './attention'
 import type { RunGit } from '../git/runGit'
 import { STATE_DIRECTORY } from '../stateDirectory'
+import { STATUS_FILE } from '../stateDirectory'
 import { askDueApprovals } from './approvalQuestions'
 import { attentionOf } from './attention'
 import { deleteEventsClosedLongAgo } from '../database/eventsTable'
@@ -10,9 +11,6 @@ import { readLawBook } from '../laws/lawBookFile'
 import { resolveRemovable } from '@bemoje/devkit/src/repo/files/resolveRemovable'
 import { resolveWritable } from '@bemoje/devkit/src/repo/files/resolveWritable'
 import { statusText } from './statusText'
-
-/** The status file, from the root of the main checkout: short enough to print at a session's start. */
-export const STATUS_FILE = `${STATE_DIRECTORY}/status.md`
 
 /**
  * Brings the work up to date and writes it: drops the events that are long over,

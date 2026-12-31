@@ -4,7 +4,7 @@ import { formatTableForTerminal } from '@bemoje/node/formatTableForTerminal'
 import { getLinesOfCode } from '../lib/report/getLinesOfCode'
 import { printReport } from '../lib/report/printReport'
 
-/** `dk report count-lines`: prints the files and lines of code of the repo by category. */
+/** Prints the files and lines of code of the repo by category. */
 export async function reportCountLinesAction({
   opts,
   logger,

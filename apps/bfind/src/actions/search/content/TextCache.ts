@@ -12,7 +12,7 @@ const MAX_KEPT_CHARS = 250_000_000
 // that is no text
 const BYTES_LOOKED_AT_FOR_TEXT = 8000
 
-// No part of the text, as to an editor: `^` matches after it, and it has no column
+// No part of the text, as to an editor: `^` matches after it, with no column
 const BYTE_ORDER_MARK = /^\uFEFF/
 
 /**

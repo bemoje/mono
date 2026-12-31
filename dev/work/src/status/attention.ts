@@ -12,6 +12,7 @@ import { openMatters } from '../events/openMatters'
 import { owedNext } from '../works/workStage'
 import { questionName } from '../events/questions'
 import { worksFrom } from '../works/workOrigins'
+import { STATUS_FILE } from '../stateDirectory'
 
 /**
  * One thing someone must do now: who, and what. It is said to its reader and
@@ -307,7 +308,7 @@ function leftOpenItems(facts: StatusFacts, now: number): AttentionItem[] {
   return [
     {
       who: 'lead',
-      say: `${old.length} left open for over ${LEFT_OPEN_DAYS} days (put off, blocked, found), the oldest since ${dayOf(oldest.at)}: check each against the repo and settle what is over (yarn work event settled --event <id>; the ids are in .work/status.md)`,
+      say: `${old.length} left open for over ${LEFT_OPEN_DAYS} days (put off, blocked, found), the oldest since ${dayOf(oldest.at)}: check each against the repo and settle what is over (yarn work event settled --event <id>; the ids are in ${STATUS_FILE})`,
       key: 'left-open',
       rank: RANK_OF_KIND.leftOpen,
     },

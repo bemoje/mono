@@ -1,4 +1,4 @@
-/** How `dk run` says what its steps do. */
+/** How a run of steps says what they do. */
 export type StepReport = {
   /** Runs a step, and says how it ended: it failed when it throws or sets an exit code. */
   readonly step: (line: string, run: () => Promise<unknown>) => Promise<void>

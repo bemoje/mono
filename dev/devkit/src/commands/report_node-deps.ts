@@ -3,7 +3,7 @@ import type { RunContextOf } from '@bemoje/cli/RunContextOf'
 import { getReportedNodeDeps } from '../lib/report/getReportedNodeDeps'
 import { printReport } from '../lib/report/printReport'
 
-/** `dk report node-deps`: prints the built-in modules of node that each workspace imports, those with any first. */
+/** Prints the built-in modules of node that each workspace imports, those with any first. */
 export async function reportNodeDepsAction({
   opts,
   logger,

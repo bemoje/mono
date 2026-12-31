@@ -42,9 +42,14 @@ const TS_FILES = filesOf('ts')
 const JS_FILES = filesOf('js')
 const VUE_FILES = filesOf('vue')
 
+const WORK_SITE = `${repo.root.workWorkspace}/site`
+
+const DEVKIT_SOURCE_FILES = `${repo.root.devkitWorkspace}/${repo.workspace.src}/**/*.ts`
+const WORK_SOURCE_FILES = `${repo.root.workWorkspace}/${repo.workspace.src}/**/*.ts`
+
 // Where Vue is written: the components, and the TypeScript of the site made
 // with it
-const VUE_CODE_FILES = [...VUE_FILES, 'dev/work/site/**/*.ts'] as const
+const VUE_CODE_FILES = [...VUE_FILES, `${WORK_SITE}/**/*.ts`] as const
 
 // The rules of the Vue preset hold for the files of Vue code alone: on every
 // other file they only cost time
@@ -163,6 +168,17 @@ const OWN_NAMES = {
   scope: '@bemoje',
 } as const
 
+const ROOT_PACKAGE_JSON = new URL(repo.root.packageJson, import.meta.url)
+const { scripts } = JSON.parse(fs.readFileSync(ROOT_PACKAGE_JSON, 'utf8')) as { scripts: object }
+
+// The commands of this repo, which a comment names by what they are for
+const OWN_COMMANDS = [
+  'dk',
+  ...Object.keys(scripts).map((script) => {
+    return `yarn ${script}`
+  }),
+] as const
+
 // The tags that say what a signature cannot, and the one for the link to the
 // example
 const TSDOC_TAGS = ['default', 'deprecated', 'remarks', 'returns', 'see', 'template', 'throws'] as const
@@ -213,24 +229,6 @@ const TEXTS = [
   ':not(ImportDeclaration, ImportExpression, ExportNamedDeclaration, ExportAllDeclaration, TSImportType) > Literal[value=%]',
   'TemplateElement[value.cooked=%]',
 ] as const
-
-// A name of the root, written where the repo's config is to be read. A name of
-// letters alone is left out: it is too often another word.
-const ROOT_NAMES_AS_TEXT = pathsIn(repo.root)
-  .filter(({ path }) => {
-    return !/^[a-z]+$/i.test(path)
-  })
-  .flatMap(({ key, path }) => {
-    const wholeName = String.raw`/(?<![\w.@-])${RegExp.escape(path)}(?![\w-]|\.\w)/`
-    return TEXTS.map((selector) => {
-      return {
-        selector: selector.replace('%', () => {
-          return wholeName
-        }),
-        message: `${path} is a name that ${repo.root.repoConfig} holds: read root.${key} of it, or what it has for a workspace.`,
-      }
-    })
-  })
 
 // Errors, with the options they have by default
 const UNICORN_ERRORS = [
@@ -331,7 +329,7 @@ export default defineConfig([
   {
     // The site of the work app runs in the browser
     name: 'mono/browser',
-    files: ['dev/work/site/**'],
+    files: [`${WORK_SITE}/**`],
     languageOptions: { globals: { ...globals.browser } },
   },
 
@@ -369,7 +367,7 @@ export default defineConfig([
   },
 
   {
-    // `yarn dk vitest precommit` runs the tests that a change affects, and it
+    // The gate before a commit runs the tests that a change affects, and it
     // knows what a file imports from the import graph of the repo, which sees a
     // dynamic import only when its argument is a string. An import of a
     // computed path would be a file whose change selects no test.
@@ -384,10 +382,31 @@ export default defineConfig([
     // A later block replaces the options of a rule, so the ban on a computed
     // import is here again.
     name: 'mono/root-names',
-    files: ['dev/devkit/src/**/*.ts', '*.ts'],
+    files: [DEVKIT_SOURCE_FILES, '*.ts'],
     ignores: [repo.root.repoConfig],
     rules: {
-      'no-restricted-syntax': ['error', COMPUTED_IMPORT, ...ROOT_NAMES_AS_TEXT],
+      'no-restricted-syntax': [
+        'error',
+        COMPUTED_IMPORT,
+        ...rootNamesAsText((key) => {
+          return `read root.${key} of it, or what it has for a workspace`
+        }),
+      ],
+    },
+  },
+
+  {
+    // The work app imports no config of the repo: devkit hands it the names
+    name: 'mono/work-root-names',
+    files: [WORK_SOURCE_FILES, `${WORK_SITE}/**/*.ts`, `${WORK_SITE}/**/*.vue`],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        COMPUTED_IMPORT,
+        ...rootNamesAsText(() => {
+          return 'the work app takes it from WORK_APP_PATHS of devkit'
+        }),
+      ],
     },
   },
 
@@ -451,14 +470,16 @@ export default defineConfig([
   {
     // A chain of command definitions does nothing: its length measures nothing
     name: 'mono/devkit-cli',
-    files: ['dev/devkit/src/cli.ts'],
+    files: [`${repo.root.devkitWorkspace}/${repo.workspace.src}/cli.ts`],
     rules: { 'max-lines-per-function': 'off' },
   },
 
   {
     // An action is wired in one line: a block body would make it three
     name: 'mono/devkit-cli-actions',
-    files: ['dev/devkit/src/cli.ts', 'dev/devkit/src/actions.ts'],
+    files: ['cli.ts', 'actions.ts'].map((file) => {
+      return `${repo.root.devkitWorkspace}/${repo.workspace.src}/${file}`
+    }),
     rules: { 'arrow-body-style': 'off' },
   },
 
@@ -514,7 +535,7 @@ export default defineConfig([
     // stands on its own: devkit gives it what it needs of it.
     name: 'mono/repo-config',
     files: WORKSPACE_CODE_FILES,
-    ignores: ['dev/devkit/**'],
+    ignores: [`${repo.root.devkitWorkspace}/**`],
     rules: {
       'no-restricted-imports': ['error', { patterns: [REPO_CONFIG_IMPORT] }],
     },
@@ -538,7 +559,7 @@ export default defineConfig([
     // directory deep, so a path that climbs two directories and not five
     // leaves it for devkit.
     name: 'mono/repo-boundary',
-    files: ['dev/devkit/src/repo/**/*.ts'],
+    files: [`${repo.root.devkitWorkspace}/${repo.workspace.src}/repo/**/*.ts`],
     rules: {
       'no-restricted-imports': [
         'error',
@@ -556,7 +577,7 @@ export default defineConfig([
     // Devkit and the work app write and remove nothing outside the
     // directory they work for, also not through a link
     name: 'mono/dev-fs-writes',
-    files: ['dev/devkit/src/**/*.ts', 'dev/work/src/**/*.ts'],
+    files: [DEVKIT_SOURCE_FILES, WORK_SOURCE_FILES],
     rules: {
       'bemoje/no-unchecked-fs-writes': ['error', { write: ['resolveWritable'], remove: ['resolveRemovable'] }],
     },
@@ -568,7 +589,11 @@ export default defineConfig([
     // its default export, the component, needs none: the .vue files are not
     // here.
     name: 'mono/work-exports',
-    files: ['dev/work/src/**/*.ts', 'dev/work/site/src/**/*.ts', 'dev/work/tests/**/*.ts'],
+    files: [
+      WORK_SOURCE_FILES,
+      `${WORK_SITE}/${repo.workspace.src}/**/*.ts`,
+      `${repo.root.workWorkspace}/${repo.workspace.tests}/**/*.ts`,
+    ],
     ignores: RELAXED_FILES,
     rules: TSDOC_ON_VALUE_EXPORTS,
   },
@@ -696,7 +721,11 @@ export default defineConfig([
     rules: {
       'bemoje/max-comment-line-length': 'warn',
       'bemoje/no-banner-comments': 'warn',
-      'bemoje/no-code-names-in-comments': ['warn', { allow: ALLOWED_IN_COMMENTS, ...OWN_NAMES }],
+      // An error alone among the comment rules: a rename leaves it false
+      'bemoje/no-code-names-in-comments': [
+        'error',
+        { allow: ALLOWED_IN_COMMENTS, commands: OWN_COMMANDS, ...OWN_NAMES },
+      ],
       'bemoje/tsdoc-only-on-exports': 'warn',
     },
   },
@@ -731,6 +760,26 @@ export default defineConfig([
     rules: { '@typescript-eslint/no-unused-vars': 'off' },
   },
 ])
+
+// A name of the root, written where it is to be read from the repo's config. A
+// name of letters alone is left out: it is too often another word.
+function rootNamesAsText(whereToRead: (key: string) => string): { selector: string; message: string }[] {
+  return pathsIn(repo.root)
+    .filter(({ path }) => {
+      return !/^[a-z]+$/i.test(path)
+    })
+    .flatMap(({ key, path }) => {
+      const wholeName = String.raw`/(?<![\w.@-])${RegExp.escape(path)}(?![\w-]|\.\w)/`
+      return TEXTS.map((selector) => {
+        return {
+          selector: selector.replace('%', () => {
+            return wholeName
+          }),
+          message: `${path} is a name that ${repo.root.repoConfig} holds: ${whereToRead(key)}.`,
+        }
+      })
+    })
+}
 
 // Each path in a part of the repo's config, with its key
 function pathsIn(part: object, prefix = ''): { key: string; path: string }[] {

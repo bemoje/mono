@@ -5,9 +5,8 @@ import { printReport } from '../lib/report/printReport'
 import { renderColumns } from '../lib/report/renderColumns'
 
 /**
- * `dk report npm`: prints each lib and app that is not private with its version here, the latest on npm, and whether
- * they are the same, here is ahead or behind, or npm has no such package. With `--json`, the rows. Exits with 1 when npm
- * cannot be asked.
+ * Prints each lib and app that is not private with its version here, the latest on npm, and whether they are the same,
+ * here is ahead or behind, or npm has no such package. With `--json`, the rows. Exits with 1 when npm cannot be asked.
  */
 export async function reportNpmAction({
   opts,

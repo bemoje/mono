@@ -4,6 +4,7 @@ import fs from 'node:fs'
 import { isFileSystemError } from '../fileSystemError'
 import path from 'node:path'
 import { toError } from '@bemoje/fn/toError'
+import { WORK_APP_PATHS } from '@bemoje/devkit/src/repo/config/WORK_APP_PATHS'
 
 /** The most of a paper that is given; a larger one is opened from its path. */
 export const PAPER_MAX_BYTES = 256 * 1024
@@ -127,7 +128,7 @@ export function secretFileReason(relativePath: string): string | undefined {
     return "is in git's own directory: its text is not shown"
   }
   const isOfSecrets = parts.some((part) => {
-    return part === '.env' || part.startsWith('.env.')
+    return part === WORK_APP_PATHS.env || part.startsWith(`${WORK_APP_PATHS.env}.`)
   })
   return isOfSecrets ? 'is a file of secrets: its text is not shown' : undefined
 }

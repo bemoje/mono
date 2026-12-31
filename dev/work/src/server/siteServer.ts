@@ -24,12 +24,13 @@ import { resolveWritable } from '@bemoje/devkit/src/repo/files/resolveWritable'
 import { toError } from '@bemoje/fn/toError'
 import { withoutMachinePaths } from '@bemoje/devkit/src/repo/files/withoutMachinePaths'
 import vue from '@vitejs/plugin-vue'
+import { WORK_APP_PATHS } from '@bemoje/devkit/src/repo/config/WORK_APP_PATHS'
 
 // The site's own code
 const SITE_DIRECTORY = path.join(import.meta.dirname, '../../site')
 const REPO_ROOT = path.join(import.meta.dirname, '../../../..')
 // Vite empties and writes it, from the root of the repo
-const VITE_CACHE = 'dev/work/node_modules/.vite'
+const VITE_CACHE = `${WORK_APP_PATHS.workspace}/${WORK_APP_PATHS.nodeModules}/.vite`
 const API_PREFIX = '/api/'
 // The reads that take long enough that others are not to wait for them
 const PAGE_ROUTES: ReadonlySet<string> = new Set(['/api/front', '/api/work', '/api/find'])

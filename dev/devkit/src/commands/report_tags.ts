@@ -8,8 +8,8 @@ import { renderReportedTags } from '../lib/report/renderReportedTags'
 import { renderTagsOfFiles } from '../lib/report/renderTagsOfFiles'
 
 /**
- * `dk report tags [files...]`: prints every tag with its globs and number of files, or, given files, paths from the
- * repo root, the tags of each. With `--json`, `{ tags, placeholders }`, or an object of each file and its tags.
+ * Prints every tag with its globs and number of files, or, given files, paths from the repo root, the tags of each.
+ * With `--json`, `{ tags, placeholders }`, or an object of each file and its tags.
  */
 export async function reportTagsAction({
   args,

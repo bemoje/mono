@@ -19,6 +19,8 @@ type JsonConfig = {
   'js/ts.preferences.autoImportSpecifierExcludeRegexes'?: unknown
   'json.schemas'?: { fileMatch?: unknown }[]
   'compilerOptions'?: { tsBuildInfoFile?: unknown; paths?: Record<string, unknown> }
+  'plansDirectory'?: unknown
+  'hooks'?: Record<string, { hooks: { command?: unknown }[] }[]>
 }
 
 // What the tools write, and nobody searches
@@ -43,7 +45,8 @@ type Copy = { file: string; key: string; written: unknown; said: string; isSame:
  * - the settings of VS Code: the search leaves out what tools write, no import is suggested from a path in a directory of
  *   the root, and the schemas are of the config files;
  * - the config of Yarn: it loads the plugin;
- * - the constraints file of Yarn: it loads the rules, which are written in TypeScript.
+ * - the constraints file of Yarn: it loads the rules, which are written in TypeScript;
+ * - the settings of Claude Code: the plans are kept with the works, and every hook starts the entry of the hooks.
  */
 export function getCopiedNameProblems(tags: Tags<string>): ConfigProblem[] {
   const copies = [
@@ -55,6 +58,7 @@ export function getCopiedNameProblems(tags: Tags<string>): ConfigProblem[] {
     ...copiesOfYarnrc(),
     ...copiesOfYarnConfigLoader(),
     ...copiesOfVscodeSettings(),
+    ...copiesOfClaudeSettings(),
   ]
   return copies
     .filter(({ isSame }) => {
@@ -263,6 +267,32 @@ function copiesOfSchemas(schemas: { fileMatch?: unknown }[]): Copy[] {
       isSame: written.includes(said),
     }
   })
+}
+
+function copiesOfClaudeSettings(): Copy[] {
+  const file = repo.root.claudeSettings
+  const { plansDirectory, hooks = {} } = readJson(file)
+  const plans = `${repo.root.works}/plans`
+  return [
+    { file, key: 'plansDirectory', written: plansDirectory, said: plans, isSame: plansDirectory === plans },
+    ...copiesOfHookCommands(hooks),
+  ]
+}
+
+function copiesOfHookCommands(hooks: NonNullable<JsonConfig['hooks']>): Copy[] {
+  return Object.entries(hooks).flatMap(([event, matchers]) => {
+    return matchers.flatMap(({ hooks: ofMatcher }, matcher) => {
+      return ofMatcher.map(({ command }, index) => {
+        return copyOfHookCommand(`hooks.${event}[${matcher}].hooks[${index}].command`, command)
+      })
+    })
+  })
+}
+
+function copyOfHookCommand(key: string, written: unknown): Copy {
+  const hook = repo.root.workHook
+  const isSame = typeof written === 'string' && written.includes(` ${hook} `)
+  return { file: repo.root.claudeSettings, key, written, said: `that it starts ${hook}`, isSame }
 }
 
 function readText(file: string): string {

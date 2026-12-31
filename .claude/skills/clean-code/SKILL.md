@@ -458,7 +458,7 @@ No line of dashes or slashes to mark a part of a file. A file whose parts need m
 ### Where the repo decides (comments)
 
 - Where a comment may be and what a TSDoc holds: [README, TSDoc](../../../README.md#tsdoc).
-- No name of code also where the lint cannot see it: a plain word, a command, a package of this repo.
+- No name of code also where the lint cannot see it: a plain word.
 - Every value export of a lib has a TSDoc summary: ESLint fails without it (`jsdoc/require-jsdoc`, `jsdoc/require-description`).
 - A quarter of what you first would write (CLAUDE.md).
 

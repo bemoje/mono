@@ -5,8 +5,8 @@ import { printReport } from '../lib/report/printReport'
 import { renderColumns } from '../lib/report/renderColumns'
 
 /**
- * `dk report builds`: prints each lib and app that is not private, `'current'` when its finished build is of the files
- * as they are now, else `'not current'`. With `--json`, rows of `{ name, path, status }`.
+ * Prints each lib and app that is not private, `'current'` when its finished build is of the files as they are now,
+ * else `'not current'`. With `--json`, rows of `{ name, path, status }`.
  */
 export async function reportBuildsAction({
   opts,

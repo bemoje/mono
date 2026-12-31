@@ -1,5 +1,5 @@
 import type { RunGit } from './runGit'
-import { WORK_APP_DIRECTORIES } from '@bemoje/devkit/src/repo/config/WORK_APP_DIRECTORIES'
+import { WORK_APP_PATHS } from '@bemoje/devkit/src/repo/config/WORK_APP_PATHS'
 import { DEV_REF } from './branches'
 import { hasBranch } from './branches'
 import fs from 'node:fs'
@@ -30,7 +30,7 @@ const STATUS_LENGTH = 3
 
 /** Where the worktree of a work is, whether or not it is there: absolute. */
 export function worktreePathOf(mainCheckout: string, handle: string): string {
-  return path.join(mainCheckout, WORK_APP_DIRECTORIES.worktrees, handle)
+  return path.join(mainCheckout, WORK_APP_PATHS.worktrees, handle)
 }
 
 /** Whether a work has a worktree to work in: git knows it, and its directory is there. */

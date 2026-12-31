@@ -21,7 +21,7 @@ export type Found = {
   paths?: string[]
   /** of those, the files whose content matches, as far as they are read. Only with terms of the content */
   content?: ContentSearchProgress
-  /** the regex whose matches `content` tells the places of, as written with its flags */
+  /** the regex whose matches the search of the content tells the places of, as written with its flags */
   placedRegex?: string
   /** what is wrong with a regex of the content that is none: nothing is searched then */
   problem?: string

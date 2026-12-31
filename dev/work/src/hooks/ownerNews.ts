@@ -4,6 +4,7 @@ import { questionName } from '../events/questions'
 import { readEvents } from '../database/eventsTable'
 import { shortenedText } from '../shortenedText'
 import { takeOwnerEventsUntold } from '../database/toldTable'
+import { STATUS_FILE } from '../stateDirectory'
 
 // The longest a text of an event is in a line of news
 const SUMMARY_MAX_LENGTH = 80
@@ -28,7 +29,7 @@ export function takeOwnerNews(mainCheckout: string, sessionId: string): string {
   return [
     'The owner did this on the site since you were last told (already recorded):',
     ...lines,
-    ...(more > 0 ? [`(and ${more} more: see .work/status.md)`] : []),
+    ...(more > 0 ? [`(and ${more} more: see ${STATUS_FILE})`] : []),
   ].join('\n')
 }
 

@@ -11,7 +11,7 @@ import type { StartedScript } from '../gates/watchScript'
 import { GATES } from '../events/writtenEvent'
 import { NO_GATE_LOG } from '../gates/gateLogs'
 import { STEP_MARKS_VARIABLE } from '@bemoje/devkit/src/lib/steps/stepMarks'
-import { WORK_APP_DIRECTORIES } from '@bemoje/devkit/src/repo/config/WORK_APP_DIRECTORIES'
+import { WORK_APP_PATHS } from '@bemoje/devkit/src/repo/config/WORK_APP_PATHS'
 import { deleteLeftGateLogs } from '../gates/gateLogs'
 import { findMainCheckout } from '../git/mainCheckout'
 import { gateOutputOf } from '../gates/gateOutput'
@@ -235,7 +235,7 @@ async function runScript(
     }
   }
   initColorSettings()
-  const script = how.start(path.join(checkout, WORK_APP_DIRECTORIES.scripts, `${gate}.sh`), flags, checkout, {
+  const script = how.start(path.join(checkout, WORK_APP_PATHS.scripts, `${gate}.sh`), flags, checkout, {
     env: { ...getColorEnv(), [STEP_MARKS_VARIABLE]: '1' },
     onLine,
     onExit: (end) => {

@@ -210,7 +210,7 @@ function findInternalFileProblems(workspace: Workspace): ConfigProblem[] {
       return (
         entry.isFile() &&
         entry.name.endsWith('.ts') &&
-        !['', 'types'].includes(directory) &&
+        !['', repo.workspace.types].includes(directory) &&
         !hasExtnamePrefix(entry.name, NOT_PUBLISHED_PREFIXES)
       )
     })

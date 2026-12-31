@@ -6,7 +6,8 @@ import fs from 'node:fs'
 import { resolveDatabaseFile } from './database'
 import { resolveRemovable } from '@bemoje/devkit/src/repo/files/resolveRemovable'
 
-const COPY_FILE = `${STATE_DIRECTORY}/work.backup.db`
+/** The copy of the database, from the root of the main checkout. */
+export const DATABASE_COPY_FILE = `${STATE_DIRECTORY}/work.backup.db`
 
 /**
  * Writes a copy of the database for git to hold: the live file is written at any moment, and in parts (its
@@ -18,8 +19,8 @@ export function backUpDatabase(mainCheckout: string): void {
   if (!databaseExists(mainCheckout)) {
     return
   }
-  const copy = resolveRemovable(mainCheckout, COPY_FILE)
-  const unfinished = resolveRemovable(mainCheckout, `${COPY_FILE}.tmp`)
+  const copy = resolveRemovable(mainCheckout, DATABASE_COPY_FILE)
+  const unfinished = resolveRemovable(mainCheckout, `${DATABASE_COPY_FILE}.tmp`)
   // VACUUM INTO refuses a file that is there
   fs.rmSync(unfinished, { force: true })
   const db = new DatabaseSync(resolveDatabaseFile(mainCheckout), { readOnly: true })

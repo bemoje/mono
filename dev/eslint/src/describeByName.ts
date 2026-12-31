@@ -7,7 +7,7 @@ import { rootNameOf } from './internal/rootNameOf'
 import ts from 'typescript'
 
 /**
- * Require the title of a suite of tests that is the name of an imported function or class to be its `name`, so that
+ * Require the title of a suite of tests that is the name of an imported function or class to be read from it, so that
  * renaming it renames the suite. A function or a class as it is declared, and a `const` that is a function expression,
  * have the name they are declared by. Needs type information.
  */
@@ -77,8 +77,8 @@ function declaredNameOf(
   return symbol.valueDeclaration && nameOfDeclaration(symbol.valueDeclaration)
 }
 
-// The `name` of what is declared, where the declaration tells it: any other
-// value may have a name of its own, as what a call makes has
+// What the declared thing is called at run time, where the declaration tells
+// it: any other value may be called something else, as what a call makes
 function nameOfDeclaration(declaration: ts.Declaration): string | undefined {
   if (ts.isFunctionDeclaration(declaration)) {
     return declaration.name?.text

@@ -9,9 +9,9 @@ type Declarer = Pick<DependencyRange, 'workspace' | 'field'>
 type RangesOfPackage = Record<string, Declarer[]>
 
 /**
- * `dk report packages [names...]`: prints each package that the repo depends on with its ranges, and for each the
- * workspaces and the field that declare it. With `--mismatched`, only the packages with more than one range. With
- * `--json`, by package, then by range.
+ * Prints each package that the repo depends on, or each of those named, with its ranges, and for each the workspaces
+ * and the field that declare it. With `--mismatched`, only the packages with more than one range. With `--json`, by
+ * package, then by range.
  */
 export async function reportPackagesAction({
   args,

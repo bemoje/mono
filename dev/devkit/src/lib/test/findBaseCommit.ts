@@ -7,7 +7,7 @@ const PULL_REQUEST_BASE = 'refs/remotes/origin/dev'
 const NO_SUCH_REF = 1
 
 /**
- * The commit that `yarn prepush` tests the changes since: what HEAD has in common with the upstream on the branches
+ * The commit that the gate before a push tests the changes since: what HEAD has in common with the upstream on the branches
  * dev and main, and with `origin/dev`, which its pull request goes into, on any other branch.
  *
  * @returns `undefined` when there is no such upstream or `origin/dev`.

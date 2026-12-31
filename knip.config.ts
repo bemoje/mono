@@ -2,6 +2,7 @@ import type { IssueType } from 'knip'
 import type { KnipConfig } from 'knip'
 import { getRepoTags } from './dev/devkit/src/repo/config/getRepoTags.ts'
 import { isTagged } from '@bemoje/tags/isTagged'
+import path from 'node:path'
 import repo from './repo.config.ts'
 
 const { tags, placeholders } = getRepoTags()
@@ -49,7 +50,7 @@ export default {
   // pattern that matches it: what it needs of them is repeated.
   workspaces: {
     '.': {
-      // The typecheck of devkit starts the checker, and `dk build` starts
+      // The typecheck of devkit starts the checker, and the build starts
       // publint and attw (the bin of @arethetypeswrong/cli) from node_modules:
       // nothing imports them and no script names them.
       ignoreDependencies: [repo.tools.typescript.checker, 'publint', '@arethetypeswrong/cli'],
@@ -64,11 +65,13 @@ export default {
       entry: [`${repo.workspace.examples}/*.${repo.extnamePrefixes.example}.ts`],
     },
 
-    [`${repo.kinds.dev}/work`]: {
+    [repo.root.workWorkspace]: {
       // The entry of the hooks of Claude Code is named by its settings alone,
-      // and the site's code is loaded by its page. The entry of `yarn work`
-      // knip finds in the root's script.
-      entry: ['src/hook.ts', 'site/src/main.ts'],
+      // and the site's code is loaded by its page. The entry of the command
+      // line knip finds in a script of the root.
+      entry: [repo.root.workHook, repo.root.workSiteEntry].map((entry) => {
+        return path.posix.relative(repo.root.workWorkspace, entry)
+      }),
     },
   },
 

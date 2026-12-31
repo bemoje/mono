@@ -77,7 +77,7 @@ type Section = {
  * group with none is left out, and those closed in the last week are a count);
  * the agents that run, each with its step, when one does;
  * what is left open, oldest first: put off, blocked and found, each with the id
- * that `yarn work event settled --event` takes.
+ * that settling it takes.
  *
  * The laws are first, so the own cut of the hook at a session's start can only
  * reach the sections after them, and they are taken first and whole. The rest of

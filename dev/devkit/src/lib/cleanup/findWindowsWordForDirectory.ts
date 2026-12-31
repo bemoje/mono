@@ -12,27 +12,25 @@ const MARKDOWN_PART = /\\.|(`+)(?!`)(.*?)(?<!`)\1(?!`)|`+/g
 
 /**
  * Where the repo says the Windows word for a directory: each path that holds it, and each line of a text, as the path
- * and the line number. What the repo config frees of the rules of wording is not looked into.
+ * and the line number. Of what the repo config frees of the rules of wording, the path is read and the text is not.
  */
 export function findWindowsWordForDirectory(files: readonly RepoText[]): string[] {
   const paths = files.map(({ file }) => {
     return file
   })
   const checked = new Set(filesTagged(indexTags(getRepoTags().tags, paths), '!wordingExempt'))
-  return files
-    .filter(({ file }) => {
-      return checked.has(file)
-    })
-    .flatMap(findPlaces)
+  return files.flatMap(({ file, text = '' }) => {
+    const inPath = USE.test(file) ? [file] : []
+    return checked.has(file) ? [...inPath, ...findLines(file, text)] : inPath
+  })
 }
 
-function findPlaces({ file, text = '' }: RepoText): string[] {
+function findLines(file: string, text: string): string[] {
   const isMarkdown = /\.mdx?$/i.test(file)
-  const inText = text.split('\n').flatMap((line, index) => {
+  return text.split('\n').flatMap((line, index) => {
     const used = isMarkdown ? dropMentions(line) : line
     return USE.test(used) ? [`${file}:${index + 1}`] : []
   })
-  return USE.test(file) ? [file, ...inText] : inText
 }
 
 // A code span that holds only the word names it, without using it

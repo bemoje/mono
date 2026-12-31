@@ -22,6 +22,7 @@ const OWN_NAMES: Readonly<{ directories: string[]; scope: string }> = {
   directories: ['dev', '.out'],
   scope: '@acme',
 }
+const OWN_COMMANDS: Readonly<{ commands: string[] }> = { commands: ['ac', 'yarn test'] }
 const refuses = (what: string, namesByComment: Record<string, string>) => {
   return Object.entries(namesByComment).map(([comment, names]) => {
     return { name: `${what}: ${comment}`, code: `${comment}\nexport const x = 1`, errors: [error(names)] }
@@ -158,7 +159,7 @@ new RuleTester({ linterOptions: { reportUnusedDisableDirectives: false } }).run(
       ]),
       ...letsStand('what only holds a name of the option directories or scope', [
         '// origin/dev, dev, `/dev/null`, devs/app, .output, Node.js',
-        '// @acme/core, `@acme/core`, @acme/core/, @acmes/core/parse, acme/core/parse',
+        '// @acme, @acme/, @acmes/core/parse, acme/core/parse',
       ]).map((test) => {
         return { ...test, options: [{ allow: ['Node.js'], ...OWN_NAMES }] as const }
       }),
@@ -166,6 +167,18 @@ new RuleTester({ linterOptions: { reportUnusedDisableDirectives: false } }).run(
         name: 'a name of the option allow that the option directories takes',
         code: '// .out, dev/app',
         options: [{ allow: ['.out', 'dev/app'], ...OWN_NAMES }],
+      },
+      ...letsStand('a command with no option that lists it', ['// `ac build`, `yarn test`']),
+      ...letsStand('what only holds the words of a command, or says them outside backticks', [
+        '// `acme build`, `yarn tests`, `yarn install`, `run yarn test`',
+        '// ac, yarn test',
+      ]).map((test) => {
+        return { ...test, options: [OWN_COMMANDS] as const }
+      }),
+      {
+        name: 'a command of the option commands that the option allow takes',
+        code: '// `yarn test`',
+        options: [{ allow: ['yarn test'], ...OWN_COMMANDS }],
       },
     ],
 
@@ -263,9 +276,23 @@ new RuleTester({ linterOptions: { reportUnusedDisableDirectives: false } }).run(
         '// dev/app, dev/, .out, .out/, .out.': 'dev/app, dev/, .out, .out/',
         '// `dev/app`, `.out`, dev\\app': 'dev/app, .out, dev\\app',
         '// @acme/core/parse, `@acme/core/parse`': '@acme/core/parse',
+        '// @acme/core, `@acme/core`': '@acme/core',
+        '// @acme/core/, `@acme/...`': '@acme/..., @acme/core/',
       }).map((test) => {
         return { ...test, options: [OWN_NAMES] as const }
       }),
+      ...refuses('a command of the option commands in backticks, alone or with what follows it', {
+        '// `ac`, `ac build <name>`': 'ac, ac build <name>',
+        '/** `yarn test --watch`: runs them. */': 'yarn test --watch',
+      }).map((test) => {
+        return { ...test, options: [OWN_COMMANDS] as const }
+      }),
+      {
+        name: 'a command that a line break splits',
+        code: lines('// One, as `yarn', '// test` does.'),
+        options: [OWN_COMMANDS],
+        errors: [error('yarn test')],
+      },
       {
         name: 'each name once, in one report at the first line of the comment',
         code: lines('export const x = 1', '', '// One.', '// fooBar, `fooBar`', '// fooBar, bazQux'),
@@ -279,7 +306,7 @@ vitest.describe('no-code-names-in-comments: types', () => {
   vitest.it('should take the names to allow and those of the project, and have one message', () => {
     vitest
       .expectTypeOf<NonNullable<typeof noCodeNamesInComments.defaultOptions>>()
-      .toEqualTypeOf<[{ allow?: string[]; directories?: string[]; scope?: string }]>()
+      .toEqualTypeOf<[{ allow?: string[]; directories?: string[]; scope?: string; commands?: string[] }]>()
     vitest.expectTypeOf<keyof typeof noCodeNamesInComments.meta.messages>().toEqualTypeOf<'names-code'>()
   })
 })

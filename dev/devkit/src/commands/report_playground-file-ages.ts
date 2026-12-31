@@ -7,7 +7,7 @@ import { getPlaygroundFileAges } from '../lib/report/getPlaygroundFileAges'
 import { printReport } from '../lib/report/printReport'
 import upath from 'upath'
 
-/** `dk report playground-file-ages`: prints the files of the playground with their ages in days. */
+/** Prints the files of the playground with their ages in days. */
 export async function reportPlaygroundFileAgesAction({
   opts,
   logger,

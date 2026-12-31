@@ -6,8 +6,8 @@ import { takeGateReport } from '@bemoje/devkit/src/lib/steps/takeGateReport'
 export type Install = (flags: readonly string[]) => Promise<number>
 
 /**
- * The install step of a gate, marked and timed as every step of it. It is no step of `dk run`, which cannot start where
- * it lacks a package that a merge added. Sets the exit code of this process to yarn's.
+ * The install step of a gate, marked and timed as every step of it. Devkit does not run it: it cannot start where it
+ * lacks a package that a merge added. Sets the exit code of this process to yarn's.
  */
 export async function runInstallStep(flags: readonly string[], install: Install = yarnInstall): Promise<void> {
   const run = async () => {

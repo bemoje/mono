@@ -13,13 +13,13 @@ type Test = { title: TSESTree.Node; body: TSESTree.Node }
 
 const TESTS = new Set(['it', 'test'])
 
-// What may stand between a test and its call, as in `it.skipIf(x)`
+// What may stand between a test and its call, as a condition to skip it
 const MODIFIERS = new Set(['concurrent', 'each', 'fails', 'for', 'only', 'runIf', 'sequential', 'skip', 'skipIf'])
 
 /**
- * Refuse a test that asserts nothing: an `it` or `test` with a function in which no call is an assertion, also not in a
- * function of the file that it calls or passes on. An assertion is a call by a name of the option `assertions`, where a
- * `*` at the end of one stands for any rest, or a call on an object of such a name, as `assert.equal()`.
+ * Refuse a test that asserts nothing: a test with a function in which no call is an assertion, also not in a function of
+ * the file that it calls or passes on. An assertion is a call by a name that the options list, where a `*` at the end of
+ * one stands for any rest, or a call on an object of such a name.
  */
 export const noTestWithoutAssertion = createRule<Options, 'none'>({
   name: 'no-test-without-assertion',

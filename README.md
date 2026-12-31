@@ -218,7 +218,7 @@ A comment says what the code cannot: why, a consequence, a constraint from outsi
 - **Directives**: `eslint-disable-next-line` with the names of its rules, which needs a reason only where the message of the rule asks for one, and `@ts-expect-error`, which needs none.
 - **An example**, only when the use is not obvious, is a file that runs: `examples/<name>.example.ts` of the lib, the code as a user writes it, which imports what it shows from `../src/` and everything else from its package. It runs from the repo root, in [`prepush`](#gates) when a change affects it, so it is fast and safe: no network, nothing written outside a temp directory. [`yarn dk run-examples`](/dev/devkit/README.md#usage) runs it and links it from the TSDoc, and the build writes its code there as an `@example`.
 
-The lint warns of what breaks these, and does not fail on it: [the rules about comments](/dev/eslint/README.md#the-rules-about-comments). Which files each holds for is in [`eslint.config.ts`](/eslint.config.ts).
+The lint warns of what breaks these, and fails only on a comment that names code, a file, an address, or a command or package of the repo: [the rules about comments](/dev/eslint/README.md#the-rules-about-comments). Which files each holds for is in [`eslint.config.ts`](/eslint.config.ts).
 
 ### README files
 
@@ -313,8 +313,8 @@ Before adding a dependency, check whether one of the [libraries](#libraries) alr
 - **Stored reports**: [`yarn dk report write`](/dev/devkit/README.md#usage) stores the reports of the repo in `root.reports` (`.dist/reports/`).
 - **Typed**: it is data that imports nothing at run time, so devkit and the configs of the root that are TypeScript import it (`import repo from '../../../repo.config.ts'`), and TypeScript checks it: a wrong name is an error, not a warning.
 - **Not in other workspaces**: ESLint (`mono/repo-config` of [`eslint.config.ts`](/eslint.config.ts)) keeps any other workspace from importing it. Where a lib that stands on its own has a default that this repo names too, devkit hands it the name from the config.
-- **No literal of it**: ESLint (`mono/root-names`) refuses a name of `root` written in a string, in the source of devkit and the TypeScript files of the root, and says which key to read. A name of letters alone (`scripts`) is not refused.
-- **Checked where it cannot be imported**: `yarn dk platform-check` checks the files that cannot import it (`package.json`, the `tsconfig` files, `.gitignore`, `.yarnrc.yml`, `yarn.config.cjs`, `.vscode/settings.json`) against it, and names both on a mismatch. What it checks in each: [`getCopiedNameProblems`](/dev/devkit/src/repo/config/getCopiedNameProblems.ts).
+- **No literal of it**: ESLint (`mono/root-names`) refuses a name of `root` written in a string, in the source of devkit, the TypeScript files of the root and the work app, which devkit hands the names it needs, and says where to read it. A name of letters alone (`scripts`) is not refused.
+- **Checked where it cannot be imported**: `yarn dk platform-check` checks the files that cannot import it (`package.json`, the `tsconfig` files, `.gitignore`, `.yarnrc.yml`, `yarn.config.cjs`, `.vscode/settings.json`, `.claude/settings.json`) against it, and names both on a mismatch. What it checks in each: [`getCopiedNameProblems`](/dev/devkit/src/repo/config/getCopiedNameProblems.ts).
 
 ### Tags
 

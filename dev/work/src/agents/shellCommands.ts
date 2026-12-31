@@ -17,7 +17,7 @@ const LOOP_PATTERN =
 const WAIT_PATTERN = new RegExp(`${COMMAND_START}yarn[ \\t]+work[ \\t]+wait[ \\t]+([^;&|<>()\\n]+)`, 'gi')
 const WORD_PATTERN = /"[^"]*"|'[^']*'|\S+/g
 
-/** What a `yarn work wait` waits for, as written: what, and whose. */
+/** What a wait of the work app waits for, as written: what, and whose. */
 export type WaitWords = { readonly what: string; readonly name: string }
 
 type Sleep = { readonly at: number; readonly seconds: number }
@@ -61,7 +61,7 @@ function timeoutsIn(command: string): Sleep[] {
   })
 }
 
-/** What each `yarn work wait` of a command waits for, in its order. */
+/** What each wait of a command waits for, in its order. */
 export function waitWordsIn(command: string): WaitWords[] {
   return [...command.matchAll(WAIT_PATTERN)].flatMap(([, rest = '']) => {
     const words = (rest.match(WORD_PATTERN) ?? []).filter((word, i, all) => {

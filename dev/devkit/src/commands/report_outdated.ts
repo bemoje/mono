@@ -6,8 +6,7 @@ import { renderOutdatedDependencies } from '../lib/dependencies/renderOutdatedDe
 import { toOutdatedRows } from '../lib/report/toOutdatedRows'
 
 /**
- * `dk report outdated`: prints the outdated dependencies of every workspace. With `--json`, the rows. Exits with 1 when
- * npm cannot be asked.
+ * Prints the outdated dependencies of every workspace. With `--json`, the rows. Exits with 1 when npm cannot be asked.
  */
 export async function reportOutdatedAction({
   opts,

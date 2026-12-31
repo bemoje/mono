@@ -1,6 +1,6 @@
 import type { RankedLintRule } from '../lint/RankedLintRule'
 
-/** What `dk report lint-times` prints: the times of a lint of every file, in milliseconds. */
+/** What the report of lint times prints: the times of a lint of every file, in milliseconds. */
 export type LintTimesReport = {
   files: number
   parseMs: number

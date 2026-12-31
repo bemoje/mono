@@ -15,6 +15,9 @@ const WORKS = '.work'
 // The directory of the root that holds the workspaces of each kind
 const kinds = { lib: 'libs', app: 'apps', dev: 'dev' } as const
 
+const DEVKIT = `${kinds.dev}/devkit`
+const WORK_APP = `${kinds.dev}/work`
+
 // In the directory of each workspace. Its package.json and its readme are also
 // those of its build.
 const workspace = {
@@ -71,7 +74,7 @@ const root = {
   /** What yarn keeps beside the installed packages, as its patches. */
   yarnDirectory: '.yarn',
   vscodeSettings: '.vscode/settings.json',
-  /** The gates, one bash script each: `yarn precommit`, `yarn prepush` and `yarn prepublish` run them. */
+  /** The gates, one bash script each, which the scripts of the root package.json run. */
   scripts: 'scripts',
   /** The secrets of this machine, as the npm token: never in git. */
   env: '.env',
@@ -80,10 +83,21 @@ const root = {
   installState: `${NODE_MODULES}/.yarn-state.yml`,
   changesets: '.changeset',
   playground: `${kinds.dev}/playground`,
+  devkitWorkspace: DEVKIT,
+  workWorkspace: WORK_APP,
   /** The entry of the work app, which devkit starts. */
-  workApp: `${kinds.dev}/work/${workspace.src}/${workspace.entry.dev}`,
+  workApp: `${WORK_APP}/${workspace.src}/${workspace.entry.dev}`,
+  /** The entry of the hooks of Claude Code, which its settings start. */
+  workHook: `${WORK_APP}/${workspace.src}/hook.ts`,
+  /** The entry of the code of the site of the work app, which its page loads. */
+  workSiteEntry: `${WORK_APP}/site/${workspace.src}/${workspace.entry.dev}`,
   /** The entry of devkit, which the site of the work app starts. */
-  devkit: `${kinds.dev}/devkit/${workspace.src}/${workspace.entry.dev}`,
+  devkit: `${DEVKIT}/${workspace.src}/${workspace.entry.dev}`,
+  /** The settings of Claude Code that the repo shares. */
+  claudeSettings: '.claude/settings.json',
+  /** The laws as text for Claude, made from the law book. */
+  laws: '.claude/laws.md',
+  lawBook: '.claude/laws.json',
   /** The papers and the database of the work app: a git repo of its own. */
   works: WORKS,
   /** Where the directory of a work or a task moves when it closes. */
@@ -161,7 +175,7 @@ const tags = {
   playground: `${root.playground}/**`,
   /** Can be deleted at any time with no harm, and is never in git. */
   temp: `**/*.${extnamePrefixes.temp}.*`,
-  /** Held to no rule of wording: the history of releases, and the notes that become it. */
+  /** Their text is held to no rule of wording, their names are: the history of releases, and the notes that become it. */
   wordingExempt: [`**/${workspace.changelog}`, `${root.changesets}/*.md`],
 } as const
 type Tag = keyof typeof tags

@@ -118,6 +118,38 @@ describe(getCopiedNameProblems.name, () => {
     ])
   })
 
+  it('should name .claude/settings.json when its plans are kept elsewhere than with the works', () => {
+    const file = repo.root.claudeSettings
+    expect(problemsWithReplaced(file, `${repo.root.works}/plans`, '.claude/plans')).toEqual([
+      problemOf(file, 'plansDirectory'),
+    ])
+  })
+
+  it('should name the hook of .claude/settings.json that starts another file', () => {
+    const file = repo.root.claudeSettings
+    expect(problemsWithReplaced(file, `${repo.root.workHook} session-start`, 'other.ts session-start')).toEqual([
+      expect.objectContaining({
+        file,
+        key: 'hooks.SessionStart[0].hooks[0].command',
+        message: expect.stringContaining(`that it starts ${repo.root.workHook}`),
+      }),
+    ])
+  })
+
+  it('should name each hook of .claude/settings.json when the entry of the hooks is another file', () => {
+    const file = repo.root.claudeSettings
+    const commands = (text: string) => {
+      return text.split(`${repo.root.workHook} `).length - 1
+    }
+    let written = 0
+    const problems = problemsWhen(file, (text) => {
+      written = commands(text)
+      return text.replaceAll(repo.root.workHook, 'other.ts')
+    })
+    expect(written).toBeGreaterThan(1)
+    expect(problems).toHaveLength(written)
+  })
+
   it.each([`**/${repo.root.playground}/`, repo.tags.temp])(
     'should name tsconfig.json when it does not leave out %s',
     (glob) => {

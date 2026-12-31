@@ -5,9 +5,9 @@ import { failRun } from '../lib/failRun'
 import { writeReports } from '../lib/report/writeReports'
 
 /**
- * `dk report write [names...]`: makes the stored reports, or those named, and writes each as a JSON file. A slow one is
- * made only with `--slow` and its name. Exits with 1, with nothing written, for a name it cannot make, and after the
- * others are written for one that failed.
+ * Makes the stored reports, or those named, and writes each as a JSON file. A slow one is made only with `--slow` and
+ * its name. Exits with 1, with nothing written, for a name it cannot make, and after the others are written for one
+ * that failed.
  */
 export async function reportWriteAction({
   args,

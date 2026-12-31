@@ -1,5 +1,5 @@
 import { Command } from '@bemoje/cli/Command'
-import { STATUS_FILE } from '../status/statusFile'
+import { STATUS_FILE } from '../stateDirectory'
 import { SPEC_FILE_NAME } from '../works/workNames'
 import { addEventCommands } from './eventCommands'
 import { addSubtask } from './subtaskCommand'
@@ -30,6 +30,11 @@ import type { RecordingContext } from './recordingContext'
 import type { WorkOrTask } from '../works/workOrTask'
 import pkg from '../../package.json' with { type: 'json' }
 import { readLawBook } from '../laws/lawBookFile'
+import { LAW_BOOK_FILE } from '../laws/lawBookFile'
+import { LAWS_TEXT_FILE } from '../laws/lawsText'
+import { SPECS_DIRECTORY } from '../works/waitingSpecs'
+import { GATE_LOGS_DIRECTORY } from '../gates/gateLogs'
+import { DATABASE_COPY_FILE } from '../database/backUpDatabase'
 import { runGit } from '../git/runGit'
 import { saveLawBook } from '../laws/saveLawBook'
 import { recordingContextIn } from './recordingContext'
@@ -53,7 +58,7 @@ export const cli = new Command('work')
   .addCommand('spec', (cmd) => {
     return cmd
       .setSummary(
-        'Write a new spec of a work, .work/specs/<slug>.md, with the lines of its subtasks to fill in, and print its path. The owner and the lead write it; yarn work open --spec opens its work.'
+        `Write a new spec of a work, ${SPECS_DIRECTORY}/<slug>.md, with the lines of its subtasks to fill in, and print its path. The owner and the lead write it; yarn work open --spec opens its work.`
       )
       .addOption('--title <title>', { description: 'A short title: the work is named by it.' })
       .setAction((opts) => {
@@ -266,7 +271,7 @@ export const cli = new Command('work')
   .addCommand('gate', (cmd) => {
     return cmd
       .setSummary(
-        'Run a gate: bash scripts/<gate>.sh with the flags, print what it says, write all of it to a log under .work/gates/, stop a step past its limit, and give its exit code. The gate scripts of package.json run it.'
+        `Run a gate: bash scripts/<gate>.sh with the flags, print what it says, write all of it to a log under ${GATE_LOGS_DIRECTORY}/, stop a step past its limit, and give its exit code. The gate scripts of the root run it.`
       )
       .addArgument('<gate>', { description: 'precommit, prepush or prepublish.' })
       .addArgument('[flags...]', {
@@ -346,7 +351,7 @@ export const cli = new Command('work')
 
   .addCommand('backup-database', (cmd) => {
     return cmd
-      .setSummary('Copy the database to .work/work.backup.db, which git can hold: yarn dk backup runs it.')
+      .setSummary(`Copy the database to ${DATABASE_COPY_FILE}, which git can hold: yarn dk backup runs it.`)
       .setAction(() => {
         try {
           backUpDatabase(findMainCheckout(process.cwd(), runGit))
@@ -360,7 +365,7 @@ export const cli = new Command('work')
 
   .addCommand('views', (cmd) => {
     return cmd
-      .setSummary('Make the status file again: .work/status.md. Print how to ask the owner reviews that are due.')
+      .setSummary(`Make the status file again: ${STATUS_FILE}. Print how to ask the owner reviews that are due.`)
       .setAction(() => {
         const { mainCheckout } = recordingContextIn()
         refreshStatus(mainCheckout, runGit)
@@ -393,7 +398,7 @@ export const cli = new Command('work')
 
   .addCommand('laws', (cmd) => {
     return cmd
-      .setSummary('Write the laws as text for Claude (.claude/laws.md) from the law book (.claude/laws.json).')
+      .setSummary(`Write the laws as text for Claude (${LAWS_TEXT_FILE}) from the law book (${LAW_BOOK_FILE}).`)
       .setAction(async () => {
         const { mainCheckout } = recordingContextIn()
         const written = await saveLawBook(mainCheckout, readLawBook(mainCheckout))

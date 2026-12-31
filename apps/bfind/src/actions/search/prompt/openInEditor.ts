@@ -24,8 +24,8 @@ export function openInEditor(fspaths: string[], places: ReadonlyMap<string, stri
 }
 
 // Only VS Code takes a place, after its flag to go to one. It reads each part
-// between colons that is a number as the line or the column, so a path with such
-// a part gets no place: another file would be opened
+// between colons that is a number as the line or the column, so a path with
+// such a part gets no place: another file would be opened
 function fileWordsOf(program: string, fspath: string, place: string | undefined): string[] {
   const operand = asOperand(fspath)
   const isReadWhole = operand.split(':').every((part) => {

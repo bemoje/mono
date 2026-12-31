@@ -11,8 +11,8 @@ import upath from 'upath'
 const EDITOR = { command: 'code', args: ['-w'] } as const
 
 /**
- * `dk config`: opens the config of the repo in the editor, on the terminal of this process, in the root. An editor that
- * fails sets its exit code.
+ * Opens the config of the repo in the editor, on the terminal of this process, in the root. An editor that fails sets
+ * its exit code.
  */
 export async function configAction({ logger }: RunContextOf<DevkitCommands['config']>): Promise<void> {
   const filepath = upath.join(getRepoRootDirpath(), repo.root.repoConfig)

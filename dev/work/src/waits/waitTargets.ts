@@ -19,7 +19,7 @@ export function waitTargetText({ kind, name }: WaitTarget): string {
 }
 
 /**
- * The target that the words of a `yarn work wait` name.
+ * The target that the words of a wait name.
  *
  * @throws When the kind is none, no question has the number, or the word names no work or several.
  */

@@ -1,4 +1,4 @@
-import { WORK_APP_DIRECTORIES } from '@bemoje/devkit/src/repo/config/WORK_APP_DIRECTORIES'
+import { WORK_APP_PATHS } from '@bemoje/devkit/src/repo/config/WORK_APP_PATHS'
 import fs from 'node:fs'
 import { isFileSystemError } from '../fileSystemError'
 import path from 'node:path'
@@ -9,7 +9,7 @@ import { toError } from '@bemoje/fn/toError'
 const IS_TREE_WATCHABLE = process.platform === 'win32' || process.platform === 'darwin'
 const GIT_DIRECTORY = '.git'
 // What git ignores, and a gate writes all the time it runs
-const MADE_DIRECTORIES: ReadonlySet<string> = new Set(WORK_APP_DIRECTORIES.made)
+const MADE_DIRECTORIES: ReadonlySet<string> = new Set(WORK_APP_PATHS.made)
 
 /** Counts what changes under directories, from when each is first asked about. */
 export type TreeWatcher = {

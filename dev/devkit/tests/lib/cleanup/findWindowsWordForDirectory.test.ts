@@ -18,12 +18,17 @@ describe(findWindowsWordForDirectory.name, () => {
     expect(findWindowsWordForDirectory(files)).toEqual([`src/get${CAPITALIZED}.ts`, `${WORD}s/logo.png`])
   })
 
-  it('should leave out a file of the exempt tag, in its path and its text', () => {
+  it('should leave out the text of a file of the exempt tag', () => {
     const files = [
       { file: 'libs/run/CHANGELOG.md', text: `the ${WORD}` },
-      { file: `.changeset/${WORD}-renamed.md`, text: `the ${WORD}` },
+      { file: '.changeset/renamed.md', text: `the ${WORD}` },
     ]
     expect(findWindowsWordForDirectory(files)).toEqual([])
+  })
+
+  it('should name a file of the exempt tag that holds the word in its path, as a waiting changeset', () => {
+    const file = `.changeset/${WORD}-renamed.md`
+    expect(findWindowsWordForDirectory([{ file, text: `the ${WORD}` }])).toEqual([file])
   })
 
   it('should pass the word alone in a code span of a Markdown file', () => {

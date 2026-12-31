@@ -9,12 +9,13 @@ import path from 'node:path'
 import { toError } from '@bemoje/fn/toError'
 import { map } from '@bemoje/iter/map'
 import { hasOwn } from '@bemoje/object/hasOwn'
+import { WORK_APP_PATHS } from '@bemoje/devkit/src/repo/config/WORK_APP_PATHS'
 
 /**
  * The law book of a repository, from the root of the checkout: committed, so the laws have a history and go where the
  * repository goes.
  */
-export const LAW_BOOK_FILE = '.claude/laws.json'
+export const LAW_BOOK_FILE = WORK_APP_PATHS.lawBook
 
 const LAW_SEVERITIES: readonly LawSeverity[] = ['IRREVERSIBLE', 'COSTLY', 'UNTIDY']
 const LAW_ENFORCERS: readonly Law['enforced']['by'][] = ['reader', 'reminder', 'refusal']

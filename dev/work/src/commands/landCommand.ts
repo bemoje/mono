@@ -70,7 +70,7 @@ const GATE = 'prepush'
 const DEV_MOVED = 'dev has got other commits since, which no gate has seen with it'
 
 /**
- * Lands the open work `name` names on dev and closes it: rebases its branch on the local dev, passes `yarn prepush`,
+ * Lands the open work `name` names on dev and closes it: rebases its branch on the local dev, passes the gate of a push,
  * fast-forwards the dev of the main checkout to it, pushes that, and removes its worktree and branch. Nothing is
  * forced. A work the owner reviews is never rebased, as its branch is pushed: dev is merged into it, its pull request
  * is marked ready, and once the owner has merged that, dev is brought to the origin's.

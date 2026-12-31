@@ -16,10 +16,11 @@ const TAG_WITH_NAME = /^\s*@(?:param|arg|argument|template|typeParam)\s+(?:\{[^}
  * leaves it false, and nothing fails. In backticks a parameter or type
  * parameter of the declaration it is on may be named, and a word of the
  * language. Options allow names from outside the project, and say the names of
- * its own directories and packages, whose paths a word does not show by its shape.
+ * its own directories and packages, whose paths a word does not show by its
+ * shape, and its own commands.
  */
 export const noCodeNamesInComments = createRule<
-  [{ allow?: string[]; directories?: string[]; scope?: string }],
+  [{ allow?: string[]; directories?: string[]; scope?: string; commands?: string[] }],
   'names-code'
 >({
   name: 'no-code-names-in-comments',
@@ -37,6 +38,7 @@ export const noCodeNamesInComments = createRule<
           allow: { type: 'array', items: { type: 'string' } },
           directories: { type: 'array', items: { type: 'string' } },
           scope: { type: 'string' },
+          commands: { type: 'array', items: { type: 'string' } },
         },
         additionalProperties: false,
       },
@@ -44,7 +46,7 @@ export const noCodeNamesInComments = createRule<
   },
   defaultOptions: [{ allow: [] }],
 
-  create(context, [{ allow, ...ownNames }]) {
+  create(context, [{ allow, commands = [], ...ownNames }]) {
     const { sourceCode } = context
     const words = new Set(allow)
     const isOwnPath = createIsOwnPath(ownNames)
@@ -53,7 +55,7 @@ export const noCodeNamesInComments = createRule<
       Program() {
         for (const comment of commentsOf(sourceCode)) {
           const parameters = comment.on ? parameterNamesOf(comment.on) : new Set<string>()
-          const names = codeNamesIn(proseOf(comment), { parameters, words, isOwnPath })
+          const names = codeNamesIn(proseOf(comment), { parameters, words, isOwnPath, commands })
           if (names.length > 0) {
             context.report({
               loc: locOf(sourceCode, comment),

@@ -1,5 +1,5 @@
 import type { RunGit } from '../git/runGit'
-import { STATUS_FILE } from '../status/statusFile'
+import { STATUS_FILE } from '../stateDirectory'
 import { appendEvents } from '../database/eventsTable'
 import { approvalPromptLines } from '../commands/approvalPromptLines'
 import { attentionLines } from '../status/attention'

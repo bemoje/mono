@@ -4,7 +4,7 @@ import { getReportedWorkspaces } from '../lib/report/getReportedWorkspaces'
 import { printReport } from '../lib/report/printReport'
 import { renderColumns } from '../lib/report/renderColumns'
 
-/** `dk report workspaces`: prints each workspace with its kind and package name. With `--json`, rows of them. */
+/** Prints each workspace with its kind and package name. With `--json`, rows of them. */
 export async function reportWorkspacesAction({
   opts,
   logger,
