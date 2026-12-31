@@ -30,5 +30,5 @@ Started on `dev`, before step 1: commit and push as [/push](push.md) says, its g
 17. After a failure, running them again is safe: what is already on npm is skipped. A publish that ends with `published, not served by npm yet` is no failure of the package: npm has accepted it, so wait some minutes and run the same publish again until it lists the package as `already on npm`, then go on with the next one. A fix that changes a file goes back through steps 5 to 15 before building again. Never raise a version by hand to get past it.
 18. npm refuses the token (401, 403, a one-time password): stop, and say which packages were published and which were not.
 19. `git checkout dev`, `git merge main`, `git push`: then `git log dev..main --oneline` prints nothing.
-20. `bash scripts/gitCleanup.sh --apply`, never with `--now`. It refuses or stops: that is no failure of the release; say why, and do not run it again.
+20. `bash scripts/gitCleanup.sh --apply`, never with `--now`. A step of it is skipped or fails: that is no failure of the release; say which and why, and do not run it again.
 21. Report what was published as `name@version`, the alerts that were closed, the commits, the branches pushed, what the cleanup did (its last lines), and which branch is checked out. After a stop, say which branch is checked out and do not switch.
