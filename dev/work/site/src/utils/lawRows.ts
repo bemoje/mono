@@ -6,6 +6,7 @@ import { nextLawNumber } from '../../../src/laws/lawBook'
 import { dayText } from './times'
 import { questionName } from '../../../src/events/questions'
 import { questionRowName } from './questionNames'
+import { wordsOfHtml } from './paperHtml'
 
 type LawGroup = 'needs' | 'standing' | 'proposed' | 'repealed'
 export type LawProposal = SiteEventOf<'law-proposal'>
@@ -49,6 +50,17 @@ function isOfNewLaw(event: LawProposal, book: SiteLaws): boolean {
   )
 }
 
+/** The HTML the server made of a text of the book; none for a text that is not of it. */
+export function htmlOfText(book: SiteLaws, text: string): string | undefined {
+  return Object.hasOwn(book.html, text) ? book.html[text] : undefined
+}
+
+// With no mark of its Markdown: a row draws words
+function wordsOfText(book: SiteLaws, text: string): string {
+  const html = htmlOfText(book, text)
+  return html === undefined ? text : wordsOfHtml(html)
+}
+
 /** Whether a law stands: it is there, and not repealed. */
 export function isLawStanding(law: SiteLaw | undefined): law is SiteLaw {
   return Boolean(law && !law.repealed)
@@ -80,7 +92,7 @@ function openPills(law: SiteLaw): LawPill[] {
   })
 }
 
-function lawRow(law: SiteLaw, now: number): LawRow {
+function lawRow(law: SiteLaw, book: SiteLaws): LawRow {
   const open = openPills(law)
   const needsYou = law.open.some((event) => {
     return event.type !== 'law-proposal'
@@ -90,9 +102,9 @@ function lawRow(law: SiteLaw, now: number): LawRow {
     label: `LAW-${law.number}`,
     group: law.repealed ? 'repealed' : needsYou ? 'needs' : 'standing',
     severity: severityPill(law),
-    text: law.law,
+    text: wordsOfText(book, law.law),
     open,
-    made: dayText(now, law.made),
+    made: dayText(Date.parse(book.madeAt), law.made),
     isDim: Boolean(law.repealed),
     law,
   }
@@ -109,7 +121,7 @@ function proposalRow(event: LawProposal, book: SiteLaws): LawRow {
     label: isOfNewLaw(event, book) ? NEW_LAW_LABEL : proposalLawLabel(event, book),
     group: 'proposed',
     severity: { text: words, tone: 'attn', isDot: true },
-    text: event.text,
+    text: wordsOfText(book, event.text),
     from: fromWords(event),
     open: [{ text: 'yours', tone: 'attn', isDot: false }],
     made: '',
@@ -125,10 +137,9 @@ function fromWords(event: LawProposal): string {
 
 /** The rows of the book: laws needing the owner, standing laws, open proposals, then repealed laws. */
 export function lawRows(book: SiteLaws): LawRow[] {
-  const now = Date.parse(book.madeAt)
   const laws = book.laws
     .map((law) => {
-      return lawRow(law, now)
+      return lawRow(law, book)
     })
     .sort((a, b) => {
       return (a.law?.number ?? 0) - (b.law?.number ?? 0)

@@ -108,6 +108,11 @@ function keepOnlyMarkdownElements(parent: Element): void {
   }
 }
 
+/** The words of a server-made HTML: for a tooltip, or another place that draws no HTML. */
+export function wordsOfHtml(html: string): string {
+  return new DOMParser().parseFromString(html, 'text/html').body.textContent.trim()
+}
+
 /**
  * The HTML of a paper with only what Markdown makes: images are their alt text, a link not to the web is no link.
  * The server already makes it with raw HTML off; this is a second guard, in the browser's inert parser: nothing

@@ -196,6 +196,8 @@ export type SiteFront = {
   readonly works: readonly SiteWorkRow[]
   /** Those of works first, in the order of their rows, then the lookups. */
   readonly agents: readonly SiteFrontAgent[]
+  /** How long a step lasts before its dot turns. */
+  readonly stepBounds: { readonly yellowAfterMinutes: number; readonly redAfterMinutes: number }
   readonly notPushed: {
     /** The commit the local dev is at. */
     readonly head: string
@@ -333,7 +335,7 @@ export type SiteHit = {
   readonly work?: string
   /** The task of the paper or the file. */
   readonly task?: string
-  /** In a paper: the line's number, from 1, and the line cut around the hit. */
+  /** In a paper: the line's number, from 1, and the line, with no mark of its Markdown, cut around the hit. */
   readonly line?: { readonly n: number; readonly text: string }
 }
 
@@ -357,13 +359,15 @@ export type SiteShell = {
 /** `GET /api/laws`. */
 export type SiteLaws = {
   readonly madeAt: string
+  /** The HTML of each text of the book, and of what is open about a law, by the text. */
+  readonly html: Readonly<Record<string, string>>
   readonly laws: readonly SiteLaw[]
   readonly situations: Readonly<Record<string, Situation>>
   /** Open and answered. */
   readonly proposals: readonly (SiteEventOf<'law-proposal'> & { readonly isOpen: boolean })[]
 }
 
-/** `GET /api/things`: what Search ranks. */
+/** `GET /api/things`: what Search ranks, each text with no mark of its Markdown. */
 export type SiteThings = {
   /** Within a kind, the newest first. */
   readonly things: readonly {

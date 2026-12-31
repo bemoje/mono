@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import KeyCap from './KeyCap.vue'
+import LawText from './LawText.vue'
 import SettleActions from './SettleActions.vue'
 import type { SiteLaw } from '../../../src/server/siteTypes'
 import { dayText } from '../utils/times'
@@ -126,7 +127,7 @@ useKeys('selectedThing', { change: openChangeForm, repeal: openRepealForm })
       >
     </div>
     <div class="pb">
-      <p class="q">{{ selectedLaw.law }}</p>
+      <p class="q"><LawText :text="selectedLaw.law" /></p>
       <div v-if="receipt" class="banner p-done" role="status">
         <span>
           <b>{{ receipt }}</b> Claude hears of it with your next chat message.
@@ -134,18 +135,27 @@ useKeys('selectedThing', { change: openChangeForm, repeal: openRepealForm })
       </div>
       <div v-if="selectedLaw.repealed" class="banner p-quiet">
         <span>
-          <b>Repealed {{ dayText(nowMs, selectedLaw.repealed.on) }}.</b> {{ selectedLaw.repealed.why }}
+          <b>Repealed {{ dayText(nowMs, selectedLaw.repealed.on) }}.</b>
+          {{ ' ' }}
+          <LawText :text="selectedLaw.repealed.why" />
         </span>
       </div>
       <div v-for="event in doubts" :key="event.id" class="banner p-doubt">
-        <span> {{ event.missing }} Claude goes by judgment until you decide. {{ raisedByWords(event) }} </span>
+        <span>
+          <LawText :text="event.missing" /> Claude goes by judgment until you decide. {{ raisedByWords(event) }}
+        </span>
       </div>
       <div v-for="event in breaches" :key="event.id" class="banner p-err">
-        <span> <b>Broken:</b> {{ event.what }} Done about it: {{ event.done }} {{ raisedByWords(event) }} </span>
+        <span>
+          <b>Broken:</b> <LawText :text="event.what" /> Done about it: <LawText :text="event.done" />
+          {{ raisedByWords(event) }}
+        </span>
       </div>
       <div v-for="event in proposals" :key="event.id" class="banner p-attn">
         <span class="grow">
-          <b>{{ event.change === 'repeal' ? 'Its repeal' : 'A change' }} is proposed:</b> {{ event.text }}
+          <b>{{ event.change === 'repeal' ? 'Its repeal' : 'A change' }} is proposed:</b>
+          {{ ' ' }}
+          <LawText :text="event.text" />
         </span>
         <button class="link" type="button" @click="selectName(questionRowName(event))">Open it</button>
       </div>
@@ -153,19 +163,23 @@ useKeys('selectedThing', { change: openChangeForm, repeal: openRepealForm })
         <template v-for="(one, index) in selectedLaw.when" :key="`when-${index}`">
           <dt>When</dt>
           <dd>
-            {{ situationWhat(one.when) }} <span class="meta">{{ one.reason }}</span>
+            <LawText :text="situationWhat(one.when)" />
+            {{ ' ' }}
+            <span class="meta"><LawText :text="one.reason" /></span>
           </dd>
           <dt>Check</dt>
-          <dd>{{ one.check }}</dd>
+          <dd><LawText :text="one.check" /></dd>
         </template>
         <template v-for="(one, index) in selectedLaw.unless" :key="`unless-${index}`">
           <dt>Unless</dt>
           <dd>
-            {{ situationWhat(one.when) }} <span v-if="one.reason" class="meta">{{ one.reason }}</span>
+            <LawText :text="situationWhat(one.when)" />
+            {{ ' ' }}
+            <span v-if="one.reason" class="meta"><LawText :text="one.reason" /></span>
           </dd>
         </template>
         <dt>If broken</dt>
-        <dd>{{ selectedLaw.consequence }}</dd>
+        <dd><LawText :text="selectedLaw.consequence" /></dd>
         <dt>Kept by</dt>
         <dd>{{ keptByWords }}</dd>
         <dt>Made</dt>

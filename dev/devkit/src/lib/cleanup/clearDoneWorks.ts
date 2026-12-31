@@ -27,7 +27,8 @@ export async function clearDoneWorks(onRemoval: (removal: Removal) => void): Pro
   })
 }
 
-// Depth first: a directory is found empty once what was under it is removed. A link is left as it is.
+// Depth first: a directory is found empty once what was under it is removed. A
+// link is left as it is
 async function clearDirectory(dirpath: string, clearing: Clearing): Promise<void> {
   for (const entry of await fs.readdir(dirpath, { withFileTypes: true })) {
     const path = upath.join(dirpath, entry.name)
@@ -44,7 +45,8 @@ async function clearDirectory(dirpath: string, clearing: Clearing): Promise<void
   }
 }
 
-// Never throws, as a gate runs this. What is gone already is not named: another process may close a work meanwhile
+// Never throws, as a gate runs this. What is gone already is not named: another
+// process may close a work meanwhile
 async function removeOrName(
   path: string,
   onRemoval: (removal: Removal) => void,
@@ -66,7 +68,7 @@ async function removeIfEmpty(main: string, dirpath: string): Promise<boolean> {
   if (length) {
     return false
   }
-  // not `remove`, which would take along what was written into it meanwhile
+  // Only while empty: what was written into it meanwhile stays
   await fs.rmdir(resolveRemovable(main, dirpath))
   return true
 }

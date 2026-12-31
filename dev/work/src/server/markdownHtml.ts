@@ -5,6 +5,12 @@ export type ReferenceTargets = ReadonlyMap<string, string>
 
 // A token of a text's inline part, as much as is asked of one here
 type InlineToken = { type: string; hidden: boolean; attrGet: (name: string) => unknown }
+// A token as it is asked for its words: a block has its inline part as children
+type WordToken = {
+  readonly type: string
+  readonly content: string
+  readonly children: readonly WordToken[] | null
+}
 
 const MARKDOWN = new MarkdownIt({ html: false, linkify: true })
 
@@ -25,7 +31,11 @@ MARKDOWN.core.ruler.push('web_links_only', (state) => {
 
 // No image is fetched: its alternative text stands for it
 MARKDOWN.renderer.rules.image = (tokens, index) => {
-  return escapeHtml(`[image: ${tokens[index]?.content.trim() || 'no description'}]`)
+  return escapeHtml(imageWords(tokens[index]?.content ?? ''))
+}
+
+function imageWords(description: string): string {
+  return `[image: ${description.trim() || 'no description'}]`
 }
 
 function hideLinks(tokens: readonly InlineToken[], isEveryLinkHidden: boolean): void {
@@ -93,6 +103,33 @@ export function rowHtml(text: string, targets: ReferenceTargets): string {
 /** A title, or a text inside a link or a button: inline, and with no link of its own. */
 export function titleHtml(text: string): string {
   return MARKDOWN.renderInline(text, { isUnlinked: true })
+}
+
+/** A text with the marks of its Markdown taken off, in one line: for a place that draws no HTML. */
+export function plainText(text: string): string {
+  return wordsOf(MARKDOWN.parse(text, {}))
+}
+
+/** The same of a title, which is no list and no heading, however it begins. */
+export function plainTitle(text: string): string {
+  return wordsOf(MARKDOWN.parseInline(text, {}))
+}
+
+function wordsOf(tokens: readonly WordToken[]): string {
+  return tokens
+    .map((token) => {
+      return token.children ? token.children.map(inlineWordsOf).join('') : token.content
+    })
+    .join(' ')
+    .replaceAll(/\s+/g, ' ')
+    .trim()
+}
+
+function inlineWordsOf({ type, content }: WordToken): string {
+  if (type === 'softbreak' || type === 'hardbreak') {
+    return ' '
+  }
+  return type === 'image' ? imageWords(content) : content
 }
 
 /** A paper's text as HTML: Markdown when its `fileName` ends in `.md`, any other text in a `<pre>`. */

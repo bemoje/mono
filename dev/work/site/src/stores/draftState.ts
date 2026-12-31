@@ -20,7 +20,7 @@ export function answerDraftKey(name: string): string {
   return `answer/${name}`
 }
 
-/** The key of the option chosen in an answer to the row named `name` (Q21). */
+/** The key of the word of the option chosen in an answer to the row named `name` (Q21). */
 export function choiceDraftKey(name: string): string {
   return `choice/${name}`
 }

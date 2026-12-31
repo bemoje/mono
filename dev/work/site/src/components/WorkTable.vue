@@ -15,6 +15,7 @@ import { openFormName } from '../stores/placeState'
 import { ref } from 'vue'
 import { sinceText } from '../utils/times'
 import { timeText } from '../utils/times'
+import { wordsOfHtml } from '../utils/paperHtml'
 
 // A click on a work or a task opens its page; on a queued item, what starts it
 // below its row. A spec has nothing more than its row.
@@ -79,7 +80,7 @@ function clickRow(work: SiteWorkRow, event: MouseEvent): void {
 }
 
 function startTargetOf(work: SiteWorkRow) {
-  return { label: work.name, handle: work.handle ?? '', title: work.title.text }
+  return { label: work.name, handle: work.handle ?? '', title: wordsOfHtml(work.title.html) }
 }
 </script>
 

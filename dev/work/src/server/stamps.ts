@@ -12,12 +12,15 @@ const GIT_DIRECTORY = '.git'
 const LINKED_DIRECTORY_PATTERN = /^gitdir: (.+?)\s*$/m
 const SYMBOLIC_REF_PATTERN = /^ref: (\S+)/
 
-/** When each of the files of `root` was written and its size, as one text: another text means one has changed. */
+/**
+ * Which file each of the files of `root` is, when it was written and its size, as one text: another text means one has
+ * changed, also one replaced by another of the same size at the same moment.
+ */
 export function fingerprint(root: string, files: readonly string[]): string {
   return files
     .map((file) => {
-      const stats = fs.statSync(path.resolve(root, file), { throwIfNoEntry: false })
-      return stats ? `${file}:${stats.mtimeMs}:${stats.size}` : `${file}:none`
+      const stats = fs.statSync(path.resolve(root, file), { throwIfNoEntry: false, bigint: true })
+      return stats ? `${file}:${stats.ino}:${stats.mtimeNs}:${stats.size}` : `${file}:none`
     })
     .join('|')
 }

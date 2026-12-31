@@ -54,6 +54,7 @@ const card = computed(() => {
               proposal.law.name
             }}</a>
           </span>
+          {{ ' ' }}
           <span :title="fullTime(card.askedAt)">asked {{ timeText(nowMs, card.askedAt) }}</span>
           <span v-if="question?.rewordedAt" :title="fullTime(question.rewordedAt)"
             >, said anew {{ timeText(nowMs, question.rewordedAt) }}</span

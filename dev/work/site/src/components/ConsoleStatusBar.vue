@@ -35,7 +35,7 @@ function reloadPage(): void {
     <span v-if="writeUnderWay" class="row"><span class="ring c-run"></span>Sending {{ writeUnderWay.label }}</span>
     <span v-else-if="shell" class="row"><span class="dot c-done"></span>Live</span>
     <span v-else class="row"><span class="ring c-idle"></span>Loading</span>
-    <span>{{ writeUnderWay ? 'the pane is locked: no double send' : madeAtWords }}</span>
+    <span>{{ writeUnderWay ? 'the forms are locked: no double send' : madeAtWords }}</span>
     <span v-if="refusedCount" class="row"
       ><span class="dot c-err"></span>{{ countOf(refusedCount, 'write') }} failed</span
     >

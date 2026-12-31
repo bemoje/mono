@@ -14,6 +14,7 @@ import { openFormName } from '../stores/placeState'
 import { openRecordForm } from '../stores/recordState'
 import { sayDeclined } from '../stores/declinedState'
 import { useKeys } from '../composables/useKeys'
+import { wordsOfHtml } from '../utils/paperHtml'
 
 // The head of a work's page: what it is, where it is, and what the owner can do
 // with it. Each form opens in place under it.
@@ -25,7 +26,7 @@ const isEnded = computed(() => {
 
 const target = computed(() => {
   const { name, handle, title } = props.work
-  return { label: name, handle, title: title.text }
+  return { label: name, handle, title: wordsOfHtml(title.html) }
 })
 
 const isHeld = computed(() => {

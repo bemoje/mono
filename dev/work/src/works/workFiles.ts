@@ -57,7 +57,7 @@ export async function filesOfWorktree(mainCheckout: string, handle: string, ask:
       files.set(diffed.path, workFileOf(diffed, false))
     }
   }
-  for (const file of untracked) {
+  for (const file of untracked.filter(isShownFile)) {
     const plus = countLines(path.join(worktree, file))
     const known = files.get(file)
     files.set(
@@ -169,9 +169,14 @@ function stateOfLetter(letter: string): SiteFile['state'] {
 function shownByPath(files: readonly SiteFile[]): SiteFile[] {
   return files
     .filter((file) => {
-      return secretFileReason(file.path) === undefined
+      return isShownFile(file.path)
     })
     .toSorted((one, other) => {
       return one.path.localeCompare(other.path)
     })
+}
+
+/** Whether a file may be named on a page: none of secrets, nor git's own. */
+export function isShownFile(file: string): boolean {
+  return secretFileReason(file) === undefined
 }

@@ -56,11 +56,11 @@ function openNamesOfWork(): ReadonlySet<string> | undefined {
   return (
     work &&
     new Set([
-      ...work.questions.map((question) => {
-        return question.name
+      ...work.questions.flatMap((question) => {
+        return question.settled ? [] : [question.name]
       }),
-      ...work.leftOpen.map((left) => {
-        return left.id
+      ...work.leftOpen.flatMap((left) => {
+        return left.settled ? [] : [left.id]
       }),
     ])
   )

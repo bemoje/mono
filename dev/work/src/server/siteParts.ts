@@ -40,6 +40,7 @@ import { questionAsReworded } from '../events/questions'
 import { questionName } from '../events/questions'
 import { questionOptions } from '../events/questionOptions'
 import { questionTextOf } from '../events/questions'
+import { plainTitle } from './markdownHtml'
 import { readGateRuns } from '../database/gateRunsTable'
 import { readLawBook } from '../laws/lawBookFile'
 import { referenceTargetsOf } from './referenceTargets'
@@ -279,7 +280,7 @@ export function siteLeftOpenOf(event: LeftOpenEvent, sources: SiteSources): Site
     id: event.id,
     kind: event.type,
     text: html.text(wordsOf(event, facts.events)),
-    ...(note === undefined ? {} : { note }),
+    ...(note === undefined ? {} : { note: plainTitle(note) }),
     at: event.at,
     ...(owner ? { work: linkOfHandle(owner, sources) } : {}),
     ...(asked ? { startAskedAt: asked.at } : {}),
@@ -391,7 +392,12 @@ function agentOfRun(running: readonly AgentStatus[], run: GateRun): AgentStatus 
 
 function holdIsAt(hold: Hold, now: number): SiteIsAt {
   const { until, startAskedAt } = hold
-  return { at: 'hold', until, isDue: isHoldDue(hold, now), ...(startAskedAt ? { startAskedAt } : {}) }
+  return {
+    at: 'hold',
+    until: plainTitle(until),
+    isDue: isHoldDue(hold, now),
+    ...(startAskedAt ? { startAskedAt } : {}),
+  }
 }
 
 function endIsAt(status: WorkStatus | TaskStatus, sources: SiteSources): SiteIsAt | undefined {

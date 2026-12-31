@@ -4,7 +4,6 @@ import { namedBy } from '../works/workOrTask'
 import { questionNumberOfName } from '../events/questions'
 import { worksOf } from '../works/works'
 
-/** What can be waited for. */
 const WAIT_KINDS = ['gate', 'agent', 'answer', 'landed'] as const
 type WaitKind = (typeof WAIT_KINDS)[number]
 

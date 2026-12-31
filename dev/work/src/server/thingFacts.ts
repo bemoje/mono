@@ -8,6 +8,8 @@ import { isLeftOpen } from './siteParts'
 import { isOfKind } from './siteParts'
 import { isQuestion } from '../events/questions'
 import { openMatters } from '../events/openMatters'
+import { plainText } from './markdownHtml'
+import { plainTitle } from './markdownHtml'
 import { questionName } from '../events/questions'
 import { questionNumber } from '../events/questions'
 import { questionTextOf } from '../events/questions'
@@ -40,7 +42,7 @@ function itemThings({ events, works, tasks }: ShownWeek): Thing[] {
     return {
       kind: item.kind,
       name,
-      text: item.title,
+      text: plainTitle(item.title),
       note: outcome ?? (holdOf(events, item.handle) ? 'held' : 'open'),
       isOpen: !item.closed,
       work: name,
@@ -65,7 +67,7 @@ function questionThings({ events, works, tasks }: ShownWeek, laws: readonly Law[
         {
           kind: 'question',
           name,
-          text: questionTextOf(events, question),
+          text: plainText(questionTextOf(events, question)),
           note: settled ? settled.how : 'waiting',
           isOpen: !settled,
           ...(owner ? { work: shortNameOf(owner) } : {}),
@@ -86,7 +88,7 @@ function lawThings(laws: readonly Law[], open: readonly WrittenEvent[]): Thing[]
     return {
       kind: 'law',
       name,
-      text: law.law,
+      text: plainText(law.law),
       note: law.repealed ? 'repealed' : standing,
       isOpen: !law.repealed,
       address: `laws/${name}`,
@@ -104,7 +106,7 @@ function eventThings(events: readonly WrittenEvent[], open: readonly WrittenEven
     return {
       kind: 'event',
       name: event.type,
-      text,
+      text: plainText(text),
       note: isLeftOpen(event) ? settled : 'recorded',
       isOpen,
       ...(owner ? { work: shortNameOf(owner) } : {}),

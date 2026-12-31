@@ -5,6 +5,7 @@ import type { SiteWorkPage } from '../../../src/server/siteTypes'
 import { computed } from 'vue'
 import { hrefOf } from '../stores/placeState'
 import { shortSha } from '../utils/workNames'
+import { wordsOfHtml } from '../utils/paperHtml'
 
 // The opening of the spec, and everything of the work that has an address.
 const props = defineProps<{ work: SiteWorkPage }>()
@@ -63,7 +64,12 @@ const landsBy = computed(() => {
       <span v-if="work.ledTo.length">
         <b>Led to</b>
         <template v-for="led in work.ledTo" :key="led.name">
-          <a class="mono" :href="`#/${led.address ?? led.name}`" :title="led.title?.text">{{ led.name }}</a>
+          <a
+            class="mono"
+            :href="`#/${led.address ?? led.name}`"
+            :title="led.title && wordsOfHtml(led.title.html)"
+            >{{ led.name }}</a
+          >
           {{ ' ' }}
         </template>
       </span>
@@ -74,7 +80,7 @@ const landsBy = computed(() => {
           <a
             :class="['mono', { 'c-attn': !question.settled }]"
             :href="hrefOf('work', work.name, question.name)"
-            :title="question.question.text"
+            :title="wordsOfHtml(question.question.html)"
             >{{ question.name }}</a
           >
           {{ ' ' }}

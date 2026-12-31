@@ -31,6 +31,7 @@ function sizeText(bytes: number | undefined): string {
           :aria-current="paper.path === openPath"
           >{{ paper.name }}</a
         >
+        {{ ' ' }}
         <span class="meta">{{ paper.unreadable ?? sizeText(paper.bytes) }}</span>
       </p>
       <p v-if="!papers.length" class="meta">No paper.</p>

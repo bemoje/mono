@@ -181,9 +181,10 @@ useKeys(
     </div>
     <p v-if="startedAs?.length" class="meta">
       Started as
-      <a v-for="work in startedAs" :key="work.name" class="mono link" :href="hrefOf('work', work.name)">{{
-        work.name
-      }}</a>
+      <template v-for="work in startedAs" :key="work.name">
+        <a class="mono link" :href="hrefOf('work', work.name)">{{ work.name }}</a>
+        {{ ' ' }}
+      </template>
     </p>
     <p v-else-if="startAskedAt" class="meta">
       Asked {{ timeText(nowMs, startAskedAt) }} to start it as a work: Claude hears of it with your next chat

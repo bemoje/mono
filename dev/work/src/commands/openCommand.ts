@@ -51,9 +51,9 @@ type Opening = {
 const USAGE = 'a work is opened by --spec <file>, or by --title, --text and --model together'
 
 /**
- * Opens a work, from its spec or by its text, noting what it came from when that is said: takes its number, makes its worktree on a branch of its own from the
- * local dev, installs there, then records the opening and inside the same write lock puts the spec into the directory
- * of the work. What fails takes back all that came before it but the number.
+ * Opens a work, from its spec or by its text, noting what it came from when that is said: takes its number, makes its
+ * worktree on a branch of its own from the local dev, installs there, then records the opening and inside the same
+ * write lock puts the spec into the directory of the work. What fails takes back all that came before it but the number.
  *
  * @throws When the options are of neither form or of both, what they give is no definition with a title, the worktree
  *   cannot be made, what it came from is nothing known, or the spec cannot be put in its place: no work is opened then.

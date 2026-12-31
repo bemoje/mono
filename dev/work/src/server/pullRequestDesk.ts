@@ -7,7 +7,8 @@ import { wordsOfFailure } from '../git/runFailure'
 
 const ASK_AGAIN_AFTER_MS = minutesToMs(1)
 const ASK_TIMEOUT_MS = secondsToMs(30)
-const NUMBER_IN_URL_PATTERN = /\/pull\/(\d+)/
+// Its address is a link of the page: nothing but the web's
+const NUMBER_IN_URL_PATTERN = /^https:\/\/\S+\/pull\/(\d+)/
 
 /** Runs GitHub's gh with `args` in the directory `cwd` and resolves to what it printed. Rejects when it fails. */
 export type AskGh = (args: readonly string[], cwd: string) => Promise<string>
@@ -24,8 +25,7 @@ export type PullRequestDesk = {
 
 type Known = { askedAt: number; pullRequest?: SitePullRequest }
 
-/** Runs gh in a child process of its own. */
-export const askGh: AskGh = async (args, cwd) => {
+const askGh: AskGh = async (args, cwd) => {
   const { stdout } = await runProgram('gh', args, { cwd, timeout: ASK_TIMEOUT_MS })
   return String(stdout)
 }

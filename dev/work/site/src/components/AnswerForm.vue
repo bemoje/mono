@@ -19,6 +19,7 @@ import { useCopy } from '../composables/useCopy'
 import { useDraftText } from '../composables/useDraftText'
 import { useKeys } from '../composables/useKeys'
 import { useTemplateRef } from 'vue'
+import { wordsOfHtml } from '../utils/paperHtml'
 
 // A click chooses, and only the button Answer or Ctrl Enter sends. The choice
 // and the words are a draft of the thing, kept until the answer is written. A
@@ -48,10 +49,13 @@ const offered = computed(() => {
   return props.isAction ? [] : props.options
 })
 
+// Kept by its word: a question said anew may have its options in another order,
+// and what was chosen is then still that one, or none
 const chosenIndex = computed(() => {
   const kept = drafts[choiceDraftKey(props.name)]
-  const index = kept === undefined ? -1 : Number(kept)
-  return Number.isInteger(index) && index >= 0 && index < offered.value.length ? index : -1
+  return offered.value.findIndex((option) => {
+    return option.say === kept
+  })
 })
 
 const chosen = computed(() => {
@@ -105,7 +109,14 @@ function toggleOption(index: number): void {
   if (index === chosenIndex.value) {
     delete drafts[choiceDraftKey(props.name)]
   } else {
-    drafts[choiceDraftKey(props.name)] = String(index)
+    chooseOption(index)
+  }
+}
+
+function chooseOption(index: number): void {
+  const option = offered.value[index]
+  if (option) {
+    drafts[choiceDraftKey(props.name)] = option.say
   }
 }
 
@@ -138,7 +149,7 @@ useKeys(
         return false
       }
       if (!isFrozen.value) {
-        drafts[choiceDraftKey(props.name)] = String(index)
+        chooseOption(index)
       }
       return true
     },
@@ -178,7 +189,7 @@ useKeys(
         :key="index"
         :class="['btn', 'choice', { sel: index === chosenIndex, pick: option.isPick }]"
         type="button"
-        :title="option.means.text"
+        :title="wordsOfHtml(option.means.html)"
         :aria-pressed="index === chosenIndex"
         :disabled="isFrozen"
         @click="toggleOption(index)">

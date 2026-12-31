@@ -141,7 +141,7 @@ The status shows, in this order:
 1. **Backlog**, the oldest first: queued items, specs with no work opened, held works with no commit of theirs.
 2. **In progress**: open, not held and not waiting on the owner; a blocked one is marked. A queued item that is started and not yet tied is here.
 3. **Paused**, the oldest first: held, with a commit of theirs.
-4. **Waiting on you** (in the status, on the owner): an open question of theirs, or an owner review.
+4. **Waiting on the owner**: an open question of theirs, or an owner review.
 5. **Done**: closed in the last week; a count in the status.
 
 ### Landing
@@ -190,7 +190,7 @@ Set in [`.claude/settings.json`](/.claude/settings.json). None fails the session
 
 The front page:
 
-- **Waiting for you**: each open question, answered in place. A click chooses an option, the recommended first, and Answer sends it with what is typed beside it. An action shows its steps and Done.
+- **Waiting for you**: each open question, answered in place. A click chooses an option, the recommended first, and Answer sends it with what is typed beside it. An action shows its steps and Done, which is Answer once words are typed: they are sent in place of `done`.
 - **Work items**: a row a work or task: what it is at, its agents and files, its branch or pull request, when it last changed. Running first, then up next (held, queued, specs not opened), then what was done today, of which five show at first. A click opens its page; a queued item opens in place, with what starts it.
 - **Agents**: a row a running agent, with the dot and age of its step, what it waits for and its gate. A click goes to its subtask.
 - **Other things**: what is not pushed, the gates of the main checkout with the end of their logs, what is left open (done, drop it, start as a work), the notes and decisions of no work, and laws proposed, doubted or broken. Record records on no work.
@@ -213,11 +213,11 @@ A stored report is stale when the tree is no longer the one it was made of, and 
 
 The server is that of the checkout it runs from: its tree, its reports and its devkit.
 
-`/api/front`, `/api/work` and `/api/find` are answered in a thread of their own (unless the server is given another git than the real one, as a thread takes no function), so the server answers others meanwhile, with git read while it goes on and the worktrees side by side. What the thread keeps from one answer to the next is made again when what it was made of has changed ([`keptReads.ts`](src/server/keptReads.ts)): the status but for the agents, at an event, a moved branch, a paper or the law book; the files of a worktree, at its head, its index, dev, or anything under it, which the thread watches on Windows and macOS (elsewhere they are read each time). The first read of a worktree may be done twice, as Windows reports the access times it touches as a change.
+`/api/front`, `/api/work` and `/api/find` are answered in a thread of their own (unless the server is given another git than the real one, as a thread takes no function), so the server answers others meanwhile, with git read while it goes on and the worktrees side by side. A thread that ends, or gives no answer in 30 seconds, refuses what waits for it, and the next request starts another. What the thread keeps from one answer to the next is made again when what it was made of has changed ([`keptReads.ts`](src/server/keptReads.ts)), and after ten minutes in any case, as git also goes by files that are not looked at (the owner's own ignore file): the status but for the agents, at an event, a moved branch, a paper or the law book; the files of a worktree, at its head, its index, dev, or anything under it but what is installed, cached or built, which the thread watches on Windows and macOS (elsewhere they are read each time). The first read of a worktree in an hour may be done twice, as Windows reports the access times it touches as a change.
 
 ### Security
 
-The HTML of a text is Markdown with raw HTML off, in which only a link to the web is a link and no image is fetched; the page cuts it down again before it shows it. `/api/shell`, `/api/front`, `/api/work?name=`, `/api/laws`, `/api/things` and `/api/gate?run=` answer as [`siteTypes.ts`](src/server/siteTypes.ts) has it. What it records goes into Claude's context, so it listens on `127.0.0.1` only, checks the `Host` and `Origin` of a request and the run's token, lets the page load nothing but its own, serves only what the repository and git allow (never `.env`, `.git` or another work's or task's directory), and checks every write by its type. A report's name is one of the known ones, an asked report's input goes to devkit as arguments after `--` with no shell (a file only inside the repo, a tag query only if it can be read), and what a report holds is shown as text.
+The HTML of a text is Markdown with raw HTML off, in which only a link to the web is a link and no image is fetched; the page cuts it down again before it shows it. A tooltip and a row of Search show its words with no marks. `/api/shell`, `/api/front`, `/api/work?name=`, `/api/laws`, `/api/things` and `/api/gate?run=` answer as [`siteTypes.ts`](src/server/siteTypes.ts) has it. What it records goes into Claude's context, so it listens on `127.0.0.1` only, checks the `Host` and `Origin` of a request and the run's token, lets the page load nothing but its own, serves only what the repository and git allow (never `.env`, `.git` or another work's or task's directory), and checks every write by its type. A report's name is one of the known ones, an asked report's input goes to devkit as arguments after `--` with no shell (a file only inside the repo, a tag query only if it can be read), and what a report holds is shown as text.
 
 ## Tests
 

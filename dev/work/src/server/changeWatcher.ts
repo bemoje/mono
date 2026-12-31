@@ -17,6 +17,7 @@ import { isProcessAlive } from '../gates/processAlive'
 import { paperPathsOf } from '../works/papers'
 import { located } from '../works/workDirectories'
 import { fingerprint } from './stamps'
+import { localDayOf } from '../events/localDayOf'
 import { tasksOf } from '../tasks/tasks'
 import { waitingSpecPaths } from '../works/waitingSpecs'
 import { worksOf } from '../works/works'
@@ -52,7 +53,7 @@ export type ListenForChanges = (onChange: () => void) => () => void
  * each listener of every change. A change is one of what the site shows: the
  * database of the work, the law book, a commit, also on the branch of an open work, a push or a fetch of dev, a paper
  * of a work or a task it shows, a spec that waits for its work, the gates running, so a gate whose process died is one
- * too, or which agents run and the dot of each step, which time alone turns; and whatever makes `otherMark` give another
+ * too, or which agents run, the dot of each step and the day, which time alone turns; and whatever makes `otherMark` give another
  * text.
  *
  * Nothing tells a process that another wrote the database, so the files are
@@ -106,6 +107,7 @@ function watchForChanges(
       papers: fingerprint(mainCheckout, [...paperPathsOfShown(mainCheckout, shown), ...branchLogsOfOpen(shown)]),
       gates: runningSeqs(unended, isAlive),
       agents: turnsOf(agents, activity, Date.now()),
+      day: localDayOf(new Date()),
       other: otherMark(),
     }
   }
@@ -121,6 +123,7 @@ function watchForChanges(
       seen.papers !== lastSeen.papers ||
       seen.gates !== lastSeen.gates ||
       seen.agents !== lastSeen.agents ||
+      seen.day !== lastSeen.day ||
       seen.other !== lastSeen.other
     if (isChanged) {
       lastSeen = seen

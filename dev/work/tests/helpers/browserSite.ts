@@ -73,7 +73,7 @@ export type BrowserSite = {
   readonly page: Page
   /** The errors of the page's console and code, and its requests that failed. */
   readonly faults: readonly string[]
-  /** Goes to a place by its address: `#/inbox`. */
+  /** Goes to a place by its address: `#/w-1`. */
   readonly open: (address: string) => Promise<void>
 }
 

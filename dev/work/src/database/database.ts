@@ -117,8 +117,8 @@ export function withDatabase<T>(mainCheckout: string, work: (db: DatabaseSync) =
   }
 }
 
-// A table made before it got a column is not made anew by CREATE_TABLES. Asked
-// again under the write lock, as another may add it in between
+// A table that is there is not made anew when it lacks a column. Asked again
+// under the write lock, as another may add it in between
 function addMissingColumns(db: DatabaseSync): void {
   const hasTree = () => {
     return db

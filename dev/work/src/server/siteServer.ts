@@ -230,8 +230,9 @@ export async function startSiteServer(
   return {
     url: `http://${LOOPBACK}:${how.port}/`,
     stop: async () => {
-      await server.close()
+      // First, so that no request the server waits out waits for the thread
       await pages?.close()
+      await server.close()
     },
   }
 }

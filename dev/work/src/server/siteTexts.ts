@@ -8,7 +8,9 @@ import type { SitePaperText } from './siteTypes'
 import type { SiteText } from './siteTypes'
 import { readAgentMessages } from '../database/agentMessagesTable'
 import { referenceTargetsOf } from './referenceTargets'
+import { linesOutsideFences } from '../works/definitionLines'
 import { markdownHtml } from './markdownHtml'
+import { plainText } from './markdownHtml'
 import { commitsByHandle } from '../works/commits'
 import { commitsQuery } from '../works/commits'
 import type { ReadingHow } from './keptReads'
@@ -16,6 +18,7 @@ import { awaitedAnswerOf } from '../git/gitQuery'
 import { keptWorktreeFiles } from './keptReads'
 import { refsStamp } from './stamps'
 import { filesOfCommits } from '../works/commits'
+import { isShownFile } from '../works/workFiles'
 import { listedPapers } from './paperReading'
 import { paperHtml } from './markdownHtml'
 import path from 'node:path'
@@ -113,12 +116,38 @@ function ownerOfHit(of: {
 
 // The lines of a paper the phrase is in
 function hitsInPaper(paper: ListedPaper, text: string, phrase: string): SiteHit[] {
-  return text.split(/\r?\n/).flatMap((line, index) => {
-    const at = line.toLowerCase().indexOf(phrase)
-    return at === -1
-      ? []
-      : [{ path: paper.path, ...ownerOfHit(paper), line: { n: index + 1, text: cutAround(line, at) } }]
+  const lines = text.split(/\r?\n/)
+  // One more than is given says that there are more
+  const found = [...lines.entries()]
+    .filter(([, line]) => {
+      return line.toLowerCase().includes(phrase)
+    })
+    .slice(0, SEARCH_HITS_MAX + 1)
+  if (found.length === 0) {
+    return []
+  }
+  const marked = markdownLinesOf(paper, text)
+  return found.map(([index, line]) => {
+    const shown = marked.has(index) ? shownLineOf(line, phrase) : line
+    const at = shown.toLowerCase().indexOf(phrase)
+    return { path: paper.path, ...ownerOfHit(paper), line: { n: index + 1, text: cutAround(shown, at) } }
   })
+}
+
+// The indexes of the lines whose marks are Markdown's: those of code are not
+function markdownLinesOf(paper: ListedPaper, text: string): ReadonlySet<number> {
+  const isMarkdown = paper.path.toLowerCase().endsWith('.md')
+  return new Set(
+    (isMarkdown ? linesOutsideFences(text) : []).map(({ index }) => {
+      return index
+    })
+  )
+}
+
+// Without its marks, unless the phrase is in them
+function shownLineOf(line: string, phrase: string): string {
+  const plain = plainText(line.trim())
+  return plain.toLowerCase().includes(phrase) ? plain : line
 }
 
 // The files each work and task changed, each once with it: of an open work from
@@ -134,7 +163,8 @@ async function changedFilesOfWeek(mainCheckout: string, week: ShownWeek, how: Re
       const inWorktree = (await keptWorktreeFiles(mainCheckout, item, how))?.map((file) => {
         return file.path
       })
-      return (inWorktree ?? filesOfCommits(commits.get(item.handle) ?? [])).map((file) => {
+      const files = inWorktree ?? filesOfCommits(commits.get(item.handle) ?? []).filter(isShownFile)
+      return files.map((file) => {
         return { path: file, ...ownerOfHit(item) }
       })
     })

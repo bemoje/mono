@@ -1,4 +1,5 @@
 import type { ReadGit } from '../git/readGit'
+import { WORK_STEP_BOUNDS } from '@bemoje/devkit/src/repo/config/WORK_STEP_BOUNDS'
 import { shaOfRef } from './stamps'
 import type { RowPlacing } from '../status/workRowOrder'
 import type { SiteFront } from './siteTypes'
@@ -55,6 +56,7 @@ export async function frontFacts(mainCheckout: string, how: SiteHow): Promise<Si
       return row
     }),
     agents: frontAgents(rows, sources),
+    stepBounds: WORK_STEP_BOUNDS,
     notPushed,
     gates: sources.gates
       .filter(({ run }) => {

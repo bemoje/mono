@@ -143,9 +143,10 @@ watch(
               <span v-else>{{ row.state }}</span>
               <span v-if="row.waitsOn.length" class="c-attn">
                 waits on
-                <a v-for="name in row.waitsOn" :key="name" class="mono" :href="hrefOf('work', work.name, name)">{{
-                  name
-                }}</a>
+                <template v-for="name in row.waitsOn" :key="name">
+                  <a class="mono" :href="hrefOf('work', work.name, name)">{{ name }}</a>
+                  {{ ' ' }}
+                </template>
               </span>
             </td>
             <td class="keep mono commit">

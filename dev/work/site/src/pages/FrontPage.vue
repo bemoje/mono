@@ -35,7 +35,7 @@ useScrollToTarget(
         <WorkTable :works="front.works" :agents="front.agents" />
       </div>
       <div class="col-side">
-        <AgentRows :agents="front.agents" />
+        <AgentRows :agents="front.agents" :step-bounds="front.stepBounds" />
         <OtherThings :front="front" />
       </div>
     </div>

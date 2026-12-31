@@ -80,7 +80,6 @@ body {
   display: flex;
   flex-direction: column;
   height: 100dvh;
-  min-width: 1200px;
   overflow: hidden;
 }
 
@@ -111,11 +110,6 @@ body {
   font-weight: 600;
   color: var(--ink);
   background: var(--sunk);
-}
-
-.tab .n {
-  font-family: var(--mono);
-  font-size: 11.5px;
 }
 
 .body {
@@ -444,10 +438,6 @@ div.gh .kbd {
 
 .c-run {
   color: var(--run);
-}
-
-.c-quiet {
-  color: var(--quiet);
 }
 
 .c-done {
@@ -821,7 +811,7 @@ button.link {
   border-bottom: 0;
 }
 
-/* The Inbox: the chips stay on top while the rows scroll, the columns of a group have fixed widths */
+/* A list: the chips stay on top while the rows scroll, the columns have fixed widths */
 .tools {
   position: sticky;
   top: 0;
@@ -842,7 +832,7 @@ button.link {
 }
 
 .g col.k-age {
-  width: 64px;
+  width: 146px;
 }
 
 .g td.id {
@@ -904,21 +894,21 @@ button.link {
   white-space: pre-wrap;
 }
 
-/* Laws (Task 13): the table's columns, the parts of the law forms */
+/* Laws: the table's columns, as wide as what they hold, and the parts of the law forms */
 .g col.k-law {
-  width: 8%;
+  width: 74px;
 }
 
 .g col.k-severity {
-  width: 13%;
+  width: 136px;
 }
 
 .g col.k-open {
-  width: 14%;
+  width: 108px;
 }
 
 .g col.k-made {
-  width: 8%;
+  width: 104px;
 }
 
 .g td .pill + .pill {
@@ -1115,13 +1105,7 @@ button.link {
   border: 0;
 }
 
-/* Recording an event and opening a work (Task 14 of w-3) */
-.dlg.ask {
-  width: min(640px, calc(100vw - 48px));
-  margin-top: 96px;
-  margin-bottom: auto;
-}
-
+/* Recording an event */
 .kinds {
   display: flex;
   flex-wrap: wrap;
@@ -1192,7 +1176,7 @@ button.link {
 
 .pal-it {
   display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) auto;
+  grid-template-columns: 58px minmax(0, 1fr) auto;
   gap: 10px;
   align-items: center;
   height: 34px;
@@ -1233,7 +1217,7 @@ button.link {
   text-align: right;
 }
 
-/* The back bar over the pane: a narrow window's, and over a row or a form of a work or a task in any window */
+/* The back bar over the pane, of a narrow window */
 .nbar {
   position: sticky;
   top: 0;
@@ -1257,16 +1241,12 @@ button.link {
   padding-right: 8px;
 }
 
-/* A narrow window, below 900 px (Task 16 of w-3): the list, then the pane as a screen of its own */
+/* A narrow window, below 900 px: the list, then the pane as a screen of its own */
 .ntabs {
   display: none;
 }
 
 @media (max-width: 899.98px) {
-  .frame {
-    min-width: 0;
-  }
-
   .top {
     height: 48px;
   }
