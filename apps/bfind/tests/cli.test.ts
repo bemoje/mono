@@ -28,8 +28,11 @@ vi.mock('../src/actions/search/prompt/interactiveSearch', () => {
 const { cli } = await import('../src/cli')
 
 describe('bfind without a command', () => {
-  it('should search as bfind files does, which still works', async () => {
-    for (const words of [['+ts', '-f', 'src'], ['files', '+ts', '-f', 'src'], ['f', '+ts', '-f', 'src'], []]) {
+  it('should search as bfind search does, and as s, f and files', async () => {
+    const named = ['search', 's', 'files', 'f'].map((command) => {
+      return [command, '+ts', '-f', 'src']
+    })
+    for (const words of [['+ts', '-f', 'src'], ...named, []]) {
       interactiveSearch.mockClear()
       await cli.parseArgv(words).execute()
       expect(interactiveSearch.mock.calls[0][1], words.join(' ')).toBe(words.length ? '-e ts -f src ' : '')
@@ -38,7 +41,7 @@ describe('bfind without a command', () => {
 
   it('should take -s with a name, also that of a subcommand, and search without it', async () => {
     expect(cli.parseArgv([]).errors).toBeUndefined()
-    expect(cli.parseArgv(['-s', 'index']).name).toBe('files')
+    expect(cli.parseArgv(['-s', 'index']).name).toBe('search')
     expect(cli.parseArgv(['-s', 'index']).opts).toMatchObject({ savePreset: 'index' })
     expect(cli.parseArgv(['-s']).errors).toEqual(['Option --save-preset requires a value'])
   })
@@ -58,22 +61,22 @@ describe('bfind without a command', () => {
     expect(commandOf('-D', 'presets')).toBe('presets')
     expect(commandOf('config', 'path')).toBe('path')
     // the value of an option of the search
-    expect(commandOf('-c', 'index')).toBe('files')
+    expect(commandOf('-c', 'index')).toBe('search')
   })
 
-  it('should list the options of the search and the subcommands in its help, and not files', () => {
+  it('should list the options of the search and the subcommands in its help, and not search', () => {
     const help = cli.renderHelp({ noColor: true })
     expect(help).toContain('Usage bfind [cmd] [opts] [presets...]')
     expect(help).toContain('--filepath [globs...]')
     expect(help).toMatch(/-s, --save-preset <name> +Save as a preset; no search\./)
     expect(help).toContain('bfind -f src index.ts')
     expect(help).toMatch(/i +\| index/)
-    expect(help).not.toContain('f | files')
-    expect(help).not.toContain('bfind files')
+    expect(help).not.toContain('s | search')
+    expect(help).not.toContain('bfind search')
   })
 })
 
-describe('bfind files', () => {
+describe('bfind search', () => {
   it('should show a help in the prompt whose every line fits in 80 columns', async () => {
     await cli.parseArgv(['f']).execute()
     const { help } = interactiveSearch.mock.calls[0][2]
