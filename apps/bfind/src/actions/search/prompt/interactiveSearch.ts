@@ -19,6 +19,7 @@ import { pathWithPlace } from '../content/places'
 import { readSearchHistory } from './searchHistory'
 import { runSearchActions } from './runSearchActions'
 import { saveToSearchHistory } from './searchHistory'
+import { scrollScreenIntoScrollback } from './scrollScreenIntoScrollback'
 import { splitWords } from '../../../util/splitWords'
 import { toError } from '@bemoje/fn/toError'
 import { unindexedNotice } from '../unindexedNotice'
@@ -150,6 +151,7 @@ export async function interactiveSearch(
     },
   })
 
+  scrollScreenIntoScrollback(process.stdout)
   const selected = await prompt.start().finally(() => {
     index.close()
     search.close()
