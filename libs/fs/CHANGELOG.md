@@ -1,5 +1,11 @@
 # @bemoje/fs
 
+## 5.0.1
+
+### Patch Changes
+
+- 5e85bfe: `resolveDirpathGlobs` tells `onUnresolvable` of a link that leads to nothing or into a loop with the newer glob too (15.0.20), which leaves such a link out by itself, so that nothing was told of it.
+
 ## 5.0.0
 
 ### Major Changes

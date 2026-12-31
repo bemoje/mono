@@ -1,5 +1,11 @@
 # @bemoje/open-repo
 
+## 0.1.2
+
+### Patch Changes
+
+- 5e85bfe: Rebuilt with the current versions of the libraries that are bundled into it.
+
 ## 0.1.1
 
 ### Patch Changes
