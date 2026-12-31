@@ -73,7 +73,7 @@ The scripts of the root [`package.json`](/package.json), beside the [gates](#gat
 - `yarn gateLog`: follow the log of the gate that runs now ([work](/dev/work#commands)).
 - `yarn startWorkApp`: open [the site of the work app](/dev/work#the-site).
 
-`bash scripts/gitCleanup.sh` ([`gitCleanup.sh`](/scripts/gitCleanup.sh)) says what would clean the git state of the repo without losing anything: tracking refs, worktree records, merged branches, `git gc`. `--apply` does it, and with `--now` unreachable objects go at once.
+`bash scripts/gitCleanup.sh` ([`gitCleanup.sh`](/scripts/gitCleanup.sh)) says what would clean the git state of the repo without losing anything: tracking refs, worktree records, merged branches, `git gc`. `--apply` does it, and with `--now` unreachable objects go at once. [/release](/.claude/commands/release.md) ends by running it with `--apply`.
 
 ### Gates
 
