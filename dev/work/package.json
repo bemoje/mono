@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@vitejs/plugin-vue": "^6.1.1",
+    "ansi-colors": "^4.1.3",
     "markdown-it": "^15.0.3",
     "vite": "^8.4.0",
     "vue": "^3.5.44"
@@ -22,6 +23,7 @@
     "@bemoje/fn": "workspace:^",
     "@bemoje/is": "workspace:^",
     "@bemoje/iter": "workspace:^",
+    "@bemoje/node": "workspace:^",
     "@bemoje/object": "workspace:^",
     "@bemoje/run": "workspace:^",
     "@bemoje/tags": "workspace:^",

@@ -171,7 +171,7 @@ export const KEY_ROWS = checkedKeyRows([
   },
   {
     scope: 'everywhere',
-    words: 'Watch gate log: the newest, live while open',
+    words: 'Watch gate log: of the gate that runs, live while open',
     keys: [{ chord: 'g g', action: 'watchGateLog' }],
   },
   { scope: 'everywhere', words: 'These keys', keys: [{ chord: '?', action: 'keys' }] },

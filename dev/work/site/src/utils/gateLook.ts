@@ -30,34 +30,24 @@ export function gateTitle(gates: SiteGates): string {
 
 /**
  * The lines under the dialog's heading, of the gates and not of the log it shows: one a gate running, with how long it
- * has; else the one that failed, and when. A run that started after the log shown was last written says it is not its.
+ * has; else the one that failed, and when.
  */
 export function gateLines(
   gates: SiteGates,
   /** Milliseconds since the epoch. */
-  now: number,
-  /** When the log shown was last written, in milliseconds since the epoch; none while none is shown. */
-  logWrittenAt?: number
+  now: number
 ): string[] {
   const failed = failedRun(gates)
   if (gates.running.length === 0) {
-    if (!failed?.endedAt) {
-      return []
-    }
-    const failedWhen = `${runName(failed)} failed on ${whereOf(failed)}, ${ago(now, failed.endedAt)}`
-    return [`Last run: ${failedWhen}${notItsLog(failed, logWrittenAt)}`]
+    return failed?.endedAt
+      ? [`Last run: ${runName(failed)} failed on ${whereOf(failed)}, ${ago(now, failed.endedAt)}`]
+      : []
   }
   return gates.running.map((run) => {
     const age = timeText(now, run.startedAt, 'age')
     const since = age === 'now' ? 'just started' : `since ${age}`
-    return `Running: ${runName(run)} on ${whereOf(run)}, ${since}${notItsLog(run, logWrittenAt)}`
+    return `Running: ${runName(run)} on ${whereOf(run)}, ${since}`
   })
-}
-
-// Says that the log shown is older than the run, so it is another run's.
-function notItsLog(run: SiteGateRun, logWrittenAt: number | undefined): string {
-  const isOlder = logWrittenAt !== undefined && logWrittenAt < Date.parse(run.startedAt)
-  return isOlder ? ". The log below is older: it is not this run's." : ''
 }
 
 function failedRun(gates: SiteGates): SiteGateRun | undefined {

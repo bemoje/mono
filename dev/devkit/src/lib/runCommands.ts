@@ -2,20 +2,21 @@ import { CheckFailedError } from './CheckFailedError'
 import type { Command } from '@bemoje/cli/Command'
 import { CommandLineError } from '@bemoje/cli/CommandLineError'
 import type { RunContext } from '@bemoje/cli/RunContext'
-import colors from 'ansi-colors'
+import type { StepReport } from './steps/StepReport'
 import { findCommand } from '@bemoje/cli/findCommand'
 import stringArgv from 'string-argv'
-import { withStartLine } from './withStartLine'
+import { terminalStepReport } from './steps/terminalStepReport'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyCommand = Command<any, any, any>
 
 /**
- * Runs the command lines in order, in this process, and stops at the first that fails. A line is a command of the
- * command line given, with its subcommand and arguments, split as a shell does: a quoted argument with a space is one
- * argument. Every line is parsed before the first runs, so a command that is unknown or a line that is wrong fails the
- * whole. Each step gives an `[OK]` line when done, the run a `[PASS]` line. A terminal also shows that a step has started.
- * When debugging, each step is run as if `--debug` were on its line, and it adds no start and done line of its own.
+ * Runs the command lines in order, in this process, and stops at the first that fails: one that throws or sets an exit
+ * code. A line is a command of the command line given, with its subcommand and arguments, split as a shell does: a
+ * quoted argument with a space is one argument. Every line is parsed before the first runs, so a command that is unknown
+ * or a line that is wrong fails the whole. The report says what the steps do, by default with an `[OK]` line each and a
+ * `[PASS]` line. When debugging, each step is run as if `--debug` were on its line, and it adds no start and done line of
+ * its own.
  *
  * @throws When a line names no command of the command line given.
  * @throws When a line is not valid for its command.
@@ -23,26 +24,23 @@ type AnyCommand = Command<any, any, any>
 export async function runCommands(
   cli: AnyCommand,
   lines: string[],
-  options: { logger: RunContext['logger']; isDebug?: boolean }
+  options: { logger: RunContext['logger']; isDebug?: boolean; report?: StepReport }
 ): Promise<void> {
-  const { logger, isDebug = false } = options
+  const { logger, isDebug = false, report = terminalStepReport(logger) } = options
   const startedTotal = performance.now()
   const flags = isDebug ? ['--debug'] : []
   const prepared = lines.map((line) => {
     return prepare(cli, line, flags)
   })
   for (const { line, command, parsed } of prepared) {
-    const started = performance.now()
-    await withStartLine(line, () => {
+    await report.step(line, () => {
       return executeWithoutParent(command, parsed)
     })
-    logger.log(line, colors.dim.green('[OK]'), ...took(started))
+    if (process.exitCode) {
+      return
+    }
   }
-  logger.log(colors.green('[PASS]'), ...took(startedTotal))
-}
-
-function took(since: number) {
-  return [colors.gray(((performance.now() - since) / 1000).toFixed(1)), colors.gray('s')]
+  report.passed(startedTotal)
 }
 
 // Finds the command of a line and parses the line, with the flags after the

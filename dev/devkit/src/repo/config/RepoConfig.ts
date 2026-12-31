@@ -23,6 +23,13 @@ export type RepoConfig<Tag extends string = string> = {
    * that a `patch:` resolution of the root package.json pins is held without an entry.
    */
   readonly holds: Readonly<Record<string, DependencyHold>>
+  /** How long a step of a gate may run before it is stopped and the gate fails. */
+  readonly stepLimits: {
+    /** For each step with no limit of its own. */
+    readonly minutes: number
+    /** By the step as the gate has it, without its flags: `'vitest prepublish'`. */
+    readonly minutesOfStep: Readonly<Record<string, number>>
+  }
   readonly tools: {
     readonly eslint: RepoToolFiles<NoInfer<Tag> | RepoProvidedTag>
     readonly prettier: RepoToolFiles<NoInfer<Tag> | RepoProvidedTag>

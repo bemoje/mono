@@ -59,6 +59,11 @@ export function isGateRunning(
   return run.endedAt === undefined && isYoung && isAlive(run.pid)
 }
 
+/** Whether a run ended with an exit code other than 0: not passed, and not stopped. */
+export function isFailedGate(run: GateRun): boolean {
+  return run.endedAt !== undefined && run.exitCode !== undefined && run.exitCode !== 0
+}
+
 /**
  * What the site shows of the runs at the given moment: those running, and the one that ended last when nothing
  * started since.

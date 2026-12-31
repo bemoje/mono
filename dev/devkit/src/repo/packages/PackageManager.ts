@@ -20,9 +20,10 @@ export interface PackageManager {
   readonly workspaceRange: string
   /**
    * Installs what the package.json files ask for. Frozen: from the lock file as it is, failing when the package.json
-   * files ask for something else.
+   * files ask for something else. Checking the cache: what it holds is fetched again and compared, where the package
+   * manager has a way to.
    */
-  install(options?: { frozen?: boolean }): ProgramCall
+  install(options?: { frozen?: boolean; checkCache?: boolean }): ProgramCall
   /** Empties its cache of downloaded packages. */
   clearCache(): ProgramCall
   /** Its own command (`add x`, `run test`), in one workspace, by its package name. */

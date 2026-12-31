@@ -56,7 +56,7 @@ const sections = computed(() => {
       count: String(paperRowsInView.value.length),
       keyAction: undefined,
       rows: paperRowsInView.value,
-      note: 'gate logs among them, newest first',
+      note: 'newest first',
       none: 'No paper yet.',
     },
   ]

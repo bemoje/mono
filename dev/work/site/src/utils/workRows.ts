@@ -296,17 +296,12 @@ export function paperRows(work: SiteWorkOrTask): WorkRow[] {
   })
 }
 
-const GATE_LOG_NAME_PATTERN = /^gate-.*\.log$/
-
 function paperKindOf(paper: SitePaper, work: SiteWorkOrTask): string {
   if (work.kind === 'work' && paper.path === work.design) {
     return 'design'
   }
   if (work.kind === 'work' && paper.path === work.plan) {
     return 'plan'
-  }
-  if (GATE_LOG_NAME_PATTERN.test(paper.name)) {
-    return 'gate log'
   }
   return paper.name === SPEC_FILE_NAME ? 'spec' : 'paper'
 }

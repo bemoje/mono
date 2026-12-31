@@ -21,9 +21,6 @@ import { withoutLongClosed } from '../events/eventRetention'
 
 const LOOK_EVERY_MS = 500
 
-// The name of a gate's log: `gate-<role>.log`
-const GATE_LOG_NAME_PATTERN = /^gate-.*\.log$/
-
 // The files whose change changes what the site shows: the database with its
 // write-ahead log, the laws, git's log of commits
 const WATCHED_FILES = [DATABASE_FILE, `${DATABASE_FILE}-wal`, LAW_BOOK_FILE, LAWS_TEXT_FILE, '.git/logs/HEAD']
@@ -159,18 +156,8 @@ function paperPathsOfShown(mainCheckout: string, shown: readonly WorkOrTask[]): 
 function fingerprint(mainCheckout: string, files: readonly string[]): string {
   return files
     .map((file) => {
-      if (isGateLog(file)) {
-        return file
-      }
       const stats = fs.statSync(path.join(mainCheckout, file), { throwIfNoEntry: false })
       return stats ? `${file}:${stats.mtimeMs}:${stats.size}` : `${file}:none`
     })
     .join('|')
-}
-
-// Whether a file is a gate's log, in a work's or a task's directory: written
-// many times a second while a gate runs, and not shown live, so only its
-// coming and going counts as a change
-function isGateLog(file: string): boolean {
-  return GATE_LOG_NAME_PATTERN.test(path.basename(file))
 }

@@ -186,6 +186,14 @@ const holds = {
   '@types/node': { below: '25', why: 'the repo runs Node 24 (engines)' },
 } as const satisfies RepoConfig['holds']
 
+// 6. How long a step of a gate may run
+
+const stepLimits = {
+  minutes: 10,
+  /** By the step as the gate has it, without its flags: `'vitest prepublish': 30`. */
+  minutesOfStep: {},
+} as const satisfies RepoConfig['stepLimits']
+
 export default {
   kinds,
   workspace,
@@ -196,6 +204,7 @@ export default {
   tags: tags satisfies RepoConfig<Tag>['tags'],
   tools,
   holds,
+  stepLimits,
 } as const
 
 function braceOf(names: readonly string[]): string {

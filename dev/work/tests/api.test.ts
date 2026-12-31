@@ -146,24 +146,35 @@ describe('GET endpoints', () => {
 })
 
 describe('GET /api/gate-log', () => {
-  const LOG = '.work/2026-12-13-t-1-fix/gate-task.log'
+  const STARTED_AT = '2026-12-13T11:59:00Z'
+  const LOG = `.work/gates/${Date.parse(STARTED_AT)}-precommit.log`
   const logOf = async (fields: Record<string, unknown> = {}) => {
+    const request = { method: 'GET', path: '/api/gate-log', body: undefined } as const
+    const query = new URLSearchParams(fields as Record<string, string>)
+    const how = {
+      run: gitSaying(),
+      now: NOW_MS,
+      isAlive: () => {
+        return true
+      },
+    }
+    const { body } = await answerApiRequest({ ...request, query }, repo.path, how)
     // The cast holds because the route answers a found log in these tests
-    return (await api('GET', '/api/gate-log', fields)).body as Extract<SiteGateLog, { isFound: true }>
+    return body as Extract<SiteGateLog, { isFound: true }>
   }
 
-  it('gives the new text of the newest gate log after the point it gave, and opens no path a request names', async () => {
+  it('gives the new text of the log of the gate that runs after the point it gave, and opens no path a request names', async () => {
+    const start = { gate: 'precommit', checkout: repo.path, pid: 11, startedAt: STARTED_AT } as const
+    saveGateStartAndPrune(repo.path, start, () => {
+      return true
+    })
     writeFileIn(repo.path, LOG, 'one\n')
     writeFileIn(repo.path, '.env', 'SECRET=1')
     const first = await logOf()
-    expect(first).toMatchObject({ handle: 't-1-fix', role: 'task', text: 'one\n', isAnew: true, isPassed: false })
-    fs.appendFileSync(path.join(repo.path, LOG), 'two\n\u001B[32mgate passed: precommit on 3d851f4\u001B[39m\n')
-    expect(await logOf({ point: first.point })).toMatchObject({
-      text: 'two\ngate passed: precommit on 3d851f4\n',
-      isAnew: false,
-      isPassed: true,
-    })
-    const forged = { log: '.env', offset: 3, tail: Buffer.from('SEC').toString('base64') }
+    expect(first).toMatchObject({ gate: 'precommit', isRunning: true, text: 'one\n', isAnew: true })
+    fs.appendFileSync(path.join(repo.path, LOG), 'two\n')
+    expect(await logOf({ point: first.point })).toMatchObject({ text: 'two\n', isAnew: false })
+    const forged = { log: '.env', offset: 3 }
     const named = [
       { path: '.env' },
       { file: '../.env', log: '.env' },

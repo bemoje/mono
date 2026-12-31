@@ -5,7 +5,7 @@ How work is done in this repo with Claude Code: works, typed events, the laws, a
 ```sh
 yarn work --help          # each command: yarn work <command> --help
 yarn work serve           # the site, http://127.0.0.1:5917 (--port for another)
-yarn work gate-log        # the newest gate log, followed live (also: yarn gateLog)
+yarn work gate-log        # the log of the gate that runs now, followed live (also: yarn gateLog)
 ```
 
 ## Concepts
@@ -18,7 +18,7 @@ Claude starts each session with no memory of the ones before, so what is going o
 - **Hold**: an open work that waits, until a date or what was said. No sub agent starts on it, and no session is told to go on with it, before it is started.
 - **Queued item**: a thing to do later that has no spec yet, with the words that start it. Once started it becomes a work, and closes with it.
 - **Group**: where a thing stands, [computed](#the-groups) as the stage is: backlog, in progress, paused, waiting on the owner, done.
-- **Paper**: a spec, design, plan, handoff, note or gate log, a file in the directory of a work.
+- **Paper**: a spec, design, plan, handoff or note, a file in the directory of a work. No gate log is one.
 - **Event**: a typed record, never changed once written. It outlives the session; the status and the site are made from the events.
 - **Status**: `.work/status.md`, printed when a session starts, and the site, where the owner reads, answers and records.
 - **Question**: a matter that is the owner's, recorded with a number `Q<n>`, so it waits, not lost, until the owner answers in the chat or on the site.
@@ -43,8 +43,9 @@ Names tie each commit, sub agent and paper to what it was for.
 - `start <item>` ends a hold; of a queued item it prints the start words, to act on, and marks it started. `start <queued item> --as <work>` ties it to the open one it became. `drop <queued item>` removes one that will not be done.
 - `find [word]` prints the open works, or those a word names. `file --name <name>` prints the path of a new paper in a work's directory.
 - `event <type>` records an event by hand, an option for each of its fields.
-- `gate <gate> [flags...]` is what `yarn precommit`, `yarn prepush` and `yarn prepublish` run: `scripts/<gate>.sh` with the flags, its output and exit code (128 and the signal's number for a signal). It records in `work.db` that the gate runs and how it ended; a run that cannot be recorded still runs. A run is running while not ended and its process alive, for at most 2 hours; Ctrl+C, a kill or a closed terminal makes it stopped, neither passed nor failed.
-- `gate-tree` prints the tree of the checkout, and `gate-passed <gate> <checked-tree>` ends a gate: both are run by the gate scripts of `scripts/`. `gate-passed` fails, naming the files, when the tree is no longer `checked-tree`; else it prints `gate passed: <gate> on tree <short sha>` once it has recorded the pass, so a passing run's log ends with it. `gate-log` prints the newest gate log and follows it until Ctrl+C; a newer one is followed when it starts. `views` writes the status file again, and prints how to ask an [owner review](#events) that is due. `serve` runs the site. `laws` writes `.claude/laws.md`. `backup-database` copies the database to `.work/work.backup.db`.
+- `gate <gate> [--debug]` is what `yarn precommit`, `yarn prepush` and `yarn prepublish` run: `scripts/<gate>.sh`, its stdin closed, with its exit code (128 and the signal's number when a signal stops the gate). On a terminal it prints everything live, in color; else, without `--debug`, one line a step as it ends and the lines of no step, and for a failed step its last 40 lines. It writes all of it, plain, to `.work/gates/<start in ms>-<gate>.log` of the main checkout; a run that passes or is stopped deletes its log, a failed one keeps it until the next run in the same checkout starts. A step past [its limit](/README.md#gates) is stopped with every process it started and fails the gate, `step <name> ran longer than <limit>`; so is the running step when Ctrl+C, a kill or a closed terminal stops the gate. It records in `work.db` that the gate runs and how it ended; a run that cannot be recorded or logged still runs. A run is running while not ended and its process alive, for at most 2 hours; a stopped one neither passed nor failed. Its work is the open work whose branch it runs on.
+- `gate-log [work]` follows the log of the gate that runs now, of that work or the newest of any, until the run ends or Ctrl+C. With none running it says so, and names the kept log of the last failed run of that work's worktree, or of any checkout.
+- `gate-tree` prints the tree of the checkout, `gate-rewrote <before-tree> <after-tree>` the files that differ between two, and `gate-passed <gate> <checked-tree>` ends a gate: all are run by the gate scripts of `scripts/`. `gate-passed` fails, naming the files, when the tree is no longer `checked-tree`; else it prints `gate passed: <gate> on tree <short sha>` once it has recorded the pass, which ends what a passing gate prints. `views` writes the status file again, and prints how to ask an [owner review](#events) that is due. `serve` runs the site. `laws` writes `.claude/laws.md`. `backup-database` copies the database to `.work/work.backup.db`.
 
 ## State
 
@@ -57,10 +58,11 @@ git clone https://github.com/bemoje/mono-work.git .work
 cp .work/work.backup.db .work/work.db
 ```
 
-- `.work/work.db`, SQLite: the events, never changed; the runs of the gates going on and the newest ended, which a gate's start clears.
+- `.work/work.db`, SQLite: the events, never changed; the runs of the gates going on, the newest ended and the failed ones whose log is kept, which a gate's start clears.
 - `.work/status.md`: what a session gets at its start, made from the events (`yarn work views`).
 - `.work/specs/`: specs not yet opened.
-- `.work/<date>-<handle>/`: the directory of a work, moved to `.work/.done/` when it closes. It holds its papers and the log of each gate run for it, `gate-<role>.log`.
+- `.work/gates/`: the logs of the gates going on and of failed ones, made when first needed and ignored by the repo of `.work/`.
+- `.work/<date>-<handle>/`: the directory of a work, moved to `.work/.done/` when it closes. It holds its papers.
 
 ## Events
 
@@ -116,7 +118,7 @@ The status and the lists of the site show, in this order:
 
 1. It refuses, saying why, while the work is held or has no definition, an agent of it or a gate in its worktree runs, a subtask that is not a gate is not done, its branch or worktree is gone, the worktree is not clean, is on another branch or has a rebase unfinished, the main checkout is not on `dev`, or the origin holds commits of `dev` that the local `dev` lacks.
 2. It rebases the branch on the local `dev`, unless that is in it already. A conflict stops it, the rebase left as it stands. A merge commit on the branch stops it too, as a rebase loses what that changed: `dev` is then merged in by hand.
-3. It runs `yarn prepush` in the worktree, unless the tree of the tip has a pass, and commits what that rewrote. This is the work's gate subtask. A failed gate stops it; its log is `gate-land.log` in the work's directory.
+3. It runs `yarn prepush` in the worktree, unless the tree of the tip has a pass, and commits what that rewrote. This is the work's gate subtask. A failed gate stops it, with what the gate printed, the path of its log among it.
 4. It fast-forwards the `dev` of the main checkout to the tip and installs there; it stops when `dev` got another commit since. An edit in the way stops it, naming the file, also one of a file git ignores, and `dev` and the files stay as they were.
 5. It pushes that tip to `dev`, never forced. A refused push stops it, saying what the origin holds.
 6. It removes the worktree and the branch, neither forced, and closes the work.
@@ -154,7 +156,7 @@ Set in [`.claude/settings.json`](/.claude/settings.json). None fails the session
 
 Hold (`Shift+H`) holds a work or a task at once. Start (`Shift+S`), on what is held or queued, only asks: the site starts no session. Both are told to Claude with the owner's next message, by the prompt hook, with what to do; an asking stays in the status and its attention until `yarn work start`.
 
-The top bar's button Watch gate log (`g g`), after the tabs, pulses while a gate runs, is red when none runs and the newest that ended failed, and names them in its title. It opens the newest gate log, live, under a heading with the work or task that runs it, its role, and the state of that log: `passed` (its last line is that `gate-passed` line) or when it was last written. A line under it is of the gates: which runs where and since when, or which failed, and that the log shown is not that run's when it is older than the run. The gates come in `/api/site`, and the change stream counts a gate starting, ending or its process dying. It asks `GET /api/gate-log?point=` every 250 ms only while it is open; the server finds the newest log itself, reads from the `point` its last answer gave, keeps nothing between requests, and opens no path a request names. The page keeps the last 400,000 characters.
+The top bar's button Watch gate log (`g g`), after the tabs, pulses while a gate runs, is red when none runs and the newest that ended failed, and names them in its title. It opens the log of the gate that runs now, the newest of several, live, under a heading with the work it runs for and the gate; with none running it says so, and shows the kept log of the newest failed run, if any. A line under the heading is of the gates: which runs where and since when, or which failed. The gates come in `/api/site`, and the change stream counts a gate starting, ending or its process dying. It asks `GET /api/gate-log?point=` every 250 ms only while it is open; the server finds the run in `work.db`, reads its log from the `point` its last answer gave, keeps nothing between requests, and opens no path a request names. The page keeps the last 400,000 characters.
 
 ### Reports
 

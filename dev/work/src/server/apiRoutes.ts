@@ -12,6 +12,7 @@ import { CLOSE_OUTCOMES } from '../events/writtenEvent'
 import type { CloseOutcome } from '../events/writtenEvent'
 import { agentTextsAndHtml } from './siteTexts'
 import { gateLogAfter } from './gateLogReading'
+import { isProcessAlive } from '../gates/processAlive'
 import { holdWorkOrTask } from '../commands/holdCommands'
 import { ownerField } from '../commands/holdCommands'
 import { requireHeld } from '../commands/holdCommands'
@@ -483,7 +484,9 @@ const ROUTES: Readonly<Record<string, Route>> = {
     return searchPapersAndChangedFiles(context.mainCheckout, requiredText(query, 'q'), context)
   },
   'GET /api/gate-log': (query, context) => {
-    return gateLogAfter(context.mainCheckout, typeof query.point === 'string' ? query.point : undefined)
+    const point = typeof query.point === 'string' ? query.point : undefined
+    const at = { now: context.now, isAlive: context.isAlive ?? isProcessAlive }
+    return gateLogAfter(context.mainCheckout, point, at)
   },
   'GET /api/reports': (_query, context) => {
     return { reports: reportDeskIn(context).list() }

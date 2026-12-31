@@ -21,7 +21,6 @@ import { deleteBranch } from '../git/worktrees'
 import { deleteOriginBranch } from '../git/originBranch'
 import { fastForward } from '../git/fastForward'
 import { fetchOrigin } from '../git/originBranch'
-import fs from 'node:fs'
 import { gatherStatus } from '../status/gatherStatus'
 import { hasBranch } from '../git/branches'
 import { hasOwnerReview } from '../works/landing'
@@ -45,7 +44,6 @@ import { readPullRequest } from '../git/pullRequest'
 import { readUnendedGateRuns } from '../database/gateRunsTable'
 import { removeWorktreeAndLeftovers } from './worktreeRemoval'
 import { requireOneOpenWork } from '../works/works'
-import { resolveWritable } from '@bemoje/devkit/src/repo/files/resolveWritable'
 import { runGh } from '../git/pullRequest'
 import { runYarn } from '../runYarn'
 import { treeOf } from '../git/branches'
@@ -68,8 +66,6 @@ type Landing = {
 }
 
 const GATE = 'prepush'
-const GATE_LOG_NAME = 'gate-land.log'
-const GATE_LOG_LINES_SHOWN = 40
 const DEV_MOVED = 'dev has got other commits since, which no gate has seen with it'
 
 /**
@@ -299,15 +295,12 @@ function isTipGated({ context, work, worktree, how }: Landing): boolean {
 }
 
 async function runGateOrStop(landing: Landing): Promise<void> {
-  const { context, work, worktree, how } = landing
-  fs.mkdirSync(resolveWritable(context.mainCheckout, work.directory), { recursive: true })
-  const log = resolveWritable(context.mainCheckout, `${work.directory}/${GATE_LOG_NAME}`)
-  how.say(`yarn ${GATE}, its log: ${log}`)
-  const { exitCode, output } = await how.runYarn([GATE, '--no-color'], worktree, log)
+  const { worktree, how } = landing
+  how.say(`yarn ${GATE}`)
+  const { exitCode, output } = await how.runYarn([GATE], worktree)
   if (exitCode !== 0) {
-    const last = output.trimEnd().split(/\r?\n/).slice(-GATE_LOG_LINES_SHOWN).join('\n')
     const next = 'A sub agent mends it and commits that, with what the gate rewrote in the worktree'
-    throw stopToRepeat(landing, `yarn ${GATE} failed. ${next}. The end of ${log}:\n${last}`)
+    throw stopToRepeat(landing, `yarn ${GATE} failed. ${next}. It printed:\n${output.trimEnd()}`)
   }
 }
 

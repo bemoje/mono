@@ -59,7 +59,7 @@ export async function searchPapersAndFiles(words: string, signal: AbortSignal): 
   return jsonOrThrow<SiteFound>(await timedRequest(`/api/find?q=${encodeURIComponent(words)}`, { signal }))
 }
 
-/** The newest gate log from where the last answer got to: `GET /api/gate-log`; the first time from its start. */
+/** The log of the gate that runs, or of the newest failed one, from where the last answer got to: `GET /api/gate-log`; the first time from its start. */
 export async function fetchGateLog(point: string | undefined, signal: AbortSignal): Promise<SiteGateLog> {
   const query = point === undefined ? '' : `?point=${encodeURIComponent(point)}`
   return jsonOrThrow<SiteGateLog>(await timedRequest(`/api/gate-log${query}`, { signal }))

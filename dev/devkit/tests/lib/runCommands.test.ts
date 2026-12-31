@@ -131,4 +131,7 @@ describe(runCommands.name, () => {
     expect(written).toEqual([expect.stringContaining('[STARTED]'), '\n', 'partial', '\n'])
     expect([process.stdout.write, process.stderr.write]).toEqual(writes)
   })
+
+  it.todo('should mark each step with its limit for a gate, in place of its OK line')
+  it.todo('should stop at a step that sets an exit code, as at one that throws')
 })

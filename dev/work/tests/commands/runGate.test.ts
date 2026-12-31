@@ -13,7 +13,7 @@ import { useTempRepo } from '../helpers/tempRepo'
 import { vi } from 'vitest'
 
 const NOW = Date.parse('2026-12-20T12:00:00Z')
-const FLAGS = ['--no-color', '-q']
+const FLAGS = ['--debug']
 
 const repo = useTempRepo()
 
@@ -60,6 +60,7 @@ function howWith(overrides: Partial<GateHow> = {}) {
       return NOW
     },
     warn: vi.fn(),
+    screen: { isTerminal: false, write: vi.fn() },
     ...overrides,
   }
   return {
@@ -90,7 +91,8 @@ describe(runGate.name, () => {
       expect(how.start).toHaveBeenCalledExactlyOnceWith(
         path.join(checkout, 'scripts', 'prepush.sh'),
         FLAGS,
-        checkout
+        checkout,
+        expect.anything()
       )
     })
 
@@ -172,7 +174,7 @@ describe(runGate.name, () => {
       }
     })
 
-    it('should send SIGTERM and SIGHUP on to the script, and not SIGINT, which the script got from the terminal', async () => {
+    it('should stop the script at SIGINT, SIGTERM and SIGHUP, and give 128 and the number of the first', async () => {
       const script = pendingScript()
       const gate = howWith({
         start: () => {
@@ -181,12 +183,11 @@ describe(runGate.name, () => {
       })
       const done = runGate('precommit', FLAGS, gate.how)
       gate.signal('SIGINT')
-      expect(script.stop).not.toHaveBeenCalled()
       gate.signal('SIGTERM')
       gate.signal('SIGHUP')
-      expect(script.stop.mock.calls).toEqual([['SIGTERM'], ['SIGHUP']])
-      script.end({ signal: 'SIGTERM' })
-      await done
+      expect(script.stop).toHaveBeenCalledTimes(3)
+      script.end({ signal: 'SIGKILL' })
+      expect(await done).toBe(130)
       expect(gate.stopListening).toHaveBeenCalledOnce()
     })
 
@@ -227,7 +228,8 @@ describe(runGate.name, () => {
         ...endingWith({ exitCode: 4 }),
       })
       expect(await runGate('precommit', FLAGS, how)).toBe(4)
-      expect(how.start).toHaveBeenCalledExactlyOnceWith(path.join(cwd, 'scripts', 'precommit.sh'), FLAGS, cwd)
+      const script = path.join(cwd, 'scripts', 'precommit.sh')
+      expect(how.start).toHaveBeenCalledExactlyOnceWith(script, FLAGS, cwd, expect.anything())
       expect(fs.readdirSync(cwd)).toEqual([])
     })
 
@@ -238,5 +240,21 @@ describe(runGate.name, () => {
       expect(how.start).toHaveBeenCalledOnce()
       expect(how.warn).toHaveBeenCalledWith(expect.stringContaining('not recorded'))
     })
+  })
+
+  describe('the log', () => {
+    it.todo(
+      'should write everything the script prints to .work/gates/<start in ms>-<gate>.log of the main checkout'
+    )
+    it.todo('should write it plain, without color codes')
+    it.todo('should delete the log of a run that passed')
+    it.todo('should delete the log of a run that a signal stopped')
+    it.todo('should keep the log of a run that failed, until the next run in the same checkout starts')
+    it.todo('should delete the log of a run that died at the next start of any gate')
+    it.todo('should still run a gate whose log cannot be written')
+  })
+
+  describe('the step limit', () => {
+    it.todo('should stop a step past its limit with its children, and fail the gate with the line that says so')
   })
 })

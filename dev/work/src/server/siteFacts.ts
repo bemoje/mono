@@ -1,3 +1,4 @@
+import type { Gate } from '../events/writtenEvent'
 import type { AgentStatus } from '../agents/agentStatus'
 import type { AttentionItem } from '../status/attention'
 import type { Paper } from '../works/papers'
@@ -162,8 +163,9 @@ export type SiteHit = {
 export type SiteFound = { readonly hits: readonly SiteHit[]; readonly more: boolean }
 
 /**
- * `GET /api/gate-log?point=`: the newest gate log from the point the last answer gave; none the first time. Its text
- * goes after what the page has, or replaces it when the answer says it is anew.
+ * `GET /api/gate-log?point=`: the log of the gate that runs now, or else of the newest failed one, from the point the
+ * last answer gave; none the first time. Its text goes after what the page has, or replaces it when the answer says it is
+ * anew.
  */
 export type SiteGateLog =
   | { readonly isFound: false }
@@ -171,14 +173,11 @@ export type SiteGateLog =
       readonly isFound: true
       /** Where the log is, from the main checkout. */
       readonly path: string
-      /** The handle of the work or task whose directory holds it, when the directory is named by one. */
+      readonly gate: Gate
+      /** Whether the run goes on: else it failed, and no gate runs. */
+      readonly isRunning: boolean
+      /** The handle of the open work whose branch it runs on. */
       readonly handle?: string
-      /** What ran the gate: `'task'`, `'lead'`, `'subtask-2'`. */
-      readonly role: string
-      /** When it was last written, in milliseconds since the epoch. */
-      readonly modifiedAt: number
-      /** Whether its last line is the pass of a gate: its last check done. */
-      readonly isPassed: boolean
       readonly text: string
       readonly isAnew: boolean
       /** What the next request gives back. */

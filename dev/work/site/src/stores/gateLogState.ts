@@ -11,8 +11,6 @@ const TEXT_KEPT_MAX = 400_000
 
 /** The last answer; none before the first. */
 export const gateLog = shallowRef<SiteGateLog>()
-/** When the last answer came, in milliseconds since the epoch: how old the log is is counted from it. */
-export const answeredAt = ref(0)
 /** The text of the log as far as it was read. */
 export const gateLogText = ref('')
 /** Why the last request failed; empty when it did not. */
@@ -27,7 +25,7 @@ function lastLines(text: string): string {
 }
 
 /**
- * Follows the newest gate log until the returned function is called: it asks for what is new after the point it
+ * Follows the gate log the server shows until the returned function is called: it asks for what is new after the point it
  * has, a while after each answer. Of a long log it keeps the end, from a whole line, and drops the front as it
  * grows.
  */
@@ -43,7 +41,6 @@ export function followGateLog(): () => void {
     try {
       const answer = await fetchGateLog(point, stopping.signal)
       gateLog.value = answer
-      answeredAt.value = Date.now()
       gateLogFailure.value = ''
       point = answer.isFound ? answer.point : undefined
       gateLogText.value = answer.isFound ? lastLines((answer.isAnew ? '' : gateLogText.value) + answer.text) : ''

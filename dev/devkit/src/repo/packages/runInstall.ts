@@ -17,7 +17,7 @@ export async function runInstall<OptionsType extends RunInstallOptions>(
   options?: OptionsType
 ): Promise<RunResult<OptionsType>>
 export async function runInstall(options: RunInstallOptions = {}): Promise<unknown> {
-  const { frozen, ...runOptions } = options
-  const { packageManager, args } = getPackageManager(pathOfCwdOption(options.cwd)).install({ frozen })
+  const { frozen, checkCache, ...runOptions } = options
+  const { packageManager, args } = getPackageManager(pathOfCwdOption(options.cwd)).install({ frozen, checkCache })
   return await RUN_FUNCTION_OF_PACKAGE_MANAGER[packageManager](args, runOptions)
 }

@@ -10,7 +10,6 @@ import { findWindowsWordForDirectory } from '../lib/cleanup/findWindowsWordForDi
 import { getUntestedTypes } from '../lib/cleanup/getUntestedTypes'
 import { readRepoTexts } from '../lib/cleanup/readRepoTexts'
 import { removeLeftoverWorktreeDirectories } from '../lib/cleanup/removeLeftoverWorktreeDirectories'
-import { removeStaleGateLogs } from '../lib/cleanup/removeStaleGateLogs'
 import { replaceEmDashesInRepoFiles } from '../lib/cleanup/replaceEmDashesInRepoFiles'
 import { writeLibIndexFiles } from '../lib/cleanup/writeLibIndexFiles'
 
@@ -22,7 +21,7 @@ const TYPES_LIB = `${repo.kinds.lib}/types`
 
 /**
  * Runs repo cleanup and quick fixes, in this order: deletes the empty files of the workspaces, removes the directories that
- * removed worktrees left behind, removes the old gate logs of closed works and tasks, replaces the em dash with a
+ * removed worktrees left behind, replaces the em dash with a
  * hyphen in the files of the repo, and writes the index files of the libs, so that an index never exports a file that
  * was deleted before it. It names each file it changes.
  *
@@ -33,15 +32,13 @@ export async function cleanupAction({ logger }: RunContextOf<DevkitCommands['cle
   await deleteEmptyWorkspaceFiles((file) => {
     logger.log(file, '(deleted)')
   })
-  const logRemoval = ({ path, error }: Removal) => {
+  await removeLeftoverWorktreeDirectories(({ path, error }: Removal) => {
     if (error === undefined) {
       logger.log(path, '(deleted)')
     } else {
       logger.log(path, '(not deleted)', error)
     }
-  }
-  await removeLeftoverWorktreeDirectories(logRemoval)
-  await removeStaleGateLogs(logRemoval)
+  })
   const files = await readRepoTexts()
   await replaceEmDashesInRepoFiles({
     files,

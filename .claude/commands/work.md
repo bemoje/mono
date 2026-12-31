@@ -26,7 +26,7 @@ A work is one thing to be done, with a spec, subtasks and a worktree of its own 
    - `gate`: `land` runs it. Only when a subtask follows it, you run it yourself in the worktree.
    - `browser-check`: a sub agent opens the site and tries things by hand, all as one check. No other subtask does so; a browser test is run as every test.
    - A subtask that commits nothing: `yarn work event subtask-done --work <h> --subtask N --why "..."`.
-6. **Gate**, in the worktree, logged to the work's directory in the main checkout: `(cd <worktree> && set -o pipefail; yarn precommit --no-color 2>&1 | tee <main checkout>/.work/<directory>/gate-<role>.log | tail -15)`; `yarn prepush` for the gate subtask. The role is `lead`, `subtask-N`, `rebase`, `merge` or `fix`.
+6. **Gate**, in the worktree: `(cd <worktree> && yarn precommit)`; `yarn prepush` for the gate subtask. Run it plain: it writes its own log, and on a failure prints the last lines of the failed step and the path of that log.
 7. **Land**: `yarn work land <h>`, from the main checkout, in the background, as its gate may outlast a shell call. It rebases the branch on `dev`, passes `yarn prepush` (and commits what that rewrote), fast-forwards `dev`, pushes it, removes the worktree and the branch and closes the work, nothing forced. It stops saying why; settle that and run it again, which goes on.
    - A rebase in conflict: a sub agent with the brief `Work: <h>.rebase` resolves it in the worktree by what both sides mean, never taking one side blindly, `git add`s each file and ends it with `git -c core.editor=true rebase --continue`.
    - Merge commits on the branch: a sub agent with the brief `Work: <h>.merge` runs `git merge refs/heads/dev` in the worktree and resolves it the same way.

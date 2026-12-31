@@ -19,8 +19,9 @@ const yarn: PackageManager = {
   name: 'yarn',
   lockfile: PACKAGE_MANAGER_LOCKFILES.yarn,
   workspaceRange: 'workspace:^',
-  install: ({ frozen } = {}) => {
-    return callOf('yarn', ['install', ...(frozen ? ['--immutable'] : [])])
+  install: ({ frozen, checkCache } = {}) => {
+    const flags = [...(frozen ? ['--immutable'] : []), ...(checkCache ? ['--check-cache'] : [])]
+    return callOf('yarn', ['install', ...flags])
   },
   clearCache: () => {
     return callOf('yarn', ['cache', 'clean'])

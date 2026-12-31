@@ -3,8 +3,11 @@ import type { Gate } from '../events/writtenEvent'
 import type { GateRun } from '../gates/gateRuns'
 import type { IsAlive } from '../gates/gateRuns'
 import { databaseExists } from './database'
+import fs from 'node:fs'
 import { inWriteTransaction } from './database'
+import { isFailedGate } from '../gates/gateRuns'
 import { isGateRunning } from '../gates/gateRuns'
+import { isSamePath } from '../isSamePath'
 import { withDatabase } from './database'
 
 /** A run as it starts. */
@@ -12,18 +15,25 @@ export type GateStart = Omit<GateRun, 'seq' | 'endedAt' | 'exitCode'>
 
 /**
  * Saves the start of a run and gives its number, in one transaction that first
- * deletes each run not running: ended, or stopped, so only the runs going on and
- * the newest ended are kept. Runs going on stay, also of the same checkout:
- * agents on the dev branch run gates in the main checkout at once. A run is a
- * fact of what runs, as an agent's activity is, not an event.
+ * deletes each run that is over and need not be kept, and then tells of each. A
+ * failed run is kept until the next run in its checkout starts, as its log is.
+ * Runs going on stay, also of the same checkout: agents on the dev branch run
+ * gates in the main checkout at once. A run is a fact of what runs, as an
+ * agent's activity is, not an event.
  */
-export function saveGateStartAndPrune(mainCheckout: string, start: GateStart, isAlive: IsAlive): number {
-  return withDatabase(mainCheckout, (db) => {
+export function saveGateStartAndPrune(
+  mainCheckout: string,
+  start: GateStart,
+  isAlive: IsAlive,
+  onPruned: (run: GateRun) => void = () => {}
+): number {
+  const pruned: GateRun[] = []
+  const seq = withDatabase(mainCheckout, (db) => {
     return inWriteTransaction(db, () => {
-      const startedAtMs = Date.parse(start.startedAt)
       for (const run of selectRuns(db)) {
-        if (!isGateRunning(run, startedAtMs, isAlive)) {
+        if (!isKept(run, start, isAlive)) {
           db.prepare('DELETE FROM gate_runs WHERE seq = ?').run(run.seq)
+          pruned.push(run)
         }
       }
       const inserted = db
@@ -32,6 +42,16 @@ export function saveGateStartAndPrune(mainCheckout: string, start: GateStart, is
       return Number(inserted.lastInsertRowid)
     })
   })
+  pruned.forEach(onPruned)
+  return seq
+}
+
+// A failed run of a checkout that is gone is not kept: no run starts there
+// again
+function isKept(run: GateRun, start: GateStart, isAlive: IsAlive): boolean {
+  return isGateRunning(run, Date.parse(start.startedAt), isAlive)
+    ? true
+    : isFailedGate(run) && !isSamePath(run.checkout, start.checkout) && fs.existsSync(run.checkout)
 }
 
 /** Saves the end of the run `seq`: its exit code, none when a signal ended it. A run deleted since is left so. */
