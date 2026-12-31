@@ -32,6 +32,12 @@ describe(printPresets.name, () => {
     expect(printed).toEqual(['docs   -f docs', `regex  ${regex}`])
   })
 
+  it('should print the default preset first, marked as such, and a preset named default as any other', () => {
+    fs.outputJsonSync(CONFIG_FILEPATH, { defaultPreset: '-n', presets: { default: '-f docs' } })
+    printPresets()
+    expect(printed).toEqual(['In every search (defaultPreset): -n', 'default  -f docs'])
+  })
+
   it('should say that there is none, and how one is saved', () => {
     printPresets()
     expect(printed).toEqual(['There is no preset. Save one with: bfind presets set <name> <words...>'])

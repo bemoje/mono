@@ -1,4 +1,5 @@
 import { Command } from '@bemoje/cli/Command'
+import type { Config } from './config'
 import { PRESET_MARK } from './actions/search/Presets'
 import { addSearchOptions } from './actions/search/addSearchOptions'
 import { buildIndex } from './actions/buildIndex/buildIndex'
@@ -36,6 +37,7 @@ export const cli = new Command('bfind')
   // The search: also what bfind does without a command, which the name is from
   // before
   .addCommand('s | search', (cmd) => {
+    const { presets, defaultPreset } = readPresets()
     return (
       addSearchOptions(cmd)
         .addAliases('f', 'files')
@@ -51,25 +53,26 @@ export const cli = new Command('bfind')
           '-b: the same for the file name.',
           '',
           '-e: with or without the dot: ts tsx .json. !json excludes.',
-          '-c: the current working directory when no value is given.',
-          '-R: paths relative to the cwd, and only it is searched unless -c gives another.',
+          '-c: search this directory. Without it, the cwd is searched.',
+          'Paths are relative to the cwd, and absolute outside it: all with -A.',
           '',
           'Content regexes (-t), each of which must match. !foo: no file that has foo.',
           'A plain one matches the case. /regex/flags has flags: /x/i ignores case,',
           'typed \\/x/i in Git Bash. ^ and $ are the ends of a line; \\s for a space.',
-          '-n: path:line:column, of the first match of the first -t term.',
+          '-n: path:line:column, of the first match of the first -t term. -N: not.',
           '',
           'Presets of the config are typed as +<name>, in the prompt too. Their options',
-          'go before the others, as -l types what was searched last. The preset default',
-          'is part of every search, before all else.',
+          'go before the others, as -l types what was searched last. defaultPreset of the',
+          'config is part of every search, before all else.',
+          ...(defaultPreset ? [`It is now: ${defaultPreset}`] : []),
           '-a: what enter does without asking, in place of defaultActions of the config.',
           '-I, --no-interactive: a path a line, for a pipe. Exit code 1 when none is',
-          'found. --interactive takes back that of a preset: the later one wins.'
+          'found. -i, --interactive takes back that of a preset: the later one wins.'
         )
 
         .addArgument('[presets...]', {
           description: 'Saved options, as +<name>.',
-          choices: getPresetChoices(),
+          choices: presetChoicesOf(presets),
         })
 
         // other
@@ -153,17 +156,22 @@ export const cli = new Command('bfind')
 
   .setDefaultCommand('search')
 
-// As a search takes them, as +docs. None also for a config that cannot be
-// read: the search says why, and `bfind config` can still mend it
-function getPresetChoices(): string[] | undefined {
+// None for a config that cannot be read: the search says why, and
+// `bfind config` can still mend it
+function readPresets(): Pick<Config, 'presets' | 'defaultPreset'> {
   try {
-    const names = Object.keys(configFile.load().presets)
-    return names.length
-      ? names.map((name) => {
-          return `${PRESET_MARK}${name}`
-        })
-      : undefined
+    return configFile.load()
   } catch {
-    return undefined
+    return { presets: {}, defaultPreset: '' }
   }
+}
+
+// As a search takes them, as +docs
+function presetChoicesOf(presets: Config['presets']): string[] | undefined {
+  const names = Object.keys(presets)
+  return names.length
+    ? names.map((name) => {
+        return `${PRESET_MARK}${name}`
+      })
+    : undefined
 }

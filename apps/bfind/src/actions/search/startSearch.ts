@@ -8,7 +8,6 @@ import { configFile } from '../../config'
 import { formatOptionsHelp } from './prompt/formatOptionsHelp'
 import { getCommandOptions } from '@bemoje/cli/getCommandOptions'
 import { interactiveSearch } from './prompt/interactiveSearch'
-import { isGitRoot } from '../../util/isGitRoot'
 import { joinWords } from '../../util/joinWords'
 import { loadConfig } from '../../loadConfig'
 import { optionWordsOf } from './prompt/optionWordsOf'
@@ -41,7 +40,7 @@ type PromptReading = { options: Option[]; presets: Presets }
  * at once when the last of `--interactive` and `--no-interactive` said is the latter, also by a preset. What is typed
  * in the prompt is read as the command line is. The presets named on
  * the command line are typed before the rest of it, and a preset typed in the prompt as `+name` is read in place of
- * its name. The preset `default` is read before all of it, and is not typed. With `--save-preset`, the command line
+ * its name. The default preset of the config is read before all of it, and is not typed. With `--save-preset`, the command line
  * is saved as a preset, and nothing is searched.
  */
 export async function startSearch(ctx: SearchRunContext): Promise<void> {
@@ -49,13 +48,15 @@ export async function startSearch(ctx: SearchRunContext): Promise<void> {
     return saveAsPreset(ctx.opts.savePreset, ctx)
   }
   const config = loadConfig()
-  const reading = readingOf(ctx.cmd, config.presets)
+  const reading = readingOf(ctx.cmd, config)
   const { options, presets } = reading
   assertNoRegexMadePath(ctx.opts)
   const [typedPresets = []] = ctx.args
-  const words = commandLineWords(presets.withoutDefault(typedPresets), ctx.opts, reading)
+  const words = commandLineWords(typedPresets, ctx.opts, reading)
   const searchedLast = ctx.opts.last ? readSearchHistory().at(-1) : undefined
-  const parse = typedParser(config, reading)
+  const parse = (typedWords: string[]) => {
+    return presets.searchOptionsOf(typedWords)
+  }
   const unprompted = searchWithoutPrompt(parse, searchedLast, words)
   if (unprompted) {
     return await printSearch(config, unprompted)
@@ -68,7 +69,7 @@ export async function startSearch(ctx: SearchRunContext): Promise<void> {
   return await interactiveSearch(config, typed, {
     parse,
     help: (width) => {
-      return formatOptionsHelp(ctx.cmd, options, width)
+      return formatOptionsHelp(ctx.cmd, options, { width, defaultPreset: config.defaultPreset })
     },
     commandLine: (typedWords) => {
       return commandLineOf(reading, typedWords)
@@ -105,24 +106,14 @@ function saveAsPreset(name: string, ctx: SearchRunContext): void {
   }
   const [typedPresets = []] = ctx.args
   const words = typedPresets.length
-    ? presetWordsOf(commandLineWords(typedPresets, ctx.opts, readingOf(ctx.cmd, configFile.load().presets)))
+    ? presetWordsOf(commandLineWords(typedPresets, ctx.opts, readingOf(ctx.cmd, configFile.load())))
     : searchWordsOf(ctx.argv, getCommandOptions(ctx.cmd), promptOptionsOf(ctx.cmd))
   setPreset(name, words)
 }
 
-function readingOf(cmd: ICommand, textByName: Readonly<Record<string, string>>): PromptReading {
+function readingOf(cmd: ICommand, config: Pick<Config, 'presets' | 'defaultPreset'>): PromptReading {
   const options = promptOptionsOf(cmd)
-  return { options, presets: new Presets(textByName, options) }
-}
-
-// At the root of a git repository the search is relative when the config says
-// so, unless it is said otherwise
-function typedParser(config: Config, reading: PromptReading): (words: string[]) => SearchOptions {
-  const isRelativeByDefault = config.relativeAtGitRoot && isGitRoot(process.cwd())
-  return (words) => {
-    const options = reading.presets.searchOptionsOf(words)
-    return isRelativeByDefault ? { relative: true, ...options } : options
-  }
+  return { options, presets: new Presets(config.presets, options, config.defaultPreset) }
 }
 
 // For the command line: presets stay as typed, and globs typed without an

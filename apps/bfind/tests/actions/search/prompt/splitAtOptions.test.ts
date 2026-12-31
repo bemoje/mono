@@ -14,16 +14,17 @@ describe(positionalsOf.name, () => {
   })
 
   it('should take the words before any option, after a flag and after the value of an option that takes one', () => {
-    expect(positionals('a b -R c -c dir d')).toEqual(['a', 'b', 'c', 'd'])
-    expect(positionals('--no-relative a')).toEqual(['a'])
+    expect(positionals('a b -A c -c dir d')).toEqual(['a', 'b', 'c', 'd'])
+    expect(positionals('--no-absolute a')).toEqual(['a'])
+    expect(positionals('-I a -N b')).toEqual(['a', 'b'])
   })
 
   it('should leave the values of an option that takes values, up to the next option', () => {
-    expect(positionals('-f a b -t c -R d')).toEqual(['d'])
+    expect(positionals('-f a b -t c -A d')).toEqual(['d'])
   })
 
   it('should take the same word by where it is, not by what it is', () => {
-    expect(positionals('docs -f docs -R docs')).toEqual(['docs', 'docs'])
+    expect(positionals('docs -f docs -A docs')).toEqual(['docs', 'docs'])
   })
 
   it('should take an option given no value as one, and a word that is no option as a positional', () => {

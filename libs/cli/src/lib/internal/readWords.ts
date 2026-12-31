@@ -1,6 +1,7 @@
 import type { Option } from '../../types/Option'
 import { isOptionLike } from './isOptionLike'
 import { isOptionValue } from './isOptionValue'
+import { negatingShortOf } from '../../negatingShortOf'
 
 // what a word that reads as an option says to a command
 type OptionWord = {
@@ -62,7 +63,10 @@ function readShorts(letters: string, options: Option[]): OptionWord {
       const isLast = at === letters.length - 1
       return { isKnown, awaitsValue: isLast ? option : undefined }
     }
-    isKnown &&= !!option
+    const isNegating = options.some((o) => {
+      return negatingShortOf(o) === letters[at]
+    })
+    isKnown &&= !!option || isNegating
   }
   return { isKnown }
 }

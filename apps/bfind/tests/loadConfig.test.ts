@@ -17,9 +17,31 @@ describe(loadConfig.name, () => {
   })
 
   it('should give the config when every preset can be read', () => {
-    const presets = { docs: '-f docs', regex: `-t '/a b/i' -R -c` }
-    fs.outputJsonSync(CONFIG_FILEPATH, { maxResults: 3, presets })
-    expect(loadConfig()).toMatchObject({ maxResults: 3, presets })
+    const presets = { docs: '-f docs', regex: `-t '/a b/i' -A -c` }
+    fs.outputJsonSync(CONFIG_FILEPATH, { maxResults: 3, presets, defaultPreset: '-n -I' })
+    expect(loadConfig()).toMatchObject({ maxResults: 3, presets, defaultPreset: '-n -I' })
+  })
+
+  it('should refuse a preset that has -R or --relative, naming it, and say to remove it', () => {
+    for (const word of ['-R', '--relative']) {
+      fs.outputJsonSync(CONFIG_FILEPATH, { presets: { docs: `-f docs ${word}` } })
+      expect(() => {
+        return loadConfig()
+      }, word).toThrow(
+        `The preset docs has ${word}, which is no option of a search nor the value of one. Remove it (bfind config edit): paths are relative to the current working directory, which is searched, by default.`
+      )
+    }
+    fs.outputJsonSync(CONFIG_FILEPATH, { presets: { docs: '--no-relative' } })
+    expect(() => {
+      return loadConfig()
+    }).toThrow('Remove it (bfind config edit): -A shows full paths, and -c searches another directory.')
+  })
+
+  it('should fail for a default preset that cannot be read, naming it', () => {
+    fs.outputJsonSync(CONFIG_FILEPATH, { defaultPreset: '-R' })
+    expect(() => {
+      return loadConfig()
+    }).toThrow('The defaultPreset has -R, which is no option of a search nor the value of one.')
   })
 
   it('should fail for a preset that cannot be read, naming it', () => {

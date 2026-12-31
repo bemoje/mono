@@ -1,8 +1,12 @@
 import { loadConfig } from '../../loadConfig'
 
-/** Prints each preset of the config: its name, and its line as it is typed. */
+/** Prints the default preset of the config, if any, then each preset: its name, and its line as it is typed. */
 export function printPresets(): void {
-  const presets = Object.entries(loadConfig().presets)
+  const config = loadConfig()
+  if (config.defaultPreset) {
+    console.log(`In every search (defaultPreset): ${config.defaultPreset}`)
+  }
+  const presets = Object.entries(config.presets)
   if (!presets.length) {
     console.log('There is no preset. Save one with: bfind presets set <name> <words...>')
     return

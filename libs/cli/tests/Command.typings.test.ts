@@ -180,6 +180,15 @@ describe(`${Command.name} type inference`, () => {
       type _O = AssertExtends<CmdOpts<typeof cmd>, { verbose: boolean }>
     })
 
+    it('should infer a flag with negate as it is without', () => {
+      const cmd = new Command('test')
+        .addOption('-i, --interactive', { negate: true })
+        .addOption('-n, --line-numbers', { negate: true, defaultValue: true })
+      expectTypeOf(cmd).toEqualTypeOf<
+        Command<[], { lineNumbers: boolean; interactive?: boolean; help?: boolean }>
+      >()
+    })
+
     it('should infer required string option', () => {
       const cmd = new Command('test').addOption('-f, --file <path>', { description: 'file' })
       type _O = AssertExtends<CmdOpts<typeof cmd>, { file: string }>

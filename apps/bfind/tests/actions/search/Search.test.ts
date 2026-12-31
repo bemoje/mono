@@ -25,7 +25,7 @@ describe(searchesTooMuch.name, () => {
       { text: [] },
       { ext: [] },
       { cwd: '.' },
-      { relative: true },
+      { absolute: true },
     ]) {
       expect(searchesTooMuch(options), JSON.stringify(options)).toBe(true)
     }

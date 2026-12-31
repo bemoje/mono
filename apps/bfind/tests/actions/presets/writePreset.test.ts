@@ -45,7 +45,7 @@ describe(writePreset.name, () => {
   it('should refuse a name that the config would refuse', () => {
     for (const name of ['', 'a b', '+a', '-a']) {
       expect(() => {
-        return writePreset(name, ['-R'])
+        return writePreset(name, ['-A'])
       }, name).toThrow('The name of a preset has no whitespace, and does not start with + or -.')
     }
     expect(fs.existsSync(CONFIG_FILEPATH)).toBe(false)

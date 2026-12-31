@@ -1,7 +1,7 @@
-import { asOperand } from '../../../util/asOperand'
 import { defaultOpenInEditorCommand } from '@bemoje/os/defaultOpenInEditorCommand'
 import { pathWithPlace } from '../content/places'
 import { runProgram } from '@bemoje/run/runProgram'
+import upath from 'upath'
 
 // Makes an editor's command wait until the file is closed
 const WAIT_FLAG = '-w'
@@ -27,7 +27,9 @@ export function openInEditor(fspaths: string[], places: ReadonlyMap<string, stri
 // between colons that is a number as the line or the column, so a path with such
 // a part gets no place: another file would be opened
 function fileWordsOf(program: string, fspath: string, place: string | undefined): string[] {
-  const operand = asOperand(fspath)
+  // Absolute: it reads as no option, and names the same file for an editor that
+  // is started elsewhere, as by cmd.exe in a UNC cwd
+  const operand = upath.resolve(fspath)
   const isReadWhole = operand.split(':').every((part) => {
     return Number.isNaN(Number(part))
   })

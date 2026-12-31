@@ -41,17 +41,17 @@ describe(savePreset.name, () => {
   })
 
   it('should save the search of the command line as the preset of the name asked', async () => {
-    await savePreset(['-f', 'a b', '-t', 'x', '-R'])
-    expect(savedPresets()).toEqual({ mine: `-f 'a b' -t x -R` })
+    await savePreset(['-f', 'a b', '-t', 'x', '-A'])
+    expect(savedPresets()).toEqual({ mine: `-f 'a b' -t x -A` })
   })
 
   it('should write the words of the presets used in their place', async () => {
-    fs.outputJsonSync(CONFIG_FILEPATH, { presets: { docs: '-f docs -R', ts: '-e ts -c y' } })
+    fs.outputJsonSync(CONFIG_FILEPATH, { presets: { docs: '-f docs -A', ts: '-e ts -c y' } })
     await savePreset(['+docs', '+ts', '-t', 'x'])
-    expect(savedPresets().mine).toBe('-f docs -R -e ts -c y -t x')
+    expect(savedPresets().mine).toBe('-f docs -A -e ts -c y -t x')
     // What is said otherwise wins over what a preset says
-    await savePreset(['+docs', '+ts', '--no-relative', '-c', 'x'])
-    expect(savedPresets().mine).toBe('-f docs --no-relative -e ts -c x')
+    await savePreset(['+docs', '+ts', '--no-absolute', '-c', 'x'])
+    expect(savedPresets().mine).toBe('-f docs --no-absolute -e ts -c x')
   })
 
   it('should leave savePreset out of the actions that are saved', async () => {
@@ -63,12 +63,12 @@ describe(savePreset.name, () => {
 
   it('should save nothing when the user cancels', async () => {
     asked.text.mockResolvedValue(asked.cancelled)
-    await savePreset(['-R'])
+    await savePreset(['-A'])
     expect(fs.existsSync(CONFIG_FILEPATH)).toBe(false)
   })
 
   it('should refuse a name with whitespace, or with + or - first', async () => {
-    await savePreset(['-R'])
+    await savePreset(['-A'])
     const { validate } = asked.text.mock.calls[0][0]
     for (const name of ['a b', '+a', '-a', undefined]) {
       expect(validate(name), name).toBe('The name of a preset has no whitespace, and does not start with + or -.')

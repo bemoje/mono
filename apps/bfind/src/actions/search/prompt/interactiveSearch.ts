@@ -21,6 +21,7 @@ import { runSearchActions } from './runSearchActions'
 import { saveToSearchHistory } from './searchHistory'
 import { splitWords } from '../../../util/splitWords'
 import { toError } from '@bemoje/fn/toError'
+import { unindexedNotice } from '../unindexedNotice'
 
 const DEFAULT_COLUMNS = 80
 const PROMPT_BAR_COLUMNS = 3
@@ -38,7 +39,7 @@ type CommandOptions = {
   commandLine: (words: string[]) => string[]
 }
 
-type FoundFor = Found & { input: string }
+type FoundFor = Found & { input: string; unindexed?: string }
 
 type EnterActions = { asks: boolean; actions: SearchAction[] }
 
@@ -90,9 +91,13 @@ export async function interactiveSearch(
   }
   const find = (input: string): FoundFor => {
     const problem = quoteProblem(input)
-    return problem
-      ? { input, pathLiterals: [], problem }
-      : { input, ...search.find(commandOptions.parse(splitWords(withoutHelp(input)))) }
+    if (problem) {
+      return { input, pathLiterals: [], problem }
+    }
+    const options = commandOptions.parse(splitWords(withoutHelp(input)))
+    const result = search.find(options)
+    const unindexed = result.paths?.length === 0 ? unindexedNotice(config, index, options) : undefined
+    return { input, ...result, unindexed }
   }
 
   const prompt: AutocompleteMultiselectPrompt<string> = new AutocompleteMultiselectPrompt<string>({
@@ -134,7 +139,7 @@ export async function interactiveSearch(
       return true
     },
     noMatches: () => {
-      return asksForHelp(prompt.userInput) ? undefined : (shown?.problem ?? 'No matches')
+      return asksForHelp(prompt.userInput) ? undefined : (shown?.problem ?? shown?.unindexed ?? 'No matches')
     },
     footer: () => {
       const status = index.status()

@@ -1,5 +1,6 @@
 import type { Option } from '../../types/Option'
 import { isOptionLike } from './isOptionLike'
+import { negatingShortOf } from '../../negatingShortOf'
 
 /**
  * The words with each short flag that turns a flag off written as `--no-<name>`, also in flags given together (`-vI`):
@@ -24,14 +25,17 @@ function writeShorts(word: string, options: Option[]): string[] {
     if (option?.type === 'string') {
       break
     }
-    if (option?.negate) {
+    const negated = options.find((o) => {
+      return negatingShortOf(o) === word[at]
+    })
+    if (negated) {
       const before = at > 1 ? [word.slice(0, at)] : []
       const rest = word.slice(at + 1)
       // a value given with = is left for the check to refuse
       if (rest.startsWith('=')) {
-        return [...before, `--${option.name}${rest}`]
+        return [...before, `--${negated.name}${rest}`]
       }
-      return [...before, `--no-${option.name}`, ...(rest ? writeShorts(`-${rest}`, options) : [])]
+      return [...before, `--no-${negated.name}`, ...(rest ? writeShorts(`-${rest}`, options) : [])]
     }
   }
   return [word]

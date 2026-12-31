@@ -232,15 +232,16 @@ cmd.parseArgv(['--no-color'])
 // opts.color: false
 ```
 
-A short flag turns a flag on, or off with `negate: true`; the help then shows `--[no-]<name>`. A later word wins:
+With `negate: true`, the help shows `--[no-]<name>`, and a lowercase short flag gets an uppercase one that turns the flag off; an uppercase or no short flag gets `--no-<name>` alone. Another option cannot have that letter: adding one throws. A later word wins:
 
 ```ts
-const cmd = new Command('build').addOption('-I, --interactive', { negate: true })
+const cmd = new Command('build').addOption('-i, --interactive', { negate: true })
+// help: -i, -I, --[no-]interactive
 
-cmd.parseArgv(['-I'])
-// opts.interactive: false
-cmd.parseArgv(['-I', '--interactive'])
+cmd.parseArgv(['-i'])
 // opts.interactive: true
+cmd.parseArgv(['-i', '-I'])
+// opts.interactive: false
 ```
 
 **kebab-case to camelCase** - multi-word option names are automatically camelCased:

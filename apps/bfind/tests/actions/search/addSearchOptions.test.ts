@@ -16,15 +16,20 @@ describe(addSearchOptions.name, () => {
       added.map((option) => {
         return option.name
       })
-    ).toEqual(['filepath', 'basename', 'ext', 'cwd', 'relative', 'text', 'lineNumbers', 'action', 'interactive'])
+    ).toEqual(['filepath', 'basename', 'ext', 'cwd', 'absolute', 'text', 'lineNumbers', 'action', 'interactive'])
     expect(added.at(-2)?.choices).toEqual([...SEARCH_ACTIONS])
-    expect(command.parseArgv(['-c', '-t', 'a', 'b', '--no-relative']).opts).toMatchObject({
+    expect(command.parseArgv(['-c', '-t', 'a', 'b', '-A']).opts).toMatchObject({
       cwd: '.',
       text: ['a', 'b'],
-      relative: false,
+      absolute: true,
     })
+    expect(command.parseArgv(['-A', '--no-absolute']).opts).toMatchObject({ absolute: false })
     expect(command.parseArgv(['-n']).opts).toMatchObject({ lineNumbers: true })
     expect(command.parseArgv(['-n', '--no-line-numbers']).opts).toMatchObject({ lineNumbers: false })
     expect(command.parseArgv(['--no-line-numbers', '--line-numbers']).opts).toMatchObject({ lineNumbers: true })
+    expect(command.parseArgv(['-n', '-N']).opts).toMatchObject({ lineNumbers: false })
+    expect(command.parseArgv(['-N', '-n']).opts).toMatchObject({ lineNumbers: true })
+    expect(command.parseArgv(['-i']).opts).toMatchObject({ interactive: true })
+    expect(command.parseArgv(['-i', '-I']).opts).toMatchObject({ interactive: false })
   })
 })

@@ -1,14 +1,12 @@
 import { CONFIG_FILEPATH } from '../../../src/constants'
 import { Command } from '@bemoje/cli/Command'
 import { SEARCH_HISTORY_FILEPATH } from '../../../src/constants'
-import { afterAll } from 'vitest'
 import { afterEach } from 'vitest'
 import { beforeEach } from 'vitest'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import fs from 'fs-extra'
 import { it } from 'vitest'
-import { makeTempDir } from '../../helpers/makeTempDir'
 import { splitWords } from '../../../src/util/splitWords'
 import { startSearch } from '../../../src/actions/search/startSearch'
 import { vi } from 'vitest'
@@ -36,10 +34,10 @@ const cli = new Command('bfind').addOption('-D, --debug').addCommand('search', (
     .addOption('-f, --filepath [terms...]')
     .addOption('-t, --text [terms...]')
     .addOption('-c, --cwd [dir]', { implicitValue: '.' })
-    .addOption('-R, --relative')
-    .addOption('-n, --line-numbers')
+    .addOption('-A, --absolute', { negate: true })
+    .addOption('-n, --line-numbers', { negate: true })
     .addOption('-l, --last')
-    .addOption('-I, --interactive', { negate: true })
+    .addOption('-i, --interactive', { negate: true })
     .addOption('-s, --save-preset <name>', { required: false })
     .setAction(startSearch, { onlyCtx: true })
 })
@@ -100,13 +98,13 @@ describe(startSearch.name, () => {
     })
 
     it('should type the words of each preset named, before the rest of the command line', async () => {
-      await search('+docs', '+ts', '-R')
-      expect(typed()).toBe('-f docs -t x -f *.ts -R ')
+      await search('+docs', '+ts', '-A')
+      expect(typed()).toBe('-f docs -t x -f *.ts -A ')
     })
 
     it('should take a name by where it is: no option nor the value of one', async () => {
-      await search('-f', 'docs', '-R', '+docs')
-      expect(typed()).toBe('-f docs -t x -f docs -R ')
+      await search('-f', 'docs', '-A', '+docs')
+      expect(typed()).toBe('-f docs -t x -f docs -A ')
     })
 
     it('should give an option of a preset that is given no value its implicit value', async () => {
@@ -123,7 +121,7 @@ describe(startSearch.name, () => {
     it('should fail for a name that is no preset, and for presets that cannot be typed', async () => {
       await expect(search('+nosuch')).rejects.toThrow('+nosuch is no preset: the presets are +docs, +ts, +src.')
       await expect(search('docs')).rejects.toThrow('docs is no preset: the presets are +docs, +ts, +src.')
-      fs.outputJsonSync(CONFIG_FILEPATH, { presets: { a: '-R', b: 'a' } })
+      fs.outputJsonSync(CONFIG_FILEPATH, { presets: { a: '-A', b: 'a' } })
       await expect(search()).rejects.toThrow(
         'The preset b has a, which is no option of a search nor the value of one.'
       )
@@ -149,13 +147,13 @@ describe(startSearch.name, () => {
     fs.outputJsonSync(CONFIG_FILEPATH, { presets: { ts: '-f *.ts' } })
     await search()
     const { commandLine } = started.interactiveSearch.mock.calls[0][2]
-    expect(commandLine(['src', 'index', '-R', 'lib', '+ts', '-t', 'a'])).toEqual([
+    expect(commandLine(['src', 'index', '-A', 'lib', '+ts', '-t', 'a'])).toEqual([
       '+ts',
       '-f',
       'src',
       'index',
       'lib',
-      '-R',
+      '-A',
       '-t',
       'a',
     ])
@@ -180,13 +178,13 @@ describe(startSearch.name, () => {
   })
 
   it('should type the implicit value of an option that is given none', async () => {
-    await search('-c', '-R', '-f', 'src')
-    expect(typed()).toBe('-c . -f src -R ')
+    await search('-c', '-A', '-f', 'src')
+    expect(typed()).toBe('-c . -f src -A ')
   })
 
   it('should not type the options that the prompt does not read', async () => {
-    await search('-f', 'src', '--debug', '-l', '-R', '-D')
-    expect(typed()).toBe('-f src -R ')
+    await search('-f', 'src', '--debug', '-l', '-A', '-D')
+    expect(typed()).toBe('-f src -A ')
   })
 
   it('should type what was searched last before what is given, when asked for the last', async () => {
@@ -211,9 +209,9 @@ describe(startSearch.name, () => {
       '  -f, --filepath [terms...]',
       '  -t, --text [terms...]',
       '  -c, --cwd [dir]',
-      '  -R, --relative',
-      '  -n, --line-numbers',
-      '  -I, --[no-]interactive',
+      '  -A, --[no-]absolute',
+      '  -n, -N, --[no-]line-numbers',
+      '  -i, -I, --[no-]interactive',
     ])
   })
 
@@ -227,33 +225,33 @@ describe(startSearch.name, () => {
 
   describe('what is typed, against what a preset says', () => {
     beforeEach(() => {
-      fs.outputJsonSync(CONFIG_FILEPATH, { presets: { rel: '-R -c y', abs: '--no-relative' } })
+      fs.outputJsonSync(CONFIG_FILEPATH, { presets: { full: '-A -c y', short: '--no-absolute' } })
     })
 
     it('should win on the command line, without the prompt and in it', async () => {
-      await search('+rel', '--no-relative', '-c', 'x', '-I')
-      await search('+abs', '-R', '-I')
-      expect(started.printSearch.mock.calls[0][1]).toEqual({ interactive: false, relative: false, cwd: 'x' })
-      expect(started.printSearch.mock.calls[1][1]).toEqual({ interactive: false, relative: true })
-      await search('+rel', '--no-relative', '-c', 'x')
+      await search('+full', '--no-absolute', '-c', 'x', '-I')
+      await search('+short', '-A', '-I')
+      expect(started.printSearch.mock.calls[0][1]).toEqual({ interactive: false, absolute: false, cwd: 'x' })
+      expect(started.printSearch.mock.calls[1][1]).toEqual({ interactive: false, absolute: true })
+      await search('+full', '--no-absolute', '-c', 'x')
       const [, input, { parse }] = started.interactiveSearch.mock.calls[0]
-      expect(input).toBe('-R -c y -c x --no-relative ')
-      expect(parse(splitWords(input))).toEqual({ relative: false, cwd: 'x' })
+      expect(input).toBe('-A -c y -c x --no-absolute ')
+      expect(parse(splitWords(input))).toEqual({ absolute: false, cwd: 'x' })
     })
 
     it('should win in the prompt, wherever the preset is typed, and in the command line it gives', async () => {
       await search()
       const { parse, commandLine } = started.interactiveSearch.mock.calls[0][2]
-      expect(parse(['+rel', '--no-relative', '-c', 'x'])).toEqual({ relative: false, cwd: 'x' })
-      expect(parse(['--no-relative', '+rel'])).toEqual({ relative: false, cwd: 'y' })
-      expect(parse(['-R', '+abs'])).toEqual({ relative: true })
-      expect(commandLine(['+rel', '--no-relative'])).toEqual(['+rel', '--no-relative'])
+      expect(parse(['+full', '--no-absolute', '-c', 'x'])).toEqual({ absolute: false, cwd: 'x' })
+      expect(parse(['--no-absolute', '+full'])).toEqual({ absolute: false, cwd: 'y' })
+      expect(parse(['-A', '+short'])).toEqual({ absolute: true })
+      expect(commandLine(['+full', '--no-absolute'])).toEqual(['+full', '--no-absolute'])
     })
 
     it('should win over a preset named in what was searched last', async () => {
-      fs.outputFileSync(SEARCH_HISTORY_FILEPATH, '+rel\n')
-      await search('-l', '--no-relative', '-I')
-      expect(started.printSearch.mock.calls[0][1]).toEqual({ interactive: false, relative: false, cwd: 'y' })
+      fs.outputFileSync(SEARCH_HISTORY_FILEPATH, '+full\n')
+      await search('-l', '--no-absolute', '-I')
+      expect(started.printSearch.mock.calls[0][1]).toEqual({ interactive: false, absolute: false, cwd: 'y' })
     })
   })
 
@@ -274,8 +272,8 @@ describe(startSearch.name, () => {
       expect(typed(), words[0]).toBe('-t one ')
     }
     started.printSearch.mockReset()
-    await search('-RI', '-tone')
-    expect(started.printSearch.mock.calls[0][1]).toEqual({ interactive: false, relative: true, text: ['one'] })
+    await search('-AI', '-tone')
+    expect(started.printSearch.mock.calls[0][1]).toEqual({ interactive: false, absolute: true, text: ['one'] })
   })
 
   it('should give the prompt a command line in which a value that starts with a dash is in the word of its option', async () => {
@@ -300,72 +298,84 @@ describe(startSearch.name, () => {
     expect(started.interactiveSearch).not.toHaveBeenCalled()
   })
 
-  describe('the preset default', () => {
+  describe('the default preset', () => {
     beforeEach(() => {
-      fs.outputJsonSync(CONFIG_FILEPATH, { presets: { default: '-R -t ts', abs: '--no-relative' } })
+      fs.outputJsonSync(CONFIG_FILEPATH, { defaultPreset: '-A -t ts', presets: { short: '--no-absolute' } })
     })
 
     it('should be read before what is given and the presets named, which win over it', async () => {
       await search('-t', 'js', '-I')
-      await search('+abs', '-I')
+      await search('+short', '-I')
       expect(started.printSearch.mock.calls[0][1]).toEqual({
         interactive: false,
-        relative: true,
+        absolute: true,
         text: ['ts', 'js'],
       })
-      expect(started.printSearch.mock.calls[1][1]).toEqual({ interactive: false, relative: false, text: ['ts'] })
+      expect(started.printSearch.mock.calls[1][1]).toEqual({ interactive: false, absolute: false, text: ['ts'] })
     })
 
     it('should be read in the prompt before a preset typed there, without being typed', async () => {
       await search()
       expect(typed()).toBe('')
       const { parse } = started.interactiveSearch.mock.calls[0][2]
-      expect(parse([])).toEqual({ relative: true, text: ['ts'] })
-      expect(parse(['+abs'])).toEqual({ relative: false, text: ['ts'] })
+      expect(parse([])).toEqual({ absolute: true, text: ['ts'] })
+      expect(parse(['+short'])).toEqual({ absolute: false, text: ['ts'] })
     })
 
-    it('should be read once when it is named too', async () => {
+    it('should leave a preset named default an ordinary one, which is typed', async () => {
+      fs.outputJsonSync(CONFIG_FILEPATH, { presets: { default: '-t ts' } })
+      await search('-I')
       await search('+default', '-I')
-      expect(started.printSearch.mock.calls[0][1]).toEqual({ interactive: false, relative: true, text: ['ts'] })
+      expect(started.printSearch.mock.calls[0][1]).toEqual({ interactive: false })
+      expect(started.printSearch.mock.calls[1][1]).toEqual({ interactive: false, text: ['ts'] })
       await search('+default')
-      expect(typed()).toBe('')
+      expect(typed()).toBe('-t ts ')
       const { parse } = started.interactiveSearch.mock.calls[0][2]
-      expect(parse(['+default'])).toEqual({ relative: true, text: ['ts'] })
+      expect(parse([])).toEqual({})
+    })
+  })
+
+  describe('a preset with -R, which there is no longer', () => {
+    it('should fail the search, naming the preset and saying to remove it', async () => {
+      fs.outputJsonSync(CONFIG_FILEPATH, { presets: { docs: '-R -f docs' } })
+      await expect(search()).rejects.toThrow(
+        'The preset docs has -R, which is no option of a search nor the value of one. Remove it (bfind config edit): paths are relative to the current working directory, which is searched, by default.'
+      )
+      expect(started.interactiveSearch).not.toHaveBeenCalled()
     })
 
-    it('should be nothing when it is empty or only whitespace', async () => {
-      for (const line of ['', '  ']) {
-        fs.outputJsonSync(CONFIG_FILEPATH, { presets: { default: line } })
-        started.printSearch.mockReset()
-        await search('+default', '-I')
-        expect(started.printSearch.mock.calls[0][1]).toEqual({ interactive: false })
-      }
+    it('should not be saved into another preset', async () => {
+      fs.outputJsonSync(CONFIG_FILEPATH, { presets: { docs: '-R -f docs' } })
+      await expect(search('+docs', '-s', 'other')).rejects.toThrow('The preset docs has -R')
+      expect(fs.readJsonSync(CONFIG_FILEPATH).presets).toEqual({ docs: '-R -f docs' })
     })
   })
 
   describe('--interactive', () => {
     const withDefault = (words: string) => {
-      fs.outputJsonSync(CONFIG_FILEPATH, { presets: { default: words, print: '-I', ask: '--interactive' } })
+      fs.outputJsonSync(CONFIG_FILEPATH, { defaultPreset: words, presets: { print: '-I', ask: '-i' } })
     }
     beforeEach(() => {
       started.printSearch.mockReset()
     })
 
-    it('should print at once with the preset default, unless --interactive is typed', async () => {
+    it('should print at once with the default preset, unless -i or --interactive is typed', async () => {
       withDefault('--no-interactive')
       await search('-f', 'src')
       expect(started.printSearch.mock.calls[0][1]).toEqual({ interactive: false, filepath: ['src'] })
       expect(started.interactiveSearch).not.toHaveBeenCalled()
       await search('--interactive', '-f', 'src')
-      expect(typed()).toBe('-f src --interactive ')
+      await search('-i', '-f', 'src')
+      expect(typed()).toBe('-f src -i ')
+      expect(started.interactiveSearch).toHaveBeenCalledTimes(2)
       expect(started.printSearch).toHaveBeenCalledTimes(1)
     })
 
-    it('should search in the prompt with the preset default, unless it is turned off', async () => {
+    it('should search in the prompt with the default preset, unless it is turned off', async () => {
       withDefault('--interactive')
       await search()
       expect(started.interactiveSearch).toHaveBeenCalledTimes(1)
-      for (const words of [['--no-interactive'], ['-I'], ['-RI'], ['+print']]) {
+      for (const words of [['--no-interactive'], ['-I'], ['-AI'], ['-iI'], ['+print']]) {
         started.printSearch.mockReset()
         await search(...words, '-f', 'src')
         expect(started.printSearch.mock.calls[0][1], words.join(' ')).toMatchObject({ interactive: false })
@@ -373,7 +383,7 @@ describe(startSearch.name, () => {
       expect(started.interactiveSearch).toHaveBeenCalledTimes(1)
     })
 
-    it('should let the later one win: typed over a preset, a preset over the preset default', async () => {
+    it('should let the later one win: typed over a preset, a preset over the default preset', async () => {
       withDefault('-I')
       await search('+ask')
       await search('+print', '--interactive')
@@ -386,7 +396,7 @@ describe(startSearch.name, () => {
     it('should let what is typed win over what was searched last', async () => {
       fs.outputFileSync(SEARCH_HISTORY_FILEPATH, '-f src -I\n')
       await search('-l', '--interactive')
-      expect(typed()).toBe('-f src -I --interactive ')
+      expect(typed()).toBe('-f src -I -i ')
       await search('-l')
       expect(started.printSearch.mock.calls[0][1]).toEqual({ interactive: false, filepath: ['src'] })
     })
@@ -404,7 +414,8 @@ describe(startSearch.name, () => {
       expect(parse(['-I'])).toEqual({ interactive: false })
       expect(parse(['--no-interactive', '--interactive'])).toEqual({ interactive: true })
       expect(commandLine(['-I'])).toEqual(['--no-interactive'])
-      expect(commandLine(['--interactive'])).toEqual(['--interactive'])
+      expect(commandLine(['--interactive'])).toEqual(['-i'])
+      expect(parse(['-I', '-i'])).toEqual({ interactive: true })
     })
 
     it('should be saved as typed, and in its place what the presets named say', async () => {
@@ -416,13 +427,13 @@ describe(startSearch.name, () => {
       await search('--no-interactive', '-s', 'a')
       await search('-I', '-s', 'b')
       await search('--interactive', '-s', 'c')
-      await search('-RIs', 'd')
+      await search('-AIs', 'd')
       await search('+print', '-s', 'e')
       expect(saved()).toMatchObject({
         a: '--no-interactive',
         b: '-I',
         c: '--interactive',
-        d: '-R --no-interactive',
+        d: '-A --no-interactive',
         e: '--no-interactive',
       })
       expect(started.printSearch).not.toHaveBeenCalled()
@@ -435,16 +446,18 @@ describe(startSearch.name, () => {
       return started.printSearch.mock.calls.at(-1)?.[1]
     }
     beforeEach(() => {
-      fs.outputJsonSync(CONFIG_FILEPATH, { presets: { lines: '-n', none: '--no-line-numbers' } })
+      fs.outputJsonSync(CONFIG_FILEPATH, { presets: { lines: '-n', none: '-N' } })
     })
 
-    it('should be taken back by --no-line-numbers typed after a preset, and the other way round', async () => {
+    it('should be taken back by -N typed after a preset, and the other way round', async () => {
       await search('+lines', '--no-interactive')
       expect(printedWith()).toMatchObject({ lineNumbers: true })
       await search('+lines', '--no-line-numbers', '--no-interactive')
       expect(printedWith()).toMatchObject({ lineNumbers: false })
       await search('+none', '-n', '--no-interactive')
       expect(printedWith()).toMatchObject({ lineNumbers: true })
+      await search('+lines', '-N', '-I')
+      expect(printedWith()).toMatchObject({ lineNumbers: false })
     })
 
     it('should be saved in a preset, as typed or as the preset named says it', async () => {
@@ -473,7 +486,7 @@ describe(startSearch.name, () => {
       return fs.readJsonSync(CONFIG_FILEPATH).presets
     }
     beforeEach(() => {
-      fs.outputJsonSync(CONFIG_FILEPATH, { presets: { default: '-R', docs: '-f docs', tests: '-t js' } })
+      fs.outputJsonSync(CONFIG_FILEPATH, { defaultPreset: '-A', presets: { docs: '-f docs', tests: '-t js' } })
       vi.spyOn(console, 'log').mockImplementation(() => {})
     })
     afterEach(() => {
@@ -495,22 +508,22 @@ describe(startSearch.name, () => {
     })
 
     it('should not save itself, however it is written', async () => {
-      await search('--save-preset=a', '-R')
+      await search('--save-preset=a', '-A')
       await search('-c', '--savePreset', 'b')
-      await search('-s=c', '-R')
-      await search('-sd', '-R')
-      await search('-Rs', 'e', '-f', 'ts')
-      await search('-Rsf', '-f', 'ts')
-      expect(saved()).toMatchObject({ a: '-R', b: '-c', c: '-R', d: '-R', e: '-R -f ts', f: '-R -f ts' })
+      await search('-s=c', '-A')
+      await search('-sd', '-A')
+      await search('-As', 'e', '-f', 'ts')
+      await search('-Asf', '-f', 'ts')
+      expect(saved()).toMatchObject({ a: '-A', b: '-c', c: '-A', d: '-A', e: '-A -f ts', f: '-A -f ts' })
     })
 
     it('should leave out what is about the run, with and without a preset named', async () => {
-      await search('-D', '-R', '-s', 'a')
-      await search('--debug', '--no-last', '-R', '-s', 'b')
-      await search('-DRs', 'c')
-      await search('-DR', '--no-help', '-sd')
+      await search('-D', '-A', '-s', 'a')
+      await search('--debug', '--no-last', '-A', '-s', 'b')
+      await search('-DAs', 'c')
+      await search('-DA', '--no-help', '-sd')
       await search('+docs', '-D', '--no-last', '-s', 'e')
-      expect(saved()).toMatchObject({ a: '-R', b: '-R', c: '-R', d: '-R', e: '-f docs' })
+      expect(saved()).toMatchObject({ a: '-A', b: '-A', c: '-A', d: '-A', e: '-f docs' })
     })
 
     it('should keep the value of an option that has an s in it', async () => {
@@ -519,27 +532,28 @@ describe(startSearch.name, () => {
     })
 
     it('should fail for -s without a name, and say that it needs one', async () => {
-      for (const words of [['-s'], ['-s', '-R'], ['--save-preset']]) {
+      for (const words of [['-s'], ['-s', '-A'], ['--save-preset']]) {
         await expect(search(...words), words.join(' ')).rejects.toThrow('Option --save-preset requires a value')
       }
       expect(started.interactiveSearch).not.toHaveBeenCalled()
     })
 
-    it('should save what the presets named say in their place, and not the preset default', async () => {
+    it('should save what the presets named say in their place, and not the default preset', async () => {
       await search('+docs', '-t', 'x', '--save-preset', 'x')
       expect(saved().x).toBe('-f docs -t x')
     })
 
-    it('should save what default says when it is named, so that it can be added to', async () => {
-      fs.outputJsonSync(CONFIG_FILEPATH, { presets: { default: '-R -t ts' } })
+    it('should save a preset named default as any other, and leave the default preset as it is', async () => {
+      await search('-t', 'ts', '-s', 'default')
       await search('+default', '-f', 'ts', '--save-preset', 'default')
-      expect(saved().default).toBe('-R -t ts -f ts')
+      expect(saved().default).toBe('-t ts -f ts')
+      expect(fs.readJsonSync(CONFIG_FILEPATH).defaultPreset).toBe('-A')
     })
 
     it('should replace a preset that cannot be read', async () => {
       fs.outputJsonSync(CONFIG_FILEPATH, { presets: { bad: 'word' } })
-      await search('-R', '--save-preset', 'bad')
-      expect(saved().bad).toBe('-R')
+      await search('-A', '--save-preset', 'bad')
+      expect(saved().bad).toBe('-A')
     })
 
     it('should save nothing for a name or words that cannot be saved', async () => {
@@ -551,66 +565,7 @@ describe(startSearch.name, () => {
       for (const words of refused) {
         await expect(search(...words), words.join(' ')).rejects.toThrow()
       }
-      expect(Object.keys(saved())).toEqual(['default', 'docs', 'tests'])
-    })
-  })
-
-  describe('at a git root', () => {
-    const repo = makeTempDir('startSearch', {
-      'directory/.git/HEAD': '',
-      'directory/below/file.txt': '',
-      'worktree/.git': 'gitdir: elsewhere',
-    })
-    afterAll(() => {
-      return fs.rmSync(repo, { recursive: true, force: true })
-    })
-    afterEach(() => {
-      return vi.restoreAllMocks()
-    })
-
-    /** Whether a search of `-t x` in the directory, with the words, is relative. */
-    const relativeIn = async (dirname: string, ...words: string[]) => {
-      vi.spyOn(process, 'cwd').mockReturnValue(`${repo}/${dirname}`)
-      started.printSearch.mockReset()
-      await search(...words, '-t', 'x', '-I')
-      return started.printSearch.mock.calls[0][1].relative
-    }
-
-    const configure = (relativeAtGitRoot: boolean) => {
-      fs.outputJsonSync(CONFIG_FILEPATH, { relativeAtGitRoot, presets: { abs: '--no-relative' } })
-    }
-
-    it('should not be relative at a git root when relativeAtGitRoot is off', async () => {
-      configure(false)
-      expect(await relativeIn('directory')).toBeUndefined()
-      expect(await relativeIn('worktree')).toBeUndefined()
-    })
-
-    it('should be relative when relativeAtGitRoot is on and .git in the cwd is a directory', async () => {
-      configure(true)
-      expect(await relativeIn('directory')).toBe(true)
-    })
-
-    it('should be relative when relativeAtGitRoot is on and .git in the cwd is a file', async () => {
-      configure(true)
-      expect(await relativeIn('worktree')).toBe(true)
-    })
-
-    it('should not be relative below the root of a git repository', async () => {
-      configure(true)
-      expect(await relativeIn('directory/below')).toBeUndefined()
-    })
-
-    it('should not be relative with --no-relative on the command line, in the prompt or in a preset used', async () => {
-      configure(true)
-      expect(await relativeIn('directory', '--no-relative')).toBe(false)
-      expect(await relativeIn('directory', '+abs')).toBe(false)
-      await search()
-      const { parse } = started.interactiveSearch.mock.calls[0][2]
-      expect(parse(['-t', 'x'])).toMatchObject({ relative: true })
-      expect(parse(['--no-relative'])).toEqual({ relative: false })
-      expect(parse(['+abs'])).toEqual({ relative: false })
-      expect(parse(['-R', '+abs'])).toEqual({ relative: true })
+      expect(Object.keys(saved())).toEqual(['docs', 'tests'])
     })
   })
 })

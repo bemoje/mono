@@ -39,7 +39,7 @@ describe(Presets.name, () => {
   describe(Presets.prototype.assertValid.name, () => {
     it('should not throw when every preset has options and their values only', () => {
       expect(() => {
-        return presetsOf({ ts: '-e ts tsx', src: '-R -c -t ^a\\sb', none: '' }).assertValid()
+        return presetsOf({ ts: '-e ts tsx', src: '-A -c -t ^a\\sb', none: '' }).assertValid()
       }).not.toThrow()
     })
 
@@ -48,7 +48,7 @@ describe(Presets.name, () => {
         return presetsOf({ ts: '-e ts', src: 'ts -f src' }).assertValid()
       }).toThrow('The preset src has ts, which is no option of a search nor the value of one.')
       expect(() => {
-        return presetsOf({ docs: '-R docs' }).assertValid()
+        return presetsOf({ docs: '-A docs' }).assertValid()
       }).toThrow('The preset docs has docs, which is no option of a search nor the value of one.')
       expect(() => {
         return presetsOf({ docs: '-l -f docs' }).assertValid()
@@ -90,20 +90,66 @@ describe(Presets.name, () => {
     })
 
     it('should let what is typed win over what a preset says, before its name and after it', () => {
-      const presets = presetsOf({ rel: '-R -c y', abs: '--no-relative' })
+      const presets = presetsOf({ full: '-A -c y', short: '--no-absolute' })
       for (const words of [
-        ['+rel', '--no-relative', '-c', 'x'],
-        ['--no-relative', '-c', 'x', '+rel'],
+        ['+full', '--no-absolute', '-c', 'x'],
+        ['--no-absolute', '-c', 'x', '+full'],
       ]) {
-        expect(presets.optionsOf(words), words.join(' ')).toEqual({ relative: false, cwd: 'x' })
+        expect(presets.optionsOf(words), words.join(' ')).toEqual({ absolute: false, cwd: 'x' })
       }
-      expect(presets.optionsOf(['-R', '+abs'])).toEqual({ relative: true })
+      expect(presets.optionsOf(['-A', '+short'])).toEqual({ absolute: true })
     })
 
     it('should let the preset typed last win over the one before it', () => {
-      const presets = presetsOf({ rel: '-R', abs: '--no-relative' })
-      expect(presets.optionsOf(['+rel', '+abs'])).toEqual({ relative: false })
-      expect(presets.optionsOf(['+abs', '+rel'])).toEqual({ relative: true })
+      const presets = presetsOf({ on: '-n', off: '-N' })
+      expect(presets.optionsOf(['+on', '+off'])).toEqual({ lineNumbers: false })
+      expect(presets.optionsOf(['+off', '+on'])).toEqual({ lineNumbers: true })
+    })
+  })
+
+  describe(Presets.prototype.searchOptionsOf.name, () => {
+    const presetsWith = (defaultText: string) => {
+      return new Presets({ default: '-t mine', ts: '-e ts' }, searchOptions, defaultText)
+    }
+
+    it('should read the default preset first: what is typed and presets named win over it, lists add up', () => {
+      const presets = presetsWith('-A -c y -e js')
+      expect(presets.searchOptionsOf([])).toEqual({ absolute: true, cwd: 'y', ext: ['js'] })
+      expect(presets.searchOptionsOf(['+ts', '--no-absolute', '-c', 'x'])).toEqual({
+        absolute: false,
+        cwd: 'x',
+        ext: ['js', 'ts'],
+      })
+    })
+
+    it('should take +default for the preset of that name, as any other', () => {
+      expect(presetsWith('-e js').searchOptionsOf(['+default'])).toEqual({ ext: ['js'], text: ['mine'] })
+    })
+
+    it('should be of the words alone with an empty default preset, or one of whitespace', () => {
+      for (const defaultText of ['', '  ']) {
+        expect(presetsWith(defaultText).searchOptionsOf(['x']), defaultText).toEqual({ filepath: ['x'] })
+      }
+    })
+  })
+
+  describe('a preset that has what there is no longer', () => {
+    it('should be refused, saying to remove it, also the default one and one that is named', () => {
+      const relative = 'paths are relative to the current working directory, which is searched, by default.'
+      for (const word of ['-R', '--relative']) {
+        expect(() => {
+          return presetsOf({ docs: `-t a ${word}` }).assertValid()
+        }, word).toThrow(`The preset docs has ${word}, which is no option of a search nor the value of one.`)
+        expect(() => {
+          return presetsOf({ docs: word }).wordsOf(['+docs'])
+        }, word).toThrow(`Remove it (bfind config edit): ${relative}`)
+        expect(() => {
+          return new Presets({}, searchOptions, word).assertValid()
+        }, word).toThrow(`The defaultPreset has ${word}, which is no option of a search nor the value of one.`)
+      }
+      expect(() => {
+        return presetsOf({ docs: '--no-relative' }).assertValid()
+      }).toThrow('Remove it (bfind config edit): -A shows full paths, and -c searches another directory.')
     })
   })
 

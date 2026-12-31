@@ -1,6 +1,7 @@
 import type { ICommand } from './types/ICommand'
 import type { Option } from './types/Option'
 import { getCommandAndAncestors } from './getCommandAndAncestors'
+import { shortFlagsOf } from './lib/internal/shortFlagsOf'
 import { withAddedOption } from './lib/internal/withAddedOption'
 import { withoutShort } from './lib/internal/withoutShort'
 
@@ -32,10 +33,6 @@ function withBuiltin(options: Option[], builtin: Option): Option[] {
   const others = options.filter((option) => {
     return option.long !== builtin.long
   })
-  const isShortTaken =
-    builtin.short !== undefined &&
-    others.some((option) => {
-      return option.short === builtin.short
-    })
+  const isShortTaken = builtin.short !== undefined && others.flatMap(shortFlagsOf).includes(builtin.short)
   return [...others, isShortTaken ? withoutShort(builtin) : builtin]
 }

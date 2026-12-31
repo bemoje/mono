@@ -121,10 +121,14 @@ describe(interactiveSearch.name, () => {
     // Not in the index, but for the test that adds it: a regex that backtracks takes minutes in it
     'docs/slow.txt': `${'a'.repeat(40)}b`,
   })
+  // As shown: relative to the current working directory
   const [GUIDE, README, NOTES] = ['guide.md', 'README.md', 'notes.txt'].map((name) => {
-    return `${root}/docs/${name}`
+    return `docs/${name}`
   })
-  const FSPATHS = [GUIDE, README, NOTES, `${root}/src/index.ts`]
+  const FSPATHS = [GUIDE, README, NOTES, 'src/index.ts'].map((fspath) => {
+    return `${root}/${fspath}`
+  })
+  const cwdBefore = process.cwd()
   const columnsBefore = process.stdout.columns
   const colorsBefore = colors.enabled
 
@@ -161,6 +165,8 @@ describe(interactiveSearch.name, () => {
   beforeEach(async () => {
     fs.emptyDirSync(appData)
     await saveIndex(testConfig(), Date.now(), FSPATHS)
+    // Not mocked: the contents are read by their relative paths
+    process.chdir(root)
     ui.prompts = []
     ui.builds = []
     ui.chooseActions.mockReset()
@@ -176,6 +182,7 @@ describe(interactiveSearch.name, () => {
     }
     process.stdout.columns = columnsBefore
     colors.enabled = colorsBefore
+    process.chdir(cwdBefore)
   })
   afterAll(() => {
     return fs.removeSync(root)
@@ -216,6 +223,23 @@ describe(interactiveSearch.name, () => {
           return option.value
         })
       ).toEqual([NOTES])
+    })
+
+    it('should be shown absolute once -A is typed', () => {
+      const { options } = open('docs gui -A')
+      expect(
+        options().map((option) => {
+          return option.value
+        })
+      ).toEqual([`${root}/${GUIDE}`])
+    })
+
+    it('should say that nothing is indexed in the directory searched, naming -c', () => {
+      const { prompt, options } = open('docs -c nowhere', { rootdirs: [`${root}/docs`] })
+      expect(options()).toEqual([])
+      expect(prompt.opts.noMatches()).toBe(
+        `Nothing is indexed in ${root}/nowhere. Search another directory with -c <dir>, in rootdirs of the config: ${root}/docs`
+      )
     })
 
     it('should be none while too little is typed to search', () => {
@@ -479,7 +503,7 @@ describe(interactiveSearch.name, () => {
     it('should say why and ask when the default actions cannot be done with so many files', async () => {
       const { prompt, done } = open('docs', { defaultActions: ['openWithDefaultApp'] })
       ui.chooseActions.mockResolvedValueOnce(['print'])
-      prompt.answer([GUIDE, README, NOTES, `${root}/src/index.ts`])
+      prompt.answer([GUIDE, README, NOTES, 'src/index.ts'])
       await done
       expect(ui.warn).toHaveBeenCalledExactlyOnceWith(
         'The actions cannot be done: Open each with the default app of its type: at most 3 files.'
@@ -521,7 +545,7 @@ describe(interactiveSearch.name, () => {
     it('should say why and ask when the actions of -a cannot be done with so many files', async () => {
       const { prompt, done } = open('docs -a openWithDefaultApp')
       ui.chooseActions.mockResolvedValueOnce(['print'])
-      prompt.answer([GUIDE, README, NOTES, `${root}/src/index.ts`])
+      prompt.answer([GUIDE, README, NOTES, 'src/index.ts'])
       await done
       expect(ui.warn).toHaveBeenCalledExactlyOnceWith(
         'The actions cannot be done: Open each with the default app of its type: at most 3 files.'

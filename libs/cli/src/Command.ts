@@ -56,9 +56,11 @@ import { getCommandAndSiblings } from './getCommandAndSiblings'
 import { getCommandOptions } from './getCommandOptions'
 import { getCommandSiblings } from './getCommandSiblings'
 import { namesFromRoot } from './lib/internal/namesFromRoot'
+import { negatingShortOf } from './negatingShortOf'
 import { readCommandLine } from './lib/internal/readCommandLine'
 import { runMiddleware } from './lib/internal/runMiddleware'
 import { setName } from '@bemoje/fn/setName'
+import { shortFlagsOf } from './lib/internal/shortFlagsOf'
 import { uniq } from 'es-toolkit/array/uniq'
 import { valuesOf } from '@bemoje/iter/valuesOf'
 import { withAddedOption } from './lib/internal/withAddedOption'
@@ -154,10 +156,28 @@ function assertOptionNamesAreFree(option: Option, others: Option[]): void {
     if (other.long === option.long) {
       throw new Error(`Option long name, --${option.long} already in use by: ${other.flags}`)
     }
-    if (option.short !== undefined && other.short === option.short) {
-      throw new Error(`Option short name, -${option.short} already in use by: ${other.flags}`)
-    }
+    assertShortFlagsAreFree(option, other)
   }
+}
+
+function assertShortFlagsAreFree(option: Option, other: Option): void {
+  const letter = sharedShortFlag(option, other)
+  if (letter === undefined) {
+    return
+  }
+  const isNegating = [negatingShortOf(option), negatingShortOf(other)].includes(letter)
+  throw new Error(
+    isNegating
+      ? `Options ${other.flags} and ${option.flags} both use -${letter}: the uppercase of the short flag of a negatable option turns it off`
+      : `Option short name, -${letter} already in use by: ${other.flags}`
+  )
+}
+
+function sharedShortFlag(option: Option, other: Option): string | undefined {
+  const taken = shortFlagsOf(other)
+  return shortFlagsOf(option).find((letter) => {
+    return taken.includes(letter)
+  })
 }
 
 function optionsBelow(command: ICommand): Option[] {
@@ -466,7 +486,7 @@ export class Command<
     const inherited = getCommandOptions(this).filter(isOfUser)
     for (const own of [...made.options, ...optionsBelow(made)].filter(isOfUser)) {
       const hasNameOfOwn = (o: Option) => {
-        return o.long === own.long || (own.short !== undefined && o.short === own.short)
+        return o.long === own.long || sharedShortFlag(own, o) !== undefined
       }
       const other = inherited.find(hasNameOfOwn)
       if (other) {
@@ -606,7 +626,7 @@ export class Command<
   ): this {
     const option: Option = { ...createOption(flags, { description, action }), builtin: true }
     const isShortTaken = this.options.some((own) => {
-      return own.short === option.short
+      return sharedShortFlag(option, own) !== undefined
     })
     this.options.push(isShortTaken ? withoutShort(option) : option)
     return this
