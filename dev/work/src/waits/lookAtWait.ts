@@ -144,7 +144,7 @@ function lookAtAgents(target: WaitTarget, sources: WaitSources, watched: Watched
 function agentsWaitedFor(name: string, sources: WaitSources): AgentStatus[] {
   const signOf = (agent: string) => {
     const row = sources.activity[agent]
-    return row && { at: lastSignAtOf(row), worktree: row.worktree }
+    return row && { at: lastSignAtOf(row), worktree: row.worktree, startedAt: row.startedAt }
   }
   return name === DEV_NAME ? agentsOfNoWork(sources.events, signOf) : agentsOf(sources.events, name, signOf)
 }

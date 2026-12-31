@@ -202,6 +202,7 @@ describe('an agent of a session that started anew', () => {
   it.todo('should be ended at once by a later start or resume of its session, with no report')
   it.todo('should not be ended by a compact, by a start of another session, or when its join names no session')
   it.todo('should run again at a later sign of life')
+  it.todo('should run again from its start hook after its report, however soon, also once a tool call is over')
 })
 
 describe('onAgentDispatched, the stop of a held work', () => {

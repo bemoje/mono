@@ -65,11 +65,29 @@ export function saveAgentActivityAndPrune(
  * time of writing stays: a row that git is still being asked for is older than this step, and must not lose to it.
  */
 export function saveAgentStep(mainCheckout: string, agent: string, change: StepChange): void {
+  updateActivity(mainCheckout, { agent, at: change.at }, (row) => {
+    return { ...row, step: stepAfter(row.step, change) }
+  })
+}
+
+/** Saves that an agent starts, at first or sent on: it thinks, whatever call it was at before. */
+export function saveAgentStart(mainCheckout: string, agent: string, at: string): void {
+  updateActivity(mainCheckout, { agent, at }, (row) => {
+    return { ...row, startedAt: at, step: { call: '', since: at } }
+  })
+}
+
+// Changes an agent's row in one transaction, an empty one written `at` when it
+// has none
+function updateActivity(
+  mainCheckout: string,
+  { agent, at }: { readonly agent: string; readonly at: string },
+  change: (row: AgentActivity) => AgentActivity
+): void {
   withDatabase(mainCheckout, (db) => {
     inWriteTransaction(db, () => {
-      const previous = selectActivity(db, agent)
-      const row = previous ?? { at: change.at, worktree: '', start: '', commits: 0, files: [] }
-      upsertActivity(db, agent, { ...row, step: stepAfter(previous?.step, change) })
+      const row = selectActivity(db, agent) ?? { at, worktree: '', start: '', commits: 0, files: [] }
+      upsertActivity(db, agent, change(row))
     })
   })
 }

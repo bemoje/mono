@@ -3,10 +3,10 @@ const SECONDS_OF_UNIT: Readonly<Record<string, number>> = { s: 1, m: 60, h: 3600
 // Where a command may begin
 const COMMAND_START = String.raw`(?:^|[;&|({\n]|\b(?:do|then|else)\b)[ \t]*`
 const SLEEP_PATTERN = new RegExp(
-  `${COMMAND_START}(?:start-)?sleep((?:[ \\t]+(?:-[a-z]+[ \\t:]+)?[\\d.]+[smhd]?\\b)+)`,
+  `${COMMAND_START}(?:start-)?sleep((?:[ \\t]+(?:-[a-z]+[ \\t:]+)?(?:[\\d.]+[smhd]?|inf(?:inity)?)\\b)+)`,
   'gi'
 )
-const SLEEP_ARGUMENT_PATTERN = /(?:-([a-z]+)[ \t:]+)?([\d.]+)([smhd])?/gi
+const SLEEP_ARGUMENT_PATTERN = /(?:-([a-z]+)[ \t:]+)?([\d.]+|inf(?:inity)?)([smhd])?/gi
 const TIMEOUT_PATTERN = new RegExp(
   `${COMMAND_START}timeout(?:\\.exe)?(?:[ \\t]+/nobreak)?[ \\t]+/{1,2}t[ \\t]+(\\d+)`,
   'gi'
@@ -48,7 +48,8 @@ function sleepsIn(command: string): Sleep[] {
       const isMilliseconds = flag.toLowerCase().startsWith('m')
       // there is one: the unit is one of those the pattern takes
       const each = isMilliseconds ? 0.001 : SECONDS_OF_UNIT[unit.toLowerCase()]!
-      return sum + Number(number) * each
+      const count = number?.startsWith('inf') ? Number.POSITIVE_INFINITY : Number(number)
+      return sum + count * each
     }, 0)
     return { at: match.index, seconds }
   })

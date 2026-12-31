@@ -427,7 +427,11 @@ function lastSignsOfLife(mainCheckout: string, live: StepSources['activity']): L
       return
     }
     const isWorktreeThere = row.worktree !== '' && fs.existsSync(path.join(mainCheckout, row.worktree))
-    return { at: lastSignAtOf(row), ...(isWorktreeThere ? { worktree: row.worktree } : {}) }
+    return {
+      at: lastSignAtOf(row),
+      ...(row.startedAt ? { startedAt: row.startedAt } : {}),
+      ...(isWorktreeThere ? { worktree: row.worktree } : {}),
+    }
   }
 }
 

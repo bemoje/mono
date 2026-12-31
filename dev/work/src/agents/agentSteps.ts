@@ -39,14 +39,17 @@ export type ShownStep = {
 }
 
 /**
- * The step after a call started or ended. The hooks of one call may run out of order, so a start that comes after its
- * end is passed over, and an end of another call than the one that runs changes nothing.
+ * The step after a call started or ended. The hooks run out of order, so a start that comes after its end, or after a
+ * later call started, is passed over, and an end of another call than the one that runs changes nothing.
  */
 export function stepAfter(step: AgentStep | undefined, change: StepChange): AgentStep {
   const { isStart, at, call, what, waitsFor } = change
   if (isStart) {
     const isOverAlready = step !== undefined && step.what === undefined && call !== '' && step.call === call
-    return isOverAlready ? step : { call, since: at, ...(what ? { what } : {}), ...(waitsFor ? { waitsFor } : {}) }
+    const isOvertaken = step?.what !== undefined && at < step.since
+    return isOverAlready || isOvertaken
+      ? step
+      : { call, since: at, ...(what ? { what } : {}), ...(waitsFor ? { waitsFor } : {}) }
   }
   const isAnotherRunning = step?.what !== undefined && step.call !== call
   return isAnotherRunning ? step : { call, since: at }

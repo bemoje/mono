@@ -51,7 +51,7 @@ Names tie each commit, sub agent and paper to what it was for.
 
 ## Agents that ended
 
-A sub agent with no report has ended without one after 30 minutes with no sign of life, and at once when its session starts anew (a start or a resume, not a compact) after its last sign: it died with the Claude Code that ran it. A later sign makes it running again.
+A sub agent with no report has ended without one after 30 minutes with no sign of life, and at once when its session starts anew (a start or a resume, not a compact) after its last sign: it died with the Claude Code that ran it. A later sign makes it running again. One that reported runs again from the start hook that runs when it is sent on, and by a sign more than 2 minutes after its report.
 
 ## Waiting
 
@@ -68,6 +68,7 @@ Nobody sleeps to wait for something the work app knows: `yarn work wait <what> <
 - Exit code 0 when it happened, 1 when it can no longer happen (`landed` of a work given up, `answer` of a question dropped), 3 past `--limit` (`10m`; a number with `s`, `m` or `h`), saying what it still waits for. A shell call ends a command after 2 minutes, at most 10 when given a timeout: give it one longer than the limit, or run it in the background.
 - It looks twice a second at what the hooks and the gates recorded. A wait started at the same moment as a gate may look before the gate has recorded its start.
 - `agent` does not wait for an agent whose step is that same wait, so one in the foreground waits neither for itself nor for another doing the same. In the background it waits for its own agent too.
+- An agent run in the foreground joins its work only when it ends, so while it runs no `wait agent` and no status counts it.
 - A wait is recorded in `work.db` while it lasts, as a gate run is: its checkout, its process and when its limit is up. One whose process died is none.
 
 ## Steps
@@ -173,7 +174,7 @@ Set in [`.claude/settings.json`](/.claude/settings.json). None fails the session
 
 - `session-start` writes the status and prints it, with what needs the lead's attention.
 - `user-prompt-submit` settles a chat line that begins `Q<n>` as that question's answer, and tells the session what the owner did on the site. `/q` asks for the same.
-- `agent-dispatched` is the first [stop](#the-stops), and records the call of a sub agent, of its work or of none; it rewrites nothing. `agent-joined` and `agent-reported` record what an agent is and reports, and `agent-tool-call` its [step](#steps), after a failed call too, and of a shell or file tool what it is doing. `agent-write` is the write guard. `agent-started` gives every sub agent the laws.
+- `agent-dispatched` is the first [stop](#the-stops), and records the call of a sub agent, of its work or of none; it rewrites nothing. `agent-joined` and `agent-reported` record what an agent is and reports, `agent-started` notes each of its starts, and `agent-tool-call` its [step](#steps), after a failed call too, and of a shell or file tool what it is doing. `agent-write` is the write guard. `agent-started` also gives every sub agent the laws.
 - A sub agent's shell command that sleeps longer than 30 seconds (`sleep`, `Start-Sleep`, `timeout /t`, in all or in a loop) gets one line saying to use `yarn work wait`, and is never refused. Only a hook that is waited for reaches the agent for sure, so the settings run `agent-tool-call` before such a call without `async`, picked by a pattern of the shell: one process either way.
 
 ## Laws

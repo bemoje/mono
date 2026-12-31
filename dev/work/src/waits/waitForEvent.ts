@@ -51,8 +51,17 @@ export async function waitForEvent(target: WaitTarget, how: WaitHow): Promise<Wa
     }
   } finally {
     if (seq !== undefined) {
-      deleteWait(how.mainCheckout, seq)
+      deletedOrWarned(seq, how)
     }
+  }
+}
+
+// A record left behind ends with this process, and what the wait saw stands
+function deletedOrWarned(seq: number, how: WaitHow): void {
+  try {
+    deleteWait(how.mainCheckout, seq)
+  } catch (error) {
+    how.warn(`The record of the wait is not removed: ${toError(error).message}`)
   }
 }
 

@@ -45,6 +45,8 @@ export type AgentActivity = {
   readonly doing?: { readonly what: string; readonly since: string }
   /** The step that runs now, as the hooks around its tool calls last left it. */
   readonly step?: AgentStep
+  /** When its start hook last ran: at its first start, and again each time it is sent on. */
+  readonly startedAt?: string
   /** What it did last. */
   readonly did?: { readonly what: string; readonly at: string }
   readonly commits: number
@@ -401,10 +403,11 @@ export function activityInMainCheckout(
 export function activityAfterSave(previous: AgentActivity | undefined, saved: AgentActivity): AgentActivity {
   const kept = activityToKeep(previous, saved)
   const written = mergedWrittenFiles(previous, saved)
-  // Only what saves a step changes it: a row made from an older one holds an
-  // older step
+  // Only what saves a step or a start changes it: a row made from an older one
+  // holds an older one
   const step = previous?.step ? { step: previous.step } : {}
-  return { ...kept, ...step, ...(written.length > 0 ? { written } : {}) }
+  const started = previous?.startedAt ? { startedAt: previous.startedAt } : {}
+  return { ...kept, ...step, ...started, ...(written.length > 0 ? { written } : {}) }
 }
 
 // Of two rows of an agent written at once, the one to keep: one in a worktree

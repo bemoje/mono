@@ -17,4 +17,5 @@ describe(waitForEvent.name, () => {
   it.todo('should exit 1 for the landing of a work that was given up')
   it.todo('should exit 3 past the limit, saying what it still waits for')
   it.todo('should record the wait only while it lasts')
+  it.todo('should end as it saw when its record cannot be removed')
 })

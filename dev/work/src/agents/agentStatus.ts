@@ -29,6 +29,8 @@ export type AgentStatus = {
   /** Its worktree, from the main checkout, while that directory is there; none for one in the main checkout. */
   readonly worktree?: string
   readonly reportedAt?: string
+  /** When its start hook last ran: at its first start, and again each time it is sent on. */
+  readonly startedAt?: string
   /** When the session it is of last started anew, by a start or a resume. */
   readonly sessionStartedAt?: string
   /** What it reported: the first of its last message. */
@@ -40,7 +42,7 @@ export type AgentStatus = {
 /** The last activity written of an agent, as its status needs it: when, and its worktree while it is there. */
 export type LastSignOfLife = (
   agent: string
-) => (Pick<AgentStatus, 'worktree'> & { readonly at: string }) | undefined
+) => (Pick<AgentStatus, 'worktree' | 'startedAt'> & { readonly at: string }) | undefined
 
 /**
  * The state of an agent at `now`. Time decides it, here alone:
@@ -49,11 +51,12 @@ export type LastSignOfLife = (
  * - One with no report and no sign of life for too long, or whose session
  *   started anew since its last sign, has ended without a report. A new sign
  *   makes it running again.
- * - A sign of life well after its report is its own work again: it was sent on,
- *   and no event says so. Fallen silent again, it is reported again.
+ * - A start after its report, or a sign of life well after it, is its own work
+ *   again: it was sent on, and no event says so. Fallen silent again, it is
+ *   reported again.
  */
 export function agentStateAt(
-  agent: Pick<AgentStatus, 'lastSignAt' | 'reportedAt' | 'sessionStartedAt'>,
+  agent: Pick<AgentStatus, 'lastSignAt' | 'reportedAt' | 'startedAt' | 'sessionStartedAt'>,
   /** Milliseconds since 1970. */
   now: number
 ): AgentState {
@@ -63,7 +66,8 @@ export function agentStateAt(
   if (agent.reportedAt === undefined) {
     return isGone ? 'ended' : 'running'
   }
-  const isSentOn = signMs - Date.parse(agent.reportedAt) > RESUMED_AFTER_MS
+  const isStartedSince = agent.startedAt !== undefined && agent.startedAt > agent.reportedAt
+  const isSentOn = isStartedSince || signMs - Date.parse(agent.reportedAt) > RESUMED_AFTER_MS
   return isSentOn && !isGone ? 'running' : 'reported'
 }
 
@@ -117,6 +121,7 @@ function agentsJoined(
         joinedAt: event.at,
         lastSignAt: live?.at ?? event.at,
         ...(live?.worktree ? { worktree: live.worktree } : {}),
+        ...(live?.startedAt ? { startedAt: live.startedAt } : {}),
         ...(report?.type === 'agent-reported' ? { reportedAt: report.at, did: report.did } : {}),
         ...(sessionStartedAt ? { sessionStartedAt } : {}),
       },

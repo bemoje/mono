@@ -135,8 +135,10 @@ export function onAgentToolCall(input: unknown, mainCheckout: string, run: RunGi
   if (!isObject(input) || !agent || cwd === undefined) {
     return ''
   }
+  // Before git is asked: the order of the hooks' times is what tells a late one
+  const at = new Date().toISOString()
   if (!ACTIVITY_TOOLS.has(input.tool_name)) {
-    saveAgentStep(mainCheckout, agent, stepChangeOf(input, new Date().toISOString(), mainCheckout))
+    saveAgentStep(mainCheckout, agent, stepChangeOf(input, at, mainCheckout))
     return ''
   }
   const toolInput = isObject(input.tool_input) ? input.tool_input : {}
@@ -150,7 +152,7 @@ export function onAgentToolCall(input: unknown, mainCheckout: string, run: RunGi
   const activity = isSamePath(checkout, mainCheckout)
     ? activityInMainCheckout(mainCheckout, { previous: previousActivity, call }, { run })
     : activityInWorktree({ mainCheckout, worktree: checkout }, { previous: previousActivity, call }, { run })
-  const change = stepChangeOf(input, activity.at, mainCheckout)
+  const change = stepChangeOf(input, at, mainCheckout)
   saveAgentActivityAndPrune(mainCheckout, { agent, activity, change })
   if (!call.isPreToolUse && activity.did) {
     saveAgentDid(mainCheckout, { agent, did: activity.did })

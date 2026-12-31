@@ -17,6 +17,7 @@ import { readLawBook } from '../laws/lawBookFile'
 import { refreshStatus } from '../status/statusFile'
 import { reportedEventOf } from '../agents/agentHookEvents'
 import { runGit } from '../git/runGit'
+import { saveAgentStart } from '../database/liveTable'
 import { saveAgentStep } from '../database/liveTable'
 import { saveAgentText } from '../database/agentTextsTable'
 import { stepChangeOf } from '../agents/agentSteps'
@@ -170,9 +171,25 @@ function refreshStatusQuietly(mainCheckout: string, run: RunGit): void {
 }
 
 /**
- * The hook at a sub agent's start: gives every sub agent the laws as added context. A general-purpose sub agent is
- * given the project's instructions already; the Explore and Plan agents are not, and they can run commands.
+ * The hook at a sub agent's start, and again when it is sent on: notes that it runs, and gives it the laws as added
+ * context. A general-purpose sub agent is given the project's instructions already; the Explore and Plan agents are
+ * not, and they can run commands.
  */
 export function onAgentStarted(input: unknown, mainCheckout: string): string {
+  noteStart(input, mainCheckout)
   return agentStartedOutput(input, readLawBook(mainCheckout))
+}
+
+// One of Claude Code's own small agents has an empty type, and is none of ours.
+// What cannot be noted must not cost the agent its laws
+function noteStart(input: unknown, mainCheckout: string): void {
+  const agent = stringField(input, 'agent_id')
+  if (!agent || !stringField(input, 'agent_type')) {
+    return
+  }
+  try {
+    saveAgentStart(mainCheckout, agent, new Date().toISOString())
+  } catch (error) {
+    process.stderr.write(`The start of a sub agent is not noted: ${toError(error).message}\n`)
+  }
 }
