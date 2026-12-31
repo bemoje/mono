@@ -6,8 +6,8 @@ import { SEARCH_ACTIONS } from './prompt/SearchAction'
  * prompt and a preset take too.
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- whatever the command has already
-export function addSearchOptions<Files extends Command<any, any, any, any>>(files: Files): Files {
-  files
+export function addSearchOptions<T extends Command<any, any, any, any>>(cmd: T): T {
+  cmd
     // path
     .addOption('-f, --filepath [globs...]', {
       description: 'Path globs. !glob excludes.',
@@ -52,5 +52,5 @@ export function addSearchOptions<Files extends Command<any, any, any, any>>(file
       description: 'Search in the prompt; -I: print the paths.',
       negate: true,
     })
-  return files
+  return cmd
 }
