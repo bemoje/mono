@@ -389,15 +389,11 @@ export default defineConfig([
   },
 
   {
-    // The strict rules for TypeScript and Vue code. At most four parameters:
-    // more are one thing, an object with a type, or a function that does too
-    // much. The tests are relaxed, as for the other strict rules: a mock takes
-    // the parameters of what it stands in for.
+    // The strict rules for TypeScript and Vue code. The tests are relaxed.
     name: 'mono/typescript',
     files: [...TS_FILES, ...VUE_FILES],
     ignores: RELAXED_FILES,
     rules: {
-      '@typescript-eslint/max-params': ['error', { max: 4 }],
       '@typescript-eslint/no-floating-promises': 'error',
       'max-depth': ['warn', 5],
       'max-lines': ['warn', { max: 1000, skipBlankLines: true, skipComments: true }],

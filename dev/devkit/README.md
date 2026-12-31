@@ -43,7 +43,7 @@ In the repo, devkit runs from its source with `yarn dk <command>` from the repo 
   4. A small helper of one handler: unexported in that handler's file, below the handler.
 - **`src/lib/`** has a directory a tool: `examples` (`run-examples`), `build`, `lint` (`eslint`), `test` (`vitest`, `todo-tests`), `changeset`, `publish`, `report`, `platform` (`platform-check`), `dependencies` (`constraints`, `report outdated`, `missing-dependencies`, `clear-node-modules`), `scaffold` (`create-libs-workspace`, `import-libs`), `backup` (`backup`), `readme`, `cleanup`, `tools` (`knip`, `prettier`, `typecheck`) and `work-app` (`start-work-app`). A file has one export, named as the file ([README, Exports](/README.md#exports)), and no two files share a name; a type is in the directory of its tool. Only the entry of a worker thread exports nothing: `lint/eslintWorker.ts`, `lint/lintTimesWorker.ts`, and `graph/cruiseWorker.ts` in `src/repo/`.
 - **`src/repo/`** has a directory a topic: `workspaces`, `config`, `files`, `graph`, `packages`, `exports` and `run`. A type is beside the code it is of.
-- **Tests** are in `tests/`, each named as the file it tests, in the same directories as in `src/`: `tests/commands/dead-files.test.ts`.
+- **Tests** are in `tests/`, each named as the file it tests, in the same directories as in `src/`: `tests/commands/dead-files.test.ts`. Several of one file are [named by their part](/README.md#tests).
 
 ## License
 

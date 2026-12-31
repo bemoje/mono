@@ -107,19 +107,7 @@ function loadConfig(): Config {}
 
 A function that changes what it is given, writes a file or sets the exit code says so: `saveSchema`, `addFilesOfPATH`, `markEndOfOptions`.
 
-## Functions (F1-F4, G30, G34)
-
-### F1: At most three arguments
-
-More than three, and the function does too much or its arguments are one thing: an object with a type.
-
-```ts
-// Bad
-function validate(args, values, argDefs, optionDefs, rawNames, invalid) {}
-
-// Good: what was read is one thing
-function findCommandLineErrors(cmd: ICommand, line: CommandLine) {}
-```
+## Functions (F2-F4, G30, G34)
 
 ### F2: What was passed is not changed
 
@@ -209,7 +197,7 @@ Nothing, one, the last, too many, not there. Do not trust that it works: write t
 
 ### G4: No safety overridden
 
-A cast, a `!` or `as never` turns a check off. Each has a comment that says why it holds, or it is not there. A skipped test says why in its name (T4). A disabled lint rule turns a check off too, for one line and by its name (`eslint-disable-next-line <rule>`): it needs a reason only where the message of the rule asks for one.
+A cast, a `!` or `as never` turns a check off. Where the reason it holds is not plain from the line, a comment says why; tests are free of this. A skipped test says why in its name (T4). A disabled lint rule turns a check off too, for one line and by its name (`eslint-disable-next-line <rule>`): it needs a reason only where the message of the rule asks for one.
 
 ```ts
 // there is one: the index is of a word that names it

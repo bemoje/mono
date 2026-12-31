@@ -7,7 +7,6 @@ import { resolveWritable } from '../../repo/files/resolveWritable'
  * Writes a changeset file, named after the prefix and the time, that bumps every named package by the same step, with
  * the summary as the text of its changelog entry. Returns its path from the repo root.
  */
-// eslint-disable-next-line @typescript-eslint/max-params
 export function writeChangeset(
   prefix: string,
   names: string[],
