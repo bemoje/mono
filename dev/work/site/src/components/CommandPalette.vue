@@ -102,16 +102,17 @@ useScrollToRow(() => {
           @mousemove="chooseItem(one)"
           @click="runItem(one)">
           <span class="k">{{ one.label }}</span>
-          <span class="cut">
-            <template v-if="one.lead">{{ one.lead }}</template>
-            <span :class="{ mono: one.kind === 'file' }">
-              <template v-for="(part, at) in markedParts(one.text, needlesOf(one))" :key="at">
-                <b v-if="part.isMatch">{{ part.text }}</b>
-                <template v-else>{{ part.text }}</template>
-              </template>
+          <span class="row">
+            <span class="cut">
+              <template v-if="one.lead">{{ one.lead }}</template>
+              <span :class="{ mono: one.kind === 'file' }">
+                <template v-for="(part, at) in markedParts(one.text, needlesOf(one))" :key="at">
+                  <b v-if="part.isMatch">{{ part.text }}</b>
+                  <template v-else>{{ part.text }}</template>
+                </template>
+              </span>
             </span>
-            {{ ' ' }}
-            <span v-if="one.note" class="meta">{{ one.note }}</span>
+            <span v-if="one.note" class="meta keep">{{ one.note }}</span>
           </span>
           <KeyCap v-if="chosenItem?.id === one.id" scope="overlay" action="open" />
           <span v-else></span>
