@@ -1,5 +1,48 @@
 # @bemoje/bfind
 
+## 5.0.0
+
+### Major Changes
+
+- ef2a346: - A `-t` term that starts with `!` now leaves out the files it matches; write `\!` to search for a `!`.
+  - Presets, the prompt and the history read quotes: a word that starts with `'` or `"` runs to the next same quote before whitespace, without the quotes. A preset that cannot be read, or that has a control character, now fails when the config loads.
+  - A word of the command line with whitespace stays one word.
+  - What is typed wins over what a preset says, in the prompt too.
+  - New: `bfind presets`, `bfind presets set` and `remove`, and the action `savePreset`.
+  - `--text=foo` is read as `--text foo`, on the command line, in the prompt and in a preset, and so are `-tfoo` and flags given together (`-nI`) on the command line. They were read as globs, which found nothing.
+  - A search with a line break in it is left out of the history, which it split in two.
+  - A `config.json` that is no JSON is reported with its line and column.
+- 6a900d0: What to change:
+
+  - A search covers the current working directory, not all that is indexed: `-c <dir>` names another, as your home directory.
+  - Paths below the current working directory are relative to it, any other one absolute. `-A, --absolute` shows every one absolute.
+  - `-R, --relative` is gone, as that is the default: remove it from your presets and scripts. The search history drops it by itself.
+  - `-i` searches in the prompt and `-I` prints the paths, as before. `-n` puts `:line:column` after each path and `-N` takes it back.
+  - What every search starts from is `defaultPreset` of the config, a line as a preset has it: `bfind presets default <words...>` sets it.
+
+### Minor Changes
+
+- fb08362: `-n, --line-numbers` shows each path of a content search (`-t`) as `path:line:column`, of the first match of the first term: in the prompt, in what is printed and copied, and as the place where VS Code opens the file. `-N, --no-line-numbers` takes back that of a preset.
+
+  Fixed: a byte order mark at the start of a file is no part of its text, so `-t '^import'` matches its first line. `openInEditor` and `openWithDefaultApp` open every file selected, not only the first, and take a path that starts with a dash for a path, not an option.
+
+- 44a83bb: `bfind [presets...] [options]` searches, as `bfind search` does (also `s`, and `files` or `f` as before), which is not listed in the help. `-s, --save-preset <name>` saves the search of the command line as a preset, without searching: not `--debug`. `-i, --interactive` takes back the `-I, --no-interactive` of a preset, which a preset can now have: the later one wins.
+
+### Patch Changes
+
+- 60d6265: The help of `bfind` wraps a line that is too long for the terminal, where it cut it off.
+- 9a91cda: With `printScanErrors` on, a search directory of `rootdirs` that cannot be read is named with the reason, instead of being left out without a word. A build that cannot save the index no longer leaves its unfinished directory behind, so they do not pile up on a full disk. A build now fails on an unexpected error, such as an I/O error, while it reads a directory of `PATH` or follows a link, instead of leaving files out of the index.
+- 9d57b8b: The search prompt starts at the top of the terminal. What was on the screen is scrolled into the scrollback, not erased.
+- 0daefcf: The `?` help of the prompt is short enough for 80 columns and lists all presets by name, in magenta. The details are in the description of `bfind --help`.
+- 61edb89: With `printScanErrors` on, a directory that a wildcard of `rootdirs` matches and that cannot be read is named with the reason, as one named directly. Such a directory that is in use or on a share that cannot be reached no longer fails the build. The app execution aliases of Windows, such as `winget.exe` and `wt.exe`, are now indexed.
+- 4bc0062: With `printScanErrors` on, a directory that cannot be listed for a wildcard of `rootdirs`, such as `X` in `X/*`, is named with the reason, instead of matching nothing without a word, and so is a directory after a wildcard that cannot be read, such as another user's `AppData` for `C:/Users/*/AppData`. A build now fails on an unexpected error while the wildcards are matched. A match of `rootdirs` whose path is too long to follow is left out instead of failing the build.
+- 2124b90: No color where `NO_COLOR` is set and not empty.
+- c7d23a9: Messages and docs say `directory`.
+- 856dad0: Output to a pipe or a file has no color. `FORCE_COLOR=1` keeps it, also where `NO_COLOR` is set.
+- cee97c6: The README is corrected where it did not match the package.
+- b401102: Rebuilt with the current versions of the libraries that are bundled into it.
+- e0b8fea: An error that comes from a bug is thrown, where it was taken for "nothing there" and passed over in silence: in `findPackageManagerOfDirectory` of run, `isLinuxProgramInstalled` of os, `config history` of cli-config, and the reading of the config, the index lock and the files searched of bfind. A file that is missing, locked or not valid is handled as before.
+
 ## 4.0.8
 
 ### Patch Changes

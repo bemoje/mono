@@ -1,5 +1,43 @@
 # @bemoje/decorators
 
+## 4.0.0
+
+### Major Changes
+
+- e1acfdb: `lazyProp(maxAge)` keeps to its `maxAge`:
+
+  - A value is renewed once it is of that age, also when it is read often. Each read used to start the time anew.
+  - It holds for a method too, where it was ignored.
+  - Two members with the same decorator (`const lazy = lazyProp(1000)`) no longer share a value.
+
+  `lazyProp`, `memoizeSync` and `memoizeAsync` throw a RangeError for a `maxAge` they cannot honour, right where the decorator is made: a text that is no time or starts with a minus sign, `NaN`, less than 1 ms, or more than 2147483647 ms (24.8 days). `lazyProp('30 days')` used to expire at once, and `memoizeSync('nonsense')` and `memoizeSync(0)` to keep a value forever: leave the `maxAge` out for that.
+
+  `TimeoutWeakMap` of the map package, which `lazyProp` used, is gone with that package and has no replacement.
+
+### Patch Changes
+
+- 5b6cded: The TSDoc names no other code and holds no `@param`: what is said about a parameter is on the parameter. No behaviour changes.
+- fb88648: `lazyProp`, `memoizeSync` and `memoizeAsync` throw a RangeError for a `maxAge` text that is only in part a time, such as `'5 min foo'`, `'5 meters'` (read as 5 minutes) or `'.5 s'` (read as 5 seconds).
+- 4324073: Each subpath of the package is a file of its own, where every one was the whole package in one file. A bundler that is given one function now takes that function and what it uses: from `@bemoje/iter`, esbuild takes 0.9 KB for `toObject`, minified, where it took the whole package, 11 KB. In node, an import of a subpath loads only the files it needs.
+
+  - An import of the package itself (`@bemoje/iter`) loads every one of those files, so in node it takes longer than it did, about 0.4 ms a file on Windows: 30 ms in place of 3 ms for `@bemoje/iter`, 27 in place of 14 for `@bemoje/is`. An import of a subpath takes 3 to 5 ms for either. Where start time counts, import the subpaths.
+  - Code and state that functions share still load once, whichever way they are imported.
+  - A subpath exports only its own name: `import { filter } from '@bemoje/iter/map'`, which worked, now fails. Import each name from its own subpath, or from the package.
+  - The README lists the types of the package too.
+
+- cee97c6: The README is corrected where it did not match the package.
+- Updated dependencies [5b6cded]
+- Updated dependencies [ee0f802]
+- Updated dependencies [d6e89f4]
+- Updated dependencies [8d90fd5]
+- Updated dependencies [411292a]
+- Updated dependencies [1dc338e]
+- Updated dependencies [e1acfdb]
+- Updated dependencies [7befc01]
+- Updated dependencies [4324073]
+- Updated dependencies [cee97c6]
+  - @bemoje/object@6.0.0
+
 ## 3.0.6
 
 ### Patch Changes

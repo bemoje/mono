@@ -1,5 +1,18 @@
 # pkg-runner
 
+## 1.1.14
+
+### Patch Changes
+
+- 2124b90: No color where `NO_COLOR` is set and not empty.
+- 856dad0: Output to a pipe or a file has no color. `FORCE_COLOR=1` keeps it, also where `NO_COLOR` is set.
+- 4060db1: Every argument reaches the script unchanged: npm no longer takes a flag such as `--watch` as its own, yarn classic no longer drops what is before a `--`, and empty arguments and leading or trailing spaces are kept. A script named like a command of `yarn` or `pnpm`, such as `config`, is run as a script.
+
+  The scripts selected before a cancelled search stay selected whatever their names hold, and why a restart failed is shown.
+
+- cee97c6: The README is corrected where it did not match the package.
+- 7e826e8: Rebuilt with the current versions of the libraries that are bundled into it.
+
 ## 1.1.13
 
 ### Patch Changes

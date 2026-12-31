@@ -1,5 +1,48 @@
 # @bemoje/template
 
+## 4.0.0
+
+### Major Changes
+
+- 7fa9833: Breaking: `Template` now throws where it went on without a word.
+
+  - `new Template` throws for a placeholder that has no option in `optionsSchema`, also every placeholder when there is no schema, instead of rendering the text `undefined`.
+  - `render` and `renderString` throw a `SchemaValidationError` for a value that is not of its option's type, such as a number or `null` for a string, or an object with a part missing, instead of rendering the default or the empty value. A left-out or `undefined` option renders as before.
+
+- 0bf7a98: Breaking: the interfaces that held only data are type aliases now, with the same names and members: `Argument` and `Option` of cli, `FunctionSpyOptions` and `WrapMethodsStrategy` of fn, `WalkDirectoryOptionsWithStats` and `WalkDirectoryOptionsWithoutStats` of fs, `SearchCheckboxConfig` of prompt, `QueueReport`, `RunControl` and `TaskReport` of queue, `RexecResult` of regex, `FormatAsStringTableOptions` of table and `TemplateOptions` of template.
+
+  Declaration merging (an `interface X {}` of your own that adds to one of them) no longer works: intersect instead, `type Mine = X & { ... }`.
+
+### Patch Changes
+
+- 5b6cded: The TSDoc names no other code and holds no `@param`: what is said about a parameter is on the parameter. No behaviour changes.
+- ee0f802: The examples in the TSDoc are written from files that are run before each release, so they work as shown. One whose use is obvious is gone. No behaviour changes.
+- 4324073: Each subpath of the package is a file of its own, where every one was the whole package in one file. A bundler that is given one function now takes that function and what it uses: from `@bemoje/iter`, esbuild takes 0.9 KB for `toObject`, minified, where it took the whole package, 11 KB. In node, an import of a subpath loads only the files it needs.
+
+  - An import of the package itself (`@bemoje/iter`) loads every one of those files, so in node it takes longer than it did, about 0.4 ms a file on Windows: 30 ms in place of 3 ms for `@bemoje/iter`, 27 in place of 14 for `@bemoje/is`. An import of a subpath takes 3 to 5 ms for either. Where start time counts, import the subpaths.
+  - Code and state that functions share still load once, whichever way they are imported.
+  - A subpath exports only its own name: `import { filter } from '@bemoje/iter/map'`, which worked, now fails. Import each name from its own subpath, or from the package.
+  - The README lists the types of the package too.
+
+- e0b8fea: A readonly array or record can be handed to the functions and methods that only read it, with no cast: among them `writeExcelFile`, `ensureThat`, `argvHasHelpFlag`, `formatTableForTerminal`, `hasBasename`, `hasExtname`, and the item lists of `Help`.
+
+  `Help.styleAncestorPath` of cli leaves the array it is given as it was, where it took its last part off.
+
+- 174e806: A value can no longer change the structure of what `JsonFileTemplateStrategy` renders, and an option that no placeholder can name is reported.
+
+  - Security: a value is escaped, so it renders as the exact text it is. A value with a double quote or a newline made `render` throw a `SyntaxError`, a backslash was read as an escape, and a crafted value could add or change keys.
+  - `render` throws when a placeholder in a key renders a key that its object already has, instead of letting the last one win.
+  - `new Template` throws for an option with a name that holds anything but `A-Z`, `a-z`, `0-9` and `_`, such as `a-b`, instead of leaving `{{a-b}}` in the output.
+  - A `TemplateStrategy` of your own may have an `escapeValue` method, which escapes each value before it is put in.
+
+- 5dffc72: An option of `Template` that is left out renders its default, or else the empty value of its type, also when it is `Type.Optional` or of a type such as `Type.Any`, instead of the text `undefined`.
+- 8d90fd5: `Template.createSchema` returns a schema of its own, with that template as its default, so templates that share a strategy no longer give each other's template. The `templateSchema` of the strategy is no longer changed.
+- 6f96d2d: The types of `render` and `renderString` of `Template` let any option be left out, as the functions do: an option that the schema requires gets its default, or the empty value of its type when it has none.
+- Updated dependencies [5b6cded]
+- Updated dependencies [4324073]
+- Updated dependencies [cee97c6]
+  - @bemoje/tschema@3.1.4
+
 ## 3.1.4
 
 ### Patch Changes

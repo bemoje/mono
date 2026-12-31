@@ -1,5 +1,41 @@
 # @bemoje/prompt
 
+## 5.0.0
+
+### Major Changes
+
+- 0bf7a98: Breaking: the interfaces that held only data are type aliases now, with the same names and members: `Argument` and `Option` of cli, `FunctionSpyOptions` and `WrapMethodsStrategy` of fn, `WalkDirectoryOptionsWithStats` and `WalkDirectoryOptionsWithoutStats` of fs, `SearchCheckboxConfig` of prompt, `QueueReport`, `RunControl` and `TaskReport` of queue, `RexecResult` of regex, `FormatAsStringTableOptions` of table and `TemplateOptions` of template.
+
+  Declaration merging (an `interface X {}` of your own that adds to one of them) no longer works: intersect instead, `type Mine = X & { ... }`.
+
+### Patch Changes
+
+- 5b6cded: The TSDoc names no other code and holds no `@param`: what is said about a parameter is on the parameter. No behaviour changes.
+- 4324073: Each subpath of the package is a file of its own, where every one was the whole package in one file. A bundler that is given one function now takes that function and what it uses: from `@bemoje/iter`, esbuild takes 0.9 KB for `toObject`, minified, where it took the whole package, 11 KB. In node, an import of a subpath loads only the files it needs.
+
+  - An import of the package itself (`@bemoje/iter`) loads every one of those files, so in node it takes longer than it did, about 0.4 ms a file on Windows: 30 ms in place of 3 ms for `@bemoje/iter`, 27 in place of 14 for `@bemoje/is`. An import of a subpath takes 3 to 5 ms for either. Where start time counts, import the subpaths.
+  - Code and state that functions share still load once, whichever way they are imported.
+  - A subpath exports only its own name: `import { filter } from '@bemoje/iter/map'`, which worked, now fails. Import each name from its own subpath, or from the package.
+  - The README lists the types of the package too.
+
+- c88bc5c: `AutocompleteMultiselectPrompt`: ctrl+c or escape while a validation is pending cancels the prompt at once. Every other key does nothing until the validation settles.
+- 91d6d91: `AutocompleteMultiselectPrompt`: a validation that settles after the prompt has ended, as after an abort of its signal, no longer draws it again, changes its `state`, writes a line break or turns raw mode off.
+- b8bfed1: `AutocompleteMultiselectPrompt`: aborting the signal of a prompt that was submitted or cancelled no longer writes a line break, turns raw mode off (also under a later prompt) or changes its `state`.
+- 42d284b: A closed AutocompleteMultiselectPrompt leaves no listener on its input, so it no longer acts on the keys of a later prompt: its second key could submit that one. A return and line feed is one space, not two. It turns on bracketed paste while open, so that what is pasted never submits, also when it arrives in parts.
+- 7a490c1: `AutocompleteMultiselectPrompt`: ctrl+d on an empty line, or the end of the input, cancels the prompt. Before, it was left half open and never resolved.
+- e83e5e5: A line break typed or pasted into AutocompleteMultiselectPrompt, or in a text it starts with or takes from its history, is a space: it no longer drops what is before it, and a pasted return that text follows no longer submits.
+- 66fea93: AutocompleteMultiselectPrompt reads an input that gives strings, as after `setEncoding`, instead of throwing on the first key. What is thrown while it is open, as by drawing it or by its options function, now closes it and rejects, instead of leaving it half-open.
+- cee97c6: The README is corrected where it did not match the package.
+- Updated dependencies [5b6cded]
+- Updated dependencies [ee0f802]
+- Updated dependencies [f82b6ea]
+- Updated dependencies [247df60]
+- Updated dependencies [4324073]
+- Updated dependencies [6f96d2d]
+- Updated dependencies [cee97c6]
+- Updated dependencies [0bf7a98]
+  - @bemoje/fn@4.0.0
+
 ## 4.2.2
 
 ### Patch Changes

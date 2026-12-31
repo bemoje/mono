@@ -1,5 +1,67 @@
 # @bemoje/cli
 
+## 11.0.0
+
+### Major Changes
+
+- 2769685: Breaking: with `negate: true`, a lowercase short flag now has an uppercase one that turns the flag off: `-i, -I, --[no-]interactive`. Adding another option with that letter throws, and a built-in one, as `-V` of `--version`, gives it up. New: `negatingShortOf(option)`.
+- a98bc0c: Breaking: `CommandLineError.errors` is a `readonly string[]`: it takes no `push` or `sort`, and is not accepted where a `string[]` is asked. Copy it first: `[...error.errors]`.
+- 0bf7a98: Breaking: the interfaces that held only data are type aliases now, with the same names and members: `Argument` and `Option` of cli, `FunctionSpyOptions` and `WrapMethodsStrategy` of fn, `WalkDirectoryOptionsWithStats` and `WalkDirectoryOptionsWithoutStats` of fs, `SearchCheckboxConfig` of prompt, `QueueReport`, `RunControl` and `TaskReport` of queue, `RexecResult` of regex, `FormatAsStringTableOptions` of table and `TemplateOptions` of template.
+
+  Declaration merging (an `interface X {}` of your own that adds to one of them) no longer works: intersect instead, `type Mine = X & { ... }`.
+
+### Minor Changes
+
+- 44a83bb: `setDefaultCommand(name)` makes a subcommand the one that runs a command line that names no subcommand, and the help of the parent lists what it takes.
+- 2769685: `addOption` takes `required: false` for a `<value>` or `<values...>` option: it may be left out, still needs a value when given, and the help shows it with `<value>`.
+
+### Patch Changes
+
+- 4324073: `runCli` logs `Unknown error occurred.` where what was thrown has no text: `null`, `undefined` and `''`. It logged `null`, `undefined` and nothing.
+- fbd4493: An optional variadic option (`[values...]`) given without values no longer takes the option after it, or `--`, as its value: `-t -R` is `-t` without values and the flag `-R`.
+- 2124b90: No color where `NO_COLOR` is set and not empty.
+- 5b6cded: The TSDoc names no other code and holds no `@param`: what is said about a parameter is on the parameter. No behaviour changes.
+- ee0f802: The examples in the TSDoc are written from files that are run before each release, so they work as shown. One whose use is obvious is gone. No behaviour changes.
+- 856dad0: Output to a pipe or a file has no color. `FORCE_COLOR=1` keeps it, also where `NO_COLOR` is set.
+- 4324073: Each subpath of the package is a file of its own, where every one was the whole package in one file. A bundler that is given one function now takes that function and what it uses: from `@bemoje/iter`, esbuild takes 0.9 KB for `toObject`, minified, where it took the whole package, 11 KB. In node, an import of a subpath loads only the files it needs.
+
+  - An import of the package itself (`@bemoje/iter`) loads every one of those files, so in node it takes longer than it did, about 0.4 ms a file on Windows: 30 ms in place of 3 ms for `@bemoje/iter`, 27 in place of 14 for `@bemoje/is`. An import of a subpath takes 3 to 5 ms for either. Where start time counts, import the subpaths.
+  - Code and state that functions share still load once, whichever way they are imported.
+  - A subpath exports only its own name: `import { filter } from '@bemoje/iter/map'`, which worked, now fails. Import each name from its own subpath, or from the package.
+  - The README lists the types of the package too.
+
+- 6f96d2d: The README examples of `findCommand` and `wrapMethods` compile with `strict`.
+- cee97c6: The README is corrected where it did not match the package.
+- e0b8fea: A readonly array or record can be handed to the functions and methods that only read it, with no cast: among them `writeExcelFile`, `ensureThat`, `argvHasHelpFlag`, `formatTableForTerminal`, `hasBasename`, `hasExtname`, and the item lists of `Help`.
+
+  `Help.styleAncestorPath` of cli leaves the array it is given as it was, where it took its last part off.
+
+- Updated dependencies [5b6cded]
+- Updated dependencies [ee0f802]
+- Updated dependencies [f82b6ea]
+- Updated dependencies [247df60]
+- Updated dependencies [e1acfdb]
+- Updated dependencies [856dad0]
+- Updated dependencies [2124b90]
+- Updated dependencies [d6e89f4]
+- Updated dependencies [8d90fd5]
+- Updated dependencies [411292a]
+- Updated dependencies [1dc338e]
+- Updated dependencies [e1acfdb]
+- Updated dependencies [7befc01]
+- Updated dependencies [ee0f802]
+- Updated dependencies [4324073]
+- Updated dependencies [6f96d2d]
+- Updated dependencies [cee97c6]
+- Updated dependencies [e0b8fea]
+- Updated dependencies [4324073]
+- Updated dependencies [0bf7a98]
+  - @bemoje/fn@4.0.0
+  - @bemoje/iter@7.0.0
+  - @bemoje/node@5.1.0
+  - @bemoje/object@6.0.0
+  - @bemoje/string@5.0.0
+
 ## 10.0.3
 
 ### Patch Changes

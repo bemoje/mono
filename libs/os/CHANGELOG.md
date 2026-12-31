@@ -1,5 +1,42 @@
 # @bemoje/os
 
+## 4.0.0
+
+### Major Changes
+
+- cb17ee3: `openInDefaultBrowserCommand` gives a command that works: `open` on macOS, `start "" <browser>` on Windows. The URL is quoted so that the shell runs and expands nothing in it. On Windows a program in the current directory that is named as the browser is not started in its place.
+
+  Only `http:` and `https:` URLs are accepted now, and anything else throws: another scheme, a path, an empty string. The command holds the URL in its normalized form: `https://example.com` becomes `https://example.com/`.
+
+### Patch Changes
+
+- 5b6cded: The TSDoc names no other code and holds no `@param`: what is said about a parameter is on the parameter. No behaviour changes.
+- ee0f802: The TSDoc no longer holds an example where the use is obvious. No behaviour changes.
+- 4324073: Each subpath of the package is a file of its own, where every one was the whole package in one file. A bundler that is given one function now takes that function and what it uses: from `@bemoje/iter`, esbuild takes 0.9 KB for `toObject`, minified, where it took the whole package, 11 KB. In node, an import of a subpath loads only the files it needs.
+
+  - An import of the package itself (`@bemoje/iter`) loads every one of those files, so in node it takes longer than it did, about 0.4 ms a file on Windows: 30 ms in place of 3 ms for `@bemoje/iter`, 27 in place of 14 for `@bemoje/is`. An import of a subpath takes 3 to 5 ms for either. Where start time counts, import the subpaths.
+  - Code and state that functions share still load once, whichever way they are imported.
+  - A subpath exports only its own name: `import { filter } from '@bemoje/iter/map'`, which worked, now fails. Import each name from its own subpath, or from the package.
+  - The README lists the types of the package too.
+
+- cee97c6: The README is corrected where it did not match the package.
+- e0b8fea: An error that comes from a bug is thrown, where it was taken for "nothing there" and passed over in silence: in `findPackageManagerOfDirectory` of run, `isLinuxProgramInstalled` of os, `config history` of cli-config, and the reading of the config, the index lock and the files searched of bfind. A file that is missing, locked or not valid is handled as before.
+- Updated dependencies [5b6cded]
+- Updated dependencies [ee0f802]
+- Updated dependencies [f82b6ea]
+- Updated dependencies [247df60]
+- Updated dependencies [4324073]
+- Updated dependencies [6f96d2d]
+- Updated dependencies [cee97c6]
+- Updated dependencies [7e826e8]
+- Updated dependencies [3ee82cb]
+- Updated dependencies [c7d23a9]
+- Updated dependencies [edf1e58]
+- Updated dependencies [0bf7a98]
+- Updated dependencies [e0b8fea]
+  - @bemoje/fn@4.0.0
+  - @bemoje/run@0.3.0
+
 ## 3.0.4
 
 ### Patch Changes

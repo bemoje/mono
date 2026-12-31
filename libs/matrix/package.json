@@ -1,6 +1,6 @@
 {
   "name": "@bemoje/matrix",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Matrix functions on a plain number[][]: make, ask, walk, change and calculate, never changing the matrix they are given.",
   "keywords": [
     "matrix",

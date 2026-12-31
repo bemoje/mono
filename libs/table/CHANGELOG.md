@@ -1,5 +1,35 @@
 # @bemoje/table
 
+## 4.0.0
+
+### Major Changes
+
+- e1acfdb: One function each way between objects and a table, and the table functions of the array package, which is gone.
+
+  - `objectsToTable` takes its headers as an option: `objectsToTable(objects, { headers })`. With none, the columns are the keys as first seen, no longer sorted. A property that is missing or `undefined` gives `undefined`, or the new option `emptyCell`: pass `emptyCell: ''` for what it gave before. `null` is kept, and the header row is a copy of your headers. It also takes the place of `arrObjectsToTable`.
+  - New `tableToObjects(rows, { headers, ignoreHeaders })`, in place of `iterateTableArrayAsObjects`, `arrTableToObjects` and `arrTableIterateAsObjects`. It returns an array, takes the first row as the headers when you give none, throws for a row that is longer or shorter than the headers, and makes an own key of a `__proto__` header. An ignored header that is not there is no error, as it was for `arrTableIterateAsObjects`.
+  - New `tableEachToString`, in place of `arrTableEachToString`. It gives `''` for `null` too, which was the word `null`.
+  - New `tableRemoveColumns`, in place of `arrTableRemoveColumns`. It takes cells of any type, reads a header as text, and always returns a copy.
+  - New `tableToCsv(table, delimiter)`, in place of `arrTableToCsv`. A cell that holds the delimiter, a quote or a line break is quoted; it used to lose every `;` and its line breaks. `null` and `undefined` are empty cells. The third parameter is gone: to have no line break in a cell, replace it first. A delimiter that is not one character, or is a quote or a line break, throws.
+  - `parseCsvHeaderLine` does not split inside quotes, and makes one quote of two there, so it reads back what `tableToCsv` writes: `'"a;b";c'` gives `['a;b', 'c']`, where it gave `['"a', 'b"', 'c']`. `getHeadersFromCsvFile` of `@bemoje/fs` uses it. The package no longer depends on `@bemoje/string`.
+
+- 0bf7a98: Breaking: the interfaces that held only data are type aliases now, with the same names and members: `Argument` and `Option` of cli, `FunctionSpyOptions` and `WrapMethodsStrategy` of fn, `WalkDirectoryOptionsWithStats` and `WalkDirectoryOptionsWithoutStats` of fs, `SearchCheckboxConfig` of prompt, `QueueReport`, `RunControl` and `TaskReport` of queue, `RexecResult` of regex, `FormatAsStringTableOptions` of table and `TemplateOptions` of template.
+
+  Declaration merging (an `interface X {}` of your own that adds to one of them) no longer works: intersect instead, `type Mine = X & { ... }`.
+
+### Patch Changes
+
+- 5b6cded: The TSDoc names no other code and holds no `@param`: what is said about a parameter is on the parameter. No behaviour changes.
+- ee0f802: The examples in the TSDoc are written from files that are run before each release, so they work as shown. One whose use is obvious is gone. No behaviour changes.
+- 4324073: Each subpath of the package is a file of its own, where every one was the whole package in one file. A bundler that is given one function now takes that function and what it uses: from `@bemoje/iter`, esbuild takes 0.9 KB for `toObject`, minified, where it took the whole package, 11 KB. In node, an import of a subpath loads only the files it needs.
+
+  - An import of the package itself (`@bemoje/iter`) loads every one of those files, so in node it takes longer than it did, about 0.4 ms a file on Windows: 30 ms in place of 3 ms for `@bemoje/iter`, 27 in place of 14 for `@bemoje/is`. An import of a subpath takes 3 to 5 ms for either. Where start time counts, import the subpaths.
+  - Code and state that functions share still load once, whichever way they are imported.
+  - A subpath exports only its own name: `import { filter } from '@bemoje/iter/map'`, which worked, now fails. Import each name from its own subpath, or from the package.
+  - The README lists the types of the package too.
+
+- cee97c6: The README is corrected where it did not match the package.
+
 ## 3.1.4
 
 ### Patch Changes

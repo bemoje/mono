@@ -1,5 +1,47 @@
 # @bemoje/fs
 
+## 5.0.0
+
+### Major Changes
+
+- 0bf7a98: Breaking: the interfaces that held only data are type aliases now, with the same names and members: `Argument` and `Option` of cli, `FunctionSpyOptions` and `WrapMethodsStrategy` of fn, `WalkDirectoryOptionsWithStats` and `WalkDirectoryOptionsWithoutStats` of fs, `SearchCheckboxConfig` of prompt, `QueueReport`, `RunControl` and `TaskReport` of queue, `RexecResult` of regex, `FormatAsStringTableOptions` of table and `TemplateOptions` of template.
+
+  Declaration merging (an `interface X {}` of your own that adds to one of them) no longer works: intersect instead, `type Mine = X & { ... }`.
+
+### Minor Changes
+
+- 61edb89: `resolveDirpathGlobs` takes an optional second argument, `onUnresolvable(dirpath, error)`, which is told of each directory it leaves out for an error. It now also leaves out a match that is in use or on a share that cannot be reached, instead of throwing.
+- 4bc0062: New `isUnreadableError` and `isDeadPathError` tell whether what was thrown says that a path cannot be read or leads nowhere. `resolveDirpathGlobs` now also tells `onUnresolvable` of a directory that it cannot list for a glob, such as `X` in `X/*`, and of a match after a wildcard that it cannot look at, such as another user's `AppData` for `C:/Users/*/AppData`. It throws when either fails in a way that is not expected. `resolveDirpathGlobs` and `deleteOlderThan` leave out a path that is too long to follow instead of throwing.
+
+### Patch Changes
+
+- 5b6cded: The TSDoc names no other code and holds no `@param`: what is said about a parameter is on the parameter. No behaviour changes.
+- c7d23a9: Messages and docs say `directory`.
+- ee0f802: The examples in the TSDoc are written from files that are run before each release, so they work as shown. One whose use is obvious is gone. No behaviour changes.
+- df88112: - `getHeadersFromCsvFile` keeps an empty first and last name of a header that is separated by tabs: `'\tname\t'` gives `['', 'name', '']`, where it gave `['name']`.
+  - `getHeadersFromCsvFile` and `readFileFirstLine` close the file. One that was longer than what they read stayed open.
+- 6844732: The TSDoc of `getFileAge` no longer has a `@param`. Its summary now says it measures from the last change of the content or the metadata, not from the creation. No behaviour changes.
+- 6f96d2d: The callback of `updateJsonFile` and `updateJsonFileSync` gets a `Record<string, unknown>` in place of a bare `object` when nothing says what the file holds, so `pkg.version = '2.0.0'` compiles.
+- 4324073: Each subpath of the package is a file of its own, where every one was the whole package in one file. A bundler that is given one function now takes that function and what it uses: from `@bemoje/iter`, esbuild takes 0.9 KB for `toObject`, minified, where it took the whole package, 11 KB. In node, an import of a subpath loads only the files it needs.
+
+  - An import of the package itself (`@bemoje/iter`) loads every one of those files, so in node it takes longer than it did, about 0.4 ms a file on Windows: 30 ms in place of 3 ms for `@bemoje/iter`, 27 in place of 14 for `@bemoje/is`. An import of a subpath takes 3 to 5 ms for either. Where start time counts, import the subpaths.
+  - Code and state that functions share still load once, whichever way they are imported.
+  - A subpath exports only its own name: `import { filter } from '@bemoje/iter/map'`, which worked, now fails. Import each name from its own subpath, or from the package.
+  - The README lists the types of the package too.
+
+- cee97c6: The README is corrected where it did not match the package.
+- Updated dependencies [5b6cded]
+- Updated dependencies [ee0f802]
+- Updated dependencies [f82b6ea]
+- Updated dependencies [247df60]
+- Updated dependencies [4324073]
+- Updated dependencies [6f96d2d]
+- Updated dependencies [cee97c6]
+- Updated dependencies [e1acfdb]
+- Updated dependencies [0bf7a98]
+  - @bemoje/fn@4.0.0
+  - @bemoje/table@4.0.0
+
 ## 4.1.0
 
 ### Minor Changes

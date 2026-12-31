@@ -1,5 +1,14 @@
 # @bemoje/open-repo
 
+## 0.1.1
+
+### Patch Changes
+
+- 2124b90: No color where `NO_COLOR` is set and not empty.
+- c7d23a9: Messages and docs say `directory`.
+- 856dad0: Output to a pipe or a file has no color. `FORCE_COLOR=1` keeps it, also where `NO_COLOR` is set.
+- b401102: Rebuilt with the current versions of the libraries that are bundled into it.
+
 ## 0.1.0
 
 ### Minor Changes

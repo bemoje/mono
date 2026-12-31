@@ -1,5 +1,34 @@
 # linkedin-resume
 
+## 1.2.12
+
+### Patch Changes
+
+- 2124b90: No color where `NO_COLOR` is set and not empty.
+- c7d23a9: Messages and docs say `directory`.
+- caccf44: - Text and later roles of a company no longer disappear after an attachment.
+  - The media links of experience and education are rendered.
+  - A lone date ('2022', 'Sep 2022') shows as that, not as running to "Present", and projects and grouped roles dated by the year are read. Scrape again to get this. A year is now '2022' in `resume.json`, not '2022-01': change an `ignore` rule that matches such a date.
+  - A social profile without a URL is not written to `resume.json`.
+  - With `--no-headless` a logged in user is no longer told to log in.
+  - The default `outpath` is `resume.pdf` in your home directory. An earlier default in your config still works, also outside Windows.
+- 2805612: - A part that fails to scrape, or that the page does not show or lists nothing in, keeps what an earlier run read. The other parts are still scraped, and a failure ends the run with an error that names the failed parts.
+  - A social profile without a URL or a network is not rendered, and an entry with no name or no dates renders without an error or a made-up "Present".
+  - The media links of a company with several roles are in `companyMediaLinks` of its first role in `resume.json`, not repeated on every role.
+  - The README names the config keys and command line options the app has.
+- ecd3d6e: - A role without a location no longer takes the next role's title, or its own description, for one. Scrape again to get this.
+  - A sentence that ends like a file name ('see report.pdf') stays in the description. An attachment with a title is rendered with it, and its other text as the new `description` of the media link; an image inside a link leads where the link does. Scrape again to get this.
+  - A month is no longer shown as the one before it west of UTC.
+  - The media links of a company stay when one of its roles is ignored: each role now holds them in `companyMediaLinks`. Scrape again to get this.
+  - A social URL without a scheme gets `https://`, and one that is no web address is left out.
+- d034f85: - With no whole scraped profile, `--render` now says there is nothing to render and exits with an error, and a failed profile scrape keeps the earlier one.
+  - A media file name is the title of the image it stands with on the page, not of the one at the same position. A link without a URL is no longer scraped, and one without a URL or a title is not rendered.
+  - A country goes in `basics.location.countryCode`, as its name, also in a location of one or two parts.
+- b3f9555: `resume.schema.json` describes the `resume.json` the app writes: `basics.topSkills` (was `basics.skills`) and `basics.websites`, `basics.summary` is optional, and an empty email, phone or URL is valid.
+- 856dad0: Output to a pipe or a file has no color. `FORCE_COLOR=1` keeps it, also where `NO_COLOR` is set.
+- cee97c6: The README is corrected where it did not match the package.
+- b401102: Rebuilt with the current versions of the libraries that are bundled into it.
+
 ## 1.2.11
 
 ### Patch Changes

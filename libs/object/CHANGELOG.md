@@ -1,5 +1,85 @@
 # @bemoje/object
 
+## 6.0.0
+
+### Major Changes
+
+- 8d90fd5: `getClassChain` leaves out the target's own class for `Object` and a plain object too: their chain is `[]`, where it was `[Object]`. With `includeSelf: true` it lists `Object` once, not twice. `getSuperClass` gives `undefined` where there is no superclass, where it gave `Object`.
+- e1acfdb: The package is cut to what adds something over JS, `@bemoje/iter` and es-toolkit.
+
+  New:
+
+  - `getOrCreate(collection, key, create)`: the value of a key of a Map, a WeakMap or an object, made and stored first when the key is not there. Its type takes `getOrCreate(new Map<string, string[]>(), 'a', () => [])`. It replaces `objGetOrDefault`, and looks only at own keys, so `'constructor'` is no longer found on an empty object. It also replaces `mapGetOrDefault` of the map package, which is gone: `create` gets only the key, and the collection has to be a real Map or WeakMap. For an array it replaces `arrGetOrDefault` of the array package, which is gone, and throws a RangeError for an index that is no whole number from 0.
+  - `setPropertyAttributes(object, keys, attributes)` replaces `setEnumerable`, `setNonEnumerable`, `setNonConfigurable`, `setNonWritable` and `setWritable`: `setNonEnumerable(o, 'a', 'b')` is `setPropertyAttributes(o, ['a', 'b'], { enumerable: false })`. It throws for a key that is not own, which used to make a new property, and for `writable` on an accessor, which used to destroy it.
+
+  Renamed:
+
+  - `getKeys(o, options)` is `propertyKeysOf`. `ignoreSymbols` is `type: 'string'`, `ignoreStrings` is `type: 'symbol'`, `ignoreNonEnumerable` is `enumerable: true` and `ignoreEnumerable` is `enumerable: false`. `ignore` takes any iterable, and a number in it. With `chain`, the keys of the prototypes come too. The result is typed `string[]` or `symbol[]` by `type`; it was always both. `getKeysPreset(options)` is `(o) => propertyKeysOf(o, options)`.
+  - `iterateObject` is `walkObject`, and its type `IterateObjectYield` is `ObjectNode`. It walks an object that is found at several places at each, and leaves out only one that is inside itself. `propertyPath` is typed as a string, and a key that is empty or holds `.`, `[` or `]` is written `["a.b"]`. `nodeType` says what the value is: `'object'`, `'array'` or `'leaf'`. A value is typed `unknown`: the second type parameter is gone.
+  - `hasOwnProperty` is `hasOwn`, and narrows the key to a key of the object. For an array and a record of any string, number or symbol key it gives a plain boolean.
+  - `AccessorsDescriptorAttributes` and `ValueDescriptorAttributes` are `PropertyAttributes`.
+
+  Changed:
+
+  - `staticClassKeysOf` keeps a static that the class declares as `name` or `length`, of a frozen class too, leaves out `arguments` and `caller` of a function that is not strict, and takes an abstract class. `StaticClassKeyof` has a number key as its string, and no symbol key.
+  - `getOwnProperty` is typed with the value of the property. It was always typed `undefined`.
+  - `defineMethod` takes only a function.
+  - `defineLazyProperty` keeps the attributes of the property when it stores the value, which used to become enumerable and read-only. It can be assigned, before the first read too, and a read no longer throws on a frozen object or with `configurable: false`: there each read makes the value. It also replaces `objDefineLazyProperty`, whose property was enumerable: pass `{ enumerable: true }`. On a prototype each instance now gets its own value.
+  - `constructorOf`, `getClassChain` and `getSuperClass` return classes that can be constructed, typed as `Constructor` of type-fest. `constructorOf` returned `any`.
+  - `camelCaseKeys`, `omitValues` and `omitUndefined` take only a plain object, one whose prototype is `Object.prototype` or `null`: a Promise and an iterable do not compile, and an instance of a class throws. Give `{ ...instance }`.
+  - `inheritPrototypeMembers` and `inheritStaticMembers` take an abstract class.
+  - `omitValues` and `omitUndefined` keep an own `__proto__` key as a key: it used to set the prototype of the result.
+  - The result type of `omitValues` and `omitUndefined` leaves out symbol keys, as the result does, keeps a record a record, and has a key optional also where its type and an omitted one overlap with neither the wider.
+
+  Gone, and what to use instead:
+
+  - `toError`: the same function of `@bemoje/fn`.
+  - `objGet`, `objHas`, `hasProperty`, `hasPrototypeChainProperty`, `objSet`, `objDelete`, `objGetOrDefaultValue`, `objUpdate`: `o[k]`, `k in o`, `k in Object.getPrototypeOf(o)`, `o[k] = v`, `delete o[k]`, `o[k] ??= v`, `o[k] = f(o[k])`.
+  - `deleteNullishPropsMutable`, `filterObjectMutable`, `objOmitKeysMutable`: `filter` and `filterKeys` of `@bemoje/iter`, or `omit` of es-toolkit. They return a copy.
+  - `objSortKeys`: `sortKeys` of `@bemoje/iter`, whose order does not depend on the locale, or `sort` to order by the values.
+  - `sortKeysLike`: `pick` of es-toolkit, which makes up no missing keys.
+  - `mapObjectEntries(o, (key, value) => [newKey, newValue])`: `flatMap(o, (value, key) => [[newKey, newValue]])` of `@bemoje/iter`.
+  - `getConfigurableMethodOrGetterKeys`: `propertyKeysOf(o, { type: 'string' }).filter(...)`. `objSize`: `Object.keys(o).length`.
+  - `defineProperty`, `defineValue`: `Object.defineProperty`, whose attributes are `false` when left out.
+  - `objUpdatePropertyDescriptors`, `objPropertyValueToGetter`: `setPropertyAttributes`, for read-only with `{ writable: false }`.
+  - `isAccessorDescriptor`, `isValueDescriptor`, `isMethodValueDescriptor`: `'get' in descriptor`, `'value' in descriptor`, `typeof descriptor.value === 'function'`.
+  - `createObjectMerger`, `objAssign`: `Object.assign(target, filter(source, (value) => value != null))`, with `filter` of `@bemoje/iter`. `createArrayMerger`, `arrAssign`: a loop.
+  - `objDeepFreeze`: `deepFreeze` of es-toolkit, which takes a cycle and a class.
+  - `keysOf`, `valuesOf`, `entriesOf`: the same functions of `@bemoje/iter`. They type a number key, which had the type `never`, give each key with the type of its value, and throw for a Set, an array, an iterator and an instance of a class.
+  - `objToMap`: `new Map(entriesOf(o))`, with `entriesOf` of `@bemoje/iter`. `iterableFirstElement`: `const [first] = iterable`.
+  - `propertyIsEnumerable`: `isEnumerable`. `getSuperClasses`: `getClassChain`.
+  - The types of these functions, and the four parts of `AccessorDescriptor`.
+
+- 7befc01: `defineMethod`, `defineGetter`, `defineSetter` and `defineLazyProperty` take only the attributes (`configurable`, `enumerable`, and `writable` for a method) as their last argument: it can no longer replace the function. The function is typed with the object as `this`, also in `defineAccessors`.
+
+### Minor Changes
+
+- d6e89f4: New `camelCaseKeys`: a copy of an object with its keys in camel case (`'Member no.'` becomes `memberNo`), typed so that each new key keeps the type of its value.
+
+### Patch Changes
+
+- 5b6cded: The TSDoc names no other code and holds no `@param`: what is said about a parameter is on the parameter. No behaviour changes.
+- ee0f802: The examples in the TSDoc are written from files that are run before each release, so they work as shown. One whose use is obvious is gone. No behaviour changes.
+- 411292a: `getClassChain` and `getSuperClass` take the class of an object, and its superclasses, from its prototype chain, no longer from a `constructor` property set on it. They find a superclass that was given with `util.inherits`, and no `Object` for a class that extends `null`. For an object without a prototype they no longer throw: the chain is empty and the superclass is `undefined`.
+- 1dc338e: - `className` and `constructorOf` take the class of an object from its prototype chain, no longer from a `constructor` property: `className({ constructor: 'a string' })` is `'Object'`, and `constructorOf(Child.prototype)` is `Child`, not its parent. For an object that has no class they throw a `TypeError` that says so.
+  - `getClassChain` and `getSuperClass` list no prototype objects for an object of another realm, whose chain ends in that realm's `Object`. An arrow, async or generator function that is no class is taken as an instance of its class, so the superclass of an arrow function is `Object`.
+- 4324073: Each subpath of the package is a file of its own, where every one was the whole package in one file. A bundler that is given one function now takes that function and what it uses: from `@bemoje/iter`, esbuild takes 0.9 KB for `toObject`, minified, where it took the whole package, 11 KB. In node, an import of a subpath loads only the files it needs.
+
+  - An import of the package itself (`@bemoje/iter`) loads every one of those files, so in node it takes longer than it did, about 0.4 ms a file on Windows: 30 ms in place of 3 ms for `@bemoje/iter`, 27 in place of 14 for `@bemoje/is`. An import of a subpath takes 3 to 5 ms for either. Where start time counts, import the subpaths.
+  - Code and state that functions share still load once, whichever way they are imported.
+  - A subpath exports only its own name: `import { filter } from '@bemoje/iter/map'`, which worked, now fails. Import each name from its own subpath, or from the package.
+  - The README lists the types of the package too.
+
+- cee97c6: The README is corrected where it did not match the package.
+- Updated dependencies [5b6cded]
+- Updated dependencies [ee0f802]
+- Updated dependencies [e1acfdb]
+- Updated dependencies [4324073]
+- Updated dependencies [cee97c6]
+- Updated dependencies [65c36c0]
+  - @bemoje/iter@7.0.0
+  - @bemoje/types@6.0.0
+
 ## 5.0.2
 
 ### Patch Changes
