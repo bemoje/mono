@@ -356,7 +356,7 @@ export const cli = new Command('work')
         try {
           backUpDatabase(findMainCheckout(process.cwd(), runGit))
         } catch (error) {
-          // yarn dk backup warns with this line
+          // The backup of the repo warns with this line
           console.error(`error: ${toError(error).message}`)
           process.exitCode = 1
         }
