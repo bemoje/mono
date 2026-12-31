@@ -39,11 +39,12 @@ export function saveAgentText(
       ? 'INSERT INTO agent_texts (agent, brief, at) VALUES (?, ?, ?) ON CONFLICT (agent) DO UPDATE SET brief = excluded.brief, at = excluded.at'
       : 'INSERT INTO agent_texts (agent, report, at) VALUES (?, ?, ?) ON CONFLICT (agent) DO UPDATE SET report = excluded.report, at = excluded.at'
   withDatabase(mainCheckout, (db) => {
-    db.prepare(insertSql).run(saved.agent, capped(saved.text), new Date(now).toISOString())
+    db.prepare(insertSql).run(saved.agent, cappedAgentText(saved.text), new Date(now).toISOString())
   })
 }
 
-function capped(text: string): string {
+/** A text of a sub agent as it is kept: cut at far more than a brief or a report is, saying so. */
+export function cappedAgentText(text: string): string {
   return text.length > TEXT_MAX_CHARACTERS
     ? `${text.slice(0, TEXT_MAX_CHARACTERS)}\n\n(cut here: ${text.length - TEXT_MAX_CHARACTERS} characters more)`
     : text

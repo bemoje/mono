@@ -8,7 +8,7 @@ import { place } from './placeState'
 import { rowCursor } from '../utils/rowCursor'
 import { selectName } from './placeState'
 import { selectedName } from './placeState'
-import { siteFacts } from './siteData'
+import { lawBook } from './lawData'
 import { useCopy } from '../composables/useCopy'
 
 // Which rows a chip shows: the book as it stands, with what is proposed, or the
@@ -28,7 +28,7 @@ export { copied, failed as copyFailed }
 
 // Every row of the book: made only when the data changes.
 const allRows = computed(() => {
-  return siteFacts.value ? lawRows(siteFacts.value) : []
+  return lawBook.value ? lawRows(lawBook.value) : []
 })
 
 /** The chip Laws is narrowed by; none for all. */

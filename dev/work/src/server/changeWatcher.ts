@@ -3,14 +3,21 @@ import { LAW_BOOK_FILE } from '../laws/lawBookFile'
 import { DATABASE_FILE } from '../database/database'
 import type { GateRun } from '../gates/gateRuns'
 import type { IsAlive } from '../gates/gateRuns'
+import type { AgentActivity } from '../agents/agentActivity'
+import type { AgentStatus } from '../agents/agentStatus'
+import { agentStateAt } from '../agents/agentStatus'
+import { allAgentsOf } from '../agents/agentStatus'
+import { readAllAgentActivity } from '../database/liveTable'
+import { signsOfLifeIn } from '../agents/agentActivity'
+import { stepDotOf } from '../agents/agentSteps'
 import type { WorkOrTask } from '../works/workOrTask'
-import fs from 'node:fs'
 import { isFileSystemError } from '../fileSystemError'
 import { isGateRunning } from '../gates/gateRuns'
 import { isProcessAlive } from '../gates/processAlive'
 import { paperPathsOf } from '../works/papers'
-import path from 'node:path'
 import { located } from '../works/workDirectories'
+import { fingerprint } from './stamps'
+import { localDayOf } from '../events/localDayOf'
 import { tasksOf } from '../tasks/tasks'
 import { waitingSpecPaths } from '../works/waitingSpecs'
 import { worksOf } from '../works/works'
@@ -21,12 +28,21 @@ import { withoutLongClosed } from '../events/eventRetention'
 
 const LOOK_EVERY_MS = 500
 
-// The name of a gate's log: `gate-<role>.log`
-const GATE_LOG_NAME_PATTERN = /^gate-.*\.log$/
-
+// Where git notes each move of a branch
+const BRANCH_LOGS = '.git/logs/refs/heads'
 // The files whose change changes what the site shows: the database with its
-// write-ahead log, the laws, git's log of commits
-const WATCHED_FILES = [DATABASE_FILE, `${DATABASE_FILE}-wal`, LAW_BOOK_FILE, LAWS_TEXT_FILE, '.git/logs/HEAD']
+// write-ahead log, the laws, git's log of commits, of the local dev, and of the
+// origin's as a push or a fetch moves it
+const WATCHED_FILES = [
+  DATABASE_FILE,
+  `${DATABASE_FILE}-wal`,
+  LAW_BOOK_FILE,
+  LAWS_TEXT_FILE,
+  '.git/logs/HEAD',
+  '.git/packed-refs',
+  `${BRANCH_LOGS}/dev`,
+  '.git/logs/refs/remotes/origin/dev',
+]
 
 /** Listens for changes: calls `onChange` at each, and gives how to stop listening. */
 export type ListenForChanges = (onChange: () => void) => () => void
@@ -35,9 +51,10 @@ export type ListenForChanges = (onChange: () => void) => () => void
  * How to listen for changes of the main checkout, all listeners sharing one
  * watcher: it starts with the first listener and stops with the last, and tells
  * each listener of every change. A change is one of what the site shows: the
- * database of the work, the law book, a commit, a paper of a work or a task it
- * shows, a spec that waits for its work, or the gates running, so a gate whose process died is one too; and
- * whatever makes `otherMark` give another text.
+ * database of the work, the law book, a commit, also on the branch of an open work, a push or a fetch of dev, a paper
+ * of a work or a task it shows, a spec that waits for its work, the gates running, so a gate whose process died is one
+ * too, or which agents run, the dot of each step and the day, which time alone turns; and whatever makes `otherMark` give another
+ * text.
  *
  * Nothing tells a process that another wrote the database, so the files are
  * looked at a few times a second: each is stat'ed for when it was written and
@@ -82,13 +99,15 @@ function watchForChanges(
 ): () => void {
   // Looked at before what is read from them, so a write in between is a change
   const firstWatchedFiles = fingerprint(mainCheckout, WATCHED_FILES)
-  let shown = shownIn(mainCheckout)
-  let unended = readUnendedGateRuns(mainCheckout)
+  let read = readIn(mainCheckout)
   const lookWith = (watchedFiles: string) => {
+    const { shown, unended, agents, activity } = read
     return {
       watchedFiles,
-      papers: fingerprint(mainCheckout, paperPathsOfShown(mainCheckout, shown)),
+      papers: fingerprint(mainCheckout, [...paperPathsOfShown(mainCheckout, shown), ...branchLogsOfOpen(shown)]),
       gates: runningSeqs(unended, isAlive),
+      agents: turnsOf(agents, activity, Date.now()),
+      day: localDayOf(new Date()),
       other: otherMark(),
     }
   }
@@ -96,14 +115,15 @@ function watchForChanges(
   const timer = setInterval(() => {
     const watchedFiles = fingerprint(mainCheckout, WATCHED_FILES)
     if (watchedFiles !== lastSeen.watchedFiles) {
-      shown = shownIn(mainCheckout)
-      unended = readUnendedGateRuns(mainCheckout)
+      read = readIn(mainCheckout)
     }
     const seen = lookWith(watchedFiles)
     const isChanged =
       seen.watchedFiles !== lastSeen.watchedFiles ||
       seen.papers !== lastSeen.papers ||
       seen.gates !== lastSeen.gates ||
+      seen.agents !== lastSeen.agents ||
+      seen.day !== lastSeen.day ||
       seen.other !== lastSeen.other
     if (isChanged) {
       lastSeen = seen
@@ -115,14 +135,45 @@ function watchForChanges(
   }
 }
 
-// The works and tasks the site shows, open or closed this week, each with
-// its directory where it is now: found with no git, as often as the
-// database changes
-function shownIn(mainCheckout: string): WorkOrTask[] {
+// What a look goes by, read again when the database changed, with no git: the
+// works and tasks the site shows, open or closed this week, each with its
+// directory where it is now, the gate runs not ended, and the agents with what
+// each does
+function readIn(mainCheckout: string) {
   const events = withoutLongClosed(readEvents(mainCheckout), Date.now())
-  return [...worksOf(events), ...tasksOf(events)].map((item) => {
-    return located<WorkOrTask>(mainCheckout, item)
+  const activity = readAllAgentActivity(mainCheckout)
+  return {
+    shown: [...worksOf(events), ...tasksOf(events)].map((item) => {
+      return located<WorkOrTask>(mainCheckout, item)
+    }),
+    unended: readUnendedGateRuns(mainCheckout),
+    agents: allAgentsOf(events, signsOfLifeIn(activity)),
+    activity,
+  }
+}
+
+function branchLogsOfOpen(shown: readonly WorkOrTask[]): string[] {
+  return shown.flatMap((item) => {
+    return item.kind === 'work' && !item.closed ? [`${BRANCH_LOGS}/${item.handle}`] : []
   })
+}
+
+// Which agents run now and the dot of each one's step, as one text: one that
+// falls silent leaves it
+function turnsOf(
+  agents: readonly AgentStatus[],
+  activity: Readonly<Record<string, AgentActivity>>,
+  now: number
+): string {
+  return agents
+    .filter((agent) => {
+      return agentStateAt(agent, now) === 'running'
+    })
+    .map((agent) => {
+      const since = activity[agent.id]?.step?.since ?? agent.lastSignAt
+      return `${agent.id}:${stepDotOf({ ageMs: now - Date.parse(since), isWaitOver: false }) ?? ''}`
+    })
+    .join(',')
 }
 
 // Which of the runs not ended are running now, as one text
@@ -152,25 +203,4 @@ function paperPathsOfShown(mainCheckout: string, shown: readonly WorkOrTask[]): 
     }
     throw toError(error)
   }
-}
-
-// What the files of the main checkout look like now, as one text: another text
-// means something changed
-function fingerprint(mainCheckout: string, files: readonly string[]): string {
-  return files
-    .map((file) => {
-      if (isGateLog(file)) {
-        return file
-      }
-      const stats = fs.statSync(path.join(mainCheckout, file), { throwIfNoEntry: false })
-      return stats ? `${file}:${stats.mtimeMs}:${stats.size}` : `${file}:none`
-    })
-    .join('|')
-}
-
-// Whether a file is a gate's log, in a work's or a task's directory: written
-// many times a second while a gate runs, and not shown live, so only its
-// coming and going counts as a change
-function isGateLog(file: string): boolean {
-  return GATE_LOG_NAME_PATTERN.test(path.basename(file))
 }

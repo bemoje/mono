@@ -1,38 +1,19 @@
-import type { ActivityRow } from './activityRows'
-import type { Place } from '../stores/placeState'
-import type { SiteFacts } from '../../../src/server/siteFacts'
-import type { SiteFound } from '../../../src/server/siteFacts'
-import type { SiteHit } from '../../../src/server/siteFacts'
-import type { SiteWorkOrTask } from '../../../src/server/siteFacts'
-import type { WorkOrTaskName } from './workNames'
-import { workLook } from './workLook'
-import { workOrTaskNameOf } from './workNames'
-import { workOrTaskOfHandle } from './workNames'
-import { questionName } from './questionNames'
-import { questionNumber } from './questionNames'
-import { questionRowName } from './questionNames'
-import { workAgentState } from './workLook'
-import { subtaskProgress } from './workLook'
+import type { SiteFound } from '../../../src/server/siteTypes'
+import type { SiteHit } from '../../../src/server/siteTypes'
+import type { SiteThings } from '../../../src/server/siteTypes'
+import { shortWorkOrTaskName } from './workNames'
 
 export type PaletteKind = 'work' | 'task' | 'question' | 'law' | 'event' | 'paper' | 'file' | 'do'
 
-/**
- * What Enter does: go to a thing of a place, to a work or a task in its list (and a row of it in the pane), copy a
- * path, or do one of the two things.
- */
+/** What Enter does: go to an address of the site, copy a path, or do one of the two things. */
 export type PaletteAction =
-  | { readonly to: Place; readonly name: string }
-  | { readonly workOrTask: WorkOrTaskName; readonly row: string }
-  | { readonly copy: string }
-  | { readonly does: 'record' | 'law' }
+  { readonly address: string } | { readonly copy: string } | { readonly does: 'record' | 'law' }
 
 export type PaletteItem = {
   /** Unique among the items shown, and what the element's id is made of. */
   readonly id: string
   readonly kind: PaletteKind
-  /**
-   * The first column: `w-14`, `t-3`, Q20, `LAW-4`, a commit's hash, `'paper'`, `'file'`, the key of a thing to do.
-   */
+  /** The first column: `w-14`, `t-3`, Q20, `LAW-4`, `'paper'`, `'file'`, the key of a thing to do. */
   readonly label: string
   /** Before the text, not matched: where a paper's line is. */
   readonly lead: string
@@ -48,137 +29,42 @@ export type PaletteItem = {
   readonly go: PaletteAction
 }
 
+// Of these the number alone names them too: a bare number names a work
+const KINDS_NAMED_BY_NUMBER: ReadonlySet<PaletteKind> = new Set(['work', 'question', 'law'])
+
 function paletteItem(
   made: Partial<PaletteItem> & Pick<PaletteItem, 'id' | 'kind' | 'label' | 'text' | 'go'>
 ): PaletteItem {
   return { lead: '', note: '', isOpen: false, work: '', names: [], ...made }
 }
 
-function workItem(work: SiteWorkOrTask, now: number): PaletteItem {
-  const short = workOrTaskNameOf(work)
-  const look = workLook(work, workAgentState(work, now), subtaskProgress(work))
-  // A bare number names a work
-  const number = work.kind === 'work' ? [String(work.number)] : []
-  return paletteItem({
-    id: `${work.kind}:${short}`,
-    kind: work.kind,
-    label: short,
-    text: work.title,
-    note: look.pill,
-    isOpen: !work.closed,
-    work: short,
-    names: [short, ...number, work.handle.toLowerCase()],
-    go: { workOrTask: short, row: '' },
-  })
-}
+type Thing = SiteThings['things'][number]
 
-// The names of the open questions and law proposals, as the Inbox names them.
-function openQuestionNames(facts: SiteFacts): Set<string> {
-  return new Set([
-    ...facts.open.questions.map(({ asked }) => {
-      return questionRowName(asked)
-    }),
-    ...facts.open.proposals.map(questionRowName),
-  ])
-}
-
-// The question of a line of Activity, and a law proposal too: it is asked as
-// one.
-function questionItem(row: ActivityRow, open: ReadonlySet<string>): PaletteItem | undefined {
-  const asked = row.events[0]
-  const name = asked ? questionName(asked) : undefined
-  const isAsked = row.kind === 'question' || (row.kind === 'law' && name !== undefined)
-  if (!asked || !isAsked) {
-    return undefined
+function namesOf({ kind, name }: Thing): string[] {
+  if (kind === 'event') {
+    return []
   }
-  const inboxName = questionRowName(asked)
-  const isOpen = open.has(inboxName)
-  return paletteItem({
-    id: `question:${row.name}`,
-    kind: 'question',
-    label: row.lead ?? 'Q',
-    text: row.kind === 'question' ? (row.note ?? row.text) : row.headline,
-    note: isOpen ? row.pill : row.kind === 'question' ? row.text : 'answered',
-    isOpen,
-    work: row.workName,
-    names: name ? [name.toLowerCase(), String(questionNumber(asked))] : [],
-    go: isOpen ? { to: 'inbox', name: inboxName } : { to: 'activity', name: row.name },
-  })
+  const small = name.toLowerCase()
+  const number = /\d+$/.exec(small)?.[0]
+  return number && KINDS_NAMED_BY_NUMBER.has(kind) ? [small, number] : [small]
 }
 
-function eventItem(row: ActivityRow, open: ReadonlySet<string>): PaletteItem {
-  return paletteItem({
-    id: `event:${row.name}`,
-    kind: 'event',
-    label: row.lead ?? row.pill,
-    text: row.text,
-    note: row.note ?? '',
-    isOpen: row.events.some((event) => {
-      return open.has(event.id)
-    }),
-    work: row.workName,
-    go: { to: 'activity', name: row.name },
-  })
-}
-
-// The ids of what is open and not a question: a thing put off, a block, a find,
-// a doubt, a breach.
-function openEventIds(facts: SiteFacts): Set<string> {
-  const { putOff, blocked, found, doubts, breaches } = facts.open
-  return new Set(
-    [...putOff, ...blocked, ...found, ...doubts, ...breaches].map((event) => {
-      return event.id
-    })
-  )
-}
-
-function lawItems(facts: SiteFacts): PaletteItem[] {
-  return facts.laws.map((law) => {
-    const doubt = law.open.some((event) => {
-      return event.type === 'law-doubted'
-    })
+/** The works, tasks, questions, laws and what was said or left open, as the server gives them to rank. */
+export function thingItems(things: SiteThings): PaletteItem[] {
+  return things.things.map((thing, index) => {
+    const { kind, name, text, note, isOpen, address } = thing
     return paletteItem({
-      id: `law:${law.number}`,
-      kind: 'law',
-      label: `LAW-${law.number}`,
-      text: law.law,
-      note: law.repealed ? 'repealed' : doubt ? 'in doubt' : law.severity.toLowerCase(),
-      isOpen: !law.repealed,
-      names: [`law-${law.number}`, String(law.number)],
-      go: { to: 'laws', name: `LAW-${law.number}` },
+      id: `${kind}:${name}:${index}`,
+      kind,
+      label: name,
+      text,
+      note,
+      isOpen,
+      work: thing.work ?? '',
+      names: namesOf(thing),
+      go: { address },
     })
   })
-}
-
-/**
- * Everything of the site's data to go to, newest first within a kind: the works and the tasks (this week's), the questions and
- * law proposals open or answered, the laws, and each other line of Activity. A question open goes to the Inbox,
- * one answered to its line in Activity.
- */
-export function siteDataItems(facts: SiteFacts, rows: readonly ActivityRow[], now: number): PaletteItem[] {
-  const open = openQuestionNames(facts)
-  const openOthers = openEventIds(facts)
-  const questions: PaletteItem[] = []
-  const events: PaletteItem[] = []
-  for (const row of rows) {
-    const asked = questionItem(row, open)
-    if (asked) {
-      questions.push(asked)
-    } else {
-      events.push(eventItem(row, openOthers))
-    }
-  }
-  return [
-    ...facts.works.toReversed().map((work) => {
-      return workItem(work, now)
-    }),
-    ...facts.tasks.toReversed().map((task) => {
-      return workItem(task, now)
-    }),
-    ...questions,
-    ...lawItems(facts),
-    ...events,
-  ]
 }
 
 function fileNameOf(path: string): string {
@@ -186,25 +72,24 @@ function fileNameOf(path: string): string {
 }
 
 /**
- * What the server found, in its order: a line of a paper goes to the paper in its work's pane, a path to the work or
- * task that changed it, or, when none did, copies it. A hit of one the data lacks is left out.
+ * What the server found, in its order: a line of a paper opens the paper on its work's page, a path goes to the work
+ * or task that changed it, or, when none did, is copied.
  */
-export function serverHitItems(found: SiteFound, facts: SiteFacts): PaletteItem[] {
+export function serverHitItems(found: SiteFound): PaletteItem[] {
   return found.hits.flatMap((hit): PaletteItem[] => {
-    const work = workOrTaskOfHandle(facts, hit.work ?? hit.task)
+    const work = shortWorkOrTaskName(hit.work ?? hit.task)
     if (hit.line) {
       return work ? [paperLineItem({ path: hit.path, line: hit.line }, work)] : []
     }
-    const short = work ? workOrTaskNameOf(work) : undefined
     return [
       paletteItem({
-        id: `file:${hit.work ?? hit.task ?? ''}:${hit.path}`,
+        id: `file:${work}:${hit.path}`,
         kind: 'file',
         label: 'file',
         text: hit.path,
-        note: short ? `changed in ${short}` : 'of no work: Enter copies the path',
-        work: short ?? '',
-        go: short ? { workOrTask: short, row: '' } : { copy: hit.path },
+        note: work ? `changed in ${work}` : 'of no work: Enter copies the path',
+        work,
+        go: work ? { address: work } : { copy: hit.path },
       }),
     ]
   })
@@ -213,17 +98,16 @@ export function serverHitItems(found: SiteFound, facts: SiteFacts): PaletteItem[
 // A line of a paper the server found the words in.
 type PaperLine = { readonly path: string; readonly line: NonNullable<SiteHit['line']> }
 
-function paperLineItem(hit: PaperLine, work: SiteWorkOrTask): PaletteItem {
-  const short = workOrTaskNameOf(work)
+function paperLineItem(hit: PaperLine, work: string): PaletteItem {
   return paletteItem({
     id: `paper:${hit.path}:${hit.line.n}`,
     kind: 'paper',
     label: 'paper',
-    lead: `${short} / ${fileNameOf(hit.path)}: `,
+    lead: `${work} / ${fileNameOf(hit.path)}: `,
     text: `"${hit.line.text.trim()}"`,
     note: `line ${hit.line.n}`,
-    work: short,
-    go: { workOrTask: short, row: hit.path },
+    work,
+    go: { address: `${work}/${encodeURIComponent(hit.path)}` },
   })
 }
 

@@ -7,9 +7,9 @@ import { holdFormKey } from '../stores/holdState'
 import { holdRefusalOf } from '../stores/holdState'
 import { isWriteUnderWay } from '../stores/writeState'
 import { sendStart } from '../stores/holdState'
-import type { startTarget } from '../stores/holdState'
+import type { HoldTarget } from '../stores/holdState'
 
-const props = defineProps<{ target: NonNullable<typeof startTarget.value> }>()
+const props = defineProps<{ target: HoldTarget }>()
 
 const key = computed(() => {
   return holdFormKey('start', props.target)

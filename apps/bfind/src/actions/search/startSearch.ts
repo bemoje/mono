@@ -6,6 +6,7 @@ import type { SearchOptions } from './SearchOptions'
 import { assertNoRegexMadePath } from './assertNoRegexMadePath'
 import { configFile } from '../../config'
 import { formatOptionsHelp } from './prompt/formatOptionsHelp'
+import { getCommandOptions } from '@bemoje/cli/getCommandOptions'
 import { interactiveSearch } from './prompt/interactiveSearch'
 import { isGitRoot } from '../../util/isGitRoot'
 import { joinWords } from '../../util/joinWords'
@@ -15,21 +16,16 @@ import { parseSearchInput } from './prompt/parseSearchInput'
 import { presetWordsOf } from '../presets/presetWordsOf'
 import { printSearch } from './printSearch'
 import { readSearchHistory } from './prompt/searchHistory'
+import { searchWordsOf } from '../presets/searchWordsOf'
 import { setPreset } from '../presets/setPreset'
 import { splitWords } from '../../util/splitWords'
+import { toError } from '@bemoje/fn/toError'
 import { writeImplicitValues } from './prompt/writeImplicitValues'
 
 // Options that say how the search is started. The prompt does not read them
-type StartOptions = { last?: boolean; noInteractive?: boolean; savePreset?: string }
+type StartOptions = { last?: boolean; savePreset?: string }
 
-const START_OPTION_NAMES: ReadonlySet<string> = new Set<keyof StartOptions>([
-  'last',
-  'noInteractive',
-  'savePreset',
-])
-
-// As the command line takes the option
-const SAVE_PRESET_FLAGS: ReadonlySet<string> = new Set(['--save-preset', '--savePreset'])
+const START_OPTION_NAMES: ReadonlySet<string> = new Set<keyof StartOptions>(['last', 'savePreset'])
 
 type SearchRunContext = {
   cmd: ICommand
@@ -42,7 +38,8 @@ type PromptReading = { options: Option[]; presets: Presets }
 
 /**
  * The action of a search: searches for what the command line asks for, in the prompt, which starts with it typed, or
- * at once with `--no-interactive`. What is typed in the prompt is read as the command line is. The presets named on
+ * at once when the last of `--interactive` and `--no-interactive` said is the latter, also by a preset. What is typed
+ * in the prompt is read as the command line is. The presets named on
  * the command line are typed before the rest of it, and a preset typed in the prompt as `+name` is read in place of
  * its name. The preset `default` is read before all of it, and is not typed. With `--save-preset`, the command line
  * is saved as a preset, and nothing is searched.
@@ -59,8 +56,9 @@ export async function startSearch(ctx: SearchRunContext): Promise<void> {
   const words = commandLineWords(presets.withoutDefault(typedPresets), ctx.opts, reading)
   const searchedLast = ctx.opts.last ? readSearchHistory().at(-1) : undefined
   const parse = typedParser(config, reading)
-  if (ctx.opts.noInteractive) {
-    return await printSearch(config, parse([...splitWords(searchedLast ?? ''), ...words]))
+  const unprompted = searchWithoutPrompt(parse, searchedLast, words)
+  if (unprompted) {
+    return await printSearch(config, unprompted)
   }
   // What was searched last as it was typed, also with a quote that is not
   // closed, to mend it in the prompt
@@ -78,24 +76,38 @@ export async function startSearch(ctx: SearchRunContext): Promise<void> {
   })
 }
 
+// Nothing when the prompt is asked for. What was searched last with a quote
+// that is not closed is mended in it, unless no prompt is asked for
+function searchWithoutPrompt(
+  parse: (words: string[]) => SearchOptions,
+  searchedLast = '',
+  words: string[]
+): SearchOptions | undefined {
+  let lastWords: string[]
+  try {
+    lastWords = splitWords(searchedLast)
+  } catch (error) {
+    if (parse(words).interactive === false) {
+      throw toError(error)
+    }
+    return undefined
+  }
+  const search = parse([...lastWords, ...words])
+  return search.interactive === false ? search : undefined
+}
+
 // The words as they were typed. A preset has no preset in it, so with presets
 // named it is what they and the options say. The config is not checked first,
 // so that a preset that cannot be read can be replaced
 function saveAsPreset(name: string, ctx: SearchRunContext): void {
-  if (ctx.opts.last || ctx.opts.noInteractive) {
-    throw new Error('--save-preset saves what is typed and searches nothing: it takes no -l and no -I.')
+  if (ctx.opts.last) {
+    throw new Error('--save-preset saves what is typed and searches nothing: it takes no -l.')
   }
   const [typedPresets = []] = ctx.args
   const words = typedPresets.length
     ? presetWordsOf(commandLineWords(typedPresets, ctx.opts, readingOf(ctx.cmd, configFile.load().presets)))
-    : withoutSavePreset(ctx.argv)
+    : searchWordsOf(ctx.argv, getCommandOptions(ctx.cmd), promptOptionsOf(ctx.cmd))
   setPreset(name, words)
-}
-
-function withoutSavePreset(argv: readonly string[]): string[] {
-  return argv.filter((word, i) => {
-    return !SAVE_PRESET_FLAGS.has(word.split('=')[0]) && !SAVE_PRESET_FLAGS.has(argv[i - 1])
-  })
 }
 
 function readingOf(cmd: ICommand, textByName: Readonly<Record<string, string>>): PromptReading {

@@ -4,6 +4,8 @@ import type { WrittenEvent } from '../events/writtenEvent'
 import { taskLineOf } from './workNames'
 import { workLineOf } from './workNames'
 import { getOrCreate } from '@bemoje/object/getOrCreate'
+import type { GitQuery } from '../git/gitQuery'
+import { answerOf } from '../git/gitQuery'
 
 /** How many characters of a commit's sha name it where a person reads it. */
 export const SHORT_SHA_LENGTH = 7
@@ -13,6 +15,7 @@ export const LOG_RECORD_SEPARATOR = '\u001e'
 /** What parts the fields of a commit in that output. */
 export const LOG_FIELD_SEPARATOR = '\u001f'
 const SUBTASK_LINE_PATTERN = /^Subtask: (\d+|none)$/i
+const PULL_REQUEST_SUBJECT_PATTERN = /^Merge pull request #(\d+) from [^/\s]+\/(\S+)$/
 // The subject GitHub gives the merge of a pull request, and git that of a
 // branch, with the branch merged
 const MERGE_SUBJECT_PATTERN =
@@ -60,24 +63,23 @@ export type Commit = {
 }
 
 /**
- * The commits of every branch since the oldest of `items` was opened, newest first and each before its parents; none
- * with no item, or when git does not say.
+ * What asks git for the commits of every branch since the oldest of `items` was opened, newest first and each before its
+ * parents; none with no item, or when git does not say.
  */
-export function readCommits(mainCheckout: string, items: readonly WorkOrTask[], run: RunGit): Commit[] {
-  if (items.length === 0) {
-    return []
-  }
+export function commitsQuery(items: readonly WorkOrTask[]): GitQuery<Commit[]> {
   // ISO texts of one shape sort as times
   const oldest = items
     .map((item) => {
       return item.openedAt
     })
     .sort()[0]
-  try {
-    return commitsOfLog(run([...COMMIT_LOG_ARGS, '--all', '--date-order', `--since=${oldest}`], mainCheckout))
-  } catch {
-    return []
-  }
+  const args = oldest ? [...COMMIT_LOG_ARGS, '--all', '--date-order', `--since=${oldest}`] : undefined
+  return { ...(args ? { args } : {}), read: commitsOfLog, none: [] }
+}
+
+/** The commits that query gives, git waited for. */
+export function readCommits(mainCheckout: string, items: readonly WorkOrTask[], run: RunGit): Commit[] {
+  return answerOf(commitsQuery(items), mainCheckout, run)
 }
 
 /** The commits that name a work or a task, by its handle, in the order of `commits`. */
@@ -100,18 +102,10 @@ export function commitsByHandle(commits: readonly Commit[]): Map<string, Commit[
 export type BranchTip = Pick<Commit, 'sha' | 'tree'>
 
 /**
- * The newest commit of the branch of each handle, the local one or origin's, the local one of two made in the same
- * second; none for a handle with no branch, or when git does not say.
+ * What asks git for the newest commit of the branch of each handle, the local one or origin's, the local one of two made
+ * in the same second; none for a handle with no branch, or when git does not say.
  */
-export function readBranchTips(
-  mainCheckout: string,
-  handles: readonly string[],
-  run: RunGit
-): Map<string, BranchTip> {
-  // With no pattern git would list every ref
-  if (handles.length === 0) {
-    return new Map()
-  }
+export function branchTipsQuery(handles: readonly string[]): GitQuery<Map<string, BranchTip>> {
   const refs = handles.flatMap((handle) => {
     return [`refs/heads/${handle}`, `refs/remotes/origin/${handle}`]
   })
@@ -124,12 +118,20 @@ export function readBranchTips(
     '--sort=committerdate',
     ...refs,
   ]
-  let listed: string
-  try {
-    listed = run(args, mainCheckout)
-  } catch {
-    return new Map()
-  }
+  // With no pattern git would list every ref
+  return { ...(handles.length > 0 ? { args } : {}), read: branchTipsOf, none: new Map() }
+}
+
+/** The tips that query gives, git waited for. */
+export function readBranchTips(
+  mainCheckout: string,
+  handles: readonly string[],
+  run: RunGit
+): Map<string, BranchTip> {
+  return answerOf(branchTipsQuery(handles), mainCheckout, run)
+}
+
+function branchTipsOf(listed: string): Map<string, BranchTip> {
   return new Map(
     listed
       .split(/\r?\n/)
@@ -159,6 +161,17 @@ export function mergedTipOf(
   return [newest, ...descendantsOf(newest.sha, commits)].find((commit) => {
     return commit.sha === merge?.parents[1]
   })
+}
+
+/** The number of the pull request of a work that GitHub's merge commit of it names, when there is one. */
+export function mergedPullRequestOf(handle: string, commits: readonly Commit[]): number | undefined {
+  for (const commit of commits) {
+    const merged = commit.merge ? PULL_REQUEST_SUBJECT_PATTERN.exec(commit.subject) : undefined
+    if (merged?.[2] === handle) {
+      return Number(merged[1])
+    }
+  }
+  return undefined
 }
 
 /**

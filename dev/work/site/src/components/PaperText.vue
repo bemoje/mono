@@ -1,18 +1,21 @@
 <script setup lang="ts">
+import { addressOfReference } from '../utils/references'
 import { computed } from 'vue'
-import { goTo } from '../stores/placeState'
-import { goToWorkOrTask } from '../stores/placeState'
-import { placeOfReference } from '../utils/references'
+import { goToAddress } from '../stores/placeState'
 import { safeHtml } from '../utils/paperHtml'
 
-// The one place the console sets markup. The server makes the HTML from the
-// paper's Markdown with raw HTML off, so none of the paper's own is in it; it
-// is then cut down to what Markdown makes (no script, no style, no image: its
-// alt text); and the page's Content-Security-Policy allows no inline script and
-// none from elsewhere, so a script could not run in any case. A click never
-// leaves the console: a name goes to its place, a link to the web opens in a
-// new tab with no way back, any other link does nothing.
-const props = defineProps<{ html: string }>()
+// The one place the site sets markup. The server makes the HTML from Markdown
+// with raw HTML off, so none of the text's own is in it; it is then cut down to
+// what Markdown makes (no script, no style, no image: its alt text); and the
+// page's Content-Security-Policy allows no inline script and none from
+// elsewhere, so a script could not run in any case. A click never leaves the
+// site: a name goes to its place, a link to the web opens in a new tab with no
+// way back, any other link does nothing.
+const props = defineProps<{
+  html: string
+  /** Set in a line of text, as a title in a row. */
+  inline?: boolean
+}>()
 
 const safe = computed(() => {
   return safeHtml(props.html)
@@ -24,11 +27,9 @@ function follow(event: MouseEvent): void {
     return
   }
   event.preventDefault()
-  const target = placeOfReference(link.getAttribute('data-ref') ?? '')
-  if (target && 'workOrTask' in target) {
-    goToWorkOrTask(target.workOrTask)
-  } else if (target) {
-    goTo(target.place, target.name)
+  const address = addressOfReference(link.getAttribute('data-ref') ?? '')
+  if (address !== undefined) {
+    goToAddress(address)
   } else if (link.target === '_blank' && link.href) {
     window.open(link.href, '_blank', 'noopener,noreferrer')
   }
@@ -37,5 +38,7 @@ function follow(event: MouseEvent): void {
 
 <template>
   <!-- eslint-disable-next-line vue/no-v-html -- see the comment above: server-made, then cleaned -->
-  <div class="paper" @click="follow" v-html="safe"></div>
+  <span v-if="inline" class="md-inline" @click="follow" v-html="safe" />
+  <!-- eslint-disable-next-line vue/no-v-html -- as above -->
+  <div v-else class="paper" @click="follow" v-html="safe" />
 </template>

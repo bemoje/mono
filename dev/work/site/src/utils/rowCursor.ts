@@ -9,7 +9,7 @@ export type RowCursor = {
   readonly moveByGroup: (step: 1 | -1) => boolean
 }
 
-/** What a list gives: its rows shown, the group of a row (a group of the Inbox, a day), the selected row, and how the owner selects. */
+/** What a list gives: its rows shown, the group of a row (its kind), the selected row, and how the owner selects. */
 export function rowCursor<Row extends NamedRow>(list: {
   readonly rows: () => readonly Row[]
   readonly groupOf: (row: Row) => string

@@ -80,7 +80,11 @@ export const REWORDABLE_FIELDS: readonly (keyof typeof QUESTION_PARTS)[] = keysO
 // narrowest type, from which the type of each event is made
 const FIELDS_OF_TYPE = {
   'session-started': { how: REQUIRED_TEXT },
-  'work-opened': { title: REQUIRED_TEXT },
+  'work-opened': {
+    title: REQUIRED_TEXT,
+    /** What it came from: the handle of a work or a task, or the id of an event. */
+    from: OPTIONAL_TEXT,
+  },
   'task-opened': { task: REQUIRED_TEXT, title: REQUIRED_TEXT },
   'agent-dispatched': {
     what: REQUIRED_TEXT,
@@ -91,7 +95,7 @@ const FIELDS_OF_TYPE = {
     /** Claude Code's ID of the call that starts the agent: the agent's join finds its work or task by it. */
     call: OPTIONAL_TEXT,
   },
-  'agent-joined': { role: REQUIRED_TEXT, what: OPTIONAL_TEXT },
+  'agent-joined': { role: REQUIRED_TEXT, what: OPTIONAL_TEXT, model: OPTIONAL_TEXT },
   'agent-reported': { did: REQUIRED_TEXT, needs: OPTIONAL_TEXT, kind: OPTIONAL_TEXT },
   'work-closed': { outcome: { kind: 'text', required: true, values: CLOSE_OUTCOMES } },
   /** The dev of the origin has the work in it: the sha is that of the tip its branch had. */
@@ -118,8 +122,11 @@ const FIELDS_OF_TYPE = {
   'held': { until: REQUIRED_TEXT, starts: { kind: 'text', required: true, values: HOLD_STARTS } },
   /** A thing to do later that has no spec, no work and no task yet, and the words that start it. */
   'queued': { queued: REQUIRED_TEXT, title: REQUIRED_TEXT, start: REQUIRED_TEXT },
-  /** The owner asks on the site that a held work or task, or a queued item, be started. */
-  'start-asked': { queued: OPTIONAL_TEXT },
+  /**
+   * The owner asks on the site that a held work or task, or a queued item, be started; or that something left open, by
+   * the id of its event, be started as a work: such an asking names no work and no task.
+   */
+  'start-asked': { queued: OPTIONAL_TEXT, event: OPTIONAL_TEXT },
   /** The hold of a work or a task is over; or a queued item is started, as the work or task it names, if any. */
   'started': { queued: OPTIONAL_TEXT },
   'law-proposal': {

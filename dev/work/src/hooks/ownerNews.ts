@@ -83,6 +83,9 @@ function ownerDoingLine(event: WrittenEvent, events: readonly WrittenEvent[]): s
       return `Work closed: ${event.work ?? ''} (${event.outcome})`
     }
     case 'start-asked': {
+      if (event.event !== undefined) {
+        return startAsWorkLine(event.event, events)
+      }
       const handle = itemOf(event)
       return `Start ${handle}: run yarn work start ${handle} now, and begin it`
     }
@@ -94,6 +97,15 @@ function ownerDoingLine(event: WrittenEvent, events: readonly WrittenEvent[]): s
       return `Recorded ${event.type}: ${recordedSummary(event)}`.trimEnd()
     }
   }
+}
+
+// What the owner asked to have started, which was left open
+function startAsWorkLine(id: string, events: readonly WrittenEvent[]): string {
+  const left = events.find((one) => {
+    return one.id === id
+  })
+  const what = left ? matterSummary(left, events) : id
+  return `Start as a work: ${what}: open it with yarn work open --from ${id}, with its --spec, or --title, --text and --model`
 }
 
 // The handle of the work, the task or the queued item an event is of

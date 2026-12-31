@@ -90,7 +90,7 @@ const root = {
   doneWorks: `${WORKS}/.done`,
   worktrees: '.claude/worktrees',
   /** Where the examples run, each as a program. */
-  exampleRuns: '.temp/run-examples',
+  exampleRuns: `${DIST}/example-runs`,
   /** The finished builds, one directory a workspace. */
   dist: DIST,
   coverage: `${DIST}/coverage`,
@@ -186,6 +186,19 @@ const holds = {
   '@types/node': { below: '25', why: 'the repo runs Node 24 (engines)' },
 } as const satisfies RepoConfig['holds']
 
+// 6. How long a step of a gate may run
+
+const stepLimits = {
+  minutes: 10,
+  /** By the step as the gate has it, without its flags: `'vitest prepublish': 30`. */
+  minutesOfStep: {},
+} as const satisfies RepoConfig['stepLimits']
+
+// 7. When a step of a sub agent takes too long: the work app gives it a yellow
+// dot after the first bound and a red one after the second
+
+const workSteps = { yellowAfterMinutes: 10, redAfterMinutes: 20 } as const
+
 export default {
   kinds,
   workspace,
@@ -196,6 +209,8 @@ export default {
   tags: tags satisfies RepoConfig<Tag>['tags'],
   tools,
   holds,
+  stepLimits,
+  workSteps,
 } as const
 
 function braceOf(names: readonly string[]): string {

@@ -17,7 +17,10 @@ import { readLawBook } from '../laws/lawBookFile'
 import { refreshStatus } from '../status/statusFile'
 import { reportedEventOf } from '../agents/agentHookEvents'
 import { runGit } from '../git/runGit'
+import { saveAgentStart } from '../database/liveTable'
+import { saveAgentStep } from '../database/liveTable'
 import { saveAgentText } from '../database/agentTextsTable'
+import { stepChangeOf } from '../agents/agentSteps'
 import { stringField } from './hookInput'
 import { subtaskOfRole } from '../works/subtaskOrder'
 import { subtaskRefusal } from '../works/subtaskOrder'
@@ -37,7 +40,16 @@ export function onAgentDispatched(input: unknown, mainCheckout: string, run: Run
   }
   const named = workNamedIn(briefOf(toolInput) ?? '')
   appendEvents(mainCheckout, [dispatchedEventOf(toolInput, named, stringField(input, 'tool_use_id'))])
+  noteStepOfDispatcher(input, mainCheckout)
   return ''
+}
+
+// A sub agent that starts one has a step: the call. The lead has none
+function noteStepOfDispatcher(input: unknown, mainCheckout: string): void {
+  const agent = stringField(input, 'agent_id')
+  if (agent) {
+    saveAgentStep(mainCheckout, agent, stepChangeOf(input, new Date().toISOString(), mainCheckout))
+  }
 }
 
 // Why the agent may not start: the work its brief names is not open or is held,
@@ -107,24 +119,29 @@ function subtaskRefusalOf(
  * of its dispatch (by the call's ID), and keeps the brief. A foreground agent joins after its report.
  */
 export function onAgentJoined(input: unknown, mainCheckout: string): string {
-  if (!isObject(input)) {
-    return ''
+  if (isObject(input)) {
+    recordJoin(input, mainCheckout)
+    noteStepOfDispatcher(input, mainCheckout)
   }
+  return ''
+}
+
+function recordJoin(input: Record<PropertyKey, unknown>, mainCheckout: string): void {
   const call = {
     toolInput: input.tool_input,
     toolResponse: input.tool_response,
     id: stringField(input, 'tool_use_id'),
+    session: stringField(input, 'session_id'),
   }
   const event = joinedEventOf(call, readEvents(mainCheckout))
   if (!event?.agent) {
-    return ''
+    return
   }
   appendEvents(mainCheckout, [event])
   const brief = briefOf(call.toolInput)
   if (brief) {
     saveAgentText(mainCheckout, { agent: event.agent, kind: 'brief', text: brief })
   }
-  return ''
 }
 
 /**
@@ -154,9 +171,25 @@ function refreshStatusQuietly(mainCheckout: string, run: RunGit): void {
 }
 
 /**
- * The hook at a sub agent's start: gives every sub agent the laws as added context. A general-purpose sub agent is
- * given the project's instructions already; the Explore and Plan agents are not, and they can run commands.
+ * The hook at a sub agent's start, and again when it is sent on: notes that it runs, and gives it the laws as added
+ * context. A general-purpose sub agent is given the project's instructions already; the Explore and Plan agents are
+ * not, and they can run commands.
  */
 export function onAgentStarted(input: unknown, mainCheckout: string): string {
+  noteStart(input, mainCheckout)
   return agentStartedOutput(input, readLawBook(mainCheckout))
+}
+
+// One of Claude Code's own small agents has an empty type, and is none of ours.
+// What cannot be noted must not cost the agent its laws
+function noteStart(input: unknown, mainCheckout: string): void {
+  const agent = stringField(input, 'agent_id')
+  if (!agent || !stringField(input, 'agent_type')) {
+    return
+  }
+  try {
+    saveAgentStart(mainCheckout, agent, new Date().toISOString())
+  } catch (error) {
+    process.stderr.write(`The start of a sub agent is not noted: ${toError(error).message}\n`)
+  }
 }

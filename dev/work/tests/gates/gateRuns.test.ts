@@ -1,3 +1,5 @@
+import { DATABASE_FILE } from '../../src/database/database'
+import { DatabaseSync } from 'node:sqlite'
 import type { GateRun } from '../../src/gates/gateRuns'
 import { GATE_RUN_MAX_MS } from '../../src/gates/gateRuns'
 import type { GateStart } from '../../src/database/gateRunsTable'
@@ -11,7 +13,6 @@ import path from 'node:path'
 import { readGateRuns } from '../../src/database/gateRunsTable'
 import { saveGateEnd } from '../../src/database/gateRunsTable'
 import { saveGateStartAndPrune } from '../../src/database/gateRunsTable'
-import { siteGatesOf } from '../../src/gates/gateRuns'
 import { useTempRepo } from '../helpers/tempRepo'
 import { vi } from 'vitest'
 import { valuesOf } from '../helpers/assertions'
@@ -62,63 +63,6 @@ describe(isGateRunning.name, () => {
   })
 })
 
-describe(siteGatesOf.name, () => {
-  const siteGatesAt = (runs: readonly GateRun[], isAlive = everyProcessAlive) => {
-    return siteGatesOf(runs, MAIN, { now: NOW, isAlive })
-  }
-  const worktree = path.join(MAIN, '.claude', 'worktrees', 'w-1')
-
-  it('should list the runs running, oldest first, with their checkout from the main checkout and . for it', () => {
-    const newer = runOf({ seq: 1, checkout: worktree, startedAt: isoAt(NOW - 1000) })
-    const older = runOf({ seq: 2, checkout: MAIN, startedAt: isoAt(NOW - 5000) })
-    const { running } = siteGatesAt([newer, older])
-    expect(
-      running.map((run) => {
-        return `${run.checkout}:${run.outcome}`
-      })
-    ).toEqual(['.:running', '.claude/worktrees/w-1:running'])
-  })
-
-  it('should give a checkout outside the main checkout by its directory name, never an absolute path', () => {
-    const outside = path.resolve('/elsewhere/other-checkout')
-    const { running } = siteGatesAt([runOf({ checkout: outside })])
-    expect(valuesOf(running, 'checkout')).toEqual(['other-checkout'])
-  })
-
-  it('should give the run that ended last as ended, passed by exit code 0 and failed by any other', () => {
-    const first = runOf({ seq: 1, endedAt: isoAt(NOW - 3000), exitCode: 1 })
-    const last = runOf({ seq: 2, endedAt: isoAt(NOW - 1000), exitCode: 0 })
-    expect(siteGatesAt([first, last]).ended).toMatchObject({ outcome: 'passed', exitCode: 0 })
-    expect(siteGatesAt([first]).ended).toMatchObject({ outcome: 'failed', exitCode: 1 })
-  })
-
-  it('should give a run ended with no exit code, or not ended with its process gone, as stopped', () => {
-    const killedBySignal = runOf({ endedAt: isoAt(NOW - 1000) })
-    expect(siteGatesAt([killedBySignal]).ended).toMatchObject({ outcome: 'stopped' })
-    const processGone = siteGatesAt([runOf()], noProcessAlive)
-    expect(processGone.running).toEqual([])
-    expect(processGone.ended).toBeUndefined()
-  })
-
-  it('should give no ended run when a run started after it ended', () => {
-    const ended = runOf({ seq: 1, endedAt: isoAt(NOW - 3000), exitCode: 0 })
-    const startedAfter = runOf({ seq: 2, startedAt: isoAt(NOW - 2000) })
-    const startedBefore = runOf({ seq: 3, startedAt: isoAt(NOW - 4000) })
-    expect(siteGatesAt([ended, startedAfter]).ended).toBeUndefined()
-    expect(siteGatesAt([ended, startedBefore]).ended).toMatchObject({ outcome: 'passed' })
-  })
-
-  it('should leave out the branch on a detached HEAD', () => {
-    const { running } = siteGatesAt([runOf({ seq: 1, branch: 'dev' }), runOf({ seq: 2 })])
-    expect(running[0]).toHaveProperty('branch', 'dev')
-    expect(running[1]).not.toHaveProperty('branch')
-  })
-
-  it('should give nothing running and no ended run of no runs', () => {
-    expect(siteGatesAt([])).toEqual({ running: [] })
-  })
-})
-
 describe('the gate_runs table', () => {
   const repo = useTempRepo()
   const pidsOfRuns = () => {
@@ -149,6 +93,54 @@ describe('the gate_runs table', () => {
       }
       saveGateStartAndPrune(repo.path, startOf({ pid: 5, startedAt: isoAt(NOW) }), isGone)
       expect(pidsOfRuns()).toEqual([4, 5])
+    })
+
+    it('should keep the newest run that is over of each other checkout that is there', () => {
+      const checkout = (name: string) => {
+        fs.mkdirSync(path.join(repo.path, name), { recursive: true })
+        return path.join(repo.path, name)
+      }
+      const [a, b, c] = [checkout('a'), checkout('b'), checkout('c')]
+      const gone = path.join(repo.path, 'gone')
+      const save = (pid: number, at: string) => {
+        return saveGateStartAndPrune(repo.path, startOf({ pid, checkout: at }), everyProcessAlive)
+      }
+      const runs = [a, a, b, b, c, gone, repo.path, a].map((at, i) => {
+        return save(i + 1, at)
+      })
+      // By the run's pid: how long after its start it ended, and its exit code. The last one goes on
+      const ends = [
+        [3000, 0],
+        [1000, 0],
+        [1000, 1],
+        [2000, 0],
+        [2000, undefined],
+        [2000, 0],
+        [2000, 0],
+      ] as const
+      ends.forEach(([after, exitCode], i) => {
+        const end = { endedAt: isoAt(NOW + after), ...(exitCode === undefined ? {} : { exitCode }) }
+        // there is one: a run was saved for each
+        saveGateEnd(repo.path, runs[i]!, end)
+      })
+      save(9, repo.path)
+      expect(pidsOfRuns()).toEqual([1, 3, 4, 5, 8, 9])
+    })
+
+    it('should add the tree column to a gate_runs table made without it', () => {
+      fs.mkdirSync(path.join(repo.path, '.work'))
+      const db = new DatabaseSync(path.join(repo.path, DATABASE_FILE))
+      db.exec(`
+        CREATE TABLE gate_runs (
+          seq INTEGER PRIMARY KEY AUTOINCREMENT, gate TEXT NOT NULL, branch TEXT, checkout TEXT NOT NULL,
+          pid INTEGER NOT NULL, started_at TEXT NOT NULL, ended_at TEXT, exit_code INTEGER
+        );
+        INSERT INTO gate_runs (gate, checkout, pid, started_at) VALUES ('precommit', 'x', 100, '${isoAt(NOW)}');
+      `)
+      db.close()
+      expect(readGateRuns(repo.path)).toEqual([{ seq: 1, ...startOf({ checkout: 'x' }) }])
+      saveGateEnd(repo.path, 1, { endedAt: isoAt(NOW + 1000), exitCode: 0, tree: 'abc123' })
+      expect(readGateRuns(repo.path)).toMatchObject([{ exitCode: 0, tree: 'abc123' }])
     })
 
     it('should keep each run running, of the same checkout as of another', () => {

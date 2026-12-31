@@ -1,23 +1,29 @@
 import type { ReferenceTargets } from './markdownHtml'
 import type { ListedPaper } from './paperReading'
 import type { RunGit } from '../git/runGit'
-import type { SiteAgentTexts } from './siteFacts'
-import type { SiteFound } from './siteFacts'
-import type { SiteHit } from './siteFacts'
-import type { SitePaperText } from './siteFacts'
-import type { SiteText } from './siteFacts'
+import type { SiteAgentTexts } from './siteTypes'
+import type { SiteFound } from './siteTypes'
+import type { SiteHit } from './siteTypes'
+import type { SitePaperText } from './siteTypes'
+import type { SiteText } from './siteTypes'
+import { readAgentMessages } from '../database/agentMessagesTable'
+import { referenceTargetsOf } from './referenceTargets'
+import { linesOutsideFences } from '../works/definitionLines'
 import { markdownHtml } from './markdownHtml'
-import { agentsOf } from '../agents/agentStatus'
+import { plainText } from './markdownHtml'
 import { commitsByHandle } from '../works/commits'
-import { readCommits } from '../works/commits'
+import { commitsQuery } from '../works/commits'
+import type { ReadingHow } from './keptReads'
+import { awaitedAnswerOf } from '../git/gitQuery'
+import { keptWorktreeFiles } from './keptReads'
+import { refsStamp } from './stamps'
 import { filesOfCommits } from '../works/commits'
+import { isShownFile } from '../works/workFiles'
 import { listedPapers } from './paperReading'
 import { paperHtml } from './markdownHtml'
 import path from 'node:path'
 import { readAgentTexts } from '../database/agentTextsTable'
-import { readAllAgentActivity } from '../database/liveTable'
 import { readLawBook } from '../laws/lawBookFile'
-import { questionName } from '../events/questions'
 import { readPaper } from './paperReading'
 import { readPaperFile } from '../works/paperJudging'
 import type { ShownWeek } from '../works/shownWeek'
@@ -36,63 +42,45 @@ const AGENT_ID_MAX_LENGTH = 100
 
 type How = { readonly run: RunGit; readonly now: number }
 
-// What a text may name: the questions, the laws, and the works and tasks of
-// this week
-function referenceTargetsOf(mainCheckout: string, week: ShownWeek): ReferenceTargets {
-  const questions = week.events.flatMap((event) => {
-    const name = event.type === 'awaiting-owner' ? questionName(event) : undefined
-    return name === undefined ? [] : [name]
-  })
-  const laws = readLawBook(mainCheckout).laws.map((law) => {
-    return `LAW-${law.number}`
-  })
+// What a text may name of this week
+function targetsOfWeek(mainCheckout: string, week: ShownWeek): ReferenceTargets {
   const items = [...week.works, ...week.tasks]
-  const handles = items.map((item) => {
-    return item.handle
-  })
-  const handlesByNumber = (kind: WorkOrTask['kind']) => {
-    return new Map(
-      items.flatMap((item) => {
-        return item.kind === kind ? [[item.number, item.handle] as const] : []
-      })
-    )
-  }
-  return {
-    ids: new Set([...questions, ...laws, ...handles]),
-    works: handlesByNumber('work'),
-    tasks: handlesByNumber('task'),
-  }
+  return referenceTargetsOf({ events: week.events, items, laws: readLawBook(mainCheckout).laws })
 }
 
-/** A paper's text, by the path `/api/site` lists it at, as text and as HTML. */
+/** A paper's text, by the path a page lists it at, as text and as HTML. */
 export function paperTextAndHtml(mainCheckout: string, asked: string, how: How): SitePaperText {
   const week = shownWeek(mainCheckout, how.now)
   const text = readPaper(mainCheckout, asked, {
     listed: listedPapers(mainCheckout, [...week.works, ...week.tasks], how.run),
     run: how.run,
   })
-  return { path: asked, text, html: paperHtml(path.basename(asked), text, referenceTargetsOf(mainCheckout, week)) }
+  return { path: asked, text, html: paperHtml(path.basename(asked), text, targetsOfWeek(mainCheckout, week)) }
 }
 
 /**
- * An agent's brief and report, by its ID.
+ * An agent's brief, what the lead told it since and its report, by its ID.
  *
  * @throws When none is kept of an agent of that ID.
  */
 export function agentTextsAndHtml(mainCheckout: string, id: string, how: How): SiteAgentTexts {
-  const kept = id.length > AGENT_ID_MAX_LENGTH ? undefined : readAgentTexts(mainCheckout, id)
-  if (!kept) {
+  const isShort = id.length <= AGENT_ID_MAX_LENGTH
+  const kept = isShort ? readAgentTexts(mainCheckout, id) : undefined
+  const messages = isShort ? readAgentMessages(mainCheckout, id) : []
+  if (!kept && messages.length === 0) {
     throw new Error('no brief or report is kept of an agent of this ID')
   }
-  const targets = referenceTargetsOf(mainCheckout, shownWeek(mainCheckout, how.now))
+  const targets = targetsOfWeek(mainCheckout, shownWeek(mainCheckout, how.now))
   const asHtml = (text: string): SiteText => {
     return { text, html: markdownHtml(text, targets) }
   }
   return {
     id,
-    ...(kept.brief === undefined ? {} : { brief: asHtml(kept.brief) }),
-    ...(kept.report === undefined ? {} : { report: asHtml(kept.report) }),
-    at: kept.at,
+    ...(kept?.brief === undefined ? {} : { brief: asHtml(kept.brief) }),
+    told: messages.map((message) => {
+      return { ...asHtml(message.text), at: message.at }
+    }),
+    ...(kept?.report === undefined ? {} : { report: asHtml(kept.report) }),
   }
 }
 
@@ -128,45 +116,60 @@ function ownerOfHit(of: {
 
 // The lines of a paper the phrase is in
 function hitsInPaper(paper: ListedPaper, text: string, phrase: string): SiteHit[] {
-  return text.split(/\r?\n/).flatMap((line, index) => {
-    const at = line.toLowerCase().indexOf(phrase)
-    return at === -1
-      ? []
-      : [{ path: paper.path, ...ownerOfHit(paper), line: { n: index + 1, text: cutAround(line, at) } }]
+  const lines = text.split(/\r?\n/)
+  // One more than is given says that there are more
+  const found = [...lines.entries()]
+    .filter(([, line]) => {
+      return line.toLowerCase().includes(phrase)
+    })
+    .slice(0, SEARCH_HITS_MAX + 1)
+  if (found.length === 0) {
+    return []
+  }
+  const marked = markdownLinesOf(paper, text)
+  return found.map(([index, line]) => {
+    const shown = marked.has(index) ? shownLineOf(line, phrase) : line
+    const at = shown.toLowerCase().indexOf(phrase)
+    return { path: paper.path, ...ownerOfHit(paper), line: { n: index + 1, text: cutAround(shown, at) } }
   })
 }
 
-// The files the commits of each work and task and the agents of them changed,
-// each once with its work or task
-function changedFilesOfWeek(mainCheckout: string, week: ShownWeek, run: RunGit): SiteHit[] {
-  const items = [...week.works, ...week.tasks]
-  const commits = commitsByHandle(readCommits(mainCheckout, items, run))
-  const ofCommits = items.flatMap((item) => {
-    return filesOfCommits(commits.get(item.handle) ?? []).map((file) => {
-      return { path: file, ...ownerOfHit(item) }
+// The indexes of the lines whose marks are Markdown's: those of code are not
+function markdownLinesOf(paper: ListedPaper, text: string): ReadonlySet<number> {
+  const isMarkdown = paper.path.toLowerCase().endsWith('.md')
+  return new Set(
+    (isMarkdown ? linesOutsideFences(text) : []).map(({ index }) => {
+      return index
     })
+  )
+}
+
+// Without its marks, unless the phrase is in them
+function shownLineOf(line: string, phrase: string): string {
+  const plain = plainText(line.trim())
+  return plain.toLowerCase().includes(phrase) ? plain : line
+}
+
+// The files each work and task changed, each once with it: of an open work from
+// its worktree, else from its commits
+async function changedFilesOfWeek(mainCheckout: string, week: ShownWeek, how: ReadingHow): Promise<SiteHit[]> {
+  const items = [...week.works, ...week.tasks]
+  const stamp = `${week.events.length} ${week.events.at(-1)?.id ?? ''}\n${refsStamp(mainCheckout)}`
+  const commits = await how.memory.recall('commits of the week', stamp, async () => {
+    return commitsByHandle(await awaitedAnswerOf(commitsQuery(items), mainCheckout, how.readGit))
   })
-  const ownerOfAgent = new Map(
-    items.flatMap((item) => {
-      return agentsOf(week.events, item.handle).map((agent) => {
-        return [agent.id, ownerOfHit(item)] as const
+  const ofItems = await Promise.all(
+    items.map(async (item) => {
+      const inWorktree = (await keptWorktreeFiles(mainCheckout, item, how))?.map((file) => {
+        return file.path
+      })
+      const files = inWorktree ?? filesOfCommits(commits.get(item.handle) ?? []).filter(isShownFile)
+      return files.map((file) => {
+        return { path: file, ...ownerOfHit(item) }
       })
     })
   )
-  const ofAgents = Object.entries(readAllAgentActivity(mainCheckout)).flatMap(([agent, activity]) => {
-    const owner = ownerOfAgent.get(agent)
-    return activity.files.map((file) => {
-      return { path: file.path, ...owner }
-    })
-  })
-  const byOwnerAndPath = new Map<string, SiteHit>()
-  for (const file of [...ofCommits, ...ofAgents]) {
-    const key = `${file.work ?? ''} ${file.task ?? ''} ${file.path}`
-    if (!byOwnerAndPath.has(key)) {
-      byOwnerAndPath.set(key, file)
-    }
-  }
-  return [...byOwnerAndPath.values()]
+  return ofItems.flat()
 }
 
 /**
@@ -176,7 +179,11 @@ function changedFilesOfWeek(mainCheckout: string, week: ShownWeek, run: RunGit):
  * many papers are read, each by the rule the site serves it by, and so many hits
  * given, each line cut short.
  */
-export function searchPapersAndChangedFiles(mainCheckout: string, query: string, how: How): SiteFound {
+export async function searchPapersAndChangedFiles(
+  mainCheckout: string,
+  query: string,
+  how: ReadingHow & { readonly now: number }
+): Promise<SiteFound> {
   const phrase = checkedSearchPhrase(query)
   const week = shownWeek(mainCheckout, how.now)
   const listed = listedPapers(mainCheckout, [...week.works, ...week.tasks].reverse(), how.run)
@@ -188,7 +195,7 @@ export function searchPapersAndChangedFiles(mainCheckout: string, query: string,
       return { hits: hits.slice(0, SEARCH_HITS_MAX), more: true }
     }
   }
-  const files = changedFilesOfWeek(mainCheckout, week, how.run).filter((file) => {
+  const files = (await changedFilesOfWeek(mainCheckout, week, how)).filter((file) => {
     return file.path.toLowerCase().includes(phrase)
   })
   hits.push(...files)

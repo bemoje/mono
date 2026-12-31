@@ -7,17 +7,17 @@ import { eventBody } from '../utils/recordForm'
 import { recordFieldsOf } from '../utils/recordForm'
 import { focusList } from '../utils/focusList'
 import { areRequiredFieldsFilled } from '../utils/recordForm'
-import { workOrTaskNameOf } from '../utils/workNames'
 import { recordKindsOf } from '../utils/recordForm'
 import { openFormName } from './placeState'
-import { sayDeclined } from './workPaneState'
-import { workInView } from './workPaneState'
+import { place } from './placeState'
+import { sayDeclined } from './declinedState'
+import { workInView } from './workData'
 import { refusals } from './writeState'
 import { sendWrite } from './writeState'
 import { dismissRefusal } from './writeState'
 import { isWriteUnderWay } from './writeState'
 import { writeUnderWay } from './writeState'
-import { siteFacts } from './siteData'
+import { shell } from './shellData'
 import { startTextOf } from '../utils/recordForm'
 import { watch } from 'vue'
 
@@ -29,17 +29,18 @@ const RECORD_FORM = 'record' satisfies FormName
 type RecordTarget = { readonly label: string; readonly owner?: EventOwner }
 
 /**
- * What an event recorded now is of: the work or task selected in Tasks or Works, else none. Undefined for one that is
- * closed: nothing is recorded on it.
+ * What an event recorded now is of: the work or task of the page, elsewhere none. Undefined for one that is closed,
+ * as nothing is recorded on it, and until its page has its data.
  */
 export const recordTarget = computed((): RecordTarget | undefined => {
-  const item = workInView.value
-  if (!item) {
+  if (place.value !== 'work') {
     return { label: NO_WORK_LABEL }
   }
-  return item.closed
-    ? undefined
-    : { label: workOrTaskNameOf(item), owner: { kind: item.kind, handle: item.handle } }
+  const work = workInView.value
+  if (!work || work.isAt.at === 'end') {
+    return undefined
+  }
+  return { label: work.name, owner: { kind: work.kind, handle: work.handle } }
 })
 
 // What the form is named by: the start of its drafts' names, and its write's
@@ -50,7 +51,7 @@ const recordFormName = computed(() => {
 
 /** The kinds of event the form records, each with its key. */
 export const recordKinds = computed(() => {
-  return recordKindsOf(siteFacts.value?.eventFields ?? {})
+  return recordKindsOf(shell.value?.eventFields ?? {})
 })
 
 /** The kind chosen for this work: the draft's, else the first. */
@@ -65,7 +66,7 @@ export const chosenKind = computed(() => {
 
 /** The fields of the chosen kind, in the table's order. */
 export const recordFields = computed((): RecordField[] => {
-  return chosenKind.value ? recordFieldsOf(chosenKind.value.type, siteFacts.value?.eventFields ?? {}) : []
+  return chosenKind.value ? recordFieldsOf(chosenKind.value.type, shell.value?.eventFields ?? {}) : []
 })
 
 function draftKeyOf(field: RecordField): string {
@@ -130,18 +131,18 @@ function dismissRecordRefusals(): void {
 
 /** Opens the form on the work or task in view; for a closed one says why not; false before the data, or while a write is under way. */
 export function openRecordForm(): boolean {
-  const closed = workInView.value?.closed ? workInView.value : undefined
-  if (closed) {
-    return sayDeclined(`${workOrTaskNameOf(closed)} is closed: a closed ${closed.kind} takes no record.`)
+  const work = workInView.value
+  if (work?.isAt.at === 'end') {
+    return sayDeclined(`${work.name} is closed: a closed ${work.kind} takes no record.`)
   }
-  if (!recordTarget.value || !siteFacts.value || writeUnderWay.value) {
+  if (!recordTarget.value || !shell.value || writeUnderWay.value) {
     return false
   }
   openFormName.value = RECORD_FORM
   return true
 }
 
-/** Closes the form, dismisses its refusals and gives the focus back to the list; the draft stays. */
+/** Closes the form, dismisses its refusals and gives the focus back to a list; the draft stays. */
 export function closeRecordForm(): void {
   dismissRecordRefusals()
   openFormName.value = ''

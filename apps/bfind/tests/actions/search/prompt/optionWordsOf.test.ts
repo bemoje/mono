@@ -46,7 +46,7 @@ describe(optionWordsOf.name, () => {
   })
 
   it('should leave out what is none of the options', () => {
-    const values = { relative: true, noInteractive: true, debug: true }
+    const values = { relative: true, last: true, debug: true }
     expect(write(values)).toEqual(['-R'])
   })
 })

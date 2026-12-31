@@ -17,6 +17,8 @@ export type Work = {
   readonly openedAt: string
   /** Its directory of papers where it was made, from the main checkout, with `/`: not where it is once it has moved. */
   readonly directory: string
+  /** What it came from: the handle of a work or a task, or the id of an event. */
+  readonly from?: string
   readonly closed?: { readonly at: string; readonly outcome: CloseOutcome }
 }
 
@@ -41,6 +43,7 @@ export function worksOf(events: readonly WrittenEvent[]): Work[] {
         title: event.title,
         openedAt: event.at,
         directory: directoryOfHandle(event.at, event.work),
+        ...(event.from ? { from: event.from } : {}),
         ...(closing?.type === 'work-closed' ? { closed: { at: closing.at, outcome: closing.outcome } } : {}),
       },
     ]

@@ -126,7 +126,8 @@ function checkValueAfter(
 }
 
 function needsValue(option: Option): boolean {
-  const isOptionalVariadic = option.variadic && !option.required
+  // by the flags: a <values...> option that may be left out still needs a value
+  const isOptionalVariadic = option.variadic && option.flags.endsWith(']')
   return option.type === 'string' && !isOptionalVariadic && option.implicitValue === undefined
 }
 

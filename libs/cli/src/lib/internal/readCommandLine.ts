@@ -9,6 +9,7 @@ import { optionValuesFromEnv } from './optionValuesFromEnv'
 import { parseArgs } from 'util'
 import { resolveArguments } from './resolveArguments'
 import { sort } from '@bemoje/iter/sort'
+import { writeNegatedShortFlags } from './writeNegatedShortFlags'
 
 /**
  * Reads the words for a command: the options it takes, the value of each, with that of an environment variable and
@@ -16,7 +17,8 @@ import { sort } from '@bemoje/iter/sort'
  */
 export function readCommandLine(cmd: ICommand, argv: string[]): CommandLine {
   const options = getCommandOptions(cmd)
-  const checked = checkOptionValues(camelCaseOptionNames(argv, options), options)
+  const words = writeNegatedShortFlags(camelCaseOptionNames(argv, options), options)
+  const checked = checkOptionValues(words, options)
   const parsed = parseArgs({
     args: checked.argv,
     options: Object.fromEntries(

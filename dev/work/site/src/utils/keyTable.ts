@@ -1,4 +1,3 @@
-import { INBOX_CHIPS } from './inboxRows'
 import { SEQUENCE_SEPARATOR } from './keyChords'
 import { normalizedChord } from './keyChords'
 
@@ -54,12 +53,12 @@ export type KeyRow = {
 export const SHEET_COLUMNS = [
   [{ scope: 'everywhere', title: 'Everywhere' }],
   [
-    { scope: 'list', title: 'In a list' },
-    { scope: 'work', title: 'On a work or a task, in Works and Tasks' },
+    { scope: 'list', title: 'In a list, on Laws and Reports' },
+    { scope: 'work', title: 'On the page of a work' },
     { scope: 'splitter', title: "On the pane's border, a stop of Tab" },
   ],
   [
-    { scope: 'answering', title: 'Answering, with the question selected' },
+    { scope: 'answering', title: 'Answering, with the question focused' },
     { scope: 'selectedThing', title: 'On other things that need you' },
     { scope: 'report', title: 'On Reports' },
   ],
@@ -153,10 +152,7 @@ export const KEY_ROWS = checkedKeyRows([
     words: 'Search or do: go anywhere, find in papers, record, open a work or a task',
     keys: [{ chord: 'Ctrl+K', action: 'search', claims: true, inField: true }],
   },
-  { scope: 'everywhere', words: 'Inbox', keys: [{ chord: 'g i', action: 'goInbox' }] },
-  { scope: 'everywhere', words: 'Tasks', keys: [{ chord: 'g t', action: 'goTasks' }] },
-  { scope: 'everywhere', words: 'Works', keys: [{ chord: 'g o', action: 'goWorks' }] },
-  { scope: 'everywhere', words: 'Activity', keys: [{ chord: 'g a', action: 'goActivity' }] },
+  { scope: 'everywhere', words: 'Front page', keys: [{ chord: 'g f', action: 'goFront' }] },
   { scope: 'everywhere', words: 'Laws', keys: [{ chord: 'g l', action: 'goLaws' }] },
   { scope: 'everywhere', words: 'Reports', keys: [{ chord: 'g r', action: 'goReports' }] },
   {
@@ -166,18 +162,13 @@ export const KEY_ROWS = checkedKeyRows([
   },
   {
     scope: 'everywhere',
-    words: 'Record an event, on the work or task in view',
+    words: 'Record an event, on the work or task of the page',
     keys: [{ chord: 'r', action: 'record' }],
-  },
-  {
-    scope: 'everywhere',
-    words: 'Watch gate log: the newest, live while open',
-    keys: [{ chord: 'g g', action: 'watchGateLog' }],
   },
   { scope: 'everywhere', words: 'These keys', keys: [{ chord: '?', action: 'keys' }] },
   {
     scope: 'everywhere',
-    words: "Close what is on top: the palette, a form, a row in the pane, the pane's focus",
+    words: "Close what is on top: the palette, a form, an open paper, the pane's focus",
     keys: [{ chord: 'Escape', action: 'close', inField: true }],
   },
   {
@@ -207,39 +198,20 @@ export const KEY_ROWS = checkedKeyRows([
   { scope: 'list', words: 'Into the pane, and back', keys: [{ chord: 'Tab', action: 'tab', native: true }] },
   {
     scope: 'list',
-    words: "Open: a work's or task's lists in the pane, the row there in the whole pane",
-    keys: [{ chord: 'Enter', action: 'open' }],
+    words: 'In a narrow window: the row on a screen of its own',
+    keys: [{ chord: 'Enter', action: 'open', native: true }],
   },
-  { scope: 'list', words: 'Filter the list as you type', keys: [{ chord: '/', action: 'filter', claims: true }] },
+  { scope: 'list', words: 'Filter the rows as you type', keys: [{ chord: '/', action: 'filter', claims: true }] },
+  { scope: 'list', words: 'Next filter chip', keys: [{ chord: 'f', action: 'nextChip' }] },
   {
     scope: 'list',
-    words: `Next filter chip: ${INBOX_CHIPS.map(({ label }) => {
-      return label
-    }).join(', ')}`,
-    keys: [{ chord: 'f', action: 'nextChip' }],
-  },
-  {
-    scope: 'list',
-    words: "Copy the row's name: Q21, LAW-5, a3f9c21, a path",
+    words: "Copy the row's name: LAW-5, a report, a draft that was refused",
     keys: [{ chord: 'y', action: 'copy' }],
   },
-  { scope: 'list', words: 'Jump to the next thing that needs you', keys: [{ chord: 'u', action: 'nextNeed' }] },
-  {
-    scope: 'list',
-    words: "Open an agent's work or task: its row in Works or Tasks",
-    keys: [{ chord: 'o', action: 'openWork' }],
-  },
 
-  { scope: 'work', words: 'Its subtasks in the pane, of a work', keys: [{ chord: 't', action: 'subtasks' }] },
-  { scope: 'work', words: 'Its story in the pane', keys: [{ chord: 's', action: 'story' }] },
-  { scope: 'work', words: 'Its spec in the pane, of a work', keys: [{ chord: 'e', action: 'spec' }] },
-  { scope: 'work', words: 'Its design in the pane, of a work', keys: [{ chord: 'd', action: 'design' }] },
-  { scope: 'work', words: 'Its plan in the pane, of a work', keys: [{ chord: 'p', action: 'plan' }] },
-  {
-    scope: 'work',
-    words: "Back one step: from a row to the pane's lists, from them to the list",
-    keys: [{ chord: 'Escape', action: 'back' }],
-  },
+  { scope: 'work', words: 'Open its spec', keys: [{ chord: 'e', action: 'spec' }] },
+  { scope: 'work', words: 'Open its design', keys: [{ chord: 'd', action: 'design' }] },
+  { scope: 'work', words: 'Open its plan', keys: [{ chord: 'p', action: 'plan' }] },
   {
     scope: 'work',
     words: 'Close the work or task: asks done or given up',
@@ -252,7 +224,7 @@ export const KEY_ROWS = checkedKeyRows([
   },
   {
     scope: 'work',
-    words: 'Start what is held or queued: asks Claude to',
+    words: 'Start what is held: asks Claude to',
     keys: [{ chord: 'Shift+S', action: 'start' }],
   },
 
@@ -297,7 +269,6 @@ export const KEY_ROWS = checkedKeyRows([
     words: 'Answer: the only key that sends',
     keys: [{ chord: 'Ctrl+Enter', action: 'answer', sends: true, inField: true }],
   },
-  { scope: 'answering', words: 'Later: leaves it open, moves on', keys: [{ chord: 'l', action: 'later' }] },
   {
     scope: 'answering',
     words: 'Unchoose; the draft stays',

@@ -35,10 +35,11 @@ export const cli = new Command('bfind')
 
   // The search: also what bfind does without a command, which the name is from
   // before
-  .addCommand('f | files', (cmd) => {
+  .addCommand('s | search', (cmd) => {
     return (
       addSearchOptions(cmd)
-        .setHidden()
+        .addAliases('f', 'files')
+        .setHidden(true)
         .setSummary(
           'Search files, in a prompt that searches as you type: the options fill in what it starts with.'
         )
@@ -61,7 +62,8 @@ export const cli = new Command('bfind')
           'go before the others, as -l types what was searched last. The preset default',
           'is part of every search, before all else.',
           '-a: what enter does without asking, in place of defaultActions of the config.',
-          '-I: a path a line, for a pipe. Exit code 1 when none is found.'
+          '-I, --no-interactive: a path a line, for a pipe. Exit code 1 when none is',
+          'found. --interactive takes back that of a preset: the later one wins.'
         )
 
         .addArgument('[presets...]', {
@@ -70,14 +72,12 @@ export const cli = new Command('bfind')
         })
 
         // other
-        .addOption('-I, --no-interactive', {
-          description: 'Print the paths, no prompt.',
-        })
         .addOption('-l, --last', {
           description: 'Start with the last search.',
         })
-        .addOption('--save-preset [name]', {
+        .addOption('-s, --save-preset <name>', {
           description: 'Save as a preset; no search.',
+          required: false,
         })
         .setAction(startSearch, { onlyCtx: true })
 
@@ -150,7 +150,7 @@ export const cli = new Command('bfind')
       })
   )
 
-  .setDefaultCommand('files')
+  .setDefaultCommand('search')
 
 // As a search takes them, as +docs. None also for a config that cannot be
 // read: the search says why, and `bfind config` can still mend it

@@ -554,15 +554,25 @@ export class Command<
     flags: `${'' | `-${string}, `}--${Long} [${string}]`,
     options: SetFieldType<SetRequired<OptionalOptionOptions, 'defaultValue'>, 'defaultValue', string>
   ): Command<A, Simplify<{ [K in CamelCase<Long>]: string } & Omit<O, CamelCase<Long>>>, Subs, R>
+  /** add variadic option that may be left out and needs a value when given, eg.: `-i, --include <patterns...>` */
+  addOption<Long extends string>(
+    flags: `${'' | `-${string}, `}--${Long} <${string}...>`,
+    options: SetRequired<RequiredVariadicOptionOptions, 'required'>
+  ): Command<A, Simplify<{ [K in CamelCase<Long>]?: string[] } & Omit<O, CamelCase<Long>>>, Subs, R>
   /** add required variadic option, eg.: `-i, --include <patterns...>` */
   addOption<Long extends string>(
     flags: `${'' | `-${string}, `}--${Long} <${string}...>`,
-    options?: RequiredVariadicOptionOptions
+    options?: SetFieldType<RequiredVariadicOptionOptions, 'required', undefined | never>
   ): Command<A, Simplify<{ [K in CamelCase<Long>]: string[] } & Omit<O, CamelCase<Long>>>, Subs, R>
+  /** add string option that may be left out and needs its value when given, eg.: `-f, --file <path>` */
+  addOption<Long extends string>(
+    flags: `${'' | `-${string}, `}--${Long} <${string}>`,
+    options: SetRequired<RequiredOptionOptions, 'required'>
+  ): Command<A, Simplify<{ [K in CamelCase<Long>]?: string } & Omit<O, CamelCase<Long>>>, Subs, R>
   /** add required string option, eg.: `-f, --file <path>` */
   addOption<Long extends string>(
     flags: `${'' | `-${string}, `}--${Long} <${string}>`,
-    options?: RequiredOptionOptions
+    options?: SetFieldType<RequiredOptionOptions, 'required', undefined | never>
   ): Command<A, Simplify<{ [K in CamelCase<Long>]: string } & Omit<O, CamelCase<Long>>>, Subs, R>
   /** add boolean flag option with default, eg.: `-v, --verbose` */
   addOption<Long extends string>(

@@ -25,7 +25,8 @@ const HOOK_RECORD_TYPES: ReadonlySet<EventType> = new Set([
  * - of the events that name neither (nothing closes them): what the hooks record once it is that old, and a thing
  *   settled that long ago with its settling. A `gate-passed` names no work, so it stays while a work or task opened
  *   before it is still open: it may be of that one;
- * - every event of a queued item dropped that long ago, or that became a work or a task closed that long ago.
+ * - every event of a queued item dropped that long ago, or that became a work or a task closed that long ago;
+ * - an asking to start something left open that is left out.
  */
 export function withoutLongClosed(
   events: readonly WrittenEvent[],
@@ -49,7 +50,7 @@ export function withoutLongClosed(
       return isOver ? [item.handle] : []
     })
   )
-  return events.filter((event) => {
+  const kept = events.filter((event) => {
     if ('queued' in event && event.queued !== undefined && queuedLongOver.has(event.queued)) {
       return false
     }
@@ -70,6 +71,19 @@ export function withoutLongClosed(
     }
     const settledOwner = event.type === 'settled' ? ownerOf(byId.get(event.event)) : undefined
     return settledOwner && closed.has(settledOwner) ? false : !settledLongAgo.has(event.id)
+  })
+  return withoutAskingsOfGone(kept)
+}
+
+// An asking to start something left open goes with what it names
+function withoutAskingsOfGone(events: readonly WrittenEvent[]): WrittenEvent[] {
+  const ids = new Set(
+    events.map((event) => {
+      return event.id
+    })
+  )
+  return events.filter((event) => {
+    return event.type !== 'start-asked' || event.event === undefined || ids.has(event.event)
   })
 }
 

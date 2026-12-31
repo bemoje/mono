@@ -2,6 +2,7 @@ import type { RecordingContext } from '../../src/commands/recordingContext'
 import type { RunGit } from '../../src/git/runGit'
 import { afterEach } from 'vitest'
 import { describe } from 'vitest'
+import { directoryOfHandle } from '../../src/works/workNames'
 import { expect } from 'vitest'
 import { it } from 'vitest'
 import { vi } from 'vitest'
@@ -13,7 +14,6 @@ import { finishGate } from '../../src/commands/gatePassed'
 import { gatePassedLine } from '../../src/commands/gatePassed'
 import { gatherStatus } from '../../src/status/gatherStatus'
 import { initGitRepo } from '../helpers/gitRepo'
-import { isGatePassedLine } from '../../src/commands/gatePassed'
 import { recordGatePassed } from '../../src/commands/gatePassed'
 import { newEvent } from '../helpers/fixtures'
 import { runGit } from '../../src/git/runGit'
@@ -44,8 +44,6 @@ describe(recordGatePassed.name, () => {
     expect(detached).not.toHaveProperty('branch')
     expect(readEvents(repo.path)).toEqual([event, detached])
     expect(gatePassedLine(event)).toBe(`gate passed: prepush on tree ${tree.slice(0, 7)}`)
-    expect(isGatePassedLine(gatePassedLine(event))).toBe(true)
-    expect(isGatePassedLine('gate passed: prepush on 3d851f4')).toBe(true)
   })
 
   it('should throw for a word that is no gate, and when git cannot say the tree', () => {
@@ -122,7 +120,7 @@ describe(finishGate.name, () => {
     const { run } = initGitRepo(repo.path)
     const { code, printed } = finish(writeWorkingTree(repo.path, run), run)
     expect(code).toBe(0)
-    expect(isGatePassedLine(printed)).toBe(true)
+    expect(printed).toMatch(/^gate passed: precommit on tree [0-9a-f]+$/)
   })
 
   it('should end with 1 for a tree that changed', () => {
@@ -221,7 +219,7 @@ describe('what a gate pass is for, in a real repository', { timeout: 30_000 }, (
       newEvent('work-opened', { work: WORK, title: 'site' }),
       newEvent('task-opened', { task: TASK, title: 'fix' })
     )
-    writeFileIn(repo.path, `.work/${work!.at.slice(0, 10)}-${WORK}/spec.md`, SPEC)
+    writeFileIn(repo.path, `${directoryOfHandle(work!.at, WORK)}/spec.md`, SPEC)
     const statusNow = () => {
       return gatherStatus(repo.path, { run, laws: [] })
     }

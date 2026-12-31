@@ -2,6 +2,7 @@ import type { NewEvent } from '../events/writtenEvent'
 import type { WrittenEvent } from '../events/writtenEvent'
 import { isObject } from '@bemoje/is/isObject'
 import { shortenedText } from '../shortenedText'
+import { DEFAULT_ROLE } from './agentStatus'
 import { workLineOf } from '../works/workNames'
 
 /**
@@ -14,8 +15,6 @@ export type AgentWork = { readonly work: string; readonly role?: string }
 const REPORT_MAX_LENGTH = 500
 /** The most of a description that a join keeps, and of a brief's first line that stands in for one. */
 export const DESCRIPTION_MAX_LENGTH = 120
-// The role of an agent whose brief names no role
-const DEFAULT_ROLE = 'agent'
 // An agent's ID that a tool's response says in its text, maybe as escaped JSON
 const AGENT_ID_IN_TEXT = /agentId\\?"?\s*[:=]\s*\\?"?([\w-]+)/
 
@@ -83,11 +82,16 @@ function agentIdOf(toolResponse: unknown): string | undefined {
 /**
  * What the hook after a sub agent is started records: `agent-joined`, the new
  * agent's ID, of the work of its dispatch, found by the call's ID; else of what
- * its brief names. One of no work has its description for a role. Nothing for a
- * response with no ID.
+ * its brief names. One of no work has its description for a role. It names the
+ * session, which a sub agent's is its parent's. Nothing for a response with no ID.
  */
 export function joinedEventOf(
-  call: { readonly toolInput: unknown; readonly toolResponse: unknown; readonly id: string | undefined },
+  call: {
+    readonly toolInput: unknown
+    readonly toolResponse: unknown
+    readonly id: string | undefined
+    readonly session?: string
+  },
   events: readonly WrittenEvent[]
 ): NewEvent | undefined {
   const agent = agentIdOf(call.toolResponse)
@@ -95,12 +99,20 @@ export function joinedEventOf(
     return undefined
   }
   const what = descriptionOf(call.toolInput)
+  const model = isObject(call.toolInput) ? nonEmptyText(call.toolInput.model) : undefined
   const named = workOfDispatch(events, call.id) ?? workNamedIn(briefOf(call.toolInput) ?? '')
+  const joined = {
+    type: 'agent-joined',
+    by: 'hook',
+    agent,
+    ...(call.session ? { session: call.session } : {}),
+    ...(model ? { model } : {}),
+  } as const
   if (!named) {
-    return { type: 'agent-joined', by: 'hook', agent, role: what || DEFAULT_ROLE }
+    return { ...joined, role: what || DEFAULT_ROLE }
   }
   const { work, role = DEFAULT_ROLE } = named
-  return { type: 'agent-joined', by: 'hook', work, agent, role, ...(what ? { what } : {}) }
+  return { ...joined, work, role, ...(what ? { what } : {}) }
 }
 
 // The work the dispatch of the call `id` is of; none when no dispatch has that

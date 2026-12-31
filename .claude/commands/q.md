@@ -17,5 +17,6 @@ The owner acted on the site and sends this so the session learns of it. The prom
    - An answer that a subtask or an agent waited on: start that subtask, or pass the answer to the running agent it concerns. Sub agents are never told by the hook.
    - An answer that goes against your pick: follow the answer, and say in one line what changes because of it.
    - An answer you cannot act on because it is unclear, or it contradicts an earlier decision of the owner: ask, as a new `Q<n>`.
+   - A Start of something left open: open a work of it with `yarn work open --from <its id>` ([/work](work.md) step 3); once it is done, settle what was left open.
    - Something lasting (a decision, a new way of working): a `decision` event when the owner's own event does not already say it. A rule is only made when the owner says so.
 4. Reply with one line per thing the owner did: what it was, and what you did with it. Nothing else, unless something needs the owner.

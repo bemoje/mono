@@ -1,5 +1,6 @@
 import type { Removal } from './Removal'
 import { findLeftoverWorktreeDirectories } from './findLeftoverWorktreeDirectories'
+import { findMainCheckout } from './findMainCheckout'
 import fs from 'fs-extra'
 import repo from '../../../../../repo.config.ts'
 import { resolveRemovable } from '../../repo/files/resolveRemovable'
@@ -25,13 +26,6 @@ export async function removeLeftoverWorktreeDirectories(onRemoval: (removal: Rem
   if (leftovers.length) {
     runProgramSync('git', ['worktree', 'prune'], { cwd: main })
   }
-}
-
-// The main checkout of the repo: worktrees are made under it, whichever
-// worktree this runs in
-function findMainCheckout(): string {
-  const { stdout } = runProgramSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'])
-  return upath.dirname(upath.toUnix(String(stdout).trim()))
 }
 
 // The directories in `dir`, each with the number of its entries. What is gone

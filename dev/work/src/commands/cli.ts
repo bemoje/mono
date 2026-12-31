@@ -21,6 +21,7 @@ import { holdWorkOrTask } from './holdCommands'
 import { queueItem } from './queueCommands'
 import { startItem } from './startCommand'
 import { runGate } from './runGate'
+import { waitAsAsked } from './waitCommand'
 import { requireMayClose } from './closeCommands'
 import { shownNamedBy } from './closeCommands'
 import { toError } from '@bemoje/fn/toError'
@@ -34,7 +35,9 @@ import { saveLawBook } from '../laws/saveLawBook'
 import { recordingContextIn } from './recordingContext'
 import { wholeNumberOfOption } from './wholeNumberOption'
 import { writeNewSpec } from './workCommands'
-import { followGateLogs } from './gateLog'
+import { followRunningGate } from './gateLog'
+import { rewroteText } from './gateRewrote'
+import { runInstallStep } from './gateInstall'
 import { findMainCheckout } from '../git/mainCheckout'
 import { worktreePathOf } from '../git/worktrees'
 import { writeWorkingTree } from '../git/workingTree'
@@ -67,6 +70,10 @@ export const cli = new Command('work')
       .addOption('--title [title]', { description: 'With no spec: a short title, which the work is named by.' })
       .addOption('--text [text]', { description: 'With no spec: what is to be done, in a few lines.' })
       .addOption('--model [model]', { description: 'With no spec: the model of the sub agent that builds it.' })
+      .addOption('--from [work-or-event]', {
+        description:
+          'What it came from: a work or a task by any of its names, a question as Q12, or the id of an event.',
+      })
       .setAction(async (opts) => {
         const context = recordingContextIn()
         const work = await openWork(context, opts)
@@ -235,18 +242,48 @@ export const cli = new Command('work')
 
   .addCommand('event', addEventCommands)
 
+  .addCommand('wait', (cmd) => {
+    return cmd
+      .setSummary(
+        'Return the moment something happens, at once when it has, saying what in one line. Exit code 0 when it happened, 1 when it can no longer happen, 3 past the limit.'
+      )
+      .addArgument('<what>', {
+        description:
+          'gate: no gate runs in the work; agent: no agent of the work runs; answer: the question is answered; landed: the work is on dev.',
+      })
+      .addArgument('<name>', {
+        description: 'A work by any of its names, dev for gate and agent, or a question as Q12.',
+      })
+      .addOption('--limit [time]', { description: 'A number with s, m or h.', defaultValue: '10m' })
+      .setAction(async (what, name, opts) => {
+        const limit = String(opts.limit)
+        const { say, exitCode } = await waitAsAsked({ what: String(what), name: String(name), limit })
+        console.log(say)
+        process.exitCode = exitCode
+      })
+  })
+
   .addCommand('gate', (cmd) => {
     return cmd
       .setSummary(
-        'Run a gate: bash scripts/<gate>.sh with the flags, its output and its exit code, recorded in .work/work.db while it runs and how it ended. The gate scripts of package.json run it.'
+        'Run a gate: bash scripts/<gate>.sh with the flags, print what it says, write all of it to a log under .work/gates/, stop a step past its limit, and give its exit code. The gate scripts of package.json run it.'
       )
       .addArgument('<gate>', { description: 'precommit, prepush or prepublish.' })
       .addArgument('[flags...]', {
-        description: "The gate's flags, handed on: -q or --quiet, --no-color, --debug.",
+        description: "The gate's flags, handed on: --debug.",
       })
       .setFirstArgumentEndsOptions()
       .setAction(async (gate, flags) => {
         process.exitCode = await runGate(String(gate), flags)
+      })
+  })
+
+  .addCommand('gate-install', (cmd) => {
+    return cmd
+      .setSummary('Run yarn install as a step of a gate: a gate script that installs runs it.')
+      .addOption('-c, --check-cache', { description: 'Fetch what the cache holds again, and compare.' })
+      .setAction(async (opts) => {
+        await runInstallStep(opts.checkCache ? ['--check-cache'] : [])
       })
   })
 
@@ -277,15 +314,33 @@ export const cli = new Command('work')
       })
   })
 
+  .addCommand('gate-rewrote', (cmd) => {
+    return cmd
+      .setSummary('Print the files the steps of a gate rewrote: a gate script runs it after them.')
+      .addArgument('<before-tree>', { description: 'What gate-tree printed before those steps.' })
+      .addArgument('<after-tree>', { description: 'What it printed after them.' })
+      .setAction((before, after) => {
+        try {
+          const text = rewroteText({ before: String(before), after: String(after) })
+          if (text) {
+            console.log(text)
+          }
+        } catch (error) {
+          // The gate goes on: this only says what changed
+          console.error(`What was rewritten is not known: ${toError(error).message}`)
+        }
+      })
+  })
+
   .addCommand('gate-log', (cmd) => {
     return cmd
       .setSummary(
-        'Print the newest gate log under .work/ and follow it as it grows, and a newer one when it starts. Until Ctrl+C.'
+        'Print the log of the gate that runs now and follow it until the run ends. With none running, name the kept log of the last failed run.'
       )
-      .setAction(() => {
-        followGateLogs(findMainCheckout(process.cwd(), runGit), (text) => {
-          process.stdout.write(text)
-        })
+      .addArgument('[work]', { description: 'The work whose gate it is; with none, the newest of any.' })
+      .setAction(async (work) => {
+        const name = work === undefined ? undefined : String(work)
+        await followRunningGate(findMainCheckout(process.cwd(), runGit), name)
       })
   })
 

@@ -70,4 +70,4 @@ A change to files git holds is a [work](dev/work/README.md#concepts), made with 
 
 - The gates ([what each runs](README.md#gates)): `yarn precommit` before a commit. `yarn prepush` before a git push (replaces precommit; [/push](.claude/commands/push.md)). The branch of a pull request is pushed after `precommit` alone; `prepush` passes on it before it is ready for review. `yarn prepublish` only in `/release`.
 - When a gate fails, read what it wrote; do not run the gate again to see the error.
-- A gate run writes its whole output to a log in the directory of the work it is run for, the same file for a role every time (`lead`, or the sub agent's role): `set -o pipefail; yarn precommit --no-color 2>&1 | tee <main checkout>/.work/<its directory>/gate-<role>.log | tail -15`. With no work: the scratchpad. Never a directory under `.work/` that is not a work. `yarn work gate-log` follows the newest log live.
+- A gate writes its own log; run it plain.

@@ -1,65 +1,17 @@
-import type { SiteFacts } from '../../../src/server/siteFacts'
-import type { SiteQueued } from '../../../src/server/siteFacts'
-import type { SiteWorkOrTask } from '../../../src/server/siteFacts'
 import { SHORT_SHA_LENGTH } from '../../../src/works/commits'
 
-/** A work's name: `w-12`. */
-export type WorkName = `w-${number}`
-
-/** A task's name: `t-3`. */
-export type TaskName = `t-${number}`
-
-/** The name of a work or a task. */
-export type WorkOrTaskName = WorkName | TaskName
-
-const WORK_NAME_PATTERN = /^w-[1-9]\d{0,5}$/
-const TASK_NAME_PATTERN = /^t-[1-9]\d{0,5}$/
+const WORK_OR_TASK_NAME_PATTERN = /^[wt]-[1-9]\d{0,5}$/
 // A name, or a handle: the name and the words of its title.
 const NAME_OR_HANDLE_PATTERN = /^([wt]-[1-9]\d*)(?:-[a-z0-9]+)*$/
 
-/** The name of a work or a task: `w-12`, `t-3`. */
-export function workOrTaskNameOf(item: Pick<SiteWorkOrTask, 'kind' | 'number'>): WorkOrTaskName {
-  return item.kind === 'task' ? taskNameOf(item) : `w-${item.number}`
-}
-
-// The name of a task: `t-3`.
-function taskNameOf(task: Pick<SiteWorkOrTask, 'number'>): TaskName {
-  return `t-${task.number}`
-}
-
-/** The name of a queued item: `b-2`. */
-export function queuedNameOf(queued: Pick<SiteQueued, 'number'>): string {
-  return `b-${queued.number}`
-}
-
-/** Whether a text is a work's name. */
-export function isWorkName(text: string): text is WorkName {
-  return WORK_NAME_PATTERN.test(text)
-}
-
-/** Whether a text is a task's name. */
-export function isTaskName(text: string): text is TaskName {
-  return TASK_NAME_PATTERN.test(text)
-}
-
-/** The work or task of a name; none for what is no name, or one the data lacks. */
-export function workOrTaskOfName(name: string, facts: SiteFacts): SiteWorkOrTask | undefined {
-  return [...facts.works, ...facts.tasks].find((item) => {
-    return workOrTaskNameOf(item) === name
-  })
-}
-
-/** The work or task of a handle; none for none, or one the data lacks. */
-export function workOrTaskOfHandle(facts: SiteFacts, handle: string | undefined): SiteWorkOrTask | undefined {
-  return [...facts.works, ...facts.tasks].find((item) => {
-    return item.handle === handle
-  })
+/** Whether a text is the name of a work or a task: `w-12`, `t-3`. */
+export function isWorkOrTaskName(text: string): boolean {
+  return WORK_OR_TASK_NAME_PATTERN.test(text)
 }
 
 /** `w-12` of a handle such as `w-12-search-index`, or of `w-12` itself, and `t-3` likewise; none for what is neither. */
-export function shortWorkOrTaskName(handle: string | undefined): WorkOrTaskName | '' {
-  // The cast holds because the pattern's group is `w-` or `t-` and a number
-  return (NAME_OR_HANDLE_PATTERN.exec(handle ?? '')?.[1] ?? '') as WorkOrTaskName | ''
+export function shortWorkOrTaskName(handle: string | undefined): string {
+  return NAME_OR_HANDLE_PATTERN.exec(handle ?? '')?.[1] ?? ''
 }
 
 /** A commit's hash as the site writes it. */

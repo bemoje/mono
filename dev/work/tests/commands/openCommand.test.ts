@@ -21,6 +21,15 @@ const context = (): RecordingContext => {
 const asked = { title: 'Fix the typo', text: 'It says "teh".', model: 'sonnet' }
 
 describe(openWork.name, () => {
+  it('should open no work, and take no number, for a --from that names nothing', async () => {
+    await expect(openWork(context(), { ...asked, from: 'w-9' }, OPEN_HOW)).rejects.toThrow(
+      '--from "w-9" names no work'
+    )
+
+    expect(readEvents(repo.path)).toEqual([])
+    await expect(openWork(context(), asked, OPEN_HOW)).resolves.toMatchObject({ number: 1 })
+  })
+
   it('should make of a title, a text and a model a spec with exactly one build', async () => {
     const work = await openWork(context(), asked, OPEN_HOW)
 

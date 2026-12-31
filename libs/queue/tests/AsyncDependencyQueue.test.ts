@@ -1,6 +1,7 @@
 import { AsyncDependencyQueue } from '../src/AsyncDependencyQueue'
 import type { TaskDefinitions } from '../src/types/TaskDefinitions'
 import type { TaskMap } from '../src/types/TaskMap'
+import { afterEach } from 'vitest'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { expectTypeOf } from 'vitest'
@@ -68,31 +69,37 @@ describe('AsyncDependencyQueue', () => {
     await expect(dependencyQueue.run()).rejects.toThrow()
   })
 
-  it('should adhere to the concurrency limit', { retry: 3 }, async () => {
+  it('should adhere to the concurrency limit', async () => {
+    const ends = {
+      task1: Promise.withResolvers<void>(),
+      task2: Promise.withResolvers<void>(),
+      task3: Promise.withResolvers<void>(),
+      task4: Promise.withResolvers<void>(),
+    }
     const tasks: TaskMap<TaskNames> = {
       task1: {
         dependencies: [],
-        run: vi.fn(async () => {
-          return await setTimeout(10)
+        run: vi.fn(() => {
+          return ends.task1.promise
         }),
       },
       task2: {
         dependencies: ['task1'],
-        run: vi.fn(async () => {
-          return await setTimeout(10)
+        run: vi.fn(() => {
+          return ends.task2.promise
         }),
         priority: 1,
       },
       task3: {
         dependencies: ['task2'],
-        run: vi.fn(async () => {
-          return await setTimeout(10)
+        run: vi.fn(() => {
+          return ends.task3.promise
         }),
       },
       task4: {
         dependencies: ['task1'],
-        run: vi.fn(async () => {
-          return await setTimeout(10)
+        run: vi.fn(() => {
+          return ends.task4.promise
         }),
       },
     }
@@ -106,21 +113,22 @@ describe('AsyncDependencyQueue', () => {
     expect(tasks.task3.run).not.toHaveBeenCalled()
     expect(tasks.task4.run).not.toHaveBeenCalled()
 
-    await setTimeout(10)
+    ends.task1.resolve()
     await flushPromises()
     expect(tasks.task2.run).toHaveBeenCalledOnce()
     expect(tasks.task3.run).not.toHaveBeenCalled()
     expect(tasks.task4.run).not.toHaveBeenCalled()
 
-    await setTimeout(10)
+    ends.task2.resolve()
     await flushPromises()
     expect(tasks.task3.run).not.toHaveBeenCalled()
     expect(tasks.task4.run).toHaveBeenCalledOnce()
 
-    await setTimeout(10)
+    ends.task4.resolve()
     await flushPromises()
     expect(tasks.task3.run).toHaveBeenCalledOnce()
 
+    ends.task3.resolve()
     await runPromise
   })
 
@@ -290,6 +298,10 @@ describe('AsyncDependencyQueue, what version 2 added', () => {
     await setTimeout(5)
     throw new Error('boom')
   }
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
 
   it('reports a failed task as a result, and what depends on it as not run', async () => {
     const tasks: TaskDefinitions<'a' | 'b' | 'c'> = {
@@ -665,21 +677,22 @@ describe('AsyncDependencyQueue, what version 2 added', () => {
               wasKilled = true
             })
             control.stopSignal.addEventListener('abort', () => {
-              return void setTimeout(200).then(() => {
-                return resolve('closed')
-              })
+              return void globalThis.setTimeout(resolve, 200, 'closed')
             })
           })
         },
       },
-      bad: { dependencies: [], run: failsLater },
+      bad: { dependencies: [], run: fails },
     }
-    const report = await new AsyncDependencyQueue({
+    vi.useFakeTimers()
+    const running = new AsyncDependencyQueue({
       concurrency: 2,
       taskDefinitions: tasks,
       stopGracePeriodMs: 20,
       killGracePeriodMs: 20,
     }).run()
+    await vi.runAllTimersAsync()
+    const report = await running
     expect(report.taskReports.get('closing')).toMatchObject({ state: 'passed', result: 'closed' })
     expect(wasKilled).toBe(false)
     expect(report.fatalReason).toBeUndefined()
@@ -923,15 +936,23 @@ describe('AsyncDependencyQueue, what version 2 added', () => {
   })
 
   it('leaves a task that ends after the run gave up on it as it was reported', async () => {
+    const late = Promise.withResolvers<string>()
     const tasks: TaskDefinitions<'late' | 'bad'> = {
-      late: { dependencies: [], stopMode: 'kill', run: later(60, 'too late') },
+      late: {
+        dependencies: [],
+        stopMode: 'kill',
+        run: () => {
+          return late.promise
+        },
+      },
       bad: { dependencies: [], run: failsLater },
     }
     const queue = new AsyncDependencyQueue({ concurrency: 2, taskDefinitions: tasks, killGracePeriodMs: 10 })
     const report = await queue.run()
     expect(report.taskReports.get('late')?.state).toBe('stopped')
     expect(report.fatalReason).toBe('late does not stop')
-    await setTimeout(80)
+    late.resolve('too late')
+    await flushPromises()
     expect(queue.reportOf('late')).toMatchObject({ state: 'stopped', reason: 'it was ended and did not stop' })
   })
 
@@ -954,12 +975,13 @@ describe('AsyncDependencyQueue, what version 2 added', () => {
         return seen.push(`${name} ${report.state}`)
       },
     })
+    vi.useFakeTimers()
     const running = queue.run()
     // Ended twice at once: the time of each is up after 10 ms, and only the first finds it running
     queue.invalidate('stuck', 'its input changed')
     queue.stop('Ctrl+C')
+    await vi.runAllTimersAsync()
     const report = await running
-    await setTimeout(30)
     expect(seen).toEqual(['stuck running', 'stuck stopped'])
     expect(report.fatalReason).toBe('stuck does not stop')
   })
@@ -984,18 +1006,19 @@ describe('AsyncDependencyQueue, what version 2 added', () => {
         return seen.push(`${name} ${report.state}`)
       },
     })
+    vi.useFakeTimers()
     const running = queue.run()
     // Asked to stop now: its time is up after 100 ms, it is ended, and after 10 ms more the run gives up on it
     queue.invalidate('stuck', 'its input changed')
-    await setTimeout(60)
+    await vi.advanceTimersByTimeAsync(60)
     // Asked again: this time is up after 160 ms, when the run has given up on it already
     queue.stop('Ctrl+C')
+    await vi.runAllTimersAsync()
     const report = await running
     expect(report.taskReports.get('stuck')).toMatchObject({
       state: 'stopped',
       reason: 'it was ended and did not stop',
     })
-    await setTimeout(90)
     expect(seen).toEqual(['stuck running', 'stuck stopped'])
     expect(report.fatalReason).toBe('stuck does not stop')
   })
@@ -1086,7 +1109,7 @@ describe('AsyncDependencyQueue, what version 2 added', () => {
         },
       })
       const report = await queue.run()
-      await setTimeout(10)
+      await flushPromises()
       expect(tasks.cleanup.run).not.toHaveBeenCalled()
       expect(report.taskReports.get('cleanup')).toMatchObject({
         state: 'not run',

@@ -167,7 +167,8 @@ export class Help implements IHelp {
   }
 
   optionTerm(option: Option): string {
-    return option.flags
+    const isNegatable = option.negate && option.type === 'boolean'
+    return isNegatable ? option.flags.replace('--', '--[no-]') : option.flags
   }
 
   argumentTerm(argument: Argument): string {

@@ -1,4 +1,4 @@
-import type { SiteSettlement } from '../../../src/server/siteFacts'
+import type { SiteSettlement } from '../../../src/server/siteTypes'
 import { ApiError } from './ApiError'
 import { toError } from '@bemoje/fn/toError'
 

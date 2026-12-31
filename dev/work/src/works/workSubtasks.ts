@@ -6,6 +6,8 @@ import { subtaskOfRole } from './subtaskOrder'
 
 export type WorkSubtask = DefinedSubtask & {
   readonly state: 'done' | 'now' | 'todo'
+  /** When it was done, also of one that an agent runs on again. */
+  readonly doneAt?: string
   /** The files of the commits that carry its number, each once, sorted. */
   readonly files: readonly string[]
 }
@@ -43,6 +45,7 @@ export function workSubtasks(
     return {
       ...subtask,
       state: stateOfSubtask({ isNow: isNamed || isGuessedNow, isDone }),
+      ...(isDone ? { doneAt: evidence.done[i] } : {}),
       files: filesOfCommits(commits),
     }
   })

@@ -16,8 +16,8 @@ describe(addSearchOptions.name, () => {
       added.map((option) => {
         return option.name
       })
-    ).toEqual(['filepath', 'basename', 'ext', 'cwd', 'relative', 'text', 'action'])
-    expect(added.at(-1)?.choices).toEqual([...SEARCH_ACTIONS])
+    ).toEqual(['filepath', 'basename', 'ext', 'cwd', 'relative', 'text', 'action', 'interactive'])
+    expect(added.at(-2)?.choices).toEqual([...SEARCH_ACTIONS])
     expect(command.parseArgv(['-c', '-t', 'a', 'b', '--no-relative']).opts).toMatchObject({
       cwd: '.',
       text: ['a', 'b'],

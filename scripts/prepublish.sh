@@ -2,8 +2,10 @@
 set -euo pipefail
 source "$(dirname "$0")/flags.sh" "$@"
 
-held yarn install --check-cache
-held yarn dk run $debug \
+before=$(yarn work gate-tree)
+# No step of dk run, which cannot start where it lacks a package that a merge added
+yarn work gate-install --check-cache
+yarn dk run $debug \
   clear-caches \
   cleanup \
   missing-dependencies \
@@ -14,7 +16,8 @@ held yarn dk run $debug \
   prettier
 # The checks are of this tree: every step that rewrites is above, every step that only checks below
 tree=$(yarn work gate-tree)
-held yarn dk run $debug \
+yarn work gate-rewrote "$before" "$tree"
+yarn dk run $debug \
   'changeset check' \
   typecheck \
   knip \

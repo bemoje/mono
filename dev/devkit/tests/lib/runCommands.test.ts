@@ -6,6 +6,9 @@ import colors from 'ansi-colors'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'
+import { limitMsOfStep } from '../../src/lib/steps/limitMsOfStep'
+import { markingStepReport } from '../../src/lib/steps/markingStepReport'
+import { readStepMark } from '../../src/lib/steps/stepMarks'
 import { runCommands } from '../../src/lib/runCommands'
 
 const ESC = String.fromCharCode(27)
@@ -16,6 +19,7 @@ describe(runCommands.name, () => {
   const stderrWrite = process.stderr.write
   const isTTY = Object.getOwnPropertyDescriptor(process.stdout, 'isTTY')
   const colorsEnabled = colors.enabled
+  const exitCode = process.exitCode
   const logger = {
     log: (...args: unknown[]) => {
       return process.stdout.write(`${args.join(' ')}\n`)
@@ -29,6 +33,11 @@ describe(runCommands.name, () => {
       return cmd.setSummary('s').setAction(async () => {
         process.stdout.write('line 1\n')
         process.stderr.write('line 2')
+      })
+    })
+    .addCommand('code', (cmd) => {
+      return cmd.setSummary('s').setAction(async () => {
+        process.exitCode = 1
       })
     })
     .addCommand('fail', (cmd) => {
@@ -67,6 +76,7 @@ describe(runCommands.name, () => {
       delete (process.stdout as { isTTY?: boolean }).isTTY
     }
     colors.enabled = colorsEnabled
+    process.exitCode = exitCode
   })
 
   it('should without a terminal print no STARTED line, no escape code, an OK line a step and the PASS line', async () => {
@@ -130,5 +140,34 @@ describe(runCommands.name, () => {
     await expect(runCommands(cli, ['partial'], { logger })).rejects.toThrow('boom')
     expect(written).toEqual([expect.stringContaining('[STARTED]'), '\n', 'partial', '\n'])
     expect([process.stdout.write, process.stderr.write]).toEqual(writes)
+  })
+
+  const marks = () => {
+    return written.flatMap((text) => {
+      return readStepMark(text).mark ?? []
+    })
+  }
+
+  it('should mark each step with its limit for a gate, in place of its OK line', async () => {
+    setTerminal(false)
+    await runCommands(cli, ['quiet', 'loud'], { logger, report: markingStepReport() })
+    expect(marks()).toEqual([
+      { step: 'quiet', state: 'started', limitMs: limitMsOfStep('quiet') },
+      { step: 'quiet', state: 'passed', seconds: expect.any(Number) },
+      { step: 'loud', state: 'started', limitMs: limitMsOfStep('loud') },
+      { step: 'loud', state: 'passed', seconds: expect.any(Number) },
+    ])
+    expect(written.join('')).not.toContain('[OK]')
+    expect(written.join('')).not.toContain('[PASS]')
+  })
+
+  it('should stop at a step that sets an exit code, as at one that throws', async () => {
+    setTerminal(false)
+    await runCommands(cli, ['code', 'loud'], { logger, report: markingStepReport() })
+    expect(marks()).toMatchObject([
+      { step: 'code', state: 'started' },
+      { step: 'code', state: 'failed' },
+    ])
+    expect(written.join('')).not.toContain('line 1')
   })
 })

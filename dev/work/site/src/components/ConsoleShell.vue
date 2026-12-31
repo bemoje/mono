@@ -8,7 +8,6 @@ import { computed } from 'vue'
 import { focusList } from '../utils/focusList'
 import { openPane } from '../stores/narrowState'
 import { isPaneOpen } from '../stores/narrowState'
-import { clearFiltersAndSelection } from '../stores/placeState'
 import { rowElementId } from '../utils/focusList'
 import { selectedName } from '../stores/placeState'
 import { useKeys } from '../composables/useKeys'
@@ -70,13 +69,7 @@ usePaneScroll(() => {
   return pane.value
 })
 
-useKeys('everywhere', {
-  close: returnFocusToList,
-  reset: () => {
-    clearFiltersAndSelection()
-    focusList()
-  },
-})
+useKeys('everywhere', { close: returnFocusToList })
 </script>
 
 <template>

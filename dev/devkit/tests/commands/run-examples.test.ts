@@ -84,6 +84,7 @@ describe(runExamplesAction.name, () => {
     await expect(result).rejects.toThrow(new CheckFailedError('1 of 2 example(s) failed'))
     expect(ran()).toEqual(['a.example.ts', 'b.example.ts'])
     expect(logger.error.mock.calls).toEqual([[expect.stringMatching(/a\.example\.ts\nit printed this$/)]])
+    expect(logger.log.mock.calls.flat()).toEqual(['✅ 1 of 2 example(s) succeeded'])
   })
 
   it('should fail for an example that cannot be read or linked', async () => {
@@ -111,14 +112,21 @@ describe(runExamplesAction.name, () => {
     expect(logger.log.mock.calls).toEqual([['No example is reached by the changes.']])
   })
 
-  it('should print what each prints only with verbose', async () => {
+  it('should print one summary line, and with verbose also a line for each and what it prints', async () => {
     vi.mocked(runExample).mockResolvedValue('it printed this')
     const quiet = run()
     await quiet.result
-    expect(quiet.logger.log.mock.calls.flat()).not.toContain('it printed this')
+    expect(quiet.logger.log.mock.calls.flat()).toEqual(['✅ 2 of 2 example(s) succeeded'])
     const verbose = run({ opts: { verbose: true } })
     await verbose.result
-    expect(verbose.logger.log.mock.calls.flat()).toContain('it printed this')
+    const printed = verbose.logger.log.mock.calls.flat()
+    for (const file of ['a.example.ts', 'b.example.ts']) {
+      expect(printed.slice(printed.indexOf(`✅ ${file}`), printed.indexOf(`✅ ${file}`) + 2)).toEqual([
+        `✅ ${file}`,
+        'it printed this',
+      ])
+    }
+    expect(printed.at(-1)).toBe('✅ 2 of 2 example(s) succeeded')
   })
 
   it('should give nothing', () => {

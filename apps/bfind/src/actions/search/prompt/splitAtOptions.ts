@@ -49,9 +49,11 @@ export function readOptionWord(options: Option[], word: string): TypedOption | u
   return withValue && { option: withValue, word, ownValue, following: [] }
 }
 
-/** Whether the option is typed as it is or as a flag turned off: `--no-relative`. */
+/** Whether the word turns the flag off: `--no-relative`, or a short flag that does, as `-I`. */
 export function isNegated({ option, word }: TypedOption): boolean {
-  return option?.type === 'boolean' && word.startsWith(NEGATION)
+  return option?.type === 'boolean'
+    ? word.startsWith(NEGATION) || (!!option.negate && word === `-${option.short}`)
+    : false
 }
 
 /**

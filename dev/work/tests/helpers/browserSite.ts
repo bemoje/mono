@@ -20,28 +20,38 @@ import net from 'node:net'
 import { newEvent } from './fixtures'
 import os from 'node:os'
 import path from 'node:path'
-import type { NewEvent } from '../../src/events/writtenEvent'
 import { runGit } from '../../src/git/runGit'
+import { saveAgentStep } from '../../src/database/liveTable'
 import { startSiteServer } from '../../src/server/siteServer'
 import { storedReportPath } from '@bemoje/devkit/src/lib/report/storedReportPath'
 import { toError } from '@bemoje/fn/toError'
 import { writeEvents } from './tempRepo'
 import { writeFileIn } from './tempRepo'
+import { worktreePathOf } from '../../src/git/worktrees'
 
 /** What the seeded checkout holds, as the site shows it; a `name` is what an address and a row go by. */
 export const SEEDED = {
-  /** Open, of the task that waits: in the Inbox. */
-  question: { name: 'Q1', text: 'Is the seeded question answered?', says: ['yes', 'no'] },
-  work: { name: 'w-1', handle: 'w-1-seeded-work', title: 'Seeded work' },
-  /** One thing of each group of the Tasks list; all but `backlog`, a queued item, are tasks. */
-  items: {
-    backlog: { name: 'b-1', handle: 'b-1-seeded-queued-item', title: 'Seeded queued item' },
-    inProgress: { name: 't-1', handle: 't-1-seeded-running-task', title: 'Seeded running task' },
-    paused: { name: 't-2', handle: 't-2-seeded-paused-task', title: 'Seeded paused task' },
-    waiting: { name: 't-3', handle: 't-3-seeded-waiting-task', title: 'Seeded waiting task' },
-    done: { name: 't-4', handle: 't-4-seeded-done-task', title: 'Seeded done task' },
+  /** Open, of the running work: its options as they were asked, the first recommended. */
+  question: {
+    name: 'Q1',
+    text: 'Is the seeded question answered?',
+    options: ['It is', 'It is not', 'Ask me later'],
+    says: ['yes', 'no', 'later'],
   },
-  /** In Activity. */
+  /** Running: it has a worktree with a changed file, and an agent on its first subtask. */
+  work: {
+    name: 'w-1',
+    handle: 'w-1-seeded-work',
+    title: 'Seeded work',
+    subtask: 'Build the seeded thing',
+    file: 'seeded.txt',
+    step: 'Bash: Run the seeded check',
+  },
+  held: { name: 'w-2', handle: 'w-2-seeded-held-work', title: 'Seeded held work' },
+  done: { name: 'w-3', handle: 'w-3-seeded-done-work', title: 'Seeded done work' },
+  queued: { name: 'b-1', handle: 'b-1-seeded-queued-item', title: 'Seeded queued item' },
+  leftOpen: 'A seeded thing put off',
+  /** Of no work. */
   note: 'A seeded note',
   law: LAW_BOOK.laws[0].law,
   /** Stored, its rows not in the order of any column. */
@@ -73,7 +83,7 @@ export type BrowserSite = {
   readonly page: Page
   /** The errors of the page's console and code, and its requests that failed. */
   readonly faults: readonly string[]
-  /** Goes to a place by its address: `#/inbox`. */
+  /** Goes to a place by its address: `#/w-1`. */
   readonly open: (address: string) => Promise<void>
 }
 
@@ -161,7 +171,13 @@ async function startSiteOf(checkout: string, viteCache: string): ReturnType<type
     run: runGit,
     reports: { checkout, isMaking: false },
     viteCache,
+    askGh: refuseGh,
   })
+}
+
+// No test asks GitHub anything
+async function refuseGh(): Promise<string> {
+  throw new Error('a test calls no gh')
 }
 
 async function closeAll(closers: Closer[]): Promise<void> {
@@ -235,56 +251,51 @@ function makeSeededCheckout(checkout: string): string {
   fs.mkdirSync(checkout)
   madeCheckouts.add(fs.realpathSync.native(checkout))
   const repo = initGitRepo(checkout)
-  repo.write('.gitignore', '.work/\n.dist/\n')
+  repo.write('.gitignore', '.work/\n.dist/\n.claude/worktrees/\n')
   writeFileIn(checkout, LAW_BOOK_FILE, lawBookJson(LAW_BOOK))
   repo.commit()
+  const { handle, file } = SEEDED.work
+  const worktree = worktreePathOf(checkout, handle)
+  repo.git('worktree', 'add', '--quiet', '-b', handle, worktree, 'dev')
+  writeFileIn(worktree, file, 'seeded\n')
   seedEvents(checkout)
-  repo.commit(`Task: ${SEEDED.items.paused.handle}`)
   seedReport(checkout)
   return checkout
 }
 
-const SPEC = [
-  `# ${SEEDED.work.title}`,
-  '### Subtask 1: Build (build, sonnet)',
-  '### Subtask 2: Review (review, opus)',
-  '### Subtask 3: Prepush (gate: yarn prepush)',
-].join('\n\n')
-
 function seedEvents(checkout: string): void {
-  // Before the commits, which are read only since a work or task was opened
   const openedAt = new Date(Date.now() - hoursToMs(1)).toISOString()
-  const { handle: work, title } = SEEDED.work
-  const { backlog } = SEEDED.items
-  writeFileIn(checkout, `${directoryOfHandle(openedAt, work)}/${SPEC_FILE_NAME}`, `${SPEC}\n`)
+  const { work, held, done, queued, question } = SEEDED
+  const spec = [
+    `# ${work.title}`,
+    `### Subtask 1: ${work.subtask} (build, sonnet)`,
+    '### Subtask 2: Review (review, opus)',
+  ].join('\n\n')
+  writeFileIn(checkout, `${directoryOfHandle(openedAt, work.handle)}/${SPEC_FILE_NAME}`, `${spec}\n`)
+  const opened = [work, held, done].map(({ handle, title }) => {
+    return newEvent('work-opened', { work: handle, title })
+  })
   writeEvents(
     checkout,
     openedAt,
-    newEvent('work-opened', { work, title }),
-    ...taskEvents(),
-    newEvent('queued', { queued: backlog.handle, title: backlog.title, start: '/work seeded' }),
+    ...opened,
+    newEvent('agent-joined', { work: work.handle, agent: 'seeded-agent', role: 'subtask-1' }),
+    newEvent('awaiting-owner', {
+      work: work.handle,
+      question: question.text,
+      options: [...question.options],
+      says: [...question.says],
+      pick: question.says[0],
+    }),
+    newEvent('held', { work: held.handle, until: 'the test', starts: 'on-word' }),
+    newEvent('queued', { queued: queued.handle, title: queued.title, start: '/work seeded' }),
+    newEvent('deferred', { what: SEEDED.leftOpen, until: 'later' }),
     newEvent('note', { text: SEEDED.note })
   )
-}
-
-function taskEvents(): NewEvent[] {
-  const { inProgress, paused, waiting, done } = SEEDED.items
-  const [yes, no] = SEEDED.question.says
-  const opened = [inProgress, paused, waiting, done].map(({ handle, title }) => {
-    return newEvent('task-opened', { task: handle, title })
-  })
-  return [
-    ...opened,
-    newEvent('awaiting-owner', {
-      task: waiting.handle,
-      question: SEEDED.question.text,
-      options: ['It is', 'It is not'],
-      says: [yes, no],
-      pick: yes,
-    }),
-    newEvent('held', { task: paused.handle, until: 'the test', starts: 'on-word' }),
-    newEvent('task-closed', { task: done.handle, outcome: 'done' }),
-  ]
+  // Now, so that it is done today and its agent runs
+  const now = new Date().toISOString()
+  writeEvents(checkout, now, newEvent('work-closed', { work: done.handle, outcome: 'done' }))
+  saveAgentStep(checkout, 'seeded-agent', { isStart: true, call: 'c1', what: work.step, at: now })
 }
 
 // Of the state the checkout is in, so the site does not show it as stale

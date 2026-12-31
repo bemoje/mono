@@ -6,12 +6,12 @@ export function focusList(): void {
   document.getElementById(LIST_ROWS_ID)?.focus({ preventScroll: true })
 }
 
-/** The id of the listbox of the pane's lists: the rows of the work or task in view. */
-export const PANE_ROWS_ID = 'pane-rows'
-
-/** Gives the focus to the pane's lists, where the keys of the list move their cursor. */
-export function focusPaneRows(): void {
-  document.getElementById(PANE_ROWS_ID)?.focus({ preventScroll: true })
+/**
+ * Whether a question, or a thing to settle, holds the focus: the keys are then its own, not those of a form open on
+ * the same page.
+ */
+export function isThingFocused(): boolean {
+  return Boolean(document.activeElement?.closest('.qcard, .settle'))
 }
 
 /** Whether the list of the place holds the focus: the owner is moving through its rows. */

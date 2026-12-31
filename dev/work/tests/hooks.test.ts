@@ -1,5 +1,8 @@
 import type { NewEvent } from '../src/events/writtenEvent'
 import { afterEach } from 'vitest'
+import { agentStateAt } from '../src/agents/agentStatus'
+import { gatherStatus } from '../src/status/gatherStatus'
+import path from 'node:path'
 import { onAgentDispatched } from '../src/hooks/agentHooks'
 import { onAgentJoined } from '../src/hooks/agentHooks'
 import { onAgentReported } from '../src/hooks/agentHooks'
@@ -181,17 +184,131 @@ describe(onAgentStarted.name, () => {
 })
 
 describe(onAgentToolCall.name, () => {
-  it('passes over the lead own calls, and notes what an agent does and did last: the description, never the command', () => {
+  it('passes over the lead own calls, and notes where an agent works and its step: never the command', () => {
     const tool_input = { command: 'echo SECRET', description: 'run the tests' }
     const call = { cwd: repo.path, tool_name: 'Bash', agent_id: 'a1', tool_input }
     onAgentToolCall({ ...call, agent_id: undefined }, repo.path, git)
     expect(readAgentActivity(repo.path, 'a1')).toBeUndefined()
     onAgentToolCall({ ...call, hook_event_name: 'PreToolUse' }, repo.path, git)
-    expect(readAgentActivity(repo.path, 'a1')).toMatchObject({ doing: { what: 'run the tests' }, byShell: true })
-    onAgentToolCall({ ...call, hook_event_name: 'PostToolUse' }, repo.path, git)
     const entry = readAgentActivity(repo.path, 'a1')
-    expect([entry?.did?.what, entry?.doing]).toEqual(['run the tests', undefined])
+    expect(entry).toMatchObject({ worktree: '', step: { what: 'Bash: run the tests' } })
     expect(JSON.stringify(entry)).not.toContain('SECRET')
+  })
+
+  it('should leave only the step that runs now at the start and at the end of a tool call', () => {
+    const call = (event: string, tool_name: string, tool_use_id: string, tool_input: object) => {
+      const input = { cwd: repo.path, agent_id: 'a1', hook_event_name: event, tool_name, tool_use_id, tool_input }
+      onAgentToolCall(input, repo.path, git)
+      return readAgentActivity(repo.path, 'a1')?.step
+    }
+    const since = () => {
+      return new Date().toISOString()
+    }
+    const file = { file_path: path.join(repo.path, 'src', 'a.ts') }
+    const reading = { call: 'c1', what: 'Read: src/a.ts', since: since() }
+    expect(call('PreToolUse', 'Read', 'c1', file)).toEqual(reading)
+    vi.advanceTimersByTime(1000)
+    expect(call('PostToolUse', 'Read', 'c1', file)).toEqual({ call: 'c1', since: since() })
+    vi.advanceTimersByTime(1000)
+    const tool_input = { command: 'echo SECRET', description: 'run the tests' }
+    const testing = { call: 'c2', what: 'Bash: run the tests', since: since() }
+    expect(call('PreToolUse', 'Bash', 'c2', tool_input)).toEqual(testing)
+    vi.advanceTimersByTime(1000)
+    expect(call('PostToolUse', 'Bash', 'c2', tool_input)).toEqual({ call: 'c2', since: since() })
+  })
+
+  it('should print the advice to wait before a command that sleeps long, and refuse nothing', () => {
+    const printedAt = (event: string, command: string, agent_id?: string) => {
+      const input = {
+        cwd: repo.path,
+        agent_id,
+        hook_event_name: event,
+        tool_name: 'Bash',
+        tool_input: { command },
+      }
+      return onAgentToolCall(input, repo.path, git)
+    }
+    const printed = JSON.parse(printedAt('PreToolUse', 'sleep 60', 'a1'))
+    expect(printed).toEqual({
+      hookSpecificOutput: {
+        hookEventName: 'PreToolUse',
+        additionalContext: expect.stringContaining('use yarn work wait'),
+      },
+    })
+    expect(printedAt('PreToolUse', 'sleep 5', 'a1')).toBe('')
+    expect(printedAt('PostToolUse', 'sleep 60', 'a1')).toBe('')
+    expect(printedAt('PreToolUse', 'sleep 60')).toBe('')
+  })
+})
+
+describe('an agent of a session that started anew', () => {
+  const join = (session?: string, agentId = 'a1') => {
+    const call = { tool_input: brief, tool_response: { agentId }, tool_use_id: agentId }
+    onAgentJoined({ ...call, ...(session ? { session_id: session } : {}) }, repo.path)
+  }
+  const startSession = (source: string, session_id: string) => {
+    vi.advanceTimersByTime(1000)
+    onSessionStart({ source, session_id }, repo.path, git)
+  }
+  const stateOf = (id: string) => {
+    const { works } = gatherStatus(repo.path, { run: git, laws: [] })
+    const agent = works
+      .flatMap((work) => {
+        return work.agents
+      })
+      .find((one) => {
+        return one.id === id
+      })
+    return agent && agentStateAt(agent, Date.now())
+  }
+  const state = () => {
+    return stateOf('a1')
+  }
+  beforeEach(() => {
+    writeEvents(repo.path, WRITTEN_AT, newEvent('work-opened', { work: 'w-3-x', title: 'x' }))
+  })
+
+  it.each(['startup', 'resume'])(
+    'should be ended at once by a later start or resume of its session, with no report: %s',
+    (source) => {
+      join('s1')
+      expect(state()).toBe('running')
+      startSession(source, 's1')
+      expect(state()).toBe('ended')
+      expect(typesWritten()).not.toContain('agent-reported')
+    }
+  )
+
+  it('should not be ended by a compact, by a start of another session, or when its join names no session', () => {
+    join('s1')
+    join(undefined, 'a2')
+    startSession('compact', 's1')
+    startSession('startup', 's2')
+    startSession('resume', 's2')
+    expect([stateOf('a1'), stateOf('a2')]).toEqual(['running', 'running'])
+    startSession('resume', 's1')
+    expect([stateOf('a1'), stateOf('a2')]).toEqual(['ended', 'running'])
+  })
+
+  it('should run again at a later sign of life', () => {
+    join('s1')
+    startSession('resume', 's1')
+    vi.advanceTimersByTime(1000)
+    onAgentToolCall({ cwd: repo.path, agent_id: 'a1', tool_name: 'Read' }, repo.path, git)
+    expect(state()).toBe('running')
+  })
+
+  it('should run again from its start hook after its report, however soon, also once a tool call is over', () => {
+    join('s1')
+    onAgentReported(stopOf('a1'), repo.path, git)
+    expect(state()).toBe('reported')
+    vi.advanceTimersByTime(1000)
+    onAgentStarted({ agent_id: 'a1', agent_type: 'general-purpose' }, repo.path)
+    expect(state()).toBe('running')
+    const call = { cwd: repo.path, agent_id: 'a1', tool_name: 'Bash', tool_input: { command: 'ls' } }
+    onAgentToolCall({ ...call, hook_event_name: 'PreToolUse' }, repo.path, git)
+    onAgentToolCall({ ...call, hook_event_name: 'PostToolUse' }, repo.path, git)
+    expect(state()).toBe('running')
   })
 })
 

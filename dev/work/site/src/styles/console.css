@@ -1,7 +1,7 @@
 /*
- * The console: the tokens and the parts of its frames. Light only. System fonts only, weights 400
- * and 600. A part is named as its frame names it: pill, chip, kbd, gh (group head), g (the list's table), ph (pane
- * head), banner, btn.
+ * The site: the tokens and its parts. Light only. System fonts only, weights 400 and 600. A part is
+ * named for what it is: pill, chip, kbd, gh (group head), g (a list's table), t (a page's table), ph
+ * (pane head), banner, btn.
  */
 :root {
   --bg: #f5f5f2;
@@ -30,6 +30,12 @@
   --err: #b0241c;
   --err-bg: #fceae8;
   --err-ln: #efbbb6;
+  --warn: #d97706;
+  --term: #0f1318;
+  --term-ink: #d6dbe3;
+  --term-quiet: #a3acb9;
+  --term-ok: #7ee2a8;
+  --term-err: #ff9d94;
   --sel: #e3ecfa;
   --shadow: 0 1px 2px rgba(20, 20, 18, 0.06), 0 12px 32px rgba(20, 20, 18, 0.12);
   --scrim: rgba(18, 18, 16, 0.32);
@@ -74,7 +80,6 @@ body {
   display: flex;
   flex-direction: column;
   height: 100dvh;
-  min-width: 1200px;
   overflow: hidden;
 }
 
@@ -105,11 +110,6 @@ body {
   font-weight: 600;
   color: var(--ink);
   background: var(--sunk);
-}
-
-.tab .n {
-  font-family: var(--mono);
-  font-size: 11.5px;
 }
 
 .body {
@@ -341,7 +341,6 @@ div.gh .kbd {
   font-weight: 600;
 }
 
-.sub,
 .meta {
   font-size: 12px;
   line-height: 17px;
@@ -389,13 +388,6 @@ div.gh .kbd {
 .keep {
   flex: none;
   white-space: nowrap;
-}
-
-.sep {
-  height: 1px;
-  margin: 0;
-  background: var(--line);
-  border: 0;
 }
 
 .card {
@@ -446,10 +438,6 @@ div.gh .kbd {
 
 .c-run {
   color: var(--run);
-}
-
-.c-quiet {
-  color: var(--quiet);
 }
 
 .c-done {
@@ -570,11 +558,16 @@ div.gh .kbd {
   border-color: transparent;
 }
 
+/* A key cap on a button: full ink, so it reads */
 .btn .kbd {
-  color: inherit;
+  color: var(--ink2);
   background: transparent;
-  border-color: currentcolor;
-  opacity: 0.7;
+  border-color: var(--line2);
+}
+
+.btn.pri .kbd {
+  color: var(--panel);
+  border-color: var(--panel);
 }
 
 /* An option of a question */
@@ -593,13 +586,6 @@ div.gh .kbd {
   background: var(--panel);
   border: 1px solid var(--line2);
   border-radius: 7px;
-}
-
-.opt .say {
-  margin-right: 6px;
-  font-family: var(--mono);
-  font-size: 12px;
-  font-weight: 600;
 }
 
 .opt.sel {
@@ -642,29 +628,13 @@ div.gh .kbd {
   resize: vertical;
 }
 
-.in.focus,
 .in:focus-visible,
 .btn:focus-visible,
 .chip:focus-visible,
-.copy-path:focus-visible,
 .opt:focus-visible,
 .tab:focus-visible {
   outline: 2px solid var(--run);
   outline-offset: 1px;
-}
-
-.bar {
-  height: 4px;
-  overflow: hidden;
-  background: var(--sunk);
-  border-radius: 2px;
-}
-
-.bar > i {
-  display: block;
-  height: 100%;
-  background: var(--ink2);
-  border-radius: 2px;
 }
 
 .link {
@@ -690,12 +660,6 @@ button.link {
   font-size: 12.5px;
   border: 1px solid;
   border-radius: 7px;
-}
-
-.scrim {
-  position: absolute;
-  inset: 0;
-  background: var(--scrim);
 }
 
 .dl {
@@ -748,21 +712,6 @@ button.link {
 .repo {
   margin: 0 14px 0 6px;
   color: var(--ink3);
-}
-
-.vsep {
-  width: 1px;
-  height: 18px;
-  margin: 0 8px;
-  background: var(--line);
-}
-
-.works {
-  display: flex;
-  gap: 2px;
-  align-items: center;
-  min-width: 0;
-  overflow: hidden;
 }
 
 .btn.search {
@@ -862,7 +811,7 @@ button.link {
   border-bottom: 0;
 }
 
-/* The Inbox: the chips stay on top while the rows scroll, the columns of a group have fixed widths */
+/* A list: the chips stay on top while the rows scroll, the columns have fixed widths */
 .tools {
   position: sticky;
   top: 0;
@@ -878,20 +827,12 @@ button.link {
   table-layout: fixed;
 }
 
-.g col.k-label {
-  width: 84px;
-}
-
 .g col.k-pill {
   width: 132px;
 }
 
-.g col.k-work {
-  width: 72px;
-}
-
 .g col.k-age {
-  width: 64px;
+  width: 146px;
 }
 
 .g td.id {
@@ -903,26 +844,10 @@ button.link {
   max-width: 760px;
 }
 
-.g .bar {
-  flex: none;
-  width: 80px;
-}
-
-div.gh .note {
-  font-weight: 400;
-  text-transform: none;
-  letter-spacing: 0;
-}
-
 .empty {
   height: 40px;
   padding: 0 14px;
   border-bottom: 1px solid var(--line);
-}
-
-.empty.tall {
-  gap: 10px;
-  height: 56px;
 }
 
 .filter {
@@ -939,26 +864,28 @@ div.gh .note {
   margin-left: auto;
 }
 
-.opt:is(div) {
-  cursor: default;
-}
-
 .opts {
   gap: 6px;
-}
-
-.files {
-  gap: 2px;
-}
-
-.pane > .banner.gone {
-  margin: 10px 18px 0;
 }
 
 .btn:disabled,
 .btn[aria-disabled='true'] {
   cursor: default;
   opacity: 0.5;
+}
+
+/* Greyed by color where a key cap or the ink fill is on it: opacity would take the words under 4.5 */
+.btn.pri:disabled,
+.btn:disabled:has(.kbd) {
+  color: var(--ink3);
+  background: var(--sunk);
+  border-color: var(--line2);
+  opacity: 1;
+}
+
+.btn:disabled .kbd {
+  color: inherit;
+  border-color: var(--line2);
 }
 
 /* Answering and settling in the pane */
@@ -976,200 +903,26 @@ div.gh .note {
   cursor: default;
 }
 
-/* Activity (Task 12): a day's heading, the work chip that holds a native select, a record's fields */
-div.gh .when {
-  font-weight: 400;
-  text-transform: none;
-  letter-spacing: 0;
-}
-
-.pick {
-  position: relative;
-  padding: 0;
-}
-
-.pick select {
-  max-width: 220px;
-  height: 24px;
-  padding: 0 24px 0 9px;
-  font: inherit;
-  color: inherit;
-  text-overflow: ellipsis;
-  cursor: pointer;
-  appearance: none;
-  background: transparent;
-  border: 0;
-  border-radius: 6px;
-}
-
-.pick > span {
-  position: absolute;
-  right: 8px;
-  font-size: 10px;
-  pointer-events: none;
-}
-
-.pick:focus-within {
-  outline: 2px solid var(--run);
-  outline-offset: 1px;
-}
-
-.end {
-  padding: 10px 14px;
-}
-
-.field {
-  gap: 2px;
-}
-
 .text {
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
 
-.list-values {
-  padding: 0 0 0 18px;
-  margin: 0;
-}
-
-.card.event {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 8px 10px;
-  margin-top: 6px;
-}
-
-/* A work or a task in the pane: its head, and the columns of its subtasks, story and papers */
-.phead {
-  display: flex;
-  flex: none;
-  flex-wrap: wrap;
-  gap: 12px;
-  align-items: center;
-  min-height: 56px;
-  padding: 8px 16px;
-  background: var(--panel);
-  border-bottom: 1px solid var(--line);
-}
-
-.phead .bar {
-  width: 120px;
-}
-
-.phead .pbuttons,
-.phead .pstage {
-  flex-basis: 100%;
-}
-
-.phead .pbuttons {
-  flex-wrap: wrap;
-}
-
-.phead .pstage p {
-  margin: 0;
-}
-
-.g.tight td {
-  height: 30px;
-  padding: 3px 10px;
-}
-
-.g.tight .pill {
-  max-width: 100%;
-  overflow: hidden;
-}
-
-.g col.k-first {
-  width: 64px;
-}
-
-.g col.k-meta {
-  width: 128px;
-}
-
-.missing {
-  gap: 10px;
-  align-items: flex-start;
-  padding: 24px 18px;
-}
-
-/* A pane too narrow for the columns: each row of a work's lists on two lines, as a narrow window's list */
-@container pane (max-width: 599.98px) {
-  .work-rows .g,
-  .work-rows .g tbody {
-    display: block;
-  }
-
-  .work-rows .g colgroup {
-    display: none;
-  }
-
-  .work-rows .g tr {
-    display: grid;
-    grid-template-columns: 56px minmax(0, 1fr) auto;
-    gap: 2px 10px;
-    align-items: baseline;
-    padding: 7px 14px;
-    cursor: pointer;
-    border-bottom: 1px solid var(--line);
-  }
-
-  .work-rows .g td {
-    display: block;
-    min-width: 0;
-    height: auto;
-    padding: 0;
-    border: 0;
-  }
-
-  .work-rows .g td:nth-child(1) {
-    grid-area: 1 / 1;
-  }
-
-  .work-rows .g td.title {
-    grid-area: 1 / 2;
-  }
-
-  .work-rows .g td.t {
-    grid-area: 1 / 3;
-  }
-
-  .work-rows .g td:nth-child(2) {
-    grid-area: 2 / 2;
-  }
-
-  .work-rows .g td:nth-child(4) {
-    grid-area: 2 / 3;
-  }
-
-  .work-rows .g tr.sel {
-    background: var(--sel);
-    box-shadow: inset 2px 0 0 var(--run);
-  }
-
-  .work-rows .g tr.sel td,
-  .work-rows .g tr.sel td:first-child {
-    background: transparent;
-    box-shadow: none;
-  }
-}
-
-/* Laws (Task 13): the table's columns, the parts of the law forms */
+/* Laws: the table's columns, as wide as what they hold, and the parts of the law forms */
 .g col.k-law {
-  width: 8%;
+  width: 74px;
 }
 
 .g col.k-severity {
-  width: 13%;
+  width: 136px;
 }
 
 .g col.k-open {
-  width: 14%;
+  width: 108px;
 }
 
 .g col.k-made {
-  width: 8%;
+  width: 104px;
 }
 
 .g td .pill + .pill {
@@ -1213,48 +966,6 @@ div.gh .when {
   padding: 6px 8px;
   text-align: left;
   white-space: normal;
-}
-
-/* A work's pane (Task 11 of w-3): an agent's files and texts, a paper */
-.agent-files {
-  font-size: 12px;
-}
-
-.agent-files .path {
-  width: 72%;
-  overflow-wrap: anywhere;
-}
-
-.agent-files .copy-path {
-  padding: 0;
-  font: inherit;
-  color: inherit;
-  text-align: left;
-  overflow-wrap: anywhere;
-  cursor: copy;
-  background: none;
-  border: 0;
-}
-
-.agent-files .copy-path:hover {
-  text-decoration: underline;
-  text-decoration-color: var(--line2);
-  text-underline-offset: 3px;
-}
-
-/* Its line is kept while nothing is said, so a copy moves nothing below it */
-.copy-note {
-  min-height: 1lh;
-}
-
-.agent-files .nums {
-  width: 28%;
-  text-align: right;
-  white-space: nowrap;
-}
-
-.agent-files .pill {
-  height: 16px;
 }
 
 .said {
@@ -1408,13 +1119,7 @@ div.gh .when {
   border: 0;
 }
 
-/* Recording an event and opening a work (Task 14 of w-3) */
-.dlg.ask {
-  width: min(640px, calc(100vw - 48px));
-  margin-top: 96px;
-  margin-bottom: auto;
-}
-
+/* Recording an event */
 .kinds {
   display: flex;
   flex-wrap: wrap;
@@ -1424,29 +1129,6 @@ div.gh .when {
 .row.choice {
   flex-wrap: wrap;
   gap: 12px;
-}
-
-/* Watch gate log, g g */
-.dlg.gatelog[open] {
-  display: flex;
-  flex-direction: column;
-  width: min(1100px, calc(100vw - 48px));
-  height: calc(100dvh - 96px);
-}
-
-.app .gatelog-note {
-  margin: 12px 18px;
-}
-
-.gatelog-text {
-  flex: 1 1 auto;
-  min-height: 0;
-  margin: 0;
-  padding: 12px 18px;
-  overflow: auto;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  background: var(--sunk);
 }
 
 /* Search or do, Ctrl K */
@@ -1508,7 +1190,7 @@ div.gh .when {
 
 .pal-it {
   display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) auto;
+  grid-template-columns: 58px minmax(0, 1fr) auto;
   gap: 10px;
   align-items: center;
   height: 34px;
@@ -1549,7 +1231,7 @@ div.gh .when {
   text-align: right;
 }
 
-/* The back bar over the pane: a narrow window's, and over a row or a form of a work or a task in any window */
+/* The back bar over the pane, of a narrow window */
 .nbar {
   position: sticky;
   top: 0;
@@ -1564,10 +1246,6 @@ div.gh .when {
   border-bottom: 1px solid var(--line);
 }
 
-.nbar.wide {
-  display: flex;
-}
-
 .nbar .btn {
   min-width: 0;
 }
@@ -1577,23 +1255,17 @@ div.gh .when {
   padding-right: 8px;
 }
 
-/* A narrow window, below 900 px (Task 16 of w-3): the list, then the pane as a screen of its own */
+/* A narrow window, below 900 px: the list, then the pane as a screen of its own */
 .ntabs {
   display: none;
 }
 
 @media (max-width: 899.98px) {
-  .frame {
-    min-width: 0;
-  }
-
   .top {
     height: 48px;
   }
 
   .top .tab,
-  .top .vsep,
-  .top .works,
   .btn.keys {
     display: none;
   }
@@ -1671,31 +1343,8 @@ div.gh .when {
     padding: 14px;
   }
 
-  .pane > .pb.summary {
-    flex: none;
-  }
-
-  .pane > .banner.gone {
-    margin: 10px 14px 0;
-  }
-
   .pb .row {
     flex-wrap: wrap;
-  }
-
-  /* Sending is the pane's own button, in reach of the thumb; a tap on an option sends nothing */
-  .answer-bar {
-    position: sticky;
-    bottom: 0;
-    z-index: 1;
-    margin: auto -14px 0;
-    padding: 10px 14px;
-    background: var(--panel);
-    border-top: 1px solid var(--line);
-  }
-
-  .answer-bar .btn.pri {
-    flex: 1;
   }
 
   /* The rows of every list: id, title and age on a line, the pill and the work under */
@@ -1805,9 +1454,16 @@ div.gh .when {
   }
 
   .app .in,
+  .app .answer .in.own,
   .app .pal-in {
     height: 44px;
     font-size: 16px;
+  }
+
+  /* The whole row of a page's table takes the touch: its button keeps to the line of the row */
+  .app table.t button.link {
+    min-height: 0;
+    padding: 0;
   }
 
   .app .ta {
@@ -1823,4 +1479,587 @@ div.gh .when {
   .sb:not(.off) .grow ~ * {
     display: none;
   }
+}
+
+/* The front page and a work's page: one page the window scrolls, between the top and status bars */
+.page-frame {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+.page-frame > .top {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+}
+
+.page-frame > .sb {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+}
+
+.page {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  max-width: 1640px;
+  padding: 12px 16px 24px;
+  margin: 0 auto;
+}
+
+/* What takes the focus, or is gone to, is scrolled clear of the two sticky bars */
+html:has(.page-frame) {
+  scroll-padding: 44px 0 28px;
+}
+
+.page [id] {
+  scroll-margin-top: 12px;
+}
+
+.page a {
+  color: var(--run);
+  text-underline-offset: 3px;
+}
+
+/* The side column goes below the main one where the two do not fit */
+.cols {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  align-items: flex-start;
+}
+
+.col-main,
+.col-side,
+.sec {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.col-main {
+  flex: 999 1 720px;
+  gap: 12px;
+}
+
+.col-side {
+  flex: 1 1 440px;
+  gap: 12px;
+}
+
+.sec {
+  gap: 6px;
+}
+
+h2.lbl > span {
+  margin-left: 6px;
+}
+
+h2.lbl.c-attn {
+  color: var(--attn);
+}
+
+.nothing {
+  padding: 8px 10px;
+}
+
+.quiet {
+  color: var(--ink3);
+}
+
+.strong {
+  font-weight: 600;
+}
+
+.full {
+  flex-basis: 100%;
+}
+
+.btn.small {
+  height: 24px;
+  padding: 0 8px;
+  font-size: 12px;
+}
+
+.more {
+  align-self: flex-start;
+}
+
+/* A page's table: it wraps to fit, and scrolls sideways only when it cannot */
+.table-card {
+  overflow-x: auto;
+}
+
+table.t {
+  width: 100%;
+  border-spacing: 0;
+  border-collapse: separate;
+}
+
+table.t th,
+table.t td {
+  padding: 6px 10px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: break-word;
+}
+
+table.t thead th {
+  padding: 5px 10px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink3);
+  white-space: nowrap;
+}
+
+table.t tbody:last-of-type tr:last-child > * {
+  border-bottom: 0;
+}
+
+table.t tbody th {
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+table.t .num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* The title gives way to the columns beside it */
+.works-table .wide {
+  width: 34%;
+}
+
+.subtask-table .wide {
+  width: 100%;
+}
+
+table.t td.keep {
+  width: 1%;
+  white-space: nowrap;
+}
+
+.wrow.hand {
+  cursor: pointer;
+}
+
+.wrow.hand:hover > * {
+  background: var(--sel);
+}
+
+.wrow.done td {
+  color: var(--ink2);
+}
+
+.waited {
+  margin-left: 4px;
+}
+
+td.opened > * + * {
+  margin-top: 8px;
+}
+
+/* Agents */
+.rows-card {
+  overflow: hidden;
+}
+
+.arow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  align-items: baseline;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.arow:last-child {
+  border-bottom: 0;
+}
+
+.page a.arow {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+a.arow:hover {
+  background: var(--sel);
+}
+
+/* The wait and the gate stand apart from the words of the step */
+.arow > .full > .c-attn,
+.arow > .full > b {
+  margin-left: 6px;
+}
+
+/* A step's dot: blue while under way, then yellow, then red */
+.sd {
+  display: inline-block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+}
+
+.arow > .sd,
+.agent-now .sd {
+  margin-right: 0;
+}
+
+.sd-blue {
+  background: var(--run);
+  animation: work-pulse 1.6s ease-in-out infinite;
+}
+
+.sd-yellow {
+  background: var(--warn);
+}
+
+.sd-red {
+  background: var(--err);
+}
+
+@keyframes work-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/* The end of a gate's log, followed live */
+.gate-tail {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 10px;
+  color: var(--term-ink);
+  background: var(--term);
+  border-radius: 6px;
+}
+
+.gate-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: center;
+}
+
+.gate-head .dot {
+  color: var(--term-ok);
+}
+
+.gate-head .dot.bad {
+  color: var(--term-err);
+}
+
+.gate-head .quiet {
+  color: var(--term-quiet);
+}
+
+.gate-text {
+  max-height: calc(12 * 1.55em);
+  margin: 0;
+  overflow: auto;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+/* A question, answered in place: what is asked, then what answers it, on one line where both fit */
+.qcard {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+  padding: 8px 10px;
+  border-color: var(--attn-ln);
+}
+
+.qcard:focus-visible,
+.paper-view:focus-visible,
+[id^='question-']:focus {
+  outline: 2px solid var(--run);
+  outline-offset: 1px;
+}
+
+.qhead {
+  display: flex;
+  flex: 1 1 360px;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.qline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  align-items: baseline;
+}
+
+.qname {
+  font-weight: 600;
+  color: var(--attn);
+}
+
+.qtext {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.how {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.answer {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: flex-end;
+  max-width: 100%;
+  margin-left: auto;
+}
+
+.answer-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+.answer .in.own {
+  width: 220px;
+  height: 28px;
+}
+
+.btn.choice {
+  height: auto;
+  min-height: 28px;
+  font-weight: 600;
+  text-align: left;
+  white-space: normal;
+}
+
+.btn.choice.pick {
+  background: var(--run-bg);
+  border-color: var(--run);
+}
+
+.recommended {
+  font-weight: 400;
+  color: var(--run);
+}
+
+.btn.choice.sel {
+  color: var(--panel);
+  background: var(--run);
+  border-color: var(--run);
+}
+
+.btn.choice.sel .recommended {
+  color: var(--panel);
+}
+
+.btn.choice.sel code {
+  color: var(--ink);
+}
+
+/* Other things, and what was said */
+.other-card,
+.said-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 10px;
+}
+
+.other {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  align-items: baseline;
+}
+
+.other > details {
+  min-width: 0;
+}
+
+.other > .said-row,
+.matter {
+  flex-basis: 100%;
+}
+
+.matter {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+}
+
+.said-row {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  min-width: 0;
+}
+
+.said-row > .mono {
+  flex: none;
+}
+
+.said-body {
+  flex: 1;
+  gap: 2px;
+}
+
+.answered {
+  padding-left: 8px;
+  border-left: 3px solid var(--line2);
+}
+
+/* A work's page: its head, its links and its parts */
+.work-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: baseline;
+}
+
+.pill.state {
+  height: auto;
+  min-height: 20px;
+  font-weight: 600;
+  white-space: normal;
+}
+
+.problems {
+  margin: 0;
+  color: var(--attn);
+}
+
+.formbox {
+  max-width: 640px;
+}
+
+.formbox .pf {
+  margin-top: 0;
+}
+
+.links-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 10px;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 18px;
+  color: var(--ink2);
+  overflow-wrap: anywhere;
+}
+
+.links b {
+  margin-right: 4px;
+  color: var(--ink);
+}
+
+.agent-now,
+.agent-kept,
+.agent-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.step-now {
+  font-size: 14px;
+}
+
+.agent-kept {
+  gap: 8px;
+}
+
+.text-box {
+  min-width: 0;
+  padding: 8px 10px;
+  background: var(--sunk);
+  border-radius: 6px;
+}
+
+.files-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  overflow-wrap: anywhere;
+}
+
+/* A long path breaks beside its letter, not below it */
+.file {
+  display: flex;
+}
+
+.file > span {
+  min-width: 0;
+}
+
+.letter {
+  flex: none;
+  width: 16px;
+}
+
+.letter.added {
+  color: var(--done);
+}
+
+.letter.changed {
+  color: var(--run);
+}
+
+.letter.deleted {
+  color: var(--err);
+}
+
+.paper-view {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 10px 14px;
+}
+
+/* A text made of Markdown: a block, or in a line */
+.paper > :last-child {
+  margin-bottom: 0;
+}
+
+.md-inline {
+  overflow-wrap: break-word;
+}
+
+.md-inline code {
+  padding: 0 3px;
+  font-family: var(--mono);
+  font-size: 0.92em;
+  background: var(--sunk);
+  border-radius: 3px;
+}
+
+.declined {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }

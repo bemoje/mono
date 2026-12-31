@@ -70,8 +70,10 @@ The scripts of the root [`package.json`](/package.json), beside the [gates](#gat
 - `yarn work`: works with Claude Code ([work](/dev/work)).
 - `yarn vitest`: vitest, started so that a directory written in another case (`c:` for `C:`) does not fail every test ([`vitest.ts`](/dev/devkit/src/vitest.ts)).
 - `yarn bfind`: fast search of file paths and content ([bfind](/apps/bfind)).
-- `yarn gateLog`: follow the newest gate log live ([work](/dev/work#commands)).
+- `yarn gateLog`: follow the log of the gate that runs now ([work](/dev/work#commands)).
 - `yarn startWorkApp`: open [the site of the work app](/dev/work#the-site).
+
+`bash scripts/gitCleanup.sh` ([`gitCleanup.sh`](/scripts/gitCleanup.sh)) says what would clean the git state of the repo without losing anything: tracking refs, worktree records, merged branches, `git gc`. A step that is not safe right then is skipped, saying why. `--apply` does it, and with `--now` unreachable objects go at once. [/release](/.claude/commands/release.md) ends by running it with `--apply`.
 
 ### Gates
 
@@ -79,15 +81,11 @@ The scripts of the root [`package.json`](/package.json), beside the [gates](#gat
 - `yarn prepush`, before a push: `precommit` with the install, the [examples](#tsdoc) that the changes affect (it writes the links to them), the READMEs, knip, the search for dead files (a file that nothing uses but its own tests), the platform check and the search for tests that are not written yet (`it.todo`), and the tests that the changes affect: on `dev` and `main` those since the last push, on any other branch all that its pull request brings into `dev`, pushed or not (since the commit it has in common with `origin/dev`). With no upstream, or no `origin/dev`, every test runs.
 - `yarn prepublish`, before a release, once `prepush` passes: `prepush` with the caches cleared, all the examples, and all the tests, with coverage.
 
-Each gate is a bash script of [`scripts/`](/scripts) with the exact list, one step a line: [`precommit.sh`](/scripts/precommit.sh), [`prepush.sh`](/scripts/prepush.sh), [`prepublish.sh`](/scripts/prepublish.sh). So a gate needs bash, which [Git for Windows](https://gitforwindows.org/) gives. Each `yarn <gate>` runs its script through [`yarn work gate`](/dev/work#commands), which records the run. A gate runs its steps in order with `yarn dk run`, stopping at the first that fails: first those that rewrite files (each fixes what it can; there is no `--fix`), then those that only check. It takes the tree between the two and fails, naming the files, when the tree differs at the end; a step that rewrites goes in the first run.
+Each gate is a bash script of [`scripts/`](/scripts) with the exact list, one step a line: [`precommit.sh`](/scripts/precommit.sh), [`prepush.sh`](/scripts/prepush.sh), [`prepublish.sh`](/scripts/prepublish.sh). So a gate needs bash, which [Git for Windows](https://gitforwindows.org/) gives. Each `yarn <gate>` runs its script through [`yarn work gate`](/dev/work#commands), which records the run, prints what it says and writes its log; a gate is run plain. A gate runs its steps in order, the install by [`yarn work gate-install`](/dev/work#commands) and the rest by `yarn dk run`, stopping at the first that fails: first those that rewrite files (each fixes what it can; there is no `--fix`), then those that only check. It takes the tree between the two, prints `rewrote:` with the files the first steps changed, and fails, naming the files, when the tree differs at the end; a step that rewrites goes before that. Each step has a time limit, 10 minutes unless [`repo.config.ts`](/repo.config.ts) gives another: past it, the step is stopped with every process it started, and the gate fails, also when something of it does not stop.
 
-Flags, after the gate's name (`yarn precommit -q`), from [`flags.sh`](/scripts/flags.sh):
+The one flag, `yarn precommit --debug`, goes by [`flags.sh`](/scripts/flags.sh) to every step, which then prints in full what it holds back (the ESLint summary, vitest's report). On a terminal a gate shows everything as it happens, in color; else one line a step, and for a failed one its last 40 lines and the path of the log, or everything with `--debug`.
 
-- `-q`: hold the stdout of the steps and print it only when the gate fails; the gate then exits with the code of the failing step. A passing gate prints just `gate passed: ...`. Without it, everything shows as it happens.
-- `--no-color`: no color, on a terminal too.
-- `--debug`: every step prints in full what it holds back (the ESLint summary, vitest's report).
-
-A warning of ESLint goes to stderr, also with `-q`, and fails no gate. The rules against a directive for a whole file run a second time with inline config off, so no comment turns them off.
+A warning of ESLint fails no gate. The rules against a directive for a whole file run a second time with inline config off, so no comment turns them off.
 
 ESLint lints a file that had a message every run, and one that came out with no message only when something that can alter its result changed since (the stamps are in `.cache/eslint/`):
 

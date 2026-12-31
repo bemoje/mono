@@ -2,7 +2,8 @@
 set -euo pipefail
 source "$(dirname "$0")/flags.sh" "$@"
 
-held yarn dk run $debug \
+before=$(yarn work gate-tree)
+yarn dk run $debug \
   cleanup \
   missing-dependencies \
   constraints \
@@ -10,7 +11,8 @@ held yarn dk run $debug \
   prettier
 # The checks are of this tree: every step that rewrites is above, every step that only checks below
 tree=$(yarn work gate-tree)
-held yarn dk run $debug \
+yarn work gate-rewrote "$before" "$tree"
+yarn dk run $debug \
   'changeset check' \
   typecheck \
   'vitest precommit'

@@ -4,10 +4,6 @@ import type { ReportDesk } from '../src/reports/reportDesk'
 import type { RunDevkit } from '../src/reports/runDevkit'
 import type { RunGit } from '../src/git/runGit'
 import { answerApiRequest } from '../src/server/apiRoutes'
-import type { SiteGateLog } from '../src/server/siteFacts'
-import type { SiteGates } from '../src/server/siteFacts'
-import { saveGateEnd } from '../src/database/gateRunsTable'
-import { saveGateStartAndPrune } from '../src/database/gateRunsTable'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { gitSaying } from './helpers/fixtures'
@@ -15,7 +11,6 @@ import fs from 'node:fs'
 import { it } from 'vitest'
 import { newEvent } from './helpers/fixtures'
 import os from 'node:os'
-import { valuesOf } from './helpers/assertions'
 import { vi } from 'vitest'
 import { readEvents } from '../src/database/eventsTable'
 import path from 'node:path'
@@ -54,21 +49,6 @@ describe('GET endpoints', () => {
     writeFileIn(repo.path, `${WORK_DIRECTORY}/bin.dat`, 'a\0b')
   }
 
-  it('/api/site gives the open questions, the works with their papers named, never a text or a path of the machine', async () => {
-    await setup()
-    const { status, body } = await api('GET', '/api/site')
-    // The cast holds because /api/site answers this shape
-    const site = body as {
-      open: { questions: unknown[] }
-      works: { papers: { name: string }[] }[]
-      laws: unknown[]
-    }
-    expect([status, site.open.questions.length, site.laws.length]).toEqual([200, 1, 2])
-    expect(valuesOf(site.works[0]?.papers ?? [], 'name')).toContain('1-plan.md')
-    const said = JSON.stringify(body)
-    expect([said.includes('needle'), said.includes(repo.path.replaceAll('\\', '\\\\'))]).toEqual([false, false])
-  })
-
   it('/api/paper gives a paper as text and HTML, and refuses a path no work lists alike, a large one, a binary one', async () => {
     await setup()
     const { body } = await api('GET', '/api/paper', { path: PLAN })
@@ -98,22 +78,6 @@ describe('GET endpoints', () => {
     }
   }
 
-  it('/api/site names no path hidden for safety, but lists a paper too large or not text', async () => {
-    await setup()
-    writeHiddenFiles()
-    const site = JSON.stringify((await api('GET', '/api/site')).body)
-    expect(
-      HIDDEN_FILES.filter((file) => {
-        return site.includes(file)
-      })
-    ).toEqual([])
-    expect(
-      ['big.txt', 'bin.dat'].filter((name) => {
-        return site.includes(`"name":"${name}"`)
-      })
-    ).toHaveLength(2)
-  })
-
   it('/api/paper answers a path hidden for safety as one no work lists', async () => {
     await setup()
     writeHiddenFiles()
@@ -142,81 +106,6 @@ describe('GET endpoints', () => {
       status: 400,
       body: { error: 'no paper of a work or task of this week has this path' },
     })
-  })
-})
-
-describe('GET /api/gate-log', () => {
-  const LOG = '.work/2026-12-13-t-1-fix/gate-task.log'
-  const logOf = async (fields: Record<string, unknown> = {}) => {
-    // The cast holds because the route answers a found log in these tests
-    return (await api('GET', '/api/gate-log', fields)).body as Extract<SiteGateLog, { isFound: true }>
-  }
-
-  it('gives the new text of the newest gate log after the point it gave, and opens no path a request names', async () => {
-    writeFileIn(repo.path, LOG, 'one\n')
-    writeFileIn(repo.path, '.env', 'SECRET=1')
-    const first = await logOf()
-    expect(first).toMatchObject({ handle: 't-1-fix', role: 'task', text: 'one\n', isAnew: true, isPassed: false })
-    fs.appendFileSync(path.join(repo.path, LOG), 'two\n\u001B[32mgate passed: precommit on 3d851f4\u001B[39m\n')
-    expect(await logOf({ point: first.point })).toMatchObject({
-      text: 'two\ngate passed: precommit on 3d851f4\n',
-      isAnew: false,
-      isPassed: true,
-    })
-    const forged = { log: '.env', offset: 3, tail: Buffer.from('SEC').toString('base64') }
-    const named = [
-      { path: '.env' },
-      { file: '../.env', log: '.env' },
-      { point: Buffer.from(JSON.stringify(forged)).toString('base64url') },
-    ]
-    for (const fields of named) {
-      expect(await logOf(fields), JSON.stringify(fields)).toMatchObject({ path: LOG, isAnew: true })
-    }
-    expect(await api('GET', '/api/gate-log', { point: 'not a point' })).toEqual({
-      status: 400,
-      body: { error: 'point is not one this server gave' },
-    })
-  })
-})
-
-describe('GET /api/site of the gates', () => {
-  const RUNNING_PID = 11
-  const isAlive = (pid: number) => {
-    return pid === RUNNING_PID
-  }
-  const gatesOf = async () => {
-    const request = { method: 'GET', path: '/api/site', query: new URLSearchParams(), body: undefined } as const
-    const { body } = await answerApiRequest(request, repo.path, { run: gitSaying(), now: NOW_MS, isAlive })
-    // The cast holds because /api/site answers this shape
-    return (body as { gates: SiteGates }).gates
-  }
-  const saveStart = (pid: number, startedAt: string, checkout = repo.path) => {
-    const start = { gate: 'precommit', checkout, pid, startedAt } as const
-    return saveGateStartAndPrune(repo.path, start, () => {
-      return true
-    })
-  }
-
-  it('should give no gate running and none ended with no database', async () => {
-    expect(await gatesOf()).toEqual({ running: [] })
-    expect(fs.existsSync(path.join(repo.path, '.work'))).toBe(false)
-  })
-
-  it('should give the gates running and the newest ended, by the runs of the database and whether each process is alive', async () => {
-    saveStart(RUNNING_PID, '2026-12-13T11:00:00Z')
-    saveStart(12, '2026-12-13T11:30:00Z')
-    saveStart(13, '2026-12-13T11:40:00Z')
-    saveGateEnd(repo.path, 3, { endedAt: '2026-12-13T11:50:00Z', exitCode: 1 })
-    const gates = await gatesOf()
-    expect(valuesOf(gates.running, 'startedAt')).toEqual(['2026-12-13T11:00:00Z'])
-    expect(gates.ended).toMatchObject({ outcome: 'failed', exitCode: 1, endedAt: '2026-12-13T11:50:00Z' })
-  })
-
-  it('should give a checkout from the main checkout, never its absolute path', async () => {
-    saveStart(RUNNING_PID, '2026-12-13T11:00:00Z', path.join(repo.path, '.claude', 'worktrees', 'w-1'))
-    const gates = await gatesOf()
-    expect(valuesOf(gates.running, 'checkout')).toEqual(['.claude/worktrees/w-1'])
-    expect(JSON.stringify(gates).includes(repo.path.replaceAll('\\', '\\\\'))).toBe(false)
   })
 })
 
@@ -282,8 +171,8 @@ describe('POST /api/hold and /api/start', () => {
     expect((await api('POST', '/api/start', { item: 't-1-fix' })).status).toBe(200)
     expect(readEvents(repo.path).at(-1)).toMatchObject({ type: 'start-asked', by: 'owner', task: 't-1-fix' })
     expect(await refusalOf('/api/start', { item: 't-1-fix' })).toEqual([400, expect.stringContaining('before')])
-    const { body } = await api('GET', '/api/site')
-    expect(body).toMatchObject({ tasks: [{ group: 'backlog', hold: { until: 'the release' } }] })
+    const { body } = await api('GET', '/api/front')
+    expect(body).toMatchObject({ works: [{ group: 'next', isAt: { at: 'hold', until: 'the release' } }] })
   })
 
   it('should take an asking to start a queued item once, and refuse to hold it', async () => {

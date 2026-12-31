@@ -1,9 +1,8 @@
 import type { ConnectionLoss } from '../api/connectionLoss'
-import type { SiteSettlement } from '../../../src/server/siteFacts'
+import type { SiteSettlement } from '../../../src/server/siteTypes'
 import { ApiError } from '../api/ApiError'
 import { NO_ANSWER_WORDS } from '../api/requestFailure'
-import { ago } from './times'
-import { clockTime } from './times'
+import { timeText } from './times'
 import { isRequestTimeout } from '../api/requestFailure'
 import { whoWords } from './settlements'
 
@@ -69,9 +68,9 @@ export function connectionLossWords(
   if (loss.why === 'said') {
     return loss.said
   }
-  const stopped = `server stopped ${ago(now, new Date(loss.at).toISOString())}`
+  const stopped = `server stopped at ${timeText(now, new Date(loss.at).toISOString())}`
   return madeAt
-    ? `${stopped}, shown as of ${clockTime(madeAt)}, nothing can be sent`
+    ? `${stopped}, shown as of ${timeText(now, madeAt)}, nothing can be sent`
     : `${stopped}, nothing is shown`
 }
 
@@ -86,7 +85,7 @@ function settledWords(label: string, settled: SiteSettlement): string {
   const by = SETTLED_WHERE[settled.by] ?? `by ${whoWords(settled.by)}`
   const how = settled.how === 'answered' ? '' : ` (${settled.how})`
   const answer = settled.answer ? `: "${settled.answer}"` : ''
-  return `${label} was settled at ${clockTime(settled.at)} ${by}${how}${answer}.`
+  return `${label} was settled at ${timeText(Date.now(), settled.at)} ${by}${how}${answer}.`
 }
 
 function sentenceOf(words: string): string {

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Refusal } from '../utils/refusals'
-import { connectionLost } from '../stores/siteData'
+import { connectionLost } from '../stores/shellData'
 import { notLiveWords } from '../utils/refusals'
 
 defineProps<{

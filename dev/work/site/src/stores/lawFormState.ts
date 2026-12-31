@@ -3,8 +3,8 @@ import type { LawFields } from '../utils/lawForm'
 import type { SavedBook } from '../../../src/server/apiRoutes'
 import type { FormName } from './placeState'
 import type { LawProposal } from '../utils/lawRows'
-import type { SiteFacts } from '../../../src/server/siteFacts'
-import type { SiteLaw } from '../../../src/server/siteFacts'
+import type { SiteLaw } from '../../../src/server/siteTypes'
+import type { SiteLaws } from '../../../src/server/siteTypes'
 import type { SituationFields } from '../utils/lawForm'
 import { computed } from 'vue'
 import { drafts } from './draftState'
@@ -18,7 +18,6 @@ import { openFormName } from './placeState'
 import { place } from './placeState'
 import { proposalLawLabel } from '../utils/lawRows'
 import { questionRowName } from '../utils/questionNames'
-import { proposalsOf } from '../utils/lawRows'
 import { receipts } from './writeState'
 import { ref } from 'vue'
 import { selectName } from './placeState'
@@ -27,7 +26,7 @@ import { sendWrite } from './writeState'
 import type { WriteRequest } from './writeState'
 import { showRow } from './lawState'
 import { shownRows } from './lawState'
-import { siteFacts } from './siteData'
+import { lawBook } from './lawData'
 import { watch } from 'vue'
 
 /** What the pane shows of the book instead of a law: a form, with the draft it keeps and what it starts with. */
@@ -70,27 +69,25 @@ const situationName = ref('')
 let situationCameFromForm: FormName | '' | undefined
 
 const selectedProposal = computed(() => {
-  return siteFacts.value
-    ? proposalsOf(siteFacts.value).find((event) => {
-        return questionRowName(event) === selectedName.value
-      })
-    : undefined
+  return lawBook.value?.proposals.find((event) => {
+    return questionRowName(event) === selectedName.value
+  })
 })
 
 function lawOf(number: number | undefined): SiteLaw | undefined {
-  return siteFacts.value?.laws.find((law) => {
+  return lawBook.value?.laws.find((law) => {
     return law.number === number
   })
 }
 
-function formOfProposal(event: LawProposal, facts: SiteFacts): LawPaneForm {
+function formOfProposal(event: LawProposal, book: SiteLaws): LawPaneForm {
   const from = questionRowName(event)
   const law = lawOf(event.law)
   if (event.change === 'new' || !law) {
     return {
       kind: 'law',
       key: `law/new/${from}`,
-      label: proposalLawLabel(event, facts),
+      label: proposalLawLabel(event, book),
       start: { ...emptyLawFields(), law: event.text },
       from,
     }
@@ -111,7 +108,7 @@ function formOfProposal(event: LawProposal, facts: SiteFacts): LawPaneForm {
 function formOpenedAs(name: FormName | ''): LawPaneForm | undefined {
   const law = lawOf(lawNumberOfForm.value)
   if (name === FORM_NAME_OF_KIND.make) {
-    const number = siteFacts.value ? nextLawNumber(siteFacts.value.laws) : 0
+    const number = lawBook.value ? nextLawNumber(lawBook.value.laws) : 0
     return { kind: 'law', key: 'law/new', label: `LAW-${number}`, start: emptyLawFields() }
   }
   if (name === FORM_NAME_OF_KIND.change && law) {
@@ -148,9 +145,7 @@ export const paneForm = computed((): LawPaneForm | undefined => {
   const opened = formOpenedAs(openFormName.value)
   return (
     opened ??
-    (selectedProposal.value && siteFacts.value
-      ? formOfProposal(selectedProposal.value, siteFacts.value)
-      : undefined)
+    (selectedProposal.value && lawBook.value ? formOfProposal(selectedProposal.value, lawBook.value) : undefined)
   )
 })
 
@@ -232,7 +227,7 @@ export function closeFormAndShowLaw(
   if (showOnceWritten(label, isWritten)) {
     return
   }
-  const stop = watch(siteFacts, () => {
+  const stop = watch(lawBook, () => {
     if (place.value !== 'laws' || showOnceWritten(label, isWritten)) {
       stop()
     }
@@ -245,7 +240,7 @@ function isAnyLaw(): boolean {
 
 // Shows the law when the data holds it as written: then true.
 function showOnceWritten(label: string, isWritten: (law: SiteLaw) => boolean): boolean {
-  const law = siteFacts.value?.laws.find((one) => {
+  const law = lawBook.value?.laws.find((one) => {
     return `LAW-${one.number}` === label
   })
   if (!law || !isWritten(law)) {

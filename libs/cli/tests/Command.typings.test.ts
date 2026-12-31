@@ -185,6 +185,14 @@ describe(`${Command.name} type inference`, () => {
       type _O = AssertExtends<CmdOpts<typeof cmd>, { file: string }>
     })
 
+    it('should infer a <value> option that may be left out as optional', () => {
+      const cmd = new Command('test')
+        .addOption('-f, --file <path>', { required: false })
+        .addOption('-i, --include <patterns...>', { required: false })
+      expectTypeOf(cmd.parseArgv([]).opts.file).toEqualTypeOf<string | undefined>()
+      expectTypeOf(cmd.parseArgv([]).opts.include).toEqualTypeOf<string[] | undefined>()
+    })
+
     it('should infer optional string option', () => {
       const cmd = new Command('test').addOption('-o, --output [path]', { description: 'output' })
       type _O = AssertExtends<CmdOpts<typeof cmd>, { output?: string }>

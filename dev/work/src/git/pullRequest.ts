@@ -34,7 +34,8 @@ export function readPullRequest(checkout: string, handle: string, run: RunGh): P
   return pullRequestOf(printed)
 }
 
-function pullRequestOf(printed: string): PullRequest {
+/** The pull request in what `gh pr view --json state,isDraft,url` printed. */
+export function pullRequestOf(printed: string): PullRequest {
   const read: unknown = JSON.parse(printed)
   const fields = isObject(read) ? read : {}
   const state = STATES.find((one) => {

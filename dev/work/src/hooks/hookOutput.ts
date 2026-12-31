@@ -3,7 +3,7 @@ import { isObject } from '@bemoje/is/isObject'
 import { standingLawsMarkdown } from '../laws/lawsText'
 
 // The hooks of Claude Code whose output adds context to the model's
-type ContextHookEventName = 'SessionStart' | 'UserPromptSubmit' | 'SubagentStart'
+type ContextHookEventName = 'SessionStart' | 'UserPromptSubmit' | 'SubagentStart' | 'PreToolUse'
 
 /** What a hook of Claude Code prints to add `text` to the model's context beside the event `hookEventName`. */
 export function additionalContextOutput(hookEventName: ContextHookEventName, text: string): string {

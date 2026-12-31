@@ -4,7 +4,7 @@ import type { TaskStatus } from './gatherStatus'
 import type { WaitingSpec } from '../works/waitingSpecs'
 import type { WorkStatus } from './gatherStatus'
 
-/** Where a thing stands, in the order the status and the site show it. */
+/** Where a thing stands, in the order the status shows it. */
 export const STATUS_GROUPS = ['backlog', 'in-progress', 'paused', 'waiting', 'done'] as const
 export type StatusGroup = (typeof STATUS_GROUPS)[number]
 
@@ -33,11 +33,6 @@ export function groupOfOpen(standing: {
   return standing.isOwnersTurn ? 'waiting' : 'in-progress'
 }
 
-/** The group of a queued item that is still its own: started, it is in progress until it is tied to what it became. */
-export function groupOfQueued(item: QueuedItem): StatusGroup {
-  return item.startedAt === undefined ? 'backlog' : 'in-progress'
-}
-
 /**
  * Every work, task, queued item and waiting spec, group by group: the backlog and the paused the oldest first, the
  * others the works before the tasks.
@@ -63,6 +58,12 @@ export function statusEntries(facts: StatusFacts): StatusEntry[] {
     })
     return group === 'backlog' || group === 'paused' ? own.sort(byOldest) : own
   })
+}
+
+// One that is still its own: started, it is in progress until it is tied to
+// what it became
+function groupOfQueued(item: QueuedItem): StatusGroup {
+  return item.startedAt === undefined ? 'backlog' : 'in-progress'
 }
 
 function byOldest(a: StatusEntry, b: StatusEntry): number {

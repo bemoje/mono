@@ -11,17 +11,30 @@ vi.setConfig({ testTimeout: 30_000, hookTimeout: 30_000 })
 describe('places', () => {
   const site = useBrowserSite()
 
-  it.each([
-    { address: '#/inbox', row: SEEDED.question.text },
-    { address: '#/tasks', row: SEEDED.items.inProgress.title },
-    { address: '#/works', row: SEEDED.work.title },
-    { address: '#/activity', row: SEEDED.note },
-    { address: '#/laws', row: SEEDED.law },
-    { address: `#/reports/${SEEDED.report.name}`, row: SEEDED.report.rows[0].name },
-  ])('should show the seeded row of $address, with no error and no failed request', async ({ address, row }) => {
-    await site.open(address)
+  it('should show the front page, a work, Laws and a report with what was seeded and no error', async () => {
+    const { question, work, held, done, queued, leftOpen, law, report } = SEEDED
+    const parts = ['Waiting for you', 'Work items', 'Agents', 'Other things']
+    const places = [
+      {
+        address: '#/',
+        texts: [question.text, work.title, held.title, queued.title, done.title, work.step, leftOpen],
+      },
+      { address: `#/${work.name}`, texts: [work.subtask, work.step, work.file, question.text] },
+      { address: '#/laws', texts: [law] },
+      { address: `#/reports/${report.name}`, texts: [report.rows[0].name] },
+    ]
 
-    await site.page.locator('tr', { hasText: row }).waitFor()
+    for (const { address, texts } of places) {
+      await site.open(address)
+      for (const text of texts) {
+        await site.page.getByText(text).first().waitFor()
+      }
+      if (address === '#/') {
+        for (const part of parts) {
+          await site.page.getByRole('heading', { name: new RegExp(`^${part}`) }).waitFor()
+        }
+      }
+    }
 
     expect(site.faults).toEqual([])
   })

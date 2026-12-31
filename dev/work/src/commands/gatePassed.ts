@@ -14,16 +14,9 @@ export type CheckedGate = { readonly gate: string; readonly checkedTree: string 
 /** The tree at the end of a gate is not the one its checks began on: they were not of what is there. */
 export class TreeChangedError extends Error {}
 
-const GATE_PASSED_LINE = /^gate passed: \S+ on (?:tree )?\S+$/
-
-/** The line that says a gate passed, which the gate's log ends with: `gate passed: prepush on tree 3d851f4`. */
+/** The line that says a gate passed, which ends what the gate prints: `gate passed: prepush on tree 3d851f4`. */
 export function gatePassedLine(event: GatePass): string {
   return `gate passed: ${event.gate} on ${gatedNameOf(event)}`
-}
-
-/** Whether a line of a log is the one that says a gate passed, also as it was before a pass had a tree. */
-export function isGatePassedLine(line: string): boolean {
-  return GATE_PASSED_LINE.test(line)
 }
 
 /**

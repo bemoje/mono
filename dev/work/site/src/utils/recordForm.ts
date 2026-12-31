@@ -1,4 +1,4 @@
-import type { SiteEventField } from '../../../src/server/siteFacts'
+import type { SiteEventField } from '../../../src/server/siteTypes'
 import { DIGITS } from './keyTable'
 
 // The fields of each type that the site records, as the site's data gives them.

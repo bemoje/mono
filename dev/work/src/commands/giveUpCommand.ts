@@ -5,6 +5,7 @@ import type { Work } from '../works/works'
 import type { WorkOrTask } from '../works/workOrTask'
 import { DEV_REF } from '../git/branches'
 import { REAL_REMOVAL_HOW } from './worktreeRemoval'
+import { agentName } from '../agents/agentStatus'
 import { agentStateAt } from '../agents/agentStatus'
 import { branchRef } from '../git/branches'
 import { closeWork } from './closeCommands'
@@ -108,7 +109,7 @@ function requireNoneRunning(mainCheckout: string, handle: string, run: RunGit): 
     return one.work.handle === handle
   })
   const running = (status?.agents ?? []).flatMap((agent) => {
-    return agentStateAt(agent, now) === 'running' ? [`${agent.role} ${agent.id}`] : []
+    return agentStateAt(agent, now) === 'running' ? [agentName(agent)] : []
   })
   if (running.length > 0) {
     throw new Error(`${handle} is not given up: its agent ${running.join(', ')} is running. Stop it first`)

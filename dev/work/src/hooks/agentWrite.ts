@@ -6,7 +6,9 @@ import { isObject } from '@bemoje/is/isObject'
 import { listWorktrees } from '../git/worktrees'
 import path from 'node:path'
 import { readEvents } from '../database/eventsTable'
+import { saveAgentStep } from '../database/liveTable'
 import { standingOfWriter } from './writeGuard'
+import { stepChangeOf } from '../agents/agentSteps'
 import { stringField } from './hookInput'
 import { writeRefusal } from './writeGuard'
 
@@ -18,8 +20,8 @@ async function loadRunGit(): Promise<RunGit> {
 
 /**
  * The hook before a sub agent's file tool writes: refuses a write in the main checkout or the worktree of a work, but in
- * the worktree and the directory of its own work. The lead's calls name no agent and are not checked. It sees the file
- * tools only: a shell command writes where it will.
+ * the worktree and the directory of its own work, and notes the step of a write it lets through. The lead's calls name
+ * no agent and are not checked. It sees the file tools only: a shell command writes where it will.
  */
 export async function onAgentWrite(
   input: unknown,
@@ -35,7 +37,10 @@ export async function onAgentWrite(
   const standing = standingOfWriter(readEvents(mainCheckout), { agent, call: callOfAgent(input, agent) })
   const written = path.resolve(stringField(input, 'cwd') ?? mainCheckout, file)
   const refusal = writeRefusal(written, standing, mainCheckout)
-  return !refusal || isInWorktreeOfNoWork(written, listWorktrees(mainCheckout, await loadGit()), mainCheckout)
-    ? ''
-    : denyOutput(refusal)
+  if (refusal && !isInWorktreeOfNoWork(written, listWorktrees(mainCheckout, await loadGit()), mainCheckout)) {
+    return denyOutput(refusal)
+  }
+  // Here, so that an allowed write starts no second process
+  saveAgentStep(mainCheckout, agent, stepChangeOf(input, new Date().toISOString(), mainCheckout))
+  return ''
 }

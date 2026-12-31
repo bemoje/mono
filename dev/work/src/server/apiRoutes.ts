@@ -1,9 +1,22 @@
 import type { LawBook } from '../laws/lawBook'
 import type { IsAlive } from '../gates/gateRuns'
 import type { RunGit } from '../git/runGit'
-import { SITE_EVENT_TYPES } from './siteFacts'
+import { SITE_EVENT_TYPES } from './shellFacts'
 import { AlreadySettledError } from '../events/settlement'
-import type { SiteSettlementRefusal } from './siteFacts'
+import type { SiteSettlementRefusal } from './siteTypes'
+import type { PullRequestDesk } from './pullRequestDesk'
+import type { PageMemory } from './pageMemory'
+import type { ReadGit } from '../git/readGit'
+import { NO_MEMORY } from './pageMemory'
+import { readGitBy } from '../git/readGit'
+import { frontFacts } from './frontFacts'
+import { gateLogOfRun } from './gateLogReading'
+import { isLeftOpen } from './siteParts'
+import { lawFacts } from './lawFacts'
+import { shellFacts } from './shellFacts'
+import { thingFacts } from './thingFacts'
+import { workFacts } from './workFacts'
+import { worksFrom } from '../works/workOrigins'
 import type { NewEvent } from '../events/writtenEvent'
 import type { WrittenEvent } from '../events/writtenEvent'
 import type { RecordingContext } from '../commands/recordingContext'
@@ -11,7 +24,7 @@ import type { ReportDesk } from '../reports/reportDesk'
 import { CLOSE_OUTCOMES } from '../events/writtenEvent'
 import type { CloseOutcome } from '../events/writtenEvent'
 import { agentTextsAndHtml } from './siteTexts'
-import { gateLogAfter } from './gateLogReading'
+import { isProcessAlive } from '../gates/processAlive'
 import { holdWorkOrTask } from '../commands/holdCommands'
 import { ownerField } from '../commands/holdCommands'
 import { requireHeld } from '../commands/holdCommands'
@@ -40,7 +53,6 @@ import { readEvents } from '../database/eventsTable'
 import { readLawBook } from '../laws/lawBookFile'
 import { saveLawBook } from '../laws/saveLawBook'
 import { settlementOf } from '../events/settlement'
-import { siteFacts } from './siteFacts'
 import { withChangedLaw } from '../laws/lawEdits'
 import { withNewLaw } from '../laws/lawEdits'
 import { withRepealedLaw } from '../laws/lawEdits'
@@ -54,7 +66,7 @@ import { withoutMachinePaths } from '@bemoje/devkit/src/repo/files/withoutMachin
 
 export type ApiRequest = {
   readonly method: string
-  /** The path of the request, without its query: `/api/site`. */
+  /** The path of the request, without its query: `/api/front`. */
   readonly path: string
   /** The query: a GET's fields. */
   readonly query: URLSearchParams
@@ -71,6 +83,9 @@ type ApiContext = {
   // Whether a gate's process is alive; by default it is looked at
   readonly isAlive?: IsAlive
   readonly reports?: ReportDesk
+  readonly pullRequests?: Pick<PullRequestDesk, 'of'>
+  readonly readGit: ReadGit
+  readonly memory: PageMemory
 }
 type Fields = Readonly<Record<string, unknown>>
 // A route is given a POST's body, or a GET's query, as its fields
@@ -268,12 +283,46 @@ function holdForOwner(body: Fields, context: ApiContext): unknown {
 // no session, so it waits until Claude, who hears of it, starts it
 function askStartForOwner(body: Fields, context: ApiContext): unknown {
   const events = readEvents(context.mainCheckout)
-  const handle = requiredHandle(body, events)
-  return appendEvents(context.mainCheckout, [startAskedEvent(events, handle)], {
+  const item = requiredText(body, 'item')
+  const isOfLeftOpen = events.filter(isLeftOpen).some((event) => {
+    return event.id === item
+  })
+  const eventOf = isOfLeftOpen ? startAsWorkEvent : startAskedEvent
+  const asked = isOfLeftOpen ? item : requiredHandle(body, events)
+  const { laws } = readLawBook(context.mainCheckout)
+  return appendEvents(context.mainCheckout, [eventOf(events, asked, laws)], {
     check: (held) => {
-      startAskedEvent(held, handle)
+      eventOf(held, asked, laws)
     },
   })
+}
+
+// Throws for something left open that is settled, was asked for before, or has
+// a work opened from it
+function startAsWorkEvent(events: readonly WrittenEvent[], id: string, laws: LawBook['laws']): NewEvent {
+  const isOpen = openMatters(events, laws).some((event) => {
+    return event.id === id
+  })
+  if (!isOpen) {
+    const settling = events.find((event) => {
+      return event.type === 'settled' && event.event === id
+    })
+    if (settling) {
+      throw new AlreadySettledError(`${id} was settled before`, settlementOf(settling))
+    }
+    throw new Error(`${id} is nothing open`)
+  }
+  const isAsked = events.some((event) => {
+    return event.type === 'start-asked' && event.event === id
+  })
+  if (isAsked) {
+    throw new Error(`you asked to start ${id} before: Claude hears of it with your next chat message`)
+  }
+  const [work] = worksFrom(events, new Set([id]))
+  if (work) {
+    throw new Error(`${work.handle} was opened from ${id} already`)
+  }
+  return { type: 'start-asked', by: 'owner', event: id }
 }
 
 // Throws for an item that is neither held nor queued, or was asked before
@@ -469,9 +518,42 @@ function makeReports(body: Fields, context: ApiContext): unknown {
   return { reports: desk.list() }
 }
 
+// How the pages are asked for
+function pageHow(context: ApiContext) {
+  const { run, readGit, memory, now, isAlive, pullRequests } = context
+  const given = { ...(isAlive ? { isAlive } : {}), ...(pullRequests ? { pullRequests } : {}) }
+  return { run, readGit, memory, now, ...given }
+}
+
+// The number of a run of a gate. Throws when the query gives none
+function requiredRun(query: Fields): number {
+  const run = Number(requiredText(query, 'run'))
+  if (!Number.isSafeInteger(run)) {
+    throw new TypeError('run is not the number of a run of a gate')
+  }
+  return run
+}
+
 const ROUTES: Readonly<Record<string, Route>> = {
-  'GET /api/site': (_body, context) => {
-    return siteFacts(context.mainCheckout, context)
+  'GET /api/shell': (_query, context) => {
+    return shellFacts(context.mainCheckout, context.now)
+  },
+  'GET /api/front': (_query, context) => {
+    return frontFacts(context.mainCheckout, pageHow(context))
+  },
+  'GET /api/work': (query, context) => {
+    return workFacts(context.mainCheckout, requiredText(query, 'name'), pageHow(context))
+  },
+  'GET /api/laws': (_query, context) => {
+    return lawFacts(context.mainCheckout, context.now)
+  },
+  'GET /api/things': (_query, context) => {
+    return thingFacts(context.mainCheckout, context.now)
+  },
+  'GET /api/gate': (query, context) => {
+    const point = typeof query.point === 'string' ? query.point : undefined
+    const at = { now: context.now, isAlive: context.isAlive ?? isProcessAlive }
+    return gateLogOfRun(context.mainCheckout, requiredRun(query), point, at)
   },
   'GET /api/paper': (query, context) => {
     return paperTextAndHtml(context.mainCheckout, requiredText(query, 'path'), context)
@@ -480,10 +562,7 @@ const ROUTES: Readonly<Record<string, Route>> = {
     return agentTextsAndHtml(context.mainCheckout, requiredText(query, 'id'), context)
   },
   'GET /api/find': (query, context) => {
-    return searchPapersAndChangedFiles(context.mainCheckout, requiredText(query, 'q'), context)
-  },
-  'GET /api/gate-log': (query, context) => {
-    return gateLogAfter(context.mainCheckout, typeof query.point === 'string' ? query.point : undefined)
+    return searchPapersAndChangedFiles(context.mainCheckout, requiredText(query, 'q'), pageHow(context))
   },
   'GET /api/reports': (_query, context) => {
     return { reports: reportDeskIn(context).list() }
@@ -525,6 +604,12 @@ export async function answerApiRequest(
     readonly isAlive?: IsAlive
     /** Without one, every route of the reports is refused. */
     readonly reports?: ReportDesk
+    /** Without one, a page shows no pull request but a merged one. */
+    readonly pullRequests?: Pick<PullRequestDesk, 'of'>
+    /** How git is asked without waiting for it; by default the other is waited for. */
+    readonly readGit?: ReadGit
+    /** What the pages keep from one answer to the next; by default nothing. */
+    readonly memory?: PageMemory
   }
 ): Promise<ApiAnswer> {
   const route = ROUTES[`${request.method} ${request.path}`]
@@ -542,6 +627,9 @@ export async function answerApiRequest(
       now: how.now ?? Date.now(),
       ...(how.isAlive ? { isAlive: how.isAlive } : {}),
       ...(how.reports ? { reports: how.reports } : {}),
+      ...(how.pullRequests ? { pullRequests: how.pullRequests } : {}),
+      readGit: how.readGit ?? readGitBy(how.run),
+      memory: how.memory ?? NO_MEMORY,
     })
     if (request.method === 'POST' && !request.path.startsWith(REPORTS_PATH)) {
       writeStatusAfterWrite(mainCheckout, how.run)

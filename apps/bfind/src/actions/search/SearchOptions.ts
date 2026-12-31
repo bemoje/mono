@@ -17,4 +17,6 @@ export type SearchOptions = {
   ext?: string[]
   /** the actions that enter in the prompt does with the files selected, without asking, as typed */
   action?: string[]
+  /** search in the prompt, as when it is not said; `false`: search once and print the paths */
+  interactive?: boolean
 }

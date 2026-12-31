@@ -124,6 +124,29 @@ describe(`${Command.name} parsing fixes`, () => {
     })
   })
 
+  describe('a <value> option with required: false', () => {
+    const command = () => {
+      return new Command('x')
+        .addOption('-f, --file <path>', { required: false })
+        .addOption('-i, --include <globs...>', { required: false })
+    }
+
+    it('should not be an error when it is not given', () => {
+      expect(command().parseArgv([]).errors).toBeUndefined()
+      expect(command().parseArgv([]).opts).toEqual({})
+    })
+
+    it('should still need a value when it is given', () => {
+      expect(command().parseArgv(['-f']).errors).toEqual(['Option --file requires a value'])
+      expect(command().parseArgv(['-i']).errors).toEqual(['Option --include requires a value'])
+      expect(command().parseArgv(['-f', 'a', '-i', 'b', 'c']).opts).toEqual({ file: 'a', include: ['b', 'c'] })
+    })
+
+    it('should be shown in the help as it is written', () => {
+      expect(command().renderHelp({ noColor: true })).toContain('-f, --file <path>')
+    })
+  })
+
   describe('a required <value> option that is not given', () => {
     afterEach(() => {
       delete process.env.ZZ_CLI_TEST_TOKEN
@@ -238,6 +261,47 @@ describe(`${Command.name} parsing fixes`, () => {
   })
 
   describe('a negated option', () => {
+    const negatable = () => {
+      return new Command('x')
+        .addOption('-I, --use-prompt', { negate: true })
+        .addOption('-v, --verbose')
+        .addOption('-c, --cwd [dir]')
+    }
+
+    it('should turn it off by the short flag, alone or given together, when it has negate', () => {
+      const opts = (...words: string[]) => {
+        return negatable().parseArgv(words).opts
+      }
+      expect(opts('-I')).toEqual({ usePrompt: false })
+      expect(opts('-vI')).toEqual({ verbose: true, usePrompt: false })
+      expect(opts('-Iv')).toEqual({ verbose: true, usePrompt: false })
+      expect(opts('-Icsrc')).toEqual({ usePrompt: false, cwd: 'src' })
+      expect(opts('--use-prompt')).toEqual({ usePrompt: true })
+      expect(opts('--no-use-prompt')).toEqual({ usePrompt: false })
+      expect(opts()).toEqual({})
+    })
+
+    it('should let the later one win', () => {
+      expect(negatable().parseArgv(['-I', '--use-prompt']).opts).toEqual({ usePrompt: true })
+      expect(negatable().parseArgv(['--use-prompt', '-I']).opts).toEqual({ usePrompt: false })
+    })
+
+    it('should not read the value of an option, nor a word after --, as the flag', () => {
+      expect(negatable().parseArgv(['-cI']).opts).toEqual({ cwd: 'I' })
+      expect(negatable().parseArgv(['--cwd=-I']).opts).toEqual({ cwd: '-I' })
+      expect(negatable().addArgument('[words...]').parseArgv(['--', '-I']).args).toEqual([['-I']])
+    })
+
+    it('should refuse a value given to the short flag', () => {
+      expect(negatable().parseArgv(['-I=x']).errors).toEqual([
+        'Option --use-prompt does not take a value: --use-prompt=x',
+      ])
+    })
+
+    it('should be shown in the help as both', () => {
+      expect(negatable().renderHelp({ noColor: true })).toContain('-I, --[no-]use-prompt')
+    })
+
     it('should report --no- on an option that takes a value', () => {
       const result = wowCool().parseArgv(['a', 'b', '-o', '1', '--no-optional-arg'])
       expect(result.errors).toEqual([

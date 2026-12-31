@@ -49,6 +49,13 @@ const CREATE_TABLES = `
     at TEXT NOT NULL
   );
   CREATE INDEX IF NOT EXISTS agent_dids_by_agent ON agent_dids (agent, seq);
+  CREATE TABLE IF NOT EXISTS agent_messages (
+    seq INTEGER PRIMARY KEY AUTOINCREMENT,
+    agent TEXT NOT NULL,
+    text TEXT NOT NULL,
+    at TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS agent_messages_by_agent ON agent_messages (agent, seq);
   CREATE TABLE IF NOT EXISTS gate_runs (
     seq INTEGER PRIMARY KEY AUTOINCREMENT,
     gate TEXT NOT NULL,
@@ -57,7 +64,16 @@ const CREATE_TABLES = `
     pid INTEGER NOT NULL,
     started_at TEXT NOT NULL,
     ended_at TEXT,
-    exit_code INTEGER
+    exit_code INTEGER,
+    tree TEXT
+  );
+  CREATE TABLE IF NOT EXISTS waits (
+    seq INTEGER PRIMARY KEY AUTOINCREMENT,
+    target TEXT NOT NULL,
+    checkout TEXT NOT NULL,
+    pid INTEGER NOT NULL,
+    started_at TEXT NOT NULL,
+    until_at TEXT NOT NULL
   );
 `
 
@@ -94,9 +110,30 @@ export function withDatabase<T>(mainCheckout: string, work: (db: DatabaseSync) =
   try {
     db.exec(`PRAGMA busy_timeout = ${BUSY_TIMEOUT_MS}; PRAGMA journal_mode = WAL;`)
     db.exec(CREATE_TABLES)
+    addMissingColumns(db)
     return work(db)
   } finally {
     db.close()
+  }
+}
+
+// A table that is there is not made anew when it lacks a column. Asked again
+// under the write lock, as another may add it in between
+function addMissingColumns(db: DatabaseSync): void {
+  const hasTree = () => {
+    return db
+      .prepare('PRAGMA table_info(gate_runs)')
+      .all()
+      .some((column) => {
+        return column.name === 'tree'
+      })
+  }
+  if (!hasTree()) {
+    inWriteTransaction(db, () => {
+      if (!hasTree()) {
+        db.exec('ALTER TABLE gate_runs ADD COLUMN tree TEXT')
+      }
+    })
   }
 }
 

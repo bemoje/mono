@@ -20,7 +20,7 @@ import { parseLawFieldsDraft } from '../utils/lawForm'
 import { refusals } from '../stores/writeState'
 import { sendLawWrite } from '../stores/lawFormState'
 import { closeFormAndShowLaw } from '../stores/lawFormState'
-import { siteFacts } from '../stores/siteData'
+import { lawBook } from '../stores/lawData'
 import { useFieldsDraft } from '../composables/useFieldsDraft'
 import { useTemplateRef } from 'vue'
 
@@ -50,7 +50,7 @@ const isThisWriteUnderWay = computed(() => {
 })
 
 const situations = computed(() => {
-  return siteFacts.value?.situations ?? {}
+  return lawBook.value?.situations ?? {}
 })
 
 // What becomes of the law's number.

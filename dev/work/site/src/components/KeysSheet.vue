@@ -27,7 +27,7 @@ function keyRowsOf(scope: KeyScope): KeyTableRow[] {
     </div>
     <div class="sheet-body">
       <p class="ink2 sheet-intro">
-        The console lives on the keyboard; the mouse does the same through buttons that name their key.
+        The site lives on the keyboard; the mouse does the same through its buttons.
         <KeyCap scope="everywhere" action="keys" /> shows this page over any view. A key that sends something to
         the server needs <span class="kbd">Ctrl</span>, or asks first: nothing is written by one stray letter.
       </p>
@@ -53,7 +53,7 @@ function keyRowsOf(scope: KeyScope): KeyTableRow[] {
                 </table>
               </div>
               <p v-if="group.scope === 'answering'" class="meta">
-                Three keys answer a question: <KeyCap scope="list" action="next" /> to it,
+                Two keys answer a question that has the focus:
                 <KeyCap scope="answering" action="choose" />, <KeyCap scope="answering" action="answer" />. The
                 session hears of it with the owner's next chat message.
               </p>
@@ -61,8 +61,8 @@ function keyRowsOf(scope: KeyScope): KeyTableRow[] {
             <section v-if="group.scope === 'everywhere'" class="card col sheet-note">
               <p class="h2"><KeyCap scope="everywhere" action="reset" /> starts clean</p>
               <p class="ink2">
-                Every view's filter and selection are cleared, any form is closed, and you land on the Inbox, top
-                row selected. Nothing typed in a form is lost: an unsent answer stays as a draft on its question.
+                Every list's filter is cleared, any form is closed, and you land on the front page. Nothing typed
+                in a form is lost: an unsent answer stays as a draft on its question.
               </p>
             </section>
           </template>

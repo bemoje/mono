@@ -1,5 +1,6 @@
 import type { AgentState } from '../agents/agentStatus'
 import type { AgentStatus } from '../agents/agentStatus'
+import type { ShownStep } from '../agents/agentSteps'
 import type { TaskStatus } from './gatherStatus'
 import type { WorkStatus } from './gatherStatus'
 import type { StatusFacts } from './gatherStatus'
@@ -12,6 +13,7 @@ import { agentStateAt } from '../agents/agentStatus'
 import { countOf } from '../countOf'
 import { dayOf } from '../events/dayOf'
 import { isHoldDue } from '../works/holds'
+import { minutesToMs } from '@bemoje/date/minutesToMs'
 import { openMatters } from '../events/openMatters'
 import { owedNext } from '../works/workStage'
 import { questionAsReworded } from '../events/questions'
@@ -73,7 +75,7 @@ type Section = {
  * start. Its sections: the laws proposed, doubted or broken; what waits on the
  * owner; the works, the tasks and what is to become one, by where they stand (a
  * group with none is left out, and those closed in the last week are a count);
- * the agents of no work that run, when one does;
+ * the agents that run, each with its step, when one does;
  * what is left open, oldest first: put off, blocked and found, each with the id
  * that `yarn work event settled --event` takes.
  *
@@ -94,7 +96,7 @@ function statusSections(facts: StatusFacts): Section[] {
     lawsSection(open),
     waitingSection(facts, open),
     ...groupSections(facts),
-    ...lookupsSection(facts),
+    ...runningSection(facts),
     leftOpenSection(open),
   ]
 }
@@ -191,13 +193,29 @@ function groupSections(facts: StatusFacts): Section[] {
   return [...openSections, ...doneSection(entries)]
 }
 
-// The agents of no work that are running
-function lookupsSection({ lookups, madeAt }: StatusFacts): Section[] {
-  const now = Date.parse(madeAt)
-  const items = lookups.flatMap((agent) => {
-    return agentStateAt(agent, now) === 'running' ? [`- ${agent.role} (${agent.id})`] : []
+// The agents that are running, lookups too, each with the step it is at
+function runningSection({ works, tasks, lookups }: StatusFacts): Section[] {
+  const owned = [
+    ...works.map(({ work, agents }) => {
+      return { of: `of ${work.handle}`, agents }
+    }),
+    ...tasks.map(({ task, agents }) => {
+      return { of: `of ${task.handle}`, agents }
+    }),
+    { of: '(lookup)', agents: lookups },
+  ]
+  const items = owned.flatMap(({ of, agents }) => {
+    return agents.flatMap(({ role, id, step }) => {
+      return step ? [`- ${role} (${id}) ${of}: ${stepText(step)}`] : []
+    })
   })
-  return items.length > 0 ? [{ heading: '## Lookups', items, after: [], none: '' }] : []
+  return items.length > 0 ? [{ heading: '## Running agents', items, after: [], none: '' }] : []
+}
+
+// The dot and the wait first: a line is cut at its end
+function stepText({ what, ageMs, dot, wait }: ShownStep): string {
+  const marks = [...(dot ? [`[${dot}]`] : []), `${Math.floor(ageMs / minutesToMs(1))} min`]
+  return `${marks.join(' ')}${wait ? `, waits for ${wait}` : ''}: ${what}`
 }
 
 function doneSection(entries: readonly StatusEntry[]): Section[] {

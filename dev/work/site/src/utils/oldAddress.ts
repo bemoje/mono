@@ -1,52 +1,29 @@
+import { isWorkOrTaskName } from './workNames'
 import { shortWorkOrTaskName } from './workNames'
 
-const OLD_ADDRESS = /^#(now|waiting|decisions|laws|timeline)(?:\/([^/]*).*)?$/
-const INBOX_WORK_OR_TASK_ADDRESS = /^#\/inbox\/([wt]-[1-9]\d*)$/
-const PAGE_ADDRESS = /^#\/([wt])(-[1-9]\d*)(\/.*)?$/
-const LIST_OF_KIND: Readonly<Record<string, string>> = { w: 'works', t: 'tasks' }
-const PLACE_OF_TAB: Readonly<Record<string, string>> = {
-  now: 'inbox',
-  waiting: 'inbox',
-  decisions: 'activity',
-  laws: 'laws',
-  timeline: 'activity',
-}
+const QUESTION_NAME = /^Q\d+$/
+// The places that are still there, each with a name of its own
+const KEPT_PLACES: ReadonlySet<string> = new Set(['laws', 'reports'])
+// Where a work or a task was once listed, or shown
+const PLACES_OF_ITEMS: ReadonlySet<string> = new Set(['inbox', 'tasks', 'works', 'now'])
+const FRONT = '#/'
 
-// A work or a task in its list: `#/works/w-12`.
-function listAddress(name: string): string {
-  return `#/${LIST_OF_KIND[name.charAt(0)]}/${name}`
-}
-
-// A row of Now: a work by its handle goes to its row in its list.
-function nowAddress(row: string): string {
-  const work = shortWorkOrTaskName(row)
-  return work ? listAddress(work) : `#/inbox/${row}`
-}
-
-function newAddress(tab: string, row: string): string {
-  const place = PLACE_OF_TAB[tab] ?? 'inbox'
-  if (!row) {
-    return `#/${place}`
-  }
-  return tab === 'now' ? nowAddress(row) : `#/${place}/${row}`
-}
-
-// The page of a work or a task (`#/w-12`, `#/w-12/<row>`) is its row in its
-// list.
-function pageAddress(kind: string, number: string, row: string): string {
-  return `${listAddress(`${kind}${number}`)}${row}`
-}
-
-/** The new address of an old one (`#now/w-3-x`, `#waiting/Q21`, `#laws/LAW-4`, `#/inbox/w-12`, `#/w-12`), its dialog dropped; any other as it is. */
+/**
+ * The address an old one has now, and a current one as it is. A link that names a work or a task opens its page, a
+ * row of it with it, one that names a question the front page at it, and every other old one the front page.
+ */
 export function fromOldAddress(hash: string): string {
-  const [, tab, row = ''] = OLD_ADDRESS.exec(hash) ?? []
-  if (tab) {
-    return newAddress(tab, row)
+  const [first = '', ...rest] = hash.replace(/^#\/?/, '').split('/')
+  if (KEPT_PLACES.has(first)) {
+    return `#/${[first, ...rest].join('/')}`
   }
-  const [, inboxed] = INBOX_WORK_OR_TASK_ADDRESS.exec(hash) ?? []
-  if (inboxed) {
-    return listAddress(inboxed)
+  if (isWorkOrTaskName(first) || QUESTION_NAME.test(first)) {
+    return `#/${[first, ...rest].join('/')}`
   }
-  const [, kind, number, pageRow = ''] = PAGE_ADDRESS.exec(hash) ?? []
-  return kind && number ? pageAddress(kind, number, pageRow) : hash
+  const [name = '', ...row] = rest
+  if (QUESTION_NAME.test(name)) {
+    return `#/${name}`
+  }
+  const item = PLACES_OF_ITEMS.has(first) ? shortWorkOrTaskName(name) : ''
+  return item ? `#/${[item, ...row].join('/')}` : FRONT
 }
