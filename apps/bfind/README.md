@@ -3,7 +3,7 @@
 Fast (instantaneous) file search anywhere in your system, by an index of the paths of the files.
 
 - A search covers the current working directory; `-c <dir>` names another, as your home directory or a drive.
-- The search is a prompt that searches as you type. `Enter` asks what to do with the paths you select, as print or open them, with copying the command of the search to the clipboard chosen already (`defaultActions` of the config).
+- The search is a prompt that searches as you type. It starts at the top of the terminal, with what was there in the scrollback. `Enter` asks what to do with the paths you select, as print or open them, with copying the command of the search to the clipboard chosen already (`defaultActions` of the config).
 - Only the paths are indexed. The contents of the files are searched as they are read (`-t`, by regexes).
 - The index looks after itself: a search builds it anew in the background when it is older than `reindexAfterMinutes` of the config, and searches the new one when it is done.
 
