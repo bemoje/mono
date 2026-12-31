@@ -1,6 +1,6 @@
 import type { ContentTerm } from './contentTerms'
 import { TextCache } from './TextCache'
-import { hasPlacedTerm } from './contentTerms'
+import { placedTermOf } from './contentTerms'
 import { limitAsync } from 'es-toolkit/promise/limitAsync'
 import { placeAt } from './places'
 import { runWithTimeLimit } from '../../../util/runWithTimeLimit'
@@ -109,7 +109,7 @@ export class ContentSearch {
     }
     const progress: ContentSearchProgress = {
       matches: [],
-      places: hasPlacedTerm(terms) ? new Map() : undefined,
+      places: placedTermOf(terms) ? new Map() : undefined,
       searched: 0,
       tooSlow: 0,
       total: paths.length,

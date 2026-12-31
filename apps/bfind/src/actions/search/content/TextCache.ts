@@ -12,6 +12,9 @@ const MAX_KEPT_CHARS = 250_000_000
 // that is no text
 const BYTES_LOOKED_AT_FOR_TEXT = 8000
 
+// No part of the text, as to an editor: `^` matches after it, and it has no column
+const BYTE_ORDER_MARK = /^\uFEFF/
+
 /**
  * The texts of the files read, and the files that are not searched: too large, binary or unreadable. When too much
  * is kept, the texts of the files read first are forgotten.
@@ -77,7 +80,7 @@ export class TextCache {
       }
       const buffer = await fs.readFile(fspath)
       const hasZeroByte = buffer.subarray(0, BYTES_LOOKED_AT_FOR_TEXT).includes(0)
-      return hasZeroByte ? null : buffer.toString('utf8')
+      return hasZeroByte ? null : buffer.toString('utf8').replace(BYTE_ORDER_MARK, '')
     } catch {
       return null
     }

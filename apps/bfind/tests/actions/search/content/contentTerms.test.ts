@@ -1,7 +1,7 @@
 import { contentTermsOf } from '../../../../src/actions/search/content/contentTerms'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
-import { hasPlacedTerm } from '../../../../src/actions/search/content/contentTerms'
+import { placedTermOf } from '../../../../src/actions/search/content/contentTerms'
 import { it } from 'vitest'
 import { regexProblem } from '../../../../src/actions/search/content/contentTerms'
 
@@ -107,7 +107,7 @@ describe(contentTermsOf.name, () => {
   })
 })
 
-describe(hasPlacedTerm.name, () => {
+describe(placedTermOf.name, () => {
   /** The patterns of the terms that are placed. */
   function placedOf(text: string[], lineNumbers?: boolean): string[] {
     return contentTermsOf({ text, lineNumbers })
@@ -119,16 +119,16 @@ describe(hasPlacedTerm.name, () => {
       })
   }
 
-  it('should be true when line numbers are asked for, of the first term that is not negated', () => {
+  it('should be, when line numbers are asked for, the first term that is not negated', () => {
     expect(placedOf(['!foo', '|', 'bar', 'baz'], true)).toEqual(['bar'])
     expect(placedOf(['foo', 'foo'], true)).toEqual(['foo'])
-    expect(hasPlacedTerm(contentTermsOf({ text: ['foo'], lineNumbers: true }))).toBe(true)
+    expect(placedTermOf(contentTermsOf({ text: ['foo'], lineNumbers: true }))?.regex.source).toBe('foo')
   })
 
-  it('should be false without line numbers, and with no term that a file has', () => {
-    expect(hasPlacedTerm(contentTermsOf({ text: ['foo'] }))).toBe(false)
-    expect(hasPlacedTerm(contentTermsOf({ text: ['foo'], lineNumbers: false }))).toBe(false)
-    expect(hasPlacedTerm(contentTermsOf({ text: ['!foo', '|'], lineNumbers: true }))).toBe(false)
+  it('should be none without line numbers, and with no term that a file has', () => {
+    expect(placedTermOf(contentTermsOf({ text: ['foo'] }))).toBeUndefined()
+    expect(placedTermOf(contentTermsOf({ text: ['foo'], lineNumbers: false }))).toBeUndefined()
+    expect(placedTermOf(contentTermsOf({ text: ['!foo', '|'], lineNumbers: true }))).toBeUndefined()
   })
 })
 

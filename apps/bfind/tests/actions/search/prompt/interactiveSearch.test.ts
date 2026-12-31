@@ -266,6 +266,13 @@ describe(interactiveSearch.name, () => {
   })
 
   describe('with line numbers', () => {
+    /** The labels of the options, as they read. */
+    function labels(options: () => { label: string }[]): string[] {
+      return options().map((option) => {
+        return stripVTControlCharacters(option.label)
+      })
+    }
+
     /** The options, once the contents are searched. */
     async function searched(options: () => { value: string; label: string }[], count: number) {
       await vi.waitFor(() => {
@@ -309,13 +316,21 @@ describe(interactiveSearch.name, () => {
       const { prompt, options } = open('docs -t guide -n')
       await searched(options, 1)
       prompt.selectedValues = [GUIDE]
+      // Its second term is not in the guide
+      prompt.userInput = 'docs -t guide here -n'
+      await vi.waitFor(() => {
+        expect(labels(options)).toEqual([`${GUIDE}:1:3`])
+        expect(prompt.opts.footer()).toBe('0 matches')
+      })
+    })
+
+    it('should drop the place of what is selected once another regex is placed', async () => {
+      const { prompt, options } = open('docs -t guide -n')
+      await searched(options, 1)
+      prompt.selectedValues = [GUIDE]
       prompt.userInput = 'docs readme -t here -n'
       await vi.waitFor(() => {
-        expect(
-          options().map((option) => {
-            return stripVTControlCharacters(option.label)
-          })
-        ).toEqual([`${GUIDE}:1:3`, `${README}:1:9`])
+        expect(labels(options)).toEqual([GUIDE, `${README}:1:9`])
       })
     })
 

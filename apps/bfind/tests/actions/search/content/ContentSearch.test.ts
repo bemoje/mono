@@ -409,6 +409,10 @@ describe(ContentSearch.name, { timeout: 2 * DONE_LIMIT_MS }, () => {
       })
     })
 
+    it('should take a byte order mark for no part of the text', async () => {
+      expect(await placesOf(newSearch(), placedTerms('^foo'))).toEqual({ 'b.ts': '1:1' })
+    })
+
     it('should be the start of a match that spans lines', async () => {
       expect(await placesOf(newSearch(), placedTerms('foo\\(\\s+bar'))).toEqual({ 'a.ts': '2:2' })
     })
@@ -426,10 +430,11 @@ describe(ContentSearch.name, { timeout: 2 * DONE_LIMIT_MS }, () => {
 
     it('should be the same from what is known as found anew, without the files searched again', async () => {
       const search = newSearch()
-      const fresh = await placesOf(search, placedTerms('foo'))
-      const again = placedTerms('foo')
-      const exec = vi.spyOn(again[0].regex, 'exec')
-      expect(await placesOf(search, again)).toEqual(fresh)
+      // The regex of the first search is the one that is kept and run
+      const first = placedTerms('foo')
+      const fresh = await placesOf(search, first)
+      const exec = vi.spyOn(first[0].regex, 'exec')
+      expect(await placesOf(search, placedTerms('foo'))).toEqual(fresh)
       expect(exec).not.toHaveBeenCalled()
       expect(await placesOf(search, placedTerms('foo', 'const'))).toEqual({ 'a.ts': fresh['a.ts'] })
     })

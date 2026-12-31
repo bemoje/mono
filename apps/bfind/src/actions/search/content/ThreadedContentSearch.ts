@@ -2,7 +2,7 @@ import type { ContentSearchProgress } from './ContentSearch'
 import type { ContentSearchReport } from './serveContentSearch'
 import type { ContentSearchRequest } from './serveContentSearch'
 import type { ContentTerm } from './contentTerms'
-import { hasPlacedTerm } from './contentTerms'
+import { placedTermOf } from './contentTerms'
 import { startContentSearchThread } from './startContentSearchThread'
 
 /** The thread of the search, as the thread that asks has it: it posts to it, listens to it and ends it. */
@@ -42,7 +42,7 @@ export class ThreadedContentSearch {
   /** Searches the files of the paths for the terms, and stops the search before it. */
   start(paths: string[], terms: ContentTerm[]): ContentSearchProgress {
     const search = ++this.current
-    const places = hasPlacedTerm(terms) ? new Map<string, string>() : undefined
+    const places = placedTermOf(terms) ? new Map<string, string>() : undefined
     const progress = { matches: [], places, searched: 0, tooSlow: 0, total: paths.length, done: false }
     this.progress = progress
     this.openThread().postMessage({ type: 'start', search, maxMB: this.maxMB, paths, terms })

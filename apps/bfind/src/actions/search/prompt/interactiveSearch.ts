@@ -49,8 +49,8 @@ type EnterActions = { asks: boolean; actions: SearchAction[] }
  * options of a search. It starts with `initialInput` typed, and shows at most as many paths as the config says
  * (all when that is zero). The contents of the files (`-t`) are searched in the background: the matches show as they
  * are found, and until the first are, what was found before stays. With line numbers, each path is shown with the
- * place of its match, and one selected keeps it. The index is built in the background when there
- * is none or it is outdated, and what is typed is then searched anew.
+ * place of its match, and one selected keeps it while the same regex is placed. The index is built in
+ * the background when there is none or it is outdated, and what is typed is then searched anew.
  * Page up/down type what was searched before. A `?` typed last, as a word of its own, shows the help of the options.
  */
 export async function interactiveSearch(
@@ -74,9 +74,20 @@ export async function interactiveSearch(
   // that the paths do not flash away at each key. A problem does not stay: it
   // is of a line that is no longer typed
   let shown: FoundFor | undefined
-  // The places shown, by path: a file that is selected keeps its own when the
-  // search no longer finds it
+  // The places shown, by path, all of one regex: a file that is selected keeps
+  // its own while that regex is placed, also when the search no longer finds it
   const placeByPath = new Map<string, string>()
+  let regexOfPlaces: string | undefined
+  const keepPlacesOf = ({ content, placedRegex }: Found) => {
+    // Those of another regex are no places of this one
+    if (placedRegex && placedRegex !== regexOfPlaces) {
+      placeByPath.clear()
+      regexOfPlaces = placedRegex
+    }
+    for (const [fspath, place] of content?.places ?? []) {
+      placeByPath.set(fspath, place)
+    }
+  }
   const find = (input: string): FoundFor => {
     const problem = quoteProblem(input)
     return problem
@@ -115,9 +126,7 @@ export async function interactiveSearch(
       if (!shown || shown.problem || !awaitsContent(found)) {
         shown = found
       }
-      for (const [fspath, place] of shown.content?.places ?? []) {
-        placeByPath.set(fspath, place)
-      }
+      keepPlacesOf(shown)
       return pathOptions(shown, this.selectedValues, maxShown, placesShown(shown, placeByPath))
     },
     // The options are what is found for what is typed

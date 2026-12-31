@@ -58,9 +58,9 @@ function placeFirst(terms: ContentTerm[]): ContentTerm[] {
   })
 }
 
-/** Whether a search of the terms tells where its matches are. */
-export function hasPlacedTerm(terms: ContentTerm[]): boolean {
-  return terms.some(({ isPlaced }) => {
+/** The term whose matches a search of the terms tells the places of, if it tells any. */
+export function placedTermOf(terms: ContentTerm[]): ContentTerm | undefined {
+  return terms.find(({ isPlaced }) => {
     return isPlaced
   })
 }

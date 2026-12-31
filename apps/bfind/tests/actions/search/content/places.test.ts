@@ -29,13 +29,6 @@ describe(placeAt.name, () => {
     expect(placeOfX('é€x')).toBe('1:3')
   })
 
-  it('should not count a byte order mark, on the first line', () => {
-    expect(placeOfX('\uFEFFx')).toBe('1:1')
-    expect(placeOfX('\uFEFFax')).toBe('1:2')
-    expect(placeAt('\uFEFFx', 0)).toBe('1:1')
-    expect(placeOfX('\uFEFFa\nx')).toBe('2:1')
-  })
-
   it('should take the end of the line between \\r and \\n, and the line after the last end of one', () => {
     expect(placeAt('ab\r\ncd', 3)).toBe('1:3')
     expect(placeAt('\r\n', 1)).toBe('1:1')
