@@ -4,13 +4,18 @@ import type { ScriptEnd } from '../../src/gates/watchScript'
 import { afterEach } from 'vitest'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import { initGitRepo } from '../helpers/gitRepo'
 import { it } from 'vitest'
 import fs from 'node:fs'
 import path from 'node:path'
 import { readGateRuns } from '../../src/database/gateRunsTable'
+import { isProcessAlive } from '../../src/gates/processAlive'
 import { runGate } from '../../src/commands/runGate'
+import { saveGateStartAndPrune } from '../../src/database/gateRunsTable'
+import { stepMarkText } from '@bemoje/devkit/src/lib/steps/stepMarks'
 import { useTempRepo } from '../helpers/tempRepo'
 import { vi } from 'vitest'
+import { writeFileIn } from '../helpers/tempRepo'
 
 const NOW = Date.parse('2026-12-20T12:00:00Z')
 const FLAGS = ['--debug']
@@ -18,6 +23,7 @@ const FLAGS = ['--debug']
 const repo = useTempRepo()
 
 afterEach(() => {
+  vi.useRealTimers()
   vi.restoreAllMocks()
 })
 
@@ -80,6 +86,43 @@ const endingWith = (end: ScriptEnd): Partial<GateHow> => {
       return { ended: Promise.resolve(end), stop: vi.fn(), letGo: vi.fn() }
     }),
   }
+}
+
+/** A script that prints these lines and ends so. */
+const printing = (lines: readonly string[], end: ScriptEnd = { exitCode: 1 }): Partial<GateHow> => {
+  return {
+    start: (_script, _flags, _cwd, { onLine }) => {
+      lines.forEach(onLine)
+      return { ended: Promise.resolve(end), stop: vi.fn(), letGo: vi.fn() }
+    },
+  }
+}
+
+/** Where the log of a run started at `startedMs` is. */
+function logFile(gate: string, startedMs = NOW): string {
+  return path.join(repo.path, '.work', 'gates', `${startedMs}-${gate}.log`)
+}
+
+/** A time of a run of its own, as the name of a log is made of it. */
+const startingAt = (startedMs: number): Partial<GateHow> => {
+  return {
+    now: () => {
+      return startedMs
+    },
+  }
+}
+
+/** A step that may run for a second, started, in a script whose stop does what `stop` does, and which never ends. */
+function stepThatHangs(stop: () => void) {
+  const script = pendingScript()
+  script.stop.mockImplementation(stop)
+  const gate = howWith({
+    start: (_script, _flags, _cwd, { onLine }) => {
+      onLine(stepMarkText({ step: 'slow', state: 'started', limitMs: 1000 }))
+      return script
+    },
+  })
+  return { ...gate, script }
 }
 
 describe(runGate.name, () => {
@@ -243,22 +286,181 @@ describe(runGate.name, () => {
   })
 
   describe('the log', () => {
-    it.todo(
-      'should write everything the script prints to .work/gates/<start in ms>-<gate>.log of the main checkout'
-    )
-    it.todo('should write it plain, without color codes')
-    it.todo('should delete the log of a run that passed')
-    it.todo('should delete the log of a run that a signal stopped')
-    it.todo('should keep the log of a run that failed, until the next run in the same checkout starts')
-    it.todo('should delete the log of a run that died at the next start of any gate')
-    it.todo('should still run a gate whose log cannot be written')
+    it('should write everything the script prints to .work/gates/<start in ms>-<gate>.log of the main checkout', async () => {
+      const checkout = path.join(repo.path, '.claude', 'worktrees', 'w-1')
+      const lines = [
+        'before any step',
+        stepMarkText({ step: 'a', state: 'started', limitMs: 1000 }),
+        'inside a step',
+        stepMarkText({ step: 'a', state: 'failed', seconds: 1 }),
+      ]
+      const { how } = howWith({ run: gitIn(checkout, 'w-1', repo.path), ...printing(lines) })
+      await runGate('precommit', [], how)
+      const log = fs.readFileSync(logFile('precommit'), 'utf8')
+      expect(log.split('\n')).toEqual(
+        expect.arrayContaining(['before any step', 'inside a step', 'a [FAIL] 1.0 s', 'gate failed: precommit'])
+      )
+      expect(fs.existsSync(path.join(checkout, '.work'))).toBe(false)
+    })
+
+    it('should write it plain, without color codes', async () => {
+      const { how } = howWith(printing(['\u001B[31mred\u001B[39m']))
+      await runGate('precommit', [], how)
+      const log = fs.readFileSync(logFile('precommit'), 'utf8')
+      expect(log).toMatch(/^red\n/)
+      expect(log).not.toContain('\u001B')
+    })
+
+    it('should delete the log of a run that passed', async () => {
+      const script = pendingScript()
+      const { how } = howWith({
+        start: () => {
+          return script
+        },
+      })
+      const done = runGate('precommit', FLAGS, how)
+      expect(fs.existsSync(logFile('precommit'))).toBe(true)
+      script.end({ exitCode: 0 })
+      await done
+      expect(fs.existsSync(logFile('precommit'))).toBe(false)
+    })
+
+    it('should delete the log of a run that a signal stopped', async () => {
+      const script = pendingScript()
+      const gate = howWith({
+        start: () => {
+          return script
+        },
+      })
+      const done = runGate('precommit', FLAGS, gate.how)
+      expect(fs.existsSync(logFile('precommit'))).toBe(true)
+      gate.signal('SIGINT')
+      expect(fs.existsSync(logFile('precommit'))).toBe(false)
+      script.end({ signal: 'SIGKILL' })
+      await done
+    })
+
+    it('should keep the log of a run that failed, until the next run in the same checkout starts', async () => {
+      const worktree = path.join(repo.path, '.claude', 'worktrees', 'w-1')
+      fs.mkdirSync(worktree, { recursive: true })
+      await runGate('precommit', FLAGS, howWith(endingWith({ exitCode: 1 })).how)
+      const elsewhere = { run: gitIn(worktree, 'w-1', repo.path), ...startingAt(NOW + 1) }
+      await runGate('precommit', FLAGS, howWith(elsewhere).how)
+      expect(fs.existsSync(logFile('precommit'))).toBe(true)
+      await runGate('prepush', FLAGS, howWith(startingAt(NOW + 2)).how)
+      expect(fs.existsSync(logFile('precommit'))).toBe(false)
+    })
+
+    it('should delete the log of a run that died at the next start of any gate', async () => {
+      const deadPid = 11
+      const worktree = path.join(repo.path, '.claude', 'worktrees', 'w-1')
+      const startedAt = new Date(NOW - 1000).toISOString()
+      saveGateStartAndPrune(repo.path, { gate: 'precommit', checkout: worktree, pid: deadPid, startedAt }, () => {
+        return true
+      })
+      writeFileIn(repo.path, `.work/gates/${NOW - 1000}-precommit.log`, 'half a run\n')
+      const { how } = howWith({
+        isAlive: (pid) => {
+          return pid !== deadPid
+        },
+      })
+      await runGate('prepush', FLAGS, how)
+      expect(fs.existsSync(logFile('precommit', NOW - 1000))).toBe(false)
+    })
+
+    it('should still run a gate whose log cannot be written', async () => {
+      writeFileIn(repo.path, '.work/gates', 'a file where the directory of the logs belongs')
+      const { how } = howWith(printing(['said'], { exitCode: 5 }))
+      expect(await runGate('precommit', [], how)).toBe(5)
+      expect(how.warn).toHaveBeenCalledWith(expect.stringContaining('has no log'))
+      expect(how.warn).not.toHaveBeenCalledWith(expect.stringContaining('not recorded'))
+      expect(readGateRuns(repo.path)).toMatchObject([{ exitCode: 5 }])
+    })
   })
 
   describe('the step limit', () => {
-    it.todo('should stop a step past its limit with its children, and fail the gate with the line that says so')
-    it.todo(
-      'should end, and say that something may still be alive, when stopping the script fails or does nothing'
+    // With the real start: the gate is run in a temp repository whose script is made up here
+    it(
+      'should stop a step past its limit with its children, and fail the gate with the line that says so',
+      { timeout: 30_000 },
+      async () => {
+        initGitRepo(repo.path)
+        const node = process.execPath.replaceAll('\\', '/')
+        const stays = "require('fs').writeFileSync('child.pid', String(process.pid)); setTimeout(() => {}, 60000)"
+        writeFileIn(repo.path, 'mark', `${stepMarkText({ step: 'slow', state: 'started', limitMs: 500 })}\n`)
+        // The step starts once the child is there, so the limit cannot pass before it
+        const script = [
+          `"${node}" -e "${stays}" &`,
+          'until [ -s child.pid ]; do sleep 0.05; done',
+          'cat mark',
+          'wait',
+        ]
+        writeFileIn(repo.path, 'scripts/precommit.sh', `${script.join('\n')}\n`)
+        vi.spyOn(process, 'cwd').mockReturnValue(repo.path)
+        const printed: string[] = []
+        vi.spyOn(process.stdout, 'write').mockImplementation((chunk) => {
+          printed.push(String(chunk))
+          return true
+        })
+        const pidFile = path.join(repo.path, 'child.pid')
+        try {
+          expect(await runGate('precommit', [])).toBe(1)
+          expect(printed.join('')).toContain('step slow ran longer than 0.5 seconds\n')
+          const pid = Number(fs.readFileSync(pidFile, 'utf8'))
+          await vi.waitFor(() => {
+            expect(isProcessAlive(pid)).toBe(false)
+          })
+        } finally {
+          const pid = fs.existsSync(pidFile) ? Number(fs.readFileSync(pidFile, 'utf8')) : undefined
+          if (pid && isProcessAlive(pid)) {
+            process.kill(pid)
+          }
+        }
+      }
     )
-    it.todo('should stop what holds the output open after the script exited, and keep its exit code')
+
+    it.each([
+      [
+        'fails',
+        () => {
+          throw new Error('access denied')
+        },
+      ],
+      ['does nothing', () => {}],
+    ])(
+      'should end, and say that something may still be alive, when stopping the script %s',
+      async (_how, stop) => {
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+        const gate = stepThatHangs(stop)
+        const done = runGate('precommit', [], gate.how)
+        await vi.runAllTimersAsync()
+        expect(await done).toBe(1)
+        expect(gate.script.letGo).toHaveBeenCalledOnce()
+        const log = fs.readFileSync(logFile('precommit'), 'utf8')
+        expect(log).toContain('step slow ran longer than 1 second\n')
+        expect(log).toContain('may still be alive')
+      }
+    )
+
+    it('should stop what holds the output open after the script exited, and keep its exit code', async () => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+      const script = pendingScript()
+      script.stop.mockImplementation(() => {
+        script.end({ exitCode: 3 })
+      })
+      const { how } = howWith({
+        start: (_script, _flags, _cwd, { onExit }) => {
+          queueMicrotask(() => {
+            onExit({ exitCode: 3 })
+          })
+          return script
+        },
+      })
+      const done = runGate('precommit', FLAGS, how)
+      await vi.runAllTimersAsync()
+      expect(await done).toBe(3)
+      expect(script.stop).toHaveBeenCalledOnce()
+      expect(script.letGo).not.toHaveBeenCalled()
+    })
   })
 })

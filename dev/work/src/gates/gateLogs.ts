@@ -106,7 +106,7 @@ export function deleteLeftGateLogs(
   how: { readonly now: number; readonly warn: (text: string) => void }
 ): void {
   const kept = new Set(runs.kept.map(gateLogName))
-  const old = logNamesIn(mainCheckout).filter(({ name, startedAt }) => {
+  const old = logNamesIn(mainCheckout, how.warn).filter(({ name, startedAt }) => {
     return !kept.has(name) && how.now - startedAt >= GATE_RUN_MAX_MS
   })
   const left = new Set([
@@ -120,15 +120,25 @@ export function deleteLeftGateLogs(
   }
 }
 
-function logNamesIn(mainCheckout: string): { name: string; startedAt: number }[] {
-  const directory = resolveWritable(mainCheckout, GATE_LOGS_DIRECTORY)
-  const files = unlessGone(() => {
-    return fs.readdirSync(directory)
-  })
-  return (files ?? []).flatMap((file) => {
+function logNamesIn(mainCheckout: string, warn: (text: string) => void): { name: string; startedAt: number }[] {
+  return logFilesIn(mainCheckout, warn).flatMap((file) => {
     const startedAt = GATE_LOG_NAME_PATTERN.exec(file)?.[1]
     return startedAt ? [{ name: `${GATE_LOGS_DIRECTORY}/${file}`, startedAt: Number(startedAt) }] : []
   })
+}
+
+// None when the directory cannot be read: what it holds is left
+function logFilesIn(mainCheckout: string, warn: (text: string) => void): string[] {
+  try {
+    const directory = resolveWritable(mainCheckout, GATE_LOGS_DIRECTORY)
+    const files = unlessGone(() => {
+      return fs.readdirSync(directory)
+    })
+    return files ?? []
+  } catch (error) {
+    warn(`The left gate logs are not deleted: ${toError(error).message}`)
+    return []
+  }
 }
 
 /** The run started last of those going on whose log is there, of one branch when it is named. */
