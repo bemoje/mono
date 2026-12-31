@@ -8,11 +8,18 @@ import { describe } from 'vitest'
 import { expect } from 'vitest'
 import fs from 'node:fs'
 import { it } from 'vitest'
+import { daysToMs } from '@bemoje/date/daysToMs'
+import { minutesToMs } from '@bemoje/date/minutesToMs'
+import { newEvent } from '../helpers/fixtures'
 import { onTestFinished } from 'vitest'
 import path from 'node:path'
 import { saveGateEnd } from '../../src/database/gateRunsTable'
 import { saveGateStartAndPrune } from '../../src/database/gateRunsTable'
+import { saveAgentStep } from '../../src/database/liveTable'
+import { SILENT_END_MS } from '../../src/agents/agentStatus'
 import { useTempRepo } from '../helpers/tempRepo'
+import { writeEvents } from '../helpers/tempRepo'
+import { WORK_STEP_BOUNDS } from '@bemoje/devkit/src/repo/config/WORK_STEP_BOUNDS'
 import { vi } from 'vitest'
 
 const NOW = Date.parse('2026-12-20T12:00:00Z')
@@ -54,7 +61,27 @@ const lookOnce = () => {
 }
 
 describe(changeListenerOf.name, () => {
-  it.todo('should tell of a change when a dot turns, when an agent falls silent and when the day turns')
+  it('should tell of a change when a dot turns, when an agent falls silent and when the day turns', () => {
+    const at = new Date(NOW).toISOString()
+    writeEvents(repo.path, at, newEvent('agent-joined', { agent: 'a1', role: 'agent' }))
+    saveAgentStep(repo.path, 'a1', { isStart: true, call: 'c1', what: 'Bash: Run', at })
+    const onChange = listeningWith(() => {
+      return true
+    })
+    // The looks up to a time, and how many changes they told of
+    const toldBy = (time: number) => {
+      vi.setSystemTime(time - LOOK_EVERY_MS)
+      lookOnce()
+      return onChange.mock.calls.length
+    }
+
+    expect(toldBy(NOW + minutesToMs(WORK_STEP_BOUNDS.yellowAfterMinutes))).toBe(0)
+    expect(toldBy(NOW + minutesToMs(WORK_STEP_BOUNDS.yellowAfterMinutes) + 1)).toBe(1)
+    expect(toldBy(NOW + minutesToMs(WORK_STEP_BOUNDS.redAfterMinutes) + 1)).toBe(2)
+    expect(toldBy(NOW + SILENT_END_MS + 1)).toBe(3)
+    expect(toldBy(NOW + SILENT_END_MS + minutesToMs(1))).toBe(3)
+    expect(toldBy(NOW + daysToMs(1))).toBe(4)
+  })
 
   describe('the gates', () => {
     it('should tell of a change when a gate starts and when it ends: the database is written', () => {
