@@ -28,8 +28,8 @@ describe(setPreset.name, () => {
   })
 
   it('should save the words as they are given', () => {
-    setPreset('mine', ['--text', String.raw`/\bfoo\b/i`, '-b', '!*.{test,spec}.ts', '--no-relative'])
-    expect(savedPreset()).toBe(String.raw`--text /\bfoo\b/i -b !*.{test,spec}.ts --no-relative`)
+    setPreset('mine', ['--text', String.raw`/\bfoo\b/i`, '-b', '!*.{test,spec}.ts', '--no-absolute'])
+    expect(savedPreset()).toBe(String.raw`--text /\bfoo\b/i -b !*.{test,spec}.ts --no-absolute`)
     setPreset('mine', ['--text=a b', '-c'])
     expect(savedPreset()).toBe(`'--text=a b' -c`)
   })
@@ -37,12 +37,12 @@ describe(setPreset.name, () => {
   it('should write each option as a word of its own where a preset reads the words otherwise, as -tfoo', () => {
     setPreset('mine', ['-tfoo'])
     expect(savedPreset()).toBe('-t foo')
-    setPreset('mine', ['-Re', 'ts'])
-    expect(savedPreset()).toBe('-e ts -R')
+    setPreset('mine', ['-Ae', 'ts'])
+    expect(savedPreset()).toBe('-e ts -A')
   })
 
   it('should refuse what the command line refuses, as an unknown option or a word without an option, and save nothing', () => {
-    for (const words of [['--nosuch'], ['src'], ['-R', 'src'], ['--relative=true']]) {
+    for (const words of [['--nosuch'], ['src'], ['-A', 'src'], ['--absolute=true']]) {
       expect(() => {
         return setPreset('mine', words)
       }, words.join(' ')).toThrow()

@@ -7,6 +7,7 @@ import { createPathSearch } from '../../../../src/actions/search/paths/createPat
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import fs from 'node:fs'
+import { isWindows } from '@bemoje/os/isWindows'
 import { it } from 'vitest'
 import { makeTempDir } from '../../../helpers/makeTempDir'
 import { testConfig } from '../../../helpers/testConfig'
@@ -46,12 +47,9 @@ describe(createPathSearch.name, () => {
     fs.rmSync(indexDirpath, { recursive: true, force: true })
   })
 
-  /** The names below the root of the paths found, with those found as they are when they are not below it. */
+  /** The paths found: relative to the current working directory, which is the root, for those below it. */
   function search(options: SearchOptions, settings: Partial<Config> = {}): string[] {
-    const found = createPathSearch(testConfig(settings), indexDirpath)(options)
-    return found.map((fspath) => {
-      return fspath.startsWith(`${ROOT}/`) ? fspath.slice(ROOT.length + 1) : fspath
-    })
+    return createPathSearch(testConfig(settings), indexDirpath)(options)
   }
 
   it('should find every path without options, in the order of the index', () => {
@@ -96,6 +94,11 @@ describe(createPathSearch.name, () => {
     it('should match an absolute glob from the root of the path', () => {
       expect(search({ filepath: [`${ROOT}/docs/*`] })).toEqual(['docs/README.md', 'docs/guide.md'])
       expect(search({ filepath: [`${ROOT}/*.md`] })).toEqual([])
+    })
+
+    it('should find a plain absolute glob at the start of the path, also one of the cwd', () => {
+      expect(search({ filepath: [`${ROOT}/docs`] })).toEqual(['docs/README.md', 'docs/guide.md'])
+      expect(search({ filepath: [ROOT, `!${ROOT}/src`, '!docs'] })).toEqual(['.env', 'Makefile', 'data/photo.JPG'])
     })
 
     it('should match names that start with a dot, and take backslashes for slashes', () => {
@@ -256,15 +259,92 @@ describe(createPathSearch.name, () => {
     })
   })
 
-  describe('relative', () => {
-    it('should give the paths below the current working directory, relative to it', () => {
-      const found = createPathSearch(testConfig(), indexDirpath)({ relative: true, filepath: ['guide'] })
-      expect(found).toEqual(['docs/guide.md'])
+  describe('the paths given', () => {
+    const ROOT_PATHS = NAMES.map((name) => {
+      return `${ROOT}/${name}`
     })
 
-    it('should search another directory when one is given, relative to the current one still', () => {
-      const found = createPathSearch(testConfig(), indexDirpath)({ relative: true, cwd: `${ROOT}/docs` })
-      expect(found).toEqual(['docs/README.md', 'docs/guide.md'])
+    /** The paths found with `cwd` as the current working directory. */
+    function searchIn(cwd: string, options: SearchOptions, index = indexDirpath): string[] {
+      vi.mocked(process.cwd).mockReturnValue(cwd)
+      try {
+        return createPathSearch(testConfig(), index)(options)
+      } finally {
+        vi.mocked(process.cwd).mockReturnValue(ROOT)
+      }
+    }
+
+    it('should search only the current working directory, and give the paths relative to it', () => {
+      expect(searchIn(`${ROOT}/docs`, {})).toEqual(['README.md', 'guide.md'])
+      expect(searchIn(`${ROOT}/sr`, {})).toEqual([])
+    })
+
+    it('should give a path below the current working directory relative to it, also by another directory', () => {
+      expect(search({ cwd: `${ROOT}/docs` })).toEqual(['docs/README.md', 'docs/guide.md'])
+    })
+
+    it('should give a path that is not below the current working directory absolute, and none with ..', () => {
+      expect(searchIn(`${ROOT}/src`, { cwd: ROOT, filepath: ['guide|index'] })).toEqual([
+        `${ROOT}/docs/guide.md`,
+        'index.ts',
+      ])
+      expect(searchIn(`${ROOT}/src`, { cwd: `${ROOT}/docs` })).toEqual([
+        `${ROOT}/docs/README.md`,
+        `${ROOT}/docs/guide.md`,
+      ])
+    })
+
+    it('should give every path absolute when asked to, and search the same ones', () => {
+      expect(search({ absolute: true })).toEqual(ROOT_PATHS)
+      expect(search({ absolute: false })).toEqual(NAMES)
+      expect(searchIn(`${ROOT}/docs`, { absolute: true })).toEqual([
+        `${ROOT}/docs/README.md`,
+        `${ROOT}/docs/guide.md`,
+      ])
+    })
+
+    it('should give the paths relative to a root of a drive', () => {
+      const drive = upath.resolve('/')
+      expect(searchIn(drive, { filepath: ['src/index'] })).toEqual([`${ROOT.slice(drive.length)}/src/index.ts`])
+    })
+
+    it('should search a directory reached through a link as the one it leads to', () => {
+      const real = makeTempDir('createPathSearch', { 'target/a.ts': '' })
+      const link = `${real}/link`
+      // A junction on Windows, which needs no right to it as a link does
+      fs.symlinkSync(`${real}/target`, link, 'junction')
+      const index = makeTempDir('createPathSearch', {
+        [FILE_LIST_FILENAME]: JSON.stringify([`${real}/target/a.ts`]),
+      })
+      try {
+        expect(searchIn(link, {}, index)).toEqual(['a.ts'])
+        expect(searchIn(ROOT, { cwd: link }, index)).toEqual([`${real}/target/a.ts`])
+      } finally {
+        fs.rmSync(real, { recursive: true, force: true })
+        fs.rmSync(index, { recursive: true, force: true })
+      }
+    })
+
+    it.runIf(isWindows())('should ignore the case of the current working directory, as Windows does', () => {
+      expect(searchIn(`${ROOT}/DOCS`, {})).toEqual(['README.md', 'guide.md'])
+    })
+
+    describe('on other drives and shares', () => {
+      const OTHERS = ['Z:/work/a.ts', '//server/share/work/b.ts', '//server/share/work/-r.ts']
+      const others = makeTempDir('createPathSearch', { [FILE_LIST_FILENAME]: JSON.stringify(OTHERS) })
+      afterAll(() => {
+        return fs.rmSync(others, { recursive: true, force: true })
+      })
+
+      it.runIf(isWindows())('should give a path of another drive absolute (Windows has drives)', () => {
+        expect(searchIn(ROOT, { cwd: 'Z:/' }, others)).toEqual(['Z:/work/a.ts'])
+        expect(searchIn('Z:\\work', {}, others)).toEqual(['a.ts'])
+      })
+
+      it.runIf(isWindows())('should give the paths below a share relative to it (Windows has UNC paths)', () => {
+        expect(searchIn('\\\\server\\share', {}, others)).toEqual(['work/b.ts', 'work/-r.ts'])
+        expect(searchIn('\\\\server\\share\\work', {}, others)).toEqual(['b.ts', '-r.ts'])
+      })
     })
   })
 
@@ -273,7 +353,6 @@ describe(createPathSearch.name, () => {
       filepath: ['app', '*.ts', '!index'],
       ext: ['ts', '!css'],
       cwd: `${ROOT}/src`,
-      relative: true,
     }
     expect(createPathSearch(testConfig(), indexDirpath)(options)).toEqual(['src/App.test.ts', 'src/app.ts'])
   })

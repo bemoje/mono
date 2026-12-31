@@ -5,11 +5,14 @@ import type { PathGlobs } from './pathGlobs'
 import type { SearchOptions } from '../SearchOptions'
 import { basenameGlobsOf } from './pathGlobs'
 import { extensionsOf } from './extensionsOf'
+import { belowDirectory } from '../../../util/belowDirectory'
 import fs from 'fs-extra'
-import { isWindows } from '@bemoje/os/isWindows'
+import { isDeadPathError } from '@bemoje/fs/isDeadPathError'
+import { isUnreadableError } from '@bemoje/fs/isUnreadableError'
 import { normalizeFileExtension } from '../../../util/normalizeFileExtension'
 import { pathGlobsOf } from './pathGlobs'
 import picomatch from 'picomatch'
+import { toError } from '@bemoje/fn/toError'
 import upath from 'upath'
 
 type PathMatcher = (fspath: string) => boolean
@@ -20,9 +23,11 @@ type GlobMatcher = (casedPath: string, casedBelow: string) => boolean
 
 /**
  * Searches the paths of the index in `indexDirpath`, which are in memory: the files whose path has the globs of the
- * path, whose name has those of the name, of the extensions asked for, in the directory of the search. Every path is
- * looked at for every search: nothing is missed, and it takes a few milliseconds for 50 000 paths. Not by the
- * contents of the files: those are read for the files found here.
+ * path, whose name has those of the name, of the extensions asked for, in the directory of the search, which is the
+ * current working directory unless one is given. Every path is looked at for every search: nothing is missed, and it
+ * takes a few milliseconds for 50 000 paths. Not by the contents of the files: those are read for the files found
+ * here. A path below the current working directory is given relative to it, any other one absolute, as all are when
+ * that is asked for.
  */
 export function createPathSearch(config: Config, indexDirpath: string): (options: SearchOptions) => string[] {
   const { caseInsensitive } = config
@@ -43,11 +48,14 @@ export function createPathSearch(config: Config, indexDirpath: string): (options
         })
       : fspaths
 
-    const dirpath = options.cwd !== undefined || options.relative ? upath.resolve(options.cwd ?? '.') : undefined
+    const belowSearched = belowDirectory(writtenAsIndexed(upath.resolve(options.cwd ?? '.')))
+    const isSearched: PathMatcher = (fspath) => {
+      return belowSearched(fspath) !== undefined
+    }
     const matcherBy = (hasGlobs: GlobMatcher): PathMatcher => {
       return (fspath) => {
-        const casedPath = cased(fspath)
-        return hasGlobs(casedPath, dirpath ? cased(upath.relative(dirpath, fspath)) : casedPath)
+        // there is one: what is not in the directory searched is left out first
+        return hasGlobs(cased(fspath), cased(belowSearched(fspath)!))
       }
     }
     const matcherByName = (hasGlobs: GlobMatcher): PathMatcher => {
@@ -60,8 +68,8 @@ export function createPathSearch(config: Config, indexDirpath: string): (options
     const matchers = [
       matcherOfExtensions(extensions.wanted),
       not(matcherOfExtensions(extensions.ignored)),
-      dirpath ? matcherOfDirectory(dirpath) : undefined,
-      dirpath && hasEveryWanted ? matcherBy(hasEveryWanted) : undefined,
+      isSearched,
+      hasEveryWanted ? matcherBy(hasEveryWanted) : undefined,
       hasAnIgnored ? not(matcherBy(hasAnIgnored)) : undefined,
       name.hasEveryWanted ? matcherByName(name.hasEveryWanted) : undefined,
       name.hasAnIgnored ? not(matcherByName(name.hasAnIgnored)) : undefined,
@@ -72,11 +80,33 @@ export function createPathSearch(config: Config, indexDirpath: string): (options
       return found.filter(isMatch)
     }, withWanted)
 
-    return options.relative
-      ? found.map((fspath) => {
-          return upath.relative(process.cwd(), fspath)
-        })
-      : found
+    return options.absolute ? found : found.map(shortenedFrom(writtenAsIndexed(upath.resolve('.'))))
+  }
+}
+
+// The index has each directory as it is on disk, and this one may be reached
+// through a link, as a junction. One that cannot be resolved stays as it is. A
+// share is not asked: it can take seconds to answer, at each key of the prompt
+function writtenAsIndexed(dirpath: string): string {
+  if (dirpath.startsWith('//')) {
+    return dirpath
+  }
+  try {
+    return upath.toUnix(fs.realpathSync.native(dirpath))
+  } catch (error) {
+    const failure = toError(error)
+    if (!isDeadPathError(failure) && !isUnreadableError(failure)) {
+      throw failure
+    }
+    return dirpath
+  }
+}
+
+// Relative to the directory what is below it, so no path climbs out with `..`
+function shortenedFrom(dirpath: string): (fspath: string) => string {
+  const below = belowDirectory(dirpath)
+  return (fspath) => {
+    return below(fspath) || fspath
   }
 }
 
@@ -119,19 +149,19 @@ function globMatchersOf(
 }
 
 // A plain glob is found anywhere below the directory searched. One with
-// wildcards must match that part to its end, at any depth, or all of the path
-// when it is absolute
+// wildcards must match that part to its end, at any depth. An absolute one is of
+// all of the path: a plain one is its start
 function matcherOfGlob(
   { pattern, isPlain }: PathGlob,
   { caseInsensitive }: { caseInsensitive: boolean }
 ): GlobMatcher {
+  const isAbsolute = upath.isAbsolute(pattern)
   if (isPlain) {
     const word = caseInsensitive ? pattern.toLowerCase() : pattern
-    return (_, casedBelow) => {
-      return casedBelow.includes(word)
+    return (casedPath, casedBelow) => {
+      return casedBelow.includes(word) || (isAbsolute && casedPath.startsWith(word))
     }
   }
-  const isAbsolute = upath.isAbsolute(pattern)
   const regex = picomatch.makeRe(isAbsolute ? pattern : `**/${pattern}`, { dot: true, nocase: caseInsensitive })
   return (casedPath, casedBelow) => {
     return regex.test(isAbsolute ? casedPath : casedBelow)
@@ -146,18 +176,4 @@ function matcherOfExtensions(exts: readonly string[]): PathMatcher | undefined {
         return wanted.has(upath.extname(fspath).toLowerCase())
       }
     : undefined
-}
-
-// Takes the directory itself and what is below it
-function matcherOfDirectory(dirpath: string): PathMatcher {
-  // Windows paths ignore case: the drive letter of the cwd can be either
-  const cased = (fspath: string) => {
-    return isWindows() ? fspath.toLowerCase() : fspath
-  }
-  const dir = cased(dirpath)
-  // Not a sibling that starts with the same name: /a/bc is not in /a/b
-  const prefix = dir.endsWith('/') ? dir : `${dir}/`
-  return (fspath) => {
-    return cased(fspath) === dir || cased(fspath).startsWith(prefix)
-  }
 }

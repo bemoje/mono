@@ -11,10 +11,10 @@ export type SearchOptions = {
   text?: string[]
   /** show after each path the line and column of the first match of the first regex of the content, if there is one */
   lineNumbers?: boolean
-  /** the directory to search, as written: `.` is the current working directory */
+  /** the directory to search, as written: the current working directory when none is, as `.` */
   cwd?: string
-  /** show the paths relative to the current working directory, and search only it when no directory is given */
-  relative?: boolean
+  /** show every path absolute, also one below the current working directory */
+  absolute?: boolean
   /** the extensions of the files to search, with or without the dot, all when none; not those with `!` */
   ext?: string[]
   /** the actions that enter in the prompt does with the files selected, without asking, as typed */

@@ -3,6 +3,7 @@ import { JSON_BACKSLASH_HINT } from './constants'
 import type { Static } from '@sinclair/typebox'
 import type { TSchema } from '@sinclair/typebox'
 import fs from 'fs-extra'
+import { omit } from 'es-toolkit/object/omit'
 import { toError } from '@bemoje/fn/toError'
 
 const BYTE_ORDER_MARK = /^\uFEFF/
@@ -10,8 +11,14 @@ const POSITION = /at position (\d+)/
 // Where the message of the parser says where it is, or quotes the text there
 const PLACE = /(?:,? (?:in JSON )?at position \d+|, (?:\.{3})?").*$/s
 const UNEXPECTED_TOKEN = 'Unexpected token'
+// Settings that there are no longer: a config that has one loads, and is saved
+// without it
+const REMOVED_SETTINGS = ['relativeAtGitRoot']
 
-/** The config file of bfind: for one that is no JSON, the error says where, and what is often wrong. */
+/**
+ * The config file of bfind: for one that is no JSON, the error says where, and what is often wrong. A setting that
+ * was removed is left out of what is saved.
+ */
 export class BfindConfigFile<Schema extends TSchema> extends ConfigFile<Schema> {
   override load(): Static<Schema> {
     try {
@@ -20,6 +27,11 @@ export class BfindConfigFile<Schema extends TSchema> extends ConfigFile<Schema> 
       const { cause } = toError(error)
       throw cause instanceof SyntaxError ? this.jsonError(cause) : toError(error)
     }
+  }
+
+  protected override save(config: Static<Schema>): void {
+    // never: the keys left out are none of the schema's
+    super.save(omit(config as object, REMOVED_SETTINGS as never[]) as Static<Schema>)
   }
 
   private jsonError(cause: SyntaxError): Error {

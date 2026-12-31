@@ -47,11 +47,14 @@ describe(printSearch.name, () => {
     'docs/slow.txt': `${'a'.repeat(40)}b`,
   })
   const FSPATHS = [`${root}/docs/guide.md`, `${root}/docs/README.md`, `${root}/a.ts`]
+  const cwdBefore = process.cwd()
   const config = testConfig()
   const printed = { out: [] as unknown[], err: [] as unknown[] }
   const exitCodeBefore = process.exitCode
 
   beforeEach(() => {
+    // Not mocked: the contents are read by their relative paths
+    process.chdir(root)
     fs.emptyDirSync(appData)
     builds.started = []
     printed.out = []
@@ -67,6 +70,7 @@ describe(printSearch.name, () => {
     vi.restoreAllMocks()
     vi.useRealTimers()
     process.exitCode = exitCodeBefore
+    process.chdir(cwdBefore)
   })
   afterAll(() => {
     return fs.removeSync(root)
@@ -75,7 +79,7 @@ describe(printSearch.name, () => {
   it('should print the paths found, a line each, and leave the exit code', async () => {
     await saveIndex(config, Date.now(), FSPATHS)
     await printSearch(config, { filepath: ['docs'] })
-    expect(printed.out).toEqual([`${root}/docs/guide.md`, `${root}/docs/README.md`])
+    expect(printed.out).toEqual(['docs/guide.md', 'docs/README.md'])
     expect(printed.err).toEqual([])
     expect(process.exitCode).toBe(exitCodeBefore)
     expect(builds.started).toHaveLength(0)
@@ -84,46 +88,60 @@ describe(printSearch.name, () => {
   it('should print only the files whose content the regexes match, once all are searched', async () => {
     await saveIndex(config, Date.now(), FSPATHS)
     await printSearch(config, { filepath: ['docs'], text: ['^a\\s', 'things$'] })
-    expect(printed.out).toEqual([`${root}/docs/guide.md`])
+    expect(printed.out).toEqual(['docs/guide.md'])
   })
 
   it('should print each path with the place of its match after it, with line numbers', async () => {
     await saveIndex(config, Date.now(), FSPATHS)
     await printSearch(config, { filepath: ['docs'], text: ['things|nothing'], lineNumbers: true })
-    expect([...printed.out].sort()).toEqual([`${root}/docs/README.md:1:1`, `${root}/docs/guide.md:1:12`])
+    expect([...printed.out].sort()).toEqual(['docs/README.md:1:1', 'docs/guide.md:1:12'])
   })
 
-  it('should print a relative path with the place of its match after it', async () => {
+  it('should print a path outside the current working directory absolute, with the place of its match', async () => {
     await saveIndex(config, Date.now(), FSPATHS)
-    await printSearch(config, { cwd: root, relative: true, text: ['guide'], lineNumbers: true })
-    expect(printed.out).toEqual([`${upath.relative(process.cwd(), `${root}/docs/guide.md`)}:1:3`])
+    process.chdir(`${root}/docs`)
+    await printSearch(config, { cwd: root, text: ['guide'], lineNumbers: true })
+    await printSearch(config, { filepath: ['guide'], text: ['guide'], absolute: true })
+    expect(printed.out).toEqual(['guide.md:1:3', `${root}/docs/guide.md`])
+  })
+
+  it('should tell on stderr that nothing is indexed in the current working directory, and name -c', async () => {
+    const roots = testConfig({ rootdirs: [`${root}/docs`] })
+    await saveIndex(roots, Date.now(), [`${root}/docs/guide.md`])
+    process.chdir(cwdBefore)
+    await printSearch(roots, { filepath: ['guide'], cwd: `${root}/nowhere` })
+    expect(printed.out).toEqual([])
+    expect(printed.err).toEqual([
+      `Nothing is indexed in ${root}/nowhere. Search another directory with -c <dir>, in rootdirs of the config: ${root}/docs`,
+    ])
+    expect(process.exitCode).toBe(1)
   })
 
   it('should print the paths alone with line numbers but no regex of the content', async () => {
     await saveIndex(config, Date.now(), FSPATHS)
     await printSearch(config, { filepath: ['docs'], lineNumbers: true })
-    expect(printed.out).toEqual([`${root}/docs/guide.md`, `${root}/docs/README.md`])
+    expect(printed.out).toEqual(['docs/guide.md', 'docs/README.md'])
   })
 
   it('should match the case of the content, unless a regex says otherwise', async () => {
     await saveIndex(config, Date.now(), FSPATHS)
     await printSearch(config, { filepath: ['docs'], text: ['GUIDE|nothing'] })
-    expect(printed.out).toEqual([`${root}/docs/README.md`])
+    expect(printed.out).toEqual(['docs/README.md'])
     printed.out = []
     await printSearch(config, { filepath: ['docs'], text: ['/GUIDE/i'] })
-    expect(printed.out).toEqual([`${root}/docs/guide.md`])
+    expect(printed.out).toEqual(['docs/guide.md'])
   })
 
   it('should not print the files that an option ignores', async () => {
     await saveIndex(config, Date.now(), FSPATHS)
     await printSearch(config, { ext: ['.md', 'ts', '!ts'], filepath: ['!readme'] })
-    expect(printed.out).toEqual([`${root}/docs/guide.md`])
+    expect(printed.out).toEqual(['docs/guide.md'])
   })
 
   it('should tell on stderr of the files that a regex took too long in, and print the others', async () => {
     await saveIndex(config, Date.now(), [...FSPATHS, `${root}/docs/slow.txt`])
     await printSearch(config, { filepath: ['docs'], text: ['(a+)+$|^nothing'] })
-    expect(printed.out).toEqual([`${root}/docs/README.md`])
+    expect(printed.out).toEqual(['docs/README.md'])
     expect(printed.err).toEqual(['1 file skipped: a regex took too long in it'])
   })
 
@@ -147,6 +165,7 @@ describe(printSearch.name, () => {
     await saveIndex(config, Date.now(), FSPATHS)
     await printSearch(config, { filepath: ['zzz'] })
     expect(printed.out).toEqual([])
+    expect(printed.err).toEqual([])
     expect(process.exitCode).toBe(1)
   })
 
@@ -168,7 +187,7 @@ describe(printSearch.name, () => {
     builds.started[0].emit('exit', 0)
     vi.advanceTimersByTime(500)
     await search
-    expect(printed.out).toEqual([`${root}/docs/guide.md`, `${root}/docs/README.md`])
+    expect(printed.out).toEqual(['docs/guide.md', 'docs/README.md'])
   })
 
   it('should fail when there is no index and it cannot be built', async () => {

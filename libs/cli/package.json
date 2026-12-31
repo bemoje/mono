@@ -54,6 +54,7 @@
     "./getCommandAndSiblings": "./src/getCommandAndSiblings.ts",
     "./getCommandOptions": "./src/getCommandOptions.ts",
     "./getCommandSiblings": "./src/getCommandSiblings.ts",
+    "./negatingShortOf": "./src/negatingShortOf.ts",
     "./parseOptionFlags": "./src/parseOptionFlags.ts",
     "./runCli": "./src/runCli.ts",
     "./ActionHandler": "./src/types/ActionHandler.ts",

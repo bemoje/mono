@@ -11,7 +11,10 @@ export type Option = {
   description?: string
   required?: boolean
   variadic?: boolean
-  /** of a boolean option: its short flag turns it off, as `--no-<long>` does, and the help shows `--[no-]<long>` */
+  /**
+   * of a boolean option: the help shows `--[no-]<long>`, and the uppercase of a lowercase short flag turns it off, as
+   * `--no-<long>` does. No other option can have that letter.
+   */
   negate?: boolean
   defaultValue?: boolean | string | string[]
   defaultValueDescription?: string

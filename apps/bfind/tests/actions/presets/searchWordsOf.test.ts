@@ -9,13 +9,13 @@ const root = new Command('bfind').addOption('-D, --debug').addCommand('search', 
   return cmd
     .addOption('-t, --text [regexes...]')
     .addOption('-c, --cwd [dir]', { implicitValue: '.' })
-    .addOption('-R, --relative')
+    .addOption('-A, --absolute')
     .addOption('-l, --last')
     .addOption('-s, --save-preset <name>', { required: false })
 })
 const options = getCommandOptions(root.commands.search)
 const searchOptions = options.filter((option) => {
-  return ['text', 'cwd', 'relative'].includes(option.name)
+  return ['text', 'cwd', 'absolute'].includes(option.name)
 })
 
 const wordsOf = (...argv: string[]) => {
@@ -24,29 +24,29 @@ const wordsOf = (...argv: string[]) => {
 
 describe(searchWordsOf.name, () => {
   it('should keep the words of a search as they are typed', () => {
-    const words = ['-tD', '-c', 'x', '--text=-D', '-t=-s', '--no-relative', '-Rtfoo', '-', '-3', 'a', '--']
+    const words = ['-tD', '-c', 'x', '--text=-D', '-t=-s', '--no-absolute', '-Atfoo', '-', '-3', 'a', '--']
     expect(wordsOf(...words)).toEqual(words)
   })
 
   it('should leave out a flag that is none of a search, however it is typed', () => {
-    expect(wordsOf('-D', '--debug', '--no-debug', '--debug=x', '-R')).toEqual(['-R'])
-    expect(wordsOf('--no-last', '-l', '-h', '--help', '--no-help', '-R')).toEqual(['-R'])
+    expect(wordsOf('-D', '--debug', '--no-debug', '--debug=x', '-A')).toEqual(['-A'])
+    expect(wordsOf('--no-last', '-l', '-h', '--help', '--no-help', '-A')).toEqual(['-A'])
   })
 
   it('should leave out an option that is none of a search with its value, however it is typed', () => {
     for (const words of [['-s', 'x'], ['-sx'], ['-s=x'], ['--save-preset', 'x'], ['--save-preset=x']]) {
-      expect(wordsOf('-R', ...words, '-t', 'a'), words.join(' ')).toEqual(['-R', '-t', 'a'])
+      expect(wordsOf('-A', ...words, '-t', 'a'), words.join(' ')).toEqual(['-A', '-t', 'a'])
     }
-    expect(wordsOf('--savePreset', 'x', '-R')).toEqual(['-R'])
+    expect(wordsOf('--savePreset', 'x', '-A')).toEqual(['-A'])
   })
 
   it('should leave the other flags of those given together', () => {
-    expect(wordsOf('-DR')).toEqual(['-R'])
-    expect(wordsOf('-RD')).toEqual(['-R'])
+    expect(wordsOf('-DA')).toEqual(['-A'])
+    expect(wordsOf('-AD')).toEqual(['-A'])
     expect(wordsOf('-Dl')).toEqual([])
     expect(wordsOf('-Dt', 'a', 'b')).toEqual(['-t', 'a', 'b'])
     expect(wordsOf('-DcsD')).toEqual(['-csD'])
-    expect(wordsOf('-DRs', 'x', '-t', 'a')).toEqual(['-R', '-t', 'a'])
-    expect(wordsOf('-RsD', '-t', 'a')).toEqual(['-R', '-t', 'a'])
+    expect(wordsOf('-DAs', 'x', '-t', 'a')).toEqual(['-A', '-t', 'a'])
+    expect(wordsOf('-AsD', '-t', 'a')).toEqual(['-A', '-t', 'a'])
   })
 })

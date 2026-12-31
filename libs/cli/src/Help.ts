@@ -10,6 +10,7 @@ import type { Option } from './types/Option'
 import { findDefaultCommand } from './lib/internal/findDefaultCommand'
 import { getCommandOptions } from './getCommandOptions'
 import { namesFromRoot } from './lib/internal/namesFromRoot'
+import { negatingShortOf } from './negatingShortOf'
 import { setPropertyAttributes } from '@bemoje/object/setPropertyAttributes'
 
 // the width of the help when the output is no terminal, which has its own
@@ -167,8 +168,12 @@ export class Help implements IHelp {
   }
 
   optionTerm(option: Option): string {
-    const isNegatable = option.negate && option.type === 'boolean'
-    return isNegatable ? option.flags.replace('--', '--[no-]') : option.flags
+    if (!option.negate || option.type !== 'boolean') {
+      return option.flags
+    }
+    const flags = option.flags.replace('--', '--[no-]')
+    const negating = negatingShortOf(option)
+    return negating ? flags.replace(',', `, -${negating},`) : flags
   }
 
   argumentTerm(argument: Argument): string {

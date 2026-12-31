@@ -54,9 +54,16 @@ describe(parseSearchInput.name, () => {
   })
 
   it('should turn a flag on, and off by its negation, and give the words after it to the path', () => {
-    expect(parse('-R x')).toEqual({ relative: true, filepath: ['x'] })
-    expect(parse('--no-relative x')).toEqual({ relative: false, filepath: ['x'] })
-    expect(parse('-R --no-relative')).toEqual({ relative: false })
+    expect(parse('-A x')).toEqual({ absolute: true, filepath: ['x'] })
+    expect(parse('--no-absolute x')).toEqual({ absolute: false, filepath: ['x'] })
+    expect(parse('-A --no-absolute')).toEqual({ absolute: false })
+  })
+
+  it('should turn a flag off by the uppercase of its short flag, and let the later one win', () => {
+    expect(parse('-i')).toEqual({ interactive: true })
+    expect(parse('-I x')).toEqual({ interactive: false, filepath: ['x'] })
+    expect(parse('-n -N')).toEqual({ lineNumbers: false })
+    expect(parse('-N -n')).toEqual({ lineNumbers: true })
   })
 
   it('should take a word for an option only when it is one whole', () => {
@@ -87,28 +94,28 @@ describe(parseSearchInput.name, () => {
     expect(parse('--cwd= x')).toEqual({ cwd: '', filepath: ['x'] })
   })
 
-  it('should take a flag with a value, as --relative=true, for a glob', () => {
-    expect(parse('--relative=true -R=1')).toEqual({ filepath: ['--relative=true', '-R=1'] })
+  it('should take a flag with a value, as --absolute=true, for a glob', () => {
+    expect(parse('--absolute=true -I=1')).toEqual({ filepath: ['--absolute=true', '-I=1'] })
   })
 
   it('should read each list of words on its own, and let what a later one says win', () => {
     expect(
-      parseSearchInput(searchOptions, ['-t', 'a', '-R', '-c', 'y'], ['src', '--no-relative', '-c', 'x'])
+      parseSearchInput(searchOptions, ['-t', 'a', '-A', '-c', 'y'], ['src', '--no-absolute', '-c', 'x'])
     ).toEqual({
       text: ['a'],
       filepath: ['src'],
-      relative: false,
+      absolute: false,
       cwd: 'x',
     })
   })
 
   it('should read every option of a search at once', () => {
-    expect(parse('-c . -b !*.md -t x|y -e ts !.json -R p')).toEqual({
+    expect(parse('-c . -b !*.md -t x|y -e ts !.json -A p')).toEqual({
       cwd: '.',
       basename: ['!*.md'],
       text: ['x|y'],
       ext: ['ts', '!.json'],
-      relative: true,
+      absolute: true,
       filepath: ['p'],
     })
   })

@@ -4,18 +4,32 @@ import type { ICommand } from '@bemoje/cli/ICommand'
 import type { Option } from '@bemoje/cli/Option'
 import colors from 'ansi-colors'
 
+type HelpLayout = {
+  width: number
+  /** the line of the default preset, listed below the arguments unless empty */
+  defaultPreset?: string
+}
+
 /**
- * The arguments of `cmd` and `options`, each with its description, wrapped to `width`: as its help lists them. An
+ * The arguments of `cmd` and `options`, each with its description, wrapped to the width: as its help lists them. An
  * argument with choices, as the presets, has all of them in place of its description, in a magenta that the
  * dim of the prompt's footer does not weaken.
  */
-export function formatOptionsHelp(cmd: ICommand, options: readonly Option[], width: number): string {
+export function formatOptionsHelp(
+  cmd: ICommand,
+  options: readonly Option[],
+  { width, defaultPreset }: HelpLayout
+): string {
   const help = new Help(cmd)
   help.helpWidth = width
+  const byDefault = defaultPreset
+    ? [['defaultPreset', `In every search: ${defaultPreset} (bfind presets default)`]]
+    : []
   const items = [
     ...cmd.arguments.map((argument) => {
       return [help.argumentTerm(argument), argumentText(help, argument)]
     }),
+    ...byDefault,
     ...options.map((option) => {
       return [help.optionTerm(option), help.optionDescription(option)]
     }),

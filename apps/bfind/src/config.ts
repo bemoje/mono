@@ -106,14 +106,14 @@ const ConfigSchema = Type.Object(
     ),
     presets: Type.Record(Type.String({ pattern: PRESET_NAME_PATTERN }), Type.String(), {
       description:
-        'Presets of a search, by name: options and their values, as they are typed in the prompt ("-f docs -e md"), which bfind +<name> types before what is given, as -l does. In the prompt, +<name> searches with a preset. The one named default is part of every search. bfind presets set <name> <words...> saves one, as --save-preset <name> saves a command line.',
+        'Presets of a search, by name: options and their values, as they are typed in the prompt ("-f docs -e md"), which bfind +<name> types before what is given, as -l does. In the prompt, +<name> searches with a preset. bfind presets set <name> <words...> saves one, as --save-preset <name> saves a command line.',
       default: {},
       additionalProperties: false,
     }),
-    relativeAtGitRoot: Type.Boolean({
+    defaultPreset: Type.String({
       description:
-        'Whether bfind runs as with --relative when the current working directory is the root of a git repository. --no-relative turns it off.',
-      default: false,
+        'Options and their values, as a preset has them, that every search starts from: what is typed and the presets named win over them, and values of a list add up. Empty: nothing. bfind presets default <words...> sets it.',
+      default: '',
     }),
     maxResults: Type.Integer({
       description: 'The maximum number of search results to display. Set to zero to disable.',

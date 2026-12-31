@@ -22,12 +22,13 @@ export function addSearchOptions<Files extends Command<any, any, any, any>>(file
       group: 'Filepath Options',
     })
     .addOption('-c, --cwd [dir]', {
-      description: 'Search only this directory.',
+      description: 'Search this directory, not the cwd.',
       implicitValue: '.',
       group: 'Filepath Options',
     })
-    .addOption('-R, --relative', {
-      description: 'Relative paths; search only the cwd.',
+    .addOption('-A, --absolute', {
+      description: 'Show every path absolute.',
+      negate: true,
       group: 'Filepath Options',
     })
 
@@ -38,6 +39,7 @@ export function addSearchOptions<Files extends Command<any, any, any, any>>(file
     })
     .addOption('-n, --line-numbers', {
       description: 'Add :line:column of the first -t match.',
+      negate: true,
       group: 'File Content Options',
     })
 
@@ -46,7 +48,7 @@ export function addSearchOptions<Files extends Command<any, any, any, any>>(file
       description: 'Actions to run, skipping the pick.',
       choices: [...SEARCH_ACTIONS],
     })
-    .addOption('-I, --interactive', {
+    .addOption('-i, --interactive', {
       description: 'Search in the prompt; -I: print the paths.',
       negate: true,
     })

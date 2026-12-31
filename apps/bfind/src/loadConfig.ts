@@ -9,6 +9,6 @@ import { createSearchCommand } from './actions/search/createSearchCommand'
  */
 export function loadConfig(): Config {
   const config = configFile.load()
-  new Presets(config.presets, createSearchCommand().options).assertValid()
+  new Presets(config.presets, createSearchCommand().options, config.defaultPreset).assertValid()
   return config
 }

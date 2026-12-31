@@ -47,11 +47,16 @@ describe('configFile', () => {
     }).toThrow()
   })
 
-  it('should have relativeAtGitRoot off by default, and not as a setting of the index', () => {
+  it('should load a config that has relativeAtGitRoot, and save it without it', () => {
+    fs.outputJsonSync(CONFIG_FILEPATH, { relativeAtGitRoot: true, maxResults: 3 })
+    expect(configFile.load()).toMatchObject({ maxResults: 3 })
+    expect(fs.readJsonSync(CONFIG_FILEPATH)).toMatchObject({ maxResults: 3 })
+    expect(fs.readJsonSync(CONFIG_FILEPATH)).not.toHaveProperty('relativeAtGitRoot')
+  })
+
+  it('should have an empty default preset by default', () => {
     fs.outputJsonSync(CONFIG_FILEPATH, {})
-    const config = configFile.load()
-    expect(config.relativeAtGitRoot).toBe(false)
-    expect(indexedConfig({ ...config, relativeAtGitRoot: true })).not.toHaveProperty('relativeAtGitRoot')
+    expect(configFile.load().defaultPreset).toBe('')
   })
 })
 

@@ -11,16 +11,21 @@ const write = (values: Parameters<typeof optionWordsOf>[1]) => {
 
 describe(optionWordsOf.name, () => {
   it('should write each option with its values, a flag that is off by its negation, and none for an option without values', () => {
-    expect(write({ filepath: ['a', 'b c'], cwd: '.', relative: true, text: [] })).toEqual([
+    expect(write({ filepath: ['a', 'b c'], cwd: '.', absolute: true, text: [] })).toEqual([
       '-f',
       'a',
       'b c',
       '-c',
       '.',
-      '-R',
+      '-A',
     ])
-    expect(write({ relative: false, ext: [], action: undefined })).toEqual(['--no-relative'])
+    expect(write({ absolute: false, ext: [], action: undefined })).toEqual(['--no-absolute'])
     expect(write({})).toEqual([])
+  })
+
+  it('should write a flag by its short flag when on, and by --no- when off', () => {
+    expect(write({ interactive: true, lineNumbers: true })).toEqual(['-i', '-n'])
+    expect(write({ interactive: false, lineNumbers: false })).toEqual(['--no-interactive', '--no-line-numbers'])
   })
 
   it('should write a value that starts with a dash in the word of its option', () => {
@@ -39,14 +44,14 @@ describe(optionWordsOf.name, () => {
       text: ['--foo', `it's`, '-t'],
       ext: ['ts'],
       cwd: '--dir',
-      relative: false,
+      absolute: false,
       action: ['print'],
     }
     expect(parseSearchInput(searchOptions, write(values))).toEqual(values)
   })
 
   it('should leave out what is none of the options', () => {
-    const values = { relative: true, last: true, debug: true }
-    expect(write(values)).toEqual(['-R'])
+    const values = { absolute: true, last: true, debug: true }
+    expect(write(values)).toEqual(['-A'])
   })
 })

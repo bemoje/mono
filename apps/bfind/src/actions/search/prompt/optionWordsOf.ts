@@ -16,8 +16,7 @@ export function optionWordsOf(options: readonly Option[], values: SearchOptions)
 }
 
 function wordsOf(option: Option, value: readonly string[] | string | boolean): string[] {
-  // the short flag of a negatable option turns it off
-  const flag = option.short && !option.negate ? `-${option.short}` : `--${option.long}`
+  const flag = option.short ? `-${option.short}` : `--${option.long}`
   if (typeof value === 'boolean') {
     return [value ? flag : `--no-${option.long}`]
   }

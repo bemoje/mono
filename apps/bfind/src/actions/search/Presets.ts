@@ -3,6 +3,7 @@ import type { Option } from '@bemoje/cli/Option'
 import type { SearchOptions } from './SearchOptions'
 import { parseSearchInput } from './prompt/parseSearchInput'
 import { positionalsOf } from './prompt/splitAtOptions'
+import { REMOVED_OPTIONS } from './removedOptions'
 import { readOptionWord } from './prompt/splitAtOptions'
 import { splitWords } from '../../util/splitWords'
 import { toError } from '@bemoje/fn/toError'
@@ -12,9 +13,6 @@ import { toError } from '@bemoje/fn/toError'
  * without an option is a glob of the path.
  */
 export const PRESET_MARK = '+'
-
-// The preset that every search starts from
-const DEFAULT_PRESET = 'default'
 
 // Written as an option, alone or with a value: -x, --long, --long=value
 const OPTION_LIKE = /^(?:-[a-z]|--[a-z][\w-]*)(?:=.*)?$/i
@@ -28,16 +26,18 @@ export type TypedPresets = { presets: string[]; others: string[] }
 /**
  * The presets of the config, by name: options of a search with their values, as they are typed in the prompt
  * (`-f docs -e md`), which are typed before what is given, as `--last` types what was searched last. A preset is typed
- * as its name after a plus sign: `+docs`.
+ * as its name after a plus sign: `+docs`. The default preset has no name: every search starts from it.
  */
 export class Presets {
   private readonly textByName: Readonly<Record<string, string>>
   // Those that the prompt reads: a preset may have no other
   private readonly options: readonly Option[]
+  private readonly defaultText: string
 
-  constructor(textByName: Readonly<Record<string, string>>, options: readonly Option[]) {
+  constructor(textByName: Readonly<Record<string, string>>, options: readonly Option[], defaultText = '') {
     this.textByName = textByName
     this.options = options
+    this.defaultText = defaultText
   }
 
   /** The presets, as they are typed: `+docs`. */
@@ -47,14 +47,17 @@ export class Presets {
     })
   }
 
-  /** The words of the presets typed (`+docs`), in their order. Throws for a word that is no preset typed. */
+  /**
+   * The words of the presets typed (`+docs`), in their order. Throws for a word that is no preset typed, and for a
+   * preset that cannot be read.
+   */
   wordsOf(typed: readonly string[]): string[] {
     return typed.flatMap((word) => {
       const name = this.nameOf(word)
       if (name === undefined) {
         throw new Error(this.unknownProblem(word))
       }
-      return splitWords(this.textByName[name])
+      return this.checkedWords(`The preset ${name}`, this.textByName[name])
     })
   }
 
@@ -67,34 +70,21 @@ export class Presets {
   }
 
   /**
-   * The options of a search for the words: those they say, after those of the preset `default`, which every search
+   * The options of a search for the words: those they say, after those of the default preset, which every search
    * loads first, so that what is typed wins over it.
    */
   searchOptionsOf(words: readonly string[]): SearchOptions {
-    const byDefault = splitWords(this.textByName[DEFAULT_PRESET] ?? '')
-    return parseSearchInput(this.options, byDefault, ...this.wordListsOf(this.withoutDefault(words)))
-  }
-
-  /** The words without `+default` where the config has that preset: a search loads it already. */
-  withoutDefault(words: readonly string[]): string[] {
-    return words.filter((word) => {
-      return this.nameOf(word) !== DEFAULT_PRESET
-    })
+    return parseSearchInput(this.options, splitWords(this.defaultText), ...this.wordListsOf(words))
   }
 
   /**
-   * Throws for the first preset that cannot be read: one with a control character, with a quote that nothing closes, or
-   * with a word that is no option it can have nor the value of one.
+   * Throws for the first preset that cannot be read, the default one first: one with a control character, with a quote
+   * that nothing closes, or with a word that is no option it can have nor the value of one.
    */
   assertValid(): void {
+    this.checkedWords('The defaultPreset', this.defaultText)
     for (const [name, line] of Object.entries(this.textByName)) {
-      const [stray] = this.strayWords(this.readableWords(name, line))
-      if (stray !== undefined) {
-        const hint = stray.startsWith('-') ? ' A value that starts with a dash is written as in --text=-x.' : ''
-        throw new Error(
-          `The preset ${name} has ${stray}, which is no option of a search nor the value of one.${hint}`
-        )
-      }
+      this.checkedWords(`The preset ${name}`, line)
     }
   }
 
@@ -114,18 +104,17 @@ export class Presets {
     return [this.wordsOf(typed.presets), typed.others]
   }
 
-  private readableWords(name: string, line: string): string[] {
-    const control = CONTROL_CHARACTER.exec(line)?.[0]
-    if (control) {
+  // The words of the line of a preset, which the message calls `preset`. Throws
+  // for one that is no option of a search nor the value of one
+  private checkedWords(preset: string, line: string): string[] {
+    const words = wordsOfLine(preset, line)
+    const [stray] = this.strayWords(words)
+    if (stray !== undefined) {
       throw new Error(
-        `The preset ${name} cannot be read: it has the control character ${JSON.stringify(control)}.\n${JSON_BACKSLASH_HINT}`
+        `${preset} has ${stray}, which is no option of a search nor the value of one.${hintFor(stray)}`
       )
     }
-    try {
-      return splitWords(line)
-    } catch (error) {
-      throw new Error(`The preset ${name} cannot be read: ${toError(error).message}`, { cause: error })
-    }
+    return words
   }
 
   // First those written as an option that there is none of, which would else be
@@ -151,4 +140,27 @@ export class Presets {
       : 'the config has none (presets)'
     return `${word} is no preset: ${presets}. A glob of the path is given by -f.`
   }
+}
+
+function wordsOfLine(preset: string, line: string): string[] {
+  const control = CONTROL_CHARACTER.exec(line)?.[0]
+  if (control) {
+    throw new Error(
+      `${preset} cannot be read: it has the control character ${JSON.stringify(control)}.\n${JSON_BACKSLASH_HINT}`
+    )
+  }
+  try {
+    return splitWords(line)
+  } catch (error) {
+    throw new Error(`${preset} cannot be read: ${toError(error).message}`, { cause: error })
+  }
+}
+
+// What to do about a word of a preset that is no option of a search
+function hintFor(stray: string): string {
+  const removed = REMOVED_OPTIONS.get(stray)
+  if (removed) {
+    return ` Remove it (bfind config edit): ${removed}`
+  }
+  return stray.startsWith('-') ? ' A value that starts with a dash is written as in --text=-x.' : ''
 }

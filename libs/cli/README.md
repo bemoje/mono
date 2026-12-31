@@ -19,6 +19,7 @@ A type-safe CLI framework for building command-line interfaces with typed argume
 - [**getCommandAndSiblings**](./src/getCommandAndSiblings.ts): Returns all sibling commands of the given command, including the command itself if it has a parent
 - [**getCommandOptions**](./src/getCommandOptions.ts): Returns the options that apply to a command: its own and those it inherits, the options of the root first. A built-in option (--help, --version) gives way to an option with its long name or its short flag, whichever of the two was added first: it is replaced, or keeps its long name only (as a copy: the option of the ancestor is not changed). Of two built-ins with one long name, the nearer counts.
 - [**getCommandSiblings**](./src/getCommandSiblings.ts): Returns all sibling commands of the given command, excluding the command itself.
+- [**negatingShortOf**](./src/negatingShortOf.ts): The short flag that turns a flag off, with `negate`: the uppercase of its lowercase short flag, as of `-i, --interactive`. Nothing for an option without `negate` or a lowercase short flag, or that takes a value.
 - [**parseOptionFlags**](./src/parseOptionFlags.ts): Parses option flags string into its components. The long name is words of letters, digits and underscores, a letter first, with one dash between two words.
 - [**runCli**](./src/runCli.ts): Runs a command as the CLI that the process is: parses the command line, runs what it asks for and gives back what that returned. An error, of a command line that is not valid or thrown by what ran, is logged in red with the logger of the command that matched, and the exit code of the process is set to 1: nothing is thrown, and the process is not ended, so what is still to be done is done. What `ansi-colors` colors, the help too, has no color in a pipe or a file, nor where `NO_COLOR` is set and not empty; `FORCE_COLOR=1` keeps it. It is what the entry file of a CLI ends with. A program that calls a command as a function parses the words and executes the result itself, and decides what an error means.
 
@@ -232,15 +233,16 @@ cmd.parseArgv(['--no-color'])
 // opts.color: false
 ```
 
-A short flag turns a flag on, or off with `negate: true`; the help then shows `--[no-]<name>`. A later word wins:
+With `negate: true`, the help shows `--[no-]<name>`, and a lowercase short flag gets an uppercase one that turns the flag off; an uppercase or no short flag gets `--no-<name>` alone. Another option cannot have that letter: adding one throws, and a built-in one (`-V` of `--version`) gives it up. A later word wins:
 
 ```ts
-const cmd = new Command('build').addOption('-I, --interactive', { negate: true })
+const cmd = new Command('build').addOption('-i, --interactive', { negate: true })
+// help: -i, -I, --[no-]interactive
 
-cmd.parseArgv(['-I'])
-// opts.interactive: false
-cmd.parseArgv(['-I', '--interactive'])
+cmd.parseArgv(['-i'])
 // opts.interactive: true
+cmd.parseArgv(['-i', '-I'])
+// opts.interactive: false
 ```
 
 **kebab-case to camelCase** - multi-word option names are automatically camelCased:

@@ -12,7 +12,11 @@ describe(writeImplicitValues.name, () => {
   it('should write the implicit value after an option that is last or before another option', () => {
     expect(write('-c')).toEqual(['-c', '.'])
     expect(write('x', '--cwd')).toEqual(['x', '--cwd', '.'])
-    expect(write('-c', '-R', 'x')).toEqual(['-c', '.', '-R', 'x'])
+    expect(write('-c', '-A', 'x')).toEqual(['-c', '.', '-A', 'x'])
+  })
+
+  it('should write it before a flag written as the uppercase that turns it off', () => {
+    expect(write('-c', '-N')).toEqual(['-c', '.', '-N'])
   })
 
   it('should leave an option that has a value', () => {

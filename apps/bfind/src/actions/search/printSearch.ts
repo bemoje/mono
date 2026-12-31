@@ -7,12 +7,14 @@ import { givenUpNotice } from './givenUpNotice'
 import { pathWithPlace } from './content/places'
 import { regexProblem } from './content/contentTerms'
 import { searchesTooMuch } from './Search'
+import { unindexedNotice } from './unindexedNotice'
 
 /**
  * Searches once, without the prompt, and prints the paths found, a line each, for a pipe: all of them, once the
  * contents (`-t`) are searched. When there is no index yet, it waits for it to be built. The exit code is 1
  * when nothing is found, as of grep. Files that the search of the contents gave up are told of on stderr. With
- * line numbers, each path has the place of its match after it.
+ * line numbers, each path has the place of its match after it. When nothing is indexed in the directory searched,
+ * that is told on stderr.
  */
 export async function printSearch(config: Config, options: SearchOptions): Promise<void> {
   if (options.action?.length) {
@@ -25,19 +27,22 @@ export async function printSearch(config: Config, options: SearchOptions): Promi
   if (problem) {
     throw new Error(problem)
   }
-  const { fspaths, places, tooSlow } = await findAll(config, options)
+  const { fspaths, places, tooSlow, unindexed } = await findAll(config, options)
   for (const fspath of fspaths) {
     console.log(pathWithPlace(fspath, places?.get(fspath)))
   }
   if (tooSlow) {
     console.error(givenUpNotice(tooSlow))
   }
+  if (unindexed) {
+    console.error(unindexed)
+  }
   if (!fspaths.length) {
     process.exitCode = 1
   }
 }
 
-type AllFound = { fspaths: string[]; places?: ReadonlyMap<string, string>; tooSlow: number }
+type AllFound = { fspaths: string[]; places?: ReadonlyMap<string, string>; tooSlow: number; unindexed?: string }
 
 // Waits for an index and for the search of the contents. Rejects when there is
 // no index and it cannot be built
@@ -53,7 +58,8 @@ async function findAll(config: Config, options: SearchOptions): Promise<AllFound
     const { paths, content } = found
     if (paths && (!content || content.done)) {
       const fspaths = content?.matches ?? paths
-      all.resolve({ fspaths, places: content?.places, tooSlow: content?.tooSlow ?? 0 })
+      const unindexed = fspaths.length ? undefined : unindexedNotice(config, index, options)
+      all.resolve({ fspaths, places: content?.places, tooSlow: content?.tooSlow ?? 0, unindexed })
     } else if (!paths && index.failed()) {
       all.reject(new Error(index.status()))
     }
