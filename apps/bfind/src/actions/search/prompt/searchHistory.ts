@@ -1,13 +1,25 @@
+import { REMOVED_OPTIONS } from '../removedOptions'
 import { SEARCH_HISTORY_FILEPATH } from '../../../constants'
 import fs from 'fs-extra'
+import { writtenWordsOf } from '../../../util/splitWords'
 
 const MAX_ENTRIES = 1000
 
-/** What was searched in the prompt, one a line, the last last. */
+/** What was searched in the prompt, one a line, the last last, without the options that there are no longer. */
 export function readSearchHistory(): string[] {
   return fs.existsSync(SEARCH_HISTORY_FILEPATH)
-    ? fs.readFileSync(SEARCH_HISTORY_FILEPATH, 'utf8').split('\n').filter(Boolean)
+    ? fs.readFileSync(SEARCH_HISTORY_FILEPATH, 'utf8').split('\n').filter(Boolean).map(withoutRemovedOptions)
     : []
+}
+
+// Left in, it would be searched as a glob of the path. One of nothing else stays,
+// as a search of nothing: the one before it is not the last
+function withoutRemovedOptions(entry: string): string {
+  const words = writtenWordsOf(entry)
+  const kept = words.filter((word) => {
+    return !REMOVED_OPTIONS.has(word)
+  })
+  return kept.length === words.length ? entry : kept.join(' ')
 }
 
 /**

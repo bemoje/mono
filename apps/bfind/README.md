@@ -31,6 +31,7 @@ bfind -f src -I                  # print the paths, without the prompt
 bfind +docs -t foo               # with the options of the preset docs of the config typed first
 bfind -e ts -s ts                # save '-e ts' as the preset ts, without searching
 bfind presets set docs -f docs -e md   # save those words as the preset docs
+bfind presets default -n -e ts   # every search starts from -n -e ts
 bfind presets                    # list the presets; bfind presets remove docs removes one
 bfind config edit                # edit the config file: what is indexed, ignored, and how many results are shown
 bfind config history             # where the copies of earlier configs are: bfind config restore <file> goes back to one
@@ -39,7 +40,7 @@ bfind index                      # build the index anew now, without waiting for
 
 On the command line, the globs of the path are given by `-f`. Presets of the config are typed as `+docs`, on the command line and in the prompt: `"presets": { "docs": "-f docs -e md" }`. On the command line, their options are typed before what else is given, as `-l` types what was searched last. What is typed wins over what a preset says, on the command line and in the prompt: `+docs -N` has no line numbers, though the preset has `-n`. A preset has options and their values only, as they are typed in the prompt.
 
-`defaultPreset` of the config is a line as a preset has it, which every search starts from, before all else: `"defaultPreset": "-n -e ts"`. What is typed or a preset named says otherwise wins (`-N` over `-n`; values of a list, as `-e`, add up). It is not typed in the prompt, and an empty one does nothing. Set it with `bfind config edit`; `bfind presets`, the `?` help of the prompt and `bfind --help` show it. A preset named `default` is an ordinary one, typed `+default`.
+`defaultPreset` of the config is a line as a preset has it, which every search starts from, before all else: `"defaultPreset": "-n -e ts"`. What is typed or a preset named says otherwise wins (`-N` over `-n`; values of a list, as `-e`, add up). It is not typed in the prompt, and an empty one does nothing. `bfind presets default <words...>` sets it, `--clear` empties it, and without either it prints it; `bfind presets`, the `?` help of the prompt and `bfind --help` show it. A preset named `default` is an ordinary one, typed `+default`.
 
 `-I, --no-interactive` prints the paths, a line each, without the prompt. A preset has it too, as `bfind -s lines --no-interactive`, and `-i, --interactive` takes it back: of the two, the later one wins, `defaultPreset` first, then the presets named, then what is typed. In the prompt the two change nothing, but are saved with the search.
 
@@ -48,6 +49,8 @@ Paths below the current working directory are relative to it, any other one is a
 `-n, --line-numbers` puts the place of a match after each path, as `path:line:column`: of the first match in the file of the first `-t` term that is not negated. Both count from 1, the column as VS Code takes it (a tab is one, an emoji two). `-N, --no-line-numbers` takes it back. The paths shown, printed and copied have it, and `openInEditor` opens VS Code there; else a file is opened by its path alone. Without `-t` it does nothing, so a preset may have it.
 
 `-s, --save-preset <name>` saves the command line as a preset, without searching: `bfind -e ts -s ts` saves the preset `ts`. With presets named, as `bfind +docs -t foo -s x`, what they say is saved in their place.
+
+An `-R`, `--relative` or `--no-relative` of an older search is left out of the history.
 
 `bfind presets set <name> <words...>` saves the words as your shell reads them, so what works in the terminal works as a preset, with no JSON to write by hand. In the prompt, the action `savePreset` asks a name and saves the search that was run.
 

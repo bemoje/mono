@@ -96,6 +96,11 @@ describe(createPathSearch.name, () => {
       expect(search({ filepath: [`${ROOT}/*.md`] })).toEqual([])
     })
 
+    it('should find a plain absolute glob at the start of the path, also one of the cwd', () => {
+      expect(search({ filepath: [`${ROOT}/docs`] })).toEqual(['docs/README.md', 'docs/guide.md'])
+      expect(search({ filepath: [ROOT, `!${ROOT}/src`, '!docs'] })).toEqual(['.env', 'Makefile', 'data/photo.JPG'])
+    })
+
     it('should match names that start with a dot, and take backslashes for slashes', () => {
       expect(search({ filepath: ['.*'] })).toEqual(['.env'])
       expect(search({ filepath: ['src\\*.ts'] })).toEqual(['src/App.test.ts', 'src/app.ts', 'src/index.ts'])

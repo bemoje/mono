@@ -149,16 +149,16 @@ function globMatchersOf(
 }
 
 // A plain glob is found anywhere below the directory searched. One with
-// wildcards must match that part to its end, at any depth, or all of the path
-// when it is absolute
+// wildcards must match that part to its end, at any depth. An absolute one is of
+// all of the path: a plain one is its start
 function matcherOfGlob({ pattern, isPlain }: PathGlob, caseInsensitive: boolean): GlobMatcher {
+  const isAbsolute = upath.isAbsolute(pattern)
   if (isPlain) {
     const word = caseInsensitive ? pattern.toLowerCase() : pattern
-    return (_, casedBelow) => {
-      return casedBelow.includes(word)
+    return (casedPath, casedBelow) => {
+      return casedBelow.includes(word) || (isAbsolute && casedPath.startsWith(word))
     }
   }
-  const isAbsolute = upath.isAbsolute(pattern)
   const regex = picomatch.makeRe(isAbsolute ? pattern : `**/${pattern}`, { dot: true, nocase: caseInsensitive })
   return (casedPath, casedBelow) => {
     return regex.test(isAbsolute ? casedPath : casedBelow)

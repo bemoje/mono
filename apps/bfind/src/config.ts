@@ -112,7 +112,7 @@ const ConfigSchema = Type.Object(
     }),
     defaultPreset: Type.String({
       description:
-        'Options and their values, as a preset has them, that every search starts from: what is typed and the presets named win over them, and values of a list add up. Empty: nothing.',
+        'Options and their values, as a preset has them, that every search starts from: what is typed and the presets named win over them, and values of a list add up. Empty: nothing. bfind presets default <words...> sets it.',
       default: '',
     }),
     maxResults: Type.Integer({

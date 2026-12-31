@@ -71,6 +71,14 @@ describe('bfind without a command', () => {
     expect(cli.renderHelp({ noColor: true })).toContain('-A, --[no-]absolute')
   })
 
+  it('should take the words of presets default as they are, also those that start with a dash', () => {
+    const read = cli.parseArgv(['presets', 'default', '-n', '--text=-x', '--no-absolute'])
+    expect(read.name).toBe('default')
+    expect(read.errors).toBeUndefined()
+    expect(read.args).toEqual([['-n', '--text=-x', '--no-absolute']])
+    expect(cli.parseArgv(['p', 'd', '--clear']).opts).toMatchObject({ clear: true })
+  })
+
   it('should leave a command line that names a subcommand to it', () => {
     const commandOf = (...words: string[]) => {
       return cli.parseArgv(words).name
@@ -128,7 +136,9 @@ describe('bfind search', () => {
     const [, typed, { help, parse }] = interactiveSearch.mock.calls[0]
     expect(typed).toBe('')
     expect(parse([])).toEqual({ lineNumbers: true })
-    expect(colors.stripColor(help(77))).toContain('\n  defaultPreset                In every search: -n\n')
+    expect(colors.stripColor(help(77))).toContain(
+      '\n  defaultPreset                In every search: -n (bfind presets default)\n'
+    )
   })
 
   it('should show the description of the presets when there are none', async () => {

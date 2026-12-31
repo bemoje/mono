@@ -5,6 +5,7 @@ import { addSearchOptions } from './actions/search/addSearchOptions'
 import { buildIndex } from './actions/buildIndex/buildIndex'
 import { configCommand } from '@bemoje/cli-config/configCommand'
 import { configFile } from './config'
+import { defaultPreset } from './actions/presets/defaultPreset'
 import pkg from '../package.json' with { type: 'json' }
 import { printConfigPaths } from './actions/config/printConfigPaths'
 import { printPresets } from './actions/presets/printPresets'
@@ -63,7 +64,7 @@ export const cli = new Command('bfind')
           '',
           'Presets of the config are typed as +<name>, in the prompt too. Their options',
           'go before the others, as -l types what was searched last. defaultPreset of the',
-          'config is part of every search, before all else.',
+          'config is part of every search, before all else: bfind presets default.',
           ...(defaultPreset ? [`It is now: ${defaultPreset}`] : []),
           '-a: what enter does without asking, in place of defaultActions of the config.',
           '-I, --no-interactive: a path a line, for a pipe. Exit code 1 when none is',
@@ -109,7 +110,7 @@ export const cli = new Command('bfind')
   .addCommand('p | presets', (cmd) => {
     return (
       cmd
-        .setSummary('The presets of a search: list them, or set or remove one.')
+        .setSummary('The presets of a search: list, set or remove them, and the defaultPreset.')
         // A command with subcommands has no action: without one, this lists
         .use((ctx, next) => {
           return ctx.name === 'presets' ? printPresets() : next()
@@ -137,6 +138,23 @@ export const cli = new Command('bfind')
             .setAction((name) => {
               removePreset(name)
             })
+        })
+        .addCommand('d | default', (sub) => {
+          return (
+            sub
+              .setSummary('Set, clear or print the defaultPreset, which every search starts from.')
+              .addArgument('[words...]', {
+                description: 'Options of a search and their values. Without any, it is printed.',
+              })
+              .addOption('--clear', { description: 'Empty it.' })
+              // The words are options of another command
+              .setUnknownOptionsAsArguments()
+              .setFirstArgumentEndsOptions()
+              .setAction((words, opts) => {
+                defaultPreset(words, opts)
+              })
+              .addExample('-n -e ts', 'Every search: ts files, with line numbers.')
+          )
         })
     )
   })

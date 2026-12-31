@@ -18,7 +18,9 @@ type HelpLayout = {
 export function formatOptionsHelp(cmd: ICommand, options: Option[], { width, defaultPreset }: HelpLayout): string {
   const help = new Help(cmd)
   help.helpWidth = width
-  const byDefault = defaultPreset ? [['defaultPreset', `In every search: ${defaultPreset}`]] : []
+  const byDefault = defaultPreset
+    ? [['defaultPreset', `In every search: ${defaultPreset} (bfind presets default)`]]
+    : []
   const items = [
     ...cmd.arguments.map((argument) => {
       return [help.argumentTerm(argument), argumentText(help, argument)]

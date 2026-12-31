@@ -232,7 +232,7 @@ cmd.parseArgv(['--no-color'])
 // opts.color: false
 ```
 
-With `negate: true`, the help shows `--[no-]<name>`, and a lowercase short flag gets an uppercase one that turns the flag off; an uppercase or no short flag gets `--no-<name>` alone. Another option cannot have that letter: adding one throws. A later word wins:
+With `negate: true`, the help shows `--[no-]<name>`, and a lowercase short flag gets an uppercase one that turns the flag off; an uppercase or no short flag gets `--no-<name>` alone. Another option cannot have that letter: adding one throws, and a built-in one (`-V` of `--version`) gives it up. A later word wins:
 
 ```ts
 const cmd = new Command('build').addOption('-i, --interactive', { negate: true })

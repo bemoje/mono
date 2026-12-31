@@ -3,6 +3,7 @@ import type { Option } from '@bemoje/cli/Option'
 import type { SearchOptions } from './SearchOptions'
 import { parseSearchInput } from './prompt/parseSearchInput'
 import { positionalsOf } from './prompt/splitAtOptions'
+import { REMOVED_OPTIONS } from './removedOptions'
 import { readOptionWord } from './prompt/splitAtOptions'
 import { splitWords } from '../../util/splitWords'
 import { toError } from '@bemoje/fn/toError'
@@ -12,15 +13,6 @@ import { toError } from '@bemoje/fn/toError'
  * without an option is a glob of the path.
  */
 export const PRESET_MARK = '+'
-
-// What a preset may still have of an option that there is no longer, and why it
-// is to be removed
-const RELATIVE_IS_DEFAULT = 'paths are relative to the current working directory, which is searched, by default.'
-const REMOVED_WORDS = new Map([
-  ['-R', RELATIVE_IS_DEFAULT],
-  ['--relative', RELATIVE_IS_DEFAULT],
-  ['--no-relative', '-A shows full paths, and -c searches another directory.'],
-])
 
 // Written as an option, alone or with a value: -x, --long, --long=value
 const OPTION_LIKE = /^(?:-[a-z]|--[a-z][\w-]*)(?:=.*)?$/i
@@ -166,7 +158,7 @@ function wordsOfLine(preset: string, line: string): string[] {
 
 // What to do about a word of a preset that is no option of a search
 function hintFor(stray: string): string {
-  const removed = REMOVED_WORDS.get(stray)
+  const removed = REMOVED_OPTIONS.get(stray)
   if (removed) {
     return ` Remove it (bfind config edit): ${removed}`
   }

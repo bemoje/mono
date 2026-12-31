@@ -29,6 +29,21 @@ describe(readSearchHistory.name, () => {
   })
 })
 
+describe('an option that there is no longer', () => {
+  it('should be left out of what was searched, and the rest stay as typed', () => {
+    fs.writeFileSync(
+      SEARCH_HISTORY_FILEPATH,
+      `src -R\n--relative -t 'a  -R b'\n-f x --no-relative\n-r  Relative\n`
+    )
+    expect(readSearchHistory()).toEqual(['src', `-t 'a  -R b'`, '-f x', '-r  Relative'])
+  })
+
+  it('should leave a search of nothing where it was the whole search, which is the last one', () => {
+    fs.writeFileSync(SEARCH_HISTORY_FILEPATH, 'src\n-R\n')
+    expect(readSearchHistory()).toEqual(['src', ''])
+  })
+})
+
 describe(saveToSearchHistory.name, () => {
   it('should save what was searched without the whitespace around it', () => {
     saveToSearchHistory('  src  index ')

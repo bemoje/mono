@@ -79,7 +79,7 @@ describe(formatOptionsHelp.name, () => {
     const help = formatOptionsHelp(command, [], { width: 200, defaultPreset: '-n -e ts' })
     expect(colors.stripColor(help).split('\n')).toEqual([
       '  [presets...]   +ts',
-      '  defaultPreset  In every search: -n -e ts',
+      '  defaultPreset  In every search: -n -e ts (bfind presets default)',
     ])
     expect(formatOptionsHelp(command, [], { width: 200, defaultPreset: '' })).not.toContain('defaultPreset')
   })
