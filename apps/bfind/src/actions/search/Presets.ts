@@ -34,7 +34,7 @@ export class Presets {
   private readonly options: readonly Option[]
   private readonly defaultText: string
 
-  constructor(textByName: Readonly<Record<string, string>>, options: readonly Option[], defaultText = '') {
+  constructor(textByName: Readonly<Record<string, string>>, options: readonly Option[], defaultText: string = '') {
     this.textByName = textByName
     this.options = options
     this.defaultText = defaultText

@@ -195,7 +195,7 @@ function isOfTheConfig(error: Error): boolean {
 }
 
 // As a search takes them, as +docs
-function presetChoicesOf(presets: Config['presets']): string[] | undefined {
+function presetChoicesOf(presets: Readonly<Config['presets']>): string[] | undefined {
   const names = Object.keys(presets)
   return names.length
     ? names.map((name) => {
