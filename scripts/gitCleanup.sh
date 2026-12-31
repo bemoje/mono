@@ -1,4 +1,5 @@
-# Tidies the git state of this repository in eight steps. Without --apply it only prints what it would do and changes nothing.
+# Tidies the git state of this repository in eight steps. Without --apply it only prints what it
+# would do and changes nothing.
 #
 # Examples:
 # bash scripts/gitCleanup.sh                 # dry run
@@ -6,16 +7,22 @@
 # bash scripts/gitCleanup.sh --apply --now   # and drop unreachable objects now
 #
 # Steps:
-# 1. Busy check	Refuses to start while git is busy anywhere in the repository (an index.lock, a rebase, merge, cherry-pick, revert or bisect, in the main checkout or any worktree).
-# 2. Fetch	git fetch --prune: removes tracking refs of branches the remote no longer has.
-# 3. Worktrees	git worktree prune: removes records of worktrees whose directory is gone. It skips this if such a record still holds staged changes or a commit no ref has.
-# 4. Local branches	Deletes branches fully merged into dev, with git branch -d. Never main, dev, the checked-out branch or a worktree's branch.
-# 5. Remote branches	Deletes branches on GitHub that are fully merged into origin/dev or origin/main. Never main or dev, never the head or base of an open pull request, never Dependabot's (it counts those and prints the command to close them). If gh is missing or fails, it deletes none.
-# 6. Ignored files	Lists tracked files that an ignore rule covers, with the command to stop tracking one. It changes nothing here.
-# 7. gc	git gc, dropping unreachable objects older than two weeks; --now drops them at once. The reflog is never expired.
-# 8. Index	Refreshes the index (git update-index --refresh); nothing staged is lost.
-
-
+# 1. Busy check: refuses to start while git is busy anywhere in the repository (an index.lock, a
+#    rebase, merge, cherry-pick, revert or bisect, in the main checkout or any worktree).
+# 2. Fetch: git fetch --prune removes tracking refs of branches the remote no longer has.
+# 3. Worktrees: git worktree prune removes records of worktrees whose directory is gone. It skips
+#    this if such a record still holds staged changes or a commit no ref has.
+# 4. Local branches: deletes branches fully merged into dev, with git branch -d. Never main, dev,
+#    the checked-out branch or a worktree's branch.
+# 5. Remote branches: deletes branches on GitHub that are fully merged into origin/dev or
+#    origin/main. Never main or dev, never the head or base of an open pull request, never
+#    Dependabot's (it counts those and prints the command to close them). If gh is missing or
+#    fails, it deletes none.
+# 6. Ignored files: lists tracked files that an ignore rule covers, with the command to stop
+#    tracking one. It changes nothing here.
+# 7. gc: git gc, dropping unreachable objects older than two weeks; --now drops them at once. The
+#    reflog is never expired.
+# 8. Index: refreshes the index (git update-index --refresh); nothing staged is lost.
 
 set -euo pipefail
 
