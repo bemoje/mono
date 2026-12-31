@@ -464,6 +464,15 @@ describe(startSearch.name, () => {
       expect(saved()).toMatchObject({ a: '-R', b: '-c', c: '-R', d: '-R', e: '-R -f ts', f: '-R -f ts' })
     })
 
+    it('should leave out what is about the run, with and without a preset named', async () => {
+      await search('-D', '-R', '-s', 'a')
+      await search('--debug', '--no-last', '-R', '-s', 'b')
+      await search('-DRs', 'c')
+      await search('-DR', '--no-help', '-sd')
+      await search('+docs', '-D', '--no-last', '-s', 'e')
+      expect(saved()).toMatchObject({ a: '-R', b: '-R', c: '-R', d: '-R', e: '-f docs' })
+    })
+
     it('should keep the value of an option that has an s in it', async () => {
       await search('-fsrc', '-ts', '-s', 'x')
       expect(saved().x).toBe('-f src -t s')

@@ -16,6 +16,7 @@ import { parseSearchInput } from './prompt/parseSearchInput'
 import { presetWordsOf } from '../presets/presetWordsOf'
 import { printSearch } from './printSearch'
 import { readSearchHistory } from './prompt/searchHistory'
+import { searchWordsOf } from '../presets/searchWordsOf'
 import { setPreset } from '../presets/setPreset'
 import { splitWords } from '../../util/splitWords'
 import { toError } from '@bemoje/fn/toError'
@@ -105,39 +106,8 @@ function saveAsPreset(name: string, ctx: SearchRunContext): void {
   const [typedPresets = []] = ctx.args
   const words = typedPresets.length
     ? presetWordsOf(commandLineWords(typedPresets, ctx.opts, readingOf(ctx.cmd, configFile.load().presets)))
-    : withoutSavePreset(ctx.argv, getCommandOptions(ctx.cmd))
+    : searchWordsOf(ctx.argv, getCommandOptions(ctx.cmd), promptOptionsOf(ctx.cmd))
   setPreset(name, words)
-}
-
-// Without the option that saves and its name, however written: the flags
-// before it in one word, as -R of -Rs, stay
-function withoutSavePreset(argv: readonly string[], options: readonly Option[]): string[] {
-  const pattern = savePresetPattern(options)
-  return argv.flatMap((word, i) => {
-    const isName = pattern.exec(argv[i - 1] ?? '')?.groups?.rest === ''
-    const saving = pattern.exec(word)?.groups
-    if (isName) {
-      return []
-    }
-    if (!saving) {
-      return [word]
-    }
-    return saving.flags ? [`-${saving.flags}`] : []
-  })
-}
-
-// A word that has the option, and what follows it in the word
-function savePresetPattern(options: readonly Option[]): RegExp {
-  // only a flag without a value can be before another in one word
-  const flags = options
-    .filter((option) => {
-      return option.type === 'boolean'
-    })
-    .map((option) => {
-      return option.short ?? ''
-    })
-    .join('')
-  return new RegExp(`^(?:--save-?[pP]reset(?=$|=)|-(?<flags>[${flags}]*)s)(?<rest>.*)$`, 's')
 }
 
 function readingOf(cmd: ICommand, textByName: Readonly<Record<string, string>>): PromptReading {
