@@ -32,6 +32,9 @@ ruleTester.run('no-data-interface', noDataInterface, {
       name: 'implemented by a class of the file',
       code: `interface A { name: string }\nclass B implements A { name = '' }`,
     },
+    { name: 'merged with a class', code: `import type { B } from 'b'\ninterface A extends B {}\nclass A {}` },
+    { name: 'added to the global scope', code: `declare global { interface Window { name: string } }` },
+    { name: 'added to another module', code: `declare module 'b' { interface B { name: string } }` },
     { name: 'a type', code: `type A = { name: string }` },
   ],
 
@@ -81,15 +84,15 @@ ruleTester.run('no-data-interface', noDataInterface, {
       output: null,
     },
     {
-      name: 'merged with a class: not fixed',
-      code: `interface A { a: string }\nclass A {}`,
+      name: 'one that names itself by `this`: not fixed',
+      code: `interface A { next: this }`,
       errors: [data('A')],
       output: null,
     },
     {
-      name: 'in a declare block: not fixed',
-      code: `declare global { interface Window { name: string } }`,
-      errors: [data('Window')],
+      name: 'one with code after it on its line: not fixed',
+      code: `interface A { a: string } const a = 1`,
+      errors: [data('A')],
       output: null,
     },
     {

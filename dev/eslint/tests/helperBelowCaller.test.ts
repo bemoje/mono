@@ -7,7 +7,7 @@ RuleTester.it = vitest.it
 RuleTester.itOnly = vitest.it.only
 RuleTester.describe = vitest.describe
 
-const ruleTester = new RuleTester()
+const ruleTester = new RuleTester({ linterOptions: { reportUnusedDisableDirectives: false } })
 
 const above = (name: string, caller: string) => {
   return { messageId: 'above-caller', data: { name, caller } } as const
@@ -35,6 +35,10 @@ ruleTester.run('helper-below-caller', helperBelowCaller, {
       code: `function make() {}\nconst TABLE = make()\nfunction main() { make() }`,
     },
     { name: 'used by a statement of the file', code: `function help() {}\ndescribe('a', () => { help() })` },
+    {
+      name: 'a constant made by it, that calls it later too',
+      code: `function make() {}\nconst store = create(make(), () => { make() })`,
+    },
     { name: 'used by nothing', code: `function help() {}\nexport function main() {}` },
     { name: 'only calls itself', code: `function help() { help() }\nexport function main() {}` },
     { name: 'helpers that only call each other', code: `function a() { b() }\nfunction b() { a() }` },
@@ -59,6 +63,29 @@ ruleTester.run('helper-below-caller', helperBelowCaller, {
       code: lines(`function help() {}`, `class A { run() { help() } }`, `const b = () => help()`),
       errors: [above('help', 'A')],
       output: lines(`class A { run() { help() } }`, ``, `function help() {}`, `const b = () => help()`),
+    },
+    {
+      name: 'above a constant that calls it in a function inside it, as a table of handlers',
+      code: lines(`function help() {}`, `const TABLE = { get: () => help() } as const`, `run(TABLE)`),
+      errors: [above('help', 'TABLE')],
+      output: lines(`const TABLE = { get: () => help() } as const`, ``, `function help() {}`, `run(TABLE)`),
+    },
+    {
+      name: 'above an exported constant that calls it in a function inside it, as a store',
+      code: lines(
+        `function help() {}`,
+        `const LIMIT = 1`,
+        `export const store = create({ run() { help(LIMIT) } })`,
+        `store.run()`
+      ),
+      errors: [above('help', 'store')],
+      output: lines(
+        `const LIMIT = 1`,
+        `export const store = create({ run() { help(LIMIT) } })`,
+        ``,
+        `function help() {}`,
+        `store.run()`
+      ),
     },
     {
       name: 'after its first caller, in the order that one calls them',
@@ -121,6 +148,30 @@ ruleTester.run('helper-below-caller', helperBelowCaller, {
         `// What it does`,
         `// and why`,
         `function help() {} // and after`
+      ),
+    },
+    ...[
+      '#!/usr/bin/env node',
+      '/// <reference types="node" />',
+      '// @ts-nocheck',
+      '/* eslint-disable no-var */',
+    ].map((top) => {
+      return {
+        name: `what holds for the file stays at its top: ${top}`,
+        code: lines(top, `function help() {}`, `export function main() { help() }`),
+        errors: [above('help', 'main')],
+        output: lines(top, `export function main() { help() }`, ``, `function help() {}`),
+      }
+    }),
+    {
+      name: 'a directive for the line below moves with it',
+      code: lines(`// eslint-disable-next-line no-var`, `function help() {}`, `export function main() { help() }`),
+      errors: [above('help', 'main')],
+      output: lines(
+        `export function main() { help() }`,
+        ``,
+        `// eslint-disable-next-line no-var`,
+        `function help() {}`
       ),
     },
     {

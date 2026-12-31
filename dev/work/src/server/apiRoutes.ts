@@ -97,15 +97,6 @@ const BAD_REQUEST = 400
 const NOT_FOUND = 404
 const CONFLICT = 409
 
-// A field of a body that has to be a text. Throws when it is none
-function requiredText(body: Fields, field: string): string {
-  const value = body[field]
-  if (typeof value !== 'string' || !value.trim()) {
-    throw new Error(`${field} is missing`)
-  }
-  return value
-}
-
 // The owner answers a question on the site: by its name (`'Q12'`), and the
 // answer in their words
 function answerQuestion(body: Fields, context: ApiContext): unknown {
@@ -120,6 +111,15 @@ function answerQuestion(body: Fields, context: ApiContext): unknown {
       },
     }
   )
+}
+
+// A field of a body that has to be a text. Throws when it is none
+function requiredText(body: Fields, field: string): string {
+  const value = body[field]
+  if (typeof value !== 'string' || !value.trim()) {
+    throw new Error(`${field} is missing`)
+  }
+  return value
 }
 
 // The question of that name, open. Throws when none has its number, or it is
@@ -485,18 +485,18 @@ function describeSituation(body: Fields, context: ApiContext): Promise<SavedBook
 // A write under this path is of no work: it writes no status
 const REPORTS_PATH = '/api/reports/'
 
-function reportDeskIn(context: ApiContext): ReportDesk {
-  if (!context.reports) {
-    throw new Error('this server makes no reports')
-  }
-  return context.reports
-}
-
 function lookAtReports(body: Fields, context: ApiContext): unknown {
   const desk = reportDeskIn(context)
   const shown = body.shown === undefined ? {} : { shown: requiredText(body, 'shown') }
   desk.look({ isOpened: body.opened === true, ...shown, now: context.now })
   return { reports: desk.list() }
+}
+
+function reportDeskIn(context: ApiContext): ReportDesk {
+  if (!context.reports) {
+    throw new Error('this server makes no reports')
+  }
+  return context.reports
 }
 
 function makeReports(body: Fields, context: ApiContext): unknown {
@@ -517,22 +517,6 @@ function namesToMake(body: Fields): string[] {
     throw new Error('names is not a list of report names')
   }
   return names
-}
-
-// How the pages are asked for
-function pageHow(context: ApiContext) {
-  const { run, readGit, memory, now, isAlive, pullRequests } = context
-  const given = { ...(isAlive ? { isAlive } : {}), ...(pullRequests ? { pullRequests } : {}) }
-  return { run, readGit, memory, now, ...given }
-}
-
-// The number of a run of a gate. Throws when the query gives none
-function requiredRun(query: Fields): number {
-  const run = Number(requiredText(query, 'run'))
-  if (!Number.isSafeInteger(run)) {
-    throw new TypeError('run is not the number of a run of a gate')
-  }
-  return run
 }
 
 const ROUTES: Readonly<Record<string, Route>> = {
@@ -586,6 +570,22 @@ const ROUTES: Readonly<Record<string, Route>> = {
   'POST /api/laws/change': changeLaw,
   'POST /api/laws/repeal': repealLaw,
   'POST /api/laws/situation': describeSituation,
+}
+
+// How the pages are asked for
+function pageHow(context: ApiContext) {
+  const { run, readGit, memory, now, isAlive, pullRequests } = context
+  const given = { ...(isAlive ? { isAlive } : {}), ...(pullRequests ? { pullRequests } : {}) }
+  return { run, readGit, memory, now, ...given }
+}
+
+// The number of a run of a gate. Throws when the query gives none
+function requiredRun(query: Fields): number {
+  const run = Number(requiredText(query, 'run'))
+  if (!Number.isSafeInteger(run)) {
+    throw new TypeError('run is not the number of a run of a gate')
+  }
+  return run
 }
 
 /**

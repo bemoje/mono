@@ -91,7 +91,7 @@ ESLint lints a file that had a message every run, and one that came out with no 
 
 - the file, a file it imports however deep (imports of types too), or the package.json of their workspace;
 - a file of the same name;
-- a global input (the lint config and what it imports, a tsconfig, the lockfile, a global declaration): then every file.
+- a global input (the lint config and what it imports, the root package.json, a tsconfig, the lockfile, a global declaration): then every file.
 
 `git push` also backs up two repos of their own, which mono ignores: the source of the [playground](/dev/playground) (`play`) and [`.work/`](/dev/work#state) (`work`). The `pre-push` hook of [`.githooks/`](/.githooks), which `yarn install` turns on, commits and pushes them. It never stops the push.
 

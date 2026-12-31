@@ -119,12 +119,6 @@ const isAwaitingServerHits = computed(() => {
   return isServerAsked.value && serverHits.value?.query !== trimmedQuery.value && !searchProblem.value
 })
 
-function itemsOfKind(kind: PaletteKind): PaletteItem[] {
-  return [...localItemsRanked.value, ...serverItemsNow.value].filter((one) => {
-    return one.kind === kind
-  })
-}
-
 const goItems = computed((): PaletteItem[] => {
   if (paletteNarrowing.value) {
     return itemsOfKind(paletteNarrowing.value).slice(0, NARROWED_ITEMS_MAX)
@@ -135,6 +129,12 @@ const goItems = computed((): PaletteItem[] => {
     ...itemsOfKind('file').slice(0, FILES_MAX),
   ]
 })
+
+function itemsOfKind(kind: PaletteKind): PaletteItem[] {
+  return [...localItemsRanked.value, ...serverItemsNow.value].filter((one) => {
+    return one.kind === kind
+  })
+}
 
 const doItemsNow = computed((): PaletteItem[] => {
   if (paletteNarrowing.value) {

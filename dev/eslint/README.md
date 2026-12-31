@@ -127,9 +127,9 @@ function sum(values: number[]) {}
 ```
 
 - A helper is a function declaration at the top of the file that is not exported. A `const` that holds a function is not looked at: moving one can break the file as it loads.
-- It is reported when it stands above every function and class of the file that uses it, a `const` that holds one included. One caller above it is enough. A use as a type (`typeof helper`) is none.
-- A helper that a statement of the file itself uses, also from a function inside it, is left alone: a constant made by it, `export default`, `export { helper }`, or a call such as a test suite. So is one that nothing uses.
-- The fix writes the file in its new order at once: a helper after its first caller, in the order the callers use them, with the comment right above it and its overloads. A file with a comment that belongs to no statement among those that move, and a helper that would have to cross from one script of a `.vue` file to the other, are reported and not fixed.
+- It is reported when it stands above every function and class of the file that uses it. A `const` that holds one counts, and so does a function inside a `const`, as those of a store (`const useStore = defineStore(() => { ... })`) or of a table of handlers. One caller above it is enough. A use as a type (`typeof helper`) is none.
+- A helper that any other statement of the file uses is left alone: a constant made by a call of it (`const TABLE = make()`), `export default`, `export { helper }`, or a call with a function in it, as a test suite. So is one that nothing uses.
+- The fix writes the file in its new order at once: a helper after its first caller, in the order the callers use them, with the comment right above it and its overloads; a `#!` line and a directive for the file stay where they are. A file with a comment that belongs to no statement among those that move, and a helper that would have to cross from one script of a `.vue` file to the other, are reported and not fixed.
 
 ### max-comment-line-length
 
@@ -265,9 +265,10 @@ interface Store {
 }
 ```
 
-- An interface that a class of the same file implements is left alone. The rule reads only the file it lints, so where a class elsewhere implements one that has no method, say so in an `eslint-disable` comment.
+- An interface that a class of the same file implements, or that is merged with a class, is left alone. The rule reads only the file it lints, so where a class elsewhere implements one that has no method, say so in an `eslint-disable` comment.
+- One in `declare global` or `declare module` is left alone: it adds to a declaration from elsewhere, which no `type` can.
 - A property typed by the name of a function type is not seen as one.
-- One that extends another, is declared twice, is in a `declare` block or a namespace, or is a default export is reported and not fixed. `interface A extends B` is `type A = B & { ... }`.
+- One that extends another, is declared twice, is in a namespace, names `this`, or is a default export is reported and not fixed. `interface A extends B` is `type A = B & { ... }`.
 
 ### no-index-imports
 
@@ -314,6 +315,7 @@ print(paths, { json: true })
 
 - Where the boolean picks between two bodies, make two functions instead.
 - The only parameter of a function passes, as `setVisible(true)` reads, and so does a value that may be a boolean or something else (`string | boolean`).
+- A callback whose type comes from where it is given needs no type on its parameters, and passes without one.
 - A method marked `override` passes: the class above decides its parameters. A function type, an overload and a `declare`, which have no body, are not looked at.
 
 ### no-self-imports

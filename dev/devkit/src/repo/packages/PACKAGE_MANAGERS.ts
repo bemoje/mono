@@ -4,10 +4,6 @@ import type { PackageManagerName } from './PackageManagerName'
 import type { ProgramCall } from './ProgramCall'
 import { parseYarnLockfilePeers } from './parseYarnLockfilePeers'
 
-function callOf(name: PackageManagerName, args: readonly string[]): ProgramCall {
-  return { packageManager: name, args: [...args], typed: [name, ...args].join(' ') }
-}
-
 // npm sets its age gate in days
 const MINUTES_OF_A_DAY = 1440
 
@@ -56,6 +52,10 @@ const yarn: PackageManager = {
     return callOf('yarn', ['constraints', ...(fix ? ['--fix'] : [])])
   },
   lockedPeers: parseYarnLockfilePeers,
+}
+
+function callOf(name: PackageManagerName, args: readonly string[]): ProgramCall {
+  return { packageManager: name, args: [...args], typed: [name, ...args].join(' ') }
 }
 
 const pnpm: PackageManager = {

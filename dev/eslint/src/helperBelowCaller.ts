@@ -10,20 +10,29 @@ type Unit = { statements: TSESTree.ProgramStatement[]; index: number }
 // does so first
 type Helper = { unit: Unit; id: TSESTree.Identifier; uses: Map<Unit, number> }
 
+// One place where a helper is used, and the unit it is in
+type Use = { identifier: TSESTree.Node; unit: Unit }
+
 type SourceCode = Readonly<TSESLint.SourceCode>
 
-const FUNCTIONS_AND_CLASSES = new Set<AST_NODE_TYPES | undefined>([
+const FUNCTIONS: readonly (AST_NODE_TYPES | undefined)[] = [
   AST_NODE_TYPES.FunctionDeclaration,
   AST_NODE_TYPES.FunctionExpression,
   AST_NODE_TYPES.ArrowFunctionExpression,
+]
+const FUNCTIONS_AND_CLASSES = new Set<AST_NODE_TYPES | undefined>([
+  ...FUNCTIONS,
   AST_NODE_TYPES.ClassDeclaration,
   AST_NODE_TYPES.ClassExpression,
 ])
 
+const DIRECTIVE_OF_FILE =
+  /^[\s*/]*(?:@(?:ts-(?:no)?check|vitest-\w+)|eslint(?:-(?:en|dis)able)?(?![-\w])|<reference)/
+
 /**
  * Require a helper of a file, a function declaration that is not exported, to stand below a function or a class that
- * uses it, so the file reads from the top down. A helper that a statement of the file itself uses, as a constant made by
- * it, is left alone. The fix writes the file in its new order: a helper after its first caller, with the comment right
+ * uses it, so the file reads from the top down. A function inside a constant is such a one, as a store or a table holds
+ * its functions. A helper that the file itself uses as it loads, as a constant made by it, is left alone. The fix writes the file in its new order: a helper after its first caller, with the comment right
  * above it and its overloads.
  */
 export const helperBelowCaller = createRule<[], 'above-caller'>({
@@ -109,26 +118,34 @@ function helpersOf(sourceCode: SourceCode, units: readonly Unit[]): Helper[] {
     if (declaration.type !== AST_NODE_TYPES.FunctionDeclaration || !declaration.id) {
       return []
     }
-    const uses = usesOf(sourceCode, declaration, units, unit)
-    return [...uses.keys()].every(isFunctionOrClass) ? [{ unit, id: declaration.id, uses }] : []
+    const users = usersOf(sourceCode, declaration, units, unit)
+    return users.every(isCaller) ? [{ unit, id: declaration.id, uses: firstUseByUnit(users) }] : []
   })
   return reachedFromTheRest(units, helpers)
 }
 
-// Where each other unit first uses the function, as a value and not as a type
-function usesOf(
+// Every place where another unit uses the function, as a value and not as a type
+function usersOf(
   sourceCode: SourceCode,
   declaration: TSESTree.FunctionDeclaration,
   units: readonly Unit[],
   own: Unit
-): Map<Unit, number> {
+): Use[] {
+  return sourceCode
+    .getDeclaredVariables(declaration)[0]!
+    .references.map(({ identifier }) => {
+      return { identifier, unit: unitAt(units, identifier.range[0]) }
+    })
+    .filter(({ identifier, unit }) => {
+      return unit !== own && identifier.parent.type !== AST_NODE_TYPES.TSTypeQuery
+    })
+}
+
+function firstUseByUnit(users: readonly Use[]): Map<Unit, number> {
   const uses = new Map<Unit, number>()
-  for (const { identifier } of sourceCode.getDeclaredVariables(declaration)[0]!.references) {
+  for (const { identifier, unit } of users) {
     const [at] = identifier.range
-    const user = unitAt(units, at)
-    if (user !== own && identifier.parent.type !== AST_NODE_TYPES.TSTypeQuery) {
-      uses.set(user, Math.min(uses.get(user) ?? at, at))
-    }
+    uses.set(unit, Math.min(uses.get(unit) ?? at, at))
   }
   return uses
 }
@@ -137,6 +154,20 @@ function unitAt(units: readonly Unit[], position: number): Unit {
   return units.find(({ statements }) => {
     return position < statements.at(-1)!.range[1]
   })!
+}
+
+// Whether a use is in a function or a class, and not of the file as it loads
+function isCaller({ identifier, unit }: Use): boolean {
+  return isFunctionOrClass(unit) || (isConstant(unit) && isInFunction(identifier))
+}
+
+function isConstant({ statements }: Unit): boolean {
+  return declarationOf(statements[0]!)?.type === AST_NODE_TYPES.VariableDeclaration
+}
+
+function isInFunction(node: TSESTree.Node): boolean {
+  const { parent } = node
+  return parent ? FUNCTIONS.includes(parent.type) || isInFunction(parent) : false
 }
 
 function isFunctionOrClass({ statements }: Unit): boolean {
@@ -269,7 +300,8 @@ function rangeWithComments(sourceCode: SourceCode, { statements }: Unit): TSESTr
   let [start] = first.range
   let line = first.loc.start.line
   for (const comment of sourceCode.getCommentsBefore(first).toReversed()) {
-    if (comment.loc.end.line < line - 1 || comment.loc.start.line === before?.loc.end.line) {
+    const isApart = comment.loc.end.line < line - 1 || comment.loc.start.line === before?.loc.end.line
+    if (isApart || isOfFile(sourceCode, comment)) {
       break
     }
     start = comment.range[0]
@@ -279,6 +311,12 @@ function rangeWithComments(sourceCode: SourceCode, { statements }: Unit): TSESTr
     return comment.loc.start.line === last.loc.end.line
   })
   return [start, trailing?.range[1] ?? last.range[1]]
+}
+
+// The line that names what runs the file, or a directive that holds from where
+// it stands: neither goes with the helper below it
+function isOfFile(sourceCode: SourceCode, { range, value }: TSESTree.Comment): boolean {
+  return sourceCode.text.slice(...range).startsWith('#!') || DIRECTIVE_OF_FILE.test(value)
 }
 
 function nameOf({ statements }: Unit): string {
