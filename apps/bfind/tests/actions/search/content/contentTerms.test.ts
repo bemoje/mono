@@ -1,6 +1,7 @@
 import { contentTermsOf } from '../../../../src/actions/search/content/contentTerms'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import { placedTermOf } from '../../../../src/actions/search/content/contentTerms'
 import { it } from 'vitest'
 import { regexProblem } from '../../../../src/actions/search/content/contentTerms'
 
@@ -103,6 +104,31 @@ describe(contentTermsOf.name, () => {
 
   it('should leave out a negated term without an alternative', () => {
     expect(contentTermsOf({ text: ['!', '!|', '!/|/i', '!!'] })).toEqual([])
+  })
+})
+
+describe(placedTermOf.name, () => {
+  /** The patterns of the terms that are placed. */
+  function placedOf(text: string[], lineNumbers?: boolean): string[] {
+    return contentTermsOf({ text, lineNumbers })
+      .filter(({ isPlaced }) => {
+        return isPlaced
+      })
+      .map(({ regex }) => {
+        return regex.source
+      })
+  }
+
+  it('should be, when line numbers are asked for, the first term that is not negated', () => {
+    expect(placedOf(['!foo', '|', 'bar', 'baz'], true)).toEqual(['bar'])
+    expect(placedOf(['foo', 'foo'], true)).toEqual(['foo'])
+    expect(placedTermOf(contentTermsOf({ text: ['foo'], lineNumbers: true }))?.regex.source).toBe('foo')
+  })
+
+  it('should be none without line numbers, and with no term that a file has', () => {
+    expect(placedTermOf(contentTermsOf({ text: ['foo'] }))).toBeUndefined()
+    expect(placedTermOf(contentTermsOf({ text: ['foo'], lineNumbers: false }))).toBeUndefined()
+    expect(placedTermOf(contentTermsOf({ text: ['!foo', '|'], lineNumbers: true }))).toBeUndefined()
   })
 })
 

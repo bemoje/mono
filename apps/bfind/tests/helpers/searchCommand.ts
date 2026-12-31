@@ -9,6 +9,7 @@ export const searchCommand = new Command('search')
   .addOption('-t, --text [regexes...]', { description: 'Regexes of the content.' })
   .addOption('-c, --cwd [dir]', { implicitValue: '.' })
   .addOption('-R, --relative')
+  .addOption('-n, --line-numbers')
   .addOption('-e, --ext [kinds...]')
   .addOption('-a, --action [actions...]', { choices: ['print', 'copyPaths'] })
 

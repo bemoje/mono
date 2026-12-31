@@ -4,10 +4,12 @@ import { countOf } from '../../../util/countOf'
 import { isWindows } from '@bemoje/os/isWindows'
 import { openInEditor } from './openInEditor'
 import { openWithDefaultApp } from './openWithDefaultApp'
+import { pathWithPlace } from '../content/places'
 import { savePreset } from '../../presets/savePreset'
 
-// The files selected in the prompt, and the command line that finds them
-type Selection = { fspaths: string[]; commandLine: string[] }
+// The files selected in the prompt, the command line that finds them, and the
+// `line:column` of those whose path was shown with one
+type Selection = { fspaths: string[]; commandLine: string[]; places: ReadonlyMap<string, string> }
 
 // Actions are done in this order, in whichever order they are chosen
 const RUNNERS: Readonly<Record<SearchAction, (selection: Selection) => Promise<void> | void>> = {
@@ -17,8 +19,8 @@ const RUNNERS: Readonly<Record<SearchAction, (selection: Selection) => Promise<v
   savePreset: ({ commandLine }) => {
     return savePreset(commandLine)
   },
-  openInEditor: ({ fspaths }) => {
-    return openInEditor(fspaths)
+  openInEditor: ({ fspaths, places }) => {
+    return openInEditor(fspaths, places)
   },
   openWithDefaultApp: ({ fspaths }) => {
     return openWithDefaultApp(fspaths)
@@ -27,29 +29,32 @@ const RUNNERS: Readonly<Record<SearchAction, (selection: Selection) => Promise<v
 
 /**
  * Does the actions with the files selected in the prompt of the search. `commandLine` is the words of the command
- * line of bfind that searches for what was typed.
+ * line of bfind that searches for what was typed. A path that is printed or copied has its place after it, as it
+ * was shown.
  */
-export async function runSearchActions(
-  actions: SearchAction[],
-  fspaths: string[],
-  commandLine: string[]
-): Promise<void> {
+export async function runSearchActions(actions: SearchAction[], selection: Selection): Promise<void> {
   const chosen: ReadonlySet<string> = new Set(actions)
   for (const [action, run] of Object.entries(RUNNERS)) {
     if (chosen.has(action)) {
-      await run({ fspaths, commandLine })
+      await run(selection)
     }
   }
 }
 
-function printPaths({ fspaths }: Selection): void {
-  for (const fspath of fspaths) {
-    console.log(fspath)
+function printPaths(selection: Selection): void {
+  for (const shownPath of shownPathsOf(selection)) {
+    console.log(shownPath)
   }
 }
 
-async function copyPaths({ fspaths }: Selection): Promise<void> {
-  await copyToClipboard(fspaths.join('\n'), countOf(fspaths.length, 'path'))
+async function copyPaths(selection: Selection): Promise<void> {
+  await copyToClipboard(shownPathsOf(selection).join('\n'), countOf(selection.fspaths.length, 'path'))
+}
+
+function shownPathsOf({ fspaths, places }: Selection): string[] {
+  return fspaths.map((fspath) => {
+    return pathWithPlace(fspath, places.get(fspath))
+  })
 }
 
 async function copyCommand({ commandLine }: Selection): Promise<void> {

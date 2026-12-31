@@ -17,6 +17,7 @@ describe(formatOptionsHelp.name, () => {
       '  -t, --text [regexes...]    Regexes of the content.',
       '  -c, --cwd [dir]',
       '  -R, --relative',
+      '  -n, --line-numbers',
       '  -e, --ext [kinds...]',
       '  -a, --action [actions...]  (choices: print, copyPaths)',
     ])

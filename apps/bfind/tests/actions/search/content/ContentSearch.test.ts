@@ -371,4 +371,100 @@ describe(ContentSearch.name, { timeout: 2 * DONE_LIMIT_MS }, () => {
     expect(await matchesOf(progress)).toEqual(['hook.ts'])
     expect(progress).toMatchObject({ searched: 2, tooSlow: 1, total: 2 })
   })
+
+  describe('the places of the matches', () => {
+    const placed = makeTempDir('ContentSearchPlaces', {
+      'a.ts': 'const a = 1\r\n\tfoo(\r\n  bar)\r\n',
+      'b.ts': '\u{FEFF}foo',
+      'c.ts': 'nothing',
+    })
+    const [A, B, C] = ['a.ts', 'b.ts', 'c.ts'].map((name) => {
+      return `${placed}/${name}`
+    })
+    afterAll(() => {
+      return fs.rmSync(placed, { recursive: true, force: true })
+    })
+
+    /** The terms with line numbers, as they are written after `-t`. */
+    function placedTerms(...patterns: string[]): ContentTerm[] {
+      return contentTermsOf({ text: patterns, lineNumbers: true })
+    }
+
+    /** The places of the matches of a search of the three files, once it is done. */
+    async function placesOf(search: ContentSearch, terms: ContentTerm[]): Promise<Record<string, string>> {
+      const progress = search.start([A, B, C], terms)
+      await matchesOf(progress)
+      expect(progress.places?.size).toBe(progress.matches.length)
+      return Object.fromEntries(
+        [...(progress.places ?? [])].map(([fspath, place]) => {
+          return [fspath.slice(placed.length + 1), place]
+        })
+      )
+    }
+
+    it('should be where the first match of the first term starts, not of the others', async () => {
+      expect(await placesOf(newSearch(), placedTerms('foo', 'const|foo'))).toEqual({
+        'a.ts': '2:2',
+        'b.ts': '1:1',
+      })
+    })
+
+    it('should take a byte order mark for no part of the text', async () => {
+      expect(await placesOf(newSearch(), placedTerms('^foo'))).toEqual({ 'b.ts': '1:1' })
+    })
+
+    it('should be the start of a match that spans lines', async () => {
+      expect(await placesOf(newSearch(), placedTerms('foo\\(\\s+bar'))).toEqual({ 'a.ts': '2:2' })
+    })
+
+    it('should be of the first term that is not negated, and none when every term is', async () => {
+      expect(await placesOf(newSearch(), placedTerms('!const', 'foo'))).toEqual({ 'b.ts': '1:1' })
+      expect(newSearch().start([C], placedTerms('!foo')).places).toBeUndefined()
+    })
+
+    it('should not be told without line numbers', async () => {
+      const progress = newSearch().start([A, B, C], termsOf('foo'))
+      await matchesOf(progress)
+      expect(progress.places).toBeUndefined()
+    })
+
+    it('should be the same from what is known as found anew, without the files searched again', async () => {
+      const search = newSearch()
+      // The regex of the first search is the one that is kept and run
+      const first = placedTerms('foo')
+      const fresh = await placesOf(search, first)
+      const exec = vi.spyOn(first[0].regex, 'exec')
+      expect(await placesOf(search, placedTerms('foo'))).toEqual(fresh)
+      expect(exec).not.toHaveBeenCalled()
+      expect(await placesOf(search, placedTerms('foo', 'const'))).toEqual({ 'a.ts': fresh['a.ts'] })
+    })
+
+    it('should be found when line numbers are asked for of what is known already, and again after', async () => {
+      const search = newSearch()
+      expect(await matchesOf(search.start([A, B, C], termsOf('foo')))).toHaveLength(2)
+      expect(await placesOf(search, placedTerms('foo'))).toEqual({ 'a.ts': '2:2', 'b.ts': '1:1' })
+      await matchesOf(search.start([A, B, C], termsOf('foo')))
+      expect(await placesOf(search, placedTerms('foo'))).toEqual({ 'a.ts': '2:2', 'b.ts': '1:1' })
+    })
+
+    it('should be of the term that is first, also when it was not before', async () => {
+      const search = newSearch()
+      await placesOf(search, placedTerms('const', 'foo'))
+      expect(await placesOf(search, placedTerms('foo', 'const'))).toEqual({ 'a.ts': '2:2' })
+    })
+
+    it('should stay with the match of a file that changed since it was read, until it is read anew', async () => {
+      const search = newSearch()
+      const fresh = await placesOf(search, placedTerms('foo'))
+      const before = fs.readFileSync(A, 'utf8')
+      fs.writeFileSync(A, `\n${before}`)
+      try {
+        expect(await placesOf(search, placedTerms('foo'))).toEqual(fresh)
+        expect(await placesOf(search, placedTerms('foo', 'bar'))).toEqual({ 'a.ts': '2:2' })
+        expect(await placesOf(newSearch(), placedTerms('foo'))).toEqual({ ...fresh, 'a.ts': '3:2' })
+      } finally {
+        fs.writeFileSync(A, before)
+      }
+    })
+  })
 })

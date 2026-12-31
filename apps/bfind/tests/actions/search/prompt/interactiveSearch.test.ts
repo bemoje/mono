@@ -153,6 +153,11 @@ describe(interactiveSearch.name, () => {
     }
   }
 
+  /** What the actions are given of what was selected, with the places of the paths that were shown with one. */
+  function selection(fspaths: unknown, commandLine: string[], places: [string, string][] = []) {
+    return { fspaths, commandLine, places: new Map(places) }
+  }
+
   beforeEach(async () => {
     fs.emptyDirSync(appData)
     await saveIndex(testConfig(), Date.now(), FSPATHS)
@@ -260,6 +265,87 @@ describe(interactiveSearch.name, () => {
     })
   })
 
+  describe('with line numbers', () => {
+    /** The labels of the options, as they read. */
+    function labels(options: () => { label: string }[]): string[] {
+      return options().map((option) => {
+        return stripVTControlCharacters(option.label)
+      })
+    }
+
+    /** The options, once the contents are searched. */
+    async function searched(options: () => { value: string; label: string }[], count: number) {
+      await vi.waitFor(() => {
+        expect(options()).toHaveLength(count)
+        expect(
+          options().every((option) => {
+            return option.label.endsWith(':1:3')
+          })
+        ).toBe(true)
+      })
+      return options()
+    }
+
+    it('should show each path with the place of its match, and keep the path as its value', async () => {
+      const { options } = open('docs -t guide -n')
+      expect(await searched(options, 1)).toEqual([
+        { value: GUIDE, label: `${GUIDE.replace('docs', colors.red('docs'))}:1:3` },
+      ])
+    })
+
+    it('should show the paths alone without the content searched, and once it is turned off', async () => {
+      const { prompt, options } = open('docs -n')
+      expect(
+        options().map((option) => {
+          return stripVTControlCharacters(option.label)
+        })
+      ).toEqual([GUIDE, README, NOTES])
+      prompt.userInput = 'docs -t guide -n'
+      await searched(options, 1)
+      prompt.userInput = 'docs -t guide --no-line-numbers'
+      await vi.waitFor(() => {
+        expect(
+          options().map((option) => {
+            return stripVTControlCharacters(option.label)
+          })
+        ).toEqual([GUIDE])
+      })
+    })
+
+    it('should keep the place of what is selected when the search no longer finds it', async () => {
+      const { prompt, options } = open('docs -t guide -n')
+      await searched(options, 1)
+      prompt.selectedValues = [GUIDE]
+      // Its second term is not in the guide
+      prompt.userInput = 'docs -t guide here -n'
+      await vi.waitFor(() => {
+        expect(labels(options)).toEqual([`${GUIDE}:1:3`])
+        expect(prompt.opts.footer()).toBe('0 matches')
+      })
+    })
+
+    it('should drop the place of what is selected once another regex is placed', async () => {
+      const { prompt, options } = open('docs -t guide -n')
+      await searched(options, 1)
+      prompt.selectedValues = [GUIDE]
+      prompt.userInput = 'docs readme -t here -n'
+      await vi.waitFor(() => {
+        expect(labels(options)).toEqual([GUIDE, `${README}:1:9`])
+      })
+    })
+
+    it('should give the actions the paths alone, and the places they were shown with', async () => {
+      const { prompt, done, options } = open('docs -t guide -n')
+      await searched(options, 1)
+      prompt.answer([GUIDE])
+      await done
+      expect(ui.runSearchActions).toHaveBeenCalledExactlyOnceWith(
+        ['print'],
+        selection([GUIDE], ['search', 'docs', '-t', 'guide', '-n'], [[GUIDE, '1:3']])
+      )
+    })
+  })
+
   describe('while the search of the contents has not told of itself', () => {
     it('should keep what was found before, until it has', async () => {
       const { prompt, options } = open('docs -t guide')
@@ -360,7 +446,10 @@ describe(interactiveSearch.name, () => {
       prompt.userInput = 'docs guide ?'
       prompt.answer([GUIDE])
       await done
-      expect(ui.runSearchActions).toHaveBeenCalledExactlyOnceWith(['print'], [GUIDE], ['search', 'docs', 'guide'])
+      expect(ui.runSearchActions).toHaveBeenCalledExactlyOnceWith(
+        ['print'],
+        selection([GUIDE], ['search', 'docs', 'guide'])
+      )
       expect(ui.chooseActions).not.toHaveBeenCalled()
       expect(readSearchHistory()).toEqual(['docs guide'])
     })
@@ -371,7 +460,10 @@ describe(interactiveSearch.name, () => {
       prompt.answer([GUIDE, README])
       await done
       expect(ui.chooseActions).toHaveBeenCalledExactlyOnceWith(2, ['copyPaths'])
-      expect(ui.runSearchActions).toHaveBeenCalledExactlyOnceWith(['print'], [GUIDE, README], ['search', 'docs'])
+      expect(ui.runSearchActions).toHaveBeenCalledExactlyOnceWith(
+        ['print'],
+        selection([GUIDE, README], ['search', 'docs'])
+      )
       expect(ui.warn).not.toHaveBeenCalled()
     })
 
@@ -393,7 +485,10 @@ describe(interactiveSearch.name, () => {
         'The actions cannot be done: Open each with the default app of its type: at most 3 files.'
       )
       expect(ui.chooseActions).toHaveBeenCalledExactlyOnceWith(4, ['openWithDefaultApp'])
-      expect(ui.runSearchActions).toHaveBeenCalledExactlyOnceWith(['print'], expect.any(Array), ['search', 'docs'])
+      expect(ui.runSearchActions).toHaveBeenCalledExactlyOnceWith(
+        ['print'],
+        selection(expect.any(Array), ['search', 'docs'])
+      )
     })
 
     it('should do the actions of -a, in place of the default ones, without asking', async () => {
@@ -404,8 +499,7 @@ describe(interactiveSearch.name, () => {
       expect(ui.chooseActions).not.toHaveBeenCalled()
       expect(ui.runSearchActions).toHaveBeenCalledExactlyOnceWith(
         ['copyPaths', 'openInEditor'],
-        [GUIDE],
-        ['search', 'docs', '-a', 'copyPaths', 'openInEditor']
+        selection([GUIDE], ['search', 'docs', '-a', 'copyPaths', 'openInEditor'])
       )
     })
 
@@ -420,8 +514,7 @@ describe(interactiveSearch.name, () => {
       expect(ui.chooseActions).toHaveBeenCalledExactlyOnceWith(1, ['print'])
       expect(ui.runSearchActions).toHaveBeenCalledExactlyOnceWith(
         ['print'],
-        [GUIDE],
-        ['search', 'docs', '-a', 'print', 'nosuch', 'src']
+        selection([GUIDE], ['search', 'docs', '-a', 'print', 'nosuch', 'src'])
       )
     })
 
@@ -443,7 +536,10 @@ describe(interactiveSearch.name, () => {
       prompt.answer([GUIDE])
       await done
       expect(ui.chooseActions).toHaveBeenCalledExactlyOnceWith(1, ['print'])
-      expect(ui.runSearchActions).toHaveBeenCalledExactlyOnceWith(['copyPaths'], [GUIDE], ['search', 'docs'])
+      expect(ui.runSearchActions).toHaveBeenCalledExactlyOnceWith(
+        ['copyPaths'],
+        selection([GUIDE], ['search', 'docs'])
+      )
     })
   })
 

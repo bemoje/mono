@@ -37,6 +37,7 @@ const cli = new Command('bfind').addOption('-D, --debug').addCommand('search', (
     .addOption('-t, --text [terms...]')
     .addOption('-c, --cwd [dir]', { implicitValue: '.' })
     .addOption('-R, --relative')
+    .addOption('-n, --line-numbers')
     .addOption('-l, --last')
     .addOption('-I, --interactive', { negate: true })
     .addOption('-s, --save-preset <name>', { required: false })
@@ -211,6 +212,7 @@ describe(startSearch.name, () => {
       '  -t, --text [terms...]',
       '  -c, --cwd [dir]',
       '  -R, --relative',
+      '  -n, --line-numbers',
       '  -I, --[no-]interactive',
     ])
   })
@@ -425,6 +427,44 @@ describe(startSearch.name, () => {
       })
       expect(started.printSearch).not.toHaveBeenCalled()
       vi.restoreAllMocks()
+    })
+  })
+
+  describe('--line-numbers', () => {
+    const printedWith = () => {
+      return started.printSearch.mock.calls.at(-1)?.[1]
+    }
+    beforeEach(() => {
+      fs.outputJsonSync(CONFIG_FILEPATH, { presets: { lines: '-n', none: '--no-line-numbers' } })
+    })
+
+    it('should be taken back by --no-line-numbers typed after a preset, and the other way round', async () => {
+      await search('+lines', '--no-interactive')
+      expect(printedWith()).toMatchObject({ lineNumbers: true })
+      await search('+lines', '--no-line-numbers', '--no-interactive')
+      expect(printedWith()).toMatchObject({ lineNumbers: false })
+      await search('+none', '-n', '--no-interactive')
+      expect(printedWith()).toMatchObject({ lineNumbers: true })
+    })
+
+    it('should be saved in a preset, as typed or as the preset named says it', async () => {
+      vi.spyOn(console, 'log').mockImplementation(() => {})
+      await search('-n', '-s', 'a')
+      await search('+lines', '-s', 'b')
+      await search('+lines', '--no-line-numbers', '-s', 'c')
+      expect(fs.readJsonSync(CONFIG_FILEPATH).presets).toMatchObject({
+        a: '-n',
+        b: '-n',
+        c: '--no-line-numbers',
+      })
+      vi.restoreAllMocks()
+    })
+
+    it('should be in the command of the search', async () => {
+      await search()
+      const { commandLine } = started.interactiveSearch.mock.calls[0][2]
+      expect(commandLine(['src', '-n'])).toEqual(['-f', 'src', '-n'])
+      expect(commandLine(['--no-line-numbers'])).toEqual(['--no-line-numbers'])
     })
   })
 

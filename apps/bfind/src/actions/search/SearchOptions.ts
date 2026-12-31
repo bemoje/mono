@@ -9,6 +9,8 @@ export type SearchOptions = {
   basename?: string[]
   /** regexes that each must match the content of a file, plain or `/regex/flags` */
   text?: string[]
+  /** show after each path the line and column of the first match of the first regex of the content, if there is one */
+  lineNumbers?: boolean
   /** the directory to search, as written: `.` is the current working directory */
   cwd?: string
   /** show the paths relative to the current working directory, and search only it when no directory is given */

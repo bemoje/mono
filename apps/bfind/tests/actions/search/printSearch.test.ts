@@ -10,6 +10,7 @@ import { makeTempDir } from '../../helpers/makeTempDir'
 import { printSearch } from '../../../src/actions/search/printSearch'
 import { saveIndex } from '../../../src/actions/buildIndex/saveIndex'
 import { testConfig } from '../../helpers/testConfig'
+import upath from 'upath'
 import { vi } from 'vitest'
 
 const appData = await vi.hoisted(async () => {
@@ -84,6 +85,24 @@ describe(printSearch.name, () => {
     await saveIndex(config, Date.now(), FSPATHS)
     await printSearch(config, { filepath: ['docs'], text: ['^a\\s', 'things$'] })
     expect(printed.out).toEqual([`${root}/docs/guide.md`])
+  })
+
+  it('should print each path with the place of its match after it, with line numbers', async () => {
+    await saveIndex(config, Date.now(), FSPATHS)
+    await printSearch(config, { filepath: ['docs'], text: ['things|nothing'], lineNumbers: true })
+    expect([...printed.out].sort()).toEqual([`${root}/docs/README.md:1:1`, `${root}/docs/guide.md:1:12`])
+  })
+
+  it('should print a relative path with the place of its match after it', async () => {
+    await saveIndex(config, Date.now(), FSPATHS)
+    await printSearch(config, { cwd: root, relative: true, text: ['guide'], lineNumbers: true })
+    expect(printed.out).toEqual([`${upath.relative(process.cwd(), `${root}/docs/guide.md`)}:1:3`])
+  })
+
+  it('should print the paths alone with line numbers but no regex of the content', async () => {
+    await saveIndex(config, Date.now(), FSPATHS)
+    await printSearch(config, { filepath: ['docs'], lineNumbers: true })
+    expect(printed.out).toEqual([`${root}/docs/guide.md`, `${root}/docs/README.md`])
   })
 
   it('should match the case of the content, unless a regex says otherwise', async () => {

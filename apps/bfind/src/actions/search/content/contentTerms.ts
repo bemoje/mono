@@ -26,21 +26,42 @@ export type ContentTerm = {
   alternatives?: string[]
   /** a file that has it is left out */
   isNegated?: boolean
+  /** where its first match is in a file is told */
+  isPlaced?: boolean
 }
 
 /**
  * The terms of the content that the options ask for, one a regex. One is written plain (`^export`), which matches
  * the case, or as in JavaScript with its flags (`/^export/i`, or `\/^export/i`). The anchors of each are the ends of
  * a line, and none goes on from where it last matched. One with `!` before it is negated, and `\!` is a `!`. One that
- * is plain text without an alternative (`|`) is left out. Throws for a regex that is none: check them first.
+ * is plain text without an alternative (`|`) is left out. With line numbers, the first that is not negated is placed.
+ * Throws for a regex that is none: check them first.
  */
 export function contentTermsOf(options: SearchOptions): ContentTerm[] {
-  return (options.text ?? []).flatMap((written) => {
+  const terms = (options.text ?? []).flatMap((written) => {
     const unnegated = written.replace(NEGATIONS, '')
     const isNegated = (written.length - unnegated.length) % 2 === 1
     return termsOf(unnegated).map((term) => {
       return isNegated ? { ...term, isNegated } : term
     })
+  })
+  return options.lineNumbers ? placeFirst(terms) : terms
+}
+
+// A negated one is in none of the files that match
+function placeFirst(terms: ContentTerm[]): ContentTerm[] {
+  const first = terms.find(({ isNegated }) => {
+    return !isNegated
+  })
+  return terms.map((term) => {
+    return term === first ? { ...term, isPlaced: true } : term
+  })
+}
+
+/** The term whose matches a search of the terms tells the places of, if it tells any. */
+export function placedTermOf(terms: ContentTerm[]): ContentTerm | undefined {
+  return terms.find(({ isPlaced }) => {
+    return isPlaced
   })
 }
 

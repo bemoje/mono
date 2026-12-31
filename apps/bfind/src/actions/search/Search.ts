@@ -6,6 +6,7 @@ import { basenameGlobsOf } from './paths/pathGlobs'
 import { contentTermsOf } from './content/contentTerms'
 import { extensionsOf } from './paths/extensionsOf'
 import { pathGlobsOf } from './paths/pathGlobs'
+import { placedTermOf } from './content/contentTerms'
 import { regexProblem } from './content/contentTerms'
 import { wantedLiteralsOf } from './paths/pathGlobs'
 
@@ -20,6 +21,8 @@ export type Found = {
   paths?: string[]
   /** of those, the files whose content matches, as far as they are read. Only with terms of the content */
   content?: ContentSearchProgress
+  /** the regex whose matches `content` tells the places of, as written with its flags */
+  placedRegex?: string
   /** what is wrong with a regex of the content that is none: nothing is searched then */
   problem?: string
 }
@@ -79,7 +82,8 @@ export class Search {
     }
     const contentTerms = contentTermsOf(options)
     const content = contentTerms.length ? this.contentSearch.start(paths, contentTerms) : undefined
-    return { pathLiterals, paths, content }
+    const placed = placedTermOf(contentTerms)
+    return { pathLiterals, paths, content, placedRegex: placed && String(placed.regex) }
   }
 
   /** Stops the search of the contents that goes on, and ends its thread. */
