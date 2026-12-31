@@ -32,6 +32,7 @@ cache
 # private
 .env
 .env.*
+!.env.yarn
 
 .npmrc
 
