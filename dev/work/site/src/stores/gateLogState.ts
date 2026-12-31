@@ -25,8 +25,8 @@ function lastLines(text: string): string {
 }
 
 /**
- * Follows the gate log the server shows until the returned function is called: it asks for what is new after the point it
- * has, a while after each answer. Of a long log it keeps the end, from a whole line, and drops the front as it
+ * Follows the gate log the server shows until the returned function is called: it asks for what is new after the point
+ * it has, a while after each answer. Of a long log it keeps the end, from a whole line, and drops the front as it
  * grows.
  */
 export function followGateLog(): () => void {
