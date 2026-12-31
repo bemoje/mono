@@ -91,12 +91,16 @@ describe(getCopiedNameProblems.name, () => {
   })
 
   it.each([
-    ['the source of the playground', `${PLAYGROUND_SRC}/`, PLAYGROUND_SRC],
-    ['.work', `${repo.root.works}/`, repo.root.works],
-    ['the worktrees', `${repo.root.worktrees}/**`, repo.root.worktrees],
-    ['where the examples run', '.temp', repo.root.exampleRuns],
-  ])('should name .gitignore when it does not ignore %s', (_name, line, directory) => {
-    expect(problemsWithout(line)).toEqual([problemOf(repo.root.gitignore, directory)])
+    ['the source of the playground', `${PLAYGROUND_SRC}/`, [PLAYGROUND_SRC]],
+    ['.work', `${repo.root.works}/`, [repo.root.works]],
+    ['the worktrees', `${repo.root.worktrees}/**`, [repo.root.worktrees]],
+    ['the builds, nor where the examples run', repo.root.dist, [repo.root.dist, repo.root.exampleRuns]],
+  ])('should name .gitignore when it does not ignore %s', (_name, line, directories) => {
+    expect(problemsWithout(line)).toEqual(
+      directories.map((directory) => {
+        return problemOf(repo.root.gitignore, directory)
+      })
+    )
   })
 
   it.each([repo.root.tsconfig, repo.root.tsconfigPaths, repo.root.packageJson])(

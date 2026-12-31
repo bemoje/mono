@@ -141,7 +141,9 @@ export const cli = new Command('devkit')
       .addOption('-p, --since-push', {
         description: 'Those that the changes since the last push reach, chosen as vitest prepush chooses tests.',
       })
-      .addOption('-v, --verbose', { description: 'Print what each prints, and the value of its last expression.' })
+      .addOption('-v, --verbose', {
+        description: 'Print a line for each, what it prints, and the value of its last expression.',
+      })
       .setAction((ctx): Promise<void> => actions.runExamples(ctx), { onlyCtx: true })
   })
 
