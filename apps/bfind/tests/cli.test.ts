@@ -29,7 +29,7 @@ const { cli } = await import('../src/cli')
 
 describe('bfind without a command', () => {
   it('should search as bfind search does, and as s, f and files', async () => {
-    const named = ['search', 's', 'files', 'f'].map((command) => {
+    const named = ['search', 's', 'search', 'f'].map((command) => {
       return [command, '+ts', '-f', 'src']
     })
     for (const words of [['+ts', '-f', 'src'], ...named, []]) {

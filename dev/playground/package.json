@@ -10,6 +10,7 @@
     "@google/genai": "^3.6.1",
     "@sinclair/typebox": "^0.34.52",
     "@types/command-exists": "^1.2.3",
+    "@types/copy-paste": "^2",
     "@types/node": "^24.19.4",
     "ansi-colors": "^4.1.3",
     "command-exists": "^1.2.9",
@@ -54,6 +55,7 @@
     "@bemoje/template": "workspace:^",
     "@bemoje/terminal": "workspace:^",
     "@bemoje/tschema": "workspace:^",
-    "@bemoje/types": "workspace:^"
+    "@bemoje/types": "workspace:^",
+    "copy-paste": "^2.2.0"
   }
 }

@@ -7,7 +7,7 @@ import { it } from 'vitest'
 
 describe(addSearchOptions.name, () => {
   it('should add the options of a search and of its actions to a command', () => {
-    const command = new Command('files').addOption('-l, --last')
+    const command = new Command('search').addOption('-l, --last')
     expect(addSearchOptions(command)).toBe(command)
     const added = command.options.filter((option) => {
       return !option.builtin && option.name !== 'last'

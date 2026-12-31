@@ -44,6 +44,7 @@
     "./isDotFile": "./src/isDotFile.ts",
     "./isExtValid": "./src/isExtValid.ts",
     "./isRelative": "./src/isRelative.ts",
+    "./isSamePath": "./src/isSamePath.ts",
     "./isUnc": "./src/isUnc.ts",
     "./isValidWin32": "./src/isValidWin32.ts",
     "./prefixFilename": "./src/prefixFilename.ts",
