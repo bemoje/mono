@@ -1,5 +1,5 @@
 /** A file of a lib that is one of its exports: a source file or a type file of it other than the index. */
-export interface ExportFile {
+export type ExportFile = {
   /** The name it is exported by: the name of the file. */
   name: string
   /** The file, a path from the repo root. */

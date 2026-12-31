@@ -2,7 +2,7 @@ import fs from 'node:fs'
 
 // In the header of a Windows program, which starts where the DOS header in
 // front of it says
-const PE_HEADER = { startIsAt: 0x3c, signature: 'PE\0\0', subsystemIsAt: 92, length: 94 }
+const PE_HEADER = { startIsAt: 0x3c, signature: 'PE\0\0', subsystemIsAt: 92, length: 94 } as const
 const SUBSYSTEM_GUI = 2
 
 /**

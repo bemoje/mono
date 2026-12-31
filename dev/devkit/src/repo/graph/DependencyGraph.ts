@@ -4,7 +4,7 @@ import type { Workspace } from '../workspaces/Workspace'
 /**
  * The files of the repo and what they import.
  */
-export interface DependencyGraph {
+export type DependencyGraph = {
   /** Absolute path of the repo root, with forward slashes. */
   root: string
   /** The workspaces of the repo. */

@@ -19,7 +19,7 @@ export type PageMemory = {
 }
 
 /** Keeps nothing: for one answer on its own. */
-export const NO_MEMORY: PageMemory = {
+export const NO_MEMORY: Readonly<PageMemory> = {
   recall: (_key, _stamp, make) => {
     return make()
   },

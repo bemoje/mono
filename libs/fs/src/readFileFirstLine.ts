@@ -6,6 +6,6 @@ import type * as example from '../examples/readFileFirstLine.example'
  *
  * @see {@link example}
  */
-export async function readFileFirstLine(filepath: string) {
+export async function readFileFirstLine(filepath: string): Promise<string> {
   return (await readFirstLineAsIs(filepath)).trim()
 }

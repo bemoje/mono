@@ -134,7 +134,7 @@ function numberNewQuestions(db: DatabaseSync, events: readonly WrittenEvent[]): 
 export function deleteEventsClosedLongAgo(
   mainCheckout: string,
   /** Milliseconds since 1970. */
-  now = Date.now()
+  now: number = Date.now()
 ): number {
   if (!databaseExists(mainCheckout)) {
     return 0

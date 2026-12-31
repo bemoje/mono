@@ -8,7 +8,7 @@ const SEPARATOR = '  '
  * How many of the paths have each file extension, the most first, as one line of at most `width` characters: as many
  * extensions as fit. A file without an extension counts as `(none)`.
  */
-export function formatExtensionCounts(paths: string[], width: number): string {
+export function formatExtensionCounts(paths: readonly string[], width: number): string {
   const counts = countBy(paths, (fspath) => {
     return upath.extname(fspath).toLowerCase() || NO_EXTENSION
   })

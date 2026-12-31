@@ -292,7 +292,7 @@ function requireSubtaskToMark(status: WorkStatus, subtask: number): void {
  * field added to that table is an option of the command.
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the options are made from a table, so no type follows them
-export function addEventCommands(cmd: Command<[], any, any>) {
+export function addEventCommands(cmd: Command<[], any, any>): Command<[], any, any> {
   for (const type of keysOf(EVENT_FIELDS)) {
     if (!TYPES_NOT_BY_HAND.has(type)) {
       cmd.addCommand(type, commandOfEventType(type))

@@ -7,7 +7,7 @@ import { getRepoFileProblems } from '../../../src/repo/config/getRepoFileProblem
 import { it } from 'vitest'
 import { vi } from 'vitest'
 
-const HELD = ['a.config.ts', 'libs/a/src/index.ts', 'libs/a/src/old.temp.ts']
+const HELD = ['a.config.ts', 'libs/a/src/index.ts', 'libs/a/src/old.temp.ts'] as const
 
 vi.mock('../../../src/repo/files/listRepoFiles', () => {
   return {

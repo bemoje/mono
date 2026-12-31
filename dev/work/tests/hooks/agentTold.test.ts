@@ -8,7 +8,7 @@ import { useTempRepo } from '../helpers/tempRepo'
 import { writeEvents } from '../helpers/tempRepo'
 
 const repo = useTempRepo()
-const AGENTS = ['a1', 'a2', 'a3']
+const AGENTS = ['a1', 'a2', 'a3'] as const
 
 /** Three agents that joined now, and so run: the last two were sent to do the same. */
 function joinAgents(): void {

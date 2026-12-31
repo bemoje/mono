@@ -38,7 +38,7 @@ const IMPORTS = {
   'libs/x/src/b.ts': [A],
   'libs/x/src/deep.ts': [],
   'libs/x/src/types/T.ts': [],
-}
+} as const
 
 function reachedBy(changed: string[] | undefined) {
   vi.mocked(getChangedFilesSinceBaseCommit).mockResolvedValue(changed)

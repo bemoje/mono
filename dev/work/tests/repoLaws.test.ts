@@ -16,7 +16,7 @@ import { runGit } from '../src/git/runGit'
 const ROOT = runGit(['rev-parse', '--show-toplevel'], import.meta.dirname).trim()
 
 /** The tracked files that cite the laws: every CLAUDE.md, the commands and the READMEs. */
-const CITING = [':(glob)**/CLAUDE.md', '.claude/commands', ':(glob)**/README.md']
+const CITING = [':(glob)**/CLAUDE.md', '.claude/commands', ':(glob)**/README.md'] as const
 
 describe('the law files of the repository', () => {
   it('.claude/laws.md is what the app makes of .claude/laws.json', async () => {

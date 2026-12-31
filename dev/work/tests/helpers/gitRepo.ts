@@ -3,10 +3,17 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { runGit } from '../../src/git/runGit'
 
-const AS_NOBODY = ['-c', 'user.name=t', '-c', 'user.email=t@localhost', '-c', 'commit.gpgsign=false']
+const AS_NOBODY = ['-c', 'user.name=t', '-c', 'user.email=t@localhost', '-c', 'commit.gpgsign=false'] as const
+
+type GitRepo = {
+  run: RunGit
+  git: (...args: string[]) => string
+  write: (file: string, text: string) => void
+  commit: (...lines: string[]) => void
+}
 
 /** A real repository in `directory`, on `dev` with one commit: for a test of logic that depends on what git does. */
-export function initGitRepo(directory: string) {
+export function initGitRepo(directory: string): GitRepo {
   /** Git in `directory`, whatever directory it is asked to run in. */
   const run: RunGit = (args, _cwd, env) => {
     return runGit([...AS_NOBODY, ...args], directory, env)

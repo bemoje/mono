@@ -1,4 +1,4 @@
 /** The files a tool works on: globs from the root. */
-export interface ToolGlobs {
+export type ToolGlobs = {
   files: string[]
 }

@@ -5,7 +5,7 @@
 export function letterToCol(
   A: string,
   /** Whether the returned number is counted from 0. */
-  zeroIndexed = false
+  zeroIndexed: boolean = false
 ): number {
   const REGEX_VALID_A = /^[A-Z]+$/i
   if (!REGEX_VALID_A.test(A)) {

@@ -31,7 +31,7 @@ export class ThreadedContentSearch {
     maxMB: number,
     /** is called as the progress grows */
     onProgress: () => void,
-    startThread = startContentSearchThread
+    startThread: typeof startContentSearchThread = startContentSearchThread
   ) {
     this.maxMB = maxMB
     this.onProgress = onProgress

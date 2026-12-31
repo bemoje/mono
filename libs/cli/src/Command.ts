@@ -319,7 +319,7 @@ export class Command<
   ): Command<A, O, (SubCommands extends Subs ? {} : Subs) & { [K in Name]: Made }, R>
 
   // implementation
-  addCommand(spec: string, cbOrMade?: ((cmd: never, parent: this) => AnyCommand) | AnyCommand) {
+  addCommand(spec: string, cbOrMade?: ((cmd: never, parent: this) => AnyCommand) | AnyCommand): unknown {
     const [cb, made] = typeof cbOrMade === 'function' ? [cbOrMade, undefined] : [undefined, cbOrMade]
     const { name, aliases } = readSubcommandSpec(spec)
     assertCanAddSubcommand(this, name)
@@ -421,7 +421,7 @@ export class Command<
   ): Command<[...A, InferAddedArgumentType<Opts> | undefined], O, Subs, R>
 
   // implementation
-  addArgument(usage: ArgumentUsage, options: ArgumentOptions = {}) {
+  addArgument(usage: ArgumentUsage, options: ArgumentOptions = {}): unknown {
     const argument = createArgument(usage, options)
     // A word after the name of the command would be a subcommand or an
     // argument, and nothing tells which
@@ -482,7 +482,7 @@ export class Command<
   /**
    * adds command-line option with type inference. Parses format: `[-s, ]--long [<value>|[value]|<value...>|[value...]]`
    */
-  addOption<Long extends string>(flags: OptionUsage<Long>, opts: Partial<OptionOptions> = {}) {
+  addOption<Long extends string>(flags: OptionUsage<Long>, opts: Partial<OptionOptions> = {}): unknown {
     const option = createOption(flags, opts)
     const optionsAbove = this.parent ? getCommandOptions(this.parent) : []
     assertOptionNamesAreFree(option, [...optionsAbove, ...this.options, ...optionsBelow(this)])

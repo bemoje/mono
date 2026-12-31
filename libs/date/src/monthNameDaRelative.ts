@@ -7,6 +7,6 @@ import type * as example from '../examples/monthNameDaRelative.example'
  *
  * @see {@link example}
  */
-export function monthNameDaRelative(n: number) {
+export function monthNameDaRelative(n: number): string {
   return monthNameDa(addMonths(new Date(), n).getMonth() + 1)
 }

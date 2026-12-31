@@ -50,7 +50,7 @@ export function saveAgentActivityAndPrune(
   mainCheckout: string,
   saved: { readonly agent: string; readonly activity: AgentActivity; readonly change?: StepChange },
   /** Milliseconds since 1970. */
-  now = Date.now()
+  now: number = Date.now()
 ): void {
   withDatabase(mainCheckout, (db) => {
     inWriteTransaction(db, () => {

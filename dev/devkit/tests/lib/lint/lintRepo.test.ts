@@ -24,7 +24,7 @@ vi.mock('../../../src/lib/lint/readLintCache')
 vi.mock('../../../src/lib/lint/writeLintCache')
 
 // b.ts imports a.ts
-const GRAPH: LintGraph = {
+const GRAPH: Readonly<LintGraph> = {
   files: ['a.ts', 'b.ts'],
   imports: { 'b.ts': ['a.ts'] },
   unknown: [],

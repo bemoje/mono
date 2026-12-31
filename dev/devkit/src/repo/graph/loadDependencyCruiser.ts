@@ -6,7 +6,7 @@
  * itself. Without it, it reads nothing of a TypeScript file and reports that the file depends on nothing, so every
  * result built on it would be empty without a word.
  */
-export async function loadDependencyCruiser() {
+export async function loadDependencyCruiser(): Promise<typeof import('dependency-cruiser')> {
   const dependencyCruiser = await import('dependency-cruiser')
   const typescript = dependencyCruiser.getAvailableTranspilers().find(({ name }) => {
     return name === 'typescript'

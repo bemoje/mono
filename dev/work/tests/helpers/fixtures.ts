@@ -65,7 +65,7 @@ export const LAW_BOOK = {
       unless: [{ when: 'USING_A_LAW' }],
     }),
   ] as const,
-} satisfies LawBook
+} as const satisfies LawBook
 
 type LoggedCommit = { subject: string; body?: string; files?: string[]; parents?: number; parent?: string }
 
@@ -97,7 +97,7 @@ function treeOf(number: number) {
 }
 
 /** What a work is opened with where git makes any worktree, and every install passes. */
-export const OPEN_HOW: OpenHow = {
+export const OPEN_HOW: Readonly<OpenHow> = {
   run: gitSaying(),
   runYarn: () => {
     return Promise.resolve({ exitCode: 0, output: '' })

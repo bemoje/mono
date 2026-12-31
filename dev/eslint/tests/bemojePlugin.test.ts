@@ -12,7 +12,7 @@ describe('bemojePlugin', () => {
     expect(bemojePlugin.meta.version).toBe(pkg.version)
   })
 
-  it('has the sixteen rules', () => {
+  it('has the nineteen rules', () => {
     expect(Object.keys(bemojePlugin.rules)).toEqual([
       'example-link',
       'helper-below-caller',
@@ -21,14 +21,17 @@ describe('bemojePlugin', () => {
       'no-bare-rethrow',
       'no-blank-line-between-comment-and-declaration',
       'no-code-names-in-comments',
+      'no-data-interface',
       'no-index-imports',
       'no-self-imports',
       'no-template-disable',
       'no-unchecked-fs-writes',
       'one-named-export',
+      'readonly-table',
       'split-imports',
       'tsdoc-only-on-exports',
       'tsdoc-tags',
+      'typed-default-parameter',
       'unique-export-names',
     ])
   })

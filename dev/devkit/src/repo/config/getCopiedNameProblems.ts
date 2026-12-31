@@ -22,7 +22,7 @@ type JsonConfig = {
 }
 
 // What the tools write, and nobody searches
-const GENERATED_DIRECTORIES = [repo.root.dist, repo.root.cache, repo.root.nodeModules]
+const GENERATED_DIRECTORIES = [repo.root.dist, repo.root.cache, repo.root.nodeModules] as const
 
 // A name that a file which cannot import the repo config writes, and what the
 // config says it is

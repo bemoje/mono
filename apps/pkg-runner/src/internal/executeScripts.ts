@@ -6,7 +6,7 @@ import { formatCommandLine } from './formatCommandLine'
 import type { PackageManager } from './PackageManager'
 import { runProgram } from '@bemoje/run/runProgram'
 
-export async function executeScripts(selections: string[], packageManager: PackageManager) {
+export async function executeScripts(selections: string[], packageManager: PackageManager): Promise<void> {
   const scriptArgs = process.argv.slice(2)
   const commandLines = selections.map((selection) => {
     return createCommandLine(packageManager, selection, scriptArgs)

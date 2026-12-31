@@ -1,5 +1,5 @@
 /** A changeset that names a package. */
-export interface ChangesetNaming {
+export type ChangesetNaming = {
   file: string
   /** The bump it asks for. */
   bump: 'patch' | 'minor' | 'major'

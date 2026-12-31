@@ -42,7 +42,7 @@ const WATCHED_FILES = [
   '.git/packed-refs',
   `${BRANCH_LOGS}/dev`,
   '.git/logs/refs/remotes/origin/dev',
-]
+] as const
 
 /** Listens for changes: calls `onChange` at each, and gives how to stop listening. */
 export type ListenForChanges = (onChange: () => void) => () => void

@@ -587,7 +587,7 @@ function staleCitationsOf(works: readonly Pick<WorkStatus, 'work' | 'papers'>[],
 }
 
 // The repository on GitHub as the origin's address names it, `owner/name`
-const REPO_QUERY: GitQuery<string | undefined> = {
+const REPO_QUERY: Readonly<GitQuery<string | undefined>> = {
   args: ['remote', 'get-url', 'origin'],
   read: (url) => {
     return /github\.com[:/]([^/\s]+\/[^/\s]+?)(?:\.git)?$/.exec(url.trim())?.[1]

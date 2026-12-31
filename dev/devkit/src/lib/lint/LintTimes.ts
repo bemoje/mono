@@ -1,5 +1,5 @@
 /** How long ESLint took over the files it linted, in milliseconds. */
-export interface LintTimes {
+export type LintTimes = {
   /** How many files it linted. */
   files: number
   /** Parsing them all. The first file of a project also loads its types. */

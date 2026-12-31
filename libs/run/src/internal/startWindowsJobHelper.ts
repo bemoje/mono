@@ -15,7 +15,7 @@ type Status = 'starting' | 'ready' | 'failed'
  */
 export function startWindowsJobHelper(
   /** Only for a test: what the helper runs. */
-  script = WINDOWS_JOB_HELPER_SCRIPT
+  script: string = WINDOWS_JOB_HELPER_SCRIPT
 ): {
   /**
    * Read from the file it writes, when asked while `'starting'`; `'failed'` where Windows PowerShell is missing or in

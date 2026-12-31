@@ -8,7 +8,7 @@ export function colRowToA1(
   /** Column and row. */
   CR: readonly number[],
   /** Whether column and row are counted from 0. */
-  zeroIndexed = false
+  zeroIndexed: boolean = false
 ): string {
   if (CR.length !== 2) {
     throw new TypeError(`Expected CR to be length 2. Got: ${CR.length}`)

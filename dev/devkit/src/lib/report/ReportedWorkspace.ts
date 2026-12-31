@@ -1,7 +1,7 @@
 import type { WorkspaceKind } from '../../repo/workspaces/WorkspaceKind'
 
 /** A workspace of the repo, by its path from the root, with its name and its kind. */
-export interface ReportedWorkspace {
+export type ReportedWorkspace = {
   path: string
   name: string
   /** Null for a workspace of no kind. */

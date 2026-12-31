@@ -24,7 +24,7 @@ const UTF8_LEADS = [
   { from: 0b1111_0000, length: 4 },
   { from: 0b1110_0000, length: 3 },
   { from: 0b1100_0000, length: 2 },
-]
+] as const
 
 // What the page gave back: the log it was reading, and how far it got
 type Point = { readonly log: string; readonly offset: number }

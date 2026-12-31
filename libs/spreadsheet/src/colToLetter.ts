@@ -5,7 +5,7 @@
 export function colToLetter(
   col: number,
   /** Whether the column is counted from 0. */
-  zeroIndexed = false
+  zeroIndexed: boolean = false
 ): string {
   const firstIndex = zeroIndexed ? 0 : 1
   if (!Number.isInteger(col)) {

@@ -14,18 +14,18 @@ import { vi } from 'vitest'
 vi.mock('../../../src/repo/graph/createDependencyGraph')
 
 // Only its path is read
-const WORKSPACE = { path: 'libs/a' } as Workspace
+const WORKSPACE = { path: 'libs/a' } as Readonly<Workspace>
 
 const SCOPE = {
   files: ['libs/a/app.ts', 'libs/a/util.ts'],
   repoFiles: ['libs/a/app.ts', 'libs/a/package.json', 'libs/a/util.ts'],
   resolving: ['libs/a/package.json'],
-}
+} as const
 
 const IMPORTS = {
   'libs/a/app.ts': ['libs/a/util.ts', 'libs/a/package.json'],
   'libs/a/util.ts': ['libs/a/package.json'],
-}
+} as const
 
 function graphOf(modules: Record<string, GraphDependency[]>): DependencyGraph {
   return {
@@ -55,7 +55,7 @@ function hashOfWithout(...gone: string[]): (file: string) => string {
 }
 
 /** What a run with the SCOPE stores, when no file changed since. */
-const CACHED: LintImports = {
+const CACHED: Readonly<LintImports> = {
   imports: IMPORTS,
   unknown: [],
   hashes: Object.fromEntries(

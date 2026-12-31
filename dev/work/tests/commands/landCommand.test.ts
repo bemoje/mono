@@ -28,7 +28,7 @@ const FULL_LANDING = [
   'push',
   'remove worktree',
   'delete branch',
-]
+] as const
 
 /** What goes other than well in one landing. */
 type Trouble = {

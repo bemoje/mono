@@ -16,11 +16,11 @@ const LOG_ARGS = [
   '--dst-prefix=b/',
   '-G',
   VERSION_LINE,
-]
+] as const
 
 // The version of one package.json before and after a commit: undefined where it
 // has none
-interface VersionChange {
+type VersionChange = {
   file: string
   from?: string
   to?: string

@@ -58,8 +58,23 @@ const reported = (stdout: string) => {
   return JSON.parse(stdout.trim().split('\n').at(-1)!) as { args: string[]; execArgv: string[] }
 }
 // What no command line quoting may change
-const HOSTILE = ['a b', '"', "'", '$HOME', '%PATH%', '`', '\\', 'a\\"b', '&|<>^', '*', 'æøå', '', '‘q’', 'end\\']
-const HOSTILE_WITH_LINE_BREAK = [...HOSTILE, 'line\nbreak']
+const HOSTILE = [
+  'a b',
+  '"',
+  "'",
+  '$HOME',
+  '%PATH%',
+  '`',
+  '\\',
+  'a\\"b',
+  '&|<>^',
+  '*',
+  'æøå',
+  '',
+  '‘q’',
+  'end\\',
+] as const
+const HOSTILE_WITH_LINE_BREAK = [...HOSTILE, 'line\nbreak'] as const
 const splitByNul = (stdout: string) => {
   return stdout.split('\0').slice(0, -1)
 }
@@ -152,7 +167,7 @@ const COMMAND_THAT_TELLS_CONSOLE = [
   '-NonInteractive',
   '-EncodedCommand',
   Buffer.from(TELLS_CONSOLE, 'utf16le').toString('base64'),
-]
+] as const
 const LINE_THAT_TELLS_CONSOLE = COMMAND_THAT_TELLS_CONSOLE.join(' ')
 const hasExited = ({ nodeChildProcess }: Pick<ResultPromise, 'nodeChildProcess'>) => {
   return new Promise((resolve) => {

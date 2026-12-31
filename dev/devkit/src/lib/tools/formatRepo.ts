@@ -1,3 +1,4 @@
+import type { RunResult } from '@bemoje/run/RunResult'
 import { getRepoRootDirpath } from '../../repo/workspaces/getRepoRootDirpath'
 import { loadRepoGlobs } from '../../repo/config/loadRepoGlobs'
 import repo from '../../../../../repo.config.ts'
@@ -7,7 +8,7 @@ import { runNpmBin } from '@bemoje/run/runNpmBin'
  * Formats the files that the repo config gives prettier, with its cache, in the repo root, and lists the ones it
  * changed.
  */
-export async function formatRepo() {
+export async function formatRepo(): Promise<RunResult> {
   const { prettier } = await loadRepoGlobs()
   return await runNpmBin(
     'prettier',

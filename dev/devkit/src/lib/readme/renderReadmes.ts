@@ -33,8 +33,9 @@ export async function renderReadmes(
   const libReadmes = new Map<string, string>()
   const libsExportedModules = await renderLibsExportedModules(libReadmes)
 
-  putPart('REPO_NAME', rootPackageJson.name)
-  putPart('REPO_DESCRIPTION', rootPackageJson.description)
+  // The root manifest has both
+  putPart('REPO_NAME', rootPackageJson.name!)
+  putPart('REPO_DESCRIPTION', rootPackageJson.description!)
   putPart('EXPORTED_MODULES', libsExportedModules)
   putPart('WORKSPACES', renderWorkspaces(getReportedWorkspaces()))
   putPart('DEVKIT_COMMANDS', commandList)

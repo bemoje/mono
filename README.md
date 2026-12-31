@@ -205,7 +205,7 @@ export type Options = { verbose: boolean }
 
 ### Type definitions
 
-- **`type`** for the shape of data.
+- **`type`** for the shape of data: ESLint fails on an `interface` for it ([`no-data-interface`](/dev/eslint/README.md#no-data-interface)).
 - **`interface`** for a contract that classes or the like implement, usually to enforce a design pattern. Each is a named export in a file of its own (in `src/types/` when public, otherwise in an internal directory), with TSDoc of its purpose, the problem it solves, what it enforces and how to use it.
 
 ### TSDoc

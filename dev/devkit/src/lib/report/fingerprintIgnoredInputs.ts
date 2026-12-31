@@ -8,7 +8,7 @@ import upath from 'upath'
 
 // The records of the finished builds, one directory a kind and a workspace, and
 // the source of the playground
-const IGNORED_INPUTS = [`${repo.root.dist}/*/*/${BUILD_RECORD_FILE}`, `${PLAYGROUND_SRC}/**/*`]
+const IGNORED_INPUTS = [`${repo.root.dist}/*/*/${BUILD_RECORD_FILE}`, `${PLAYGROUND_SRC}/**/*`] as const
 
 /**
  * A hash of the path, time and size of what reports read and git ignores, so that a change to it shows though the tree
@@ -18,7 +18,7 @@ export function fingerprintIgnoredInputs(
   /** The root of the checkout. */
   root: string
 ): string {
-  const files = globSync(IGNORED_INPUTS, {
+  const files = globSync([...IGNORED_INPUTS], {
     cwd: root,
     nodir: true,
     posix: true,

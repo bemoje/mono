@@ -26,18 +26,18 @@ const KEY = {
   escape: '\u001B',
   pageUp: '\u001B[5~',
   pageDown: '\u001B[6~',
-}
+} as const
 
-const PASTE = { start: '\u001B[200~', end: '\u001B[201~', on: '\u001B[?2004h', off: '\u001B[?2004l' }
+const PASTE = { start: '\u001B[200~', end: '\u001B[201~', on: '\u001B[?2004h', off: '\u001B[?2004l' } as const
 
-const CURSOR = { hide: '\u001B[?25l', show: '\u001B[?25h' }
+const CURSOR = { hide: '\u001B[?25l', show: '\u001B[?25h' } as const
 
 const FRUITS = [
   { value: 'apple' },
   { value: 'banana', hint: 'yellow' },
   { value: 'cherry', label: 'Red cherry' },
   { value: 'plum', disabled: true },
-]
+] as const
 
 /** A PassThrough that is a terminal to the prompt: `isRaw` is the mode set last. */
 function createTerminalInput() {
@@ -102,7 +102,7 @@ function createPendingValidation() {
 
 type PendingValidation = ReturnType<typeof createPendingValidation>
 
-const SETTLEMENTS: [string, (pending: PendingValidation) => void][] = [
+const SETTLEMENTS: readonly [string, (pending: PendingValidation) => void][] = [
   [
     'passes',
     ({ settle }) => {
@@ -125,110 +125,113 @@ const SETTLEMENTS: [string, (pending: PendingValidation) => void][] = [
 
 type Started = ReturnType<typeof start>
 
-const THROWS: [string, () => Partial<AutocompleteMultiselectPromptOptions<string>>, (open: Started) => unknown][] =
+const THROWS: readonly [
+  string,
+  () => Partial<AutocompleteMultiselectPromptOptions<string>>,
+  (open: Started) => unknown,
+][] = [
   [
-    [
-      'as it first draws',
-      () => {
-        return { footer: throwBroken }
-      },
-      () => {},
-    ],
-    [
-      'as it draws after a key',
-      () => {
-        return { footer: throwAfterFirstCall() }
-      },
-      ({ press }) => {
-        return press('a')
-      },
-    ],
-    [
-      'as it draws on resize',
-      () => {
-        return { footer: throwAfterFirstCall() }
-      },
-      ({ output }) => {
-        return output.emit('resize')
-      },
-    ],
-    [
-      'as it draws on refresh',
-      () => {
-        return { footer: throwAfterFirstCall() }
-      },
-      ({ prompt }) => {
-        return prompt.refresh()
-      },
-    ],
-    [
-      'in the options function on a key',
-      () => {
-        let isTyped = false
-        return {
-          options: function () {
-            isTyped ||= !!this?.userInput
-            return isTyped ? throwBroken() : FRUITS
-          },
-          filter: () => {
-            return true
-          },
-        }
-      },
-      ({ press }) => {
-        return press('a')
-      },
-    ],
-    [
-      'in the filter on the input it starts with',
-      () => {
-        return { initialUserInput: 'a', filter: throwBroken }
-      },
-      () => {},
-    ],
-    [
-      'in the filter on page up',
-      () => {
-        return {
-          history: ['old'],
-          filter: (search: string) => {
-            return search === 'old' ? throwBroken() : true
-          },
-        }
-      },
-      ({ press }) => {
-        return press(KEY.pageUp)
-      },
-    ],
-    [
-      'in the validation on enter',
-      () => {
-        return { validate: throwBroken }
-      },
-      ({ press }) => {
-        return press(KEY.enter)
-      },
-    ],
-    [
-      'in a validation that rejects',
-      () => {
-        return {
-          validate: {
-            '~standard': {
-              version: 1,
-              vendor: 'test',
-              validate: async () => {
-                return throwBroken()
-              },
+    'as it first draws',
+    () => {
+      return { footer: throwBroken }
+    },
+    () => {},
+  ],
+  [
+    'as it draws after a key',
+    () => {
+      return { footer: throwAfterFirstCall() }
+    },
+    ({ press }) => {
+      return press('a')
+    },
+  ],
+  [
+    'as it draws on resize',
+    () => {
+      return { footer: throwAfterFirstCall() }
+    },
+    ({ output }) => {
+      return output.emit('resize')
+    },
+  ],
+  [
+    'as it draws on refresh',
+    () => {
+      return { footer: throwAfterFirstCall() }
+    },
+    ({ prompt }) => {
+      return prompt.refresh()
+    },
+  ],
+  [
+    'in the options function on a key',
+    () => {
+      let isTyped = false
+      return {
+        options: function () {
+          isTyped ||= !!this?.userInput
+          return isTyped ? throwBroken() : [...FRUITS]
+        },
+        filter: () => {
+          return true
+        },
+      }
+    },
+    ({ press }) => {
+      return press('a')
+    },
+  ],
+  [
+    'in the filter on the input it starts with',
+    () => {
+      return { initialUserInput: 'a', filter: throwBroken }
+    },
+    () => {},
+  ],
+  [
+    'in the filter on page up',
+    () => {
+      return {
+        history: ['old'],
+        filter: (search: string) => {
+          return search === 'old' ? throwBroken() : true
+        },
+      }
+    },
+    ({ press }) => {
+      return press(KEY.pageUp)
+    },
+  ],
+  [
+    'in the validation on enter',
+    () => {
+      return { validate: throwBroken }
+    },
+    ({ press }) => {
+      return press(KEY.enter)
+    },
+  ],
+  [
+    'in a validation that rejects',
+    () => {
+      return {
+        validate: {
+          '~standard': {
+            version: 1,
+            vendor: 'test',
+            validate: async () => {
+              return throwBroken()
             },
           },
-        }
-      },
-      ({ press }) => {
-        return press(KEY.enter)
-      },
-    ],
-  ]
+        },
+      }
+    },
+    ({ press }) => {
+      return press(KEY.enter)
+    },
+  ],
+]
 
 /** Starts the prompt on streams of its own: `press` types keys, `screen` is the frame it drew last. */
 function start(opts: Partial<AutocompleteMultiselectPromptOptions<string>> = {}, input = createTerminalInput()) {
@@ -240,7 +243,7 @@ function start(opts: Partial<AutocompleteMultiselectPromptOptions<string>> = {},
   })
   const prompt = new AutocompleteMultiselectPrompt<string>({
     message: 'Fruits?',
-    options: FRUITS,
+    options: [...FRUITS],
     input: input as never,
     output: output as never,
     ...opts,
@@ -745,7 +748,7 @@ describe(AutocompleteMultiselectPrompt.name, () => {
   it('should throw from refresh what throws before it is open', () => {
     const prompt = new AutocompleteMultiselectPrompt<string>({
       message: 'Fruits?',
-      options: FRUITS,
+      options: [...FRUITS],
       output: new PassThrough() as never,
       footer: throwBroken,
     })

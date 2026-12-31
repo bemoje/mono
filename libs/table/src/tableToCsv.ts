@@ -8,7 +8,7 @@ import { tableEachToString } from './tableEachToString'
  * reason one that the first cell starts with is left as it is, and a CSV reader takes it for that of the file.
  * @throws for a delimiter that is not one character, or is a quote or a line break
  */
-export function tableToCsv(table: readonly (readonly unknown[])[], delimiter = ';'): string {
+export function tableToCsv(table: readonly (readonly unknown[])[], delimiter: string = ';'): string {
   if (delimiter.length !== 1 || QUOTE_OR_LINE_BREAK.test(delimiter)) {
     throw new Error(
       `The delimiter must be one character, no quote or line break, got ${JSON.stringify(delimiter)}.`

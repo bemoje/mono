@@ -17,7 +17,7 @@ export function markSessionToldUntilNow(
   mainCheckout: string,
   session: string,
   /** Milliseconds since 1970. */
-  now = Date.now()
+  now: number = Date.now()
 ): void {
   withDatabase(mainCheckout, (db) => {
     inWriteTransaction(db, () => {
@@ -36,7 +36,7 @@ export function takeOwnerEventsUntold(
   mainCheckout: string,
   session: string,
   /** Milliseconds since 1970. */
-  now = Date.now()
+  now: number = Date.now()
 ): WrittenEvent[] {
   if (!databaseExists(mainCheckout)) {
     return []

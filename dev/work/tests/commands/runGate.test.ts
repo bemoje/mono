@@ -18,7 +18,7 @@ import { vi } from 'vitest'
 import { writeFileIn } from '../helpers/tempRepo'
 
 const NOW = Date.parse('2026-12-20T12:00:00Z')
-const FLAGS = ['--debug']
+const FLAGS = ['--debug'] as const
 
 const repo = useTempRepo()
 

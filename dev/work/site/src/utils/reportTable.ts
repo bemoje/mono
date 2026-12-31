@@ -12,7 +12,7 @@ const collator = new Intl.Collator(undefined, { numeric: true })
 type Cell = ReportRow[string] | undefined
 
 /** A cell as the table says it: nothing where there is nothing to say; a percentage is of a fraction of one. */
-export function cellText(value: Cell, isPercent = false): string {
+export function cellText(value: Cell, isPercent: boolean = false): string {
   if (isPercent && typeof value === 'number') {
     return `${(value * 100).toFixed(1)}%`
   }

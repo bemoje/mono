@@ -1,6 +1,6 @@
 import ts from 'typescript'
 
-interface TopLevelExports {
+type TopLevelExports = {
   /**
    * Each name it exports, with whether it is a value or a type only. A name that is both (a const and a type of
    * one name, a class and an interface merged into it) is one name, a value.

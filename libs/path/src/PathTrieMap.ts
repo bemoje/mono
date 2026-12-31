@@ -158,7 +158,7 @@ export class PathTrieMap<V> extends TrieMapOfPaths<V> {
   }
 
   /** What JSON.stringify saves of it, which a trie can be made from again. */
-  protected toJSON() {
+  protected toJSON(): { root: TrieNode<V>; size: number } {
     return { root: this.root, size: this.size }
   }
 }

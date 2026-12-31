@@ -44,7 +44,7 @@ type NewEventOf<Type extends EventType> = Flat<
 type WrittenEventOf<Type extends EventType> = Flat<Stamp & NewEventOf<Type>>
 
 // What writing an event gives it
-interface Stamp {
+type Stamp = {
   /** `<milliseconds since 1970>-<8 hex digits>`: in order of time, never the same twice. */
   readonly id: string
   /** The time, as ISO text. */
@@ -75,7 +75,7 @@ type FieldValue<Field extends EventField> = Field extends {
   : ValueOfKind[Field['kind']]
 
 // The value a field of each kind holds
-interface ValueOfKind {
+type ValueOfKind = {
   readonly text: string
   readonly number: number
   readonly texts: readonly string[]

@@ -21,7 +21,7 @@ import { throwWhenCommandLineIsTooLongForWindows } from './throwWhenCommandLineI
 export function startChildAsRunSyncDoes(
   options: SyncOptions & Pick<RunProgramOptions, 'ctrlC'>,
   callOf: (execaOptions: SyncOptions) => { file: string; fileArguments: readonly string[]; options: SyncOptions },
-  isLeftInConsoleOfItsOwn = false
+  isLeftInConsoleOfItsOwn: boolean = false
 ): unknown {
   const { ctrlC: askedCtrlC, ...callerOptions } = options
   if ('onLine' in options) {

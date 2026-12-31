@@ -7,7 +7,7 @@ const MIN_FENCE_LENGTH = 3
  * Wraps code in a fenced Markdown code block, with a fence that no line of the code can end.
  * @throws when the language has a line break
  */
-export function mdWrapCodeBlock(code: string, language = ''): string {
+export function mdWrapCodeBlock(code: string, language: string = ''): string {
   if (/[\r\n]/.test(language)) {
     throw new Error('The language of a code block cannot have a line break.')
   }

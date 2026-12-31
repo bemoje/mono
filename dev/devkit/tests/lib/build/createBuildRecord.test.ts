@@ -37,7 +37,7 @@ vi.mock('../../../src/repo/workspaces/getWorkspaceDependencyClosure')
 
 const workspace = createTestWorkspace('@fix/a', 'libs/a')
 const COMMIT = 'a'.repeat(40)
-const BUILT_FILES = ['lib/index.js', 'lib/chunk-2SNJVCOR.js']
+const BUILT_FILES = ['lib/index.js', 'lib/chunk-2SNJVCOR.js'] as const
 
 function build(state: { missingFile?: string; recorded?: unknown; differs?: boolean; untracked?: string }) {
   const { missingFile, recorded = { commit: COMMIT, files: BUILT_FILES }, differs = false, untracked = '' } = state

@@ -397,7 +397,7 @@ function run(action: SearchAction) {}
 
 ### TS3: No `any` at a boundary
 
-The type, or `unknown` and narrowing. What is exported has its types written out.
+The type, or `unknown` and narrowing. What is exported has its types written out: ESLint fails on a function or parameter with none (`@typescript-eslint/explicit-module-boundary-types`, `bemoje/typed-default-parameter`).
 
 ```ts
 // Bad
@@ -409,7 +409,7 @@ function show(value: unknown): string {}
 
 ### TS4: What is not changed is `readonly`
 
-A parameter the function only reads is `readonly`: then the compiler keeps F2. A constant table is `as const`.
+A parameter the function only reads is `readonly`: then the compiler keeps F2. A constant table is `as const`, or of a `readonly` type: ESLint fails on one that may be changed (`bemoje/readonly-table`).
 
 ```ts
 // Bad

@@ -216,6 +216,34 @@ export function newest(limit: number) {}
 - Not looked at: an `@example`, a `// @reads` line, and a directive of ESLint or TypeScript but for the reason it gives.
 - Option `allow` (default `[]`): names that no rename in the project makes false. Each is a whole name, case included: `package.json` does not allow `libs/fs/package.json`. A called name is listed without its brackets.
 
+### no-data-interface
+
+Refuses an `interface` for the shape of data: one with no member that is a method, a call or construct signature, or typed as a function. Auto-fixable.
+
+**Incorrect:**
+
+```ts
+interface User {
+  name: string
+}
+```
+
+**Correct:**
+
+```ts
+type User = {
+  name: string
+}
+
+interface Store {
+  save: (user: User) => void
+}
+```
+
+- An interface that a class of the same file implements is left alone. The rule reads only the file it lints, so where a class elsewhere implements one that has no method, say so in an `eslint-disable` comment.
+- A property typed by the name of a function type is not seen as one.
+- One that extends another, is declared twice, is in a `declare` block or a namespace, or is a default export is reported and not fixed. `interface A extends B` is `type A = B & { ... }`.
+
 ### no-index-imports
 
 Requires a name imported from a workspace package to come from the subpath of the file that exports it, not from the package's index. The index loads every file of the package; the subpath loads one, so tests load fewer modules and a watch session reruns fewer tests. Auto-fixable.
@@ -337,6 +365,27 @@ export function foo(options: FooOptions) {}
 { rules: { 'bemoje/one-named-export': ['error', { matchFilename: false }] } }
 ```
 
+### readonly-table
+
+Requires a constant table of a file to be one that cannot be changed: a `const` at the top of the file, named in capitals, that is an array or object literal. Not auto-fixable, as `as const` can break the typecheck.
+
+**Incorrect:**
+
+```ts
+const LEVELS = ['error', 'warn']
+const WIDTHS: Record<string, number> = { name: 20 }
+```
+
+**Correct:**
+
+```ts
+const LEVELS = ['error', 'warn'] as const
+const WIDTHS: Readonly<Record<string, number>> = { name: 20 }
+```
+
+- `as const` (also before `satisfies`) passes, and so does a type that is `readonly`, `Readonly<>`, `ReadonlyArray<>`, `ReadonlyMap<>` or `ReadonlySet<>`. A written type decides what the table is, whatever its value says.
+- A type of another name that is readonly itself is not seen as one: write `Readonly<>` around it.
+
 ### split-imports
 
 Requires an import declaration for each imported name. Auto-fixable.
@@ -402,6 +451,25 @@ Allows only the tags of the option `allow` in a TSDoc (default `default`, `depre
 ```js
 { rules: { 'bemoje/tsdoc-tags': ['warn', { refuse: { param: 'Write the TSDoc on the parameter.' } }] } }
 ```
+
+### typed-default-parameter
+
+Requires a written type on a parameter with a default of what a file exports: a function, or a public method or the constructor of an exported class. Auto-fixable where the default is a boolean, number, string or template.
+
+**Incorrect:**
+
+```ts
+export function round(value: number, precision = 2) {}
+```
+
+**Correct:**
+
+```ts
+export function round(value: number, precision: number = 2) {}
+```
+
+- A function whose type is written where it is kept, as `const f: Handler = (a = 1) => a`, is left alone, and so are the methods of an object.
+- It holds what `@typescript-eslint/explicit-module-boundary-types` passes, a parameter that takes its type from its default.
 
 ### unique-export-names
 

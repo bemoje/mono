@@ -75,7 +75,7 @@ export class Template<TemplateSchema extends TSchema, OptionsSchema extends TObj
    * @throws When an option has a name that no placeholder can have, a placeholder has no option, or an option
    * is not found in the template
    */
-  protected assertValidTemplate() {
+  protected assertValidTemplate(): void {
     assertEveryOptionCanBePlaceholder(this.optionsSchema)
     const string = this.strategy.templateToString(this.template)
     assertEveryPlaceholderHasOption(string, this.optionsSchema)

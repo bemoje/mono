@@ -6,7 +6,7 @@ import { runGit } from '../test/runGit'
 import upath from 'upath'
 
 // git fails in place of asking for a password, its credential manager too
-const NEVER_ASK = { GIT_TERMINAL_PROMPT: '0', GCM_INTERACTIVE: 'never' }
+const NEVER_ASK = { GIT_TERMINAL_PROMPT: '0', GCM_INTERACTIVE: 'never' } as const
 
 /**
  * Commits everything in a nested repo and pushes it. Does nothing where that repo is not, as in a worktree.

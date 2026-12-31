@@ -2,7 +2,7 @@
  * Determine whether the input is an array of numbers in ascending order.
  * Duplicate values are not allowed.
  */
-export const isUniqueNumArrayAscending = (v: unknown) => {
+export const isUniqueNumArrayAscending = (v: unknown): boolean => {
   if (!Array.isArray(v)) {
     return false
   }

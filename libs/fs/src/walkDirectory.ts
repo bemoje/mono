@@ -23,7 +23,10 @@ export function walkDirectory(
 /**
  * Walk a directory recursively.
  */
-export function walkDirectory(dirpath: string, options: WalkDirectoryOptions) {
+export function walkDirectory(
+  dirpath: string,
+  options: WalkDirectoryOptions
+): string[] | [path: string, stats: Stats][] {
   dirpath = upath.normalizeSafe(dirpath)
   if (!options.stats && !options.only) {
     return walkdir

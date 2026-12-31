@@ -14,7 +14,7 @@ import { writeChangeset } from '../lib/changeset/writeChangeset'
 
 type Bump = 'patch' | 'minor' | 'major'
 
-const BUMPS: Bump[] = ['patch', 'minor', 'major']
+const BUMPS: readonly Bump[] = ['patch', 'minor', 'major']
 
 /**
  * `changeset add`, step 3. Without --all it is the changesets CLI: it lists the changed packages first, space selects,

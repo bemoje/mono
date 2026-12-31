@@ -1,5 +1,5 @@
 /** A row of `dk report playground-file-ages`. */
-export interface PlaygroundFileAge {
+export type PlaygroundFileAge = {
   /** From the repo root. */
   filepath: string
   /** In whole days. */

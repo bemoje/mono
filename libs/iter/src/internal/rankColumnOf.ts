@@ -50,9 +50,9 @@ const textOf = (rank: unknown): string | undefined => {
 
 // As `Array.prototype.toSorted` with no comparator: by the code units of the
 // strings
-const BY_STRING: RankMethod<string> = { prepare: textOf, compare: compareValues }
+const BY_STRING: Readonly<RankMethod<string>> = { prepare: textOf, compare: compareValues }
 
-const BY_VALUE: RankMethod<number | bigint> = {
+const BY_VALUE: Readonly<RankMethod<number | bigint>> = {
   prepare: (rank) => {
     const value = rank instanceof Date ? rank.getTime() : rank
     return Number.isNaN(value) ? undefined : (value as number | bigint | undefined)
@@ -61,7 +61,7 @@ const BY_VALUE: RankMethod<number | bigint> = {
 }
 
 // The runs of each string are found once, not at every comparison
-const BY_DIGIT_RUNS: RankMethod<string[]> = {
+const BY_DIGIT_RUNS: Readonly<RankMethod<string[]>> = {
   prepare: (rank) => {
     return rank === undefined ? undefined : digitRunsOf(String(rank))
   },

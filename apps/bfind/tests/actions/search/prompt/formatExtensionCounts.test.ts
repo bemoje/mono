@@ -3,7 +3,18 @@ import { expect } from 'vitest'
 import { formatExtensionCounts } from '../../../../src/actions/search/prompt/formatExtensionCounts'
 import { it } from 'vitest'
 
-const PATHS = ['a/b.ts', 'a/c.TS', 'd.json', 'Makefile', 'x/.env', 'y.d.ts', 'z.tar.gz', 'q.json', 'w.md', 'e.ts']
+const PATHS = [
+  'a/b.ts',
+  'a/c.TS',
+  'd.json',
+  'Makefile',
+  'x/.env',
+  'y.d.ts',
+  'z.tar.gz',
+  'q.json',
+  'w.md',
+  'e.ts',
+] as const
 
 describe(formatExtensionCounts.name, () => {
   it('should count each extension in lower case, the most first, and those of as many in the order found', () => {

@@ -4,7 +4,7 @@ import { it } from 'vitest'
 import { limitMsOfStep } from '../../../src/lib/steps/limitMsOfStep'
 import { minutesToMs } from '@bemoje/date/minutesToMs'
 
-const LIMITS = { minutes: 10, minutesOfStep: { 'vitest prepush': 30, 'run-examples': 2 } }
+const LIMITS = { minutes: 10, minutesOfStep: { 'vitest prepush': 30, 'run-examples': 2 } } as const
 
 describe(limitMsOfStep.name, () => {
   it('should give the step the limit the repo config gives it by its name, without its flags', () => {

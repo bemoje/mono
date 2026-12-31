@@ -21,7 +21,7 @@ vi.mock('../../../src/repo/workspaces/getRepoRootDirpath', () => {
 const CACHE = {
   imports: { imports: { 'a.ts': ['b.ts'] }, unknown: [], hashes: { 'a.ts': 'a', 'b.ts': 'b' } },
   stamps: { 'a.ts': 'stamp' },
-}
+} as const
 
 describe(readLintCache.name, () => {
   afterEach(() => {

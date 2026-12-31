@@ -1,3 +1,5 @@
+import type { Ref } from 'vue'
+import type { ShallowRef } from 'vue'
 import type { SiteGateLog } from '../../../src/server/siteTypes'
 import { failureWords } from '../api/requestFailure'
 import { fetchGateLog } from '../api/siteApi'
@@ -15,7 +17,11 @@ const TEXT_KEPT_MAX = 100_000
  * Follows the log of one run of a gate while the component is mounted: it asks for what is new after the point it has,
  * a while after each answer. Of a long log it keeps the end. What it has stays when the log is gone.
  */
-export function useGateLog(run: number) {
+export function useGateLog(run: number): {
+  log: ShallowRef<SiteGateLog | undefined>
+  text: Ref<string>
+  failure: Ref<string>
+} {
   const log = shallowRef<SiteGateLog>()
   const text = ref('')
   const failure = ref('')

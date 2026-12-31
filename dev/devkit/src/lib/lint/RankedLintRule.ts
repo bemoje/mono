@@ -1,5 +1,5 @@
 /** A rule with the time ESLint took for it over all files. */
-export interface RankedLintRule {
+export type RankedLintRule = {
   rule: string
   /** Milliseconds, to a tenth. */
   ms: number

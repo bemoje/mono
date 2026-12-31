@@ -112,7 +112,7 @@ function renderAbout(resume: Resume): string {
   return lines.join('\n')
 }
 
-interface ExperienceGroup {
+type ExperienceGroup = {
   company: string
   roles: ResumeWork[]
 }

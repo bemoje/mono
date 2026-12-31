@@ -6,7 +6,7 @@ const TYPESCRIPT = /^\/?\s*(@ts-(?:expect-error|ignore|nocheck|check))\b(.*)$/s
 const TRIPLE_SLASH = /^\/\s*<(reference|amd-module|amd-dependency)\b(.*)$/s
 const TEST_READS = /^(@reads)\b(.*)$/s
 
-const PATTERNS: Record<Comment['kind'], RegExp[]> = {
+const PATTERNS: Readonly<Record<Comment['kind'], RegExp[]>> = {
   line: [ESLINT_IN_LINE_COMMENT, TYPESCRIPT, TRIPLE_SLASH, TEST_READS],
   block: [ESLINT, TYPESCRIPT],
   tsdoc: [TYPESCRIPT],

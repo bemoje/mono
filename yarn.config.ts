@@ -12,7 +12,7 @@ type Dependency = Yarn.Constraints.Dependency
  * playground follows and never leads: it is no source, and a package that only
  * it lists is left as it is. Peer ranges and `workspace:` ranges are left alone.
  */
-export function raiseToHighestRange({ Yarn }: { Yarn: Yarn.Constraints.Yarn }) {
+export function raiseToHighestRange({ Yarn }: { Yarn: Yarn.Constraints.Yarn }): void {
   const declared = Yarn.dependencies().filter((dependency) => {
     return dependency.type !== 'peerDependencies' && !dependency.range.startsWith('workspace:')
   })
@@ -94,7 +94,7 @@ function namesOf(dependencies: readonly Dependency[]): string {
  *
  * @throws When a package.json is a link, or behind one. A rule that is only reported as broken does not stop the writes.
  */
-export function checkPackageFiles({ Yarn }: { Yarn: Yarn.Constraints.Yarn }) {
+export function checkPackageFiles({ Yarn }: { Yarn: Yarn.Constraints.Yarn }): void {
   const files = Yarn.workspaces().map(({ cwd }) => {
     return path.join(cwd, repo.root.packageJson)
   })
@@ -107,7 +107,7 @@ export function checkPackageFiles({ Yarn }: { Yarn: Yarn.Constraints.Yarn }) {
 }
 
 export default {
-  constraints(context: { Yarn: Yarn.Constraints.Yarn }) {
+  constraints(context: { Yarn: Yarn.Constraints.Yarn }): void {
     checkPackageFiles(context)
     raiseToHighestRange(context)
   },

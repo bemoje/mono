@@ -1,7 +1,7 @@
 import { getLocalImportClosure } from '../../repo/graph/getLocalImportClosure'
 
 // The code of devkit that builds a workspace
-const BUILD_CODE = ['dev/devkit/src/lib/build/buildLib.ts', 'dev/devkit/src/lib/build/buildApp.ts']
+const BUILD_CODE = ['dev/devkit/src/lib/build/buildLib.ts', 'dev/devkit/src/lib/build/buildApp.ts'] as const
 
 /**
  * The files of the repo that the build code loads when it runs, as paths from the repo root: the code itself and what

@@ -19,7 +19,7 @@ type ShapeOf<T> = T extends string
       : never
 
 // The compiler fails on a property that this and `Resume` do not both have, or that only one has as optional
-const RESUME_SHAPE: ShapeOf<Resume> = {
+const RESUME_SHAPE: Readonly<ShapeOf<Resume>> = {
   'basics': {
     'name': 'string',
     'headline': 'string',
@@ -84,7 +84,7 @@ const RESUME_SHAPE: ShapeOf<Resume> = {
   'skills?': [{ 'name': 'string', 'associations?': ['string'] }],
 }
 
-interface SchemaNode {
+type SchemaNode = {
   type: string
   properties?: Record<string, SchemaNode>
   required?: string[]

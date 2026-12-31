@@ -4,7 +4,7 @@ import { expectTypeOf } from 'vitest'
 import { it } from 'vitest'
 import { withExampleLink } from '../../../src/lib/examples/withExampleLink'
 
-const LINK = { name: 'a', specifier: '../examples/a.example' }
+const LINK = { name: 'a', specifier: '../examples/a.example' } as const
 const IMPORT = "import type * as example from '../examples/a.example'"
 const TSDOC = '/**\n * @see {@link example}\n */'
 

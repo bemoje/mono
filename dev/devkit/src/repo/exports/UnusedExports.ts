@@ -2,7 +2,7 @@ import type { ExportFile } from './ExportFile'
 import type { Workspace } from '../workspaces/Workspace'
 
 /** What the search for unused exports says of one workspace. */
-export interface UnusedExports {
+export type UnusedExports = {
   workspace: Workspace
   /** How many files of the workspace are exports: the source and type files of a lib; any other has none. */
   exportCount: number

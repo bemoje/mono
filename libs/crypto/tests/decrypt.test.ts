@@ -9,7 +9,7 @@ const LEGACY = {
   hello: 'a17186277907a6460a01db531df3999e6526480baed329d7e1e4e4c726379118',
   unicode: '41366ef83ffaf838540aaef58fb93abff19e5a52cdc5e90ac7fef238d95fc541428d2642749696fff6918717bbb8836c',
   empty: '178beb82eadfe6b3559aa81d838e0401557c5267c8dff5b05748ab72ff8b344e',
-}
+} as const
 
 // What encrypt() returned when it was built on node's crypto module, so that what it encrypted then is decrypted now
 const SEALED = {
@@ -42,7 +42,7 @@ const SEALED = {
     encrypted:
       'gcm:fc4be35b5d3da36fe55c751f0ab41de9c02212fd57bcb001e2fcf54cf78eafeb0f9399f4128d68fe942504bf90f6fd7ec93db7823b40a16963c3aa024a1b451b634576',
   },
-}
+} as const
 
 const WRONG_KEY_OR_CHANGED = 'Could not decrypt: the key is wrong, or the data was changed'
 const NOT_ENCRYPTED = 'Could not decrypt: this is not something that encrypt() returned'

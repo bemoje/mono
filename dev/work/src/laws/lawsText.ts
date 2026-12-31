@@ -11,7 +11,7 @@ const MADE_NOTICE =
 const DOUBT_PARAGRAPHS = [
   'A law is in doubt when its check cannot be shown today. In doubt, an `IRREVERSIBLE` law is kept, and the owner is asked.',
   'A `COSTLY` or `UNTIDY` law in doubt: go by judgment, say so, and record it (`yarn work event law-doubted`).',
-]
+] as const
 
 /** One law as Markdown: its sentence and severity, each situation with why and what to check, then what a breach breaks. */
 export function markdownOfLaw(law: Law, whens: LawBook['whens']): string {

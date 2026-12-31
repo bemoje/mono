@@ -18,7 +18,10 @@ const letsStand = (what: string, comments: string[]) => {
     return { name: `${what}: ${comment}`, code: `${comment}\nexport const x = 1` }
   })
 }
-const OWN_NAMES = { directories: ['dev', '.out'], scope: '@acme' }
+const OWN_NAMES: Readonly<{ directories: string[]; scope: string }> = {
+  directories: ['dev', '.out'],
+  scope: '@acme',
+}
 const refuses = (what: string, namesByComment: Record<string, string>) => {
   return Object.entries(namesByComment).map(([comment, names]) => {
     return { name: `${what}: ${comment}`, code: `${comment}\nexport const x = 1`, errors: [error(names)] }

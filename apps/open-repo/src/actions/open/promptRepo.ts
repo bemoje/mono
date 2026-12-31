@@ -9,7 +9,7 @@ import upath from 'upath'
  *
  * @returns Undefined when none was chosen.
  */
-export async function promptRepo(dirpaths: readonly string[], search = ''): Promise<string | undefined> {
+export async function promptRepo(dirpaths: readonly string[], search: string = ''): Promise<string | undefined> {
   const picked = await autocomplete({
     message: 'Open a repo',
     placeholder: 'Type to search...',

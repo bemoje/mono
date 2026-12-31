@@ -51,7 +51,7 @@ vi.mock('timers/promises', () => {
 })
 
 const logger = { log: vi.fn(), debug: vi.fn(), warn: vi.fn(), error: vi.fn() } as unknown as Logger
-const EARLIER = [{ name: 'Earlier' }]
+const EARLIER = [{ name: 'Earlier' }] as const
 
 interface PageBehaviour {
   goto?: () => Promise<void>
@@ -90,7 +90,7 @@ function rejectWith(error: Error): () => Promise<never> {
   }
 }
 
-const SPANS = ['Developer', 'Acme', 'Jan 2024 - Present · 1 yr', 'Aarhus']
+const SPANS = ['Developer', 'Acme', 'Jan 2024 - Present · 1 yr', 'Aarhus'] as const
 
 beforeEach(async () => {
   await fs.emptyDir(APP_PATH)

@@ -5,8 +5,8 @@ import { expect } from 'vitest'
 import { isReportStale } from '../../src/reports/isReportStale'
 import { it } from 'vitest'
 
-const NOW_STATE = { tree: 't', commit: 'c', ignored: 'i' }
-const LOOKED = { state: NOW_STATE, at: Date.parse('2026-12-30T12:00:00Z') }
+const NOW_STATE: Readonly<Record<'tree' | 'commit' | 'ignored', string>> = { tree: 't', commit: 'c', ignored: 'i' }
+const LOOKED = { state: NOW_STATE, at: Date.parse('2026-12-30T12:00:00Z') } as const
 
 const definitionOf = (extra: Partial<ReportDefinition> = {}): ReportDefinition => {
   return { name: 'tags', title: 'Tags', kind: 'stored', columns: [], ...extra }

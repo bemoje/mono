@@ -10,7 +10,7 @@ import { savePreset } from '../../presets/savePreset'
 type Selection = { fspaths: string[]; commandLine: string[] }
 
 // Actions are done in this order, in whichever order they are chosen
-const RUNNERS: Record<SearchAction, (selection: Selection) => Promise<void> | void> = {
+const RUNNERS: Readonly<Record<SearchAction, (selection: Selection) => Promise<void> | void>> = {
   print: printPaths,
   copyPaths,
   copyCommand,

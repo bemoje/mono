@@ -136,7 +136,7 @@ export function closeOverlay(): void {
 }
 
 /** The address of a place, of a thing of it, and of a row of a work's page. */
-export function hrefOf(where: Place, name = '', row = ''): string {
+export function hrefOf(where: Place, name: string = '', row: string = ''): string {
   return hashOfAddress({ place: where, name, row })
 }
 
@@ -159,7 +159,7 @@ export function isAddressInView(hash: string): boolean {
 }
 
 /** Goes to a place, as a new entry of the history: back comes here again. The place is this one at once. */
-export function goTo(where: Place, name = '', row = ''): void {
+export function goTo(where: Place, name: string = '', row: string = ''): void {
   address.value = { place: where, name, row }
   location.hash = hashOfAddress(address.value)
   visit.value++

@@ -4,7 +4,7 @@ import en from 'enhanced-ms/locales/en'
 // the longest that a timer runs: a longer one fires at once
 const MAX_TIMEOUT_MS = 2 ** 31 - 1
 // the parser reads these by their first letters only, and rightly
-const SHORT_UNIT_NAMES = ['msec', 'msecs', 'sec', 'secs', 'min', 'mins', 'hr', 'hrs', 'wk', 'wks']
+const SHORT_UNIT_NAMES = ['msec', 'msecs', 'sec', 'secs', 'min', 'mins', 'hr', 'hrs', 'wk', 'wks'] as const
 // the parser skips what it does not know: it reads '-5 min foo' as 5 minutes
 const WHOLE_TIME = toWholeTimePattern([
   ...Object.values(en.units).flatMap((unit) => {

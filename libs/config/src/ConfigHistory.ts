@@ -9,7 +9,7 @@ export class ConfigHistory {
   constructor(
     readonly dirpath: string,
     /** How many copies are kept. */
-    readonly max = 100
+    readonly max: number = 100
   ) {}
 
   /** The paths of the copies, newest first. */

@@ -6,7 +6,7 @@ import { round } from '@bemoje/number/round'
  */
 export function memoryUsage(
   /** The number of decimals that each value is rounded to. */
-  precision = 2
+  precision: number = 2
 ): NodeJS.MemoryUsage {
   const mem = process.memoryUsage()
   return {

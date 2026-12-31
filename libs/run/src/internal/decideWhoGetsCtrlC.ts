@@ -67,12 +67,12 @@ const WHY_TOGETHER = {
   windows: 'on Windows a child that inherits a stream of this process or is not hidden is in its console',
   sync: 'a synchronous run starts the child in the process group of this process',
   killDescendants: 'killDescendants: false keeps the child in the process group of this process',
-}
+} as const
 
 const WHY_APART = {
   windows: 'on Windows a detached child is not in the console of this process',
   elsewhere: 'the child is in a process group of its own (detached, or killDescendants: true)',
-}
+} as const
 
 // Of a child and Ctrl+C of the terminal: apart from it, together with this
 // process, or free to be either

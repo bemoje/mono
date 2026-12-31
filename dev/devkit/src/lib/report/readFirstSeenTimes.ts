@@ -10,7 +10,7 @@ const LOG_OF_ADDED_AND_RENAMED = [
   '--diff-filter=AR',
   '--name-status',
   '--format=commit%x09%at',
-]
+] as const
 
 /** When each file was first committed in a git repo, by its path from the root of that repo. */
 export async function readFirstSeenTimes(

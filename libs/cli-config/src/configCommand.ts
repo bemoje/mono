@@ -7,6 +7,13 @@ import { resetConfig } from './internal/resetConfig'
 import { restoreConfig } from './internal/restoreConfig'
 import type * as example from '../examples/configCommand.example'
 
+type Plain = Command<[], { help?: boolean }, {}, void>
+type Confirmed = { yes?: boolean | undefined; help?: boolean | undefined }
+
+type Subcommands = { edit: Plain } & { path: Plain } & { history: Plain } & {
+  restore: Command<[string], Confirmed, {}, void>
+} & { reset: Command<[], Confirmed, {}, void> }
+
 /**
  * Makes the config command of a CLI, for a config file that keeps a history: its subcommands open the file in a text
  * editor, print where it is, list the copies of earlier configs, replace it with one of them or another file, and reset
@@ -16,7 +23,7 @@ import type * as example from '../examples/configCommand.example'
  * @throws Error for a config file that keeps no history.
  * @see {@link example}
  */
-export function configCommand(configFile: ConfigFile<TSchema>) {
+export function configCommand(configFile: ConfigFile<TSchema>): Command<[], { help?: boolean }, Subcommands> {
   const history = configFile.history
   if (!history) {
     throw new Error(`The config command needs a config file that keeps a history: ${configFile.filepath}`)

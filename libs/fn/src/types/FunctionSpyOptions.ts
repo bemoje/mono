@@ -3,7 +3,7 @@ import type { IgnorePredicate } from './IgnorePredicate'
 /**
  * What changes how a function is spied on.
  */
-export interface FunctionSpyOptions<T, Data> {
+export type FunctionSpyOptions<T, Data> = {
   /**
    * Whether the function is async.
    * If provided, execution is a bit faster.

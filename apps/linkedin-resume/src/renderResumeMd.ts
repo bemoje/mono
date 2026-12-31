@@ -97,7 +97,7 @@ function renderAbout(resume: Resume): string {
   return lines.join('\n').trimEnd()
 }
 
-interface ExperienceGroup {
+type ExperienceGroup = {
   company: string
   roles: ResumeWork[]
 }

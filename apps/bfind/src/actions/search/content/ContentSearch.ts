@@ -78,7 +78,7 @@ export class ContentSearch {
     /** is called as the progress grows */
     onProgress: () => void,
     /** a file whose search takes longer than this is given up */
-    fileLimitMs = FILE_LIMIT_MS
+    fileLimitMs: number = FILE_LIMIT_MS
   ) {
     this.texts = new TextCache(maxMB)
     this.onProgress = onProgress

@@ -335,7 +335,7 @@ function listenForStops(onSignal: (signal: NodeJS.Signals) => void): () => void 
   }
 }
 
-const REAL_HOW: GateHow = {
+const REAL_HOW: Readonly<GateHow> = {
   run: runGit,
   start: startScript,
   isAlive: isProcessAlive,

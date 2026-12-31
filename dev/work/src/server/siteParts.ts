@@ -20,6 +20,7 @@ import type { SiteQuestion } from './siteTypes'
 import type { SiteRunningAgent } from './siteTypes'
 import type { SiteSaid } from './siteTypes'
 import type { SiteText } from './siteTypes'
+import type { Task } from '../tasks/tasks'
 import type { SiteWorkRow } from './siteTypes'
 import type { StatusFacts } from '../status/gatherStatus'
 import type { TaskStatus } from '../status/gatherStatus'
@@ -151,7 +152,7 @@ export async function siteSourcesOf(
 }
 
 /** The work or task a status is of. */
-export function itemOf(status: WorkStatus | TaskStatus) {
+export function itemOf(status: WorkStatus | TaskStatus): Work | Task {
   return 'work' in status ? status.work : status.task
 }
 

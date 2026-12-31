@@ -52,10 +52,12 @@ export async function getOutdatedDependencies(
   const before = new Date(Date.now() - ageGateMinutes * MS_OF_A_MINUTE)
   const rowsByName = await readNpmOutdated(before)
   const publishedNames = getPublishedDependencyNames()
+  const { resolutions } = await getRootPackageJson()
   const rules: Rules = {
     // Maps: a package can be named as a property of every object
     holds: new Map(Object.entries(holds)),
-    patched: new Map(Object.entries(getPatchedPackages((await getRootPackageJson()).resolutions))),
+    // Yarn takes no resolution without a range
+    patched: new Map(Object.entries(getPatchedPackages(resolutions as Record<string, string> | undefined))),
     peers: (await readLockedPeers()) ?? [],
   }
   const found = Object.keys(rowsByName)

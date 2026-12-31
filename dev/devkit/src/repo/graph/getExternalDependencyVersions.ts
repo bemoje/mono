@@ -47,7 +47,7 @@ export function getExternalDependencyVersions(modules: GraphModule[]): Record<st
   })
 }
 
-interface InstalledPackageJson {
+type InstalledPackageJson = {
   version?: string
   types?: string
   typings?: string

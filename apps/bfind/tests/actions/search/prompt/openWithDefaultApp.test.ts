@@ -28,7 +28,7 @@ vi.mock('@bemoje/run/runProgram', () => {
   return { runProgram: os.runProgram }
 })
 
-const OPTIONS = { background: true, reject: false }
+const OPTIONS = { background: true, reject: false } as const
 
 describe(openWithDefaultApp.name, () => {
   beforeEach(() => {

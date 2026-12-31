@@ -23,11 +23,13 @@ export function memoizeAsync(
 ): (target: object, key: string, descriptor: PropertyDescriptor) => PropertyDescriptor
 
 //
-export function memoizeAsync(arg: (number | string) | MemoizeAsyncOptions = {}) {
+export function memoizeAsync(
+  arg: (number | string) | MemoizeAsyncOptions = {}
+): (target: object, key: string, descriptor: PropertyDescriptor) => PropertyDescriptor {
   const opts: MemoizeAsyncOptions = typeof arg === 'object' ? arg : {}
   const maxAge = toTimeoutMs(typeof arg === 'object' ? arg.maxAge : arg)
 
-  return function decorator(target: unknown, key: string, descriptor?: PropertyDescriptor) {
+  return function decorator(target: unknown, key: string, descriptor?: PropertyDescriptor): PropertyDescriptor {
     if (!descriptor) {
       throw new TypeError('descriptor is undefined')
     }

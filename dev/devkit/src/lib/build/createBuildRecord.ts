@@ -12,7 +12,7 @@ import upath from 'upath'
 
 // What the record file holds: the commit the build was made at, and every file
 // it wrote, as paths in the build
-interface StoredBuild {
+type StoredBuild = {
   commit: string
   files: string[]
 }

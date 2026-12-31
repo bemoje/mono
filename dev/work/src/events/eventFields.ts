@@ -14,7 +14,7 @@ import { hasOwn } from '@bemoje/object/hasOwn'
 // What a field holds: text, a whole number, a list of texts or of whole numbers
 type FieldKind = 'text' | 'number' | 'texts' | 'numbers'
 
-export interface EventField {
+export type EventField = {
   readonly kind: FieldKind
   readonly required?: true
   /** The only values it may take. */

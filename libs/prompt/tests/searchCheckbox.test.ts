@@ -12,7 +12,7 @@ const TASKS = [
   { value: 'test-coverage', name: 'test coverage', short: 'coverage' },
   { value: 'off', disabled: 'not now' },
   { value: 'gone', disabled: true },
-]
+] as const
 
 describe('searchCheckbox', () => {
   it('should list every choice, with those checked from the start, and the description of the one at the cursor', async () => {

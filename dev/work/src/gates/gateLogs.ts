@@ -32,7 +32,7 @@ export type GateLog = {
 }
 
 /** The log of a run that has none. */
-export const NO_GATE_LOG: GateLog = { write: () => {}, close: () => {}, delete: () => {} }
+export const NO_GATE_LOG: Readonly<GateLog> = { write: () => {}, close: () => {}, delete: () => {} }
 
 /** Makes the log of a run. A log that cannot be made or written is said by `warn`, once, and the run goes on. */
 export function openGateLog(

@@ -12,7 +12,7 @@ import { findInnermostWorkspace } from '../../src/repo/workspaces/findInnermostW
  */
 export function createTestGraph(
   workspaces: readonly Workspace[],
-  modules: Record<string, string[]>
+  modules: Readonly<Record<string, readonly string[]>>
 ): DependencyGraph {
   const findWorkspace = (path: string) => {
     return findInnermostWorkspace(path, workspaces)

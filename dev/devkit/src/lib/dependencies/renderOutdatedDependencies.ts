@@ -3,7 +3,7 @@ import type { OutdatedDependencies } from './OutdatedDependencies'
 import type { OutdatedDependency } from './OutdatedDependency'
 import { describeAgeGate } from './describeAgeGate'
 
-const HEADER = ['', 'installed', 'in range', 'latest', 'dependents', 'published dependency']
+const HEADER = ['', 'installed', 'in range', 'latest', 'dependents', 'published dependency'] as const
 const BEYOND_HEADER = [
   '',
   'installed',
@@ -13,8 +13,8 @@ const BEYOND_HEADER = [
   'dependents',
   'published dependency',
   'newer held',
-]
-const HELD_HEADER = [...HEADER, 'held']
+] as const
+const HELD_HEADER = [...HEADER, 'held'] as const
 
 type Group = {
   readonly title: string

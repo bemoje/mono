@@ -1,6 +1,6 @@
 import { hasOwn } from '../src/hasOwn'
 
-const LABELS = { on: 'On', off: 'Off' }
+const LABELS = { on: 'On', off: 'Off' } as const
 
 const labelOf = (word: string) => {
   return hasOwn(LABELS, word) ? LABELS[word] : word

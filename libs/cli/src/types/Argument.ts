@@ -1,5 +1,5 @@
 /** Base descriptor for command-line arguments with shared properties */
-export interface Argument {
+export type Argument = {
   usage: string
   name: string
   description?: string

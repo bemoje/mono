@@ -1,3 +1,4 @@
+import type { CruiseRequest } from '../../../src/repo/graph/CruiseRequest'
 import { EventEmitter } from 'node:events'
 import { Worker } from 'node:worker_threads'
 import { afterEach } from 'vitest'
@@ -11,7 +12,7 @@ vi.mock('node:worker_threads', () => {
   return { Worker: vi.fn() }
 })
 
-const REQUEST = { entries: ['src/a.ts'], options: { baseDir: '/repo' } }
+const REQUEST: Readonly<CruiseRequest> = { entries: ['src/a.ts'], options: { baseDir: '/repo' } }
 // What the deepest file that the libs reach takes when none of the code that walks it is optimized
 const DEEPEST_FILE_MB = 3
 

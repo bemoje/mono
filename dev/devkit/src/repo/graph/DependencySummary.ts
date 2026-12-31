@@ -1,7 +1,7 @@
 /**
  * The names of what a set of modules depends on, each sorted and without duplicates.
  */
-export interface DependencySummary {
+export type DependencySummary = {
   /** Node built-in modules, without the 'node:' prefix. */
   builtin: string[]
   /** Package names of dependencies in node_modules. */

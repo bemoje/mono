@@ -1,7 +1,7 @@
 import type { ConfigProblem } from '../config/ConfigProblem'
 
 /** The index of a lib and its test, the exports of its package.json, and what breaks the rule of what a lib exports. */
-export interface LibIndexFiles {
+export type LibIndexFiles = {
   /**
    * The content of the index: each file of the source, then of its types, that exports its own name,
    * re-exported by that name only (`export { foo } from './foo'`, `export type { Foo } from './types/Foo'`), or `export {}` when no file

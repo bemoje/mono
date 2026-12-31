@@ -6,7 +6,7 @@ import type { SetterWrapper } from './SetterWrapper'
 /**
  * Which methods, getters and setters of a target are wrapped, and how.
  */
-export interface WrapMethodsStrategy<T extends object = object> {
+export type WrapMethodsStrategy<T extends object = object> = {
   filter?: MethodFilter<T>
   onGetter?: GetterWrapper<T>
   onSetter?: SetterWrapper<T>

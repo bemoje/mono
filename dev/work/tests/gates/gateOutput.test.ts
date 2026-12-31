@@ -43,7 +43,7 @@ const ended = (step: string, state: 'passed' | 'failed') => {
   return { step, state, seconds: 1 } as const
 }
 
-const PIPE = { isTerminal: false, isInFull: false }
+const PIPE = { isTerminal: false, isInFull: false } as const
 
 describe(gateOutputOf.name, () => {
   it('should show every line on a terminal as it comes, with a line for each step as it ends', () => {

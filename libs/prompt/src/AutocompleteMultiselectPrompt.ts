@@ -240,7 +240,9 @@ export class AutocompleteMultiselectPrompt<Value> extends AutocompletePrompt<Opt
   }
 
   /** As that of @clack/core, but an abort of the signal does nothing once the prompt has ended. */
-  override prompt() {
+  override prompt(): Promise<
+    Option<Value>['value'] | Option<Value>['value'][] | typeof CANCEL_SYMBOL | undefined
+  > {
     this.followSignal()
     const answer = super.prompt()
     this.cancelWhenReadlineCloses()
@@ -374,7 +376,7 @@ export class AutocompleteMultiselectPrompt<Value> extends AutocompletePrompt<Opt
     }
   }
 
-  protected addCtrlAKeypressListener() {
+  protected addCtrlAKeypressListener(): void {
     this.addKeypressListener((_, key) => {
       if (key.name === 'a' && key.ctrl) {
         const allSelected = this.filteredOptions.every((option) => {
@@ -395,7 +397,7 @@ export class AutocompleteMultiselectPrompt<Value> extends AutocompletePrompt<Opt
     })
   }
 
-  protected addReturnKeypressListener() {
+  protected addReturnKeypressListener(): void {
     this.addKeypressListener((_, key) => {
       if (key.name !== 'return') {
         return
@@ -407,7 +409,7 @@ export class AutocompleteMultiselectPrompt<Value> extends AutocompletePrompt<Opt
     })
   }
 
-  protected addHistoryKeypressListener() {
+  protected addHistoryKeypressListener(): void {
     this.addKeypressListener((_, key) => {
       if (key.name === 'pageup' || key.name === 'pagedown') {
         this.goThroughHistory(key.name === 'pageup' ? -1 : 1)
@@ -415,7 +417,7 @@ export class AutocompleteMultiselectPrompt<Value> extends AutocompletePrompt<Opt
     })
   }
 
-  protected addSecondConfirmKeypressListener() {
+  protected addSecondConfirmKeypressListener(): void {
     this.addKeypressListener((_, key) => {
       if (!key.ctrl || key.name !== this.secondConfirm?.key || !this.canConfirmWithSecond()) {
         return

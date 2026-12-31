@@ -28,7 +28,7 @@ import { runProgramSync } from '@bemoje/run/runProgramSync'
 import upath from 'upath'
 import { sortKeys } from '@bemoje/iter/sortKeys'
 
-const ORDER: ChangesetVerdict[] = [
+const ORDER: readonly ChangesetVerdict[] = [
   'DOUBLE BUMP',
   'NEEDS A CHANGESET',
   'ok: bumped by hand',
@@ -39,10 +39,17 @@ const EMPTY_TREE = '4b825dc642cb6eb9a060e54bf8d69288fbee4904'
 // What a build reads of a workspace's directory besides its source and
 // manifest.
 // An app's build settings can name more files, which are published as they are.
-const BUILD_FILES = [repo.workspace.readme, repo.workspace.tsconfig, repo.workspace.tsupConfig]
+const BUILD_FILES = [repo.workspace.readme, repo.workspace.tsconfig, repo.workspace.tsupConfig] as const
 // The fields of the root package.json that the builds read. The node range of
 // its engines goes into the published package.json of every lib.
-const SHARED_ROOT_FIELDS = ['dependencies', 'devDependencies', 'repository', 'author', 'license', 'engines']
+const SHARED_ROOT_FIELDS = [
+  'dependencies',
+  'devDependencies',
+  'repository',
+  'author',
+  'license',
+  'engines',
+] as const
 
 /**
  * Tells, for every published workspace of the repo (a lib or an app that is not private), whether it has

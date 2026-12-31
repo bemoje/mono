@@ -13,7 +13,7 @@ const NODE_TYPES = `/${repo.root.nodeModules}/${getTypesPackageName('node')}/`
 
 // The compiler options of the repo are changed to these: no node's types, the
 // globals of a browser's worker
-const WITHOUT_NODE: ts.CompilerOptions = {
+const WITHOUT_NODE: Readonly<ts.CompilerOptions> = {
   types: [],
   lib: ['lib.esnext.d.ts', 'lib.webworker.d.ts'],
   noEmit: true,

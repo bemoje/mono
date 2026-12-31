@@ -26,14 +26,17 @@
     "./noBareRethrow": "./src/noBareRethrow.ts",
     "./noBlankLineBetweenCommentAndDeclaration": "./src/noBlankLineBetweenCommentAndDeclaration.ts",
     "./noCodeNamesInComments": "./src/noCodeNamesInComments.ts",
+    "./noDataInterface": "./src/noDataInterface.ts",
     "./noIndexImports": "./src/noIndexImports.ts",
     "./noSelfImports": "./src/noSelfImports.ts",
     "./noTemplateDisable": "./src/noTemplateDisable.ts",
     "./noUncheckedFsWrites": "./src/noUncheckedFsWrites.ts",
     "./oneNamedExport": "./src/oneNamedExport.ts",
+    "./readonlyTable": "./src/readonlyTable.ts",
     "./splitImports": "./src/splitImports.ts",
     "./tsdocOnlyOnExports": "./src/tsdocOnlyOnExports.ts",
     "./tsdocTags": "./src/tsdocTags.ts",
+    "./typedDefaultParameter": "./src/typedDefaultParameter.ts",
     "./uniqueExportNames": "./src/uniqueExportNames.ts"
   }
 }

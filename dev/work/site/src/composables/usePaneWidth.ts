@@ -1,3 +1,5 @@
+import type { ComputedRef } from 'vue'
+import type { Ref } from 'vue'
 import { computed } from 'vue'
 import { onBeforeUnmount } from 'vue'
 import { onMounted } from 'vue'
@@ -18,6 +20,18 @@ const LIST_MIN_WIDTH_PX = 480
 const STORED_MAX_WIDTH_PX = 4000
 const KEY_STEP_PX = 24
 
+type PaneWidth = {
+  paneStyle: ComputedRef<{ '--pane-width': string }>
+  isDragging: Ref<boolean>
+  paneWidth: ComputedRef<number>
+  minPaneWidth: number
+  maxPaneWidth: ComputedRef<number>
+  beginDrag: (event: PointerEvent) => void
+  dragTo: (event: PointerEvent) => void
+  endDrag: () => void
+  resetPaneWidth: () => void
+}
+
 /**
  * The width of the console's pane: by default a share of what the list and the pane have, so it follows the
  * window; dragged at the border between them, or set by a key, it is that width, kept in this browser, read once
@@ -26,7 +40,7 @@ const KEY_STEP_PX = 24
  * room for, so the kept value is not lost by a small window. Its keys work while the border has the focus.
  * `area` is the element that holds the list and the pane, `border` the one dragged between them.
  */
-export function usePaneWidth(area: () => HTMLElement | null, border: () => HTMLElement | null) {
+export function usePaneWidth(area: () => HTMLElement | null, border: () => HTMLElement | null): PaneWidth {
   const keptWidth = ref<number | undefined>(readStoredWidth())
   const areaWidth = ref(window.innerWidth)
   const isDragging = ref(false)

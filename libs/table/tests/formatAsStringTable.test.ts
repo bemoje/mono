@@ -106,11 +106,11 @@ describe('formatAsStringTable', () => {
   })
 
   it('should use a default formatter', () => {
-    interface Input {
+    type Input = {
       season: string
       [yearMonth: string]: string | number
     }
-    interface Output {
+    type Output = {
       season: string
       [yearMonth: string]: string
     }

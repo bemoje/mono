@@ -21,7 +21,7 @@ export function prepareMarkInEnvironmentToEndChildTree(
   options: Options,
   endsWithThisProcess: boolean,
   /** Only for a test: the directory read in place of /proc. */
-  procDirectory = '/proc'
+  procDirectory: string = '/proc'
 ):
   | {
       options: Options

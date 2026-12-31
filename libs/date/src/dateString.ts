@@ -8,7 +8,7 @@ const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/
  *
  * @throws RangeError for an invalid date, such as an empty string.
  */
-export function dateString(date: Date | number | string = new Date()) {
+export function dateString(date: Date | number | string = new Date()): string {
   return format(toDate(date), 'yyyy-MM-dd')
 }
 

@@ -7,7 +7,7 @@ import type { Options } from 'prettier'
 type KnownOptions = { [K in keyof Options as string extends K ? never : K]: Options[K] }
 
 // Prettier's config type, of the options above
-interface StrictConfig extends KnownOptions {
+type StrictConfig = KnownOptions & {
   overrides?: { files: string | string[]; excludeFiles?: string | string[]; options?: KnownOptions }[]
 }
 

@@ -46,7 +46,7 @@ const NONCE_BYTES = 16
 export type ReportSource = { readonly checkout: string; readonly isMaking: boolean }
 
 // Of the checkout this code is in, whose devkit has the command
-const OWN_REPORTS: ReportSource = { checkout: REPO_ROOT, isMaking: true }
+const OWN_REPORTS: Readonly<ReportSource> = { checkout: REPO_ROOT, isMaking: true }
 
 /**
  * Starts the server of the site for `mainCheckout`, and gives its address and

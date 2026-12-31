@@ -12,7 +12,7 @@ import { toError } from '@bemoje/fn/toError'
 export const DATABASE_FILE = `${STATE_DIRECTORY}/work.db`
 
 // What the engine writes beside the file, by what it adds to the name
-const ENDS_BESIDE_DATABASE = ['-journal', '-shm', '-wal']
+const ENDS_BESIDE_DATABASE = ['-journal', '-shm', '-wal'] as const
 
 /** How long one that waits for another's write waits. */
 export const BUSY_TIMEOUT_MS = 5000

@@ -63,7 +63,7 @@ export function fieldsOfLaw(law: Law, words?: string): LawFields {
 }
 
 /** The fields of a new situation, named `name` when the law form gave one. */
-export function emptySituation(name = ''): SituationFields {
+export function emptySituation(name: string = ''): SituationFields {
   return { name, what: '', seenBy: '' }
 }
 

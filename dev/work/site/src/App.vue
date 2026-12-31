@@ -48,8 +48,8 @@ type ListViews = {
   readonly keys: Component
 }
 
-const VIEWS_OF_LAWS: ListViews = { tools: LawChips, list: LawList, pane: LawPane, keys: LawKeyHints }
-const VIEWS_OF_REPORTS: ListViews = {
+const VIEWS_OF_LAWS: Readonly<ListViews> = { tools: LawChips, list: LawList, pane: LawPane, keys: LawKeyHints }
+const VIEWS_OF_REPORTS: Readonly<ListViews> = {
   tools: ReportTools,
   list: ReportList,
   pane: ReportPane,

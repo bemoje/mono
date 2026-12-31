@@ -16,7 +16,7 @@ export type RemovalHow = {
 }
 
 /** Git itself, the cleanup of the repo, and the terminal. */
-export const REAL_REMOVAL_HOW: RemovalHow = {
+export const REAL_REMOVAL_HOW: Readonly<RemovalHow> = {
   run: runGit,
   removeLeftovers: async () => {
     const failures: string[] = []
