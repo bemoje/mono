@@ -21,7 +21,7 @@ export class JsonFileStrategy<T> implements ConfigDataStrategy<T> {
 
   constructor(
     readonly filepath: string,
-    readonly schema?: Record<string, unknown>
+    readonly schema?: Readonly<Record<string, unknown>>
   ) {
     this.schemaFilepath = `${filepath.replace(/\.json$/i, '')}.schema.json`
   }

@@ -5,7 +5,7 @@
 export class CommandLineError extends Error {
   constructor(
     /** a message for each problem */
-    readonly errors: string[]
+    readonly errors: readonly string[]
   ) {
     super(errors.join('\n'))
     this.name = 'CommandLineError'
