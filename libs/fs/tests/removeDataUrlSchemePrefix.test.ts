@@ -3,7 +3,7 @@ import { expect } from 'vitest'
 import { it } from 'vitest'
 import { removeDataUrlSchemePrefix } from '../src/removeDataUrlSchemePrefix'
 
-describe('removeDataUrlSchemePrefix', () => {
+describe(removeDataUrlSchemePrefix.name, () => {
   it('should be a function', () => {
     expect(typeof removeDataUrlSchemePrefix).toBe('function')
   })

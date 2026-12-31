@@ -7,8 +7,12 @@ import { rexec } from '@bemoje/regex/rexec'
  */
 export function A1ToColRow(
   A1: string,
-  /** Whether column and row are counted from 0. */
-  zeroIndexed: boolean = false
+  {
+    zeroIndexed = false,
+  }: {
+    /** Whether column and row are counted from 0. */
+    zeroIndexed?: boolean
+  } = {}
 ): number[] {
   const REGEX_VALID_A1 = /^(?<a>[A-Z]+)(?<n>[1-9][0-9]*)$/gi
   const matches = [...rexec(REGEX_VALID_A1, A1)]

@@ -32,11 +32,11 @@ describe('CommonKeys', () => {
   })
 
   it('should leave out the undefined that TypeScript adds to an object of a literal that lacks a key', () => {
-    const objects = [
+    const _objects = [
       { a: 1, b: 2, d: 4 },
       { a: 1, b: 2, c: 3 },
     ]
-    expectTypeOf<CommonKeys<typeof objects>>().toEqualTypeOf<('a' | 'b')[]>()
+    expectTypeOf<CommonKeys<typeof _objects>>().toEqualTypeOf<('a' | 'b')[]>()
     expectTypeOf<CommonKeys<{ a: undefined }[]>>().toEqualTypeOf<'a'[]>()
   })
 

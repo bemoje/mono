@@ -22,10 +22,15 @@ const WAIT_FOR_HELPER_AT_MOST_MS = 2000
 export function prepareWindowsJobToEndChildTree(
   /** As the caller gave them: the child is started with them. */
   options: Options,
-  /** Whether the processes the child starts lose their parent at once. */
-  orphansWhatItStarts: boolean,
-  /** Whether the tree ends when the helper does, or by taskkill while it is not ready. */
-  endsWithThisProcess: boolean
+  {
+    orphansWhatItStarts,
+    endsWithThisProcess,
+  }: {
+    /** Whether the processes the child starts lose their parent at once. */
+    orphansWhatItStarts: boolean
+    /** Whether the tree ends when the helper does, or by taskkill while it is not ready. */
+    endsWithThisProcess: boolean
+  }
 ): {
   options: Options
   follow: (child: ChildProcess, pid: number) => { end: () => void; release: () => void; stopFollowing: () => void }

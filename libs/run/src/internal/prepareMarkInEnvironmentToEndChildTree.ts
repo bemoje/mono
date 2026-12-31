@@ -19,9 +19,14 @@ const PREFIX_OF_MARK = 'BEMOJE_RUN_TREE_'
 export function prepareMarkInEnvironmentToEndChildTree(
   /** As the caller gave them. */
   options: Options,
-  endsWithThisProcess: boolean,
-  /** Only for a test: the directory read in place of /proc. */
-  procDirectory: string = '/proc'
+  {
+    endsWithThisProcess,
+    procDirectory = '/proc',
+  }: {
+    endsWithThisProcess: boolean
+    /** Only for a test: the directory read in place of /proc. */
+    procDirectory?: string
+  }
 ):
   | {
       options: Options

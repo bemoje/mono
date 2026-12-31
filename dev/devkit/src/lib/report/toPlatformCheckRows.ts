@@ -17,7 +17,7 @@ export function toPlatformCheckRows({
       return { about, subject: file, isFailure: true, message }
     })
   }
-  const ofLibs = (libs: readonly string[], isFailure: boolean) => {
+  const ofLibs = (libs: readonly string[], { isFailure }: { isFailure: boolean }) => {
     return libs.map((lib) => {
       const ties = describeNodeTies(tiesOf.get(lib)!).map((line) => {
         return line.trim()
@@ -30,7 +30,7 @@ export function toPlatformCheckRows({
     ...ofProblems('config', invalid),
     ...ofProblems('files', ofFiles),
     ...ofProblems('private', publicDev),
-    ...ofLibs(failing, true),
-    ...ofLibs(undeclared, false),
+    ...ofLibs(failing, { isFailure: true }),
+    ...ofLibs(undeclared, { isFailure: false }),
   ]
 }

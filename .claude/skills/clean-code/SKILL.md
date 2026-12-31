@@ -146,7 +146,7 @@ printStatsAsJson(stats)
 printStats(stats, { json: true })
 ```
 
-An options object with named booleans is fine. A lone positional boolean is not.
+An options object with named booleans is fine. A lone positional boolean is not: ESLint fails on one beside other parameters (`bemoje/no-positional-boolean`).
 
 ### F4: No dead functions
 
@@ -224,7 +224,7 @@ Export what the users need and no more. `protected` and an export are promises: 
 
 ### G9: No dead code
 
-A branch that cannot run, a variable that is not read, an import that is not used: deleted.
+A branch that cannot run, a variable that is not read, an import that is not used: deleted. ESLint fails on an unused variable or import, in tests too.
 
 ### G10: Declared where it is used, a helper below its caller
 
@@ -521,7 +521,7 @@ Code that is hard to reach from a test most often does too much (G30): change th
 
 A slow test is not run. No real network, no real editor, no prompt: a mock at the boundary, and files in a temp directory, but none in `dev/devkit` ([README, Test scope](../../../README.md#test-scope)).
 
-A test passes or fails the same alone, in any order, on Windows and Linux: it makes what it needs and leaves nothing for the next one, with no real clock, home directory or cwd. It passes or fails by an assertion, never by output someone has to read.
+A test passes or fails the same alone, in any order, on Windows and Linux: it makes what it needs and leaves nothing for the next one, with no real clock, home directory or cwd. It passes or fails by an assertion, never by output someone has to read: ESLint fails on a test that has none (`bemoje/no-test-without-assertion`).
 
 ### Where the repo decides (tests)
 

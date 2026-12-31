@@ -3,7 +3,7 @@ import { expect } from 'vitest'
 import { isPrototype } from '../src/isPrototype'
 import { it } from 'vitest'
 
-describe('isPrototype', () => {
+describe(isPrototype.name, () => {
   it('should return true for native class prototypes', () => {
     expect(isPrototype(Object.prototype)).toBe(true)
     expect(isPrototype(Function.prototype)).toBe(true)

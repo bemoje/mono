@@ -16,7 +16,7 @@ const MAX_PATHS_CHARS = 30_000
  */
 export function choosePathsForToolCommandLine(
   files: readonly string[],
-  isEverything: boolean
+  { isEverything }: { isEverything: boolean }
 ): { paths: string[]; said: string } | undefined {
   if (isEverything) {
     return { paths: [], said: '' }

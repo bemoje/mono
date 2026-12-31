@@ -11,7 +11,7 @@ function callOf(name: PackageManagerName, args: readonly string[]): ProgramCall 
 // npm sets its age gate in days
 const MINUTES_OF_A_DAY = 1440
 
-const dev = (isDev: boolean | undefined, flag: string) => {
+const dev = (flag: string, { isDev }: { isDev: boolean | undefined }) => {
   return isDev ? [flag] : []
 }
 
@@ -43,7 +43,7 @@ const yarn: PackageManager = {
     ])
   },
   add: (workspace, specs, { dev: isDev } = {}) => {
-    return callOf('yarn', ['workspace', workspace, 'add', ...specs, ...dev(isDev, '-D')])
+    return callOf('yarn', ['workspace', workspace, 'add', ...specs, ...dev('-D', { isDev })])
   },
   remove: (workspace, names) => {
     return callOf('yarn', ['workspace', workspace, 'remove', ...names])
@@ -83,7 +83,7 @@ const pnpm: PackageManager = {
     ])
   },
   add: (workspace, specs, { dev: isDev } = {}) => {
-    return callOf('pnpm', ['--filter', workspace, 'add', ...specs, ...dev(isDev, '--save-dev')])
+    return callOf('pnpm', ['--filter', workspace, 'add', ...specs, ...dev('--save-dev', { isDev })])
   },
   remove: (workspace, names) => {
     return callOf('pnpm', ['--filter', workspace, 'remove', ...names])
@@ -126,7 +126,7 @@ const npm: PackageManager = {
     ])
   },
   add: (workspace, specs, { dev: isDev } = {}) => {
-    return callOf('npm', ['install', ...specs, '--workspace', workspace, ...dev(isDev, '--save-dev')])
+    return callOf('npm', ['install', ...specs, '--workspace', workspace, ...dev('--save-dev', { isDev })])
   },
   remove: (workspace, names) => {
     return callOf('npm', ['uninstall', ...names, '--workspace', workspace])

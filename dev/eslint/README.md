@@ -32,6 +32,7 @@ export default [
 | `no-code-names-in-comments` | The options: names from outside, and directories and scope of the project. |
 | `no-template-disable`       | `vue-eslint-parser`, for `.vue` files.                                     |
 | `no-unchecked-fs-writes`    | The options: your functions that check a path.                             |
+| `describe-by-name`          | Type information: a TypeScript program for the tests.                      |
 | `example-link`              | Example files in a directory beside the source.                            |
 
 ### The rules about comments
@@ -56,6 +57,30 @@ They hold [what a comment may say](/README.md#tsdoc). None of them is auto-fixab
 Each reports a comment once, at its first line, so one `eslint-disable-next-line` above it covers the whole comment. Line comments that follow each other are one comment.
 
 ## Rules
+
+### describe-by-name
+
+Requires the title of a suite that is the name of an imported function or class to be its `name`, so that renaming it renames the suite. Auto-fixable. It needs type information.
+
+**Incorrect:**
+
+```ts
+import { filter } from '../src/filter'
+
+describe('filter', () => {})
+```
+
+**Correct:**
+
+```ts
+import { filter } from '../src/filter'
+
+describe(filter.name, () => {})
+```
+
+- A function or class as it is declared has a name to read, and so does a `const` that is a function expression or an arrow function. Any other value may have another `name`, as what a call makes: its title stays a string. So does that of a class with a static `name` of its own, and of what is imported as a type.
+- The title is compared with the `name` the function has, whatever the file calls it: `import { filter as sieve }` makes `describe('filter')` into `describe(sieve.name)`.
+- A suite of `describe.skip`, `describe.skipIf(x)` and the like is looked at too.
 
 ### example-link
 
@@ -269,6 +294,28 @@ import type { ObjectValue } from '@bemoje/types/ObjectValue'
 - What the rule found for a package is kept until a file it read for it changes, so an editor sees new exports.
 - `export ... from 'pkg'`, `import('pkg')` and `require('pkg')` are not looked at.
 
+### no-positional-boolean
+
+Refuses a boolean parameter beside others, which a call gives as a bare `true` or `false`: one typed `boolean`, or with `true` or `false` as its default. Not auto-fixable.
+
+**Incorrect:**
+
+```ts
+function print(paths: string[], json: boolean) {}
+print(paths, true)
+```
+
+**Correct:**
+
+```ts
+function print(paths: string[], { json }: { json: boolean }) {}
+print(paths, { json: true })
+```
+
+- Where the boolean picks between two bodies, make two functions instead.
+- The only parameter of a function passes, as `setVisible(true)` reads, and so does a value that may be a boolean or something else (`string | boolean`).
+- A method marked `override` passes: the class above decides its parameters. A function type, an overload and a `declare`, which have no body, are not looked at.
+
 ### no-self-imports
 
 Requires a file to import the files of its own package by a relative path, not by the package's name or a subpath of it. Auto-fixable where the package's `exports` name the file.
@@ -300,6 +347,34 @@ Disallows the directives of ESLint in the markup of a `.vue` file, but for an `e
   <!-- eslint-disable-next-line vue/no-v-html -- the only one allowed -->
 </template>
 ```
+
+### no-test-without-assertion
+
+Refuses an `it` or `test` that asserts nothing. Not auto-fixable.
+
+```js
+{ rules: { 'bemoje/no-test-without-assertion': ['error', { assertions: ['expect*', 'assert*', 'waitFor'] }] } }
+```
+
+**Incorrect:**
+
+```ts
+it('should accept a name', () => {
+  validate('name')
+})
+```
+
+**Correct:**
+
+```ts
+it('should accept a name', () => {
+  expect(() => validate('name')).not.toThrow()
+})
+```
+
+- Option `assertions` (default `['expect*', 'assert*']`): the names of the calls that assert, where a `*` at the end stands for any rest. A call counts by its name, also as a member (`vi.waitFor()`), and so does a call on an object of such a name (`assert.equal()`).
+- A function of the same file that the test calls or passes on is followed, at any depth. One of another file is not: name it in `assertions`.
+- A test whose function is not in the file, as one that is imported, and an `it.todo` pass.
 
 ### no-unchecked-fs-writes
 

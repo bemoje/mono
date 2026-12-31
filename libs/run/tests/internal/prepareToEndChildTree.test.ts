@@ -41,7 +41,7 @@ vi.mock('../../src/internal/prepareMarkInEnvironmentToEndChildTree', () => {
 
 /** Prepares, starts a fake child of pid 7, and gives what ends and closes it. */
 const follow = (options: Options) => {
-  const { followChild } = prepareToEndChildTree(options, false)
+  const { followChild } = prepareToEndChildTree(options, { orphansWhatItStarts: false })
   const child = Object.assign(new EventEmitter(), {
     pid: 7 as number | undefined,
     exitCode: null as number | null,
@@ -76,22 +76,25 @@ describe(prepareToEndChildTree.name, () => {
 
   it('should prepare by a job on Windows and by a mark elsewhere, ending with this process unless detached or cleanup is off', () => {
     const options = { timeout: 5 }
-    expect(prepareToEndChildTree(options, true).options).toBe(way.options)
-    expect(prepareWindowsJobToEndChildTree).toHaveBeenCalledWith(options, true, true)
+    expect(prepareToEndChildTree(options, { orphansWhatItStarts: true }).options).toBe(way.options)
+    expect(prepareWindowsJobToEndChildTree).toHaveBeenCalledWith(options, {
+      orphansWhatItStarts: true,
+      endsWithThisProcess: true,
+    })
     vi.mocked(platform.isWindows).mockReturnValue(false)
     for (const [given, endsWithThisProcess] of [
       [{}, true],
       [{ detached: true }, false],
       [{ cleanup: false }, false],
     ] as const) {
-      expect(prepareToEndChildTree(given, false).options).toBe(way.options)
-      expect(prepareMarkInEnvironmentToEndChildTree).toHaveBeenLastCalledWith(given, endsWithThisProcess)
+      expect(prepareToEndChildTree(given, { orphansWhatItStarts: false }).options).toBe(way.options)
+      expect(prepareMarkInEnvironmentToEndChildTree).toHaveBeenLastCalledWith(given, { endsWithThisProcess })
     }
   })
 
   it('should prepare nothing for killDescendants: false, nor where there is no way', () => {
     const options = { killDescendants: false }
-    expect(prepareToEndChildTree(options, false).options).toBe(options)
+    expect(prepareToEndChildTree(options, { orphansWhatItStarts: false }).options).toBe(options)
     expect(prepareWindowsJobToEndChildTree).not.toHaveBeenCalled()
     vi.mocked(platform.isWindows).mockReturnValue(false)
     vi.mocked(prepareMarkInEnvironmentToEndChildTree).mockReturnValueOnce(undefined)
@@ -101,7 +104,7 @@ describe(prepareToEndChildTree.name, () => {
   })
 
   it('should follow nothing of a child that did not start', () => {
-    const { followChild } = prepareToEndChildTree({ timeout: 100 }, false)
+    const { followChild } = prepareToEndChildTree({ timeout: 100 }, { orphansWhatItStarts: false })
     const child = Object.assign(new EventEmitter(), { pid: undefined })
     followChild({ nodeChildProcess: child } as unknown as Parameters<typeof followChild>[0])
     expect(way.follow).not.toHaveBeenCalled()

@@ -35,14 +35,14 @@ export function diskCaseOf(root: string): (file: string) => string {
   // A directory below a top directory, as it was given, with its case on disk:
   // '' is the top itself
   const directories = new Map<string, string>()
-  const caseOf = (top: string, below: string, isDirectory: boolean): string => {
+  const caseOf = (top: string, below: string, { isDirectory }: { isDirectory: boolean }): string => {
     const key = `${top}\n${below}`
     const found = isDirectory ? directories.get(key) : undefined
     if (found !== undefined || below === '') {
       return found ?? ''
     }
     const cut = below.lastIndexOf('/')
-    const parent = caseOf(top, cut < 0 ? '' : below.slice(0, cut), true)
+    const parent = caseOf(top, cut < 0 ? '' : below.slice(0, cut), { isDirectory: true })
     const part = cut < 0 ? below : below.slice(cut + 1)
     // The top with one slash at its end: the top of a drive has it already, any
     // other directory does not
@@ -59,7 +59,7 @@ export function diskCaseOf(root: string): (file: string) => string {
     const isInside = !upath.isAbsolute(fromRoot)
     const top = isInside ? root : upath.parse(fromRoot).root
     const below = (isInside ? fromRoot : fromRoot.slice(top.length)).split('/').filter(Boolean).join('/')
-    const cased = caseOf(top, below, false)
+    const cased = caseOf(top, below, { isDirectory: false })
     return isInside ? cased : upath.join(top, cased)
   }
 }

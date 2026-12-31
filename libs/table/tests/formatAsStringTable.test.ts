@@ -7,7 +7,7 @@ import { it } from 'vitest'
 import { startCase } from 'es-toolkit'
 import { vi } from 'vitest'
 
-describe('formatAsStringTable', () => {
+describe(formatAsStringTable.name, () => {
   type Input = { season: string; qty: number; date: Date; active?: boolean }
 
   const data = [

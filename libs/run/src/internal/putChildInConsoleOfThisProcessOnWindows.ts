@@ -18,7 +18,7 @@ let handleOfNul: number | undefined
 export function putChildInConsoleOfThisProcessOnWindows<OptionsType extends Options | SyncOptions>(
   options: OptionsType,
   asked: RunProgramOptions['ctrlC'],
-  isPutWhateverCtrlCAsks: boolean
+  { isPutWhateverCtrlCAsks }: { isPutWhateverCtrlCAsks: boolean }
 ): OptionsType {
   if (
     !platform.isWindows() ||

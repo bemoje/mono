@@ -8,12 +8,12 @@ import type { TagQuery } from './types/TagQuery'
 export function formatTagQuery(query: readonly TagQuery[]): string {
   return query
     .map((arg) => {
-      return formatArg(arg, true)
+      return formatArg(arg, { isTop: true })
     })
     .join(' ')
 }
 
-function formatArg(arg: TagQuery, isTop: boolean): string {
+function formatArg(arg: TagQuery, { isTop }: { isTop: boolean }): string {
   if (typeof arg === 'string') {
     return arg
   }
@@ -26,13 +26,13 @@ function formatArg(arg: TagQuery, isTop: boolean): string {
       ? arg.or.join('+')
       : `or(${arg.or
           .map((one) => {
-            return formatArg(one, false)
+            return formatArg(one, { isTop: false })
           })
           .join(', ')})`
   }
   return `and(${arg.and
     .map((one) => {
-      return formatArg(one, false)
+      return formatArg(one, { isTop: false })
     })
     .join(', ')})`
 }

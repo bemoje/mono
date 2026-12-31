@@ -401,7 +401,6 @@ describe(Command.name, () => {
       const dIdx = keys.indexOf('ddd')
       const eIdx = keys.indexOf('eee')
       const fIdx = keys.indexOf('fff')
-      const gIdx = keys.indexOf('ggg')
 
       expect(aIdx).toBeLessThan(dIdx)
       expect(bIdx).toBeLessThan(dIdx)

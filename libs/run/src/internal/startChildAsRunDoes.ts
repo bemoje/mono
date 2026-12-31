@@ -60,27 +60,28 @@ function startChild(
   const execaOptions = putChildInConsoleOfThisProcessOnWindows(
     tellEachLineOfPipedOutputToOnLine(ignoreStdinUnlessInputIsGiven<Options>(callerOptions), onLine),
     askedCtrlC,
-    false
+    { isPutWhateverCtrlCAsks: false }
   )
   const call = callOf(execaOptions)
   const program = findProgramOfCallOrThrow(call)
   const shownOptions = showWindowOfGuiProgramOnWindows(program, call.options)
   throwWhenCommandLineIsTooLongForWindows(program, { ...call, options: shownOptions })
   // Not by the shown options: a GUI program is in no console
-  const ctrlC = decideWhoGetsCtrlC(askedCtrlC, call.options, false)
+  const ctrlC = decideWhoGetsCtrlC(askedCtrlC, call.options, { isSync: false })
   if (call.options.cancelSignal?.aborted) {
     return settleAsCanceledWithoutStartingTheChild(call.file, call.fileArguments, call.options)
   }
   const stopKeepingThisProcess = ctrlC === 'child' ? keepThisProcessFromEndingOnCtrlC() : () => {}
   // Only msys code orphans what it starts
   const isMsys = call.orphansWhatItStarts === true
-  const childTree = prepareToEndChildTree(shownOptions, isMsys)
+  const childTree = prepareToEndChildTree(shownOptions, { orphansWhatItStarts: isMsys })
   const startOptions = endWholeTreeByDefault(childTree.options, ctrlC)
-  const subprocess = startChildAskingItToEndByCtrlCOnWindows(program, startOptions, isMsys, () => {
+  const start = () => {
     return startChildHeldInHiddenConsoleOnWindows(startOptions, () => {
       return execa(fileThatMakesExecaStartProgram(call, program), call.fileArguments, startOptions)
     })
-  })
+  }
+  const subprocess = startChildAskingItToEndByCtrlCOnWindows(program, startOptions, start, { isMsys })
   callOnceChildHasClosedOrDidNotStart(subprocess.nodeChildProcess, stopKeepingThisProcess)
   childTree.followChild(subprocess)
   return subprocess

@@ -24,8 +24,8 @@ describe(defineTags.name, () => {
     // @ts-expect-error: nowhere is no tag
     defineTags({ ts: '**/*.ts', mine: { any: ['nowhere'] } })
     const index = indexTags(defineTags({ ts: '**/*.ts', tracked: '**' }), [])
-    filesTagged(index, 'ts', '!tracked', { or: ['ts'] })
+    expect(filesTagged(index, 'ts', '!tracked', { or: ['ts'] })).toEqual([])
     // @ts-expect-error: nowhere is no tag
-    filesTagged(index, '!nowhere')
+    expect(filesTagged(index, '!nowhere')).toEqual([])
   })
 })

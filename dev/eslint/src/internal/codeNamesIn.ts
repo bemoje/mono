@@ -66,10 +66,10 @@ function namesInSpan(span: string, { parameters, isOwnPath }: Omit<Known, 'words
   const [, end, start] = PATTERN_OF_NAMES.exec(span) ?? []
   const part = end ?? start
   if (part !== undefined) {
-    return isOfLanguage(part, false) ? [] : [span]
+    return isOfLanguage(part, { isCalled: false }) ? [] : [span]
   }
   const { name, isCalled = false } = codeNameOf(span) ?? {}
-  return name === undefined || parameters.has(name) || isOfLanguage(name, isCalled) ? [] : [name]
+  return name === undefined || parameters.has(name) || isOfLanguage(name, { isCalled }) ? [] : [name]
 }
 
 function namesInProse(text: string, isOwnPath: Known['isOwnPath']): string[] {
@@ -97,6 +97,6 @@ function namesShapedLikeCode(text: string): string[] {
     const isCalled = bracket !== undefined && name.length > 1
     const isDotted = name.includes('.') && !ABBREVIATION.test(name) && !DOMAIN.test(name)
     const isShaped = isShapedLikeName(name) && !UNIT.test(name)
-    return (isCalled || isDotted || isShaped) && !isOfLanguage(name, isCalled) ? [name] : []
+    return (isCalled || isDotted || isShaped) && !isOfLanguage(name, { isCalled }) ? [name] : []
   })
 }

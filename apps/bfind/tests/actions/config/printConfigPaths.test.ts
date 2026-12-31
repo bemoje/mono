@@ -1,6 +1,5 @@
 import { CONFIG_FILEPATH } from '../../../src/constants'
 import { INDEX_DATA_DIRPATH } from '../../../src/constants'
-import { afterAll } from 'vitest'
 import { afterEach } from 'vitest'
 import { beforeEach } from 'vitest'
 import { describe } from 'vitest'

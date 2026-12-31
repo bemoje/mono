@@ -11,8 +11,8 @@ export async function restoreConfig(
   configFile: ConfigFile<TSchema>,
   history: ConfigHistory,
   file: string,
-  yes: boolean | undefined,
-  logger: ConsoleLike
+  logger: ConsoleLike,
+  { yes }: { yes: boolean | undefined }
 ): Promise<void> {
   const inHistory = upath.join(history.dirpath, file)
   const filepath = upath.resolve(!fs.existsSync(file) && fs.existsSync(inHistory) ? inHistory : file)
@@ -20,7 +20,7 @@ export async function restoreConfig(
     throw new Error(`There is no file ${filepath}`)
   }
   const message = `Replace the config with ${filepath}?\nThe current one is kept as a copy in ${history.dirpath}`
-  if (await confirmOrYes(message, yes)) {
+  if (await confirmOrYes(message, { yes })) {
     configFile.restore(filepath)
     logger.log(`The config is replaced with ${filepath}`)
   }

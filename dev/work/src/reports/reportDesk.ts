@@ -84,7 +84,7 @@ export function reportDeskOf(
     return !stored || isStaleAsLooked(definition, stored, looker.last())
   }
 
-  function makeDue(definitions: readonly ReportDefinition[], isNext: boolean): void {
+  function makeDue(definitions: readonly ReportDefinition[], { isNext }: { isNext: boolean }): void {
     const names = definitions.filter(isDue).map(({ name }) => {
       return name
     })
@@ -134,10 +134,10 @@ export function reportDeskOf(
       // The shown one first, as a making of its own: it is there in a few
       // seconds, the others take longer
       if (shownReport) {
-        makeDue([shownReport], true)
+        makeDue([shownReport], { isNext: true })
       }
       if (areAllWanted) {
-        makeDue(STORED_REPORTS, false)
+        makeDue(STORED_REPORTS, { isNext: false })
       }
     },
     make: (names) => {

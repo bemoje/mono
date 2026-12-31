@@ -40,7 +40,7 @@ export async function filesOfWorktree(mainCheckout: string, handle: string, ask:
   const committed = diffedFilesOf(await git(['diff', ...DIFF_ARGS, base, 'HEAD', '--']))
   const files = new Map(
     committed.map((diffed) => {
-      return [diffed.path, workFileOf(diffed, true)]
+      return [diffed.path, workFileOf(diffed, { isCommitted: true })]
     })
   )
   // Only the files git names as not committed are looked at again: the commits
@@ -54,7 +54,7 @@ export async function filesOfWorktree(mainCheckout: string, handle: string, ask:
   for (let at = 0; at < edited.length; at += PATHS_PER_CALL) {
     const paths = edited.slice(at, at + PATHS_PER_CALL)
     for (const diffed of diffedFilesOf(await git(['diff', ...DIFF_ARGS, base, '--', ...paths]))) {
-      files.set(diffed.path, workFileOf(diffed, false))
+      files.set(diffed.path, workFileOf(diffed, { isCommitted: false }))
     }
   }
   for (const file of untracked.filter(isShownFile)) {
@@ -68,7 +68,10 @@ export async function filesOfWorktree(mainCheckout: string, handle: string, ask:
   return shownByPath([...files.values()])
 }
 
-function workFileOf({ path: file, letter, plus, minus }: DiffedFile, isCommitted: boolean): SiteFile {
+function workFileOf(
+  { path: file, letter, plus, minus }: DiffedFile,
+  { isCommitted }: { isCommitted: boolean }
+): SiteFile {
   return { path: file, state: stateOfLetter(letter), plus, minus, isCommitted }
 }
 

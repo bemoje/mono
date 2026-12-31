@@ -44,7 +44,7 @@ const start = (
     return execa(node, ['-e', exitsAsTold], options)
   }
 ) => {
-  return startChildAskingItToEndByCtrlCOnWindows(node, options, false, startChild)
+  return startChildAskingItToEndByCtrlCOnWindows(node, options, startChild, { isMsys: false })
 }
 const ready = (subprocess: ResultPromise) => {
   return new Promise((resolve) => {
@@ -82,13 +82,13 @@ describe(startChildAskingItToEndByCtrlCOnWindows.name, () => {
     ]
     try {
       for (const [program, given, isMsys] of notAsked) {
-        startChildAskingItToEndByCtrlCOnWindows(program, given, isMsys, startChild)
+        startChildAskingItToEndByCtrlCOnWindows(program, given, startChild, { isMsys })
       }
     } finally {
       fs.rmSync(msysDirectory, { recursive: true, force: true })
     }
     vi.mocked(platform.isWindows).mockReturnValue(false)
-    startChildAskingItToEndByCtrlCOnWindows(node, {}, false, startChild)
+    startChildAskingItToEndByCtrlCOnWindows(node, {}, startChild, { isMsys: false })
     expect(startChild).toHaveBeenCalledTimes(notAsked.length + 1)
     expect(getWindowsJobHelperOfThisProcess).not.toHaveBeenCalled()
   })

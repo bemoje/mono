@@ -28,7 +28,7 @@ export function describeLibPlatforms(
   const isTied = (lib: string) => {
     return tiesOf.get(lib)!.length > 0
   }
-  const libsWhere = (platform: LibPlatform | undefined, tied?: boolean) => {
+  const libsWhere = (platform: LibPlatform | undefined, { tied }: { tied?: boolean } = {}) => {
     return [...declared]
       .filter(([, declaredPlatform]) => {
         return declaredPlatform === platform
@@ -70,10 +70,10 @@ export function describeLibPlatforms(
     ),
   ].join('\n')
   const warnings = [
-    ...libsWhere(undefined, false).map((lib) => {
+    ...libsWhere(undefined, { tied: false }).map((lib) => {
       return `${lib} declares no platform. It is eligible today and can be declared neutral.`
     }),
-    ...libsWhere(undefined, true).map((lib) => {
+    ...libsWhere(undefined, { tied: true }).map((lib) => {
       return withReasons(
         lib,
         `${lib} declares no platform, and is tied to node (TODO: declare it node, or clean it up):`

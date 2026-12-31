@@ -125,7 +125,6 @@ describe(prettyStackTrace.name, () => {
 
     it('should gray-out node built-in module frames', () => {
       const error = new Error('Node builtin test')
-      const cwd = process.cwd().replace(/\\/g, '/')
       error.stack = [
         'Error: Node builtin test',
         '    at Object.<anonymous> (node:internal/modules/cjs/loader:1218:14)',

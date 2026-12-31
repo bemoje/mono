@@ -1,6 +1,5 @@
 import { ConfigFile } from '../src/ConfigFile'
 import { ConfigHistory } from '../src/ConfigHistory'
-import type { Static } from '@sinclair/typebox'
 import { Type } from '@sinclair/typebox'
 import { afterEach } from 'vitest'
 import assert from 'assert'
@@ -32,8 +31,6 @@ describe(ConfigFile.name, () => {
     ),
     database: Type.Optional(Type.Object({ host: Type.String(), port: Type.Number(), name: Type.String() })),
   })
-
-  type AppConfig = Static<typeof appConfigSchema>
 
   beforeEach(async () => {
     await fs.ensureDir(testDir)

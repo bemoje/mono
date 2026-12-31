@@ -24,7 +24,11 @@ export function rankColumnOf(ranks: readonly unknown[], order: SortOrder = {}): 
     return columnOf(ranks, BY_VALUE, direction)
   }
   if (order.locale) {
-    return columnOf(ranks, byLocale(order.locale === true ? undefined : order.locale, !!order.natural), direction)
+    return columnOf(
+      ranks,
+      byLocale(order.locale === true ? undefined : order.locale, { isNatural: !!order.natural }),
+      direction
+    )
   }
   return order.natural ? columnOf(ranks, BY_DIGIT_RUNS, direction) : columnOf(ranks, BY_STRING, direction)
 }
@@ -68,7 +72,7 @@ const BY_DIGIT_RUNS: Readonly<RankMethod<string[]>> = {
   compare: compareDigitRuns,
 }
 
-function byLocale(locale: string | undefined, isNatural: boolean): RankMethod<string> {
+function byLocale(locale: string | undefined, { isNatural }: { isNatural: boolean }): RankMethod<string> {
   const collator = new Intl.Collator(locale, { numeric: isNatural })
   return { prepare: textOf, compare: collator.compare }
 }

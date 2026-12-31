@@ -5,8 +5,7 @@ import { it } from 'vitest'
 
 describe(isValidWin32.name, () => {
   it('example', () => {
-    isValidWin32('C:\\Users\\John')
-    // => true
+    expect(isValidWin32('C:\\Users\\John')).toBe(true)
   })
   it('accepts backslash', () => {
     expect(isValidWin32('C:\\Users\\Benjamin\\Desktop')).toBe(true)

@@ -3,7 +3,7 @@ import { expect } from 'vitest'
 import { isHex } from '../src/isHex'
 import { it } from 'vitest'
 
-describe('isHex', () => {
+describe(isHex.name, () => {
   it('should return true for valid hexadecimal numbers', () => {
     expect(isHex('a')).toBe(true)
     expect(isHex('A')).toBe(true)

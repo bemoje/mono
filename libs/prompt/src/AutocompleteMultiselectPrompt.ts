@@ -568,7 +568,7 @@ function renderAutocompleteMultiselect<Value>(opts: AutocompleteMultiselectPromp
           cursor: this.cursor,
           options: this.filteredOptions,
           style: (option, active) => {
-            return formatOptionDefault(option, active, this.selectedValues)
+            return formatOptionDefault(option, this.selectedValues, { active })
           },
           maxItems: opts.maxItems,
           output: opts.output,
@@ -588,7 +588,11 @@ function renderAutocompleteMultiselect<Value>(opts: AutocompleteMultiselectPromp
   }
 }
 
-function formatOptionDefault<Value>(option: Option<Value>, active: boolean, selectedValues: Value[]) {
+function formatOptionDefault<Value>(
+  option: Option<Value>,
+  selectedValues: Value[],
+  { active }: { active: boolean }
+) {
   const isSelected = selectedValues.includes(option.value)
   const label = option.label ?? String(option.value)
   const hint = option.hint ? ` ${option.hint}` : ''

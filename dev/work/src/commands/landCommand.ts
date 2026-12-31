@@ -96,7 +96,7 @@ export async function landWork(
   if (!isLanded(events, work.handle, standingOfBranch(landing))) {
     await (isReviewed ? landReviewed(landing, status) : landOnDev(landing, status))
   }
-  await removeWorktreeAndBranch(landing, isReviewed)
+  await removeWorktreeAndBranch(landing, { isReviewed })
   return closeWork(context, work.handle, 'done')
 }
 
@@ -378,7 +378,7 @@ function recordLanded({ context, work }: Landing, head: string): void {
   appendEvents(context.mainCheckout, [{ type: 'work-landed', by: context.by, work: work.handle, head }])
 }
 
-async function removeWorktreeAndBranch(landing: Landing, isReviewed: boolean): Promise<void> {
+async function removeWorktreeAndBranch(landing: Landing, { isReviewed }: { isReviewed: boolean }): Promise<void> {
   const { context, work, how } = landing
   const { mainCheckout } = context
   requireAllInDev(landing)

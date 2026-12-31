@@ -12,8 +12,9 @@ describe('bemojePlugin', () => {
     expect(bemojePlugin.meta.version).toBe(pkg.version)
   })
 
-  it('has the nineteen rules', () => {
+  it('has the twenty-two rules', () => {
     expect(Object.keys(bemojePlugin.rules)).toEqual([
+      'describe-by-name',
       'example-link',
       'helper-below-caller',
       'max-comment-line-length',
@@ -23,8 +24,10 @@ describe('bemojePlugin', () => {
       'no-code-names-in-comments',
       'no-data-interface',
       'no-index-imports',
+      'no-positional-boolean',
       'no-self-imports',
       'no-template-disable',
+      'no-test-without-assertion',
       'no-unchecked-fs-writes',
       'one-named-export',
       'readonly-table',

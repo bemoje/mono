@@ -3,7 +3,7 @@ import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'
 
-describe('NumberFormatter', () => {
+describe(NumberFormatter.name, () => {
   describe('format', () => {
     const formatter = new NumberFormatter()
 

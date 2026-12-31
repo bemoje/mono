@@ -22,16 +22,20 @@ import { prepareWindowsJobToEndChildTree } from './prepareWindowsJobToEndChildTr
 export function prepareToEndChildTree(
   /** As the caller gave them. */
   options: Options,
-  /** Whether the processes the child starts lose their parent at once. */
-  orphansWhatItStarts: boolean
+  {
+    orphansWhatItStarts,
+  }: {
+    /** Whether the processes the child starts lose their parent at once. */
+    orphansWhatItStarts: boolean
+  }
 ): { options: Options; followChild: (subprocess: Pick<ResultPromise, 'nodeChildProcess' | 'kill'>) => void } {
   const endsWithThisProcess = options.cleanup !== false && !options.detached
   const way =
     options.killDescendants === false
       ? undefined
       : platform.isWindows()
-        ? prepareWindowsJobToEndChildTree(options, orphansWhatItStarts, endsWithThisProcess)
-        : prepareMarkInEnvironmentToEndChildTree(options, endsWithThisProcess)
+        ? prepareWindowsJobToEndChildTree(options, { orphansWhatItStarts, endsWithThisProcess })
+        : prepareMarkInEnvironmentToEndChildTree(options, { endsWithThisProcess })
   if (!way) {
     return { options, followChild: () => {} }
   }

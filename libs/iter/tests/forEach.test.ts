@@ -32,7 +32,6 @@ declare const iterable: Iterable<number>
 declare const later: Promise<{ a: number }>
 declare const stream: AsyncIterable<number>
 declare const anything: any
-declare const keep: () => boolean
 declare const note: () => void
 
 function* generate() {

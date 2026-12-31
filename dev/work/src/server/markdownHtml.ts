@@ -25,7 +25,7 @@ const REFERENCE_PATTERN = /(?<![\w./-])(Q\d+|LAW-\d+|[wt]-\d+(?:-[a-z0-9]+)*)(?!
 MARKDOWN.core.ruler.push('web_links_only', (state) => {
   const isEveryLinkHidden = state.env.isUnlinked === true
   for (const token of state.tokens) {
-    hideLinks(token.children ?? [], isEveryLinkHidden)
+    hideLinks(token.children ?? [], { isEveryLinkHidden })
   }
 })
 
@@ -38,7 +38,7 @@ function imageWords(description: string): string {
   return `[image: ${description.trim() || 'no description'}]`
 }
 
-function hideLinks(tokens: readonly InlineToken[], isEveryLinkHidden: boolean): void {
+function hideLinks(tokens: readonly InlineToken[], { isEveryLinkHidden }: { isEveryLinkHidden: boolean }): void {
   let isHiding = false
   for (const token of tokens) {
     if (token.type === 'link_open') {

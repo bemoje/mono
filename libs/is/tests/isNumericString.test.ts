@@ -3,7 +3,7 @@ import { expect } from 'vitest'
 import { isNumericString } from '../src/isNumericString'
 import { it } from 'vitest'
 
-describe('isNumericString', () => {
+describe(isNumericString.name, () => {
   it('should return true for numeric strings', () => {
     expect(isNumericString('123')).toBe(true)
     expect(isNumericString('0')).toBe(true)

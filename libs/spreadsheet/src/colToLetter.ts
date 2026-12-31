@@ -4,8 +4,12 @@
  */
 export function colToLetter(
   col: number,
-  /** Whether the column is counted from 0. */
-  zeroIndexed: boolean = false
+  {
+    zeroIndexed = false,
+  }: {
+    /** Whether the column is counted from 0. */
+    zeroIndexed?: boolean
+  } = {}
 ): string {
   const firstIndex = zeroIndexed ? 0 : 1
   if (!Number.isInteger(col)) {

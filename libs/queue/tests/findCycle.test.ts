@@ -3,7 +3,7 @@ import { expect } from 'vitest'
 import { findCycle } from '../src/findCycle'
 import { it } from 'vitest'
 
-describe('findCycle', () => {
+describe(findCycle.name, () => {
   it('names the cycle, its first node again at the end', () => {
     const edges: Record<string, string[]> = { a: ['b'], b: ['c'], c: ['a'], d: [] }
     expect(

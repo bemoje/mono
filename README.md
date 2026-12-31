@@ -250,7 +250,8 @@ import { it } from 'vitest'
 import assert from 'node:assert'
 import { functionToTest } from '../src/functionToTest'
 
-// by name: renaming the function in the IDE renames the suite
+// by name: renaming the function in the IDE renames the suite. A title is a string where the function has another
+// `name`, or is loaded after a mock
 describe(functionToTest.name, () => {
   // for a use that is not obvious, kept up to date by the test: node's assert inside, expect only around them
   it('examples', () => {

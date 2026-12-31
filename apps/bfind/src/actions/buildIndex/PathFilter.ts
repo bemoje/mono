@@ -51,16 +51,16 @@ export class PathFilter {
 function ignoresOf(config: Config): Record<IgnoredBy, (text: string) => boolean> {
   const nocase = config.caseInsensitive
   return {
-    'directory path': createMatcher(config.ignoreDirpathsRegex, config.ignoreDirpathsGlob, nocase),
-    'directory name': createMatcher(config.ignoreDirnamesRegex, config.ignoreDirnamesGlob, nocase),
-    'file path': createMatcher(config.ignoreFilepathsRegex, config.ignoreFilepathsGlob, nocase),
-    'file name': createMatcher(config.ignoreFilenamesRegex, config.ignoreFilenamesGlob, nocase),
+    'directory path': createMatcher(config.ignoreDirpathsRegex, config.ignoreDirpathsGlob, { nocase }),
+    'directory name': createMatcher(config.ignoreDirnamesRegex, config.ignoreDirnamesGlob, { nocase }),
+    'file path': createMatcher(config.ignoreFilepathsRegex, config.ignoreFilepathsGlob, { nocase }),
+    'file name': createMatcher(config.ignoreFilenamesRegex, config.ignoreFilenamesGlob, { nocase }),
     'file extension': createMatcher(
       config.ignoreFileExtensionsRegex,
       config.ignoreFileExtensionsGlob.map((glob) => {
         return glob.replace(/^\./, '')
       }),
-      true
+      { nocase: true }
     ),
   }
 }

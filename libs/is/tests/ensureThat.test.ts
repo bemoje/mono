@@ -313,7 +313,7 @@ describe(ensureThat.name, () => {
     })
 
     it('accepts array of sync validators', () => {
-      ensureThat(1, [syncBool, syncString])
+      expect(ensureThat(1, [syncBool, syncString])).toBe(1)
     })
 
     it('infers return type correctly (sync)', () => {
@@ -327,8 +327,8 @@ describe(ensureThat.name, () => {
     })
 
     it('accepts async validators', async () => {
-      await ensureThat(1, asyncBool)
-      await ensureThat(1, [asyncBool, asyncString])
+      await expect(ensureThat(1, asyncBool)).resolves.toBe(1)
+      await expect(ensureThat(1, [asyncBool, asyncString])).resolves.toBe(1)
     })
 
     it('infers return type correctly (async)', async () => {

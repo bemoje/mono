@@ -7,8 +7,12 @@ import { colToLetter } from './colToLetter'
 export function colRowToA1(
   /** Column and row. */
   CR: readonly number[],
-  /** Whether column and row are counted from 0. */
-  zeroIndexed: boolean = false
+  {
+    zeroIndexed = false,
+  }: {
+    /** Whether column and row are counted from 0. */
+    zeroIndexed?: boolean
+  } = {}
 ): string {
   if (CR.length !== 2) {
     throw new TypeError(`Expected CR to be length 2. Got: ${CR.length}`)
@@ -21,5 +25,5 @@ export function colRowToA1(
   if (row < firstIndex) {
     throw new TypeError(`Expected row to be at least ${firstIndex}. Got: ${row}`)
   }
-  return colToLetter(col, zeroIndexed) + (row - firstIndex + 1)
+  return colToLetter(col, { zeroIndexed }) + (row - firstIndex + 1)
 }

@@ -2,7 +2,7 @@ import { confirm } from '@clack/prompts'
 import { isCancel } from '@clack/prompts'
 
 /** Whether to go on: yes with `yes` (-y), else the answer to a prompt. Without a terminal to ask in, an error. */
-export async function confirmOrYes(message: string, yes: boolean | undefined): Promise<boolean> {
+export async function confirmOrYes(message: string, { yes }: { yes: boolean | undefined }): Promise<boolean> {
   if (yes) {
     return true
   }

@@ -31,11 +31,11 @@ describe(putChildInConsoleOfThisProcessOnWindows.name, () => {
       [{ stdio: ['ignore', 'pipe', 'pipe', 'inherit'] }, 'both', true],
     ]
     for (const [options, asked, isPutWhateverCtrlCAsks] of left) {
-      expect(put(options, asked, isPutWhateverCtrlCAsks)).toBe(options)
+      expect(put(options, asked, { isPutWhateverCtrlCAsks })).toBe(options)
     }
     vi.mocked(platform.isWindows).mockReturnValue(false)
     const options = {}
-    expect(put(options, 'both', true)).toBe(options)
+    expect(put(options, 'both', { isPutWhateverCtrlCAsks: true })).toBe(options)
     expect(fs.openSync).not.toHaveBeenCalled()
   })
 
@@ -44,23 +44,27 @@ describe(putChildInConsoleOfThisProcessOnWindows.name, () => {
     const transform = function* (line: unknown) {
       yield line
     }
-    expect(put({ stdin: 'ignore', stdout: ['pipe', transform], cwd: 'x' }, 'child', false)).toEqual({
+    expect(
+      put({ stdin: 'ignore', stdout: ['pipe', transform], cwd: 'x' }, 'child', { isPutWhateverCtrlCAsks: false })
+    ).toEqual({
       stdio: ['ignore', ['pipe', transform], undefined, NUL],
       cwd: 'x',
     })
-    expect(put({ input: 'typed' }, undefined, true)).toEqual({
+    expect(put({ input: 'typed' }, undefined, { isPutWhateverCtrlCAsks: true })).toEqual({
       input: 'typed',
       stdio: [undefined, undefined, undefined, NUL],
     })
-    expect(put({ stdio: 'pipe' }, 'both', false)).toEqual({ stdio: ['pipe', 'pipe', 'pipe', NUL] })
-    expect(put({ stdio: ['ignore'] } as never, 'both', false)).toEqual({
+    expect(put({ stdio: 'pipe' }, 'both', { isPutWhateverCtrlCAsks: false })).toEqual({
+      stdio: ['pipe', 'pipe', 'pipe', NUL],
+    })
+    expect(put({ stdio: ['ignore'] } as never, 'both', { isPutWhateverCtrlCAsks: false })).toEqual({
       stdio: ['ignore', undefined, undefined, NUL],
     })
-    expect(put({ stdio: ['ignore', 'pipe', 'pipe', 'pipe'] }, 'both', false)).toEqual({
+    expect(put({ stdio: ['ignore', 'pipe', 'pipe', 'pipe'] }, 'both', { isPutWhateverCtrlCAsks: false })).toEqual({
       stdio: ['ignore', 'pipe', 'pipe', 'pipe', NUL],
     })
     // Both given: left to execa to throw for
-    expect(put({ stdio: 'pipe', stdout: 'ignore' }, 'both', false)).toEqual({
+    expect(put({ stdio: 'pipe', stdout: 'ignore' }, 'both', { isPutWhateverCtrlCAsks: false })).toEqual({
       stdio: ['pipe', 'pipe', 'pipe', NUL],
       stdout: 'ignore',
     })

@@ -1,5 +1,4 @@
 import { SEARCH_HISTORY_FILEPATH } from '../../../../src/constants'
-import { afterAll } from 'vitest'
 import { beforeEach } from 'vitest'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
@@ -9,7 +8,7 @@ import { readSearchHistory } from '../../../../src/actions/search/prompt/searchH
 import { saveToSearchHistory } from '../../../../src/actions/search/prompt/searchHistory'
 import { vi } from 'vitest'
 
-const appData = await vi.hoisted(async () => {
+await vi.hoisted(async () => {
   return (await import('../../../helpers/useTempAppData')).useTempAppData()
 })
 

@@ -105,6 +105,9 @@ const EVERY_WORKSPACE = `{${Object.values(repo.kinds).join(',')}}/*`
 // The files named as tests, wherever they are
 const TEST_NAMED_FILES = [`**/*.{${repo.extnamePrefixes.tests.join(',')}}.*`] as const
 
+// The tests of types: what the typecheck decides is in them
+const TYPINGS_TEST_FILES = [`**/*.typings.{${repo.extnamePrefixes.tests.join(',')}}.ts`] as const
+
 // The files named as examples wherever they are, and all of an
 // examples directory
 const EXAMPLE_NAMED_FILES = [
@@ -163,6 +166,17 @@ const OWN_NAMES = {
 // The tags that say what a signature cannot, and the one for the link to the
 // example
 const TSDOC_TAGS = ['default', 'deprecated', 'remarks', 'returns', 'see', 'template', 'throws'] as const
+
+// What no-unused-vars takes as used though it is not
+const UNUSED_VARS = {
+  argsIgnorePattern: '^_|^args$',
+  varsIgnorePattern: '^_|^example$',
+  caughtErrorsIgnorePattern: '^_',
+  destructuredArrayIgnorePattern: '^_',
+  vars: 'local',
+  args: 'after-used',
+  ignoreRestSiblings: true,
+} as const
 
 const NO_DEFAULT_EXPORT =
   'A file of a lib exports by name, the name of the file, and has no default export: write `export function foo` or `export const foo` in foo.ts, and import it as `import { foo } from ./foo`.'
@@ -350,18 +364,7 @@ export default defineConfig([
       'no-useless-assignment': 'off',
       '@typescript-eslint/no-empty-object-type': 'off',
       '@typescript-eslint/ban-ts-comment': 'off',
-      '@typescript-eslint/no-unused-vars': [
-        'warn',
-        {
-          argsIgnorePattern: '^_|^args$',
-          varsIgnorePattern: '^_|^example$',
-          caughtErrorsIgnorePattern: '^_',
-          destructuredArrayIgnorePattern: '^_',
-          vars: 'local',
-          args: 'after-used',
-          ignoreRestSiblings: true,
-        },
-      ],
+      '@typescript-eslint/no-unused-vars': ['error', UNUSED_VARS],
     },
   },
 
@@ -394,6 +397,7 @@ export default defineConfig([
     files: [...TS_FILES, ...VUE_FILES],
     ignores: RELAXED_FILES,
     rules: {
+      'bemoje/no-positional-boolean': 'error',
       '@typescript-eslint/no-floating-promises': 'error',
       'max-depth': ['warn', 5],
       'max-lines': ['warn', { max: 1000, skipBlankLines: true, skipComments: true }],
@@ -422,6 +426,25 @@ export default defineConfig([
       'bemoje/typed-default-parameter': 'error',
       // What is typed any is another rule's matter
       '@typescript-eslint/explicit-module-boundary-types': ['error', { allowArgumentsExplicitlyTypedAsAny: true }],
+    },
+  },
+
+  {
+    // A test is named by what it tests, and asserts
+    name: 'mono/tests',
+    files: filesOf('test'),
+    rules: {
+      'bemoje/describe-by-name': 'error',
+    },
+  },
+
+  {
+    // The typecheck asserts in a test of types
+    name: 'mono/test-assertions',
+    files: filesOf('test'),
+    ignores: [...TYPINGS_TEST_FILES, `${EVERY_WORKSPACE}/${repo.workspace.tests}/${repo.workspace.types}/**`],
+    rules: {
+      'bemoje/no-test-without-assertion': ['error', { assertions: ['expect*', 'assert*', 'waitFor'] }],
     },
   },
 
@@ -685,11 +708,27 @@ export default defineConfig([
     files: RELAXED_CODE_FILES,
     rules: {
       '@typescript-eslint/no-explicit-any': 'off',
-      '@typescript-eslint/no-unused-vars': 'off',
       'no-cond-assign': 'off',
       'no-control-regex': 'off',
       'no-var': 'off',
     },
+  },
+
+  {
+    // A test declares a parameter for what it says of the function: only what
+    // else is not used is dead
+    name: 'mono/unused-in-tests',
+    files: codeIn(filesOf('testsDirectory'), TS_FILES),
+    rules: {
+      '@typescript-eslint/no-unused-vars': ['error', { ...UNUSED_VARS, args: 'none' }],
+    },
+  },
+
+  {
+    // Tried out by hand, and a test of types declares what only a type reads
+    name: 'mono/unused-free',
+    files: [...codeIn(PLAYGROUND_FILES, [...TS_FILES, ...JS_FILES]), ...TYPINGS_TEST_FILES],
+    rules: { '@typescript-eslint/no-unused-vars': 'off' },
   },
 ])
 

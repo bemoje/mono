@@ -13,7 +13,7 @@ export async function reportLintTimesAction({
     data: await getLintTimesReport(),
     isJson: opts.json,
     toText: (report) => {
-      return renderLintTimes(report, opts.all)
+      return renderLintTimes(report, { isEveryRule: opts.all })
     },
   })
 }

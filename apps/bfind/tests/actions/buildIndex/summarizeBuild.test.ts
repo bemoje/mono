@@ -1,15 +1,13 @@
 import type { IndexBuild } from '../../../src/actions/buildIndex/IndexBuild'
-import { afterAll } from 'vitest'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
-import fs from 'fs-extra'
 import { it } from 'vitest'
 import { saveIndex } from '../../../src/actions/buildIndex/saveIndex'
 import { summarizeBuild } from '../../../src/actions/buildIndex/summarizeBuild'
 import { testConfig } from '../../helpers/testConfig'
 import { vi } from 'vitest'
 
-const appData = await vi.hoisted(async () => {
+await vi.hoisted(async () => {
   return (await import('../../helpers/useTempAppData')).useTempAppData()
 })
 

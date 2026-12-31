@@ -157,7 +157,7 @@ export async function interactiveSearch(
   saveToSearchHistory(input)
   const words = splitWords(input)
   const enterActions = enterActionsOf(defaults, commandOptions.parse(words).action)
-  const actions = await actionsToDo(enterActions, selected.length, prompt.confirmedWithSecond)
+  const actions = await actionsToDo(enterActions, selected.length, { isChoosing: prompt.confirmedWithSecond })
   if (actions) {
     const places = placesShown(shown, placeByPath)
     await runSearchActions(actions, { fspaths: selected, commandLine: commandOptions.commandLine(words), places })
@@ -285,7 +285,7 @@ function isSearchAction(word: string): word is SearchAction {
 async function actionsToDo(
   enter: EnterActions,
   count: number,
-  isChoosing: boolean
+  { isChoosing }: { isChoosing: boolean }
 ): Promise<SearchAction[] | undefined> {
   const problem = enter.asks ? undefined : actionsProblem(enter.actions, count)
   if (problem) {

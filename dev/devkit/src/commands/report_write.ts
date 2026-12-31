@@ -17,7 +17,7 @@ export async function reportWriteAction({
   const [names] = args
   const wanted = names?.length ? names : namesMadeByThemselves()
   const refusals = wanted.flatMap((name) => {
-    return whyRefused(name, opts.slow) ?? []
+    return whyRefused(name, { isSlowAllowed: opts.slow }) ?? []
   })
   if (refusals.length) {
     failRun(logger, ['No report is written.', ...refusals].join('\n'))
@@ -40,7 +40,7 @@ function namesMadeByThemselves(): string[] {
   })
 }
 
-function whyRefused(name: string, isSlowAllowed: boolean | undefined): string | undefined {
+function whyRefused(name: string, { isSlowAllowed }: { isSlowAllowed: boolean | undefined }): string | undefined {
   const report = REPORTS.find((one) => {
     return one.name === name
   })

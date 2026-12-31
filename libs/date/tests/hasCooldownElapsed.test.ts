@@ -6,7 +6,7 @@ import { hasCooldownElapsed } from '../src/hasCooldownElapsed'
 import { it } from 'vitest'
 import { vi } from 'vitest'
 
-describe('hasCooldownElapsed', () => {
+describe(hasCooldownElapsed.name, () => {
   it('should be defined', () => {
     expect(hasCooldownElapsed).toBeDefined()
   })

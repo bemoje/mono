@@ -4,7 +4,7 @@ import { expectTypeOf } from 'vitest'
 import { inheritStaticMembers } from '../src/inheritStaticMembers'
 import { it } from 'vitest'
 
-describe('inheritStaticMembers', () => {
+describe(inheritStaticMembers.name, () => {
   it('should copy static members from source to target', () => {
     class Source {
       static sourceMethod() {

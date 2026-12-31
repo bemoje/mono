@@ -22,15 +22,17 @@ type CtrlC = NonNullable<RunProgramOptions['ctrlC']>
 export function decideWhoGetsCtrlC(
   asked: CtrlC | undefined,
   options: Options | SyncOptions,
-  isSync: boolean
+  { isSync }: { isSync: boolean }
 ): CtrlC {
   const inherited = findWhichStreamsAreInherited(options)
-  const place = placeOfChild(options, isSync)
+  const place = placeOfChild(options, { isSync })
   if (asked === undefined) {
     return decideByDefault(place, inherited)
   }
   const reason =
-    asked === 'parent' ? whyChildCannotBeLeftOut(place, inherited.input, isSync) : whyChildCannotGetIt(place)
+    asked === 'parent'
+      ? whyChildCannotBeLeftOut(place, { readsTerminal: inherited.input, isSync })
+      : whyChildCannotGetIt(place)
   if (reason) {
     throw new Error(`ctrlC: '${asked}' cannot be kept: ${reason}.`)
   }
@@ -47,7 +49,10 @@ function decideByDefault(place: Place, inherited: { input: boolean; output: bool
   return inherited.output || place === 'together' ? 'both' : 'parent'
 }
 
-function whyChildCannotBeLeftOut(place: Place, readsTerminal: boolean, isSync: boolean): string | undefined {
+function whyChildCannotBeLeftOut(
+  place: Place,
+  { readsTerminal, isSync }: { readsTerminal: boolean; isSync: boolean }
+): string | undefined {
   if (place === 'together') {
     return isSync
       ? `${WHY_TOGETHER.sync}${platform.isWindows() ? ', on Windows in its console' : ''}`
@@ -78,7 +83,7 @@ const WHY_APART = {
 // process, or free to be either
 type Place = 'apart' | 'together' | 'free'
 
-function placeOfChild(options: Options | SyncOptions, isSync: boolean): Place {
+function placeOfChild(options: Options | SyncOptions, { isSync }: { isSync: boolean }): Place {
   if (platform.isWindows()) {
     return doesChildShareConsoleOnWindows(options) ? 'together' : 'apart'
   }

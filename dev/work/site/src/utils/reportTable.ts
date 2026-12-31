@@ -12,7 +12,7 @@ const collator = new Intl.Collator(undefined, { numeric: true })
 type Cell = ReportRow[string] | undefined
 
 /** A cell as the table says it: nothing where there is nothing to say; a percentage is of a fraction of one. */
-export function cellText(value: Cell, isPercent: boolean = false): string {
+export function cellText(value: Cell, { isPercent = false }: { isPercent?: boolean } = {}): string {
   if (isPercent && typeof value === 'number') {
     return `${(value * 100).toFixed(1)}%`
   }
@@ -38,7 +38,9 @@ export function rowsInView(
   const found = needle
     ? rows.filter((row) => {
         return columns.some((column) => {
-          return cellText(row[column], percents.includes(column)).toLowerCase().includes(needle)
+          return cellText(row[column], { isPercent: percents.includes(column) })
+            .toLowerCase()
+            .includes(needle)
         })
       })
     : rows

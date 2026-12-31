@@ -5,7 +5,7 @@ import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'
 
-describe('SchemaValidationError', () => {
+describe(SchemaValidationError.name, () => {
   it('should create an instance from an array of errors', () => {
     const schema = Type.Object({ name: Type.String() })
     const value = { name: 123 }

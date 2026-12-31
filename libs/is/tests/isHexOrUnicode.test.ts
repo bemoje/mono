@@ -3,7 +3,7 @@ import { expect } from 'vitest'
 import { isHexOrUnicode } from '../src/isHexOrUnicode'
 import { it } from 'vitest'
 
-describe('isHexOrUnicode', () => {
+describe(isHexOrUnicode.name, () => {
   it('should return true for hexadecimal strings', () => {
     expect(isHexOrUnicode('0x123abc')).toBe(true)
     expect(isHexOrUnicode('0XABCDEF')).toBe(true)

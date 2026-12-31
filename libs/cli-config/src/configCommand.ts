@@ -59,7 +59,7 @@ export function configCommand(configFile: ConfigFile<TSchema>): Command<[], { he
         .addArgument('<file>', { description: 'The path of the file, or the name of a copy in the history.' })
         .addOption('-y, --yes', { description: 'Do not ask before replacing the config.' })
         .setAction((file, opts, ctx) => {
-          return restoreConfig(configFile, history, file, opts.yes, ctx.logger)
+          return restoreConfig(configFile, history, file, ctx.logger, { yes: opts.yes })
         })
     })
     .addCommand('R | reset', (sub) => {
@@ -67,7 +67,7 @@ export function configCommand(configFile: ConfigFile<TSchema>): Command<[], { he
         .setSummary('Reset the config to the defaults. The current one is kept as a copy.')
         .addOption('-y, --yes', { description: 'Do not ask before resetting the config.' })
         .setAction((opts, ctx) => {
-          return resetConfig(configFile, history, opts.yes, ctx.logger)
+          return resetConfig(configFile, history, ctx.logger, { yes: opts.yes })
         })
     })
 }
