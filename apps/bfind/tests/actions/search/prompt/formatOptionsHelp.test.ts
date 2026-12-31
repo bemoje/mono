@@ -40,7 +40,7 @@ describe(formatOptionsHelp.name, () => {
 
   it('should show all choices of an argument, in a magenta that is not dimmed, in place of its description', () => {
     const names = ['+ts', '+noTests', '+mono', '+docs', '+src', '+json', '+md', '+changelogs']
-    const command = new Command('files').addArgument('[presets...]', { description: 'Saved.', choices: names })
+    const command = new Command('search').addArgument('[presets...]', { description: 'Saved.', choices: names })
     expect(formatOptionsHelp(command, [], 200)).toBe(
       `  [presets...]  ${names
         .map((name) => {
@@ -56,7 +56,7 @@ describe(formatOptionsHelp.name, () => {
   })
 
   it('should keep the choices out of the dim that the prompt puts on a line of its footer', () => {
-    const command = new Command('files').addArgument('[presets...]', { choices: ['+ts', '+mono'] })
+    const command = new Command('search').addArgument('[presets...]', { choices: ['+ts', '+mono'] })
     const dimmed = styleText('dim', formatOptionsHelp(command, [], 200), { validateStream: false })
     expect(dimmed).toBe(
       '\u001B[2m  [presets...]  \u001B[22;35m+ts\u001B[39m \u001B[22;35m+mono\u001B[39m\u001B[22m'

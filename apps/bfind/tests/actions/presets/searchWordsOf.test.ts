@@ -5,7 +5,7 @@ import { getCommandOptions } from '@bemoje/cli/getCommandOptions'
 import { it } from 'vitest'
 import { searchWordsOf } from '../../../src/actions/presets/searchWordsOf'
 
-const root = new Command('bfind').addOption('-D, --debug').addCommand('files', (cmd) => {
+const root = new Command('bfind').addOption('-D, --debug').addCommand('search', (cmd) => {
   return cmd
     .addOption('-t, --text [regexes...]')
     .addOption('-c, --cwd [dir]', { implicitValue: '.' })
@@ -13,7 +13,7 @@ const root = new Command('bfind').addOption('-D, --debug').addCommand('files', (
     .addOption('-l, --last')
     .addOption('-s, --save-preset <name>', { required: false })
 })
-const options = getCommandOptions(root.commands.files)
+const options = getCommandOptions(root.commands.search)
 const searchOptions = options.filter((option) => {
   return ['text', 'cwd', 'relative'].includes(option.name)
 })

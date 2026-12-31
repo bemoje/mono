@@ -18,6 +18,7 @@ Cross-platform path utilities extending upath with validation, manipulation, and
 - [**isDotFile**](./src/isDotFile.ts): Whether the last segment of a path is a dotfile: a single dot with more after it, not `..` or a second dot.
 - [**isExtValid**](./src/isExtValid.ts): Check if a file extension is valid. Invalid: - empty string - single dot: "." - illegal characters: <>"|?*:
 - [**isRelative**](./src/isRelative.ts): Whether a path is a relative string, ie. not absolute.
+- [**isSamePath**](./src/isSamePath.ts): Whether two paths name one directory or file: resolved, and in any case only where the file system ignores case (Windows).
 - [**isUnc**](./src/isUnc.ts): Determines if a given filepath is a UNC path: two or more separators, a server and a share.
 - [**isValidWin32**](./src/isValidWin32.ts): Check whether a provided windows filesystem path string is valid according to: https://msdn.microsoft.com/en-us/library/windows/desktop/aa365247(v=vs.85).aspx
 - [**prefixFilename**](./src/prefixFilename.ts): Append string to the beginning of the filename.
