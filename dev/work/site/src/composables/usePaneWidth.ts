@@ -1,3 +1,5 @@
+import type { ComputedRef } from 'vue'
+import type { Ref } from 'vue'
 import { computed } from 'vue'
 import { onBeforeUnmount } from 'vue'
 import { onMounted } from 'vue'
@@ -18,14 +20,16 @@ const LIST_MIN_WIDTH_PX = 480
 const STORED_MAX_WIDTH_PX = 4000
 const KEY_STEP_PX = 24
 
-// The width kept; none when none is, or it is no width.
-function readStoredWidth(): number | undefined {
-  const width = Number(readStored('localStorage', STORAGE_KEY))
-  return Number.isInteger(width) && width >= MIN_WIDTH_PX && width <= STORED_MAX_WIDTH_PX ? width : undefined
-}
-
-function writeStoredWidth(width: number): void {
-  writeStored('localStorage', STORAGE_KEY, String(Math.round(width)))
+type PaneWidth = {
+  paneStyle: ComputedRef<{ '--pane-width': string }>
+  isDragging: Ref<boolean>
+  paneWidth: ComputedRef<number>
+  minPaneWidth: number
+  maxPaneWidth: ComputedRef<number>
+  beginDrag: (event: PointerEvent) => void
+  dragTo: (event: PointerEvent) => void
+  endDrag: () => void
+  resetPaneWidth: () => void
 }
 
 /**
@@ -36,7 +40,7 @@ function writeStoredWidth(width: number): void {
  * room for, so the kept value is not lost by a small window. Its keys work while the border has the focus.
  * `area` is the element that holds the list and the pane, `border` the one dragged between them.
  */
-export function usePaneWidth(area: () => HTMLElement | null, border: () => HTMLElement | null) {
+export function usePaneWidth(area: () => HTMLElement | null, border: () => HTMLElement | null): PaneWidth {
   const keptWidth = ref<number | undefined>(readStoredWidth())
   const areaWidth = ref(window.innerWidth)
   const isDragging = ref(false)
@@ -141,4 +145,14 @@ export function usePaneWidth(area: () => HTMLElement | null, border: () => HTMLE
       removeStored('localStorage', STORAGE_KEY)
     },
   }
+}
+
+// The width kept; none when none is, or it is no width.
+function readStoredWidth(): number | undefined {
+  const width = Number(readStored('localStorage', STORAGE_KEY))
+  return Number.isInteger(width) && width >= MIN_WIDTH_PX && width <= STORED_MAX_WIDTH_PX ? width : undefined
+}
+
+function writeStoredWidth(width: number): void {
+  writeStored('localStorage', STORAGE_KEY, String(Math.round(width)))
 }

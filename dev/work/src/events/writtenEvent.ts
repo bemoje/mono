@@ -13,7 +13,7 @@ export type CloseOutcome = (typeof CLOSE_OUTCOMES)[number]
 /** How a settled thing ended. */
 export const SETTLED_HOWS = ['answered', 'done', 'dropped', 'made-a-law', 'refused'] as const
 export type SettledHow = (typeof SETTLED_HOWS)[number]
-/** What an owner's yes that `yarn work` asks for by itself approves: the work done in a work, its owner review. */
+/** What an owner's yes that the work app asks for by itself approves: the work done in a work, its owner review. */
 export const OWNER_APPROVALS = ['review'] as const
 export type OwnerApproval = (typeof OWNER_APPROVALS)[number]
 /** The gates whose pass is recorded, each running what the one before it runs, and more. */
@@ -44,7 +44,7 @@ type NewEventOf<Type extends EventType> = Flat<
 type WrittenEventOf<Type extends EventType> = Flat<Stamp & NewEventOf<Type>>
 
 // What writing an event gives it
-interface Stamp {
+type Stamp = {
   /** `<milliseconds since 1970>-<8 hex digits>`: in order of time, never the same twice. */
   readonly id: string
   /** The time, as ISO text. */
@@ -75,7 +75,7 @@ type FieldValue<Field extends EventField> = Field extends {
   : ValueOfKind[Field['kind']]
 
 // The value a field of each kind holds
-interface ValueOfKind {
+type ValueOfKind = {
   readonly text: string
   readonly number: number
   readonly texts: readonly string[]

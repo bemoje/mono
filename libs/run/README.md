@@ -54,7 +54,7 @@ await runProgram('git', ['commit', '-m', 'a message with spaces'])
 await runProgram('C:/Program Files/Git/cmd/git.exe', ['--version'])
 ```
 
-A name is looked for in the directories of the PATH only, never in `cwd` unless the PATH names it; a path is taken from `cwd`. A program that does not exist throws `The program x is not found on the PATH.` before anything starts, on every system.
+A name is looked for in the directories of the PATH only, never in `cwd` unless the PATH names it; a path is taken from `cwd`. A program that does not exist throws a `ProgramNotFoundError` (`The program x is not found on the PATH.`) before anything starts, on every system.
 
 ### The bin of a package
 
@@ -329,6 +329,7 @@ Everything else is in [execa's docs](https://github.com/sindresorhus/execa/tree/
 - [**ExecaError**](./src/ExecaError.ts): execa's error of a run that failed: what a function of run rejects with, or resolves with for `reject: false`.
 - [**ExecaSyncError**](./src/ExecaSyncError.ts): execa's error of a synchronous run that failed: what a `...Sync` function throws, or returns for `reject: false`.
 - [**PACKAGE_MANAGER_LOCKFILES**](./src/PACKAGE_MANAGER_LOCKFILES.ts): The lock file that each package manager writes in the root of a repo.
+- [**ProgramNotFoundError**](./src/ProgramNotFoundError.ts): What a function of run throws before the start when the program is not there: no such name on the PATH, or no such file.
 - [**findPackageManagerOfDirectory**](./src/findPackageManagerOfDirectory.ts): The package manager of the repo that a directory is in, as the repo says it: from the directory up, the first directory whose package.json names one (`"packageManager": "yarn@4.19.0"`), or that has the lock file of one. npm, which comes with node, where nothing says.
 - [**runBashCommand**](./src/runBashCommand.ts): Starts bash code, strict (`-e`, `-o pipefail`), with `args` as `"$@"`, as run starts any program. On Windows the bash of Git.
 - [**runBashCommandSync**](./src/runBashCommandSync.ts): Runs bash code and waits for it: what the asynchronous run of it starts, run as any synchronous program.

@@ -5,7 +5,7 @@ import { objectOf } from './objectOf'
 import { presentEntries } from './presentEntries'
 
 /** The kinds of collection that the public functions take. */
-export const KINDS: { readonly [K in 'array' | 'map' | 'set' | 'object']: Kind } = {
+export const KINDS: Readonly<{ [K in 'array' | 'map' | 'set' | 'object']: Kind }> = {
   array: {
     word: 'an array',
     pairs: presentEntries,

@@ -29,14 +29,15 @@ export default [
 | `no-index-imports`          | It does nothing without workspace packages whose `exports` list subpaths.  |
 | `one-named-export`          | A choice of files: set `files` on the config entry.                        |
 | `unique-export-names`       | The option `files` (globs), and Node 22.14 or newer.                       |
-| `no-code-names-in-comments` | The options: names from outside, and directories and scope of the project. |
+| `no-code-names-in-comments` | The options: names from outside, and the project's own names and commands. |
 | `no-template-disable`       | `vue-eslint-parser`, for `.vue` files.                                     |
 | `no-unchecked-fs-writes`    | The options: your functions that check a path.                             |
+| `describe-by-name`          | Type information: a TypeScript program for the tests.                      |
 | `example-link`              | Example files in a directory beside the source.                            |
 
 ### The rules about comments
 
-They hold [what a comment may say](/README.md#tsdoc). None of them is auto-fixable. They are made to be on together, as warnings:
+They hold [what a comment may say](/README.md#tsdoc). None of them is auto-fixable. They are made to be on together, as warnings. This repository makes `no-code-names-in-comments` an error:
 
 ```js
 {
@@ -57,6 +58,30 @@ Each reports a comment once, at its first line, so one `eslint-disable-next-line
 
 ## Rules
 
+### describe-by-name
+
+Requires the title of a suite that is the name of an imported function or class to be its `name`, so that renaming it renames the suite. Auto-fixable. It needs type information.
+
+**Incorrect:**
+
+```ts
+import { filter } from '../src/filter'
+
+describe('filter', () => {})
+```
+
+**Correct:**
+
+```ts
+import { filter } from '../src/filter'
+
+describe(filter.name, () => {})
+```
+
+- A function or class as it is declared has a name to read, and so does a `const` that is a function expression or an arrow function. Any other value may have another `name`, as what a call makes: its title stays a string. So does that of a class with a static `name` of its own, and of what is imported as a type.
+- The title is compared with the `name` the function has, whatever the file calls it: `import { filter as sieve }` makes `describe('filter')` into `describe(sieve.name)`.
+- A suite of `describe.skip`, `describe.skipIf(x)` and the like is looked at too.
+
 ### example-link
 
 Requires the example of an export to be a file of its own, `examples/<name>.example.ts`, linked in one way from `src/<name>.ts`: a type import, and a `@see` in the TSDoc of the export. The compiler fails when the example is gone.
@@ -76,6 +101,35 @@ export function foo() {}
 - An example file imports what it shows by its name, from its file in `src/` at any depth (`import { foo } from '../src/foo'`). It imports nothing else by a relative path.
 - Options `source` (default `'src'`), `examples` (`'examples'`) and `prefix` (`'example'`): the names of the two directories, and what stands before the extension of an example file.
 - The rule reads only the file it lints: that an example is linked by no file is not seen.
+
+### helper-below-caller
+
+Requires a helper of a file to stand below the code that calls it, so the file reads from the top down. Auto-fixable.
+
+**Incorrect:**
+
+```ts
+function sum(values: number[]) {}
+
+export function average(values: number[]) {
+  return sum(values) / values.length
+}
+```
+
+**Correct:**
+
+```ts
+export function average(values: number[]) {
+  return sum(values) / values.length
+}
+
+function sum(values: number[]) {}
+```
+
+- A helper is a function declaration at the top of the file that is not exported. A `const` that holds a function is not looked at: moving one can break the file as it loads.
+- It is reported when it stands above every function and class of the file that uses it. A `const` that holds one counts, and so does a function inside a `const`, as those of a store (`const useStore = defineStore(() => { ... })`) or of a table of handlers. One caller above it is enough. A use as a type (`typeof helper`) is none.
+- A helper that any other statement of the file uses is left alone: a constant made by a call of it (`const TABLE = make()`), `export default`, `export { helper }`, or a call with a function in it, as a test suite. So is one that nothing uses.
+- The fix writes the file in its new order at once: a helper after its first caller, in the order the callers use them, with the comment right above it and its overloads; a `#!` line and a directive for the file stay where they are. A file with a comment that belongs to no statement among those that move, and a helper that would have to cross from one script of a `.vue` file to the other, are reported and not fixed.
 
 ### max-comment-line-length
 
@@ -160,7 +214,7 @@ A file's header is left alone: the block comment that nothing comes before (a sh
 
 ### no-code-names-in-comments
 
-Disallows a comment that names code, a file or an IP address.
+Disallows a comment that names code, a file, an IP address, or a command or package of the project.
 
 **Incorrect:**
 
@@ -179,13 +233,42 @@ export function newest(limit: number) {}
 ```
 
 - What is in backticks is read as code: a name alone, joined by `.` or called is a name of code (`getKeys`, `a.b`, `read(path)`). So is a pattern of names (`hash*`). Outside backticks a word is one by its shape: `getKeys`, `LruMap`, `DOMTable`, `MAX_AGE`, `name()`, `a.b`. What has no shape of its own passes: a plain word outside backticks, and one after a dot (`.length`), which reads as a file extension.
-- A path is one that starts with a dot, ends with a slash or a file name, or has a directory like `src` in it. A path from outside the project passes: `/etc/hosts`, `~/.ssh`, `node_modules/x`, a package name. So does a pattern that names nothing: `*.test.ts`.
-- Options: `allow`, the names that pass, each a whole word; `directories`, the directories at the root of the project; and `scope`, the npm scope of its packages. With `{ directories: ['web', '.out'], scope: '@acme' }`, `web/app` and `.out` are paths of the project, and so is `@acme/core/parse`, a subpath that names a file. `web` alone may be a word, and `@acme/core` is a package: both pass.
-- Allowed in backticks: a parameter or type parameter of the declaration the comment is on, and any other literal, expression or command, such as `'a'`, `$HOME`, `(none)` or `Q<n>`. A command of one word reads as a name: the option `allow` takes it.
+- A path is one that starts with a dot, ends with a slash or a file name, or has a directory like `src` in it. A path from outside the project passes: `/etc/hosts`, `~/.ssh`, `node_modules/x`, the name of a package from outside. So does a pattern that names nothing: `*.test.ts`.
+- Options: `allow`, the names that pass, each a whole word; `directories`, the directories at the root of the project; `scope`, the npm scope of its packages; and `commands`, the first words of a command of the project, as `yarn test`. With `{ directories: ['web', '.out'], scope: '@acme', commands: ['yarn test'] }`, `web/app` and `.out` are paths of the project, the package `@acme/core` and its subpaths are refused, and so is `yarn test --watch` in backticks. `web` alone may be a word: it passes.
+- Allowed in backticks: a parameter or type parameter of the declaration the comment is on, and any other literal, expression or command, such as `'a'`, `$HOME`, `(none)`, `Q<n>` or a command that the option `commands` does not list. A command of one word reads as a name: the option `allow` takes it.
 - Allowed anywhere: a keyword, a built-in of ECMAScript, TypeScript or node and its members (`Map`, `Record`, `process.argv`), an error or a signal of the system (`ENOENT`, `SIGINT`), and a web address. Not a method by its name alone (`toSorted`), which a project may have too, nor a member of `this`.
 - Allowed as a link: `@see {@link example}` ([example-link](#example-link)).
 - Not looked at: an `@example`, a `// @reads` line, and a directive of ESLint or TypeScript but for the reason it gives.
 - Option `allow` (default `[]`): names that no rename in the project makes false. Each is a whole name, case included: `package.json` does not allow `libs/fs/package.json`. A called name is listed without its brackets.
+
+### no-data-interface
+
+Refuses an `interface` for the shape of data: one with no member that is a method, a call or construct signature, or typed as a function. Auto-fixable.
+
+**Incorrect:**
+
+```ts
+interface User {
+  name: string
+}
+```
+
+**Correct:**
+
+```ts
+type User = {
+  name: string
+}
+
+interface Store {
+  save: (user: User) => void
+}
+```
+
+- An interface that a class of the same file implements, or that is merged with a class, is left alone. The rule reads only the file it lints, so where a class elsewhere implements one that has no method, say so in an `eslint-disable` comment.
+- One in `declare global` or `declare module` is left alone: it adds to a declaration from elsewhere, which no `type` can.
+- A property typed by the name of a function type is not seen as one.
+- One that extends another, is declared twice, is in a namespace, names `this`, or is a default export is reported and not fixed. `interface A extends B` is `type A = B & { ... }`.
 
 ### no-index-imports
 
@@ -211,6 +294,29 @@ import type { ObjectValue } from '@bemoje/types/ObjectValue'
 - When every name of a declaration moves to the same subpath, only the module path changes. Otherwise the declaration is split into one declaration per name, each from where it goes. A declaration with a comment inside is reported and not fixed, so the comment is not lost.
 - What the rule found for a package is kept until a file it read for it changes, so an editor sees new exports.
 - `export ... from 'pkg'`, `import('pkg')` and `require('pkg')` are not looked at.
+
+### no-positional-boolean
+
+Refuses a boolean parameter beside others, which a call gives as a bare `true` or `false`: one typed `boolean`, or with `true` or `false` as its default. Not auto-fixable.
+
+**Incorrect:**
+
+```ts
+function print(paths: string[], json: boolean) {}
+print(paths, true)
+```
+
+**Correct:**
+
+```ts
+function print(paths: string[], { json }: { json: boolean }) {}
+print(paths, { json: true })
+```
+
+- Where the boolean picks between two bodies, make two functions instead.
+- The only parameter of a function passes, as `setVisible(true)` reads, and so does a value that may be a boolean or something else (`string | boolean`).
+- A callback whose type comes from where it is given needs no type on its parameters, and passes without one.
+- A method marked `override` passes: the class above decides its parameters. A function type, an overload and a `declare`, which have no body, are not looked at.
 
 ### no-self-imports
 
@@ -243,6 +349,34 @@ Disallows the directives of ESLint in the markup of a `.vue` file, but for an `e
   <!-- eslint-disable-next-line vue/no-v-html -- the only one allowed -->
 </template>
 ```
+
+### no-test-without-assertion
+
+Refuses an `it` or `test` that asserts nothing. Not auto-fixable.
+
+```js
+{ rules: { 'bemoje/no-test-without-assertion': ['error', { assertions: ['expect*', 'assert*', 'waitFor'] }] } }
+```
+
+**Incorrect:**
+
+```ts
+it('should accept a name', () => {
+  validate('name')
+})
+```
+
+**Correct:**
+
+```ts
+it('should accept a name', () => {
+  expect(() => validate('name')).not.toThrow()
+})
+```
+
+- Option `assertions` (default `['expect*', 'assert*']`): the names of the calls that assert, where a `*` at the end stands for any rest. A call counts by its name, also as a member (`vi.waitFor()`), and so does a call on an object of such a name (`assert.equal()`).
+- A function of the same file that the test calls or passes on is followed, at any depth. One of another file is not: name it in `assertions`.
+- A test whose function is not in the file, as one that is imported, and an `it.todo` pass.
 
 ### no-unchecked-fs-writes
 
@@ -307,6 +441,27 @@ export function foo(options: FooOptions) {}
 ```js
 { rules: { 'bemoje/one-named-export': ['error', { matchFilename: false }] } }
 ```
+
+### readonly-table
+
+Requires a constant table of a file to be one that cannot be changed: a `const` at the top of the file, named in capitals, that is an array or object literal. Not auto-fixable, as `as const` can break the typecheck.
+
+**Incorrect:**
+
+```ts
+const LEVELS = ['error', 'warn']
+const WIDTHS: Record<string, number> = { name: 20 }
+```
+
+**Correct:**
+
+```ts
+const LEVELS = ['error', 'warn'] as const
+const WIDTHS: Readonly<Record<string, number>> = { name: 20 }
+```
+
+- `as const` (also before `satisfies`) passes, and so does a type that is `readonly`, `Readonly<>`, `ReadonlyArray<>`, `ReadonlyMap<>` or `ReadonlySet<>`. A written type decides what the table is, whatever its value says.
+- A type of another name that is readonly itself is not seen as one: write `Readonly<>` around it.
 
 ### split-imports
 
@@ -373,6 +528,25 @@ Allows only the tags of the option `allow` in a TSDoc (default `default`, `depre
 ```js
 { rules: { 'bemoje/tsdoc-tags': ['warn', { refuse: { param: 'Write the TSDoc on the parameter.' } }] } }
 ```
+
+### typed-default-parameter
+
+Requires a written type on a parameter with a default of what a file exports: a function, or a public method or the constructor of an exported class. Auto-fixable where the default is a boolean, number, string or template.
+
+**Incorrect:**
+
+```ts
+export function round(value: number, precision = 2) {}
+```
+
+**Correct:**
+
+```ts
+export function round(value: number, precision: number = 2) {}
+```
+
+- A function whose type is written where it is kept, as `const f: Handler = (a = 1) => a`, is left alone, and so are the methods of an object.
+- It holds what `@typescript-eslint/explicit-module-boundary-types` passes, a parameter that takes its type from its default.
 
 ### unique-export-names
 

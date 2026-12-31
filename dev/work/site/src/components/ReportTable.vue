@@ -63,7 +63,7 @@ function sortStateOf(column: string): 'ascending' | 'descending' | undefined {
       <tbody>
         <tr v-for="(row, at) in shown" :key="at">
           <td v-for="column in columns" :key="column" :class="{ long: hasLongWord(row[column]) }">
-            {{ cellText(row[column], percents?.includes(column)) }}
+            {{ cellText(row[column], { isPercent: percents?.includes(column) }) }}
           </td>
         </tr>
       </tbody>

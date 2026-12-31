@@ -103,40 +103,46 @@ const TYPES_NOT_BY_HAND: ReadonlySet<EventType> = new Set([
   'started',
 ])
 
-const kebabCase = (field: string) => {
-  return field.replaceAll(/[A-Z]/g, (letter) => {
-    return `-${letter.toLowerCase()}`
-  })
-}
+// Its message leaves out the event's type, which is added where it is caught
+class WorkCheckProblem extends Error {}
 
-// Such as <text> for a required one, [texts...] for an optional list
-function optionValueUsage(field: EventField): string {
-  const isList = field.kind === 'texts' || field.kind === 'numbers'
-  const word = `${field.kind}${isList ? '...' : ''}`
-  return field.required ? `<${word}>` : `[${word}]`
-}
+const FULL_SHA_LENGTH = 40
+const SHA_PREFIX_PATTERN = new RegExp(`^[\\da-f]{${SHORT_SHA_LENGTH},${FULL_SHA_LENGTH}}$`, 'i')
 
-// A question may be named by its number, any event by its id
-function eventIdNamedBy(value: string, events: readonly WrittenEvent[]): string {
-  const number = questionNumberOfName(value)
-  if (number === undefined) {
-    return value
+/**
+ * The event that the options of an event command ask for: one option a field of the type, named as the field,
+ * with `--work` (an open work, by any of its names), `--task` (an open task, likewise) and `--agent`.
+ *
+ * @throws When a value is of the wrong kind, a required field is missing, `--work` names no open work or
+ *   `--task` no open task, both are given, or a subtask or a commit is none of its work.
+ */
+export function eventOfOptions(
+  asked: { readonly type: EventType; readonly options: Readonly<Record<string, unknown>> },
+  context: RecordingContext,
+  run: RunGit = runGit
+): NewEvent {
+  const { type, options } = asked
+  const work =
+    typeof options.work === 'string' ? requireOneOpenWork(worksOf(context.events), options.work).handle : undefined
+  const task =
+    typeof options.task === 'string' ? requireOneOpenTask(tasksOf(context.events), options.task).handle : undefined
+  const event: Record<string, unknown> = {
+    type,
+    by: context.by,
+    ...(work ? { work } : {}),
+    ...(task ? { task } : {}),
+    ...(typeof options.agent === 'string' ? { agent: options.agent } : {}),
   }
-  const asked = findQuestion(events, number)
-  if (!asked) {
-    throw new Error(`--event ${value}: no question has that number`)
+  for (const [field, spec] of Object.entries(EVENT_FIELDS[type])) {
+    const value = options[field]
+    // A list option that was not given is an empty list
+    const isEmptyList = Array.isArray(value) && value.length === 0
+    const isGiven = value !== undefined && value !== false && !isEmptyList && !FIELDS_WITHOUT_OPTION.has(field)
+    if (isGiven) {
+      event[field] = valueOfField({ type, field }, spec, { value, events: context.events })
+    }
   }
-  return asked.event.id
-}
-
-// Only a question for the owner that is there may be named: a rewording of
-// anything else would say nothing anew
-function questionNameOf(value: string, events: readonly WrittenEvent[]): string {
-  const number = questionNumberOfName(value)
-  if (number === undefined || findQuestion(events, number)?.event.type !== 'awaiting-owner') {
-    throw new Error(`--of ${value}: no question (awaiting-owner) has that number`)
-  }
-  return `Q${number}`
+  return checkedOnWork(checkedEvent(event), context.mainCheckout, run)
 }
 
 function valueOfField(
@@ -167,8 +173,66 @@ function valueOfField(
   return value
 }
 
-// Its message leaves out the event's type, which is added where it is caught
-class WorkCheckProblem extends Error {}
+function kebabCase(field: string) {
+  return field.replaceAll(/[A-Z]/g, (letter) => {
+    return `-${letter.toLowerCase()}`
+  })
+}
+
+// A question may be named by its number, any event by its id
+function eventIdNamedBy(value: string, events: readonly WrittenEvent[]): string {
+  const number = questionNumberOfName(value)
+  if (number === undefined) {
+    return value
+  }
+  const asked = findQuestion(events, number)
+  if (!asked) {
+    throw new Error(`--event ${value}: no question has that number`)
+  }
+  return asked.event.id
+}
+
+// Only a question for the owner that is there may be named: a rewording of
+// anything else would say nothing anew
+function questionNameOf(value: string, events: readonly WrittenEvent[]): string {
+  const number = questionNumberOfName(value)
+  if (number === undefined || findQuestion(events, number)?.event.type !== 'awaiting-owner') {
+    throw new Error(`--of ${value}: no question (awaiting-owner) has that number`)
+  }
+  return `Q${number}`
+}
+
+// An event that marks a subtask done or places a commit, no merge, is checked
+// against its work as the status sees it, and the commit is then given by its
+// whole sha. Any other event is given as it is.
+function checkedOnWork(event: NewEvent, mainCheckout: string, run: RunGit): NewEvent {
+  if (event.type !== 'subtask-done' && event.type !== 'commit-placed') {
+    return event
+  }
+  // No laws: they decide nothing of a work's subtasks and commits, and a broken
+  // law book does not stop this
+  const status = gatherStatus(mainCheckout, { run, laws: [] }).works.find((one) => {
+    return one.work.handle === event.work
+  })
+  if (!status) {
+    throw new Error(`${event.type}: ${event.work} is no work`)
+  }
+  try {
+    if (event.subtask !== undefined) {
+      requireSubtaskOfWork(status, event.subtask)
+    }
+    if (event.type === 'commit-placed') {
+      return { ...event, commit: fullShaOfWorkCommit(status, event.commit) }
+    }
+    requireSubtaskToMark(status, event.subtask)
+    return event
+  } catch (error) {
+    if (error instanceof WorkCheckProblem) {
+      throw new TypeError(`${event.type}: ${error.message}`, { cause: error })
+    }
+    throw toError(error)
+  }
+}
 
 function requireSubtaskOfWork(status: WorkStatus, subtask: number): void {
   const numbers = status.subtasks.map((one) => {
@@ -180,9 +244,6 @@ function requireSubtaskOfWork(status: WorkStatus, subtask: number): void {
     )
   }
 }
-
-const FULL_SHA_LENGTH = 40
-const SHA_PREFIX_PATTERN = new RegExp(`^[\\da-f]{${SHORT_SHA_LENGTH},${FULL_SHA_LENGTH}}$`, 'i')
 
 function fullShaOfWorkCommit(status: WorkStatus, commit: string): string {
   const { handle } = status.work
@@ -226,72 +287,53 @@ function requireSubtaskToMark(status: WorkStatus, subtask: number): void {
   }
 }
 
-// An event that marks a subtask done or places a commit, no merge, is checked
-// against its work as the status sees it, and the commit is then given by its
-// whole sha. Any other event is given as it is.
-function checkedOnWork(event: NewEvent, mainCheckout: string, run: RunGit): NewEvent {
-  if (event.type !== 'subtask-done' && event.type !== 'commit-placed') {
-    return event
+/**
+ * Adds a command for each type of event, its options made from the one table of the types and their fields, so that a
+ * field added to that table is an option of the command.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- the options are made from a table, so no type follows them
+export function addEventCommands(cmd: Command<[], any, any>): Command<[], any, any> {
+  for (const type of keysOf(EVENT_FIELDS)) {
+    if (!TYPES_NOT_BY_HAND.has(type)) {
+      cmd.addCommand(type, commandOfEventType(type))
+    }
   }
-  // No laws: they decide nothing of a work's subtasks and commits, and a broken
-  // law book does not stop this
-  const status = gatherStatus(mainCheckout, { run, laws: [] }).works.find((one) => {
-    return one.work.handle === event.work
-  })
-  if (!status) {
-    throw new Error(`${event.type}: ${event.work} is no work`)
-  }
-  try {
-    if (event.subtask !== undefined) {
-      requireSubtaskOfWork(status, event.subtask)
+  return cmd.setSummary(
+    'Record an event of the work by hand: a command for each type, an option for each of its fields.'
+  )
+}
+
+function commandOfEventType(type: EventType) {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- as above
+  return (cmd: Command<[], any, any>) => {
+    cmd
+      .setSummary(SUMMARY_OF_TYPE[type])
+      .addOption('--work [work]', { description: 'The open work it belongs to, by any of its names.' })
+      .addOption('--task [task]', { description: 'The open task it belongs to, by any of its names.' })
+      .addOption('--agent [id]', { description: 'The sub agent it is about, by its ID as Claude Code gives it.' })
+    for (const [field, spec] of Object.entries(EVENT_FIELDS[type])) {
+      if (!FIELDS_WITHOUT_OPTION.has(field)) {
+        cmd.addOption(`--${kebabCase(field)} ${optionValueUsage(spec)}`, {
+          description: HELP_OF_FIELD[field] ?? field,
+          ...(spec.values ? { choices: [...spec.values] } : {}),
+        })
+      }
     }
-    if (event.type === 'commit-placed') {
-      return { ...event, commit: fullShaOfWorkCommit(status, event.commit) }
-    }
-    requireSubtaskToMark(status, event.subtask)
-    return event
-  } catch (error) {
-    if (error instanceof WorkCheckProblem) {
-      throw new TypeError(`${event.type}: ${error.message}`, { cause: error })
-    }
-    throw toError(error)
+    return cmd.setAction((options: Readonly<Record<string, unknown>>) => {
+      const context = recordingContextIn()
+      for (const line of recordEvent(context, eventOfOptions({ type, options }, context))) {
+        console.log(line)
+      }
+      refreshStatusAndPrintAttention(context.mainCheckout)
+    })
   }
 }
 
-/**
- * The event that the options of an event command ask for: one option a field of the type, named as the field,
- * with `--work` (an open work, by any of its names), `--task` (an open task, likewise) and `--agent`.
- *
- * @throws When a value is of the wrong kind, a required field is missing, `--work` names no open work or
- *   `--task` no open task, both are given, or a subtask or a commit is none of its work.
- */
-export function eventOfOptions(
-  asked: { readonly type: EventType; readonly options: Readonly<Record<string, unknown>> },
-  context: RecordingContext,
-  run: RunGit = runGit
-): NewEvent {
-  const { type, options } = asked
-  const work =
-    typeof options.work === 'string' ? requireOneOpenWork(worksOf(context.events), options.work).handle : undefined
-  const task =
-    typeof options.task === 'string' ? requireOneOpenTask(tasksOf(context.events), options.task).handle : undefined
-  const event: Record<string, unknown> = {
-    type,
-    by: context.by,
-    ...(work ? { work } : {}),
-    ...(task ? { task } : {}),
-    ...(typeof options.agent === 'string' ? { agent: options.agent } : {}),
-  }
-  for (const [field, spec] of Object.entries(EVENT_FIELDS[type])) {
-    const value = options[field]
-    // A list option that was not given is an empty list
-    const isEmptyList = Array.isArray(value) && value.length === 0
-    const isGiven = value !== undefined && value !== false && !isEmptyList && !FIELDS_WITHOUT_OPTION.has(field)
-    if (isGiven) {
-      event[field] = valueOfField({ type, field }, spec, { value, events: context.events })
-    }
-  }
-  return checkedOnWork(checkedEvent(event), context.mainCheckout, run)
+// Such as <text> for a required one, [texts...] for an optional list
+function optionValueUsage(field: EventField): string {
+  const isList = field.kind === 'texts' || field.kind === 'numbers'
+  const word = `${field.kind}${isList ? '...' : ''}`
+  return field.required ? `<${word}>` : `[${word}]`
 }
 
 // Gives the lines to print: the id (with its number for a question), how to
@@ -308,46 +350,4 @@ function recordEvent(context: RecordingContext, event: NewEvent): string[] {
     ...(prompt ? [prompt] : []),
     ...(laws ? [laws] : []),
   ]
-}
-
-function commandOfEventType(type: EventType) {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the options are made from a table, so no type follows them
-  return (cmd: Command<[], any, any>) => {
-    cmd
-      .setSummary(SUMMARY_OF_TYPE[type])
-      .addOption('--work [work]', { description: 'The open work it belongs to, by any of its names.' })
-      .addOption('--task [task]', { description: 'The open task it belongs to, by any of its names.' })
-      .addOption('--agent [id]', { description: 'The sub agent it is about, by its ID as Claude Code gives it.' })
-    for (const [field, spec] of Object.entries(EVENT_FIELDS[type])) {
-      if (!FIELDS_WITHOUT_OPTION.has(field)) {
-        cmd.addOption(`--${kebabCase(field)} ${optionValueUsage(spec)}`, {
-          description: HELP_OF_FIELD[field] ?? field,
-          ...(spec.values ? { choices: [...spec.values] } : {}),
-        })
-      }
-    }
-    return cmd.setAction((options: Record<string, unknown>) => {
-      const context = recordingContextIn()
-      for (const line of recordEvent(context, eventOfOptions({ type, options }, context))) {
-        console.log(line)
-      }
-      refreshStatusAndPrintAttention(context.mainCheckout)
-    })
-  }
-}
-
-/**
- * Adds a command for each type of event, its options made from the one table of the types and their fields, so that a
- * field added to that table is an option of the command.
- */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- as above
-export function addEventCommands(cmd: Command<[], any, any>) {
-  for (const type of keysOf(EVENT_FIELDS)) {
-    if (!TYPES_NOT_BY_HAND.has(type)) {
-      cmd.addCommand(type, commandOfEventType(type))
-    }
-  }
-  return cmd.setSummary(
-    'Record an event of the work by hand: a command for each type, an option for each of its fields.'
-  )
 }

@@ -6,7 +6,7 @@ import { runProgram } from '@bemoje/run/runProgram'
 import upath from 'upath'
 
 /** Opens each file with the app that the OS opens its type with, without waiting for it. */
-export function openWithDefaultApp(fspaths: string[]): void {
+export function openWithDefaultApp(fspaths: readonly string[]): void {
   // Not waited for: this process may end at a wait, the files after it unopened
   for (const fspath of fspaths) {
     const [program, arg] = openerOf(asOperand(fspath))

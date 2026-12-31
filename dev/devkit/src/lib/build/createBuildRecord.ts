@@ -1,3 +1,6 @@
+import { ExecaSyncError } from '@bemoje/run/ExecaSyncError'
+import { ProgramNotFoundError } from '@bemoje/run/ProgramNotFoundError'
+import { toError } from '@bemoje/fn/toError'
 import { BUILD_RECORD_FILE } from '../../repo/workspaces/BUILD_RECORD_FILE'
 import type { BuildRecord } from './BuildRecord'
 import type { Workspace } from '../../repo/workspaces/Workspace'
@@ -12,7 +15,7 @@ import upath from 'upath'
 
 // What the record file holds: the commit the build was made at, and every file
 // it wrote, as paths in the build
-interface StoredBuild {
+type StoredBuild = {
   commit: string
   files: string[]
 }
@@ -33,7 +36,7 @@ interface StoredBuild {
 export function createBuildRecord(
   workspace: Pick<Workspace, 'path' | 'distDir'>,
   /** What every build reads besides the workspaces, as paths from the repo root. */
-  sharedInputs: string[]
+  sharedInputs: readonly string[]
 ): BuildRecord {
   const root = getRepoRootDirpath()
   const distDir = upath.join(root, workspace.distDir)
@@ -57,7 +60,8 @@ export function createBuildRecord(
   const commitOfInputs = () => {
     try {
       return git('status', '--porcelain', '--', ...inputs()) ? undefined : git('rev-parse', 'HEAD')
-    } catch {
+    } catch (error) {
+      throwUnlessOfGit(error)
       return
     }
   }
@@ -81,7 +85,8 @@ export function createBuildRecord(
         git('diff', '--quiet', stored.commit, '--', ...files)
         // A new file that git does not track yet is a change too
         return !git('ls-files', '--others', '--exclude-standard', '--', ...files)
-      } catch {
+      } catch (error) {
+        throwUnlessOfGit(error)
         return false
       }
     },
@@ -95,6 +100,13 @@ export function createBuildRecord(
         } satisfies StoredBuild)
       }
     },
+  }
+}
+
+// A build needs no git: with none, or outside a checkout, it keeps no record
+function throwUnlessOfGit(error: unknown): void {
+  if (!(error instanceof ExecaSyncError) && !(error instanceof ProgramNotFoundError)) {
+    throw toError(error)
   }
 }
 

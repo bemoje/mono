@@ -23,7 +23,7 @@ if (
   process.exit(0)
 }
 
-export async function main() {
+export async function main(): Promise<void> {
   clearTerminal()
 
   if (!fs.existsSync('package.json')) {

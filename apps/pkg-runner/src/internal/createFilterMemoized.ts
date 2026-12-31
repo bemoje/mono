@@ -2,7 +2,9 @@ import colors from 'ansi-colors'
 import { escapeRegExp } from 'es-toolkit/string'
 import memoizee from 'memoizee'
 
-export function createFilterMemoized(names: string[]) {
+type Filter = (search: string, value: string) => { result: boolean; label: string }
+
+export function createFilterMemoized(names: readonly string[]): Filter & memoizee.Memoized<Filter> {
   const getKeywordsMemoized = memoizee(
     (search: string) => {
       const sets = search.split('|').map((set) => {

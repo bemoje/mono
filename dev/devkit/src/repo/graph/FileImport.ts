@@ -2,7 +2,7 @@
  * A module that a file imports, re-exports or loads, as TypeScript's parser reads it: an `import` declaration, an
  * `export ... from` declaration, an `import()` call or a `require()` whose module is a string.
  */
-export interface FileImport {
+export type FileImport = {
   /** The path of the file that it is in, as it was given. */
   filepath: string
   /**

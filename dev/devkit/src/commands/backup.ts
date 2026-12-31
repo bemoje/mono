@@ -4,7 +4,7 @@ import type { RunContextOf } from '@bemoje/cli/RunContextOf'
 import { backupNestedRepo } from '../lib/backup/backupNestedRepo'
 import { nestedRepos } from '../lib/backup/nestedRepos'
 
-/** `dk backup`: commits and pushes the nested repos. A failure is a warning: a push of mono goes on. */
+/** Commits and pushes the nested repos. A failure is a warning: a push of mono goes on. */
 export async function backupAction({ logger }: RunContextOf<DevkitCommands['backup']>): Promise<void> {
   await Promise.all(
     nestedRepos.map(async (nestedRepo) => {

@@ -77,7 +77,7 @@ export const oneNamedExport = createRule<
 
 // The default exports of a module that are not one of its named exports under
 // the name `default`.
-function defaultExportsOfOtherNames(program: TSESTree.Program, names: Set<string>): TSESTree.Node[] {
+function defaultExportsOfOtherNames(program: TSESTree.Program, names: ReadonlySet<string>): TSESTree.Node[] {
   return program.body.flatMap((statement): TSESTree.Node[] => {
     if (statement.type === AST_NODE_TYPES.ExportDefaultDeclaration) {
       return names.has(defaultDeclarationName(statement.declaration) ?? 'default') ? [] : [statement]

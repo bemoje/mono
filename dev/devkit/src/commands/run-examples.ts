@@ -28,7 +28,7 @@ export async function runExamplesAction({
   logger,
 }: RunContextOf<DevkitCommands['run-examples']>): Promise<void> {
   const globs = args.flat()
-  const files = await chooseExamples(globs, Boolean(opts.sincePush))
+  const files = await chooseExamples(globs, { isSincePush: Boolean(opts.sincePush) })
   if (files.length === 0 && opts.sincePush && globs.length === 0) {
     logger.log('No example is reached by the changes.')
     return
@@ -68,7 +68,10 @@ export async function runExamplesAction({
   }
 }
 
-async function chooseExamples(globs: string[], isSincePush: boolean): Promise<string[]> {
+async function chooseExamples(
+  globs: readonly string[],
+  { isSincePush }: { isSincePush: boolean }
+): Promise<string[]> {
   const files = isSincePush ? await getExamplesDependentOnChangesSinceBaseCommit() : await exampleFilesOfRepo()
   if (globs.length === 0) {
     return files

@@ -16,8 +16,8 @@ import upath from 'upath'
  * range of the root's engines. Its code is in the directory lib of the package, as ESM only, with a declaration file.
  * CommonJS loads it with require() on node 22.12 and later.
  *
- * It exports the package itself and the subpaths that the exports of the lib's package.json name, which `dk cleanup`
- * writes, one for each file of the lib, and no other: the same names resolve from npm as in the repo. Each of them is
+ * It exports the package itself and the subpaths that the exports of the lib's package.json name, which the cleanup of
+ * the repo writes, one for each file of the lib, and no other: the same names resolve from npm as in the repo. Each of them is
  * its own built file, and those of the side-effect entries are named as having side effects.
  *
  * The dependencies are those of the lib's package.json, a lib of the repo with the range its `workspace:` range

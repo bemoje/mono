@@ -9,7 +9,6 @@ import { describe } from 'vitest'
 import { expect } from 'vitest'
 import fs from 'fs-extra'
 import { getTestsDependentOnChangesSinceBaseCommit } from '../../src/lib/test/getTestsDependentOnChangesSinceBaseCommit'
-import { importGraphOfRepo } from '../../src/lib/test/importGraphOfRepo'
 import { it } from 'vitest'
 import { runNpmBin } from '@bemoje/run/runNpmBin'
 import { testFilesOfRepo } from '../../src/lib/test/testFilesOfRepo'
@@ -36,9 +35,9 @@ vi.mock('fs-extra', () => {
 })
 
 const REPORT_FILE = `.cache/vitest/report-${process.pid}.json`
-const REPORT = ['--reporter=json', `--outputFile.json=${REPORT_FILE}`]
-const HELD = { all: true, env: { NO_COLOR: '1' } }
-const LIVE = { stdio: ['ignore', 'inherit', 'inherit'] }
+const REPORT = ['--reporter=json', `--outputFile.json=${REPORT_FILE}`] as const
+const HELD = { all: true, env: { NO_COLOR: '1' } } as const
+const LIVE = { stdio: ['ignore', 'inherit', 'inherit'] } as const
 
 const SELECTED = [
   '--config=vitest.config.ts',
@@ -48,7 +47,7 @@ const SELECTED = [
   '--fs-module-cache-path',
   '.cache/vitest/modules',
   '--run',
-]
+] as const
 
 describe(vitestPrepushAction.name, () => {
   const logger = { log: vi.fn(), debug: vi.fn() }

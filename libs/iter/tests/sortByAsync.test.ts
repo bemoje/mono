@@ -13,7 +13,7 @@ const typeOnly = (check: () => unknown) => {
   return expectTypeOf(check).toBeFunction()
 }
 
-interface User {
+type User = {
   name: string
   age: number
 }

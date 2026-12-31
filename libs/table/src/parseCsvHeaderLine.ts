@@ -3,7 +3,7 @@
  * name, and doubled quotes there are one quote. Whitespace around a name is left out, but not inside its quotes. A quote
  * that is never closed is a character as any other.
  */
-export function parseCsvHeaderLine(headerLine: string, delimiter = ';'): string[] {
+export function parseCsvHeaderLine(headerLine: string, delimiter: string = ';'): string[] {
   const names: string[] = []
   let unclosed: string | undefined
   for (const part of headerLine.split(delimiter)) {

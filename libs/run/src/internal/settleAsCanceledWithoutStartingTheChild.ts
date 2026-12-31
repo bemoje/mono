@@ -32,7 +32,7 @@ export function settleAsCanceledWithoutStartingTheChild(
     killDescendants: !platform.isWindows() && options.killDescendants !== false,
   })
   if (neverStarted.pid !== undefined) {
-    endAtOnceWithItsTree(neverStarted, options.killDescendants !== false)
+    endAtOnceWithItsTree(neverStarted, { withTree: options.killDescendants !== false })
   }
   const settled = neverStarted.then((notStarted) => {
     const { code: _, ...result } = notStarted as ExecaError
@@ -51,7 +51,7 @@ export function settleAsCanceledWithoutStartingTheChild(
 }
 
 // Taskkill first, while the tree is whole
-function endAtOnceWithItsTree(subprocess: ResultPromise, withTree: boolean): void {
+function endAtOnceWithItsTree(subprocess: ResultPromise, { withTree }: { withTree: boolean }): void {
   if (withTree && platform.isWindows()) {
     cp.spawnSync(getFullPathOfWindowsTaskkill(), ['/pid', String(subprocess.pid), '/T', '/F'], {
       stdio: 'ignore',

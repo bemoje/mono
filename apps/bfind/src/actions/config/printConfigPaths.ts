@@ -10,7 +10,7 @@ import { countOf } from '../../util/countOf'
 import fs from 'fs-extra'
 import upath from 'upath'
 
-const DESCRIPTIONS_OF_OWN_PATHS: Record<string, string> = {
+const DESCRIPTIONS_OF_OWN_PATHS: Readonly<Record<string, string>> = {
   [CONFIG_FILEPATH]: 'the config: bfind config edit',
   [CONFIG_HISTORY_DIRPATH]: 'copies of earlier configs: bfind config history',
   [INDEX_DATA_DIRPATH]: `the index, a directory for each build: the newest ${INDEXES_KEPT} are kept`,

@@ -38,8 +38,8 @@ export function createPathSearch(config: Config, indexDirpath: string): (options
   const casedPaths = caseInsensitive ? fspaths.map(cased) : fspaths
 
   return (options) => {
-    const { hasEveryWanted, hasAnIgnored } = globMatchersOf(pathGlobsOf(options), caseInsensitive)
-    const name = globMatchersOf(basenameGlobsOf(options), caseInsensitive)
+    const { hasEveryWanted, hasAnIgnored } = globMatchersOf(pathGlobsOf(options), { caseInsensitive })
+    const name = globMatchersOf(basenameGlobsOf(options), { caseInsensitive })
     // A path that has a glob below the directory searched has it in all of it,
     // which is cased already
     const withWanted = hasEveryWanted
@@ -120,15 +120,15 @@ function not(isMatch: PathMatcher | undefined): PathMatcher | undefined {
 
 function globMatchersOf(
   globs: PathGlobs,
-  caseInsensitive: boolean
+  { caseInsensitive }: { caseInsensitive: boolean }
 ): { hasEveryWanted?: GlobMatcher; hasAnIgnored?: GlobMatcher } {
   const wanted = globs.wanted.map((alternatives) => {
     return alternatives.map((glob) => {
-      return matcherOfGlob(glob, caseInsensitive)
+      return matcherOfGlob(glob, { caseInsensitive })
     })
   })
   const ignored = globs.ignored.map((glob) => {
-    return matcherOfGlob(glob, caseInsensitive)
+    return matcherOfGlob(glob, { caseInsensitive })
   })
   const hasEveryWanted: GlobMatcher = (casedPath, casedBelow) => {
     return wanted.every((alternatives) => {
@@ -151,7 +151,10 @@ function globMatchersOf(
 // A plain glob is found anywhere below the directory searched. One with
 // wildcards must match that part to its end, at any depth. An absolute one is of
 // all of the path: a plain one is its start
-function matcherOfGlob({ pattern, isPlain }: PathGlob, caseInsensitive: boolean): GlobMatcher {
+function matcherOfGlob(
+  { pattern, isPlain }: PathGlob,
+  { caseInsensitive }: { caseInsensitive: boolean }
+): GlobMatcher {
   const isAbsolute = upath.isAbsolute(pattern)
   if (isPlain) {
     const word = caseInsensitive ? pattern.toLowerCase() : pattern
@@ -166,7 +169,7 @@ function matcherOfGlob({ pattern, isPlain }: PathGlob, caseInsensitive: boolean)
 }
 
 // With or without the dot, in any case
-function matcherOfExtensions(exts: string[]): PathMatcher | undefined {
+function matcherOfExtensions(exts: readonly string[]): PathMatcher | undefined {
   const wanted = new Set(exts.map(normalizeFileExtension).filter(Boolean))
   return wanted.size
     ? (fspath) => {

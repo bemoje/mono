@@ -6,7 +6,7 @@ import { renderFilesOfNewLib } from '../lib/scaffold/renderFilesOfNewLib'
 import { runInstall } from '../repo/packages/runInstall'
 import { writeFilesOfNewLib } from '../lib/scaffold/writeFilesOfNewLib'
 
-/** `dk create-libs-workspace <workspace>`: creates a new library in the libs directory, named by the argument. */
+/** Creates a new library in the libs directory, named by the argument. */
 export async function createLibsWorkspaceAction({
   args,
   opts,

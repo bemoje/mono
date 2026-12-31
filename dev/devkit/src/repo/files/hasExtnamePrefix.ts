@@ -8,6 +8,6 @@ import { escapeRegExp } from 'es-toolkit/string/escapeRegExp'
 export function hasExtnamePrefix(
   tsFilepath: string,
   prefixes: string | readonly string[] = Object.values(repo.extnamePrefixes).flat()
-) {
+): boolean {
   return new RegExp(`[.](${[prefixes].flat().map(escapeRegExp).join('|')})[.][^/\\\\]+$`).test(tsFilepath)
 }

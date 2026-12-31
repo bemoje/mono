@@ -1,7 +1,7 @@
 import type { OptionActionHandler } from './OptionActionHandler'
 
 /** Base descriptor for command-line options with shared properties */
-export interface Option {
+export type Option = {
   type: 'boolean' | 'string'
   flags: string
   short?: string

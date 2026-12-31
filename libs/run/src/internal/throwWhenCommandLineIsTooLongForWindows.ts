@@ -4,7 +4,7 @@ import { argumentsThatHoldChildInHiddenConsole } from './argumentsThatHoldChildI
 import { isHeldInHiddenConsoleOnWindows } from './isHeldInHiddenConsoleOnWindows'
 import { platform } from './platform'
 
-const LONGEST_LINE = { ofProcess: 32_767, ofCmd: 8191 }
+const LONGEST_LINE = { ofProcess: 32_767, ofCmd: 8191 } as const
 
 /**
  * Throws, on Windows, when the command line of a call is longer than it can be, before it is started: Windows fails
@@ -41,7 +41,7 @@ export function throwWhenCommandLineIsTooLongForWindows(
 }
 
 // The longest the line can be: with no stream given to the child
-function withWhatHoldsIt(line: string[], options: Options | SyncOptions): string[] {
+function withWhatHoldsIt(line: readonly string[], options: Options | SyncOptions): readonly string[] {
   if (!isHeldInHiddenConsoleOnWindows(options)) {
     return line
   }

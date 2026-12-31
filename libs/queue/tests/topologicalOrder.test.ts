@@ -3,7 +3,7 @@ import { expect } from 'vitest'
 import { it } from 'vitest'
 import { topologicalOrder } from '../src/topologicalOrder'
 
-describe('topologicalOrder', () => {
+describe(topologicalOrder.name, () => {
   it('keeps the order given when nothing is declared', () => {
     expect(
       topologicalOrder(['c', 'a', 'b'], () => {

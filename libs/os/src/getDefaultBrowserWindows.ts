@@ -5,7 +5,7 @@ import { runProgramSync } from '@bemoje/run/runProgramSync'
  *
  * @throws when the reg command fails.
  */
-export function getDefaultBrowserWindows() {
+export function getDefaultBrowserWindows(): { name: string; run: string; id: string } {
   const { stdout } = runProgramSync('reg', [
     'QUERY',
     'HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\Shell\\Associations\\UrlAssociations\\http\\UserChoice',

@@ -55,12 +55,6 @@ export function htmlOfText(book: SiteLaws, text: string): string | undefined {
   return Object.hasOwn(book.html, text) ? book.html[text] : undefined
 }
 
-// With no mark of its Markdown: a row draws words
-function wordsOfText(book: SiteLaws, text: string): string {
-  const html = htmlOfText(book, text)
-  return html === undefined ? text : wordsOfHtml(html)
-}
-
 /** Whether a law stands: it is there, and not repealed. */
 export function isLawStanding(law: SiteLaw | undefined): law is SiteLaw {
   return Boolean(law && !law.repealed)
@@ -73,67 +67,9 @@ export function doubtsOf(law: SiteLaw | undefined): SiteEventOf<'law-doubted'>[]
   })
 }
 
-function severityPill(law: SiteLaw): LawPill {
-  return { text: law.severity.toLowerCase(), tone: law.severity === 'IRREVERSIBLE' ? 'err' : 'idle', isDot: false }
-}
-
-function openPills(law: SiteLaw): LawPill[] {
-  const kinds = [
-    { type: 'law-broken', text: 'broken', tone: 'err' },
-    { type: 'law-doubted', text: 'in doubt', tone: 'doubt' },
-    { type: 'law-proposal', text: 'proposed', tone: 'attn' },
-  ] as const
-  return kinds.flatMap((kind) => {
-    return law.open.some((event) => {
-      return event.type === kind.type
-    })
-      ? [{ text: kind.text, tone: kind.tone, isDot: true }]
-      : []
-  })
-}
-
-function lawRow(law: SiteLaw, book: SiteLaws): LawRow {
-  const open = openPills(law)
-  const needsYou = law.open.some((event) => {
-    return event.type !== 'law-proposal'
-  })
-  return {
-    name: `LAW-${law.number}`,
-    label: `LAW-${law.number}`,
-    group: law.repealed ? 'repealed' : needsYou ? 'needs' : 'standing',
-    severity: severityPill(law),
-    text: wordsOfText(book, law.law),
-    open,
-    made: dayText(Date.parse(book.madeAt), law.made),
-    isDim: Boolean(law.repealed),
-    law,
-  }
-}
-
 // What the first column says of a proposal of a new law: it has no number until
 // it is made.
 const NEW_LAW_LABEL = 'new'
-
-function proposalRow(event: LawProposal, book: SiteLaws): LawRow {
-  const words = { new: 'proposed', change: 'change proposed', repeal: 'repeal proposed' }[event.change]
-  return {
-    name: questionRowName(event),
-    label: isOfNewLaw(event, book) ? NEW_LAW_LABEL : proposalLawLabel(event, book),
-    group: 'proposed',
-    severity: { text: words, tone: 'attn', isDot: true },
-    text: wordsOfText(book, event.text),
-    from: fromWords(event),
-    open: [{ text: 'yours', tone: 'attn', isDot: false }],
-    made: '',
-    isDim: false,
-    proposal: event,
-  }
-}
-
-function fromWords(event: LawProposal): string {
-  const name = questionName(event)
-  return name === undefined ? '' : `from ${name}`
-}
 
 /** The rows of the book: laws needing the owner, standing laws, open proposals, then repealed laws. */
 export function lawRows(book: SiteLaws): LawRow[] {
@@ -157,4 +93,68 @@ export function lawRows(book: SiteLaws): LawRow[] {
     })
   }
   return [...inGroup('needs'), ...inGroup('standing'), ...inGroup('proposed'), ...inGroup('repealed')]
+}
+
+function lawRow(law: SiteLaw, book: SiteLaws): LawRow {
+  const open = openPills(law)
+  const needsYou = law.open.some((event) => {
+    return event.type !== 'law-proposal'
+  })
+  return {
+    name: `LAW-${law.number}`,
+    label: `LAW-${law.number}`,
+    group: law.repealed ? 'repealed' : needsYou ? 'needs' : 'standing',
+    severity: severityPill(law),
+    text: wordsOfText(book, law.law),
+    open,
+    made: dayText(Date.parse(book.madeAt), law.made),
+    isDim: Boolean(law.repealed),
+    law,
+  }
+}
+
+function openPills(law: SiteLaw): LawPill[] {
+  const kinds = [
+    { type: 'law-broken', text: 'broken', tone: 'err' },
+    { type: 'law-doubted', text: 'in doubt', tone: 'doubt' },
+    { type: 'law-proposal', text: 'proposed', tone: 'attn' },
+  ] as const
+  return kinds.flatMap((kind) => {
+    return law.open.some((event) => {
+      return event.type === kind.type
+    })
+      ? [{ text: kind.text, tone: kind.tone, isDot: true }]
+      : []
+  })
+}
+
+function severityPill(law: SiteLaw): LawPill {
+  return { text: law.severity.toLowerCase(), tone: law.severity === 'IRREVERSIBLE' ? 'err' : 'idle', isDot: false }
+}
+
+// With no mark of its Markdown: a row draws words
+function wordsOfText(book: SiteLaws, text: string): string {
+  const html = htmlOfText(book, text)
+  return html === undefined ? text : wordsOfHtml(html)
+}
+
+function proposalRow(event: LawProposal, book: SiteLaws): LawRow {
+  const words = { new: 'proposed', change: 'change proposed', repeal: 'repeal proposed' }[event.change]
+  return {
+    name: questionRowName(event),
+    label: isOfNewLaw(event, book) ? NEW_LAW_LABEL : proposalLawLabel(event, book),
+    group: 'proposed',
+    severity: { text: words, tone: 'attn', isDot: true },
+    text: wordsOfText(book, event.text),
+    from: fromWords(event),
+    open: [{ text: 'yours', tone: 'attn', isDot: false }],
+    made: '',
+    isDim: false,
+    proposal: event,
+  }
+}
+
+function fromWords(event: LawProposal): string {
+  const name = questionName(event)
+  return name === undefined ? '' : `from ${name}`
 }

@@ -1,4 +1,4 @@
-export interface CreateDependencyGraphOptions {
+export type CreateDependencyGraphOptions = {
   /**
    * The files and directories to start from. Relative paths are resolved against the repo root.
    * Everything they import is followed, also into other workspaces. Defaults to the source directory of every

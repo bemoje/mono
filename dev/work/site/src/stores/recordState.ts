@@ -69,13 +69,13 @@ export const recordFields = computed((): RecordField[] => {
   return chosenKind.value ? recordFieldsOf(chosenKind.value.type, shell.value?.eventFields ?? {}) : []
 })
 
-function draftKeyOf(field: RecordField): string {
-  return `${recordFormName.value}/${chosenKind.value?.type}/${field.name}`
-}
-
 /** What a field holds: what the owner typed, else what it starts with. */
 export function fieldText(field: RecordField): string {
   return drafts[draftKeyOf(field)] ?? startTextOf(field)
+}
+
+function draftKeyOf(field: RecordField): string {
+  return `${recordFormName.value}/${chosenKind.value?.type}/${field.name}`
 }
 
 /** Types into a field: a text that is what the field starts with is no draft. */

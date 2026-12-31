@@ -13,7 +13,7 @@ import upath from 'upath'
  * searches use once its last file is there, so none reads one that is half written. Then deletes the indexes that
  * are no longer needed. When the index cannot be written, its directory is deleted.
  */
-export async function saveIndex(config: Config, startedAt: number, fspaths: string[]): Promise<string> {
+export async function saveIndex(config: Config, startedAt: number, fspaths: readonly string[]): Promise<string> {
   const dirpath = upath.join(INDEX_DATA_DIRPATH, String(startedAt))
   try {
     await writeIndex(dirpath, config, fspaths)
@@ -30,7 +30,7 @@ export async function saveIndex(config: Config, startedAt: number, fspaths: stri
   return dirpath
 }
 
-async function writeIndex(dirpath: string, config: Config, fspaths: string[]): Promise<void> {
+async function writeIndex(dirpath: string, config: Config, fspaths: readonly string[]): Promise<void> {
   await fs.emptyDir(dirpath)
   await fs.writeFile(upath.join(dirpath, FILE_LIST_FILENAME), JSON.stringify(fspaths), 'utf8')
   // Last, and whole at once: it is what says that the index is complete

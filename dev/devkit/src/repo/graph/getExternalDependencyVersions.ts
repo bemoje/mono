@@ -14,7 +14,7 @@ import { sortKeys } from '@bemoje/iter/sortKeys'
  *
  * If a package ships no types of its own and its `@types/` package is installed, that is included too.
  */
-export function getExternalDependencyVersions(modules: GraphModule[]): Record<string, string> {
+export function getExternalDependencyVersions(modules: readonly GraphModule[]): Record<string, string> {
   const root = getRepoRootDirpath()
   const versions: Record<string, string> = {}
 
@@ -47,7 +47,7 @@ export function getExternalDependencyVersions(modules: GraphModule[]): Record<st
   })
 }
 
-interface InstalledPackageJson {
+type InstalledPackageJson = {
   version?: string
   types?: string
   typings?: string

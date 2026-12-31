@@ -5,7 +5,7 @@
 export function reduceWith<K, V, R>(
   entries: Iterable<readonly [K, V]>,
   reducer: (accumulator: R, value: V, key: K) => R,
-  initial: [] | [R]
+  initial: readonly [] | readonly [R]
 ): R {
   let isStarted = initial.length === 1
   // The casts hold: with no first value, the first value is the accumulator

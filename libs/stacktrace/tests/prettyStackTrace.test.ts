@@ -125,7 +125,6 @@ describe(prettyStackTrace.name, () => {
 
     it('should gray-out node built-in module frames', () => {
       const error = new Error('Node builtin test')
-      const cwd = process.cwd().replace(/\\/g, '/')
       error.stack = [
         'Error: Node builtin test',
         '    at Object.<anonymous> (node:internal/modules/cjs/loader:1218:14)',
@@ -136,7 +135,8 @@ describe(prettyStackTrace.name, () => {
 
     it('should yellow-highlight node_modules frames', () => {
       const error = new Error('Node modules test')
-      const cwd = process.cwd().replace(/\\/g, '/')
+      const cwd = '/repo'
+      vi.spyOn(process, 'cwd').mockReturnValue(cwd)
       error.stack = [
         'Error: Node modules test',
         `    at something (${cwd}/node_modules/some-lib/index.js:5:10)`,
@@ -147,7 +147,8 @@ describe(prettyStackTrace.name, () => {
 
     it('should red-highlight project file frames', () => {
       const error = new Error('Project file test')
-      const cwd = process.cwd().replace(/\\/g, '/')
+      const cwd = '/repo'
+      vi.spyOn(process, 'cwd').mockReturnValue(cwd)
       error.stack = ['Error: Project file test', `    at myFunction (${cwd}/src/myFile.ts:10:5)`].join('\n')
       const result = prettyStackTrace(error)
       expect(result).toContain(colors.red('myFile.ts'))

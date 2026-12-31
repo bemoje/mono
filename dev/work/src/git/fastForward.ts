@@ -153,7 +153,8 @@ function removeEmpty(checkout: string, directories: readonly string[]): void {
     try {
       fs.rmdirSync(resolveRemovable(checkout, directory))
     } catch {
-      // Never made, or something else is in it
+      // Never made, or something else is in it. Whatever keeps it, it is empty
+      // to git, and why git failed is what is to be said
     }
   }
 }

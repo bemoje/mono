@@ -1,5 +1,7 @@
+import { ProgramNotFoundError } from '@bemoje/run/ProgramNotFoundError'
 import { getOS } from './getOS'
 import { runProgram } from '@bemoje/run/runProgram'
+import { toError } from '@bemoje/fn/toError'
 
 /**
  * LINUX ONLY: Returns whether a program is installed on the system, as `which <name>` finds it.
@@ -11,7 +13,11 @@ export async function isLinuxProgramInstalled(name: string): Promise<boolean> {
   }
   try {
     return !(await runProgram('which', [name], { stdio: 'ignore', reject: false })).failed
-  } catch {
+  } catch (error) {
+    // The program that looks is itself not there, so it finds nothing
+    if (!(error instanceof ProgramNotFoundError)) {
+      throw toError(error)
+    }
     return false
   }
 }

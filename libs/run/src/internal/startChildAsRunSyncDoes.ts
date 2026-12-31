@@ -21,7 +21,7 @@ import { throwWhenCommandLineIsTooLongForWindows } from './throwWhenCommandLineI
 export function startChildAsRunSyncDoes(
   options: SyncOptions & Pick<RunProgramOptions, 'ctrlC'>,
   callOf: (execaOptions: SyncOptions) => { file: string; fileArguments: readonly string[]; options: SyncOptions },
-  isLeftInConsoleOfItsOwn = false
+  { isLeftInConsoleOfItsOwn = false }: { isLeftInConsoleOfItsOwn?: boolean } = {}
 ): unknown {
   const { ctrlC: askedCtrlC, ...callerOptions } = options
   if ('onLine' in options) {
@@ -37,12 +37,12 @@ export function startChildAsRunSyncDoes(
   const execaOptions = putChildInConsoleOfThisProcessOnWindows(
     ignoreStdinUnlessInputIsGiven<SyncOptions>(callerOptions),
     askedCtrlC,
-    !isLeftInConsoleOfItsOwn
+    { isPutWhateverCtrlCAsks: !isLeftInConsoleOfItsOwn }
   )
   const call = callOf(execaOptions)
   const program = findProgramOfCallOrThrow(call)
   throwWhenCommandLineIsTooLongForWindows(program, call)
-  const ctrlC = decideWhoGetsCtrlC(askedCtrlC, call.options, true)
+  const ctrlC = decideWhoGetsCtrlC(askedCtrlC, call.options, { isSync: true })
   const stopKeepingThisProcess = ctrlC === 'child' ? keepThisProcessFromEndingOnCtrlC() : () => {}
   try {
     return execaSync(

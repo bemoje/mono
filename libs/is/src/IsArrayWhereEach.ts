@@ -8,7 +8,7 @@ import { isNamedFunctionArray } from './isNamedFunctionArray'
  * @throws TypeError - if no name is provided and not all validators are named functions.
  */
 export function IsArrayWhereEach<O>(
-  validators: ((value: O) => boolean)[],
+  validators: readonly ((value: O) => boolean)[],
   /** Made from the names of the validators when left out. */
   name?: string
 ): (array: unknown) => boolean {

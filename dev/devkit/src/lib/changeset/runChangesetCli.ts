@@ -14,7 +14,7 @@ import { runNpmBin } from '@bemoje/run/runNpmBin'
 export function runChangesetCli<OptionsType extends RunNpmBinOptions>(
   args: readonly string[],
   options: OptionsType
-) {
+): ReturnType<typeof runNpmBin<OptionsType & { of: string }>> {
   resolveWritable(getRepoRootDirpath(), repo.root.changesets)
   checkWorkspaceFiles([repo.workspace.packageJson, repo.workspace.changelog])
   return runNpmBin('changeset', args, { ...options, of: '@changesets/cli' })

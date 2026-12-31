@@ -4,7 +4,7 @@ import path from 'node:path'
 import { afterAll } from 'vitest'
 
 /** A temp directory for the files of a test file, removed after its tests. */
-export function useTempDir() {
+export function useTempDir(): { dirpath: string; writePdf: (bytes: Buffer | string) => string } {
   const dirpath = fs.mkdtempSync(path.join(os.tmpdir(), 'bemoje-pdf-'))
   let fileCount = 0
   afterAll(() => {

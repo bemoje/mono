@@ -1,3 +1,4 @@
+import { ProgramNotFoundError } from '../ProgramNotFoundError'
 import type { Options } from 'execa'
 import type { SyncOptions } from 'execa'
 import { findProgramOnPathOfChild } from './findProgramOnPathOfChild'
@@ -20,7 +21,7 @@ export function findProgramOfCallOrThrow(call: { file: string; options: Options 
   }
   const program = findProgramOnPathOfChild(file, options)
   if (!program) {
-    throw new Error(
+    throw new ProgramNotFoundError(
       isProgramGivenAsPath(file)
         ? `The program ${file} is not found.`
         : `The program ${file} is not found on the PATH.`

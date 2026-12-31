@@ -3,7 +3,7 @@ import type { Workspace } from '../workspaces/Workspace'
 /**
  * Something that the entry file of a workspace exports.
  */
-export interface WorkspaceExport {
+export type WorkspaceExport = {
   /** The workspace whose entry file exports it. */
   workspace: Workspace
   /** The name it is exported by. A default export is named 'default'. */

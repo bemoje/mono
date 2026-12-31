@@ -1,5 +1,6 @@
+import { bestEffort } from '../bestEffort'
 import type { RunGit } from '../git/runGit'
-import { STATUS_FILE } from '../status/statusFile'
+import { STATUS_FILE } from '../stateDirectory'
 import { appendEvents } from '../database/eventsTable'
 import { approvalPromptLines } from '../commands/approvalPromptLines'
 import { attentionLines } from '../status/attention'
@@ -35,24 +36,22 @@ export function onSessionStart(input: unknown, mainCheckout: string, run: RunGit
 }
 
 function recordSessionStarted(mainCheckout: string, how: string, session: string | undefined): void {
-  try {
-    appendEvents(mainCheckout, [{ type: 'session-started', by: 'hook', how, ...(session ? { session } : {}) }])
-  } catch {
-    // Unrecorded: the session starts
-  }
+  bestEffort('Recording the start of the session', () => {
+    return appendEvents(mainCheckout, [
+      { type: 'session-started', by: 'hook', how, ...(session ? { session } : {}) },
+    ])
+  })
 }
 
 function markSessionTold(mainCheckout: string, sessionId: string): void {
-  try {
-    markSessionToldUntilNow(mainCheckout, sessionId)
-  } catch {
-    // Not marked: its first prompt marks it
-  }
+  bestEffort('Marking the session as told', () => {
+    return markSessionToldUntilNow(mainCheckout, sessionId)
+  })
 }
 
-// None when the status file cannot be written
+// None when the status file cannot be written: it is as it was last written
 function writeStatusAndLeadAttention(mainCheckout: string, run: RunGit): string[] {
-  try {
+  const lines = bestEffort('Writing the status', () => {
     const attention = attentionLines(refreshStatus(mainCheckout, run), 'lead')
     const prompts = approvalPromptLines(mainCheckout)
     return [
@@ -61,10 +60,8 @@ function writeStatusAndLeadAttention(mainCheckout: string, run: RunGit): string[
         return `- ${line}`
       }),
     ]
-  } catch {
-    // The status file as it was last written
-    return []
-  }
+  })
+  return lines ?? []
 }
 
 function statusWithFooter(mainCheckout: string, attention: readonly string[]): string {

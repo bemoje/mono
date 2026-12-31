@@ -1,7 +1,7 @@
 import type { LintImports } from './LintImports'
 
 /** What decides the lint result of each file of a repo: paths from the root. */
-export interface LintGraph extends LintImports {
+export type LintGraph = LintImports & {
   /** The files the linter lints. */
   files: readonly string[]
   /** The files that, with what they import, decide the result of every file: the lint config, the tsconfig files. */

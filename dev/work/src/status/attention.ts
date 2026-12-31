@@ -12,6 +12,7 @@ import { openMatters } from '../events/openMatters'
 import { owedNext } from '../works/workStage'
 import { questionName } from '../events/questions'
 import { worksFrom } from '../works/workOrigins'
+import { STATUS_FILE } from '../stateDirectory'
 
 /**
  * One thing someone must do now: who, and what. It is said to its reader and
@@ -67,6 +68,39 @@ const TYPES_THAT_DO_NOT_ANSWER_A_REPORT: ReadonlySet<WrittenEvent['type']> = new
 
 // The things left open until someone settles them
 const LEFT_OPEN_TYPES: ReadonlySet<WrittenEvent['type']> = new Set(['deferred', 'blocked', 'found'])
+
+/**
+ * Everything that needs doing now, by whom, the most urgent first, each thing once. Of a work or a task that is held
+ * the lead is told only when to start it.
+ */
+export function attentionOf(facts: StatusFacts, now: number): AttentionItem[] {
+  const openWorks = facts.works.filter((status) => {
+    return !status.work.closed
+  })
+  const items = [
+    ...openWorks.flatMap((status) => {
+      return [...commitsWithNoSubtaskItems(status), ...readyToLandItems(status)]
+    }),
+    ...unansweredReportItems(facts, now),
+    ...endedWithoutReportItems(facts, now),
+    ...staleCitationItems(facts),
+    ...longOpenItems(facts, now),
+    ...leftOpenItems(facts, now),
+  ]
+  const held = heldHandles(facts)
+  const wanted = items.filter((item) => {
+    return item.who === 'owner' || !held.has(item.work ?? item.task ?? '')
+  })
+  const said = new Set<string>()
+  const uniqueItems = [...toStartItems(facts, now), ...wanted].filter((item) => {
+    const isNew = !said.has(item.key)
+    said.add(item.key)
+    return isNew
+  })
+  return uniqueItems.sort((a, b) => {
+    return a.rank - b.rank
+  })
+}
 
 // The commits of an open work with a definition that name no subtask of it
 function commitsWithNoSubtaskItems(status: WorkStatus): AttentionItem[] {
@@ -218,6 +252,27 @@ function staleCitationItems(facts: StatusFacts): AttentionItem[] {
   })
 }
 
+// Something to settle that is the owner's, open for more than a day
+function longOpenItems(facts: StatusFacts, now: number): AttentionItem[] {
+  return openMatters(facts.events, facts.laws).flatMap((matter): AttentionItem[] => {
+    const what = ownersMatterText(matter)
+    const isOpenForLong = now - Date.parse(matter.at) > LONG_OPEN_AFTER_MS
+    if (what === undefined || !isOpenForLong) {
+      return []
+    }
+    const name = questionName(matter) ?? matter.type
+    return [
+      {
+        who: 'owner',
+        say: `${name}, open since ${dayOf(matter.at)}: ${what}`,
+        key: `settle:${matter.id}`,
+        ...(matter.work ? { work: matter.work } : {}),
+        rank: RANK_OF_KIND.longOpen,
+      },
+    ]
+  })
+}
+
 // What a thing that is the owner's to settle says; nothing of a thing that is
 // not the owner's
 function ownersMatterText(matter: WrittenEvent): string | undefined {
@@ -240,27 +295,6 @@ function ownersMatterText(matter: WrittenEvent): string | undefined {
   }
 }
 
-// Something to settle that is the owner's, open for more than a day
-function longOpenItems(facts: StatusFacts, now: number): AttentionItem[] {
-  return openMatters(facts.events, facts.laws).flatMap((matter): AttentionItem[] => {
-    const what = ownersMatterText(matter)
-    const isOpenForLong = now - Date.parse(matter.at) > LONG_OPEN_AFTER_MS
-    if (what === undefined || !isOpenForLong) {
-      return []
-    }
-    const name = questionName(matter) ?? matter.type
-    return [
-      {
-        who: 'owner',
-        say: `${name}, open since ${dayOf(matter.at)}: ${what}`,
-        key: `settle:${matter.id}`,
-        ...(matter.work ? { work: matter.work } : {}),
-        rank: RANK_OF_KIND.longOpen,
-      },
-    ]
-  })
-}
-
 // What is left open (put off, blocked, found) for too long: one line for all of
 // it, its count and its oldest
 function leftOpenItems(facts: StatusFacts, now: number): AttentionItem[] {
@@ -274,11 +308,23 @@ function leftOpenItems(facts: StatusFacts, now: number): AttentionItem[] {
   return [
     {
       who: 'lead',
-      say: `${old.length} left open for over ${LEFT_OPEN_DAYS} days (put off, blocked, found), the oldest since ${dayOf(oldest.at)}: check each against the repo and settle what is over (yarn work event settled --event <id>; the ids are in .work/status.md)`,
+      say: `${old.length} left open for over ${LEFT_OPEN_DAYS} days (put off, blocked, found), the oldest since ${dayOf(oldest.at)}: check each against the repo and settle what is over (yarn work event settled --event <id>; the ids are in ${STATUS_FILE})`,
       key: 'left-open',
       rank: RANK_OF_KIND.leftOpen,
     },
   ]
+}
+
+// The handles of the open works and tasks that are held
+function heldHandles(facts: StatusFacts): Set<string> {
+  return new Set([
+    ...facts.works.flatMap(({ work, hold }) => {
+      return hold ? [work.handle] : []
+    }),
+    ...facts.tasks.flatMap(({ task, hold }) => {
+      return hold ? [task.handle] : []
+    }),
+  ])
 }
 
 // What is to be started, or asked about: a hold that is due, and what the owner
@@ -303,24 +349,6 @@ function toStartItems(facts: StatusFacts, now: number): AttentionItem[] {
   })
 }
 
-// What was left open and the owner asked on the site to start as a work, until
-// one is opened from it or it is settled; each by the id of its event
-function leftOpenToStart(facts: StatusFacts): { handle: string; say: string }[] {
-  const open = new Set(
-    openMatters(facts.events, facts.laws).map((matter) => {
-      return matter.id
-    })
-  )
-  return facts.events.flatMap((event) => {
-    const id = event.type === 'start-asked' ? event.event : undefined
-    if (id === undefined || !open.has(id) || worksFrom(facts.events, new Set([id])).length > 0) {
-      return []
-    }
-    const say = `the owner asked on the site to start ${id} as a work: open it with yarn work open --from ${id} (with --spec, or --title, --text and --model), and begin it`
-    return [{ handle: id, say }]
-  })
-}
-
 // What the lead does about a hold now; none while it is to wait
 function startText(handle: string, hold: Hold, now: number): string | undefined {
   if (hold.startAskedAt) {
@@ -339,48 +367,21 @@ function startAskedText(handle: string): string {
   return `the owner asked on the site to start ${handle}: run yarn work start ${handle}, and begin it`
 }
 
-// The handles of the open works and tasks that are held
-function heldHandles(facts: StatusFacts): Set<string> {
-  return new Set([
-    ...facts.works.flatMap(({ work, hold }) => {
-      return hold ? [work.handle] : []
-    }),
-    ...facts.tasks.flatMap(({ task, hold }) => {
-      return hold ? [task.handle] : []
-    }),
-  ])
-}
-
-/**
- * Everything that needs doing now, by whom, the most urgent first, each thing once. Of a work or a task that is held
- * the lead is told only when to start it.
- */
-export function attentionOf(facts: StatusFacts, now: number): AttentionItem[] {
-  const openWorks = facts.works.filter((status) => {
-    return !status.work.closed
-  })
-  const items = [
-    ...openWorks.flatMap((status) => {
-      return [...commitsWithNoSubtaskItems(status), ...readyToLandItems(status)]
-    }),
-    ...unansweredReportItems(facts, now),
-    ...endedWithoutReportItems(facts, now),
-    ...staleCitationItems(facts),
-    ...longOpenItems(facts, now),
-    ...leftOpenItems(facts, now),
-  ]
-  const held = heldHandles(facts)
-  const wanted = items.filter((item) => {
-    return item.who === 'owner' || !held.has(item.work ?? item.task ?? '')
-  })
-  const said = new Set<string>()
-  const uniqueItems = [...toStartItems(facts, now), ...wanted].filter((item) => {
-    const isNew = !said.has(item.key)
-    said.add(item.key)
-    return isNew
-  })
-  return uniqueItems.sort((a, b) => {
-    return a.rank - b.rank
+// What was left open and the owner asked on the site to start as a work, until
+// one is opened from it or it is settled; each by the id of its event
+function leftOpenToStart(facts: StatusFacts): { handle: string; say: string }[] {
+  const open = new Set(
+    openMatters(facts.events, facts.laws).map((matter) => {
+      return matter.id
+    })
+  )
+  return facts.events.flatMap((event) => {
+    const id = event.type === 'start-asked' ? event.event : undefined
+    if (id === undefined || !open.has(id) || worksFrom(facts.events, new Set([id])).length > 0) {
+      return []
+    }
+    const say = `the owner asked on the site to start ${id} as a work: open it with yarn work open --from ${id} (with --spec, or --title, --text and --model), and begin it`
+    return [{ handle: id, say }]
   })
 }
 

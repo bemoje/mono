@@ -3,7 +3,7 @@ import type { LibEntry } from './LibEntry'
 import type { PackageJson } from 'type-fest'
 import upath from 'upath'
 
-const INDEX = { '.': `./${repo.workspace.src}/${repo.workspace.entry.lib}` }
+const INDEX = { '.': `./${repo.workspace.src}/${repo.workspace.entry.lib}` } as const
 
 /**
  * The entries of a lib, the index first: what the `exports` of its package.json name, which the cleanup writes. The

@@ -13,11 +13,11 @@ export type AgentActivity = {
   readonly step?: AgentStep
   /** When its start hook last ran: at its first start, and again each time it is sent on. */
   readonly startedAt?: string
-  /** Its last `yarn work wait` commands, oldest first: what ties a wait to it. */
+  /** Its last commands that wait, oldest first: what ties a wait to it. */
   readonly waitCommands?: readonly WaitCommand[]
 }
 
-/** A `yarn work wait` an agent ran, as the hook before the call saw it. */
+/** A wait of the work app that an agent ran, as the hook before the call saw it. */
 export type WaitCommand = {
   /** Claude Code's ID of the call. */
   readonly call: string

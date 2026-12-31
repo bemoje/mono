@@ -29,7 +29,7 @@ const NAMES = [
   'src/components/button.css',
   'src/index.ts',
   'srcs/other.ts',
-]
+] as const
 
 describe(createPathSearch.name, () => {
   const indexDirpath = makeTempDir('createPathSearch', {

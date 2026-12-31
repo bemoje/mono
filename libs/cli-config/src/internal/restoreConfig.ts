@@ -7,13 +7,12 @@ import fs from 'fs-extra'
 import upath from 'upath'
 
 /** Replaces the config with a file, a path or the name of a copy in the history, once the user agrees or with `yes`. */
-// eslint-disable-next-line @typescript-eslint/max-params
 export async function restoreConfig(
   configFile: ConfigFile<TSchema>,
   history: ConfigHistory,
   file: string,
-  yes: boolean | undefined,
-  logger: ConsoleLike
+  logger: ConsoleLike,
+  { yes }: { yes: boolean | undefined }
 ): Promise<void> {
   const inHistory = upath.join(history.dirpath, file)
   const filepath = upath.resolve(!fs.existsSync(file) && fs.existsSync(inHistory) ? inHistory : file)
@@ -21,7 +20,7 @@ export async function restoreConfig(
     throw new Error(`There is no file ${filepath}`)
   }
   const message = `Replace the config with ${filepath}?\nThe current one is kept as a copy in ${history.dirpath}`
-  if (await confirmOrYes(message, yes)) {
+  if (await confirmOrYes(message, { yes })) {
     configFile.restore(filepath)
     logger.log(`The config is replaced with ${filepath}`)
   }

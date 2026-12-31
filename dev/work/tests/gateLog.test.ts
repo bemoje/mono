@@ -23,7 +23,7 @@ const AT = {
   isAlive: () => {
     return true
   },
-}
+} as const
 
 /** Records a run started `secondsAgo` as going on, and gives its number and where its log is, from the main checkout. */
 function recordRun(secondsAgo: number, on: { checkout?: string; branch?: string } = {}) {

@@ -26,7 +26,7 @@ import { toError } from '@bemoje/fn/toError'
 // What builds one workspace, a lib or an app
 type BuildWorkspace = (workspace: Workspace, context: BuildContext, log: WorkspaceLog) => Promise<BuildOutcome>
 
-const BUILDERS: Record<BuiltKind, BuildWorkspace> = { lib: buildLib, app: buildApp }
+const BUILDERS: Readonly<Record<BuiltKind, BuildWorkspace>> = { lib: buildLib, app: buildApp }
 
 /**
  * `build [workspaces...]`: builds the selected workspaces in this process, up to `--concurrency` at a time (10), in no

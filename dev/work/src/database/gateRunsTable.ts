@@ -18,8 +18,8 @@ export type GateStart = Omit<GateRun, 'seq' | 'endedAt' | 'exitCode' | 'tree'>
  * Saves the start of a run and gives its number, in one transaction that first
  * deletes each run that is over and need not be kept, and then tells of each one
  * whose log need not be kept. Of every other checkout that is there, a failed
- * run is kept, as its log is, and the run that ended last, for
- * `yarn work wait gate` to say how it ended. Runs going on stay, also of the
+ * run is kept, as its log is, and the run that ended last, for who
+ * waits on the gate to be told how it ended. Runs going on stay, also of the
  * same checkout: agents on the dev branch run gates in the main checkout at
  * once. A run is a fact of what runs, as an agent's activity is, not an event.
  */
@@ -104,7 +104,7 @@ function selectRuns(db: DatabaseSync): GateRun[] {
   return db.prepare('SELECT * FROM gate_runs ORDER BY seq').all().map(gateRunOfRow)
 }
 
-function gateRunOfRow(row: Record<string, unknown>): GateRun {
+function gateRunOfRow(row: Readonly<Record<string, unknown>>): GateRun {
   return {
     seq: Number(row.seq),
     // The cast holds because a row is written only where a run starts, with

@@ -13,7 +13,7 @@ export function saveAgentMessage(
   mainCheckout: string,
   saved: { readonly agent: string; readonly text: string },
   /** Milliseconds since 1970. */
-  now = Date.now()
+  now: number = Date.now()
 ): void {
   withDatabase(mainCheckout, (db) => {
     db.prepare('INSERT INTO agent_messages (agent, text, at) VALUES (?, ?, ?)').run(

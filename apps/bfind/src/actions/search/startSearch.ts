@@ -54,7 +54,7 @@ export async function startSearch(ctx: SearchRunContext): Promise<void> {
   const [typedPresets = []] = ctx.args
   const words = commandLineWords(typedPresets, ctx.opts, reading)
   const searchedLast = ctx.opts.last ? readSearchHistory().at(-1) : undefined
-  const parse = (typedWords: string[]) => {
+  const parse = (typedWords: readonly string[]) => {
     return presets.searchOptionsOf(typedWords)
   }
   const unprompted = searchWithoutPrompt(parse, searchedLast, words)
@@ -80,9 +80,9 @@ export async function startSearch(ctx: SearchRunContext): Promise<void> {
 // Nothing when the prompt is asked for. What was searched last with a quote
 // that is not closed is mended in it, unless no prompt is asked for
 function searchWithoutPrompt(
-  parse: (words: string[]) => SearchOptions,
+  parse: (words: readonly string[]) => SearchOptions,
   searchedLast = '',
-  words: string[]
+  words: readonly string[]
 ): SearchOptions | undefined {
   let lastWords: string[]
   try {
@@ -118,7 +118,7 @@ function readingOf(cmd: ICommand, config: Pick<Config, 'presets' | 'defaultPrese
 
 // For the command line: presets stay as typed, and globs typed without an
 // option go after `--filepath`, as the command line takes them
-function commandLineOf({ options, presets }: PromptReading, words: string[]): string[] {
+function commandLineOf({ options, presets }: PromptReading, words: readonly string[]): string[] {
   const typed = presets.splitTyped(words)
   return [...typed.presets, ...optionWordsOf(options, parseSearchInput(options, typed.others))]
 }
@@ -133,7 +133,7 @@ function promptOptionsOf(cmd: ICommand): Option[] {
 // The words of the presets named, then the options given: of those, the ones
 // that the prompt reads
 function commandLineWords(
-  typedPresets: string[],
+  typedPresets: readonly string[],
   opts: SearchOptions,
   { options, presets }: PromptReading
 ): string[] {

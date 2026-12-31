@@ -37,7 +37,7 @@ describe(A1ToColRow.name, () => {
     }).toThrow()
   })
   it('works with zero-index', () => {
-    expect(A1ToColRow('C1', true)).toStrictEqual([2, 0])
+    expect(A1ToColRow('C1', { zeroIndexed: true })).toStrictEqual([2, 0])
   })
   it('throws on invalid A1 string', () => {
     expect(() => {

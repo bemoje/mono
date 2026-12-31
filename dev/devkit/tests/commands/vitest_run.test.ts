@@ -31,7 +31,7 @@ const SELECTED = [
   '--fs-module-cache-path',
   '.cache/vitest/modules',
   '--run',
-]
+] as const
 
 describe(vitestRunAction.name, () => {
   const logger = { log: vi.fn(), debug: vi.fn() }

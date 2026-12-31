@@ -52,7 +52,7 @@ for await (const row of await streamCsvFile('people.csv', { separator: ';' })) {
 
 ### A1 notation
 
-Columns and rows are counted from 1, or from 0 with `true` as the second argument.
+Columns and rows are counted from 1, or from 0 with `{ zeroIndexed: true }`.
 
 ```ts
 import { A1ToColRow, colRowToA1, colToLetter, letterToCol } from '@bemoje/spreadsheet'
@@ -63,8 +63,8 @@ colRowToA1([3, 10]) // 'C10'
 A1ToColRow('C10') // [3, 10]
 
 // zero-based
-colToLetter(0, true) // 'A'
-letterToCol('A', true) // 0
-colRowToA1([2, 9], true) // 'C10'
-A1ToColRow('C10', true) // [2, 9]
+colToLetter(0, { zeroIndexed: true }) // 'A'
+letterToCol('A', { zeroIndexed: true }) // 0
+colRowToA1([2, 9], { zeroIndexed: true }) // 'C10'
+A1ToColRow('C10', { zeroIndexed: true }) // [2, 9]
 ```

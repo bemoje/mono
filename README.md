@@ -10,7 +10,7 @@ TypeScript utility libraries and CLI apps monorepo. The public ones are publishe
 
 - **Gates**: `yarn precommit` before a commit, `yarn prepush` before a push, `yarn prepublish` before a release ([Gates](#gates)). One test file: `yarn vitest run <file> --reporter=agent` ([Tests](#tests)).
 - **What gets a test**: in the workspaces of `dev/`, only what the [Test scope](#test-scope) names; every other workspace in full.
-- **A test file**: in `tests/` of its workspace ([Tests](#tests)); `describe` by the function's `name`, an `examples` block of `assert`, then the cases ([Test patterns](#test-patterns)).
+- **A test file**: in `tests/` of its workspace ([Tests](#tests)); `describe` by the function's `name`, an `examples` block of `assert` for a use that is not obvious, then the cases ([Test patterns](#test-patterns)).
 - **Exports**: one export a file, named as the file; a lib's public API is the files directly in `src/` and `src/types/` ([Exports](#exports)).
 - **Docs**: [TSDoc](#tsdoc) is minimal; a README holds what a developer needs ([README files](#readme-files)).
 - **A new dependency**: first check whether a lib of the repo has it ([New dependencies](#new-dependencies)).
@@ -91,7 +91,7 @@ ESLint lints a file that had a message every run, and one that came out with no 
 
 - the file, a file it imports however deep (imports of types too), or the package.json of their workspace;
 - a file of the same name;
-- a global input (the lint config and what it imports, a tsconfig, the lockfile, a global declaration): then every file.
+- a global input (the lint config and what it imports, the root package.json, a tsconfig, the lockfile, a global declaration): then every file.
 
 `git push` also backs up two repos of their own, which mono ignores: the source of the [playground](/dev/playground) (`play`) and [`.work/`](/dev/work#state) (`work`). The `pre-push` hook of [`.githooks/`](/.githooks), which `yarn install` turns on, commits and pushes them. It never stops the push.
 
@@ -175,8 +175,7 @@ The source code of a workspace is in its `src/`, but for [examples](#tsdoc) and 
 - **Public files** are directly in `src/` (a value: function, class, const, enum) or `src/types/` (a type: interface, type alias). `yarn dk cleanup` fails on one that breaks this or exports nothing.
 - **Internal files** are in any other directory of `src/`, such as `src/internal/`. Each exports its own name or nothing.
 - **The index**, `src/index.ts`, is written by `yarn dk cleanup`: it re-exports each public file by its name and nothing else of it (`export { foo } from './foo'`, `export type { Foo } from './types/Foo'`). Cleanup also writes the `exports` of the lib's package.json, one entry a public file, and the test of the index, `tests/index.test.ts`.
-- **A helper**, an internal type or other internal thing stays unexported in the file that uses it. Used by several files, it gets an internal file of its own, named as it; an internal type goes in the directory of the file it came from, never in `src/types/`. One that needs a test of its own points to a design to fix; when it stays, it gets an internal file and a test file of the same name.
-- **PascalCase** names a constructor-like function, one that returns other functions, often validators: `IsLength()`, `IsFileExt()`.
+- **A helper**, an internal type or other internal thing that one file uses stays unexported in it, or has a file of its own under `internal/`. Used by several files, it gets an internal file of its own, named as it; an internal type goes in the directory of the file it came from, never in `src/types/`. One that needs a test of its own points to a design to fix; when it stays, it gets an internal file and a test file of the same name.
 - **A side-effect entry** is an internal file that is loaded for what it does and exports nothing:
   - the lib's package.json names it in `sideEffects`: `"sideEffects": ["./src/internal/enable.ts"]`;
   - `yarn dk cleanup` exports it by the name of the file: `@bemoje/stacktrace/enable`;
@@ -186,7 +185,7 @@ The source code of a workspace is in its `src/`, but for [examples](#tsdoc) and 
 Where each helper goes:
 
 ```typescript
-// src/one.ts: one export, the name of the file; a helper used only here stays, with no export
+// src/one.ts: one export, the name of the file; a helper used only here may stay, with no export
 export function one() {
   helperOfOneFile()
   helperOfSeveralFiles()
@@ -206,8 +205,8 @@ export type Options = { verbose: boolean }
 
 ### Type definitions
 
-- **`type`** for the shape of data.
-- **`interface`** for a contract that classes or the like implement, usually to enforce a design pattern. Each is a named export in a file of its own (in `src/types/` when public, otherwise in an internal directory), with TSDoc of its purpose, the problem it solves, what it enforces and how to use it. It names its design pattern: "This interface enforces the Factory design pattern".
+- **`type`** for the shape of data: ESLint fails on an `interface` for it ([`no-data-interface`](/dev/eslint/README.md#no-data-interface)).
+- **`interface`** for a contract that classes or the like implement, usually to enforce a design pattern. Each is a named export in a file of its own (in `src/types/` when public, otherwise in an internal directory), with TSDoc of its purpose, the problem it solves, what it enforces and how to use it.
 
 ### TSDoc
 
@@ -219,7 +218,7 @@ A comment says what the code cannot: why, a consequence, a constraint from outsi
 - **Directives**: `eslint-disable-next-line` with the names of its rules, which needs a reason only where the message of the rule asks for one, and `@ts-expect-error`, which needs none.
 - **An example**, only when the use is not obvious, is a file that runs: `examples/<name>.example.ts` of the lib, the code as a user writes it, which imports what it shows from `../src/` and everything else from its package. It runs from the repo root, in [`prepush`](#gates) when a change affects it, so it is fast and safe: no network, nothing written outside a temp directory. [`yarn dk run-examples`](/dev/devkit/README.md#usage) runs it and links it from the TSDoc, and the build writes its code there as an `@example`.
 
-The lint warns of what breaks these, and does not fail on it: [the rules about comments](/dev/eslint/README.md#the-rules-about-comments). Which files each holds for is in [`eslint.config.ts`](/eslint.config.ts).
+The lint warns of what breaks these, and fails only on a comment that names code, a file, an address, or a command or package of the repo: [the rules about comments](/dev/eslint/README.md#the-rules-about-comments). Which files each holds for is in [`eslint.config.ts`](/eslint.config.ts).
 
 ### README files
 
@@ -229,7 +228,7 @@ A README holds what a developer needs: concepts, lists and other documentation. 
 
 Vitest runs the unit tests. One test file: `yarn vitest run <file> --reporter=agent`. The gates run [the tests that a change affects](#gates), found from the imports of each test; what they print is in [devkit's README](/dev/devkit/README.md#usage).
 
-The test files of a workspace are in its `tests/`, with what only they use. The directories of `src/` repeat under it: the test of `src/internal/x.ts` is `tests/internal/x.test.ts`. ESLint refuses a test file anywhere else.
+The test files of a workspace are in its `tests/`, with what only they use. The directories of `src/` repeat under it: the test of `src/internal/x.ts` is `tests/internal/x.test.ts`, and several tests of one source are `<source>.<part>.test.ts`. ESLint refuses a test file anywhere else.
 
 ### Test scope
 
@@ -238,7 +237,7 @@ The [dev workspaces](#dev-workspaces) exist to work on this repo, and are tested
 1. **Important logic** is tested where a bug could go unnoticed and become a real problem for the published packages, or be really hard to find.
 2. **The gates, the build and the release pipeline** are tested, so we know they work, and so is what says the repo config is correct.
 3. **Nothing else**: not a trivial helper, formatting or wording, the look of a page, a report, or a test that only repeats the implementation.
-4. **A unit test** gives a function its input and checks what comes back. It starts no process and uses no network; a mock stands at such a boundary. In `dev/devkit` it makes no file or directory either; in `dev/work` it may make a temp directory, as its events are a file. Reading the repo's own config files (`package.json`, `repo.config.ts`) is allowed.
+4. **A unit test** gives a function its input and checks what comes back. It uses no network and starts no process but git and bash, through a helper of the tests; a mock stands at any other such boundary. In `dev/devkit` it makes no file or directory either; in `dev/work` it may make a temp directory, as its events are a file. Reading the repo's own config files (`package.json`, `repo.config.ts`) is allowed.
 5. **A browser test**, in `tests/browser/` of a dev workspace that has a site, opens the site in the Chromium of Playwright against a temp repo with seeded state and checks that a place works: it opens with no error, shows what was seeded, and its one action lands. Few and small, about one a place; never against the live `.work`; nothing of how a page looks.
 6. **A gate** is tested by unit tests of the logic of each step, and by [`gates.test.ts`](/dev/devkit/tests/gates.test.ts), which reads the scripts of the gates and checks that each names its steps in order and records its own pass. No test runs a whole gate.
 
@@ -251,9 +250,10 @@ import { it } from 'vitest'
 import assert from 'node:assert'
 import { functionToTest } from '../src/functionToTest'
 
-// by name: renaming the function in the IDE renames the suite
+// by name: renaming the function in the IDE renames the suite. A title is a string where the function has another
+// `name`, or is loaded after a mock
 describe(functionToTest.name, () => {
-  // examples in place of long TSDoc, kept up to date by the test: node's assert inside, expect only around them
+  // for a use that is not obvious, kept up to date by the test: node's assert inside, expect only around them
   it('examples', () => {
     expect(() => {
       const one = 1
@@ -267,7 +267,7 @@ describe(functionToTest.name, () => {
   })
 })
 
-// a class: the same, with a suite for the constructor and for each method
+// a class: the same, a suite named by the method it tests; no method needs a suite of its own
 describe(ClassToTest.name, () => {
   describe('constructor', () => {})
   describe(ClassToTest.prototype.methodName.name, () => {})
@@ -313,8 +313,8 @@ Before adding a dependency, check whether one of the [libraries](#libraries) alr
 - **Stored reports**: [`yarn dk report write`](/dev/devkit/README.md#usage) stores the reports of the repo in `root.reports` (`.dist/reports/`).
 - **Typed**: it is data that imports nothing at run time, so devkit and the configs of the root that are TypeScript import it (`import repo from '../../../repo.config.ts'`), and TypeScript checks it: a wrong name is an error, not a warning.
 - **Not in other workspaces**: ESLint (`mono/repo-config` of [`eslint.config.ts`](/eslint.config.ts)) keeps any other workspace from importing it. Where a lib that stands on its own has a default that this repo names too, devkit hands it the name from the config.
-- **No literal of it**: ESLint (`mono/root-names`) refuses a name of `root` written in a string, in the source of devkit and the TypeScript files of the root, and says which key to read. A name of letters alone (`scripts`) is not refused.
-- **Checked where it cannot be imported**: `yarn dk platform-check` checks the files that cannot import it (`package.json`, the `tsconfig` files, `.gitignore`, `.yarnrc.yml`, `yarn.config.cjs`, `.vscode/settings.json`) against it, and names both on a mismatch. What it checks in each: [`getCopiedNameProblems`](/dev/devkit/src/repo/config/getCopiedNameProblems.ts).
+- **No literal of it**: ESLint (`mono/root-names`) refuses a name of `root` written in a string, in the source of devkit, the TypeScript files of the root and the work app, which devkit hands the names it needs, and says where to read it. A name of letters alone (`scripts`) is not refused.
+- **Checked where it cannot be imported**: `yarn dk platform-check` checks the files that cannot import it (`package.json`, the `tsconfig` files, `.gitignore`, `.yarnrc.yml`, `yarn.config.cjs`, `.vscode/settings.json`, `.claude/settings.json`) against it, and names both on a mismatch. What it checks in each: [`getCopiedNameProblems`](/dev/devkit/src/repo/config/getCopiedNameProblems.ts).
 
 ### Tags
 

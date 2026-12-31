@@ -58,8 +58,23 @@ const reported = (stdout: string) => {
   return JSON.parse(stdout.trim().split('\n').at(-1)!) as { args: string[]; execArgv: string[] }
 }
 // What no command line quoting may change
-const HOSTILE = ['a b', '"', "'", '$HOME', '%PATH%', '`', '\\', 'a\\"b', '&|<>^', '*', 'æøå', '', '‘q’', 'end\\']
-const HOSTILE_WITH_LINE_BREAK = [...HOSTILE, 'line\nbreak']
+const HOSTILE = [
+  'a b',
+  '"',
+  "'",
+  '$HOME',
+  '%PATH%',
+  '`',
+  '\\',
+  'a\\"b',
+  '&|<>^',
+  '*',
+  'æøå',
+  '',
+  '‘q’',
+  'end\\',
+] as const
+const HOSTILE_WITH_LINE_BREAK = [...HOSTILE, 'line\nbreak'] as const
 const splitByNul = (stdout: string) => {
   return stdout.split('\0').slice(0, -1)
 }
@@ -105,18 +120,19 @@ const waitUntilGone = async (beats: string[]) => {
 const waitsFor = (file: string) => {
   return `while (!process.getBuiltinModule("fs").existsSync(${JSON.stringify(file)})) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20)`
 }
+/** A child that lives by the first beat and starts a grandchild that lives by the second. */
+const livesWithGrandchild = ([childBeat, grandchildBeat]: string[], detached = false) => {
+  return `${livesBy(JSON.stringify(childBeat))}\n${startsGrandchild(grandchildBeat, detached)}`
+}
+
 /** A script that starts a node child that lives by `beat` and holds the output, and prints a line once it lives. */
-const startsGrandchild = (beat: string, detached = false) => {
+function startsGrandchild(beat: string, detached = false) {
   return [
     'const cp = require("child_process")',
     `cp.spawn(process.execPath, ["-e", ${JSON.stringify(livesBy(JSON.stringify(beat)))}], { stdio: ["ignore", "inherit", "inherit"], detached: ${detached}, windowsHide: true })`,
     waitsFor(beat),
     'console.log("up")',
   ].join('\n')
-}
-/** A child that lives by the first beat and starts a grandchild that lives by the second. */
-const livesWithGrandchild = ([childBeat, grandchildBeat]: string[], detached = false) => {
-  return `${livesBy(JSON.stringify(childBeat))}\n${startsGrandchild(grandchildBeat, detached)}`
 }
 /** The processes whose command line holds a marker: found without parent ids. */
 const processesWhoseCommandLineHolds = async (marker: string) => {
@@ -151,7 +167,7 @@ const COMMAND_THAT_TELLS_CONSOLE = [
   '-NonInteractive',
   '-EncodedCommand',
   Buffer.from(TELLS_CONSOLE, 'utf16le').toString('base64'),
-]
+] as const
 const LINE_THAT_TELLS_CONSOLE = COMMAND_THAT_TELLS_CONSOLE.join(' ')
 const hasExited = ({ nodeChildProcess }: Pick<ResultPromise, 'nodeChildProcess'>) => {
   return new Promise((resolve) => {
@@ -204,7 +220,7 @@ describe('the functions of run, as they start a child', { timeout: 4 * EVENT_LIM
     })
 
     it.runIf(!isWindows)(
-      'should start the program found on the PATH, not the one of cwd that an empty directory of the PATH names to the system',
+      'should start the program found on the PATH, not the one of cwd that an empty directory of the PATH names to the system (not on Windows)',
       async () => {
         const name = 'own-tool-of-run-empty'
         write(`empty-cwd/${name}`, '#!/bin/sh\necho cwd\n', 0o755)
@@ -829,16 +845,19 @@ describe('the functions of run, as they start a child', { timeout: 4 * EVENT_LIM
       expect(await waitUntilGone([child.beat, parent.beat])).toEqual([])
     }
 
-    it.runIf(isCtrlCTaken)('should give it to the child only, to both, or to this process only', async () => {
-      await Promise.all([
-        expectCtrlCToReach(['child'], 'run', 'child', 'stdin'),
-        expectCtrlCToReach(['child', 'parent'], 'run', 'default', 'stdout'),
-        expectCtrlCToReach(['parent'], 'run', 'parent'),
-      ])
-    })
+    it.runIf(isCtrlCTaken)(
+      'should give it to the child only, to both, or to this process only (where Ctrl+C is not ignored)',
+      async () => {
+        await Promise.all([
+          expectCtrlCToReach(['child'], 'run', 'child', 'stdin'),
+          expectCtrlCToReach(['child', 'parent'], 'run', 'default', 'stdout'),
+          expectCtrlCToReach(['parent'], 'run', 'parent'),
+        ])
+      }
+    )
 
     it.runIf(isCtrlCTaken)(
-      'should give it to a child that does not touch the terminal only when asked, the same on every system',
+      'should give it to a child that does not touch the terminal only when asked, the same on every system (where Ctrl+C is not ignored)',
       async () => {
         await Promise.all([
           expectCtrlCToReach(['child'], 'run', 'child'),
@@ -849,7 +868,7 @@ describe('the functions of run, as they start a child', { timeout: 4 * EVENT_LIM
     )
 
     it.runIf(isCtrlCTaken)(
-      'should give it by a synchronous run to both by default, and to the child only when asked, the same on every system',
+      'should give it by a synchronous run to both by default, and to the child only when asked, the same on every system (where Ctrl+C is not ignored)',
       async () => {
         await Promise.all([
           expectCtrlCToReach(['child', 'parent'], 'runSync', 'default'),
@@ -951,7 +970,7 @@ describe('the functions of run, as they start a child', { timeout: 4 * EVENT_LIM
     })
 
     it.runIf(!isWindows)(
-      'should end with a child that shares Ctrl+C (ctrlC: both) the processes in its group',
+      'should end with a child that shares Ctrl+C (ctrlC: both) the processes in its group (not on Windows)',
       async () => {
         const beats = newBeats(2)
         holdClock()
@@ -1113,7 +1132,7 @@ describe('the functions of run, as they start a child', { timeout: 4 * EVENT_LIM
     })
 
     it.runIf(isCtrlCTaken)(
-      'should end it by kill(): as it answers, ended by the signal, or forcefully after forceKillAfterDelay',
+      'should end it by kill(): as it answers, ended by the signal, or forcefully after forceKillAfterDelay (where Ctrl+C is not ignored)',
       async () => {
         // Its tree is ended also when it answers by exiting with a code
         const [grandchildBeat] = newBeats(1)
@@ -1169,31 +1188,34 @@ describe('the functions of run, as they start a child', { timeout: 4 * EVENT_LIM
       }
     )
 
-    it.runIf(isCtrlCTaken)('should end it by timeout and cancelSignal as by kill()', async () => {
-      const controller = new AbortController()
-      const canceled = start(plain, { cancelSignal: controller.signal })
-      await isReady(canceled)
-      controller.abort()
-      const [timedOut, answered] = [plain, answers].map((code) => {
-        return start(code, { timeout: 1000 })
-      })
-      await Promise.all([timedOut, answered].map(isReady))
-      vi.advanceTimersByTime(1000)
-      expect(await Promise.all([canceled, timedOut, answered].map(outcomeOf))).toEqual([
-        { stdout: 'ready', signal: 'SIGTERM', ...ended, timedOut: false, isCanceled: true },
-        { stdout: 'ready', signal: 'SIGTERM', ...ended, timedOut: true, isCanceled: false },
-        {
-          stdout: 'ready\nwas asked',
-          exitCode: 0,
-          signal: undefined,
-          failed: true,
-          isTerminated: false,
-          isForcefullyTerminated: false,
-          timedOut: true,
-          isCanceled: false,
-        },
-      ])
-    })
+    it.runIf(isCtrlCTaken)(
+      'should end it by timeout and cancelSignal as by kill() (where Ctrl+C is not ignored)',
+      async () => {
+        const controller = new AbortController()
+        const canceled = start(plain, { cancelSignal: controller.signal })
+        await isReady(canceled)
+        controller.abort()
+        const [timedOut, answered] = [plain, answers].map((code) => {
+          return start(code, { timeout: 1000 })
+        })
+        await Promise.all([timedOut, answered].map(isReady))
+        vi.advanceTimersByTime(1000)
+        expect(await Promise.all([canceled, timedOut, answered].map(outcomeOf))).toEqual([
+          { stdout: 'ready', signal: 'SIGTERM', ...ended, timedOut: false, isCanceled: true },
+          { stdout: 'ready', signal: 'SIGTERM', ...ended, timedOut: true, isCanceled: false },
+          {
+            stdout: 'ready\nwas asked',
+            exitCode: 0,
+            signal: undefined,
+            failed: true,
+            isTerminated: false,
+            isForcefullyTerminated: false,
+            timedOut: true,
+            isCanceled: false,
+          },
+        ])
+      }
+    )
 
     it.runIf(isWindows)(
       'should end at once on Windows a child that cmd.exe runs, which would ask "Terminate batch job (Y/N)?" and run on',

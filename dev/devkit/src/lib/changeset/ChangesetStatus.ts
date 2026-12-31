@@ -3,7 +3,7 @@ import type { ChangesetStatusRow } from './ChangesetStatusRow'
 import type { ConfigProblem } from '../../repo/config/ConfigProblem'
 
 /** What is unreleased in the repo. */
-export interface ChangesetStatus {
+export type ChangesetStatus = {
   /** By verdict, the most urgent first, then by name. */
   rows: ChangesetStatusRow[]
   /** How many published workspaces have nothing unreleased. */

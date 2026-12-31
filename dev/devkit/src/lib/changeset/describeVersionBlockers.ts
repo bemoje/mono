@@ -34,7 +34,7 @@ export function describeVersionBlockers({
 
 // What a changeset names that `changeset version` cannot apply: the file and
 // the name, then what to do
-function describeNamed(headline: string, named: ChangesetStatus['privateNamed'], fix: string): string[] {
+function describeNamed(headline: string, named: Readonly<ChangesetStatus['privateNamed']>, fix: string): string[] {
   if (!named.length) {
     return []
   }

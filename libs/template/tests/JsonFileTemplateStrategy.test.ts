@@ -25,6 +25,10 @@ describe(JsonFileTemplateStrategy.name, () => {
       const typedTemplate = { name: '{{packageName}}', version: '{{version}}', author: '{{author}}' }
 
       const typedStringified = typedStrategy.templateToString(typedTemplate)
+      assert.deepStrictEqual(
+        typedStringified,
+        '{\n  "name": "{{packageName}}",\n  "version": "{{version}}",\n  "author": "{{author}}"\n}'
+      )
       const populatedJson = '{\n  "name": "my-package",\n  "version": "2.0.0",\n  "author": "Developer"\n}'
       const typedRendered = typedStrategy.render(populatedJson)
 

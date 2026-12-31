@@ -5,6 +5,6 @@ import { isPosIntArray } from './isPosIntArray'
 /**
  * Checks if the input is an array of exactly two positive integers in ascending order, representing a valid range.
  */
-export const isPosIntRange = (v: unknown) => {
+export const isPosIntRange = (v: unknown): boolean => {
   return isNumArrayAscending(v) && isLen2(v) && isPosIntArray(v)
 }

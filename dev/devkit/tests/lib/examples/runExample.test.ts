@@ -31,7 +31,7 @@ vi.mock('../../../src/repo/workspaces/getRepoRootDirpath', () => {
   }
 })
 
-const EXAMPLE: Example = {
+const EXAMPLE: Readonly<Example> = {
   file: 'libs/x/examples/a.example.ts',
   name: 'a',
   text: "import { a } from '../src/a'\nconst b = a()",

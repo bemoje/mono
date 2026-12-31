@@ -10,13 +10,13 @@ describe(colRowToA1.name, () => {
   })
   it('counts column and row from 0 when zero-indexed, without changing the argument', () => {
     const colRow = [2, 0]
-    expect(colRowToA1(colRow, true)).toStrictEqual('C1')
+    expect(colRowToA1(colRow, { zeroIndexed: true })).toStrictEqual('C1')
     expect(colRow).toStrictEqual([2, 0])
   })
   it('converts back what A1ToColRow returns', () => {
     for (const a1 of ['A1', 'C1', 'Z9', 'AA10', 'AAA333']) {
       expect(colRowToA1(A1ToColRow(a1))).toBe(a1)
-      expect(colRowToA1(A1ToColRow(a1, true), true)).toBe(a1)
+      expect(colRowToA1(A1ToColRow(a1, { zeroIndexed: true }), { zeroIndexed: true })).toBe(a1)
     }
   })
   it('converts to long col letters', () => {
@@ -49,7 +49,7 @@ describe(colRowToA1.name, () => {
   })
   it('throws on invalid [col, row]: row < 0, zero-indexed', () => {
     expect(() => {
-      return colRowToA1([0, -1], true)
+      return colRowToA1([0, -1], { zeroIndexed: true })
     }).toThrow()
   })
   it('throws on invalid [col, row]: col not integer', () => {

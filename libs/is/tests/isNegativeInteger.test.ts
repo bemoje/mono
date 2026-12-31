@@ -3,7 +3,7 @@ import { expect } from 'vitest'
 import { isNegativeInteger } from '../src/isNegativeInteger'
 import { it } from 'vitest'
 
-describe('isNegativeInteger', () => {
+describe(isNegativeInteger.name, () => {
   it('should return true for negative integers', () => {
     expect(isNegativeInteger(-1)).toBe(true)
     expect(isNegativeInteger(-100)).toBe(true)

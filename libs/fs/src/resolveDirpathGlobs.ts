@@ -122,7 +122,11 @@ function resolveDirpath(dirpath: string, onUnresolvable: OnUnresolvable): string
 
 // Tells why a directory that is named without wildcards and not matched fails:
 // the glob says nothing of it.
-function tellUnmatched(globs: readonly string[], matches: string[], onUnresolvable: OnUnresolvable): void {
+function tellUnmatched(
+  globs: readonly string[],
+  matches: readonly string[],
+  onUnresolvable: OnUnresolvable
+): void {
   const matched = new Set(matches.map(toDirpathKey))
   for (const dirpath of namedDirpaths(globs)) {
     if (matched.has(toDirpathKey(dirpath))) {

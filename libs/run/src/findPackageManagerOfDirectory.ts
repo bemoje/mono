@@ -1,3 +1,5 @@
+import { isSystemError } from './internal/isSystemError'
+import { toError } from '@bemoje/fn/toError'
 import { PACKAGE_MANAGER_LOCKFILES } from './PACKAGE_MANAGER_LOCKFILES'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -32,7 +34,11 @@ function readPackageManagerField(filepath: string): string | undefined {
   let json: unknown
   try {
     json = JSON.parse(fs.readFileSync(filepath, 'utf8'))
-  } catch {
+  } catch (error) {
+    // Not there, not readable, or no JSON: it says nothing
+    if (!isSystemError(error) && !(error instanceof SyntaxError)) {
+      throw toError(error)
+    }
     return undefined
   }
   const field = json && typeof json === 'object' ? (json as Record<string, unknown>).packageManager : undefined

@@ -15,7 +15,11 @@ type HelpLayout = {
  * argument with choices, as the presets, has all of them in place of its description, in a magenta that the
  * dim of the prompt's footer does not weaken.
  */
-export function formatOptionsHelp(cmd: ICommand, options: Option[], { width, defaultPreset }: HelpLayout): string {
+export function formatOptionsHelp(
+  cmd: ICommand,
+  options: readonly Option[],
+  { width, defaultPreset }: HelpLayout
+): string {
   const help = new Help(cmd)
   help.helpWidth = width
   const byDefault = defaultPreset

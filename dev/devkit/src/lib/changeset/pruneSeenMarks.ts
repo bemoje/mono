@@ -7,9 +7,9 @@ import type { SeenMarks } from './SeenMarks'
 export function pruneSeenMarks(
   marks: SeenMarks,
   /** The commit of the last release of each published workspace, by name. */
-  since: Record<string, string>,
+  since: Readonly<Record<string, string>>,
   /** The workspaces that a release is about to leave: all their marks are dead. */
-  released: string[]
+  released: readonly string[]
 ): SeenMarks {
   const pruned: SeenMarks = {}
   for (const [name, list] of Object.entries(marks)) {

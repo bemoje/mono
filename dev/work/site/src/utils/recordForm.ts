@@ -41,10 +41,6 @@ const VALUE_WORDS: Readonly<Record<string, string>> = {
   'decision.who.lead': "Claude's, I agree",
 }
 
-function capitalized(word: string): string {
-  return `${word.charAt(0).toUpperCase()}${word.slice(1)}`
-}
-
 /** The kinds the site records, in the table's order, each with the key that chooses it. */
 export function recordKindsOf(table: EventFieldTable): RecordKind[] {
   return Object.keys(table)
@@ -52,6 +48,10 @@ export function recordKindsOf(table: EventFieldTable): RecordKind[] {
     .map((type, index) => {
       return { type, title: KIND_TITLES[type] ?? capitalized(type), key: String(index + 1) }
     })
+}
+
+function capitalized(word: string): string {
+  return `${word.charAt(0).toUpperCase()}${word.slice(1)}`
 }
 
 /**
@@ -78,13 +78,14 @@ export function startTextOf(field: RecordField): string {
   return field.values[0]?.value ?? ''
 }
 
-function nonEmptyLines(text: string): string[] {
-  return text
-    .split('\n')
-    .map((line) => {
-      return line.trim()
-    })
-    .filter(Boolean)
+/** Whether every required field holds something. */
+export function areRequiredFieldsFilled(
+  fields: readonly RecordField[],
+  texts: Readonly<Record<string, string>>
+): boolean {
+  return fields.every((field) => {
+    return !field.isRequired || sentValueOf(field, texts[field.name] ?? '') !== undefined
+  })
 }
 
 // What a field's text sends, as its kind; none when it is empty.
@@ -109,14 +110,13 @@ function sentValueOf(field: RecordField, text: string): unknown {
   }
 }
 
-/** Whether every required field holds something. */
-export function areRequiredFieldsFilled(
-  fields: readonly RecordField[],
-  texts: Readonly<Record<string, string>>
-): boolean {
-  return fields.every((field) => {
-    return !field.isRequired || sentValueOf(field, texts[field.name] ?? '') !== undefined
-  })
+function nonEmptyLines(text: string): string[] {
+  return text
+    .split('\n')
+    .map((line) => {
+      return line.trim()
+    })
+    .filter(Boolean)
 }
 
 /** The work or the task an event is of, by its handle. */

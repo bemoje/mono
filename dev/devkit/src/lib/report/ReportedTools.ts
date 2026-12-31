@@ -1,7 +1,7 @@
 import type { ReportedSelection } from './ReportedSelection'
 
 /** The tools of the repo, each with what says its files. */
-export interface ReportedTools {
+export type ReportedTools = {
   eslint: ReportedSelection
   prettier: ReportedSelection
   typescript: { projects: readonly string[] }

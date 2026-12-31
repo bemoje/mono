@@ -16,11 +16,6 @@ export function localHosts(port: number): string[] {
   return [`${LOOPBACK}:${port}`, `localhost:${port}`]
 }
 
-function isEqualInConstantTime(a: string, b: string): boolean {
-  const [bytesA, bytesB] = [Buffer.from(a), Buffer.from(b)]
-  return bytesA.length === bytesB.length && timingSafeEqual(bytesA, bytesB)
-}
-
 /** Why a request for the page or its files is refused; nothing when it is answered. */
 export function pageRefusal(headers: RequestHeaders, hosts: readonly string[]): string | undefined {
   if (headers.host === undefined || !hosts.includes(headers.host)) {
@@ -52,4 +47,9 @@ export function apiRefusal(
   }
   const hasToken = headers.token !== undefined && isEqualInConstantTime(headers.token, allowed.token)
   return hasToken ? undefined : 'the token of this run is missing or wrong: load the page again'
+}
+
+function isEqualInConstantTime(a: string, b: string): boolean {
+  const [bytesA, bytesB] = [Buffer.from(a), Buffer.from(b)]
+  return bytesA.length === bytesB.length && timingSafeEqual(bytesA, bytesB)
 }

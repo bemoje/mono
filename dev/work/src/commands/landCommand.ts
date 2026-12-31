@@ -70,7 +70,7 @@ const GATE = 'prepush'
 const DEV_MOVED = 'dev has got other commits since, which no gate has seen with it'
 
 /**
- * Lands the open work `name` names on dev and closes it: rebases its branch on the local dev, passes `yarn prepush`,
+ * Lands the open work `name` names on dev and closes it: rebases its branch on the local dev, passes the gate of a push,
  * fast-forwards the dev of the main checkout to it, pushes that, and removes its worktree and branch. Nothing is
  * forced. A work the owner reviews is never rebased, as its branch is pushed: dev is merged into it, its pull request
  * is marked ready, and once the owner has merged that, dev is brought to the origin's.
@@ -96,7 +96,7 @@ export async function landWork(
   if (!isLanded(events, work.handle, standingOfBranch(landing))) {
     await (isReviewed ? landReviewed(landing, status) : landOnDev(landing, status))
   }
-  await removeWorktreeAndBranch(landing, isReviewed)
+  await removeWorktreeAndBranch(landing, { isReviewed })
   return closeWork(context, work.handle, 'done')
 }
 
@@ -378,7 +378,7 @@ function recordLanded({ context, work }: Landing, head: string): void {
   appendEvents(context.mainCheckout, [{ type: 'work-landed', by: context.by, work: work.handle, head }])
 }
 
-async function removeWorktreeAndBranch(landing: Landing, isReviewed: boolean): Promise<void> {
+async function removeWorktreeAndBranch(landing: Landing, { isReviewed }: { isReviewed: boolean }): Promise<void> {
   const { context, work, how } = landing
   const { mainCheckout } = context
   requireAllInDev(landing)

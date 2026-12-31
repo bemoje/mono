@@ -3,7 +3,7 @@ import { createSelectionEnv } from './createSelectionEnv'
 import { runFile } from '@bemoje/run/runFile'
 import { runProgram } from '@bemoje/run/runProgram'
 
-export async function onCancel(prompt: AutocompleteMultiselectPrompt<string>) {
+export async function onCancel(prompt: AutocompleteMultiselectPrompt<string>): Promise<void> {
   if (prompt.userInput?.trim()) {
     const filepath = process.argv[1]
     const args = process.argv.slice(2)

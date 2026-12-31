@@ -4,7 +4,8 @@ import type { ContentTerm } from './contentTerms'
 
 /** What the thread of the search is asked: to search, which stops the search before it, or only to stop. */
 export type ContentSearchRequest =
-  { type: 'start'; search: number; maxMB: number; paths: string[]; terms: ContentTerm[] } | { type: 'stop' }
+  | { type: 'start'; search: number; maxMB: number; paths: readonly string[]; terms: readonly ContentTerm[] }
+  | { type: 'stop' }
 
 /**
  * How far the search of the number has come: the matches are those found since it was last told of, and the places
@@ -49,7 +50,7 @@ export function serveContentSearch(asking: AskingThread): void {
   })
 }
 
-function placesOfMatches(fspaths: string[], places: ReadonlyMap<string, string>): Map<string, string> {
+function placesOfMatches(fspaths: readonly string[], places: ReadonlyMap<string, string>): Map<string, string> {
   return new Map(
     fspaths.flatMap((fspath) => {
       const place = places.get(fspath)

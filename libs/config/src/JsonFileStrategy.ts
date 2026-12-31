@@ -21,7 +21,7 @@ export class JsonFileStrategy<T> implements ConfigDataStrategy<T> {
 
   constructor(
     readonly filepath: string,
-    readonly schema?: Record<string, unknown>
+    readonly schema?: Readonly<Record<string, unknown>>
   ) {
     this.schemaFilepath = `${filepath.replace(/\.json$/i, '')}.schema.json`
   }
@@ -30,7 +30,7 @@ export class JsonFileStrategy<T> implements ConfigDataStrategy<T> {
    * The data of the file, or of another file of the kind, or undefined when there is no file. Throws for a file that
    * is not valid JSON, naming the file, so that it is not saved over with defaults.
    */
-  load(filepath = this.filepath): T | undefined {
+  load(filepath: string = this.filepath): T | undefined {
     // First: also a file that is not valid is edited with the schema it has to
     // keep to
     this.saveSchema()

@@ -5,7 +5,12 @@ import { SectionNotFoundError } from './SectionNotFoundError'
 import { prettyStackTrace } from '@bemoje/stacktrace/prettyStackTrace'
 import { toError } from '@bemoje/fn/toError'
 
-export function onScrapeError(e: unknown, section: ResumeSection, options: CliOptions, logger: Logger) {
+export function onScrapeError(
+  e: unknown,
+  section: ResumeSection,
+  options: CliOptions,
+  logger: Logger
+): SectionNotFoundError {
   if (e instanceof SectionNotFoundError) {
     logger.warn(`No ${section} section was found on the page: what an earlier scrape read is kept.`)
     return e

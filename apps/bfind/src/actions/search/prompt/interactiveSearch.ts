@@ -164,7 +164,7 @@ export async function interactiveSearch(
   saveToSearchHistory(input)
   const words = splitWords(input)
   const enterActions = enterActionsOf(defaults, commandOptions.parse(words).action)
-  const actions = await actionsToDo(enterActions, selected.length, prompt.confirmedWithSecond)
+  const actions = await actionsToDo(enterActions, selected.length, { isChoosing: prompt.confirmedWithSecond })
   if (actions) {
     const places = placesShown(shown, placeByPath)
     await runSearchActions(actions, { fspaths: selected, commandLine: commandOptions.commandLine(words), places })
@@ -195,11 +195,6 @@ function awaitsContent({ content }: Found): boolean {
   return !!content && !content.done && content.searched === 0
 }
 
-// Those of the content when it is searched, as far as the files are read
-function matchesOf(found: Found): string[] {
-  return found.content?.matches ?? found.paths ?? []
-}
-
 // None when what is shown is of a search that places nothing
 function placesShown(
   shown: Found | undefined,
@@ -212,7 +207,7 @@ function placesShown(
 // the text of the path globs in red
 function pathOptions(
   found: Found,
-  selectedValues: string[],
+  selectedValues: readonly string[],
   maxShown: number,
   places: ReadonlyMap<string, string>
 ): { value: string; label: string }[] {
@@ -231,6 +226,11 @@ function pathOptions(
       return { value: fspath, label: pathWithPlace(colored, places.get(fspath)) }
     }),
   ]
+}
+
+// Those of the content when it is searched, as far as the files are read
+function matchesOf(found: Found): string[] {
+  return found.content?.matches ?? found.paths ?? []
 }
 
 function matchCounts(found: Found, maxShown: number): string {
@@ -270,7 +270,7 @@ function defaultsOf(config: Config): EnterActions {
 
 // The actions of -a, without asking, or else the default ones. An action of -a
 // that is none is told of: then it asks, with the others chosen already
-function enterActionsOf(defaults: EnterActions, typed: string[] | undefined): EnterActions {
+function enterActionsOf(defaults: EnterActions, typed: readonly string[] | undefined): EnterActions {
   if (!typed?.length) {
     return defaults
   }
@@ -292,7 +292,7 @@ function isSearchAction(word: string): word is SearchAction {
 async function actionsToDo(
   enter: EnterActions,
   count: number,
-  isChoosing: boolean
+  { isChoosing }: { isChoosing: boolean }
 ): Promise<SearchAction[] | undefined> {
   const problem = enter.asks ? undefined : actionsProblem(enter.actions, count)
   if (problem) {

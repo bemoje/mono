@@ -25,11 +25,6 @@ export type PullRequestDesk = {
 
 type Known = { askedAt: number; pullRequest?: SitePullRequest }
 
-const askGh: AskGh = async (args, cwd) => {
-  const { stdout } = await runProgram('gh', args, { cwd, timeout: ASK_TIMEOUT_MS })
-  return String(stdout)
-}
-
 /** Keeps what gh says of each work a page asks about, in memory, asking at most once a minute for each. */
 export function pullRequestDeskOf(mainCheckout: string, ask: AskGh = askGh): PullRequestDesk {
   const known = new Map<string, Known>()
@@ -62,6 +57,11 @@ export function pullRequestDeskOf(mainCheckout: string, ask: AskGh = askGh): Pul
       return String(changes)
     },
   }
+}
+
+async function askGh(args: readonly string[], cwd: string): Promise<string> {
+  const { stdout } = await runProgram('gh', args, { cwd, timeout: ASK_TIMEOUT_MS })
+  return String(stdout)
 }
 
 // None when gh could not say: what is known stays

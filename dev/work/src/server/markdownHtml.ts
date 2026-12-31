@@ -25,7 +25,7 @@ const REFERENCE_PATTERN = /(?<![\w./-])(Q\d+|LAW-\d+|[wt]-\d+(?:-[a-z0-9]+)*)(?!
 MARKDOWN.core.ruler.push('web_links_only', (state) => {
   const isEveryLinkHidden = state.env.isUnlinked === true
   for (const token of state.tokens) {
-    hideLinks(token.children ?? [], isEveryLinkHidden)
+    hideLinks(token.children ?? [], { isEveryLinkHidden })
   }
 })
 
@@ -38,7 +38,7 @@ function imageWords(description: string): string {
   return `[image: ${description.trim() || 'no description'}]`
 }
 
-function hideLinks(tokens: readonly InlineToken[], isEveryLinkHidden: boolean): void {
+function hideLinks(tokens: readonly InlineToken[], { isEveryLinkHidden }: { isEveryLinkHidden: boolean }): void {
   let isHiding = false
   for (const token of tokens) {
     if (token.type === 'link_open') {
@@ -54,15 +54,14 @@ function escapeHtml(text: string): string {
   return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
 }
 
-// `text` with what it names made into links that jump to it, by a data
-// attribute
-function linkReferencesInText(text: string, targets: ReferenceTargets): string {
-  // Not inside a path or a longer name: the path of a paper holds the handle of
-  // its work, but names a file, not the work
-  return text.replaceAll(REFERENCE_PATTERN, (name: string) => {
-    const address = targets.get(name)
-    return address === undefined ? name : `<a href="#" data-ref="${escapeHtml(address)}">${name}</a>`
-  })
+/**
+ * A text as the site draws it: Markdown made HTML by markdown-it with
+ * `html: false`, so no HTML of the text's own gets through, only a link to the
+ * web stays one, an image is its alternative text, and what it names (a
+ * question, a law, a work) is made a link to it.
+ */
+export function markdownHtml(text: string, targets: ReferenceTargets): string {
+  return linkReferences(MARKDOWN.render(text), targets)
 }
 
 // `html` with what its text names made into links. Only in text: never inside a
@@ -83,14 +82,15 @@ function linkReferences(html: string, targets: ReferenceTargets): string {
     .join('')
 }
 
-/**
- * A text as the site draws it: Markdown made HTML by markdown-it with
- * `html: false`, so no HTML of the text's own gets through, only a link to the
- * web stays one, an image is its alternative text, and what it names (a
- * question, a law, a work) is made a link to it.
- */
-export function markdownHtml(text: string, targets: ReferenceTargets): string {
-  return linkReferences(MARKDOWN.render(text), targets)
+// `text` with what it names made into links that jump to it, by a data
+// attribute
+function linkReferencesInText(text: string, targets: ReferenceTargets): string {
+  // Not inside a path or a longer name: the path of a paper holds the handle of
+  // its work, but names a file, not the work
+  return text.replaceAll(REFERENCE_PATTERN, (name: string) => {
+    const address = targets.get(name)
+    return address === undefined ? name : `<a href="#" data-ref="${escapeHtml(address)}">${name}</a>`
+  })
 }
 
 /** A text as above, one paragraph without its `<p>`: for a text that stands in a row. */

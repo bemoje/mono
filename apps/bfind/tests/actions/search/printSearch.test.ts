@@ -10,7 +10,6 @@ import { makeTempDir } from '../../helpers/makeTempDir'
 import { printSearch } from '../../../src/actions/search/printSearch'
 import { saveIndex } from '../../../src/actions/buildIndex/saveIndex'
 import { testConfig } from '../../helpers/testConfig'
-import upath from 'upath'
 import { vi } from 'vitest'
 
 const appData = await vi.hoisted(async () => {

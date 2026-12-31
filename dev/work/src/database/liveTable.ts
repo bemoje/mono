@@ -50,7 +50,7 @@ export function saveAgentActivityAndPrune(
   mainCheckout: string,
   saved: { readonly agent: string; readonly activity: AgentActivity; readonly change?: StepChange },
   /** Milliseconds since 1970. */
-  now = Date.now()
+  now: number = Date.now()
 ): void {
   withDatabase(mainCheckout, (db) => {
     inWriteTransaction(db, () => {
@@ -133,7 +133,7 @@ function selectActivity(db: DatabaseSync, agent: string): AgentActivity | undefi
   return row === undefined ? undefined : parseActivityRow(row)
 }
 
-function parseActivityRow(row: Record<string, unknown>): AgentActivity {
+function parseActivityRow(row: Readonly<Record<string, unknown>>): AgentActivity {
   // The cast holds because a row is only ever written from an agent's activity
   return JSON.parse(String(row.entry)) as AgentActivity
 }

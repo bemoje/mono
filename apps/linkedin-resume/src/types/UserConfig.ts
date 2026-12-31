@@ -8,7 +8,7 @@ import type { ResumeSkill } from './Resume'
 import type { ResumeSocial } from './Resume'
 import type { ResumeWork } from './Resume'
 
-export interface UserConfig {
+export type UserConfig = {
   /**
    * LinkedIn username, used to construct profile URLs and links to recommendations. Also serves as a unique identifier for the candidate. Required for LinkedIn scraping and rendering accurate profile links in the resume.
    */
@@ -33,7 +33,7 @@ export interface UserConfig {
 /**
  * Defines which entries to omit for each section of the resume when rendering.
  */
-export interface UserConfigIgnore {
+export type UserConfigIgnore = {
   /**
    * If set to true, all work entries will be ignored. If set to an array of partial objects, only work entries matching the specified primitive values (e.g., name, position) will be ignored.
    */

@@ -8,7 +8,7 @@ import { isPromise } from 'util/types'
  * Executes a task and logs the execution time.
  */
 export function timer<T>(
-  arg: string | [name: string, description: string],
+  arg: string | readonly [name: string, description: string],
   task: (log: Logger, name: string) => T
 ): T {
   const t0 = process.hrtime.bigint()

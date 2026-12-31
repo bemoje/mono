@@ -31,7 +31,7 @@ export async function runSelectedTests(
   if (gate?.isDebug && existing) {
     gate.logger.debug(`${existing.length} test files affected by changes since ${gate.since}`)
   }
-  const chosen = choosePathsForToolCommandLine(existing ?? [], existing === undefined)
+  const chosen = choosePathsForToolCommandLine(existing ?? [], { isEverything: existing === undefined })
   // No paths is every test: nothing runs only when there is nothing chosen
   if (chosen) {
     await runVitest(

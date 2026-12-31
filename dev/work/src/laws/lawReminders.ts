@@ -4,7 +4,7 @@ import { markdownOfLaw } from './lawsText'
 import { standingLaws } from './lawBook'
 
 /** The situation an event of a type is: recording a doubt or a breach of a law is using one. */
-export const SITUATION_OF_EVENT_TYPE: Partial<Record<EventType, string>> = {
+export const SITUATION_OF_EVENT_TYPE: Readonly<Partial<Record<EventType, string>>> = {
   'law-doubted': 'USING_A_LAW',
   'law-broken': 'USING_A_LAW',
 }

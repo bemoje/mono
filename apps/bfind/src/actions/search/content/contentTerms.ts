@@ -49,7 +49,7 @@ export function contentTermsOf(options: SearchOptions): ContentTerm[] {
 }
 
 // A negated one is in none of the files that match
-function placeFirst(terms: ContentTerm[]): ContentTerm[] {
+function placeFirst(terms: readonly ContentTerm[]): ContentTerm[] {
   const first = terms.find(({ isNegated }) => {
     return !isNegated
   })
@@ -59,7 +59,7 @@ function placeFirst(terms: ContentTerm[]): ContentTerm[] {
 }
 
 /** The term whose matches a search of the terms tells the places of, if it tells any. */
-export function placedTermOf(terms: ContentTerm[]): ContentTerm | undefined {
+export function placedTermOf(terms: readonly ContentTerm[]): ContentTerm | undefined {
   return terms.find(({ isPlaced }) => {
     return isPlaced
   })

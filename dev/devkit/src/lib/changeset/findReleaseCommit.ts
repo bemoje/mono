@@ -1,3 +1,5 @@
+import { ExecaSyncError } from '@bemoje/run/ExecaSyncError'
+import { toError } from '@bemoje/fn/toError'
 import { isVersionRaised } from './isVersionRaised'
 
 // The line of a package.json that a release changes
@@ -16,11 +18,11 @@ const LOG_ARGS = [
   '--dst-prefix=b/',
   '-G',
   VERSION_LINE,
-]
+] as const
 
 // The version of one package.json before and after a commit: undefined where it
 // has none
-interface VersionChange {
+type VersionChange = {
   file: string
   from?: string
   to?: string
@@ -42,7 +44,11 @@ export function findReleaseCommit(
   const logOf = (...limit: string[]) => {
     try {
       return git(...LOG_ARGS, ...limit, '--', ...Object.keys(versions))
-    } catch {
+    } catch (error) {
+      // As of a repo with no commit
+      if (!(error instanceof ExecaSyncError)) {
+        throw toError(error)
+      }
       return ''
     }
   }

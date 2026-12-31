@@ -14,9 +14,8 @@ function getSpies() {
 }
 
 // The tests of version 1, as they were, with the names version 1 had (TaskMap): what they ask still holds.
-describe('AsyncDependencyQueue', () => {
-  const TaskNames = { task1: 'task1', task2: 'task2', task3: 'task3', task4: 'task4' } as const
-  type TaskNames = keyof typeof TaskNames
+describe(AsyncDependencyQueue.name, () => {
+  type TaskNames = 'task1' | 'task2' | 'task3' | 'task4'
   type SmallTaskNames = Exclude<TaskNames, 'task3' | 'task4'>
 
   it('should run tasks in the correct order based on dependencies', async () => {

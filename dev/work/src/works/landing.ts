@@ -4,7 +4,7 @@ import type { WorkDefinition } from './workDefinition'
 import type { WorkStage } from './workStage'
 import type { WorkSubtask } from './workSubtasks'
 import type { WrittenEvent } from '../events/writtenEvent'
-import { WORK_APP_DIRECTORIES } from '@bemoje/devkit/src/repo/config/WORK_APP_DIRECTORIES'
+import { WORK_APP_PATHS } from '@bemoje/devkit/src/repo/config/WORK_APP_PATHS'
 import { DEV_REF } from '../git/branches'
 import { owedNext } from './workStage'
 
@@ -157,7 +157,7 @@ export function mergesText(handle: string): string {
 
 // From the main checkout
 function worktreeNameOf(handle: string): string {
-  return `${WORK_APP_DIRECTORIES.worktrees}/${handle}`
+  return `${WORK_APP_PATHS.worktrees}/${handle}`
 }
 
 function missingRefusal(missing: readonly string[] = []): string | undefined {

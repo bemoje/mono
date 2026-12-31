@@ -36,6 +36,14 @@ export function requireStandingLaw(book: LawBook, number: number): Law {
   return law
 }
 
+/**
+ * The book with a new law: its number one more than the highest there is, repealed ones too, made on `today`. Only the
+ * owner makes, changes or repeals a law.
+ */
+export function withNewLaw(book: LawBook, draft: LawDraft, today: string): LawBook {
+  return withLawReplaced(book, { ...draft, number: nextLawNumber(book.laws), made: today })
+}
+
 function withLawReplaced(book: LawBook, law: Law): LawBook {
   const others = book.laws.filter((one) => {
     return one.number !== law.number
@@ -44,14 +52,6 @@ function withLawReplaced(book: LawBook, law: Law): LawBook {
     return a.number - b.number
   })
   return checkedLawBook({ whens: book.whens, laws })
-}
-
-/**
- * The book with a new law: its number one more than the highest there is, repealed ones too, made on `today`. Only the
- * owner makes, changes or repeals a law.
- */
-export function withNewLaw(book: LawBook, draft: LawDraft, today: string): LawBook {
-  return withLawReplaced(book, { ...draft, number: nextLawNumber(book.laws), made: today })
 }
 
 /** The book with a standing law said anew: its number and the date it was made stay. */

@@ -1,4 +1,7 @@
-export function createHints(names: string[], scripts: Record<string, string>) {
+export function createHints(
+  names: readonly string[],
+  scripts: Readonly<Record<string, string>>
+): Map<string, string> {
   const padLen = Math.max(
     ...names.map((k) => {
       return k.length

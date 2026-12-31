@@ -1,5 +1,5 @@
 /** A module of a lib that is imported for what it does when it loads, not for an export. */
-export interface LibSideEffectEntry {
+export type LibSideEffectEntry = {
   /** The name of its file, and of its subpath: `<lib>/<name>`. */
   name: string
   /**

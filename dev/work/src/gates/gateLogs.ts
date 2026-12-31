@@ -10,8 +10,10 @@ import { resolveRemovable } from '@bemoje/devkit/src/repo/files/resolveRemovable
 import { resolveWritable } from '@bemoje/devkit/src/repo/files/resolveWritable'
 import { toError } from '@bemoje/fn/toError'
 import { unlessGone } from '../unlessGone'
+import { WORK_APP_PATHS } from '@bemoje/devkit/src/repo/config/WORK_APP_PATHS'
 
-const GATE_LOGS_DIRECTORY = `${STATE_DIRECTORY}/gates`
+/** Where the logs of the runs are, from the main checkout. */
+export const GATE_LOGS_DIRECTORY = `${STATE_DIRECTORY}/gates`
 const GATE_LOG_NAME_PATTERN = /^(\d+)-[a-z]+\.log$/
 // The directory of the logs is in the repo of the papers, whose backup is not
 // to hold them
@@ -32,7 +34,7 @@ export type GateLog = {
 }
 
 /** The log of a run that has none. */
-export const NO_GATE_LOG: GateLog = { write: () => {}, close: () => {}, delete: () => {} }
+export const NO_GATE_LOG: Readonly<GateLog> = { write: () => {}, close: () => {}, delete: () => {} }
 
 /** Makes the log of a run. A log that cannot be made or written is said by `warn`, once, and the run goes on. */
 export function openGateLog(
@@ -81,7 +83,7 @@ export function openGateLog(
 function createLogFile(mainCheckout: string, name: string): number {
   const directory = resolveWritable(mainCheckout, GATE_LOGS_DIRECTORY)
   fs.mkdirSync(directory, { recursive: true })
-  const ignore = resolveWritable(mainCheckout, `${GATE_LOGS_DIRECTORY}/.gitignore`)
+  const ignore = resolveWritable(mainCheckout, `${GATE_LOGS_DIRECTORY}/${WORK_APP_PATHS.gitignore}`)
   fs.writeFileSync(ignore, IGNORE_ALL)
   const file = resolveWritable(mainCheckout, name)
   return fs.openSync(file, 'wx')

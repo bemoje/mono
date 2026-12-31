@@ -1,5 +1,5 @@
 /** How an app is built: what its package.json sets for that, with the defaults for what it does not set. */
-export interface AppBuildOptions {
+export type AppBuildOptions = {
   /** The app's dependencies go into the bundle too, all but the external ones. Default: false, all stay out. */
   bundleDependencies: boolean
   /** Dependencies that stay outside the bundle, and that the published package lists. */

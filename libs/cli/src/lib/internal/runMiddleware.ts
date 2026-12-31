@@ -4,7 +4,7 @@
  * throws.
  */
 export async function runMiddleware<Context>(
-  middleware: ((ctx: Context, next: () => Promise<unknown>) => unknown)[],
+  middleware: readonly ((ctx: Context, next: () => Promise<unknown>) => unknown)[],
   ctx: Context,
   work: () => Promise<unknown>
 ): Promise<unknown> {

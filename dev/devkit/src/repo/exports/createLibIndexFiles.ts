@@ -210,7 +210,7 @@ function findInternalFileProblems(workspace: Workspace): ConfigProblem[] {
       return (
         entry.isFile() &&
         entry.name.endsWith('.ts') &&
-        !['', 'types'].includes(directory) &&
+        !['', repo.workspace.types].includes(directory) &&
         !hasExtnamePrefix(entry.name, NOT_PUBLISHED_PREFIXES)
       )
     })
@@ -234,7 +234,10 @@ function findInternalFileProblems(workspace: Workspace): ConfigProblem[] {
     })
 }
 
-function findSideEffectEntryProblems(workspace: Workspace, entries: LibSideEffectEntry[]): ConfigProblem[] {
+function findSideEffectEntryProblems(
+  workspace: Workspace,
+  entries: readonly LibSideEffectEntry[]
+): ConfigProblem[] {
   const srcPath = workspace.absolute(workspace.srcDir)
   return entries.flatMap(({ name, source }) => {
     const file = upath.joinSafe(workspace.path, source)

@@ -50,8 +50,8 @@ for (const file of [
 
 const ruleTester = new RuleTester({ languageOptions: { parserOptions: { tsconfigRootDir: root } } })
 
-const FILES = ['libs/*/src/*.{ts,mts}', 'libs/*/src/types/*.{ts,mts}', '!libs/x/**']
-const options = [{ files: FILES }] as const
+const FILES: readonly string[] = ['libs/*/src/*.{ts,mts}', 'libs/*/src/types/*.{ts,mts}', '!libs/x/**']
+const options: readonly [{ files: string[] }] = [{ files: [...FILES] }]
 const duplicate = (name: string, others: string) => {
   return { messageId: 'duplicate-export-name', data: { name, others } } as const
 }

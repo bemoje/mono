@@ -1,5 +1,4 @@
 import { CONFIG_FILEPATH } from '../src/constants'
-import { afterAll } from 'vitest'
 import { configFile } from '../src/config'
 import { describe } from 'vitest'
 import { expect } from 'vitest'

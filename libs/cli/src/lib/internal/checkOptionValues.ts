@@ -6,7 +6,7 @@ import { isOptionValue } from './isOptionValue'
 type Problem = { message: string; optionName: string }
 
 // what the check of a word gives; read is how many words it took
-type Checked = { keep: string[]; read: number; problem?: Problem }
+type Checked = { keep: readonly string[]; read: number; problem?: Problem }
 
 /**
  * Check, before the parser of Node.js sees them, the options in argv (long names in camel case) against what they
@@ -22,8 +22,8 @@ type Checked = { keep: string[]; read: number; problem?: Problem }
  * - `-s=value` of a short option that takes a value gives it `'value'`, where the parser would give it `'=value'`
  */
 export function checkOptionValues(
-  argv: string[],
-  options: Option[]
+  argv: readonly string[],
+  options: readonly Option[]
 ): { argv: string[]; errors: string[]; invalid: Set<string> } {
   const kept: string[] = []
   const problems: Problem[] = []
@@ -49,7 +49,7 @@ export function checkOptionValues(
   }
 }
 
-function checkWord(word: string, next: string | undefined, options: Option[]): Checked {
+function checkWord(word: string, next: string | undefined, options: readonly Option[]): Checked {
   if (word.startsWith('--')) {
     return checkLong(word, next, options)
   }
@@ -57,7 +57,7 @@ function checkWord(word: string, next: string | undefined, options: Option[]): C
 }
 
 // `--name`, `--name=value` or `--no-name`
-function checkLong(word: string, next: string | undefined, options: Option[]): Checked {
+function checkLong(word: string, next: string | undefined, options: readonly Option[]): Checked {
   const equalsAt = word.indexOf('=')
   const hasValue = equalsAt !== -1
   const name = hasValue ? word.slice(2, equalsAt) : word.slice(2)
@@ -90,7 +90,7 @@ function checkLong(word: string, next: string | undefined, options: Option[]): C
 
 // a short flag, or flags given together: the first that takes a value takes
 // the rest of the word, or the next one
-function checkShorts(word: string, next: string | undefined, options: Option[]): Checked {
+function checkShorts(word: string, next: string | undefined, options: readonly Option[]): Checked {
   for (let at = 1; at < word.length; at++) {
     const option = options.find((o) => {
       return o.short === word[at]
@@ -131,6 +131,6 @@ function needsValue(option: Option): boolean {
   return option.type === 'string' && !isOptionalVariadic && option.implicitValue === undefined
 }
 
-function rejected(option: Option, message: string, keep: string[] = []): Checked {
+function rejected(option: Option, message: string, keep: readonly string[] = []): Checked {
   return { keep, read: 1, problem: { message, optionName: option.name } }
 }

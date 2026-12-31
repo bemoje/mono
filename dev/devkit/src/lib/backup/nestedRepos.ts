@@ -15,7 +15,7 @@ export const nestedRepos: readonly NestedRepo[] = [
     directory: repo.root.works,
     message: 'work',
     // Git holds a copy of the database: the work app, which owns it, makes it
-    prepare: () => {
+    prepare: (): Promise<unknown> => {
       return runTsFile(repo.root.workApp, ['backup-database'])
     },
   },

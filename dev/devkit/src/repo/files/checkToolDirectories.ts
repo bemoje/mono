@@ -2,7 +2,7 @@ import repo from '../../../../../repo.config.ts'
 import { resolveWritable } from './resolveWritable'
 
 // Where the tools write by themselves
-const TOOL_DIRECTORIES = [...Object.values(repo.root.caches), ...repo.root.installedCaches]
+const TOOL_DIRECTORIES = [...Object.values(repo.root.caches), ...repo.root.installedCaches] as const
 
 /**
  * Checks the directories of the repo that the tools write in by themselves, before one is started.

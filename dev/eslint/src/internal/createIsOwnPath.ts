@@ -1,6 +1,6 @@
 /**
- * Whether a word is a path of the project by its first name: a path in one of its directories, or a subpath of one of its
- * packages, which names a file. Alone, a directory counts only when its name starts with a dot: any other may be a word.
+ * Whether a word is a path of the project by its first name: a path in one of its directories, or one of its packages or a
+ * subpath of one. Alone, a directory counts only when its name starts with a dot: any other may be a word.
  */
 export function createIsOwnPath({
   directories = [],
@@ -14,7 +14,7 @@ export function createIsOwnPath({
   return (word) => {
     const [first = '', ...rest] = word.split(/[/\\]/)
     return first === scope
-      ? rest.slice(1).some(Boolean)
+      ? rest.some(Boolean)
       : directories.includes(first) && (rest.length > 0 || first.startsWith('.'))
   }
 }

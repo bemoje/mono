@@ -13,6 +13,11 @@ export const reports = shallowRef<readonly SiteReport[]>()
 /** Why the last request for them failed; empty when it did not. */
 export const reportsFailure = ref('')
 
+/** Asks the server for the reports again: it only reads. */
+export function refreshReports(): Promise<void> {
+  return takeReports(fetchReports)
+}
+
 // Keeps what a request answers, or why it failed. Each route answers every
 // report
 async function takeReports(request: () => Promise<unknown>): Promise<void> {
@@ -26,11 +31,6 @@ async function takeReports(request: () => Promise<unknown>): Promise<void> {
     }
     reportsFailure.value = failureWords(thrown)
   }
-}
-
-/** Asks the server for the reports again: it only reads. */
-export function refreshReports(): Promise<void> {
-  return takeReports(fetchReports)
 }
 
 /** Says that the place is opened, or still seen, with the report shown: the server makes what is due. */

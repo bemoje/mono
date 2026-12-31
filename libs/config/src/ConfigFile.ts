@@ -36,21 +36,21 @@ export class ConfigFile<Schema extends TSchema> {
     this.history = options.history && new ConfigHistory(options.history.dirpath, options.history.max)
   }
 
-  load() {
+  load(): Static<Schema> {
     const config = this.data.load()
     const merged = this.validation.applyDefaults(config)
     this.save(merged)
     return merged
   }
 
-  update(cb: (config: Static<Schema>) => Static<Schema>) {
+  update(cb: (config: Static<Schema>) => Static<Schema>): Static<Schema> {
     const merged = this.validation.applyDefaults(cb(this.load()))
     this.save(merged)
     return merged
   }
 
   /** Replaces the config with the defaults. The config it replaces is kept as a copy, even one that is not valid. */
-  reset() {
+  reset(): Static<Schema> {
     this.history?.add(this.filepath)
     const merged = this.validation.applyDefaults({})
     this.save(merged)
@@ -61,7 +61,7 @@ export class ConfigFile<Schema extends TSchema> {
    * Replaces the config with that of another file, such as a copy of the history, which must be valid. The config it
    * replaces is kept as a copy, even one that is not valid.
    */
-  restore(filepath: string) {
+  restore(filepath: string): Static<Schema> {
     const config = this.data.load(filepath)
     if (config === undefined) {
       throw new Error(`There is no config file to restore: ${filepath}`)

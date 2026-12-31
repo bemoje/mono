@@ -6,8 +6,8 @@ import { joinWords } from '../../util/joinWords'
 import { loadConfig } from '../../loadConfig'
 
 /**
- * Sets the defaultPreset of the config to the words of a command line of a search, or empties it with `clear`. Without
- * either, prints it. Throws for words that a preset cannot have, and for words with `clear`.
+ * Sets what every search starts from, as the config has it, to the words of a command line of a search, or empties
+ * it with `clear`. Without either, prints it. Throws for words that a preset cannot have, and for words with `clear`.
  */
 export function defaultPreset(words: string[], { clear }: { clear?: boolean } = {}): void {
   if (clear && words.length) {

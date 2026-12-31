@@ -7,14 +7,6 @@ import { resolveRemovable } from '@bemoje/devkit/src/repo/files/resolveRemovable
 import { resolveWritable } from '@bemoje/devkit/src/repo/files/resolveWritable'
 import { toError } from '@bemoje/fn/toError'
 
-function madeDirectoryOf(item: WorkOrTask): string {
-  return directoryOfHandle(item.openedAt, item.handle)
-}
-
-function doneDirectoryOf(item: WorkOrTask): string {
-  return `${DONE_DIRECTORY}/${path.posix.basename(madeDirectoryOf(item))}`
-}
-
 /**
  * The work or task with its directory where it is now. A directory is made in the state directory and moved among the closed
  * ones when its work or task closes; it is looked for in both places, so one closed before directories moved, or whose
@@ -27,6 +19,14 @@ export function located<Item extends WorkOrTask>(mainCheckout: string, item: Ite
 function directoryNow(mainCheckout: string, item: WorkOrTask): string {
   const done = doneDirectoryOf(item)
   return item.closed && fs.existsSync(path.join(mainCheckout, done)) ? done : madeDirectoryOf(item)
+}
+
+function doneDirectoryOf(item: WorkOrTask): string {
+  return `${DONE_DIRECTORY}/${path.posix.basename(madeDirectoryOf(item))}`
+}
+
+function madeDirectoryOf(item: WorkOrTask): string {
+  return directoryOfHandle(item.openedAt, item.handle)
 }
 
 /**

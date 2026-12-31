@@ -17,7 +17,7 @@ const props = defineProps<{
   isOfPage?: boolean
 }>()
 
-const PROPOSAL_OPTIONS: SiteQuestion['options'] = [
+const PROPOSAL_OPTIONS: Readonly<SiteQuestion['options']> = [
   { say: 'yes', means: { text: 'Make it so.', html: 'Make it so.' }, isPick: true },
   {
     say: 'no',

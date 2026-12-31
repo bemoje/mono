@@ -5,7 +5,7 @@ import { getLintStampsAfterRun } from '../../../src/lib/lint/getLintStampsAfterR
 import { it } from 'vitest'
 
 // b.ts imports a.ts; c.ts imports nothing; config.ts is global.
-const AFTER: LintStamps = {
+const AFTER: Readonly<LintStamps> = {
   global: ['config.ts'],
   files: new Map([
     ['a.ts', { stamp: 'a2', dependencies: ['a.ts', 'config.ts'] }],
@@ -15,7 +15,7 @@ const AFTER: LintStamps = {
   ]),
 }
 
-const STORED = { 'a.ts': 'a1', 'b.ts': 'b1', 'c.ts': 'c1', 'config.ts': 'config1' }
+const STORED = { 'a.ts': 'a1', 'b.ts': 'b1', 'c.ts': 'c1', 'config.ts': 'config1' } as const
 
 describe(getLintStampsAfterRun.name, () => {
   it('should keep the stored stamp of a file not linted, and stamp a file linted that came out clean', () => {

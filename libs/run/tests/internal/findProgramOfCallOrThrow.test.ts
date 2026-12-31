@@ -1,3 +1,4 @@
+import { ProgramNotFoundError } from '../../src/ProgramNotFoundError'
 import { afterEach } from 'vitest'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
@@ -27,7 +28,7 @@ describe(findProgramOfCallOrThrow.name, () => {
     }).toThrow('The program no-such-program is not found on the PATH.')
     expect(() => {
       return findProgramOfCallOrThrow({ file: './no/such-program', options: {} })
-    }).toThrow('The program ./no/such-program is not found.')
+    }).toThrow(new ProgramNotFoundError('The program ./no/such-program is not found.'))
   })
 
   it('should say a path or a name by the rule of the lookup on each system: on Windows also `\\` and `:` make a path', () => {

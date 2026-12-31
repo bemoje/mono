@@ -5,7 +5,7 @@ import { ensureThat } from './ensureThat'
  * The returned function accepts any value with a 'length' property and is named `'isLen'` followed by the length.
  * @throws if the length is not an integer.
  */
-export function IsLength(length: number) {
+export function IsLength(length: number): (input: unknown) => boolean {
   ensureThat(length, Number.isInteger)
   const func = function (input: unknown): boolean {
     return (

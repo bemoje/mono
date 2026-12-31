@@ -8,9 +8,9 @@ import { getReportedChanges } from '../lib/report/getReportedChanges'
 import { printReport } from '../lib/report/printReport'
 
 /**
- * `dk report changed`: prints the files changed since the last commit, or with `--since-push` the base commit, and the
- * tests that the gate runs for them. With no base commit, no file is listed and every test is, as `vitest prepush` runs
- * them. With `--json`, `{ files, tests }`.
+ * Prints the files changed since the last commit, or with `--since-push` the base commit, and the tests that the gate
+ * runs for them. With no base commit, no file is listed and every test is, as the gate before a push runs them. With
+ * `--json`, `{ files, tests }`.
  */
 export async function reportChangedAction({
   opts,

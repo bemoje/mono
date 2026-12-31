@@ -42,19 +42,24 @@ const TS_FILES = filesOf('ts')
 const JS_FILES = filesOf('js')
 const VUE_FILES = filesOf('vue')
 
+const WORK_SITE = `${repo.root.workWorkspace}/site`
+
+const DEVKIT_SOURCE_FILES = `${repo.root.devkitWorkspace}/${repo.workspace.src}/**/*.ts`
+const WORK_SOURCE_FILES = `${repo.root.workWorkspace}/${repo.workspace.src}/**/*.ts`
+
 // Where Vue is written: the components, and the TypeScript of the site made
 // with it
-const VUE_CODE_FILES = [...VUE_FILES, 'dev/work/site/**/*.ts']
+const VUE_CODE_FILES = [...VUE_FILES, `${WORK_SITE}/**/*.ts`] as const
 
 // The rules of the Vue preset hold for the files of Vue code alone: on every
 // other file they only cost time
 const VUE_PRESET = pluginVue.configs['flat/recommended'].map((block) => {
-  return block.rules && !block.files ? { ...block, files: VUE_CODE_FILES } : block
+  return block.rules && !block.files ? { ...block, files: [...VUE_CODE_FILES] } : block
 })
 
 // The TypeScript of the source and tests directories: what the strict rules
 // are for
-const SOURCE_FILES = [...filesOf('source'), ...codeIn(filesOf('testsDirectory'), TS_FILES)]
+const SOURCE_FILES = [...filesOf('source'), ...codeIn(filesOf('testsDirectory'), TS_FILES)] as const
 
 // Tried out by hand, and not part of the import graph that selects the tests
 const PLAYGROUND_FILES = filesOf('playground')
@@ -72,9 +77,9 @@ const RELAXED_CODE_FILES = codeIn(RELAXED_FILES, [...TS_FILES, ...JS_FILES])
 const LIB_SRC = `${repo.kinds.lib}/*/${repo.workspace.src}`
 
 // One export a file, named as the file
-const LIB_EXPORT_FILES = [`${LIB_SRC}/*.ts`, `${LIB_SRC}/${repo.workspace.types}/*.ts`]
+const LIB_EXPORT_FILES = [`${LIB_SRC}/*.ts`, `${LIB_SRC}/${repo.workspace.types}/*.ts`] as const
 
-const LIB_SOURCE_FILES = [`${LIB_SRC}/**/*.ts`]
+const LIB_SOURCE_FILES = [`${LIB_SRC}/**/*.ts`] as const
 
 // An export statement of a value, a re-export included; an interface or a type
 // alias is none. Its TSDoc sits right above it, so where a type has the same
@@ -84,7 +89,7 @@ const VALUE_EXPORT =
 
 // Each value export has a TSDoc summary right above it. The fixer would write
 // an empty comment, so it is off.
-const TSDOC_ON_VALUE_EXPORTS: Linter.RulesRecord = {
+const TSDOC_ON_VALUE_EXPORTS: Readonly<Linter.RulesRecord> = {
   'jsdoc/require-jsdoc': [
     'error',
     { enableFixer: false, require: { FunctionDeclaration: false }, contexts: [VALUE_EXPORT] },
@@ -93,7 +98,7 @@ const TSDOC_ON_VALUE_EXPORTS: Linter.RulesRecord = {
 }
 
 // A file with an extname prefix, as a test has, is no export of a lib
-const NOT_EXPORT_FILES = [`**/*.{${Object.values(repo.extnamePrefixes).flat().join(',')}}.*`]
+const NOT_EXPORT_FILES = [`**/*.{${Object.values(repo.extnamePrefixes).flat().join(',')}}.*`] as const
 
 const WORKSPACE_CODE_FILES = codeIn(filesOf('workspace'), [...TS_FILES, ...VUE_FILES])
 
@@ -103,21 +108,24 @@ const BUILT_CODE_FILES = codeIn(filesOf({ or: ['lib', 'app'] }), [...TS_FILES, .
 const EVERY_WORKSPACE = `{${Object.values(repo.kinds).join(',')}}/*`
 
 // The files named as tests, wherever they are
-const TEST_NAMED_FILES = [`**/*.{${repo.extnamePrefixes.tests.join(',')}}.*`]
+const TEST_NAMED_FILES = [`**/*.{${repo.extnamePrefixes.tests.join(',')}}.*`] as const
+
+// The tests of types: what the typecheck decides is in them
+const TYPINGS_TEST_FILES = [`**/*.typings.{${repo.extnamePrefixes.tests.join(',')}}.ts`] as const
 
 // The files named as examples wherever they are, and all of an
 // examples directory
 const EXAMPLE_NAMED_FILES = [
   `**/*.${repo.extnamePrefixes.example}.*`,
   `${EVERY_WORKSPACE}/${repo.workspace.examples}/**`,
-]
+] as const
 
 // Where a comment is free
 const NO_COMMENT_RULES = [
   `${EVERY_WORKSPACE}/${repo.workspace.tests}/**`,
   `${EVERY_WORKSPACE}/${repo.workspace.examples}/**`,
   `${repo.root.playground}/*/**`,
-]
+] as const
 
 // What a comment may name, as no rename in this repo can make it false: a
 // product, a name that a tool fixes, a name of a package from outside
@@ -145,7 +153,7 @@ const ALLOWED_IN_COMMENTS = [
   repo.root.packageJson,
   repo.root.tsconfig,
   repo.root.lockfile,
-]
+] as const
 
 // What a path of this repo is known by in a comment, where its shape does not
 // tell
@@ -158,11 +166,33 @@ const OWN_NAMES = {
     repo.root.cache,
   ],
   scope: '@bemoje',
-}
+} as const
+
+const ROOT_PACKAGE_JSON = new URL(repo.root.packageJson, import.meta.url)
+const { scripts } = JSON.parse(fs.readFileSync(ROOT_PACKAGE_JSON, 'utf8')) as { scripts: object }
+
+// The commands of this repo, which a comment names by what they are for
+const OWN_COMMANDS = [
+  'dk',
+  ...Object.keys(scripts).map((script) => {
+    return `yarn ${script}`
+  }),
+] as const
 
 // The tags that say what a signature cannot, and the one for the link to the
 // example
-const TSDOC_TAGS = ['default', 'deprecated', 'remarks', 'returns', 'see', 'template', 'throws']
+const TSDOC_TAGS = ['default', 'deprecated', 'remarks', 'returns', 'see', 'template', 'throws'] as const
+
+// What no-unused-vars takes as used though it is not
+const UNUSED_VARS = {
+  argsIgnorePattern: '^_|^args$',
+  varsIgnorePattern: '^_|^example$',
+  caughtErrorsIgnorePattern: '^_',
+  destructuredArrayIgnorePattern: '^_',
+  vars: 'local',
+  args: 'after-used',
+  ignoreRestSiblings: true,
+} as const
 
 const NO_DEFAULT_EXPORT =
   'A file of a lib exports by name, the name of the file, and has no default export: write `export function foo` or `export const foo` in foo.ts, and import it as `import { foo } from ./foo`.'
@@ -173,7 +203,7 @@ const REPO_BOUNDARY =
 const REPO_CONFIG_IMPORT = {
   regex: String.raw`(^|/)repo\.config(\.ts)?$`,
   message: `Only devkit and the configs of the root import ${repo.root.repoConfig}.`,
-}
+} as const
 
 const NO_DEV_IMPORT = `A lib or an app imports nothing of a workspace of ${repo.kinds.dev}/, which runs from its source and is never published.`
 
@@ -186,37 +216,19 @@ const DEV_IMPORTS = [
     const { name } = JSON.parse(fs.readFileSync(packageJson, 'utf8')) as { name: string }
     return { regex: `^${RegExp.escape(name)}(/|$)`, message: NO_DEV_IMPORT }
   }),
-]
+] as const
 
 const COMPUTED_IMPORT = {
   selector: "ImportExpression[source.type!='Literal']",
   message:
     'import() takes a string literal here: the import graph that selects the tests cannot follow a computed path. Where it has to be computed, say why in an eslint-disable comment.',
-}
+} as const
 
 // The text of code, but for the module an import names, which is a literal
 const TEXTS = [
   ':not(ImportDeclaration, ImportExpression, ExportNamedDeclaration, ExportAllDeclaration, TSImportType) > Literal[value=%]',
   'TemplateElement[value.cooked=%]',
-]
-
-// A name of the root, written where the repo's config is to be read. A name of
-// letters alone is left out: it is too often another word.
-const ROOT_NAMES_AS_TEXT = pathsIn(repo.root)
-  .filter(({ path }) => {
-    return !/^[a-z]+$/i.test(path)
-  })
-  .flatMap(({ key, path }) => {
-    const wholeName = String.raw`/(?<![\w.@-])${RegExp.escape(path)}(?![\w-]|\.\w)/`
-    return TEXTS.map((selector) => {
-      return {
-        selector: selector.replace('%', () => {
-          return wholeName
-        }),
-        message: `${path} is a name that ${repo.root.repoConfig} holds: read root.${key} of it, or what it has for a workspace.`,
-      }
-    })
-  })
+] as const
 
 // Errors, with the options they have by default
 const UNICORN_ERRORS = [
@@ -273,7 +285,7 @@ const UNICORN_ERRORS = [
   'string-content',
   'switch-case-braces',
   'throw-new-error',
-]
+] as const
 
 // The query of ESLint's files in the repo's config says what it leaves out
 const eslintFiles = globsOf(tags, ...repo.tools.eslint.files)
@@ -317,7 +329,7 @@ export default defineConfig([
   {
     // The site of the work app runs in the browser
     name: 'mono/browser',
-    files: ['dev/work/site/**'],
+    files: [`${WORK_SITE}/**`],
     languageOptions: { globals: { ...globals.browser } },
   },
 
@@ -350,23 +362,12 @@ export default defineConfig([
       'no-useless-assignment': 'off',
       '@typescript-eslint/no-empty-object-type': 'off',
       '@typescript-eslint/ban-ts-comment': 'off',
-      '@typescript-eslint/no-unused-vars': [
-        'warn',
-        {
-          argsIgnorePattern: '^_|^args$',
-          varsIgnorePattern: '^_|^example$',
-          caughtErrorsIgnorePattern: '^_',
-          destructuredArrayIgnorePattern: '^_',
-          vars: 'local',
-          args: 'after-used',
-          ignoreRestSiblings: true,
-        },
-      ],
+      '@typescript-eslint/no-unused-vars': ['error', UNUSED_VARS],
     },
   },
 
   {
-    // `yarn dk vitest precommit` runs the tests that a change affects, and it
+    // The gate before a commit runs the tests that a change affects, and it
     // knows what a file imports from the import graph of the repo, which sees a
     // dynamic import only when its argument is a string. An import of a
     // computed path would be a file whose change selects no test.
@@ -381,23 +382,41 @@ export default defineConfig([
     // A later block replaces the options of a rule, so the ban on a computed
     // import is here again.
     name: 'mono/root-names',
-    files: ['dev/devkit/src/**/*.ts', '*.ts'],
+    files: [DEVKIT_SOURCE_FILES, '*.ts'],
     ignores: [repo.root.repoConfig],
     rules: {
-      'no-restricted-syntax': ['error', COMPUTED_IMPORT, ...ROOT_NAMES_AS_TEXT],
+      'no-restricted-syntax': [
+        'error',
+        COMPUTED_IMPORT,
+        ...rootNamesAsText((key) => {
+          return `read root.${key} of it, or what it has for a workspace`
+        }),
+      ],
     },
   },
 
   {
-    // The strict rules for TypeScript and Vue code. At most four parameters:
-    // more are one thing, an object with a type, or a function that does too
-    // much. The tests are relaxed, as for the other strict rules: a mock takes
-    // the parameters of what it stands in for.
+    // The work app imports no config of the repo: devkit hands it the names
+    name: 'mono/work-root-names',
+    files: [WORK_SOURCE_FILES, `${WORK_SITE}/**/*.ts`, `${WORK_SITE}/**/*.vue`],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        COMPUTED_IMPORT,
+        ...rootNamesAsText(() => {
+          return 'the work app takes it from WORK_APP_PATHS of devkit'
+        }),
+      ],
+    },
+  },
+
+  {
+    // The strict rules for TypeScript and Vue code. The tests are relaxed.
     name: 'mono/typescript',
     files: [...TS_FILES, ...VUE_FILES],
     ignores: RELAXED_FILES,
     rules: {
-      '@typescript-eslint/max-params': ['error', { max: 4 }],
+      'bemoje/no-positional-boolean': 'error',
       '@typescript-eslint/no-floating-promises': 'error',
       'max-depth': ['warn', 5],
       'max-lines': ['warn', { max: 1000, skipBlankLines: true, skipComments: true }],
@@ -406,16 +425,61 @@ export default defineConfig([
   },
 
   {
+    // How code is laid out, in the tests too
+    name: 'mono/code-shape',
+    files: [...TS_FILES, ...VUE_FILES],
+    ignores: PLAYGROUND_FILES,
+    rules: {
+      'bemoje/helper-below-caller': 'error',
+      'bemoje/no-data-interface': 'error',
+      'bemoje/readonly-table': 'error',
+    },
+  },
+
+  {
+    // What is exported has its types written out, also by what only tests use
+    name: 'mono/boundary-types',
+    files: [...TS_FILES, ...VUE_FILES],
+    ignores: [...PLAYGROUND_FILES, ...filesOf('test')],
+    rules: {
+      'bemoje/typed-default-parameter': 'error',
+      // What is typed any is another rule's matter
+      '@typescript-eslint/explicit-module-boundary-types': ['error', { allowArgumentsExplicitlyTypedAsAny: true }],
+    },
+  },
+
+  {
+    // A test is named by what it tests, and asserts
+    name: 'mono/tests',
+    files: filesOf('test'),
+    rules: {
+      'bemoje/describe-by-name': 'error',
+    },
+  },
+
+  {
+    // The typecheck asserts in a test of types
+    name: 'mono/test-assertions',
+    files: filesOf('test'),
+    ignores: [...TYPINGS_TEST_FILES, `${EVERY_WORKSPACE}/${repo.workspace.tests}/${repo.workspace.types}/**`],
+    rules: {
+      'bemoje/no-test-without-assertion': ['error', { assertions: ['expect*', 'assert*', 'waitFor'] }],
+    },
+  },
+
+  {
     // A chain of command definitions does nothing: its length measures nothing
     name: 'mono/devkit-cli',
-    files: ['dev/devkit/src/cli.ts'],
+    files: [`${repo.root.devkitWorkspace}/${repo.workspace.src}/cli.ts`],
     rules: { 'max-lines-per-function': 'off' },
   },
 
   {
     // An action is wired in one line: a block body would make it three
     name: 'mono/devkit-cli-actions',
-    files: ['dev/devkit/src/cli.ts', 'dev/devkit/src/actions.ts'],
+    files: ['cli.ts', 'actions.ts'].map((file) => {
+      return `${repo.root.devkitWorkspace}/${repo.workspace.src}/${file}`
+    }),
     rules: { 'arrow-body-style': 'off' },
   },
 
@@ -433,7 +497,7 @@ export default defineConfig([
   {
     // For the tests and the playground too.
     name: 'mono/source',
-    files: SOURCE_FILES,
+    files: [...SOURCE_FILES],
     rules: {
       'no-empty': ['error', { allowEmptyCatch: true }],
       'require-atomic-updates': 'error',
@@ -453,7 +517,7 @@ export default defineConfig([
 
   {
     name: 'mono/source-strict',
-    files: SOURCE_FILES,
+    files: [...SOURCE_FILES],
     ignores: RELAXED_FILES,
     rules: {
       'bemoje/no-bare-rethrow': 'error',
@@ -471,7 +535,7 @@ export default defineConfig([
     // stands on its own: devkit gives it what it needs of it.
     name: 'mono/repo-config',
     files: WORKSPACE_CODE_FILES,
-    ignores: ['dev/devkit/**'],
+    ignores: [`${repo.root.devkitWorkspace}/**`],
     rules: {
       'no-restricted-imports': ['error', { patterns: [REPO_CONFIG_IMPORT] }],
     },
@@ -495,7 +559,7 @@ export default defineConfig([
     // directory deep, so a path that climbs two directories and not five
     // leaves it for devkit.
     name: 'mono/repo-boundary',
-    files: ['dev/devkit/src/repo/**/*.ts'],
+    files: [`${repo.root.devkitWorkspace}/${repo.workspace.src}/repo/**/*.ts`],
     rules: {
       'no-restricted-imports': [
         'error',
@@ -513,7 +577,7 @@ export default defineConfig([
     // Devkit and the work app write and remove nothing outside the
     // directory they work for, also not through a link
     name: 'mono/dev-fs-writes',
-    files: ['dev/devkit/src/**/*.ts', 'dev/work/src/**/*.ts'],
+    files: [DEVKIT_SOURCE_FILES, WORK_SOURCE_FILES],
     rules: {
       'bemoje/no-unchecked-fs-writes': ['error', { write: ['resolveWritable'], remove: ['resolveRemovable'] }],
     },
@@ -525,7 +589,11 @@ export default defineConfig([
     // its default export, the component, needs none: the .vue files are not
     // here.
     name: 'mono/work-exports',
-    files: ['dev/work/src/**/*.ts', 'dev/work/site/src/**/*.ts', 'dev/work/tests/**/*.ts'],
+    files: [
+      WORK_SOURCE_FILES,
+      `${WORK_SITE}/${repo.workspace.src}/**/*.ts`,
+      `${repo.root.workWorkspace}/${repo.workspace.tests}/**/*.ts`,
+    ],
     ignores: RELAXED_FILES,
     rules: TSDOC_ON_VALUE_EXPORTS,
   },
@@ -536,8 +604,8 @@ export default defineConfig([
     // later block replaces the options of a rule, so the ban on a computed
     // import is here again.
     name: 'mono/lib-no-default-export',
-    files: LIB_SOURCE_FILES,
-    ignores: NOT_EXPORT_FILES,
+    files: [...LIB_SOURCE_FILES],
+    ignores: [...NOT_EXPORT_FILES],
     rules: {
       'no-restricted-syntax': [
         'error',
@@ -553,7 +621,7 @@ export default defineConfig([
     // file, and no two of them have the same name. An index and a file with a
     // semantic extname prefix are not exports.
     name: 'mono/lib-exports',
-    files: LIB_EXPORT_FILES,
+    files: [...LIB_EXPORT_FILES],
     ignores: ['**/index.ts', ...NOT_EXPORT_FILES],
     rules: {
       'bemoje/one-named-export': 'error',
@@ -605,7 +673,7 @@ export default defineConfig([
 
   {
     name: 'mono/tsdoc-tags',
-    ignores: NO_COMMENT_RULES,
+    ignores: [...NO_COMMENT_RULES],
     rules: {
       'bemoje/tsdoc-tags': [
         'warn',
@@ -626,7 +694,7 @@ export default defineConfig([
     // Where comments are ruled: no unfinished work noted, no directive but for
     // one line, and a TSDoc that says more than its name
     name: 'mono/all-comments',
-    ignores: NO_COMMENT_RULES,
+    ignores: [...NO_COMMENT_RULES],
     linterOptions: { reportUnusedDisableDirectives: 'warn' },
     rules: {
       '@eslint-community/eslint-comments/no-restricted-disable': ['warn', '@typescript-eslint/ban-ts-comment'],
@@ -649,11 +717,15 @@ export default defineConfig([
 
   {
     name: 'mono/own-comments',
-    ignores: NO_COMMENT_RULES,
+    ignores: [...NO_COMMENT_RULES],
     rules: {
       'bemoje/max-comment-line-length': 'warn',
       'bemoje/no-banner-comments': 'warn',
-      'bemoje/no-code-names-in-comments': ['warn', { allow: ALLOWED_IN_COMMENTS, ...OWN_NAMES }],
+      // An error alone among the comment rules: a rename leaves it false
+      'bemoje/no-code-names-in-comments': [
+        'error',
+        { allow: ALLOWED_IN_COMMENTS, commands: OWN_COMMANDS, ...OWN_NAMES },
+      ],
       'bemoje/tsdoc-only-on-exports': 'warn',
     },
   },
@@ -665,13 +737,49 @@ export default defineConfig([
     files: RELAXED_CODE_FILES,
     rules: {
       '@typescript-eslint/no-explicit-any': 'off',
-      '@typescript-eslint/no-unused-vars': 'off',
       'no-cond-assign': 'off',
       'no-control-regex': 'off',
       'no-var': 'off',
     },
   },
+
+  {
+    // A test declares a parameter for what it says of the function: only what
+    // else is not used is dead
+    name: 'mono/unused-in-tests',
+    files: codeIn(filesOf('testsDirectory'), TS_FILES),
+    rules: {
+      '@typescript-eslint/no-unused-vars': ['error', { ...UNUSED_VARS, args: 'none' }],
+    },
+  },
+
+  {
+    // Tried out by hand, and a test of types declares what only a type reads
+    name: 'mono/unused-free',
+    files: [...codeIn(PLAYGROUND_FILES, [...TS_FILES, ...JS_FILES]), ...TYPINGS_TEST_FILES],
+    rules: { '@typescript-eslint/no-unused-vars': 'off' },
+  },
 ])
+
+// A name of the root, written where it is to be read from the repo's config. A
+// name of letters alone is left out: it is too often another word.
+function rootNamesAsText(whereToRead: (key: string) => string): { selector: string; message: string }[] {
+  return pathsIn(repo.root)
+    .filter(({ path }) => {
+      return !/^[a-z]+$/i.test(path)
+    })
+    .flatMap(({ key, path }) => {
+      const wholeName = String.raw`/(?<![\w.@-])${RegExp.escape(path)}(?![\w-]|\.\w)/`
+      return TEXTS.map((selector) => {
+        return {
+          selector: selector.replace('%', () => {
+            return wholeName
+          }),
+          message: `${path} is a name that ${repo.root.repoConfig} holds: ${whereToRead(key)}.`,
+        }
+      })
+    })
+}
 
 // Each path in a part of the repo's config, with its key
 function pathsIn(part: object, prefix = ''): { key: string; path: string }[] {
@@ -682,7 +790,7 @@ function pathsIn(part: object, prefix = ''): { key: string; path: string }[] {
 }
 
 // The code in the globs, as ESLint takes it: globs in one array all must match
-function codeIn(globs: string[], codeGlobs: string[]): string[][] {
+function codeIn(globs: readonly string[], codeGlobs: readonly string[]): string[][] {
   return globs.flatMap((glob) => {
     return codeGlobs.map((code) => {
       return [glob, code]
@@ -696,7 +804,7 @@ function refuseFile(message: string): Linter.RulesRecord {
 }
 
 // The rules of a plugin, each an error, under the plugin's prefix
-function asErrors(plugin: string, rules: string[]): Record<string, 'error'> {
+function asErrors(plugin: string, rules: readonly string[]): Record<string, 'error'> {
   return Object.fromEntries(
     rules.map((rule) => {
       return [`${plugin}/${rule}`, 'error']

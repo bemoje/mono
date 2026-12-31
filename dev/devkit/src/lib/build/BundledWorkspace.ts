@@ -1,5 +1,5 @@
 /** A workspace whose source a bundle may hold. */
-export interface BundledWorkspace {
+export type BundledWorkspace = {
   /** Its directory, absolute. */
   dirpath: string
   /** Its package name, where others import it by that. */

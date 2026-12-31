@@ -6,7 +6,10 @@ import { formatCommandLine } from './formatCommandLine'
 import type { PackageManager } from './PackageManager'
 import { runProgram } from '@bemoje/run/runProgram'
 
-export async function executeScripts(selections: string[], packageManager: PackageManager) {
+export async function executeScripts(
+  selections: readonly string[],
+  packageManager: PackageManager
+): Promise<void> {
   const scriptArgs = process.argv.slice(2)
   const commandLines = selections.map((selection) => {
     return createCommandLine(packageManager, selection, scriptArgs)
@@ -17,7 +20,7 @@ export async function executeScripts(selections: string[], packageManager: Packa
   }
 }
 
-async function confirmAll(commandLines: CommandLine[]): Promise<boolean> {
+async function confirmAll(commandLines: readonly CommandLine[]): Promise<boolean> {
   const answer = await confirm({
     message: [
       `Run all of the below commands?`,
@@ -30,7 +33,7 @@ async function confirmAll(commandLines: CommandLine[]): Promise<boolean> {
   return answer === true
 }
 
-async function runInOrder(commandLines: CommandLine[]) {
+async function runInOrder(commandLines: readonly CommandLine[]) {
   for (const commandLine of commandLines) {
     console.log()
     console.log('>>', colors.magenta(formatCommandLine(commandLine)))

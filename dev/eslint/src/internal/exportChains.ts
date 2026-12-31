@@ -1,13 +1,16 @@
+import { TSError } from '@typescript-eslint/typescript-estree'
+import { toError } from '@bemoje/fn/toError'
 import { AST_NODE_TYPES } from '@typescript-eslint/utils'
 import type { TSESTree } from '@typescript-eslint/utils'
 import fs from 'node:fs'
+import { isSystemError } from './isSystemError'
 import { moduleExportName } from './moduleExportName'
 import { parse } from '@typescript-eslint/typescript-estree'
 import path from 'node:path'
 import ts from 'typescript'
 
 // A file on the way of an exported name, and the name it exports it by.
-interface ExportLink {
+type ExportLink = {
   file: string
   name: string
 }
@@ -44,7 +47,7 @@ export function exportChains(
     const own = (name: string) => {
       return table.set(name, [{ file, name }])
     }
-    const reexported = (name: string, chain: ExportLink[]) => {
+    const reexported = (name: string, chain: readonly ExportLink[]) => {
       return table.set(name, [{ file, name }, ...chain])
     }
     const stars: string[] = []
@@ -101,7 +104,11 @@ export function exportChains(
 function statementsOf(file: string, read: (file: string) => string): TSESTree.ProgramStatement[] {
   try {
     return parse(read(file), { filePath: file }).body
-  } catch {
+  } catch (error) {
+    // Not parsed, or not read
+    if (!(error instanceof TSError) && !isSystemError(error)) {
+      throw toError(error)
+    }
     return []
   }
 }
@@ -121,7 +128,7 @@ function declaredNames(declaration: TSESTree.NamedExportDeclarations): string[] 
 // How TypeScript resolves a module path for a bundler, JavaScript files
 // included: a JavaScript extension finds the TypeScript file where that is
 // there
-const COMPILER_OPTIONS: ts.CompilerOptions = {
+const COMPILER_OPTIONS: Readonly<ts.CompilerOptions> = {
   module: ts.ModuleKind.ESNext,
   moduleResolution: ts.ModuleResolutionKind.Bundler,
   allowJs: true,

@@ -86,7 +86,7 @@ export function workStage(evidence: StageEvidence): WorkStage {
   const isAnyDone = done.some((at) => {
     return at !== undefined
   })
-  if (!isAnyDone && isPlanOwed(definition, evidence.hasPlan)) {
+  if (!isAnyDone && isPlanOwed(definition, { hasPlan: evidence.hasPlan })) {
     return { kind: 'plan' }
   }
   const subtask = definition.subtasks.find((_, i) => {
@@ -109,7 +109,7 @@ function isRunByLanding(subtask: DefinedSubtask, definition: WorkDefinition): bo
   })
 }
 
-function isPlanOwed(definition: WorkDefinition, hasPlan: boolean): boolean {
+function isPlanOwed(definition: WorkDefinition, { hasPlan }: { hasPlan: boolean }): boolean {
   const builds = definition.subtasks.filter((subtask) => {
     return subtask.kind === 'build'
   })

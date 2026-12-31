@@ -1,3 +1,6 @@
+import { isDeadPathError } from '@bemoje/fs/isDeadPathError'
+import { isUnreadableError } from '@bemoje/fs/isUnreadableError'
+import { toError } from '@bemoje/fn/toError'
 import fs from 'fs-extra'
 
 // What was found of each root
@@ -25,7 +28,11 @@ function ask(root: string): boolean {
   }
   try {
     return fs.statSync(other).ino === fs.statSync(root).ino
-  } catch {
+  } catch (error) {
+    const failure = toError(error)
+    if (!isDeadPathError(failure) && !isUnreadableError(failure)) {
+      throw failure
+    }
     return false
   }
 }

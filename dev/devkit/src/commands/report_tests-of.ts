@@ -5,8 +5,8 @@ import { printReport } from '../lib/report/printReport'
 import upath from 'upath'
 
 /**
- * `dk report tests-of <files...>`: prints the tests that run for a change to the files, one a line, as `vitest
- * precommit` chooses them. With `--json`, the paths.
+ * Prints the tests that run for a change to the files given, one a line, as the gate before a commit chooses them. With
+ * `--json`, the paths.
  */
 export async function reportTestsOfAction({
   args,

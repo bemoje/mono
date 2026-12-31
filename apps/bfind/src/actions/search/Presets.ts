@@ -31,10 +31,10 @@ export type TypedPresets = { presets: string[]; others: string[] }
 export class Presets {
   private readonly textByName: Readonly<Record<string, string>>
   // Those that the prompt reads: a preset may have no other
-  private readonly options: Option[]
+  private readonly options: readonly Option[]
   private readonly defaultText: string
 
-  constructor(textByName: Readonly<Record<string, string>>, options: Option[], defaultText = '') {
+  constructor(textByName: Readonly<Record<string, string>>, options: readonly Option[], defaultText: string = '') {
     this.textByName = textByName
     this.options = options
     this.defaultText = defaultText
@@ -119,7 +119,7 @@ export class Presets {
 
   // First those written as an option that there is none of, which would else be
   // taken for a value of the option before them
-  private strayWords(words: string[]): string[] {
+  private strayWords(words: readonly string[]): string[] {
     const unknownOptions = words.filter((word) => {
       return OPTION_LIKE.test(word) && !readOptionWord(this.options, word)
     })

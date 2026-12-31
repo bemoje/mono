@@ -1,12 +1,5 @@
 import type { Law } from './lawBook'
 
-function citedLawNumbers(text: string): number[] {
-  const numbers = [...text.matchAll(/\bLAW-(\d+)\b/g)].map((match) => {
-    return Number(match[1])
-  })
-  return [...new Set(numbers)]
-}
-
 // A sentence that speaks about a law's number rather than leaning on it: it
 // says that no such law exists, as an example of a stale citation would. Kept
 // simple, by such words in the same sentence.
@@ -66,4 +59,11 @@ export function citationProblems(
       return []
     })
   })
+}
+
+function citedLawNumbers(text: string): number[] {
+  const numbers = [...text.matchAll(/\bLAW-(\d+)\b/g)].map((match) => {
+    return Number(match[1])
+  })
+  return [...new Set(numbers)]
 }

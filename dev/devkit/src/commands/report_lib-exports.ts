@@ -7,10 +7,7 @@ import { printReport } from '../lib/report/printReport'
 
 type ByLib<Entry> = Record<string, Entry[]>
 
-/**
- * `dk report lib-exports`: prints the exports of every lib, each with its kind, or with `--docs` with its TSDoc summary,
- * or `(no summary)`.
- */
+/** Prints the exports of every lib, each with its kind, or with `--docs` with its TSDoc summary, or `(no summary)`. */
 export async function reportLibExportsAction({
   opts,
   logger,

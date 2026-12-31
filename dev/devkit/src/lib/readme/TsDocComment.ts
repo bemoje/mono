@@ -1,5 +1,5 @@
 /** A TSDoc block comment found in a file. */
-export interface TsDocComment {
+export type TsDocComment = {
   /** The line it starts on, counted from 0. */
   start: number
   /** The line it ends on. It is the start line for a comment of one line. */

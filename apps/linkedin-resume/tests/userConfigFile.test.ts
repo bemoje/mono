@@ -2,9 +2,7 @@ import { afterAll } from 'vitest'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import fs from 'fs-extra'
-import { homedir } from 'node:os'
 import { it } from 'vitest'
-import upath from 'upath'
 import { userConfigFile } from '../src/userConfigFile'
 import { vi } from 'vitest'
 
@@ -12,6 +10,15 @@ const APP_PATH = await vi.hoisted(async () => {
   const { mkdtempSync } = await import('node:fs')
   const { tmpdir } = await import('node:os')
   return mkdtempSync(`${tmpdir()}/linkedin-resume-`)
+})
+
+vi.mock('node:os', async (importOriginal) => {
+  return {
+    ...(await importOriginal<object>()),
+    homedir: () => {
+      return '/home/me'
+    },
+  }
 })
 
 vi.mock('../src/constants', () => {
@@ -24,6 +31,6 @@ afterAll(async () => {
 
 describe('userConfigFile', () => {
   it('should save the resume in the home directory by default', () => {
-    expect(userConfigFile.load().outpath).toBe(upath.join(homedir(), 'resume.pdf'))
+    expect(userConfigFile.load().outpath).toBe('/home/me/resume.pdf')
   })
 })

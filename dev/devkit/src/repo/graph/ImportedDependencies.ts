@@ -1,7 +1,7 @@
 /**
  * What a set of files depends on.
  */
-export interface ImportedDependencies {
+export type ImportedDependencies = {
   /** Packages in node_modules, mapped to a caret range of the installed version. */
   external: Record<string, string>
   /** Of the external ones, the packages that the files import only for their types (`import type`). */

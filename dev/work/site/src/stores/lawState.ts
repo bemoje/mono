@@ -37,18 +37,18 @@ export const activeChip = computed(() => {
   return (filters.laws?.chip ?? '') as LawChip
 })
 
-// The chip of no id shows every row that is not repealed; the other one the
-// repealed.
-function isShownBy(chipId: LawChip, row: LawRow): boolean {
-  return (chipId === 'repealed') === (row.group === 'repealed')
-}
-
 /** The rows the chip leaves. */
 export const shownRows = computed(() => {
   return allRows.value.filter((row) => {
     return isShownBy(activeChip.value, row)
   })
 })
+
+// The chip of no id shows every row that is not repealed; the other one the
+// repealed.
+function isShownBy(chipId: LawChip, row: LawRow): boolean {
+  return (chipId === 'repealed') === (row.group === 'repealed')
+}
 
 /** How many rows each chip shows: of the whole book. */
 export const chipCounts = computed(() => {

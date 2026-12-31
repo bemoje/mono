@@ -107,19 +107,7 @@ function loadConfig(): Config {}
 
 A function that changes what it is given, writes a file or sets the exit code says so: `saveSchema`, `addFilesOfPATH`, `markEndOfOptions`.
 
-## Functions (F1-F4, G30, G34)
-
-### F1: At most three arguments
-
-More than three, and the function does too much or its arguments are one thing: an object with a type.
-
-```ts
-// Bad
-function validate(args, values, argDefs, optionDefs, rawNames, invalid) {}
-
-// Good: what was read is one thing
-function findCommandLineErrors(cmd: ICommand, line: CommandLine) {}
-```
+## Functions (F2-F4, G30, G34)
 
 ### F2: What was passed is not changed
 
@@ -158,7 +146,7 @@ printStatsAsJson(stats)
 printStats(stats, { json: true })
 ```
 
-An options object with named booleans is fine. A lone positional boolean is not.
+An options object with named booleans is fine. A lone positional boolean is not: ESLint fails on one beside other parameters (`bemoje/no-positional-boolean`).
 
 ### F4: No dead functions
 
@@ -209,7 +197,7 @@ Nothing, one, the last, too many, not there. Do not trust that it works: write t
 
 ### G4: No safety overridden
 
-A cast, a `!` or `as never` turns a check off. Each has a comment that says why it holds, or it is not there. A skipped test says why in its name (T4). A disabled lint rule turns a check off too, for one line and by its name (`eslint-disable-next-line <rule>`): it needs a reason only where the message of the rule asks for one.
+A cast, a `!` or `as never` turns a check off. Where the reason it holds is not plain from the line, a comment says why; tests are free of this. A skipped test says why in its name (T4). A disabled lint rule turns a check off too, for one line and by its name (`eslint-disable-next-line <rule>`): it needs a reason only where the message of the rule asks for one.
 
 ```ts
 // there is one: the index is of a word that names it
@@ -236,11 +224,11 @@ Export what the users need and no more. `protected` and an export are promises: 
 
 ### G9: No dead code
 
-A branch that cannot run, a variable that is not read, an import that is not used: deleted.
+A branch that cannot run, a variable that is not read, an import that is not used: deleted. ESLint fails on an unused variable or import, in tests too.
 
 ### G10: Declared where it is used, a helper below its caller
 
-A variable not at the top of the function, lines before its first use. A helper of a file below the function that first calls it, so the file reads from the top down: the export first, then its steps in the order they are called.
+A variable not at the top of the function, lines before its first use. A helper of a file below the function that first calls it, so the file reads from the top down: the export first, then its steps in the order they are called. ESLint fails on a helper above its caller, and moves it (`bemoje/helper-below-caller`).
 
 ### G11: Consistent
 
@@ -409,7 +397,7 @@ function run(action: SearchAction) {}
 
 ### TS3: No `any` at a boundary
 
-The type, or `unknown` and narrowing. What is exported has its types written out.
+The type, or `unknown` and narrowing. What is exported has its types written out: ESLint fails on a function or parameter with none (`@typescript-eslint/explicit-module-boundary-types`, `bemoje/typed-default-parameter`).
 
 ```ts
 // Bad
@@ -421,7 +409,7 @@ function show(value: unknown): string {}
 
 ### TS4: What is not changed is `readonly`
 
-A parameter the function only reads is `readonly`: then the compiler keeps F2. A constant table is `as const`.
+A parameter the function only reads is `readonly`: then the compiler keeps F2. A constant table is `as const`, or of a `readonly` type: ESLint fails on one that may be changed (`bemoje/readonly-table`).
 
 ```ts
 // Bad
@@ -470,7 +458,7 @@ No line of dashes or slashes to mark a part of a file. A file whose parts need m
 ### Where the repo decides (comments)
 
 - Where a comment may be and what a TSDoc holds: [README, TSDoc](../../../README.md#tsdoc).
-- No name of code also where the lint cannot see it: a plain word, a command, a package of this repo.
+- No name of code also where the lint cannot see it: a plain word.
 - Every value export of a lib has a TSDoc summary: ESLint fails without it (`jsdoc/require-jsdoc`, `jsdoc/require-description`).
 - A quarter of what you first would write (CLAUDE.md).
 
@@ -533,7 +521,7 @@ Code that is hard to reach from a test most often does too much (G30): change th
 
 A slow test is not run. No real network, no real editor, no prompt: a mock at the boundary, and files in a temp directory, but none in `dev/devkit` ([README, Test scope](../../../README.md#test-scope)).
 
-A test passes or fails the same alone, in any order, on Windows and Linux: it makes what it needs and leaves nothing for the next one, with no real clock, home directory or cwd. It passes or fails by an assertion, never by output someone has to read.
+A test passes or fails the same alone, in any order, on Windows and Linux: it makes what it needs and leaves nothing for the next one, with no real clock, home directory or cwd. It passes or fails by an assertion, never by output someone has to read: ESLint fails on a test that has none (`bemoje/no-test-without-assertion`).
 
 ### Where the repo decides (tests)
 

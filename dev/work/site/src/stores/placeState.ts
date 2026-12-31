@@ -32,19 +32,6 @@ export type OverlayName = 'keys' | 'search'
 // question or a paper.
 type Address = { readonly place: Place; readonly name: string; readonly row: string }
 
-function decodedOrEmpty(text: string): string {
-  try {
-    const decoded = decodeURIComponent(text)
-    const isPart = decoded.length <= ADDRESS_NAME_MAX_LENGTH && !CONTROL_CHARACTERS.test(decoded)
-    return isPart ? decoded : ''
-  } catch (error) {
-    if (!(error instanceof URIError)) {
-      throw toError(error)
-    }
-    return ''
-  }
-}
-
 // The place, name and row an address says, an old one's too; the front page
 // when it says none.
 function parseAddress(hash: string): Address {
@@ -58,14 +45,17 @@ function parseAddress(hash: string): Address {
   return { place: 'front', name: QUESTION_NAME.test(first) ? first : '', row: '' }
 }
 
-function hashOfAddress({ place: where, name, row }: Address): string {
-  if (where === 'front') {
-    return `#/${name}`
+function decodedOrEmpty(text: string): string {
+  try {
+    const decoded = decodeURIComponent(text)
+    const isPart = decoded.length <= ADDRESS_NAME_MAX_LENGTH && !CONTROL_CHARACTERS.test(decoded)
+    return isPart ? decoded : ''
+  } catch (error) {
+    if (!(error instanceof URIError)) {
+      throw toError(error)
+    }
+    return ''
   }
-  if (where === 'work') {
-    return `#/${name}${row ? `/${encodeURIComponent(row)}` : ''}`
-  }
-  return `#/${where}${name ? `/${encodeURIComponent(name)}` : ''}`
 }
 
 const address = shallowRef<Address>(parseAddress(location.hash))
@@ -146,8 +136,18 @@ export function closeOverlay(): void {
 }
 
 /** The address of a place, of a thing of it, and of a row of a work's page. */
-export function hrefOf(where: Place, name = '', row = ''): string {
+export function hrefOf(where: Place, name: string = '', row: string = ''): string {
   return hashOfAddress({ place: where, name, row })
+}
+
+function hashOfAddress({ place: where, name, row }: Address): string {
+  if (where === 'front') {
+    return `#/${name}`
+  }
+  if (where === 'work') {
+    return `#/${name}${row ? `/${encodeURIComponent(row)}` : ''}`
+  }
+  return `#/${where}${name ? `/${encodeURIComponent(name)}` : ''}`
 }
 
 /**
@@ -159,7 +159,7 @@ export function isAddressInView(hash: string): boolean {
 }
 
 /** Goes to a place, as a new entry of the history: back comes here again. The place is this one at once. */
-export function goTo(where: Place, name = '', row = ''): void {
+export function goTo(where: Place, name: string = '', row: string = ''): void {
   address.value = { place: where, name, row }
   location.hash = hashOfAddress(address.value)
   visit.value++

@@ -32,7 +32,7 @@ export function saveAgentText(
   mainCheckout: string,
   saved: { readonly agent: string; readonly kind: AgentTextKind; readonly text: string },
   /** Milliseconds since 1970. */
-  now = Date.now()
+  now: number = Date.now()
 ): void {
   const insertSql =
     saved.kind === 'brief'

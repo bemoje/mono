@@ -19,7 +19,7 @@ const base = upath.resolve('/Base')
 const root = `${base}/root`
 
 /** The files on disk: a directory lists the names below it, in their case; one that is not there throws. */
-const DISK = [`${root}/Src/Foo.ts`, `${base}/Outside/Bar.ts`]
+const DISK = [`${root}/Src/Foo.ts`, `${base}/Outside/Bar.ts`] as const
 
 function listDisk(directory: string): string[] {
   const prefix = directory.endsWith('/') ? directory : `${directory}/`

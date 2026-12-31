@@ -22,15 +22,17 @@ type CtrlC = NonNullable<RunProgramOptions['ctrlC']>
 export function decideWhoGetsCtrlC(
   asked: CtrlC | undefined,
   options: Options | SyncOptions,
-  isSync: boolean
+  { isSync }: { isSync: boolean }
 ): CtrlC {
   const inherited = findWhichStreamsAreInherited(options)
-  const place = placeOfChild(options, isSync)
+  const place = placeOfChild(options, { isSync })
   if (asked === undefined) {
     return decideByDefault(place, inherited)
   }
   const reason =
-    asked === 'parent' ? whyChildCannotBeLeftOut(place, inherited.input, isSync) : whyChildCannotGetIt(place)
+    asked === 'parent'
+      ? whyChildCannotBeLeftOut(place, { readsTerminal: inherited.input, isSync })
+      : whyChildCannotGetIt(place)
   if (reason) {
     throw new Error(`ctrlC: '${asked}' cannot be kept: ${reason}.`)
   }
@@ -47,7 +49,10 @@ function decideByDefault(place: Place, inherited: { input: boolean; output: bool
   return inherited.output || place === 'together' ? 'both' : 'parent'
 }
 
-function whyChildCannotBeLeftOut(place: Place, readsTerminal: boolean, isSync: boolean): string | undefined {
+function whyChildCannotBeLeftOut(
+  place: Place,
+  { readsTerminal, isSync }: { readsTerminal: boolean; isSync: boolean }
+): string | undefined {
   if (place === 'together') {
     return isSync
       ? `${WHY_TOGETHER.sync}${platform.isWindows() ? ', on Windows in its console' : ''}`
@@ -67,18 +72,18 @@ const WHY_TOGETHER = {
   windows: 'on Windows a child that inherits a stream of this process or is not hidden is in its console',
   sync: 'a synchronous run starts the child in the process group of this process',
   killDescendants: 'killDescendants: false keeps the child in the process group of this process',
-}
+} as const
 
 const WHY_APART = {
   windows: 'on Windows a detached child is not in the console of this process',
   elsewhere: 'the child is in a process group of its own (detached, or killDescendants: true)',
-}
+} as const
 
 // Of a child and Ctrl+C of the terminal: apart from it, together with this
 // process, or free to be either
 type Place = 'apart' | 'together' | 'free'
 
-function placeOfChild(options: Options | SyncOptions, isSync: boolean): Place {
+function placeOfChild(options: Options | SyncOptions, { isSync }: { isSync: boolean }): Place {
   if (platform.isWindows()) {
     return doesChildShareConsoleOnWindows(options) ? 'together' : 'apart'
   }

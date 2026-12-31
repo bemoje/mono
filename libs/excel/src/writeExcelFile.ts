@@ -30,7 +30,7 @@ export async function writeExcelFile(
    * The rows of each worksheet by its name, written in the order of `Object.keys`: names that are whole numbers,
    * as `2024`, come first.
    */
-  sheets: Record<string, (ExcelCell | undefined)[][]>
+  sheets: Readonly<Record<string, (ExcelCell | undefined)[][]>>
 ): Promise<void> {
   const worksheets = toWorksheets(sheets)
   const { default: writeXlsxFile } = await import('write-excel-file/node')
@@ -40,7 +40,7 @@ export async function writeExcelFile(
   await replaceFile(filepath, content)
 }
 
-function toWorksheets(sheets: Record<string, (ExcelCell | undefined)[][]>) {
+function toWorksheets(sheets: Readonly<Record<string, (ExcelCell | undefined)[][]>>) {
   const entries = Object.entries(sheets)
   // write-excel-file would write an empty Sheet1
   if (!entries.length) {
@@ -66,13 +66,13 @@ function toWorksheets(sheets: Record<string, (ExcelCell | undefined)[][]>) {
 }
 
 // write-excel-file fails on a hole in a sparse array of rows
-function fillHoles(rows: ExcelCell[][]): ExcelCell[][] {
+function fillHoles(rows: readonly ExcelCell[][]): ExcelCell[][] {
   return Array.from(rows, (row) => {
     return row ?? []
   })
 }
 
-function toColumns(rows: ExcelCell[][]) {
+function toColumns(rows: readonly ExcelCell[][]) {
   const columns: { width?: number }[] = []
   for (const row of rows) {
     row.forEach((cell, columnIndex) => {
@@ -95,7 +95,7 @@ function assertSheetName(name: string): void {
   }
 }
 
-function assertRowsFit(name: string, rows: ExcelCell[][]): void {
+function assertRowsFit(name: string, rows: readonly ExcelCell[][]): void {
   if (rows.length > MAX_ROWS) {
     throw new RangeError(`Worksheet "${name}" has more than ${MAX_ROWS} rows`)
   }

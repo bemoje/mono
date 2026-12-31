@@ -1,4 +1,4 @@
-export interface CliOptions {
+export type CliOptions = {
   debug?: boolean
   render?: boolean
   headless?: boolean

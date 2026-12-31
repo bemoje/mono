@@ -27,7 +27,7 @@ export type GateLogHow = {
   readonly now: () => number
 }
 
-const REAL_HOW: GateLogHow = {
+const REAL_HOW: Readonly<GateLogHow> = {
   write: (text) => {
     process.stdout.write(text)
   },

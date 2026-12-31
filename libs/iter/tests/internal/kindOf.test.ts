@@ -6,7 +6,7 @@ import { expectTypeOf } from 'vitest'
 import { it } from 'vitest'
 import { kindOf } from '../../src/internal/kindOf'
 
-const KEYED = [KINDS.map, KINDS.object]
+const KEYED = [KINDS.map, KINDS.object] as const
 
 function* generate() {
   yield 1

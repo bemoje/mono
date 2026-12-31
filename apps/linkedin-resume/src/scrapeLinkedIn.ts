@@ -37,7 +37,7 @@ const SCRAPERS = {
   projects: scrapeProjects,
   experience: scrapeExperience,
   education: scrapeEducation,
-}
+} as const
 
 // Runs each to its end, so that one that fails does not close the browser on
 // the others

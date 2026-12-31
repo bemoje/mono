@@ -8,7 +8,7 @@ import upath from 'upath'
  * Opens a directory in Windows Explorer, or the directory of a file. Works on Windows only. Resolves once Explorer
  * has taken it; Explorer runs on its own.
  */
-export async function winExplorerOpenDirectory(fspath: string) {
+export async function winExplorerOpenDirectory(fspath: string): Promise<void> {
   if (!isWindows()) {
     throw new Error('Not Windows OS')
   }

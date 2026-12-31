@@ -118,10 +118,10 @@ export class Help implements IHelp {
     return this.styleAncestorPath(segments, C.green.dim)
   }
 
-  styleAncestorPath(segments: string[], style: (str: string) => string): string {
+  styleAncestorPath(segments: readonly string[], style: (str: string) => string): string {
     // there is one: a path has the command itself
-    const last = segments.pop()!
-    return segments.length ? `${style(segments.join(' '))} ${last}` : last
+    const last = segments.at(-1)!
+    return segments.length > 1 ? `${style(segments.slice(0, -1).join(' '))} ${last}` : last
   }
 
   compareOptions(a: Option, b: Option): number {
@@ -263,13 +263,13 @@ export class Help implements IHelp {
     return describe({ description, choices, defaultValue, defaultValueDescription })
   }
 
-  formatItemList(heading: string, items: string[]): string[] {
+  formatItemList(heading: string, items: readonly string[]): string[] {
     return items.length === 0 ? [] : [this.styleTitle(heading), ...items, '']
   }
 
   groupItems<T extends ICommand | Option>(
-    unsortedItems: T[],
-    visibleItems: T[],
+    unsortedItems: readonly T[],
+    visibleItems: readonly T[],
     getGroup: (item: T) => string
   ): Map<string, T[]> {
     // The groups come in the order of the unsorted items, and the items of each

@@ -1,7 +1,7 @@
 import type { Choice } from '@inquirer/core/list'
 
 /** The question, the choices and the limits of a prompt that checks any number of choices. */
-export interface SearchCheckboxConfig<Value> {
+export type SearchCheckboxConfig<Value> = {
   /** the question */
   message: string
   /** values, whose names are themselves as strings, or choices; one marked as checked is checked from the start */

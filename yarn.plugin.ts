@@ -7,12 +7,13 @@ import repo from './repo.config.ts'
 // nothing itself.
 
 // What an install writes, or empties first
-const WRITTEN_IN_ROOT = [repo.root.nodeModules, repo.root.yarnDirectory, repo.root.lockfile]
-const WRITTEN_IN_WORKSPACE = [repo.root.nodeModules, repo.workspace.packageJson]
+const WRITTEN_IN_ROOT = [repo.root.nodeModules, repo.root.yarnDirectory, repo.root.lockfile] as const
+const WRITTEN_IN_WORKSPACE = [repo.root.nodeModules, repo.workspace.packageJson] as const
 
 type Project = { cwd: string; workspaces: readonly { cwd: string }[] }
 type Report = { reportError: (code: number, message: string) => void }
 type YarnFslib = { npath: { fromPortablePath: (portablePath: string) => string } }
+type Plugin = { hooks: { validateProject: (project: Project, report: Report) => void } }
 
 export const name = 'link-guard'
 
@@ -20,7 +21,7 @@ export const name = 'link-guard'
  * The plugin of yarn that fails an install before it writes anything when it would write or empty what a link leads to,
  * as yarn does with a `node_modules` that is a link. It holds for every command that installs, however it is started.
  */
-export function factory(requireOfYarn: (name: string) => unknown) {
+export function factory(requireOfYarn: (name: string) => unknown): Plugin {
   const { npath } = requireOfYarn('@yarnpkg/fslib') as YarnFslib
   return {
     hooks: {

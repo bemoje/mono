@@ -20,7 +20,7 @@ export type TypedOption = {
  * The words split at each that is one of the options, as a word of its own (`-f`), with a value (`--text=one`), or one
  * that turns a flag off (`--no-absolute`, `-I`). The first has the words before any option.
  */
-export function splitAtOptions(options: Option[], words: string[]): TypedOption[] {
+export function splitAtOptions(options: readonly Option[], words: readonly string[]): TypedOption[] {
   let last: TypedOption = { word: '', following: [] }
   const typed = [last]
   for (const word of words) {
@@ -36,7 +36,7 @@ export function splitAtOptions(options: Option[], words: string[]): TypedOption[
 }
 
 /** The option that a word types, without what follows it. Nothing for a word that types none. */
-export function readOptionWord(options: Option[], word: string): TypedOption | undefined {
+export function readOptionWord(options: readonly Option[], word: string): TypedOption | undefined {
   const typed = options.find((option) => {
     return isTyped(option, word)
   })
@@ -59,7 +59,7 @@ export function isNegated({ option, word }: TypedOption): boolean {
  * The words that are no option nor the value of one, as the command line reads them: those before any option, after
  * a flag, and after the value of an option that takes one. All after an option that takes values are its values.
  */
-export function positionalsOf(options: Option[], words: string[]): string[] {
+export function positionalsOf(options: readonly Option[], words: readonly string[]): string[] {
   return splitAtOptions(options, words).flatMap((typed) => {
     return splitValues(typed).others
   })

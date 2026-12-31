@@ -15,34 +15,6 @@ const NARROW_MEDIA_QUERY = '(max-width: 899.98px)'
  */
 export const isPaneOpen = ref(false)
 
-function isNarrow(): boolean {
-  return window.matchMedia(NARROW_MEDIA_QUERY).matches
-}
-
-// Whether the history entry in view is the pane's, as it says; none when it
-// says nothing, as one made by following a link.
-function paneStateOfHistoryEntry(): boolean | undefined {
-  const state: unknown = history.state
-  const isMarked = typeof state === 'object' && state !== null && 'narrowPane' in state
-  return isMarked && typeof state.narrowPane === 'boolean' ? state.narrowPane : undefined
-}
-
-// Shows the pane as the history entry says, else as the address does.
-function showPaneAsHistorySays(): void {
-  isPaneOpen.value = paneStateOfHistoryEntry() ?? Boolean(addressName.value)
-}
-
-// Back from a pane's entry: in a wide window, to the same thing, nothing would
-// change, so it goes back once more.
-function onPopState(): void {
-  const isUnseen =
-    isPaneOpen.value && !isNarrow() && paneStateOfHistoryEntry() === false && isAddressInView(location.hash)
-  showPaneAsHistorySays()
-  if (isUnseen) {
-    history.back()
-  }
-}
-
 /**
  * Shows the pane of the selected thing as a screen of its own: a row chosen by touch or Enter, a form. This is a
  * step in the history, so the phone's back button, and the Back of the pane, go back to the list with the thing
@@ -59,6 +31,10 @@ export function openPane(): void {
   isPaneOpen.value = true
 }
 
+function isNarrow(): boolean {
+  return window.matchMedia(NARROW_MEDIA_QUERY).matches
+}
+
 /** Back to the list; the thing stays selected, in the list and in the address. */
 export function closePane(): void {
   if (paneStateOfHistoryEntry()) {
@@ -66,6 +42,14 @@ export function closePane(): void {
   } else {
     isPaneOpen.value = false
   }
+}
+
+// Whether the history entry in view is the pane's, as it says; none when it
+// says nothing, as one made by following a link.
+function paneStateOfHistoryEntry(): boolean | undefined {
+  const state: unknown = history.state
+  const isMarked = typeof state === 'object' && state !== null && 'narrowPane' in state
+  return isMarked && typeof state.narrowPane === 'boolean' ? state.narrowPane : undefined
 }
 
 watch(openFormName, (form) => {
@@ -85,5 +69,21 @@ export function followNarrowHistory(): () => void {
   return () => {
     window.removeEventListener('popstate', onPopState)
     window.removeEventListener('hashchange', showPaneAsHistorySays)
+  }
+}
+
+// Shows the pane as the history entry says, else as the address does.
+function showPaneAsHistorySays(): void {
+  isPaneOpen.value = paneStateOfHistoryEntry() ?? Boolean(addressName.value)
+}
+
+// Back from a pane's entry: in a wide window, to the same thing, nothing would
+// change, so it goes back once more.
+function onPopState(): void {
+  const isUnseen =
+    isPaneOpen.value && !isNarrow() && paneStateOfHistoryEntry() === false && isAddressInView(location.hash)
+  showPaneAsHistorySays()
+  if (isUnseen) {
+    history.back()
   }
 }

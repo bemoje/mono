@@ -8,7 +8,7 @@ import { vi } from 'vitest'
 
 vi.mock('../../../src/lib/build/findStrayImports')
 
-const WORKSPACES = [{ name: 'a', dirpath: '/repo/apps/a' }]
+const WORKSPACES = [{ name: 'a', dirpath: '/repo/apps/a' }] as const
 
 describe(createBundleGuardPlugin.name, () => {
   const initialOptions: BuildOptions = { absWorkingDir: '/repo' }

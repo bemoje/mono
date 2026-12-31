@@ -10,7 +10,7 @@ const WAIT_FLAG = '-w'
  * Opens each file in the text editor that `bfind config edit` uses, without waiting for it to be closed: VS Code at
  * the `line:column` of the file, when it has one.
  */
-export function openInEditor(fspaths: string[], places: ReadonlyMap<string, string> = new Map()): void {
+export function openInEditor(fspaths: readonly string[], places: ReadonlyMap<string, string> = new Map()): void {
   const [program, ...args] = defaultOpenInEditorCommand()
     .split(' ')
     .filter((word) => {
@@ -24,8 +24,8 @@ export function openInEditor(fspaths: string[], places: ReadonlyMap<string, stri
 }
 
 // Only VS Code takes a place, after its flag to go to one. It reads each part
-// between colons that is a number as the line or the column, so a path with such
-// a part gets no place: another file would be opened
+// between colons that is a number as the line or the column, so a path with
+// such a part gets no place: another file would be opened
 function fileWordsOf(program: string, fspath: string, place: string | undefined): string[] {
   // Absolute: it reads as no option, and names the same file for an editor that
   // is started elsewhere, as by cmd.exe in a UNC cwd

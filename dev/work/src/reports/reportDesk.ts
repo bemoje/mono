@@ -40,10 +40,6 @@ const STORED_REPORTS = REPORTS.filter(({ kind }) => {
   return kind !== 'asked'
 })
 
-const refuseToMake: RunDevkit = () => {
-  return Promise.reject(new Error('this server makes no reports'))
-}
-
 /** The reports of `checkout`, the one whose devkit makes them; told to make none, it only reads. */
 export function reportDeskOf(
   checkout: string,
@@ -88,7 +84,7 @@ export function reportDeskOf(
     return !stored || isStaleAsLooked(definition, stored, looker.last())
   }
 
-  function makeDue(definitions: readonly ReportDefinition[], isNext: boolean): void {
+  function makeDue(definitions: readonly ReportDefinition[], { isNext }: { isNext: boolean }): void {
     const names = definitions.filter(isDue).map(({ name }) => {
       return name
     })
@@ -138,10 +134,10 @@ export function reportDeskOf(
       // The shown one first, as a making of its own: it is there in a few
       // seconds, the others take longer
       if (shownReport) {
-        makeDue([shownReport], true)
+        makeDue([shownReport], { isNext: true })
       }
       if (areAllWanted) {
-        makeDue(STORED_REPORTS, false)
+        makeDue(STORED_REPORTS, { isNext: false })
       }
     },
     make: (names) => {
@@ -165,6 +161,10 @@ export function reportDeskOf(
       return [maker.revision(), ...files].join(' ')
     },
   }
+}
+
+function refuseToMake(): ReturnType<RunDevkit> {
+  return Promise.reject(new Error('this server makes no reports'))
 }
 
 function isStaleAsLooked(definition: ReportDefinition, stored: StoredReport, looked: Looked | undefined): boolean {

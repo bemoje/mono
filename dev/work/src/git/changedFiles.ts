@@ -27,11 +27,6 @@ export function readingArgs(args: readonly string[]): string[] {
   return [...READING_ARGS, ...args]
 }
 
-// The parts of what git wrote with `-z`, the empty ones left out
-function splitNul(text: string): string[] {
-  return text.split('\0').filter(Boolean)
-}
-
 /** The files in what `git diff --raw --numstat -z --no-renames` printed, or `git log` of one commit with those. */
 export function diffedFilesOf(output: string): DiffedFile[] {
   const letters = new Map<string, string>()
@@ -55,6 +50,11 @@ export function diffedFilesOf(output: string): DiffedFile[] {
   return [...letters].map(([path, letter]) => {
     return { path, letter, plus: 0, minus: 0, ...lines.get(path) }
   })
+}
+
+// The parts of what git wrote with `-z`, the empty ones left out
+function splitNul(text: string): string[] {
+  return text.split('\0').filter(Boolean)
 }
 
 /** The command of `git status` that lists what is not committed, of the paths of `files` when given. */

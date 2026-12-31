@@ -1,3 +1,4 @@
+import type { OmitValues } from '@bemoje/types/OmitValues'
 import { omitValues } from './omitValues'
 
 /**
@@ -6,6 +7,6 @@ import { omitValues } from './omitValues'
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function omitUndefined<T extends Record<string, any>>(
   obj: T & { [Symbol.iterator]?: never; [Symbol.toStringTag]?: never }
-) {
+): OmitValues<T, undefined> {
   return omitValues<T, undefined>(obj, [undefined])
 }

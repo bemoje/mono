@@ -82,25 +82,6 @@ function digitKeys<const Action extends string>(
   })
 }
 
-function drawnChords(rows: readonly KeyRow[]): Set<string> {
-  const drawn = rows.filter((row) => {
-    return SHEET_COLUMNS.flat().some((group) => {
-      return group.scope === row.scope
-    })
-  })
-  return new Set(
-    drawn.flatMap((row) => {
-      return row.keys.map((key) => {
-        return normalizedChord(key.chord)
-      })
-    })
-  )
-}
-
-function refuseKeyTable(why: string): never {
-  throw new Error(`The table of keys: ${why}`)
-}
-
 // The table, refused at load (and by the compiler for a sending key) when: a
 // key that is not Ctrl Enter sends, an action that Ctrl Enter sends is reached
 // by another key, one scope binds a key twice, or a key of a scope the sheet
@@ -140,6 +121,25 @@ function checkedKeyRows<const Rows extends readonly KeyRow[]>(
     }
   }
   return rows
+}
+
+function drawnChords(rows: readonly KeyRow[]): Set<string> {
+  const drawn = rows.filter((row) => {
+    return SHEET_COLUMNS.flat().some((group) => {
+      return group.scope === row.scope
+    })
+  })
+  return new Set(
+    drawn.flatMap((row) => {
+      return row.keys.map((key) => {
+        return normalizedChord(key.chord)
+      })
+    })
+  )
+}
+
+function refuseKeyTable(why: string): never {
+  throw new Error(`The table of keys: ${why}`)
 }
 
 /**

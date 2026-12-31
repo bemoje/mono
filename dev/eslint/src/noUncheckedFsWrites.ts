@@ -12,9 +12,9 @@ const FS_MODULES = new Set(['fs', 'fs/promises', 'fs-extra', 'node:fs', 'node:fs
 // What a module of fs holds that is itself such a module
 const WHOLE_MODULES = new Set(['default', 'promises'])
 
-const FIRST = [0]
-const SECOND = [1]
-const BOTH = [0, 1]
+const FIRST = [0] as const
+const SECOND = [1] as const
+const BOTH = [0, 1] as const
 
 // Which arguments are the paths, by the name without its ending for the
 // synchronous form

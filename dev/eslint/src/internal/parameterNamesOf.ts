@@ -13,7 +13,7 @@ const SIGNATURE_KEYS = [
   'right',
   'arguments',
   'types',
-]
+] as const
 
 const OUTSIDE = new Set<string>([
   AST_NODE_TYPES.Program,

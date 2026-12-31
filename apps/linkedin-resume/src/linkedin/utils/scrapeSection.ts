@@ -7,7 +7,7 @@ import { entriesOf } from '@bemoje/iter/entriesOf'
 import { onScrapeError } from './onScrapeError'
 import { scrapeOutputJson } from './scrapeOutputJson'
 
-interface ScrapeContext {
+type ScrapeContext = {
   browser: Browser
   options: CliOptions
   logger: Logger

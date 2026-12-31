@@ -6,7 +6,7 @@ import { prettyStackTrace } from './prettyStackTrace'
  * trace is written, as node ends it: with a listener of `'uncaughtException'`, node itself goes on and ends with
  * 0.
  */
-export function enablePrettyStackTrace() {
+export function enablePrettyStackTrace(): void {
   initColorSettings()
   process.prependOnceListener('uncaughtException', (e) => {
     console.error(prettyStackTrace(e))

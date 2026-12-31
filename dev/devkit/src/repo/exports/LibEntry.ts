@@ -2,7 +2,7 @@
  * A module of a lib that is a subpath of the published package, and that the build makes a file of its own. The paths
  * of its built files are in the build directory of the lib.
  */
-export interface LibEntry {
+export type LibEntry = {
   /** The subpath, as in the `exports` of a package.json: `.` for the index, a dot, a slash and the name for another. */
   subpath: string
   /** A side-effect entry is loaded for what it does: it exports nothing. */

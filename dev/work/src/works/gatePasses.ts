@@ -15,7 +15,7 @@ export function gatePassesOf(
   commits: readonly Commit[],
   events: readonly WrittenEvent[],
   /** ISO; only passes after it. */
-  since = ''
+  since: string = ''
 ): GatePass[] {
   return events.filter((event): event is GatePass => {
     return (

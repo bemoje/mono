@@ -10,7 +10,7 @@ const typeOnly = (check: () => unknown) => {
   return expectTypeOf(check).toBeFunction()
 }
 
-declare const symbol: unique symbol
+declare const _symbol: unique symbol
 declare const anything: any
 
 describe(commonKeys.name, () => {
@@ -63,7 +63,7 @@ describe(commonKeys.name, () => {
   })
 
   it('should give a number key as its string, and no symbol key', () => {
-    const symbolKey: typeof symbol = Symbol('s') as typeof symbol
+    const symbolKey: typeof _symbol = Symbol('s') as typeof _symbol
     const keys = commonKeys([{ 1: 'one', [symbolKey]: 1 }])
     expect(keys).toEqual(['1'])
     expectTypeOf(keys).toEqualTypeOf<'1'[]>()

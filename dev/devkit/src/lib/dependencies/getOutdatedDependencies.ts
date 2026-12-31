@@ -52,10 +52,12 @@ export async function getOutdatedDependencies(
   const before = new Date(Date.now() - ageGateMinutes * MS_OF_A_MINUTE)
   const rowsByName = await readNpmOutdated(before)
   const publishedNames = getPublishedDependencyNames()
+  const { resolutions } = await getRootPackageJson()
   const rules: Rules = {
     // Maps: a package can be named as a property of every object
     holds: new Map(Object.entries(holds)),
-    patched: new Map(Object.entries(getPatchedPackages((await getRootPackageJson()).resolutions))),
+    // Yarn takes no resolution without a range
+    patched: new Map(Object.entries(getPatchedPackages(resolutions as Record<string, string> | undefined))),
     peers: (await readLockedPeers()) ?? [],
   }
   const found = Object.keys(rowsByName)
@@ -116,21 +118,6 @@ async function readNpmOutdated(before: Date): Promise<Record<string, NpmOutdated
   return parsed as Record<string, NpmOutdatedRow | NpmOutdatedRow[]>
 }
 
-async function readPublishTimes(name: string): Promise<Record<string, string>> {
-  const fail = (detail: string, cause?: unknown) => {
-    return new Error(`Could not ask npm for the versions of ${name}.\n${detail}`, { cause })
-  }
-  const result = await runProgram('npm', ['view', name, 'time', '--json'], { reject: false })
-  if (result.failed) {
-    throw fail(result.stderr || result.stdout)
-  }
-  try {
-    return JSON.parse(result.stdout) as Record<string, string>
-  } catch (error) {
-    throw fail(result.stderr || result.stdout, error)
-  }
-}
-
 // When the newest version is ruled out, but not by a patch: the highest one
 // beyond what the range wants that is allowed, if any
 async function withHighestAllowed(
@@ -157,6 +144,21 @@ async function withHighestAllowed(
       return semver.gt(version, wanted)
     })
   return highestAllowed ? { ...dependency, highestAllowed, isBeyondRange: true } : dependency
+}
+
+async function readPublishTimes(name: string): Promise<Record<string, string>> {
+  const fail = (detail: string, cause?: unknown) => {
+    return new Error(`Could not ask npm for the versions of ${name}.\n${detail}`, { cause })
+  }
+  const result = await runProgram('npm', ['view', name, 'time', '--json'], { reject: false })
+  if (result.failed) {
+    throw fail(result.stderr || result.stdout)
+  }
+  try {
+    return JSON.parse(result.stdout) as Record<string, string>
+  } catch (error) {
+    throw fail(result.stderr || result.stdout, error)
+  }
 }
 
 // The packages that a user of a published workspace installs with it

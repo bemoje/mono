@@ -5,9 +5,9 @@ import { failRun } from '../lib/failRun'
 import { writeReports } from '../lib/report/writeReports'
 
 /**
- * `dk report write [names...]`: makes the stored reports, or those named, and writes each as a JSON file. A slow one is
- * made only with `--slow` and its name. Exits with 1, with nothing written, for a name it cannot make, and after the
- * others are written for one that failed.
+ * Makes the stored reports, or those named, and writes each as a JSON file. A slow one is made only with `--slow` and
+ * its name. Exits with 1, with nothing written, for a name it cannot make, and after the others are written for one
+ * that failed.
  */
 export async function reportWriteAction({
   args,
@@ -17,7 +17,7 @@ export async function reportWriteAction({
   const [names] = args
   const wanted = names?.length ? names : namesMadeByThemselves()
   const refusals = wanted.flatMap((name) => {
-    return whyRefused(name, opts.slow) ?? []
+    return whyRefused(name, { isSlowAllowed: opts.slow }) ?? []
   })
   if (refusals.length) {
     failRun(logger, ['No report is written.', ...refusals].join('\n'))
@@ -40,7 +40,7 @@ function namesMadeByThemselves(): string[] {
   })
 }
 
-function whyRefused(name: string, isSlowAllowed: boolean | undefined): string | undefined {
+function whyRefused(name: string, { isSlowAllowed }: { isSlowAllowed: boolean | undefined }): string | undefined {
   const report = REPORTS.find((one) => {
     return one.name === name
   })

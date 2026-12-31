@@ -27,7 +27,7 @@ export class NumberFormatter {
   // The character to use as decimal separator.
   public decimalSeparator = '.'
 
-  constructor(/** The number of decimals to round to. */ precision = 2) {
+  constructor(/** The number of decimals to round to. */ precision: number = 2) {
     this.precision = precision
   }
 

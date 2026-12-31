@@ -60,13 +60,13 @@ function nodeOf<T extends object>(root: T, holder: Holder, key: string | number,
     key,
     value,
     propertyPathArray: [...holder.pathArray, key],
-    propertyPath: holder.path + pathPart(key, holder.path === ''),
+    propertyPath: holder.path + pathPart(key, { isFirst: holder.path === '' }),
     isLeaf: !isObject(value),
     nodeType: nodeTypeOf(value),
   }
 }
 
-function pathPart(key: string | number, isFirst: boolean): string {
+function pathPart(key: string | number, { isFirst }: { isFirst: boolean }): string {
   if (typeof key === 'number') {
     return `[${key}]`
   }

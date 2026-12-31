@@ -137,7 +137,7 @@ export async function scrapeExperience(browser: Browser, options: CliOptions, lo
         : mutedTexts.includes(text) || ENDS_IN_ARRANGEMENT_RE.test(text)
     }
 
-    function isNextRoleTitle(spans: string[], idx: number): boolean {
+    function isNextRoleTitle(spans: readonly string[], idx: number): boolean {
       // A role title is followed by either a work type or a date range
       if (idx + 1 >= spans.length) {
         return false
@@ -147,13 +147,12 @@ export async function scrapeExperience(browser: Browser, options: CliOptions, lo
       return WORK_TYPE_RE.test(spans[idx + 1]) || (duration !== undefined && isDateRange(dates.trim()))
     }
 
-    // eslint-disable-next-line @typescript-eslint/max-params
     function buildEntry(
       position: string,
       name: string,
       dateStr: string,
       locationRaw: string,
-      contentLines: string[],
+      contentLines: readonly string[],
       skillsStr: string,
       logoUrl: string,
       mediaLinks: { title: string; url: string }[]

@@ -26,7 +26,7 @@ const WORK_DIRECTORY = '.work/2026-12-13-w-1-site'
 const PLAN = `${WORK_DIRECTORY}/1-plan.md`
 /** When the work was opened: on the day its directory is named by, from UTC-10 to UTC+13. */
 const OPENED_AT = '2026-12-13T10:00:00Z'
-const HIDDEN_FILES = ['.git/config', `${WORK_DIRECTORY}/.env.made-up`, '.work/made-up.md']
+const HIDDEN_FILES = ['.git/config', `${WORK_DIRECTORY}/.env.made-up`, '.work/made-up.md'] as const
 
 /** Requests to the API, as the server hands them over, with `run` for git: a GET's fields are its query. */
 function apiWith(run: RunGit, reports?: ReportDesk) {

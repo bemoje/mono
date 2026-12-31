@@ -1,7 +1,7 @@
 /**
  * Current geographic location of the candidate, shown in the profile header.
  */
-export interface ResumeLocation {
+export type ResumeLocation = {
   /**
    * City of residence.
    */
@@ -19,7 +19,7 @@ export interface ResumeLocation {
 /**
  * Link to a social media or professional profile, rendered as a button in the profile header.
  */
-export interface ResumeSocial {
+export type ResumeSocial = {
   /**
    * Display name of the platform (e.g., 'LinkedIn', 'GitHub').
    */
@@ -37,7 +37,7 @@ export interface ResumeSocial {
 /**
  * Core personal and contact details displayed in the profile header of the resume.
  */
-export interface ResumeProfile {
+export type ResumeProfile = {
   /**
    * Full name of the candidate.
    */
@@ -78,7 +78,7 @@ export interface ResumeProfile {
 /**
  * Professional work experience entry. Consecutive entries with the same company name are automatically grouped under a single company heading with multiple sub-roles in the rendered output.
  */
-export interface ResumeWork {
+export type ResumeWork = {
   /**
    * Company or organization name. Consecutive entries sharing the same name are grouped together visually.
    */
@@ -132,7 +132,7 @@ export interface ResumeWork {
 /**
  * Academic history entry.
  */
-export interface ResumeEducation {
+export type ResumeEducation = {
   /**
    * Name of the educational institution (e.g., 'Aarhus University').
    */
@@ -174,7 +174,7 @@ export interface ResumeEducation {
 /**
  * An external link related to a project (e.g., Spotify, demo sites), rendered as a link button.
  */
-export interface ResumeMediaLink {
+export type ResumeMediaLink = {
   /**
    * Display text for the link (e.g., 'GitHub - bemoje/mono', 'Spotify').
    */
@@ -192,7 +192,7 @@ export interface ResumeMediaLink {
 /**
  * Notable personal, open-source, or professional side project.
  */
-export interface ResumeProject {
+export type ResumeProject = {
   name: string
   /**
    * Brief description of the project's purpose and scope.
@@ -243,7 +243,7 @@ export interface ResumeProject {
 /**
  * Spoken language and proficiency level.
  */
-export interface ResumeLanguage {
+export type ResumeLanguage = {
   /**
    * Name of the language (e.g., 'Danish', 'English').
    */
@@ -257,7 +257,7 @@ export interface ResumeLanguage {
 /**
  * Professional recommendation received, typically from LinkedIn. Rendered with a link to the LinkedIn recommendations page.
  */
-export interface ResumeRecommendation {
+export type ResumeRecommendation = {
   /**
    * Full name of the person who gave the recommendation.
    */
@@ -283,7 +283,7 @@ export interface ResumeRecommendation {
 /**
  * Professional skill entry, typically scraped from LinkedIn. Rendered as a skill pill in the 'Skills' section. Distinct from the few top headline skills of the profile.
  */
-export interface ResumeSkill {
+export type ResumeSkill = {
   /**
    * Name of the skill (e.g., 'TypeScript', 'Docker', 'Project Management').
    */
@@ -297,7 +297,7 @@ export interface ResumeSkill {
 /**
  * Structured resume data used to generate HTML resumes, cover letters, and fitness evaluations for job applications. Loosely based on the JSON Resume schema (https://jsonresume.org).
  */
-export interface Resume {
+export type Resume = {
   /**
    * Core personal and contact details displayed in the profile header of the resume.
    */

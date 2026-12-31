@@ -17,7 +17,7 @@ export function toPathArray(path: string | readonly string[]): string[] {
   let segments: string[] = []
   for (const segment of [path].flat().join('/').split(SEPARATOR)) {
     if (segment === '..') {
-      segments = parentOf(segments, isAbsolute)
+      segments = parentOf(segments, { isAbsolute })
     } else if (segment !== '' && segment !== '.') {
       segments.push(segment)
     }
@@ -50,7 +50,7 @@ function countLeadingSeparators(path: string | readonly string[]): number {
 
 // The segments one `..` further: without the last one, the same at a root or a
 // drive, and with `..` above the start.
-function parentOf(segments: readonly string[], isAbsolute: boolean): string[] {
+function parentOf(segments: readonly string[], { isAbsolute }: { isAbsolute: boolean }): string[] {
   const last = segments.at(-1)
   if (last === undefined || last === '..') {
     return isAbsolute ? [...segments] : [...segments, '..']

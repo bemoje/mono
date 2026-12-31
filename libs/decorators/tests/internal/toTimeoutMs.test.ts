@@ -1,7 +1,7 @@
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'
-import { toTimeoutMs } from '../src/internal/toTimeoutMs'
+import { toTimeoutMs } from '../../src/internal/toTimeoutMs'
 
 describe(toTimeoutMs.name, () => {
   it('should read a text that is wholly a time', () => {

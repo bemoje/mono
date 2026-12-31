@@ -5,7 +5,7 @@ import type { UnformattedIndexSignature } from '../internal/UnformattedIndexSign
 /**
  * The rows to write as a text table, the formatters of named columns and a default formatter.
  */
-export interface FormatAsStringTableOptions<T extends UnformattedIndexSignature> {
+export type FormatAsStringTableOptions<T extends UnformattedIndexSignature> = {
   data: T[]
   stringFormatters: Array<ToStringFormatter<T>>
   defaultFormatter?: DefaultToStringFormatter<T>

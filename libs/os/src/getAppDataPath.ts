@@ -5,7 +5,7 @@ import upath from 'upath'
 /**
  * Get the app data path, depending on the current OS (win, osx, linux).
  */
-export function getAppDataPath(...paths: string[]) {
+export function getAppDataPath(...paths: string[]): string {
   let result = process.env.APPDATA
   if (!result) {
     const OS = getOS()

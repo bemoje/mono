@@ -40,7 +40,7 @@ export function basenameGlobsOf(options: SearchOptions): PathGlobs {
 
 // Wanted, but one that starts with `!` is ignored. A backslash is a slash, and
 // a glob without alternatives is left out
-function globsOf(written: string[] | undefined): PathGlobs {
+function globsOf(written: readonly string[] | undefined): PathGlobs {
   const sided = sidedGlobs(written)
   const alternativesOf = (side: Side) => {
     return sided
@@ -64,7 +64,7 @@ export function wantedLiteralsOf({ wanted }: PathGlobs): string[] {
   })
 }
 
-function sidedGlobs(written: string[] = []): { side: Side; alternatives: PathGlob[] }[] {
+function sidedGlobs(written: readonly string[] = []): { side: Side; alternatives: PathGlob[] }[] {
   return written.map((glob) => {
     const negations = NEGATIONS.exec(glob)?.[0].length ?? 0
     const isIgnored = negations % 2 === 1

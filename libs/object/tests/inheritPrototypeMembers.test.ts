@@ -331,7 +331,7 @@ describe(inheritPrototypeMembers.name, () => {
   })
 })
 
-describe('inheritPrototypeMembers, a prototype that names a key it does not have', () => {
+describe(`${inheritPrototypeMembers.name}, a prototype that names a key it does not have`, () => {
   it('should copy the members that are there and leave out the one that is not', () => {
     // A Proxy may name a key in ownKeys for which it then gives no descriptor
     function Source() {}
@@ -357,7 +357,7 @@ describe('inheritPrototypeMembers, a prototype that names a key it does not have
   })
 })
 
-describe('inheritPrototypeMembers, what a source can be', () => {
+describe(`${inheritPrototypeMembers.name}, what a source can be`, () => {
   it('should take an abstract class as source and as target', () => {
     abstract class Source {
       abstract other(): string

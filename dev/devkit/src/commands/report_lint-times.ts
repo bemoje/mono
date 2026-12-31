@@ -4,7 +4,7 @@ import { getLintTimesReport } from '../lib/report/getLintTimesReport'
 import { printReport } from '../lib/report/printReport'
 import { renderLintTimes } from '../lib/report/renderLintTimes'
 
-/** `dk report lint-times`: lints every file with no cache and prints the rules that take the most time. */
+/** Lints every file with no cache and prints the rules that take the most time. */
 export async function reportLintTimesAction({
   opts,
   logger,
@@ -13,7 +13,7 @@ export async function reportLintTimesAction({
     data: await getLintTimesReport(),
     isJson: opts.json,
     toText: (report) => {
-      return renderLintTimes(report, opts.all)
+      return renderLintTimes(report, { isEveryRule: opts.all })
     },
   })
 }

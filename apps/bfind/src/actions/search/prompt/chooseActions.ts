@@ -15,7 +15,7 @@ type ActionGroup = (typeof GROUPS)[number]['id']
 
 type OfferedAction = { value: SearchAction; label: string; group?: ActionGroup; maxFiles?: number }
 
-const ACTIONS: OfferedAction[] = [
+const ACTIONS: readonly OfferedAction[] = [
   { value: 'copyPaths', label: 'Copy the paths to the clipboard', group: 'clipboard' },
   { value: 'copyCommand', label: 'Copy the command of the search to the clipboard', group: 'clipboard' },
   { value: 'savePreset', label: 'Save the search as a preset' },

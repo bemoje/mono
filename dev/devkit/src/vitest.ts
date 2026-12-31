@@ -3,8 +3,8 @@ import fs from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import repo from '../../../repo.config.ts'
 
-// The entry of `yarn vitest`: vitest itself, loaded from the repo root as it is
-// written on disk. Started from a path written in another case (`c:/` for
+// What starts vitest in this repo: vitest itself, loaded from the repo root as
+// it is written on disk. Started from a path written in another case (`c:/` for
 // `C:/`), vitest loads itself twice, and every test file fails at its first
 // describe block (https://github.com/vitest-dev/vitest/issues/11872). Without
 // the script, yarn starts vitest's bin directly.

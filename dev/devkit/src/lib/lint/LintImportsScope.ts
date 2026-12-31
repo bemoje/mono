@@ -1,5 +1,5 @@
 /** What the imports are read of: paths from the root. */
-export interface LintImportsScope {
+export type LintImportsScope = {
   /** The files the linter lints: those it reads the imports of. */
   files: readonly string[]
   /** Every file of the repo. */

@@ -69,7 +69,7 @@ describe(isGuiProgram.name, () => {
     const openSync = fs.openSync
     vi.spyOn(fs, 'openSync').mockImplementation((file, ...rest) => {
       if (file === 'alias.exe') {
-        throw Object.assign(new Error('EACCES'), { code: 'EACCES' })
+        throw Object.assign(new Error('EACCES'), { code: 'EACCES', syscall: 'open' })
       }
       return openSync(file, ...rest)
     })
@@ -85,5 +85,21 @@ describe(isGuiProgram.name, () => {
     const closeSync = vi.spyOn(fs, 'closeSync')
     programs.forEach(isGuiProgram)
     expect(closeSync).toHaveBeenCalledTimes(2)
+  })
+
+  it('should throw what is no failure of a call of the system', () => {
+    vi.spyOn(fs, 'openSync').mockImplementation(() => {
+      throw new TypeError('broken')
+    })
+    expect(() => {
+      isGuiProgram('program.exe')
+    }).toThrow('broken')
+    vi.restoreAllMocks()
+    vi.spyOn(fs, 'readSync').mockImplementation(() => {
+      throw new TypeError('broken too')
+    })
+    expect(() => {
+      isGuiProgram(write(programOf(GUI)))
+    }).toThrow('broken too')
   })
 })

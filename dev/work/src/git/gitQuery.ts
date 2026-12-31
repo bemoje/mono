@@ -1,3 +1,5 @@
+import { isGitFailure } from './isGitFailure'
+import { toError } from '@bemoje/fn/toError'
 import type { ReadGit } from './readGit'
 import type { RunGit } from './runGit'
 
@@ -16,7 +18,10 @@ export function answerOf<T>({ args, read, none }: GitQuery<T>, cwd: string, run:
   }
   try {
     return read(run(args, cwd))
-  } catch {
+  } catch (error) {
+    if (!isGitFailure(error)) {
+      throw toError(error)
+    }
     return none
   }
 }
@@ -32,7 +37,10 @@ export async function awaitedAnswerOf<T>(
   }
   try {
     return read(await ask(args, cwd))
-  } catch {
+  } catch (error) {
+    if (!isGitFailure(error)) {
+      throw toError(error)
+    }
     return none
   }
 }

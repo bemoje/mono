@@ -51,7 +51,7 @@ export function createLogger(name: string): Logger {
 
 // A string that is colored already, and what is no primitive, stay as they are
 function createColoredArgs(colorFn: (str: string) => string) {
-  return (args: unknown[]) => {
+  return (args: readonly unknown[]) => {
     return args.map((arg) => {
       if (isString(arg)) {
         return arg === colors.stripColor(arg) ? colorFn(arg) : arg

@@ -3,7 +3,7 @@ import { expect } from 'vitest'
 import { isValidNumber } from '../src/isValidNumber'
 import { it } from 'vitest'
 
-describe('isValidNumber', () => {
+describe(isValidNumber.name, () => {
   it('should return true for valid numbers', () => {
     expect(isValidNumber(0)).toBe(true)
     expect(isValidNumber(123)).toBe(true)

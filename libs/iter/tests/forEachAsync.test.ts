@@ -11,7 +11,7 @@ const typeOnly = (check: () => unknown) => {
   return expectTypeOf(check).toBeFunction()
 }
 
-interface User {
+type User = {
   name: string
   age: number
 }
@@ -31,7 +31,6 @@ declare const iterable: Iterable<number>
 declare const later: Promise<{ a: number }>
 declare const stream: AsyncIterable<number>
 declare const anything: any
-declare const keep: () => boolean
 declare const note: () => void
 declare const noteLater: () => Promise<void>
 

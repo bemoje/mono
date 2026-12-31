@@ -24,4 +24,4 @@ const MONTH_NAMES_DA = [
   'Oktober',
   'November',
   'December',
-]
+] as const

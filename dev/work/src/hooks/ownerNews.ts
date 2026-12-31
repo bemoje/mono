@@ -4,64 +4,33 @@ import { questionName } from '../events/questions'
 import { readEvents } from '../database/eventsTable'
 import { shortenedText } from '../shortenedText'
 import { takeOwnerEventsUntold } from '../database/toldTable'
+import { STATUS_FILE } from '../stateDirectory'
 
 // The longest a text of an event is in a line of news
 const SUMMARY_MAX_LENGTH = 80
 // The most lines of news a session is told at once
 const MAX_NEWS_LINES = 20
 
-function shortened(text: string): string {
-  return shortenedText(text.replaceAll(/\s+/g, ' ').trim(), SUMMARY_MAX_LENGTH)
-}
-
-function matterSummary(event: WrittenEvent, events: readonly WrittenEvent[]): string {
-  switch (event.type) {
-    case 'awaiting-owner':
-    case 'law-proposal': {
-      return shortened(questionTextOf(events, event))
-    }
-    case 'deferred': {
-      return shortened(event.what)
-    }
-    case 'blocked': {
-      return shortened(event.on)
-    }
-    case 'found': {
-      return shortened(event.what)
-    }
-    case 'law-doubted': {
-      return `law ${event.law} doubted: ${shortened(event.missing)}`
-    }
-    case 'law-broken': {
-      return `law ${event.law} broken: ${shortened(event.what)}`
-    }
-    default: {
-      return event.type
-    }
+/**
+ * What the owner did on the site that this session has not been told: one line each, with the words to put in front,
+ * or nothing. Told once: the session is marked as told. Every event is read only when there is news, to name what the
+ * owner's events refer to.
+ */
+export function takeOwnerNews(mainCheckout: string, sessionId: string): string {
+  const untold = takeOwnerEventsUntold(mainCheckout, sessionId)
+  if (untold.length === 0) {
+    return ''
   }
-}
-
-function recordedSummary(event: WrittenEvent): string {
-  switch (event.type) {
-    case 'decision': {
-      return `${shortened(event.what)} (${shortened(event.why)})`
-    }
-    case 'note': {
-      return shortened(event.text)
-    }
-    case 'deferred': {
-      return `${shortened(event.what)} (until ${shortened(event.until)})`
-    }
-    case 'blocked': {
-      return shortened(event.on)
-    }
-    case 'found': {
-      return `${shortened(event.what)} (${shortened(event.where)})`
-    }
-    default: {
-      return ''
-    }
-  }
+  const events = readEvents(mainCheckout)
+  const lines = untold.slice(0, MAX_NEWS_LINES).map((event) => {
+    return `- ${ownerDoingLine(event, events)}`
+  })
+  const more = untold.length - lines.length
+  return [
+    'The owner did this on the site since you were last told (already recorded):',
+    ...lines,
+    ...(more > 0 ? [`(and ${more} more: see ${STATUS_FILE})`] : []),
+  ].join('\n')
 }
 
 function ownerDoingLine(event: WrittenEvent, events: readonly WrittenEvent[]): string {
@@ -99,6 +68,37 @@ function ownerDoingLine(event: WrittenEvent, events: readonly WrittenEvent[]): s
   }
 }
 
+function matterSummary(event: WrittenEvent, events: readonly WrittenEvent[]): string {
+  switch (event.type) {
+    case 'awaiting-owner':
+    case 'law-proposal': {
+      return shortened(questionTextOf(events, event))
+    }
+    case 'deferred': {
+      return shortened(event.what)
+    }
+    case 'blocked': {
+      return shortened(event.on)
+    }
+    case 'found': {
+      return shortened(event.what)
+    }
+    case 'law-doubted': {
+      return `law ${event.law} doubted: ${shortened(event.missing)}`
+    }
+    case 'law-broken': {
+      return `law ${event.law} broken: ${shortened(event.what)}`
+    }
+    default: {
+      return event.type
+    }
+  }
+}
+
+function shortened(text: string): string {
+  return shortenedText(text.replaceAll(/\s+/g, ' ').trim(), SUMMARY_MAX_LENGTH)
+}
+
 // What the owner asked to have started, which was left open
 function startAsWorkLine(id: string, events: readonly WrittenEvent[]): string {
   const left = events.find((one) => {
@@ -113,24 +113,25 @@ function itemOf(event: WrittenEvent): string {
   return event.work ?? event.task ?? ('queued' in event ? event.queued : undefined) ?? ''
 }
 
-/**
- * What the owner did on the site that this session has not been told: one line each, with the words to put in front,
- * or nothing. Told once: the session is marked as told. Every event is read only when there is news, to name what the
- * owner's events refer to.
- */
-export function takeOwnerNews(mainCheckout: string, sessionId: string): string {
-  const untold = takeOwnerEventsUntold(mainCheckout, sessionId)
-  if (untold.length === 0) {
-    return ''
+function recordedSummary(event: WrittenEvent): string {
+  switch (event.type) {
+    case 'decision': {
+      return `${shortened(event.what)} (${shortened(event.why)})`
+    }
+    case 'note': {
+      return shortened(event.text)
+    }
+    case 'deferred': {
+      return `${shortened(event.what)} (until ${shortened(event.until)})`
+    }
+    case 'blocked': {
+      return shortened(event.on)
+    }
+    case 'found': {
+      return `${shortened(event.what)} (${shortened(event.where)})`
+    }
+    default: {
+      return ''
+    }
   }
-  const events = readEvents(mainCheckout)
-  const lines = untold.slice(0, MAX_NEWS_LINES).map((event) => {
-    return `- ${ownerDoingLine(event, events)}`
-  })
-  const more = untold.length - lines.length
-  return [
-    'The owner did this on the site since you were last told (already recorded):',
-    ...lines,
-    ...(more > 0 ? [`(and ${more} more: see .work/status.md)`] : []),
-  ].join('\n')
 }

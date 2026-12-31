@@ -12,6 +12,17 @@ import repo from '../../../../../repo.config.ts'
 import upath from 'upath'
 import { vi } from 'vitest'
 
+function problemsWithout(line: string) {
+  return problemsWhen(repo.root.gitignore, (text) => {
+    return text
+      .split(/\r?\n/)
+      .filter((one) => {
+        return one !== line
+      })
+      .join('\n')
+  })
+}
+
 /** What is found when one file of this repo reads as `edit` leaves it, and every other one as it is. */
 function problemsWhen(file: string, edit: (text: string) => string) {
   const edited = upath.join(getRepoRootDirpath(), file)
@@ -28,17 +39,6 @@ function problemsWhen(file: string, edit: (text: string) => string) {
     }) as typeof read)
   }
   return getCopiedNameProblems(getRepoTags().tags)
-}
-
-function problemsWithout(line: string) {
-  return problemsWhen(repo.root.gitignore, (text) => {
-    return text
-      .split(/\r?\n/)
-      .filter((one) => {
-        return one !== line
-      })
-      .join('\n')
-  })
 }
 
 function problemsWithReplaced(file: string, written: string, instead: string) {
@@ -116,6 +116,38 @@ describe(getCopiedNameProblems.name, () => {
     expect(problemsWithReplaced(file, `./${repo.root.yarnPlugin}`, './other.ts')).toEqual([
       problemOf(file, 'plugins'),
     ])
+  })
+
+  it('should name .claude/settings.json when its plans are kept elsewhere than with the works', () => {
+    const file = repo.root.claudeSettings
+    expect(problemsWithReplaced(file, `${repo.root.works}/plans`, '.claude/plans')).toEqual([
+      problemOf(file, 'plansDirectory'),
+    ])
+  })
+
+  it('should name the hook of .claude/settings.json that starts another file', () => {
+    const file = repo.root.claudeSettings
+    expect(problemsWithReplaced(file, `${repo.root.workHook} session-start`, 'other.ts session-start')).toEqual([
+      expect.objectContaining({
+        file,
+        key: 'hooks.SessionStart[0].hooks[0].command',
+        message: expect.stringContaining(`that it starts ${repo.root.workHook}`),
+      }),
+    ])
+  })
+
+  it('should name each hook of .claude/settings.json when the entry of the hooks is another file', () => {
+    const file = repo.root.claudeSettings
+    const commands = (text: string) => {
+      return text.split(`${repo.root.workHook} `).length - 1
+    }
+    let written = 0
+    const problems = problemsWhen(file, (text) => {
+      written = commands(text)
+      return text.replaceAll(repo.root.workHook, 'other.ts')
+    })
+    expect(written).toBeGreaterThan(1)
+    expect(problems).toHaveLength(written)
   })
 
   it.each([`**/${repo.root.playground}/`, repo.tags.temp])(

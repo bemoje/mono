@@ -1,7 +1,7 @@
 import type { PackageJson } from 'type-fest'
 
 /** What every build of a run reads alike, read once for the run. */
-export interface BuildContext {
+export type BuildContext = {
   rootPackageJson: PackageJson
   /** What every build reads besides the workspaces. */
   sharedInputs: string[]

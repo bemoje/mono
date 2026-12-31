@@ -11,7 +11,7 @@ import { worksOf } from './works'
  * What the word after `--from` names, as a work keeps it: the handle of a work or a task, by any of its names, or the id
  * of an event, a question by `Q<n>`.
  *
- * @throws When it names nothing or several things, or a queued item, which is tied to a work by `yarn work start`.
+ * @throws When it names nothing or several things, or a queued item, which is tied to a work by starting it.
  */
 export function originNamed(events: readonly WrittenEvent[], word: string): string {
   const asked = word.trim()

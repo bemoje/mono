@@ -3,7 +3,7 @@ import type { ChangesetVerdict } from './ChangesetVerdict'
 import type { UnreleasedChanges } from './UnreleasedChanges'
 
 /** One published workspace that has something unreleased, a changeset, or a version bumped by hand. */
-export interface ChangesetStatusRow {
+export type ChangesetStatusRow = {
   name: string
   version: string
   verdict: ChangesetVerdict

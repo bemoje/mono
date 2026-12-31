@@ -76,8 +76,8 @@ function realFileInRepo(checkout: string, file: string): string {
   throw new Error(refusal)
 }
 
-// The words of the query, each an argument of its own. Throws when
-// `@bemoje/tags` cannot read one
+// The words of the query, each an argument of its own. Throws for one that
+// cannot be read
 function requireTagQuery(query: string): string[] {
   const words = query.split(/\s+/)
   if (parseTagQuery(words).problems.length || CONTROL_CHARACTERS.test(words.join(''))) {

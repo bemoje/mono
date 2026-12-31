@@ -240,7 +240,9 @@ export class AutocompleteMultiselectPrompt<Value> extends AutocompletePrompt<Opt
   }
 
   /** As that of @clack/core, but an abort of the signal does nothing once the prompt has ended. */
-  override prompt() {
+  override prompt(): Promise<
+    Option<Value>['value'] | Option<Value>['value'][] | typeof CANCEL_SYMBOL | undefined
+  > {
     this.followSignal()
     const answer = super.prompt()
     this.cancelWhenReadlineCloses()
@@ -374,7 +376,7 @@ export class AutocompleteMultiselectPrompt<Value> extends AutocompletePrompt<Opt
     }
   }
 
-  protected addCtrlAKeypressListener() {
+  protected addCtrlAKeypressListener(): void {
     this.addKeypressListener((_, key) => {
       if (key.name === 'a' && key.ctrl) {
         const allSelected = this.filteredOptions.every((option) => {
@@ -395,7 +397,7 @@ export class AutocompleteMultiselectPrompt<Value> extends AutocompletePrompt<Opt
     })
   }
 
-  protected addReturnKeypressListener() {
+  protected addReturnKeypressListener(): void {
     this.addKeypressListener((_, key) => {
       if (key.name !== 'return') {
         return
@@ -407,7 +409,7 @@ export class AutocompleteMultiselectPrompt<Value> extends AutocompletePrompt<Opt
     })
   }
 
-  protected addHistoryKeypressListener() {
+  protected addHistoryKeypressListener(): void {
     this.addKeypressListener((_, key) => {
       if (key.name === 'pageup' || key.name === 'pagedown') {
         this.goThroughHistory(key.name === 'pageup' ? -1 : 1)
@@ -415,7 +417,7 @@ export class AutocompleteMultiselectPrompt<Value> extends AutocompletePrompt<Opt
     })
   }
 
-  protected addSecondConfirmKeypressListener() {
+  protected addSecondConfirmKeypressListener(): void {
     this.addKeypressListener((_, key) => {
       if (!key.ctrl || key.name !== this.secondConfirm?.key || !this.canConfirmWithSecond()) {
         return
@@ -475,21 +477,6 @@ function getFilteredOption<T>(searchText: string, option: Option<T>): boolean {
   const term = searchText.toLowerCase()
 
   return label.includes(term) || hint.includes(term) || value.includes(term)
-}
-
-function formatOptionDefault<Value>(option: Option<Value>, active: boolean, selectedValues: Value[]) {
-  const isSelected = selectedValues.includes(option.value)
-  const label = option.label ?? String(option.value)
-  const hint = option.hint ? ` ${option.hint}` : ''
-  const checkbox = isSelected ? styleText('green', S_CHECKBOX_SELECTED) : styleText('dim', S_CHECKBOX_INACTIVE)
-
-  if (option.disabled) {
-    return `${styleText('gray', S_CHECKBOX_INACTIVE)} ${styleText(['strikethrough', 'gray'], label)}`
-  }
-  if (active) {
-    return `${checkbox} ${colors.underline.cyan(label)}${colors.gray(hint)}`
-  }
-  return `${checkbox} ${styleText('gray', label)}${colors.dim.gray(hint)}`
 }
 
 function renderAutocompleteMultiselect<Value>(opts: AutocompleteMultiselectPromptOptions<Value>) {
@@ -581,7 +568,7 @@ function renderAutocompleteMultiselect<Value>(opts: AutocompleteMultiselectPromp
           cursor: this.cursor,
           options: this.filteredOptions,
           style: (option, active) => {
-            return formatOptionDefault(option, active, this.selectedValues)
+            return formatOptionDefault(option, this.selectedValues, { active })
           },
           maxItems: opts.maxItems,
           output: opts.output,
@@ -601,8 +588,27 @@ function renderAutocompleteMultiselect<Value>(opts: AutocompleteMultiselectPromp
   }
 }
 
+function formatOptionDefault<Value>(
+  option: Option<Value>,
+  selectedValues: readonly Value[],
+  { active }: { active: boolean }
+) {
+  const isSelected = selectedValues.includes(option.value)
+  const label = option.label ?? String(option.value)
+  const hint = option.hint ? ` ${option.hint}` : ''
+  const checkbox = isSelected ? styleText('green', S_CHECKBOX_SELECTED) : styleText('dim', S_CHECKBOX_INACTIVE)
+
+  if (option.disabled) {
+    return `${styleText('gray', S_CHECKBOX_INACTIVE)} ${styleText(['strikethrough', 'gray'], label)}`
+  }
+  if (active) {
+    return `${checkbox} ${colors.underline.cyan(label)}${colors.gray(hint)}`
+  }
+  return `${checkbox} ${styleText('gray', label)}${colors.dim.gray(hint)}`
+}
+
 // Lines of at most this many columns, as seen: a longer part has its own line
-function joinInLines(parts: string[], separator: string, width: number): string[] {
+function joinInLines(parts: readonly string[], separator: string, width: number): string[] {
   const lines: string[] = []
   for (const part of parts) {
     const last = lines.at(-1)

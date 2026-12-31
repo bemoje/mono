@@ -5,7 +5,11 @@ import { stripVTControlCharacters } from 'node:util'
 /**
  * Formats a 2D array of strings as a terminal table with optional headers and styling.
  */
-export function formatTableForTerminal(rows: string[][], headers?: string[], options?: { noBorders?: boolean }) {
+export function formatTableForTerminal(
+  rows: readonly string[][],
+  headers?: readonly string[],
+  options?: { noBorders?: boolean }
+): string {
   if (!rows.length || !rows[0].length) {
     return ''
   }

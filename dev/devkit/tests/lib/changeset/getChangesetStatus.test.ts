@@ -1,3 +1,4 @@
+import { ExecaSyncError } from '@bemoje/run/ExecaSyncError'
 import type { ChangesetStatus } from '../../../src/lib/changeset/ChangesetStatus'
 import type { ChangesetNaming } from '../../../src/lib/changeset/ChangesetNaming'
 import type { SeenMarks } from '../../../src/lib/changeset/SeenMarks'
@@ -58,17 +59,17 @@ const SHARED_FILE = 'tsconfig.json'
 const WORKSPACE_NAME = '@fix/a'
 
 /** A commit that changed the version line of the workspace. It added the package.json when there is no `from`. */
-interface VersionCommit {
+type VersionCommit = {
   commit: string
   from?: string
   to: string
 }
 
-const ADDED: VersionCommit = { commit: 'adding-commit', to: '0.0.1' }
-const RELEASED: VersionCommit = { commit: RELEASE, from: '0.0.1', to: '1.0.0' }
-const RAISED: VersionCommit = { commit: 'raise-commit', from: '1.0.0', to: '1.1.0' }
+const ADDED: Readonly<VersionCommit> = { commit: 'adding-commit', to: '0.0.1' }
+const RELEASED: Readonly<VersionCommit> = { commit: RELEASE, from: '0.0.1', to: '1.0.0' }
+const RAISED: Readonly<VersionCommit> = { commit: 'raise-commit', from: '1.0.0', to: '1.1.0' }
 /** To above the release: the raise before it was never released. */
-const LOWERED: VersionCommit = { commit: 'lowering-commit', from: '1.1.0', to: '1.0.5' }
+const LOWERED: Readonly<VersionCommit> = { commit: 'lowering-commit', from: '1.1.0', to: '1.0.5' }
 
 /** What `git log` prints of the commits, newest first. */
 function logOf(commits: VersionCommit[]) {
@@ -81,7 +82,7 @@ function logOf(commits: VersionCommit[]) {
     .join('\n')
 }
 
-interface RepoState {
+type RepoState = {
   /** The committed one when not given. */
   versionNow?: string
   /** Newest first. */
@@ -107,7 +108,7 @@ function statusOf({ history = [RELEASED], versionNow = history[0].to, changeset,
   vi.mocked(runProgramSync).mockImplementation(((_program: string, args: string[]) => {
     const [command, , older, newer] = args
     if (command === 'merge-base' && oldestFirst.indexOf(older) > oldestFirst.indexOf(newer)) {
-      throw new Error('not an ancestor')
+      throw new ExecaSyncError()
     }
     const stdout = {
       log: logOf(args.includes('-1') ? history.slice(0, 1) : history),

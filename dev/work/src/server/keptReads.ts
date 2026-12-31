@@ -1,3 +1,6 @@
+import { isGitFailure } from '../git/isGitFailure'
+import { isFileSystemError } from '../fileSystemError'
+import { toError } from '@bemoje/fn/toError'
 import type { IsAlive } from '../gates/gateRuns'
 import type { Law } from '../laws/lawBook'
 import type { PageMemory } from './pageMemory'
@@ -29,20 +32,6 @@ export type ReadingHow = {
   readonly memory: PageMemory
 }
 
-// All that what stands of the status is made of: the events, the branches, the
-// law book, and the papers of the works and tasks and the specs that wait
-function statusStamp(mainCheckout: string, { events, works, tasks }: ShownWeek): string {
-  const papers = [...works, ...tasks].flatMap((item) => {
-    return paperPathsOf(mainCheckout, item)
-  })
-  return [
-    // An event never changes, so how many there are and the last one say which
-    `${events.length} ${events.at(-1)?.id ?? ''}`,
-    refsStamp(mainCheckout),
-    fingerprint(mainCheckout, [LAW_BOOK_FILE, ...papers, ...waitingSpecPaths(mainCheckout)]),
-  ].join('\n')
-}
-
 /**
  * The status of the main checkout, as the commands gather it: what stands of it is gathered again only when something
  * it is made of has changed, and the agents are read each time.
@@ -67,6 +56,20 @@ export async function keptStatus(
   return withAgentsNow(mainCheckout, standing, how)
 }
 
+// All that what stands of the status is made of: the events, the branches, the
+// law book, and the papers of the works and tasks and the specs that wait
+function statusStamp(mainCheckout: string, { events, works, tasks }: ShownWeek): string {
+  const papers = [...works, ...tasks].flatMap((item) => {
+    return paperPathsOf(mainCheckout, item)
+  })
+  return [
+    // An event never changes, so how many there are and the last one say which
+    `${events.length} ${events.at(-1)?.id ?? ''}`,
+    refsStamp(mainCheckout),
+    fingerprint(mainCheckout, [LAW_BOOK_FILE, ...papers, ...waitingSpecPaths(mainCheckout)]),
+  ].join('\n')
+}
+
 /**
  * The files of the worktree of an open work, read again only when its head, its index, dev, or anything under it has
  * changed; none for another, or when git cannot say.
@@ -86,8 +89,11 @@ export async function keptWorktreeFiles(
     return await how.memory.recall(`files ${item.handle}`, stamp, () => {
       return filesOfWorktree(mainCheckout, item.handle, how.readGit)
     })
-  } catch {
+  } catch (error) {
     // Its commits say what it did
+    if (!isGitFailure(error) && !isFileSystemError(error)) {
+      throw toError(error)
+    }
     return undefined
   }
 }

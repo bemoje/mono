@@ -6,7 +6,7 @@ import { it } from 'vitest'
 import { hashToUint8Array } from '../src/hashToUint8Array'
 
 // What the lib returned when it was built on node crypto, in hex
-const EXPECTED: [string, TCryptoAlgorithm, string][] = [
+const EXPECTED: readonly [string, TCryptoAlgorithm, string][] = [
   ['hello', 'sha1', 'aaf4c61ddcc5e8a2dabede0f3b482cd9aea9434d'],
   ['hello', 'sha256', '2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824'],
   [

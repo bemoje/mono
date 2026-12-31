@@ -7,7 +7,7 @@ import { it } from 'vitest'
 import { startCase } from 'es-toolkit'
 import { vi } from 'vitest'
 
-describe('formatAsStringTable', () => {
+describe(formatAsStringTable.name, () => {
   type Input = { season: string; qty: number; date: Date; active?: boolean }
 
   const data = [
@@ -106,11 +106,11 @@ describe('formatAsStringTable', () => {
   })
 
   it('should use a default formatter', () => {
-    interface Input {
+    type Input = {
       season: string
       [yearMonth: string]: string | number
     }
-    interface Output {
+    type Output = {
       season: string
       [yearMonth: string]: string
     }

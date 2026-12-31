@@ -79,12 +79,12 @@ export class TableFormatter {
   }
 
   @lazyProp
-  get columnSeparatorFormatted() {
+  get columnSeparatorFormatted(): string {
     return this.options.color.separator(this.options.columnSeparator)
   }
 
   @lazyProp
-  get headerRowSeparatorLineFormatted() {
+  get headerRowSeparatorLineFormatted(): string {
     return this.options.color.separator(''.padEnd(this.tableWidth, this.options.headerRowSeparator))
   }
 
@@ -108,7 +108,7 @@ export class TableFormatter {
   }
 
   @lazyProp
-  get formattedLines() {
+  get formattedLines(): string[] {
     const lines = this.formattedRows.map((row) => {
       return row.join(this.columnSeparatorFormatted)
     })
@@ -119,7 +119,7 @@ export class TableFormatter {
     return lines
   }
 
-  toString() {
+  toString(): string {
     return this.formattedLines.join('\n')
   }
 
@@ -139,7 +139,7 @@ export class TableFormatter {
     return options as FormatTableOptionsMerged
   }
 
-  protected cellToString(cell: CellValue | CellValue[], c: number) {
+  protected cellToString(cell: CellValue | readonly CellValue[], c: number): string {
     if (cell == null) {
       return ''
     } else if (typeof cell === 'string') {
@@ -172,11 +172,11 @@ export class TableFormatter {
     }
   }
 
-  protected formatNil(cell: string, c: number) {
+  protected formatNil(cell: string, c: number): string {
     return this.alignLeft(cell, c)
   }
 
-  protected formatString(cell: string, r: number, c: number) {
+  protected formatString(cell: string, r: number, c: number): string {
     cell = this.alignLeft(cell, c)
     if (this.isColumnHeader(r)) {
       return this.options.color.columnHeader(cell)
@@ -187,7 +187,7 @@ export class TableFormatter {
     return this.options.color.string(cell)
   }
 
-  protected formatBoolean(cell: string, c: number) {
+  protected formatBoolean(cell: string, c: number): string {
     const padded = this.alignLeft(cell, c)
     if (cell === 'true') {
       return this.options.color.booleanTrue(padded)
@@ -198,31 +198,31 @@ export class TableFormatter {
     throw new Error(`Unexpected boolean representation: ${cell}`)
   }
 
-  protected formatNumber(cell: string, originalCell: number | undefined, c: number) {
+  protected formatNumber(cell: string, originalCell: number | undefined, c: number): string {
     cell = this.alignRight(cell, c)
     return (originalCell ?? 0) < 0
       ? this.options.color.negativeNumber(cell)
       : this.options.color.positiveNumber(cell)
   }
 
-  protected alignLeft(cell: string, c: number) {
+  protected alignLeft(cell: string, c: number): string {
     return cell.padEnd(this.columnWidths[c], ' ')
   }
 
-  protected alignRight(cell: string, c: number) {
+  protected alignRight(cell: string, c: number): string {
     return cell.padStart(this.columnWidths[c], ' ')
   }
 
-  protected isColumnHeader(r: number) {
+  protected isColumnHeader(r: number): r is 0 {
     return r === 0
   }
 
-  protected isRowHeader(c: number) {
+  protected isRowHeader(c: number): c is 0 {
     return c === 0
   }
 }
 
-interface FormatTableOptionsMerged {
+type FormatTableOptionsMerged = {
   color: FormatTableColors
   columnSeparator: string
   headerRowSeparator: string

@@ -14,7 +14,7 @@ import upath from 'upath'
  */
 export async function getImportedPackageNames(
   /** Relative paths are resolved against the base directory. */
-  filepaths: string[],
+  filepaths: readonly string[],
   baseDir: string = process.cwd()
 ): Promise<string[]> {
   if (!filepaths.length) {

@@ -97,7 +97,7 @@ describe(objectsToTable.name, () => {
   })
 
   it('should type a cell as a value of the objects or as emptyCell', () => {
-    interface Person {
+    type Person = {
       name: string
       age?: number
     }

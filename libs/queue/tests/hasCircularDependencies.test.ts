@@ -5,7 +5,7 @@ import { expect } from 'vitest'
 import { hasCircularDependencies } from '../src/hasCircularDependencies'
 import { it } from 'vitest'
 
-describe('hasCircularDependencies', () => {
+describe(hasCircularDependencies.name, () => {
   it('should return false for no dependencies', () => {
     const taskDefinitions: TaskMap<'taskA' | 'taskB'> = {
       taskA: { dependencies: [], run: async () => {} },

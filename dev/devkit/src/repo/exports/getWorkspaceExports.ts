@@ -8,7 +8,7 @@ import upath from 'upath'
 
 // The kinds in the order they are looked for: a name can be several things at
 // once, and the first one names it
-const KINDS: [ts.SymbolFlags, WorkspaceExport['kind']][] = [
+const KINDS: readonly [ts.SymbolFlags, WorkspaceExport['kind']][] = [
   [ts.SymbolFlags.Function, 'function'],
   [ts.SymbolFlags.Class, 'class'],
   [ts.SymbolFlags.Enum, 'enum'],

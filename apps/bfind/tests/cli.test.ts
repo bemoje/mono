@@ -150,4 +150,22 @@ describe('bfind search', () => {
     const [presetsLine] = interactiveSearch.mock.calls[0][2].help(77).split('\n')
     expect(presetsLine).toBe('  [presets...]                 Saved options, as +<name>.')
   })
+
+  it.each([
+    ['is no JSON', '{'],
+    ['is not as its schema says', '{ "presets": 1 }'],
+  ])('should load for a config that %s, so that it can be mended', async (_what, text) => {
+    fs.outputFileSync((await import('../src/constants')).CONFIG_FILEPATH, text)
+    vi.resetModules()
+    await expect(import('../src/cli')).resolves.toBeDefined()
+  })
+
+  it('should not load where reading the config fails by other than the config', async () => {
+    vi.resetModules()
+    const { configFile } = await import('../src/config')
+    vi.spyOn(configFile, 'load').mockImplementation(() => {
+      throw new TypeError('broken')
+    })
+    await expect(import('../src/cli')).rejects.toThrow('broken')
+  })
 })

@@ -8,7 +8,7 @@ import { stopContext } from './stopContext'
 export async function reduceWithAsync<K, V, R>(
   entries: AsyncIterable<readonly [K, V]> | Iterable<readonly [K, V]>,
   reducer: (accumulator: R, value: V, key: K, ctx: { stop: () => void }) => R | PromiseLike<R>,
-  initial: [] | [R]
+  initial: readonly [] | readonly [R]
 ): Promise<R> {
   const { ctx, isStopped } = stopContext()
   let isStarted = initial.length === 1

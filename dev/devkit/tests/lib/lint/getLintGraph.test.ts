@@ -5,6 +5,7 @@ import { expectTypeOf } from 'vitest'
 import { getLintGraph } from '../../../src/lib/lint/getLintGraph'
 import { getLintStamps } from '../../../src/lib/lint/getLintStamps'
 import { it } from 'vitest'
+import repo from '../../../../../repo.config.ts'
 import { vi } from 'vitest'
 
 vi.mock('../../../src/repo/files/listRepoFiles', () => {
@@ -36,6 +37,11 @@ describe(getLintGraph.name, () => {
     for (const file of graph.files) {
       expect(after.get(file)?.stamp).not.toBe(before.get(file)?.stamp)
     }
+  })
+
+  it('should count the root package.json, whose scripts the config reads, as a global file', async () => {
+    const graph = await getLintGraph(String, undefined)
+    expect(graph.global).toContain(repo.root.packageJson)
   })
 
   it('should give a graph', () => {

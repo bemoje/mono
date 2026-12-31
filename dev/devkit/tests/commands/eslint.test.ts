@@ -13,7 +13,7 @@ vi.mock('../../src/lib/lint/lintRepo', () => {
   return { lintRepo: vi.fn() }
 })
 
-const NOTHING = { files: 9, linted: 0, skipped: [], errors: '', warnings: '', errorCount: 0 }
+const NOTHING = { files: 9, linted: 0, skipped: [], errors: '', warnings: '', errorCount: 0 } as const
 
 describe(eslintAction.name, () => {
   const logger = { log: vi.fn(), warn: vi.fn(), debug: vi.fn() }

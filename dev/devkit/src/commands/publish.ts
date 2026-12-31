@@ -74,7 +74,7 @@ export async function publishAction({
     })
   )
   const toPublish = [...specs.keys()]
-  const end = (published: WorkspaceTaskReport<PublishOutcome>[], notStartedReason?: string) => {
+  const end = (published: readonly WorkspaceTaskReport<PublishOutcome>[], notStartedReason?: string) => {
     printRunSummary(logger, summarizePublishing({ selected, plans, published, isDryRun, notStartedReason }))
     const isIncomplete = published.some((report) => {
       return report.state !== 'done'

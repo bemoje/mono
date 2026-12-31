@@ -314,10 +314,6 @@ type AgentsNow = {
   readonly now: number
 }
 
-function agentsNowOf(handle: string, { events, lastSignOfLife, steps }: AgentsNow): AgentStatus[] {
-  return withRunningSteps(agentsOf(events, handle, lastSignOfLife), steps)
-}
-
 function workStatusNow(standing: WorkStanding, context: AgentsNow): WorkStatus {
   const { done, ...work } = standing
   const agents = agentsNowOf(work.work.handle, context)
@@ -328,6 +324,10 @@ function workStatusNow(standing: WorkStanding, context: AgentsNow): WorkStatus {
     ? workSubtasks(work.definition, { done, commits: work.commits, runningRoles })
     : []
   return { ...work, agents, subtasks }
+}
+
+function agentsNowOf(handle: string, { events, lastSignOfLife, steps }: AgentsNow): AgentStatus[] {
+  return withRunningSteps(agentsOf(events, handle, lastSignOfLife), steps)
 }
 
 function taskStatusNow(standing: TaskStanding, context: AgentsNow): TaskStatus {
@@ -587,7 +587,7 @@ function staleCitationsOf(works: readonly Pick<WorkStatus, 'work' | 'papers'>[],
 }
 
 // The repository on GitHub as the origin's address names it, `owner/name`
-const REPO_QUERY: GitQuery<string | undefined> = {
+const REPO_QUERY: Readonly<GitQuery<string | undefined>> = {
   args: ['remote', 'get-url', 'origin'],
   read: (url) => {
     return /github\.com[:/]([^/\s]+\/[^/\s]+?)(?:\.git)?$/.exec(url.trim())?.[1]

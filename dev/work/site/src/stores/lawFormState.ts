@@ -74,36 +74,20 @@ const selectedProposal = computed(() => {
   })
 })
 
-function lawOf(number: number | undefined): SiteLaw | undefined {
-  return lawBook.value?.laws.find((law) => {
-    return law.number === number
-  })
-}
-
-function formOfProposal(event: LawProposal, book: SiteLaws): LawPaneForm {
-  const from = questionRowName(event)
-  const law = lawOf(event.law)
-  if (event.change === 'new' || !law) {
-    return {
-      kind: 'law',
-      key: `law/new/${from}`,
-      label: proposalLawLabel(event, book),
-      start: { ...emptyLawFields(), law: event.text },
-      from,
-    }
+/**
+ * The form the pane shows: the one opened, else the law proposal the address names (a yes to a proposal leads
+ * there), filled from it; none shows the law. A form's key names its draft, kept for the session.
+ */
+export const paneForm = computed((): LawPaneForm | undefined => {
+  if (place.value !== 'laws') {
+    return undefined
   }
-  const key = `law/${event.change}/${law.number}/${from}`
-  return event.change === 'change'
-    ? {
-        kind: 'law',
-        key,
-        number: law.number,
-        label: `LAW-${law.number}`,
-        start: fieldsOfLaw(law, event.text),
-        from,
-      }
-    : { kind: 'repeal', key, number: law.number, label: `LAW-${law.number}`, start: event.text, from }
-}
+  const opened = formOpenedAs(openFormName.value)
+  return (
+    opened ??
+    (selectedProposal.value && lawBook.value ? formOfProposal(selectedProposal.value, lawBook.value) : undefined)
+  )
+})
 
 function formOpenedAs(name: FormName | ''): LawPaneForm | undefined {
   const law = lawOf(lawNumberOfForm.value)
@@ -134,20 +118,36 @@ function formOpenedAs(name: FormName | ''): LawPaneForm | undefined {
     : undefined
 }
 
-/**
- * The form the pane shows: the one opened, else the law proposal the address names (a yes to a proposal leads
- * there), filled from it; none shows the law. A form's key names its draft, kept for the session.
- */
-export const paneForm = computed((): LawPaneForm | undefined => {
-  if (place.value !== 'laws') {
-    return undefined
+function lawOf(number: number | undefined): SiteLaw | undefined {
+  return lawBook.value?.laws.find((law) => {
+    return law.number === number
+  })
+}
+
+function formOfProposal(event: LawProposal, book: SiteLaws): LawPaneForm {
+  const from = questionRowName(event)
+  const law = lawOf(event.law)
+  if (event.change === 'new' || !law) {
+    return {
+      kind: 'law',
+      key: `law/new/${from}`,
+      label: proposalLawLabel(event, book),
+      start: { ...emptyLawFields(), law: event.text },
+      from,
+    }
   }
-  const opened = formOpenedAs(openFormName.value)
-  return (
-    opened ??
-    (selectedProposal.value && lawBook.value ? formOfProposal(selectedProposal.value, lawBook.value) : undefined)
-  )
-})
+  const key = `law/${event.change}/${law.number}/${from}`
+  return event.change === 'change'
+    ? {
+        kind: 'law',
+        key,
+        number: law.number,
+        label: `LAW-${law.number}`,
+        start: fieldsOfLaw(law, event.text),
+        from,
+      }
+    : { kind: 'repeal', key, number: law.number, label: `LAW-${law.number}`, start: event.text, from }
+}
 
 /** Opens a form in the pane: the law's own, or none for a new law or a situation. */
 export function openLawForm(kind: LawFormKind, number?: number): void {

@@ -37,13 +37,48 @@ const ALLOWED_ATTRIBUTES: Readonly<Record<string, readonly string[]>> = {
 const LANGUAGE_CLASS = /^language-[\w-]+$/
 const ORDINAL = /^\d{1,6}$/
 
-function isWebAddress(href: string): boolean {
-  try {
-    const { protocol } = new URL(href)
-    return protocol === 'https:' || protocol === 'http:'
-  } catch {
-    return false
+/** The words of a server-made HTML: for a tooltip, or another place that draws no HTML. */
+export function wordsOfHtml(html: string): string {
+  return new DOMParser().parseFromString(html, 'text/html').body.textContent.trim()
+}
+
+/**
+ * The HTML of a paper with only what Markdown makes: images are their alt text, a link not to the web is no link.
+ * The server already makes it with raw HTML off; this is a second guard, in the browser's inert parser: nothing
+ * runs and nothing is fetched while it is read.
+ */
+export function safeHtml(html: string): string {
+  const { body } = new DOMParser().parseFromString(html, 'text/html')
+  keepOnlyMarkdownElements(body)
+  return body.innerHTML
+}
+
+function keepOnlyMarkdownElements(parent: Element): void {
+  for (const child of [...parent.children]) {
+    const tag = child.localName
+    if (tag === 'img') {
+      child.replaceWith(altTextSpan(child))
+    } else if (DROPPED_TAGS.has(tag)) {
+      child.remove()
+    } else {
+      keepOnlyMarkdownElements(child)
+      if (ALLOWED_TAGS.has(tag)) {
+        removeDisallowedAttributes(child)
+        if (tag === 'a') {
+          guardLink(child)
+        }
+      } else {
+        child.replaceWith(...child.childNodes)
+      }
+    }
   }
+}
+
+function altTextSpan(image: Element): HTMLSpanElement {
+  const words = document.createElement('span')
+  words.className = 'meta'
+  words.textContent = `[image: ${image.getAttribute('alt')?.trim() || 'no description'}]`
+  return words
 }
 
 function removeDisallowedAttributes(element: Element): void {
@@ -80,46 +115,11 @@ function guardLink(link: Element): void {
   }
 }
 
-function altTextSpan(image: Element): HTMLSpanElement {
-  const words = document.createElement('span')
-  words.className = 'meta'
-  words.textContent = `[image: ${image.getAttribute('alt')?.trim() || 'no description'}]`
-  return words
-}
-
-function keepOnlyMarkdownElements(parent: Element): void {
-  for (const child of [...parent.children]) {
-    const tag = child.localName
-    if (tag === 'img') {
-      child.replaceWith(altTextSpan(child))
-    } else if (DROPPED_TAGS.has(tag)) {
-      child.remove()
-    } else {
-      keepOnlyMarkdownElements(child)
-      if (ALLOWED_TAGS.has(tag)) {
-        removeDisallowedAttributes(child)
-        if (tag === 'a') {
-          guardLink(child)
-        }
-      } else {
-        child.replaceWith(...child.childNodes)
-      }
-    }
+function isWebAddress(href: string): boolean {
+  try {
+    const { protocol } = new URL(href)
+    return protocol === 'https:' || protocol === 'http:'
+  } catch {
+    return false
   }
-}
-
-/** The words of a server-made HTML: for a tooltip, or another place that draws no HTML. */
-export function wordsOfHtml(html: string): string {
-  return new DOMParser().parseFromString(html, 'text/html').body.textContent.trim()
-}
-
-/**
- * The HTML of a paper with only what Markdown makes: images are their alt text, a link not to the web is no link.
- * The server already makes it with raw HTML off; this is a second guard, in the browser's inert parser: nothing
- * runs and nothing is fetched while it is read.
- */
-export function safeHtml(html: string): string {
-  const { body } = new DOMParser().parseFromString(html, 'text/html')
-  keepOnlyMarkdownElements(body)
-  return body.innerHTML
 }

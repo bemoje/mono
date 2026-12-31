@@ -17,7 +17,7 @@ type WaitsUntil = 'passed' | 'ended'
 
 // A task as the queue holds it while it runs: its definition, its edges and its
 // report so far.
-interface Node<TaskNames extends string> {
+type Node<TaskNames extends string> = {
   name: TaskNames
   definition: StoredTaskDefinition<TaskNames>
   // What it waits on, and for what.

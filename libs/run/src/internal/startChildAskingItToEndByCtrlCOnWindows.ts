@@ -29,9 +29,13 @@ export function startChildAskingItToEndByCtrlCOnWindows(
   program: string,
   /** As execa is called with them. */
   options: Options,
-  /** Whether the call runs msys code, which orphans what it starts: Git's bash or sh, by its launcher. */
-  isMsys: boolean,
-  startChild: () => ResultPromise
+  startChild: () => ResultPromise,
+  {
+    isMsys,
+  }: {
+    /** Whether the call runs msys code, which orphans what it starts: Git's bash or sh, by its launcher. */
+    isMsys: boolean
+  }
 ): ResultPromise {
   if (
     !platform.isWindows() ||

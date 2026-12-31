@@ -6,7 +6,7 @@ import { it } from 'vitest'
 import { hashToUint32Array } from '../src/hashToUint32Array'
 
 // What hashToUint32Array returned when it was built on node crypto
-const EXPECTED: [string, TCryptoAlgorithm, number[]][] = [
+const EXPECTED: readonly [string, TCryptoAlgorithm, number[]][] = [
   ['hello', 'sha1', [499578026, 2733163996, 266256090, 3643557947, 1296279982]],
   [
     'hello',

@@ -1,3 +1,4 @@
+import { toError } from '@bemoje/fn/toError'
 import fs from 'node:fs/promises'
 import { isBinary } from 'istextorbinary'
 import upath from 'upath'
@@ -12,7 +13,10 @@ const MAX_KEPT_CHARS = 250_000_000
 // that is no text
 const BYTES_LOOKED_AT_FOR_TEXT = 8000
 
-// No part of the text, as to an editor: `^` matches after it, and it has no column
+// Of a file over 2 GiB, and of a text longer than a string can be
+const TOO_LARGE_CODES: ReadonlySet<string | undefined> = new Set(['ERR_FS_FILE_TOO_LARGE', 'ERR_STRING_TOO_LONG'])
+
+// No part of the text, as to an editor: `^` matches after it, with no column
 const BYTE_ORDER_MARK = /^\uFEFF/
 
 /**
@@ -81,8 +85,18 @@ export class TextCache {
       const buffer = await fs.readFile(fspath)
       const hasZeroByte = buffer.subarray(0, BYTES_LOOKED_AT_FOR_TEXT).includes(0)
       return hasZeroByte ? null : buffer.toString('utf8').replace(BYTE_ORDER_MARK, '')
-    } catch {
+    } catch (error) {
+      const failure = toError(error)
+      if (!isOfTheFile(failure)) {
+        throw failure
+      }
       return null
     }
   }
+}
+
+// Whatever the system says of one file does not end the search of the others:
+// it is gone, locked, a directory, on a bad disk, or larger than node reads
+function isOfTheFile(error: NodeJS.ErrnoException): boolean {
+  return 'syscall' in error || TOO_LARGE_CODES.has(error.code)
 }

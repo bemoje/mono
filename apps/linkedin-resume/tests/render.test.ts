@@ -39,7 +39,7 @@ const PROFILE = {
   phone: '',
   location: { city: 'Aarhus', region: '', countryCode: 'Denmark' },
   social: [],
-}
+} as const
 
 beforeEach(async () => {
   await fs.emptyDir(APP_PATH)
@@ -79,9 +79,9 @@ const MEDIA_LINKS = [
   { title: 'no-url.png', url: '' },
   { title: '', url: 'https://example.com/untitled' },
   { title: 'Demo', url: 'https://example.com/demo' },
-]
+] as const
 
-async function writeResume(mediaLinks: { title: string; url: string }[]): Promise<void> {
+async function writeResume(mediaLinks: readonly { title: string; url: string }[]): Promise<void> {
   const project = { name: 'Tool', startDate: '2025-01', endDate: '', mediaLinks }
   await fs.outputJson(`${APP_PATH}/dist/resume.json`, { basics: PROFILE, projects: [project] })
 }
@@ -168,7 +168,7 @@ function link(name: string): { title: string; url: string } {
   return { title: name, url: `https://example.com/${name}` }
 }
 
-const EMPTY = { title: '', url: 'https://example.com/untitled' }
+const EMPTY = { title: '', url: 'https://example.com/untitled' } as const
 
 describe.each([
   ['resume.html', renderResumeHtml, /href="https:\/\/example\.com\/([\w-]*)"/g],

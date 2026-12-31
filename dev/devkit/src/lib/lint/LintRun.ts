@@ -1,5 +1,5 @@
 /** What a lint run did, as paths from the root. */
-export interface LintRun {
+export type LintRun = {
   /** The files it linted. */
   linted: readonly string[]
   /** The files linted that came out with no message. */

@@ -1,4 +1,4 @@
-import { WORK_APP_DIRECTORIES } from '@bemoje/devkit/src/repo/config/WORK_APP_DIRECTORIES'
+import { WORK_APP_PATHS } from '@bemoje/devkit/src/repo/config/WORK_APP_PATHS'
 import { WORK_STEP_BOUNDS } from '@bemoje/devkit/src/repo/config/WORK_STEP_BOUNDS'
 import { isObject } from '@bemoje/is/isObject'
 import { minutesToMs } from '@bemoje/date/minutesToMs'
@@ -16,7 +16,7 @@ export type AgentStep = {
   /** The tool and a short form of its input; none while the agent thinks. */
   readonly what?: string
   readonly since: string
-  /** What the `yarn work wait` it runs waits for, as written. */
+  /** What the wait it runs waits for, as written. */
   readonly waitsFor?: WaitWords
 }
 
@@ -24,7 +24,7 @@ export type AgentStep = {
 export type StepChange = Omit<AgentStep, 'since'> & {
   readonly isStart: boolean
   readonly at: string
-  /** What the further `yarn work wait` of the same command wait for. */
+  /** What the further waits of the same command wait for. */
   readonly alsoWaitsFor?: readonly WaitWords[]
 }
 
@@ -39,7 +39,7 @@ export type ShownStep = {
   /** How long it has run when it was gathered. */
   readonly ageMs: number
   readonly dot?: StepDot
-  /** What the agent waits for with `yarn work wait`, as `gate w-1-laws`. */
+  /** What the agent waits for by the work app, as `gate w-1-laws`. */
   readonly wait?: string
   /** When that wait started. */
   readonly waitSince?: string
@@ -84,7 +84,7 @@ export function stepChangeOf(hookInput: unknown, at: string, mainCheckout: strin
   return { isStart, call, at, what, ...(waitsFor ? { waitsFor } : {}), ...more }
 }
 
-function shortInputOf(toolInput: Record<string, unknown>, mainCheckout: string): string {
+function shortInputOf(toolInput: Readonly<Record<string, unknown>>, mainCheckout: string): string {
   const file = toolInput.file_path ?? toolInput.notebook_path
   if (typeof file === 'string' && file) {
     return shortFileOf(file, mainCheckout)
@@ -99,7 +99,7 @@ function shortFileOf(file: string, mainCheckout: string): string {
   if (relative.startsWith('../') || path.isAbsolute(relative)) {
     return path.basename(file)
   }
-  const worktrees = `${WORK_APP_DIRECTORIES.worktrees}/`
+  const worktrees = `${WORK_APP_PATHS.worktrees}/`
   return relative.startsWith(worktrees) ? relative.slice(relative.indexOf('/', worktrees.length) + 1) : relative
 }
 

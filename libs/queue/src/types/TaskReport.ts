@@ -1,7 +1,7 @@
 import type { TaskState } from './TaskState'
 
 /** What became of one task: its state, why, its result or what it threw, and when and how long it ran. */
-export interface TaskReport {
+export type TaskReport = {
   state: TaskState
   /** Why it is in its state, when that is not plain: skipped, not run, stopped, invalidated. */
   reason?: string

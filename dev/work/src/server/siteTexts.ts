@@ -42,12 +42,6 @@ const AGENT_ID_MAX_LENGTH = 100
 
 type How = { readonly run: RunGit; readonly now: number }
 
-// What a text may name of this week
-function targetsOfWeek(mainCheckout: string, week: ShownWeek): ReferenceTargets {
-  const items = [...week.works, ...week.tasks]
-  return referenceTargetsOf({ events: week.events, items, laws: readLawBook(mainCheckout).laws })
-}
-
 /** A paper's text, by the path a page lists it at, as text and as HTML. */
 export function paperTextAndHtml(mainCheckout: string, asked: string, how: How): SitePaperText {
   const week = shownWeek(mainCheckout, how.now)
@@ -56,6 +50,12 @@ export function paperTextAndHtml(mainCheckout: string, asked: string, how: How):
     run: how.run,
   })
   return { path: asked, text, html: paperHtml(path.basename(asked), text, targetsOfWeek(mainCheckout, week)) }
+}
+
+// What a text may name of this week
+function targetsOfWeek(mainCheckout: string, week: ShownWeek): ReferenceTargets {
+  const items = [...week.works, ...week.tasks]
+  return referenceTargetsOf({ events: week.events, items, laws: readLawBook(mainCheckout).laws })
 }
 
 /**
@@ -84,6 +84,39 @@ export function agentTextsAndHtml(mainCheckout: string, id: string, how: How): S
   }
 }
 
+/**
+ * Where the phrase of `query` is: in the papers of the newest works and tasks
+ * first, then in the paths of changed files. The search is bounded: the phrase
+ * is plain text (no pattern is built of it) of a limited length, and only so
+ * many papers are read, each by the rule the site serves it by, and so many hits
+ * given, each line cut short.
+ */
+export async function searchPapersAndChangedFiles(
+  mainCheckout: string,
+  query: string,
+  how: ReadingHow & { readonly now: number }
+): Promise<SiteFound> {
+  const phrase = checkedSearchPhrase(query)
+  const week = shownWeek(mainCheckout, how.now)
+  const listed = listedPapers(mainCheckout, [...week.works, ...week.tasks].reverse(), how.run)
+  const hits: SiteHit[] = []
+  for (const paper of listed.slice(0, SEARCH_PAPERS_MAX)) {
+    const read = readPaperFile(mainCheckout, paper.path, { directory: paper.directory, run: how.run })
+    hits.push(...('text' in read ? hitsInPaper(paper, read.text, phrase) : []))
+    if (hits.length > SEARCH_HITS_MAX) {
+      return { hits: hits.slice(0, SEARCH_HITS_MAX), more: true }
+    }
+  }
+  const files = (await changedFilesOfWeek(mainCheckout, week, how)).filter((file) => {
+    return file.path.toLowerCase().includes(phrase)
+  })
+  hits.push(...files)
+  return {
+    hits: hits.slice(0, SEARCH_HITS_MAX),
+    more: hits.length > SEARCH_HITS_MAX || listed.length > SEARCH_PAPERS_MAX,
+  }
+}
+
 // The phrase searched for, as it is compared. Throws when it is too short or
 // too long
 function checkedSearchPhrase(query: string): string {
@@ -94,24 +127,6 @@ function checkedSearchPhrase(query: string): string {
     )
   }
   return phrase
-}
-
-// A line cut to the length a hit shows, around the hit at `at`
-function cutAround(line: string, at: number): string {
-  if (line.length <= HIT_LINE_MAX_LENGTH) {
-    return line
-  }
-  const start = Math.max(0, Math.min(at - HIT_LINE_CONTEXT_BEFORE, line.length - HIT_LINE_MAX_LENGTH))
-  const cut = line.slice(start, start + HIT_LINE_MAX_LENGTH)
-  return `${start > 0 ? '...' : ''}${cut}${start + HIT_LINE_MAX_LENGTH < line.length ? '...' : ''}`
-}
-
-// The field of a hit that names the work or the task it is of
-function ownerOfHit(of: {
-  readonly kind: WorkOrTask['kind']
-  readonly handle: string
-}): Pick<SiteHit, 'work' | 'task'> {
-  return of.kind === 'work' ? { work: of.handle } : { task: of.handle }
 }
 
 // The lines of a paper the phrase is in
@@ -150,6 +165,24 @@ function shownLineOf(line: string, phrase: string): string {
   return plain.toLowerCase().includes(phrase) ? plain : line
 }
 
+// The field of a hit that names the work or the task it is of
+function ownerOfHit(of: {
+  readonly kind: WorkOrTask['kind']
+  readonly handle: string
+}): Pick<SiteHit, 'work' | 'task'> {
+  return of.kind === 'work' ? { work: of.handle } : { task: of.handle }
+}
+
+// A line cut to the length a hit shows, around the hit at `at`
+function cutAround(line: string, at: number): string {
+  if (line.length <= HIT_LINE_MAX_LENGTH) {
+    return line
+  }
+  const start = Math.max(0, Math.min(at - HIT_LINE_CONTEXT_BEFORE, line.length - HIT_LINE_MAX_LENGTH))
+  const cut = line.slice(start, start + HIT_LINE_MAX_LENGTH)
+  return `${start > 0 ? '...' : ''}${cut}${start + HIT_LINE_MAX_LENGTH < line.length ? '...' : ''}`
+}
+
 // The files each work and task changed, each once with it: of an open work from
 // its worktree, else from its commits
 async function changedFilesOfWeek(mainCheckout: string, week: ShownWeek, how: ReadingHow): Promise<SiteHit[]> {
@@ -170,37 +203,4 @@ async function changedFilesOfWeek(mainCheckout: string, week: ShownWeek, how: Re
     })
   )
   return ofItems.flat()
-}
-
-/**
- * Where the phrase of `query` is: in the papers of the newest works and tasks
- * first, then in the paths of changed files. The search is bounded: the phrase
- * is plain text (no pattern is built of it) of a limited length, and only so
- * many papers are read, each by the rule the site serves it by, and so many hits
- * given, each line cut short.
- */
-export async function searchPapersAndChangedFiles(
-  mainCheckout: string,
-  query: string,
-  how: ReadingHow & { readonly now: number }
-): Promise<SiteFound> {
-  const phrase = checkedSearchPhrase(query)
-  const week = shownWeek(mainCheckout, how.now)
-  const listed = listedPapers(mainCheckout, [...week.works, ...week.tasks].reverse(), how.run)
-  const hits: SiteHit[] = []
-  for (const paper of listed.slice(0, SEARCH_PAPERS_MAX)) {
-    const read = readPaperFile(mainCheckout, paper.path, { directory: paper.directory, run: how.run })
-    hits.push(...('text' in read ? hitsInPaper(paper, read.text, phrase) : []))
-    if (hits.length > SEARCH_HITS_MAX) {
-      return { hits: hits.slice(0, SEARCH_HITS_MAX), more: true }
-    }
-  }
-  const files = (await changedFilesOfWeek(mainCheckout, week, how)).filter((file) => {
-    return file.path.toLowerCase().includes(phrase)
-  })
-  hits.push(...files)
-  return {
-    hits: hits.slice(0, SEARCH_HITS_MAX),
-    more: hits.length > SEARCH_HITS_MAX || listed.length > SEARCH_PAPERS_MAX,
-  }
 }

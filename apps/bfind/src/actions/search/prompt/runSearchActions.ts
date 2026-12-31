@@ -12,7 +12,7 @@ import { savePreset } from '../../presets/savePreset'
 type Selection = { fspaths: string[]; commandLine: string[]; places: ReadonlyMap<string, string> }
 
 // Actions are done in this order, in whichever order they are chosen
-const RUNNERS: Record<SearchAction, (selection: Selection) => Promise<void> | void> = {
+const RUNNERS: Readonly<Record<SearchAction, (selection: Selection) => Promise<void> | void>> = {
   print: printPaths,
   copyPaths,
   copyCommand,
@@ -28,11 +28,11 @@ const RUNNERS: Record<SearchAction, (selection: Selection) => Promise<void> | vo
 }
 
 /**
- * Does the actions with the files selected in the prompt of the search. `commandLine` is the words of the command
+ * Does the actions with the files selected in the prompt of the search. With them come the words of the command
  * line of bfind that searches for what was typed. A path that is printed or copied has its place after it, as it
  * was shown.
  */
-export async function runSearchActions(actions: SearchAction[], selection: Selection): Promise<void> {
+export async function runSearchActions(actions: readonly SearchAction[], selection: Selection): Promise<void> {
   const chosen: ReadonlySet<string> = new Set(actions)
   for (const [action, run] of Object.entries(RUNNERS)) {
     if (chosen.has(action)) {

@@ -1,3 +1,4 @@
+import { toError } from '@bemoje/fn/toError'
 import { Command } from '@bemoje/cli/Command'
 import type { Config } from './config'
 import { PRESET_MARK } from './actions/search/Presets'
@@ -179,13 +180,22 @@ export const cli = new Command('bfind')
 function readPresets(): Pick<Config, 'presets' | 'defaultPreset'> {
   try {
     return configFile.load()
-  } catch {
+  } catch (error) {
+    const failure = toError(error)
+    if (!isOfTheConfig(failure)) {
+      throw failure
+    }
     return { presets: {}, defaultPreset: '' }
   }
 }
 
+// Not JSON, not as the schema says, or a failure of the file system
+function isOfTheConfig(error: Error): boolean {
+  return error.cause instanceof SyntaxError || error.name === 'SchemaValidationError' || 'syscall' in error
+}
+
 // As a search takes them, as +docs
-function presetChoicesOf(presets: Config['presets']): string[] | undefined {
+function presetChoicesOf(presets: Readonly<Config['presets']>): string[] | undefined {
   const names = Object.keys(presets)
   return names.length
     ? names.map((name) => {

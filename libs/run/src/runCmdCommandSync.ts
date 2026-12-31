@@ -21,6 +21,6 @@ export function runCmdCommandSync(code: string, options: RunCmdCommandSyncOption
     (execaOptions) => {
       return callCmd(code, execaOptions)
     },
-    true
+    { isLeftInConsoleOfItsOwn: true }
   )
 }

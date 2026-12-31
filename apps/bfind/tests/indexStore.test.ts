@@ -3,7 +3,6 @@ import { INDEX_CONFIG_FILENAME } from '../src/constants'
 import { INDEX_DATA_DIRPATH } from '../src/constants'
 import { INDEX_LOCK_FILEPATH } from '../src/constants'
 import { acquireIndexLock } from '../src/indexStore/acquireIndexLock'
-import { afterAll } from 'vitest'
 import { afterEach } from 'vitest'
 import { beforeEach } from 'vitest'
 import { describe } from 'vitest'
@@ -178,5 +177,15 @@ describe(isIndexBeingBuilt.name, () => {
     const taken = new Date(Date.now() - INDEX_BUILD_ABANDONED_AFTER_MS - 1000)
     fs.utimesSync(INDEX_LOCK_FILEPATH, taken, taken)
     expect(isIndexBeingBuilt()).toBe(false)
+  })
+
+  it('should throw for a lock that fails to be read by other than the file system', () => {
+    lockOf(String(process.pid))
+    vi.spyOn(fs, 'readFileSync').mockImplementation(() => {
+      throw new TypeError('broken')
+    })
+    expect(() => {
+      isIndexBeingBuilt()
+    }).toThrow('broken')
   })
 })

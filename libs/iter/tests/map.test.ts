@@ -12,7 +12,7 @@ const typeOnly = (check: () => unknown) => {
   return expectTypeOf(check).toBeFunction()
 }
 
-interface User {
+type User = {
   name: string
   age: number
 }
@@ -35,9 +35,7 @@ declare const anything: any
 declare const toText: () => string
 declare const identity: <T>(value: T) => T
 declare const stringify: (value: number | string) => string
-declare const stringifyLater: (value: number | string) => Promise<string>
 declare const isBig: (value: number) => boolean
-declare const isBigLater: (value: number) => Promise<boolean>
 
 function* generate() {
   yield 1

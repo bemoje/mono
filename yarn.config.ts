@@ -6,17 +6,42 @@ import semver from 'semver'
 
 type Dependency = Yarn.Constraints.Dependency
 
-// Undefined for what is no semver range (a URL, a tag, `patch:`)
-function lowestVersion(range: string): semver.SemVer | undefined {
-  return semver.validRange(range) ? (semver.minVersion(range) ?? undefined) : undefined
-}
-
-function namesOf(dependencies: readonly Dependency[]): string {
-  return dependencies
-    .map((dependency) => {
-      return `${dependency.workspace.ident ?? dependency.workspace.cwd} (${dependency.range})`
+/**
+ * The rules of `yarn constraints`: every workspace, the root included, declares
+ * for a package the highest range that a workspace declares for it. The
+ * playground follows and never leads: it is no source, and a package that only
+ * it lists is left as it is. Peer ranges and `workspace:` ranges are left alone.
+ */
+export function raiseToHighestRange({ Yarn }: { Yarn: Yarn.Constraints.Yarn }): void {
+  const declared = Yarn.dependencies().filter((dependency) => {
+    return dependency.type !== 'peerDependencies' && !dependency.range.startsWith('workspace:')
+  })
+  const idents = new Set(
+    declared.map((dependency) => {
+      return dependency.ident
     })
-    .join(', ')
+  )
+  for (const ident of idents) {
+    const all = declared.filter((dependency) => {
+      return dependency.ident === ident
+    })
+    const sources = all.filter((dependency) => {
+      return dependency.workspace.cwd !== repo.root.playground
+    })
+    if (!sources.length) {
+      continue
+    }
+    const wanted = winningRange(sources)
+    if (typeof wanted !== 'string') {
+      sources[0].error(`${ident}: ${wanted.error}`)
+      continue
+    }
+    for (const dependency of all) {
+      if (dependency.range !== wanted) {
+        dependency.update(wanted)
+      }
+    }
+  }
 }
 
 // The range that wins among those the sources declare: the one with the highest
@@ -51,42 +76,17 @@ function winningRange(sources: readonly Dependency[]): string | { error: string 
   return lowest[0].range
 }
 
-/**
- * The rules of `yarn constraints`: every workspace, the root included, declares
- * for a package the highest range that a workspace declares for it. The
- * playground follows and never leads: it is no source, and a package that only
- * it lists is left as it is. Peer ranges and `workspace:` ranges are left alone.
- */
-export function raiseToHighestRange({ Yarn }: { Yarn: Yarn.Constraints.Yarn }) {
-  const declared = Yarn.dependencies().filter((dependency) => {
-    return dependency.type !== 'peerDependencies' && !dependency.range.startsWith('workspace:')
-  })
-  const idents = new Set(
-    declared.map((dependency) => {
-      return dependency.ident
+// Undefined for what is no semver range (a URL, a tag, `patch:`)
+function lowestVersion(range: string): semver.SemVer | undefined {
+  return semver.validRange(range) ? (semver.minVersion(range) ?? undefined) : undefined
+}
+
+function namesOf(dependencies: readonly Dependency[]): string {
+  return dependencies
+    .map((dependency) => {
+      return `${dependency.workspace.ident ?? dependency.workspace.cwd} (${dependency.range})`
     })
-  )
-  for (const ident of idents) {
-    const all = declared.filter((dependency) => {
-      return dependency.ident === ident
-    })
-    const sources = all.filter((dependency) => {
-      return dependency.workspace.cwd !== repo.root.playground
-    })
-    if (!sources.length) {
-      continue
-    }
-    const wanted = winningRange(sources)
-    if (typeof wanted !== 'string') {
-      sources[0].error(`${ident}: ${wanted.error}`)
-      continue
-    }
-    for (const dependency of all) {
-      if (dependency.range !== wanted) {
-        dependency.update(wanted)
-      }
-    }
-  }
+    .join(', ')
 }
 
 /**
@@ -94,7 +94,7 @@ export function raiseToHighestRange({ Yarn }: { Yarn: Yarn.Constraints.Yarn }) {
  *
  * @throws When a package.json is a link, or behind one. A rule that is only reported as broken does not stop the writes.
  */
-export function checkPackageFiles({ Yarn }: { Yarn: Yarn.Constraints.Yarn }) {
+export function checkPackageFiles({ Yarn }: { Yarn: Yarn.Constraints.Yarn }): void {
   const files = Yarn.workspaces().map(({ cwd }) => {
     return path.join(cwd, repo.root.packageJson)
   })
@@ -107,7 +107,7 @@ export function checkPackageFiles({ Yarn }: { Yarn: Yarn.Constraints.Yarn }) {
 }
 
 export default {
-  constraints(context: { Yarn: Yarn.Constraints.Yarn }) {
+  constraints(context: { Yarn: Yarn.Constraints.Yarn }): void {
     checkPackageFiles(context)
     raiseToHighestRange(context)
   },

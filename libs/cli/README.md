@@ -353,7 +353,7 @@ await result.execute()
 
 `process.exitCode` is never read or set. `runCli(cli)`, for the entry file of a CLI, parses and executes: it logs an error in red, sets `process.exitCode` to 1 and throws nothing.
 
-**Validation errors** are collected by `parseArgv()`, not thrown. Check `result.errors` before executing:
+**Validation errors** are collected by `parseArgv()`, not thrown, and `execute()` rejects for them. To have them without a throw, look at `result.errors` first:
 
 ```ts
 const result = cli.parseArgv([])

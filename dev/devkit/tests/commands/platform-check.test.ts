@@ -83,7 +83,7 @@ const chain = (file: string, builtin: string, ...through: string[]): NodeTie => 
 }
 
 // Every kind of tie, as the analysis gives them
-const TIES: NodeTie[] = [
+const TIES: readonly NodeTie[] = [
   { kind: 'builtin', file: 'libs/tied/src/a.ts', builtin: 'util', typeOnly: false },
   { kind: 'builtin', file: 'libs/tied/src/a.ts', builtin: 'util', typeOnly: true },
   { kind: 'builtin', file: 'libs/tied/src/b.ts', builtin: 'util', typeOnly: true },
@@ -260,7 +260,7 @@ describe(platformCheckAction.name, () => {
 
   it('should only warn for libs that declare no platform, and not throw', async () => {
     await expect(
-      check([lib('free'), lib('tied')], { '@fix/free': [], '@fix/tied': TIES })
+      check([lib('free'), lib('tied')], { '@fix/free': [], '@fix/tied': [...TIES] })
     ).resolves.toBeUndefined()
     expect(
       lines.filter((line) => {

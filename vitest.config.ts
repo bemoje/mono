@@ -14,10 +14,12 @@ import upath from 'upath'
 // change in them, or in what they import, runs every test. The imports of their
 // types above are only for the casts.
 const { getRepoTags } = (await tsImport(
+  // eslint-disable-next-line no-restricted-syntax -- the import graph that selects the tests follows only a literal
   './dev/devkit/src/repo/config/getRepoTags.ts',
   import.meta.url
 )) as typeof GetRepoTags
 const { createVitestGuardPlugin } = (await tsImport(
+  // eslint-disable-next-line no-restricted-syntax -- the import graph that selects the tests follows only a literal
   './dev/devkit/src/lib/test/createVitestGuardPlugin.ts',
   import.meta.url
 )) as typeof CreateVitestGuardPlugin
@@ -75,7 +77,7 @@ export default defineConfig({
         lines: 100,
       },
 
-      // In a watch session (`yarn vitest --coverage`) the coverage of the tests
+      // In a watch session with coverage the coverage of the tests
       // that are not run again is kept, so the report stays whole when only the
       // tests of a changed file run. A run that is not a watch session always
       // starts from nothing.

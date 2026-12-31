@@ -64,7 +64,7 @@ function readImportDeclaration(node: ts.ImportDeclaration, sourceFile: ts.Source
     ...readSpecifier(node.moduleSpecifier),
     defaultName: clause?.name?.text,
     namespaceName: bindings && typescript.isNamespaceImport(bindings) ? bindings.name.text : undefined,
-    named: bindings && typescript.isNamedImports(bindings) ? readNamed(bindings.elements, isTypeOnly) : [],
+    named: bindings && typescript.isNamedImports(bindings) ? readNamed(bindings.elements, { isTypeOnly }) : [],
     isTypeOnly,
     ...readPosition(node, sourceFile),
   }
@@ -82,7 +82,10 @@ function readExportDeclaration(node: ts.ExportDeclaration, sourceFile: ts.Source
     ...readSpecifier(node.moduleSpecifier),
     defaultName: undefined,
     namespaceName: clause && typescript.isNamespaceExport(clause) ? clause.name.text : undefined,
-    named: clause && typescript.isNamedExports(clause) ? readNamed(clause.elements, node.isTypeOnly) : [],
+    named:
+      clause && typescript.isNamedExports(clause)
+        ? readNamed(clause.elements, { isTypeOnly: node.isTypeOnly })
+        : [],
     isTypeOnly: node.isTypeOnly,
     ...readPosition(node, sourceFile),
   }
@@ -141,7 +144,10 @@ function readSpecifier(literal: ts.StringLiteralLike) {
 }
 
 // A name is type-only by its own `type` keyword or by the statement's
-function readNamed(elements: ts.NodeArray<ts.ImportSpecifier | ts.ExportSpecifier>, isTypeOnly: boolean) {
+function readNamed(
+  elements: ts.NodeArray<ts.ImportSpecifier | ts.ExportSpecifier>,
+  { isTypeOnly }: { isTypeOnly: boolean }
+) {
   return elements.map((element) => {
     return {
       name: element.name.text,

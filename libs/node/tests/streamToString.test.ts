@@ -4,7 +4,7 @@ import { expect } from 'vitest'
 import { it } from 'vitest'
 import { streamToString } from '../src/streamToString'
 
-describe('streamToString', () => {
+describe(streamToString.name, () => {
   it('should return an empty string for an empty stream', async () => {
     const stream = new Readable()
     stream.push(null)

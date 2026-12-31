@@ -3,7 +3,7 @@ import type { RepoText } from './RepoText'
 const UTF16_MARKS = [
   { encoding: 'utf-16le', mark: Buffer.from([0xff, 0xfe]) },
   { encoding: 'utf-16be', mark: Buffer.from([0xfe, 0xff]) },
-]
+] as const
 
 /**
  * The text of the bytes of a file, in whatever encoding: UTF-16 by its byte order mark, nothing for a binary file,

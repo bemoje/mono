@@ -11,7 +11,7 @@ export async function deleteOlderThan(
   dp: string,
   /** In milliseconds. */
   ageThreshold: number
-) {
+): Promise<void> {
   const files = await fs.readdir(dp)
   for (const file of files) {
     if (await isOlderThan(`${dp}/${file}`, ageThreshold)) {

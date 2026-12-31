@@ -7,7 +7,7 @@ import { it } from 'vitest'
 
 // app.ts imports util.ts, which imports types.ts by `import type`; leaf.ts imports nothing; eslint.config.ts imports
 // rules.ts.
-const GRAPH: LintGraph = {
+const GRAPH: Readonly<LintGraph> = {
   files: ['app.ts', 'util.ts', 'types.ts', 'leaf.ts', 'eslint.config.ts'],
   imports: {
     'app.ts': ['util.ts', 'package.json'],

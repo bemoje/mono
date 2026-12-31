@@ -6,7 +6,7 @@ import { isPrivate } from './isPrivate'
 
 // Where a name stands for all that its declaration holds: a type, what is
 // extended, what a value is made of
-const KEYS_OF_NAMES: Partial<Record<TSESTree.Node['type'], string>> = {
+const KEYS_OF_NAMES: Readonly<Partial<Record<TSESTree.Node['type'], string>>> = {
   [AST_NODE_TYPES.ArrayExpression]: 'elements',
   [AST_NODE_TYPES.ClassDeclaration]: 'superClass',
   [AST_NODE_TYPES.ExportDefaultDeclaration]: 'declaration',

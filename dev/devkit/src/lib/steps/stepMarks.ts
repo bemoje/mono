@@ -1,10 +1,10 @@
-/** Set in the environment of a gate's script: `dk run` then marks each step in its output instead of naming it. */
+/** Set in the environment of a gate's script: a run of steps then marks each in its output instead of naming it. */
 export const STEP_MARKS_VARIABLE = 'DEVKIT_STEP_MARKS'
 
 const MARK_START = '\u001B]step;'
 const MARK_END = '\u0007'
 
-/** What `dk run` says of a step: that it started, with how long it may run, or how it ended. */
+/** What a run of steps says of one: that it started, with how long it may run, or how it ended. */
 export type StepMark =
   | { readonly step: string; readonly state: 'started'; readonly limitMs: number }
   | { readonly step: string; readonly state: 'passed' | 'failed'; readonly seconds: number }

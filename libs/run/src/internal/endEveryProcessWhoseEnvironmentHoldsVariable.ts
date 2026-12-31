@@ -1,3 +1,5 @@
+import { isSystemError } from './isSystemError'
+import { toError } from '@bemoje/fn/toError'
 import fs from 'node:fs'
 import path from 'node:path'
 
@@ -9,7 +11,7 @@ import path from 'node:path'
 export function endEveryProcessWhoseEnvironmentHoldsVariable(
   name: string,
   /** Only for a test: the directory read in place of /proc. */
-  procDirectory = '/proc'
+  procDirectory: string = '/proc'
 ): void {
   for (const entry of fs.readdirSync(procDirectory)) {
     if (!/^\d+$/.test(entry) || Number(entry) === process.pid) {
@@ -20,6 +22,10 @@ export function endEveryProcessWhoseEnvironmentHoldsVariable(
       if (`\0${environment}`.includes(`\0${name}=`)) {
         process.kill(Number(entry), 'SIGKILL')
       }
-    } catch {}
+    } catch (error) {
+      if (!isSystemError(error)) {
+        throw toError(error)
+      }
+    }
   }
 }

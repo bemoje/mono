@@ -46,7 +46,7 @@ const GLOBALS = new Set([...BUILT_INS, ...TYPES_OF_TYPESCRIPT, ...GLOBALS_OF_NOD
 const OF_THE_MODULE = /^(?:import\.meta|new\.target|module\.exports)(?:\.|$)/
 
 /** Whether a name is of the language or its runtime, or a member of one that is. */
-export function isOfLanguage(name: string, isCalled: boolean): boolean {
+export function isOfLanguage(name: string, { isCalled }: { isCalled: boolean }): boolean {
   const [head = name] = name.split('.')
   const isAlone = head === name
   const keywords = isCalled ? CALLED_KEYWORDS : KEYWORDS

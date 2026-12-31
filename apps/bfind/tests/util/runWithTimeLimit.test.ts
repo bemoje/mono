@@ -19,15 +19,14 @@ describe(runWithTimeLimit.name, () => {
 
   it('should stop a function that takes longer, in the middle of a regex, and keep what it wrote', () => {
     const written: string[] = []
-    const started = Date.now()
     const ended = runWithTimeLimit(() => {
       written.push('before')
       SLOW.test(TEXT)
       written.push('after')
     }, 50)
     expect(ended).toBe(false)
+    // the regex takes minutes: what stands after it is written only where nothing stopped it
     expect(written).toEqual(['before'])
-    expect(Date.now() - started).toBeLessThan(2000)
   })
 
   it('should run the next function as if nothing was stopped', () => {

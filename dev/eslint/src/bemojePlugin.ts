@@ -1,38 +1,52 @@
 import type { ESLint } from 'eslint'
 import type { Rule } from 'eslint'
 import pkg from '../package.json' with { type: 'json' }
+import { describeByName } from './describeByName'
 import { exampleLink } from './exampleLink'
+import { helperBelowCaller } from './helperBelowCaller'
 import { maxCommentLineLength } from './maxCommentLineLength'
 import { noBannerComments } from './noBannerComments'
 import { noBareRethrow } from './noBareRethrow'
 import { noBlankLineBetweenCommentAndDeclaration } from './noBlankLineBetweenCommentAndDeclaration'
 import { noCodeNamesInComments } from './noCodeNamesInComments'
+import { noDataInterface } from './noDataInterface'
 import { noIndexImports } from './noIndexImports'
+import { noPositionalBoolean } from './noPositionalBoolean'
 import { noSelfImports } from './noSelfImports'
 import { noTemplateDisable } from './noTemplateDisable'
+import { noTestWithoutAssertion } from './noTestWithoutAssertion'
 import { noUncheckedFsWrites } from './noUncheckedFsWrites'
 import { oneNamedExport } from './oneNamedExport'
+import { readonlyTable } from './readonlyTable'
 import { splitImports } from './splitImports'
 import { tsdocOnlyOnExports } from './tsdocOnlyOnExports'
 import { tsdocTags } from './tsdocTags'
+import { typedDefaultParameter } from './typedDefaultParameter'
 import { uniqueExportNames } from './uniqueExportNames'
 
 // The rules, as written with typescript-eslint.
 const rules = {
+  'describe-by-name': describeByName,
   'example-link': exampleLink,
+  'helper-below-caller': helperBelowCaller,
   'max-comment-line-length': maxCommentLineLength,
   'no-banner-comments': noBannerComments,
   'no-bare-rethrow': noBareRethrow,
   'no-blank-line-between-comment-and-declaration': noBlankLineBetweenCommentAndDeclaration,
   'no-code-names-in-comments': noCodeNamesInComments,
+  'no-data-interface': noDataInterface,
   'no-index-imports': noIndexImports,
+  'no-positional-boolean': noPositionalBoolean,
   'no-self-imports': noSelfImports,
   'no-template-disable': noTemplateDisable,
+  'no-test-without-assertion': noTestWithoutAssertion,
   'no-unchecked-fs-writes': noUncheckedFsWrites,
   'one-named-export': oneNamedExport,
+  'readonly-table': readonlyTable,
   'split-imports': splitImports,
   'tsdoc-only-on-exports': tsdocOnlyOnExports,
   'tsdoc-tags': tsdocTags,
+  'typed-default-parameter': typedDefaultParameter,
   'unique-export-names': uniqueExportNames,
 }
 

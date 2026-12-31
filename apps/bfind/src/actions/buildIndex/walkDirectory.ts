@@ -25,7 +25,7 @@ export function walkDirectory(build: IndexBuild, dirpath: string): Promise<void>
       find_links: true,
       no_return: true,
       return_object: false,
-      filter: (walked: string, names: string[]) => {
+      filter: (walked: string, names: readonly string[]) => {
         const walkedDirpath = upath.toUnix(walked)
         // Which is a directory is not known here: a name without a dot is
         // filtered as one, and a file is filtered when its path is emitted.

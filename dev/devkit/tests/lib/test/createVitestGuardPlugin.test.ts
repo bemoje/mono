@@ -50,9 +50,13 @@ describe(createVitestGuardPlugin.name, () => {
   })
 
   it('should let every other run start', () => {
-    start(true)
+    expect(() => {
+      start(true)
+    }).not.toThrow()
     linkAt('/repo/.dist')
-    start(false)
+    expect(() => {
+      start(false)
+    }).not.toThrow()
   })
 
   it('should give a plugin', () => {

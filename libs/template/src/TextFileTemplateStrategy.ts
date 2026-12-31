@@ -17,7 +17,7 @@ export class TextFileTemplateStrategy implements TemplateStrategy<TArray<TString
   /**
    * Joins string array into newline-separated text.
    */
-  templateToString(template: Static<TArray<TString>>): string {
+  templateToString(template: Readonly<Static<TArray<TString>>>): string {
     return template.join('\n')
   }
 

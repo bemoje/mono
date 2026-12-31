@@ -1,3 +1,5 @@
+import { ExecaSyncError } from '@bemoje/run/ExecaSyncError'
+import { toError } from '@bemoje/fn/toError'
 import repo from '../../../../../repo.config.ts'
 import type { ChangesetNaming } from './ChangesetNaming'
 import type { ChangesetStatus } from './ChangesetStatus'
@@ -28,7 +30,7 @@ import { runProgramSync } from '@bemoje/run/runProgramSync'
 import upath from 'upath'
 import { sortKeys } from '@bemoje/iter/sortKeys'
 
-const ORDER: ChangesetVerdict[] = [
+const ORDER: readonly ChangesetVerdict[] = [
   'DOUBLE BUMP',
   'NEEDS A CHANGESET',
   'ok: bumped by hand',
@@ -39,10 +41,17 @@ const EMPTY_TREE = '4b825dc642cb6eb9a060e54bf8d69288fbee4904'
 // What a build reads of a workspace's directory besides its source and
 // manifest.
 // An app's build settings can name more files, which are published as they are.
-const BUILD_FILES = [repo.workspace.readme, repo.workspace.tsconfig, repo.workspace.tsupConfig]
+const BUILD_FILES = [repo.workspace.readme, repo.workspace.tsconfig, repo.workspace.tsupConfig] as const
 // The fields of the root package.json that the builds read. The node range of
 // its engines goes into the published package.json of every lib.
-const SHARED_ROOT_FIELDS = ['dependencies', 'devDependencies', 'repository', 'author', 'license', 'engines']
+const SHARED_ROOT_FIELDS = [
+  'dependencies',
+  'devDependencies',
+  'repository',
+  'author',
+  'license',
+  'engines',
+] as const
 
 /**
  * Tells, for every published workspace of the repo (a lib or an app that is not private), whether it has
@@ -85,20 +94,17 @@ export function getChangesetStatus(options: {
     })
     return findReleaseCommit(Object.fromEntries(versions), git)
   }
+  // None where it is not in that commit, or is no JSON there
   const packageJsonAt = (commit: string, dir: string): WorkspacePackageJson | undefined => {
-    try {
+    return unlessRefused(() => {
       return JSON.parse(git('show', `${commit}:${upath.join(dir, repo.workspace.packageJson)}`))
-    } catch {
-      return undefined
-    }
+    }, undefined)
   }
   const isAncestor = (older: string, newer: string) => {
-    try {
+    return unlessRefused(() => {
       git('merge-base', '--is-ancestor', older, newer)
       return true
-    } catch {
-      return false
-    }
+    }, false)
   }
 
   const workspaces = getWorkspaces().filter((ws) => {
@@ -293,6 +299,19 @@ function byVerdictThenName(a: ChangesetStatusRow, b: ChangesetStatusRow): number
   return ORDER.indexOf(a.verdict) - ORDER.indexOf(b.verdict) || (a.name < b.name ? -1 : 1)
 }
 
+// `otherwise` where git says no or what it printed is no JSON; any other error
+// is thrown
+function unlessRefused<T>(ask: () => T, otherwise: T): T {
+  try {
+    return ask()
+  } catch (error) {
+    if (!(error instanceof ExecaSyncError) && !(error instanceof SyntaxError)) {
+      throw toError(error)
+    }
+    return otherwise
+  }
+}
+
 function lines(text: string): string[] {
   return text.split('\n').filter(Boolean)
 }
@@ -301,14 +320,14 @@ function lines(text: string): string[] {
 // mark of the lib covers. A mark compares with the release of the lib, so it
 // says nothing of a file that changed between the two releases.
 function unseenFilesOf(
-  files: string[],
+  files: readonly string[],
   lib: {
     readonly marks: SeenMark[]
     // The commits of the last releases, '' or undefined where there is none.
     readonly releases: { readonly app: string; readonly lib: string | undefined }
     readonly git: (...args: string[]) => string
   }
-): string[] {
+): readonly string[] {
   const { marks, releases, git } = lib
   const since = releases.lib
   if (!files.length || !marks.length || !since || !releases.app) {
@@ -325,13 +344,13 @@ function unseenFilesOf(
 
 // Why what changed of a workspace itself alters nothing, when its marks cover
 // all of it: a mark holds files only
-function getOwnSeenWhy(unreleased: UnreleasedChanges, marks: SeenMark[]): string | undefined {
+function getOwnSeenWhy(unreleased: UnreleasedChanges, marks: readonly SeenMark[]): string | undefined {
   const { changedFiles, packageFields, versionCommit } = unreleased
   return packageFields.length ? undefined : getSeenWhy(changedFiles, marks, versionCommit, hashOfFile)
 }
 
 // The private workspaces that the changesets name, by name
-function privateNamedIn(changesets: Map<string, ChangesetNaming[]>): ChangesetStatus['privateNamed'] {
+function privateNamedIn(changesets: ReadonlyMap<string, ChangesetNaming[]>): ChangesetStatus['privateNamed'] {
   const names = new Set(
     getWorkspaces()
       .filter((ws) => {
@@ -347,7 +366,7 @@ function privateNamedIn(changesets: Map<string, ChangesetNaming[]>): ChangesetSt
 }
 
 // The names in the changesets that no workspace has, by name
-function unknownNamedIn(changesets: Map<string, ChangesetNaming[]>): ChangesetStatus['unknownNamed'] {
+function unknownNamedIn(changesets: ReadonlyMap<string, ChangesetNaming[]>): ChangesetStatus['unknownNamed'] {
   const names = new Set(
     getWorkspaces().map((ws) => {
       return ws.name
@@ -358,7 +377,7 @@ function unknownNamedIn(changesets: Map<string, ChangesetNaming[]>): ChangesetSt
   })
 }
 
-function namedBy(changesets: Map<string, ChangesetNaming[]>, keep: (name: string) => boolean) {
+function namedBy(changesets: ReadonlyMap<string, ChangesetNaming[]>, keep: (name: string) => boolean) {
   return [...changesets]
     .filter(([name]) => {
       return keep(name)
@@ -384,7 +403,10 @@ function builtFields(origin: string, pkg: WorkspacePackageJson): Record<string, 
 }
 
 // The names of the fields that differ between two sets of them, sorted
-function changedFields(before: Record<string, unknown>, after: Record<string, unknown>): string[] {
+function changedFields(
+  before: Readonly<Record<string, unknown>>,
+  after: Readonly<Record<string, unknown>>
+): string[] {
   return [...new Set([...Object.keys(before), ...Object.keys(after)])]
     .filter((field) => {
       return comparable(before[field]) !== comparable(after[field])

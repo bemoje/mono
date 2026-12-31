@@ -6,7 +6,7 @@ import { loadTypescript } from '../../repo/graph/loadTypescript'
 import type ts from 'typescript'
 import upath from 'upath'
 
-const RESOLUTION_HOST: ts.ModuleResolutionHost = {
+const RESOLUTION_HOST: Readonly<ts.ModuleResolutionHost> = {
   fileExists: (path) => {
     return fs.existsSync(path) && fs.statSync(path).isFile()
   },

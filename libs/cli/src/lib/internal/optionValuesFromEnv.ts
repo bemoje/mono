@@ -9,7 +9,10 @@ const TRUE = /^(t(rue)?|y(es)?|1)$/i
  * the default value of the option, and loses to argv. A boolean option is true for `'true'`, `'t'`, `'yes'`, `'y'` and
  * `'1'`. A variadic option gets the parts between commas, trimmed, without the empty ones.
  */
-export function optionValuesFromEnv(options: Option[], given: Set<string>): Record<string, unknown> {
+export function optionValuesFromEnv(
+  options: readonly Option[],
+  given: ReadonlySet<string>
+): Record<string, unknown> {
   const values: Record<string, unknown> = {}
   for (const option of options) {
     const text = envText(option.env)

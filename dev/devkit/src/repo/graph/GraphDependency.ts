@@ -3,7 +3,7 @@ import type { DependencyKind } from './DependencyKind'
 /**
  * A single import (or re-export, require etc.) of one module by another.
  */
-export interface GraphDependency {
+export type GraphDependency = {
   /**
    * The module specifier as written in the code: a relative path or the name of a package.
    * A node built-in is given without its 'node:' prefix.

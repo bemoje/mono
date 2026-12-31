@@ -61,4 +61,13 @@ describe(findPackageManagerOfDirectory.name, () => {
     })
     expect(findPackageManagerOfDirectory(path.join(base, 'nowhere'))).toBe('npm')
   })
+
+  it('should throw what is no failure to read a package.json', () => {
+    vi.spyOn(fs, 'readFileSync').mockImplementation(() => {
+      throw new TypeError('broken')
+    })
+    expect(() => {
+      findPackageManagerOfDirectory(npmRepo)
+    }).toThrow('broken')
+  })
 })

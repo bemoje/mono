@@ -20,6 +20,7 @@ import type { SiteQuestion } from './siteTypes'
 import type { SiteRunningAgent } from './siteTypes'
 import type { SiteSaid } from './siteTypes'
 import type { SiteText } from './siteTypes'
+import type { Task } from '../tasks/tasks'
 import type { SiteWorkRow } from './siteTypes'
 import type { StatusFacts } from '../status/gatherStatus'
 import type { TaskStatus } from '../status/gatherStatus'
@@ -151,7 +152,7 @@ export async function siteSourcesOf(
 }
 
 /** The work or task a status is of. */
-export function itemOf(status: WorkStatus | TaskStatus) {
+export function itemOf(status: WorkStatus | TaskStatus): Work | Task {
   return 'work' in status ? status.work : status.task
 }
 
@@ -172,34 +173,6 @@ export function linkOfHandle(handle: string, sources: SiteSources): SiteLink {
   })
   const name = shortNameOf(handle)
   return status ? { name, title: sources.html.title(itemOf(status).title), address: name } : { name }
-}
-
-// The words of a thing that stands for itself in a line
-function wordsOf(event: WrittenEvent, events: readonly WrittenEvent[]): string {
-  switch (event.type) {
-    case 'awaiting-owner':
-    case 'law-proposal': {
-      return questionTextOf(events, event)
-    }
-    case 'deferred':
-    case 'found':
-    case 'decision':
-    case 'law-broken': {
-      return event.what
-    }
-    case 'blocked': {
-      return event.on
-    }
-    case 'note': {
-      return event.text
-    }
-    case 'law-doubted': {
-      return event.missing
-    }
-    default: {
-      return event.type
-    }
-  }
 }
 
 /** What a work came from, by the handle of a work, a task or a queued item, or the id of an event. */
@@ -228,6 +201,34 @@ export function linkOfOrigin(origin: string, sources: SiteSources): SiteLink | u
   }
   const owner = event.work ?? event.task
   return { name: event.type, title, address: owner ? shortNameOf(owner) : '' }
+}
+
+// The words of a thing that stands for itself in a line
+function wordsOf(event: WrittenEvent, events: readonly WrittenEvent[]): string {
+  switch (event.type) {
+    case 'awaiting-owner':
+    case 'law-proposal': {
+      return questionTextOf(events, event)
+    }
+    case 'deferred':
+    case 'found':
+    case 'decision':
+    case 'law-broken': {
+      return event.what
+    }
+    case 'blocked': {
+      return event.on
+    }
+    case 'note': {
+      return event.text
+    }
+    case 'law-doubted': {
+      return event.missing
+    }
+    default: {
+      return event.type
+    }
+  }
 }
 
 /** A question to the owner as it reads now, its recommended option first, with what settled it. */
@@ -311,22 +312,6 @@ export function isOfMainCheckout(run: GateRun, mainCheckout: string): boolean {
   return isSamePath(run.checkout, mainCheckout)
 }
 
-// The model of an agent of before: that of the subtask its role names
-function modelOfRole(role: string, subtasks: readonly DefinedSubtask[]): string | undefined {
-  const named = subtaskOfRole(role)
-  return named?.kind === 'subtask'
-    ? subtasks.find((subtask) => {
-        return subtask.n === named.n
-      })?.model
-    : undefined
-}
-
-// `gate w-55`, the work by its short name
-function shortWaitTarget(target: string): string {
-  const [kind = '', name = ''] = target.split(' ')
-  return name.startsWith('w-') ? `${kind} ${shortNameOf(name)}` : target
-}
-
 /**
  * Those of `agents` that run, each with its step and what it waits for, and the gates each started: a run is of the agent
  * whose step began last before it, else of the one that joined last. With no agent running, the last of the runs is of
@@ -374,6 +359,22 @@ export function runningAgentsOf(
   }
 }
 
+// The model of an agent of before: that of the subtask its role names
+function modelOfRole(role: string, subtasks: readonly DefinedSubtask[]): string | undefined {
+  const named = subtaskOfRole(role)
+  return named?.kind === 'subtask'
+    ? subtasks.find((subtask) => {
+        return subtask.n === named.n
+      })?.model
+    : undefined
+}
+
+// `gate w-55`, the work by its short name
+function shortWaitTarget(target: string): string {
+  const [kind = '', name = ''] = target.split(' ')
+  return name.startsWith('w-') ? `${kind} ${shortNameOf(name)}` : target
+}
+
 function agentOfRun(running: readonly AgentStatus[], run: GateRun): AgentStatus | undefined {
   const sinceOf = (agent: AgentStatus) => {
     return agent.step?.since ?? ''
@@ -388,94 +389,6 @@ function agentOfRun(running: readonly AgentStatus[], run: GateRun): AgentStatus 
     return one.joinedAt.localeCompare(other.joinedAt)
   })
   return lastBefore.at(-1) ?? lastJoined.at(-1)
-}
-
-function holdIsAt(hold: Hold, now: number): SiteIsAt {
-  const { until, startAskedAt } = hold
-  return {
-    at: 'hold',
-    until: plainTitle(until),
-    isDue: isHoldDue(hold, now),
-    ...(startAskedAt ? { startAskedAt } : {}),
-  }
-}
-
-function endIsAt(status: WorkStatus | TaskStatus, sources: SiteSources): SiteIsAt | undefined {
-  const { closed, handle } = itemOf(status)
-  if (!closed) {
-    return undefined
-  }
-  const landed = sources.facts.events.findLast((event) => {
-    return event.type === 'work-landed' && event.work === handle
-  })
-  return {
-    at: 'end',
-    outcome: closed.outcome,
-    closedAt: closed.at,
-    ...(landed?.type === 'work-landed' ? { landedAs: landed.head } : {}),
-  }
-}
-
-function isAtOf(status: WorkStatus | TaskStatus, sources: SiteSources): SiteIsAt {
-  const ended = endIsAt(status, sources)
-  if (ended) {
-    return ended
-  }
-  if (status.hold) {
-    return holdIsAt(status.hold, sources.now)
-  }
-  return 'work' in status ? stageIsAt(status, sources) : { at: 'task' }
-}
-
-function stageIsAt({ stage, definition }: WorkStatus, sources: SiteSources): SiteIsAt {
-  switch (stage.kind) {
-    case 'plan': {
-      return { at: 'plan' }
-    }
-    case 'no-definition': {
-      return { at: 'no-definition', problems: stage.problems }
-    }
-    case 'subtask': {
-      if (stage.isRunByLanding) {
-        return { at: 'landing' }
-      }
-      const { n, kind, title } = stage.subtask
-      const of = definition?.subtasks.length ?? n
-      return { at: 'subtask', n, of, kind, title: sources.html.title(title) }
-    }
-    // A work that is held or closed is said so before its stage is asked
-    default: {
-      return { at: 'landing' }
-    }
-  }
-}
-
-// Only a work with an owner review has one: the merged one by its merge commit,
-// else what GitHub was last asked
-function pullRequestOf(status: WorkStatus, sources: SiteSources): SitePullRequest | undefined {
-  if (!hasOwnerReview(status.definition)) {
-    return undefined
-  }
-  const { repo } = sources.facts
-  const number = status.mergedPullRequest
-  if (number !== undefined && repo) {
-    return { number, url: `https://github.com/${repo}/pull/${number}`, state: 'merged' }
-  }
-  return status.work.closed ? undefined : sources.pullRequests?.of(status.work.handle, sources.now)
-}
-
-// The gates run on the branch of a work, in its worktree
-function gatesOfWork(handle: string, sources: SiteSources): ShownGateRun[] {
-  return sources.gates.filter(({ run }) => {
-    return run.branch === handle && !isOfMainCheckout(run, sources.mainCheckout)
-  })
-}
-
-// Of an open work with its worktree from that, else from its commits
-async function filesOfStatus(status: WorkStatus | TaskStatus, sources: SiteSources): Promise<SiteFile[]> {
-  const { mainCheckout, reading } = sources
-  const inWorktree = await sources.worktreeFiles.get(itemOf(status).handle)
-  return inWorktree ?? filesOfCommitsWithCounts(status.commits, mainCheckout, reading.readGit)
 }
 
 /** A work or a task with its row, its running agents and its files. */
@@ -509,6 +422,94 @@ export async function siteItemOf(status: WorkStatus | TaskStatus, sources: SiteS
       changedAt: [status.newsAt, ...signs].toSorted().at(-1) ?? status.newsAt,
       ...(gate ? { gate } : {}),
     },
+  }
+}
+
+// The gates run on the branch of a work, in its worktree
+function gatesOfWork(handle: string, sources: SiteSources): ShownGateRun[] {
+  return sources.gates.filter(({ run }) => {
+    return run.branch === handle && !isOfMainCheckout(run, sources.mainCheckout)
+  })
+}
+
+// Of an open work with its worktree from that, else from its commits
+async function filesOfStatus(status: WorkStatus | TaskStatus, sources: SiteSources): Promise<SiteFile[]> {
+  const { mainCheckout, reading } = sources
+  const inWorktree = await sources.worktreeFiles.get(itemOf(status).handle)
+  return inWorktree ?? filesOfCommitsWithCounts(status.commits, mainCheckout, reading.readGit)
+}
+
+// Only a work with an owner review has one: the merged one by its merge commit,
+// else what GitHub was last asked
+function pullRequestOf(status: WorkStatus, sources: SiteSources): SitePullRequest | undefined {
+  if (!hasOwnerReview(status.definition)) {
+    return undefined
+  }
+  const { repo } = sources.facts
+  const number = status.mergedPullRequest
+  if (number !== undefined && repo) {
+    return { number, url: `https://github.com/${repo}/pull/${number}`, state: 'merged' }
+  }
+  return status.work.closed ? undefined : sources.pullRequests?.of(status.work.handle, sources.now)
+}
+
+function isAtOf(status: WorkStatus | TaskStatus, sources: SiteSources): SiteIsAt {
+  const ended = endIsAt(status, sources)
+  if (ended) {
+    return ended
+  }
+  if (status.hold) {
+    return holdIsAt(status.hold, sources.now)
+  }
+  return 'work' in status ? stageIsAt(status, sources) : { at: 'task' }
+}
+
+function endIsAt(status: WorkStatus | TaskStatus, sources: SiteSources): SiteIsAt | undefined {
+  const { closed, handle } = itemOf(status)
+  if (!closed) {
+    return undefined
+  }
+  const landed = sources.facts.events.findLast((event) => {
+    return event.type === 'work-landed' && event.work === handle
+  })
+  return {
+    at: 'end',
+    outcome: closed.outcome,
+    closedAt: closed.at,
+    ...(landed?.type === 'work-landed' ? { landedAs: landed.head } : {}),
+  }
+}
+
+function holdIsAt(hold: Hold, now: number): SiteIsAt {
+  const { until, startAskedAt } = hold
+  return {
+    at: 'hold',
+    until: plainTitle(until),
+    isDue: isHoldDue(hold, now),
+    ...(startAskedAt ? { startAskedAt } : {}),
+  }
+}
+
+function stageIsAt({ stage, definition }: WorkStatus, sources: SiteSources): SiteIsAt {
+  switch (stage.kind) {
+    case 'plan': {
+      return { at: 'plan' }
+    }
+    case 'no-definition': {
+      return { at: 'no-definition', problems: stage.problems }
+    }
+    case 'subtask': {
+      if (stage.isRunByLanding) {
+        return { at: 'landing' }
+      }
+      const { n, kind, title } = stage.subtask
+      const of = definition?.subtasks.length ?? n
+      return { at: 'subtask', n, of, kind, title: sources.html.title(title) }
+    }
+    // A work that is held or closed is said so before its stage is asked
+    default: {
+      return { at: 'landing' }
+    }
   }
 }
 

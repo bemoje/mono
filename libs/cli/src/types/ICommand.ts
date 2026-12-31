@@ -6,6 +6,7 @@ import type { Option } from './Option'
  * A command as it is read: what the help, the parser and the helpers that walk the tree of commands take. Any command
  * is one, whatever its typed arguments, options and action, which make two command types unassignable.
  */
+// eslint-disable-next-line bemoje/no-data-interface -- a class implements it
 export interface ICommand {
   /** the command above it; undefined for the root */
   readonly parent?: ICommand

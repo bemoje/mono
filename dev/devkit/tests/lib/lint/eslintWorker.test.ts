@@ -79,7 +79,7 @@ vi.mock('eslint', async (importActual) => {
 /** What the worker reports of the files, given by name with their text. */
 async function report(texts: Record<string, string>): Promise<EslintReport> {
   worker.texts = texts
-  worker.data.cwd = process.cwd()
+  worker.data.cwd = import.meta.dirname
   worker.data.files = Object.keys(texts)
   vi.resetModules()
   await import('../../../src/lib/lint/eslintWorker')

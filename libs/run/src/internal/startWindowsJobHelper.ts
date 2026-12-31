@@ -1,3 +1,5 @@
+import { isSystemError } from './isSystemError'
+import { toError } from '@bemoje/fn/toError'
 import { WINDOWS_JOB_HELPER_SCRIPT } from './WINDOWS_JOB_HELPER_SCRIPT'
 import cp from 'node:child_process'
 import crypto from 'node:crypto'
@@ -15,7 +17,7 @@ type Status = 'starting' | 'ready' | 'failed'
  */
 export function startWindowsJobHelper(
   /** Only for a test: what the helper runs. */
-  script = WINDOWS_JOB_HELPER_SCRIPT
+  script: string = WINDOWS_JOB_HELPER_SCRIPT
 ): {
   /**
    * Read from the file it writes, when asked while `'starting'`; `'failed'` where Windows PowerShell is missing or in
@@ -120,7 +122,10 @@ function toEncodedCommand(script: string): string {
 function readStatusFile(file: string): string {
   try {
     return fs.readFileSync(file, 'utf8').trim()
-  } catch {
+  } catch (error) {
+    if (!isSystemError(error)) {
+      throw toError(error)
+    }
     return ''
   }
 }

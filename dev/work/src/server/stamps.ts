@@ -25,15 +25,6 @@ export function fingerprint(root: string, files: readonly string[]): string {
     .join('|')
 }
 
-// Empty for a file that is not there
-function textOf(file: string): string {
-  return (
-    unlessGone(() => {
-      return fs.readFileSync(file, 'utf8')
-    }) ?? ''
-  )
-}
-
 /**
  * Everything that says where the branches of the main checkout are, those of its origin and the heads of its worktrees
  * too, with the address of the origin: what a log of all of them is read from.
@@ -54,6 +45,15 @@ export function refsStamp(mainCheckout: string): string {
       return `${path.relative(git, file)}:${textOf(file)}`
     })
     .join('\n')
+}
+
+// Empty for a file that is not there
+function textOf(file: string): string {
+  return (
+    unlessGone(() => {
+      return fs.readFileSync(file, 'utf8')
+    }) ?? ''
+  )
 }
 
 /** The commit a ref of the main checkout is at, in its own file or among the packed; empty when there is none. */

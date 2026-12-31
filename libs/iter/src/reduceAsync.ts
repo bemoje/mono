@@ -19,7 +19,6 @@ export function reduceAsync<T, R>(
     key: NoInfer<T>,
     collection: NoInfer<T>,
     ctx: { stop: () => void }
-    // eslint-disable-next-line @typescript-eslint/max-params
   ) => R | PromiseLike<R>,
   initial: R
 ): Promise<R>
@@ -31,7 +30,6 @@ export function reduceAsync<T>(
     index: number,
     array: readonly T[],
     ctx: { stop: () => void }
-    // eslint-disable-next-line @typescript-eslint/max-params
   ) => T | PromiseLike<T>
 ): Promise<T>
 export function reduceAsync<T, R>(
@@ -42,7 +40,6 @@ export function reduceAsync<T, R>(
     index: number,
     array: readonly T[],
     ctx: { stop: () => void }
-    // eslint-disable-next-line @typescript-eslint/max-params
   ) => R | PromiseLike<R>,
   initial: R
 ): Promise<R>
@@ -54,7 +51,6 @@ export function reduceAsync<K, V>(
     key: K,
     map: ReadonlyMap<K, V>,
     ctx: { stop: () => void }
-    // eslint-disable-next-line @typescript-eslint/max-params
   ) => V | PromiseLike<V>
 ): Promise<V>
 export function reduceAsync<K, V, R>(
@@ -65,13 +61,11 @@ export function reduceAsync<K, V, R>(
     key: K,
     map: ReadonlyMap<K, V>,
     ctx: { stop: () => void }
-    // eslint-disable-next-line @typescript-eslint/max-params
   ) => R | PromiseLike<R>,
   initial: R
 ): Promise<R>
 export function reduceAsync<T>(
   set: ReadonlySet<T>,
-  // eslint-disable-next-line @typescript-eslint/max-params
   reducer: (accumulator: T, value: T, key: T, set: ReadonlySet<T>, ctx: { stop: () => void }) => T | PromiseLike<T>
 ): Promise<T>
 export function reduceAsync<T, R>(
@@ -82,7 +76,6 @@ export function reduceAsync<T, R>(
     key: T,
     set: ReadonlySet<T>,
     ctx: { stop: () => void }
-    // eslint-disable-next-line @typescript-eslint/max-params
   ) => R | PromiseLike<R>,
   initial: R
 ): Promise<R>
@@ -94,7 +87,6 @@ export function reduceAsync<T extends object>(
     key: ObjectKey<T>,
     object: T,
     ctx: { stop: () => void }
-    // eslint-disable-next-line @typescript-eslint/max-params
   ) => ObjectValue<T> | PromiseLike<ObjectValue<T>>
 ): Promise<ObjectValue<T>>
 export function reduceAsync<T extends object, R>(
@@ -105,7 +97,6 @@ export function reduceAsync<T extends object, R>(
     key: ObjectKey<T>,
     object: T,
     ctx: { stop: () => void }
-    // eslint-disable-next-line @typescript-eslint/max-params
   ) => R | PromiseLike<R>,
   initial: R
 ): Promise<R>

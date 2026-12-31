@@ -9,7 +9,7 @@ import upath from 'upath'
  * Output scraped section data to a JSON file in the scrape directory, and log the result.
  */
 export async function scrapeOutputJson(
-  data: object | object[],
+  data: object | readonly object[],
   /** Names the file, and is said in the log. */
   section: ResumeSection,
   logger: Logger,

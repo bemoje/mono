@@ -833,6 +833,19 @@ describe(Help.name, () => {
     })
   })
 
+  describe(Help.prototype.styleAncestorPath.name, () => {
+    it('should style all of the path but its last part, and leave the path as it was given', () => {
+      const help = new Help(mockCmd())
+      const segments = ['a', 'b', 'c']
+      const style = (text: string) => {
+        return `<${text}>`
+      }
+      expect(help.styleAncestorPath(segments, style)).toBe('<a b> c')
+      expect(help.styleAncestorPath(['c'], style)).toBe('c')
+      expect(segments).toEqual(['a', 'b', 'c'])
+    })
+  })
+
   describe(Help.prototype.padWidth.name, () => {
     it('should return max of all longest term lengths', () => {
       const cmd = mockCmd({

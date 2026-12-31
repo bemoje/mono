@@ -3,7 +3,7 @@ import type { SyncOptions } from 'execa'
 import { findBashOfGitForWindows } from './findBashOfGitForWindows'
 import { platform } from './platform'
 
-const STRICT_FLAGS = { bash: ['-e', '-o', 'pipefail'], sh: ['-e'] }
+const STRICT_FLAGS = { bash: ['-e', '-o', 'pipefail'], sh: ['-e'] } as const
 
 /**
  * The execa call that runs bash or sh code, strict, or a file, after the flags of its shebang, with `args` as its

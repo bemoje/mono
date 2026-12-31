@@ -24,8 +24,8 @@ const MODULE_SYNTAX = /^\s*(?:import|export)\b/m
 /**
  * What decides the lint result of each file ESLint lints, as the repo config names them, read from the repo: their
  * imports, and the global files: ESLint's config, the tsconfig files, the lockfile and what yarn installed, the
- * .gitignore that the config reads, the declarations that TypeScript gives every file, and the program that runs
- * ESLint, which says which rules run twice.
+ * .gitignore and the root package.json that the config reads, the declarations that TypeScript gives every file, and the
+ * program that runs ESLint, which says which rules run twice.
  */
 export async function getLintGraph(
   /** The hash of the content of a file. */
@@ -48,6 +48,7 @@ export async function getLintGraph(
       ...tsconfigs,
       repo.root.lockfile,
       repo.root.gitignore,
+      repo.root.packageJson,
       repo.root.installState,
       upath.relative(getRepoRootDirpath(), fileURLToPath(new URL('./eslintWorker.ts', import.meta.url))),
       ...ambientFiles(index),

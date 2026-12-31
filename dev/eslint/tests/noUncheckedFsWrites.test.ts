@@ -7,7 +7,7 @@ RuleTester.it = vitest.it
 RuleTester.itOnly = vitest.it.only
 RuleTester.describe = vitest.describe
 
-const OPTIONS: [{ write: string[]; remove: string[] }] = [{ write: ['writable'], remove: ['removable'] }]
+const OPTIONS: Readonly<[{ write: string[]; remove: string[] }]> = [{ write: ['writable'], remove: ['removable'] }]
 const FS = "import fs from 'fs-extra'\n"
 
 const unchecked = (name: string, checks = 'writable or removable or mkdtemp') => {

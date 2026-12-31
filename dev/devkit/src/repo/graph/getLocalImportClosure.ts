@@ -17,7 +17,7 @@ import upath from 'upath'
  */
 export function getLocalImportClosure(
   /** Paths from the repo root, or absolute. */
-  entries: string[]
+  entries: readonly string[]
 ): string[] {
   const root = getRepoRootDirpath()
   const seen = new Set<string>()

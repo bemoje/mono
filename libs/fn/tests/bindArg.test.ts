@@ -174,9 +174,9 @@ describe(bindArg.name, () => {
 
     it('should refuse a value of another type than the parameter', () => {
       // @ts-expect-error a string for a number
-      bindArg(repeat, 1, 'not a number')
+      expect(bindArg(repeat, 1, 'not a number')).toHaveLength(2)
       // @ts-expect-error there is no such parameter
-      bindArg(repeat, 3, 'x')
+      expect(bindArg(repeat, 3, 'x')).toHaveLength(3)
     })
 
     it('should refuse an index of which the type does not say which it is', () => {

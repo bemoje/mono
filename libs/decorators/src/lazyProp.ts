@@ -16,7 +16,11 @@ export function lazyProp(
 ): (target: object, key: string, descriptor: PropertyDescriptor) => PropertyDescriptor
 
 //
-export function lazyProp(targetOrMaxAge: object | number | string, key?: string, descriptor?: PropertyDescriptor) {
+export function lazyProp(
+  targetOrMaxAge: object | number | string,
+  key?: string,
+  descriptor?: PropertyDescriptor
+): PropertyDescriptor | ((target: object, key: string, descriptor: PropertyDescriptor) => PropertyDescriptor) {
   return typeof targetOrMaxAge === 'number' || typeof targetOrMaxAge === 'string'
     ? createMemberDecorator(memoizeSync(targetOrMaxAge))
     : createMemberDecorator(memoizeSync())(targetOrMaxAge, key!, descriptor!)

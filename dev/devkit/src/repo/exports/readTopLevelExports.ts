@@ -1,6 +1,6 @@
 import ts from 'typescript'
 
-interface TopLevelExports {
+type TopLevelExports = {
   /**
    * Each name it exports, with whether it is a value or a type only. A name that is both (a const and a type of
    * one name, a class and an interface merged into it) is one name, a value.
@@ -37,9 +37,9 @@ export function readTopLevelExports(code: string): TopLevelExports {
       const { expression } = statement
       setDefault(exports, !statement.isExportEquals && ts.isIdentifier(expression) ? expression.text : undefined)
     } else if (ts.isExportDeclaration(statement)) {
-      readExportDeclaration(statement, exports)
+      addExportsOfDeclaration(exports, statement)
     } else {
-      readExportedStatement(statement, exports, source)
+      addExportsOfStatement(exports, statement, source)
     }
   }
   return exports
@@ -50,17 +50,7 @@ function setDefault(exports: TopLevelExports, of: string | undefined): void {
   exports.defaultOf = of
 }
 
-// Also takes a default export. A name is a value once any declaration of it is:
-// overloads, and a type beside a value of its name, are one name.
-function add(exports: TopLevelExports, name: string, kind: 'value' | 'type', of?: string): void {
-  if (name === 'default') {
-    setDefault(exports, of)
-  } else if (exports.names.get(name) !== 'value') {
-    exports.names.set(name, kind)
-  }
-}
-
-function readExportDeclaration(statement: ts.ExportDeclaration, exports: TopLevelExports): void {
+function addExportsOfDeclaration(exports: TopLevelExports, statement: ts.ExportDeclaration): void {
   const clause = statement.exportClause
   if (!clause) {
     exports.hasExportStar = true
@@ -77,7 +67,17 @@ function readExportDeclaration(statement: ts.ExportDeclaration, exports: TopLeve
   }
 }
 
-function readExportedStatement(statement: ts.Statement, exports: TopLevelExports, source: ts.SourceFile): void {
+// Also takes a default export. A name is a value once any declaration of it is:
+// overloads, and a type beside a value of its name, are one name.
+function add(exports: TopLevelExports, name: string, kind: 'value' | 'type', of?: string): void {
+  if (name === 'default') {
+    setDefault(exports, of)
+  } else if (exports.names.get(name) !== 'value') {
+    exports.names.set(name, kind)
+  }
+}
+
+function addExportsOfStatement(exports: TopLevelExports, statement: ts.Statement, source: ts.SourceFile): void {
   const modifiers = (ts.canHaveModifiers(statement) && ts.getModifiers(statement)) || []
   const has = (kind: ts.SyntaxKind) => {
     return modifiers.some((modifier) => {

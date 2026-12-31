@@ -31,7 +31,7 @@ describe(endEveryProcessWhoseEnvironmentHoldsVariable.name, () => {
     writeEnviron('self', 'MARK=1\0')
     const kill = vi.spyOn(process, 'kill').mockImplementation((pid) => {
       if (pid === 15) {
-        throw new Error('ESRCH')
+        throw Object.assign(new Error('ESRCH'), { code: 'ESRCH', syscall: 'kill' })
       }
       return true
     })
@@ -42,6 +42,19 @@ describe(endEveryProcessWhoseEnvironmentHoldsVariable.name, () => {
         [12, 'SIGKILL'],
         [15, 'SIGKILL'],
       ])
+    } finally {
+      kill.mockRestore()
+    }
+  })
+
+  it('should throw what is no failure of a call of the system', () => {
+    const kill = vi.spyOn(process, 'kill').mockImplementation(() => {
+      throw new TypeError('broken')
+    })
+    try {
+      expect(() => {
+        endEveryProcessWhoseEnvironmentHoldsVariable('MARK', procDirectory)
+      }).toThrow('broken')
     } finally {
       kill.mockRestore()
     }

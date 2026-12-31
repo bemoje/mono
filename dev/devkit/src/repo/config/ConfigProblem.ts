@@ -3,7 +3,7 @@
  * wrong form. The reader leaves it out, goes on as if it were not there, and returns the problem with what it read; the
  * caller decides what to print. A config never ends a command. A check that is asked to be strict lists every problem and fails.
  */
-export interface ConfigProblem {
+export type ConfigProblem = {
   /** The file, as a path from the repo root. */
   file: string
   /** The key in the file, with a dot between a key and one inside it. */

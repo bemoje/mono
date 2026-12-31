@@ -1,3 +1,4 @@
+import { bestEffort } from '../bestEffort'
 import type { LawBook } from '../laws/lawBook'
 import type { IsAlive } from '../gates/gateRuns'
 import type { RunGit } from '../git/runGit'
@@ -96,28 +97,6 @@ const BAD_REQUEST = 400
 const NOT_FOUND = 404
 const CONFLICT = 409
 
-// The day of a time in milliseconds, as an ISO date (UTC)
-function dayOfTime(now: number): string {
-  return dayOf(new Date(now).toISOString())
-}
-
-// A field of a body that has to be a text. Throws when it is none
-function requiredText(body: Fields, field: string): string {
-  const value = body[field]
-  if (typeof value !== 'string' || !value.trim()) {
-    throw new Error(`${field} is missing`)
-  }
-  return value
-}
-
-// A field of a body that has to be the number of a law. Throws when it is none
-function requiredLawNumber(body: Fields): number {
-  if (!Number.isInteger(body.number)) {
-    throw new TypeError('number is not the number of a law')
-  }
-  return Number(body.number)
-}
-
 // The owner answers a question on the site: by its name (`'Q12'`), and the
 // answer in their words
 function answerQuestion(body: Fields, context: ApiContext): unknown {
@@ -134,6 +113,15 @@ function answerQuestion(body: Fields, context: ApiContext): unknown {
   )
 }
 
+// A field of a body that has to be a text. Throws when it is none
+function requiredText(body: Fields, field: string): string {
+  const value = body[field]
+  if (typeof value !== 'string' || !value.trim()) {
+    throw new Error(`${field} is missing`)
+  }
+  return value
+}
+
 // The question of that name, open. Throws when none has its number, or it is
 // settled already
 function requireOpenQuestion(events: readonly WrittenEvent[], name: string): WrittenEvent {
@@ -146,30 +134,6 @@ function requireOpenQuestion(events: readonly WrittenEvent[], name: string): Wri
     throw new AlreadySettledError(`${name} was settled before`, settlementOf(asked.settled))
   }
   return asked.event
-}
-
-// The check of a thing the owner settles as done or dropped: a question is
-// answered instead. It throws unless the thing it names is still open when it
-// is written
-function settlementCheck(fields: Fields, context: ApiContext): (held: readonly WrittenEvent[]) => void {
-  if (fields.how !== 'done' && fields.how !== 'dropped') {
-    throw new Error('settled: how is done or dropped; a question is answered')
-  }
-  const { laws } = readLawBook(context.mainCheckout)
-  return (held) => {
-    const isOpen = openMatters(held, laws).some((event) => {
-      return event.id === fields.event
-    })
-    const settling = held.find((event) => {
-      return event.type === 'settled' && event.event === fields.event
-    })
-    if (!isOpen && settling) {
-      throw new AlreadySettledError(`settled: ${String(fields.event)} was settled before`, settlementOf(settling))
-    }
-    if (!isOpen) {
-      throw new Error(`settled: ${String(fields.event)} is nothing open to settle`)
-    }
-  }
 }
 
 // The owner records an event on the site: its type and its fields, and the open
@@ -198,22 +162,40 @@ function recordOwnerEvent(body: Fields, context: ApiContext): unknown {
   return appendEvents(context.mainCheckout, [event], { ...(check ? { check } : {}) })
 }
 
-// The handle of the one of `items`, open or closed, that `word` names, so that
-// a close of one closed is refused as settled; else of the one open it names.
-// Throws when it names no open one, or several
-function handleNamedBy<Item extends WorkOrTask>(
-  items: readonly Item[],
-  word: string,
-  requireOneOpen: (items: readonly Item[], word: string) => Item
-): string {
-  const [only, ...others] = namedBy(items, word)
-  return only && others.length === 0 ? only.handle : requireOneOpen(items, word).handle
+// The check of a thing the owner settles as done or dropped: a question is
+// answered instead. It throws unless the thing it names is still open when it
+// is written
+function settlementCheck(fields: Fields, context: ApiContext): (held: readonly WrittenEvent[]) => void {
+  if (fields.how !== 'done' && fields.how !== 'dropped') {
+    throw new Error('settled: how is done or dropped; a question is answered')
+  }
+  const { laws } = readLawBook(context.mainCheckout)
+  return (held) => {
+    const isOpen = openMatters(held, laws).some((event) => {
+      return event.id === fields.event
+    })
+    const settling = held.find((event) => {
+      return event.type === 'settled' && event.event === fields.event
+    })
+    if (!isOpen && settling) {
+      throw new AlreadySettledError(`settled: ${String(fields.event)} was settled before`, settlementOf(settling))
+    }
+    if (!isOpen) {
+      throw new Error(`settled: ${String(fields.event)} is nothing open to settle`)
+    }
+  }
 }
 
-// What a work's command records the owner's write with: it reads every event,
-// so it is made only for that write
-function ownerRecordingContext(context: ApiContext): RecordingContext {
-  return { mainCheckout: context.mainCheckout, events: readEvents(context.mainCheckout), by: 'owner' }
+// Closes a work, done or given up: answered with the work where its directory
+// is now. As done it is refused as the command is; as given up it closes anyway
+function closeWorkForOwner(body: Fields, context: ApiContext): unknown {
+  const outcome = requiredOutcome(body)
+  const recording = ownerRecordingContext(context)
+  const handle = handleNamedBy(worksOf(recording.events), requiredText(body, 'work'), requireOneOpenWork)
+  if (outcome === 'done') {
+    requireMayClose(recording, handle, context.run)
+  }
+  return closeWorkOrTask(recording, { name: handle, outcome })
 }
 
 // The outcome a body asks for. Throws when it is none a close may have
@@ -228,16 +210,22 @@ function requiredOutcome(body: Fields): CloseOutcome {
   return outcome
 }
 
-// Closes a work, done or given up: answered with the work where its directory
-// is now. As done it is refused as the command is; as given up it closes anyway
-function closeWorkForOwner(body: Fields, context: ApiContext): unknown {
-  const outcome = requiredOutcome(body)
-  const recording = ownerRecordingContext(context)
-  const handle = handleNamedBy(worksOf(recording.events), requiredText(body, 'work'), requireOneOpenWork)
-  if (outcome === 'done') {
-    requireMayClose(recording, handle, context.run)
-  }
-  return closeWorkOrTask(recording, { name: handle, outcome })
+// What a work's command records the owner's write with: it reads every event,
+// so it is made only for that write
+function ownerRecordingContext(context: ApiContext): RecordingContext {
+  return { mainCheckout: context.mainCheckout, events: readEvents(context.mainCheckout), by: 'owner' }
+}
+
+// The handle of the one of `items`, open or closed, that `word` names, so that
+// a close of one closed is refused as settled; else of the one open it names.
+// Throws when it names no open one, or several
+function handleNamedBy<Item extends WorkOrTask>(
+  items: readonly Item[],
+  word: string,
+  requireOneOpen: (items: readonly Item[], word: string) => Item
+): string {
+  const [only, ...others] = namedBy(items, word)
+  return only && others.length === 0 ? only.handle : requireOneOpen(items, word).handle
 }
 
 // Closes a task, done or given up: answered with the task where its directory
@@ -258,6 +246,14 @@ function closeTaskForOwner(body: Fields, context: ApiContext): unknown {
   return closeWorkOrTask(recording, { name: handle, outcome })
 }
 
+// Holds an open work or task for the owner: at once, so no sub agent starts on
+// it before Claude hears of it
+function holdForOwner(body: Fields, context: ApiContext): unknown {
+  const recording = ownerRecordingContext(context)
+  const handle = requiredHandle(body, recording.events)
+  return holdWorkOrTask(recording, handle, { until: requiredText(body, 'until').trim(), starts: 'on-word' })
+}
+
 // The item a body names, by its whole handle: none is looked for by a part of
 // its name. Throws when it is of no open work or task and no queued item
 function requiredHandle(body: Fields, events: readonly WrittenEvent[]): string {
@@ -269,14 +265,6 @@ function requiredHandle(body: Fields, events: readonly WrittenEvent[]): string {
     throw new Error(`${handle} is the handle of nothing that is open or queued`)
   }
   return handle
-}
-
-// Holds an open work or task for the owner: at once, so no sub agent starts on
-// it before Claude hears of it
-function holdForOwner(body: Fields, context: ApiContext): unknown {
-  const recording = ownerRecordingContext(context)
-  const handle = requiredHandle(body, recording.events)
-  return holdWorkOrTask(recording, handle, { until: requiredText(body, 'until').trim(), starts: 'on-word' })
 }
 
 // The owner asks that what is held or queued be started, once: the site starts
@@ -348,6 +336,24 @@ export type SavedBook = { readonly book: LawBook; readonly eventFailed?: string 
 // the one before saved
 let lawBookWriteQueue: Promise<unknown> = Promise.resolve()
 
+const repealNoteText = (number: number, why: string) => {
+  return `LAW-${number} repealed: ${why}`
+}
+
+// The owner makes a law of a draft: its number is one more than the highest
+function newLaw(body: Fields, context: ApiContext): Promise<SavedBook> {
+  return queueLawBookChange(
+    context,
+    (book) => {
+      return withNewLaw(book, checkedLawDraft(body.law, book.whens), dayOfTime(context.now))
+    },
+    (book) => {
+      const number = highestLawNumber(book.laws)
+      return `LAW-${number} made: ${sentenceOf(book, number)}`
+    }
+  )
+}
+
 // Saves the law book as the owner changed it, with the laws as text, then
 // records a note of the owner's that says what changed (`said`), so the
 // timeline and a running session learn of it. The book stays saved when the
@@ -407,8 +413,9 @@ function repealOf(context: ApiContext, { number, repealed }: RepealedLawError): 
   return { at, by, how: 'repealed', answer: repealed.why }
 }
 
-const repealNoteText = (number: number, why: string) => {
-  return `LAW-${number} repealed: ${why}`
+// The day of a time in milliseconds, as an ISO date (UTC)
+function dayOfTime(now: number): string {
+  return dayOf(new Date(now).toISOString())
 }
 
 // The sentence of the law `number` of a book that has it
@@ -417,20 +424,6 @@ function sentenceOf(book: LawBook, number: number): string {
   return book.laws.find((one) => {
     return one.number === number
   })!.law
-}
-
-// The owner makes a law of a draft: its number is one more than the highest
-function newLaw(body: Fields, context: ApiContext): Promise<SavedBook> {
-  return queueLawBookChange(
-    context,
-    (book) => {
-      return withNewLaw(book, checkedLawDraft(body.law, book.whens), dayOfTime(context.now))
-    },
-    (book) => {
-      const number = highestLawNumber(book.laws)
-      return `LAW-${number} made: ${sentenceOf(book, number)}`
-    }
-  )
 }
 
 // The owner says a standing law anew
@@ -447,6 +440,14 @@ function changeLaw(body: Fields, context: ApiContext): Promise<SavedBook> {
       return `LAW-${number} changed: ${sentenceOf(book, number)}`
     }
   )
+}
+
+// A field of a body that has to be the number of a law. Throws when it is none
+function requiredLawNumber(body: Fields): number {
+  if (!Number.isInteger(body.number)) {
+    throw new TypeError('number is not the number of a law')
+  }
+  return Number(body.number)
 }
 
 // The owner repeals a standing law, and says why
@@ -484,11 +485,24 @@ function describeSituation(body: Fields, context: ApiContext): Promise<SavedBook
 // A write under this path is of no work: it writes no status
 const REPORTS_PATH = '/api/reports/'
 
+function lookAtReports(body: Fields, context: ApiContext): unknown {
+  const desk = reportDeskIn(context)
+  const shown = body.shown === undefined ? {} : { shown: requiredText(body, 'shown') }
+  desk.look({ isOpened: body.opened === true, ...shown, now: context.now })
+  return { reports: desk.list() }
+}
+
 function reportDeskIn(context: ApiContext): ReportDesk {
   if (!context.reports) {
     throw new Error('this server makes no reports')
   }
   return context.reports
+}
+
+function makeReports(body: Fields, context: ApiContext): unknown {
+  const desk = reportDeskIn(context)
+  desk.make(namesToMake(body))
+  return { reports: desk.list() }
 }
 
 // The names a body asks to be made; none for every stored one
@@ -503,35 +517,6 @@ function namesToMake(body: Fields): string[] {
     throw new Error('names is not a list of report names')
   }
   return names
-}
-
-function lookAtReports(body: Fields, context: ApiContext): unknown {
-  const desk = reportDeskIn(context)
-  const shown = body.shown === undefined ? {} : { shown: requiredText(body, 'shown') }
-  desk.look({ isOpened: body.opened === true, ...shown, now: context.now })
-  return { reports: desk.list() }
-}
-
-function makeReports(body: Fields, context: ApiContext): unknown {
-  const desk = reportDeskIn(context)
-  desk.make(namesToMake(body))
-  return { reports: desk.list() }
-}
-
-// How the pages are asked for
-function pageHow(context: ApiContext) {
-  const { run, readGit, memory, now, isAlive, pullRequests } = context
-  const given = { ...(isAlive ? { isAlive } : {}), ...(pullRequests ? { pullRequests } : {}) }
-  return { run, readGit, memory, now, ...given }
-}
-
-// The number of a run of a gate. Throws when the query gives none
-function requiredRun(query: Fields): number {
-  const run = Number(requiredText(query, 'run'))
-  if (!Number.isSafeInteger(run)) {
-    throw new TypeError('run is not the number of a run of a gate')
-  }
-  return run
 }
 
 const ROUTES: Readonly<Record<string, Route>> = {
@@ -585,6 +570,22 @@ const ROUTES: Readonly<Record<string, Route>> = {
   'POST /api/laws/change': changeLaw,
   'POST /api/laws/repeal': repealLaw,
   'POST /api/laws/situation': describeSituation,
+}
+
+// How the pages are asked for
+function pageHow(context: ApiContext) {
+  const { run, readGit, memory, now, isAlive, pullRequests } = context
+  const given = { ...(isAlive ? { isAlive } : {}), ...(pullRequests ? { pullRequests } : {}) }
+  return { run, readGit, memory, now, ...given }
+}
+
+// The number of a run of a gate. Throws when the query gives none
+function requiredRun(query: Fields): number {
+  const run = Number(requiredText(query, 'run'))
+  if (!Number.isSafeInteger(run)) {
+    throw new TypeError('run is not the number of a run of a gate')
+  }
+  return run
 }
 
 /**
@@ -647,9 +648,7 @@ export async function answerApiRequest(
 // Writes the status file after a write, which is made whatever comes of this:
 // the answer says the write
 function writeStatusAfterWrite(mainCheckout: string, run: RunGit): void {
-  try {
-    refreshStatus(mainCheckout, run)
-  } catch {
-    // Made again by the next write, command or hook
-  }
+  bestEffort('Writing the status', () => {
+    return refreshStatus(mainCheckout, run)
+  })
 }

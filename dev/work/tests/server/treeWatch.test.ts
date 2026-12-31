@@ -51,7 +51,7 @@ function watching() {
 
 describe(treeWatcher.name, () => {
   it.runIf(IS_TREE_WATCHABLE)(
-    'should give another stamp after a change under the directory, also one removed and made again, not under node_modules',
+    'should give another stamp after a change under the directory, also one removed and made again, not under node_modules (where the system watches a tree)',
     { timeout: 3 * NOTICE_WITHIN_MS },
     async () => {
       const directory = path.join(repo.path, 'tree')
@@ -82,7 +82,7 @@ describe(treeWatcher.name, () => {
   )
 
   it.runIf(IS_TREE_WATCHABLE)(
-    'should tell of a directory that is removed, and then fall silent',
+    'should tell of a directory that is removed, and then fall silent (where the system watches a tree)',
     { timeout: 3 * NOTICE_WITHIN_MS },
     async () => {
       const [removed, other] = ['removed', 'other'].map((name) => {

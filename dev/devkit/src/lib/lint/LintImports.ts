@@ -1,5 +1,5 @@
 /** What each file imports of the repo, as dependency-cruiser read it: paths from the root. */
-export interface LintImports {
+export type LintImports = {
   /** What each file imports of the repo, imports of types included, and the package.json of its workspace. */
   imports: Readonly<Record<string, readonly string[]>>
   /** The files whose imports are not all known: not in the import graph, or with an import that does not resolve. */

@@ -28,7 +28,7 @@ const FULL_LANDING = [
   'push',
   'remove worktree',
   'delete branch',
-]
+] as const
 
 /** What goes other than well in one landing. */
 type Trouble = {
@@ -50,22 +50,6 @@ const commitFile = (directory: string, file: string, text: string, ...lines: str
   git(directory, 'add', '--all')
   git(directory, 'commit', '--quiet', '-m', [file, '', ...lines].join('\n'))
   return git(directory, 'rev-parse', 'HEAD')
-}
-
-const stepOf = ([command, option]: readonly string[]) => {
-  if (command === 'rebase' || command === 'commit') {
-    return command
-  }
-  if (command === 'merge') {
-    return option === '--ff-only' ? 'fast-forward dev' : 'merge dev'
-  }
-  if (command === 'push') {
-    return option === '--set-upstream' ? 'push branch' : 'push'
-  }
-  if (command === 'worktree' && option === 'remove') {
-    return 'remove worktree'
-  }
-  return command === 'branch' && option === '-d' ? 'delete branch' : undefined
 }
 
 const isForced = (args: readonly string[]) => {
@@ -181,6 +165,22 @@ async function useLandableWork(spec?: string) {
       return git(directory, 'for-each-ref', `refs/heads/${HANDLE}`) !== ''
     },
   }
+}
+
+function stepOf([command, option]: readonly string[]) {
+  if (command === 'rebase' || command === 'commit') {
+    return command
+  }
+  if (command === 'merge') {
+    return option === '--ff-only' ? 'fast-forward dev' : 'merge dev'
+  }
+  if (command === 'push') {
+    return option === '--set-upstream' ? 'push branch' : 'push'
+  }
+  if (command === 'worktree' && option === 'remove') {
+    return 'remove worktree'
+  }
+  return command === 'branch' && option === '-d' ? 'delete branch' : undefined
 }
 
 const REVIEWED_SPEC = [

@@ -5,7 +5,10 @@ import { formatTableForTerminal } from '@bemoje/node/formatTableForTerminal'
 const SLOW_SHARE = 0.01
 
 /** The text of the report: the totals, then the slow rules in a table, or every rule. */
-export function renderLintTimes({ files, parseMs, rulesMs, rules }: LintTimesReport, isEveryRule = false): string {
+export function renderLintTimes(
+  { files, parseMs, rulesMs, rules }: LintTimesReport,
+  { isEveryRule = false }: { isEveryRule?: boolean } = {}
+): string {
   const listed = rules.filter(({ share }) => {
     return isEveryRule || share >= SLOW_SHARE
   })

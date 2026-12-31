@@ -43,9 +43,11 @@ describe(prepareWindowsJobToEndChildTree.name, () => {
 
   it('should start the helper once, and wait for it only for a child that orphans what it starts', () => {
     const options = {}
-    expect(prepareWindowsJobToEndChildTree(options, false, true).options).toBe(options)
+    expect(
+      prepareWindowsJobToEndChildTree(options, { orphansWhatItStarts: false, endsWithThisProcess: true }).options
+    ).toBe(options)
     expect(helper.waitWhileStarting).not.toHaveBeenCalled()
-    prepareWindowsJobToEndChildTree({}, true, true)
+    prepareWindowsJobToEndChildTree({}, { orphansWhatItStarts: true, endsWithThisProcess: true })
     expect(helper.waitWhileStarting).toHaveBeenCalledOnce()
     expect(startWindowsJobHelper).toHaveBeenCalledTimes(1)
   })
@@ -54,7 +56,10 @@ describe(prepareWindowsJobToEndChildTree.name, () => {
     vi.spyOn(Date, 'now').mockReturnValue(1000)
     for (const endsWithThisProcess of [true, false]) {
       helper.add.mockClear()
-      const tree = prepareWindowsJobToEndChildTree({}, false, endsWithThisProcess).follow(child, 7)
+      const tree = prepareWindowsJobToEndChildTree({}, { orphansWhatItStarts: false, endsWithThisProcess }).follow(
+        child,
+        7
+      )
       expect(helper.add).toHaveBeenCalledWith(7, 1000, endsWithThisProcess)
       tree.end()
       expect(helper.end).toHaveBeenLastCalledWith(7)
@@ -65,11 +70,17 @@ describe(prepareWindowsJobToEndChildTree.name, () => {
   })
 
   it('should end the tree by taskkill when this process exits, unless the helper is ready by then', () => {
-    prepareWindowsJobToEndChildTree({}, false, true).follow(child, 7)
+    prepareWindowsJobToEndChildTree({}, { orphansWhatItStarts: false, endsWithThisProcess: true }).follow(child, 7)
     helper.status.mockReturnValue('starting')
-    prepareWindowsJobToEndChildTree({}, false, false).follow(child, 7)
+    prepareWindowsJobToEndChildTree({}, { orphansWhatItStarts: false, endsWithThisProcess: false }).follow(
+      child,
+      7
+    )
     expect(endChildTreeWhenThisProcessExits).not.toHaveBeenCalled()
-    const tree = prepareWindowsJobToEndChildTree({}, false, true).follow(child, 7)
+    const tree = prepareWindowsJobToEndChildTree(
+      {},
+      { orphansWhatItStarts: false, endsWithThisProcess: true }
+    ).follow(child, 7)
     expect(endChildTreeWhenThisProcessExits).toHaveBeenCalledWith(child, expect.any(Function))
     const isEndedByJob = vi.mocked(endChildTreeWhenThisProcessExits).mock.calls[0][1]
     expect(isEndedByJob()).toBe(false)
