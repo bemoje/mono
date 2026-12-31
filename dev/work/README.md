@@ -72,6 +72,7 @@ Nobody sleeps to wait for something the work app knows: `yarn work wait <what> <
 - `agent` does not wait for an agent whose step is that same wait, so one in the foreground waits neither for itself nor for another doing the same. In the background it waits for its own agent too.
 - An agent run in the foreground joins its work only when it ends, so while it runs no `wait agent` and no status counts it.
 - A wait is recorded in `work.db` while it lasts, as a gate run is: its checkout, its process and when its limit is up. One whose process died is none.
+- It shows only on the sub agent that runs it, that of the lead or of a shell of the owner's on none. The process knows no agent, so the hook before a sub agent's shell command notes what each `yarn work wait` in it waits for, and a wait goes to the closest note of the same target: one of a minute before at most, or of a command that still runs. It may so be wrong: agents that start the same wait together may swap them; a wait the lead or the owner starts within that minute may be taken for the agent's; and one whose name is a shell variable, or that a background command starts over a minute in, shows on none.
 
 ## Steps
 
@@ -90,7 +91,7 @@ git clone https://github.com/bemoje/mono-work.git .work
 cp .work/work.backup.db .work/work.db
 ```
 
-- `.work/work.db`, SQLite: the events, never changed; the runs of the gates going on, the newest ended of each other checkout and the failed ones whose log is kept, a gate's start clearing those ended in its own; the [waits](#waiting) that last; of each sub agent the worktree it works in, the [step](#steps) it is at and the two before, its brief, report and what the lead told it, deleted a week after its last sign.
+- `.work/work.db`, SQLite: the events, never changed; the runs of the gates going on, the newest ended of each other checkout and the failed ones whose log is kept, a gate's start clearing those ended in its own; the [waits](#waiting) that last; of each sub agent the worktree it works in, the [step](#steps) it is at and the two before, its last wait commands, its brief, report and what the lead told it, deleted a week after its last sign.
 - `.work/status.md`: what a session gets at its start, made from the events (`yarn work views`).
 - `.work/specs/`: specs not yet opened.
 - `.work/gates/`: the logs of the gates going on and of failed ones, made when first needed and ignored by the repo of `.work/`.

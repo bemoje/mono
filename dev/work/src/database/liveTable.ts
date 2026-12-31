@@ -3,6 +3,7 @@ import type { DatabaseSync } from 'node:sqlite'
 import type { StepChange } from '../agents/agentSteps'
 import { stepAfter } from '../agents/agentSteps'
 import { activityAfterSave } from '../agents/agentActivity'
+import { waitCommandsAfter } from '../agents/agentActivity'
 import type { AgentStep } from '../agents/agentSteps'
 import { insertAgentDid } from './agentDidsTable'
 import { databaseExists } from './database'
@@ -55,10 +56,10 @@ export function saveAgentActivityAndPrune(
     inWriteTransaction(db, () => {
       const previous = selectActivity(db, saved.agent)
       const activity = activityAfterSave(previous, saved.activity)
-      const step = saved.change && stepAfter(previous?.step, saved.change)
-      upsertActivity(db, saved.agent, { ...activity, ...(step ? { step } : {}) })
+      const changed = saved.change ? rowAfter(activity, saved.change) : activity
+      upsertActivity(db, saved.agent, changed)
       if (saved.change) {
-        keepEndedStep(db, saved.agent, { before: previous?.step, after: step, at: saved.change.at })
+        keepEndedStep(db, saved.agent, { before: previous?.step, after: changed.step, at: saved.change.at })
       }
       deleteOldActivityTextsAndDids(db, new Date(now - ACTIVITY_KEPT_MS).toISOString())
     })
@@ -71,7 +72,7 @@ export function saveAgentActivityAndPrune(
  */
 export function saveAgentStep(mainCheckout: string, agent: string, change: StepChange): void {
   updateActivity(mainCheckout, { agent, at: change.at }, (row) => {
-    return { ...row, step: stepAfter(row.step, change) }
+    return rowAfter(row, change)
   })
 }
 
@@ -80,6 +81,15 @@ export function saveAgentStart(mainCheckout: string, agent: string, at: string):
   updateActivity(mainCheckout, { agent, at }, (row) => {
     return { ...row, startedAt: at, step: { call: '', since: at } }
   })
+}
+
+function rowAfter(row: AgentActivity, change: StepChange): AgentActivity {
+  const waitCommands = waitCommandsAfter(row.waitCommands ?? [], change)
+  return {
+    ...row,
+    step: stepAfter(row.step, change),
+    ...(waitCommands.length > 0 ? { waitCommands } : {}),
+  }
 }
 
 // Changes an agent's row in one transaction, an empty one written `at` when it

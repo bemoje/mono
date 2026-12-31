@@ -15,11 +15,11 @@ import { gateLogName } from '../gates/gateLogs'
 import { hasGateLog } from '../gates/gateLogs'
 import { isGateRunning } from '../gates/gateRuns'
 import { isSamePath } from '../isSamePath'
+import { knownWaitTarget } from './waitTargets'
 import { signsOfLifeIn } from '../agents/agentActivity'
 import { minutesToMs } from '@bemoje/date/minutesToMs'
 import { questionNumberOfName } from '../events/questions'
 import { secondsToMs } from '@bemoje/date/secondsToMs'
-import { waitTargetNamed } from './waitTargets'
 import { waitTargetText } from './waitTargets'
 import { worksOf } from '../works/works'
 import { worktreePathOf } from '../git/worktrees'
@@ -136,11 +136,8 @@ function isWaitingFor(target: WaitTarget, sources: WaitSources, agent: string): 
   if (words?.what !== target.kind) {
     return false
   }
-  try {
-    return waitTargetText(waitTargetNamed(words, sources.events)) === waitTargetText(target)
-  } catch {
-    return false
-  }
+  const named = knownWaitTarget(words, sources.events)
+  return named !== undefined && waitTargetText(named) === waitTargetText(target)
 }
 
 function nameOfAgent(agent: AgentStatus): string {

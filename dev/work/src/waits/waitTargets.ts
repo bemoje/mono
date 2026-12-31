@@ -40,6 +40,18 @@ export function waitTargetNamed(
   return { kind, name: isDev ? DEV_NAME : workHandleOf(words.name, events) }
 }
 
+/** The target that the words name; none for words that name nothing: their command fails at once. */
+export function knownWaitTarget(
+  words: { readonly what: string; readonly name: string },
+  events: readonly WrittenEvent[]
+): WaitTarget | undefined {
+  try {
+    return waitTargetNamed(words, events)
+  } catch {
+    return undefined
+  }
+}
+
 function questionNameOf(word: string, events: readonly WrittenEvent[]): string {
   const number = questionNumberOfName(word)
   if (number === undefined || !findQuestion(events, number)) {

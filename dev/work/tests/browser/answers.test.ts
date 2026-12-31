@@ -29,9 +29,9 @@ describe('an answer', () => {
     const third = card.locator('button[aria-pressed]').nth(2)
     expect([await third.innerText(), await third.getAttribute('aria-pressed')]).toEqual([says[1], 'true'])
 
-    const written = site.page.waitForResponse(/\/api\/answer$/)
     await card.getByRole('button', { name: /^Answer/ }).click()
-    await written
+    // An answered question leaves the front page
+    await card.waitFor({ state: 'detached' })
 
     const events = readEvents(site.checkout)
     const asked = events.find(({ type }) => {

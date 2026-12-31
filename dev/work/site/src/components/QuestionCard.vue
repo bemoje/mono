@@ -65,7 +65,7 @@ const card = computed(() => {
         </span>
       </div>
       <div v-if="question?.holdsUp" class="meta held-up">
-        <span>Holds up</span> <MarkdownText inline :text="question.holdsUp" />
+        <span>While open:</span> <MarkdownText inline :text="question.holdsUp" />
       </div>
       <MarkdownText v-if="card.why" class="ink2 why" :text="card.why" />
       <pre v-if="card.how" class="code how">{{ card.how }}</pre>

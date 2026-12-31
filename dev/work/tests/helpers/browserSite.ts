@@ -65,8 +65,9 @@ export const SEEDED = {
 } as const
 
 const LOOPBACK = '127.0.0.1'
+// Generous: the first wait of a suite also pays for Vite making the page from nothing, while other gates may run.
 // Shorter than a test's own, so what was waited for is named
-const WAIT_MS = 10_000
+const WAIT_MS = 20_000
 // Shorter than the hook that starts it, for the same reason
 const LAUNCH_MS = 20_000
 const DOWNLOAD_COMMAND = 'yarn workspace @bemoje/work download-browser'

@@ -30,14 +30,12 @@ describe('a change', () => {
     site.page.on('load', () => {
       loads += 1
     })
-    // The page reads at its start, and again once the server listens: only after both is the stream what tells
-    let reads = 0
-    const readAgain = site.page.waitForResponse((response) => {
-      return response.url().endsWith('/api/front') && ++reads === 2
-    })
     await site.open('#/')
-    await readAgain
     await openNotes()
+    // The page shows a note written after its first read only once the server listens: then the stream is what tells
+    const sign = 'Written to see that the server listens'
+    writeNote(sign)
+    await site.page.getByText(sign).waitFor()
 
     writeNote(text)
 

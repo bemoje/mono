@@ -14,7 +14,7 @@ const TIMEOUT_PATTERN = new RegExp(
 // A loop of bash, or of PowerShell, with what it repeats
 const LOOP_PATTERN =
   /\bdo\b[\s\S]*\bdone\b|\b(?:while|for|foreach)\b\s*\([\s\S]*\}|\bdo\s*\{[\s\S]*\}|(?:%|\bforeach-object\b)\s*\{[\s\S]*\}/gi
-const WAIT_PATTERN = new RegExp(`${COMMAND_START}yarn[ \\t]+work[ \\t]+wait[ \\t]+([^;&|<>()\\n]+)`, 'i')
+const WAIT_PATTERN = new RegExp(`${COMMAND_START}yarn[ \\t]+work[ \\t]+wait[ \\t]+([^;&|<>()\\n]+)`, 'gi')
 const WORD_PATTERN = /"[^"]*"|'[^']*'|\S+/g
 
 /** What a `yarn work wait` waits for, as written: what, and whose. */
@@ -61,12 +61,13 @@ function timeoutsIn(command: string): Sleep[] {
   })
 }
 
-/** What the first `yarn work wait` of a command waits for; none when it has none. */
-export function waitWordsIn(command: string): WaitWords | undefined {
-  const rest = WAIT_PATTERN.exec(command)?.[1]
-  const words = (rest?.match(WORD_PATTERN) ?? []).filter((word, i, all) => {
-    return !word.startsWith('--') && all[i - 1] !== '--limit'
+/** What each `yarn work wait` of a command waits for, in its order. */
+export function waitWordsIn(command: string): WaitWords[] {
+  return [...command.matchAll(WAIT_PATTERN)].flatMap(([, rest = '']) => {
+    const words = (rest.match(WORD_PATTERN) ?? []).filter((word, i, all) => {
+      return !word.startsWith('--') && all[i - 1] !== '--limit'
+    })
+    const [what, name] = words
+    return what && name ? [{ what, name: name.replaceAll(/^["']|["']$/g, '') }] : []
   })
-  const [what, name] = words
-  return what && name ? { what, name: name.replaceAll(/^["']|["']$/g, '') } : undefined
 }

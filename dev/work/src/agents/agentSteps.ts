@@ -21,7 +21,12 @@ export type AgentStep = {
 }
 
 /** The start or the end of a tool call. */
-export type StepChange = Omit<AgentStep, 'since'> & { readonly isStart: boolean; readonly at: string }
+export type StepChange = Omit<AgentStep, 'since'> & {
+  readonly isStart: boolean
+  readonly at: string
+  /** What the further `yarn work wait` of the same command wait for. */
+  readonly alsoWaitsFor?: readonly WaitWords[]
+}
 
 /** Yellow when a step takes long, red when it takes longer. */
 export type StepDot = 'yellow' | 'red'
@@ -70,12 +75,13 @@ export function stepChangeOf(hookInput: unknown, at: string, mainCheckout: strin
   }
   const toolInput = isObject(input.tool_input) ? input.tool_input : {}
   const tool = typeof input.tool_name === 'string' ? input.tool_name : 'tool'
-  const waitsFor = typeof toolInput.command === 'string' ? waitWordsIn(toolInput.command) : undefined
+  const [waitsFor, ...alsoWaitsFor] = typeof toolInput.command === 'string' ? waitWordsIn(toolInput.command) : []
   const short = waitsFor
     ? `yarn work wait ${waitsFor.what} ${waitsFor.name}`
     : shortInputOf(toolInput, mainCheckout)
   const what = short ? `${tool}: ${shortenedText(short, INPUT_MAX_LENGTH)}` : tool
-  return { isStart, call, at, what, ...(waitsFor ? { waitsFor } : {}) }
+  const more = alsoWaitsFor.length > 0 ? { alsoWaitsFor } : {}
+  return { isStart, call, at, what, ...(waitsFor ? { waitsFor } : {}), ...more }
 }
 
 function shortInputOf(toolInput: Record<string, unknown>, mainCheckout: string): string {
