@@ -12,8 +12,8 @@ type Token =
  * `--`: the values of each such option, of every time it was given, and the positionals that are left.
  */
 export function collectVariadicOptionValues(
-  tokens: Token[],
-  options: Option[]
+  tokens: readonly Token[],
+  options: readonly Option[]
 ): { values: Record<string, string[]>; positionals: string[] } {
   const isVariadic = (name: string) => {
     const option = options.find((o) => {

@@ -11,7 +11,7 @@ import upath from 'upath'
  *
  * @throws If no selector is given, or one of them matches no workspace.
  */
-export function selectWorkspaces(selectors: string[]): Workspace[] {
+export function selectWorkspaces(selectors: readonly string[]): Workspace[] {
   const patterns = selectors
     .flatMap((selector) => {
       return selector.split(/,(?![^{}]*\})/)

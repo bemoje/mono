@@ -81,7 +81,7 @@ export const uniqueExportNames = createRule<[{ files: string[] }], 'duplicate-ex
 // The files that the globs name, from cwd and with forward slashes, by their
 // names: from the listing of the globs if it is still fresh, else from a new
 // one.
-function listFiles(cwd: string, globs: string[]): Map<string, string[]> {
+function listFiles(cwd: string, globs: readonly string[]): Map<string, string[]> {
   const key = JSON.stringify([cwd, globs])
   const listing = listings.get(key)
   const now = Date.now()

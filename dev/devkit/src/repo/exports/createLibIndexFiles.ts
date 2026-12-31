@@ -234,7 +234,10 @@ function findInternalFileProblems(workspace: Workspace): ConfigProblem[] {
     })
 }
 
-function findSideEffectEntryProblems(workspace: Workspace, entries: LibSideEffectEntry[]): ConfigProblem[] {
+function findSideEffectEntryProblems(
+  workspace: Workspace,
+  entries: readonly LibSideEffectEntry[]
+): ConfigProblem[] {
   const srcPath = workspace.absolute(workspace.srcDir)
   return entries.flatMap(({ name, source }) => {
     const file = upath.joinSafe(workspace.path, source)

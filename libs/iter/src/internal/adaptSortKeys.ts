@@ -12,7 +12,7 @@ type Adapt<From extends unknown[], To extends unknown[]> = (
  * value that the selector is first given, so it is resolved before the selector is replaced.
  */
 export function adaptSortKeys<From extends unknown[], To extends unknown[]>(
-  keys: SortKeys<From>,
+  keys: Readonly<SortKeys<From>>,
   adapt: Adapt<From, To>
 ): SortKeys<To> {
   const [first, ...rest] = keys

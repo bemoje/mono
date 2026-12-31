@@ -41,7 +41,7 @@ export function throwWhenCommandLineIsTooLongForWindows(
 }
 
 // The longest the line can be: with no stream given to the child
-function withWhatHoldsIt(line: string[], options: Options | SyncOptions): string[] {
+function withWhatHoldsIt(line: readonly string[], options: Options | SyncOptions): readonly string[] {
   if (!isHeldInHiddenConsoleOnWindows(options)) {
     return line
   }

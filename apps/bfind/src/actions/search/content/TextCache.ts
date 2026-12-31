@@ -1,3 +1,6 @@
+import { isDeadPathError } from '@bemoje/fs/isDeadPathError'
+import { isUnreadableError } from '@bemoje/fs/isUnreadableError'
+import { toError } from '@bemoje/fn/toError'
 import fs from 'node:fs/promises'
 import { isBinary } from 'istextorbinary'
 import upath from 'upath'
@@ -81,8 +84,18 @@ export class TextCache {
       const buffer = await fs.readFile(fspath)
       const hasZeroByte = buffer.subarray(0, BYTES_LOOKED_AT_FOR_TEXT).includes(0)
       return hasZeroByte ? null : buffer.toString('utf8').replace(BYTE_ORDER_MARK, '')
-    } catch {
+    } catch (error) {
+      const failure = toError(error)
+      if (!isDeadPathError(failure) && !isUnreadableError(failure) && !hasNoText(failure)) {
+        throw failure
+      }
       return null
     }
   }
+}
+
+// A directory is in the place of the file, or its text is longer than a string
+// can be
+function hasNoText(error: NodeJS.ErrnoException): boolean {
+  return error.code === 'EISDIR' || error.code === 'ERR_STRING_TOO_LONG'
 }

@@ -9,7 +9,7 @@ import colors from 'ansi-colors'
  * argument with choices, as the presets, has all of them in place of its description, in a magenta that the
  * dim of the prompt's footer does not weaken.
  */
-export function formatOptionsHelp(cmd: ICommand, options: Option[], width: number): string {
+export function formatOptionsHelp(cmd: ICommand, options: readonly Option[], width: number): string {
   const help = new Help(cmd)
   help.helpWidth = width
   const items = [

@@ -590,7 +590,7 @@ function renderAutocompleteMultiselect<Value>(opts: AutocompleteMultiselectPromp
 
 function formatOptionDefault<Value>(
   option: Option<Value>,
-  selectedValues: Value[],
+  selectedValues: readonly Value[],
   { active }: { active: boolean }
 ) {
   const isSelected = selectedValues.includes(option.value)
@@ -608,7 +608,7 @@ function formatOptionDefault<Value>(
 }
 
 // Lines of at most this many columns, as seen: a longer part has its own line
-function joinInLines(parts: string[], separator: string, width: number): string[] {
+function joinInLines(parts: readonly string[], separator: string, width: number): string[] {
   const lines: string[] = []
   for (const part of parts) {
     const last = lines.at(-1)

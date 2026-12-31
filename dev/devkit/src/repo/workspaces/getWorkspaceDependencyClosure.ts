@@ -9,7 +9,7 @@ import { getWorkspaces } from './getWorkspaces'
  */
 export function getWorkspaceDependencyClosure(
   workspace: Workspace,
-  fields: DependencyField[] = ['dependencies', 'devDependencies', 'peerDependencies']
+  fields: readonly DependencyField[] = ['dependencies', 'devDependencies', 'peerDependencies']
 ): Workspace[] {
   const byName = new Map(
     getWorkspaces().map((ws) => {

@@ -751,7 +751,7 @@ function assertArgumentCanFollow(argument: Argument, previous: Argument | undefi
 }
 
 // a built-in option does not count: it gives way to one of the user's
-function assertOptionNamesAreFree(option: Option, others: Option[]): void {
+function assertOptionNamesAreFree(option: Option, others: readonly Option[]): void {
   for (const other of others.filter((o) => {
     return !o.builtin
   })) {

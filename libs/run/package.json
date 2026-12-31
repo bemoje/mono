@@ -23,6 +23,7 @@
     "platform": "node"
   },
   "dependencies": {
+    "@bemoje/fn": "workspace:^",
     "@bemoje/iter": "workspace:^",
     "execa": "^10.2.1",
     "npm-run-path": "^6.0.0",

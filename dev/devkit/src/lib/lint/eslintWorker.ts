@@ -35,7 +35,7 @@ if (withDirective.length > 0) {
 }
 
 const formatter = await eslint.loadFormatter('stylish')
-const pathsOf = (filtered: ESLint.LintResult[]) => {
+const pathsOf = (filtered: readonly ESLint.LintResult[]) => {
   return filtered.map(({ filePath }) => {
     return path.relative(cwd, filePath).replaceAll('\\', '/')
   })
@@ -67,7 +67,7 @@ function holdsDirective(file: string): boolean {
 }
 
 // Adds to the results what only the second run saw
-function addMissingMessages(into: ESLint.LintResult[], from: ESLint.LintResult[]): void {
+function addMissingMessages(into: readonly ESLint.LintResult[], from: readonly ESLint.LintResult[]): void {
   const keyOf = ({ ruleId, line, column }: ESLint.LintResult['messages'][number]) => {
     return `${ruleId}:${line}:${column}`
   }
@@ -90,7 +90,7 @@ function addMissingMessages(into: ESLint.LintResult[], from: ESLint.LintResult[]
 
 // The results with the messages of one severity alone, and the counts that the
 // formatter sums up
-function ofSeverity(all: ESLint.LintResult[], severity: 1 | 2): ESLint.LintResult[] {
+function ofSeverity(all: readonly ESLint.LintResult[], severity: 1 | 2): ESLint.LintResult[] {
   return all.map((result) => {
     const messages = result.messages.filter((message) => {
       return message.severity === severity

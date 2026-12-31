@@ -17,7 +17,7 @@ import type * as example from '../examples/ensureThat.example'
  */
 export function ensureThat<T extends Validator, V extends Parameters<T>[0]>(
   value: V,
-  validator: T | T[],
+  validator: T | readonly T[],
   options?: { message?: string; negate?: boolean }
 ): Ensured<T, V> {
   const validators = [validator].flat(2) as T[]
@@ -57,8 +57,8 @@ type TimingOf<T extends Validator> = T extends unknown
   : never
 
 function handleResult<T extends Validator, V extends Parameters<T>[0]>(
-  validators: T[],
-  retvals: ValidatorResult[],
+  validators: readonly T[],
+  retvals: readonly ValidatorResult[],
   value: V,
   opts?: { message?: string; negate?: boolean }
 ) {

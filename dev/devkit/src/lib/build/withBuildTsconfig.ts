@@ -9,7 +9,7 @@ import { resolveRemovable } from '../../repo/files/resolveRemovable'
  */
 export async function withBuildTsconfig<T>(
   wsDirpath: string,
-  compilerOptions: Record<string, unknown>,
+  compilerOptions: Readonly<Record<string, unknown>>,
   /** Given the path of the tsconfig. */
   build: (tsconfig: string) => Promise<T>
 ): Promise<T> {

@@ -65,7 +65,7 @@ export function compileTags(tags: Tags<string>): CompiledTags {
 
 // A list of globs as one, read in order: the last glob that matches decides,
 // and a `!` glob says no
-function filesOf(globs: string[]): (path: string) => boolean {
+function filesOf(globs: readonly string[]): (path: string) => boolean {
   const tests = globs.map((glob) => {
     const isIn = !glob.startsWith('!')
     const matcher = new Minimatch(isIn ? glob : glob.slice(1), { dot: true })

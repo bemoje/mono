@@ -222,7 +222,7 @@ function copiesOfVscodeSettings(): Copy[] {
   ]
 }
 
-function copiesOfSearchExclude(search: Record<string, unknown>): Copy[] {
+function copiesOfSearchExclude(search: Readonly<Record<string, unknown>>): Copy[] {
   const directories = [...GENERATED_DIRECTORIES, repo.root.yarnDirectory, repo.root.worktrees]
   const globs = [
     ...directories.map((directory) => {
@@ -254,7 +254,7 @@ function copyOfImportPattern(written: unknown): Copy {
   }
 }
 
-function copiesOfSchemas(schemas: { fileMatch?: unknown }[]): Copy[] {
+function copiesOfSchemas(schemas: readonly { fileMatch?: unknown }[]): Copy[] {
   const written = schemas.flatMap(({ fileMatch }) => {
     return fileMatch
   })
@@ -279,7 +279,7 @@ function copiesOfClaudeSettings(): Copy[] {
   ]
 }
 
-function copiesOfHookCommands(hooks: NonNullable<JsonConfig['hooks']>): Copy[] {
+function copiesOfHookCommands(hooks: Readonly<NonNullable<JsonConfig['hooks']>>): Copy[] {
   return Object.entries(hooks).flatMap(([event, matchers]) => {
     return matchers.flatMap(({ hooks: ofMatcher }, matcher) => {
       return ofMatcher.map(({ command }, index) => {

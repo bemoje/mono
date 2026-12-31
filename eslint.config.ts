@@ -790,7 +790,7 @@ function pathsIn(part: object, prefix = ''): { key: string; path: string }[] {
 }
 
 // The code in the globs, as ESLint takes it: globs in one array all must match
-function codeIn(globs: readonly string[], codeGlobs: string[]): string[][] {
+function codeIn(globs: readonly string[], codeGlobs: readonly string[]): string[][] {
   return globs.flatMap((glob) => {
     return codeGlobs.map((code) => {
       return [glob, code]

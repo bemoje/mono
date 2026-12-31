@@ -6,6 +6,7 @@
   "type": "module",
   "private": true,
   "dependencies": {
+    "@bemoje/fs": "workspace:^",
     "@eslint/config-helpers": "^0.7.0",
     "@inquirer/prompts": "^9.0.0",
     "ansi-colors": "^4.1.3",

@@ -36,11 +36,11 @@ const WITHOUT_NODE: Readonly<ts.CompilerOptions> = {
  */
 export function typecheckWithoutNode(
   /** Has to hold every lib that one of them imports from. */
-  libs: string[],
+  libs: readonly string[],
   /** The published source files of each lib, by path relative to the root. */
-  filesOf: Map<string, string[]>,
+  filesOf: ReadonlyMap<string, string[]>,
   /** The libs each lib imports from. */
-  importsOf: Map<string, Set<string>>
+  importsOf: ReadonlyMap<string, Set<string>>
 ): Map<string, NodeTie[]> {
   const root = getRepoRootDirpath()
   const tsConfigPath = upath.join(root, repo.root.tsconfig)
@@ -66,7 +66,7 @@ export function typecheckWithoutNode(
     }
     return parsedFiles.get(fileName)
   }
-  const createProgram = (ofLibs: string[]) => {
+  const createProgram = (ofLibs: readonly string[]) => {
     return ts.createProgram({
       rootNames: ofLibs.flatMap((lib) => {
         return filesOf.get(lib)!.map((file) => {

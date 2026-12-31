@@ -1,3 +1,4 @@
+import { bestEffort } from '../bestEffort'
 import type { RunGit } from '../git/runGit'
 import { additionalContextOutput } from './hookOutput'
 import { appendEvents } from '../database/eventsTable'
@@ -38,11 +39,9 @@ export function onUserPromptSubmit(input: unknown, mainCheckout: string, run: Ru
 function recordAnswersAndRefreshStatus(mainCheckout: string, prompt: string, run: RunGit): string {
   const { say, isWritten } = recordAnswers(mainCheckout, prompt)
   if (isWritten) {
-    try {
-      refreshStatus(mainCheckout, run)
-    } catch {
-      // Made again by the next command or hook
-    }
+    bestEffort('Writing the status', () => {
+      return refreshStatus(mainCheckout, run)
+    })
   }
   return say
 }

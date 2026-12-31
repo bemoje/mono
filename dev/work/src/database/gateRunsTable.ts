@@ -104,7 +104,7 @@ function selectRuns(db: DatabaseSync): GateRun[] {
   return db.prepare('SELECT * FROM gate_runs ORDER BY seq').all().map(gateRunOfRow)
 }
 
-function gateRunOfRow(row: Record<string, unknown>): GateRun {
+function gateRunOfRow(row: Readonly<Record<string, unknown>>): GateRun {
   return {
     seq: Number(row.seq),
     // The cast holds because a row is written only where a run starts, with

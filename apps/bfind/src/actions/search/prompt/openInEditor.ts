@@ -10,7 +10,7 @@ const WAIT_FLAG = '-w'
  * Opens each file in the text editor that `bfind config edit` uses, without waiting for it to be closed: VS Code at
  * the `line:column` of the file, when it has one.
  */
-export function openInEditor(fspaths: string[], places: ReadonlyMap<string, string> = new Map()): void {
+export function openInEditor(fspaths: readonly string[], places: ReadonlyMap<string, string> = new Map()): void {
   const [program, ...args] = defaultOpenInEditorCommand()
     .split(' ')
     .filter((word) => {

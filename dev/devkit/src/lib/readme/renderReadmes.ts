@@ -30,8 +30,7 @@ export async function renderReadmes(
   }
   const rootPackageJson = await getRootPackageJson()
 
-  const libReadmes = new Map<string, string>()
-  const libsExportedModules = await renderLibsExportedModules(libReadmes)
+  const { list: libsExportedModules, readmes: libReadmes } = await renderLibsExportedModules()
 
   // The root manifest has both
   putPart('REPO_NAME', rootPackageJson.name!)
@@ -50,9 +49,10 @@ export async function renderReadmes(
 
 // The list of the libs for the root README, and the README of each lib with the
 // list of its exports
-async function renderLibsExportedModules(libReadmes: Map<string, string>): Promise<string> {
+async function renderLibsExportedModules(): Promise<{ list: string; readmes: Map<string, string> }> {
   const exports = getLibsExportsTsDoc()
   const lines: string[] = []
+  const readmes = new Map<string, string>()
   for (const workspace of getLibWorkspaces()) {
     const lib = upath.basename(workspace.path)
     const readmePath = upath.join(workspace.path, repo.workspace.readme)
@@ -63,7 +63,7 @@ async function renderLibsExportedModules(libReadmes: Map<string, string>): Promi
       continue
     }
     lines.push(`- [**${workspace.path}**](/${readmePath}): ${workspace.packageJson.description}`)
-    libReadmes.set(
+    readmes.set(
       readmePath,
       spliceReadmePart(
         await fs.readFile(readmePath, 'utf8'),
@@ -73,12 +73,12 @@ async function renderLibsExportedModules(libReadmes: Map<string, string>): Promi
       )
     )
   }
-  return lines.join('\n')
+  return { list: lines.join('\n'), readmes }
 }
 
 // The list of the workspaces, an item for each kind: its directory, then the
 // workspaces in it. Those of no kind last.
-function renderWorkspaces(workspaces: ReportedWorkspace[]): string {
+function renderWorkspaces(workspaces: readonly ReportedWorkspace[]): string {
   const kinds = [...keysOf(repo.kinds), null]
   return kinds
     .map((kind) => {

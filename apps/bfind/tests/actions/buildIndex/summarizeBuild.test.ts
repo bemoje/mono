@@ -1,3 +1,5 @@
+import { beforeEach } from 'vitest'
+import { afterEach } from 'vitest'
 import type { IndexBuild } from '../../../src/actions/buildIndex/IndexBuild'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
@@ -12,6 +14,8 @@ await vi.hoisted(async () => {
 })
 
 /** The summary of a build that found the paths, three seconds after it started. */
+const NOW = 1_000_000
+
 async function summarize(fspaths: string[], fileExtensions?: Record<string, number>) {
   const config = testConfig()
   const filter = {
@@ -23,11 +27,19 @@ async function summarize(fspaths: string[], fileExtensions?: Record<string, numb
     },
   }
   const build: IndexBuild = { config, filter, log: () => {}, fspaths, fileExtensions }
-  const indexDirpath = await saveIndex(config, Date.now(), fspaths)
-  return summarizeBuild(build, indexDirpath, Date.now() - 3000)
+  const indexDirpath = await saveIndex(config, NOW, fspaths)
+  return summarizeBuild(build, indexDirpath, NOW - 3000)
 }
 
 describe(summarizeBuild.name, () => {
+  // Only the date: what saves the index runs on the real timers
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'], now: NOW })
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
   it('should say how many files are indexed, how large the index is and how long the build took', async () => {
     const fspaths = Array.from({ length: 20_000 }, (_, i) => {
       return `/a/file-${i}.ts`

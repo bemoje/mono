@@ -1,3 +1,4 @@
+import { toError } from '@bemoje/fn/toError'
 import { getColorEnv } from '@bemoje/node/getColorEnv'
 import repo from '../../../../../repo.config.ts'
 import { AppBuiltFile } from '../../repo/workspaces/AppBuiltFile'
@@ -77,7 +78,11 @@ export async function buildApp(
   let tsup: typeof import('tsup')
   try {
     tsup = await import('tsup')
-  } catch {
+  } catch (error) {
+    const failure = toError(error)
+    if (!isTsupMissing(failure)) {
+      throw failure
+    }
     return fail('build needs tsup, which is not installed here: yarn add -D tsup')
   }
 
@@ -233,4 +238,9 @@ export async function buildApp(
 
   log.log(colors.green('✓ Build validation success'))
   return await finishBuild(workspace, buildRecord, cleared.commitBeforeBuild, log)
+}
+
+// Not a missing dependency of tsup, which has an error of its own to show
+function isTsupMissing(error: NodeJS.ErrnoException): boolean {
+  return error.code === 'ERR_MODULE_NOT_FOUND' && error.message.includes("'tsup'")
 }

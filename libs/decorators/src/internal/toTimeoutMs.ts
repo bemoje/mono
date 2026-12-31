@@ -35,7 +35,7 @@ function parseTime(text: string): number {
   return WHOLE_TIME.test(text.toLowerCase()) ? (ms(text) ?? NaN) : NaN
 }
 
-function toWholeTimePattern(unitNames: string[]): RegExp {
+function toWholeTimePattern(unitNames: readonly string[]): RegExp {
   const part = String.raw`\d+(?:\.\d+)?\s*(?:${unitNames.join('|')})`
   // nothing, a space, a comma, 'and', or a comma before 'and'
   const separator = String.raw`(?:\s*,)?(?:\s+and(?=\s))?\s*`

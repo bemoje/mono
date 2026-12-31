@@ -165,7 +165,7 @@ export async function injectBrowserHelpers(page: Page): Promise<void> {
       }
 
       // The first text is the title and the rest its description
-      const addMediaLink = (url: string, texts: Element[], fallbackTitle: string): void => {
+      const addMediaLink = (url: string, texts: readonly Element[], fallbackTitle: string): void => {
         const [titleSpan, ...otherSpans] = texts
         for (const span of texts) {
           shownInLinks.add(span)

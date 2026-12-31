@@ -23,7 +23,7 @@ type AnyCommand = Command<any, any, any>
  */
 export async function runCommands(
   cli: AnyCommand,
-  lines: string[],
+  lines: readonly string[],
   options: { logger: RunContext['logger']; isDebug?: boolean; report?: StepReport }
 ): Promise<void> {
   const { logger, isDebug = false, report = terminalStepReport(logger) } = options

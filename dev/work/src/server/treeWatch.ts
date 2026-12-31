@@ -61,8 +61,11 @@ export function treeWatcher(onChange: () => void): TreeWatcher {
       })
       watcher.unref()
       watched.set(directory, entry)
-    } catch {
+    } catch (error) {
       // Not watched, so nothing of it is kept
+      if (!isFileSystemError(error)) {
+        throw toError(error)
+      }
     }
     return entry
   }

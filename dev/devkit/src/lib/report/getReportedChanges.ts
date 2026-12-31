@@ -8,7 +8,7 @@ import { testFilesOfRepo } from '../test/testFilesOfRepo'
  * every test is, with a warning.
  */
 export async function getReportedChanges(
-  files: string[] | undefined,
+  files: readonly string[] | undefined,
   logger: RunContext['logger']
 ): Promise<ReportedChanges> {
   if (files === undefined) {

@@ -9,7 +9,7 @@ import { resolveWritable } from '../../repo/files/resolveWritable'
  */
 export function writeChangeset(
   prefix: string,
-  names: string[],
+  names: readonly string[],
   bump: 'patch' | 'minor' | 'major',
   summary: string,
   /** The time in the file name. */

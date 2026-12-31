@@ -8,7 +8,7 @@ import { findFirstArgumentIndex } from './findFirstArgumentIndex'
  * no subcommand, or when there is no such word before `--`. Which words are options and their values is read by the
  * options of `reader`.
  */
-export function findSubcommandIndex(cmd: ICommand, argv: string[], reader: ICommand = cmd): number {
+export function findSubcommandIndex(cmd: ICommand, argv: readonly string[], reader: ICommand = cmd): number {
   const index = findFirstArgumentIndex(reader, argv)
   return index !== -1 && findCommand(cmd, argv[index]) ? index : -1
 }

@@ -1,3 +1,4 @@
+import { ExecaSyncError } from '@bemoje/run/ExecaSyncError'
 import type { BuildRecord } from '../../../src/lib/build/BuildRecord'
 import { beforeEach } from 'vitest'
 import { createBuildRecord } from '../../../src/lib/build/createBuildRecord'
@@ -47,7 +48,7 @@ function build(state: { missingFile?: string; recorded?: unknown; differs?: bool
   vi.mocked(fs.readJsonSync).mockReturnValue(recorded)
   vi.mocked(runProgramSync).mockImplementation(((_program: string, args: string[]) => {
     if (args[0] === 'diff' && differs) {
-      throw new Error('git diff --quiet exits with 1')
+      throw new ExecaSyncError()
     }
     const answers: Record<string, string> = { 'ls-files': untracked, 'rev-parse': COMMIT }
     return { stdout: answers[args[0]!] ?? '' }
@@ -107,5 +108,18 @@ describe(createBuildRecord.name, () => {
   it('should be typed as a record, which is saved with the commit before the build or none', () => {
     expectTypeOf(createBuildRecord).returns.toEqualTypeOf<BuildRecord>()
     expectTypeOf<BuildRecord['save']>().parameters.toEqualTypeOf<[commitBeforeBuild: string | undefined]>()
+  })
+
+  it('should throw what is no failure of git', () => {
+    const record = build({})
+    vi.mocked(runProgramSync).mockImplementation(() => {
+      throw new TypeError('broken')
+    })
+    expect(() => {
+      record.isCurrent()
+    }).toThrow('broken')
+    expect(() => {
+      record.commitOfInputs()
+    }).toThrow('broken')
   })
 })

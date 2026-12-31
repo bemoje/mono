@@ -1,3 +1,4 @@
+import { bestEffort } from '../bestEffort'
 import type { AgentWork } from '../agents/agentHookEvents'
 import type { RunGit } from '../git/runGit'
 import type { WrittenEvent } from '../events/writtenEvent'
@@ -126,7 +127,7 @@ export function onAgentJoined(input: unknown, mainCheckout: string): string {
   return ''
 }
 
-function recordJoin(input: Record<PropertyKey, unknown>, mainCheckout: string): void {
+function recordJoin(input: Readonly<Record<PropertyKey, unknown>>, mainCheckout: string): void {
   const call = {
     toolInput: input.tool_input,
     toolResponse: input.tool_response,
@@ -158,16 +159,10 @@ export function onAgentReported(input: unknown, mainCheckout: string, run: RunGi
   if (report) {
     saveAgentText(mainCheckout, { agent: event.agent, kind: 'report', text: report })
   }
-  refreshStatusQuietly(mainCheckout, run)
+  bestEffort('Writing the status', () => {
+    return refreshStatus(mainCheckout, run)
+  })
   return ''
-}
-
-function refreshStatusQuietly(mainCheckout: string, run: RunGit): void {
-  try {
-    refreshStatus(mainCheckout, run)
-  } catch {
-    // Made again by the next command or hook
-  }
 }
 
 /**

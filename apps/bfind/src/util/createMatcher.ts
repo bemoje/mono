@@ -2,8 +2,8 @@ import picomatch from 'picomatch'
 
 /** Whether a string matches one of the regexes or globs. The globs are made into one regex. */
 export function createMatcher(
-  regexes: string[],
-  globs: string[],
+  regexes: readonly string[],
+  globs: readonly string[],
   { nocase }: { nocase: boolean }
 ): (text: string) => boolean {
   const flags = nocase ? 'i' : ''

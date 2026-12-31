@@ -1,3 +1,5 @@
+import { isGitFailure } from '../git/isGitFailure'
+import { toError } from '@bemoje/fn/toError'
 import type { ReadGit } from '../git/readGit'
 import { WORK_STEP_BOUNDS } from '@bemoje/devkit/src/repo/config/WORK_STEP_BOUNDS'
 import { shaOfRef } from './stamps'
@@ -191,7 +193,10 @@ async function readNotPushed(mainCheckout: string, ask: ReadGit): Promise<SiteFr
   let head: string
   try {
     head = (await ask(['rev-parse', '--verify', DEV_REF], mainCheckout)).trim()
-  } catch {
+  } catch (error) {
+    if (!isGitFailure(error)) {
+      throw toError(error)
+    }
     return unknown
   }
   try {
@@ -204,7 +209,10 @@ async function readNotPushed(mainCheckout: string, ask: ReadGit): Promise<SiteFr
       return { sha, subject }
     })
     return { head, count: lines.length, commits, isKnown: true }
-  } catch {
+  } catch (error) {
+    if (!isGitFailure(error)) {
+      throw toError(error)
+    }
     return { ...unknown, head }
   }
 }

@@ -68,7 +68,10 @@ export async function runExamplesAction({
   }
 }
 
-async function chooseExamples(globs: string[], { isSincePush }: { isSincePush: boolean }): Promise<string[]> {
+async function chooseExamples(
+  globs: readonly string[],
+  { isSincePush }: { isSincePush: boolean }
+): Promise<string[]> {
   const files = isSincePush ? await getExamplesDependentOnChangesSinceBaseCommit() : await exampleFilesOfRepo()
   if (globs.length === 0) {
     return files

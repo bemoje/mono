@@ -166,6 +166,7 @@ __metadata:
   dependencies:
     "@bemoje/cli": "workspace:^"
     "@bemoje/config": "workspace:^"
+    "@bemoje/fn": "workspace:^"
     "@bemoje/os": "workspace:^"
     "@bemoje/run": "workspace:^"
     "@clack/prompts": "npm:^1.9.0"
@@ -247,6 +248,7 @@ __metadata:
     "@bemoje/cli": "workspace:^"
     "@bemoje/date": "workspace:^"
     "@bemoje/fn": "workspace:^"
+    "@bemoje/fs": "workspace:^"
     "@bemoje/iter": "workspace:^"
     "@bemoje/node": "workspace:^"
     "@bemoje/object": "workspace:^"
@@ -431,6 +433,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@bemoje/os@workspace:libs/os"
   dependencies:
+    "@bemoje/fn": "workspace:^"
     "@bemoje/run": "workspace:^"
     "@types/command-exists": "npm:^1.2.3"
     "@types/fs-extra": "npm:^11.0.4"
@@ -507,6 +510,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@bemoje/run@workspace:libs/run"
   dependencies:
+    "@bemoje/fn": "workspace:^"
     "@bemoje/iter": "workspace:^"
     execa: "npm:^10.2.1"
     npm-run-path: "npm:^6.0.0"

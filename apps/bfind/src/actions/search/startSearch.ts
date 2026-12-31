@@ -79,9 +79,9 @@ export async function startSearch(ctx: SearchRunContext): Promise<void> {
 // Nothing when the prompt is asked for. What was searched last with a quote
 // that is not closed is mended in it, unless no prompt is asked for
 function searchWithoutPrompt(
-  parse: (words: string[]) => SearchOptions,
+  parse: (words: readonly string[]) => SearchOptions,
   searchedLast = '',
-  words: string[]
+  words: readonly string[]
 ): SearchOptions | undefined {
   let lastWords: string[]
   try {
@@ -117,7 +117,7 @@ function readingOf(cmd: ICommand, textByName: Readonly<Record<string, string>>):
 
 // At the root of a git repository the search is relative when the config says
 // so, unless it is said otherwise
-function typedParser(config: Config, reading: PromptReading): (words: string[]) => SearchOptions {
+function typedParser(config: Config, reading: PromptReading): (words: readonly string[]) => SearchOptions {
   const isRelativeByDefault = config.relativeAtGitRoot && isGitRoot(process.cwd())
   return (words) => {
     const options = reading.presets.searchOptionsOf(words)
@@ -127,7 +127,7 @@ function typedParser(config: Config, reading: PromptReading): (words: string[]) 
 
 // For the command line: presets stay as typed, and globs typed without an
 // option go after `--filepath`, as the command line takes them
-function commandLineOf({ options, presets }: PromptReading, words: string[]): string[] {
+function commandLineOf({ options, presets }: PromptReading, words: readonly string[]): string[] {
   const typed = presets.splitTyped(words)
   return [...typed.presets, ...optionWordsOf(options, parseSearchInput(options, typed.others))]
 }
@@ -142,7 +142,7 @@ function promptOptionsOf(cmd: ICommand): Option[] {
 // The words of the presets named, then the options given: of those, the ones
 // that the prompt reads
 function commandLineWords(
-  typedPresets: string[],
+  typedPresets: readonly string[],
   opts: SearchOptions,
   { options, presets }: PromptReading
 ): string[] {

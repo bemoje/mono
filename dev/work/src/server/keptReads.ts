@@ -1,3 +1,6 @@
+import { isGitFailure } from '../git/isGitFailure'
+import { isFileSystemError } from '../fileSystemError'
+import { toError } from '@bemoje/fn/toError'
 import type { IsAlive } from '../gates/gateRuns'
 import type { Law } from '../laws/lawBook'
 import type { PageMemory } from './pageMemory'
@@ -86,8 +89,11 @@ export async function keptWorktreeFiles(
     return await how.memory.recall(`files ${item.handle}`, stamp, () => {
       return filesOfWorktree(mainCheckout, item.handle, how.readGit)
     })
-  } catch {
+  } catch (error) {
     // Its commits say what it did
+    if (!isGitFailure(error) && !isFileSystemError(error)) {
+      throw toError(error)
+    }
     return undefined
   }
 }

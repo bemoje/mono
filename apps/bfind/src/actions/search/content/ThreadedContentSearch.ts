@@ -40,7 +40,7 @@ export class ThreadedContentSearch {
   }
 
   /** Searches the files of the paths for the terms, and stops the search before it. */
-  start(paths: string[], terms: ContentTerm[]): ContentSearchProgress {
+  start(paths: readonly string[], terms: readonly ContentTerm[]): ContentSearchProgress {
     const search = ++this.current
     const places = placedTermOf(terms) ? new Map<string, string>() : undefined
     const progress = { matches: [], places, searched: 0, tooSlow: 0, total: paths.length, done: false }

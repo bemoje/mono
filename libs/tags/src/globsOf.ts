@@ -52,7 +52,7 @@ export function globsOf<Name extends string>(tags: Tags<Name>, ...args: TagQuery
       files.length || any.length ? union([own, ...any.map(ofTag)], name) : { include: ['**'], exclude: [] }
     return without(taken, not, `${name}: not`)
   }
-  const without = (taken: Globs | string, names: string[], where: string): Globs | string => {
+  const without = (taken: Globs | string, names: readonly string[], where: string): Globs | string => {
     if (typeof taken === 'string') {
       return taken
     }
@@ -106,7 +106,7 @@ export function globsOf<Name extends string>(tags: Tags<Name>, ...args: TagQuery
 
 // The globs of parts that any of them takes: when more than one takes paths,
 // none may leave out with a `!` glob
-function union(parts: (Globs | string)[], name: string): Globs | string {
+function union(parts: readonly (Globs | string)[], name: string): Globs | string {
   const reason = parts.find((part) => {
     return typeof part === 'string'
   })

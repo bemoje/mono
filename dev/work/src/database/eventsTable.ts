@@ -45,7 +45,7 @@ export function lastEventSeq(db: DatabaseSync): number {
 // The event a row holds, or none when the code does not know its type: that row
 // is left in the database, which every checkout shares, and one of older code
 // must not delete what newer code wrote
-function parseEventRow(row: Record<string, unknown>): WrittenEvent[] {
+function parseEventRow(row: Readonly<Record<string, unknown>>): WrittenEvent[] {
   const body: unknown = JSON.parse(String(row.body))
   // The cast holds because a body is written only after it was checked, and
   // its type is known

@@ -31,6 +31,7 @@
   "dependencies": {
     "@bemoje/cli": "workspace:^",
     "@bemoje/config": "workspace:^",
+    "@bemoje/fn": "workspace:^",
     "@bemoje/os": "workspace:^",
     "@bemoje/run": "workspace:^",
     "@clack/prompts": "^1.9.0",

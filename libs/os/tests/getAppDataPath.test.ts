@@ -63,8 +63,8 @@ describe(getAppDataPath.name, () => {
   })
 
   it('should handle paths[0] equal to homedir', () => {
-    const homedir = os.homedir()
-    const result = getAppDataPath(homedir, 'sub')
-    expect(result).toContain('sub')
+    vi.spyOn(os, 'homedir').mockReturnValue('/home/me')
+    process.env.APPDATA = '/data'
+    expect(getAppDataPath('/home/me', 'sub')).toBe('/data/home/me/sub')
   })
 })

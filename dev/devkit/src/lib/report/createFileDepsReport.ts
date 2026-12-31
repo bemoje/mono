@@ -21,7 +21,7 @@ const getDependencyGraphFullMemoized = memoizee(getDependencyGraphFull, {
  */
 export async function createFileDepsReport(
   /** Files of one workspace, paths from the repo root. */
-  filepaths: string[]
+  filepaths: readonly string[]
 ): Promise<ImportsRecursivelyResult & { dependents: string[] }> {
   const graph = await getDependencyGraphFullMemoized()
   const result = await getImportsRecursively(filepaths, { graph })

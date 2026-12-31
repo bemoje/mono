@@ -1,3 +1,6 @@
+import { isDeadPathError } from '@bemoje/fs/isDeadPathError'
+import { isUnreadableError } from '@bemoje/fs/isUnreadableError'
+import { toError } from '@bemoje/fn/toError'
 import { INDEX_BUILD_ABANDONED_AFTER_MS } from '../constants'
 import { INDEX_LOCK_FILEPATH } from '../constants'
 import fs from 'fs-extra'
@@ -10,7 +13,12 @@ export function isIndexBeingBuilt(): boolean {
       return false
     }
     pid = Number(fs.readFileSync(INDEX_LOCK_FILEPATH, 'utf8'))
-  } catch {
+  } catch (error) {
+    const failure = toError(error)
+    // No lock, or one that is being written or removed
+    if (!isDeadPathError(failure) && !isUnreadableError(failure)) {
+      throw failure
+    }
     return false
   }
   if (!pid) {

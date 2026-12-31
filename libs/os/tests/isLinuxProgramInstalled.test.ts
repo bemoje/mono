@@ -62,4 +62,12 @@ describe(isLinuxProgramInstalled.name, () => {
     }
     expect(mockRun).not.toHaveBeenCalled()
   })
+
+  it('should throw what says nothing of a which that is not there', async () => {
+    mockGetOS.mockReturnValue('linux')
+    mockRun.mockImplementationOnce(() => {
+      throw new TypeError('broken')
+    })
+    await expect(isLinuxProgramInstalled('git')).rejects.toThrow('broken')
+  })
 })

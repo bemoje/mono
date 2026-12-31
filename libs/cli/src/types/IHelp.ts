@@ -53,7 +53,7 @@ export interface IHelp {
   /**
    * Join the segments of a command path, the ancestors styled by `style`.
    */
-  styleAncestorPath(segments: string[], style: (str: string) => string): string
+  styleAncestorPath(segments: readonly string[], style: (str: string) => string): string
   /**
    * Compare options for sort.
    */

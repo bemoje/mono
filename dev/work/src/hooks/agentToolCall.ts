@@ -1,3 +1,5 @@
+import { isGitFailure } from '../git/isGitFailure'
+import { toError } from '@bemoje/fn/toError'
 import type { RunGit } from '../git/runGit'
 import { additionalContextOutput } from './hookOutput'
 import fs from 'node:fs'
@@ -58,7 +60,7 @@ export function onAgentToolCall(input: unknown, mainCheckout: string, run: RunGi
 }
 
 // The file a file tool writes, absolute or from the directory it runs in
-function writtenFileOf(toolInput: Record<string, unknown>, tool: unknown): string | undefined {
+function writtenFileOf(toolInput: Readonly<Record<string, unknown>>, tool: unknown): string | undefined {
   const file = FILE_WRITING_TOOLS.has(tool) ? (toolInput.file_path ?? toolInput.notebook_path) : undefined
   return typeof file === 'string' && file ? file : undefined
 }
@@ -145,7 +147,10 @@ function checkoutContaining(directory: string, mainCheckout: string, run: RunGit
     const said = run(['rev-parse', '--path-format=absolute', '--show-toplevel', '--git-common-dir'], directory)
     const [top = '', common = ''] = said.split('\n')
     return isSamePath(path.dirname(common.trim()), mainCheckout) ? path.resolve(top.trim()) : undefined
-  } catch {
+  } catch (error) {
+    if (!isGitFailure(error)) {
+      throw toError(error)
+    }
     return undefined
   }
 }

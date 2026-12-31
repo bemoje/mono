@@ -84,7 +84,7 @@ export function stepChangeOf(hookInput: unknown, at: string, mainCheckout: strin
   return { isStart, call, at, what, ...(waitsFor ? { waitsFor } : {}), ...more }
 }
 
-function shortInputOf(toolInput: Record<string, unknown>, mainCheckout: string): string {
+function shortInputOf(toolInput: Readonly<Record<string, unknown>>, mainCheckout: string): string {
   const file = toolInput.file_path ?? toolInput.notebook_path
   if (typeof file === 'string' && file) {
     return shortFileOf(file, mainCheckout)

@@ -17,7 +17,7 @@ import upath from 'upath'
  */
 export async function getImportsRecursively(
   /** Files of a single workspace. Relative paths are resolved against the repo root. */
-  entryPoints: string[],
+  entryPoints: readonly string[],
   options: {
     /** A dependency graph to read from. By default one is created from the entry points. */
     graph?: DependencyGraph
@@ -62,7 +62,7 @@ export async function getImportsRecursively(
     }
   }
 
-  const describe = (modules: GraphModule[]): ImportedDependencies => {
+  const describe = (modules: readonly GraphModule[]): ImportedDependencies => {
     const { builtin, internal, typeOnly } = summarizeDependencies(modules)
     return {
       external: getExternalDependencyVersions(modules),

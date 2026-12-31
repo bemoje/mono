@@ -139,7 +139,7 @@ function matcherOfGlob(
 }
 
 // With or without the dot, in any case
-function matcherOfExtensions(exts: string[]): PathMatcher | undefined {
+function matcherOfExtensions(exts: readonly string[]): PathMatcher | undefined {
   const wanted = new Set(exts.map(normalizeFileExtension).filter(Boolean))
   return wanted.size
     ? (fspath) => {

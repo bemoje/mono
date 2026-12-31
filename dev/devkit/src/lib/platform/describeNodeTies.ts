@@ -8,7 +8,7 @@ export function describeNodeTies(ties: readonly NodeTie[]): string[] {
     })
     return [...Map.groupBy(ofKind, keyOf)]
   }
-  const unique = (items: string[]) => {
+  const unique = (items: readonly string[]) => {
     return [...new Set(items)]
   }
 

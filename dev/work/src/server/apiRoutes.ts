@@ -1,3 +1,4 @@
+import { bestEffort } from '../bestEffort'
 import type { LawBook } from '../laws/lawBook'
 import type { IsAlive } from '../gates/gateRuns'
 import type { RunGit } from '../git/runGit'
@@ -647,9 +648,7 @@ export async function answerApiRequest(
 // Writes the status file after a write, which is made whatever comes of this:
 // the answer says the write
 function writeStatusAfterWrite(mainCheckout: string, run: RunGit): void {
-  try {
-    refreshStatus(mainCheckout, run)
-  } catch {
-    // Made again by the next write, command or hook
-  }
+  bestEffort('Writing the status', () => {
+    return refreshStatus(mainCheckout, run)
+  })
 }

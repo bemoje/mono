@@ -1,3 +1,5 @@
+import { isFileSystemError } from '../fileSystemError'
+import { toError } from '@bemoje/fn/toError'
 import fs from 'node:fs'
 import path from 'node:path'
 import { stringField } from './hookInput'
@@ -21,7 +23,10 @@ export function callOfAgent(hookInput: unknown, agent: string): string | undefin
 function readJson(file: string): unknown {
   try {
     return JSON.parse(fs.readFileSync(file, 'utf8'))
-  } catch {
+  } catch (error) {
+    if (!isFileSystemError(error) && !(error instanceof SyntaxError)) {
+      throw toError(error)
+    }
     return undefined
   }
 }

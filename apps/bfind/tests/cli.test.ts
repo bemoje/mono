@@ -115,4 +115,19 @@ describe('bfind search', () => {
     const [presetsLine] = interactiveSearch.mock.calls[0][2].help(77).split('\n')
     expect(presetsLine).toBe('  [presets...]               Saved options, as +<name>.')
   })
+
+  it('should load for a config that cannot be read, so that it can be mended', async () => {
+    fs.outputFileSync((await import('../src/constants')).CONFIG_FILEPATH, '{')
+    vi.resetModules()
+    await expect(import('../src/cli')).resolves.toBeDefined()
+  })
+
+  it('should not load where reading the config fails by other than the config', async () => {
+    vi.resetModules()
+    const { configFile } = await import('../src/config')
+    vi.spyOn(configFile, 'load').mockImplementation(() => {
+      throw new TypeError('broken')
+    })
+    await expect(import('../src/cli')).rejects.toThrow('broken')
+  })
 })

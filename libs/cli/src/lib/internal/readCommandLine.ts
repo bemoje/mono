@@ -15,7 +15,7 @@ import { writeNegatedShortFlags } from './writeNegatedShortFlags'
  * Reads the words for a command: the options it takes, the value of each, with that of an environment variable and
  * the default where it is not given, and the value of each argument.
  */
-export function readCommandLine(cmd: ICommand, argv: string[]): CommandLine {
+export function readCommandLine(cmd: ICommand, argv: readonly string[]): CommandLine {
   const options = getCommandOptions(cmd)
   const words = writeNegatedShortFlags(camelCaseOptionNames(argv, options), options)
   const checked = checkOptionValues(words, options)
@@ -68,7 +68,7 @@ export function readCommandLine(cmd: ICommand, argv: string[]): CommandLine {
 
 // without this, an option named as a property of every object would have that
 // property read as its value
-function noValueOfInheritedNames(options: Option[]): Record<string, undefined> {
+function noValueOfInheritedNames(options: readonly Option[]): Record<string, undefined> {
   const inherited = options.filter((option) => {
     return option.name in Object.prototype
   })

@@ -17,7 +17,7 @@ export function findCommandLineErrors(cmd: ICommand, line: CommandLine): string[
   return errors.length ? errors : undefined
 }
 
-function argumentErrors(args: Argument[], values: unknown[]): string[] {
+function argumentErrors(args: readonly Argument[], values: readonly unknown[]): string[] {
   return args.flatMap((argument, index) => {
     const place = `[${index}] ${argument.usage}`
     if (argument.required && isEmpty(values[index])) {
@@ -53,7 +53,7 @@ function missingOptionErrors({ values, options, invalid }: CommandLine): string[
 }
 
 // a variadic argument takes any number of words
-function unexpectedWordErrors(cmd: ICommand, positionals: string[]): string[] {
+function unexpectedWordErrors(cmd: ICommand, positionals: readonly string[]): string[] {
   if (
     cmd.arguments.some((argument) => {
       return argument.variadic
@@ -80,7 +80,7 @@ function isEmpty(value: unknown): boolean {
 }
 
 // each value of a variadic one has to be among the choices
-function choiceProblem(value: unknown, choices: string[] | undefined): string | undefined {
+function choiceProblem(value: unknown, choices: readonly string[] | undefined): string | undefined {
   const isAllowed =
     !choices ||
     value === undefined ||

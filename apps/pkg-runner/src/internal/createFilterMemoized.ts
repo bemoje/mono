@@ -4,7 +4,7 @@ import memoizee from 'memoizee'
 
 type Filter = (search: string, value: string) => { result: boolean; label: string }
 
-export function createFilterMemoized(names: string[]): Filter & memoizee.Memoized<Filter> {
+export function createFilterMemoized(names: readonly string[]): Filter & memoizee.Memoized<Filter> {
   const getKeywordsMemoized = memoizee(
     (search: string) => {
       const sets = search.split('|').map((set) => {

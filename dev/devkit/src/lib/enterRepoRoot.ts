@@ -1,3 +1,5 @@
+import { RepoRootNotFoundError } from '../repo/workspaces/RepoRootNotFoundError'
+import { toError } from '@bemoje/fn/toError'
 import fs from 'node:fs'
 import { getRepoRootDirpath } from '../repo/workspaces/getRepoRootDirpath'
 import upath from 'upath'
@@ -17,7 +19,10 @@ export function enterRepoRoot(): string | undefined {
   let root: string
   try {
     root = upath.toUnix(fs.realpathSync.native(getRepoRootDirpath()))
-  } catch {
+  } catch (error) {
+    if (!(error instanceof RepoRootNotFoundError)) {
+      throw toError(error)
+    }
     return undefined
   }
   process.env.INIT_CWD ??= process.cwd()

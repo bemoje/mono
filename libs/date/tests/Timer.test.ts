@@ -1,41 +1,41 @@
 import { Timer } from '../src/Timer'
+import { afterEach } from 'vitest'
+import { beforeEach } from 'vitest'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'
+import { vi } from 'vitest'
+
+const NOW = 1_000_000
 
 describe(Timer.name, () => {
-  it('should return the elapsed time as a string in milliseconds', () => {
-    const start = Date.now()
-    const timer = Timer(start)
-    const end = start + 500
-    const result = timer(end)
-    expect(result).toMatch(/500ms/)
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'], now: NOW })
   })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('should return the elapsed time as a string in milliseconds', () => {
+    expect(Timer(NOW)(NOW + 500)).toMatch(/500ms/)
+  })
+
   it('should return the elapsed time as a string in seconds', () => {
-    const start = Date.now()
-    const timer = Timer(start)
-    const end = start + 2000
-    const result = timer(end)
-    expect(result).toMatch(/2s/)
+    expect(Timer(NOW)(NOW + 2000)).toMatch(/2s/)
   })
 
   it('should default to current time if no startTime is provided', () => {
     const timer = Timer()
-    const result = timer(Date.now())
-    expect(result).toMatch(/\d+ms/)
+    expect(timer(NOW + 500)).toMatch(/500ms/)
   })
 
   it('should return 0 ms if endTime equals startTime', () => {
-    const start = Date.now()
-    const timer = Timer(start)
-    const result = timer(start)
-    expect(result).toBe('0ms')
+    expect(Timer(NOW)(NOW)).toBe('0ms')
   })
 
   it('should return the elapsed time using the current time as default endTime', () => {
-    const start = Date.now()
-    const timer = Timer(start)
-    const result = timer()
-    expect(result).toMatch(/^\d+ms$/)
+    const timer = Timer(NOW)
+    vi.setSystemTime(NOW + 500)
+    expect(timer()).toMatch(/500ms/)
   })
 })

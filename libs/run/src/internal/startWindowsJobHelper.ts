@@ -1,3 +1,5 @@
+import { isSystemError } from './isSystemError'
+import { toError } from '@bemoje/fn/toError'
 import { WINDOWS_JOB_HELPER_SCRIPT } from './WINDOWS_JOB_HELPER_SCRIPT'
 import cp from 'node:child_process'
 import crypto from 'node:crypto'
@@ -120,7 +122,10 @@ function toEncodedCommand(script: string): string {
 function readStatusFile(file: string): string {
   try {
     return fs.readFileSync(file, 'utf8').trim()
-  } catch {
+  } catch (error) {
+    if (!isSystemError(error)) {
+      throw toError(error)
+    }
     return ''
   }
 }

@@ -71,7 +71,7 @@ export const helperBelowCaller = createRule<[], 'above-caller'>({
   },
 })
 
-function unitsOf(statements: TSESTree.ProgramStatement[]): Unit[] {
+function unitsOf(statements: readonly TSESTree.ProgramStatement[]): Unit[] {
   const units: Unit[] = []
   for (const statement of statements) {
     const previous = units.at(-1)
@@ -103,7 +103,7 @@ function declarationOf(statement: TSESTree.ProgramStatement) {
 
 // The helpers that the rule holds: those that only functions and classes use,
 // and that something beside helpers reaches
-function helpersOf(sourceCode: SourceCode, units: Unit[]): Helper[] {
+function helpersOf(sourceCode: SourceCode, units: readonly Unit[]): Helper[] {
   const helpers = units.flatMap((unit): Helper[] => {
     const declaration = unit.statements.at(-1)!
     if (declaration.type !== AST_NODE_TYPES.FunctionDeclaration || !declaration.id) {
@@ -119,7 +119,7 @@ function helpersOf(sourceCode: SourceCode, units: Unit[]): Helper[] {
 function usesOf(
   sourceCode: SourceCode,
   declaration: TSESTree.FunctionDeclaration,
-  units: Unit[],
+  units: readonly Unit[],
   own: Unit
 ): Map<Unit, number> {
   const uses = new Map<Unit, number>()
@@ -133,7 +133,7 @@ function usesOf(
   return uses
 }
 
-function unitAt(units: Unit[], position: number): Unit {
+function unitAt(units: readonly Unit[], position: number): Unit {
   return units.find(({ statements }) => {
     return position < statements.at(-1)!.range[1]
   })!
@@ -150,7 +150,7 @@ function isFunctionOrClass({ statements }: Unit): boolean {
 }
 
 // Helpers that only use each other are dead code, with no place to go
-function reachedFromTheRest(units: Unit[], helpers: Helper[]): Helper[] {
+function reachedFromTheRest(units: readonly Unit[], helpers: readonly Helper[]): Helper[] {
   const reached = new Set(units)
   for (const { unit } of helpers) {
     reached.delete(unit)
@@ -167,7 +167,7 @@ function reachedFromTheRest(units: Unit[], helpers: Helper[]): Helper[] {
 }
 
 // The helpers that a unit uses, in the order it first does
-function calledBy(user: Unit, helpers: Helper[]): Unit[] {
+function calledBy(user: Unit, helpers: readonly Helper[]): Unit[] {
   return helpers
     .filter(({ uses }) => {
       return uses.has(user)
@@ -180,7 +180,7 @@ function calledBy(user: Unit, helpers: Helper[]): Unit[] {
     })
 }
 
-function aboveEveryUser(order: Unit[], helpers: Helper[]): Helper[] {
+function aboveEveryUser(order: readonly Unit[], helpers: readonly Helper[]): Helper[] {
   return helpers.filter(({ unit, uses }) => {
     const at = order.indexOf(unit)
     return [...uses.keys()].every((user) => {
@@ -190,7 +190,7 @@ function aboveEveryUser(order: Unit[], helpers: Helper[]): Helper[] {
 }
 
 // Moving a helper can leave one that it uses above it, so move until none is
-function orderBelowCallers(units: Unit[], helpers: Helper[]): Unit[] {
+function orderBelowCallers(units: readonly Unit[], helpers: readonly Helper[]): readonly Unit[] {
   const moved = new Set<Unit>()
   let order = units
   let misplaced = aboveEveryUser(order, helpers)
@@ -205,7 +205,7 @@ function orderBelowCallers(units: Unit[], helpers: Helper[]): Unit[] {
 }
 
 // Each unit that is moved follows the first unit that uses it, the others stay
-function orderMoving(units: Unit[], helpers: Helper[], moved: Set<Unit>): Unit[] {
+function orderMoving(units: readonly Unit[], helpers: readonly Helper[], moved: ReadonlySet<Unit>): Unit[] {
   const order: Unit[] = []
   const place = (unit: Unit) => {
     order.push(unit)
@@ -228,8 +228,8 @@ function orderMoving(units: Unit[], helpers: Helper[], moved: Set<Unit>): Unit[]
 // file ends there
 function rewriteOf(
   sourceCode: SourceCode,
-  units: Unit[],
-  order: Unit[]
+  units: readonly Unit[],
+  order: readonly Unit[]
 ): { range: TSESTree.Range; text: string } | undefined {
   const isMoved = units.map((unit, at) => {
     return unit !== order[at]

@@ -178,4 +178,14 @@ describe(isIndexBeingBuilt.name, () => {
     fs.utimesSync(INDEX_LOCK_FILEPATH, taken, taken)
     expect(isIndexBeingBuilt()).toBe(false)
   })
+
+  it('should throw for a lock that fails to be read by other than the file system', () => {
+    lockOf(String(process.pid))
+    vi.spyOn(fs, 'readFileSync').mockImplementation(() => {
+      throw new TypeError('broken')
+    })
+    expect(() => {
+      isIndexBeingBuilt()
+    }).toThrow('broken')
+  })
 })

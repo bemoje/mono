@@ -1,3 +1,5 @@
+import { ExecaSyncError } from '@bemoje/run/ExecaSyncError'
+import { toError } from '@bemoje/fn/toError'
 import { BUILD_RECORD_FILE } from '../../repo/workspaces/BUILD_RECORD_FILE'
 import type { BuildRecord } from './BuildRecord'
 import type { Workspace } from '../../repo/workspaces/Workspace'
@@ -33,7 +35,7 @@ type StoredBuild = {
 export function createBuildRecord(
   workspace: Pick<Workspace, 'path' | 'distDir'>,
   /** What every build reads besides the workspaces, as paths from the repo root. */
-  sharedInputs: string[]
+  sharedInputs: readonly string[]
 ): BuildRecord {
   const root = getRepoRootDirpath()
   const distDir = upath.join(root, workspace.distDir)
@@ -57,7 +59,10 @@ export function createBuildRecord(
   const commitOfInputs = () => {
     try {
       return git('status', '--porcelain', '--', ...inputs()) ? undefined : git('rev-parse', 'HEAD')
-    } catch {
+    } catch (error) {
+      if (!(error instanceof ExecaSyncError)) {
+        throw toError(error)
+      }
       return
     }
   }
@@ -81,7 +86,10 @@ export function createBuildRecord(
         git('diff', '--quiet', stored.commit, '--', ...files)
         // A new file that git does not track yet is a change too
         return !git('ls-files', '--others', '--exclude-standard', '--', ...files)
-      } catch {
+      } catch (error) {
+        if (!(error instanceof ExecaSyncError)) {
+          throw toError(error)
+        }
         return false
       }
     },

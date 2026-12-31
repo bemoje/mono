@@ -1,3 +1,4 @@
+import { ExecaSyncError } from '@bemoje/run/ExecaSyncError'
 import type { ChangesetStatus } from '../../../src/lib/changeset/ChangesetStatus'
 import type { ChangesetNaming } from '../../../src/lib/changeset/ChangesetNaming'
 import type { SeenMarks } from '../../../src/lib/changeset/SeenMarks'
@@ -107,7 +108,7 @@ function statusOf({ history = [RELEASED], versionNow = history[0].to, changeset,
   vi.mocked(runProgramSync).mockImplementation(((_program: string, args: string[]) => {
     const [command, , older, newer] = args
     if (command === 'merge-base' && oldestFirst.indexOf(older) > oldestFirst.indexOf(newer)) {
-      throw new Error('not an ancestor')
+      throw new ExecaSyncError()
     }
     const stdout = {
       log: logOf(args.includes('-1') ? history.slice(0, 1) : history),

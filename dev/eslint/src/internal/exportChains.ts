@@ -1,3 +1,5 @@
+import { TSError } from '@typescript-eslint/typescript-estree'
+import { toError } from '@bemoje/fn/toError'
 import { AST_NODE_TYPES } from '@typescript-eslint/utils'
 import type { TSESTree } from '@typescript-eslint/utils'
 import fs from 'node:fs'
@@ -44,7 +46,7 @@ export function exportChains(
     const own = (name: string) => {
       return table.set(name, [{ file, name }])
     }
-    const reexported = (name: string, chain: ExportLink[]) => {
+    const reexported = (name: string, chain: readonly ExportLink[]) => {
       return table.set(name, [{ file, name }, ...chain])
     }
     const stars: string[] = []
@@ -101,7 +103,11 @@ export function exportChains(
 function statementsOf(file: string, read: (file: string) => string): TSESTree.ProgramStatement[] {
   try {
     return parse(read(file), { filePath: file }).body
-  } catch {
+  } catch (error) {
+    // Not parsed, or not read: an error of the file system names its call
+    if (!(error instanceof TSError) && !(error instanceof Error && 'syscall' in error)) {
+      throw toError(error)
+    }
     return []
   }
 }

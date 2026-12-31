@@ -4,7 +4,7 @@ import type { Option } from '../../types/Option'
  * The words with the long name of each option (kebab-case) written as its name in camel case, as `--out-dir` is
  * `--outDir`: up to the `--` that ends the options
  */
-export function camelCaseOptionNames(argv: string[], options: Option[]): string[] {
+export function camelCaseOptionNames(argv: readonly string[], options: readonly Option[]): string[] {
   const end = argv.includes('--') ? argv.indexOf('--') : argv.length
   const renamed = options.filter((option) => {
     return option.long !== option.name

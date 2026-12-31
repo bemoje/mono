@@ -3,7 +3,7 @@ import type { WorkspaceTaskReport } from '../../repo/run/WorkspaceTaskReport'
 import { formatRunSummary } from '../formatRunSummary'
 
 /** The summary at the end of a build run: built, skipped by why, failed, each with the names. */
-export function summarizeBuilds(reports: WorkspaceTaskReport<BuildOutcome>[]): string[] {
+export function summarizeBuilds(reports: readonly WorkspaceTaskReport<BuildOutcome>[]): string[] {
   const names = (keep: (report: WorkspaceTaskReport<BuildOutcome>) => boolean) => {
     return reports.filter(keep).map((report) => {
       return report.workspace.name

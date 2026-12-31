@@ -20,7 +20,7 @@ type NamedValue = [name: string, value: OptionValue]
  * value. Any other word is a glob of `--filepath`. So `src index.ts -t someMethod` is `-f src index.ts -t someMethod`.
  * Each list of words is read on its own, so no value reaches into the next, and what a later one says wins.
  */
-export function parseSearchInput(options: Option[], ...wordLists: string[][]): SearchOptions {
+export function parseSearchInput(options: readonly Option[], ...wordLists: (readonly string[])[]): SearchOptions {
   const values: Record<string, OptionValue> = {}
   const typed = wordLists.flatMap((words) => {
     return splitAtOptions(options, words)

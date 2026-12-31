@@ -322,4 +322,18 @@ describe.runIf(isWindows)(startWindowsJobHelper.name, { timeout: 4 * EVENT_LIMIT
       process.env.SystemRoot = SystemRoot
     }
   })
+
+  it('should throw for a status file that fails to be read by other than a call of the system', () => {
+    const helper = startWindowsJobHelper('Start-Sleep 30')
+    const read = vi.spyOn(fs, 'readFileSync').mockImplementation(() => {
+      throw new TypeError('broken')
+    })
+    try {
+      expect(() => {
+        helper.status()
+      }).toThrow('broken')
+    } finally {
+      read.mockRestore()
+    }
+  })
 })

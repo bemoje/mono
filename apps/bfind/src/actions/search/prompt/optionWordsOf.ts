@@ -6,7 +6,7 @@ import type { SearchOptions } from '../SearchOptions'
  * option without values. A value that starts with a dash is in the word of its option (`--text=-x`), where it is taken
  * for no option.
  */
-export function optionWordsOf(options: Option[], values: SearchOptions): string[] {
+export function optionWordsOf(options: readonly Option[], values: SearchOptions): string[] {
   return Object.entries(values).flatMap(([name, value]) => {
     const option = options.find((candidate) => {
       return candidate.name === name
@@ -15,7 +15,7 @@ export function optionWordsOf(options: Option[], values: SearchOptions): string[
   })
 }
 
-function wordsOf(option: Option, value: string[] | string | boolean): string[] {
+function wordsOf(option: Option, value: readonly string[] | string | boolean): string[] {
   // the short flag of a negatable option turns it off
   const flag = option.short && !option.negate ? `-${option.short}` : `--${option.long}`
   if (typeof value === 'boolean') {

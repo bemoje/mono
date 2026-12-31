@@ -37,9 +37,9 @@ export function readTopLevelExports(code: string): TopLevelExports {
       const { expression } = statement
       setDefault(exports, !statement.isExportEquals && ts.isIdentifier(expression) ? expression.text : undefined)
     } else if (ts.isExportDeclaration(statement)) {
-      readExportDeclaration(statement, exports)
+      addExportsOfDeclaration(exports, statement)
     } else {
-      readExportedStatement(statement, exports, source)
+      addExportsOfStatement(exports, statement, source)
     }
   }
   return exports
@@ -50,7 +50,7 @@ function setDefault(exports: TopLevelExports, of: string | undefined): void {
   exports.defaultOf = of
 }
 
-function readExportDeclaration(statement: ts.ExportDeclaration, exports: TopLevelExports): void {
+function addExportsOfDeclaration(exports: TopLevelExports, statement: ts.ExportDeclaration): void {
   const clause = statement.exportClause
   if (!clause) {
     exports.hasExportStar = true
@@ -77,7 +77,7 @@ function add(exports: TopLevelExports, name: string, kind: 'value' | 'type', of?
   }
 }
 
-function readExportedStatement(statement: ts.Statement, exports: TopLevelExports, source: ts.SourceFile): void {
+function addExportsOfStatement(exports: TopLevelExports, statement: ts.Statement, source: ts.SourceFile): void {
   const modifiers = (ts.canHaveModifiers(statement) && ts.getModifiers(statement)) || []
   const has = (kind: ts.SyntaxKind) => {
     return modifiers.some((modifier) => {

@@ -85,7 +85,7 @@ write('bins/node_modules/shebang-bin/package.json', '{ "bin": { "sb": "bin/cli" 
 write('bins/node_modules/shebang-bin/bin/cli', '#!/usr/bin/env -S node --no-warnings\n')
 write('bins/node_modules/native-bin/package.json', '{ "bin": "native.cmd" }')
 write('bins/node_modules/native-bin/native.cmd', '@echo off\r\n')
-const tsx = pathToFileURL(createRequire(path.join(process.cwd(), 'package.json')).resolve('tsx')).href
+const tsx = pathToFileURL(createRequire(import.meta.url).resolve('tsx')).href
 const isWindows = process.platform === 'win32'
 
 describe('the call that each function of run builds', () => {

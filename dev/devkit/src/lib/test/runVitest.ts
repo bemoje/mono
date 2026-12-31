@@ -14,7 +14,7 @@ import { toError } from '@bemoje/fn/toError'
  * color, as it has none in a pipe.
  */
 export async function runVitest(
-  args: string[],
+  args: readonly string[],
   /** Left out: no check, as for a person who runs the tests to see them. */
   run?: {
     /** The test files that were to run, undefined for every test of the repo. */

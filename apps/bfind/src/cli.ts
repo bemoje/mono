@@ -1,3 +1,4 @@
+import { toError } from '@bemoje/fn/toError'
 import { Command } from '@bemoje/cli/Command'
 import { PRESET_MARK } from './actions/search/Presets'
 import { addSearchOptions } from './actions/search/addSearchOptions'
@@ -163,7 +164,16 @@ function getPresetChoices(): string[] | undefined {
           return `${PRESET_MARK}${name}`
         })
       : undefined
-  } catch {
+  } catch (error) {
+    const failure = toError(error)
+    if (!isOfTheConfig(failure)) {
+      throw failure
+    }
     return undefined
   }
+}
+
+// Not JSON, not as the schema says, or a failure of the file system
+function isOfTheConfig(error: Error): boolean {
+  return error.cause instanceof SyntaxError || error.name === 'SchemaValidationError' || 'syscall' in error
 }

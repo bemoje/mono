@@ -1,3 +1,5 @@
+import { isGitFailure } from '../git/isGitFailure'
+import { toError } from '@bemoje/fn/toError'
 import type { Commit } from './commits'
 import type { DiffedFile } from '../git/changedFiles'
 import type { ReadGit } from '../git/readGit'
@@ -80,8 +82,11 @@ function workFileOf(
 async function forkPointOf(git: (args: readonly string[]) => Promise<string>): Promise<string> {
   try {
     return (await git(['merge-base', 'HEAD', DEV_REF, ORIGIN_DEV_REF])).trim()
-  } catch {
+  } catch (error) {
     // No dev of the origin
+    if (!isGitFailure(error)) {
+      throw toError(error)
+    }
     return (await git(['merge-base', 'HEAD', DEV_REF])).trim()
   }
 }

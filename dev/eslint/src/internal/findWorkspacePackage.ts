@@ -1,3 +1,5 @@
+import { isNotFoundError } from './isNotFoundError'
+import { toError } from '@bemoje/fn/toError'
 import fs from 'node:fs'
 import path from 'node:path'
 
@@ -34,7 +36,10 @@ export function findWorkspacePackage(name: string, filename: string): string | u
 function realpathOrResolved(filename: string) {
   try {
     return fs.realpathSync(filename)
-  } catch {
+  } catch (error) {
+    if (!isNotFoundError(error)) {
+      throw toError(error)
+    }
     return path.resolve(filename)
   }
 }

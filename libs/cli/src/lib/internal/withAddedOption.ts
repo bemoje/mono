@@ -6,7 +6,7 @@ import { withoutShort } from './withoutShort'
  * long name, and one with its short flag keeps only its long name, as a copy. Only a built-in option can have either,
  * as two options of the user with one name or one flag are refused when the second is added.
  */
-export function withAddedOption(options: Option[], added: Option): Option[] {
+export function withAddedOption(options: readonly Option[], added: Option): Option[] {
   const hasShortOfAdded = (option: Option) => {
     return added.short !== undefined && option.short === added.short
   }

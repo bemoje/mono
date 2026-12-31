@@ -37,7 +37,7 @@ export async function getLinesOfCode(): Promise<
   return { source, test, examples, total }
 }
 
-function countLines(paths: string[]) {
+function countLines(paths: readonly string[]) {
   const arr = paths.flatMap((p) => {
     const code = fs.readFileSync(p, 'utf8')
     const noComments = strip(code, { block: true, line: true })

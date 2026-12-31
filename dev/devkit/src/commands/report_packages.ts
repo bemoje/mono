@@ -49,7 +49,7 @@ function groupByPackage(): Record<string, RangesOfPackage> {
   return byPackage
 }
 
-function render(byPackage: Record<string, RangesOfPackage>): string {
+function render(byPackage: Readonly<Record<string, RangesOfPackage>>): string {
   return Object.entries(byPackage)
     .map(([name, ranges]) => {
       const lines = Object.entries(ranges).flatMap(([range, declarers]) => {

@@ -26,7 +26,7 @@ function rowsBesideWorkspaces({ privateNamed, unknownNamed, shared, problems }: 
   const beside = (name: string, verdict: string, why: string) => {
     return { name, version: null, verdict, why }
   }
-  const ofNamed = (verdict: string, named: ChangesetStatus['privateNamed']) => {
+  const ofNamed = (verdict: string, named: Readonly<ChangesetStatus['privateNamed']>) => {
     return named.map(({ name, changesets }) => {
       return beside(name, verdict, describeChangesetFiles(changesets))
     })

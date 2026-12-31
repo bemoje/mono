@@ -24,7 +24,7 @@ export async function summarizeBuild(
   }
 }
 
-function mostFirst(counts: Record<string, number>): Record<string, number> {
+function mostFirst(counts: Readonly<Record<string, number>>): Record<string, number> {
   return sort(counts, (a, b) => {
     return b - a
   })

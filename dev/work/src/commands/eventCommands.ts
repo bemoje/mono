@@ -319,7 +319,7 @@ function commandOfEventType(type: EventType) {
         })
       }
     }
-    return cmd.setAction((options: Record<string, unknown>) => {
+    return cmd.setAction((options: Readonly<Record<string, unknown>>) => {
       const context = recordingContextIn()
       for (const line of recordEvent(context, eventOfOptions({ type, options }, context))) {
         console.log(line)

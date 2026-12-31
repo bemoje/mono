@@ -1,3 +1,4 @@
+import { toError } from '@bemoje/fn/toError'
 import { getOS } from './getOS'
 import { runProgram } from '@bemoje/run/runProgram'
 
@@ -11,7 +12,12 @@ export async function isLinuxProgramInstalled(name: string): Promise<boolean> {
   }
   try {
     return !(await runProgram('which', [name], { stdio: 'ignore', reject: false })).failed
-  } catch {
+  } catch (error) {
+    // The program that looks is itself not there, so it finds nothing
+    const failure = toError(error)
+    if (!failure.message.endsWith('is not found on the PATH.')) {
+      throw failure
+    }
     return false
   }
 }

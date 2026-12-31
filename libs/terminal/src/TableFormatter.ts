@@ -139,7 +139,7 @@ export class TableFormatter {
     return options as FormatTableOptionsMerged
   }
 
-  protected cellToString(cell: CellValue | CellValue[], c: number): string {
+  protected cellToString(cell: CellValue | readonly CellValue[], c: number): string {
     if (cell == null) {
       return ''
     } else if (typeof cell === 'string') {
@@ -222,7 +222,7 @@ export class TableFormatter {
   }
 }
 
-interface FormatTableOptionsMerged {
+type FormatTableOptionsMerged = {
   color: FormatTableColors
   columnSeparator: string
   headerRowSeparator: string

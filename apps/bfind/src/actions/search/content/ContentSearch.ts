@@ -100,7 +100,7 @@ export class ContentSearch {
    * Searches the files of the paths for the terms, and stops the search before it. What takes no longer than a slice
    * is in the progress as it returns.
    */
-  start(paths: string[], terms: ContentTerm[]): ContentSearchProgress {
+  start(paths: readonly string[], terms: readonly ContentTerm[]): ContentSearchProgress {
     const search = ++this.current
     const known = knownOf(terms, this.knownOfLastSearch)
     this.knownOfLastSearch = known
@@ -153,7 +153,7 @@ export class ContentSearch {
   }
 
   // Returns the files that must be read: the others are counted or made ready
-  private startWithoutReading(run: RunningSearch, paths: string[]): string[] {
+  private startWithoutReading(run: RunningSearch, paths: readonly string[]): string[] {
     const unread: string[] = []
     for (const fspath of paths) {
       const outcome = this.texts.isUnsearchable(fspath) ? 'miss' : knownOutcome(fspath, run.known)
@@ -247,7 +247,7 @@ function count({ progress, known }: RunningSearch, fspath: string, outcome: Outc
   }
 }
 
-function notePlace({ places }: ContentSearchProgress, known: KnownTerm[], fspath: string): void {
+function notePlace({ places }: ContentSearchProgress, known: readonly KnownTerm[], fspath: string): void {
   const placed = known.find(({ isPlaced }) => {
     return isPlaced
   })
@@ -278,7 +278,7 @@ function searchForSlice(run: RunningSearch, fileLimitMs: number): { outcomes: Ou
 }
 
 // It was being searched for the first term not yet known to be in it or not
-function rememberTooSlow(fspath: string, known: KnownTerm[]): void {
+function rememberTooSlow(fspath: string, known: readonly KnownTerm[]): void {
   const slow = known.find((term) => {
     return !isSearchedIn(term, fspath)
   })
@@ -287,7 +287,7 @@ function rememberTooSlow(fspath: string, known: KnownTerm[]): void {
 
 // A regex of the search before keeps all that is known of it, and one that
 // narrows such a regex starts with the files that did not have that one
-function knownOf(terms: ContentTerm[], before: KnownTerm[]): KnownTerm[] {
+function knownOf(terms: readonly ContentTerm[], before: readonly KnownTerm[]): KnownTerm[] {
   const byTerm = new Map<string, KnownTerm>()
   for (const term of terms) {
     // With its flags: the same pattern finds other files when the case counts
@@ -316,7 +316,7 @@ function knownOf(terms: ContentTerm[], before: KnownTerm[]): KnownTerm[] {
   return [...byTerm.values()]
 }
 
-function missedByNarrowed(term: ContentTerm, before: KnownTerm[]): Set<string> {
+function missedByNarrowed(term: ContentTerm, before: readonly KnownTerm[]): Set<string> {
   const narrowed = before.filter((known) => {
     return narrows(term, known.term)
   })
@@ -341,7 +341,7 @@ function narrows(term: ContentTerm, wider: ContentTerm): boolean {
 }
 
 // Undefined when only the text of the file can tell
-function knownOutcome(fspath: string, known: KnownTerm[]): Outcome | undefined {
+function knownOutcome(fspath: string, known: readonly KnownTerm[]): Outcome | undefined {
   const isMissed = known.some(({ isNegated, matched, missed }) => {
     return (isNegated ? matched : missed).has(fspath)
   })
@@ -366,7 +366,7 @@ function isSearchedIn({ isPlaced, matched, missed, places }: KnownTerm, fspath: 
   return missed.has(fspath) || (matched.has(fspath) && (!isPlaced || places.has(fspath)))
 }
 
-function findAndRemember(file: ReadyFile, known: KnownTerm[]): Outcome {
+function findAndRemember(file: ReadyFile, known: readonly KnownTerm[]): Outcome {
   const passesEach = known.every((term) => {
     const { isNegated, matched, missed } = term
     const isFound = isSearchedIn(term, file.fspath) ? !missed.has(file.fspath) : findIn(term, file)

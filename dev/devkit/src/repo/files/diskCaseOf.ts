@@ -1,3 +1,6 @@
+import { isDeadPathError } from '@bemoje/fs/isDeadPathError'
+import { isUnreadableError } from '@bemoje/fs/isUnreadableError'
+import { toError } from '@bemoje/fn/toError'
 import fs from 'fs-extra'
 import { isCaseInsensitive } from './isCaseInsensitive'
 import { pathFromRoot } from './pathFromRoot'
@@ -25,7 +28,11 @@ export function diskCaseOf(root: string): (file: string) => string {
             return [name.toLowerCase(), name]
           })
         )
-      } catch {
+      } catch (error) {
+        const failure = toError(error)
+        if (!isDeadPathError(failure) && !isUnreadableError(failure)) {
+          throw failure
+        }
         names = undefined
       }
       listings.set(directory, names)

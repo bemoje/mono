@@ -200,7 +200,7 @@ function placesShown(
 // the text of the path globs in red
 function pathOptions(
   found: Found,
-  selectedValues: string[],
+  selectedValues: readonly string[],
   maxShown: number,
   places: ReadonlyMap<string, string>
 ): { value: string; label: string }[] {
@@ -263,7 +263,7 @@ function defaultsOf(config: Config): EnterActions {
 
 // The actions of -a, without asking, or else the default ones. An action of -a
 // that is none is told of: then it asks, with the others chosen already
-function enterActionsOf(defaults: EnterActions, typed: string[] | undefined): EnterActions {
+function enterActionsOf(defaults: EnterActions, typed: readonly string[] | undefined): EnterActions {
   if (!typed?.length) {
     return defaults
   }

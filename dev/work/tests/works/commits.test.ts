@@ -1,4 +1,5 @@
 import type { Commit } from '../../src/works/commits'
+import { ExecaSyncError } from '@bemoje/run/ExecaSyncError'
 import type { RunGit } from '../../src/git/runGit'
 import { LOG_FIELD_SEPARATOR } from '../../src/works/commits'
 import { LOG_RECORD_SEPARATOR } from '../../src/works/commits'
@@ -196,5 +197,20 @@ describe('the merge commits of a commit', () => {
       return storedEvent('e', '2026-12-12T12:00:00Z', { type: 'gate-passed', gate: 'prepush', head })
     }
     expect(valuesOf(gatePassesOf(commits, [passOn(MERGE), passOn(CHILD)]), 'head')).toEqual([MERGE])
+  })
+})
+
+describe(readCommits.name, () => {
+  it('should read none where git fails, and throw what is no failure of git', () => {
+    const items = tasksOf([storedEvent('e', WRITTEN_AT, { type: 'task-opened', task: 't-1-x', title: 'x' })])
+    const failing = (error: Error): RunGit => {
+      return () => {
+        throw error
+      }
+    }
+    expect(readCommits('.', items, failing(new ExecaSyncError()))).toEqual([])
+    expect(() => {
+      readCommits('.', items, failing(new TypeError('broken')))
+    }).toThrow('broken')
   })
 })

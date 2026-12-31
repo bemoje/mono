@@ -5,8 +5,8 @@ import type { SeenMark } from './SeenMark'
  * covered by a mark made against the same release (`since`) that names it with the hash of its content now.
  */
 export function getSeenWhy(
-  changed: string[],
-  marks: SeenMark[],
+  changed: readonly string[],
+  marks: readonly SeenMark[],
   since: string,
   /** The hash of the content of a file now. */
   hashOf: (file: string) => string

@@ -5,7 +5,7 @@ import type { GraphModule } from './GraphModule'
 /**
  * Lists the names of everything the given modules import directly, grouped by kind.
  */
-export function summarizeDependencies(modules: GraphModule[]): DependencySummary {
+export function summarizeDependencies(modules: readonly GraphModule[]): DependencySummary {
   const dependencies = modules.flatMap((module) => {
     return module.dependencies
   })
@@ -21,7 +21,7 @@ export function summarizeDependencies(modules: GraphModule[]): DependencySummary
   }
 }
 
-function namesOf(dependencies: GraphDependency[], kind: GraphDependency['kind']): string[] {
+function namesOf(dependencies: readonly GraphDependency[], kind: GraphDependency['kind']): string[] {
   const names = dependencies
     .filter((dep) => {
       return dep.kind === kind

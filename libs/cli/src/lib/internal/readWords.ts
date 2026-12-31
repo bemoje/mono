@@ -18,7 +18,7 @@ type Word = { index: number; option?: OptionWord }
  * Reads the words of a command line up to the `--` that ends the options, each with what it says as an option. The
  * value of an option that takes one is skipped, as the parser takes it.
  */
-export function* readWords(argv: readonly string[], options: Option[]): Generator<Word> {
+export function* readWords(argv: readonly string[], options: readonly Option[]): Generator<Word> {
   for (let index = 0; index < argv.length && argv[index] !== '--'; index++) {
     if (!isOptionLike(argv[index])) {
       yield { index }
@@ -32,13 +32,13 @@ export function* readWords(argv: readonly string[], options: Option[]): Generato
   }
 }
 
-function readOptionWord(word: string, options: Option[]): OptionWord {
+function readOptionWord(word: string, options: readonly Option[]): OptionWord {
   return word.startsWith('--') ? readLong(word.slice(2), options) : readShorts(word.slice(1), options)
 }
 
 // 'name', 'name=value' or 'no-name', by the long name of the option or by its
 // name in camel case
-function readLong(written: string, options: Option[]): OptionWord {
+function readLong(written: string, options: readonly Option[]): OptionWord {
   const [name, value] = written.split(/=(.*)/s)
   const option = options.find((o) => {
     return o.long === name || o.name === name
@@ -52,7 +52,7 @@ function readLong(written: string, options: Option[]): OptionWord {
 
 // short flags given together: the first that takes a value takes the rest of
 // the word, or else the next word
-function readShorts(letters: string, options: Option[]): OptionWord {
+function readShorts(letters: string, options: readonly Option[]): OptionWord {
   let isKnown = true
   for (let at = 0; at < letters.length; at++) {
     const option = options.find((o) => {
