@@ -1,3 +1,4 @@
+import type { AgentStep } from './agentSteps'
 import type { RunGit } from '../git/runGit'
 import fs from 'node:fs'
 import { isFileSystemError } from '../fileSystemError'
@@ -34,7 +35,7 @@ type ChangedFile = {
  *   counted, only said to have run one.
  */
 export type AgentActivity = {
-  /** When this was written: the agent's last sign of life. */
+  /** When this was written, but for the step, which may be newer. */
   readonly at: string
   /** Its worktree, from the main checkout, with `/`; empty for one that works in the main checkout. */
   readonly worktree: string
@@ -42,6 +43,8 @@ export type AgentActivity = {
   readonly start: string
   /** What it is doing: begun and not yet over (a shell command's description). */
   readonly doing?: { readonly what: string; readonly since: string }
+  /** The step that runs now, as the hooks around its tool calls last left it. */
+  readonly step?: AgentStep
   /** What it did last. */
   readonly did?: { readonly what: string; readonly at: string }
   readonly commits: number
@@ -69,6 +72,11 @@ export type ToolCall = {
   readonly description?: string
   /** A shell command: the call does not say what it changed. */
   readonly shell?: true
+}
+
+/** When an agent last gave a sign of life: its row was written, or its step began. */
+export function lastSignAtOf({ at, step }: Pick<AgentActivity, 'at' | 'step'>): string {
+  return step && step.since > at ? step.since : at
 }
 
 // The lines of a new file, or 0 when it is large, gone or not text
@@ -393,7 +401,10 @@ export function activityInMainCheckout(
 export function activityAfterSave(previous: AgentActivity | undefined, saved: AgentActivity): AgentActivity {
   const kept = activityToKeep(previous, saved)
   const written = mergedWrittenFiles(previous, saved)
-  return written.length > 0 ? { ...kept, written } : kept
+  // Only what saves a step changes it: a row made from an older one holds an
+  // older step
+  const step = previous?.step ? { step: previous.step } : {}
+  return { ...kept, ...step, ...(written.length > 0 ? { written } : {}) }
 }
 
 // Of two rows of an agent written at once, the one to keep: one in a worktree

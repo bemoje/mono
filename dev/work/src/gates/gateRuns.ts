@@ -59,6 +59,11 @@ export function isGateRunning(
   return run.endedAt === undefined && isYoung && isAlive(run.pid)
 }
 
+/** Orders runs by when they ended, one that never said so by when it started. */
+export function byGateEnd(one: GateRun, other: GateRun): number {
+  return (one.endedAt ?? one.startedAt).localeCompare(other.endedAt ?? other.startedAt)
+}
+
 /** Whether a run ended with an exit code other than 0: not passed, and not stopped. */
 export function isFailedGate(run: GateRun): boolean {
   return run.endedAt !== undefined && run.exitCode !== undefined && run.exitCode !== 0

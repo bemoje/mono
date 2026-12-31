@@ -193,6 +193,15 @@ describe(onAgentToolCall.name, () => {
     expect([entry?.did?.what, entry?.doing]).toEqual(['run the tests', undefined])
     expect(JSON.stringify(entry)).not.toContain('SECRET')
   })
+
+  it.todo('should leave only the step that runs now at the start and at the end of a tool call')
+  it.todo('should print the advice to wait before a command that sleeps long, and refuse nothing')
+})
+
+describe('an agent of a session that started anew', () => {
+  it.todo('should be ended at once by a later start or resume of its session, with no report')
+  it.todo('should not be ended by a compact, by a start of another session, or when its join names no session')
+  it.todo('should run again at a later sign of life')
 })
 
 describe('onAgentDispatched, the stop of a held work', () => {

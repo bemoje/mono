@@ -43,10 +43,38 @@ Names tie each commit, sub agent and paper to what it was for.
 - `start <item>` ends a hold; of a queued item it prints the start words, to act on, and marks it started. `start <queued item> --as <work>` ties it to the open one it became. `drop <queued item>` removes one that will not be done.
 - `find [word]` prints the open works, or those a word names. `file --name <name>` prints the path of a new paper in a work's directory.
 - `event <type>` records an event by hand, an option for each of its fields.
+- `wait <what> <name> [--limit <time>]` [waits](#waiting) for a gate, an agent, an answer or a landing.
 - `gate <gate> [--debug]` is what `yarn precommit`, `yarn prepush` and `yarn prepublish` run: `scripts/<gate>.sh`, its stdin closed, with its exit code (128 and the signal's number when a signal stops the gate). On a terminal it prints everything live, in color; else, without `--debug`, one line a step as it ends and the lines of no step, and for a failed step its last 40 lines. It writes all of it, plain, to `.work/gates/<start in ms>-<gate>.log` of the main checkout; a run that passes or is stopped deletes its log, a failed one keeps it until the next run in the same checkout starts. A step past [its limit](/README.md#gates) is stopped with every process it started and fails the gate, `step <name> ran longer than <limit>`; so is the running step when Ctrl+C, a kill or a closed terminal stops the gate. A script that has not ended 10 seconds after it was stopped is let go: the gate ends, and says that something may still be alive. What holds the output open 5 seconds after the script exited is stopped the same way. It records in `work.db` that the gate runs and how it ended; a run that cannot be recorded or logged still runs. A run is running while not ended and its process alive, for at most 2 hours; a stopped one neither passed nor failed. Its work is the open work whose branch it runs on.
 - `gate-log [work]` follows the log of the gate that runs now, of that work or the newest of any, until the run ends or Ctrl+C. With none running it says so, and names the kept log of the last failed run of that work's worktree, or of any checkout.
 - `gate-install [--check-cache]` runs `yarn install` as a step of a gate, marked and limited as each step; it is no step of `dk run`, which cannot start where it lacks a package.
 - `gate-tree` prints the tree of the checkout, `gate-rewrote <before-tree> <after-tree>` the files that differ between two, and `gate-passed <gate> <checked-tree>` ends a gate: all are run by the gate scripts of `scripts/`. `gate-passed` fails, naming the files, when the tree is no longer `checked-tree`; else it prints `gate passed: <gate> on tree <short sha>` once it has recorded the pass, which ends what a passing gate prints. `views` writes the status file again, and prints how to ask an [owner review](#events) that is due. `serve` runs the site. `laws` writes `.claude/laws.md`. `backup-database` copies the database to `.work/work.backup.db`.
+
+## Agents that ended
+
+A sub agent with no report has ended without one after 30 minutes with no sign of life, and at once when its session starts anew (a start or a resume, not a compact) after its last sign: it died with the Claude Code that ran it. A later sign makes it running again.
+
+## Waiting
+
+Nobody sleeps to wait for something the work app knows: `yarn work wait <what> <name>` returns the moment it happens, and at once when it has, printing what happened in one line.
+
+| `<what> <name>` | Returns when                        | Prints                                             |
+| --------------- | ----------------------------------- | -------------------------------------------------- |
+| `gate <work>`   | no gate runs in the work's worktree | how the last one ended, and its log when it failed |
+| `agent <work>`  | no agent of the work runs           | who reported, and who ended without a report       |
+| `answer Q<n>`   | the question is answered            | the answer                                         |
+| `landed <work>` | the work is on `dev`                | that it landed                                     |
+
+- A work is named by any of its names. With `dev` in place of a work, `gate` and `agent` are of the main checkout and of the agents of no work.
+- Exit code 0 when it happened, 1 when it can no longer happen (`landed` of a work given up, `answer` of a question dropped), 3 past `--limit` (`10m`; a number with `s`, `m` or `h`), saying what it still waits for. A shell call ends a command after 2 minutes, at most 10 when given a timeout: give it one longer than the limit, or run it in the background.
+- It looks twice a second at what the hooks and the gates recorded. A wait started at the same moment as a gate may look before the gate has recorded its start.
+- `agent` does not wait for an agent whose step is that same wait, so one in the foreground waits neither for itself nor for another doing the same. In the background it waits for its own agent too.
+- A wait is recorded in `work.db` while it lasts, as a gate run is: its checkout, its process and when its limit is up. One whose process died is none.
+
+## Steps
+
+A step of a sub agent is one tool call, or the time between two. The hooks around its tool calls keep the step that runs now, and only that one: the tool with a short form of its input (a file, a description or what it waits for, never a command) or that it thinks, and since when. Of calls that run at the same time the one started last is shown.
+
+A step that runs longer than 10 minutes has a yellow dot, longer than 20 a red one (`workSteps` of [`repo.config.ts`](/repo.config.ts)). A step that runs `yarn work wait` for what has happened is yellow at once. The dot is computed when it is read and kept nowhere. Each running agent's step, its age, its dot and what it waits for are in the status, as of when that was written (`yarn work views`), and in `/api/site`.
 
 ## State
 
@@ -59,7 +87,7 @@ git clone https://github.com/bemoje/mono-work.git .work
 cp .work/work.backup.db .work/work.db
 ```
 
-- `.work/work.db`, SQLite: the events, never changed; the runs of the gates going on, the newest ended and the failed ones whose log is kept, which a gate's start clears.
+- `.work/work.db`, SQLite: the events, never changed; the runs of the gates going on, the newest ended of each other checkout and the failed ones whose log is kept, a gate's start clearing those ended in its own; the [waits](#waiting) that last; of each sub agent what it does and the [step](#steps) it is at.
 - `.work/status.md`: what a session gets at its start, made from the events (`yarn work views`).
 - `.work/specs/`: specs not yet opened.
 - `.work/gates/`: the logs of the gates going on and of failed ones, made when first needed and ignored by the repo of `.work/`.
@@ -145,7 +173,8 @@ Set in [`.claude/settings.json`](/.claude/settings.json). None fails the session
 
 - `session-start` writes the status and prints it, with what needs the lead's attention.
 - `user-prompt-submit` settles a chat line that begins `Q<n>` as that question's answer, and tells the session what the owner did on the site. `/q` asks for the same.
-- `agent-dispatched` is the first [stop](#the-stops), and records the call of a sub agent, of its work or of none; it rewrites nothing. `agent-joined` and `agent-reported` record what an agent is and reports, and `agent-tool-call` what it is doing. `agent-write` is the write guard. `agent-started` gives every sub agent the laws.
+- `agent-dispatched` is the first [stop](#the-stops), and records the call of a sub agent, of its work or of none; it rewrites nothing. `agent-joined` and `agent-reported` record what an agent is and reports, and `agent-tool-call` its [step](#steps), after a failed call too, and of a shell or file tool what it is doing. `agent-write` is the write guard. `agent-started` gives every sub agent the laws.
+- A sub agent's shell command that sleeps longer than 30 seconds (`sleep`, `Start-Sleep`, `timeout /t`, in all or in a loop) gets one line saying to use `yarn work wait`, and is never refused. Only a hook that is waited for reaches the agent for sure, so the settings run `agent-tool-call` before such a call without `async`, picked by a pattern of the shell: one process either way.
 
 ## Laws
 

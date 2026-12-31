@@ -26,17 +26,17 @@ export function onSessionStart(input: unknown, mainCheckout: string, run: RunGit
   if (!source) {
     return ''
   }
-  recordSessionStarted(mainCheckout, source)
   const sessionId = stringField(input, 'session_id')
+  recordSessionStarted(mainCheckout, source, sessionId)
   if (sessionId) {
     markSessionTold(mainCheckout, sessionId)
   }
   return statusWithFooter(mainCheckout, writeStatusAndLeadAttention(mainCheckout, run))
 }
 
-function recordSessionStarted(mainCheckout: string, source: string): void {
+function recordSessionStarted(mainCheckout: string, how: string, session: string | undefined): void {
   try {
-    appendEvents(mainCheckout, [{ type: 'session-started', by: 'hook', how: source }])
+    appendEvents(mainCheckout, [{ type: 'session-started', by: 'hook', how, ...(session ? { session } : {}) }])
   } catch {
     // Unrecorded: the session starts
   }

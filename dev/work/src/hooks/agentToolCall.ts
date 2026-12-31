@@ -1,19 +1,27 @@
 import type { RunGit } from '../git/runGit'
 import type { ToolCall } from '../agents/agentActivity'
+import { additionalContextOutput } from './hookOutput'
 import fs from 'node:fs'
 import { isObject } from '@bemoje/is/isObject'
 import { isSamePath } from '../isSamePath'
 import { stringField } from './hookInput'
 import { activityInWorktree } from '../agents/agentActivity'
 import { activityInMainCheckout } from '../agents/agentActivity'
+import { isLongSleep } from '../agents/shellCommands'
 import path from 'node:path'
 import { readAgentActivity } from '../database/liveTable'
 import { runGit } from '../git/runGit'
 import { saveAgentDid } from '../database/agentDidsTable'
 import { saveAgentActivityAndPrune } from '../database/liveTable'
+import { saveAgentStep } from '../database/liveTable'
+import { stepChangeOf } from '../agents/agentSteps'
 
 // A tool that only reads a file names one too, and writes none
 const FILE_WRITING_TOOLS: ReadonlySet<unknown> = new Set(['Write', 'Edit', 'MultiEdit', 'NotebookEdit'])
+// The calls that say what an agent changed or ran; of others, only its step
+const ACTIVITY_TOOLS: ReadonlySet<unknown> = new Set([...FILE_WRITING_TOOLS, 'Bash', 'PowerShell'])
+const SLEEP_ADVICE =
+  'This command sleeps more than 30 seconds. To wait for a gate, an agent, an answer or a landing, use yarn work wait <gate|agent|answer|landed> <name>: it returns the moment it happens.'
 // A command that begins by going to a directory: `cd <path>`, the path in
 // quotes or not, then `&&`, `;` or a new line
 const CD_AT_START_PATTERN = /^\s*cd\s+(?:"([^"]+)"|'([^']+)'|([^\s"';&|]+))\s*(?:&&|;|\r?\n)/
@@ -116,14 +124,19 @@ function directoryOfToolCall(call: ToolCall, toolInput: Record<string, unknown>,
 }
 
 /**
- * The hook before and after a sub agent's tool calls, async, so that it never holds a call up: notes what the agent is
- * doing and which files it has changed, for the status page. The lead's own calls name no agent and are passed over. It
- * records no event and prints nothing.
+ * The hook before and after a sub agent's tool calls: notes the step that runs now, what the agent is doing and which
+ * files it has changed, for the status and the site. The lead's own calls name no agent and are passed over. It records
+ * no event. It is async, so that it never holds a call up, but before a command that may sleep long, which it prints
+ * the advice to wait for: that only reaches the agent from a hook it waits for.
  */
 export function onAgentToolCall(input: unknown, mainCheckout: string, run: RunGit = runGit): string {
   const agent = stringField(input, 'agent_id')
   const cwd = stringField(input, 'cwd')
   if (!isObject(input) || !agent || cwd === undefined) {
+    return ''
+  }
+  if (!ACTIVITY_TOOLS.has(input.tool_name)) {
+    saveAgentStep(mainCheckout, agent, stepChangeOf(input, new Date().toISOString(), mainCheckout))
     return ''
   }
   const toolInput = isObject(input.tool_input) ? input.tool_input : {}
@@ -137,9 +150,11 @@ export function onAgentToolCall(input: unknown, mainCheckout: string, run: RunGi
   const activity = isSamePath(checkout, mainCheckout)
     ? activityInMainCheckout(mainCheckout, { previous: previousActivity, call }, { run })
     : activityInWorktree({ mainCheckout, worktree: checkout }, { previous: previousActivity, call }, { run })
-  saveAgentActivityAndPrune(mainCheckout, { agent, activity })
+  const change = stepChangeOf(input, activity.at, mainCheckout)
+  saveAgentActivityAndPrune(mainCheckout, { agent, activity, change })
   if (!call.isPreToolUse && activity.did) {
     saveAgentDid(mainCheckout, { agent, did: activity.did })
   }
-  return ''
+  const isSleeping = call.isPreToolUse && typeof toolInput.command === 'string' && isLongSleep(toolInput.command)
+  return isSleeping ? additionalContextOutput('PreToolUse', SLEEP_ADVICE) : ''
 }

@@ -21,6 +21,7 @@ import { holdWorkOrTask } from './holdCommands'
 import { queueItem } from './queueCommands'
 import { startItem } from './startCommand'
 import { runGate } from './runGate'
+import { waitAsAsked } from './waitCommand'
 import { requireMayClose } from './closeCommands'
 import { shownNamedBy } from './closeCommands'
 import { toError } from '@bemoje/fn/toError'
@@ -236,6 +237,27 @@ export const cli = new Command('work')
   })
 
   .addCommand('event', addEventCommands)
+
+  .addCommand('wait', (cmd) => {
+    return cmd
+      .setSummary(
+        'Return the moment something happens, at once when it has, saying what in one line. Exit code 0 when it happened, 1 when it can no longer happen, 3 past the limit.'
+      )
+      .addArgument('<what>', {
+        description:
+          'gate: no gate runs in the work; agent: no agent of the work runs; answer: the question is answered; landed: the work is on dev.',
+      })
+      .addArgument('<name>', {
+        description: 'A work by any of its names, dev for gate and agent, or a question as Q12.',
+      })
+      .addOption('--limit [time]', { description: 'A number with s, m or h.', defaultValue: '10m' })
+      .setAction(async (what, name, opts) => {
+        const limit = String(opts.limit)
+        const { say, exitCode } = await waitAsAsked({ what: String(what), name: String(name), limit })
+        console.log(say)
+        process.exitCode = exitCode
+      })
+  })
 
   .addCommand('gate', (cmd) => {
     return cmd

@@ -3,6 +3,7 @@ import type { SiteEvent } from '../../../src/server/siteFacts'
 import type { SiteEventOf } from '../../../src/server/siteFacts'
 import type { WorkOrTaskName } from './workNames'
 import type { SiteFacts } from '../../../src/server/siteFacts'
+import type { SiteAgent } from '../../../src/server/siteFacts'
 import type { RunEvents } from './agentRuns'
 import type { Mark } from './look'
 import type { Tone } from './look'
@@ -474,6 +475,15 @@ function runTimeText(times: {
   return `ran ${clockTime(began)} to ${clockTime(endedAt)} (${shortSpan(Date.parse(endedAt) - Date.parse(began))})`
 }
 
+function agentOfFacts(facts: SiteFacts, id: string): SiteAgent | undefined {
+  const owned = [...facts.works, ...facts.tasks].flatMap((item) => {
+    return item.agents
+  })
+  return [...owned, ...facts.lookups].find((agent) => {
+    return agent.id === id
+  })
+}
+
 /**
  * A row as it reads now: an open run is running, or ended without a report at its last sign (its activity's time, else
  * when it was sent). As it was made while the facts are not there yet.
@@ -488,8 +498,9 @@ export function rowAsNow(
   if (!facts || !run || run.reportedAt) {
     return { tone: row.tone, text: row.text }
   }
-  const sign = (run.agent ? facts.live[run.agent]?.at : undefined) ?? run.sentAt
-  return agentStateAt({ lastSignAt: sign }, now) === 'ended'
+  const agent = run.agent ? agentOfFacts(facts, run.agent) : undefined
+  const sign = agent?.lastSignAt ?? (run.agent ? facts.live[run.agent]?.at : undefined) ?? run.sentAt
+  return agentStateAt({ ...agent, lastSignAt: sign, reportedAt: undefined }, now) === 'ended'
     ? {
         tone: 'quiet',
         text: `sent ${clockTime(run.sentAt)}, ended without a report, its last sign ${clockTime(sign)}`,

@@ -1,4 +1,5 @@
 import type { AgentStatus } from '../agents/agentStatus'
+import type { IsAlive } from '../gates/gateRuns'
 import type { LastSignOfLife } from '../agents/agentStatus'
 import type { Law } from '../laws/lawBook'
 import type { RunGit } from '../git/runGit'
@@ -10,6 +11,7 @@ import type { GatePass } from '../works/gatePasses'
 import type { Hold } from '../works/holds'
 import type { QueuedItem } from '../queue/queuedItems'
 import type { StatusGroup } from './statusGroups'
+import type { StepSources } from './runningSteps'
 import type { WaitingSpec } from '../works/waitingSpecs'
 import { SHORT_SHA_LENGTH } from '../works/commits'
 import { SPEC_FILE_NAME } from '../works/workNames'
@@ -37,6 +39,7 @@ import { gatePassesOf } from '../works/gatePasses'
 import { groupOfOpen } from './statusGroups'
 import { holdOf } from '../works/holds'
 import { isQuestion } from '../events/questions'
+import { isProcessAlive } from '../gates/processAlive'
 import { onHoldWords } from '../works/holds'
 import { openMatters } from '../events/openMatters'
 import { paperPathsOf } from '../works/papers'
@@ -44,9 +47,11 @@ import { paperCitationProblems } from '../laws/lawCitations'
 import fs from 'node:fs'
 import path from 'node:path'
 import { lastPassOf } from '../works/gatePasses'
+import { lastSignAtOf } from '../agents/agentActivity'
 import { workStage } from '../works/workStage'
 import { workSubtasks } from '../works/workSubtasks'
-import { readAllAgentActivity } from '../database/liveTable'
+import { readLastingWaits } from '../database/waitsTable'
+import { readWaitSources } from '../waits/readWaitSources'
 import { readBranchTips } from '../works/commits'
 import { readCommits } from '../works/commits'
 import { readDefinition } from '../works/workDefinition'
@@ -56,6 +61,7 @@ import { withPlacedSubtasks } from '../works/commits'
 import { shownWeek } from '../works/shownWeek'
 import { readWaitingSpecs } from '../works/waitingSpecs'
 import { waitingQueuedItems } from '../queue/queuedItems'
+import { withRunningSteps } from './runningSteps'
 
 // What a work and a task have alike in the status
 type CommonStatus = {
@@ -126,6 +132,7 @@ type Gathering = {
   // The tip of the branch of each open work that has one
   readonly tipsByHandle: ReadonlyMap<string, BranchTip>
   readonly lastSignOfLife: LastSignOfLife
+  readonly steps: StepSources
   readonly run: RunGit
   // Milliseconds since 1970
   readonly now: number
@@ -151,11 +158,17 @@ export function gatherStatus(
     readonly laws: readonly Law[]
     /** Milliseconds since 1970. */
     readonly now?: number
+    readonly isAlive?: IsAlive
   }
 ): StatusFacts {
   const now = how.now ?? Date.now()
   const week = shownWeek(mainCheckout, now)
   const commits = readCommits(mainCheckout, [...week.works, ...week.tasks], how.run)
+  const clock = { now, isAlive: how.isAlive ?? isProcessAlive }
+  const steps = {
+    ...readWaitSources(mainCheckout, clock, week.events),
+    waits: readLastingWaits(mainCheckout, clock),
+  }
   const gathering: Gathering = {
     mainCheckout,
     events: week.events,
@@ -163,7 +176,8 @@ export function gatherStatus(
     commits,
     commitsByHandle: commitsByHandle(commits),
     tipsByHandle: readBranchTips(mainCheckout, openHandlesOf(week.works), how.run),
-    lastSignOfLife: lastSignsOfLife(mainCheckout),
+    lastSignOfLife: lastSignsOfLife(mainCheckout, steps.activity),
+    steps,
     run: how.run,
     now,
   }
@@ -181,7 +195,7 @@ export function gatherStatus(
     tasks: week.tasks.map((task) => {
       return gatherTaskStatus(task, gathering)
     }),
-    lookups: agentsOfNoWork(week.events, gathering.lastSignOfLife),
+    lookups: withRunningSteps(agentsOfNoWork(week.events, gathering.lastSignOfLife), steps),
     queued: waitingQueuedItems(week.events),
     specs: readWaitingSpecs(mainCheckout, how.run),
     staleCitations: staleCitationsOf(works, how.laws),
@@ -206,7 +220,7 @@ function gatherWorkStatus(work: Work, gathering: Gathering): WorkStatus {
   const commits = withPlacedSubtasks(gathering.commitsByHandle.get(work.handle) ?? [], ownEvents)
   const tips = tipsOf(work, commits, gathering)
   const evidence = { handle: work.handle, commits, events, ...tips }
-  const agents = agentsOf(events, work.handle, gathering.lastSignOfLife)
+  const agents = withRunningSteps(agentsOf(events, work.handle, gathering.lastSignOfLife), gathering.steps)
   const runningRoles = agents.flatMap((agent) => {
     return agentStateAt(agent, gathering.now) === 'running' ? [agent.role] : []
   })
@@ -256,7 +270,7 @@ function gatherTaskStatus(task: Task, gathering: Gathering): TaskStatus {
     return event.task === task.handle
   })
   const commits = gathering.commitsByHandle.get(task.handle) ?? []
-  const agents = agentsOf(events, task.handle, gathering.lastSignOfLife)
+  const agents = withRunningSteps(agentsOf(events, task.handle, gathering.lastSignOfLife), gathering.steps)
   const papers = readPapers(gathering.mainCheckout, task, gathering.run)
   const why = task.closed ? undefined : taskCloseRefusal({ task, agents, commits }, gathering)
   return {
@@ -406,15 +420,14 @@ function readPapers(mainCheckout: string, item: WorkOrTask, run: RunGit): Paper[
 
 // Each agent's activity as last written: when, and its worktree while that
 // directory is there
-function lastSignsOfLife(mainCheckout: string): LastSignOfLife {
-  const live = readAllAgentActivity(mainCheckout)
+function lastSignsOfLife(mainCheckout: string, live: StepSources['activity']): LastSignOfLife {
   return (agent) => {
     const row = live[agent]
     if (!row) {
       return
     }
     const isWorktreeThere = row.worktree !== '' && fs.existsSync(path.join(mainCheckout, row.worktree))
-    return { at: row.at, ...(isWorktreeThere ? { worktree: row.worktree } : {}) }
+    return { at: lastSignAtOf(row), ...(isWorktreeThere ? { worktree: row.worktree } : {}) }
   }
 }
 

@@ -1,3 +1,4 @@
+import type { ShownStep } from './agentSteps'
 import type { WrittenEvent } from '../events/writtenEvent'
 import { minutesToMs } from '@bemoje/date/minutesToMs'
 
@@ -10,6 +11,9 @@ const RESUMED_AFTER_MS = minutesToMs(2)
  * that waits on its own background work has reported.
  */
 export const SILENT_END_MS = minutesToMs(30)
+// The kinds of start of a session that nothing run in it before outlives. A
+// compact is none: the session goes on
+const STARTS_ANEW: ReadonlySet<string> = new Set(['startup', 'resume'])
 
 /** Running; reported (its last report is its last word); or ended without a report. */
 export type AgentState = 'running' | 'reported' | 'ended'
@@ -25,8 +29,12 @@ export type AgentStatus = {
   /** Its worktree, from the main checkout, while that directory is there; none for one in the main checkout. */
   readonly worktree?: string
   readonly reportedAt?: string
+  /** When the session it is of last started anew, by a start or a resume. */
+  readonly sessionStartedAt?: string
   /** What it reported: the first of its last message. */
   readonly did?: string
+  /** The step that runs now, of a running one. */
+  readonly step?: ShownStep
 }
 
 /** The last activity written of an agent, as its status needs it: when, and its worktree while it is there. */
@@ -38,23 +46,25 @@ export type LastSignOfLife = (
  * The state of an agent at `now`. Time decides it, here alone:
  *
  * - An agent is running from its join until a report of it comes.
- * - One with no report and no sign of life for too long has ended without a
- *   report. A new sign makes it running again.
+ * - One with no report and no sign of life for too long, or whose session
+ *   started anew since its last sign, has ended without a report. A new sign
+ *   makes it running again.
  * - A sign of life well after its report is its own work again: it was sent on,
  *   and no event says so. Fallen silent again, it is reported again.
  */
 export function agentStateAt(
-  agent: Pick<AgentStatus, 'lastSignAt' | 'reportedAt'>,
+  agent: Pick<AgentStatus, 'lastSignAt' | 'reportedAt' | 'sessionStartedAt'>,
   /** Milliseconds since 1970. */
   now: number
 ): AgentState {
   const signMs = Date.parse(agent.lastSignAt)
-  const isSilent = now - signMs > SILENT_END_MS
+  const isCutOff = agent.sessionStartedAt !== undefined && agent.sessionStartedAt > agent.lastSignAt
+  const isGone = isCutOff || now - signMs > SILENT_END_MS
   if (agent.reportedAt === undefined) {
-    return isSilent ? 'ended' : 'running'
+    return isGone ? 'ended' : 'running'
   }
   const isSentOn = signMs - Date.parse(agent.reportedAt) > RESUMED_AFTER_MS
-  return isSentOn && !isSilent ? 'running' : 'reported'
+  return isSentOn && !isGone ? 'running' : 'reported'
 }
 
 /**
@@ -98,6 +108,7 @@ function agentsJoined(
       return other.type === 'agent-reported' && other.agent === event.agent
     })
     const live = lastSignOfLife(event.agent)
+    const sessionStartedAt = lastStartAnewOf(events, event.session)
     return [
       {
         id: event.agent,
@@ -107,9 +118,20 @@ function agentsJoined(
         lastSignAt: live?.at ?? event.at,
         ...(live?.worktree ? { worktree: live.worktree } : {}),
         ...(report?.type === 'agent-reported' ? { reportedAt: report.at, did: report.did } : {}),
+        ...(sessionStartedAt ? { sessionStartedAt } : {}),
       },
     ]
   })
+}
+
+// None for a join that names no session
+function lastStartAnewOf(events: readonly WrittenEvent[], session: string | undefined): string | undefined {
+  if (session === undefined) {
+    return undefined
+  }
+  return events.findLast((event) => {
+    return event.type === 'session-started' && event.session === session && STARTS_ANEW.has(event.how)
+  })?.at
 }
 
 // No agent has any activity written: only the events say what each did

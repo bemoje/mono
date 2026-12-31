@@ -83,11 +83,16 @@ function agentIdOf(toolResponse: unknown): string | undefined {
 /**
  * What the hook after a sub agent is started records: `agent-joined`, the new
  * agent's ID, of the work of its dispatch, found by the call's ID; else of what
- * its brief names. One of no work has its description for a role. Nothing for a
- * response with no ID.
+ * its brief names. One of no work has its description for a role. It names the
+ * session, which a sub agent's is its parent's. Nothing for a response with no ID.
  */
 export function joinedEventOf(
-  call: { readonly toolInput: unknown; readonly toolResponse: unknown; readonly id: string | undefined },
+  call: {
+    readonly toolInput: unknown
+    readonly toolResponse: unknown
+    readonly id: string | undefined
+    readonly session?: string
+  },
   events: readonly WrittenEvent[]
 ): NewEvent | undefined {
   const agent = agentIdOf(call.toolResponse)
@@ -96,11 +101,17 @@ export function joinedEventOf(
   }
   const what = descriptionOf(call.toolInput)
   const named = workOfDispatch(events, call.id) ?? workNamedIn(briefOf(call.toolInput) ?? '')
+  const joined = {
+    type: 'agent-joined',
+    by: 'hook',
+    agent,
+    ...(call.session ? { session: call.session } : {}),
+  } as const
   if (!named) {
-    return { type: 'agent-joined', by: 'hook', agent, role: what || DEFAULT_ROLE }
+    return { ...joined, role: what || DEFAULT_ROLE }
   }
   const { work, role = DEFAULT_ROLE } = named
-  return { type: 'agent-joined', by: 'hook', work, agent, role, ...(what ? { what } : {}) }
+  return { ...joined, work, role, ...(what ? { what } : {}) }
 }
 
 // The work the dispatch of the call `id` is of; none when no dispatch has that

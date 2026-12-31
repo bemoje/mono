@@ -151,6 +151,8 @@ describe('the gate_runs table', () => {
       expect(pidsOfRuns()).toEqual([4, 5])
     })
 
+    it.todo('should keep the newest run that is over of each other checkout that is there')
+
     it('should keep each run running, of the same checkout as of another', () => {
       saveGateStartAndPrune(repo.path, startOf({ pid: 1, checkout: MAIN }), everyProcessAlive)
       saveGateStartAndPrune(repo.path, startOf({ pid: 2, checkout: MAIN }), everyProcessAlive)

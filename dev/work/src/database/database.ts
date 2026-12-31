@@ -59,6 +59,14 @@ const CREATE_TABLES = `
     ended_at TEXT,
     exit_code INTEGER
   );
+  CREATE TABLE IF NOT EXISTS waits (
+    seq INTEGER PRIMARY KEY AUTOINCREMENT,
+    target TEXT NOT NULL,
+    checkout TEXT NOT NULL,
+    pid INTEGER NOT NULL,
+    started_at TEXT NOT NULL,
+    until_at TEXT NOT NULL
+  );
 `
 
 /**

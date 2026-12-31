@@ -1,5 +1,7 @@
 import type { AgentActivity } from '../agents/agentActivity'
 import type { DatabaseSync } from 'node:sqlite'
+import type { StepChange } from '../agents/agentSteps'
+import { stepAfter } from '../agents/agentSteps'
 import { activityAfterSave } from '../agents/agentActivity'
 import { databaseExists } from './database'
 import { daysToMs } from '@bemoje/date/daysToMs'
@@ -43,19 +45,39 @@ export function readAllAgentActivity(mainCheckout: string): Record<string, Agent
  */
 export function saveAgentActivityAndPrune(
   mainCheckout: string,
-  saved: { readonly agent: string; readonly activity: AgentActivity },
+  saved: { readonly agent: string; readonly activity: AgentActivity; readonly change?: StepChange },
   /** Milliseconds since 1970. */
   now = Date.now()
 ): void {
   withDatabase(mainCheckout, (db) => {
     inWriteTransaction(db, () => {
-      const activity = activityAfterSave(selectActivity(db, saved.agent), saved.activity)
-      db.prepare(
-        'INSERT INTO live (agent, entry) VALUES (?, ?) ON CONFLICT (agent) DO UPDATE SET entry = excluded.entry'
-      ).run(saved.agent, JSON.stringify(activity))
+      const previous = selectActivity(db, saved.agent)
+      const activity = activityAfterSave(previous, saved.activity)
+      const step = saved.change && stepAfter(previous?.step, saved.change)
+      upsertActivity(db, saved.agent, { ...activity, ...(step ? { step } : {}) })
       deleteOldActivityTextsAndDids(db, new Date(now - ACTIVITY_KEPT_MS).toISOString())
     })
   })
+}
+
+/**
+ * Saves only the step of an agent, for a hook that asks git nothing. An agent with no row gets an empty one. The row's
+ * time of writing stays: a row that git is still being asked for is older than this step, and must not lose to it.
+ */
+export function saveAgentStep(mainCheckout: string, agent: string, change: StepChange): void {
+  withDatabase(mainCheckout, (db) => {
+    inWriteTransaction(db, () => {
+      const previous = selectActivity(db, agent)
+      const row = previous ?? { at: change.at, worktree: '', start: '', commits: 0, files: [] }
+      upsertActivity(db, agent, { ...row, step: stepAfter(previous?.step, change) })
+    })
+  })
+}
+
+function upsertActivity(db: DatabaseSync, agent: string, activity: AgentActivity): void {
+  db.prepare(
+    'INSERT INTO live (agent, entry) VALUES (?, ?) ON CONFLICT (agent) DO UPDATE SET entry = excluded.entry'
+  ).run(agent, JSON.stringify(activity))
 }
 
 function selectActivity(db: DatabaseSync, agent: string): AgentActivity | undefined {

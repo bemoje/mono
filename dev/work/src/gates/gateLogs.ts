@@ -97,12 +97,12 @@ function deleteGateLog(mainCheckout: string, name: string, warn: (text: string) 
 }
 
 /**
- * Deletes the logs of the runs that are dropped, and each log of no run that started too long ago to be of one that
+ * Deletes the logs of the runs whose log is not kept, and each log of no run that started too long ago to be of one that
  * goes on: that of a run that died, or of one no code deleted.
  */
 export function deleteLeftGateLogs(
   mainCheckout: string,
-  runs: { readonly dropped: readonly GateRun[]; readonly kept: readonly GateRun[] },
+  runs: { readonly logLeft: readonly GateRun[]; readonly kept: readonly GateRun[] },
   how: { readonly now: number; readonly warn: (text: string) => void }
 ): void {
   const kept = new Set(runs.kept.map(gateLogName))
@@ -110,7 +110,7 @@ export function deleteLeftGateLogs(
     return !kept.has(name) && how.now - startedAt >= GATE_RUN_MAX_MS
   })
   const left = new Set([
-    ...runs.dropped.map(gateLogName),
+    ...runs.logLeft.map(gateLogName),
     ...old.map(({ name }) => {
       return name
     }),

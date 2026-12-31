@@ -194,6 +194,11 @@ const stepLimits = {
   minutesOfStep: {},
 } as const satisfies RepoConfig['stepLimits']
 
+// 7. When a step of a sub agent takes too long: the work app gives it a yellow
+// dot after the first bound and a red one after the second
+
+const workSteps = { yellowAfterMinutes: 10, redAfterMinutes: 20 } as const
+
 export default {
   kinds,
   workspace,
@@ -205,6 +210,7 @@ export default {
   tools,
   holds,
   stepLimits,
+  workSteps,
 } as const
 
 function braceOf(names: readonly string[]): string {

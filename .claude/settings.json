@@ -56,11 +56,27 @@
         ]
       },
       {
-        "matcher": "Bash|PowerShell",
+        "matcher": "^(?!(Write|Edit|NotebookEdit|Agent|Task|Bash|PowerShell)$)",
         "hooks": [
           {
             "type": "command",
             "command": "cd \"$CLAUDE_PROJECT_DIR\" && [ -d node_modules/tsx ] && input=$(cat) && case \"$input\" in *'\"agent_id\"'*) printf '%s' \"$input\" | node --import tsx dev/work/src/hook.ts agent-tool-call ;; esac || true",
+            "timeout": 60,
+            "async": true
+          }
+        ]
+      },
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && [ -d node_modules/tsx ] && input=$(cat) && case \"$input\" in *[Ss][Ll][Ee][Ee][Pp]*|*[Tt]imeout*/[Tt]' '*) case \"$input\" in *'\"agent_id\"'*) printf '%s' \"$input\" | node --import tsx dev/work/src/hook.ts agent-tool-call ;; esac ;; esac || true",
+            "timeout": 60
+          },
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && [ -d node_modules/tsx ] && input=$(cat) && case \"$input\" in *[Ss][Ll][Ee][Ee][Pp]*|*[Tt]imeout*/[Tt]' '*) ;; *'\"agent_id\"'*) printf '%s' \"$input\" | node --import tsx dev/work/src/hook.ts agent-tool-call ;; esac || true",
             "timeout": 60,
             "async": true
           }
@@ -79,7 +95,20 @@
         ]
       },
       {
-        "matcher": "Write|Edit|NotebookEdit|Bash|PowerShell",
+        "matcher": "^(?!(Agent|Task)$)",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && [ -d node_modules/tsx ] && input=$(cat) && case \"$input\" in *'\"agent_id\"'*) printf '%s' \"$input\" | node --import tsx dev/work/src/hook.ts agent-tool-call ;; esac || true",
+            "timeout": 60,
+            "async": true
+          }
+        ]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "matcher": "^(?!(Agent|Task)$)",
         "hooks": [
           {
             "type": "command",

@@ -132,15 +132,15 @@ function recordStart(gate: Gate, where: GateWhere, how: GateHow): GateRecord {
   }
   const startedAt = new Date(how.now()).toISOString()
   const start = { gate, checkout, pid: process.pid, startedAt, ...(branch ? { branch } : {}) }
-  const dropped: GateRun[] = []
+  const logLeft: GateRun[] = []
   const seq = recordedOrWarned(gate, how, () => {
     return saveGateStartAndPrune(mainCheckout, start, how.isAlive, (run) => {
-      dropped.push(run)
+      logLeft.push(run)
     })
   })
   recordedOrWarned(gate, how, () => {
     const kept = readGateRuns(mainCheckout)
-    deleteLeftGateLogs(mainCheckout, { dropped, kept }, { now: how.now(), warn: how.warn })
+    deleteLeftGateLogs(mainCheckout, { logLeft, kept }, { now: how.now(), warn: how.warn })
   })
   return {
     saveEnd: saveEndOnce(gate, { mainCheckout, seq }, how),

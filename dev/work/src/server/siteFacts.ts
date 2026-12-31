@@ -107,7 +107,10 @@ export type SiteSubtask = {
   readonly waitsOn: readonly number[]
 }
 
-/** A sub agent, by its `agent-joined`. Its state depends on when it is asked, so it is not a field. */
+/**
+ * A sub agent, by its `agent-joined`. Its state depends on when it is asked, so it is not a field. A running one has
+ * what it is at now, with how long, its dot and its wait as they were when the facts were gathered.
+ */
 export type SiteAgent = AgentStatus & {
   /** Whether its brief and its whole report are kept: `GET /api/agent` gives them. */
   readonly hasBrief: boolean
@@ -467,7 +470,8 @@ export function siteFacts(
 ): SiteFacts {
   const now = how.now ?? Date.now()
   const book = readLawBook(mainCheckout)
-  const facts = gatherStatus(mainCheckout, { run: how.run, laws: book.laws, now })
+  const isAlive = how.isAlive ?? isProcessAlive
+  const facts = gatherStatus(mainCheckout, { run: how.run, laws: book.laws, now, isAlive })
   const live = readAllAgentActivity(mainCheckout)
   const texts = keptTextFlagsByAgent(mainCheckout)
   const open = openMattersByKind(facts)
@@ -498,6 +502,6 @@ export function siteFacts(
         return [type, EVENT_FIELDS[type]]
       })
     ),
-    gates: siteGatesOf(readGateRuns(mainCheckout), mainCheckout, { now, isAlive: how.isAlive ?? isProcessAlive }),
+    gates: siteGatesOf(readGateRuns(mainCheckout), mainCheckout, { now, isAlive }),
   }
 }
