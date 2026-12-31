@@ -757,6 +757,21 @@ describe(AutocompleteMultiselectPrompt.name, () => {
     }).toThrow('broken')
   })
 
+  it('should close, once, without having been opened', () => {
+    class Closable extends AutocompleteMultiselectPrompt<string> {
+      override close(): void {
+        super.close()
+      }
+    }
+    const output = new PassThrough()
+    const prompt = new Closable({ message: 'Fruits?', options: [...FRUITS], output: output as never })
+    prompt.close()
+    const written = String(output.read())
+    prompt.close()
+    expect(written).toBe('\n')
+    expect(output.read()).toBeNull()
+  })
+
   it('should remove every listener it added to its input once closed, and no other', async () => {
     const input = new PassThrough()
     const own = () => {}

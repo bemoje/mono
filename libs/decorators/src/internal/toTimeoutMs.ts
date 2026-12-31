@@ -32,7 +32,7 @@ export function toTimeoutMs(maxAge: number | string | undefined): number | undef
 }
 
 function parseTime(text: string): number {
-  return WHOLE_TIME.test(text.toLowerCase()) ? (ms(text) ?? NaN) : NaN
+  return (WHOLE_TIME.test(text.toLowerCase()) ? ms(text) : null) ?? NaN
 }
 
 function toWholeTimePattern(unitNames: readonly string[]): RegExp {
