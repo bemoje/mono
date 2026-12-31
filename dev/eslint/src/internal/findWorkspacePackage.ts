@@ -1,4 +1,4 @@
-import { isNotFoundError } from './isNotFoundError'
+import { isSystemError } from './isSystemError'
 import { toError } from '@bemoje/fn/toError'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -31,13 +31,14 @@ export function findWorkspacePackage(name: string, filename: string): string | u
   }
 }
 
-// A file that is linted from an editor buffer may not be on disk yet: then its
-// path as it is
+// A file that is linted from an editor buffer may not be on disk yet, and a
+// block of code in a document is named as if it were in a directory of that
+// name: then its path as it is
 function realpathOrResolved(filename: string) {
   try {
     return fs.realpathSync(filename)
   } catch (error) {
-    if (!isNotFoundError(error)) {
+    if (!isSystemError(error)) {
       throw toError(error)
     }
     return path.resolve(filename)

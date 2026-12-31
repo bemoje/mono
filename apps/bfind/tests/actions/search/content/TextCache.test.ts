@@ -18,6 +18,21 @@ describe(TextCache.name, () => {
       expect(await cache.read(dirpath)).toBeNull()
     })
 
+    it('should pass over a file on a bad disk, and one larger than node reads', async () => {
+      const errors = [
+        Object.assign(new Error('EIO: i/o error, read'), { code: 'EIO', syscall: 'read' }),
+        Object.assign(new RangeError('File size is greater than 2 GiB'), { code: 'ERR_FS_FILE_TOO_LARGE' }),
+      ]
+      for (const error of errors) {
+        const readFile = vi.spyOn(fs, 'readFile').mockRejectedValueOnce(error)
+        try {
+          expect(await new TextCache(1).read(upath.join(dirpath, 'a.txt'))).toBeNull()
+        } finally {
+          readFile.mockRestore()
+        }
+      }
+    })
+
     it('should reject with what is no failure to read the file', async () => {
       const stat = vi.spyOn(fs, 'stat').mockRejectedValue(new TypeError('broken'))
       try {

@@ -1,4 +1,5 @@
 import { ExecaSyncError } from '@bemoje/run/ExecaSyncError'
+import { ProgramNotFoundError } from '@bemoje/run/ProgramNotFoundError'
 import { toError } from '@bemoje/fn/toError'
 import { BUILD_RECORD_FILE } from '../../repo/workspaces/BUILD_RECORD_FILE'
 import type { BuildRecord } from './BuildRecord'
@@ -60,9 +61,7 @@ export function createBuildRecord(
     try {
       return git('status', '--porcelain', '--', ...inputs()) ? undefined : git('rev-parse', 'HEAD')
     } catch (error) {
-      if (!(error instanceof ExecaSyncError)) {
-        throw toError(error)
-      }
+      throwUnlessOfGit(error)
       return
     }
   }
@@ -87,9 +86,7 @@ export function createBuildRecord(
         // A new file that git does not track yet is a change too
         return !git('ls-files', '--others', '--exclude-standard', '--', ...files)
       } catch (error) {
-        if (!(error instanceof ExecaSyncError)) {
-          throw toError(error)
-        }
+        throwUnlessOfGit(error)
         return false
       }
     },
@@ -103,6 +100,13 @@ export function createBuildRecord(
         } satisfies StoredBuild)
       }
     },
+  }
+}
+
+// A build needs no git: with none, or outside a checkout, it keeps no record
+function throwUnlessOfGit(error: unknown): void {
+  if (!(error instanceof ExecaSyncError) && !(error instanceof ProgramNotFoundError)) {
+    throw toError(error)
   }
 }
 

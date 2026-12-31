@@ -1,4 +1,3 @@
-import { isFileSystemError } from '../fileSystemError'
 import type { RunGit } from './runGit'
 import { commitOf } from './branches'
 import { exitCodeOfFailure } from './runFailure'
@@ -153,11 +152,9 @@ function removeEmpty(checkout: string, directories: readonly string[]): void {
   for (const directory of directories) {
     try {
       fs.rmdirSync(resolveRemovable(checkout, directory))
-    } catch (error) {
-      // Never made, or something else is in it
-      if (!isFileSystemError(error)) {
-        throw toError(error)
-      }
+    } catch {
+      // Never made, or something else is in it. Whatever keeps it, it is empty
+      // to git, and why git failed is what is to be said
     }
   }
 }

@@ -72,7 +72,7 @@ await runPkgScript('dev', [], { timeout: 5000, reject: false })
 
 ## execa: a missing program
 
-Execa rejects with `ENOENT`, or on Windows with exit code 1 from cmd.exe. `runProgram` throws before the start, the same everywhere.
+Execa rejects with `ENOENT`, or on Windows with exit code 1 from cmd.exe. `runProgram` throws a `ProgramNotFoundError` before the start, the same everywhere.
 
 ```ts
 try {

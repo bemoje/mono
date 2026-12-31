@@ -1,4 +1,5 @@
 import { ExecaSyncError } from '@bemoje/run/ExecaSyncError'
+import { ProgramNotFoundError } from '@bemoje/run/ProgramNotFoundError'
 import type { BuildRecord } from '../../../src/lib/build/BuildRecord'
 import { beforeEach } from 'vitest'
 import { createBuildRecord } from '../../../src/lib/build/createBuildRecord'
@@ -73,6 +74,15 @@ describe(createBuildRecord.name, () => {
 
   it('should say isCurrent is false when an input is dirty', () => {
     expect(build({ differs: true }).isCurrent()).toBe(false)
+  })
+
+  it('should build with no record where there is no git', () => {
+    const record = build({})
+    vi.mocked(runProgramSync).mockImplementation(() => {
+      throw new ProgramNotFoundError('no git')
+    })
+    expect(record.isCurrent()).toBe(false)
+    expect(record.commitOfInputs()).toBeUndefined()
   })
 
   it('should say isCurrent is false when an input is a new file', () => {

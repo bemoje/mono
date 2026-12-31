@@ -1,5 +1,3 @@
-import { isDeadPathError } from '@bemoje/fs/isDeadPathError'
-import { isUnreadableError } from '@bemoje/fs/isUnreadableError'
 import { toError } from '@bemoje/fn/toError'
 import fs from 'node:fs/promises'
 import { isBinary } from 'istextorbinary'
@@ -14,6 +12,9 @@ const MAX_KEPT_CHARS = 250_000_000
 // A file with a zero byte among this many of its first ones is taken for one
 // that is no text
 const BYTES_LOOKED_AT_FOR_TEXT = 8000
+
+// Of a file over 2 GiB, and of a text longer than a string can be
+const TOO_LARGE_CODES: ReadonlySet<string | undefined> = new Set(['ERR_FS_FILE_TOO_LARGE', 'ERR_STRING_TOO_LONG'])
 
 // No part of the text, as to an editor: `^` matches after it, with no column
 const BYTE_ORDER_MARK = /^\uFEFF/
@@ -86,7 +87,7 @@ export class TextCache {
       return hasZeroByte ? null : buffer.toString('utf8').replace(BYTE_ORDER_MARK, '')
     } catch (error) {
       const failure = toError(error)
-      if (!isDeadPathError(failure) && !isUnreadableError(failure) && !hasNoText(failure)) {
+      if (!isOfTheFile(failure)) {
         throw failure
       }
       return null
@@ -94,8 +95,8 @@ export class TextCache {
   }
 }
 
-// A directory is in the place of the file, or its text is longer than a string
-// can be
-function hasNoText(error: NodeJS.ErrnoException): boolean {
-  return error.code === 'EISDIR' || error.code === 'ERR_STRING_TOO_LONG'
+// Whatever the system says of one file does not end the search of the others:
+// it is gone, locked, a directory, on a bad disk, or larger than node reads
+function isOfTheFile(error: NodeJS.ErrnoException): boolean {
+  return 'syscall' in error || TOO_LARGE_CODES.has(error.code)
 }

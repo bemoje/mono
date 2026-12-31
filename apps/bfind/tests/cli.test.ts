@@ -116,8 +116,11 @@ describe('bfind search', () => {
     expect(presetsLine).toBe('  [presets...]               Saved options, as +<name>.')
   })
 
-  it('should load for a config that cannot be read, so that it can be mended', async () => {
-    fs.outputFileSync((await import('../src/constants')).CONFIG_FILEPATH, '{')
+  it.each([
+    ['is no JSON', '{'],
+    ['is not as its schema says', '{ "presets": 1 }'],
+  ])('should load for a config that %s, so that it can be mended', async (_what, text) => {
+    fs.outputFileSync((await import('../src/constants')).CONFIG_FILEPATH, text)
     vi.resetModules()
     await expect(import('../src/cli')).resolves.toBeDefined()
   })

@@ -1,3 +1,4 @@
+import { ProgramNotFoundError } from '@bemoje/run/ProgramNotFoundError'
 import assert from 'assert'
 import { beforeEach } from 'vitest'
 import { describe } from 'vitest'
@@ -43,7 +44,7 @@ describe(isLinuxProgramInstalled.name, () => {
     mockRun.mockResolvedValueOnce({ failed: true } as never)
     expect(await isLinuxProgramInstalled('nonexistent')).toBe(false)
     mockRun.mockImplementationOnce(() => {
-      throw new Error('The program which is not found on the PATH.')
+      throw new ProgramNotFoundError('The program which is not found on the PATH.')
     })
     expect(await isLinuxProgramInstalled('git')).toBe(false)
   })

@@ -4,7 +4,6 @@
 '@bemoje/is': patch
 '@bemoje/node': patch
 '@bemoje/path': patch
-'@bemoje/prompt': patch
 '@bemoje/template': patch
 '@bemoje/terminal': patch
 ---

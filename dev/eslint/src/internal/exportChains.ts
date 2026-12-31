@@ -3,6 +3,7 @@ import { toError } from '@bemoje/fn/toError'
 import { AST_NODE_TYPES } from '@typescript-eslint/utils'
 import type { TSESTree } from '@typescript-eslint/utils'
 import fs from 'node:fs'
+import { isSystemError } from './isSystemError'
 import { moduleExportName } from './moduleExportName'
 import { parse } from '@typescript-eslint/typescript-estree'
 import path from 'node:path'
@@ -104,8 +105,8 @@ function statementsOf(file: string, read: (file: string) => string): TSESTree.Pr
   try {
     return parse(read(file), { filePath: file }).body
   } catch (error) {
-    // Not parsed, or not read: an error of the file system names its call
-    if (!(error instanceof TSError) && !(error instanceof Error && 'syscall' in error)) {
+    // Not parsed, or not read
+    if (!(error instanceof TSError) && !isSystemError(error)) {
       throw toError(error)
     }
     return []

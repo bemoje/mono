@@ -92,6 +92,24 @@ describe(fastForward.name, { timeout: 30_000 }, () => {
     expect([textOf('changed'), textOf('gone/deleted')]).toEqual(['of someone else', 'before'])
   })
 
+  it('should say why git failed also when a directory it made is a link by now', () => {
+    const outside = fs.mkdtempSync(path.join(path.dirname(repo.path), 'outside-'))
+    const linksThenFails: RunGit = (args, cwd, env) => {
+      if (args[0] !== 'merge') {
+        return runGit(args, cwd, env)
+      }
+      fs.symlinkSync(outside, path.join(repo.path, 'new'), 'junction')
+      throw new Error('boom')
+    }
+    try {
+      expect(() => {
+        fastForward(repo.path, commit, linksThenFails)
+      }).toThrow('boom')
+    } finally {
+      fs.rmSync(outside, { recursive: true, force: true })
+    }
+  })
+
   it('should refuse to write over a file git ignores', () => {
     writeFileIn(repo.path, 'new/added.ignored', 'mine')
     expect(() => {
