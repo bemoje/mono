@@ -69,16 +69,6 @@ export const LAW_BOOK = {
 
 type LoggedCommit = { subject: string; body?: string; files?: string[]; parents?: number; parent?: string }
 
-/** A sha of 40 hex digits for each number up to 255, with its first 7 apart from every other's. */
-const shaOf = (number: number) => {
-  return number.toString(16).padStart(2, '0').repeat(20)
-}
-
-/** The sha of the tree of the commit `shaOf` gives. */
-const treeOf = (number: number) => {
-  return shaOf(number).replaceAll('0', 'e')
-}
-
 /** A git that says what a test gives it: `log` the commits as `git log` with COMMIT_LOG_ARGS prints them, `remote` an origin. */
 export function gitSaying(commits: readonly LoggedCommit[] = []): RunGit {
   return (args) => {
@@ -94,6 +84,16 @@ export function gitSaying(commits: readonly LoggedCommit[] = []): RunGit {
       })
       .join('')
   }
+}
+
+/** A sha of 40 hex digits for each number up to 255, with its first 7 apart from every other's. */
+function shaOf(number: number) {
+  return number.toString(16).padStart(2, '0').repeat(20)
+}
+
+/** The sha of the tree of the commit `shaOf` gives. */
+function treeOf(number: number) {
+  return shaOf(number).replaceAll('0', 'e')
 }
 
 /** What a work is opened with where git makes any worktree, and every install passes. */

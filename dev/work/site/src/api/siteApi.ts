@@ -18,11 +18,6 @@ export const REQUEST_TIMEOUT_MS = 10_000
 // An asked report is a run of devkit: a few seconds
 const ASK_TIMEOUT_MS = 60_000
 
-// The token the server put into the page.
-function pageToken(): string {
-  return document.querySelector<HTMLMetaElement>('meta[name=work-token]')?.content ?? ''
-}
-
 /**
  * A request to the API, with the token, given up only when its signal aborts: the change stream reads it. The
  * token is sent only in a header: never in an address, where it would be kept in the history and in logs.
@@ -33,6 +28,21 @@ export function requestWithToken(path: string, init: RequestInit = {}): Promise<
   return fetch(path, { ...init, headers, cache: 'no-store' })
 }
 
+// The token the server put into the page.
+function pageToken(): string {
+  return document.querySelector<HTMLMetaElement>('meta[name=work-token]')?.content ?? ''
+}
+
+/** What every page needs: `GET /api/shell`. */
+export function fetchShell(): Promise<SiteShell> {
+  return answerTo('/api/shell')
+}
+
+// What a GET answers, given up when `signal` aborts
+async function answerTo<Body>(path: string, signal?: AbortSignal): Promise<Body> {
+  return jsonOrThrow<Body>(await timedRequest(path, signal ? { signal } : {}))
+}
+
 // A request to the API, given up when its signal aborts or after the time a
 // request waits.
 function timedRequest(path: string, init: RequestInit = {}, waitMs = REQUEST_TIMEOUT_MS): Promise<Response> {
@@ -41,16 +51,6 @@ function timedRequest(path: string, init: RequestInit = {}, waitMs = REQUEST_TIM
     ...init,
     signal: init.signal ? AbortSignal.any([init.signal, timeout]) : timeout,
   })
-}
-
-// What a GET answers, given up when `signal` aborts
-async function answerTo<Body>(path: string, signal?: AbortSignal): Promise<Body> {
-  return jsonOrThrow<Body>(await timedRequest(path, signal ? { signal } : {}))
-}
-
-/** What every page needs: `GET /api/shell`. */
-export function fetchShell(): Promise<SiteShell> {
-  return answerTo('/api/shell')
 }
 
 /** What the front page shows: `GET /api/front`. */

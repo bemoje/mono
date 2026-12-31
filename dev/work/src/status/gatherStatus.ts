@@ -314,10 +314,6 @@ type AgentsNow = {
   readonly now: number
 }
 
-function agentsNowOf(handle: string, { events, lastSignOfLife, steps }: AgentsNow): AgentStatus[] {
-  return withRunningSteps(agentsOf(events, handle, lastSignOfLife), steps)
-}
-
 function workStatusNow(standing: WorkStanding, context: AgentsNow): WorkStatus {
   const { done, ...work } = standing
   const agents = agentsNowOf(work.work.handle, context)
@@ -328,6 +324,10 @@ function workStatusNow(standing: WorkStanding, context: AgentsNow): WorkStatus {
     ? workSubtasks(work.definition, { done, commits: work.commits, runningRoles })
     : []
   return { ...work, agents, subtasks }
+}
+
+function agentsNowOf(handle: string, { events, lastSignOfLife, steps }: AgentsNow): AgentStatus[] {
+  return withRunningSteps(agentsOf(events, handle, lastSignOfLife), steps)
 }
 
 function taskStatusNow(standing: TaskStanding, context: AgentsNow): TaskStatus {

@@ -33,44 +33,6 @@ export function queryWords(query: string): string[] {
   return [...new Set(query.toLowerCase().split(/\s+/).filter(Boolean))].slice(0, QUERY_WORDS_MAX)
 }
 
-function isWordStart(text: string, at: number): boolean {
-  return at === 0 || !/[\p{L}\p{N}]/u.test(text.charAt(at - 1))
-}
-
-// How a word stands in a small text: at the start of a word, inside one, or not
-// in it.
-function tierOfWord(text: string, word: string): number | undefined {
-  let at = text.indexOf(word)
-  if (at === -1) {
-    return undefined
-  }
-  while (at !== -1) {
-    if (isWordStart(text, at)) {
-      return TIER_STARTS
-    }
-    at = text.indexOf(word, at + 1)
-  }
-  return TIER_INSIDE
-}
-
-// How well an item answers the words: the worst of its words, and none when one
-// is nowhere in it.
-function tierOfItem(item: PaletteItem, words: readonly string[]): number | undefined {
-  if (words.length === 1 && item.names.includes(words[0] ?? '')) {
-    return TIER_EXACT
-  }
-  const text = `${item.label} ${item.text} ${item.note} ${item.work}`.toLowerCase()
-  let worst = words.length === 0 ? TIER_ANY : TIER_EXACT
-  for (const word of words) {
-    const tier = tierOfWord(text, word)
-    if (tier === undefined) {
-      return undefined
-    }
-    worst = Math.max(worst, tier)
-  }
-  return worst
-}
-
 /**
  * The items that hold every word of the query, in this order, and for a tie in the order they came in (the sort is
  * stable): first an item the query names exactly (Q21 in either case, `21`, `w-12`, `LAW-4`: a number or a handle,
@@ -106,6 +68,44 @@ export function rankItems(
     .map(({ one }) => {
       return one
     })
+}
+
+// How well an item answers the words: the worst of its words, and none when one
+// is nowhere in it.
+function tierOfItem(item: PaletteItem, words: readonly string[]): number | undefined {
+  if (words.length === 1 && item.names.includes(words[0] ?? '')) {
+    return TIER_EXACT
+  }
+  const text = `${item.label} ${item.text} ${item.note} ${item.work}`.toLowerCase()
+  let worst = words.length === 0 ? TIER_ANY : TIER_EXACT
+  for (const word of words) {
+    const tier = tierOfWord(text, word)
+    if (tier === undefined) {
+      return undefined
+    }
+    worst = Math.max(worst, tier)
+  }
+  return worst
+}
+
+// How a word stands in a small text: at the start of a word, inside one, or not
+// in it.
+function tierOfWord(text: string, word: string): number | undefined {
+  let at = text.indexOf(word)
+  if (at === -1) {
+    return undefined
+  }
+  while (at !== -1) {
+    if (isWordStart(text, at)) {
+      return TIER_STARTS
+    }
+    at = text.indexOf(word, at + 1)
+  }
+  return TIER_INSIDE
+}
+
+function isWordStart(text: string, at: number): boolean {
+  return at === 0 || !/[\p{L}\p{N}]/u.test(text.charAt(at - 1))
 }
 
 /**

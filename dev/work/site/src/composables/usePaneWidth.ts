@@ -18,16 +18,6 @@ const LIST_MIN_WIDTH_PX = 480
 const STORED_MAX_WIDTH_PX = 4000
 const KEY_STEP_PX = 24
 
-// The width kept; none when none is, or it is no width.
-function readStoredWidth(): number | undefined {
-  const width = Number(readStored('localStorage', STORAGE_KEY))
-  return Number.isInteger(width) && width >= MIN_WIDTH_PX && width <= STORED_MAX_WIDTH_PX ? width : undefined
-}
-
-function writeStoredWidth(width: number): void {
-  writeStored('localStorage', STORAGE_KEY, String(Math.round(width)))
-}
-
 /**
  * The width of the console's pane: by default a share of what the list and the pane have, so it follows the
  * window; dragged at the border between them, or set by a key, it is that width, kept in this browser, read once
@@ -141,4 +131,14 @@ export function usePaneWidth(area: () => HTMLElement | null, border: () => HTMLE
       removeStored('localStorage', STORAGE_KEY)
     },
   }
+}
+
+// The width kept; none when none is, or it is no width.
+function readStoredWidth(): number | undefined {
+  const width = Number(readStored('localStorage', STORAGE_KEY))
+  return Number.isInteger(width) && width >= MIN_WIDTH_PX && width <= STORED_MAX_WIDTH_PX ? width : undefined
+}
+
+function writeStoredWidth(width: number): void {
+  writeStored('localStorage', STORAGE_KEY, String(Math.round(width)))
 }

@@ -75,18 +75,6 @@ export function makeAll(): void {
   void makeReports([])
 }
 
-function selectedReportName(): string | undefined {
-  return selectedReport.value?.name
-}
-
-// Looks only while the tab is seen
-function lookWhenSeen(): void {
-  if (document.visibilityState === 'visible') {
-    const shown = selectedReportName()
-    void lookAtReports(shown ? { shown } : {})
-  }
-}
-
 /**
  * Opens the Reports place: the server makes what is due, and is told while the tab is seen, until the returned
  * function is called.
@@ -111,6 +99,18 @@ export function followReports(): () => void {
     stopShown?.()
     clearInterval(timer)
     document.removeEventListener('visibilitychange', lookWhenSeen)
+  }
+}
+
+function selectedReportName(): string | undefined {
+  return selectedReport.value?.name
+}
+
+// Looks only while the tab is seen
+function lookWhenSeen(): void {
+  if (document.visibilityState === 'visible') {
+    const shown = selectedReportName()
+    void lookAtReports(shown ? { shown } : {})
   }
 }
 

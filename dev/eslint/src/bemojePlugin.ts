@@ -2,6 +2,7 @@ import type { ESLint } from 'eslint'
 import type { Rule } from 'eslint'
 import pkg from '../package.json' with { type: 'json' }
 import { exampleLink } from './exampleLink'
+import { helperBelowCaller } from './helperBelowCaller'
 import { maxCommentLineLength } from './maxCommentLineLength'
 import { noBannerComments } from './noBannerComments'
 import { noBareRethrow } from './noBareRethrow'
@@ -20,6 +21,7 @@ import { uniqueExportNames } from './uniqueExportNames'
 // The rules, as written with typescript-eslint.
 const rules = {
   'example-link': exampleLink,
+  'helper-below-caller': helperBelowCaller,
   'max-comment-line-length': maxCommentLineLength,
   'no-banner-comments': noBannerComments,
   'no-bare-rethrow': noBareRethrow,

@@ -105,18 +105,19 @@ const waitUntilGone = async (beats: string[]) => {
 const waitsFor = (file: string) => {
   return `while (!process.getBuiltinModule("fs").existsSync(${JSON.stringify(file)})) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20)`
 }
+/** A child that lives by the first beat and starts a grandchild that lives by the second. */
+const livesWithGrandchild = ([childBeat, grandchildBeat]: string[], detached = false) => {
+  return `${livesBy(JSON.stringify(childBeat))}\n${startsGrandchild(grandchildBeat, detached)}`
+}
+
 /** A script that starts a node child that lives by `beat` and holds the output, and prints a line once it lives. */
-const startsGrandchild = (beat: string, detached = false) => {
+function startsGrandchild(beat: string, detached = false) {
   return [
     'const cp = require("child_process")',
     `cp.spawn(process.execPath, ["-e", ${JSON.stringify(livesBy(JSON.stringify(beat)))}], { stdio: ["ignore", "inherit", "inherit"], detached: ${detached}, windowsHide: true })`,
     waitsFor(beat),
     'console.log("up")',
   ].join('\n')
-}
-/** A child that lives by the first beat and starts a grandchild that lives by the second. */
-const livesWithGrandchild = ([childBeat, grandchildBeat]: string[], detached = false) => {
-  return `${livesBy(JSON.stringify(childBeat))}\n${startsGrandchild(grandchildBeat, detached)}`
 }
 /** The processes whose command line holds a marker: found without parent ids. */
 const processesWhoseCommandLineHolds = async (marker: string) => {

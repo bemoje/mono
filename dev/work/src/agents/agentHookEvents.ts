@@ -18,22 +18,13 @@ export const DESCRIPTION_MAX_LENGTH = 120
 // An agent's ID that a tool's response says in its text, maybe as escaped JSON
 const AGENT_ID_IN_TEXT = /agentId\\?"?\s*[:=]\s*\\?"?([\w-]+)/
 
-function nonEmptyText(value: unknown): string | undefined {
-  return typeof value === 'string' && value.trim() ? value : undefined
-}
-
 /** The brief of the input of a call that starts a sub agent: its prompt. */
 export function briefOf(toolInput: unknown): string | undefined {
   return isObject(toolInput) ? nonEmptyText(toolInput.prompt) : undefined
 }
 
-// What a sub agent is sent to do, in one short line: the call's description,
-// else its brief's first line
-function descriptionOf(toolInput: unknown): string {
-  const input = isObject(toolInput) ? toolInput : {}
-  const firstLine = briefOf(input)?.split(/\r?\n/)[0]
-  const description = nonEmptyText(input.description) ?? firstLine ?? ''
-  return description.replaceAll(/\s+/g, ' ').trim().slice(0, DESCRIPTION_MAX_LENGTH)
+function nonEmptyText(value: unknown): string | undefined {
+  return typeof value === 'string' && value.trim() ? value : undefined
 }
 
 /** What a brief names by its first line `Work: <handle>.<role>`; none when it has none. */
@@ -65,18 +56,13 @@ export function dispatchedEventOf(
   }
 }
 
-// The new agent's ID, as the response of the call that started it says it: in a
-// field, or in its text
-function agentIdOf(toolResponse: unknown): string | undefined {
-  if (
-    isObject(toolResponse) &&
-    typeof toolResponse.agentId === 'string' &&
-    /^[\w-]+$/.test(toolResponse.agentId)
-  ) {
-    return toolResponse.agentId
-  }
-  const text = typeof toolResponse === 'string' ? toolResponse : JSON.stringify(toolResponse ?? '')
-  return AGENT_ID_IN_TEXT.exec(text)?.[1]
+// What a sub agent is sent to do, in one short line: the call's description,
+// else its brief's first line
+function descriptionOf(toolInput: unknown): string {
+  const input = isObject(toolInput) ? toolInput : {}
+  const firstLine = briefOf(input)?.split(/\r?\n/)[0]
+  const description = nonEmptyText(input.description) ?? firstLine ?? ''
+  return description.replaceAll(/\s+/g, ' ').trim().slice(0, DESCRIPTION_MAX_LENGTH)
 }
 
 /**
@@ -113,6 +99,20 @@ export function joinedEventOf(
   }
   const { work, role = DEFAULT_ROLE } = named
   return { ...joined, work, role, ...(what ? { what } : {}) }
+}
+
+// The new agent's ID, as the response of the call that started it says it: in a
+// field, or in its text
+function agentIdOf(toolResponse: unknown): string | undefined {
+  if (
+    isObject(toolResponse) &&
+    typeof toolResponse.agentId === 'string' &&
+    /^[\w-]+$/.test(toolResponse.agentId)
+  ) {
+    return toolResponse.agentId
+  }
+  const text = typeof toolResponse === 'string' ? toolResponse : JSON.stringify(toolResponse ?? '')
+  return AGENT_ID_IN_TEXT.exec(text)?.[1]
 }
 
 // The work the dispatch of the call `id` is of; none when no dispatch has that

@@ -189,6 +189,23 @@ export const footerStatus = computed(() => {
     : ''
 })
 
+// Gives up the search under way or waiting, with what it found or refused; a
+// new one starts once the typing has been still, unless what it would find is
+// known. One request at a time.
+function restartServerSearch(): void {
+  clearTimeout(searchTimer)
+  searchController?.abort()
+  searchController = undefined
+  searchProblem.value = ''
+  if (overlay.value !== 'search') {
+    serverHits.value = undefined
+  } else if (isServerAsked.value && serverHits.value?.query !== trimmedQuery.value) {
+    searchTimer = setTimeout(() => {
+      void searchServer()
+    }, SEARCH_PAUSE_MS)
+  }
+}
+
 async function searchServer(): Promise<void> {
   const thisSearch = new AbortController()
   searchController = thisSearch
@@ -206,23 +223,6 @@ async function searchServer(): Promise<void> {
     if (searchController === thisSearch) {
       searchController = undefined
     }
-  }
-}
-
-// Gives up the search under way or waiting, with what it found or refused; a
-// new one starts once the typing has been still, unless what it would find is
-// known. One request at a time.
-function restartServerSearch(): void {
-  clearTimeout(searchTimer)
-  searchController?.abort()
-  searchController = undefined
-  searchProblem.value = ''
-  if (overlay.value !== 'search') {
-    serverHits.value = undefined
-  } else if (isServerAsked.value && serverHits.value?.query !== trimmedQuery.value) {
-    searchTimer = setTimeout(() => {
-      void searchServer()
-    }, SEARCH_PAUSE_MS)
   }
 }
 
@@ -277,6 +277,23 @@ export function chooseItem(one: PaletteItem): void {
   chosenId.value = one.id
 }
 
+/** Does what Enter does on an item: goes there, copies its path, or opens the form of the thing to do. */
+export function runItem(one: PaletteItem): void {
+  const { go } = one
+  if ('address' in go) {
+    closePaletteAnd(() => {
+      goToAddress(go.address)
+    })
+  } else if ('copy' in go) {
+    void copyPathAndClose(go.copy)
+  } else if (go.does === 'record') {
+    overlay.value = ''
+    openRecordForm()
+  } else {
+    void openMakeLawForm()
+  }
+}
+
 // Goes where the palette leaves for: the overlay closes, and the list of the
 // place has the focus.
 function closePaletteAnd(act: () => void): void {
@@ -298,23 +315,6 @@ async function openMakeLawForm(): Promise<void> {
   goTo('laws')
   await nextTick()
   openLawForm('make')
-}
-
-/** Does what Enter does on an item: goes there, copies its path, or opens the form of the thing to do. */
-export function runItem(one: PaletteItem): void {
-  const { go } = one
-  if ('address' in go) {
-    closePaletteAnd(() => {
-      goToAddress(go.address)
-    })
-  } else if ('copy' in go) {
-    void copyPathAndClose(go.copy)
-  } else if (go.does === 'record') {
-    overlay.value = ''
-    openRecordForm()
-  } else {
-    void openMakeLawForm()
-  }
 }
 
 /** Enter: does what the chosen item says. */

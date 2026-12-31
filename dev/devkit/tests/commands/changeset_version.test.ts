@@ -53,6 +53,11 @@ const unknownNamed: ChangesetStatus['unknownNamed'] = [
   { name: '@fix/typo', changesets: [{ file: 'three.md', bump: 'patch', added: 'c3' }] },
 ]
 
+function versionWith(rows: ChangesetStatus['rows'], named?: Partial<ChangesetStatus>) {
+  const logger = statusWith(rows, named)
+  return changesetVersionAction(createRunContext<Parameters<typeof changesetVersionAction>[0]>({ logger }))
+}
+
 function statusWith(rows: ChangesetStatus['rows'], named: Partial<ChangesetStatus> = {}) {
   vi.mocked(getRepoChangesetStatus).mockReturnValue({
     rows,
@@ -64,11 +69,6 @@ function statusWith(rows: ChangesetStatus['rows'], named: Partial<ChangesetStatu
     ...named,
   })
   return { log: vi.fn(), warn: vi.fn(), error: vi.fn() }
-}
-
-function versionWith(rows: ChangesetStatus['rows'], named?: Partial<ChangesetStatus>) {
-  const logger = statusWith(rows, named)
-  return changesetVersionAction(createRunContext<Parameters<typeof changesetVersionAction>[0]>({ logger }))
 }
 
 const failedWith = (exitCode: number) => {

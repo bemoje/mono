@@ -64,114 +64,8 @@ import { valuesOf } from '@bemoje/iter/valuesOf'
 import { withAddedOption } from './lib/internal/withAddedOption'
 import { withoutShort } from './lib/internal/withoutShort'
 
-// what `--help` does, and also a command that has no action of its own
-const printHelp: OptionActionHandler = ({ cmd, logger }) => {
-  return logger.log(cmd.renderHelp())
-}
-
-// what `--version` does: a command without a version of its own takes that of
-// the nearest one above it
-const printVersion: OptionActionHandler = ({ cmd, logger }) => {
-  return logger.log(
-    getCommandAndAncestors(cmd).find((command) => {
-      return command.version
-    })?.version
-  )
-}
-
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyCommand = Command<any, any, any>
-
-function isCalled(command: ICommand, word: string): boolean {
-  return command.name === word || command.aliases.includes(word)
-}
-
-function assertCanAddSubcommand(parent: AnyCommand, name: string): void {
-  // A word after the name of the command would be a subcommand or an argument,
-  // and nothing tells which
-  if (parent.arguments.length) {
-    throw new Error(
-      `Cannot add subcommand "${name}" to "${parent.name}" because it already has arguments defined.`
-    )
-  }
-  // A word after the name of the command would run its action or name a
-  // subcommand, and it could not do both
-  if (parent.action) {
-    throw new Error(`Cannot add subcommand "${name}" to "${parent.name}" because it has an action.`)
-  }
-  const siblings: ICommand[] = valuesOf(parent.commands)
-  if (
-    siblings.some((sibling) => {
-      return isCalled(sibling, name)
-    })
-  ) {
-    const path = [...namesFromRoot(parent), name].join(' ')
-    const taken = siblings.flatMap((sibling) => {
-      return [sibling.name, ...sibling.aliases]
-    })
-    throw new Error(
-      `Command name "${path}" is already used by a sibling command or its aliases: ${taken.join(', ')}`
-    )
-  }
-}
-
-function assertArgumentCanFollow(argument: Argument, previous: Argument | undefined): void {
-  const { usage, required } = argument
-  if (previous?.variadic) {
-    throw new Error(`Cannot add argument ${usage} after variadic argument ${previous.usage}`)
-  }
-  if (required && previous && !previous.required) {
-    throw new Error(`Cannot add required argument ${usage} after optional argument ${previous.usage}`)
-  }
-  if (required && previous?.defaultValue) {
-    throw new Error(
-      `Cannot add required argument ${usage} after optional argument with default value ${previous.usage}`
-    )
-  }
-}
-
-// a subcommand is added by its name alone, or after its aliases, each before
-// a |: 's | search' is 'search', with the alias 's'
-function readSubcommandSpec(spec: string): { name: string; aliases: string[] } {
-  const words = spec.split('|').map((word) => {
-    return word.trim()
-  })
-  // there is one: a split string has a part
-  const name = words.pop()!
-  if (!name || words.includes('')) {
-    throw new Error(
-      `A subcommand is added by its name, or by its aliases and its name: 's | search'. Got "${spec}".`
-    )
-  }
-  return { name, aliases: words }
-}
-
-// a built-in option does not count: it gives way to one of the user's
-function assertOptionNamesAreFree(option: Option, others: Option[]): void {
-  for (const other of others.filter((o) => {
-    return !o.builtin
-  })) {
-    if (other.long === option.long) {
-      throw new Error(`Option long name, --${option.long} already in use by: ${other.flags}`)
-    }
-    if (option.short !== undefined && other.short === option.short) {
-      throw new Error(`Option short name, -${option.short} already in use by: ${other.flags}`)
-    }
-  }
-}
-
-function optionsBelow(command: ICommand): Option[] {
-  return valuesOf(command.commands).flatMap((sub) => {
-    return [...sub.options, ...optionsBelow(sub)]
-  })
-}
-
-function withContextLast<Ctx>(fn: (ctx: Ctx) => unknown): (...argsOptsAndCtx: unknown[]) => unknown {
-  return (...argsOptsAndCtx) => {
-    // the context is last: it comes after the arguments and the options
-    return fn(argsOptsAndCtx.at(-1) as Ctx)
-  }
-}
 
 /**
  * a type-safe CLI composer that can parse argv and generate help without execution coupling.
@@ -768,5 +662,111 @@ export class Command<
   /** the middleware that runs for this command: that of its ancestors, the root's first, then its own */
   protected middlewareFor(): Middleware<O>[] {
     return (this.parent ? this.parent.middlewareFor() : []).concat(this.middleware)
+  }
+}
+
+// what `--help` does, and also a command that has no action of its own
+function printHelp({ cmd, logger }: Parameters<OptionActionHandler>[0]) {
+  return logger.log(cmd.renderHelp())
+}
+
+function isCalled(command: ICommand, word: string): boolean {
+  return command.name === word || command.aliases.includes(word)
+}
+
+// what `--version` does: a command without a version of its own takes that of
+// the nearest one above it
+function printVersion({ cmd, logger }: Parameters<OptionActionHandler>[0]) {
+  return logger.log(
+    getCommandAndAncestors(cmd).find((command) => {
+      return command.version
+    })?.version
+  )
+}
+
+// a subcommand is added by its name alone, or after its aliases, each before
+// a |: 's | search' is 'search', with the alias 's'
+function readSubcommandSpec(spec: string): { name: string; aliases: string[] } {
+  const words = spec.split('|').map((word) => {
+    return word.trim()
+  })
+  // there is one: a split string has a part
+  const name = words.pop()!
+  if (!name || words.includes('')) {
+    throw new Error(
+      `A subcommand is added by its name, or by its aliases and its name: 's | search'. Got "${spec}".`
+    )
+  }
+  return { name, aliases: words }
+}
+
+function assertCanAddSubcommand(parent: AnyCommand, name: string): void {
+  // A word after the name of the command would be a subcommand or an argument,
+  // and nothing tells which
+  if (parent.arguments.length) {
+    throw new Error(
+      `Cannot add subcommand "${name}" to "${parent.name}" because it already has arguments defined.`
+    )
+  }
+  // A word after the name of the command would run its action or name a
+  // subcommand, and it could not do both
+  if (parent.action) {
+    throw new Error(`Cannot add subcommand "${name}" to "${parent.name}" because it has an action.`)
+  }
+  const siblings: ICommand[] = valuesOf(parent.commands)
+  if (
+    siblings.some((sibling) => {
+      return isCalled(sibling, name)
+    })
+  ) {
+    const path = [...namesFromRoot(parent), name].join(' ')
+    const taken = siblings.flatMap((sibling) => {
+      return [sibling.name, ...sibling.aliases]
+    })
+    throw new Error(
+      `Command name "${path}" is already used by a sibling command or its aliases: ${taken.join(', ')}`
+    )
+  }
+}
+
+function optionsBelow(command: ICommand): Option[] {
+  return valuesOf(command.commands).flatMap((sub) => {
+    return [...sub.options, ...optionsBelow(sub)]
+  })
+}
+
+function assertArgumentCanFollow(argument: Argument, previous: Argument | undefined): void {
+  const { usage, required } = argument
+  if (previous?.variadic) {
+    throw new Error(`Cannot add argument ${usage} after variadic argument ${previous.usage}`)
+  }
+  if (required && previous && !previous.required) {
+    throw new Error(`Cannot add required argument ${usage} after optional argument ${previous.usage}`)
+  }
+  if (required && previous?.defaultValue) {
+    throw new Error(
+      `Cannot add required argument ${usage} after optional argument with default value ${previous.usage}`
+    )
+  }
+}
+
+// a built-in option does not count: it gives way to one of the user's
+function assertOptionNamesAreFree(option: Option, others: Option[]): void {
+  for (const other of others.filter((o) => {
+    return !o.builtin
+  })) {
+    if (other.long === option.long) {
+      throw new Error(`Option long name, --${option.long} already in use by: ${other.flags}`)
+    }
+    if (option.short !== undefined && other.short === option.short) {
+      throw new Error(`Option short name, -${option.short} already in use by: ${other.flags}`)
+    }
+  }
+}
+
+function withContextLast<Ctx>(fn: (ctx: Ctx) => unknown): (...argsOptsAndCtx: unknown[]) => unknown {
+  return (...argsOptsAndCtx) => {
+    // the context is last: it comes after the arguments and the options
+    return fn(argsOptsAndCtx.at(-1) as Ctx)
   }
 }

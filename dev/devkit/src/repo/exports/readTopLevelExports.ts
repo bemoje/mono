@@ -50,16 +50,6 @@ function setDefault(exports: TopLevelExports, of: string | undefined): void {
   exports.defaultOf = of
 }
 
-// Also takes a default export. A name is a value once any declaration of it is:
-// overloads, and a type beside a value of its name, are one name.
-function add(exports: TopLevelExports, name: string, kind: 'value' | 'type', of?: string): void {
-  if (name === 'default') {
-    setDefault(exports, of)
-  } else if (exports.names.get(name) !== 'value') {
-    exports.names.set(name, kind)
-  }
-}
-
 function readExportDeclaration(statement: ts.ExportDeclaration, exports: TopLevelExports): void {
   const clause = statement.exportClause
   if (!clause) {
@@ -74,6 +64,16 @@ function readExportDeclaration(statement: ts.ExportDeclaration, exports: TopLeve
       const kind = statement.isTypeOnly || element.isTypeOnly ? 'type' : 'value'
       add(exports, element.name.text, kind, local ? (element.propertyName ?? element.name).text : undefined)
     }
+  }
+}
+
+// Also takes a default export. A name is a value once any declaration of it is:
+// overloads, and a type beside a value of its name, are one name.
+function add(exports: TopLevelExports, name: string, kind: 'value' | 'type', of?: string): void {
+  if (name === 'default') {
+    setDefault(exports, of)
+  } else if (exports.names.get(name) !== 'value') {
+    exports.names.set(name, kind)
   }
 }
 

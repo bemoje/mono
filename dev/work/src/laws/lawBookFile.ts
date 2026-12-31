@@ -25,121 +25,6 @@ const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/
 // place
 class LawFieldProblem extends Error {}
 
-function throwBookProblem(
-  // The field, by its place in the file, such as `'laws[0].when'`, as every
-  // check names it.
-  what: string,
-  problem: string
-): never {
-  throw new LawFieldProblem(`${what} ${problem}`)
-}
-
-function throwValueProblem(value: unknown, what: string, problem: string): never {
-  return throwBookProblem(what, value === undefined ? 'is missing' : problem)
-}
-
-function checkedText(value: unknown, what: string): string {
-  return typeof value === 'string' && value.trim() ? value : throwValueProblem(value, what, 'is not a text')
-}
-
-function checkedDate(value: unknown, what: string): string {
-  return typeof value === 'string' && DATE_PATTERN.test(value)
-    ? value
-    : throwValueProblem(value, what, 'is not a date, YYYY-MM-DD')
-}
-
-function checkedOneOf<Word extends string>(value: unknown, words: readonly Word[], what: string): Word {
-  const word = words.find((one) => {
-    return one === value
-  })
-  return word ?? throwValueProblem(value, what, `is ${JSON.stringify(value)}, not one of ${words.join(', ')}`)
-}
-
-function checkedList(value: unknown, what: string): unknown[] {
-  return Array.isArray(value) ? value : throwValueProblem(value, what, 'is not a list')
-}
-
-function checkedObject(value: unknown, what: string): Record<string, unknown> {
-  return isObject(value) ? value : throwValueProblem(value, what, 'is not an object')
-}
-
-// The book has to describe the situation
-function checkedSituationName(value: unknown, whens: LawBook['whens'], what: string): string {
-  const name = checkedText(value, what)
-  return hasOwn(whens, name) ? name : throwBookProblem(what, `is "${name}", which is no situation of the book`)
-}
-
-function checkedSituations(value: unknown): Record<string, Situation> {
-  const whens = checkedObject(value, 'whens')
-  return map(whens, (spec, name) => {
-    const fields = checkedObject(spec, `whens.${name}`)
-    return {
-      what: checkedText(fields.what, `whens.${name}.what`),
-      seenBy: checkedText(fields.seenBy, `whens.${name}.seenBy`),
-    }
-  })
-}
-
-function checkedWhenList(value: unknown, whens: LawBook['whens'], what: string): Law['when'] {
-  const when = checkedList(value, what).map((one, i) => {
-    const fields = checkedObject(one, `${what}[${i}]`)
-    return {
-      when: checkedSituationName(fields.when, whens, `${what}[${i}].when`),
-      reason: checkedText(fields.reason, `${what}[${i}].reason`),
-      check: checkedText(fields.check, `${what}[${i}].check`),
-    }
-  })
-  return when.length > 0 ? when : throwBookProblem(what, 'names no situation: a law holds in at least one')
-}
-
-function checkedUnlessList(value: unknown, whens: LawBook['whens'], what: string): Law['unless'] {
-  return checkedList(value, what).map((one, i) => {
-    const fields = checkedObject(one, `${what}[${i}]`)
-    const reason = fields.reason === undefined ? undefined : checkedText(fields.reason, `${what}[${i}].reason`)
-    return { when: checkedSituationName(fields.when, whens, `${what}[${i}].when`), ...(reason ? { reason } : {}) }
-  })
-}
-
-function checkedEnforced(value: unknown, what: string): Law['enforced'] {
-  const enforced = checkedObject(value, what)
-  const through = enforced.through === undefined ? undefined : checkedText(enforced.through, `${what}.through`)
-  return { by: checkedOneOf(enforced.by, LAW_ENFORCERS, `${what}.by`), ...(through ? { through } : {}) }
-}
-
-// The fields the owner writes, checked in the order the form shows them
-function checkedDraft(law: Readonly<Record<string, unknown>>, whens: LawBook['whens'], prefix: string): LawDraft {
-  const at = (field: string) => {
-    return `${prefix}${field}`
-  }
-  return {
-    law: checkedText(law.law, at('law')),
-    when: checkedWhenList(law.when, whens, at('when')),
-    unless: checkedUnlessList(law.unless, whens, at('unless')),
-    severity: checkedOneOf(law.severity, LAW_SEVERITIES, at('severity')),
-    consequence: checkedText(law.consequence, at('consequence')),
-    enforced: checkedEnforced(law.enforced, at('enforced')),
-  }
-}
-
-function checkedLaw(value: unknown, whens: LawBook['whens'], what: string): Law {
-  const law = checkedObject(value, what)
-  const number = Number.isInteger(law.number) && Number(law.number) > 0 ? Number(law.number) : undefined
-  const repealed = law.repealed === undefined ? undefined : checkedObject(law.repealed, `${what}.repealed`)
-  return {
-    number: number ?? throwBookProblem(`${what}.number`, 'is not a whole number above zero'),
-    ...checkedDraft(law, whens, `${what}.`),
-    made: checkedDate(law.made, `${what}.made`),
-    ...(repealed
-      ? {
-          repealed: {
-            on: checkedDate(repealed.on, `${what}.repealed.on`),
-            why: checkedText(repealed.why, `${what}.repealed.why`),
-          },
-        }
-      : {}),
-  }
-}
-
 /**
  * `value` as a law book: every field of the shape it has to have, every situation a law names described, and no
  * number given to two laws. Nothing but JSON's own shape is checked by a compiler, so what is read is checked here.
@@ -170,6 +55,121 @@ function checkedBook(value: unknown): LawBook {
     return numbers.indexOf(number) !== i
   })
   return twice === undefined ? { whens, laws } : throwBookProblem('laws', `gives the number ${twice} to two laws`)
+}
+
+function checkedObject(value: unknown, what: string): Record<string, unknown> {
+  return isObject(value) ? value : throwValueProblem(value, what, 'is not an object')
+}
+
+function throwValueProblem(value: unknown, what: string, problem: string): never {
+  return throwBookProblem(what, value === undefined ? 'is missing' : problem)
+}
+
+function throwBookProblem(
+  // The field, by its place in the file, such as `'laws[0].when'`, as every
+  // check names it.
+  what: string,
+  problem: string
+): never {
+  throw new LawFieldProblem(`${what} ${problem}`)
+}
+
+function checkedSituations(value: unknown): Record<string, Situation> {
+  const whens = checkedObject(value, 'whens')
+  return map(whens, (spec, name) => {
+    const fields = checkedObject(spec, `whens.${name}`)
+    return {
+      what: checkedText(fields.what, `whens.${name}.what`),
+      seenBy: checkedText(fields.seenBy, `whens.${name}.seenBy`),
+    }
+  })
+}
+
+function checkedText(value: unknown, what: string): string {
+  return typeof value === 'string' && value.trim() ? value : throwValueProblem(value, what, 'is not a text')
+}
+
+function checkedList(value: unknown, what: string): unknown[] {
+  return Array.isArray(value) ? value : throwValueProblem(value, what, 'is not a list')
+}
+
+function checkedLaw(value: unknown, whens: LawBook['whens'], what: string): Law {
+  const law = checkedObject(value, what)
+  const number = Number.isInteger(law.number) && Number(law.number) > 0 ? Number(law.number) : undefined
+  const repealed = law.repealed === undefined ? undefined : checkedObject(law.repealed, `${what}.repealed`)
+  return {
+    number: number ?? throwBookProblem(`${what}.number`, 'is not a whole number above zero'),
+    ...checkedDraft(law, whens, `${what}.`),
+    made: checkedDate(law.made, `${what}.made`),
+    ...(repealed
+      ? {
+          repealed: {
+            on: checkedDate(repealed.on, `${what}.repealed.on`),
+            why: checkedText(repealed.why, `${what}.repealed.why`),
+          },
+        }
+      : {}),
+  }
+}
+
+// The fields the owner writes, checked in the order the form shows them
+function checkedDraft(law: Readonly<Record<string, unknown>>, whens: LawBook['whens'], prefix: string): LawDraft {
+  const at = (field: string) => {
+    return `${prefix}${field}`
+  }
+  return {
+    law: checkedText(law.law, at('law')),
+    when: checkedWhenList(law.when, whens, at('when')),
+    unless: checkedUnlessList(law.unless, whens, at('unless')),
+    severity: checkedOneOf(law.severity, LAW_SEVERITIES, at('severity')),
+    consequence: checkedText(law.consequence, at('consequence')),
+    enforced: checkedEnforced(law.enforced, at('enforced')),
+  }
+}
+
+function checkedWhenList(value: unknown, whens: LawBook['whens'], what: string): Law['when'] {
+  const when = checkedList(value, what).map((one, i) => {
+    const fields = checkedObject(one, `${what}[${i}]`)
+    return {
+      when: checkedSituationName(fields.when, whens, `${what}[${i}].when`),
+      reason: checkedText(fields.reason, `${what}[${i}].reason`),
+      check: checkedText(fields.check, `${what}[${i}].check`),
+    }
+  })
+  return when.length > 0 ? when : throwBookProblem(what, 'names no situation: a law holds in at least one')
+}
+
+// The book has to describe the situation
+function checkedSituationName(value: unknown, whens: LawBook['whens'], what: string): string {
+  const name = checkedText(value, what)
+  return hasOwn(whens, name) ? name : throwBookProblem(what, `is "${name}", which is no situation of the book`)
+}
+
+function checkedUnlessList(value: unknown, whens: LawBook['whens'], what: string): Law['unless'] {
+  return checkedList(value, what).map((one, i) => {
+    const fields = checkedObject(one, `${what}[${i}]`)
+    const reason = fields.reason === undefined ? undefined : checkedText(fields.reason, `${what}[${i}].reason`)
+    return { when: checkedSituationName(fields.when, whens, `${what}[${i}].when`), ...(reason ? { reason } : {}) }
+  })
+}
+
+function checkedOneOf<Word extends string>(value: unknown, words: readonly Word[], what: string): Word {
+  const word = words.find((one) => {
+    return one === value
+  })
+  return word ?? throwValueProblem(value, what, `is ${JSON.stringify(value)}, not one of ${words.join(', ')}`)
+}
+
+function checkedEnforced(value: unknown, what: string): Law['enforced'] {
+  const enforced = checkedObject(value, what)
+  const through = enforced.through === undefined ? undefined : checkedText(enforced.through, `${what}.through`)
+  return { by: checkedOneOf(enforced.by, LAW_ENFORCERS, `${what}.by`), ...(through ? { through } : {}) }
+}
+
+function checkedDate(value: unknown, what: string): string {
+  return typeof value === 'string' && DATE_PATTERN.test(value)
+    ? value
+    : throwValueProblem(value, what, 'is not a date, YYYY-MM-DD')
 }
 
 /**

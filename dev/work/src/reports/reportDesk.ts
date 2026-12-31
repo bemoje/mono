@@ -40,10 +40,6 @@ const STORED_REPORTS = REPORTS.filter(({ kind }) => {
   return kind !== 'asked'
 })
 
-const refuseToMake: RunDevkit = () => {
-  return Promise.reject(new Error('this server makes no reports'))
-}
-
 /** The reports of `checkout`, the one whose devkit makes them; told to make none, it only reads. */
 export function reportDeskOf(
   checkout: string,
@@ -165,6 +161,10 @@ export function reportDeskOf(
       return [maker.revision(), ...files].join(' ')
     },
   }
+}
+
+function refuseToMake(): ReturnType<RunDevkit> {
+  return Promise.reject(new Error('this server makes no reports'))
 }
 
 function isStaleAsLooked(definition: ReportDefinition, stored: StoredReport, looked: Looked | undefined): boolean {

@@ -1,6 +1,7 @@
 export { bemojePlugin } from './bemojePlugin'
 export { createRule } from './createRule'
 export { exampleLink } from './exampleLink'
+export { helperBelowCaller } from './helperBelowCaller'
 export { maxCommentLineLength } from './maxCommentLineLength'
 export { noBannerComments } from './noBannerComments'
 export { noBareRethrow } from './noBareRethrow'

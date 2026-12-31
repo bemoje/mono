@@ -29,100 +29,6 @@ const UTF8_LEADS = [
 // What the page gave back: the log it was reading, and how far it got
 type Point = { readonly log: string; readonly offset: number }
 
-function pointText(point: Point): string {
-  return Buffer.from(JSON.stringify(point)).toString('base64url')
-}
-
-function pointOf(text: string): Point {
-  const parsed = parsedPoint(text)
-  if (!isObject(parsed) || typeof parsed.log !== 'string' || !isOffset(parsed.offset)) {
-    throw new Error(NOT_A_POINT)
-  }
-  return { log: parsed.log, offset: parsed.offset }
-}
-
-function parsedPoint(text: string): unknown {
-  try {
-    return JSON.parse(Buffer.from(text, 'base64url').toString('utf8'))
-  } catch {
-    return undefined
-  }
-}
-
-function isOffset(value: unknown): value is number {
-  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
-}
-
-// The length of `bytes` up to the last whole UTF-8 character
-function wholeCharactersLength(bytes: Buffer): number {
-  for (let back = 1; back <= Math.min(UTF8_LONGEST - 1, bytes.length); back++) {
-    const byte = bytes[bytes.length - back]!
-    if ((byte & UTF8_CONTINUATION_MASK) !== UTF8_CONTINUATION) {
-      const needed = UTF8_LEADS.find((lead) => {
-        return byte >= lead.from
-      })?.length
-      return needed !== undefined && needed > back ? bytes.length - back : bytes.length
-    }
-  }
-  return bytes.length
-}
-
-// The bytes of the log from `offset`; none when it was deleted since it was
-// found
-function bytesFrom(file: string, offset: number): Buffer {
-  const descriptor = unlessGone(() => {
-    return fs.openSync(file, 'r')
-  })
-  if (descriptor === undefined) {
-    return Buffer.alloc(0)
-  }
-  try {
-    const bytes = Buffer.alloc(CHUNK_MAX_BYTES)
-    return bytes.subarray(0, fs.readSync(descriptor, bytes, 0, bytes.length, offset))
-  } finally {
-    fs.closeSync(descriptor)
-  }
-}
-
-// Where the end of a log starts: at a line's start when the end holds one, else
-// at a character's
-function tailStartOf(file: string): number {
-  const size = unlessGone(() => {
-    return fs.statSync(file).size
-  })
-  if (size === undefined || size <= TAIL_BYTES) {
-    return 0
-  }
-  const start = size - TAIL_BYTES
-  const bytes = bytesFrom(file, start)
-  const newline = bytes.indexOf(NEWLINE)
-  if (newline !== -1 && newline + 1 < bytes.length) {
-    return start + newline + 1
-  }
-  const lead = bytes.findIndex((byte) => {
-    return (byte & UTF8_CONTINUATION_MASK) !== UTF8_CONTINUATION
-  })
-  return start + Math.max(0, lead)
-}
-
-// The run of `seq`, when it goes on or failed
-function loggedRun(
-  mainCheckout: string,
-  seq: number,
-  at: { readonly now: number; readonly isAlive: IsAlive }
-): { run: GateRun; outcome: 'running' | 'failed' } | undefined {
-  const run = readGateRuns(mainCheckout).find((one) => {
-    return one.seq === seq
-  })
-  if (!run) {
-    return undefined
-  }
-  if (isGateRunning(run, at.now, at.isAlive)) {
-    return { run, outcome: 'running' }
-  }
-  return isFailedGate(run) ? { run, outcome: 'failed' } : undefined
-}
-
 /**
  * The log of the run `seq` from `point`: the text on from there, or its end when there is no point or it is of another
  * log. Not found once the run passed or was stopped: its log is gone. The run is found by its row, and the log it opens
@@ -154,4 +60,98 @@ export function gateLogOfRun(
     isAnew: continued === undefined,
     point: pointText({ log, offset: offset + read.length }),
   }
+}
+
+function pointOf(text: string): Point {
+  const parsed = parsedPoint(text)
+  if (!isObject(parsed) || typeof parsed.log !== 'string' || !isOffset(parsed.offset)) {
+    throw new Error(NOT_A_POINT)
+  }
+  return { log: parsed.log, offset: parsed.offset }
+}
+
+function parsedPoint(text: string): unknown {
+  try {
+    return JSON.parse(Buffer.from(text, 'base64url').toString('utf8'))
+  } catch {
+    return undefined
+  }
+}
+
+function isOffset(value: unknown): value is number {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
+}
+
+// The run of `seq`, when it goes on or failed
+function loggedRun(
+  mainCheckout: string,
+  seq: number,
+  at: { readonly now: number; readonly isAlive: IsAlive }
+): { run: GateRun; outcome: 'running' | 'failed' } | undefined {
+  const run = readGateRuns(mainCheckout).find((one) => {
+    return one.seq === seq
+  })
+  if (!run) {
+    return undefined
+  }
+  if (isGateRunning(run, at.now, at.isAlive)) {
+    return { run, outcome: 'running' }
+  }
+  return isFailedGate(run) ? { run, outcome: 'failed' } : undefined
+}
+
+// Where the end of a log starts: at a line's start when the end holds one, else
+// at a character's
+function tailStartOf(file: string): number {
+  const size = unlessGone(() => {
+    return fs.statSync(file).size
+  })
+  if (size === undefined || size <= TAIL_BYTES) {
+    return 0
+  }
+  const start = size - TAIL_BYTES
+  const bytes = bytesFrom(file, start)
+  const newline = bytes.indexOf(NEWLINE)
+  if (newline !== -1 && newline + 1 < bytes.length) {
+    return start + newline + 1
+  }
+  const lead = bytes.findIndex((byte) => {
+    return (byte & UTF8_CONTINUATION_MASK) !== UTF8_CONTINUATION
+  })
+  return start + Math.max(0, lead)
+}
+
+// The bytes of the log from `offset`; none when it was deleted since it was
+// found
+function bytesFrom(file: string, offset: number): Buffer {
+  const descriptor = unlessGone(() => {
+    return fs.openSync(file, 'r')
+  })
+  if (descriptor === undefined) {
+    return Buffer.alloc(0)
+  }
+  try {
+    const bytes = Buffer.alloc(CHUNK_MAX_BYTES)
+    return bytes.subarray(0, fs.readSync(descriptor, bytes, 0, bytes.length, offset))
+  } finally {
+    fs.closeSync(descriptor)
+  }
+}
+
+// The length of `bytes` up to the last whole UTF-8 character
+function wholeCharactersLength(bytes: Buffer): number {
+  for (let back = 1; back <= Math.min(UTF8_LONGEST - 1, bytes.length); back++) {
+    const byte = bytes[bytes.length - back]!
+    if ((byte & UTF8_CONTINUATION_MASK) !== UTF8_CONTINUATION) {
+      const needed = UTF8_LEADS.find((lead) => {
+        return byte >= lead.from
+      })?.length
+      return needed !== undefined && needed > back ? bytes.length - back : bytes.length
+    }
+  }
+  return bytes.length
+}
+
+function pointText(point: Point): string {
+  return Buffer.from(JSON.stringify(point)).toString('base64url')
 }

@@ -17,15 +17,6 @@ export const nowMs = ref(Date.now())
 /** Set from the first failed answer until one comes: the site is then not live. */
 export const connectionLost = ref<ConnectionLoss>()
 
-function markConnectionLost(thrown: unknown): void {
-  if (connectionLost.value?.why === 'restarted') {
-    return
-  }
-  const at = connectionLost.value?.at ?? Date.now()
-  const why = thrown instanceof ApiError ? (thrown.isRestarted ? 'restarted' : 'said') : 'gone'
-  connectionLost.value = { at, why, said: failureWords(thrown) }
-}
-
 /** The server refused the token: it was started again. Nothing loads again until the page does. */
 export function markServerRestarted(): void {
   connectionLost.value = {
@@ -75,6 +66,15 @@ export function keptAnswer<Value>(fetchAnswer: () => Promise<Value>): {
     })
   }
   return { answer, refresh }
+}
+
+function markConnectionLost(thrown: unknown): void {
+  if (connectionLost.value?.why === 'restarted') {
+    return
+  }
+  const at = connectionLost.value?.at ?? Date.now()
+  const why = thrown instanceof ApiError ? (thrown.isRestarted ? 'restarted' : 'said') : 'gone'
+  connectionLost.value = { at, why, said: failureWords(thrown) }
 }
 
 const shellAnswer = keptAnswer(fetchShell)

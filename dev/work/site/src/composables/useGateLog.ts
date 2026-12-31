@@ -11,21 +11,6 @@ import { toError } from '@bemoje/fn/toError'
 const POLL_MS = 500
 const TEXT_KEPT_MAX = 100_000
 
-// The end of a text, from a whole line
-function lastLines(text: string): string {
-  if (text.length <= TEXT_KEPT_MAX) {
-    return text
-  }
-  const cut = text.slice(-TEXT_KEPT_MAX)
-  return cut.slice(cut.indexOf('\n') + 1)
-}
-
-// Whether nothing more comes of the log: it is gone, or the run failed and all
-// of it is read
-function isOver(answer: SiteGateLog): boolean {
-  return !answer.isFound || (answer.outcome === 'failed' && !answer.text)
-}
-
 /**
  * Follows the log of one run of a gate while the component is mounted: it asks for what is new after the point it has,
  * a while after each answer. Of a long log it keeps the end. What it has stays when the log is gone.
@@ -72,4 +57,19 @@ export function useGateLog(run: number) {
     clearTimeout(timer)
   })
   return { log, text, failure }
+}
+
+// The end of a text, from a whole line
+function lastLines(text: string): string {
+  if (text.length <= TEXT_KEPT_MAX) {
+    return text
+  }
+  const cut = text.slice(-TEXT_KEPT_MAX)
+  return cut.slice(cut.indexOf('\n') + 1)
+}
+
+// Whether nothing more comes of the log: it is gone, or the run failed and all
+// of it is read
+function isOver(answer: SiteGateLog): boolean {
+  return !answer.isFound || (answer.outcome === 'failed' && !answer.text)
 }

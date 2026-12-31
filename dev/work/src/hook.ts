@@ -35,18 +35,6 @@ const HANDLER_OF_HOOK: Readonly<Record<string, () => Promise<HookHandler>>> = {
   },
 }
 
-// A main checkout has a directory .git, a worktree a file of that name. Git is
-// asked only for a worktree: its code takes long to load, and a tool call waits
-// for some hooks.
-async function mainCheckoutOf(directory: string): Promise<string> {
-  const git = fs.statSync(path.join(directory, '.git'), { throwIfNoEntry: false })
-  if (git?.isDirectory()) {
-    return directory
-  }
-  const { findMainCheckout } = await import('./git/mainCheckout')
-  return findMainCheckout(directory)
-}
-
 // The entry of every hook of Claude Code that this repo sets, by the name given
 // to it, with the hook's input as JSON on stdin. A hook never fails its
 // session, prompt or tool call: whatever goes wrong, it says so on stderr,
@@ -65,6 +53,18 @@ async function runHook(name: string | undefined): Promise<void> {
     // The session, the prompt or the tool call goes on without the hook
     process.stderr.write(`The hook ${name} failed: ${toError(error).message}\n`)
   }
+}
+
+// A main checkout has a directory .git, a worktree a file of that name. Git is
+// asked only for a worktree: its code takes long to load, and a tool call waits
+// for some hooks.
+async function mainCheckoutOf(directory: string): Promise<string> {
+  const git = fs.statSync(path.join(directory, '.git'), { throwIfNoEntry: false })
+  if (git?.isDirectory()) {
+    return directory
+  }
+  const { findMainCheckout } = await import('./git/mainCheckout')
+  return findMainCheckout(directory)
 }
 
 void runHook(process.argv[2])

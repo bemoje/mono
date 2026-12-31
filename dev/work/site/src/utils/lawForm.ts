@@ -67,10 +67,12 @@ export function emptySituation(name = ''): SituationFields {
   return { name, what: '', seenBy: '' }
 }
 
-function isBlank(...texts: string[]): boolean {
-  return texts.every((text) => {
-    return !text.trim()
-  })
+/**
+ * The body of `POST /api/laws/new`. A body is exactly what its route takes: the number and the date made are the
+ * server's, and so is every check.
+ */
+export function newLawBody(fields: LawFields): Record<string, unknown> {
+  return { law: lawBodyOf(fields) }
 }
 
 // The law as the server takes it: what is blank is left out, and the server
@@ -100,12 +102,10 @@ function lawBodyOf(fields: LawFields): Record<string, unknown> {
   }
 }
 
-/**
- * The body of `POST /api/laws/new`. A body is exactly what its route takes: the number and the date made are the
- * server's, and so is every check.
- */
-export function newLawBody(fields: LawFields): Record<string, unknown> {
-  return { law: lawBodyOf(fields) }
+function isBlank(...texts: string[]): boolean {
+  return texts.every((text) => {
+    return !text.trim()
+  })
 }
 
 /** The body of `POST /api/laws/change`. */
@@ -121,25 +121,6 @@ export function repealedLawBody(number: number, why: string): Record<string, unk
 /** The body of `POST /api/laws/situation`. */
 export function newSituationBody(fields: SituationFields): Record<string, unknown> {
   return { name: fields.name.trim(), what: fields.what.trim(), seenBy: fields.seenBy.trim() }
-}
-
-function hasTextFields(value: unknown, names: readonly string[]): value is Readonly<Record<string, unknown>> {
-  return (
-    typeof value === 'object' &&
-    value !== null &&
-    names.every((name) => {
-      return typeof (value as Readonly<Record<string, unknown>>)[name] === 'string'
-    })
-  )
-}
-
-function isListOfTextFields(value: unknown, names: readonly string[]): boolean {
-  return (
-    Array.isArray(value) &&
-    value.every((one) => {
-      return hasTextFields(one, names)
-    })
-  )
 }
 
 /** A kept draft, read back: none when it is not a law form's fields. */
@@ -177,6 +158,25 @@ function isLawFields(value: unknown): value is LawFields {
       })) &&
     ENFORCERS.some((one) => {
       return one.id === value.by
+    })
+  )
+}
+
+function hasTextFields(value: unknown, names: readonly string[]): value is Readonly<Record<string, unknown>> {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    names.every((name) => {
+      return typeof (value as Readonly<Record<string, unknown>>)[name] === 'string'
+    })
+  )
+}
+
+function isListOfTextFields(value: unknown, names: readonly string[]): boolean {
+  return (
+    Array.isArray(value) &&
+    value.every((one) => {
+      return hasTextFields(one, names)
     })
   )
 }

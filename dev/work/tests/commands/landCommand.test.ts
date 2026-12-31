@@ -52,22 +52,6 @@ const commitFile = (directory: string, file: string, text: string, ...lines: str
   return git(directory, 'rev-parse', 'HEAD')
 }
 
-const stepOf = ([command, option]: readonly string[]) => {
-  if (command === 'rebase' || command === 'commit') {
-    return command
-  }
-  if (command === 'merge') {
-    return option === '--ff-only' ? 'fast-forward dev' : 'merge dev'
-  }
-  if (command === 'push') {
-    return option === '--set-upstream' ? 'push branch' : 'push'
-  }
-  if (command === 'worktree' && option === 'remove') {
-    return 'remove worktree'
-  }
-  return command === 'branch' && option === '-d' ? 'delete branch' : undefined
-}
-
 const isForced = (args: readonly string[]) => {
   const isForcing = args.some((arg) => {
     return arg === '-f' || arg === '-D' || arg.startsWith('--force') || arg.startsWith('+')
@@ -181,6 +165,22 @@ async function useLandableWork(spec?: string) {
       return git(directory, 'for-each-ref', `refs/heads/${HANDLE}`) !== ''
     },
   }
+}
+
+function stepOf([command, option]: readonly string[]) {
+  if (command === 'rebase' || command === 'commit') {
+    return command
+  }
+  if (command === 'merge') {
+    return option === '--ff-only' ? 'fast-forward dev' : 'merge dev'
+  }
+  if (command === 'push') {
+    return option === '--set-upstream' ? 'push branch' : 'push'
+  }
+  if (command === 'worktree' && option === 'remove') {
+    return 'remove worktree'
+  }
+  return command === 'branch' && option === '-d' ? 'delete branch' : undefined
 }
 
 const REVIEWED_SPEC = [

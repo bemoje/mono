@@ -3,11 +3,6 @@ import type { ResultPromise } from 'execa'
 import fs from 'node:fs'
 import path from 'node:path'
 
-// What does not keep this process waiting for the child: no stream between them
-const isApart = (value: unknown) => {
-  return value === 'ignore' || value === 'inherit' || typeof value === 'number'
-}
-
 /**
  * The options for a child that goes on when this process ends, and what to do once it is started: it is detached, not
  * ended with this process (`killDescendants: false`), does not reject unless the reject option says so, and is
@@ -67,4 +62,9 @@ export function prepareToStartInBackground(
       }
     },
   }
+}
+
+// What does not keep this process waiting for the child: no stream between them
+function isApart(value: unknown) {
+  return value === 'ignore' || value === 'inherit' || typeof value === 'number'
 }

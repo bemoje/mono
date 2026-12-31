@@ -12,6 +12,17 @@ import repo from '../../../../../repo.config.ts'
 import upath from 'upath'
 import { vi } from 'vitest'
 
+function problemsWithout(line: string) {
+  return problemsWhen(repo.root.gitignore, (text) => {
+    return text
+      .split(/\r?\n/)
+      .filter((one) => {
+        return one !== line
+      })
+      .join('\n')
+  })
+}
+
 /** What is found when one file of this repo reads as `edit` leaves it, and every other one as it is. */
 function problemsWhen(file: string, edit: (text: string) => string) {
   const edited = upath.join(getRepoRootDirpath(), file)
@@ -28,17 +39,6 @@ function problemsWhen(file: string, edit: (text: string) => string) {
     }) as typeof read)
   }
   return getCopiedNameProblems(getRepoTags().tags)
-}
-
-function problemsWithout(line: string) {
-  return problemsWhen(repo.root.gitignore, (text) => {
-    return text
-      .split(/\r?\n/)
-      .filter((one) => {
-        return one !== line
-      })
-      .join('\n')
-  })
 }
 
 function problemsWithReplaced(file: string, written: string, instead: string) {

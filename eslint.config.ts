@@ -402,6 +402,14 @@ export default defineConfig([
   },
 
   {
+    // How code is laid out, in the tests too
+    name: 'mono/code-shape',
+    files: [...TS_FILES, ...VUE_FILES],
+    ignores: PLAYGROUND_FILES,
+    rules: { 'bemoje/helper-below-caller': 'error' },
+  },
+
+  {
     // A chain of command definitions does nothing: its length measures nothing
     name: 'mono/devkit-cli',
     files: ['dev/devkit/src/cli.ts'],

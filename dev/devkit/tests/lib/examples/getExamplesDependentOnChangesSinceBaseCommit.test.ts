@@ -40,6 +40,13 @@ const IMPORTS = {
   'libs/x/src/types/T.ts': [],
 }
 
+function reachedBy(changed: string[] | undefined) {
+  vi.mocked(getChangedFilesSinceBaseCommit).mockResolvedValue(changed)
+  vi.mocked(getDependencyGraphFull).mockResolvedValue(graphOfExamples())
+  vi.mocked(expandGlobs).mockResolvedValue(['repo.config.ts'])
+  return getExamplesDependentOnChangesSinceBaseCommit()
+}
+
 function graphOfExamples() {
   const graph = createTestGraph([], IMPORTS)
   // The example of a type imports it as one, and a link to an example is one
@@ -47,13 +54,6 @@ function graphOfExamples() {
     graph.modules.get(file)!.dependencies[0]!.typeOnly = true
   }
   return graph
-}
-
-function reachedBy(changed: string[] | undefined) {
-  vi.mocked(getChangedFilesSinceBaseCommit).mockResolvedValue(changed)
-  vi.mocked(getDependencyGraphFull).mockResolvedValue(graphOfExamples())
-  vi.mocked(expandGlobs).mockResolvedValue(['repo.config.ts'])
-  return getExamplesDependentOnChangesSinceBaseCommit()
 }
 
 describe(getExamplesDependentOnChangesSinceBaseCommit.name, () => {

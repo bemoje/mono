@@ -29,20 +29,6 @@ export type ReadingHow = {
   readonly memory: PageMemory
 }
 
-// All that what stands of the status is made of: the events, the branches, the
-// law book, and the papers of the works and tasks and the specs that wait
-function statusStamp(mainCheckout: string, { events, works, tasks }: ShownWeek): string {
-  const papers = [...works, ...tasks].flatMap((item) => {
-    return paperPathsOf(mainCheckout, item)
-  })
-  return [
-    // An event never changes, so how many there are and the last one say which
-    `${events.length} ${events.at(-1)?.id ?? ''}`,
-    refsStamp(mainCheckout),
-    fingerprint(mainCheckout, [LAW_BOOK_FILE, ...papers, ...waitingSpecPaths(mainCheckout)]),
-  ].join('\n')
-}
-
 /**
  * The status of the main checkout, as the commands gather it: what stands of it is gathered again only when something
  * it is made of has changed, and the agents are read each time.
@@ -65,6 +51,20 @@ export async function keptStatus(
     return gatherStanding(mainCheckout, week, { run: how.run, laws: how.laws, git })
   })
   return withAgentsNow(mainCheckout, standing, how)
+}
+
+// All that what stands of the status is made of: the events, the branches, the
+// law book, and the papers of the works and tasks and the specs that wait
+function statusStamp(mainCheckout: string, { events, works, tasks }: ShownWeek): string {
+  const papers = [...works, ...tasks].flatMap((item) => {
+    return paperPathsOf(mainCheckout, item)
+  })
+  return [
+    // An event never changes, so how many there are and the last one say which
+    `${events.length} ${events.at(-1)?.id ?? ''}`,
+    refsStamp(mainCheckout),
+    fingerprint(mainCheckout, [LAW_BOOK_FILE, ...papers, ...waitingSpecPaths(mainCheckout)]),
+  ].join('\n')
 }
 
 /**

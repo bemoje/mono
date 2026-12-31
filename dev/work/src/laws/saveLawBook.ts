@@ -9,11 +9,6 @@ import path from 'node:path'
 import { resolveConfig } from 'prettier'
 import { resolveWritable } from '@bemoje/devkit/src/repo/files/resolveWritable'
 
-// So that the gates do not write the file again after it is made
-async function formatLikePrettier(file: string, text: string): Promise<string> {
-  return await format(text, { ...(await resolveConfig(file)), filepath: file })
-}
-
 /**
  * The two files of the laws of `book` as they are written, by their path from the root.
  *
@@ -30,6 +25,11 @@ export async function lawFileTexts(root: string, book: LawBook): Promise<Readonl
     })
   )
   return Object.fromEntries(formatted)
+}
+
+// So that the gates do not write the file again after it is made
+async function formatLikePrettier(file: string, text: string): Promise<string> {
+  return await format(text, { ...(await resolveConfig(file)), filepath: file })
 }
 
 /**

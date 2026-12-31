@@ -77,6 +77,35 @@ export function foo() {}
 - Options `source` (default `'src'`), `examples` (`'examples'`) and `prefix` (`'example'`): the names of the two directories, and what stands before the extension of an example file.
 - The rule reads only the file it lints: that an example is linked by no file is not seen.
 
+### helper-below-caller
+
+Requires a helper of a file to stand below the code that calls it, so the file reads from the top down. Auto-fixable.
+
+**Incorrect:**
+
+```ts
+function sum(values: number[]) {}
+
+export function average(values: number[]) {
+  return sum(values) / values.length
+}
+```
+
+**Correct:**
+
+```ts
+export function average(values: number[]) {
+  return sum(values) / values.length
+}
+
+function sum(values: number[]) {}
+```
+
+- A helper is a function declaration at the top of the file that is not exported. A `const` that holds a function is not looked at: moving one can break the file as it loads.
+- It is reported when it stands above every function and class of the file that uses it, a `const` that holds one included. One caller above it is enough. A use as a type (`typeof helper`) is none.
+- A helper that a statement of the file itself uses, also from a function inside it, is left alone: a constant made by it, `export default`, `export { helper }`, or a call such as a test suite. So is one that nothing uses.
+- The fix writes the file in its new order at once: a helper after its first caller, in the order the callers use them, with the comment right above it and its overloads. A file with a comment that belongs to no statement among those that move, and a helper that would have to cross from one script of a `.vue` file to the other, are reported and not fixed.
+
 ### max-comment-line-length
 
 Limits the length of a line that a `//` comment stands on, code included, to the option `max` (default `80`). A directive has no limit, nor has a line with a web address that does not fit on a line of its own. A block comment is not looked at.

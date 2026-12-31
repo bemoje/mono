@@ -20,11 +20,6 @@ const isFiltering = computed(() => {
   return isFieldOpen.value || props.words !== ''
 })
 
-function backToList(): void {
-  field.value?.blur()
-  focusList()
-}
-
 async function openFieldAndFocus(): Promise<void> {
   isFieldOpen.value = true
   await nextTick()
@@ -35,6 +30,11 @@ function clearAndCloseFilter(): void {
   emit('change', '')
   isFieldOpen.value = false
   backToList()
+}
+
+function backToList(): void {
+  field.value?.blur()
+  focusList()
 }
 
 function onFocus(): void {

@@ -477,21 +477,6 @@ function getFilteredOption<T>(searchText: string, option: Option<T>): boolean {
   return label.includes(term) || hint.includes(term) || value.includes(term)
 }
 
-function formatOptionDefault<Value>(option: Option<Value>, active: boolean, selectedValues: Value[]) {
-  const isSelected = selectedValues.includes(option.value)
-  const label = option.label ?? String(option.value)
-  const hint = option.hint ? ` ${option.hint}` : ''
-  const checkbox = isSelected ? styleText('green', S_CHECKBOX_SELECTED) : styleText('dim', S_CHECKBOX_INACTIVE)
-
-  if (option.disabled) {
-    return `${styleText('gray', S_CHECKBOX_INACTIVE)} ${styleText(['strikethrough', 'gray'], label)}`
-  }
-  if (active) {
-    return `${checkbox} ${colors.underline.cyan(label)}${colors.gray(hint)}`
-  }
-  return `${checkbox} ${styleText('gray', label)}${colors.dim.gray(hint)}`
-}
-
 function renderAutocompleteMultiselect<Value>(opts: AutocompleteMultiselectPromptOptions<Value>) {
   return function render(this: AutocompleteMultiselectPrompt<Value>) {
     // Title and symbol
@@ -599,6 +584,21 @@ function renderAutocompleteMultiselect<Value>(opts: AutocompleteMultiselectPromp
       }
     }
   }
+}
+
+function formatOptionDefault<Value>(option: Option<Value>, active: boolean, selectedValues: Value[]) {
+  const isSelected = selectedValues.includes(option.value)
+  const label = option.label ?? String(option.value)
+  const hint = option.hint ? ` ${option.hint}` : ''
+  const checkbox = isSelected ? styleText('green', S_CHECKBOX_SELECTED) : styleText('dim', S_CHECKBOX_INACTIVE)
+
+  if (option.disabled) {
+    return `${styleText('gray', S_CHECKBOX_INACTIVE)} ${styleText(['strikethrough', 'gray'], label)}`
+  }
+  if (active) {
+    return `${checkbox} ${colors.underline.cyan(label)}${colors.gray(hint)}`
+  }
+  return `${checkbox} ${styleText('gray', label)}${colors.dim.gray(hint)}`
 }
 
 // Lines of at most this many columns, as seen: a longer part has its own line

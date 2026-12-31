@@ -99,17 +99,6 @@ async function itemRows(sources: SiteSources): Promise<PlacedRow[]> {
   )
 }
 
-// A row of what is no work or task yet: it is up next
-function nextRow(
-  row: Pick<SiteWorkRow, 'kind' | 'name' | 'handle' | 'title' | 'isAt' | 'changedAt'> & {
-    kind: 'queued' | 'spec'
-  },
-  since: string
-): PlacedRow {
-  const none = { waitsOn: [], isBlocked: false, agentCount: 0, fileCount: 0 }
-  return { group: 'next', kind: row.kind, since, row: { ...row, ...none, group: 'next' } }
-}
-
 function queuedRows(sources: SiteSources): PlacedRow[] {
   return sources.facts.queued.map((item) => {
     const { handle, title, start, queuedAt, startAskedAt, startedAt } = item
@@ -123,6 +112,17 @@ function queuedRows(sources: SiteSources): PlacedRow[] {
     const name = shortNameOf(handle)
     return nextRow({ kind: 'queued', name, handle, title: sources.html.title(title), isAt, changedAt }, queuedAt)
   })
+}
+
+// A row of what is no work or task yet: it is up next
+function nextRow(
+  row: Pick<SiteWorkRow, 'kind' | 'name' | 'handle' | 'title' | 'isAt' | 'changedAt'> & {
+    kind: 'queued' | 'spec'
+  },
+  since: string
+): PlacedRow {
+  const none = { waitsOn: [], isBlocked: false, agentCount: 0, fileCount: 0 }
+  return { group: 'next', kind: row.kind, since, row: { ...row, ...none, group: 'next' } }
 }
 
 function specRows(sources: SiteSources): PlacedRow[] {
@@ -230,15 +230,6 @@ function saidOfNoWork(sources: SiteSources): SiteFront['said'] {
   }
 }
 
-// A law by its number, when the book has it
-function lawLink(number: number, sources: SiteSources): SiteLink {
-  const name = `LAW-${number}`
-  const law = sources.facts.laws.find((one) => {
-    return one.number === number
-  })
-  return { name, ...(law ? { title: sources.html.title(law.law) } : {}), address: `laws/${name}` }
-}
-
 function lawMatters(sources: SiteSources): SiteLawMatter[] {
   const { text } = sources.html
   return sources.open.filter(isOfKind('law-proposal', 'law-doubted', 'law-broken')).map((event): SiteLawMatter => {
@@ -259,4 +250,13 @@ function lawMatters(sources: SiteSources): SiteLawMatter[] {
       reason: text(event.reason),
     }
   })
+}
+
+// A law by its number, when the book has it
+function lawLink(number: number, sources: SiteSources): SiteLink {
+  const name = `LAW-${number}`
+  const law = sources.facts.laws.find((one) => {
+    return one.number === number
+  })
+  return { name, ...(law ? { title: sources.html.title(law.law) } : {}), address: `laws/${name}` }
 }

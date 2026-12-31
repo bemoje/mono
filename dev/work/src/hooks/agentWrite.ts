@@ -12,12 +12,6 @@ import { stepChangeOf } from '../agents/agentSteps'
 import { stringField } from './hookInput'
 import { writeRefusal } from './writeGuard'
 
-// Loaded only for a write that is refused without it: it takes as long to load
-// as all the rest
-async function loadRunGit(): Promise<RunGit> {
-  return (await import('../git/runGit')).runGit
-}
-
 /**
  * The hook before a sub agent's file tool writes: refuses a write in the main checkout or the worktree of a work, but in
  * the worktree and the directory of its own work, and notes the step of a write it lets through. The lead's calls name
@@ -43,4 +37,10 @@ export async function onAgentWrite(
   // Here, so that an allowed write starts no second process
   saveAgentStep(mainCheckout, agent, stepChangeOf(input, new Date().toISOString(), mainCheckout))
   return ''
+}
+
+// Loaded only for a write that is refused without it: it takes as long to load
+// as all the rest
+async function loadRunGit(): Promise<RunGit> {
+  return (await import('../git/runGit')).runGit
 }

@@ -42,6 +42,79 @@ const MAX_BODY_BYTES = 1024 * 1024
 const TOKEN_BYTES = 32
 const NONCE_BYTES = 16
 
+/** Whose stored reports the site shows, and whether it makes any. */
+export type ReportSource = { readonly checkout: string; readonly isMaking: boolean }
+
+// Of the checkout this code is in, whose devkit has the command
+const OWN_REPORTS: ReportSource = { checkout: REPO_ROOT, isMaking: true }
+
+/**
+ * Starts the server of the site for `mainCheckout`, and gives its address and
+ * how to stop it. It serves the site's own code, which Vite makes ready for the
+ * browser as it is asked for, and answers the API. It listens on the loopback
+ * address only, and lets in only its own page.
+ *
+ * By default the reports are those of the checkout this code is in, and are
+ * made there; Vite keeps what it prepares in that checkout too, unless given an
+ * absolute directory of its own. Given another git than the real one, every
+ * answer is made with it, in the server's own thread. By default pull requests
+ * are asked of GitHub.
+ *
+ * @throws When the port is taken: it takes no other, so the address is the one
+ *   the owner knows. When the cache of Vite is behind a link that leads out of the repo.
+ */
+export async function startSiteServer(
+  mainCheckout: string,
+  how: {
+    readonly port: number
+    readonly run: RunGit
+    readonly reports?: ReportSource
+    readonly viteCache?: string
+    readonly askGh?: AskGh
+  }
+): Promise<{ url: string; stop: () => Promise<void> }> {
+  const token = randomBytes(TOKEN_BYTES).toString('hex')
+  const nonce = randomBytes(NONCE_BYTES).toString('base64')
+  const pullRequests = pullRequestDeskOf(mainCheckout, how.askGh)
+  // A thread can be given no function: it runs the real git
+  const pages = how.run === runGit ? pageDeskOf(mainCheckout, pullRequests) : undefined
+  const server = await createServer({
+    configFile: false,
+    root: SITE_DIRECTORY,
+    cacheDir: how.viteCache ?? resolveWritable(REPO_ROOT, VITE_CACHE),
+    clearScreen: false,
+    logLevel: 'warn',
+    html: { cspNonce: nonce },
+    server: {
+      host: LOOPBACK,
+      port: how.port,
+      strictPort: true,
+      headers: { 'content-security-policy': contentSecurityPolicy(nonce) },
+    },
+    plugins: [
+      vue(),
+      siteApiPlugin(
+        { mainCheckout, pullRequests },
+        { port: how.port, token, run: how.run, reports: how.reports ?? OWN_REPORTS, pages }
+      ),
+    ],
+  })
+  try {
+    await server.listen()
+  } catch (error) {
+    await pages?.close()
+    throw toError(error)
+  }
+  return {
+    url: `http://${LOOPBACK}:${how.port}/`,
+    stop: async () => {
+      // First, so that no request the server waits out waits for the thread
+      await pages?.close()
+      await server.close()
+    },
+  }
+}
+
 // What the page may load and run: only its own files. A style element needs the
 // nonce of the run, which Vite's client puts on the ones it makes. `'self'`
 // takes in Vite's websocket on the same address
@@ -56,51 +129,6 @@ function contentSecurityPolicy(nonce: string): string {
     "frame-ancestors 'none'",
   ].join('; ')
 }
-
-function sendJson(response: ServerResponse, status: number, body: unknown): void {
-  response.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
-  response.end(JSON.stringify(body))
-}
-
-function headerOf(request: IncomingMessage, name: string): string | undefined {
-  const value = request.headers[name]
-  return typeof value === 'string' ? value : undefined
-}
-
-// The body of a request as JSON; nothing for a request with none. Throws on a
-// body that is too large or no JSON
-async function readJsonBody(request: IncomingMessage): Promise<unknown> {
-  const chunks: Buffer[] = []
-  let size = 0
-  for await (const chunk of request) {
-    // The cast holds because a request whose encoding is not set gives its body
-    // as Buffers
-    const bytes = chunk as Buffer
-    size += bytes.length
-    if (size > MAX_BODY_BYTES) {
-      throw new Error('the body of the request is too large')
-    }
-    chunks.push(bytes)
-  }
-  return size === 0 ? undefined : (JSON.parse(Buffer.concat(chunks).toString('utf8')) as unknown)
-}
-
-// Keeps the response open, and writes a line to it each time what the site
-// shows has changed
-function streamChanges(listen: ListenForChanges, request: IncomingMessage, response: ServerResponse): void {
-  response.writeHead(OK, { 'content-type': 'text/event-stream', 'cache-control': 'no-store' })
-  response.write('data: listening\n\n')
-  const stop = listen(() => {
-    response.write('data: changed\n\n')
-  })
-  request.on('close', stop)
-}
-
-/** Whose stored reports the site shows, and whether it makes any. */
-export type ReportSource = { readonly checkout: string; readonly isMaking: boolean }
-
-// Of the checkout this code is in, whose devkit has the command
-const OWN_REPORTS: ReportSource = { checkout: REPO_ROOT, isMaking: true }
 
 // The part of the server that is the work's own: the guard in front of
 // everything, the API, and the token in the page
@@ -170,69 +198,41 @@ function siteApiPlugin(
   }
 }
 
-/**
- * Starts the server of the site for `mainCheckout`, and gives its address and
- * how to stop it. It serves the site's own code, which Vite makes ready for the
- * browser as it is asked for, and answers the API. It listens on the loopback
- * address only, and lets in only its own page.
- *
- * By default the reports are those of the checkout this code is in, and are
- * made there; Vite keeps what it prepares in that checkout too, unless given an
- * absolute directory of its own. Given another git than the real one, every
- * answer is made with it, in the server's own thread. By default pull requests
- * are asked of GitHub.
- *
- * @throws When the port is taken: it takes no other, so the address is the one
- *   the owner knows. When the cache of Vite is behind a link that leads out of the repo.
- */
-export async function startSiteServer(
-  mainCheckout: string,
-  how: {
-    readonly port: number
-    readonly run: RunGit
-    readonly reports?: ReportSource
-    readonly viteCache?: string
-    readonly askGh?: AskGh
-  }
-): Promise<{ url: string; stop: () => Promise<void> }> {
-  const token = randomBytes(TOKEN_BYTES).toString('hex')
-  const nonce = randomBytes(NONCE_BYTES).toString('base64')
-  const pullRequests = pullRequestDeskOf(mainCheckout, how.askGh)
-  // A thread can be given no function: it runs the real git
-  const pages = how.run === runGit ? pageDeskOf(mainCheckout, pullRequests) : undefined
-  const server = await createServer({
-    configFile: false,
-    root: SITE_DIRECTORY,
-    cacheDir: how.viteCache ?? resolveWritable(REPO_ROOT, VITE_CACHE),
-    clearScreen: false,
-    logLevel: 'warn',
-    html: { cspNonce: nonce },
-    server: {
-      host: LOOPBACK,
-      port: how.port,
-      strictPort: true,
-      headers: { 'content-security-policy': contentSecurityPolicy(nonce) },
-    },
-    plugins: [
-      vue(),
-      siteApiPlugin(
-        { mainCheckout, pullRequests },
-        { port: how.port, token, run: how.run, reports: how.reports ?? OWN_REPORTS, pages }
-      ),
-    ],
+// Keeps the response open, and writes a line to it each time what the site
+// shows has changed
+function streamChanges(listen: ListenForChanges, request: IncomingMessage, response: ServerResponse): void {
+  response.writeHead(OK, { 'content-type': 'text/event-stream', 'cache-control': 'no-store' })
+  response.write('data: listening\n\n')
+  const stop = listen(() => {
+    response.write('data: changed\n\n')
   })
-  try {
-    await server.listen()
-  } catch (error) {
-    await pages?.close()
-    throw toError(error)
+  request.on('close', stop)
+}
+
+function sendJson(response: ServerResponse, status: number, body: unknown): void {
+  response.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
+  response.end(JSON.stringify(body))
+}
+
+// The body of a request as JSON; nothing for a request with none. Throws on a
+// body that is too large or no JSON
+async function readJsonBody(request: IncomingMessage): Promise<unknown> {
+  const chunks: Buffer[] = []
+  let size = 0
+  for await (const chunk of request) {
+    // The cast holds because a request whose encoding is not set gives its body
+    // as Buffers
+    const bytes = chunk as Buffer
+    size += bytes.length
+    if (size > MAX_BODY_BYTES) {
+      throw new Error('the body of the request is too large')
+    }
+    chunks.push(bytes)
   }
-  return {
-    url: `http://${LOOPBACK}:${how.port}/`,
-    stop: async () => {
-      // First, so that no request the server waits out waits for the thread
-      await pages?.close()
-      await server.close()
-    },
-  }
+  return size === 0 ? undefined : (JSON.parse(Buffer.concat(chunks).toString('utf8')) as unknown)
+}
+
+function headerOf(request: IncomingMessage, name: string): string | undefined {
+  const value = request.headers[name]
+  return typeof value === 'string' ? value : undefined
 }

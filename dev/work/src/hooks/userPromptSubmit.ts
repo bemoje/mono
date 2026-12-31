@@ -17,6 +17,36 @@ const MAX_ANSWER_ATTEMPTS = 3
 // Another write settled what the message answers while it was read
 class AnswersChangedError extends Error {}
 
+/**
+ * The hook on every message of the owner. It tells the session what the owner did on the site since the session was
+ * last told. A line of the message that begins with a question's number, as Q12, then a colon or a space, settles that
+ * question with the answer; a number nobody asked, or one settled before, is said and not guessed at. It tells the lead
+ * which question was answered, and writes the status file again.
+ */
+export function onUserPromptSubmit(input: unknown, mainCheckout: string, run: RunGit = runGit): string {
+  const prompt = stringField(input, 'prompt')
+  if (prompt === undefined) {
+    return ''
+  }
+  const sessionId = stringField(input, 'session_id')
+  const told = sessionId ? takeOwnerNews(mainCheckout, sessionId) : ''
+  const answerNote = hasAnswerLine(prompt) ? recordAnswersAndRefreshStatus(mainCheckout, prompt, run) : ''
+  const say = [told, answerNote].filter(Boolean).join('\n')
+  return say ? additionalContextOutput('UserPromptSubmit', say) : ''
+}
+
+function recordAnswersAndRefreshStatus(mainCheckout: string, prompt: string, run: RunGit): string {
+  const { say, isWritten } = recordAnswers(mainCheckout, prompt)
+  if (isWritten) {
+    try {
+      refreshStatus(mainCheckout, run)
+    } catch {
+      // Made again by the next command or hook
+    }
+  }
+  return say
+}
+
 // Checked again inside the write lock, as the site does: of two answers at
 // once, one is written and the other read anew, settled before
 function recordAnswers(mainCheckout: string, prompt: string): { say: string; isWritten: boolean } {
@@ -41,34 +71,4 @@ function recordAnswers(mainCheckout: string, prompt: string): { say: string; isW
       }
     }
   }
-}
-
-function recordAnswersAndRefreshStatus(mainCheckout: string, prompt: string, run: RunGit): string {
-  const { say, isWritten } = recordAnswers(mainCheckout, prompt)
-  if (isWritten) {
-    try {
-      refreshStatus(mainCheckout, run)
-    } catch {
-      // Made again by the next command or hook
-    }
-  }
-  return say
-}
-
-/**
- * The hook on every message of the owner. It tells the session what the owner did on the site since the session was
- * last told. A line of the message that begins with a question's number, as Q12, then a colon or a space, settles that
- * question with the answer; a number nobody asked, or one settled before, is said and not guessed at. It tells the lead
- * which question was answered, and writes the status file again.
- */
-export function onUserPromptSubmit(input: unknown, mainCheckout: string, run: RunGit = runGit): string {
-  const prompt = stringField(input, 'prompt')
-  if (prompt === undefined) {
-    return ''
-  }
-  const sessionId = stringField(input, 'session_id')
-  const told = sessionId ? takeOwnerNews(mainCheckout, sessionId) : ''
-  const answerNote = hasAnswerLine(prompt) ? recordAnswersAndRefreshStatus(mainCheckout, prompt, run) : ''
-  const say = [told, answerNote].filter(Boolean).join('\n')
-  return say ? additionalContextOutput('UserPromptSubmit', say) : ''
 }

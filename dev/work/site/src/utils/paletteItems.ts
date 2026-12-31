@@ -32,22 +32,7 @@ export type PaletteItem = {
 // Of these the number alone names them too: a bare number names a work
 const KINDS_NAMED_BY_NUMBER: ReadonlySet<PaletteKind> = new Set(['work', 'question', 'law'])
 
-function paletteItem(
-  made: Partial<PaletteItem> & Pick<PaletteItem, 'id' | 'kind' | 'label' | 'text' | 'go'>
-): PaletteItem {
-  return { lead: '', note: '', isOpen: false, work: '', names: [], ...made }
-}
-
 type Thing = SiteThings['things'][number]
-
-function namesOf({ kind, name }: Thing): string[] {
-  if (kind === 'event') {
-    return []
-  }
-  const small = name.toLowerCase()
-  const number = /\d+$/.exec(small)?.[0]
-  return number && KINDS_NAMED_BY_NUMBER.has(kind) ? [small, number] : [small]
-}
 
 /** The works, tasks, questions, laws and what was said or left open, as the server gives them to rank. */
 export function thingItems(things: SiteThings): PaletteItem[] {
@@ -67,8 +52,19 @@ export function thingItems(things: SiteThings): PaletteItem[] {
   })
 }
 
-function fileNameOf(path: string): string {
-  return path.slice(path.lastIndexOf('/') + 1)
+function paletteItem(
+  made: Partial<PaletteItem> & Pick<PaletteItem, 'id' | 'kind' | 'label' | 'text' | 'go'>
+): PaletteItem {
+  return { lead: '', note: '', isOpen: false, work: '', names: [], ...made }
+}
+
+function namesOf({ kind, name }: Thing): string[] {
+  if (kind === 'event') {
+    return []
+  }
+  const small = name.toLowerCase()
+  const number = /\d+$/.exec(small)?.[0]
+  return number && KINDS_NAMED_BY_NUMBER.has(kind) ? [small, number] : [small]
 }
 
 /**
@@ -109,6 +105,10 @@ function paperLineItem(hit: PaperLine, work: string): PaletteItem {
     work,
     go: { address: `${work}/${encodeURIComponent(hit.path)}` },
   })
+}
+
+function fileNameOf(path: string): string {
+  return path.slice(path.lastIndexOf('/') + 1)
 }
 
 /**

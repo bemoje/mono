@@ -13,12 +13,6 @@ const c = createTestWorkspace('@fix/c', 'libs/c', { peerDependencies: { '@fix/b'
 const d = createTestWorkspace('@fix/d', 'libs/d')
 vi.mock('../../../src/repo/workspaces/getWorkspaces')
 vi.mocked(getWorkspaces).mockReturnValue([a, b, c, d])
-const tick = () => {
-  return new Promise((resolve) => {
-    return setTimeout(resolve, 5)
-  })
-}
-
 /** A task that records when each workspace starts and ends, and gives what `outcome` says. */
 function recorder(
   outcome: (ws: Workspace) => string = () => {
@@ -47,6 +41,12 @@ function recorder(
       return mostAtOnce
     },
   }
+}
+
+function tick() {
+  return new Promise((resolve) => {
+    return setTimeout(resolve, 5)
+  })
 }
 
 describe(runWorkspaceTasks.name, () => {

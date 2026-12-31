@@ -74,12 +74,6 @@ const selectedProposal = computed(() => {
   })
 })
 
-function lawOf(number: number | undefined): SiteLaw | undefined {
-  return lawBook.value?.laws.find((law) => {
-    return law.number === number
-  })
-}
-
 function formOfProposal(event: LawProposal, book: SiteLaws): LawPaneForm {
   const from = questionRowName(event)
   const law = lawOf(event.law)
@@ -103,6 +97,12 @@ function formOfProposal(event: LawProposal, book: SiteLaws): LawPaneForm {
         from,
       }
     : { kind: 'repeal', key, number: law.number, label: `LAW-${law.number}`, start: event.text, from }
+}
+
+function lawOf(number: number | undefined): SiteLaw | undefined {
+  return lawBook.value?.laws.find((law) => {
+    return law.number === number
+  })
 }
 
 function formOpenedAs(name: FormName | ''): LawPaneForm | undefined {

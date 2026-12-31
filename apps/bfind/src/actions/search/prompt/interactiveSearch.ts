@@ -170,11 +170,6 @@ function awaitsContent({ content }: Found): boolean {
   return !!content && !content.done && content.searched === 0
 }
 
-// Those of the content when it is searched, as far as the files are read
-function matchesOf(found: Found): string[] {
-  return found.content?.matches ?? found.paths ?? []
-}
-
 // What is selected stays at the top, in green. The other matches follow, with
 // the text of the path globs in red
 function pathOptions(
@@ -196,6 +191,11 @@ function pathOptions(
       return { value: fspath, label: colorMatchingParts(fspath, found.pathLiterals) }
     }),
   ]
+}
+
+// Those of the content when it is searched, as far as the files are read
+function matchesOf(found: Found): string[] {
+  return found.content?.matches ?? found.paths ?? []
 }
 
 function matchCounts(found: Found, maxShown: number): string {

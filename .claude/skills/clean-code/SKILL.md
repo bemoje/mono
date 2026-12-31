@@ -228,7 +228,7 @@ A branch that cannot run, a variable that is not read, an import that is not use
 
 ### G10: Declared where it is used, a helper below its caller
 
-A variable not at the top of the function, lines before its first use. A helper of a file below the function that first calls it, so the file reads from the top down: the export first, then its steps in the order they are called.
+A variable not at the top of the function, lines before its first use. A helper of a file below the function that first calls it, so the file reads from the top down: the export first, then its steps in the order they are called. ESLint fails on a helper above its caller, and moves it (`bemoje/helper-below-caller`).
 
 ### G11: Consistent
 

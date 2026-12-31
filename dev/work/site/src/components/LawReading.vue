@@ -87,6 +87,10 @@ function raisedByWords(event: {
   return `Raised by ${whoWords(event.by)}${work ? ` of ${work}` : ''}.`
 }
 
+function openChangeForm(): boolean {
+  return openFormOfStandingLaw('change')
+}
+
 // Puts the form of a standing law in the pane, a change or a repeal of it: this
 // alone sends nothing.
 function openFormOfStandingLaw(kind: 'change' | 'repeal'): boolean {
@@ -95,10 +99,6 @@ function openFormOfStandingLaw(kind: 'change' | 'repeal'): boolean {
   }
   openLawForm(kind, selectedLaw.value.number)
   return true
-}
-
-function openChangeForm(): boolean {
-  return openFormOfStandingLaw('change')
 }
 
 function openRepealForm(): boolean {

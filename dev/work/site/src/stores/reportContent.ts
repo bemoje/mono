@@ -32,13 +32,13 @@ export const asked = reactive<Record<string, Asked>>({})
 /** How each report's table is filtered and sorted, by name. */
 export const views = reactive<Record<string, TableView>>({})
 
-function viewOf(name: string): TableView {
-  return (views[name] ??= { words: '' })
-}
-
 /** Narrows a report's table to the rows with these words. */
 export function setTableWords(name: string, words: string): void {
   viewOf(name).words = words
+}
+
+function viewOf(name: string): TableView {
+  return (views[name] ??= { words: '' })
 }
 
 /** Sorts a report's table by a column: a second time, the other way round. */

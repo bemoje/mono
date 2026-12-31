@@ -103,6 +103,13 @@ function chooseOffer(id: OfferId): boolean {
   return isOffered
 }
 
+async function sendChoice(): Promise<void> {
+  const { kind, path, body } = writeOf(chosen.value?.id)
+  if (await sendWrite({ name: props.id, label: LABEL_OF_KIND[props.kind], kind }, { path, body })) {
+    chosenId.value = undefined
+  }
+}
+
 function writeOf(offer: OfferId | undefined) {
   if (offer === 'work') {
     return { kind: 'start', path: '/api/start', body: { item: props.id } } as const
@@ -111,13 +118,6 @@ function writeOf(offer: OfferId | undefined) {
   const answer = offer === 'holds' ? { answer: 'it still holds' } : {}
   const body = { type: 'settled', event: props.id, how, ...answer }
   return { kind: 'settle', path: '/api/events', body } as const
-}
-
-async function sendChoice(): Promise<void> {
-  const { kind, path, body } = writeOf(chosen.value?.id)
-  if (await sendWrite({ name: props.id, label: LABEL_OF_KIND[props.kind], kind }, { path, body })) {
-    chosenId.value = undefined
-  }
 }
 
 function hasKeys(): boolean {

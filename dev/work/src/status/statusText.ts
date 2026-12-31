@@ -258,13 +258,6 @@ function queuedLine(item: QueuedItem): string {
   return `- ${handle}: ${title} (started ${dayOf(startedAt)}). Next: yarn work start ${handle} --as <the work it became>, or yarn work drop ${handle}`
 }
 
-// Until what a work or a task waits, in place of what it owes next
-function holdText(hold: Hold, now: number): string {
-  const due = hold.starts === 'itself' ? 'due, and starts itself' : "due, on the owner's word"
-  const notes = [...(isHoldDue(hold, now) ? [due] : []), ...(hold.startAskedAt ? [START_ASKED] : [])]
-  return `On hold until ${hold.until}${notes.length > 0 ? ` (${notes.join('; ')})` : ''}`
-}
-
 // One open work in one line, with what it owes next
 function workLine(
   status: WorkStatus,
@@ -284,6 +277,13 @@ function workLine(
   const said = facts.length > 0 ? ` (${facts.join('; ')})` : ''
   const next = status.hold ? holdText(status.hold, now) : `Next: ${owedNext(status.stage, work.handle)}`
   return `- ${work.handle}: ${work.title}${said}. ${next}`
+}
+
+// Until what a work or a task waits, in place of what it owes next
+function holdText(hold: Hold, now: number): string {
+  const due = hold.starts === 'itself' ? 'due, and starts itself' : "due, on the owner's word"
+  const notes = [...(isHoldDue(hold, now) ? [due] : []), ...(hold.startAskedAt ? [START_ASKED] : [])]
+  return `On hold until ${hold.until}${notes.length > 0 ? ` (${notes.join('; ')})` : ''}`
 }
 
 function blockedFacts(blockedOn: readonly string[]): string[] {
