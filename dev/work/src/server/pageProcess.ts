@@ -2,24 +2,28 @@ import type { PageAsk } from './pageDesk'
 import type { PageSaid } from './pageDesk'
 import { answerApiRequest } from './apiRoutes'
 import { pageMemory } from './pageMemory'
-import { parentPort } from 'node:worker_threads'
 import { readGit } from '../git/readGit'
 import { runGit } from '../git/runGit'
-import { workerData } from 'node:worker_threads'
 
-// The thread of the pages: it answers as the server does, with a memory that
+// The process of the pages: it answers as the server does, with a memory that
 // lasts as long as it does
 
-// The cast holds because only the desk of the pages starts this, with this
-const { mainCheckout } = workerData as { readonly mainCheckout: string }
+// Only the start of the process of the pages runs this, with the main checkout
+const [mainCheckout = ''] = process.argv.slice(2)
 const say = (said: PageSaid) => {
-  parentPort?.postMessage(said)
+  // Once the server is gone, nobody waits for it
+  process.send?.(said, undefined, undefined, () => {})
 }
 const memory = pageMemory(() => {
   say({ kind: 'changed' })
 })
 
-parentPort?.on('message', async ({ id, path, query, pullRequests }: PageAsk) => {
+process.once('disconnect', () => {
+  process.exit()
+})
+process.on('message', async (asked) => {
+  // The cast holds because only the desk of the pages asks
+  const { id, path, query, pullRequests } = asked as PageAsk
   const wanted = new Set<string>()
   const request = {
     method: 'GET',

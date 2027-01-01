@@ -200,6 +200,9 @@ const NO_DEFAULT_EXPORT =
 const REPO_BOUNDARY =
   'src/repo/ of devkit knows the repo and nothing of the command line: it imports no file of devkit outside src/repo/, and not @bemoje/cli.'
 
+const ONE_THREAD =
+  'The work app has no thread of its own: on Windows a process started while another thread starts a git holds the pipe of that git, and the wait for the git lasts as long as that process. Start a process, as startPageProcess does.'
+
 const REPO_CONFIG_IMPORT = {
   regex: String.raw`(^|/)repo\.config(\.ts)?$`,
   message: `Only devkit and the configs of the root import ${repo.root.repoConfig}.`,
@@ -581,6 +584,20 @@ export default defineConfig([
     files: [DEVKIT_SOURCE_FILES, WORK_SOURCE_FILES],
     rules: {
       'bemoje/no-unchecked-fs-writes': ['error', { write: ['resolveWritable'], remove: ['resolveRemovable'] }],
+    },
+  },
+
+  {
+    // All that a process of the work app starts is started by its one thread. A
+    // later block replaces the options of a rule, so the pattern that keeps
+    // the repo's config out is here again.
+    name: 'mono/work-one-thread',
+    files: [WORK_SOURCE_FILES],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        { patterns: [REPO_CONFIG_IMPORT, { regex: '^(node:)?worker_threads$', message: ONE_THREAD }] },
+      ],
     },
   },
 
