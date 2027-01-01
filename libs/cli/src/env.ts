@@ -19,6 +19,10 @@ type PluginsBefore = Plugins & { env?: never }
  * The plugin of the root of a CLI whose options each have an environment variable, which is their value when they are
  * not typed. It is named by the prefix, the names of the commands to the one that declared the option, and the long
  * name of the option. An option that has an action or is hidden from the config, there or on the command, has none.
+ *
+ * Two options with one variable are an error, thrown when the commands are first read or help is first rendered. It is
+ * looked for when every command has added what it adds by then, whatever the order they and the plugins were declared
+ * in: also an option that a subcommand adds only then counts.
  */
 export function env({
   prefix,
@@ -46,11 +50,8 @@ export function env({
           return text === undefined ? undefined : valueOfText(option, text)
         },
       })
-      .beforeRead(() => {
-        // added now, to run after those of other plugins, which add commands
-        cli.beforeRead(() => {
-          assertOneOptionEach(cli, variableOf)
-        })
+      .whenComplete(() => {
+        assertOneOptionEach(cli, variableOf)
       })
       .extendHelp((help) => {
         endWithTheRule(help, variableOf)

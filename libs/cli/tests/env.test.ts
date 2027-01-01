@@ -167,6 +167,16 @@ describe(env.name, () => {
       }).toThrow(message)
     })
 
+    it('should be one also when a subcommand adds the option in its own beforeRead', () => {
+      const cli = app().addOption('--search-depth <n>')
+      cli.commands.search.beforeRead(() => {
+        cli.commands.search.addOption('--depth <n>')
+      })
+      expect(() => {
+        return cli.parseArgv([])
+      }).toThrow('The variable ZZ_CLI_ENV_SEARCH_DEPTH is of two options')
+    })
+
     it('should be one also when another plugin adds the command later', () => {
       const cli = new Command('app').use(env({ prefix: PREFIX })).addOption('--search-ext <e>')
       cli.beforeRead(() => {

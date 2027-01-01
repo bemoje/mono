@@ -13,15 +13,14 @@ import { isAbsoluteGlob } from '../../util/isAbsoluteGlob'
 import { optionValuesOf } from '@bemoje/cli/optionValuesOf'
 import { readOptions } from '@bemoje/cli/readOptions'
 import { relativeRootdirProblems } from '../../util/relativeRootdirProblems'
+import { splitNegation } from '../../util/splitNegation'
 import upath from 'upath'
 import { writeOptionWords } from '@bemoje/cli/writeOptionWords'
 
-// that of --rootdirs, by the prefix that bfind gives the environment
-const ROOTDIRS_VARIABLE = 'BFIND_INDEX_ROOTDIRS'
-
 /**
  * What the command line of a build says the index is built with. A relative root directory is made absolute: the
- * search that builds the index anew runs in another directory. Throws for a relative one of the environment.
+ * search that builds the index anew runs in another directory. Throws for a relative one of a value source, and for
+ * a regex of one that is none.
  */
 export function indexRecipeOf({ cmd, argv }: Pick<RunContext, 'cmd' | 'argv'>): IndexRecipe {
   const options = indexOptionsOf(cmd)
@@ -30,10 +29,7 @@ export function indexRecipeOf({ cmd, argv }: Pick<RunContext, 'cmd' | 'argv'>): 
       return options.includes(option)
     })
     .map(withAbsoluteRootdirs)
-  // one that is typed takes the place of the variable, which is not read then
-  if (!given.some(isRootdirs)) {
-    assertAbsoluteRootdirsOfEnvironment(cmd, options)
-  }
+  assertSourceValuesOfBuild(cmd, options, given)
   // the cast holds: the options are those the type is made of
   const settings = optionValuesOf(given, { defaultsOf: { cmd, options } }) as IndexSettings
   return {
@@ -57,24 +53,47 @@ function isRootdirs({ option }: GivenOption): boolean {
   return option.name === 'rootdirs'
 }
 
+// Asked here and not of the options: a search reads what they have by default,
+// and goes on with the index there is when a build would not
+function assertSourceValuesOfBuild(
+  cmd: ICommand,
+  options: readonly Option[],
+  given: readonly GivenOption[]
+): void {
+  const errors = options.flatMap((option) => {
+    const assertSourceValue = assertionOfBuild(option)
+    // what is typed takes the place of the sources, which are not read then
+    const isRead =
+      option.addsToDefault ||
+      !given.some((entry) => {
+        return entry.option === option
+      })
+    return assertSourceValue && isRead ? (defaultOf({ ...option, assertSourceValue }, cmd).problem ?? []) : []
+  })
+  if (errors.length) {
+    throw new CommandLineError(errors)
+  }
+}
+
+function assertionOfBuild({ name }: Option): Option['assertSourceValue'] {
+  if (name === 'rootdirs') {
+    return assertAbsoluteRootdirs
+  }
+  return name.endsWith('Regex') ? assertIgnoreRegexes : undefined
+}
+
 // as one of the config, a relative one would be another directory for each
 // search that builds the index
-function assertAbsoluteRootdirsOfEnvironment(cmd: ICommand, options: readonly Option[]): void {
-  // there is one: an index is of the root directories
-  const rootdirs = options.find(({ name }) => {
-    return name === 'rootdirs'
-  })!
-  const { value, sources } = defaultOf(rootdirs, cmd)
-  const isOfEnvironment = sources.some(({ name }) => {
-    return name === 'environment'
-  })
-  const problems = isOfEnvironment ? relativeRootdirProblems(value as string[]) : []
+function assertAbsoluteRootdirs(value: unknown): void {
+  const problems = relativeRootdirProblems(value as string[])
   if (problems.length) {
-    throw new CommandLineError(
-      problems.map((problem) => {
-        return `${ROOTDIRS_VARIABLE}: ${problem}`
-      })
-    )
+    throw new Error(problems.join(' '))
+  }
+}
+
+function assertIgnoreRegexes(value: unknown): void {
+  for (const written of value as string[]) {
+    new RegExp(splitNegation(written).pattern)
   }
 }
 

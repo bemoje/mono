@@ -5,6 +5,7 @@ import { Command } from '@bemoje/cli/Command'
 import { completion } from '@bemoje/cli/completion'
 import { config } from '@bemoje/cli-config/config'
 import { env } from '@bemoje/cli/env'
+import { readLaunchCommand } from './actions/open/readLaunchCommand'
 import pkg from '../package.json' with { type: 'json' }
 import { upgradeConfig } from './upgradeConfig'
 
@@ -45,6 +46,9 @@ export const cli = new Command('open-repo')
         description:
           'The command that opens a repo, which gets the directory as its last argument. It may have arguments (code -n), and quotes around a path with spaces.',
         defaultValue: 'code',
+        assertSourceValue: (value) => {
+          readLaunchCommand(value as string)
+        },
       })
       .setAction(async (name, opts, ctx) => {
         const { openRepo } = await import('./actions/open/openRepo')

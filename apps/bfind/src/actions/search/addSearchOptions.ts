@@ -1,4 +1,6 @@
 import type { Command } from '@bemoje/cli/Command'
+import { assertRegexes } from './content/contentTerms'
+import { assertSearchNumbers } from './assertSearchNumbers'
 import { dottedExtension } from '../../util/dottedExtension'
 import { isWindows } from '@bemoje/os/isWindows'
 
@@ -40,6 +42,9 @@ export function addSearchOptions<T extends Command<any, any, any, any>>(cmd: T):
     .addOption('-t, --text [regexes...]', {
       group: 'Content',
       description: 'Content regexes. !regex excludes.',
+      assertSourceValue: (value) => {
+        assertRegexes(value as string[])
+      },
     })
     .addOption('-n, --line-numbers', {
       group: 'Content',
@@ -50,6 +55,9 @@ export function addSearchOptions<T extends Command<any, any, any, any>>(cmd: T):
       description: 'Do not search the content of a larger file.',
       type: 'number',
       defaultValue: 1,
+      assertSourceValue: (value) => {
+        assertSearchNumbers({ contentSearchMaxSizeMb: value as number })
+      },
     })
 
     // output
@@ -67,6 +75,9 @@ export function addSearchOptions<T extends Command<any, any, any, any>>(cmd: T):
       description: 'Limit the results that the prompt shows. Zero: all.',
       type: 'number',
       defaultValue: 0,
+      assertSourceValue: (value) => {
+        assertSearchNumbers({ maxPromptResults: value as number })
+      },
     })
     .addOption('--open [launch]', {
       group: 'Output',
