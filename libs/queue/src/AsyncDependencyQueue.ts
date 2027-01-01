@@ -415,14 +415,10 @@ export class AsyncDependencyQueue<TaskNames extends string> {
     node.report = { state: 'running', startedAtMs, rerunCount: node.report.rerunCount }
     const control: RunControl = { stopSignal: stopController.signal, killSignal: killController.signal }
     void this.runNode(node, control).then((report) => {
-      for (const timer of node.timers) {
-        clearTimeout(timer)
-      }
-      node.timers = []
       if (node.report.state !== 'running') {
         return
       } // ended already: it did not stop, and the run went on without it
-      this.runningCount--
+      this.release(node)
       const durationMs = Date.now() - startedAtMs
       if (node.shouldRerunWhenEnded) {
         node.shouldRerunWhenEnded = false
@@ -442,6 +438,16 @@ export class AsyncDependencyQueue<TaskNames extends string> {
       }
       this.pump()
     })
+  }
+
+  // A running node's place is free again, and none of its timers is left to
+  // fire, or to keep the process alive.
+  private release(node: Node<TaskNames>): void {
+    for (const timer of node.timers) {
+      clearTimeout(timer)
+    }
+    node.timers = []
+    this.runningCount--
   }
 
   // Never rejects: what a node throws is in its report.
@@ -490,16 +496,10 @@ export class AsyncDependencyQueue<TaskNames extends string> {
   }
 
   private killNode(node: Node<TaskNames>): void {
-    if (node.report.state !== 'running') {
-      return
-    }
     node.killController?.abort()
     node.timers.push(
       setTimeout(() => {
-        if (node.report.state !== 'running') {
-          return
-        }
-        this.runningCount--
+        this.release(node)
         this.setEnded(node, { state: 'stopped', reason: 'it was ended and did not stop' })
         this.end(`${this.displayNameOf(node.name)} does not stop`)
       }, this.options.killGracePeriodMs ?? 5000)
