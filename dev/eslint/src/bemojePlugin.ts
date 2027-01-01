@@ -1,6 +1,7 @@
 import type { ESLint } from 'eslint'
 import type { Rule } from 'eslint'
 import pkg from '../package.json' with { type: 'json' }
+import { booleanOptionOffByDefault } from './booleanOptionOffByDefault'
 import { describeByName } from './describeByName'
 import { exampleLink } from './exampleLink'
 import { helperBelowCaller } from './helperBelowCaller'
@@ -26,6 +27,7 @@ import { uniqueExportNames } from './uniqueExportNames'
 
 // The rules, as written with typescript-eslint.
 const rules = {
+  'boolean-option-off-by-default': booleanOptionOffByDefault,
   'describe-by-name': describeByName,
   'example-link': exampleLink,
   'helper-below-caller': helperBelowCaller,

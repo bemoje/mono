@@ -45,13 +45,12 @@ export function reportDeskOf(
   checkout: string,
   how: {
     readonly run: RunGit
-    readonly isMaking?: boolean
+    readonly isReadOnly?: boolean
     readonly runDevkit?: RunDevkit
     readonly findState?: () => RepoState
   }
 ): ReportDesk {
-  const isMaking = how.isMaking ?? true
-  const runDevkit = isMaking ? (how.runDevkit ?? devkitIn(checkout)) : refuseToMake
+  const runDevkit = how.isReadOnly ? refuseToMake : (how.runDevkit ?? devkitIn(checkout))
   const looker = reportLooker(
     how.findState ??
       (() => {
@@ -92,7 +91,7 @@ export function reportDeskOf(
   }
 
   function queue(job: Parameters<typeof maker.make>[0]): void {
-    if (isMaking) {
+    if (!how.isReadOnly) {
       maker.make(job)
     }
   }

@@ -430,6 +430,7 @@ export default defineConfig([
     files: [...TS_FILES, ...VUE_FILES],
     ignores: PLAYGROUND_FILES,
     rules: {
+      'bemoje/boolean-option-off-by-default': 'error',
       'bemoje/helper-below-caller': 'error',
       'bemoje/no-data-interface': 'error',
       'bemoje/readonly-table': 'error',

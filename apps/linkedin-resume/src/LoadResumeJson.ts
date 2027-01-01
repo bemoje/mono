@@ -9,12 +9,12 @@ import { userConfigFile } from './userConfigFile'
 /**
  * Loads the resume JSON file and applies any user-defined ignore rules to filter out specific sections or entries.
  */
-export async function loadResumeJson(options?: { applyIgnoreRules?: boolean }): Promise<Resume> {
+export async function loadResumeJson(options?: { skipsIgnoreRules?: boolean }): Promise<Resume> {
   const resume = (await fs.readJson(upath.join(DIST_PATH, 'resume.json'))) as Resume
 
   const userConfig = userConfigFile.load()
 
-  if (userConfig.ignore && options?.applyIgnoreRules !== false) {
+  if (userConfig.ignore && !options?.skipsIgnoreRules) {
     const ignore = userConfig.ignore
     const keys = ['work', 'education', 'projects', 'skills', 'languages', 'recommendations'] as const
 

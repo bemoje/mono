@@ -10,6 +10,7 @@ type SpawnOptions = {
   args: string[]
   envPairs: string[]
   stdio: readonly unknown[]
+  // eslint-disable-next-line bemoje/boolean-option-off-by-default -- node's own word, always given
   windowsVerbatimArguments: boolean
 }
 type Spawn = (this: ChildProcess, options: SpawnOptions) => number

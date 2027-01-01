@@ -1,10 +1,9 @@
 import { AST_NODE_TYPES } from '@typescript-eslint/utils'
 import type { TSESTree } from '@typescript-eslint/utils'
 import { createRule } from './createRule'
+import { isBooleanType } from './internal/isBooleanType'
 
 type Signature = TSESTree.FunctionDeclaration | TSESTree.FunctionExpression | TSESTree.ArrowFunctionExpression
-
-const TYPES_OF_NOTHING = new Set<AST_NODE_TYPES>([AST_NODE_TYPES.TSNullKeyword, AST_NODE_TYPES.TSUndefinedKeyword])
 
 /**
  * Refuse a boolean parameter beside others, which a call gives as a bare `true` or `false`: one typed `boolean`, or with
@@ -64,15 +63,4 @@ function isTypedBoolean(pattern: TSESTree.Parameter | TSESTree.BindingName): boo
 
 function isTrueOrFalse(node: TSESTree.Expression): boolean {
   return node.type === AST_NODE_TYPES.Literal && typeof node.value === 'boolean'
-}
-
-// Also a boolean or nothing
-function isBooleanType(type: TSESTree.TypeNode | undefined): boolean {
-  if (type?.type !== AST_NODE_TYPES.TSUnionType) {
-    return type?.type === AST_NODE_TYPES.TSBooleanKeyword
-  }
-  const given = type.types.filter((member) => {
-    return !TYPES_OF_NOTHING.has(member.type)
-  })
-  return given.length > 0 && given.every(isBooleanType)
 }

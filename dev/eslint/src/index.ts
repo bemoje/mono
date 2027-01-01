@@ -1,4 +1,5 @@
 export { bemojePlugin } from './bemojePlugin'
+export { booleanOptionOffByDefault } from './booleanOptionOffByDefault'
 export { createRule } from './createRule'
 export { describeByName } from './describeByName'
 export { exampleLink } from './exampleLink'
