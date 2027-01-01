@@ -1,3 +1,4 @@
+import type { AnyCommand } from './internal/commands/AnyCommand'
 import type { Command } from './Command'
 import type { CompletionPlugin } from './types/CompletionPlugin'
 import type { CompletionShell } from './types/CompletionShell'
@@ -9,9 +10,6 @@ import { findCompletionCandidates } from './internal/completion/findCompletionCa
 
 // the name that the plugin takes is free
 type PluginsBefore = Plugins & { completion?: never }
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type AnyCommand = Command<any, any, any, any>
 
 /**
  * The plugin of the root of a CLI whose commands, flags and choices Tab completes in PowerShell and bash, from the

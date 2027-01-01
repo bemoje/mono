@@ -7,6 +7,7 @@ import type { Option } from './types/Option'
 import type { Options } from './types/Options'
 import type { Plugins } from './types/Plugins'
 import type { SubCommands } from './types/SubCommands'
+import { commandsWithin } from './internal/commands/commandsWithin'
 import { findConfigurableCommand } from './findConfigurableCommand'
 import { getOwnProperty } from '@bemoje/object/getOwnProperty'
 import { namesFromRoot } from './internal/commands/namesFromRoot'
@@ -62,7 +63,7 @@ export function env({
 
 function assertOneOptionEach(cli: ICommand, variableOf: EnvPlugin['variableOf']): void {
   const taken = new Map<string, string>()
-  const check = (cmd: ICommand): void => {
+  for (const cmd of commandsWithin(cli)) {
     for (const option of cmd.options) {
       const variable = variableOf(option, cmd)
       if (variable === undefined) {
@@ -75,9 +76,7 @@ function assertOneOptionEach(cli: ICommand, variableOf: EnvPlugin['variableOf'])
       }
       taken.set(variable, named)
     }
-    Object.values(cmd.commands).forEach(check)
   }
-  check(cli)
 }
 
 // one line for all, as each option with its variable would make the help long

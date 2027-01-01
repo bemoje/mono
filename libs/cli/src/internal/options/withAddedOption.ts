@@ -1,4 +1,5 @@
 import type { Option } from '../../types/Option'
+import { haveOneShortFlag } from './haveOneShortFlag'
 import { withoutShort } from './withoutShort'
 
 /**
@@ -7,15 +8,12 @@ import { withoutShort } from './withoutShort'
  * as two options of the user with one name or one letter are refused when the second is added.
  */
 export function withAddedOption(options: readonly Option[], added: Option): Option[] {
-  const hasShortOfAdded = (option: Option) => {
-    return option.short !== undefined && option.short === added.short
-  }
   const others = options
     .filter((option) => {
       return option.long !== added.long
     })
     .map((option) => {
-      return hasShortOfAdded(option) ? withoutShort(option) : option
+      return haveOneShortFlag(option, added) ? withoutShort(option) : option
     })
   return [...others, added]
 }

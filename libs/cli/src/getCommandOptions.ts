@@ -1,9 +1,9 @@
 import type { ICommand } from './types/ICommand'
 import type { Option } from './types/Option'
 import { applyOverrides } from './internal/options/applyOverrides'
-import { getCommandAndAncestors } from './getCommandAndAncestors'
+import { commandsFromRoot } from './internal/commands/commandsFromRoot'
 import { withAddedOption } from './internal/options/withAddedOption'
-import { withoutShort } from './internal/options/withoutShort'
+import { withBuiltinOption } from './internal/options/withBuiltinOption'
 
 /**
  * Returns the options that apply to a command: its own and those it inherits, the options of the root
@@ -13,32 +13,13 @@ import { withoutShort } from './internal/options/withoutShort'
  * those above it leave it.
  */
 export function getCommandOptions(cmd: ICommand): Option[] {
-  const added = getCommandAndAncestors(cmd)
-    .reverse()
-    .flatMap((command) => {
-      return command.options
-    })
+  const added = commandsFromRoot(cmd).flatMap(({ options }) => {
+    return options
+  })
   const applying = added.reduce<Option[]>((options, option) => {
-    return option.builtin ? withBuiltin(options, option) : withAddedOption(options, option)
+    return option.builtin ? withBuiltinOption(options, option) : withAddedOption(options, option)
   }, [])
   return applying.map((option) => {
     return applyOverrides(option, cmd)
   })
-}
-
-// a built-in option gives way to what is there
-function withBuiltin(options: Option[], builtin: Option): Option[] {
-  const isReplaced = options.some((option) => {
-    return option.long === builtin.long && !option.builtin
-  })
-  if (isReplaced) {
-    return options
-  }
-  const others = options.filter((option) => {
-    return option.long !== builtin.long
-  })
-  const isShortTaken = others.some((option) => {
-    return builtin.short !== undefined && option.short === builtin.short
-  })
-  return [...others, isShortTaken ? withoutShort(builtin) : builtin]
 }

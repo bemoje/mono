@@ -1,13 +1,16 @@
 import type { ActionHandler } from './types/ActionHandler'
 import type { AllowedArgumentUsage } from './types/AllowedArgumentUsage'
 import type { AllowedSubcommandName } from './types/AllowedSubcommandName'
+import type { AnyCommand } from './internal/commands/AnyCommand'
 import type { Argument } from './types/Argument'
 import type { ArgumentOptions } from './types/ArgumentOptions'
 import type { ArgumentUsage } from './types/ArgumentUsage'
 import type { Arguments } from './types/Arguments'
 import type { BooleanOptionOptions } from './types/BooleanOptionOptions'
 import type { CamelCase } from 'type-fest'
+import type { CommandLine } from './internal/words/CommandLine'
 import { CommandLineError } from './CommandLineError'
+import { CommandPreparation } from './internal/commands/CommandPreparation'
 import type { ConsoleLike } from './types/ConsoleLike'
 import type { Example } from './types/Example'
 import type { GivenOption } from './types/GivenOption'
@@ -30,8 +33,8 @@ import type { OptionalArgumentOptionsWithDefaultValue } from './types/OptionalAr
 import type { OptionalOptionOptions } from './types/OptionalOptionOptions'
 import type { OptionalVariadicArgumentOptions } from './types/OptionalVariadicArgumentOptions'
 import type { OptionalVariadicOptionOptions } from './types/OptionalVariadicOptionOptions'
-import type { OverridableName } from './internal/options/OverridableName'
 import type { Options } from './types/Options'
+import type { OverridableName } from './internal/options/OverridableName'
 import type { ParseArgvResult } from './types/ParseArgvResult'
 import type { Plugins } from './types/Plugins'
 import type { RequiredArgumentOptions } from './types/RequiredArgumentOptions'
@@ -45,35 +48,40 @@ import type { Simplify } from 'type-fest'
 import type { SubCommands } from './types/SubCommands'
 import type { SubcommandNameOf } from './types/SubcommandNameOf'
 import type { ValueSource } from './types/ValueSource'
+import { assertArgumentCanFollow } from './internal/commands/assertArgumentCanFollow'
+import { assertArgumentsAreFree } from './internal/options/assertArgumentsAreFree'
+import { assertCanAddSubcommand } from './internal/commands/assertCanAddSubcommand'
+import { assertCanAdopt } from './internal/commands/assertCanAdopt'
+import { assertOptionNamesAreFree } from './internal/options/assertOptionNamesAreFree'
+import { assertOverridesNameOptions } from './internal/options/assertOverridesNameOptions'
 import colors from 'ansi-colors'
+import { commandsFromRoot } from './internal/commands/commandsFromRoot'
+import { commandsWithin } from './internal/commands/commandsWithin'
 import { createArgument } from './internal/commands/createArgument'
 import { createOption } from './internal/options/createOption'
 import { filter } from '@bemoje/iter/filter'
 import { findCommand } from './findCommand'
 import { findCommandLineErrors } from './internal/words/findCommandLineErrors'
 import { findDefaultCommand } from './internal/commands/findDefaultCommand'
+import { findNamedSubcommand } from './internal/words/findNamedSubcommand'
 import { findOption } from './findOption'
 import { findOptionAction } from './internal/words/findOptionAction'
-import { findSubcommandIndex } from './internal/words/findSubcommandIndex'
-import { getCommandAncestors } from './getCommandAncestors'
 import { getCommandAndAncestors } from './getCommandAndAncestors'
 import { getCommandAndSiblings } from './getCommandAndSiblings'
 import { getCommandOptions } from './getCommandOptions'
-import { getCommandSiblings } from './getCommandSiblings'
 import { isArgumentRoute } from './internal/options/isArgumentRoute'
 import { markEndOfOptions } from './internal/words/markEndOfOptions'
 import { namesFromRoot } from './internal/commands/namesFromRoot'
 import { pickBy } from 'es-toolkit/object/pickBy'
+import { pluginNamesWithin } from './internal/commands/pluginNamesWithin'
 import { readCommandLine } from './internal/words/readCommandLine'
+import { readSubcommandSpec } from './internal/commands/readSubcommandSpec'
 import { runMiddleware } from './internal/commands/runMiddleware'
 import { setName } from '@bemoje/fn/setName'
 import { uniq } from 'es-toolkit/array/uniq'
 import { valuesOf } from '@bemoje/iter/valuesOf'
 import { withAddedOption } from './internal/options/withAddedOption'
-import { withoutShort } from './internal/options/withoutShort'
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type AnyCommand = Command<any, any, any, any>
+import { withBuiltinOption } from './internal/options/withBuiltinOption'
 
 const CHANGEABLE: ReadonlySet<string> = new Set<keyof OptionChanges>([
   'description',
@@ -116,10 +124,12 @@ export class Command<
   /** main action handler executed when command is invoked */
   action?: ActionHandler<A, O, Subs, P>
   #logger?: ConsoleLike
-  #preparations: (() => void)[] = []
-  #isPrepared?: boolean
-  #completions: (() => void)[] = []
-  #isPreparing?: boolean
+  readonly #preparation: CommandPreparation = new CommandPreparation(() => {
+    // only a command is added as a subcommand
+    return (valuesOf(this.commands) as unknown as AnyCommand[]).map((sub) => {
+      return sub.#preparation
+    })
+  })
   #expansions: ((given: readonly GivenOption[], taking: ICommand) => GivenOption[])[] = []
   /** the middleware added to this command; a subcommand runs those of its ancestors around its own */
   protected middleware: Middleware<O, P>[]
@@ -197,7 +207,9 @@ export class Command<
 
   /** the help extensions that apply to this command: those of its ancestors, the root's first, then its own */
   protected helpExtensionsFor(): ((help: Help) => void)[] {
-    return (this.parent ? this.parent.helpExtensionsFor() : []).concat(this.helpExtensions)
+    return commandsFromRoot<AnyCommand>(this).flatMap((command) => {
+      return command.helpExtensions
+    })
   }
 
   /** sets command aliases, flattening nested arrays */
@@ -207,32 +219,13 @@ export class Command<
     return this
   }
 
-  /** this command as it is read, where its own type would be taken for a type parameter */
-  protected asICommand(): ICommand {
-    return this
-  }
-
   /** adds aliases to existing ones. One that is the name or an alias of a sibling command is an error. */
   addAliases(...aliases: (string | string[])[]): this {
-    const siblings = getCommandSiblings(this.asICommand())
     for (const alias of uniq(aliases.flat())) {
-      if (isCalled(this, alias)) {
-        continue
+      if (this.name !== alias && !this.aliases.includes(alias)) {
+        assertAliasIsFree(this, alias)
+        this.aliases.push(alias)
       }
-      const owner = siblings.find((sibling) => {
-        return isCalled(sibling, alias)
-      })
-      if (owner) {
-        const aliasesOfAll = getCommandAndSiblings(this.asICommand())
-          .map((command) => {
-            return `${command.name}: ${command.aliases.join(', ')}`
-          })
-          .join('\n')
-        throw new Error(
-          `Could not add alias for the command, '${this.name}'. Alias, "${alias}" is already used by a sibling command, '${owner.name}'.\n${aliasesOfAll}`
-        )
-      }
-      this.aliases.push(alias)
     }
     this.aliases.sort((a, b) => {
       return a.length - b.length
@@ -362,7 +355,7 @@ export class Command<
       return !CHANGEABLE.has(key)
     })
     if (refused !== undefined) {
-      const path = namesFromRoot(this.asICommand()).join(' ')
+      const path = namesFromRoot(this).join(' ')
       throw new Error(
         `Cannot override "${refused}" of the option "${name}" of "${path}": only ${[...CHANGEABLE].join(', ')} may change.`
       )
@@ -389,7 +382,7 @@ export class Command<
    * added while they run after the others of that command. What it throws is thrown on.
    */
   beforeRead(prepare: () => void): this {
-    this.#preparations.push(prepare)
+    this.#preparation.addStep(prepare)
     return this
   }
 
@@ -400,7 +393,7 @@ export class Command<
    * in the order added. What it throws is thrown on.
    */
   whenComplete(check: () => void): this {
-    this.#completions.push(check)
+    this.#preparation.addCheck(check)
     return this
   }
 
@@ -418,58 +411,13 @@ export class Command<
   // the whole tree from its root down, as the help of a command shows what is
   // below it
   protected prepareTree(): void {
-    if (this.parent) {
-      this.parent.prepareTree()
-      return
-    }
-    // what is called may render help, which comes here again: the tree is not
-    // complete before the first of the calls is done
-    const isNested = this.#isPreparing
-    this.#isPreparing = true
-    try {
-      // again: one may add a command where the walk has passed
-      let isAnyCalled: boolean
-      do {
-        isAnyCalled = this.prepareWithSubcommands()
-      } while (isAnyCalled)
-      if (!isNested) {
-        this.completeWithSubcommands()
-      }
-    } finally {
-      this.#isPreparing = isNested
-    }
-  }
-
-  // whether any was called
-  protected prepareWithSubcommands(): boolean {
-    let isAnyCalled = false
-    if (!this.#isPrepared) {
-      // first: what is called may render help
-      this.#isPrepared = true
-      for (const prepare of this.#preparations) {
-        prepare()
-        isAnyCalled = true
-      }
-    }
-    for (const sub of valuesOf(this.commands)) {
-      // only a command is added as a subcommand
-      isAnyCalled = (sub as unknown as AnyCommand).prepareWithSubcommands() || isAnyCalled
-    }
-    return isAnyCalled
-  }
-
-  protected completeWithSubcommands(): void {
-    // taken out: each is called once
-    for (const check of this.#completions.splice(0)) {
-      check()
-    }
-    for (const sub of valuesOf(this.commands)) {
-      ;(sub as unknown as AnyCommand).completeWithSubcommands()
-    }
+    commandsFromRoot<AnyCommand>(this)[0].#preparation.run()
   }
 
   protected expansionsFor(): ((given: readonly GivenOption[], taking: ICommand) => GivenOption[])[] {
-    return (this.parent ? this.parent.expansionsFor() : []).concat(this.#expansions)
+    return commandsFromRoot<AnyCommand>(this).flatMap((command) => {
+      return command.#expansions
+    })
   }
 
   /**
@@ -534,52 +482,7 @@ export class Command<
    * without the --help of a root, which it inherits from here on.
    */
   protected adoptAsSubcommand(name: string, made: AnyCommand): void {
-    const refuse = (why: string): never => {
-      throw new Error(`Cannot add the command "${made.name}" as subcommand "${name}" of "${this.name}": ${why}`)
-    }
-    if (made.parent) {
-      refuse(`it is a subcommand of "${made.parent.name}"`)
-    }
-    if (getCommandAndAncestors(this.asICommand()).includes(made)) {
-      refuse(`"${this.name}" is below it`)
-    }
-    const isOfUser = (option: Option) => {
-      return !option.builtin
-    }
-    const inherited = getCommandOptions(this).filter(isOfUser)
-    const route = inherited.find(isArgumentRoute)
-    const [argument] = argumentsWithin(made)
-    if (route && argument) {
-      refuse(`it takes the argument ${argument.usage}, and arguments are routed to ${route.flags}`)
-    }
-    for (const own of [...made.options, ...optionsBelow(made)].filter(isOfUser)) {
-      if (route && isArgumentRoute(own)) {
-        refuse(`arguments are routed to its option ${own.flags}, as to ${route.flags}`)
-      }
-      const hasNameOfOwn = (o: Option) => {
-        return o.long === own.long || haveOneShortFlag(own, o)
-      }
-      const other = inherited.find(hasNameOfOwn)
-      if (other) {
-        refuse(`its option ${own.flags} has the long name or the short flag of ${other.flags}`)
-      }
-    }
-    const takenPlugin = pluginNamesWithin(made).find((plugin) => {
-      return plugin in this.plugins
-    })
-    if (takenPlugin !== undefined) {
-      refuse(`it or a command below it has a plugin "${takenPlugin}", as "${this.name}" has`)
-    }
-    const siblings: ICommand[] = valuesOf(this.commands)
-    for (const alias of made.aliases) {
-      const owner = siblings.find((sibling) => {
-        return isCalled(sibling, alias)
-      })
-      if (owner) {
-        refuse(`its alias "${alias}" is used by the command "${owner.name}"`)
-      }
-    }
-
+    assertCanAdopt(this, name, made)
     const isHelpOfRoot = (option: Option) => {
       return option.builtin && option.name === 'help'
     }
@@ -695,9 +598,16 @@ export class Command<
   addOption<Long extends string>(flags: OptionUsage<Long>, opts: Partial<OptionOptions<P>> = {}): unknown {
     const option = createOption(flags, opts)
     const optionsAbove = this.parent ? getCommandOptions(this.parent) : []
-    const others = [...optionsAbove, ...this.options, ...optionsBelow(this)]
+    const commands = commandsWithin<ICommand>(this)
+    const optionsWithin = commands.flatMap((command) => {
+      return command.options
+    })
+    const argumentsWithin = commands.flatMap((command) => {
+      return command.arguments
+    })
+    const others = [...optionsAbove, ...optionsWithin]
     assertOptionNamesAreFree(option, others)
-    assertArgumentsAreFree(option, others, argumentsWithin(this))
+    assertArgumentsAreFree(option, others, argumentsWithin)
     // A built-in of this command gives way to it. One of an ancestor does so
     // too, but only when the options of this command are collected
     this.options = withAddedOption(this.options, option)
@@ -710,11 +620,8 @@ export class Command<
     description: string,
     action?: OptionActionHandler
   ): this {
-    const option: Option = { ...createOption(flags, { description, action }), builtin: true }
-    const isShortTaken = this.options.some((own) => {
-      return haveOneShortFlag(option, own)
-    })
-    this.options.push(isShortTaken ? withoutShort(option) : option)
+    const option = createOption(flags, { description, action })
+    this.options = withBuiltinOption(this.options, { ...option, builtin: true })
     return this
   }
 
@@ -753,43 +660,36 @@ export class Command<
    * the result is executed.
    */
   parseArgv(words: string[] = process.argv.slice(2)): ParseArgvResult<Arguments, Options & O, SubCommands, P> {
-    type Result = ParseArgvResult<Arguments, Options & O, SubCommands, P>
     this.prepareTree()
-    const defaultSub = findDefaultCommand(this)
+    return this.parseBySubcommand(words) ?? this.parseItself(words)
+  }
+
+  // by the subcommand that the words name, else by the default one, if that
+  // takes them
+  private parseBySubcommand(words: string[]): ParseArgvResult<Arguments, Options & O, SubCommands, P> | undefined {
+    const defaultSub: AnyCommand | undefined = findDefaultCommand(this)
     // the words are read as the command that would take them reads them
-    const subIndex = findSubcommandIndex(this, words, defaultSub)
-    if (subIndex !== -1) {
-      // there is one: the index is of a word that names it
-      const sub = findCommand(this, words[subIndex])!
-      const wordsOfSub = words.filter((_, i) => {
-        return i !== subIndex
-      })
-      return sub.parseArgv(wordsOfSub) as unknown as Result
+    const named = findNamedSubcommand(this, words, defaultSub)
+    if (named) {
+      return named.sub.parseArgv(named.words)
     }
     const byDefault = defaultSub?.parseArgv(words)
     // an option with an action that this command has too, as --help, is its own
-    if (byDefault && !findOption(this, byDefault.optionAction?.name ?? '')) {
-      return byDefault as unknown as Result
-    }
+    const isOwn = byDefault && findOption(this, byDefault.optionAction?.name ?? '')
+    return isOwn ? undefined : byDefault
+  }
 
+  private parseItself(words: string[]): ParseArgvResult<Arguments, Options & O, SubCommands, P> {
     // not where they are made: an option may be added to a command above later
-    assertOverridesNameOptions(getCommandAndAncestors(this.asICommand()).at(-1)!)
+    assertOverridesNameOptions(commandsFromRoot<AnyCommand>(this)[0])
     const argv = markEndOfOptions(this, words)
     const line = readCommandLine(this, argv, this.expansionsFor())
     const data = {
-      path: getCommandAncestors(this)
-        .map((ancestor) => {
-          return ancestor.name
-        })
-        .reverse(),
+      path: namesFromRoot(this).slice(0, -1),
       name: this.name,
       argv,
       args: line.args as Arguments,
-      opts: filter(line.values, (value, name) => {
-        // an undefined of its own keeps an option named as `'constructor'` from
-        // reading as the property of that name
-        return value !== undefined || name in Object.prototype
-      }) as Options & O,
+      opts: definedValuesOf(line) as Options & O,
       errors: findCommandLineErrors(this, line),
       cmd: this as Command<Arguments, Options & O, SubCommands, P>,
     }
@@ -798,8 +698,7 @@ export class Command<
     const execute = () => {
       return this.runParsed({ ...data, logger } as unknown as RunContext<A, O, Subs, P>, optionAction?.action)
     }
-
-    return { ...data, optionAction, execute } as unknown as Result
+    return { ...data, optionAction, execute } as ParseArgvResult<Arguments, Options & O, SubCommands, P>
   }
 
   /**
@@ -852,8 +751,9 @@ export class Command<
 
   /** the middleware that runs for this command: that of its ancestors, the root's first, then its own */
   protected middlewareFor(): Middleware<O, P>[] {
-    const inherited: Middleware<O, P>[] = this.parent ? this.parent.middlewareFor() : []
-    return inherited.concat(this.middleware)
+    return commandsFromRoot<AnyCommand>(this).flatMap((command) => {
+      return command.middleware
+    })
   }
 }
 
@@ -862,22 +762,18 @@ function printHelp({ cmd, logger }: Parameters<OptionActionHandler>[0]) {
   return logger.log(cmd.renderHelp())
 }
 
-function assertOverridesNameOptions(cmd: ICommand): void {
-  for (const { name } of cmd.optionOverrides ?? []) {
-    // by its name alone: an override that says a flag changes nothing
-    const option = getCommandOptions(cmd).find((own) => {
-      return own.name === name
-    })
-    if (!option || option.builtin) {
-      const why = option ? 'it is built in' : 'it has no such option'
-      throw new Error(`Cannot override the option "${name}" of "${namesFromRoot(cmd).join(' ')}": ${why}.`)
-    }
+function assertAliasIsFree(cmd: ICommand, alias: string): void {
+  const owner = cmd.parent && findCommand(cmd.parent, alias)
+  if (owner) {
+    const aliasesOfAll = getCommandAndSiblings(cmd)
+      .map(({ name, aliases }) => {
+        return `${name}: ${aliases.join(', ')}`
+      })
+      .join('\n')
+    throw new Error(
+      `Could not add alias for the command, '${cmd.name}'. Alias, "${alias}" is already used by a sibling command, '${owner.name}'.\n${aliasesOfAll}`
+    )
   }
-  valuesOf(cmd.commands).forEach(assertOverridesNameOptions)
-}
-
-function isCalled(command: ICommand, word: string): boolean {
-  return command.name === word || command.aliases.includes(word)
 }
 
 // what `--version` does: a command without a version of its own takes that of
@@ -890,115 +786,12 @@ function printVersion({ cmd, logger }: Parameters<OptionActionHandler>[0]) {
   )
 }
 
-// a subcommand is added by its name alone, or after its aliases, each before
-// a |: 's | search' is 'search', with the alias 's'
-function readSubcommandSpec(spec: string): { name: string; aliases: string[] } {
-  const words = spec.split('|').map((word) => {
-    return word.trim()
+// an undefined of its own keeps an option named as `'constructor'` from
+// reading as the property of that name
+function definedValuesOf({ values }: CommandLine): Record<string, unknown> {
+  return filter(values, (value, name) => {
+    return value !== undefined || name in Object.prototype
   })
-  // there is one: a split string has a part
-  const name = words.pop()!
-  if (!name || words.includes('')) {
-    throw new Error(
-      `A subcommand is added by its name, or by its aliases and its name: 's | search'. Got "${spec}".`
-    )
-  }
-  return { name, aliases: words }
-}
-
-function assertCanAddSubcommand(parent: AnyCommand, name: string): void {
-  // A word after the name of the command would be a subcommand or an argument,
-  // and nothing tells which
-  if (parent.arguments.length) {
-    throw new Error(
-      `Cannot add subcommand "${name}" to "${parent.name}" because it already has arguments defined.`
-    )
-  }
-  // A word after the name of the command would run its action or name a
-  // subcommand, and it could not do both
-  if (parent.action) {
-    throw new Error(`Cannot add subcommand "${name}" to "${parent.name}" because it has an action.`)
-  }
-  const siblings: ICommand[] = valuesOf(parent.commands)
-  if (
-    siblings.some((sibling) => {
-      return isCalled(sibling, name)
-    })
-  ) {
-    const path = [...namesFromRoot(parent), name].join(' ')
-    const taken = siblings.flatMap((sibling) => {
-      return [sibling.name, ...sibling.aliases]
-    })
-    throw new Error(
-      `Command name "${path}" is already used by a sibling command or its aliases: ${taken.join(', ')}`
-    )
-  }
-}
-
-function pluginNamesWithin(command: AnyCommand): string[] {
-  const subcommands: AnyCommand[] = valuesOf(command.commands)
-  return [...Object.keys(command.plugins), ...subcommands.flatMap(pluginNamesWithin)]
-}
-
-function optionsBelow(command: ICommand): Option[] {
-  return valuesOf(command.commands).flatMap((sub) => {
-    return [...sub.options, ...optionsBelow(sub)]
-  })
-}
-
-function assertArgumentCanFollow(argument: Argument, previous: Argument | undefined): void {
-  const { usage, required } = argument
-  if (previous?.variadic) {
-    throw new Error(`Cannot add argument ${usage} after variadic argument ${previous.usage}`)
-  }
-  if (required && previous && !previous.required) {
-    throw new Error(`Cannot add required argument ${usage} after optional argument ${previous.usage}`)
-  }
-  if (required && previous?.defaultValue) {
-    throw new Error(
-      `Cannot add required argument ${usage} after optional argument with default value ${previous.usage}`
-    )
-  }
-}
-
-// a built-in option does not count: it gives way to one of the user's
-function assertOptionNamesAreFree(option: Option, others: readonly Option[]): void {
-  for (const other of others.filter((o) => {
-    return !o.builtin
-  })) {
-    if (other.long === option.long) {
-      throw new Error(`Option long name, --${option.long} already in use by: ${other.flags}`)
-    }
-    if (haveOneShortFlag(option, other)) {
-      throw new Error(`Option short name, -${option.short} already in use by: ${other.flags}`)
-    }
-  }
-}
-
-function haveOneShortFlag(option: Option, other: Option): boolean {
-  return option.short !== undefined && option.short === other.short
-}
-
-// a word is an argument of the command or one routed to an option, and nothing
-// tells which
-function assertArgumentsAreFree(option: Option, others: readonly Option[], args: readonly Argument[]): void {
-  if (!isArgumentRoute(option)) {
-    return
-  }
-  const route = others.find(isArgumentRoute)
-  if (route) {
-    throw new Error(`Cannot add option ${option.flags}: arguments are already routed to ${route.flags}`)
-  }
-  const [argument] = args
-  if (argument) {
-    throw new Error(
-      `Cannot add option ${option.flags}: arguments cannot be routed to it beside the argument ${argument.usage}`
-    )
-  }
-}
-
-function argumentsWithin(command: ICommand): Argument[] {
-  return [...command.arguments, ...valuesOf(command.commands).flatMap(argumentsWithin)]
 }
 
 function withContextLast<Ctx>(fn: (ctx: Ctx) => unknown): (...argsOptsAndCtx: unknown[]) => unknown {

@@ -1,4 +1,4 @@
-import type { Command } from '../../Command'
+import type { AnyCommand } from '../commands/AnyCommand'
 import type { CompletionCandidate } from '../../types/CompletionCandidate'
 import type { Help } from '../../Help'
 import type { ICommand } from '../../types/ICommand'
@@ -6,6 +6,7 @@ import type { Option } from '../../types/Option'
 import { findCommand } from '../../findCommand'
 import { findDefaultCommand } from '../commands/findDefaultCommand'
 import { findFirstArgumentIndex } from '../words/findFirstArgumentIndex'
+import { findNamedSubcommand } from '../words/findNamedSubcommand'
 import { findSubcommandIndex } from '../words/findSubcommandIndex'
 import { findUnknownOptionIndex } from '../../findUnknownOptionIndex'
 import { getCommandOptions } from '../../getCommandOptions'
@@ -13,9 +14,6 @@ import { isOptionValue } from '../words/isOptionValue'
 import { markEndOfOptions } from '../words/markEndOfOptions'
 import { negationOf } from '../options/negationOf'
 import { readWords } from '../words/readWords'
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type AnyCommand = Command<any, any, any, any>
 
 // a word that no command line holds: which option takes it tells whose value
 // the next word would be
@@ -38,16 +36,13 @@ export function findCompletionCandidates(root: AnyCommand, words: readonly strin
 type Reached = { cmd: AnyCommand; help: Help; words: readonly string[] }
 
 function reachCommand(cmd: AnyCommand, words: readonly string[]): Reached {
-  // first: to make the help completes the commands
+  // first: it completes the commands too. What does only that is private to a
+  // command, and would have to be published to be called here
   const help = cmd.createHelp()
   const byDefault = findDefaultCommand(cmd)
-  const index = findSubcommandIndex(cmd, words, byDefault)
-  if (index !== -1) {
-    const wordsOfSub = words.filter((_, i) => {
-      return i !== index
-    })
-    // there is one: the index is of a word that names it
-    return reachCommand(findCommand(cmd, words[index])!, wordsOfSub)
+  const named = findNamedSubcommand(cmd, words, byDefault)
+  if (named) {
+    return reachCommand(named.sub, named.words)
   }
   // a word that names no subcommand is for the default one
   return byDefault && findFirstArgumentIndex(byDefault, words) !== -1

@@ -1,7 +1,7 @@
 import type { ICommand } from '../../types/ICommand'
 import type { Option } from '../../types/Option'
 import type { OptionOverride } from '../../types/OptionOverride'
-import { getCommandAndAncestors } from '../../getCommandAndAncestors'
+import { commandsFromRoot } from '../commands/commandsFromRoot'
 
 /**
  * The option as it holds on the command: as the overrides of the commands above it and then its own leave it, so the
@@ -11,8 +11,7 @@ export function applyOverrides(option: Option, cmd: ICommand): Option {
   if (option.builtin) {
     return option
   }
-  return getCommandAndAncestors(cmd)
-    .reverse()
+  return commandsFromRoot(cmd)
     .flatMap(({ optionOverrides }) => {
       return optionOverrides ?? []
     })
