@@ -1,4 +1,4 @@
-import type { Data } from './types/Data'
+import type { ConfigStore } from './types/ConfigStore'
 import { describeJsonError } from './internal/describeJsonError'
 import fs from 'fs-extra'
 
@@ -8,7 +8,7 @@ const BYTE_ORDER_MARK = /^\uFEFF/
  * A config kept as JSON in a file. A write changes the file only when the content differs from what was last read or
  * written, however the file is formatted: a change that another made to the file since is seen by the next read.
  */
-export class ConfigFileData<T> implements Data<T> {
+export class JsonFileStore<T> implements ConfigStore<T> {
   // the text of the file as it was last read or written: nothing without a file
   private kept?: string
 

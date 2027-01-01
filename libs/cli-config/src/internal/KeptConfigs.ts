@@ -1,7 +1,7 @@
-import type { History } from '@bemoje/config/History'
+import type { ConfigHistory } from '@bemoje/config/ConfigHistory'
 
 /** The history of a config file, and the directory that the app keeps it in. */
 export type KeptConfigs = {
-  history: History
+  history: ConfigHistory
   historyDirpath: string
 }

@@ -1,12 +1,12 @@
 import { CONFIG_FILEPATH } from './constants'
 import { CONFIG_HISTORY_DIRPATH } from './constants'
 import { CONFIG_HISTORY_MAX } from './constants'
-import { BfindConfigData } from './BfindConfigData'
+import { BfindConfigStore } from './BfindConfigStore'
 import { ConfigFile } from '@bemoje/config/ConfigFile'
-import { ConfigFileData } from '@bemoje/config/ConfigFileData'
-import { ConfigFileDataWithSchema } from '@bemoje/config/ConfigFileDataWithSchema'
-import { ConfigFileSchema } from '@bemoje/config/ConfigFileSchema'
-import { ConfigHistory } from '@bemoje/config/ConfigHistory'
+import { JsonFileStore } from '@bemoje/config/JsonFileStore'
+import { JsonFileStoreWithSchema } from '@bemoje/config/JsonFileStoreWithSchema'
+import { TypeBoxValidator } from '@bemoje/config/TypeBoxValidator'
+import { DirectoryHistory } from '@bemoje/config/DirectoryHistory'
 import type { Static } from '@sinclair/typebox'
 import { Type } from '@sinclair/typebox'
 import { getHomeDirectory } from '@bemoje/os/getHomeDirectory'
@@ -103,12 +103,12 @@ export const ConfigSchema = Type.Object(
 
 export type Config = Static<typeof ConfigSchema>
 
-const file = new ConfigFileData<Config>(CONFIG_FILEPATH)
+const file = new JsonFileStore<Config>(CONFIG_FILEPATH)
 
 export const configFile = new ConfigFile({
-  data: new BfindConfigData(new ConfigFileDataWithSchema(file, ConfigSchema)),
-  validation: new ConfigFileSchema(ConfigSchema),
-  history: new ConfigHistory(CONFIG_HISTORY_DIRPATH, { max: CONFIG_HISTORY_MAX }),
+  store: new BfindConfigStore(new JsonFileStoreWithSchema(file, ConfigSchema)),
+  validator: new TypeBoxValidator(ConfigSchema),
+  history: new DirectoryHistory(CONFIG_HISTORY_DIRPATH, { max: CONFIG_HISTORY_MAX }),
 })
 
 const INDEX_CONFIG_KEYS = [

@@ -1,4 +1,4 @@
-import { ConfigFileData } from '../src/ConfigFileData'
+import { JsonFileStore } from '../src/JsonFileStore'
 import { afterEach } from 'vitest'
 import assert from 'node:assert'
 import { beforeEach } from 'vitest'
@@ -9,8 +9,8 @@ import { getTempDataPath } from '@bemoje/os/getTempDataPath'
 import { it } from 'vitest'
 import upath from 'upath'
 
-describe(ConfigFileData.name, () => {
-  const testDir = getTempDataPath('ConfigFileData')
+describe(JsonFileStore.name, () => {
+  const testDir = getTempDataPath('JsonFileStore')
   const filepath = upath.join(testDir, 'test-config.json')
 
   beforeEach(async () => {
@@ -27,32 +27,32 @@ describe(ConfigFileData.name, () => {
 
   it('examples', () => {
     expect(() => {
-      const data = new ConfigFileData<{ name: string }>(filepath)
+      const store = new JsonFileStore<{ name: string }>(filepath)
 
-      assert.strictEqual(data.read(), undefined, 'no file')
-      const text = data.write({ name: 'John' })
+      assert.strictEqual(store.read(), undefined, 'no file')
+      const text = store.write({ name: 'John' })
       assert.strictEqual(text, '{\n  "name": "John"\n}\n', 'the text kept')
-      assert.deepStrictEqual(data.parse(data.read()!), { name: 'John' }, 'what it says')
+      assert.deepStrictEqual(store.parse(store.read()!), { name: 'John' }, 'what it says')
     }).not.toThrow()
   })
 
-  describe(ConfigFileData.prototype.read.name, () => {
+  describe(JsonFileStore.prototype.read.name, () => {
     it('should give the text of the file as it is, also one that is no JSON', () => {
       fs.writeFileSync(filepath, '\uFEFF{ broken')
-      expect(new ConfigFileData(filepath).read()).toBe('\uFEFF{ broken')
+      expect(new JsonFileStore(filepath).read()).toBe('\uFEFF{ broken')
     })
 
     it('should give nothing without a file', () => {
-      expect(new ConfigFileData(filepath).read()).toBeUndefined()
+      expect(new JsonFileStore(filepath).read()).toBeUndefined()
     })
   })
 
-  describe(ConfigFileData.prototype.parse.name, () => {
+  describe(JsonFileStore.prototype.parse.name, () => {
     const errorOf = (text: string): Error => {
       fs.writeFileSync(filepath, text)
-      const data = new ConfigFileData(filepath)
+      const store = new JsonFileStore(filepath)
       try {
-        data.parse(data.read()!)
+        store.parse(store.read()!)
       } catch (error) {
         return error as Error
       }
@@ -64,7 +64,7 @@ describe(ConfigFileData.name, () => {
       ['[1,{"b":null}]', [1, { b: null }]],
       ['\uFEFF{"a":1}', { a: 1 }],
     ])('should give what %j says', (text, content) => {
-      expect(new ConfigFileData(filepath).parse(text)).toEqual(content)
+      expect(new JsonFileStore(filepath).parse(text)).toEqual(content)
     })
 
     it.each([
@@ -84,21 +84,21 @@ describe(ConfigFileData.name, () => {
 
     it('should name no file for a text that is not that of the file', () => {
       expect(() => {
-        return new ConfigFileData(filepath).parse('{')
+        return new JsonFileStore(filepath).parse('{')
       }).toThrow(/^The text is no JSON at line 1, column 2: /)
     })
   })
 
-  describe(ConfigFileData.prototype.write.name, () => {
+  describe(JsonFileStore.prototype.write.name, () => {
     it('should write JSON of two spaces with a newline at the end, and return it', () => {
-      const text = new ConfigFileData(filepath).write({ name: 'Test', value: [1] })
+      const text = new JsonFileStore(filepath).write({ name: 'Test', value: [1] })
       expect(text).toBe('{\n  "name": "Test",\n  "value": [\n    1\n  ]\n}\n')
       expect(textOnDisk()).toBe(text)
     })
 
     it('should create the directory of the file', () => {
       const deep = upath.join(testDir, 'deep', 'nested', 'config.json')
-      new ConfigFileData(deep).write({ test: true })
+      new JsonFileStore(deep).write({ test: true })
       expect(fs.readJsonSync(deep)).toEqual({ test: true })
     })
 
@@ -106,37 +106,37 @@ describe(ConfigFileData.name, () => {
       'should keep %j, which was read and has the content, however it is formatted',
       (text) => {
         fs.writeFileSync(filepath, text)
-        const data = new ConfigFileData<{ a: number }>(filepath)
-        data.read()
-        expect(data.write({ a: 1 })).toBe(text)
+        const store = new JsonFileStore<{ a: number }>(filepath)
+        store.read()
+        expect(store.write({ a: 1 })).toBe(text)
         expect(textOnDisk()).toBe(text)
-        expect(data.write({ a: 2 })).toBe('{\n  "a": 2\n}\n')
+        expect(store.write({ a: 2 })).toBe('{\n  "a": 2\n}\n')
         expect(textOnDisk()).toBe('{\n  "a": 2\n}\n')
       }
     )
 
     it('should not write the content it wrote last again', () => {
-      const data = new ConfigFileData<{ a: number }>(filepath)
-      data.write({ a: 1 })
+      const store = new JsonFileStore<{ a: number }>(filepath)
+      store.write({ a: 1 })
       fs.writeFileSync(filepath, 'changed by another')
-      data.write({ a: 1 })
+      store.write({ a: 1 })
       expect(textOnDisk()).toBe('changed by another')
     })
 
     it('should write over a file that was read and is no JSON', () => {
       fs.writeFileSync(filepath, '{')
-      const data = new ConfigFileData<object>(filepath)
-      data.read()
-      data.write({})
+      const store = new JsonFileStore<object>(filepath)
+      store.read()
+      store.write({})
       expect(textOnDisk()).toBe('{}\n')
     })
 
     it('should write anew when the file is gone since it was read', () => {
-      const data = new ConfigFileData<{ a: number }>(filepath)
-      data.write({ a: 1 })
+      const store = new JsonFileStore<{ a: number }>(filepath)
+      store.write({ a: 1 })
       fs.removeSync(filepath)
-      data.read()
-      data.write({ a: 1 })
+      store.read()
+      store.write({ a: 1 })
       expect(fs.readJsonSync(filepath)).toEqual({ a: 1 })
     })
   })

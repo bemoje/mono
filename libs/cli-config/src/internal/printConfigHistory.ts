@@ -29,7 +29,7 @@ export function printConfigHistory(
   const shown = entries.slice(0, SHOWN)
   // Not there when it could not be written: its schema has a setting without a
   // default
-  const current = configFile.data.read()
+  const current = configFile.store.read()
   const currentAt = shown.findIndex((entry) => {
     return entry.read() === current
   })

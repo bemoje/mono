@@ -1,5 +1,5 @@
-import { ConfigFileData } from '../src/ConfigFileData'
-import { ConfigFileDataWithSchema } from '../src/ConfigFileDataWithSchema'
+import { JsonFileStore } from '../src/JsonFileStore'
+import { JsonFileStoreWithSchema } from '../src/JsonFileStoreWithSchema'
 import { afterEach } from 'vitest'
 import assert from 'node:assert'
 import { beforeEach } from 'vitest'
@@ -10,13 +10,13 @@ import { getTempDataPath } from '@bemoje/os/getTempDataPath'
 import { it } from 'vitest'
 import upath from 'upath'
 
-describe(ConfigFileDataWithSchema.name, () => {
-  const testDir = getTempDataPath('ConfigFileDataWithSchema')
+describe(JsonFileStoreWithSchema.name, () => {
+  const testDir = getTempDataPath('JsonFileStoreWithSchema')
   const filepath = upath.join(testDir, 'test-config.json')
   const schemaPath = upath.join(testDir, 'test-config.schema.json')
   const schema = { type: 'object', properties: { name: { type: 'string' } }, additionalProperties: false }
   const create = <T>() => {
-    return new ConfigFileDataWithSchema<T>(new ConfigFileData<T>(filepath), schema)
+    return new JsonFileStoreWithSchema<T>(new JsonFileStore<T>(filepath), schema)
   }
 
   const textWithSchema = `{
@@ -44,16 +44,16 @@ describe(ConfigFileDataWithSchema.name, () => {
 
   it('examples', () => {
     expect(() => {
-      const data = create<{ name: string }>()
+      const store = create<{ name: string }>()
 
-      const text = data.write({ name: 'x' })
+      const text = store.write({ name: 'x' })
       assert.strictEqual(text, '{\n  "$schema": "./test-config.schema.json",\n  "name": "x"\n}\n', 'named')
-      assert.deepStrictEqual(data.parse(text), { name: 'x' }, 'without $schema')
-      assert.strictEqual(data.schemaFilepath, schemaPath, 'beside the file')
+      assert.deepStrictEqual(store.parse(text), { name: 'x' }, 'without $schema')
+      assert.strictEqual(store.schemaFilepath, schemaPath, 'beside the file')
     }).not.toThrow()
   })
 
-  describe(ConfigFileDataWithSchema.prototype.read.name, () => {
+  describe(JsonFileStoreWithSchema.prototype.read.name, () => {
     it('should give the text of the file, and save the schema beside it', () => {
       fs.writeFileSync(filepath, '{ broken')
       expect(create().read()).toBe('{ broken')
@@ -61,19 +61,19 @@ describe(ConfigFileDataWithSchema.name, () => {
     })
 
     it('should save the schema anew only when it differs', () => {
-      const data = create()
-      data.read()
+      const store = create()
+      store.read()
       fs.writeFileSync(schemaPath, '{}')
-      data.read()
+      store.read()
       expect(fs.readFileSync(schemaPath, 'utf8')).toBe(textWithSchema)
       const time = new Date(2000, 0, 1)
       fs.utimesSync(schemaPath, time, time)
-      data.read()
+      store.read()
       expect(fs.statSync(schemaPath).mtime).toEqual(time)
     })
   })
 
-  describe(ConfigFileDataWithSchema.prototype.parse.name, () => {
+  describe(JsonFileStoreWithSchema.prototype.parse.name, () => {
     it.each([
       ['{"$schema":"./elsewhere.json","name":"y"}', { name: 'y' }],
       ['{"name":"x"}', { name: 'x' }],
@@ -89,12 +89,12 @@ describe(ConfigFileDataWithSchema.name, () => {
     })
   })
 
-  describe(ConfigFileDataWithSchema.prototype.write.name, () => {
+  describe(JsonFileStoreWithSchema.prototype.write.name, () => {
     it('should save the schema when the file was not read, and only once', () => {
-      const data = create<{ name: string }>()
-      data.write({ name: 'x' })
+      const store = create<{ name: string }>()
+      store.write({ name: 'x' })
       fs.removeSync(schemaPath)
-      data.write({ name: 'y' })
+      store.write({ name: 'y' })
       expect(fs.existsSync(schemaPath)).toBe(false)
     })
 

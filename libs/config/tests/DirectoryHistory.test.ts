@@ -1,4 +1,4 @@
-import { ConfigHistory } from '../src/ConfigHistory'
+import { DirectoryHistory } from '../src/DirectoryHistory'
 import { afterEach } from 'vitest'
 import assert from 'node:assert'
 import { describe } from 'vitest'
@@ -8,13 +8,13 @@ import { getTempDataPath } from '@bemoje/os/getTempDataPath'
 import { it } from 'vitest'
 import upath from 'upath'
 
-describe(ConfigHistory.name, () => {
-  const testDir = getTempDataPath('ConfigHistory')
+describe(DirectoryHistory.name, () => {
+  const testDir = getTempDataPath('DirectoryHistory')
   const dirpath = upath.join(testDir, 'history')
   const at = (time: string) => {
     return new Date(`2026-01-01T${time}`)
   }
-  const textsOf = (history: ConfigHistory) => {
+  const textsOf = (history: DirectoryHistory) => {
     return history.entries().map((entry) => {
       return entry.read()
     })
@@ -26,7 +26,7 @@ describe(ConfigHistory.name, () => {
 
   it('examples', () => {
     expect(() => {
-      const history = new ConfigHistory(dirpath)
+      const history = new DirectoryHistory(dirpath)
 
       history.add('{}', new Date(2026, 11, 9, 19, 30, 2))
 
@@ -38,17 +38,17 @@ describe(ConfigHistory.name, () => {
 
   describe('constructor', () => {
     it('should keep 100, as .json, unless it is told otherwise', () => {
-      expect(new ConfigHistory(dirpath)).toMatchObject({ dirpath, max: 100, extension: '.json' })
-      expect(new ConfigHistory(dirpath, { max: 2, extension: '.txt' })).toMatchObject({
+      expect(new DirectoryHistory(dirpath)).toMatchObject({ dirpath, max: 100, extension: '.json' })
+      expect(new DirectoryHistory(dirpath, { max: 2, extension: '.txt' })).toMatchObject({
         max: 2,
         extension: '.txt',
       })
     })
   })
 
-  describe(ConfigHistory.prototype.add.name, () => {
+  describe(DirectoryHistory.prototype.add.name, () => {
     it('should add no text that the newest has', () => {
-      const history = new ConfigHistory(dirpath)
+      const history = new DirectoryHistory(dirpath)
       for (const [text, time] of [
         ['a', '10:00:00'],
         ['a', '10:00:01'],
@@ -61,7 +61,7 @@ describe(ConfigHistory.name, () => {
     })
 
     it("should name a second one of the same second with '_2', and on", () => {
-      const history = new ConfigHistory(dirpath)
+      const history = new DirectoryHistory(dirpath)
       for (let i = 0; i < 11; i++) {
         history.add(`${i}`, at('10:00:00'))
       }
@@ -74,7 +74,7 @@ describe(ConfigHistory.name, () => {
     })
 
     it('should keep only the newest max', () => {
-      const history = new ConfigHistory(dirpath, { max: 1 })
+      const history = new DirectoryHistory(dirpath, { max: 1 })
       for (const text of ['a', 'b', 'c']) {
         history.add(text, at('10:00:00'))
       }
@@ -83,7 +83,7 @@ describe(ConfigHistory.name, () => {
     })
 
     it.each(['.txt', ''])('should write files with the extension %j', (extension) => {
-      const history = new ConfigHistory(dirpath, { extension })
+      const history = new DirectoryHistory(dirpath, { extension })
       history.add('a', at('10:00:00'))
       history.add('b', at('10:00:00'))
       expect(fs.readdirSync(dirpath).sort()).toEqual(
@@ -93,13 +93,13 @@ describe(ConfigHistory.name, () => {
     })
   })
 
-  describe(ConfigHistory.prototype.entries.name, () => {
+  describe(DirectoryHistory.prototype.entries.name, () => {
     it('should have none without the directory', () => {
-      expect(new ConfigHistory(dirpath).entries()).toEqual([])
+      expect(new DirectoryHistory(dirpath).entries()).toEqual([])
     })
 
     it('should give them newest first, each with the time of its name', () => {
-      const history = new ConfigHistory(dirpath)
+      const history = new DirectoryHistory(dirpath)
       for (const [text, time] of [
         ['1', '10:00:00'],
         ['2', '10:00:01'],
@@ -125,7 +125,7 @@ describe(ConfigHistory.name, () => {
       '2026-01-01_10-00-00.json/mine.txt',
     ])('should leave %j, which is no copy, alone', (name) => {
       fs.outputFileSync(upath.join(dirpath, name), 'mine')
-      const history = new ConfigHistory(dirpath, { max: 1 })
+      const history = new DirectoryHistory(dirpath, { max: 1 })
       history.add('a', at('10:00:01'))
       history.add('b', at('10:00:02'))
       expect(textsOf(history)).toEqual(['b'])
@@ -133,7 +133,7 @@ describe(ConfigHistory.name, () => {
     })
 
     it('should throw on reading one whose file is gone since', () => {
-      const history = new ConfigHistory(dirpath)
+      const history = new DirectoryHistory(dirpath)
       history.add('a', at('10:00:00'))
       const [entry] = history.entries()
       fs.removeSync(upath.join(dirpath, entry.id))

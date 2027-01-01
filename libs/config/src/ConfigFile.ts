@@ -1,7 +1,7 @@
-import type { Data } from './types/Data'
-import type { History } from './types/History'
+import type { ConfigStore } from './types/ConfigStore'
+import type { ConfigHistory } from './types/ConfigHistory'
 import util from 'node:util'
-import type { Validation } from './types/Validation'
+import type { ConfigValidator } from './types/ConfigValidator'
 
 /**
  * A config: read, checked, filled in with its defaults and written by the parts it is handed. With a history, every
@@ -9,27 +9,35 @@ import type { Validation } from './types/Validation'
  */
 export class ConfigFile<T> {
   /** where the config is kept */
-  readonly data: Data<T>
+  readonly store: ConfigStore<T>
   /** how it is checked */
-  readonly validation: Validation<T>
+  readonly validator: ConfigValidator<T>
   /** the earlier configs, if they are kept */
-  readonly history?: History
+  readonly history?: ConfigHistory
 
-  constructor({ data, validation, history }: { data: Data<T>; validation: Validation<T>; history?: History }) {
-    this.data = data
-    this.validation = validation
+  constructor({
+    store,
+    validator,
+    history,
+  }: {
+    store: ConfigStore<T>
+    validator: ConfigValidator<T>
+    history?: ConfigHistory
+  }) {
+    this.store = store
+    this.validator = validator
     this.history = history
   }
 
   /** The config with its defaults filled in, which is written when that changed it, and when there was none. */
   load(): T {
-    const text = this.data.read()
+    const text = this.store.read()
     if (text === undefined) {
-      return this.save(this.validation.applyDefaults(undefined))
+      return this.save(this.validator.applyDefaults(undefined))
     }
-    const config = this.validation.applyDefaults(this.data.parse(text))
+    const config = this.validator.applyDefaults(this.store.parse(text))
     // Parsed anew: filling in the defaults may change what it is handed
-    if (!util.isDeepStrictEqual(this.data.parse(text), config)) {
+    if (!util.isDeepStrictEqual(this.store.parse(text), config)) {
       return this.save(config)
     }
     this.keep(text)
@@ -38,30 +46,30 @@ export class ConfigFile<T> {
 
   /** Writes what `change` makes of the config. */
   update(change: (config: T) => T): T {
-    return this.save(this.validation.applyDefaults(change(this.load())))
+    return this.save(this.validator.applyDefaults(change(this.load())))
   }
 
   /** Replaces the config with the defaults. */
   reset(): T {
     this.keepCurrent()
-    return this.save(this.validation.applyDefaults(undefined))
+    return this.save(this.validator.applyDefaults(undefined))
   }
 
   /** Replaces the config with that of the text. Throws for a text that is no valid config, and changes nothing then. */
   restore(text: string): T {
-    const config = this.validation.applyDefaults(this.data.parse(text))
+    const config = this.validator.applyDefaults(this.store.parse(text))
     this.keepCurrent()
     return this.save(config)
   }
 
   private save(config: T): T {
-    this.keep(this.data.write(config))
+    this.keep(this.store.write(config))
     return config
   }
 
   // As it is: also a text that cannot be read or is not valid
   private keepCurrent(): void {
-    const text = this.data.read()
+    const text = this.store.read()
     if (text !== undefined) {
       this.keep(text)
     }

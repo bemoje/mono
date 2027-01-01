@@ -1,5 +1,5 @@
-import type { History } from './types/History'
-import type { HistoryEntry } from './types/HistoryEntry'
+import type { ConfigHistory } from './types/ConfigHistory'
+import type { ConfigHistoryEntry } from './types/ConfigHistoryEntry'
 import fs from 'fs-extra'
 import upath from 'upath'
 
@@ -12,7 +12,7 @@ type Copy = { id: string; date: Date; nth: number }
  * Earlier configs as files in a directory, each named by the local time it was taken, as `'2026-12-09_19-30-02.json'`.
  * Only the newest are kept. Other files in the directory are left alone.
  */
-export class ConfigHistory implements History {
+export class DirectoryHistory implements ConfigHistory {
   /** how many are kept */
   readonly max: number
   /** of its files, with the dot */
@@ -36,7 +36,7 @@ export class ConfigHistory implements History {
     }
   }
 
-  entries(): HistoryEntry[] {
+  entries(): ConfigHistoryEntry[] {
     return this.copies().map(({ id, date }) => {
       const read = () => {
         return fs.readFileSync(this.filepathOf(id), 'utf8')

@@ -37,14 +37,14 @@
   "exports": {
     ".": "./src/index.ts",
     "./ConfigFile": "./src/ConfigFile.ts",
-    "./ConfigFileData": "./src/ConfigFileData.ts",
-    "./ConfigFileDataWithSchema": "./src/ConfigFileDataWithSchema.ts",
-    "./ConfigFileSchema": "./src/ConfigFileSchema.ts",
-    "./ConfigHistory": "./src/ConfigHistory.ts",
+    "./DirectoryHistory": "./src/DirectoryHistory.ts",
+    "./JsonFileStore": "./src/JsonFileStore.ts",
+    "./JsonFileStoreWithSchema": "./src/JsonFileStoreWithSchema.ts",
+    "./TypeBoxValidator": "./src/TypeBoxValidator.ts",
     "./createConfigFile": "./src/createConfigFile.ts",
-    "./Data": "./src/types/Data.ts",
-    "./History": "./src/types/History.ts",
-    "./HistoryEntry": "./src/types/HistoryEntry.ts",
-    "./Validation": "./src/types/Validation.ts"
+    "./ConfigHistory": "./src/types/ConfigHistory.ts",
+    "./ConfigHistoryEntry": "./src/types/ConfigHistoryEntry.ts",
+    "./ConfigStore": "./src/types/ConfigStore.ts",
+    "./ConfigValidator": "./src/types/ConfigValidator.ts"
   }
 }

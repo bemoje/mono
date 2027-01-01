@@ -263,7 +263,7 @@ if (action && isGiven) {
 
 ### G23: A type that decides, not a chain of `if`
 
-A chain of `if` on a kind, that grows with each kind, is a table by the kind or an interface with an implementation each. Here: a record by a union of literals, or a Strategy (`ConfigFileData`).
+A chain of `if` on a kind, that grows with each kind, is a table by the kind or an interface with an implementation each. Here: a record by a union of literals, or a Strategy (`JsonFileStore`).
 
 ```ts
 // Bad

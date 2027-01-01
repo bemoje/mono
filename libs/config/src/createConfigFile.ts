@@ -1,8 +1,8 @@
 import { ConfigFile } from './ConfigFile'
-import { ConfigFileData } from './ConfigFileData'
-import { ConfigFileDataWithSchema } from './ConfigFileDataWithSchema'
-import { ConfigFileSchema } from './ConfigFileSchema'
-import { ConfigHistory } from './ConfigHistory'
+import { JsonFileStore } from './JsonFileStore'
+import { JsonFileStoreWithSchema } from './JsonFileStoreWithSchema'
+import { TypeBoxValidator } from './TypeBoxValidator'
+import { DirectoryHistory } from './DirectoryHistory'
 import type { Static } from '@sinclair/typebox'
 import type { TSchema } from '@sinclair/typebox'
 import upath from 'upath'
@@ -16,11 +16,11 @@ export function createConfigFile<Schema extends TSchema>(
   filepath: string,
   { history }: { history?: { dirpath: string; max?: number } } = {}
 ): ConfigFile<Static<Schema>> {
-  const file = new ConfigFileData<Static<Schema>>(filepath)
+  const file = new JsonFileStore<Static<Schema>>(filepath)
   const extension = upath.extname(filepath)
   return new ConfigFile({
-    data: new ConfigFileDataWithSchema(file, schema),
-    validation: new ConfigFileSchema(schema),
-    history: history && new ConfigHistory(history.dirpath, { max: history.max, extension }),
+    store: new JsonFileStoreWithSchema(file, schema),
+    validator: new TypeBoxValidator(schema),
+    history: history && new DirectoryHistory(history.dirpath, { max: history.max, extension }),
   })
 }

@@ -1,4 +1,4 @@
-import { ConfigHistory } from '../src/ConfigHistory'
+import { DirectoryHistory } from '../src/DirectoryHistory'
 import { Type } from '@sinclair/typebox'
 import { afterEach } from 'vitest'
 import assert from 'node:assert'
@@ -41,7 +41,7 @@ describe(createConfigFile.name, () => {
     return fs.readFileSync(filepath, 'utf8')
   }
   const kept = () => {
-    return new ConfigHistory(historyDir).entries().map((entry) => {
+    return new DirectoryHistory(historyDir).entries().map((entry) => {
       return entry.read()
     })
   }

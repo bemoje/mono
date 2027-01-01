@@ -1,11 +1,11 @@
-import type { Validation } from './types/Validation'
+import type { ConfigValidator } from './types/ConfigValidator'
 import type { Static } from '@sinclair/typebox'
 import type { TSchema } from '@sinclair/typebox'
 import { Value } from '@sinclair/typebox/value'
 import { assertValidSchema } from '@bemoje/tschema/assertValidSchema'
 
 /** A config checked against a TypeBox schema, and filled in with the defaults of the schema. */
-export class ConfigFileSchema<Schema extends TSchema> implements Validation<Static<Schema>> {
+export class TypeBoxValidator<Schema extends TSchema> implements ConfigValidator<Static<Schema>> {
   constructor(readonly schema: Schema) {}
 
   isValid(config: unknown): config is Static<Schema> {

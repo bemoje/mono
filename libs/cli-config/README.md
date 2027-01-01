@@ -39,9 +39,9 @@ A config file of parts of your own is a `ConfigFile` of [`@bemoje/config`](../co
 
 ```ts
 const configFile = new ConfigFile({
-  data: new ConfigFileData(filepath),
-  validation: new ConfigFileSchema(Schema),
-  history: new ConfigHistory(historyDirpath),
+  store: new JsonFileStore(filepath),
+  validator: new TypeBoxValidator(Schema),
+  history: new DirectoryHistory(historyDirpath),
 })
 ```
 

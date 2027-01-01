@@ -1,4 +1,4 @@
-import type { Data } from '@bemoje/config/Data'
+import type { ConfigStore } from '@bemoje/config/ConfigStore'
 import { JSON_BACKSLASH_HINT } from './constants'
 import { isPlainObject } from 'es-toolkit/predicate/isPlainObject'
 import { omit } from 'es-toolkit/object/omit'
@@ -12,11 +12,11 @@ const REMOVED_SETTINGS = ['relativeAtGitRoot', 'defaultActions'] as const
  * The config of bfind, kept as another one keeps it: for a text that cannot be read, the error also says what is often
  * wrong. A setting that was removed is left out of what it says.
  */
-export class BfindConfigData<T> implements Data<T> {
-  constructor(readonly data: Data<T>) {}
+export class BfindConfigStore<T> implements ConfigStore<T> {
+  constructor(readonly store: ConfigStore<T>) {}
 
   read(): string | undefined {
-    return this.data.read()
+    return this.store.read()
   }
 
   parse(text: string): unknown {
@@ -25,12 +25,12 @@ export class BfindConfigData<T> implements Data<T> {
   }
 
   write(content: T): string {
-    return this.data.write(content)
+    return this.store.write(content)
   }
 
   private parseWithHint(text: string): unknown {
     try {
-      return this.data.parse(text)
+      return this.store.parse(text)
     } catch (error) {
       // the same error, whose cause says that the text is the problem
       const failure = toError(error)
