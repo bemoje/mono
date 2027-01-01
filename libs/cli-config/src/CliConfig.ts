@@ -61,8 +61,8 @@ type ConfigOf<S extends TProperties, F> = Static<TObject<{ -readonly [K in keyof
  * commands, and presets. The root command takes it as an add-on, and the command whose options the presets hold takes
  * that of the presets.
  *
- * With a config that is not valid, the help, the version and the config commands work, on the defaults of the app, and
- * every other command fails with what is wrong with it.
+ * With a config that is not valid, the help, the version, the config commands and those said to work without it do,
+ * on the defaults of the app, and every other command fails with what is wrong with it.
  *
  * @see {@link example}
  */
@@ -71,6 +71,7 @@ export class CliConfig<S extends TProperties, const F extends Features = {}> {
   readonly presets: F extends { presets: PresetsSettings } ? Presets : undefined
   readonly #settings: Settings<S> & Features
   readonly #history: DirectoryHistory
+  readonly #withoutConfig = new WeakSet<ICommand>()
   readonly #presets?: Presets
   #file?: ConfigFile<ConfigOf<S, F>>
   #failure?: Error
@@ -105,6 +106,7 @@ export class CliConfig<S extends TProperties, const F extends Features = {}> {
           }
         : undefined,
     })
+    this.worksWithoutConfig(config)
     // without any, nothing is read before a command asks for it
     if (defaults || presets || upgrade) {
       cli
@@ -112,7 +114,10 @@ export class CliConfig<S extends TProperties, const F extends Features = {}> {
           this.#loadFor(cli)
         })
         .addMiddleware((ctx, next) => {
-          if (this.#failure && !getCommandAndAncestors(ctx.cmd).includes(config)) {
+          const needsConfig = !getCommandAndAncestors(ctx.cmd).some((cmd) => {
+            return this.#withoutConfig.has(cmd)
+          })
+          if (this.#failure && needsConfig) {
             throw this.#failure
           }
           return next()
@@ -123,6 +128,15 @@ export class CliConfig<S extends TProperties, const F extends Features = {}> {
       cli.addCommand('p | presets', presetsCommand(kept))
     }
     return cli.addCommand('config', config)
+  }
+
+  /**
+   * Of a command that does not need the config: it and those below it run also with one that is not valid, on the
+   * defaults of the app.
+   */
+  readonly worksWithoutConfig = <C extends ICommand>(cmd: C): C => {
+    this.#withoutConfig.add(cmd)
+    return cmd
   }
 
   /**

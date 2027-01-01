@@ -4,6 +4,7 @@ import { describe } from 'vitest'
 import { expect } from 'vitest'
 import fs from 'fs-extra'
 import { it } from 'vitest'
+import upath from 'upath'
 import { vi } from 'vitest'
 
 // The names of the presets are those of the config at the first command line that is read
@@ -19,7 +20,7 @@ await vi.hoisted(async () => {
 
 /** No prompt and no search in a test of the command line. */
 const started = vi.hoisted(() => {
-  return { interactiveSearch: vi.fn(), searchOnce: vi.fn(), installShellWrapper: vi.fn() }
+  return { interactiveSearch: vi.fn(), searchOnce: vi.fn(), installShellWrapper: vi.fn(), buildIndex: vi.fn() }
 })
 
 vi.mock('../src/actions/search/prompt/interactiveSearch', () => {
@@ -27,6 +28,10 @@ vi.mock('../src/actions/search/prompt/interactiveSearch', () => {
 })
 vi.mock('../src/actions/search/searchOnce', () => {
   return { searchOnce: started.searchOnce }
+})
+// No directory is walked either: a test of what a build is given
+vi.mock('../src/actions/buildIndex/buildIndex', () => {
+  return { buildIndex: started.buildIndex }
 })
 // No profile is changed either
 vi.mock('../src/actions/shell/installShellWrapper', () => {
@@ -124,7 +129,7 @@ describe('bfind without a command', () => {
     expect(help).toContain('-n, --line-numbers')
     expect(help).toContain('--open [launch]')
     expect(help).toContain('--pipe')
-    expect(help).toContain('--clip <paths|command>')
+    expect(help).toContain('--clip [paths|command]')
     expect(help).toContain('-p, --presets <names...>')
     // joined: where it wraps is no matter here
     const joined = help.replaceAll(/\s+/g, ' ')
@@ -210,10 +215,11 @@ describe('bfind search', () => {
         return line.length > 77
       })
     ).toEqual([])
-    expect(lines.slice(-2)).toEqual([
+    expect(lines.slice(-3, -1)).toEqual([
       expect.stringMatching(/^ {2}ts +-e ts tsx -n$/),
       expect.stringMatching(/^ {2}docs +-p ts -f docs$/),
     ])
+    expect(lines.at(-1)).toContain('bfind config edit')
   })
 
   it.each([
@@ -225,20 +231,116 @@ describe('bfind search', () => {
     const { cli } = await import('../src/cli')
     expect(cli.renderHelp({ noColor: true })).toContain('-p, --presets <names...>')
     expect(await printedBy(['config', 'path'], cli)).toEqual([[CONFIG_FILEPATH]])
-    for (const words of [['src'], ['presets'], ['shell', 'bash']]) {
+    // a line of the profile of a shell runs it at every start
+    expect(await printedBy(['shell', 'bash'], cli)).toEqual([[SHELL_SETUPS.bash.wrapper]])
+    for (const words of [['src'], ['presets'], ['index']]) {
       await expect(cli.parseArgv(words).execute(), words.join(' ')).rejects.toThrow(message)
     }
   })
 
   it('should fail where reading the config fails by other than the config', async () => {
     vi.resetModules()
-    const { config } = await import('../src/config')
+    const { ConfigFile } = await import('@bemoje/config/ConfigFile')
     const { cli } = await import('../src/cli')
-    vi.spyOn(config.file, 'load').mockImplementation(() => {
+    vi.spyOn(ConfigFile.prototype, 'load').mockImplementation(() => {
       throw new TypeError('broken')
     })
     expect(() => {
       return cli.renderHelp()
     }).toThrow('broken')
+  })
+})
+
+describe('bfind with a config', () => {
+  /** A command line of its own: the config is read once, as it is first read. */
+  const withConfig = async (content: object) => {
+    fs.outputJsonSync(CONFIG_FILEPATH, content)
+    vi.resetModules()
+    return (await import('../src/cli')).cli
+  }
+
+  /** What `bfind index` builds by, for the words. */
+  const builtBy = async (from: typeof cli, ...words: string[]) => {
+    started.buildIndex.mockClear()
+    await from.parseArgv(['index', ...words]).execute()
+    return started.buildIndex.mock.calls[0]
+  }
+
+  it('should build with the defaults of the options, and keep nothing given without an option', async () => {
+    const [recipe, opts] = await builtBy(await withConfig({}))
+    expect(recipe.given).toEqual([])
+    expect(recipe.settings).toEqual(recipe.defaults)
+    expect(recipe.settings).toMatchObject({ rootdirsIncludePath: true, ignoreDirpathsRegex: [] })
+    expect(recipe.settings.ignoreDirnamesGlob).toContain('node_modules')
+    expect(opts).not.toMatchObject({ printScanErrors: true })
+  })
+
+  it('should add what is given to a list of the config, which replaces that of bfind', async () => {
+    const from = await withConfig({
+      caseInsensitive: false,
+      defaults: { 'bfind index': { ignoreDirnamesGlob: ['dist'], printScanErrors: true } },
+    })
+    const [recipe, opts] = await builtBy(
+      from,
+      '--ignore-dirnames-glob',
+      'tmp',
+      '!dist',
+      '--no-rootdirs-include-path',
+      '--print-scan-ignored',
+      '--counts'
+    )
+    expect(recipe.defaults).toMatchObject({ ignoreDirnamesGlob: ['dist'], rootdirsIncludePath: true })
+    expect(recipe.settings).toMatchObject({
+      ignoreDirnamesGlob: ['dist', 'tmp', '!dist'],
+      rootdirsIncludePath: false,
+      caseInsensitive: false,
+    })
+    expect(recipe.given).toEqual(['--ignore-dirnames-glob', 'tmp', '!dist', '--no-rootdirs-include-path'])
+    expect(opts).toMatchObject({ printScanErrors: true, printScanIgnored: true, counts: true })
+  })
+
+  it('should replace the root directories by those given, made absolute', async () => {
+    const [recipe] = await builtBy(await withConfig({}), '--rootdirs', 'src', '/b')
+    const rootdirs = [upath.resolve('src'), '/b']
+    expect(recipe.settings.rootdirs).toEqual(rootdirs)
+    expect(recipe.given).toEqual(['--rootdirs', ...rootdirs])
+  })
+
+  it('should keep a preset out of reach of a build', async () => {
+    const from = await withConfig({})
+    expect(from.parseArgv(['index', '-p', 'x']).errors).toContain('Unknown option -p')
+  })
+
+  it('should move a config of before, and build and search by what it said', async () => {
+    const from = await withConfig({
+      rootdirs: ['/a'],
+      rootdirsIncludePATH: false,
+      ignoreFilenamesGlob: ['*.log'],
+      defaultPreset: '--interactive',
+    })
+    const [recipe] = await builtBy(from)
+    expect(recipe.defaults).toMatchObject({
+      rootdirs: ['/a'],
+      rootdirsIncludePath: false,
+      ignoreFilenamesGlob: ['*.log'],
+    })
+    expect(from.parseArgv(['src']).opts).toMatchObject({ interactive: true })
+  })
+
+  it('should fail for a defaultPreset that cannot be read, naming it, and leave the file', async () => {
+    const from = await withConfig({ defaultPreset: '--nosuch' })
+    await expect(from.parseArgv(['index']).execute()).rejects.toThrow('The defaultPreset cannot be read')
+    expect(fs.readJsonSync(CONFIG_FILEPATH)).toEqual({ defaultPreset: '--nosuch' })
+    expect(await printedBy(['shell', 'powershell'], from)).toEqual([[SHELL_SETUPS.powershell.wrapper]])
+  })
+
+  it('should set no default of what answers a confirmation, nor of the config commands', async () => {
+    const from = await withConfig({})
+    const printed = await printedBy(['config', 'defaults'], from)
+    const defaults = JSON.parse(String(printed[0][0]))
+    expect(Object.keys(defaults)).toEqual(['bfind', 'bfind search', 'bfind index', 'bfind shell install'])
+    expect(defaults['bfind shell install']).toEqual({})
+    expect(Object.keys(defaults['bfind index'])).toContain('ignoreDirnamesGlob')
+    expect(defaults['bfind search']).not.toHaveProperty('last')
   })
 })

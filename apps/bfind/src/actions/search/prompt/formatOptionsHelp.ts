@@ -9,6 +9,8 @@ type HelpLayout = {
   thisSearch?: string
   /** the line of each preset by its name, listed after the options */
   presets?: Readonly<Record<string, string>>
+  /** a line listed last */
+  note?: string
 }
 
 // A narrower column than this is left to the terminal to wrap
@@ -22,7 +24,7 @@ const MIN_WIDTH_TO_WRAP = 20
 export function formatOptionsHelp(
   cmd: ICommand,
   options: readonly Option[],
-  { width, thisSearch, presets = {} }: HelpLayout
+  { width, thisSearch, presets = {}, note }: HelpLayout
 ): string {
   const help = new Help(cmd)
   help.helpWidth = width
@@ -50,6 +52,7 @@ export function formatOptionsHelp(
     ...names.map((name) => {
       return help.formatItem(name, termWidth, presets[name]).replace(name, atFullStrength)
     }),
+    ...(note ? [help.formatItem(note, note.length, '')] : []),
   ].join('\n')
 }
 

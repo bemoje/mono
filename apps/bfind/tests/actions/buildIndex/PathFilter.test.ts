@@ -2,18 +2,18 @@ import { PathFilter } from '../../../src/actions/buildIndex/PathFilter'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'
-import { testConfig } from '../../helpers/testConfig'
+import { testSettings } from '../../helpers/testSettings'
 
 describe(PathFilter.name, () => {
   it('should let every directory and file through when nothing is ignored', () => {
-    const filter = new PathFilter(testConfig(), () => {})
+    const filter = new PathFilter(testSettings(), () => {})
     expect(filter.dir('/a/node_modules')).toBe(true)
     expect(filter.file('/a/.env')).toBe(true)
   })
 
   it('should ignore a directory by its path or by its name', () => {
     const filter = new PathFilter(
-      testConfig({
+      testSettings({
         ignoreDirpathsRegex: ['/secret/'],
         ignoreDirpathsGlob: ['**/tmp'],
         ignoreDirnamesRegex: ['^x'],
@@ -35,7 +35,7 @@ describe(PathFilter.name, () => {
 
   it('should ignore a file by its path, its name or its extension', () => {
     const filter = new PathFilter(
-      testConfig({
+      testSettings({
         ignoreFilepathsRegex: ['/gen/'],
         ignoreFilepathsGlob: ['**/dist/*.js'],
         ignoreFilenamesRegex: ['^~'],
@@ -61,7 +61,7 @@ describe(PathFilter.name, () => {
 
   it('should ignore an extension written with or without its dot, in any case, and only the last one', () => {
     const filter = new PathFilter(
-      testConfig({ ignoreFileExtensionsGlob: ['.css', 'map'], caseInsensitive: false }),
+      testSettings({ ignoreFileExtensionsGlob: ['.css', 'map'], caseInsensitive: false }),
       () => {}
     )
     expect(['/a/x.CSS', '/a/x.js.map'].map(filter.file)).toEqual([false, false])
@@ -71,8 +71,8 @@ describe(PathFilter.name, () => {
 
   it('should ignore by case as the config says', () => {
     const settings = { ignoreDirpathsGlob: ['**/tmp'], ignoreFilenamesGlob: ['*.log'] }
-    const ignoring = new PathFilter(testConfig({ ...settings, caseInsensitive: true }), () => {})
-    const exact = new PathFilter(testConfig({ ...settings, caseInsensitive: false }), () => {})
+    const ignoring = new PathFilter(testSettings({ ...settings, caseInsensitive: true }), () => {})
+    const exact = new PathFilter(testSettings({ ...settings, caseInsensitive: false }), () => {})
     expect([ignoring.dir('/A/TMP'), ignoring.file('/a/X.LOG')]).toEqual([false, false])
     expect([exact.dir('/A/TMP'), exact.file('/a/X.LOG')]).toEqual([true, true])
   })
@@ -84,7 +84,7 @@ describe(PathFilter.name, () => {
       ignoreFilenamesGlob: ['*.md'],
     }
     const logged: string[] = []
-    const telling = new PathFilter(testConfig({ ...settings, printScanIgnored: true }), (line) => {
+    const telling = new PathFilter(testSettings({ ...settings, printScanIgnored: true }), (line) => {
       return logged.push(line)
     })
     telling.dir('/a/.git')
@@ -97,10 +97,22 @@ describe(PathFilter.name, () => {
       'Ignored by file name: /a/x.md',
     ])
 
-    const silent = new PathFilter(testConfig(settings), (line) => {
+    const silent = new PathFilter(testSettings(settings), (line) => {
       return logged.push(line)
     })
     silent.dir('/a/.git')
     expect(logged).toHaveLength(3)
+  })
+
+  it('should let through what a pattern with ! of its kind matches', () => {
+    const filter = new PathFilter(
+      testSettings({
+        ignoreDirnamesGlob: ['.*', '!.github'],
+        ignoreFileExtensionsGlob: ['*', '!.ts', '!md'],
+      }),
+      () => {}
+    )
+    expect(['/a/.git', '/a/.github'].map(filter.dir)).toEqual([false, true])
+    expect(['/a/x.ts', '/a/x.md', '/a/x.js'].map(filter.file)).toEqual([true, true, false])
   })
 })

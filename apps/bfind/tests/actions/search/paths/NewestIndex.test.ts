@@ -10,6 +10,8 @@ import fs from 'fs-extra'
 import { it } from 'vitest'
 import { saveIndex } from '../../../../src/actions/buildIndex/saveIndex'
 import { testConfig } from '../../../helpers/testConfig'
+import { testIndexOptions } from '../../../helpers/testIndexOptions'
+import { testRecipe } from '../../../helpers/testRecipe'
 import upath from 'upath'
 import { vi } from 'vitest'
 
@@ -19,12 +21,13 @@ const appData = await vi.hoisted(async () => {
 
 /** The builds that were started in the background: no process in a test, each ends when the test says so. */
 const builds = vi.hoisted(() => {
-  return { started: [] as EventEmitter[] }
+  return { started: [] as EventEmitter[], words: [] as unknown[] }
 })
 
 vi.mock('../../../../src/indexStore/startBackgroundIndex', () => {
   return {
-    startBackgroundIndex: () => {
+    startBackgroundIndex: (words: string[]) => {
+      builds.words.push(words)
       const build = new EventEmitter()
       builds.started.push(build)
       return build
@@ -47,7 +50,7 @@ describe(NewestIndex.name, () => {
   /** The indexes opened in a test: each is closed after it. */
   const opened: { close(): void }[] = []
   const open = (settings = config) => {
-    const index = new NewestIndex(settings, onChange)
+    const index = new NewestIndex(settings, testIndexOptions(), onChange)
     opened.push(index)
     return index
   }
@@ -58,6 +61,7 @@ describe(NewestIndex.name, () => {
   beforeEach(() => {
     fs.emptyDirSync(appData)
     builds.started = []
+    builds.words = []
     onChange.mockReset()
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
   })
@@ -69,7 +73,7 @@ describe(NewestIndex.name, () => {
   })
 
   it('should search the index that is there, and build none when it is up to date', async () => {
-    await saveIndex(config, Date.now(), [INDEX, APP])
+    await saveIndex(testRecipe(), Date.now(), [INDEX, APP])
     const index = open()
     expect(index.search({ cwd: '/', filepath: ['index'] })).toEqual([INDEX])
     expect([index.status(), index.failed()]).toEqual([undefined, false])
@@ -84,7 +88,7 @@ describe(NewestIndex.name, () => {
     expect(index.search({ cwd: '/', filepath: ['index'] })).toBeUndefined()
     expect(index.status()).toBe(BUILDING)
 
-    await saveIndex(config, Date.now(), [INDEX])
+    await saveIndex(testRecipe(), Date.now(), [INDEX])
     poll()
     expect(onChange).toHaveBeenCalledTimes(1)
     expect(index.search({ cwd: '/', filepath: ['index'] })).toEqual([INDEX])
@@ -98,17 +102,38 @@ describe(NewestIndex.name, () => {
 
   it('should search an outdated index while it builds a new one, then the new one', async () => {
     const outdated = testConfig({ reindexAfterMinutes: 0 })
-    await saveIndex(outdated, 1, [OLD])
+    await saveIndex(testRecipe(), 1, [OLD])
     const index = open(outdated)
     expect(builds.started).toHaveLength(1)
     expect(index.search({ cwd: '/', filepath: ['index'] })).toEqual([OLD])
     expect(index.status()).toBe(UPDATING)
 
-    await saveIndex(outdated, 2, [NEW])
+    await saveIndex(testRecipe(), 2, [NEW])
     builds.started[0].emit('exit', 0)
     poll()
     expect(index.search({ cwd: '/', filepath: ['index'] })).toEqual([NEW])
     expect(index.status()).toBeUndefined()
+  })
+
+  it('should build anew with the options that the index was given, and name its root directories', async () => {
+    const given = ['--rootdirs', '/a', '--ignore-dirnames-glob', 'tmp']
+    await saveIndex(testRecipe({ rootdirs: ['/a'] }, given), 1, [OLD])
+    const index = open(testConfig({ reindexAfterMinutes: 0 }))
+    expect(builds.words).toEqual([given])
+    expect(index.rootdirs()).toEqual(['/a'])
+  })
+
+  it('should build anew when a default of the index is no longer that of the build', async () => {
+    const recipe = testRecipe()
+    await saveIndex({ ...recipe, defaults: { ...recipe.defaults, rootdirs: ['/before'] } }, 1, [OLD])
+    open()
+    expect(builds.words).toEqual([[]])
+  })
+
+  it('should build with the defaults, and name no root directory, when there is no index', () => {
+    const index = open()
+    expect(builds.words).toEqual([[]])
+    expect(index.rootdirs()).toEqual([])
   })
 
   it('should say that the index could not be built when the build fails, or cannot be started', () => {
@@ -136,7 +161,7 @@ describe(NewestIndex.name, () => {
     expect(builds.started).toHaveLength(0)
     expect(index.status()).toBe(BUILDING)
 
-    await saveIndex(config, Date.now(), [INDEX])
+    await saveIndex(testRecipe(), Date.now(), [INDEX])
     fs.removeSync(INDEX_LOCK_FILEPATH)
     poll()
     expect(onChange).toHaveBeenCalledTimes(1)
@@ -147,7 +172,7 @@ describe(NewestIndex.name, () => {
   it('should not look for a newer index once it is closed', async () => {
     const index = open()
     index.close()
-    await saveIndex(config, Date.now(), [INDEX])
+    await saveIndex(testRecipe(), Date.now(), [INDEX])
     poll()
     expect(onChange).not.toHaveBeenCalled()
     expect(index.search({})).toBeUndefined()

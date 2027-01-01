@@ -75,6 +75,13 @@ function create({ kept, store, upgrade }: Settings = {}) {
         return config.file.load().maxResults
       })
     })
+    .addCommand('shell', (cmd) => {
+      return cmd.use(config.worksWithoutConfig).addCommand('print', (sub) => {
+        return sub.setAction(() => {
+          return 'printed'
+        })
+      })
+    })
     .use(config.addOn)
     .use((cmd) => {
       cmd.commands.config.addCommand('where', (sub) => {
@@ -153,7 +160,7 @@ describe(CliConfig.name, () => {
 
     it('should give the commands and the config command, and those the app adds to it', async () => {
       const { cli, run } = create()
-      expect(Object.keys(cli.commands)).toEqual(['search', 'stats', 'presets', 'config'])
+      expect(Object.keys(cli.commands)).toEqual(['search', 'stats', 'shell', 'presets', 'config'])
       expect(Object.keys(cli.commands.config.commands)).toContain('defaults')
       expect((await run('config', 'where')).result).toBe('here')
     })
@@ -165,12 +172,8 @@ describe(CliConfig.name, () => {
       cli.renderHelp()
       const schema = fs.readJsonSync(filepath.replace(/json$/, 'schema.json'))
       const { defaults } = schema.properties
-      expect(Object.keys(defaults.properties)).toEqual([
-        'app',
-        'app search',
-        'app config restore',
-        'app config reset',
-      ])
+      // none of the config commands: the config does not set them
+      expect(Object.keys(defaults.properties)).toEqual(['app', 'app search'])
       const search = defaults.properties['app search'].properties
       expect(Object.keys(search)).toEqual([
         'ext',
@@ -331,8 +334,6 @@ describe(CliConfig.name, () => {
           pipe: false,
           presets: [],
         },
-        'app config restore': { yes: false },
-        'app config reset': { yes: false },
       })
     })
 
@@ -360,6 +361,12 @@ describe(CliConfig.name, () => {
       await expect(run('stats')).rejects.toThrow(message)
       await expect(run('search')).rejects.toThrow(message)
       await expect(run('presets')).rejects.toThrow(message)
+    })
+
+    it('should leave a command that works without it, and those below it', async () => {
+      const { run } = create({ kept: '{' })
+      expect((await run('shell', 'print')).result).toBe('printed')
+      expect((await run('shell')).output).toContain('print')
     })
 
     it('should be mended by config reset', async () => {

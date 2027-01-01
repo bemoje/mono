@@ -1,22 +1,22 @@
-import type { Config } from '../../config'
+import type { IndexBuild } from './IndexBuild'
 import { createMatcher } from '../../util/createMatcher'
 import upath from 'upath'
 
 type IgnoredBy = 'directory path' | 'directory name' | 'file path' | 'file name' | 'file extension'
 
 /**
- * Whether a directory or a file is to be indexed, by the ignore settings of the config, and logs what is ignored.
+ * Whether a directory or a file is to be indexed, by what is ignored, and logs what is.
  * What it answers about a directory and about a file can be passed on by itself, as to the filter of an array.
  */
 export class PathFilter {
-  private readonly config: Config
+  private readonly settings: IndexBuild['settings']
   private readonly log: (line: string) => void
   private readonly ignores: Record<IgnoredBy, (text: string) => boolean>
 
-  constructor(config: Config, log: (line: string) => void) {
-    this.config = config
+  constructor(settings: IndexBuild['settings'], log: (line: string) => void) {
+    this.settings = settings
     this.log = log
-    this.ignores = ignoresOf(config)
+    this.ignores = ignoresOf(settings)
   }
 
   /** Whether a directory is to be indexed. */
@@ -41,24 +41,25 @@ export class PathFilter {
     if (!this.ignores[by](value)) {
       return false
     }
-    if (this.config.printScanIgnored) {
+    if (this.settings.printScanIgnored) {
       this.log(`Ignored by ${by}: ${fspath}`)
     }
     return true
   }
 }
 
-function ignoresOf(config: Config): Record<IgnoredBy, (text: string) => boolean> {
-  const nocase = config.caseInsensitive
+function ignoresOf(settings: IndexBuild['settings']): Record<IgnoredBy, (text: string) => boolean> {
+  const nocase = !!settings.caseInsensitive
   return {
-    'directory path': createMatcher(config.ignoreDirpathsRegex, config.ignoreDirpathsGlob, { nocase }),
-    'directory name': createMatcher(config.ignoreDirnamesRegex, config.ignoreDirnamesGlob, { nocase }),
-    'file path': createMatcher(config.ignoreFilepathsRegex, config.ignoreFilepathsGlob, { nocase }),
-    'file name': createMatcher(config.ignoreFilenamesRegex, config.ignoreFilenamesGlob, { nocase }),
+    'directory path': createMatcher(settings.ignoreDirpathsRegex, settings.ignoreDirpathsGlob, { nocase }),
+    'directory name': createMatcher(settings.ignoreDirnamesRegex, settings.ignoreDirnamesGlob, { nocase }),
+    'file path': createMatcher(settings.ignoreFilepathsRegex, settings.ignoreFilepathsGlob, { nocase }),
+    'file name': createMatcher(settings.ignoreFilenamesRegex, settings.ignoreFilenamesGlob, { nocase }),
     'file extension': createMatcher(
-      config.ignoreFileExtensionsRegex,
-      config.ignoreFileExtensionsGlob.map((glob) => {
-        return glob.replace(/^\./, '')
+      settings.ignoreFileExtensionsRegex,
+      settings.ignoreFileExtensionsGlob.map((glob) => {
+        // after the `!` that negate it
+        return glob.replace(/^(!*)\./, '$1')
       }),
       { nocase: true }
     ),

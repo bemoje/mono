@@ -25,12 +25,12 @@ describe(BfindConfigStore.name, () => {
     expect(() => {
       const store = create()
 
-      assert.deepStrictEqual(store.parse('{"maxResults":1,"defaultActions":[]}'), { maxResults: 1 }, 'left out')
+      assert.deepStrictEqual(store.parse('{"maxResults":1}'), { maxResults: 1 }, 'as the store it wraps')
     }).not.toThrow()
   })
 
   describe(BfindConfigStore.prototype.read.name, () => {
-    it('should give the text as it is kept, also with a setting that was removed', () => {
+    it('should give the text as it is kept', () => {
       const text = '{"defaultActions":[]}'
       fs.writeFileSync(filepath, text)
       expect(create().read()).toBe(text)
@@ -38,15 +38,11 @@ describe(BfindConfigStore.name, () => {
   })
 
   describe(BfindConfigStore.prototype.parse.name, () => {
-    it('should leave out the settings that there are no longer', () => {
-      expect(create().parse('{"relativeAtGitRoot":true,"a":1,"defaultActions":["delete"]}')).toEqual({ a: 1 })
-    })
-
     it.each([
       ['[1]', [1]],
       ['1', 1],
       ['null', null],
-    ])('should give %j, which is no object, as it is', (text, content) => {
+    ])('should give %j as it is', (text, content) => {
       expect(create().parse(text)).toEqual(content)
     })
 

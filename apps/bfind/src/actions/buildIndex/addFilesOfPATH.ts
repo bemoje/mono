@@ -53,8 +53,8 @@ function filesIn(dirpath: string, build: IndexBuild): string[] {
   }
 }
 
-function tellScanError({ config, log }: IndexBuild, error: Error): void {
-  if (config.printScanErrors) {
+function tellScanError({ settings, log }: IndexBuild, error: Error): void {
+  if (settings.printScanErrors) {
     log(error.message)
   }
 }

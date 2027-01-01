@@ -1,4 +1,5 @@
-import '../src/cli'
+import { cli } from '../src/cli'
+import { beforeAll } from 'vitest'
 import { CONFIG_FILEPATH } from '../src/constants'
 import { afterEach } from 'vitest'
 import { beforeEach } from 'vitest'
@@ -14,6 +15,11 @@ const appData = await vi.hoisted(async () => {
 })
 
 describe('config.presets', () => {
+  // the config is made of the commands
+  beforeAll(() => {
+    cli.renderHelp()
+  })
+
   beforeEach(() => {
     return fs.emptyDirSync(appData)
   })
@@ -50,8 +56,8 @@ describe('config.presets', () => {
     ['-A', 'Write -a for -A.'],
     ['-I', 'Write --no-interactive for -I.'],
     ['-N', 'Write --no-line-numbers for -N.'],
-    ['--action print', 'Write --open, --pipe or --clip <paths|command> for --action.'],
-    ['-a=copyPaths', '-a is --absolute now: --open, --pipe and --clip <paths|command> are the actions.'],
+    ['--action print', 'Write --open, --pipe or --clip [paths|command] for --action.'],
+    ['-a=copyPaths', '-a is --absolute now: --open, --pipe and --clip [paths|command] are the actions.'],
     ['-a openInEditor', '-a is --absolute now: write --open code, or your editor for -a openInEditor.'],
     ['-t x -a copyPaths', '-a is --absolute now: write --clip paths for -a copyPaths.'],
     ['+docs', 'Write -p docs for +docs.'],
@@ -68,7 +74,6 @@ describe('config.presets', () => {
 
   it('should not save a regex that Git Bash made a path', async () => {
     vi.stubEnv('MSYSTEM', 'MINGW64')
-    const { cli } = await import('../src/cli')
     await expect(cli.parseArgv(['presets', 'set', 'x', '-t', 'C:/x']).execute()).rejects.toThrow(
       'Git Bash made a regex a path: C:/x.'
     )

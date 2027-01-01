@@ -1,4 +1,3 @@
-import type { Config } from '../../../src/config'
 import type { IndexBuild } from '../../../src/actions/buildIndex/IndexBuild'
 import { PathFilter } from '../../../src/actions/buildIndex/PathFilter'
 import { afterAll } from 'vitest'
@@ -9,7 +8,7 @@ import fs from 'node:fs'
 import { it } from 'vitest'
 import { makeTempDir } from '../../helpers/makeTempDir'
 import { sum } from 'es-toolkit/math/sum'
-import { testConfig } from '../../helpers/testConfig'
+import { testSettings } from '../../helpers/testSettings'
 import { vi } from 'vitest'
 import { walkDirectory } from '../../../src/actions/buildIndex/walkDirectory'
 
@@ -29,15 +28,15 @@ describe(walkDirectory.name, () => {
   })
 
   /** Walks a directory in a build of its own, and gives the build with what was logged. */
-  async function walk(dirpath: string, settings: Partial<Config> = {}, counts = false) {
+  async function walk(dirpath: string, settings: Partial<IndexBuild['settings']> = {}, counts = false) {
     const logged: string[] = []
     const log = (line: string) => {
       return logged.push(line)
     }
-    const config = testConfig(settings)
+    const ofBuild = testSettings(settings)
     const build: IndexBuild = {
-      config,
-      filter: new PathFilter(config, log),
+      settings: ofBuild,
+      filter: new PathFilter(ofBuild, log),
       log,
       fspaths: [],
       fileExtensions: counts ? {} : undefined,

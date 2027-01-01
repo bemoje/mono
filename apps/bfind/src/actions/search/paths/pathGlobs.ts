@@ -1,5 +1,6 @@
 import type { SearchOptions } from '../SearchOptions'
 import picomatch from 'picomatch'
+import { splitNegation } from '../../../util/splitNegation'
 import upath from 'upath'
 
 /** A glob of the path of a search, as it is matched. */
@@ -14,10 +15,6 @@ export type PathGlob = {
 export type PathGlobs = { wanted: PathGlob[][]; ignored: PathGlob[] }
 
 type Side = keyof PathGlobs
-
-// An odd number of `!` at the start makes a glob ignored. One before `(` is of
-// the glob itself
-const NEGATIONS = /^!+(?!\()/
 
 // The `|` between alternatives. Within parentheses it is of the glob itself, as
 // in `@(a|b)`
@@ -66,11 +63,10 @@ export function wantedLiteralsOf({ wanted }: PathGlobs): string[] {
 
 function sidedGlobs(written: readonly string[] = []): { side: Side; alternatives: PathGlob[] }[] {
   return written.map((glob) => {
-    const negations = NEGATIONS.exec(glob)?.[0].length ?? 0
-    const isIgnored = negations % 2 === 1
-    const patterns = upath.toUnix(glob.slice(negations)).split(ALTERNATIVE_SEPARATOR).filter(Boolean)
+    const { pattern: unnegated, isNegated } = splitNegation(glob)
+    const patterns = upath.toUnix(unnegated).split(ALTERNATIVE_SEPARATOR).filter(Boolean)
     return {
-      side: isIgnored ? 'ignored' : 'wanted',
+      side: isNegated ? 'ignored' : 'wanted',
       alternatives: patterns.map((pattern) => {
         return { pattern, isPlain: !picomatch.scan(pattern).isGlob }
       }),

@@ -20,6 +20,8 @@ describe(searchOptionsOf.name, () => {
     presets: ['docs'],
     ext: ['.ts', '.tsx'],
     lineNumbers: false,
+    basename: [],
+    text: [],
   }
 
   it('should read each preset where it is named, and let --no- turn a flag off', () => {

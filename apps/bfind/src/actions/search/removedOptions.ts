@@ -13,9 +13,9 @@ const REMOVED_OPTIONS: ReadonlyMap<string, string> = new Map([
   // A flag with a value after = is read as flags given together
   [
     '-=',
-    'A flag takes no value. -a is --absolute now: --open, --pipe and --clip <paths|command> are the actions.',
+    'A flag takes no value. -a is --absolute now: --open, --pipe and --clip [paths|command] are the actions.',
   ],
-  ['--action', 'Write --open, --pipe or --clip <paths|command> for --action.'],
+  ['--action', 'Write --open, --pipe or --clip [paths|command] for --action.'],
 ])
 
 // What was given to -a, which is --absolute now, with what does it now

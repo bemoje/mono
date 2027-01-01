@@ -18,6 +18,8 @@ import { searchOptionsOf } from './searchOptionsOf'
 import { toError } from '@bemoje/fn/toError'
 import { writeOptionWords } from '@bemoje/cli/writeOptionWords'
 
+const DEFAULTS_NOTE = 'Set defaults of the options in the config: bfind config edit'
+
 // Options that say how the search is started. The prompt does not read them
 const START_OPTION_NAMES: ReadonlySet<string> = new Set(['last', 'savePreset'])
 
@@ -33,7 +35,12 @@ type Typed = { given: GivenOption[]; options: SearchOptions }
  * typed, when `--interactive` says so, also by a preset. With `--last`, what was searched last is typed before it.
  * With nothing on the command line, it logs the help of bfind.
  */
-export async function startSearch(ctx: SearchRunContext, helpOfBfind: () => string): Promise<void> {
+export async function startSearch(
+  ctx: SearchRunContext,
+  helpOfBfind: () => string,
+  /** those of `bfind index` that decide what the index holds */
+  indexOptionsOfBfind: () => readonly Option[]
+): Promise<void> {
   if (!ctx.argv.length && !ctx.opts.interactive) {
     ctx.logger.log(helpOfBfind())
     return
@@ -45,13 +52,16 @@ export async function startSearch(ctx: SearchRunContext, helpOfBfind: () => stri
   const lastLine = ctx.opts.last ? lastSearched(config) : ''
   const search = searchWithoutPrompt(lastLine, typed, options, config)
   if (search) {
-    return await searchOnce(config, search.options, writeOptionWords(search.given, { longNames: true }))
+    const commandLine = writeOptionWords(search.given, { longNames: true })
+    return await searchOnce(config, search.options, commandLine, indexOptionsOfBfind())
   }
   return await interactiveSearch(config, promptTextOf(lastLine, typed), {
     options,
+    indexOptions: indexOptionsOfBfind(),
     help: (width, thisSearch) => {
       const { presets } = config
-      return formatOptionsHelp(ctx.cmd, options, { width, thisSearch, presets })
+      const layout = { width, thisSearch, presets, note: DEFAULTS_NOTE }
+      return formatOptionsHelp(ctx.cmd, options, layout)
     },
     isDebugging: ctx.opts.debug,
   })

@@ -9,7 +9,7 @@ describe(hintForRemoved.name, () => {
     ['-A', 'Write -a for -A.'],
     ['-I', 'Write --no-interactive for -I.'],
     ['-N', 'Write --no-line-numbers for -N.'],
-    ['--action', 'Write --open, --pipe or --clip <paths|command> for --action.'],
+    ['--action', 'Write --open, --pipe or --clip [paths|command] for --action.'],
     ['-R', 'Remove -R: paths are relative to the current working directory, which is searched, by default.'],
     ['--no-relative', 'Remove --no-relative: -a shows full paths, and -c searches another directory.'],
     ['+docs', 'Write -p docs for +docs.'],

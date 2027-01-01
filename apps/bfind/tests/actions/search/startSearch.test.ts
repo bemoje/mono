@@ -1,7 +1,5 @@
 import { CONFIG_FILEPATH } from '../../../src/constants'
-import { Command } from '@bemoje/cli/Command'
 import { SEARCH_HISTORY_FILEPATH } from '../../../src/constants'
-import { addSearchOptions } from '../../../src/actions/search/addSearchOptions'
 import { afterEach } from 'vitest'
 import { beforeEach } from 'vitest'
 import colors from 'ansi-colors'
@@ -9,7 +7,7 @@ import { describe } from 'vitest'
 import { expect } from 'vitest'
 import fs from 'fs-extra'
 import { it } from 'vitest'
-import { config } from '../../../src/config'
+import { omitBy } from 'es-toolkit/object/omitBy'
 import { readSearchLine } from '../../../src/actions/search/prompt/readSearchLine'
 import { searchOptionsOf } from '../../../src/actions/search/searchOptionsOf'
 import { startSearch } from '../../../src/actions/search/startSearch'
@@ -31,21 +29,7 @@ vi.mock('../../../src/actions/search/searchOnce', () => {
   return { searchOnce: started.searchOnce }
 })
 
-// A search with a help of its own, which takes the presets of bfind
-const cli = new Command('bfind').addOption('-D, --debug').addCommand('search', (cmd) => {
-  return addSearchOptions(cmd)
-    .addAliases('s')
-    .addOption('-l, --last', { hideFromConfig: true })
-    .setAction(
-      (ctx) => {
-        return startSearch(ctx, () => {
-          return 'the help of bfind'
-        })
-      },
-      { onlyCtx: true }
-    )
-    .use(config.presets.addOn)
-})
+const { cli } = await import('../../../src/cli')
 
 const search = (...words: string[]) => {
   return cli.parseArgv(['s', ...words]).execute()
@@ -61,10 +45,17 @@ const settings = () => {
   return started.interactiveSearch.mock.calls[0][2]
 }
 
+// A list that is not given is empty
+const said = (options: object) => {
+  return omitBy(options as Record<string, unknown>, (value) => {
+    return Array.isArray(value) && !value.length
+  })
+}
+
 /** What was searched without the prompt: the options, and the words of the command line. */
 const searched = (nth = 0) => {
   const [, options, commandLine] = started.searchOnce.mock.calls[nth]
-  return { options, commandLine }
+  return { options: said(options), commandLine }
 }
 
 const withConfig = (config: object) => {
@@ -96,7 +87,7 @@ describe(startSearch.name, () => {
     it('should log the help of bfind, and search nothing', async () => {
       const print = vi.spyOn(console, 'log').mockImplementation(() => {})
       await search()
-      expect(print).toHaveBeenCalledExactlyOnceWith('the help of bfind')
+      expect(print).toHaveBeenCalledExactlyOnceWith(cli.renderHelp())
       expect(started.interactiveSearch).not.toHaveBeenCalled()
       expect(started.searchOnce).not.toHaveBeenCalled()
     })
@@ -164,7 +155,7 @@ describe(startSearch.name, () => {
       withConfig(DATA)
       await search('foo', '-p', 'docs', '--no-line-numbers', '-i')
       const given = readSearchLine(typed(), settings().options)
-      expect(searchOptionsOf(given, { ...DATA })).toEqual({
+      expect(said(searchOptionsOf(given, { ...DATA }))).toEqual({
         interactive: true,
         filepath: ['foo', 'docs'],
         presets: ['docs'],
@@ -209,13 +200,14 @@ describe(startSearch.name, () => {
       ).toHaveLength(12)
     })
 
-    it('should give it the help of the options and each preset', async () => {
+    it('should give it the help of the options, each preset, and where defaults are set', async () => {
       withConfig(DATA)
       await search('-i')
       const lines = colors.stripColor(settings().help(200)).split('\n')
-      expect(lines.slice(-2)).toEqual([
+      expect(lines.slice(-3)).toEqual([
         expect.stringMatching(/^ {2}ts +-e ts tsx -n$/),
         expect.stringMatching(/^ {2}docs +-p ts -f docs$/),
+        '  Set defaults of the options in the config: bfind config edit',
       ])
       expect(lines.join('\n')).toMatch(/--presets <names\.\.\.> +Presets of the config: [^(]*\n/)
     })
@@ -248,6 +240,55 @@ describe(startSearch.name, () => {
       await search('--no-interactive', '--interactive', '-f', 'src')
       await search('--no-interactive', '-p', 'ask', '-f', 'src')
       expect(started.interactiveSearch).toHaveBeenCalledTimes(2)
+    })
+  })
+
+  describe('the defaults of the config', () => {
+    // A command line of its own: the defaults are set once, as it is first read
+    const withDefaults = async (defaults: object, rest: object = {}) => {
+      withConfig({ ...rest, defaults: { 'bfind search': defaults } })
+      vi.resetModules()
+      const { cli: fresh } = await import('../../../src/cli')
+      return (...words: string[]) => {
+        return fresh.parseArgv(['s', ...words]).execute()
+      }
+    }
+
+    it('should be searched by, and kept out of the command line', async () => {
+      const search = await withDefaults({ ext: ['md'], lineNumbers: true })
+      await search('src')
+      expect(searched()).toEqual({
+        options: { filepath: ['src'], ext: ['.md'], lineNumbers: true },
+        commandLine: ['--filepath', 'src'],
+      })
+    })
+
+    it('should lose to what is given, and --no- turns off what one turns on', async () => {
+      const search = await withDefaults({ open: 'code', clip: 'command', ext: ['md'] })
+      await search('src', '--no-open', '--no-clip', '--ext', 'ts')
+      expect(searched().options).toEqual({ filepath: ['src'], ext: ['.ts'] })
+    })
+
+    it('should start the prompt, with nothing on the command line too, when --interactive is one', async () => {
+      const search = await withDefaults({ interactive: true })
+      await search()
+      expect(started.interactiveSearch).toHaveBeenCalledOnce()
+    })
+
+    it('should read the presets that the default of --presets names when none is named', async () => {
+      const search = await withDefaults({ presets: ['docs'] }, DATA)
+      await search('a')
+      await search('a', '-p', 'ts')
+      expect([searched(0).options, searched(1).options]).toEqual([
+        { filepath: ['docs', 'a'], ext: ['.ts', '.tsx'], lineNumbers: true, presets: ['docs'] },
+        { filepath: ['a'], ext: ['.ts', '.tsx'], lineNumbers: true, presets: ['ts'] },
+      ])
+      expect(searched(0).commandLine).toEqual(['--filepath', 'a'])
+    })
+
+    it('should fail for one that is none of the choices', async () => {
+      const search = await withDefaults({ clip: 'x' })
+      await expect(search('src')).rejects.toThrow('defaults/bfind search/clip')
     })
   })
 

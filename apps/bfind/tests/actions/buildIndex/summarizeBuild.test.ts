@@ -6,7 +6,7 @@ import { expect } from 'vitest'
 import { it } from 'vitest'
 import { saveIndex } from '../../../src/actions/buildIndex/saveIndex'
 import { summarizeBuild } from '../../../src/actions/buildIndex/summarizeBuild'
-import { testConfig } from '../../helpers/testConfig'
+import { testRecipe } from '../../helpers/testRecipe'
 import { vi } from 'vitest'
 
 await vi.hoisted(async () => {
@@ -17,7 +17,7 @@ await vi.hoisted(async () => {
 const NOW = 1_000_000
 
 async function summarize(fspaths: string[], fileExtensions?: Record<string, number>) {
-  const config = testConfig()
+  const recipe = testRecipe()
   const filter = {
     dir: () => {
       return true
@@ -26,8 +26,8 @@ async function summarize(fspaths: string[], fileExtensions?: Record<string, numb
       return true
     },
   }
-  const build: IndexBuild = { config, filter, log: () => {}, fspaths, fileExtensions }
-  const indexDirpath = await saveIndex(config, NOW, fspaths)
+  const build: IndexBuild = { settings: recipe.settings, filter, log: () => {}, fspaths, fileExtensions }
+  const indexDirpath = await saveIndex(recipe, NOW, fspaths)
   return summarizeBuild(build, indexDirpath, NOW - 3000)
 }
 

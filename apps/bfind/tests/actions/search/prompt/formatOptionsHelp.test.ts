@@ -107,4 +107,8 @@ describe(formatOptionsHelp.name, () => {
     const help = formatOptionsHelp(command, [], { width: 200, thisSearch: '-n', presets: { ts: '-e ts' } })
     expect(colors.stripColor(help)).toBe('  This search  -n\n  ts           -e ts')
   })
+
+  it('should list a note last', () => {
+    expect(formatted({ width: 200, presets, note: 'Set them here' }).at(-1)).toBe('  Set them here')
+  })
 })

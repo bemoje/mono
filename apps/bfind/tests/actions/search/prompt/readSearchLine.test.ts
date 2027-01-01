@@ -36,9 +36,9 @@ describe(readSearchLine.name, () => {
   it('should throw for what is wrong with each option that is', () => {
     expect(() => {
       return valuesOf('--clip x src')
-    }).toThrow('Invalid option value --clip <paths|command>')
+    }).toThrow('Invalid option value --clip [paths|command]')
     expect(() => {
-      return valuesOf('--clip x --clip')
-    }).toThrow(/Invalid option value.*\nOption --clip requires a value/)
+      return valuesOf('--clip x --clip y')
+    }).toThrow(/Invalid option value.*\nInvalid option value/)
   })
 })

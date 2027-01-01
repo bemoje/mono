@@ -1,4 +1,3 @@
-import type { Config } from '../../../src/config'
 import type { IndexBuild } from '../../../src/actions/buildIndex/IndexBuild'
 import { PathFilter } from '../../../src/actions/buildIndex/PathFilter'
 import { addFilesOfPATH } from '../../../src/actions/buildIndex/addFilesOfPATH'
@@ -12,7 +11,7 @@ import fs from 'node:fs'
 import { it } from 'vitest'
 import { makeTempDir } from '../../helpers/makeTempDir'
 import path from 'node:path'
-import { testConfig } from '../../helpers/testConfig'
+import { testSettings } from '../../helpers/testSettings'
 import { vi } from 'vitest'
 
 describe(addFilesOfPATH.name, () => {
@@ -35,7 +34,11 @@ describe(addFilesOfPATH.name, () => {
   let logged: string[] = []
 
   /** Adds the files of a PATH of the directories to a build that has found `fspaths`. */
-  function add(dirnames: string[], settings: Partial<Config> = {}, fspaths: string[] = []): IndexBuild {
+  function add(
+    dirnames: string[],
+    settings: Partial<IndexBuild['settings']> = {},
+    fspaths: string[] = []
+  ): IndexBuild {
     vi.stubEnv(
       'PATH',
       dirnames
@@ -44,13 +47,13 @@ describe(addFilesOfPATH.name, () => {
         })
         .join(path.delimiter)
     )
-    const config = testConfig(settings)
+    const ofBuild = testSettings(settings)
     logged = []
     const log = (line: string) => {
       logged.push(line)
     }
-    const filter = new PathFilter(config, log)
-    const build: IndexBuild = { config, filter, log, fspaths: [...fspaths], fileExtensions: {} }
+    const filter = new PathFilter(ofBuild, log)
+    const build: IndexBuild = { settings: ofBuild, filter, log, fspaths: [...fspaths], fileExtensions: {} }
     addFilesOfPATH(build)
     return build
   }
@@ -84,8 +87,8 @@ describe(addFilesOfPATH.name, () => {
     fs.symlinkSync(`${linked}/gone`, `${linked}/bin/link.nowhere`, 'junction')
     fs.rmSync(`${linked}/gone`, { recursive: true })
     vi.stubEnv('PATH', `${linked}/bin`)
-    const config = testConfig()
-    const build: IndexBuild = { config, filter: new PathFilter(config, () => {}), log: () => {}, fspaths: [] }
+    const settings = testSettings()
+    const build: IndexBuild = { settings, filter: new PathFilter(settings, () => {}), log: () => {}, fspaths: [] }
     addFilesOfPATH(build)
     expect(build.fspaths).toEqual([`${linked}/bin/tool`])
     fs.rmSync(linked, { recursive: true, force: true })
@@ -125,8 +128,13 @@ describe(addFilesOfPATH.name, () => {
     /** Adds the files of the PATH that has the link to a build of its own. */
     function addLinked(): string[] {
       vi.stubEnv('PATH', `${linked}/bin`)
-      const config = testConfig()
-      const build: IndexBuild = { config, filter: new PathFilter(config, () => {}), log: () => {}, fspaths: [] }
+      const settings = testSettings()
+      const build: IndexBuild = {
+        settings,
+        filter: new PathFilter(settings, () => {}),
+        log: () => {},
+        fspaths: [],
+      }
       addFilesOfPATH(build)
       return build.fspaths
     }
@@ -157,8 +165,13 @@ describe(addFilesOfPATH.name, () => {
     /** Adds the files of the PATH that has the alias to a build of its own. */
     function addAliased(): string[] {
       vi.stubEnv('PATH', `${local}/Microsoft/WindowsApps`)
-      const config = testConfig()
-      const build: IndexBuild = { config, filter: new PathFilter(config, () => {}), log: () => {}, fspaths: [] }
+      const settings = testSettings()
+      const build: IndexBuild = {
+        settings,
+        filter: new PathFilter(settings, () => {}),
+        log: () => {},
+        fspaths: [],
+      }
       addFilesOfPATH(build)
       return build.fspaths.sort()
     }

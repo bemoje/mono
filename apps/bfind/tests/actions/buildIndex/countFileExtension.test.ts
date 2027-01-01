@@ -3,7 +3,7 @@ import { countFileExtension } from '../../../src/actions/buildIndex/countFileExt
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'
-import { testConfig } from '../../helpers/testConfig'
+import { testSettings } from '../../helpers/testSettings'
 
 function buildWith(fileExtensions?: Record<string, number>): IndexBuild {
   const filter = {
@@ -14,7 +14,7 @@ function buildWith(fileExtensions?: Record<string, number>): IndexBuild {
       return true
     },
   }
-  return { config: testConfig(), filter, log: () => {}, fspaths: [], fileExtensions }
+  return { settings: testSettings(), filter, log: () => {}, fspaths: [], fileExtensions }
 }
 
 describe(countFileExtension.name, () => {

@@ -58,11 +58,11 @@ export function addSearchOptions<T extends Command<any, any, any>>(cmd: T): T {
       group: 'Output',
       description: 'Print the paths.',
     })
-    .addOption('--clip <paths|command>', {
+    .addOption('--clip [paths|command]', {
       group: 'Output',
-      description: 'Copy the paths, or the command of the search.',
+      description: 'Copy the paths, as when given alone, or the command of the search.',
       choices: ['paths', 'command'] as const,
-      required: false,
+      implicitValue: 'paths',
     })
   return cmd
 }

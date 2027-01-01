@@ -12,6 +12,8 @@ import type { SearchOptions } from '../../../src/actions/search/SearchOptions'
 import { saveIndex } from '../../../src/actions/buildIndex/saveIndex'
 import { stripVTControlCharacters } from 'node:util'
 import { testConfig } from '../../helpers/testConfig'
+import { testIndexOptions } from '../../helpers/testIndexOptions'
+import { testRecipe } from '../../helpers/testRecipe'
 import { vi } from 'vitest'
 
 /** What was opened and copied: no program, app or clipboard in a test. */
@@ -97,11 +99,11 @@ describe(searchOnce.name, () => {
 
   /** Searches with the options, with a command line that the search does not read. */
   const search = (options: SearchOptions, from = config) => {
-    return searchOnce(from, options, ['--filepath', 'docs'])
+    return searchOnce(from, options, ['--filepath', 'docs'], testIndexOptions())
   }
 
   it('should print the paths found, a line each, and leave the exit code', async () => {
-    await saveIndex(config, Date.now(), FSPATHS)
+    await saveIndex(testRecipe(), Date.now(), FSPATHS)
     await search({ filepath: ['docs'] })
     expect(printed.out).toEqual(['docs/guide.md', 'docs/README.md'])
     expect(printed.err).toEqual([])
@@ -110,19 +112,19 @@ describe(searchOnce.name, () => {
   })
 
   it('should print only the files whose content the regexes match, once all are searched', async () => {
-    await saveIndex(config, Date.now(), FSPATHS)
+    await saveIndex(testRecipe(), Date.now(), FSPATHS)
     await search({ filepath: ['docs'], text: ['^a\\s', 'things$'] })
     expect(printed.out).toEqual(['docs/guide.md'])
   })
 
   it('should print each path with the place of its match after it, with line numbers', async () => {
-    await saveIndex(config, Date.now(), FSPATHS)
+    await saveIndex(testRecipe(), Date.now(), FSPATHS)
     await search({ filepath: ['docs'], text: ['things|nothing'], lineNumbers: true })
     expect([...printed.out].sort()).toEqual(['docs/README.md:1:1', 'docs/guide.md:1:12'])
   })
 
   it('should print a path outside the current working directory absolute, with the place of its match', async () => {
-    await saveIndex(config, Date.now(), FSPATHS)
+    await saveIndex(testRecipe(), Date.now(), FSPATHS)
     process.chdir(`${root}/docs`)
     await search({ cwd: root, text: ['guide'], lineNumbers: true })
     await search({ filepath: ['guide'], text: ['guide'], absolute: true })
@@ -130,25 +132,24 @@ describe(searchOnce.name, () => {
   })
 
   it('should tell on stderr that nothing is indexed in the current working directory, and name -c', async () => {
-    const roots = testConfig({ rootdirs: [`${root}/docs`] })
-    await saveIndex(roots, Date.now(), [`${root}/docs/guide.md`])
+    await saveIndex(testRecipe({ rootdirs: [`${root}/docs`] }), Date.now(), [`${root}/docs/guide.md`])
     process.chdir(cwdBefore)
-    await search({ filepath: ['guide'], cwd: `${root}/nowhere` }, roots)
+    await search({ filepath: ['guide'], cwd: `${root}/nowhere` })
     expect(printed.out).toEqual([])
     expect(printed.err).toEqual([
-      `Nothing is indexed in ${root}/nowhere. Search another directory with -c <dir>, in rootdirs of the config: ${root}/docs`,
+      `Nothing is indexed in ${root}/nowhere. Search another directory with -c <dir>, in the rootdirs of the index: ${root}/docs`,
     ])
     expect(process.exitCode).toBe(1)
   })
 
   it('should print the paths alone with line numbers but no regex of the content', async () => {
-    await saveIndex(config, Date.now(), FSPATHS)
+    await saveIndex(testRecipe(), Date.now(), FSPATHS)
     await search({ filepath: ['docs'], lineNumbers: true })
     expect(printed.out).toEqual(['docs/guide.md', 'docs/README.md'])
   })
 
   it('should match the case of the content, unless a regex says otherwise', async () => {
-    await saveIndex(config, Date.now(), FSPATHS)
+    await saveIndex(testRecipe(), Date.now(), FSPATHS)
     await search({ filepath: ['docs'], text: ['GUIDE|nothing'] })
     expect(printed.out).toEqual(['docs/README.md'])
     printed.out = []
@@ -157,20 +158,20 @@ describe(searchOnce.name, () => {
   })
 
   it('should not print the files that an option ignores', async () => {
-    await saveIndex(config, Date.now(), FSPATHS)
+    await saveIndex(testRecipe(), Date.now(), FSPATHS)
     await search({ ext: ['.md', 'ts', '!ts'], filepath: ['!readme'] })
     expect(printed.out).toEqual(['docs/guide.md'])
   })
 
   it('should tell on stderr of the files that a regex took too long in, and print the others', async () => {
-    await saveIndex(config, Date.now(), [...FSPATHS, `${root}/docs/slow.txt`])
+    await saveIndex(testRecipe(), Date.now(), [...FSPATHS, `${root}/docs/slow.txt`])
     await search({ filepath: ['docs'], text: ['(a+)+$|^nothing'] })
     expect(printed.out).toEqual(['docs/README.md'])
     expect(printed.err).toEqual(['1 file skipped: a regex took too long in it'])
   })
 
   it('should fail for a regex that is none', async () => {
-    await saveIndex(config, Date.now(), FSPATHS)
+    await saveIndex(testRecipe(), Date.now(), FSPATHS)
     await expect(search({ filepath: ['docs'], text: ['a('] })).rejects.toThrow(
       'SyntaxError: Invalid regular expression: /a(/m: Unterminated group'
     )
@@ -178,7 +179,7 @@ describe(searchOnce.name, () => {
   })
 
   it('should do what the options say with all the files found, and print nothing to stdout', async () => {
-    await saveIndex(config, Date.now(), FSPATHS)
+    await saveIndex(testRecipe(), Date.now(), FSPATHS)
     await search({ filepath: ['docs'], open: 'code', clip: 'paths' })
     expect(done.withCommand).toHaveBeenCalledExactlyOnceWith(
       ['code'],
@@ -191,20 +192,20 @@ describe(searchOnce.name, () => {
   })
 
   it('should print the paths too with --pipe, and copy the command of the search', async () => {
-    await saveIndex(config, Date.now(), FSPATHS)
+    await saveIndex(testRecipe(), Date.now(), FSPATHS)
     await search({ filepath: ['guide'], pipe: true, clip: 'command' })
     expect(printed.out).toEqual(['docs/guide.md'])
     expect(done.copy).toHaveBeenCalledExactlyOnceWith('bfind --filepath docs')
   })
 
   it('should print the paths with --no-pipe and nothing else to do', async () => {
-    await saveIndex(config, Date.now(), FSPATHS)
+    await saveIndex(testRecipe(), Date.now(), FSPATHS)
     await search({ filepath: ['guide'], pipe: false })
     expect(printed.out).toEqual(['docs/guide.md'])
   })
 
   it('should open with the app of the OS, and at the places of the matches with line numbers', async () => {
-    await saveIndex(config, Date.now(), FSPATHS)
+    await saveIndex(testRecipe(), Date.now(), FSPATHS)
     await search({ filepath: ['docs'], text: ['guide'], lineNumbers: true, open: '' })
     await search({ filepath: ['docs'], text: ['guide'], lineNumbers: true, open: 'code' })
     expect(done.withApp).toHaveBeenCalledExactlyOnceWith(['docs/guide.md'])
@@ -216,7 +217,7 @@ describe(searchOnce.name, () => {
   })
 
   it('should fail for more files than are opened, before anything is done', async () => {
-    await saveIndex(config, Date.now(), [...FSPATHS, `${root}/docs/slow.txt`])
+    await saveIndex(testRecipe(), Date.now(), [...FSPATHS, `${root}/docs/slow.txt`])
     await expect(search({ ext: ['md', 'ts', 'txt'], open: '', pipe: true, clip: 'paths' })).rejects.toThrow(
       'Open each with the app of the OS for its type: at most 3 files. 4 are found.'
     )
@@ -226,7 +227,7 @@ describe(searchOnce.name, () => {
   })
 
   it('should do nothing with no files found, and set the exit code to 1', async () => {
-    await saveIndex(config, Date.now(), FSPATHS)
+    await saveIndex(testRecipe(), Date.now(), FSPATHS)
     await search({ filepath: ['zzz'], open: '', clip: 'command' })
     expect(done.withApp).not.toHaveBeenCalled()
     expect(done.copy).not.toHaveBeenCalled()
@@ -234,7 +235,7 @@ describe(searchOnce.name, () => {
   })
 
   it('should print nothing and set the exit code to 1 when nothing is found', async () => {
-    await saveIndex(config, Date.now(), FSPATHS)
+    await saveIndex(testRecipe(), Date.now(), FSPATHS)
     await search({ filepath: ['zzz'] })
     expect(printed.out).toEqual([])
     expect(printed.err).toEqual([])
@@ -242,7 +243,7 @@ describe(searchOnce.name, () => {
   })
 
   it('should not search for what would find too much', async () => {
-    await saveIndex(config, Date.now(), FSPATHS)
+    await saveIndex(testRecipe(), Date.now(), FSPATHS)
     await expect(search({ filepath: ['a'] })).rejects.toThrow(
       'Give two characters or more of the path, or another option to search by.'
     )
@@ -255,7 +256,7 @@ describe(searchOnce.name, () => {
     expect(printed.err).toEqual(['Building the index: the search starts when it is done...'])
     expect(printed.out).toEqual([])
 
-    await saveIndex(config, Date.now(), FSPATHS)
+    await saveIndex(testRecipe(), Date.now(), FSPATHS)
     builds.started[0].emit('exit', 0)
     vi.advanceTimersByTime(500)
     await searching

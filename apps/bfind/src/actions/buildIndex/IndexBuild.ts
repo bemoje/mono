@@ -1,9 +1,14 @@
-import type { Config } from '../../config'
+import type { IndexSettings } from '../../indexStore/IndexSettings'
 import type { PathFilter } from './PathFilter'
 
 /** A build of the index while it runs: what it goes by, and what it has found so far. */
 export type IndexBuild = {
-  config: Config
+  settings: IndexSettings & {
+    /** logs what cannot be read */
+    printScanErrors?: boolean
+    /** logs what is ignored */
+    printScanIgnored?: boolean
+  }
   /** tells which directories and files are indexed. Only that much of a filter, so a test gives its own */
   filter: Pick<PathFilter, 'dir' | 'file'>
   /** is told how far the build is, what is ignored and what could not be read */

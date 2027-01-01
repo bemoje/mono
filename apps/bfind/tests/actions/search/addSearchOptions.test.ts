@@ -30,7 +30,7 @@ describe(addSearchOptions.name, () => {
       '-i, --interactive',
       '--open [launch]',
       '--pipe',
-      '--clip <paths|command>',
+      '--clip [paths|command]',
     ])
     expect([
       ...new Set(
@@ -45,7 +45,7 @@ describe(addSearchOptions.name, () => {
     expect(searchCommand().parseArgv(['foo', '-n', 'bar']).opts).toMatchObject({ filepath: ['foo', 'bar'] })
   })
 
-  it('should read the options, turn off flags, --cwd and --open by their --no-, and no other value', () => {
+  it('should read the options, turn off flags, --cwd, --open and --clip by their --no-, and no other value', () => {
     const read = (...words: string[]) => {
       return searchCommand().parseArgv(words).opts
     }
@@ -56,7 +56,8 @@ describe(addSearchOptions.name, () => {
     })
     expect(read('-c', 'x', '--no-cwd', '--open', '--no-open')).not.toHaveProperty('cwd')
     expect(read('--open', '--no-open')).not.toHaveProperty('open')
-    for (const long of ['filepath', 'basename', 'ext', 'text', 'clip']) {
+    expect(read('--clip', '--no-clip')).not.toHaveProperty('clip')
+    for (const long of ['filepath', 'basename', 'ext', 'text']) {
       expect(searchCommand().parseArgv([`--no-${long}`]).errors, long).toEqual([
         `Option --${long} takes a value and cannot be negated: --no-${long}`,
       ])
@@ -80,10 +81,11 @@ describe(addSearchOptions.name, () => {
     expect(read('--open', '--pipe')).toMatchObject({ open: '', pipe: true })
   })
 
-  it('should take only paths or command after --clip', () => {
+  it('should take only paths or command after --clip, and paths when it is alone', () => {
     expect(searchCommand().parseArgv(['--clip', 'command']).opts).toMatchObject({ clip: 'command' })
     expect(searchCommand().parseArgv(['--clip', 'x']).errors).toHaveLength(1)
-    expect(searchCommand().parseArgv(['--clip']).errors).toHaveLength(1)
+    expect(searchCommand().parseArgv(['--clip']).opts).toMatchObject({ clip: 'paths' })
+    expect(searchCommand().parseArgv(['--clip', '--pipe']).opts).toMatchObject({ clip: 'paths', pipe: true })
   })
 
   it('should not have the short flags that turned an option off', () => {

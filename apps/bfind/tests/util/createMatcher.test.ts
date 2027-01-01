@@ -39,4 +39,25 @@ describe(createMatcher.name, () => {
       false,
     ])
   })
+
+  it('should not match what a regex or a glob with ! matches, whichever kind the other is, in any order', () => {
+    const isMatch = createMatcher(['!^keep', '^a'], ['*.ts', '!b*'], { nocase: false })
+    expect(['a', 'x.ts', 'keep.ts', 'b.ts', 'ab', 'z'].map(isMatch)).toEqual([
+      true,
+      true,
+      false,
+      false,
+      true,
+      false,
+    ])
+  })
+
+  it('should take an even number of ! for none, and one before ( for the glob itself', () => {
+    expect(['a', 'b'].map(createMatcher([], ['!!a'], { nocase: false }))).toEqual([true, false])
+    expect(['a', 'b'].map(createMatcher([], ['!(a)'], { nocase: false }))).toEqual([false, true])
+  })
+
+  it('should match nothing with only patterns with !', () => {
+    expect(['a', 'b'].map(createMatcher(['!a'], ['!b'], { nocase: false }))).toEqual([false, false])
+  })
 })

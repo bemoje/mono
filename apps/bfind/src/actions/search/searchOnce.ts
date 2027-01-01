@@ -1,6 +1,7 @@
 import type { Config } from '../../config'
 import type { Found } from './Search'
 import { NewestIndex } from './paths/NewestIndex'
+import type { Option } from '@bemoje/cli/Option'
 import { Search } from './Search'
 import type { SearchOptions } from './SearchOptions'
 import { givenUpNotice } from './givenUpNotice'
@@ -18,7 +19,13 @@ import { unindexedNotice } from './unindexedNotice'
  * then. Files that the search of the contents gave up are told of on stderr. When nothing is indexed in the directory
  * searched, that is told on stderr. Throws, before anything is done, for more files than are opened at most.
  */
-export async function searchOnce(config: Config, options: SearchOptions, commandLine: string[]): Promise<void> {
+export async function searchOnce(
+  config: Config,
+  options: SearchOptions,
+  commandLine: string[],
+  /** those of `bfind index` that decide what the index holds */
+  indexOptions: readonly Option[]
+): Promise<void> {
   if (searchesTooMuch(options)) {
     throw new Error('Give two characters or more of the path, or another option to search by.')
   }
@@ -26,7 +33,7 @@ export async function searchOnce(config: Config, options: SearchOptions, command
   if (problem) {
     throw new Error(problem)
   }
-  const { fspaths, places = new Map(), tooSlow, unindexed } = await findAll(config, options)
+  const { fspaths, places = new Map(), tooSlow, unindexed } = await findAll(config, options, indexOptions)
   if (fspaths.length) {
     const tooMany = openProblem(options, fspaths.length)
     if (tooMany) {
@@ -49,7 +56,11 @@ type AllFound = { fspaths: string[]; places?: ReadonlyMap<string, string>; tooSl
 
 // Waits for an index and for the search of the contents. Rejects when there is
 // no index and it cannot be built
-async function findAll(config: Config, options: SearchOptions): Promise<AllFound> {
+async function findAll(
+  config: Config,
+  options: SearchOptions,
+  indexOptions: readonly Option[]
+): Promise<AllFound> {
   const all = Promise.withResolvers<AllFound>()
   let found: Found | undefined
   // Called when the index or how far the search is changed
@@ -61,13 +72,13 @@ async function findAll(config: Config, options: SearchOptions): Promise<AllFound
     const { paths, content } = found
     if (paths && (!content || content.done)) {
       const fspaths = content?.matches ?? paths
-      const unindexed = fspaths.length ? undefined : unindexedNotice(config, index, options)
+      const unindexed = fspaths.length ? undefined : unindexedNotice(index, options)
       all.resolve({ fspaths, places: content?.places, tooSlow: content?.tooSlow ?? 0, unindexed })
     } else if (!paths && index.failed()) {
       all.reject(new Error(index.status()))
     }
   }
-  const index = new NewestIndex(config, check)
+  const index = new NewestIndex(config, indexOptions, check)
   const search = new Search(index, config.contentSearchMaxSizeMB, check)
   check()
   if (!found?.paths) {

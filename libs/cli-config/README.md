@@ -43,6 +43,7 @@ const cli = new Command('app')
 - **`store(kept)`:** wraps how the file is kept, a `ConfigStore` of [`@bemoje/config`](../config/README.md).
 - **`upgrade(content, { cli, presets })`:** makes a config of an earlier shape into that of now. It runs while the config loads, so it hands `presets` the config to read by.
 - **An invalid config:** the help, the version and the `config` commands work, on the defaults of the app. Every other command fails with what is wrong.
+- **A command that needs no config,** such as one that a shell profile runs, takes `cmd.use(config.worksWithoutConfig)`: it and those below it work too.
 - **Commands of your own:** `cli.use((cmd) => { cmd.commands.config.addCommand(...); return cmd })`.
 
 ## The config command
@@ -58,7 +59,7 @@ With `defaults: true` the user sets the default of any option of any command:
 ```
 
 - **Keys:** a command as it is typed from the root, never an alias (`defaultsKeyOf(cmd)`), then its options by the name `opts` has them under.
-- **Configurable:** every option but a builtin one, one with an `action` and one with `hideFromConfig`. An argument never is.
+- **Configurable:** every option but a builtin one, one with an `action` and one with `hideFromConfig`, as one that answers a confirmation in advance should have. An argument never is.
 - **Checked** as if typed: an unknown command or option, a value that is none of the choices, or one the option refuses, is an invalid config.
 - **Order:** command line, then environment, then config, then the app's default. The help shows what holds.
 - **Only what the user sets is in the file.** `config defaults` prints every default that holds now, to paste from. The schema beside the file has the app's defaults, for the editor.

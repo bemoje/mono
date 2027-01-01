@@ -1,11 +1,16 @@
 import { Command } from '@bemoje/cli/Command'
+import type { Option } from '@bemoje/cli/Option'
 import { SHELLS } from './shell/Shell'
 import { SHELL_SETUPS } from './shell/shellSetups'
 import type { Shell } from './shell/Shell'
+import { addIndexOptions } from './actions/buildIndex/addIndexOptions'
 import { addSearchOptions } from './actions/search/addSearchOptions'
 import { buildIndex } from './actions/buildIndex/buildIndex'
 import { config } from './config'
+import { indexOptionsOf } from './indexStore/indexOptionsOf'
+import { indexRecipeOf } from './actions/buildIndex/indexRecipeOf'
 import { installShellWrapper } from './actions/shell/installShellWrapper'
+import { loadConfig } from './loadConfig'
 import pkg from '../package.json' with { type: 'json' }
 import { printConfigPaths } from './actions/config/printConfigPaths'
 import { startSearch } from './actions/search/startSearch'
@@ -18,7 +23,8 @@ export const cli = new Command('bfind')
   .setDescription(
     'The paths of the files are indexed, not their contents: those are searched as they are read.',
     'A search keeps the index up to date: it builds it anew in the background when it is outdated.',
-    'What is ignored, by regexes and globs, is configurable in the JSON config file (bfind config edit).'
+    'What is indexed and ignored is said by the options of bfind index. Their defaults, as those of any option,',
+    'are set in the config file: bfind config edit.'
   )
 
   .setHelpSettings({
@@ -57,9 +63,12 @@ export const cli = new Command('bfind')
         '-n: path:line:column, of the first match of the first -t term.',
         '',
         'Without -i, a path a line, for a pipe. Exit code 1 when none is found.',
-        '--open, --pipe and --clip say what is done with the files found. A later',
-        'option wins, also over a preset, but a list only grows. --no-<long> turns a',
-        'flag off.',
+        '--open, --pipe and --clip say what is done with the files found; --clip',
+        'alone copies the paths. A later option wins, also over a preset, but a list',
+        'only grows. --no-<long> turns off a flag, --open, --clip or --cwd, also what',
+        'a default or a preset turned on.',
+        '',
+        'Defaults of the options: bfind config edit. bfind config defaults prints them.',
         '',
         'Presets of the config are named by -p, which takes every word after it: write',
         'it last.',
@@ -73,7 +82,7 @@ export const cli = new Command('bfind')
       })
       .setAction(
         (ctx) => {
-          return startSearch(ctx, helpOfBfind)
+          return startSearch(ctx, helpOfBfind, indexOptionsOfBfind)
         },
         { onlyCtx: true }
       )
@@ -90,56 +99,72 @@ export const cli = new Command('bfind')
   })
 
   .addCommand('i | index', (cmd) => {
-    return cmd
-      .setSummary('Build the search index anew, now: scan all configured directories. A search does so by itself.')
+    return addIndexOptions(cmd)
+      .setSummary('Build the search index anew, now: scan the root directories. A search does so by itself.')
+      .setDescription(
+        'What one of the ignore options matches is left out. Their values add to the',
+        'default, and !pattern says that what it matches is not ignored after all.',
+        '',
+        'The index keeps the options given: a search that builds it anew uses them.',
+        'Without them, the defaults again.',
+        '',
+        'Defaults: bfind config edit, as "defaults": { "bfind index": ... }. A list',
+        'there replaces that of bfind.'
+      )
       .addOption('-c, --counts', {
         description: 'Also print how many files there are of each extension. Takes longer.',
       })
       .addOption('-J, --json', {
         description: 'Print what it did as JSON, and nothing else to stdout: how far it is goes to stderr.',
       })
-      .setAction(buildIndex)
+      .setAction((opts, ctx) => {
+        return buildIndex(indexRecipeOf(ctx, loadConfig()), opts)
+      })
   })
 
   .addCommand('shell', (cmd) => {
-    return cmd
-      .setSummary('Have a search typed in the prompt in the history of PowerShell or bash.')
-      .setDescription(
-        'A search typed in the prompt is a command of the history of your shell: up-arrow',
-        'gives bfind --interactive --ext .txt, not bfind -i. The profile of the shell',
-        'has a line for it.',
-        '',
-        'PowerShell:',
-        SHELL_SETUPS.powershell.profileLine,
-        '',
-        'bash:',
-        SHELL_SETUPS.bash.profileLine,
-        '',
-        'bfind shell install <powershell|bash> adds it.'
-      )
-      .addCommand('powershell', (sub) => {
-        return sub.setSummary('Print what the line in the profile of PowerShell loads.').setAction(() => {
-          console.log(SHELL_SETUPS.powershell.wrapper)
-        })
-      })
-      .addCommand('bash', (sub) => {
-        return sub.setSummary('Print what the line in the profile of bash loads.').setAction(() => {
-          console.log(SHELL_SETUPS.bash.wrapper)
-        })
-      })
-      .addCommand('install', (sub) => {
-        return sub
-          .setSummary('Add the line to the profile of the shell, after asking.')
-          .addArgument('<shell>', { description: 'The shell.', choices: [...SHELLS] })
-          .addOption('--profile <file>', {
-            description: 'The profile, when it is not the default one.',
-            required: false,
+    return (
+      cmd
+        // its lines are run at every start of a shell
+        .use(config.worksWithoutConfig)
+        .setSummary('Have a search typed in the prompt in the history of PowerShell or bash.')
+        .setDescription(
+          'A search typed in the prompt is a command of the history of your shell: up-arrow',
+          'gives bfind --interactive --ext .txt, not bfind -i. The profile of the shell',
+          'has a line for it.',
+          '',
+          'PowerShell:',
+          SHELL_SETUPS.powershell.profileLine,
+          '',
+          'bash:',
+          SHELL_SETUPS.bash.profileLine,
+          '',
+          'bfind shell install <powershell|bash> adds it.'
+        )
+        .addCommand('powershell', (sub) => {
+          return sub.setSummary('Print what the line in the profile of PowerShell loads.').setAction(() => {
+            console.log(SHELL_SETUPS.powershell.wrapper)
           })
-          .addOption('-y, --yes', { description: 'Add it without asking.' })
-          .setAction(async (shell, opts) => {
-            await installShellWrapper(shell as Shell, opts)
+        })
+        .addCommand('bash', (sub) => {
+          return sub.setSummary('Print what the line in the profile of bash loads.').setAction(() => {
+            console.log(SHELL_SETUPS.bash.wrapper)
           })
-      })
+        })
+        .addCommand('install', (sub) => {
+          return sub
+            .setSummary('Add the line to the profile of the shell, after asking.')
+            .addArgument('<shell>', { description: 'The shell.', choices: [...SHELLS] })
+            .addOption('--profile <file>', {
+              description: 'The profile, when it is not the default one.',
+              required: false,
+            })
+            .addOption('-y, --yes', { description: 'Add it without asking.', hideFromConfig: true })
+            .setAction(async (shell, opts) => {
+              await installShellWrapper(shell as Shell, opts)
+            })
+        })
+    )
   })
 
   // The commands config and presets
@@ -160,4 +185,8 @@ export const cli = new Command('bfind')
 
 function helpOfBfind(): string {
   return cli.renderHelp()
+}
+
+function indexOptionsOfBfind(): Option[] {
+  return indexOptionsOf(cli.commands.index)
 }

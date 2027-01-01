@@ -17,18 +17,16 @@ import { handCommandToShell } from '../../../shell/handCommandToShell'
 import { hasActions } from '../searchActions'
 import { isCancel } from '@bemoje/prompt/isCancel'
 import { isEqual } from 'es-toolkit/predicate/isEqual'
-import { joinWords } from '@bemoje/cli-config/joinWords'
 import { log } from '@clack/prompts'
 import { openProblem } from '../openFiles'
 import { pathWithPlace } from '../content/places'
-import { config as appConfig } from '../../../config'
 import { readSearchLine } from './readSearchLine'
 import { readSearchHistory } from './searchHistory'
-import { resolveGivenOptions } from '@bemoje/cli/resolveGivenOptions'
 import { runSearchActions } from '../runSearchActions'
 import { saveToSearchHistory } from './searchHistory'
 import { scrollScreenIntoScrollback } from './scrollScreenIntoScrollback'
 import { searchOptionsOf } from '../searchOptionsOf'
+import { thisSearchLine } from './thisSearchLine'
 import { toError } from '@bemoje/fn/toError'
 import { unindexedNotice } from '../unindexedNotice'
 import { writeOptionWords } from '@bemoje/cli/writeOptionWords'
@@ -42,6 +40,8 @@ const ROWS_WITHOUT_PATHS = 8
 type PromptSettings = {
   /** those that what is typed is read by */
   options: readonly Option[]
+  /** those of `bfind index` that decide what the index holds */
+  indexOptions: readonly Option[]
   /** lists them with their descriptions, below the line of this search if any, in lines of at most `width` */
   help: (width: number, thisSearch?: string) => string
   /** tells of a failure that the search goes on after */
@@ -87,10 +87,10 @@ export async function interactiveSearch(
   }
   // None for what cannot be read
   const thisSearchOf = (input: string): string | undefined => {
-    return problemOf(input) ? undefined : resolvedLine(read(input).given, config, settings.options)
+    return problemOf(input) ? undefined : thisSearchLine(read(input).given, config, settings.options)
   }
   const maxShown = config.maxResults || Infinity
-  const index = new NewestIndex(config, () => {
+  const index = new NewestIndex(config, settings.indexOptions, () => {
     found = undefined
     prompt.refresh()
   })
@@ -125,7 +125,7 @@ export async function interactiveSearch(
     }
     const options = read(input).search
     const result = search.find(options)
-    const unindexed = result.paths?.length === 0 ? unindexedNotice(config, index, options) : undefined
+    const unindexed = result.paths?.length === 0 ? unindexedNotice(index, options) : undefined
     return { input, ...result, unindexed }
   }
 
@@ -207,16 +207,6 @@ function asksForHelp(input: string): boolean {
 // A `?` typed last, as a word of its own, asks for the help of the options
 function withoutHelp(input: string): string {
   return input.replace(/(?:^|\s)\?\s*$/, '')
-}
-
-// The fewest words that search as those given do. What the presets hold is in
-// them, so their names are not
-function resolvedLine(given: readonly GivenOption[], config: Config, options: readonly Option[]): string {
-  const ofSearch = options.filter(({ name }) => {
-    return name !== 'presets'
-  })
-  const typed = appConfig.presets.expand(given, config)
-  return joinWords(writeOptionWords(resolveGivenOptions(typed, ofSearch), { longNames: true }))
 }
 
 // Nothing is known of the contents yet, which reads as nothing found

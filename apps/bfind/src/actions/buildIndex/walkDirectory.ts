@@ -19,7 +19,7 @@ const MEMORY_ALARM_PERCENT = 85
  * and that the filter lets through. Logs how far it is, and what could not be read.
  */
 export function walkDirectory(build: IndexBuild, dirpath: string): Promise<void> {
-  const { config, filter, log } = build
+  const { settings, filter, log } = build
   return new Promise((resolve, reject) => {
     const walker = walkdir(upath.toUnix(dirpath), {
       find_links: true,
@@ -56,7 +56,7 @@ export function walkDirectory(build: IndexBuild, dirpath: string): Promise<void>
       return resolve()
     })
     walker.on('fail', (fspath) => {
-      if (config.printScanErrors) {
+      if (settings.printScanErrors) {
         log(`Failed to read path: ${fspath}`)
       }
     })

@@ -1,8 +1,8 @@
 import type { IndexBuild } from './IndexBuild'
+import type { IndexRecipe } from '../../indexStore/IndexRecipe'
 import { PathFilter } from './PathFilter'
 import { acquireIndexLock } from '../../indexStore/acquireIndexLock'
 import { addFilesOfPATH } from './addFilesOfPATH'
-import { loadConfig } from '../../loadConfig'
 import { limitAsync } from 'es-toolkit/promise/limitAsync'
 import { resolveRootdirs } from './resolveRootdirs'
 import { saveIndex } from './saveIndex'
@@ -12,17 +12,21 @@ import { walkDirectory } from './walkDirectory'
 const ROOTDIRS_WALKED_AT_ONCE = 3
 
 /**
- * Builds the index anew: walks the directories of the config, saves the paths found and prints what it did.
+ * Builds the index anew: walks the root directories, saves the paths found with the recipe and prints what it did.
  */
 export async function buildIndex(
+  recipe: IndexRecipe,
   opts: {
     /** also prints how many files there are of each extension and of each file type, which takes longer */
     counts?: boolean
     /** prints what it did as JSON, and nothing else to stdout: how far it is goes to stderr */
     json?: boolean
+    /** logs what cannot be read */
+    printScanErrors?: boolean
+    /** logs what is ignored */
+    printScanIgnored?: boolean
   } = {}
 ): Promise<void> {
-  const config = loadConfig()
   const release = acquireIndexLock()
   if (!release) {
     throw new Error('The index is being built already, as a search does in the background. Try again in a moment.')
@@ -30,9 +34,11 @@ export async function buildIndex(
   try {
     const startedAt = Date.now()
     const log = opts.json ? console.error : console.log
+    const { printScanErrors, printScanIgnored } = opts
+    const settings = { ...recipe.settings, printScanErrors, printScanIgnored }
     const build: IndexBuild = {
-      config,
-      filter: new PathFilter(config, log),
+      settings,
+      filter: new PathFilter(settings, log),
       log,
       fspaths: [],
       fileExtensions: opts.counts ? {} : undefined,
@@ -41,10 +47,10 @@ export async function buildIndex(
       return walkDirectory(build, dirpath)
     }, ROOTDIRS_WALKED_AT_ONCE)
     await Promise.all(resolveRootdirs(build).map(walk))
-    if (config.rootdirsIncludePATH) {
+    if (settings.rootdirsIncludePath) {
       addFilesOfPATH(build)
     }
-    const indexDirpath = await saveIndex(config, startedAt, build.fspaths)
+    const indexDirpath = await saveIndex(recipe, startedAt, build.fspaths)
     const summary = await summarizeBuild(build, indexDirpath, startedAt)
     console.log(opts.json ? JSON.stringify(summary, null, 2) : summary)
   } finally {

@@ -1,23 +1,30 @@
 import type { Config } from '../../../config'
 import { INDEX_LOG_FILEPATH } from '../../../constants'
 import type { LiveIndex } from './LiveIndex'
+import type { IndexSettings } from '../../../indexStore/IndexSettings'
+import type { Option } from '@bemoje/cli/Option'
 import type { SearchOptions } from '../SearchOptions'
 import { createPathSearch } from './createPathSearch'
 import { findIndexes } from '../../../indexStore/findIndexes'
+import { indexDefaultsOf } from '../../../indexStore/indexDefaultsOf'
 import { isIndexBeingBuilt } from '../../../indexStore/isIndexBeingBuilt'
 import { isIndexOutdated } from '../../../indexStore/isIndexOutdated'
+import { readIndexRecipe } from '../../../indexStore/readIndexRecipe'
 import { startBackgroundIndex } from '../../../indexStore/startBackgroundIndex'
+import { wordsToBuildAnew } from '../../../indexStore/wordsToBuildAnew'
 
 const POLL_MS = 500
 
 /**
  * The newest index, kept the newest: when there is none or it is outdated as this is made, a build of it starts in
  * the background, and when a build ends (this one, or that of another process), the index it made is the one
- * searched. It looks for a newer index until it is closed.
+ * searched. It looks for a newer index until it is closed. A build that it starts is given what the index it has was
+ * given.
  */
 export class NewestIndex implements LiveIndex {
   private readonly config: Config
   private open: { dirpath: string; search: (options: SearchOptions) => string[] } | undefined
+  private readonly indexOptions: readonly Option[]
   private isBuilding: boolean
   private isBuildingHere = false
   private hasFailed = false
@@ -25,12 +32,16 @@ export class NewestIndex implements LiveIndex {
 
   constructor(
     config: Config,
+    /** those of `bfind index` that decide what the index holds */
+    indexOptions: readonly Option[],
     /** Called when the index or what is told of it changed. */
     onChange: () => void
   ) {
     this.config = config
+    this.indexOptions = indexOptions
     this.openNewest()
-    if ((!this.open || isIndexOutdated(config, this.open.dirpath)) && !isIndexBeingBuilt()) {
+    const defaults: IndexSettings = indexDefaultsOf(indexOptions, config)
+    if ((!this.open || isIndexOutdated(config, defaults, this.open.dirpath)) && !isIndexBeingBuilt()) {
       this.buildInBackground()
     }
     this.isBuilding = this.isBuildRunning()
@@ -62,6 +73,10 @@ export class NewestIndex implements LiveIndex {
     return this.hasFailed
   }
 
+  rootdirs(): readonly string[] {
+    return this.open ? (readIndexRecipe(this.open.dirpath).settings?.rootdirs ?? []) : []
+  }
+
   close(): void {
     clearInterval(this.timer)
   }
@@ -88,7 +103,7 @@ export class NewestIndex implements LiveIndex {
       this.hasFailed = code !== 0
     }
     this.isBuildingHere = true
-    startBackgroundIndex()
+    startBackgroundIndex(this.open ? wordsToBuildAnew(this.open.dirpath, this.indexOptions) : [])
       .on('exit', ended)
       .on('error', () => {
         return ended(null)

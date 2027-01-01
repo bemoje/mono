@@ -1,4 +1,5 @@
-import '../src/cli'
+import { cli } from '../src/cli'
+import { beforeAll } from 'vitest'
 import { CONFIG_FILEPATH } from '../src/constants'
 import { beforeEach } from 'vitest'
 import { describe } from 'vitest'
@@ -13,6 +14,11 @@ const appData = await vi.hoisted(async () => {
 })
 
 describe(loadConfig.name, () => {
+  // the config is made of the commands
+  beforeAll(() => {
+    cli.renderHelp()
+  })
+
   beforeEach(() => {
     return fs.emptyDirSync(appData)
   })

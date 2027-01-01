@@ -17,6 +17,8 @@ import { saveIndex } from '../../../../src/actions/buildIndex/saveIndex'
 import { saveToSearchHistory } from '../../../../src/actions/search/prompt/searchHistory'
 import { stripVTControlCharacters } from 'node:util'
 import { testConfig } from '../../../helpers/testConfig'
+import { testIndexOptions } from '../../../helpers/testIndexOptions'
+import { testRecipe } from '../../../helpers/testRecipe'
 import { vi } from 'vitest'
 
 const appData = await vi.hoisted(async () => {
@@ -144,7 +146,7 @@ describe(interactiveSearch.name, () => {
     const help = vi.fn((width: number, thisSearch?: string) => {
       return `the help, ${width} wide`
     })
-    const done = interactiveSearch(config, typed, { options, help })
+    const done = interactiveSearch(config, typed, { options, indexOptions: testIndexOptions(), help })
     const prompt = ui.prompts.at(-1) as FakePrompt
     return {
       prompt,
@@ -172,7 +174,7 @@ describe(interactiveSearch.name, () => {
 
   beforeEach(async () => {
     fs.emptyDirSync(appData)
-    await saveIndex(testConfig(), Date.now(), FSPATHS)
+    await saveIndex(testRecipe(), Date.now(), FSPATHS)
     // Not mocked: the contents are read by their relative paths
     process.chdir(root)
     ui.prompts = []
@@ -254,7 +256,7 @@ describe(interactiveSearch.name, () => {
     it('should be searched anew in a newer index, for the same that is typed', async () => {
       const { prompt, options } = open('docs')
       expect(options()).toHaveLength(3)
-      await saveIndex(testConfig(), Date.now() + 1000, FSPATHS.slice(0, 1))
+      await saveIndex(testRecipe(), Date.now() + 1000, FSPATHS.slice(0, 1))
       await vi.waitFor(
         () => {
           expect(prompt.refresh).toHaveBeenCalled()
@@ -277,11 +279,12 @@ describe(interactiveSearch.name, () => {
       ).toEqual([`${root}/${GUIDE}`])
     })
 
-    it('should say that nothing is indexed in the directory searched, naming -c', () => {
-      const { prompt, options } = open('docs -c nowhere', { rootdirs: [`${root}/docs`] })
+    it('should say that nothing is indexed in the directory searched, naming -c', async () => {
+      await saveIndex(testRecipe({ rootdirs: [`${root}/docs`] }), Date.now() + 1000, FSPATHS)
+      const { prompt, options } = open('docs -c nowhere')
       expect(options()).toEqual([])
       expect(prompt.opts.noMatches()).toBe(
-        `Nothing is indexed in ${root}/nowhere. Search another directory with -c <dir>, in rootdirs of the config: ${root}/docs`
+        `Nothing is indexed in ${root}/nowhere. Search another directory with -c <dir>, in the rootdirs of the index: ${root}/docs`
       )
     })
 
@@ -461,7 +464,7 @@ describe(interactiveSearch.name, () => {
     })
 
     it('should say how many files the search of the contents gave up, as a regex took too long', async () => {
-      await saveIndex(testConfig(), Date.now() + 1000, [...FSPATHS, `${root}/docs/slow.txt`])
+      await saveIndex(testRecipe(), Date.now() + 1000, [...FSPATHS, `${root}/docs/slow.txt`])
       const { prompt, options } = open('docs -t (a+)+$|^nothing')
       await vi.waitFor(() => {
         options()
@@ -520,7 +523,7 @@ describe(interactiveSearch.name, () => {
     })
 
     it('should tell it no line for what cannot be read', () => {
-      expect(open('docs --clip ?').thisSearch()).toBeUndefined()
+      expect(open('docs --clip x ?').thisSearch()).toBeUndefined()
       expect(open('docs -p nosuch ?').thisSearch()).toBeUndefined()
       expect(open(`docs -f 'guide ?`).thisSearch()).toBeUndefined()
     })
@@ -702,9 +705,9 @@ describe(interactiveSearch.name, () => {
     })
 
     it('should say the same of an option that is wrong', () => {
-      const { prompt, options } = open('docs --clip')
+      const { prompt, options } = open('docs --presets')
       expect(options()).toEqual([])
-      expect(prompt.opts.noMatches()).toBe('Option --clip requires a value')
+      expect(prompt.opts.noMatches()).toBe('Option --presets requires a value')
     })
 
     it('should be history without the line that has a word that is gone', () => {
@@ -716,7 +719,7 @@ describe(interactiveSearch.name, () => {
   })
 
   it('should show the problem of a quote that nothing closes in place of the paths', async () => {
-    await saveIndex(testConfig(), Date.now(), FSPATHS)
+    await saveIndex(testRecipe(), Date.now(), FSPATHS)
     const { prompt } = open(`docs -f 'guide`)
     expect(prompt.opts.options.call(prompt)).toEqual([])
     expect(prompt.opts.noMatches()).toBe(`The quote that starts 'guide is not closed.`)
@@ -729,7 +732,7 @@ describe(interactiveSearch.name, () => {
   })
 
   it('should drop the problem of a quote once it is closed, before the contents are searched', async () => {
-    await saveIndex(testConfig(), Date.now(), FSPATHS)
+    await saveIndex(testRecipe(), Date.now(), FSPATHS)
     const { prompt } = open(`docs -t 'a gu`)
     prompt.opts.options.call(prompt)
     prompt.userInput = `docs -t 'a gu'`
@@ -738,7 +741,7 @@ describe(interactiveSearch.name, () => {
   })
 
   it('should drop the problem of a regex once it is one, before the contents are searched', async () => {
-    await saveIndex(testConfig(), Date.now(), FSPATHS)
+    await saveIndex(testRecipe(), Date.now(), FSPATHS)
     const { prompt } = open('docs -t a(')
     prompt.opts.options.call(prompt)
     expect(prompt.opts.noMatches()).toContain('Invalid regular expression')

@@ -1,9 +1,8 @@
-import type { Config } from '../../config'
 import { FILE_LIST_FILENAME } from '../../constants'
 import { INDEX_CONFIG_FILENAME } from '../../constants'
 import { INDEX_DATA_DIRPATH } from '../../constants'
+import type { IndexRecipe } from '../../indexStore/IndexRecipe'
 import fs from 'fs-extra'
-import { indexedConfig } from '../../config'
 import { pruneIndexes } from '../../indexStore/pruneIndexes'
 import { toError } from '@bemoje/fn/toError'
 import upath from 'upath'
@@ -13,10 +12,14 @@ import upath from 'upath'
  * searches use once its last file is there, so none reads one that is half written. Then deletes the indexes that
  * are no longer needed. When the index cannot be written, its directory is deleted.
  */
-export async function saveIndex(config: Config, startedAt: number, fspaths: readonly string[]): Promise<string> {
+export async function saveIndex(
+  recipe: IndexRecipe,
+  startedAt: number,
+  fspaths: readonly string[]
+): Promise<string> {
   const dirpath = upath.join(INDEX_DATA_DIRPATH, String(startedAt))
   try {
-    await writeIndex(dirpath, config, fspaths)
+    await writeIndex(dirpath, recipe, fspaths)
   } catch (error) {
     // Here, as indexes are pruned only after a build that succeeds: while every
     // build fails, as on a full disk, they would pile up. Only this build's own
@@ -30,11 +33,11 @@ export async function saveIndex(config: Config, startedAt: number, fspaths: read
   return dirpath
 }
 
-async function writeIndex(dirpath: string, config: Config, fspaths: readonly string[]): Promise<void> {
+async function writeIndex(dirpath: string, recipe: IndexRecipe, fspaths: readonly string[]): Promise<void> {
   await fs.emptyDir(dirpath)
   await fs.writeFile(upath.join(dirpath, FILE_LIST_FILENAME), JSON.stringify(fspaths), 'utf8')
   // Last, and whole at once: it is what says that the index is complete
   const configFilepath = upath.join(dirpath, INDEX_CONFIG_FILENAME)
-  await fs.writeJson(`${configFilepath}.tmp`, indexedConfig(config))
+  await fs.writeJson(`${configFilepath}.tmp`, recipe)
   await fs.rename(`${configFilepath}.tmp`, configFilepath)
 }

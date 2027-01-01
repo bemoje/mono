@@ -95,6 +95,9 @@ describe(Search.name, () => {
       failed: () => {
         return false
       },
+      rootdirs: () => {
+        return []
+      },
       close: () => {},
     }
     return { index, asked }

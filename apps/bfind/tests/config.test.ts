@@ -1,13 +1,13 @@
 import { CONFIG_FILEPATH } from '../src/constants'
 import { CONFIG_HISTORY_DIRPATH } from '../src/constants'
 import { CONFIG_HISTORY_MAX } from '../src/constants'
+import { beforeAll } from 'vitest'
+import { cli } from '../src/cli'
 import { config } from '../src/config'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import fs from 'fs-extra'
-import { indexedConfig } from '../src/config'
 import { it } from 'vitest'
-import { testConfig } from './helpers/testConfig'
 import { vi } from 'vitest'
 
 const appData = await vi.hoisted(async () => {
@@ -15,6 +15,11 @@ const appData = await vi.hoisted(async () => {
 })
 
 describe('config', () => {
+  // the config is made of the commands
+  beforeAll(() => {
+    cli.renderHelp()
+  })
+
   it('should be in the app data of bfind, and keep a history beside it', () => {
     config.file.load()
     expect(CONFIG_FILEPATH.startsWith(appData)).toBe(true)
@@ -23,56 +28,34 @@ describe('config', () => {
     expect(config.file.history!.entries()).toHaveLength(1)
   })
 
-  it('should leave a config that has every setting as it is written, until it is changed', () => {
-    const full = { ...config.file.reset(), defaultActions: ['delete'] }
-    const text = JSON.stringify(full)
+  it('should leave a config of the shape of now as it is written, until it is changed', () => {
+    const text = JSON.stringify(config.file.reset())
     fs.writeFileSync(CONFIG_FILEPATH, text)
-    expect(config.file.load()).not.toHaveProperty('defaultActions')
+    config.file.load()
     expect(fs.readFileSync(CONFIG_FILEPATH, 'utf8')).toBe(text)
-    config.file.update((current) => {
-      return { ...current, maxResults: 5 }
-    })
-    expect(fs.readJsonSync(CONFIG_FILEPATH)).not.toHaveProperty('defaultActions')
   })
 
-  it('should keep a config of before byte for byte, and write a change of it in the same form', () => {
-    const textWith = (maxResults: number) => {
-      return `{
-  "$schema": "./config.schema.json",
-  "rootdirs": [
-    "C:/repos"
-  ],
-  "rootdirsIncludePATH": false,
-  "ignoreDirpathsRegex": [],
-  "ignoreDirpathsGlob": [],
-  "ignoreDirnamesRegex": [],
-  "ignoreDirnamesGlob": [
-    ".git"
-  ],
-  "ignoreFilepathsRegex": [],
-  "ignoreFilepathsGlob": [],
-  "ignoreFilenamesRegex": [],
-  "ignoreFilenamesGlob": [],
-  "ignoreFileExtensionsRegex": [],
-  "ignoreFileExtensionsGlob": [],
-  "caseInsensitive": true,
-  "contentSearchMaxSizeMB": 1,
-  "printScanErrors": false,
-  "printScanIgnored": false,
-  "reindexAfterMinutes": 10,
-  "presets": {},
-  "defaultPreset": "",
-  "maxResults": ${maxResults}
-}
-`
+  it('should save a config of before in the new shape, and keep the one of before in the history', () => {
+    const before = JSON.stringify({ rootdirs: ['C:/repos'], defaultPreset: '-n', maxResults: 3 })
+    fs.outputFileSync(CONFIG_FILEPATH, before)
+    const saved = {
+      maxResults: 3,
+      defaults: { 'bfind index': { rootdirs: ['C:/repos'] }, 'bfind search': { lineNumbers: true } },
     }
-    fs.outputFileSync(CONFIG_FILEPATH, textWith(0))
-    config.file.load()
-    expect(fs.readFileSync(CONFIG_FILEPATH, 'utf8')).toBe(textWith(0))
-    config.file.update((current) => {
-      return { ...current, maxResults: 5 }
+    expect(config.file.load()).toMatchObject(saved)
+    const written = fs.readJsonSync(CONFIG_FILEPATH)
+    expect(written).toMatchObject(saved)
+    expect(written).not.toHaveProperty('rootdirs')
+    expect(written).not.toHaveProperty('defaultPreset')
+    const copies = config.file.history!.entries().map((entry) => {
+      return entry.read()
     })
-    expect(fs.readFileSync(CONFIG_FILEPATH, 'utf8')).toBe(textWith(5))
+    expect(copies).toContain(before)
+  })
+
+  it('should restore a config of before in the new shape', () => {
+    config.file.restore(JSON.stringify({ printScanErrors: true }))
+    expect(fs.readJsonSync(CONFIG_FILEPATH).defaults).toEqual({ 'bfind index': { printScanErrors: true } })
   })
 
   it('should load the defaults before there is a config, with what the file sets after', () => {
@@ -108,33 +91,5 @@ describe('config', () => {
     expect(config.file.load()).toMatchObject({ maxResults: 3 })
     expect(fs.readJsonSync(CONFIG_FILEPATH)).toMatchObject({ maxResults: 3 })
     expect(fs.readJsonSync(CONFIG_FILEPATH)).not.toHaveProperty('relativeAtGitRoot')
-  })
-})
-
-describe(indexedConfig.name, () => {
-  it('should have the settings that decide what the index holds, and none of how it is searched', () => {
-    const indexed = indexedConfig(testConfig())
-    expect(Object.keys(indexed).sort()).toEqual(
-      [
-        'caseInsensitive',
-        'ignoreDirnamesGlob',
-        'ignoreDirnamesRegex',
-        'ignoreDirpathsGlob',
-        'ignoreDirpathsRegex',
-        'ignoreFileExtensionsGlob',
-        'ignoreFileExtensionsRegex',
-        'ignoreFilenamesGlob',
-        'ignoreFilenamesRegex',
-        'ignoreFilepathsGlob',
-        'ignoreFilepathsRegex',
-        'rootdirs',
-        'rootdirsIncludePATH',
-      ].sort()
-    )
-  })
-
-  it('should have each setting as the config has it', () => {
-    const config = testConfig({ rootdirs: ['/a'], ignoreFilenamesGlob: ['*.x'] })
-    expect(indexedConfig(config)).toMatchObject({ rootdirs: ['/a'], ignoreFilenamesGlob: ['*.x'] })
   })
 })
