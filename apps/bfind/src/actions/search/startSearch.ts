@@ -24,8 +24,9 @@ type SearchRunContext = Pick<RunContext, 'cmd' | 'argv' | 'logger'> & {
   opts: { interactive?: boolean; last?: boolean; debug?: boolean; reindexAfterMinutes: number }
 }
 
-// A search of what is typed, with its options as given and what they say
-type Typed = { given: GivenOption[]; options: SearchOptions }
+// A search of what is typed, with its options as given and what they say, and
+// how old the index may be when that is given
+type Typed = { given: GivenOption[]; options: SearchOptions; reindexAfterMinutes?: number }
 
 // what the options of a search are read by
 type From = Parameters<typeof searchOptionsOf>[1]
@@ -45,18 +46,21 @@ export async function startSearch(
     ctx.logger.log(helpOfBfind())
     return
   }
-  const { reindexAfterMinutes } = ctx.opts
-  assertNotBelowZero('--reindex-after-minutes', reindexAfterMinutes)
+  assertNotBelowZero('--reindex-after-minutes', ctx.opts.reindexAfterMinutes)
   const { lines: presets, assertValid } = presetsOf(ctx.cmd)
   // one that cannot be read fails here, named or not
   assertValid()
   const options = promptOptionsOf(ctx.cmd)
-  const typed = typedOptionsOf(ctx, options)
+  const given = readOptions(ctx.argv, getCommandOptions(ctx.cmd)).given
+  const typed = given.filter(({ option }) => {
+    return options.includes(option)
+  })
   assertNoRegexMadePath(typed)
   const lastLine = ctx.opts.last ? lastSearched(presets) : ''
   const from = { cmd: ctx.cmd, presets }
-  const search = searchWithoutPrompt(lastLine, typed, options, from)
-  if (search) {
+  const search = searchAfterLast(lastLine, { given, typed }, options, from)
+  const reindexAfterMinutes = search?.reindexAfterMinutes ?? ctx.opts.reindexAfterMinutes
+  if (search && !search.options.interactive) {
     const commandLine = writeOptionWords(search.given, { longNames: true })
     const index = { reindexAfterMinutes, indexOptions: indexOptionsOfBfind() }
     return await searchOnce(search.options, commandLine, index)
@@ -75,36 +79,30 @@ export async function startSearch(
   })
 }
 
-// As the command line reads them, without those of the run
-function typedOptionsOf({ cmd, argv }: SearchRunContext, options: readonly Option[]): GivenOption[] {
-  return readOptions(argv, getCommandOptions(cmd)).given.filter(({ option }) => {
-    return options.includes(option)
-  })
-}
-
 function lastSearched(presets: Readonly<Record<string, string>>): string {
   return readSearchHistory(Object.keys(presets)).at(-1) ?? ''
 }
 
-// Nothing when the prompt is asked for. What was searched last that cannot be
-// read, as with a quote that is not closed, is mended in the prompt
-function searchWithoutPrompt(
+// Nothing for what was searched last that cannot be read, as with a quote that
+// is not closed, when the prompt is asked for: it is mended there. Of all that
+// is given, `typed` is what the prompt reads too
+function searchAfterLast(
   lastLine: string,
-  typed: readonly GivenOption[],
+  { given, typed }: { given: readonly GivenOption[]; typed: readonly GivenOption[] },
   options: readonly Option[],
   from: From
 ): Typed | undefined {
-  let search: Typed
   try {
-    const given = [...readSearchLine(lastLine, options), ...typed]
-    search = { given, options: searchOptionsOf(given, from) }
+    const last = readSearchLine(lastLine, options)
+    const { reindexAfterMinutes } = searchOptionsOf([...last, ...given], from)
+    const search = [...last, ...typed]
+    return { given: search, options: searchOptionsOf(search, from), reindexAfterMinutes }
   } catch (error) {
     if (searchOptionsOf(typed, from).interactive) {
       return undefined
     }
     throw toError(error)
   }
-  return search.options.interactive ? undefined : search
 }
 
 // What was searched last as it was typed, then what is given. A space after it:

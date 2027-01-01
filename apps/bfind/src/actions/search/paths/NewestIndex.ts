@@ -1,6 +1,5 @@
 import { INDEX_LOG_FILEPATH } from '../../../constants'
 import type { LiveIndex } from './LiveIndex'
-import type { IndexSettings } from '../../../indexStore/IndexSettings'
 import type { Option } from '@bemoje/cli/Option'
 import type { SearchOptions } from '../SearchOptions'
 import { createPathSearch } from './createPathSearch'
@@ -23,7 +22,7 @@ const POLL_MS = 500
 export class NewestIndex implements LiveIndex {
   private open: { dirpath: string; search: (options: SearchOptions) => string[] } | undefined
   private readonly indexOptions: readonly Option[]
-  private isBuilding: boolean
+  private isBuilding = false
   private isBuildingHere = false
   private hasFailed = false
   private readonly timer: ReturnType<typeof setInterval>
@@ -43,12 +42,7 @@ export class NewestIndex implements LiveIndex {
   ) {
     this.indexOptions = indexOptions
     this.openNewest()
-    const defaults: IndexSettings = indexDefaultsOf(indexOptions)
-    const isOutdated = !this.open || isIndexOutdated(reindexAfterMinutes, defaults, this.open.dirpath)
-    if (isOutdated && !isIndexBeingBuilt()) {
-      this.buildInBackground()
-    }
-    this.isBuilding = this.isBuildRunning()
+    this.buildIfAged(reindexAfterMinutes)
     this.timer = setInterval(() => {
       const wasBuilding = this.isBuilding
       const hadFailed = this.hasFailed
@@ -57,6 +51,16 @@ export class NewestIndex implements LiveIndex {
         onChange()
       }
     }, POLL_MS)
+  }
+
+  /** Starts a build in the background when the index is outdated, or older than the minutes, unless one runs. */
+  buildIfAged(reindexAfterMinutes: number): void {
+    const defaults = indexDefaultsOf(this.indexOptions)
+    const isOutdated = !this.open || isIndexOutdated(reindexAfterMinutes, defaults, this.open.dirpath)
+    if (isOutdated && !this.isBuildRunning()) {
+      this.buildInBackground()
+    }
+    this.isBuilding = this.isBuildRunning()
   }
 
   search(options: SearchOptions): string[] | undefined {

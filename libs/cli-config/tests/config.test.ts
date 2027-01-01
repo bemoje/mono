@@ -141,10 +141,11 @@ describe(config.name, () => {
 
   describe('without defaults and presets', () => {
     it('should load the config before the first word, and give the config command alone', () => {
-      const { cli, filepath } = bare()
-      expect(fs.existsSync(filepath)).toBe(false)
+      const { cli, filepath } = bare({})
+      const schemaFilepath = filepath.replace(/json$/, 'schema.json')
+      expect(fs.existsSync(schemaFilepath)).toBe(false)
       cli.renderHelp()
-      expect(fs.existsSync(filepath)).toBe(true)
+      expect(fs.existsSync(schemaFilepath)).toBe(true)
       expect(configFileOf(cli).load()).toEqual({})
       expect(Object.keys(cli.commands)).toEqual(['config'])
       expect(Object.keys(cli.commands.config.commands)).not.toContain('defaults')
@@ -159,7 +160,54 @@ describe(config.name, () => {
     })
   })
 
+  describe('without a config file', () => {
+    it('should run as with an empty one, and write nothing', async () => {
+      const { cli, run, filepath } = create()
+      cli.renderHelp()
+      expect((await run('search')).result).toMatchObject({ dirs: ['src'], color: true })
+      for (const argv of [
+        ['--version'],
+        ['presets'],
+        ['config', 'path'],
+        ['config', 'history'],
+        ['config', 'defaults'],
+      ]) {
+        await run(...argv)
+      }
+      expect(fs.existsSync(upath.dirname(filepath))).toBe(false)
+    })
+
+    it('should make it once something is saved, with the schema beside it and one copy', async () => {
+      const { run, saved, filepath } = create()
+      await run('presets', 'set', 'md', '-e', 'md')
+      expect(saved()).toEqual({ $schema: './config.schema.json', presets: { md: '--ext .md' }, defaults: {} })
+      expect(fs.existsSync(filepath.replace(/json$/, 'schema.json'))).toBe(true)
+      expect(fs.readdirSync(upath.join(upath.dirname(filepath), 'history'))).toHaveLength(1)
+    })
+  })
+
   describe('two trees of commands', () => {
+    it('should each have its own state of add-ons that both take', () => {
+      const filepath = upath.join(testDir, String(++n), 'config.json')
+      const history = { dirpath: upath.join(testDir, String(n), 'history') }
+      const [configAddOn, presetsAddOn] = [config({ filepath, history, defaults: true }), presets()]
+      const readTree = (kept: object) => {
+        fs.outputJsonSync(filepath, kept)
+        const cli = new Command('app')
+          .addCommand('run', (cmd) => {
+            return cmd.addOption('--depth <n>', { type: 'number', defaultValue: 1 }).use(presetsAddOn)
+          })
+          .use(configAddOn)
+        cli.renderHelp()
+        return cli
+      }
+      const one = readTree({ defaults: { 'app run': { depth: 7 } } })
+      const two = readTree({ presets: { deep: '--depth 9' } })
+      expect(one.parseArgv(['run']).opts).toMatchObject({ depth: 7 })
+      expect(two.parseArgv(['run']).opts).toMatchObject({ depth: 1 })
+      expect(two.parseArgv(['run', '-p', 'deep']).opts).toMatchObject({ depth: 9 })
+    })
+
     it('should each have its own config, defaults and failure', async () => {
       const one = bare({ defaults: { app: { color: true } } }, { defaults: true })
       const two = bare({ defaults: 1 }, { defaults: true })
@@ -212,14 +260,14 @@ describe(config.name, () => {
 
   describe('the schema', () => {
     it('should say of the file the presets and the defaults, and nothing else', () => {
-      const { cli, filepath } = create()
+      const { cli, filepath } = create({ kept: {} })
       cli.renderHelp()
       const schema = fs.readJsonSync(filepath.replace(/json$/, 'schema.json'))
       expect(Object.keys(schema.properties)).toEqual(['$schema', 'presets', 'defaults'])
     })
 
     it('should say the configurable options of each command, with the defaults of the app', () => {
-      const { cli, filepath } = create()
+      const { cli, filepath } = create({ kept: {} })
       cli.renderHelp()
       const schema = fs.readJsonSync(filepath.replace(/json$/, 'schema.json'))
       const { defaults } = schema.properties

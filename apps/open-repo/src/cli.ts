@@ -25,7 +25,7 @@ export const cli = new Command('open-repo')
       .addOption('--repo-globs <globs...>', {
         required: false,
         description:
-          'Globs of the repo directories, such as ~/repos/*: every directory they match is a repo. ~ at the start is the home directory.',
+          'Globs of the repo directories, such as ~/repos/*: every directory they match is a repo. ~ at the start is the home directory. It takes every word after it: write it last.',
       })
       .addOption('--ide-launch-command <command>', {
         description:

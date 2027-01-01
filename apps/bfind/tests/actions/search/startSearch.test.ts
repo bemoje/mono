@@ -295,7 +295,7 @@ describe(startSearch.name, () => {
       expect(searched(0).commandLine).toEqual(['--filepath', 'a'])
     })
 
-    it('should say how the search goes, where each number may be one that is not whole', async () => {
+    it('should say how the search goes, also by a size and an age that are not whole', async () => {
       const search = await withDefaults({
         caseInsensitive: !isWindows(),
         contentSearchMaxSizeMb: 2.5,
@@ -382,6 +382,19 @@ describe(startSearch.name, () => {
   })
 
   describe('--last', () => {
+    it.each([
+      ['a preset named there', ['-l'], 60],
+      ['what is given now over it', ['-l', '--reindex-after-minutes', '5'], 5],
+      ['a preset named now over it', ['-l', '-p', 'fresh'], 0],
+    ])('should go by how old the index may be as %s says it', async (_what, words, minutes) => {
+      withConfig({ presets: { old: '--reindex-after-minutes 60', fresh: '--reindex-after-minutes 0' } })
+      searchedBefore('src -p old')
+      await search(...words)
+      expect(started.searchOnce.mock.calls[0][2]).toMatchObject({ reindexAfterMinutes: minutes })
+      await search(...words, '-i')
+      expect(settings()).toMatchObject({ reindexAfterMinutes: minutes })
+    })
+
     it('should search for what was searched last, then what is typed, as one', async () => {
       searchedBefore('first', 'src index -n')
       await search('-l', '-t', 'useMemo', '--no-line-numbers')

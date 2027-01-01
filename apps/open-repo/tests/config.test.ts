@@ -34,11 +34,17 @@ describe('config', () => {
   })
 
   it('should have defaults alone, none set, its schema beside it, and keep a history', async () => {
-    const cli = await loaded()
+    const cli = await loaded('{}')
     expect(written()).toEqual({ $schema: './config.schema.json', defaults: {} })
     expect(fs.existsSync(CONFIG_FILEPATH.replace(/json$/, 'schema.json'))).toBe(true)
-    expect(fs.readdirSync(CONFIG_HISTORY_DIRPATH)).toHaveLength(1)
+    expect(fs.readdirSync(CONFIG_HISTORY_DIRPATH)).toHaveLength(2)
     expect(cli.parseArgv(['open']).opts).toEqual({ ideLaunchCommand: 'code' })
+  })
+
+  it('should write nothing when there is none', async () => {
+    const cli = await loaded()
+    expect(cli.parseArgv(['open']).opts).toEqual({ ideLaunchCommand: 'code' })
+    expect(fs.existsSync(upath.dirname(CONFIG_FILEPATH))).toBe(false)
   })
 
   it('should leave a config of the shape of now as it is written', async () => {

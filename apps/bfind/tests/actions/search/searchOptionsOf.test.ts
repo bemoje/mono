@@ -53,7 +53,28 @@ describe(searchOptionsOf.name, () => {
     }
   )
 
-  it('should take a number that is not whole as it is, and zero', () => {
+  it('should throw for a number of results that is not whole, typed or of a preset, naming it', () => {
+    for (const line of ['--max-prompt-results 2.5', '-p half']) {
+      expect(() => {
+        const presets = { half: '--max-prompt-results 2.5' }
+        return searchOptionsOf(readSearchLine(line, promptOptions()), { cmd, presets })
+      }, line).toThrow('--max-prompt-results takes a whole number: Got `2.5`.')
+    }
+  })
+
+  it('should say how old the index may be only when it is given, as by a preset', () => {
+    const presets = { fresh: '--reindex-after-minutes 0.5', low: '--reindex-after-minutes=-3' }
+    const read = (line: string) => {
+      return searchOptionsOf(readSearchLine(line, promptOptions()), { cmd, presets })
+    }
+    expect(read('-p fresh')).toMatchObject({ reindexAfterMinutes: 0.5 })
+    expect(read('foo')).not.toHaveProperty('reindexAfterMinutes')
+    expect(() => {
+      return read('-p low')
+    }).toThrow('--reindex-after-minutes takes no number below zero: Got `-3`.')
+  })
+
+  it('should take another number that is not whole as it is, and zero', () => {
     const given = readSearchLine('--max-prompt-results 0 --content-search-max-size-mb 0.5', promptOptions())
     expect(searchOptionsOf(given, from)).toMatchObject({ maxPromptResults: 0, contentSearchMaxSizeMb: 0.5 })
   })

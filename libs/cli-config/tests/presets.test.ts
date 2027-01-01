@@ -178,11 +178,12 @@ describe(presets.name, () => {
     })
 
     it('should refuse what the app will not save', async () => {
-      const app = createApp(undefined, {
+      const settings = {
         assertSavable: () => {
           throw new Error('Not that.')
         },
-      })
+      }
+      const app = createApp({ presets: {} }, settings)
       await expect(app.run('-n', '-s', 'mine')).rejects.toThrow('Not that.')
       expect(app.saved().presets).toEqual({})
     })

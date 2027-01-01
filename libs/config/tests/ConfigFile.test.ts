@@ -196,7 +196,31 @@ describe(ConfigFile.name, () => {
     })
   })
 
+  describe(ConfigFile.prototype.loadOrDefaults.name, () => {
+    it('should give the defaults when nothing is kept, and write nothing', () => {
+      const { config, store, texts } = create()
+      expect(config.loadOrDefaults()).toEqual({ name: 'x', size: 1 })
+      expect(store.text).toBeUndefined()
+      expect(texts).toEqual([])
+    })
+
+    it('should load the config that there is', () => {
+      const { config, store, texts } = create('a|')
+      expect(config.loadOrDefaults()).toEqual({ name: 'a', size: 1 })
+      expect(store.text).toBe('a|1')
+      expect(texts).toEqual(['a|1', 'a|'])
+    })
+  })
+
   describe(ConfigFile.prototype.update.name, () => {
+    it('should write what the change makes of the defaults when nothing is kept, and only that', () => {
+      const { config, texts } = create()
+      config.update((current) => {
+        return { ...current, size: 3 }
+      })
+      expect(texts).toEqual(['x|3'])
+    })
+
     it('should write what the change makes of the config, and keep both', () => {
       const { config, store, texts } = create('a|2')
       expect(

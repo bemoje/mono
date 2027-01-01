@@ -25,7 +25,7 @@ describe(presetsOf.name, () => {
   })
 
   it('should take the lines that it is handed, and not read the file', () => {
-    const app = createApp()
+    const app = createApp({})
     app.parse()
     fs.writeFileSync(app.filepath, '{')
     expect(presetsOf(app.cli, { a: '-n' }).lines).toEqual({ a: '-n' })

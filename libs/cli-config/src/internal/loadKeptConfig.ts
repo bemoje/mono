@@ -12,8 +12,8 @@ import { toError } from '@bemoje/fn/toError'
 type Content = { defaults?: DefaultValues; presets?: Record<string, string> }
 
 /**
- * Makes the config file of the commands and loads it, and sets the defaults that it says on their options. A config
- * that is not valid leaves those of the app, and its failure is kept.
+ * Makes the config file of the commands and loads it, and sets the defaults that it says on their options. Without a
+ * file none is written. A config that is not valid leaves the defaults of the app, and its failure is kept.
  */
 export function loadKeptConfig(cli: ICommand, kept: KeptConfig): void {
   const commands = kept.settings.defaults ? configurableCommandsOf(cli) : undefined
@@ -32,7 +32,7 @@ export function loadKeptConfig(cli: ICommand, kept: KeptConfig): void {
 
 function loadIfValid(kept: KeptConfig, file: ConfigFile<object>): Content | undefined {
   try {
-    return file.load() as Content
+    return file.loadOrDefaults() as Content
   } catch (error) {
     const failure = toError(error)
     if (!isOfTheConfig(failure)) {

@@ -9,7 +9,7 @@ import { splitWords } from '../splitWords'
 
 /** Removes the preset of the name, and says so. Throws when there is none, and while something names it. */
 export function removePreset({ command, file }: KeptPresets, name: string, logger: ConsoleLike): void {
-  const config = file().load()
+  const config = file().loadOrDefaults()
   if (!Object.hasOwn(config.presets, name)) {
     throw new Error(`There is no preset ${name}.`)
   }

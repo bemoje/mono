@@ -7,6 +7,7 @@ import type { WithOption } from './internal/WithOption'
 import { addNamesOption } from './internal/addNamesOption'
 import { configOf } from './internal/configOf'
 import { defaultsKeyOf } from './defaultsKeyOf'
+import { isNamingPresets } from './internal/isNamingPresets'
 import { keptPresetsOf } from './internal/keptPresetsOf'
 import { presetSettingsByCommand } from './internal/presetSettingsByCommand'
 import { presetsOf } from './presetsOf'
@@ -36,7 +37,10 @@ export function presets(
         },
       })
       .expand((given) => {
-        return presetsOf(cmd).expand(given)
+        // a command that needs no config runs without presets when it is not
+        // valid: only one that is named has to be read
+        const isConfigValid = !configOf(cmd)?.failure
+        return isConfigValid || given.some(isNamingPresets) ? presetsOf(cmd).expand(given) : [...given]
       })
       .beforeRead(() => {
         if (!configOf(cmd)) {

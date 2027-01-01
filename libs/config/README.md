@@ -55,6 +55,7 @@ const config = createConfigFile(schema, './config.json', { history: { dirpath: '
 
 // Load config (creates the file with the defaults if it doesn't exist)
 config.load() // => { port: 3000, host: 'localhost' }
+config.loadOrDefaults() // the same, but it writes nothing when there is no file
 
 config.update((current) => ({ ...current, port: 8080 }))
 config.reset() // the defaults

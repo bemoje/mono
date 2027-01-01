@@ -44,7 +44,7 @@ const cli = new Command('app')
   .use(config({ filepath, history: { dirpath: historyDirpath, max: 50 }, defaults: true })) // config and presets
 ```
 
-The config is loaded before the first word is read. A whole CLI: [config.example.ts](./examples/config.example.ts).
+The config is loaded before the first word is read. Without a file it is an empty one: the file is made when something is saved to it, or by `config edit`. A whole CLI: [config.example.ts](./examples/config.example.ts).
 
 The file holds `defaults` and `presets`, nothing else: what a user sets is an option of a command.
 

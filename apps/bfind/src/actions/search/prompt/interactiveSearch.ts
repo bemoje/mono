@@ -46,7 +46,7 @@ type PromptSettings = {
   options: readonly Option[]
   /** those of `bfind index` that decide what the index holds */
   indexOptions: readonly Option[]
-  /** an index older than this is built anew */
+  /** an index older than this is built anew, as the start of the search says it */
   reindexAfterMinutes: number
   /** lists them with their descriptions, below the line of this search if any, in lines of at most `width` */
   help: (width: number, thisSearch?: string) => string
@@ -96,6 +96,16 @@ export async function interactiveSearch(initialInput: string, settings: PromptSe
     found = undefined
     prompt.refresh()
   })
+  // What a preset named in the prompt says of it, while one does. That of the
+  // start is in the settings already, where the command line may win over it
+  let reindexAfterMinutes = problemOf(initialInput) ? undefined : read(initialInput).search.reindexAfterMinutes
+  const keepIndexBy = (options: SearchOptions) => {
+    const isSaidAnew = options.reindexAfterMinutes !== reindexAfterMinutes
+    reindexAfterMinutes = options.reindexAfterMinutes
+    if (isSaidAnew && reindexAfterMinutes !== undefined) {
+      index.buildIfAged(reindexAfterMinutes)
+    }
+  }
   const search = new Search(index, () => {
     return prompt.refresh()
   })
@@ -126,6 +136,7 @@ export async function interactiveSearch(initialInput: string, settings: PromptSe
       return { input, pathLiterals: [], problem, maxShown: 0 }
     }
     const options = read(input).search
+    keepIndexBy(options)
     const result = search.find(options)
     const unindexed = result.paths?.length === 0 ? unindexedNotice(index, options) : undefined
     return { input, ...result, unindexed, maxShown: options.maxPromptResults || Infinity }

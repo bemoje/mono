@@ -748,6 +748,22 @@ describe(interactiveSearch.name, () => {
       expect(prompt.opts.noMatches()).toBe('Option --presets requires a value')
     })
 
+    it('should build the index anew once for one that is named and says that it is too old', () => {
+      const aged = { fresh: '--reindex-after-minutes 0', old: '--reindex-after-minutes 60' }
+      const { prompt, options } = open('docs', { presets: aged })
+      for (const line of ['docs -p old', 'docs', 'docs -p fresh', 'docs/ -p fresh']) {
+        prompt.userInput = line
+        options()
+        expect(ui.builds, line).toHaveLength(line.endsWith('fresh') ? 1 : 0)
+      }
+    })
+
+    it('should leave to the start what one that it starts with says of the index', () => {
+      const { options } = open('docs -p fresh', { presets: { fresh: '--reindex-after-minutes 0' } })
+      options()
+      expect(ui.builds).toHaveLength(0)
+    })
+
     it('should be history without the line that has a word that is gone', () => {
       saveToSearchHistory('+notes')
       saveToSearchHistory('docs -A')

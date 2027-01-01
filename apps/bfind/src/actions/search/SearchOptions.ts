@@ -31,6 +31,8 @@ export type SearchOptions = {
   pipe?: boolean
   /** copy the paths found, or the command of the search, to the clipboard */
   clip?: 'paths' | 'command'
+  /** an index older than this is built anew: only when it is given, as by a preset, and no option of the prompt */
+  reindexAfterMinutes?: number
   /** the presets named: what they hold is in the other fields */
   presets?: string[]
 }

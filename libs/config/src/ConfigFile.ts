@@ -52,9 +52,14 @@ export class ConfigFile<T> {
     return util.isDeepStrictEqual(this.store.parse(text), config) ? config : this.save(config)
   }
 
+  /** The config as it is loaded. When there is none, the defaults, and nothing is written. */
+  loadOrDefaults(): T {
+    return this.store.read() === undefined ? this.validator.applyDefaults(undefined) : this.load()
+  }
+
   /** Writes what `change` makes of the config. */
   update(change: (config: T) => T): T {
-    return this.save(this.validator.applyDefaults(change(this.load())))
+    return this.save(this.validator.applyDefaults(change(this.loadOrDefaults())))
   }
 
   /** Replaces the config with the defaults. */

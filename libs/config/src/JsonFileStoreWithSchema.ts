@@ -21,10 +21,13 @@ export class JsonFileStoreWithSchema<T> implements ConfigStore<T> {
   }
 
   read(): string | undefined {
-    // Also for a file that is not valid: it is edited with the schema it has to
-    // keep to
-    this.saveSchema()
-    return this.store.read()
+    const text = this.store.read()
+    if (text !== undefined) {
+      // Also for a file that is not valid: it is edited with the schema it has
+      // to keep to
+      this.saveSchema()
+    }
+    return text
   }
 
   parse(text: string): unknown {

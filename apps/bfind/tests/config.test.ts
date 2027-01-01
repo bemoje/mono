@@ -46,11 +46,19 @@ describe('config', () => {
   })
 
   it('should be in the app data of bfind, and keep a history beside it', async () => {
-    await loaded()
+    await withConfig({})
     expect(CONFIG_FILEPATH.startsWith(appData)).toBe(true)
     expect(written()).toMatchObject({ defaults: {}, presets: {} })
     expect(CONFIG_HISTORY_DIRPATH.startsWith(appData)).toBe(true)
-    expect(copies()).toHaveLength(1)
+    expect(copies()).toHaveLength(2)
+  })
+
+  it('should write nothing when there is none and nothing is saved', async () => {
+    const cli = await loaded()
+    for (const argv of [[], ['--version'], ['presets'], ['config', 'history']]) {
+      await cli.parseArgv(argv).execute()
+    }
+    expect(fs.readdirSync(appData)).toEqual([])
   })
 
   it('should leave a config of the shape of now as it is written', async () => {

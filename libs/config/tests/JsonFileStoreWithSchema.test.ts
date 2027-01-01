@@ -60,7 +60,13 @@ describe(JsonFileStoreWithSchema.name, () => {
       expect(fs.readFileSync(schemaPath, 'utf8')).toBe(textWithSchema)
     })
 
+    it('should give nothing without a file, and save no schema', () => {
+      expect(create().read()).toBeUndefined()
+      expect(fs.existsSync(schemaPath)).toBe(false)
+    })
+
     it('should save the schema anew only when it differs', () => {
+      fs.writeFileSync(filepath, '{}')
       const store = create()
       store.read()
       fs.writeFileSync(schemaPath, '{}')

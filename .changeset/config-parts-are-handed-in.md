@@ -10,6 +10,6 @@
 - `ConfigHistory` is `DirectoryHistory`: `new DirectoryHistory(dirpath, { max, extension })`, whose `add(text, date)` and `entries()` replace `add(filepath)` and `filepaths()`. Only files named as it names them, with its extension, are copies: any other in the directory is no longer listed or removed.
 - A file that is no JSON is an error with the line and column.
 
-`load` writes only when filling in the defaults or `upgrade`, which makes a config of an earlier shape into that of now, changed the content: a file that only lacks `$schema` is left as it is, until the config is changed. A text that `load` writes over is kept in the history.
+`load` writes only when filling in the defaults or `upgrade`, which makes a config of an earlier shape into that of now, changed the content: a file that only lacks `$schema` is left as it is, until the config is changed. A text that `load` writes over is kept in the history. `loadOrDefaults` is new: as `load`, but when there is no config it gives the defaults and writes nothing. `JsonFileStoreWithSchema` saves the schema only beside a file that is there, or is written.
 
 Fixed: `reset` and `restore` write over an edit made to the file since the instance loaded it, which could stay before.

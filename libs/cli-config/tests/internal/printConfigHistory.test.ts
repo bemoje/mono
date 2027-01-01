@@ -7,7 +7,7 @@ import { vi } from 'vitest'
 describe(printConfigHistory.name, () => {
   it('should throw what is no failure to read the config, and print nothing', () => {
     const configFile = {
-      load: () => {
+      loadOrDefaults: () => {
         throw new TypeError('broken')
       },
     }

@@ -6,7 +6,7 @@ The config sets the default of any option of any command, as `"defaults": { "bfi
 
 - The settings of what is indexed are options of `bfind index` now, as `--rootdirs` and `--ignore-dirnames-glob`. The ignore options add to their default, and `!pattern` in one says that what it matches is not ignored after all.
 - A search that builds the index anew uses the options that the index was built with.
-- The other settings are options of a search now, and a preset can hold them: `caseInsensitive` is `--case-insensitive`, `contentSearchMaxSizeMB` is `--content-search-max-size-mb`, `reindexAfterMinutes` is `--reindex-after-minutes`, and `maxResults` is `--max-prompt-results`, which limits what the prompt shows. A number below zero is an error.
+- The other settings are options of a search now, and a preset can hold them: `caseInsensitive` is `--case-insensitive`, `contentSearchMaxSizeMB` is `--content-search-max-size-mb`, `reindexAfterMinutes` is `--reindex-after-minutes`, and `maxResults` is `--max-prompt-results`, which limits what the prompt shows. A number below zero is an error, and so is a number of results that is not whole.
 - The ignore patterns of the index match the case as the platform does, whatever `caseInsensitive` said. An index of before is built anew once.
 - A config of before is moved as it loads, and kept in the history. Its words of `defaultPreset` are defaults of `bfind search`.
 - A value that is given replaces a default, where the default preset added to it: with `--ext md` moved, a typed `--ext ts` finds only `.ts`.
@@ -15,3 +15,4 @@ The config sets the default of any option of any command, as `"defaults": { "bfi
 - A root directory in the config has to be absolute: one that is not is an error that names it.
 - `--clip` alone copies the paths.
 - `bfind shell` works also with a config that is not valid.
+- No config file is written before something is saved to it, or `bfind config edit` opens it.

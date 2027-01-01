@@ -15,9 +15,8 @@ export function printConfigHistory(
   logger: ConsoleLike
 ): void {
   try {
-    // A change made by hand is kept as a copy when the config is loaded, which
-    // also writes a config that is not there
-    configFile.load()
+    // A change made by hand is kept as a copy when the config is loaded
+    configFile.loadOrDefaults()
   } catch (error) {
     // Not valid: it is not kept, and a copy is what to restore
     const failure = toError(error)
@@ -27,8 +26,6 @@ export function printConfigHistory(
   }
   const entries = history.entries()
   const shown = entries.slice(0, SHOWN)
-  // Not there when it could not be written: its schema has a setting without a
-  // default
   const current = configFile.store.read()
   const currentAt = shown.findIndex((entry) => {
     return entry.read() === current

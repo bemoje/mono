@@ -3,7 +3,7 @@ import type { ConsoleLike } from '@bemoje/cli/ConsoleLike'
 import { defaultOpenInEditorCommand } from '@bemoje/os/defaultOpenInEditorCommand'
 import { runProgram } from '@bemoje/run/runProgram'
 
-/** Opens the config file in a text editor, with the defaults written in. Also a config that is not valid, to fix it. */
+/** Opens the config file in a text editor, made when there is none. Also a config that is not valid, to fix it. */
 export async function editConfig(
   configFile: ConfigFile<unknown>,
   filepath: string,

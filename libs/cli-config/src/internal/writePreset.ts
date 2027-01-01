@@ -24,7 +24,7 @@ export function writePreset(
   }
   assertSavable?.(given)
   const line = savedLineOf(given)
-  const saved = { ...file().load().presets, [name]: line }
+  const saved = { ...file().loadOrDefaults().presets, [name]: line }
   const naming = { option: namesOptionOf([]), rawName: '--presets', isNegated: false, values: [name] }
   presetsOf(command, saved).expand([naming])
   file().update((config) => {

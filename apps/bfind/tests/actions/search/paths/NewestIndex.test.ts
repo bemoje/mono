@@ -166,6 +166,21 @@ describe(NewestIndex.name, () => {
     expect(index.status()).toBeUndefined()
   })
 
+  it('should build anew an index older than the minutes that it is told later, one build at a time', async () => {
+    await saveIndex(testRecipe(), Date.now(), [OLD])
+    const index = open()
+    index.buildIfAged(5)
+    expect(builds.started).toHaveLength(0)
+    index.buildIfAged(0)
+    index.buildIfAged(0)
+    expect(builds.started).toHaveLength(1)
+    expect(index.status()).toBe(UPDATING)
+    builds.started[0].emit('exit', 0)
+    poll()
+    expect(onChange).toHaveBeenCalledOnce()
+    expect(index.status()).toBeUndefined()
+  })
+
   it('should not look for a newer index once it is closed', async () => {
     const index = open()
     index.close()

@@ -12,7 +12,7 @@ export function presetsOf(
   lines?: Readonly<Record<string, string>>
 ): PresetsOfCommand {
   const kept = keptPresetsOf(cmd)
-  const presets = { ...kept, lines: lines ?? kept.file().load().presets }
+  const presets = { ...kept, lines: lines ?? kept.file().loadOrDefaults().presets }
   return {
     lines: presets.lines,
     expand: (given) => {
