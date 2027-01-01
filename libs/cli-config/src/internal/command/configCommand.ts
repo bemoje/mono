@@ -2,9 +2,9 @@ import { Command } from '@bemoje/cli/Command'
 import type { ConfigFile } from '@bemoje/config/ConfigFile'
 import type { DefaultValues } from '../defaults/DefaultValues'
 import type { KeptHistory } from './KeptHistory'
-import { printMistakes } from './printMistakes'
 import { editConfig } from './editConfig'
 import { printConfigHistory } from './printConfigHistory'
+import { printMistakes } from './printMistakes'
 import { resetConfig } from './resetConfig'
 import { restoreConfig } from './restoreConfig'
 
@@ -34,7 +34,7 @@ export function configCommand({
   /** a line for each mistake of the config */
   mistakeLines: () => string[]
   /** the default that holds now of every configurable option */
-  defaults?: () => DefaultValues
+  defaults?: () => DefaultValues | undefined
 }): Command<[], { help?: boolean }, Subcommands> {
   const kept = { history, historyDirpath }
   const command = new Command('config')

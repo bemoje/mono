@@ -1,16 +1,15 @@
 import type { Command } from '@bemoje/cli/Command'
 import type { ConfigPlugin } from './types/ConfigPlugin'
 import type { ConfigSettings } from './types/ConfigSettings'
+import type { ConfigState } from './internal/file/ConfigState'
 import { DirectoryHistory } from '@bemoje/config/DirectoryHistory'
 import type { ICommand } from '@bemoje/cli/ICommand'
-import type { ConfigState } from './internal/file/ConfigState'
 import type { Options } from '@bemoje/cli/Options'
 import type { Plugins } from '@bemoje/cli/Plugins'
 import type { SubCommands } from '@bemoje/cli/SubCommands'
 import { completedOf } from './internal/file/completedOf'
 import { configCommand } from './internal/command/configCommand'
 import { configPluginOf } from './internal/file/configPluginOf'
-import { configurableCommandsOf } from './internal/defaults/configurableCommandsOf'
 import { configSourceOf } from './internal/defaults/configSourceOf'
 import { defaultValuesOf } from './internal/defaults/defaultValuesOf'
 import { errorFor } from './internal/mistakes/errorFor'
@@ -100,7 +99,8 @@ function stateOf(settings: ConfigSettings, cli: ICommand): ConfigState {
     },
     defaults: settings.defaults
       ? () => {
-          return defaultValuesOf(configurableCommandsOf(cli), state.defaults)
+          const { commands } = completedOf(cli, state)
+          return commands && defaultValuesOf(commands, state.defaults)
         }
       : undefined,
   })

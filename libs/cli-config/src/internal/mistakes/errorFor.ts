@@ -1,5 +1,5 @@
-import type { ICommand } from '@bemoje/cli/ICommand'
 import type { ConfigState } from '../file/ConfigState'
+import type { ICommand } from '@bemoje/cli/ICommand'
 import { isStoppedBy } from './isStoppedBy'
 import { stoppedErrorOf } from './stoppedErrorOf'
 

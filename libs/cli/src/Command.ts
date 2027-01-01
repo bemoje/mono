@@ -48,6 +48,7 @@ import type { Simplify } from 'type-fest'
 import type { SubCommands } from './types/SubCommands'
 import type { SubcommandNameOf } from './internal/commands/SubcommandNameOf'
 import type { ValueSource } from './types/ValueSource'
+import { assertAliasesAreFree } from './internal/commands/assertAliasesAreFree'
 import { assertArgumentCanFollow } from './internal/commands/assertArgumentCanFollow'
 import { assertArgumentsAreFree } from './internal/options/assertArgumentsAreFree'
 import { assertCanAddSubcommand } from './internal/commands/assertCanAddSubcommand'
@@ -60,7 +61,6 @@ import { commandsWithin } from './internal/commands/commandsWithin'
 import { createArgument } from './internal/commands/createArgument'
 import { createOption } from './internal/options/createOption'
 import { filter } from '@bemoje/iter/filter'
-import { findCommand } from './findCommand'
 import { findCommandLineErrors } from './internal/words/findCommandLineErrors'
 import { findDefaultCommand } from './internal/commands/findDefaultCommand'
 import { findNamedSubcommand } from './internal/words/findNamedSubcommand'
@@ -77,6 +77,7 @@ import { readCommandLine } from './internal/words/readCommandLine'
 import { readSubcommandSpec } from './internal/commands/readSubcommandSpec'
 import { runMiddleware } from './internal/commands/runMiddleware'
 import { setName } from '@bemoje/fn/setName'
+import { toError } from '@bemoje/fn/toError'
 import { uniq } from 'es-toolkit/array/uniq'
 import { valuesOf } from '@bemoje/iter/valuesOf'
 import { withAddedOption } from './internal/options/withAddedOption'
@@ -211,24 +212,24 @@ export class Command<
     })
   }
 
-  /** sets command aliases, flattening nested arrays */
+  /** sets command aliases, flattening nested arrays. One that is the name or an alias of a sibling command is an error. */
   setAliases(...aliases: (string | string[])[]): this {
-    this.aliases = []
-    this.addAliases(...aliases)
+    const own = uniq(aliases.flat()).filter((alias) => {
+      return alias !== this.name
+    })
+    // before anything is changed: what is refused changes nothing
+    if (this.parent) {
+      assertAliasesAreFree(this.parent, this.name, own)
+    }
+    this.aliases = own.sort((a, b) => {
+      return a.length - b.length
+    })
     return this
   }
 
   /** adds aliases to existing ones. One that is the name or an alias of a sibling command is an error. */
   addAliases(...aliases: (string | string[])[]): this {
-    const added = uniq(aliases.flat()).filter((alias) => {
-      return this.name !== alias && !this.aliases.includes(alias)
-    })
-    assertAliasesAreFree(this.parent, this.name, added)
-    this.aliases.push(...added)
-    this.aliases.sort((a, b) => {
-      return a.length - b.length
-    })
-    return this
+    return this.setAliases(this.aliases, ...aliases)
   }
 
   /**
@@ -270,8 +271,9 @@ export class Command<
     return this
   }
 
-  /** sets whether the help leaves the command out */
-  setHideFromHelp(...passed: [hideFromHelp?: boolean | undefined]): this {
+  /** sets whether the help leaves the command out: it does with nothing passed, and does not with `undefined` */
+  setHideFromHelp(hideFromHelp?: boolean | undefined): this
+  setHideFromHelp(...passed: [hideFromHelp?: boolean]): this {
     this.hideFromHelp = switchedOn(passed)
     return this
   }
@@ -298,9 +300,10 @@ export class Command<
   /**
    * take the first option that this command does not know, and every word after it, as arguments, as if `--` came
    * before them: for a command that hands them on to another program. The argv of the parse result has that `--`.
-   * Without it, such an option is an error.
+   * Without it, such an option is an error. Passed `undefined`, it is off.
    */
-  setUnknownOptionsAsArguments(...passed: [enabled?: boolean | undefined]): this {
+  setUnknownOptionsAsArguments(enabled?: boolean | undefined): this
+  setUnknownOptionsAsArguments(...passed: [enabled?: boolean]): this {
     this.unknownOptionsAsArguments = switchedOn(passed)
     return this
   }
@@ -308,9 +311,11 @@ export class Command<
   /**
    * take the first argument, and every word after it, as arguments, as if `--` came before it: for a command whose
    * words after the first argument go to another program as they are, also an option that this command knows.
-   * The argv of the parse result has that `--`. Options are given before the first argument.
+   * The argv of the parse result has that `--`. Options are given before the first argument. Passed `undefined`, it is
+   * off.
    */
-  setFirstArgumentEndsOptions(...passed: [enabled?: boolean | undefined]): this {
+  setFirstArgumentEndsOptions(enabled?: boolean | undefined): this
+  setFirstArgumentEndsOptions(...passed: [enabled?: boolean]): this {
     this.firstArgumentEndsOptions = switchedOn(passed)
     return this
   }
@@ -475,7 +480,13 @@ export class Command<
       configurable: true,
     })
     sub.addAliases(aliases)
-    cb?.(sub as never, this)
+    try {
+      cb?.(sub as never, this)
+    } catch (error) {
+      // what fails adds nothing
+      delete this.commands[name]
+      throw toError(error)
+    }
     return this as never
   }
 
@@ -754,35 +765,13 @@ export class Command<
 }
 
 // what is passed, and on when nothing is: a passed undefined is off
-function switchedOn(passed: [enabled?: boolean | undefined]): boolean | undefined {
+function switchedOn(passed: [enabled?: boolean]): boolean | undefined {
   return passed.length ? passed[0] : true
 }
 
 // what `--help` does, and also a command that has no action of its own
 function printHelp({ cmd, logger }: Parameters<OptionActionHandler>[0]) {
   return logger.log(cmd.renderHelp())
-}
-
-// throws for an alias that a subcommand of the parent has, for the command of
-// the name, which is one of them or about to be
-function assertAliasesAreFree(parent: ICommand | undefined, name: string, aliases: readonly string[]): void {
-  if (!parent) {
-    return
-  }
-  for (const alias of aliases) {
-    const owner = findCommand(parent, alias)
-    if (owner) {
-      const siblings: ICommand[] = valuesOf(parent.commands)
-      const aliasesOfAll = siblings
-        .map((sibling) => {
-          return `${sibling.name}: ${sibling.aliases.join(', ')}`
-        })
-        .join('\n')
-      throw new Error(
-        `Could not add alias for the command, '${name}'. Alias, "${alias}" is already used by a sibling command, '${owner.name}'.\n${aliasesOfAll}`
-      )
-    }
-  }
 }
 
 // what `--version` does: a command without a version of its own takes that of

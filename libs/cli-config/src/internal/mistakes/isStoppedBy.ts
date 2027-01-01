@@ -1,6 +1,6 @@
 import type { ConfigMistake } from '../../types/ConfigMistake'
-import type { ICommand } from '@bemoje/cli/ICommand'
 import type { ConfigState } from '../file/ConfigState'
+import type { ICommand } from '@bemoje/cli/ICommand'
 import { commandKeyOf } from './commandKeyOf'
 import { defaultsKeyOf } from '../../defaultsKeyOf'
 import { getCommandAndAncestors } from '@bemoje/cli/getCommandAndAncestors'

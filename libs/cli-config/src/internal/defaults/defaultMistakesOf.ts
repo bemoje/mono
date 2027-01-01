@@ -1,5 +1,5 @@
-import type { ConfigMistake } from '../../types/ConfigMistake'
 import type { CommandWithDefaults } from './CommandWithDefaults'
+import type { ConfigMistake } from '../../types/ConfigMistake'
 import type { DefaultValues } from './DefaultValues'
 import { readDefaultValues } from './readDefaultValues'
 

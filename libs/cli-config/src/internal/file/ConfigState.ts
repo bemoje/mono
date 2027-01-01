@@ -1,7 +1,7 @@
+import type { CommandWithDefaults } from '../defaults/CommandWithDefaults'
 import type { ConfigFile } from '@bemoje/config/ConfigFile'
 import type { ConfigMistake } from '../../types/ConfigMistake'
 import type { ConfigSettings } from '../../types/ConfigSettings'
-import type { CommandWithDefaults } from '../defaults/CommandWithDefaults'
 import type { DefaultValues } from '../defaults/DefaultValues'
 import type { DirectoryHistory } from '@bemoje/config/DirectoryHistory'
 import type { ICommand } from '@bemoje/cli/ICommand'

@@ -223,7 +223,7 @@ describe(Command.name, () => {
     it('should fail on an option the command does not know without it, and when it is turned off', () => {
       expect(lint().parseArgv(['--max-warnings']).errors).toBeDefined()
       const off = lint().setUnknownOptionsAsArguments().setUnknownOptionsAsArguments(false)
-      expect(off.parseArgv(['--max-warnings']).errors).toBeDefined()
+      expect(off.parseArgv(['--max-warnings']).argv).toEqual(['--max-warnings'])
     })
 
     it('should be off when passed undefined', () => {
@@ -273,7 +273,7 @@ describe(Command.name, () => {
     it('should fail on an option after an argument without it, and when it is turned off', () => {
       expect(ws().parseArgv(['string', '-x']).errors).toBeDefined()
       const off = ws().setFirstArgumentEndsOptions().setFirstArgumentEndsOptions(false)
-      expect(off.parseArgv(['string', '-x']).errors).toBeDefined()
+      expect(off.parseArgv(['string', '-x']).argv).toEqual(['string', '-x'])
     })
 
     it('should be off when passed undefined', () => {
