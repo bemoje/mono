@@ -955,7 +955,7 @@ describe('AsyncDependencyQueue, what version 2 added', () => {
     expect(queue.reportOf('late')).toMatchObject({ state: 'stopped', reason: 'it was ended and did not stop' })
   })
 
-  it('gives up once on a task that was ended twice and does not stop', async () => {
+  it('gives up once on a task that was ended twice and does not stop, and leaves no timer', async () => {
     const tasks: TaskDefinitions<'stuck'> = {
       stuck: {
         dependencies: [],
@@ -976,16 +976,18 @@ describe('AsyncDependencyQueue, what version 2 added', () => {
     })
     vi.useFakeTimers()
     const running = queue.run()
-    // Ended twice at once: the time of each is up after 10 ms, and only the first finds it running
+    // Ended twice, 5 ms apart: the run gives up after 10 ms, before the time of the second is up
     queue.invalidate('stuck', 'its input changed')
+    await vi.advanceTimersByTimeAsync(5)
     queue.stop('Ctrl+C')
-    await vi.runAllTimersAsync()
+    await vi.advanceTimersByTimeAsync(5)
     const report = await running
+    expect(vi.getTimerCount()).toBe(0)
     expect(seen).toEqual(['stuck running', 'stuck stopped'])
     expect(report.fatalReason).toBe('stuck does not stop')
   })
 
-  it('does not end a task again whose time to stop is up after the run gave up on it', async () => {
+  it('leaves no timer when it gives up on a task that was asked to stop twice', async () => {
     const tasks: TaskDefinitions<'stuck'> = {
       stuck: {
         dependencies: [],
@@ -1010,16 +1012,40 @@ describe('AsyncDependencyQueue, what version 2 added', () => {
     // Asked to stop now: its time is up after 100 ms, it is ended, and after 10 ms more the run gives up on it
     queue.invalidate('stuck', 'its input changed')
     await vi.advanceTimersByTimeAsync(60)
-    // Asked again: this time is up after 160 ms, when the run has given up on it already
+    // Asked again: this time would be up after 160 ms, and the run gives up after 110 ms
     queue.stop('Ctrl+C')
-    await vi.runAllTimersAsync()
+    await vi.advanceTimersByTimeAsync(50)
     const report = await running
+    expect(vi.getTimerCount()).toBe(0)
     expect(report.taskReports.get('stuck')).toMatchObject({
       state: 'stopped',
       reason: 'it was ended and did not stop',
     })
     expect(seen).toEqual(['stuck running', 'stuck stopped'])
     expect(report.fatalReason).toBe('stuck does not stop')
+  })
+
+  it('leaves no timer when a task that was asked to stop does', async () => {
+    const tasks: TaskDefinitions<'asked'> = {
+      asked: {
+        dependencies: [],
+        stopMode: 'signal',
+        run: (control) => {
+          return new Promise((_resolve, reject) => {
+            return control.stopSignal.addEventListener('abort', () => {
+              return reject(new Error('asked'))
+            })
+          })
+        },
+      },
+    }
+    vi.useFakeTimers()
+    const queue = new AsyncDependencyQueue({ concurrency: 1, taskDefinitions: tasks })
+    const running = queue.run()
+    queue.stop('Ctrl+C')
+    const report = await running
+    expect(report.taskReports.get('asked')?.state).toBe('stopped')
+    expect(vi.getTimerCount()).toBe(0)
   })
 
   it('says what was thrown when what it tells throws something that is not an error', async () => {
