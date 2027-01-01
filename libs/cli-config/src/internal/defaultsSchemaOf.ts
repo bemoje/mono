@@ -19,8 +19,8 @@ export function defaultsSchemaOf(
     })
     const hasLists =
       writesLists &&
-      options.some((option) => {
-        return option.addsToDefault
+      options.some(({ addsToDefault, defaultValue }) => {
+        return addsToDefault && defaultValue !== undefined
       })
     const part = Type.Object(Object.fromEntries(values), {
       additionalProperties: false,

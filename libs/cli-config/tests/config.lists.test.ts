@@ -41,6 +41,10 @@ function create(kept?: object) {
         .addOption('--tags [tags...]', { defaultValue: ['a'] })
         .setAction(() => {})
     })
+    // a list without a default: there is none to write
+    .addCommand('bare', (cmd) => {
+      return cmd.addOption('--more <dirs...>', { addsToDefault: true, required: false })
+    })
   return {
     cli,
     run: (...argv: string[]) => {
@@ -110,6 +114,21 @@ describe('the lists that add to their default', () => {
     expect(app.saved().defaults).toEqual(LISTS)
     expect(app.cli.parseArgv(['run']).opts).toEqual(before)
     expect(before).toEqual({ skip: ['.git'], only: [], tags: ['a'] })
+  })
+
+  it('should be written once, with one copy of the config before and one of that after', async () => {
+    const app = create({ defaults: {} })
+    await app.run('run')
+    const after = app.files()
+
+    await app.run('run')
+
+    expect(app.files()).toEqual(after)
+    expect(
+      after.filter(([name]) => {
+        return name.startsWith('history')
+      })
+    ).toHaveLength(2)
   })
 
   it('should stay as they are set, also empty', async () => {

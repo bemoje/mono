@@ -4,6 +4,7 @@ import { beforeEach } from 'vitest'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import fs from 'fs-extra'
+import { forgetVariables } from '../../helpers/forgetVariables'
 import { it } from 'vitest'
 import { makeTempDir } from '../../helpers/makeTempDir'
 import { runSearchActions } from '../../../src/actions/search/runSearchActions'
@@ -40,6 +41,8 @@ vi.mock('@bemoje/os/isWindows', () => {
     },
   }
 })
+
+forgetVariables()
 
 describe(runSearchActions.name, () => {
   const print = vi.spyOn(console, 'log').mockImplementation((line: string) => {

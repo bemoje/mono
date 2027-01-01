@@ -20,6 +20,9 @@ vi.mock('../src/actions/shell/installShellWrapper', failsToLoad)
 vi.mock('@clack/prompts', failsToLoad)
 vi.mock('@bemoje/run/runProgram', failsToLoad)
 
+// loaded here once, which the first test would else wait for
+await import('../src/cli')
+
 function failsToLoad(): never {
   throw new Error('It is loaded at a Tab.')
 }

@@ -21,8 +21,13 @@ export function defaultOf(option: Option, cmd: ICommand): OptionDefault {
   })
   const [lowest] = answers
   const isReplaced = lowest && takesTheRestOf(lowest.source, option)
+  const taken = isReplaced ? values : [option.defaultValue, ...values]
+  const isAdded = answers.some(({ source }) => {
+    return !takesTheRestOf(source, option)
+  })
   return {
-    value: merged(isReplaced ? values : [option.defaultValue, ...values]),
+    // what nothing is added to is as it is
+    value: isAdded ? taken.reduce<Options[string]>(addedTo, []) : taken[0],
     sources: answers.map(({ source }) => {
       return source
     }),
@@ -59,12 +64,4 @@ function sourcesOf(cmd: ICommand): ValueSource[] {
 
 function takesTheRestOf({ replacesDefault }: ValueSource, { addsToDefault }: Option): boolean {
   return !addsToDefault || !!replacesDefault
-}
-
-// one alone is as it is
-function merged(values: readonly Options[string][]): Options[string] {
-  const present = values.filter((value) => {
-    return value !== undefined
-  })
-  return present.length > 1 ? present.reduce<Options[string]>(addedTo, []) : present[0]
 }

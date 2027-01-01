@@ -3,6 +3,7 @@ import { afterAll } from 'vitest'
 import { beforeEach } from 'vitest'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import { forgetVariables } from '../helpers/forgetVariables'
 import fs from 'fs-extra'
 import { it } from 'vitest'
 import { makeTempDir } from '../helpers/makeTempDir'
@@ -18,6 +19,8 @@ cat
 echo to stderr >&2
 exit "$CODE"
 `
+
+forgetVariables()
 
 // Each test starts bash and what it runs, and the first waits for the helper that ends their tree: seconds when busy
 describe('BASH_WRAPPER', { timeout: 30_000 }, () => {

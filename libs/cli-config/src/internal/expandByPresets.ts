@@ -19,13 +19,19 @@ function namedByDefault({ command, lines }: PresetsByLines): GivenOption[] {
   const option = presetOptionsOf(command).find(({ long }) => {
     return long === 'presets'
   })
-  // the schema of a config and the reading of a variable give a list
-  const names = option && (defaultOf(option, command).value as string[] | undefined)
-  if (!option || !names?.length) {
+  if (!option) {
     return []
   }
-  const naming = { option, rawName: '--presets', isNegated: false, values: [...names] }
-  const problem = defaultNamesProblem(naming, Object.keys(lines))
+  const { value, sources } = defaultOf(option, command)
+  // the schema of a config and the reading of a variable give a list
+  const naming = { option, rawName: '--presets', isNegated: false, values: [...((value as string[]) ?? [])] }
+  if (!naming.values.length) {
+    return []
+  }
+  const other = sources.find(({ name }) => {
+    return name !== 'config'
+  })
+  const problem = defaultNamesProblem(naming, Object.keys(lines), other?.name)
   if (problem) {
     throw new Error(problem)
   }

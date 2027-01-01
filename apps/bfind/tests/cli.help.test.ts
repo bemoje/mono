@@ -22,6 +22,9 @@ vi.mock('@bemoje/os/isWindows', () => {
   }
 })
 
+// loaded here once, which the first test would else wait for
+await import('../src/cli')
+
 type AnyCommand = Command<any, any, any, any>
 
 /** The help of a command and of each below it, of the command line as it is made on this platform. */

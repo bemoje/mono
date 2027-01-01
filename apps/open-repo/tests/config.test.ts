@@ -12,6 +12,9 @@ await vi.hoisted(async () => {
   await (await import('./helpers/useTempAppData')).useTempAppData()
 })
 
+// loaded here once, which the first test would else wait for
+await import('../src/cli')
+
 /** Runs a command on the file as it is, with a command line of its own: what loading changes is written then. */
 async function loaded(text?: string) {
   if (text !== undefined) {

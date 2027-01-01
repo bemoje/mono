@@ -45,7 +45,7 @@ type PromptSettings = {
   presets: PresetsOfLines
   /** those that what is typed is read by */
   options: readonly Option[]
-  /** those of `bfind index` that decide what the index holds */
+  /** `bfind index`, whose options decide what the index holds */
   indexCommand: ICommand
   /** an index older than this is built anew, as the start of the search says it */
   reindexAfterMinutes: number

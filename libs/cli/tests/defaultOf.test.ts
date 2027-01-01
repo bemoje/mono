@@ -89,7 +89,14 @@ describe(defaultOf.name, () => {
     expect(defaultOf(optionOf(cmd, 'ignore'), cmd).value).toEqual(['c', 'c'])
   })
 
-  it('should give one answer alone as it is', () => {
+  it('should have no value twice where one answer adds to no default', () => {
+    const cmd = new Command('x')
+      .addOption('--only <globs...>', { addsToDefault: true })
+      .addValueSource(recordSource('environment', { only: ['a', 'a'] }))
+    expect(defaultOf(optionOf(cmd, 'only'), cmd).value).toEqual(['a'])
+  })
+
+  it('should give the answer for a list that does not add as it is', () => {
     const cmd = new Command('x')
       .addOption('--only [globs...]')
       .addValueSource(recordSource('config', { only: ['c', 'c'] }))

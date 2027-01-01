@@ -37,6 +37,20 @@ describe(`${presets.name}() assertValid`, () => {
     }).toThrow('The preset bad has src')
   })
 
+  it('should name the source of a default that is not of the config', () => {
+    const app = createApp({ defaults: { 'app search': { presets: ['gone'] } } })
+    app.cli.valueSources.unshift({
+      name: 'environment',
+      valueOf: ({ long }) => {
+        return long === 'presets' ? ['other'] : undefined
+      },
+    })
+    app.parse()
+    expect(() => {
+      return app.cmd.plugins.presets.assertValid()
+    }).toThrow('The default of --presets from environment cannot be read: There is no preset other')
+  })
+
   it('should throw for presets that name each other', () => {
     const of = appOf({ presets: { a: '-p b', b: '-p a' } })
     expect(() => {

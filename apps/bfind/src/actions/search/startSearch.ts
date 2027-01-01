@@ -46,7 +46,7 @@ type From = Parameters<typeof searchOptionsOf>[1]
 export async function startSearch(
   ctx: SearchRunContext,
   helpOfBfind: () => string,
-  /** those of `bfind index` that decide what the index holds */
+  /** `bfind index`, whose options decide what the index holds */
   indexCommandOfBfind: () => ICommand
 ): Promise<void> {
   if (isHelpOnlySearch(ctx)) {

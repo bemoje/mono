@@ -45,6 +45,14 @@ describe(presetsCommand.name, () => {
       expect(app.saved().presets.mine).toBe("--line-numbers --ext ts --filepath 'a b' --presets a")
     })
 
+    it('should leave the schema of the config with the defaults of the app, not those of the config', async () => {
+      const app = createApp({ defaults: { 'app search': { ext: ['ts'], filepath: ['a'] } } })
+      await app.run('presets', 'set', 'mine', '-n')
+      const { properties } = fs.readJsonSync(app.filepath.replace(/json$/, 'schema.json'))
+      const { ext, filepath } = properties.defaults.properties['app search'].properties
+      expect([ext.default, filepath.default]).toEqual([[], []])
+    })
+
     it('should replace one of the name, also one that cannot be read', async () => {
       const app = createApp({ presets: { mine: 'src', other: 'src' } })
       await app.run('presets', 'set', 'mine', '-n')
