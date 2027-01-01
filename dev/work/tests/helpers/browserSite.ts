@@ -169,13 +169,16 @@ async function serveSeededSite(closers: Closer[]): Promise<Served> {
     },
   })
   const checkout = makeSeededCheckout(path.join(directory, 'checkout'))
-  // A cache of its own: the one in the repo is of the site the owner may be running
-  const site = await startSiteOf(checkout, path.join(directory, 'vite'))
-  closers.push({ what: 'the server of the site', close: site.stop })
   const chromium = makeSuiteChromium()
   // Before the start: one that fails may have a process already
   closers.push({ what: 'the browser of the suite', close: chromium.stop })
-  return { checkout, url: site.url, browser: await chromium.start() }
+  // Before the site, whose thread of the pages starts processes: one of them would hold the pipes of the browser, or the
+  // browser those of a git that the thread waits for
+  const browser = await chromium.start()
+  // A cache of its own: the one in the repo is of the site the owner may be running
+  const site = await startSiteOf(checkout, path.join(directory, 'vite'))
+  closers.push({ what: 'the server of the site', close: site.stop })
+  return { checkout, url: site.url, browser }
 }
 
 async function startSiteOf(checkout: string, viteCache: string): ReturnType<typeof startSiteServer> {
