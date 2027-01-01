@@ -166,7 +166,7 @@ export interface IHelp {
    */
   styleDescriptionText(str: string): string
   /**
-   * Style option terms (flags) for display in help output: gray what turns the option off, dim what it takes.
+   * Style option terms (flags) for display in help output: dim what turns the option off and what it takes.
    */
   styleOptionTerm(str: string): string
   /**
