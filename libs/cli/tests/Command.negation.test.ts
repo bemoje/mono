@@ -3,6 +3,7 @@ import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'
 import { vi } from 'vitest'
+import { recordSource } from './helpers/recordSource'
 
 // --no- turns off a flag, and an option that takes an implicit value
 describe(`${Command.name} negation`, () => {
@@ -56,7 +57,7 @@ describe(`${Command.name} negation of an option with an implicit value`, () => {
   const action = vi.fn()
   const cli = () => {
     return new Command('x')
-      .addOption('--open [launch]', { defaultValue: 'code', implicitValue: '', env: 'OPEN_WITH' })
+      .addOption('--open [launch]', { defaultValue: 'code', implicitValue: '' })
       .addOption('--log [file]', { implicitValue: 'x.log', action })
       .addArgument('[word]')
   }
@@ -64,11 +65,10 @@ describe(`${Command.name} negation of an option with an implicit value`, () => {
     return cli().parseArgv(words)
   }
 
-  it('should leave the option without a value, its default and environment variable too', () => {
-    vi.stubEnv('OPEN_WITH', 'vim')
-    expect(parse('--no-open').opts).toEqual({})
-    expect(parse('--no-open').errors).toBeUndefined()
-    vi.unstubAllEnvs()
+  it('should leave the option without a value, its default and the value of a source too', () => {
+    const sourced = cli().addValueSource(recordSource('config', { open: 'vim' }))
+    expect(sourced.parseArgv(['--no-open']).opts).toEqual({})
+    expect(sourced.parseArgv(['--no-open']).errors).toBeUndefined()
   })
 
   it('should let the later one win', () => {

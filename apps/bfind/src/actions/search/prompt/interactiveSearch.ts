@@ -46,7 +46,7 @@ type PromptSettings = {
   /** those that what is typed is read by */
   options: readonly Option[]
   /** those of `bfind index` that decide what the index holds */
-  indexOptions: readonly Option[]
+  indexCommand: ICommand
   /** an index older than this is built anew, as the start of the search says it */
   reindexAfterMinutes: number
   /** lists them with their descriptions, below the line of this search if any, in lines of at most `width` */
@@ -91,7 +91,7 @@ export async function interactiveSearch(initialInput: string, settings: PromptSe
   }
   // None for what cannot be read
   const thisSearchOf = (input: string): string | undefined => {
-    return problemOf(input) ? undefined : thisSearchLine(read(input).given, settings.presets, settings.options)
+    return problemOf(input) ? undefined : thisSearchLine(read(input).given, settings)
   }
   const index = new NewestIndex(settings, () => {
     found = undefined

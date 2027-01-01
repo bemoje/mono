@@ -23,10 +23,10 @@ export function indexRecipeOf({ cmd, argv }: Pick<RunContext, 'cmd' | 'argv'>): 
     })
     .map(withAbsoluteRootdirs)
   // the cast holds: the options are those the type is made of
-  const settings = optionValuesOf(given, { defaultsOf: options }) as IndexSettings
+  const settings = optionValuesOf(given, { defaultsOf: { cmd, options } }) as IndexSettings
   return {
     settings,
-    defaults: indexDefaultsOf(options),
+    defaults: indexDefaultsOf(cmd),
     given: writeOptionWords(given, { longNames: true }),
   }
 }

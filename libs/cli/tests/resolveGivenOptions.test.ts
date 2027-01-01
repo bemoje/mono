@@ -18,17 +18,20 @@ const OPTIONS: readonly Option[] = [
   createOption('-n, --line-numbers'),
   createOption('-1, --one'),
   createOption('--color', { defaultValue: true }),
-  createOption('--debug', { env: 'DEBUG' }),
+  createOption('--debug'),
   createOption('--constructor [words...]'),
   createOption('--size [n]', { type: 'number', defaultValue: 1, implicitValue: 2 }),
 ]
+
+// what the options have when nothing is given, as a source turns debug on
+const OTHERWISE = { color: true, debug: true, size: 1 } as const
 
 const given = (words: readonly string[]) => {
   return readOptions(words, OPTIONS).given
 }
 
 const resolved = (words: readonly string[], settings: { longNames?: boolean } = {}) => {
-  return writeOptionWords(resolveGivenOptions(given(words), OPTIONS), settings)
+  return writeOptionWords(resolveGivenOptions(given(words), OPTIONS, OTHERWISE), settings)
 }
 
 const NAMINGS = [{ longNames: false }, { longNames: true }] as const
@@ -77,11 +80,11 @@ describe(resolveGivenOptions.name, () => {
   })
 
   it('should have nothing for nothing given', () => {
-    expect(resolveGivenOptions([], OPTIONS)).toEqual([])
+    expect(resolveGivenOptions([], OPTIONS, OTHERWISE)).toEqual([])
   })
 
   it('should give one entry for each option, in the order of the options, named by its short flag', () => {
-    const entries = resolveGivenOptions(given(['--line-numbers', '--ext', 'a', '--clip', 'c']), OPTIONS)
+    const entries = resolveGivenOptions(given(['--line-numbers', '--ext', 'a', '--clip', 'c']), OPTIONS, OTHERWISE)
     expect(
       entries.map(({ rawName, isNegated, values }) => {
         return { rawName, isNegated, values }
@@ -133,19 +136,19 @@ describe(resolveGivenOptions.name, () => {
   })
 
   it('should leave out an option that is not among those told', () => {
-    const entries = resolveGivenOptions(given(['-n', '-e', 'a']), [OPTIONS[1]])
+    const entries = resolveGivenOptions(given(['-n', '-e', 'a']), [OPTIONS[1]], {})
     expect(writeOptionWords(entries)).toEqual(['-e', 'a'])
   })
 
   it('should take an option for the one told by its name', () => {
     const other = createOption('-x, --ext [exts...]')
-    expect(writeOptionWords(resolveGivenOptions(given(['-e', 'a']), [other]))).toEqual(['-x', 'a'])
+    expect(writeOptionWords(resolveGivenOptions(given(['-e', 'a']), [other], {}))).toEqual(['-x', 'a'])
   })
 
   it('should not change what it is given', () => {
     const entries = given(['-e', 'a', 'a', '-e', 'b'])
     const before = structuredClone(entries)
-    resolveGivenOptions(entries, OPTIONS)
+    resolveGivenOptions(entries, OPTIONS, OTHERWISE)
     expect(entries).toEqual(before)
   })
 
@@ -170,9 +173,14 @@ describe(resolveGivenOptions.name, () => {
     expect(resolved(['--no-size'])).toEqual(['--no-size'])
     expect(resolved(['--no-size', '--size', '3'])).toEqual(['--size', '3'])
     expect(resolved(['--no-open'])).toEqual([])
-    const open = createOption('--open [launch]', { implicitValue: '', defaultValue: 'code' })
-    const off = readOptions(['--no-open'], [open]).given
-    expect(writeOptionWords(resolveGivenOptions(off, [open]))).toEqual(['--no-open'])
+    const off = readOptions(['--no-open'], OPTIONS).given
+    expect(writeOptionWords(resolveGivenOptions(off, OPTIONS, { open: 'code' }))).toEqual(['--no-open'])
+  })
+
+  it('should not take a property of every object for what an option has otherwise', () => {
+    const option = createOption('--to-string [x]', { implicitValue: 'a' })
+    const off = readOptions(['--no-to-string'], [option]).given
+    expect(resolveGivenOptions(off, [option], {})).toEqual([])
   })
 
   it('should write a number as its word, and none for its implicit value', () => {
@@ -191,7 +199,7 @@ describe(resolveGivenOptions.name, () => {
   it('should not put the default of a list that adds in what it writes', () => {
     const list = createOption('--add [x...]', { addsToDefault: true, defaultValue: ['a'] })
     const entries = readOptions(['--add', 'b', 'a', 'b'], [list]).given
-    expect(writeOptionWords(resolveGivenOptions(entries, [list]))).toEqual(['--add', 'b', 'a'])
+    expect(writeOptionWords(resolveGivenOptions(entries, [list], {}))).toEqual(['--add', 'b', 'a'])
   })
 
   it.each(NAMINGS)('should write words that say the same options when read again, %j', (settings) => {

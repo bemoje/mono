@@ -1,5 +1,4 @@
 import { Command } from '../src/Command'
-import { afterEach } from 'vitest'
 import { beforeEach } from 'vitest'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
@@ -187,15 +186,6 @@ describe(Command.name, () => {
       expect(cmd.options.pop()?.choices).toEqual(['json', 'xml', 'yaml'])
     })
 
-    it('should handle options with env variables', () => {
-      const cmd = new Command('test').addOption('-t, --token <value>', {
-        description: 'auth token',
-        env: 'AUTH_TOKEN',
-      })
-
-      expect(cmd.options.pop()?.env).toBe('AUTH_TOKEN')
-    })
-
     it('should handle hidden options', () => {
       const cmd = new Command('test').addOption('-H, --hidden', {
         description: 'hidden option',
@@ -286,77 +276,6 @@ describe(Command.name, () => {
       expect(() => {
         child.addOption('-g, --local', { description: 'local flag' })
       }).toThrow()
-    })
-  })
-
-  describe('the environment variable of an option', () => {
-    afterEach(() => {
-      delete process.env.TEST_BOOL
-      delete process.env.TEST_VAR
-      delete process.env.TEST_STR
-    })
-
-    it('should give a boolean option true for true, t, yes, y and 1 in any case, and false for anything else', () => {
-      const cmd = new Command('test').addOption('-b, --bflag', { description: 'bool', env: 'TEST_BOOL' })
-      for (const value of ['true', 'T', 'Yes', 'y', '1']) {
-        process.env.TEST_BOOL = value
-        expect(cmd.parseArgv([]).opts.bflag, value).toBe(true)
-      }
-      for (const value of ['no', '0', 'false', '']) {
-        process.env.TEST_BOOL = value
-        expect(cmd.parseArgv([]).opts.bflag, value).toBe(false)
-      }
-    })
-
-    it('should give a variadic option the parts between commas, trimmed, without empty ones', () => {
-      process.env.TEST_VAR = 'a, b,, c ,'
-      const cmd = new Command('test').addOption('-t, --tags <vals...>', { description: 'tags', env: 'TEST_VAR' })
-      const parsed = cmd.parseArgv([])
-      expect(parsed.errors).toBeUndefined()
-      expect(parsed.opts.tags).toEqual(['a', 'b', 'c'])
-    })
-
-    it('should give a string option the value', () => {
-      process.env.TEST_STR = '/tmp/output'
-      const cmd = new Command('test').addOption('-o, --output <path>', { description: 'output', env: 'TEST_STR' })
-      expect(cmd.parseArgv([]).opts.output).toBe('/tmp/output')
-    })
-
-    it('should be read when argv is parsed, not when the option is defined', () => {
-      const cmd = new Command('test').addOption('-o, --output <path>', { env: 'TEST_STR' })
-      expect(cmd.parseArgv([]).errors).toEqual(['Missing option -o, --output <path>'])
-      process.env.TEST_STR = 'later'
-      expect(cmd.parseArgv([]).errors).toBeUndefined()
-      expect(cmd.parseArgv([]).opts.output).toBe('later')
-    })
-
-    it('should not change the option: its flags, that it is required, its default value', () => {
-      process.env.TEST_STR = 'from-env'
-      const cmd = new Command('test').addOption('-o, --output <path>', { env: 'TEST_STR' })
-      const opt = cmd.options.find((o) => {
-        return o.name === 'output'
-      })!
-      expect(opt.flags).toBe('-o, --output <path>')
-      expect(opt.required).toBe(true)
-      expect(opt.defaultValue).toBeUndefined()
-    })
-
-    it('should win over the default value, and lose to a value given in argv', () => {
-      process.env.TEST_STR = 'from-env'
-      process.env.TEST_BOOL = 'true'
-      const cmd = new Command('test')
-        .addOption('-o, --output [path]', { env: 'TEST_STR', defaultValue: 'explicit' })
-        .addOption('-b, --bflag', { env: 'TEST_BOOL' })
-      expect(cmd.parseArgv([]).opts).toEqual({ output: 'from-env', bflag: true })
-      expect(cmd.parseArgv(['-o', 'given', '--no-bflag']).opts).toEqual({ output: 'given', bflag: false })
-    })
-
-    it('should be checked against the choices of the option', () => {
-      process.env.TEST_STR = 'abc'
-      const cmd = new Command('test').addOption('-o, --output <path>', { env: 'TEST_STR', choices: ['x'] })
-      expect(cmd.parseArgv([]).errors).toEqual([
-        'Invalid option value -o, --output <path>: Got `abc`. Accepted values: [`x`]',
-      ])
     })
   })
 })

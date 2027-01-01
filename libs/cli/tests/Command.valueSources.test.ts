@@ -1,0 +1,74 @@
+import { Command } from '../src/Command'
+import { describe } from 'vitest'
+import { expect } from 'vitest'
+import { it } from 'vitest'
+import { recordSource } from './helpers/recordSource'
+
+describe(Command.prototype.addValueSource.name, () => {
+  const cli = () => {
+    return new Command('x')
+      .addOption('--out [dir]', { defaultValue: 'dist' })
+      .addOption('--port <n>', { type: 'number' })
+      .addOption('-v, --verbose')
+  }
+
+  it('should return the command, and keep its sources in their order', () => {
+    const [first, second] = [recordSource('first', {}), recordSource('second', {})]
+    const cmd = cli()
+    expect(cmd.addValueSource(first).addValueSource(second)).toBe(cmd)
+    expect(cmd.valueSources).toEqual([first, second])
+  })
+
+  it('should give a value that is not typed the answer, over the default of the developer', () => {
+    const cmd = cli().addValueSource(recordSource('config', { out: 'lib', port: 80, verbose: true }))
+    expect(cmd.parseArgv([]).opts).toEqual({ out: 'lib', port: 80, verbose: true })
+    expect(cmd.parseArgv(['--out', 'o', '--port', '81', '--no-verbose']).opts).toEqual({
+      out: 'o',
+      port: 81,
+      verbose: false,
+    })
+  })
+
+  it('should meet a required option, and leave a builtin one as it is', () => {
+    const cmd = new Command('x')
+      .addOption('--token <v>')
+      .addValueSource(recordSource('config', { token: 't' }))
+      .addValueSource(recordSource('other', {}))
+    const { errors, opts, optionAction } = cmd.parseArgv([])
+    expect({ errors, opts, optionAction }).toEqual({
+      errors: undefined,
+      opts: { token: 't' },
+      optionAction: undefined,
+    })
+  })
+
+  it('should say which option and source a wrong answer is of, and leave the option without a value', () => {
+    const cmd = cli()
+      .addOption('--token <v>', { choices: ['a'] })
+      .addOption('--tag [t...]', { addsToDefault: true, choices: ['a'] })
+      .addValueSource(recordSource('config', { port: 'x', token: 'b', tag: ['b'] }))
+    const result = cmd.parseArgv(['--tag', 'a'])
+    expect(result.errors).toEqual([
+      'Invalid option value --port <n> from config: Got `x`. Expected a number.',
+      'Invalid option value --token <v> from config: Got `b`. Accepted values: [`a`]',
+      'Invalid option value --tag [t...] from config: Got `b`. Accepted values: [`a`]',
+    ])
+    expect(result.opts).toEqual({ out: 'dist' })
+  })
+
+  it('should not ask for an option that is typed and does not add', () => {
+    const cmd = cli().addValueSource(recordSource('config', { port: 'x' }))
+    expect(cmd.parseArgv(['--port', '1']).errors).toBeUndefined()
+  })
+
+  it('should hold on the commands below it, and not beside it', () => {
+    const root = new Command('x')
+      .addCommand('one', (one) => {
+        return one.addValueSource(recordSource('config', { out: 'one' })).addCommand('deep')
+      })
+      .addCommand('two')
+      .addOption('--out <dir>', { required: false })
+    expect(root.parseArgv(['one', 'deep']).opts).toEqual({ out: 'one' })
+    expect(root.parseArgv(['two']).opts).toEqual({})
+  })
+})

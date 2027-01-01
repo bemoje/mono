@@ -11,7 +11,7 @@ import { searchOnce } from '../../../src/actions/search/searchOnce'
 import type { SearchOptions } from '../../../src/actions/search/SearchOptions'
 import { saveIndex } from '../../../src/actions/buildIndex/saveIndex'
 import { stripVTControlCharacters } from 'node:util'
-import { testIndexOptions } from '../../helpers/testIndexOptions'
+import { testIndexCommand } from '../../helpers/testIndexCommand'
 import { testRecipe } from '../../helpers/testRecipe'
 import { vi } from 'vitest'
 
@@ -97,7 +97,7 @@ describe(searchOnce.name, () => {
 
   /** Searches with the options, in any case, with a command line that the search does not read. */
   const search = (options: SearchOptions) => {
-    const upkeep = { reindexAfterMinutes: 10, indexOptions: testIndexOptions() }
+    const upkeep = { reindexAfterMinutes: 10, indexCommand: testIndexCommand() }
     return searchOnce({ caseInsensitive: true, ...options }, ['--filepath', 'docs'], upkeep)
   }
 

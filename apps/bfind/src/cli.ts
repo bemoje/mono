@@ -1,5 +1,5 @@
 import { Command } from '@bemoje/cli/Command'
-import type { Option } from '@bemoje/cli/Option'
+import type { ICommand } from '@bemoje/cli/ICommand'
 import { SHELLS } from './shell/Shell'
 import { SHELL_SETUPS } from './shell/shellSetups'
 import type { Shell } from './shell/Shell'
@@ -16,7 +16,6 @@ import { hintForRemoved } from './actions/search/removedOptions'
 import { presets } from '@bemoje/cli-config/presets'
 import { relativeRootdirsIn } from './relativeRootdirsIn'
 import { upgradeConfig } from './upgradeConfig'
-import { indexOptionsOf } from './indexStore/indexOptionsOf'
 import { indexRecipeOf } from './actions/buildIndex/indexRecipeOf'
 import { installShellWrapper } from './actions/shell/installShellWrapper'
 import pkg from '../package.json' with { type: 'json' }
@@ -121,7 +120,7 @@ export const cli = new Command('bfind')
       .use(presets({ hintFor: hintForRemoved, assertSavable: assertSavableSearch }))
       .setAction(
         (ctx) => {
-          return startSearch(ctx, helpOfBfind, indexOptionsOfBfind)
+          return startSearch(ctx, helpOfBfind, indexCommandOfBfind)
         },
         { onlyCtx: true }
       )
@@ -212,6 +211,6 @@ function helpOfBfind(): string {
   return cli.renderHelp()
 }
 
-function indexOptionsOfBfind(): Option[] {
-  return indexOptionsOf(cli.commands.index)
+function indexCommandOfBfind(): ICommand {
+  return cli.commands.index
 }

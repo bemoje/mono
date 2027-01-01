@@ -1,6 +1,7 @@
 import { INDEX_LOG_FILEPATH } from '../../../constants'
 import type { LiveIndex } from './LiveIndex'
-import type { Option } from '@bemoje/cli/Option'
+import type { ICommand } from '@bemoje/cli/ICommand'
+import { indexOptionsOf } from '../../../indexStore/indexOptionsOf'
 import type { SearchOptions } from '../SearchOptions'
 import { createPathSearch } from './createPathSearch'
 import { findIndexes } from '../../../indexStore/findIndexes'
@@ -21,7 +22,7 @@ const POLL_MS = 500
  */
 export class NewestIndex implements LiveIndex {
   private open: { dirpath: string; search: (options: SearchOptions) => string[] } | undefined
-  private readonly indexOptions: readonly Option[]
+  private readonly indexCommand: ICommand
   private isBuilding = false
   private isBuildingHere = false
   private hasFailed = false
@@ -30,17 +31,17 @@ export class NewestIndex implements LiveIndex {
   constructor(
     {
       reindexAfterMinutes,
-      indexOptions,
+      indexCommand,
     }: {
       /** an index older than this is outdated */
       reindexAfterMinutes: number
-      /** those of `bfind index` that decide what the index holds */
-      indexOptions: readonly Option[]
+      /** the command that builds the index */
+      indexCommand: ICommand
     },
     /** Called when the index or what is told of it changed. */
     onChange: () => void
   ) {
-    this.indexOptions = indexOptions
+    this.indexCommand = indexCommand
     this.openNewest()
     this.buildIfAged(reindexAfterMinutes)
     this.timer = setInterval(() => {
@@ -55,7 +56,7 @@ export class NewestIndex implements LiveIndex {
 
   /** Starts a build in the background when the index is outdated, or older than the minutes, unless one runs. */
   buildIfAged(reindexAfterMinutes: number): void {
-    const defaults = indexDefaultsOf(this.indexOptions)
+    const defaults = indexDefaultsOf(this.indexCommand)
     const isOutdated = !this.open || isIndexOutdated(reindexAfterMinutes, defaults, this.open.dirpath)
     if (isOutdated && !this.isBuildRunning()) {
       this.buildInBackground()
@@ -111,7 +112,7 @@ export class NewestIndex implements LiveIndex {
       this.hasFailed = code !== 0
     }
     this.isBuildingHere = true
-    startBackgroundIndex(this.open ? wordsToBuildAnew(this.open.dirpath, this.indexOptions) : [])
+    startBackgroundIndex(this.open ? wordsToBuildAnew(this.open.dirpath, indexOptionsOf(this.indexCommand)) : [])
       .on('exit', ended)
       .on('error', () => {
         return ended(null)

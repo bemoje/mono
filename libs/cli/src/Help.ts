@@ -7,6 +7,8 @@ import type { HelpSettings } from './types/HelpSettings'
 import type { ICommand } from './types/ICommand'
 import type { IHelp } from './types/IHelp'
 import type { Option } from './types/Option'
+import type { ValueSource } from './types/ValueSource'
+import { defaultOf } from './defaultOf'
 import { canBeTurnedOff } from './lib/internal/canBeTurnedOff'
 import { findDefaultCommand } from './lib/internal/findDefaultCommand'
 import { getCommandOptions } from './getCommandOptions'
@@ -263,7 +265,11 @@ export class Help implements IHelp {
   }
 
   optionDescription(option: Option): string {
-    return describe({ ...option, negation: negationOf(option, getCommandOptions(this.takingCommand())) })
+    const cmd = this.takingCommand()
+    const { value, sources } = defaultOf(option, cmd)
+    // the description of a default is that of the developer's alone
+    const ofSources = sources.length ? { defaultValue: value, defaultValueDescription: undefined, sources } : {}
+    return describe({ ...option, ...ofSources, negation: negationOf(option, getCommandOptions(cmd)) })
   }
 
   argumentDescription(argument: Argument): string {
@@ -505,30 +511,24 @@ function negationOf(option: Option, options: readonly Option[]): string | undefi
 }
 
 function describe(
-  item: Pick<
-    Option,
-    'description' | 'choices' | 'defaultValue' | 'defaultValueDescription' | 'addsToDefault' | 'env'
-  > & {
+  item: Pick<Option, 'description' | 'choices' | 'defaultValue' | 'defaultValueDescription' | 'addsToDefault'> & {
+    sources?: readonly ValueSource[]
     negation?: string
   }
 ): string {
-  const { description, choices, defaultValue, defaultValueDescription, addsToDefault, env, negation } = item
+  const { description, choices, defaultValue, defaultValueDescription, addsToDefault, negation } = item
   const extras: string[] = []
   if (choices) {
     extras.push(`choices: ${cutShort(choices).join(', ')}`)
   }
   const isEmptyList = Array.isArray(defaultValue) && defaultValue.length === 0
+  const isShown = defaultValue !== undefined && defaultValue !== false && !isEmptyList
   // also where the value is none here, as a default of another platform
-  if (defaultValueDescription) {
-    extras.push(`default: ${defaultValueDescription}`)
-  } else if (defaultValue !== undefined && defaultValue !== false && !isEmptyList) {
-    extras.push(`default: ${defaultText(defaultValue)}`)
+  if (defaultValueDescription || isShown) {
+    extras.push(`default: ${defaultWords(item)}`)
   }
   if (addsToDefault) {
     extras.push('adds to the default')
-  }
-  if (env !== undefined) {
-    extras.push(`env: ${env}`)
   }
   if (negation) {
     extras.push(`negate: ${negation}`)
@@ -542,6 +542,22 @@ function describe(
 
 function cutShort(items: readonly unknown[]): readonly unknown[] {
   return items.length > MAX_ITEMS_SHOWN ? [...items.slice(0, MAX_ITEMS_SHOWN), '...'] : items
+}
+
+// the value, unless a source of it hides it, and the names of those sources
+function defaultWords({
+  defaultValue,
+  defaultValueDescription,
+  sources = [],
+}: Parameters<typeof describe>[0]): string {
+  const isHidden = sources.some(({ hidesValue }) => {
+    return hidesValue
+  })
+  const names = sources.map(({ name }) => {
+    return name
+  })
+  const value = isHidden ? [] : [defaultValueDescription || defaultText(defaultValue)]
+  return [...value, ...(names.length ? [`from ${names.join(' and ')}`] : [])].join(' ')
 }
 
 // an empty text would show as nothing

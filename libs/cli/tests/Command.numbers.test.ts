@@ -1,24 +1,19 @@
 import { Command } from '../src/Command'
-import { afterEach } from 'vitest'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'
-import { vi } from 'vitest'
+import { recordSource } from './helpers/recordSource'
 
 describe(`${Command.name} number options`, () => {
   const cli = () => {
     return new Command('x')
-      .addOption('-p, --port <port>', { type: 'number', required: false, env: 'PORT' })
-      .addOption('--ports [ports...]', { type: 'number', env: 'PORTS' })
+      .addOption('-p, --port <port>', { type: 'number', required: false })
+      .addOption('--ports [ports...]', { type: 'number' })
       .addOption('--level [level]', { type: 'number', implicitValue: 2, choices: [1, 2] })
   }
   const parse = (...words: string[]) => {
     return cli().parseArgv(words)
   }
-
-  afterEach(() => {
-    vi.unstubAllEnvs()
-  })
 
   it.each([
     ['0', 0],
@@ -74,26 +69,13 @@ describe(`${Command.name} number options`, () => {
     ])
   })
 
-  it('should make numbers of the environment', () => {
-    vi.stubEnv('PORT', '80')
-    vi.stubEnv('PORTS', '1, 2,')
-    expect(parse().opts).toMatchObject({ port: 80, ports: [1, 2] })
-    expect(parse('-p', '81').opts.port).toBe(81)
-  })
-
-  it('should refuse a text of the environment that is no number', () => {
-    vi.stubEnv('PORT', 'x')
-    vi.stubEnv('PORTS', '1,y')
-    expect(parse().errors).toEqual([
-      'Invalid option value -p, --port <port>: Got `x`. Expected a number.',
-      'Invalid option value --ports [ports...]: Got `y`. Expected a number.',
+  it('should not say that a required option is missing when a source answers with no number', () => {
+    const cmd = new Command('x')
+      .addOption('--port <port>', { type: 'number' })
+      .addValueSource(recordSource('config', { port: 'x' }))
+    expect(cmd.parseArgv([]).errors).toEqual([
+      'Invalid option value --port <port> from config: Got `x`. Expected a number.',
     ])
-  })
-
-  it('should not say that a required option is missing when its environment is no number', () => {
-    vi.stubEnv('PORT', 'x')
-    const cmd = new Command('x').addOption('--port <port>', { type: 'number', env: 'PORT' })
-    expect(cmd.parseArgv([]).errors).toHaveLength(1)
   })
 
   it('should show a default of 0 in the help, and an empty text', () => {

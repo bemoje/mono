@@ -17,25 +17,24 @@ export type Option = {
   defaultValueDescription?: string
   /** the value of an option written `[value]` when it is given without one (`--cwd`), which is an error without it */
   implicitValue?: string | number
-  env?: string
   /** the help leaves the option out */
   hideFromHelp?: boolean
   choices?: string[] | number[]
-  /** of a list: what is given comes after the default, no value twice, in place of replacing it */
+  /** of a list: what value sources answer and what is given come after the default, no value twice */
   addsToDefault?: boolean
-  /** the option has no property in the config of the app, so its default is the developer's alone */
+  /** the option has no property in the config of the app and no environment variable */
   hideFromConfig?: boolean
   /**
    * of an option whose values are text: makes a value as it is written into the one that is kept. It is applied to every
-   * value given in words, not to a default, an implicit value or a value of the environment. What is allowed is checked
-   * against what it makes. What is written again is read again, so it leaves what it has made as it is. What it throws
-   * is an error of the command line.
+   * value given in words and to those of a value source, not to a default or an implicit value. What is allowed is
+   * checked against what it makes. What is written again is read again, so it leaves what it has made as it is. What it
+   * throws is an error of the command line.
    */
   normalizeValue?: (value: string) => string
   group?: string
   /**
    * runs in place of the action of the command when the option is given and not negated, also when the command line
-   * is invalid, as `--help` does. A default or a value of the environment does not run it.
+   * is invalid, as `--help` does. A default or a value of a source does not run it.
    */
   action?: OptionActionHandler
   /** set on --help and --version as the command adds them: such an option gives way to one of the user's */

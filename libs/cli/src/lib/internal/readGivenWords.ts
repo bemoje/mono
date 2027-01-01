@@ -54,9 +54,9 @@ function withKeptValues(item: ReadWord): ReadWord {
 function checkedAsNumbers(item: Given): ReadWord {
   const { option, values } = item.given
   const [message] = values.flatMap((value) => {
-    return numberProblem(option, value) ?? []
+    return numberProblem(value) ?? []
   })
-  return message ? wrong(item, message) : item
+  return message ? wrong(item, `Invalid option value ${option.flags}: ${message}`) : item
 }
 
 function normalized(item: Given): ReadWord {

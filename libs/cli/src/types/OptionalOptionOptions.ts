@@ -17,8 +17,8 @@ export type OptionalOptionOptions<
     /** `'number'`: the values are numbers */
     type?: T
     /**
-     * the value when the option is not given at all, nor by its environment variable: the command line comes first, then
-     * the variable, then this. The help shows it as `(default: ...)`.
+     * the value when the option is not given at all, nor by a value source: the command line comes first, then the
+     * sources, then this. The help shows it as `(default: ...)`.
      */
     defaultValue?: OptionValueOf<T>
     /** what the help shows as the default, in place of the default value itself: `'the current directory'` */

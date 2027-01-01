@@ -1,3 +1,4 @@
+import { beforeAll } from 'vitest'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'
@@ -14,13 +15,24 @@ await vi.hoisted(async () => {
 describe(thisSearchLine.name, () => {
   const PRESETS = { docs: '-f docs --open code -n', md: '-e md', off: '--no-line-numbers -t z' }
 
-  /** The line of what is typed, with the defaults of the options as a config sets them. */
-  const lineOf = (typed: string, defaults: Record<string, string | boolean | string[]> = {}) => {
-    const cmd = searchCommand()
-    const options = promptOptionsOf(cmd).map((option) => {
-      return option.name in defaults ? { ...option, defaultValue: defaults[option.name] } : option
+  let configured: Record<string, string | boolean | string[]> = {}
+  beforeAll(() => {
+    searchCommand().addValueSource({
+      name: 'config',
+      replacesDefault: true,
+      valueOf: ({ name }) => {
+        return configured[name]
+      },
     })
-    return thisSearchLine(readSearchLine(typed, options), cmd.plugins.presets.ofLines(PRESETS), options)
+  })
+
+  /** The line of what is typed, with the defaults of the options as a config sets them. */
+  const lineOf = (typed: string, defaults: typeof configured = {}) => {
+    configured = defaults
+    const cmd = searchCommand()
+    const options = promptOptionsOf(cmd)
+    const presets = cmd.plugins.presets.ofLines(PRESETS)
+    return thisSearchLine(readSearchLine(typed, options), { cmd, presets, options })
   }
 
   it('should read the presets in, and say what is off only where it would else be on', () => {

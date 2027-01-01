@@ -46,7 +46,10 @@
     "./Command": "./src/Command.ts",
     "./CommandLineError": "./src/CommandLineError.ts",
     "./Help": "./src/Help.ts",
+    "./defaultOf": "./src/defaultOf.ts",
+    "./env": "./src/env.ts",
     "./findCommand": "./src/findCommand.ts",
+    "./findDeclaringCommand": "./src/findDeclaringCommand.ts",
     "./findOption": "./src/findOption.ts",
     "./findUnknownOptionIndex": "./src/findUnknownOptionIndex.ts",
     "./getCommandAncestors": "./src/getCommandAncestors.ts",
@@ -54,6 +57,7 @@
     "./getCommandAndSiblings": "./src/getCommandAndSiblings.ts",
     "./getCommandOptions": "./src/getCommandOptions.ts",
     "./getCommandSiblings": "./src/getCommandSiblings.ts",
+    "./isConfigurable": "./src/isConfigurable.ts",
     "./optionValuesOf": "./src/optionValuesOf.ts",
     "./parseOptionFlags": "./src/parseOptionFlags.ts",
     "./readOptions": "./src/readOptions.ts",
@@ -69,6 +73,7 @@
     "./Arguments": "./src/types/Arguments.ts",
     "./BooleanOptionOptions": "./src/types/BooleanOptionOptions.ts",
     "./ConsoleLike": "./src/types/ConsoleLike.ts",
+    "./EnvPlugin": "./src/types/EnvPlugin.ts",
     "./Example": "./src/types/Example.ts",
     "./GivenOption": "./src/types/GivenOption.ts",
     "./HelpSettings": "./src/types/HelpSettings.ts",
@@ -81,6 +86,7 @@
     "./Middleware": "./src/types/Middleware.ts",
     "./Option": "./src/types/Option.ts",
     "./OptionActionHandler": "./src/types/OptionActionHandler.ts",
+    "./OptionDefault": "./src/types/OptionDefault.ts",
     "./OptionOptions": "./src/types/OptionOptions.ts",
     "./OptionUsage": "./src/types/OptionUsage.ts",
     "./OptionValueOf": "./src/types/OptionValueOf.ts",
@@ -104,6 +110,7 @@
     "./RunContext": "./src/types/RunContext.ts",
     "./RunContextOf": "./src/types/RunContextOf.ts",
     "./SubCommands": "./src/types/SubCommands.ts",
-    "./SubcommandNameOf": "./src/types/SubcommandNameOf.ts"
+    "./SubcommandNameOf": "./src/types/SubcommandNameOf.ts",
+    "./ValueSource": "./src/types/ValueSource.ts"
   }
 }

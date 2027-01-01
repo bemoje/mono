@@ -1,14 +1,13 @@
 import { Command } from '../src/Command'
-import { afterEach } from 'vitest'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'
-import { vi } from 'vitest'
+import { recordSource } from './helpers/recordSource'
 
 describe(`${Command.name} a list that adds to its default`, () => {
   const cli = () => {
     return new Command('x')
-      .addOption('--ignore [globs...]', { addsToDefault: true, defaultValue: ['a', 'b'], env: 'IGNORE' })
+      .addOption('--ignore [globs...]', { addsToDefault: true, defaultValue: ['a', 'b'] })
       .addOption('--only [globs...]', { defaultValue: ['a'] })
       .addOption('--port <ports...>', { type: 'number', required: false, addsToDefault: true, defaultValue: [1] })
       .addOption('--more [globs...]', { addsToDefault: true })
@@ -16,10 +15,6 @@ describe(`${Command.name} a list that adds to its default`, () => {
   const parse = (...words: string[]) => {
     return cli().parseArgv(words).opts
   }
-
-  afterEach(() => {
-    vi.unstubAllEnvs()
-  })
 
   it('should have its default when nothing is given', () => {
     expect(parse()).toMatchObject({ ignore: ['a', 'b'], port: [1], more: [] })
@@ -39,10 +34,17 @@ describe(`${Command.name} a list that adds to its default`, () => {
     expect(tags.parseArgv([]).opts.tag).toBeUndefined()
   })
 
-  it('should add the environment, unless the command line has the option', () => {
-    vi.stubEnv('IGNORE', 'c,a')
-    expect(parse().ignore).toEqual(['a', 'b', 'c'])
-    expect(parse('--ignore', 'd').ignore).toEqual(['a', 'b', 'd'])
+  it('should add what a source answers, also to what is given', () => {
+    const sourced = () => {
+      return cli().addValueSource(recordSource('config', { ignore: ['c', 'a'] }))
+    }
+    expect(sourced().parseArgv([]).opts.ignore).toEqual(['a', 'b', 'c'])
+    expect(sourced().parseArgv(['--ignore', 'd']).opts.ignore).toEqual(['a', 'b', 'c', 'd'])
+  })
+
+  it('should add what is given to the answer of a source that replaces the default', () => {
+    const cmd = cli().addValueSource(recordSource('config', { ignore: ['c'] }, { replacesDefault: true }))
+    expect(cmd.parseArgv(['--ignore', 'd']).opts.ignore).toEqual(['c', 'd'])
   })
 
   it('should replace the default of a list that does not add', () => {

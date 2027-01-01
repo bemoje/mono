@@ -9,7 +9,7 @@ import { expect } from 'vitest'
 import fs from 'fs-extra'
 import { it } from 'vitest'
 import { saveIndex } from '../../../../src/actions/buildIndex/saveIndex'
-import { testIndexOptions } from '../../../helpers/testIndexOptions'
+import { testIndexCommand } from '../../../helpers/testIndexCommand'
 import { testRecipe } from '../../../helpers/testRecipe'
 import upath from 'upath'
 import { vi } from 'vitest'
@@ -48,7 +48,7 @@ describe(NewestIndex.name, () => {
   /** The indexes opened in a test: each is closed after it. */
   const opened: { close(): void }[] = []
   const open = (reindexAfterMinutes = 10) => {
-    const index = new NewestIndex({ reindexAfterMinutes, indexOptions: testIndexOptions() }, onChange)
+    const index = new NewestIndex({ reindexAfterMinutes, indexCommand: testIndexCommand() }, onChange)
     opened.push(index)
     return index
   }

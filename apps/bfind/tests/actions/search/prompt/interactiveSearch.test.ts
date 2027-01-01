@@ -18,7 +18,7 @@ import { readSearchHistory } from '../../../../src/actions/search/prompt/searchH
 import { saveIndex } from '../../../../src/actions/buildIndex/saveIndex'
 import { saveToSearchHistory } from '../../../../src/actions/search/prompt/searchHistory'
 import { stripVTControlCharacters } from 'node:util'
-import { testIndexOptions } from '../../../helpers/testIndexOptions'
+import { testIndexCommand } from '../../../helpers/testIndexCommand'
 import { testRecipe } from '../../../helpers/testRecipe'
 import { vi } from 'vitest'
 
@@ -157,7 +157,7 @@ describe(interactiveSearch.name, () => {
       cmd,
       presets: cmd.plugins.presets.ofLines(presets),
       options: promptOptionsOf(cmd),
-      indexOptions: testIndexOptions(),
+      indexCommand: testIndexCommand(),
       reindexAfterMinutes: 10,
       help,
     })

@@ -1,0 +1,109 @@
+import type { Arguments } from './types/Arguments'
+import type { Command } from './Command'
+import type { EnvPlugin } from './types/EnvPlugin'
+import type { Help } from './Help'
+import type { ICommand } from './types/ICommand'
+import type { Option } from './types/Option'
+import type { Options } from './types/Options'
+import type { Plugins } from './types/Plugins'
+import type { SubCommands } from './types/SubCommands'
+import { findDeclaringCommand } from './findDeclaringCommand'
+import { getOwnProperty } from '@bemoje/object/getOwnProperty'
+import { isConfigurable } from './isConfigurable'
+import { namesFromRoot } from './lib/internal/namesFromRoot'
+import { valueOfText } from './lib/internal/valueOfText'
+
+// of a command that takes the environment: the name is free
+type PluginsBefore = Plugins & { env?: never }
+
+/**
+ * The plugin of the root of a CLI whose options each have an environment variable, which is their value when they are
+ * not typed. It is named by the prefix, the names of the commands to the one that declared the option, and the long
+ * name of the option. An option that has an action or is hidden from the config has none.
+ */
+export function env({
+  prefix,
+}: {
+  prefix: string
+}): <A extends Arguments, O extends Options, S extends SubCommands, P extends PluginsBefore>(
+  cli: Command<A, O, S, P>
+) => Command<A, O, S, P & { env: EnvPlugin }> {
+  const variableOf: EnvPlugin['variableOf'] = (option, cmd) => {
+    const declaring = isConfigurable(option) ? findDeclaringCommand(option, cmd) : undefined
+    const words = declaring && [prefix, ...namesFromRoot(declaring).slice(1), option.long]
+    return words?.join('_').replaceAll('-', '_').toUpperCase()
+  }
+  return <A extends Arguments, O extends Options, S extends SubCommands, P extends PluginsBefore>(
+    cli: Command<A, O, S, P>
+  ) => {
+    return cli
+      .addValueSource({
+        name: 'environment',
+        hidesValue: true,
+        valueOf: (option, cmd) => {
+          const variable = variableOf(option, cmd)
+          // own only: the environment has the properties of every object too
+          const text = variable === undefined ? undefined : getOwnProperty(process.env, variable)
+          return text === undefined ? undefined : valueOfText(option, text)
+        },
+      })
+      .beforeRead(() => {
+        // added now, to run after those of other plugins, which add commands
+        cli.beforeRead(() => {
+          assertOneOptionEach(cli, variableOf)
+        })
+      })
+      .extendHelp((help) => {
+        endWithTheRule(help, variableOf)
+      })
+      .addPlugin('env', { variableOf })
+  }
+}
+
+function assertOneOptionEach(cli: ICommand, variableOf: EnvPlugin['variableOf']): void {
+  const taken = new Map<string, string>()
+  const check = (cmd: ICommand): void => {
+    for (const option of cmd.options) {
+      const variable = variableOf(option, cmd)
+      if (variable === undefined) {
+        continue
+      }
+      const named = `${namesFromRoot(cmd).join(' ')} --${option.long}`
+      const other = taken.get(variable)
+      if (other) {
+        throw new Error(`The variable ${variable} is of two options: ${other} and ${named}.`)
+      }
+      taken.set(variable, named)
+    }
+    Object.values(cmd.commands).forEach(check)
+  }
+  check(cli)
+}
+
+// one line for all, as each option with its variable would make the help long
+function endWithTheRule(help: Help, variableOf: EnvPlugin['variableOf']): void {
+  const render = help.render.bind(help)
+  help.render = () => {
+    const example = exampleOption(help, variableOf)
+    if (!example) {
+      return render()
+    }
+    const variable = variableOf(example, help.takingCommand())
+    const line = `An option has an environment variable too: --${example.long} is ${variable}.`
+    return `${render()}\n${help.fitToWidth(line, help.helpWidth)}\n`
+  }
+}
+
+// the first listed that the command declares, else the first that it inherits
+function exampleOption(help: Help, variableOf: EnvPlugin['variableOf']): Option | undefined {
+  const cmd = help.takingCommand()
+  const listed = help.visibleOptions().filter((option) => {
+    return variableOf(option, cmd) !== undefined
+  })
+  const declared = listed.find(({ long }) => {
+    return cmd.options.some((own) => {
+      return own.long === long
+    })
+  })
+  return declared ?? listed[0]
+}

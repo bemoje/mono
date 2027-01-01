@@ -41,6 +41,7 @@ import type { SetRequired } from 'type-fest'
 import type { Simplify } from 'type-fest'
 import type { SubCommands } from './types/SubCommands'
 import type { SubcommandNameOf } from './types/SubcommandNameOf'
+import type { ValueSource } from './types/ValueSource'
 import colors from 'ansi-colors'
 import { createArgument } from './lib/internal/createArgument'
 import { createOption } from './lib/internal/createOption'
@@ -96,6 +97,7 @@ export class Command<
   firstArgumentEndsOptions?: boolean
   arguments: Argument[]
   options: Option[]
+  valueSources: ValueSource[]
   commands: Subs
   /** main action handler executed when command is invoked */
   action?: ActionHandler<A, O, Subs, P>
@@ -120,6 +122,7 @@ export class Command<
     this.examples = []
     this.arguments = []
     this.options = []
+    this.valueSources = []
     this.commands = {} as Subs
     this.middleware = []
     this.helpExtensions = []
@@ -326,9 +329,18 @@ export class Command<
   }
 
   /**
+   * ask `source` for the value of each option that is not typed, on this command and on those below it: after those of
+   * the commands above it and those added to it before. The first that answers wins over the default of the option.
+   */
+  addValueSource(source: ValueSource): this {
+    this.valueSources.push(source)
+    return this
+  }
+
+  /**
    * call `prepare` once, when the commands are complete: before the first word is read or help is rendered by any
-   * command of the tree. Those of the root are called first, then depth first, each command's in the order added. What
-   * it throws is thrown on.
+   * command of the tree. Those of the root are called first, then depth first, each command's in the order added, one
+   * added while they run after the others of that command. What it throws is thrown on.
    */
   beforeRead(prepare: () => void): this {
     this.#preparations.push(prepare)

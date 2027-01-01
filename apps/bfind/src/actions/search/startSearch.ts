@@ -1,6 +1,7 @@
 import type { Arguments } from '@bemoje/cli/Arguments'
 import type { GivenOption } from '@bemoje/cli/GivenOption'
 import type { Option } from '@bemoje/cli/Option'
+import type { ICommand } from '@bemoje/cli/ICommand'
 import type { Options } from '@bemoje/cli/Options'
 import type { PresetsPlugin } from '@bemoje/cli-config/PresetsPlugin'
 import type { RunContext } from '@bemoje/cli/RunContext'
@@ -45,7 +46,7 @@ export async function startSearch(
   ctx: SearchRunContext,
   helpOfBfind: () => string,
   /** those of `bfind index` that decide what the index holds */
-  indexOptionsOfBfind: () => readonly Option[]
+  indexCommandOfBfind: () => ICommand
 ): Promise<void> {
   if (!ctx.argv.length && !ctx.opts.interactive) {
     ctx.logger.log(helpOfBfind())
@@ -69,14 +70,14 @@ export async function startSearch(
   const reindexAfterMinutes = search?.reindexAfterMinutes ?? ctx.opts.reindexAfterMinutes
   if (search && !search.options.interactive) {
     const commandLine = writeOptionWords(search.given, { longNames: true })
-    const index = { reindexAfterMinutes, indexOptions: indexOptionsOfBfind() }
+    const index = { reindexAfterMinutes, indexCommand: indexCommandOfBfind() }
     return await searchOnce(search.options, commandLine, index)
   }
   return await interactiveSearch(promptTextOf(lastLine, typed), {
     cmd: ctx.cmd,
     presets,
     options,
-    indexOptions: indexOptionsOfBfind(),
+    indexCommand: indexCommandOfBfind(),
     reindexAfterMinutes,
     help: (width, thisSearch) => {
       const layout = { width, thisSearch, presets: presets.lines, note: DEFAULTS_NOTE }

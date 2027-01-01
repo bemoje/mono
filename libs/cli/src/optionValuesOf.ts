@@ -1,22 +1,27 @@
 import type { GivenOption } from './types/GivenOption'
 import type { Option } from './types/Option'
 import type { Options } from './types/Options'
-import { afterDefault } from './lib/internal/afterDefault'
+import type { ICommand } from './types/ICommand'
+import { addedTo } from './lib/internal/addedTo'
+import { defaultOf } from './defaultOf'
 
 type Value = Options[string]
 
 /**
  * The value of each option that is given, by its name: the later one wins, a list grows, and `--no-<long>` turns a flag
- * off. An option with a value that is turned off is in it as undefined. An option that is not given is not in it: no
- * default, no environment.
+ * off. An option with a value that is turned off is in it as undefined. An option that is not given is not in it,
+ * unless it is among those of `defaultsOf`.
  */
 export function optionValuesOf(
   given: readonly GivenOption[],
   {
-    defaultsOf = [],
+    defaultsOf,
   }: {
-    /** the options whose default fills in what is not given, and comes first in a list that adds to it */
-    defaultsOf?: readonly Option[]
+    /**
+     * the options of a command whose value when not typed fills in what is not given, and comes first in a list that
+     * adds to it. Throws for one that cannot be used
+     */
+    defaultsOf?: { cmd: ICommand; options: readonly Option[] }
   } = {}
 ): Options {
   const values = new Map<string, Value>()
@@ -28,7 +33,7 @@ export function optionValuesOf(
       values.set(option.name, value)
     }
   }
-  return Object.fromEntries(withDefaults(values, defaultsOf))
+  return Object.fromEntries(defaultsOf ? withDefaults(values, defaultsOf) : values)
 }
 
 // undefined: it says nothing, or turns off what has a value
@@ -45,14 +50,23 @@ function valueAfter({ option, isNegated, values }: GivenOption, before: Value): 
     : (read[0] ?? option.implicitValue)
 }
 
-function withDefaults(values: ReadonlyMap<string, Value>, options: readonly Option[]): Map<string, Value> {
+function withDefaults(
+  values: ReadonlyMap<string, Value>,
+  { cmd, options }: { cmd: ICommand; options: readonly Option[] }
+): Map<string, Value> {
   const filled = new Map(values)
   for (const option of options) {
-    const { name, defaultValue } = option
-    if (filled.has(name)) {
-      filled.set(name, afterDefault(option, filled.get(name)))
-    } else if (defaultValue !== undefined) {
-      filled.set(name, defaultValue)
+    const { name, addsToDefault } = option
+    if (filled.has(name) && !addsToDefault) {
+      continue
+    }
+    const { value, problem } = defaultOf(option, cmd)
+    if (problem) {
+      throw new Error(problem)
+    }
+    const ends = filled.has(name) ? addedTo(value, filled.get(name)) : value
+    if (ends !== undefined) {
+      filled.set(name, ends)
     }
   }
   return filled

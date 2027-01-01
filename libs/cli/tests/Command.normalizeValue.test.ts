@@ -1,9 +1,8 @@
 import { Command } from '../src/Command'
-import { afterEach } from 'vitest'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'
-import { vi } from 'vitest'
+import { recordSource } from './helpers/recordSource'
 
 describe(`${Command.name} values that are normalized`, () => {
   const upper = (value: string) => {
@@ -18,7 +17,6 @@ describe(`${Command.name} values that are normalized`, () => {
       .addOption('-e, --ext [exts...]', {
         normalizeValue: upper,
         defaultValue: ['d'],
-        env: 'EXT',
       })
       .addOption('-c, --cwd [dir]', { normalizeValue: upper, implicitValue: 'here' })
       .addOption('-m, --mode <mode>', { normalizeValue: upper, required: false, choices: ['FAST'] })
@@ -30,20 +28,19 @@ describe(`${Command.name} values that are normalized`, () => {
     return search().parseArgv(line.split(' '))
   }
 
-  afterEach(() => {
-    vi.unstubAllEnvs()
-  })
-
   it('should keep every value given on the command line', () => {
     const result = parse('--out o --in i -m fast -e a B -cx')
     expect(result.opts).toEqual({ out: 'O', in: ['I'], mode: 'FAST', ext: ['A', 'B'], cwd: 'X' })
     expect(result.errors).toBeUndefined()
   })
 
-  it('should leave a default, an implicit value and a value of the environment as they are', () => {
+  it('should leave a default and an implicit value as they are', () => {
     expect(parse('--out o -c').opts).toEqual({ out: 'O', cwd: 'here', ext: ['d'] })
-    vi.stubEnv('EXT', 'e,f')
-    expect(parse('--out o').opts.ext).toEqual(['e', 'f'])
+  })
+
+  it('should normalize what a source answers', () => {
+    const sourced = search().addValueSource(recordSource('config', { ext: ['e', 'f'] }))
+    expect(sourced.parseArgv(['--out', 'o']).opts.ext).toEqual(['E', 'F'])
   })
 
   it('should name the option and a value that cannot be normalized, and not call that option missing', () => {

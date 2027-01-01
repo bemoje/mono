@@ -7,6 +7,7 @@ import { expect } from 'vitest'
 import { expectTypeOf } from 'vitest'
 import { it } from 'vitest'
 import { vi } from 'vitest'
+import { recordSource } from './helpers/recordSource'
 
 describe(`${Command.name} run`, () => {
   let info: ReturnType<typeof vi.spyOn>
@@ -22,7 +23,6 @@ describe(`${Command.name} run`, () => {
   afterEach(() => {
     vi.restoreAllMocks()
     process.exitCode = undefined
-    delete process.env.ZZ_CLI_RUN_WATCH
   })
 
   describe('what execute prints', () => {
@@ -116,16 +116,16 @@ describe(`${Command.name} run`, () => {
       expect(process.exitCode).toBeUndefined()
     })
 
-    it('should not run for a default value or the value of an environment variable', async () => {
-      process.env.ZZ_CLI_RUN_WATCH = 'poll'
+    it('should not run for a default value or the value of a source', async () => {
       const action = vi.fn()
       const cmd = new Command('p')
         .addOption('-w, --watch [mode]', { defaultValue: 'poll', action })
-        .addOption('-e, --env-watch [mode]', { env: 'ZZ_CLI_RUN_WATCH', action })
+        .addOption('-s, --sourced-watch [mode]', { action })
         .addOption('-c, --color', { defaultValue: true, action })
+        .addValueSource(recordSource('config', { sourcedWatch: 'poll' }))
         .setAction(() => {})
       const parsed = cmd.parseArgv([])
-      expect(parsed.opts).toEqual({ watch: 'poll', envWatch: 'poll', color: true })
+      expect(parsed.opts).toEqual({ watch: 'poll', sourcedWatch: 'poll', color: true })
       expect(parsed.optionAction).toBeUndefined()
       await parsed.execute()
       expect(action).not.toHaveBeenCalled()

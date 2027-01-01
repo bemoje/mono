@@ -11,7 +11,10 @@ A type-safe CLI framework for building command-line interfaces with typed argume
 - [**Command**](./src/Command.ts): a type-safe CLI composer that can parse argv and generate help without execution coupling.
 - [**CommandLineError**](./src/CommandLineError.ts): What running a parsed command line rejects with when it is not valid: an option that is not known, an argument that is missing, a value that is not allowed. The message of the error has a line for each problem.
 - [**Help**](./src/Help.ts): This is a fork of the Help class from the 'commander' npm package. The Help class method names as well as the expected interface of the Command instance to parse, are both similar, but different and not compatible without custom adaptations.
+- [**defaultOf**](./src/defaultOf.ts): What an option of a command has when it is not typed: the answer of the first source that gives one, else the default of the developer. A list that adds to its default has that and every answer, the developer's first, down to a source that replaces the default.
+- [**env**](./src/env.ts): The plugin of the root of a CLI whose options each have an environment variable, which is their value when they are not typed. It is named by the prefix, the names of the commands to the one that declared the option, and the long name of the option. An option that has an action or is hidden from the config has none.
 - [**findCommand**](./src/findCommand.ts): Finds subcommand by name or alias
+- [**findDeclaringCommand**](./src/findDeclaringCommand.ts): The command that an option of the command was added to: itself, or the nearest above it that has the long name. A built-in option and one of your own with that name are two.
 - [**findOption**](./src/findOption.ts): Finds option by name, short name or long name, among the options that apply to the command: its own and those it inherits
 - [**findUnknownOptionIndex**](./src/findUnknownOptionIndex.ts): Returns the index in argv of the first word that reads as an option and is none of the command's (its own and those it inherits): long (`--name`, `--name=value`, `--no-name` for a flag), short, or shorts given together (`-pf`). The value of an option that takes one is skipped, as the parser takes it. -1 when there is no such word before `--`. A caller can end the options there, with `--`, to hand what follows on to another program.
 - [**getCommandAncestors**](./src/getCommandAncestors.ts): Returns all ancestor commands excluding this command
@@ -19,10 +22,11 @@ A type-safe CLI framework for building command-line interfaces with typed argume
 - [**getCommandAndSiblings**](./src/getCommandAndSiblings.ts): Returns all sibling commands of the given command, including the command itself if it has a parent
 - [**getCommandOptions**](./src/getCommandOptions.ts): Returns the options that apply to a command: its own and those it inherits, the options of the root first. A built-in option (--help, --version) gives way to an option with its long name or its short flag, whichever of the two was added first: it is replaced, or keeps its long name only (as a copy: the option of the ancestor is not changed). Of two built-ins with one long name, the nearer counts.
 - [**getCommandSiblings**](./src/getCommandSiblings.ts): Returns all sibling commands of the given command, excluding the command itself.
-- [**optionValuesOf**](./src/optionValuesOf.ts): The value of each option that is given, by its name: the later one wins, a list grows, and `--no-<long>` turns a flag off. An option with a value that is turned off is in it as undefined. An option that is not given is not in it: no default, no environment.
+- [**isConfigurable**](./src/isConfigurable.ts): Whether the option may be set for good, as by a config or an environment variable: then a preset may hold it too. Not one that is built in, has an action or is hidden from the config.
+- [**optionValuesOf**](./src/optionValuesOf.ts): The value of each option that is given, by its name: the later one wins, a list grows, and `--no-<long>` turns a flag off. An option with a value that is turned off is in it as undefined. An option that is not given is not in it, unless it is among those of `defaultsOf`.
 - [**parseOptionFlags**](./src/parseOptionFlags.ts): Parses option flags string into its components. The long name is words of letters, digits and underscores, a letter first, with one dash between two words.
 - [**readOptions**](./src/readOptions.ts): Reads words as the command line reads them: the options given, in their order, and what is wrong with them. A required option that is not given is no error. A bare word is a value of the option that takes bare words. To read several lines in a row, read each on its own and join the lists.
-- [**resolveGivenOptions**](./src/resolveGivenOptions.ts): The options given as they end up, as few entries as say it: a later value has replaced an earlier one, a list has no value twice, and what ends off is gone. An option is named by its short flag where it has one, and its implicit value is left out. The entries are in the order of `options`, and an option that is not among those is left out.
+- [**resolveGivenOptions**](./src/resolveGivenOptions.ts): The options given as they end up, as few entries as say it: a later value has replaced an earlier one, a list has no value twice, and what ends off is gone. An option is named by its short flag where it has one, and its implicit value is left out. The entries are in the order of `options`, and an option that is not among those is left out. What turns an option off is said only where it would else be on.
 - [**runCli**](./src/runCli.ts): Runs a command as the CLI that the process is: parses the command line, runs what it asks for and gives back what that returned. An error, of a command line that is not valid or thrown by what ran, is logged in red with the logger of the command that matched, that of `cli` when none did yet, and the exit code of the process is set to 1: nothing is thrown, and the process is not ended, so what is still to be done is done. What `ansi-colors` colors, the help too, has no color in a pipe or a file, nor where `NO_COLOR` is set and not empty; `FORCE_COLOR=1` keeps it. It is what the entry file of a CLI ends with. A program that calls a command as a function parses the words and executes the result itself, and decides what an error means.
 - [**writeOptionWords**](./src/writeOptionWords.ts): Writes options as the words that give them, the inverse of reading them: the order and the names are kept, also of what is turned off. A value that starts with a dash is written in one word with its long name, and an implicit value is not written.
 
@@ -37,6 +41,7 @@ Types:
 - [**Arguments**](./src/types/Arguments.ts): Parsed command-line arguments
 - [**BooleanOptionOptions**](./src/types/BooleanOptionOptions.ts): Boolean flag option. Usage: `-v, --verbose`
 - [**ConsoleLike**](./src/types/ConsoleLike.ts): What a command logs with: `console`, or a logger of the same methods.
+- [**EnvPlugin**](./src/types/EnvPlugin.ts): What the plugin of the environment puts on the root.
 - [**Example**](./src/types/Example.ts): An example of a command: a command line, and what it does
 - [**GivenOption**](./src/types/GivenOption.ts): An option as it is named in the words, with the values given to it there.
 - [**HelpSettings**](./src/types/HelpSettings.ts): The settings of the help, its properties without its methods: those given are set, the others left as they are.
@@ -49,6 +54,7 @@ Types:
 - [**Middleware**](./src/types/Middleware.ts): A function around the action of a command and of every command below it; not around the action of an option, as that of `--help`. `next()` runs what is inside and resolves to what the action returned; a middleware that does not call it ends the run. What the middleware returns is awaited and otherwise ignored.
 - [**Option**](./src/types/Option.ts): Base descriptor for command-line options with shared properties
 - [**OptionActionHandler**](./src/types/OptionActionHandler.ts): The action of an option, which runs in place of the action of the command when the option is given, as `--help` does. What it returns (or resolves to) is what running the parse result gives back.
+- [**OptionDefault**](./src/types/OptionDefault.ts): What an option has on a command when it is not typed.
 - [**OptionOptions**](./src/types/OptionOptions.ts): The options of an option of any kind: the fields of all kinds in one
 - [**OptionUsage**](./src/types/OptionUsage.ts): Union of all option usage pattern types. The short flag may be left out: `--long`
 - [**OptionValueOf**](./src/types/OptionValueOf.ts): One value of an option of that type
@@ -73,6 +79,7 @@ Types:
 - [**RunContextOf**](./src/types/RunContextOf.ts): The context of a run of a command: its arguments, its options with those it inherits, its subcommands and plugins.
 - [**SubCommands**](./src/types/SubCommands.ts): The subcommands of a command, by their names: any command is one, whatever its typed arguments and options
 - [**SubcommandNameOf**](./src/types/SubcommandNameOf.ts): The name of a subcommand as it is added: alone, or after its aliases, each before a `|`. `'s | search'` is `'search'`.
+- [**ValueSource**](./src/types/ValueSource.ts): Where the value of an option comes from when it is not typed, as the environment or a config.
 
 <!-- EXPORTS_END -->
 
@@ -95,7 +102,7 @@ npm install @bemoje/cli
 - **Parse-only design** - `parseArgv()` returns a result object with `args`, `opts`, `errors`, `optionAction`, and an `execute()` method. You control when and whether execution happens.
 - **Validation** - Missing required arguments and options, options given without their value, unknown options and subcommands, arguments no definition takes, and invalid choices are reported as errors on the result.
 - **Variadic arguments and options** - Both arguments and options support variadic (`...`) syntax to collect multiple values into arrays.
-- **Environment variable defaults** - Options can fall back to environment variables via the `env` option.
+- **Value sources** - Where an option that is not typed gets its value is a list that plugins add to: the `env` plugin gives each option an environment variable.
 - **Argument and option choices** - Restrict allowed values with `choices` arrays; violations are reported as validation errors.
 - **Number options** - `type: 'number'` gives numbers, and refuses a word that is none.
 - **Negation** - `--no-<long>` turns off a flag, and an option with an implicit value.
@@ -169,7 +176,7 @@ const cmd = new Command('deploy').addArgument('<env>', { choices: ['dev', 'stagi
 
 Options are named flags parsed from `argv`. The format is `-<short>, --<long> [value-syntax]`, or `--<long> [value-syntax]` for an option without a short flag.
 
-An option written with `<value>` is required: when it is not given and has no `defaultValue` and no `env` value, `parseArgv()` reports `Missing option ...` in `errors`. Write it `[value]` when it may be left out, or give it `required: false`, which keeps `<value>` in the help. In every case, an option that takes a value must be given one: `--output` at the end of argv, or followed by another option, is the error `Option --output requires a value`. A `[value]` option with an `implicitValue` is the exception: given without a value, it has that one (`.addOption('-c, --cwd [dir]', { implicitValue: '.' })`: `--cwd` is `.`). So is a `[values...]` option: given without a value, it is an empty list, also when it has a `defaultValue`, which is how that is cleared. A value is given as `--output dist`, `--output=dist`, `-o dist`, `-odist` or `-o=dist`; a negative number or a lone `-` is taken as a value, and any value that starts with `-` can be given with `=` (`--output=-x`).
+An option written with `<value>` is required: when it is not given and has no `defaultValue` and no value of a source, `parseArgv()` reports `Missing option ...` in `errors`. Write it `[value]` when it may be left out, or give it `required: false`, which keeps `<value>` in the help. In every case, an option that takes a value must be given one: `--output` at the end of argv, or followed by another option, is the error `Option --output requires a value`. A `[value]` option with an `implicitValue` is the exception: given without a value, it has that one (`.addOption('-c, --cwd [dir]', { implicitValue: '.' })`: `--cwd` is `.`). So is a `[values...]` option: given without a value, it is an empty list, also when it has a `defaultValue`, which is how that is cleared. A value is given as `--output dist`, `--output=dist`, `-o dist`, `-odist` or `-o=dist`; a negative number or a lone `-` is taken as a value, and any value that starts with `-` can be given with `=` (`--output=-x`).
 
 ```ts
 const cmd = new Command('build')
@@ -195,7 +202,7 @@ cmd.parseArgv(['-i', 'src', 'lib', '-e', 'test'])
 // opts.exclude: ['test']
 ```
 
-**Numbers** - with `type: 'number'`, the values, the `defaultValue`, the `implicitValue`, the `choices` and `opts.<name>` of an option that takes a value are numbers, a list `number[]`. A word that is no plain decimal, as `12`, `-3` and `0.5` are (not `1e3`, `0x10`, `.5` or `+1`), is an error that names the flag, also in an `env` value. Choices are compared as numbers. Such an option takes no `normalizeValue`; whether a number is whole or in range is yours to check.
+**Numbers** - with `type: 'number'`, the values, the `defaultValue`, the `implicitValue`, the `choices` and `opts.<name>` of an option that takes a value are numbers, a list `number[]`. A word that is no plain decimal, as `12`, `-3` and `0.5` are (not `1e3`, `0x10`, `.5` or `+1`), is an error that names the flag, also in a variable. Choices are compared as numbers. Such an option takes no `normalizeValue`; whether a number is whole or in range is yours to check.
 
 ```ts
 const cmd = new Command('serve').addOption('-p, --port [n]', { type: 'number', defaultValue: 8080 })
@@ -223,7 +230,7 @@ const cmd = new Command('format').addOption('-f, --format <type>', {
 })
 ```
 
-**Normalized values** - `normalizeValue`, of an option that takes a value, makes a value as it is written into the one that is kept, so that a list and what is written again see that one. It is applied to every value given in words, not to a `defaultValue`, an `implicitValue` or an `env` value. `choices` are checked against the normalized value. It leaves what it has made as it is, as that is read again. What it throws is an error of the command line:
+**Normalized values** - `normalizeValue`, of an option that takes a value, makes a value as it is written into the one that is kept, so that a list and what is written again see that one. It is applied to every value given in words and to those of a value source, not to a `defaultValue` or an `implicitValue`. `choices` are checked against the normalized value. It leaves what it has made as it is, as that is read again. What it throws is an error of the command line:
 
 ```ts
 const cmd = new Command('find').addOption('-e, --ext [exts...]', {
@@ -234,19 +241,39 @@ cmd.parseArgv(['-e', 'ts', '.md'])
 // opts.ext: ['.ts', '.md']
 ```
 
-**Environment variable defaults** let options fall back to env vars:
+**Value sources** say what an option has when it is not typed. `addValueSource` adds one to a command, and it holds on the commands below it:
 
 ```ts
-const cmd = new Command('deploy').addOption('-t, --token <value>', {
-  description: 'Auth token',
-  env: 'AUTH_TOKEN',
-})
-// If AUTH_TOKEN is set and --token is not passed, opts.token is process.env.AUTH_TOKEN
+const fromFile: Record<string, string> = { region: 'eu' }
+
+const cmd = new Command('deploy')
+  .addValueSource({ name: 'file', valueOf: (option) => fromFile[option.name] })
+  .addOption('--region <name>', { defaultValue: 'us' })
+
+cmd.parseArgv([]).opts.region // 'eu'
 ```
 
-The variable is read when argv is parsed. A value comes from argv, then from the variable, then from `defaultValue`. A boolean option is true for `true`, `t`, `yes`, `y` and `1` in any case; a variadic option gets the parts between commas.
+- What is typed wins, then the sources in the order added, those of the root first, then `defaultValue`.
+- A list that adds has them all, no value twice: the `defaultValue`, each answer, the last added first, then what is typed. With `replacesDefault`, the answer of a source takes the place of the `defaultValue` and of the sources after it.
+- `valueOf(option, cmd)` answers with the value in the type of the option, or nothing. It is checked as a typed value is (type, `choices`, `normalizeValue`). What it throws, or what is wrong, is an error of the command line that names the option and the source.
+- The help shows `(default: eu from file)`, or `(default: from file)` with `hidesValue`.
+- `defaultOf(option, cmd)` gives that value, what it is from and what is wrong with it.
 
-**Hidden from the config** - an option with `hideFromConfig: true` has no property in the config file of an app that takes its defaults from one, so its default is yours alone.
+**Environment variables** - `env` is the plugin of the root that adds the source `environment`:
+
+```ts
+import { env } from '@bemoje/cli/env'
+
+const cli = new Command('app')
+  .use(env({ prefix: 'APP' }))
+  .addCommand('serve', (cmd) => cmd.addOption('-p, --port [n]', { type: 'number' }))
+
+// APP_SERVE_PORT=80 app serve: opts.port is 80
+```
+
+The variable of an option is the prefix, the commands from below the root to the one that declared it, and its long name. An option that has an action or is hidden from the config has none, and two options with one variable are an error. A flag is on for `true`, `t`, `yes`, `y` and `1` in any case. A comma always parts a list, so a glob such as `{.,}cache` is for a config or the command line. The help never shows a value of the environment, and ends with one line that says the rule.
+
+**Hidden from the config** - an option with `hideFromConfig: true` has no property in the config file of an app that takes its defaults from one, and no environment variable.
 
 **Hidden from the help** - the help leaves out an option with `hideFromHelp: true`, and a command after `setHideFromHelp()`:
 
@@ -266,7 +293,7 @@ const cmd = new Command('server')
   .addOption('-v, --verbose', { description: 'Verbose logging', group: 'Logging' })
 ```
 
-**Negation** - `--no-<long>` turns a flag off, and an option written `[value]` that has an `implicitValue`, no list: it then has no value, its default and `env` value neither. It takes no value (`--color=false` is an error), and a later word wins. The help says so after the description, but not for `--help`, `--version` and an option with an `action`:
+**Negation** - `--no-<long>` turns a flag off, and an option written `[value]` that has an `implicitValue`, no list: it then has no value, neither its default nor that of a source. It takes no value (`--color=false` is an error), and a later word wins. The help says so after the description, but not for `--help`, `--version` and an option with an `action`:
 
 ```ts
 const cmd = new Command('build')
@@ -294,9 +321,9 @@ cmd.parseArgv(['src', '-n', 'lib'])
 **Reading words yourself**, as of a line that is stored or typed:
 
 - `readOptions(words, options)` gives the options in their order (`given`), the words that no option takes (`bareWords`) and what is wrong (`errors`). With `wholeWords`, for text that is still being typed, an option is only a word of its own (`-t`) or one with its value (`-t=x`); a long name in another case (`--lineNumbers`) is still an unknown option.
-- `optionValuesOf(given)` gives the value of each option, without environment: an option with a value that is turned off is `undefined`, one that is not given is not there. With `{ defaultsOf }`, the defaults of those options fill in what is not given.
+- `optionValuesOf(given)` gives the value of each option given: one with a value that is turned off is `undefined`, one that is not given is not there. With `{ defaultsOf: { cmd, options } }`, what those options have on the command when not typed fills in the rest.
 - `writeOptionWords(given)` writes them as words again, with `{ longNames: true }` each option by its long flag.
-- `resolveGivenOptions(given, options)` gives them as they end up, in the order of `options`: written, the shortest words that say the same.
+- `resolveGivenOptions(given, options, otherwise)` gives them as they end up, in the order of `options`: written, the shortest words that say the same. `otherwise` is what each option has when nothing is given, by name: what turns one off is said only where that is on.
 
 ```ts
 const { given } = readOptions(['-e', 'ts', '-n', '--no-line-numbers'], cmd.options)
@@ -430,7 +457,7 @@ if (result.errors) {
 
 ### Options with an action
 
-An option with an `action` runs it in place of the action of the command when the option is named on the command line and not negated (`--no-x`), also when the command line is invalid, as `--help` and `--version` do. A default or an `env` value does not run it. What it returns is what `execute()` gives. It applies to the command it was added on and to the commands below it, until one of them replaces the option.
+An option with an `action` runs it in place of the action of the command when the option is named on the command line and not negated (`--no-x`), also when the command line is invalid, as `--help` and `--version` do. A default or a value of a source does not run it. What it returns is what `execute()` gives. It applies to the command it was added on and to the commands below it, until one of them replaces the option.
 
 ```ts
 const cli = new Command('tool')

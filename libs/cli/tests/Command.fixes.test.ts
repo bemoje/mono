@@ -5,6 +5,7 @@ import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { expectTypeOf } from 'vitest'
 import { it } from 'vitest'
+import { recordSource } from './helpers/recordSource'
 import { vi } from 'vitest'
 
 // The command of the trial that found the first of these bugs
@@ -148,10 +149,6 @@ describe(`${Command.name} parsing fixes`, () => {
   })
 
   describe('a required <value> option that is not given', () => {
-    afterEach(() => {
-      delete process.env.ZZ_CLI_TEST_TOKEN
-    })
-
     it('should be a validation error', () => {
       const result = wowCool().parseArgv(['a', 'b'])
       expect(result.errors).toEqual(['Missing option -o, --optional-arg <n>'])
@@ -162,31 +159,36 @@ describe(`${Command.name} parsing fixes`, () => {
       expect(result.errors).toEqual(['Missing option -i, --include <globs...>'])
     })
 
-    it('should not be an error when it has a default value or an environment value', () => {
+    it('should not be an error when it has a default value or the value of a source', () => {
       expect(
         new Command('x').addOption('-t, --token <v>', { defaultValue: 'd' }).parseArgv([]).errors
       ).toBeUndefined()
-      process.env.ZZ_CLI_TEST_TOKEN = 'from-env'
-      const result = new Command('x').addOption('-t, --token <v>', { env: 'ZZ_CLI_TEST_TOKEN' }).parseArgv([])
+      const result = new Command('x')
+        .addOption('-t, --token <v>')
+        .addValueSource(recordSource('config', { token: 'of-config' }))
+        .parseArgv([])
       expect(result.errors).toBeUndefined()
-      expect(result.opts).toEqual({ token: 'from-env' })
+      expect(result.opts).toEqual({ token: 'of-config' })
     })
 
-    it('should be an error when its environment variable is not set', () => {
-      const result = new Command('x').addOption('-t, --token <v>', { env: 'ZZ_CLI_TEST_TOKEN' }).parseArgv([])
+    it('should be an error when no source answers', () => {
+      const result = new Command('x')
+        .addOption('-t, --token <v>')
+        .addValueSource(recordSource('config', {}))
+        .parseArgv([])
       expect(result.errors).toEqual(['Missing option -t, --token <v>'])
     })
 
-    it('should type an option with an environment variable as a string, not as a boolean flag', () => {
-      const cmd = new Command('x').addOption('-t, --token <v>', { env: 'ZZ_CLI_TEST_TOKEN' })
+    it('should type it as a string, not as a boolean flag', () => {
+      const cmd = new Command('x').addOption('-t, --token <v>')
       expectTypeOf(cmd.parseArgv([]).opts.token).toEqualTypeOf<string>()
     })
 
-    it('should let a given value win over the default and the environment value', () => {
-      process.env.ZZ_CLI_TEST_TOKEN = 'from-env'
+    it('should let a given value win over the default and the value of a source', () => {
       const cmd = new Command('x')
-        .addOption('-t, --token <v>', { env: 'ZZ_CLI_TEST_TOKEN' })
+        .addOption('-t, --token <v>')
         .addOption('-o, --out [p]', { defaultValue: 'd' })
+        .addValueSource(recordSource('config', { token: 'of-config' }))
       expect(cmd.parseArgv(['-t', 'given', '-o', 'g']).opts).toEqual({ token: 'given', out: 'g' })
     })
 
@@ -512,8 +514,8 @@ describe(`${Command.name} parsing fixes`, () => {
       expect(result.opts).toStrictEqual({ constructor: 'a', toString: ['b', 'c'] })
     })
 
-    it('should not read an environment variable of such a name that is not set', () => {
-      const cmd = new Command('x').addOption('--tags <v...>', { env: 'constructor' })
+    it('should not read what a source has by inheritance', () => {
+      const cmd = new Command('x').addOption('--tags <v...>').addValueSource(recordSource('config', {}))
       expect(cmd.parseArgv(['--tags', 'a']).opts).toEqual({ tags: ['a'] })
       expect(cmd.parseArgv([]).errors).toEqual(['Missing option --tags <v...>'])
     })

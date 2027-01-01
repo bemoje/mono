@@ -4,9 +4,9 @@ import type { ICommand } from '../../types/ICommand'
 import type { Option } from '../../types/Option'
 import type { Options } from '../../types/Options'
 import type { ReadWord } from './ReadWord'
-import { afterDefault } from './afterDefault'
+import { addedTo } from './addedTo'
+import { defaultOf } from '../../defaultOf'
 import { getCommandOptions } from '../../getCommandOptions'
-import { optionValuesFromEnv } from './optionValuesFromEnv'
 import { optionValuesOf } from '../../optionValuesOf'
 import { readGivenWords } from './readGivenWords'
 import { resolveArguments } from './resolveArguments'
@@ -14,8 +14,8 @@ import { sort } from '@bemoje/iter/sort'
 import { toError } from '@bemoje/fn/toError'
 
 /**
- * Reads the words for a command: the options it takes, the value of each, with that of an environment variable and
- * the default where it is not given, and the value of each argument.
+ * Reads the words for a command: the options it takes, the value of each, also where it is not given, and the value of
+ * each argument.
  */
 export function readCommandLine(
   cmd: ICommand,
@@ -35,10 +35,8 @@ export function readCommandLine(
   const positionals = read.flatMap((item) => {
     return 'word' in item ? [item.word] : []
   })
-  // an option that is not given has its default, and the environment wins over
-  // that
-  const env = optionValuesFromEnv(options, names)
-  const problems = [...problemsOf(read, isKeptByName), ...env.problems]
+  const notTyped = valuesNotTyped(cmd, options, givenValues)
+  const problems = [...problemsOf(read, isKeptByName), ...notTyped.problems]
   const values = {
     ...noValueOfInheritedNames(options),
     ...givenValues,
@@ -47,9 +45,7 @@ export function readCommandLine(
         return [name, value]
       })
     ),
-    ...defaultValues(options, names),
-    ...env.values,
-    ...addedToDefaults(options, { ...givenValues, ...env.values }),
+    ...notTyped.values,
   }
 
   return {
@@ -130,28 +126,33 @@ function problemsOf(
   })
 }
 
-function defaultValues(options: readonly Option[], given: ReadonlySet<string>): Record<string, unknown> {
-  return Object.fromEntries(
-    options
-      .filter((option) => {
-        return option.defaultValue !== undefined && !given.has(option.name)
-      })
-      .map((option) => {
-        return [option.name, option.defaultValue]
-      })
-  )
-}
-
-// the lists that add to their default, of those that have a value
-function addedToDefaults(options: readonly Option[], values: Options): Options {
-  const added = options.filter((option) => {
-    return option.addsToDefault && Object.hasOwn(values, option.name)
-  })
-  return Object.fromEntries(
-    added.map((option) => {
-      return [option.name, afterDefault(option, values[option.name])]
+// of each option that is not given, and of each list that adds to what is. One
+// with a problem has no value
+function valuesNotTyped(
+  cmd: ICommand,
+  options: readonly Option[],
+  given: Options
+): { values: Options; problems: { message: string; optionName: string }[] } {
+  const asked = options
+    .filter(({ name, addsToDefault }) => {
+      return addsToDefault || !Object.hasOwn(given, name)
     })
-  )
+    .map((option) => {
+      return { name: option.name, ...defaultOf(option, cmd) }
+    })
+  const values = asked.flatMap(({ name, value, problem }): [string, Options[string]][] => {
+    if (problem) {
+      return [[name, undefined]]
+    }
+    if (Object.hasOwn(given, name)) {
+      return [[name, addedTo(value, given[name])]]
+    }
+    return value === undefined ? [] : [[name, value]]
+  })
+  const problems = asked.flatMap(({ name, problem }) => {
+    return problem ? [{ message: problem, optionName: name }] : []
+  })
+  return { values: Object.fromEntries(values), problems }
 }
 
 // without this, an option named as a property of every object would have that

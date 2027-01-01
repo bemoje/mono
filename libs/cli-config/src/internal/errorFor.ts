@@ -5,7 +5,7 @@ import type { KeptConfig } from './KeptConfig'
 import { commandKeyOf } from './commandKeyOf'
 import { defaultsKeyOf } from '../defaultsKeyOf'
 import { getCommandAndAncestors } from '@bemoje/cli/getCommandAndAncestors'
-import { isConfigurable } from './isConfigurable'
+import { isConfigurable } from '@bemoje/cli/isConfigurable'
 
 /**
  * Why the command cannot run with the config as it is, if it cannot. The config command and those below it always can.

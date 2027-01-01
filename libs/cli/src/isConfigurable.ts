@@ -1,6 +1,9 @@
-import type { Option } from '@bemoje/cli/Option'
+import type { Option } from './types/Option'
 
-/** Whether the config may set the default of the option: then a preset may hold it too. */
+/**
+ * Whether the option may be set for good, as by a config or an environment variable: then a preset may hold it too.
+ * Not one that is built in, has an action or is hidden from the config.
+ */
 export function isConfigurable({ name, builtin, action, hideFromConfig }: Option): boolean {
   // the check of a config finds such a name in every object
   const isOfEveryObject = name in Object.prototype

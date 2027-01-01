@@ -10,7 +10,8 @@ function option(short: string, long: string, overrides: Partial<Option> = {}): O
 }
 
 function command(options: Option[], parent?: ICommand): ICommand {
-  return { name: 'c', aliases: [], description: '', examples: [], arguments: [], options, commands: {}, parent }
+  const empty = { aliases: [], examples: [], arguments: [], valueSources: [], commands: {} }
+  return { ...empty, name: 'c', description: '', options, parent }
 }
 
 describe(getCommandOptions.name, () => {

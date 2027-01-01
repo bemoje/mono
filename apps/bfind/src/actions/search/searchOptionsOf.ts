@@ -17,7 +17,7 @@ export function searchOptionsOf(
 ): SearchOptions {
   const expanded = presets.expand(given)
   // The cast holds: the options are those the type is made of
-  const options = optionValuesOf(expanded, { defaultsOf: promptOptionsOf(cmd) }) as SearchOptions
+  const options = optionValuesOf(expanded, { defaultsOf: { cmd, options: promptOptionsOf(cmd) } }) as SearchOptions
   assertSearchNumbers(options)
   return options
 }

@@ -1,16 +1,17 @@
 import type { Option } from '../src/types/Option'
 import assert from 'node:assert'
+import { Command } from '../src/Command'
 import { createOption } from '../src/lib/internal/createOption'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'
 import { optionValuesOf } from '../src/optionValuesOf'
 import { readOptions } from '../src/readOptions'
-import { vi } from 'vitest'
+import { recordSource } from './helpers/recordSource'
 
 const OPTIONS: readonly Option[] = [
   createOption('-e, --ext [exts...]'),
-  createOption('-c, --cwd [dir]', { implicitValue: '.', defaultValue: 'home', env: 'CWD' }),
+  createOption('-c, --cwd [dir]', { implicitValue: '.', defaultValue: 'home' }),
   createOption('--name <x>'),
   createOption('--color', { defaultValue: true }),
   createOption('--constructor [words...]'),
@@ -18,6 +19,8 @@ const OPTIONS: readonly Option[] = [
   createOption('--ports <n...>', { type: 'number' }),
   createOption('--add [x...]', { addsToDefault: true, defaultValue: ['a', 'b'] }),
 ]
+
+const CMD = new Command('x')
 
 const values = (line: string) => {
   return optionValuesOf(readOptions(line ? line.split(' ') : [], OPTIONS).given)
@@ -31,7 +34,7 @@ describe(optionValuesOf.name, () => {
     }).not.toThrow()
   })
 
-  it('should have only what is given: no default, no environment', () => {
+  it('should have only what is given: no default, no value of a source', () => {
     expect(values('')).toEqual({})
   })
 
@@ -73,11 +76,11 @@ describe(optionValuesOf.name, () => {
 
   describe('with defaultsOf', () => {
     const filled = (line: string) => {
-      return optionValuesOf(readOptions(line ? line.split(' ') : [], OPTIONS).given, { defaultsOf: OPTIONS })
+      const defaultsOf = { cmd: CMD, options: OPTIONS }
+      return optionValuesOf(readOptions(line ? line.split(' ') : [], OPTIONS).given, { defaultsOf })
     }
 
-    it('should fill in what is not given, and no environment', () => {
-      vi.stubEnv('CWD', 'there')
+    it('should fill in what is not given', () => {
       expect(filled('')).toEqual({
         ext: [],
         cwd: 'home',
@@ -86,7 +89,6 @@ describe(optionValuesOf.name, () => {
         size: 1,
         add: ['a', 'b'],
       })
-      vi.unstubAllEnvs()
     })
 
     it('should leave an option that is turned off without its default', () => {
@@ -103,7 +105,23 @@ describe(optionValuesOf.name, () => {
 
     it('should fill in no default of an option that is not among them', () => {
       const { given } = readOptions(['--add', 'c'], OPTIONS)
-      expect(optionValuesOf(given, { defaultsOf: [] })).toEqual({ add: ['c'] })
+      expect(optionValuesOf(given, { defaultsOf: { cmd: CMD, options: [] } })).toEqual({ add: ['c'] })
+    })
+
+    it('should fill in what the sources of the command answer, and add it to a list that adds', () => {
+      const cmd = new Command('x').addValueSource(recordSource('config', { cwd: 'there', add: ['c'] }))
+      const { given } = readOptions(['--add', 'd'], OPTIONS)
+      expect(optionValuesOf(given, { defaultsOf: { cmd, options: OPTIONS } })).toMatchObject({
+        cwd: 'there',
+        add: ['a', 'b', 'c', 'd'],
+      })
+    })
+
+    it('should throw for one whose value cannot be used', () => {
+      const cmd = new Command('x').addValueSource(recordSource('config', { size: 'x' }))
+      expect(() => {
+        return optionValuesOf([], { defaultsOf: { cmd, options: OPTIONS } })
+      }).toThrow('Invalid option value --size [n] from config: Got `x`. Expected a number.')
     })
   })
 })

@@ -5,9 +5,11 @@ import { Help } from '../src/Help'
 import type { ICommand } from '../src/types/ICommand'
 import type { IHelp } from '../src/types/IHelp'
 import type { Option } from '../src/types/Option'
+import type { Options } from '../src/types/Options'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'
+import { recordSource } from './helpers/recordSource'
 import { stripVTControlCharacters } from 'node:util'
 
 function mockOption(overrides: Partial<Option> = {}): Option {
@@ -34,6 +36,7 @@ function mockCmd(overrides: Partial<ICommand> = {}): ICommand {
     examples: [],
     arguments: [],
     options: [],
+    valueSources: [],
     commands: {},
     help: undefined as unknown as IHelp,
     ...overrides,
@@ -573,25 +576,46 @@ describe(Help.name, () => {
       }
     })
 
-    it('should include env', () => {
-      const cmd = mockCmd()
-      const help = new Help(cmd)
-      const result = help.optionDescription(mockOption({ description: 'Verbose', env: 'VERBOSE' }))
-      expect(result).toContain('env: VERBOSE')
+    it('should name the source of a default, and show none that a source hides', () => {
+      const described = (values: Options, option: Partial<Option>, hidesValue?: boolean) => {
+        const source = recordSource('config', values, { hidesValue })
+        const help = new Help(mockCmd({ valueSources: [source] }))
+        return help.optionDescription(mockOption({ type: 'string', description: '', ...option }))
+      }
+      const port = { name: 'port', long: 'port', defaultValue: '80', defaultValueDescription: 'eighty' }
+      expect(described({ port: '5' }, port)).toBe('(default: 5 from config)')
+      expect(described({}, port)).toBe('(default: eighty)')
+      expect(described({ port: '5' }, port, true)).toBe('(default: from config)')
+      const flag = { name: 'color', long: 'color', type: 'boolean' as const }
+      expect(described({ color: false }, flag, true)).toBe('(negate: --no-color)')
+      expect(described({ tags: [] }, { name: 'tags', long: 'tags', variadic: true })).toBe('')
     })
 
-    it('should return only extra info when no description', () => {
-      const cmd = mockCmd()
-      const help = new Help(cmd)
-      const result = help.optionDescription(mockOption({ type: 'string', description: '', env: 'VERBOSE' }))
-      expect(result).toBe('(env: VERBOSE)')
+    it('should name each source of a list that adds, and show no value when one hides it', () => {
+      const sources = (hidesValue: boolean) => {
+        return [
+          recordSource('environment', { tags: ['e'] }, { hidesValue }),
+          recordSource('config', { tags: ['c'] }),
+        ]
+      }
+      const tags = mockOption({
+        type: 'string',
+        description: '',
+        long: 'tags',
+        name: 'tags',
+        variadic: true,
+        addsToDefault: true,
+      })
+      const described = (hidesValue: boolean) => {
+        return new Help(mockCmd({ valueSources: sources(hidesValue) })).optionDescription(tags)
+      }
+      expect(described(false)).toBe('(default: [c,e] from config and environment, adds to the default)')
+      expect(described(true)).toBe('(default: from config and environment, adds to the default)')
     })
 
     it('should say last how a flag is turned off', () => {
-      const color = mockOption({ long: 'color', description: 'Colors.', defaultValue: true, env: 'COLOR' })
-      expect(new Help(mockCmd()).optionDescription(color)).toBe(
-        'Colors. (default: true, env: COLOR, negate: --no-color)'
-      )
+      const color = mockOption({ long: 'color', description: 'Colors.', defaultValue: true })
+      expect(new Help(mockCmd()).optionDescription(color)).toBe('Colors. (default: true, negate: --no-color)')
     })
 
     it('should not say it of a builtin flag, one with an action, or an option that takes a value', () => {

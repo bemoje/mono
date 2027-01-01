@@ -1,5 +1,7 @@
 import type { GivenOption } from '@bemoje/cli/GivenOption'
 import type { Option } from '@bemoje/cli/Option'
+import type { ICommand } from '@bemoje/cli/ICommand'
+import { defaultOf } from '@bemoje/cli/defaultOf'
 import type { PresetsOfLines } from '@bemoje/cli-config/PresetsOfLines'
 import { isEqual } from 'es-toolkit/predicate/isEqual'
 import { joinWords } from '@bemoje/cli-config/joinWords'
@@ -14,16 +16,17 @@ import { writeOptionWords } from '@bemoje/cli/writeOptionWords'
  */
 export function thisSearchLine(
   given: readonly GivenOption[],
-  { expand }: PresetsOfLines,
-  options: readonly Option[]
+  { cmd, presets: { expand }, options }: { cmd: ICommand; presets: PresetsOfLines; options: readonly Option[] }
 ): string {
   const presetsOption = options.find(isNamingPresets)
-  const namedByDefault = presetsOption?.defaultValue as string[] | undefined
+  const namedByDefault = presetsOption && (defaultOf(presetsOption, cmd).value as string[] | undefined)
   if (!presetsOption || !namedByDefault?.length) {
     const ofSearch = options.filter((option) => {
       return !isNamingPresets(option)
     })
-    return lineOf(resolveGivenOptions(expand(given), ofSearch))
+    return lineOf(
+      resolveGivenOptions(expand(given), ofSearch, optionValuesOf([], { defaultsOf: { cmd, options: ofSearch } }))
+    )
   }
   const naming = { option: presetsOption, rawName: '--presets', isNegated: false, values: namedByDefault }
   const expandAfterDefault = (entries: readonly GivenOption[]) => {
@@ -38,7 +41,7 @@ export function thisSearchLine(
   const single = options.filter(({ variadic }) => {
     return !variadic
   })
-  const ofLists = optionValuesOf(expandAfterDefault(lists), { defaultsOf: single })
+  const ofLists = optionValuesOf(expandAfterDefault(lists), { defaultsOf: { cmd, options: single } })
   return lineOf([...lists, ...changesAfter(ofLists, expandAfterDefault(given), single)])
 }
 
@@ -56,7 +59,7 @@ function fewestLists(lists: readonly GivenOption[], options: readonly Option[]):
     return Number(isNamingPresets(b)) - Number(isNamingPresets(a))
   })
   return parts.flatMap((part) => {
-    return resolveGivenOptions(part, presetsFirst)
+    return resolveGivenOptions(part, presetsFirst, {})
   })
 }
 
@@ -67,10 +70,7 @@ function changesAfter(
   options: readonly Option[]
 ): GivenOption[] {
   const ends = optionValuesOf(given)
-  const afterValues = options.map((option) => {
-    return { ...option, defaultValue: values[option.name] }
-  })
-  return resolveGivenOptions(given, afterValues).filter(({ option }) => {
+  return resolveGivenOptions(given, options, values).filter(({ option }) => {
     return !isEqual(ends[option.name], values[option.name])
   })
 }
