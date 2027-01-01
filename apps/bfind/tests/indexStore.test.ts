@@ -12,6 +12,7 @@ import fs from 'fs-extra'
 import nodeFs from 'node:fs'
 import { isIndexBeingBuilt } from '../src/indexStore/isIndexBeingBuilt'
 import { isIndexOutdated } from '../src/indexStore/isIndexOutdated'
+import { INDEX_VERSION } from '../src/indexStore/INDEX_VERSION'
 import { it } from 'vitest'
 import { pruneIndexes } from '../src/indexStore/pruneIndexes'
 import { testRecipe } from './helpers/testRecipe'
@@ -143,9 +144,14 @@ describe(isIndexOutdated.name, () => {
     expect(isIndexOutdated(10, defaults, makeIndex('1', true, recipe))).toBe(false)
   })
 
-  it('should be outdated for an index of another version, as one from before there was one', () => {
+  it('should be outdated for an index of an earlier version, as one from before there was one', () => {
     const { version: _, ...before } = testRecipe()
     expect(isIndexOutdated(10, defaults, makeIndex('1', true, before))).toBe(true)
+  })
+
+  it('should be up to date for an index of a later version, which that version would build anew else', () => {
+    const recipe = { ...testRecipe(), version: INDEX_VERSION + 1 }
+    expect(isIndexOutdated(10, defaults, makeIndex('1', true, recipe))).toBe(false)
   })
 
   it('should be outdated for an index of the shape before, which has no defaults', () => {

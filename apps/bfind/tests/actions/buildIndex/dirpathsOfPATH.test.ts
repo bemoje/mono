@@ -4,6 +4,7 @@ import { describe } from 'vitest'
 import { dirpathsOfPATH } from '../../../src/actions/buildIndex/dirpathsOfPATH'
 import { expect } from 'vitest'
 import { failRealpath } from '../../helpers/failRealpath'
+import fs from 'node:fs'
 import { it } from 'vitest'
 import { makeTempDir } from '../../helpers/makeTempDir'
 import path from 'node:path'
@@ -40,7 +41,7 @@ describe(dirpathsOfPATH.name, () => {
     expect(dirpathsOfPATH('')).toEqual([])
   })
 
-  it.each(['ENOENT', 'ENOTDIR', 'ELOOP', 'EACCES', 'EPERM', 'UNKNOWN'])(
+  it.each(['ENOENT', 'ENOTDIR', 'ELOOP', 'EACCES', 'EPERM', 'UNKNOWN', 'EIO'])(
     'should leave out a directory that cannot be resolved (%s), and say why',
     (code) => {
       failRealpath(`${root}/bin1`, code)
@@ -50,11 +51,13 @@ describe(dirpathsOfPATH.name, () => {
     }
   )
 
-  it('should let an error through that is not of such a directory', () => {
-    failRealpath(`${root}/bin1`, 'EIO')
+  it('should let an error through that is none of the file system', () => {
+    vi.spyOn(fs.realpathSync, 'native').mockImplementation(() => {
+      throw new TypeError('a bug')
+    })
     expect(() => {
       return dirpathsOfPATH(PATH(`${root}/bin1`))
-    }).toThrow('EIO')
+    }).toThrow('a bug')
   })
 
   it('should read the PATH of the environment when it is given none', () => {

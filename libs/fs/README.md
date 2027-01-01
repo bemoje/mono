@@ -8,6 +8,7 @@ File system utilities for reading, updating, and managing files and directories.
 
 <!-- EXPORTS_START generated, overwritten -->
 
+- [**createLoopDetector**](./src/createLoopDetector.ts): Makes what tells a walk of `root` whether a directory is one of those that the walk went through to it, as where a volume is mounted inside itself: the walk would go on into it without end. To be asked of each directory as the walk comes to it, the root first, with the stats the walk has of it. One that cannot be told is no loop.
 - [**deleteOlderThan**](./src/deleteOlderThan.ts): Delete files older than a given timestamp. A link that leads nowhere has no age, and is left.
 - [**downloadFile**](./src/downloadFile.ts): Downloads a file and returns its filepath, or the Error if it fails. The file is only created or replaced once the download is complete.
 - [**getFileAge**](./src/getFileAge.ts): Milliseconds since a file last changed: its content or its metadata.
@@ -15,7 +16,6 @@ File system utilities for reading, updating, and managing files and directories.
 - [**getHeadersFromCsvFile**](./src/getHeadersFromCsvFile.ts): Extracts column headers from the first line of a CSV file.
 - [**isDeadPathError**](./src/isDeadPathError.ts): Whether what was thrown says that a path leads nowhere: nothing is there, or its links loop or it is too long to follow. Any thrown value is safe to give.
 - [**isUnreadableError**](./src/isUnreadableError.ts): Whether what was thrown says that what is at a path cannot be read: there is no right to it, it is in use, or its drive or share cannot be reached (`'UNKNOWN'` on Windows). Any thrown value is safe to give.
-- [**isWithinItself**](./src/isWithinItself.ts): Whether a directory is one of those that it is in, as where a volume is mounted inside itself: a walk would go on into it without end. Only those above it of its own name are compared, as such a loop repeats the name. A link to a directory above counts as that directory.
 - [**readFileFirstLine**](./src/readFileFirstLine.ts): Reads the first line of a file asynchronously, without the whitespace around it.
 - [**removeDataUrlSchemePrefix**](./src/removeDataUrlSchemePrefix.ts): Removes the data URL scheme prefix from a given string.
 - [**removeWhenFree**](./src/removeWhenFree.ts): Removes a file, or a directory with all in it, waiting while another process holds something of it. A path that leads nowhere is no error.
@@ -47,7 +47,7 @@ npm install @bemoje/fs
 
 ### Walk a Directory
 
-Recursively traverse a directory tree. Every path is given, also each name of a file with hard links:
+Recursively traverse a directory tree. Every path is given, also each name of a file with hard links, and what cannot be read is left out. A symbolic link or a junction is given and not followed, unless `followSymlinks` is set. A volume mounted in a directory is walked as any other, but not one mounted inside itself:
 
 ```ts
 import { walkDirectory } from '@bemoje/fs'

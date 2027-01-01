@@ -80,6 +80,12 @@ describe(buildIndex.name, () => {
     expect(indexed()).toEqual(INDEXED)
   })
 
+  it('should save the files in the order of the index, not in that of the walks', async () => {
+    await build({ rootdirs: [`${root}/node_modules/pkg`, `${root}/src`] })
+    const saved = fs.readJsonSync(upath.join(findIndexes()[0], FILE_LIST_FILENAME))
+    expect(saved).toEqual([`${root}/src/b.ts`, `${root}/src/c.md`, `${root}/node_modules/pkg/index.js`])
+  })
+
   it('should print what it did, without the counts', async () => {
     await build()
     expect(printed.out).toEqual([{ filesIndexed: 5, indexSizeMB: 0, completedInSeconds: expect.any(Number) }])

@@ -2,12 +2,10 @@ import type { Stats } from 'node:fs'
 import type { WalkDirectoryOptions } from './types/WalkDirectoryOptions'
 import type { WalkDirectoryOptionsWithStats } from './types/WalkDirectoryOptionsWithStats'
 import type { WalkDirectoryOptionsWithoutStats } from './types/WalkDirectoryOptionsWithoutStats'
+import { createLoopDetector } from './createLoopDetector'
 import fs from 'node:fs'
-import { isDeadPathError } from './isDeadPathError'
-import { isUnreadableError } from './isUnreadableError'
-import { isWithinItself } from './isWithinItself'
+import { ifReadable } from './internal/ifReadable'
 import path from 'node:path'
-import { toError } from '@bemoje/fn/toError'
 import upath from 'upath'
 
 /**
@@ -54,75 +52,79 @@ function isOfKind(stats: Stats, only: WalkDirectoryOptions['only']): boolean {
   return only === 'files' ? stats.isFile() : stats.isDirectory()
 }
 
+type Place = { realpath: string; depth: number }
+
 // Each path with its stats, a directory before what is in it
 function pathsBelow(root: string, options: WalkDirectoryOptions): Map<string, Stats> {
   const { maxDepth, filter, followSymlinks } = options
   const found = new Map<string, Stats>()
   // the depth each directory was listed at: links lead to one more than once
   const listedAt = new Map<string, number>()
-
-  const visit = (fspath: string, stats: Stats, depth: number): void => {
-    if (stats.isDirectory()) {
-      if (!maxDepth || depth < maxDepth) {
-        list(fspath, depth)
-      }
-    } else if (followSymlinks && stats.isSymbolicLink()) {
-      const target = ifThere(() => {
-        return fs.realpathSync.native(fspath)
-      })
-      reach(target, depth)
-    }
+  const isLoop = createLoopDetector(root)
+  const rootStats = fs.lstatSync(root)
+  const realpathOf = (fspath: string) => {
+    return ifReadable(() => {
+      return fs.realpathSync.native(fspath)
+    })
+  }
+  const realRoot = (followSymlinks && rootStats.isDirectory() && realpathOf(root)) || root
+  const asGiven = (realpath: string) => {
+    return isWithin(realRoot, realpath) ? path.join(root, realpath.slice(realRoot.length)) : realpath
   }
 
-  const reach = (fspath: string | undefined, depth: number): void => {
-    const stats =
-      fspath &&
-      ifThere(() => {
-        return fs.lstatSync(fspath)
-      })
-    if (stats) {
-      found.set(fspath, stats)
-      visit(fspath, stats, depth)
-    }
-  }
-
-  const list = (dirpath: string, depth: number): void => {
-    const before = listedAt.get(dirpath)
+  const placesIn = ({ realpath, depth }: Place, stats: Stats): Place[] => {
+    const before = listedAt.get(realpath)
+    const isTooDeep = maxDepth && depth >= maxDepth
     // again only where a depth limit let less of it be walked the last time
-    if ((before !== undefined && (!maxDepth || before <= depth)) || isWithinItself(dirpath)) {
-      return
+    const isListed = before !== undefined && (!maxDepth || before <= depth)
+    const dirpath = asGiven(realpath)
+    if (isTooDeep || isListed || isLoop(dirpath, stats)) {
+      return []
     }
-    listedAt.set(dirpath, depth)
+    listedAt.set(realpath, depth)
     const read = () => {
       return fs.readdirSync(dirpath)
     }
     // the directory itself, unlike one below it, is not left out in silence
-    const names = depth ? ifThere(read) : read()
+    const names = depth ? ifReadable(read) : read()
     if (!names?.length || (filter && !filter(upath.normalizeSafe(dirpath), upath.basename(dirpath)))) {
-      return
+      return []
     }
-    for (const name of names) {
-      reach(path.join(dirpath, name), depth + 1)
-    }
+    return names.map((name) => {
+      return { realpath: path.join(realpath, name), depth: depth + 1 }
+    })
   }
 
-  const rootStats = fs.lstatSync(root)
+  const placesFrom = (place: Place, stats: Stats): Place[] => {
+    if (stats.isDirectory()) {
+      return placesIn(place, stats)
+    }
+    const target = followSymlinks && stats.isSymbolicLink() && realpathOf(place.realpath)
+    return target ? [{ realpath: target, depth: place.depth }] : []
+  }
+
   if (!rootStats.isDirectory()) {
     found.set(root, rootStats)
   }
-  visit(root, rootStats, 0)
+  // not by recursion, which a deep tree would overflow
+  const pending = placesFrom({ realpath: realRoot, depth: 0 }, rootStats).reverse()
+  while (pending.length) {
+    const place = pending.pop()!
+    const fspath = asGiven(place.realpath)
+    const stats = ifReadable(() => {
+      return fs.lstatSync(fspath)
+    })
+    if (stats) {
+      found.set(fspath, stats)
+      for (const next of placesFrom(place, stats).reverse()) {
+        pending.push(next)
+      }
+    }
+  }
   return found
 }
 
-// What a call gives, nothing where its path leads nowhere or cannot be read
-function ifThere<T>(call: () => T): T | undefined {
-  try {
-    return call()
-  } catch (error) {
-    const failure = toError(error)
-    if (!isDeadPathError(failure) && !isUnreadableError(failure)) {
-      throw failure
-    }
-    return undefined
-  }
+function isWithin(dirpath: string, fspath: string): boolean {
+  const below = dirpath.endsWith(path.sep) ? dirpath : dirpath + path.sep
+  return fspath === dirpath || fspath.startsWith(below)
 }

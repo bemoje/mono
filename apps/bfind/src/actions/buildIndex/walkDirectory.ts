@@ -2,7 +2,7 @@ import type { IndexBuild } from './IndexBuild'
 import { bytesToMegabytes } from '@bemoje/number/bytesToMegabytes'
 import colors from 'ansi-colors'
 import { countFileExtension } from './countFileExtension'
-import { isWithinItself } from '@bemoje/fs/isWithinItself'
+import { createLoopDetector } from '@bemoje/fs/createLoopDetector'
 import { leadsToFile } from './leadsToFile'
 import { round } from 'es-toolkit/math/round'
 import { toError } from '@bemoje/fn/toError'
@@ -17,43 +17,41 @@ const MEMORY_ALARM_PERCENT = 85
 
 /**
  * Adds to the build every path in the directory and below it that is no directory, nor a link to one or to nothing,
- * and that the filter lets through. Goes into no link, nor into a directory that is within itself. Logs how far it
- * is, and what could not be read.
+ * and that the filter lets through. Goes into no link, nor into a directory that it is in already, as where a volume
+ * is mounted inside itself. Logs how far it is, and what could not be read.
  */
 export function walkDirectory(build: IndexBuild, dirpath: string): Promise<void> {
   const { settings, filter, log } = build
+  const root = upath.toUnix(dirpath)
+  if (!filter.dir(root)) {
+    return Promise.resolve()
+  }
   return new Promise((resolve, reject) => {
-    const walker = walkdir(upath.toUnix(dirpath), {
+    const isLoop = createLoopDetector(root)
+    const walker = walkdir(root, {
       find_links: true,
       no_return: true,
       return_object: false,
       // it would skip a file with the name and rounded inode of another, as a
-      // hard link has. No link is followed, so it is not needed against loops
+      // hard link has
       track_inodes: false,
-      filter: (walked: string, names: readonly string[]) => {
-        try {
-          return namesToWalk(filter, upath.toUnix(walked), names)
-        } catch (error) {
-          // Thrown by the filter it would end the process, as by a listener
-          return fail(error)
-        }
-      },
     })
 
-    const fail = (error: unknown): never[] => {
-      walker.end()
-      reject(toError(error))
-      return []
-    }
-
+    walker.on('targetdirectory', isLoop)
     walker.on('path', (found, stat) => {
       try {
-        if (!stat.isDirectory() && (!stat.isSymbolicLink() || leadsToFile(found))) {
-          addFile(build, upath.toUnix(found))
+        const fspath = upath.toUnix(found)
+        if (stat.isDirectory()) {
+          if (!filter.dir(fspath) || isLoop(fspath, stat)) {
+            walker.ignore(found)
+          }
+        } else if (!stat.isSymbolicLink() || leadsToFile(found)) {
+          addFile(build, fspath)
         }
       } catch (error) {
         // Thrown by a listener it would end the process, not fail the build
-        fail(error)
+        walker.end()
+        reject(toError(error))
       }
     })
 
@@ -72,17 +70,6 @@ export function walkDirectory(build: IndexBuild, dirpath: string): Promise<void>
     walker.on('end', () => {
       resolve()
     })
-  })
-}
-
-// Which is a directory is not known here: a name without a dot is filtered as
-// one, and a file is filtered when its path is emitted
-function namesToWalk(filter: IndexBuild['filter'], dirpath: string, names: readonly string[]): string[] {
-  if (!filter.dir(dirpath) || isWithinItself(dirpath)) {
-    return []
-  }
-  return names.filter((name) => {
-    return name.includes('.') || filter.dir(`${dirpath}/${name}`)
   })
 }
 

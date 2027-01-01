@@ -1,4 +1,5 @@
 import { Command } from '@bemoje/cli/Command'
+import { INDEX_VERSION } from '../../../src/indexStore/INDEX_VERSION'
 import { addIndexOptions } from '../../../src/actions/buildIndex/addIndexOptions'
 import { afterEach } from 'vitest'
 import { describe } from 'vitest'
@@ -29,6 +30,10 @@ describe(indexRecipeOf.name, () => {
     const { given, settings } = recipeOf('--rootdirs', 'a/*', '../b', absolute)
     expect(settings.rootdirs).toEqual([upath.resolve('/here/a/*'), upath.resolve('/b'), absolute])
     expect(given).toEqual(['--rootdirs', ...settings.rootdirs])
+  })
+
+  it('should say the version of now, or the index would be outdated as soon as it is built', () => {
+    expect(recipeOf().version).toBe(INDEX_VERSION)
   })
 
   it('should keep the brackets of the directory it is relative to out of the glob', () => {

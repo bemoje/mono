@@ -9,8 +9,8 @@ import upath from 'upath'
 const MS_PER_MINUTE = 60_000
 
 /**
- * Whether the index in `dirpath` is to be built anew: it is older than the minutes allowed, it is of another version,
- * or a default of what is indexed is no longer what it was when it was built.
+ * Whether the index in `dirpath` is to be built anew: it is older than the minutes allowed, an earlier version of
+ * bfind built it, or a default of what is indexed is no longer what it was when it was built.
  */
 export function isIndexOutdated(reindexAfterMinutes: number, defaults: IndexSettings, dirpath: string): boolean {
   // Not below zero: the time of a file is finer than that of the clock, so one
@@ -21,6 +21,6 @@ export function isIndexOutdated(reindexAfterMinutes: number, defaults: IndexSett
   if (isOld) {
     return true
   }
-  const recipe = readIndexRecipe(dirpath)
-  return recipe.version !== INDEX_VERSION || !isEqual(recipe.defaults, defaults)
+  const { version = 1, defaults: defaultsOfBuild } = readIndexRecipe(dirpath)
+  return version < INDEX_VERSION || !isEqual(defaultsOfBuild, defaults)
 }

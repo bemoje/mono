@@ -6,6 +6,7 @@ import { expect } from 'vitest'
 import fs from 'node:fs'
 import { it } from 'vitest'
 import os from 'node:os'
+import { removeWhenFree } from '../src/removeWhenFree'
 import upath from 'upath'
 import { vi } from 'vitest'
 import { walkDirectory } from '../src/walkDirectory'
@@ -36,7 +37,7 @@ function failFsCall(method: 'lstatSync' | 'readdirSync' | 'statSync', failingPat
   const call = fs[method] as (...args: unknown[]) => unknown
   vi.spyOn(fs, method).mockImplementation(((fspath: string, ...rest: unknown[]) => {
     if (upath.resolve(fspath) === failingPath) {
-      throw Object.assign(new Error(code), { code })
+      throw Object.assign(new Error(code), { code, syscall: method })
     }
     return call(fspath, ...rest)
   }) as never)
@@ -53,7 +54,7 @@ function walk(dirpath: string, options: WalkDirectoryOptions = {}): string[] {
 
 describe(walkDirectory.name, () => {
   afterAll(() => {
-    return fs.rmSync(base, { recursive: true, force: true })
+    return removeWhenFree(base)
   })
   afterEach(() => {
     return vi.restoreAllMocks()
@@ -134,11 +135,34 @@ describe(walkDirectory.name, () => {
     expect(walk('tree')).toEqual(['tree/sub'])
   })
 
-  it('should throw for a failure below it that is not expected', () => {
+  it('should leave out below it whatever the file system fails, as a bad sector', () => {
     failFsCall('lstatSync', `${base}/tree/a.txt`, 'EIO')
+    expect(walk('tree')).toEqual(TREE.slice(1))
+  })
+
+  it('should throw what is no failure of the file system', () => {
+    const filter = () => {
+      throw new TypeError('a bug')
+    }
     expect(() => {
-      walk('tree')
-    }).toThrow('EIO')
+      walk('tree', { filter })
+    }).toThrow('a bug')
+  })
+
+  it('should not go into a directory that it is in already, as a volume mounted inside itself', () => {
+    const [{ ino }, root] = [fs.lstatSync(`${base}/tree`), fs.statSync(`${base}/tree`, { bigint: true })]
+    const [lstatSync, statSync] = [fs.lstatSync, fs.statSync] as ((...args: unknown[]) => object)[]
+    const isMounted = (fspath: unknown) => {
+      return upath.toUnix(String(fspath)) === `${base}/tree/sub/deep`
+    }
+    vi.spyOn(fs, 'lstatSync').mockImplementation(((...args: unknown[]) => {
+      const stats = lstatSync(...args)
+      return isMounted(args[0]) ? Object.assign(stats, { ino }) : stats
+    }) as never)
+    vi.spyOn(fs, 'statSync').mockImplementation(((...args: unknown[]) => {
+      return isMounted(args[0]) ? root : statSync(...args)
+    }) as never)
+    expect(walk('tree')).toEqual(TREE.slice(0, -1))
   })
 
   describe('links', () => {
@@ -162,9 +186,32 @@ describe(walkDirectory.name, () => {
       expect(walk('links', { followSymlinks: true, maxDepth: 9 })).toEqual(everyPath)
     })
 
+    it.runIf(process.platform === 'win32')(
+      'should give a path once, as the directory walked is written, in whatever case that is',
+      () => {
+        const root = `${base}/LINKS`
+        const paths = walkDirectory(root, { followSymlinks: true }).filter((fspath) => {
+          return fspath.toLowerCase().startsWith(`${root}/`.toLowerCase())
+        })
+        expect(paths.sort()).toEqual(
+          LINKS.map((name) => {
+            return root + name.slice('links'.length)
+          })
+        )
+      }
+    )
+
     it('should list a directory again where a link leads to it higher up than it was found', () => {
-      // `up` is at the limit when the walk reaches it through `dir`
-      expect(walk('links/dir', { followSymlinks: true, maxDepth: 3 })).toContain('links/dir/dir')
+      // without the link, `sub` is at the limit
+      const file = 'again/a/b/c/sub/x.txt'
+      fs.mkdirSync(`${base}/again/a/b/c/sub`, { recursive: true })
+      fs.writeFileSync(`${base}/${file}`, '')
+      expect(walk('again', { followSymlinks: true, maxDepth: 4 })).not.toContain(file)
+      linkTo('again/a/b/c', 'again/z')
+      expect(walk('again', { followSymlinks: true, maxDepth: 4 })).toContain(file)
+    })
+
+    it('should be followed no deeper than the depth allows', () => {
       expect(walk('links', { followSymlinks: true, maxDepth: 1 })).toEqual([
         'links/dead',
         'links/dir',

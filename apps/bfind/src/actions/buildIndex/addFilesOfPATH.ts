@@ -2,8 +2,6 @@ import type { IndexBuild } from './IndexBuild'
 import { countFileExtension } from './countFileExtension'
 import { dirpathsOfPATH } from './dirpathsOfPATH'
 import fs from 'node:fs'
-import { isDeadPathError } from '@bemoje/fs/isDeadPathError'
-import { isUnreadableError } from '@bemoje/fs/isUnreadableError'
 import { leadsToFile } from './leadsToFile'
 import { toError } from '@bemoje/fn/toError'
 import upath from 'upath'
@@ -45,7 +43,8 @@ function filesIn(dirpath: string, build: IndexBuild): string[] {
       })
   } catch (error) {
     const failure = toError(error)
-    if (!isDeadPathError(failure) && !isUnreadableError(failure)) {
+    // a directory that fails, for whatever reason, ends no build
+    if (!('syscall' in failure)) {
       throw failure
     }
     tellScanError(build, failure)

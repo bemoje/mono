@@ -23,7 +23,8 @@ export interface WalkDirectoryOptions {
   filter?: (dirpath: string, basename: string) => boolean
 
   /**
-   * Follow symbolic links: what each leads to is given too, by its real path, and walked. A circle of them ends.
+   * Follow symbolic links: what each leads to is given too, by its real path where that is not
+   * below the directory walked, and walked. Each path is given once, and a circle of links ends.
    */
   followSymlinks?: boolean
 
