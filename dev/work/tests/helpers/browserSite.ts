@@ -71,6 +71,8 @@ const LOOPBACK = '127.0.0.1'
 const WAIT_MS = 20_000
 // Shorter than the hook that starts it, for the same reason
 const LAUNCH_MS = 20_000
+// The whole start: the checkout, the server, and then two waits of the browser
+const START_MS = 60_000
 // Shorter than a hook too: what has not closed by then hangs
 const CLOSE_MS = 10_000
 const DOWNLOAD_COMMAND = 'yarn workspace @bemoje/work download-browser'
@@ -111,7 +113,7 @@ export function useBrowserSite(): BrowserSite {
   beforeAll(async () => {
     starting = serveSeededSite(closers)
     served = await starting
-  })
+  }, START_MS)
   beforeEach(async () => {
     visit = await visitWith(requireThere(served).chromium.browser)
   })
