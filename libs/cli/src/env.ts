@@ -9,8 +9,8 @@ import type { Plugins } from './types/Plugins'
 import type { SubCommands } from './types/SubCommands'
 import { findConfigurableCommand } from './findConfigurableCommand'
 import { getOwnProperty } from '@bemoje/object/getOwnProperty'
-import { namesFromRoot } from './lib/internal/namesFromRoot'
-import { valueOfText } from './lib/internal/valueOfText'
+import { namesFromRoot } from './internal/commands/namesFromRoot'
+import { valueOfText } from './internal/values/valueOfText'
 
 // of a command that takes the environment: the name is free
 type PluginsBefore = Plugins & { env?: never }

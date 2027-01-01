@@ -4,8 +4,8 @@ import type { CompletionShell } from './types/CompletionShell'
 import type { Options } from './types/Options'
 import type { Plugins } from './types/Plugins'
 import type { SubCommands } from './types/SubCommands'
-import { COMPLETION_SETUPS } from './lib/internal/COMPLETION_SETUPS'
-import { findCompletionCandidates } from './lib/internal/findCompletionCandidates'
+import { COMPLETION_SETUPS } from './internal/completion/COMPLETION_SETUPS'
+import { findCompletionCandidates } from './internal/completion/findCompletionCandidates'
 
 // the name that the plugin takes is free
 type PluginsBefore = Plugins & { completion?: never }

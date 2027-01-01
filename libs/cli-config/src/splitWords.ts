@@ -1,4 +1,4 @@
-import { WORD } from './internal/WORD'
+import { WORD } from './internal/presets/WORD'
 
 const STARTS_WITH_QUOTE = /^["']/
 

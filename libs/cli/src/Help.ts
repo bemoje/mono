@@ -9,10 +9,10 @@ import type { IHelp } from './types/IHelp'
 import type { Option } from './types/Option'
 import type { ValueSource } from './types/ValueSource'
 import { defaultOf } from './defaultOf'
-import { findDefaultCommand } from './lib/internal/findDefaultCommand'
+import { findDefaultCommand } from './internal/commands/findDefaultCommand'
 import { getCommandOptions } from './getCommandOptions'
-import { namesFromRoot } from './lib/internal/namesFromRoot'
-import { negationOf } from './lib/internal/negationOf'
+import { namesFromRoot } from './internal/commands/namesFromRoot'
+import { negationOf } from './internal/options/negationOf'
 import { setPropertyAttributes } from '@bemoje/object/setPropertyAttributes'
 
 // the width of the help when the output is no terminal, which has its own

@@ -2,7 +2,7 @@ import type { GivenOption } from './types/GivenOption'
 import type { Option } from './types/Option'
 import type { Options } from './types/Options'
 import type { ICommand } from './types/ICommand'
-import { addedTo } from './lib/internal/addedTo'
+import { addedTo } from './internal/values/addedTo'
 import { defaultOf } from './defaultOf'
 
 type Value = Options[string]

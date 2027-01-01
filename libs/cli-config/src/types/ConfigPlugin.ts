@@ -3,7 +3,7 @@ import type { ConfigFile } from '@bemoje/config/ConfigFile'
 import type { ConfigSetting } from './ConfigSetting'
 import type { ICommand } from '@bemoje/cli/ICommand'
 import type { TSchema } from '@sinclair/typebox'
-import type { configCommand } from '../internal/configCommand'
+import type { configCommand } from '../internal/command/configCommand'
 
 /** What the plugin of a config puts on the root. */
 export type ConfigPlugin = {

@@ -1,6 +1,6 @@
 import type { ArgumentUsage } from './ArgumentUsage'
 import type { Command } from '../Command'
-import type { HasSubcommands } from '../lib/internal/HasSubcommands'
+import type { HasSubcommands } from '../internal/commands/HasSubcommands'
 import type { OptionalArgumentUsage } from './OptionalArgumentUsage'
 import type { OptionalVariadicArgumentUsage } from './OptionalVariadicArgumentUsage'
 

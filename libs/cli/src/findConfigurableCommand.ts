@@ -1,6 +1,6 @@
 import type { ICommand } from './types/ICommand'
 import type { Option } from './types/Option'
-import { applyOverrides } from './lib/internal/applyOverrides'
+import { applyOverrides } from './internal/options/applyOverrides'
 import { findDeclaringCommand } from './findDeclaringCommand'
 import { isConfigurable } from './isConfigurable'
 

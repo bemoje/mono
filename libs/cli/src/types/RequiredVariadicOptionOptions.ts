@@ -1,4 +1,4 @@
-import type { ExtendAddOptionOptionsBase } from '../lib/internal/ExtendAddOptionOptionsBase'
+import type { ExtendAddOptionOptionsBase } from '../internal/options/ExtendAddOptionOptionsBase'
 import type { Option } from './Option'
 import type { OptionValueOf } from './OptionValueOf'
 import type { OptionValueType } from './OptionValueType'

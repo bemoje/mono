@@ -1,4 +1,4 @@
-import type { ExtendAddOptionOptionsBase } from '../lib/internal/ExtendAddOptionOptionsBase'
+import type { ExtendAddOptionOptionsBase } from '../internal/options/ExtendAddOptionOptionsBase'
 import type { Plugins } from './Plugins'
 
 /** Boolean flag option. Usage: `-v, --verbose` */

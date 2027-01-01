@@ -3,9 +3,9 @@ import type { Option } from './types/Option'
 import type { OptionDefault } from './types/OptionDefault'
 import type { Options } from './types/Options'
 import type { ValueSource } from './types/ValueSource'
-import { addedTo } from './lib/internal/addedTo'
-import { answerOf } from './lib/internal/answerOf'
-import { applyOverrides } from './lib/internal/applyOverrides'
+import { addedTo } from './internal/values/addedTo'
+import { answerOf } from './internal/values/answerOf'
+import { applyOverrides } from './internal/options/applyOverrides'
 import { getCommandAndAncestors } from './getCommandAndAncestors'
 
 type Answer = { source: ValueSource; value: Options[string] }

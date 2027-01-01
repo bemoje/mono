@@ -1,8 +1,8 @@
 import type { GivenOption } from './types/GivenOption'
 import type { Option } from './types/Option'
-import type { ReadWord } from './lib/internal/ReadWord'
-import { choiceProblem } from './lib/internal/choiceProblem'
-import { readGivenWords } from './lib/internal/readGivenWords'
+import type { ReadWord } from './internal/words/ReadWord'
+import { choiceProblem } from './internal/values/choiceProblem'
+import { readGivenWords } from './internal/words/readGivenWords'
 
 type Read = {
   /** the options in the order of the words, without those that are wrong */

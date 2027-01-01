@@ -1,9 +1,9 @@
 import type { ICommand } from './types/ICommand'
 import type { Option } from './types/Option'
-import { applyOverrides } from './lib/internal/applyOverrides'
+import { applyOverrides } from './internal/options/applyOverrides'
 import { getCommandAndAncestors } from './getCommandAndAncestors'
-import { withAddedOption } from './lib/internal/withAddedOption'
-import { withoutShort } from './lib/internal/withoutShort'
+import { withAddedOption } from './internal/options/withAddedOption'
+import { withoutShort } from './internal/options/withoutShort'
 
 /**
  * Returns the options that apply to a command: its own and those it inherits, the options of the root
