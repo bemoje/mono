@@ -416,7 +416,6 @@ __metadata:
   dependencies:
     "@bemoje/cli": "workspace:^"
     "@bemoje/cli-config": "workspace:^"
-    "@bemoje/config": "workspace:^"
     "@bemoje/fn": "workspace:^"
     "@bemoje/fs": "workspace:^"
     "@bemoje/os": "workspace:^"

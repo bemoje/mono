@@ -27,11 +27,10 @@ const cli = new Command('app')
   .use(config.addOn)
   .setDefaultCommand('search')
 
-// app config reset -y
-await cli.parseArgv(['config', 'reset', '-y']).execute()
-// app config defaults: to paste into "defaults" of the config, as "app search": { "ext": ["ts"] }
+await cli.parseArgv(['config', 'reset', '--yes']).execute()
+
 await cli.parseArgv(['config', 'defaults']).execute()
-// app presets set md -e md
-await cli.parseArgv(['presets', 'set', 'md', '-e', 'md']).execute()
-// app src -p md: filepath src, ext md
-await cli.parseArgv(['src', '-p', 'md']).execute()
+
+await cli.parseArgv(['presets', 'set', 'md', '--ext', '.md']).execute()
+
+await cli.parseArgv(['src', '--presets', 'md']).execute()

@@ -8,7 +8,7 @@ The config file of a CLI, as add-ons: the config command, defaults of the option
 
 <!-- EXPORTS_START generated, overwritten -->
 
-- [**CliConfig**](./src/CliConfig.ts): The config file of a CLI, with what it takes of the features: the config command, defaults of the options of its commands, and presets. The root command takes it as an add-on, and the command whose options the presets hold takes that of the presets. With a config that is not valid, the help, the version and the config commands work, on the defaults of the app, and every other command fails with what is wrong with it.
+- [**CliConfig**](./src/CliConfig.ts): The config file of a CLI, with what it takes of the features: the config command, defaults of the options of its commands, and presets. The root command takes it as an add-on, and the command whose options the presets hold takes that of the presets. With a config that is not valid, the help, the version, the config commands and those said to work without it do, on the defaults of the app, and every other command fails with what is wrong with it.
 - [**Presets**](./src/Presets.ts): The presets of a config: options of one command with their values, saved by name. A preset is read where it is named, as if its words were typed there, and may name others. The default of `--presets` names those that a run starts from when none is named.
 - [**defaultsKeyOf**](./src/defaultsKeyOf.ts): What names a command among the defaults of a config: the names from the root, never an alias, as `'app index'`.
 - [**joinWords**](./src/joinWords.ts): The words as one line, which is cut into the same words again: a word is in quotes where it has to be. Throws for a word that neither quote can hold.
