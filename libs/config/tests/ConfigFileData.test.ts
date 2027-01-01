@@ -74,6 +74,8 @@ describe(ConfigFileData.name, () => {
       // Where the parser says none
       ['{\n  "name": x\n}', "line 2, column 11: Unexpected token 'x'"],
       ['{\n  "name":', 'line 2, column 10: Unexpected end of JSON input'],
+      // The message quotes the text
+      ['at position 5', "line 1, column 1: Unexpected token 'a'"],
     ])('should name the file and say where %j is no JSON', (text, place) => {
       const error = errorOf(text)
       expect(error.message).toContain(`${filepath} is no JSON at ${place}`)

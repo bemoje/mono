@@ -43,5 +43,8 @@ function sourceOf(file: string, history: KeptConfigs['history']): { name: string
   if (!copy) {
     throw new Error(`There is no file ${filepath}, nor a copy of that name in the history.`)
   }
-  return { name: `the copy ${copy.id}`, read: copy.read }
+  const read = () => {
+    return copy.read()
+  }
+  return { name: `the copy ${copy.id}`, read }
 }

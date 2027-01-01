@@ -1,4 +1,5 @@
 import { Command } from '@bemoje/cli/Command'
+import { ConfigFile } from '@bemoje/config/ConfigFile'
 import { Type } from '@sinclair/typebox'
 import { afterAll } from 'vitest'
 import { afterEach } from 'vitest'
@@ -232,6 +233,28 @@ describe(configCommand.name, () => {
       expect(await run('restore', id, '-y')).toBe(`The config is replaced with ${upath.join(cwd, id)}`)
       expect(configFile.load().name).toBe('of the file')
       vi.restoreAllMocks()
+    })
+
+    it('should read an entry of a history of the app itself by its id, which is no path', async () => {
+      const { configFile, filepath, historyDirpath } = create()
+      class Entry {
+        readonly date = new Date()
+        private readonly text = '{"name":"kept"}'
+
+        constructor(readonly id: string) {}
+
+        read() {
+          return this.text
+        }
+      }
+      const entries = () => {
+        return [new Entry('../no-file.json')]
+      }
+      const ownHistory = new ConfigFile({ ...configFile, history: { add: vi.fn(), entries } })
+      const logger = { log: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() }
+      const command = configCommand(ownHistory, { filepath, historyDirpath }).setLogger(logger)
+      await command.parseArgv(['restore', '../no-file.json', '-y']).execute()
+      expect(fs.readJsonSync(filepath).name).toBe('kept')
     })
 
     it.each(['nope.json', '', 'notes.json', '../config.json', './../config.json'])(

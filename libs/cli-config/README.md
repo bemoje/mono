@@ -45,6 +45,8 @@ const configFile = new ConfigFile({
 })
 ```
 
+`history` lists the copies also when the config cannot be loaded: for an error whose `cause` is a `SyntaxError`, or whose name is `SchemaValidationError`. Any other error of a part of your own it throws.
+
 ## Presets
 
 A preset is options of a command with their values, saved by name in the config file of the app. The default preset has no name: every run starts from it.

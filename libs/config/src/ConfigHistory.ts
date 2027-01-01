@@ -4,7 +4,7 @@ import fs from 'fs-extra'
 import upath from 'upath'
 
 // when it was taken, then which of that second, from the second one on
-const NAME = /^(\d{4})-(\d\d)-(\d\d)_(\d\d)-(\d\d)-(\d\d)(?:_(\d+))?(?=\.|$)/
+const NAME = /^(\d{4}-\d\d-\d\d)_(\d\d)-(\d\d)-(\d\d)(?:_(\d+))?$/
 
 type Copy = { id: string; date: Date; nth: number }
 
@@ -15,7 +15,7 @@ type Copy = { id: string; date: Date; nth: number }
 export class ConfigHistory implements History {
   /** how many are kept */
   readonly max: number
-  /** of the files it writes, with the dot */
+  /** of its files, with the dot */
   readonly extension: string
 
   constructor(
@@ -47,10 +47,10 @@ export class ConfigHistory implements History {
 
   // newest first
   private copies(): Copy[] {
-    const names = fs.existsSync(this.dirpath) ? fs.readdirSync(this.dirpath) : []
-    return names
-      .flatMap((name) => {
-        return copyOf(name) ?? []
+    const found = fs.existsSync(this.dirpath) ? fs.readdirSync(this.dirpath, { withFileTypes: true }) : []
+    return found
+      .flatMap((file) => {
+        return file.isDirectory() ? [] : (copyOf(file.name, this.extension) ?? [])
       })
       .sort((a, b) => {
         return b.date.getTime() - a.date.getTime() || b.nth - a.nth
@@ -77,14 +77,14 @@ export class ConfigHistory implements History {
   }
 }
 
-function copyOf(name: string): Copy | undefined {
-  const match = NAME.exec(name)
+function copyOf(name: string, extension: string): Copy | undefined {
+  const match = name.endsWith(extension) && NAME.exec(name.slice(0, name.length - extension.length))
   if (!match) {
     return undefined
   }
-  const [, year, month, day, hour, minute, second, nth = '1'] = match
-  const date = new Date(Number(year), Number(month) - 1, Number(day), Number(hour), Number(minute), Number(second))
-  return { id: name, date, nth: Number(nth) }
+  const [, day, hour, minute, second, nth = '1'] = match
+  const date = new Date(`${day}T${hour}:${minute}:${second}`)
+  return Number.isNaN(date.getTime()) ? undefined : { id: name, date, nth: Number(nth) }
 }
 
 function stampOf(date: Date): string {

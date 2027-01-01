@@ -112,14 +112,34 @@ describe(ConfigHistory.name, () => {
       expect(history.entries()[0].date).toEqual(at('10:00:01'))
     })
 
-    it('should leave files that are not named by a time alone', () => {
-      fs.outputFileSync(upath.join(dirpath, 'notes.txt'), 'mine')
-      fs.outputFileSync(upath.join(dirpath, '2026-01-01_10-00-00-old.json'), 'mine')
+    it.each([
+      'notes.txt',
+      '2026-01-01_10-00-00-old.json',
+      // what an editor or the user makes of a copy
+      '2026-01-01_10-00-00.json~',
+      '2026-01-01_10-00-00.json.bak',
+      '2026-01-01_10-00-00.txt',
+      // no time
+      '2026-99-01_10-00-00.json',
+      // a directory
+      '2026-01-01_10-00-00.json/mine.txt',
+    ])('should leave %j, which is no copy, alone', (name) => {
+      fs.outputFileSync(upath.join(dirpath, name), 'mine')
       const history = new ConfigHistory(dirpath, { max: 1 })
-      history.add('a', at('10:00:00'))
-      history.add('b', at('10:00:01'))
+      history.add('a', at('10:00:01'))
+      history.add('b', at('10:00:02'))
       expect(textsOf(history)).toEqual(['b'])
-      expect(fs.readdirSync(dirpath)).toHaveLength(3)
+      expect(fs.readFileSync(upath.join(dirpath, name), 'utf8')).toBe('mine')
+    })
+
+    it('should throw on reading one whose file is gone since', () => {
+      const history = new ConfigHistory(dirpath)
+      history.add('a', at('10:00:00'))
+      const [entry] = history.entries()
+      fs.removeSync(upath.join(dirpath, entry.id))
+      expect(() => {
+        return entry.read()
+      }).toThrow('ENOENT')
     })
   })
 })

@@ -1,4 +1,5 @@
-const POSITION = /at position (\d+)/
+// At the end: the message may quote the text, which can say the same
+const POSITION = /at position (\d+)(?: \(line \d+ column \d+\))?$/
 // Where the message of the parser says where it is, or quotes the text there
 const PLACE = /(?:,? (?:in JSON )?at position \d+|, (?:\.{3})?").*$/s
 const UNEXPECTED_TOKEN = 'Unexpected token'

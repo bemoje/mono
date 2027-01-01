@@ -83,8 +83,11 @@ describe(createConfigFile.name, () => {
     ['with a byte order mark', '\uFEFF{"name":"app","port":3000}\r\n'],
   ])('should leave a file that has every setting, written %s, as it is', (_what, text) => {
     fs.writeFileSync(filepath, text)
+    const time = new Date(2000, 0, 1)
+    fs.utimesSync(filepath, time, time)
     expect(create().load()).toEqual({ name: 'app', port: 3000 })
     expect(textOnDisk()).toBe(text)
+    expect(fs.statSync(filepath).mtime).toEqual(time)
     expect(kept()).toEqual([text])
   })
 
@@ -104,6 +107,42 @@ describe(createConfigFile.name, () => {
     fs.writeFileSync(filepath, edited)
     configFile.load()
     expect(kept()).toEqual([edited, DEFAULTS_TEXT])
+  })
+
+  it.each([
+    [
+      'update',
+      (configFile: ReturnType<typeof create>) => {
+        return configFile.update((config) => {
+          return { ...config, name: 'c' }
+        })
+      },
+      { name: 'c', port: 1 },
+    ],
+    [
+      'reset',
+      (configFile: ReturnType<typeof create>) => {
+        return configFile.reset()
+      },
+      { name: 'app', port: 3000 },
+    ],
+    [
+      'restore',
+      (configFile: ReturnType<typeof create>) => {
+        return configFile.restore(DEFAULTS_TEXT)
+      },
+      { name: 'app', port: 3000 },
+    ],
+  ])('should see on %s what another instance wrote since it loaded, and keep that', (_name, change, config) => {
+    const configFile = create()
+    configFile.load()
+    create().update(() => {
+      return { name: 'b', port: 1 }
+    })
+    const ofAnother = textOnDisk()
+    change(configFile)
+    expect(fs.readJsonSync(filepath)).toEqual({ $schema: './config.schema.json', ...config })
+    expect(kept()).toEqual([textOnDisk(), ofAnother, DEFAULTS_TEXT])
   })
 
   it.each([
