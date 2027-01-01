@@ -12,7 +12,6 @@ export type ParseArgvResult<
   A extends Arguments = Arguments,
   O extends Options = Options,
   Subs extends SubCommands = SubCommands,
-  R = unknown,
 > = {
   /** The command or subcommand instance */
   get cmd(): Command<A, O, Subs>
@@ -36,5 +35,5 @@ export type ParseArgvResult<
    * error when the command line is not valid, and with what the action or a middleware throws: it logs no error and
    * does not touch the exit code of the process.
    */
-  execute: () => Promise<R>
+  execute: () => Promise<unknown>
 }

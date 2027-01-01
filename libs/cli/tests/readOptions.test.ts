@@ -210,20 +210,34 @@ describe(readOptions.name, () => {
         { word: '--plain', message: 'Option --plain does not take a value: --plain=1' },
         { word: '--no-plain', message: 'Option --no-plain does not take a value: --no-plain=1' },
       ])
+      expect(read('--no-cwd=x', true).bareWords).toEqual([])
+      expect(read('--no-cwd=x').errors).toEqual([
+        { word: '--no-cwd', message: 'Option --no-cwd does not take a value: --no-cwd=x' },
+      ])
     })
 
     it.each([{ wholeWords: false }, { wholeWords: true }])(
       'should refuse --no- of what takes a value, %j',
       ({ wholeWords }) => {
-        expect(read('--no-out-dir --no-cwd=x --no-text', wholeWords).errors).toEqual(
+        expect(read('--no-out-dir --no-text', wholeWords).errors).toEqual(
           [
             ['out-dir', '--no-out-dir'],
-            ['cwd', '--no-cwd'],
             ['text', '--no-text'],
           ].map(([long, word]) => {
             return { word, message: `Option --${long} takes a value and cannot be negated: ${word}` }
           })
         )
+      }
+    )
+
+    it.each([{ wholeWords: false }, { wholeWords: true }])(
+      'should read --no- of an option with an implicit value, which takes no word, %j',
+      ({ wholeWords }) => {
+        expect(read('--no-cwd x', wholeWords)).toEqual({
+          given: [['--no-cwd'], ['--filepath', 'x']],
+          errors: [],
+          bareWords: [],
+        })
       }
     )
 

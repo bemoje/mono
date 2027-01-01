@@ -5,8 +5,8 @@ import type { SubCommands } from './SubCommands'
 
 /**
  * Action handler function type, which receives parsed arguments and options as well as the context of the run.
- * What it returns (`R`, or a promise of it) is what running the parse result gives back.
+ * What it returns, or what that resolves to, is what running the parse result gives back.
  */
-export type ActionHandler<A extends Arguments, O extends Options, Subs extends SubCommands, R = unknown> = (
+export type ActionHandler<A extends Arguments, O extends Options, Subs extends SubCommands> = (
   ...args: [...A, O, RunContext<A, O, Subs>]
-) => Promise<R> | R
+) => unknown

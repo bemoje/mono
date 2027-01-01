@@ -112,7 +112,6 @@ describe(Presets.name, () => {
       const cases: [string, string][] = [
         ['--nosuch', 'The preset bad cannot be read: Unknown option --nosuch'],
         ['--no-line-numbers=y', 'The preset bad cannot be read: Option --no-line-numbers does not take a value'],
-        ['--no-cwd', 'The preset bad cannot be read: Option --cwd takes a value and cannot be negated: --no-cwd'],
         [
           '--no-ext ts',
           'The preset bad cannot be read: Option --ext takes a value and cannot be negated: --no-ext',

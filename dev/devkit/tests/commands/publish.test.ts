@@ -71,7 +71,7 @@ async function publish(selected: Workspace[], pendingBumps: object[] = [], dryRu
   await publishAction(
     createRunContext<Parameters<typeof publishAction>[0]>({
       args: ['all'],
-      opts: { concurrency: '10', dryRun },
+      opts: { concurrency: 10, dryRun },
       logger,
     })
   )

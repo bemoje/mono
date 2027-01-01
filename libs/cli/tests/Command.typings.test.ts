@@ -12,7 +12,7 @@ import { it } from 'vitest'
 type CmdArgs<C> = C extends Command<infer A, Options> ? A : never
 // Helper to extract the O (Options) generic from a Command (inferring it against `Command<Arguments, infer O>` gave
 // never, against which every assertion below passed whatever the options were)
-type CmdOpts<C> = C extends Command<any, infer O, any, any> ? O : never
+type CmdOpts<C> = C extends Command<any, infer O, any> ? O : never
 
 // Compile-time assertion helper
 type AssertExtends<T extends Expected, Expected> = T
@@ -286,10 +286,11 @@ describe(`${Command.name} type inference`, () => {
       type _O = AssertExtends<CmdOpts<ResultCmd>, { verbose?: boolean }>
     })
 
-    it('should type execute as returning what the action returns, or undefined when it did not run', () => {
-      const cmd = new Command('test').setAction(() => {})
-      const result = cmd.parseArgv([])
-      expectTypeOf(result.execute).toEqualTypeOf<() => Promise<void | undefined>>()
+    it('should type execute as returning a value of no known type', () => {
+      const cmd = new Command('test').setAction(() => {
+        return 42
+      })
+      expectTypeOf(cmd.parseArgv([]).execute).toEqualTypeOf<() => Promise<unknown>>()
     })
 
     it('should type errors as string array or undefined', () => {
@@ -538,6 +539,48 @@ describe(`${Command.name} type inference`, () => {
           expectTypeOf(ctx).toExtend<RunContext>()
           expectTypeOf(ctx.cmd.arguments).toEqualTypeOf<Argument[]>()
         })
+    })
+  })
+
+  describe('addOption of a number', () => {
+    it('should infer numbers, optional where the option may have no value', () => {
+      new Command('test')
+        .addOption('--port [n]', { type: 'number', defaultValue: 1 })
+        .addOption('--size [n]', { type: 'number' })
+        .addOption('--open [n]', { type: 'number', defaultValue: 1, implicitValue: 2 })
+        .addOption('--cwd [dir]', { defaultValue: 'a', implicitValue: '.' })
+        .addOption('--list [n...]', { type: 'number', addsToDefault: true, choices: [1, 2] })
+        .addOption('--need <n>', { type: 'number' })
+        .addOption('--may <n>', { type: 'number', required: false })
+        .addOption('--needs <n...>', { type: 'number' })
+        .addOption('--mays <n...>', { type: 'number', required: false })
+        .addOption('--text <text>')
+        .setAction((opts) => {
+          expectTypeOf(opts.port).toEqualTypeOf<number>()
+          expectTypeOf(opts.size).toEqualTypeOf<number | undefined>()
+          expectTypeOf(opts.open).toEqualTypeOf<number | undefined>()
+          expectTypeOf(opts.cwd).toEqualTypeOf<string | undefined>()
+          expectTypeOf(opts.list).toEqualTypeOf<number[]>()
+          expectTypeOf(opts.need).toEqualTypeOf<number>()
+          expectTypeOf(opts.may).toEqualTypeOf<number | undefined>()
+          expectTypeOf(opts.needs).toEqualTypeOf<number[]>()
+          expectTypeOf(opts.mays).toEqualTypeOf<number[] | undefined>()
+          expectTypeOf(opts.text).toEqualTypeOf<string>()
+        })
+    })
+
+    it('should refuse a value of the other type', () => {
+      const cmd = new Command('test')
+      expect(() => {
+        // @ts-expect-error - the default of a number is a number
+        cmd.addOption('--a [n]', { type: 'number', defaultValue: '1' })
+        // @ts-expect-error - the default of a text is a text
+        cmd.addOption('--b [n]', { defaultValue: 1 })
+        // @ts-expect-error - the choices of a number are numbers
+        cmd.addOption('--c <n>', { type: 'number', choices: ['1'] })
+        // @ts-expect-error - a flag has no type
+        cmd.addOption('--d', { type: 'number' })
+      }).not.toThrow()
     })
   })
 })

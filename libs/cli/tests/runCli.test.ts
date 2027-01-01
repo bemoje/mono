@@ -5,7 +5,6 @@ import { beforeEach } from 'vitest'
 import colors from 'ansi-colors'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
-import { expectTypeOf } from 'vitest'
 import { inspect } from 'node:util'
 import { it } from 'vitest'
 import { runCli } from '../src/runCli'
@@ -79,7 +78,6 @@ describe(runCli.name, () => {
   it('should run what the command line asks for, and give back what it returned', async () => {
     const { cli, errors } = create()
     const result = await runCli(cli, { argv: ['add', '1'] })
-    expectTypeOf(result).toEqualTypeOf<number | undefined>()
     expect(result).toBe(2)
     expect(errors).toEqual([])
     expect(process.exitCode).toBeUndefined()

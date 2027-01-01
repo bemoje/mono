@@ -11,12 +11,16 @@ export function createOption<Long extends string>(
 ): Option {
   const { short, long, name, argName } = parseOptionFlags<Long>(flags)
   const option: Option = { flags, short, long, name, description: '', ...valueTraits(flags, argName) }
-  return Object.assign(
+  Object.assign(
     option,
     filter(opts, (value) => {
       return value !== undefined
     })
   )
+  if (option.type === 'number' && option.normalizeValue) {
+    throw new Error(`Cannot add option ${flags}: a number option takes no normalizeValue`)
+  }
+  return option
 }
 
 function valueTraits(

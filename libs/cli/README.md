@@ -29,7 +29,6 @@ A type-safe CLI framework for building command-line interfaces with typed argume
 Types:
 
 - [**ActionHandler**](./src/types/ActionHandler.ts): Action handler function type, which receives parsed arguments and options as well as the context of the run. What it returns (`R`, or a promise of it) is what running the parse result gives back.
-- [**ActionResult**](./src/types/ActionResult.ts): What running a parsed command line gives for a command whose action returns `R`: the action's result, or undefined when a middleware ended the run before the action, or when the command has no action. A command with subcommands has no action: it gives what the subcommand that matched gives, so the results of them all, or undefined. The action of an option (such as --help) runs in place of the action and gives what it returns, whatever `R` is: this type does not know of it.
 - [**AllowedArgumentUsage**](./src/types/AllowedArgumentUsage.ts): Helper type to infer allowed argument usage patterns based on the command's existing argument types. None on a command with subcommands: a word after its name could then be either.
 - [**AllowedSubcommandName**](./src/types/AllowedSubcommandName.ts): The name of a subcommand to add. None is allowed on a command with arguments: a word after its name could then be a subcommand or an argument, and nothing tells which.
 - [**Argument**](./src/types/Argument.ts): Base descriptor for command-line arguments with shared properties
@@ -95,7 +94,8 @@ npm install @bemoje/cli
 - **Variadic arguments and options** - Both arguments and options support variadic (`...`) syntax to collect multiple values into arrays.
 - **Environment variable defaults** - Options can fall back to environment variables via the `env` option.
 - **Argument and option choices** - Restrict allowed values with `choices` arrays; violations are reported as validation errors.
-- **Negation** - `--no-<flag>` turns a flag off.
+- **Number options** - `type: 'number'` gives numbers, and refuses a word that is none.
+- **Negation** - `--no-<long>` turns off a flag, and an option with an implicit value.
 - **Bare words** - A list option can take every word that is no option: `find foo` as `find --filepath foo`.
 - **Reading and writing options** - `readOptions`, `optionValuesOf` and `writeOptionWords` read words as a command does, and write them again.
 - **kebab-case to camelCase mapping** - Multi-word option names like `--output-dir` are automatically available as `opts.outputDir`.
@@ -192,6 +192,25 @@ cmd.parseArgv(['-i', 'src', 'lib', '-e', 'test'])
 // opts.exclude: ['test']
 ```
 
+**Numbers** - with `type: 'number'`, the values, the `defaultValue`, the `implicitValue`, the `choices` and `opts.<name>` of an option that takes a value are numbers, a list `number[]`. A word that is blank or no finite number is an error that names the flag, also in an `env` value. Choices are compared as numbers. Such an option takes no `normalizeValue`; whether a number is whole or in range is yours to check.
+
+```ts
+const cmd = new Command('serve').addOption('-p, --port [n]', { type: 'number', defaultValue: 8080 })
+
+cmd.parseArgv(['--port', '3000']).opts.port // number: 3000
+```
+
+**A list that adds** - what is given replaces the default of a list. With `addsToDefault`, it comes after the default instead, no value twice. The help says `adds to the default`.
+
+```ts
+const cmd = new Command('scan').addOption('-i, --ignore [globs...]', {
+  addsToDefault: true,
+  defaultValue: ['.git'],
+})
+
+cmd.parseArgv(['-i', 'tmp', '.git']).opts.ignore // ['.git', 'tmp']
+```
+
 **Option choices** restrict valid values:
 
 ```ts
@@ -224,6 +243,8 @@ const cmd = new Command('deploy').addOption('-t, --token <value>', {
 
 The variable is read when argv is parsed. A value comes from argv, then from the variable, then from `defaultValue`. A boolean option is true for `true`, `t`, `yes`, `y` and `1` in any case; a variadic option gets the parts between commas.
 
+**Hidden from the config** - an option with `hideFromConfig: true` has no property in the config file of an app that takes its defaults from one, so its default is yours alone.
+
 **Hidden options** are excluded from help output:
 
 ```ts
@@ -242,17 +263,19 @@ const cmd = new Command('server')
   .addOption('-v, --verbose', { description: 'Verbose logging', group: 'Logging' })
 ```
 
-**Negation** - `--no-<name>` turns any flag off, and takes no value: `--color=false` is an error. A later word wins. The help says so after the description, but not for `--help`, `--version` and a flag with an `action`:
+**Negation** - `--no-<long>` turns a flag off, and an option written `[value]` that has an `implicitValue`, no list: it then has no value, its default and `env` value neither. It takes no value (`--color=false` is an error), and a later word wins. The help says so after the description, but not for `--help`, `--version` and an option with an `action`:
 
 ```ts
-const cmd = new Command('build').addOption('-c, --color', { description: 'Color the output.' })
-// help: -c, --color  Color the output. (negate: --no-color)
+const cmd = new Command('build')
+  .addOption('-c, --color', { description: 'Color the output.' })
+  // help: -c, --color  Color the output. (negate: --no-color)
+  .addOption('--open [editor]', { implicitValue: 'code', defaultValue: 'vim' })
 
-cmd.parseArgv(['--color', '--no-color'])
-// opts.color: false
+cmd.parseArgv(['--color', '--no-color', '--no-open'])
+// opts: { color: false }
 ```
 
-An option that takes a value cannot be negated: a later value replaces an earlier one, and a list only grows.
+Any other option that takes a value cannot be negated: a later value replaces an earlier one, and a list only grows. An option with a `[value]`, a `defaultValue` and an `implicitValue` is typed as one that may have no value.
 
 **Bare words** - the words that are no option, nor the value of one, are values of the list option with `takesBareWords`, where they stand. Its command takes no arguments, and a first bare word that names a subcommand still names it.
 
@@ -268,9 +291,9 @@ cmd.parseArgv(['src', '-n', 'lib'])
 **Reading words yourself**, as of a line that is stored or typed:
 
 - `readOptions(words, options)` gives the options in their order (`given`), the words that no option takes (`bareWords`) and what is wrong (`errors`). With `wholeWords`, for text that is still being typed, an option is only a word of its own (`-t`) or one with its value (`-t=x`); a long name in another case (`--lineNumbers`) is still an unknown option.
-- `optionValuesOf(given)` gives the value of each option, without defaults or environment.
+- `optionValuesOf(given)` gives the value of each option, without environment: an option with a value that is turned off is `undefined`, one that is not given is not there. With `{ defaultsOf }`, the defaults of those options fill in what is not given.
 - `writeOptionWords(given)` writes them as words again, with `{ longNames: true }` each option by its long flag.
-- `resolveGivenOptions(given, options)` gives them as they end up, in the order of `options`: written, the shortest words that say the same. With `{ before }`, as the options of a default preset, the words are to be read after those, and turn off a flag that those turn on and that ends off.
+- `resolveGivenOptions(given, options)` gives them as they end up, in the order of `options`: written, the shortest words that say the same. With `{ before }`, as the options of a default preset, the words are to be read after those, and turn off what those turn on and that ends off.
 
 ```ts
 const { given } = readOptions(['-e', 'ts', '-n', '--no-line-numbers'], cmd.options)
@@ -379,7 +402,7 @@ result.cmd // Command - the matched command instance
 await result.execute()
 ```
 
-`execute()` is typed by the action: `Promise<R | undefined>` for an action that returns `R`, and for a command with subcommands the results of the actions of them all. The action of an option that returns a value gives that value, which the type does not know of.
+`execute()` is a `Promise<unknown>`: an action may return anything, a value or a promise of one. The action of an option that returns a value gives that value.
 
 `execute()` goes through these in order, and prints nothing of its own:
 
@@ -464,12 +487,11 @@ const cli = new Command('server')
 
 ### Add-ons
 
-An add-on is a function of a command: it adds options and commands as anyone does, and returns the command. `use` applies it and returns what it returns, so the types of what it added follow. Written generic, with the type of its result, it adds to any command:
+An add-on is a function of a command: it adds options and commands as anyone does, and returns the command. `use` applies it and returns what it returns, so the types of what it added follow. Written generic, it adds to any command:
 
 ```ts
-function verbose<A extends Arguments, O extends Options, S extends SubCommands, R>(cmd: Command<A, O, S, R>) {
-  cmd.addOption('-v, --verbose', { description: 'Say more.' })
-  return cmd as unknown as Command<A, O & { verbose?: boolean }, S, R>
+function verbose<A extends Arguments, O extends Options, S extends SubCommands>(cmd: Command<A, O, S>) {
+  return cmd.addOption('-v, --verbose', { description: 'Say more.' })
 }
 
 const cli = new Command('tool').use(verbose).setAction((opts) => {

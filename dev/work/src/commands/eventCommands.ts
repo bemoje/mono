@@ -313,7 +313,10 @@ function commandOfEventType(type: EventType) {
       .addOption('--agent [id]', { description: 'The sub agent it is about, by its ID as Claude Code gives it.' })
     for (const [field, spec] of Object.entries(EVENT_FIELDS[type])) {
       if (!FIELDS_WITHOUT_OPTION.has(field)) {
-        cmd.addOption(`--${kebabCase(field)} ${optionValueUsage(spec)}`, {
+        const isNumber = spec.kind === 'number' || spec.kind === 'numbers'
+        // what a field takes is known at run time: the cast picks an overload
+        cmd.addOption(`--${kebabCase(field)} ${optionValueUsage(spec)}` as `--${string} [${string}]`, {
+          type: isNumber ? 'number' : 'string',
           description: HELP_OF_FIELD[field] ?? field,
           ...(spec.values ? { choices: [...spec.values] } : {}),
         })

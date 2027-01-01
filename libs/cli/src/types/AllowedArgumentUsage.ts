@@ -9,7 +9,7 @@ import type { OptionalVariadicArgumentUsage } from './OptionalVariadicArgumentUs
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type InferArgumentUsage<T extends Command<any, any, any>> =
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  T extends Command<infer A, any, any, any>
+  T extends Command<infer A, any, any>
     ? A extends string[]
       ? ArgumentUsage
       : A extends (string | (string | undefined))[]

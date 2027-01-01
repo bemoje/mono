@@ -25,7 +25,6 @@ describe(`${Command.name} action result`, () => {
       return `Hello, ${name}!`
     })
     const execute = cmd.parseArgv(['World']).execute
-    expectTypeOf(execute).returns.toEqualTypeOf<Promise<string | undefined>>()
     expect(await execute()).toBe('Hello, World!')
   })
 
@@ -41,7 +40,6 @@ describe(`${Command.name} action result`, () => {
         { onlyCtx: true }
       )
     const execute = cmd.parseArgv(['World', '-l']).execute
-    expectTypeOf(execute).returns.toEqualTypeOf<Promise<string | undefined>>()
     expect(await execute()).toBe('World !')
   })
 
@@ -57,7 +55,6 @@ describe(`${Command.name} action result`, () => {
       return words.length
     })
     const execute = cmd.parseArgv(['a', 'b', 'c']).execute
-    expectTypeOf(execute).returns.toEqualTypeOf<Promise<number | undefined>>()
     expect(await execute()).toBe(3)
   })
 
@@ -79,7 +76,6 @@ describe(`${Command.name} action result`, () => {
       .setAction(wowCool)
     const parsed = cmd.parseArgv(['a', '--optional-arg', '3', 'b', 'c', 'd', '--force'])
     expect(parsed.errors).toBeUndefined()
-    expectTypeOf(parsed.execute).returns.toEqualTypeOf<Promise<string | undefined>>()
     expect(await parsed.execute()).toBe('a b c+d 3 true')
   })
 
@@ -87,9 +83,10 @@ describe(`${Command.name} action result`, () => {
     const cmd = new Command('tool').setAction((_opts, ctx) => {
       return ctx.logger
     })
-    const logger = await cmd.parseArgv([]).execute()
-    expect(logger?.log).toBeTypeOf('function')
-    expect(logger?.error).toBeTypeOf('function')
+    expect(await cmd.parseArgv([]).execute()).toMatchObject({
+      log: expect.any(Function),
+      error: expect.any(Function),
+    })
   })
 
   it('should call a function action as a method of its command, which is also the cmd of the context', async () => {
@@ -120,7 +117,6 @@ describe(`${Command.name} action result`, () => {
 
   it('should give undefined when the command has no action', async () => {
     const execute = new Command('bare').parseArgv([]).execute
-    expectTypeOf(execute).returns.toEqualTypeOf<Promise<unknown>>()
     expect(await execute()).toBeUndefined()
   })
 
@@ -162,7 +158,7 @@ describe(`${Command.name} action result`, () => {
     expect(process.exitCode).toBeUndefined()
   })
 
-  it("should give the matched subcommand's result, typed at the parent as the results of them all", async () => {
+  it("should give the matched subcommand's result, also through the parent", async () => {
     const cli = new Command('app')
       .addCommand('add', (sub) => {
         return sub
@@ -198,23 +194,7 @@ describe(`${Command.name} action result`, () => {
           })
       })
     const execute = cli.parseArgv(['add', '2', '3']).execute
-    expectTypeOf(execute).returns.toEqualTypeOf<Promise<number | string | boolean | string[] | void | undefined>>()
     expect(await execute()).toBe(5)
     expect(await cli.parseArgv(['group', 'list']).execute()).toEqual(['a'])
-    expectTypeOf(cli.commands.group.parseArgv([]).execute).returns.toEqualTypeOf<
-      Promise<string[] | void | undefined>
-    >()
-    expectTypeOf(cli.commands.bare.parseArgv([]).execute).returns.toEqualTypeOf<Promise<undefined>>()
-  })
-
-  it('should keep the result type through the methods that are called after the action is set', () => {
-    const cmd = new Command('tool')
-      .setAction(() => {
-        return 42
-      })
-      .setDescription('answers')
-    expectTypeOf(cmd.parseArgv([]).execute).returns.toEqualTypeOf<Promise<number | undefined>>()
-    const more = cmd.addOption('-f, --force').addArgument('[input]').setVersion('1.0.0')
-    expectTypeOf(more.parseArgv([]).execute).returns.toEqualTypeOf<Promise<number | undefined>>()
   })
 })

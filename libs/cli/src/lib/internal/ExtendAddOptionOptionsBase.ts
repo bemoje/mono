@@ -15,6 +15,9 @@ type OptionOptionsBase = Omit<
   | 'implicitValue'
   | 'takesBareWords'
   | 'normalizeValue'
+  | 'defaultValue'
+  | 'choices'
+  | 'addsToDefault'
 >
 
 /** The options of an option, with the fields that only some kinds of option take */

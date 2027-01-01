@@ -6,7 +6,7 @@ import { dottedExtension } from '../../util/dottedExtension'
  * prompt and a preset take too.
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- whatever the command has already
-export function addSearchOptions<T extends Command<any, any, any, any>>(cmd: T): T {
+export function addSearchOptions<T extends Command<any, any, any>>(cmd: T): T {
   cmd
     // path
     .addOption('-f, --filepath [globs...]', {

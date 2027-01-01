@@ -2,7 +2,7 @@ import type { OptionActionHandler } from './OptionActionHandler'
 
 /** Base descriptor for command-line options with shared properties */
 export type Option = {
-  type: 'boolean' | 'string'
+  type: 'boolean' | 'string' | 'number'
   flags: string
   short?: string
   long: string
@@ -13,15 +13,19 @@ export type Option = {
   variadic?: boolean
   /** of an option that takes a list: a word that is no option nor the value of one is a value of it */
   takesBareWords?: boolean
-  defaultValue?: boolean | string | string[]
+  defaultValue?: boolean | string | number | string[] | number[]
   defaultValueDescription?: string
   /** the value of an option written `[value]` when it is given without one (`--cwd`), which is an error without it */
-  implicitValue?: string
+  implicitValue?: string | number
   env?: string
   hidden?: boolean
-  choices?: string[]
+  choices?: string[] | number[]
+  /** of a list: what is given comes after the default, no value twice, in place of replacing it */
+  addsToDefault?: boolean
+  /** the option has no property in the config of the app, so its default is the developer's alone */
+  hideFromConfig?: boolean
   /**
-   * of an option that takes a value: makes a value as it is written into the one that is kept. It is applied to every
+   * of an option whose values are text: makes a value as it is written into the one that is kept. It is applied to every
    * value given in words, not to a default, an implicit value or a value of the environment. What is allowed is checked
    * against what it makes. What is written again is read again, so it leaves what it has made as it is. What it throws
    * is an error of the command line.

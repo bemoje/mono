@@ -17,11 +17,9 @@ import type * as example from '../examples/runCli.example'
  *
  * @see {@link example}
  */
-export async function runCli<
+export async function runCli(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  Cli extends Command<any, any, any, any>,
->(
-  cli: Cli,
+  cli: Command<any, any, any>,
   options: {
     argv?: string[]
     /**
@@ -30,17 +28,18 @@ export async function runCli<
      */
     stack?: (opts: Options) => boolean
   } = {}
-): Promise<Awaited<ReturnType<ReturnType<Cli['parseArgv']>['execute']>> | undefined> {
+): Promise<unknown> {
   // before the command line is parsed and anything is printed
   colors.enabled = colors.enabled && isTerminalColorSupported()
-  // those of the CLI itself for an error of the parsing, which matched no command
+  // those of the CLI itself for an error of the parsing, which matched no
+  // command
   let matched: Pick<Command, 'logger'> = cli
   let opts: Options = {}
   try {
     const parsed = cli.parseArgv(options.argv ?? process.argv.slice(2))
     matched = parsed.cmd
     opts = parsed.opts
-    return (await parsed.execute()) as never
+    return await parsed.execute()
   } catch (error) {
     matched.logger.error(options.stack?.(opts) ? error : colors.red(toError(error).message))
     process.exitCode = 1

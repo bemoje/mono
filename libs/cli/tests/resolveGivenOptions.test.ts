@@ -20,6 +20,7 @@ const OPTIONS: readonly Option[] = [
   createOption('--color', { defaultValue: true }),
   createOption('--debug', { env: 'DEBUG' }),
   createOption('--constructor [words...]'),
+  createOption('--size [n]', { type: 'number', defaultValue: 1, implicitValue: 2 }),
 ]
 
 const given = (words: readonly string[]) => {
@@ -36,17 +37,17 @@ const resolved = (
 
 const NAMINGS = [{ longNames: false }, { longNames: true }] as const
 
-// What the words say: a flag that ends off is not given, unless it can be on
-// without being given, and a value that is twice in a list is there once
+// What the words say: what ends off is not given, unless it can be on without
+// being given, and a value that is twice in a list is there once
 const saidBy = (words: readonly string[], before: readonly string[] = []) => {
   const values = optionValuesOf([...given(before), ...given(words)])
   return Object.fromEntries(
     Object.entries(values)
       .filter(([name, value]) => {
-        return value !== false || name === 'color' || name === 'debug'
+        return (value !== false && value !== undefined) || ['color', 'debug', 'size'].includes(name)
       })
       .map(([name, value]) => {
-        return [name, Array.isArray(value) ? [...new Set(value)] : value]
+        return [name, Array.isArray(value) ? [...new Set<string | number>(value)] : value]
       })
   )
 }
@@ -55,6 +56,7 @@ const WORDS = [
   ...['a', 'b', '-', '-x', '-3', '', '.', 'a b', '--', '-f', '-e', '-c', '--cwd=.', '--cwd=-d', '-c='],
   ...['--open', '--open=', '--clip=-y', '--clip', '-n', '--no-line-numbers', '--color', '--no-color'],
   ...['--debug', '--no-debug', '--one', '-n1', '--constructor', '--filepath=-a', '--ext=a'],
+  ...['--no-cwd', '--no-open', '--size', '--size=3.50', '--no-size', '2'],
 ] as const
 
 /** Lines of words, the same each run: by a generator that starts from the seed. */
@@ -164,6 +166,27 @@ describe(resolveGivenOptions.name, () => {
       'c',
       '--line-numbers',
     ])
+  })
+
+  it('should say that an option with a value is off only where it would else be on', () => {
+    expect(resolved(['--no-cwd'])).toEqual([])
+    expect(resolved(['--cwd', 'a', '--no-cwd'])).toEqual([])
+    expect(resolved(['--no-size'])).toEqual(['--no-size'])
+    expect(resolved(['--no-size', '--size', '3'])).toEqual(['--size', '3'])
+    expect(resolved(['--no-open'], ['--open'])).toEqual(['--no-open'])
+    expect(resolved(['--no-open'], ['--no-open'])).toEqual([])
+  })
+
+  it('should write a number as its word, and none for its implicit value', () => {
+    expect(resolved(['--size=3.50'])).toEqual(['--size', '3.5'])
+    expect(resolved(['--size=-3'])).toEqual(['--size=-3'])
+    expect(resolved(['--size', '2.0'])).toEqual(['--size'])
+  })
+
+  it('should not put the default of a list that adds in what it writes', () => {
+    const list = createOption('--add [x...]', { addsToDefault: true, defaultValue: ['a'] })
+    const entries = readOptions(['--add', 'b', 'a', 'b'], [list]).given
+    expect(writeOptionWords(resolveGivenOptions(entries, [list]))).toEqual(['--add', 'b', 'a'])
   })
 
   it.each(NAMINGS)('should write words that say the same options when read again, %j', (settings) => {

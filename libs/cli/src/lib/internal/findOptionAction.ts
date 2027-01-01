@@ -8,7 +8,9 @@ import type { OptionActionHandler } from '../../types/OptionActionHandler'
  */
 export function findOptionAction(line: CommandLine): { name: string; action: OptionActionHandler } | undefined {
   for (const { name, action } of line.options) {
-    const isGiven = line.given.has(name) && line.values[name] !== false
+    // off: false for a flag, undefined for an option with a value
+    const value = line.values[name]
+    const isGiven = line.given.has(name) && value !== false && value !== undefined
     if (action && isGiven) {
       return { name, action }
     }

@@ -124,7 +124,8 @@ function helpersOf(sourceCode: SourceCode, units: readonly Unit[]): Helper[] {
   return reachedFromTheRest(units, helpers)
 }
 
-// Every place where another unit uses the function, as a value and not as a type
+// Every place where another unit uses the function, as a value and not as a
+// type
 function usersOf(
   sourceCode: SourceCode,
   declaration: TSESTree.FunctionDeclaration,

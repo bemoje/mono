@@ -382,8 +382,9 @@ export const cli = new Command('work')
         'Serve the site, where the status is shown and the owner answers, records and makes laws. Until stopped.'
       )
       .addOption('--port [port]', {
+        type: 'number',
         description: 'The port, on 127.0.0.1.',
-        defaultValue: String(DEFAULT_SITE_PORT),
+        defaultValue: DEFAULT_SITE_PORT,
       })
       .setAction(async (opts) => {
         const { mainCheckout } = recordingContextIn()

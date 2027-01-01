@@ -8,9 +8,8 @@ import { expectTypeOf } from 'vitest'
 import { it } from 'vitest'
 import { vi } from 'vitest'
 
-function verbose<A extends Arguments, O extends Options, S extends SubCommands, R>(cmd: Command<A, O, S, R>) {
-  cmd.addOption('-v, --verbose')
-  return cmd as unknown as Command<A, O & { verbose?: boolean }, S, R>
+function verbose<A extends Arguments, O extends Options, S extends SubCommands>(cmd: Command<A, O, S>) {
+  return cmd.addOption('-v, --verbose')
 }
 
 describe(Command.prototype.use.name, () => {

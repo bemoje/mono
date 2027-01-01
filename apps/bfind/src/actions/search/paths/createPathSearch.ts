@@ -149,8 +149,8 @@ function globMatchersOf(
 }
 
 // A plain glob is found anywhere below the directory searched. One with
-// wildcards must match that part to its end, at any depth. An absolute one is of
-// all of the path: a plain one is its start
+// wildcards must match that part to its end, at any depth. An absolute one is
+// of all of the path: a plain one is its start
 function matcherOfGlob(
   { pattern, isPlain }: PathGlob,
   { caseInsensitive }: { caseInsensitive: boolean }

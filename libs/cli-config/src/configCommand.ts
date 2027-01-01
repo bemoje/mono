@@ -6,12 +6,12 @@ import { resetConfig } from './internal/resetConfig'
 import { restoreConfig } from './internal/restoreConfig'
 import type * as example from '../examples/configCommand.example'
 
-type Plain = Command<[], { help?: boolean }, {}, void>
+type Plain = Command<[], { help?: boolean }, {}>
 type Confirmed = { yes?: boolean | undefined; help?: boolean | undefined }
 
 type Subcommands = { edit: Plain } & { path: Plain } & { history: Plain } & {
-  restore: Command<[string], Confirmed, {}, void>
-} & { reset: Command<[], Confirmed, {}, void> }
+  restore: Command<[string], Confirmed, {}>
+} & { reset: Command<[], Confirmed, {}> }
 
 /**
  * Makes the config command of a CLI, for a config file that keeps a history: its subcommands open the file in a text

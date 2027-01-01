@@ -195,9 +195,7 @@ describe(`${Command.name} run`, () => {
         .setAction(() => {
           return 42
         })
-      const execute = cmd.parseArgv(['-v']).execute
-      expectTypeOf(execute).returns.toEqualTypeOf<Promise<number | undefined>>()
-      expect(await execute()).toBe(42)
+      expect(await cmd.parseArgv(['-v']).execute()).toBe(42)
       expect(seen).toEqual(['m', { verbose: true }, true, 'function', 42])
     })
 

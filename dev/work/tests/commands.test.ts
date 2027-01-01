@@ -7,6 +7,7 @@ import type { Work } from '../src/works/works'
 import { closeWorkOrTask } from '../src/commands/closeCommands'
 import { afterEach } from 'vitest'
 import { approvalPromptLines } from '../src/commands/approvalPromptLines'
+import { cli } from '../src/commands/cli'
 import { describe } from 'vitest'
 import { eventOfOptions } from '../src/commands/eventCommands'
 import { expect } from 'vitest'
@@ -101,6 +102,17 @@ describe(eventOfOptions.name, () => {
     }
     const placed = { work: 'w-1-site', commit: '0101010', subtask: 2 }
     expect(eventFromOptions('commit-placed', placed, run)).toMatchObject({ commit: '01'.repeat(20) })
+  })
+})
+
+// parsed only: nothing is run, so no event is written and no site is started
+describe('the number options of the command line of work', () => {
+  it('should read a field of an event that is a number, and the port of the site, as numbers', () => {
+    const optsOf = (line: string) => {
+      return cli.parseArgv(line.split(' ')).opts
+    }
+    expect(optsOf('event commit-placed --work w-1 --commit abc --subtask 2')).toMatchObject({ subtask: 2 })
+    expect(optsOf('serve --port 6000')).toMatchObject({ port: 6000 })
   })
 })
 

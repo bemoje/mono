@@ -45,7 +45,7 @@ describe(addSearchOptions.name, () => {
     expect(searchCommand().parseArgv(['foo', '-n', 'bar']).opts).toMatchObject({ filepath: ['foo', 'bar'] })
   })
 
-  it('should read the options, turn each flag off by its --no-, and negate no value', () => {
+  it('should read the options, turn off flags, --cwd and --open by their --no-, and no other value', () => {
     const read = (...words: string[]) => {
       return searchCommand().parseArgv(words).opts
     }
@@ -54,7 +54,9 @@ describe(addSearchOptions.name, () => {
       absolute: false,
       lineNumbers: false,
     })
-    for (const long of ['filepath', 'basename', 'ext', 'cwd', 'text', 'open', 'clip']) {
+    expect(read('-c', 'x', '--no-cwd', '--open', '--no-open')).not.toHaveProperty('cwd')
+    expect(read('--open', '--no-open')).not.toHaveProperty('open')
+    for (const long of ['filepath', 'basename', 'ext', 'text', 'clip']) {
       expect(searchCommand().parseArgv([`--no-${long}`]).errors, long).toEqual([
         `Option --${long} takes a value and cannot be negated: --no-${long}`,
       ])

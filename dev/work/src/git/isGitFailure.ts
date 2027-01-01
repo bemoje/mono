@@ -1,5 +1,5 @@
-// The errors of a run that failed, or that found no git, by name: the site takes
-// in what asks git, and execa runs in node alone
+// The errors of a run that failed, or that found no git, by name: the site
+// takes in what asks git, and execa runs in node alone
 const NAMES_OF_A_FAILED_RUN: ReadonlySet<string> = new Set([
   'ExecaError',
   'ExecaSyncError',

@@ -2,7 +2,9 @@ import type { CommandLine } from './CommandLine'
 import type { GivenOption } from '../../types/GivenOption'
 import type { ICommand } from '../../types/ICommand'
 import type { Option } from '../../types/Option'
+import type { Options } from '../../types/Options'
 import type { ReadWord } from './ReadWord'
+import { afterDefault } from './afterDefault'
 import { getCommandOptions } from '../../getCommandOptions'
 import { optionValuesFromEnv } from './optionValuesFromEnv'
 import { optionValuesOf } from '../../optionValuesOf'
@@ -33,9 +35,10 @@ export function readCommandLine(
   const positionals = read.flatMap((item) => {
     return 'word' in item ? [item.word] : []
   })
-  const problems = problemsOf(read, isKeptByName)
   // an option that is not given has its default, and the environment wins over
   // that
+  const env = optionValuesFromEnv(options, names)
+  const problems = [...problemsOf(read, isKeptByName), ...env.problems]
   const values = {
     ...noValueOfInheritedNames(options),
     ...givenValues,
@@ -45,7 +48,8 @@ export function readCommandLine(
       })
     ),
     ...defaultValues(options, names),
-    ...optionValuesFromEnv(options, names),
+    ...env.values,
+    ...addedToDefaults(options, { ...givenValues, ...env.values }),
   }
 
   return {
@@ -135,6 +139,18 @@ function defaultValues(options: readonly Option[], given: ReadonlySet<string>): 
       .map((option) => {
         return [option.name, option.defaultValue]
       })
+  )
+}
+
+// the lists that add to their default, of those that have a value
+function addedToDefaults(options: readonly Option[], values: Options): Options {
+  const added = options.filter((option) => {
+    return option.addsToDefault && Object.hasOwn(values, option.name)
+  })
+  return Object.fromEntries(
+    added.map((option) => {
+      return [option.name, afterDefault(option, values[option.name])]
+    })
   )
 }
 

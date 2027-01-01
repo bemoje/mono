@@ -105,11 +105,11 @@ function promptTextOf(lastLine: string, typed: readonly GivenOption[]): string {
 }
 
 // An option that ends the text without its value has its implicit value after
-// it, so that the next word typed is not taken for it
+// it, so that the next word typed is not taken for it. Not one that is off
 function withImplicitValue(given: readonly GivenOption[]): GivenOption[] {
   const last = given.at(-1)
   const implicitValue = last?.option.implicitValue
-  return !last || last.values.length || implicitValue === undefined
+  return !last || last.isNegated || last.values.length || implicitValue === undefined
     ? [...given]
-    : [...given.slice(0, -1), { ...last, values: [implicitValue] }]
+    : [...given.slice(0, -1), { ...last, values: [String(implicitValue)] }]
 }

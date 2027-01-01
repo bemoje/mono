@@ -2,8 +2,8 @@ import type { GivenOption } from './types/GivenOption'
 import { isOptionLike } from './lib/internal/isOptionLike'
 
 /**
- * Writes options as the words that give them, the inverse of reading them: the order and the names are kept, also a
- * flag that is turned off. A value that starts with a dash is written in one word with its long name, and an implicit
+ * Writes options as the words that give them, the inverse of reading them: the order and the names are kept, also of
+ * what is turned off. A value that starts with a dash is written in one word with its long name, and an implicit
  * value is not written.
  */
 export function writeOptionWords(

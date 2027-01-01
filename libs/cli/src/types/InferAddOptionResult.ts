@@ -10,5 +10,4 @@ export type InferAddOptionResult<
   O extends Options,
   NewOptions extends Options,
   Subs extends SubCommands,
-  R = unknown,
-> = Command<A, Simplify<O & NewOptions>, Subs, R>
+> = Command<A, Simplify<O & NewOptions>, Subs>

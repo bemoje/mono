@@ -543,7 +543,11 @@ export const cli = new Command('devkit')
       .addOption('-f, --force', {
         description: `Build even when the build in ${repo.root.dist} is current, or the version is on npm (CI). A private workspace is never built.`,
       })
-      .addOption('-c, --concurrency [n]', { description: 'How many builds run at once.', defaultValue: '10' })
+      .addOption('-c, --concurrency [n]', {
+        type: 'number',
+        description: 'How many builds run at once.',
+        defaultValue: 10,
+      })
       .setAction((ctx): Promise<void> => actions.build(ctx), { onlyCtx: true })
   })
 
@@ -557,7 +561,11 @@ export const cli = new Command('devkit')
         description: "Directory names, paths, package names or globs over them, also comma-separated: 'libs/*'.",
       })
       .addOption('-d, --dry-run', { description: 'Let npm do everything but publish.' })
-      .addOption('-c, --concurrency [n]', { description: 'How many run at once.', defaultValue: '10' })
+      .addOption('-c, --concurrency [n]', {
+        type: 'number',
+        description: 'How many run at once.',
+        defaultValue: 10,
+      })
       .setAction((ctx): Promise<void> => actions.publish(ctx), { onlyCtx: true })
   })
 

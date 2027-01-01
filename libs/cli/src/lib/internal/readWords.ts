@@ -1,6 +1,7 @@
 import type { GivenOption } from '../../types/GivenOption'
 import type { Option } from '../../types/Option'
 import type { ReadWord } from './ReadWord'
+import { canBeTurnedOff } from './canBeTurnedOff'
 import { isOptionValue } from './isOptionValue'
 import { kebabCase } from 'es-toolkit/string/kebabCase'
 
@@ -79,15 +80,16 @@ function isWholeOption(word: string, options: readonly Option[]): boolean {
     const { written, value } = splitLong(word)
     const option = findLong(options, written)
     if (option) {
-      return value === undefined || option.type === 'string'
+      return value === undefined || option.type !== 'boolean'
     }
     const negated = findNegated(options, written)
-    // what cannot be negated, and a name typed in another case, are meant as an option and are to be told so
-    return negated ? negated.type === 'string' || value === undefined : flagMeantBy(written, options) !== undefined
+    // what cannot be negated, and a name typed in another case, are meant as an
+    // option and are to be told so
+    return negated ? !canBeTurnedOff(negated) || value === undefined : flagMeantBy(written, options) !== undefined
   }
   const option = findShort(options, word[1])
   const isAlone = word.length === 2
-  return word.startsWith('-') && !!option && (isAlone || (word[2] === '=' && option.type === 'string'))
+  return word.startsWith('-') && !!option && (isAlone || (word[2] === '=' && option.type !== 'boolean'))
 }
 
 // `--name` or `--name=value`: the name is at least one letter, which may be =
@@ -161,7 +163,7 @@ function flagMeantBy(written: string, options: readonly Option[]): string | unde
     return `--${option.long}`
   }
   const negated = typed.startsWith('no-') ? findByKebab(typed.slice(3)) : undefined
-  return negated?.type === 'boolean' ? `--no-${negated.long}` : undefined
+  return negated && canBeTurnedOff(negated) ? `--no-${negated.long}` : undefined
 }
 
 // flags given together: the first that takes a value takes the rest of the
@@ -206,10 +208,10 @@ function readValueOption(option: Option, rawName: string, value: string | undefi
   return { read: [given(option, rawName, [], place)] }
 }
 
-// `--no-name`: turns a flag off. What takes a value cannot be negated
+// `--no-name`: turns off a flag, or an option that takes an implicit value
 function readNegation(option: Option, value: string | undefined, place: Place): OptionWord {
   const rawName = `--no-${option.long}`
-  if (option.type === 'string') {
+  if (!canBeTurnedOff(option)) {
     const message = `Option --${option.long} takes a value and cannot be negated: ${rawName}`
     return problem(option, rawName, message, place, { isNoOption: true })
   }

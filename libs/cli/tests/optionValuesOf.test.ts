@@ -6,6 +6,7 @@ import { expect } from 'vitest'
 import { it } from 'vitest'
 import { optionValuesOf } from '../src/optionValuesOf'
 import { readOptions } from '../src/readOptions'
+import { vi } from 'vitest'
 
 const OPTIONS: readonly Option[] = [
   createOption('-e, --ext [exts...]'),
@@ -13,6 +14,9 @@ const OPTIONS: readonly Option[] = [
   createOption('--name <x>'),
   createOption('--color', { defaultValue: true }),
   createOption('--constructor [words...]'),
+  createOption('--size [n]', { type: 'number', defaultValue: 1, implicitValue: 2 }),
+  createOption('--ports <n...>', { type: 'number' }),
+  createOption('--add [x...]', { addsToDefault: true, defaultValue: ['a', 'b'] }),
 ]
 
 const values = (line: string) => {
@@ -54,5 +58,52 @@ describe(optionValuesOf.name, () => {
   it('should leave out one value that has neither a value nor an implicit value', () => {
     const [, , name] = OPTIONS
     expect(optionValuesOf([{ option: name, rawName: '--name', isNegated: false, values: [] }])).toEqual({})
+  })
+
+  it('should give numbers for the words of a number option, also of a list', () => {
+    expect(values('--size 3.50 --ports 1 2 --ports=3')).toEqual({ size: 3.5, ports: [1, 2, 3] })
+    expect(values('--size')).toEqual({ size: 2 })
+  })
+
+  it('should have an option with a value that is turned off as undefined, the later one winning', () => {
+    expect(values('-c a --no-cwd')).toEqual({ cwd: undefined })
+    expect(Object.keys(values('--no-cwd'))).toEqual(['cwd'])
+    expect(values('--no-cwd -c')).toEqual({ cwd: '.' })
+  })
+
+  describe('with defaultsOf', () => {
+    const filled = (line: string) => {
+      return optionValuesOf(readOptions(line ? line.split(' ') : [], OPTIONS).given, { defaultsOf: OPTIONS })
+    }
+
+    it('should fill in what is not given, and no environment', () => {
+      vi.stubEnv('CWD', 'there')
+      expect(filled('')).toEqual({
+        ext: [],
+        cwd: 'home',
+        color: true,
+        constructor: [],
+        size: 1,
+        add: ['a', 'b'],
+      })
+      vi.unstubAllEnvs()
+    })
+
+    it('should leave an option that is turned off without its default', () => {
+      expect(filled('--no-cwd --no-size --no-color')).toMatchObject({
+        cwd: undefined,
+        size: undefined,
+        color: false,
+      })
+    })
+
+    it('should replace the default of a list, and come after it in a list that adds, each value once', () => {
+      expect(filled('-e c --add c b c')).toMatchObject({ ext: ['c'], add: ['a', 'b', 'c'] })
+    })
+
+    it('should fill in no default of an option that is not among them', () => {
+      const { given } = readOptions(['--add', 'c'], OPTIONS)
+      expect(optionValuesOf(given, { defaultsOf: [] })).toEqual({ add: ['c'] })
+    })
   })
 })

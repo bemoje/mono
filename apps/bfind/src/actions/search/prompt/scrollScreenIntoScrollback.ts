@@ -13,6 +13,7 @@ export function scrollScreenIntoScrollback(output: {
   if (!isTTY || !rows) {
     return
   }
-  // As many as there are rows: also the line of the cursor leaves the screen, which may have text on it
+  // As many as there are rows: also the line of the cursor leaves the screen,
+  // which may have text on it
   output.write(`${'\n'.repeat(rows)}${CURSOR_HOME}`)
 }

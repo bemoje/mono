@@ -7,6 +7,7 @@ import type { HelpSettings } from './types/HelpSettings'
 import type { ICommand } from './types/ICommand'
 import type { IHelp } from './types/IHelp'
 import type { Option } from './types/Option'
+import { canBeTurnedOff } from './lib/internal/canBeTurnedOff'
 import { findDefaultCommand } from './lib/internal/findDefaultCommand'
 import { getCommandOptions } from './getCommandOptions'
 import { namesFromRoot } from './lib/internal/namesFromRoot'
@@ -20,7 +21,8 @@ const ITEM_INDENT = 2
 // between a term and its description
 const SPACER_WIDTH = 2
 
-const MAX_CHOICES_SHOWN = 5
+// of the choices and of the values of a default list
+const MAX_ITEMS_SHOWN = 5
 
 // styles text in a terminal: it takes no place on the screen
 // eslint-disable-next-line no-control-regex
@@ -489,29 +491,35 @@ function usageOf({ name, required, variadic }: Argument): string {
   return required ? `<${name}${dots}>` : `[${name}${dots}]`
 }
 
-// what turns a flag off, which says nothing of one that only does something.
-// Another option can have that name, and is then what is read
-function negationOf({ type, long, builtin, action }: Option, options: readonly Option[]): string | undefined {
+// what turns the option off, which says nothing of one that only does
+// something. Another option can have that name, and is then what is read
+function negationOf(option: Option, options: readonly Option[]): string | undefined {
+  const { long, builtin, action } = option
   const isTaken = options.some((other) => {
     return other.long === `no-${long}`
   })
-  return type === 'boolean' && !builtin && !action && !isTaken ? `--no-${long}` : undefined
+  return canBeTurnedOff(option) && !builtin && !action && !isTaken ? `--no-${long}` : undefined
 }
 
 function describe(
-  item: Pick<Option, 'description' | 'choices' | 'defaultValue' | 'defaultValueDescription' | 'env'> & {
+  item: Pick<
+    Option,
+    'description' | 'choices' | 'defaultValue' | 'defaultValueDescription' | 'addsToDefault' | 'env'
+  > & {
     negation?: string
   }
 ): string {
-  const { description, choices, defaultValue, defaultValueDescription, env, negation } = item
+  const { description, choices, defaultValue, defaultValueDescription, addsToDefault, env, negation } = item
   const extras: string[] = []
   if (choices) {
-    const shown = choices.length > MAX_CHOICES_SHOWN ? [...choices.slice(0, MAX_CHOICES_SHOWN), '...'] : choices
-    extras.push(`choices: ${shown.join(', ')}`)
+    extras.push(`choices: ${cutShort(choices).join(', ')}`)
   }
   const isEmptyList = Array.isArray(defaultValue) && defaultValue.length === 0
-  if (defaultValue && !isEmptyList) {
-    extras.push(`default: ${defaultValueDescription || JSON.stringify(defaultValue).replaceAll('"', '')}`)
+  if (defaultValue !== undefined && defaultValue !== false && !isEmptyList) {
+    extras.push(`default: ${defaultValueDescription || defaultText(defaultValue)}`)
+  }
+  if (addsToDefault) {
+    extras.push('adds to the default')
   }
   if (env !== undefined) {
     extras.push(`env: ${env}`)
@@ -524,6 +532,18 @@ function describe(
   }
   const inBrackets = `(${extras.join(', ')})`
   return description ? `${description} ${inBrackets}` : inBrackets
+}
+
+function cutShort(items: readonly unknown[]): readonly unknown[] {
+  return items.length > MAX_ITEMS_SHOWN ? [...items.slice(0, MAX_ITEMS_SHOWN), '...'] : items
+}
+
+// an empty text would show as nothing
+function defaultText(value: unknown): string {
+  if (value === '') {
+    return '""'
+  }
+  return JSON.stringify(Array.isArray(value) ? cutShort(value) : value).replaceAll('"', '')
 }
 
 // the line broken at whitespace into lines of at most `width`: one that goes on

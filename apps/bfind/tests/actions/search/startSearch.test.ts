@@ -189,12 +189,14 @@ describe(startSearch.name, () => {
       await search('-c', '-i', '-a')
       await search('-i', '--no-pipe')
       await search('-i', '-c', 'x')
-      expect([typed(0), typed(1), typed(2), typed(3), typed(4)]).toEqual([
+      await search('-i', '--no-cwd')
+      expect([typed(0), typed(1), typed(2), typed(3), typed(4), typed(5)]).toEqual([
         '-i -c . ',
         `-i --open '' `,
         '-c -i -a ',
         '-i --no-pipe ',
         '-i -c x ',
+        '-i --no-cwd ',
       ])
     })
 
