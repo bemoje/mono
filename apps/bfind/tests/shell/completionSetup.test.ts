@@ -89,8 +89,9 @@ $match = (TabExpansion2 'bfind ind' 9).CompletionMatches[0]
         const { stdout } = await runProgram(shell, args, { cwd: root, env })
         expect(stdout).toBe('Function index Build it.')
         // the words, ind, in hex
-        expect(fs.readFileSync(`${root}/seen`, 'utf8').trim()).toBe(
-          'completion candidates --at-tab powershell x696E64'
+        expect(fs.readFileSync(`${root}/seen`, 'utf8').trim()).toMatch(
+          // the width is that of the terminal the test runs in
+          /^completion candidates --at-tab powershell --menu-width \d+ x696E64$/
         )
       }
     )

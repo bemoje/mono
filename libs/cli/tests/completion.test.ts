@@ -347,16 +347,17 @@ describe(completion.name, () => {
       expect(process.exitCode).toBeUndefined()
     })
 
-    // the scripts of before ask for no third field, and would read it as the description
-    it('should write what a menu shows as a third field, where a script of PowerShell asks for it', async () => {
-      vi.stubEnv('COMPLETION_MENU_WIDTH', '80')
-      expect(await written(['powershell', ...['deploy', '--mo'].map(hex)])).toBe(
+    // the scripts of before give no width, and would read a third field as the description
+    it('should write what a menu shows as a third field, where the width of the menu is given', async () => {
+      const words = ['deploy', '--mo'].map(hex)
+      expect(await written(['powershell', '--menu-width', '80', ...words])).toBe(
         `--mode\t${encodeURIComponent('How. (choices: fast, safe)')}\t${encodeURIComponent(
           '-m, --mode <mode>  How. (choices: fast, safe)'
         )}\n`
       )
-      expect(await written(['bash', '--', 'dep'])).toBe('deploy\tDeploy%20it.\n')
-      vi.unstubAllEnvs()
+      // a width of 0 is of a terminal that says none, and still asks
+      expect((await written(['powershell', '--menu-width', '0', ...words])).split('\t')).toHaveLength(3)
+      expect((await written(['powershell', ...words])).split('\t')).toHaveLength(2)
     })
   })
 })
