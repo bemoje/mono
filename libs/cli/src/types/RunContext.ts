@@ -3,6 +3,7 @@ import type { Command } from '../Command'
 import type { ConsoleLike } from './ConsoleLike'
 import type { ICommand } from './ICommand'
 import type { Options } from './Options'
+import type { Plugins } from './Plugins'
 import type { SubCommands } from './SubCommands'
 
 /**
@@ -14,6 +15,7 @@ export type RunContext<
   A extends Arguments = Arguments,
   O extends Options = Options,
   Subs extends SubCommands = SubCommands,
+  P extends Plugins = {},
 > = {
   /** the names of the ancestors of the command, the root first */
   path: string[]
@@ -27,8 +29,8 @@ export type RunContext<
   opts: O
   /** the validation errors. Only the action of an option can be given any */
   errors?: string[]
-  /** the command that matched, as it is read, with its subcommands typed and its help */
-  cmd: Omit<ICommand, 'commands'> & { commands: Subs; renderHelp: Command['renderHelp'] }
+  /** the command that matched, as it is read, with its subcommands and plugins typed, and its help */
+  cmd: Omit<ICommand, 'commands'> & { commands: Subs; plugins: P; renderHelp: Command['renderHelp'] }
   /** what the command logs with: the logger set on it or on the nearest ancestor that has one, or `console` */
   logger: ConsoleLike
 }

@@ -187,17 +187,17 @@ describe(config.name, () => {
   })
 
   describe('two trees of commands', () => {
-    it('should each have its own state of add-ons that both take', () => {
+    it('should each have its own state of plugins that both take', () => {
       const filepath = upath.join(testDir, String(++n), 'config.json')
       const history = { dirpath: upath.join(testDir, String(n), 'history') }
-      const [configAddOn, presetsAddOn] = [config({ filepath, history, defaults: true }), presets()]
+      const [configPlugin, presetsPlugin] = [config({ filepath, history, defaults: true }), presets()]
       const readTree = (kept: object) => {
         fs.outputJsonSync(filepath, kept)
         const cli = new Command('app')
           .addCommand('run', (cmd) => {
-            return cmd.addOption('--depth <n>', { type: 'number', defaultValue: 1 }).use(presetsAddOn)
+            return cmd.addOption('--depth <n>', { type: 'number', defaultValue: 1 }).use(presetsPlugin)
           })
-          .use(configAddOn)
+          .use(configPlugin)
         cli.renderHelp()
         return cli
       }

@@ -1,0 +1,11 @@
+---
+'@bemoje/cli': major
+---
+
+`Command.use` takes a plugin, a function of the command that returns it with what it added. What adds a middleware is `addMiddleware` now: write `cmd.addMiddleware(fn)` where `cmd.use(fn)` was.
+
+What a plugin gives, it puts on the command with `addPlugin(name, object)`: that is `cmd.plugins.<name>` on that command and below it, also as `ctx.cmd.plugins`. `Command`, and the types of its context, actions, middleware, parse result and option settings, have a type parameter for the plugins, so a plugin that needs another does not compile without it. A generic function of any command names that parameter too.
+
+A plugin registers for the moments, which hold for its command and the commands below it: `beforeRead`, called once before the first word is read or help is rendered, and `expand`, which makes more of the options given.
+
+`runCli` also logs what the parsing of the command line throws, and sets the exit code, in place of rejecting.

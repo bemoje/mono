@@ -2,13 +2,17 @@ import type { ExtendAddOptionOptionsBase } from '../lib/internal/ExtendAddOption
 import type { Option } from './Option'
 import type { OptionValueOf } from './OptionValueOf'
 import type { OptionValueType } from './OptionValueType'
+import type { Plugins } from './Plugins'
 
 /**
  * Option with an optional value. Usage: `-o, --output [path]`. With a default value of `'dist'` and an implicit value
  * of `'.'`, it is `'dist'` when not given, `'.'` for `--output` alone, `'lib'` for `--output lib`, and nothing for
  * `--no-output`.
  */
-export type OptionalOptionOptions<T extends OptionValueType = 'string'> = ExtendAddOptionOptionsBase<
+export type OptionalOptionOptions<
+  T extends OptionValueType = 'string',
+  P extends Plugins = {},
+> = ExtendAddOptionOptionsBase<
   Pick<Option, 'normalizeValue'> & {
     /** `'number'`: the values are numbers */
     type?: T
@@ -26,5 +30,6 @@ export type OptionalOptionOptions<T extends OptionValueType = 'string'> = Extend
      */
     implicitValue?: OptionValueOf<T>
     choices?: OptionValueOf<T>[]
-  }
+  },
+  P
 >

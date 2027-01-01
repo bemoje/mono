@@ -1,5 +1,6 @@
 import type { Arguments } from './Arguments'
 import type { Options } from './Options'
+import type { Plugins } from './Plugins'
 import type { RunContext } from './RunContext'
 import type { SubCommands } from './SubCommands'
 
@@ -11,4 +12,5 @@ export type OptionActionHandler<
   A extends Arguments = Arguments,
   O extends Options = Options,
   Subs extends SubCommands = SubCommands,
-> = (ctx: RunContext<A, O, Subs>) => unknown
+  P extends Plugins = {},
+> = (ctx: RunContext<A, O, Subs, P>) => unknown

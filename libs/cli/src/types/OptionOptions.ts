@@ -3,14 +3,15 @@ import type { BooleanOptionOptions } from './BooleanOptionOptions'
 import type { OptionValueType } from './OptionValueType'
 import type { OptionalOptionOptions } from './OptionalOptionOptions'
 import type { OptionalVariadicOptionOptions } from './OptionalVariadicOptionOptions'
+import type { Plugins } from './Plugins'
 import type { RequiredOptionOptions } from './RequiredOptionOptions'
 import type { RequiredVariadicOptionOptions } from './RequiredVariadicOptionOptions'
 
 /** The options of an option of any kind: the fields of all kinds in one */
-export type OptionOptions = AllUnionFields<
-  | BooleanOptionOptions
-  | RequiredOptionOptions<OptionValueType>
-  | OptionalOptionOptions<OptionValueType>
-  | RequiredVariadicOptionOptions<OptionValueType>
-  | OptionalVariadicOptionOptions<OptionValueType>
+export type OptionOptions<P extends Plugins = {}> = AllUnionFields<
+  | BooleanOptionOptions<P>
+  | RequiredOptionOptions<OptionValueType, P>
+  | OptionalOptionOptions<OptionValueType, P>
+  | RequiredVariadicOptionOptions<OptionValueType, P>
+  | OptionalVariadicOptionOptions<OptionValueType, P>
 >

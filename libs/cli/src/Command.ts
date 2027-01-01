@@ -30,6 +30,7 @@ import type { OptionalVariadicArgumentOptions } from './types/OptionalVariadicAr
 import type { OptionalVariadicOptionOptions } from './types/OptionalVariadicOptionOptions'
 import type { Options } from './types/Options'
 import type { ParseArgvResult } from './types/ParseArgvResult'
+import type { Plugins } from './types/Plugins'
 import type { RequiredArgumentOptions } from './types/RequiredArgumentOptions'
 import type { RequiredOptionOptions } from './types/RequiredOptionOptions'
 import type { RequiredVariadicArgumentOptions } from './types/RequiredVariadicArgumentOptions'
@@ -67,7 +68,7 @@ import { withAddedOption } from './lib/internal/withAddedOption'
 import { withoutShort } from './lib/internal/withoutShort'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-type AnyCommand = Command<any, any, any>
+type AnyCommand = Command<any, any, any, any>
 
 /**
  * a type-safe CLI composer that can parse argv and generate help without execution coupling.
@@ -76,6 +77,7 @@ export class Command<
   A extends Arguments = [],
   O extends Options = { help?: boolean },
   Subs extends SubCommands = SubCommands,
+  P extends Plugins = {},
 > implements ICommand {
   parent?: Command<Arguments, Options & O>
   name: string
@@ -96,17 +98,22 @@ export class Command<
   options: Option[]
   commands: Subs
   /** main action handler executed when command is invoked */
-  action?: ActionHandler<A, O, Subs>
+  action?: ActionHandler<A, O, Subs, P>
   #logger?: ConsoleLike
   #preparations: (() => void)[] = []
   #isPrepared?: boolean
   #expansions: ((given: readonly GivenOption[]) => GivenOption[])[] = []
   /** the middleware added to this command; a subcommand runs those of its ancestors around its own */
-  protected middleware: Middleware<O>[]
+  protected middleware: Middleware<O, P>[]
   /** the callbacks that extend the help of this command, in the order added */
   protected helpExtensions: ((help: Help) => void)[]
+  /**
+   * what the plugins of this command gave it, by their names, and through the prototype those of the commands above
+   * it, also those added later
+   */
+  readonly plugins!: P
 
-  constructor(name: string, parent?: ICommand) {
+  constructor(name: string, parent?: ICommand & { readonly plugins?: object }) {
     this.name = name
     this.aliases = []
     this.description = ''
@@ -123,6 +130,11 @@ export class Command<
       enumerable: false,
       writable: true,
       configurable: false,
+    })
+    // not enumerable either: a plugin may hold its command
+    Object.defineProperty(this, 'plugins', {
+      value: Object.create(parent?.plugins ?? null),
+      enumerable: false,
     })
 
     if (!parent) {
@@ -210,7 +222,7 @@ export class Command<
   setVersion(
     version: string,
     { short = 'V' }: { short?: 'v' | 'V' } = {}
-  ): InferAddOptionResult<A, O, { version?: boolean }, Subs> {
+  ): InferAddOptionResult<A, O, { version?: boolean }, Subs, P> {
     this.version = version
     this.options = this.options.filter((option) => {
       return !(option.builtin && option.name === 'version')
@@ -288,11 +300,29 @@ export class Command<
   }
 
   /**
-   * extend the command by an add-on: a function of it, which adds to it as anyone does and returns it, so that the
-   * types of what it added follow. Returns what the add-on returns.
+   * extend the command by a plugin: a function of it, which adds to it as anyone does and returns it, so that the
+   * types of what it added follow. Returns what the plugin returns.
    */
-  use<Result extends ICommand>(addOn: (cmd: this) => Result): Result {
-    return addOn(this)
+  use<Result extends ICommand>(plugin: (cmd: this) => Result): Result {
+    return plugin(this)
+  }
+
+  /**
+   * put what a plugin gives on the command, as `plugins.<name>` of it and of every command below it, and return the
+   * command typed with it. A name that the command or one above it has is an error.
+   */
+  addPlugin<Name extends string, Plugin extends object>(
+    name: Name,
+    plugin: Plugin
+  ): Command<A, O, Subs, P & { [K in Name]: Plugin }> {
+    if (name in this.plugins) {
+      throw new Error(
+        `Cannot add the plugin "${name}" to "${this.name}": it or a command above it has one of that name.`
+      )
+    }
+    // defined, not assigned, as a subcommand is
+    Object.defineProperty(this.plugins, name, { value: plugin, enumerable: true })
+    return this as never
   }
 
   /**
@@ -349,26 +379,26 @@ export class Command<
    * `'s'`. `Name` is its name. Returns this command, with the subcommand typed among its subcommands.
    */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  addCommand<Name extends string, Sub extends Command<any, any, any> = Command<[], O, {}>>(
+  addCommand<Name extends string, Sub extends Command<any, any, any, any> = Command<[], O, {}, P>>(
     spec: AllowedSubcommandName<A, `${string} | ${Name}`>,
-    cb?: (cmd: Command<[], O, {}>, parent: this) => Sub
-  ): Command<A, O, (SubCommands extends Subs ? {} : Subs) & { [K in SubcommandNameOf<Name>]: Sub }>
+    cb?: (cmd: Command<[], O, {}, P>, parent: this) => Sub
+  ): Command<A, O, (SubCommands extends Subs ? {} : Subs) & { [K in SubcommandNameOf<Name>]: Sub }, P>
 
   /**
    * add a subcommand, configured by the callback, and return this command, with the subcommand typed among its
    * subcommands. It inherits the options of this command, also those added after it.
    */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  addCommand<Name extends string, Sub extends Command<any, any, any> = Command<[], O, {}>>(
+  addCommand<Name extends string, Sub extends Command<any, any, any, any> = Command<[], O, {}, P>>(
     name: AllowedSubcommandName<A, Name>,
-    cb?: (cmd: Command<[], O, {}>, parent: this) => Sub
-  ): Command<A, O, (SubCommands extends Subs ? {} : Subs) & { [K in Name]: Sub }>
+    cb?: (cmd: Command<[], O, {}, P>, parent: this) => Sub
+  ): Command<A, O, (SubCommands extends Subs ? {} : Subs) & { [K in Name]: Sub }, P>
 
   /** add a command that was made elsewhere as a subcommand, by its aliases and its name, and return this command */
   addCommand<Name extends string, Made extends AnyCommand>(
     spec: AllowedSubcommandName<A, `${string} | ${Name}`>,
     command: Made
-  ): Command<A, O, (SubCommands extends Subs ? {} : Subs) & { [K in SubcommandNameOf<Name>]: Made }>
+  ): Command<A, O, (SubCommands extends Subs ? {} : Subs) & { [K in SubcommandNameOf<Name>]: Made }, P>
 
   /**
    * add a command that was made on its own, with no parent, as a subcommand, and return this command. It is then as
@@ -377,14 +407,14 @@ export class Command<
   addCommand<Name extends string, Made extends AnyCommand>(
     name: AllowedSubcommandName<A, Name>,
     command: Made
-  ): Command<A, O, (SubCommands extends Subs ? {} : Subs) & { [K in Name]: Made }>
+  ): Command<A, O, (SubCommands extends Subs ? {} : Subs) & { [K in Name]: Made }, P>
 
   // implementation
   addCommand(spec: string, cbOrMade?: ((cmd: never, parent: this) => AnyCommand) | AnyCommand): unknown {
     const [cb, made] = typeof cbOrMade === 'function' ? [cbOrMade, undefined] : [undefined, cbOrMade]
     const { name, aliases } = readSubcommandSpec(spec)
     assertCanAddSubcommand(this, name)
-    const sub: Command<[], O, {}> = made ?? new Command<[], O, {}>(name, this)
+    const sub: Command<[], O, {}, P> = made ?? new Command<[], O, {}, P>(name, this)
     if (made) {
       this.adoptAsSubcommand(name, made)
     }
@@ -457,37 +487,38 @@ export class Command<
     })
     made.name = name
     made.parent = this as never
+    Object.setPrototypeOf(made.plugins, this.plugins)
   }
 
   /** add required variadic argument, eg.: `<name...>` */
   addArgument<const Opts extends RequiredVariadicArgumentOptions>(
     usage: AllowedArgumentUsage<this, `<${string}...>`>,
     options?: Opts
-  ): Command<[...A, InferAddedArgumentType<Opts>[]], O, Subs>
+  ): Command<[...A, InferAddedArgumentType<Opts>[]], O, Subs, P>
 
   /** add required argument, eg.: `<name>` */
   addArgument<const Opts extends RequiredArgumentOptions>(
     usage: AllowedArgumentUsage<this, `<${string}>`>,
     options?: Opts
-  ): Command<[...A, InferAddedArgumentType<Opts>], O, Subs>
+  ): Command<[...A, InferAddedArgumentType<Opts>], O, Subs, P>
 
   /** add optional variadic argument with defaults, eg.: `[name...]` */
   addArgument<const Opts extends OptionalVariadicArgumentOptions>(
     usage: AllowedArgumentUsage<this, `[${string}...]`>,
     options?: Opts
-  ): Command<[...A, InferAddedArgumentType<Opts>[]], O, Subs>
+  ): Command<[...A, InferAddedArgumentType<Opts>[]], O, Subs, P>
 
   /** add optional argument with default, eg.: `[name]` */
   addArgument<const Opts extends OptionalArgumentOptionsWithDefaultValue>(
     usage: AllowedArgumentUsage<this, `[${string}]`>,
     options: Opts
-  ): Command<[...A, InferAddedArgumentType<Opts>], O, Subs>
+  ): Command<[...A, InferAddedArgumentType<Opts>], O, Subs, P>
 
   /** add optional argument, eg.: `[name]` */
   addArgument<const Opts extends OptionalArgumentOptions>(
     usage: AllowedArgumentUsage<this, `[${string}]`>,
     options?: Opts
-  ): Command<[...A, InferAddedArgumentType<Opts> | undefined], O, Subs>
+  ): Command<[...A, InferAddedArgumentType<Opts> | undefined], O, Subs, P>
 
   // implementation
   addArgument(usage: ArgumentUsage, options: ArgumentOptions = {}): unknown {
@@ -511,53 +542,53 @@ export class Command<
   /** add optional variadic option with defaults (before the optional value, whose `[path]` also matches `[patterns...]`), eg.: `-e, --exclude [patterns...]` */
   addOption<Long extends string, const T extends OptionValueType = 'string'>(
     flags: `${'' | `-${string}, `}--${Long} [${string}...]`,
-    options?: OptionalVariadicOptionOptions<T>
-  ): Command<A, Simplify<{ [K in CamelCase<Long>]: OptionValueOf<T>[] } & Omit<O, CamelCase<Long>>>, Subs>
+    options?: OptionalVariadicOptionOptions<T, P>
+  ): Command<A, Simplify<{ [K in CamelCase<Long>]: OptionValueOf<T>[] } & Omit<O, CamelCase<Long>>>, Subs, P>
   /** add option with an optional value and a default that cannot be turned off, eg.: `-o, --output [path]` */
   addOption<Long extends string, const T extends OptionValueType = 'string'>(
     flags: `${'' | `-${string}, `}--${Long} [${string}]`,
-    options: OptionalOptionOptions<T> & { defaultValue: OptionValueOf<T>; implicitValue?: undefined }
-  ): Command<A, Simplify<{ [K in CamelCase<Long>]: OptionValueOf<T> } & Omit<O, CamelCase<Long>>>, Subs>
+    options: OptionalOptionOptions<T, P> & { defaultValue: OptionValueOf<T>; implicitValue?: undefined }
+  ): Command<A, Simplify<{ [K in CamelCase<Long>]: OptionValueOf<T> } & Omit<O, CamelCase<Long>>>, Subs, P>
   /** add option with an optional value, eg.: `-o, --output [path]`. With an implicit value it can be turned off */
   addOption<Long extends string, const T extends OptionValueType = 'string'>(
     flags: `${'' | `-${string}, `}--${Long} [${string}]`,
-    options?: OptionalOptionOptions<T>
-  ): Command<A, Simplify<{ [K in CamelCase<Long>]?: OptionValueOf<T> } & Omit<O, CamelCase<Long>>>, Subs>
+    options?: OptionalOptionOptions<T, P>
+  ): Command<A, Simplify<{ [K in CamelCase<Long>]?: OptionValueOf<T> } & Omit<O, CamelCase<Long>>>, Subs, P>
   /** add variadic option that may be left out and needs a value when given, eg.: `-i, --include <patterns...>` */
   addOption<Long extends string, const T extends OptionValueType = 'string'>(
     flags: `${'' | `-${string}, `}--${Long} <${string}...>`,
-    options: RequiredVariadicOptionOptions<T> & { required: false }
-  ): Command<A, Simplify<{ [K in CamelCase<Long>]?: OptionValueOf<T>[] } & Omit<O, CamelCase<Long>>>, Subs>
+    options: RequiredVariadicOptionOptions<T, P> & { required: false }
+  ): Command<A, Simplify<{ [K in CamelCase<Long>]?: OptionValueOf<T>[] } & Omit<O, CamelCase<Long>>>, Subs, P>
   /** add required variadic option, eg.: `-i, --include <patterns...>` */
   addOption<Long extends string, const T extends OptionValueType = 'string'>(
     flags: `${'' | `-${string}, `}--${Long} <${string}...>`,
-    options?: RequiredVariadicOptionOptions<T> & { required?: undefined }
-  ): Command<A, Simplify<{ [K in CamelCase<Long>]: OptionValueOf<T>[] } & Omit<O, CamelCase<Long>>>, Subs>
+    options?: RequiredVariadicOptionOptions<T, P> & { required?: undefined }
+  ): Command<A, Simplify<{ [K in CamelCase<Long>]: OptionValueOf<T>[] } & Omit<O, CamelCase<Long>>>, Subs, P>
   /** add option that may be left out and needs its value when given, eg.: `-f, --file <path>` */
   addOption<Long extends string, const T extends OptionValueType = 'string'>(
     flags: `${'' | `-${string}, `}--${Long} <${string}>`,
-    options: RequiredOptionOptions<T> & { required: false }
-  ): Command<A, Simplify<{ [K in CamelCase<Long>]?: OptionValueOf<T> } & Omit<O, CamelCase<Long>>>, Subs>
+    options: RequiredOptionOptions<T, P> & { required: false }
+  ): Command<A, Simplify<{ [K in CamelCase<Long>]?: OptionValueOf<T> } & Omit<O, CamelCase<Long>>>, Subs, P>
   /** add required option with a value, eg.: `-f, --file <path>` */
   addOption<Long extends string, const T extends OptionValueType = 'string'>(
     flags: `${'' | `-${string}, `}--${Long} <${string}>`,
-    options?: RequiredOptionOptions<T> & { required?: undefined }
-  ): Command<A, Simplify<{ [K in CamelCase<Long>]: OptionValueOf<T> } & Omit<O, CamelCase<Long>>>, Subs>
+    options?: RequiredOptionOptions<T, P> & { required?: undefined }
+  ): Command<A, Simplify<{ [K in CamelCase<Long>]: OptionValueOf<T> } & Omit<O, CamelCase<Long>>>, Subs, P>
   /** add boolean flag option with default, eg.: `-v, --verbose` */
   addOption<Long extends string>(
     flags: `${'' | `-${string}, `}--${Long}`,
-    options: SetFieldType<SetRequired<BooleanOptionOptions, 'defaultValue'>, 'defaultValue', boolean>
-  ): Command<A, Simplify<{ [K in CamelCase<Long>]: boolean } & Omit<O, CamelCase<Long>>>, Subs>
+    options: SetFieldType<SetRequired<BooleanOptionOptions<P>, 'defaultValue'>, 'defaultValue', boolean>
+  ): Command<A, Simplify<{ [K in CamelCase<Long>]: boolean } & Omit<O, CamelCase<Long>>>, Subs, P>
   /** add boolean flag option, eg.: `-v, --verbose` */
   addOption<Long extends string>(
     flags: `${'' | `-${string}, `}--${Long}`,
-    options?: SetFieldType<BooleanOptionOptions, 'defaultValue', undefined | never>
-  ): Command<A, Simplify<{ [K in CamelCase<Long>]?: boolean } & Omit<O, CamelCase<Long>>>, Subs>
+    options?: SetFieldType<BooleanOptionOptions<P>, 'defaultValue', undefined | never>
+  ): Command<A, Simplify<{ [K in CamelCase<Long>]?: boolean } & Omit<O, CamelCase<Long>>>, Subs, P>
 
   /**
    * adds command-line option with type inference. Parses format: `[-s, ]--long [<value>|[value]|<value...>|[value...]]`
    */
-  addOption<Long extends string>(flags: OptionUsage<Long>, opts: Partial<OptionOptions> = {}): unknown {
+  addOption<Long extends string>(flags: OptionUsage<Long>, opts: Partial<OptionOptions<P>> = {}): unknown {
     const option = createOption(flags, opts)
     const optionsAbove = this.parent ? getCommandOptions(this.parent) : []
     const others = [...optionsAbove, ...this.options, ...optionsBelow(this)]
@@ -607,7 +638,7 @@ export class Command<
    * the root run outermost, each command's in the order added. Calling next, the second argument, runs what is inside
    * and resolves to what the action returned; not calling it ends the run.
    */
-  addMiddleware(fn: Middleware<O>): this {
+  addMiddleware(fn: Middleware<O, P>): this {
     this.middleware.push(fn)
     return this
   }
@@ -617,8 +648,8 @@ export class Command<
    * gives the rest to it, and without one the default subcommand, if there is one, gets them all. Nothing runs until
    * the result is executed.
    */
-  parseArgv(words: string[] = process.argv.slice(2)): ParseArgvResult<Arguments, Options & O, SubCommands> {
-    type Result = ParseArgvResult<Arguments, Options & O, SubCommands>
+  parseArgv(words: string[] = process.argv.slice(2)): ParseArgvResult<Arguments, Options & O, SubCommands, P> {
+    type Result = ParseArgvResult<Arguments, Options & O, SubCommands, P>
     this.prepareTree()
     const defaultSub = findDefaultCommand(this)
     // the words are read as the command that would take them reads them
@@ -654,12 +685,12 @@ export class Command<
         return value !== undefined || name in Object.prototype
       }) as Options & O,
       errors: findCommandLineErrors(this, line),
-      cmd: this as Command<Arguments, Options & O>,
+      cmd: this as Command<Arguments, Options & O, SubCommands, P>,
     }
     const optionAction = findOptionAction(line)
     const logger = this.logger
     const execute = () => {
-      return this.runParsed({ ...data, logger } as unknown as RunContext<A, O, Subs>, optionAction?.action)
+      return this.runParsed({ ...data, logger } as unknown as RunContext<A, O, Subs, P>, optionAction?.action)
     }
 
     return { ...data, optionAction, execute } as unknown as Result
@@ -688,7 +719,7 @@ export class Command<
    * the action of the command inside its middleware. A middleware that ends the run before the action gives
    * undefined, and a command line that is not valid rejects.
    */
-  protected async runParsed(ctx: RunContext<A, O, Subs>, optionAction?: OptionActionHandler): Promise<unknown> {
+  protected async runParsed(ctx: RunContext<A, O, Subs, P>, optionAction?: OptionActionHandler): Promise<unknown> {
     // an option with an action (--help) runs in place of the command, also for
     // an invalid command line
     if (optionAction) {
@@ -711,29 +742,30 @@ export class Command<
    * The handler receives parsed arguments and options with correct typings. It may return a value (or a promise of one):
    * running the parse result gives it back. It may ask for the context of the run alone in their place.
    */
-  setAction(fn: ActionHandler<A, O, Subs>, options?: { onlyCtx?: false }): this
+  setAction(fn: ActionHandler<A, O, Subs, P>, options?: { onlyCtx?: false }): this
   setAction(
-    fn: (ctx: RunContext<A, O, Subs>) => unknown,
+    fn: (ctx: RunContext<A, O, Subs, P>) => unknown,
     options: {
       /** the handler receives the context of the run alone */
       onlyCtx: true
     }
   ): this
   setAction(
-    fn: ActionHandler<A, O, Subs> | ((ctx: RunContext<A, O, Subs>) => unknown),
+    fn: ActionHandler<A, O, Subs, P> | ((ctx: RunContext<A, O, Subs, P>) => unknown),
     options: { onlyCtx?: boolean } = {}
   ): this {
     if (Object.keys(this.commands).length) {
       throw new Error(`Cannot set an action on "${this.name}" because it has subcommands defined.`)
     }
-    const action = options.onlyCtx ? withContextLast(fn as (ctx: RunContext<A, O, Subs>) => unknown) : fn
+    const action = options.onlyCtx ? withContextLast(fn as (ctx: RunContext<A, O, Subs, P>) => unknown) : fn
     this.action = setName(this.name, action as never)
     return this
   }
 
   /** the middleware that runs for this command: that of its ancestors, the root's first, then its own */
-  protected middlewareFor(): Middleware<O>[] {
-    return (this.parent ? this.parent.middlewareFor() : []).concat(this.middleware)
+  protected middlewareFor(): Middleware<O, P>[] {
+    const inherited: Middleware<O, P>[] = this.parent ? this.parent.middlewareFor() : []
+    return inherited.concat(this.middleware)
   }
 }
 

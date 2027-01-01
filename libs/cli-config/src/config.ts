@@ -21,7 +21,7 @@ import { worksWithoutConfig } from './worksWithoutConfig'
 import type * as example from '../examples/config.example'
 
 /**
- * The add-on of the root of a CLI with a config file: the command that tends to the file, the defaults of the options
+ * The plugin of the root of a CLI with a config file: the command that tends to the file, the defaults of the options
  * when the app takes them, and the command of the presets when a command below takes those. The file is loaded before
  * the first word is read.
  *
@@ -78,7 +78,7 @@ export function config(
   }
 }
 
-// what is kept by the command that takes the add-on, made anew each time
+// what is kept by the command that takes the plugin, made anew each time
 function keep(settings: ConfigSettings): KeptConfig {
   const { dirpath, max } = settings.history
   const history = new DirectoryHistory(dirpath, { max, extension: upath.extname(settings.filepath) })

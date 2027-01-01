@@ -62,6 +62,7 @@ Types:
 - [**OptionalVariadicOptionOptions**](./src/types/OptionalVariadicOptionOptions.ts): Optional option accepting variadic values with defaults. Usage: `-e, --exclude [patterns...]`
 - [**Options**](./src/types/Options.ts): Parsed command-line options
 - [**ParseArgvResult**](./src/types/ParseArgvResult.ts): What parsing a command line gives: the command that matched, its parsed arguments and options, and a function that runs its action.
+- [**Plugins**](./src/types/Plugins.ts): The plugins of a command by their names: what each put on it
 - [**RequiredArgumentOptions**](./src/types/RequiredArgumentOptions.ts): Required positional argument descriptor. Usage: `<name>`
 - [**RequiredArgumentUsage**](./src/types/RequiredArgumentUsage.ts): The usage of an argument that has to be given, in angle brackets
 - [**RequiredOptionOptions**](./src/types/RequiredOptionOptions.ts): Required option with a value. Usage: `-f, --file <path>`
@@ -69,7 +70,7 @@ Types:
 - [**RequiredVariadicArgumentUsage**](./src/types/RequiredVariadicArgumentUsage.ts): The usage of an argument that takes one word or more, in angle brackets with dots
 - [**RequiredVariadicOptionOptions**](./src/types/RequiredVariadicOptionOptions.ts): Required option accepting variadic values. Usage: `-i, --include <patterns...>`
 - [**RunContext**](./src/types/RunContext.ts): What an action, the action of an option and a middleware are given of the run they are part of: the command that matched, what was parsed for it, and a logger. The context of any command is one of this type, so a function that takes one takes the context of every command.
-- [**RunContextOf**](./src/types/RunContextOf.ts): The context of a run of a command: its arguments, its options with those it inherits, and its subcommands.
+- [**RunContextOf**](./src/types/RunContextOf.ts): The context of a run of a command: its arguments, its options with those it inherits, its subcommands and plugins.
 - [**SubCommands**](./src/types/SubCommands.ts): The subcommands of a command, by their names: any command is one, whatever its typed arguments and options
 - [**SubcommandNameOf**](./src/types/SubcommandNameOf.ts): The name of a subcommand as it is added: alone, or after its aliases, each before a `|`. `'s | search'` is `'search'`.
 
@@ -90,7 +91,7 @@ npm install @bemoje/cli
 - **Built-in `--help` and `--version` flags** - `--help` is added to every root command, `--version` with `setVersion()`. An option of your own with the same long name replaces one, and one of your own may take its short flag.
 - **Options with an action** - An option can carry an action that runs in place of the action of the command when it is given, as `--help` does.
 - **Middleware** - Wrap the work of a command and of every command below it: timing, setup and teardown, a guard.
-- **Add-ons** - A feature that adds options and commands to a command is one `use` of it, with its types.
+- **Plugins** - A feature that adds options and commands to a command is one `use` of it, with its types, and what it gives is on the command.
 - **Parse-only design** - `parseArgv()` returns a result object with `args`, `opts`, `errors`, `optionAction`, and an `execute()` method. You control when and whether execution happens.
 - **Validation** - Missing required arguments and options, options given without their value, unknown options and subcommands, arguments no definition takes, and invalid choices are reported as errors on the result.
 - **Variadic arguments and options** - Both arguments and options support variadic (`...`) syntax to collect multiple values into arrays.
@@ -322,7 +323,7 @@ The long flag is read only as it is declared: `--outputDir` is an unknown option
 
 Options defined on the parent are inherited by subcommands, also those added to the parent after the subcommand, and may be given before the subcommand's name (`git -v clone url`). `cmd.options` holds the options added to that command; `getCommandOptions(cmd)` gives these and the inherited ones. An unknown subcommand name is reported as ``Unknown command `name` `` in `errors`.
 
-An action that needs only the context of the run takes it alone with `onlyCtx`: `.setAction((ctx) => run(ctx.opts), { onlyCtx: true })`. A function outside the command takes `RunContextOf<typeof cmd>`, typed as the action's, or `RunContext`, which the context of any command is. `ctx.cmd` is the command as it is read (`ICommand`), with its subcommands typed and `renderHelp()`.
+An action that needs only the context of the run takes it alone with `onlyCtx`: `.setAction((ctx) => run(ctx.opts), { onlyCtx: true })`. A function outside the command takes `RunContextOf<typeof cmd>`, typed as the action's, or `RunContext`, which the context of any command is. `ctx.cmd` is the command as it is read (`ICommand`), with its subcommands and [plugins](#plugins) typed and `renderHelp()`.
 
 A command has an action or subcommands, not both: `setAction()` on a command with subcommands throws, and so does adding a subcommand to a command with an action. A command without an action prints its help.
 
@@ -487,12 +488,14 @@ const cli = new Command('server')
   .addOption('-h, --host <addr>', { defaultValue: 'localhost' }) // --help keeps working, without -h
 ```
 
-### Add-ons
+### Plugins
 
-An add-on is a function of a command: it adds options and commands as anyone does, and returns the command. `use` applies it and returns what it returns, so the types of what it added follow. Written generic, it adds to any command:
+A plugin is a function of a command: it adds options and commands as anyone does, and returns the command. `use` applies it and returns what it returns, so the types of what it added follow. Written generic, over the plugins `P` of the command too, it adds to any command:
 
 ```ts
-function verbose<A extends Arguments, O extends Options, S extends SubCommands>(cmd: Command<A, O, S>) {
+function verbose<A extends Arguments, O extends Options, S extends SubCommands, P extends Plugins>(
+  cmd: Command<A, O, S, P>
+) {
   return cmd.addOption('-v, --verbose', { description: 'Say more.' })
 }
 
@@ -501,7 +504,34 @@ const cli = new Command('tool').use(verbose).setAction((opts) => {
 })
 ```
 
-An add-on registers for the moments, which hold for its command and the commands below it. More than one has each in the order added:
+What a plugin gives, it puts on the command with `addPlugin(name, object)`. That is `cmd.plugins.<name>` on that command and on every command below it, as `ctx.cmd.plugins` in an action, a middleware and the action of an option. A name that the command or one above it has is an error. The object is made when the plugin is used, so that no two commands share it.
+
+A plugin that needs another asks for it in `P`, and does not compile where the other is not:
+
+```ts
+function greeter<A extends Arguments, O extends Options, S extends SubCommands, P extends Plugins>(
+  cmd: Command<A, O, S, P>
+) {
+  return cmd.addPlugin('greeter', { greet: () => `Hello from ${cmd.name}` })
+}
+
+type Greeting = { greeter: { greet: () => string } }
+
+function shouter<A extends Arguments, O extends Options, S extends SubCommands, P extends Greeting>(
+  cmd: Command<A, O, S, P>
+) {
+  return cmd.addPlugin('shouter', { shout: () => cmd.plugins.greeter.greet().toUpperCase() })
+}
+
+new Command('tool')
+  .use(greeter)
+  .use(shouter)
+  .setAction((ctx) => ctx.logger.log(ctx.cmd.plugins.shouter.shout()), { onlyCtx: true })
+```
+
+The type of a subcommand has the plugins its parent had when it was added, so use a plugin before adding the commands that reach for it. One used later, and those of the parent of a command made elsewhere, are there at run time and not typed.
+
+A plugin registers for the moments, which hold for its command and the commands below it. More than one has each in the order added:
 
 - `beforeRead(() => {})` is called once, when the commands are complete: before the first `parseArgv` or `renderHelp` of any command of the tree. Those of the root are called first, then depth first. What it throws leaves `parseArgv` and `renderHelp`.
 - `expand((given) => given)` makes more of the options given on a command line before their values are made, as by putting what a named preset holds where it is named. Those of the ancestors are called first, each handed what the one before returned. What it throws is an error of the command line.

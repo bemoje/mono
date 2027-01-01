@@ -94,6 +94,7 @@
     "./OptionalVariadicOptionOptions": "./src/types/OptionalVariadicOptionOptions.ts",
     "./Options": "./src/types/Options.ts",
     "./ParseArgvResult": "./src/types/ParseArgvResult.ts",
+    "./Plugins": "./src/types/Plugins.ts",
     "./RequiredArgumentOptions": "./src/types/RequiredArgumentOptions.ts",
     "./RequiredArgumentUsage": "./src/types/RequiredArgumentUsage.ts",
     "./RequiredOptionOptions": "./src/types/RequiredOptionOptions.ts",

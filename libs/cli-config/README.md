@@ -1,6 +1,6 @@
 # @bemoje/cli-config
 
-The config file of a CLI, as add-ons: the config command, defaults of the options of its commands, and presets.
+The config file of a CLI, as plugins: the config command, defaults of the options of its commands, and presets.
 
 [![TypeScript](https://img.shields.io/badge/TypeScript-6-blue)](https://www.typescriptlang.org/) [![Module](https://img.shields.io/badge/Module-ESM-yellow)](https://nodejs.org/api/esm.html)
 
@@ -8,14 +8,14 @@ The config file of a CLI, as add-ons: the config command, defaults of the option
 
 <!-- EXPORTS_START generated, overwritten -->
 
-- [**config**](./src/config.ts): The add-on of the root of a CLI with a config file: the command that tends to the file, the defaults of the options when the app takes them, and the command of the presets when a command below takes those. The file is loaded before the first word is read. With one that is not valid, the help, the version, the config commands and those that work without it do, on the defaults of the app, and every other command fails with what is wrong with it.
+- [**config**](./src/config.ts): The plugin of the root of a CLI with a config file: the command that tends to the file, the defaults of the options when the app takes them, and the command of the presets when a command below takes those. The file is loaded before the first word is read. With one that is not valid, the help, the version, the config commands and those that work without it do, on the defaults of the app, and every other command fails with what is wrong with it.
 - [**defaultsKeyOf**](./src/defaultsKeyOf.ts): What names a command among the defaults of a config: the names from the root, never an alias, as `'app index'`.
 - [**joinWords**](./src/joinWords.ts): The words as one line, which is cut into the same words again: a word is in quotes where it has to be. Throws for a word that neither quote can hold.
-- [**presets**](./src/presets.ts): The add-on of the command whose options the presets hold: `-p, --presets <names...>`, whose presets are read where they are named, and `-s, --save-preset <name>`, which saves the options of the command line and runs nothing. A preset may name others, and the default of `--presets` names those that a run starts from when none is named. One command of a CLI takes it, and the root takes the config.
+- [**presets**](./src/presets.ts): The plugin of the command whose options the presets hold: `-p, --presets <names...>`, whose presets are read where they are named, and `-s, --save-preset <name>`, which saves the options of the command line and runs nothing. A preset may name others, and the default of `--presets` names those that a run starts from when none is named. One command of a CLI takes it, and the root takes the config.
 - [**presetsOf**](./src/presetsOf.ts): The presets of the CLI of the command, which are there once its commands are complete.
 - [**splitWords**](./src/splitWords.ts): The words of a line, cut at whitespace: of a preset, or of what is typed. A word that starts with a quote runs to the next same quote before whitespace or the end, and has all between them as it is. A quote elsewhere and a backslash are characters as any other. Throws for a word whose quote nothing closes.
 - [**withDefaultsOf**](./src/withDefaultsOf.ts): The content of a config with the values as defaults of the options of the command, as a setting of an earlier shape is moved to the option that took its place. A value that is undefined or the default of the app is left out, and one that the content has already wins. A wrong value is moved as it is, and defaults that are no object are left: the check of the config tells of both.
-- [**worksWithoutConfig**](./src/worksWithoutConfig.ts): An add-on of a command that does not need the config: it and those below it run also with one that is not valid, on the defaults of the app.
+- [**worksWithoutConfig**](./src/worksWithoutConfig.ts): A plugin of a command that does not need the config: it and those below it run also with one that is not valid, on the defaults of the app.
 - [**writtenWordsOf**](./src/writtenWordsOf.ts): The words of a line as they are written in it: one in quotes has them.
 
 Types:

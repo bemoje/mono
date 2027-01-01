@@ -7,9 +7,9 @@ import type { OptionalVariadicArgumentUsage } from './OptionalVariadicArgumentUs
 // the usages an argument may have after those the command has: only an
 // optional one after an optional one
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-type InferArgumentUsage<T extends Command<any, any, any>> =
+type InferArgumentUsage<T extends Command<any, any, any, any>> =
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  T extends Command<infer A, any, any>
+  T extends Command<infer A, any, any, any>
     ? A extends string[]
       ? ArgumentUsage
       : A extends (string | (string | undefined))[]
@@ -22,5 +22,5 @@ type InferArgumentUsage<T extends Command<any, any, any>> =
  * command with subcommands: a word after its name could then be either.
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export type AllowedArgumentUsage<T extends Command<any, any, any>, Usage extends ArgumentUsage> =
+export type AllowedArgumentUsage<T extends Command<any, any, any, any>, Usage extends ArgumentUsage> =
   HasSubcommands<T['commands']> extends true ? never : Usage extends InferArgumentUsage<T> ? Usage : never

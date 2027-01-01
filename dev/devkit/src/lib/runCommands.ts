@@ -8,7 +8,7 @@ import stringArgv from 'string-argv'
 import { terminalStepReport } from './steps/terminalStepReport'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-type AnyCommand = Command<any, any, any>
+type AnyCommand = Command<any, any, any, any>
 
 /**
  * Runs the command lines in order, in this process, and stops at the first that fails: one that throws or sets an exit

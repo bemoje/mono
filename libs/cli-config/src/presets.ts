@@ -14,7 +14,7 @@ import { presetsOf } from './presetsOf'
 import { saveCommandLine } from './internal/saveCommandLine'
 
 /**
- * The add-on of the command whose options the presets hold: `-p, --presets <names...>`, whose presets are read where
+ * The plugin of the command whose options the presets hold: `-p, --presets <names...>`, whose presets are read where
  * they are named, and `-s, --save-preset <name>`, which saves the options of the command line and runs nothing. A preset
  * may name others, and the default of `--presets` names those that a run starts from when none is named.
  *

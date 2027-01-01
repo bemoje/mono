@@ -19,7 +19,7 @@ import type * as example from '../examples/runCli.example'
  */
 export async function runCli(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  cli: Command<any, any, any>,
+  cli: Command<any, any, any, any>,
   options: {
     argv?: string[]
     /**

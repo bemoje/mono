@@ -11,7 +11,7 @@ await vi.hoisted(async () => {
   return (await import('./helpers/useTempAppData')).useTempAppData()
 })
 
-// applies the add-ons of bfind before the first move
+// applies the plugins of bfind before the first move
 cli.renderHelp()
 
 const upgrade = (content: unknown) => {

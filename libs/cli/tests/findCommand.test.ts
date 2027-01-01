@@ -1,6 +1,8 @@
+import { Command } from '../src/Command'
 import type { ICommand } from '../src/types/ICommand'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import { expectTypeOf } from 'vitest'
 import { findCommand } from '../src/findCommand'
 import { it } from 'vitest'
 
@@ -40,6 +42,15 @@ describe(findCommand.name, () => {
     const cmd = mockCmd({ constructor: sub })
     expect(findCommand(cmd, 'constructor')).toBe(sub)
     expect(findCommand(cmd, 'toString')).toBe(sub)
+  })
+
+  it('should give it as the type that is asked for, also one with plugins', () => {
+    const cli = new Command('x').addCommand('a', (a) => {
+      return a.addPlugin('greeting', { text: 'hi' })
+    })
+    const found = findCommand<typeof cli.commands.a>(cli, 'a')
+    expectTypeOf(found).toEqualTypeOf<typeof cli.commands.a | undefined>()
+    expect(found?.plugins.greeting.text).toBe('hi')
   })
 
   it('should find among multiple subcommands', () => {

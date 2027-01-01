@@ -4,7 +4,7 @@ import type { DirectoryHistory } from '@bemoje/config/DirectoryHistory'
 import type { ICommand } from '@bemoje/cli/ICommand'
 import type { Option } from '@bemoje/cli/Option'
 
-/** What the add-on of a config keeps of one CLI. What is optional is there once the commands are complete. */
+/** What the plugin of a config keeps of one CLI. What is optional is there once the commands are complete. */
 export type KeptConfig = {
   settings: ConfigSettings
   history: DirectoryHistory

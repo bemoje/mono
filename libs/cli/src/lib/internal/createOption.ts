@@ -1,13 +1,14 @@
 import type { Option } from '../../types/Option'
 import type { OptionOptions } from '../../types/OptionOptions'
 import type { OptionUsage } from '../../types/OptionUsage'
+import type { Plugins } from '../../types/Plugins'
 import { filter } from '@bemoje/iter/filter'
 import { parseOptionFlags } from '../../parseOptionFlags'
 
 /** Create an option descriptor from its flags (`[-s, ]--long [<value>|[value]|<value...>|[value...]]`) and options */
-export function createOption<Long extends string>(
+export function createOption<Long extends string, P extends Plugins>(
   flags: OptionUsage<Long>,
-  opts: Partial<OptionOptions> = {}
+  opts: Partial<OptionOptions<P>> = {}
 ): Option {
   const { short, long, name, argName } = parseOptionFlags<Long>(flags)
   const option: Option = { flags, short, long, name, description: '', ...valueTraits(flags, argName) }

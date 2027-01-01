@@ -49,6 +49,7 @@ export type { OptionalVariadicArgumentUsage } from './types/OptionalVariadicArgu
 export type { OptionalVariadicOptionOptions } from './types/OptionalVariadicOptionOptions'
 export type { Options } from './types/Options'
 export type { ParseArgvResult } from './types/ParseArgvResult'
+export type { Plugins } from './types/Plugins'
 export type { RequiredArgumentOptions } from './types/RequiredArgumentOptions'
 export type { RequiredArgumentUsage } from './types/RequiredArgumentUsage'
 export type { RequiredOptionOptions } from './types/RequiredOptionOptions'

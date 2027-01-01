@@ -2,9 +2,13 @@ import type { ExtendAddOptionOptionsBase } from '../lib/internal/ExtendAddOption
 import type { Option } from './Option'
 import type { OptionValueOf } from './OptionValueOf'
 import type { OptionValueType } from './OptionValueType'
+import type { Plugins } from './Plugins'
 
 /** Optional option accepting variadic values with defaults. Usage: `-e, --exclude [patterns...]` */
-export type OptionalVariadicOptionOptions<T extends OptionValueType = 'string'> = ExtendAddOptionOptionsBase<
+export type OptionalVariadicOptionOptions<
+  T extends OptionValueType = 'string',
+  P extends Plugins = {},
+> = ExtendAddOptionOptionsBase<
   Pick<Option, 'normalizeValue' | 'addsToDefault'> & {
     /** `'number'`: the values are numbers */
     type?: T
@@ -16,5 +20,6 @@ export type OptionalVariadicOptionOptions<T extends OptionValueType = 'string'> 
      * no other option of it takes bare words.
      */
     takesBareWords?: boolean
-  }
+  },
+  P
 >

@@ -8,7 +8,7 @@ import upath from 'upath'
  * are those of bfind, which the config replaces.
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- whatever the command has already
-export function addIndexOptions<T extends Command<any, any, any>>(cmd: T): T {
+export function addIndexOptions<T extends Command<any, any, any, any>>(cmd: T): T {
   cmd
     .addOption('--rootdirs [globs...]', {
       group: 'Scan',
