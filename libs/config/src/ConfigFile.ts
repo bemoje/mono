@@ -5,6 +5,7 @@ import { JsonFileStrategy } from './JsonFileStrategy'
 import { SchemaConfigStrategy } from './SchemaConfigStrategy'
 import type { Static } from '@sinclair/typebox'
 import type { TSchema } from '@sinclair/typebox'
+import util from 'util'
 
 /**
  * Configuration file manager that provides schema validation and file I/O using the Strategy pattern.
@@ -39,7 +40,9 @@ export class ConfigFile<Schema extends TSchema> {
   load(): Static<Schema> {
     const config = this.data.load()
     const merged = this.validation.applyDefaults(config)
-    this.save(merged)
+    if (!util.isDeepStrictEqual(config, merged)) {
+      this.save(merged)
+    }
     return merged
   }
 
