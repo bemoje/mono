@@ -1,11 +1,9 @@
 import type { ConsoleLike } from '@bemoje/cli/ConsoleLike'
 import type { KeptPresets } from './KeptPresets'
 import type { Option } from '@bemoje/cli/Option'
-import { lineOptionsOf } from './lineOptionsOf'
 import { omit } from 'es-toolkit/object/omit'
+import { presetNamesIn } from './presetNamesIn'
 import { presetOptionsOf } from './presetOptionsOf'
-import { readOptions } from '@bemoje/cli/readOptions'
-import { splitWords } from '../splitWords'
 
 /** Removes the preset of the name, and says so. Throws when there is none, and while something names it. */
 export function removePreset(
@@ -39,25 +37,9 @@ function presetsNaming(
 ): string[] {
   return Object.entries(lines)
     .filter(([other, line]) => {
-      return other !== name && namesIn(line, options).includes(name)
+      return other !== name && presetNamesIn(line, options).includes(name)
     })
     .map(([other]) => {
       return `the preset ${other}`
     })
-}
-
-// the presets that a line names, also one that cannot be read whole
-function namesIn(line: string, options: readonly Option[]): string[] {
-  return readOptions(cutWords(line), lineOptionsOf(options)).given.flatMap(({ option, values }) => {
-    return option.long === 'presets' ? values : []
-  })
-}
-
-// a line that cannot be cut into words names nothing
-function cutWords(line: string): string[] {
-  try {
-    return splitWords(line)
-  } catch {
-    return []
-  }
 }

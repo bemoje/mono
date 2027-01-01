@@ -36,6 +36,7 @@
     "./ConfigPlugin": "./src/types/ConfigPlugin.ts",
     "./ConfigSetting": "./src/types/ConfigSetting.ts",
     "./ConfigSettings": "./src/types/ConfigSettings.ts",
+    "./ListedMistake": "./src/types/ListedMistake.ts",
     "./PresetsOfLines": "./src/types/PresetsOfLines.ts",
     "./PresetsPlugin": "./src/types/PresetsPlugin.ts",
     "./PresetsSettings": "./src/types/PresetsSettings.ts"

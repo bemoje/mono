@@ -89,7 +89,8 @@ export function startWindowsJobHelper(
     waitWhileStarting: (atMostMs) => {
       const sleeper = new Int32Array(new SharedArrayBuffer(4))
       for (const until = Date.now() + atMostMs; readStatus() === 'starting' && Date.now() < until;) {
-        // Its exit is not heard of while this waits: signal 0 only looks. Read again, for what it wrote before it ended
+        // Its exit is not heard of while this waits: signal 0 only looks. Read
+        // again, for what it wrote before it ended
         if (!(helper.pid && helper.kill(0)) && readStatus() === 'starting') {
           fail()
         }

@@ -315,16 +315,13 @@ describe(startSearch.name, () => {
       ['reindexAfterMinutes', '--reindex-after-minutes'],
       ['maxPromptResults', '--max-prompt-results'],
       ['contentSearchMaxSizeMb', '--content-search-max-size-mb'],
-    ])(
-      'should fail for %s below zero, naming the flag, but not where the help alone is printed',
-      async (name, flag) => {
-        const print = vi.spyOn(console, 'log').mockImplementation(() => {})
-        const search = await withDefaults({ [name]: -3 })
-        await search()
-        expect(print).toHaveBeenCalledOnce()
-        await expect(search('src')).rejects.toThrow(`${flag} takes no number below zero: Got \`-3\`.`)
-      }
-    )
+    ])('should fail for %s below zero, naming the entry and the flag', async (name, flag) => {
+      const search = await withDefaults({ [name]: -3 })
+      const message = `defaults/bfind search/${name}: ${flag} takes no number below zero: Got \`-3\`.`
+      await expect(search()).rejects.toThrow(message)
+      await expect(search('src')).rejects.toThrow(message)
+      expect(started.searchOnce).not.toHaveBeenCalled()
+    })
 
     it('should fail for one that is none of the choices', async () => {
       const search = await withDefaults({ clip: 'x' })

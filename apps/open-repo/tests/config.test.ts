@@ -12,7 +12,7 @@ await vi.hoisted(async () => {
   await (await import('./helpers/useTempAppData')).useTempAppData()
 })
 
-/** Reads the file as it is, with a command line of its own: the config is read once, as it is first read. */
+/** Runs a command on the file as it is, with a command line of its own: what loading changes is written then. */
 async function loaded(text?: string) {
   if (text !== undefined) {
     fs.mkdirSync(upath.dirname(CONFIG_FILEPATH), { recursive: true })
@@ -20,7 +20,8 @@ async function loaded(text?: string) {
   }
   vi.resetModules()
   const { cli } = await import('../src/cli')
-  cli.renderHelp()
+  vi.spyOn(console, 'log').mockImplementation(() => {})
+  await cli.parseArgv(['config', 'path']).execute()
   return cli
 }
 
@@ -39,6 +40,39 @@ describe('config', () => {
     expect(fs.existsSync(CONFIG_FILEPATH.replace(/json$/, 'schema.json'))).toBe(true)
     expect(fs.readdirSync(CONFIG_HISTORY_DIRPATH)).toHaveLength(2)
     expect(cli.parseArgv(['open']).opts).toEqual({ ideLaunchCommand: 'code' })
+  })
+
+  it('should list the mistakes of a config of before, and leave the file as it is', async () => {
+    const before = '{"repoGlobs":"~/repos/*","defaults":{"open-repo open":{"nonsense":1}}}'
+    fs.mkdirSync(upath.dirname(CONFIG_FILEPATH), { recursive: true })
+    fs.writeFileSync(CONFIG_FILEPATH, before)
+    vi.resetModules()
+    const { cli } = await import('../src/cli')
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {})
+    await cli.parseArgv(['config', 'check']).execute()
+    expect(process.exitCode).toBe(1)
+    process.exitCode = undefined
+    const printed = String(log.mock.calls.at(-1)![0])
+    expect(printed).toContain('defaults/open-repo open/nonsense: ')
+    expect(printed).toContain('defaults/open-repo open/repoGlobs: Expected array')
+    expect(printed).toContain('(stops open-repo open)')
+    expect(fs.readFileSync(CONFIG_FILEPATH, 'utf8')).toBe(before)
+    expect(fs.readdirSync(upath.dirname(CONFIG_FILEPATH))).toEqual([upath.basename(CONFIG_FILEPATH)])
+  })
+
+  it('should leave a config of before as it is for the help, the version and config check', async () => {
+    const before = '{"repoGlobs":["~/repos/*"],"ideLaunchCommand":"vim"}'
+    const dirpath = upath.dirname(CONFIG_FILEPATH)
+    fs.mkdirSync(dirpath, { recursive: true })
+    fs.writeFileSync(CONFIG_FILEPATH, before)
+    vi.spyOn(console, 'log').mockImplementation(() => {})
+    for (const argv of [['--help'], ['open', '--help'], ['config'], ['--version'], ['config', 'check']]) {
+      vi.resetModules()
+      const { cli } = await import('../src/cli')
+      await cli.parseArgv(argv).execute()
+      expect(fs.readFileSync(CONFIG_FILEPATH, 'utf8'), argv.join(' ')).toBe(before)
+      expect(fs.readdirSync(dirpath), argv.join(' ')).toEqual([upath.basename(CONFIG_FILEPATH)])
+    }
   })
 
   it('should write nothing when there is none', async () => {

@@ -19,11 +19,17 @@ export function configPluginOf(
   kept: KeptConfig,
   withConfig: () => CliWithConfig
 ): ConfigPlugin {
-  const file = (): ConfigFile<object> => {
-    if (!kept.file) {
+  const there = (file: ConfigFile<object> | undefined): ConfigFile<object> => {
+    if (!file) {
       throw new Error(`The config file of \`${cli.name}\` is there once its commands are complete.`)
     }
-    return kept.file
+    return file
+  }
+  const file = () => {
+    return there(kept.file)
+  }
+  const reader = () => {
+    return there(kept.reader)
   }
   return {
     cli,
@@ -39,18 +45,18 @@ export function configPluginOf(
           `The setting \`${name}\` is of one command: not of both ${defaultsKeyOf(other)} and ${defaultsKeyOf(taker)}.`
         )
       }
-      kept.added.set(name, { schema, taker })
+      kept.added.set(name, { schema, taker, readers: [] })
       const fileToUpdate = () => {
         return makeConfigFile(withConfig(), kept, { setting: name })
       }
-      return configSettingOf<T>(name, kept, { file, fileToUpdate })
+      return configSettingOf<T>(name, kept, { reader, fileToUpdate })
     },
     errorFor: (cmd) => {
       return errorFor(cmd, kept)
     },
     writtenDefaultOf: (cmd, name) => {
       // without them the file may still say some, which nothing reads
-      return kept.settings.defaults ? writtenDefaultOf(cmd, name, file()) : undefined
+      return kept.settings.defaults ? writtenDefaultOf(cmd, name, reader()) : undefined
     },
     withDefaultsOf: (content, cmd, values) => {
       return withDefaultsOf(content, cmd, values, kept.replacedDefaults)

@@ -1,5 +1,6 @@
 import type { CliWithConfig } from '../types/CliWithConfig'
 import { ConfigFile } from '@bemoje/config/ConfigFile'
+import type { ConfigStore } from '@bemoje/config/ConfigStore'
 import type { ConfigMistake } from '../types/ConfigMistake'
 import { JsonFileStore } from '@bemoje/config/JsonFileStore'
 import { JsonFileStoreWithSchema } from '@bemoje/config/JsonFileStoreWithSchema'
@@ -17,18 +18,18 @@ import { withContentChecked } from './withContentChecked'
 /**
  * The config file of the CLI, of what its commands, its plugins and the app say of it. It refuses a content with a
  * mistake. One to change a `setting` refuses only those of the setting or of no command, but any mistake of a config of
- * an earlier shape, which would lose what has no sound place in that of now.
+ * an earlier shape, which would lose what has no sound place in that of now. One that `isReadOnly` writes nothing,
+ * neither the file, its schema nor a copy.
  */
 export function makeConfigFile(
   cli: CliWithConfig,
   kept: KeptConfig,
-  { setting }: { setting?: string } = {}
+  { setting, isReadOnly }: { setting?: string; isReadOnly?: boolean } = {}
 ): ConfigFile<object> {
   const { filepath, store, upgrade } = kept.settings
-  const keptStore = new JsonFileStoreWithSchema(
-    new JsonFileStore<object>(filepath),
-    schemaOf(kept, { showsDefaults: true })
-  )
+  const jsonStore = new JsonFileStore<object>(filepath)
+  const schemaStore = new JsonFileStoreWithSchema(jsonStore, schemaOf(kept, { showsDefaults: true }))
+  const keptStore = isReadOnly ? readOnlyStoreOf(jsonStore, schemaStore) : schemaStore
   let isMoved = false
   const isRefused = (mistake: ConfigMistake): boolean => {
     return setting === undefined || isMoved || isOfSettingOrNoCommand(mistake, setting, kept)
@@ -37,7 +38,7 @@ export function makeConfigFile(
   return new ConfigFile<object>({
     store: store?.(keptStore) ?? keptStore,
     validator: withContentChecked<object>(validator, furtherMistakesOf(cli, kept), isRefused),
-    history: kept.history,
+    history: isReadOnly ? undefined : kept.history,
     upgrade:
       upgrade &&
       ((content) => {
@@ -48,6 +49,22 @@ export function makeConfigFile(
         return upgraded
       }),
   })
+}
+
+// the schema store parses, and only it writes the schema when it reads
+function readOnlyStoreOf(jsonStore: ConfigStore<object>, schemaStore: ConfigStore<object>): ConfigStore<object> {
+  return {
+    read: () => {
+      return jsonStore.read()
+    },
+    parse: (text) => {
+      return schemaStore.parse(text)
+    },
+    // the text of what is written, which nothing keeps
+    write: () => {
+      return ''
+    },
+  }
 }
 
 // of the values as if typed, then of the app, each of what has no mistake yet
