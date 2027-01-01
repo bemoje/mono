@@ -8,6 +8,7 @@ File system utilities for reading, updating, and managing files and directories.
 
 <!-- EXPORTS_START generated, overwritten -->
 
+- [**createLoopDetector**](./src/createLoopDetector.ts): Makes what tells a walk of `root` whether a directory is one of those that the walk went through to it, as where a volume is mounted inside itself: the walk would go on into it without end. To be asked of each directory as the walk comes to it, the root first, with the stats the walk has of it. One that cannot be told is no loop.
 - [**deleteOlderThan**](./src/deleteOlderThan.ts): Delete files older than a given timestamp. A link that leads nowhere has no age, and is left.
 - [**downloadFile**](./src/downloadFile.ts): Downloads a file and returns its filepath, or the Error if it fails. The file is only created or replaced once the download is complete.
 - [**getFileAge**](./src/getFileAge.ts): Milliseconds since a file last changed: its content or its metadata.
@@ -46,7 +47,7 @@ npm install @bemoje/fs
 
 ### Walk a Directory
 
-Recursively traverse a directory tree:
+Recursively traverse a directory tree. Every path is given, also each name of a file with hard links, and what cannot be read is left out. A symbolic link or a junction is given and not followed, unless `followSymlinks` is set. A volume mounted in a directory is walked as any other, but not one mounted inside itself:
 
 ```ts
 import { walkDirectory } from '@bemoje/fs'

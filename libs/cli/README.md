@@ -28,7 +28,7 @@ A type-safe CLI framework for building command-line interfaces with typed argume
 - [**isConfigurable**](./src/isConfigurable.ts): Whether the option may be set for good, as by a config or an environment variable: then a preset may hold it too. Not one that is built in, has an action or is hidden from the config.
 - [**optionValuesOf**](./src/optionValuesOf.ts): The value of each option that is given, by its name: the later one wins, a list grows, and `--no-<long>` turns a flag off. An option with a value that is turned off is in it as undefined. An option that is not given is not in it, unless it is among those of `defaultsOf`.
 - [**parseOptionFlags**](./src/parseOptionFlags.ts): Parses option flags string into its components. The long name is words of letters, digits and underscores, a letter first, with one dash between two words.
-- [**readOptions**](./src/readOptions.ts): Reads words as the command line reads them: the options given, in their order, and what is wrong with them. A required option that is not given is no error. A bare word is a value of the option that takes bare words. To read several lines in a row, read each on its own and join the lists.
+- [**readOptions**](./src/readOptions.ts): Reads words as the command line reads them: the options given, in their order, and what is wrong with them. A required option that is not given is no error. An argument that is no option nor the value of one is a value of the option that arguments are routed to. To read several lines in a row, read each on its own and join the lists.
 - [**resolveGivenOptions**](./src/resolveGivenOptions.ts): The options given as they end up, as few entries as say it: a later value has replaced an earlier one, a list has no value twice, and what ends off is gone. An option is named by its short flag where it has one, and its implicit value is left out. The entries are in the order of `options`, and an option that is not among those is left out. What turns an option off is said only where it would else be on.
 - [**runCli**](./src/runCli.ts): Runs a command as the CLI that the process is: parses the command line, runs what it asks for and gives back what that returned. An error, of a command line that is not valid or thrown by what ran, is logged in red with the logger of the command that matched, that of `cli` when none did yet, and the exit code of the process is set to 1: nothing is thrown, and the process is not ended, so what is still to be done is done. What `ansi-colors` colors, the help too, has no color in a pipe or a file, nor where `NO_COLOR` is set and not empty; `FORCE_COLOR=1` keeps it. Where the shell asks for the candidates of Tab completion, an error is no candidate: nothing is logged, and the exit code stays 0. It is what the entry file of a CLI ends with. A program that calls a command as a function parses the words and executes the result itself, and decides what an error means.
 - [**writeOptionWords**](./src/writeOptionWords.ts): Writes options as the words that give them, the inverse of reading them: the order and the names are kept, also of what is turned off. A value that starts with a dash is written in one word with its long name, and an implicit value is not written.
@@ -115,7 +115,7 @@ npm install @bemoje/cli
 - **Argument and option choices** - Restrict allowed values with `choices` arrays; violations are reported as validation errors.
 - **Number options** - `type: 'number'` gives numbers, and refuses a word that is none.
 - **Negation** - `--no-<long>` turns off a flag, and an option with an implicit value.
-- **Bare words** - A list option can take every word that is no option: `find foo` as `find --filepath foo`.
+- **Routed arguments** - A list option can take every argument that is no option: `find foo` as `find --filepath foo`.
 - **Reading and writing options** - `readOptions`, `optionValuesOf` and `writeOptionWords` read words as a command does, and write them again.
 - **kebab-case to camelCase mapping** - Multi-word option names like `--output-dir` are automatically available as `opts.outputDir`.
 - **Hidden commands and options** - Exclude items from help output while keeping them functional.
@@ -328,11 +328,11 @@ cmd.parseArgv(['--color', '--no-color', '--no-open'])
 
 Any other option that takes a value cannot be negated: a later value replaces an earlier one, and a list only grows. An option with a `[value]`, a `defaultValue` and an `implicitValue` is typed as one that may have no value.
 
-**Bare words** - the words that are no option, nor the value of one, are values of the list option with `takesBareWords`, where they stand. Its command takes no arguments, and a first bare word that names a subcommand still names it.
+**Routed arguments** - the arguments that are no option, nor the value of one, are values of the list option with `routeArgumentsHere`, where they stand. Its command declares no arguments, and a first such argument that names a subcommand still names it.
 
 ```ts
 const cmd = new Command('find')
-  .addOption('-f, --filepath [globs...]', { takesBareWords: true })
+  .addOption('-f, --filepath [globs...]', { routeArgumentsHere: true })
   .addOption('-n, --line-numbers')
 
 cmd.parseArgv(['src', '-n', 'lib'])
@@ -341,7 +341,7 @@ cmd.parseArgv(['src', '-n', 'lib'])
 
 **Reading words yourself**, as of a line that is stored or typed:
 
-- `readOptions(words, options)` gives the options in their order (`given`), the words that no option takes (`bareWords`) and what is wrong (`errors`). With `wholeWords`, for text that is still being typed, an option is only a word of its own (`-t`) or one with its value (`-t=x`); a long name in another case (`--lineNumbers`) is still an unknown option.
+- `readOptions(words, options)` gives the options in their order (`given`), the arguments that are routed to no option (`unroutedArguments`) and what is wrong (`errors`). With `wholeWords`, for text that is still being typed, an option is only a word of its own (`-t`) or one with its value (`-t=x`); a long name in another case (`--lineNumbers`) is still an unknown option.
 - `optionValuesOf(given)` gives the value of each option given: one with a value that is turned off is `undefined`, one that is not given is not there. With `{ defaultsOf: { cmd, options } }`, what those options have on the command when not typed fills in the rest.
 - `writeOptionWords(given)` writes them as words again, with `{ longNames: true }` each option by its long flag.
 - `resolveGivenOptions(given, options, otherwise)` gives them as they end up, in the order of `options`: written, the shortest words that say the same. `otherwise` is what each option has when nothing is given, by name: what turns one off is said only where that is on.

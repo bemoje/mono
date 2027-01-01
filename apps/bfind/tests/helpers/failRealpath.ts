@@ -10,7 +10,10 @@ export function failRealpath(dirpath: string, code: string): void {
   const realpath = fs.realpathSync.native
   vi.spyOn(fs.realpathSync, 'native').mockImplementation((fspath) => {
     if (upath.toUnix(String(fspath)) === dirpath) {
-      throw Object.assign(new Error(`${code}: cannot resolve ${dirpath}`), { code })
+      throw Object.assign(new Error(`${code}: cannot resolve ${dirpath}`), {
+        code,
+        syscall: 'realpath',
+      })
     }
     return realpath(fspath)
   })

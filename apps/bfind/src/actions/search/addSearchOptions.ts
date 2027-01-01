@@ -15,7 +15,7 @@ export function addSearchOptions<T extends Command<any, any, any, any>>(cmd: T):
     .addOption('-f, --filepath [globs...]', {
       group: 'Filepath',
       description: 'Filepath globs. !glob excludes.',
-      takesBareWords: true,
+      routeArgumentsHere: true,
     })
     .addOption('-b, --basename [globs...]', {
       group: 'Filepath',

@@ -10,7 +10,7 @@ import { resolveGivenOptions } from '../src/resolveGivenOptions'
 import { writeOptionWords } from '../src/writeOptionWords'
 
 const OPTIONS: readonly Option[] = [
-  createOption('-f, --filepath [globs...]', { takesBareWords: true }),
+  createOption('-f, --filepath [globs...]', { routeArgumentsHere: true }),
   createOption('-e, --ext [exts...]'),
   createOption('-c, --cwd [dir]', { implicitValue: '.' }),
   createOption('--open [launch]', { implicitValue: '' }),
@@ -206,7 +206,7 @@ describe(resolveGivenOptions.name, () => {
     for (const words of generatedLines(5000)) {
       const read = readOptions(resolved(words, settings), OPTIONS)
       expect(read.errors, words.join(' ')).toEqual([])
-      expect(read.bareWords).toEqual([])
+      expect(read.unroutedArguments).toEqual([])
       expect(optionValuesOf(read.given), words.join(' ')).toEqual(saidBy(words))
     }
   })

@@ -11,7 +11,10 @@ export function failFsCall(method: 'statSync' | 'readdirSync', failingPath: stri
   // never: the mock takes and gives what the call does, whichever of its overloads is used
   vi.spyOn(fs, method).mockImplementation(((fspath: unknown, ...rest: unknown[]) => {
     if (upath.toUnix(String(fspath)) === failingPath) {
-      throw Object.assign(new Error(`${code}: cannot read ${failingPath}`), { code })
+      throw Object.assign(new Error(`${code}: cannot read ${failingPath}`), {
+        code,
+        syscall: method,
+      })
     }
     return call(fspath, ...rest)
   }) as never)

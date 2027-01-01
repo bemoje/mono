@@ -60,6 +60,7 @@ import { getCommandAndAncestors } from './getCommandAndAncestors'
 import { getCommandAndSiblings } from './getCommandAndSiblings'
 import { getCommandOptions } from './getCommandOptions'
 import { getCommandSiblings } from './getCommandSiblings'
+import { isArgumentRoute } from './lib/internal/isArgumentRoute'
 import { markEndOfOptions } from './lib/internal/markEndOfOptions'
 import { namesFromRoot } from './lib/internal/namesFromRoot'
 import { pickBy } from 'es-toolkit/object/pickBy'
@@ -546,14 +547,14 @@ export class Command<
       return !option.builtin
     }
     const inherited = getCommandOptions(this).filter(isOfUser)
-    const taker = inherited.find(isTakingBareWords)
+    const route = inherited.find(isArgumentRoute)
     const [argument] = argumentsWithin(made)
-    if (taker && argument) {
-      refuse(`it takes the argument ${argument.usage}, and ${taker.flags} takes the bare words`)
+    if (route && argument) {
+      refuse(`it takes the argument ${argument.usage}, and arguments are routed to ${route.flags}`)
     }
     for (const own of [...made.options, ...optionsBelow(made)].filter(isOfUser)) {
-      if (taker && isTakingBareWords(own)) {
-        refuse(`its option ${own.flags} takes bare words, as ${taker.flags} does`)
+      if (route && isArgumentRoute(own)) {
+        refuse(`arguments are routed to its option ${own.flags}, as to ${route.flags}`)
       }
       const hasNameOfOwn = (o: Option) => {
         return o.long === own.long || haveOneShortFlag(own, o)
@@ -632,10 +633,10 @@ export class Command<
       throw new Error(`Cannot add argument ${usage} to "${this.name}" because it already has subcommands defined.`)
     }
     assertArgumentCanFollow(argument, this.arguments.at(-1))
-    const taker = getCommandOptions(this).find(isTakingBareWords)
-    if (taker) {
+    const route = getCommandOptions(this).find(isArgumentRoute)
+    if (route) {
       throw new Error(
-        `Cannot add argument ${usage} to "${this.name}" because its option ${taker.flags} takes the bare words.`
+        `Cannot add argument ${usage} to "${this.name}" because arguments are routed to its option ${route.flags}.`
       )
     }
     this.arguments.push(argument)
@@ -696,7 +697,7 @@ export class Command<
     const optionsAbove = this.parent ? getCommandOptions(this.parent) : []
     const others = [...optionsAbove, ...this.options, ...optionsBelow(this)]
     assertOptionNamesAreFree(option, others)
-    assertBareWordsAreFree(option, others, argumentsWithin(this))
+    assertArgumentsAreFree(option, others, argumentsWithin(this))
     // A built-in of this command gives way to it. One of an ancestor does so
     // too, but only when the options of this command are collected
     this.options = withAddedOption(this.options, option)
@@ -978,23 +979,21 @@ function haveOneShortFlag(option: Option, other: Option): boolean {
   return option.short !== undefined && option.short === other.short
 }
 
-function isTakingBareWords(option: Option): boolean {
-  return !!option.takesBareWords && !!option.variadic
-}
-
-// a word is an argument or the value of the option that takes bare words, and
-// nothing tells which
-function assertBareWordsAreFree(option: Option, others: readonly Option[], args: readonly Argument[]): void {
-  if (!isTakingBareWords(option)) {
+// a word is an argument of the command or one routed to an option, and nothing
+// tells which
+function assertArgumentsAreFree(option: Option, others: readonly Option[], args: readonly Argument[]): void {
+  if (!isArgumentRoute(option)) {
     return
   }
-  const taker = others.find(isTakingBareWords)
-  if (taker) {
-    throw new Error(`Cannot add option ${option.flags}: ${taker.flags} already takes the bare words`)
+  const route = others.find(isArgumentRoute)
+  if (route) {
+    throw new Error(`Cannot add option ${option.flags}: arguments are already routed to ${route.flags}`)
   }
   const [argument] = args
   if (argument) {
-    throw new Error(`Cannot add option ${option.flags}: a bare word is the argument ${argument.usage}`)
+    throw new Error(
+      `Cannot add option ${option.flags}: arguments cannot be routed to it beside the argument ${argument.usage}`
+    )
   }
 }
 

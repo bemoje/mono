@@ -92,7 +92,7 @@ function createCli(dirpath: string, settings: PresetsSettings, logger: ConsoleLi
 
 function addSearch<O extends Options, P extends Plugins>(cmd: Command<[], O, {}, P>) {
   return cmd
-    .addOption('-f, --filepath [paths...]', { takesBareWords: true })
+    .addOption('-f, --filepath [paths...]', { routeArgumentsHere: true })
     .addOption('-e, --ext [exts...]')
     .addOption('-c, --cwd [dir]', { implicitValue: '.' })
     .addOption('-n, --line-numbers')

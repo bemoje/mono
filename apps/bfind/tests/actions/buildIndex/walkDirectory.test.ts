@@ -9,8 +9,10 @@ import { failFsCall } from '../../helpers/failFsCall'
 import fs from 'node:fs'
 import { it } from 'vitest'
 import { makeTempDir } from '../../helpers/makeTempDir'
+import { range } from 'es-toolkit/math/range'
 import { sum } from 'es-toolkit/math/sum'
 import { testSettings } from '../../helpers/testSettings'
+import upath from 'upath'
 import { vi } from 'vitest'
 import { walkDirectory } from '../../../src/actions/buildIndex/walkDirectory'
 import { removeWhenFree } from '@bemoje/fs/removeWhenFree'
@@ -115,6 +117,65 @@ describe(walkDirectory.name, () => {
     })
   })
 
+  it('should add each name of a file that has two, in different directories', async () => {
+    const twice = makeTempDir('walkDirectory-hardlink', { 'a/f.txt': '' })
+    onTestFinished(() => {
+      return removeWhenFree(twice)
+    })
+    fs.mkdirSync(`${twice}/b`)
+    fs.linkSync(`${twice}/a/f.txt`, `${twice}/b/f.txt`)
+    const { build } = await walk(twice)
+    expect(build.fspaths.sort()).toEqual([`${twice}/a/f.txt`, `${twice}/b/f.txt`])
+  })
+
+  it('should add every file of many that have one name', async () => {
+    const many = makeTempDir(
+      'walkDirectory-one-name',
+      Object.fromEntries(
+        range(600).map((n) => {
+          return [`d${n}/index.js`, '']
+        })
+      )
+    )
+    onTestFinished(() => {
+      return removeWhenFree(many)
+    })
+    const { build } = await walk(many)
+    expect(new Set(build.fspaths).size).toBe(600)
+  })
+
+  it('should add a file that has the name of an ignored directory', async () => {
+    const named = makeTempDir('walkDirectory-named', { 'src/dist': '', 'dist/x': '' })
+    onTestFinished(() => {
+      return removeWhenFree(named)
+    })
+    expect((await walk(named, { ignoreDirnamesGlob: ['dist'] })).build.fspaths).toEqual([`${named}/src/dist`])
+  })
+
+  it('should not go into a directory that it is in already, as a volume mounted inside itself', async () => {
+    const mounted = makeTempDir('walkDirectory-mount', { 'a': '', 'lib/mount/b': '' })
+    onTestFinished(() => {
+      return removeWhenFree(mounted)
+    })
+    const { ino } = fs.lstatSync(mounted)
+    const identity = fs.statSync(mounted, { bigint: true })
+    const isMount = (fspath: unknown) => {
+      return upath.toUnix(String(fspath)) === `${mounted}/lib/mount`
+    }
+    const [lstat, statSync] = [fs.lstat, fs.statSync] as ((...args: unknown[]) => unknown)[]
+    vi.spyOn(fs, 'lstat').mockImplementation(((fspath: string, done: (error: unknown, stats: object) => void) => {
+      lstat(fspath, (error: unknown, stats: object) => {
+        done(error, isMount(fspath) ? Object.assign(stats, { ino }) : stats)
+      })
+    }) as never)
+    vi.spyOn(fs, 'statSync').mockImplementation(((...args: unknown[]) => {
+      return isMount(args[0]) ? identity : statSync(...args)
+    }) as never)
+    const { build } = await walk(mounted)
+    vi.restoreAllMocks()
+    expect(build.fspaths).toEqual([`${mounted}/a`])
+  })
+
   describe('a link', () => {
     const linked = makeTempDir('walkDirectory-link', { 'target/x.ts': '', 'gone/z.ts': '', 'y.ts': '' })
     // Links to directories that any user may make on Windows too: the type is ignored elsewhere
@@ -158,9 +219,17 @@ describe(walkDirectory.name, () => {
       expect(found).toContain('target/x.ts')
     })
 
-    it('should fail the walk when the target of a link fails in a way that is not expected', async () => {
+    it('should leave out a link whose target the file system fails, and go on', async () => {
       failFsCall('statSync', `${linked}/link.dir`, 'EIO')
-      await expect(walk(linked)).rejects.toThrow('EIO')
+      expect((await walk(linked)).build.fspaths).toContain(`${linked}/y.ts`)
+      vi.restoreAllMocks()
+    })
+
+    it('should fail the walk for what is no failure of the file system', async () => {
+      vi.spyOn(fs, 'statSync').mockImplementation(() => {
+        throw new TypeError('a bug')
+      })
+      await expect(walk(linked)).rejects.toThrow('a bug')
       vi.restoreAllMocks()
     })
 

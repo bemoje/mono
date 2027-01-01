@@ -33,7 +33,7 @@ function typedOptions(
 ): GivenOption[] {
   const held = presetOptionsOf(command)
   const names = Object.keys(setting.read())
-  const { given, bareWords, errors } = readOptions(argv, withNamesAsChoices(getCommandOptions(cmd), names))
+  const { given, unroutedArguments, errors } = readOptions(argv, withNamesAsChoices(getCommandOptions(cmd), names))
   // a command below that of the presets may hide one of theirs from the config
   const isHeld = ({ option }: GivenOption) => {
     return isConfigurable(option) && hasLongName(held, option.long)
@@ -44,7 +44,7 @@ function typedOptions(
     return long !== 'save-preset' && isOfThese && !isHeld(entry)
   })
   const refused = [
-    ...bareWords,
+    ...unroutedArguments,
     ...notHeld.map(({ rawName }) => {
       return rawName
     }),

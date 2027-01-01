@@ -1,6 +1,4 @@
 import fs from 'node:fs'
-import { isDeadPathError } from '@bemoje/fs/isDeadPathError'
-import { isUnreadableError } from '@bemoje/fs/isUnreadableError'
 import path from 'node:path'
 import { toError } from '@bemoje/fn/toError'
 import upath from 'upath'
@@ -34,7 +32,8 @@ function resolveDirpath(dirpath: string, onUnresolvable: (error: Error) => void)
     return fs.statSync(dirpath).isDirectory() ? [upath.toUnix(fs.realpathSync.native(dirpath))] : []
   } catch (error) {
     const failure = toError(error)
-    if (!isDeadPathError(failure) && !isUnreadableError(failure)) {
+    // a directory that fails, for whatever reason, ends no build
+    if (!('syscall' in failure)) {
       throw failure
     }
     onUnresolvable(failure)

@@ -9,7 +9,7 @@ export function toWholeUrl(text: string = ''): string {
     return ''
   }
   const url = new URL(whole)
-  // without a scheme, a bare word or an email address is no web address
+  // without a scheme, a word with no dot or an email address is no web address
   const isWebAddress = url.hostname.includes('.') && !url.username
   return hasScheme || isWebAddress ? url.href : ''
 }

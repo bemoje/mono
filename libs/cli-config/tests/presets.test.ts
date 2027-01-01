@@ -170,7 +170,7 @@ describe(presets.name, () => {
   })
 
   describe('--save-preset', () => {
-    it('should save what is typed with long flags, bare words after their option, and run nothing', async () => {
+    it('should save what is typed with long flags, routed arguments after their option, and run nothing', async () => {
       const app = createApp({ presets: { ts: '-e ts' } })
       expect(await app.run('foo', '-p', 'ts', '--no-line-numbers', '-n', '-D', '-s', 'mine')).toBe(
         'Saved the preset mine: --filepath foo --presets ts --no-line-numbers --line-numbers'
@@ -248,7 +248,7 @@ describe(presets.name, () => {
       expect(app.saved().presets).toEqual({})
     })
 
-    it('should refuse a bare word where no option takes them', async () => {
+    it('should refuse an argument where arguments are routed to no option', async () => {
       const cli = new Command('tool')
         .use(configOfOwn({}))
         .addCommand('run', (cmd) => {

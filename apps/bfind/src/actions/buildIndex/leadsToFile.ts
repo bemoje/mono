@@ -1,6 +1,4 @@
 import fs from 'node:fs'
-import { isDeadPathError } from '@bemoje/fs/isDeadPathError'
-import { isUnreadableError } from '@bemoje/fs/isUnreadableError'
 import { toError } from '@bemoje/fn/toError'
 import upath from 'upath'
 
@@ -16,7 +14,9 @@ export function leadsToFile(linkpath: string): boolean {
     return fs.statSync(linkpath).isFile()
   } catch (error) {
     const failure = toError(error)
-    if (!isDeadPathError(failure) && !isUnreadableError(failure)) {
+    // the file system fails for many reasons, as a bad sector: none of them
+    // is to end a build
+    if (!('syscall' in failure)) {
       throw failure
     }
     return isAppExecutionAlias(linkpath, failure)

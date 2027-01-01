@@ -11,8 +11,8 @@ export type Option = {
   description?: string
   required?: boolean
   variadic?: boolean
-  /** of an option that takes a list: a word that is no option nor the value of one is a value of it */
-  takesBareWords?: boolean
+  /** of an option that takes a list: an argument that is no option nor the value of one is a value of it */
+  routeArgumentsHere?: boolean
   defaultValue?: boolean | string | number | string[] | number[]
   defaultValueDescription?: string
   /** the value of an option written `[value]` when it is given without one (`--cwd`), which is an error without it */

@@ -106,7 +106,7 @@ describe(addFilesOfPATH.name, () => {
     expect(logged).toEqual([`EPERM: cannot resolve ${root}/bin1`])
   })
 
-  it.each(['ENOENT', 'ENOTDIR', 'EACCES', 'EPERM', 'UNKNOWN'])(
+  it.each(['ENOENT', 'ENOTDIR', 'EACCES', 'EPERM', 'UNKNOWN', 'EIO'])(
     'should add the files of the others when a directory cannot be read (%s), and say why',
     (code) => {
       failFsCall('readdirSync', `${root}/bin1`, code)
@@ -115,11 +115,13 @@ describe(addFilesOfPATH.name, () => {
     }
   )
 
-  it('should let an error through that is not of such a directory', () => {
-    failFsCall('readdirSync', `${root}/bin1`, 'EIO')
+  it('should let an error through that is none of the file system', () => {
+    vi.spyOn(fs, 'readdirSync').mockImplementation(() => {
+      throw new TypeError('a bug')
+    })
     expect(() => {
       return add(['bin1'])
-    }).toThrow('EIO')
+    }).toThrow('a bug')
   })
 
   describe('a link', () => {
@@ -143,7 +145,7 @@ describe(addFilesOfPATH.name, () => {
       return build.fspaths
     }
 
-    it.each(['ENOENT', 'ELOOP', 'EACCES', 'EPERM', 'EBUSY', 'UNKNOWN'])(
+    it.each(['ENOENT', 'ELOOP', 'EACCES', 'EPERM', 'EBUSY', 'UNKNOWN', 'EIO'])(
       'should not add one whose target cannot be read (%s)',
       (code) => {
         failFsCall('statSync', `${linked}/bin/link`, code)
@@ -151,9 +153,11 @@ describe(addFilesOfPATH.name, () => {
       }
     )
 
-    it('should let an error through that is not of such a target', () => {
-      failFsCall('statSync', `${linked}/bin/link`, 'EIO')
-      expect(addLinked).toThrow('EIO')
+    it('should let an error through that is none of the file system', () => {
+      vi.spyOn(fs, 'statSync').mockImplementation(() => {
+        throw new TypeError('a bug')
+      })
+      expect(addLinked).toThrow('a bug')
     })
   })
 
@@ -185,7 +189,7 @@ describe(addFilesOfPATH.name, () => {
       expect(addAliased()).toEqual([`${local}/Microsoft/WindowsApps/tool`, aliasPath])
     })
 
-    it.each(['ENOENT', 'EPERM', 'UNKNOWN'])(
+    it.each(['ENOENT', 'EPERM', 'UNKNOWN', 'EIO'])(
       'should not add a link beside the aliases whose target cannot be read (%s)',
       (code) => {
         failFsCall('statSync', aliasPath, code)

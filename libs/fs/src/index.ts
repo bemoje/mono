@@ -1,3 +1,4 @@
+export { createLoopDetector } from './createLoopDetector'
 export { deleteOlderThan } from './deleteOlderThan'
 export { downloadFile } from './downloadFile'
 export { getFileAge } from './getFileAge'
