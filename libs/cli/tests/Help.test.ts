@@ -263,6 +263,27 @@ describe(Help.name, () => {
       expect(result[0].name).toBe('alpha')
     })
 
+    it('should call a replaced compareOptions as a method of the help', () => {
+      class ReversedHelp extends Help {
+        private readonly direction: number = -1
+
+        override compareOptions(a: Option, b: Option): number {
+          return this.direction * super.compareOptions(a, b)
+        }
+      }
+      const cmd = mockCmd({
+        options: [
+          mockOption({ short: 'a', long: 'alpha', name: 'alpha' }),
+          mockOption({ short: 'b', long: 'beta', name: 'beta' }),
+        ],
+      })
+      expect(
+        new ReversedHelp(cmd).visibleOptions().map(({ name }) => {
+          return name
+        })
+      ).toEqual(['beta', 'alpha'])
+    })
+
     it('should not sort when sortOptions is false', () => {
       const cmd = mockCmd({
         options: [

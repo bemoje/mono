@@ -107,10 +107,8 @@ function valuesAfterEquals(help: Help, current: string): CompletionCandidate[] {
 
 // those of the choices that the help shows
 function valueCandidates(help: Help, option: Option): CompletionCandidate[] {
-  const choices = option.hideFromHelp ? [] : (help.optionAsShown(option).choices ?? [])
-  return choices.map((choice) => {
-    return { text: String(choice), description: option.description ?? '' }
-  })
+  const choices = option.hideFromHelp ? [] : help.optionAsShown(option).choices
+  return choiceCandidates(choices, option.description)
 }
 
 function flagCandidates(help: Help, options: readonly Option[], current: string): CompletionCandidate[] {
@@ -147,7 +145,12 @@ function argumentCandidates(taking: ICommand, words: readonly string[]): Complet
   })
   const last = taking.arguments.at(-1)
   const argument = taking.arguments[before.length] ?? (last?.variadic ? last : undefined)
-  return (argument?.choices ?? []).map((choice) => {
-    return { text: String(choice), description: argument?.description ?? '' }
+  return choiceCandidates(argument?.choices, argument?.description)
+}
+
+// one of each choice of an option or argument, described as it is
+function choiceCandidates(choices: readonly unknown[] = [], description: string = ''): CompletionCandidate[] {
+  return choices.map((choice) => {
+    return { text: String(choice), description }
   })
 }

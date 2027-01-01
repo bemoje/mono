@@ -67,7 +67,6 @@ import { findNamedSubcommand } from './internal/words/findNamedSubcommand'
 import { findOption } from './findOption'
 import { findOptionAction } from './internal/words/findOptionAction'
 import { getCommandAndAncestors } from './getCommandAndAncestors'
-import { getCommandAndSiblings } from './getCommandAndSiblings'
 import { getCommandOptions } from './getCommandOptions'
 import { isArgumentRoute } from './internal/options/isArgumentRoute'
 import { markEndOfOptions } from './internal/words/markEndOfOptions'
@@ -221,12 +220,11 @@ export class Command<
 
   /** adds aliases to existing ones. One that is the name or an alias of a sibling command is an error. */
   addAliases(...aliases: (string | string[])[]): this {
-    for (const alias of uniq(aliases.flat())) {
-      if (this.name !== alias && !this.aliases.includes(alias)) {
-        assertAliasIsFree(this, alias)
-        this.aliases.push(alias)
-      }
-    }
+    const added = uniq(aliases.flat()).filter((alias) => {
+      return this.name !== alias && !this.aliases.includes(alias)
+    })
+    assertAliasesAreFree(this.parent, this.name, added)
+    this.aliases.push(...added)
     this.aliases.sort((a, b) => {
       return a.length - b.length
     })
@@ -273,8 +271,8 @@ export class Command<
   }
 
   /** sets whether the help leaves the command out */
-  setHideFromHelp(hideFromHelp: boolean | undefined = true): this {
-    this.hideFromHelp = hideFromHelp
+  setHideFromHelp(...passed: [hideFromHelp?: boolean | undefined]): this {
+    this.hideFromHelp = switchedOn(passed)
     return this
   }
 
@@ -302,8 +300,8 @@ export class Command<
    * before them: for a command that hands them on to another program. The argv of the parse result has that `--`.
    * Without it, such an option is an error.
    */
-  setUnknownOptionsAsArguments(enabled: boolean | undefined = true): this {
-    this.unknownOptionsAsArguments = enabled
+  setUnknownOptionsAsArguments(...passed: [enabled?: boolean | undefined]): this {
+    this.unknownOptionsAsArguments = switchedOn(passed)
     return this
   }
 
@@ -312,8 +310,8 @@ export class Command<
    * words after the first argument go to another program as they are, also an option that this command knows.
    * The argv of the parse result has that `--`. Options are given before the first argument.
    */
-  setFirstArgumentEndsOptions(enabled: boolean | undefined = true): this {
-    this.firstArgumentEndsOptions = enabled
+  setFirstArgumentEndsOptions(...passed: [enabled?: boolean | undefined]): this {
+    this.firstArgumentEndsOptions = switchedOn(passed)
     return this
   }
 
@@ -460,6 +458,11 @@ export class Command<
     const [cb, made] = typeof cbOrMade === 'function' ? [cbOrMade, undefined] : [undefined, cbOrMade]
     const { name, aliases } = readSubcommandSpec(spec)
     assertCanAddSubcommand(this, name)
+    if (made) {
+      assertCanAdopt(this, name, made)
+    }
+    // before anything is changed: what is refused adds nothing
+    assertAliasesAreFree(this, name, aliases)
     const sub: Command<[], O, {}, P> = made ?? new Command<[], O, {}, P>(name, this)
     if (made) {
       this.adoptAsSubcommand(name, made)
@@ -471,7 +474,6 @@ export class Command<
       writable: true,
       configurable: true,
     })
-    // After it is a subcommand: an alias may not be that of a sibling
     sub.addAliases(aliases)
     cb?.(sub as never, this)
     return this as never
@@ -480,7 +482,6 @@ export class Command<
   // as one made here: under the name given, and without the --help of a root,
   // which it inherits from here on
   private adoptAsSubcommand(name: string, made: AnyCommand): void {
-    assertCanAdopt(this, name, made)
     const isHelpOfRoot = (option: Option) => {
       return option.builtin && option.name === 'help'
     }
@@ -752,22 +753,35 @@ export class Command<
   }
 }
 
+// what is passed, and on when nothing is: a passed undefined is off
+function switchedOn(passed: [enabled?: boolean | undefined]): boolean | undefined {
+  return passed.length ? passed[0] : true
+}
+
 // what `--help` does, and also a command that has no action of its own
 function printHelp({ cmd, logger }: Parameters<OptionActionHandler>[0]) {
   return logger.log(cmd.renderHelp())
 }
 
-function assertAliasIsFree(cmd: ICommand, alias: string): void {
-  const owner = cmd.parent && findCommand(cmd.parent, alias)
-  if (owner) {
-    const aliasesOfAll = getCommandAndSiblings(cmd)
-      .map(({ name, aliases }) => {
-        return `${name}: ${aliases.join(', ')}`
-      })
-      .join('\n')
-    throw new Error(
-      `Could not add alias for the command, '${cmd.name}'. Alias, "${alias}" is already used by a sibling command, '${owner.name}'.\n${aliasesOfAll}`
-    )
+// throws for an alias that a subcommand of the parent has, for the command of
+// the name, which is one of them or about to be
+function assertAliasesAreFree(parent: ICommand | undefined, name: string, aliases: readonly string[]): void {
+  if (!parent) {
+    return
+  }
+  for (const alias of aliases) {
+    const owner = findCommand(parent, alias)
+    if (owner) {
+      const siblings: ICommand[] = valuesOf(parent.commands)
+      const aliasesOfAll = siblings
+        .map((sibling) => {
+          return `${sibling.name}: ${sibling.aliases.join(', ')}`
+        })
+        .join('\n')
+      throw new Error(
+        `Could not add alias for the command, '${name}'. Alias, "${alias}" is already used by a sibling command, '${owner.name}'.\n${aliasesOfAll}`
+      )
+    }
   }
 }
 

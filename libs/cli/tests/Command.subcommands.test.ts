@@ -156,6 +156,29 @@ describe(Command.name, () => {
       expect(parent.parseArgv(['w']).cmd).toBe(sub)
     })
 
+    it('should add none of them when one of them is refused', () => {
+      const parent = new Command('app').addCommand('taken')
+      const sub = parent.addCommand('ws').commands.ws
+      expect(() => {
+        sub.addAliases('x', 'taken')
+      }).toThrow(/already used by a sibling/)
+      expect(sub.aliases).toEqual([])
+    })
+
+    it('should add no subcommand with an alias that is refused, made here or elsewhere', () => {
+      const parent = new Command('app').addCommand('a')
+      const made = new Command('made')
+      expect(() => {
+        parent.addCommand('a | b')
+      }).toThrow(/already used by a sibling/)
+      expect(() => {
+        parent.addCommand('a | c', made)
+      }).toThrow(/already used by a sibling/)
+      expect(Object.keys(parent.commands)).toEqual(['a'])
+      expect([made.name, made.parent]).toEqual(['made', undefined])
+      expect(made.parseArgv(['--help']).optionAction?.name).toBe('help')
+    })
+
     it('should not be added twice, nor be the name of the command', () => {
       const sub = new Command('parent').addCommand('ws').commands.ws.setAliases('w')
       expect(sub.addAliases('w', 'ws', 'x').aliases).toEqual(['w', 'x'])

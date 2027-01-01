@@ -199,10 +199,10 @@ describe(Command.name, () => {
         expect(cmd.hideFromHelp).toBe(false)
       })
 
-      it('should set hideFromHelp to true when explicitly passed undefined', () => {
-        const cmd = new Command('test')
+      it('should not hide when passed undefined', () => {
+        const cmd = new Command('test').setHideFromHelp()
         cmd.setHideFromHelp(undefined)
-        expect(cmd.hideFromHelp).toBe(true) // setHideFromHelp defaults to true when passed undefined
+        expect(cmd.hideFromHelp).toBeUndefined()
       })
     })
 

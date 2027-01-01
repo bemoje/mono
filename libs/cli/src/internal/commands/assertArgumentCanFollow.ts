@@ -11,7 +11,7 @@ export function assertArgumentCanFollow(argument: Argument, previous: Argument |
   }
   if (required && previous?.defaultValue) {
     throw new Error(
-      `Cannot add required argument ${usage} after optional argument with default value ${previous.usage}`
+      `Cannot add required argument ${usage} after required argument with default value ${previous.usage}`
     )
   }
 }

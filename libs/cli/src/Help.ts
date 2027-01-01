@@ -127,7 +127,7 @@ export class Help implements IHelp {
     // in the order of what the help shows first of each: its short flag, or its
     // long one when it has none
     const sortKey = (option: Option): string => {
-      return option.short ? option.short.replace(/^-/, '') : option.long.replace(/^--/, '')
+      return option.short || option.long
     }
 
     return sortKey(a).localeCompare(sortKey(b), SORT_LOCALE)
@@ -138,7 +138,9 @@ export class Help implements IHelp {
       return !option.hideFromHelp
     })
     if (this.sortOptions) {
-      visible.sort(this.compareOptions)
+      visible.sort((a, b) => {
+        return this.compareOptions(a, b)
+      })
     }
     return visible
   }

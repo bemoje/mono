@@ -226,6 +226,11 @@ describe(Command.name, () => {
       expect(off.parseArgv(['--max-warnings']).errors).toBeDefined()
     })
 
+    it('should be off when passed undefined', () => {
+      const off = lint().setUnknownOptionsAsArguments().setUnknownOptionsAsArguments(undefined)
+      expect(off.parseArgv(['--max-warnings']).argv).toEqual(['--max-warnings'])
+    })
+
     it('should apply to the subcommand that has it, with the options of its parent before its name', () => {
       const root = new Command('dk').addCommand('lint', (cmd) => {
         return cmd.addArgument('[globs...]').setUnknownOptionsAsArguments()
@@ -269,6 +274,11 @@ describe(Command.name, () => {
       expect(ws().parseArgv(['string', '-x']).errors).toBeDefined()
       const off = ws().setFirstArgumentEndsOptions().setFirstArgumentEndsOptions(false)
       expect(off.parseArgv(['string', '-x']).errors).toBeDefined()
+    })
+
+    it('should be off when passed undefined', () => {
+      const off = ws().setFirstArgumentEndsOptions().setFirstArgumentEndsOptions(undefined)
+      expect(off.parseArgv(['string', '-x']).argv).toEqual(['string', '-x'])
     })
 
     it('should end the options at whichever comes first with setUnknownOptionsAsArguments', () => {
