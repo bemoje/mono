@@ -8,8 +8,8 @@ import { readOptions } from '@bemoje/cli/readOptions'
 import { writePreset } from './writePreset'
 
 /**
- * Saves the command line of a run as the preset of the name, its options as they are typed: without the option that
- * saves it and those of the commands above. Throws for a command line that cannot be read, for one without
+ * Saves the command line of a run as the preset of the name, its options in the order they are typed: without the
+ * option that saves it and those of the commands above. Throws for a command line that cannot be read, for one without
  * options, and for a word or an option that a preset cannot hold.
  */
 export function saveCommandLine(

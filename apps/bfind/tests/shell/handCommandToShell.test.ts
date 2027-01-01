@@ -32,26 +32,26 @@ describe(handCommandToShell.name, () => {
   })
 
   it('should write the command line to the file, as the shell of the wrapper reads it', () => {
-    handCommandToShell(['-f', `it's`, 'æ'])
-    expect(written()).toBe(`bfind -f 'it'\\''s' 'æ'`)
+    handCommandToShell(['--filepath', `it's`, 'æ'])
+    expect(written()).toBe(`bfind --filepath 'it'\\''s' 'æ'`)
     fs.writeFileSync(commandFile, '')
     vi.stubEnv('BFIND_SHELL', 'powershell')
-    handCommandToShell(['-f', `it's`])
-    expect(written()).toBe(`bfind -f 'it''s'`)
+    handCommandToShell(['--filepath', `it's`])
+    expect(written()).toBe(`bfind --filepath 'it''s'`)
   })
 
   it.each([undefined, '', 'zsh', 'Bash'])('should write nothing for the shell %s', (shell) => {
     vi.stubEnv('BFIND_SHELL', shell)
-    handCommandToShell(['-A'])
+    handCommandToShell(['--absolute'])
     expect(written()).toBe('')
   })
 
   it('should make no file where none is named, or none is there', () => {
     vi.stubEnv('BFIND_COMMAND_FILE', undefined)
-    handCommandToShell(['-A'])
+    handCommandToShell(['--absolute'])
     expect(written()).toBe('')
     vi.stubEnv('BFIND_COMMAND_FILE', `${root}/none`)
-    handCommandToShell(['-A'])
+    handCommandToShell(['--absolute'])
     expect(fs.readdirSync(root)).toEqual(['command'])
   })
 
@@ -60,7 +60,7 @@ describe(handCommandToShell.name, () => {
     (word) => {
       for (const shell of ['bash', 'powershell']) {
         vi.stubEnv('BFIND_SHELL', shell)
-        handCommandToShell(['-f', 'x', word])
+        handCommandToShell(['--filepath', 'x', word])
         expect(written()).toBe('')
       }
     }
@@ -69,18 +69,18 @@ describe(handCommandToShell.name, () => {
   it('should write nothing for PowerShell with a word that it makes the home directory of', () => {
     vi.stubEnv('BFIND_SHELL', 'powershell')
     for (const word of ['~', '~/a', '~\\a', '~/a" b"']) {
-      handCommandToShell(['-c', word])
+      handCommandToShell(['--cwd', word])
       expect(written()).toBe('')
     }
-    handCommandToShell(['-f', '~a'])
-    expect(written()).toBe(`bfind -f '~a'`)
+    handCommandToShell(['--filepath', '~a'])
+    expect(written()).toBe(`bfind --filepath '~a'`)
   })
 
   it('should go on when it cannot write, and tell of it only when debugging', () => {
     vi.stubEnv('BFIND_COMMAND_FILE', root)
-    handCommandToShell(['-A'])
+    handCommandToShell(['--absolute'])
     expect(tellError).not.toHaveBeenCalled()
-    handCommandToShell(['-A'], { isDebugging: true })
+    handCommandToShell(['--absolute'], { isDebugging: true })
     expect(tellError).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ code: 'EISDIR' }))
   })
 })

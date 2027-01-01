@@ -9,7 +9,7 @@ The config command of a CLI, and presets of the options of its commands, kept in
 <!-- EXPORTS_START generated, overwritten -->
 
 - [**Presets**](./src/Presets.ts): The presets of a config: options with their values, saved by name, and a default preset that every run starts from. A preset is read where it is named, as if its words were typed there, and may name others.
-- [**addPresetOptions**](./src/addPresetOptions.ts): Gives a command the options of its presets: `-p, --presets <names...>`, whose presets are read where they are named, after the default preset, and `-s, --save-preset <name>`, which saves the command line as typed and runs nothing.
+- [**addPresetOptions**](./src/addPresetOptions.ts): Gives a command the options of its presets: `-p, --presets <names...>`, whose presets are read where they are named, after the default preset, and `-s, --save-preset <name>`, which saves the options of the command line and runs nothing.
 - [**configCommand**](./src/configCommand.ts): Makes the config command of a CLI, for a config file that keeps a history: its subcommands open the file in a text editor, print where it is, list the copies of earlier configs, replace it with one of them or another file, and reset it to the defaults. Add it to the CLI as a command made elsewhere, with subcommands of the app's own when it has any. It then inherits the options and the logger of the CLI. `filepath` is that of the config file, and `historyDirpath` the directory of its history.
 - [**joinWords**](./src/joinWords.ts): The words as one line, which is cut into the same words again: a word is in quotes where it has to be. Throws for a word that neither quote can hold.
 - [**presetSettings**](./src/presetSettings.ts): The settings of the presets, to spread into the object schema of the config of an app.
@@ -52,14 +52,17 @@ const configFile = new ConfigFile({
 A preset is options of a command with their values, saved by name in the config file of the app. The default preset has no name: every run starts from it.
 
 ```json
-{ "presets": { "ts": "-e ts tsx", "docs": "-p ts -f docs" }, "defaultPreset": "-n" }
+{
+  "presets": { "ts": "--ext ts tsx", "docs": "--presets ts --filepath docs" },
+  "defaultPreset": "--line-numbers"
+}
 ```
 
 - **Config keys:** `presets`, a line by name (no whitespace, no `-` first, and not `__proto__`), and `defaultPreset`, a line.
 - **`-p, --presets <names...>`:** a preset is read where it is named, as if its words were typed there. The default preset is read first. So the later one wins, and a `--no-<long>` of an option with `negate` undoes what a preset gave.
-- **`-s, --save-preset <name>`:** saves the command line as typed, and runs nothing. An option that a preset may not hold is left out when it is of a command above, as `--debug`, and refused otherwise.
+- **`-s, --save-preset <name>`:** saves the options of the command line, and runs nothing. An option that a preset may not hold is left out when it is of a command above, as `--debug`, and refused otherwise.
 - **Nesting:** a preset, and the default preset, may name others with `--presets`. One that names itself, directly or through others, is an error that says the chain.
-- **Lines:** a word with whitespace is in quotes, and a backslash is a character as any other. A preset holds only options and their values: anything else is an error that names the preset.
+- **Lines:** a saved line names each option by its long flag, also where the short one is typed. A word with whitespace is in quotes, and a backslash is a character as any other. A preset holds only options and their values: anything else is an error that names the preset.
 - **The `presets` command:** lists them. `set <name> <words...>` saves one, `remove <name>` removes one that no other names, and `default [words...]` sets or prints the default preset, which `--clear` empties.
 
 ### In an app

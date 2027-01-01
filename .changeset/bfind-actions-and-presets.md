@@ -7,6 +7,7 @@ A search prints the paths it finds: the prompt starts only with `-i, --interacti
 - A word without an option before it is a glob of the path: `bfind foo bar`.
 - `--open [launch]`, `--pipe` and `--clip <paths|command>` say what is done with the files, with and without the prompt. They replace `-a, --action` and `defaultActions` of the config: `bfind presets default --clip command` has a search copy its command.
 - `-a` is `--absolute` now, and `-A` is gone.
+- A preset that bfind saves, and the command of `--clip command`, name each option by its long flag, also where the short one is typed.
 - Presets are named by `-p <names...>`, not `+name`, and may name each other.
 - `--no-<long>` undoes what is given before it: `--no-ext ts`, `--no-cwd`. `-I` and `-N` are gone.
 

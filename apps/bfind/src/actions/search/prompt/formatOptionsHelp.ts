@@ -5,7 +5,7 @@ import colors from 'ansi-colors'
 
 type HelpLayout = {
   width: number
-  /** the shortest line of the search as it is typed, listed first unless empty */
+  /** the line of the search as it ends up, listed first unless empty */
   thisSearch?: string
   /** the line of the default preset, listed before the options unless empty */
   defaultPreset?: string

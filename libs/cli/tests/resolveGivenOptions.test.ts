@@ -26,9 +26,15 @@ const given = (words: readonly string[]) => {
   return readOptions(words, OPTIONS).given
 }
 
-const resolved = (words: readonly string[], before: readonly string[] = []) => {
-  return writeOptionWords(resolveGivenOptions(given(words), OPTIONS, { before: given(before) }))
+const resolved = (
+  words: readonly string[],
+  before: readonly string[] = [],
+  settings: { longNames?: boolean } = {}
+) => {
+  return writeOptionWords(resolveGivenOptions(given(words), OPTIONS, { before: given(before) }), settings)
 }
+
+const NAMINGS = [{ longNames: false }, { longNames: true }] as const
 
 // What the words say: a flag that ends off is not given, unless it can be on
 // without being given, and a value that is twice in a list is there once
@@ -152,9 +158,24 @@ describe(resolveGivenOptions.name, () => {
     expect(entries).toEqual(before)
   })
 
-  it('should write words that say the same options when read again', () => {
+  it('should be written with the long flag of each option with long names', () => {
+    const words = ['-e', 'a', '-c', 'b', '-n', 'x']
+    expect(resolved(words, ['--clip', 'c'], { longNames: true })).toEqual([
+      '--filepath',
+      'x',
+      '--ext',
+      'a',
+      '--cwd',
+      'b',
+      '--clip',
+      'c',
+      '--line-numbers',
+    ])
+  })
+
+  it.each(NAMINGS)('should write words that say the same options when read again, %j', (settings) => {
     for (const words of generatedLines(5000)) {
-      const read = readOptions(resolved(words), OPTIONS)
+      const read = readOptions(resolved(words, [], settings), OPTIONS)
       expect(read.errors, words.join(' ')).toEqual([])
       expect(read.bareWords).toEqual([])
       expect(optionValuesOf(read.given), words.join(' ')).toEqual(saidBy(words))
@@ -199,12 +220,12 @@ describe(resolveGivenOptions.name, () => {
       expect(resolved(['--no-line-numbers'], ['--no-line-numbers'])).toEqual([])
     })
 
-    it('should write words that say the same options when read after it again', () => {
+    it.each(NAMINGS)('should write words that say the same options when read after it again, %j', (settings) => {
       const befores = generatedLines(5000, 2)
       for (const [i, words] of generatedLines(5000).entries()) {
         const before = befores[i]
         const line = `${before.join(' ')} | ${words.join(' ')}`
-        const written = resolved(words, before)
+        const written = resolved(words, before, settings)
         expect(readOptions(written, OPTIONS).errors, line).toEqual([])
         expect(readOptions(written, OPTIONS).bareWords, line).toEqual([])
         expect(saidBy(written, before), line).toEqual(saidBy(words, before))

@@ -44,7 +44,7 @@ bfind index                        # build the index anew now, without waiting f
 
 ## Options
 
-A word without an option before it is a glob of the path, as after `-f`: `bfind foo bar` is `bfind -f foo bar`. Wherever bfind writes such words again, in a preset saved by `--save-preset`, in the history of your shell and in the command of `--clip command`, it writes them after `--filepath`. A first word that names a command is that command: `bfind index` builds the index, and `bfind -f index` searches for it.
+A word without an option before it is a glob of the path, as after `-f`: `bfind foo bar` is `bfind -f foo bar`. What bfind writes to be read later names each option by its long flag, also where you typed the short one, and so has such words after `--filepath`: the `This search` line of `?`, a preset that it saves, the history of your shell and the command of `--clip command`. A first word that names a command is that command: `bfind index` builds the index, and `bfind -f index` searches for it.
 
 The later option wins, and `--no-<long>` undoes what is given before it, also by a preset: `--no-cwd`, `--no-open`, `--no-line-numbers`. `--no-ext ts` takes `ts` out of the extensions and `--no-ext` all of them, and so for `-f`, `-b` and `-t`. A value is compared as it is written: `--no-ext .ts` does not undo `-e ts`, nor `--no-text '\/x/i'` a `/x/i`.
 
@@ -71,13 +71,16 @@ The later option wins, and `--no-<long>` undoes what is given before it, also by
 A preset is options with their values, saved by name in the config file, and named by `-p <names...>`. It is read where it is named, as if its words were typed there. `defaultPreset` of the config is a line that every search starts from, before all else:
 
 ```json
-{ "presets": { "ts": "-e ts tsx -n", "docs": "-p ts --no-ext tsx -f docs" }, "defaultPreset": "--clip command" }
+{
+  "presets": { "ts": "--ext ts tsx --line-numbers", "docs": "--presets ts --no-ext tsx --filepath docs" },
+  "defaultPreset": "--clip command"
+}
 ```
 
 - `-p` takes every word up to the next option, so write it last: `bfind foo -p docs`, not `bfind -p docs foo`.
 - A preset may name others with `-p`, but not itself, also through them. It holds only options and their values: a glob is written after `-f`.
 - A preset may hold `--open`, which starts any program it names: read one that is not yours before you use it, `defaultPreset` above all.
-- `-s, --save-preset <name>` saves the command line as typed, and searches nothing.
+- `-s, --save-preset <name>` saves the options of the command line, and searches nothing.
 - `bfind presets set <name> <words...>` saves the words as your shell reads them, with no JSON to write by hand. `bfind presets default <words...>` sets the default preset, `--clear` empties it, and without either it prints it. `bfind presets`, the `?` help of the prompt and `bfind --help` show it.
 - A preset, the text of the prompt and the history are each one line, cut into words at whitespace. A word that starts with `'` or `"` runs to the next same quote that is followed by whitespace or the end of the line, and has all between them as it is; a quote elsewhere is a character like any other, and a backslash is never special. In `config.json`, which is JSON, each backslash is written twice:
 
@@ -90,11 +93,11 @@ A preset that cannot be read (a quote that nothing closes, an option that a sear
 
 ## The prompt
 
-What is typed is read as the command line is, but an option is only a word of its own (`-t`) or one with its value (`--text=foo`): `-tname` is a glob. `?` typed last shows the help of the options, with what each preset holds. Its first line, `This search`, is the shortest command line that searches as what is typed does, with the presets read in. Page up and down go through what was searched before; a search with an option that is gone is left out of it.
+What is typed is read as the command line is, but an option is only a word of its own (`-t`) or one with its value (`--text=foo`): `-tname` is a glob. `?` typed last shows the help of the options, with what each preset holds. Its first line, `This search`, is the command line that searches as what is typed does, with the presets read in and nothing said twice. Page up and down go through what was searched before; a search with an option that is gone is left out of it.
 
 ## The history of your shell
 
-Type `-e .txt` in the prompt of `bfind -i`, and up-arrow in the shell gives `bfind -i`. With one line in the profile of your shell it gives `bfind -i -e .txt`. `bfind shell install <powershell|bash>` adds the line, after asking, or add it yourself:
+Type `-e .txt` in the prompt of `bfind -i`, and up-arrow in the shell gives `bfind -i`. With one line in the profile of your shell it gives `bfind --interactive --ext .txt`. `bfind shell install <powershell|bash>` adds the line, after asking, or add it yourself:
 
 ```powershell
 # $PROFILE, of PowerShell 7 or Windows PowerShell 5.1

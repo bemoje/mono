@@ -30,21 +30,21 @@ describe(presetsCommand.name, () => {
   })
 
   describe('set', () => {
-    it('should save the words, each option as a word of its own', async () => {
+    it('should save the words, each option as a word of its own, by its long flag', async () => {
       const app = createApp({ presets: { a: '-n' } })
       expect(await app.run('presets', 'set', 'mine', '-netsx', '--text a', '-p', 'a').catch(String)).toContain(
         'Unknown option'
       )
       expect(await app.run('presets', 's', 'mine', '-nets', '-f', 'a b', '-p', 'a')).toBe(
-        "Saved the preset mine: -n -e ts -f 'a b' -p a"
+        "Saved the preset mine: --line-numbers --ext ts --filepath 'a b' --presets a"
       )
-      expect(app.saved().presets.mine).toBe("-n -e ts -f 'a b' -p a")
+      expect(app.saved().presets.mine).toBe("--line-numbers --ext ts --filepath 'a b' --presets a")
     })
 
     it('should replace one of the name, also one that cannot be read', async () => {
       const app = createApp({ presets: { mine: 'src', other: 'src' }, defaultPreset: 'src' })
       await app.run('presets', 'set', 'mine', '-n')
-      expect(app.saved().presets).toEqual({ mine: '-n', other: 'src' })
+      expect(app.saved().presets).toEqual({ mine: '--line-numbers', other: 'src' })
     })
 
     it('should refuse a bare word, an unknown option, a name that is none, and a cycle, and save nothing', async () => {
@@ -92,8 +92,10 @@ describe(presetsCommand.name, () => {
   describe('default', () => {
     it('should save the words, which may start with a dash', async () => {
       const app = createApp({ presets: { a: '-n' } })
-      expect(await app.run('presets', 'default', '-n', '-p', 'a')).toBe('Saved the defaultPreset: -n -p a')
-      expect(app.saved().defaultPreset).toBe('-n -p a')
+      expect(await app.run('presets', 'default', '-n', '-p', 'a')).toBe(
+        'Saved the defaultPreset: --line-numbers --presets a'
+      )
+      expect(app.saved().defaultPreset).toBe('--line-numbers --presets a')
     })
 
     it('should print it, as it is, or how one is set', async () => {

@@ -41,13 +41,13 @@ describe(addPresetOptions.name, () => {
   })
 
   describe('--save-preset', () => {
-    it('should save the command line as typed, with bare words after their option, and run nothing', async () => {
+    it('should save what is typed with long flags, bare words after their option, and run nothing', async () => {
       const app = createApp({ presets: { ts: '-e ts' }, defaultPreset: '-n' })
-      expect(await app.run('foo', '-p', 'ts', '--no-ext', 'ts', '-D', '-s', 'mine')).toBe(
-        'Saved the preset mine: --filepath foo -p ts --no-ext ts'
+      expect(await app.run('foo', '-p', 'ts', '--no-ext', 'ts', '-n', '-D', '-s', 'mine')).toBe(
+        'Saved the preset mine: --filepath foo --presets ts --no-ext ts --line-numbers'
       )
       expect(app.saved()).toMatchObject({
-        presets: { ts: '-e ts', mine: '--filepath foo -p ts --no-ext ts' },
+        presets: { ts: '-e ts', mine: '--filepath foo --presets ts --no-ext ts --line-numbers' },
         other: 'kept',
       })
     })
@@ -62,19 +62,19 @@ describe(addPresetOptions.name, () => {
         })
         .setLogger({ log: () => {}, info: () => {}, warn: () => {}, error: () => {}, debug: () => {} })
       await tool.parseArgv(['run', '-n', '-s', 'mine']).execute()
-      expect(app.saved().presets.mine).toBe('-n')
+      expect(app.saved().presets.mine).toBe('--line-numbers')
     })
 
     it('should write a value in quotes where it has to, and one with a dash first in one word', async () => {
       const app = createApp()
       await app.run('-f', 'a b', '--ext=-x', '--save-preset=mine')
-      expect(app.saved().presets.mine).toBe(`-f 'a b' --ext=-x`)
+      expect(app.saved().presets.mine).toBe(`--filepath 'a b' --ext=-x`)
     })
 
     it('should save it when another preset and the default preset cannot be read', async () => {
       const app = createApp({ presets: { bad: 'src' }, defaultPreset: 'src' })
       await app.run('-n', '-s', 'mine')
-      expect(app.saved().presets.mine).toBe('-n')
+      expect(app.saved().presets.mine).toBe('--line-numbers')
     })
 
     it('should refuse what a preset cannot hold, and save nothing', async () => {
@@ -119,7 +119,7 @@ describe(addPresetOptions.name, () => {
     it('should save a name that every object has as a property', async () => {
       const app = createApp()
       await app.run('-n', '-s', 'constructor')
-      expect(app.saved().presets).toEqual({ constructor: '-n' })
+      expect(app.saved().presets).toEqual({ constructor: '--line-numbers' })
     })
 
     it('should refuse what the app will not save', async () => {

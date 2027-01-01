@@ -267,7 +267,7 @@ cmd.parseArgv(['src', '-n', 'lib'])
 
 - `readOptions(words, options)` gives the options in their order (`given`), the words that no option takes (`bareWords`) and what is wrong (`errors`). With `wholeWords`, for text that is still being typed, an option is only a word of its own (`-t`) or one with its value (`-t=x`).
 - `optionValuesOf(given)` gives the value of each option, without defaults or environment.
-- `writeOptionWords(given)` writes them as words again.
+- `writeOptionWords(given)` writes them as words again, with `{ longNames: true }` each option by its long flag.
 - `resolveGivenOptions(given, options)` gives them as they end up, in the order of `options`: written, the shortest words that say the same. With `{ before }`, as the options of a default preset, the words are to be read after those, and undo what they give and is gone.
 
 ```ts
@@ -275,6 +275,7 @@ const { given } = readOptions(['-e', 'ts', 'md', '--no-ext', 'md'], cmd.options)
 
 optionValuesOf(given) // { ext: ['ts'] }
 writeOptionWords(given) // ['-e', 'ts', 'md', '--no-ext', 'md']
+writeOptionWords(given, { longNames: true }) // ['--ext', 'ts', 'md', '--no-ext', 'md']
 ```
 
 `setOptionExpansion((given) => given)` makes the options given on a command line of that command into others before their values are made, as by putting what a named preset holds where it is named. What it throws is an error of the command line.

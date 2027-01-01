@@ -51,7 +51,12 @@ describe('bfind without a command', () => {
     for (const command of [[], ['search'], ['s'], ['f'], ['files']]) {
       started.searchOnce.mockClear()
       await cli.parseArgv([...command, 'src', '-p', 'ts']).execute()
-      expect(started.searchOnce.mock.calls[0][2], command.join(' ')).toEqual(['--filepath', 'src', '-p', 'ts'])
+      expect(started.searchOnce.mock.calls[0][2], command.join(' ')).toEqual([
+        '--filepath',
+        'src',
+        '--presets',
+        'ts',
+      ])
     }
   })
 
@@ -98,11 +103,13 @@ describe('bfind without a command', () => {
     expect(cli.parseArgv(['-s']).errors).toEqual(['Option --save-preset requires a value'])
   })
 
-  it('should save the command line as a preset, with words without an option after --filepath', async () => {
+  it('should save the command line as a preset with long flags, words without an option after --filepath', async () => {
     const before = fs.readFileSync(CONFIG_FILEPATH, 'utf8')
     started.searchOnce.mockClear()
-    await printedBy(['foo', '-p', 'docs', '--no-clip', '-s', 'mine'])
-    expect(fs.readJsonSync(CONFIG_FILEPATH).presets.mine).toBe('--filepath foo -p docs --no-clip')
+    await printedBy(['foo', '-p', 'docs', '--no-clip', '--no-lineNumbers', '--savePreset', 'mine'])
+    expect(fs.readJsonSync(CONFIG_FILEPATH).presets.mine).toBe(
+      '--filepath foo --presets docs --no-clip --no-line-numbers'
+    )
     expect(started.searchOnce).not.toHaveBeenCalled()
     await expect(cli.parseArgv(['-l', '-s', 'x']).execute()).rejects.toThrow('A preset cannot hold -l')
     fs.writeFileSync(CONFIG_FILEPATH, before)
@@ -140,7 +147,11 @@ describe('bfind presets', () => {
     }
     const listed = (await printedBy(['p'])).flat()
     fs.writeFileSync(CONFIG_FILEPATH, before)
-    expect(listed).toEqual(['In every run (defaultPreset): -i --clip command', 'ts  -e ts tsx -n', 'md  -e md'])
+    expect(listed).toEqual([
+      'In every run (defaultPreset): --interactive --clip command',
+      'ts  -e ts tsx -n',
+      'md  --ext md',
+    ])
   })
 
   it('should not save a word without an option, which a preset cannot hold', async () => {
@@ -160,7 +171,7 @@ describe('bfind shell', () => {
     const shell = cli.parseArgv(['shell'])
     expect(shell.errors).toBeUndefined()
     const help = shell.cmd.renderHelp({ noColor: true }).replaceAll(/\s+/g, ' ')
-    expect(help).toContain('up-arrow gives bfind -i -e .txt, not bfind -i.')
+    expect(help).toContain('up-arrow gives bfind --interactive --ext .txt, not bfind -i.')
     expect(help).toContain(SHELL_SETUPS.powershell.profileLine)
     expect(help).toContain(SHELL_SETUPS.bash.profileLine)
     expect(help).toContain('bfind shell install <powershell|bash>')

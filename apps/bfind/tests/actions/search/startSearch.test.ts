@@ -117,7 +117,7 @@ describe(startSearch.name, () => {
       expect(started.searchOnce.mock.calls[0][0]).toMatchObject({ maxResults: 7 })
       expect(searched()).toEqual({
         options: { filepath: ['src', 'index'], text: ['a', 'b'] },
-        commandLine: ['--filepath', 'src', 'index', '-t', 'a', 'b'],
+        commandLine: ['--filepath', 'src', 'index', '--text', 'a', 'b'],
       })
     })
 
@@ -132,29 +132,25 @@ describe(startSearch.name, () => {
           ext: ['ts'],
           lineNumbers: true,
         },
-        commandLine: ['--filepath', 'foo', '-p', 'docs', '--no-clip', '--no-interactive'],
+        commandLine: ['--filepath', 'foo', '--presets', 'docs', '--no-clip', '--no-interactive'],
       })
     })
 
     it('should leave out what is about the run', async () => {
       await search('-D', '-f', 'src', '--debug')
-      expect(searched().commandLine).toEqual(['-f', 'src'])
+      expect(searched().commandLine).toEqual(['--filepath', 'src'])
     })
 
     it('should read --text=one, -tone and flags given together as the option parser does', async () => {
-      for (const [word, written] of [
-        ['--text=one', '--text'],
-        ['-t=one', '-t'],
-        ['-tone', '-t'],
-      ]) {
+      for (const word of ['--text=one', '-t=one', '-tone']) {
         started.searchOnce.mockReset()
         await search(word)
         expect(searched().options, word).toEqual({ text: ['one'] })
-        expect(searched().commandLine, word).toEqual([written, 'one'])
+        expect(searched().commandLine, word).toEqual(['--text', 'one'])
       }
       started.searchOnce.mockReset()
       await search('-an', '-tone')
-      expect(searched().commandLine).toEqual(['-a', '-n', '-t', 'one'])
+      expect(searched().commandLine).toEqual(['--absolute', '--line-numbers', '--text', 'one'])
     })
   })
 
@@ -268,7 +264,7 @@ describe(startSearch.name, () => {
       await search('-l', '-t', 'useMemo', '--no-line-numbers')
       expect(searched()).toEqual({
         options: { filepath: ['src', 'index'], lineNumbers: false, text: ['useMemo'] },
-        commandLine: ['--filepath', 'src', 'index', '-n', '-t', 'useMemo', '--no-line-numbers'],
+        commandLine: ['--filepath', 'src', 'index', '--line-numbers', '--text', 'useMemo', '--no-line-numbers'],
       })
     })
 
@@ -293,7 +289,7 @@ describe(startSearch.name, () => {
 
     it('should be what is typed alone when nothing was searched', async () => {
       await search('-l', '-f', 'src')
-      expect(searched().commandLine).toEqual(['-f', 'src'])
+      expect(searched().commandLine).toEqual(['--filepath', 'src'])
     })
 
     it('should be the last line that has no word that is gone', async () => {

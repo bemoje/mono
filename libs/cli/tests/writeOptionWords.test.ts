@@ -37,9 +37,18 @@ describe(writeOptionWords.name, () => {
     expect(write(words)).toEqual(words)
   })
 
-  it('should write a long name in kebab-case', () => {
-    expect(write(['--lineNumbers'])).toEqual(['--line-numbers'])
-  })
+  it.each([{ wholeWords: false }, { wholeWords: true }])(
+    'should write a name typed in camel case in kebab-case, with and without long names, %j',
+    (reading) => {
+      const options = [...OPTIONS, createOption('--save-preset <name>')]
+      const words = ['--lineNumbers', '--no-lineNumbers', '--savePreset', 'a', '--savePreset=-b']
+      const { given, errors } = readOptions(words, options, reading)
+      expect(errors).toEqual([])
+      const written = ['--line-numbers', '--no-line-numbers', '--save-preset', 'a', '--save-preset=-b']
+      expect(writeOptionWords(given)).toEqual(written)
+      expect(writeOptionWords(given, { longNames: true })).toEqual(written)
+    }
+  )
 
   it('should not write an implicit value', () => {
     expect(write(['-c', '-n'])).toEqual(['-c', '-n'])
@@ -58,17 +67,38 @@ describe(writeOptionWords.name, () => {
     expect(write(['-c', '-n1'])).toEqual(['-c', '-n', '--one'])
   })
 
-  it('should write words that give the same values when read again', () => {
-    const lines = [
-      ['a', '-n', 'b', '--', '--no-text', '-'],
-      ['-t', 'x', '-', '--no-text=-', 'x', '-c=', '--cwd', ''],
-      ['--text=-a', '--text=-b', 'c', '--no-filepath'],
-    ]
-    for (const words of lines) {
-      const before = optionValuesOf(readOptions(words, OPTIONS).given)
-      expect(optionValuesOf(readOptions(write(words), OPTIONS).given), words.join(' ')).toEqual(before)
-    }
+  it('should name every option by its long flag with long names, and keep all else', () => {
+    const words = ['a', '-nc', 'dir', '-1', '-t=-x', '--no-text', 'b', '-c']
+    expect(writeOptionWords(readOptions(words, OPTIONS).given, { longNames: true })).toEqual([
+      '--filepath',
+      'a',
+      '--line-numbers',
+      '--cwd',
+      'dir',
+      '--one',
+      '--text=-x',
+      '--no-text',
+      'b',
+      '--cwd',
+    ])
   })
+
+  it.each([{ longNames: false }, { longNames: true }])(
+    'should write words that give the same values when read again, %j',
+    (settings) => {
+      const lines = [
+        ['a', '-n', 'b', '--', '--no-text', '-'],
+        ['-t', 'x', '-', '--no-text=-', 'x', '-c=', '--cwd', ''],
+        ['--text=-a', '--text=-b', 'c', '--no-filepath'],
+        ['-f', 'a', '-t', 'b', '--no-text=-x', 'c', '-n1', '-c', '--no-cwd'],
+      ]
+      for (const words of lines) {
+        const before = optionValuesOf(readOptions(words, OPTIONS).given)
+        const written = writeOptionWords(readOptions(words, OPTIONS).given, settings)
+        expect(optionValuesOf(readOptions(written, OPTIONS).given), words.join(' ')).toEqual(before)
+      }
+    }
+  )
 
   it('should write what is typed word by word so that the command line reads it the same', () => {
     const words = ['-tname', '--absolute=true', '-t', '--', '-z']

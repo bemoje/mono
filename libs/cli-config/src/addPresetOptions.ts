@@ -7,7 +7,8 @@ import type * as example from '../examples/addPresetOptions.example'
 
 /**
  * Gives a command the options of its presets: `-p, --presets <names...>`, whose presets are read where they are named,
- * after the default preset, and `-s, --save-preset <name>`, which saves the command line as typed and runs nothing.
+ * after the default preset, and `-s, --save-preset <name>`, which saves the options of the command line and runs
+ * nothing.
  *
  * @see {@link example}
  */

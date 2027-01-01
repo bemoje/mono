@@ -45,7 +45,7 @@ export async function startSearch(ctx: SearchRunContext, helpOfBfind: () => stri
   const lastLine = ctx.opts.last ? lastSearched(config) : ''
   const search = searchWithoutPrompt(lastLine, typed, options, config)
   if (search) {
-    return await searchOnce(config, search.options, writeOptionWords(search.given))
+    return await searchOnce(config, search.options, writeOptionWords(search.given, { longNames: true }))
   }
   return await interactiveSearch(config, promptTextOf(lastLine, typed), {
     options,

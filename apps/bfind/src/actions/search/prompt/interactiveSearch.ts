@@ -83,11 +83,11 @@ export async function interactiveSearch(
   }
   // None for what cannot be read
   const commandLineOf = (input: string): string[] | undefined => {
-    return problemOf(input) ? undefined : writeOptionWords(read(input).given)
+    return problemOf(input) ? undefined : writeOptionWords(read(input).given, { longNames: true })
   }
   // None for what cannot be read
   const thisSearchOf = (input: string): string | undefined => {
-    return problemOf(input) ? undefined : shortestLine(read(input).given, config, settings.options)
+    return problemOf(input) ? undefined : resolvedLine(read(input).given, config, settings.options)
   }
   const maxShown = config.maxResults || Infinity
   const index = new NewestIndex(config, () => {
@@ -188,7 +188,7 @@ export async function interactiveSearch(
   const input = withoutHelp(prompt.userInput)
   saveToSearchHistory(input)
   const { given, search: typed } = read(input)
-  const commandLine = writeOptionWords(given)
+  const commandLine = writeOptionWords(given, { longNames: true })
   // The shell has the line that started the prompt as it is
   if (!isEqual(commandLine, commandLineOf(initialInput))) {
     handCommandToShell(commandLine, settings)
@@ -211,13 +211,13 @@ function withoutHelp(input: string): string {
 
 // The fewest words that, with the default preset read before them, search as
 // those given do. What the presets hold is in them, so their names are not
-function shortestLine(given: readonly GivenOption[], config: Config, options: readonly Option[]): string {
+function resolvedLine(given: readonly GivenOption[], config: Config, options: readonly Option[]): string {
   const ofSearch = options.filter(({ name }) => {
     return name !== 'presets'
   })
   const before = presets.expand([], config)
   const typed = presets.expand(given, { ...config, defaultPreset: '' })
-  return joinWords(writeOptionWords(resolveGivenOptions(typed, ofSearch, { before })))
+  return joinWords(writeOptionWords(resolveGivenOptions(typed, ofSearch, { before }), { longNames: true }))
 }
 
 // Nothing is known of the contents yet, which reads as nothing found

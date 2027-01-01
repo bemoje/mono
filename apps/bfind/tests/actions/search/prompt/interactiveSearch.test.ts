@@ -408,7 +408,7 @@ describe(interactiveSearch.name, () => {
       await done
       expect(ui.runSearchActions).toHaveBeenCalledExactlyOnceWith(
         actions({ pipe: true }),
-        selection([GUIDE], ['--filepath', 'docs', '-t', 'guide', '-n'], [[GUIDE, '1:3']])
+        selection([GUIDE], ['--filepath', 'docs', '--text', 'guide', '--line-numbers'], [[GUIDE, '1:3']])
       )
     })
   })
@@ -482,23 +482,28 @@ describe(interactiveSearch.name, () => {
       expect(prompt.opts.noMatches()).toBeUndefined()
     })
 
-    it('should tell the help the shortest line of what is typed, with the presets read in', () => {
+    it('should tell the help the line of what is typed with long flags, with the presets read in', () => {
       const presets = { ts: '-e ts tsx -n', docs: '-p ts --no-ext tsx -f docs' }
       const { thisSearch } = open('foo -p docs --no-clip ?', { defaultPreset: '-i --clip command', presets })
-      expect(thisSearch()).toBe('-f foo docs -e ts -n -i --no-clip')
+      expect(thisSearch()).toBe('--filepath foo docs --ext ts --line-numbers --interactive --no-clip')
     })
 
     it('should tell it the line of what is typed now', () => {
       const { prompt, thisSearch } = open('docs ?', { defaultPreset: '' })
-      expect(thisSearch()).toBe('-f docs')
+      expect(thisSearch()).toBe('--filepath docs')
       prompt.userInput = `docs -t 'a  gu' -t=-x --cwd . ?`
-      expect(thisSearch()).toBe(`-f docs -c -t 'a  gu' --text=-x`)
+      expect(thisSearch()).toBe(`--filepath docs --cwd --text 'a  gu' --text=-x`)
     })
 
     it('should keep in the line the undo of what the default preset gives, and no other', () => {
       const defaultPreset = '-e md ts --pipe -n'
       const typed = '--no-ext md --no-line-numbers -t a --no-text --no-pipe ?'
-      expect(open(typed, { defaultPreset }).thisSearch()).toBe('--no-ext md -e ts --no-line-numbers --no-pipe')
+      expect(open(typed, { defaultPreset }).thisSearch()).toBe('--no-ext md --ext ts --no-line-numbers --no-pipe')
+    })
+
+    it('should write a name typed in camel case in kebab-case', () => {
+      const typed = '--lineNumbers --no-pipe --no-lineNumbers ?'
+      expect(open(typed, { defaultPreset: '--pipe -n' }).thisSearch()).toBe('--no-line-numbers --no-pipe')
     })
 
     it('should tell it the default preset when nothing is typed', () => {
@@ -574,9 +579,18 @@ describe(interactiveSearch.name, () => {
         expect(await handedFor('docs ', '')).toEqual([[]])
       })
 
+      it('should be handed long flags for short ones, while the history of the prompt keeps what was typed', async () => {
+        const typed = `docs -e md -n -t 'a b' -c`
+        expect(await handedFor('', typed)).toEqual([
+          ['--filepath', 'docs', '--ext', 'md', '--line-numbers', '--text', 'a b', '--cwd'],
+        ])
+        expect(readSearchHistory()).toEqual([typed])
+      })
+
       it('should be handed nothing for what the prompt started with, which it has already', async () => {
         expect(await handedFor('--filepath docs guide ', ' docs  "guide" ?')).toEqual([])
         expect(await handedFor('', '')).toEqual([])
+        expect(await handedFor('-e md ', '--ext md')).toEqual([])
       })
 
       it('should be handed what was typed over a line that could not be read', async () => {
