@@ -4,7 +4,7 @@ import type { Option } from '../../types/Option'
 export type CommandLine = {
   /** the options the command takes: its own and those it inherits */
   options: Option[]
-  /** the value of every option: that given, else of its environment variable, else its default, else undefined */
+  /** the value of every option: that given, else that of its value sources, else its default, else undefined */
   values: Record<string, unknown>
   /** the words that are no option, nor the value of one */
   positionals: string[]
