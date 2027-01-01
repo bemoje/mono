@@ -17,8 +17,8 @@ export function addPresetOptions<T extends ICommand>(cmd: T, presets: Presets): 
   const command = cmd as unknown as Command
   addNamesOption(command, Object.keys(presets.configIfReadable().presets))
   command.addOption('-s, --save-preset <name>', {
-    description: 'Save the command line as a preset, and run nothing.',
     required: false,
+    description: 'Save the command line as a preset, and run nothing.',
     action: (ctx) => {
       // the action of an option runs only when it is given, here with a value
       saveCommandLine(presets, ctx.opts.savePreset as string, ctx)

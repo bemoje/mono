@@ -10,63 +10,68 @@ export function addSearchOptions<T extends Command<any, any, any, any>>(cmd: T):
   cmd
     // path
     .addOption('-f, --filepath [globs...]', {
-      description: 'Path globs. !glob excludes.',
-      group: 'Filepath Options',
+      group: 'Filepath',
+      description: 'Filepath globs. !glob excludes.',
       negate: true,
       takesBareWords: true,
     })
     .addOption('-b, --basename [globs...]', {
-      description: 'File name globs. !glob excludes.',
-      group: 'Filepath Options',
+      group: 'Filepath',
+      description: 'Basename globs. !glob excludes.',
       negate: true,
     })
     .addOption('-e, --ext [exts...]', {
-      description: 'Extensions. !ext excludes.',
-      group: 'Filepath Options',
+      group: 'Filepath',
+      description: 'Extname globs. !ext excludes.',
       negate: true,
       normalizeValue: dottedExtension,
     })
     .addOption('-c, --cwd [dir]', {
-      description: 'Search this directory, not the cwd.',
+      group: 'Filepath',
+      description: 'Search from a different root directory.',
       implicitValue: '.',
-      group: 'Filepath Options',
-      negate: true,
-    })
-    .addOption('-a, --absolute', {
-      description: 'Show every path absolute.',
-      group: 'Filepath Options',
       negate: true,
     })
 
     // content
     .addOption('-t, --text [regexes...]', {
+      group: 'Content',
       description: 'Content regexes. !regex excludes.',
-      group: 'File Content Options',
       negate: true,
     })
     .addOption('-n, --line-numbers', {
+      group: 'Content',
       description: 'Add :line:column of the first -t match.',
-      group: 'File Content Options',
       negate: true,
     })
 
-    // other
+    // output
+    .addOption('-a, --absolute', {
+      group: 'Output',
+      description: 'Output absolute paths.',
+      negate: true,
+    })
+
     .addOption('-i, --interactive', {
+      group: 'Output',
       description: 'Search in the prompt.',
       negate: true,
     })
     .addOption('--open [launch]', {
-      description: 'Open the files: with the app of the OS, or <launch>.',
+      group: 'Output',
+      description: 'Open file with `<launch> file` command or omit to let OS choose app.',
       implicitValue: '',
       negate: true,
     })
     .addOption('--pipe', {
+      group: 'Output',
       description: 'Print the paths.',
       negate: true,
     })
     .addOption('--clip <paths|command>', {
+      group: 'Output',
       description: 'Copy the paths, or the command of the search.',
-      choices: ['paths', 'command'],
+      choices: ['paths', 'command'] as const,
       required: false,
       negate: true,
     })
