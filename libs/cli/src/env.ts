@@ -8,8 +8,9 @@ import type { Options } from './types/Options'
 import type { Plugins } from './types/Plugins'
 import type { SubCommands } from './types/SubCommands'
 import { commandsWithin } from './internal/commands/commandsWithin'
-import { findConfigurableCommand } from './findConfigurableCommand'
+import { findDeclaringCommand } from './findDeclaringCommand'
 import { getOwnProperty } from '@bemoje/object/getOwnProperty'
+import { isConfigurableOn } from './isConfigurableOn'
 import { namesFromRoot } from './internal/commands/namesFromRoot'
 import { valueOfText } from './internal/values/valueOfText'
 
@@ -33,7 +34,7 @@ export function env({
   cli: Command<A, O, S, P>
 ) => Command<A, O, S, P & { env: EnvPlugin }> {
   const variableOf: EnvPlugin['variableOf'] = (option, cmd) => {
-    const declaring = findConfigurableCommand(option, cmd)
+    const declaring = isConfigurableOn(option, cmd) ? findDeclaringCommand(option, cmd) : undefined
     const words = declaring && [prefix, ...namesFromRoot(declaring).slice(1), option.long]
     return words?.join('_').replaceAll('-', '_').toUpperCase()
   }

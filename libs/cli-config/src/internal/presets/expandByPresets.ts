@@ -4,7 +4,7 @@ import type { PresetsByLines } from './PresetsByLines'
 import { defaultOf } from '@bemoje/cli/defaultOf'
 import { defaultNamesProblem } from './defaultNamesProblem'
 import { defaultsKeyOf } from '../../defaultsKeyOf'
-import { findConfigurableCommand } from '@bemoje/cli/findConfigurableCommand'
+import { isConfigurableOn } from '@bemoje/cli/isConfigurableOn'
 import { getOwnOptions } from '@bemoje/cli/getOwnOptions'
 import { isNamingPresets } from './isNamingPresets'
 import { namesProblem } from './namesProblem'
@@ -62,7 +62,7 @@ function optionsNamedBy(
   }
   return named.values.flatMap((name) => {
     const [taken, [hidden]] = partition(optionsOfPreset(presets, name), ({ option }) => {
-      return !!findConfigurableCommand(option, taking)
+      return isConfigurableOn(option, taking)
     })
     if (hidden && !isByDefault) {
       throw new Error(
