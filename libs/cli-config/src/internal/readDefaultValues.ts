@@ -9,7 +9,7 @@ type Value = DefaultValues[string][string]
 type ReadDefault = {
   option: Option
   /** where it is in the config */
-  place: string
+  place: string[]
   /** as the option keeps it */
   value: Value
   problems: string[]
@@ -26,7 +26,7 @@ export function readDefaultValues(
       const option = commands.get(key)!.find((o) => {
         return o.name === name
       })!
-      return { option, place: `defaults/${key}/${name}`, ...readAsTyped(option, written) }
+      return { option, place: ['defaults', key, name], ...readAsTyped(option, written) }
     })
   })
 }

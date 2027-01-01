@@ -1,13 +1,12 @@
 import type { GivenOption } from '@bemoje/cli/GivenOption'
-import type { ICommand } from '@bemoje/cli/ICommand'
 import { INDEXED_OPTION_NAMES } from './indexStore/INDEXED_OPTION_NAMES'
+import type { PresetsPlugin } from '@bemoje/cli-config/PresetsPlugin'
+import type { cli as bfind } from './cli'
 import { isPlainObject } from 'es-toolkit/predicate/isPlainObject'
 import { omit } from 'es-toolkit/object/omit'
 import { optionValuesOf } from '@bemoje/cli/optionValuesOf'
 import { pickBy } from 'es-toolkit/object/pickBy'
-import { presetsOf } from '@bemoje/cli-config/presetsOf'
 import { toError } from '@bemoje/fn/toError'
-import { withDefaultsOf } from '@bemoje/cli-config/withDefaultsOf'
 
 // Settings that there are no longer, with nothing in their place
 const REMOVED_SETTINGS = ['relativeAtGitRoot', 'defaultActions'] as const
@@ -37,7 +36,7 @@ type Content = Record<string, unknown>
  * each of the search and the words of the default preset those of `bfind search`. What is the default of bfind already
  * is not kept, and a default that the config has wins. Throws for a default preset that cannot be read.
  */
-export function upgradeConfig(content: unknown, { cli }: { cli: ICommand }): unknown {
+export function upgradeConfig(content: unknown, cli: typeof bfind): unknown {
   if (!isPlainObject(content)) {
     return content
   }
@@ -51,8 +50,12 @@ export function upgradeConfig(content: unknown, { cli }: { cli: ICommand }): unk
     return kept
   }
   const { index, search } = cli.commands
+  const { withDefaultsOf } = cli.plugins.config
   const ofIndex = withDefaultsOf(omit(kept, oldSettings), index, valuesIn(kept, INDEX_SETTINGS))
-  const ofSearch = { ...valuesIn(kept, SEARCH_SETTINGS), ...defaultPresetValuesIn(kept, search) }
+  const ofSearch = {
+    ...valuesIn(kept, SEARCH_SETTINGS),
+    ...defaultPresetValuesIn(kept, search.plugins.presets.ofLines),
+  }
   return withDefaultsOf(ofIndex, search, ofSearch)
 }
 
@@ -69,14 +72,18 @@ function valuesIn(content: Content, names: readonly string[]): Content {
   )
 }
 
-function defaultPresetValuesIn(content: Content, search: ICommand): Content {
+function defaultPresetValuesIn(content: Content, ofLines: PresetsPlugin['ofLines']): Content {
   const { defaultPreset: line } = content
-  return line === undefined || line === '' ? {} : optionValuesOf(readDefaultPreset(line, content, search))
+  return line === undefined || line === '' ? {} : optionValuesOf(readDefaultPreset(line, content, ofLines))
 }
 
 // When an option is said by the line and by a preset that it names, the preset
 // would win over a default: then the presets are read in, and not named
-function readDefaultPreset(line: unknown, { presets: lines }: Content, search: ICommand): GivenOption[] {
+function readDefaultPreset(
+  line: unknown,
+  { presets: lines }: Content,
+  ofLines: PresetsPlugin['ofLines']
+): GivenOption[] {
   try {
     if (typeof line !== 'string') {
       throw new TypeError('The defaultPreset is no text.')
@@ -86,7 +93,7 @@ function readDefaultPreset(line: unknown, { presets: lines }: Content, search: I
           return typeof preset === 'string'
         }) as Record<string, string>)
       : {}
-    const { read, expand } = presetsOf(search, presetLines)
+    const { read, expand } = ofLines(presetLines)
     const given = read('The defaultPreset', line)
     if (!given.some(isNaming)) {
       return given

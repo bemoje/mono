@@ -8,20 +8,22 @@ The config file of a CLI, as plugins: the config command, defaults of the option
 
 <!-- EXPORTS_START generated, overwritten -->
 
-- [**config**](./src/config.ts): The plugin of the root of a CLI with a config file: the command that tends to the file, the defaults of the options when the app takes them, and the command of the presets when a command below takes those. The file is loaded before the first word is read. With one that is not valid, the help, the version, the config commands and those that work without it do, on the defaults of the app, and every other command fails with what is wrong with it.
+- [**config**](./src/config.ts): The plugin of the root of a CLI with a config file: the command that tends to the file, and the defaults of the options when the app takes them. The file is loaded before the first word is read. It is used before a command is added. A mistake in the config stops only the commands that it concerns, and never the help, the version or the config commands.
 - [**defaultsKeyOf**](./src/defaultsKeyOf.ts): What names a command among the defaults of a config: the names from the root, never an alias, as `'app index'`.
 - [**joinWords**](./src/joinWords.ts): The words as one line, which is cut into the same words again: a word is in quotes where it has to be. Throws for a word that neither quote can hold.
-- [**presets**](./src/presets.ts): The plugin of the command whose options the presets hold: `-p, --presets <names...>`, whose presets are read where they are named, and `-s, --save-preset <name>`, which saves the options of the command line and runs nothing. A preset may name others, and the default of `--presets` names those that a run starts from when none is named. One command of a CLI takes it, and the root takes the config.
-- [**presetsOf**](./src/presetsOf.ts): The presets of the CLI of the command, which are there once its commands are complete.
+- [**presets**](./src/presets.ts): The plugin of the command whose options the presets hold: `-p, --presets <names...>`, whose presets are read where they are named, and `-s, --save-preset <name>`, which saves the options of the command line and runs nothing. A preset may name others, and the default of `--presets` names those that a run starts from when none is named. It also adds the `presets` command to the root. It needs the config, and one command of a CLI takes it.
 - [**splitWords**](./src/splitWords.ts): The words of a line, cut at whitespace: of a preset, or of what is typed. A word that starts with a quote runs to the next same quote before whitespace or the end, and has all between them as it is. A quote elsewhere and a backslash are characters as any other. Throws for a word whose quote nothing closes.
-- [**withDefaultsOf**](./src/withDefaultsOf.ts): The content of a config with the values as defaults of the options of the command, as a setting of an earlier shape is moved to the option that took its place. A value that is undefined or the default of the app is left out, and one that the content has already wins. A wrong value is moved as it is, and defaults that are no object are left: the check of the config tells of both.
-- [**worksWithoutConfig**](./src/worksWithoutConfig.ts): A plugin of a command that does not need the config: it and those below it run also with one that is not valid, on the defaults of the app.
 - [**writtenWordsOf**](./src/writtenWordsOf.ts): The words of a line as they are written in it: one in quotes has them.
 
 Types:
 
+- [**CliWithConfig**](./src/types/CliWithConfig.ts): The root command of a CLI that took the config.
+- [**ConfigMistake**](./src/types/ConfigMistake.ts): Something wrong in the content of a config, and where it is.
+- [**ConfigPlugin**](./src/types/ConfigPlugin.ts): What the config puts on the root, as `cmd.plugins.config`.
+- [**ConfigSetting**](./src/types/ConfigSetting.ts): A setting that a plugin has the config file keep.
 - [**ConfigSettings**](./src/types/ConfigSettings.ts): What an app says of its config.
-- [**PresetsOfCommand**](./src/types/PresetsOfCommand.ts): The presets of a CLI, by the lines that it was made with. A preset is read where it is named, as if its words were typed there, and may name others.
+- [**PresetsOfLines**](./src/types/PresetsOfLines.ts): The presets of a CLI, by their lines. A preset is read where it is named, as if its words were typed there, and may name others.
+- [**PresetsPlugin**](./src/types/PresetsPlugin.ts): What the presets put on their command, as `cmd.plugins.presets`: the presets of the config file, which each member reads at each call.
 - [**PresetsSettings**](./src/types/PresetsSettings.ts): What an app says of its presets.
 
 <!-- EXPORTS_END -->
@@ -32,28 +34,44 @@ The smallest use: the user sets the defaults of the options of the app, and the 
 
 ```ts
 const cli = new Command('app')
-  .addOption('--color')
   .use(config({ filepath, history: { dirpath: historyDirpath }, defaults: true }))
+  .addOption('--color')
 ```
 
 With presets, on the command whose options they hold:
 
 ```ts
 const cli = new Command('app')
-  .addCommand('search', (cmd) => addSearchOptions(cmd).use(presets()).setAction(search))
-  .use(config({ filepath, history: { dirpath: historyDirpath, max: 50 }, defaults: true })) // config and presets
+  .use(config({ filepath, history: { dirpath: historyDirpath, max: 50 }, defaults: true }))
+  .addCommand('search', (cmd) =>
+    addSearchOptions(cmd)
+      .use(presets())
+      .setAction((opts, ctx) => search(opts, ctx.cmd.plugins.presets.lines))
+  )
 ```
+
+`config` is used on the root before a command is added, and `presets` below it: the compiler says so where not. Each puts what it gives on the command, as `cmd.plugins.config` and `cmd.plugins.presets`, also as `ctx.cmd.plugins`.
 
 The config is loaded before the first word is read. Without a file it is an empty one: the file is made when something is saved to it, or by `config edit`. A whole CLI: [config.example.ts](./examples/config.example.ts).
 
 The file holds `defaults` and `presets`, nothing else: what a user sets is an option of a command.
 
 - **`store(kept)`:** wraps how the file is kept, a `ConfigStore` of [`@bemoje/config`](../config/README.md).
-- **`upgrade(content, { cli })`:** makes a config of an earlier shape into that of now. `withDefaultsOf(content, cmd, values)` moves values to the defaults of the options of a command.
-- **`check(config, { cli })`:** what is wrong with a config that the schema allows, a line each with where it is. Any makes the config invalid.
-- **An invalid config:** the help, the version and the `config` commands work, on the defaults of the app. Every other command fails with what is wrong.
-- **A command that needs no config,** such as one that a shell profile runs, takes `cmd.use(worksWithoutConfig)`: it and those below it work too.
-- **Commands of your own:** `cli.use(config(...)).use((cmd) => { cmd.commands.config.addCommand(...); return cmd })`.
+- **`upgrade(content, { cli })`:** makes a config of an earlier shape into that of now. `cli.plugins.config.withDefaultsOf(content, cmd, values)` moves values to the defaults of the options of a command.
+- **`check(config, { cli })`:** what is wrong with what the schema allows, each a `{ place, problem }`, as `{ place: ['defaults', 'app search', 'dirs'], problem: 'Not that.' }`. It is handed only what has no mistake yet.
+- **Commands of your own:** `cli.use(config(...)).use((cmd) => { cmd.plugins.config.command.addCommand(...); return cmd })`.
+
+## A mistake in the config
+
+It stops only what it concerns, with an error that names each entry. Every other command runs, with its own defaults in place.
+
+| The mistake is in                                                  | It stops                                                                                                         |
+| ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
+| the defaults of a command                                          | that command, and each command below it that declares a configurable option itself, as it inherits those options |
+| `presets`                                                          | the command that takes presets, and the `presets` commands                                                       |
+| neither, as a command that there is not, or a file that is no JSON | each command that declares a configurable option itself                                                          |
+
+The help, the version and the `config` commands always run. Nothing is written over a mistake in `presets` or one of no command, and a config of an earlier shape is moved whole or not at all.
 
 ## The config command
 
@@ -95,7 +113,7 @@ The app says what more holds: `presets({ hintFor, assertSavable })`.
 - **`hintFor(word)`:** what to write in place of a word of a preset that cannot be read, such as an option that is gone.
 - **`assertSavable(given)`:** throws for what the app will not save.
 
-With any command of the CLI, once its commands are complete, `presetsOf(cmd)` gives its presets. Their lines are read from the file once, or handed in: `presetsOf(cmd, lines)`.
+`cmd.plugins.presets` gives the presets to the app, once the commands are complete. Each member reads the file at each call; `ofLines(lines)` gives the same by lines that are handed in, for one reading of them, as a prompt needs.
 
 - **`lines`:** the line of each preset by its name.
 - **`assertValid()`:** checks every preset, for an app that fails at its start.

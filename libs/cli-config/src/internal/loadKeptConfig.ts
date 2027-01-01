@@ -1,40 +1,40 @@
+import type { CliWithConfig } from '../types/CliWithConfig'
 import type { ConfigFile } from '@bemoje/config/ConfigFile'
 import type { DefaultValues } from './DefaultValues'
-import type { ICommand } from '@bemoje/cli/ICommand'
+import { InvalidConfigError } from './InvalidConfigError'
 import type { KeptConfig } from './KeptConfig'
 import type { Option } from '@bemoje/cli/Option'
 import { configurableCommandsOf } from './configurableCommandsOf'
 import { isOfTheConfig } from './isOfTheConfig'
 import { makeConfigFile } from './makeConfigFile'
 import { readDefaultValues } from './readDefaultValues'
+import { soundPartOf } from './soundPartOf'
 import { toError } from '@bemoje/fn/toError'
 
-type Content = { defaults?: DefaultValues; presets?: Record<string, string> }
-
 /**
- * Makes the config file of the commands and loads it, and sets the defaults that it says on their options. Without a
- * file none is written. A config that is not valid leaves the defaults of the app, and its failure is kept.
+ * Makes the config file of the commands and loads it, and sets the defaults that it says on their options, those of
+ * each command without a mistake. Without a file none is written. What is wrong with the config is kept.
  */
-export function loadKeptConfig(cli: ICommand, kept: KeptConfig): void {
-  const commands = kept.settings.defaults ? configurableCommandsOf(cli) : undefined
-  const file = makeConfigFile(cli, kept, commands)
-  kept.file = file
-  const content = loadIfValid(kept, file)
-  if (!content) {
-    return
+export function loadKeptConfig(cli: CliWithConfig, kept: KeptConfig): void {
+  kept.commands = kept.settings.defaults ? configurableCommandsOf(cli) : undefined
+  kept.file = makeConfigFile(cli, kept)
+  const content = loadAsFarAsValid(kept, kept.file)
+  if (kept.commands) {
+    const { defaults = {} } = soundPartOf(content, kept.mistakes, kept.commands)
+    replaceDefaults(kept, kept.commands, defaults)
   }
-  if (commands) {
-    // with defaults the schema fills them in
-    replaceDefaults(kept, commands, content.defaults!)
-  }
-  kept.presetNames = Object.keys(content.presets ?? {})
 }
 
-function loadIfValid(kept: KeptConfig, file: ConfigFile<object>): Content | undefined {
+// nothing of a config that cannot be read
+function loadAsFarAsValid(kept: KeptConfig, file: ConfigFile<object>): unknown {
   try {
-    return file.loadOrDefaults() as Content
+    return file.loadOrDefaults()
   } catch (error) {
     const failure = toError(error)
+    if (failure instanceof InvalidConfigError) {
+      kept.mistakes = failure.mistakes
+      return failure.content
+    }
     if (!isOfTheConfig(failure)) {
       throw failure
     }

@@ -8,7 +8,6 @@ import { expect } from 'vitest'
 import fs from 'fs-extra'
 import { it } from 'vitest'
 import { presets } from '../src/presets'
-import { presetsOf } from '../src/presetsOf'
 import { testDir } from './helpers/createApp'
 import upath from 'upath'
 
@@ -65,48 +64,70 @@ describe(presets.name, () => {
     expect(createApp().parse('-p', 'nope').errors).toEqual(['There is no preset nope: the config has none.'])
   })
 
-  it('should find the config whether it is used before or after, and on a command made elsewhere', () => {
-    const made = new Command('search').addOption('-n, --line-numbers').use(presets())
-    const cli = new Command('app').addCommand('search', made).use(configOfOwn({ presets: { n: '-n' } }))
-    expect(cli.parseArgv(['search', '-p', 'n']).opts).toMatchObject({ lineNumbers: true })
+  it('should add the presets command to the root, after the config command', () => {
+    const { cli } = createApp()
+    cli.renderHelp()
     expect(Object.keys(cli.commands)).toEqual(['search', 'config', 'presets'])
   })
 
-  it('should read the presets of the config of its own tree', () => {
+  it('should not compile where there is no config, as on a command made elsewhere', () => {
+    const made = () => {
+      // @ts-expect-error: there is no config
+      return new Command('search').use(presets())
+    }
+    expect(made).toBeTypeOf('function')
+  })
+
+  it('should read the presets of the config of its own tree, by a plugin that two trees take', () => {
+    const plugin = presets()
     const [one, two] = ['-n', '--no-line-numbers'].map((line) => {
-      return new Command('app')
-        .addCommand('search', (cmd) => {
-          return cmd.addOption('-n, --line-numbers').use(presets())
-        })
-        .use(configOfOwn({ presets: { mine: line } }))
+      return new Command('app').use(configOfOwn({ presets: { mine: line } })).addCommand('search', (cmd) => {
+        return cmd.addOption('-n, --line-numbers').use(plugin)
+      })
     })
     expect(one.parseArgv(['search', '-p', 'mine']).opts).toMatchObject({ lineNumbers: true })
     expect(two.parseArgv(['search', '-p', 'mine']).opts).toMatchObject({ lineNumbers: false })
-    expect(presetsOf(one).lines).toEqual({ mine: '-n' })
-    expect(presetsOf(two.commands.search).lines).toEqual({ mine: '--no-line-numbers' })
-  })
-
-  it('should throw where there is no config, saying so', () => {
-    const cli = new Command('app').addCommand('search', (cmd) => {
-      return cmd.use(presets())
-    })
-    expect(() => {
-      return cli.renderHelp()
-    }).toThrow('The presets of `app search` need a config: use(config(...)) on the root.')
+    expect(one.commands.search.plugins.presets.lines).toEqual({ mine: '-n' })
+    expect(two.commands.search.plugins.presets.lines).toEqual({ mine: '--no-line-numbers' })
   })
 
   it('should refuse a second command, naming both', () => {
-    const cli = new Command('app')
-      .addCommand('search', (cmd) => {
-        return cmd.use(presets())
-      })
-      .addCommand('other', (cmd) => {
-        return cmd.use(presets())
-      })
-      .use(configOfOwn({}))
+    const cli = new Command('app').use(configOfOwn({})).addCommand('search', (cmd) => {
+      return cmd.use(presets())
+    })
     expect(() => {
-      return cli.renderHelp()
-    }).toThrow('The presets are those of one command: not of both app search and app other.')
+      return cli.addCommand('other', (cmd) => {
+        return cmd.use(presets())
+      })
+    }).toThrow('The setting `presets` is of one command: not of both app search and app other.')
+  })
+
+  describe('with a mistake in the config', () => {
+    const KEPT = { presets: { n: '-n' }, defaults: { 'app search': { ext: 1 } } }
+
+    it('should leave what is given for the middleware to tell why, and read a preset that is named', () => {
+      const app = createApp(KEPT)
+      expect(app.parse('a').errors).toBeUndefined()
+      expect(app.parse('-p', 'n').opts).toMatchObject({ lineNumbers: true })
+    })
+
+    it('should not save a command line of a command that is stopped', async () => {
+      const app = createApp(KEPT)
+      await expect(app.run('-n', '-s', 'mine')).rejects.toThrow('defaults/app search/ext: Expected array, got 1')
+      expect(app.saved()).toEqual(KEPT)
+    })
+
+    it('should not expand by the default of --presets, which is read from the presets that are mistaken', async () => {
+      const app = createApp({ presets: { n: 1 }, defaults: { 'app search': { presets: ['n'] } } })
+      await expect(app.run('a')).rejects.toThrow('Invalid config.\n  presets/n: Expected string, got 1')
+    })
+
+    it('should leave what is given of a command that takes presets when the config cannot be read', async () => {
+      const app = createApp('{')
+      expect(app.parse('a').errors).toBeUndefined()
+      await expect(app.run('a')).rejects.toThrow('is no JSON')
+      await expect(app.run('-p', 'a')).rejects.toThrow('is no JSON')
+    })
   })
 
   describe('--save-preset', () => {
@@ -190,10 +211,10 @@ describe(presets.name, () => {
 
     it('should refuse a bare word where no option takes them', async () => {
       const cli = new Command('tool')
+        .use(configOfOwn({}))
         .addCommand('run', (cmd) => {
           return cmd.addArgument('[file]').use(presets())
         })
-        .use(configOfOwn({}))
         .setLogger(silent)
       await expect(cli.parseArgv(['run', 'x', '-s', 'mine']).execute()).rejects.toThrow('A preset cannot hold x')
     })

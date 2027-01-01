@@ -149,7 +149,7 @@ describe(startSearch.name, () => {
     it('should start it with what is given typed, with a space after it', async () => {
       await search('-i', '-f', 'src', 'index.ts', '-t', 'useMemo')
       expect(typed()).toBe('-i -f src index.ts -t useMemo ')
-      expect(settings()).toMatchObject({ reindexAfterMinutes: 10, presets: {} })
+      expect(settings()).toMatchObject({ reindexAfterMinutes: 10, presets: { lines: {} } })
     })
 
     it('should type words without an option after --filepath, and what a preset holds as its name', async () => {
@@ -163,7 +163,7 @@ describe(startSearch.name, () => {
       withConfig(DATA)
       await search('foo', '-p', 'docs', '--no-line-numbers', '-i')
       const given = readSearchLine(typed(), settings().options)
-      const from = { cmd: settings().cmd, presets: DATA.presets }
+      const from = { cmd: settings().cmd, presets: settings().presets }
       expect(said(searchOptionsOf(given, from))).toEqual({
         interactive: true,
         filepath: ['foo', 'docs'],

@@ -1,51 +1,132 @@
 import type { Arguments } from '@bemoje/cli/Arguments'
 import type { Command } from '@bemoje/cli/Command'
+import type { ConfigPlugin } from './types/ConfigPlugin'
+import type { ConfigSetting } from './types/ConfigSetting'
+import type { KeptPresets } from './internal/KeptPresets'
 import type { Options } from '@bemoje/cli/Options'
+import type { PresetsPlugin } from './types/PresetsPlugin'
 import type { PresetsSettings } from './types/PresetsSettings'
 import type { SubCommands } from '@bemoje/cli/SubCommands'
 import type { WithOption } from './internal/WithOption'
 import { addNamesOption } from './internal/addNamesOption'
-import { configOf } from './internal/configOf'
-import { defaultsKeyOf } from './defaultsKeyOf'
 import { isNamingPresets } from './internal/isNamingPresets'
-import { keptPresetsOf } from './internal/keptPresetsOf'
-import { presetSettingsByCommand } from './internal/presetSettingsByCommand'
-import { presetsOf } from './presetsOf'
+import { isOfTheConfig } from './internal/isOfTheConfig'
+import { once } from 'es-toolkit/function/once'
+import { presetSettings } from './internal/presetSettings'
+import { presetsCommand } from './internal/presetsCommand'
+import { presetsOfLines } from './internal/presetsOfLines'
 import { saveCommandLine } from './internal/saveCommandLine'
+import { toError } from '@bemoje/fn/toError'
 
 /**
  * The plugin of the command whose options the presets hold: `-p, --presets <names...>`, whose presets are read where
  * they are named, and `-s, --save-preset <name>`, which saves the options of the command line and runs nothing. A preset
- * may name others, and the default of `--presets` names those that a run starts from when none is named.
+ * may name others, and the default of `--presets` names those that a run starts from when none is named. It also adds
+ * the command of the presets to the root.
  *
- * One command of a CLI takes it, and the root takes the config.
+ * It needs the config, and one command of a CLI takes it.
  */
 export function presets(
   settings: PresetsSettings = {}
-): <A extends Arguments, O extends Options, S extends SubCommands>(
-  cmd: Command<A, O, S>
-) => Command<A, WithOption<WithOption<O, 'presets', string[]>, 'savePreset', string>, S> {
-  return <A extends Arguments, O extends Options, S extends SubCommands>(cmd: Command<A, O, S>) => {
-    presetSettingsByCommand.set(cmd, settings)
+): <A extends Arguments, O extends Options, S extends SubCommands, P extends { config: ConfigPlugin }>(
+  cmd: Command<A, O, S, P>
+) => Command<
+  A,
+  WithOption<WithOption<O, 'presets', string[]>, 'savePreset', string>,
+  S,
+  P & { presets: PresetsPlugin }
+> {
+  return <A extends Arguments, O extends Options, S extends SubCommands, P extends { config: ConfigPlugin }>(
+    cmd: Command<A, O, S, P>
+  ) => {
+    const { config } = cmd.plugins
+    const kept: KeptPresets = {
+      ...settings,
+      command: cmd,
+      setting: config.addSetting('presets', presetSettings.presets, cmd),
+      ofLines: (lines) => {
+        return presetsOfLines({ command: cmd, hintFor: settings.hintFor, lines })
+      },
+    }
+    const plugin = pluginOf(kept)
+    // on the root
+    config.cli.beforeRead(() => {
+      config.cli.addCommand('p | presets', presetsCommand(kept))
+    })
+    showNames(config.cli, kept)
     return addNamesOption(cmd)
       .addOption('-s, --save-preset <name>', {
         required: false,
         description: 'Save the command line as a preset, and run nothing.',
         action: (ctx) => {
+          // no middleware runs for it
+          const error = config.errorFor(ctx.cmd)
+          if (error) {
+            throw error
+          }
           // it runs only when the option is given, and so with a value
-          saveCommandLine(keptPresetsOf(ctx.cmd), ctx.opts.savePreset as string, ctx)
+          saveCommandLine(kept, ctx.opts.savePreset as string, ctx)
         },
       })
       .expand((given) => {
-        // a command that needs no config runs without presets when it is not
-        // valid: only one that is named has to be read
-        const isConfigValid = !configOf(cmd)?.failure
-        return isConfigValid || given.some(isNamingPresets) ? presetsOf(cmd).expand(given) : [...given]
+        // the middleware tells why a command is stopped: then only a preset
+        // that is named has to be read
+        const isRead = !config.errorFor(cmd) || given.some(isNamingPresets)
+        return isRead ? plugin.expand(given) : [...given]
       })
-      .beforeRead(() => {
-        if (!configOf(cmd)) {
-          throw new Error(`The presets of \`${defaultsKeyOf(cmd)}\` need a config: use(config(...)) on the root.`)
-        }
-      })
+      .addPlugin('presets', plugin)
+  }
+}
+
+// each call reads the file
+function pluginOf({ setting, ofLines }: KeptPresets): PresetsPlugin {
+  const now = () => {
+    return ofLines(setting.read())
+  }
+  return {
+    get lines() {
+      return setting.read()
+    },
+    expand: (given) => {
+      return now().expand(given)
+    },
+    read: (what, line) => {
+      return now().read(what, line)
+    },
+    assertValid: () => {
+      now().assertValid()
+    },
+    ofLines,
+  }
+}
+
+// as the choices of --presets in the help
+function showNames(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  cli: Command<any, any, any, any>,
+  { command, setting }: KeptPresets
+): void {
+  const names = once(() => {
+    return namesIn(setting)
+  })
+  cli.extendHelp((help) => {
+    const describe = help.optionDescription.bind(help)
+    help.optionDescription = (option) => {
+      const hasNames = option.long === 'presets' && command.options.includes(option) && names().length
+      return describe(hasNames ? { ...option, choices: names() } : option)
+    }
+  })
+}
+
+// none of a config that cannot be read
+function namesIn(setting: ConfigSetting<Record<string, string>>): string[] {
+  try {
+    return Object.keys(setting.read())
+  } catch (error) {
+    const failure = toError(error)
+    if (!isOfTheConfig(failure)) {
+      throw failure
+    }
+    return []
   }
 }

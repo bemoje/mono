@@ -1,14 +1,17 @@
+import type { Arguments } from '@bemoje/cli/Arguments'
 import type { GivenOption } from '@bemoje/cli/GivenOption'
 import type { Option } from '@bemoje/cli/Option'
+import type { Options } from '@bemoje/cli/Options'
+import type { PresetsPlugin } from '@bemoje/cli-config/PresetsPlugin'
 import type { RunContext } from '@bemoje/cli/RunContext'
 import type { SearchOptions } from './SearchOptions'
+import type { SubCommands } from '@bemoje/cli/SubCommands'
 import { assertNoRegexMadePath } from './assertNoRegexMadePath'
-import { assertNotBelowZero } from '../../util/assertNotBelowZero'
+import { assertSearchNumbers } from './assertSearchNumbers'
 import { formatOptionsHelp } from './prompt/formatOptionsHelp'
 import { getCommandOptions } from '@bemoje/cli/getCommandOptions'
 import { interactiveSearch } from './prompt/interactiveSearch'
 import { joinWords } from '@bemoje/cli-config/joinWords'
-import { presetsOf } from '@bemoje/cli-config/presetsOf'
 import { promptOptionsOf } from './promptOptionsOf'
 import { readOptions } from '@bemoje/cli/readOptions'
 import { readSearchHistory } from './prompt/searchHistory'
@@ -20,7 +23,9 @@ import { writeOptionWords } from '@bemoje/cli/writeOptionWords'
 
 const DEFAULTS_NOTE = 'Set defaults of the options in the config: bfind config edit'
 
-type SearchRunContext = Pick<RunContext, 'cmd' | 'argv' | 'logger'> & {
+type SearchCommand = RunContext<Arguments, Options, SubCommands, { presets: PresetsPlugin }>
+
+type SearchRunContext = Pick<SearchCommand, 'cmd' | 'argv' | 'logger'> & {
   opts: { interactive?: boolean; last?: boolean; debug?: boolean; reindexAfterMinutes: number }
 }
 
@@ -46,17 +51,19 @@ export async function startSearch(
     ctx.logger.log(helpOfBfind())
     return
   }
-  assertNotBelowZero('--reindex-after-minutes', ctx.opts.reindexAfterMinutes)
-  const { lines: presets, assertValid } = presetsOf(ctx.cmd)
+  assertSearchNumbers({ reindexAfterMinutes: ctx.opts.reindexAfterMinutes })
+  const { lines, ofLines } = ctx.cmd.plugins.presets
+  // one reading of the file for all that follows
+  const presets = ofLines(lines)
   // one that cannot be read fails here, named or not
-  assertValid()
+  presets.assertValid()
   const options = promptOptionsOf(ctx.cmd)
   const given = readOptions(ctx.argv, getCommandOptions(ctx.cmd)).given
   const typed = given.filter(({ option }) => {
     return options.includes(option)
   })
   assertNoRegexMadePath(typed)
-  const lastLine = ctx.opts.last ? lastSearched(presets) : ''
+  const lastLine = ctx.opts.last ? lastSearched(presets.lines) : ''
   const from = { cmd: ctx.cmd, presets }
   const search = searchAfterLast(lastLine, { given, typed }, options, from)
   const reindexAfterMinutes = search?.reindexAfterMinutes ?? ctx.opts.reindexAfterMinutes
@@ -72,7 +79,7 @@ export async function startSearch(
     indexOptions: indexOptionsOfBfind(),
     reindexAfterMinutes,
     help: (width, thisSearch) => {
-      const layout = { width, thisSearch, presets, note: DEFAULTS_NOTE }
+      const layout = { width, thisSearch, presets: presets.lines, note: DEFAULTS_NOTE }
       return formatOptionsHelp(ctx.cmd, options, layout)
     },
     isDebugging: ctx.opts.debug,

@@ -1,5 +1,8 @@
 import { Command } from '@bemoje/cli/Command'
+import type { ConsoleLike } from '@bemoje/cli/ConsoleLike'
 import type { Option } from '@bemoje/cli/Option'
+import type { Options } from '@bemoje/cli/Options'
+import type { Plugins } from '@bemoje/cli/Plugins'
 import type { PresetsSettings } from '../../src/types/PresetsSettings'
 import { config } from '../../src/config'
 import fs from 'fs-extra'
@@ -14,16 +17,18 @@ export const testDir = getTempDataPath(`cli-config-presets-${randomUUID()}`)
 
 let n = 0
 
+type Cli = ReturnType<typeof createCli>
+
 type App = {
-  cli: Command
+  cli: Cli
   /** the search command, which has the presets */
-  cmd: Command
+  cmd: Cli['commands']['search']
   /** its options, its commands complete */
   options: Option[]
   filepath: string
   /** the config file as it is now */
-  saved: () => { presets: Record<string, string> }
-  parse: (...argv: string[]) => ReturnType<Command['parseArgv']>
+  saved: () => { presets: Record<string, string>; defaults?: unknown }
+  parse: (...argv: string[]) => ReturnType<Cli['parseArgv']>
   /** what it logged */
   run: (...argv: string[]) => Promise<string>
 }
@@ -39,29 +44,10 @@ export function createApp(content?: object | string, settings: PresetsSettings =
   const log = (line: unknown) => {
     return void logged.push(stripVTControlCharacters(String(line)))
   }
-  const cli = new Command('app')
-    .setLogger({ log, info: log, warn: log, error: log, debug: log })
-    .addOption('-D, --debug')
-    .addCommand('s | search', (cmd) => {
-      return addSearch(cmd)
-        .addOption('-l, --last', { hideFromConfig: true })
-        .setAction((opts) => {
-          return opts
-        })
-        .use(presets(settings))
-    })
-    .use(
-      config({
-        filepath,
-        history: { dirpath: upath.join(dirpath, 'history') },
-        defaults: true,
-      })
-    )
-    .setDefaultCommand('search')
-
-  const cmd = cli.commands.search as unknown as Command
+  const cli = createCli(dirpath, settings, { log, info: log, warn: log, error: log, debug: log })
+  const cmd = cli.commands.search
   return {
-    cli: cli as unknown as Command,
+    cli,
     cmd,
     filepath,
     get options() {
@@ -82,7 +68,29 @@ export function createApp(content?: object | string, settings: PresetsSettings =
   }
 }
 
-function addSearch(cmd: Command) {
+function createCli(dirpath: string, settings: PresetsSettings, logger: ConsoleLike) {
+  return new Command('app')
+    .setLogger(logger)
+    .addOption('-D, --debug')
+    .use(
+      config({
+        filepath: upath.join(dirpath, 'config.json'),
+        history: { dirpath: upath.join(dirpath, 'history') },
+        defaults: true,
+      })
+    )
+    .addCommand('s | search', (cmd) => {
+      return addSearch(cmd)
+        .addOption('-l, --last', { hideFromConfig: true })
+        .use(presets(settings))
+        .setAction((opts) => {
+          return opts
+        })
+    })
+    .setDefaultCommand('search')
+}
+
+function addSearch<O extends Options, P extends Plugins>(cmd: Command<[], O, {}, P>) {
   return cmd
     .addOption('-f, --filepath [paths...]', { takesBareWords: true })
     .addOption('-e, --ext [exts...]')

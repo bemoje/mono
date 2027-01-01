@@ -1,12 +1,10 @@
 import { CommandLineError } from '@bemoje/cli/CommandLineError'
 import type { GivenOption } from '@bemoje/cli/GivenOption'
-import type { ICommand } from '@bemoje/cli/ICommand'
 import type { KeptPresets } from './KeptPresets'
 import type { Option } from '@bemoje/cli/Option'
 import type { RunContext } from '@bemoje/cli/RunContext'
 import { getCommandOptions } from '@bemoje/cli/getCommandOptions'
 import { presetOptionsOf } from './presetOptionsOf'
-import { presetsOf } from '../presetsOf'
 import { readOptions } from '@bemoje/cli/readOptions'
 import { writePreset } from './writePreset'
 
@@ -20,16 +18,20 @@ export function saveCommandLine(
   name: string,
   { cmd, argv, logger }: Pick<RunContext, 'cmd' | 'argv' | 'logger'>
 ): void {
-  const given = typedOptions(kept.command, cmd, argv)
+  const given = typedOptions(kept, cmd, argv)
   if (!given.length) {
     throw new CommandLineError([`There is nothing to save as the preset ${name}: type its options too.`])
   }
   writePreset(kept, name, given, logger)
 }
 
-function typedOptions(command: ICommand, cmd: RunContext['cmd'], argv: readonly string[]): GivenOption[] {
+function typedOptions(
+  { command, setting }: KeptPresets,
+  cmd: RunContext['cmd'],
+  argv: readonly string[]
+): GivenOption[] {
   const held = presetOptionsOf(command)
-  const names = Object.keys(presetsOf(command).lines)
+  const names = Object.keys(setting.read())
   const { given, bareWords, errors } = readOptions(argv, withNamesAsChoices(getCommandOptions(cmd), names))
   const isHeld = ({ option }: GivenOption) => {
     return hasLongName(held, option.long)

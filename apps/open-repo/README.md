@@ -41,4 +41,4 @@ Set the globs of your repo directories first, with `orepo config edit`, as the d
 - `--repo-globs <globs...>` (`repoGlobs`): every directory they match is a repo, with or without a `.git`; a directory inside another one that matched is not listed. `~` at the start is the home directory. They are read at each start. The option takes every word after it, so write it last: `orepo mono --repo-globs '~/repos/*'`.
 - `--ide-launch-command <command>` (`ideLaunchCommand`): the command that opens a repo, `code` by default. The directory is its last argument. Quote a path with spaces: `"\"C:/Program Files/x/x.exe\" -n"`. It is started without a shell.
 
-`orepo config defaults` prints those that hold now. A config of an earlier version is moved to this shape as it loads, and kept in the history.
+`orepo config defaults` prints those that hold now. A config of an earlier version is moved to this shape as it loads, and kept in the history. A mistake in the config stops `open`, with an error that names the entry; `orepo config edit` still runs.

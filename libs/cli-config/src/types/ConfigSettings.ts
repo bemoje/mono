@@ -1,6 +1,7 @@
+import type { CliWithConfig } from './CliWithConfig'
+import type { ConfigMistake } from './ConfigMistake'
 import type { ConfigStore } from '@bemoje/config/ConfigStore'
 import type { DefaultValues } from '../internal/DefaultValues'
-import type { ICommand } from '@bemoje/cli/ICommand'
 
 /** What an app says of its config. */
 export type ConfigSettings = {
@@ -13,7 +14,7 @@ export type ConfigSettings = {
   /** wraps how the file is kept */
   store?: (kept: ConfigStore<object>) => ConfigStore<object>
   /** makes what a config of an earlier shape says into the shape of now. It runs while the config loads */
-  upgrade?: (content: unknown, app: { cli: ICommand }) => unknown
-  /** what is wrong with a config that the schema allows, each with where it is: `'defaults/app search/dirs: ...'` */
-  check?: (config: { defaults?: DefaultValues }, app: { cli: ICommand }) => string[]
+  upgrade?: (content: unknown, app: { cli: CliWithConfig }) => unknown
+  /** what is wrong with what the schema allows. It is handed only what has no mistake yet */
+  check?: (config: { defaults?: DefaultValues }, app: { cli: CliWithConfig }) => ConfigMistake[]
 }

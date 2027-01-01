@@ -15,7 +15,10 @@ await vi.hoisted(async () => {
 
 describe(searchOptionsOf.name, () => {
   const cmd = searchCommand()
-  const from = { cmd, presets: { ts: '-e ts tsx -n', docs: '-p ts -f docs' } }
+  const fromLines = (lines: Record<string, string>) => {
+    return { cmd, presets: cmd.plugins.presets.ofLines(lines) }
+  }
+  const from = fromLines({ ts: '-e ts tsx -n', docs: '-p ts -f docs' })
   const promptOptions = () => {
     return promptOptionsOf(cmd)
   }
@@ -46,8 +49,8 @@ describe(searchOptionsOf.name, () => {
     (flag) => {
       for (const line of [`${flag} -3`, `${flag}=-3`, '-p low']) {
         expect(() => {
-          const presets = { low: `${flag}=-3` }
-          return searchOptionsOf(readSearchLine(line, promptOptions()), { cmd, presets })
+          const presets = fromLines({ low: `${flag}=-3` })
+          return searchOptionsOf(readSearchLine(line, promptOptions()), presets)
         }, line).toThrow(`${flag} takes no number below zero: Got \`-3\`.`)
       }
     }
@@ -56,16 +59,16 @@ describe(searchOptionsOf.name, () => {
   it('should throw for a number of results that is not whole, typed or of a preset, naming it', () => {
     for (const line of ['--max-prompt-results 2.5', '-p half']) {
       expect(() => {
-        const presets = { half: '--max-prompt-results 2.5' }
-        return searchOptionsOf(readSearchLine(line, promptOptions()), { cmd, presets })
+        const presets = fromLines({ half: '--max-prompt-results 2.5' })
+        return searchOptionsOf(readSearchLine(line, promptOptions()), presets)
       }, line).toThrow('--max-prompt-results takes a whole number: Got `2.5`.')
     }
   })
 
   it('should say how old the index may be only when it is given, as by a preset', () => {
-    const presets = { fresh: '--reindex-after-minutes 0.5', low: '--reindex-after-minutes=-3' }
+    const presets = fromLines({ fresh: '--reindex-after-minutes 0.5', low: '--reindex-after-minutes=-3' })
     const read = (line: string) => {
-      return searchOptionsOf(readSearchLine(line, promptOptions()), { cmd, presets })
+      return searchOptionsOf(readSearchLine(line, promptOptions()), presets)
     }
     expect(read('-p fresh')).toMatchObject({ reindexAfterMinutes: 0.5 })
     expect(read('foo')).not.toHaveProperty('reindexAfterMinutes')

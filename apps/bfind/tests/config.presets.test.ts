@@ -7,7 +7,6 @@ import { describe } from 'vitest'
 import { expect } from 'vitest'
 import fs from 'fs-extra'
 import { it } from 'vitest'
-import { presetsOf } from '@bemoje/cli-config/presetsOf'
 import { promptOptionsOf } from '../src/actions/search/promptOptionsOf'
 import { vi } from 'vitest'
 
@@ -61,7 +60,7 @@ describe('the presets of bfind', () => {
       '--no-case-insensitive --max-prompt-results 3 --content-search-max-size-mb 0.5 --reindex-after-minutes 0'
     withConfig({ presets: { all: line } })
     expect(() => {
-      return presetsOf(cli).assertValid()
+      return cli.commands.search.plugins.presets.assertValid()
     }).not.toThrow()
   })
 
@@ -78,11 +77,27 @@ describe('the presets of bfind', () => {
   ])('should say, for a preset with %s, what to write in its place', (line, hint) => {
     withConfig({ presets: { old: line } })
     expect(() => {
-      return presetsOf(cli).assertValid()
+      return cli.commands.search.plugins.presets.assertValid()
     }).toThrow('The preset old')
     expect(() => {
-      return presetsOf(cli).assertValid()
+      return cli.commands.search.plugins.presets.assertValid()
     }).toThrow(hint)
+  })
+
+  it.each([
+    ['--max-prompt-results', '2.5', '--max-prompt-results takes a whole number: Got `2.5`.'],
+    ['--max-prompt-results', '-1', '--max-prompt-results takes no number below zero: Got `-1`.'],
+    ['--content-search-max-size-mb', '-1', '--content-search-max-size-mb takes no number below zero'],
+    ['--reindex-after-minutes', '-1', '--reindex-after-minutes takes no number below zero'],
+  ])('should save no preset with %s %s, which its option refuses', async (flag, value, message) => {
+    withConfig({ presets: {} })
+    for (const words of [
+      ['presets', 'set', 'x', `${flag}=${value}`],
+      ['src', `${flag}=${value}`, '--save-preset', 'x'],
+    ]) {
+      await expect(cli.parseArgv(words).execute(), words.join(' ')).rejects.toThrow(message)
+    }
+    expect(fs.readJsonSync(CONFIG_FILEPATH).presets).toEqual({})
   })
 
   it('should not save a regex that Git Bash made a path', async () => {

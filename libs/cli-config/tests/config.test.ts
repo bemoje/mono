@@ -1,9 +1,10 @@
 import { Command } from '@bemoje/cli/Command'
+import type { CliWithConfig } from '../src/types/CliWithConfig'
 import type { ConfigFile } from '@bemoje/config/ConfigFile'
+import type { ConfigMistake } from '../src/types/ConfigMistake'
 import type { ConfigStore } from '@bemoje/config/ConfigStore'
 import { afterAll } from 'vitest'
 import { config } from '../src/config'
-import { configFileOf } from '../src/internal/configFileOf'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import fs from 'fs-extra'
@@ -13,7 +14,6 @@ import { presets } from '../src/presets'
 import { stripVTControlCharacters } from 'node:util'
 import upath from 'upath'
 import { vi } from 'vitest'
-import { worksWithoutConfig } from '../src/worksWithoutConfig'
 
 const testDir = getTempDataPath('cli-config-defaults')
 let n = 0
@@ -22,8 +22,8 @@ type Settings = {
   /** what the config file holds before the app runs */
   kept?: object | string
   store?: (kept: ConfigStore<object>) => ConfigStore<object>
-  upgrade?: (content: unknown, app: { cli: { name: string } }) => unknown
-  check?: (config: object, app: { cli: { name: string } }) => string[]
+  upgrade?: (content: unknown, app: { cli: CliWithConfig }) => unknown
+  check?: (config: object, app: { cli: CliWithConfig }) => ConfigMistake[]
 }
 
 /** An app with defaults and presets in a config file of its own. `run` gives what it logged, without colors. */
@@ -41,6 +41,24 @@ function create({ kept, store, upgrade, check }: Settings = {}) {
     .setVersion('1.2.3')
     .setLogger({ log, info: log, warn: log, error: log, debug: log })
     .addOption('-D, --debug')
+    .use(
+      config({
+        filepath,
+        history: { dirpath: upath.join(dirpath, 'history') },
+        defaults: true,
+        store,
+        upgrade,
+        check,
+      })
+    )
+    .use((cmd) => {
+      cmd.plugins.config.command.addCommand('where', (sub) => {
+        return sub.setAction(() => {
+          return 'here'
+        })
+      })
+      return cmd
+    })
     .addCommand('s | search', (cmd) => {
       return cmd
         .addArgument('[query]')
@@ -74,29 +92,11 @@ function create({ kept, store, upgrade, check }: Settings = {}) {
       })
     })
     .addCommand('shell', (cmd) => {
-      return cmd.use(worksWithoutConfig).addCommand('print', (sub) => {
+      return cmd.addCommand('print', (sub) => {
         return sub.setAction(() => {
           return 'printed'
         })
       })
-    })
-    .use(
-      config({
-        filepath,
-        history: { dirpath: upath.join(dirpath, 'history') },
-        defaults: true,
-        store,
-        upgrade,
-        check,
-      })
-    )
-    .use((cmd) => {
-      cmd.commands.config.addCommand('where', (sub) => {
-        return sub.setAction(() => {
-          return 'here'
-        })
-      })
-      return cmd
     })
     .setDefaultCommand('search')
 
@@ -107,7 +107,7 @@ function create({ kept, store, upgrade, check }: Settings = {}) {
   }
   return {
     file: () => {
-      return configFileOf(cli)
+      return cli.plugins.config.file
     },
     cli,
     filepath,
@@ -146,9 +146,9 @@ describe(config.name, () => {
       expect(fs.existsSync(schemaFilepath)).toBe(false)
       cli.renderHelp()
       expect(fs.existsSync(schemaFilepath)).toBe(true)
-      expect(configFileOf(cli).load()).toEqual({})
+      expect(cli.plugins.config.file.load()).toEqual({})
       expect(Object.keys(cli.commands)).toEqual(['config'])
-      expect(Object.keys(cli.commands.config.commands)).not.toContain('defaults')
+      expect(Object.keys(cli.plugins.config.command.commands)).not.toContain('defaults')
     })
   })
 
@@ -156,7 +156,20 @@ describe(config.name, () => {
     it('should keep them in the config, and nothing else', () => {
       const { cli } = bare({ defaults: { app: { color: true } } }, { defaults: true })
       expect(cli.parseArgv([]).opts).toEqual({ color: true })
-      expect(configFileOf(cli).load()).toEqual({ defaults: { app: { color: true } } })
+      expect(cli.plugins.config.file.load()).toEqual({ defaults: { app: { color: true } } })
+    })
+  })
+
+  describe('on a root that has a command', () => {
+    it('should not compile', () => {
+      const late = () => {
+        const cli = new Command('app').addCommand('search', (cmd) => {
+          return cmd
+        })
+        // @ts-expect-error: the config is used before a command is added
+        return cli.use(config({ filepath: '', history: { dirpath: '' } }))
+      }
+      expect(late).toBeTypeOf('function')
     })
   })
 
@@ -193,11 +206,9 @@ describe(config.name, () => {
       const [configPlugin, presetsPlugin] = [config({ filepath, history, defaults: true }), presets()]
       const readTree = (kept: object) => {
         fs.outputJsonSync(filepath, kept)
-        const cli = new Command('app')
-          .addCommand('run', (cmd) => {
-            return cmd.addOption('--depth <n>', { type: 'number', defaultValue: 1 }).use(presetsPlugin)
-          })
-          .use(configPlugin)
+        const cli = new Command('app').use(configPlugin).addCommand('run', (cmd) => {
+          return cmd.addOption('--depth <n>', { type: 'number', defaultValue: 1 }).use(presetsPlugin)
+        })
         cli.renderHelp()
         return cli
       }
@@ -213,7 +224,7 @@ describe(config.name, () => {
       const two = bare({ defaults: 1 }, { defaults: true })
       expect(one.cli.parseArgv([]).opts).toEqual({ color: true })
       expect(two.cli.parseArgv([]).opts).toEqual({})
-      expect(configFileOf(one.cli)).not.toBe(configFileOf(two.cli))
+      expect(one.cli.plugins.config.file).not.toBe(two.cli.plugins.config.file)
       await expect(two.cli.parseArgv([]).execute()).rejects.toThrow('Invalid config.')
       await expect(one.cli.setLogger(console).parseArgv(['config', 'path']).execute()).resolves.toBeUndefined()
     })
@@ -224,7 +235,7 @@ describe(config.name, () => {
       const { cli, run } = create()
       cli.renderHelp()
       expect(Object.keys(cli.commands)).toEqual(['search', 'stats', 'shell', 'config', 'presets'])
-      expect(Object.keys(cli.commands.config.commands)).toContain('defaults')
+      expect(Object.keys(cli.plugins.config.command.commands)).toContain('defaults')
       expect((await run('config', 'where')).result).toBe('here')
     })
   })
@@ -242,12 +253,12 @@ describe(config.name, () => {
       }
       const cli = new Command('app')
         .setLogger({ log, info: log, warn: log, error: log, debug: log })
+        .use(config({ filepath, history: { dirpath: upath.join(testDir, String(n), 'history') }, defaults: true }))
         .addCommand('search', (cmd) => {
           return cmd
             .addOption('--depth <n>', { type: 'number', defaultValue: 1, hideFromHelp: true })
             .use(presets())
         })
-        .use(config({ filepath, history: { dirpath: upath.join(testDir, String(n), 'history') }, defaults: true }))
       expect(cli.commands.search.renderHelp(HELP)).not.toContain('--depth')
       expect(cli.parseArgv(['search']).opts).toMatchObject({ depth: 3 })
       expect(cli.parseArgv(['search', '-p', 'deep']).opts).toMatchObject({ depth: 5 })
@@ -320,7 +331,7 @@ describe(config.name, () => {
       [{ 'app stats': {} }, 'defaults/app stats: Unexpected property'],
     ])('should refuse %j, naming what is wrong', async (defaults, message) => {
       const { run } = create({ kept: { defaults } })
-      await expect(run('stats')).rejects.toThrow(message)
+      await expect(run('search')).rejects.toThrow(message)
     })
   })
 
@@ -398,7 +409,7 @@ describe(config.name, () => {
         .use(config({ filepath, history: { dirpath: upath.join(testDir, String(n), 'history') }, defaults: true }))
       cli.renderHelp()
       const file = () => {
-        return configFileOf(cli) as ConfigFile<{ defaults: object }>
+        return cli.plugins.config.file as ConfigFile<{ defaults: object }>
       }
       const message =
         'Invalid config.\n  defaults/app/name: Invalid option value --name <name>: Got `no`. Not that.'
@@ -426,7 +437,8 @@ describe(config.name, () => {
       const other = cli.addOption('--to-string').addOption('--pipe')
       other.renderHelp()
       const load = () => {
-        return (configFileOf(other).restore('{"defaults":{"app":{"pipe":true}}}') as { defaults: object }).defaults
+        const restored = other.plugins.config.file.restore('{"defaults":{"app":{"pipe":true}}}')
+        return (restored as { defaults: object }).defaults
       }
       expect(load()).toEqual({ app: { pipe: true } })
     })
@@ -463,7 +475,7 @@ describe(config.name, () => {
       const { output } = await run('config', 'defaults')
       write({ defaults: JSON.parse(output) })
       expect(cli.parseArgv(['search']).errors).toBeUndefined()
-      expect((await run('stats')).result).toBe('counted')
+      expect((await run('search')).result).toMatchObject({ dirs: ['src'] })
     })
   })
 
@@ -479,13 +491,17 @@ describe(config.name, () => {
       expect((await run('config', 'path')).output).toBe(filepath)
       expect((await run('config', 'where')).result).toBe('here')
       expect(JSON.parse((await run('config', 'defaults')).output)['app search'].dirs).toEqual(['src'])
-      await expect(run('stats')).rejects.toThrow(message)
       await expect(run('search')).rejects.toThrow(message)
       await expect(run('presets')).rejects.toThrow(message)
     })
 
-    it('should leave a command that works without it, and those below it', async () => {
-      const { run } = create({ kept: '{' })
+    it.each([
+      ['is not as the schema says', { defaults: 1 }],
+      ['is no object', '[]'],
+      ['is no JSON', '{'],
+    ])('should run a command that declares no option of its own when it %s', async (_what, kept) => {
+      const { run } = create({ kept })
+      expect((await run('stats')).result).toBe('counted')
       expect((await run('shell', 'print')).result).toBe('printed')
       expect((await run('shell')).output).toContain('print')
     })
@@ -494,6 +510,13 @@ describe(config.name, () => {
       const { run, saved } = create({ kept: '{' })
       await run('config', 'reset', '-y')
       expect(saved().defaults).toEqual({})
+    })
+
+    it('should keep what is written as it is, and refuse it', async () => {
+      const text = '{"defaults":[],"presets":{}}'
+      const { run, filepath } = create({ kept: text })
+      await expect(run('search')).rejects.toThrow('Invalid config.\n  defaults: Expected object, got []')
+      expect(fs.readFileSync(filepath, 'utf8')).toBe(text)
     })
   })
 
@@ -536,6 +559,18 @@ describe(config.name, () => {
       expect(saved()).not.toHaveProperty('limit')
     })
 
+    it('should take an upgrade that changes what it is handed for one of an earlier shape', async () => {
+      const { run, saved } = create({
+        kept: { old: true, defaults: { 'app search': { depth: 9 } } },
+        upgrade: (content) => {
+          delete (content as { old?: boolean }).old
+          return content
+        },
+      })
+      await expect(run('presets', 'set', 'md', '-e', 'md')).rejects.toThrow('defaults/app search/depth')
+      expect(saved()).toHaveProperty('old')
+    })
+
     it('should take an error of upgrade that is of the config for one', async () => {
       const { run } = create({
         kept: {},
@@ -544,16 +579,18 @@ describe(config.name, () => {
         },
       })
       expect((await run('config', 'path')).output).toContain('config.json')
-      await expect(run('stats')).rejects.toThrow('Not that shape.')
+      expect((await run('stats')).result).toBe('counted')
+      await expect(run('search')).rejects.toThrow('Not that shape.')
+      await expect(run('presets')).rejects.toThrow('Not that shape.')
     })
 
     it('should refuse a config that check finds something wrong with, also to write it', async () => {
-      const check = vi.fn((config: object, { cli }: { cli: { name: string } }) => {
-        const { presets = {} } = config as { presets?: object }
-        return 'seven' in presets ? [`presets/seven: not in ${cli.name}`] : []
+      const check = vi.fn((content: object, { cli }: { cli: CliWithConfig }) => {
+        const { presets = {} } = content as { presets?: object }
+        return 'seven' in presets ? [{ place: ['presets', 'seven'], problem: `not in ${cli.name}` }] : []
       })
       const { run, file, saved } = create({ kept: { presets: { seven: '' } }, check })
-      await expect(run('stats')).rejects.toThrow('Invalid config.\n  presets/seven: not in app')
+      await expect(run('search')).rejects.toThrow('Invalid config.\n  presets/seven: not in app')
       expect((await run('config', 'path')).output).toContain('config.json')
       expect(saved()).toEqual({ presets: { seven: '' } })
       file().reset()
@@ -563,6 +600,20 @@ describe(config.name, () => {
         })
       }).toThrow('presets/seven')
       expect(saved().presets).toEqual({})
+    })
+
+    it('should hand check only what has no mistake', () => {
+      const check = vi.fn((_content: object) => {
+        return []
+      })
+      const kept = {
+        presets: { a: 1 },
+        defaults: { 'app search': { depth: 9 }, 'app': { debug: true }, 'app serch': {} },
+      }
+      create({ kept, check }).cli.renderHelp()
+      expect(check.mock.lastCall![0]).toEqual({ defaults: { app: { debug: true } } })
+      create({ kept: 1 as unknown as object, check }).cli.renderHelp()
+      expect(check.mock.lastCall![0]).toEqual({})
     })
 
     it('should let a bug through', () => {

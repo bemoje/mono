@@ -18,6 +18,14 @@ export const cli = new Command('open-repo')
   .addOption('-D, --debug', {
     description: 'Show the stack trace of an error.',
   })
+  .use(
+    config({
+      filepath: CONFIG_FILEPATH,
+      history: { dirpath: CONFIG_HISTORY_DIRPATH, max: CONFIG_HISTORY_MAX },
+      defaults: true,
+      upgrade: upgradeConfig,
+    })
+  )
   .addCommand('open', (cmd) => {
     return cmd
       .setSummary('Open a repo in the editor: at once when the name picks one, else in a prompt.')
@@ -36,11 +44,3 @@ export const cli = new Command('open-repo')
         return openRepo(name, opts, ctx.logger)
       })
   })
-  .use(
-    config({
-      filepath: CONFIG_FILEPATH,
-      history: { dirpath: CONFIG_HISTORY_DIRPATH, max: CONFIG_HISTORY_MAX },
-      defaults: true,
-      upgrade: upgradeConfig,
-    })
-  )

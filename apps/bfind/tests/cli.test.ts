@@ -234,7 +234,7 @@ describe('bfind search', () => {
     expect(await printedBy(['config', 'path'], cli)).toEqual([[CONFIG_FILEPATH]])
     // a line of the profile of a shell runs it at every start
     expect(await printedBy(['shell', 'bash'], cli)).toEqual([[SHELL_SETUPS.bash.wrapper]])
-    for (const words of [['src'], ['presets'], ['index']]) {
+    for (const words of [['src'], ['presets']]) {
       await expect(cli.parseArgv(words).execute(), words.join(' ')).rejects.toThrow(message)
     }
   })
@@ -342,11 +342,13 @@ describe('bfind with a config', () => {
     }
   })
 
-  it('should not build while a preset cannot be read', async () => {
-    const from = await withConfig({ presets: { bad: '--nosuch' } })
-    started.buildIndex.mockClear()
-    await expect(from.parseArgv(['index']).execute()).rejects.toThrow('The preset bad cannot be read')
-    expect(started.buildIndex).not.toHaveBeenCalled()
+  it.each([
+    ['cannot be read', { bad: '--nosuch' }],
+    ['is no text', { bad: 1 }],
+  ])('should build while a preset %s, which does not concern a build', async (_what, presets) => {
+    const from = await withConfig({ presets })
+    expect(await builtBy(from)).toBeDefined()
+    await expect(from.parseArgv(['src']).execute()).rejects.toThrow('bad')
   })
 
   it('should fail for a defaultPreset that cannot be read, naming it, and leave the file', async () => {
@@ -363,7 +365,38 @@ describe('bfind with a config', () => {
         'defaults/bfind index/rootdirs: Got `src/*`. Write it absolute'
       )
       expect(fs.readJsonSync(CONFIG_FILEPATH)).toEqual(config)
+      started.searchOnce.mockClear()
+      await from.parseArgv(['src']).execute()
+      expect(started.searchOnce).toHaveBeenCalledOnce()
     }
+  })
+
+  it('should stop what inherits a wrong default of bfind, and nothing else', async () => {
+    const from = await withConfig({ defaults: { bfind: { debug: 'x' } } })
+    const message = 'Invalid config.\n  defaults/bfind/debug: Expected boolean, got "x"'
+    for (const words of [['src'], ['index'], ['shell', 'install', 'bash']]) {
+      await expect(from.parseArgv(words).execute(), words.join(' ')).rejects.toThrow(message)
+    }
+    expect(await printedBy(['shell', 'bash'], from)).toEqual([[SHELL_SETUPS.bash.wrapper]])
+    expect(await printedBy(['config', 'path'], from)).toEqual([[CONFIG_FILEPATH]])
+  })
+
+  it('should keep searching with a mistake in the defaults of bfind index, which refuses to build', async () => {
+    const from = await withConfig({ defaults: { 'bfind index': { nonsense: 1 } } })
+    started.searchOnce.mockClear()
+    await from.parseArgv(['src']).execute()
+    expect(started.searchOnce).toHaveBeenCalledOnce()
+    await expect(from.parseArgv(['index']).execute()).rejects.toThrow('defaults/bfind index/nonsense')
+  })
+
+  it('should install no line in a profile with a config that cannot be read', async () => {
+    fs.outputFileSync(CONFIG_FILEPATH, '{')
+    vi.resetModules()
+    const { cli: from } = await import('../src/cli')
+    started.installShellWrapper.mockClear()
+    await expect(from.parseArgv(['shell', 'install', 'bash']).execute()).rejects.toThrow('is no JSON')
+    expect(started.installShellWrapper).not.toHaveBeenCalled()
+    expect(await printedBy(['shell', 'powershell'], from)).toEqual([[SHELL_SETUPS.powershell.wrapper]])
   })
 
   it('should take a default of what answers a confirmation, and none of --last', async () => {

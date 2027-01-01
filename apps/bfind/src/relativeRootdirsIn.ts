@@ -1,3 +1,4 @@
+import type { ConfigMistake } from '@bemoje/cli-config/ConfigMistake'
 import type { ICommand } from '@bemoje/cli/ICommand'
 import type { Option } from '@bemoje/cli/Option'
 import { defaultsKeyOf } from '@bemoje/cli-config/defaultsKeyOf'
@@ -13,7 +14,7 @@ const ABSOLUTE_EXAMPLE = isWindows() ? 'C:/repos' : '/home/me/repos'
 export function relativeRootdirsIn(
   { defaults = {} }: { defaults?: Record<string, Record<string, Option['defaultValue']>> },
   { cli }: { cli: ICommand }
-): string[] {
+): ConfigMistake[] {
   const key = defaultsKeyOf(cli.commands.index)
   // the schema has checked that it is a list of texts
   const rootdirs = (defaults[key]?.rootdirs ?? []) as string[]
@@ -22,6 +23,7 @@ export function relativeRootdirsIn(
       return !isAbsoluteGlob(rootdir)
     })
     .map((rootdir) => {
-      return `defaults/${key}/rootdirs: Got \`${rootdir}\`. Write it absolute, as ${ABSOLUTE_EXAMPLE}.`
+      const problem = `Got \`${rootdir}\`. Write it absolute, as ${ABSOLUTE_EXAMPLE}.`
+      return { place: ['defaults', key, 'rootdirs'], problem }
     })
 }

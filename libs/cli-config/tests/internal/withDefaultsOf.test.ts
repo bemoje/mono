@@ -1,7 +1,6 @@
 import { Command } from '@bemoje/cli/Command'
 import { afterAll } from 'vitest'
-import { config } from '../src/config'
-import { configFileOf } from '../src/internal/configFileOf'
+import { config } from '../../src/config'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import fs from 'fs-extra'
@@ -9,22 +8,25 @@ import { getTempDataPath } from '@bemoje/os/getTempDataPath'
 import { it } from 'vitest'
 import { randomUUID } from 'node:crypto'
 import upath from 'upath'
-import { withDefaultsOf } from '../src/withDefaultsOf'
+import { withDefaultsOf } from '../../src/internal/withDefaultsOf'
 
 const testDir = getTempDataPath(`cli-config-moved-${randomUUID()}`)
 
 const app = () => {
-  return new Command('app').addCommand('run', (cmd) => {
-    return cmd
-      .addOption('--depth <n>', { type: 'number', defaultValue: 2 })
-      .addOption('--dirs [dirs...]')
-      .addOption('--flat')
-      .addOption('--name [name]')
-  })
+  const filepath = upath.join(testDir, 'config.json')
+  return new Command('app')
+    .use(config({ filepath, history: { dirpath: upath.join(testDir, 'history') }, defaults: true }))
+    .addCommand('run', (cmd) => {
+      return cmd
+        .addOption('--depth <n>', { type: 'number', defaultValue: 2 })
+        .addOption('--dirs [dirs...]')
+        .addOption('--flat')
+        .addOption('--name [name]')
+    })
 }
 
 const moved = (content: Record<string, unknown>, values: Record<string, unknown>) => {
-  return withDefaultsOf(content, app().commands.run, values)
+  return withDefaultsOf(content, app().commands.run, values, new Map())
 }
 
 describe(withDefaultsOf.name, () => {
@@ -54,22 +56,24 @@ describe(withDefaultsOf.name, () => {
     expect(moved({}, { depth: 'x' })).toEqual({ defaults: { 'app run': { depth: 'x' } } })
   })
 
-  it.each([[{ defaults: 1 }], [{ defaults: null }], [{ defaults: { 'app run': 1 } }]])(
-    'should leave %j, which is no object, for the check to tell of',
-    (content) => {
-      expect(moved(content, { depth: 3 })).toEqual(content)
-    }
-  )
+  it.each([
+    [{ defaults: 1 }],
+    [{ defaults: null }],
+    [{ defaults: { 'app run': 1 } }],
+    [{ defaults: { 'app run': null } }],
+  ])('should leave %j, which is no object, for the check to tell of', (content) => {
+    expect(moved(content, { depth: 3 })).toEqual(content)
+  })
 
   it('should know the default of the app after the config has set another', () => {
-    const filepath = upath.join(testDir, 'config.json')
-    fs.outputJsonSync(filepath, { defaults: { 'app run': { depth: 9 } } })
-    const cli = app().use(
-      config({ filepath, history: { dirpath: upath.join(testDir, 'history') }, defaults: true })
-    )
+    fs.outputJsonSync(upath.join(testDir, 'config.json'), { defaults: { 'app run': { depth: 9 } } })
+    const cli = app()
     cli.renderHelp()
-    expect(configFileOf(cli).load()).toMatchObject({ defaults: { 'app run': { depth: 9 } } })
-    expect(withDefaultsOf({}, cli.commands.run, { depth: 2 })).toEqual({ defaults: {} })
-    expect(withDefaultsOf({}, cli.commands.run, { depth: 9 })).toEqual({ defaults: { 'app run': { depth: 9 } } })
+    const { config: plugin } = cli.plugins
+    expect(plugin.file.load()).toMatchObject({ defaults: { 'app run': { depth: 9 } } })
+    expect(plugin.withDefaultsOf({}, cli.commands.run, { depth: 2 })).toEqual({ defaults: {} })
+    expect(plugin.withDefaultsOf({}, cli.commands.run, { depth: 9 })).toEqual({
+      defaults: { 'app run': { depth: 9 } },
+    })
   })
 })

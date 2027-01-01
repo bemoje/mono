@@ -87,6 +87,8 @@ The default of any option of any command is set in the config file (`bfind confi
 
 The command line comes first, then the config, then bfind. A list in the config replaces that of bfind.
 
+A mistake in the config stops only what it concerns, with an error that names the entry: a wrong default of `bfind search` or a preset that is no text stops the search, and one of `bfind index` stops the build, while a search goes on with the index there is. One of `bfind`, as `debug`, stops what has options of its own below it. A file that is no JSON stops every command that has options. `bfind config`, `--help` and `--version` always run.
+
 ## The index
 
 `bfind index` builds it, and has the options of what is indexed:
@@ -134,7 +136,7 @@ A preset is options with their values, saved by name in the config file, and nam
 --basename '!*.{test,spec}.ts'
 ```
 
-A preset that cannot be read (a quote that nothing closes, an option that a search does not have, a control character) fails when the config loads, and says what to write.
+A preset that cannot be read (a quote that nothing closes, an option that a search does not have, a control character) fails every search, and says what to write. So does a number that its option does not take, which is not saved.
 
 ## The prompt
 
@@ -154,7 +156,7 @@ if (Get-Command bfind -ErrorAction SilentlyContinue) { bfind shell powershell | 
 command -v bfind >/dev/null && eval "$(bfind shell bash)"
 ```
 
-`bfind shell` works also with a config that is not valid, so a broken one prints nothing in a new terminal.
+`bfind shell powershell` and `bfind shell bash` run with any config, so a broken one prints nothing in a new terminal.
 
 The line makes `bfind` a function that runs the program and then adds the search to the history. It starts bfind once for each new terminal. To remove it all, remove the line.
 

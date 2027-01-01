@@ -20,7 +20,7 @@ describe(thisSearchLine.name, () => {
     const options = promptOptionsOf(cmd).map((option) => {
       return option.name in defaults ? { ...option, defaultValue: defaults[option.name] } : option
     })
-    return thisSearchLine(readSearchLine(typed, options), { cmd, presets: PRESETS }, options)
+    return thisSearchLine(readSearchLine(typed, options), cmd.plugins.presets.ofLines(PRESETS), options)
   }
 
   it('should read the presets in, and say what is off only where it would else be on', () => {

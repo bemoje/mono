@@ -1,7 +1,6 @@
 import type { GivenOption } from '@bemoje/cli/GivenOption'
-import type { ICommand } from '@bemoje/cli/ICommand'
 import type { Option } from '@bemoje/cli/Option'
-import { presetsOf } from '@bemoje/cli-config/presetsOf'
+import type { PresetsOfLines } from '@bemoje/cli-config/PresetsOfLines'
 import { isEqual } from 'es-toolkit/predicate/isEqual'
 import { joinWords } from '@bemoje/cli-config/joinWords'
 import { optionValuesOf } from '@bemoje/cli/optionValuesOf'
@@ -15,11 +14,9 @@ import { writeOptionWords } from '@bemoje/cli/writeOptionWords'
  */
 export function thisSearchLine(
   given: readonly GivenOption[],
-  /** the search command, and the line of each preset by its name */
-  { cmd, presets }: { cmd: ICommand; presets: Readonly<Record<string, string>> },
+  { expand }: PresetsOfLines,
   options: readonly Option[]
 ): string {
-  const { expand } = presetsOf(cmd, presets)
   const presetsOption = options.find(isNamingPresets)
   const namedByDefault = presetsOption?.defaultValue as string[] | undefined
   if (!presetsOption || !namedByDefault?.length) {

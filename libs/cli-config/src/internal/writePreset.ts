@@ -3,7 +3,6 @@ import type { GivenOption } from '@bemoje/cli/GivenOption'
 import type { KeptPresets } from './KeptPresets'
 import { PRESET_NAME_PATTERN } from './PRESET_NAME_PATTERN'
 import { namesOptionOf } from './namesOptionOf'
-import { presetsOf } from '../presetsOf'
 import { savedLineOf } from './savedLineOf'
 
 /**
@@ -12,7 +11,7 @@ import { savedLineOf } from './savedLineOf'
  * so that a preset that cannot be read can be replaced.
  */
 export function writePreset(
-  { command, file, assertSavable }: KeptPresets,
+  { setting, ofLines, assertSavable }: KeptPresets,
   name: string,
   given: readonly GivenOption[],
   logger: ConsoleLike
@@ -24,11 +23,10 @@ export function writePreset(
   }
   assertSavable?.(given)
   const line = savedLineOf(given)
-  const saved = { ...file().loadOrDefaults().presets, [name]: line }
   const naming = { option: namesOptionOf([]), rawName: '--presets', isNegated: false, values: [name] }
-  presetsOf(command, saved).expand([naming])
-  file().update((config) => {
-    return { ...config, presets: { ...config.presets, [name]: line } }
+  ofLines({ ...setting.read(), [name]: line }).expand([naming])
+  setting.update((lines) => {
+    return { ...lines, [name]: line }
   })
   logger.log(`Saved the preset ${name}: ${line}`)
 }

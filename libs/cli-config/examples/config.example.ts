@@ -7,6 +7,13 @@ import { presets } from '@bemoje/cli-config/presets'
 const dirpath = path.join(os.tmpdir(), 'app-config')
 
 const cli = new Command('app')
+  .use(
+    config({
+      filepath: path.join(dirpath, 'config.json'),
+      history: { dirpath: path.join(dirpath, 'history') },
+      defaults: true,
+    })
+  )
   .addCommand('search', (cmd) => {
     return cmd
       .addOption('-e, --ext [exts...]')
@@ -16,13 +23,6 @@ const cli = new Command('app')
         console.log(opts)
       })
   })
-  .use(
-    config({
-      filepath: path.join(dirpath, 'config.json'),
-      history: { dirpath: path.join(dirpath, 'history') },
-      defaults: true,
-    })
-  )
   .setDefaultCommand('search')
 
 await cli.parseArgv(['config', 'reset', '--yes']).execute()

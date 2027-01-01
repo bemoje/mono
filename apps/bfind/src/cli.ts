@@ -10,14 +10,12 @@ import { CONFIG_FILEPATH } from './constants'
 import { CONFIG_HISTORY_DIRPATH } from './constants'
 import { CONFIG_HISTORY_MAX } from './constants'
 import { BfindConfigStore } from './BfindConfigStore'
-import { assertNoRegexMadePath } from './actions/search/assertNoRegexMadePath'
+import { assertSavableSearch } from './actions/search/assertSavableSearch'
 import { config } from '@bemoje/cli-config/config'
 import { hintForRemoved } from './actions/search/removedOptions'
 import { presets } from '@bemoje/cli-config/presets'
-import { presetsOf } from '@bemoje/cli-config/presetsOf'
 import { relativeRootdirsIn } from './relativeRootdirsIn'
 import { upgradeConfig } from './upgradeConfig'
-import { worksWithoutConfig } from '@bemoje/cli-config/worksWithoutConfig'
 import { indexOptionsOf } from './indexStore/indexOptionsOf'
 import { indexRecipeOf } from './actions/buildIndex/indexRecipeOf'
 import { installShellWrapper } from './actions/shell/installShellWrapper'
@@ -48,10 +46,35 @@ export const cli = new Command('bfind')
     description: 'Show the stack trace of an error.',
   })
 
+  // The command config, and what the presets of the search need
+  .use(
+    config({
+      filepath: CONFIG_FILEPATH,
+      history: { dirpath: CONFIG_HISTORY_DIRPATH, max: CONFIG_HISTORY_MAX },
+      defaults: true,
+      store: (kept) => {
+        return new BfindConfigStore(kept)
+      },
+      upgrade: upgradeOwnConfig,
+      check: relativeRootdirsIn,
+    })
+  )
+  // What is bfind's own
+  .use((cmd) => {
+    cmd.plugins.config.command.addCommand('ps | paths', (sub) => {
+      return sub
+        .setSummary(
+          'Print what is in the directory of the config file: what each is, its size and when it changed.'
+        )
+        .setAction(printConfigPaths)
+    })
+    return cmd
+  })
+
   // The search: also what bfind does without a command, which the name is from
   // before
   .addCommand('s | search', (cmd) => {
-    const search = addSearchOptions(cmd)
+    return addSearchOptions(cmd)
       .addAliases('f', 'files')
       .setHideFromHelp(true)
       .setSummary(
@@ -95,6 +118,7 @@ export const cli = new Command('bfind')
         type: 'number',
         defaultValue: 10,
       })
+      .use(presets({ hintFor: hintForRemoved, assertSavable: assertSavableSearch }))
       .setAction(
         (ctx) => {
           return startSearch(ctx, helpOfBfind, indexOptionsOfBfind)
@@ -110,7 +134,6 @@ export const cli = new Command('bfind')
       .addExample('-t foo -n --open code', 'Open the files in VS Code at foo.')
       .addExample('-t foo -p docs', 'With the options of preset docs.')
       .addExample("'**/*.test.ts' --save-preset tests", 'Save it as preset tests.')
-    return search.use(presets({ hintFor: hintForRemoved, assertSavable: assertNoRegexMadePath }))
   })
 
   .addCommand('i | index', (cmd) => {
@@ -133,82 +156,57 @@ export const cli = new Command('bfind')
         description: 'Print what it did as JSON, and nothing else to stdout: how far it is goes to stderr.',
       })
       .setAction((opts, ctx) => {
-        presetsOf(ctx.cmd).assertValid()
         return buildIndex(indexRecipeOf(ctx), opts)
       })
   })
 
   .addCommand('shell', (cmd) => {
-    return (
-      cmd
-        // its lines are run at every start of a shell
-        .use(worksWithoutConfig)
-        .setSummary('Have a search typed in the prompt in the history of PowerShell or bash.')
-        .setDescription(
-          'A search typed in the prompt is a command of the history of your shell: up-arrow',
-          'gives bfind --interactive --ext .txt, not bfind -i. The profile of the shell',
-          'has a line for it.',
-          '',
-          'PowerShell:',
-          SHELL_SETUPS.powershell.profileLine,
-          '',
-          'bash:',
-          SHELL_SETUPS.bash.profileLine,
-          '',
-          'bfind shell install <powershell|bash> adds it.'
-        )
-        .addCommand('powershell', (sub) => {
-          return sub.setSummary('Print what the line in the profile of PowerShell loads.').setAction(() => {
-            console.log(SHELL_SETUPS.powershell.wrapper)
-          })
-        })
-        .addCommand('bash', (sub) => {
-          return sub.setSummary('Print what the line in the profile of bash loads.').setAction(() => {
-            console.log(SHELL_SETUPS.bash.wrapper)
-          })
-        })
-        .addCommand('install', (sub) => {
-          return sub
-            .setSummary('Add the line to the profile of the shell, after asking.')
-            .addArgument('<shell>', { description: 'The shell.', choices: [...SHELLS] })
-            .addOption('--profile <file>', {
-              description: 'The profile, when it is not the default one.',
-              required: false,
-            })
-            .addOption('-y, --yes', { description: 'Add it without asking.' })
-            .setAction(async (shell, opts) => {
-              await installShellWrapper(shell as Shell, opts)
-            })
-        })
-    )
-  })
-
-  // The commands config and presets
-  .use(
-    config({
-      filepath: CONFIG_FILEPATH,
-      history: { dirpath: CONFIG_HISTORY_DIRPATH, max: CONFIG_HISTORY_MAX },
-      defaults: true,
-      store: (kept) => {
-        return new BfindConfigStore(kept)
-      },
-      upgrade: upgradeConfig,
-      check: relativeRootdirsIn,
-    })
-  )
-  // What is bfind's own
-  .use((cmd) => {
-    cmd.commands.config.addCommand('ps | paths', (sub) => {
-      return sub
-        .setSummary(
-          'Print what is in the directory of the config file: what each is, its size and when it changed.'
-        )
-        .setAction(printConfigPaths)
-    })
     return cmd
+      .setSummary('Have a search typed in the prompt in the history of PowerShell or bash.')
+      .setDescription(
+        'A search typed in the prompt is a command of the history of your shell: up-arrow',
+        'gives bfind --interactive --ext .txt, not bfind -i. The profile of the shell',
+        'has a line for it.',
+        '',
+        'PowerShell:',
+        SHELL_SETUPS.powershell.profileLine,
+        '',
+        'bash:',
+        SHELL_SETUPS.bash.profileLine,
+        '',
+        'bfind shell install <powershell|bash> adds it.'
+      )
+      .addCommand('powershell', (sub) => {
+        return sub.setSummary('Print what the line in the profile of PowerShell loads.').setAction(() => {
+          console.log(SHELL_SETUPS.powershell.wrapper)
+        })
+      })
+      .addCommand('bash', (sub) => {
+        return sub.setSummary('Print what the line in the profile of bash loads.').setAction(() => {
+          console.log(SHELL_SETUPS.bash.wrapper)
+        })
+      })
+      .addCommand('install', (sub) => {
+        return sub
+          .setSummary('Add the line to the profile of the shell, after asking.')
+          .addArgument('<shell>', { description: 'The shell.', choices: [...SHELLS] })
+          .addOption('--profile <file>', {
+            description: 'The profile, when it is not the default one.',
+            required: false,
+          })
+          .addOption('-y, --yes', { description: 'Add it without asking.' })
+          .setAction(async (shell, opts) => {
+            await installShellWrapper(shell as Shell, opts)
+          })
+      })
   })
 
   .setDefaultCommand('search')
+
+// declared with its type: the type of the command line would else be of itself
+function upgradeOwnConfig(content: unknown): unknown {
+  return upgradeConfig(content, cli)
+}
 
 function helpOfBfind(): string {
   return cli.renderHelp()

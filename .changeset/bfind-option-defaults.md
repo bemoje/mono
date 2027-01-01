@@ -14,5 +14,6 @@ The config sets the default of any option of any command, as `"defaults": { "bfi
 - A pattern that starts with `!` in an ignore list of an old config changes meaning: it says what is not ignored after all.
 - A root directory in the config has to be absolute: one that is not is an error that names it.
 - `--clip` alone copies the paths.
-- `bfind shell` works also with a config that is not valid.
+- A mistake in the config stops only what it concerns: one in the defaults of `bfind index` leaves a search to the index there is, and `bfind shell powershell` and `bfind shell bash` run with any config.
+- A preset with a number that its option does not take is not saved.
 - No config file is written before something is saved to it, or `bfind config edit` opens it.

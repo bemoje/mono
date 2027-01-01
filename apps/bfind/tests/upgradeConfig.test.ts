@@ -11,11 +11,11 @@ await vi.hoisted(async () => {
   return (await import('./helpers/useTempAppData')).useTempAppData()
 })
 
-// applies the plugins of bfind before the first move
+// the config of bfind is there once its commands are complete
 cli.renderHelp()
 
 const upgrade = (content: unknown) => {
-  return upgradeConfig(content, { cli })
+  return upgradeConfig(content, cli)
 }
 
 /** The defaults that the move makes of a `defaultPreset`, with the presets. */
@@ -72,6 +72,15 @@ describe(upgradeConfig.name, () => {
 
   it('should keep a setting that is wrong as it is, for the check of the config to tell of', () => {
     expect(upgrade({ rootdirs: 'C:/a' })).toEqual({ defaults: { 'bfind index': { rootdirs: 'C:/a' } } })
+  })
+
+  it('should leave a part of the defaults that is written null, for the check of the config to tell of', () => {
+    for (const defaults of [null, { 'bfind search': null }]) {
+      expect(upgrade({ maxResults: 3, defaults })).toEqual({ defaults })
+    }
+    expect(() => {
+      return upgrade({ defaultPreset: null })
+    }).toThrow('The defaultPreset is no text.')
   })
 
   it('should let the defaults that the config has win, and keep the others', () => {

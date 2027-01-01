@@ -1,10 +1,10 @@
 import type { GivenOption } from '@bemoje/cli/GivenOption'
 
 /**
- * The presets of a CLI, by the lines that it was made with. A preset is read where it is named, as if its words were
- * typed there, and may name others.
+ * The presets of a CLI, by their lines. A preset is read where it is named, as if its words were typed there, and may
+ * name others.
  */
-export type PresetsOfCommand = {
+export type PresetsOfLines = {
   /** the line of each preset, by its name */
   readonly lines: Readonly<Record<string, string>>
   /**

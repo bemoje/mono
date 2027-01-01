@@ -4,6 +4,7 @@ import type { GivenOption } from '@bemoje/cli/GivenOption'
 import type { ICommand } from '@bemoje/cli/ICommand'
 import { NewestIndex } from '../paths/NewestIndex'
 import type { Option } from '@bemoje/cli/Option'
+import type { PresetsOfLines } from '@bemoje/cli-config/PresetsOfLines'
 import { Search } from '../Search'
 import type { SearchActions } from '../searchActions'
 import type { SearchOptions } from '../SearchOptions'
@@ -40,8 +41,8 @@ const ROWS_WITHOUT_PATHS = 8
 type PromptSettings = {
   /** the search command */
   cmd: ICommand
-  /** the line of each preset by its name */
-  presets: Readonly<Record<string, string>>
+  /** as they were when the prompt started */
+  presets: PresetsOfLines
   /** those that what is typed is read by */
   options: readonly Option[]
   /** those of `bfind index` that decide what the index holds */
@@ -90,7 +91,7 @@ export async function interactiveSearch(initialInput: string, settings: PromptSe
   }
   // None for what cannot be read
   const thisSearchOf = (input: string): string | undefined => {
-    return problemOf(input) ? undefined : thisSearchLine(read(input).given, from, settings.options)
+    return problemOf(input) ? undefined : thisSearchLine(read(input).given, settings.presets, settings.options)
   }
   const index = new NewestIndex(settings, () => {
     found = undefined
@@ -146,7 +147,7 @@ export async function interactiveSearch(initialInput: string, settings: PromptSe
     message: 'Search files',
     placeholder: 'Type to search... (the options of bfind work too: end with ? to see them)',
     initialUserInput: initialInput,
-    history: readSearchHistory(Object.keys(settings.presets)),
+    history: readSearchHistory(Object.keys(settings.presets.lines)),
     maxItems: pathRows(),
     required: true,
     validate: () => {

@@ -8,17 +8,17 @@ import { readOptions } from '@bemoje/cli/readOptions'
 import { splitWords } from '../splitWords'
 
 /** Removes the preset of the name, and says so. Throws when there is none, and while something names it. */
-export function removePreset({ command, file }: KeptPresets, name: string, logger: ConsoleLike): void {
-  const config = file().loadOrDefaults()
-  if (!Object.hasOwn(config.presets, name)) {
+export function removePreset({ command, setting }: KeptPresets, name: string, logger: ConsoleLike): void {
+  const lines = setting.read()
+  if (!Object.hasOwn(lines, name)) {
     throw new Error(`There is no preset ${name}.`)
   }
-  const namers = namersOf(name, config.presets, presetOptionsOf(command))
+  const namers = namersOf(name, lines, presetOptionsOf(command))
   if (namers.length) {
     throw new Error(`The preset ${name} is named by ${namers.join(' and ')}: change that first.`)
   }
-  file().update((current) => {
-    return { ...current, presets: omit(current.presets, [name]) }
+  setting.update((current) => {
+    return omit(current, [name])
   })
   logger.log(`Removed the preset ${name}.`)
 }

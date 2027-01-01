@@ -155,7 +155,7 @@ describe(interactiveSearch.name, () => {
     const cmd = searchCommand()
     const done = interactiveSearch(typed, {
       cmd,
-      presets,
+      presets: cmd.plugins.presets.ofLines(presets),
       options: promptOptionsOf(cmd),
       indexOptions: testIndexOptions(),
       reindexAfterMinutes: 10,

@@ -5,7 +5,7 @@ import { expect } from 'vitest'
 import fs from 'fs-extra'
 import { it } from 'vitest'
 import { optionValuesOf } from '@bemoje/cli/optionValuesOf'
-import { presetsOf } from '../src/presetsOf'
+import { presets } from '../src/presets'
 import { readOptions } from '@bemoje/cli/readOptions'
 import { testDir } from './helpers/createApp'
 import { vi } from 'vitest'
@@ -20,14 +20,14 @@ function givenOf(app: App, ...words: string[]) {
 
 function valuesOf(app: App, ...words: string[]) {
   const given = givenOf(app, ...words)
-  return optionValuesOf(presetsOf(app.cmd).expand(given))
+  return optionValuesOf(app.cmd.plugins.presets.expand(given))
 }
 
 function byDefault(names: string[], presets: Record<string, string>) {
   return createApp({ presets, defaults: { 'app search': { presets: names } } })
 }
 
-describe(`${presetsOf.name}().expand`, () => {
+describe(`${presets.name}() expand`, () => {
   afterAll(() => {
     return fs.removeSync(testDir)
   })
@@ -45,7 +45,7 @@ describe(`${presetsOf.name}().expand`, () => {
   it('should give what is given when there is no preset', () => {
     const app = createApp()
     const given = givenOf(app, '-n')
-    expect(presetsOf(app.cmd).expand(given)).toEqual(given)
+    expect(app.cmd.plugins.presets.expand(given)).toEqual(given)
   })
 
   it('should let what is typed after a preset win over it, and what is typed before lose', () => {
@@ -82,7 +82,7 @@ describe(`${presetsOf.name}().expand`, () => {
   it('should read by the lines that it is handed, and not load the config', () => {
     const app = createApp()
     const given = givenOf(app, '-p', 'a')
-    expect(optionValuesOf(presetsOf(app.cmd, { a: '-n' }).expand(given)).lineNumbers).toBe(true)
+    expect(optionValuesOf(app.cmd.plugins.presets.ofLines({ a: '-n' }).expand(given)).lineNumbers).toBe(true)
   })
 
   it('should take one preset reached by two ways, which is no cycle', () => {

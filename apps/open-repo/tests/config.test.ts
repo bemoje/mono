@@ -78,6 +78,16 @@ describe('config', () => {
     expect(written().defaults).toEqual(defaults)
   })
 
+  it.each([
+    ['"defaults":null', 'defaults: Expected object, got null'],
+    ['"defaults":{"open-repo open":null}', 'defaults/open-repo open: Expected object, got null'],
+  ])('should refuse a setting of before beside %s, and leave the file', async (written, message) => {
+    const before = `{"ideLaunchCommand":"vim",${written}}`
+    const cli = await loaded(before)
+    await expect(cli.parseArgv(['open']).execute()).rejects.toThrow(message)
+    expect(fs.readFileSync(CONFIG_FILEPATH, 'utf8')).toBe(before)
+  })
+
   it('should refuse a setting of before that is wrong, and leave the file', async () => {
     const before = '{"repoGlobs":"~/repos/*"}'
     const cli = await loaded(before)

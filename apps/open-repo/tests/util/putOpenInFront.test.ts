@@ -21,6 +21,8 @@ function expectUnchanged(...commandLines: string[][]): void {
   }
 }
 
+// the config command is there once the commands are complete
+cli.renderHelp()
 const commands = Object.values(cli.commands)
 
 describe(putOpenInFront.name, () => {

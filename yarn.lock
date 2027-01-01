@@ -168,6 +168,7 @@ __metadata:
     "@bemoje/fn": "workspace:^"
     "@bemoje/os": "workspace:^"
     "@bemoje/run": "workspace:^"
+    "@bemoje/tschema": "workspace:^"
     "@clack/prompts": "npm:^1.9.0"
     "@sinclair/typebox": "npm:^0.34.52"
     "@types/fs-extra": "npm:^11.0.4"

@@ -10,7 +10,7 @@ import { writePreset } from './writePreset'
 export function presetsCommand(kept: KeptPresets): Command {
   const command = new Command('presets')
   const load = () => {
-    return kept.file().loadOrDefaults().presets
+    return kept.setting.read()
   }
   command
     .setSummary('The presets: list, set or remove them.')

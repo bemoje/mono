@@ -1,10 +1,9 @@
 import type { GivenOption } from '@bemoje/cli/GivenOption'
 import type { ICommand } from '@bemoje/cli/ICommand'
 import type { SearchOptions } from './SearchOptions'
-import { assertNotBelowZero } from '../../util/assertNotBelowZero'
-import { assertWhole } from '../../util/assertWhole'
+import type { PresetsOfLines } from '@bemoje/cli-config/PresetsOfLines'
+import { assertSearchNumbers } from './assertSearchNumbers'
 import { optionValuesOf } from '@bemoje/cli/optionValuesOf'
-import { presetsOf } from '@bemoje/cli-config/presetsOf'
 import { promptOptionsOf } from './promptOptionsOf'
 
 /**
@@ -13,15 +12,12 @@ import { promptOptionsOf } from './promptOptionsOf'
  */
 export function searchOptionsOf(
   given: readonly GivenOption[],
-  /** the search command, and the line of each preset by its name */
-  { cmd, presets }: { cmd: ICommand; presets: Readonly<Record<string, string>> }
+  /** the search command, and the presets */
+  { cmd, presets }: { cmd: ICommand; presets: PresetsOfLines }
 ): SearchOptions {
-  const expanded = presetsOf(cmd, presets).expand(given)
+  const expanded = presets.expand(given)
   // The cast holds: the options are those the type is made of
   const options = optionValuesOf(expanded, { defaultsOf: promptOptionsOf(cmd) }) as SearchOptions
-  assertNotBelowZero('--max-prompt-results', options.maxPromptResults)
-  assertWhole('--max-prompt-results', options.maxPromptResults)
-  assertNotBelowZero('--content-search-max-size-mb', options.contentSearchMaxSizeMb)
-  assertNotBelowZero('--reindex-after-minutes', options.reindexAfterMinutes)
+  assertSearchNumbers(options)
   return options
 }
