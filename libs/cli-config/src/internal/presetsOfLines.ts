@@ -8,8 +8,8 @@ import { readLineOfPreset } from './readLineOfPreset'
 export function presetsOfLines(presets: PresetsByLines): PresetsOfLines {
   return {
     lines: presets.lines,
-    expand: (given) => {
-      return expandByPresets(presets, given)
+    expand: (given, taking) => {
+      return expandByPresets(presets, given, taking)
     },
     read: (what, line) => {
       return readLineOfPreset(presets, what, line)

@@ -19,7 +19,9 @@ import type { InferAddedArgumentType } from './types/InferAddedArgumentType'
 import type { Middleware } from './types/Middleware'
 import type { Option } from './types/Option'
 import type { OptionActionHandler } from './types/OptionActionHandler'
+import type { OptionChanges } from './types/OptionChanges'
 import type { OptionOptions } from './types/OptionOptions'
+import type { OptionOverride } from './types/OptionOverride'
 import type { OptionUsage } from './types/OptionUsage'
 import type { OptionValueOf } from './types/OptionValueOf'
 import type { OptionValueType } from './types/OptionValueType'
@@ -28,6 +30,7 @@ import type { OptionalArgumentOptionsWithDefaultValue } from './types/OptionalAr
 import type { OptionalOptionOptions } from './types/OptionalOptionOptions'
 import type { OptionalVariadicArgumentOptions } from './types/OptionalVariadicArgumentOptions'
 import type { OptionalVariadicOptionOptions } from './types/OptionalVariadicOptionOptions'
+import type { OverridableName } from './lib/internal/OverridableName'
 import type { Options } from './types/Options'
 import type { ParseArgvResult } from './types/ParseArgvResult'
 import type { Plugins } from './types/Plugins'
@@ -59,6 +62,7 @@ import { getCommandOptions } from './getCommandOptions'
 import { getCommandSiblings } from './getCommandSiblings'
 import { markEndOfOptions } from './lib/internal/markEndOfOptions'
 import { namesFromRoot } from './lib/internal/namesFromRoot'
+import { pickBy } from 'es-toolkit/object/pickBy'
 import { readCommandLine } from './lib/internal/readCommandLine'
 import { runMiddleware } from './lib/internal/runMiddleware'
 import { setName } from '@bemoje/fn/setName'
@@ -69,6 +73,15 @@ import { withoutShort } from './lib/internal/withoutShort'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyCommand = Command<any, any, any, any>
+
+const CHANGEABLE: ReadonlySet<string> = new Set<keyof OptionChanges>([
+  'description',
+  'group',
+  'defaultValue',
+  'defaultValueDescription',
+  'hideFromHelp',
+  'hideFromConfig',
+])
 
 /**
  * a type-safe CLI composer that can parse argv and generate help without execution coupling.
@@ -96,6 +109,7 @@ export class Command<
   firstArgumentEndsOptions?: boolean
   arguments: Argument[]
   options: Option[]
+  optionOverrides: OptionOverride[]
   valueSources: ValueSource[]
   commands: Subs
   /** main action handler executed when command is invoked */
@@ -105,7 +119,7 @@ export class Command<
   #isPrepared?: boolean
   #completions: (() => void)[] = []
   #isPreparing?: boolean
-  #expansions: ((given: readonly GivenOption[]) => GivenOption[])[] = []
+  #expansions: ((given: readonly GivenOption[], taking: ICommand) => GivenOption[])[] = []
   /** the middleware added to this command; a subcommand runs those of its ancestors around its own */
   protected middleware: Middleware<O, P>[]
   /** the callbacks that extend the help of this command, in the order added */
@@ -123,6 +137,7 @@ export class Command<
     this.examples = []
     this.arguments = []
     this.options = []
+    this.optionOverrides = []
     this.valueSources = []
     this.commands = {} as Subs
     this.middleware = []
@@ -335,6 +350,30 @@ export class Command<
   }
 
   /**
+   * change how an option that this command has, its own or an inherited one, is shown and defaulted, on this command and
+   * on those below it: those above and beside it have it as before, and it is read as before, also when it is hidden.
+   * Of two overrides the nearer wins, and of one command's the later, each property by itself. A new default value drops
+   * the description of the one before, and undefined is as left out. What may not change is an error, and so is, when
+   * the command line is read, a name that is no option of the command or a built-in one.
+   */
+  overrideOption<Name extends OverridableName<O>>(name: Name, changes: OptionChanges<NonNullable<O[Name]>>): this {
+    const refused = Object.keys(changes).find((key) => {
+      return !CHANGEABLE.has(key)
+    })
+    if (refused !== undefined) {
+      const path = namesFromRoot(this.asICommand()).join(' ')
+      throw new Error(
+        `Cannot override "${refused}" of the option "${name}" of "${path}": only ${[...CHANGEABLE].join(', ')} may change.`
+      )
+    }
+    const defined = pickBy(changes, (value) => {
+      return value !== undefined
+    })
+    this.optionOverrides.push({ name, changes: defined as OptionChanges })
+    return this
+  }
+
+  /**
    * ask `source` for the value of each option that is not typed, on this command and on those below it: after those of
    * the commands above it and those added to it before. The first that answers wins over the default of the option.
    */
@@ -367,10 +406,10 @@ export class Command<
   /**
    * make more of the options given on a command line of this command and of the commands below it, before their values
    * are made, as by putting what a named preset holds where it is named. Those of the ancestors are called first, the
-   * root's first, then its own, each in the order added and handed what the one before returned. An error it throws is
-   * an error of the command line.
+   * root's first, then its own, each in the order added and handed what the one before returned, and the command that
+   * takes the command line. An error it throws is an error of the command line.
    */
-  expand(expand: (given: readonly GivenOption[]) => GivenOption[]): this {
+  expand(expand: (given: readonly GivenOption[], taking: ICommand) => GivenOption[]): this {
     this.#expansions.push(expand)
     return this
   }
@@ -428,7 +467,7 @@ export class Command<
     }
   }
 
-  protected expansionsFor(): ((given: readonly GivenOption[]) => GivenOption[])[] {
+  protected expansionsFor(): ((given: readonly GivenOption[], taking: ICommand) => GivenOption[])[] {
     return (this.parent ? this.parent.expansionsFor() : []).concat(this.#expansions)
   }
 
@@ -732,6 +771,8 @@ export class Command<
       return byDefault as unknown as Result
     }
 
+    // not where they are made: an option may be added to a command above later
+    assertOverridesNameOptions(getCommandAndAncestors(this.asICommand()).at(-1)!)
     const argv = markEndOfOptions(this, words)
     const line = readCommandLine(this, argv, this.expansionsFor())
     const data = {
@@ -818,6 +859,20 @@ export class Command<
 // what `--help` does, and also a command that has no action of its own
 function printHelp({ cmd, logger }: Parameters<OptionActionHandler>[0]) {
   return logger.log(cmd.renderHelp())
+}
+
+function assertOverridesNameOptions(cmd: ICommand): void {
+  for (const { name } of cmd.optionOverrides ?? []) {
+    // by its name alone: an override that says a flag changes nothing
+    const option = getCommandOptions(cmd).find((own) => {
+      return own.name === name
+    })
+    if (!option || option.builtin) {
+      const why = option ? 'it is built in' : 'it has no such option'
+      throw new Error(`Cannot override the option "${name}" of "${namesFromRoot(cmd).join(' ')}": ${why}.`)
+    }
+  }
+  valuesOf(cmd.commands).forEach(assertOverridesNameOptions)
 }
 
 function isCalled(command: ICommand, word: string): boolean {
