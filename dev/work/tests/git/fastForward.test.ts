@@ -7,7 +7,7 @@ import fs from 'node:fs'
 import { it } from 'vitest'
 import path from 'node:path'
 import { runGit } from '../../src/git/runGit'
-import { removeDirectory } from '../helpers/tempRepo'
+import { removeAfterTest } from '../helpers/tempRepo'
 import { useTempRepo } from '../helpers/tempRepo'
 import { writeFileIn } from '../helpers/tempRepo'
 
@@ -95,6 +95,7 @@ describe(fastForward.name, { timeout: 30_000 }, () => {
 
   it('should say why git failed also when a directory it made is a link by now', () => {
     const outside = fs.mkdtempSync(path.join(path.dirname(repo.path), 'outside-'))
+    removeAfterTest(outside)
     const linksThenFails: RunGit = (args, cwd, env) => {
       if (args[0] !== 'merge') {
         return runGit(args, cwd, env)
@@ -102,13 +103,9 @@ describe(fastForward.name, { timeout: 30_000 }, () => {
       fs.symlinkSync(outside, path.join(repo.path, 'new'), 'junction')
       throw new Error('boom')
     }
-    try {
-      expect(() => {
-        fastForward(repo.path, commit, linksThenFails)
-      }).toThrow('boom')
-    } finally {
-      removeDirectory(outside)
-    }
+    expect(() => {
+      fastForward(repo.path, commit, linksThenFails)
+    }).toThrow('boom')
   })
 
   it('should refuse to write over a file git ignores', () => {

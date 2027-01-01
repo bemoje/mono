@@ -16,7 +16,7 @@ import { readEvents } from '../src/database/eventsTable'
 import path from 'node:path'
 import { reportDeskOf } from '../src/reports/reportDesk'
 import { saveLawBook } from '../src/laws/saveLawBook'
-import { removeDirectory } from './helpers/tempRepo'
+import { removeAfterTest } from './helpers/tempRepo'
 import { useTempRepo } from './helpers/tempRepo'
 import { writeEvents } from './helpers/tempRepo'
 import { writeFileIn } from './helpers/tempRepo'
@@ -230,6 +230,7 @@ describe('report endpoints', () => {
   it('should refuse a file that is not inside the repo', async () => {
     const { ask, runDevkit } = reportApi()
     const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'work-outside-'))
+    removeAfterTest(outside)
     writeFileIn(outside, 'secret.txt', 'x')
     writeFileIn(repo.path, 'src/a.ts', '')
     // A junction needs no rights on Windows, and is a plain link elsewhere
@@ -242,19 +243,15 @@ describe('report endpoints', () => {
       ...[path.join(repo.path, 'src/a.ts'), '/etc/passwd', 'C:x', 'file:///etc/passwd'],
       ...['\\\\server\\share\\a.ts', '\\\\?\\C:\\a.ts', '..', '.', 'src', 'src/none.ts', 'src/a.ts\0', '--help'],
     ]
-    try {
-      for (const file of files) {
-        expect(await ask('file-deps', file), file).toEqual({
-          status: 400,
-          body: { error: expect.stringMatching(/is not a (file inside the repo|path from the root)/) },
-        })
-      }
-      expect(runDevkit).not.toHaveBeenCalled()
-      expect((await ask('tests-of', 'src/a.ts')).status).toBe(200)
-      expect(runDevkit.mock.calls[0]?.[0]).toEqual(['report', 'tests-of', '--json', '--', 'src/a.ts'])
-    } finally {
-      removeDirectory(outside)
+    for (const file of files) {
+      expect(await ask('file-deps', file), file).toEqual({
+        status: 400,
+        body: { error: expect.stringMatching(/is not a (file inside the repo|path from the root)/) },
+      })
     }
+    expect(runDevkit).not.toHaveBeenCalled()
+    expect((await ask('tests-of', 'src/a.ts')).status).toBe(200)
+    expect(runDevkit.mock.calls[0]?.[0]).toEqual(['report', 'tests-of', '--json', '--', 'src/a.ts'])
   })
 
   it('should refuse a tag query that cannot be read', async () => {
