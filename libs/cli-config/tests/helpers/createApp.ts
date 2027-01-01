@@ -86,8 +86,8 @@ export function createApp(
 
 function addSearch(cmd: Command) {
   return cmd
-    .addOption('-f, --filepath [paths...]', { negate: true, takesBareWords: true })
-    .addOption('-e, --ext [exts...]', { negate: true })
-    .addOption('-c, --cwd [dir]', { negate: true, implicitValue: '.' })
-    .addOption('-n, --line-numbers', { negate: true })
+    .addOption('-f, --filepath [paths...]', { takesBareWords: true })
+    .addOption('-e, --ext [exts...]')
+    .addOption('-c, --cwd [dir]', { implicitValue: '.' })
+    .addOption('-n, --line-numbers')
 }

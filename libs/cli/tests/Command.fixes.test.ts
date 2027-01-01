@@ -262,17 +262,14 @@ describe(`${Command.name} parsing fixes`, () => {
 
   describe('a flag that is turned off', () => {
     const negatable = () => {
-      return new Command('x')
-        .addOption('-i, --use-prompt', { negate: true })
-        .addOption('-v, --verbose')
-        .addOption('-c, --cwd [dir]')
+      return new Command('x').addOption('-i, --use-prompt').addOption('-v, --verbose').addOption('-c, --cwd [dir]')
     }
 
     const opts = (...words: string[]) => {
       return negatable().parseArgv(words).opts
     }
 
-    it('should turn it on by its short flag, and off by --no- alone, also without negate', () => {
+    it('should turn it on by its short flag, and off by --no- alone', () => {
       expect(opts('-i')).toEqual({ usePrompt: true })
       expect(opts('--use-prompt')).toEqual({ usePrompt: true })
       expect(opts('--no-use-prompt')).toEqual({ usePrompt: false })
@@ -293,8 +290,8 @@ describe(`${Command.name} parsing fixes`, () => {
     })
 
     it('should leave -V to --version, whichever is added first', () => {
-      const negatedFirst = new Command('x').addOption('-v, --verbose', { negate: true }).setVersion('1.0.0')
-      const versionFirst = new Command('x').setVersion('1.0.0').addOption('-v, --verbose', { negate: true })
+      const negatedFirst = new Command('x').addOption('-v, --verbose').setVersion('1.0.0')
+      const versionFirst = new Command('x').setVersion('1.0.0').addOption('-v, --verbose')
       for (const cmd of [negatedFirst, versionFirst]) {
         expect(cmd.parseArgv(['-V']).optionAction?.name).toBe('version')
       }

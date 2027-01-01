@@ -2,11 +2,10 @@
 '@bemoje/cli': major
 ---
 
-`negate` no longer gives a flag an uppercase short flag that turns it off: `-I` of `-i, --interactive` is gone, and so is `negatingShortOf`. Use `--no-<long>`; the letter is free for another option.
+`negate` is gone: `--no-<long>` turns any flag off, and the help shows `--[no-]<long>` for every flag but `--help`, `--version` and one with an `action`. A flag no longer gets an uppercase short flag that turns it off (`-I` of `-i, --interactive`), and `negatingShortOf` is gone: the letter is free for another option. `--no-<long>` of an option that takes a value is an error.
 
 New:
 
-- `negate` on an option that takes a value: `--no-<long>` undoes what was given before it. `--no-cwd` takes no value; `--no-ext ts md` takes those values out of a list, `--no-ext` all of them.
 - `takesBareWords` on a list option: a word that is no option is a value of it.
 - `readOptions`, `optionValuesOf`, `writeOptionWords` and the type `GivenOption`: read words as a command does, and write them again, with `longNames` each option by its long flag.
 - `Command.setOptionExpansion`: put options in the place of others, as a preset.

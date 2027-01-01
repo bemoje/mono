@@ -335,43 +335,42 @@ describe(Help.name, () => {
     it('should return flags', () => {
       const cmd = mockCmd()
       const help = new Help(cmd)
-      expect(help.optionTerm(mockOption({ flags: '-v, --verbose' }))).toBe('-v, --verbose')
+      expect(help.optionTerm(mockOption({ flags: '-v, --verbose' }))).toBe('-v, --[no-]verbose')
     })
 
-    it('should mark a negatable option with [no-], one that takes a value too, and no other option', () => {
+    it('should mark every flag with [no-], but a builtin one, one with an action and what takes a value', () => {
       const help = new Help(mockCmd())
-      const interactive = { flags: '-i, --interactive', short: 'i', negate: true }
+      const interactive = { flags: '-i, --interactive', short: 'i' }
       expect(help.optionTerm(mockOption(interactive))).toBe('-i, --[no-]interactive')
-      expect(help.optionTerm(mockOption({ flags: '--color', short: undefined, negate: true }))).toBe(
-        '--[no-]color'
-      )
-      const ext = { flags: '-e, --ext [exts...]', short: 'e', negate: true, type: 'string' as const }
-      expect(help.optionTerm(mockOption(ext))).toBe('-e, --[no-]ext [exts...]')
-      expect(help.optionTerm(mockOption({ ...interactive, negate: false }))).toBe('-i, --interactive')
+      expect(help.optionTerm(mockOption({ flags: '--color', short: undefined }))).toBe('--[no-]color')
+      expect(help.optionTerm(mockOption({ ...interactive, builtin: true }))).toBe('-i, --interactive')
+      expect(help.optionTerm(mockOption({ ...interactive, action: () => {} }))).toBe('-i, --interactive')
+      const ext = { flags: '-e, --ext [exts...]', short: 'e', type: 'string' as const }
+      expect(help.optionTerm(mockOption(ext))).toBe('-e, --ext [exts...]')
     })
 
     it('should pad a term before its long flag to the widest of the options listed with it', () => {
       const help = new Help(mockCmd())
       const verbose = mockOption()
       const color = mockOption({ flags: '--color <when>', short: undefined, type: 'string' })
-      const lines = mockOption({ flags: '-n, --lines', short: 'n', negate: true })
-      expect(help.optionTerm(verbose, [verbose, lines])).toBe('-v, --verbose')
+      const lines = mockOption({ flags: '-n, --lines', short: 'n' })
+      expect(help.optionTerm(verbose, [verbose, lines])).toBe('-v, --[no-]verbose')
       expect(help.optionTerm(color, [color, lines])).toBe('    --color <when>')
       expect(help.optionTerm(lines, [verbose, lines])).toBe('-n, --[no-]lines')
     })
 
     it('should start the long flags of all groups in one column, the descriptions after the widest term', () => {
       const cmd = new Command('x')
-        .addOption('-i, --interactive', { description: 'Prompt.', negate: true })
+        .addOption('-i, --interactive', { description: 'Prompt.' })
         .addOption('-l, --last', { description: 'Start with the last one.' })
         .addOption('--dry-run', { description: 'Change nothing.' })
         .addOption('-p, --port <n>', { group: 'network' })
       expect(optionLinesOf(cmd)).toEqual([
         'Options',
-        '      --dry-run           Change nothing.',
+        '      --[no-]dry-run      Change nothing.',
         '  -h, --help              Display help information',
         '  -i, --[no-]interactive  Prompt.',
-        '  -l, --last              Start with the last one.',
+        '  -l, --[no-]last         Start with the last one.',
         '',
         'Network Options',
         '  -p, --port <n>',
@@ -380,26 +379,26 @@ describe(Help.name, () => {
     })
 
     it('should wrap a description below the column that the padded terms give it', () => {
-      const cmd = new Command('x').addOption('-n, --line-numbers', { negate: true }).addOption('-t, --text', {
+      const cmd = new Command('x').addOption('-n, --line-numbers').addOption('-t, --text <globs>', {
         description: 'Globs that each must match the path of a file, and none with !.',
       })
       expect(optionLinesOf(cmd, 68)).toEqual([
         'Options',
         '  -h, --help               Display help information',
         '  -n, --[no-]line-numbers',
-        '  -t, --text               Globs that each must match the path of a',
+        '  -t, --text <globs>       Globs that each must match the path of a',
         '                           file, and none with !.',
         '',
       ])
     })
 
     it('should pad nothing in a list where every option has a short flag', () => {
-      const cmd = new Command('x').addOption('-l, --last').addOption('-A, --absolute', { negate: true })
+      const cmd = new Command('x').addOption('-l, --last').addOption('-A, --absolute')
       expect(optionLinesOf(cmd)).toEqual([
         'Options',
         '  -A, --[no-]absolute',
         '  -h, --help           Display help information',
-        '  -l, --last',
+        '  -l, --[no-]last',
         '',
       ])
     })
@@ -408,9 +407,9 @@ describe(Help.name, () => {
       const cmd = new Command('x').addOption('--dry-run').addOption('-l, --last')
       expect(optionLinesOf(cmd)).toEqual([
         'Options',
-        '      --dry-run',
-        '  -h, --help     Display help information',
-        '  -l, --last',
+        '      --[no-]dry-run',
+        '  -h, --help          Display help information',
+        '  -l, --[no-]last',
         '',
       ])
     })
@@ -892,9 +891,6 @@ describe(Help.name, () => {
 
     it('should dim what turns the option off: the [no-] of its long flag', () => {
       expect(styled('-i, --[no-]interactive')).toBe('-i, --\u001B[2m[no-]\u001B[22minteractive')
-      expect(styled('-e, --[no-]ext [exts...]')).toBe(
-        '-e, --\u001B[2m[no-]\u001B[22mext \u001B[2m[exts...]\u001B[22m'
-      )
     })
 
     it('should dim what the option takes, as a subcommand term dims its arguments', () => {
@@ -909,7 +905,7 @@ describe(Help.name, () => {
     it('should start the descriptions in one column, whatever is styled in the terms', () => {
       const cmd = mockCmd({
         options: [
-          mockOption({ flags: '-i, --interactive', short: 'i', long: 'interactive', negate: true }),
+          mockOption({ flags: '-i, --interactive', short: 'i', long: 'interactive' }),
           mockOption({ type: 'string', flags: '-t, --text <regex>', short: 't', long: 'text', argName: 'regex' }),
         ],
       })
@@ -1207,7 +1203,7 @@ describe(Help.name, () => {
       expect(help).toContain('Usage app [cmd] [opts] [words...]')
       expect(help).toContain('An app.\n\nSearch.')
       expect(help).toContain('What to look for.')
-      expect(help).toContain('-t, --text')
+      expect(help).toContain('-t, --[no-]text')
       expect(help).toContain('app foo')
       expect(help).not.toContain('app search')
     })

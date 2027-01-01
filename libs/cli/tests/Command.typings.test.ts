@@ -180,13 +180,14 @@ describe(`${Command.name} type inference`, () => {
       type _O = AssertExtends<CmdOpts<typeof cmd>, { verbose: boolean }>
     })
 
-    it('should infer a flag with negate as it is without', () => {
+    it('should refuse negate, which no option has', () => {
       const cmd = new Command('test')
-        .addOption('-i, --interactive', { negate: true })
-        .addOption('-n, --line-numbers', { negate: true, defaultValue: true })
-      expectTypeOf(cmd).toEqualTypeOf<
-        Command<[], { lineNumbers: boolean; interactive?: boolean; help?: boolean }>
-      >()
+      expect(() => {
+        // @ts-expect-error every flag can be turned off
+        cmd.addOption('-i, --interactive', { negate: true })
+        // @ts-expect-error what takes a value cannot be negated
+        cmd.addOption('--ext [exts...]', { negate: true })
+      }).not.toThrow()
     })
 
     it('should infer required string option', () => {

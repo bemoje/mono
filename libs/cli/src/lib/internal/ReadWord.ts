@@ -13,7 +13,7 @@ export type ReadWord = { index: number } & (
         message: string
         /** the name of the option at fault */
         optionName: string
-        /** what was written is no option of the command, as the negation of one that cannot be turned off */
+        /** what was written is no option of the command, as the negation of one that takes a value */
         isNoOption?: boolean
       }
     }

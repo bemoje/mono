@@ -43,11 +43,11 @@ describe(addPresetOptions.name, () => {
   describe('--save-preset', () => {
     it('should save what is typed with long flags, bare words after their option, and run nothing', async () => {
       const app = createApp({ presets: { ts: '-e ts' }, defaultPreset: '-n' })
-      expect(await app.run('foo', '-p', 'ts', '--no-ext', 'ts', '-n', '-D', '-s', 'mine')).toBe(
-        'Saved the preset mine: --filepath foo --presets ts --no-ext ts --line-numbers'
+      expect(await app.run('foo', '-p', 'ts', '--no-line-numbers', '-n', '-D', '-s', 'mine')).toBe(
+        'Saved the preset mine: --filepath foo --presets ts --no-line-numbers --line-numbers'
       )
       expect(app.saved()).toMatchObject({
-        presets: { ts: '-e ts', mine: '--filepath foo --presets ts --no-ext ts --line-numbers' },
+        presets: { ts: '-e ts', mine: '--filepath foo --presets ts --no-line-numbers --line-numbers' },
         other: 'kept',
       })
     })

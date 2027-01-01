@@ -41,7 +41,7 @@ describe(Command.name, () => {
         const { opts, errors } = cmd.parseArgv(['--no-files', '--path', 'q'])
         expect(errors).toBeUndefined()
         expect(opts).toEqual({ noFiles: true, path: 'q' })
-        expect(cmd.renderHelp({ noColor: true })).toMatch(/ {2}--no-files +no files/)
+        expect(cmd.renderHelp({ noColor: true })).toMatch(/ {2}--\[no-\]no-files +no files/)
       })
 
       it('should keep them as they are beside the options of a parent and of a subcommand', () => {

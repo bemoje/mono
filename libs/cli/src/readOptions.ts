@@ -23,7 +23,7 @@ export function readOptions(
   options: readonly Option[],
   settings: {
     /**
-     * for text that is still being typed: an option is only a word of its own (`-t`, `--no-text`) or one with its
+     * for text that is still being typed: an option is only a word of its own (`-t`, `--no-color`) or one with its
      * value (`--text=x`), and every other word (`-tname`, `--nosuch`, `--`) is a value or a bare word, but for a long
      * name typed in another case (`--lineNumbers`), which is an unknown option
      */
@@ -55,9 +55,8 @@ function addTo({ given, bareWords, errors }: Read, item: ReadWord): void {
   }
 }
 
-// what is taken out of a list need not be among the choices
-function choiceError({ option, isNegated, values }: GivenOption): string | undefined {
-  if (isNegated || !values.length) {
+function choiceError({ option, values }: GivenOption): string | undefined {
+  if (!values.length) {
     return undefined
   }
   const problem = choiceProblem(option.variadic ? values : values[0], option.choices)

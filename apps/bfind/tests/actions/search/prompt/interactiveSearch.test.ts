@@ -483,9 +483,9 @@ describe(interactiveSearch.name, () => {
     })
 
     it('should tell the help the line of what is typed with long flags, with the presets read in', () => {
-      const presets = { ts: '-e ts tsx -n', docs: '-p ts --no-ext tsx -f docs' }
-      const { thisSearch } = open('foo -p docs --no-clip ?', { defaultPreset: '-i --clip command', presets })
-      expect(thisSearch()).toBe('--filepath foo docs --ext .ts --line-numbers --interactive --no-clip')
+      const presets = { ts: '-e ts tsx -n', docs: '-p ts -f docs' }
+      const { thisSearch } = open('foo -p docs ?', { defaultPreset: '-i --clip command', presets })
+      expect(thisSearch()).toBe('--filepath foo docs --ext .ts .tsx --line-numbers --interactive --clip command')
     })
 
     it('should tell it the line of what is typed now', () => {
@@ -495,11 +495,11 @@ describe(interactiveSearch.name, () => {
       expect(thisSearch()).toBe(`--filepath docs --cwd --text 'a  gu' --text=-x`)
     })
 
-    it('should keep in the line the undo of what the default preset gives, and no other', () => {
+    it('should keep in the line a flag that is turned off only when the default preset turns it on', () => {
       const defaultPreset = '-e md ts --pipe -n'
-      const typed = '--no-ext md --no-line-numbers -t a --no-text --no-pipe ?'
+      const typed = '--no-line-numbers -t a --no-absolute --no-pipe ?'
       expect(open(typed, { defaultPreset }).thisSearch()).toBe(
-        '--no-ext .md --ext .ts --no-line-numbers --no-pipe'
+        '--ext .md .ts --text a --no-line-numbers --no-pipe'
       )
     })
 
@@ -511,10 +511,10 @@ describe(interactiveSearch.name, () => {
       expect(prompt.opts.noMatches()).toBe('Unknown option --no-lineNumbers. Did you mean --no-line-numbers?')
     })
 
-    it('should show each extension with its dot, as --no-ext undoes it', () => {
+    it('should show each extension with its dot, and once', () => {
       const presets = { ts: '-e ts' }
-      expect(open(`-p ts -e '!json' .md --no-ext .ts ?`, { defaultPreset: '', presets }).thisSearch()).toBe(
-        `--ext !.json .md`
+      expect(open(`-p ts -e '!json' .md ts ?`, { defaultPreset: '', presets }).thisSearch()).toBe(
+        `--ext .ts !.json .md`
       )
     })
 

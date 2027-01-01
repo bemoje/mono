@@ -32,7 +32,7 @@ const ALIAS_SEPARATOR = ' | '
 
 const ELLIPSIS = ' ...'
 
-// in the long flag of an option that can be turned off: `--[no-]color`
+// in the long flag of a flag: `--[no-]color`
 const NEGATION = '[no-]'
 
 // what an option takes, after its long flag: `<name>`, `[regexes...]`
@@ -354,7 +354,7 @@ export class Help implements IHelp {
   }
 
   styleOptionTerm(str: string): string {
-    // Formed like `-i, --[no-]interactive` or `-t, --[no-]text [regexes...]`
+    // Formed like `-i, --[no-]interactive` or `-t, --text [regexes...]`
     const styled = str
       .replace(OPTION_ARGUMENT, (argument) => {
         return C.dim(argument)
@@ -488,7 +488,9 @@ function splitFlags(option: Option): { shorts: string; long: string } {
   const longStart = option.flags.indexOf('--')
   const shorts = option.flags.slice(0, longStart)
   const long = option.flags.slice(longStart)
-  return { shorts, long: option.negate ? long.replace('--', '--[no-]') : long }
+  // every flag can be turned off, which says nothing of one that only does something
+  const showsNegation = option.type === 'boolean' && !option.builtin && !option.action
+  return { shorts, long: showsNegation ? long.replace('--', `--${NEGATION}`) : long }
 }
 
 function usageOf({ name, required, variadic }: Argument): string {

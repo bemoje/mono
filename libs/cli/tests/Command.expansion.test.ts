@@ -6,13 +6,13 @@ import { it } from 'vitest'
 import { readOptions } from '../src/readOptions'
 
 // `--name <x>` stands for the words that `x` has here
-const PRESETS: Readonly<Record<string, string>> = { ts: '-e ts --color', big: '--size 9', none: '--no-ext' }
+const PRESETS: Readonly<Record<string, string>> = { ts: '-e ts --color', big: '--size 9', plain: '--no-color' }
 
 describe(Command.prototype.setOptionExpansion.name, () => {
   const command = () => {
     const cmd = new Command('x')
       .addOption('-p, --preset <name>', { required: false })
-      .addOption('-e, --ext [exts...]', { negate: true })
+      .addOption('-e, --ext [exts...]')
       .addOption('--color')
       .addOption('--size <n>', { required: false, choices: ['1', '2'], defaultValue: '1' })
       .addOption('--must <m>')
@@ -44,8 +44,8 @@ describe(Command.prototype.setOptionExpansion.name, () => {
     const result = parse('--must m -e js -p ts -e md')
     expect(result.opts).toMatchObject({ preset: 'ts', ext: ['js', 'ts', 'md'], color: true })
     expect(result.errors).toBeUndefined()
-    expect(parse('--must m -p ts --no-ext ts').opts).toMatchObject({ ext: [] })
-    expect(parse('--must m -e a -p none').opts).toMatchObject({ ext: [] })
+    expect(parse('--must m -p ts --no-color').opts).toMatchObject({ color: false })
+    expect(parse('--must m --color -p plain').opts).toMatchObject({ color: false })
   })
 
   it('should keep the words typed as the argv', () => {

@@ -13,9 +13,7 @@ const configFile = createConfigFile(Schema, path.join(os.tmpdir(), 'app-presets'
 
 // The options that a preset may hold
 const addSearchOptions = (cmd: Command) => {
-  return cmd
-    .addOption('-e, --ext [exts...]', { negate: true })
-    .addOption('-f, --filepath [paths...]', { negate: true, takesBareWords: true })
+  return cmd.addOption('-e, --ext [exts...]').addOption('-f, --filepath [paths...]', { takesBareWords: true })
 }
 
 const presets = new Presets(configFile, {
@@ -37,5 +35,5 @@ const cli = new Command('app')
 
 // app presets set ts -e ts tsx
 await cli.parseArgv(['presets', 'set', 'ts', '-e', 'ts', 'tsx']).execute()
-// app src -p ts --no-ext tsx: filepath src, ext ts
-await cli.parseArgv(['src', '-p', 'ts', '--no-ext', 'tsx']).execute()
+// app src -p ts -e md: filepath src, ext ts tsx md
+await cli.parseArgv(['src', '-p', 'ts', '-e', 'md']).execute()

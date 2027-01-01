@@ -9,9 +9,9 @@ import { readOptions } from '../src/readOptions'
 import { writeOptionWords } from '../src/writeOptionWords'
 
 const OPTIONS: readonly Option[] = [
-  createOption('-f, --filepath [globs...]', { takesBareWords: true, negate: true }),
-  createOption('-t, --text [regexes...]', { negate: true }),
-  createOption('-c, --cwd [dir]', { implicitValue: '.', negate: true }),
+  createOption('-f, --filepath [globs...]', { takesBareWords: true }),
+  createOption('-t, --text [regexes...]'),
+  createOption('-c, --cwd [dir]', { implicitValue: '.' }),
   createOption('-n, --line-numbers'),
   createOption('-1, --one'),
 ]
@@ -32,8 +32,8 @@ describe(writeOptionWords.name, () => {
     }).not.toThrow()
   })
 
-  it('should keep the order, the names and what is undone', () => {
-    const words = ['--no-text', 'a', '-t', 'b', 'c', '--no-cwd', '--no-line-numbers', '--line-numbers']
+  it('should keep the order, the names and what is turned off', () => {
+    const words = ['-t', 'b', 'c', '--no-line-numbers', '--line-numbers']
     expect(write(words)).toEqual(words)
   })
 
@@ -63,7 +63,7 @@ describe(writeOptionWords.name, () => {
   it('should write a value that starts with a dash in one word with the long name', () => {
     expect(write(['--cwd=-d', '-c=-'])).toEqual(['--cwd=-d', '--cwd=-'])
     expect(write(['--text=-x', 'a'])).toEqual(['--text=-x', 'a'])
-    expect(write(['--no-text=-x'])).toEqual(['--no-text=-x'])
+
     expect(write(['-t', 'a', '-'])).toEqual(['-t', 'a', '--text=-'])
     expect(write(['--', '-a', 'b'])).toEqual(['--filepath=-a', 'b'])
   })
@@ -74,7 +74,7 @@ describe(writeOptionWords.name, () => {
   })
 
   it('should name every option by its long flag with long names, and keep all else', () => {
-    const words = ['a', '-nc', 'dir', '-1', '-t=-x', '--no-text', 'b', '-c']
+    const words = ['a', '-nc', 'dir', '-1', '-t=-x', '--no-line-numbers', '-c']
     expect(writeOptionWords(readOptions(words, OPTIONS).given, { longNames: true })).toEqual([
       '--filepath',
       'a',
@@ -83,8 +83,7 @@ describe(writeOptionWords.name, () => {
       'dir',
       '--one',
       '--text=-x',
-      '--no-text',
-      'b',
+      '--no-line-numbers',
       '--cwd',
     ])
   })
@@ -93,10 +92,10 @@ describe(writeOptionWords.name, () => {
     'should write words that give the same values when read again, %j',
     (settings) => {
       const lines = [
-        ['a', '-n', 'b', '--', '--no-text', '-'],
-        ['-t', 'x', '-', '--no-text=-', 'x', '-c=', '--cwd', ''],
-        ['--text=-a', '--text=-b', 'c', '--no-filepath'],
-        ['-f', 'a', '-t', 'b', '--no-text=-x', 'c', '-n1', '-c', '--no-cwd'],
+        ['a', '-n', 'b', '--', '--no-line-numbers', '-'],
+        ['-t', 'x', '-', '--text=-', 'x', '-c=', '--cwd', ''],
+        ['--text=-a', '--text=-b', 'c', '--no-line-numbers'],
+        ['-f', 'a', '-t', 'b', '--text=-x', 'c', '-n1', '-c', '--no-line-numbers'],
       ]
       for (const words of lines) {
         const before = optionValuesOf(readOptions(words, OPTIONS).given)

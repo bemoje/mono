@@ -11,7 +11,7 @@ describe(formatOptionsHelp.name, () => {
     .addOption('-f, --filepath [globs...]', {
       description: 'Globs that each must match the path, and none with !.',
     })
-    .addOption('-a, --absolute', { negate: true })
+    .addOption('-a, --absolute')
     .addOption('-p, --presets <names...>', {
       description: 'Presets of the config.',
       choices: ['ts', 'docs'],

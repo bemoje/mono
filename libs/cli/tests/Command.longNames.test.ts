@@ -7,7 +7,7 @@ import { it } from 'vitest'
 describe(`${Command.name} long names`, () => {
   const search = () => {
     return new Command('search')
-      .addOption('-n, --line-numbers', { negate: true })
+      .addOption('-n, --line-numbers')
       .addOption('--out-dir <dir>', { defaultValue: 'dist' })
       .addArgument('[words...]')
   }

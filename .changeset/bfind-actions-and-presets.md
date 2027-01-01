@@ -9,6 +9,6 @@ A search prints the paths it finds: the prompt starts only with `-i, --interacti
 - `-a` is `--absolute` now, and `-A` is gone.
 - A preset that bfind saves, and the command of `--clip command`, name each option by its long flag, also where the short one is typed.
 - Presets are named by `-p <names...>`, not `+name`, and may name each other.
-- `--no-<long>` undoes what is given before it: `--no-ext ts`, `--no-cwd`. `-I` and `-N` are gone.
+- `--no-<long>` turns a flag off, also one that a preset turns on, and the help shows `--[no-]<long>` for each. `-I` and `-N` are gone. An option that takes a value cannot be negated.
 
 A preset with a word that is gone fails and says what to write: edit it by `bfind config edit`. A line of the history of the prompt with such a word is left out.

@@ -76,7 +76,7 @@ const searchedBefore = (...lines: string[]) => {
 }
 
 const DATA = {
-  presets: { ts: '-e ts tsx -n', docs: '-p ts --no-ext tsx -f docs' },
+  presets: { ts: '-e ts tsx -n', docs: '-p ts -f docs' },
   defaultPreset: '-i --clip command',
 } as const
 
@@ -123,16 +123,17 @@ describe(startSearch.name, () => {
 
     it('should read the default preset and the presets, and keep them out of the command line', async () => {
       withConfig(DATA)
-      await search('foo', '-p', 'docs', '--no-clip', '--no-interactive')
+      await search('foo', '-p', 'docs', '--no-line-numbers', '--no-interactive')
       expect(searched()).toEqual({
         options: {
           interactive: false,
+          clip: 'command',
           filepath: ['foo', 'docs'],
           presets: ['docs'],
-          ext: ['.ts'],
-          lineNumbers: true,
+          ext: ['.ts', '.tsx'],
+          lineNumbers: false,
         },
-        commandLine: ['--filepath', 'foo', '--presets', 'docs', '--no-clip', '--no-interactive'],
+        commandLine: ['--filepath', 'foo', '--presets', 'docs', '--no-line-numbers', '--no-interactive'],
       })
     })
 
@@ -163,21 +164,22 @@ describe(startSearch.name, () => {
 
     it('should type words without an option after --filepath, and what a preset holds as its name', async () => {
       withConfig(DATA)
-      await search('foo', '-p', 'docs', '--no-clip')
-      expect(typed()).toBe('--filepath foo -p docs --no-clip ')
+      await search('foo', '-p', 'docs', '--no-line-numbers')
+      expect(typed()).toBe('--filepath foo -p docs --no-line-numbers ')
       expect(started.searchOnce).not.toHaveBeenCalled()
     })
 
     it('should read the same from what is typed in it as from the command line', async () => {
       withConfig(DATA)
-      await search('foo', '-p', 'docs', '--no-clip')
+      await search('foo', '-p', 'docs', '--no-line-numbers')
       const given = readSearchLine(typed(), settings().options)
       expect(searchOptionsOf(given, { ...DATA })).toEqual({
         interactive: true,
+        clip: 'command',
         filepath: ['foo', 'docs'],
         presets: ['docs'],
-        ext: ['.ts'],
-        lineNumbers: true,
+        ext: ['.ts', '.tsx'],
+        lineNumbers: false,
       })
     })
 
@@ -185,13 +187,13 @@ describe(startSearch.name, () => {
       await search('-i', '-c')
       await search('-i', '--open')
       await search('-c', '-i', '-a')
-      await search('-i', '--no-cwd')
+      await search('-i', '--no-pipe')
       await search('-i', '-c', 'x')
       expect([typed(0), typed(1), typed(2), typed(3), typed(4)]).toEqual([
         '-i -c . ',
         `-i --open '' `,
         '-c -i -a ',
-        '-i --no-cwd ',
+        '-i --no-pipe ',
         '-i -c x ',
       ])
     })
@@ -222,7 +224,7 @@ describe(startSearch.name, () => {
       expect(lines[0]).toContain('In every search: -i --clip command (bfind presets default)')
       expect(lines.slice(-2)).toEqual([
         expect.stringMatching(/^ {2}ts +-e ts tsx -n$/),
-        expect.stringMatching(/^ {2}docs +-p ts --no-ext tsx -f docs$/),
+        expect.stringMatching(/^ {2}docs +-p ts -f docs$/),
       ])
       expect(lines.join('\n')).toMatch(/--presets <names\.\.\.> +Presets of the config: [^(]*\n/)
     })
@@ -274,11 +276,11 @@ describe(startSearch.name, () => {
       expect(typed()).toBe(`src -t "a  b" -i --filepath x `)
     })
 
-    it('should let an undo reach what was searched last, and a preset named there be read', async () => {
+    it('should let --no- turn off a flag of what was searched last, and a preset named there be read', async () => {
       withConfig({ presets: { full: '-a -e ts' } })
       searchedBefore('-p full -f docs')
-      await search('-l', '--no-absolute', '--no-ext', 'ts')
-      expect(searched().options).toEqual({ presets: ['full'], absolute: false, filepath: ['docs'] })
+      await search('-l', '--no-absolute')
+      expect(searched().options).toEqual({ presets: ['full'], absolute: false, ext: ['.ts'], filepath: ['docs'] })
     })
 
     it('should search in the prompt when what was searched last says so', async () => {
@@ -317,15 +319,10 @@ describe(startSearch.name, () => {
       vi.stubEnv('MSYSTEM', 'MINGW64')
     })
 
-    it('should fail for a regex of the content that it made a path, also one taken out', async () => {
-      for (const words of [
-        ['-t', 'C:/Program Files/Git/usememo/i'],
-        ['--no-text', '!C:/Program Files/Git/x/'],
-      ]) {
-        await expect(search('-f', 'src', ...words), words.join(' ')).rejects.toThrow(
-          'Git Bash made a regex a path'
-        )
-      }
+    it('should fail for a regex of the content that it made a path', async () => {
+      await expect(search('-f', 'src', '-t', 'C:/Program Files/Git/usememo/i')).rejects.toThrow(
+        'Git Bash made a regex a path'
+      )
       expect(started.searchOnce).not.toHaveBeenCalled()
     })
 

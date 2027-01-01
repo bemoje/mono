@@ -16,7 +16,6 @@ describe(`${Command.name} values that are normalized`, () => {
   const search = () => {
     return new Command('search')
       .addOption('-e, --ext [exts...]', {
-        negate: true,
         normalizeValue: upper,
         defaultValue: ['d'],
         env: 'EXT',
@@ -35,9 +34,9 @@ describe(`${Command.name} values that are normalized`, () => {
     vi.unstubAllEnvs()
   })
 
-  it('should keep every value given on the command line, and so undo it however it is written', () => {
-    const result = parse('--out o --in i -m fast -e a B --no-ext b -cx')
-    expect(result.opts).toEqual({ out: 'O', in: ['I'], mode: 'FAST', ext: ['A'], cwd: 'X' })
+  it('should keep every value given on the command line', () => {
+    const result = parse('--out o --in i -m fast -e a B -cx')
+    expect(result.opts).toEqual({ out: 'O', in: ['I'], mode: 'FAST', ext: ['A', 'B'], cwd: 'X' })
     expect(result.errors).toBeUndefined()
   })
 

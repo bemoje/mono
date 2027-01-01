@@ -50,12 +50,6 @@ describe(commandLineForShell.name, () => {
       )
     })
 
-    it('should escape the slashes of a regex that is taken out, and of one in the word of its option', () => {
-      expect(commandLineForShell(['--no-text', '/a/i', '--no-text=-x/b', '--line-numbers'], 'bash')).toBe(
-        `bfind --no-text '\\/a/i' '--no-text=-x\\/b' --line-numbers`
-      )
-    })
-
     it('should leave a launch command as it is, which is started as it is written', () => {
       expect(commandLineForShell(['--open', '/usr/bin/vim', '--filepath', '/a'], 'bash')).toBe(
         `bfind --open /usr/bin/vim --filepath '\\a'`

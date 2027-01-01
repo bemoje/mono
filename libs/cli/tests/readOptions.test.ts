@@ -8,12 +8,12 @@ import { it } from 'vitest'
 import { readOptions } from '../src/readOptions'
 
 const OPTIONS: readonly Option[] = [
-  createOption('-f, --filepath [globs...]', { takesBareWords: true, negate: true }),
-  createOption('-t, --text [regexes...]', { negate: true }),
-  createOption('-i, --include <globs...>', { negate: true }),
-  createOption('-c, --cwd [dir]', { implicitValue: '.', negate: true }),
-  createOption('--clip <what>', { choices: ['paths', 'command'], negate: true }),
-  createOption('--kind [kinds...]', { choices: ['a', 'b'], negate: true }),
+  createOption('-f, --filepath [globs...]', { takesBareWords: true }),
+  createOption('-t, --text [regexes...]'),
+  createOption('-i, --include <globs...>'),
+  createOption('-c, --cwd [dir]', { implicitValue: '.' }),
+  createOption('--clip <what>', { choices: ['paths', 'command'] }),
+  createOption('--kind [kinds...]', { choices: ['a', 'b'] }),
   createOption('--out-dir <dir>'),
   createOption('-n, --line-numbers'),
   createOption('-p, --plain'),
@@ -41,7 +41,7 @@ const given = (line: string, wholeWords = false) => {
 describe(readOptions.name, () => {
   it('examples', () => {
     expect(() => {
-      const { given: entries } = readOptions(['-np', 'src', '--no-text=-x'], OPTIONS)
+      const { given: entries } = readOptions(['-np', 'src', '--no-plain'], OPTIONS)
       assert.deepStrictEqual(
         entries.map(({ option, rawName, isNegated, values }) => {
           return [option.name, rawName, isNegated, values]
@@ -50,7 +50,7 @@ describe(readOptions.name, () => {
           ['lineNumbers', '-n', false, []],
           ['plain', '-p', false, []],
           ['filepath', '--filepath', false, ['src']],
-          ['text', '--no-text', true, ['-x']],
+          ['plain', '--no-plain', true, []],
         ],
         'flags'
       )
@@ -101,7 +101,7 @@ describe(readOptions.name, () => {
       ])
     })
 
-    it('should name none for what is no option, nor the negation of one that cannot be undone', () => {
+    it('should name none for what is no option, nor the negation of one that takes a value', () => {
       const options = [createOption('--out-dir <dir>')]
       expect(errorsOf('--noSuch --no-outDir -z', options)).toEqual([
         'Unknown option --noSuch',
@@ -119,7 +119,7 @@ describe(readOptions.name, () => {
       return value.toUpperCase()
     }
     const options = [
-      createOption('-e, --ext [exts...]', { negate: true, takesBareWords: true, normalizeValue: upper }),
+      createOption('-e, --ext [exts...]', { takesBareWords: true, normalizeValue: upper }),
       createOption('-m, --mode <mode>', { choices: ['FAST'], normalizeValue: upper }),
       createOption('-p, --plain <text>'),
     ]
@@ -133,16 +133,9 @@ describe(readOptions.name, () => {
     }
 
     it.each([{ wholeWords: false }, { wholeWords: true }])(
-      'should keep every value given to the option, also in a list and after its --no-, %j',
+      'should keep every value given to the option, also in a list, %j',
       ({ wholeWords }) => {
-        expect(values('bare -e a b --ext=c --no-ext d e --no-ext=f -p g', wholeWords)).toEqual([
-          ['BARE'],
-          ['A', 'B'],
-          ['C'],
-          ['D', 'E'],
-          ['F'],
-          ['g'],
-        ])
+        expect(values('bare -e a b --ext=c d -p g', wholeWords)).toEqual([['BARE'], ['A', 'B'], ['C', 'D'], ['g']])
       }
     )
 
@@ -174,16 +167,8 @@ describe(readOptions.name, () => {
     ])
   })
 
-  it('should give --no- of a list the words up to the next option, also after a value in its word', () => {
-    expect(given('--no-text a b -n')).toEqual([['--no-text', 'a', 'b'], ['-n']])
-    expect(given('--no-text=-x b')).toEqual([['--no-text', '-x', 'b']])
-    expect(given('--no-text -n')).toEqual([['--no-text'], ['-n']])
-    expect(given('--no-include')).toEqual([['--no-include']])
-  })
-
-  it('should give --no- of one value none: the word after it is a bare word', () => {
-    expect(given('--no-cwd x')).toEqual([['--no-cwd'], ['--filepath', 'x']])
-    expect(given('--no-clip x')).toEqual([['--no-clip'], ['--filepath', 'x']])
+  it('should give --no- of a flag no value: the word after it is a bare word', () => {
+    expect(given('--no-plain x')).toEqual([['--no-plain'], ['--filepath', 'x']])
   })
 
   it('should give bare words to the option that takes them, where they stand', () => {
@@ -221,21 +206,26 @@ describe(readOptions.name, () => {
     })
 
     it('should refuse a value that is not taken', () => {
-      expect(read('--plain=1 --no-plain=1 --no-cwd=x').errors).toEqual([
+      expect(read('--plain=1 --no-plain=1').errors).toEqual([
         { word: '--plain', message: 'Option --plain does not take a value: --plain=1' },
         { word: '--no-plain', message: 'Option --no-plain does not take a value: --no-plain=1' },
-        { word: '--no-cwd', message: 'Option --no-cwd does not take a value: --no-cwd=x' },
       ])
     })
 
-    it('should refuse --no- of what takes a value without negate', () => {
-      expect(read('--no-out-dir').errors).toEqual([
-        {
-          word: '--no-out-dir',
-          message: 'Option --out-dir takes a value and cannot be negated: --no-out-dir',
-        },
-      ])
-    })
+    it.each([{ wholeWords: false }, { wholeWords: true }])(
+      'should refuse --no- of what takes a value, %j',
+      ({ wholeWords }) => {
+        expect(read('--no-out-dir --no-cwd=x --no-text', wholeWords).errors).toEqual(
+          [
+            ['out-dir', '--no-out-dir'],
+            ['cwd', '--no-cwd'],
+            ['text', '--no-text'],
+          ].map(([long, word]) => {
+            return { word, message: `Option --${long} takes a value and cannot be negated: ${word}` }
+          })
+        )
+      }
+    )
 
     it('should refuse a value that is none of the choices, also one of a list and a bare word', () => {
       expect(read('--clip x --kind a z').errors).toEqual([
@@ -252,8 +242,8 @@ describe(readOptions.name, () => {
       expect(readOptions(['b'], [kinds]).errors).toHaveLength(1)
     })
 
-    it('should not check the choices of what is taken out, nor of an option without a value', () => {
-      expect(given('--no-kind z --kind')).toEqual([['--no-kind', 'z'], ['--kind']])
+    it('should not check the choices of an option without a value', () => {
+      expect(given('--kind')).toEqual([['--kind']])
     })
 
     it('should take no required option that is missing for one', () => {
@@ -263,19 +253,17 @@ describe(readOptions.name, () => {
 
   describe('wholeWords', () => {
     it('should take an option only as a word of its own, or one with its value', () => {
-      expect(given('-t a --text=b c -t=d --no-text --no-cwd --no-text=e -n', true)).toEqual([
+      expect(given('-t a --text=b c -t=d --no-plain -n', true)).toEqual([
         ['-t', 'a'],
         ['--text', 'b', 'c'],
         ['-t', 'd'],
-        ['--no-text'],
-        ['--no-cwd'],
-        ['--no-text', 'e'],
+        ['--no-plain'],
         ['-n'],
       ])
     })
 
     it('should take every other word for a value or a bare word', () => {
-      const words = ['-tname', '--nosuch', '--plain=true', '--no-plain=1', '--no-cwd=x', '--no-out-dir', '--']
+      const words = ['-tname', '--nosuch', '--plain=true', '--no-plain=1', '--']
       for (const word of [...words, '-np', '-n=1', '-c-', '-', '-z', '']) {
         expect(given(word, true), word).toEqual([['--filepath', word]])
         expect(given(`-t ${word}`, true), word).toEqual([['-t', word]])

@@ -82,19 +82,12 @@ function isWholeOption(word: string, options: readonly Option[]): boolean {
       return value === undefined || option.type === 'string'
     }
     const negated = findNegated(options, written)
-    // a name typed in another case is meant as an option, and is to be told so
-    return negated
-      ? isNegatable(negated) && (value === undefined || !!negated.variadic)
-      : flagMeantBy(written, options) !== undefined
+    // what cannot be negated, and a name typed in another case, are meant as an option and are to be told so
+    return negated ? negated.type === 'string' || value === undefined : flagMeantBy(written, options) !== undefined
   }
   const option = findShort(options, word[1])
   const isAlone = word.length === 2
   return word.startsWith('-') && !!option && (isAlone || (word[2] === '=' && option.type === 'string'))
-}
-
-// a flag can always be turned off, what takes a value only when it says so
-function isNegatable(option: Option): boolean {
-  return option.type === 'boolean' || !!option.negate
 }
 
 // `--name` or `--name=value`: the name is at least one letter, which may be =
@@ -168,7 +161,7 @@ function flagMeantBy(written: string, options: readonly Option[]): string | unde
     return `--${option.long}`
   }
   const negated = typed.startsWith('no-') ? findByKebab(typed.slice(3)) : undefined
-  return negated && isNegatable(negated) ? `--no-${negated.long}` : undefined
+  return negated?.type === 'boolean' ? `--no-${negated.long}` : undefined
 }
 
 // flags given together: the first that takes a value takes the rest of the
@@ -213,22 +206,16 @@ function readValueOption(option: Option, rawName: string, value: string | undefi
   return { read: [given(option, rawName, [], place)] }
 }
 
-// `--no-name`: takes values out of a list, and nothing else takes a value
+// `--no-name`: turns a flag off. What takes a value cannot be negated
 function readNegation(option: Option, value: string | undefined, place: Place): OptionWord {
   const rawName = `--no-${option.long}`
-  if (!isNegatable(option)) {
+  if (option.type === 'string') {
     const message = `Option --${option.long} takes a value and cannot be negated: ${rawName}`
     return problem(option, rawName, message, place, { isNoOption: true })
   }
-  if (!option.variadic) {
-    return value === undefined
-      ? { read: [given(option, rawName, [], place, { isNegated: true })] }
-      : refused(option, rawName, value, place)
-  }
-  const next = value === undefined && place.isValue(place.next) ? place.next : undefined
-  const first = value ?? next
-  const values = first === undefined ? [] : [first]
-  return { read: [given(option, rawName, values, place, { isNegated: true })], takesNext: next !== undefined }
+  return value === undefined
+    ? { read: [given(option, rawName, [], place, { isNegated: true })] }
+    : refused(option, rawName, value, place)
 }
 
 // by the flags: a <values...> option that may be left out still needs a value

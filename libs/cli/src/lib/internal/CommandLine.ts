@@ -10,7 +10,7 @@ export type CommandLine = {
   positionals: string[]
   /** the value of each argument of the command, by its place */
   args: unknown[]
-  /** the names of the options that are given and not undone, flags that are turned off too */
+  /** the names of the options that are given, flags that are turned off too */
   given: Set<string>
   /** what is said of each option that the command does not know and that is among the values, by its name */
   unknownMessages: Record<string, string>

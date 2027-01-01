@@ -59,7 +59,7 @@ A preset is options of a command with their values, saved by name in the config 
 ```
 
 - **Config keys:** `presets`, a line by name (no whitespace, no `-` first, and not `__proto__`), and `defaultPreset`, a line.
-- **`-p, --presets <names...>`:** a preset is read where it is named, as if its words were typed there. The default preset is read first. So the later one wins, and a `--no-<long>` of an option with `negate` undoes what a preset gave.
+- **`-p, --presets <names...>`:** a preset is read where it is named, as if its words were typed there. The default preset is read first. So the later one wins, a list only grows, and `--no-<long>` turns off a flag that a preset turned on.
 - **`-s, --save-preset <name>`:** saves the options of the command line, and runs nothing. An option that a preset may not hold is left out when it is of a command above, as `--debug`, and refused otherwise.
 - **Nesting:** a preset, and the default preset, may name others with `--presets`. One that names itself, directly or through others, is an error that says the chain.
 - **Lines:** a saved line names each option by its long flag, also where the short one is typed. A word with whitespace is in quotes, and a backslash is a character as any other. A preset holds only options and their values: anything else is an error that names the preset.

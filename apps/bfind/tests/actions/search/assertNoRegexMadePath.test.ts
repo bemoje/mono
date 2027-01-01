@@ -29,11 +29,4 @@ describe(assertNoRegexMadePath.name, () => {
       return assertNoRegexMadePath(givenOptions('-t', 'C:/x', '!C:/x'))
     }).not.toThrow()
   })
-
-  it('should throw for one that is taken out, which would else take nothing out', () => {
-    vi.stubEnv('MSYSTEM', 'MINGW64')
-    expect(() => {
-      return assertNoRegexMadePath(givenOptions('--no-text', 'C:/Program Files/Git/x/i'))
-    }).toThrow('Git Bash made a regex a path: C:/Program Files/Git/x/i.')
-  })
 })

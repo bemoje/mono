@@ -46,7 +46,7 @@ bfind index                        # build the index anew now, without waiting f
 
 A word without an option before it is a glob of the path, as after `-f`: `bfind foo bar` is `bfind -f foo bar`. A long flag is read only as it is written here: `--line-numbers`, not `--lineNumbers`. What bfind writes to be read later names each option by its long flag, also where you typed the short one, and so has such words after `--filepath`: the `This search` line of `?`, a preset that it saves, the history of your shell and the command of `--clip command`. A first word that names a command is that command: `bfind index` builds the index, and `bfind -f index` searches for it.
 
-The later option wins, and `--no-<long>` undoes what is given before it, also by a preset: `--no-cwd`, `--no-open`, `--no-line-numbers`. `--no-ext ts` takes `ts` out of the extensions and `--no-ext` all of them, and so for `-f`, `-b` and `-t`. A value is compared as it is written, an extension with its dot: `--no-text '\/x/i'` does not undo a `/x/i`.
+The later option wins, also over a preset, but the lists (`-f`, `-b`, `-e`, `-t`) only grow. `--no-<long>` turns a flag off, also one that a preset turns on: `--no-line-numbers`, `--no-interactive`. An option that takes a value cannot be negated.
 
 - **Globs** (`-f`, `-b` for the name of the file alone): each must match. One without wildcards is found anywhere; one with them (`src/*.ts`) must match the path to its end, at any depth unless it is absolute. With `!` before it, it must not match (`'!test'`, quoted for bash). One with `|` matches when any part does (`'.ts|.mjs'`). A `[` in a path is written `[[]`. They are matched in the part of a path below the directory searched; an absolute one in all of it.
 - **Regexes of the content** (`-t`): each must match. `/export\s+class/i` has flags; in Git Bash, which makes a word that starts with `/` a path, `'\/export\s+class/i'`. `^` and `$` are the ends of a line, and `\s` is a space. With `!` before it, the files it matches are left out (`-t foo '!bar'`), and `\!==` searches for `!==`. A file in which a regex takes longer than 200 ms is skipped, and counted.
@@ -72,7 +72,7 @@ A preset is options with their values, saved by name in the config file, and nam
 
 ```json
 {
-  "presets": { "ts": "--ext .ts .tsx --line-numbers", "docs": "--presets ts --no-ext .tsx --filepath docs" },
+  "presets": { "ts": "--ext .ts .tsx --line-numbers", "docs": "--presets ts --ext .md --filepath docs" },
   "defaultPreset": "--clip command"
 }
 ```

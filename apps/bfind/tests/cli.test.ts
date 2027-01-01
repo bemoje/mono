@@ -13,7 +13,7 @@ await vi.hoisted(async () => {
   fs.mkdirSync(appData, { recursive: true })
   fs.writeFileSync(
     `${appData}/config.json`,
-    JSON.stringify({ presets: { ts: '-e ts tsx -n', docs: '-p ts --no-ext tsx -f docs' } })
+    JSON.stringify({ presets: { ts: '-e ts tsx -n', docs: '-p ts -f docs' } })
   )
 })
 
@@ -106,9 +106,9 @@ describe('bfind without a command', () => {
   it('should save the command line as a preset with long flags, words without an option after --filepath', async () => {
     const before = fs.readFileSync(CONFIG_FILEPATH, 'utf8')
     started.searchOnce.mockClear()
-    await printedBy(['foo', '-p', 'docs', '--no-clip', '--no-line-numbers', '--save-preset', 'mine'])
+    await printedBy(['foo', '-p', 'docs', '--no-interactive', '--no-line-numbers', '--save-preset', 'mine'])
     expect(fs.readJsonSync(CONFIG_FILEPATH).presets.mine).toBe(
-      '--filepath foo --presets docs --no-clip --no-line-numbers'
+      '--filepath foo --presets docs --no-interactive --no-line-numbers'
     )
     expect(started.searchOnce).not.toHaveBeenCalled()
     await expect(cli.parseArgv(['-l', '-s', 'x']).execute()).rejects.toThrow('A preset cannot hold -l')
@@ -118,13 +118,14 @@ describe('bfind without a command', () => {
   it('should list the options of the search and the subcommands in its help, and not search', () => {
     const help = cli.renderHelp({ noColor: true })
     expect(help).toContain('Usage bfind [cmd] [opts]\n')
-    expect(help).toContain('--[no-]filepath [globs...]')
+    expect(help).toContain('-f, --filepath [globs...]')
     expect(help).toContain('-a, --[no-]absolute')
     expect(help).toContain('-i, --[no-]interactive')
     expect(help).toContain('-n, --[no-]line-numbers')
-    expect(help).toContain('--[no-]open [launch]')
+    expect(help).toContain('--open [launch]')
     expect(help).toContain('--[no-]pipe')
-    expect(help).toContain('--[no-]clip <paths|command>')
+    expect(help).toContain('--clip <paths|command>')
+    expect(help).toContain('-h, --help')
     expect(help).toContain('-p, --presets <names...>')
     // joined: where it wraps is no matter here
     expect(help.replaceAll(/\s+/g, ' ')).toContain('-s, --save-preset <name> Save the command line as a preset')
@@ -215,7 +216,7 @@ describe('bfind search', () => {
     ).toEqual([])
     expect(lines.slice(-2)).toEqual([
       expect.stringMatching(/^ {2}ts +-e ts tsx -n$/),
-      expect.stringMatching(/^ {2}docs +-p ts --no-ext tsx -f docs$/),
+      expect.stringMatching(/^ {2}docs +-p ts -f docs$/),
     ])
   })
 

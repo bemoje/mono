@@ -13,7 +13,7 @@ import { vi } from 'vitest'
 type App = ReturnType<typeof createApp>
 
 const CONFIG = {
-  presets: { ts: '-e ts tsx -n', docs: '-p ts --no-ext tsx -f docs' },
+  presets: { ts: '-e ts tsx -n', docs: '-p ts -e md -f docs' },
   defaultPreset: '-c src',
 } as const
 
@@ -37,7 +37,7 @@ describe(Presets.name, () => {
         cwd: 'src',
         filepath: ['foo', 'docs'],
         presets: ['docs'],
-        ext: ['ts'],
+        ext: ['ts', 'tsx', 'md'],
         lineNumbers: false,
       })
     })
@@ -111,7 +111,12 @@ describe(Presets.name, () => {
     it('should throw for a preset that cannot be read, naming it', () => {
       const cases: [string, string][] = [
         ['--nosuch', 'The preset bad cannot be read: Unknown option --nosuch'],
-        ['--cwd=x --no-cwd=y', 'The preset bad cannot be read: Option --no-cwd does not take a value'],
+        ['--no-line-numbers=y', 'The preset bad cannot be read: Option --no-line-numbers does not take a value'],
+        ['--no-cwd', 'The preset bad cannot be read: Option --cwd takes a value and cannot be negated: --no-cwd'],
+        [
+          '--no-ext ts',
+          'The preset bad cannot be read: Option --ext takes a value and cannot be negated: --no-ext',
+        ],
         ["-e 'x", "The preset bad cannot be read: The quote that starts 'x is not closed."],
         ['-e \b', 'The preset bad cannot be read: it has the control character "\\b".'],
         ['src', 'The preset bad has src, which is no option nor the value of one.'],

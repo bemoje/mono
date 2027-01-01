@@ -24,26 +24,28 @@ describe(addSearchOptions.name, () => {
       '-b, --basename [globs...]',
       '-e, --ext [exts...]',
       '-c, --cwd [dir]',
-      '-a, --absolute',
       '-t, --text [regexes...]',
       '-n, --line-numbers',
+      '-a, --absolute',
       '-i, --interactive',
       '--open [launch]',
       '--pipe',
       '--clip <paths|command>',
     ])
-    expect(
-      added.every((option) => {
-        return option.negate
-      })
-    ).toBe(true)
+    expect([
+      ...new Set(
+        added.map(({ group }) => {
+          return group
+        })
+      ),
+    ]).toEqual(['Filepath', 'Content', 'Output'])
   })
 
   it('should read a word without an option before it as a glob of the path', () => {
     expect(searchCommand().parseArgv(['foo', '-n', 'bar']).opts).toMatchObject({ filepath: ['foo', 'bar'] })
   })
 
-  it('should read the options, and undo each by its --no-', () => {
+  it('should read the options, turn each flag off by its --no-, and negate no value', () => {
     const read = (...words: string[]) => {
       return searchCommand().parseArgv(words).opts
     }
@@ -52,19 +54,19 @@ describe(addSearchOptions.name, () => {
       absolute: false,
       lineNumbers: false,
     })
-    expect(read('-e', 'ts', 'md', '--no-ext', 'md')).toMatchObject({ ext: ['.ts'] })
-    expect(read('-c', 'x', '--no-cwd')).not.toHaveProperty('cwd')
-    expect(read('--open', 'code', '--no-open')).not.toHaveProperty('open')
-    expect(read('--clip', 'paths', '--no-clip')).not.toHaveProperty('clip')
+    for (const long of ['filepath', 'basename', 'ext', 'cwd', 'text', 'open', 'clip']) {
+      expect(searchCommand().parseArgv([`--no-${long}`]).errors, long).toEqual([
+        `Option --${long} takes a value and cannot be negated: --no-${long}`,
+      ])
+    }
   })
 
-  it('should keep each extension with its dot, so that --no-ext undoes it however it is written', () => {
+  it('should keep each extension with its dot', () => {
     const read = (...words: string[]) => {
       return searchCommand().parseArgv(words).opts
     }
     expect(read('-e', 'ts', '!json', '.md')).toMatchObject({ ext: ['.ts', '!.json', '.md'] })
-    expect(read('-e', 'ts', 'md', '--no-ext', '.ts')).toMatchObject({ ext: ['.md'] })
-    expect(read('--ext=.ts', '!.json', '--no-ext', '!json')).toMatchObject({ ext: ['.ts'] })
+    expect(read('--ext=.ts', '!.json')).toMatchObject({ ext: ['.ts', '!.json'] })
   })
 
   it('should take a launch command after --open, or the app of the OS without one', () => {
