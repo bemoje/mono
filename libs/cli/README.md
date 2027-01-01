@@ -200,6 +200,18 @@ const cmd = new Command('format').addOption('-f, --format <type>', {
 })
 ```
 
+**Normalized values** - `normalizeValue`, of an option that takes a value, makes a value as it is written into the one that is kept, so that `--no-<name>`, a list and what is written again see that one. It is applied to every value given in words, also after `--no-<name>`, not to a `defaultValue`, an `implicitValue` or an `env` value. `choices` are checked against the normalized value. It leaves what it has made as it is, as that is read again. What it throws is an error of the command line:
+
+```ts
+const cmd = new Command('find').addOption('-e, --ext [exts...]', {
+  negate: true,
+  normalizeValue: (ext) => (ext.startsWith('.') ? ext : `.${ext}`),
+})
+
+cmd.parseArgv(['-e', 'ts', 'md', '--no-ext', '.md'])
+// opts.ext: ['.ts']
+```
+
 **Environment variable defaults** let options fall back to env vars:
 
 ```ts
@@ -265,7 +277,7 @@ cmd.parseArgv(['src', '-n', 'lib'])
 
 **Reading words yourself**, as of a line that is stored or typed:
 
-- `readOptions(words, options)` gives the options in their order (`given`), the words that no option takes (`bareWords`) and what is wrong (`errors`). With `wholeWords`, for text that is still being typed, an option is only a word of its own (`-t`) or one with its value (`-t=x`).
+- `readOptions(words, options)` gives the options in their order (`given`), the words that no option takes (`bareWords`) and what is wrong (`errors`). With `wholeWords`, for text that is still being typed, an option is only a word of its own (`-t`) or one with its value (`-t=x`); a long name in another case (`--lineNumbers`) is still an unknown option.
 - `optionValuesOf(given)` gives the value of each option, without defaults or environment.
 - `writeOptionWords(given)` writes them as words again, with `{ longNames: true }` each option by its long flag.
 - `resolveGivenOptions(given, options)` gives them as they end up, in the order of `options`: written, the shortest words that say the same. With `{ before }`, as the options of a default preset, the words are to be read after those, and undo what they give and is gone.
@@ -288,6 +300,8 @@ const cmd = new Command('build').addOption('-o, --output-dir <path>', { descript
 cmd.parseArgv(['--output-dir', '/tmp'])
 // opts.outputDir: '/tmp'
 ```
+
+The long flag is read only as it is declared: `--outputDir` is an unknown option, and the error says `Did you mean --output-dir?`.
 
 ### Subcommands
 

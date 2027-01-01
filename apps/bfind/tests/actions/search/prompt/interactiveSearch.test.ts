@@ -485,7 +485,7 @@ describe(interactiveSearch.name, () => {
     it('should tell the help the line of what is typed with long flags, with the presets read in', () => {
       const presets = { ts: '-e ts tsx -n', docs: '-p ts --no-ext tsx -f docs' }
       const { thisSearch } = open('foo -p docs --no-clip ?', { defaultPreset: '-i --clip command', presets })
-      expect(thisSearch()).toBe('--filepath foo docs --ext ts --line-numbers --interactive --no-clip')
+      expect(thisSearch()).toBe('--filepath foo docs --ext .ts --line-numbers --interactive --no-clip')
     })
 
     it('should tell it the line of what is typed now', () => {
@@ -498,12 +498,24 @@ describe(interactiveSearch.name, () => {
     it('should keep in the line the undo of what the default preset gives, and no other', () => {
       const defaultPreset = '-e md ts --pipe -n'
       const typed = '--no-ext md --no-line-numbers -t a --no-text --no-pipe ?'
-      expect(open(typed, { defaultPreset }).thisSearch()).toBe('--no-ext md --ext ts --no-line-numbers --no-pipe')
+      expect(open(typed, { defaultPreset }).thisSearch()).toBe(
+        '--no-ext .md --ext .ts --no-line-numbers --no-pipe'
+      )
     })
 
-    it('should write a name typed in camel case in kebab-case', () => {
-      const typed = '--lineNumbers --no-pipe --no-lineNumbers ?'
-      expect(open(typed, { defaultPreset: '--pipe -n' }).thisSearch()).toBe('--no-line-numbers --no-pipe')
+    it('should tell it no line for a name typed in camel case, and say which is meant', () => {
+      const { prompt, options, thisSearch } = open('--no-lineNumbers ?')
+      expect(thisSearch()).toBeUndefined()
+      prompt.userInput = '--no-lineNumbers'
+      options()
+      expect(prompt.opts.noMatches()).toBe('Unknown option --no-lineNumbers. Did you mean --no-line-numbers?')
+    })
+
+    it('should show each extension with its dot, as --no-ext undoes it', () => {
+      const presets = { ts: '-e ts' }
+      expect(open(`-p ts -e '!json' .md --no-ext .ts ?`, { defaultPreset: '', presets }).thisSearch()).toBe(
+        `--ext !.json .md`
+      )
     })
 
     it('should tell it the default preset when nothing is typed', () => {
@@ -582,7 +594,7 @@ describe(interactiveSearch.name, () => {
       it('should be handed long flags for short ones, while the history of the prompt keeps what was typed', async () => {
         const typed = `docs -e md -n -t 'a b' -c`
         expect(await handedFor('', typed)).toEqual([
-          ['--filepath', 'docs', '--ext', 'md', '--line-numbers', '--text', 'a b', '--cwd'],
+          ['--filepath', 'docs', '--ext', '.md', '--line-numbers', '--text', 'a b', '--cwd'],
         ])
         expect(readSearchHistory()).toEqual([typed])
       })

@@ -314,10 +314,9 @@ describe(`${Command.name} parsing fixes`, () => {
       expect(result.opts).toEqual({ optionalArg: '1' })
     })
 
-    it('should set a boolean flag to false, by kebab-case and camelCase name', () => {
+    it('should set a boolean flag to false', () => {
       const cmd = new Command('x').addOption('-u, --use-color', { defaultValue: true })
       expect(cmd.parseArgv(['--no-use-color']).opts).toEqual({ useColor: false })
-      expect(cmd.parseArgv(['--no-useColor']).opts).toEqual({ useColor: false })
     })
   })
 

@@ -20,7 +20,7 @@ describe(searchOptionsOf.name, () => {
     interactive: true,
     filepath: ['foo', 'docs'],
     presets: ['docs'],
-    ext: ['ts'],
+    ext: ['.ts'],
     lineNumbers: true,
   }
 

@@ -17,7 +17,8 @@ export type ReadWord = { index: number } & (
         isNoOption?: boolean
       }
     }
-  | { unknown: { rawName: string; name: string; value: string | boolean } }
+  /** an option that the command does not have, and what is said of it */
+  | { unknown: { rawName: string; name: string; value: string | boolean; message: string } }
   /** a word that is no option, nor the value of one */
   | { word: string }
   /** the `--` that ends the options */

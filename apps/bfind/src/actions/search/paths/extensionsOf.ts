@@ -7,7 +7,7 @@ export type Extensions = { wanted: string[]; ignored: string[] }
 // glob
 const NEGATIONS = /^!*/
 
-/** The extensions of `ext` as written: one that starts with `!` is left out (`-e ts '!json'`). */
+/** The extensions of `ext`: one that starts with `!` is left out (`-e ts '!json'`). */
 export function extensionsOf({ ext = [] }: SearchOptions): Extensions {
   const extensions: Extensions = { wanted: [], ignored: [] }
   for (const written of ext) {

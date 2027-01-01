@@ -129,7 +129,7 @@ describe(startSearch.name, () => {
           interactive: false,
           filepath: ['foo', 'docs'],
           presets: ['docs'],
-          ext: ['ts'],
+          ext: ['.ts'],
           lineNumbers: true,
         },
         commandLine: ['--filepath', 'foo', '--presets', 'docs', '--no-clip', '--no-interactive'],
@@ -176,7 +176,7 @@ describe(startSearch.name, () => {
         interactive: true,
         filepath: ['foo', 'docs'],
         presets: ['docs'],
-        ext: ['ts'],
+        ext: ['.ts'],
         lineNumbers: true,
       })
     })

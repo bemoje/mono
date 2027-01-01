@@ -33,13 +33,13 @@ function argumentErrors(args: readonly Argument[], values: readonly unknown[]): 
   })
 }
 
-function givenOptionErrors({ values, options, rawNames, expansionError }: CommandLine): string[] {
+function givenOptionErrors({ values, options, unknownMessages, expansionError }: CommandLine): string[] {
   return Object.entries(values).flatMap(([name, value]) => {
     const option = options.find((o) => {
       return o.name === name
     })
     if (!option) {
-      return [`Unknown option ${rawNames[name] ?? `--${name}`}`]
+      return [unknownMessages[name] ?? `Unknown option --${name}`]
     }
     const problem = expansionError === undefined ? choiceProblem(value, option.choices) : undefined
     return problem ? [`Invalid option value ${option.flags}: ${problem}`] : []

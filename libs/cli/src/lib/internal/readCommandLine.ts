@@ -26,11 +26,14 @@ export function readCommandLine(
   const { given, expansionError } = expandGiven(givenOf(read), expand)
   const givenValues = optionValuesOf(given)
   const names = new Set(Object.keys(givenValues))
-  const unknown = unknownOf(read)
+  const isKeptByName = keptByName(options)
+  const unknown = unknownOf(read).filter(({ name }) => {
+    return isKeptByName(name)
+  })
   const positionals = read.flatMap((item) => {
     return 'word' in item ? [item.word] : []
   })
-  const problems = problemsOf(read)
+  const problems = problemsOf(read, isKeptByName)
   // an option that is not given has its default, and the environment wins over
   // that
   const values = {
@@ -51,17 +54,17 @@ export function readCommandLine(
     positionals,
     args: resolveArguments(positionals, cmd.arguments),
     given: names,
-    rawNames: Object.fromEntries(
-      unknown.map(({ name, rawName }) => {
-        return [name, rawName]
+    unknownMessages: Object.fromEntries(
+      unknown.map(({ name, message }) => {
+        return [name, message]
       })
     ),
     valueErrors: problems.map(({ message }) => {
       return message
     }),
     invalid: new Set(
-      problems.map(({ optionName }) => {
-        return optionName
+      problems.flatMap(({ optionName }) => {
+        return optionName ?? []
       })
     ),
     expansionError,
@@ -87,17 +90,34 @@ function expandGiven(
   }
 }
 
-// a property of that name cannot be set: it is an error of its own
+// whether an unknown option can be a value by its name: a property named
+// __proto__ cannot be set, and that of an option is its value
+function keptByName(options: readonly Option[]): (name: string) => boolean {
+  const taken = new Set([
+    '__proto__',
+    ...options.map(({ name }) => {
+      return name
+    }),
+  ])
+  return (name) => {
+    return !taken.has(name)
+  }
+}
+
 function unknownOf(read: readonly ReadWord[]) {
   return read.flatMap((item) => {
-    return 'unknown' in item && item.unknown.name !== '__proto__' ? [item.unknown] : []
+    return 'unknown' in item ? [item.unknown] : []
   })
 }
 
-function problemsOf(read: readonly ReadWord[]): { message: string; optionName: string }[] {
+// also an unknown option that is no value, which has no other place to be said
+function problemsOf(
+  read: readonly ReadWord[],
+  isKeptByName: (name: string) => boolean
+): { message: string; optionName?: string }[] {
   return read.flatMap((item) => {
-    if ('unknown' in item && item.unknown.name === '__proto__') {
-      return [{ message: 'Unknown option --__proto__', optionName: item.unknown.name }]
+    if ('unknown' in item) {
+      return isKeptByName(item.unknown.name) ? [] : [{ message: item.unknown.message }]
     }
     return 'problem' in item ? [item.problem] : []
   })

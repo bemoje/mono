@@ -21,10 +21,13 @@ describe(findUnknownOptionIndex.name, () => {
   })
 
   it('should give -1 when every option is the command, its own or inherited, long, short or negated', () => {
-    expect(
-      findUnknownOptionIndex(lint, ['--plan', '-f', '--no-force', '--dry-run', '--dryRun', '--help', '-h'])
-    ).toBe(-1)
+    expect(findUnknownOptionIndex(lint, ['--plan', '-f', '--no-force', '--dry-run', '--help', '-h'])).toBe(-1)
     expect(findUnknownOptionIndex(lint, [])).toBe(-1)
+  })
+
+  it('should give that of a long name typed in camel case', () => {
+    expect(findUnknownOptionIndex(lint, ['--plan', '--dryRun'])).toBe(1)
+    expect(findUnknownOptionIndex(lint, ['--no-dryRun'])).toBe(0)
   })
 
   it('should take short options given together, and fail them on one it does not know', () => {

@@ -14,6 +14,7 @@ type OptionOptionsBase = Omit<
   | 'builtin'
   | 'implicitValue'
   | 'takesBareWords'
+  | 'normalizeValue'
 >
 
 /** The options of an option, with the fields that only some kinds of option take */

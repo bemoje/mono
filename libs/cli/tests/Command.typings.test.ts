@@ -249,6 +249,22 @@ describe(`${Command.name} type inference`, () => {
     })
   })
 
+  describe('normalizeValue', () => {
+    it('should be taken by every option that takes a value, and by no flag', () => {
+      const normalizeValue = (value: string) => {
+        return value.trim()
+      }
+      const cmd = new Command('test')
+        .addOption('--out <dir>', { normalizeValue })
+        .addOption('--in <files...>', { normalizeValue })
+        .addOption('--cwd [dir]', { normalizeValue })
+        .addOption('--ext [exts...]', { normalizeValue })
+      // @ts-expect-error a flag has no value
+      cmd.addOption('--all', { normalizeValue })
+      expect(cmd.options).toHaveLength(6)
+    })
+  })
+
   describe('parseArgv result types', () => {
     it('should preserve option types in parsed result opts', () => {
       const cmd = new Command('test')

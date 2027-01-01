@@ -6,14 +6,14 @@ import { findCommandLineErrors } from '../../../src/lib/internal/findCommandLine
 import { it } from 'vitest'
 
 /** A command line with these values of options, and nothing else. */
-function lineWith(values: Record<string, unknown>, rawNames: Record<string, string> = {}): CommandLine {
+function lineWith(values: Record<string, unknown>, unknownMessages: Record<string, string> = {}): CommandLine {
   return {
     options: [],
     values,
     positionals: [],
     args: [],
     given: new Set(),
-    rawNames,
+    unknownMessages,
     valueErrors: [],
     invalid: new Set(),
   }
@@ -26,8 +26,10 @@ describe(findCommandLineErrors.name, () => {
     expect(findCommandLineErrors(cmd, lineWith({ zz: true }))).toEqual(['Unknown option --zz'])
   })
 
-  it('should name an unknown option as it was written when it is told', () => {
-    expect(findCommandLineErrors(cmd, lineWith({ z: true }, { z: '-z' }))).toEqual(['Unknown option -z'])
+  it('should say of an unknown option what it is told of it', () => {
+    expect(findCommandLineErrors(cmd, lineWith({ z: true }, { z: 'Unknown option -z' }))).toEqual([
+      'Unknown option -z',
+    ])
   })
 
   it('should give undefined when nothing is wrong', () => {

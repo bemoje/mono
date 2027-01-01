@@ -1,4 +1,5 @@
 import type { Command } from '@bemoje/cli/Command'
+import { dottedExtension } from '../../util/dottedExtension'
 
 /**
  * Adds the options of a search that say what is searched and what is done with what is found: those that the
@@ -23,6 +24,7 @@ export function addSearchOptions<T extends Command<any, any, any, any>>(cmd: T):
       description: 'Extensions. !ext excludes.',
       group: 'Filepath Options',
       negate: true,
+      normalizeValue: dottedExtension,
     })
     .addOption('-c, --cwd [dir]', {
       description: 'Search this directory, not the cwd.',

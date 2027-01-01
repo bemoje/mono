@@ -32,7 +32,7 @@ bfind src -t foo -n --open code    # open the files found in VS Code, at 'foo'
 bfind report.pdf --open            # ... with the app of the OS for its type
 bfind src --clip paths             # copy the paths to the clipboard
 bfind -t foo -p docs               # with the options of the preset docs of the config
-bfind -e ts -s ts                  # save '-e ts' as the preset ts, without searching
+bfind -e ts -s ts                  # save '--ext .ts' as the preset ts, without searching
 bfind presets set docs -f docs -e md   # save those words as the preset docs
 bfind presets default --interactive    # always search in the prompt
 bfind presets                      # list the presets; bfind presets remove docs removes one
@@ -44,13 +44,13 @@ bfind index                        # build the index anew now, without waiting f
 
 ## Options
 
-A word without an option before it is a glob of the path, as after `-f`: `bfind foo bar` is `bfind -f foo bar`. What bfind writes to be read later names each option by its long flag, also where you typed the short one, and so has such words after `--filepath`: the `This search` line of `?`, a preset that it saves, the history of your shell and the command of `--clip command`. A first word that names a command is that command: `bfind index` builds the index, and `bfind -f index` searches for it.
+A word without an option before it is a glob of the path, as after `-f`: `bfind foo bar` is `bfind -f foo bar`. A long flag is read only as it is written here: `--line-numbers`, not `--lineNumbers`. What bfind writes to be read later names each option by its long flag, also where you typed the short one, and so has such words after `--filepath`: the `This search` line of `?`, a preset that it saves, the history of your shell and the command of `--clip command`. A first word that names a command is that command: `bfind index` builds the index, and `bfind -f index` searches for it.
 
-The later option wins, and `--no-<long>` undoes what is given before it, also by a preset: `--no-cwd`, `--no-open`, `--no-line-numbers`. `--no-ext ts` takes `ts` out of the extensions and `--no-ext` all of them, and so for `-f`, `-b` and `-t`. A value is compared as it is written: `--no-ext .ts` does not undo `-e ts`, nor `--no-text '\/x/i'` a `/x/i`.
+The later option wins, and `--no-<long>` undoes what is given before it, also by a preset: `--no-cwd`, `--no-open`, `--no-line-numbers`. `--no-ext ts` takes `ts` out of the extensions and `--no-ext` all of them, and so for `-f`, `-b` and `-t`. A value is compared as it is written, an extension with its dot: `--no-text '\/x/i'` does not undo a `/x/i`.
 
 - **Globs** (`-f`, `-b` for the name of the file alone): each must match. One without wildcards is found anywhere; one with them (`src/*.ts`) must match the path to its end, at any depth unless it is absolute. With `!` before it, it must not match (`'!test'`, quoted for bash). One with `|` matches when any part does (`'.ts|.mjs'`). A `[` in a path is written `[[]`. They are matched in the part of a path below the directory searched; an absolute one in all of it.
 - **Regexes of the content** (`-t`): each must match. `/export\s+class/i` has flags; in Git Bash, which makes a word that starts with `/` a path, `'\/export\s+class/i'`. `^` and `$` are the ends of a line, and `\s` is a space. With `!` before it, the files it matches are left out (`-t foo '!bar'`), and `\!==` searches for `!==`. A file in which a regex takes longer than 200 ms is skipped, and counted.
-- **Other:** `-e` takes extensions, with or without the dot, `!json` leaving them out. A value that starts with a dash is written as `--text=--foo`.
+- **Other:** `-e` takes extensions, with or without the dot, and keeps each with it: `ts` is `.ts`, and `!json`, which leaves them out, is `!.json`. A value that starts with a dash is written as `--text=--foo`.
 - **Paths** below the current working directory are relative to it, any other one is absolute, and none has `..`. `-a` shows every one absolute. Where nothing is indexed in the directory searched, as outside `rootdirs` of the config, bfind says so.
 - **`-n`** puts the place of the first match of the first `-t` term that is not negated after each path, as `path:line:column`: both count from 1, the column as VS Code takes it (a tab is one, an emoji two). Without `-t` it does nothing.
 
@@ -72,7 +72,7 @@ A preset is options with their values, saved by name in the config file, and nam
 
 ```json
 {
-  "presets": { "ts": "--ext ts tsx --line-numbers", "docs": "--presets ts --no-ext tsx --filepath docs" },
+  "presets": { "ts": "--ext .ts .tsx --line-numbers", "docs": "--presets ts --no-ext .tsx --filepath docs" },
   "defaultPreset": "--clip command"
 }
 ```

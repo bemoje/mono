@@ -52,6 +52,7 @@ describe(presetsCommand.name, () => {
       const cases: [string[], string][] = [
         [['mine', 'src'], 'The preset mine has src, which is no option nor the value of one.'],
         [['mine', '--nosuch'], 'The preset mine cannot be read: Unknown option --nosuch'],
+        [['mine', '--lineNumbers'], 'Unknown option --lineNumbers. Did you mean --line-numbers?'],
         [['mine', '-p', 'nope'], 'Got `nope`. Accepted values: [`a`,`b`,`mine`]'],
         [['a', '-p', 'b'], 'The preset a names itself: a > b > a.'],
         [['a b', '-n'], 'no whitespace'],

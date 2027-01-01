@@ -24,7 +24,8 @@ export function readOptions(
   settings: {
     /**
      * for text that is still being typed: an option is only a word of its own (`-t`, `--no-text`) or one with its
-     * value (`--text=x`), and every other word (`-tname`, `--nosuch`, `--`) is a value or a bare word
+     * value (`--text=x`), and every other word (`-tname`, `--nosuch`, `--`) is a value or a bare word, but for a long
+     * name typed in another case (`--lineNumbers`), which is an unknown option
      */
     wholeWords?: boolean
   } = {}
@@ -40,8 +41,8 @@ function addTo({ given, bareWords, errors }: Read, item: ReadWord): void {
   if ('word' in item) {
     bareWords.push(item.word)
   } else if ('unknown' in item) {
-    const { rawName } = item.unknown
-    errors.push({ word: rawName, message: `Unknown option ${rawName}` })
+    const { rawName, message } = item.unknown
+    errors.push({ word: rawName, message })
   } else if ('problem' in item) {
     errors.push({ word: item.problem.rawName, message: item.problem.message })
   } else if ('given' in item) {

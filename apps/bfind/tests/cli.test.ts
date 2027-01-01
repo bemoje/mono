@@ -106,7 +106,7 @@ describe('bfind without a command', () => {
   it('should save the command line as a preset with long flags, words without an option after --filepath', async () => {
     const before = fs.readFileSync(CONFIG_FILEPATH, 'utf8')
     started.searchOnce.mockClear()
-    await printedBy(['foo', '-p', 'docs', '--no-clip', '--no-lineNumbers', '--savePreset', 'mine'])
+    await printedBy(['foo', '-p', 'docs', '--no-clip', '--no-line-numbers', '--save-preset', 'mine'])
     expect(fs.readJsonSync(CONFIG_FILEPATH).presets.mine).toBe(
       '--filepath foo --presets docs --no-clip --no-line-numbers'
     )
@@ -150,8 +150,15 @@ describe('bfind presets', () => {
     expect(listed).toEqual([
       'In every run (defaultPreset): --interactive --clip command',
       'ts  -e ts tsx -n',
-      'md  --ext md',
+      'md  --ext .md',
     ])
+  })
+
+  it('should save each extension with its dot', async () => {
+    const before = fs.readFileSync(CONFIG_FILEPATH, 'utf8')
+    await printedBy(['-e', 'ts', '!json', '.md', '-s', 'mine'])
+    expect(fs.readJsonSync(CONFIG_FILEPATH).presets.mine).toBe('--ext .ts !.json .md')
+    fs.writeFileSync(CONFIG_FILEPATH, before)
   })
 
   it('should not save a word without an option, which a preset cannot hold', async () => {

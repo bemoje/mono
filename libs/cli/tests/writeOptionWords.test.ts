@@ -38,15 +38,21 @@ describe(writeOptionWords.name, () => {
   })
 
   it.each([{ wholeWords: false }, { wholeWords: true }])(
-    'should write a name typed in camel case in kebab-case, with and without long names, %j',
+    'should have nothing to write for a name typed in camel case, which is an unknown option, %j',
     (reading) => {
       const options = [...OPTIONS, createOption('--save-preset <name>')]
-      const words = ['--lineNumbers', '--no-lineNumbers', '--savePreset', 'a', '--savePreset=-b']
+      const words = ['--lineNumbers', '--no-lineNumbers', '--savePreset=a']
       const { given, errors } = readOptions(words, options, reading)
-      expect(errors).toEqual([])
-      const written = ['--line-numbers', '--no-line-numbers', '--save-preset', 'a', '--save-preset=-b']
-      expect(writeOptionWords(given)).toEqual(written)
-      expect(writeOptionWords(given, { longNames: true })).toEqual(written)
+      expect(
+        errors.map(({ message }) => {
+          return message
+        })
+      ).toEqual([
+        'Unknown option --lineNumbers. Did you mean --line-numbers?',
+        'Unknown option --no-lineNumbers. Did you mean --no-line-numbers?',
+        'Unknown option --savePreset. Did you mean --save-preset?',
+      ])
+      expect(writeOptionWords(given)).toEqual([])
     }
   )
 

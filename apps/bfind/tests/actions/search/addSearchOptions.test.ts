@@ -52,10 +52,19 @@ describe(addSearchOptions.name, () => {
       absolute: false,
       lineNumbers: false,
     })
-    expect(read('-e', 'ts', 'md', '--no-ext', 'md')).toMatchObject({ ext: ['ts'] })
+    expect(read('-e', 'ts', 'md', '--no-ext', 'md')).toMatchObject({ ext: ['.ts'] })
     expect(read('-c', 'x', '--no-cwd')).not.toHaveProperty('cwd')
     expect(read('--open', 'code', '--no-open')).not.toHaveProperty('open')
     expect(read('--clip', 'paths', '--no-clip')).not.toHaveProperty('clip')
+  })
+
+  it('should keep each extension with its dot, so that --no-ext undoes it however it is written', () => {
+    const read = (...words: string[]) => {
+      return searchCommand().parseArgv(words).opts
+    }
+    expect(read('-e', 'ts', '!json', '.md')).toMatchObject({ ext: ['.ts', '!.json', '.md'] })
+    expect(read('-e', 'ts', 'md', '--no-ext', '.ts')).toMatchObject({ ext: ['.md'] })
+    expect(read('--ext=.ts', '!.json', '--no-ext', '!json')).toMatchObject({ ext: ['.ts'] })
   })
 
   it('should take a launch command after --open, or the app of the OS without one', () => {

@@ -12,9 +12,9 @@ export type CommandLine = {
   args: unknown[]
   /** the names of the options that are given and not undone, flags that are turned off too */
   given: Set<string>
-  /** how each option that the command does not know was written: `-z`, `--no-zz` */
-  rawNames: Record<string, string>
-  /** what is wrong with the value of an option, as one that is missing */
+  /** what is said of each option that the command does not know and that is among the values, by its name */
+  unknownMessages: Record<string, string>
+  /** what is wrong with the words: the value of an option, and an unknown option that is not among the values */
   valueErrors: string[]
   /** the names of the options whose value is wrong */
   invalid: Set<string>

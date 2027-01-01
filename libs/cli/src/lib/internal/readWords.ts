@@ -2,6 +2,7 @@ import type { GivenOption } from '../../types/GivenOption'
 import type { Option } from '../../types/Option'
 import type { ReadWord } from './ReadWord'
 import { isOptionValue } from './isOptionValue'
+import { kebabCase } from 'es-toolkit/string/kebabCase'
 
 // what an option word says, and whether it took the next word for its value
 type OptionWord = { read: ReadWord[]; takesNext?: boolean }
@@ -81,7 +82,10 @@ function isWholeOption(word: string, options: readonly Option[]): boolean {
       return value === undefined || option.type === 'string'
     }
     const negated = findNegated(options, written)
-    return !!negated && isNegatable(negated) && (value === undefined || !!negated.variadic)
+    // a name typed in another case is meant as an option, and is to be told so
+    return negated
+      ? isNegatable(negated) && (value === undefined || !!negated.variadic)
+      : flagMeantBy(written, options) !== undefined
   }
   const option = findShort(options, word[1])
   const isAlone = word.length === 2
@@ -101,10 +105,9 @@ function splitLong(word: string): { written: string; value?: string } {
     : { written: word.slice(2, equalsAt), value: word.slice(equalsAt + 1) }
 }
 
-// by the long name, or by the name in camel case
 function findLong(options: readonly Option[], written: string): Option | undefined {
   return options.find((option) => {
-    return option.long === written || option.name === written
+    return option.long === written
   })
 }
 
@@ -132,17 +135,40 @@ function readLong(word: string, place: Place): OptionWord {
   const negated = findNegated(place.options, written)
   return negated
     ? readNegation(negated, value, place)
-    : { read: [{ index: place.index, unknown: unknownLong(written, value) }] }
+    : { read: [{ index: place.index, unknown: unknownLong(written, value, place.options) }] }
 }
 
 // `--no-name` without a value reads as a flag that is turned off
-function unknownLong(written: string, value: string | undefined) {
+function unknownLong(written: string, value: string | undefined, options: readonly Option[]) {
   const isNegation = written.startsWith('no-') && value === undefined
+  const rawName = `--${written}`
   return {
-    rawName: `--${written}`,
+    rawName,
     name: isNegation ? written.slice(3) : written,
     value: value ?? !isNegation,
+    message: unknownMessage(rawName, flagMeantBy(written, options)),
   }
+}
+
+function unknownMessage(rawName: string, meant?: string): string {
+  const message = `Unknown option ${rawName}`
+  return meant ? `${message}. Did you mean ${meant}?` : message
+}
+
+// the long flag of the option that is typed in another case, as in camel case
+function flagMeantBy(written: string, options: readonly Option[]): string | undefined {
+  const typed = kebabCase(written)
+  const findByKebab = (kebab: string) => {
+    return options.find((option) => {
+      return kebabCase(option.long) === kebab
+    })
+  }
+  const option = findByKebab(typed)
+  if (option) {
+    return `--${option.long}`
+  }
+  const negated = typed.startsWith('no-') ? findByKebab(typed.slice(3)) : undefined
+  return negated && isNegatable(negated) ? `--no-${negated.long}` : undefined
 }
 
 // flags given together: the first that takes a value takes the rest of the
@@ -154,7 +180,8 @@ function readShorts(word: string, place: Place): OptionWord {
     const rawName = `-${letter}`
     const option = findShort(place.options, letter)
     if (!option) {
-      read.push({ index: place.index, unknown: { rawName, name: letter, value: true } })
+      const unknown = { rawName, name: letter, value: true, message: unknownMessage(rawName) }
+      read.push({ index: place.index, unknown })
     } else if (option.type === 'boolean') {
       read.push(given(option, rawName, [], place))
     } else {

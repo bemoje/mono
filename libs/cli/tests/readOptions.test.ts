@@ -72,9 +72,96 @@ describe(readOptions.name, () => {
     expect(given('-nc -p')).toEqual([['-n'], ['-c'], ['-p']])
   })
 
-  it('should name a long option in kebab-case, however it was written', () => {
-    expect(given('--outDir=a --no-outDir=b'.split(' ')[0])).toEqual([['--out-dir', 'a']])
-    expect(given('--lineNumbers --no-lineNumbers')).toEqual([['--line-numbers'], ['--no-line-numbers']])
+  describe('a long option', () => {
+    const errorsOf = (words: string, options = OPTIONS, wholeWords = false) => {
+      return readOptions(words.split(' '), options, { wholeWords }).errors.map(({ message }) => {
+        return message
+      })
+    }
+
+    it.each([{ wholeWords: false }, { wholeWords: true }])(
+      'should be unknown in camel case, and name the declared one, %j',
+      ({ wholeWords }) => {
+        expect(errorsOf('--lineNumbers --no-lineNumbers --noLineNumbers --outDir=a', OPTIONS, wholeWords)).toEqual(
+          [
+            'Unknown option --lineNumbers. Did you mean --line-numbers?',
+            'Unknown option --no-lineNumbers. Did you mean --no-line-numbers?',
+            'Unknown option --noLineNumbers. Did you mean --no-line-numbers?',
+            'Unknown option --outDir. Did you mean --out-dir?',
+          ]
+        )
+      }
+    )
+
+    it('should name one whose long name has digits or capitals', () => {
+      const options = [createOption('--base64-text'), createOption('--useTLS')]
+      expect(errorsOf('--base64Text --use-tls', options)).toEqual([
+        'Unknown option --base64Text. Did you mean --base64-text?',
+        'Unknown option --use-tls. Did you mean --useTLS?',
+      ])
+    })
+
+    it('should name none for what is no option, nor the negation of one that cannot be undone', () => {
+      const options = [createOption('--out-dir <dir>')]
+      expect(errorsOf('--noSuch --no-outDir -z', options)).toEqual([
+        'Unknown option --noSuch',
+        'Unknown option --no-outDir',
+        'Unknown option -z',
+      ])
+    })
+  })
+
+  describe('a value that is normalized', () => {
+    const upper = (value: string) => {
+      if (value === 'bad') {
+        throw new Error('It is bad.')
+      }
+      return value.toUpperCase()
+    }
+    const options = [
+      createOption('-e, --ext [exts...]', { negate: true, takesBareWords: true, normalizeValue: upper }),
+      createOption('-m, --mode <mode>', { choices: ['FAST'], normalizeValue: upper }),
+      createOption('-p, --plain <text>'),
+    ]
+    const read = (words: string, wholeWords = false) => {
+      return readOptions(words.split(' '), options, { wholeWords })
+    }
+    const values = (words: string, wholeWords = false) => {
+      return read(words, wholeWords).given.map(({ values }) => {
+        return values
+      })
+    }
+
+    it.each([{ wholeWords: false }, { wholeWords: true }])(
+      'should keep every value given to the option, also in a list and after its --no-, %j',
+      ({ wholeWords }) => {
+        expect(values('bare -e a b --ext=c --no-ext d e --no-ext=f -p g', wholeWords)).toEqual([
+          ['BARE'],
+          ['A', 'B'],
+          ['C'],
+          ['D', 'E'],
+          ['F'],
+          ['g'],
+        ])
+      }
+    )
+
+    it('should check the choices against it', () => {
+      expect(read('-m fast').errors).toEqual([])
+      expect(read('-m slow').errors[0].message).toContain('Got `SLOW`')
+    })
+
+    it('should name the option and the value that cannot be normalized, and leave that entry out', () => {
+      const { given, errors } = read('-e a bad b -p x')
+      expect(errors).toEqual([
+        { word: '-e', message: 'Invalid option value -e, --ext [exts...]: Got `bad`. It is bad.' },
+      ])
+      expect(
+        given.map(({ rawName }) => {
+          return rawName
+        })
+      ).toEqual(['-p'])
+    })
   })
 
   it('should give a list the words up to the next option, and keep each time it was given', () => {

@@ -7,6 +7,6 @@ export type GivenOption = {
   rawName: string
   /** named as `--no-<long>` */
   isNegated: boolean
-  /** none for a flag, and for an option given without a value */
+  /** as the option keeps them. None for a flag, and for an option given without a value */
   values: string[]
 }
