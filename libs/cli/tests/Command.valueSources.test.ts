@@ -56,6 +56,21 @@ describe(Command.prototype.addValueSource.name, () => {
     expect(result.opts).toEqual({ out: 'dist' })
   })
 
+  it('should ask the option about a value of a source, and not about a typed one', () => {
+    const assertSourceValue = (value: unknown) => {
+      if (Number(value) < 0) {
+        throw new Error('No number below zero.')
+      }
+    }
+    const cmd = new Command('x')
+      .addOption('--depth <n>', { type: 'number', required: false, assertSourceValue })
+      .addValueSource(recordSource('config', { depth: -3 }))
+    expect(cmd.parseArgv([]).errors).toEqual([
+      'Invalid option value --depth <n> from config: No number below zero.',
+    ])
+    expect(cmd.parseArgv(['--depth=-3']).opts).toEqual({ depth: -3 })
+  })
+
   it('should not ask for an option that is typed and does not add', () => {
     const cmd = cli().addValueSource(recordSource('config', { port: 'x' }))
     expect(cmd.parseArgv(['--port', '1']).errors).toBeUndefined()

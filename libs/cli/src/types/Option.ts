@@ -31,6 +31,12 @@ export type Option = {
    * throws is an error of the command line.
    */
   normalizeValue?: (value: string) => string
+  /**
+   * throws for a value of a value source that the option does not take: an error that names the option and the source,
+   * and says what is thrown. It is given a value that is of the type and among the choices, a list whole. A typed value
+   * is not given to it: check that where it is used.
+   */
+  assertSourceValue?: (value: NonNullable<Option['defaultValue']>) => void
   group?: string
   /**
    * runs in place of the action of the command when the option is given and not negated, also when the command line

@@ -90,6 +90,15 @@ function termsOf(written: string): ContentTerm[] {
   return texts.length ? [{ regex: new RegExp(texts.join('|'), flags), alternatives: texts }] : []
 }
 
+/** Throws for regexes of the content of which one is none, and says what the engine says of it. */
+export function assertRegexes(text: string[]): void {
+  // the cast holds: of the options, the terms are made of the regexes alone
+  const problem = regexProblem({ text } as SearchOptions)
+  if (problem) {
+    throw new Error(problem)
+  }
+}
+
 /** What is wrong with the first regex of the content that is none, as the engine says it. */
 export function regexProblem(options: SearchOptions): string | undefined {
   try {
