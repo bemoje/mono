@@ -62,5 +62,8 @@ export function addIndexOptions<T extends Command<any, any, any, any>>(cmd: T): 
       group: 'Scan',
       description: 'Tell of the files and directories that are ignored.',
     })
+    // given to a build anew of an index whose presets were named: its words
+    // have what those held
+    .addOption('--without-default-presets', { hideFromHelp: true, hideFromConfig: true })
   return cmd
 }

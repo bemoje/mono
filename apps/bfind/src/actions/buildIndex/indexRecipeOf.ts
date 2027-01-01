@@ -26,33 +26,57 @@ import { writeOptionWords } from '@bemoje/cli/writeOptionWords'
  */
 export function indexRecipeOf({ cmd, argv }: Pick<RunContext, 'cmd' | 'argv'>): IndexRecipe {
   const options = indexOptionsOf(cmd)
-  const ofIndex = (given: readonly GivenOption[]): GivenOption[] => {
-    // by name: what a preset holds is read by copies of the options
-    return given
-      .filter(({ option }) => {
-        return options.some(({ name }) => {
-          return name === option.name
-        })
-      })
-      .map(withAbsoluteRootdirs)
-  }
-  const typed = readOptions(argv, getCommandOptions(cmd)).given
-  const given = ofIndex(expandedByPresets(cmd, typed))
-  assertSourceValuesOfBuild(cmd, options, given)
+  const { given, byDefault, isWithoutDefault } = optionsOfBuild(
+    cmd,
+    readOptions(argv, getCommandOptions(cmd)).given
+  )
+  const ofIndex = ofOptions([...byDefault, ...given], options).map(withAbsoluteRootdirs)
+  assertSourceValuesOfBuild(cmd, options, ofIndex)
+  assertAbsoluteByDefault(byDefault)
   // the cast holds: the options are those the type is made of
-  const settings = optionValuesOf(given, { defaultsOf: { cmd, options } }) as IndexSettings
+  const settings = optionValuesOf(ofIndex, { defaultsOf: { cmd, options } }) as IndexSettings
   // not what the default of --presets brings: a build anew reads that itself
-  const kept = typed.some(isNamingPresets) ? given : ofIndex(typed)
+  const kept = ofOptions(given, options).map(withAbsoluteRootdirs)
   return {
     version: INDEX_VERSION,
     settings,
     defaults: indexDefaultsOf(cmd),
-    given: writeOptionWords(kept, { longNames: true }),
+    given: [
+      ...(isWithoutDefault ? ['--without-default-presets'] : []),
+      ...writeOptionWords(kept, { longNames: true }),
+    ],
   }
 }
 
-function isNamingPresets({ option }: GivenOption): boolean {
-  return option.long === 'presets'
+type OptionsOfBuild = {
+  given: GivenOption[]
+  byDefault: GivenOption[]
+  isWithoutDefault: boolean
+}
+
+// Those given, with what the presets hold that are named, and apart those of
+// the default of --presets. It has none where presets are named, or were for
+// the index that is built anew
+function optionsOfBuild(cmd: ICommand, typed: GivenOption[]): OptionsOfBuild {
+  const isTyped = (long: string) => {
+    return typed.some(({ option }) => {
+      return option.long === long
+    })
+  }
+  if (isTyped('presets')) {
+    return { given: expandedByPresets(cmd, typed), byDefault: [], isWithoutDefault: true }
+  }
+  const isWithoutDefault = isTyped('without-default-presets')
+  return { given: typed, byDefault: isWithoutDefault ? [] : expandedByPresets(cmd, []), isWithoutDefault }
+}
+
+// by name: what a preset holds is read by copies of the options
+function ofOptions(given: readonly GivenOption[], options: readonly Option[]): GivenOption[] {
+  return given.filter(({ option }) => {
+    return options.some(({ name }) => {
+      return name === option.name
+    })
+  })
 }
 
 function withAbsoluteRootdirs(given: GivenOption): GivenOption {
@@ -110,6 +134,17 @@ function assertAbsoluteRootdirs(value: unknown): void {
 function assertIgnoreRegexes(value: unknown): void {
   for (const written of value as string[]) {
     new RegExp(splitNegation(written).pattern)
+  }
+}
+
+// as one of the config too. Of presets that are named, it is as if typed
+function assertAbsoluteByDefault(byDefault: readonly GivenOption[]): void {
+  const rootdirs = byDefault.filter(isRootdirs).flatMap(({ values }) => {
+    return values
+  })
+  const problems = relativeRootdirProblems(rootdirs)
+  if (problems.length) {
+    throw new CommandLineError([`The default of --presets names a preset with --rootdirs: ${problems.join(' ')}`])
   }
 }
 

@@ -59,20 +59,21 @@ export const cli = new Command('bfind')
       history: { dirpath: CONFIG_HISTORY_DIRPATH, max: CONFIG_HISTORY_MAX },
       defaults: true,
       presets: {
-        hintFor: hintForRemoved,
+        // only a search had the words that are gone
+        hintFor: (word, cmd) => {
+          return isSearch(cmd) ? hintForRemoved(word) : undefined
+        },
         assertSavable: assertSavableSearch,
         assertValues: assertGivenSearchNumbers,
-        // a search reads every preset before it searches
-        readsEveryPreset: (cmd) => {
-          return cmd.name === 'search'
-        },
+        // before it searches
+        readsEveryPreset: isSearch,
       },
       store: (kept) => {
         return new BfindConfigStore(kept)
       },
       upgrade: upgradeOwnConfig,
       isHelpOnly: (run) => {
-        return run.cmd.name === 'search' && isHelpOnlySearch(run)
+        return isSearch(run.cmd) && isHelpOnlySearch(run)
       },
       check: (content, app) => {
         return [
@@ -255,6 +256,10 @@ export const cli = new Command('bfind')
 function upgradeOwnConfig(content: unknown): unknown {
   // the search alone took presets before, one list of them
   return cli.plugins.config.withPresetsOf(upgradeConfig(content, cli), cli.commands.search)
+}
+
+function isSearch(cmd: ICommand): boolean {
+  return cmd.name === 'search'
 }
 
 function helpOfBfind(): string {

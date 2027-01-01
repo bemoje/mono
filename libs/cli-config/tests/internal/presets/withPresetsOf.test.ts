@@ -17,8 +17,18 @@ describe(withPresetsOf.name, () => {
   })
 
   it.each([
+    ['a mistake that is an object', { a: '-n', b: {} }],
+    ['a preset named as the root', { app: '-n' }],
+  ])('should move a list with %s whole', (_what, presets) => {
+    expect(withPresetsOf({ presets }, search)).toEqual({ presets: { 'app search': presets } })
+  })
+
+  it.each([
     ['presets by command', { presets: { 'app search': { a: '-n' } } }],
     ['a list beside a part of a command', { presets: { 'a': '-n', 'app search': {} } }],
+    ['a list beside the part of the root', { presets: { a: '-n', app: {} } }],
+    ['a part of a command that is no object', { presets: { 'app search': '-n' } }],
+    ['parts of commands that there are not', { presets: { 'app gone': { a: '-n' } } }],
     ['no preset', { presets: {} }],
     ['presets that are no object', { presets: ['-n'] }],
     ['no presets', { defaults: {} }],

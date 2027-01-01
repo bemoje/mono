@@ -301,14 +301,25 @@ describe(`${env.name} with a variable of each command`, () => {
     expect(variableOn('off')).toBeUndefined()
   })
 
-  it('should take the nearest one that is set, up to that of the declaring command', () => {
+  it('should give a command that of its own alone', () => {
     stub({ FROM: 'root', SEARCH_FROM: 'search' })
-    expect(optsOf('search', 'deep')).toEqual(['search'])
+    expect(optsOf('search', 'deep')).toEqual([])
     stub({ SEARCH_DEEP_FROM: 'deep' })
     expect(optsOf('search', 'deep')).toEqual(['deep'])
     expect(optsOf('search')).toEqual(['search'])
     expect(optsOf()).toEqual(['root'])
     expect(optsOf('off')).toEqual([])
+  })
+
+  it('should refuse no option with the variable of one that is hidden once the commands are complete', () => {
+    const cli = create()
+      .addOption('--search-from <name>', { required: false })
+      .whenComplete(() => {
+        cli.commands.search.overrideOption('from', { hideFromConfig: true })
+      })
+    expect(() => {
+      return cli.parseArgv([])
+    }).not.toThrow()
   })
 
   it('should refuse two options with the variable of one of them', () => {

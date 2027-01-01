@@ -371,22 +371,58 @@ describe('bfind with a config', () => {
     expect(recipe.settings).toMatchObject({ rootdirsIncludePath: false })
     expect(recipe.settings.ignore).toEqual(expect.arrayContaining(['node_modules/', 'tmp/']))
     // what is named is in the words that a build anew is started with
-    expect(recipe.given).toEqual(['--ignore', 'tmp/', '--no-rootdirs-include-path'])
+    expect(recipe.given).toEqual([
+      '--without-default-presets',
+      '--ignore',
+      'tmp/',
+      '--no-rootdirs-include-path',
+    ])
     expect(recipe.defaults.rootdirsIncludePath).toBe(true)
   })
 
   it('should build by the default of --presets, which a build anew reads itself', async () => {
-    const presets = { 'bfind index': { mine: '--ignore tmp/ --rootdirs src' } }
+    const rootdir = upath.resolve('/src')
+    const presets = { 'bfind index': { mine: `--ignore tmp/ --rootdirs ${rootdir}` } }
     const from = await withConfig({ presets, defaults: { 'bfind index': { presets: ['mine'] } } })
 
     const [recipe] = await builtBy(from, '--ignore', 'other/')
 
     expect(recipe.settings.ignore).toEqual(expect.arrayContaining(['node_modules/', 'tmp/', 'other/']))
-    expect(recipe.settings.rootdirs).toEqual([upath.resolve('src')])
+    expect(recipe.settings.rootdirs).toEqual([rootdir])
     expect(recipe.given).toEqual(['--ignore', 'other/'])
     // an index of before the preset was changed is outdated by it
     expect(recipe.defaults.ignore).toContain('tmp/')
     expect(recipe.defaults).toEqual(indexDefaultsOf(from.commands.index))
+  })
+
+  it.each([
+    [[]],
+    [['-p', 'x']],
+    [['--ignore', 'other/']],
+    [['-p', 'x', '--ignore', 'other/']],
+  ])('should build anew by what the index was built by, with a default of --presets: %j', async (words) => {
+    const presets = {
+      'bfind index': { mine: '--ignore tmp/ --no-rootdirs-include-path', x: '--rootdirs src' },
+    }
+    const from = await withConfig({ presets, defaults: { 'bfind index': { presets: ['mine'] } } })
+
+    const [recipe] = await builtBy(from, ...words)
+    // another directory than the one it was built from
+    vi.spyOn(process, 'cwd').mockReturnValue(upath.resolve('/elsewhere'))
+    const [anew] = await builtBy(from, ...recipe.given)
+
+    expect(recipe.settings.rootdirsIncludePath).toBe(words.includes('x'))
+    expect(anew).toEqual(recipe)
+    expect(recipe.defaults).toEqual(indexDefaultsOf(from.commands.index))
+  })
+
+  it('should refuse a relative root directory of the default of --presets, and take it of one that is named', async () => {
+    const presets = { 'bfind index': { mine: '--rootdirs src' } }
+    const from = await withConfig({ presets, defaults: { 'bfind index': { presets: ['mine'] } } })
+
+    await expect(builtBy(from)).rejects.toThrow('--rootdirs: Got `src`. Write it absolute')
+    const [recipe] = await builtBy(from, '-p', 'mine')
+    expect(recipe.settings.rootdirs).toEqual([upath.resolve('src')])
   })
 
   it('should take the defaults of a build without those of presets that cannot be read', async () => {
