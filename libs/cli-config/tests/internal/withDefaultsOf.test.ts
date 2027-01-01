@@ -45,6 +45,12 @@ describe(withDefaultsOf.name, () => {
     expect(moved({}, { depth: 2, dirs: [], flat: false, name: undefined })).toEqual({ defaults: {} })
   })
 
+  it('should leave out the default of the app of an inherited option too', () => {
+    const cli = app().addOption('--level <level>', { defaultValue: 'info' })
+    cli.renderHelp()
+    expect(withDefaultsOf({}, cli.commands.run, { level: 'info' })).toEqual({ defaults: {} })
+  })
+
   it('should let what defaults has already win', () => {
     const defaults = { 'app run': { depth: 5 }, 'app': { x: 1 } }
     expect(moved({ defaults }, { depth: 3, flat: true })).toEqual({

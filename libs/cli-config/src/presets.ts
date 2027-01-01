@@ -10,6 +10,8 @@ import type { PresetsSettings } from './types/PresetsSettings'
 import type { SubCommands } from '@bemoje/cli/SubCommands'
 import type { WithOption } from './internal/WithOption'
 import { addNamesOption } from './internal/addNamesOption'
+import { commandsOfTree } from './internal/commandsOfTree'
+import { defaultsKeyOf } from './defaultsKeyOf'
 import { findDeclaringCommand } from '@bemoje/cli/findDeclaringCommand'
 import { isNamingPresets } from './internal/isNamingPresets'
 import { isOfTheConfig } from './internal/isOfTheConfig'
@@ -51,8 +53,10 @@ export function presets(
       ...settings,
       command: cmd,
       setting: config.addSetting('presets', presetSettings.presets, cmd),
-      writtenDefault: () => {
-        return config.writtenDefaultOf(cmd, 'presets')
+      writtenDefaults: () => {
+        return commandsOfTree(cmd).map((holder) => {
+          return { key: defaultsKeyOf(holder), written: config.writtenDefaultOf(holder, 'presets') }
+        })
       },
       ofLines: (lines) => {
         return presetsOfLines({ command: cmd, hintFor: settings.hintFor, lines })
@@ -84,10 +88,14 @@ export function presets(
         },
       })
       .expand((given, taking) => {
-        // the middleware tells why a command is stopped: then only a preset
-        // that is named has to be read
-        const isRead = !config.errorFor(cmd) || given.some(isNamingPresets)
-        return isRead ? plugin.expand(given, taking) : [...given]
+        // one that is not stopped may have a default of --presets of its own
+        const lines = config.errorFor(taking) ? undefined : linesIn(kept.setting)
+        if (lines) {
+          return kept.ofLines(lines).expand(given, taking)
+        }
+        // else only a preset that is named has to be read, and the middleware
+        // tells why a command is stopped
+        return given.some(isNamingPresets) ? plugin.expand(given, taking) : [...given]
       })
       .addPlugin('presets', plugin)
   }
@@ -122,7 +130,7 @@ function showNames(
   { command, setting }: KeptPresets
 ): void {
   const names = once(() => {
-    return namesIn(setting)
+    return Object.keys(linesIn(setting) ?? {})
   })
   cli.extendHelp((help) => {
     const asShown = help.optionAsShown.bind(help)
@@ -138,14 +146,14 @@ function showNames(
 }
 
 // none of a config that cannot be read
-function namesIn(setting: ConfigSetting<Record<string, string>>): string[] {
+function linesIn(setting: ConfigSetting<Record<string, string>>): Record<string, string> | undefined {
   try {
-    return Object.keys(setting.read())
+    return setting.read()
   } catch (error) {
     const failure = toError(error)
     if (!isOfTheConfig(failure)) {
       throw failure
     }
-    return []
+    return undefined
   }
 }

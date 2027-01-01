@@ -1,6 +1,6 @@
 import type { ICommand } from '@bemoje/cli/ICommand'
 import { defaultsKeyOf } from '../defaultsKeyOf'
-import { getOwnOptions } from '@bemoje/cli/getOwnOptions'
+import { getCommandOptions } from '@bemoje/cli/getCommandOptions'
 import { isEqual } from 'es-toolkit/predicate/isEqual'
 import { isPlainObject } from 'es-toolkit/predicate/isPlainObject'
 import { pickBy } from 'es-toolkit/object/pickBy'
@@ -21,8 +21,8 @@ export function withDefaultsOf(
     return content
   }
   const moved = pickBy(values, (value, name) => {
-    const option = getOwnOptions(cmd).find((own) => {
-      return own.name === name
+    const option = getCommandOptions(cmd).find((one) => {
+      return one.name === name
     })
     return value !== undefined && !(option && isEqual(value, option.defaultValue ?? valueWithoutDefault(option)))
   })

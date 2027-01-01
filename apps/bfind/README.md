@@ -69,6 +69,8 @@ The later option wins, also over a preset, but the lists (`-f`, `-b`, `-e`, `-t`
 
 The default of any option of any command is set in the config file (`bfind config edit`), by the command as it is typed, then the option by its name in camelCase. `bfind config defaults` prints those that hold now.
 
+A command takes the options it inherits too, as `debug` of `bfind`: `"bfind index": { "debug": true }` holds for `bfind index` alone. The nearest command wins, and what it sets holds on the commands below it until one of them sets it again.
+
 ```json
 {
   "defaults": {
@@ -89,7 +91,7 @@ A mistake in the config stops only what it concerns, with an error that names th
 
 ## Environment variables
 
-Every option that the config can set has a variable too: `BFIND_`, the command that has the option, and its long name, in upper case with `_`: `BFIND_DEBUG`, `BFIND_SEARCH_LINE_NUMBERS`, `BFIND_INDEX_IGNORE_DIRNAMES_GLOB`.
+Every option that the config can set has a variable too: `BFIND_`, the command that declares the option, and its long name, in upper case with `_`: `BFIND_DEBUG`, `BFIND_SEARCH_LINE_NUMBERS`, `BFIND_INDEX_IGNORE_DIRNAMES_GLOB`.
 
 - A flag is on for `true`, `t`, `yes`, `y` and `1`, in any case, and off for anything else.
 - A comma always parts a list, so a glob with one, as `{.,}cache`, is for the config or the command line.
@@ -154,7 +156,7 @@ if (Get-Command bfind -ErrorAction SilentlyContinue) { bfind shell powershell | 
 command -v bfind >/dev/null && eval "$(bfind shell bash)"
 ```
 
-`bfind shell powershell` and `bfind shell bash` run with any config, so a broken one prints nothing in a new terminal. The line starts bfind once for each new terminal, and Tab once more each time. To remove it all, remove the line.
+`bfind shell powershell` and `bfind shell bash` run with any config but one with a mistake in `defaults` under their own name, so a broken one prints nothing in a new terminal. The line starts bfind once for each new terminal, and Tab once more each time. To remove it all, remove the line.
 
 ### Completion
 
