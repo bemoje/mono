@@ -1,11 +1,11 @@
 import { CONFIG_PATH } from './constants'
-import { ConfigFile } from '@bemoje/config/ConfigFile'
+import { createConfigFile } from '@bemoje/config/createConfigFile'
 import { Type } from '@sinclair/typebox'
 import { homedir } from 'node:os'
 import upath from 'upath'
 import type { UserConfig } from './types/UserConfig'
 
-const UserConfigSchema = Type.Object(
+export const UserConfigSchema = Type.Object(
   {
     username: Type.String({ default: '' }),
     outpath: Type.String({ default: upath.join(homedir(), 'resume.pdf') }),
@@ -110,7 +110,7 @@ const UserConfigSchema = Type.Object(
   { default: {} }
 )
 
-export const userConfigFile = new ConfigFile(UserConfigSchema, CONFIG_PATH)
+export const userConfigFile = createConfigFile(UserConfigSchema, CONFIG_PATH)
 
 // Fails the typecheck when what the schema gives is no longer of the type
 const _: UserConfig = userConfigFile.load()

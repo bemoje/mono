@@ -1,5 +1,5 @@
 import { Command } from '@bemoje/cli/Command'
-import { ConfigFile } from '@bemoje/config/ConfigFile'
+import { createConfigFile } from '@bemoje/config/createConfigFile'
 import type { GivenOption } from '@bemoje/cli/GivenOption'
 import type { Option } from '@bemoje/cli/Option'
 import { Presets } from '../../src/Presets'
@@ -43,7 +43,7 @@ export function createApp(
   if (config !== undefined) {
     fs.outputFileSync(filepath, typeof config === 'string' ? config : JSON.stringify(config))
   }
-  const configFile = new ConfigFile(Schema, filepath)
+  const configFile = createConfigFile(Schema, filepath)
   const options = addSearch(new Command('search')).options.filter((option) => {
     return !option.builtin
   })

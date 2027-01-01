@@ -8,15 +8,19 @@ Configuration file management with JSON persistence and TypeBox schema validatio
 
 <!-- EXPORTS_START generated, overwritten -->
 
-- [**ConfigFile**](./src/ConfigFile.ts): Configuration file manager that provides schema validation and file I/O using the Strategy pattern. Ensures that only one instance exists per file path, and allows for loading and updating configuration data with validation and default values applied. With the history option, every config it loads or saves is kept as a copy in the directory of the history, when it differs from the newest one: only the newest are kept, as many as the limit of the history says. The schema is saved beside the config, which names it, for an editor to check the config by.
-- [**ConfigHistory**](./src/ConfigHistory.ts): Copies of a config file in a directory, each named by the local time it was taken, as `'2026-12-09_19-30-02'` with the extension of the file. Only the newest are kept.
-- [**JsonFileStrategy**](./src/JsonFileStrategy.ts): Strategy for loading and saving configuration data as JSON files. The file is read once when it is loaded: a save after it writes only data that differs from what was read, without another look at the file. With a JSON Schema of the data, that schema is saved beside the file, and the file names it by its `'$schema'` property: an editor that reads it, as VS Code, describes, completes and checks the file as it is written. What is loaded is then without that property.
-- [**SchemaConfigStrategy**](./src/SchemaConfigStrategy.ts): Strategy for validating configuration data against a TypeBox schema and applying default values.
+- [**ConfigFile**](./src/ConfigFile.ts): A config: read, checked, filled in with its defaults and written by the parts it is handed. With a history, every config it loads or writes is added to it, and so is one that is replaced whole, as it is.
+- [**ConfigFileData**](./src/ConfigFileData.ts): A config kept as JSON in a file. A write changes the file only when the content differs from what was last read or written, however the file is formatted: a change that another made to the file since is seen by the next read.
+- [**ConfigFileDataWithSchema**](./src/ConfigFileDataWithSchema.ts): A config file with its JSON Schema saved beside it, which the file names by its `'$schema'` property: an editor that reads it, as VS Code, describes, completes and checks the file as it is written. What is parsed is without that property.
+- [**ConfigFileSchema**](./src/ConfigFileSchema.ts): A config checked against a TypeBox schema, and filled in with the defaults of the schema.
+- [**ConfigHistory**](./src/ConfigHistory.ts): Earlier configs as files in a directory, each named by the local time it was taken, as `'2026-12-09_19-30-02.json'`. Only the newest are kept. Other files in the directory are left alone.
+- [**createConfigFile**](./src/createConfigFile.ts): A config file of JSON checked by a TypeBox schema, which is saved beside it. With `history`, its earlier configs are kept in that directory: only the newest, as many as the limit says.
 
 Types:
 
-- [**ConfigDataStrategy**](./src/types/ConfigDataStrategy.ts): Where a config is kept: how its content is loaded and saved.
-- [**ConfigValidationStrategy**](./src/types/ConfigValidationStrategy.ts): How the content of a config is checked, and filled in with its defaults.
+- [**Data**](./src/types/Data.ts): Where a config is kept, and how its text is read.
+- [**History**](./src/types/History.ts): Earlier configs, as their texts.
+- [**HistoryEntry**](./src/types/HistoryEntry.ts): One earlier config of a history.
+- [**Validation**](./src/types/Validation.ts): How a config is checked, and filled in with its defaults.
 
 <!-- EXPORTS_END -->
 
@@ -30,59 +34,69 @@ npm install @bemoje/config
 
 - Schema-validated configuration with TypeBox
 - Automatic default value merging
-- JSON file persistence
-- Singleton pattern per filepath
-- The JSON file handling and the schema validation are usable on their own
+- JSON file persistence, with the schema saved beside the file for the editor
+- A history of earlier configs
+- Each part can be replaced by one of your own
 
 ## Usage
 
-### Basic Configuration
+### A config file
 
 ```ts
-import { ConfigFile } from '@bemoje/config'
+import { createConfigFile } from '@bemoje/config'
 import { Type } from '@sinclair/typebox'
 
 const schema = Type.Object({
   port: Type.Number({ default: 3000 }),
   host: Type.String({ default: 'localhost' }),
-  debug: Type.Boolean({ default: false }),
 })
 
-const config = new ConfigFile(schema, './config.json')
+const config = createConfigFile(schema, './config.json', { history: { dirpath: './config-history' } })
 
-// Load config (creates file with defaults if it doesn't exist)
-const data = config.load()
-// => { port: 3000, host: 'localhost', debug: false }
+// Load config (creates the file with the defaults if it doesn't exist)
+config.load() // => { port: 3000, host: 'localhost' }
 
-// Update config
-config.update((current) => ({ ...current, port: 8080, debug: true }))
+config.update((current) => ({ ...current, port: 8080 }))
+config.reset() // the defaults
+config.restore('{ "port": 9000 }') // the config of a text, such as that of an earlier one
 ```
 
-### The strategies on their own
+`reset` and `restore` keep the config they replace in the history, also one that is not valid.
 
-`ConfigFile` reads and writes by `JsonFileStrategy` and validates by `SchemaConfigStrategy`:
+### The parts
+
+`ConfigFile` is handed three parts and knows only their interfaces: what passes between them is the text of the config, as it is kept.
+
+| Interface    | Does                                                 | Here                                        |
+| ------------ | ---------------------------------------------------- | ------------------------------------------- |
+| `Data`       | keeps the config: `read`, `parse` and `write`        | `ConfigFileData`: JSON in a file            |
+| `Validation` | checks it and fills in its defaults: `applyDefaults` | `ConfigFileSchema`: a TypeBox schema        |
+| `History`    | keeps earlier ones, if wanted: `add` and `entries`   | `ConfigHistory`: a file each in a directory |
+
+`ConfigFileDataWithSchema` is a `Data` around a `ConfigFileData`, which saves a JSON Schema beside the file and names it by `$schema`. `createConfigFile` wires them:
 
 ```ts
-import { JsonFileStrategy } from '@bemoje/config'
+import { ConfigFile, ConfigFileData, ConfigFileDataWithSchema, ConfigFileSchema } from '@bemoje/config'
 
-// JSON file strategy handles read/write
-const dataStrategy = new JsonFileStrategy<MyConfig>('./config.json')
-dataStrategy.load() // => parsed JSON, undefined without a file, throws for invalid JSON
-dataStrategy.save({ port: 3000 })
+const configFile = new ConfigFile({
+  data: new ConfigFileDataWithSchema(new ConfigFileData('./config.json'), schema),
+  validation: new ConfigFileSchema(schema),
+})
 ```
 
+### A part of your own
+
+A `Data` around another, which leaves out a setting that there is no longer:
+
 ```ts
-import { SchemaConfigStrategy } from '@bemoje/config'
-import { Type } from '@sinclair/typebox'
+import type { Data } from '@bemoje/config'
 
-const schema = Type.Object({ name: Type.String(), version: Type.String({ default: '1.0.0' }) })
-
-const validation = new SchemaConfigStrategy(schema)
-
-// Validate data
-validation.isValid({ name: 'app', version: '2.0.0' }) // => true
-
-// Apply defaults to partial data
-validation.applyDefaults({ name: 'app' })
-// => { name: 'app', version: '1.0.0' }
+const withoutTheme = <T>(data: Data<T>): Data<T> => ({
+  read: () => data.read(),
+  parse: (text) => {
+    const { theme: _, ...rest } = data.parse(text) as Record<string, unknown>
+    return rest
+  },
+  write: (content) => data.write(content),
+})
 ```

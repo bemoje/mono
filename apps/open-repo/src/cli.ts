@@ -1,3 +1,5 @@
+import { CONFIG_FILEPATH } from './constants'
+import { CONFIG_HISTORY_DIRPATH } from './constants'
 import { Command } from '@bemoje/cli/Command'
 import { configCommand } from '@bemoje/cli-config/configCommand'
 import { configFile } from './config'
@@ -23,4 +25,7 @@ export const cli = new Command('open-repo')
         return openRepo(name, ctx.logger)
       })
   })
-  .addCommand('config', configCommand(configFile))
+  .addCommand(
+    'config',
+    configCommand(configFile, { filepath: CONFIG_FILEPATH, historyDirpath: CONFIG_HISTORY_DIRPATH })
+  )

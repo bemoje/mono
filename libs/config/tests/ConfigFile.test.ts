@@ -1,481 +1,206 @@
 import { ConfigFile } from '../src/ConfigFile'
-import { ConfigHistory } from '../src/ConfigHistory'
-import { Type } from '@sinclair/typebox'
-import { afterEach } from 'vitest'
-import assert from 'assert'
-import { beforeEach } from 'vitest'
+import type { Data } from '../src/types/Data'
+import type { History } from '../src/types/History'
+import type { Validation } from '../src/types/Validation'
+import assert from 'node:assert'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
-import fs from 'fs-extra'
-import { getTempDataPath } from '@bemoje/os/getTempDataPath'
 import { it } from 'vitest'
-import upath from 'upath'
-import { vi } from 'vitest'
+
+type Size = { name: string; size: number }
+
+// Neither JSON nor a file: a config of one line, 'name|size'
+class LineData implements Data<Size> {
+  written = 0
+
+  constructor(public text?: string) {}
+
+  read() {
+    return this.text
+  }
+
+  parse(text: string): unknown {
+    if (!text.includes('|')) {
+      throw new Error(`No config: ${text}`)
+    }
+    const [name, size] = text.split('|')
+    return size ? { name, size: Number(size) } : { name }
+  }
+
+  write(content: Size) {
+    this.written++
+    this.text = `${content.name}|${content.size}`
+    return this.text
+  }
+}
+
+// fills the default into the content it is handed, as TypeBox does
+const validation: Validation<Size> = {
+  applyDefaults(content: unknown = { name: 'x' }) {
+    const size = content as Size
+    size.size ??= 1
+    if (!size.name || Number.isNaN(size.size)) {
+      throw new Error('Not valid')
+    }
+    return size
+  },
+}
+
+function memoryHistory() {
+  const texts: string[] = []
+  const history: History = {
+    add(text, date) {
+      expect(date).toBeInstanceOf(Date)
+      if (texts[0] !== text) {
+        texts.unshift(text)
+      }
+    },
+    entries() {
+      return texts.map((text, i) => {
+        return {
+          id: String(texts.length - i),
+          date: new Date(),
+          read: () => {
+            return text
+          },
+        }
+      })
+    },
+  }
+  return { history, texts }
+}
+
+function create(text?: string) {
+  const data = new LineData(text)
+  const { history, texts } = memoryHistory()
+  return { data, texts, config: new ConfigFile({ data, validation, history }) }
+}
 
 describe(ConfigFile.name, () => {
-  const testDir = getTempDataPath('ConfigFile')
-  const testConfigPath = upath.join(testDir, 'test-config.json')
-  const testConfigPath2 = upath.join(testDir, 'test-config2.json')
-
-  const appConfigSchema = Type.Object({
-    appName: Type.String({ default: 'My App' }),
-    version: Type.String({ default: '1.0.0' }),
-    port: Type.Number({ default: 3000, minimum: 1, maximum: 65535 }),
-    features: Type.Object(
-      {
-        auth: Type.Boolean({ default: true }),
-        logging: Type.Boolean({ default: true }),
-        debug: Type.Boolean({ default: false }),
-      },
-      { default: {} }
-    ),
-    database: Type.Optional(Type.Object({ host: Type.String(), port: Type.Number(), name: Type.String() })),
-  })
-
-  beforeEach(async () => {
-    await fs.ensureDir(testDir)
-    // Clear singleton instances between tests
-    ;(ConfigFile as any).instances.clear()
-  })
-
-  afterEach(async () => {
-    await fs.remove(testDir)
-    ;(ConfigFile as any).instances.clear()
-  })
-
   it('examples', () => {
     expect(() => {
-      const configFile = new ConfigFile(appConfigSchema, testConfigPath)
+      const data = new LineData()
+      const configFile = new ConfigFile({ data, validation })
 
-      // Load config with defaults
-      const config = configFile.load()
+      assert.deepStrictEqual(configFile.load(), { name: 'x', size: 1 }, 'defaults')
+      assert.strictEqual(data.text, 'x|1', 'written')
 
-      assert.strictEqual(config.appName, 'My App', 'default app name should be applied')
-      assert.strictEqual(config.port, 3000, 'default port should be applied')
-      assert.strictEqual(config.features.auth, true, 'default auth feature should be applied')
-
-      // Update config
-      const updatedConfig = configFile.update((current) => {
-        return { ...current, appName: 'Updated App', port: 8080 }
+      configFile.update((config) => {
+        return { ...config, size: 2 }
       })
+      assert.strictEqual(data.text, 'x|2', 'updated')
 
-      assert.strictEqual(updatedConfig.appName, 'Updated App', 'app name should be updated')
-      assert.strictEqual(updatedConfig.port, 8080, 'port should be updated')
-      assert.strictEqual(updatedConfig.features.auth, true, 'existing features should be preserved')
-
-      assert.strictEqual(configFile.filepath, testConfigPath, 'filepath should be accessible')
-      assert.strictEqual(configFile.schema, appConfigSchema, 'schema should be accessible')
+      assert.deepStrictEqual(configFile.restore('y|3'), { name: 'y', size: 3 }, 'restored')
+      assert.deepStrictEqual(configFile.reset(), { name: 'x', size: 1 }, 'reset')
     }).not.toThrow()
   })
 
   describe('constructor', () => {
-    it('should create new instance with schema and filepath', () => {
-      const configFile = new ConfigFile(appConfigSchema, testConfigPath)
-
-      expect(configFile.schema).toBe(appConfigSchema)
-      expect(configFile.filepath).toBe(testConfigPath)
-    })
-
-    it('should return existing instance for same filepath (singleton)', () => {
-      const configFile1 = new ConfigFile(appConfigSchema, testConfigPath)
-      const configFile2 = new ConfigFile(appConfigSchema, testConfigPath)
-
-      expect(configFile1).toBe(configFile2)
-    })
-
-    it('should create separate instances for different filepaths', () => {
-      const configFile1 = new ConfigFile(appConfigSchema, testConfigPath)
-      const configFile2 = new ConfigFile(appConfigSchema, testConfigPath2)
-
-      expect(configFile1).not.toBe(configFile2)
-      expect(configFile1.filepath).toBe(testConfigPath)
-      expect(configFile2.filepath).toBe(testConfigPath2)
-    })
-
-    it('should maintain singleton state across different schema types', () => {
-      const simpleSchema = Type.Object({ name: Type.String() })
-
-      const configFile1 = new ConfigFile(appConfigSchema, testConfigPath)
-      const configFile2 = new ConfigFile(simpleSchema, testConfigPath)
-
-      // Should return the same instance regardless of schema type
-      expect(configFile1).toBe(configFile2)
+    it('should have the parts it is handed, and make one instance a call', () => {
+      const data = new LineData()
+      const { history } = memoryHistory()
+      const configFile = new ConfigFile({ data, validation, history })
+      expect(configFile).toMatchObject({ data, validation, history })
+      expect(new ConfigFile({ data, validation, history })).not.toBe(configFile)
     })
   })
 
   describe(ConfigFile.prototype.load.name, () => {
-    it('should load config with all defaults when file does not exist', () => {
-      const configFile = new ConfigFile(appConfigSchema, testConfigPath)
-      const config = configFile.load()
-
-      expect(config).toEqual({
-        appName: 'My App',
-        version: '1.0.0',
-        port: 3000,
-        features: { auth: true, logging: true, debug: false },
-      })
-
-      // Should also save the defaults to file
-      expect(fs.existsSync(testConfigPath)).toBe(true)
-      expect(fs.readJsonSync(testConfigPath)).toEqual({ $schema: './test-config.schema.json', ...config })
+    it('should write the defaults when nothing is kept', () => {
+      const { config, data, texts } = create()
+      expect(config.load()).toEqual({ name: 'x', size: 1 })
+      expect(data.text).toBe('x|1')
+      expect(texts).toEqual(['x|1'])
     })
 
-    it('should load existing config and merge with defaults', () => {
-      const existingConfig = {
-        appName: 'Existing App',
-        port: 8080,
-        // features missing, should get defaults
-      }
-      fs.outputJsonSync(testConfigPath, existingConfig)
-
-      const configFile = new ConfigFile(appConfigSchema, testConfigPath)
-      const config = configFile.load()
-
-      expect(config).toEqual({
-        appName: 'Existing App',
-        version: '1.0.0', // default
-        port: 8080,
-        features: { auth: true, logging: true, debug: false },
-      })
-
-      // Should save merged config back to file
-      expect(fs.readJsonSync(testConfigPath)).toEqual({ $schema: './test-config.schema.json', ...config })
+    it('should not write a config that filling in the defaults does not change, and keep its text', () => {
+      const { config, data, texts } = create('a|2')
+      expect(config.load()).toEqual({ name: 'a', size: 2 })
+      expect(data.written).toBe(0)
+      expect(texts).toEqual(['a|2'])
     })
 
-    it('should preserve optional fields when present', () => {
-      const existingConfig = {
-        appName: 'Test App',
-        version: '2.0.0',
-        port: 4000,
-        features: { auth: false, logging: true, debug: true },
-        database: { host: 'localhost', port: 5432, name: 'testdb' },
-      }
-      fs.outputJsonSync(testConfigPath, existingConfig)
-
-      const configFile = new ConfigFile(appConfigSchema, testConfigPath)
-      const config = configFile.load()
-
-      expect(config).toEqual(existingConfig)
+    it('should write a config that a default changes, also by a validation that changes what it is handed', () => {
+      const { config, data, texts } = create('a|')
+      expect(config.load()).toEqual({ name: 'a', size: 1 })
+      expect(data.text).toBe('a|1')
+      expect(texts).toEqual(['a|1'])
     })
 
-    it('should handle multiple loads returning same data', () => {
-      const configFile = new ConfigFile(appConfigSchema, testConfigPath)
-
-      const config1 = configFile.load()
-      const config2 = configFile.load()
-
-      expect(config1).toEqual(config2)
-    })
-
-    it('should throw for a file that is not valid JSON, and leave it as it is', () => {
-      fs.writeFileSync(testConfigPath, 'invalid json')
-
-      const configFile = new ConfigFile(appConfigSchema, testConfigPath)
-
+    it.each([
+      ['cannot be read', 'broken', 'No config'],
+      ['is not valid', '|1', 'Not valid'],
+    ])('should throw for a text that %s, and change nothing', (_what, text, message) => {
+      const { config, data, texts } = create(text)
       expect(() => {
-        return configFile.load()
-      }).toThrow(testConfigPath)
-      expect(fs.readFileSync(testConfigPath, 'utf8')).toBe('invalid json')
+        return config.load()
+      }).toThrow(message)
+      expect(data.text).toBe(text)
+      expect(texts).toEqual([])
     })
   })
 
   describe(ConfigFile.prototype.update.name, () => {
-    it('should update config and apply defaults', () => {
-      const configFile = new ConfigFile(appConfigSchema, testConfigPath)
-
-      const updatedConfig = configFile.update((current) => {
-        return { ...current, appName: 'Updated App', port: 9000 }
-      })
-
-      expect(updatedConfig).toEqual({
-        appName: 'Updated App',
-        version: '1.0.0',
-        port: 9000,
-        features: { auth: true, logging: true, debug: false },
-      })
-
-      // Should save updated config to file
-      expect(fs.readJsonSync(testConfigPath)).toEqual({ $schema: './test-config.schema.json', ...updatedConfig })
-    })
-
-    it('should update based on existing config', () => {
-      const initialConfig = {
-        appName: 'Initial App',
-        version: '1.5.0',
-        port: 5000,
-        features: { auth: false, logging: true, debug: true },
-      }
-      fs.outputJsonSync(testConfigPath, initialConfig)
-
-      const configFile = new ConfigFile(appConfigSchema, testConfigPath)
-
-      const updatedConfig = configFile.update((current) => {
-        return {
-          ...current,
-          appName: 'Modified App',
-          features: { ...current.features, debug: false },
-        }
-      })
-
-      expect(updatedConfig).toEqual({
-        appName: 'Modified App',
-        version: '1.5.0',
-        port: 5000,
-        features: { auth: false, logging: true, debug: false },
-      })
-    })
-
-    it('should add optional fields', () => {
-      const configFile = new ConfigFile(appConfigSchema, testConfigPath)
-
-      const updatedConfig = configFile.update((current) => {
-        return {
-          ...current,
-          database: { host: 'localhost', port: 5432, name: 'mydb' },
-        }
-      })
-
-      expect(updatedConfig.database).toEqual({ host: 'localhost', port: 5432, name: 'mydb' })
-
-      expect(fs.readJsonSync(testConfigPath)).toEqual({ $schema: './test-config.schema.json', ...updatedConfig })
-    })
-
-    it('should validate updated config', () => {
-      const configFile = new ConfigFile(appConfigSchema, testConfigPath)
-
-      expect(() => {
-        configFile.update((current) => {
-          return {
-            ...current,
-            port: -1, // invalid port
-          }
+    it('should write what the change makes of the config, and keep both', () => {
+      const { config, data, texts } = create('a|2')
+      expect(
+        config.update((current) => {
+          return { ...current, size: 3 }
         })
-      }).toThrow('Invalid config.')
+      ).toEqual({ name: 'a', size: 3 })
+      expect(data.text).toBe('a|3')
+      expect(texts).toEqual(['a|3', 'a|2'])
     })
 
-    it('should handle multiple updates', () => {
-      const configFile = new ConfigFile(appConfigSchema, testConfigPath)
-
-      const firstUpdate = configFile.update((current) => {
-        return { ...current, appName: 'First Update' }
-      })
-
-      const secondUpdate = configFile.update((current) => {
-        return { ...current, appName: 'Second Update', port: 7000 }
-      })
-
-      expect(firstUpdate.appName).toBe('First Update')
-      expect(secondUpdate.appName).toBe('Second Update')
-      expect(secondUpdate.port).toBe(7000)
-
-      // File should contain the latest update
-      const fileContent = fs.readJsonSync(testConfigPath)
-      expect(fileContent.appName).toBe('Second Update')
-      expect(fileContent.port).toBe(7000)
-    })
-
-    it('should remove optional fields when set to undefined', () => {
-      const initialConfig = {
-        appName: 'Test App',
-        version: '1.0.0',
-        port: 3000,
-        features: { auth: true, logging: true, debug: false },
-        database: { host: 'localhost', port: 5432, name: 'testdb' },
-      }
-      fs.outputJsonSync(testConfigPath, initialConfig)
-
-      const configFile = new ConfigFile(appConfigSchema, testConfigPath)
-
-      const updatedConfig = configFile.update((current) => {
-        const { database, ...rest } = current
-        return rest
-      })
-
-      expect(updatedConfig.database).toBeUndefined()
-      expect(fs.readJsonSync(testConfigPath).database).toBeUndefined()
+    it('should write nothing for a change that makes no valid config', () => {
+      const { config, data } = create('a|2')
+      expect(() => {
+        return config.update((current) => {
+          return { ...current, name: '' }
+        })
+      }).toThrow('Not valid')
+      expect(data.text).toBe('a|2')
     })
   })
 
   describe(ConfigFile.prototype.reset.name, () => {
-    it('should save and return the defaults in place of the config', () => {
-      fs.outputJsonSync(testConfigPath, { appName: 'Existing App', port: 8080 })
-      const configFile = new ConfigFile(appConfigSchema, testConfigPath)
+    it.each([
+      ['', 'a|2'],
+      [', also one that cannot be read', 'broken'],
+      [', also one that is not valid', '|1'],
+    ])('should replace the config with the defaults, and keep the one it had%s', (_what, text) => {
+      const { config, data, texts } = create(text)
+      expect(config.reset()).toEqual({ name: 'x', size: 1 })
+      expect(data.text).toBe('x|1')
+      expect(texts).toEqual(['x|1', text])
+    })
 
-      const config = configFile.reset()
-
-      expect(config).toEqual({
-        appName: 'My App',
-        version: '1.0.0',
-        port: 3000,
-        features: { auth: true, logging: true, debug: false },
-      })
-      expect(fs.readJsonSync(testConfigPath)).toEqual({ $schema: './test-config.schema.json', ...config })
+    it('should write the defaults when nothing is kept', () => {
+      const { config, texts } = create()
+      config.reset()
+      expect(texts).toEqual(['x|1'])
     })
   })
 
-  describe('history', () => {
-    const historyDir = upath.join(testDir, 'history')
-    const create = (max?: number) => {
-      return new ConfigFile(appConfigSchema, testConfigPath, { history: { dirpath: historyDir, max } })
-    }
-    const copies = (configFile: ConfigFile<typeof appConfigSchema>) => {
-      return configFile.history!.filepaths().map((filepath) => {
-        return fs.readJsonSync(filepath).appName
-      })
-    }
-
-    it('should keep a copy of each config it loads or saves, when it differs from the newest one', () => {
-      const configFile = create()
-      configFile.load()
-      configFile.load()
-      configFile.update((config) => {
-        return { ...config, appName: 'B' }
-      })
-      fs.writeJsonSync(testConfigPath, { appName: 'C' })
-      configFile.load()
-      expect(copies(configFile)).toEqual(['C', 'B', 'My App'])
+  describe(ConfigFile.prototype.restore.name, () => {
+    it('should write the config of the text with its defaults, and keep the one it replaces', () => {
+      const { config, data, texts } = create('broken')
+      expect(config.restore('b|')).toEqual({ name: 'b', size: 1 })
+      expect(data.text).toBe('b|1')
+      expect(texts).toEqual(['b|1', 'broken'])
     })
 
-    it('should keep no copy of a file that is not valid JSON', () => {
-      const configFile = create()
-      fs.outputFileSync(testConfigPath, '{')
+    it.each([
+      ['cannot be read', 'worse', 'No config'],
+      ['is not valid', '|1', 'Not valid'],
+    ])('should throw for a text that %s, and change nothing', (_what, text, message) => {
+      const { config, data, texts } = create('a|2')
       expect(() => {
-        return configFile.load()
-      }).toThrow()
-      expect(configFile.history!.filepaths()).toEqual([])
-    })
-
-    it('should keep the config that reset replaces, even one that is not valid JSON', () => {
-      const configFile = create()
-      fs.outputFileSync(testConfigPath, '{')
-      configFile.reset()
-      const [defaults, broken] = configFile.history!.filepaths()
-      expect(fs.readFileSync(broken, 'utf8')).toBe('{')
-      expect(fs.readJsonSync(defaults).appName).toBe('My App')
-    })
-
-    it('should restore a copy, and keep the config it replaces', () => {
-      const configFile = create()
-      configFile.update((config) => {
-        return { ...config, appName: 'A' }
-      })
-      const [copyOfA] = configFile.history!.filepaths()
-      configFile.update((config) => {
-        return { ...config, appName: 'B' }
-      })
-      expect(configFile.restore(copyOfA).appName).toBe('A')
-      expect(configFile.load().appName).toBe('A')
-      expect(copies(configFile)).toEqual(['A', 'B', 'A', 'My App'])
-    })
-
-    it('should not restore a file that is not a valid config, and leave the config as it is', () => {
-      const configFile = create()
-      configFile.update((config) => {
-        return { ...config, appName: 'A' }
-      })
-      const invalid = upath.join(testDir, 'invalid.json')
-      fs.writeJsonSync(invalid, { port: 0 })
-      expect(() => {
-        return configFile.restore(invalid)
-      }).toThrow()
-      expect(configFile.load().appName).toBe('A')
-    })
-
-    it('should keep no copy of a file that does not exist, and order the copies by when they were taken', () => {
-      const history = new ConfigHistory(historyDir)
-      expect(history.add(upath.join(testDir, 'none.json'))).toBeUndefined()
-      const file = upath.join(testDir, 'file.json')
-      for (const [content, at] of [
-        ['1', '2026-01-01T10:00:00'],
-        ['2', '2026-01-01T10:00:01'],
-        ['3', '2026-01-01T09:59:59'],
-        ['4', '2026-01-01T10:00:01'],
-      ]) {
-        vi.useFakeTimers({ now: new Date(at), toFake: ['Date'] })
-        fs.outputFileSync(file, content)
-        history.add(file)
-        vi.useRealTimers()
-      }
-      expect(
-        history.filepaths().map((filepath) => {
-          return fs.readFileSync(filepath, 'utf8')
-        })
-      ).toEqual(['4', '2', '1', '3'])
-    })
-
-    it('should keep only the newest max copies', () => {
-      const configFile = create(2)
-      for (const appName of ['A', 'B', 'C']) {
-        configFile.update((config) => {
-          return { ...config, appName }
-        })
-      }
-      expect(copies(configFile)).toEqual(['C', 'B'])
-    })
-  })
-
-  describe('schema', () => {
-    const strictSchema = Type.Object({ name: Type.String({ default: 'x' }) }, { additionalProperties: false })
-    const schemaPath = upath.join(testDir, 'test-config.schema.json')
-
-    it('should save the schema beside the config, which names it by $schema, and load the config without it', () => {
-      const configFile = new ConfigFile(strictSchema, testConfigPath)
-      expect(configFile.load()).toEqual({ name: 'x' })
-      expect(fs.readJsonSync(testConfigPath)).toEqual({ $schema: './test-config.schema.json', name: 'x' })
-      expect(fs.readJsonSync(schemaPath).additionalProperties).toBe(false)
-      expect(configFile.load()).toEqual({ name: 'x' })
-    })
-
-    it('should save the schema also when the config is not valid', () => {
-      const configFile = new ConfigFile(strictSchema, testConfigPath)
-      fs.writeJsonSync(testConfigPath, { name: 1 })
-      expect(() => {
-        return configFile.load()
-      }).toThrow()
-      expect(fs.readJsonSync(schemaPath).properties.name.default).toBe('x')
-    })
-
-    it('should restore a copy with $schema, and no file that is not there', () => {
-      const configFile = new ConfigFile(strictSchema, testConfigPath)
-      const copy = upath.join(testDir, 'copy.json')
-      fs.writeJsonSync(copy, { $schema: './elsewhere.json', name: 'y' })
-      expect(configFile.restore(copy)).toEqual({ name: 'y' })
-      const missing = upath.join(testDir, 'missing.json')
-      expect(() => {
-        return configFile.restore(missing)
-      }).toThrow(missing)
-      expect(configFile.load()).toEqual({ name: 'y' })
-    })
-  })
-
-  describe('singleton behavior', () => {
-    it('should maintain singleton instances across operations', () => {
-      const configFile1 = new ConfigFile(appConfigSchema, testConfigPath)
-      configFile1.update((current) => {
-        return { ...current, appName: 'Singleton Test' }
-      })
-
-      const configFile2 = new ConfigFile(appConfigSchema, testConfigPath)
-      const config = configFile2.load()
-
-      expect(config.appName).toBe('Singleton Test')
-      expect(configFile1).toBe(configFile2)
-    })
-
-    it('should track instances correctly', () => {
-      const instances = (ConfigFile as any).instances
-
-      expect(instances.size).toBe(0)
-
-      new ConfigFile(appConfigSchema, testConfigPath)
-      expect(instances.size).toBe(1)
-
-      new ConfigFile(appConfigSchema, testConfigPath2)
-      expect(instances.size).toBe(2)
-
-      // Same path should not increase count
-      new ConfigFile(appConfigSchema, testConfigPath)
-      expect(instances.size).toBe(2)
+        return config.restore(text)
+      }).toThrow(message)
+      expect(data.text).toBe('a|2')
+      expect(data.written).toBe(0)
+      expect(texts).toEqual([])
     })
   })
 })

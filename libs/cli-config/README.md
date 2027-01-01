@@ -10,7 +10,7 @@ The config command of a CLI, and presets of the options of its commands, kept in
 
 - [**Presets**](./src/Presets.ts): The presets of a config: options with their values, saved by name, and a default preset that every run starts from. A preset is read where it is named, as if its words were typed there, and may name others.
 - [**addPresetOptions**](./src/addPresetOptions.ts): Gives a command the options of its presets: `-p, --presets <names...>`, whose presets are read where they are named, after the default preset, and `-s, --save-preset <name>`, which saves the command line as typed and runs nothing.
-- [**configCommand**](./src/configCommand.ts): Makes the config command of a CLI, for a config file that keeps a history: its subcommands open the file in a text editor, print where it is, list the copies of earlier configs, replace it with one of them or another file, and reset it to the defaults. Add it to the CLI as a command made elsewhere, with subcommands of the app's own when it has any. It then inherits the options and the logger of the CLI.
+- [**configCommand**](./src/configCommand.ts): Makes the config command of a CLI, for a config file that keeps a history: its subcommands open the file in a text editor, print where it is, list the copies of earlier configs, replace it with one of them or another file, and reset it to the defaults. Add it to the CLI as a command made elsewhere, with subcommands of the app's own when it has any. It then inherits the options and the logger of the CLI. `filepath` is that of the config file, and `historyDirpath` the directory of its history.
 - [**joinWords**](./src/joinWords.ts): The words as one line, which is cut into the same words again: a word is in quotes where it has to be. Throws for a word that neither quote can hold.
 - [**presetSettings**](./src/presetSettings.ts): The settings of the presets, to spread into the object schema of the config of an app.
 - [**presetsCommand**](./src/presetsCommand.ts): Makes the command of the presets of a CLI: it lists them, and its subcommands set and remove one, and set, clear or print the default preset. Add it to the CLI as a command made elsewhere.
@@ -26,7 +26,24 @@ Types:
 
 ## The config command
 
-`configCommand` edits the config file, says where it is, lists its history, restores a copy and resets it.
+`configCommand` edits the config file, says where it is, lists its history, restores a copy and resets it. The app says where the file and its history are:
+
+```ts
+const configFile = createConfigFile(Schema, filepath, { history: { dirpath: historyDirpath } })
+cli.addCommand('config', configCommand(configFile, { filepath, historyDirpath }))
+```
+
+`restore <file>` takes the path of a file, or the name of a copy as `history` lists it.
+
+A config file of parts of your own is a `ConfigFile` of [`@bemoje/config`](../config/README.md), with a history:
+
+```ts
+const configFile = new ConfigFile({
+  data: new ConfigFileData(filepath),
+  validation: new ConfigFileSchema(Schema),
+  history: new ConfigHistory(historyDirpath),
+})
+```
 
 ## Presets
 

@@ -1,83 +1,73 @@
-import type { ConfigDataStrategy } from './types/ConfigDataStrategy'
-import { ConfigHistory } from './ConfigHistory'
-import type { ConfigValidationStrategy } from './types/ConfigValidationStrategy'
-import { JsonFileStrategy } from './JsonFileStrategy'
-import { SchemaConfigStrategy } from './SchemaConfigStrategy'
-import type { Static } from '@sinclair/typebox'
-import type { TSchema } from '@sinclair/typebox'
-import util from 'util'
+import type { Data } from './types/Data'
+import type { History } from './types/History'
+import util from 'node:util'
+import type { Validation } from './types/Validation'
 
 /**
- * Configuration file manager that provides schema validation and file I/O using the Strategy pattern.
- * Ensures that only one instance exists per file path, and allows for loading and updating configuration data with validation and default values applied.
- * With the history option, every config it loads or saves is kept as a copy in the directory of the history, when it
- * differs from the newest one: only the newest are kept, as many as the limit of the history says.
- * The schema is saved beside the config, which names it, for an editor to check the config by.
+ * A config: read, checked, filled in with its defaults and written by the parts it is handed. With a history, every
+ * config it loads or writes is added to it, and so is one that is replaced whole, as it is.
  */
-export class ConfigFile<Schema extends TSchema> {
-  protected static instances = new Map<string, ConfigFile<TSchema>>()
-  protected readonly data!: ConfigDataStrategy<Static<Schema>>
-  protected readonly validation!: ConfigValidationStrategy<Static<Schema>>
+export class ConfigFile<T> {
+  /** where the config is kept */
+  readonly data: Data<T>
+  /** how it is checked */
+  readonly validation: Validation<T>
+  /** the earlier configs, if they are kept */
+  readonly history?: History
 
-  readonly filepath!: string
-  readonly schema!: Schema
-  readonly history?: ConfigHistory
+  constructor({ data, validation, history }: { data: Data<T>; validation: Validation<T>; history?: History }) {
+    this.data = data
+    this.validation = validation
+    this.history = history
+  }
 
-  constructor(schema: Schema, filepath: string, options: { history?: { dirpath: string; max?: number } } = {}) {
-    if (ConfigFile.instances.has(filepath)) {
-      return ConfigFile.instances.get(filepath) as ConfigFile<Schema>
-    } else {
-      ConfigFile.instances.set(filepath, this)
+  /** The config with its defaults filled in, which is written when that changed it, and when there was none. */
+  load(): T {
+    const text = this.data.read()
+    if (text === undefined) {
+      return this.save(this.validation.applyDefaults(undefined))
     }
-
-    this.schema = schema
-    this.filepath = filepath
-    this.data = new JsonFileStrategy<Static<Schema>>(filepath, schema)
-    this.validation = new SchemaConfigStrategy(schema)
-    this.history = options.history && new ConfigHistory(options.history.dirpath, options.history.max)
-  }
-
-  load(): Static<Schema> {
-    const config = this.data.load()
-    const merged = this.validation.applyDefaults(config)
-    if (!util.isDeepStrictEqual(config, merged)) {
-      this.save(merged)
+    const config = this.validation.applyDefaults(this.data.parse(text))
+    // Parsed anew: filling in the defaults may change what it is handed
+    if (!util.isDeepStrictEqual(this.data.parse(text), config)) {
+      return this.save(config)
     }
-    return merged
+    this.keep(text)
+    return config
   }
 
-  update(cb: (config: Static<Schema>) => Static<Schema>): Static<Schema> {
-    const merged = this.validation.applyDefaults(cb(this.load()))
-    this.save(merged)
-    return merged
+  /** Writes what `change` makes of the config. */
+  update(change: (config: T) => T): T {
+    return this.save(this.validation.applyDefaults(change(this.load())))
   }
 
-  /** Replaces the config with the defaults. The config it replaces is kept as a copy, even one that is not valid. */
-  reset(): Static<Schema> {
-    this.history?.add(this.filepath)
-    const merged = this.validation.applyDefaults({})
-    this.save(merged)
-    return merged
+  /** Replaces the config with the defaults. */
+  reset(): T {
+    this.keepCurrent()
+    return this.save(this.validation.applyDefaults(undefined))
   }
 
-  /**
-   * Replaces the config with that of another file, such as a copy of the history, which must be valid. The config it
-   * replaces is kept as a copy, even one that is not valid.
-   */
-  restore(filepath: string): Static<Schema> {
-    const config = this.data.load(filepath)
-    if (config === undefined) {
-      throw new Error(`There is no config file to restore: ${filepath}`)
+  /** Replaces the config with that of the text. Throws for a text that is no valid config, and changes nothing then. */
+  restore(text: string): T {
+    const config = this.validation.applyDefaults(this.data.parse(text))
+    this.keepCurrent()
+    return this.save(config)
+  }
+
+  private save(config: T): T {
+    this.keep(this.data.write(config))
+    return config
+  }
+
+  // As it is: also a text that cannot be read or is not valid
+  private keepCurrent(): void {
+    const text = this.data.read()
+    if (text !== undefined) {
+      this.keep(text)
     }
-    const merged = this.validation.applyDefaults(config)
-    this.history?.add(this.filepath)
-    this.save(merged)
-    return merged
   }
 
-  protected save(config: Static<Schema>): void {
-    this.data.save(config)
-    // What was just loaded or saved: not read again
-    this.history?.add(this.filepath, this.data.text)
+  private keep(text: string): void {
+    this.history?.add(text, new Date())
   }
 }

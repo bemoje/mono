@@ -33,4 +33,27 @@ describe('userConfigFile', () => {
   it('should save the resume in the home directory by default', () => {
     expect(userConfigFile.load().outpath).toBe('/home/me/resume.pdf')
   })
+
+  it('should write its file with the schema first and beside it, and keep one of before byte for byte', () => {
+    const text = `{
+  "$schema": "./config.schema.json",
+  "username": "",
+  "outpath": "/home/me/resume.pdf",
+  "social": [],
+  "ignore": {
+    "work": [],
+    "education": [],
+    "projects": [],
+    "skills": [],
+    "languages": [],
+    "recommendations": []
+  }
+}
+`
+    userConfigFile.reset()
+    expect(fs.readFileSync(`${APP_PATH}/config.json`, 'utf8')).toBe(text)
+    expect(fs.existsSync(`${APP_PATH}/config.schema.json`)).toBe(true)
+    userConfigFile.load()
+    expect(fs.readFileSync(`${APP_PATH}/config.json`, 'utf8')).toBe(text)
+  })
 })

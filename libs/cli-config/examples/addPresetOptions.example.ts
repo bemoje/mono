@@ -1,5 +1,5 @@
 import { Command } from '@bemoje/cli/Command'
-import { ConfigFile } from '@bemoje/config/ConfigFile'
+import { createConfigFile } from '@bemoje/config/createConfigFile'
 import { addPresetOptions } from '../src/addPresetOptions'
 import { Presets } from '@bemoje/cli-config/Presets'
 import { Type } from '@sinclair/typebox'
@@ -9,7 +9,7 @@ import { presetSettings } from '@bemoje/cli-config/presetSettings'
 import { presetsCommand } from '@bemoje/cli-config/presetsCommand'
 
 const Schema = Type.Object({ ...presetSettings })
-const configFile = new ConfigFile(Schema, path.join(os.tmpdir(), 'app-presets', 'config.json'))
+const configFile = createConfigFile(Schema, path.join(os.tmpdir(), 'app-presets', 'config.json'))
 
 // The options that a preset may hold
 const addSearchOptions = (cmd: Command) => {

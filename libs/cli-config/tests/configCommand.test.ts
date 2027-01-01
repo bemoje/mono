@@ -1,11 +1,11 @@
 import { Command } from '@bemoje/cli/Command'
-import { ConfigFile } from '@bemoje/config/ConfigFile'
 import { Type } from '@sinclair/typebox'
 import { afterAll } from 'vitest'
 import { afterEach } from 'vitest'
 import { beforeEach } from 'vitest'
 import { configCommand } from '../src/configCommand'
 import { confirm } from '@clack/prompts'
+import { createConfigFile } from '@bemoje/config/createConfigFile'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import fs from 'fs-extra'
@@ -48,18 +48,24 @@ let n = 0
 function create(schema: typeof Schema = Schema) {
   const dirpath = upath.join(testDir, String(++n))
   const filepath = upath.join(dirpath, 'config.json')
-  const historyDir = upath.join(dirpath, 'history')
-  const configFile = new ConfigFile(schema, filepath, { history: { dirpath: historyDir } })
+  const historyDirpath = upath.join(dirpath, 'history')
+  const configFile = createConfigFile(schema, filepath, { history: { dirpath: historyDirpath } })
+  const ids = () => {
+    return configFile.history!.entries().map((entry) => {
+      return entry.id
+    })
+  }
   const logged: string[] = []
   const log = (line: unknown) => {
     return void logged.push(stripVTControlCharacters(String(line)))
   }
   const logger = { log, info: log, warn: log, error: log, debug: log }
-  const command = configCommand(configFile).setLogger(logger)
+  const command = configCommand(configFile, { filepath, historyDirpath }).setLogger(logger)
   return {
     configFile,
     filepath,
-    historyDir,
+    historyDirpath,
+    ids,
     command,
     async run(...argv: string[]) {
       logged.length = 0
@@ -88,7 +94,8 @@ describe(configCommand.name, () => {
   it('should refuse a config file that keeps no history', () => {
     const filepath = upath.join(testDir, 'no-history', 'config.json')
     expect(() => {
-      return configCommand(new ConfigFile(Schema, filepath))
+      const configFile = createConfigFile(Schema, filepath)
+      return configCommand(configFile, { filepath, historyDirpath: testDir })
     }).toThrow(filepath)
   })
 
@@ -116,20 +123,18 @@ describe(configCommand.name, () => {
 
   describe('history', () => {
     it('should print where the copies are, the newest first, and which is the current config', async () => {
-      const { run, configFile, historyDir } = create()
+      const { run, configFile, historyDirpath, ids } = create()
       configFile.load()
       configFile.update((config) => {
         return { ...config, name: 'y' }
       })
-      const [newest, older] = configFile.history!.filepaths().map((filepath) => {
-        return upath.basename(filepath)
-      })
+      const [newest, older] = ids()
       expect(await run('history')).toBe(
         [
           'Each config that differs from the one before is kept here as a plain copy, named by when it was taken.',
           'Open them to choose one, then: config restore <file>',
           '',
-          historyDir,
+          historyDirpath,
           `  ${newest}  the current config`,
           `  ${older}`,
         ].join('\n')
@@ -137,7 +142,7 @@ describe(configCommand.name, () => {
     })
 
     it('should name the command that restores as it is written in the CLI it is added to', async () => {
-      const { configFile } = create()
+      const { configFile, filepath, historyDirpath } = create()
       const logged: string[] = []
       const cli = new Command('app')
         .setLogger({
@@ -146,9 +151,23 @@ describe(configCommand.name, () => {
             return void logged.push(line)
           },
         })
-        .addCommand('config', configCommand(configFile))
+        .addCommand('config', configCommand(configFile, { filepath, historyDirpath }))
       await cli.parseArgv(['config', 'history']).execute()
       expect(logged.join('\n')).toContain('then: app config restore <file>')
+    })
+
+    it('should mark the newest copy that has what the config holds, also when it cannot be loaded', async () => {
+      const { run, configFile, filepath, historyDirpath, ids } = create()
+      configFile.load()
+      fs.writeFileSync(filepath, '{')
+      for (const name of ['2000-01-01_00-00-00.json', '2000-01-02_00-00-00.json']) {
+        fs.writeFileSync(upath.join(historyDirpath, name), '{')
+      }
+      expect((await run('history')).split('\n').slice(-3)).toEqual([
+        `  ${ids()[0]}`,
+        '  2000-01-02_00-00-00.json  the current config',
+        '  2000-01-01_00-00-00.json',
+      ])
     })
 
     it('should mark no copy as the current config when the config is not valid', async () => {
@@ -165,7 +184,7 @@ describe(configCommand.name, () => {
           return { ...config, name: `n${i}` }
         })
       }
-      const copies = configFile.history!.filepaths().length
+      const copies = configFile.history!.entries().length
       const printed = await run('history')
       expect(
         printed.split('\n').filter((line) => {
@@ -184,13 +203,13 @@ describe(configCommand.name, () => {
 
   describe('restore', () => {
     it('should replace the config with a file or a copy of the history, with -y', async () => {
-      const { run, configFile, filepath } = create()
+      const { run, configFile, filepath, ids } = create()
       configFile.load()
       configFile.update((config) => {
         return { ...config, name: 'y' }
       })
-      const first = configFile.history!.filepaths().at(-1)!
-      expect(await run('restore', upath.basename(first), '-y')).toBe(`The config is replaced with ${first}`)
+      const first = ids().at(-1)!
+      expect(await run('restore', first, '-y')).toBe(`The config is replaced with the copy ${first}`)
       expect(configFile.load().name).toBe('x')
       const other = upath.join(upath.dirname(filepath), 'other.json')
       fs.writeJsonSync(other, { name: 'z' })
@@ -198,9 +217,46 @@ describe(configCommand.name, () => {
       expect(configFile.load().name).toBe('z')
     })
 
-    it('should refuse a file that is not there', async () => {
-      const { run } = create()
-      await expect(run('restore', 'nope.json', '-y')).rejects.toThrow('There is no file')
+    it('should take a file of the path before a copy of that name', async () => {
+      const { run, configFile, ids } = create()
+      configFile.load()
+      const [id] = ids()
+      const cwd = upath.join(testDir, 'cwd')
+      fs.outputJsonSync(upath.join(cwd, id), { name: 'of the file' })
+      // as if the working directory were cwd, which a test cannot change
+      const exists = fs.existsSync
+      vi.spyOn(process, 'cwd').mockReturnValue(cwd)
+      vi.spyOn(fs, 'existsSync').mockImplementation((path) => {
+        return exists(path === id ? upath.join(cwd, id) : path)
+      })
+      expect(await run('restore', id, '-y')).toBe(`The config is replaced with ${upath.join(cwd, id)}`)
+      expect(configFile.load().name).toBe('of the file')
+      vi.restoreAllMocks()
+    })
+
+    it.each(['nope.json', '', 'notes.json', '../config.json', './../config.json'])(
+      'should refuse %j, which is no file and no copy of the history',
+      async (file) => {
+        const { run, configFile, historyDirpath } = create()
+        configFile.load()
+        fs.outputFileSync(upath.join(historyDirpath, 'notes.json'), '{"name":"y"}')
+        await expect(run('restore', file, '-y')).rejects.toThrow('There is no file')
+        expect(configFile.load().name).toBe('x')
+      }
+    )
+
+    it.each([
+      ['{"name":1}', 'Invalid config'],
+      ['{', 'is no JSON at line 1, column 2'],
+    ])('should say which file cannot be restored, and change nothing, for %j', async (text, problem) => {
+      const { run, configFile, filepath } = create()
+      configFile.load()
+      const other = upath.join(upath.dirname(filepath), 'other.json')
+      fs.writeFileSync(other, text)
+      const failure = run('restore', other, '-y')
+      await expect(failure).rejects.toThrow(`${other} cannot be restored: `)
+      await expect(failure).rejects.toThrow(problem)
+      expect(configFile.load().name).toBe('x')
     })
 
     it('should ask first, and replace the config only when the answer is yes', async () => {

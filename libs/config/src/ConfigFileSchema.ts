@@ -1,13 +1,11 @@
-import type { ConfigValidationStrategy } from './types/ConfigValidationStrategy'
+import type { Validation } from './types/Validation'
 import type { Static } from '@sinclair/typebox'
 import type { TSchema } from '@sinclair/typebox'
 import { Value } from '@sinclair/typebox/value'
 import { assertValidSchema } from '@bemoje/tschema/assertValidSchema'
 
-/**
- * Strategy for validating configuration data against a TypeBox schema and applying default values.
- */
-export class SchemaConfigStrategy<Schema extends TSchema> implements ConfigValidationStrategy<Static<Schema>> {
+/** A config checked against a TypeBox schema, and filled in with the defaults of the schema. */
+export class ConfigFileSchema<Schema extends TSchema> implements Validation<Static<Schema>> {
   constructor(readonly schema: Schema) {}
 
   isValid(config: unknown): config is Static<Schema> {
@@ -18,9 +16,10 @@ export class SchemaConfigStrategy<Schema extends TSchema> implements ConfigValid
     assertValidSchema(this.schema, config, 'Invalid config.')
   }
 
-  applyDefaults(config: Partial<Static<Schema>> = {}): Static<Schema> {
-    const merged = Value.Default(this.schema, config)
-    this.assertValid(merged)
-    return merged
+  /** Fills the defaults into the content it is handed. */
+  applyDefaults(content: unknown = {}): Static<Schema> {
+    const filled = Value.Default(this.schema, content)
+    this.assertValid(filled)
+    return filled
   }
 }

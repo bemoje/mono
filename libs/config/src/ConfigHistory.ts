@@ -1,85 +1,96 @@
+import type { History } from './types/History'
+import type { HistoryEntry } from './types/HistoryEntry'
 import fs from 'fs-extra'
 import upath from 'upath'
 
+// when it was taken, then which of that second, from the second one on
+const NAME = /^(\d{4})-(\d\d)-(\d\d)_(\d\d)-(\d\d)-(\d\d)(?:_(\d+))?(?=\.|$)/
+
+type Copy = { id: string; date: Date; nth: number }
+
 /**
- * Copies of a config file in a directory, each named by the local time it was taken, as `'2026-12-09_19-30-02'` with
- * the extension of the file. Only the newest are kept.
+ * Earlier configs as files in a directory, each named by the local time it was taken, as `'2026-12-09_19-30-02.json'`.
+ * Only the newest are kept. Other files in the directory are left alone.
  */
-export class ConfigHistory {
+export class ConfigHistory implements History {
+  /** how many are kept */
+  readonly max: number
+  /** of the files it writes, with the dot */
+  readonly extension: string
+
   constructor(
     readonly dirpath: string,
-    /** How many copies are kept. */
-    readonly max: number = 100
-  ) {}
+    { max = 100, extension = '.json' }: { max?: number; extension?: string } = {}
+  ) {
+    this.max = max
+    this.extension = extension
+  }
 
-  /** The paths of the copies, newest first. */
-  filepaths(): string[] {
-    if (!fs.existsSync(this.dirpath)) {
-      return []
+  add(text: string, date: Date): void {
+    if (this.entries()[0]?.read() === text) {
+      return
     }
-    // By a key of one length, with no space, which sorts as text: when it was
-    // taken, then which of that second
-    const keyed = fs.readdirSync(this.dirpath).map((name) => {
-      const { taken, nth } = order(name)
-      return `${taken}_${String(nth).padStart(6, '0')} ${name}`
+    fs.outputFileSync(this.filepathOf(this.nameFor(date)), text)
+    for (const old of this.entries().slice(this.max)) {
+      fs.removeSync(this.filepathOf(old.id))
+    }
+  }
+
+  entries(): HistoryEntry[] {
+    return this.copies().map(({ id, date }) => {
+      const read = () => {
+        return fs.readFileSync(this.filepathOf(id), 'utf8')
+      }
+      return { id, date, read }
     })
-    return keyed
-      .sort()
-      .reverse()
-      .map((key) => {
-        return upath.join(this.dirpath, key.slice(key.indexOf(' ') + 1))
+  }
+
+  // newest first
+  private copies(): Copy[] {
+    const names = fs.existsSync(this.dirpath) ? fs.readdirSync(this.dirpath) : []
+    return names
+      .flatMap((name) => {
+        return copyOf(name) ?? []
+      })
+      .sort((a, b) => {
+        return b.date.getTime() - a.date.getTime() || b.nth - a.nth
       })
   }
 
-  /**
-   * Copies the file, unless it does not exist or the newest copy has the same content. Returns the path of the copy,
-   * if one was made. With `content`, what the file is known to hold, the file is not read.
-   */
-  add(filepath: string, content?: string): string | undefined {
-    if (content === undefined) {
-      if (!fs.existsSync(filepath)) {
-        return
-      }
-      content = fs.readFileSync(filepath, 'utf8')
-    }
-    const [newest] = this.filepaths()
-    if (newest && fs.readFileSync(newest, 'utf8') === content) {
-      return
-    }
-    const copy = this.nameCopy(upath.extname(filepath))
-    fs.outputFileSync(copy, content)
-    for (const old of this.filepaths().slice(this.max)) {
-      fs.removeSync(old)
-    }
-    return copy
+  // one more in the same second gets '_2', '_3' and so on
+  private nameFor(date: Date): string {
+    const stamp = stampOf(date)
+    const taken = this.copies().filter((copy) => {
+      return stampOf(copy.date) === stamp
+    })
+    const last = Math.max(
+      0,
+      ...taken.map((copy) => {
+        return copy.nth
+      })
+    )
+    return `${stamp}${last ? `_${last + 1}` : ''}${this.extension}`
   }
 
-  /** A path for a copy taken now: one more in the same second gets `'_2'`, `'_3'` and so on. */
-  protected nameCopy(ext: string): string {
-    const d = new Date()
-    const pad = (n: number) => {
-      return String(n).padStart(2, '0')
-    }
-    const taken = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}_${pad(d.getHours())}-${pad(d.getMinutes())}-${pad(d.getSeconds())}`
-    const nth = Math.max(
-      0,
-      ...this.filepaths()
-        .map((filepath) => {
-          return order(upath.basename(filepath))
-        })
-        .filter((o) => {
-          return o.taken === taken
-        })
-        .map((o) => {
-          return o.nth
-        })
-    )
-    return upath.join(this.dirpath, `${taken}${nth ? `_${nth + 1}` : ''}${ext}`)
+  private filepathOf(name: string): string {
+    return upath.join(this.dirpath, name)
   }
 }
 
-// When a copy was taken, from its name, and which of that second it is, from 1.
-function order(name: string): { taken: string; nth: number } {
-  const nth = /^.{19}_(\d+)\./.exec(name)?.[1]
-  return { taken: name.slice(0, 19), nth: nth ? Number(nth) : 1 }
+function copyOf(name: string): Copy | undefined {
+  const match = NAME.exec(name)
+  if (!match) {
+    return undefined
+  }
+  const [, year, month, day, hour, minute, second, nth = '1'] = match
+  const date = new Date(Number(year), Number(month) - 1, Number(day), Number(hour), Number(minute), Number(second))
+  return { id: name, date, nth: Number(nth) }
+}
+
+function stampOf(date: Date): string {
+  const pad = (n: number) => {
+    return String(n).padStart(2, '0')
+  }
+  const day = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+  return `${day}_${pad(date.getHours())}-${pad(date.getMinutes())}-${pad(date.getSeconds())}`
 }

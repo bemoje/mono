@@ -1,18 +1,16 @@
 import { toError } from '@bemoje/fn/toError'
 import type { ConfigFile } from '@bemoje/config/ConfigFile'
-import type { ConfigHistory } from '@bemoje/config/ConfigHistory'
 import type { ConsoleLike } from '@bemoje/cli/ConsoleLike'
-import type { TSchema } from '@sinclair/typebox'
+import type { KeptConfigs } from './KeptConfigs'
 import colors from 'ansi-colors'
-import fs from 'fs-extra'
 import { isOfTheConfig } from './isOfTheConfig'
 
 const SHOWN = 15
 
 /** Prints where the copies of earlier configs are, and the newest of them. `restore` is the command that restores one. */
 export function printConfigHistory(
-  configFile: ConfigFile<TSchema>,
-  history: ConfigHistory,
+  configFile: ConfigFile<unknown>,
+  { history, historyDirpath }: KeptConfigs,
   restore: string,
   logger: ConsoleLike
 ): void {
@@ -27,21 +25,24 @@ export function printConfigHistory(
       throw failure
     }
   }
-  const filepaths = history.filepaths()
+  const entries = history.entries()
+  const shown = entries.slice(0, SHOWN)
   // Not there when it could not be written: its schema has a setting without a
   // default
-  const current = fs.existsSync(configFile.filepath) ? fs.readFileSync(configFile.filepath, 'utf8') : undefined
+  const current = configFile.data.read()
+  const currentAt = shown.findIndex((entry) => {
+    return entry.read() === current
+  })
   logger.log(
     [
       'Each config that differs from the one before is kept here as a plain copy, named by when it was taken.',
       `Open them to choose one, then: ${restore}`,
       '',
-      colors.cyan(history.dirpath),
-      ...filepaths.slice(0, SHOWN).map((filepath, i) => {
-        const isCurrent = !i && fs.readFileSync(filepath, 'utf8') === current
-        return `  ${filepath.slice(history.dirpath.length + 1)}${isCurrent ? colors.dim('  the current config') : ''}`
+      colors.cyan(historyDirpath),
+      ...shown.map(({ id }, i) => {
+        return `  ${id}${i === currentAt ? colors.dim('  the current config') : ''}`
       }),
-      ...(filepaths.length > SHOWN ? [colors.dim(`  and ${filepaths.length - SHOWN} older`)] : []),
+      ...(entries.length > SHOWN ? [colors.dim(`  and ${entries.length - SHOWN} older`)] : []),
     ].join('\n')
   )
 }

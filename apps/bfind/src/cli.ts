@@ -1,4 +1,6 @@
 import { Command } from '@bemoje/cli/Command'
+import { CONFIG_FILEPATH } from './constants'
+import { CONFIG_HISTORY_DIRPATH } from './constants'
 import { SHELLS } from './shell/Shell'
 import { SHELL_SETUPS } from './shell/shellSetups'
 import type { Shell } from './shell/Shell'
@@ -151,14 +153,16 @@ export const cli = new Command('bfind')
   // What every config file has, and what is bfind's own
   .addCommand(
     'config',
-    configCommand(configFile) //
-      .addCommand('ps | paths', (sub) => {
+    configCommand(configFile, { filepath: CONFIG_FILEPATH, historyDirpath: CONFIG_HISTORY_DIRPATH }).addCommand(
+      'ps | paths',
+      (sub) => {
         return sub
           .setSummary(
             'Print what is in the directory of the config file: what each is, its size and when it changed.'
           )
           .setAction(printConfigPaths)
-      })
+      }
+    )
   )
 
   .setDefaultCommand('search')

@@ -5,7 +5,7 @@ import { describe } from 'vitest'
 import { expect } from 'vitest'
 import fs from 'fs-extra'
 import { it } from 'vitest'
-import { userConfigFile } from '../src/userConfigFile'
+import { UserConfigSchema } from '../src/userConfigFile'
 import { vi } from 'vitest'
 
 const APP_PATH = await vi.hoisted(async () => {
@@ -73,7 +73,7 @@ describe('README.md', () => {
 
   it('should show a config that is read, with keys the config has', () => {
     const example = JSON.parse(codeBlocks('json')[0])
-    const keys = Object.keys(userConfigFile.schema.properties)
+    const keys = Object.keys(UserConfigSchema.properties)
     const unknownKeys = Object.keys(example).filter((key) => {
       return !keys.includes(key)
     })

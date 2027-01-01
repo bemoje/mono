@@ -1,27 +1,47 @@
 import type { ConfigFile } from '@bemoje/config/ConfigFile'
-import type { ConfigHistory } from '@bemoje/config/ConfigHistory'
 import type { ConsoleLike } from '@bemoje/cli/ConsoleLike'
-import type { TSchema } from '@sinclair/typebox'
+import type { KeptConfigs } from './KeptConfigs'
 import { confirmOrYes } from './confirmOrYes'
 import fs from 'fs-extra'
+import { toError } from '@bemoje/fn/toError'
 import upath from 'upath'
 
 /** Replaces the config with a file, a path or the name of a copy in the history, once the user agrees or with `yes`. */
 export async function restoreConfig(
-  configFile: ConfigFile<TSchema>,
-  history: ConfigHistory,
+  configFile: ConfigFile<unknown>,
+  { history, historyDirpath }: KeptConfigs,
   file: string,
   logger: ConsoleLike,
   { yes }: { yes: boolean | undefined }
 ): Promise<void> {
-  const inHistory = upath.join(history.dirpath, file)
-  const filepath = upath.resolve(!fs.existsSync(file) && fs.existsSync(inHistory) ? inHistory : file)
-  if (!fs.existsSync(filepath)) {
-    throw new Error(`There is no file ${filepath}`)
+  const { name, read } = sourceOf(file, history)
+  const message = `Replace the config with ${name}?\nThe current one is kept as a copy in ${historyDirpath}`
+  if (!(await confirmOrYes(message, { yes }))) {
+    return
   }
-  const message = `Replace the config with ${filepath}?\nThe current one is kept as a copy in ${history.dirpath}`
-  if (await confirmOrYes(message, { yes })) {
-    configFile.restore(filepath)
-    logger.log(`The config is replaced with ${filepath}`)
+  try {
+    configFile.restore(read())
+  } catch (error) {
+    throw new Error(`${name} cannot be restored: ${toError(error).message}`, { cause: error })
   }
+  logger.log(`The config is replaced with ${name}`)
+}
+
+// A file of the name goes before a copy. The name of a copy is only compared,
+// never read as a path
+function sourceOf(file: string, history: KeptConfigs['history']): { name: string; read: () => string } {
+  const filepath = upath.resolve(file)
+  if (fs.existsSync(file)) {
+    const read = () => {
+      return fs.readFileSync(filepath, 'utf8')
+    }
+    return { name: filepath, read }
+  }
+  const copy = history.entries().find((entry) => {
+    return entry.id === file
+  })
+  if (!copy) {
+    throw new Error(`There is no file ${filepath}, nor a copy of that name in the history.`)
+  }
+  return { name: `the copy ${copy.id}`, read: copy.read }
 }

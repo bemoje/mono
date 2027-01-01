@@ -1,7 +1,12 @@
 import { CONFIG_FILEPATH } from './constants'
 import { CONFIG_HISTORY_DIRPATH } from './constants'
 import { CONFIG_HISTORY_MAX } from './constants'
-import { BfindConfigFile } from './BfindConfigFile'
+import { BfindConfigData } from './BfindConfigData'
+import { ConfigFile } from '@bemoje/config/ConfigFile'
+import { ConfigFileData } from '@bemoje/config/ConfigFileData'
+import { ConfigFileDataWithSchema } from '@bemoje/config/ConfigFileDataWithSchema'
+import { ConfigFileSchema } from '@bemoje/config/ConfigFileSchema'
+import { ConfigHistory } from '@bemoje/config/ConfigHistory'
 import type { Static } from '@sinclair/typebox'
 import { Type } from '@sinclair/typebox'
 import { getHomeDirectory } from '@bemoje/os/getHomeDirectory'
@@ -10,7 +15,7 @@ import { pick } from 'es-toolkit/object/pick'
 import { presetSettings } from '@bemoje/cli-config/presetSettings'
 import upath from 'upath'
 
-const ConfigSchema = Type.Object(
+export const ConfigSchema = Type.Object(
   {
     rootdirs: Type.Array(Type.String(), {
       description:
@@ -98,8 +103,12 @@ const ConfigSchema = Type.Object(
 
 export type Config = Static<typeof ConfigSchema>
 
-export const configFile = new BfindConfigFile(ConfigSchema, CONFIG_FILEPATH, {
-  history: { dirpath: CONFIG_HISTORY_DIRPATH, max: CONFIG_HISTORY_MAX },
+const file = new ConfigFileData<Config>(CONFIG_FILEPATH)
+
+export const configFile = new ConfigFile({
+  data: new BfindConfigData(new ConfigFileDataWithSchema(file, ConfigSchema)),
+  validation: new ConfigFileSchema(ConfigSchema),
+  history: new ConfigHistory(CONFIG_HISTORY_DIRPATH, { max: CONFIG_HISTORY_MAX }),
 })
 
 const INDEX_CONFIG_KEYS = [

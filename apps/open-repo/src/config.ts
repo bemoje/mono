@@ -1,7 +1,7 @@
 import { CONFIG_FILEPATH } from './constants'
 import { CONFIG_HISTORY_DIRPATH } from './constants'
 import { CONFIG_HISTORY_MAX } from './constants'
-import { ConfigFile } from '@bemoje/config/ConfigFile'
+import { createConfigFile } from '@bemoje/config/createConfigFile'
 import { Type } from '@sinclair/typebox'
 
 const ConfigSchema = Type.Object(
@@ -20,6 +20,6 @@ const ConfigSchema = Type.Object(
   { default: {} }
 )
 
-export const configFile = new ConfigFile(ConfigSchema, CONFIG_FILEPATH, {
+export const configFile = createConfigFile(ConfigSchema, CONFIG_FILEPATH, {
   history: { dirpath: CONFIG_HISTORY_DIRPATH, max: CONFIG_HISTORY_MAX },
 })
