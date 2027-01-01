@@ -1,18 +1,23 @@
 import type { Argument } from '../../types/Argument'
 import type { CommandLine } from './CommandLine'
 import type { ICommand } from '../../types/ICommand'
+import { choiceProblem } from './choiceProblem'
 
 /**
  * What is wrong with a command line that was read for a command, a message each: the value of an option, an argument
  * or an option that is missing or not allowed, and a word that the command does not take. Nothing when it is valid.
  */
 export function findCommandLineErrors(cmd: ICommand, line: CommandLine): string[] | undefined {
+  // what an option has cannot be told when it could not be expanded: its
+  // choices and whether it is missing are not checked
+  const isExpanded = line.expansionError === undefined
   const errors = [
     ...line.valueErrors,
     ...argumentErrors(cmd.arguments, line.args),
     ...givenOptionErrors(line),
-    ...missingOptionErrors(line),
+    ...(isExpanded ? missingOptionErrors(line) : []),
     ...unexpectedWordErrors(cmd, line.positionals),
+    ...(isExpanded ? [] : [line.expansionError!]),
   ]
   return errors.length ? errors : undefined
 }
@@ -28,7 +33,7 @@ function argumentErrors(args: readonly Argument[], values: readonly unknown[]): 
   })
 }
 
-function givenOptionErrors({ values, options, rawNames }: CommandLine): string[] {
+function givenOptionErrors({ values, options, rawNames, expansionError }: CommandLine): string[] {
   return Object.entries(values).flatMap(([name, value]) => {
     const option = options.find((o) => {
       return o.name === name
@@ -36,7 +41,7 @@ function givenOptionErrors({ values, options, rawNames }: CommandLine): string[]
     if (!option) {
       return [`Unknown option ${rawNames[name] ?? `--${name}`}`]
     }
-    const problem = choiceProblem(value, option.choices)
+    const problem = expansionError === undefined ? choiceProblem(value, option.choices) : undefined
     return problem ? [`Invalid option value ${option.flags}: ${problem}`] : []
   })
 }
@@ -77,21 +82,4 @@ function unexpectedWordErrors(cmd: ICommand, positionals: readonly string[]): st
 // an empty list is a variadic argument or option without values
 function isEmpty(value: unknown): boolean {
   return value === undefined || (Array.isArray(value) && value.length === 0)
-}
-
-// each value of a variadic one has to be among the choices
-function choiceProblem(value: unknown, choices: readonly string[] | undefined): string | undefined {
-  const isAllowed =
-    !choices ||
-    value === undefined ||
-    [value].flat().every((one) => {
-      return choices.includes(one as string)
-    })
-  return isAllowed
-    ? undefined
-    : `Got \`${value}\`. Accepted values: [${choices
-        .map((c) => {
-          return `\`${c}\``
-        })
-        .join(',')}]`
 }

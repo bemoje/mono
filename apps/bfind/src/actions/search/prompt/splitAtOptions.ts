@@ -1,6 +1,5 @@
 import type { Option } from '@bemoje/cli/Option'
 import { isOptionWord } from '../../../util/isOptionWord'
-import { negatingShortOf } from '@bemoje/cli/negatingShortOf'
 
 const NEGATION = '--no-'
 
@@ -18,7 +17,7 @@ export type TypedOption = {
 
 /**
  * The words split at each that is one of the options, as a word of its own (`-f`), with a value (`--text=one`), or one
- * that turns a flag off (`--no-absolute`, `-I`). The first has the words before any option.
+ * that turns a flag off (`--no-absolute`). The first has the words before any option.
  */
 export function splitAtOptions(options: readonly Option[], words: readonly string[]): TypedOption[] {
   let last: TypedOption = { word: '', following: [] }
@@ -50,9 +49,9 @@ export function readOptionWord(options: readonly Option[], word: string): TypedO
   return withValue && { option: withValue, word, ownValue, following: [] }
 }
 
-/** Whether the word turns the flag off: `--no-absolute`, or a short flag that does, as `-I`. */
+/** Whether the word turns the flag off, as `--no-absolute`. */
 export function isNegated({ option, word }: TypedOption): boolean {
-  return option?.type === 'boolean' ? word.startsWith(NEGATION) || isNegatingShort(word, option) : false
+  return option?.type === 'boolean' && word.startsWith(NEGATION)
 }
 
 /**
@@ -80,10 +79,5 @@ export function splitValues({ option, ownValue, following }: TypedOption): { val
 
 function isTyped(option: Option, word: string): boolean {
   const isNegation = option.type === 'boolean' && word === `${NEGATION}${option.long}`
-  return isOptionWord(word, option) || isNegation || isNegatingShort(word, option)
-}
-
-function isNegatingShort(word: string, option: Option): boolean {
-  const short = negatingShortOf(option)
-  return short !== undefined && word === `-${short}`
+  return isOptionWord(word, option) || isNegation
 }

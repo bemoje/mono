@@ -260,7 +260,7 @@ describe(`${Command.name} parsing fixes`, () => {
     })
   })
 
-  describe('a negated option', () => {
+  describe('a flag that is turned off', () => {
     const negatable = () => {
       return new Command('x')
         .addOption('-i, --use-prompt', { negate: true })
@@ -272,127 +272,38 @@ describe(`${Command.name} parsing fixes`, () => {
       return negatable().parseArgv(words).opts
     }
 
-    it('should turn it on by its short flag, and off by the uppercase one or --no-', () => {
+    it('should turn it on by its short flag, and off by --no- alone, also without negate', () => {
       expect(opts('-i')).toEqual({ usePrompt: true })
-      expect(opts('-I')).toEqual({ usePrompt: false })
       expect(opts('--use-prompt')).toEqual({ usePrompt: true })
       expect(opts('--no-use-prompt')).toEqual({ usePrompt: false })
+      expect(opts('--no-verbose')).toEqual({ verbose: false })
       expect(opts()).toEqual({})
     })
 
-    it('should read both letters among flags given together, and before a value in the same word', () => {
-      expect(opts('-vI')).toEqual({ verbose: true, usePrompt: false })
-      expect(opts('-Iv')).toEqual({ verbose: true, usePrompt: false })
-      expect(opts('-iv')).toEqual({ verbose: true, usePrompt: true })
-      expect(opts('-Icsrc')).toEqual({ usePrompt: false, cwd: 'src' })
-      expect(opts('-icsrc')).toEqual({ usePrompt: true, cwd: 'src' })
-    })
-
     it('should let the later one win', () => {
-      expect(opts('-I', '-i')).toEqual({ usePrompt: true })
-      expect(opts('-i', '-I')).toEqual({ usePrompt: false })
-      expect(opts('-iI')).toEqual({ usePrompt: false })
-      expect(opts('-Ii')).toEqual({ usePrompt: true })
-      expect(opts('-I', '--use-prompt')).toEqual({ usePrompt: true })
       expect(opts('--no-use-prompt', '-i')).toEqual({ usePrompt: true })
+      expect(opts('-i', '--no-use-prompt')).toEqual({ usePrompt: false })
     })
 
-    it('should be the same for a flag given twice', () => {
-      expect(opts('-II')).toEqual({ usePrompt: false })
-      expect(opts('-i', '-i')).toEqual({ usePrompt: true })
-    })
-
-    it('should not read the value of an option, nor a word after --, as the flag', () => {
-      expect(opts('-cI')).toEqual({ cwd: 'I' })
-      expect(opts('--cwd=-I')).toEqual({ cwd: '-I' })
-      expect(negatable().addArgument('[words...]').parseArgv(['--', '-I']).args).toEqual([['-I']])
-    })
-
-    it('should refuse a value given to the uppercase flag', () => {
-      expect(negatable().parseArgv(['-I=x']).errors).toEqual([
-        'Option --use-prompt does not take a value: --use-prompt=x',
-      ])
-    })
-
-    it('should take the uppercase flag for one it knows', () => {
-      const cmd = negatable().setUnknownOptionsAsArguments().addArgument('[words...]')
-      expect(cmd.parseArgv(['-I', '-v']).opts).toEqual({ usePrompt: false, verbose: true })
-    })
-
-    it('should be turned off by --no- alone with an uppercase short flag or none', () => {
-      const cmd = new Command('x')
-        .addOption('-A, --absolute', { negate: true })
-        .addOption('--color', { negate: true })
-        .addOption('-a, --all')
-      expect(cmd.parseArgv(['-A', '--color']).opts).toEqual({ absolute: true, color: true })
-      expect(cmd.parseArgv(['-A', '--no-absolute', '--no-color']).opts).toEqual({ absolute: false, color: false })
-      expect(cmd.parseArgv(['-a']).opts).toEqual({ all: true })
-      const help = cmd.renderHelp({ noColor: true })
-      expect(help).toContain('-A, --[no-]absolute')
-      expect(help).toContain('--[no-]color')
-    })
-
-    it('should leave a letter free without negate', () => {
-      const cmd = new Command('x').addOption('-i, --interactive').addOption('-I, --include')
+    it('should have no short flag that turns it off: the uppercase letter is free', () => {
+      expect(negatable().parseArgv(['-I']).errors).toEqual(['Unknown option -I'])
+      const cmd = negatable().addOption('-I, --include')
       expect(cmd.parseArgv(['-I']).opts).toEqual({ include: true })
+      expect(negatable().renderHelp({ noColor: true })).toContain('-i, --[no-]use-prompt')
     })
 
-    it('should be shown in the help with both letters', () => {
-      expect(negatable().renderHelp({ noColor: true })).toContain('-i, -I, --[no-]use-prompt')
+    it('should leave -V to --version, whichever is added first', () => {
+      const negatedFirst = new Command('x').addOption('-v, --verbose', { negate: true }).setVersion('1.0.0')
+      const versionFirst = new Command('x').setVersion('1.0.0').addOption('-v, --verbose', { negate: true })
+      for (const cmd of [negatedFirst, versionFirst]) {
+        expect(cmd.parseArgv(['-V']).optionAction?.name).toBe('version')
+      }
     })
 
-    describe('a letter that two options want', () => {
-      const BOTH = 'both use -I: the uppercase of the short flag of a negatable option turns it off'
-
-      it('should be refused for a negatable option whose uppercase is taken', () => {
-        const cmd = new Command('x').addOption('-I, --include')
-        expect(() => {
-          return cmd.addOption('-i, --interactive', { negate: true })
-        }).toThrow(`Options -I, --include and -i, --interactive ${BOTH}`)
-      })
-
-      it('should be refused for a later option that wants the uppercase', () => {
-        expect(() => {
-          return negatable().addOption('-I, --include')
-        }).toThrow(`Options -i, --use-prompt and -I, --include ${BOTH}`)
-      })
-
-      it('should be refused between a command and the one below it, whichever is added first', () => {
-        expect(() => {
-          return negatable().addCommand('sub', (sub) => {
-            return sub.addOption('-I, --include')
-          })
-        }).toThrow(BOTH)
-        const cmd = new Command('x').addCommand('sub', (sub) => {
-          return sub.addOption('-I, --include')
-        })
-        expect(() => {
-          return cmd.addOption('-i, --interactive', { negate: true })
-        }).toThrow(BOTH)
-      })
-
-      it('should be refused for a command made elsewhere', () => {
-        const made = new Command('sub').addOption('-I, --include')
-        expect(() => {
-          return negatable().addCommand('sub', made)
-        }).toThrow('its option -I, --include has the long name or the short flag of -i, --use-prompt')
-      })
-
-      it('should be taken from --version, whichever is added first', () => {
-        const negatedFirst = new Command('x').addOption('-v, --verbose', { negate: true }).setVersion('1.0.0')
-        const versionFirst = new Command('x').setVersion('1.0.0').addOption('-v, --verbose', { negate: true })
-        for (const cmd of [negatedFirst, versionFirst]) {
-          expect(cmd.parseArgv(['-V']).opts).toEqual({ verbose: false })
-          expect(cmd.renderHelp({ noColor: true })).not.toContain('-V, --version')
-        }
-      })
-
-      it('should be taken from a --version of the command above', () => {
-        const cmd = new Command('x').setVersion('1.0.0').addCommand('sub', (sub) => {
-          return sub.addOption('-v, --verbose', { negate: true })
-        })
-        expect(cmd.commands.sub.parseArgv(['-V']).opts).toEqual({ verbose: false })
-      })
+    it('should refuse a value given to --no-', () => {
+      const result = negatable().parseArgv(['--no-use-prompt=false'])
+      expect(result.errors).toEqual(['Option --no-use-prompt does not take a value: --no-use-prompt=false'])
+      expect(result.opts).toEqual({})
     })
 
     it('should report --no- on an option that takes a value', () => {

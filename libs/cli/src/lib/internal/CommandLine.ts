@@ -10,12 +10,14 @@ export type CommandLine = {
   positionals: string[]
   /** the value of each argument of the command, by its place */
   args: unknown[]
-  /** the names of the options that are named in the words, negated ones too */
+  /** the names of the options that are given and not undone, flags that are turned off too */
   given: Set<string>
-  /** how each option that is named was written: `-f`, `--file`, `--no-file` */
+  /** how each option that the command does not know was written: `-z`, `--no-zz` */
   rawNames: Record<string, string>
   /** what is wrong with the value of an option, as one that is missing */
   valueErrors: string[]
   /** the names of the options whose value is wrong */
   invalid: Set<string>
+  /** why the options given could not be expanded */
+  expansionError?: string
 }

@@ -18,8 +18,8 @@ describe(loadConfig.name, () => {
 
   it('should give the config when every preset can be read', () => {
     const presets = { docs: '-f docs', regex: `-t '/a b/i' -A -c` }
-    fs.outputJsonSync(CONFIG_FILEPATH, { maxResults: 3, presets, defaultPreset: '-n -I' })
-    expect(loadConfig()).toMatchObject({ maxResults: 3, presets, defaultPreset: '-n -I' })
+    fs.outputJsonSync(CONFIG_FILEPATH, { maxResults: 3, presets, defaultPreset: '-n --no-interactive' })
+    expect(loadConfig()).toMatchObject({ maxResults: 3, presets, defaultPreset: '-n --no-interactive' })
   })
 
   it('should refuse a preset that has -R or --relative, naming it, and say to remove it', () => {

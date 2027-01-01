@@ -16,7 +16,7 @@ describe(writeImplicitValues.name, () => {
   })
 
   it('should write it before a flag written as the uppercase that turns it off', () => {
-    expect(write('-c', '-N')).toEqual(['-c', '.', '-N'])
+    expect(write('-c', '--no-line-numbers')).toEqual(['-c', '.', '--no-line-numbers'])
   })
 
   it('should leave an option that has a value', () => {

@@ -338,17 +338,16 @@ describe(Help.name, () => {
       expect(help.optionTerm(mockOption({ flags: '-v, --verbose' }))).toBe('-v, --verbose')
     })
 
-    it('should mark a negatable boolean with [no-] and its negating short flag, and no other option', () => {
+    it('should mark a negatable option with [no-], one that takes a value too, and no other option', () => {
       const help = new Help(mockCmd())
       const interactive = { flags: '-i, --interactive', short: 'i', negate: true }
-      expect(help.optionTerm(mockOption(interactive))).toBe('-i, -I, --[no-]interactive')
-      expect(help.optionTerm(mockOption({ flags: '-A, --absolute', short: 'A', negate: true }))).toBe(
-        '-A, --[no-]absolute'
-      )
+      expect(help.optionTerm(mockOption(interactive))).toBe('-i, --[no-]interactive')
       expect(help.optionTerm(mockOption({ flags: '--color', short: undefined, negate: true }))).toBe(
         '--[no-]color'
       )
-      expect(help.optionTerm(mockOption({ ...interactive, type: 'string' }))).toBe('-i, --interactive')
+      const ext = { flags: '-e, --ext [exts...]', short: 'e', negate: true, type: 'string' as const }
+      expect(help.optionTerm(mockOption(ext))).toBe('-e, --[no-]ext [exts...]')
+      expect(help.optionTerm(mockOption({ ...interactive, negate: false }))).toBe('-i, --interactive')
     })
 
     it('should pad a term before its long flag to the widest of the options listed with it', () => {
@@ -356,9 +355,9 @@ describe(Help.name, () => {
       const verbose = mockOption()
       const color = mockOption({ flags: '--color <when>', short: undefined, type: 'string' })
       const lines = mockOption({ flags: '-n, --lines', short: 'n', negate: true })
-      expect(help.optionTerm(verbose, [verbose, lines])).toBe('-v,     --verbose')
-      expect(help.optionTerm(color, [color, lines])).toBe('        --color <when>')
-      expect(help.optionTerm(lines, [verbose, lines])).toBe('-n, -N, --[no-]lines')
+      expect(help.optionTerm(verbose, [verbose, lines])).toBe('-v, --verbose')
+      expect(help.optionTerm(color, [color, lines])).toBe('    --color <when>')
+      expect(help.optionTerm(lines, [verbose, lines])).toBe('-n, --[no-]lines')
     })
 
     it('should start the long flags of all groups in one column, the descriptions after the widest term', () => {
@@ -369,13 +368,13 @@ describe(Help.name, () => {
         .addOption('-p, --port <n>', { group: 'network' })
       expect(optionLinesOf(cmd)).toEqual([
         'Options',
-        '          --dry-run           Change nothing.',
-        '  -h,     --help              Display help information',
-        '  -i, -I, --[no-]interactive  Prompt.',
-        '  -l,     --last              Start with the last one.',
+        '      --dry-run           Change nothing.',
+        '  -h, --help              Display help information',
+        '  -i, --[no-]interactive  Prompt.',
+        '  -l, --last              Start with the last one.',
         '',
         'Network Options',
-        '  -p,     --port <n>',
+        '  -p, --port <n>',
         '',
       ])
     })
@@ -384,17 +383,17 @@ describe(Help.name, () => {
       const cmd = new Command('x').addOption('-n, --line-numbers', { negate: true }).addOption('-t, --text', {
         description: 'Globs that each must match the path of a file, and none with !.',
       })
-      expect(optionLinesOf(cmd, 72)).toEqual([
+      expect(optionLinesOf(cmd, 68)).toEqual([
         'Options',
-        '  -h,     --help               Display help information',
-        '  -n, -N, --[no-]line-numbers',
-        '  -t,     --text               Globs that each must match the path of a',
-        '                               file, and none with !.',
+        '  -h, --help               Display help information',
+        '  -n, --[no-]line-numbers',
+        '  -t, --text               Globs that each must match the path of a',
+        '                           file, and none with !.',
         '',
       ])
     })
 
-    it('should pad nothing in a list where every option has one short flag', () => {
+    it('should pad nothing in a list where every option has a short flag', () => {
       const cmd = new Command('x').addOption('-l, --last').addOption('-A, --absolute', { negate: true })
       expect(optionLinesOf(cmd)).toEqual([
         'Options',
@@ -414,11 +413,6 @@ describe(Help.name, () => {
         '  -l, --last',
         '',
       ])
-    })
-
-    it('should not make room for the negating short flag of a hidden option', () => {
-      const cmd = new Command('x').addOption('-i, --interactive', { negate: true, hidden: true })
-      expect(optionLinesOf(cmd)).toEqual(['Options', '  -h, --help  Display help information', ''])
     })
   })
 
@@ -896,15 +890,15 @@ describe(Help.name, () => {
       }
     }
 
-    it('should color blue what turns the option off: its second short flag and the [no-] of its long flag', () => {
-      expect(styled('-i, -I, --[no-]interactive')).toBe(
-        '-i, \u001B[34m-I\u001B[39m, --\u001B[34m[no-]\u001B[39minteractive'
+    it('should color blue what turns the option off: the [no-] of its long flag', () => {
+      expect(styled('-i, --[no-]interactive')).toBe('-i, --\u001B[34m[no-]\u001B[39minteractive')
+      expect(styled('-e, --[no-]ext [exts...]')).toBe(
+        '-e, --\u001B[34m[no-]\u001B[39mext \u001B[2m[exts...]\u001B[22m'
       )
-      expect(styled('-A,     --[no-]absolute')).toBe('-A,     --\u001B[34m[no-]\u001B[39mabsolute')
     })
 
     it('should dim what the option takes, as a subcommand term dims its arguments', () => {
-      expect(styled('-t,     --text [regexes...]')).toBe('-t,     --text \u001B[2m[regexes...]\u001B[22m')
+      expect(styled('-t, --text [regexes...]')).toBe('-t, --text \u001B[2m[regexes...]\u001B[22m')
       expect(styled('    --save-preset <name>')).toBe('    --save-preset \u001B[2m<name>\u001B[22m')
     })
 
@@ -923,8 +917,8 @@ describe(Help.name, () => {
       C.enabled = true
       try {
         const lines = stripVTControlCharacters(new Help(cmd).render()).split('\n')
-        expect(lines).toContain('  -i, -I, --[no-]interactive  Enable verbose mode')
-        expect(lines).toContain('  -t,     --text <regex>      Enable verbose mode')
+        expect(lines).toContain('  -i, --[no-]interactive  Enable verbose mode')
+        expect(lines).toContain('  -t, --text <regex>      Enable verbose mode')
       } finally {
         C.enabled = enabled
       }

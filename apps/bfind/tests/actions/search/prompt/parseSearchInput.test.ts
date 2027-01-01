@@ -59,11 +59,11 @@ describe(parseSearchInput.name, () => {
     expect(parse('-A --no-absolute')).toEqual({ absolute: false })
   })
 
-  it('should turn a flag off by the uppercase of its short flag, and let the later one win', () => {
+  it('should turn a flag off by --no-, and let the later one win', () => {
     expect(parse('-i')).toEqual({ interactive: true })
-    expect(parse('-I x')).toEqual({ interactive: false, filepath: ['x'] })
-    expect(parse('-n -N')).toEqual({ lineNumbers: false })
-    expect(parse('-N -n')).toEqual({ lineNumbers: true })
+    expect(parse('--no-interactive x')).toEqual({ interactive: false, filepath: ['x'] })
+    expect(parse('-n --no-line-numbers')).toEqual({ lineNumbers: false })
+    expect(parse('--no-line-numbers -n')).toEqual({ lineNumbers: true })
   })
 
   it('should take a word for an option only when it is one whole', () => {
@@ -95,7 +95,7 @@ describe(parseSearchInput.name, () => {
   })
 
   it('should take a flag with a value, as --absolute=true, for a glob', () => {
-    expect(parse('--absolute=true -I=1')).toEqual({ filepath: ['--absolute=true', '-I=1'] })
+    expect(parse('--absolute=true -i=1')).toEqual({ filepath: ['--absolute=true', '-i=1'] })
   })
 
   it('should read each list of words on its own, and let what a later one says win', () => {

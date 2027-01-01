@@ -1,69 +1,118 @@
 import type { CommandLine } from './CommandLine'
+import type { GivenOption } from '../../types/GivenOption'
 import type { ICommand } from '../../types/ICommand'
 import type { Option } from '../../types/Option'
-import { camelCaseOptionNames } from './camelCaseOptionNames'
-import { checkOptionValues } from './checkOptionValues'
-import { collectVariadicOptionValues } from './collectVariadicOptionValues'
+import type { ReadWord } from './ReadWord'
 import { getCommandOptions } from '../../getCommandOptions'
 import { optionValuesFromEnv } from './optionValuesFromEnv'
-import { parseArgs } from 'util'
+import { optionValuesOf } from '../../optionValuesOf'
+import { readGivenWords } from './readGivenWords'
 import { resolveArguments } from './resolveArguments'
 import { sort } from '@bemoje/iter/sort'
-import { writeNegatedShortFlags } from './writeNegatedShortFlags'
+import { toError } from '@bemoje/fn/toError'
 
 /**
  * Reads the words for a command: the options it takes, the value of each, with that of an environment variable and
  * the default where it is not given, and the value of each argument.
  */
-export function readCommandLine(cmd: ICommand, argv: readonly string[]): CommandLine {
+export function readCommandLine(
+  cmd: ICommand,
+  argv: readonly string[],
+  /** what the options given are made into before their values are */
+  expand?: (given: readonly GivenOption[]) => GivenOption[]
+): CommandLine {
   const options = getCommandOptions(cmd)
-  const words = writeNegatedShortFlags(camelCaseOptionNames(argv, options), options)
-  const checked = checkOptionValues(words, options)
-  const parsed = parseArgs({
-    args: checked.argv,
-    options: Object.fromEntries(
-      options.map((option) => {
-        return [option.name, parseArgsOption(option)]
-      })
-    ),
-    allowPositionals: true,
-    tokens: true,
-    strict: false,
-    allowNegative: true,
+  const read = readGivenWords(argv, options)
+  const { given, expansionError } = expandGiven(givenOf(read), expand)
+  const givenValues = optionValuesOf(given)
+  const names = new Set(Object.keys(givenValues))
+  const unknown = unknownOf(read)
+  const positionals = read.flatMap((item) => {
+    return 'word' in item ? [item.word] : []
   })
-  const named = parsed.tokens.filter((token) => {
-    return token.kind === 'option'
-  })
-  const given = new Set(
-    named.map((token) => {
-      return token.name
-    })
-  )
-  const variadic = collectVariadicOptionValues(parsed.tokens, options)
-  // A later one wins. The parser gives the default of an option that is not
-  // given, and the environment has a value only for such an option: it wins
-  // over the default
+  const problems = problemsOf(read)
+  // an option that is not given has its default, and the environment wins over
+  // that
   const values = {
     ...noValueOfInheritedNames(options),
-    ...parsed.values,
-    ...variadic.values,
-    ...optionValuesFromEnv(options, given),
+    ...givenValues,
+    ...Object.fromEntries(
+      unknown.map(({ name, value }) => {
+        return [name, value]
+      })
+    ),
+    ...defaultValues(options, names),
+    ...optionValuesFromEnv(options, names),
   }
 
   return {
     options,
     values: sort(values, valuesBeforeFlags),
-    positionals: variadic.positionals,
-    args: resolveArguments(variadic.positionals, cmd.arguments),
-    given,
+    positionals,
+    args: resolveArguments(positionals, cmd.arguments),
+    given: names,
     rawNames: Object.fromEntries(
-      named.map((token) => {
-        return [token.name, token.rawName]
+      unknown.map(({ name, rawName }) => {
+        return [name, rawName]
       })
     ),
-    valueErrors: checked.errors,
-    invalid: checked.invalid,
+    valueErrors: problems.map(({ message }) => {
+      return message
+    }),
+    invalid: new Set(
+      problems.map(({ optionName }) => {
+        return optionName
+      })
+    ),
+    expansionError,
   }
+}
+
+function givenOf(read: readonly ReadWord[]): GivenOption[] {
+  return read.flatMap((item) => {
+    return 'given' in item ? [item.given] : []
+  })
+}
+
+// what is not expanded for an error keeps what was typed, for the action of an
+// option
+function expandGiven(
+  typed: GivenOption[],
+  expand: ((given: readonly GivenOption[]) => GivenOption[]) | undefined
+): { given: GivenOption[]; expansionError?: string } {
+  try {
+    return { given: expand ? expand(typed) : typed }
+  } catch (error) {
+    return { given: typed, expansionError: toError(error).message }
+  }
+}
+
+// a property of that name cannot be set: it is an error of its own
+function unknownOf(read: readonly ReadWord[]) {
+  return read.flatMap((item) => {
+    return 'unknown' in item && item.unknown.name !== '__proto__' ? [item.unknown] : []
+  })
+}
+
+function problemsOf(read: readonly ReadWord[]): { message: string; optionName: string }[] {
+  return read.flatMap((item) => {
+    if ('unknown' in item && item.unknown.name === '__proto__') {
+      return [{ message: 'Unknown option --__proto__', optionName: item.unknown.name }]
+    }
+    return 'problem' in item ? [item.problem] : []
+  })
+}
+
+function defaultValues(options: readonly Option[], given: ReadonlySet<string>): Record<string, unknown> {
+  return Object.fromEntries(
+    options
+      .filter((option) => {
+        return option.defaultValue !== undefined && !given.has(option.name)
+      })
+      .map((option) => {
+        return [option.name, option.defaultValue]
+      })
+  )
 }
 
 // without this, an option named as a property of every object would have that
@@ -77,15 +126,6 @@ function noValueOfInheritedNames(options: readonly Option[]): Record<string, und
       return [option.name, undefined]
     })
   )
-}
-
-function parseArgsOption(option: Option) {
-  return {
-    type: option.type,
-    default: option.defaultValue,
-    multiple: !!option.variadic,
-    ...(option.short ? { short: option.short } : {}),
-  }
 }
 
 function valuesBeforeFlags(a: unknown, b: unknown): number {

@@ -4,4 +4,9 @@ import type { ExtendAddOptionOptionsBase } from '../lib/internal/ExtendAddOption
 export type OptionalVariadicOptionOptions = ExtendAddOptionOptionsBase<{
   defaultValue?: string[]
   defaultValueDescription?: string
+  /**
+   * a word that is no option nor the value of one is a value of this option. Its command then takes no arguments, and
+   * no other option of it takes bare words.
+   */
+  takesBareWords?: boolean
 }>

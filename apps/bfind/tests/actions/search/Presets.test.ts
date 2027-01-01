@@ -101,7 +101,7 @@ describe(Presets.name, () => {
     })
 
     it('should let the preset typed last win over the one before it', () => {
-      const presets = presetsOf({ on: '-n', off: '-N' })
+      const presets = presetsOf({ on: '-n', off: '--no-line-numbers' })
       expect(presets.optionsOf(['+on', '+off'])).toEqual({ lineNumbers: false })
       expect(presets.optionsOf(['+off', '+on'])).toEqual({ lineNumbers: true })
     })

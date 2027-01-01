@@ -11,24 +11,24 @@ import { styleText } from 'node:util'
 describe(formatOptionsHelp.name, () => {
   it('should list the arguments, then the options, each with its description in one column', () => {
     expect(formatOptionsHelp(searchCommand, searchOptions, { width: 200 }).split('\n')).toEqual([
-      '  [globs...]                     Globs of the path.',
-      '  -f,     --filepath [globs...]  Globs that each must match the path, and none with !.',
-      '  -b,     --basename [globs...]',
-      '  -t,     --text [regexes...]    Regexes of the content.',
-      '  -c,     --cwd [dir]',
-      '  -A,     --[no-]absolute',
-      '  -n, -N, --[no-]line-numbers',
-      '  -i, -I, --[no-]interactive',
-      '  -e,     --ext [kinds...]',
-      '  -a,     --action [actions...]  (choices: print, copyPaths)',
+      '  [globs...]                 Globs of the path.',
+      '  -f, --filepath [globs...]  Globs that each must match the path, and none with !.',
+      '  -b, --basename [globs...]',
+      '  -t, --text [regexes...]    Regexes of the content.',
+      '  -c, --cwd [dir]',
+      '  -A, --[no-]absolute',
+      '  -n, --[no-]line-numbers',
+      '  -i, --[no-]interactive',
+      '  -e, --ext [kinds...]',
+      '  -a, --action [actions...]  (choices: print, copyPaths)',
     ])
   })
 
   it('should wrap a description to the width, below where it starts', () => {
     const lines = formatOptionsHelp(searchCommand, searchOptions, { width: 74 }).split('\n')
     expect(lines.slice(1, 3)).toEqual([
-      '  -f,     --filepath [globs...]  Globs that each must match the path, and',
-      '                                 none with !.',
+      '  -f, --filepath [globs...]  Globs that each must match the path, and none',
+      '                             with !.',
     ])
     expect(
       Math.max(

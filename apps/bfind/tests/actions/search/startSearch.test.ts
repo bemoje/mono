@@ -138,7 +138,7 @@ describe(startSearch.name, () => {
     })
 
     it('should search at once with the presets, without the prompt, when asked to', async () => {
-      await search('+docs', '-I')
+      await search('+docs', '--no-interactive')
       expect(started.printSearch.mock.calls[0][1]).toEqual({ interactive: false, filepath: ['docs'], text: ['x'] })
     })
   })
@@ -210,20 +210,20 @@ describe(startSearch.name, () => {
     const { parse, help } = started.interactiveSearch.mock.calls[0][2]
     expect(parse(['src', '-t', 'x', '-c'])).toEqual({ filepath: ['src'], text: ['x'], cwd: '.' })
     // Not -l, which says how the search is started, nor -D of bfind itself
-    expect(parse(['-l', '-I', '-D'])).toEqual({ interactive: false, filepath: ['-l', '-D'] })
+    expect(parse(['-l', '--no-interactive', '-D'])).toEqual({ interactive: false, filepath: ['-l', '-D'] })
     expect(help(200).split('\n')).toEqual([
       '  [presets...]',
-      '  -f,     --filepath [terms...]',
-      '  -t,     --text [terms...]',
-      '  -c,     --cwd [dir]',
-      '  -A,     --[no-]absolute',
-      '  -n, -N, --[no-]line-numbers',
-      '  -i, -I, --[no-]interactive',
+      '  -f, --filepath [terms...]',
+      '  -t, --text [terms...]',
+      '  -c, --cwd [dir]',
+      '  -A, --[no-]absolute',
+      '  -n, --[no-]line-numbers',
+      '  -i, --[no-]interactive',
     ])
   })
 
   it('should search at once, without the prompt, when asked to', async () => {
-    await search('-f', 'src', '-I', '-c', '-t', 'a', 'b')
+    await search('-f', 'src', '--no-interactive', '-c', '-t', 'a', 'b')
     expect(started.interactiveSearch).not.toHaveBeenCalled()
     const [config, options] = started.printSearch.mock.calls[0]
     expect(config).toMatchObject({ maxResults: 7 })
@@ -236,8 +236,8 @@ describe(startSearch.name, () => {
     })
 
     it('should win on the command line, without the prompt and in it', async () => {
-      await search('+full', '--no-absolute', '-c', 'x', '-I')
-      await search('+short', '-A', '-I')
+      await search('+full', '--no-absolute', '-c', 'x', '--no-interactive')
+      await search('+short', '-A', '--no-interactive')
       expect(started.printSearch.mock.calls[0][1]).toEqual({ interactive: false, absolute: false, cwd: 'x' })
       expect(started.printSearch.mock.calls[1][1]).toEqual({ interactive: false, absolute: true })
       await search('+full', '--no-absolute', '-c', 'x')
@@ -257,13 +257,13 @@ describe(startSearch.name, () => {
 
     it('should win over a preset named in what was searched last', async () => {
       fs.outputFileSync(SEARCH_HISTORY_FILEPATH, '+full\n')
-      await search('-l', '--no-absolute', '-I')
+      await search('-l', '--no-absolute', '--no-interactive')
       expect(started.printSearch.mock.calls[0][1]).toEqual({ interactive: false, absolute: false, cwd: 'y' })
     })
   })
 
   it('should keep a word with whitespace from the command line one word, without the prompt and typed in it in quotes', async () => {
-    await search('-f', 'data/a b', '-I')
+    await search('-f', 'data/a b', '--no-interactive')
     expect(started.printSearch.mock.calls[0][1]).toEqual({ interactive: false, filepath: ['data/a b'] })
     await search('-f', 'data/a b', '-t', `it's here`)
     expect(typed()).toBe(`-f 'data/a b' -t 'it's here' `)
@@ -273,13 +273,13 @@ describe(startSearch.name, () => {
     for (const words of [['--text=one'], ['-t=one'], ['-tone']]) {
       started.printSearch.mockReset()
       started.interactiveSearch.mockReset()
-      await search(...words, '-I')
+      await search(...words, '--no-interactive')
       expect(started.printSearch.mock.calls[0][1], words[0]).toEqual({ interactive: false, text: ['one'] })
       await search(...words)
       expect(typed(), words[0]).toBe('-t one ')
     }
     started.printSearch.mockReset()
-    await search('-AI', '-tone')
+    await search('-A', '--no-interactive', '-tone')
     expect(started.printSearch.mock.calls[0][1]).toEqual({ interactive: false, absolute: true, text: ['one'] })
   })
 
@@ -293,7 +293,7 @@ describe(startSearch.name, () => {
 
   it('should cut what was searched last as a line, without the prompt', async () => {
     fs.outputFileSync(SEARCH_HISTORY_FILEPATH, `-f 'a b' -t "c 'd"\n`)
-    await search('-l', '-I')
+    await search('-l', '--no-interactive')
     expect(started.printSearch.mock.calls[0][1]).toEqual({ interactive: false, filepath: ['a b'], text: [`c 'd`] })
   })
 
@@ -311,8 +311,8 @@ describe(startSearch.name, () => {
     })
 
     it('should be read before what is given and the presets named, which win over it', async () => {
-      await search('-t', 'js', '-I')
-      await search('+short', '-I')
+      await search('-t', 'js', '--no-interactive')
+      await search('+short', '--no-interactive')
       expect(started.printSearch.mock.calls[0][1]).toEqual({
         interactive: false,
         absolute: true,
@@ -331,8 +331,8 @@ describe(startSearch.name, () => {
 
     it('should leave a preset named default an ordinary one, which is typed', async () => {
       fs.outputJsonSync(CONFIG_FILEPATH, { presets: { default: '-t ts' } })
-      await search('-I')
-      await search('+default', '-I')
+      await search('--no-interactive')
+      await search('+default', '--no-interactive')
       expect(started.printSearch.mock.calls[0][1]).toEqual({ interactive: false })
       expect(started.printSearch.mock.calls[1][1]).toEqual({ interactive: false, text: ['ts'] })
       await search('+default')
@@ -360,7 +360,10 @@ describe(startSearch.name, () => {
 
   describe('--interactive', () => {
     const withDefault = (words: string) => {
-      fs.outputJsonSync(CONFIG_FILEPATH, { defaultPreset: words, presets: { print: '-I', ask: '-i' } })
+      fs.outputJsonSync(CONFIG_FILEPATH, {
+        defaultPreset: words,
+        presets: { print: '--no-interactive', ask: '-i' },
+      })
     }
     beforeEach(() => {
       started.printSearch.mockReset()
@@ -382,7 +385,12 @@ describe(startSearch.name, () => {
       withDefault('--interactive')
       await search()
       expect(started.interactiveSearch).toHaveBeenCalledTimes(1)
-      for (const words of [['--no-interactive'], ['-I'], ['-AI'], ['-iI'], ['+print']]) {
+      for (const words of [
+        ['--no-interactive'],
+        ['-A', '--no-interactive'],
+        ['-i', '--no-interactive'],
+        ['+print'],
+      ]) {
         started.printSearch.mockReset()
         await search(...words, '-f', 'src')
         expect(started.printSearch.mock.calls[0][1], words.join(' ')).toMatchObject({ interactive: false })
@@ -391,19 +399,19 @@ describe(startSearch.name, () => {
     })
 
     it('should let the later one win: typed over a preset, a preset over the default preset', async () => {
-      withDefault('-I')
+      withDefault('--no-interactive')
       await search('+ask')
       await search('+print', '--interactive')
-      await search('-I', '--interactive')
+      await search('--no-interactive', '--interactive')
       expect(started.interactiveSearch).toHaveBeenCalledTimes(3)
       await search('--interactive', '--no-interactive', '-f', 'src')
       expect(started.printSearch).toHaveBeenCalledTimes(1)
     })
 
     it('should let what is typed win over what was searched last', async () => {
-      fs.outputFileSync(SEARCH_HISTORY_FILEPATH, '-f src -I\n')
+      fs.outputFileSync(SEARCH_HISTORY_FILEPATH, '-f src --no-interactive\n')
       await search('-l', '--interactive')
-      expect(typed()).toBe('-f src -I -i ')
+      expect(typed()).toBe('-f src --no-interactive -i ')
       await search('-l')
       expect(started.printSearch.mock.calls[0][1]).toEqual({ interactive: false, filepath: ['src'] })
     })
@@ -412,17 +420,17 @@ describe(startSearch.name, () => {
       fs.outputFileSync(SEARCH_HISTORY_FILEPATH, `-t 'a\n`)
       await search('-l')
       expect(typed()).toBe(`-t 'a `)
-      await expect(search('-l', '-I')).rejects.toThrow('is not closed')
+      await expect(search('-l', '--no-interactive')).rejects.toThrow('is not closed')
     })
 
     it('should read both in the prompt, as a preset does', async () => {
       await search()
       const { parse, commandLine } = started.interactiveSearch.mock.calls[0][2]
-      expect(parse(['-I'])).toEqual({ interactive: false })
+      expect(parse(['--no-interactive'])).toEqual({ interactive: false })
       expect(parse(['--no-interactive', '--interactive'])).toEqual({ interactive: true })
-      expect(commandLine(['-I'])).toEqual(['--no-interactive'])
+      expect(commandLine(['--no-interactive'])).toEqual(['--no-interactive'])
       expect(commandLine(['--interactive'])).toEqual(['-i'])
-      expect(parse(['-I', '-i'])).toEqual({ interactive: true })
+      expect(parse(['--no-interactive', '-i'])).toEqual({ interactive: true })
     })
 
     it('should be saved as typed, and in its place what the presets named say', async () => {
@@ -432,13 +440,13 @@ describe(startSearch.name, () => {
       withDefault('')
       vi.spyOn(console, 'log').mockImplementation(() => {})
       await search('--no-interactive', '-s', 'a')
-      await search('-I', '-s', 'b')
+      await search('--no-interactive', '-s', 'b')
       await search('--interactive', '-s', 'c')
-      await search('-AIs', 'd')
+      await search('-A', '--no-interactive', '-s', 'd')
       await search('+print', '-s', 'e')
       expect(saved()).toMatchObject({
         a: '--no-interactive',
-        b: '-I',
+        b: '--no-interactive',
         c: '--interactive',
         d: '-A --no-interactive',
         e: '--no-interactive',
@@ -453,17 +461,17 @@ describe(startSearch.name, () => {
       return started.printSearch.mock.calls.at(-1)?.[1]
     }
     beforeEach(() => {
-      fs.outputJsonSync(CONFIG_FILEPATH, { presets: { lines: '-n', none: '-N' } })
+      fs.outputJsonSync(CONFIG_FILEPATH, { presets: { lines: '-n', none: '--no-line-numbers' } })
     })
 
-    it('should be taken back by -N typed after a preset, and the other way round', async () => {
+    it('should be taken back by --no-line-numbers typed after a preset, and the other way round', async () => {
       await search('+lines', '--no-interactive')
       expect(printedWith()).toMatchObject({ lineNumbers: true })
       await search('+lines', '--no-line-numbers', '--no-interactive')
       expect(printedWith()).toMatchObject({ lineNumbers: false })
       await search('+none', '-n', '--no-interactive')
       expect(printedWith()).toMatchObject({ lineNumbers: true })
-      await search('+lines', '-N', '-I')
+      await search('+lines', '--no-line-numbers', '--no-interactive')
       expect(printedWith()).toMatchObject({ lineNumbers: false })
     })
 

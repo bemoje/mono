@@ -11,6 +11,7 @@ import type { CamelCase } from 'type-fest'
 import { CommandLineError } from './CommandLineError'
 import type { ConsoleLike } from './types/ConsoleLike'
 import type { Example } from './types/Example'
+import type { GivenOption } from './types/GivenOption'
 import { Help } from './Help'
 import type { HelpSettings } from './types/HelpSettings'
 import type { ICommand } from './types/ICommand'
@@ -56,11 +57,9 @@ import { getCommandAndSiblings } from './getCommandAndSiblings'
 import { getCommandOptions } from './getCommandOptions'
 import { getCommandSiblings } from './getCommandSiblings'
 import { namesFromRoot } from './lib/internal/namesFromRoot'
-import { negatingShortOf } from './negatingShortOf'
 import { readCommandLine } from './lib/internal/readCommandLine'
 import { runMiddleware } from './lib/internal/runMiddleware'
 import { setName } from '@bemoje/fn/setName'
-import { shortFlagsOf } from './lib/internal/shortFlagsOf'
 import { uniq } from 'es-toolkit/array/uniq'
 import { valuesOf } from '@bemoje/iter/valuesOf'
 import { withAddedOption } from './lib/internal/withAddedOption'
@@ -100,6 +99,7 @@ export class Command<
   /** main action handler executed when command is invoked */
   action?: ActionHandler<A, O, Subs, R>
   #logger?: ConsoleLike
+  #expandOptions?: (given: readonly GivenOption[]) => GivenOption[]
   /** the middleware added to this command; a subcommand runs those of its ancestors around its own */
   protected middleware: Middleware<O>[]
   /** the callbacks that extend the help of this command, in the order added */
@@ -286,6 +286,16 @@ export class Command<
   }
 
   /**
+   * make the options given on a command line of this command into those that their values are made of, as by putting
+   * what a named preset holds where it is named. An error it throws is an error of the command line. It is not of the
+   * commands below this one, and the last one set holds.
+   */
+  setOptionExpansion(expand: (given: readonly GivenOption[]) => GivenOption[]): this {
+    this.#expandOptions = expand
+    return this
+  }
+
+  /**
    * add a subcommand by its aliases and its name, each alias before a `|`: `'s | search'` is `'search'` with the alias
    * `'s'`. `Name` is its name. Returns this command, with the subcommand typed among its subcommands.
    */
@@ -360,9 +370,17 @@ export class Command<
       return !option.builtin
     }
     const inherited = getCommandOptions(this).filter(isOfUser)
+    const taker = inherited.find(isTakingBareWords)
+    const [argument] = argumentsWithin(made)
+    if (taker && argument) {
+      refuse(`it takes the argument ${argument.usage}, and ${taker.flags} takes the bare words`)
+    }
     for (const own of [...made.options, ...optionsBelow(made)].filter(isOfUser)) {
+      if (taker && isTakingBareWords(own)) {
+        refuse(`its option ${own.flags} takes bare words, as ${taker.flags} does`)
+      }
       const hasNameOfOwn = (o: Option) => {
-        return o.long === own.long || sharedShortFlag(own, o) !== undefined
+        return o.long === own.long || haveOneShortFlag(own, o)
       }
       const other = inherited.find(hasNameOfOwn)
       if (other) {
@@ -431,6 +449,12 @@ export class Command<
       throw new Error(`Cannot add argument ${usage} to "${this.name}" because it already has subcommands defined.`)
     }
     assertArgumentCanFollow(argument, this.arguments.at(-1))
+    const taker = getCommandOptions(this).find(isTakingBareWords)
+    if (taker) {
+      throw new Error(
+        `Cannot add argument ${usage} to "${this.name}" because its option ${taker.flags} takes the bare words.`
+      )
+    }
     this.arguments.push(argument)
     return this as never
   }
@@ -487,7 +511,9 @@ export class Command<
   addOption<Long extends string>(flags: OptionUsage<Long>, opts: Partial<OptionOptions> = {}): unknown {
     const option = createOption(flags, opts)
     const optionsAbove = this.parent ? getCommandOptions(this.parent) : []
-    assertOptionNamesAreFree(option, [...optionsAbove, ...this.options, ...optionsBelow(this)])
+    const others = [...optionsAbove, ...this.options, ...optionsBelow(this)]
+    assertOptionNamesAreFree(option, others)
+    assertBareWordsAreFree(option, others, argumentsWithin(this))
     // A built-in of this command gives way to it. One of an ancestor does so
     // too, but only when the options of this command are collected
     this.options = withAddedOption(this.options, option)
@@ -502,7 +528,7 @@ export class Command<
   ): this {
     const option: Option = { ...createOption(flags, { description, action }), builtin: true }
     const isShortTaken = this.options.some((own) => {
-      return sharedShortFlag(option, own) !== undefined
+      return haveOneShortFlag(option, own)
     })
     this.options.push(isShortTaken ? withoutShort(option) : option)
     return this
@@ -564,7 +590,7 @@ export class Command<
     }
 
     const argv = this.markEndOfOptions(words)
-    const line = readCommandLine(this, argv)
+    const line = readCommandLine(this, argv, this.#expandOptions)
     const data = {
       path: getCommandAncestors(this)
         .map((ancestor) => {
@@ -760,28 +786,38 @@ function assertOptionNamesAreFree(option: Option, others: readonly Option[]): vo
     if (other.long === option.long) {
       throw new Error(`Option long name, --${option.long} already in use by: ${other.flags}`)
     }
-    assertShortFlagsAreFree(option, other)
+    if (haveOneShortFlag(option, other)) {
+      throw new Error(`Option short name, -${option.short} already in use by: ${other.flags}`)
+    }
   }
 }
 
-function assertShortFlagsAreFree(option: Option, other: Option): void {
-  const letter = sharedShortFlag(option, other)
-  if (letter === undefined) {
+function haveOneShortFlag(option: Option, other: Option): boolean {
+  return option.short !== undefined && option.short === other.short
+}
+
+function isTakingBareWords(option: Option): boolean {
+  return !!option.takesBareWords && !!option.variadic
+}
+
+// a word is an argument or the value of the option that takes bare words, and
+// nothing tells which
+function assertBareWordsAreFree(option: Option, others: readonly Option[], args: readonly Argument[]): void {
+  if (!isTakingBareWords(option)) {
     return
   }
-  const isNegating = [negatingShortOf(option), negatingShortOf(other)].includes(letter)
-  throw new Error(
-    isNegating
-      ? `Options ${other.flags} and ${option.flags} both use -${letter}: the uppercase of the short flag of a negatable option turns it off`
-      : `Option short name, -${letter} already in use by: ${other.flags}`
-  )
+  const taker = others.find(isTakingBareWords)
+  if (taker) {
+    throw new Error(`Cannot add option ${option.flags}: ${taker.flags} already takes the bare words`)
+  }
+  const [argument] = args
+  if (argument) {
+    throw new Error(`Cannot add option ${option.flags}: a bare word is the argument ${argument.usage}`)
+  }
 }
 
-function sharedShortFlag(option: Option, other: Option): string | undefined {
-  const taken = shortFlagsOf(other)
-  return shortFlagsOf(option).find((letter) => {
-    return taken.includes(letter)
-  })
+function argumentsWithin(command: ICommand): Argument[] {
+  return [...command.arguments, ...valuesOf(command.commands).flatMap(argumentsWithin)]
 }
 
 function withContextLast<Ctx>(fn: (ctx: Ctx) => unknown): (...argsOptsAndCtx: unknown[]) => unknown {

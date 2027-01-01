@@ -12,10 +12,13 @@ export type Option = {
   required?: boolean
   variadic?: boolean
   /**
-   * of a boolean option: the help shows `--[no-]<long>`, and the uppercase of a lowercase short flag turns it off, as
-   * `--no-<long>` does. No other option can have that letter.
+   * the help shows `--[no-]<long>`. Of an option that takes a value, `--no-<long>` undoes what was given before it on
+   * the command line: one value is as if not given, and a list loses the values that follow, or all without one. A flag
+   * is turned off by `--no-<long>` also without this.
    */
   negate?: boolean
+  /** of an option that takes a list: a word that is no option nor the value of one is a value of it */
+  takesBareWords?: boolean
   defaultValue?: boolean | string | string[]
   defaultValueDescription?: string
   /** the value of an option written `[value]` when it is given without one (`--cwd`), which is an error without it */

@@ -39,9 +39,9 @@ describe(defaultPreset.name, () => {
   it('should print it, and say how to set one when there is none', () => {
     defaultPreset([])
     expect(log).toHaveBeenLastCalledWith(expect.stringContaining('bfind presets default <words...>'))
-    defaultPreset(['-N'])
+    defaultPreset(['--no-line-numbers'])
     defaultPreset([])
-    expect(log).toHaveBeenLastCalledWith('-N')
+    expect(log).toHaveBeenLastCalledWith('--no-line-numbers')
   })
 
   it('should empty it with clear, also one that cannot be read', () => {

@@ -16,7 +16,7 @@ describe(positionalsOf.name, () => {
   it('should take the words before any option, after a flag and after the value of an option that takes one', () => {
     expect(positionals('a b -A c -c dir d')).toEqual(['a', 'b', 'c', 'd'])
     expect(positionals('--no-absolute a')).toEqual(['a'])
-    expect(positionals('-I a -N b')).toEqual(['a', 'b'])
+    expect(positionals('--no-interactive a --no-line-numbers b')).toEqual(['a', 'b'])
   })
 
   it('should leave the values of an option that takes values, up to the next option', () => {

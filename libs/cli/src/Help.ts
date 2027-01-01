@@ -10,7 +10,6 @@ import type { Option } from './types/Option'
 import { findDefaultCommand } from './lib/internal/findDefaultCommand'
 import { getCommandOptions } from './getCommandOptions'
 import { namesFromRoot } from './lib/internal/namesFromRoot'
-import { negatingShortOf } from './negatingShortOf'
 import { setPropertyAttributes } from '@bemoje/object/setPropertyAttributes'
 
 // the width of the help when the output is no terminal, which has its own
@@ -35,9 +34,6 @@ const ELLIPSIS = ' ...'
 
 // in the long flag of an option that can be turned off: `--[no-]color`
 const NEGATION = '[no-]'
-
-// the second short flag of an option term, which turns the option off
-const NEGATING_SHORT = /(?<=^-\S, )-\S(?=, )/
 
 // what an option takes, after its long flag: `<name>`, `[regexes...]`
 const OPTION_ARGUMENT = /(?<= )[<[].*$/
@@ -358,13 +354,10 @@ export class Help implements IHelp {
   }
 
   styleOptionTerm(str: string): string {
-    // Formed like `-i, -I, --[no-]interactive` or `-t, --text [regexes...]`
+    // Formed like `-i, --[no-]interactive` or `-t, --[no-]text [regexes...]`
     const styled = str
       .replace(OPTION_ARGUMENT, (argument) => {
         return C.dim(argument)
-      })
-      .replace(NEGATING_SHORT, (short) => {
-        return C.blue(short)
       })
       .replace(NEGATION, C.blue(NEGATION))
     return this.styleOptionText(styled)
@@ -495,11 +488,7 @@ function splitFlags(option: Option): { shorts: string; long: string } {
   const longStart = option.flags.indexOf('--')
   const shorts = option.flags.slice(0, longStart)
   const long = option.flags.slice(longStart)
-  if (!option.negate || option.type !== 'boolean') {
-    return { shorts, long }
-  }
-  const negating = negatingShortOf(option)
-  return { shorts: negating ? `${shorts}-${negating}, ` : shorts, long: long.replace('--', '--[no-]') }
+  return { shorts, long: option.negate ? long.replace('--', '--[no-]') : long }
 }
 
 function usageOf({ name, required, variadic }: Argument): string {

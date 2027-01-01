@@ -13,15 +13,17 @@ A type-safe CLI framework for building command-line interfaces with typed argume
 - [**Help**](./src/Help.ts): This is a fork of the Help class from the 'commander' npm package. The Help class method names as well as the expected interface of the Command instance to parse, are both similar, but different and not compatible without custom adaptations.
 - [**findCommand**](./src/findCommand.ts): Finds subcommand by name or alias
 - [**findOption**](./src/findOption.ts): Finds option by name, short name or long name, among the options that apply to the command: its own and those it inherits
-- [**findUnknownOptionIndex**](./src/findUnknownOptionIndex.ts): Returns the index in argv of the first word that reads as an option and is none of the command's (its own and those it inherits): long (`--name`, `--name=value`, `--no-name` for a boolean one), short, or shorts given together (`-pf`). The value of an option that takes one is skipped, as the parser takes it. -1 when there is no such word before `--`. A caller can end the options there, with `--`, to hand what follows on to another program.
+- [**findUnknownOptionIndex**](./src/findUnknownOptionIndex.ts): Returns the index in argv of the first word that reads as an option and is none of the command's (its own and those it inherits): long (`--name`, `--name=value`, `--no-name` for a boolean one or one that can be undone), short, or shorts given together (`-pf`). The value of an option that takes one is skipped, as the parser takes it. -1 when there is no such word before `--`. A caller can end the options there, with `--`, to hand what follows on to another program.
 - [**getCommandAncestors**](./src/getCommandAncestors.ts): Returns all ancestor commands excluding this command
 - [**getCommandAndAncestors**](./src/getCommandAndAncestors.ts): Returns command and all ancestor commands in hierarchy
 - [**getCommandAndSiblings**](./src/getCommandAndSiblings.ts): Returns all sibling commands of the given command, including the command itself if it has a parent
 - [**getCommandOptions**](./src/getCommandOptions.ts): Returns the options that apply to a command: its own and those it inherits, the options of the root first. A built-in option (--help, --version) gives way to an option with its long name or its short flag, whichever of the two was added first: it is replaced, or keeps its long name only (as a copy: the option of the ancestor is not changed). Of two built-ins with one long name, the nearer counts.
 - [**getCommandSiblings**](./src/getCommandSiblings.ts): Returns all sibling commands of the given command, excluding the command itself.
-- [**negatingShortOf**](./src/negatingShortOf.ts): The short flag that turns a flag off, with `negate`: the uppercase of its lowercase short flag, as of `-i, --interactive`. Nothing for an option without `negate` or a lowercase short flag, or that takes a value.
+- [**optionValuesOf**](./src/optionValuesOf.ts): The value of each option that is given, by its name: the later one wins, a list grows, and `--no-<long>` undoes what was given before it. An option that is not given, or that is undone, is not in it: no default, no environment.
 - [**parseOptionFlags**](./src/parseOptionFlags.ts): Parses option flags string into its components. The long name is words of letters, digits and underscores, a letter first, with one dash between two words.
+- [**readOptions**](./src/readOptions.ts): Reads words as the command line reads them: the options given, in their order, and what is wrong with them. A required option that is not given is no error. A bare word is a value of the option that takes bare words. To read several lines in a row, read each on its own and join the lists.
 - [**runCli**](./src/runCli.ts): Runs a command as the CLI that the process is: parses the command line, runs what it asks for and gives back what that returned. An error, of a command line that is not valid or thrown by what ran, is logged in red with the logger of the command that matched, and the exit code of the process is set to 1: nothing is thrown, and the process is not ended, so what is still to be done is done. What `ansi-colors` colors, the help too, has no color in a pipe or a file, nor where `NO_COLOR` is set and not empty; `FORCE_COLOR=1` keeps it. It is what the entry file of a CLI ends with. A program that calls a command as a function parses the words and executes the result itself, and decides what an error means.
+- [**writeOptionWords**](./src/writeOptionWords.ts): Writes options as the words that give them, the inverse of reading them: the order, the names and what is undone are kept. A value that starts with a dash is written in one word with its long name, and an implicit value is not written.
 
 Types:
 
@@ -36,6 +38,7 @@ Types:
 - [**BooleanOptionOptions**](./src/types/BooleanOptionOptions.ts): Boolean flag option. Usage: `-v, --verbose`
 - [**ConsoleLike**](./src/types/ConsoleLike.ts): What a command logs with: `console`, or a logger of the same methods.
 - [**Example**](./src/types/Example.ts): An example of a command: a command line, and what it does
+- [**GivenOption**](./src/types/GivenOption.ts): An option as it is named in the words, with the values given to it there.
 - [**HelpSettings**](./src/types/HelpSettings.ts): The settings of the help, its properties without its methods: those given are set, the others left as they are.
 - [**ICommand**](./src/types/ICommand.ts): A command as it is read: what the help, the parser and the helpers that walk the tree of commands take. Any command is one, whatever its typed arguments, options and action, which make two command types unassignable.
 - [**IHelp**](./src/types/IHelp.ts): The settings and methods that render the help text of a command.
@@ -90,7 +93,9 @@ npm install @bemoje/cli
 - **Variadic arguments and options** - Both arguments and options support variadic (`...`) syntax to collect multiple values into arrays.
 - **Environment variable defaults** - Options can fall back to environment variables via the `env` option.
 - **Argument and option choices** - Restrict allowed values with `choices` arrays; violations are reported as validation errors.
-- **Negatable boolean flags** - Pass `--no-<flag>` to set a boolean option to `false`.
+- **Negation** - `--no-<flag>` turns a flag off, and with `negate`, `--no-<option>` undoes an option that takes a value.
+- **Bare words** - A list option can take every word that is no option: `find foo` as `find --filepath foo`.
+- **Reading and writing options** - `readOptions`, `optionValuesOf` and `writeOptionWords` read words as a command does, and write them again; `setOptionExpansion` puts options in the place of others, as a preset.
 - **kebab-case to camelCase mapping** - Multi-word option names like `--output-dir` are automatically available as `opts.outputDir`.
 - **Hidden commands and options** - Exclude items from help output while keeping them functional.
 - **Grouped help sections** - Organize options and subcommands into named groups in the help output.
@@ -224,26 +229,53 @@ const cmd = new Command('server')
   .addOption('-v, --verbose', { description: 'Verbose logging', group: 'Logging' })
 ```
 
-**Negatable flags** - any boolean option can be negated with `--no-<name>` (an option that takes a value cannot, and a boolean flag takes no value: `--color=false` is an error):
+**Negation** - `--no-<name>` turns any flag off, and takes no value: `--color=false` is an error. With `negate: true` the help shows `--[no-]<name>`. A later word wins:
 
 ```ts
-const cmd = new Command('build').addOption('-c, --color', { description: 'Colorize output' })
+const cmd = new Command('build').addOption('-c, --color', { negate: true })
+// help: -c, --[no-]color
 
-cmd.parseArgv(['--no-color'])
+cmd.parseArgv(['--color', '--no-color'])
 // opts.color: false
 ```
 
-With `negate: true`, the help shows `--[no-]<name>`, and a lowercase short flag gets an uppercase one that turns the flag off; an uppercase or no short flag gets `--no-<name>` alone. Another option cannot have that letter: adding one throws, and a built-in one (`-V` of `--version`) gives it up. A later word wins:
+An option that takes a value can be negated only with `negate: true`. `--no-<name>` then undoes what was given before it on the command line, so that its default and environment variable hold again:
+
+- One value: `--no-cwd` takes no value.
+- A list: `--no-ext ts md` takes those values out, `--no-ext` all of them. It is undone when none is left.
 
 ```ts
-const cmd = new Command('build').addOption('-i, --interactive', { negate: true })
-// help: -i, -I, --[no-]interactive
+const cmd = new Command('find').addOption('-e, --ext [exts...]', { negate: true })
 
-cmd.parseArgv(['-i'])
-// opts.interactive: true
-cmd.parseArgv(['-i', '-I'])
-// opts.interactive: false
+cmd.parseArgv(['-e', 'ts', 'md', '--no-ext', 'md'])
+// opts.ext: ['ts']
 ```
+
+**Bare words** - the words that are no option, nor the value of one, are values of the list option with `takesBareWords`, where they stand. Its command takes no arguments, and a first bare word that names a subcommand still names it.
+
+```ts
+const cmd = new Command('find')
+  .addOption('-f, --filepath [globs...]', { takesBareWords: true })
+  .addOption('-n, --line-numbers')
+
+cmd.parseArgv(['src', '-n', 'lib'])
+// opts.filepath: ['src', 'lib']
+```
+
+**Reading words yourself**, as of a line that is stored or typed:
+
+- `readOptions(words, options)` gives the options in their order (`given`), the words that no option takes (`bareWords`) and what is wrong (`errors`). With `wholeWords`, for text that is still being typed, an option is only a word of its own (`-t`) or one with its value (`-t=x`).
+- `optionValuesOf(given)` gives the value of each option, without defaults or environment.
+- `writeOptionWords(given)` writes them as words again.
+
+```ts
+const { given } = readOptions(['-e', 'ts', 'md', '--no-ext', 'md'], cmd.options)
+
+optionValuesOf(given) // { ext: ['ts'] }
+writeOptionWords(given) // ['-e', 'ts', 'md', '--no-ext', 'md']
+```
+
+`setOptionExpansion((given) => given)` makes the options given on a command line of that command into others before their values are made, as by putting what a named preset holds where it is named. What it throws is an error of the command line.
 
 **kebab-case to camelCase** - multi-word option names are automatically camelCased:
 

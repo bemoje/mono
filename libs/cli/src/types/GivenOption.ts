@@ -1,0 +1,12 @@
+import type { Option } from './Option'
+
+/** An option as it is named in the words, with the values given to it there. */
+export type GivenOption = {
+  option: Option
+  /** how it was named: `-t`, `--text`, `--no-text`. A long name is in kebab-case; of bare words `--<long>` */
+  rawName: string
+  /** named as `--no-<long>` */
+  isNegated: boolean
+  /** none for a flag, and for an option given without a value */
+  values: string[]
+}

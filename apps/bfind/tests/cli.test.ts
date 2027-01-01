@@ -56,29 +56,30 @@ describe('bfind without a command', () => {
     expect(cli.parseArgv(['-s']).errors).toEqual(['Option --save-preset requires a value'])
   })
 
-  it('should take -i and -I, as --interactive and --no-interactive, and show both in its help', () => {
+  it('should take -i, --interactive and --no-interactive, and show them in its help', () => {
     expect(cli.parseArgv(['-i']).opts).toMatchObject({ interactive: true })
-    expect(cli.parseArgv(['-I']).opts).toMatchObject({ interactive: false })
     expect(cli.parseArgv(['--no-interactive']).opts).toMatchObject({ interactive: false })
-    expect(cli.parseArgv(['-I', '-i']).opts).toMatchObject({ interactive: true })
-    expect(cli.parseArgv(['-iI']).opts).toMatchObject({ interactive: false })
-    expect(cli.renderHelp({ noColor: true })).toContain('-i, -I, --[no-]interactive')
+    expect(cli.parseArgv(['--no-interactive', '-i']).opts).toMatchObject({ interactive: true })
+    expect(cli.parseArgv(['-i', '--no-interactive']).opts).toMatchObject({ interactive: false })
+    expect(cli.renderHelp({ noColor: true })).toContain('-i, --[no-]interactive')
   })
 
-  it('should take -n and -N, the later one winning, and show both in its help', () => {
+  it('should take -n and --no-line-numbers, the later one winning, and show them in its help', () => {
     expect(cli.parseArgv(['-n']).opts).toMatchObject({ lineNumbers: true })
-    expect(cli.parseArgv(['-n', '-N']).opts).toMatchObject({ lineNumbers: false })
     expect(cli.parseArgv(['-n', '--no-line-numbers']).opts).toMatchObject({ lineNumbers: false })
-    expect(cli.parseArgv(['-N', '-An']).opts).toMatchObject({ absolute: true, lineNumbers: true })
-    expect(cli.parseArgv(['-iN']).opts).toMatchObject({ interactive: true, lineNumbers: false })
-    expect(cli.renderHelp({ noColor: true })).toContain('-n, -N, --[no-]line-numbers')
+    expect(cli.parseArgv(['--no-line-numbers', '-An']).opts).toMatchObject({ absolute: true, lineNumbers: true })
+    expect(cli.parseArgv(['-i', '--no-line-numbers']).opts).toMatchObject({
+      interactive: true,
+      lineNumbers: false,
+    })
+    expect(cli.renderHelp({ noColor: true })).toContain('-n, --[no-]line-numbers')
   })
 
   it('should take -A and --no-absolute, and not -R, which there is no longer', () => {
     expect(cli.parseArgv(['-A']).opts).toMatchObject({ absolute: true })
     expect(cli.parseArgv(['-A', '--no-absolute']).opts).toMatchObject({ absolute: false })
     expect(cli.parseArgv(['-R']).errors).toEqual(['Unknown option -R'])
-    expect(cli.renderHelp({ noColor: true })).toContain('-A,     --[no-]absolute')
+    expect(cli.renderHelp({ noColor: true })).toContain('-A, --[no-]absolute')
   })
 
   it('should take the words of presets default as they are, also those that start with a dash', () => {
@@ -182,18 +183,18 @@ describe('bfind search', () => {
     // beside the bar of the prompt, which takes 3
     const lines = colors.stripColor(help(77)).split('\n')
     expect(lines).toEqual([
-      '  [presets...]                   +ts +noTests +mono',
-      '  -f,     --filepath [globs...]  Path globs. !glob excludes.',
-      '  -b,     --basename [globs...]  File name globs. !glob excludes.',
-      '  -e,     --ext [exts...]        Extensions. !ext excludes.',
-      '  -c,     --cwd [dir]            Search this directory, not the cwd.',
-      '  -A,     --[no-]absolute        Show every path absolute.',
-      '  -t,     --text [regexes...]    Content regexes. !regex excludes.',
-      '  -n, -N, --[no-]line-numbers    Add :line:column of the first -t match.',
-      '  -a,     --action [actions...]  Actions to run, skipping the pick. (choices:',
-      '                                 copyPaths, copyCommand, savePreset, print,',
-      '                                 openInEditor, ...)',
-      '  -i, -I, --[no-]interactive     Search in the prompt; -I: print the paths.',
+      '  [presets...]               +ts +noTests +mono',
+      '  -f, --filepath [globs...]  Path globs. !glob excludes.',
+      '  -b, --basename [globs...]  File name globs. !glob excludes.',
+      '  -e, --ext [exts...]        Extensions. !ext excludes.',
+      '  -c, --cwd [dir]            Search this directory, not the cwd.',
+      '  -A, --[no-]absolute        Show every path absolute.',
+      '  -t, --text [regexes...]    Content regexes. !regex excludes.',
+      '  -n, --[no-]line-numbers    Add :line:column of the first -t match.',
+      '  -a, --action [actions...]  Actions to run, skipping the pick. (choices:',
+      '                             copyPaths, copyCommand, savePreset, print,',
+      '                             openInEditor, ...)',
+      '  -i, --[no-]interactive     Search in the prompt; -I: print the paths.',
     ])
     expect(help(77)).toContain('\u001B[22;35m+noTests\u001B[39m')
   })
@@ -210,7 +211,7 @@ describe('bfind search', () => {
     expect(typed).toBe('')
     expect(parse([])).toEqual({ lineNumbers: true })
     expect(colors.stripColor(help(77))).toContain(
-      '\n  defaultPreset                  In every search: -n (bfind presets default)\n'
+      '\n  defaultPreset              In every search: -n (bfind presets default)\n'
     )
   })
 
@@ -221,7 +222,7 @@ describe('bfind search', () => {
     interactiveSearch.mockClear()
     await cli.parseArgv(['f']).execute()
     const [presetsLine] = interactiveSearch.mock.calls[0][2].help(77).split('\n')
-    expect(presetsLine).toBe('  [presets...]                   Saved options, as +<name>.')
+    expect(presetsLine).toBe('  [presets...]               Saved options, as +<name>.')
   })
 
   it.each([
