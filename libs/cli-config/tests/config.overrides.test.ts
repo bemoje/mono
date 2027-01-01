@@ -1,0 +1,184 @@
+import { Command } from '@bemoje/cli/Command'
+import { afterAll } from 'vitest'
+import { config } from '../src/config'
+import { describe } from 'vitest'
+import { env } from '@bemoje/cli/env'
+import { expect } from 'vitest'
+import fs from 'fs-extra'
+import { getTempDataPath } from '@bemoje/os/getTempDataPath'
+import { it } from 'vitest'
+import { presets } from '../src/presets'
+import { randomUUID } from 'node:crypto'
+import { stripVTControlCharacters } from 'node:util'
+import upath from 'upath'
+
+const testDir = getTempDataPath(`cli-config-overrides-${randomUUID()}`)
+let n = 0
+
+type Hidden = {
+  /** on `search`, which declares the options */
+  onSearch?: boolean
+}
+
+// app > search (declares, and takes the presets) > inner
+function createApp(content: object, { onSearch }: Hidden = {}) {
+  const dirpath = upath.join(testDir, String(++n))
+  const filepath = upath.join(dirpath, 'config.json')
+  fs.outputJsonSync(filepath, content)
+  const logged: string[] = []
+  const log = (line: unknown) => {
+    return void logged.push(stripVTControlCharacters(String(line)))
+  }
+  const cli = new Command('app')
+    .setLogger({ log, info: log, warn: log, error: log, debug: log })
+    .use(env({ prefix: 'ZZ_CLI_CONFIG_OVERRIDES' }))
+    .use(config({ filepath, history: { dirpath: upath.join(dirpath, 'history') }, defaults: true }))
+    .addCommand('search', (cmd) => {
+      const search = cmd
+        .addOption('--ext [exts...]', { addsToDefault: true, defaultValue: ['md'] })
+        .addOption('--cwd [dir]', { defaultValue: 'here' })
+        .addOption('--depth [n]')
+        .use(presets())
+      if (onSearch) {
+        search.overrideOption('ext', { hideFromConfig: true }).overrideOption('cwd', { hideFromConfig: true })
+      }
+      return search.addCommand('inner', (inner) => {
+        return inner
+          .overrideOption('cwd', { hideFromConfig: true })
+          .overrideOption('depth', { defaultValue: '9' })
+          .setAction((opts) => {
+            return opts
+          })
+      })
+    })
+  return {
+    cli,
+    filepath,
+    saved: () => {
+      return fs.readJsonSync(filepath)
+    },
+    run: async (...argv: string[]) => {
+      logged.length = 0
+      const result = await cli.parseArgv(argv).execute()
+      return { result: result as Record<string, unknown>, logged: logged.join('\n') }
+    },
+  }
+}
+
+// app > search > open (hides) > again (takes it back)
+function createSwitching(content: object) {
+  const dirpath = upath.join(testDir, String(++n))
+  const filepath = upath.join(dirpath, 'config.json')
+  fs.outputJsonSync(filepath, content)
+  return new Command('app')
+    .use(config({ filepath, history: { dirpath: upath.join(dirpath, 'history') }, defaults: true }))
+    .addOption('--cwd [dir]', { defaultValue: 'here' })
+    .addCommand('hides', (cmd) => {
+      return cmd.overrideOption('cwd', { hideFromConfig: true }).addCommand('again', (again) => {
+        return again.overrideOption('cwd', { hideFromConfig: false })
+      })
+    })
+    .addCommand('plain')
+}
+
+const configured = { defaults: { 'app search': { cwd: 'there', depth: '3', ext: ['ts'] } } }
+
+describe(`${config.name} with an option overridden`, () => {
+  afterAll(() => {
+    return fs.removeSync(testDir)
+  })
+
+  it('should give it no config from the command that hides it down, until one takes it back', () => {
+    const cwdOf = (...words: string[]) => {
+      return createSwitching({ defaults: { app: { cwd: 'there' } } }).parseArgv(words).opts.cwd
+    }
+    expect(cwdOf('plain')).toBe('there')
+    expect(cwdOf('hides')).toBe('here')
+    expect(cwdOf('hides', 'again')).toBe('there')
+  })
+
+  it('should keep the config of the declaring command above an overridden default', async () => {
+    const { result } = await createApp(configured).run('search', 'inner')
+    expect(result).toMatchObject({ depth: '3', cwd: 'here', ext: ['ts'] })
+  })
+
+  it('should give an overridden default where the config says nothing', async () => {
+    const { result } = await createApp({}).run('search', 'inner')
+    expect(result).toMatchObject({ depth: '9' })
+  })
+
+  it('should show in the help of a command the default that holds on it', () => {
+    const app = createApp(configured)
+    const { search } = app.cli.commands
+    const help = search.commands.inner.renderHelp({ noColor: true })
+    expect(help).toContain('(default: here)')
+    expect(help).toContain('(default: 3 from config)')
+    expect(search.renderHelp({ noColor: true })).toContain('(default: there from config)')
+  })
+
+  it('should give no property to an option that its declaring command hides', async () => {
+    const app = createApp(configured, { onSearch: true })
+    const { logged } = await app.run('config', 'check')
+    expect(logged).toContain('defaults/app search/cwd: Unexpected property')
+    expect(logged).toContain('defaults/app search/ext: Unexpected property')
+    process.exitCode = 0
+  })
+
+  it('should say and write the default that holds on the declaring command', async () => {
+    const app = createApp({})
+    app.cli.commands.search.overrideOption('depth', { defaultValue: '5' })
+    app.cli.commands.search.overrideOption('ext', { defaultValue: ['txt'] })
+    const { logged } = await app.run('config', 'defaults')
+    expect(JSON.parse(logged)['app search']).toMatchObject({ cwd: 'here', depth: '5', ext: ['txt'] })
+    await app.run('search', 'inner')
+    expect(app.saved().defaults['app search'].ext).toEqual(['txt'])
+  })
+
+  it('should write no list out, and set no variable, for an option hidden where it is declared', async () => {
+    const app = createApp({}, { onSearch: true })
+    const { logged } = await app.run('config', 'defaults')
+    expect(JSON.parse(logged)['app search']).not.toHaveProperty('ext')
+    await app.run('search', 'inner')
+    expect(app.saved().defaults?.['app search']?.ext).toBeUndefined()
+    const { search } = app.cli.commands
+    expect(app.cli.plugins.env.variableOf(search.options[1], search.commands.inner)).toBeUndefined()
+  })
+
+  describe('and presets', () => {
+    const withPresets = { presets: { p: '--cwd there --depth 2', named: '--depth 4' } }
+
+    it('should leave out what a preset holds of an option that the command hides', async () => {
+      const app = createApp(withPresets)
+      const { result } = await app.run('search', 'inner', '-p', 'p')
+      expect(result).toMatchObject({ cwd: 'here', depth: '2' })
+      expect(app.cli.parseArgv(['search', 'inner', '-p', 'p', '--cwd', 'x']).opts).toMatchObject({ cwd: 'x' })
+    })
+
+    it('should refuse to save it for such a command', async () => {
+      const app = createApp({})
+      await expect(app.run('search', 'inner', '--cwd', 'x', '-s', 'mine')).rejects.toThrow(
+        'A preset cannot hold --cwd'
+      )
+      await app.run('search', 'inner', '--depth', '1', '-s', 'mine')
+      expect(app.saved().presets).toEqual({ mine: '--depth 1' })
+    })
+
+    it('should take the default of --presets as it holds on the command', async () => {
+      const content = { ...withPresets, defaults: { 'app search': { presets: ['p'] } } }
+      const app = createApp(content)
+      const { inner } = app.cli.commands.search.commands
+      expect((await app.run('search', 'inner')).result).toMatchObject({ depth: '2', presets: ['p'] })
+      inner.overrideOption('presets', { hideFromConfig: true })
+      expect((await app.run('search', 'inner')).result).toMatchObject({ depth: '9' })
+      inner.overrideOption('presets', { defaultValue: ['named'] })
+      expect((await app.run('search', 'inner')).result).toMatchObject({ depth: '4', presets: ['named'] })
+    })
+
+    it('should show the names of the presets where --presets is overridden', () => {
+      const app = createApp(withPresets)
+      const { inner } = app.cli.commands.search.commands
+      inner.overrideOption('presets', { description: 'Mine.' })
+      expect(inner.renderHelp({ noColor: true })).toMatch(/Mine\.\s+\(choices: p, named/)
+    })
+  })
+})

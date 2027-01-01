@@ -1,6 +1,7 @@
 import type { Argument } from './Argument'
 import type { Example } from './Example'
 import type { Option } from './Option'
+import type { OptionOverride } from './OptionOverride'
 import type { ValueSource } from './ValueSource'
 
 /**
@@ -37,6 +38,8 @@ export interface ICommand {
   arguments: Argument[]
   /** the options added to it, without those it inherits */
   options: Option[]
+  /** what it changes of options it has, for itself and for those below it, in the order made */
+  optionOverrides: OptionOverride[]
   /** where the values of its options, and of those below it, come from when they are not typed, in their order */
   valueSources: ValueSource[]
   /** its subcommands, by name */

@@ -21,11 +21,11 @@ export function readCommandLine(
   cmd: ICommand,
   argv: readonly string[],
   /** what make more of the options given before their values are made, each of what the one before returned */
-  expansions: readonly ((given: readonly GivenOption[]) => GivenOption[])[] = []
+  expansions: readonly ((given: readonly GivenOption[], taking: ICommand) => GivenOption[])[] = []
 ): CommandLine {
   const options = getCommandOptions(cmd)
   const read = readGivenWords(argv, options)
-  const { given, expansionError } = expandGiven(givenOf(read), expansions)
+  const { given, expansionError } = expandGiven(givenOf(read), expansions, cmd)
   const givenValues = optionValuesOf(given)
   const names = new Set(Object.keys(givenValues))
   const isKeptByName = keptByName(options)
@@ -81,11 +81,12 @@ function givenOf(read: readonly ReadWord[]): GivenOption[] {
 // option
 function expandGiven(
   typed: GivenOption[],
-  expansions: readonly ((given: readonly GivenOption[]) => GivenOption[])[]
+  expansions: readonly ((given: readonly GivenOption[], taking: ICommand) => GivenOption[])[],
+  taking: ICommand
 ): { given: GivenOption[]; expansionError?: string } {
   try {
     const given = expansions.reduce((made, expand) => {
-      return expand(made)
+      return expand(made, taking)
     }, typed)
     return { given }
   } catch (error) {

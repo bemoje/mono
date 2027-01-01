@@ -5,16 +5,18 @@ import type { Options } from './types/Options'
 import type { ValueSource } from './types/ValueSource'
 import { addedTo } from './lib/internal/addedTo'
 import { answerOf } from './lib/internal/answerOf'
+import { applyOverrides } from './lib/internal/applyOverrides'
 import { getCommandAndAncestors } from './getCommandAndAncestors'
 
 type Answer = { source: ValueSource; value: Options[string] }
 
 /**
  * What an option of a command has when it is not typed: the answer of the first source that gives one, else the
- * default of the developer. A list that adds to its default has that and every answer, the developer's first, down to
- * a source that replaces the default.
+ * default of the developer, as it holds on the command. A list that adds to its default has that and every answer, the
+ * developer's first, down to a source that replaces the default.
  */
-export function defaultOf(option: Option, cmd: ICommand): OptionDefault {
+export function defaultOf(asked: Option, cmd: ICommand): OptionDefault {
+  const option = applyOverrides(asked, cmd)
   const { answers, problem } = askSources(option, cmd)
   const values = answers.map(({ value }) => {
     return value

@@ -36,6 +36,7 @@ function mockCmd(overrides: Partial<ICommand> = {}): ICommand {
     examples: [],
     arguments: [],
     options: [],
+    optionOverrides: [],
     valueSources: [],
     commands: {},
     help: undefined as unknown as IHelp,

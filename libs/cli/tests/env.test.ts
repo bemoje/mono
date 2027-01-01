@@ -216,3 +216,23 @@ describe(env.name, () => {
     })
   })
 })
+
+describe(`${env.name} with an override`, () => {
+  it('should give no variable to an option hidden from the config, on that command and below', () => {
+    stub({ DEBUG: 'true' })
+    const cli = app()
+    const { search } = cli.commands
+    search.overrideOption('debug', { hideFromConfig: true })
+    const debugOn = (cmd: Parameters<typeof cli.plugins.env.variableOf>[1]) => {
+      return cli.plugins.env.variableOf(
+        cli.options.find(({ long }) => {
+          return long === 'debug'
+        })!,
+        cmd
+      )
+    }
+    expect(debugOn(cli)).toBe(`${PREFIX}_DEBUG`)
+    expect(debugOn(search)).toBeUndefined()
+    expect(cli.parseArgv(['search']).opts).not.toHaveProperty('debug')
+  })
+})

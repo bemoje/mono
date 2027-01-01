@@ -4,6 +4,7 @@ import type { KeptPresets } from './KeptPresets'
 import type { Option } from '@bemoje/cli/Option'
 import type { RunContext } from '@bemoje/cli/RunContext'
 import { getCommandOptions } from '@bemoje/cli/getCommandOptions'
+import { isConfigurable } from '@bemoje/cli/isConfigurable'
 import { presetOptionsOf } from './presetOptionsOf'
 import { readOptions } from '@bemoje/cli/readOptions'
 import { writePreset } from './writePreset'
@@ -33,12 +34,14 @@ function typedOptions(
   const held = presetOptionsOf(command)
   const names = Object.keys(setting.read())
   const { given, bareWords, errors } = readOptions(argv, withNamesAsChoices(getCommandOptions(cmd), names))
+  // a command below that of the presets may hide one of theirs from the config
   const isHeld = ({ option }: GivenOption) => {
-    return hasLongName(held, option.long)
+    return isConfigurable(option) && hasLongName(held, option.long)
   }
   const notHeld = given.filter((entry) => {
     const { long } = entry.option
-    return long !== 'save-preset' && hasLongName(cmd.options, long) && !isHeld(entry)
+    const isOfThese = hasLongName(cmd.options, long) || hasLongName(held, long)
+    return long !== 'save-preset' && isOfThese && !isHeld(entry)
   })
   const refused = [
     ...bareWords,

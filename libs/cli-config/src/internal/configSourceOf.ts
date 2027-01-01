@@ -1,8 +1,7 @@
 import type { KeptConfig } from './KeptConfig'
 import type { ValueSource } from '@bemoje/cli/ValueSource'
 import { defaultsKeyOf } from '../defaultsKeyOf'
-import { findDeclaringCommand } from '@bemoje/cli/findDeclaringCommand'
-import { isConfigurable } from '@bemoje/cli/isConfigurable'
+import { findConfigurableCommand } from '@bemoje/cli/findConfigurableCommand'
 
 /**
  * The source of the defaults that a config sets: of a configurable option, what the part of the command that declared
@@ -13,7 +12,7 @@ export function configSourceOf(kept: KeptConfig): ValueSource {
     name: 'config',
     replacesDefault: true,
     valueOf: (option, cmd) => {
-      const declaring = isConfigurable(option) ? findDeclaringCommand(option, cmd) : undefined
+      const declaring = findConfigurableCommand(option, cmd)
       return declaring && kept.defaults?.[defaultsKeyOf(declaring)]?.[option.name]
     },
   }
