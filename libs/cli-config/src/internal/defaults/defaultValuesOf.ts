@@ -1,4 +1,4 @@
-import type { ConfigurableCommand } from './ConfigurableCommand'
+import type { CommandWithDefaults } from './CommandWithDefaults'
 import type { DefaultValues } from './DefaultValues'
 import type { Option } from '@bemoje/cli/Option'
 import { configuredValueOf } from './configuredValueOf'
@@ -12,7 +12,7 @@ import { valueWithoutDefault } from './valueWithoutDefault'
  * and what else has none is left out, as JSON has no word for it.
  */
 export function defaultValuesOf(
-  commands: ReadonlyMap<string, ConfigurableCommand>,
+  commands: ReadonlyMap<string, CommandWithDefaults>,
   defaults: DefaultValues = {}
 ): DefaultValues {
   const kept = asKept(commands, defaults)
@@ -28,7 +28,7 @@ export function defaultValuesOf(
 }
 
 // the defaults of the config, each value as its option keeps it
-function asKept(commands: ReadonlyMap<string, ConfigurableCommand>, defaults: DefaultValues): DefaultValues {
+function asKept(commands: ReadonlyMap<string, CommandWithDefaults>, defaults: DefaultValues): DefaultValues {
   const kept = mapValues(defaults, (part) => {
     return { ...part }
   })
@@ -40,7 +40,7 @@ function asKept(commands: ReadonlyMap<string, ConfigurableCommand>, defaults: De
 }
 
 function valueOn(
-  cmd: ConfigurableCommand['cmd'],
+  cmd: CommandWithDefaults['cmd'],
   option: Option,
   defaults: DefaultValues
 ): DefaultValues[string][string] | undefined {

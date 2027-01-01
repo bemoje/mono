@@ -1,4 +1,4 @@
-import type { ConfigurableCommand } from './ConfigurableCommand'
+import type { CommandWithDefaults } from './CommandWithDefaults'
 import type { DefaultValues } from './DefaultValues'
 import type { Option } from '@bemoje/cli/Option'
 import { configuredValueOf } from './configuredValueOf'
@@ -7,7 +7,7 @@ import { holdersOf } from './holdersOf'
 import { isEqual } from 'es-toolkit/predicate/isEqual'
 import { isPlainObject } from 'es-toolkit/predicate/isPlainObject'
 
-type Commands = ReadonlyMap<string, ConfigurableCommand>
+type Commands = ReadonlyMap<string, CommandWithDefaults>
 
 /**
  * The content of a config, filled in by its schema, with the lists that add to their default written out, each whole: under the command that
@@ -31,7 +31,7 @@ export function withListsWritten<T extends object>(content: T, commands: Command
   return { ...content, defaults: { ...defaults, ...Object.fromEntries(parts) } }
 }
 
-function hasListToWrite(option: Option, cmd: ConfigurableCommand['cmd'], commands: Commands): boolean {
+function hasListToWrite(option: Option, cmd: CommandWithDefaults['cmd'], commands: Commands): boolean {
   const { addsToDefault, defaultValue, name } = option
   const [, ...above] = holdersOf(option, cmd)
   // as it holds on the nearest command above whose part may hold it

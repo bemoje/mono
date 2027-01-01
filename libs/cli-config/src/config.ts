@@ -3,7 +3,7 @@ import type { ConfigPlugin } from './types/ConfigPlugin'
 import type { ConfigSettings } from './types/ConfigSettings'
 import { DirectoryHistory } from '@bemoje/config/DirectoryHistory'
 import type { ICommand } from '@bemoje/cli/ICommand'
-import type { KeptConfig } from './internal/file/KeptConfig'
+import type { ConfigState } from './internal/file/ConfigState'
 import type { Options } from '@bemoje/cli/Options'
 import type { Plugins } from '@bemoje/cli/Plugins'
 import type { SubCommands } from '@bemoje/cli/SubCommands'
@@ -38,28 +38,28 @@ export function config(
   cli: Command<[], O, SubCommands, P>
 ) => Command<[], O, SubCommands, P & { config: ConfigPlugin }> {
   return <O extends Options, P extends PluginsBefore>(cli: Command<[], O, SubCommands, P>) => {
-    const kept = keep(settings, cli)
+    const state = stateOf(settings, cli)
     const withConfig: Command<[], O, SubCommands, P & { config: ConfigPlugin }> = cli.addPlugin(
       'config',
-      configPluginOf(cli, kept, () => {
+      configPluginOf(cli, state, () => {
         return withConfig
       })
     )
     if (settings.defaults) {
-      withConfig.addValueSource(configSourceOf(kept))
+      withConfig.addValueSource(configSourceOf(state))
     }
     return (
       withConfig
         .beforeRead(() => {
-          cli.addCommand('config', kept.command)
+          cli.addCommand('config', state.command)
         })
         // after every command is there, also those that a plugin adds
         .whenComplete(() => {
-          loadKeptConfig(withConfig, kept)
+          loadKeptConfig(withConfig, state)
         })
         .addMiddleware((ctx, next) => {
-          writeLoadedChanges(ctx, kept)
-          const error = errorFor(ctx.cmd, kept)
+          writeLoadedChanges(ctx, state)
+          const error = errorFor(ctx.cmd, state)
           if (error) {
             throw error
           }
@@ -73,42 +73,42 @@ export function config(
 // for help, as a command without an action prints
 function writeLoadedChanges(
   run: { cmd: ICommand & { action?: unknown }; argv: readonly string[]; opts: Readonly<Record<string, unknown>> },
-  kept: KeptConfig
+  state: ConfigState
 ): void {
   const { cmd } = run
-  if (cmd.action && cmd !== kept.command.commands.check && !kept.settings.isHelpOnly?.(run)) {
+  if (cmd.action && cmd !== state.command.commands.check && !state.settings.isHelpOnly?.(run)) {
     // there once the commands are complete, as when a command runs
-    loadAsFarAsValid(kept, kept.file!)
+    loadAsFarAsValid(state, state.file!)
   }
 }
 
-// what is kept by the command that takes the plugin, made anew each time
-function keep(settings: ConfigSettings, cli: ICommand): KeptConfig {
+// of the command that takes the plugin, made anew each time
+function stateOf(settings: ConfigSettings, cli: ICommand): ConfigState {
   const { dirpath, max } = settings.history
   const history = new DirectoryHistory(dirpath, { max, extension: upath.extname(settings.filepath) })
   const command = configCommand({
     // both are there once the commands are complete, as when an action runs
     file: () => {
-      return kept.file!
+      return state.file!
     },
     filepath: settings.filepath,
     history,
     historyDirpath: dirpath,
     mistakeLines: () => {
-      return mistakeLinesOf(cli, kept)
+      return mistakeLinesOf(cli, state)
     },
     defaults: settings.defaults
       ? () => {
-          return defaultValuesOf(kept.commands!, kept.defaults)
+          return defaultValuesOf(state.commands!, state.defaults)
         }
       : undefined,
   })
-  const kept: KeptConfig = {
+  const state: ConfigState = {
     settings,
     history,
     command,
     added: new Map(),
     mistakes: [],
   }
-  return kept
+  return state
 }

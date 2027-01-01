@@ -3,7 +3,7 @@ import type { ConfigFile } from '@bemoje/config/ConfigFile'
 import type { ConsoleLike } from '@bemoje/cli/ConsoleLike'
 import type { KeptHistory } from './KeptHistory'
 import colors from 'ansi-colors'
-import { isOfTheConfig } from '../file/isOfTheConfig'
+import { isConfigFailure } from '../file/isConfigFailure'
 
 const SHOWN = 15
 
@@ -20,7 +20,7 @@ export function printConfigHistory(
   } catch (error) {
     // Not valid: it is not kept, and a copy is what to restore
     const failure = toError(error)
-    if (!isOfTheConfig(failure)) {
+    if (!isConfigFailure(failure)) {
       throw failure
     }
   }

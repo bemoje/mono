@@ -1,4 +1,4 @@
-import type { ConfigurableCommand } from './ConfigurableCommand'
+import type { CommandWithDefaults } from './CommandWithDefaults'
 import type { DefaultValues } from './DefaultValues'
 import type { Option } from '@bemoje/cli/Option'
 import { optionValuesOf } from '@bemoje/cli/optionValuesOf'
@@ -18,7 +18,7 @@ type ReadDefault = {
 
 /** Each value of the `defaults` of a config, read for its option as if it were typed. */
 export function readDefaultValues(
-  commands: ReadonlyMap<string, ConfigurableCommand>,
+  commands: ReadonlyMap<string, CommandWithDefaults>,
   defaults: DefaultValues
 ): ReadDefault[] {
   return Object.entries(defaults).flatMap(([key, values]) => {

@@ -14,7 +14,7 @@ import { commandsOfTree } from './internal/defaults/commandsOfTree'
 import { defaultsKeyOf } from './defaultsKeyOf'
 import { findDeclaringCommand } from '@bemoje/cli/findDeclaringCommand'
 import { isNamingPresets } from './internal/presets/isNamingPresets'
-import { isOfTheConfig } from './internal/file/isOfTheConfig'
+import { isConfigFailure } from './internal/file/isConfigFailure'
 import { once } from 'es-toolkit/function/once'
 import { presetMistakesOf } from './internal/presets/presetMistakesOf'
 import { presetSettings } from './internal/presets/presetSettings'
@@ -151,7 +151,7 @@ function linesIn(setting: ConfigSetting<Record<string, string>>): Record<string,
     return setting.read()
   } catch (error) {
     const failure = toError(error)
-    if (!isOfTheConfig(failure)) {
+    if (!isConfigFailure(failure)) {
       throw failure
     }
     return undefined

@@ -1,7 +1,7 @@
 import type { ConfigFile } from '@bemoje/config/ConfigFile'
 import type { ConfigMistake } from '../../types/ConfigMistake'
 import type { ConfigSettings } from '../../types/ConfigSettings'
-import type { ConfigurableCommand } from '../defaults/ConfigurableCommand'
+import type { CommandWithDefaults } from '../defaults/CommandWithDefaults'
 import type { DefaultValues } from '../defaults/DefaultValues'
 import type { DirectoryHistory } from '@bemoje/config/DirectoryHistory'
 import type { ICommand } from '@bemoje/cli/ICommand'
@@ -19,8 +19,8 @@ type AddedSetting = {
   check?: (written: unknown) => ListedMistake[]
 }
 
-/** What the plugin of a config keeps of one CLI. */
-export type KeptConfig = {
+/** The state of the plugin of a config, of one CLI. */
+export type ConfigState = {
   settings: ConfigSettings
   history: DirectoryHistory
   /** no mistake stops it, nor what is below it */
@@ -38,5 +38,5 @@ export type KeptConfig = {
   /** reads the same file and writes nothing, there with it */
   reader?: ConfigFile<object>
   /** the commands with configurable options by key, there with defaults once the commands are complete */
-  commands?: ReadonlyMap<string, ConfigurableCommand>
+  commands?: ReadonlyMap<string, CommandWithDefaults>
 }

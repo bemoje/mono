@@ -1,15 +1,15 @@
 import type { ICommand } from '@bemoje/cli/ICommand'
-import type { KeptConfig } from '../file/KeptConfig'
+import type { ConfigState } from '../file/ConfigState'
 import { isStoppedBy } from './isStoppedBy'
 import { stoppedErrorOf } from './stoppedErrorOf'
 
 /** Why the command cannot run with the config as it is, if it cannot. */
-export function errorFor(cmd: ICommand, kept: KeptConfig): Error | undefined {
-  if (kept.failure) {
-    return isStoppedBy(cmd, undefined, kept) ? kept.failure : undefined
+export function errorFor(cmd: ICommand, state: ConfigState): Error | undefined {
+  if (state.failure) {
+    return isStoppedBy(cmd, undefined, state) ? state.failure : undefined
   }
-  const concerning = kept.mistakes.filter((mistake) => {
-    return isStoppedBy(cmd, mistake, kept)
+  const concerning = state.mistakes.filter((mistake) => {
+    return isStoppedBy(cmd, mistake, state)
   })
-  return concerning.length ? stoppedErrorOf(concerning, kept) : undefined
+  return concerning.length ? stoppedErrorOf(concerning, state) : undefined
 }

@@ -4,7 +4,7 @@ import type { ConfigStore } from '@bemoje/config/ConfigStore'
 import type { ConfigMistake } from '../../types/ConfigMistake'
 import { JsonFileStore } from '@bemoje/config/JsonFileStore'
 import { JsonFileStoreWithSchema } from '@bemoje/config/JsonFileStoreWithSchema'
-import type { KeptConfig } from './KeptConfig'
+import type { ConfigState } from './ConfigState'
 import type { TObject } from '@sinclair/typebox'
 import { Type } from '@sinclair/typebox'
 import { TypeBoxValidator } from '@bemoje/config/TypeBoxValidator'
@@ -24,29 +24,29 @@ import { withListsWritten } from '../defaults/withListsWritten'
  */
 export function makeConfigFile(
   cli: CliWithConfig,
-  kept: KeptConfig,
+  state: ConfigState,
   { setting, isReadOnly }: { setting?: string; isReadOnly?: boolean } = {}
 ): ConfigFile<object> {
-  const { filepath, store, upgrade } = kept.settings
+  const { filepath, store, upgrade } = state.settings
   const jsonStore = new JsonFileStore<object>(filepath)
-  const schemaStore = new JsonFileStoreWithSchema(jsonStore, schemaOf(kept, { showsDefaults: true }))
+  const schemaStore = new JsonFileStoreWithSchema(jsonStore, schemaOf(state, { showsDefaults: true }))
   const keptStore = isReadOnly ? readOnlyStoreOf(jsonStore, schemaStore) : schemaStore
   let isMoved = false
   const isRefused = (mistake: ConfigMistake): boolean => {
-    return setting === undefined || isMoved || isOfSettingOrNoCommand(mistake, setting, kept)
+    return setting === undefined || isMoved || isOfSettingOrNoCommand(mistake, setting, state)
   }
   // what is only read holds no list that the file does not
   const withLists = (content: object): object => {
-    return kept.commands && !isReadOnly ? withListsWritten(content, kept.commands) : content
+    return state.commands && !isReadOnly ? withListsWritten(content, state.commands) : content
   }
   return new ConfigFile<object>({
     store: store?.(keptStore) ?? keptStore,
-    validator: withContentChecked<object>(new TypeBoxValidator(schemaOf(kept)), {
-      furtherMistakesOf: furtherMistakesOf(cli, kept),
+    validator: withContentChecked<object>(new TypeBoxValidator(schemaOf(state)), {
+      furtherMistakesOf: furtherMistakesOf(cli, state),
       isRefused,
       withMore: withLists,
     }),
-    history: isReadOnly ? undefined : kept.history,
+    history: isReadOnly ? undefined : state.history,
     upgrade:
       upgrade &&
       ((content) => {
@@ -76,7 +76,7 @@ function readOnlyStoreOf(jsonStore: ConfigStore<object>, schemaStore: ConfigStor
 }
 
 // of the values as if typed, then of the app, each of what has no mistake yet
-function furtherMistakesOf(cli: CliWithConfig, { settings, commands }: KeptConfig) {
+function furtherMistakesOf(cli: CliWithConfig, { settings, commands }: ConfigState) {
   return (content: object, mistakes: readonly ConfigMistake[]): ConfigMistake[] => {
     const ofValues = commands
       ? defaultMistakesOf(commands, soundPartOf(content, mistakes, commands).defaults ?? {})
@@ -87,7 +87,7 @@ function furtherMistakesOf(cli: CliWithConfig, { settings, commands }: KeptConfi
 }
 
 // without either, no option has a default, so none is ever written
-function schemaOf({ added, commands }: KeptConfig, says?: { showsDefaults?: boolean }): TObject {
+function schemaOf({ added, commands }: ConfigState, says?: { showsDefaults?: boolean }): TObject {
   const ofPlugins = [...added].map(([name, { schema }]) => {
     return [name, schema]
   })

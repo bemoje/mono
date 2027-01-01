@@ -1,5 +1,5 @@
 import type { ConfigMistake } from '../../types/ConfigMistake'
-import type { KeptConfig } from '../file/KeptConfig'
+import type { ConfigState } from '../file/ConfigState'
 import { defaultsKeyOf } from '../../defaultsKeyOf'
 
 /**
@@ -8,7 +8,7 @@ import { defaultsKeyOf } from '../../defaultsKeyOf'
  */
 export function commandKeyOf(
   { place: [top, key] }: ConfigMistake,
-  { added, commands }: KeptConfig
+  { added, commands }: ConfigState
 ): string | undefined {
   const taker = added.get(top)?.taker
   if (taker) {

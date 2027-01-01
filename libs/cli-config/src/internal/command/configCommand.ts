@@ -2,7 +2,7 @@ import { Command } from '@bemoje/cli/Command'
 import type { ConfigFile } from '@bemoje/config/ConfigFile'
 import type { DefaultValues } from '../defaults/DefaultValues'
 import type { KeptHistory } from './KeptHistory'
-import { checkConfig } from './checkConfig'
+import { printMistakes } from './printMistakes'
 import { editConfig } from './editConfig'
 import { printConfigHistory } from './printConfigHistory'
 import { resetConfig } from './resetConfig'
@@ -54,7 +54,7 @@ export function configCommand({
       return sub
         .setSummary('List every mistake of the config file, and the commands that each stops.')
         .setAction((_opts, ctx) => {
-          checkConfig(mistakeLines(), filepath, ctx.logger)
+          printMistakes(mistakeLines(), filepath, ctx.logger)
         })
     })
     .addCommand('h | history', (sub) => {

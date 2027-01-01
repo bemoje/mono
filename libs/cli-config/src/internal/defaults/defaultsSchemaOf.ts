@@ -1,4 +1,4 @@
-import type { ConfigurableCommand } from './ConfigurableCommand'
+import type { CommandWithDefaults } from './CommandWithDefaults'
 import type { Option } from '@bemoje/cli/Option'
 import type { TObject } from '@sinclair/typebox'
 import type { TSchema } from '@sinclair/typebox'
@@ -9,7 +9,7 @@ import { Type } from '@sinclair/typebox'
  * the default of each option, for an editor.
  */
 export function defaultsSchemaOf(
-  commands: ReadonlyMap<string, ConfigurableCommand>,
+  commands: ReadonlyMap<string, CommandWithDefaults>,
   { showsDefaults }: { showsDefaults?: boolean } = {}
 ): TObject {
   const properties = [...commands].map(([key, { options }]) => {
