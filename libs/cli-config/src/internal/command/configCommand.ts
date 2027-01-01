@@ -54,7 +54,11 @@ export function configCommand({
       return sub
         .setSummary('List every mistake of the config file, and the commands that each stops.')
         .setAction((_opts, ctx) => {
-          printMistakes(mistakeLines(), filepath, ctx.logger)
+          const lines = mistakeLines()
+          printMistakes(lines, filepath, ctx.logger)
+          if (lines.length) {
+            process.exitCode = 1
+          }
         })
     })
     .addCommand('h | history', (sub) => {

@@ -2,6 +2,7 @@ import type { ConfigMistake } from '../../types/ConfigMistake'
 import type { ICommand } from '@bemoje/cli/ICommand'
 import type { ConfigState } from '../file/ConfigState'
 import type { ListedMistake } from '../../types/ListedMistake'
+import { completedOf } from '../file/completedOf'
 import { commandsOfTree } from '../defaults/commandsOfTree'
 import { defaultsKeyOf } from '../../defaultsKeyOf'
 import { inFileOrder } from './inFileOrder'
@@ -15,8 +16,7 @@ import { textOfMistake } from './textOfMistake'
  * written.
  */
 export function mistakeLinesOf(cli: ICommand, state: ConfigState): string[] {
-  // there once the commands are complete, as when a command runs
-  const content = loadAsFarAsValid(state, state.reader!)
+  const content = loadAsFarAsValid(state, completedOf(cli, state).reader)
   const commands = commandsOfTree(cli)
   const stoppedBy = (mistake?: ConfigMistake): string => {
     const stopped = commands.filter((cmd) => {

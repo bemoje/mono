@@ -1,9 +1,8 @@
-import { toError } from '@bemoje/fn/toError'
 import type { ConfigFile } from '@bemoje/config/ConfigFile'
 import type { ConsoleLike } from '@bemoje/cli/ConsoleLike'
 import type { KeptHistory } from './KeptHistory'
 import colors from 'ansi-colors'
-import { isConfigFailure } from '../file/isConfigFailure'
+import { assertConfigFailure } from '../file/assertConfigFailure'
 
 const SHOWN = 15
 
@@ -19,10 +18,7 @@ export function printConfigHistory(
     configFile.loadOrDefaults()
   } catch (error) {
     // Not valid: it is not kept, and a copy is what to restore
-    const failure = toError(error)
-    if (!isConfigFailure(failure)) {
-      throw failure
-    }
+    assertConfigFailure(error)
   }
   const entries = history.entries()
   const shown = entries.slice(0, SHOWN)

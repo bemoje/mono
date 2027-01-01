@@ -1,8 +1,7 @@
 import type { ConfigFile } from '@bemoje/config/ConfigFile'
 import type { ConfigState } from './ConfigState'
-import { isConfigFailure } from './isConfigFailure'
+import { assertConfigFailure } from './assertConfigFailure'
 import { loadWithMistakes } from './loadWithMistakes'
-import { toError } from '@bemoje/fn/toError'
 
 /** Loads the file and keeps what is wrong with it. Gives what it says, nothing of a config that cannot be read. */
 export function loadAsFarAsValid(state: ConfigState, file: ConfigFile<object>): unknown {
@@ -12,12 +11,9 @@ export function loadAsFarAsValid(state: ConfigState, file: ConfigFile<object>): 
     state.failure = undefined
     return content
   } catch (error) {
-    const failure = toError(error)
-    if (!isConfigFailure(failure)) {
-      throw failure
-    }
+    assertConfigFailure(error)
     state.mistakes = []
-    state.failure = failure
+    state.failure = error
     return undefined
   }
 }

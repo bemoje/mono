@@ -8,11 +8,11 @@ import { defaultsKeyOf } from '../../defaultsKeyOf'
  */
 export function commandKeyOf(
   { place: [top, key] }: ConfigMistake,
-  { added, commands }: ConfigState
+  { added, completed }: ConfigState
 ): string | undefined {
   const taker = added.get(top)?.taker
   if (taker) {
     return defaultsKeyOf(taker)
   }
-  return top === 'defaults' && commands?.has(key) ? key : undefined
+  return top === 'defaults' && completed?.commands?.has(key) ? key : undefined
 }

@@ -7,8 +7,10 @@ import type { ConfigState } from './internal/file/ConfigState'
 import type { Options } from '@bemoje/cli/Options'
 import type { Plugins } from '@bemoje/cli/Plugins'
 import type { SubCommands } from '@bemoje/cli/SubCommands'
+import { completedOf } from './internal/file/completedOf'
 import { configCommand } from './internal/command/configCommand'
 import { configPluginOf } from './internal/file/configPluginOf'
+import { configurableCommandsOf } from './internal/defaults/configurableCommandsOf'
 import { configSourceOf } from './internal/defaults/configSourceOf'
 import { defaultValuesOf } from './internal/defaults/defaultValuesOf'
 import { errorFor } from './internal/mistakes/errorFor'
@@ -58,7 +60,7 @@ export function config(
           loadKeptConfig(withConfig, state)
         })
         .addMiddleware((ctx, next) => {
-          writeLoadedChanges(ctx, state)
+          writeLoadedChanges(cli, ctx, state)
           const error = errorFor(ctx.cmd, state)
           if (error) {
             throw error
@@ -72,13 +74,13 @@ export function config(
 // what loading changes is written once a command runs: not by config check, nor
 // for help, as a command without an action prints
 function writeLoadedChanges(
+  cli: ICommand,
   run: { cmd: ICommand & { action?: unknown }; argv: readonly string[]; opts: Readonly<Record<string, unknown>> },
   state: ConfigState
 ): void {
   const { cmd } = run
   if (cmd.action && cmd !== state.command.commands.check && !state.settings.isHelpOnly?.(run)) {
-    // there once the commands are complete, as when a command runs
-    loadAsFarAsValid(state, state.file!)
+    loadAsFarAsValid(state, completedOf(cli, state).file)
   }
 }
 
@@ -87,9 +89,8 @@ function stateOf(settings: ConfigSettings, cli: ICommand): ConfigState {
   const { dirpath, max } = settings.history
   const history = new DirectoryHistory(dirpath, { max, extension: upath.extname(settings.filepath) })
   const command = configCommand({
-    // both are there once the commands are complete, as when an action runs
     file: () => {
-      return state.file!
+      return completedOf(cli, state).file
     },
     filepath: settings.filepath,
     history,
@@ -99,7 +100,7 @@ function stateOf(settings: ConfigSettings, cli: ICommand): ConfigState {
     },
     defaults: settings.defaults
       ? () => {
-          return defaultValuesOf(state.commands!, state.defaults)
+          return defaultValuesOf(configurableCommandsOf(cli), state.defaults)
         }
       : undefined,
   })

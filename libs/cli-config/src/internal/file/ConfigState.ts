@@ -34,9 +34,11 @@ export type ConfigState = {
   /** why the config could not be read */
   failure?: Error
   /** there once the commands are complete */
-  file?: ConfigFile<object>
-  /** reads the same file and writes nothing, there with it */
-  reader?: ConfigFile<object>
-  /** the commands with configurable options by key, there with defaults once the commands are complete */
-  commands?: ReadonlyMap<string, CommandWithDefaults>
+  completed?: {
+    file: ConfigFile<object>
+    /** reads the same file and writes nothing */
+    reader: ConfigFile<object>
+    /** the commands with configurable options by key, there with defaults */
+    commands?: ReadonlyMap<string, CommandWithDefaults>
+  }
 }

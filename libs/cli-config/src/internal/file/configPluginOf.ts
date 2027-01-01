@@ -1,14 +1,14 @@
 import type { CliWithConfig } from '../../types/CliWithConfig'
 import type { Command } from '@bemoje/cli/Command'
-import type { ConfigFile } from '@bemoje/config/ConfigFile'
 import type { ConfigPlugin } from '../../types/ConfigPlugin'
 import type { ICommand } from '@bemoje/cli/ICommand'
 import type { ConfigState } from './ConfigState'
 import type { TSchema } from '@sinclair/typebox'
+import { completedOf } from './completedOf'
 import { configSettingOf } from './configSettingOf'
 import { defaultsKeyOf } from '../../defaultsKeyOf'
 import { errorFor } from '../mistakes/errorFor'
-import { makeConfigFile } from './makeConfigFile'
+import { makeConfigFileForUpdate } from './makeConfigFileForUpdate'
 import { withDefaultsOf } from '../defaults/withDefaultsOf'
 import { writtenDefaultOf } from '../defaults/writtenDefaultOf'
 
@@ -19,23 +19,17 @@ export function configPluginOf(
   state: ConfigState,
   withConfig: () => CliWithConfig
 ): ConfigPlugin {
-  const there = (file: ConfigFile<object> | undefined): ConfigFile<object> => {
-    if (!file) {
-      throw new Error(`The config file of \`${cli.name}\` is there once its commands are complete.`)
-    }
-    return file
-  }
-  const file = () => {
-    return there(state.file)
+  const completed = () => {
+    return completedOf(cli, state)
   }
   const reader = () => {
-    return there(state.reader)
+    return completed().reader
   }
   return {
     cli,
     command: state.command,
     get file() {
-      return file()
+      return completed().file
     },
     addSetting: <T extends object>(name: string, schema: TSchema, taker: ICommand) => {
       // the defaults are a setting of the root
@@ -47,7 +41,8 @@ export function configPluginOf(
       }
       state.added.set(name, { schema, taker, readers: [] })
       const fileToUpdate = () => {
-        return makeConfigFile(withConfig(), state, { setting: name })
+        // also before the commands are complete, then without their defaults
+        return makeConfigFileForUpdate(withConfig(), state, state.completed?.commands, name)
       }
       return configSettingOf<T>(name, state, { reader, fileToUpdate })
     },
